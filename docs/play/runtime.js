@@ -9,8 +9,10 @@
   // can be committed, and a failed persistent write keeps the last good copy.
   function files(memory, assets, storage) {
     const local = new Map();
+    let lastProfile;
     for (const name of saveNames) {
       const data = storage?.getItem(storageKey(name));
+      if (name==='profile.bin') lastProfile=data;
       if (data && data.length < 4000000) {
         try { local.set(name, Uint8Array.from(atob(data), c => c.charCodeAt(0))); }
         catch { /* Invalid development save. App::loadProfile starts fresh. */ }
@@ -42,8 +44,14 @@
           let encoded='';
           for (let i=0;i<bytes.length;i+=8192)
             encoded+=String.fromCharCode(...bytes.subarray(i,i+8192));
-          try { storage.setItem(storageKey(dst),btoa(encoded)); }
-          catch { return -1; }
+          try {
+            const key=storageKey(dst), value=btoa(encoded);
+            // A stale tab must not write its kit back over a reset or a
+            // newer save on pagehide. Settings can still be saved separately.
+            if (dst==='profile.bin' && storage.getItem(key)!==lastProfile) return -1;
+            storage.setItem(key,value);
+            if (dst==='profile.bin') lastProfile=value;
+          } catch { return -1; }
         }
         local.set(dst,bytes);
         local.delete(src);
@@ -169,7 +177,7 @@
     const width=Math.min(1920,Math.round(height*aspect));
     return {width,height,cssW,cssH};
   }
-  const runtime={create,fit};
+  const runtime={create,fit,profileKey:storageKey('profile.bin')};
   if (typeof module!=='undefined' && module.exports) module.exports=runtime;
   else window.DeadCurrent=runtime;
 })();

@@ -52,6 +52,44 @@
     if (running) canvas.focus({preventScroll:true});
   };
 
+  // Reset only the stored solo profile, before a game instance is running.
+  const reset=$('reset'), confirmReset=$('reset-dialog'), note=$('save-note');
+  let pendingProfile=null;
+  function readProfile() {
+    try { return window.localStorage.getItem(host.profileKey); }
+    catch { return null; }
+  }
+  function updateReset() {
+    reset.hidden=running || loading || readProfile()===null;
+  }
+  reset.onclick=()=>{
+    if (running || loading) return;
+    pendingProfile=readProfile();
+    if (pendingProfile===null) return updateReset();
+    confirmReset.showModal();
+  };
+  $('cancel-reset').onclick=()=>confirmReset.close();
+  $('confirm-reset').onclick=()=>{
+    if (!confirmReset.open || running || loading || pendingProfile===null) return;
+    try {
+      if (window.localStorage.getItem(host.profileKey)!==pendingProfile)
+        note.textContent='The save changed in another tab. Review it before resetting.';
+      else {
+        window.localStorage.removeItem(host.profileKey);
+        note.textContent='Progress reset. Start the game with fresh gear.';
+      }
+    } catch { note.textContent='Unable to reset the save. Check browser storage permissions.'; }
+    confirmReset.close();
+    updateReset();
+    if (reset.hidden) button.focus();
+  };
+  confirmReset.onclose=()=>{pendingProfile=null;};
+  window.addEventListener('storage',e=>{
+    if (e.key===host.profileKey || e.key===null) updateReset();
+  });
+  window.addEventListener('pageshow',updateReset);
+  updateReset();
+
   // A local copy can use a separately generated, ignored offline archive.
   // Published pages fetch the same checked manifest with bounded concurrency.
   async function offline() {
@@ -321,10 +359,13 @@
     button.onclick=()=>location.reload();
     $('error').textContent=message;
     status('Solo preview');
+    updateReset();
   }
   async function launch() {
-    if (loading || running) return;
+    if (loading || running || confirmReset.open) return;
     loading=true;
+    note.textContent='';
+    updateReset();
     button.hidden=true;
     $('progress').hidden=false;
     $('phase').textContent='Tuning in…';
@@ -356,7 +397,7 @@
       resize();
       requestAnimationFrame(frame);
     } catch (e) { end(e.message); }
-    finally { loading=false; }
+    finally { loading=false; updateReset(); }
   }
   button.onclick=launch;
   resize();

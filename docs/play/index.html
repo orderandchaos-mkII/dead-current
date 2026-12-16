@@ -25,9 +25,9 @@
   <meta name="twitter:image:alt" content="Dead Current solo preview. A Horror with pale masks stands beside a glowing rose window in the flooded chapel.">
   <link rel="icon" type="image/svg+xml" href="../media/mark.svg">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="play.css">
-  <script defer src="runtime.js"></script>
-  <script defer src="play.js?v=2"></script>
+  <link rel="stylesheet" href="play.css?v=2">
+  <script defer src="runtime.js?v=2"></script>
+  <script defer src="play.js?v=3"></script>
 </head>
 <body>
   <main id="player">
@@ -47,7 +47,11 @@
           <h1><img width="552" height="256" src="../media/title.svg" alt="Dead Current"></h1>
           <p id="instructions">Use a keyboard, mouse and headphones.<br>Progress saves in this browser.</p>
           <p class="mobile">This preview requires a keyboard and mouse. Use a landscape display for a larger view.</p>
-          <button id="launch" class="btn pink">Start game <span>54 MB</span></button>
+          <div class="start-actions">
+            <button id="launch" class="btn pink">Start game <span>54 MB</span></button>
+            <button id="reset" aria-haspopup="dialog" hidden>Reset progress</button>
+          </div>
+          <p id="save-note" role="status"></p>
           <div id="progress" hidden><progress max="1" value="0" aria-label="Game download"></progress><p role="status" id="phase"></p></div>
           <p id="error" role="alert"></p>
           <p class="warning">Flashing lights &nbsp; / &nbsp; Loud sounds &nbsp; / &nbsp; Horror</p>
@@ -56,6 +60,17 @@
       </div>
       <div id="lock-hint" hidden>Click the view to capture the mouse. Press Esc to release it.</div>
     </div>
+    <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <div class="dialog-header"><span>Solo preview &nbsp; / &nbsp; Browser save</span></div>
+      <article>
+        <h2 id="reset-title">Reset progress?</h2>
+        <p id="reset-description">This erases your stash, loadout, credits, training and contract progress in this browser. Your settings and desktop saves stay intact. You can’t undo this.</p>
+        <div class="start-actions">
+          <button id="cancel-reset" class="btn small outline" autofocus>Keep save</button>
+          <button id="confirm-reset" class="btn small pink">Reset progress</button>
+        </div>
+      </article>
+    </dialog>
     <dialog id="controls" aria-label="Controls">
       <div class="dialog-header"><span>Solo preview &nbsp; / &nbsp; Controls</span><button id="close-guide" aria-label="Close controls">×</button></div>
       <article>

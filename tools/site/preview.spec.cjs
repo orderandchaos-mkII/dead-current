@@ -259,6 +259,49 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
 });
 
 
+test('reset requires confirmation and only removes this browser profile',async({page})=>{
+  await page.setViewportSize({width:1056,height:704});
+  await page.goto(base+'play/index.html');
+  const key='dead-current:solo:profile.bin', settings='dead-current:solo:preferences.ini';
+  const reset=page.locator('#reset'), dialog=page.locator('#reset-dialog');
+  await expect(reset).toBeHidden();
+  // An isolated test origin and disposable storage. No player save is used.
+  await page.evaluate(([k,s])=>{
+    localStorage.setItem(k,'old-save');
+    localStorage.setItem(s,'settings');
+    localStorage.setItem('unrelated','untouched');
+  },[key,settings]);
+  await page.reload();
+  await expect(reset).toBeVisible();
+  await shot(page,'reset-start');
+  await reset.click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#cancel-reset')).toBeFocused();
+  await shot(page,'reset-confirm');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await reset.click();
+  await page.locator('#cancel-reset').click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe('old-save');
+  await reset.click();
+  await page.evaluate(k=>localStorage.setItem(k,'new-save'),key);
+  await page.locator('#confirm-reset').click();
+  await expect(page.locator('#save-note')).toContainText('changed');
+  expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe('new-save');
+  await page.setViewportSize({width:375,height:650});
+  await reset.click();
+  await shot(page,'reset-mobile');
+  await page.locator('#confirm-reset').click();
+  await expect(dialog).toBeHidden();
+  await expect(reset).toBeHidden();
+  await expect(page.locator('#save-note')).toContainText('Progress reset');
+  await expect(page.locator('#launch')).toBeFocused();
+  expect(await page.evaluate(()=>({...localStorage}))).toEqual({[settings]:'settings',unrelated:'untouched'});
+  await page.reload();
+  await expect(reset).toBeHidden();
+});
+
 test('ending a raid renders the report and allows another deployment',async({page})=>{
   await page.setViewportSize({width:1024,height:680});
   await page.goto(base+'play/index.html');

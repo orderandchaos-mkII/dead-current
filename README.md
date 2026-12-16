@@ -14,6 +14,8 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
+The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
+
 From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** holds six illustrated Horror dossiers, creature recordings and six character concepts marked **Coming soon**.
 
 ## First raid

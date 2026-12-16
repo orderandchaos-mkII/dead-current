@@ -114,6 +114,13 @@ async function run() {
   key(40); check(0);
   key(40); check(2);
   key(40); check(1);
-  console.log('Verified both districts, archive, audio, profile, raid reports, redeployment and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  // Reset in a second tab, then simulate the first two tabs closing.
+  // Neither pagehide save may recreate the deleted runner.
+  assert.equal(saves.delete(runtime.profileKey),true);
+  game.dcSave();
+  again.dcSave();
+  assert.equal(saves.has(runtime.profileKey),false);
+  assert.ok(saves.has('dead-current:solo:preferences.ini'));
+  console.log('Verified both districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
