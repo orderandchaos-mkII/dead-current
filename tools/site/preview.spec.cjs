@@ -273,11 +273,13 @@ test('reset requires confirmation and only removes this browser profile',async({
   },[key,settings]);
   await page.reload();
   await expect(reset).toBeVisible();
-  await shot(page,'reset-start');
+  await expect(reset).toBeInViewport({ratio:.99});
   await reset.click();
   await expect(dialog).toBeVisible();
   await expect(page.locator('#cancel-reset')).toBeFocused();
-  await shot(page,'reset-confirm');
+  await expect(dialog).toHaveAccessibleName('Reset progress?');
+  await expect(dialog).toHaveAccessibleDescription(/settings and desktop saves stay intact/);
+  await expect(page.locator('#confirm-reset')).toBeInViewport({ratio:.99});
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await reset.click();
@@ -291,7 +293,9 @@ test('reset requires confirmation and only removes this browser profile',async({
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe('new-save');
   await page.setViewportSize({width:375,height:650});
   await reset.click();
-  await shot(page,'reset-mobile');
+  await expect(dialog).toBeInViewport({ratio:.99});
+  await expect(page.locator('#cancel-reset')).toBeInViewport({ratio:.99});
+  await expect(page.locator('#confirm-reset')).toBeInViewport({ratio:.99});
   await page.locator('#confirm-reset').click();
   await expect(dialog).toBeHidden();
   await expect(reset).toBeHidden();
