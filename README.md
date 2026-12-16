@@ -68,7 +68,9 @@ Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a h
 | Vale · gear | Milk teeth · 240 CR | — |
 | Ion · modules and energy | Night shift · 320 CR | Undercurrent · 225 CR |
 
-Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Ten militia split between four posts. One post draws three to five guards and the others one to three each. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together.
+Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Ten militia split between four posts. One post draws three to five guards and the others one to three each. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together. Guards can fall back, peek out, spread around a position or commit to a rush. A post that has fallen silent can receive a relief patrol on foot. Listen for voices on the approaches.
+
+[All twelve opening views](captures/First-Steps.png) · [Floodwall growths](captures/Floodwall.png) · [Sliding doors](captures/gates.png) · [Door audio](captures/audio/gates.wav) · [Impact study](captures/Impacts.png) · [Raid measurements](RAID-DESIGN.md#pressure-tests)
 
 The [Horror guide](captures/horror-guide.png) distinguishes the four Hollow forms from two other Horrors. The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir can wake at the relay, while the Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
 

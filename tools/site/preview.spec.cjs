@@ -99,16 +99,34 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#calls button').last().click();
   await page.locator('#reports button').last().click();
   await expect(page.locator('#calls button')).toHaveCount(0);
+  await expect(page.locator('#stats')).toContainText('108 m');
+  await expect(page.locator('#reading')).toHaveText('30.9 power / 24 cm drop');
   await page.locator('#sockets [data-part="14"]').click();
   await page.locator('#sockets [data-part="20"]').click();
   await expect(page.locator('#layers img')).toHaveCount(2);
   await expect(page.locator('#stats')).toContainText('8×');
+  await expect(page.locator('#reading')).toHaveText('30.9 power / 24 cm drop');
+  await page.locator('#sockets [data-part="53"]').click();
+  await expect(page.locator('#stats')).toContainText('80 m');
+  await expect(page.locator('#stats')).toContainText('8×');
+  await expect(page.locator('#reading')).toContainText('61 cm drop');
+  await page.locator('#distance').press('Home');
+  await expect(page.locator('#reading')).toHaveText('42.0 power / 0 cm drop');
+  await page.locator('#distance').press('End');
+  await expect(page.locator('#reading')).toContainText('156 cm drop');
+  await page.locator('#sockets [data-part="18"]').click();
+  await expect(page.locator('#stats')).toContainText('91 m');
+  await expect(page.locator('#sockets [data-part="53"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#reading')).toContainText('120 cm drop');
   await page.locator('#gear').evaluate(el=>el.scrollIntoView());
   await shot(page,'bench');
   await page.locator('#frames button').last().click();
-  await expect(page.locator('.socket')).toHaveCount(1);
+  await expect(page.locator('.socket')).toHaveCount(2);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(53);
+  await expect(page.locator('#items button')).toHaveCount(61);
+  await page.locator('#category').selectOption('SPECIMENS');
+  await expect(page.locator('#items button')).toHaveCount(5);
+  await page.locator('#category').selectOption('');
   await page.locator('#query').fill('flare bulb');
   await expect(page.locator('#detail h3')).toHaveText('Flare bulb');
   await page.locator('#loot [data-close]').click();
@@ -116,6 +134,52 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#shot-caption')).toHaveText('Flood Authority');
   await page.keyboard.press('Escape');
+});
+test('workbench previews the complete native catalogue on keyboard and mobile',async({page})=>{
+  await page.goto(base+'index.html#gear');
+  const catalogue=await page.evaluate(()=>{
+    const {items,fits,traces}=DCData;
+    return {
+      items:items.length,
+      combinations:new Set(fits.map(row=>row.slice(0,7).join('/'))).size,
+      fits:fits.length, charges:new Set(fits.map(row=>row[6])).size,
+      valid:fits.every(row=>{
+        const trace=traces[row[12]];
+        return items[row[6]].name.startsWith(items[row[0]].name+' ') &&
+          trace.length===34 && trace[0]===row[7]*10 && trace[1]===0 &&
+          trace.slice(2).every((n,i)=>i%2 ? n>=trace[i] : n<=trace[i]);
+      })
+    };
+  });
+  expect(catalogue).toEqual({items:61,combinations:300,fits:300,charges:6,valid:true});
+  const select=page.locator('#frames button');
+  for(let i=0;i<3;i++) {
+    await select.nth(i).click();
+    const buttons=page.locator('[data-slot="6"]');
+    await expect(buttons).toHaveCount(2);
+    const first=await page.locator('#reading').textContent();
+    await buttons.last().click();
+    await expect(page.locator('#reading')).not.toHaveText(first);
+    await page.locator('#reset').click();
+    await expect(page.locator('#reading')).toHaveText(first);
+  }
+  await select.first().click();
+  await page.locator('[data-part="53"]').click();
+  await page.locator('#distance').press('ArrowLeft');
+  await expect(page.locator('#metres')).toHaveText('90 m');
+  await expect(page.locator('#distance')).toHaveAttribute('aria-valuetext',/90 metres/);
+  for(const [width,height] of [[1440,1000],[980,930],[390,844],[320,660]]) {
+    await page.setViewportSize({width,height});
+    const section=page.locator('#gear');
+    await section.evaluate(async el=>{
+      await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
+      el.scrollIntoView({behavior:'instant'});
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    });
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await page.locator('.assembly').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+    await page.locator('.workbench').screenshot({path:path.join(results,'workbench-'+width+'.png'),animations:'disabled'});
+  }
 });
 test('responsive covers and mobile menu',async({page})=>{
   await page.goto(base+'index.html');

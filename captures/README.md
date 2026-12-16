@@ -52,6 +52,8 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 ## Districts
 
+Start with the [twelve views at deployment](First-Steps.png). Compare the [salt formations on the old floodwall](Floodwall.png), the [recessed sliding shutters](gates.png) and the [sound of the motor reversing](audio/gates.wav).
+
 The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fourth](field-4.png) and [fifth](field-5.png) contact sheets cover sixty viewpoints across both maps. Each camera position is checked against the district collision geometry before rendering.
 
 - [Kestrel](map.png) · [Spindle Works](factory.png) · [Pines](forest.png) · [Service forecourt](raid/forecourt.png) · [Parts rack](raid/raid-parts-rack.png)
@@ -62,6 +64,7 @@ The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fou
 ## Movement, clues and encounters
 
 - [Field Archive](archive.png) · [Hoods](blender/heads.png) · [Pose checks](blender/poses.png) · [Mire Runner turntable](blender/mire-runner-orbit.png)
+- [Impact sequence](Impacts.png) · Human and Hollow falls. The 24-second motion study is in `local/clips/falls.mp4` on the development machine.
 - [Guard groups](squads/squads.png) · [Patrol](squads/squad-patrol.png) · [Guarded interiors](squads/squad-interiors.png)
 - [Hollows](hollows/pack.png) · [Warning](encounters/encounter-warning.png) · [Flight](encounters/encounter-flight.png) · [Smoke](encounters/encounter-smoke.png) · [Tangle pad](encounters/encounter-tangle.png) · [Fall](hollows/fall.png)
 - [Rasp](audio/recording-rasp.png) · [Venin](audio/recording-venin.png) · [Halo](audio/recording-halo.png) · [Canker](audio/recording-canker.png) · [Stereo listening room](../art/audio/README.md)
@@ -77,6 +80,10 @@ sh tools/capture.sh --items
 sh tools/capture.sh --bags
 sh tools/compare-icons.sh
 sh tools/capture.sh --tour --overview
+sh tools/capture.sh --tour --openings
+sh tools/capture.sh --tour --growths
+sh tools/capture.sh --tour --gates
+sh tools/capture.sh --tour --falls
 sh tools/capture.sh --tour --squads
 sh tools/capture.sh --tour --field
 sh tools/capture.sh --tour --encounters

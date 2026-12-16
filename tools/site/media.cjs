@@ -9,6 +9,19 @@ const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
 const deps=lines(['pkg-config','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
 exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp','build/libsim.a',...deps,'-o','build/web/site-export']);
 let data=JSON.parse(lines(['build/web/site-export']));
+const [programs,takeCount,calls,forms]=data.audio;
+delete data.audio;
+// Intern identical traces. A lamp or a new sight never needs its own curve.
+data.traces=[];
+const traces=new Map();
+for(const row of data.fits) {
+  const trace=row.pop(), key=JSON.stringify(trace);
+  if(!traces.has(key)) {
+    traces.set(key,data.traces.length);
+    data.traces.push(trace);
+  }
+  row.push(traces.get(key));
+}
 const stale=(src,out)=>!fs.existsSync(out)||fs.statSync(src).mtimeMs>fs.statSync(out).mtimeMs;
 function webp(src,dest,width,q=85){
   const out=root+dest+'.webp';
@@ -72,13 +85,13 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
     data.models.push(stem);
   }
 }
-for (const [src,dest] of Object.entries({ '0119':'kestrel','0389':'silt','0059':'receiver','0240':'watch',
-       '0300':'street','0479':'choir','0554':'undertide','0180':'pack','0585':'chase'})){
-  const source='captures/local/showreel/proofs/'+src+'.png';
+for (const [src,dest] of Object.entries({ '0090':'kestrel','0367':'silt','0018':'receiver','0232':'watch',
+       '0191':'street','0410':'choir','0516':'undertide','0153':'pack','0322':'chase'})){
+  const source='captures/local/showreel/frames/'+src+'.png';
   if (fs.existsSync(source)) webp(source,'stills/'+dest,0,92);
 }
 for (const file of ['raid','health','ui/fitted-stash','raid/raid-ferry','flare','raid/forecourt','raid/raid-rose-window',
-     'ui/packed-bag','traders','bench','raid/raid-television','map','silt-map','roster','voice-wheel','horror-guide','relay-log','base',
+     'ui/packed-bag','traders','bench','ui/triage','ui/extracted','raid/raid-television','map','silt-map','roster','voice-wheel','horror-guide','relay-log','base',
      'hollows/live0','hollows/live1','hollows/live2','hollows/live3']){
   webp('captures/'+file+'.png','stills/'+path.basename(file),0,89);
 }
@@ -86,14 +99,15 @@ for(const art of ['floodline','airwaves','vespers']) webp('art/campaign/'+art+'.
 fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
 const bank=fs.readFileSync('build/assets/soundbank.dcb');
 const takes=bank.readUInt32LE(4);
-if(bank.subarray(0,4).toString()!=='DCB2'||takes!==248) throw Error('Unknown sound bank');
+if(bank.subarray(0,4).toString()!=='DCB2'||takes!==programs*takeCount) throw Error('Unknown sound bank');
 let pos=8;
 data.peaks={};
 for (let take=0;take<takes;take++){
   const frames=bank.readUInt32LE(pos); pos+=4;
   const clip=bank.subarray(pos,pos+frames*2); pos+=frames*2;
-  if (take%4 || take<29*4 || take>=37*4) continue;
-  const key=['rasp','venin','halo','canker'][(take/4-29)%4]+(take<33*4?'-presence':'-warning');
+  const form=take/takeCount-calls;
+  if (take%takeCount || form<0 || form>=2*forms) continue;
+  const key=['rasp','venin','halo','canker'][form%forms]+(form<forms?'-presence':'-warning');
   let wav=Buffer.alloc(44);
   wav.write('RIFF');wav.writeUInt32LE(36+clip.length,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
   wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(48000,24);

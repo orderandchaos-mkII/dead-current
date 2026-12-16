@@ -35,3 +35,83 @@ Embark’s [ARC Raiders 1.29 notes](https://arcraiders.com/news/patch-notes-1-29
 * **Make an escape observable.** A door delays pursuit. A loud object can pull attention elsewhere. Cutting sight and leaving quietly should lead to a search at the last credible location. A patrol that could not have seen or heard the player should not silently follow them.
 * **Separate attack warning from impact.** Each creature needs a legible silhouette, a spatial warning, an opportunity to move, and a different signature on contact. Healing and delaying a pursuer should consume scarce inventory space.
 * **Keep the world shared.** The server owns the routes, heard events, hazards, health and contents. Clients can draw, animate and predict movement without deciding what survives a raid.
+
+## Keeping the Watch on the map
+
+A runner who makes for the first busy landmark should normally meet guards. Someone who inferred that a post was cleared should have a chance to cross it in peace. Replacing each fallen guard immediately would break that second promise.
+
+The [community Scav reference](https://escapefromtarkov.fandom.com/wiki/Scavs) describes AI already present at the start and further arrivals in waves. [Battlestate changed the minimum entry delay for player Scavs](https://t.me/s/escapefromtarkovEN/3972) and [temporarily brought them in earlier on Woods](https://t.me/s/escapefromtarkovEN?before=6643). Those changes concern players joining late. I found no reliable public rule that a particular AI death guarantees a replacement, or a fixed timetable that applies to every location. The following rules belong to Dead Current.
+
+* Ten militia start on duty across four posts. After 132–162 seconds the host starts checking for losses. With eight or fewer left, a vacant post can request relief. With five or fewer, a post down to its last guard can also qualify. A new casualty resets that post's 70–95 second wait.
+* A relief patrol has to find a hidden approach and a route back. Its entry has to be at least 40 m from every living player and 25 m from other living actors. Sight checks span the arriving body's width and height, independent of which way a player faces. A blocked entrance can cost the post its relief. The new guards walk from the boundary and inherit no knowledge of the attacker.
+* Each post gets one chance to receive a patrol. The entire district can receive at most two patrols and three guards. No relief starts in the final 90 seconds. A cleared map can stay quiet.
+* The four rival raiders have a separate rule. From 140–169 seconds onward, fewer than two survivors can trigger a new entrant. Up to two replacements can use slots vacated by deaths. Escaping never creates a vacancy. The old bodies and their loot stay behind.
+
+## Decisions under pressure
+
+[Jeff Orkin's F.E.A.R. talk](https://www.gamedevs.org/uploads/three-states-plan-ai-of-fear.pdf) describes how a small set of actions can appear coordinated when an agent replans after failure. The [Half-Life squad code](https://github.com/ValveSoftware/halflife/blob/master/dlls/squadmonster.cpp) illustrates reserving a scarce role. [Killzone's position evaluation](https://www.guerrilla-games.com/media/News/Files/gdce05_killzone_ai.pdf) separates deciding what to do from choosing where it can work. We took three practical ideas from these sources.
+
+1. **Give an order a short life.** A hit, lost sightline or inaccessible step can change it sooner. A sentry can break contact to survive. A call carries a last confirmed position. Following an unseen runner still takes fresh evidence.
+2. **Check the next position.** [Contact selection](src/contact.cpp) samples nearby directions at decision time. A wall earns credit when it breaks the line to the threat and leaves a reachable place to look out. A guard can cross, fall back, take a brief look, hold or close. Allies taking the same space reduce its value. Only one nearby teammate should commit to a rush at a time.
+3. **Separate recognising someone from landing a hit.** [Vision zones](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter04_Vision_Zones_and_Object_Identification_Certainty.pdf) and [measuring AI accuracy](https://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter33_Using_Your_Combat_AI_Accuracy_to_Balance_Difficulty.pdf) give different ways to test those stages. A long clear view can lead to contact, with a longer delay in poor conditions. A rival's extra accuracy against the Watch never applies to the player.
+
+## Route planning
+
+Both districts have one walkable surface at each ground coordinate. [Visibility graphs](https://www.redblobgames.com/pathfinding/visibility-graphs/) put useful turns near obstacle corners. [Theta*](https://cdn.aaai.org/AAAI/2007/AAAI07-187.pdf) shows why a route that can skip unnecessary intermediate turns looks better. [Detour's corridor repair](https://recastnav.com/classdtPathCorridor.html) illustrates how a route can survive small deviations. Multi-floor interiors would justify revisiting a full navigation mesh.
+
+Our [planner](src/navigation.cpp) builds a sparse graph around corners, trunks and door approaches, then searches it with A*. It tests the whole segment swept by a moving body, including narrow diagonals and moving door leaves. Shortcuts have to respect danger zones along their length. A pursuer can make different choices from an idle patrol. Local steering handles brief interference. A change of access can force a fresh route. There is no per-frame graph rebuild.
+
+### Route measurements
+
+Each district used 8,192 repeatable requests with doors open. The sample mixes free points, door approaches, crossings and start-to-exit pairs. The test replays each route through movement collision and checks the final position. Times below are for route queries on the development Mac. Real raids introduce other actors, changing doors and sound decisions.
+
+| Per district | Kestrel before | Kestrel now | Silt Marsh before | Silt Marsh now |
+|---|---:|---:|---:|---:|
+| Found no route | 22 | 0 | 12 | 0 |
+| Reached within 9 cm | 1,380 | 8,192 | 1,266 | 8,192 |
+| Mean bends | 9.51 | 4.25 | 10.55 | 4.15 |
+| Total travel divided by straight-line distance | 1.29 | 1.04 | 1.28 | 1.03 |
+| Median query, µs | 55 | 28 | 53 | 30 |
+| 99th percentile, µs | 1,148 | 152 | 611 | 134 |
+
+Kestrel prepares 2,519 nodes and 18,423 links in 9.6 ms, using 347 KiB. Silt Marsh prepares 2,800 nodes and 22,642 links in 8.6 ms, using 418 KiB. These are one-time costs. The old planner accepted endpoints up to 1.7 m away. Many old routes stopped close enough to count as arrivals under that rule.
+
+## Pressure tests
+
+These are repeatable simulation results for this build. The local cast has 1,200 takes. The public pilots have different durations and can change who hears a line. None of these percentages is a promised outcome for a live match.
+
+**Opening view.** All [twelve starts](captures/First-Steps.png) face a walkable approach with at least 5 m of clearance from walls and trunks, 12 m clear straight ahead and 9 m across a fan of eleven rays. Across 4,802 idle deployments alternating dusk and blackout, one runner took damage at 13.57 seconds and none died within 15 seconds. The test grants no protection.
+
+**Arrival on foot.** An unresisting runner walked to the nearest landmark after waiting at spawn. Of 256 starts per delay, 231 reached it immediately, 194 after a minute's wait and 181 after 150 seconds. Of those arrivals, 231, 185 and 169 respectively found guards. The other 162 runs ended in death before arrival. This measures whether a patrol was there, not a human player's chances of survival.
+
+**Late in a raid.** With an observer outside the map, we replayed 192 seeds per district with relief off and on. At 465 seconds, a post counted as occupied if one of its guards was within 19 m of the station. The percentage of raids with all four posts occupied rose from 37.0% to 78.1% in Kestrel and from 56.8% to 78.6% in Silt Marsh. Only 191 of 384 raids dispatched reinforcements. No district was completely empty in that sample.
+
+**Movement.** In 512 eight-second encounters with three guards, the fraction of visible contact time spent still fell from 62.6% to 21.5%. Stationary stretches lasting at least 1.5 seconds fell from 1,711 to two. After an injury at two seconds, 99.9% moved over 40 cm within 0.55 seconds, up from 33.2%. Check in play that the response reads as intent and a pause in cover remains possible.
+
+**Recognition.** In 80 eight-second trials per setup at 20 m, both groups always fired and the median first response was 0.52 seconds. At 100 m, 28 ordinary guards responded, with a median of 2.23 seconds among responders. All 80 with a Prism responded, at a median of 1.40 seconds. Trials without a response count toward the denominator and are excluded from latency percentiles.
+
+**Rival encounters.** Each row covers 512 encounters over the same set of locations for up to 25 seconds. We kept the advantage against small groups. The extra bodies at a large post still matter.
+
+| Guards | Rival cleared post | Rival died | Rival escaped | Still unresolved |
+|---|---:|---:|---:|---:|
+| 1 | 433 (84.6%) | 11 | 2 | 66 |
+| 2 | 292 (57.0%) | 82 | 25 | 113 |
+| 3 | 142 (27.7%) | 189 | 40 | 141 |
+
+### Repeat the measurements
+
+Start with the [Release build](README.md#build-and-test). Omit the optional `assets/cast.dcv` argument with a public checkout. The pressure tool automatically looks in the build's assets directory.
+
+```sh
+cmake --build build --target navbench pressure garrison-tests arrivals-tests momentum-tests
+cd build
+./navbench 8192 6
+./pressure
+./pressure --spawns 2401
+./pressure --patrol 512
+./pressure --fights 512
+./garrison-tests 128 192 --full assets/cast.dcv --no-reserve
+./garrison-tests 128 192 --full assets/cast.dcv
+./arrivals-tests 128 assets/cast.dcv
+./momentum-tests 4096
+```

@@ -388,17 +388,20 @@
 
   const gallery=[
     ['forecourt','Service forecourt','A deserted service station beneath hot pink tubes and heavy rain'],
-    ['watch','Flood Authority','Three guards on a night patrol in the blue light of the warehouse'],
+    ['watch','Flood Authority','Two guards moving out of a warehouse in blue light'],
     ['raid-ferry','Reed Ferry','A black sun over the wooden landing shed'],
     ['choir','The Choir','Seven pale masks rise over the raider'],
     ['raid-rose-window','Tide Chapel','A pink rose window and an empty pulpit'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
     ['raid','North floodplain','The flooded approach to Relay 09 through the pines'],
-    ['undertide','The Undertide','An unnatural green gaze at the edge of the canal'],
+    ['undertide','The Undertide','The Undertide rises from a ring of light on rain-slick concrete'],
     ['receiver','North Relay','Flickering green television set showing the outlines of people'],
     ['roster','Choose a raider','The five playable raiders in the safehouse'],
     ['voice-wheel','Speak in a raid','Lamplighter choosing a voice line in the rain'],
-    ['horror-guide','Field guide','The Rasp field entry and illustration']
+    ['horror-guide','Field guide','The Rasp field entry and illustration'],
+    ['bench','Workbench','Device, fitted modules and performance readouts'],
+    ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],
+    ['extracted','End of raid','The debrief after getting out alive']
   ];
   const shots=gallery.concat([
     ['street','Kestrel','A blue-lit street beneath neon signs'],['map','Kestrel  /  Raid map','Kestrel route map and extractions'],
@@ -435,10 +438,22 @@
   const {items,fits,sprites}=data;
   const sprite=key=>picture('items/'+key.toLowerCase().replaceAll('.','--'));
   const frames=Array.from(new Set(fits.map(row=>row[0])));
-  const slots=['Optic','Core','Wave','Chip','Light'];
+  const slots=['Optic','Core','Wave','Chip','Light','Charge'];
+  all('[data-count]').forEach(el=>el.textContent=items.length);
   let kit;
+  const dial=$('#distance');
+  function readTrace(){
+    const row=data.traces[kit[12]], value=Number(dial.value), tick=value/10;
+    const power=row[2*tick]/10, drop=row[2*tick+1];
+    const left=(100*power/kit[7]).toFixed(0);
+    $('#metres').textContent=value+' m';
+    $('#reading').textContent=power.toFixed(1)+' power  /  '+drop+' cm drop';
+    dial.setAttribute('aria-valuetext',value+' metres, '+left+' percent power remaining');
+    $('#probe').setAttribute('d','M'+(32*tick)+' 0V54');
+  }
+  dial.oninput=readTrace;
   function drawKit() {
-    const [frame,sight,core,wave,chip,light,power,capacity,zoom,mass]=kit;
+    const [frame,sight,core,wave,chip,light,charge,power,capacity,zoom,mass,range,trace]=kit;
     const base=items[frame].key, glass=items[chip]?.key==='Glass';
     const keys=[base+(sight<0?'':'.body')];
     if (sight>=0) keys.push(base+'.'+items[sight].key+(glass?'.Glass':''));
@@ -461,15 +476,19 @@
       stack.append(layer);
     });
     $('#layers').replaceChildren(stack);
-    $('#layers').setAttribute('aria-label',kit.slice(0,6).filter(x=>x>=0).map(id=>items[id].name).join(', '));
-    $('#stats').replaceChildren(...[['Power',power],['Charge',capacity],['Zoom',zoom?zoom+'×':'1×'],['Weight',mass+' kg']].map(([label,value])=>{
+    $('#layers').setAttribute('aria-label',kit.slice(0,7).filter(x=>x>=0).map(id=>items[id].name).join(', '));
+    $('#retained').setAttribute('d',data.traces[trace].filter((_,i)=>i%2===0)
+      .map((sample,i)=>(i?'L':'M')+(32*i)+' '+(5+180*(1-sample/(10*power))).toFixed(2)).join(' '));
+    readTrace();
+    $('#stats').replaceChildren(...[['Power',power],['Capacity',capacity],['Zoom',zoom?zoom+'×':'1×'],
+      ['Loaded',mass.toFixed(2)+' kg'],['90% range',range+' m']].map(([label,value])=>{
       const field=node('div');
       field.append(node('span',label),String(value));
       return field;
     }));
   }
   function candidate(slot,id) {
-    return fits.find(row=>row.slice(0,6).every((part,i)=>part===(i===slot?id:kit[i])));
+    return fits.find(row=>row.slice(0,7).every((part,i)=>part===(i===slot?id:kit[i])));
   }
   function reason(slot,id) {
     const option=items[id]?.key;
@@ -495,16 +514,20 @@
     $('#sockets').replaceChildren();
     slots.forEach((label,index)=>{
       const slot=index+1;
-      const parts=items.filter(part=>part.slot===index && rows.some(row=>row[slot]===part.id));
+      const charge=slot===6;
+      const parts=items.filter(part=>(charge || part.slot===index) && rows.some(row=>row[slot]===part.id));
       if (!parts.length) return;
       const socket=node('div',null,'socket');
       socket.append(node('strong',label));
-      for (const id of [-1,...parts.map(p=>p.id)]) {
-        const button=control(items[id]?.name||'None',()=>{
+      const options=parts.map(part=>part.id);
+      if (!charge) options.unshift(-1);
+      for (const id of options) {
+        const name=items[id]?.name||'None';
+        const button=control(charge?name.split(' ').slice(1).join(' '):name,()=>{
           const match=candidate(slot,id);
           if (!match) { $('#constraint').textContent=reason(slot,id); return; }
           kit=match;
-          refresh(id<0 ? label+' slot cleared.' : items[id].name+'  /  '+items[id].description);
+          refresh(id<0 ? label+' slot cleared.' : charge ? items[id].description : items[id].name+'  /  '+items[id].description);
         });
         button.dataset.part=id;
         button.dataset.slot=slot;
@@ -513,16 +536,18 @@
       }
       $('#sockets').append(socket);
     });
-    refresh(rows.length>2?'Fit a module to see how the frame changes. Dashed options need a different combination.':
-      'The Kite takes a single light. It fits in a holster.');
+    refresh(rows.length>4?'Change the charge or a module. The range mark shows where the pulse keeps 90% of its power.':
+      'The Kite fits a holster. Try both charges and slide the pulse test to compare them.');
   }
   frames.forEach(id=>$('#frames').append(node('button',items[id].name)));
   tabs('#frames',chooseFrame);
   select('#frames',0);
   chooseFrame(0);
-  $('#reset').onclick=()=>chooseFrame(frames.indexOf(kit[0]));
+  $('#reset').onclick=()=>{dial.value=dial.defaultValue; chooseFrame(frames.indexOf(kit[0]));};
 
-  const colours=['#9cde98','#ff607e','#50dedb','#f6c260','#f779fe','#ebed90','#91aaf0','#c2a0fa','#f09260'];
+  const colours={PROVISIONS:'#ffd84e',MEDICAL:'#38ffb8',TECH:'#47ceff',SALVAGE:'#abb9c5',
+    CONTRACTS:'#ff53bd',LIGHTING:'#b8ff59',ARMOUR:'#b18fff',PACKS:'#ff9144',
+    'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e'};
   const groups=Array.from(new Set(items.map(item=>item.group)));
   groups.forEach(g=>$('#category').append(new Option(g,g)));
   function details(item,index) {
@@ -540,7 +565,7 @@
        [it.group,it.description,it.name].join(' ').toLowerCase().includes(term));
     const cards=results.map((item,i)=>{
       const button=control('',()=>details(item,i));
-      button.style.setProperty('--colour',colours[groups.indexOf(item.group)]);
+      button.style.setProperty('--colour',colours[item.group]);
       button.append(sprite(item.key),item.name);
       return button;
     });

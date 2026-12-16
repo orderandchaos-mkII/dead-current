@@ -61,7 +61,7 @@ window.DCArchive = {
       'Seven masks share a single body. Removing the recording wakes it. The first chord draws nearby Hollows to the relay entrance.'],
     undertide: ['The Undertide','Confirmed  /  Flood channels',
       'Ferry crews reported long pink feelers on the sounding poles. Behind them they could make out the brass rim of a diver’s faceplate and a cluster of green eyes.',
-      'A heavy footfall in water can set off a breach. Get clear of the tightening rings. The shock hits your legs and costs you the breath you need to run.'],
+      'A heavy footfall starts the rings. The shock takes your legs, then it comes over the bank on its hands. One survivor counted six rows of teeth before his lamp went out.'],
     listener: ['The Listener','Unconfirmed  /  Ferry shed',
       'The shed log describes a patrol coat with a public address horn growing through the collar. The horn gave the call sign of a missing launch.',
       'The crew that answered broke radio silence. The last line in the log gives their exact position on the bank.'],

@@ -1,4 +1,5 @@
 #include "navigation.hpp"
+#include <cstdlib>
 #include <queue>
 #include <stdexcept>
 
@@ -71,7 +72,14 @@ struct Graph {
             bool close=false;
             near(p,spacing,[&](uint16_t){close=true;});
             if (close) return;
-            if (nodes.size()>=none) throw std::length_error("District navigation graph");
+            if (nodes.size()>=none) {
+#ifdef __cpp_exceptions
+                throw std::length_error("District navigation graph");
+#else
+                // The web runtime has no exceptions. Never wrap a node ID.
+                std::abort();
+#endif
+            }
             cells[Index::at(p.z)*Index::side+Index::at(p.x)].push_back(uint16_t(nodes.size()));
             nodes.push_back({p,elevation(p,bits),0});
         };

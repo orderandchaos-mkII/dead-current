@@ -9,6 +9,7 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 | Compare | Listen for |
 |---|---|
 | [Before](../../captures/audio/before.wav) · [After](../../captures/audio/after.wav) | Matched sequence of contact, pulse and creature cues |
+| [Relay door](../../captures/audio/gates.wav) · [travel study](../../captures/gates.png) | Listen from inside as the door opens, shuts and reverses partway through its next trip. Footsteps outside reveal the changing gap. |
 | [Threshold](../../captures/audio/threshold.wav) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
 | [Footfalls](../../captures/audio/steps.wav) | Road, metal, water, earth, timber, quiet movement, a loaded run, landing and crawl |
 | [Pulse frames](../../captures/audio/pulses.wav) | Lumen, Vesper, Kite and Watch, each outside, inside and passing across the room |
@@ -31,6 +32,8 @@ The [take index](Live/index.csv) names each sound, its sample count and three al
 | Pain and fracture responses | 8 | [Grunts](../../src/voices.cpp) |
 
 The separate [impact library](../../src/impacts_audio.cpp) provides 45 additional variations. [Impact playback](../../src/impact_mix.cpp) reads short-lived world events and moving projectiles. Those effects, rain, proximity chat, reflections and reverb are mixed at runtime. The dry files stay reusable across different rooms.
+
+The [four motor takes](../../src/textures.cpp) use the same motion curve as the two sliding leaves. Over 31 simulation ticks, roughly 517 ms, the latch releases, the motor climbs in pitch and each tooth on the rack passes at a changing interval. On reversal the [mixer](../../src/audio.cpp) fades the previous run and starts at the correct phase. A partial stroke skips the initial latch. Doorway transmission follows the moving gap.
 
 ## Runtime and verification
 

@@ -1,6 +1,7 @@
 // Export the public pages of the archive plus the actual game catalogue.
 // Never ship the post-contract discoveries as promotional copy.
 #include "archive.hpp"
+#include "foley.hpp"
 #include "relay.hpp"
 #include "field-guide.hpp"
 #include <iostream>
@@ -10,7 +11,7 @@ int main() {
     using namespace dc;
     using std::cout;
     using std::quoted;
-    cout<<"{\"records\":[";
+    cout<<"{\"audio\":["<<foley::programs<<","<<foley::takes<<","<<foley::calls<<","<<foley::forms<<"],\"records\":[";
     for(int i=0;i<relay::openLeaves;i++) {
         const auto &r=relay::records[i];
         if (i) cout<<",";
@@ -35,14 +36,27 @@ int main() {
     bool first=true;
     for(auto frame:{Lumen,Vesper,Kite}) for(auto a:{None,Prism,Oracle})
     for(auto b:{None,Flux,Reservoir}) for(auto c:{None,Hush,Surge})
-    for(auto d:{None,Glass,Echo}) for(auto e:{None,Torch}) {
+    for(auto d:{None,Glass,Echo}) for(auto e:{None,Torch})
+    for(auto charge:{ammoFor(frame),rareAmmo(frame)}) {
         Kit k{frame,{a,b,c,d,e}};
+        k.choose(charge);
+        k.charge=uint8_t(k.capacity());
         if (!k.valid()) continue;
         if (!first) cout<<",";
         first=false;
         cout<<"["<<int(frame);
         for(auto part:k.parts) cout<<","<<(part==None ? -1 : int(part));
-        cout<<","<<k.power()<<","<<k.capacity()<<","<<k.zoom()<<","<<items[frame].kg+k.extraWeight()<<"]";
+        const auto pulse=k.pulse();
+        cout<<","<<int(k.ammo())<<","<<pulse.power<<","<<k.capacity()<<","<<k.zoom()
+            <<","<<items[frame].kg+k.extraWeight()<<","<<std::lround(pulse.range)<<",[";
+        // Print the native curve in tenths of power and whole centimetres.
+        // Readers never need to reimplement a gameplay rule in JavaScript.
+        for(int m=0;m<=160;m+=10) {
+            if(m)cout<<",";
+            cout<<std::lround(10*pulse.power*pulse.retained(float(m)))<<","
+                <<std::lround(100*pulse.drop(float(m)));
+        }
+        cout<<"]]";
     }
     cout<<"]}\n";
 }

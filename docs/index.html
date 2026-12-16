@@ -185,10 +185,26 @@
       <div class="section-no">05 &nbsp; / &nbsp; Equipment</div>
       <div class="split-heading"><h2>The workbench</h2><div class="switch" id="frames" role="group" aria-label="Select a pulse frame"></div></div>
       <div class="workbench">
-        <div class="assembly"><div id="layers" role="img"></div><div id="stats" aria-live="polite"></div></div>
+        <div class="assembly">
+          <div id="layers" role="img"></div>
+          <div id="stats" aria-live="polite"></div>
+          <div class="meter-trace">
+            <label for="distance">Pulse test <span id="metres">100 m</span></label>
+            <output id="reading" for="distance"></output>
+            <div class="scale">
+              <svg viewBox="0 0 512 54" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 5H512 M0 23H512 M0 41H512" stroke="#efffff2a" stroke-dasharray="5 4"/>
+                <path id="retained" stroke="currentColor" fill="none" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+                <path id="probe" stroke="#ff5384" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <input id="distance" type="range" min="0" max="160" step="10" value="100" aria-label="Pulse test distance">
+            </div>
+            <div class="scale-ends"><span>0 m</span><span>Power remaining</span><span>160 m</span></div>
+          </div>
+        </div>
         <div class="modules"><div class="micro">Fitted modules <button id="reset">Reset</button></div><div id="sockets"></div><p id="constraint" role="status"></p></div>
       </div>
-      <button id="open-loot" class="text-link"><svg><use href="#list"/></svg> Browse all 53 items <svg><use href="#arrow"/></svg></button>
+      <button id="open-loot" class="text-link"><svg><use href="#list"/></svg> <span>Browse all <span data-count>61</span> items</span> <svg><use href="#arrow"/></svg></button>
     </div>
   </section>
 
@@ -210,7 +226,7 @@
         <div class="faq">
           <details><summary>What’s in the demo?</summary><p>Both districts at dusk or in blackout, five contracts, three traders, a persistent local stash and solo raids against rival scavengers, militia and Horrors. Shared raids, player trading and proximity voice are native features.</p></details>
           <details><summary>Where do I start?</summary><p>Choose one of five raiders with <em>R</em> at the safehouse. Hold <em>T</em> in a raid to call out. Anyone nearby can hear you. Meet Mara and accept <em>Dead air</em>. Pack your gear at the safehouse, select Kestrel and go to Relay 09. Recover the recording, extract and take it back to her.</p></details>
-          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 53 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
+          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 54 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
           <details><summary>Where is my progress saved?</summary><p>The solo preview saves to this browser when local storage is available. It’s separate from your native profile. Closing the game during a raid forfeits carried gear. Development saves may reset as the game changes.</p></details>
         </div>
       </div>
@@ -225,7 +241,7 @@
     <source src="media/the-last-broadcast.mp4" type="video/mp4">
     <track kind="captions" src="media/trailer.vtt" srclang="en" label="English">
   </video>
-  <div class="video-footer"><span>Flashing lights &nbsp; / &nbsp; Horror</span><a href="media/the-last-broadcast.mp4" download>Download MP4</a></div>
+  <div class="video-footer"><span>Flashing lights &nbsp; / &nbsp; Blood &amp; horror</span><a href="media/the-last-broadcast.mp4" download>Download MP4</a></div>
 </dialog>
 <dialog id="viewer" aria-label="Screenshot gallery">
   <div class="dialog-header"><span id="shot-caption"></span><button data-close aria-label="Close screenshot"><svg><use href="#close"/></svg></button></div>
@@ -238,7 +254,7 @@
   <div class="video-footer"><button class="step" data-leaf="-1" aria-label="Previous record"><svg class="back"><use href="#arrow"/></svg></button><span id="page-no"></span><button class="step" data-leaf="1" aria-label="Next record"><svg><use href="#arrow"/></svg></button></div>
 </dialog>
 <dialog id="loot" aria-label="Item catalogue">
-  <div class="dialog-header"><span>Inventory &nbsp; / &nbsp; 53 items</span><button data-close aria-label="Close catalogue"><svg><use href="#close"/></svg></button></div>
+  <div class="dialog-header"><span>Inventory &nbsp; / &nbsp; <span data-count>61</span> items</span><button data-close aria-label="Close catalogue"><svg><use href="#close"/></svg></button></div>
   <div class="filters"><input type="search" id="query" placeholder="Search the stash" aria-label="Find an item"><select id="category" aria-label="Item type"><option value="">All types</option></select></div>
   <div class="stock"><div id="items"></div><div id="detail" aria-live="polite"></div></div>
 </dialog>

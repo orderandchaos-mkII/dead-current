@@ -17,10 +17,27 @@ The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimens
 
 | District | Named prop types | Placements including pipe pieces | Full district bake |
 | --- | ---: | ---: | ---: |
-| Kestrel | 126 | 336 | 364,504 triangles in 371 batches |
-| Silt Marsh | 104 | 270 | 349,235 triangles in 362 batches |
+| Kestrel | 126 | 336 | 378,195 triangles in 375 batches |
+| Silt Marsh | 104 | 270 | 361,909 triangles in 365 batches |
 
 The two bakes use 147 distinct library meshes. `shelves`, `pipe-offset`, `pipe-return` and `pipe-riser` are available for future placements. The totals for the full districts also include terrain, foliage and architecture. The [district baker](tools/geometry.cjs) builds walkable structures, doors and collision from map data. The shelf's `relay-shell` is a small closed building. Wall art uses 24 prints from [four illustrated sheets](art/prints/) packed in `assets/prints.bin.gz`.
+
+### Walls, doors and the floodwall
+
+[Dead Current - Frontages.blend](art/models/Dead%20Current%20-%20Frontages.blend) contains 27 editable pieces. There are 23 architectural details, three shapes of [salt growth](captures/Floodwall.png) and a braced signal mast. The projections on the floodwall have broad bases that cross the top of their supporting slab. The masts stand on roofs. [Sliding leaves](src/gates.hpp) and their catches follow the host's door travel.
+
+Edit the marked meshes in local space. Preserve their origins, `dc_facade` metadata, palette materials and the existing object names. The exporter evaluates modifiers and limits each mesh to 800 non-degenerate triangles. [Site finishes](tools/facades.cjs) select different interior and exterior surfaces. [Wall ink](tools/wall-ink.cjs) draws six repeating plates for tile, formwork, steel, timber, brick and wired glass. Run the following from the project root after saving edits.
+
+```sh
+blender -b "art/models/Dead Current - Frontages.blend" --python-exit-code 1 --python tools/frontages.py -- --export
+node tools/wall-ink.cjs
+node tools/geometry.cjs
+node tools/geometry.cjs silt
+cmake --build build --target dead-current
+ctest --test-dir build --output-on-failure -R 'facade|arrival|gate|navigation'
+```
+
+The Blender export writes `art/models/native/frontages.json.gz`. Keep it together with the edited source and both district bakes. The decorative trim has no separate collision. Changes to the walkable envelope also require a change to the [district geometry](tools/geometry.cjs).
 
 ### Change a prop
 

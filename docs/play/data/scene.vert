@@ -32,5 +32,5 @@ layout(location=0)in vec3 pos;
     vec3 q=vec3(d.x*rot.y+d.z*rot.x,d.y*rot.w-f*rot.z,f*rot.w+d.y*rot.z);
     if(mode==1){gl_Position=vec4(v.xy,.99999,1.);return;}
     if(mode==2)q=v;
-    gl_Position=vec4(q.xy*lens,q.z*1.0005-.07002,q.z);
+    gl_Position=vec4(q.xy*lens,q.z*1.00026-.07001,q.z);
   }

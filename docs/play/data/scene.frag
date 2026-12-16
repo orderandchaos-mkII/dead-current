@@ -152,6 +152,44 @@ in vec3 P,inkRGB,N;
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
     }
+    if(M==53){
+      // A vortex beneath the surface. A logarithmic depth coordinate
+      // compresses the broken echoes around the throat of the breach.
+      vec2 uv=N.xy;
+      float t=N.z;
+      float radius=max(length(uv),.0001);
+      vec2 dir=uv/radius;
+      float twist=(radius-1.)*6.8+1.53*t;
+      vec2 swirl=vec2(dir.x*cos(twist)-dir.y*sin(twist),dir.y*cos(twist)+dir.x*sin(twist));
+      float wet=noise(swirl*radius*11.+vec2(t*2.36,t*1.8));
+      float grit=noise(uv*51.+vec2(t*3.,t*4.));
+      float r=radius+.097*(wet-.5)+.023*(grit-.5);
+      float abyss=log(max(.047,r))*2.98+1.38*t;
+      float ripple=abs(fract(abyss+.063*swirl.x)-.5);
+      float seam=(1.-smoothstep(.006,.063,ripple))*(.38+.62*wet);
+      float soft=(1.-smoothstep(.03,.38,ripple))*.35*wet;
+      float tendril=pow(max(0.,1.-abs(swirl.y+.38*swirl.x+.27*wet)*3.),3.);
+      vec3 stripe=mix(vec3(.98,.04,.37),vec3(.133,1.,.906),smoothstep(-.43,.81,swirl.x+wet-.48));
+      vec3 col=vec3(.009,.002,.026)+(.04+seam+soft+.45*tendril)*stripe*pow(radius,1.72);
+      col+=vec3(.115,.46,.53)*pow(radius,9.)*(.62+.38*grit);
+      color=vec4(mix(col,dye,smoke),1.);
+      return;
+    }
+    // The close-up has its own enamel and throat lighting. Preserve the
+    // black centre even with night vision or a bright outdoor sky.
+    if(M==52 && mode==2){
+      vec3 n=normalize(N);
+      float grazing=pow(1.-abs(dot(n,normalize(P))),3.);
+      float ridges=noise(P.xy*49.+P.z*29.);
+      float grain=noise(P.xy*239.+P.z*84.);
+      float gloss=pow(max(0.,dot(n,normalize(vec3(-.39,.24,-1.)))),26.);
+      float wet=(.115+.885*grain)*gloss*min(1.,C.r*2.);
+      vec3 stain=mix(vec3(.67,.32,.39),vec3(1.),smoothstep(.13,.54,ridges+.22*grain));
+      vec3 shade=C*stain*(.73+.117*n.y+.108*grazing+.277*grain);
+      shade+=vec3(.26,.616,.581)*wet;
+      color=vec4(shade,pigmentID(C,n,false));
+      return;
+    }
     if(M==44){
       color=vec4(mix(lodgeCRT(Fibre.xy),dye,smoke),1.);
       return;

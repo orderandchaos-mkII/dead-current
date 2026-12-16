@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 1551077,
-    "sha256": "e23b6a6d58f568b9d4244369a9af58b20d13057bf612985aad65c3071a8a81f4"
+    "bytes": 1672901,
+    "sha256": "c919a35c6d2d6e0c63e5bd1bbb017639baae68eff34db2cc7212403084f8f7eb"
   },
   {
     "path": "data/type.bin.gz",
@@ -11,8 +11,8 @@
   },
   {
     "path": "data/soundbank.dcb",
-    "bytes": 16996844,
-    "sha256": "dfb9ed63b1aa593db1227cfcee7ebd19b0c263a70b02534cc90cad89fce6eacf"
+    "bytes": 17655228,
+    "sha256": "9b5b0ce50dd97d6a2b7ebdcb5c7b17273d19f2ffe1c46820e2c1c814bee5fad7"
   },
   {
     "path": "data/dialogue.dcv",
@@ -26,13 +26,13 @@
   },
   {
     "path": "data/scene.vert",
-    "bytes": 1211,
-    "sha256": "1a42fd0f1ac775036dcb8e97124324ee19f95bcb108c844a6109d4458cb847b7"
+    "bytes": 1212,
+    "sha256": "f916b67f357a356ac6a93e7a7b10cd0ec2fc9e4d1bb5e02e336bc357d7e8ad54"
   },
   {
     "path": "data/scene.frag",
-    "bytes": 23009,
-    "sha256": "5c344f2c8ed986bf5d62d9076474a305bd8ee13441617544ee6b169f5807c954"
+    "bytes": 24900,
+    "sha256": "0c61a0c0cde81d15f3bb10fdbd1e3b296fc7d2e4ec76a962efdbd32f56d380d1"
   },
   {
     "path": "data/paint.glsl",
@@ -41,18 +41,18 @@
   },
   {
     "path": "data/tape.frag",
-    "bytes": 3889,
-    "sha256": "e41b7474ffd8fb48ae66519101dc885a16ef572899ad2e67f9e53b905559df4d"
+    "bytes": 5469,
+    "sha256": "06c078d9a5deaa63519dfa2af2b388af50b857dfaa95996e756f6c3872da7af9"
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 4671569,
-    "sha256": "2944b9d2a69f9107e0b91fb030f387aa260273c8419d34556680f6ffa2d54ceb"
+    "bytes": 4708778,
+    "sha256": "a6123affdf83ccfe165dd3a011fd1bf1bae1b266110dba39609c27caaa26c414"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 4870633,
-    "sha256": "6c4bcdc7aac2f42f59100ecbc75954236ab0bacf15c5a9c3dad311bbf2061f5b"
+    "bytes": 4920064,
+    "sha256": "54fc8d05f443121b90ec9f6926baa691a7f74811100eb3125bee25657bc4682b"
   },
   {
     "path": "data/brush.bin.gz",
@@ -61,8 +61,8 @@
   },
   {
     "path": "data/finds.bin.gz",
-    "bytes": 1487145,
-    "sha256": "ac4a8b8c51abc6d7e12672d9fe5b3ebd5a4f1ccf79c3108f5027a7d1dfc28b11"
+    "bytes": 1513030,
+    "sha256": "ab602ee7e1ea6ba0fca0ba7f7f4176261a895b6530de16308ef07038be22b2e3"
   },
   {
     "path": "data/horrors.bin.gz",
@@ -71,8 +71,8 @@
   },
   {
     "path": "data/items.bin.gz",
-    "bytes": 1459394,
-    "sha256": "b3591ddecd7a7eb0514af9e0e1aeeda35566c2b335fedc1cf28962f17cdf805a"
+    "bytes": 1616255,
+    "sha256": "aeacd76c6547720027f796b41b3c191275fd99c478f7875bea5efd9cb098cbb3"
   },
   {
     "path": "data/motions.bin.gz",
