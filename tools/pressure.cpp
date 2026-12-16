@@ -179,6 +179,7 @@ void bench(float range,bool scoped) {
     vector<int> first;
     int shots=0,hits=0;
     for(int trial=0;trial<80;++trial) {
+        bool fired=false;
         auto g=base;
         g.rng.seed(trial);
         for(int j=1;j<=8*60;++j) {
@@ -186,19 +187,21 @@ void bench(float range,bool scoped) {
             const float hp=g.a[0].hp;
             g.think(id);
             for(const auto &e:g.events) if(e.who==id && e.kind==Sound::Pulse) {
-                if(first.size()==size_t(trial))first.push_back(j);
+                if(!fired) {first.push_back(j);fired=true;}
                 ++shots;
                 hits+=hp>g.a[0].hp;
             }
             g.events.clear(); g.effects.clear();
             if (!g.live())break;
         }
-        if (first.size()==size_t(trial)) first.push_back(0);
     }
+    // An eight-second trial with no response is censored, not a response
+    // at time zero. Always show the denominator alongside the latency.
     std::sort(first.begin(),first.end());
-    printf("%s %3.0fm (%g,%g)->(%g,%g)    first p50/p90 %.2f/%.2f s    %d shots, %d connects (%.1f%%)\n",
-        scoped?"Prism":"plain",range,v.pos.x,v.pos.z,base.a[0].pos.x,base.a[0].pos.z,first[40]*tick,first[72]*tick,
-        shots,hits,100.f*hits/std::max(1,shots));
+    printf("%s %3.0fm (%g,%g)->(%g,%g)    %zu/80 fired",scoped?"Prism":"plain",range,v.pos.x,v.pos.z,
+           base.a[0].pos.x,base.a[0].pos.z,first.size());
+    if(!first.empty()) printf(", first p50/p90 %.2f/%.2f s",first[first.size()/2]*tick,first[first.size()*9/10]*tick);
+    printf("    %d shots, %d connects (%.1f%%)\n",shots,hits,100.f*hits/std::max(1,shots));
 }
 // A stationary listener in a crowded post. Count the union of all audible
 // intervals. The distance gate precedes room attenuation, so this is an upper bound.
@@ -273,9 +276,11 @@ void curves() {
 // instead of giving them invulnerability or moving an existing patrol.
 void starts(int district,int count) {
     array<int,6> total{},hurt{},lost{};
-    for (int seed=0;seed<=count;seed++) {
-        Game g(seed==count ? 1986 : seed);
-        g.night=seed%2;
+    for (int run=0;run<count;run++) {
+        const int seed=run==count-1 && count<=1986 ? 1986 : run;
+        Game g(seed);
+        g.cast=bank;
+        g.night=run%2;
         g.selectDistrict(district);
         if (!g.command(0,{Action::Deploy})) std::abort();
         const int start=g.p[0].spawn;
@@ -286,7 +291,7 @@ void starts(int district,int count) {
             if (!hit && g.a[0].hp<100) {
                 ++hurt.at(start); hit=true;
                 printf("District %d seed %d start %d first loss %.2f s\n",district,
-                       seed==count ? 1986 : seed,start,g.time*tick);
+                       seed,start,g.time*tick);
             }
             g.events.clear();
             g.effects.clear();
