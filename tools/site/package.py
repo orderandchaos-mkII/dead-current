@@ -19,7 +19,7 @@ VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js'},
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
-            'wordmark.svg','fibre.svg','title.svg','mark.svg'}
+            'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
 TYPES={'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
        'media/stills':{'.webp'},'media/audio':{'.wav','.mp3'},'media/models':{'.js'},
@@ -64,11 +64,49 @@ def verify():
         for name in names:
             require(str(PurePosixPath(parent)/name) in files,'Missing '+name)
 
+    base='https://orderandchaos-mkii.github.io/dead-channel/'
+    pages=set()
+    images=set()
     class Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.fields={}
         def handle_starttag(self, tag, attrs):
+            a=dict(attrs)
+            if tag=='link' and a.get('rel')=='canonical':
+                self.field('canonical',a.get('href'))
+                return
+            if tag=='meta':
+                key=a.get('property',a.get('name',''))
+                if key.startswith(('og:','twitter:')) or key=='description':
+                    self.field(key,a.get('content'))
             for key,value in attrs:
                 if key in ('href','src','poster','data-src') and value:
                     checklink(value)
+        def field(self,key,value):
+            require(value and key not in self.fields,file+' invalid or repeated '+key)
+            self.fields[key]=value
+        def cards(self):
+            f=self.fields
+            canonical=base+file.removesuffix('index.html')
+            require(f['canonical']==f['og:url']==canonical and canonical not in pages,file+' canonical')
+            require(f['og:type']=='website' and f['twitter:card']=='summary_large_image',file+' card type')
+            for name in ('title','description','image','image:alt'):
+                require(f['og:'+name]==f['twitter:'+name],file+' inconsistent '+name)
+            require(f['description']==f['og:description'],file+' description')
+            image=f['og:image']
+            target=image.removeprefix(base)
+            require(image.startswith(base) and target in files and target not in images,file+' share image')
+            require(target.endswith('.jpg') and f['og:image:type']=='image/jpeg',file+' image type')
+            # Only metadata URLs point to production. Navigation and runtime
+            # resources must still work in a relocatable offline package.
+            data=(DOCS/target).read_bytes()
+            require(data.startswith(b'\xff\xd8') and len(data)<5*1024*1024,file+' JPEG')
+            frame=re.search(rb'\xff[\xc0-\xc3].{3}(.{2})(.{2})',data,re.S)
+            require(frame and [str(int.from_bytes(v,'big')) for v in frame.groups()]==
+                    [f['og:image:height'],f['og:image:width']]==['630','1200'],file+' share size')
+            images.add(target)
+            pages.add(canonical)
     for file in files:
         def checklink(url):
             dest=urlsplit(url).path
@@ -76,7 +114,10 @@ def verify():
             require(not dest.startswith('/') and not urlsplit(url).scheme,'Nonlocal resource '+url)
             target=os.path.normpath(os.path.join(os.path.dirname(file),dest))
             require(target in files,file+' refers to '+target)
-        if file.endswith('.html'): Links().feed((DOCS/file).read_text())
+        if file.endswith('.html'):
+            links=Links()
+            links.feed((DOCS/file).read_text())
+            links.cards()
         if file.endswith('.css'):
             for url in re.findall(r'url\(([^)]+)\)',(DOCS/file).read_text()):
                 checklink(url.strip('"\''))

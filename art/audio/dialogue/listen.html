@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead Current • Voice tests 01</title>
+<style>
+@font-face{font-family:Tape;src:url(@@MONO@@)}
+@font-face{font-family:Title;src:url(@@TITLE@@)}
+@font-face{font-family:Body;src:url(@@BODY@@)}
+:root{color-scheme:dark;--hot:#ff4175;--paper:#faf2d9;--cool:#86ffd1;--chalk:#afc3c3;--ink:#070d10;--rule:#ffffff2b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 71% 0,#15252d,transparent 68%),var(--ink);color:var(--paper);font:16px/1.47 Body,Arial,sans-serif;min-height:100vh}body:before{content:"";pointer-events:none;position:fixed;inset:0;z-index:9;background:repeating-linear-gradient(#0000,#0000 3px,#0001 3px,#0001 4px)}
+button{cursor:pointer;border:none;background:none;padding:0;color:inherit;text-align:left;font:inherit;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:3px}button:hover{color:var(--cool)}
+.wrap{max-width:1320px;margin:auto;padding:0 clamp(16px,4vw,65px)}
+header,.deck,footer,.group,.switch,.now,.top{display:flex;align-items:center}
+header,footer,.deck,.top{justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--rule);padding:20px 0}
+code,.cue,.switch,.tiny,small,.title,.take,.listen{font:12px/1.24 Tape,monospace;text-transform:uppercase;letter-spacing:1.1px}
+.brand{display:flex;gap:12px;align-items:center;font:27px/1 Title,sans-serif;transform:skew(-6deg);letter-spacing:-.4px}
+.brand svg{width:32px;height:32px;fill:var(--hot)}.title,.cue{color:var(--cool)}
+main{display:grid;grid-template-columns:minmax(235px,25%) auto;gap:4%;padding:26px 0}
+aside{border-right:1px solid var(--rule);padding-right:17px}
+h2{font:14px Tape;margin:3px 0 10px;color:var(--chalk);letter-spacing:1.6px;text-transform:uppercase}
+aside h2:not(:first-child){margin-top:18px}
+.person{width:100%;display:flex;align-items:center;gap:12px;padding:6px 8px;border-left:3px solid transparent}
+.person img{width:42px;height:42px;object-fit:cover;filter:saturate(.6)}.person span{font-size:16px;line-height:1.13}.person small{display:block;font-size:10px;color:var(--chalk);margin-top:4px}
+.person[aria-pressed=true]{background:linear-gradient(95deg,#ff417534,transparent);border-color:var(--hot)}
+.person[aria-pressed=true] img{filter:none}.person[aria-pressed=true] small{color:var(--hot)}
+article{min-width:0}.top{margin:0 0 18px}
+.switch{border:1px solid #ffffff43}.switch button,.listen{padding:10px 14px}
+.switch button[aria-pressed=true]{background:var(--cool);color:var(--ink)}
+.listen{background:var(--hot);color:#150b11;display:flex;align-items:center;gap:8px;min-height:36px;clip-path:polygon(0 0,100% 0,100% 76%,calc(100% - 8px) 100%,0 100%)}
+.listen:hover{background:var(--paper);color:var(--ink)}.bio{display:grid;grid-template-columns:minmax(195px,34%) 1fr;gap:4%;align-items:center}
+.photo{position:relative;background:#0d1016;aspect-ratio:1}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo:after{position:absolute;content:"";inset:0;border:1px solid #ffffff35;box-shadow:inset 0 -35px 42px #070d1073}
+.photo code{position:absolute;left:11px;bottom:10px;background:var(--ink);padding:4px 7px;z-index:1}
+h1{font:clamp(40px,4.6vw,70px)/1.05 Title,sans-serif;text-transform:uppercase;margin:6px 0 9px;letter-spacing:-.01em}
+b{font-weight:normal;color:var(--hot)}p{margin:0}.direct{border-left:2px solid var(--hot);padding-left:14px;color:#ccdbda;margin-top:15px;font-size:15px}
+.deck{margin:24px 0 8px;color:var(--chalk)}.deck small{color:var(--cool)}
+.clip{width:100%;display:grid;grid-template-columns:36px 1fr 21% 48px;align-items:center;gap:15px;padding:14px 0;border-top:1px solid var(--rule)}
+.clip:last-child{border-bottom:1px solid var(--rule)}
+.clip .icon{width:36px;height:36px;border:1px solid #f0fffb6b;display:grid;place-items:center;color:var(--paper)}
+.icon svg{width:16px;fill:currentColor}.clip[aria-pressed=true] .icon{background:var(--hot);color:var(--ink);border-color:var(--hot)}
+.clip[aria-pressed=true] .cue{color:var(--hot)}.words{font-size:clamp(16px,1.48vw,21px);line-height:1.17;display:block;margin-top:3px}
+.wave{display:flex;gap:1px;align-items:center;height:43px}.wave i{background:#a4ccc6;opacity:.68;flex:1;min-width:1px}.wave .past{background:var(--hot);opacity:1}
+small{color:var(--chalk);font-size:11px}.take{font-size:11px;color:var(--chalk);text-align:right}
+footer{border-top:1px solid var(--rule);padding:20px 0 27px;color:var(--chalk)}
+@media(max-width:950px){.bio{grid-template-columns:29% 1fr}.clip{grid-template-columns:34px auto 38px}.wave{display:none}.switch button,.listen{padding:10px}.direct{font-size:14px}main{gap:3%}}
+@media(max-width:780px){main{display:block;padding:13px 0}aside{display:flex;overflow-x:auto;gap:5px;border:0;margin-bottom:16px;padding-right:0;scrollbar-width:thin}.person{min-width:151px;gap:7px;padding:5px}.person span{font-size:14px}.person img{width:38px;height:38px}h2{display:none}.bio{display:block}.photo{float:right;width:34%;margin:0 0 9px 14px}.photo code{font-size:9px;bottom:4px;left:4px}.title{font-size:10px}.clip{gap:10px}.top{gap:6px}.listen,.switch button{font-size:11px}.brand{font-size:21px}.brand svg{width:24px;height:24px}header{padding:12px 0;gap:5px}.deck{clear:both}.bio>div .tiny{font-size:10px}h1{font-size:36px}.top{margin-bottom:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M0 49 13 7l11-4-7 24h8l8-24h10l-7 21h7l5-17 8-2-13 42-12 6 6-20h-7l-6 20H13l7-18h-7L9 48z"/></svg>DEAD CURRENT</div><span class="title">Voice tests &nbsp; / &nbsp; Reel 01</span><small>11 voices &nbsp; · &nbsp; 33 takes</small></header>
+<main>
+<aside aria-label="Cast"></aside>
+<article>
+<div class="top"><div class="switch" aria-label="Monitor"><button id="dry" aria-pressed="false">Studio</button><button id="gear" aria-pressed="true">Gear on</button></div>
+<button class="listen" id="three">▶ Play three</button><button class="listen" id="all">▶ Play all 33</button></div>
+<div class="bio"><div class="photo"><img alt=""><code></code></div>
+<div><div class="tiny"><b id="role"></b></div><h1></h1><p id="story"></p><p class="direct" id="notes"></p></div></div>
+<div class="deck"><span class="tiny" id="gearName"></span><small id="status" aria-live="polite"></small></div>
+<div id="clips"></div>
+</article>
+</main>
+<footer><small>ElevenLabs v4 &nbsp; / &nbsp; Original casting tests</small><small>Strong language &nbsp; · &nbsp; Sudden screams</small></footer>
+</div>
+<script>
+const cast=@@CAST@@, heads=@@HEADS@@, player=new Audio();
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], num=n=>String(n).padStart(2,'0');
+let index=0, channel='gear', clip=-1, sequence='', gap;
+const pic=on=>'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="'+(on?'M3 2h4v12H3zM10 2h4v12h-4z':'M3 1l12 7-12 7z')+'"/></svg>';
+cast.forEach((p,i)=>{
+ if(i===0||i===5)$('aside').insertAdjacentHTML('beforeend','<h2>'+(i?'Flood Authority':'Raiders')+'</h2>');
+ const b=document.createElement('button');b.className='person';
+ b.innerHTML='<img alt=""><span>'+p.name+'<small>'+p.role+'</small></span>';
+ b.firstChild.src=heads[p.art];b.onclick=()=>{stop();show(i)};$('aside').appendChild(b)
+});
+function show(i){
+ index=i;const p=cast[i];
+ all('.person').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+ $('.photo img').src=heads[p.art];$('.photo code').textContent='DC / '+num(i+1);
+ $('#role').textContent=(i<5?'Raider':'Watch')+'   /   '+p.role;
+ $('h1').textContent=p.name;$('#story').textContent=p.bio;$('#notes').textContent=p.style;
+ $('#clips').replaceChildren();
+ p.lines.forEach((s,j)=>{
+ const b=document.createElement('button');b.className='clip';
+ b.innerHTML='<span class="icon"></span><span><span class="cue">'+num(3*i+j+1)+' &nbsp; / &nbsp; '+s.cue+'</span><span class="words">“'+s.words+'”</span></span><span class="wave"></span><span class="take">'+s.length.toFixed(1)+'s</span>';
+ const w=b.querySelector('.wave');s.peaks.forEach((h,k)=>{if(k%2===0)w.insertAdjacentHTML('beforeend','<i style="height:'+Math.max(4,Math.sqrt(h)*10)+'%"></i>')});
+ b.onclick=()=>j===clip?stop():play(j,'');$('#clips').appendChild(b)
+ });refresh();
+}
+function refresh(){
+ $('#gearName').textContent=channel==='gear'?'Wearing   /   '+cast[index].filter:'Dry studio signal';
+ $('#status').textContent=clip>=0?'Playing   ·   '+num(index*3+clip+1)+' / 33':'Select a take';
+ $('#three').textContent=sequence==='three'?'■ Stop':'▶ Play three';
+ $('#all').textContent=sequence==='all'?'■ Stop':'▶ Play all 33';
+ all('.clip').forEach((b,j)=>{b.setAttribute('aria-pressed',j===clip);b.firstChild.innerHTML=pic(j===clip);b.querySelectorAll('i').forEach(e=>e.className='')})
+}
+function stop(){
+ clearTimeout(gap);player.pause();sequence='';clip=-1;refresh();
+}
+function play(j,seq,time=0){
+ clearTimeout(gap);sequence=seq;clip=j;player.src=cast[index].lines[j][channel];player.currentTime=time;
+ player.play().catch(e=>{if(e.name!=='AbortError'){stop();$('#status').textContent='Playback unavailable'}});refresh();
+}
+player.ontimeupdate=()=>{
+ const bar=all('.clip')[clip];if(!bar||!player.duration)return;
+ const el=bar.querySelectorAll('i');el.forEach((b,k)=>b.classList.toggle('past',k/el.length<player.currentTime/player.duration))
+};
+player.onended=()=>{
+ if(!sequence||clip===2&&(sequence==='three'||index===cast.length-1)){stop();return}
+ gap=setTimeout(()=>{if(clip<2)play(clip+1,sequence);else{show(index+1);play(0,sequence);all('.person')[index].scrollIntoView({block:'nearest',inline:'nearest'})}},clip===2?820:340)
+};
+$('#three').onclick=()=>sequence==='three'?stop():play(0,'three');
+$('#all').onclick=()=>{if(sequence==='all')return stop();stop();show(0);play(0,'all')};
+for(const name of ['dry','gear'])$('#'+name).onclick=()=>{
+ if(channel===name)return;
+ channel=name;['dry','gear'].forEach(m=>$('#'+m).setAttribute('aria-pressed',m===name));
+ if(clip>=0&&!player.ended)play(clip,sequence,player.currentTime);else refresh();
+};
+window.onkeydown=e=>{if(e.key==='Escape')stop()};
+show(0);
+</script>
+<!-- @@LICENSES@@ -->
+</body></html>

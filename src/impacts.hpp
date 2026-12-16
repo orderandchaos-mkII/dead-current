@@ -11,8 +11,10 @@ struct Impacts {
     void reset();
     // Traces arrive in world coordinates. Blood height is actor-local.
     void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed);
-    void blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed);
+    void blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed, int pigment=0);
+    void follow(const Game &g);
     void advance(float dt);
+    void halos(Renderer &r,Vec camera,float yaw,WorldState bits,int quality) const;
     void draw(Renderer &r, Vec camera, WorldState bits, int quality) const;
     static constexpr int triangleLimit(int quality) {
         return quality <= 0 ? 480 : quality == 1 ? 1050 : 1950;
@@ -25,15 +27,18 @@ struct Impacts {
         unsigned seed;
         bool surface, actor;
     };
+    struct Print {
+        Vec at{},normal{};
+        float reach=0,left=0,right=0,up=0,down=0,travel=0;
+        int door=-1;
+    };
     struct Splash {
         Vec origin, push;
         float height, age = -1;
         unsigned seed;
-        // Floor bounds are relative to the centre. A vertical print carries
-        // its own face bounds and disappears when its door opens.
-        Vec low, high, wall, normal;
-        float radius, drip;
-        int door;
+        Vec low, high;
+        array<Print,3> faces{};
+        int pigment;
     };
     template <class T, int count> struct Ring {
         array<T, count> marks{};
@@ -52,6 +57,20 @@ struct Impacts {
             }
         }
     };
+    struct Drip {
+        Vec pos, direction;
+        float age=-1, size=0;
+        unsigned seed=0;
+        int pigment=0;
+    };
+    struct Path {
+        Vec last{};
+        int tick=-1, next=0;
+        float distance=0;
+        unsigned key=0;
+    };
+    array<Path,actors> wounds{};
+    Ring<Drip,256> drops;
     Ring<Trail, 64> trails;
     Ring<Splash, 32> strikes;
     Ring<Splash, 16> pools;

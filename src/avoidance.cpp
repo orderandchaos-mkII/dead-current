@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "dialogue.hpp"
 #include "audio.hpp"
 
 namespace dc {
@@ -100,6 +101,8 @@ void Game::warnPatrol(int id,Vec where,Sound sound,float volume) {
             apparent=path.apparent;
         }
         if (loudest<.242f) continue;
+        if(!scrape && bots[j].evadeUntil<=time && speaker(j)==dialogue::Night)
+            say(j,dialogue::Quiet);
         recoilFrom(j,id,apparent,scrape ? 118 : 195);
     }
 }
@@ -108,7 +111,8 @@ bool Game::withdraw(int id) {
     auto &b=bots[id];
     auto &v=a[id];
     bool beast=v.faction==2;
-    if (huntingRaiders(id) || b.clashUntil>time || b.release || b.rushing>time) {
+    if (huntingRaiders(id) || b.clashUntil>time || b.release || b.rushing>time ||
+        (b.fearing>=clients && clash(id,b.fearing))) {
         b.evadeUntil=0;
         return false;
     }
@@ -124,7 +128,7 @@ bool Game::withdraw(int id) {
     if (b.evadeUntil<=time) {
         b.evadeUntil=b.evadeAt=b.until=0;
         b.fearing=-1;
-        b.alert=false;
+        b.alert=b.investigating=false;
         b.returning=true; b.dwell=0;
         b.goal=b.home;
         return false;
@@ -162,12 +166,12 @@ bool Game::withdraw(int id) {
     v.speed=0;
     if (len>.12f) {
         Vec prior=v.pos;
-        move(v.pos,delta*(std::min(len,(beast?2.45f:3.04f)*tick)/len),bits);
+        move(v.pos,delta*(std::min(len,(beast?3.48f:3.04f)*tick)/len),bits);
         v.speed=dist(prior,v.pos)/tick;
-        b.walk+=v.speed*tick;
-        if (b.walk>(beast?1.46f:1.22f)) {
+        if (!beast) b.walk+=v.speed*tick;
+        if (!beast && b.walk>1.22f) {
             b.walk=0;
-            emit(beast?Sound::Scrape:Sound::Step,id,v.pos,.92f,14);
+            emit(Sound::Step,id,v.pos,.92f,14);
         }
     } else delta=b.danger-v.pos;
     const float yaw=std::atan2(delta.x,-delta.z);

@@ -29,7 +29,9 @@ TARGET = 6000
 # Only reviewed, isolated assets. Never interpret a name as a path or accept a scene.
 PROPS = {"terminal": 900, "television": 700, "generator": 1100, "fuel-pump": 900,
          "vent-box": 600, "mains": 450, "relay-shell": 1200, "vesper": 2400,
-         "drum": 320, "pipe-elbow": 500, "service-lamp": 560, "parts-rack": 1500}
+         "drum": 320, "pipe-elbow": 500, "service-lamp": 560, "parts-rack": 1500,
+         "runner-duffel": 1400, "watch-case": 1100, "watch-coffer": 1600,
+         "pump-case": 950, "freight-bin": 1200}
 CREATURES = "bell choir hart hollow listener moth porter toll undertide".split()
 PLATES = {
     "authority": "breaker collector constable inspector marsh-patrol signalman".split(),

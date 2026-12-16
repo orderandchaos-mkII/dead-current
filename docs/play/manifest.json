@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 1350871,
-    "sha256": "9de5fca0fe7dc0838890b3b92e7f249464f42af5696c906c4b537be7e1df62db"
+    "bytes": 1551077,
+    "sha256": "e23b6a6d58f568b9d4244369a9af58b20d13057bf612985aad65c3071a8a81f4"
   },
   {
     "path": "data/type.bin.gz",
@@ -11,23 +11,28 @@
   },
   {
     "path": "data/soundbank.dcb",
-    "bytes": 12385116,
-    "sha256": "14b936c6031783581cf5bd991f9244ed0bd8b8ee62bab441303cdc4f6425c18a"
+    "bytes": 16996844,
+    "sha256": "dfb9ed63b1aa593db1227cfcee7ebd19b0c263a70b02534cc90cad89fce6eacf"
+  },
+  {
+    "path": "data/dialogue.dcv",
+    "bytes": 4410864,
+    "sha256": "8f8605b87717229b46f65311b2c54a720bb08ffcf890ed8fb8c4088174caf3ab"
   },
   {
     "path": "data/folio.bin",
-    "bytes": 10119302,
-    "sha256": "0108d4a0dce99ae12b6d1ce9e5581fa2e026daa1a58255474a827c72ec204d90"
+    "bytes": 10666047,
+    "sha256": "1ddfec4de1734ebc3925be101ac02410f282368fe88b8dc97fcd0612da3c36b7"
   },
   {
     "path": "data/scene.vert",
-    "bytes": 1188,
-    "sha256": "a54ad7dbc62f68aee9a9a69ee1b0b689ea88fa9e6babd029fbcc11eb37165d03"
+    "bytes": 1211,
+    "sha256": "1a42fd0f1ac775036dcb8e97124324ee19f95bcb108c844a6109d4458cb847b7"
   },
   {
     "path": "data/scene.frag",
-    "bytes": 21121,
-    "sha256": "d7e3724ef76742c3325c652a3e0b6820db608bca1ef71f6bbd637d5c8a6593cd"
+    "bytes": 23009,
+    "sha256": "5c344f2c8ed986bf5d62d9076474a305bd8ee13441617544ee6b169f5807c954"
   },
   {
     "path": "data/paint.glsl",
@@ -41,8 +46,8 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 4671568,
-    "sha256": "1e4adf30c847b1f60e687e6447625bd455d062c62b75081f1e122604457d8eb5"
+    "bytes": 4671569,
+    "sha256": "2944b9d2a69f9107e0b91fb030f387aa260273c8419d34556680f6ffa2d54ceb"
   },
   {
     "path": "data/silt.bin.gz",
@@ -53,6 +58,16 @@
     "path": "data/brush.bin.gz",
     "bytes": 743890,
     "sha256": "dc4eadd06d3f357073671358ce835b3a9417628655f921401f74c64273fe88af"
+  },
+  {
+    "path": "data/finds.bin.gz",
+    "bytes": 1487145,
+    "sha256": "ac4a8b8c51abc6d7e12672d9fe5b3ebd5a4f1ccf79c3108f5027a7d1dfc28b11"
+  },
+  {
+    "path": "data/horrors.bin.gz",
+    "bytes": 107375,
+    "sha256": "1e1776db34edc7e0d024233df89d859806f2d6783e812ed32d0fa2dda74f7638"
   },
   {
     "path": "data/items.bin.gz",

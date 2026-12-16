@@ -37,9 +37,9 @@ The following are developer checks. They run from the project root.
 
 ```sh
 cmake --build build --target sound-bank field-audio impacts-audio-tests
-./build/dc-audio --stems build/audio-check
-./build/field-audio build
-./build/impacts-audio-tests build/impacts.wav
+./build/dc-audio --stems captures/local/audio/creature-stems
+./build/field-audio captures/local/audio
+./build/impacts-audio-tests captures/local/audio/impacts.wav
 ctest --test-dir build -R 'audio|acoustics|wave|footsteps|pulses|voices|weather' --output-on-failure
 ```
 

@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "audio.hpp"
 #include "net.hpp"
 #include <cstring>
@@ -84,7 +85,7 @@ static void snapshot(const Game &g, int id) {
 static void reload(Profile &u) {
     std::ostringstream out(std::ios::binary);
     CHECK(writeProfile(out, u));
-    CHECK(out.str().substr(0, 4) == "DC11");
+    CHECK(out.str().substr(0, 4) == "DC13");
     std::istringstream in(out.str());
     Profile restored;
     CHECK(readProfile(in, restored));
@@ -151,6 +152,7 @@ static int raid(int district, int id, int exitChoice) {
         walk(g, id, d.sites.at(job.site));
         CHECK(room(a.pos, g.bits) == job.building);
         CHECK(g.command(id, {Op::Inspect, job.site}));
+        finishSearch(g,id);
         CHECK(g.command(id, {Op::Take, job.item}));
         CHECK(p.gear.count(job.item) && (p.found & (1 << j)));
         CHECK(!g.command(id, {Op::Deliver, j, job.vendor}));
@@ -195,7 +197,9 @@ static void lostDelivery() {
         walk(g, 0, d.doors[1] + Vec{0, 2});
         CHECK(g.command(0, {Op::Door, 1}));
         walk(g, 0, d.sites.at(job.site));
-        CHECK(g.command(0, {Op::Inspect, job.site}) && g.command(0, {Op::Take, job.item}));
+        CHECK(g.command(0, {Op::Inspect, job.site}));
+        finishSearch(g);
+        CHECK(g.command(0, {Op::Take, job.item}));
         CHECK(g.p[0].found == (1 << j) && g.command(0, {Op::Close}));
         if (abandon) {
             CHECK(g.command(0, {Op::Abandon}) && g.p[0].result == -1);
@@ -268,6 +272,7 @@ static void serviceStation() {
     walk(g, 0, kioskOpenings[0] - Vec{0,1});
     walk(g, 0, sites.at(33));
     CHECK(g.command(0, {Op::Inspect, 33}));
+    finishSearch(g,0);
     snapshot(g, 0);
     CHECK(g.command(0, {Op::Close}));
     walk(g, 0, kioskOpenings[1] - Vec{0,1});

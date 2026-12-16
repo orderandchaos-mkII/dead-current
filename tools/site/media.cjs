@@ -33,6 +33,28 @@ for(const [key,meta] of Object.entries(index)){
   data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
   webp(source,'items/'+stem,0,93);
 }
+for (const form of ['venin','halo','canker']) webp('art/horrors/'+form+'.png','figures/'+form,768,91);
+// Export only the three player cues for each playable raider. No vendor
+// identifiers, tags, staging paths or other casting metadata on the site.
+const cast=JSON.parse(fs.readFileSync('art/audio/dialogue/cast.json'));
+const speech=fs.readFileSync('assets/dialogue.dcv');
+if (speech.subarray(0,4).toString()!=='DVC1' || speech.readUInt16LE(4)!==cast.length ||
+    speech.readUInt16LE(6)!==3 || speech.readUInt32LE(8)!==24000) throw Error('Unexpected cast layout');
+exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/voice-monitor.cpp','-o','build/web/voice-monitor']);
+data.say={};
+let cursor=12;
+for(const role of cast.slice(0,5)) {
+  const gear=['Open','Cloth','Helmet','Respirator','Pressure mask'].indexOf(role.filter);
+  data.say[role.art]=role.lines.map(({cue,text},slot)=>{
+    const frames=speech.readUInt32LE(cursor);
+    cursor+=4;
+    const input=speech.subarray(cursor,cursor+frames*2);
+    cursor+=frames*2;
+    const take=exec('build/web/voice-monitor',[String(gear)],{input,maxBuffer:4194304});
+    exec('lame',['--silent','-r','--little-endian','-m','m','-s','48','-b','112','-',root+'audio/'+role.art+'-'+slot+'.mp3'],{input:take});
+    return [cue,text.replace(/\[.*?\] */g,'').trim()];
+  });
+}
 data.models=[];
 data.coming=fs.readdirSync('art/aftershock/heads').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name);
 for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name),...data.coming]){
@@ -52,21 +74,22 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
 }
 for (const [src,dest] of Object.entries({ '0119':'kestrel','0389':'silt','0059':'receiver','0240':'watch',
        '0300':'street','0479':'choir','0554':'undertide','0180':'pack','0585':'chase'})){
-  const source='build/fitted-proof/'+src+'.png';
+  const source='captures/local/showreel/proofs/'+src+'.png';
   if (fs.existsSync(source)) webp(source,'stills/'+dest,0,92);
 }
 for (const file of ['raid','health','ui/fitted-stash','raid/raid-ferry','flare','raid/forecourt','raid/raid-rose-window',
-     'ui/packed-bag','traders','bench','raid/raid-television','map','silt-map','witness','relay-log','base',
+     'ui/packed-bag','traders','bench','raid/raid-television','map','silt-map','roster','voice-wheel','horror-guide','relay-log','base',
      'hollows/live0','hollows/live1','hollows/live2','hollows/live3']){
   webp('captures/'+file+'.png','stills/'+path.basename(file),0,89);
 }
 for(const art of ['floodline','airwaves','vespers']) webp('art/campaign/'+art+'.png',art,0,87);
 fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
 const bank=fs.readFileSync('build/assets/soundbank.dcb');
-if(bank.subarray(0,4).toString()!=='DCB2'||bank.readUInt32LE(4)!==180) throw Error('Unknown sound bank');
+const takes=bank.readUInt32LE(4);
+if(bank.subarray(0,4).toString()!=='DCB2'||takes!==248) throw Error('Unknown sound bank');
 let pos=8;
 data.peaks={};
-for (let take=0;take<180;take++){
+for (let take=0;take<takes;take++){
   const frames=bank.readUInt32LE(pos); pos+=4;
   const clip=bank.subarray(pos,pos+frames*2); pos+=frames*2;
   if (take%4 || take<29*4 || take>=37*4) continue;
@@ -88,4 +111,4 @@ for (let take=0;take<180;take++){
 if (pos+4!==bank.length) throw Error('Truncated sound bank');
 exec('lame',['--silent','-b','160','captures/audio/The-Last-Broadcast.wav',root+'audio/last-broadcast.mp3']);
 fs.writeFileSync('docs/catalogue.js','// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify(data)+';\n');
-console.log(data.items.length,'items,',data.fits.length,'valid builds,',data.models.length,'models,',data.reports.length,'witnesses');
+console.log(data.items.length,'items,',data.fits.length,'valid builds,',data.models.length,'models,',data.reports.length,'field entries');

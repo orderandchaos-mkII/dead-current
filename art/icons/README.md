@@ -78,7 +78,7 @@ Use `--cache` with `--no-pack` for isolated previews. On its own, `--no-pack` st
 - `outline` is the ink radius in output pixels. `hatching`, `wear` and `grain` control the print texture. The production setting of three samples per axis gives nine surface samples per pixel.
 - Loose items use their own `dc_camera` and `dc_roll`. All fitted pieces use `device_camera` and `device_roll_degrees`. The renderer rejects clipped images. Keep the same projection across layers.
 
-With the [offscreen dependencies](../../captures/README.md#reproduce) installed, compare all three rigs or inspect the native UI with these commands. Proofs appear in `build/render/`. The comparison builds its alternate atlases in temporary directories.
+With the [offscreen dependencies](../../captures/README.md#reproduce) installed, compare all three rigs or inspect the native UI with these commands. Proofs appear in `captures/local/native/`. The comparison builds its alternate atlases in temporary directories.
 
 ```sh
 sh tools/compare-icons.sh
@@ -95,7 +95,7 @@ sh tools/capture.sh --tour --supplies
 cmake --build build --target export-icons
 ./build/export-icons art/icons
 python3 tools/render-icons.py --changed
-python3 tools/render-icons.py --library build/new-shelf.blend --cache build/new-plates --no-pack
+python3 tools/render-icons.py --library captures/local/blender/new-shelf.blend --cache captures/local/blender/new-plates --no-pack
 ```
 
 [The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 1024 RGBA sheet with four pixels of padding on each edge.

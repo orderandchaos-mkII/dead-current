@@ -34,4 +34,4 @@ python3 tools/rig-reference.py --check
 python3 tools/bind-outfits.py --check
 ```
 
-To preview an edit, run `python3 tools/bind-outfits.py --out build/outfit-preview`. Running it without options replaces all eight GLBs in this directory. Keep hand-edited files elsewhere. After accepting a revision, rebuild the native motion bank with `python3 tools/motions.py` and verify it with `python3 tools/motions.py --check`.
+To preview an edit, run `python3 tools/bind-outfits.py --out captures/local/blender/outfit-preview`. Running it without options replaces all eight GLBs in this directory. Keep hand-edited files elsewhere. After accepting a revision, rebuild the native motion bank with `python3 tools/motions.py` and verify it with `python3 tools/motions.py --check`.

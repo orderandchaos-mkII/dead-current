@@ -1,7 +1,7 @@
 """Editable municipal switch cabinet and double-sided gate badge.
 
-blender -b --factory-startup --python-exit-code 1 -P tools/blender-circuit.py -- --output build/circuit.blend
-node tools/blender-props.cjs --out art/circuit build/circuit.blend
+blender -b --factory-startup --python-exit-code 1 -P tools/blender-circuit.py -- --output captures/local/blender/circuit.blend
+node tools/blender-props.cjs --out art/circuit captures/local/blender/circuit.blend
 node tools/blender-props.cjs --check --out art/circuit
 """
 import argparse

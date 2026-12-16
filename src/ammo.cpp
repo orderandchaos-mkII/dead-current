@@ -11,7 +11,7 @@ namespace {
 // An automatic move tops off compatible stacks before reserving another
 // square. A deliberate drop affects just the selected square. Return exactly
 // what fitted so a partial merge never removes the rest from its source.
-template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-1) {
+template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-1,int first=0) {
     if(!isStackable(k) || n<1 || at < -1 || at>=limit) return 0;
     int initial=n;
     auto place=[&](int pos) {
@@ -30,8 +30,8 @@ template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-
     };
     if(at>=0) place(at);
     else {
-        for(int i=0;i<limit && n;i++) if(g.cells[i]==k) place(i);
-        for(int i=0;i<limit && n;i++) if(g.cells[i]==None) place(i);
+        for(int i=first;i<limit && n;i++) if(g.cells[i]==k) place(i);
+        for(int i=first;i<limit && n;i++) if(g.cells[i]==None) place(i);
     }
     return initial-n;
 }
@@ -41,7 +41,7 @@ template<class Grid> void reduce(Grid &g,int from,int n) {
 }
 }
 int Loadout::addStack(Item k,int n,int index) {
-    return insert(*this,k,n,index,readyCount+capacity());
+    return insert(*this,k,n,index,readyCount+capacity(),-1,usable(k)||isAmmo(k) ? 0 : readyCount);
 }
 bool Loadout::hasAmmo(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
@@ -93,7 +93,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
         auto &branch=s.place==P::StoredBag ? stock : packs;
         Item pack=s.place==P::StoredBag ? branch.type(s.bag,&store,nullptr)
                                         : branch.type(s.bag,nullptr,&next);
-        if(!isPack(pack)) return nullptr;
+        if(!holdsItems(pack)) return nullptr;
         if(create) return &branch.nodes.try_emplace(s.bag,pack).first->second;
         auto it=branch.nodes.find(s.bag);
         return it==branch.nodes.end()?nullptr:&it->second;
@@ -146,7 +146,13 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     } else if(to.place==P::Auto || to.place==P::Cell) {
         if(to.place==P::Cell && to.index<0) return fail(Problem::WrongSlot);
         moved=insert(next,k,request,to.place==P::Auto?-1:to.index,
-                     readyCount+next.capacity(),from.place==P::Cell?origin:-1);
+                     readyCount+next.capacity(),from.place==P::Cell?origin:-1,
+                     usable(k)||isAmmo(k) ? 0 : readyCount);
+    } else if(to.place==P::Wear && (to.index==Backpack || to.index==Rig)) {
+        if (!holdsItems(next.wear(to.index))) return fail(Problem::NoMount);
+        const int first=to.index==Rig ? pocketCount : readyCount;
+        moved=insert(next,k,request,-1,first+cargoSize(next.wear(to.index)),
+                     from.place==P::Cell?origin:-1,first);
     } else if(insideBag(to.place)) {
         auto *grid=gridAt(to,true);
         if(!grid) return fail(Problem::Missing);
@@ -178,15 +184,20 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     gear=next;
     packed=std::move(packs);
     if(external) {
-        (raid ? loot[player.opened].bag : profile.stash)=store;
+        std::swap(raid ? loot[player.opened].bag : profile.stash,store);
         (raid ? loot[player.opened].packs : profile.stored)=std::move(stock);
+        const auto &sites=world(bits).sites;
+        if (raid && (player.opened>=int(sites.size()) || !sites[player.opened].loose()))
+            stockChanged(player.opened,store,id);
     } else if(drop) {
         if(pile<0) {
             pile=int(loot.size());
             loot.push_back({a[id].pos,2});
         }
-        loot[pile].bag=store;
+        std::swap(loot[pile].bag,store);
         if(player.opened<0) player.opened=pile;
+        if (player.opened==pile) loot[pile].searched=true;
+        stockChanged(pile,store,id);
     }
     if(raid) emit(Sound::Clink,id,a[id].pos,.33f);
     return true;

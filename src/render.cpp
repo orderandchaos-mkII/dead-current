@@ -1,4 +1,6 @@
 #include "render.hpp"
+#include "human-pose.hpp"
+#include "spatter.hpp"
 #include "ferry.hpp"
 #include "encounter-fx.hpp"
 #include "lodge-tv.hpp"
@@ -94,6 +96,7 @@ void Renderer::init(const string &dir) {
     fogVolumes = uniform("fogVolumes");
     assetDir = dir;
     motions.load(dir+"motions.bin.gz");
+    anatomy.read(dir+"horrors.bin.gz");
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
     glGenBuffers(1, &mesh);
@@ -144,6 +147,29 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    glUniform1i(uniform("lootPaint"),5);
+    glActiveTexture(GL_TEXTURE0+5);
+    glGenTextures(1,&findMap);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,findMap);
+    finds.read(dir+"finds.bin.gz");
+    glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,512,512,5,0,GL_RGB,GL_UNSIGNED_BYTE,finds.pixels.data());
+    vector<uint8_t>().swap(finds.pixels);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    glActiveTexture(GL_TEXTURE0+6);
+    glGenTextures(1,&spatterMap);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,spatterMap);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_R8,Spatter::edge,Spatter::edge,Spatter::planes,
+                 0,GL_RED,GL_UNSIGNED_BYTE,Spatter().ink.data());
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    glUniform1i(uniform("spatter"),6);
     glUniform1i(uniform("lodgeSignal"),4);
     glActiveTexture(GL_TEXTURE4);
     glBindTexture(GL_TEXTURE_2D,textures[0]); // Valid placeholder until first arrival at the lodge.
@@ -482,41 +508,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 box(s.pos.x, elevation(s.pos,g.bits) + .065f, s.pos.z, .36f, .07f, .08f, s.kind == Flare ? pink : mint, 1);
         encounters.worldObjects();
     }
-    for (int j = 0; j < int(g.loot.size()); j++) {
-        auto &b = g.loot[j];
-        if (dist(b.pos, q) > 42 || (!v.menu && (b.outfit || j == 29) && hasBody(j)))
-            continue;
-        auto &sites=world(g.bits).sites;
-        if (j<int(sites.size()) && sites[j].hidden()) continue;
-        if (j<int(sites.size())&&sites[j].sy>0) {
-            if (!b.stocked()) continue;
-            const Site &s=sites[j];
-            const bool cross=s.axis%2;
-            const float bottom=elevation(s.display(),g.bits)+s.sy+.005f;
-            const float dx=cross?.21f:.32f,dz=cross?.32f:.21f;
-            const bool meds=std::strstr(s.name,"Medic")||std::strstr(s.name,"aid");
-            const Color wrap=meds?Color{.76f,.683f,.507f}:j%2?Color{.61f,.341f,.138f}:Color{.14f,.387f,.356f};
-            box(s.sx,bottom,s.sz,dx,.127f,dz,wrap,13);
-            box(s.sx,bottom+.083f,s.sz,dx+.01f,.026f,dz+.01f,ink);
-            box(s.sx,bottom+.014f,s.sz,cross?dx+.02f:.05f,.124f,cross?.05f:dz+.02f,meds?pink:gold,1);
-            if(meds)box(s.sx,bottom+.129f,s.sz,cross?.044f:.158f,.012f,cross?.158f:.044f,pink,1);
-            continue;
-        }
-        const auto start=data.size();
-        bool body = b.type == 1 || j == 29, bag = b.type == 2 || j == 28 || (j < 14 && j % 2);
-        float x = b.pos.x, z = b.pos.z, y = body ? .24f : bag ? .39f : .69f;
-        box(x, .03f, z, body ? 1.6f : .94f, y, .62f, body ? ink : bag ? Color{.22f, .24f, .13f} : steel, 3);
-        bool empty = !b.stocked();
-        box(x, y, z, .96f, .08f, .66f, empty ? ink : rust);
-        for (float r : {-.29f, .29f})
-            box(x + r, .03f, z, .065f, y + .07f, .67f, ink);
-        if (!empty)
-            box(x, y * .72f, z, .19f, .064f, .68f, j == 30 || j == 31 ? pink : gold, 1);
-        if (body)
-            box(x + .87f, .04f, z, .38f, .32f, .36f, steel);
-        const float base=elevation(b.pos,g.bits);
-        for(size_t k=start;k<data.size();++k)data[k].p.y+=base;
-    }
+    drawLoot(g,q,v,focal);
     // Dark enamel when disconnected. A continuous pair is assigned to
     // this player, two amber bars signal a pickup that will take a call.
     for (int j=0;j<4;++j) {
@@ -581,12 +573,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             if(a.faction==scavFaction && (a.look & scavSearch) && d.x*d.x+d.z*d.z<144) {
                 // Keep the short discovery loop at the bottom of the reach.
                 // Dropping this cosmetic cue never changes a loot transfer.
-                float phase=1.4f+.55f*std::sin(g.time*.077f+j*1.73f);
+                float phase=HumanPose::searchTime(g.time,j);
                 if(motions.append(data,(a.look>>4)&3,Motion::Search,phase,pi-a.yaw,
                                   {a.pos.x,base+a.jump,a.pos.z}))continue;
             }
             const size_t start=data.size();
-            actor(a,a.faction==2 ? g.time*tick : t,q);
+            actor(a,g.time*tick,q,&g.bits);
             if (a.faction==2 && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
         }
@@ -628,6 +620,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 }
         }
     encounters.halos(haze);
+    if(!v.menu)marks.halos(*this,q,v.yaw,g.bits,v.quality);
     if(!g.bits.district&&q.x<-3.4f&&q.x>-13&&q.z<-5.8f&&q.z>-13){
         for(int i=0;i<(v.quality?12:4);++i){
             float age=std::fmod(t*.43f+i*.253f,1.f);
@@ -674,6 +667,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             float fade=clamp((27-d)*.16f,0.f,1.f);
             shadow(a.pos,a.yaw,beast?1.5f:.64f,beast?1.5f:a.pose==2?1.26f:.62f,
                    (.7f-.33f*a.jump)*fade);
+            if (beast && d<15 && v.quality && a.jump<.08f) {
+                const HollowRagdoll::Gait stance(a,g.time*tick);
+                for (int leg=0;leg<HollowRagdoll::legs;leg++) {
+                    auto pt=stance.frame.place(stance.plant(leg,&g.bits)[4]);
+                    float air=pt.y+elevation(a.pos,g.bits)-elevation({pt.x,pt.z},g.bits);
+                    if (air<.19f)
+                        shadow({pt.x,pt.z},a.yaw,.139f,.207f,fade*.88f*(1-std::max(0.f,air)*5));
+                }
+            }
         }
         int elapsed=g.time-g.haunt.choirAt;
         if(elapsed>=0&&elapsed<600)

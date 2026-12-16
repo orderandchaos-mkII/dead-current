@@ -89,7 +89,7 @@ To build fresh workspaces from the local GLBs, choose unused output names. This 
 
 ```sh
 "${BLENDER:-blender}" --background --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python tools/props-blender.py -- --output build/new-district-props.blend
+  --python tools/props-blender.py -- --output captures/local/blender/new-district-props.blend
 "${BLENDER:-blender}" --background --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python tools/characters-blender.py -- --output build/new-characters.blend
+  --python tools/characters-blender.py -- --output captures/local/blender/new-characters.blend
 ```

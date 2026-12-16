@@ -87,7 +87,7 @@ bool Game::hunt(int id) {
     if (b.rushing>time) {
         v.look|=1;
         Vec prior=v.pos;
-        move(v.pos,front(v.yaw)*(.132f),bits);
+        move(v.pos,front(v.yaw)*.164f,bits);
         v.speed=dist(prior,v.pos)/tick;
         for (int n=0;n<actors;n++) {
             const auto &q=a[n];
@@ -115,8 +115,13 @@ bool Game::hunt(int id) {
             b.release=0;
             ++b.shots;
             b.cd=kind==Rasp?1.61f:kind==Halo?2.8f:2.22f;
-            if (kind==Rasp) b.rushing=time+clamp(int(dist(v.pos,b.aim)/.132f)+10,14,57);
-            else releaseBolt(id);
+            b.spent=time;
+            v.look&=~4;
+            if (kind==Rasp) {
+                b.rushing=time+clamp(int(dist(v.pos,b.aim)/.164f)+6,12,47);
+                v.look|=1;
+            } else releaseBolt(id);
+            creatureCue(id,12,.93f);
         }
         return true;
     }
@@ -128,12 +133,17 @@ bool Game::hunt(int id) {
     if (b.cd>0) {
         if (distance>(kind==Rasp?1.45f:7.f)) return false;
         v.speed=0;
+        Vec to=b.goal-v.pos;
+        if (to.len()>.05f && time-b.spent>13)
+            v.yaw+=clamp(std::remainder(std::atan2(to.x,-to.z)-v.yaw,2*pi),-7.f*tick,7.f*tick);
         return true;
     }
     if (!sight(id,b.target)) return false;
     v.speed=0;
     Vec delta=b.goal-v.pos;
-    v.yaw=std::atan2(delta.x,-delta.z);
+    const float turn=std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi);
+    v.yaw+=clamp(turn,-9.4f*tick,9.4f*tick);
+    if (std::abs(turn)>9.4f*tick) return true;
     if (b.target>=clients && distance<1.6f) {
         // A collision with a non-player rival should not produce an
         // overlapping pair suspended in the middle of a long wind-up.
@@ -149,6 +159,88 @@ bool Game::hunt(int id) {
     v.look|=4;
     emit(Sound(int(Sound::RushTell)+kind),id,v.pos,1.29f);
     return true;
+}
+
+// A scrape family shares the same positional treatment as the claws.
+// 0..3 contact, 4..7 challenge, 8..11 listen, 12..15 launch, 16 touchdown.
+void Game::creatureCue(int id,int group,float volume) {
+    emit(Sound::Scrape,id,a[id].pos,volume);
+    events.back().tone=uint8_t(group+hollow(a[id]));
+}
+
+void Game::perform(int id,const Actor &prior) {
+    auto &v=a[id];
+    auto &b=bots[id];
+    const auto form=hollow(v);
+    const bool bound=v.look&2;
+    const bool charging=b.release>time;
+    const bool pouncing=form==Rasp && b.rushing>time;
+    const bool sighted=!bound && b.target>=0 && time-b.seen<=4;
+    const bool searching=!bound && b.alert && time<b.searchUntil;
+    if (sighted) v.look|=quarrySeen;
+    else if (searching) v.look|=orienting;
+
+    // Use only the last observation. The eyes don't track an unseen
+    // player through a wall, or transfer to a spectator's camera.
+    const Vec delta=b.goal-v.pos;
+    const bool look=searching || sighted;
+    const float side=look && delta.len()>.08f ?
+        std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi) : 0;
+    const float pitch=sighted ?
+        std::atan2(b.sightHeight-elevation(v.pos,bits)-1.48f-v.jump,delta.len()) :
+        searching ? -.19f : 0;
+    auto follow=[](int prev,float angle,float gain,int limit) {
+        int goal=int(clamp(angle*gain,-127.f,127.f));
+        return int8_t(prev+clamp(goal-prev,-limit,limit));
+    };
+    v.glance=follow(prior.glance,side,104,36);
+    v.focusHeight=follow(prior.focusHeight,pitch,146,27);
+
+    v.rhythm=uint8_t(id);
+    v.gesture=0;
+    const float travelled=dist(v.pos,prior.pos);
+    if (pouncing) {
+        // Spring off the hind pair. Short lunges stay low. Collision
+        // still uses the real swept movement in hunt() on every tick.
+        const int flight=clamp(b.rushing-b.spent-13,9,32);
+        const float u=clamp(float(time-b.spent)/flight,0.f,1.f);
+        v.jump=(flight*.017f)*4*u*(1-u);
+        v.animate(Gesture::Strike,u);
+    } else {
+        v.jump=std::max(0.f,prior.jump-.116f);
+        v.look&=~1;
+    }
+    // A body contact can interrupt the rush above the floor. Play one
+    // landing per launch, after the remaining fall has actually finished.
+    if (form==Rasp && !v.jump && b.spent>b.land &&
+        (prior.jump>0 || ((prior.look&1) && !pouncing))) {
+        b.land=time;
+        creatureCue(id,16,.94f);
+    }
+    if (!bound && !(pouncing && v.jump>0)) {
+        if (charging) v.animate(Gesture::Coil,1.f-float(b.release-time)/tellTicks[form]);
+        else if (time-b.land<15) v.animate(Gesture::Land,(time-b.land)/15.f);
+        else if (form!=Rasp && time-b.spent<24) v.animate(Gesture::Strike,(time-b.spent)/24.f);
+        else if (b.door>=0) {
+            int left=b.doorAt-time;
+            int knock=left>=79?155-left:79-left;
+            if (knock<24) v.animate(Gesture::Ram,knock/24.f);
+        } else if (time-b.challenge<17) v.animate(Gesture::Challenge,(time-b.challenge)/17.f);
+        else if (time-b.noticed<22) v.animate(Gesture::Listen,(time-b.noticed)/22.f);
+        else if (!v.speed && !b.alert && time-b.forage<91)
+            v.animate(Gesture::Forage,(time-b.forage)/91.f);
+    }
+    // Integrate actual distance, including collision and detours. Turning
+    // in place can lift a foot but never starts a second contact timer.
+    if (!bound && v.jump<=0 && !pouncing) {
+        const float pivot=std::abs(std::remainder(v.yaw-prior.yaw,2*pi))*.54f;
+        const float advance=std::max(travelled,pivot);
+        const float phase=b.gait+advance/gaitTable[form].stride;
+        if (int(phase*2)>int(b.gait*2) && time-b.land>9)
+            emit(Sound::Scrape,id,v.pos,travelled<pivot ? .30f : b.investigating ? .46f : b.alert ? .74f : .5f);
+        b.gait=phase-std::floor(phase);
+        v.stride=uint8_t(int(b.gait*64)&63);
+    }
 }
 
 void Game::hazards() {

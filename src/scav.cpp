@@ -11,7 +11,7 @@ struct Route {
 // Short runs strip a container. Longer circuits skim the best find at each
 // stop, then prefer a different area and leave the rest for another visitor.
 constexpr Route circuits[scavCount] = {
-    {Courier, 4, 120, 1.92f, 3.65f, 0},
+    {Courier, 3, searchTicks(0), 1.92f, 3.65f, 0},
     {Survey, 8, 230, 1.12f, 2.95f, 16},
     {Satchel, 5, 180, 1.48f, 3.25f, 13},
     {Survey, 9, 240, 1.12f, 2.80f, 28},
@@ -194,7 +194,7 @@ float approachDistance(Vec start, Vec end, Vec threat) {
     return dist(start + d * t, threat);
 }
 
-int nextSite(const Game &g, int id, uint64_t visited, float spacing) {
+int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float spacing) {
     const auto &district = world(g.bits);
     const auto &sites = district.sites;
     const auto &s = g.scavs[id - firstScav];
@@ -204,8 +204,8 @@ int nextSite(const Game &g, int id, uint64_t visited, float spacing) {
     const bool touring = s.taken >= 2 && spacing > 0;
     int best = -1;
     float nearest = 1e6f;
-    for (int i = 0; i < int(sites.size()) && i < 64; i++) {
-        if (i == 28 || i == 29 || sites[i].hidden() || (visited & (uint64_t(1) << i)) || !g.loot[i].bag.slots()) continue;
+    for (int i = 0; i < int(sites.size()); i++) {
+        if (sites[i].pool==Pool::Field || sites[i].pool==Pool::Body || sites[i].hidden() || visited[i] || !g.loot[i].bag.slots()) continue;
         // Reserve contract sites and starting supplies for players.
         bool reserved = false;
         for (auto &job : jobs) reserved |= i == job.site;
@@ -213,7 +213,7 @@ int nextSite(const Game &g, int id, uint64_t visited, float spacing) {
             reserved |= j != id && g.a[j].hp > 0 && g.scavs[j - firstScav].site == i;
         if (reserved) continue;
         float d = dist(g.a[id].pos, sites[i]);
-        float score = d + (visited ? 2 * std::max(0.f, spacing - d) : 0.f);
+        float score = d + (visited.any() ? 2 * std::max(0.f, spacing - d) : 0.f);
         // A shelf on the other side of a wall may be a long walk away.
         // Include the shortest approach through an open door.
         const int building = room(sites[i], g.bits);
@@ -241,7 +241,7 @@ int nextSite(const Game &g, int id, uint64_t visited, float spacing) {
             if (building >= 0) score += 14;
         }
         // Longer runs avoid repeated exposure near player insertion routes.
-        if (visited && spacing > 0)
+        if (visited.any() && spacing > 0)
             for (auto spawn : district.spawns)
                 score += 4 * std::max(0.f, 25 - dist(sites[i], spawn));
         if (score < nearest) {
@@ -313,8 +313,9 @@ int audibleHollow(const Game &g, int id) {
     if (g.bots[id].target >= 0 || g.time < g.bots[id].distracted) return -1;
     for (int other = clients; other < firstScav; ++other) {
         const auto &q = g.a[other];
-        if (q.hp <= 0 || q.faction != 2 || !(q.look & 4)) continue;
-        if (g.bots[other].release - g.time != tellTicks[hollow(q)]) continue;
+        if (q.hp <= 0 || q.faction != 2) continue;
+        const bool wind=(q.look&4) && g.bots[other].release-g.time==tellTicks[hollow(q)];
+        if (!wind && g.bots[other].challenge!=g.time) continue;
         if (dist(q.pos, g.a[id].pos) <= 22 && clear(q.pos, g.a[id].pos, g.bits)) return other;
     }
     return -1;
@@ -360,7 +361,7 @@ Vec evade(const Game &g, int id, Vec dest, bool beast, bool tell) {
 
 void Game::spawnScavs() {
     static constexpr Vec starts[districtCount][scavCount] = {
-        {{14, 47}, {-36, 45}, {-21, -34}, {39, 32}},
+        {{65, 38}, {-36, 45}, {-21, -34}, {39, 32}},
         {{-29, 46}, {27, 45}, {34, -51}, {-20, -40}}
     };
     for (int i = 0; i < scavCount; i++) {
@@ -405,7 +406,9 @@ void Game::scavenge(int id) {
         b.walk += v.speed * tick;
         if (b.walk > 1.25f) {
             b.walk = 0;
-            emit(Sound::Step, id, v.pos, v.pose ? .36f : speed > 3 ? .98f : .67f, s.gear.weight());
+            const float volume=v.pose ? .36f : speed > 3 ? .98f : .67f;
+            emit(Sound::Step,id,v.pos,volume,s.gear.weight());
+            hear(v.pos,volume*12.f,id,false,Noise::Step);
         }
     };
     auto leave = [&] {
@@ -419,7 +422,7 @@ void Game::scavenge(int id) {
         for (int i = 0; i < int(d.exits.size()); ++i) {
             float score = dist(v.pos, d.exits[i]);
             if (v.hp > 26 && time < limit - 90 * 60 && south(d.exits[i], bits) == south(b.home, bits))
-                score += route.pack == Courier ? 45 : 100;
+                score += route.pack == Courier ? 8 : 100;
             if (score < best) { best = score; s.exit = i; }
         }
     };
@@ -439,7 +442,7 @@ void Game::scavenge(int id) {
     if (b.alert) {
         b.alert = false;
         if (b.target < 0 && s.exit < 0) {
-            s.listenUntil = time + 80;
+            s.listenUntil = b.investigating ? b.searchUntil : time + 80;
             s.waitUntil = 0;
             s.path.clear();
         }
@@ -450,6 +453,7 @@ void Game::scavenge(int id) {
         b.heard = time;
         b.until = 0;
     }
+    if (s.exit>=0 || warning>=0) b.investigating=false;
     if (b.target >= 0 || warning >= 0) {
         const Vec delta = b.goal - v.pos;
         const float range = delta.len();
@@ -457,7 +461,13 @@ void Game::scavenge(int id) {
         const bool beast = enemy.faction == 2;
         const bool tell = beast && (enemy.look & 5);
         v.yaw = std::atan2(delta.x, -delta.z);
-        if (b.target >= 0 && range < 16 && b.cd <= 0) fireGuard(id, b.target, 12);
+        // Surveyors crouch out of sight if they spot movement first.
+        // A visible turn, a cry or a close encounter breaks that restraint.
+        const Vec face=front(enemy.yaw);
+        const bool turned=-(face.x*delta.x+face.z*delta.z)>.32f*range;
+        const bool conceal=route.pack==Survey && range>5 && !turned && !tell && warning<0;
+        if (b.target >= 0 && range < 16 && b.cd <= 0 && !conceal && (!beast || range<3.8f))
+            fireGuard(id, b.target, 12);
         // Keep moving if we can slip past a distant patrol, time is short,
         // or we're already holding the exit.
         const bool pressOn = s.exit >= 0 && (time >= b.dwell || time > limit - 75 * 60 ||
@@ -474,7 +484,7 @@ void Game::scavenge(int id) {
             s.path.clear();
             s.waitUntil = 0;
             s.listenUntil = time + (beast ? 50 : 75);
-            if (range < 1.6f && time - b.committed < 9) {
+            if (range < 1.6f && time - b.committed < (beast ? 4 : 9)) {
                 v.pose = 1;
                 return;
             }
@@ -487,11 +497,14 @@ void Game::scavenge(int id) {
             // A short evasive sprint costs more with a full bag. Once a
             // contact drags on, settle back into a sustainable jog.
             const float sprint = 5.85f - .045f * s.gear.weight();
-            walk(b.waypoint, tell || time - b.committed < 5 * 60 ? sprint : beast ? 4.35f : 3.65f);
+            if (conceal) { v.pose=1; v.look&=~8; }
+            walk(b.waypoint, conceal ? 1.51f : tell || time - b.committed < 5 * 60 ? sprint : beast ? 4.35f : 3.65f);
             if (b.target < 0) v.yaw = std::atan2(delta.x, -delta.z);
             if (v.speed < .01f) { b.until = 0; v.pose = 1; }
             return;
         }
+    } else if (investigate(id)) {
+        return;
     } else if (time < s.listenUntil) {
         if (s.exit < 0 && s.site >= 0 && time - b.seen < 80 &&
             approachDistance(v.pos, loot[s.site].pos, b.goal) < 18) s.site = -1;
@@ -502,7 +515,7 @@ void Game::scavenge(int id) {
             v.yaw = std::atan2(delta.x, -delta.z);
         } else {
             v.pose = 1;
-            if (time - b.heard < 48 && delta.len() > 3.f) walk(b.goal, 1.27f);
+            if (time - b.heard < 48 && delta.len() > 3.f && time-b.seen>120) walk(b.goal, 1.27f);
         }
         return;
     }
@@ -512,33 +525,51 @@ void Game::scavenge(int id) {
         if (!canPlan) return;
         s.site = nextSite(*this, id, s.visited, route.spacing);
         if (s.site < 0) leave();
-        else s.visited |= uint64_t(1) << s.site;
+        else s.visited[s.site]=true;
     }
     bool leaving = s.exit >= 0;
     Vec goal = leaving ? Vec(d.exits[s.exit]) : loot[s.site].pos;
     if (s.waitUntil > time) {
         v.pose = 1;
+        if (!leaving && s.site>=0 && !d.sites[s.site].loose() && s.waitUntil-time<=route.searchTicks-8 &&
+            (s.waitUntil-time)%65==0)
+            rummage(id,.5f);
         return;
     }
-    if (dist(v.pos, goal) < (leaving ? 3.5f : 1.85f) && clear(v.pos, goal, bits)) {
+    const bool loose=!leaving && d.sites[s.site].loose();
+    if (dist(v.pos, goal) < (leaving ? 3.5f : loose ? .94f : 1.85f) &&
+        (loose ? reachable(id,s.site) : clear(v.pos, goal, bits))) {
         s.path.clear();
-        if (!leaving && dist(v.pos, goal) > .04f) v.yaw = std::atan2(goal.x - v.pos.x, v.pos.z - goal.z);
+        const auto look=loose ? d.sites[s.site].display() : goal;
+        if (!leaving && dist(v.pos, look) > .04f) v.yaw = std::atan2(look.x - v.pos.x, v.pos.z - look.z);
         v.pose = 1;
         if (!s.waitUntil) {
-            s.waitUntil = time + (leaving ? 240 : route.searchTicks);
-            emit(Sound::Clink, id, v.pos, .56f);
+            if (!leaving && !loose) loot[s.site].searched=true;
+            s.waitUntil = time + (leaving ? 240 : loose ? 39 : route.searchTicks);
+            if (!leaving && !loose) rummage(id,.84f);
+            else emit(Sound::Clink, id, v.pos, .56f);
         }
         if (time < s.waitUntil) return;
+        auto take=[&]() {
+            auto &box=loot[s.site];
+            const Bag prior=box.bag;
+            if (!takeOne(s,box)) return false;
+            if (!loose) stockChanged(s.site,prior);
+            return true;
+        };
         if (leaving) {
             s.escaped = true;
             v.hp = 0;
             v.look = 0;
-        } else if (takeOne(s, loot[s.site])) {
-            if (route.spacing > 0) {
+        } else if (take()) {
+            if (loose || route.spacing > 0) {
                 s.site = -1;
                 s.waitUntil = 0;
-            } else s.waitUntil = time + 54;
-            emit(Sound::Clink, id, v.pos, .8f);
+            } else s.waitUntil = time + searchTicks(0);
+            if (loose) {
+                emit(Sound::Clink,id,v.pos,.58f);
+                hear(v.pos,3.4f,id);
+            } else rummage(id,.65f);
         } else {
             s.site = -1;
             s.waitUntil = 0;
@@ -555,10 +586,14 @@ void Game::scavenge(int id) {
             return;
         }
     }
-    const bool quiet = dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
+    // Long survey runs move low and dark while looking for a find.
+    // The courier accepts more noise for a quick trip.
+    const bool quiet = (!leaving && route.pack==Survey) ||
+                       dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
                        time - b.seen < 220 || b.suspect >= 0;
     if (quiet) { v.pose = 1; v.look &= ~8; }
-    walk(s.path.back(), quiet ? 1.58f : leaving ? route.returnPace : route.pace);
+    walk(s.path.back(), quiet ? std::min(1.58f,leaving ? route.returnPace : route.pace) :
+                               leaving ? route.returnPace : route.pace);
     if (v.speed < .01f) s.path.clear(); // A door may have shut since planning.
 }
 } // namespace dc

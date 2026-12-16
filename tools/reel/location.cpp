@@ -11,7 +11,7 @@ static void render(bool weather) {
     m.master=.84f;
     m.shelter=.22f;
     if(!weather)m.environment=0;
-    std::ofstream out(weather?"build/reel/air.f32":"build/reel/spot.f32",std::ios::binary);
+    std::ofstream out(weather?"captures/local/showreel/air.f32":"captures/local/showreel/spot.f32",std::ios::binary);
     for(int n=0;n<4*720;n++) {
         const int f=n/4;
         const bool silt=f<60 || (f>=345 && f<480) || (f>=555 && f<585);

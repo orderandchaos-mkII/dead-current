@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 // Optional native renderer smoke test for a machine with ANGLE and SwiftShader.
 // Link with EGL and GLESv2 in place of desktop GL, compile with DC_OFFSCREEN.
 #include "benchmark.hpp"
@@ -8,6 +9,11 @@
 #include "stills.hpp"
 #include "item_sheet.hpp"
 #include "prop_sheet.hpp"
+#include "loot-stills.hpp"
+#include "investigate-stills.hpp"
+#include "creature-stills.hpp"
+#include "cast-stills.hpp"
+#include "fall-stills.hpp"
 #include "tour.hpp"
 #include "encounter-stills.hpp"
 #include "field-stills.hpp"
@@ -49,7 +55,9 @@ int main(int argc, char **argv) {
         const bool tour=argc>3 && std::string(argv[3])=="--tour";
         if(tour)target=1600;
         const bool props=argc>5 && std::string(argv[5])=="props";
-        int size[] = {0x3057, target, 0x3056, std::max(720,reel?target*9/16:tour?900:props?target*5/6:target*4/9), 0x3038}, api[] = {0x3098, 3, 0x3038};
+        const bool containers=argc>3 && std::string(argv[3])=="--containers";
+        if (containers) target=2160;
+        int size[] = {0x3057, target, 0x3056, std::max(720,reel?target*9/16:tour?900:(props||containers)?target*5/6:target*4/9), 0x3038}, api[] = {0x3098, 3, 0x3038};
         auto surface = eglCreatePbufferSurface(d, cfg, size), ctx = eglCreateContext(d, cfg, nullptr, api);
         if (!eglMakeCurrent(d, surface, surface, ctx))
             throw std::runtime_error("No EGL context");
@@ -110,13 +118,28 @@ int main(int argc, char **argv) {
             return 0;
         }
         if(tour && argc>5 && std::string(argv[4])=="--lighting"){dc::lightStills(app.ui,argv[2],argv[5]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--cast"){dc::castStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--kits"){dc::stowStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--supplies"){dc::supplyStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--creatures"){
+            dc::creatureFilm(app,argv[2],argc>5 && std::string(argv[5])=="film");
+            return 0;
+        }
+        if(tour && argc>4 && std::string(argv[4])=="--studies"){dc::studyStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--falls"){
+            dc::fallStills(app,argv[2],argc>5 && std::string(argv[5])=="film");return 0;
+        }
+        if(tour && argc>4 && std::string(argv[4])=="--anatomy"){dc::anatomyStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--encounters"){dc::encounterStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--investigate"){
+            dc::investigationStills(app,argv[2],argc>5 && std::string(argv[5])=="film");
+            return 0;
+        }
         if(tour && argc>4 && std::string(argv[4])=="--field"){dc::fieldStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--recordings"){dc::recordingStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--squads"){dc::squadStills(app,argv[2]);return 0;}
         if(tour){dc::districtTour(app,argv[2],argc>4?argv[4]:"");return 0;}
+        if(containers){dc::containerSheets(app,argv[2],target);return 0;}
         if(props){dc::propSheet(app,argv[2],target);return 0;}
         if(target!=1280){
             dc::stills(app,argv[2],target,argc>5?argv[5]:"all");
@@ -192,8 +215,8 @@ int main(int argc, char **argv) {
         click(788,37);
         click(150,445);
         click(147,592);
-        if(app.page!=dc::Witness || app.report!=0) throw std::runtime_error("Witness navigation");
-        capture("witness");
+        if(app.page!=dc::FieldGuide || app.report!=0) throw std::runtime_error("FieldGuide navigation");
+        capture("horror-guide");
         click(140,667);
         if(app.page!=dc::Archive || app.archiveView!=2) throw std::runtime_error("Recording shortcut");
         click(132,666);
@@ -279,6 +302,7 @@ int main(int argc, char **argv) {
         capture("forest");
         app.me().pos = dc::sites[0];
         app.command(dc::Action::Inspect, 0);
+        dc::finishSearch(app.game);
         app.show(dc::Pack);
         capture("pack");
         app.show(dc::Raid);

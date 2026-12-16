@@ -38,6 +38,7 @@ class MotionBank {
     static float duration(Motion m) { return unsigned(m) < 4 ? frameCount[unsigned(m)] / 30.f : 0; }
     bool load(const std::string &path);
     bool available() const { return ready; }
+    bool sample(Motion clip, float seconds, float yaw, V3 *matrices) const;
     bool skin(std::vector<Vertex> &out, int outfit, const V3 *matrices, V3 base);
     bool append(std::vector<Vertex> &out, int outfit, Motion clip, float seconds, float yaw, V3 base);
 };

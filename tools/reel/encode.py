@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import bpy
 
-root = Path('build/reel').resolve()
+root = Path('captures/local/showreel').resolve()
 frames = root/'frames'
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 duration = int(args[0]) if args else 720

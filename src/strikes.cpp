@@ -27,9 +27,9 @@ bool Strike::valid() const {
         return false;
     if (kind == Fx::Surface && std::abs(dot(normal,normal) + ny*ny - 1) > .02f) return false;
     if (kind != Fx::Fall) return index == -1;
-    return body.pose <= 2 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
+    return body.pose <= 2 && body.stride < 64 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
            std::abs(body.yaw) < 4096 && std::abs(body.lean) <= .31f && std::abs(body.pitch) < 2 &&
-           std::abs(body.jump) <= 3 && std::abs(body.speed) < 30;
+           body.jump >= 0 && body.jump <= 3 && body.speed >= 0 && body.speed < 30;
 }
 
 void Game::trace(int id, Ray r, bool contact, WorldState state) {

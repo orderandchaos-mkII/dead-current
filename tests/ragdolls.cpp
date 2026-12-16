@@ -202,8 +202,9 @@ void outfits(const char *path) {
         }
     }
 }
-void hollowPhysics() {
+void hollowPhysics(const char *file) {
     Renderer r;
+    r.anatomy.read(file);
     Actor a{};
     a.faction = 2;
     a.speed = .87f;
@@ -333,11 +334,11 @@ void hollowSnapshots() {
 
 int main(int argc, char **argv) {
     try {
-        check(argc == 2, "expected motion bank path");
+        check(argc == 3, "expected motion and anatomy banks");
         budget();
         contacts();
         outfits(argv[1]);
-        hollowPhysics();
+        hollowPhysics(argv[2]);
         hollowSnapshots();
         std::puts("Contacts, fixed steps, sleep, eight outfits and four networked Hollow forms passed.");
         return 0;

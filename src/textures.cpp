@@ -89,6 +89,34 @@ Layers buckle(int take) {
     s.rub(2,.11f,.21f,.12f,493,3.9f,-.41f);
     return s.finish(.61f);
 }
+Layers rummage(int take) {
+    // Fingertips dragging across canvas, a short run of uneven teeth, then
+    // the loose contents being lifted and settling. Leave gaps in the pull.
+    Kit s(563,8,take);
+    float lift=s.between(.154f,.224f);
+    s.rub(0,0,.17f,.53f,475,2.7f,.41f,.19f);
+    s.rub(0,.016f,.121f,.19f,2270,1.9f,-.43f);
+    s.rub(0,lift,.276f,.45f,638,2.3f,-.58f,.26f);
+    s.rub(0,lift+.08f,.138f,.17f,3140,1.8f,-.42f);
+    const int teeth=11+take*2;
+    float at=.072f;
+    for (int i=0;i<teeth;i++) {
+        float u=float(i)/teeth;
+        float level=s.between(.065f,.173f)*std::sin(pi*(.08f+.87f*u));
+        s.rub(1,at,.014f,level,2560-740*u,1.6f,.47f,.05f);
+        s.ring(1,at,level*.48f,803+312*u,190);
+        at+=s.between(.006f,.012f)*(1.6f-.85f*std::sin(pi*u));
+    }
+    s.ring(2,lift+.071f,.26f,142,35,-.18f);
+    for (int i=0;i<8;i++) {
+        float t=lift+s.between(.01f,.24f);
+        float hz=s.between(360,1350);
+        s.rub(2,t,.055f,.097f,1365,1.72f,-.35f,.04f);
+        s.ring(2,t,.105f,hz,67);
+        s.ring(2,t,.052f,2.34f*hz,88);
+    }
+    return s.finish(.73f);
+}
 Layers door(int take) {
     Kit s(967,4,take);
     s.rub(0,0,.079f,.51f,754,1.32f,.5f,.032f);
@@ -185,7 +213,7 @@ Layers stride(int form,int take) {
 }
 }
 Layers texture(Sound kind,int tone,int take) {
-    if(kind==Sound::Clink) return buckle(take);
+    if(kind==Sound::Clink) return tone==1 ? rummage(take) : buckle(take);
     if(kind==Sound::Door) return door(take);
     if(kind==Sound::Breath) return breath(take);
     return stride(tone,take);

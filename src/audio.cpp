@@ -222,6 +222,7 @@ Path presencePath(Path p) {
 Mixer::Mixer(const string &assets) : originals(foley::prepare(assets)) {
     static_assert(hz==foley::rate && hz==impacts::rate);
     impacts::prepare();
+    readLines(assets+"dialogue.dcv");
     for (int k = 0; k < int(bank.size()); k++) {
         auto kind = k >= firstStep ? Sound::Step : Sound(k);
         int patch=foley::program(kind,0,k>=firstStep ? Floor(k-firstStep) : Road);
@@ -234,14 +235,12 @@ Mixer::Mixer(const string &assets) : originals(foley::prepare(assets)) {
             bank[k]=impacts::clip(kind==Sound::PlateHit?impacts::Kind::Plate:impacts::Kind::Break);
             continue;
         }
+        if (kind==Sound::Dialogue) continue;
         if (kind>=Sound::HollowHit && kind<Sound::PlateHit) {
             bakeCue(bank[k],kind);
             continue;
         }
-        float duration = kind == Sound::Undertide                    ? 3.6f
-                         : kind == Sound::Choir                      ? 2.2f
-                         : kind == Sound::Cry || kind == Sound::Note ? 1.f
-                                                                     : .78f;
+        float duration = kind == Sound::Cry || kind == Sound::Note ? 1.f : .78f;
         auto &data = bank[k];
         data.resize(int(hz * duration));
         for (int i = 0; i < int(data.size()); i++) {
@@ -252,21 +251,6 @@ Mixer::Mixer(const string &assets) : originals(foley::prepare(assets)) {
                 float a = 2 * pi * (182 * t - 71 * t * t) + 1.4f * std::sin(61 * t);
                 v = (std::sin(a) + .39f * std::sin(2.04f * a) + .16f * std::sin(3.01f * a) + .09f * n) *
                     std::exp(-10 * t) * std::min(1.f, t * 150);
-                break;
-            }
-            case Sound::Choir: {
-                float a = 2 * pi * 131 * t + .17f * std::sin(30 * t);
-                v = (.34f * std::sin(a) + .26f * std::sin(1.49f * a) + .15f * std::sin(2.03f * a) +
-                     .12f * std::sin(3.07f * a) + .025f * n) *
-                    std::sin(pi * t / duration);
-                break;
-            }
-            case Sound::Undertide: {
-                float a = 2 * pi * (41 * t + 6 * t * t) + .62f * std::sin(14 * t);
-                float swell = std::sin(pi * t / duration);
-                v = (.36f * std::sin(a) + .21f * std::sin(2.01f * a) + .09f * std::sin(4.15f * a) +
-                     .14f * n) *
-                    swell;
                 break;
             }
             case Sound::Cry:
@@ -314,7 +298,7 @@ void Mixer::Voice::aim(Path path) {
     lag = int(27 * path.pan);
 }
 void Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
-                 int route, Vec source, bool presence, bool reflection) {
+                 int route, Vec source, bool presence, bool reflection,const Event *spoken) {
     float level = volume * path.gain;
     if (level < .002f)
         return;
@@ -357,10 +341,16 @@ void Mixer::play(const vector<float> &data, Path path, float volume, float speed
     v.presence=presence;
     if (presence) v.send *= .46f;
     v.owner = owner;
+    if(spoken) {
+        v.performer=spoken->who;
+        v.vocal.cover=Cover(spoken->mass);
+        v.reach=dialogue::carry(spoken->tone);
+    }
     v.background=prop || &data==&bank[int(Sound::Thunder)];
     for (const auto &clip:originals->clips[foley::stormCloud]) v.background|=(&clip==&data);
 }
 const vector<float> &Mixer::sampleFor(const Event &e) const {
+    if(e.kind==Sound::Dialogue && dialogue::valid(e))return lines[dialogue::slots*e.take+e.tone];
     if ((e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak) && e.take)
         return impacts::clip(e.kind==Sound::PlateHit ? impacts::Kind::Plate : impacts::Kind::Break,e.take);
     int base=e.kind==Sound::Step ? firstStep+int(e.floor) : int(e.kind);
@@ -371,6 +361,7 @@ const vector<float> &Mixer::sampleFor(const Event &e) const {
 void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     if (e.kind > Sound::LastSound || e.floor > Timber || !std::isfinite(e.pos.x+e.pos.z+e.volume) || e.volume<=0)
         return;
+    if(e.kind==Sound::Dialogue) {line(e,ear,id,bits);return;}
     const bool warning = e.kind>=Sound::RushTell && e.kind<=Sound::BileTell;
     const bool presence = e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker;
     const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
@@ -390,7 +381,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
-                                .94f, .9f, 1.04f, .99f, .97f, 1.08f};
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
@@ -400,7 +391,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
                   ? 1.f : 1 + random() * .082f;
     if (e.kind==Sound::Step)
         speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
-    else if(e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder) speed=1.f;
+    else if(e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
     if (e.kind == Sound::Note || e.kind == Sound::Choir) {
         constexpr float notes[] = {1, 1.19f, .75f, .71f};
         speed = notes[e.mass % 4];
@@ -414,7 +405,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
             path.gain*=.74f*(1-d*d);
         }
         if (e.kind == Sound::Undertide)
-            path.cutoff = std::min(path.cutoff, 740.f);
+            path.cutoff = std::min(path.cutoff,e.tone ? 4210.f : 1110.f);
         if (e.kind==Sound::Breath) path.cutoff=std::min(path.cutoff,3640.f);
         if (personal && e.kind==Sound::Step && e.tone!=4) path.pan=(e.take&1) ? .079f : -.079f;
         play(sample,path,levels[k]*e.volume,speed,-1,warning||presence?i:-1,e.pos,presence);
@@ -484,6 +475,10 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
                 continue;
             }
             auto paths = acoustics(ear.pos,ear.yaw,v.source,bits);
+            if(v.reach>0)for(int i=0;i<paths.count;i++) {
+                const float d=paths.route[i].delay*343.f/v.reach;
+                paths.route[i].gain*=std::max(0.f,1-d*d);
+            }
             if (v.route<paths.count) {
                 auto path=paths.route[v.route];
                 v.aim(v.presence ? presencePath(path) : path);
@@ -502,7 +497,7 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
             free->route=1;
             free->aim(path);
             free->initialDelay=path.delay;
-            free->cursor=v.cursor+(v.initialDelay-path.delay)*hz;
+            free->cursor=v.cursor+(v.initialDelay-path.delay)*hz*(v.cursor<0?1.f:v.rate);
             free->l=free->r=free->shadow=free->lp=0;
             free->history.fill(0);
             free->earDelay=float(free->lag);
@@ -533,9 +528,11 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
         sound({ear.pos,1,Sound::Breath,int8_t(id),Road,0,0,0,uint8_t((time/57)%4)},ear,id,bits);
     }
 }
-void Mixer::talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm) {
+void Mixer::talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover) {
     auto &data = speech[id * 6 + nextSpeech[id]++ % 6];
-    std::copy(pcm, pcm + 960, data.begin());
+    auto &filter=microphone[id];
+    filter.cover=cover;
+    for(int n=0;n<960;++n)data[n]=filter.filter(pcm[n]);
     auto routes = acoustics(ear.pos, ear.yaw, pos, bits);
     float pending = 0;
     for (auto &v : voices)
@@ -578,6 +575,13 @@ void Mixer::mix(float *dst, int frames) {
             }
             float x=(*v.data)[n];
             if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-n);
+            if(v.performer!=-1) {
+                x=v.vocal.performance(x);
+                if(v.fade>0) {
+                    x*=v.fade/1440.f;
+                    if(!--v.fade){v.data=nullptr;continue;}
+                }
+            }
             v.lp+=v.alpha*(x-v.lp);
             v.cursor += v.rate;
             v.history[v.offset] = v.lp;
@@ -653,7 +657,7 @@ int Audio::encode(unsigned char *packet) {
         return 0;
     return opus_encode_float(encoder, pcm, 960, packet, 400);
 }
-void Audio::receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size) {
+void Audio::receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size,Cover cover) {
     if (muteChat || id < 0 || id >= clients || dist(ear.pos, pos) > 23)
         return;
     int err;
@@ -662,7 +666,7 @@ void Audio::receive(int id, Vec pos, const Actor &ear, WorldState bits, const un
         decoders[id] = opus_decoder_create(48000, 1, &err);
     if (decoders[id] && opus_decode_float(decoders[id], buf, size, pcm, 960, 0) == 960) {
         lock();
-        mixer.talk(id, pos, ear, bits, pcm);
+        mixer.talk(id, pos, ear, bits, pcm,cover);
         unlock();
     }
 }

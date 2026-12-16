@@ -83,8 +83,21 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                         if (i != app.id) {
                             auto &a = app.game.a[i];
                             auto &prev = app.net.previous[i];
-                            if (prev.hp > 0 && dist(a.pos, prev.pos) < 3)
+                            if (prev.hp > 0 && dist(a.pos, prev.pos) < 3) {
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
+                                if (prev.faction==2 && a.faction==2) {
+                                    a.jump=prev.jump+(a.jump-prev.jump)*t;
+                                    a.glance=int8_t(prev.glance+t*(a.glance-prev.glance));
+                                    a.focusHeight=int8_t(prev.focusHeight+t*(a.focusHeight-prev.focusHeight));
+                                    if (prev.action()==a.action())
+                                        a.animate(a.action(),prev.progress()+(a.progress()-prev.progress())*t);
+                                }
+                                if ((prev.creeping() && a.creeping()) || (prev.faction==2 && a.faction==2)) {
+                                    const int steps=(int(a.stride)-prev.stride+64)&63;
+                                    if (steps<32) a.stride=uint8_t((prev.stride+int(t*steps+.5f))&63);
+                                    a.yaw=prev.yaw+t*std::remainder(a.yaw-prev.yaw,2*pi);
+                                }
+                            }
                         }
                 }
                 app.scene.render(app.game, app.id, app.v, w, h);

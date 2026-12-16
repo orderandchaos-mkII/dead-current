@@ -21,7 +21,7 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
         }
         if (kind==Sound::Scrape) event.tone=hollow(actor);
         if (kind==Sound::Step)
-            event.tone=landing?4 : actor.pose==2?3 : actor.pose==1?1 : actor.speed>4?2 : 0;
+            event.tone=landing?4 : actor.pose==2?3 : (actor.pose==1 || actor.creeping())?1 : actor.speed>4?2 : 0;
         if (kind==Sound::Pulse) {
             const Loadout *gear=id<clients ? &p[id].gear : id>=firstScav ? &scavs[id-firstScav].gear : nullptr;
             auto frame=gear ? gear->wear(gear->active) : None;

@@ -13,9 +13,14 @@ inline constexpr const char *stems[] = {
     "linekeeper", "choir", "undertide", "listener",  "hart",    "porter",      "bell",         "hollow",
     "moth",       "toll",  "constable", "inspector", "breaker", "signalman",   "marsh-patrol", "collector",
     "nell",       "hesh", "sable",     "orrin",     "rue",         "caller"};
-constexpr int preview = 24, count = 30, views = 3, slots = count * views;
+constexpr int preview=24, count=30, views=3;
+constexpr bool creature(int id) {return id>=9 && id<=17 && id!=15;}
+// The fourth directory holds field illustrations. Form zero uses the
+// original Hollow plate, so that offset stays empty.
+constexpr int study=views, forms=4, slots=count*views+forms;
+inline constexpr const char *formName[forms]={"hollow","venin","halo","canker"};
 static_assert(sizeof(stems) / sizeof(*stems) == count);
-// DCF1: little-endian end offsets in view-major order, then independent
+// DCF2 stores little-endian end offsets in view-major order, then independent
 // zlib blocks. Equal offsets denote a missing illustration.
 constexpr int header = 4 + slots * 4, width = 448, palette = 256 * 3;
 constexpr int height(int view) {

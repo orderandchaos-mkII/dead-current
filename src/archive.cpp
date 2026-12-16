@@ -16,7 +16,7 @@ struct Directory {
         auto size = in.tellg();
         array<uint8_t, header> data{};
         if (size < header || !in.seekg(0) || !in.read(reinterpret_cast<char *>(data.data()), data.size()) ||
-            std::memcmp(data.data(), "DCF1", 4))
+            std::memcmp(data.data(), "DCF2", 4))
             return;
         array<uint32_t, slots + 1> offsets{header};
         for (int i = 0; i < slots; ++i) {
@@ -41,7 +41,8 @@ const auto &directory(const string &path) {
 } // namespace
 
 bool available(const string &path, int id, int view) {
-    if (path.empty() || id < 0 || id >= count || view < 0 || view >= views || (view == 2 && id >= 3))
+    if (path.empty() || id<0 || id>=count || view<0 || view>study ||
+        (view==study && (!id || id>=forms)) || (view==2 && id>=3))
         return false;
     const auto &offset = directory(path);
     int i = view * count + id;
@@ -115,51 +116,51 @@ constexpr File files[] = {
     {"Ion", "Pirate radio dealer", "CONTACT", "Spindle works",
      "The Flood Authority hanged Ion for pirate broadcasting in '09. At midnight he read the "
      "names of the men who'd done it. He's opened every show with them since."},
-    {"Wire Runner", "Courier", "SIGHTING", "Kestrel",
+    {"Wire Runner", "Playable raider   /   Courier", "SIGHTING", "Kestrel",
      "They carry letters between the dry floors. A pink wax seal means the sender "
      "has paid for a reply. A black one means there is nobody left to write to."},
     {"Flood Warden", "Flood Authority", "SIGHTING", "North floodplain",
      "The old municipal coat still has its brass tram buttons. The man inside has no "
      "name on the roll. Each morning somebody signs for his breakfast."},
-    {"Lamplighter", "Rival scavenger   /   Electrician", "SIGHTING", "Exchange",
+    {"Lamplighter", "Playable raider   /   Electrician", "SIGHTING", "Exchange",
      "She can empty a locker in seconds. She keeps one work light burning over the old "
      "telephone booth. The coins in the return tray are always warm."},
-    {"Mire Runner", "Rival scavenger   /   Forager", "SIGHTING", "Red sluice",
+    {"Mire Runner", "Playable raider   /   Forager", "SIGHTING", "Red sluice",
      "The yellow coat took one thing from each bag all the way to the sluice. "
      "When I doubled back, I met it coming the other way."},
-    {"Switchback", "Rival scavenger   /   Climber", "SIGHTING", "Pine lodge",
+    {"Switchback", "Playable raider   /   Climber", "SIGHTING", "Pine lodge",
      "When the rain cuts off the ridge, people tie bells to the rope outside the "
      "lodge. By dawn the rope is dry and the bells have gone."},
-    {"Linekeeper", "Rival scavenger   /   Tram worker", "SIGHTING", "Dredge road",
+    {"Linekeeper", "Playable raider   /   Tram worker", "SIGHTING", "Dredge road",
      "She changes the points at four each morning. The tracks have been under water "
      "for years. You can still see the sparks go by."},
     {"The Choir", "Relay apparition", "CONFIRMED", "Relay 09",
-     "I took thirty seconds of silence at the end of the service. There's a girl on that "
-     "tape telling the others when to breathe. I know every voice in this room except hers."},
+     "Seven mouths on one body. Taking the recording wakes the Choir. "
+     "Its first chord calls nearby Hollows to the relay entrance."},
     {"The Undertide", "Water breach", "CONFIRMED", "Flood channels",
-     "I lost my wedding ring in six inches of water. I put my whole arm in "
-     "and still couldn't reach it. Then a hand took mine."},
+     "Watch for green eyes under the surface. A heavy splash draws the Undertide. "
+     "The rings close on the spot where it heard you."},
     {"The Listener", "Signal mimic", "RUMOUR", "Ferry shed",
-     "A patrolman came back with a loudspeaker where his face had been. He plays a "
-     "tape of somebody asking him to come home."},
+     "A public address horn grows through the collar of a patrol coat. The shed log "
+     "records the call sign of a missing launch coming from the horn."},
     {"Relay Hart", "Forest apparition", "RUMOUR", "Pine lodge",
-     "Every set in the forest picks up the same weather report when the hart passes. "
-     "It gives the time of the first flood to the second."},
+     "A stag with aerials growing along both antlers. A ranger reported the 1986 "
+     "flood warning drowning out the rescue channel as it passed."},
     {"Lost Property Man", "Porter", "RUMOUR", "Exchange",
-     "Some nights the left luggage office empties itself. A hill of wet canvas walks "
-     "down the platform, stopping wherever a passenger used to wait."},
+     "A shape on the platform cameras stands three metres tall. The straps on its "
+     "back tighten when a passenger tries to claim a bag."},
     {"Night Bell", "Marsh pilgrim", "RUMOUR", "Tide chapel",
-     "The chapel bell sank with its tower. A ferryman swears he watched it pick its "
-     "way across the mud on two long black legs."},
+     "A bronze shell on jointed legs follows the old church path. Boatmen say the "
+     "ringing shakes the planks loose beneath their feet."},
     {"The Hollow", "Echoing predator", "CONFIRMED", "Spindle works",
-     "I stopped under the railway bridge. It took two more steps and stopped too. "
-     "This morning I got up to make coffee. For the first time in years I could walk without a limp."},
+     "Six legs, a ring of eyes and a clear view through the teeth. The Watch knows "
+     "four forms by ear. Rasp, Venin, Halo and Canker each give a different warning."},
     {"Transformer Moth", "Grid apparition", "RUMOUR", "Drain works",
-     "For an hour the whole district went dark. The switchboard lit up in the shape "
-     "of two wings. We found scales inside the glass."},
+     "Scorch marks span three cabinets. The electrician found scales inside the bulbs. "
+     "Each reported sighting coincides with a local blackout."},
     {"Toll Collector", "Station ghost", "RUMOUR", "Reed ferry",
-     "The cap floats a hand above the collar. It punched a hole in my ticket, then "
-     "another in the photograph of my mother."},
+     "A peaked cap hangs above an empty collar. Two passengers had holes punched "
+     "through their papers. The Watch refused both of them passage."},
     {"Canal Constable", "Flood Authority", "SIGHTING", "Canal precinct",
      "The beat runs from the towpath to the old signal box. Each time the water "
      "rises, the constables paint the boundary one floor higher."},
@@ -185,8 +186,8 @@ constexpr File files[] = {
      "He built the first clock that could measure a tear. Each repair takes a minute off "
      "his watch. He's saving the last one for a woman who missed her train."},
     {"Sister Sable", "Trader   /   Second Voice", "COMING SOON", "Tide chapel",
-     "Once she put you through to any number in the city. Now she asks for two names "
-     "and a chair. The chapel pays its rent in wedding rings."},
+     "Sable calls the Horrors the Throughborn. At Tide Chapel she takes a wedding ring "
+     "and two names in exchange for one voice on the wire."},
     {"Orrin Bell", "Commander   /   Dry Floors", "COMING SOON", "Canal precinct",
      "Orrin used to carry people out of burning flats. When the Authority raised the rent, "
      "he took the stairwells. He still has a key to every front door."},
@@ -198,7 +199,7 @@ constexpr File files[] = {
      "Mara turned one towards the wall and went straight home."}};
 static_assert(std::size(files) == folio::count);
 constexpr int groups[] = {0, 3, 9, 18, folio::preview, folio::count};
-constexpr const char *labels[] = {"TRADERS", "FLOODPLAIN", "ANOMALIES", "AUTHORITY", "COMING SOON"};
+constexpr const char *labels[] = {"TRADERS", "FLOODPLAIN", "HORRORS", "AUTHORITY", "COMING SOON"};
 static_assert(std::size(groups)==std::size(labels)+1);
 int groupOf(int id) {
     return int(std::upper_bound(std::begin(groups), std::end(groups), id) - groups) - 1;
@@ -207,21 +208,21 @@ string serial(int i) {
     return (i < 9 ? "0" : "") + std::to_string(i + 1);
 }
 bool motionAvailable(const App &app, int id) {
-    return app.scene.motions.available() && MotionBank::outfit(id) >= 0;
+    return folio::creature(id) || (app.scene.motions.available() && MotionBank::outfit(id)>=0);
 }
 constexpr int hollowFile=15, tapeOwner=-2;
 constexpr struct Recording {
     const char *name, *place, *note;
     Color tint;
 } recordings[]={
-    {"Rasp","Spindle works","It drags one foot. When the teeth start clicking faster, step aside. "
-      "There's a perfect ring in the door behind me.",{1,.29f,.44f}},
-    {"Venin","Cold bunker","Two green sacs, both leaking air. The hiss breaks into little spits. "
-      "Mara made me throw the coat away.",{.73f,.94f,.29f}},
-    {"Halo","Drain works","We cut the power. The hum stayed. If the pitch climbs and the crown "
-      "starts to spark, get behind something solid.",{1,.44f,.93f}},
-    {"Canker","Red sluice","It sounds like a drain emptying. Three hard swallows and the floor "
-      "goes pale. Leave the puddle alone.",{1,.88f,.58f}}
+    {"Rasp","Spindle works","Red eyes and a dragging foot. A fast rattle of teeth precedes "
+      "a straight rush. A closed door can buy you time.",{1,.29f,.44f}},
+    {"Venin","Cold bunker","Two green sacs fill in turns. The hiss breaks into little spits "
+      "before it strikes. Antiserum clears the venom.",{.73f,.94f,.29f}},
+    {"Halo","Drain works","A violet loop rises above the eyes. The note climbs as it charges. "
+      "A direct hit can leave you too winded to run.",{1,.44f,.93f}},
+    {"Canker","Red sluice","A heavy throat below the teeth. Three swallows precede the spray. "
+      "The splash hurts and the pool slows you down.",{1,.88f,.58f}}
 };
 static_assert(std::size(recordings)==std::size(tellTicks));
 static_assert(int(Sound::BreathCanker)-int(Sound::BreathRasp)==Canker);
@@ -280,6 +281,10 @@ void selectFile(App &app, int id) {
     app.archiveDrag = false;
     if (app.archiveView == 2 && motionAvailable(app, selected) != motionAvailable(app, app.archiveId))
         app.archiveView = 0;
+    if (app.archiveId!=selected && (folio::creature(selected) || folio::creature(app.archiveId))) {
+        app.archiveStart=app.v.time;
+        app.archiveClip=0;
+    }
     app.archiveId = selected;
     if (!viewAvailable(app, selected, app.archiveView))
         app.archiveView = 0;
@@ -526,10 +531,10 @@ void App::archive() {
                 ui.rect(52+list-36+4*j,y+21-bars[j]*.5f,2,bars[j],mint);
         }
     }
-    if (group==2 && button(52,577,list,"WITNESS ACCOUNTS",true,39)) {
+    if (group==2 && button(52,577,list,"HORROR GUIDE",true,39)) {
         if (listening(*this)) transport(*this);
         report=archiveId==9 ? 4 : archiveId==10 ? 5 : archiveForm;
-        show(Witness);
+        show(FieldGuide);
         return;
     }
     if (archiveId < 3 && button(52, 292, list, "TRADE + CONTRACTS", false, 42)) {
@@ -611,7 +616,13 @@ void App::archive() {
             }
             return;
         }
-        constexpr const char *verbs[] = {"IDLE", "WALK", "CROUCH", "SEARCH"};
+        constexpr const char *studies[][4] = {
+            {"WAIT","RISE","TURN","SING"}, {"FLOAT","BREACH","TRACK","REACH"},
+            {"IDLE","LIMP","LISTEN","CALL"}, {"GRAZE","WALK","LISTEN","BOW"},
+            {"IDLE","TRUDGE","CHECK","REACH"}, {"IDLE","STRIDE","SWAY","TOLL"},
+            {}, {"PERCH","DRIFT","SENSE","FLASH"}, {"IDLE","PACE","INSPECT","PUNCH"}};
+        constexpr const char *human[]={"IDLE","WALK","CROUCH","SEARCH"};
+        const auto *verbs=folio::creature(archiveId)?studies[archiveId-9]:human;
         float size = (printW - 15) / 4;
         for (int j = 0; j < 4; j++) {
             float left = printX + (size + 5) * j;
@@ -625,8 +636,10 @@ void App::archive() {
         }
         if (scene.program) {
             ui.flush();
-            scene.preview(MotionBank::outfit(archiveId), Motion(archiveClip), v.time - archiveStart,
-                          archiveYaw, printX, top, printW, height);
+            if (folio::creature(archiveId))
+                scene.horrorPreview(archiveId,archiveClip,v.time-archiveStart,archiveYaw,printX,top,printW,height);
+            else scene.preview(MotionBank::outfit(archiveId),Motion(archiveClip),v.time-archiveStart,
+                               archiveYaw,printX,top,printW,height);
         }
         return;
     }

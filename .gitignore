@@ -40,3 +40,6 @@ preferences.ini
 .idea/
 .codex/
 .aws/
+
+# Local native captures, audio takes, movie sequences and editable renders.
+/captures/local/

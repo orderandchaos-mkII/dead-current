@@ -82,6 +82,10 @@ void standoff() {
     Game g;
     constexpr int id = firstScav + 2;
     alone(g, 1, id);
+    // Keep the clock running even if the runner injures the stationary
+    // player and a bleed finishes them before the extraction hold ends.
+    CHECK(g.command(1, {Action::Deploy}));
+    g.a[1].pos = {-80, 80};
     auto &v = g.a[id];
     auto &b = g.bots[id];
     v.pos = {57.07f, -60.93f};

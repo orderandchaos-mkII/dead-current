@@ -95,7 +95,7 @@
   highlight();
 
   const covers=[
-    ['Kestrel floodplain','19:40','Scavenge the floodplain. Outrun the Hollows.','Get out before the second siren.'],
+    ['Kestrel floodplain','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
     ['Spindle Works','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],
     ['Tide Chapel','02:10','The choir quit singing forty years ago.','You can hear them from the ferry.']
   ];
@@ -205,14 +205,14 @@
     bars.forEach((bar,i)=>bar.classList.toggle('played',i<cursor));
     traceFrame=requestAnimationFrame(progress);
   }
-  function listen(button,key) {
+  function listen(button,key,extension='.wav') {
     const repeat=button===track;
     stopClip();
     if (repeat) { syncSound(); return; }
     track=button;
     press(track,true);
     syncSound();
-    sample.src='media/audio/'+key+'.wav';
+    sample.src='media/audio/'+key+extension;
     sample.play().then(()=>{
       if (button===track) progress();
     }).catch(e=>{
@@ -316,6 +316,20 @@
     const soon=data.coming.includes(current);
     $('#person').replaceChildren(node('span',(soon?'Coming soon  /  ':'')+role,soon?'tag soon':'tag'),
       node('h3',title),...story.map(p=>node('p',p)));
+    if(track && !track.isConnected) {stopClip();syncSound();}
+    const lines=data.say[current];
+    if (lines) {
+      const row=node('div',null,'say');
+      lines.forEach(([cue,text],i)=>{
+        const button=control('',()=>listen(button,current+'-'+i,'.mp3'));
+        button.append(icon('play'),node('span',cue));
+        button.title=text;
+        button.setAttribute('aria-label',title+' / '+text);
+        press(button,false);
+        row.append(button);
+      });
+      $('#person').append(row,node('p','Pick a raider with R at the safehouse. Hold T to speak during a raid.','fine'));
+    }
     view(viewIndex);
   }
   function roster(group) {
@@ -334,10 +348,15 @@
   roster(0);
 
   const encounters=['live0','live1','live2','live3','choir','undertide'];
+  const plates=['hollow','venin','halo','canker','choir','undertide'];
   function account(i) {
     const [subject,title,source,first,second,third,hint]=data.reports[i];
     $('#transcript').replaceChildren(node('span',source,'field-label'),node('h3',title),
       node('p',first),node('p',second),node('p',third),node('div',hint,'note'));
+    $('#drawing').dataset.shot='art'+i;
+    $('#drawing img').src='media/figures/'+plates[i]+'.webp';
+    $('#drawing img').alt=subject+' concept art';
+    $('#drawing').setAttribute('aria-label','Enlarge '+subject+' concept art');
     $('#creature').dataset.shot=encounters[i];
     $('#creature img').src='media/stills/'+encounters[i]+'.webp';
     $('#creature img').alt=subject+' in the native build';
@@ -371,17 +390,21 @@
     ['forecourt','Service forecourt','A deserted service station beneath hot pink tubes and heavy rain'],
     ['watch','Flood Authority','Three guards on a night patrol in the blue light of the warehouse'],
     ['raid-ferry','Reed Ferry','A black sun over the wooden landing shed'],
-    ['choir','The Choir','Six pale mouths open over the raider'],
+    ['choir','The Choir','Seven pale masks rise over the raider'],
     ['raid-rose-window','Tide Chapel','A pink rose window and an empty pulpit'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
     ['raid','North floodplain','The flooded approach to Relay 09 through the pines'],
     ['undertide','The Undertide','An unnatural green gaze at the edge of the canal'],
-    ['receiver','North Relay','Flickering green television set showing the outlines of people']
+    ['receiver','North Relay','Flickering green television set showing the outlines of people'],
+    ['roster','Choose a raider','The five playable raiders in the safehouse'],
+    ['voice-wheel','Speak in a raid','Lamplighter choosing a voice line in the rain'],
+    ['horror-guide','Field guide','The Rasp field entry and illustration']
   ];
   const shots=gallery.concat([
     ['street','Kestrel','A blue-lit street beneath neon signs'],['map','Kestrel  /  Raid map','Kestrel route map and extractions'],
     ['silt-map','Silt Marsh  /  Raid map','Silt Marsh route map and extractions'],
-    ...encounters.slice(0,4).map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the warehouse'])
+    ...encounters.slice(0,4).map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build']),
+    ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
   for(const [slug,title,alt] of gallery) {
     const frame=node('figure'), button=node('button',null,'enlarge'), img=picture('stills/'+slug,alt);
@@ -395,8 +418,8 @@
   let shotIndex=0;
   function slide(dir) {
     shotIndex=wrap(shotIndex+dir,shots.length);
-    const [slug,title,alt]=shots[shotIndex];
-    $('#large-shot').src='media/stills/'+slug+'.webp';
+    const [slug,title,alt,art]=shots[shotIndex];
+    $('#large-shot').src='media/'+(art || 'stills/'+slug)+'.webp';
     $('#large-shot').alt=alt;
     $('#shot-caption').textContent=title;
     $('#shot-no').textContent=num(shotIndex+1)+' / '+num(shots.length);

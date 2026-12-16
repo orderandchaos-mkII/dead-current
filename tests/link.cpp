@@ -88,7 +88,7 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
         float ms=rtt*.5f+int(rng()%(2*jitter+1))-jitter;
         return frame+std::max(1,int(std::round(ms*.06f)));
     };
-    constexpr int linkDown=90, linkUp=linkDown+15, stop=195, end=240;
+    constexpr int linkDown=60+searchTicks(0), linkUp=linkDown+15, stop=linkDown+105, end=stop+45;
     auto lost=[&](int frame,int due) {
         if((frame<linkUp && due>=linkDown) || (frame<stop && int(rng()%100)<loss)) {
             stats.lost++;
@@ -122,12 +122,12 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
             CHECK(host.command(1,{A::Inspect,28}));
             if(count>2) CHECK(host.command(2,{A::Inspect,28}));
         }
-        if(frame==92) {
+        if(frame==linkDown+2) {
             Command take{A::Move,LumenShard,28,{P::Store,LumenShard,storeSize},{P::Auto},0,7};
             CHECK(host.command(1,take));
             if(count>2) CHECK(!host.command(2,take));
         }
-        if(frame==98) CHECK(host.command(1,{A::Take,LumenShard}));
+        if(frame==linkDown+8) CHECK(host.command(1,{A::Take,LumenShard}));
         host.step();
         host.events.clear();
         for(int i=0;i<count;i++) {

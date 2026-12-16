@@ -9,7 +9,7 @@ constexpr int rate = 48000, takes = 3;
 // following three are the distinct travelling Hollow sounds before impact.
 enum class Kind : uint8_t {
     Stone, Sheet, Water, Soil, Wood, Contact, Plate, Break,
-    Flyby, Venin, Halo, Canker, Fall, Collapse, Count
+    Flyby, Venin, Halo, Canker, Fall, Collapse, Spurt, Count
 };
 // Construct the shared mono bank during Mixer initialization. References
 // stay valid for the mixer lifetime. No RNG, allocation or DSP at playback.

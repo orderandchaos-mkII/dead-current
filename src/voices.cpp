@@ -275,4 +275,123 @@ Layers hollow(int species,bool warning,int variation) {
     }
     return out;
 }
+
+// Additional gestures are dry, phase-aligned three-track performances.
+// The envelope follows the moving anatomy, separately from the attack tell.
+Layers creature(int patch,int variation) {
+    if (patch<challenge || patch>=programs || variation<0 || variation>=takes) return {};
+    int species=(patch-challenge)%4;
+    Source s(species,patch>=launch,variation);
+    s.seed^=unsigned(patch)*0xa791c4cdu;
+    const int ms=patch==chorus?1590:patch==tide?3000:patch==breach?1720:patch==landing?472:
+                 patch>=launch?402:patch>=listen?246:518;
+    const int count=ms*(rate/1000);
+    Layers out;
+    for (auto &v:out) v.resize(count);
+    double energy[3]{};
+    float dc[3]{};
+    constexpr float throats[]{71,154,249,54};
+    constexpr float peaks[]{.19f,.26f,.32f,.178f};
+    const float root=throats[species]*s.pitch;
+    float phase=0, mod=0;
+    for (int i=0;i<count;i++) {
+        float t=float(i)/rate, u=float(i)/count;
+        s.step();
+        const float grit=s.aux, air=s.hiss;
+        float weight=0,edge=0,extra=0;
+        if (patch==chorus) {
+            // Mismatched cassette heads. A cracked second throat enters a
+            // little later, while the previous singer is still audible.
+            float note=rush(u,-.01f,.068f,.991f);
+            float opening=.38f+.45f*note+.095f*std::sin(9*t);
+            float hz=(134+17*std::exp(-12*t)+2.16f*std::sin(31*t+s.shape)+.95f*s.rumble)*s.pitch;
+            float lead=s.organ.sing(hz,opening,.21f,.091f,grit,s.random());
+            float reply=s.echo.sing(hz*1.499f+1.37f,.17f+.48f*note,.44f,.26f,s.noise,s.random());
+            weight=(lead*.82f+reply*.58f*rush(t,.057f,.183f,1.423f))*note;
+            edge=(.39f*air+.71f*s.mouth(grit))*(.12f*note+rush(t,0,.013f,.147f));
+            extra=s.tract.excite(lead+reply,644+223*opening,.077f)*note;
+        } else if (patch==tide) {
+            float lift=.13f+.78f*u*u;
+            float wave=.6f+.4f*std::sin(5.1f*t+s.shape+1.27f*u);
+            float call=s.organ.sing((44+32*u*u)*s.pitch,.16f+.38f*lift,.69f,.58f,grit,s.random());
+            weight=(call+.62f*s.chest(s.noise))*(lift+.18f*wave);
+            for (int k=0;k<9;k++) {
+                float d=t-(.12f+k*.418f-.011f*k*k);
+                edge+=knock(d,(372+51*std::sin(k*3.f))*s.pitch,28,43)+.67f*knock(d-.017f,785,38);
+            }
+            extra=s.liquid.excite(grit,106+44*wave+123*u,.29f)*(wave+.18f)*lift;
+        } else if (patch==breach) {
+            float erupt=rush(t,-.012f,.034f,.76f);
+            weight=knock(t,74*s.pitch,6,-36)+.691f*knock(t-.048f,55,4.8f,-9)+.86f*s.rumble*erupt;
+            edge=(air*.43f+s.tract.excite(grit,487+616*erupt,.29f)+s.noise*.23f)*rush(t,0,.047f,1.64f);
+            float gape=rush(t,.026f,.159f,1.514f);
+            extra=s.organ.sing((43+36*gape)*s.pitch,.4f+.47f*gape,.95f,.49f,grit,s.random())*gape;
+        } else if (patch==landing) {
+            weight=knock(t,96*s.pitch,12,-123)+.82f*knock(t-.043f,62,11,-18)+.34f*s.rumble*rush(t,0,.013f,.33f);
+            float accent=0;
+            for (float at:{.003f,.013f,.041f,.076f,.118f,.177f}) {
+                float d=t-at*(1+.098f*s.shape);
+                accent+=rush(d,0,.002f,.054f);
+                edge+=knock(d,886*s.pitch+at*1667,94,-768);
+            }
+            edge+=.85f*air*accent;
+            extra=s.mouth(grit)*rush(t,0,.02f,.301f)+.24f*knock(t-.027f,319*s.pitch,15,63);
+        } else {
+            bool roar=patch<listen, hearing=patch>=listen && patch<launch;
+            float gape=rush(u,-.016f,roar?peaks[species]:hearing?.55f:.091f,1.f);
+            float pitch=root*(roar?.926f+gape*.968f:hearing?1.92f-.88f*gape:2.37f-1.6f*u);
+            float pitchWaver=s.shape*2.11f+2.13f*std::sin(73*t)+1.99f*s.rumble;
+            phase+=tau*(pitch+pitchWaver)/rate;
+            mod+=tau*root*(1+u*2.3f)/rate;
+            float mouth=s.organ.sing(pitch+pitchWaver,.12f+.75f*gape,hearing?.34f:.91f,
+                                     species==Venin?1.42f:hearing?.86f:.344f,grit,s.random());
+            const float valve=.54f+.46f*std::sin(tau*(12*t+31*t*t)+s.shape);
+            const float rub=s.mouth(grit)*.71f+.29f*s.noise;
+            weight=(hearing ? .18f*mouth+rub : mouth)*gape;
+            // Independent tremor, bone ticks and secondary cavity.
+            float click=0;
+            for (int k=0;k<4;k++) {
+                float d=t-(.012f+.037f*k+.014f*k*k)*(1+.12f*s.shape)*(hearing?.593f:1.f);
+                click+=(.78f*air+.26f*grit)*rush(d,0,.002f,.036f)+knock(d,(1320-116*k)*s.pitch,99,512);
+            }
+            if (species==Rasp) {
+                edge=click+.63f*s.teeth(grit)*gape*valve;
+                extra=(.56f*s.rumble+std::sin(.52f*phase+.5f*valve))*gape;
+            } else if (species==Venin) {
+                edge=air*gape*(.32f+valve)+.16f*click;
+                extra=s.spray.excite(s.noise+.36f*mouth,782+1235*gape,.13f)*gape;
+            } else if (species==Halo) {
+                edge=click*.39f+air*gape*std::max(0.f,1.2f*valve-.71f);
+                extra=(std::sin(phase*1.491f+.42f*std::sin(mod))+.49f*std::sin(2.473f*phase))*gape;
+            } else {
+                edge=click*.18f+rub*.84f*gape*valve;
+                extra=s.liquid.excite(mouth+grit*.55f,116+247*valve,.147f)*gape;
+            }
+            if (!roar && !hearing) {
+                float attack=rush(t,0,.011f,.152f);
+                weight+=attack*(s.rumble*1.46f-.63f*std::sin(phase*1.97f));
+                edge+=2.47f*attack*s.hiss;
+            }
+        }
+        const float values[]{weight,edge,extra};
+        float fade=std::min({1.f,t*456,(count-1-i)*51.f/rate});
+        for (int j=0;j<3;j++) {
+            dc[j]+=.0023f*(values[j]-dc[j]);
+            float y=(values[j]-dc[j])*fade;
+            energy[j]+=y*y;
+            out[j][i]=y;
+        }
+    }
+    const float rms=patch==chorus?.143f:patch==tide?.178f:patch>=landing?.191f:patch>=launch?.156f:
+                    patch>=listen?.121f:.186f;
+    float gain[]={.837f,patch==chorus?.143f:species==Venin?.55f:.318f,patch==landing?.21f:.381f};
+    for (int j=0;j<3;++j) gain[j]*=rms*std::sqrt(float(count/std::max(energy[j],1.e-8)));
+    for (int i=0;i<count;i++) {
+        float sum=0;
+        for (int j=0;j<3;j++) sum+=(out[j][i]*=gain[j]);
+        const float limit=1/std::sqrt(1+1.37f*sum*sum);
+        for (auto &v:out) v[i]*=limit;
+    }
+    return out;
+}
 } // namespace dc::foley

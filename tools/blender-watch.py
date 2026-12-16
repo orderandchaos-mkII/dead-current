@@ -1,7 +1,7 @@
 """Flood Authority colours, duty log, receiver and the unsigned breakfast.
 
-blender -b --factory-startup --python-exit-code 1 -P tools/blender-watch.py -- --output build/watch.blend
-node tools/blender-props.cjs --out art/watch build/watch.blend
+blender -b --factory-startup --python-exit-code 1 -P tools/blender-watch.py -- --output captures/local/blender/watch.blend
+node tools/blender-props.cjs --out art/watch captures/local/blender/watch.blend
 node tools/blender-props.cjs --check --out art/watch
 """
 import argparse

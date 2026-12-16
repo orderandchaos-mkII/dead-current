@@ -1,0 +1,214 @@
+#include "game.hpp"
+
+namespace dc {
+namespace {
+// Each site owns its random stream. New shelves and additional draws do
+// not change other sites, patrols, weather or the next raid's seed.
+struct Draws {
+    uint32_t state;
+    Draws(uint32_t seed,int district,int index) :
+        state(seed ^ (district ? 0x53fb61c5u : 0xeb54d4e9u) ^ (uint32_t(index+1)*0x85ebca6bu)) {}
+    unsigned below(unsigned limit) {
+        uint32_t x=(state+=0x9e3779b9u);
+        x^=x>>16; x*=0x7feb352du;
+        x^=x>>15; x*=0x846ca68bu;
+        x^=x>>16;
+        return unsigned((uint64_t(x)*limit)>>32);
+    }
+    bool percent(unsigned odds) { return below(100)<odds; }
+    Item choose(std::initializer_list<Item> group) { return group.begin()[below(unsigned(group.size()))]; }
+};
+struct Choice { Item item=None; int weight=0; };
+struct Table {
+    Pool pool;
+    int occupancy;
+    Choice choices[8];
+};
+constexpr Table tables[]={
+    {Pool::Clinic,59,{{Bandage,31},{Patch,21},{Trauma,16},{Salts,15},{Stim,9},{Antiserum,8}}},
+    {Pool::Works,45,{{Tape,25},{Cable,21},{Cell,16},{Circuit,15},{Coil,12},{Motor,8},{EchoLure,3}}},
+    {Pool::Signal,40,{{Circuit,26},{Cassette,24},{Cell,17},{Cable,13},{Torch,10},{Coil,7},{Prism,3}}},
+    {Pool::Rations,54,{{Water,40},{Ration,36},{Salts,14},{Glowstick,8},{Bandage,2}}},
+    {Pool::Watch,48,{{LumenShard,28},{VesperRibbon,20},{KiteSpark,14},{Flare,13},{FogCapsule,8},
+                     {Torch,9},{FlareBulb,6},{TanglePad,2}}},
+    {Pool::Effects,34,{{Cassette,22},{Bandage,20},{Water,17},{Glowstick,16},{Ration,13},{Tape,8},{Torch,4}}},
+    {Pool::Votive,31,{{Cassette,30},{Glowstick,22},{Salts,15},{Flare,13},{EchoLure,12},{Antiserum,8}}}
+};
+constexpr bool validTables() {
+    int next=int(Pool::Clinic);
+    for (const auto &t:tables) {
+        if (int(t.pool)!=next++ || t.occupancy<12 || t.occupancy>85) return false;
+        int sum=0;
+        for (auto v:t.choices) {
+            if (v.weight<0 || (v.weight>0 && !isItem(v.item))) return false;
+            sum+=v.weight;
+        }
+        if (sum!=100) return false;
+    }
+    return next==int(Pool::Votive)+1;
+}
+static_assert(validTables());
+int hazard(const Site &site,WorldState bits,int surge) {
+    for (int i:{1,3}) if (inside(site.display(),world(bits).rooms[i],3)) return i==surge ? 2 : 1;
+    return 0;
+}
+}
+bool isSurfaceItem(Item k) {
+    if (k==Amber || k==Pearl || k==Idol) return true;
+    for (const auto &t:tables)
+        for (auto v:t.choices) if (v.weight && v.item==k) return true;
+    return false;
+}
+Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
+    const auto &s=world(bits).sites[index];
+    if (!s.loose()) return {};
+    const Table &table=tables[int(s.pool)-int(Pool::Clinic)];
+    const int risk=hazard(s,bits,surge);
+    Draws draw(seed,bits.district,index);
+    const int occupancy=table.occupancy-(s.shelf()?0:12)+(risk==2?15:risk==1?8:0);
+    if (!draw.percent(occupancy)) return {};
+    // A relic replaces the ordinary find. There is only one visible
+    // object or stack per point, even on the night's active surge.
+    if (draw.below(10000)<(risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u)) {
+        const int n=draw.below(100);
+        return {n<65 ? Amber : n<95 ? Idol : Pearl,1};
+    }
+    int roll=draw.below(100);
+    for (auto v:table.choices) if ((roll-=v.weight)<0) {
+        const int count=isAmmo(v.item) ? stockLot(v.item)/4+int(draw.below(stockLot(v.item)/2+1)) :
+                        isStackable(v.item) && draw.percent(22) ? 2 : 1;
+        return {v.item,uint8_t(count)};
+    }
+    return {};
+}
+void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge) {
+    const Site &s=world(bits).sites[index];
+    const int risk=hazard(s,bits,surge);
+    Draws draw(seed,bits.district,index);
+    auto &bag=box.bag;
+    auto energy=[&](Item type) {
+        const int lot=stockLot(type);
+        bag[type]+=lot/2+draw.below(lot+1);
+    };
+    if (s.weapon()) {
+        const bool large=s.pool==Pool::WeaponCrate, pod=s.pool==Pool::Pod;
+        // Each family carries its own energy even if the frame is absent.
+        // A compact case can never produce a long frame.
+        const Item frame=large ? (draw.percent(62) ? Lumen : Vesper) : pod ? Vesper : Kite;
+        energy(ammoFor(frame));
+        const Item module=large ? draw.choose({Prism,Reservoir,Flux,Hush,Surge,Torch}) :
+                          pod ? draw.choose({Prism,Flux,Torch}) : Torch;
+        if (large || pod || draw.percent(43)) bag[module]++;
+        const int odds[]={14,22,30}, transit[]={25,32,41}, heavy[]={32,41,56};
+        if (draw.percent(large ? heavy[risk] : pod ? transit[risk] : odds[risk])) {
+            bag[frame]++;
+            if (large && draw.percent(25)) {
+                Kit fitted{frame};
+                const Item installed=module==Prism ? Torch : Prism;
+                fitted.parts[items[installed].slot]=installed;
+                box.packs.setKit(Pockets::storeKey(frame),fitted);
+            }
+        }
+        bag[draw.choose({Bandage,FogCapsule,FlareBulb,TanglePad,Cell,Glowstick,EchoLure})]++;
+        if (large && draw.percent(risk==2?41:25))
+            bag[draw.choose({Weave,Shell,Visor,Webbing,NightGlass})]++;
+        return;
+    }
+    if (s.pool==Pool::Field) {
+        for (Item k : {Tape,Water,Bandage,Glowstick,Survey,Cable,Torch}) bag[k]++;
+        return;
+    }
+    if (s.pool==Pool::Body) {
+        for (Item k : {Shell,Torch,Kite,Bandage}) bag[k]++;
+        energy(KiteSpark);
+        return;
+    }
+    const bool vault=s.pool==Pool::Vault;
+    const bool bulk=s.pool==Pool::Freight || vault;
+    const bool soft=s.pool==Pool::Duffel;
+    auto add=[&](std::initializer_list<Item> selection){ bag[draw.choose(selection)]++; };
+    auto bonus=[&](unsigned pct,std::initializer_list<Item> selection){ if (draw.percent(pct)) add(selection); };
+    // Specialty containers replace the generic salvage draws. A family can
+    // be recognised across districts even where the room bonus differs.
+    switch (s.pool) {
+    case Pool::Medic:
+        add({Bandage,Patch,Trauma});
+        add({Bandage,Trauma,Stim,Salts,Antiserum});
+        bonus(24,{Antiserum,Patch});
+        break;
+    case Pool::Cooler:
+        bag[Water]++;
+        add({Ration,Salts,Water});
+        bonus(23,{Stim,Antiserum});
+        break;
+    case Pool::Suitcase:
+        add({Cassette,Water,Torch,Ration,Salts});
+        bonus(67,{Bandage,Patch,Glowstick,Tape});
+        bonus(21,{Webbing,Courier,Survey});
+        break;
+    case Pool::Cash:
+        add({Circuit,Cassette,Tape,Salts});
+        bonus(16,{Cell,Coil,Prism});
+        break;
+    case Pool::Files:
+        add({Cassette,Tape,Circuit});
+        bonus(52,{Cassette,Cell,Cable,Coil});
+        break;
+    case Pool::Tackle:
+        add({Glowstick,Flare,Tape,Cable});
+        bonus(62,{TanglePad,EchoLure,FlareBulb});
+        break;
+    case Pool::Recorder:
+        bag[Cassette]++;
+        add({Cell,Cable,Circuit,Coil});
+        bonus(32,{EchoLure,Prism,Flux});
+        break;
+    case Pool::Locker:
+        add({Shell,Webbing,Weave,Courier,Torch});
+        bonus(63,{KiteSpark,LumenShard,VesperRibbon,Flare});
+        bonus(17,{Visor,Survey,Liner});
+        break;
+    case Pool::Reliquary:
+        add({Cassette,Salts,Glowstick,Amber});
+        bonus(34,{Antiserum,Idol,EchoLure});
+        break;
+    case Pool::Produce:
+        add({Water,Ration});
+        add({Ration,Salts,Water});
+        bonus(47,{Tape,Bandage,Glowstick});
+        break;
+    case Pool::Drum:
+        add({Water,Cell,Cable});
+        bonus(71,{Motor,Tape,FogCapsule,Coil});
+        break;
+    case Pool::Duffel: {
+        bag[draw.choose({Water,Ration,Salts,Stim})]++;
+        bag[draw.choose({Bandage,Trauma,Patch,Antiserum})]++;
+        if (draw.percent(70)) bag[draw.choose({Glowstick,Flare,Torch})]++;
+        if (draw.percent(27)) bag[draw.choose({Webbing,Courier,Survey})]++;
+        break;
+    }
+    default:
+        add({Cable,Motor,Tape,Circuit,Cassette,Coil});
+        if (s.pool==Pool::Service) bag[draw.choose({Tape,Cable,Motor,Circuit,Cell})]++;
+        if (bulk || draw.percent(48))
+            bag[draw.choose({Water,Cell,Bandage,Patch,Flare,Glowstick,Ration})]++;
+        if (draw.percent(vault?90:bulk?38:16))
+            bag[draw.choose({Prism,Oracle,Reservoir,Flux,Hush,Surge,Echo,Glass})]++;
+        if (vault) bag[draw.choose({NightGlass,Carapace,Visor,Hauler,Vesper})]++;
+        else if (bulk && draw.percent(32)) bag[draw.choose({Weave,Shell,Webbing,Courier,Survey,Lumen})]++;
+        else if (!bulk && draw.percent(7)) bag[draw.choose({Liner,Webbing,Torch})]++;
+    }
+    if (risk==2 && draw.percent(36)) bag[draw.choose({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
+    if (risk && draw.percent(42)) bag[draw.choose({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
+    if (bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service)
+        bonus(bulk?23:12,{EchoLure,TanglePad,FogCapsule,FlareBulb});
+    if (draw.below(1000)<(vault?260u:risk?80u:s.pool==Pool::Cash?64u:bulk?22u:soft?12u:6u))
+        bag[draw.choose({Amber,Amber,Idol,Pearl})]++;
+    if (bag[Vesper]) energy(VesperRibbon);
+    else if (bag[Lumen]) energy(LumenShard);
+    else if ((bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service) &&
+             draw.percent(vault?80:bulk?52:soft?29:26))
+        energy(draw.choose({LumenShard,VesperRibbon,KiteSpark}));
+}
+} // namespace dc

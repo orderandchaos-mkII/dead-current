@@ -6,7 +6,7 @@
 #include "settings.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, Witness };
+enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -52,7 +52,7 @@ struct App {
     Item lastOptic = None;
     SDL_Keymod modifiers = SDL_KMOD_NONE;
     Loadout &equipment() { return alive ? pack().gear : user().gear; }
-    Bag *store();
+    const Bag *store();
     Slot owner(Slot where);
     Item itemAt(Slot where);
     int slotUnits(Slot where);
@@ -60,6 +60,7 @@ struct App {
     Slot dropTarget(Slot over);
     bool inventoryEvent(const SDL_Event &e);
     bool dispatch(Command c);
+    Command moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity);
     bool moveItem(Item k, Slot from, Slot to, bool turn = false, uint8_t quantity = 0);
     void quickMove(Item k, Slot from, bool equip);
     void hotbar(bool small);
@@ -81,6 +82,18 @@ struct App {
     bool button(float x, float y, float w, const string &s, bool primary = false, float h = 38);
     void draw();
     void base();
+    Page returnTo=Base;
+    int casting=0,sounding=-1;
+    float soundedAt=0;
+    bool speaking=false;
+    Vec pointer{};
+    int quadrant=-1, voiceRest=0;
+    int character() {return alive ? me().raider() : user().raider;}
+    void roster();
+    void pickRaider();
+    void voiceWheel();
+    bool voiceEvent(const SDL_Event &e);
+    void audition(int cue);
     void hud();
     void panel();
     void map();
@@ -104,7 +117,7 @@ struct App {
     int leaf=0;
     void relayLog();
     int report=0;
-    void witnesses();
+    void fieldGuide();
     void backToFile();
     void turnLeaf(int delta);
     void footer();

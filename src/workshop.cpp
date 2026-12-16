@@ -337,12 +337,17 @@ void App::bench() {
     ui.rect(rx, 510, right - rx, 36, ink, .93f);
     fitText(ui, rx + 12, 521, hint, 14, right - rx - 24, hintColor);
     ui.text(rx, 554, "TRAINING", 15, mint);
-    const char *skills[] = {"Endurance", "Speed", "Jump"};
-    for (int i = 0; i < 3; i++) {
-        float x = rx + i * (right - rx) / 3;
+    const char *skills[] = {"Endurance", "Speed", "Jump", "Search"};
+    for (int i = 0; i < 4; i++) {
+        float x = rx + i * (right - rx) / 4;
         ui.text(x, 577, skills[i], 14, gray);
         char stat[24];
-        std::snprintf(stat, sizeof(stat), "+%.1f%%",
+        if (i==3) {
+            std::snprintf(stat,sizeof(stat),"%.2fs",searchTicks(u.xp[3])/60.);
+            const float w=(right-rx)*.21f;
+            ui.rect(x,619,w,3,gray,.25f);
+            ui.rect(x,619,w*(u.xp[3]/searchMastery),3,mint);
+        } else std::snprintf(stat, sizeof(stat), "+%.1f%%",
                       double(u.xp[i] / (i == 0   ? 50.f
                                         : i == 1 ? 240.f
                                                  : 11.1111f)));

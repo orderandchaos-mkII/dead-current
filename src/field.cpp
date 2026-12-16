@@ -76,6 +76,10 @@ bool Game::use(int id, int cell, int zone) {
     b.water = water;
     b.stam = stamina;
     b.health = next;
+    if (treatment(item)) {
+        seepUntil[id]=0;
+        actor.wound=next.worst();
+    }
     if (b.gear.extra[cell]) --b.gear.extra[cell];
     else b.gear.set(cell, None);
     emit(Sound::Clink, id, actor.pos, .6f);

@@ -22,8 +22,8 @@ void App::triage() {
     ui.text(rowX,98,"02    /    BODY REGION",15,mint);
     ui.text(supplies,98,"03    /    TREATMENT",15,mint);
     ui.rect(x,128,imageWidth,462,ink);
-    if (!ui.plate(3,0,x,128,imageWidth,462))
-        ui.portrait(3,x+48,225,212,212);
+    if (!ui.plate(dialogue::plate(character()),0,x,128,imageWidth,462))
+        ui.portrait(dialogue::plate(character()),x+48,225,212,212);
     ui.rect(x,128,imageWidth,462,ink,.22f);
     // Anatomical left and right appear reversed on the facing portrait.
     const float markers[zoneCount][2]={{.486f,.112f},{.457f,.261f},{.484f,.397f},{.667f,.449f},
@@ -103,7 +103,7 @@ void App::triage() {
     ui.text(supplies+15,551,count,15);
     int drain=h.wounds(Bleed::Light)+4*h.wounds(Bleed::Heavy);
     bool poisoned=pack().venom>0;
-    ui.text(supplies+15,577,poisoned?"HOLLOW VENOM":loss?"Losing "+to_string(drain)+" vitality every 2 s":
+    ui.text(supplies+15,577,poisoned?"VENIN POISON":loss?"Losing "+to_string(drain)+" vitality every 2 s":
             pack().slick?"Slowed by bile":"Vitality is stable",14,loss||poisoned?orange:gray);
     const char *effect=h.legs()?"Leg injury slows movement":h.arms()?"Arm injury slows refresh":
         h.impaired(Zone::Abdomen)?"Food and water drain faster":"Head and chest are vital";

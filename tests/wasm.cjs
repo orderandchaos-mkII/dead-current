@@ -43,6 +43,10 @@ async function run() {
   assert.ok(shaders.length>=6 && shaders.every(s=>s.startsWith('#version 300 es')));
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
+  assert.ok(data.get('assets/dialogue.dcv').length>1000000);
+  key(21); check(14); // Roster
+  key(79); key(31); check(14);
+  key(40); check(0);
   click(422,666); check(10); // Field Archive
   click(1150,36); check(10);
   key(31); check(10);
@@ -60,6 +64,8 @@ async function run() {
   key(40); check(2);
   key(79); check(2); // Silt Marsh
   key(40); check(1);
+  game.dcKey(23,1,0,0); key(31); check(1); // T, second line
+  game.dcKey(23,0,0,0); check(1);
   game.dcKey(26,1,0,0);
   for (let t=0;t<90;t++) frame();
   game.dcKey(26,0,0,0);

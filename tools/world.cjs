@@ -23,7 +23,7 @@ function buildWorld(silt=false){
     const fixture=fixtures[rooms.length-1]
     lamp(x,z,name==='Spindle works'?5.23:3.17,fixture)
     r.fixture=fixture
-    caches.push({...pt(x+w*.29,z),'kind':'Crate'},{...pt(x-w*.28,z-1),kind:'Sports bag'})
+    caches.push({...pt(x+w*.29,z),'kind':'Crate'},{...pt(x-w*.28,z-1),kind:'Duffel'})
     if(name==='Tide chapel'){
       caches[0].x=1.84
       caches[1].x=-10.25

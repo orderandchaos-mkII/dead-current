@@ -2,8 +2,9 @@
 # Rebuild the short from the project root, using only local game assets.
 set -eu
 cd "$(dirname "$0")/../.."
-work="$PWD/build/reel"
-mkdir -p "$work/raw" "$work/frames" "$work/tmp" "$work/config" captures/audio
+work="$PWD/captures/local/showreel"
+tools="$PWD/build/reel"
+mkdir -p "$tools" "$work/raw" "$work/frames" "$work/tmp" "$work/config" captures/audio
 export BLENDER_USER_CONFIG="$work/config"
 export TMPDIR="$work/tmp"
 blender="${BLENDER:-blender}"
@@ -30,12 +31,12 @@ if [ "${1:-}" != --encode ]; then
     cc="${CXX:-c++}"
     "$cc" -std=c++17 -O3 -Isrc $(pkg-config --cflags sdl3 libenet opus freetype2) \
         tools/reel/location.cpp build/capture/libsim.a $(pkg-config --libs sdl3 libenet opus freetype2) \
-        -lz -o "$work/location"
-    "$work/location"
+        -lz -o "$tools/location"
+    "$tools/location"
     "$python" tools/reel/score.py
     "$cc" -std=c++17 -O3 $(pkg-config --cflags libpng) tools/reel/finish.cpp \
-        $(pkg-config --libs libpng) -pthread -o "$work/finish"
-    "$work/finish"
+        $(pkg-config --libs libpng) -pthread -o "$tools/finish"
+    "$tools/finish"
 fi
 
 run_blender() {

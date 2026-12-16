@@ -22,18 +22,26 @@ Kind material(const Strike &s, WorldState bits) {
 void Mixer::impactsFor(const Game &g,const Actor &ear,int id) {
     const WorldState bits=g.bits;
     const float height=ear.eye(bits);
-    auto playAt=[&](Kind kind,unsigned seed,Vec at,float gain,float delay=0) {
+    auto playAt=[&](Kind kind,unsigned seed,Vec at,float gain,float delay=0,float pitch=1) {
         auto paths=acoustics(ear.pos,ear.yaw,at,bits);
         const float speed=1.f+(int((seed>>9)%19)-9)*.0031f;
         for (int i=0;i<paths.count;i++) {
             Path path=paths.route[i];
             path.delay+=delay;
-            play(impacts::clip(kind,seed),path,gain,speed,-1,-1,at);
+            play(impacts::clip(kind,seed),path,gain,speed*pitch,-1,-1,at);
         }
     };
     for (auto &s:g.effects) {
-        if (s.kind==Fx::Blood || s.round!=g.round || s.frame+15<g.time) continue;
+        if (s.round!=g.round || s.frame+15<g.time) continue;
         const float distance=dist(ear.pos,s.to);
+        if (s.kind==Fx::Blood || s.kind==Fx::Fall) {
+            const bool fall=s.kind==Fx::Fall;
+            const bool beast=fall ? s.body.faction==2 :
+                             (s.owner>=0 && s.owner<actors && g.a[s.owner].faction==2);
+            if(distance<16)playAt(Kind::Spurt,s.seed,s.to,(fall?.669f:.48f)*(1-distance*.036f),
+                                  .023f,beast?.848f:1.f);
+            if(!fall)continue;
+        }
         if (s.kind==Fx::Fall) {
             if (distance>32) continue;
             const bool beast=s.body.faction==2;

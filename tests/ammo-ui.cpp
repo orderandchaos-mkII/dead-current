@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "app.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -295,6 +296,106 @@ void bagCopies() {
     CHECK(app.selectedCopy(Survey)==1 && app.user().valid());
 }
 
+void directDeposits() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    auto &s=u.stash;
+    auto &l=u.gear;
+    CHECK(s.add(Survey) && s.place(Survey,24,false));
+    CHECK(s.add(Courier) && s.place(Courier,4,false));
+    CHECK(s.add(Webbing) && s.place(Webbing,14,false));
+    CHECK(s.putStack(Bandage,3,0) && s.putStack(Bandage,3,1));
+    CHECK(s.add(Cable) && s.place(Cable,18,true));
+    // Clicks on continuation squares, including a rig nested two deep.
+    d.drag(d.shelf(13),d.shelf(32));
+    d.mouse(d.shelf(24),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(app.bagTrail.size()==1);
+    d.drag(d.shelf(23),d.grid.pocket(7));
+    d.mouse(d.grid.pocket(1),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(app.bagTrail.size()==2);
+    d.drag(d.shelf(0),d.grid.pocket(7));
+    d.drag(d.shelf(1),d.grid.pocket(0));
+    d.drag(d.shelf(18),d.grid.pocket(6));
+    d.mouse(d.grid.pocket(1),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(app.bagTrail.size()==3 && app.bagTrail.back().type==Webbing);
+    const auto grid=app.bagTrail.back().grid;
+    auto *p=app.pocket(grid);
+    CHECK(p && p->capacity()==6 && p->units(0)==4 && p->units(1)==2 && p->cells[2]==Cable);
+    CHECK(p->used()==4 && !p->turned(2) && !s[Cable] && !s[Bandage]);
+    d.redraw();
+    d.click(d.grid.pocket(0),SDL_KMOD_LCTRL);
+    CHECK(s[Bandage]==4 && !app.pocket(grid)->units(0));
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.bagTrail.size()==2);
+    // Equip a loaded rig from the open bag. Its old contents stay
+    // inside the specific displaced rig, down to individual units.
+    d.click(d.grid.pocket(0),SDL_KMOD_LALT);
+    CHECK(l.wear(Rig)==Webbing && l.units(5)==2 && l.cells[6]==Cable);
+    auto *parent=app.pocket(app.bagTrail.back().grid);
+    CHECK(parent && parent->cells[0]==Webbing);
+    CHECK(u.stored.get(parent->children[0])->cells[0]==Cell);
+    app.popBag(true);
+    d.drag(d.shelf(s.stackPos(Bandage)),d.grid.wear(Rig));
+    CHECK(l.ready(Bandage)==7 && !s[Bandage]);
+    d.drag(d.grid.wear(Rig),d.shelf(10));
+    CHECK(!l.count(Cable) && l.wear(Rig)==None && l.ready(Bandage)==1 && s[Webbing]==1);
+    CHECK(!app.game.command(0,{Action::Sell,Webbing}) && app.game.problem==Problem::Loaded);
+    d.drag(d.shelf(19),d.grid.wear(Rig));
+    CHECK(l.count(Cable)==1 && l.ready(Bandage)==7 && u.valid());
+    d.mouse(d.grid.wear(Rig),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(app.bagTrail.size()==1 && app.bagTrail.back().grid.index==pocketCount);
+    d.redraw();
+    d.click(d.grid.pocket(3),SDL_KMOD_LCTRL);
+    CHECK(s[Cable]==1 && !l.count(Cable) && u.valid());
+    app.popBag(true);
+    d.drag(d.shelf(s.anchor(Cable)),d.grid.wear(Backpack));
+    CHECK(l.cells[readyCount]==Cable && u.valid());
+}
+
+void directFitting() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    auto &s=u.stash;
+    CHECK(s.add(Vesper,2) && s.place(Vesper,25,true,1) && s.place(Vesper,8,false,0));
+    CHECK(s.add(Flux) && s.add(Hush) && s.add(Echo) && s.add(Reservoir) && s.add(Prism));
+    const Slot first{P::Store,Vesper},second{P::Store,Vesper,1};
+    Kit charged{Vesper}; charged.charge=9;
+    u.stored.setKit(Pockets::storeKey(Vesper,1),charged);
+    // The stock copy and the second, rotated, charged copy share a name.
+    d.drag(d.shelf(s.anchor(Echo)),d.shelf(50));
+    CHECK(s[Echo] && app.game.problem==Problem::Incompatible);
+    d.mouse(d.shelf(s.anchor(Flux)),SDL_EVENT_MOUSE_BUTTON_DOWN);
+    d.mouse(d.shelf(50));
+    d.redraw();
+    CHECK(s[Flux] && !app.itemKit(second).fitted());
+    d.mouse(d.shelf(50),SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(!s[Flux] && app.itemKit(second).has(Flux) && app.itemKit(second).charge==9);
+    CHECK(!app.itemKit(first).fitted() && !app.equipment().arms[Sling].has(Flux));
+    d.drag(d.shelf(s.anchor(Hush)),d.shelf(25));
+    CHECK(s[Hush] && app.game.problem==Problem::Incompatible);
+    d.drag(d.shelf(s.anchor(Reservoir)+1),d.shelf(26));
+    CHECK(s[Reservoir] && app.game.problem==Problem::SocketFull);
+    d.drag(d.shelf(s.anchor(Echo)),d.shelf(34));
+    CHECK(app.itemKit(second).has(Echo) && !s[Echo] && u.valid());
+    CHECK(s.add(Survey) && s.place(Survey,29,false));
+    d.drag(d.shelf(25),d.shelf(29));
+    d.mouse(d.shelf(29),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(!app.bagTrail.empty());
+    d.drag(d.shelf(s.anchor(Prism)),d.grid.pocket(9));
+    auto weapon=app.bagTrail.back().grid;
+    weapon.index=0;
+    CHECK(!s[Prism] && app.itemKit(weapon).fitted()==3 && app.itemKit(weapon).charge==9);
+    CHECK(s.add(Torch));
+    d.drag(d.grid.pocket(0),d.grid.carried(readyCount));
+    d.drag(d.shelf(s.anchor(Torch)),d.grid.carried(readyCount+9));
+    CHECK(!s[Torch] && app.itemKit({P::Cell,readyCount}).fitted()==4 && u.valid());
+    app.popBag(true);
+    d.drag(d.shelf(s.anchor(Hush)),d.grid.wear(Sling));
+    CHECK(!s[Hush] && u.gear.arms[Sling].has(Hush) && u.valid());
+}
+
 void splitAndMerge() {
     Desk d;
     auto &app=d.app;
@@ -444,6 +545,8 @@ void field() {
     auto &pile=app.game.loot[app.pack().opened];
     CHECK(pile.bag.add(Shell,2) && pile.bag.place(Shell,17,false,1));
     pile.packs.setLoss(Pockets::storeKey(Shell,1),42);
+    app.game.updateSearch(0);
+    finishSearch(app.game);
     d.click(d.shelf(26),SDL_KMOD_LALT);
     CHECK(g.condition(Head)==58 && pile.bag[Shell]==1);
     d.drag(d.grid.wear(Head),d.shelf(29));
@@ -464,6 +567,8 @@ int main() {
         equipmentCopies();
         armourCopies();
         bagCopies();
+        directDeposits();
+        directFitting();
         splitAndMerge();
         typedAndNested();
         cancellation();

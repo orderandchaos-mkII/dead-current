@@ -113,7 +113,16 @@ def fingerprints(rig):
     native = mesh_source()
     geom = {k:digest(json.dumps(v).encode()) for k,v in native.items()}
     shared = [SRC/'bake.py', SRC/'studio.py', ROOT/'tools/blender-supplies.py']
-    session = b''.join(hashlib.sha256(p.read_bytes()).digest() for p in shared)
+    # A change to a CLI example in a module docstring cannot change a
+    # pixel. Fingerprint the executable source, including shader string data.
+    import ast
+    def render_source(path):
+        data=path.read_bytes()
+        tree=ast.parse(data)
+        if ast.get_docstring(tree) is not None:
+            return b''.join(data.splitlines(keepends=True)[tree.body[0].end_lineno:])
+        return data
+    session = b''.join(hashlib.sha256(render_source(p)).digest() for p in shared)
     session += json.dumps(read_lighting(rig),sort_keys=True).encode()
     out = {}
     for key in job_keys():

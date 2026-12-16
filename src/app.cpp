@@ -1,6 +1,7 @@
 #include "app.hpp"
+#include "item_art.hpp"
 #include "archive.hpp"
-#include "witness.hpp"
+#include "field-guide.hpp"
 #include <fstream>
 #include <cstdio>
 #include <iostream>
@@ -55,6 +56,15 @@ void App::loadProfile(const string &file) {
     save();
 }
 void App::show(Page n) {
+    if(n==Roster && alive)return;
+    if(page==Roster && n!=Roster)audition(-1);
+    if(n==Roster && page!=Roster) {
+        returnTo=page;
+        casting=user().raider;
+    }
+    speaking=false;
+    quadrant=-1;
+    pointer={};
     if (page == Pack && n != Pack && alive)
         command(Op::Close);
     if (page != n && n != Raid) chime();
@@ -86,7 +96,7 @@ bool App::dispatch(Command c) {
             return false;
         }
         if (alive && !net.storage.ready() && (c.op==Op::Move || c.op==Op::All ||
-            c.op==Op::Sort || c.op==Op::Drop || c.op==Op::Take)) {
+            c.op==Op::Sort || c.op==Op::Drop || c.op==Op::Take || c.op==Op::Pickup)) {
             notify("Receiving container contents");
             return false;
         }
@@ -126,10 +136,28 @@ Command App::nearby() const {
             best = {Op::Door, i};
         }
     }
+    const auto &sites=world(game.bits).sites;
+    const Actor &actor=game.a[id];
+    const Vec facing=front(v.yaw)*std::cos(v.pitch);
     for (int i = 0; i < int(game.loot.size()); i++) {
-        const auto &sites=world(game.bits).sites;
-        bool shelf=i<int(sites.size()) && sites[i].sy>0;
-        if(shelf&&!game.loot[i].stocked())continue;
+        if (i<int(sites.size()) && sites[i].loose()) {
+            if (dist(pos,sites[i])>2.3f) continue;
+            auto find=game.loot[i].find();
+            if (!find.units) continue;
+            const auto delta=sites[i].display()-actor.view();
+            const float rise=sites[i].sy+.085f-actor.eye(game.bits);
+            const float length=std::sqrt(delta.x*delta.x+delta.z*delta.z+rise*rise);
+            const float aim=(delta.x*facing.x+delta.z*facing.z+rise*std::sin(v.pitch))/std::max(.01f,length);
+            // Two tiers of the same trolley can be full at once. Aim wins
+            // over walking distance, and a find behind you never steals F.
+            if (aim<.64f) continue;
+            const float score=.14f*length+3.8f*(1-aim);
+            if (score<d && game.reachable(id,i)) {
+                d=score;
+                best={Op::Pickup,i,game.round,{},{},0,find.units,find.item};
+            }
+            continue;
+        }
         float n = dist(pos, game.loot[i].pos);
         if (n >= 3.3f || n > d + .02f) continue;
         bool tie = best.op == Op::Inspect && std::abs(n - d) <= .02f;
@@ -146,6 +174,8 @@ int App::nextContainer() const {
     if (current < 0 || current >= count) return -1;
     for (int i = 1; i < count; i++) {
         int k = (current + i) % count;
+        const auto &sites=world(game.bits).sites;
+        if (k<int(sites.size()) && sites[k].loose()) continue;
         if (game.reachable(id,k)) return k;
     }
     return -1;
@@ -173,6 +203,8 @@ void App::event(const SDL_Event &e) {
     }
     if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
         focused = false;
+        speaking=false;
+        quadrant=-1;
         benchDrag = false;
         benchSpin = 0;
         inv = {};
@@ -217,7 +249,7 @@ void App::event(const SDL_Event &e) {
             return;
         }
     }
-    if (page==Witness) {
+    if (page==FieldGuide) {
         int direction=e.type==SDL_EVENT_MOUSE_WHEEL ? (e.wheel.y<0)-(e.wheel.y>0) : 0;
         if (e.type==SDL_EVENT_KEY_DOWN) {
             auto key=e.key.scancode;
@@ -226,7 +258,7 @@ void App::event(const SDL_Event &e) {
             if (key==SDL_SCANCODE_RIGHT || key==SDL_SCANCODE_DOWN) direction=1;
         }
         if (direction) {
-            report=(report+direction+witness::count)%witness::count;
+            report=(report+direction+bestiary::count)%bestiary::count;
             chime();
             return;
         }
@@ -242,6 +274,7 @@ void App::event(const SDL_Event &e) {
             if (key==SDL_SCANCODE_RIGHT || key==SDL_SCANCODE_DOWN) { turnLeaf(1); return; }
         }
     }
+    if (voiceEvent(e)) return;
     if (page == Archive && archiveEvent(*this,e)) return;
     if (page == Options && settings.event(*this,e)) return;
     if (page == Pack && inventoryEvent(e)) return;
@@ -370,9 +403,7 @@ void App::event(const SDL_Event &e) {
     case SDL_SCANCODE_F: {
         auto pick = nearby();
         if (pick.op != Op::Close) {
-            command(pick.op, pick.k);
-            if (pick.op == Op::Inspect)
-                show(Pack);
+            if (dispatch(pick) && pick.op == Op::Inspect) show(Pack);
         }
         break;
     }
@@ -438,8 +469,8 @@ void App::update(float dt) {
     if (alive && me().hp > 0) {
         const bool *keys = SDL_GetKeyboardState(nullptr);
         auto key = [&](SDL_Scancode k) { return page == Raid && focused && keys && keys[k]; };
-        v.yaw += dt * 1.9f * (key(SDL_SCANCODE_RIGHT) - key(SDL_SCANCODE_LEFT));
-        v.pitch = clamp(v.pitch + dt * (key(SDL_SCANCODE_UP) - key(SDL_SCANCODE_DOWN)), -1.43f, 1.43f);
+        if(!speaking)v.yaw += dt * 1.9f * (key(SDL_SCANCODE_RIGHT) - key(SDL_SCANCODE_LEFT));
+        if(!speaking)v.pitch = clamp(v.pitch + dt * (key(SDL_SCANCODE_UP) - key(SDL_SCANCODE_DOWN)), -1.43f, 1.43f);
         Input in{v.yaw,
                  v.pitch,
                  int8_t(key(SDL_SCANCODE_D) - key(SDL_SCANCODE_A)),
@@ -477,7 +508,8 @@ void App::update(float dt) {
             v.optic = pack().kit().zoom() > 0;
             v.zoom = 2;
             show(Raid);
-            notify("F  Search    /    M  Map    /    H  Controls");
+            voiceRest=0;
+            notify("F  Search    /    M  Map    /    T  Voice wheel    /    H  Controls");
         } else
             show(Base);
         save();
@@ -501,8 +533,11 @@ void App::update(float dt) {
         Actor listener = me();
         listener.yaw = v.yaw;
         audio.lock();
+        audio.mixer.followCast(game,true);
         audio.mixer.ambience(listener, pack(), game.time, id, game.bits);
         for (auto e : game.events) {
+            if (e.who==id && dialogue::valid(e))
+                voiceRest=game.time+dialogue::take(e.take,e.tone).ticks()+26;
             if (e.kind == Sound::Thunder && v.lightning)
                 v.flash = .89f;
             if (e.kind == Sound::Pulse && e.who == id) {
@@ -519,6 +554,7 @@ void App::update(float dt) {
         // The safehouse is indoors. Keep rain behind the glass, with the hum
         // of the receiver in the foreground, independent of the last raid.
         audio.lock();
+        audio.mixer.followCast(game,false);
         audio.mixer.insideRoom = true;
         audio.mixer.targetGust = .35f + .09f * std::sin(v.time * .33f);
         audio.mixer.targetHum = .014f;
@@ -556,7 +592,7 @@ void App::help() {
                              {"F   /   TAB   /   X", "Interact / pack / health"},
                              {"1   2   3   /   4 - 0", "Pistol, sling, back / quick use"},
                              {"M   /   H", "Map / controls"},
-                             {"V   /   N", "Hold to speak / mute voices"},
+                             {"T   /   V   /   N", "Voice wheel / speak / mute chat"},
                              {"P   /   F11", "Performance / fullscreen"},
                              {"ESC", "Release mouse / return"}};
     float half = ui.w * .5f;
@@ -573,7 +609,8 @@ void App::help() {
     ui.text(55, 526,
             "Hover over a pocket or rig supply and press 4-0 to bind. Stay by green exit lamps for four seconds.",
             16, gray);
-    ui.text(55, 555, "E cycles nearby containers. Rival scavengers search the same loot and can carry it out.",15,gray);
+    ui.text(55, 555, "F picks up the loose item in view. E cycles open containers. Rivals can take both kinds of loot.",15,gray);
+    ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
     if (alive && button(55, 587, 192, "ABANDON RAID"))
         show(Leave);
 }
@@ -673,7 +710,7 @@ void App::market() {
             }
         } else if (copies>1) caption+="   ("+to_string(copies)+" held)";
         row(x,y,Item(k),caption,action-x-(many?174:60),kit);
-        const bool pack=isPack(k);
+        const bool pack=holdsItems(k);
         int empty=pack ? user().stored.emptyCopy(stash,Item(k)) : 0;
         if (!items[k].value || empty<0)
             ui.text(action+57,y+10,!items[k].value?"FREE ISSUE":"UNPACK FIRST",13,gray,.5f);
@@ -776,6 +813,14 @@ void App::hud() {
     else if (n.op == Op::Call) prompt="F    Call "+string(exits[n.k].name);
     else if (n.op == Op::Door)
         prompt = open(game.bits, n.k) ? "F    Close door" : "F    Open door";
+    else if (n.op==Op::Pickup) {
+        ui.rect(c-146,431,292,53,ink,.93f);
+        ui.rect(c-146,431,3,53,itemColour(n.target));
+        ui.icon(n.target,c-136,436,43,42);
+        string units=n.quantity>1 ? "  x"+to_string(n.quantity) : "";
+        ui.text(c-83,439,"F    Take "+string(items[n.target].name)+units,16,mint);
+        ui.text(c-83,461,world(game.bits).sites[n.k].name,12,gray);
+    }
     else if (n.op == Op::Inspect)
         prompt = "F    " + label(n.k, game.loot[n.k],game.bits) + (game.loot[n.k].stocked() ? "" : "   (empty)");
     if (!prompt.empty()) {
@@ -839,16 +884,18 @@ void App::hud() {
     }
 }
 void App::draw() {
-    if (page == Raid)
+    if (page == Raid) {
         hud();
+        if(speaking)voiceWheel();
+    } else if(page==Roster)roster();
     else if (page == Pack)
         inventory();
     else if (page == Triage)
         triage();
     else if (page == Options)
         settings.draw(*this);
-    else if (page == Witness)
-        witnesses();
+    else if (page == FieldGuide)
+        fieldGuide();
     else if (page == Relay)
         relayLog();
     else if (page == Archive)
@@ -860,7 +907,7 @@ void App::draw() {
         panel();
         if (previous == page) footer();
     }
-    if (message > 0) {
+    if (message > 0 && !speaking) {
         float y = page == Raid ? 125 : page == Pack ? 579 : 5, width = ui.measure(msg, 15) + 32;
         ui.rect((ui.w - width) * .5f, y, width, 32, ink, .94f);
         ui.text(ui.w / 2, y + 8, msg, 15, mint, .5f);

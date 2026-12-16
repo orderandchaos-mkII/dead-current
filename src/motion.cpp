@@ -1,5 +1,6 @@
 #include "render.hpp"
 #include "encounter-fx.hpp"
+#include "archive.hpp"
 #include <zlib.h>
 
 namespace dc {
@@ -74,7 +75,11 @@ bool MotionBank::load(const std::string &path) {
 
 bool MotionBank::append(std::vector<Vertex> &out, int outfit, Motion clip, float seconds, float yaw,
                         V3 base) {
-    if (!ready || unsigned(outfit) >= outfits || unsigned(clip) >= clips.size() ||
+    V3 matrices[26*4];
+    return unsigned(outfit)<outfits && sample(clip,seconds,yaw,matrices) && skin(out,outfit,matrices,base);
+}
+bool MotionBank::sample(Motion clip,float seconds,float yaw,V3 *matrices) const {
+    if (!ready || !matrices || unsigned(clip) >= clips.size() ||
         !std::isfinite(seconds) || !std::isfinite(yaw))
         return false;
     const auto &frames = clips[unsigned(clip)];
@@ -85,7 +90,6 @@ bool MotionBank::append(std::vector<Vertex> &out, int outfit, Motion clip, float
     const auto &b = frames[(index + 1) % frames.size()];
     float c = std::cos(yaw), s = std::sin(yaw);
     // Skin in model space. Turn all 26 matrices once, not each vertex.
-    V3 matrices[26*4];
     for (int i = 0; i < 26; i++) {
         for (int col = 0; col < 4; col++) {
             auto sample = [&](int row) {
@@ -96,7 +100,7 @@ bool MotionBank::append(std::vector<Vertex> &out, int outfit, Motion clip, float
             matrices[4*i+col] = {x * c + z * s, y, z * c - x * s};
         }
     }
-    return skin(out,outfit,matrices,base);
+    return true;
 }
 bool MotionBank::skin(std::vector<Vertex> &out,int outfit,const V3 *matrices,V3 base){
     if(!ready || unsigned(outfit)>=outfits || !matrices || !std::isfinite(base.x) || !std::isfinite(base.y) || !std::isfinite(base.z))
@@ -281,6 +285,13 @@ void Renderer::hollowPreview(const Game &game, const View &view, Hollow form, fl
     subject.faction=2;
     subject.look=uint8_t((form<<4) | (warning>=0 ? 4 : 0));
     subject.yaw=pi+yaw;
+    if (warning>=0) {
+        subject.look|=quarrySeen;
+        subject.animate(Gesture::Coil,warning);
+    } else {
+        subject.speed=gaitTable[form].roam;
+        subject.stride=uint8_t(int(64*(frame*tick)*subject.speed/gaitTable[form].stride)&63);
+    }
     constexpr Vec eye{0,4};
     hollow(subject,frame*tick,eye,nullptr);
     if (warning>=0)
@@ -296,6 +307,30 @@ void Renderer::hollowPreview(const Game &game, const View &view, Hollow form, fl
         v.p=tilt(v.p+V3{0,-centre,0})*scale;
         v.p.y+=1.04f+.072f/previewLens;
         v.n=tilt(v.n);
+    }
+    previewMesh(left,top,w,h);
+}
+
+void Renderer::horrorPreview(int id,int clip,float elapsed,float yaw,float left,float top,float w,float h) {
+    if (!program || !data.empty() || !folio::creature(id) || !std::isfinite(elapsed+yaw) ||
+        clip<0 || clip>3 || w<=0 || h<=0) return;
+    horrorStudy(id,clip,std::max(0.f,elapsed));
+    // Fixed framing. A long arm, an antenna or a trailing ticket must not
+    // make the entire animal jump in size as it enters the foreground.
+    constexpr float full[]={4.91f,5.1f,2.55f,3.43f,2.47f,3.37f,0,3.67f,2.66f};
+    constexpr float width[]={3.46f,5.53f,2.18f,3.43f,2.15f,3.34f,0,3.71f,2.17f};
+    const float half=full[id-9]*.5f;
+    const float scale=.89f/previewLens*std::min(w/(h*.5f*width[id-9]),1/half);
+    if (id==12) yaw-=.64f;
+    const float c=std::cos(yaw), s=std::sin(yaw);
+    auto rotate=[&](V3 v) {
+        float z=v.z*c-v.x*s;
+        return V3{v.x*c+v.z*s,v.y*.9968f-z*.08f,z*.9968f+v.y*.08f};
+    };
+    for (auto &v:data) {
+        V3 p=rotate(v.p-V3{0,half,0});
+        v.p={p.x*scale,p.y*scale+1.04f+.072f/previewLens,p.z*scale*.73f};
+        v.n=rotate(v.n);
     }
     previewMesh(left,top,w,h);
 }

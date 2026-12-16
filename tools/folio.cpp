@@ -19,6 +19,7 @@ namespace fs = std::filesystem;
 using std::string;
 
 fs::path source(const fs::path &art, int id, int view) {
+    if (view==study) return art / "horrors" / (string(formName[id])+".png");
     if (view == 2)
         return art / "portraits/traders.png";
     if (id>=preview)
@@ -133,13 +134,13 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
     auto temporary = output.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    std::array<uint8_t, header> directory{'D', 'C', 'F', '1'};
+    std::array<uint8_t, header> directory{'D', 'C', 'F', '2'};
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());
-    for (int view = 0; view < views; ++view) {
+    for (int view = 0; view <= study; ++view) {
         int n = 0;
-        for (int id = 0; id < count; ++id) {
+        for (int id = 0; id < (view==study ? forms : count); ++id) {
             auto file = source(art, id, view);
-            if (view != 2 || id < 3) {
+            if (view==study ? id>0 : (view!=2 || id<3)) {
                 if (fs::exists(file)) {
                     Bytes pixels;
                     try {
@@ -161,7 +162,7 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
             for (int byte = 0; byte < 4; ++byte)
                 directory[4 + (view * count + id) * 4 + byte] = uint8_t(offset >> (8 * byte));
         }
-        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : " first editions\n");
+        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : view==2 ? " first editions\n" : " Hollow variants\n");
     }
     out.seekp(0);
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());

@@ -43,7 +43,7 @@ void Pocket::set(int i, Item k, bool turn, uint32_t child, uint8_t damage, int u
     if (k != None && turn) turns |= 1u << i;
 }
 uint32_t Pocket::mask(int i, Item k, bool turn) const {
-    if (i < 0 || i >= capacity() || !isItem(k)) return 0;
+    if (i < 0 || i >= capacity() || !isItem(k) || (type==Webbing && !fitsRig(k))) return 0;
     auto s = footprint(k, turn);
     if (i % packWidth + s.w > packWidth || i + (s.h-1)*packWidth + s.w > capacity()) return 0;
     uint32_t result = 0;
@@ -95,8 +95,8 @@ Item Pockets::type(uint32_t key, const Bag *stock, const Loadout *gear) const {
     }
     if (stock) {
         Item k = stockType(key);
-        if (isPack(k) && (key & 65535u) < (*stock)[k]) return k;
-    } else if (gear && key > readyCount && key <= cellCount && isPack(gear->cells[key-1]))
+        if (holdsItems(k) && (key & 65535u) < (*stock)[k]) return k;
+    } else if (gear && key > readyCount && key <= cellCount && holdsItems(gear->cells[key-1]))
         return gear->cells[key-1];
     return None;
 }
@@ -132,7 +132,7 @@ bool Pockets::check(const Bag *stock, const Loadout *gear) const {
     std::set<uint32_t> reached;
     for (const auto &[id,grid] : nodes) {
         if (id >= childBase) break;
-        if (!isPack(grid.type) || grid.type != type(id,stock,gear)) return false;
+        if (!holdsItems(grid.type) || grid.type != type(id,stock,gear)) return false;
         queue.push_back(id);
     }
     for (size_t j=0; j<queue.size(); ++j) {
@@ -147,7 +147,7 @@ bool Pockets::check(const Bag *stock, const Loadout *gear) const {
             if (grid.extra[i]>=maxStack(k)) return false;
             if (grid.loss[i] > (isArmour(k) ? 100 : 0)) return false;
             auto child = grid.children[i];
-            if (isPack(k)) {
+            if (holdsItems(k)) {
                 if (child < childBase || type(child,stock,gear) != k || !reached.insert(child).second)
                     return false;
                 queue.push_back(child);
@@ -217,19 +217,20 @@ void Pockets::attach(uint32_t key, Pockets &branch, Item k) {
         nodes.insert(std::move(n));
     }
 }
-void Pockets::fold(Loadout &gear, Pockets &branch) {
-    auto &root = branch.nodes.try_emplace(0,gear.wear(Backpack)).first->second;
-    for (int i=readyCount; i<cellCount; ++i) {
+void Pockets::fold(Loadout &gear, Pockets &branch, int slot) {
+    auto &root = branch.nodes.try_emplace(0,gear.wear(slot)).first->second;
+    const int start=slot==Rig ? pocketCount : readyCount;
+    for (int i=start; i<start+root.capacity(); ++i) {
         Item k = gear.cells[i];
         if (k == None) continue;
         uint32_t key = 0;
-        if (isPack(k)) {
+        if (holdsItems(k)) {
             Pockets child;
             detach(cellKey(i),child);
             key = branch.allocate();
             branch.attach(key,child,k);
         }
-        root.set(i-readyCount,k,gear.turned(i),key,gear.loss[i],gear.units(i),kitAt(cellKey(i)));
+        root.set(i-start,k,gear.turned(i),key,gear.loss[i],gear.units(i),kitAt(cellKey(i)));
         kits.erase(cellKey(i));
         gear.set(i,None);
     }
@@ -239,20 +240,21 @@ void Pockets::unfold(Loadout &gear, Pockets &branch) {
     auto root = branch.nodes.extract(0);
     if (root.empty()) return;
     const auto &grid = root.mapped();
+    const int start=grid.type==Webbing ? pocketCount : readyCount;
     for (int i=0; i<grid.capacity(); ++i) {
         Item k = grid.cells[i];
         if (k == None) continue;
-        gear.set(i+readyCount,k,grid.turned(i),grid.loss[i],grid.units(i));
-        if (isFrame(k)) setKit(cellKey(i+readyCount),grid.kitAt(i));
-        if (isPack(k)) {
+        gear.set(i+start,k,grid.turned(i),grid.loss[i],grid.units(i));
+        if (isFrame(k)) setKit(cellKey(i+start),grid.kitAt(i));
+        if (holdsItems(k)) {
             Pockets child;
             branch.detach(grid.children[i],child);
-            attach(cellKey(i+readyCount),child,k);
+            attach(cellKey(i+start),child,k);
         }
     }
 }
 bool Pockets::consume(Item k) {
-    if (!isItem(k) || isPack(k)) return false;
+    if (!isItem(k) || holdsItems(k)) return false;
     for (auto &node : nodes) {
         auto &p = node.second;
         for (int i=0; i<p.capacity(); ++i)
@@ -266,7 +268,7 @@ bool Pockets::consume(Item k) {
 }
 int Pockets::emptyCopy(const Bag &stock, Item k) const {
     if (!isItem(k) || !stock[k]) return -1;
-    if (!isPack(k)) return 0;
+    if (!holdsItems(k)) return 0;
     for (int i=stock[k]-1; i>=0; --i) {
         auto p = get(storeKey(k,uint32_t(i)));
         if (!p || !p->used()) return i;
@@ -275,7 +277,7 @@ int Pockets::emptyCopy(const Bag &stock, Item k) const {
 }
 bool Pockets::removeEmpty(Bag &stock, Item k, uint32_t copy) {
     if (!isItem(k) || copy>=stock[k]) return false;
-    if (isPack(k)) {
+    if (holdsItems(k)) {
         auto p=get(storeKey(k,copy));
         if (p && p->used()) return false;
     }
@@ -288,7 +290,7 @@ bool Pockets::removeEmpty(Bag &stock, Item k, uint32_t copy) {
         auto last=storeKey(k,stock[k]);
         if (copy<stock[k]) setKit(storeKey(k,copy),kitAt(last));
         kits.erase(last);
-    } else if (isPack(k)) {
+    } else if (holdsItems(k)) {
         auto dest=storeKey(k,copy);
         nodes.erase(dest);
         rename(storeKey(k,stock[k]),dest);
@@ -334,7 +336,7 @@ void Pockets::encode(std::vector<uint8_t> &out) const {
             const bool detail=grid.loss[i] || kit.frame!=None;
             out.push_back(uint8_t(i | (grid.turned(i) ? 32 : 0) | (detail ? 64 : 0) | (grid.extra[i] ? 128 : 0)));
             out.push_back(k);
-            if (isPack(k)) word(grid.children[i]);
+            if (holdsItems(k)) word(grid.children[i]);
             if (grid.loss[i]) out.push_back(grid.loss[i]);
             if (kit.frame!=None) writeKit(kit);
             if (grid.extra[i]) out.push_back(grid.extra[i]);
@@ -383,7 +385,7 @@ bool Pockets::decode(const uint8_t *data, size_t size, size_t &offset) {
         if (!word(id) || !id || size-at<2) return false;
         Item type = Item(data[at++]);
         int n = data[at++];
-        if (!isPack(type) || n > cargoSize(type)) return false;
+        if (!holdsItems(type) || n > cargoSize(type)) return false;
         auto [it,fresh] = result.nodes.try_emplace(id,type);
         if (!fresh) return false;
         auto &grid = it->second;
@@ -394,7 +396,7 @@ bool Pockets::decode(const uint8_t *data, size_t size, size_t &offset) {
             Item k = Item(data[at++]);
             bool turn = (pos & 32)!=0;
             uint32_t key = 0;
-            if (!grid.fitsAt(slot,k,turn) || (isPack(k) && !word(key))) return false;
+            if (!grid.fitsAt(slot,k,turn) || (holdsItems(k) && !word(key))) return false;
             uint8_t amount=0;
             Kit kit;
             if ((pos&64) && isFrame(k)) {

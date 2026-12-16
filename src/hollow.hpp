@@ -17,10 +17,23 @@ struct HollowRagdoll {
         Point place(Point p) const { return center + side * p.x + up * p.y + facing * p.z; }
     };
     struct Gait {
-        float time, height, speed;
-        Gait(const Actor &a, float t)
-            : time(t), height(1.48f + .04f * std::sin(t * 3 + a.view().x)), speed(clamp(a.speed, 0.f, 1.f)) {}
-        float angle(int j) const { return 2 * pi * j / rim + .03f * std::sin(time * 1.88f); }
+        // The plane of the torso can heave, roll and pitch without moving
+        // the toes. Rim points stay in this plane when reconstructed.
+        Frame frame;
+        Vec origin;
+        float time, height, speed, stride, phase, yaw, seed;
+        float scan, pitch, focus, listen, challenge, charge, snap, spring, land, forage;
+        float strain, sway, breath, lift, pulse, sag, lunge, airborne;
+        Hollow kind;
+        Gait(const Actor &a,float t);
+        float angle(int j) const { return 2*pi*j/rim; }
+        Point local(Point scene) const;
+        Vec pupil(int j) const;
+        float lid(int j) const;
+        static constexpr int links=20;
+        using Curl=array<Point,links+1>;
+        Curl feeler(int j) const;
+        array<Point,joints> plant(int j,const WorldState *bits) const;
         Point socket(int j) const;
         array<Point, joints> limb(int j) const;
         Point curl(int j, float u) const;
@@ -43,8 +56,11 @@ struct HollowRagdoll {
     Actor animal{};
     WorldState terrain{};
     float remainder = 0, phase = 0;
-    int age = 0, still = 0;
+    int age = 0, still = 0, sweep = 0;
     bool sleeping = true, active = false;
     void step();
 };
+// Circular, two-front blink shared by living eye clusters.
+float blinkDelay(int distance);
+float eyeOpen(float seconds,int index,int count,float seed);
 } // namespace dc

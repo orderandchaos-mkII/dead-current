@@ -103,7 +103,7 @@ for(const name of files) {
 }
 readme.push('','Rebuild with `node tools/export-props.cjs` and verify with `node tools/export-props.cjs --check`. The [native lighting study](../../../captures/props.png) renders the same vertices through the character preview shader.','')
 if(plates){
-  const tmp=path.join(root,'build','render')
+  const tmp=path.resolve(process.argv[process.argv.indexOf('--sheet')+1]||path.join(root,'captures','local','native'))
   fs.mkdirSync(tmp,{recursive:true})
   fs.writeFileSync(path.join(tmp,'props.bin'),Buffer.concat(sheet))
 }else save('README.md',Buffer.from(readme.join('\n')))

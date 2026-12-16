@@ -30,7 +30,7 @@ For three nights the television stations ran lists of the missing over the natio
 
 By dawn seventeen sets in the queue were empty, the screens pushed out in a single piece. The things that had come through were under the railway arches, working their jaws to the rhythm of the trains.
 
-The first patrol called them Hollows. A young constable had got close enough to see daylight down the throat of one. He could see a wheat field moving in the wind. He stood there watching it until the others dragged him away.
+The Watch entered them under **Horrors** in the casualty book. The first entry for a **Hollow** came from Spindle Works. A young constable had got close enough to see daylight down its throat. He could see a wheat field moving in the wind. He stood there watching it until the others dragged him away.
 
 Kestrel was one of hundreds of breaks in the same night. A ferry crew brought in a newspaper from a city where it had happened in the sky. An Australian weather station sent the same eleven seconds of birdsong for six years. Governments declared emergencies, drew new frontiers around the tears and lost contact with their own garrisons. On most of the coast, the last signal from the capital was the midnight time check.
 
@@ -42,7 +42,7 @@ A linesman called Daniel Vale was the first person in Kestrel to get paid for el
 
 The crews called it **dead current**. It had the same low hum on both sides of the break. Turn the lights on in the ward and, for a few seconds, you could see the bulbs dim in the windows of the other city.
 
-Spindle Works had made cash registers, hi-fi cabinets and vending machines. Within eighteen months the people on those lines turned out the first pulse frames, night glass and replacement limbs that could feel heat. Desperate crews carried the early Lumen frames down the tram tunnels to hold the Hollows back. At the height of the fighting the factory ran three shifts under water. The workers took the lift down in diving suits.
+Spindle Works had made cash registers, hi-fi cabinets and vending machines. Within eighteen months the people on those lines turned out the first pulse frames, night glass and replacement limbs that could feel heat. Desperate crews carried the early Lumen frames down the tram tunnels to hold the Horrors back. At the height of the fighting the factory ran three shifts under water. The workers took the lift down in diving suits.
 
 For every advance there was something they couldn't replace. The chip plant was gone. Precision tools came in by ferry, one dry suitcase at a time. The cleverest piece of equipment in a district might still have a cassette slot, a red rocker switch and a row of cigarette burns along the casing. A pump the size of a house keeps the clinic dry. Its control panel came out of a video arcade.
 
@@ -76,7 +76,7 @@ The Authority still keeps the pumps running. Its wardens pull people out of the 
 
 **Orrin Bell** used to drive the first engine out of Canal Street. He could carry a grown man down six flights without a stop. When the Authority raised the line in the middle of the night and came for his daughter, he barricaded their block. By sunrise the brigade had brought him the master keys to eleven more.
 
-The Dry Floors own the stairwells between the railway and the Exchange. They give a room to anybody who can do a shift. Once a week they take somebody's door off its hinges and use it to extend the walkways. A house without a door is the first one the Hollows enter. Orrin keeps a list of whose turn it is.
+The Dry Floors own the stairwells between the railway and the Exchange. They give a room to anybody who can do a shift. Once a week they take somebody's door off its hinges and use it to extend the walkways. A house without a door is the first one the Horrors enter. Orrin keeps a list of whose turn it is.
 
 His daughter runs a checkpoint for the Authority. She wears her father's old boots.
 
@@ -86,7 +86,7 @@ Before the flood, **Sister Sable** worked the long-distance board. The people on
 
 After the Rip, the bereaved brought chairs down to Tide Chapel. The first voice from the empty chair knew everything they remembered. The second knew where the body was. In one winter it led them to thirty-six missing children. The families washed the mud out of the pews and built an altar to the things in the water.
 
-Sable wears a crown of switchboard plugs. Her congregation pays in wedding rings and gives her two names folded inside a slip of paper. All she will tell a customer about the second name is to choose somebody strong.
+Sister Sable calls the Horrors the **Throughborn**. The first time she said it from the pulpit, a dozen women brought their christening gowns to the water. Sable wears a crown of switchboard plugs. Her congregation pays in wedding rings and gives her two names folded inside a slip of paper. All she will tell a customer about the second name is to choose somebody strong.
 
 A splinter congregation downriver has dispensed with the chairs. They stand in the shallows at low tide, mouths open, waiting for the Choir to take a breath.
 
@@ -170,11 +170,13 @@ Mara stood there for an hour. Then she went inside, turned the last set to the w
 
 ## The things that came through
 
-Hollow is a street name for anything on the other side that has learned how to move here. **Rasp** borrows the beat of a limp. **Venin** takes two breaths at once, through the sacs below its jaw. Give **Halo** a dark room and the light from its crown will leave the shape of the door on your eyelids. The sound of **Canker** swallowing travels a long way down an empty pipe.
+Raiders use the Watch word, **Horrors**. In the ferry ledger, the drowned and the **Throughborn** share a column. The boatman who ruled it grew up at Tide Chapel.
+
+The **Hollow** has six legs, a ring of eyes and a clear view through the teeth. Four forms survived the first winter. **Rasp** folds its long forelegs before it charges. **Venin** takes two breaths at once, through the sacs below its jaw. Give **Halo** a dark room and the light from its crown will leave the shape of the door on your eyelids. The sound of **Canker** swallowing travels a long way down an empty pipe.
 
 The **Choir** comes off the wire at Relay 09 in a single body. Six mouths hold a note. The seventh waits for somebody in the room to join in. Down in the channels **the Undertide** answers a heavy step with rings on the water. The rings run inwards.
 
-Hesh has a strip of film from the first inquiry. A huge dark shape crosses the sky over the other Kestrel. At normal speed the Hollows appear to be pouring through the Rip to get at us. Run the film one frame at a time and you can see every one of them look over its shoulder.
+Hesh has a strip of film from the first inquiry. A huge dark shape crosses the sky over the other Kestrel. At normal speed the Horrors appear to be pouring through the Rip to get at us. Run the film one frame at a time and you can see every one of them look over its shoulder.
 
 ## The last minute
 
@@ -195,7 +197,7 @@ For a runner, eight minutes is the time between the sirens that mark a crossing.
 
 The five objects carry traces of the same hum. Only when Ion synchronises the recordings can he isolate the outgoing side of the first call. The operator speaks in Eli's voice. The intake of breath belongs to the player. Leave the moment of choosing what to say for a later chapter.
 
-The cause of the Rip, the fate of the other girl and what the Hollows fear are open questions. The clinic ledger and the chapel slips establish who believes in an exchange. Treat the price of a life as a religious claim until the player has evidence.
+The cause of the Rip, the fate of the other girl and what the Horrors fear are open questions. The clinic ledger and the chapel slips establish who believes in an exchange. Treat the price of a life as a religious claim until the player has evidence.
 
 </details>
 

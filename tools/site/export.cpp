@@ -2,7 +2,7 @@
 // Never ship the post-contract discoveries as promotional copy.
 #include "archive.hpp"
 #include "relay.hpp"
-#include "witness.hpp"
+#include "field-guide.hpp"
 #include <iostream>
 #include <iomanip>
 
@@ -18,10 +18,10 @@ int main() {
             <<","<<quoted(r.a)<<","<<quoted(r.b)<<","<<quoted(r.c)<<"]";
     }
     cout<<"],\"reports\":[";
-    for(int i=0;i<witness::count;i++) {
-        const auto &r=witness::reports[i];
+    for(int i=0;i<bestiary::count;i++) {
+        const auto &r=bestiary::reports[i];
         if(i) cout<<",";
-        cout<<"["<<quoted(r.subject)<<","<<quoted(r.title)<<","<<quoted(r.source);
+        cout<<"["<<quoted(r.subject)<<","<<quoted(r.threat)<<","<<quoted(r.source);
         for(auto p:r.paragraphs) cout<<","<<quoted(p);
         cout<<","<<quoted(r.warning)<<"]";
     }

@@ -11,7 +11,7 @@ namespace {
 using Samples = std::vector<float>;
 constexpr float pi = 3.14159265359f;
 constexpr int ms = rate / 1000;
-constexpr int duration[] = {362,420,390,287,324,215,220,435,227,226,337,312,568,678};
+constexpr int duration[] = {362,420,390,287,324,215,220,435,227,226,337,312,568,678,451};
 static_assert(std::size(duration) == int(Kind::Count));
 
 // All timings are in milliseconds. Short damped modes carry material identity.
@@ -214,6 +214,21 @@ struct Patch {
             grain(166,77,779,1.1f,.16f,33,.54f);
             debris(12,128,263,8,2490,3.62f,.25f);
             weight(246,31,122,.28f);
+            break;
+        case Kind::Spurt:
+            // Two pressure releases and a loose spray arriving on hard
+            // surfaces. Leave space for the separate contact and body fall.
+            for(float at:{0,139}) {
+                float level=at>0?.63f:1.f;
+                grain(at,35,881,1.6f,level,2.2f,.31f);
+                grain(at+8,44,2750,1.26f,.74f*level,7,.46f);
+                grain(at+4,39,345,1.73f,.87f*level,4,.51f);
+                wet(at+11,74,21,415,.84f*level);
+                wet(at+42,75,12,931,.39f*level);
+            }
+            grain(191,42,2196,.97f,.29f,11,1.12f);
+            wet(221,157,17,732,.41f);
+            wet(291,81,7,362,.54f);
             break;
         case Kind::Collapse:
             // Six uneven contacts around a wet, low, folding mass.

@@ -1,7 +1,7 @@
 """Author the two municipal covers and the tied rag used by the couriers.
 
-blender -b --factory-startup --python-exit-code 1 -P tools/blender-hides.py -- --output build/hides.blend
-node tools/blender-props.cjs --out art/hides build/hides.blend
+blender -b --factory-startup --python-exit-code 1 -P tools/blender-hides.py -- --output captures/local/blender/hides.blend
+node tools/blender-props.cjs --out art/hides captures/local/blender/hides.blend
 node tools/blender-props.cjs --check --out art/hides
 """
 import argparse

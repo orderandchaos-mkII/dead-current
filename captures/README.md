@@ -10,9 +10,24 @@ These stills come from the game’s C++ renderer at fixed camera positions and t
 
 The short follows a scavenger from a flickering lodge monitor to Relay 09, a patrol and the chapel. Its cameras run inside the native renderer. The warehouse patrol uses a seeded raid and the other encounters are staged. The score and game effects were mixed in stereo at 48 kHz. [Rebuild the short locally](../tools/reel/README.md).
 
+## Local review files
+
+All new working captures go under `captures/local/`, outside the build tree and ignored by Git. The gallery below contains selected release stills.
+
+| Folder under `local/` | Contents |
+| --- | --- |
+| `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
+| `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn and falls |
+| `audio/dialogue/` | Open `index.html` for the 33 performances, or play `rooms.mp3` to compare the five acoustic setups |
+| `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |
+| `blender/`, `review/` | Authoring renders and comparisons |
+| `site/` | Browser checks and layouts |
+
+`collection.csv` records the move of the earlier working material. Clearing the build tree leaves the local review files in place.
+
 ## Start here
 
-[Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Map selection](briefing.png) · [Settings](settings.png)
+[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Map selection](briefing.png) · [Settings](settings.png)
 
 ![Kit for a new runner](loadout.png)
 
@@ -49,7 +64,7 @@ The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fou
 
 ## Reproduce
 
-The optional capture tool needs the ANGLE EGL, GLESv2 and SwiftShader libraries plus libpng. The helper finds a local installation on the development Mac or uses `ANGLE_DIR`. The resulting files go to `build/render/`. The installed game uses SDL3 and desktop OpenGL.
+The optional capture tool needs the ANGLE EGL, GLESv2 and SwiftShader libraries plus libpng. The helper finds a local installation on the development Mac or uses `ANGLE_DIR`. The resulting files go to `captures/local/native/`. The installed game uses SDL3 and desktop OpenGL.
 
 ```sh
 sh tools/capture.sh --tour --kits
@@ -62,9 +77,15 @@ sh tools/capture.sh --tour --squads
 sh tools/capture.sh --tour --field
 sh tools/capture.sh --tour --encounters
 sh tools/capture.sh --tour --recordings
+sh tools/capture.sh --tour --cast
+sh tools/capture.sh --tour --creatures
+sh tools/capture.sh --tour --studies
+sh tools/capture.sh --tour --falls
+sh tools/capture.sh --tour --investigate
+sh tools/capture.sh --containers
 ```
 
-For a self-contained resource check on macOS, build the app and pass `--packaged` first. This reads from the signed app’s Resources folder and writes to `build/app-render/`.
+For a self-contained resource check on macOS, build the app and pass `--packaged` first. This reads from the signed app’s Resources folder and writes to `captures/local/packaged/`.
 
 ```sh
 cmake --build build --target mac-app

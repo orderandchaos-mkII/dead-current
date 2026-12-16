@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <sstream>
@@ -33,7 +34,7 @@ string save(const Profile &u) {
 }
 void reload(Profile &u) {
     const auto bytes=save(u);
-    CHECK(bytes.substr(0,4)=="DC11");
+    CHECK(bytes.substr(0,4)=="DC13");
     std::istringstream in(bytes,std::ios::binary);
     Profile v;
     CHECK(readProfile(in,v) && v.valid() && save(v)==bytes);
@@ -224,6 +225,7 @@ void field() {
     const int site=28;
     g.a[0].pos=world(g.bits).sites[site];
     CHECK(g.command(0,{A::Inspect,site}));
+    finishSearch(g,0);
     g.loot[site].bag={};
     g.loot[site].packs={};
     CHECK(move(g,Lumen,cell(0),store));
@@ -247,6 +249,7 @@ void field() {
     CHECK(same(stored(body.packs,Lumen),flash) && same(stored(body.packs,Lumen,1),night));
     CHECK(same(stored(body.packs,Kite),kite) && same(stored(body.packs,Vesper),ember));
     CHECK(g.command(1,{A::Inspect,int(g.loot.size()-1)}));
+    finishSearch(g,1);
     CHECK(move(g,Lumen,copy(1),back,false,1));
     CHECK(same(g.p[1].gear.arms[Back],night) && same(stored(body.packs,Lumen),flash));
     CHECK(move(g,Lumen,store,cell(0),false,1));

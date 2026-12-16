@@ -1,6 +1,7 @@
 #include "app.hpp"
 #include "relay.hpp"
-#include "witness.hpp"
+#include "field-guide.hpp"
+#include "archive.hpp"
 
 namespace dc {
 namespace {
@@ -94,43 +95,52 @@ void App::relayLog() {
     paragraph(ui,ex,y,w,entry.c,em,white);
 }
 void App::backToFile() {
-    archiveId=witness::reports[report].plate;
+    archiveId=bestiary::reports[report].plate;
     archiveView=report<4 ? 2 : 0;
     if (report<4) archiveForm=report;
     show(Archive);
 }
 
-void App::witnesses() {
+void App::fieldGuide() {
     if (alive) { show(Help); return; }
-    using namespace witness;
+    using namespace bestiary;
     float r=ui.w-52;
     ui.rect(0,0,ui.w,720,{.016f,.022f,.046f},.95f);
     for (int i=0;i<3;i++) ui.rect(52+i*7,31,4,23,orange);
-    ui.text(86,26,"WITNESS ACCOUNTS",29);
-    ui.text(r,33,"DISTRICT 09    /    ANOMALIES",15,mint,1);
+    ui.text(86,26,"HORROR GUIDE",29);
+    ui.text(r,33,"DISTRICT 09    /    FIELD ARCHIVE",15,mint,1);
     for (int y:{72,631}) ui.rect(52,y,ui.w-104,1,gray,.4f);
     if (button(52,646,182,"ESC    FIELD ARCHIVE",false,40)) { backToFile(); return; }
-    ui.text(254,659,"Arrows or wheel   /   Change account",14,gray);
+    ui.text(254,659,"Arrows or wheel   /   Change entry",14,gray);
     if (button(r-336,646,162,"<   PREVIOUS",false,40)) report=(report+count-1)%count;
     if (button(r-162,646,162,"NEXT   >",false,40)) report=(report+1)%count;
     float left=std::max(52.f,(ui.w-1280)*.5f),list=238;
-    ui.text(left,111,"TRANSCRIPTS",15,mint);
+    ui.text(left,111,"HOLLOW FORMS",15,mint);
     for (int i=0;i<count;i++) {
-        float y=152+i*50;
+        if (i==4) ui.text(left,366,"OTHER HORRORS",15,mint);
+        float y=145+i*50+(i>=4 ? 58 : 0);
         if (button(left,y,list,entryNo(i)+"    /    "+reports[i].subject,false,43)) { report=i; chime(); }
         if (i==report) ui.rect(left,y,4,43,orange);
     }
-    if (button(left,536,list,report<4 ? "FIELD RECORDINGS" : "VIEW ILLUSTRATION",true,47)) {
+    if (button(left,543,list,report<4 ? "FIELD RECORDINGS" : "ARCHIVE PLATE",true,47)) {
         backToFile(); return;
     }
-    float x=left+list+54, w=std::min(820.f,ui.w-left-x);
-    auto &entry=reports[report];
-    ui.text(x,108,entry.source,16,mint);
-    ui.text(x,145,entry.title,38);
-    float y=217;
-    for (auto p:entry.paragraphs) y=paragraph(ui,x,y,w,p,clamp(w/37.f,16.f,20.f),white);
-    ui.rect(x,512,w,1,gray,.34f);
-    ui.text(x,535,"FIELD NOTE",14,orange);
-    paragraph(ui,x,564,w,entry.warning,16,gray);
+    const auto &entry=reports[report];
+    float x=left+list+30, span=ui.w-x-left;
+    float width=std::min(324.f,span*.344f), imageX=ui.w-left-width;
+    float w=span-width-28, y=108;
+    const bool variant=report>0 && report<folio::forms;
+    if (!ui.plate(variant ? report : entry.plate,variant ? folio::study : 0,imageX,y,width,width*1.5f))
+        ui.portrait(entry.plate,imageX,y,width,width);
+    ui.rect(imageX,y,width,3,orange);
+    ui.text(x,y,entry.source,std::min(15.f,w/std::max(1.f,ui.measure(entry.source,1))),mint);
+    ui.text(x,y+30,entry.subject,36);
+    ui.text(x,y+80,entry.threat,17,orange);
+    ui.rect(x,y+112,w,1,gray,.34f);
+    y+=132;
+    for (auto p:entry.paragraphs) y=paragraph(ui,x,y,w,p,clamp(w/29.f,15.f,18.f),white);
+    ui.rect(x,516,w,1,gray,.34f);
+    ui.text(x,535,"WARNING",14,orange);
+    paragraph(ui,x,561,w,entry.warning,16,gray);
 }
 } // namespace dc

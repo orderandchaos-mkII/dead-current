@@ -641,8 +641,10 @@ function bake(){
   emit('Vec','homes',W.homes,pos)
   emit('Exit','exits',W.exits,p=>[...pos(p),JSON.stringify(p.name)])
   emit('Light','lamps',W.lamps,p=>[...pos(p),n(p.y+height(p.x,p.z)),p.tint])
-  emit('Site','sites',W.caches,p=>[...pos(p),JSON.stringify(p.kind),
-    ...(p.fixture?[n(p.sx),n(p.sy),n(p.sz),p.axis]:[])])
+  const sites=require('./loot-sites.cjs').measure(W,silt,packed)
+  emit('Site','sites',sites,p=>[...pos(p),JSON.stringify(p.kind),
+    ...(p.fixture||p.pool?[n(p.sx),p.sy,n(p.sz),p.axis]:[]),
+    ...(p.pool?['Pool::'+p.pool]:[])])
   out+='inline constexpr std::array<Vec,6> crossings{{'+W.crossings.map(p=>'{'+pos(p).join(',')+'}').join(',')+'}};\n'
   out+='inline constexpr std::array<float,6> crossingWidths{{'+W.crossings.map(p=>n(p.w)).join(',')+'}};\n'
   emit('RouteSegment','pathSegments',W.roads.segments,p=>[...pos(p),n(p.X),n(p.Z),n(p.r),p.kind])

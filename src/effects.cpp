@@ -15,6 +15,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     fxTick=g.time;
     if (id < 0 || id >= clients || !std::isfinite(dt) || dt < 0) return;
     marks.advance(dt);
+    marks.follow(g);
     const Vec listener = g.a[id].pos;
     for (auto &f : fallen) {
         if (f.index == -2) continue;
@@ -31,7 +32,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
         if (f.beast) f.beast->advance(dt,g.bits);
         else f.pose.advance(dt,g.bits);
     }
-    auto start = [&](int index,const Actor &a,Vec direction,unsigned seed,int when,bool old) {
+    auto start = [&](int index,const Actor &a,Vec direction,unsigned seed,int when,bool old,int actor) {
         Fallen *slot=nullptr;
         float far = old ? dist(a.pos,listener)+2 : -1;
         for (auto &f : fallen) {
@@ -63,7 +64,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
             f.beast->start(a,direction,seed,g.bits,old ? float(seed % 360)*tick : when*tick);
             simulate(*f.beast);
         } else {
-            f.pose.start(a,direction,seed,g.bits);
+            f.pose.start(a,direction,seed,g.bits,std::max(0,when),actor,&motions);
             simulate(f.pose);
         }
     };
@@ -72,8 +73,10 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
         if (s.kind == Fx::Fall || s.kind == Fx::Blood) {
             Vec force = s.to-s.from;
             if (force.len() > .001f) force = force * (1/force.len());
-            marks.blood({s.to.x,s.h,s.to.z},force,s.kind==Fx::Fall,g.bits,s.seed);
-            if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false);
+            const Actor &subject=s.kind==Fx::Fall?s.body:g.a[s.owner];
+            marks.blood({s.to.x,s.h,s.to.z},force,s.kind==Fx::Fall,g.bits,s.seed,
+                        subject.faction==2 ? 1+int(dc::hollow(subject)) : 0);
+            if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false,s.owner);
         } else {
             Vec origin = s.from;
             float height=s.y;
@@ -108,7 +111,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     a.pose=2;
     a.faction=kind>=9 ? 2 : kind<=4 ? scavFaction : kind==5 ? 0 : 1;
     a.look=uint8_t((kind>=9 ? kind-9 : kind<=4 ? kind-1 : kind>=6 ? kind-6 : 0)<<4);
-    start(nearest,a,{},unsigned(nearest+345),-1,true);
+    start(nearest,a,{},unsigned(nearest+345),-1,true,-1);
 }
 
 void Renderer::drawFallen(Vec q) {

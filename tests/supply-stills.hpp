@@ -102,6 +102,7 @@ inline void supplyStills(App &app,const string &out) {
     Bag &bag=g.loot[28].bag;
     if (!bag.add(Bandage,8) || !bag.add(LumenShard,32) || !bag.add(KiteSpark,14) ||
         !app.dispatch({Action::Inspect,28})) throw std::runtime_error("Supply search");
+    finishSearch(g);
     if (!app.moveItem(Bandage,{Place::Store,Bandage},{Place::Cell,0}) ||
         !app.moveItem(LumenShard,{Place::Store,LumenShard},{Place::Cell,9},false,5))
         throw std::runtime_error("Raid stack merge");

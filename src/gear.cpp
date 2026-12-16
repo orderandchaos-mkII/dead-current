@@ -10,8 +10,9 @@ const char *explain(Problem error) {
         "Already full / item kept", "Equip compatible gear first", "Fit a torch to your helmet or active frame",
         "Fit night vision to a helmet first", "No frame in that slot", "Wait for the reload to finish",
         "Storage limit reached", "Container out of reach", "Insufficient credits",
-        "Heavy bleed / trauma kit required", "A bag cannot contain itself", "Empty a bag before trading it",
-        "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid"
+        "Heavy bleed / trauma kit required", "A bag cannot contain itself", "Empty this container before trading it",
+        "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
+        "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -50,8 +51,8 @@ Item Loadout::at(Slot s) const {
 bool Loadout::accepts(int index, Item k) const {
     if (index < 0 || index >= cellCount || !isItem(k))
         return false;
-    if (index < readyCount)
-        return (usable(k) || isAmmo(k)) && (index < pocketCount || wear(Rig) == Webbing);
+    if (index < pocketCount) return usable(k) || isAmmo(k);
+    if (index < readyCount) return wear(Rig) == Webbing && fitsRig(k);
     return index < readyCount + capacity();
 }
 bool Loadout::valid() const {
@@ -138,12 +139,13 @@ Profile::Profile() {
     stash.arrange();
 }
 bool Profile::valid() const {
-    if (cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
+    if (raider>=raiderCount || cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
         ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear))
         return false;
-    for (int i = 0; i < 3; i++)
-        if (!std::isfinite(xp[i]) || xp[i] < 0 || xp[i] > (i == 0 ? 600 : i == 1 ? 1680 : 100))
+    constexpr float bounds[] = {600,1680,100,searchMastery};
+    for (size_t i=0;i<xp.size();++i)
+        if (!std::isfinite(xp[i]) || xp[i] < 0 || xp[i] > bounds[i])
             return false;
     return true;
 }
@@ -160,15 +162,20 @@ bool Profile::canIssue(Item k) const {
     return true;
 }
 bool Game::reachable(int id, int index) const {
-    if (id<0 || id>=clients || index<0 || index>=int(loot.size())) return false;
+    if (id<0 || id>=actors || index<0 || index>=int(loot.size())) return false;
     const Vec pos=a[id].pos;
     const auto &sites=world(bits).sites;
     if (index<int(sites.size()) && sites[index].hidden() && dist(pos,loot[index].pos)>1.46f)
         return false;
-    if (index<int(sites.size()) && sites[index].sy>0) {
+    if (index<int(sites.size()) && sites[index].loose()) {
         const Site &s=sites[index];
-        const Vec toUser=pos-s.display(), front=Vec{s.x,s.z}-s.display();
-        if (toUser.len()>=3.3f || toUser.x*front.x+toUser.z*front.z<=.08f) return false;
+        const Vec toUser=pos-s.display(), outward=Vec{s.x,s.z}-s.display();
+        if (toUser.len()>2.48f || dist(pos,s)>2.3f || s.sy>a[id].eye(bits)+.81f) return false;
+        if (s.shelf() && toUser.x*outward.x+toUser.z*outward.z<=.08f) return false;
+        // The fixture itself has a solid navigation hull, even around
+        // open tiers. Trace to its front and to the walkable approach.
+        const auto end=s.display()+outward*.49f;
+        return clear(pos,s,bits) && Ray{pos,end,a[id].eye(bits),s.sy+.12f}.loss(bits,true)==0;
     }
     return dist(pos, loot[index].pos)<3.3f && clear(pos,loot[index].pos,bits);
 }
@@ -178,7 +185,7 @@ void Game::appearance(int id) {
     if (!l.lamp()) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
     a[id].look = (l.wear(Head) != None ? 1 : 0) | (l.wear(Body) != None ? 2 : 0) |
-                 (l.wear(Backpack) != None ? 4 : 0) | (player.torch ? 8 : 0);
+                 (l.wear(Backpack) != None ? 4 : 0) | (player.torch ? 8 : 0) | (user[id].raider<<4);
 }
 // A transfer is committed only after validating the complete result. Slot IDs refer to
 // carried positions, never a row number in a filtered or concurrently changing container.
@@ -201,6 +208,13 @@ bool Game::transfer(int id, Command c, bool preview) {
     // A delayed loot request must not act on personal storage after settlement.
     if ((!raid && c.value != -1) || (raid && external && (!reachable(id, b.opened) || c.value != b.opened)))
         return fail(Problem::OutOfReach);
+    const bool inspecting=raid && external &&
+        (b.opened>=int(world(bits).sites.size()) || !world(bits).sites[b.opened].loose());
+    if (inspecting && b.searchUntil) {
+        if (!resolveSource(id,c)) return fail(Problem::Searching);
+        from=c.from;
+        to=c.to;
+    }
     int pile = -1;
     Bag store{};
     if (external)
@@ -216,16 +230,24 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (pile < 0 && loot.size() >= lootLimit - actors)
             return fail(Problem::Limit);
     }
+    const bool fitting=c.target!=None;
+    if (fitting && (!isFrame(c.target) || !isModule(k) || items[k].slot<0 ||
+                    items[k].slot>=partCount || (to.place!=P::Wear && to.place!=P::Store &&
+                    to.place!=P::Cell && !insideBag(to.place)))) return fail(Problem::WrongSlot);
     if (isStackable(k)) return transferStack(id,c,preview,pile);
     if (c.quantity>1) return fail(Problem::WrongSlot);
     // An unrelated object cannot displace a whole stack by swapping
     // only its type. Explicit stack transfers are handled above.
     if (to.place==P::Cell && isStackable(next.at(to))) return fail(Problem::NoRoom);
-    if (from.place == P::Store && to.place == P::Store) {
+    if (!fitting && from.place == P::Store && to.place == P::Store) {
         if (from.bag >= store[k]) return fail(Problem::Missing);
         if (!store.place(k,to.index,rotated,int(from.bag)))
             return fail(Problem::NoRoom);
-        if (!preview) (raid ? loot[b.opened].bag : user[id].stash) = store;
+        if (!preview) {
+            auto &stock=raid ? loot[b.opened].bag : user[id].stash;
+            std::swap(stock,store);
+            if (inspecting) stockChanged(b.opened,store,id);
+        }
         return true;
     }
     auto &livePacks = raid ? carried[id] : user[id].packed;
@@ -237,7 +259,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         return s.place == P::StoredBag ? stock.type(s.bag,&store,nullptr)
                                       : packs.type(s.bag,nullptr,&next);
     };
-    if (insideBag(to.place) && !isPack(typeAt(to))) return fail(Problem::Missing);
+    if (insideBag(to.place) && !holdsItems(typeAt(to))) return fail(Problem::Missing);
     // Each transfer owns two conditions, including swaps between different
     // copies of the same armour. Read them before either slot is cleared.
     auto localLoss = [&](Slot s) -> uint8_t {
@@ -246,7 +268,7 @@ bool Game::transfer(int id, Command c, bool preview) {
     };
     // Exchanging two copies of the same item keeps the store tile in
     // place. Auto-equipping a second long frame can use the other slot.
-    const bool replace=from.place==P::Store && (isPack(k)||isArmour(k)||isFrame(k)) &&
+    const bool replace=from.place==P::Store && (holdsItems(k)||isArmour(k)||isFrame(k)) &&
         ((to.place==P::Equip && !isFrame(k) && next.wear(fits(k))==k) ||
          (to.place==P::Wear && next.at(to)==k));
     const Kit movingKit=source.assembly(from,k,liveGear);
@@ -257,7 +279,7 @@ bool Game::transfer(int id, Command c, bool preview) {
             movingLoss = stock.lossAt(Pockets::storeKey(k,from.bag));
             if (!replace && !stock.removeEmpty(store,k,from.bag)) return fail(Problem::Missing);
         } else if (!replace && !store.take(k,int(from.bag))) return fail(Problem::Missing);
-        if (isPack(k)) {
+        if (holdsItems(k)) {
             uint32_t root = Pockets::storeKey(k,from.bag), last = Pockets::storeKey(k,store[k]);
             if (to.place == P::StoredBag && to.bag==root) return fail(Problem::Cycle);
             stock.detach(root,moving);
@@ -273,22 +295,23 @@ bool Game::transfer(int id, Command c, bool preview) {
         auto &grid = pos->second;
         if (from==to && grid.turned(from.index)==rotated) return false;
         movingLoss = grid.loss[from.index];
-        if (isPack(k)) source.detach(grid.children[from.index],moving);
+        if (holdsItems(k)) source.detach(grid.children[from.index],moving);
         grid.set(from.index,None);
     } else if ((from.place != P::Cell && from.place != P::Wear && from.place != P::Mount) ||
                next.at(from) != k) {
         return fail(Problem::Missing);
     } else movingLoss = localLoss(from);
-    if (isPack(k)) {
+    if (holdsItems(k)) {
         if (from.place==P::Cell) {
             auto root = Pockets::cellKey(from.index);
             if (to.place==P::CarriedBag && to.bag==root) return fail(Problem::Cycle);
             packs.detach(root,moving);
         } else if (from.place==P::Wear) {
-            if (!external && !ground) return fail(Problem::Cycle);
-            packs.fold(next,moving);
+            if (isPack(k) && !external && !ground) return fail(Problem::Cycle);
+            if (raid && k==Webbing && b.reload) return fail(Problem::Busy);
+            packs.fold(next,moving,from.index);
         }
-        if (insideBag(to.place) && !isPack(typeAt(to))) return fail(Problem::Cycle);
+        if (insideBag(to.place) && !holdsItems(typeAt(to))) return fail(Problem::Cycle);
     }
     auto noSpace = [&] {
         return fail(!next.capacity() ? Problem::NeedPack : Problem::NoRoom);
@@ -328,6 +351,23 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (!preview) liveGear = next;
         return true;
     }
+    // Dropping on a worn container targets that grid alone. A replacement
+    // of the same equipment class still means "wear this one".
+    if (!fitting && to.place==P::Wear && (to.index==Rig || to.index==Backpack) && fits(k)!=to.index) {
+        const Item worn=next.wear(to.index);
+        if (!holdsItems(worn)) return fail(Problem::NoMount);
+        const int start=to.index==Rig ? pocketCount : readyCount;
+        int found=-1;
+        for (int i=start; i<start+cargoSize(worn) && found<0; ++i)
+            for (bool turn:{rotated,!rotated})
+                if (next.fitsAt(i,k,turn)) { found=i; rotated=turn; break; }
+        if (found<0) return fail(Problem::NoRoom);
+        to={P::Cell,found};
+    }
+    if (fitting && to.place==P::Wear) {
+        if (next.wear(to.index)!=c.target) return fail(Problem::Missing);
+        if (next.arms[to.index].parts[items[k].slot]!=None) return fail(Problem::SocketFull);
+    }
     if (to.place == P::Wear && isModule(k)) {
         if (to.index == Head && (k == NightGlass || k == Torch))
             to = {P::Mount, headMount};
@@ -340,9 +380,9 @@ bool Game::transfer(int id, Command c, bool preview) {
     }
     if (from == to && !insideBag(from.place))
         return false;
-    if (to.place == P::Cell && !next.mask(to.index, k, rotated))
+    if (!fitting && to.place == P::Cell && !next.mask(to.index, k, rotated))
         return fail(Problem::WrongSlot);
-    if (to.place == P::Cell) {
+    if (!fitting && to.place == P::Cell) {
         int owner = next.owner(to.index);
         if (owner >= 0 && !(from.place == P::Cell && owner == from.index) &&
             (from.place != P::Cell || to.index != owner))
@@ -370,7 +410,37 @@ bool Game::transfer(int id, Command c, bool preview) {
 
     const bool swapArms = from.place == P::Wear && to.place == P::Wear &&
                           from.index < Head && to.index < Head;
-    if (swapArms) {
+    if (fitting && to.place!=P::Mount) {
+        // Use the selected physical copy, even in an open child grid. Work on
+        // the staged trees so a dependency or weight failure rolls back both.
+        KitIndex *records=nullptr;
+        uint32_t key=0;
+        if (to.place==P::Store) {
+            if (to.index!=c.target || to.bag>=store[c.target]) return fail(Problem::Missing);
+            records=&stock;
+            key=Pockets::storeKey(c.target,to.bag);
+        } else if (to.place==P::Cell) {
+            if (next.at(to)!=c.target) return fail(Problem::Missing);
+            records=&packs;
+            key=Pockets::cellKey(to.index);
+        } else {
+            auto &nodes=(to.place==P::StoredBag?stock:packs).nodes;
+            auto grid=nodes.find(to.bag);
+            if (grid==nodes.end() || to.index<0 || to.index>=grid->second.capacity() ||
+                grid->second.cells[to.index]!=c.target) return fail(Problem::Missing);
+            records=&grid->second;
+            key=uint32_t(to.index);
+        }
+        Kit kit=records->kitAt(key);
+        if (kit.frame==None) kit.frame=c.target;
+        const int socket=items[k].slot;
+        if (kit.parts[socket]!=None) return fail(Problem::SocketFull);
+        kit.parts[socket]=k;
+        if (kit.frame!=c.target || !kit.valid()) return fail(Problem::Incompatible);
+        records->setKit(key,kit);
+        if (from.place==P::Cell) next.set(from.index,None);
+        else if (from.place==P::Mount) next.socket(from.index)=None;
+    } else if (swapArms) {
         std::swap(next.arms[from.index], next.arms[to.index]);
         if (next.active == from.index) next.active = uint8_t(to.index);
         else if (next.active == to.index) next.active = uint8_t(from.index);
@@ -378,17 +448,18 @@ bool Game::transfer(int id, Command c, bool preview) {
         Item old = next.at(to);
         uint8_t oldLoss = localLoss(to);
         const Kit oldKit=livePacks.assembly(to,old,liveGear);
-        if (old == k && from.place != P::Cell && !isPack(k) && !isFrame(k) && movingLoss == oldLoss)
+        if (old == k && from.place != P::Cell && !holdsItems(k) && !isFrame(k) && movingLoss == oldLoss)
             return false;
         // A quick upgrade to an empty backpack repacks the worn grid as before.
         // An explicit swap or a loaded replacement keeps each grid with its bag.
-        bool exchange = to.place==P::Wear && to.index==Backpack &&
-                        (c.to.place!=P::Equip || !moving.empty() || insideBag(from.place));
-        bool fromWornGrid = from.place==P::Cell || from.place==P::CarriedBag;
+        bool exchange = to.place==P::Wear && (to.index==Rig || (to.index==Backpack &&
+                        (c.to.place!=P::Equip || !moving.empty() || insideBag(from.place))));
+        bool fromWornGrid = to.index==Backpack && (from.place==P::Cell || from.place==P::CarriedBag);
         if (exchange) {
             if (from.place==P::Cell) next.set(from.index,None);
-            if (old!=None) packs.fold(next,displaced);
-            next.worn[Backpack-Head] = k;
+            if (raid && to.index==Rig && b.reload) return fail(Problem::Busy);
+            if (old!=None) packs.fold(next,displaced,to.index);
+            next.worn[to.index-Head] = k;
             packs.unfold(next,moving);
             if (fromWornGrid && old!=None) {
                 bool turn = false;
@@ -398,7 +469,7 @@ bool Game::transfer(int id, Command c, bool preview) {
                 packs.attach(Pockets::cellKey(dst),displaced,old);
             }
         }
-        if (to.place==P::Cell && isPack(old) && !(from.place==P::Cell && from.index==to.index))
+        if (to.place==P::Cell && holdsItems(old) && !(from.place==P::Cell && from.index==to.index))
             packs.detach(Pockets::cellKey(to.index),displaced);
         // Frames travel as a single item. Armour still releases its insert
         // when removed. Reserve a deliberate destination before placing it.
@@ -423,7 +494,7 @@ bool Game::transfer(int id, Command c, bool preview) {
                 if (v==None) return true;
                 auto &container = s.place==P::StoredBag ? stock : packs;
                 Item type = typeAt(s);
-                if (!isPack(type)) return false;
+                if (!holdsItems(type)) return false;
                 auto &grid = container.nodes.try_emplace(s.bag,type).first->second;
                 bool turn = rotated;
                 int slot = s.index == -1 ? grid.space(v,turn) : s.index;
@@ -432,7 +503,7 @@ bool Game::transfer(int id, Command c, bool preview) {
                     turn = !turn;
                 }
                 uint32_t key = 0;
-                if (isPack(v)) {
+                if (holdsItems(v)) {
                     key = container.allocate();
                     container.attach(key,branch,v);
                 }
@@ -453,7 +524,7 @@ bool Game::transfer(int id, Command c, bool preview) {
                 }
                 next.set(s.index, v, turn, amount);
                 packs.setKit(Pockets::cellKey(s.index),kit);
-                if (isPack(v)) packs.attach(Pockets::cellKey(s.index),branch,v);
+                if (holdsItems(v)) packs.attach(Pockets::cellKey(s.index),branch,v);
             } else if (s.place == P::Mount) {
                 next.socket(s.index) = v;
             } else if (s.place == P::Wear) {
@@ -469,7 +540,7 @@ bool Game::transfer(int id, Command c, bool preview) {
                 const bool inPlace=replace && s==from && v==k;
                 if (!inPlace && !(placed && s==to) && !store.add(v)) return false;
                 const uint32_t ordinal=inPlace ? from.bag : store[v]-1;
-                if (isPack(v)) stock.attach(Pockets::storeKey(v,ordinal),branch,v);
+                if (holdsItems(v)) stock.attach(Pockets::storeKey(v,ordinal),branch,v);
                 if (isArmour(v)) stock.setLoss(Pockets::storeKey(v,ordinal),amount);
                 if (isFrame(v)) stock.setKit(Pockets::storeKey(v,ordinal),kit);
             }
@@ -536,17 +607,20 @@ bool Game::transfer(int id, Command c, bool preview) {
     if (preview) return true;
     livePacks = std::move(packs);
     if (external) {
-        (raid ? loot[b.opened].bag : user[id].stash) = store;
+        std::swap(raid ? loot[b.opened].bag : user[id].stash,store);
         (raid ? loot[b.opened].packs : user[id].stored) = std::move(stock);
+        if (inspecting) stockChanged(b.opened,store,id);
     }
     if (ground) {
         if (pile < 0) {
             pile = int(loot.size());
             loot.push_back({a[id].pos, 2});
         }
-        loot[pile].bag = store;
+        std::swap(loot[pile].bag,store);
         loot[pile].packs = std::move(stock);
         if (b.opened < 0) b.opened = pile;
+        if (b.opened==pile) loot[pile].searched=true;
+        stockChanged(pile,store,id);
     }
     if (raid) {
         if (externalSlot(from.place) && !externalSlot(to.place)) {

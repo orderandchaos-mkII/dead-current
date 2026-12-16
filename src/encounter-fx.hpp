@@ -54,6 +54,8 @@ struct EncounterFx {
             const int ticks=tellTicks[hollow(a)];
             int release=g.bots[j].release;
             if (release>g.time && release<=g.time+ticks) r.tellEnd[j]=release;
+            else if (a.action()==Gesture::Coil)
+                r.tellEnd[j]=g.time+int((1-a.progress())*ticks+.5f);
             else if (!r.tellEnd[j]) r.tellEnd[j]=g.time+ticks;
         }
         array<float,48> fields;
@@ -93,11 +95,12 @@ struct EncounterFx {
         const auto kind=hollow(a);
         const float t=frame*tick;
         const Vec p=a.view();
-        const V3 side=at(right(a.yaw),0), f=at(front(a.yaw),0);
-        const V3 center=at(p,HollowRagdoll::Gait(a,t).height);
+        const auto rig=HollowRagdoll::Gait(a,t).frame;
+        auto cast=[](Ragdoll::Point v) {return V3{v.x,v.y,v.z};};
+        const V3 side=cast(rig.side), f=cast(rig.facing), center=cast(rig.center);
         const bool near=view.quality && dist(eye,p)<20;
         const V3 base=up*elevation(a.pos,g.bits);
-        auto here=[&](float x,float y,float z){return center+side*x+up*y+f*z;};
+        auto here=[&](float x,float y,float z){return center+side*x+cast(rig.up)*y+f*z;};
         auto polar=[&](float a,float length,float depth){
             return here(length*std::cos(a),length*std::sin(a),depth);
         };

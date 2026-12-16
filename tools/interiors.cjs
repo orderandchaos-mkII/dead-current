@@ -326,8 +326,10 @@ module.exports = function interiors({W,silt,batch,box,quad,tri,tint,prop,decal})
       reels(B,-.623,.068,.39,1.274)
       reels(B,.68,.068,.312,1.146)
       droop(B,[-.42,.211,.488],[.67,.191,.472],.18,.033,red)
+      // Feed the rear rack behind the Choir. The old route crossed
+      // the eye line of the three upper masks during the chord.
       for(let i=0;i<2;i++)
-        droop(T,[-6,H-.168,-3.3+i*.16],[4,H-.18,-3+i*.152],.67+i*.142,.042,i===1?rust:lead)
+        droop(T,[-6,H-.168,-4.91+i*.16],[4,H-.18,-4.5+i*.152],.67+i*.142,.042,i===1?rust:lead)
     },
     'Spindle works'({A,B,E,L,T,H}) {
       E.block(0,1,.039,12,7.3,.071,casework)

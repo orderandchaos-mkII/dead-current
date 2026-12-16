@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "dialogue.hpp"
 namespace dc {
 using Op = Action;
 bool Game::selectDistrict(int area) {
@@ -24,6 +25,8 @@ void Game::reset() {
     int livePickup=int(rng()%4);
     if (livePickup!=serviceExit(bits) && roll()<.62f) conditions.onCall=1<<livePickup;
     lastFoot.fill(-1000);
+    seepUntil={};
+    chatter={};
     lastApproach.fill(-1000);
     variations = {};
     round++;
@@ -31,75 +34,28 @@ void Game::reset() {
     events.clear();
     effects.clear();
     loot.clear();
+    views={};
     bits.doors = 0x3fff ^ (1 << 1) ^ (1 << 6);
     // Isolate loot draws from AI placement and combat. Adding a searchable
     // surface must not move a patrol or alter the next raid's seed.
     std::mt19937 simulation(raidSeed ^ (bits.district ? 0xe6343dc9u : 0x4187cc21u));
-    // Different containers have different uses. The approach always has a spare light.
-    auto pick = [&](std::initializer_list<Item> list) { return list.begin()[rng() % list.size()]; };
-    for (auto &s : sites) {
+    for (const Site &s : sites) {
+        const int index=int(loot.size());
         Loot c{s};
-        const string type = s.name;
-        if (s.hidden()) {
-            // Every sealed cache is stocked. Each roll is independent so even
-            // the short perimeter detour has a chance to yield a prized item.
+        if (s.loose()) {
+            const auto find=rollFind(raidSeed,bits,index,conditions.surge);
+            if (find.units) c.bag[find.item]=find.units;
+        } else if (s.hidden()) {
+            // Buried drops always have something. They keep their own
+            // independent long-tail distribution across the catalogue.
             int count = 1 + (roll()<.68f) + (roll()<.29f);
             for (int i=0;i<count;i++) c.bag[cacheRoll()]++;
-            loot.push_back(c);
-            continue;
-        }
-        const auto &rooms=world(bits).rooms;
-        const bool hot=inside(s,rooms[1],3) || inside(s,rooms[3],3);
-        const bool surge=inside(s,rooms[conditions.surge],3);
-        if (surge && roll()<.36f) c.bag[pick({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
-        if (hot && roll()<.42f) c.bag[pick({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
-        // A shelf has one individual parcel rather than a full crate's roll.
-        // Keep static sites in the same order even when a roll is empty.
-        if (s.sy > 0) {
-            if (roll() < .71f) {
-                auto has=[&](const char *word){return type.find(word)!=string::npos;};
-                if (has("Medic") || has("trolley"))
-                    c.bag[pick({Bandage,Trauma,Salts,Patch,Stim,Antiserum})]++;
-                else if (has("bench") || has("rack") || has("controls"))
-                    c.bag[pick({Motor,Circuit,Coil,Cable,Tape,Cell})]++;
-                else if (has("shelf") || has("property"))
-                    c.bag[pick({Water,Ration,Glowstick,Tape,Cassette})]++;
-                else c.bag[pick({Cassette,Bandage,Torch,Salts,Flare,Cell})]++;
-                if (roll()<(hot?.09f:.009f)) c.bag[pick({Amber,Pearl,Idol})]++;
-            }
-            loot.push_back(c);
-            continue;
-        }
-        bool vault = type == "Vault";
-        if (type == "Sports bag") {
-            c.bag[pick({Water, Ration, Salts, Stim})]++;
-            c.bag[pick({Bandage, Trauma, Patch, Antiserum})]++;
-            c.bag[pick({Glowstick, Flare, Torch})]++;
-            if (roll() < .38f)
-                c.bag[pick({Webbing, Courier, Survey})]++;
-        } else if (type == "Body") {
-            for (auto k : {Shell, Torch, Kite, Bandage})
-                c.bag[k]++;
-        } else {
-            c.bag[pick({Water, Cell, Bandage, Patch, Flare, Glowstick, Ration})]++;
-            c.bag[pick({Cable, Motor, Tape, Circuit, Cassette, Coil})]++;
-            if (roll() < (vault ? .9f : .28f))
-                c.bag[Prism + rng() % (Glass - Prism + 1)]++;
-            if (roll() < (vault ? 1.f : .17f))
-                c.bag[vault ? pick({NightGlass, Carapace, Visor, Hauler, Vesper}) :
-                              pick({Weave, Shell, Liner, Webbing, Torch, Courier, Lumen})]++;
-        }
-        if (roll()<.17f) c.bag[pick({EchoLure,TanglePad,FogCapsule,FlareBulb})]++;
-        if (roll() < (vault ? .26f : hot ? .08f : .014f))
-            c.bag[pick({Amber, Amber, Idol, Pearl})]++;
-        loot.push_back(c);
+        } else stockContainer(c,raidSeed,bits,index,conditions.surge);
+        loot.push_back(std::move(c));
     }
     for (auto j : jobs)
         if (j.district == bits.district)
             loot[j.site].bag[j.item]++;
-    loot[28].bag = {};
-    for (Item k : {Tape, Water, Bandage, Glowstick, Survey, Cable, Torch})
-        loot[28].bag[k]++;
     // Supply quantities use an independent stream. Changing the size of
     // a find cannot shift mission items, patrol placement or encounter rolls.
     std::mt19937 supplies(raidSeed ^ (bits.district ? 0x852894bdu : 0x46a2facfu));
@@ -115,22 +71,6 @@ void Game::reset() {
                 int draws=bag[k];
                 bag[k]=0;
                 while(draws-->0) bag[k]+=bundle(k);
-            }
-        } else if (i!=28 && bag.slots()) {
-            // Intact frames at a site have a matching find. Small stashes
-            // of energy also turn up in packs, crates and mechanical racks.
-            bool paired=false;
-            for (auto k:{Lumen,Vesper,Kite}) if (bag[k]) {
-                auto type=ammoFor(k);
-                bag[type]+=bundle(type);
-                paired=true;
-            }
-            const string name=s.name;
-            const int chance=s.sy>0 ? (name.find("rack")!=string::npos?25:0) :
-                             name=="Vault" ? 80 : name=="Sports bag" ? 29 : 43;
-            if (!paired && int(supplies()%100)<chance) {
-                Item type=Item(LumenShard+supplies()%3);
-                bag[type]+=bundle(type);
             }
         }
         bag.arrange();
@@ -194,7 +134,7 @@ bool unloadCell(Loadout &l, Pockets &packed, int i, Bag &bag, Pockets &stored) {
         stored.setKit(Pockets::storeKey(k,bag[k]-1),packed.kitAt(Pockets::cellKey(i)));
         packed.kits.erase(Pockets::cellKey(i));
     }
-    if (isPack(k)) {
+    if (holdsItems(k)) {
         Pockets branch;
         packed.detach(Pockets::cellKey(i),branch);
         stored.attach(Pockets::storeKey(k,bag[k]-1),branch,k);
@@ -260,7 +200,7 @@ void Game::settle(int id, bool success) {
     actor.look = 0;
     actor.hp = 0;
     b.result = success ? 1 : -1;
-    b.opened = -1;
+    closeSearch(id);
     input[id] = {};
 }
 bool Game::command(int id, Command c) {
@@ -278,12 +218,27 @@ bool Game::command(int id, Command c) {
     bool item = isItem(k);
     bool raid = actor.hp > 0;
     Loadout &gear = raid ? b.gear : u.gear;
+    if (op==Op::ChooseRaider) {
+        if (raid || k<0 || k>=raiderCount)return false;
+        u.raider=uint8_t(k);
+        return true;
+    }
+    if (op==Op::Speak) {
+        if(!raid || k<0 || k>=3)return false;
+        return say(id,k) || fail(Problem::Busy);
+    }
     if (op == Op::Move)
         return transfer(id, c);
     if (op == Op::Sort) {
         if (raid ? (!reachable(id, b.opened) || c.value != b.opened) : c.value != -1)
             return fail(Problem::OutOfReach);
-        return (raid ? loot[b.opened].bag : u.stash).arrange(true);
+        if (!raid) return u.stash.arrange(true);
+        if (b.searchUntil) return fail(Problem::Searching);
+        auto &stock=loot[b.opened].bag;
+        const auto original=stock;
+        if (!stock.arrange(true)) return false;
+        stockChanged(b.opened,original,id);
+        return true;
     }
     if (op == Op::Select) {
         if (k < Holster || k > Back || gear.wear(k) == None)
@@ -296,6 +251,7 @@ bool Game::command(int id, Command c) {
                 b.cd = std::max(.2f, b.cd);
                 appearance(id);
                 emit(Sound::Clink, id, actor.pos, .42f);
+                hear(actor.pos,3.6f,id);
             }
         }
         return true;
@@ -379,10 +335,14 @@ bool Game::command(int id, Command c) {
             actor = {};
             actor.pos = spawns[spawn];
             actor.hp = 100;
+            seepUntil[id]=0;
+            chatter[id]={};
             actor.yaw = std::atan2(-actor.pos.x, actor.pos.z);
             input[id] = {};
             input[id].yaw = actor.yaw;
             b = {};
+            views[id]={};
+            for (auto &c:loot) c.known[id].reset();
             b.spawn = spawn;
             b.gear = u.gear;
             carried[id] = std::move(u.packed);
@@ -442,12 +402,12 @@ bool Game::command(int id, Command c) {
             return true;
         }
         if ((op!=Op::Sell && op!=Op::List) || !items[k].value) return false;
-        if (isPack(k) && u.stash[k] && u.stored.emptyCopy(u.stash,Item(k))<0)
+        if (holdsItems(k) && u.stash[k] && u.stored.emptyCopy(u.stash,Item(k))<0)
             return fail(Problem::Loaded);
         const uint32_t copy=c.from.place==Place::Store ? c.from.bag :
-            isPack(k) ? uint32_t(u.stored.emptyCopy(u.stash,Item(k))) : 0;
+            holdsItems(k) ? uint32_t(u.stored.emptyCopy(u.stash,Item(k))) : 0;
         if (!isStackable(k) && copy>=u.stash[k]) return fail(Problem::Missing);
-        if (isPack(k) && u.stored.get(Pockets::storeKey(Item(k),copy))) return fail(Problem::Loaded);
+        if (holdsItems(k) && u.stored.get(Pockets::storeKey(Item(k),copy))) return fail(Problem::Loaded);
         const uint8_t loss=isArmour(k) ? u.stored.lossAt(Pockets::storeKey(Item(k),copy)) : 0;
         const Kit kit=isFrame(k) ? u.stored.kitAt(Pockets::storeKey(Item(k),copy)) : Kit{};
         const int pos=u.stash.stackPos(Item(k),copy);
@@ -501,6 +461,7 @@ bool Game::command(int id, Command c) {
         } else return false;
         appearance(id);
         emit(Sound::Clink, id, pos, .28f);
+        hear(pos,1.9f,id);
         return true;
     case Op::Reload:
         if(!isFrame(b.kit().frame)) return fail(Problem::NoArm);
@@ -509,6 +470,7 @@ bool Game::command(int id, Command c) {
         if(!b.reserve()) return fail(Problem::NoAmmo);
         b.reload = (b.kit().has(Reservoir) ? 2 : 1.35f) * (1 + .35f * b.health.arms());
         emit(Sound::Clink, id, pos);
+        hear(pos,7.f,id,false,Noise::Gear);
         return true;
     case Op::Door:
         if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
@@ -532,15 +494,33 @@ bool Game::command(int id, Command c) {
                 }
             }
         return true;
+    case Op::Pickup: {
+        const auto &sites=world(bits).sites;
+        if (k<0 || k>=int(sites.size()) || !sites[k].loose() || c.value!=round || !reachable(id,k))
+            return fail(Problem::OutOfReach);
+        const auto found=loot[k].find();
+        if (!found.units || found.item!=c.target || found.units!=c.quantity)
+            return fail(Problem::Missing);
+        // Reuse quick-loot's atomic placement, partial stack and weight rules.
+        // This site is never exposed as a writable grid, even for one tick.
+        const int previous=b.opened;
+        b.opened=k;
+        bool ok=transfer(id,{Op::Move,found.item,k,{Place::Store},{Place::Auto}});
+        b.opened=previous;
+        if (ok) hear(pos,3.4f,id);
+        return ok;
+    }
     case Op::Inspect:
-        if (!reachable(id, k))
+        if (!reachable(id, k) || (k<int(world(bits).sites.size()) && world(bits).sites[k].loose()))
             return false;
+        if (b.opened!=k) closeSearch(id);
         b.opened = k;
-        emit(Sound::Clink, id, pos);
-        hear(pos,5.8f,id);
+        loot[k].searched = true;
+        updateSearch(id);
+        rummage(id,1.f);
         return true;
     case Op::Close:
-        b.opened = -1;
+        closeSearch(id);
         return true;
     case Op::All:
     case Op::Take: {
@@ -553,13 +533,13 @@ bool Game::command(int id, Command c) {
         for (int j = 0; j < jobCount; j++) {
             const auto &job = jobs[j];
             if ((u.accepted & (1<<j)) && bits.district == job.district && b.opened == job.site &&
-                loot[b.opened].bag[job.item] &&
+                visibleBag(id)[job.item] &&
                 transfer(id, {Op::Move, job.item, b.opened, {Place::Store}, {Place::Auto}}))
                 moved = true;
         }
         for (int j = 0; j < Count; j++) {
             int n = (j + Recording) % Count;
-            while (loot[b.opened].bag[n]) {
+            while (visibleBag(id)[n]) {
                 if (!transfer(id, {Op::Move, n, b.opened, {Place::Store}, {Place::Auto}})) break;
                 moved = true;
             }
@@ -620,8 +600,20 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     if (victim.hp > 0) {
         // A stopped pulse leaves a contact flash and a plate sound. Reserve
         // the spray for a hit that actually cut through.
-        if (amount>raw*.5f) spill(target,source,before,zone,firstDrop,false);
+        if (amount>raw*.5f) {
+            spill(target,source,before,zone,firstDrop,false);
+            if(target<clients) {
+                // A shallow cut leaves a few drops even if it causes no
+                // continuing loss. Treatment stops that cosmetic trace too.
+                seepUntil[target]=time+324;
+                victim.wound=std::max(Bleed::Light,p[target].health.worst());
+            } else {
+                victim.wound=std::max(victim.wound,amount>=28.f?Bleed::Heavy:Bleed::Light);
+            }
+        }
         if (target >= clients) {
+            if (victim.faction!=2 && a[source].faction==2 && amount>0)
+                say(target,dialogue::Panic);
             auto &b=bots[target];
             if (b.target<0 || b.target==source) respond(target,a[source].pos,284);
             b.rattled=time+47;
@@ -750,10 +742,43 @@ Vec Game::detour(Vec from, Vec goal) const {
 void Game::horrors() {
     const auto &rooms = world(bits).rooms;
     const auto &doors = world(bits).doors;
+    // The manifestations have no patrol route. Only their public gaze
+    // travels over the wire. An unobserved player cannot steer either face.
+    auto attend=[&](Haunting::Gaze &g,Vec at,float eye,float range,bool choir) {
+        int found=-1;
+        for (int i=0;i<actors;i++) {
+            const auto &v=a[i];
+            if (v.hp<=0 || (i>=clients && v.faction!=scavFaction)) continue;
+            const float d=dist(at,v.view());
+            if (d>=range || d<.09f || smoke(at,v.view()) ||
+                Ray{at,v.view(),eye,v.eye(bits)}.loss(bits)>0) continue;
+            found=i;
+            range=d;
+        }
+        g.attention=uint8_t(clamp(int(g.attention)+(found>=0 ? 17:-6),0,255));
+        if (found<0) return;
+        auto &v=a[found];
+        Vec point=v.view()-at;
+        float yaw=std::atan2(point.x,point.z);
+        if (choir) yaw=clamp(yaw,-1.19f,1.19f);
+        float speed=choir?.078f:.041f;
+        yaw=g.yaw()+clamp(std::remainder(yaw-g.yaw(),2*pi),-speed,speed);
+        g.bearing=int16_t(10000*std::remainder(yaw,2*pi));
+        float pitch=clamp(std::atan2(v.eye(bits)-eye,range),-1.2f,1.2f);
+        g.tilt=int8_t(std::round(100*clamp(pitch,g.rise()-.03f,g.rise()+.03f)));
+    };
     // The Choir wakes on removal of the tape. Its chord follows the relay call.
     int age = time - haunt.choirAt;
+    const int elapsed=time-haunt.breachAt;
+    if (age==0) haunt.voices={};
+    if (age>=0 && age<600)
+        attend(haunt.voices,Haunting::choir(rooms[0]),3.77f,17.f,true);
+    if (elapsed>=65 && elapsed<438)
+        attend(haunt.diver,haunt.breach,2.97f+elevation(haunt.breach,bits),23.f,false);
+    if (elapsed<=154 && elapsed>=0) haunt.stance=haunt.diver.bearing;
     if (age >= 0 && age < 420 && (age == 0 || age % 38 == 0)) {
         emit(Sound::Choir, -1, Haunting::mouth(rooms[0],Haunting::voice(age)), 1.24f, float(age / 38));
+        events.back().take=uint8_t((Haunting::voice(age)+3)%4);
         if (age == 0)
             for (int j = clients; j < actors; j++)
                 if (a[j].faction == 2 && dist(a[j].pos, rooms[0]) < 35) {
@@ -764,6 +789,8 @@ void Game::horrors() {
     // The breach stays where the disturbance was heard. The warning lasts 3 seconds.
     if (time - haunt.breachAt == 180) {
         emit(Sound::Undertide, -1, haunt.breach, 1.35f);
+        events.back().tone=1;
+        events.back().take=uint8_t((time/23+raidSeed)%4);
         for (int j = 0; j < actors; j++)
             if (a[j].hp > 0 && dist(a[j].pos, haunt.breach) < 4.8f && ground(a[j].pos,bits) == Waterway) {
                 if (j < clients) {
@@ -800,7 +827,10 @@ void Game::step() {
         if (b.reload > 0) {
             b.reload = std::max(0.f, b.reload - tick);
             if (!b.reload) {
-                if(b.gear.fill(b.gear.active)) emit(Sound::Clink,id,q.pos,.78f);
+                if (b.gear.fill(b.gear.active)) {
+                    emit(Sound::Clink,id,q.pos,.78f);
+                    hear(q.pos,5.4f,id,false,Noise::Gear);
+                }
             }
         }
         q.pitch = i.pitch;
@@ -813,12 +843,14 @@ void Game::step() {
             if (ground(q.pos,bits) == Waterway && time - haunt.breachAt > 1080 && v > .84f) {
                 haunt.breachAt = time;
                 haunt.breach = q.pos;
+                haunt.diver = {};
                 emit(Sound::Undertide, -1, q.pos, 1.18f);
+                events.back().take=uint8_t((time/31+raidSeed)%4);
             }
             const int interval = time - lastFoot[id];
             lastFoot[id] = time;
             float reach = v*(ground(q.pos,bits)==Timber ? 14.2f : ground(q.pos,bits)==Waterway ? 16.f : 12.f);
-            hear(q.pos,reach,id);
+            hear(q.pos,reach,id,false,Noise::Step);
             for (int j = clients; j < actors; j++)
                 if (a[j].hp > 0 && dist(a[j].pos, q.pos) < reach) {
                     if (dist(a[j].pos, q.pos) < v * 5 || clear(a[j].pos, q.pos, bits)) {
@@ -839,6 +871,7 @@ void Game::step() {
         b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
         b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
         q.hp -= b.health.tick();
+        q.wound=std::max(b.health.worst(),time<seepUntil[id]?Bleed::Light:Bleed::None);
         if (b.slick) --b.slick;
         if (b.venom) {
             q.hp-=1.6f*tick;
@@ -867,12 +900,22 @@ void Game::step() {
         b.progress = leaving ? b.progress + tick : 0;
         if (b.progress >= 4)
             settle(id, true);
-        if (b.opened >= 0 && !reachable(id, b.opened))
-            b.opened = -1;
+        if (b.opened >= 0) {
+            if (!reachable(id,b.opened)) closeSearch(id);
+            else if (b.searchUntil && time>=b.searchUntil) updateSearch(id);
+            else if (b.searchUntil && b.searchUntil-time==searchTicks(b.xp[3])/2) {
+                rummage(id,.52f);
+            }
+        }
     }
     wildCalls();
     for (int j = clients; j < actors; j++)
-        if (a[j].hp > 0)
+        if (a[j].hp > 0) {
+            Actor prior=a[j];
             think(j);
+            if (prior.faction==2) perform(j,prior);
+            a[j].rememberMotion(prior.pos,(a[j].jump-prior.jump)/tick);
+        }
+    conversation();
 }
 } // namespace dc

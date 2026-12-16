@@ -17,6 +17,7 @@ namespace dc {
 struct V3 {
     float x, y, z;
     V3 operator*(float s) const { return {x * s, y * s, z * s}; }
+    V3 operator-(V3 b) const { return {x-b.x,y-b.y,z-b.z}; }
     V3 operator+(V3 b) const { return {x + b.x, y + b.y, z + b.z}; }
 };
 using Color = V3;
@@ -36,7 +37,33 @@ struct Vertex {
 struct Batch {
     float start, count, x, z, r, level;
 };
+// Each state owns two independent LODs. Visible objects share a single
+// dynamic draw, including the five UV-painted shells.
+constexpr int findCount=Count+int(Pool::Body);
+struct FindArt {
+    struct Model { array<vector<Vertex>,2> detail; };
+    array<array<Model,2>,findCount> models;
+    vector<uint8_t> pixels;
+    void read(const string &path,bool comparisons=false);
+    void place(vector<Vertex> &out,int index,bool searched,bool far,V3 base,int axis) const;
+};
+// Reusable closed shells sculpted in Blender. No skinning matrices are
+// allocated for a dead animal, the joint palette is its physical pose.
+struct Anatomy {
+    enum Part { Mantle, Thigh, Tibia, Claw, Skull, Jaw, Palm, Collar, Bladder, Bell, Luggage, Hart, Coat, Cap, Boot, Parts };
+    struct Corner { V3 p, n; uint8_t color, shade; };
+    array<array<vector<Corner>,2>,Parts> pieces;
+    void read(const string &path);
+    void fit(vector<Vertex> &out,Part piece,bool close,V3 p,V3 x,V3 y,V3 z,
+             Color hide={.43f,.19f,.25f},Color tissue={.86f,.47f,.41f}) const;
+    void limb(vector<Vertex> &out,Part piece,bool close,V3 a,V3 b,V3 pole,float w,float depth,
+              Color hide={.43f,.19f,.25f}) const;
+};
 struct Renderer {
+    Anatomy anatomy;
+    FindArt finds;
+    GLuint findMap=0;
+    void drawLoot(const Game &g,Vec q,const View &v,float focal);
     MotionBank motions;
     Impacts marks;
     struct Fallen {
@@ -51,11 +78,12 @@ struct Renderer {
     void updateEffects(const Game &g, float dt, int id);
     bool hasBody(int index) const;
     void drawFallen(Vec q);
-    void hollow(const Actor &a, float seconds, Vec camera, const HollowRagdoll *fallenBody);
+    void hollow(const Actor &a, float seconds, Vec camera, const HollowRagdoll *fallenBody,
+                const WorldState *bits=nullptr);
     int displayWidth=0, displayHeight=0;
     GLuint film = 0;
     GLint filmSettings = -1, filmNight = -1, printStyle = -1;
-    GLuint brushMap = 0, printMap = 0;
+    GLuint brushMap = 0, printMap = 0, spatterMap = 0;
     GLuint lodgeMap = 0;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
@@ -84,6 +112,9 @@ struct Renderer {
     void init(const string &dir);
     void devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h, int selected = -1);
     void previewMesh(float left, float top, float w, float h);
+    void manifestation(int id,int clip,float elapsed);
+    void horrorStudy(int id,int clip,float elapsed);
+    void horrorPreview(int id,int clip,float elapsed,float yaw,float left,float top,float w,float h);
     void preview(int outfit, Motion clip, float seconds, float yaw, float left, float top, float w, float h);
     void hollowPreview(const Game &game, const View &view, Hollow form, float yaw, float warning,
                        float left, float top, float w, float h);
@@ -97,7 +128,7 @@ struct Renderer {
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q);
     void human(const Actor &a, float time, Vec camera);
-    void actor(const Actor &a, float time, Vec camera);
+    void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
     void device(const Player &p, const View &v);
     void render(const Game &g, int id, View v, int w, int h);
 };

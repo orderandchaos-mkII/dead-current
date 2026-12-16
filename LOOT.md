@@ -19,9 +19,13 @@ A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies,
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
 
+The lid stays open after the first search, even if everything is still inside. Each raider discovers the contents separately. You can take a revealed stack while you listen to the next one being uncovered. Your hands make noise. Raiders, the Watch and nearby Horrors can come to investigate. Loose items on shelves can be picked up without searching.
+
+Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries it takes 1.25 seconds. Up to 25 discoveries count per raid. Dropping and rediscovering your own supplies gives no extra credit.
+
 **Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. **Take all** tries an accepted contract’s item first. Rivals can take loot while you search.
 
-**Development saves.** Only the current `DC11` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+**Development saves.** Only the current `DC13` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
 

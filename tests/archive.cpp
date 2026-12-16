@@ -25,7 +25,7 @@ struct TempFile {
 // One full body and two alternates. All other slots are deliberately blank.
 void fixture(const string &path) {
     vector<uint8_t> data(folio::header);
-    std::memcpy(data.data(), "DCF1", 4);
+    std::memcpy(data.data(), "DCF2", 4);
     for (int i = 0; i < folio::slots; ++i) {
         int view = i / folio::count;
         if (i % folio::count == 0) {
@@ -57,7 +57,7 @@ void storage(const string &path) {
     CHECK(!folio::read(path, folio::count, 0, rgb));
     CHECK(!folio::available(path, 1, 1));
     TempFile malformed;
-    std::ofstream(malformed.path) << "DCF1";
+    std::ofstream(malformed.path) << "DCF2";
     CHECK(!folio::available(malformed.path, 0, 0));
     TempFile truncated;
     fixture(truncated.path);
@@ -92,8 +92,8 @@ void navigation(const string &path) {
         app.event(e);
         if (app.page == Base)
             app.base();
-        else if (app.page == Witness)
-            app.witnesses();
+        else if (app.page == FieldGuide)
+            app.fieldGuide();
         else if (app.page == Relay)
             app.relayLog();
         else
@@ -243,7 +243,7 @@ void navigation(const string &path) {
     CHECK(app.archiveId==folio::preview+1);
     click(790,36);
     click(141,594);
-    CHECK(app.page==Witness && app.report==4);
+    CHECK(app.page==FieldGuide && app.report==4);
     key(SDL_SCANCODE_RIGHT);
     CHECK(app.report==5);
     key(SDL_SCANCODE_RIGHT);
@@ -275,6 +275,8 @@ int main(int argc, char **argv) {
                 CHECK(folio::read(argv[1], id, 2, rgb) == (id < 3));
             }
             CHECK(heads == folio::count);
+            for (int id=0;id<=folio::forms;id++)
+                CHECK(folio::read(argv[1],id,folio::study,rgb)==(id>0 && id<folio::forms));
             std::cout << "Decoded " << folio::count << " full bodies, " << heads << " headshots and 3 first editions\n";
         }
         std::cout << "Field archive navigation, lookup and corruption checks passed\n";

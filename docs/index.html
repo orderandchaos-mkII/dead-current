@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d0f">
   <title>Dead Current — First-person extraction horror</title>
-  <meta name="description" content="A drowned city. Two ways out. Eight minutes before the siren. Watch the trailer, hear the Hollows and play the solo preview of Dead Current.">
-  <meta property="og:title" content="Dead Current">
+  <meta name="description" content="Forty-one years after the Rip, the dead are back on the air. Scavenge the floodplain, outrun the Horrors and get out before the second siren.">
+  <link rel="canonical" href="https://orderandchaos-mkii.github.io/dead-channel/">
+  <meta property="og:site_name" content="Dead Current">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Forty-one years after the Rip, the dead are back on the air.">
-  <meta property="og:image" content="media/floodline.webp">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://orderandchaos-mkii.github.io/dead-channel/">
+  <meta property="og:title" content="Dead Current — First-person extraction horror">
+  <meta property="og:description" content="Forty-one years after the Rip, the dead are back on the air. Scavenge the floodplain, outrun the Horrors and get out before the second siren.">
+  <meta property="og:image" content="https://orderandchaos-mkii.github.io/dead-channel/media/floodplain.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A masked raider watches an eclipse above the flooded city beside the Dead Current title.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dead Current — First-person extraction horror">
+  <meta name="twitter:description" content="Forty-one years after the Rip, the dead are back on the air. Scavenge the floodplain, outrun the Horrors and get out before the second siren.">
+  <meta name="twitter:image" content="https://orderandchaos-mkii.github.io/dead-channel/media/floodplain.jpg">
+  <meta name="twitter:image:alt" content="A masked raider watches an eclipse above the flooded city beside the Dead Current title.">
   <link rel="icon" type="image/svg+xml" href="media/mark.svg">
   <link rel="preload" href="media/floodline.webp" as="image" fetchpriority="high">
   <link rel="preload" href="fonts/space-grotesk-bold-latin.24928473.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,7 +49,8 @@
     <nav id="nav" aria-label="Main">
       <a href="#game">The game</a>
       <a href="#world">World</a>
-      <a href="#archive">Field archive</a>
+      <a href="#archive">Archive</a>
+      <a href="#horrors">Horrors</a>
       <a href="#gear">Equipment</a>
       <a href="#media">Media</a>
     </nav>
@@ -58,7 +72,7 @@
     <div class="pitch">
       <div class="eyebrow"><span class="dash"></span>First-person extraction horror</div>
       <h1 id="title"><img src="media/title.svg" width="552" height="256" alt="Dead Current"></h1>
-      <p id="pitch-line">Scavenge the floodplain. Outrun the Hollows.<br>Get out before the second siren.</p>
+      <p id="pitch-line">Scavenge the floodplain. Outrun the Horrors.<br>Get out before the second siren.</p>
       <div class="hero-buttons">
         <button class="btn pink trailer" data-trailer><svg><use href="#play"/></svg>Watch trailer<span>00:30</span></button>
         <a class="btn outline" href="#game">Explore game <svg class="down"><use href="#arrow"/></svg></a>
@@ -105,7 +119,7 @@
           <p class="big">At 02:10 the night operator at North Relay took a call from himself.</p>
           <blockquote>“Get everyone off the ground floor. You’ve got eight minutes.”</blockquote>
           <p>He spent seven of them ringing doorbells.</p>
-          <p>The street split open. Sea water poured through from a city on the other side. The Hollows came in with the tide.</p>
+          <p>The street split open. Sea water poured through from a city on the other side. The Horrors came in with the tide.</p>
           <p>Forty-one years later, the current leaking through the tears powers everything from the flood pumps to a raider’s pulse frame. Close the Rip and the lights go out. Leave it open and listen to what’s coming through.</p>
           <button class="text-link" id="read-log">Read the relay log <svg><use href="#arrow"/></svg></button>
         </div>
@@ -147,16 +161,20 @@
       </div>
     </div>
   </section>
-  <section class="dark pad beasts" id="hollows">
+  <section class="dark pad beasts" id="horrors">
+    <span id="hollows" aria-hidden="true"></span>
     <div class="inner">
-      <div class="section-no">04 &nbsp; / &nbsp; Witness accounts</div>
-      <h2>The Hollows</h2>
-      <div class="switch" id="reports" role="group" aria-label="Select a witness account"></div>
+      <div class="section-no">04 &nbsp; / &nbsp; Field guide</div>
+      <div class="guide-title"><h2>The Horrors</h2>
+        <p>The Watch calls them Horrors. At Tide Chapel, Sister Sable calls them the <em>Throughborn</em> and sets a place for each one. The first four entries belong to a single species, the Hollow.</p>
+      </div>
+      <div class="switch" id="reports" role="group" aria-label="Identify a Horror"></div>
       <div class="account">
-        <div id="transcript" aria-live="polite"></div>
+        <button class="enlarge" id="drawing" data-shot="art0" aria-label="Enlarge Rasp concept art"><img src="media/figures/hollow.webp" alt="Rasp concept art" loading="lazy"><svg><use href="#expand"/></svg></button>
         <div class="tape">
-          <button class="enlarge" id="creature" data-shot="live0" aria-label="Enlarge the creature"><img src="media/stills/live0.webp" loading="lazy" alt="Rasp"><svg><use href="#expand"/></svg></button>
+          <div id="transcript" aria-live="polite"></div>
           <div id="calls"></div>
+          <button class="enlarge" id="creature" data-shot="live0" aria-label="Enlarge the creature"><img src="media/stills/live0.webp" loading="lazy" alt="Rasp"><svg><use href="#expand"/></svg></button>
         </div>
       </div>
     </div>
@@ -190,9 +208,9 @@
           <a class="btn pink" href="play/index.html">Play demo <svg><use href="#up-right"/></svg></a>
         </div>
         <div class="faq">
-          <details><summary>What’s in the demo?</summary><p>Both districts at dusk or in blackout, five contracts, three traders, a persistent local stash and solo raids against rival scavengers, militia and Hollows. Shared raids, player trading and proximity voice are native features.</p></details>
-          <details><summary>Where do I start?</summary><p>Meet Mara and accept <em>Dead air</em>. Pack your gear at the safehouse, select Kestrel and go to Relay 09. Recover the recording, extract and take it back to her.</p></details>
-          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 42 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
+          <details><summary>What’s in the demo?</summary><p>Both districts at dusk or in blackout, five contracts, three traders, a persistent local stash and solo raids against rival scavengers, militia and Horrors. Shared raids, player trading and proximity voice are native features.</p></details>
+          <details><summary>Where do I start?</summary><p>Choose one of five raiders with <em>R</em> at the safehouse. Hold <em>T</em> in a raid to call out. Anyone nearby can hear you. Meet Mara and accept <em>Dead air</em>. Pack your gear at the safehouse, select Kestrel and go to Relay 09. Recover the recording, extract and take it back to her.</p></details>
+          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 53 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
           <details><summary>Where is my progress saved?</summary><p>The solo preview saves to this browser when local storage is available. It’s separate from your native profile. Closing the game during a raid forfeits carried gear. Development saves may reset as the game changes.</p></details>
         </div>
       </div>

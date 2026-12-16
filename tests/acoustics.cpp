@@ -146,11 +146,15 @@ void hits(Mixer &m) {
     CHECK(!has(Kind::Contact));
     g.events.clear();
     m.impactsFor(g,ear,0);
-    CHECK(has(Kind::Contact)==1);
+    CHECK(has(Kind::Contact)==1 && !has(Kind::Spurt));
+    s.kind=Fx::Blood;
+    g.effects={s};m.impactsFor(g,ear,0);
+    CHECK(has(Kind::Spurt)==1);
+    m.voices={};
     s.kind=Fx::Fall;
     s.body.faction=2;
     g.effects={s};m.impactsFor(g,ear,0);
-    CHECK(has(Kind::Collapse)==1);
+    CHECK(has(Kind::Collapse)==1 && has(Kind::Spurt)==1);
     s.body.faction=1;g.effects={s};m.impactsFor(g,ear,0);
     CHECK(has(Kind::Fall)==1);
     g.effects.clear();

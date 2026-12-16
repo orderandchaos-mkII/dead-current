@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -38,6 +39,7 @@ void itemDelay(int district) {
     CHECK(g.command(0,{A::Deploy}));
     g.a[0].pos=world(g.bits).sites[28];
     CHECK(g.command(0,{A::Inspect,28}));
+    finishSearch(g);
     CHECK(host.refresh(g,0));
     auto initial=host.contents;
     auto motion=host.motion(g,0);
@@ -97,6 +99,7 @@ void fullRaid() {
     g.time=100;
     for(auto &b:g.beacons) b={{0,1},150,Flare};
     for(auto &q:g.bolts) q={{1,2},{3,4},1,1,90,125,0,7,Halo};
+    for(int i=0;i<actors;++i)g.a[i].wound=Bleed(i%3);
     g.loot.resize(lootLimit);
     for(int i=int(world(g.bits).sites.size());i<lootLimit;i++)
         g.loot[i]={{float(i%45),float(i/5)},2};
@@ -118,6 +121,8 @@ void fullRaid() {
     CHECK(!remote.revision && remote.receive(host.contents,replica,0));
     CHECK(remote.observe(motion,sample,replica,0) && remote.ready());
     CHECK(replica.bolts.back().live(100) && replica.beacons.back().until==150);
+    for(int i=0;i<actors;++i)
+        CHECK(g.a[i].faction==replica.a[i].faction && g.a[i].wound==replica.a[i].wound);
     matches(g,replica,0);
     std::cout<<"Worst activity / "<<whole.size<<" bytes complete / "<<motion.size
              <<" bytes motion / "<<host.contents.size<<" bytes on inventory change\n";

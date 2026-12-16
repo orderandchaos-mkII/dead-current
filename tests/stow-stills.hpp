@@ -85,6 +85,7 @@ inline void stowStills(App &app,const string &out) {
     app.update(.001f);
     g.a[0].pos=world(g.bits).sites[28];
     verify(app.dispatch({Action::Inspect,28}));
+    finishSearch(g);
     app.show(Pack);
     verify(app.moveItem(Lumen,back,{P::Store}));
     auto &field=g.loot[28];

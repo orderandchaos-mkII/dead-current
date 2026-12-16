@@ -148,7 +148,6 @@ function plan(world,silt) {
     clearPatch(x,z,1.22,1.22)
   }
   world.crossings=require('./crossings.cjs')(world,silt,helpers)
-  if(caches.length>64)throw Error('Scavenger search mask exceeded')
   // Ground drops follow the numbered search sites and never move them.
   require('./hides.cjs').plan(world,silt,helpers)
   require('./circuit.cjs').plan(world,silt,helpers)

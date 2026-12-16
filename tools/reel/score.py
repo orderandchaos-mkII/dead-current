@@ -6,7 +6,7 @@ from pathlib import Path
 import wave
 import numpy as np
 
-BUILD = Path('build/reel')
+BUILD = Path('captures/local/showreel')
 HZ, SPF = 48000, 2000
 N = 720 * SPF
 rng = np.random.default_rng(931707)

@@ -122,6 +122,15 @@ void App::base() {
     ui.text(left,586,to_string(u.cash)+" CR",16,mint);
     ui.text(left+122,586,kg(kit.weight())+"     /     "+to_string(kit.cargo())+" OF "+
             to_string(kit.capacity())+" CARGO",15,kit.capacity()?white:orange);
+    {
+        float width=std::min(436.f,w*.395f),x=r-width,y=352;
+        ui.rect(x,y,width,83,panelInk,.92f);
+        ui.portrait(dialogue::plate(character()),x+11,y+11,60,60);
+        ui.text(x+84,y+16,"RAIDER   /   R",13,mint);
+        string name=dialogue::names[character()];
+        ui.text(x+84,y+38,name,std::min(24.f,(width-225)/std::max(1.f,ui.measure(name,1))));
+        if(button(r-130,y+20,116,"CHANGE",false,42)) {show(Roster);return;}
+    }
     int j=recommended();
     if (j>=0) {
         auto job=jobs[j];
@@ -250,7 +259,8 @@ void App::map() {
       alive ? "The raid continues while you read the map." :
       game.night ? "Blackout. Use a torch, night vision or a flare." :
       "Dusk. Rain and low visibility across the district.";
-    ui.portrait(3,x+9,542,60,60);
+    ui.portrait(dialogue::plate(character()),x+9,542,60,60);
+    if(!alive && mx>=x && mx<x+77 && my>=533 && my<611 && click)show(Roster);
     ui.text(x+83,545,kg(g.weight())+"      /      "+to_string(g.capacity()-g.cargo())+" FREE CARGO SLOTS",14,mint);
     ui.text(x+83,574,line,std::min(15.f,(w-97)/std::max(.01f,ui.measure(line,1))),gray);
 }

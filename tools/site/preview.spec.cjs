@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const path=require('node:path');
 const fs=require('node:fs');
 const root=path.resolve(__dirname,'../../docs');
-const results=path.resolve(__dirname,'../../build/site-test');
+const results=path.resolve(__dirname,'../../captures/local/site');
 const base='https://preview.test/dead-channel/';
 const problems=new WeakMap();
 test.beforeEach(async ({page})=>{
@@ -77,7 +77,25 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#model')).toBeVisible();
   await page.locator('#roster button').nth(3).click();
   await expect(page.locator('#toModel')).toBeHidden();
+  await page.locator('#groups button').nth(1).click();
+  for(let i=0;i<5;i++) {
+    await page.locator('#roster button').nth(i).click();
+    await expect(page.locator('.say button')).toHaveCount(3);
+    await page.locator('.say button').nth(i%3).click();
+    await expect(page.locator('.say button').nth(i%3)).toHaveAttribute('aria-pressed','true');
+  }
+  await expect(page.locator('#reports button')).toHaveCount(6);
+  for(let i=0;i<6;i++) {
+    await page.locator('#reports button').nth(i).click();
+    await expect(page.locator('#calls button')).toHaveCount(i<4?2:0);
+    await expect(page.locator('#drawing img')).toHaveAttribute('src','media/figures/'+['hollow','venin','halo','canker','choir','undertide'][i]+'.webp');
+  }
   await page.locator('#reports button').nth(1).click();
+  await page.locator('#drawing').click();
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/figures/venin.webp');
+  await page.keyboard.press('Escape');
+  await page.locator('#reports').evaluate(el=>el.scrollIntoView({block:'start'}));
+  await shot(page,'guide');
   await page.locator('#calls button').last().click();
   await page.locator('#reports button').last().click();
   await expect(page.locator('#calls button')).toHaveCount(0);
@@ -137,6 +155,12 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
     });
     await expect(page.locator('#game')).toBeVisible();
   };
+  await page.keyboard.press('r');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('2');
+  await page.waitForTimeout(400);
+  await shot(page,'raiders');
+  await page.keyboard.press('Enter');
   await shape(760,880);
   await page.keyboard.press('Tab');
   await page.waitForTimeout(420);
@@ -152,6 +176,11 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await page.waitForTimeout(750);
   await expect(page.locator('#game')).toBeVisible();
   await shot(page,'silt-raid');
+  await page.keyboard.down('t');
+  await page.keyboard.press('2');
+  await page.waitForTimeout(400);
+  await shot(page,'speak');
+  await page.keyboard.up('t');
   await shape(1220,565);
   await page.keyboard.down('w');
   await page.waitForTimeout(540);
@@ -186,4 +215,34 @@ test('local preview opens offline and accepts a click after resize',async({page}
   await page.keyboard.press('Escape');
   await expect(page.locator('#controls')).toBeHidden();
   await expect(page.locator('#game')).toBeFocused();
+});
+
+test('Social cards use the site title and original district art', async ({page})=>{
+  await page.setViewportSize({width:1200,height:630});
+  fs.mkdirSync(results,{recursive:true});
+  for (const [play,key,art,ribbon] of [
+    [false,'floodplain','floodline','First-person extraction horror'],
+    [true,'solo-raid','vespers','Play the solo preview']
+  ]) {
+    const html=fs.readFileSync(path.join(root,play?'play':'','index.html'),'utf8');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('property="og:image" content="https://orderandchaos-mkii.github.io/dead-channel/media/'+key+'.jpg"');
+    // Rebuild the share artwork with the same CSS fonts and vector lettering
+    // as the site. Only the two exported JPEGs ship to Pages.
+    await page.setContent(`<!doctype html><html lang="en"><head><base href="${base}">
+      <link rel="stylesheet" href="style.css"><style>
+      body{margin:0;width:1200px;height:630px;overflow:hidden;background:
+        linear-gradient(90deg,#050810f7 0%,#080d17b3 29%,#080d1700 64%),
+        url(media/${art}.webp) 50% 45%/cover}
+      main{position:absolute;left:68px;top:155px}
+      #brand{display:block;width:580px}
+      aside{font:700 22px/1 var(--mono);letter-spacing:.09em;display:flex;align-items:center;
+        gap:17px;text-transform:uppercase;color:var(--mint);margin:31px 0 0 8px}
+      aside:before{content:"";width:44px;height:5px;background:var(--hot)}
+      </style></head><body><main><img id="brand" src="media/title.svg" alt="Dead Current">
+      <aside>${ribbon}</aside></main></body></html>`);
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.locator('#brand').evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
+    await page.screenshot({path:path.join(results,key+'.jpg'),quality:92});
+  }
 });

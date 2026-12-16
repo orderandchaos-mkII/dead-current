@@ -55,10 +55,11 @@ struct Snapshot {
     array<Actor, actors> a{};
     Bag inspected{};
     Pockets carried, inspectedPacks;
-    array<uint8_t, 24> occupied{};
+    array<uint8_t, 24> occupied{}, searched{};
     uint8_t count = 0;
     array<Vec, lootLimit> pos{};
     array<uint8_t, lootLimit> kind{}, outfit{};
+    array<Find, lootLimit> shown{};
 };
 Packet encodeStrike(const Strike &s);
 bool decodeStrike(Packet m, Strike &out);

@@ -30,11 +30,19 @@ array<Cue,programs> catalog() {
         entries[calls+i]={name+"-call",{"body","contact","uncanny"},Sound(int(Sound::BreathRasp)+i),0};
         entries[warnings+i]={name+"-warning",{"body","contact","uncanny"},Sound(int(Sound::RushTell)+i),0};
         entries[claws+i]={name+"-stride",{"mass","scrape","joints"},Sound::Scrape,i};
+        entries[challenge+i]={name+"-challenge",{"throat","rattle","harmonic"},Sound::Scrape,4+i};
+        entries[listen+i]={name+"-listen",{"intake","cartilage","tick"},Sound::Scrape,8+i};
+        entries[launch+i]={name+"-release",{"air","snap","tail"},Sound::Scrape,12+i};
     }
     entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
     entries[latch]={"relay-door",{"latch","hinge","frame"},Sound::Door,0};
     entries[fatigue]={"breath",{"inhale","exhale","mask"},Sound::Breath,0};
     entries[stormCloud]={"thunder",{"crack","body","distant"},Sound::Thunder,0};
+    entries[search]={"rummage",{"fabric","fastener","contents"},Sound::Clink,1};
+    entries[landing]={"hollow-rasp-land",{"weight","claws","shell"},Sound::Scrape,16};
+    entries[chorus]={"choir-note",{"throat","breath","overtone"},Sound::Choir,0};
+    entries[tide]={"undertide-rise",{"tank","chain","undertow"},Sound::Undertide,0};
+    entries[breach]={"undertide-breach",{"shell","surge","howl"},Sound::Undertide,1};
     return entries;
 }
 constexpr uint32_t magic=0x32424344; // DCB2. Local build cache, signed 16-bit PCM and a trailing CRC.
@@ -51,6 +59,7 @@ template <class T> bool get(std::istream &in, T &x) {
     return bool(in.read(reinterpret_cast<char *>(&x),sizeof(x)));
 }
 bool duration(int patch,size_t n) {
+    if(patch==tide) return n==3*rate;
     if(patch>=warnings && patch<claws) return n==size_t(tellTicks[patch-warnings]*rate/60);
     return n>=rate/20 && n<=size_t(rate)*(patch==stormCloud?6:patch>=calls&&patch<warnings?3:2);
 }
@@ -63,10 +72,12 @@ const Cue &describe(int patch) {
 int program(Sound kind,int tone,Floor surface) {
     if(kind==Sound::Step && surface<=Timber) return clamp(tone,0,gaits-1)*surfaces+int(surface);
     if(kind==Sound::Pulse) return reports+clamp(tone,0,3);
-    if(kind==Sound::Scrape) return claws+clamp(tone,0,forms-1);
+    if(kind==Sound::Scrape) return tone>=4 && tone<=16 ? challenge+tone-4 : claws+clamp(tone,0,forms-1);
+    if(kind==Sound::Choir) return chorus;
+    if(kind==Sound::Undertide) return tone==1 ? breach:tide;
     if(kind>=Sound::RushTell && kind<=Sound::BileTell) return warnings+int(kind)-int(Sound::RushTell);
     if(kind>=Sound::BreathRasp && kind<=Sound::BreathCanker) return calls+int(kind)-int(Sound::BreathRasp);
-    if(kind==Sound::Clink) return gear;
+    if(kind==Sound::Clink) return tone==1 ? search : gear;
     if(kind==Sound::Door) return latch;
     if(kind==Sound::Breath) return fatigue;
     if(kind==Sound::Thunder) return stormCloud;
@@ -83,6 +94,7 @@ Layers render(int patch,int take) {
     if(patch<calls) return pulse(cue.tone,take);
     if(patch<claws) return hollow((patch-calls)%forms,patch>=warnings,take);
     if(patch==stormCloud) return storm(take);
+    if(patch>=challenge) return creature(patch,take);
     return texture(cue.kind,cue.tone,take);
 }
 vector<float> combine(const Layers &parts) {

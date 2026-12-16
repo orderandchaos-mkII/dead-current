@@ -44,8 +44,8 @@ The [generator and checker](../../../tools/rig-reference.py) use the Python stan
 To try a change in a separate file, pass an output path. Running the generator without arguments replaces the reference GLB. Keep custom edits in a separate project.
 
 ```sh
-python3 tools/rig-reference.py build/courier-test.glb
-python3 tools/rig-reference.py --check build/courier-test.glb
+python3 tools/rig-reference.py captures/local/blender/courier-test.glb
+python3 tools/rig-reference.py --check captures/local/blender/courier-test.glb
 ```
 
 The checker expects this generator’s layout. The GLB is an interchange asset. Native motion data is built separately from the fitted outfits.

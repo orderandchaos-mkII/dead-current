@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "audio.hpp"
 #include "net.hpp"
 #include <chrono>
@@ -98,6 +99,7 @@ static void walkAndLoot() {
     go({0, 50});
     go(sites[0]);
     CHECK(g.command(0, {Op::Inspect, 0}));
+    finishSearch(g,0);
     CHECK(g.command(0, {Op::Take, Recording}));
     CHECK(p.gear.count(Recording));
     go({0, 50});
@@ -144,6 +146,7 @@ static void settlement() {
         if (m.district != 0) continue;
         g.a[0].pos = sites[m.site];
         CHECK(g.command(0, {Op::Inspect, m.site}));
+        finishSearch(g,0);
         CHECK(g.command(0, {Op::Take, m.item}));
     }
     g.a[0].pos = exits[2];
@@ -174,6 +177,7 @@ static void ownership() {
     for (int i = 0; i < 2; i++) {
         g.a[i].pos = sites[0];
         CHECK(g.command(i, {Op::Inspect, 0}));
+        finishSearch(g,i);
     }
     CHECK(g.command(0, {Op::Take, Recording}));
     CHECK(!g.command(1, {Op::Take, Recording}));
@@ -333,6 +337,7 @@ static void packets() {
     deploy(g, 6, true);
     g.a[0].pos = sites[0];
     g.command(0, {Op::Inspect, 0});
+    finishSearch(g,0);
     auto m = encodeSnapshot(g, 0);
     CHECK(m.size < 1100);
     Snapshot snap;
@@ -441,6 +446,7 @@ static void hauntings() {
     deploy(g);
     g.a[0].pos = sites[0];
     CHECK(g.command(0, {Op::Inspect, 0}));
+    finishSearch(g,0);
     CHECK(g.command(0, {Op::Take, Recording}));
     g.step();
     CHECK(g.time == g.haunt.choirAt && g.events.back().kind == Sound::Choir);
@@ -485,7 +491,8 @@ static void hauntings() {
     CHECK(mimic.bots[7].interval == 18);
     auto before = beast.pos;
     advance(mimic, 54);
-    CHECK(dist(before, beast.pos) == 0);
+    CHECK(dist(before, beast.pos) > .15f);
+    CHECK(dist(beast.pos,mimic.a[0].pos)<dist(before,mimic.a[0].pos));
     CHECK(std::count_if(mimic.events.begin(), mimic.events.end(),
                         [](Event e) { return e.kind == Sound::Answer; }) == 3);
 }

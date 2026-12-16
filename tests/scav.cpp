@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -116,7 +117,7 @@ static void trips(int district, unsigned seed) {
     for (int i : {28, 29}) CHECK(g.loot[i].bag == before[i].bag);
     for (auto &job : jobs) CHECK(g.loot[job.site].bag == before[job.site].bag);
     g.reset();
-    for (auto &s : g.scavs) CHECK(!s.taken && !s.escaped && !s.visited && s.path.empty());
+    for (auto &s : g.scavs) CHECK(!s.taken && !s.escaped && s.visited.none() && s.path.empty());
 }
 
 static void livePacing(int district) {
@@ -130,7 +131,9 @@ static void livePacing(int district) {
         for (int t = 1; t <= limit / 2 && g.live(); t++) {
             g.step();
             if (t == 15 * 60) CHECK(g.a[0].hp == 100);
-            if (t == 120 * 60)
+            // An early extraction is still an extraction if the stationary
+            // player subsequently dies before the two-minute sample.
+            if (t == 120 * 60 || (!g.live() && t < 120*60))
                 early += std::any_of(g.scavs.begin(), g.scavs.end(), [](auto &s) { return s.escaped; });
         }
         if (g.time == limit / 2)
@@ -152,6 +155,13 @@ static void sharedLoot(int district, bool playerFirst) {
     bag[Pearl] = bag[Motor] = 1;
     CHECK(bag.arrange());
     const auto all = inventory(g);
+    if (playerFirst) {
+        g.a[0].pos=g.loot[16].pos;
+        CHECK(g.command(0,{Op::Inspect,16}));
+        finishSearch(g);
+        CHECK(g.command(0,{Op::Close}));
+        g.a[0].pos={-80,80};
+    }
     while (!s.waitUntil && g.time < 2400) g.step();
     CHECK(s.site == 16 && s.waitUntil > g.time && g.a[id].pose == 1 && !s.taken);
     CHECK((g.a[id].look & scavSearch) != 0);
@@ -167,7 +177,12 @@ static void sharedLoot(int district, bool playerFirst) {
     g.step();
     CHECK(!bag[Pearl] && bag[Motor] && bag.validLayout());
     CHECK(s.gear.count(Pearl) == !playerFirst && g.p[0].gear.count(Pearl) == playerFirst);
-    for (int i = 0; i < 60; i++) g.step();
+    // The player's clink interrupts the search for 80 ticks. An
+    // unopposed runner checks the next object for a full search interval.
+    if (playerFirst) {
+        CHECK(s.waitUntil==0 && s.listenUntil>g.time && !(g.a[id].look&scavSearch));
+    } else CHECK(s.waitUntil==g.time+searchTicks(0));
+    for (int i=0;i<searchTicks(0)+86;++i) g.step();
     CHECK(s.taken == !playerFirst && !s.gear.count(Motor) && inventory(g) == all);
     CHECK(!(g.a[id].look&scavSearch));
     auto carried = s.gear.contents();
@@ -181,6 +196,7 @@ static void sharedLoot(int district, bool playerFirst) {
     CHECK(g.loot.size() == prior + 1 && g.p[0].kills == 1);
     g.a[0].pos = g.loot.back().pos;
     CHECK(g.command(0, {Op::Inspect, int(prior)}));
+    finishSearch(g);
     Snapshot snap;
     CHECK(decodeSnapshot(encodeSnapshot(g, 0), snap) && withBuilds(snap.inspected,snap.inspectedPacks)==carried);
 }

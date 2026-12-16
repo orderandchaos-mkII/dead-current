@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <sstream>
@@ -132,10 +133,13 @@ void multiplayer() {
         CHECK(g.command(i,{Op::Deploy}));
         g.a[i].pos=sites[28];
         CHECK(g.command(i,{Op::Inspect,28}));
+        finishSearch(g,i);
     }
     CHECK(!g.carried[0].empty() && u.packed.empty() && std::abs(kg-g.p[0].gear.weight())<.001f);
     CHECK(move(g,Survey,hold(),store));
     CHECK(g.loot[28].bag[Survey]==2 && g.carried[0].empty());
+    CHECK(g.p[1].searchUntil && g.visiblePacks(1).empty());
+    finishSearch(g,1);
     Snapshot s;
     auto wire = encodeSnapshot(g,1);
     CHECK(decodeSnapshot(wire,s));
@@ -153,10 +157,12 @@ void multiplayer() {
     int pile=int(g.loot.size())-1;
     CHECK(g.loot[pile].type==2 && g.loot[pile].packs.valid(g.loot[pile].bag));
     CHECK(g.command(0,{Op::Inspect,pile}));
+    finishSearch(g,0);
     CHECK(move(g,Survey,store,hold(),true));
     CHECK(g.command(0,{Op::Abandon}));
     CHECK(g.loot.back().packs.valid(g.loot.back().bag) && !g.loot.back().packs.empty());
     CHECK(g.command(1,{Op::Inspect,int(g.loot.size())-1}));
+    finishSearch(g,1);
     CHECK(move(g,Survey,store,hold(),true,1));
     g.settle(1,true);
     auto &v=g.user[1];
@@ -176,6 +182,7 @@ void contractsAndBadGrids() {
     CHECK(g.command(0,{Op::Accept,0,0}) && g.command(0,{Op::Deploy}));
     g.a[0].pos=sites[0];
     CHECK(g.command(0,{Op::Inspect,0}));
+    finishSearch(g,0);
     CHECK(move(g,Recording,store,inCarry(0,1)));
     CHECK(!move(g,Recording,inCarry(0,2),store));
     g.settle(0,true);

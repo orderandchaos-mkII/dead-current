@@ -1,6 +1,7 @@
 #pragma once
 #include "game.hpp"
 #include "weather.hpp"
+#include "dialogue.hpp"
 #include "rooms.hpp"
 #include <SDL3/SDL.h>
 #include <opus.h>
@@ -22,6 +23,9 @@ struct Mixer {
         int lag = 0, offset = 0;
         array<float, 32> history{};
         int owner = -1;
+        Vocal vocal{};
+        int performer=-1, fade=0;
+        float reach=0;
         float shadow=0;
         bool background = false, presence = false, reflection = false;
         // Calls and attack wind-ups follow the listener through a turn.
@@ -38,6 +42,12 @@ struct Mixer {
     array<vector<float>, firstStep + int(Timber) + 1> bank;
     vector<float> phoneRing, coatDrop;
     array<vector<float>, 36> speech;
+    array<Vocal,clients> microphone{};
+    array<vector<float>,std::size(dialogue::takes)> lines;
+    bool readLines(const string &path);
+    void line(const Event &e,const Actor &ear,int id,WorldState bits);
+    void monitor(int role,int cue,Cover cover);
+    void followCast(const Game &game,bool inRaid);
     array<int, clients> nextSpeech{};
     RoomTail reverb;
     foley::Weather weather;
@@ -58,12 +68,13 @@ struct Mixer {
         return float(seed >> 8) / 8388608 - 1;
     }
     void play(const vector<float> &sample, Path path, float volume, float speed = 1,
-              int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false);
+              int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false,
+              const Event *spoken = nullptr);
     void sound(Event e, const Actor &ear, int id, WorldState bits);
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits);
     void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits);
-    void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm);
+    void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover=Cover::Open);
     void mix(float *dst, int frames);
 };
 struct Audio {
@@ -76,7 +87,7 @@ struct Audio {
     void start();
     bool capture(bool on);
     int encode(unsigned char *packet);
-    void receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size);
+    void receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size,Cover cover=Cover::Open);
     void lock() {
         if (out)
             SDL_LockAudioStream(out);

@@ -77,7 +77,7 @@ void shouts() {
         g.bots[enemy+j].post=j==2 ? 1 : 0;
     }
     for (int i=0;i<6;i++) g.perceive(enemy);
-    CHECK(heard(g,Sound::Alert));
+    CHECK(heard(g,Sound::Dialogue));
     auto &mate=g.bots[enemy+1];
     CHECK(b.target==0 && mate.target==-1 && mate.alert && dist(mate.goal,g.a[0].pos)<.01f);
     CHECK(!g.bots[enemy+2].alert && !g.bots[enemy+3].alert);

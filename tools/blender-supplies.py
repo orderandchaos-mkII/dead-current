@@ -1,7 +1,7 @@
 """Author and print evasion supplies or energy collectibles in a clean offline Blender session.
 
 blender -b --factory-startup --python-exit-code 1 -P tools/blender-supplies.py -- \
-  --output assets/escape-items.bin.gz --proof build/supplies.png
+  --output assets/escape-items.bin.gz --proof captures/local/blender/supplies.png
 
 Add --ammo and use --output build/energy-items.bin.gz to print the three
 energy collectibles. Run the local C++ atlas packer to assemble both sets.

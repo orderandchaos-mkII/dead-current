@@ -20,7 +20,7 @@ CLIPS = [('Idle', 1, 1), ('Walk', 97, 2), ('Crouch', 157, 1), ('Search', 217, 1)
 FPS = 30
 ROOT_NAME = 'DC  /  Deform'
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output', type=Path, default=ROOT / 'build/Dead Current - Characters.blend')
+parser.add_argument('--output', type=Path, default=ROOT / 'captures/local/blender/Dead Current - Characters.blend')
 parser.add_argument('--verify', action='store_true')
 parser.add_argument('--render', type=Path)
 parser.add_argument('--preview', action='store_true',help='Test the layout with just the candidate and static meshes')

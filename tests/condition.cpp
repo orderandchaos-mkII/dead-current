@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <random>
@@ -19,7 +20,7 @@ string bytes(const Profile &u) {
 }
 void roundTrip(Profile &u) {
     string before=bytes(u);
-    CHECK(before.substr(0,4)=="DC11");
+    CHECK(before.substr(0,4)=="DC13");
     std::istringstream in(before);
     Profile restored;
     CHECK(readProfile(in,restored) && bytes(restored)==before);
@@ -101,6 +102,7 @@ void corpseAndMarket() {
     CHECK(pile.packs.lossAt(key(Shell,0))==14 && pile.packs.lossAt(key(Shell,1))==100);
     CHECK(pile.packs.lossAt(key(Shell,2))==58);
     CHECK(g.command(1,{Action::Inspect,site}));
+    finishSearch(g,1);
     Snapshot snap;
     CHECK(decodeSnapshot(encodeSnapshot(g,1),snap));
     CHECK(snap.inspectedPacks.damage==pile.packs.damage);
@@ -112,6 +114,7 @@ void corpseAndMarket() {
     CHECK(move(g,Shell,cell(0),{P::Ground},false,1));
     CHECK(g.loot.back().packs.lossAt(key(Shell,0))==14);
     CHECK(g.command(1,{Action::Inspect,int(g.loot.size())-1}));
+    finishSearch(g,1);
     CHECK(move(g,Shell,stock,cell(0),false,1));
     g.settle(1,true);
     auto &u=g.user[1];

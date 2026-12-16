@@ -47,11 +47,15 @@ constexpr bool medical(int k) { return k == Patch || k == Antiserum || (k >= Ban
 constexpr bool isFrame(int k) { return k >= Lumen && k <= Kite; }
 constexpr bool isArmour(int k) { return k >= Shell && k <= Carapace; }
 constexpr bool isPack(int k) { return k >= Satchel && k <= Hauler; }
+constexpr bool holdsItems(int k) { return isPack(k) || k == Webbing; }
 constexpr bool isModule(int k) { return (k >= Prism && k <= Glass) || (k >= Torch && k <= Liner); }
 constexpr bool isGear(int k) { return k >= Satchel && k <= Kite; }
+// The rig is a single six-wide strip. Flat salvage and modules can be
+// packed manually. Only supplies and energy go there on quick transfer.
+constexpr bool fitsRig(int k) { return isItem(k) && !isGear(k); }
 constexpr bool sold(int k) { return (isAmmo(k) || usable(k) || isModule(k) || isGear(k)) && k != Satchel && k != Kite; }
 constexpr int cargoSize(Item k) {
-    return k == Satchel ? 6 : k == Courier ? 12 : k == Survey ? 18 : k == Hauler ? maxCargo : 0;
+    return k == Webbing ? rigCount : k == Satchel ? 6 : k == Courier ? 12 : k == Survey ? 18 : k == Hauler ? maxCargo : 0;
 }
 constexpr int guard(Item k) {
     return k == Shell ? 37 : k == Visor ? 59 : k == Weave ? 18 : k == Carapace ? 28 : k == Liner ? 6 : 0;
@@ -75,7 +79,7 @@ inline constexpr Definition items[] = {
     {"Motor", 6, 130, -1, "Heavy pump salvage"},
     {"Tape", .4f, 35, -1, "Waterproof repair tape"},
     {"Circuit", .8f, 80, -1, "Switchboard salvage"},
-    {"Amber", .2f, 310, -1, "Rare resin from the Hollow"},
+    {"Amber", .2f, 310, -1, "Rare resin shed by Hollows"},
     {"Pearl", .1f, 620, -1, "A small, cold heartbeat"},
     {"Recording", 1, 100, -1, "Dead air / extract to deliver"},
     {"Sample", 3, 220, -1, "Milk teeth / extract to deliver"},
@@ -112,7 +116,7 @@ inline constexpr Definition items[] = {
     {"Cassette", .2f, 58, -1, "Pirate radio master tape"},
     {"Coil", 1.4f, 95, -1, "Relay induction coil"},
     {"Salt idol", .6f, 450, -1, "Carved before the flood"},
-    {"Antiserum", .15f, 49, -1, "Clears Hollow venom"},
+    {"Antiserum", .15f, 49, -1, "Clears Venin poison"},
     {"Fog capsule", .34f, 42, -1, "Breaks sight in a dense cloud"},
     {"Echo lure", .24f, 29, -1, "Repeats a stolen voice"},
     {"Flare bulb", .22f, 53, -1, "Briefly dazzles nearby pursuers"},
@@ -318,7 +322,7 @@ struct Pockets : KitIndex {
         return (uint32_t(k - Satchel + 1) << 16) | copy;
     }
     static constexpr Item stockType(uint32_t key) {
-        return (key >> 16) >= 1 && (key >> 16) <= Hauler-Satchel+1 ? Item(Satchel-1+(key>>16)) : None;
+        return (key >> 16) >= 1 && (key >> 16) <= Webbing-Satchel+1 ? Item(Satchel-1+(key>>16)) : None;
     }
     std::map<uint32_t,Pocket> nodes;
     std::map<uint32_t,uint8_t> damage;
@@ -344,7 +348,7 @@ struct Pockets : KitIndex {
     void rename(uint32_t src, uint32_t dst);
     void detach(uint32_t key, Pockets &out);
     void attach(uint32_t key, Pockets &branch, Item k);
-    void fold(Loadout &gear, Pockets &branch);
+    void fold(Loadout &gear, Pockets &branch, int slot = Backpack);
     void unfold(Loadout &gear, Pockets &branch);
     bool contains(Item item) const {
         for (const auto &n:nodes)
@@ -374,12 +378,17 @@ inline constexpr Mission jobs[] = {
 inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
 static_assert(jobCount <= 8);
 inline constexpr const char *traders[] = {"Mara", "Vale", "Ion"};
+constexpr int searchMastery=6000, raidSearchCredit=25;
+constexpr int searchTicks(float discoveries) {
+    return 132-int(std::clamp(discoveries,0.f,float(searchMastery))*57/searchMastery+.5f);
+}
+constexpr int raiderCount=5;
 struct ProfileData {
     int cash = 200, runs = 0, done = 0;
-    uint8_t accepted = 0, secured = 0;
+    uint8_t accepted = 0, secured = 0, raider = 0;
     Bag stash{};
     Loadout gear{};
-    std::array<float, 3> xp{};
+    std::array<float, 4> xp{};
 };
 struct Profile : ProfileData {
     Pockets stored, packed;
@@ -391,7 +400,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Count
 };
 const char *explain(Problem error);
 } // namespace dc

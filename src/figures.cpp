@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "human-pose.hpp"
 
 // The standalone bind exporter records the start of each garment or rigid
 // fitting. All tags disappear in the game and static LOD builds.
@@ -659,7 +660,7 @@ struct Figure {
     // The split centre front travels with the leg. The back seam has identical
     // positions on both sides, so the tails can move without a gap at the spine.
     V3 greatcoat(V3 hip, V3 belt, V3 knee, V3 foot, float width, float side, Color fabric, bool low,
-                 bool warden, float drift) {
+                 bool warden, float drift, bool cautious) {
         constexpr int segments = 12, rows = 7;
         constexpr float path[segments + 1] = {0,     .12f,  .335f,  .526f,  .788f, 1.16f, 1.54f,
                                               1.87f, 2.14f, 2.407f, 2.681f, 2.93f, pi};
@@ -700,6 +701,15 @@ struct Figure {
                     y = belt.y - v * .398f + (raised - (belt.y - v * .398f)) * frontLift * towardKnee;
                     z += face * .052f * towardKnee;
                     x += side * face * ease * .046f;
+                } else if (cautious) {
+                    // Ease the coat over the forward knee and draw the hem
+                    // back underneath it. A full crouch would square it off.
+                    float belly=clamp((v-.1f)*2.18f,0.f,1.f);
+                    float lower=clamp((v-.72f)/.28f,0.f,1.f);
+                    float support=std::min(1.f,face*1.78f);
+                    y+=support*belly*(.048f+shiftLeg*(1-lower))-.022f*lower*face;
+                    z+=face*belly*(.074f-.061f*lower);
+                    x+=side*(.037f*face+.02f*s)*belly;
                 } else
                     y += shiftLeg * face * ease;
                 float hem = v * v * v;
@@ -1082,15 +1092,17 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
     // The low nibble describes equipped gear. The next bits are cosmetic.
-    const int outfit = (a.look >> 4) & 3;
-    const bool scav = a.faction == scavFaction, electrician = scav && outfit == 0,
+    const int outfit = patrol ? (a.look >> 4) & 3 : a.costume();
+    const bool scav = a.raider()!=0, electrician = scav && outfit == 0,
                mire = scav && outfit == 1;
     const bool climber = scav && outfit == 2, keeper = scav && outfit == 3;
     const bool constable = patrol && outfit == 1, marsh = patrol && outfit == 2;
     const bool warden = patrol && !constable && !marsh;
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = a.look & 8;
-    const bool low = a.pose == 1, crawl = a.pose == 2;
+    const bool low = a.pose == 1, crawl = a.pose == 2, cautious=a.creeping();
+    const HumanPose pose(a,time,near);
+    const Creep &creep=pose.creep;
     const Color coat = climber       ? Color{.34f, .318f, .734f}
                        : keeper      ? Color{.417f, .671f, .527f}
                        : mire        ? Color{.94f, .567f, .089f}
@@ -1100,18 +1112,8 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
                        : patrol      ? navy
                                      : teal,
                 plate = patrol ? Color{.42f, .36f, .37f} : Color{.24f, .38f, .35f};
-    const float eye = a.eye() - a.jump, width = warden ? .235f : marsh ? .216f : mire ? .191f : .186f;
-    const float walk = std::min(1.f, a.speed * .48f), run = clamp((a.speed - 3.6f) * .38f, 0.f, 1.f);
-    const float phase = time * (crawl ? 5.f : low ? 7.f : 9.f) + (patrol ? 1.6f : 0);
-    const float swing = std::sin(phase) * walk, lift = std::cos(phase) * walk;
-    const float breath = .009f * std::sin(time * 2.8f) + .015f * std::abs(swing);
-    const float tucked = std::min(1.f, a.jump * 3.f);
-    const V3 hip =
-        crawl ? V3{0, .224f, -.766f}
-              : V3{0, (low ? .453f : .9f) - .03f * std::abs(swing), low ? -.295f : -.068f - .05f * run};
-    const V3 neck =
-        crawl ? V3{0, .305f + breath, -.202f} : V3{0, eye - .204f + breath, low ? -.105f : -.034f};
-    const V3 up = unit(sub(neck, hip)), front = cross(X, up);
+    const float width=pose.width, run=pose.run;
+    const V3 hip=pose.hip, neck=pose.neck, up=pose.up, front=pose.front;
     const V3 belt = hip + up * .072f, chest = between(hip, neck, .62f);
     Figure g{*this};
     V3 apron[2]{};
@@ -1120,28 +1122,11 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     // folds out, and the coat tails trail the pelvis when the wearer runs.
     for (float side : {-1.f, 1.f}) {
         const V3 across = X * side;
-        const float step = side * swing, height = std::max(0.f, side * lift);
 #ifdef DC_BIND_OUTFITS
         const V3 socket = author::joint("Thigh", side), knee = author::joint("Shin", side),
                  foot = author::joint("Foot", side);
-        (void)step;
-        (void)height;
-        (void)tucked;
 #else
-        const V3 socket = hip + across * (near && !crawl ? .111f : width * .53f);
-        V3 foot, knee;
-        if (crawl) {
-            foot = {side * (.19f + .054f * step), .104f, -1.55f + .153f * step};
-            knee = {side * (.219f + .14f * height), .126f + .079f * height, -1.142f + .14f * step};
-        } else {
-            foot = {side * (width * .74f + .036f * walk + (near ? .018f : 0.f)),
-                    .104f + height * (low ? .078f : .16f) + tucked * (side > 0 ? .19f : .06f),
-                    side * .053f + step * (low ? .14f : .237f + .074f * run) - tucked * .116f};
-            const V3 d = sub(socket, foot);
-            const float flex = std::sqrt(std::max(.0025f, .418f * .418f - .25f * (d.z * d.z + d.y * d.y)));
-            knee =
-                between(socket, foot, .5f) + unit({0, -d.z, d.y}) * flex + across * (low ? .086f : .018f);
-        }
+        const auto [socket,knee,foot]=pose.leg(side);
 #endif
         const V3 shin = sub(knee, foot);
         if (near && !crawl) {
@@ -1241,7 +1226,7 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
         V3 hem = between(knee, foot, low ? .48f : warden ? .21f : .39f);
         const float drift = .027f * std::sin(time * 3.9f + side) + .086f * run;
         if (near && !crawl) {
-            apron[side > 0] = g.greatcoat(hip, belt, knee, foot, width, side, coat, low, warden, drift);
+            apron[side > 0] = g.greatcoat(hip, belt, knee, foot, width, side, coat, low, warden, drift, cautious);
             continue;
         }
         const V3 seam = belt + front * .163f + across * .008f;
@@ -1499,29 +1484,16 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     }
     // A heavy analogue field unit slung across the body. Keep the elbows
     // tucked in while standing and planted against the ground when crawling.
-    const float pitch = clamp(a.pitch, -.62f, .64f);
+    const float pitch=pose.pitch;
 #ifndef DC_BIND_OUTFITS
-    const V3 aim =
-        crawl ? unit({-.14f, .34f * std::sin(pitch), 1}) : unit({-.74f, std::sin(pitch) - .29f, .56f});
-    const V3 hand = neck + V3{.121f,
-                              crawl  ? -.093f
-                              : near ? (warden ? -.279f : -.253f)
-                                     : -.228f,
-                              crawl ? .294f : .311f};
+    const V3 aim=pose.aim, hand=pose.hand;
 #endif
     for (float side : {-1.f, 1.f}) {
 #ifdef DC_BIND_OUTFITS
         const V3 shoulder = author::joint("UpperArm", side), elbow = author::joint("Forearm", side),
                  glove = author::joint("Hand", side);
 #else
-        const V3 across = X * side;
-        V3 shoulder = neck + up * -.051f + across * width;
-        if (near && !crawl)
-            shoulder = shoulder + up * (side * .018f) + front * (side * -.014f);
-        V3 elbow = crawl
-                       ? V3{side * .33f, .132f, -.052f + side * .049f * swing}
-                       : V3{side * (width + .101f), neck.y - .338f + side * swing * .035f, neck.z + .094f};
-        V3 glove = hand + aim * (side > 0 ? -.035f : .274f) + across * .037f;
+        const auto [shoulder,elbow,glove]=pose.arm(side);
 #endif
         DC_ZONE(Upper, side);
         if (near && !crawl)
@@ -1609,11 +1581,7 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
 
     // A glazed hood or enamel cap for the courier. Patrols use a squat
     // municipal pressure mask with a lifting handle and a single pink slit.
-    const V3 head = near ? V3{electrician ? -.013f
-                              : mire      ? .011f
-                                          : 0,
-                              eye + breath - (warden ? .013f : .007f), crawl ? 0 : .018f}
-                         : V3{0, eye + breath, 0};
+    const V3 head=pose.head;
     const V3 sight = {0, std::sin(pitch * .78f), std::cos(pitch * .78f)};
     const V3 crown = cross(sight, X);
     const float radius = patrol ? .156f : helmet ? .144f : .13f;
@@ -1635,6 +1603,10 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
                : patrol            ? tar
                                    : coat * .72f,
                detail, 2);
+    const size_t headBegin=data.size();
+    const float cs=std::cos(creep.scan), sn=std::sin(creep.scan);
+    auto swivel=[&](V3 v) {return V3{cs*v.x+sn*v.z,v.y,cs*v.z-sn*v.x};};
+    auto turnHead=[&](V3 v) {return head+swivel(sub(v,head));};
     DC_ZONE(Head, 0);
     if (climber || keeper) {
         g.fieldHead(head, sight, crown, neck, up, front, keeper, detail, near);
@@ -1719,6 +1691,7 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     }
 
     DC_ZONE(Head, 0);
+    size_t hoseBegin=data.size();
     if (near && !scav) {
         const V3 valve = mask + crown * -.086f;
         if (!warden) {
@@ -1726,7 +1699,9 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
             for (int i = -2; i <= 2; i++)
                 g.patch(valve + sight * .044f + X * (.013f * i), X * .003f, crown * .026f, canvas);
         }
-        const V3 outlet = warden ? head + X * .138f : valve + sight * .028f;
+        hoseBegin=data.size();
+        V3 outlet = warden ? head + X * .138f : valve + sight * .028f;
+        if (cautious) outlet=turnHead(outlet);
         const V3 plug = warden ? neck + X * .213f + front * .103f : radio + front * .022f;
         const V3 loop = warden ? head + X * .415f + sight * .132f : neck + X * -.094f + Z * .386f;
         V3 point = outlet;
@@ -1743,6 +1718,7 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
             point = next;
         }
     }
+    const size_t hoseEnd=data.size();
     DC_ZONE(Head, 0);
     if (lit) {
         const V3 lamp = mask + X * (radius * .81f) + crown * .082f;
@@ -1757,8 +1733,13 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     for (auto i = start; i < data.size(); ++i) {
         auto &v = data[i];
         v.paint = v.p;
-        const float bend = crawl ? (v.p.z - hip.z) / -hip.z : (v.p.y - hip.y) / (eye - hip.y);
-        v.p.x += a.lean * clamp(bend, 0.f, 1.f);
+        if (cautious && i>=headBegin && (i<hoseBegin || i>=hoseEnd)) {
+            // Rotate the entire mask as a rigid object. The hose was
+            // rebuilt between its moving socket and fixed chest joint.
+            v.p=turnHead(v.p);
+            v.n=swivel(v.n);
+        }
+        v.p.x += a.lean * pose.bend(v.p);
         v.p = origin + rotate(v.p);
         v.n = rotate(v.n);
     }

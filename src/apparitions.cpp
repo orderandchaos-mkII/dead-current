@@ -1,17 +1,24 @@
-#include "sculpt.hpp"
+#include "tissue.hpp"
 namespace dc {
+using namespace tissue;
 namespace {
-constexpr Color voidInk{.023f, .011f, .034f}, oil{.091f, .061f, .124f}, coat{.24f, .241f, .46f},
-    jaw{1.f, .855f, .745f}, brass{.71f, .466f, .31f}, green{.131f, .365f, .293f};
-void singer(Renderer &r, const Room &room, int ticks, bool near) {
+void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze sight) {
     Sculpt s{r};
     const Vec origin = Haunting::choir(room);
     float t = ticks / 60.f;
     float rise = std::min({1.f, t * .92f, (10 - t) * .61f});
     float sink = (rise * rise * (3 - 2 * rise) - 1) * 4.76f;
-    float sway = .061f * std::sin(t * 1.8f);
+    const float aim=sight.yaw(), locked=sight.attention/255.f;
+    const float stab=ticks<420 ? std::exp(-.16f*(ticks%38)) : 0;
+    const float inhale=ticks<420 ? std::max(0.f,1.f-(38-ticks%38)*.084f) : 0.f;
+    const float reach=.5f-.5f*std::cos(t*2.4f)+.34f*stab;
+    float sway=.068f*std::sin(t*1.8f)+.144f*aim;
     auto at = [&](float x, float y, float z) {
-        return V3{origin.x + x + sway * y * .27f, y + sink, origin.z + z};
+        float spine=clamp((y-.22f)*.29f,0.f,1.f);
+        float swing=aim*.34f*spine;
+        return V3{origin.x+x*std::cos(swing)+z*std::sin(swing)+sway*spine,
+                  y+sink+spine*(.047f*inhale-.033f*stab),
+                  origin.z+z*std::cos(swing)-x*std::sin(swing)+spine*(.07f*reach-.045f*inhale)};
     };
     // Tattered, double-breasted storm coat. The rocking belt is shared by
     // the hanging hem, the heavy upper garment and the tape recorder.
@@ -42,8 +49,9 @@ void singer(Renderer &r, const Room &room, int ticks, bool near) {
         s.section(p(.253f, .14f, 0), p(.22f, 1.15f, 0), .073f, .105f, 1, voidInk, 6);
         s.section(p(.253f, .041f, .094f), p(.253f, .18f, .094f), .123f, .08f, 1.89f, oil, 7, 3);
         s.section(p(.253f, .16f, 0), p(.253f, .283f, 0), .119f, .098f, 1, brass * .44f, 6);
-        V3 u = p(.526f, 2.8f, 0), e = p(.748f, 2.235f, .043f + side * sway),
-           w = p(.88f + sway, 1.725f, .081f);
+        const float conduct=clamp((.48f+.39f*side*std::sin(t*2.4f))*(reach+.361f*locked),0.f,1.f);
+        V3 u = p(.526f,2.8f,0), e=p(.748f+.173f*conduct,2.235f+.205f*conduct,.043f+side*sway+.272f*conduct),
+           w=p(.88f+sway,1.725f+.512f*conduct,.081f+.757f*conduct);
         s.section(e, u, .222f, .218f, 1, coat, 7, 3);
         s.section(w, e, .184f, .19f, 1, coat * .78f, 7, 3);
         for (int k = 0; k < 4; k++) {
@@ -54,13 +62,24 @@ void singer(Renderer &r, const Room &room, int ticks, bool near) {
         s.face(u + V3{.12f * side, .105f, .21f}, p(.09f, 2.24f, .4f), p(.32f, 3.234f, .246f),
                {0, .2f, .98f}, coat * .71f);
         r.beam(p(.45f, 3.22f, .197f), p(.05f, 2.22f, .405f), .036f, oil);
-        V3 hand = p(.915f + .061f * std::sin(t * 1.79f + side), 1.015f, .258f);
-        s.section(hand, w, .042f, .079f, .92f, oil, 6, 3);
-        r.organ(hand, {.107f, .125f, .067f}, oil, 0, 6);
-        for (int j = 0; j < 4; ++j) {
-            const V3 knuckle = hand + V3{.058f * (j - 1.5f), -.076f, .02f * j};
-            V3 tip = knuckle + V3{-.058f * side, -.26f - .11f * (j % 3), .08f * std::sin(t * 3 + j)};
-            r.tendon(knuckle, knuckle + V3{side * .111f, -.243f, .02f}, tip, .036f, oil, near ? 6 : 3);
+        const V3 hand=p(.915f+.061f*std::sin(t*1.79f+side),1.116f+1.024f*conduct,.234f+1.28f*conduct);
+        r.anatomy.limb(r.data,Anatomy::Tibia,near,w,hand,{0,0,1},1.25f,1.39f);
+        const auto axis=Sculpt::unit(hand-w);
+        V3 palm=hand+axis*.248f;
+        r.anatomy.limb(r.data,Anatomy::Palm,near,hand,palm,{0,0,1},.148f,.136f);
+        for (int j=0;j<5;++j) {
+            const float finger=(j-2)*.066f;
+            V3 knuckle=palm+V3{finger,0,0};
+            float bend=.53f+.39f*std::sin(t*2.41f+.47f*j+side)-.32f*conduct;
+            V3 joint=knuckle+axis*(.136f+.036f*(2-std::abs(j-2)))+V3{.45f*finger,.06f*bend,.055f*bend};
+            V3 tip=joint+V3{-side*.042f,-.168f+.106f*conduct,.03f+.125f*bend};
+            s.section(knuckle,joint,.035f,.028f,1,brass,5);
+            s.section(joint,tip,.031f,.009f,1,jaw*.71f,5,2);
+            if (near) {
+                V3 flex=joint+V3{.019f*side,.036f,.035f};
+                s.section(knuckle,flex,.014f,.009f,1,{.561f,.174f,.181f},4);
+                s.section(flex,tip,.009f,.006f,1,oil,4);
+            }
         }
         auto pouch = p(.281f, 1.935f, .341f);
         r.box(pouch.x, pouch.y - .192f, pouch.z, .353f, .351f, .184f, brass * .64f);
@@ -71,44 +90,78 @@ void singer(Renderer &r, const Room &room, int ticks, bool near) {
                 r.organ(pouch + V3{sign * .066f, -.049f, .135f}, {.023f, .023f, .01f}, pink, 1, 5);
         }
     }
-    // A cued intake of breath travels from mask to mask. Use precisely the
-    // same 38-tick score as the server so the loudest face mouths that note.
-    for (int k = -3; k <= 3; ++k) {
-        float n = std::abs(k);
-        float pulse = ticks < 420 && Haunting::voice(ticks) == k ? std::exp(-.08f * (ticks % 38)) : 0;
-        float y = 4.24f - .201f * n + .057f * std::sin(t * 2.8f + k) + pulse * .086f;
-        float x = .43f * k + .034f * std::cos(t * 2.1f + k);
-        float radius = k ? .141f : .205f;
-        V3 head = at(x, y, .215f - .017f * n), stem = at(x * .45f, 3.32f - .085f * n, .026f);
-        s.section(collar, stem, .1f, .081f, 1, voidInk, 6);
-        V3 bend = at(x * 1.02f, y - .445f, .066f);
-        s.section(stem, bend, .077f, .064f, 1, oil, 6);
-        s.section(bend, head, .066f, .079f, 1, voidInk, 6);
-        r.organ(head, {radius * 1.08f, radius * 1.95f, radius * .91f}, voidInk, 0, 8);
-        V3 mask = head + V3{0, .04f, radius * .22f};
-        r.organ(mask, {radius, radius * 1.824f, radius * .84f}, jaw, 0, near ? 10 : 7);
-        V3 mouth = mask + V3{0, -radius * .51f, .74f * radius};
-        float breath = .37f + .1f * std::sin(t * 4 + k) + .58f * pulse;
-        r.organ(mouth, {radius * .307f, radius * breath, radius * .247f}, voidInk, 0, 7);
-        r.organ(mouth + V3{0, -.063f * radius, .214f * radius},
-                {radius * .16f, radius * breath * .625f, radius * .047f}, pink * (.445f + pulse), 1, 6);
-        for (float side : {-1.f, 1.f}) {
-            V3 eye = mask + V3{side * radius * .42f, radius * .446f, radius * .674f};
-            r.organ(eye, {radius * .196f, radius * .211f, radius * .18f}, voidInk, 0, 5);
-            r.organ(eye + V3{0, 0, .149f * radius}, {.011f, .014f, .008f}, mint, 1, 5);
+    for (float sign : {-1.f,1.f}) {
+        auto p=[&](float x,float y,float z){return at(sign*x,y,z);};
+        // Waterlogged lapels and the live leads to the tape machine.
+        V3 back=p(.495f,3.201f,.205f), point=p(.132f,2.132f,.474f);
+        s.strip(back,p(.251f,3.116f,.44f),point,p(.314f,2.617f,.529f),{0,0,1},oil);
+        s.face(back,p(.314f,2.617f,.529f),p(.674f,2.847f,.283f),{0,0,1},coat*.56f);
+        r.beam(p(.251f,3.116f,.448f),point,.021f,brass*.53f);
+        if (near) {
+            vessel(s,back,p(.732f,2.381f,.52f),p(.18f,1.131f,.63f),p(.276f,1.94f,.449f),
+                   .022f,.026f,oil,11);
+            for (int q=0;q<4;q++) {
+                float y=2.23f+q*.14f;
+                V3 fastener=p(.125f+.036f*q,y,.467f+.024f*q);
+                r.organ(fastener,{.029f,.033f,.02f},brass,0,5);
+            }
+        }
+    }
+    // The sternum lifts before a note. Gaps between the lapels expose
+    // the red root mass. Each of the seven throats has a different delay.
+    s.section(at(0,2.977f,.31f),at(0,3.28f,.102f),.181f,.31f,.55f,{.422f,.137f,.165f},8);
+    for (int k=-3;k<=3;++k) {
+        const float n=std::abs(k);
+        const float voice=ticks<420 && Haunting::voice(ticks)==k ? std::exp(-.077f*(ticks%38)) : 0;
+        const float prep=ticks<400 && Haunting::voice(ticks+38)==k ? inhale : 0;
+        const float turn=smooth((t-.65f-.127f*n-.044f*k)/.397f);
+        const float swivel=.802f*aim*turn+(.24f-.137f*locked)*std::sin(t*2.39f+.73f*k);
+        const float pitch=clamp(sight.rise(),-.64f,.092f)*turn+.086f*std::sin(t*2.14f+k)+.24f*prep-.17f*voice;
+        const V3 side{std::cos(swivel),0,-std::sin(swivel)};
+        const V3 face{std::sin(swivel)*std::cos(pitch),std::sin(pitch),std::cos(swivel)*std::cos(pitch)};
+        const V3 crown=Sculpt::unit(Sculpt::cross(face,side));
+        const float x=.454f*k+.041f*std::cos(2.46f*t+k);
+        const float y=4.214f-.202f*n+.086f*std::sin(3.11f*t+.86f*k)+.117f*prep-.084f*voice;
+        const V3 head=at(x,y,.206f-.033f*n)+face*(.212f*voice-.116f*prep+.099f*locked);
+        const float radius=k?.163f:.234f;
+        V3 root=at(k*.043f,3.102f,.084f-.022f*n);
+        V3 arch=at(x*.406f,3.55f-.069f*n,-.16f+.127f*std::sin(t*2.36f+.79f*k));
+        V3 bend=at(x*1.092f+.091f*std::sin(t*3.49f-k),y-.43f,-.089f-.131f*voice);
+        vessel(s,root,arch,bend,head,.097f,.059f,k%2?oil:Color{.231f,.066f,.137f},near?9:5,voice*.56f);
+        if (near) {
+            const V3 tendon{.063f*(k<0?-1.f:1.f),0,.037f};
+            vessel(s,root+tendon,arch+tendon,bend+tendon,head,.021f,.013f,{.629f,.248f,.202f},6,prep);
+        }
+        const V3 right=side*radius, top=crown*radius, front=face*radius;
+        r.anatomy.fit(r.data,Anatomy::Skull,near,head,right,top,front);
+        const float gap=.506f+.087f*std::sin(t*4+k)+.587f*voice-.084f*prep;
+        const V3 chin=head-top*(.225f+gap)+front*(.623f+.16f*voice);
+        r.anatomy.fit(r.data,Anatomy::Jaw,near,chin,right,top,front);
+        const V3 mouth=head-top*(.127f+.56f*gap)+front*.719f;
+        disk(s,mouth,right*.349f,top*(.137f+.56f*gap),face,voidInk,10);
+        disk(s,mouth+front*.018f-top*.048f,right*.144f,top*(.069f+.33f*gap),face,pink*(.36f+voice),8,1);
+        for (float sign:{-1.f,1.f}) {
+            V3 orbit=head+right*(sign*.414f)+top*.361f+front*.732f;
+            const float blink=eyeOpen(t+.05f*sign,k+3,7,3.81f);
+            disk(s,orbit-front*.028f,right*.25f,top*.288f,face,voidInk,8);
+            eye(s,orbit+front*.023f,side,crown,face,.157f*radius,.107f*radius,
+                {clamp((aim-swivel)*1.63f-.103f*k,-1.f,1.f),clamp(sight.rise()-pitch,-.81f,.81f)},
+                std::max(voice,blink),mint,oil,near);
+            if (near) s.section(head+right*(sign*.342f)+front*.665f,chin+right*(sign*.337f),
+                                .011f,.008f,1,{.553f,.106f,.144f},4);
         }
     }
 }
 
-void undertide(Renderer &r, Vec centre, float t, float age, bool near) {
+void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting &haunt,float water,bool study=false) {
     // Three rings precede the breach. This precise footprint matches the
     // shared disturbance in Game::horrors, including the three-second warning.
     Sculpt s{r};
-    for (int j = 0; j < 3; ++j) {
+    for (int j = 0; !study && j < 3; ++j) {
         float radius = 4.75f - std::fmod(age * 1.6f + j * 1.52f, 4.6f);
         auto point = [&](int i) {
             float a = i * 2 * pi / 40;
-            return V3{centre.x + radius * std::cos(a), .053f + .013f * std::sin(t * 13 + i),
+            return V3{centre.x + radius * std::cos(a), water+.053f + .013f * std::sin(t * 13 + i),
                       centre.z + radius * std::sin(a)};
         };
         V3 prev = point(0);
@@ -118,219 +171,263 @@ void undertide(Renderer &r, Vec centre, float t, float age, bool near) {
             prev = curr;
         }
     }
-    float rise = std::min({1.f, (age - 2.42f) * 1.8f, (8 - age) * .51f});
-    if (rise <= 0)
-        return;
-    float sink = 4.8f * (rise - 1);
-    auto at = [&](float x, float y, float z) {
-        return V3{centre.x + x, y + sink + .084f * std::sin(t * 2.f), centre.z + z};
+    if (age<2.34f || age>=8.f) return;
+    // Hands break the surface ahead of the tank. Lock their bearings at
+    // contact. The shell can still swivel after the claws take the weight.
+    const float planted=haunt.stance*.0001f;
+    const float swivel=clamp(std::remainder(haunt.diver.yaw()-planted,2*pi),-.62f,.62f);
+    const float turn=planted+swivel*.82f+.037f*std::sin(2*t);
+    const float locked=haunt.diver.attention/255.f;
+    const float strike=smooth((age-2.84f)/.16f)*(1-smooth((age-3)/.41f));
+    const float draw=smooth((age-2.47f)/.63f);
+    const float fall=smooth((age-5.81f)/2.19f);
+    const float pitch=.12f*std::sin(2*t)-.25f*strike+clamp(haunt.diver.rise(),-.4f,.2f)*.58f;
+    const V3 side{std::cos(turn),0,-std::sin(turn)};
+    const V3 face{std::sin(turn)*std::cos(pitch),std::sin(pitch),std::cos(turn)*std::cos(pitch)};
+    const V3 top=Sculpt::cross(face,side);
+    const V3 floor{centre.x,water,centre.z};
+    const V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+.097f*std::sin(3.7f*t),0}+
+                  face*(.21f*strike+.148f*std::sin(2.48f*t))+side*(.19f*std::sin(2.62f*t));
+    auto at=[&](float x,float y,float z) {return core+side*x+top*(y-2.92f)+face*z;};
+    auto fixed=[&](float x,float y,float z) {
+        return floor+V3{std::cos(planted)*x+std::sin(planted)*z,y,
+                        std::cos(planted)*z-std::sin(planted)*x};
     };
-    // A drowned diving dress on four spindly legs, with the porthole of a
-    // bathysphere where the face should have been.
-    const V3 core = at(0, 2.85f, 0);
-    r.organ(core, {1.63f, 1.43f, 1.47f}, coat * .86f, 0, 14);
-    for (float side : {-1.f, 1.f}) {
-        float step = .18f * std::sin(t * 2.35f + side);
-        for (int j : {-1, 1}) {
-            V3 base = at(side * .94f, 3.16f, j * .445f);
-            V3 elbow = at(side * (j > 0 ? 1.81f : 2.1f), j > 0 ? 1.85f : 1.54f, j * 1.12f);
-            V3 wrist = at(side * (1.84f + step), .58f, j * 1.53f + .18f);
-            V3 palm = at(side * (1.61f + step), .23f, j * 1.79f + .13f);
-            s.section(base, elbow, .554f, .378f, .97f, coat * .78f, 8, 3);
-            for (int k = 0; k < 4; k++) {
-                float a = .08f + .26f * k;
-                V3 seam = base * (1 - a) + elbow * a;
-                s.section(seam, seam + V3{0, -.126f, .016f * j}, .51f - .03f * k, .52f - .036f * k, 1,
-                          k == 3 ? brass : coat * .46f, 7);
+    r.organ(core,{1.57f,1.426f,1.52f},coat*.72f,0,16);
+    for (float hand:{-1.f,1.f}) {
+        for (int j:{-1,1}) {
+            const bool front=j>0;
+            float lead=(hand>0?.071f:0)+(front?0:.24f);
+            float grip=smooth((age-2.43f-lead)/.39f);
+            float free=smooth((age-6.21f-lead)/1.29f);
+            float dig=std::sin(pi*grip);
+            V3 base=at(hand*.98f,3.11f,j*.579f);
+            V3 palm=fixed(hand*(1.48f+.21f*grip),.162f-1.24f*(1-grip+free)+1.05f*dig,
+                          j*(front?1.99f:1.55f)+.33f*dig);
+            V3 wrist=palm+fixed(hand*.117f,.532f-.071f*strike,-j*.34f)-floor;
+            V3 elbow=(wrist+base)*.5f+side*hand*(.688f+.116f*strike)+top*(.238f-.226f*strike)-face*(.35f*j);
+            // Bunched sleeves against a rigid cuff. Exposed tendons lag
+            // behind the elbow before the leading palm hits the water.
+            s.section(base,elbow,.58f,.393f,1,coat*.766f,9,3);
+            const V3 axis=elbow-base;
+            for (int k=0;k<5;k++) {
+                const float u=.16f+k*.184f;
+                s.section(base+axis*u,base+axis*(u+.109f),.608f-k*.041f,.547f-k*.026f,1,
+                          k==4?brass*.92f:k%2?coat*.49f:coat*.929f,9,3);
             }
-            s.section(elbow, wrist, .163f, .092f, 1, oil, 7, 3);
-            s.section(wrist, palm, .136f, .085f, 1, brass * .58f, 6, 3);
-            r.organ(wrist, {.198f, .142f, .191f}, brass, 0, 7);
-            for (int k = -1; k < 3; ++k) {
-                V3 joint = palm + V3{.124f * (k - .51f), .11f, .2f * j};
-                V3 finger = palm + V3{.21f * (k - .51f), -.29f + .046f * std::sin(k + t), .4f * j};
-                s.section(palm, joint, .072f, .058f, 1, oil, 5);
-                s.section(joint, finger, .065f, .015f, 1, brass, 5, 1);
+            r.anatomy.limb(r.data,Anatomy::Tibia,near,elbow,wrist,face,2.79f,2.39f);
+            if (near) vessel(s,elbow,elbow+side*(.37f*hand)-top*.62f,wrist+side*(.21f*hand)+top*.17f,
+                             wrist,.086f,.043f,{.592f,.211f,.235f},5);
+            r.anatomy.limb(r.data,Anatomy::Palm,near,wrist,palm,face,.284f,.325f);
+            const V3 low=face*float(j);
+            for (int k=0;k<4;++k) {
+                const float finger=k-1.5f;
+                V3 joint=palm+fixed(finger*.181f,.173f+.055f*strike,.246f*j)-floor;
+                V3 nail=palm+fixed(finger*.241f,-.139f+.283f*dig,j*(.482f-.041f*std::abs(finger)))-floor;
+                s.section(palm+side*(.109f*finger),joint,.079f,.064f,1,jaw*.59f,5,3);
+                r.anatomy.limb(r.data,Anatomy::Claw,false,joint,nail,low,1.39f,1.45f);
             }
         }
-        for (int i = 0; i < 3; i++) {
-            float x = side * (.76f + .145f * i);
-            r.tendon(at(side * .23f, 3.82f, 1.07f), at(x, 5.4f, -.31f), at(side * 1.38f, 2.57f, -.27f),
-                     .084f, oil, 10);
+        for (int i=0;i<3;++i) {
+            float x=hand*(.776f+.164f*i);
+            vessel(s,at(hand*.23f,3.79f,1.04f),at(x,5.035f,-.31f),at(hand*1.71f,4.38f,-1.07f),
+                   at(hand*1.38f,2.57f,-.27f),.084f,.076f,i==1?brass*.53f:oil,near?10:5);
         }
-        V3 buoy = at(1.87f * side, 2.91f + step, -.3f);
-        r.tendon(at(side * .56f, 4.11f, .01f), at(side * 1.85f, 4.42f, -.26f), buoy, .147f, voidInk, 9);
-        r.organ(buoy, {.351f, .42f, .379f}, brass, 0, 8);
-        s.section(buoy + V3{0, -.039f, 0}, buoy + V3{0, .072f, 0}, .366f, .366f, 1, pink, 9, 0, 1);
+        V3 buoy=at(1.842f*hand,2.86f+.227f*std::sin(t*3.47f+hand),-.31f-.25f*strike);
+        vessel(s,at(hand*.56f,4.097f,.01f),at(hand*1.74f,4.58f,-.14f),buoy+top*.69f,
+               buoy,.145f,.086f,voidInk,7);
+        r.organ(buoy,{.351f,.42f,.379f},brass,0,8);
+        s.section(buoy-top*.045f,buoy+top*.082f,.391f,.392f,1,pink,9,0,1);
+        // The ribs plug into the shell at the back.
+        if (near) for (int k=0;k<5;k++) {
+            float h=2.03f+.377f*k;
+            vessel(s,at(0,h,-1.23f),at(hand*1.13f,h-.24f,-1.62f),
+                   at(hand*1.58f,h+.254f,-.764f),at(hand*1.275f,h+.07f,.4f),.107f,.047f,
+                   k==2?brass:jaw*.61f,7);
+        }
     }
-    s.section(at(0, 3, .67f), at(0, 3, 1.45f), 1.13f, .987f, 1, brass * .76f, 14, 2);
-    s.section(at(0, 3, 1.45f), at(0, 3, 1.534f), .876f, .857f, 1, voidInk, 14, 2);
-    for (int i = 0; i < 12; i++) {
-        float a = i * (pi / 6);
-        r.organ(at(std::cos(a) * .926f, 3 + std::sin(a) * .926f, 1.46f), {.048f, .048f, .049f}, jaw, 0, 5);
+    V3 glass=at(0,3,1.522f);
+    r.anatomy.fit(r.data,Anatomy::Collar,near,glass,side,top,face);
+    disk(s,glass,side*.834f,top*.834f,face,voidInk,32);
+    // One large pupil pulls the seven smaller ones after it.
+    const Vec aim{clamp((swivel*.35f+.16f*std::sin(3*t)*(1-locked))*2,-.96f,.96f),
+                  clamp((haunt.diver.rise()-pitch)*2.31f,-.91f,.91f)};
+    for (int i=-1;i<7;++i) {
+        float a=i*2*pi/7, h=i<0?0:.53f, w=i<0?.328f:.165f;
+        V3 socket=glass+side*(std::cos(a)*h)+top*(std::sin(a)*h)+face*.072f;
+        float blink=i<0?eyeOpen(t,2,5,4.7f):eyeOpen(t-.179f,i,7,2.13f);
+        disk(s,socket-face*.028f,side*w*1.21f,top*w*.884f,face,{.194f,.217f,.169f},10);
+        eye(s,socket,side,top,face,w,w*.656f,aim-Vec{.174f*std::cos(a)*h,.16f*std::sin(a)*h},
+            std::max(strike,blink),mint*(i<0?1.f:.79f),green,near);
     }
-    for (int i = -1; i < 7; i++) {
-        float a = i * (2 * pi / 7), h = i < 0 ? 0 : .55f;
-        auto eye = at(std::cos(a) * h, 3 + std::sin(a) * h, 1.59f);
-        float radius = i < 0 ? .31f : .135f;
-        float open = .2f + .8f * std::abs(std::sin(t * 1.74f + i * .33f));
-        r.organ(eye, {radius, radius * .64f * open, .075f}, mint * .85f, 1, 7);
-        r.organ(eye + V3{radius * .31f * std::cos(t * 1.3f), 0, .064f},
-                {radius * .25f, radius * .57f * open, .04f}, voidInk, 0, 6);
-    }
-    for (int i = -7; i <= 7; ++i) {
-        float x = i * .108f;
-        V3 root = at(x, 2.13f + x * x * .28f, 1.29f);
-        V3 mid = at(x + .17f * std::sin(4 * t + i), 1.57f, 1.96f);
-        V3 tip = at(x + .124f * std::cos(i + t * 3), .92f + .25f * std::cos(t * 4 + i * 8), 1.66f);
-        r.tendon(root, mid, tip, .066f, i % 3 == 0 ? pink : Color{.68f, .064f, .28f}, near ? 8 : 4);
+    for (int i=-7;i<=7;i++) {
+        const float x=i*.107f;
+        const float flail=std::sin(t*3.55f+i*1.74f);
+        const float reach=(.5f+.5f*std::sin(i*2.278f))*(1.68f+1.16f*strike);
+        V3 root=at(x,2.137f+.32f*x*x,1.294f);
+        V3 first=at(x+.29f*std::sin(4*t+i),1.817f,1.824f+.71f*strike);
+        V3 second=at(1.33f*x+.197f*flail,1.178f+.113f*std::sin(2*t+i),1.928f+.314f*flail+strike);
+        V3 tip=at(x+.293f*std::cos(i+t*3),1.287f-.443f*reach+.207f*flail,1.489f+.26f*reach+1.81f*strike);
+        vessel(s,root,first,second,tip,.081f,.008f,i%3?Color{.734f,.097f,.281f}:pink,near?11:5,.21f*flail);
     }
 }
 } // namespace
 
+void Renderer::manifestation(int id,int clip,float t) {
+    const bool lock=clip>=2;
+    Haunting h{};
+    if (id==9) {
+        const Room stage{{0,0},12,6.84f,6,""};
+        int ticks=clip==1 ? int(std::fmod(t,10.f)*60) :
+                  clip==3 ? 80+int(std::fmod(t*60,330.f)) : 420+int(std::fmod(t*60,74.f));
+        h.voices={int16_t((lock?.71f:.204f)*std::sin(t*1.37f)*10000),int8_t(lock?-34:-14),uint8_t(lock?255:0)};
+        singer(*this,stage,ticks,true,h.voices);
+    } else {
+        h.diver={int16_t((lock?.86f:.19f)*std::sin(t*1.97f)*10000),int8_t(lock?-29:0),uint8_t(lock?255:0)};
+        float age=clip==1 ? 2.34f+std::fmod(t,5.66f) : clip==3 ? 3.34f+.49f*std::sin(4*t) : 4.12f;
+        undertide(*this,{},t,age,true,h,0,true);
+    }
+}
 void Renderer::horrors(const Game &g, Vec q) {
     const auto &room = world(g.bits).rooms[0];
     int ticks = g.time - g.haunt.choirAt;
     if (ticks >= 0 && ticks < 600 && dist(q, room) < 32)
-        singer(*this, room, ticks, dist(q, room) < 16);
+        singer(*this, room, ticks, dist(q, room) < 16,g.haunt.voices);
     float age = (g.time - g.haunt.breachAt) / 60.f;
     Vec b = g.haunt.breach;
     if (age >= 0 && age < 8 && dist(q, b) < 55)
-        undertide(*this, b, g.time / 60.f, age, dist(q, b) < 23);
+        undertide(*this,b,g.time/60.f,age,dist(q,b)<23,g.haunt,elevation(b,g.bits));
 }
-void Renderer::actor(const Actor &a, float t, Vec camera) {
-    if (a.faction == 2) hollow(a, t, camera, nullptr);
+void Renderer::actor(const Actor &a, float t, Vec camera,const WorldState *bits) {
+    if (a.faction == 2) hollow(a, t, camera, nullptr,bits);
     else human(a, t, camera);
 }
-void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *body) {
+void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *body,const WorldState *bits) {
     using Joint = HollowRagdoll::Point;
     auto vec = [](Joint p) { return V3{p.x,p.y,p.z}; };
-    Vec pos = a.view(), f = front(a.yaw), side = right(a.yaw);
+    Vec pos = a.view();
     const HollowRagdoll::Gait gait(a,t);
-    const HollowRagdoll::Frame frame = body ? body->frame() : HollowRagdoll::Frame{
-        {pos.x,gait.height,pos.z}, {side.x,0,side.z}, {0,1,0}, {f.x,0,f.z}};
+    const auto frame = body ? body->frame() : gait.frame;
     const V3 facing = vec(frame.facing), lateral = vec(frame.side), up = vec(frame.up);
     auto local = [&](float x,float y,float z) { return vec(frame.place({x,y,z})); };
     const float far = dist(camera,pos);
     const int detail = body ? body->lod(dist(camera,a.pos)) : far < 17 ? 2 : far < 28 ? 1 : 0;
     const bool close = detail == 2, middle = detail >= 1;
+    const bool full=close && !(body && body->asleep());
     const int kind = (a.look >> 4) & 3;
-    constexpr Color hides[] = {{.212f,.115f,.168f}, {.127f,.254f,.114f}, {.246f,.116f,.369f}, {.502f,.457f,.427f}};
+    constexpr Color hides[] = {{.446f,.159f,.196f}, {.284f,.311f,.169f}, {.367f,.152f,.358f}, {.519f,.356f,.286f}};
     constexpr Color signals[] = {pink, {.747f,1.f,.124f}, {1.f,.284f,.863f}, {.986f,.93f,.624f}};
-    const Color skin = hides[kind], lichen{.355f,.436f,.272f};
+    const Color skin = hides[kind];
     const Color signal = signals[kind]*(body ? .34f : 1.f);
     const float glow = body ? 0.f : 1.f;
     const size_t begin = data.size();
     Sculpt s{*this};
     constexpr int count = HollowRagdoll::rim;
-    // Variable-width, hooked lashes. Each one shares its section vertices
-    // at the joints so the interior of the curl stays continuous.
-    for (int j = 0; j < HollowRagdoll::lashes; ++j) {
-        const int steps = close ? 22 : middle ? 12 : 7;
-        V3 old = vec(frame.place(gait.curl(j,0))), last{}, ridge = facing * .046f;
-        for (int i = 1; i <= steps; i++) {
-            float u = float(i) / steps;
-            const Joint curl = gait.curl(j,u);
-            V3 next = vec(body ? body->bend(j,u,frame,curl) : frame.place(curl));
-            float width = .052f * (1 - u * .949f);
-            V3 offset = Sculpt::unit(Sculpt::cross(facing, Sculpt::minus(next, old))) * width;
-            if (i == 1)
-                last = offset * 1.33f;
-            V3 crown = facing * width;
-            s.strip(old + last, old + ridge, next + crown, next + offset, facing, skin * .71f);
-            s.strip(old + ridge, old + last * (-1), next + offset * (-1), next + crown, facing,
-                    oil * .56f);
-            if (middle)
-                s.strip(old + last, old + last * (-1), next + offset * (-1), next + offset,
-                        facing * (-1), ink);
-            if (close && i % 3 == 1 && u < .76f) {
-                V3 thorn = old + offset * 3.f + up * (-.027f);
-                s.face(old + ridge, next + offset, thorn, facing, i % 2 ? green : oil);
+    if (middle) {
+        const float size=gait.socket(0).x/.505f;
+        anatomy.fit(data,Anatomy::Mantle,full,vec(frame.center),lateral*size,up*size,facing,skin);
+    }
+    for (int j=0;j<HollowRagdoll::lashes;++j) {
+        const auto path=gait.feeler(j);
+        const int segments=close ? gait.links : middle ? 10 : 5;
+        V3 previous=vec(frame.place(path[0])), normal=facing;
+        array<V3,4> base{};
+        for (int i=1;i<=segments;i++) {
+            float u=float(i)/segments;
+            const auto p=path[gait.links*i/segments];
+            V3 next=vec(body ? body->bend(j,u,frame,p) : frame.place(p));
+            // Parallel transport prevents the section flipping when a lash
+            // points directly forward during a grab.
+            V3 tangent=Sculpt::unit(Sculpt::minus(next,previous));
+            V3 side=Sculpt::unit(Sculpt::cross(normal,tangent));
+            normal=Sculpt::unit(Sculpt::cross(tangent,side));
+            auto ring=[&](V3 at,float v) {
+                float w=(.062f-.056f*v)*(1.f+.109f*std::cos(v*23));
+                return array<V3,4>{at+normal*w,at+side*w,at+normal*(-w),at+side*(-w)};
+            };
+            if (i==1) base=ring(previous,-.18f);
+            auto top=ring(next,u);
+            for (int k=0;k<(middle?4:2);k++) {
+                const int right=(k+1)%4;
+                V3 n=Sculpt::unit(Sculpt::minus((top[k]+top[right])*.5f,next));
+                s.strip(base[k],base[right],top[right],top[k],n,k==0 ? skin*1.32f : k==3 ? skin : oil, k==0 ? 14 : 0);
             }
-            old = next;
-            last = offset;
-            ridge = crown;
+            if (close && i%3==1 && u<.86f) {
+                V3 spike=previous+side*(.138f-.085f*u)+tangent*(-.075f);
+                s.face(base[0],top[1],spike,normal,jaw*.72f);
+                s.face(base[2],top[1],spike,side,skin);
+            }
+            previous=next;
+            base=top;
         }
     }
-    for (int j = 0; j < count; j++) {
-        float angle = gait.angle(j);
-        float dx = std::cos(angle), dy = std::sin(angle);
-        V3 node = body ? vec(body->pose()[j]) : local(dx * .505f, dy * .544f, 0);
-        V3 radial = lateral * dx + up * dy, across = up * dx + lateral * (-dy);
-        float open = body ? .18f : std::min(1.f, .17f + 3.4f * std::abs(std::sin(t * 1.32f + .16f * j)));
+    for (int j=0;j<count;++j) {
+        const float angle=gait.angle(j), dx=std::cos(angle), dy=std::sin(angle);
+        V3 node=body ? vec(body->pose()[j]) : vec(frame.place(gait.socket(j)));
+        V3 radial=lateral*dx+up*dy, across=up*dx+lateral*(-dy);
+        const float open=body ? .089f : gait.lid(j);
         if (!middle) {
-            float next = angle + 2 * pi / count;
-            beam(node, body ? vec(body->pose()[(j+1)%count]) : local(.505f * std::cos(next), .544f * std::sin(next), 0), .124f, skin);
-            s.face(node + facing * .144f + lateral * .093f, node + facing * .144f + lateral * (-.093f),
-                   node + facing * .144f + up * .08f, facing, signal, glow);
+            beam(node,body ? vec(body->pose()[(j+1)%count]) : vec(frame.place(gait.socket(j+1))),.132f,skin);
+            s.face(node+facing*.144f+lateral*.093f,node+facing*.144f+lateral*(-.093f),
+                   node+facing*.144f+up*(.081f*open),facing,signal,glow);
             continue;
         }
-        organ(node, {.18f, .161f, .148f}, skin, 0, 6);
-        V3 edge = node + radial * .182f;
-        for (float sign : {-1.f, 1.f}) {
-            V3 tip = edge + across * (sign * .044f) + facing * .141f;
-            s.face(node + across * (.159f * sign), node + facing * .148f, tip, facing, skin * .65f);
-            // Two worn ivory keys from each socket.
-            V3 anchor = node + across * (.05f * sign) + radial * (-.09f) + facing * .061f;
-            float length = .138f + .037f * std::sin(2.5f * j + t + sign);
-            V3 end = anchor + radial * (-length) + facing * .036f;
-            s.section(anchor, end, .047f, .026f, .93f, j % 3 ? jaw : jaw * .7f, 4, 2);
+        // The mandibular teeth grip their sockets. Withdrawing the gums
+        // reveals the roots as the neck arches and calls.
+        for (float sign:{-1.f,1.f}) {
+            V3 root=node+across*(.052f*sign)-radial*.104f+facing*.055f;
+            const float worn=.5f+.5f*std::sin(j*5.17f+sign*1.24f);
+            float length=.097f+.07f*worn+.034f*gait.charge;
+            V3 end=root-radial*length+facing*(.035f+.074f*gait.challenge);
+            const bool tusk=(j+int(sign))%3==0;
+            if (close) {
+                auto split=root*.51f+end*.49f+facing*.025f;
+                s.section(root,split,.046f,.037f,1,{.677f,.401f,.294f},5);
+                s.section(split,end,.037f,tusk?.006f:.023f,.83f,jaw*.95f,5,2);
+            } else s.section(root,end,.048f,.021f,1,jaw*.91f,4,2);
         }
-        V3 eye = node + facing * .161f;
-        V3 reach = lateral * (.109f - .013f * std::abs(dx)) + up * (dx * dy * .047f);
-        V3 height = up * (open * .05f), glint = eye + facing * .009f;
-        for (float sign : {-1.f, 1.f}) {
-            V3 lid = eye + height * sign;
-            s.face(eye + reach, eye + reach * (-1), lid, facing, signal, glow);
-            for (float end : {-1.f, 1.f}) {
-                V3 rim = eye + reach * end;
-                s.face(rim, lid, lid + up * (sign * .039f) + facing * (-.028f), facing, oil);
-                s.face(rim + reach * (end * .29f), rim + facing * .005f, lid, facing, voidInk);
-            }
-            s.face(glint + lateral * .018f, glint + lateral * (-.018f), glint + height * sign, facing,
-                   voidInk);
-        }
-        if (close) {
-            s.face(glint + lateral * .029f, glint + lateral * .044f,
-                   glint + lateral * .038f + up * (.019f * open), facing, jaw, glow);
-            for (int k = 0; k < 2; k++) {
-                float fall = .14f + .18f * std::abs(std::sin(j * 8.f + k));
-                V3 base = node + radial * .10f + across * (k ? .084f : -.053f);
-                V3 point = base + up * (-fall) + radial * .064f;
-                s.face(base + facing * .066f, base + across * .063f, point, facing,
-                       k ? oil : green * .65f);
-            }
+        V3 socket=node+facing*.171f;
+        float tilt=dx*dy*.49f+.052f*std::sin(j*3.7f);
+        V3 horizontal=lateral*std::cos(tilt)+up*std::sin(tilt);
+        V3 vertical=up*std::cos(tilt)-lateral*std::sin(tilt);
+        eye(s,socket,horizontal,vertical,facing,.119f-.012f*std::abs(dx),.064f,
+            gait.pupil(j),open,signal,skin,close,!body);
+        if (close && dy<-.04f) {
+            float fall=.166f+.217f*std::abs(std::sin(j*8.f));
+            V3 top=node+radial*.092f+across*.061f;
+            V3 tip=top-up*fall+radial*.067f+facing*(.026f*std::sin(3*t+j)-.12f*gait.speed);
+            s.face(top+facing*.062f,top+across*.073f,tip,facing,j%2 ? oil:green);
         }
     }
     // All four forms retain the hollow centre. Their identifying organs
     // follow the rim when it tips over. The phosphor dies with the animal.
     if (kind == 1) {
-        // A pair of distended bladders enclosed by dark cartilage.
-        for (float hand : {-1.f,1.f}) {
-            const float pulse = body ? .77f : 1.f + .058f*std::sin(4*t + hand);
-            V3 sac = local(hand*.616f,-.327f,-.046f);
-            organ(sac,{.274f*pulse,.361f*pulse,.249f*pulse},lichen*.77f,0,middle?8:4);
-            V3 eye = sac + facing*.172f;
-            organ(eye,{.208f*pulse,.272f*pulse,.141f*pulse},signal,glow,middle?6:4);
+        // One bladder drains a fraction before the other, pulling against
+        // the tendons on the loaded side. Both feed the inner aperture.
+        for (float hand:{-1.f,1.f}) {
+            const float pulse=body ? .76f : 1.f+.078f*std::sin(4*t+hand)+
+                (.18f+.124f*hand)*gait.charge-(.37f-.102f*hand)*gait.snap;
+            V3 sac=local(hand*(.637f+.064f*gait.charge),-.454f-.073f*pulse,.116f+.103f*gait.snap);
             if (middle) {
-                for (int k=-1;k<=1;++k) {
-                    V3 top = sac + up*(.295f*pulse) + lateral*(k*.087f);
-                    V3 mid = sac + lateral*(k*.182f*pulse) + facing*((k?.243f:.33f)*pulse);
-                    V3 end = sac + up*(-.296f*pulse) + lateral*(k*.074f);
-                    s.section(top,mid,.041f,.022f,1,skin,4);
-                    s.section(mid,end,.022f,.047f,1,skin,4);
+                anatomy.fit(data,Anatomy::Bladder,full,sac,lateral*(.247f*pulse*hand),up*(.341f*pulse),
+                            facing*(.229f*pulse),skin,signal*.79f);
+                V3 tail=local(hand*.284f,-.561f,.104f);
+                s.section(sac-up*(.238f*pulse),tail,.083f,.049f,1,skin,6);
+                s.section(tail,tail+up*.147f+facing*.136f,.052f,.021f,1,signal,6,0,glow);
+                if (!body) {
+                    V3 slit=sac+facing*(.22f*pulse);
+                    s.face(slit+lateral*.046f,slit-lateral*.049f,slit-up*.201f+facing*.01f,facing,signal,1);
                 }
-                s.section(sac+up*(-.245f),local(hand*.314f,-.584f,.194f),.092f,.047f,1,green,5,2);
-            }
+            } else organ(sac,{.24f,.34f,.23f},signal*.63f,glow,4);
         }
     } else if (kind == 2) {
         // Two broken semicircles surrounding the upper lashes. The charge
         // bridges small discontinuities, never closes the gap above the head.
         for (float hand : {-1.f,1.f}) {
             auto vane = [&](float u) {
-                float theta = .18f + u*1.267f;
+                float theta = .18f + u*(1.267f+.088f*gait.charge-.174f*gait.snap);
                 return local(hand*.966f*std::cos(theta),.33f+1.106f*std::sin(theta),
-                             .039f+.048f*std::sin(4*u));
+                             .039f+.048f*std::sin(4*u)+u*(.174f*gait.snap-.131f*gait.charge));
             };
             V3 last = local(hand*.501f,.127f,-.044f);
             for (int i=0;i<=8;++i) {
@@ -355,8 +452,20 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         }
     } else if (kind == 3) {
         // Extended drooping mandible, dotted with pale nodules.
-        V3 chin = local(0,body ? -.84f : -.999f+.048f*std::sin(t*2),.165f);
+        V3 chin = local(0,body ? -.84f : -.918f+.049f*std::sin(t*2)-.108f*gait.challenge+.118f*gait.snap+.09f*gait.strain,.165f+.088f*gait.snap);
         organ(chin,{.221f,.171f,.165f},skin,0,middle?7:4);
+        if (middle) {
+            const auto palate=local(0,-.526f,.027f);
+            const float pressure=1+.27f*gait.charge-.38f*gait.strain;
+            anatomy.fit(data,Anatomy::Bladder,false,(palate+chin)*.5f-facing*.013f,
+                        lateral*(.293f*pressure),up*.243f,facing*.17f,skin,{.48f,.184f,.137f});
+            if (full) for (float hand:{-1.f,1.f}) {
+                V3 thread=chin+lateral*(hand*.079f)+facing*.143f;
+                float drool=.094f+.104f*(1+std::sin(5*t+hand));
+                vessel(s,thread,thread-up*.073f,thread-up*(drool*.71f)-facing*.023f,
+                       thread-up*drool-facing*(gait.speed*.115f),.013f,.006f,signal*.72f,5);
+            }
+        }
         for (float hand : {-1.f,1.f}) {
             V3 hinge = local(hand*.415f,-.324f,.012f);
             V3 bend = local(hand*.34f,-.837f,.077f);
@@ -377,42 +486,36 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             }
         }
     }
-    for (int j = 0; j < HollowRagdoll::legs; j++) {
-        const auto limb = gait.limb(j);
-        auto at = [&](int k) { return vec(body ? body->pose()[HollowRagdoll::leg(j)+k] : frame.place(limb[k])); };
-        V3 shoulder = at(0), knee = at(1), ankle = at(2), heel = at(3), toe = at(4);
+    for (int j=0;j<HollowRagdoll::legs;j++) {
+        const auto limb=body ? array<Joint,5>{} : gait.plant(j,bits);
+        auto at=[&](int k) { return vec(body ? body->pose()[HollowRagdoll::leg(j)+k] : frame.place(limb[k])); };
+        V3 shoulder=at(0), knee=at(1), ankle=at(2), heel=at(3), toe=at(4);
         if (middle) {
-            s.section(shoulder, knee, .062f, .039f, 1, oil, 5, 3);
-            s.section(knee, ankle, .042f, .028f, 1, brass * .87f, 5);
-            s.section(ankle, heel, .041f, .025f, 1, brass * .73f, 5);
-            s.section(heel, toe, .046f, .005f, 1, jaw * .79f, 5);
-            for (V3 joint : {knee, ankle, heel}) {
-                s.section(joint + facing * (-.051f), joint + facing * .051f, .062f, .052f, 1,
-                          brass * .63f, 6, 3);
-                if (close)
-                    s.section(joint + facing * .051f, joint + facing * .065f, .034f, .016f, 1, oil, 5,
-                              2);
-            }
-            // Silt-stained strips of a long-vanished diving suit.
+            const float hand=j%2?1.f:-1.f;
+            const V3 pole=lateral*(hand*.46f)+facing*.83f;
+            anatomy.limb(data,Anatomy::Thigh,full,shoulder,knee,pole,1,1,skin);
+            anatomy.limb(data,Anatomy::Tibia,full,knee,ankle,pole,.974f,.99f,skin);
+            anatomy.limb(data,Anatomy::Tibia,false,ankle,heel,pole,.78f,.79f,skin);
+            anatomy.limb(data,Anatomy::Claw,full,heel,toe,up,1,1,skin);
             if (close) {
-                auto half = shoulder * .47f + knee * .53f;
-                s.section(shoulder, half, .086f, .073f, 1, green * .76f, 6, 1);
-                s.section(half, half * .89f + knee * .11f, .081f, .079f, 1, brass, 6, 2);
-                for (int i = 0; i < 3; i++) {
-                    float u = i * .21f + .15f;
-                    V3 top = shoulder * (1 - u) + knee * u;
-                    V3 rag = top + up * (-.16f - .38f * std::abs(std::sin(j + i * 3.5f))) +
-                             lateral * (.07f * std::sin(t * 2 + i));
-                    s.face(top + lateral * .1f + facing * .041f,
-                           top + lateral * (-.1f) + facing * .041f, rag, facing,
-                           (i == 1 && j == 4) ? lichen : green * .49f);
+                // A raised flexor stretches over the hock.
+                V3 bypass=ankle+facing*.116f;
+                s.section(knee*.535f+ankle*.465f,bypass,.016f,.022f,1,{.78f,.419f,.35f},4);
+                s.section(bypass,heel,.022f,.009f,1,{.645f,.232f,.203f},4);
+                for (int i=0;i<(kind==Venin?1:3);i++) {
+                    float u=i*.164f+.076f;
+                    V3 top=shoulder*(1-u)+knee*u;
+                    V3 rag=top-up*(.186f+.312f*std::abs(std::sin(j+i*3.5f)))+
+                           lateral*(.053f*std::sin(2*t+i))-facing*(.115f*gait.speed);
+                    s.face(top+lateral*.126f+facing*.041f,top-lateral*.1f+facing*.041f,rag,
+                           facing,j%2?green*.68f:oil);
                 }
             }
         } else {
-            beam(shoulder, knee, .052f, ink);
-            beam(knee, ankle, .035f, ink);
-            beam(ankle, heel, .03f, ink);
-            beam(heel, toe, .025f, ink);
+            beam(shoulder,knee,.072f,skin);
+            beam(knee,ankle,.043f,jaw*.58f);
+            beam(ankle,heel,.032f,jaw*.51f);
+            beam(heel,toe,.026f,ink);
         }
     }
     // Pigment follows the tumbling rim, never the world axes.

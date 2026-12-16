@@ -16,7 +16,7 @@
 namespace film {
 constexpr int w=1920,h=1080,top=108,srcW=2560,srcH=1152;
 namespace fs=std::filesystem;
-const fs::path source="build/reel/raw",dest="build/reel/frames";
+const fs::path source="captures/local/showreel/raw",dest="captures/local/showreel/frames";
 struct RGB {
     float r,g,b;
     RGB operator*(float q)const { return {r*q,g*q,b*q}; }

@@ -1,6 +1,8 @@
 #include "impacts.hpp"
 #include "render.hpp"
+#include "spatter.hpp"
 #include <iostream>
+#include <set>
 #include <stdexcept>
 
 using namespace dc;
@@ -19,7 +21,7 @@ bool matches(const Mesh &a, const Mesh &b) {
     if (a.size() != b.size())
         return false;
     for (size_t i = 0; i < a.size(); ++i)
-        if (!same(a[i].p, b[i].p) || !same(a[i].c, b[i].c) || !same(a[i].n, b[i].n) ||
+        if (!same(a[i].p, b[i].p) || !same(a[i].c, b[i].c) || !same(a[i].n, b[i].n) || !same(a[i].paint,b[i].paint) ||
             a[i].material != b[i].material)
             return false;
     return true;
@@ -35,7 +37,8 @@ Mesh render(const Impacts &fx, Vec camera = {}, WorldState bits = {}, int q = 1)
     for (auto &v : r.data) {
         for (auto a : {v.p, v.c, v.n})
             CHECK(std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(a.z));
-        CHECK(v.material == 0 || v.material == 1);
+        CHECK(v.material == 0 || v.material == 1 || v.material == 18 || v.material == 19 ||
+              v.material == 50 || v.material == 51);
         CHECK(std::abs(v.n.x * v.n.x + v.n.y * v.n.y + v.n.z * v.n.z - 1) < 1.e-4f);
     }
     for (size_t i = 0; i < r.data.size(); i += 3) {
@@ -81,14 +84,31 @@ void tracers() {
 }
 
 float area(const Mesh &mesh) {
-    float total = 0;
+    // A stencil is mostly transparent. Rasterise its coverage into the
+    // same world grid so overlaps and empty corners do not count twice.
+    static const Spatter atlas;
+    constexpr int res=80;
+    std::set<std::pair<int,int>> pixels;
     for (size_t i = 0; i < mesh.size(); i += 3) {
         if (mesh[i].n.y != 1)
             continue;
         V3 a = mesh[i].p, b = mesh[i + 1].p, c = mesh[i + 2].p;
-        total += std::abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) * .5f;
+        float det=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+        if(std::abs(det)<1.e-8f)continue;
+        for(int x=int(std::floor(std::min({a.x,b.x,c.x})*res));x<=std::max({a.x,b.x,c.x})*res;++x)
+            for(int z=int(std::floor(std::min({a.z,b.z,c.z})*res));z<=std::max({a.z,b.z,c.z})*res;++z) {
+                float dx=(x+.5f)/res-a.x,dz=(z+.5f)/res-a.z;
+                float u=(dx*(c.z-a.z)-dz*(c.x-a.x))/det;
+                float v=(dz*(b.x-a.x)-dx*(b.z-a.z))/det;
+                if(u<0 || v<0 || u+v>1)continue;
+                auto uv=mesh[i].paint*(1-u-v)+mesh[i+1].paint*u+mesh[i+2].paint*v;
+                int ix=clamp(int(uv.x*atlas.edge),0,atlas.edge-1),iy=clamp(int(uv.y*atlas.edge),0,atlas.edge-1);
+                int layer=int(uv.z+.5f);
+                CHECK(layer>=0 && layer<atlas.planes);
+                if(atlas.ink[(layer*atlas.edge+iy)*atlas.edge+ix]>60)pixels.emplace(x,z);
+            }
     }
-    return total;
+    return float(pixels.size())/(res*res);
 }
 
 void stains(WorldState bits) {
@@ -104,14 +124,16 @@ void stains(WorldState bits) {
     auto early = render(fx, at, bits);
     fx.advance(3.1f);
     auto spread = render(fx, at, bits);
-    CHECK(area(spread) > 2 * area(early));
+    const auto before=area(early),after=area(spread);
+    std::cout<<"Painted floor at wall "<<before<<" to "<<after<<" square metres\n";
+    CHECK(after>2*before);
     auto inspect = [&](const Mesh &mesh) {
         float bottom = 2;
         for (const auto &v : mesh) {
             CHECK(v.p.x >= wall - .001f);
             if (v.n.x > .99f) {
                 CHECK(std::abs(v.p.x - wall) < .012f);
-                bottom = std::min(bottom, v.p.y);
+                if (v.material==51) bottom=std::min(bottom,v.p.y); // descending runs, not stencil edges
             } else
                 CHECK(v.n.y > .99f && v.p.y > .028f && v.p.y < .046f);
         }
@@ -184,6 +206,58 @@ void hillside(WorldState bits) {
     for (int q = 0; q <= 2; ++q) inspect(render(fx, at, bits, q));
 }
 
+void tracks() {
+    Game g(2017);
+    CHECK(g.command(0,{Action::Deploy}));
+    for(int id:{0,clients,firstScav,clients+1}) {
+        g.a={};g.time=5;
+        auto &actor=g.a[id];
+        actor.hp=126;actor.pos={0,72};
+        actor.faction=id==0?0:id==firstScav?scavFaction:id==clients?1:2;
+        int source=id ? 0:clients;
+        g.a[source].pos={0,78};
+        Impacts fx;
+        fx.follow(g);
+        CHECK(render(fx,actor.pos).empty());
+        g.damage(id,31,source,Zone::LeftArm);
+        CHECK(actor.hp>0 && actor.wound!=Bleed::None);
+        fx.follow(g);
+        auto initial=render(fx,actor.pos);
+        CHECK(!initial.empty());
+        for(auto &v:initial)CHECK(v.material==(actor.faction==2 ? 50:19));
+        fx.follow(g);
+        CHECK(matches(initial,render(fx,actor.pos)));
+        for(int i=0;i<9;++i) {
+            actor.pos.x+=.23f;
+            g.time+=4;
+            fx.follow(g);
+        }
+        auto moving=render(fx,actor.pos);
+        CHECK(moving.size()>initial.size()*2);
+        g.time+=2;actor.pos.x+=5;
+        fx.follow(g);
+        CHECK(matches(moving,render(fx,actor.pos))); // no bridge across a network jump
+        actor.wound=Bleed::None;
+        for(int i=0;i<16;i++) {g.time+=9;actor.pos.x-=.25f;fx.follow(g);}
+        CHECK(matches(moving,render(fx,actor.pos)));
+        fx.advance(60);
+        CHECK(render(fx,actor.pos).empty());
+    }
+    for(int pigment=1;pigment<=4;++pigment) {
+        Impacts fx;
+        fx.blood({0,1.36f,72},{1,0},false,g.bits,731,pigment);
+        fx.advance(.21f);
+        auto spray=render(fx,{0,72},g.bits,2);
+        CHECK(!spray.empty());
+        for(const auto &v:spray)CHECK(v.material==18 || v.material==50);
+        Renderer r;
+        fx.halos(r,{0,72},0,g.bits,1);
+        CHECK(!r.data.empty() && r.data[0].material==7);
+        fx.advance(1);
+        auto landed=render(fx,{0,72},g.bits,2);
+        CHECK(!landed.empty() && landed.size()<spray.size());
+    }
+}
 void budgets() {
     Impacts a, b;
     for (int i = 0; i < 2000; ++i) {
@@ -221,6 +295,7 @@ int main() {
             stains({0, uint8_t(i)});
             hillside({0, uint8_t(i)});
         }
+        tracks();
         budgets();
         std::cout << "Transient trails, contact marks, door occlusion and stain growth passed\n";
     } catch (const std::exception &e) {

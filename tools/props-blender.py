@@ -15,7 +15,7 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output', type=Path, default=root / 'build/Dead Current - District Props.blend')
+parser.add_argument('--output', type=Path, default=root / 'captures/local/blender/Dead Current - District Props.blend')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 out = args.output.resolve()
 out.parent.mkdir(exist_ok=True, parents=True)

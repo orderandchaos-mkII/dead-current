@@ -1,4 +1,4 @@
-in vec3 P,C,N;
+in vec3 P,inkRGB,N;
   flat in int M;
   uniform vec3 eye;
   uniform vec4 rot;
@@ -8,7 +8,7 @@ in vec3 P,C,N;
 #ifdef GL_ES
   precision highp sampler2DArray;
 #endif
-  uniform sampler2DArray prints;
+  uniform sampler2DArray prints,lootPaint,spatter;
   uniform float time,flash,torch,flare;
   uniform vec4 lights[4],portable[2],cones[2];
   uniform vec4 aperture,fall;
@@ -128,6 +128,18 @@ in vec3 P,C,N;
     return colour*(1.-.643*fade*pen*bundle*direction);
   }
   void main(){
+    // Only the five reconstructed shells use a UV atlas. Keep their
+    // paint under the same ink, fog, local lights and night exposure.
+    bool printedCase=M>=45 && M<50;
+    vec3 C=inkRGB;
+    if(printedCase)C=texture(lootPaint,vec3(Fibre.xy,float(M-45))).rgb;
+    bool daub=M==19 || M==50;
+    float thickness=1.;
+    if(daub){
+      thickness=texture(spatter,Fibre).r;
+      if(thickness<.236)discard;
+    }
+    vec3 pigmentPos=printedCase ? P : Fibre;
     float smoke=0.;
     vec3 dye=vec3(0.);
     if(fogCount>0 && mode!=2 && mode!=4){
@@ -146,11 +158,12 @@ in vec3 P,C,N;
     }
     vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
     if(mode==4){
-      vec4 mask=fibres(Fibre,1.04);
-      float enamel=smoothstep(1.39,1.64,Fibre.y)*.55+.159;
+      vec4 mask=fibres(pigmentPos,1.04);
+      float enamel=smoothstep(1.39,1.64,pigmentPos.y)*.55+.159;
+      if(M==14)enamel=.87;
       vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
-      if(M==13){
-        col=engraving(col,Fibre,n,mask);
+      if(M==13||printedCase){
+        col=engraving(col,pigmentPos,n,mask);
         col-=.56*max(col-.84,vec3(0.));
       }
       if(M==1) col=C*1.22;
@@ -229,7 +242,7 @@ in vec3 P,C,N;
       float detail=noise(coord*36.);
       float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
       bool groundSurface=M==2||M==6||M==11;
-      bool actor=mode==3||M==13;
+      bool actor=mode==3||M==13||printedCase;
       bool wall=!groundSurface&&!actor&&M!=4&&M!=1&&M!=10;
       float nearPaint=1.-smoothstep(12.,42.,l);
       vec3 base=C;
@@ -237,7 +250,7 @@ in vec3 P,C,N;
       if(actor) {
         // Keep the chromatic key above the head and let street lamps
         // describe the side of the figure that faces each practical light.
-        vec3 local=dot(Fibre,Fibre)>0.?Fibre:P;
+        vec3 local=dot(pigmentPos,pigmentPos)>0.?pigmentPos:P;
         marks=fibres(local,1.04);
         base*=1.+.26*(marks.x-.5)+.14*(marks.y-.5);
         plate=mix(pigmentID(C,n,M==1),1.,smoothstep(14.,36.,l));
@@ -310,10 +323,16 @@ in vec3 P,C,N;
       if(actor){
         float side=dot(n,vec3(rot.y,0.,rot.x));
         vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);
-        float enamel=.13+.49*smoothstep(1.36,1.62,Fibre.y);
+        float enamel=.13+.49*smoothstep(1.36,1.62,pigmentPos.y);
+        if(M==14)enamel=.87;
         col=painted(C,n,-ray,key,side,marks,enamel,.982+flash*.79);
-        if(M==13)col=engraving(col,P,n,marks);
-        col*=.78+.22*smoothstep(.04,.84,Fibre.y+step(dot(Fibre,Fibre),.000001));
+        if(M==14) {
+          // A thin warm edge at grazing angles on exposed membranes.
+          float rim=sq(1.-abs(dot(n,ray)));
+          col+=C*vec3(.29,.072,.033)*rim*(.55+marks.g);
+        }
+        if(M==13||printedCase)col=engraving(col,P,n,marks);
+        col*=.78+.22*smoothstep(.04,.84,printedCase ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
       }else col=base*(1.+dark+flash*.82);
       float wet=smoothstep(.35,.63,coarse+grit*.19);
       float ripple=0.;
@@ -407,6 +426,27 @@ in vec3 P,C,N;
         col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
       }
       if(M==1)col=C;
+      if(M==19 || M==51){
+        float wet=smoothstep(.15,.82,C.r);
+        // Dense crimson, black cherry rim and small wet enamel highlights.
+        // Keep real darkness in an unlit room. Only ichor emits light.
+        float skin=smoothstep(.28,.79,thickness+.21*(detail-.5));
+        float body=.58+.16*grit+.19*detail+.12*coarse;
+        col=(col*.662+C*(.239-.221*blackout))*(.32+.69*skin)*body;
+        col.g*=.76;
+        col.b*=.81;
+        float glint=smoothstep(.77,.91,detail*.72+grit*.28);
+        col+=vec3(.92,.39,.49)*wet*(1.-blackout)*glint*(.26+.35*skin);
+        plate=mix(.69,.89,skin);
+      }
+      if(M==18 || M==50){
+        // Suspended phosphor blooms unevenly in wet ichor. Use world
+        // coordinates to keep its grain fixed while the camera moves.
+        float cell=noise(coord*18.7+coarse);
+        float shimmer=.5+.5*sin(2.3*time+cell*6.28+P.y*5.);
+        float spec=smoothstep(.72,.89,cell)*(.56+.44*shimmer);
+        col=(C*(.72+.34*cell+.19*shimmer)+sqrt(C)*(.47*spec))*(.25+.61*thickness+.11*detail);
+      }
       if(M==10){
         vec2 grid=floor(vec2((P.x+P.z)*34.,P.y*48.));
         float glow=mix(.262,.806,smoothstep(.17,.88,noise(grid)));

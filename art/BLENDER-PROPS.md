@@ -1,6 +1,6 @@
 # Editing district props in Blender
 
-Open `build/Dead Current - District Props.blend`. **Save As** a working copy such as `art/my-workshop.blend` before editing. The shelf, exported GLBs and packed districts are generated files. Keep the working copy and its imported overrides under version control.
+Open `captures/local/blender/Dead Current - District Props.blend`. **Save As** a working copy such as `art/my-workshop.blend` before editing. The shelf, exported GLBs and packed districts are generated files. Keep the working copy and its imported overrides under version control.
 
 Blender and Node run locally. The game loads the baked districts without either authoring tool. The reader uses Blender in background mode with automatic script execution disabled. It only reads the saved file, so save your changes before importing.
 
@@ -54,8 +54,8 @@ If the starting shelf is missing, generate one from the local GLBs. Choose a fre
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python tools/props-blender.py -- --output build/fresh-shelf.blend
-node tests/blender-props.cjs build/fresh-shelf.blend
+  --python tools/props-blender.py -- --output captures/local/blender/fresh-shelf.blend
+node tests/blender-props.cjs captures/local/blender/fresh-shelf.blend
 node tests/pipe-network.cjs
 ```
 

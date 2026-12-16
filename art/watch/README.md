@@ -29,8 +29,8 @@ Keep the cabinet origin at the centre of its base. Its black 0.48 × 0.14 m lens
 From the repository root, choose a fresh output path. Substitute `circuit` for `watch` throughout to review the cabinets. Blender uses Z up and −Y forward. The export converts to Y up and +Z forward.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tools/blender-watch.py -- --output build/watch.blend
-node tools/blender-props.cjs --dry-run --out art/watch build/watch.blend
+blender -b --factory-startup --python-exit-code 1 -P tools/blender-watch.py -- --output captures/local/blender/watch.blend
+node tools/blender-props.cjs --dry-run --out art/watch captures/local/blender/watch.blend
 node tools/blender-props.cjs --check --out art/watch
 ```
 

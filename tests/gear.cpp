@@ -1,3 +1,4 @@
+#include "search-fixture.hpp"
 #include "app.hpp"
 #include <iostream>
 #include <filesystem>
@@ -333,6 +334,7 @@ static void sharedLoot() {
         REQUIRE(g.command(id,{Op::Deploy}));
         g.a[id].pos=sites[28];
         REQUIRE(g.command(id,{Op::Inspect,28}));
+        finishSearch(g,id);
     }
     REQUIRE(move(g,Survey,store,equip));
     REQUIRE(!move(g,Survey,store,equip,false,1));
@@ -368,6 +370,7 @@ static void delayedLoot() {
         REQUIRE(g.command(0,{Op::Deploy}));
         g.a[0].pos=world(g.bits).sites[28];
         REQUIRE(g.command(0,{Op::Inspect,28}));
+        finishSearch(g,0);
         REQUIRE(!g.command(0,{Op::Sort,0,-1}));
         REQUIRE(g.command(0,{Op::Sort,0,28}));
         g.settle(0,extracted);
@@ -399,6 +402,7 @@ static void corpseBudget() {
     REQUIRE(g.loot.size()==lootLimit-1);
     g.a[1].pos=g.loot.back().pos;
     REQUIRE(g.command(1,{Op::Inspect,lootLimit-2}));
+    finishSearch(g,1);
     Snapshot s;
     REQUIRE(decodeSnapshot(encodeSnapshot(g,1),s) && s.inspected.slots()>0);
     REQUIRE(g.command(1,{Op::Abandon}) && g.loot.size()==lootLimit);
@@ -417,10 +421,11 @@ static void takeAll() {
     bag={};
     bag[Recording]=bag[Motor]=bag[Circuit]=1;
     bag.arrange();
+    finishSearch(g);
     REQUIRE(g.command(0,{Op::All}));
     REQUIRE(b.gear.count(Recording)==1 && b.gear.cargo()==12 && bag[Motor] && bag[Circuit]);
     REQUIRE(!g.command(0,{Op::All}));
-    REQUIRE(g.haunt.choirAt==1);
+    REQUIRE(g.haunt.choirAt==g.time+1);
     g.settle(0,true);
     REQUIRE(g.command(0,{Op::Deliver,0,0}));
     REQUIRE(g.user[0].cash==340 && g.user[0].stash[Tape]==11);
@@ -505,6 +510,7 @@ static void freshProfile() {
     for(int id=clients;id<actors;id++) g.a[id].hp=0;
     app.me().pos=world(g.bits).sites[jobs[0].site];
     REQUIRE(app.dispatch({Op::Inspect,jobs[0].site}));
+    finishSearch(app.game);
     REQUIRE(app.dispatch({Op::Move,Recording,jobs[0].site,store,{Z::CarriedBag,1,inner.bag}}));
     auto &site=g.loot[jobs[0].site];
     REQUIRE(site.bag.putStack(LumenShard,9,storeSize-1));
@@ -512,6 +518,8 @@ static void freshProfile() {
         {Z::Store,LumenShard,storeSize},inner,0,5}));
     REQUIRE(site.bag.unitsAt(storeSize-1)==4 && g.carried[0].get(inner.bag)->units(0)==12);
     app.save();
+    REQUIRE(app.pack().xp[3]>inFlight.xp[3]);
+    inFlight.xp[3]=app.pack().xp[3];
     REQUIRE(read(file)==save(inFlight));
     for(int i=0;i<4;i++) if(app.pack().exits&(1<<i)) app.me().pos=world(g.bits).exits[i];
     for(int i=0;i<245 && app.alive;i++) app.update(tick);
@@ -632,6 +640,7 @@ static void inputPath(){
     app.me().pos=sites[28];
     input.key(SDL_SCANCODE_F);
     REQUIRE(app.page==Pack && app.pack().opened==28);
+    finishSearch(app.game);
     auto &bag=app.game.loot[28].bag;
     input.click(l.storage(bag.anchor(Survey),0),SDL_KMOD_LALT);
     REQUIRE(app.pack().gear.capacity()==18 && bag[Courier]==1);

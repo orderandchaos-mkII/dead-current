@@ -1,4 +1,6 @@
 #include "game.hpp"
+#include "dialogue.hpp"
+#include "audio.hpp"
 
 namespace dc {
 namespace {
@@ -34,24 +36,41 @@ float foliage(const Actor &a,const Actor &q,WorldState state) {
 void Game::respond(int id, Vec where, int duration) {
     auto &b=bots[id];
     b.alert=true;
+    b.investigating=false;
     if (dist(where,b.goal)>2) b.until=0;
     b.goal=where;
     b.heard=time;
     b.searchUntil=time+duration;
 }
-void Game::hear(Vec pos,float range,int who,bool lure) {
+void Game::hear(Vec pos,float range,int who,bool lure,Noise type) {
     for (int id=clients; id<actors; ++id) {
         auto &v=a[id];
         auto &b=bots[id];
         if (v.hp<=0 || who==id || time<b.dazed ||
             (!lure && who>=clients && a[who].faction==v.faction)) continue;
         bool beast=v.faction==2;
-        if (!lure && (b.target>=0 || time<b.distracted)) continue;
+        if (!lure && (b.target>=0 || time<b.distracted || time<b.evadeUntil)) continue;
+        // The Watch and the Hollows keep their distance from one another.
+        // In particular, patrol fire shouldn't summon every nearby creature.
+        if (!lure && who>=clients && a[who].faction==1 && beast && !clash(id,who)) continue;
         float d=dist(pos,v.pos), r=range*(beast ? 1.13f : 1.f);
         if (d>r) continue;
-        bool direct=clear(pos,v.pos,bits);
-        if (!direct) r*=.36f;
-        if (d>r) continue;
+        // Listen along the same direct and open-door paths as the player.
+        // Compare the obstruction loss and actual path length to the cue's
+        // range, without applying the mixer's distance rolloff twice.
+        const auto paths=acoustics(v.pos,v.yaw,pos,bits);
+        int path=-1;
+        float best=-1;
+        for (int i=0;i<paths.count;i++) {
+            const auto &p=paths.route[i];
+            const float length=p.delay*343.f;
+            if (length>r*p.gain*(1+.13f*length)+.001f || p.gain<=best) continue;
+            best=p.gain;
+            path=i;
+        }
+        if (path<0) continue;
+        const auto &route=paths.route[path];
+        const bool direct=route.gain*(1+.13f*route.delay*343)>.99f;
         // A decoy steals attention while searching. An obviously visible
         // target at touching distance remains a more credible stimulus.
         if (lure) {
@@ -61,16 +80,95 @@ void Game::hear(Vec pos,float range,int who,bool lure) {
             b.distracted=time+(beast ? 148 : 83);
             b.release=b.rushing=b.answerAt=b.pursuitUntil=0;
         }
-        Vec apparent=pos;
-        if (!direct || d>11.f) {
+        Vec apparent=route.apparent;
+        if (path==0 && (!direct || d>11.f)) {
             float wander=direct ? .95f : 1.8f;
             float phase=.65f*id+float(time/32);
             Vec candidate=pos+front(phase)*wander;
             if (!blocked(candidate,bits)) apparent=candidate;
         }
-        respond(id,apparent,beast ? 314 : 228);
+        const bool cautious=!lure && b.pursuitUntil<=time && b.clashUntil<=time;
+        const bool starting=cautious && (!b.investigating || b.searchUntil<=time);
+        const int duration=clamp(80+int((d-1.9f)*(beast?31:70)),80,beast ? 402 : 525);
+        respond(id,apparent,cautious ? duration : beast ? 314 : 228);
+        b.investigating=cautious;
+        if (beast && (starting || lure) && time-b.noticed>48) {
+            b.noticed=time;
+            creatureCue(id,8,.68f);
+        }
+        if(cautious && !beast)heardBy(id,who,type,starting);
+        if (starting) {
+            b.until=b.pauseUntil=b.listenAt=0;
+            b.stepDistance=0;
+            if (!beast) v.stride=0;
+        }
     }
 }
+// Follow a point in the world, never the emitter. A fresh noise can move
+// that point. Only recognition can turn this into a pursuit.
+bool Game::investigate(int id) {
+    auto &b=bots[id];
+    auto &v=a[id];
+    if (!b.investigating) return false;
+    if (b.target>=0 || time>=b.searchUntil) {
+        b.investigating=false;
+        b.until=0;
+        return false;
+    }
+    const bool beast=v.faction==2, raider=v.faction==scavFaction;
+    if (!beast) v.look|=listeningWalk;
+    v.speed=0;
+    const float range=dist(b.goal,v.pos);
+    const bool arrived=range<(beast ? 1.05f : .86f);
+    if (arrived || time<b.pauseUntil) {
+        // Check the edges of the apparent source. Once close, settle for a
+        // short listen even if a longer search was budgeted for a detour.
+        if (arrived) b.searchUntil=std::min(b.searchUntil,time+109);
+        v.yaw+=tick*(beast ? 1.35f : .91f)*std::sin(.052f*time+1.73f*id);
+        return true;
+    }
+    if (time<b.until && dist(b.waypoint,v.pos)<.07f) b.until=0;
+    if (time>=b.until && time>=b.listenAt) {
+        b.listenAt=time+24;
+        const Vec delta=b.goal-v.pos;
+        // Check only the next two metres. Walking reduces the cost of
+        // periodically planning a route around an obstructed shelf or wall.
+        for (float along=.32f;along<std::min(range,2.1f);along+=.32f) {
+            if (!blocked(v.pos+delta*(along/range),bits,.39f)) continue;
+            b.waypoint=detour(v.pos,b.goal);
+            if (dist(b.waypoint,v.pos)>.22f) b.until=time+94;
+            break;
+        }
+    }
+    const Vec dest=time<b.until ? b.waypoint : b.goal;
+    turn(v,dest,beast ? 9.2f : 2.3f);
+    const Vec delta=dest-v.pos;
+    const float d=delta.len();
+    if (d<.01f) return true;
+    // A sharp first bound, then stalk the last few metres. Long searches
+    // still provide a moment to slip away between listening stops.
+    const float stalk=gaitTable[hollow(v)].listen*(time-b.noticed<21 ? 1.17f : range<3.3f ? .54f : .86f);
+    const float speed=beast ? stalk : raider ? .79f : .91f;
+    const float pace=speed*clamp(.63f+.42f*facing(v,dest),.17f,1.f);
+    const Vec before=v.pos;
+    move(v.pos,delta*(std::min(d,pace*tick)/d),bits);
+    const float step=dist(v.pos,before);
+    v.speed=step/tick;
+    // Both boot contacts fall on the planted part of the pose. Pause at
+    // double support, never halfway through a swing.
+    const float cycle=beast ? gaitTable[hollow(v)].stride : v.strideLength();
+    const int old=int(2*b.stepDistance/cycle);
+    b.stepDistance+=step;
+    const int contacts=int(2*b.stepDistance/cycle);
+    if (!beast) v.stride=uint8_t(int(64*b.stepDistance/cycle)&63);
+    if (contacts>old) {
+        if (contacts%(beast ? 6 : raider ? 3 : 4)==0) b.pauseUntil=time+(beast ? 11 : raider ? 28 : 19);
+        if (!beast) emit(Sound::Step,id,v.pos,.37f,
+             raider ? scavs[id-firstScav].gear.weight() : 14.f);
+    }
+    return true;
+}
+
 bool Game::sight(int id,int n) const {
     const auto &v=a[id], &q=a[n];
     float d=dist(v.pos,q.pos);
@@ -140,10 +238,16 @@ void Game::perceive(int id) {
         if (q.speed>4 || (q.look&8)) gain*=1.65f;
         if (facing(v,q.pos)<.65f) gain*=.71f;
     }
+    if (v.faction==2 && (!q.pose || b.alert)) gain*=1.14f;
     if (d<1.6f) gain=1;
     b.recognition=std::min(1.f,b.recognition+gain);
     if (b.recognition<1) {
         if (b.recognition>.48f) turn(v,q.pos,3.6f);
+        if (v.faction!=2 && q.speed>.13f && d>8 && b.recognition>.18f && b.recognition<.45f) {
+            const int role=speaker(id);
+            if(role==dialogue::Climber || role==dialogue::Rookie || role==dialogue::Boatman)
+                say(id,dialogue::Quiet);
+        }
         return;
     }
     if (b.target!=candidate) {
@@ -151,7 +255,14 @@ void Game::perceive(int id) {
         b.shots=0;
         b.until=0;
         if (v.faction!=2) {
-            emit(Sound::Alert,id,v.pos,.77f);
+            // A challenge is appropriate for a recognised raider. A Horror
+            // has to actually hurt the speaker before the panic take plays.
+            const bool challenge=q.faction!=2 && !(v.faction==scavFaction && d>12) &&
+                                 say(id,dialogue::Challenge);
+            if(!challenge && time>=chatter[id].until && time-b.seen>130)
+                emit(Sound::Alert,id,v.pos,.77f);
+            if(challenge && speaker(id)==dialogue::Mire)
+                b.cd=std::max(b.cd,1.43f);
             // A shout passes one last sighting to nearby members of this
             // watch. Each listener still has to see and identify a target.
             if (v.faction==1 && b.post>=0 && time>=b.assistAt) {
@@ -166,9 +277,14 @@ void Game::perceive(int id) {
             }
             float delay=d<1.6f && candidate>=clients ? .055f : .34f+.23f*roll();
             b.cd=std::max(b.cd,delay);
-        } else b.answerAt=0;
+        } else if (time-b.challenge>121 && !b.release && time>=b.rushing) {
+            b.challenge=time;
+            creatureCue(id,4,1.14f);
+        }
     }
+    if (v.faction==2) b.sightHeight=q.eye(bits);
     b.target=candidate;
+    b.investigating=false;
     if (candidate<clients || q.faction==scavFaction) {
         b.pursuitUntil=time+161;
         b.evadeUntil=0;
@@ -196,6 +312,7 @@ bool Game::fireGuard(int id,int n,float power) {
     bool hit=roll()<clamp(chance,.1f,.91f) || (d<1.65f && n>=clients);
     bool precise=hit && hold>.78f && b.shots>=2 && time>=b.rattled && roll()<.095f;
     emit(Sound::Pulse,id,v.pos,.87f);
+    hear(v.pos,26.f,id);
     b.shots++;
     b.cd=(v.faction==scavFaction ? 1.15f : .93f)+roll()*.31f;
     constexpr Zone zones[]{Zone::LeftLeg,Zone::Abdomen,Zone::Chest,Zone::RightArm,
@@ -267,17 +384,18 @@ void Game::think(int id) {
     if (b.dazed>time || b.trapped>time) {
         v.speed=0;
         if (beast) v.look|=2;
+        else v.look&=~(listeningWalk | scavSearch);
         return;
     }
     if (beast && b.answerAt) {
         int age=time-b.answerAt;
         if (age>=0 && b.interval>0 && age%b.interval==0 && age<=b.interval*2)
             emit(Sound::Answer,id,v.pos,1.22f);
-        if (age<=b.interval*2+9) {v.speed=0;return;}
-        b.answerAt=0;
+        if (age>=b.interval*2) b.answerAt=0;
     }
     if (b.target>=0 && a[b.target].hp<=0) {b.target=-1;b.recognition=0;}
-    if ((time+id)%6==0) perceive(id);
+    if ((time+id)%(beast ? 4 : 6)==0) perceive(id);
+    v.look&=~listeningWalk;
     if (v.faction==scavFaction && id>=firstScav) {
         scavenge(id);
         const auto &task=scavs[id-firstScav];
@@ -287,8 +405,17 @@ void Game::think(int id) {
     }
     if (b.alert && b.searchUntil==0) b.searchUntil=time+328;
     if (withdraw(id)) return;
+    if (beast && time-b.challenge<17 && b.target>=0 && !b.release && time>=b.rushing &&
+        (b.target<clients || dist(v.pos,b.goal)>=1.6f)) {
+        // Eyes catch first. The limb brace, neck and cry follow. This is
+        // short enough to read the lock without losing the pursuit.
+        turn(v,b.goal,9.4f);
+        v.speed=0;
+        return;
+    }
     if (beast && hunt(id)) return;
     if (breach(id)) return;
+    if (investigate(id)) return;
     if (b.target<0 && b.alert && time>b.searchUntil) {
         b.alert=false;
         b.until=0;
@@ -336,17 +463,21 @@ void Game::think(int id) {
     v.speed=0;
     if (d<(time<b.until?.13f:.63f)) {
         if (b.alert) v.yaw+=tick*1.23f;
+        else if (beast && time-b.forage>155) b.forage=time;
         return;
     }
-    turn(v,dest,beast ? 6.2f : 4.f);
+    turn(v,dest,beast ? (b.alert ? 9.3f : 4.8f) : 4.f);
     Vec old=v.pos;
-    float speed=b.alert ? (beast ? (hollow(v)==Rasp?4.82f:3.85f) : 2.38f) : 1.18f;
+    const Cadence &pace=gaitTable[hollow(v)];
+    float speed=beast ? (b.alert ? pace.chase : pace.roam) : b.alert ? 2.38f : 1.18f;
+    if (beast) speed*=clamp(.69f+.42f*facing(v,dest),.12f,1.f);
     move(v.pos,delta*(std::min(d,speed*tick)/d),bits);
     v.speed=dist(old,v.pos)/tick;
+    if (beast) return;
     b.walk+=v.speed*tick;
-    if (b.walk>(beast?1.46f:1.22f)) {
+    if (b.walk>1.22f) {
         b.walk=0;
-        emit(beast?Sound::Scrape:Sound::Step,id,v.pos,b.alert?.99f:.63f,14);
+        emit(Sound::Step,id,v.pos,b.alert?.99f:.63f,14);
     }
 }
 } // namespace dc

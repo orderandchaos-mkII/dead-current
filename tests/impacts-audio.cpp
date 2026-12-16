@@ -71,6 +71,11 @@ void check(Kind kind,const Samples &s) {
         CHECK(onset<.06 && late>.22 && high<.11 && low>.4);
         CHECK(window(s,61,98)>window(s,10,47)*2);
         break;
+    case Kind::Spurt:
+        CHECK(onset<.44 && late>.12);
+        CHECK(window(s,139,181)>2*window(s,109,138));
+        CHECK(window(s,291,370)>.004*e);
+        break;
     default: CHECK(false);
     }
 }
@@ -78,7 +83,7 @@ void check(Kind kind,const Samples &s) {
 // Optional dry comparison. Alternate the near ear, using the game's
 // equal-power pan law and interaural delay without weather or room returns.
 void proof(const char *path) {
-    Samples output(2*8100*ms);
+    Samples output(2*9000*ms);
     int start=150;
     for (int k=0;k<int(Kind::Count);++k) {
         auto kind=Kind(k);

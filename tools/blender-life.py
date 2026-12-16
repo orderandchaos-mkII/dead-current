@@ -1,7 +1,7 @@
 """Make an editable Blender source scene for the missing passengers.
 
-blender -b --factory-startup --python-exit-code 1 -P tools/blender-life.py -- --output build/life.blend
-node tools/blender-props.cjs --out art/life build/life.blend
+blender -b --factory-startup --python-exit-code 1 -P tools/blender-life.py -- --output captures/local/blender/life.blend
+node tools/blender-props.cjs --out art/life captures/local/blender/life.blend
 node tools/blender-props.cjs --check --out art/life
 
 The importer extracts the saved mesh selection. The initial scene and the

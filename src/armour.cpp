@@ -24,11 +24,19 @@ constexpr Volume poses[3][zoneCount]={
 };
 Volume part(const Actor &v,int index) {
     auto p=poses[v.pose][index];
-    const float hip=v.pose==1 ? .453f : .9f;
+    // Searchers are between the standing and low crouch silhouettes.
+    if (v.creeping()) {
+        const auto &low=poses[1][index];
+        p.y+=.4f*(low.y-p.y);
+        p.z+=.4f*(low.z-p.z);
+        p.height+=.4f*(low.height-p.height);
+        p.depth+=.4f*(low.depth-p.depth);
+    }
+    const float hip=v.pose==1 ? .453f : v.creeping() ? .72f : .9f;
     const float bend=v.pose==2 ? (p.z+.766f)/.766f : (p.y-hip)/(v.eye()-v.jump-hip);
     p.x+=v.lean*clamp(bend,0.f,1.f);
     p.y+=v.jump;
-    if (v.faction==1 && (v.look>>4)==0 && index==1) p.width=.472f;
+    if (v.faction==1 && ((v.look>>4)&3)==0 && index==1) p.width=.472f;
     return p;
 }
 } // namespace

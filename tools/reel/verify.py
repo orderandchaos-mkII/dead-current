@@ -8,7 +8,7 @@ import numpy as np
 args = sys.argv[sys.argv.index('--')+1:]
 path = Path(args[0]).resolve()
 n = int(args[1]) if len(args)>1 else 720
-out = Path('build/reel')/(path.stem+'-decoded')
+out = Path('captures/local/showreel')/(path.stem+'-decoded')
 out.mkdir(exist_ok=True)
 s = bpy.context.scene
 s.frame_start, s.frame_end = 1,n
@@ -32,7 +32,7 @@ with wave.open(str(out/'stereo.wav'),'rb') as track:
     assert (track.getnchannels(),track.getframerate(),track.getsampwidth())==(2,48000,2)
     assert n*2000 <= track.getnframes() < n*2000+1024
     decoded = np.frombuffer(track.readframes(n*2000),'<i2').astype(float).reshape(-1,2)/32768
-source = np.fromfile('build/reel/master.f32','<f4').reshape(-1,2)[:n*2000]
+source = np.fromfile('captures/local/showreel/master.f32','<f4').reshape(-1,2)[:n*2000]
 assert np.max(abs(decoded)) < .99
 for ch in range(2):
     for second in range(n//24):

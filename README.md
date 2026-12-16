@@ -1,5 +1,7 @@
 # Dead Current
 
+[**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-channel/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-channel/play/)
+
 Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
 ![The Kestrel floodplain at dusk](captures/raid.png)
@@ -8,11 +10,11 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 ## Website and solo preview
 
-[Campaign](docs/index.html) · [Browser preview](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
+[Campaign source](docs/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
 
-The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, voice and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
+The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** holds the testimony of six witnesses, creature recordings and six character concepts marked **Coming soon**.
+From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** holds six illustrated Horror dossiers, creature recordings and six character concepts marked **Coming soon**.
 
 ## First raid
 
@@ -23,7 +25,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Five contract re
 
 An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC11` for individual fitted frames. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC13` for raider selection, search experience and individual fitted frames. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
 
 ## Controls
 
@@ -45,6 +47,8 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | Drag, R | Place or merge, rotate an item |
 | Right-click or double-click a bag | Open it. Esc moves up one layer. |
 | M, H, Esc | Map, controls, back or resume |
+| R at home or on the deployment map | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
+| Hold T in a raid | [Voice wheel](captures/voice-wheel.png). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
 | V, N in shared raids | Hold to speak, toggle incoming proximity chat |
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
@@ -61,7 +65,7 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 
 Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Ten militia split between four posts. One post draws three to five guards and the others one to three each. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together.
 
-The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir can wake at the relay, while the Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
+The [Horror guide](captures/horror-guide.png) distinguishes the four Hollow forms from two other Horrors. The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir can wake at the relay, while the Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
 
 ## Shared playtest
 

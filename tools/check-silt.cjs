@@ -8,8 +8,7 @@ for(const [key,n] of Object.entries({rooms:7,doors:14,spawns:6,homes:16,exits:4}
 // Both maps retain their original shared order. The Kestrel roadside
 // service kiosk has the additional, district-specific toolbox.
 assert.deepEqual([...caches.slice(0,33).map(p=>p.kind),'Toolbox'],kestrel.caches.slice(0,34).map(p=>p.kind))
-// Dead drops are outside the scavenger search mask. Never insert them
-// between existing shelves, cellar hatches or indexed mission sites.
+// Dead drops stay after the original indexed sites and before new loose finds.
 const buried=p=>p.kind==='Dead drop'
 assert(caches.slice(33,61).every(p=>p.fixture && p.sy>0))
 assert.deepEqual(kestrel.caches[33],{x:18.02,z:-35.72,kind:'Toolbox'})
@@ -56,15 +55,17 @@ assert.equal(rooms[1].name,'Drain works')
 assert(inside(caches[0],rooms[0])&&inside(caches[30],rooms[1]))
 assert.equal(doors[1].x,spawns[0].x)
 // Do not let a stale simulation include silently pass checks on the generator.
+const planner=require('./loot-sites.cjs')
+const stock=planner.plan(world,true)
 const header=fs.readFileSync(__dirname+'/../src/silt.inc','utf8')
 for(const [key,entries] of Object.entries({blocks:walls,trunks:trees,bushes:world.bushes,
-  rooms,doors,spawns,homes,exits,lamps:world.lamps,sites:caches})){
+  rooms,doors,spawns,homes,exits,lamps:world.lamps,sites:stock})){
   const rows=header.split(' '+key+'={\n')[1]?.split('\n};')[0].split(',\n')
   assert.equal(rows?.length,entries.length,'stale '+key)
   entries.forEach((p,i)=>{
-    const values=JSON.parse(rows[i].trim().replace('{','[').replace('}',']'))
+    const values=JSON.parse(rows[i].trim().replace('{','[').replace('}',']').replace(/Pool::(\w+)/,'"$1"'))
     assert(Math.abs(values[0]-p.x)<.0001&&Math.abs(values[1]-p.z)<.0001,'stale '+key+'['+i+']')
-    if(key==='sites')assert.equal(values[2],p.kind)
+    if(key==='sites') {assert.equal(values[2],p.kind); assert.equal(values[7],p.pool)}
     if(key==='rooms'||key==='exits')assert.equal(values.at(-1),p.name)
   })
 }
@@ -79,7 +80,7 @@ for(const p of spawns){
 const radius=.48, extent=85.5, size=extent*4+1
 const fixed=walls.filter(b=>!b.y).concat(trees)
 const index=(x,z)=>Math.round(2*(x+extent))+Math.round(2*(z+extent))*size
-const assets=[...spawns,...caches,...homes,...exits]
+const assets=[...spawns,...stock,...homes,...exits]
 for(const p of assets){
   assert(![...fixed,...doors].some(b=>inside(p,b,radius)),JSON.stringify(p)+' intersects solid')
   assert(!world.bushes.some(b=>inside(p,b,.3)),JSON.stringify(p)+' hidden in brush')
@@ -116,6 +117,8 @@ for(const p of [...spawns,...exits,...caches.slice(14,30)])sealed(p)
 for(const d of doors)sealed({x:d.x,z:d.z+d.side})
 const reachable=flood([doors[1],doors[6]]) // Game::reset closes these two
 for(const p of assets)reachable(p)
+const north=flood([kestrel.doors[1],kestrel.doors[6]],kestrel.walls.filter(b=>!b.y).concat(kestrel.trees),kestrel.spawns[0])
+for(const p of planner.plan(kestrel,false))north(p)
 for(const d of doors)for(const s of [-1,1])reachable({x:d.x,z:d.z+s})
 const data=zlib.gunzipSync(fs.readFileSync(__dirname+'/../assets/silt.bin.gz'))
 const ranges=data.readFloatLE(0), vertices=data.readFloatLE(4)
@@ -137,4 +140,4 @@ for(let i=8+ranges*24+3*16;i<8+ranges*24+vertices*16;i+=3*16){
   const u=diff(32,0),v=diff(32,2),w=diff(32,4)
   assert(x*v!==y*u||y*w!==z*v||z*u!==x*w,'collapsed packed triangle')
 }
-console.log('Silt Marsh passed. 6 starts, 4 exits, 16 homes, '+caches.filter(buried).length+' hidden caches, '+caches.filter(p=>!buried(p)).length+' other loot sites, 14 doors. '+vertices+' vertices, '+ranges+' draw ranges.')
+console.log('Silt Marsh passed. 6 starts, 4 exits, 16 homes, '+caches.filter(buried).length+' hidden caches, '+stock.filter(p=>!buried(p)).length+' other loot sites, 14 doors. '+vertices+' vertices, '+ranges+' draw ranges.')
