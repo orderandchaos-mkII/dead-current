@@ -1,0 +1,56 @@
+"""Decode the delivered MP4, including the audio. Run in a fresh Blender."""
+from pathlib import Path
+import bpy
+import sys
+import wave
+import numpy as np
+
+args = sys.argv[sys.argv.index('--')+1:]
+path = Path(args[0]).resolve()
+n = int(args[1]) if len(args)>1 else 720
+out = Path('build/reel')/(path.stem+'-decoded')
+out.mkdir(exist_ok=True)
+s = bpy.context.scene
+s.frame_start, s.frame_end = 1,n
+s.render.fps = 24
+s.render.fps_base = 1
+s.view_settings.view_transform = 'Standard'
+s.render.resolution_percentage = 100
+s.render.resolution_x, s.render.resolution_y = 1920,1080
+s.render.dither_intensity = 0.
+e = s.sequence_editor_create()
+v = e.strips.new_movie('Picture', str(path), 1, 1)
+a = e.strips.new_sound('Sound', str(path), 2, 1)
+print('Decoded duration',v.duration,a.duration,'rate',v.fps,flush=True)
+assert v.duration==n and v.fps==24
+assert abs(a.duration-n)<=1
+bpy.ops.sound.mixdown(filepath=str(out/'stereo.wav'),accuracy=512,container='WAV',
+                       codec='PCM',format='S16',mixrate=48000,channels='STEREO')
+# Some decoders round up the final mixdown block. Compare only the actual
+# timeline, including both sides of the title cut and both stereo channels.
+with wave.open(str(out/'stereo.wav'),'rb') as track:
+    assert (track.getnchannels(),track.getframerate(),track.getsampwidth())==(2,48000,2)
+    assert n*2000 <= track.getnframes() < n*2000+1024
+    decoded = np.frombuffer(track.readframes(n*2000),'<i2').astype(float).reshape(-1,2)/32768
+source = np.fromfile('build/reel/master.f32','<f4').reshape(-1,2)[:n*2000]
+assert np.max(abs(decoded)) < .99
+for ch in range(2):
+    for second in range(n//24):
+        span = slice(second*48000,(second+1)*48000)
+        correlation = np.corrcoef(decoded[span,ch],source[span,ch])[0,1]
+        if not correlation > .97:
+            raise RuntimeError(f'Audio mismatch at second {second}, channel {ch}')
+print('Checked both channels against the stereo master')
+r = s.render
+r.image_settings.file_format='PNG'
+r.image_settings.color_mode='RGB'
+r.image_settings.compression=8
+for frame in (0,18,59,60,90,134,186,221,256,322,370,410,470,490,516,521,545,577,605,614,615,629,630,637,686,704,713,719):
+    if frame>=n:
+        break
+    r.filepath=str(out/f'{frame:04d}.png')
+    s.frame_set(frame+1)
+    bpy.ops.render.render(write_still=True)
+    if not Path(r.filepath).is_file():
+        raise RuntimeError('Unable to decode frame '+str(frame))
+print('Decoded and checked',path)

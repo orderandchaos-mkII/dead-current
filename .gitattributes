@@ -1,0 +1,11 @@
+# Never include private input material in source archives.
+art/reference/** export-ignore
+art/references/** export-ignore
+references/** export-ignore
+MARKETING.md export-ignore
+Screenshot*.png export-ignore
+Screenshot*.jpg export-ignore
+Screenshot*.jpeg export-ignore
+codex-clipboard-* export-ignore
+.env export-ignore
+.env.* export-ignore

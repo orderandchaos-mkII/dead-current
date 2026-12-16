@@ -1,0 +1,895 @@
+#include "render.hpp"
+#include "ferry.hpp"
+#include "encounter-fx.hpp"
+#include "lodge-tv.hpp"
+#include "item_art.hpp"
+#include "archive.hpp"
+#include "portrait_atlas.hpp"
+#include <fstream>
+#include <stdexcept>
+#include <zlib.h>
+#ifndef DC_WEB
+#include "type_bake.hpp"
+#endif
+namespace dc {
+#ifdef DC_OFFSCREEN
+constexpr auto prefix = "#version 300 es\nprecision highp float;precision highp int;\n";
+#else
+constexpr auto prefix = "#version 330 core\n";
+#endif
+GLuint shaders(string vert, string frag) {
+    GLuint prog = glCreateProgram();
+    char log[4096];
+    GLint ok;
+    for (int i = 0; i < 2; i++) {
+        auto shader = glCreateShader(i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
+        string code = prefix + (i ? frag : vert);
+        const char *src = code.c_str();
+        glShaderSource(shader, 1, &src, nullptr);
+        glCompileShader(shader);
+        glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+        if (!ok) {
+            glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
+            assetError(log);
+        }
+        glAttachShader(prog, shader);
+        glDeleteShader(shader);
+    }
+    glLinkProgram(prog);
+    glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        glGetProgramInfoLog(prog, sizeof(log), nullptr, log);
+        assetError(log);
+    }
+    return prog;
+}
+void Renderer::bind(GLuint id) {
+    glBindBuffer(GL_ARRAY_BUFFER, id);
+    glUniform1f(u.coordScale, id == mesh ? 1.f / 256 : 1.f);
+    for (int i = 0; i < 4; i++)
+        glEnableVertexAttribArray(i);
+    if (id == mesh) {
+        glEnableVertexAttribArray(4);
+        glVertexAttribPointer(4, 3, GL_UNSIGNED_BYTE, GL_FALSE, 16, reinterpret_cast<void *>(13));
+        glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 16, nullptr);
+        glVertexAttribPointer(1, 3, GL_UNSIGNED_BYTE, GL_TRUE, 16, reinterpret_cast<void *>(6));
+        glVertexAttribPointer(2, 3, GL_BYTE, GL_TRUE, 16, reinterpret_cast<void *>(9));
+        glVertexAttribPointer(3, 1, GL_UNSIGNED_BYTE, GL_FALSE, 16, reinterpret_cast<void *>(12));
+    } else {
+        glEnableVertexAttribArray(4);
+        glVertexAttribPointer(4,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),
+                              reinterpret_cast<void *>(offsetof(Vertex,paint)));
+        for (int i = 0; i < 4; i++)
+            glVertexAttribPointer(i, i == 3 ? 1 : 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                                  reinterpret_cast<void *>(12L * i));
+    }
+}
+void Renderer::init(const string &dir) {
+    auto read = [&](string name) {
+        std::ifstream f(dir + name);
+        if (!f)
+            assetError("Missing " + dir + name);
+        return string(std::istreambuf_iterator<char>(f), {});
+    };
+    film = shaders(R"(
+        out vec2 coord;
+        void main(){
+            coord=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+            gl_Position=vec4(coord*2.-1.,0.,1.);
+        })", read("tape.frag"));
+    glUseProgram(film);
+    filmSettings = glGetUniformLocation(film, "settings");
+    filmNight = glGetUniformLocation(film, "blackout");
+    printStyle = glGetUniformLocation(film, "printStyle");
+    glUniform1i(glGetUniformLocation(film, "dust"), 1);
+    program = shaders(read("scene.vert"), read("paint.glsl")+"\n"+read("scene.frag"));
+    glUseProgram(program);
+    auto uniform = [&](const char *key) {  return glGetUniformLocation(program,  key); };
+    u = {uniform("eye"),   uniform("rot"),    uniform("res"),       uniform("lens"),
+         uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
+         uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("night"),
+         uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
+         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive")};
+    fogCount = uniform("fogCount");
+    fogVolumes = uniform("fogVolumes");
+    assetDir = dir;
+    motions.load(dir+"motions.bin.gz");
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glGenBuffers(1, &mesh);
+    glGenBuffers(1, &stream);
+    std::mt19937 rng(1986);
+    vector<uint8_t> noise(128 * 128);
+    for (auto &k : noise)
+        k = uint8_t(rng());
+    for (auto &v : rain)
+        v = {float(rng() % 2600) / 100, float(rng() % 1100) / 100, float(rng() % 2600) / 100};
+    glGenTextures(2, textures);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_R8,128,128,0,GL_RED,GL_UNSIGNED_BYTE,noise.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glUniform1i(uniform("shade"), 1);
+    glUniform1i(uniform("bristles"),2);
+    glGenTextures(1,&brushMap);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D,brushMap);
+    {
+        vector<uint8_t> masks(512*512*4);
+        auto f=gzopen((dir+"brush.bin.gz").c_str(),"rb");
+        if(!f)assetError("Missing pigment masks");
+        int n=gzread(f,masks.data(),int(masks.size()));
+        if(gzclose(f)!=Z_OK||n!=int(masks.size()))assetError("Incomplete pigment masks");
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,512,512,0,GL_RGBA,GL_UNSIGNED_BYTE,masks.data());
+    }
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    // Small prints in independent layers. Each one gets its own
+    // mip chain, preventing the edge of another poster from bleeding in.
+    glActiveTexture(GL_TEXTURE3);
+    glGenTextures(1, &printMap);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,printMap);
+    glUniform1i(uniform("prints"),3);
+    {
+        auto f=gzopen((dir+"prints.bin.gz").c_str(),"rb");
+        if(!f)assetError("Missing print atlas");
+        vector<uint8_t> pixels(256*256*24*3);
+        int n=gzread(f,pixels.data(),int(pixels.size()));
+        if(gzclose(f)!=Z_OK||n!=int(pixels.size()))assetError("Invalid print atlas");
+        glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,256,256,24,0,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+    }
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    glUniform1i(uniform("lodgeSignal"),4);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D,textures[0]); // Valid placeholder until first arrival at the lodge.
+    glActiveTexture(GL_TEXTURE0);
+    glGenFramebuffers(1, &fbo);
+    glGenTextures(1, &frame);
+    glGenRenderbuffers(1, &depth);
+    data.reserve(32768);
+}
+// Share buffers between districts. Keep just the current map in GPU memory.
+void Renderer::loadDistrict(int area) {
+    auto file = gzopen((assetDir + (area ? "silt.bin.gz" : "kestrel.bin.gz")).c_str(), "rb");
+    if (!file)
+        assetError("Missing district mesh in " + assetDir);
+    auto bytes = [&](void *to, int n) {
+        if (gzread(file, to, n) != n)
+            assetError("Incomplete district mesh");
+    };
+    float header[2];
+    bytes(header, 8);
+    if (!(header[0] > 0 && header[0] <= 512 && header[1] > 0 && header[1] < 20000000))
+        assetError("Invalid district mesh");
+    batches.resize(int(header[0]));
+    bytes(batches.data(), int(batches.size() * sizeof(Batch)));
+    vector<uint8_t> vertices(int(header[1]) * 16);
+    bytes(vertices.data(), int(vertices.size()));
+    vector<uint8_t> shadow(512 * 512 * 4);
+    bytes(shadow.data(), int(shadow.size()));
+    gzclose(file);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh);
+    glBufferData(GL_ARRAY_BUFFER,vertices.size(),vertices.data(),GL_STATIC_DRAW);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D,textures[1]);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,512,512,0,GL_RGBA,GL_UNSIGNED_BYTE,shadow.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glActiveTexture(GL_TEXTURE0);
+    loaded = area;
+}
+void Renderer::resize(int w, int h) {
+    if (width == w && height == h)
+        return;
+    width = w;
+    height = h;
+    glBindTexture(GL_TEXTURE_2D, frame);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 5);
+    glBindRenderbuffer(GL_RENDERBUFFER, depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frame, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        assetError("Incomplete render target");
+}
+void Renderer::draw(int first, int count, GLenum type) {
+    glDrawArrays(type, first, count);
+    draws++;
+    if (type == GL_TRIANGLES)
+        tris += count / 3;
+}
+void Renderer::flush(GLenum type) {
+    if (data.empty())
+        return;
+    glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(Vertex), data.data(), GL_STREAM_DRAW);
+    draw(0, int(data.size()), type);
+    data.clear();
+}
+void Renderer::box(float x, float y, float z, float w, float h, float d, Color col, float mat) {
+    float a = x - w / 2, b = x + w / 2, c = z - d / 2, e = z + d / 2, t = y + h;
+    auto face = [&](V3 p, V3 q, V3 r, V3 s, V3 n, float brightness) {
+        for (auto v : {p, q, r, r, s, p})
+            data.push_back({v, col * brightness, n, mat});
+    };
+    face({a, y, c}, {b, y, c}, {b, t, c}, {a, t, c}, {0, 0, -1}, .69f);
+    face({a, y, e}, {b, y, e}, {b, t, e}, {a, t, e}, {0, 0, 1}, .86f);
+    face({a, y, c}, {a, y, e}, {a, t, e}, {a, t, c}, {-1, 0, 0}, .56f);
+    face({b, y, c}, {b, y, e}, {b, t, e}, {b, t, c}, {1, 0, 0}, .74f);
+    face({a, t, c}, {b, t, c}, {b, t, e}, {a, t, e}, {0, 1, 0}, 1.15f);
+    face({a, y, c}, {b, y, c}, {b, y, e}, {a, y, e}, {0, -1, 0}, .45f);
+}
+void Renderer::beam(V3 a, V3 b, float r, Color c, float mat) {
+    for (V3 off : {V3{r, 0, 0}, V3{0, r, r}}) {
+        V3 m = off * -1;
+        for (auto p : {a + m, a + off, b + off, b + off, b + m, a + m})
+            data.push_back({p, c, {0, 1, 0}, mat});
+    }
+}
+void Renderer::organ(V3 c, V3 scale, Color color, float mat, int density) {
+    auto point = [&](float a, float b) {
+        V3 n{std::cos(a) * std::cos(b), std::sin(b), std::sin(a) * std::cos(b)};
+        V3 p{scale.x * n.x, scale.y * n.y, scale.z * n.z};
+        return Vertex{c + p, color * (.78f + .2f * n.y - .1f * n.x), n, mat};
+    };
+    for (int i = 0; i < density; i++) {
+        float a = 2 * pi * i / density, b = a + 2 * pi / density;
+        for (int j = 0; j < 4; j++) {
+            float y = pi * (j * .25f - .5f), h = y + pi * .25f;
+            auto p = point(a, y), q = point(b, y), r = point(b, h), s = point(a, h);
+            data.insert(data.end(), {p, q, r, r, s, p});
+        }
+    }
+}
+void Renderer::tendon(V3 a, V3 b, V3 c, float width, Color color, int steps) {
+    auto point = [&](float t) {  return a  *  ((1  -  t)  *  (1  -  t))  +  b  *  (2  *  t  *  (1  -  t))  +  c  *  (t  *  t); };
+    for (int i = 0; i < steps; i++) {
+        float t = float(i) / steps;
+        beam(point(t), point(float(i + 1) / steps), width * (1 - .92f * t),
+             color * (.8f + .15f * std::sin(i * 3.f)));
+    }
+}
+void Renderer::render(const Game &g, int id, View v, int w, int h) {
+    outline=clamp(v.ink,0,2);
+    displayWidth=w;
+    displayHeight=h;
+    if (loaded != g.bits.district) loadDistrict(g.bits.district);
+    const auto &doors = world(g.bits).doors;
+    const auto &exits = world(g.bits).exits;
+    const auto &lamps = world(g.bits).lamps;
+    int rw = std::min(w, v.quality == 2 ? 1600 : v.quality ? 960 : 768);
+#ifdef DC_STILLS
+    if(v.quality>=3)rw=w;
+#endif
+    resize(rw, std::max(1, rw * h / w));
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glViewport(0, 0, width, height);
+    glUseProgram(program);
+    glBindVertexArray(vao);
+    for (int i = 1; i >= 0; i--) {
+        glActiveTexture(GL_TEXTURE0 + i);
+        glBindTexture(GL_TEXTURE_2D, textures[i]);
+    }
+    const auto &p = g.p[id];
+    const auto &player = g.a[id];
+    Vec q = v.menu ? Vec{0, 76} : player.view();
+    if (v.menu) {
+        v.yaw = -.23f;
+        v.pitch = .13f;
+        v.ads = v.flash = v.flare = 0;
+    }
+    float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + std::sin(v.bob * 2) * .026f * (player.speed > 0);
+    const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
+    int here = shelterRoom(q, g.bits);
+    float t = v.time;
+    float zoom = v.optic && p.kit().zoom() ? v.zoom : 1.32f, focal = 1.47f * (1 + (zoom - 1) * v.ads);
+    glUniform1f(u.time, t);
+    glUniform1f(u.interior, float(here+1));
+    // A single slanted light volume for the visible hall, clipped against
+    // actual scene depth. Its footprint also lights the wet floor. Window
+    // rows share one interval test. The low profile skips the volume.
+    glUniform4f(u.aperture, 0, 0, 0, 0);
+    if (here >= 0 && here < int(world(g.bits).rooms.size()) && v.quality) {
+        const auto &hall = world(g.bits).rooms[here];
+        auto shaft = [&](float x,float y,float z,float w,float d,float dx,float dz,Color hue,float pitch=0) {
+            glUniform4f(u.aperture, hall.x+x, y, hall.z+z, w);
+            glUniform4f(u.fall, dx, dz, d, pitch);
+            glUniform3f(u.shaftHue, hue.x, hue.y, hue.z);
+        };
+        const bool marsh = g.bits.district == 1;
+        const Color glass{.43f,.84f,.614f}, pinkGlass{.95f,.18f,.426f};
+        if (marsh) {
+            if (here == 0) shaft(-.55f,3.3f,-7.26f,1.41f,.635f,0,1.85f,pinkGlass);
+            if (here == 1) shaft(0,9.4f,-3.2f,3.82f,1.605f,-.197f,.61f,glass,1.548f);
+            if (here == 2) shaft(0,5.4f,-.16f,1.04f,.89f,.36f,.31f,glass);
+            if (here == 4) shaft(1.1f,2.95f,6.52f,1.1f,.594f,-.45f,-1.35f,glass);
+            if (here == 5) shaft(-3.1f,4.23f,7.47f,4.07f,.7f,.47f,-1.63f,glass,2.02f);
+            if (here == 6) shaft(3.18f,3.36f,6.5f,1.563f,.699f,-.63f,-1.21f,glass);
+        } else {
+            if (here == 0) shaft(.19f,2.83f,6.5f,1.38f,.68f,-.72f,-1.6f,glass);
+            if (here == 1) shaft(0,7.6f,12.48f,12.23f,1.43f,-.34f,-1.48f,glass,5.2f);
+            if (here == 2) shaft(.41f,6.41f,3,5.037f,1.91f,-.21f,-.424f,glass,1.26f);
+            if (here == 4) shaft(-.7f,5.6f,-1,1.08f,1.076f,-.69f,.48f,glass);
+            if (here == 5) shaft(4.19f,3.25f,6.48f,3.11f,1.026f,-1.21f,-1.563f,glass);
+        }
+    }
+    glUniform1f(u.flash, v.flash * (here >= 0 ? .24f : 1));
+    array<float, 4> near{36, 36, 36, 36};
+    array<const Light *, 4> selected{};
+    for (auto &l : lamps) {
+        float d = dist(q, l);
+        if (d >= near[3] || (here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
+            continue;
+        int n = 3;
+        while (n > 0 && d < near[n - 1]) {
+            near[n] = near[n - 1];
+            selected[n] = selected[n - 1];
+            --n;
+        }
+        near[n] = d;
+        selected[n] = &l;
+    }
+    float ls[16]{};
+    for (int i = 0; i < 4; i++)
+        if (auto l = selected[i]) {
+            ls[i * 4] = l->x;
+            ls[i * 4 + 1] = l->y;
+            ls[i * 4 + 2] = l->z;
+            // Each colour occupies a disjoint interval. Keep the fade in
+            // the same slot so four lamps still fit in four vec4 uniforms.
+            float fade = std::min(1.f, (36 - near[i]) / 8);
+            ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
+        }
+    if (!v.menu && here == 0 && g.time - g.haunt.choirAt < 600) {
+        const auto &room = world(g.bits).rooms[0];
+        const Vec choir=Haunting::choir(room);
+        ls[0] = choir.x;
+        ls[1] = 3.14f;
+        ls[2] = choir.z - .94f;
+        ls[3] = .72f + (v.lightning ? .20f * std::sin(g.time * .081f) : 0.f);
+    }
+    glUniform4fv(u.lights, 4, ls);
+    // Limit the fragment work to the nearest two visible portable sources.
+    // All 12 ground markers remain visible geometry, even outside this budget.
+    struct Source {
+        float distance = 30;
+        array<float, 4> pos{}, cone{};
+    };
+    array<Source, 2> sources;
+    EncounterFx encounters{*this,g,v,q};
+    encounters.prepare();
+    auto offer = [&](Vec pos, float y, float gain, array<float, 4> cone) {
+        float d = dist(pos, q);
+        if (d >= sources[1].distance || !clear(q, pos, g.bits)) return;
+        sources[1] = {d, {pos.x, y + elevation(pos,g.bits), pos.z, gain}, cone};
+        if (sources[1].distance < sources[0].distance) std::swap(sources[0], sources[1]);
+    };
+    if (!v.menu) {
+        for (auto &s : g.beacons) {
+            int left = s.until - g.time;
+            if (left <= 0) continue;
+            if (s.kind == FlareBulb) {
+                offer(s.pos,.34f,encounters.flash(left)*1.76f,{0,0,0,-1});
+                continue;
+            }
+            if (s.kind != Flare && s.kind != Glowstick) continue;
+            bool red = s.kind == Flare;
+            float shimmer = v.lightning ? .06f * std::sin(g.time * .47f) : 0;
+            offer(s.pos, red ? .52f : .27f, (red ? 1.15f + shimmer : -.73f) * std::min(1.f, left / 180.f), {});
+        }
+        for (int j = 0; j < actors; j++) {
+            auto &other = g.a[j];
+            if (j == id || other.hp <= 0 || !(other.look & 8)) continue;
+            Vec dir = front(other.yaw) * std::cos(other.pitch);
+            offer(other.view(), other.eye(), 1, {dir.x, std::sin(other.pitch), dir.z, 1});
+        }
+    }
+    float positions[8], cones[8];
+    for (int j = 0; j < 2; j++) {
+        std::copy_n(sources[j].pos.data(), 4, positions + 4 * j);
+        std::copy_n(sources[j].cone.data(), 4, cones + 4 * j);
+    }
+    // A single sky flash is followed by thunder at the listener, never several full-screen strobes.
+    float gust = .69f + .22f * std::sin(t * .54f) + .09f * std::sin(t * 1.56f);
+    draws = tris = 0;
+    bind(mesh);
+    glDisable(GL_BLEND);
+    if (!v.menu && g.bits.district == 1 && here == 4 && player.hp > 0 && width >= 192 && height >= 144)
+        lodgeTelevision(*this, player, g.time, t);
+    else if (lodgeTick >= 0) {
+        lodgeTick = -1;
+        glUniform4f(u.lodgeLive, 0, 0, 0, 0);
+    }
+    glUniform3f(u.eye, q.x, eye, q.z);
+    glUniform4f(u.rot, sy, cy, sp, cp);
+    glUniform2f(u.res, width, height);
+    glUniform2f(u.lens, focal * height / width, focal);
+    glUniform1f(u.torch, !v.menu && p.torch ? (p.gear.helmetMod == Torch ? 1.25f : 1.f) : 0);
+    glUniform1f(u.night, g.night && !v.menu ? 1 : 0);
+    glUniform1f(u.vision, p.vision && !v.menu ? 1 : 0);
+    glUniform1f(u.flare, v.flare);
+    glUniform4fv(u.portable, 2, positions);
+    glUniform4fv(u.cones, 2, cones);
+    glDisable(GL_DEPTH_TEST);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glUniform1i(u.mode, 1);
+    draw(0, 3);
+    glEnable(GL_DEPTH_TEST);
+    glUniform1i(u.mode, 0);
+    // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
+    array<std::pair<float, const Batch *>, 512> visible{};
+    int count = 0;
+    for (const auto &b : batches) {
+        float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
+        const float slope = width / (height * focal);
+        // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
+        if ((b.level != 3 && d > b.r + 87) ||
+            (std::abs(sp) < .65f &&
+             (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
+                                                                b.r * std::sqrt(1 + slope * slope) +
+                                                                std::abs(sp) * 25)))
+            continue;
+        if ((b.level == 1 || b.level == 2) && (d > 79 || b.level != (d < 39 ? 1 : 2)))
+            continue;
+        if (b.count)
+            visible[count++] = {b.r > 100 ? 1000.f : d, &b};
+    }
+    std::sort(visible.begin(), visible.begin() + count);
+    for (int i = 0; i < count; i++) {
+        auto b = visible[i].second;
+        draw(int(b->start), int(b->count));
+    }
+    bind(stream);
+    if (g.bits.district == 1) ferryDrips(*this,q,g.time*tick,v.quality);
+    for (int j = 0; j < int(doors.size()); j++)
+        if (!open(g.bits, j)) {
+            auto b = doors[j];
+            if (dist(q,b)>83) continue;
+            const bool timber=world(g.bits).rooms[b.room].name==string("Tithe barn");
+            box(b.x, 0, b.z, 3.2f, 2.9f, .18f, ink);
+            for (float side : {-1.f,1.f}) {
+                float x=b.x+side*.804f;
+                box(x,.046f,b.z,1.56f,2.799f,.214f,timber?rust:steel,timber?3:13);
+                box(x, .082f, b.z, 1.57f, .264f, .231f, ink);
+                box(x, 2.05f, b.z, 1.57f, .12f, .234f, timber?gray:rust);
+                box(b.x+side*.158f,1.08f,b.z,.125f,.697f,.249f,ink);
+                box(b.x+side*.158f,1.205f,b.z,.054f,.428f,.32f,gold,1);
+                for(float h:{.45f,2.49f})
+                    box(x+side*.681f,h,b.z,.186f,.251f,.259f,ink);
+                if (timber) {
+                    for(float z:{b.z-.133f,b.z+.133f})
+                        beam({x-side*.66f,.29f,z},{x+side*.66f,2.68f,z},.066f,ink);
+                } else {
+                    box(x,1.524f,b.z,.83f,.368f,.237f,ink);
+                    for(int k=0;k<4;++k)
+                        box(x,1.55f+k*.088f,b.z,.759f,.036f,.261f,steel);
+                    box(x,2.432f,b.z,.508f,.089f,.236f,b.room==0?pink:orange,1);
+                }
+            }
+        }
+    if (!v.menu) {
+        for (auto &s : g.beacons)
+            if (s.until > g.time && (s.kind == Flare || s.kind == Glowstick))
+                box(s.pos.x, elevation(s.pos,g.bits) + .065f, s.pos.z, .36f, .07f, .08f, s.kind == Flare ? pink : mint, 1);
+        encounters.worldObjects();
+    }
+    for (int j = 0; j < int(g.loot.size()); j++) {
+        auto &b = g.loot[j];
+        if (dist(b.pos, q) > 42 || (!v.menu && (b.outfit || j == 29) && hasBody(j)))
+            continue;
+        auto &sites=world(g.bits).sites;
+        if (j<int(sites.size()) && sites[j].hidden()) continue;
+        if (j<int(sites.size())&&sites[j].sy>0) {
+            if (!b.stocked()) continue;
+            const Site &s=sites[j];
+            const bool cross=s.axis%2;
+            const float bottom=elevation(s.display(),g.bits)+s.sy+.005f;
+            const float dx=cross?.21f:.32f,dz=cross?.32f:.21f;
+            const bool meds=std::strstr(s.name,"Medic")||std::strstr(s.name,"aid");
+            const Color wrap=meds?Color{.76f,.683f,.507f}:j%2?Color{.61f,.341f,.138f}:Color{.14f,.387f,.356f};
+            box(s.sx,bottom,s.sz,dx,.127f,dz,wrap,13);
+            box(s.sx,bottom+.083f,s.sz,dx+.01f,.026f,dz+.01f,ink);
+            box(s.sx,bottom+.014f,s.sz,cross?dx+.02f:.05f,.124f,cross?.05f:dz+.02f,meds?pink:gold,1);
+            if(meds)box(s.sx,bottom+.129f,s.sz,cross?.044f:.158f,.012f,cross?.158f:.044f,pink,1);
+            continue;
+        }
+        const auto start=data.size();
+        bool body = b.type == 1 || j == 29, bag = b.type == 2 || j == 28 || (j < 14 && j % 2);
+        float x = b.pos.x, z = b.pos.z, y = body ? .24f : bag ? .39f : .69f;
+        box(x, .03f, z, body ? 1.6f : .94f, y, .62f, body ? ink : bag ? Color{.22f, .24f, .13f} : steel, 3);
+        bool empty = !b.stocked();
+        box(x, y, z, .96f, .08f, .66f, empty ? ink : rust);
+        for (float r : {-.29f, .29f})
+            box(x + r, .03f, z, .065f, y + .07f, .67f, ink);
+        if (!empty)
+            box(x, y * .72f, z, .19f, .064f, .68f, j == 30 || j == 31 ? pink : gold, 1);
+        if (body)
+            box(x + .87f, .04f, z, .38f, .32f, .36f, steel);
+        const float base=elevation(b.pos,g.bits);
+        for(size_t k=start;k<data.size();++k)data[k].p.y+=base;
+    }
+    // Dark enamel when disconnected. A continuous pair is assigned to
+    // this player, two amber bars signal a pickup that will take a call.
+    for (int j=0;j<4;++j) {
+        Vec gate=exits[j];
+        if (dist(q,gate)>81) continue;
+        const bool assigned=p.exits&(1<<j), extra=g.bonuses()&(1<<j);
+        bool urgent=(j==serviceExit(g.bits) && g.conditions.serviceUntil>g.time &&
+                     g.conditions.serviceUntil-g.time<15*60);
+        for (int side:{-1,1}) {
+            float x=gate.x+side*3;
+            Color lamp=assigned ? mint : extra ? gold : rust*.48f;
+            bool on=assigned || (extra && (!urgent || (g.time%48<27)));
+            box(x,3.58f,gate.z,.39f,.54f,.41f,ink);
+            box(x,3.68f,gate.z,.413f,.295f,.427f,lamp,on?1:0);
+            if (on) {
+                box(x,1.15f,gate.z,.286f,assigned?1.72f:.42f,.294f,lamp,1);
+                if (!assigned) box(x,2.45f,gate.z,.286f,.42f,.294f,lamp,1);
+                box(gate.x+side*1.81f,4.08f,gate.z,2.09f,.112f,.365f,lamp,1);
+            }
+        }
+    }
+    for (int k=0;k<2;++k) {
+        auto &cab=cabinets[g.bits.district][k];
+        if (dist(q,cab.centre)>50) continue;
+        const bool active=g.conditions.breakers&(1<<k);
+        const int beat=g.time%164;
+        if (!active && beat>=21 && (k==g.conditions.first || beat<40 || beat>=61)) continue;
+        Vec lens=cab.lens();
+        box(lens.x,elevation(cab.centre,g.bits)+1.374f,lens.z,g.bits.district?.016f:.414f,
+            .092f,g.bits.district?.414f:.016f,active?mint:gold,1);
+    }
+    const auto watch=g.conditions.watch;
+    const Vec check=passages(g.bits)[watch];
+    if (dist(q,check)<53) {
+        float width=(g.bits.district ? silt::crossingWidths : crossingWidths)[watch];
+        const bool road=g.bits.district ? watch==3 : watch>=2 && watch<=4;
+        const bool alarm=g.conditions.sounded && g.time-g.conditions.sounded<210;
+        for (int side:{-1,1}) {
+            Vec post={check.x+side*width*.5f,check.z};
+            float y=road ? elevation(check,g.bits)+3.83f : elevation(post,g.bits)+2.66f;
+            box(post.x,y+.026f,post.z,.29f,.14f,.29f,ink);
+            box(post.x,y+.155f,post.z,.203f,.19f,.21f,alarm ? pink:gold,alarm ? (g.time%36<22) : 1);
+        }
+    }
+    flush();
+    // Use the scene alpha channel for the ink plate. One extra opaque batch,
+    // with no second render target, outline mesh, or CPU readback.
+    if (!v.menu) {
+        glUniform1i(u.mode, 3);
+        const float slope = width / (height * focal);
+        for (int j = 0; j < actors; ++j) {
+            const auto &a = g.a[j];
+            if (j == id || a.hp <= 0) continue;
+            Vec d = a.pos - q;
+            if (d.x*d.x+d.z*d.z > 70.f*70.f) continue;
+            float f = sy * d.x - cy * d.z;
+            float radius = a.faction == 2 ? 2.9f : 1.8f;
+            if (std::abs(sp)<.7f && (f < -radius - 2.f ||
+                std::abs(cy*d.x + sy*d.z) > std::max(0.f,f)*slope +
+                radius*std::sqrt(1+slope*slope) + std::abs(sp)*4.f*slope)) continue;
+            const float base=elevation(a.pos,g.bits);
+            if(a.faction==scavFaction && (a.look & scavSearch) && d.x*d.x+d.z*d.z<144) {
+                // Keep the short discovery loop at the bottom of the reach.
+                // Dropping this cosmetic cue never changes a loot transfer.
+                float phase=1.4f+.55f*std::sin(g.time*.077f+j*1.73f);
+                if(motions.append(data,(a.look>>4)&3,Motion::Search,phase,pi-a.yaw,
+                                  {a.pos.x,base+a.jump,a.pos.z}))continue;
+            }
+            const size_t start=data.size();
+            actor(a,a.faction==2 ? g.time*tick : t,q);
+            if (a.faction==2 && (a.look & 7)) encounters.signal(a,j);
+            for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
+        }
+        drawFallen(q);
+        horrors(g,q);
+        flush();
+        glUniform1i(u.mode, 0);
+    }
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
+    glDepthMask(GL_FALSE);
+    if (!v.menu) {
+        marks.draw(*this,q,g.bits,v.quality);
+        flush();
+    }
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    auto haze = [&](float x, float y, float z, float radius, Color c) {
+        auto point = [&](float a, float b) {
+            data.push_back({{x + cy * a * radius, y + b * radius, z + sy * a * radius}, c, {a, b, 0}, 7});
+        };
+        point(-1, -1);
+        point(1, -1);
+        point(1, 1);
+        point(1, 1);
+        point(-1, 1);
+        point(-1, -1);
+    };
+    if (!v.menu)
+        for (auto &s : g.beacons) {
+            if (s.until <= g.time || (s.kind != Glowstick && s.kind != Flare) || dist(q, s.pos) > 42) continue;
+            float f = std::min(1.f, (s.until - g.time) / 180.f);
+            float base=elevation(s.pos,g.bits);
+            haze(s.pos.x, base+.15f, s.pos.z, s.kind == Flare ? 1.8f : .65f, (s.kind == Flare ? pink : mint) * (.65f * f));
+            if (s.kind == Flare)
+                for (int j = 0; j < 7; j++) {
+                    float age = std::fmod(j / 7.f + g.time * .007f, 1.f);
+                    haze(s.pos.x + age * age * 1.4f, base + .21f + age * 2.9f, s.pos.z + age * .24f,
+                         .18f + age * .69f, Color{.45f,.064f,.033f} * ((1 - age) * f));
+                }
+        }
+    encounters.halos(haze);
+    if(!g.bits.district&&q.x<-3.4f&&q.x>-13&&q.z<-5.8f&&q.z>-13){
+        for(int i=0;i<(v.quality?12:4);++i){
+            float age=std::fmod(t*.43f+i*.253f,1.f);
+            haze(-9.43f+age*.55f,1.61f+age*2.55f,-11.27f+.21f*std::sin(t+age*7.f),
+                 .113f+.86f*age,Color{.12f,.097f,.067f}*((1-age)*.66f));
+        }
+    }
+    const Color gels[]{Color{.24f,.47f,1}, Color{1,.19f,.53f}, Color{.46f,.95f,.695f}, gold};
+    for (auto &l : lamps)
+        if (dist(q, l) < 62)
+            haze(l.x, l.y, l.z, 3.12f, gels[l.tint] * (here < 0 ? .204f : .104f));
+    for (int j = 0; j < 18; j++) {
+        float f = std::fmod(j / 18.f + t * .084f, 1.f);
+        haze((g.bits.district ? 9.f : 7.3f) + f * 12, (g.bits.district ? 27.f : 33.f) + f * 12, g.bits.district ? -16 : -7, 2 + f * 7, {.044f, .051f, .054f});
+    }
+    // Small, depth-tested particulate highlights in the nearest pools of light.
+    for (int k = 0; k < 3; k++)
+        if (auto l = selected[k]; l && near[k] < 13) {
+            for (int j = 0; j < (v.quality >= 2 ? 32 : 14); j++) {
+                auto r = rain[k * 40 + j];
+                float y = std::fmod(r.y + t * .17f, 3.f), x = l->x + std::sin(.54f * t + r.x) * 1.2f;
+                float z = l->z + std::cos(.48f * t + r.z) * 1.47f;
+                haze(x, y+elevation(*l,g.bits), z, .021f, gels[l->tint] * (.2f + .09f * std::sin(t + r.x)));
+            }
+        }
+    flush();
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if(!v.menu) {
+        encounters.pools();
+        // The footprint follows the grade at each corner.
+        auto shadow=[&](Vec p,float yaw,float halfW,float halfD,float opacity){
+            float y=room(p,g.bits)<0?.011f:.041f;
+            Vec side=right(yaw)*halfW,f=front(yaw)*halfD;
+            for(Vec uv:{Vec{-1,-1},Vec{1,-1},Vec{1,1},Vec{1,1},Vec{-1,1},Vec{-1,-1}}) {
+                Vec pt=p+side*uv.x+f*uv.z;
+                data.push_back({{pt.x,y+elevation(pt,g.bits),pt.z},ink,{uv.x,uv.z,opacity},15});
+            }
+        };
+        for(int j=0;j<actors;j++){
+            const auto&a=g.a[j];
+            float d=dist(q,a.pos);
+            if(j==id||a.hp<=0||d>27)continue;
+            bool beast=a.faction==2;
+            float fade=clamp((27-d)*.16f,0.f,1.f);
+            shadow(a.pos,a.yaw,beast?1.5f:.64f,beast?1.5f:a.pose==2?1.26f:.62f,
+                   (.7f-.33f*a.jump)*fade);
+        }
+        int elapsed=g.time-g.haunt.choirAt;
+        if(elapsed>=0&&elapsed<600)
+            shadow(Haunting::choir(world(g.bits).rooms[0]),0,1.42f,1.1f,.71f);
+        flush();
+    }
+    for (int i = 0; i < (v.quality >= 2 ? 850 : 435); i++) {
+        auto d = rain[i];
+        auto wrap = [](float x, float n) {  return x  -  n  *  std::floor(x  /  n); };
+        float x = wrap(d.x + t * 3 + .61f * std::sin(t * .54f) - q.x, 26) + q.x - 13,
+              z = wrap(d.z - q.z, 26) + q.z - 13, y = wrap(d.y - t * 16, 11) + elevation({x,z},g.bits);
+        if (sheltered({x, z}, g.bits))
+            continue;
+        Color c{.32f, .445f, .48f};
+        data.push_back({{x, y, z}, c, ink, 8});
+        data.push_back({{x - .062f * gust, y + .31f, z}, c, ink, 8});
+    }
+    flush(GL_LINES);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    if (!v.menu) {
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glUniform1i(u.mode, 2);
+        glUniform2f(u.lens, 1.28f * height / width, 1.28f);
+#ifdef DC_STILLS
+        if(v.quality!=3)
+#endif
+            device(p,v);
+        flush();
+    }
+    glDisable(GL_DEPTH_TEST);
+    glViewport(0, 0, w, h);
+    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&!p.vision?1.f:0.f,false);
+}
+void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview) {
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glUseProgram(film);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D,textures[0]);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,frame);
+    bool bloom=quality>0;
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,bloom?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
+    if(bloom)glGenerateMipmap(GL_TEXTURE_2D);
+    glUniform4f(filmSettings,float(width),float(height),time,float(quality));
+    glUniform1f(filmNight,blackout);
+    glUniform4f(printStyle,float(outline),preview?1.f:0.f,float(w)/width,float(h)/height);
+    draw(0,3);
+}
+void Ui::init(const string &dir) {
+    platePath = dir + "folio.bin";
+    program = shaders(R"(
+ layout(location=0)in vec2 pos;
+ layout(location=1)in vec2 uv;
+ layout(location=2)in vec4 tint;
+ out vec2 coord;out vec4 col;
+ void main(){coord=uv;col=tint;gl_Position=vec4(pos,0.,1.);})",
+                      R"(in vec2 coord;in vec4 col;uniform sampler2D tex;out vec4 frag;
+ void main(){
+   vec4 sampleInk=texture(tex,coord);
+   // Restore contrast on downsampled type without affecting icons or artwork.
+   if(coord.y*float(textureSize(tex,0).y)<464.)sampleInk.a=clamp((sampleInk.a-.39)*1.3+.39,0.,1.);
+   frag=col*sampleInk;
+ })");
+    vector<uint8_t> pixels(1024 * uiAtlasHeight * 4, 255);
+    for (int i = 0; i < 1024 * 512; i++) pixels[i * 4 + 3] = 0;
+    icons=inventoryArt(dir,pixels.data()+1024*iconTop*4);
+    char magic[4];
+    bool ok;
+    auto file = gzopen((dir + "traders.bin.gz").c_str(), "rb");
+    if (!file) assetError("Missing trader portraits in " + dir);
+    // The headshots and ink paper occupy space already reserved beside the folio.
+    constexpr int rowBytes=portraits::width * 4;
+    ok=gzread(file,magic,4)==4 && !std::memcmp(magic,"DCT3",4);
+    for(int j=0;j<portraits::height && ok;j++){
+        auto *dst=pixels.data()+((portraits::y+j)*1024+portraits::x)*4;
+        ok=gzread(file,dst,rowBytes)==rowBytes;
+    }
+    ok=ok && gzgetc(file)==-1 && gzeof(file);
+    if(gzclose(file)!=Z_OK || !ok)assetError("Invalid headshot atlas");
+    for (int x = 0; x < 16; x++)
+        for (int y = 476; y < 492; y++)
+            pixels[(y * 1024 + x) * 4 + 3] = 255;
+#ifdef DC_WEB
+    // The web build bakes the same two strips with the native FreeType tool.
+    auto type = gzopen((dir + "type.bin.gz").c_str(), "rb");
+    if (!type) assetError("Missing type atlas");
+    static_assert(sizeof(Typeface)==128*28+8, "unexpected glyph layout");
+    ok = gzread(type,&display,sizeof(display))==sizeof(display) &&
+         gzread(type,&body,sizeof(body))==sizeof(body) &&
+         gzread(type,pixels.data(),1024*464*4)==1024*464*4;
+    if (gzclose(type)!=Z_OK || !ok) assetError("Incomplete type atlas");
+#else
+    bakeType(pixels,display,body,dir);
+#endif
+    glGenTextures(1, &atlas);
+    glBindTexture(GL_TEXTURE_2D, atlas);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1024, uiAtlasHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glGenBuffers(1, &buf);
+    glBindBuffer(GL_ARRAY_BUFFER, buf);
+    for (int i = 0; i < 3; i++) {
+        glEnableVertexAttribArray(i);
+        glVertexAttribPointer(i, i == 2 ? 4 : 2, GL_FLOAT, GL_FALSE, sizeof(Flat),
+                              reinterpret_cast<void *>(8L * i));
+    }
+    data.reserve(24000);
+}
+void Ui::portrait(int id,float x,float y,float width,float height,float alpha) {
+    if(id<0 || id>=folio::count || width<=0 || height<=0)return;
+    auto r=portraits::face(id);
+    float scale=std::max(width/r.inner(),height/r.inner());
+    float dx=width/scale,dy=height/scale;
+    float sx=portraits::x+r.x+r.inset+(r.inner()-dx)*.5f;
+    float sy=portraits::y+r.y+r.inset+(r.inner()-dy)*.37f;
+    quad(x,y,width,height,{1,1,1},alpha,sx/1024,sy/1024,dx/1024,dy/1024);
+}
+void Ui::icon(Item k, float x, float y, float width, float height, bool turn, float alpha, const Kit &kit) {
+    if(!isItem(k) || width<=0 || height<=0 || alpha<=0) return;
+    const Color type=itemColour(k);
+    // Tint only the paper. Keep the painted colour, the portrait framing
+    // and the cutout separate, so a rotated item keeps an upright field.
+    if(alpha>.15f){
+        constexpr auto paper=portraits::paper;
+        constexpr float u=(portraits::x+paper.x+paper.inset)/1024.f;
+        constexpr float v=(portraits::y+paper.y+paper.inset)/1024.f;
+        constexpr float edge=paper.inner()/1024.f;
+        const Color wash=type*.85f+Color{.276f,.265f,.215f};
+        quad(x,y,width,height,wash,alpha*.91f,u,v,edge,edge);
+        // A high-saturation edge stays legible on a one-slot icon at 720p.
+        float key=std::clamp(height*.045f,1.6f,3.4f);
+        rect(x,y+height-key,width,key,type,.985f*alpha);
+    }
+    const auto layers=icons.stack(k,kit);
+    if (!layers.used) return;
+    const float iw=layers.right-layers.left, ih=layers.bottom-layers.top;
+    const float pad=std::clamp(.062f*std::min(width,height),1.5f,6.f);
+    const float scale=std::min((width-2*pad)/(turn?ih:iw),(height-2*pad)/(turn?iw:ih));
+    const float x0=x+(width-(turn?ih:iw)*scale)*.5f, y0=y+(height-(turn?iw:ih)*scale)*.5f-.38f;
+    // Draw all shadows before the foreground. The bake already includes
+    // occlusion and contact shade between a fitted component and its host.
+    for (int shadow=alpha>.5f;shadow>=0;--shadow) {
+        Color tint=shadow ? Color{.04f,.025f,.11f} : Color{1,1,1};
+        for (int i=0;i<layers.used;i++) {
+            const auto &p=layers.sprites[i];
+            float dx=turn ? layers.bottom-p.y-p.h : p.x-layers.left;
+            float dy=turn ? p.x-layers.left : p.y-layers.top;
+            quad(x0+scale*dx+.84f*shadow, y0+scale*dy+1.13f*shadow,
+                 (turn?p.h:p.w)*scale, (turn?p.w:p.h)*scale, tint, (shadow?.59f:1)*alpha,
+                 p.u/1024.f, (iconTop+p.v)/1024.f,p.w/1024.f,p.h/1024.f,turn);
+        }
+    }
+}
+void Ui::quad(float x, float y, float width, float height, Color c, float alpha, float u, float v, float du,
+              float dv, bool turn) {
+    if (width <= 0 || height <= 0 || y >= clipBottom || y + height <= clipTop)
+        return;
+    float top = std::max(0.f, (clipTop - y) / height);
+    float bottom = std::min(1.f, (clipBottom - y) / height);
+    auto add = [&](float a, float b) {
+        data.push_back({(x + width * a) * 2 / w - 1, 1 - (y + height * b) * 2 / h,
+                        u + du * (turn ? b : a), (v + dv * (turn ? 1 - a : b)) * (1024.f/uiAtlasHeight), c.x, c.y, c.z, alpha});
+    };
+    add(0, top);
+    add(1, top);
+    add(1, bottom);
+    add(1, bottom);
+    add(0, bottom);
+    add(0, top);
+}
+const Typeface &Ui::typeface(const string &s) const {
+    // Headings, codes and numeric instruments share the condensed face.
+    // Select by text so size-to-fit callers measuring at 1 em get the same face.
+    for (unsigned char k : s)
+        if (k >= 'a' && k <= 'z')
+            return body;
+    return display;
+}
+float Ui::measure(const string &s, float size) const {
+    const auto &face = typeface(s);
+    float x = 0;
+    for (unsigned char k : s)
+        if (k < 127)
+            x += face.glyph[k].advance;
+    return x * size * face.sx;
+}
+void Ui::text(float x, float y, const string &s, float size, Color c, float align) {
+    if (align)
+        x -= measure(s, size) * align;
+    const auto &face = typeface(s);
+    float sx = size * face.sx, sy = size * face.sy;
+    y += size * .827f;
+    for (unsigned char k : s)
+        if (k < 127) {
+            const auto &g = face.glyph[k];
+            if (g.w)
+                quad(x + g.x * sx, y - g.y * sy, g.w * sx, g.h * sy, c, 1, g.u, g.v,
+                     g.w / 1024, g.h / 1024);
+            x += g.advance * sx;
+        }
+}
+void Ui::flush() {
+    glUseProgram(program);
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, buf);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, atlas);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(Flat), data.data(), GL_STREAM_DRAW);
+    glDrawArrays(GL_TRIANGLES, 0, int(data.size()));
+    glDisable(GL_BLEND);
+    data.clear();
+}
+} // namespace dc

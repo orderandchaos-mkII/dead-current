@@ -1,0 +1,477 @@
+#include "app.hpp"
+#include <iostream>
+#include <stdexcept>
+
+using namespace dc;
+namespace {
+using P=Place;
+#define CHECK(expr) do { if (!(expr)) throw std::runtime_error( \
+    std::string(__func__)+" "+std::to_string(__LINE__)+" "+#expr); } while (false)
+
+// Exercise SDL events and the same command path as an offline player.
+struct Desk {
+    App app{1986};
+    InventoryLayout grid{app.ui.w};
+    Desk() {
+        app.user().stash={};
+        app.user().gear.set(9,None);
+        app.show(Pack);
+    }
+    void key(SDL_Scancode code,SDL_Keymod mods=SDL_KMOD_NONE,bool down=true) {
+        SDL_Event e{};
+        e.type=down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.scancode=code;
+        e.key.mod=mods;
+        app.event(e);
+    }
+    void mouse(Bounds b,uint32_t type=SDL_EVENT_MOUSE_MOTION,uint8_t button=SDL_BUTTON_LEFT) {
+        SDL_Event e{};
+        e.type=type;
+        float x=b.x+b.w*.5f,y=b.y+b.h*.5f;
+        if (type==SDL_EVENT_MOUSE_MOTION) {
+            e.motion.x=x;
+            e.motion.y=y;
+        } else {
+            e.button.button=button;
+            e.button.x=x;
+            e.button.y=y;
+        }
+        app.event(e);
+    }
+    void wheel(float delta) {
+        SDL_Event e{};
+        e.type=SDL_EVENT_MOUSE_WHEEL;
+        e.wheel.y=delta;
+        app.event(e);
+    }
+    void click(Bounds b,SDL_Keymod mods=SDL_KMOD_NONE) {
+        if (mods) key(SDL_SCANCODE_LCTRL,mods);
+        mouse(b,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        mouse(b,SDL_EVENT_MOUSE_BUTTON_UP);
+        if (mods) key(SDL_SCANCODE_LCTRL,SDL_KMOD_NONE,false);
+    }
+    void drag(Bounds from,Bounds to) {
+        mouse(from,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        mouse(to);
+        CHECK(app.inv.dragging);
+        mouse(to,SDL_EVENT_MOUSE_BUTTON_UP);
+        CHECK(!app.inv.dragging);
+    }
+    void split(Bounds at,Bounds to) {
+        key(SDL_SCANCODE_LSHIFT,SDL_KMOD_LSHIFT);
+        mouse(at,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        mouse(to);
+        key(SDL_SCANCODE_LSHIFT,SDL_KMOD_NONE,false);
+        CHECK(app.inv.dragging && app.inv.quantity>0);
+    }
+    void prompt(Bounds from,Bounds to,bool late=false) {
+        if (!late) key(SDL_SCANCODE_LCTRL,SDL_KMOD_LCTRL);
+        mouse(from,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        CHECK(app.inv.held!=None);
+        mouse(to);
+        CHECK(app.inv.dragging);
+        if (late) key(SDL_SCANCODE_RCTRL,SDL_KMOD_RCTRL);
+        mouse(to,SDL_EVENT_MOUSE_BUTTON_UP);
+        key(late ? SDL_SCANCODE_RCTRL : SDL_SCANCODE_LCTRL,SDL_KMOD_NONE,false);
+        CHECK(app.inv.split.limit && !app.inv.dragging);
+    }
+    void redraw() {
+        app.inventory();
+        app.ui.data.clear();
+    }
+    Bounds shelf(int n) const { return grid.storage(n,app.scroll); }
+};
+
+void promptInput() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    SplitLayout dialog(app.ui.w);
+    CHECK(s.putStack(KiteSpark,32,5) && s.putStack(KiteSpark,28,9));
+    auto cell=d.grid.carried(readyCount+3);
+    d.prompt(d.shelf(5),cell);
+    CHECK(app.inv.quantity==16 && app.inv.split.limit==32);
+    d.key(SDL_SCANCODE_1);
+    d.key(SDL_SCANCODE_KP_3);
+    CHECK(app.inv.quantity==13 && g.active==Sling);
+    d.key(SDL_SCANCODE_TAB);
+    d.redraw();
+    CHECK(app.page==Pack && !g.units(readyCount+3) && s.unitsAt(5)==32);
+    d.key(SDL_SCANCODE_BACKSPACE);
+    CHECK(app.inv.quantity==1);
+    d.key(SDL_SCANCODE_0);
+    CHECK(app.inv.quantity==10);
+    d.wheel(.5f);
+    d.wheel(1.5f);
+    CHECK(app.inv.quantity==12 && !app.scroll);
+    d.key(SDL_SCANCODE_KP_ENTER);
+    CHECK(!app.inv.split.limit && s.unitsAt(5)==20 && g.units(readyCount+3)==12);
+    d.prompt(cell,d.shelf(9),true); // Ctrl pressed after dragging started.
+    CHECK(app.inv.split.limit==4 && app.inv.quantity==4);
+    auto slider=dialog.slider;
+    slider.w=0;
+    d.mouse(slider,SDL_EVENT_MOUSE_BUTTON_DOWN);
+    CHECK(app.inv.quantity==1);
+    slider.x+=dialog.slider.w*2.f/3;
+    d.mouse(slider);
+    d.mouse(slider,SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(app.inv.quantity==3);
+    d.click(dialog.accept);
+    CHECK(s.unitsAt(9)==31 && g.units(readyCount+3)==9);
+    d.prompt(cell,d.shelf(9));
+    CHECK(app.inv.quantity==1 && app.inv.split.limit==1);
+    d.key(SDL_SCANCODE_DELETE);
+    d.key(SDL_SCANCODE_RETURN); // Never send a zero request, which means "all".
+    CHECK(app.inv.split.limit==1 && g.units(readyCount+3)==9);
+    d.key(SDL_SCANCODE_7);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(s.unitsAt(9)==32 && g.units(readyCount+3)==8);
+    d.prompt(d.shelf(5),d.shelf(8));
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(!app.inv.split.limit && app.page==Pack && s.unitsAt(5)==20);
+    d.prompt(d.shelf(5),d.shelf(8));
+    d.mouse(dialog.accept,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(!app.inv.split.limit && !s.unitsAt(8));
+    d.prompt(d.shelf(5),d.shelf(8));
+    CHECK(s.pullStack(KiteSpark,1,5)); // Replication changed the source.
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(!app.inv.split.limit && s.unitsAt(5)==19 && !s.unitsAt(8));
+    CHECK(app.user().valid());
+}
+
+void supplies() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    CHECK(maxStack(Bandage)==4);
+    CHECK(s.putStack(Bandage,4,6) && s.putStack(Bandage,3,7));
+    CHECK(s.putStack(Tape,4,8));
+    CHECK(g.ready(Bandage)==1 && g.cells[0]==Bandage);
+    d.prompt(d.shelf(6),d.grid.carried(0));
+    CHECK(app.inv.split.limit==3 && app.inv.quantity==2);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(g.ready(Bandage)==3 && s.unitsAt(6)==2 && s.unitsAt(7)==3);
+    d.drag(d.shelf(6),d.grid.carried(0));
+    CHECK(g.ready(Bandage)==4 && s.unitsAt(6)==1);
+    d.drag(d.grid.carried(0),d.grid.key(9));
+    CHECK(g.quick[6]==Bandage && g.units(0)==4);
+    d.mouse(d.grid.carried(0));
+    d.key(SDL_SCANCODE_4);
+    CHECK(g.quick[0]==Bandage && g.units(0)==4);
+    d.click(d.shelf(7),SDL_KMOD_LCTRL);
+    CHECK(!s.unitsAt(7) && s.unitsAt(6)==1 && g.ready(Bandage)==7);
+    d.prompt(d.shelf(8),d.grid.carried(readyCount));
+    d.key(SDL_SCANCODE_3);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(s.unitsAt(8)==1 && g.count(Tape)==3 && !g.ready(Tape));
+    CHECK(app.user().valid());
+}
+
+void tradeStacks() {
+    Desk d;
+    auto &app=d.app;
+    auto &game=app.game;
+    auto &u=app.user();
+    auto &s=u.stash;
+    auto click=[&](int x, int y) {
+        d.click({float(x),float(y),1,1});
+        if(app.page==Market) app.market(); else app.trade();
+        app.ui.data.clear();
+        CHECK(!app.click);
+    };
+    app.show(Shop);
+    click(1140,104); // Ion
+    CHECK(app.vendor==2);
+    int credit=u.cash;
+    for(Item k : {LumenShard,VesperRibbon,KiteSpark}) {
+        credit-=game.lotPrice(k);
+        click(k==VesperRibbon?1176:788,k==KiteSpark?520:470);
+        CHECK(u.cash==credit && s[k]==stockLot(k) && u.valid());
+    }
+    CHECK(s.putStack(LumenShard,7,37));
+    app.show(Market);
+    click(1068,180); // Choose the seven, leave the twelve.
+    CHECK(app.listingStack[LumenShard]==1);
+    click(992,580);
+    CHECK(app.ask==85);
+    click(1138,180);
+    CHECK(game.orders.size()==1 && game.orders[0].quantity==7 && game.orders[0].price==85);
+    CHECK(s[LumenShard]==12 && !s.unitsAt(37));
+    click(558,180); // Cancel the lot. It fits back into the twelve.
+    CHECK(game.orders.empty() && s[LumenShard]==19 && s.stackCount(LumenShard)==1);
+    CHECK(u.cash==credit && u.valid());
+    auto &other=game.user[1];
+    const int theirs=other.cash;
+    CHECK(game.command(1,{Action::List,LumenShard,14,{P::Store,LumenShard},{},0,7}));
+    click(558,180); // Buy seven from the other runner.
+    CHECK(game.orders.empty() && s[LumenShard]==26 && s.stackCount(LumenShard)==2);
+    CHECK(u.cash==credit-14 && other.cash==theirs+14 && u.valid() && other.valid());
+    for(int i=0;i<10;i++)
+        CHECK(game.command(1,{Action::List,VesperRibbon,2,{P::Store,VesperRibbon},{},0,1}));
+    for(int k=0;k<Count && s.slots()<15;k++) if(isStackable(k) && !s[k]) CHECK(s.add(k));
+    d.mouse({250,175,1,1});
+    d.wheel(-1);
+    CHECK(app.marketScroll==1 && !app.scroll);
+    d.mouse({820,175,1,1});
+    d.wheel(-1);
+    CHECK(app.marketScroll==1 && app.scroll==1);
+    const int first=game.orders[0].id, second=game.orders[1].id;
+    click(558,180);
+    CHECK(game.orders.size()==9 && game.orders[0].id==first && game.orders[1].id!=second);
+    CHECK(s[VesperRibbon]==19 && u.valid() && other.valid());
+}
+
+void equipmentCopies() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    CHECK(s.add(Cable,2) && s.place(Cable,17,true,1) && s.place(Cable,0,false,0));
+    d.click(d.shelf(25)); // Lower square of the second, vertical cable.
+    Slot second{P::Store,Cable,1};
+    CHECK(app.inv.chosen==second && app.rotated(second) && app.slotUnits(second)==1);
+    d.key(SDL_SCANCODE_R);
+    CHECK(!s.turned(Cable,1) && s.anchor(Cable,1)==17 && s.anchor(Cable)==0);
+    d.drag(d.shelf(18),d.shelf(30)); // Keep the grab offset.
+    CHECK(s.anchor(Cable,1)==29 && s.copyAt(30)==1 && s.anchor(Cable)==0);
+    d.drag(d.shelf(30),d.grid.carried(readyCount+1));
+    CHECK(g.cells[readyCount]==Cable && s[Cable]==1 && s.anchor(Cable)==0);
+    d.drag(d.grid.carried(readyCount+1),d.shelf(20));
+    CHECK(!g.count(Cable) && s.anchor(Cable,1)==19 && s.anchor(Cable)==0);
+    d.drag(d.shelf(0),d.grid.carried(readyCount));
+    CHECK(s[Cable]==1 && s.anchor(Cable)==19 && g.count(Cable)==1);
+    CHECK(s.add(Cable) && s.place(Cable,27,false,1));
+    d.mouse(d.shelf(19),SDL_EVENT_MOUSE_BUTTON_DOWN);
+    CHECK(s.take(Cable,0)); // The second cable inherited the first ordinal.
+    d.mouse(d.grid.carried(readyCount+2),SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(!app.inv.dragging && s.anchor(Cable)==27 && g.count(Cable)==1);
+    CHECK(app.user().valid());
+}
+
+void armourCopies() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &stock=app.user().stored;
+    CHECK(s.add(Shell,2) && s.place(Shell,17,false,1));
+    stock.setLoss(Pockets::storeKey(Shell),61);
+    stock.setLoss(Pockets::storeKey(Shell,1),19);
+    d.click(d.shelf(26));
+    CHECK(app.inv.chosen.index==Shell && app.inv.chosen.bag==1);
+    d.redraw();
+    d.click(d.shelf(26),SDL_KMOD_LALT);
+    CHECK(app.equipment().condition(Head)==81 && s[Shell]==1);
+    CHECK(stock.lossAt(Pockets::storeKey(Shell))==61);
+    d.drag(d.grid.wear(Head),d.shelf(30));
+    CHECK(s[Shell]==2 && s.anchor(Shell,1)==30);
+    CHECK(stock.lossAt(Pockets::storeKey(Shell,1))==19 && app.user().valid());
+}
+
+void bagCopies() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    CHECK(s.add(Survey,2) && s.place(Survey,24,false,0) && s.place(Survey,5,false,1));
+    d.mouse(d.shelf(14),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    CHECK(app.bagTrail.size()==1 && app.selectedCopy(Survey)==1);
+    d.key(SDL_SCANCODE_LEFT);
+    CHECK(app.selectedCopy(Survey)==0);
+    d.drag(d.shelf(24),d.grid.pocket(0)); // Never silently substitute the spare.
+    CHECK(s[Survey]==2 && app.user().stored.empty());
+    d.drag(d.shelf(5),d.grid.pocket(0));
+    CHECK(s[Survey]==1 && app.user().valid());
+    auto root=app.user().stored.get(Pockets::storeKey(Survey));
+    CHECK(root && root->cells[0]==Survey);
+    d.drag(d.grid.pocket(0),d.shelf(29));
+    CHECK(s[Survey]==2 && s.anchor(Survey,1)==29 && s.anchor(Survey)==24);
+    CHECK(s.putStack(Bandage,3,4));
+    d.drag(d.shelf(4),d.shelf(38)); // Directly into the second bag while the first is open.
+    CHECK(app.slotUnits({P::StoredBag,0,Pockets::storeKey(Survey,1)})==3);
+    CHECK(app.slotUnits({P::StoredBag,0,Pockets::storeKey(Survey)})==0);
+    d.key(SDL_SCANCODE_RIGHT);
+    d.redraw();
+    CHECK(app.selectedCopy(Survey)==1 && app.user().valid());
+}
+
+void splitAndMerge() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    CHECK(s.putStack(LumenShard,22,0) && s.putStack(LumenShard,17,8));
+    CHECK(s.putStack(LumenShard,6,storeSize-1));
+    auto cell=d.grid.carried(readyCount+1);
+    d.split(d.shelf(8),cell);
+    CHECK(app.inv.source.index==LumenShard && app.inv.source.bag==9 && app.inv.quantity==8);
+    d.wheel(.5f);
+    d.wheel(.5f);
+    CHECK(app.inv.quantity==9 && app.scroll==0);
+    d.wheel(19);
+    CHECK(app.inv.quantity==17);
+    d.wheel(-35);
+    CHECK(app.inv.quantity==1);
+    d.wheel(6);
+    d.redraw();
+    CHECK(s.unitsAt(8)==17 && !g.units(readyCount+1));
+    d.mouse(cell,SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(s.unitsAt(8)==10 && s.unitsAt(0)==22 && g.units(readyCount+1)==7);
+    d.drag(cell,d.shelf(0)); // Only two fit.
+    CHECK(s.unitsAt(0)==24 && g.units(readyCount+1)==5);
+    d.drag(d.shelf(8),d.shelf(1));
+    CHECK(!s.unitsAt(8) && s.unitsAt(1)==10 && s.unitsAt(0)==24);
+    d.drag(cell,d.shelf(1));
+    CHECK(s.unitsAt(1)==15 && g.count(LumenShard)==0);
+    d.split(d.shelf(0),d.shelf(1)); // An exact split cannot overfill.
+    d.mouse(d.shelf(1),SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(s.unitsAt(0)==24 && s.unitsAt(1)==15);
+    d.drag(d.shelf(0),d.shelf(1));
+    CHECK(s.unitsAt(0)==15 && s.unitsAt(1)==24);
+    app.scroll=storeRows-InventoryLayout::visible;
+    auto end=d.shelf(storeSize-1);
+    d.click(end,SDL_KMOD_LCTRL);
+    CHECK(!s.unitsAt(storeSize-1) && g.count(LumenShard)==6 && s[LumenShard]==39);
+    CHECK(app.user().valid());
+}
+
+void typedAndNested() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    CHECK(s.putStack(VesperRibbon,54,0) && s.putStack(KiteSpark,32,1));
+    CHECK(s.putStack(LumenShard,24,2) && s.putStack(VesperRibbon,47,3));
+    CHECK(s.add(Survey) && s.arrange());
+    Slot host{P::Store,Survey};
+    app.openBag(host);
+    d.drag(d.shelf(0),d.grid.pocket(5));
+    Slot slot{P::StoredBag,5,Pockets::storeKey(Survey)};
+    CHECK(app.slotUnits(slot)==54 && app.pocket(slot)->used()==1);
+    CHECK(std::abs(app.bagWeight(host)-items[Survey].kg-54*items[VesperRibbon].kg)<.0001f);
+    d.drag(d.grid.pocket(5),d.shelf(3));
+    CHECK(app.slotUnits(slot)==47 && s.unitsAt(3)==54);
+    d.split(d.grid.pocket(5),d.grid.pocket(4));
+    d.wheel(-3);
+    d.redraw();
+    d.mouse(d.grid.pocket(4),SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(app.slotUnits(slot)==27 && app.pocket(slot)->units(4)==20);
+    d.drag(d.grid.pocket(4),d.grid.carried(readyCount));
+    CHECK(g.count(VesperRibbon)==20 && app.slotUnits(slot)==27 && g.cargo()==1);
+    app.popBag(true);
+    float worn=items[Courier].kg+20*items[VesperRibbon].kg;
+    CHECK(std::abs(app.bagWeight({P::Wear,Backpack})-worn)<.0001f);
+    d.click(d.shelf(2),SDL_KMOD_LALT);
+    CHECK(g.arms[Sling].charge==12 && s.unitsAt(2)==12 && !g.count(LumenShard));
+    d.click(d.shelf(2),SDL_KMOD_LCTRL);
+    CHECK(g.count(LumenShard)==12 && g.count(VesperRibbon)==20);
+    auto before=g.quick;
+    d.drag(d.shelf(1),d.grid.key(5));
+    CHECK(g.quick==before && s.unitsAt(1)==32);
+    d.drag(d.shelf(1),d.grid.wear(Sling));
+    CHECK(g.arms[Sling].charge==12 && s.unitsAt(1)==32);
+    CHECK(app.user().valid());
+}
+
+void cancellation() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    CHECK(s.putStack(KiteSpark,32,5) && s.putStack(KiteSpark,15,6));
+    d.mouse(d.shelf(6),SDL_EVENT_MOUSE_BUTTON_DOWN);
+    d.mouse(d.shelf(7));
+    d.key(SDL_SCANCODE_LSHIFT,SDL_KMOD_LSHIFT);
+    CHECK(app.inv.quantity==7);
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.inv.held==None && s.unitsAt(6)==15 && !s.unitsAt(7));
+    d.split(d.shelf(6),d.shelf(7));
+    CHECK(s.pullStack(KiteSpark,15,6)); // Another player took this pile.
+    d.mouse(d.shelf(7),SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(s.unitsAt(5)==32 && s.unitsAt(7)==0 && app.inv.held==None);
+    d.click(d.shelf(5));
+    d.key(SDL_SCANCODE_R);
+    CHECK(s.unitsAt(5)==32 && !s.turned(KiteSpark));
+    CHECK(app.user().valid());
+}
+void saleAndPrime() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    auto &g=app.user().gear;
+    CHECK(s.putStack(LumenShard,24,2) && s.putStack(LumenShard,7,13));
+    d.click(d.shelf(13));
+    CHECK(app.inv.chosen.bag==14);
+    int cash=app.user().cash, value=app.game.resale(LumenShard,0,7);
+    d.click({d.grid.right+343,532,20,14});
+    d.redraw();
+    CHECK(s.unitsAt(2)==24 && !s.unitsAt(13) && app.user().cash==cash+value);
+    auto frame=d.grid.wear(Sling);
+    d.split(d.shelf(2),frame);
+    d.wheel(-7);
+    auto kg=g.weight();
+    d.mouse(frame,SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(g.arms[Sling].charge==5 && s.unitsAt(2)==19);
+    CHECK(std::abs(g.weight()-kg-5*items[LumenShard].kg)<.0001f);
+    d.drag(d.shelf(2),frame);
+    CHECK(g.arms[Sling].charge==12 && s.unitsAt(2)==12 && app.user().valid());
+}
+void field() {
+    Desk d;
+    auto &app=d.app;
+    app.user().gear.set(readyCount,LumenShard,false,0,24);
+    app.show(Map);
+    d.key(SDL_SCANCODE_RETURN);
+    app.update(.016f);
+    CHECK(app.alive && app.pack().energy()==12 && app.pack().reserve()==12);
+    d.key(SDL_SCANCODE_TAB);
+    CHECK(app.page==Pack && !app.store());
+    auto &g=app.pack().gear;
+    g.arms[Sling].charge=4;
+    auto cell=d.grid.carried(readyCount);
+    d.drag(cell,d.grid.wear(Sling));
+    CHECK(app.pack().energy()==4 && app.pack().reserve()==12);
+    d.click(cell,SDL_KMOD_LCTRL);
+    CHECK(!g.units(readyCount) && g.units(7)==12);
+    d.click(d.grid.carried(7),SDL_KMOD_LCTRL);
+    CHECK(g.units(readyCount)==12 && !g.units(7));
+    auto ground=d.grid.region({P::Ground},0);
+    d.split(cell,ground);
+    d.mouse(ground,SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK(app.pack().reserve()==6 && app.store() && (*app.store())[LumenShard]==6);
+    auto pos=app.store()->stackPos(LumenShard);
+    d.click(d.shelf(pos),SDL_KMOD_LCTRL);
+    CHECK(app.pack().reserve()==12 && !(*app.store())[LumenShard]);
+    auto &pile=app.game.loot[app.pack().opened];
+    CHECK(pile.bag.add(Shell,2) && pile.bag.place(Shell,17,false,1));
+    pile.packs.setLoss(Pockets::storeKey(Shell,1),42);
+    d.click(d.shelf(26),SDL_KMOD_LALT);
+    CHECK(g.condition(Head)==58 && pile.bag[Shell]==1);
+    d.drag(d.grid.wear(Head),d.shelf(29));
+    CHECK(pile.bag.anchor(Shell,1)==29 && pile.packs.lossAt(Pockets::storeKey(Shell,1))==42);
+    CHECK(pile.bag.putStack(Bandage,3,15));
+    d.prompt(d.shelf(15),d.grid.carried(0),true);
+    d.key(SDL_SCANCODE_2);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(g.ready(Bandage)==3 && pile.bag.unitsAt(15)==1);
+}
+} // namespace
+
+int main() {
+    try {
+        promptInput();
+        supplies();
+        tradeStacks();
+        equipmentCopies();
+        armourCopies();
+        bagCopies();
+        splitAndMerge();
+        typedAndNested();
+        cancellation();
+        saleAndPrime();
+        field();
+        std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";
+    } catch (const std::exception &e) {
+        std::cerr<<"Ammo UI check failed at "<<e.what()<<'\n';
+        return 1;
+    }
+}

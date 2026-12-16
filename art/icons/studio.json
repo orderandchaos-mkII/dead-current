@@ -1,0 +1,21 @@
+{
+  "samples_per_axis": 3,
+  "key_direction": [-0.58, 0.70, 0.58],
+  "key_colour": [1.08, 1.02, 0.92],
+  "fill_colour": [0.36, 0.32, 0.48],
+  "rim_colour": [0.19, 0.91, 0.94],
+  "rim_strength": 0.62,
+  "bounce_colour": [0.97, 0.21, 0.41],
+  "bounce_strength": 0.245,
+  "contact_strength": 0.83,
+  "emission": 1.13,
+  "contrast": 1.06,
+  "exposure": 1.04,
+  "ink_colour": [24, 14, 31],
+  "outline": 1.33,
+  "hatching": 0.31,
+  "wear": 0.62,
+  "grain": 7.5,
+  "device_camera": [0.26, -1, 0.235],
+  "device_roll_degrees": -1.8
+}

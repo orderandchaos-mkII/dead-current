@@ -1,0 +1,112 @@
+#pragma once
+#include "audio.hpp"
+#include "net.hpp"
+#include "render.hpp"
+#include "inventory.hpp"
+#include "settings.hpp"
+namespace dc {
+string kitLabel(const Kit &kit);
+enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, Witness };
+struct App {
+    SDL_Window *window = nullptr;
+    Game game;
+    Renderer scene;
+    Ui ui;
+    View v;
+    Client net;
+    Audio audio;
+    Settings settings{};
+    int id = 0, mx = 0, my = 0, scroll = 0, ask = 90, chosen = -1;
+    bool online = false, alive = false, running = true, click = false, showPerf = false, focused = true;
+    bool fire = false, ads = false, fired = false;
+    Page page = Base;
+    string savePath, msg;
+    float message = 0, elapsed = 0, fps = 0, p95 = 0;
+    double debt = 0;
+    vector<float> timings;
+    explicit App(unsigned seed,const string &assets={}) : game(seed),audio(assets) {}
+    InventoryInput inv{};
+    array<uint16_t,Kite-Shell+1> listingCopy{};
+    array<uint16_t,Count> listingStack{};
+    int marketScroll=0;
+    vector<OpenBag> bagTrail;
+    const Pockets *pockets(Place place);
+    const Pocket *pocket(Slot grid);
+    Kit itemKit(Slot source);
+    Slot bagGrid(Slot host);
+    void openBag(Slot host);
+    void popBag(bool all = false);
+    void checkBags();
+    Slot inventorySlot(const InventoryLayout &layout);
+    void selectBag(int direction);
+    uint32_t selectedCopy(Item k) const;
+    float bagWeight(Slot host);
+    int vendor = 0, contract = 0, lastArm = -1;
+    int recommended(int contact = -1);
+    void visit(int j);
+    void chooseDistrict(int area);
+    void deploy();
+    int nextContainer() const;
+    void cycleContainer();
+    void chime(bool confirm = false);
+    Item lastOptic = None;
+    SDL_Keymod modifiers = SDL_KMOD_NONE;
+    Loadout &equipment() { return alive ? pack().gear : user().gear; }
+    Bag *store();
+    Slot owner(Slot where);
+    Item itemAt(Slot where);
+    int slotUnits(Slot where);
+    bool rotated(Slot where);
+    Slot dropTarget(Slot over);
+    bool inventoryEvent(const SDL_Event &e);
+    bool dispatch(Command c);
+    bool moveItem(Item k, Slot from, Slot to, bool turn = false, uint8_t quantity = 0);
+    void quickMove(Item k, Slot from, bool equip);
+    void hotbar(bool small);
+    Actor &me() { return game.a[id]; }
+    Player &pack() { return game.p[id]; }
+    Profile &user() { return game.user[id]; }
+    void save();
+    void load();
+    void loadProfile(const string &file);
+    void notify(string text) {
+        msg = std::move(text);
+        message = 2.3f;
+    }
+    void show(Page n);
+    void command(Action op, int k = 0, int value = 0);
+    void event(const SDL_Event &e);
+    void update(float dt);
+    Command nearby() const;
+    bool button(float x, float y, float w, const string &s, bool primary = false, float h = 38);
+    void draw();
+    void base();
+    void hud();
+    void panel();
+    void map();
+    void help();
+    void inventory();
+    void triage();
+    Zone focusZone=Zone::Auto;
+    float benchYaw=.24f;
+    int benchSpin=0, benchSlot=-1;
+    bool benchDrag=false;
+    void trade();
+    void bench();
+    void market();
+    int archiveId=0, archiveView=0, archiveClip=0;
+    float archiveYaw=-.32f, archiveStart=0;
+    bool archiveDrag=false;
+    int archiveForm=0, archiveEnvelope=-1;
+    float archiveBearing=-.22f;
+    array<array<float,60>,2> archiveBars{};
+    void archive();
+    int leaf=0;
+    void relayLog();
+    int report=0;
+    void witnesses();
+    void backToFile();
+    void turnLeaf(int delta);
+    void footer();
+};
+} // namespace dc

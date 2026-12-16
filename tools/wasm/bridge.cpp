@@ -1,0 +1,124 @@
+// SDL-compatible input, display and audio boundaries for a solo browser raid.
+// The main loop is owned by requestAnimationFrame. No sockets or voice capture.
+#include "app.hpp"
+#include "asset_error.hpp"
+#include <memory>
+
+#define WEB(name) extern "C" __attribute__((export_name(#name)))
+
+namespace {
+using namespace dc;
+App *game=nullptr;
+bool keys[SDL_SCANCODE_COUNT]{};
+SDL_Keymod mods=SDL_KMOD_NONE;
+int width=1280,height=720;
+std::array<float,2*2048> samples{};
+}
+
+namespace dc {
+Client::~Client() = default;
+void Client::command(Command) {}
+void Client::poll(Game &, Audio &) {}
+void Client::sendInput(Input) {}
+void Client::voice(Audio &) {}
+Audio::~Audio() = default;
+bool Audio::capture(bool on) { return !on; }
+}
+
+extern "C" {
+const bool *SDL_GetKeyboardState(int *n) { if(n) *n=SDL_SCANCODE_COUNT; return keys; }
+SDL_Keymod SDL_GetModState() { return mods; }
+// The mixer and game run sequentially on the browser main thread.
+bool SDL_LockAudioStream(SDL_AudioStream *) { return true; }
+bool SDL_UnlockAudioStream(SDL_AudioStream *) { return true; }
+char *SDL_GetPrefPath(const char*,const char*) { return nullptr; }
+void SDL_free(void *p) { free(p); }
+}
+
+WEB(dcResize) void dcResize(int w,int h) {
+    width=std::max(1,w);
+    height=std::max(1,h);
+    if (game) game->ui.w=720.f * width / height;
+}
+WEB(dcInit) void dcInit(unsigned seed,int w,int h,bool sound) {
+    using namespace dc;
+    if(game) assetError("Game already running");
+    const string assets="assets/";
+    game=new App(seed,assets);
+    dcResize(w,h);
+    game->scene.init(assets);
+    game->ui.init(assets);
+    game->v.quality=0;
+    if (sound) game->audio.out=reinterpret_cast<SDL_AudioStream *>(&game->audio);
+    game->settings.load(*game,"preferences.ini");
+    game->loadProfile("profile.bin");
+}
+WEB(dcKey) void dcKey(int code,bool down,bool repeat,int modifiers) {
+    if (code<=0 || code>=SDL_SCANCODE_COUNT) return;
+    SDL_Event e{};
+    e.type=down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.scancode=SDL_Scancode(code);
+    e.key.mod=mods=SDL_Keymod(modifiers);
+    keys[code]=down;
+    e.key.repeat=repeat;
+    game->event(e);
+}
+WEB(dcFocus) void dcFocus(bool focused) {
+    if (!focused) {
+        std::fill(std::begin(keys),std::end(keys),false);
+        mods=SDL_KMOD_NONE;
+        game->click=false;
+    }
+    SDL_Event e{};
+    e.type=focused ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+    game->event(e);
+}
+WEB(dcPointer) void dcPointer(float u,float v,float dx,float dy,int button,bool down,int modifiers) {
+    SDL_Event e{};
+    float x=u*int(game->ui.w), y=v*game->ui.h;
+    game->modifiers=mods=SDL_Keymod(modifiers);
+    if (button==0) {
+        e.type=SDL_EVENT_MOUSE_MOTION;
+        e.motion.x=x; e.motion.y=y;
+        e.motion.xrel=dx; e.motion.yrel=dy;
+    } else {
+        e.type=down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button=button;
+        e.button.x=x; e.button.y=y;
+    }
+    game->event(e);
+}
+WEB(dcWheel) void dcWheel(float delta) {
+    SDL_Event e{};
+    e.type=SDL_EVENT_MOUSE_WHEEL;
+    e.wheel.y=delta;
+    game->event(e);
+}
+WEB(dcPage) int dcPage() { return game->running ? int(game->page) : -1; }
+WEB(dcLimit) int dcLimit() { return game->alive ? game->settings.frameLimit : 30; }
+WEB(dcStep) void dcStep(float dt) {
+    auto &app=*game;
+    app.timings.push_back(dt*1000);
+    app.elapsed+=dt;
+    if (app.elapsed>=1) {
+        auto &times=app.timings;
+        std::sort(times.begin(),times.end(),[](float a,float b){return a<b;});
+        app.fps=times.size()/app.elapsed;
+        app.p95=times[size_t(.95*times.size())];
+        app.elapsed=0;
+        times.clear();
+    }
+    app.update(std::min(.2f,dt));
+    app.scene.render(app.game,app.id,app.v,width,height);
+    app.draw();
+}
+WEB(dcMix) const float *dcMix(int frames) {
+    if (frames<1 || frames>int(samples.size()/2)) return nullptr;
+    game->audio.mixer.mix(samples.data(),frames);
+    return samples.data();
+}
+WEB(dcSave) void dcSave() {
+    if (!game) return;
+    game->save();
+    game->settings.save(*game);
+}

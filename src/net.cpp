@@ -1,0 +1,709 @@
+#include "net.hpp"
+#include "audio.hpp"
+#include <chrono>
+#include <thread>
+#include <iostream>
+namespace dc {
+// Same-build little-endian playtest protocol. Channels isolate transactional actions,
+// movement, transient sound events and voice from one another.
+static constexpr uint32_t version = 0x44430012;
+// Colours, counts and grid ownership are deterministic. Send only nonempty
+// stock rows and actual stacks, never 512 bytes of mostly empty squares.
+void Packet::put(const Bag &bag) {
+    uint8_t rows=0;
+    for(int k=0;k<Count;k++) if(!isStackable(k) && bag[k]) ++rows;
+    put(rows);
+    for(int k=0;k<Count;k++) if(!isStackable(k) && bag[k]) {
+        put(uint8_t(k)); put(bag[k]); put(bag.places[k]);
+    }
+    uint16_t fills=0;
+    for(auto stack:bag.stacks) if(stack) ++fills;
+    put(fills);
+    for(int p=0;p<storeSize;p++) if(bag.stacks[p]) {
+        put(uint8_t(p));put(bag.stacks[p]);
+    }
+}
+bool Packet::read(Bag &out) {
+    Bag b{};
+    uint8_t rows=0;
+    if(!read(rows) || rows>Count) return false;
+    for(int i=0;i<rows;i++) {
+        uint8_t k;
+        if(!read(k) || !isItem(k) || isStackable(k) || b[k] || !read(b[k]) || !b[k] ||
+           !read(b.places[k])) return false;
+    }
+    int last=-1;
+    uint16_t fills;
+    if(!read(fills) || fills>storeSize) return false;
+    for(int i=0;i<fills;i++) {
+        uint8_t p;
+        if(!read(p) || p<=last || !read(b.stacks[p])) return false;
+        Item k=b.stackAt(p);
+        if (!b.stacks[p]) return false;
+        if (k!=None) {
+            if(b.unitsAt(p)>maxStack(k)) return false;
+            if(!b.places[k]) b.places[k]=p+1;
+            b[k]+=b.unitsAt(p);
+        }
+        // Extra equipment anchors name a physical copy. validLayout checks
+        // their ordinals, rotation flags and footprints against the rows.
+        last=p;
+    }
+    if(!b.validLayout()) return false;
+    out=b;
+    return true;
+}
+void Packet::send(ENetPeer *peer, uint8_t channel, bool reliable) const {
+    if (!peer || peer->state != ENET_PEER_STATE_CONNECTED)
+        return;
+    ENetPacket *p = enet_packet_create(data.data(), size, reliable ? ENET_PACKET_FLAG_RELIABLE : 0);
+    if (p && enet_peer_send(peer, channel, p))
+        enet_packet_destroy(p);
+}
+Packet controlPacket(uint32_t serial, Input input) {
+    Packet m(Type::Control);
+    m.put(serial);
+    m.put(input);
+    return m;
+}
+bool readControl(Packet &m, uint32_t &newest, Input &current, bool sameTick) {
+    Input i{};
+    uint32_t serial;
+    Type type;
+    m.offset=0;
+    // A tap may share the last simulation serial. ENet orders the press and
+    // release, which may both arrive before the next authority tick.
+    if (!m.read(type) || type!=Type::Control || !m.read(serial) || serial<newest ||
+        !m.read(i) || m.left() || i.sprint>1 || i.ads>1 || i.fire>1 ||
+        !std::isfinite(i.yaw) || !std::isfinite(i.pitch) || std::abs(i.pitch)>1.5f ||
+        std::abs(i.x)>1 || std::abs(i.z)>1 || std::abs(i.lean)>1) return false;
+    newest=serial;
+    if (sameTick) i.fire|=current.fire;
+    current=i;
+    return true;
+}
+struct Packed {
+    int16_t x, z, yaw;
+    uint8_t hp, pose, faction, jump, speed;
+    int8_t lean, pitch;
+    uint8_t look;
+};
+static int16_t cm(float f) {
+    return int16_t(std::round(f * 100));
+}
+Packet encodeStrike(const Strike &s) {
+    Packet m(Type::Strike);
+    m.put(s.kind);
+    m.put(s.owner);
+    m.put(s.index);
+    m.put(s.frame);
+    m.put(s.round);
+    m.put(s.seed);
+    m.put(s.from);
+    m.put(s.to);
+    m.put(s.y);
+    m.put(s.h);
+    if (s.kind == Fx::Surface) {
+        m.put(s.normal);
+        m.put(s.ny);
+    }
+    if (s.kind == Fx::Fall) {
+        m.put(s.body.yaw);
+        m.put(s.body.pitch);
+        m.put(s.body.speed);
+        m.put(s.body.jump);
+        m.put(s.body.lean);
+        m.put(s.body.pose);
+        m.put(s.body.faction);
+        m.put(s.body.look);
+    }
+    return m;
+}
+bool decodeStrike(Packet m, Strike &out) {
+    Strike s{};
+    m.offset = 0;
+    Type type;
+    if (!m.read(type) || type != Type::Strike || !m.read(s.kind) || !m.read(s.owner) ||
+        !m.read(s.index) || !m.read(s.frame) || !m.read(s.round) || !m.read(s.seed) ||
+        !m.read(s.from) || !m.read(s.to) || !m.read(s.y) || !m.read(s.h)) return false;
+    if (s.kind == Fx::Surface && (!m.read(s.normal) || !m.read(s.ny))) return false;
+    if (s.kind == Fx::Fall) {
+        s.body.pos = s.to;
+        if (!m.read(s.body.yaw) || !m.read(s.body.pitch) || !m.read(s.body.speed) ||
+            !m.read(s.body.jump) || !m.read(s.body.lean) || !m.read(s.body.pose) ||
+            !m.read(s.body.faction) || !m.read(s.body.look)) return false;
+    }
+    if (m.left() || !s.valid()) return false;
+    out = s;
+    return true;
+}
+static void writeContents(Packet &m,const Game &g,int id) {
+    const auto &sites=world(g.bits).sites;
+    const int opened=g.p[id].opened;
+    if (opened >= 0)
+        m.put(g.loot[opened].bag);
+    const auto count = uint8_t(std::min<size_t>(g.loot.size(), lootLimit));
+    m.put(count);
+    for (int i = 0; i < count; i++) {
+        const auto &c = g.loot[i];
+        m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (c.outfit << 3)));
+        if (i >= int(sites.size())) {
+            m.put(cm(c.pos.x));
+            m.put(cm(c.pos.z));
+        }
+    }
+}
+static bool readContents(Packet &m, Snapshot &s) {
+    const auto &sites=world(s.bits).sites;
+    if (s.player.opened >= 0 && (!m.read(s.inspected) || !s.inspected.validLayout()))
+        return false;
+    if (!m.read(s.count) || s.count < sites.size() || s.count > s.pos.size() || s.player.opened >= s.count)
+        return false;
+    for (int i = 0; i < s.count; i++) {
+        uint8_t flags;
+        if (!m.read(flags))
+            return false;
+        s.kind[i] = flags & 3;
+        s.outfit[i] = flags >> 3;
+        if (s.outfit[i] > 12 || (s.outfit[i] && s.kind[i] != 1)) return false;
+        if (i==s.player.opened && bool(flags & 4)!=bool(s.inspected.slots())) return false;
+        if (flags & 4)
+            s.occupied[i / 8] |= 1 << (i % 8);
+        if (i < int(sites.size()))
+            s.pos[i] = sites[i];
+        else {
+            int16_t x, z;
+            if (!m.read(x) || !m.read(z))
+                return false;
+            s.pos[i] = {x * .01f, z * .01f};
+        }
+    }
+    return true;
+}
+static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0) {
+    const bool split=revision!=0;
+    Packet m(split?Type::Motion:Type::Snapshot);
+    if (split) {m.put(sequence);m.put(revision);}
+    m.put(g.haunt);
+    m.put(g.time);
+    m.put(g.round);
+    m.put(g.acknowledged[id]);
+    m.put(g.bits);
+    const auto &r=g.conditions;
+    m.put(r.watch); m.put(r.breakers); m.put(r.onCall); m.put(r.surge);
+    m.put(r.serviceUntil); m.put(r.first); m.put(r.sounded);
+    m.put(g.p[id]);
+    const int opened = g.p[id].opened;
+    uint8_t flags = uint8_t(g.night) | (g.carried[id].empty() ? 0 : 2) |
+                    ((opened >= 0 && !g.loot[opened].packs.empty()) ? 4 : 0);
+    uint8_t moving = 0;
+    for (auto &shot:g.bolts) moving += shot.live(g.time);
+    if (split) flags&=1;
+    if (moving) flags|=8;
+    m.put(flags);
+    uint8_t active = 0;
+    for (auto &s : g.beacons) active += s.until > g.time;
+    m.put(active);
+    for (auto &s : g.beacons)
+        if (s.until > g.time) {
+            m.put(cm(s.pos.x));
+            m.put(cm(s.pos.z));
+            m.put(uint16_t(s.until - g.time));
+            m.put(s.kind);
+        }
+    for (auto &q : g.a) {
+        Packed a{cm(q.pos.x),
+                 cm(q.pos.z),
+                 int16_t(std::remainder(q.yaw, 2 * pi) * 10000),
+                 uint8_t(std::ceil(std::max(0.f, q.hp))),
+                 q.pose,
+                 q.faction,
+                 uint8_t(q.jump * 100),
+                 uint8_t(q.speed * 20),
+                 int8_t(q.lean * 100), int8_t(q.pitch * 80), q.look};
+        m.put(a);
+    }
+    if (!split) writeContents(m,g,id);
+    if (moving) {
+        m.put(moving);
+        for (auto &q:g.bolts) if (q.live(g.time)) {
+            m.put(uint8_t(q.owner*4+q.kind));
+            m.put(cm(q.start.x)); m.put(cm(q.start.z)); m.put(cm(q.y));
+            m.put(cm(q.end.x)); m.put(cm(q.end.z)); m.put(cm(q.h));
+            m.put(uint16_t(q.fired)); m.put(uint8_t(q.arrival-q.fired)); m.put(uint16_t(q.impact));
+        }
+    }
+    if (flags&2) m.put(g.carried[id]);
+    if (flags&4) m.put(g.loot[opened].packs);
+    return m;
+}
+Packet encodeSnapshot(const Game &g,int id) { return writeMotion(g,id); }
+static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint32_t &revision) {
+    m.offset = 0;
+    Type type;
+    s = {};
+    auto &r=s.conditions;
+    if (!m.read(type) || type!=(split?Type::Motion:Type::Snapshot)) return false;
+    if (split && (!m.read(sequence) || !sequence || !m.read(revision) || !revision)) return false;
+    if (!m.read(s.haunt) || !m.read(s.tick) || !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits) || s.bits.district >= districtCount || s.bits.reserved ||
+        !m.read(r.watch) || r.watch>=6 || !m.read(r.breakers) || r.breakers>3 ||
+        !m.read(r.onCall) || r.onCall>8 || (r.onCall&(r.onCall-1)) || (r.onCall&(1<<serviceExit(s.bits))) ||
+        !m.read(r.surge) || (r.surge!=1 && r.surge!=3) ||
+        !m.read(r.serviceUntil) || r.serviceUntil<0 || r.serviceUntil>limit+5400 ||
+        (bool(r.serviceUntil)!=(r.breakers==3)) || !m.read(r.first) || r.first>1 ||
+        (r.breakers && !(r.breakers&(1<<r.first))) || !m.read(r.sounded) || r.sounded>s.tick ||
+        !m.read(s.player) || s.player.exits>15 || s.player.calling>8 ||
+        (s.player.calling&(s.player.calling-1)) || (s.player.calling&s.player.exits) || !s.player.gear.valid() || !s.player.health.valid() || s.player.opened < -1 ||
+        s.player.opened>=lootLimit || s.round<=0 || s.tick < 0 || s.tick > limit || s.player.venom>3300 || s.player.slick>231 || s.player.torch > 1 || s.player.vision > 1 ||
+        (s.player.torch && !s.player.gear.lamp()) || (s.player.vision && s.player.gear.helmetMod != NightGlass))
+        return false;
+    uint8_t night, count;
+    if (!m.read(night) || night > 15 || (split && (night&6)) || !m.read(count) || count > s.beacons.size())
+        return false;
+    s.night = (night & 1) != 0;
+    s.beacons = {};
+    s.occupied = {};
+    for (int i = 0; i < count; i++) {
+        int16_t x, z;
+        uint16_t left;
+        Item k;
+        if (!m.read(x) || !m.read(z) || !m.read(left) || !m.read(k) || !left || left > 7200 ||
+            (k != Flare && k != Glowstick && !(k>=FogCapsule && k<=TanglePad))) return false;
+        s.beacons[i] = {{x * .01f, z * .01f}, s.tick + left, k};
+    }
+    for (auto &q : s.a) {
+        Packed a{};
+        if (!m.read(a) || a.pose > 2 || a.faction > scavFaction)
+            return false;
+        q = {{a.x * .01f, a.z * .01f}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
+             a.speed * .05f,           a.pose,      a.faction, a.look, a.pitch / 80.f};
+    }
+    if (!split && !readContents(m,s)) return false;
+    if (night&8) {
+        uint8_t active;
+        if (!m.read(active) || !active || active>boltCount) return false;
+        for (int i=0;i<active;i++) {
+            uint8_t source,duration;
+            uint16_t fired,impact;
+            int16_t x,z,y,u,v,h;
+            if (!m.read(source) || !m.read(x) || !m.read(z) || !m.read(y) || !m.read(u) ||
+                !m.read(v) || !m.read(h) || !m.read(fired) || !m.read(duration) || !m.read(impact) ||
+                source/4<clients || source/4>=actors || !(source%4) || duration<9 || duration>150 ||
+                fired>s.tick || impact>s.tick || (impact && (impact<fired || impact>fired+duration)) ||
+                (!impact && s.tick>=fired+duration)) return false;
+            for (int value:{x,z,u,v}) if (std::abs(value)>9000) return false;
+            if (std::abs(y)>6000 || std::abs(h)>6000) return false;
+            s.bolts[i]={{x*.01f,z*.01f},{u*.01f,v*.01f},y*.01f,h*.01f,fired,fired+duration,
+                        impact,int8_t(source/4),Hollow(source%4)};
+            if (!s.bolts[i].live(s.tick)) return false;
+        }
+    }
+    if (split) return !m.left();
+    if ((night & 2) && !m.read(s.carried)) return false;
+    if ((night & 4) && (s.player.opened < 0 || !m.read(s.inspectedPacks))) return false;
+    return !m.left() && s.carried.valid(s.player.gear) && s.inspectedPacks.valid(s.inspected);
+}
+bool decodeSnapshot(Packet m,Snapshot &s) {
+    uint32_t sequence=0,revision=0;
+    return readMotion(m,s,false,sequence,revision);
+}
+static void applyMotion(const Snapshot &s, Game &g,int id) {
+    if (g.round != s.round || g.bits.district != s.bits.district) g.effects.clear();
+    g.haunt = s.haunt;
+    g.conditions = s.conditions;
+    g.night = s.night;
+    g.beacons = s.beacons;
+    g.bolts = s.bolts;
+    g.time = s.tick;
+    g.round = s.round;
+    g.bits = s.bits;
+    g.p[id] = s.player;
+    g.a = s.a;
+}
+static void applyContents(const Snapshot &s, Game &g,int id) {
+    g.carried[id]=s.carried;
+    g.loot.resize(s.count);
+    for (int i = 0; i < s.count; i++) {
+        auto &c = g.loot[i];
+        c = {s.pos[i], s.kind[i]};
+        c.outfit = s.outfit[i];
+        if (i == s.player.opened) {
+            c.bag = s.inspected;
+            c.packs = s.inspectedPacks;
+        } else
+            c.unopenedStock = (s.occupied[i / 8] & (1 << (i % 8))) != 0;
+    }
+}
+
+void applySnapshot(const Snapshot &s,Game &g,int id) {
+    applyMotion(s,g,id);
+    applyContents(s,g,id);
+}
+static Packet marketPacket(const Game &g, int id) {
+    Packet m(Type::Market);
+    const auto &u=g.user[id];
+    m.put(u.cash);m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);
+    m.put(u.stash);m.put(u.gear);m.put(u.xp);
+    m.put(u.stored);m.put(u.packed);
+    m.put(g.prices);
+    m.put(uint8_t(g.orders.size()));
+    for (const auto &o:g.orders) {
+        m.put(o.id); m.put(uint8_t(o.seller)); m.put(o.price);
+        m.put(o.item); m.put(o.loss); m.put(o.quantity);
+        if (isFrame(o.item)) m.put(o.kit);
+    }
+    return m;
+}
+bool receiveMarket(Packet m,Game &g,int id) {
+    if (id<0 || id>=clients) return false;
+    m.offset=0;
+    Type type;
+    Profile u;
+    array<float,Count> prices;
+    uint8_t n;
+    if (!m.read(type) || type!=Type::Market || !m.read(u.cash) || !m.read(u.runs) ||
+        !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.stash) ||
+        !m.read(u.gear) || !m.read(u.xp) || !m.read(u.stored) || !m.read(u.packed) ||
+        !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
+    for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
+    vector<Order> orders;
+    orders.reserve(n);
+    for (int i=0;i<n;i++) {
+        Order o;
+        uint8_t seller;
+        if (!m.read(o.id) || !m.read(seller) || !m.read(o.price) ||
+            !m.read(o.item) || !m.read(o.loss) || !m.read(o.quantity) ||
+            !isItem(o.item) || !items[o.item].value ||
+            o.id<=0 || (i && o.id<=orders.back().id) || seller>=clients ||
+            o.price<=0 || o.price>99999 || !o.quantity || o.quantity>maxStack(o.item) ||
+            o.loss>(isArmour(o.item)?100:0)) return false;
+        if (isFrame(o.item) && (!m.read(o.kit) || !o.kit.valid() ||
+            (o.kit.frame!=None && o.kit.frame!=o.item))) return false;
+        o.seller=seller;
+        orders.push_back(o);
+    }
+    if (m.left()) return false;
+    g.user[id]=std::move(u);
+    g.prices=prices;
+    g.orders=std::move(orders);
+    return true;
+}
+
+bool Replication::refreshMarket(const Game &g,int id) {
+    auto next=marketPacket(g,id);
+    if(next.data==market.data) return false;
+    market=std::move(next);
+    return true;
+}
+bool Replication::refresh(const Game &g,int id) {
+    Packet next(Type::Contents);
+    // Serialize only the private view. Other runners' open grids and
+    // nested gear are never part of this subscriber's inventory stream.
+    next.put(g.round);
+    next.put(g.bits.district);
+    const int opened=g.p[id].opened;
+    next.put(int16_t(opened));
+    writeContents(next,g,id);
+    next.put(g.carried[id]);
+    if (opened>=0) next.put(g.loot[opened].packs);
+    next.put(revision);
+    if(next.data==contents.data) return false;
+    ++revision;
+    std::memcpy(next.data.data()+next.size-sizeof(revision),&revision,sizeof(revision));
+    contents=std::move(next);
+    return true;
+}
+Packet Replication::motion(const Game &g,int id) {
+    return writeMotion(g,id,++sequence,revision);
+}
+
+bool StorageSync::accept(Game &g,int id) {
+    if (wanted!=revision || !wanted || cache.round!=g.round || cache.bits.district!=g.bits.district ||
+        cache.player.opened!=opened || !cache.carried.valid(g.p[id].gear)) return false;
+    if (wanted!=applied) {
+        applyContents(cache,g,id);
+        applied=wanted;
+    }
+    g.p[id].opened=opened;
+    return true;
+}
+bool StorageSync::receive(Packet m,Game &g,int id) {
+    m.offset=0;
+    Type type;
+    Snapshot s;
+    int16_t site;
+    uint32_t number;
+    if (id<0 || id>=clients || !m.read(type) || type!=Type::Contents ||
+        !m.read(s.round) || s.round<=0 || !m.read(s.bits.district) || s.bits.district>=districtCount ||
+        !m.read(site) || site<-1 || site>=lootLimit) return false;
+    s.player.opened=site;
+    if (!readContents(m,s) || !m.read(s.carried) ||
+        (site>=0 && !m.read(s.inspectedPacks)) || !m.read(number) || !number || m.left() ||
+        number<=revision || number<wanted || !s.inspectedPacks.valid(s.inspected)) return false;
+    if(number==wanted && (s.round!=g.round || s.bits.district!=g.bits.district ||
+                          site!=opened || !s.carried.valid(g.p[id].gear))) return false;
+    cache=std::move(s);
+    revision=number;
+    if (wanted==number) return accept(g,id);
+    return true;
+}
+bool StorageSync::observe(Packet m,Snapshot &s,Game &g,int id) {
+    uint32_t serial=0,number=0;
+    if (id<0 || id>=clients || !readMotion(m,s,true,serial,number) ||
+        serial<=sequence || number<wanted) return false;
+    // Newer movement always advances, even while a large bag is in flight.
+    // Only the matching round, district and inspected container may be used.
+    if (number==revision && (cache.round!=s.round || cache.bits.district!=s.bits.district ||
+        s.player.opened!=cache.player.opened || !cache.carried.valid(s.player.gear))) return false;
+    if (!sequence || s.round!=g.round || s.bits.district!=g.bits.district) {
+        g.loot.clear();
+        for (auto &site:world(s.bits).sites) g.loot.push_back({site});
+    }
+    sequence=serial;
+    wanted=number;
+    opened=s.player.opened;
+    applyMotion(s,g,id);
+    if (applied!=wanted && !accept(g,id)) {
+        g.p[id].opened=-1;
+        g.carried[id]={};
+    }
+    return true;
+}
+
+void serve(uint16_t port, bool night, int area) {
+    ENetAddress addr{ENET_HOST_ANY, port};
+    auto *h = enet_host_create(&addr, clients, 4, 0, 0);
+    if (!h)
+        throw std::runtime_error("Cannot bind ENet server");
+    Game g(std::random_device{}());
+    g.night = night;
+    g.selectDistrict(area);
+    array<int, clients> last{};
+    array<uint32_t, clients> newest{};
+    array<bool, clients> joined{};
+    array<Replication,clients> outgoing;
+    std::cout << world(g.bits).name << " / UDP " << port << " / 60 Hz / six slots" << std::endl;
+    using Clock = std::chrono::steady_clock;
+    auto next = Clock::now();
+    int frame = 0;
+    bool dirty = false;
+    while (true) {
+        ENetEvent ev{};
+        while (enet_host_service(h, &ev, 0) > 0) {
+            int id = int(ev.peer - h->peers);
+            if (ev.type == ENET_EVENT_TYPE_CONNECT) {
+                if (ev.data != version) {
+                    enet_peer_disconnect(ev.peer, 1);
+                    continue;
+                }
+                joined[id] = true;
+                outgoing[id]=Replication{};
+                newest[id] = g.acknowledged[id] = 0;
+                Packet hello(Type::Hello);
+                hello.put(id);
+                hello.send(ev.peer, 0, true);
+                dirty = true;
+            } else if (ev.type == ENET_EVENT_TYPE_DISCONNECT) {
+                if (g.a[id].hp > 0)
+                    g.settle(id, false);
+                joined[id] = false;
+                g.orders.erase(std::remove_if(g.orders.begin(), g.orders.end(),
+                                              [&](Order o) { return o.seller == id; }),
+                               g.orders.end());
+                g.user[id] = Profile{};
+                g.p[id] = Player{};
+                dirty = true;
+            } else if (ev.type == ENET_EVENT_TYPE_RECEIVE) {
+                // Clients send commands, input or a single voice frame. Only the
+                // authority can send variable-size inventories.
+                if (ev.packet->dataLength > 512) { enet_packet_destroy(ev.packet); continue; }
+                Packet m(ev.packet->data, ev.packet->dataLength);
+                enet_packet_destroy(ev.packet);
+                Type type;
+                if (!joined[id] || !m.read(type))
+                    continue;
+                if (type == Type::Control) {
+                    if (readControl(m,newest[id],g.input[id],last[id]==frame)) last[id]=frame;
+                } else if (type == Type::Request) {
+                    Command c{};
+                    if (!m.read(c) || m.left() || c.op>Action::Call)
+                        continue;
+                    if (!g.command(id, c)) {
+                        Packet refused(Type::Refused);
+                        refused.put(g.problem);
+                        refused.send(ev.peer, 0, true);
+                    }
+                    dirty = true;
+                } else if (type == Type::Voice && g.a[id].hp > 0 && m.left() && m.left() <= 400) {
+                    Packet msg(Type::Voice);
+                    msg.put(id);
+                    msg.put(g.a[id].pos);
+                    while (m.left()) {
+                        uint8_t b = 0;
+                        m.read(b);
+                        msg.put(b);
+                    }
+                    for (int k = 0; k < clients; k++)
+                        if (joined[k] && k != id && g.a[k].hp > 0 && dist(g.a[k].pos, g.a[id].pos) <= 23)
+                            msg.send(&h->peers[k], 3);
+                }
+            }
+        }
+        auto now = Clock::now();
+        if (now - next > std::chrono::milliseconds(200))
+            next = now;
+        while (now >= next) {
+            next += std::chrono::nanoseconds(16666667);
+            frame++;
+            for (int j = 0; j < clients; j++)
+                if (frame - last[j] > 15) {
+                    auto &v = g.input[j];
+                    v.x = v.z = v.lean = v.fire = 0;
+                }
+            for (int j = 0; j < clients; j++)
+                if (joined[j]) {
+                    g.acknowledged[j] = newest[j];
+                    g.rewindTicks[j] =
+                        std::min(9, 2 + int(std::min(250u, h->peers[j].roundTripTime) * .03f));
+                }
+            g.step();
+            for (int j = 0; j < clients; j++)
+                if (joined[j]) {
+                    auto peer = &h->peers[j];
+                    auto &tx=outgoing[j];
+                    if (frame%2==0 && (g.a[j].hp>0 || dirty || frame%12==0)) {
+                        if (tx.refresh(g,j)) tx.contents.send(peer,0,true);
+                        tx.motion(g,j).send(peer,1);
+                    }
+                    if ((dirty || frame%60==0) && tx.refreshMarket(g,j))
+                        tx.market.send(peer,0,true);
+                    if (g.a[j].hp > 0)
+                        for (auto &e : g.events)
+                            if (e.kind == Sound::Thunder || dist(g.a[j].pos, e.pos) < 65) {
+                                Packet m(Type::Event);
+                                m.put(e);
+                                m.send(peer, 2, true);
+                            }
+                    if (g.a[j].hp > 0) {
+                        for (const auto &s : g.effects) {
+                            if (dist(g.a[j].pos, s.to) > 48 &&
+                                (s.kind >= Fx::Blood || dist(g.a[j].pos, s.from) > 48)) continue;
+                            encodeStrike(s).send(peer, 2, s.kind == Fx::Fall);
+                        }
+                    }
+                }
+            dirty = false;
+            g.effects.clear();
+            g.events.clear();
+            enet_host_flush(h);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+void Client::join(const string &name, uint16_t port) {
+    host = enet_host_create(nullptr, 1, 4, 0, 0);
+    if (!host)
+        throw std::runtime_error("ENet client unavailable");
+    ENetAddress a{};
+    a.port = port;
+    if (enet_address_set_host(&a, name.c_str()))
+        throw std::runtime_error("Cannot resolve " + name);
+    peer = enet_host_connect(host, &a, 4, version);
+    if (!peer)
+        throw std::runtime_error("Cannot connect to host");
+}
+void Client::sendInput(Input i) {
+    controlPacket(prediction.serial,i).send(peer,1);
+}
+void Client::command(Command c) {
+    Packet m(Type::Request);
+    m.put(c);
+    m.send(peer, 0, true);
+}
+void Client::voice(Audio &audio) {
+    for (int j = 0; j < 4; j++) {
+        Packet m(Type::Voice);
+        m.data.resize(401);
+        int n = audio.encode(m.data.data() + 1);
+        if (n <= 0)
+            break;
+        m.size += n;
+        m.send(peer, 3);
+    }
+}
+void Client::poll(Game &g, Audio &audio) {
+    ENetEvent ev{};
+    while (enet_host_service(host, &ev, 0) > 0) {
+        if (ev.type == ENET_EVENT_TYPE_DISCONNECT) {
+            disconnected = true;
+            continue;
+        }
+        if (ev.type != ENET_EVENT_TYPE_RECEIVE)
+            continue;
+        Packet m(ev.packet->data, ev.packet->dataLength);
+        enet_packet_destroy(ev.packet);
+        Type type;
+        if (!m.read(type))
+            continue;
+        if (type == Type::Hello) {
+            int i;
+            if (id<0 && m.read(i) && !m.left() && i >= 0 && i < clients)
+                id = i;
+            continue;
+        }
+        if (id < 0)
+            continue;
+        switch (type) {
+        case Type::Contents:
+            storage.receive(std::move(m),g,id);
+            break;
+        case Type::Motion: {
+            Snapshot motion;
+            const auto before=g.a;
+            if (!storage.observe(std::move(m),motion,g,id)) break;
+            previous=before;
+            since=0;
+            prediction.reconcile(motion,id);
+            break;
+        }
+        case Type::Refused:
+            if (!m.read(problem) || m.left() || problem>=Problem::Count) problem = Problem::Generic;
+            refused = true;
+            break;
+        case Type::Voice: {
+            int who;
+            Vec pos;
+            if (m.read(who) && m.read(pos) && m.left() && m.left() <= 400 && g.a[id].hp > 0 &&
+                std::isfinite(pos.x) && std::isfinite(pos.z))
+                audio.receive(who, pos, g.a[id], g.bits, m.data.data() + m.offset, int(m.left()));
+            break;
+        }
+        case Type::Strike: {
+            Strike s{};
+            if (decodeStrike(m,s) && g.round == s.round && s.frame >= g.time - 120 &&
+                s.frame <= g.time + 120) g.effect(s);
+            break;
+        }
+        case Type::Event: {
+            Event e;
+            if (m.read(e) && !m.left() && e.kind <= Sound::LastSound && e.floor <= Timber &&
+                e.who>=-1 && e.who<actors && std::isfinite(e.pos.x) && std::isfinite(e.pos.z) &&
+                std::isfinite(e.volume) && e.volume>=0)
+                g.events.push_back(e);
+            break;
+        }
+        case Type::Market:
+            receiveMarket(std::move(m),g,id);
+            break;
+        default:
+            break;
+        }
+    }
+}
+Client::~Client() {
+    if (peer)
+        enet_peer_disconnect_now(peer, 0);
+    if (host)
+        enet_host_destroy(host);
+}
+} // namespace dc

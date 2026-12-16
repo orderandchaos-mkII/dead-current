@@ -1,0 +1,237 @@
+#include "app.hpp"
+#include <iostream>
+#include <stdexcept>
+
+using namespace dc;
+using Op=Action;
+#define CHECK(test) do { if (!(test)) throw std::runtime_error(string(__func__)+" line "+std::to_string(__LINE__)+" "+#test); } while(false)
+namespace {
+void enter(Game &g) {
+    CHECK(g.command(0,{Op::Deploy}));
+    for(int i=clients;i<actors;++i) g.a[i].hp=0;
+    g.events.clear();
+    g.effects.clear();
+}
+void advance(Game &g,int n) {
+    for (int j=0;j<n;++j) g.step();
+}
+void parts() {
+    Actor a{};
+    a.jump=.5f;
+    for(int pose : {0,1}) {
+        a.pose=pose;
+        float h=a.eye()-a.jump+.23f;
+        CHECK(region(a,{},a.jump+.91f*h)==Zone::Head);
+        CHECK(region(a,{},a.jump+.7f*h)==Zone::Chest);
+        CHECK(region(a,{},a.jump+.51f*h)==Zone::Abdomen);
+        CHECK(region(a,{-.31f,0},a.jump+.73f*h)==Zone::LeftArm);
+        CHECK(region(a,{.31f,0},a.jump+.73f*h)==Zone::RightArm);
+        CHECK(region(a,{-.09f,0},a.jump+.15f*h)==Zone::LeftLeg);
+        CHECK(region(a,{.09f,0},a.jump+.15f*h)==Zone::RightLeg);
+    }
+    a.pose=2;
+    a.yaw=pi/2;
+    CHECK(region(a,{.5f,0},.8f)==Zone::Head);
+    CHECK(region(a,{-.51f,-.15f},.8f)==Zone::LeftLeg);
+    CHECK(region(a,{-.5f,.13f},.8f)==Zone::RightLeg);
+    Health h{};
+    CHECK(h.valid() && !h.critical() && !h.bleeding());
+    h.injure(Zone::LeftLeg,21);
+    for(int i=0;i<115;i++) CHECK(!h.tick());
+    h.injure(Zone::LeftLeg,12);
+    CHECK(h.worst()==Bleed::Heavy && h.clock[5]==5);
+    for(int i=0;i<4;i++) CHECK(!h.tick());
+    CHECK(h.tick()==1 && h.clock[5]==30);
+    CHECK(!h.treat(Bandage,Zone::LeftLeg));
+    CHECK(h.treat(Patch,Zone::LeftLeg) && h.bleeding());
+    CHECK(h.treat(Trauma,Zone::LeftLeg) && !h.bleeding());
+    CHECK(h.valid() && !h.treat(Patch,Zone::Auto));
+}
+void treat() {
+    Game g;
+    enter(g);
+    auto &p=g.p[0];
+    auto &h=p.health;
+    p.gear.set(7,Trauma);
+    CHECK(p.gear.valid());
+    g.damage(0,23,6,Zone::RightArm);
+    g.damage(0,49,6,Zone::LeftLeg);
+    CHECK(h.wounds(Bleed::Heavy)==1 && h.wounds(Bleed::Light)==1 && h.valid());
+    CHECK(h.choose(Trauma)==Zone::LeftLeg && h.choose(Bandage)==Zone::RightArm);
+    CHECK(h.legs()==1 && !g.command(0,{Op::Jump}));
+    CHECK(!g.command(0,{Op::Use,Bandage,int(Zone::LeftLeg)}) && g.problem==Problem::HeavyBleed);
+    CHECK(!g.command(0,{Op::Use,Patch,int(Zone::Head)}) && p.gear.count(Patch)==1);
+    CHECK(!g.command(0,{Op::Use,Trauma,257}));
+    CHECK(!g.command(0,{Op::Quick,0,8}));
+    CHECK(!g.command(0,{Op::Quick,0,-1}));
+    CHECK(!g.command(0,{Op::Use,Water,int(Zone::RightArm)}));
+    CHECK(p.gear.count(Trauma)==1 && p.gear.count(Bandage)==1);
+    advance(g,120);
+    CHECK(g.a[0].hp==23);
+    CHECK(g.command(0,{Op::Quick,0}));
+    CHECK(h.bleed[4]==Bleed::None && h.bleed[5]==Bleed::Heavy);
+    advance(g,30);
+    CHECK(g.a[0].hp==34);
+    CHECK(g.command(0,{Op::Use,Trauma,int(Zone::LeftLeg)}));
+    CHECK(h.valid() && !h.bleeding() && !h.legs() && g.a[0].hp==100);
+    CHECK(g.command(0,{Op::Jump}));
+    advance(g,180);
+    CHECK(g.a[0].hp==100);
+    CHECK(g.command(0,{Op::Use,Patch,int(Zone::RightArm)}));
+    CHECK(h.hp[4]==zoneMax[4] && h.valid());
+}
+void fatal() {
+    for(auto zone : {Zone::Head,Zone::Chest,Zone::Abdomen,Zone::RightArm}) {
+        Game g;
+        enter(g);
+        size_t original=g.loot.size();
+        bool instant=zone==Zone::Head||zone==Zone::Chest;
+        g.damage(0,instant?zoneMax[zoneIndex(zone)]:zone==Zone::Abdomen?20:46,6,zone);
+        if (!instant) {
+            CHECK(g.a[0].hp>0);
+            int ticks=int(g.a[0].hp)*bleedPeriod(g.p[0].health.worst());
+            advance(g,ticks-1);
+            CHECK(g.a[0].hp==1 && !g.p[0].result);
+            g.step();
+        }
+        CHECK(g.a[0].hp==0 && g.p[0].result==-1);
+        CHECK(g.loot.size()==original+1 && g.loot.back().outfit==5 && g.loot.back().type==1);
+        CHECK(g.loot.back().bag[Bandage] && !g.p[0].gear.count(Bandage));
+        CHECK(g.effects.back().kind==Fx::Fall && g.effects.back().index==int(original));
+        g.damage(0,100,6);
+        advance(g,100);
+        CHECK(g.loot.size()==original+1);
+        CHECK(g.command(0,{Op::Deploy}));
+        CHECK(!g.p[0].health.bleeding() && g.p[0].health.hp[zoneIndex(zone)]==zoneMax[zoneIndex(zone)]);
+    }
+}
+void throughput() {
+    Game g;
+    enter(g);
+    auto &p=g.p[0];
+    p.health.injure(Zone::LeftArm,19);
+    p.health.injure(Zone::RightLeg,49);
+    Snapshot snap{};
+    p.opened=0;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),snap));
+    CHECK(snap.player.health.wounds(Bleed::Light)==1 && snap.player.health.wounds(Bleed::Heavy)==1);
+    auto saved=p.health;
+    p.health.clock[0]=1;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),snap));
+    p.health=saved;
+    p.health.bleed[0]=Bleed(255);
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),snap));
+    p.health=saved;
+    p.health.hp[0]=255;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),snap));
+    p.health=saved;
+    p.opened=-1;
+    g.a[6]={};
+    g.a[6].pos={.62f,58.4f};
+    g.a[6].faction=1;
+    g.a[6].look=0x17;
+    g.a[6].hp=65;
+    g.a[0].pos={1.1f,61.9f};
+    g.trace(0,{{0,60},{0,56},1.5f,1.5f},false,g.bits);
+    CHECK(g.effects.back().kind==Fx::Surface && g.effects.back().normal.z>.99f);
+    g.trace(0,{{0,60},{0,59},1.5f,-1},false,g.bits);
+    CHECK(g.effects.back().kind==Fx::Surface && g.effects.back().ny>.99f);
+    g.trace(0,{{0,60},{0,59},1.5f,11},false,g.bits);
+    CHECK(g.effects.back().kind==Fx::Flight);
+    g.npcAttack(0,6,30,true);
+    g.damage(6,80,0,Zone::Chest); // A prior helmet hit can now be partly absorbed.
+    CHECK(g.effects.size()==6 && g.effects[3].kind==Fx::Contact && g.effects[4].kind==Fx::Blood);
+    CHECK(g.effects[5].kind==Fx::Fall && g.p[0].kills==1 && g.loot.back().outfit==7);
+    for (auto &s:g.effects) {
+        CHECK(s.valid());
+        Packet raw=encodeStrike(s);
+        CHECK(raw.size<=64);
+        Strike copy{};
+        CHECK(decodeStrike(raw,copy));
+        CHECK(copy.kind==s.kind && copy.seed==s.seed && copy.index==s.index && copy.body.look==s.body.look);
+        for(size_t n=0;n<raw.size;n++) CHECK(!decodeStrike(Packet(raw.data.data(),n),copy));
+        raw.put(uint8_t(0));
+        CHECK(!decodeStrike(raw,copy));
+        Strike bad=s;
+        bad.to.x=std::numeric_limits<float>::quiet_NaN();
+        CHECK(!decodeStrike(encodeStrike(bad),copy));
+        bad=s; bad.owner=-1;
+        CHECK(!decodeStrike(encodeStrike(bad),copy));
+    }
+    Renderer local;
+    local.updateEffects(g,tick,0);
+    int drop=int(g.loot.size()-1);
+    CHECK(local.hasBody(drop));
+    // Simulate a reliable effect arriving ahead of a map snapshot.
+    Game pending = g;
+    pending.loot.pop_back();
+    Renderer early;
+    early.updateEffects(pending, tick, 0);
+    pending.effects.clear();
+    for (int i=0;i<12;++i) {
+        ++pending.time;
+        early.updateEffects(pending, tick, 0);
+        CHECK(early.hasBody(drop));
+    }
+    ++pending.time;
+    pending.loot = g.loot;
+    early.updateEffects(pending, tick, 0);
+    CHECK(early.hasBody(drop));
+    pending.loot.pop_back();
+    pending.time += 61;
+    early.updateEffects(pending, tick, 0);
+    CHECK(!early.hasBody(drop));
+    g.effects.clear();
+    for(int j=0;j<300;j++) local.updateEffects(g,tick,0);
+    local.drawFallen(g.a[0].pos);
+    CHECK(!local.data.empty() && local.data.size()%3==0);
+    Game client;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),snap));
+    applySnapshot(snap,client,0);
+    CHECK(client.loot.back().outfit==7);
+    Renderer remote;
+    remote.updateEffects(client,tick,0);
+    // The abandoned courier at site 29 is closer to this client. The
+    // catch-up budget restores one corpse at a time, nearest first.
+    CHECK(remote.hasBody(29) && !remote.hasBody(drop));
+    remote.updateEffects(client,tick,0);
+    CHECK(remote.hasBody(drop));
+    client.reset();
+    remote.updateEffects(client,tick,0);
+    CHECK(!remote.hasBody(drop));
+    for(int j=0;j<300;j++) g.trace(0,{{0,75},{0,72},1,1},false,g.bits);
+    CHECK(g.effects.size()<=128);
+}
+void input() {
+    App app(1986);
+    enter(app.game);
+    app.alive=true;
+    app.show(Raid);
+    auto key=[&](SDL_Scancode k){SDL_Event e{}; e.type=SDL_EVENT_KEY_DOWN; e.key.scancode=k; app.event(e);};
+    app.game.damage(0,20,6,Zone::RightArm);
+    key(SDL_SCANCODE_X);
+    CHECK(app.page==Triage && app.focusZone==Zone::Auto);
+    app.mx=455;app.my=413;app.click=true;
+    app.triage();
+    CHECK(app.focusZone==Zone::RightArm);
+    key(SDL_SCANCODE_4);
+    CHECK(!app.pack().health.bleeding());
+    key(SDL_SCANCODE_TAB);
+    CHECK(app.page==Pack);
+    key(SDL_SCANCODE_X);
+    CHECK(app.page==Triage);
+    key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.page==Raid);
+    app.game.damage(0,56,6,Zone::LeftLeg);
+    key(SDL_SCANCODE_X);
+    app.pack().gear.set(7,Trauma);
+    app.mx=1000;app.my=321;app.click=true;
+    app.triage();
+    CHECK(!app.pack().health.bleeding() && app.pack().gear.ready(Trauma)==0);
+}
+}
+int main() {
+    try { parts(); treat(); fatal(); throughput(); input(); }
+    catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; }
+    std::cout<<"Injuries, independent bleeding, treatment, authority, effects and late join passed.\n";
+}

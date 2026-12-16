@@ -1,0 +1,40 @@
+#include "game.hpp"
+
+namespace dc {
+void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit, bool landing) {
+    if (events.size() >= 128)
+        events.erase(events.begin(), events.begin()+32);
+    Event event{pos,volume,kind,int8_t(id),ground(pos,bits),uint8_t(clamp(mass,0.f,255.f)),uint8_t(hit)};
+    if (id>=0 && id<actors) {
+        const Actor &actor = a[id];
+        bool presence = kind>=Sound::BreathRasp && kind<=Sound::BreathCanker;
+        bool tell = kind>=Sound::RushTell && kind<=Sound::BileTell;
+        if (kind==Sound::Step || kind==Sound::Pulse || presence || tell || kind==Sound::Scrape) {
+            // One variation per emitted sound, identical for every listener. Do
+            // not draw from gameplay RNG, or advance on unrelated sounds.
+            unsigned family=presence ? 3 : tell ? 2 : kind==Sound::Pulse ? 1 : 0;
+            unsigned n=variations[id][family]++;
+            unsigned word=(raidSeed ^ (id*0x79b9u+family*0x60abu+(n/4)*0xa341316cu))*0x9e3779b9u;
+            // Permute each group of four. Alternate left and right contacts,
+            // avoid back-to-back identical takes even at the bag boundary.
+            event.take=uint8_t(((n+id+family)&1) | (((n>>1)^(word>>(27+(n&1))))&1)<<1);
+        }
+        if (kind==Sound::Scrape) event.tone=hollow(actor);
+        if (kind==Sound::Step)
+            event.tone=landing?4 : actor.pose==2?3 : actor.pose==1?1 : actor.speed>4?2 : 0;
+        if (kind==Sound::Pulse) {
+            const Loadout *gear=id<clients ? &p[id].gear : id>=firstScav ? &scavs[id-firstScav].gear : nullptr;
+            auto frame=gear ? gear->wear(gear->active) : None;
+            event.tone=actor.faction==1 ? 3 : isFrame(frame) ? int(frame)-int(Lumen) : id>=firstScav ? 2 : 0;
+        }
+        if (actor.faction==2 && (kind==Sound::Scrape || kind==Sound::DoorBatter || tell || presence))
+            warnPatrol(id,pos,kind,volume);
+    }
+    if (kind==Sound::PlateHit || kind==Sound::PlateBreak)
+        event.take=uint8_t((time+id+round+1)%3);
+    if (kind==Sound::Thunder) event.take=uint8_t((time/1620+round)%4);
+    if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath)
+        event.take=uint8_t((time/7+id+1)%4);
+    events.push_back(event);
+}
+} // namespace dc

@@ -1,0 +1,452 @@
+in vec3 P,C,N;
+  flat in int M;
+  uniform vec3 eye;
+  uniform vec4 rot;
+  uniform vec2 lens,res;
+  uniform sampler2D tex,shade,lodgeSignal;
+  uniform vec4 lodgeLive;
+#ifdef GL_ES
+  precision highp sampler2DArray;
+#endif
+  uniform sampler2DArray prints;
+  uniform float time,flash,torch,flare;
+  uniform vec4 lights[4],portable[2],cones[2];
+  uniform vec4 aperture,fall;
+  uniform vec3 shaftHue;
+  uniform float night,vision,interior;
+  uniform int fogCount;
+  uniform vec4 fogVolumes[12];
+  uniform int mode;
+  out vec4 color;
+  float noise(vec2 p){return texture(tex,p/128.).r;}
+  vec3 amber=vec3(1.,.38,.105);
+  vec3 cold=vec3(.21,.655,.92);
+  vec3 rose=vec3(1.,.135,.57);
+  vec3 lime=vec3(.404,.848,.594);
+  // Clip a camera ray to the visible portion of each smoke volume. The
+  // chord also works from inside the cloud and stops at nearer geometry.
+  // No depth copy or ray march. Only intersected volumes sample the noise.
+  float capsuleSmoke(vec3 ray,float reach,out vec3 dye){
+    float extinction=0.,curl=0.;
+    for(int i=0;i<fogCount;++i){
+      vec4 cloud=fogVolumes[i];
+      vec3 scale=vec3(1.,min(cloud.w*.60,1.54),1.);
+      vec3 axis=ray*scale,off=(cloud.xyz-eye)*scale;
+      float inv=1./max(.00001,dot(axis,axis));
+      float mid=dot(axis,off)*inv;
+      vec3 miss=off-axis*mid;
+      float span=cloud.w*cloud.w-dot(miss,miss);
+      if(span<=0.)continue;
+      float halfLen=sqrt(span*inv);
+      float start=max(0.,mid-halfLen),end=min(reach,mid+halfLen);
+      if(end<=start)continue;
+      // Anchor texture to the cloud itself. Sampling against the depth of
+      // a hidden actor would imprint its silhouette onto opaque smoke.
+      vec3 point=eye+ray*(start+min(1.65,halfLen*.61));
+      vec2 uv=vec2(point.x+.37*point.z,point.y-.38*point.z);
+      float sheet=textureLod(tex,(uv*1.42-vec2(.29,.43)*time)/128.,0.).r;
+      vec2 roll=vec2(point.z+.46*point.y,point.x+.66*point.y);
+      float fold=textureLod(tex,(roll*2.24+sheet*1.34+vec2(-.25,.16)*time)/128.,0.).r;
+      float detail=textureLod(tex,(uv*6.64+fold*2.31+vec2(.21,-.65)*time)/128.,0.).r;
+      float billow=sheet*.43+fold*.39+detail*.18;
+      float edge=smoothstep(.053,.56,span/(cloud.w*cloud.w)+(billow-.5)*.716);
+      float amount=(end-start)*edge*(1.26+billow*.93);
+      curl+=amount*billow;
+      extinction+=amount;
+      if(extinction>8.)break;
+    }
+    float f=curl/max(.0001,extinction);
+    dye=mix(vec3(.12,.155,.222),vec3(.479,.605,.617),f);
+    dye+=vec3(.036,.063,.05)*smoothstep(.57,.72,f);
+    dye*=1.-.78*night*(1.-vision)+.35*flash+.083*torch;
+    return 1.-exp(-extinction);
+  }
+  vec3 lodgeCRT(vec2 uv) {
+    vec2 glass=uv*2.-1.;
+    float edge=abs(glass.x)+abs(glass.y);
+    float mask=1.-smoothstep(1.66,1.72,edge);
+    float field=floor(20.*time);
+    float grain=noise(uv*vec2(192.,144.)+vec2(15.,21.)*field)-.5;
+    // On the monitor inside the camera's own view only a single trace
+    // remains. Never sample another frame through the same monitor.
+    if(lodgeLive.w==0.)
+      return mask*(vec3(.027,.052,.078)+lime*(.62*(1.-smoothstep(.015,.036,abs(glass.y)))+.065*grain));
+    vec2 p=uv+.019*glass*dot(glass,glass);
+    float roll=1.-smoothstep(.015,.088,abs(fract(p.y-.145*time)-.5));
+    p.x+=.006*roll*sin(p.y*197.+field);
+    float luma=valueOf(texture(lodgeSignal,p).rgb);
+    float echo=valueOf(texture(lodgeSignal,p-vec2(.021,0.)).rgb);
+    float scan=p.y*72.;
+    float lines=1.-.22*cos(scan*6.283185)*(1.-smoothstep(.27,.62,fwidth(scan)));
+    vec3 phosphor=vec3(.038,.084,.119)+vec3(.4,.94,.72)*smoothstep(.027,.50,luma);
+    phosphor+=vec3(.365,.034,.138)*clamp(6.*(echo-luma),0.,1.);
+    float fade=1.-.155*dot(glass,glass);
+    return mask*fade*((phosphor+.11*grain)*lines+.072*roll);
+  }
+  // Clip a ray against a sheared rectangular prism in the window's
+  // local space. One evaluation gives both the air column and its pool
+  // of light. No ray marching, depth copy, history or extra render target.
+  vec3 shaft(vec3 ray,float lengthToSurface,float day,float dust) {
+    vec3 halfBox=vec3(aperture.w,aperture.y*.5,fall.z);
+    vec3 from=eye-vec3(aperture.x,halfBox.y,aperture.z);
+    from.xz-=fall.xy*(halfBox.y-from.y);
+    vec3 dir=ray;
+    dir.xz+=fall.xy*ray.y;
+    vec3 inv=1./mix(min(dir,vec3(-.00001)),max(dir,vec3(.00001)),greaterThanEqual(dir,vec3(0.)));
+    vec3 start=(-halfBox-from)*inv,end=(halfBox-from)*inv;
+    vec3 nearPlane=min(start,end),farPlane=max(start,end);
+    float t0=max(0.,max(max(nearPlane.x,nearPlane.y),nearPlane.z));
+    float t1=min(lengthToSurface,min(min(farPlane.x,farPlane.y),farPlane.z));
+    vec3 centre=from+dir*(.5*(t0+t1));
+    vec3 point=from+dir*lengthToSurface;
+    float veil=max(0.,t1-t0);
+    float soft=1.-smoothstep(.571,1.012,max(abs(centre.x)/halfBox.x,abs(centre.z)/halfBox.z));
+    float border=max(abs(point.x)/halfBox.x,abs(point.z)/halfBox.z);
+    float footprint=1.-smoothstep(.76,1.02,border);
+    if(fall.w>.0) {
+      // The optical footprint of a row of panes is wider when seen side on.
+      float blur=clamp(abs(dir.x)*veil/3.,0.,1.);
+      float u=abs(fract(centre.x/fall.w+.5)-.5);
+      soft*=mix(1.-smoothstep(.21,.484,u),.60,blur);
+      float x=abs(fract(point.x/fall.w+.5)-.5);
+      footprint*=smoothstep(.009,.047,x)*(1.-smoothstep(.27,.355,x));
+    }
+    float depth=clamp(.53+.96*centre.y/aperture.y,.1,1.);
+    float glow=clamp(veil*.092,0.,.48)*soft*(.62+.38*dust)*depth;
+    float sheen=footprint*max(N.y,0.)*(.113+.109*dust);
+    return shaftHue*day*(glow+sheen);
+  }
+  vec3 engraving(vec3 colour,vec3 position,vec3 normal,vec4 marks){
+    // Short groups of parallel nib strokes live in the paint, so they do
+    // not travel when a player walks past a cabinet or the light swings.
+    float s=position.x+.73*position.z-.628*position.y;
+    float nib=s*34.+.36*marks.x;
+    float fade=1.-smoothstep(.23,.515,fwidth(nib));
+    float direction=1.-smoothstep(.19,.53,dot(normal,vec3(-.57,.74,.382)));
+    float bundle=smoothstep(.41,.69,marks.x+.151*marks.y);
+    float pen=1.-smoothstep(.09,.251,abs(fract(nib)-.5));
+    return colour*(1.-.643*fade*pen*bundle*direction);
+  }
+  void main(){
+    float smoke=0.;
+    vec3 dye=vec3(0.);
+    if(fogCount>0 && mode!=2 && mode!=4){
+      vec3 d=P-eye;
+      if(mode==1){
+        vec2 s=(gl_FragCoord.xy/res*2.-1.)/lens;
+        float f=rot.w-s.y*rot.z;
+        d=vec3(f*rot.x+s.x*rot.y,s.y*rot.w+rot.z,-f*rot.y+s.x*rot.x)*200.;
+      }
+      float reach=max(.001,length(d));
+      smoke=capsuleSmoke(d/reach,reach,dye);
+    }
+    if(M==44){
+      color=vec4(mix(lodgeCRT(Fibre.xy),dye,smoke),1.);
+      return;
+    }
+    vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
+    if(mode==4){
+      vec4 mask=fibres(Fibre,1.04);
+      float enamel=smoothstep(1.39,1.64,Fibre.y)*.55+.159;
+      vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
+      if(M==13){
+        col=engraving(col,Fibre,n,mask);
+        col-=.56*max(col-.84,vec3(0.));
+      }
+      if(M==1) col=C*1.22;
+      color=vec4(col,pigmentID(C,n,M==1));
+      return;
+    }
+    vec2 uv=gl_FragCoord.xy/res*2.-1.;
+    vec2 xy=uv/lens;
+    float grain=(noise(gl_FragCoord.xy)-.5)*.011;
+    float vignette=1.-.16*dot(uv,uv);
+    float blackout=night*(1.-vision);
+    // Differentiate the green interior pools from the violet fog beyond a doorway.
+    float insideRoom=step(.5,interior);
+    vec3 fog=mix(vec3(.31,.39,.72),vec3(.055,.19,.23),insideRoom);
+    fog=fog*(1.-.964*blackout)+vec3(.5,.64,.79)*flash;
+    grain*=1.-.57*blackout;
+    vec3 col;
+    float plate=1.;
+    if(mode==1){
+      float f=rot.w-xy.y*rot.z;
+      vec3 ray=normalize(vec3(f*rot.x+xy.x*rot.y,xy.y*rot.w+rot.z,-f*rot.y+xy.x*rot.x));
+      vec2 a=ray.xz/(max(0.,ray.y)+.12)*3.+vec2(time*.065,0.);
+      float cloud=noise(a)*.5+noise(a*2.5)*.32+noise(a*6.)*.18;
+      float moon=length(ray-normalize(vec3(.37,.29,-1.)));
+      vec3 dusk=mix(vec3(.569,.498,.766),vec3(.224,.205,.407),smoothstep(.06,.86,ray.y));
+      col=dusk+flash*.44+(cloud-.5)*.13;
+      col+=vec3(.67,.12,.34)*(.056/(moon+.08))*(.32+cloud);
+      col=mix(col,vec3(.129,.099,.25)+.16*cloud,1.-smoothstep(.101,.105,moon));
+      col+=vec3(1.,.28,.62)*exp(-abs(moon-.105)*245.);
+      col=mix(col,col*vec3(.045,.082,.156)+vec3(.005,.009,.014),blackout);
+      col+=vec3(.14,.13,.12)*flash;
+    }else if(mode==2){
+      vec3 v=normalize(-P);
+      vec4 mask=fibres(Fibre,2.51);
+      float metal=smoothstep(-.164,-.018,Fibre.y);
+      float light=1.-.841*blackout*(1.-.31*min(1.,torch));
+      col=painted(C,n,v,vec3(-.594,.702,-.394),n.x,mask,metal*.8,light+flash*.57);
+      // Roll highlights into ivory so pale enamel keeps its printed texture.
+      col-=.59*max(vec3(0.),col-.694);
+      col+=flare*amber*.42;
+      if(M==1)col=C*(1.-.35*blackout);
+      plate=pigmentID(C,n,M==1);
+    }else if(M==7){
+      // Every mist sprite is additive. Return before any of the opaque
+      // surface lighting, bristle lookups or local light volume tests.
+      float alpha=max(0.,1.-dot(N.xy,N.xy));
+      float star=exp(-abs(N.y)*64.)*alpha*.28+exp(-abs(N.x)*67.)*alpha*.11;
+      float visible=exp(-max(0.,length(P-eye)-2.)*mix(.035,.029,insideRoom));
+      color=vec4(C,(alpha*alpha+star)*visible*(1.-smoke));
+      return;
+    }else if(M==15){
+      float cover=max(0.,1.-dot(N.xy,N.xy));
+      color=vec4(.012,.009,.027,cover*cover*N.z*(1.-smoke));
+      return;
+    }else if(M==16){
+      // Wet membrane on a terrain-conforming patch. Thin cream foam marks
+      // the actual edge of the slick, with ripples rupturing inside.
+      float r=length(N.xy);
+      float lump=noise(P.xz*3.26+time*vec2(.19,-.16));
+      float grit=noise(P.xz*16.7+1.8*lump);
+      float edge=r+.074*(lump-.57)+.016*(grit-.5);
+      float foam=smoothstep(.84,.947,edge)+.36*step(.68,grit)*smoothstep(.44,.86,lump);
+      float pulse=1.-smoothstep(.006,.061,abs(fract(edge*3.5-time*.61)-.53));
+      vec3 wet=mix(vec3(.139,.122,.065),vec3(.557,.549,.214),lump);
+      wet+=vec3(.684,.614,.362)*min(1.,foam+.43*pulse+.38*step(.8,grit));
+      color=vec4(wet*(1.-.41*blackout),(.73+.22*lump)*N.z*(1.-smoothstep(.964,1.003,edge))*(1.-smoke));
+      return;
+    }else if(M==8){color=vec4(C*(1.-.77*blackout+.24*torch),.52*(1.-smoke));return;}
+    else{
+      vec3 d=P-eye;
+      float l=max(.001,length(d));
+      vec3 ray=d/l;
+      vec2 coord=abs(N.y)>.55?P.xz:vec2(P.x+P.z,P.y);
+      float coarse=noise(coord*.62);
+      float grit=noise(coord*8.);
+      float detail=noise(coord*36.);
+      float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
+      bool groundSurface=M==2||M==6||M==11;
+      bool actor=mode==3||M==13;
+      bool wall=!groundSurface&&!actor&&M!=4&&M!=1&&M!=10;
+      float nearPaint=1.-smoothstep(12.,42.,l);
+      vec3 base=C;
+      vec4 marks=vec4(.5,.5,0.,0.);
+      if(actor) {
+        // Keep the chromatic key above the head and let street lamps
+        // describe the side of the figure that faces each practical light.
+        vec3 local=dot(Fibre,Fibre)>0.?Fibre:P;
+        marks=fibres(local,1.04);
+        base*=1.+.26*(marks.x-.5)+.14*(marks.y-.5);
+        plate=mix(pigmentID(C,n,M==1),1.,smoothstep(14.,36.,l));
+      } else if(l<46.){
+        vec2 brushUV=vec2(coord.x+.157*coord.y,coord.y-.23*coord.x);
+        marks=texture(bristles,brushUV*(groundSurface?.225:.334));
+        dark+=nearPaint*((marks.x-.5)*.239+(marks.y-.5)*.096-.438*marks.z);
+      }
+      if(M==4){
+        vec3 leaves=mix(vec3(.043,.067,.102),vec3(.182,.375,.217),smoothstep(.03,.95,N.y));
+        base=mix(base,leaves,.47);
+        base+=.13*vec3(.51,.889,.446)*step(.75,marks.x)*N.y;
+      }
+      if(!groundSurface&&!actor){
+        float lift=.54+.46*smoothstep(.14,1.3,coarse+P.y*.15);
+        vec3 key=diffuseRamp(dot(n,vec3(-.49,.79,.365))+.11*(marks.x-.5));
+        base=base*lift*mix(vec3(.776,.896,1.045),key,.43)+vec3(.018,.03,.075)*max(N.y,0.);
+        if(wall){
+          base+=nearPaint*(.044*porcelain*marks.a+.024*step(.72,marks.x)*river);
+          float plane=dot(n,vec3(.071,.024,-.037));
+          plate=mix(1.,clamp(.701+plane+.166*valueOf(C),.631,.867),1.-smoothstep(16.,55.,l));
+        }
+      }
+      if(M==12 && abs(N.y)<.2) {
+        // Distance to each edge was baked into the padding of the mesh.
+        // Large wedges of violet shadow, broken with short, dry pen marks.
+        float left=Fibre.x,right=Fibre.z,top=Fibre.y;
+        float shadeWidth=.136+.083*coarse;
+        float shadow=min(min(left-.093,right*.52-.087),top*.57-.057);
+        shadow=min(shadow,left*.71+top*.47-.633);
+        shadow=min(shadow,.809*right+.754*P.y-1.52);
+        shadow=min(shadow,.68*P.y+.39*left-.71);
+        float pen=shadow-.104*(marks.x-.54)-.083*(grit-.5);
+        float fill=1.-smoothstep(.0,.083,pen);
+        float envelope=1.-smoothstep(.048,shadeWidth+.422,pen);
+        float line=(coord.x-.51*coord.y)*17.17+(grit-.5)*.23;
+        float hatch=1.-smoothstep(.13,.284,abs(fract(line)-.5));
+        hatch*=envelope*(1.-smoothstep(.13,.503,fwidth(line)));
+        vec3 dusk=mix(vec3(.316,.286,.399),vec3(1.25,1.07,1.),smoothstep(-.32,.34,dot(n,vec3(-.78,.23,.46))));
+        base*=dusk*(1.-.68*fill)*(1.-.66*hatch);
+        float stain=smoothstep(.51,.76,noise(coord*vec2(7.3,.51)));
+        base*=1.-.293*stain*(1.-smoothstep(.04,1.81,top));
+        dark*=.748;
+      }
+      if(M>=20 && M<44) {
+        vec3 pigment=texture(prints,vec3(Fibre.xy,float(M-20))).rgb;
+        base=pigment*(.856-.183*insideRoom)*(.889+.111*smoothstep(.1,.9,P.y));
+        base+=vec3(.014,.024,.059);
+        dark*=.22;
+        plate=.72;
+      }
+      // Single RGBA lookup for soft occlusion, tarmac, footpath and pavement.
+      // The same surveyed centre lines drive footfalls and the paper map.
+      vec4 surface=vec4(1.,0.,0.,0.);
+      if(M==2||M==6) surface=texture(shade,P.xz/192.+.5);
+      if(M==2) {
+        vec3 weight=smoothstep(vec3(.085),vec3(.93),surface.gba+(coarse-.5)*.14);
+        float gravel=.77+.31*grit+.13*detail;
+        vec3 dirt=vec3(.236,.195,.166)*gravel;
+        base=mix(base,dirt,weight.y);
+        base=mix(base,vec3(.22,.236,.256)*gravel,weight.z);
+        base=mix(base,vec3(.086,.101,.156)*(.89+.23*coarse),weight.x);
+        base+=.022*sin(P.x*1.8+coarse)*grit;
+      }
+      if(M==3){
+        float rib=smoothstep(.57,.83,fract(coord.x*3.6));
+        base*=.94+.064*rib;
+        base+=vec3(.033,.016,.007)*smoothstep(.50,.80,noise(coord*vec2(3.,.32)));
+      }
+      if(actor){
+        float side=dot(n,vec3(rot.y,0.,rot.x));
+        vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);
+        float enamel=.13+.49*smoothstep(1.36,1.62,Fibre.y);
+        col=painted(C,n,-ray,key,side,marks,enamel,.982+flash*.79);
+        if(M==13)col=engraving(col,P,n,marks);
+        col*=.78+.22*smoothstep(.04,.84,Fibre.y+step(dot(Fibre,Fibre),.000001));
+      }else col=base*(1.+dark+flash*.82);
+      float wet=smoothstep(.35,.63,coarse+grit*.19);
+      float ripple=0.;
+      if(groundSurface){
+        ripple=noise(vec2(P.x*3.,P.z*16.+time*2.));
+        if(M==6)wet=1.;
+        if(M==11){
+          vec2 tile=abs(fract(P.xz*.94)-.5);
+          col*=.82+.18*smoothstep(.01,.024,.50-max(tile.x,tile.y));
+          wet=.56+.44*wet;
+        }
+        col=mix(col,fog*(.38+ripple*.23),wet*.62*pow(1.-abs(ray.y),3.));
+      }
+      if(M==2||M==6)col*=surface.r;
+      if(M==3)col*=.6+.4*smoothstep(0.,1.7,P.y);
+      col*=1.-.935*blackout*(1.-flash);
+      vec3 scatter=vec3(0.);
+      for(int i=0;i<4;i++){
+        vec3 a=lights[i].xyz-eye;
+        float gel=lights[i].w;
+        vec3 tint=gel<0.?cold:gel<1.5?rose:gel<3.5?lime:amber;
+        float gain=(gel<1.5?abs(gel):gel<3.5?gel-2.:gel-4.)*mix(.91,.612,insideRoom);
+        if(gain==0.) continue;
+        vec3 b=a-d;
+        float r2=dot(b,b);
+        vec3 toward=b*inversesqrt(max(.0001,r2));
+        float impact=dot(n,toward);
+        float weight=max(0.,1./(1.+r2*.32)-.012);
+        if(actor) {
+          float grazing=sq(1.-sat(abs(dot(n,ray))));
+          float cut=smoothstep(-.22,.11,impact+(marks.x-.5)*.18);
+          vec3 pigment=mix(base,vec3(1.),.36);
+          col+=tint*gain*weight*(pigment*(.063+cut*(.21+.73*max(0.,impact)))+
+                    grazing*cut*.96);
+        }else{
+          col+=tint*gain*(.18+max(0.,impact))*weight*1.2;
+        }
+        if(groundSurface){
+          vec3 reflectDir=reflect(ray,vec3(0,1,0));
+          float shine=max(0.,dot(reflectDir,normalize(b)));
+          // Broken streaks under street lamps. Evaluate on the actual floor, using
+          // lateral distance to the eye-light axis and the local wetness mask.
+          float side=abs(a.x*ray.z-a.z*ray.x+(ripple-.5)*.94);
+          float streak=1./(1.+side*side*5.1);
+          float glaze=pow(shine,24.)*(.29+grit);
+          col+=tint*gain*wet*(glaze+streak*pow(shine,5.)*(.57+1.54*ripple))*76./(76.+r2);
+        }
+        // Soft, finite light volume. Clip the chord at visible geometry.
+        float along=dot(ray,a);
+        vec3 perp=a-ray*along;
+        float rr=dot(perp,perp);
+        float halfLen=sqrt(max(0.,17.-rr));
+        float chord=max(0.,min(l,along+halfLen)-max(0.,along-halfLen));
+        scatter+=gain*tint*chord*.067/(1.+rr*.84);
+      }
+      for(int j=0;j<2;j++){
+        float strength=portable[j].w;
+        if(strength==0.)break;
+        vec3 b=portable[j].xyz-P;
+        float r2=max(.02,dot(b,b));
+        vec3 aim=b*inversesqrt(r2);
+        bool remote=cones[j].w>0.,bulb=cones[j].w<0.;
+        float facing=remote?smoothstep(.92,.995,dot(cones[j].xyz,-aim)):1.;
+        vec3 tint=bulb?vec3(.85,.945,1.):remote?vec3(1.,.89,.65):(strength>0.?vec3(1.,.132,.048):vec3(.05,1.,.52));
+        float spread=bulb?14.:remote?110.:strength>0.?38.:9.;
+        float pool=abs(strength)*facing*spread/(spread+r2);
+        float facingLight=max(0.,dot(aim,n));
+        vec3 lit=actor?(.098+facingLight*.38+base*.68)*(1.-marks.z*.28):
+                        .15+facingLight*.61+base*.32;
+        col+=tint*pool*lit;
+        vec3 delta=portable[j].xyz-eye;
+        vec3 closest=delta-ray*clamp(dot(delta,ray),0.,l);
+        scatter+=abs(strength)*tint*(remote?.09:.31)/(1.+dot(closest,closest)*1.34);
+      }
+      float beam=length(xy)/(torch>1.1?1.25:1.);
+      float cone=1.-smoothstep(.095,.38,beam);
+      float core=1.-smoothstep(.04,.17,beam);
+      float lambert=max(0.,dot(N,-ray));
+      col+=vec3(.93,.89,.69)*(.88*flare)*lambert*9./(12.+l*l*.25);
+      if(torch>0.){
+        float falloff=276./(276.+l*l);
+        vec3 lightPigment=actor?(base*1.26+.166)*(1.-.46*marks.z):base*1.52+.32;
+        col+=vec3(1.,.908,.745)*(cone*.70+core*.62)*falloff*lightPigment*(lambert*.64+.36);
+        scatter+=vec3(.13,.135,.12)*cone*(1.-falloff);
+      }
+      // Short throw from the glass, without taking a lamp or beacon slot.
+      if(lodgeLive.w>0.){
+        vec3 toScreen=lodgeLive.xyz-P;
+        float r2=dot(toScreen,toScreen);
+        float diffuse=max(0.,dot(n,toScreen)*inversesqrt(max(.001,r2)));
+        col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
+      }
+      if(M==1)col=C;
+      if(M==10){
+        vec2 grid=floor(vec2((P.x+P.z)*34.,P.y*48.));
+        float glow=mix(.262,.806,smoothstep(.17,.88,noise(grid)));
+        glow+=.174*step(.953,fract(P.y*.622-time*.178));
+        float scan=.65+.35*smoothstep(.03,.18,fract(P.y*48.));
+        col=C*glow*scan+vec3(.01,.024,.052);
+      }
+      float low=clamp(1.-(P.y+eye.y)*.19,0.,1.);
+      float mist=noise(P.xz*.155+vec2(time*.29,0.));
+      // The ray portion below the moving mist ceiling, clipped by surface depth.
+      float ceiling=.7+mist*1.35;
+      if(aperture.w>.0)col+=shaft(ray,l,1.-blackout*.94,mist);
+      float lower=min(eye.y,P.y),upper=max(eye.y,P.y);
+      float immersed=clamp((ceiling-lower)/max(.001,upper-lower),0.,1.);
+      float marsh=smoothstep(27.,38.,P.x)*smoothstep(-3.,6.,P.z);
+      float density=.035+low*.009+immersed*(.026+.017*marsh)*mist;
+      density*=mix(1.,.82,insideRoom);
+      vec3 skyline=mix(vec3(.245,.321,.569),vec3(.487,.452,.702),
+                       smoothstep(-.04,.25,ray.y+.035*mist));
+      // Distant towers stay darker than the sky, including when looking
+      // up. The lavender fog pools around their bases and thins aloft.
+      skyline*=1.-.686*smoothstep(.068,.79,ray.y);
+      skyline+=vec3(.064,.027,.04)*(mist-.5);
+      vec3 horizon=mix(skyline,vec3(.208,.203,.317),insideRoom*(1.-smoothstep(12.,31.,l)));
+      fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
+      float visible=exp(-max(0.,l-2.)*density);
+      if(actor)col-=.53*max(vec3(0.),col-.705);
+      col=mix(fog,col,visible)+scatter*(visible*.75+.25)*(actor?.75:1.);
+      if(M==1)col+=C*visible*.29;
+    }
+    if(smoke>0.){
+      col=mix(col,dye,smoke);
+      plate=mix(plate,1.,smoke);
+    }
+    if(vision>.5){
+      float v=dot(col,vec3(.22,.7,.08));
+      float gain=1.-exp(-max(0.,v)*3.1);
+      float staticGrain=noise(gl_FragCoord.xy+floor(time*18.)*vec2(47.,13.))-.5;
+      float edge=1.-smoothstep(.76,1.1,length(uv*vec2(.91,.8)));
+      col=(vec3(.42,1.,.65)*(.023+gain)+staticGrain*.075)*edge;
+    }
+    color=vec4(max(vec3(0.),col*vignette+grain),plate);
+  }

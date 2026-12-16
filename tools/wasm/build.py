@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Build the optional WebGL 2 solo client. Never changes the native targets."""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+os.chdir(ROOT)
+HOST = Path("tools/wasm")
+BUILD = Path("build/web")
+DEST = Path("docs/play")
+BUILD.mkdir(parents=True, exist_ok=True)
+DEST.mkdir(parents=True, exist_ok=True)
+TARGET = "wasm32-unknown-unknown"
+SOURCES = Path("CMakeLists.txt").read_text()
+EXCLUDE = {"net", "wave", "footsteps", "pulses", "voices", "textures"}
+
+def run(*cmd):
+    subprocess.run(cmd, check=True)
+
+def capture(*cmd):
+    return subprocess.check_output(cmd, text=True).strip()
+
+def paths():
+    if cxx := os.getenv("LIBCXX_HEADERS"):
+        includes = Path(cxx)
+    elif sys.platform == "darwin":
+        includes = Path(capture("xcrun", "--show-sdk-path")) / "usr/include/c++/v1"
+    else:
+        includes = Path("/usr/include/c++/v1")
+    assert (includes / "string").is_file(), "Set LIBCXX_HEADERS to the libc++ v1 header directory"
+    rust = Path(capture("rustc", "--print", "sysroot"))
+    lld = os.getenv("WASM_LD") or next((rust / "lib/rustlib").glob("*/bin/gcc-ld/wasm-ld"), None) or shutil.which("wasm-ld")
+    assert lld, "Set WASM_LD to a wasm-ld with LLVM bitcode support"
+    return includes, lld
+
+def configure():
+    includes, lld = paths()
+    flags = ["clang++", f"--target=wasm32-unknown-unknown", "-O2", "-flto", "-mbulk-memory",
+             "-std=c++17", "-ffreestanding", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics",
+             "-nostdinc++", "-isystem", str(includes), "-isystem", str(HOST / "libc"),
+             "-Itools/wasm/platform", "-Isrc", "-idirafter", capture("pkg-config", "--variable=includedir", "sdl3"),
+             "-D_LIBCPP_HAS_NO_THREADS", "-D_LIBCPP_HAS_NO_VENDOR_AVAILABILITY_ANNOTATIONS",
+             "-D_LIBCPP_HAS_NO_WIDE_CHARACTERS", "-D_LIBCPP_HAS_NO_LOCALIZATION", "-D_LIBCPP_HAS_NO_FILESYSTEM",
+             "-D_LIBCPP_HAS_NO_RANDOM_DEVICE", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_NONE",
+             "-DNDEBUG", "-DDC_WEB", "-DDC_OFFSCREEN", "-Wno-deprecated", "-ferror-limit=8"]
+    return flags, lld
+
+def compile_cpp(path):
+    out = BUILD / (path.stem + ".o")
+    deps = out.with_suffix(".d")
+    if deps.exists() and out.exists():
+        inputs = deps.read_text().replace("\\\n", "").split(":", 1)[1].split()
+        if all(Path(f).exists() and Path(f).stat().st_mtime_ns < out.stat().st_mtime_ns for f in inputs):
+            return out
+    print(path, flush=True)
+    with out.with_suffix(".log").open("w") as log:
+        rc = subprocess.call([*FLAGS, "-MMD", "-MF", deps, "-c", path, "-o", out], stdout=log, stderr=log)
+    if rc:
+        out.unlink(missing_ok=True)
+        print(out.with_suffix(".log").read_text()[:1250], file=sys.stderr)
+        return None
+    return out
+
+def source_files():
+    # Keep the same simulation, district, AI, UI and renderer as the CMake build.
+    for marker in ("add_library(sim STATIC ", "set(FRONTEND_SOURCES "):
+        for name in SOURCES.split(marker,1)[1].split(")",1)[0].split():
+            if Path(name).stem not in EXCLUDE:
+                yield Path(name)
+    yield HOST / "runtime.cpp"
+    yield HOST / "bridge.cpp"
+
+def link(jobs):
+    signature = BUILD / "signature"
+    inputs = " ".join(FLAGS) + capture("clang++","--version")
+    for f in [Path(__file__), *sorted((HOST/"libc").glob("*"))]:
+        inputs += f.read_text()
+    signature_text = hashlib.sha256(inputs.encode()).hexdigest()
+    if not signature.exists() or signature.read_text()!=signature_text:
+        for f in BUILD.glob("*.d"):
+            f.unlink()
+        signature.write_text(signature_text)
+    # Keep compiler diagnostics in the binary free of local home and source paths.
+    env=os.environ.copy()
+    encoded=env.get("CARGO_ENCODED_RUSTFLAGS")
+    rustflags=encoded.split("\x1f") if encoded else shlex.split(env.get("RUSTFLAGS",""))
+    for prefix,replacement in [(Path.home(),"/home"),(ROOT,"."),(Path(env.get("CARGO_HOME",Path.home()/".cargo")),"cargo")]:
+        rustflags.append(f"--remap-path-prefix={prefix}={replacement}")
+    env["CARGO_ENCODED_RUSTFLAGS"]="\x1f".join(rustflags)
+    subprocess.run(["cargo", "build", "--locked", "--release", "--manifest-path", HOST/"Cargo.toml",
+                    "--target-dir", BUILD/"rust", "--target", TARGET],env=env,check=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        objs=list(pool.map(compile_cpp, source_files()))
+    if None in objs:
+        sys.exit("See build/web/*.log for compiler diagnostics")
+    lib=BUILD/"rust"/TARGET/"release/libdc_host.a"
+    run(LLD, "--no-entry", "--export-memory", "--export=__wasm_call_ctors",
+        "-z", "stack-size=8388608", "--initial-memory=33554432", "--max-memory=536870912",
+        "--lto-O2", "--allow-undefined", "--strip-all", *objs, lib, "-o", BUILD/"dead-current.wasm")
+    shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
+    print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
+
+def package():
+    run("cmake","--build","build","--target","sound-bank")
+    data=DEST/"data"
+    data.mkdir(exist_ok=True)
+    flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
+    run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
+    env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
+    subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
+    names=["type.bin.gz","soundbank.dcb","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+           *[n+".bin.gz" for n in ("kestrel","silt","brush","items","motions","prints","traders")]]
+    for name in names[1:]:
+        base = "build/assets" if name=="soundbank.dcb" else "assets"
+        shutil.copyfile(Path(base)/name,data/name)
+    files=[DEST/"dead-current.wasm",*[data/name for name in names]]
+    manifest=[dict(path=str(p.relative_to(DEST)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
+    (DEST/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    print("Browser download",round(sum(i["bytes"] for i in manifest)/1e6,2),"MB")
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
+    parser.add_argument("--code-only",action="store_true")
+    args=parser.parse_args()
+    FLAGS,LLD=configure()
+    link(args.jobs)
+    if not args.code_only:
+        package()

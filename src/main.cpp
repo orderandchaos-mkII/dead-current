@@ -1,0 +1,162 @@
+#include "benchmark.hpp"
+#include <chrono>
+#include <iostream>
+#include <memory>
+namespace dc {
+static int play(string host, int port, bool solo, int quality, bool noFlash, bool bench, bool night, int area) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO))
+        throw std::runtime_error(SDL_GetError());
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+#ifdef __APPLE__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+#endif
+    auto window = SDL_CreateWindow("Dead Current", 1280, 720,
+                                   SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    if (!window)
+        throw std::runtime_error(SDL_GetError());
+    SDL_SetWindowMinimumSize(window, 960, 540);
+    SDL_SetWindowAspectRatio(window, 1.5f, 2.4f);
+    auto ctx = SDL_GL_CreateContext(window);
+    if (!ctx)
+        throw std::runtime_error(SDL_GetError());
+    SDL_GL_SetSwapInterval(1);
+    {
+        const auto assets=string(SDL_GetBasePath())+"assets/";
+        App app(bench ? 1986u : std::random_device{}(),assets);
+        app.game.night = night;
+        app.game.selectDistrict(area);
+        app.window = window;
+        app.online = !solo;
+        app.scene.init(assets);
+        app.ui.init(assets);
+        if (!bench) app.settings.load(app);
+        if (quality >= 0) app.v.quality = quality;
+        if (noFlash) app.v.lightning = false;
+        if (bench)
+            benchmark(app);
+        else {
+            app.audio.start();
+            if (!app.audio.out)
+                std::cerr << "Audio unavailable: " << SDL_GetError() << "\n";
+            if (!solo)
+                app.net.join(host, uint16_t(port));
+            else
+                app.load();
+            uint64_t before = SDL_GetTicksNS();
+            while (app.running) {
+                uint64_t now = SDL_GetTicksNS();
+                float dt = float(now - before) * 1e-9f;
+                before = now;
+                app.timings.push_back(dt * 1000);
+                app.elapsed += dt;
+                if (app.elapsed >= 1) {
+                    auto &times = app.timings;
+                    std::sort(times.begin(), times.end());
+                    app.fps = times.size() / app.elapsed;
+                    app.p95 = times[size_t(.95 * times.size())];
+                    app.elapsed = 0;
+                    times.clear();
+                }
+                int w, h;
+                SDL_GetWindowSizeInPixels(window, &w, &h);
+                app.ui.w = 720.f * std::max(1, w) / std::max(1, h);
+                SDL_Event e;
+                while (SDL_PollEvent(&e))
+                    app.event(e);
+                app.update(std::min(.2f, dt));
+                if (w <= 0 || h <= 0 || SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {
+                    SDL_Delay(12);
+                    continue;
+                }
+                auto saved = app.game.a;
+                if (app.online && app.alive) {
+                    if (app.net.prediction.valid)
+                        app.me() = app.net.prediction.actor;
+                    float t = clamp(float(app.net.since * 30), 0.f, 1.f);
+                    for (int i = 0; i < actors; i++)
+                        if (i != app.id) {
+                            auto &a = app.game.a[i];
+                            auto &prev = app.net.previous[i];
+                            if (prev.hp > 0 && dist(a.pos, prev.pos) < 3)
+                                a.pos = prev.pos + (a.pos - prev.pos) * t;
+                        }
+                }
+                app.scene.render(app.game, app.id, app.v, w, h);
+                app.game.a = saved;
+                app.draw();
+                SDL_GL_SwapWindow(window);
+                if (int cap = app.alive ? app.settings.frameLimit : 30) {
+                    uint64_t target = 1000000000ULL / cap, delta = SDL_GetTicksNS() - now;
+                    if (delta < target)
+                        SDL_DelayNS(target - delta);
+                }
+            }
+            app.save();
+            app.settings.save(app);
+        }
+    }
+    SDL_GL_DestroyContext(ctx);
+    SDL_DestroyWindow(window);
+    return 0;
+}
+} // namespace dc
+int main(int argc, char **argv) {
+    try {
+        bool server = false, solo = true, noFlash = false, bench = false, night = false;
+        std::string host;
+        int port = 29786, quality = -1, area = 0;
+        for (int i = 1; i < argc; i++) {
+            std::string arg = argv[i];
+            if (arg == "--map" && i + 1 < argc) {
+                std::string map = argv[++i];
+                if (map != "silt" && map != "kestrel")
+                    throw std::runtime_error("Choose --map kestrel or --map silt");
+                area = map == "silt";
+            } else if (arg == "--night")
+                night = true;
+            else if (arg == "--benchmark")
+                bench = true;
+            else if (arg == "--server")
+                server = true;
+            else if (arg == "--connect" && i + 1 < argc) {
+                solo = false;
+                host = argv[++i];
+            } else if (arg == "--port" && i + 1 < argc)
+                port = std::stoi(argv[++i]);
+            else if (arg == "--eco")
+                quality = 0;
+            else if (arg == "--high")
+                quality = 2;
+            else if (arg == "--no-flash")
+                noFlash = true;
+            else {
+                std::cout << "dead-current [--server | --connect HOST | --benchmark] [--port 29786] [--eco "
+                             "| --high] [--map kestrel|silt] [--night] [--no-flash]\n";
+                return arg == "--help" ? 0 : 1;
+            }
+        }
+        if (int(server) + int(!solo) + int(bench) > 1)
+            throw std::runtime_error("Choose one launch mode");
+        if (port < 1 || port > 65535)
+            throw std::runtime_error("Port out of range");
+        if (server || !solo) {
+            if (enet_initialize())
+                throw std::runtime_error("ENet unavailable");
+            std::atexit(enet_deinitialize);
+        }
+        if (server)
+            dc::serve(uint16_t(port), night, area);
+        int result = dc::play(host, port, solo, quality, noFlash, bench, night, area);
+        SDL_Quit();
+        return result;
+    } catch (const std::exception &e) {
+        std::cerr << "Dead Current: " << e.what() << "\n";
+        return 1;
+    }
+}

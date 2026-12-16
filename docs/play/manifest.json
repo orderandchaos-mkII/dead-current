@@ -1,0 +1,77 @@
+[
+  {
+    "path": "dead-current.wasm",
+    "bytes": 1350871,
+    "sha256": "9de5fca0fe7dc0838890b3b92e7f249464f42af5696c906c4b537be7e1df62db"
+  },
+  {
+    "path": "data/type.bin.gz",
+    "bytes": 60257,
+    "sha256": "5c8a78fd19bdb34fcb9f16452cd2f6a912f8148b9accee5f5afb3c8af79d949b"
+  },
+  {
+    "path": "data/soundbank.dcb",
+    "bytes": 12385116,
+    "sha256": "14b936c6031783581cf5bd991f9244ed0bd8b8ee62bab441303cdc4f6425c18a"
+  },
+  {
+    "path": "data/folio.bin",
+    "bytes": 10119302,
+    "sha256": "0108d4a0dce99ae12b6d1ce9e5581fa2e026daa1a58255474a827c72ec204d90"
+  },
+  {
+    "path": "data/scene.vert",
+    "bytes": 1188,
+    "sha256": "a54ad7dbc62f68aee9a9a69ee1b0b689ea88fa9e6babd029fbcc11eb37165d03"
+  },
+  {
+    "path": "data/scene.frag",
+    "bytes": 21121,
+    "sha256": "d7e3724ef76742c3325c652a3e0b6820db608bca1ef71f6bbd637d5c8a6593cd"
+  },
+  {
+    "path": "data/paint.glsl",
+    "bytes": 3699,
+    "sha256": "f61e9f0bdd8e3b6b8c2f02d5137b76356f8d8dc85cf7d3dd9e44484ca866c9bd"
+  },
+  {
+    "path": "data/tape.frag",
+    "bytes": 3889,
+    "sha256": "e41b7474ffd8fb48ae66519101dc885a16ef572899ad2e67f9e53b905559df4d"
+  },
+  {
+    "path": "data/kestrel.bin.gz",
+    "bytes": 4671568,
+    "sha256": "1e4adf30c847b1f60e687e6447625bd455d062c62b75081f1e122604457d8eb5"
+  },
+  {
+    "path": "data/silt.bin.gz",
+    "bytes": 4870633,
+    "sha256": "6c4bcdc7aac2f42f59100ecbc75954236ab0bacf15c5a9c3dad311bbf2061f5b"
+  },
+  {
+    "path": "data/brush.bin.gz",
+    "bytes": 743890,
+    "sha256": "dc4eadd06d3f357073671358ce835b3a9417628655f921401f74c64273fe88af"
+  },
+  {
+    "path": "data/items.bin.gz",
+    "bytes": 1459394,
+    "sha256": "b3591ddecd7a7eb0514af9e0e1aeeda35566c2b335fedc1cf28962f17cdf805a"
+  },
+  {
+    "path": "data/motions.bin.gz",
+    "bytes": 550039,
+    "sha256": "a44336bdf5ff5abd37c885bf7e09cb724ea56fdbb05785b240eeb8101887045c"
+  },
+  {
+    "path": "data/prints.bin.gz",
+    "bytes": 3984706,
+    "sha256": "9b96974e29121558ee4a5c4aaf07168bfb447d5a961ae7fb2a7f6429e1faffb7"
+  },
+  {
+    "path": "data/traders.bin.gz",
+    "bytes": 1026375,
+    "sha256": "46f2ffc58051926346b552e3205b0fcfad5175da01b24540f85568b8debebcc9"
+  }
+]

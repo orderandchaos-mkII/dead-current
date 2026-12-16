@@ -1,0 +1,119 @@
+# Dead Current
+
+Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
+
+![The Kestrel floodplain at dusk](captures/raid.png)
+
+[Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
+
+## Website and solo preview
+
+[Campaign](docs/index.html) · [Browser preview](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
+
+The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, voice and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
+
+From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** holds the testimony of six witnesses, creature recordings and six character concepts marked **Coming soon**.
+
+## First raid
+
+1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
+2. Choose **Meet Mara** and accept *Dead air*. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
+3. Press **M** to select Kestrel or Silt Marsh. Solo players can switch district with the arrow keys and toggle dusk or blackout with **N**. Choose Kestrel at dusk for Mara’s first job. Press **Enter** on the map to deploy.
+4. Search Relay 09 for the recording. Check **M** for your two assigned exits. Pick one, reach its green lamps and stay in the zone for four seconds before the eight-minute clock runs out. Return to Mara to collect payment.
+
+An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
+
+**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC11` for individual fitted frames. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD, mouse | Move and look |
+| Shift, Space | Sprint and jump |
+| C, Z, Q / E | Crouch, prone, lean left or right |
+| Left / right mouse | Fire, hold to aim |
+| B, wheel while aiming, − / = | Switch sights, adjust magnification |
+| 1 / 2 / 3 | Holster, sling, back |
+| 4–9, 0 | Use one bound supply. Hover over a pocket or rig supply and press a number to bind it. |
+| R, L, G | Reload, toggle a mounted light, toggle night vision |
+| F, Tab, X | Interact, inventory, field health |
+| E while searching | Cycle containers in reach |
+| Ctrl + click, Alt + click | Quick-transfer, equip or fit |
+| Ctrl + drag | Choose a quantity with digits, arrows, wheel or slider. Enter confirms. Esc or right-click cancels. |
+| Shift + drag, wheel | Start at half a stack and adjust during the drag |
+| Drag, R | Place or merge, rotate an item |
+| Right-click or double-click a bag | Open it. Esc moves up one layer. |
+| M, H, Esc | Map, controls, back or resume |
+| V, N in shared raids | Hold to speak, toggle incoming proximity chat |
+| T, O at base | Recommended trader, settings |
+| F8, F11, P | Film pass, fullscreen, frame and latency overlay |
+
+[All 53 items](LOOT.md) have assigned footprints and weights. Twenty-one stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+
+## Districts and contracts
+
+| Trader | Kestrel | Silt Marsh |
+|---|---|---|
+| Mara · supplies | Dead air · 140 CR | Salt hymn · 340 CR |
+| Vale · gear | Milk teeth · 240 CR | — |
+| Ion · modules and energy | Night shift · 320 CR | Undercurrent · 225 CR |
+
+Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Ten militia split between four posts. One post draws three to five guards and the others one to three each. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together.
+
+The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir can wake at the relay, while the Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
+
+## Shared playtest
+
+Use matching builds on a trusted private network. The default is UDP 29786. The server chooses the district and light. Each player launches a client using the server’s address.
+
+```sh
+./build/dead-current --server --map silt --night
+./build/dead-current --connect 127.0.0.1
+```
+
+The host simulates at 60 Hz for up to six players. Active clients receive 30 movement updates per second, with local prediction and input replay. A separate reliable channel carries inventory changes and the exchange. Other players receive only a container’s occupied flag until they open it. Voice uses 20 ms Opus frames within 23 metres. The exchange lists a particular stack or equipment copy at a total price. Completed trades influence trader prices.
+
+This is a private playtest protocol. There is no account service, persistent exchange, public matchmaking or reconnect recovery.
+
+## Build and test
+
+This is a native C++17 game using SDL3 3.2+, OpenGL 3.3 core on Linux, FreeType, zlib, ENet and Opus. It ships Inter and Overpass Mono. The local Mac app uses the workstation’s Homebrew libraries and an ad hoc signature. Rebuild it with `cmake --build build --target mac-app`. All runtime resources are checked before signing. The [launcher](Play%20Dead%20Current.command) also runs the local binary.
+
+On Linux, use a fresh build folder. The Debian-family packages below depend on distribution availability. See the [SDL Linux build guide](https://wiki.libsdl.org/SDL3/README-linux) if SDL3 is unavailable.
+
+```sh
+sudo apt install build-essential cmake pkg-config libsdl3-dev libgl-dev libfreetype-dev zlib1g-dev libenet-dev libopus-dev
+./play --eco
+```
+
+For a manual release build, keep the copied assets beside the executable. The build generates the audio bank. Node and Python enable additional asset tests. Runtime play requires neither tool.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+./build/link-tests --matrix
+./build/dead-current --eco
+```
+
+Use `--high` for the larger scene buffer or `--no-flash` to disable lightning flashes. The in-game **Settings** view includes window size, render quality, frame limits, film grain, outlines, mouse and separate audio levels. Display changes roll back if unconfirmed. For hardware profiling run `./build/dead-current --benchmark --eco` on the target machine.
+
+## Stash artwork
+
+The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) supplies 53 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+
+```sh
+python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"
+python3 tools/render-icons.py --group medical ammo --dry-run
+python3 tools/render-icons.py --check
+cmake --build build --target dead-current
+```
+
+## Project notes
+
+- [Feature audit and remaining work](STATUS.md)
+- [Engineering notes, measurements and limits](RESEARCH.md)
+- [Blender projects, mesh checks and prop workflow](MODELS.md)
+- [Sound bank, stereo comparisons and source layers](art/audio/README.md)
+- [Native rendering gallery](captures/README.md)

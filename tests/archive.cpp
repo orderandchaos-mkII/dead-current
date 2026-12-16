@@ -1,0 +1,285 @@
+#include "archive.hpp"
+#include "app.hpp"
+#include "relay.hpp"
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <zlib.h>
+
+using namespace dc;
+namespace {
+#define CHECK(expr)                                                                                        \
+    do {                                                                                                   \
+        if (!(expr))                                                                                       \
+            throw std::runtime_error(std::to_string(__LINE__) + " " + #expr);                              \
+    } while (false)
+struct TempFile {
+    string path = (std::filesystem::temp_directory_path() /
+                   ("dc-folio-" + std::to_string(std::random_device{}()) + ".bin"))
+                      .string();
+    ~TempFile() { std::remove(path.c_str()); }
+};
+
+// One full body and two alternates. All other slots are deliberately blank.
+void fixture(const string &path) {
+    vector<uint8_t> data(folio::header);
+    std::memcpy(data.data(), "DCF1", 4);
+    for (int i = 0; i < folio::slots; ++i) {
+        int view = i / folio::count;
+        if (i % folio::count == 0) {
+            vector<uint8_t> indexed(folio::bytes(view), 1);
+            indexed[3] = uint8_t(10 + view);
+            indexed[4] = 85;
+            indexed[5] = 213;
+            auto pos = data.size();
+            auto length = compressBound(indexed.size());
+            data.resize(pos + length);
+            CHECK(compress(data.data() + pos, &length, indexed.data(), indexed.size()) == Z_OK);
+            data.resize(pos + length);
+        }
+        for (int j = 0; j < 4; ++j)
+            data[4 + 4 * i + j] = uint8_t(data.size() >> (8 * j));
+    }
+    std::ofstream out(path, std::ios::binary);
+    CHECK(out.write(reinterpret_cast<const char *>(data.data()), data.size()));
+}
+void storage(const string &path) {
+    vector<uint8_t> rgb;
+    for (int view = 0; view < 3; ++view) {
+        CHECK(folio::read(path, 0, view, rgb));
+        CHECK(rgb.size() == size_t(3 * folio::width * folio::height(view)));
+        CHECK(rgb[0] == 10 + view && rgb[1] == 85 && rgb.back() == 213);
+    }
+    CHECK(!folio::read(path, 0, 3, rgb) && rgb.empty());
+    CHECK(!folio::read(path, -1, 0, rgb));
+    CHECK(!folio::read(path, folio::count, 0, rgb));
+    CHECK(!folio::available(path, 1, 1));
+    TempFile malformed;
+    std::ofstream(malformed.path) << "DCF1";
+    CHECK(!folio::available(malformed.path, 0, 0));
+    TempFile truncated;
+    fixture(truncated.path);
+    std::filesystem::resize_file(truncated.path, folio::header);
+    CHECK(!folio::available(truncated.path, 0, 0));
+    TempFile corrupt;
+    fixture(corrupt.path);
+    std::fstream out(corrupt.path, std::ios::in | std::ios::out | std::ios::binary);
+    out.seekp(folio::header);
+    out.put(0);
+    out.close();
+    CHECK(!folio::read(corrupt.path, 0, 0, rgb));
+    CHECK(folio::read(corrupt.path, 0, 1, rgb));
+}
+void navigation(const string &path) {
+    App app(1986);
+    auto &ui = app.ui;
+    ui.platePath = path;
+    auto key = [&](SDL_Scancode code, bool repeat=false) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_KEY_DOWN;
+        e.key.scancode = code;
+        e.key.repeat = repeat;
+        app.event(e);
+    };
+    auto click = [&](int x, int y) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+        e.button.button = SDL_BUTTON_LEFT;
+        e.button.x = x;
+        e.button.y = y;
+        app.event(e);
+        if (app.page == Base)
+            app.base();
+        else if (app.page == Witness)
+            app.witnesses();
+        else if (app.page == Relay)
+            app.relayLog();
+        else
+            app.archive();
+        ui.data.clear();
+    };
+    click(422, 666);
+    CHECK(app.page == Archive && !app.click);
+    CHECK(!ui.plate(0, 0, 0, 0, 240, 360) && ui.plateIndex == -1);
+    click(150, 200);
+    click(150, 310);
+    CHECK(app.page == Shop && app.vendor == 1);
+    app.visit(3);
+    CHECK(app.vendor == 0 && app.contract == 3);
+    app.mx = 280;
+    app.my = 244;
+    app.click = true;
+    app.trade();
+    CHECK(app.page == Archive && app.archiveId == 0 && app.archiveView == 0);
+    click(150, 310);
+    CHECK(app.page == Shop && app.vendor == 0 && app.contract == 3);
+    app.show(Archive);
+    click(1148, 474);
+    CHECK(app.archiveView == 1);
+    click(1100, 522);
+    CHECK(app.archiveView == 2);
+    key(SDL_SCANCODE_SPACE);
+    CHECK(app.archiveView == 0);
+    key(SDL_SCANCODE_2);
+    CHECK(app.archiveView == 1);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.archiveId == 1 && app.archiveView == 0);
+    key(SDL_SCANCODE_2);
+    CHECK(app.archiveView == 0);
+    click(788, 37);
+    CHECK(app.archiveId == 9);
+    click(150, 151 + 49 * 6);
+    CHECK(app.archiveId == 15);
+    // The tape deck is independent of the illustration pack. The fixture
+    // intentionally leaves both Hollow pictures blank.
+    auto &m=app.audio.mixer;
+    auto playing=[&](Sound s) {
+        return std::count_if(m.voices.begin(),m.voices.end(),
+                             [&](const auto &v) { return v.data==&m.bank[int(s)]; });
+    };
+    click(1100,522);
+    CHECK(app.archiveView==2 && app.archiveForm==0 && !playing(Sound::BreathRasp));
+    key(SDL_SCANCODE_Q);
+    key(SDL_SCANCODE_Q,true);
+    CHECK(playing(Sound::BreathRasp)==1);
+    key(SDL_SCANCODE_E);
+    CHECK(!playing(Sound::BreathRasp) && playing(Sound::RushTell)==1);
+    key(SDL_SCANCODE_E);
+    CHECK(!playing(Sound::RushTell));
+    key(SDL_SCANCODE_LEFT);
+    CHECK(app.archiveForm==3 && app.archiveId==15);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.archiveForm==0 && app.archiveId==15);
+    click(604,591);
+    CHECK(app.archiveForm==2 && app.archiveEnvelope==2);
+    const auto yaw=app.archiveYaw, bearing=app.archiveBearing;
+    click(550,301);
+    CHECK(app.archiveDrag);
+    SDL_Event motion{};
+    motion.type=SDL_EVENT_MOUSE_MOTION;
+    motion.motion.xrel=20;
+    app.event(motion);
+    CHECK(app.archiveYaw==yaw && app.archiveBearing>bearing+.2f);
+    key(SDL_SCANCODE_A);
+    CHECK(std::abs(bearing-app.archiveBearing)<.0001f);
+    click(841,316);
+    CHECK(playing(Sound::BreathHalo)==1);
+    click(881,376);
+    CHECK(!playing(Sound::BreathHalo) && playing(Sound::ArcTell)==1);
+    float block[960];
+    for (size_t i=0;i<=m.bank[int(Sound::ArcTell)].size();i+=480) m.mix(block,480);
+    app.archive();
+    CHECK(!playing(Sound::ArcTell)); // Viewing the model never auto-replays.
+    key(SDL_SCANCODE_E);
+    SDL_Event focus{};
+    focus.type=SDL_EVENT_WINDOW_FOCUS_LOST;
+    app.event(focus);
+    CHECK(!playing(Sound::ArcTell) && !app.archiveDrag);
+    focus.type=SDL_EVENT_WINDOW_FOCUS_GAINED;
+    app.event(focus);
+    key(SDL_SCANCODE_Q);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(!playing(Sound::BreathHalo) && app.archiveForm==3);
+    key(SDL_SCANCODE_Q);
+    CHECK(playing(Sound::BreathCanker)==1);
+    click(959, 37);
+    CHECK(app.archiveId == 18 && app.archiveView==0 && !playing(Sound::BreathCanker));
+    click(975, 666);
+    CHECK(app.archiveId == 17);
+    click(1155, 666);
+    CHECK(app.archiveId == 18);
+    click(454, 37);
+    key(SDL_SCANCODE_LEFT);
+    CHECK(app.archiveId == folio::count - 1);
+    SDL_Event wheel{};
+    wheel.type = SDL_EVENT_MOUSE_WHEEL;
+    wheel.wheel.y = -1;
+    app.event(wheel);
+    CHECK(app.archiveId == 0);
+    click(132, 666);
+    CHECK(app.page == Base);
+    app.show(Archive);
+    key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.page == Base);
+    click(583,665);
+    CHECK(app.page==Relay && app.leaf==0);
+    key(SDL_SCANCODE_LEFT);
+    CHECK(app.leaf==relay::openLeaves-1);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.leaf==0);
+    for (int mask=0;mask<=jobMask;mask++) {
+        app.user().done=mask;
+        app.leaf=0;
+        for (int i=1;i<relay::total;i++) {
+            bool unlocked=i<relay::openLeaves ||
+                (i==relay::last ? mask==jobMask : bool(mask & (1<<(i-relay::openLeaves))));
+            CHECK(relay::available(i,mask)==unlocked);
+            if (unlocked) {
+                key(SDL_SCANCODE_DOWN);
+                CHECK(app.leaf==i && folio::count>relay::records[i].plate);
+            }
+        }
+        key(SDL_SCANCODE_DOWN);
+        CHECK(app.leaf==0);
+    }
+    app.user().done=0;
+    click(100,416);
+    CHECK(app.page==Shop && app.contract==0);
+    app.user().done=1;
+    app.mx=153; app.my=574; app.click=true;
+    app.trade();
+    CHECK(app.page==Relay && app.leaf==relay::openLeaves);
+    app.user().done=0;
+    app.relayLog();
+    CHECK(app.leaf==0);
+    key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.page==Base);
+    app.show(Archive);
+    click(1150,37);
+    CHECK(app.archiveId==folio::preview);
+    click(146,200);
+    CHECK(app.archiveId==folio::preview+1);
+    click(790,36);
+    click(141,594);
+    CHECK(app.page==Witness && app.report==4);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.report==5);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.report==0);
+    key(SDL_SCANCODE_RETURN);
+    CHECK(app.page==Archive && app.archiveId==15 && app.archiveView==2 && app.archiveForm==0);
+    app.alive = true;
+    app.show(Archive);
+    app.archive();
+    CHECK(app.page == Help);
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    try {
+        TempFile file;
+        fixture(file.path);
+        storage(file.path);
+        navigation(file.path);
+        if (argc > 1) {
+            vector<uint8_t> rgb;
+            int heads = 0;
+            for (int id = 0; id < folio::count; ++id) {
+                CHECK(folio::read(argv[1], id, 0, rgb));
+                if (folio::available(argv[1], id, 1)) {
+                    CHECK(folio::read(argv[1], id, 1, rgb));
+                    ++heads;
+                }
+                CHECK(folio::read(argv[1], id, 2, rgb) == (id < 3));
+            }
+            CHECK(heads == folio::count);
+            std::cout << "Decoded " << folio::count << " full bodies, " << heads << " headshots and 3 first editions\n";
+        }
+        std::cout << "Field archive navigation, lookup and corruption checks passed\n";
+    } catch (const std::exception &e) {
+        std::cerr << "Archive test failed at " << e.what() << '\n';
+        return 1;
+    }
+}

@@ -1,0 +1,152 @@
+#pragma once
+#include <stdexcept>
+#include <deque>
+#include "game.hpp"
+#include <enet/enet.h>
+namespace dc {
+enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents };
+struct Packet {
+    vector<uint8_t> data;
+    size_t size = 0, offset = 0;
+    explicit Packet(Type type) {
+        data.reserve(type==Type::Snapshot || type==Type::Motion ? 1100 : 128);
+        put(type);
+    }
+    Packet(const void *buf, size_t n) {
+        if (n) {
+            data.resize(n);
+            std::memcpy(data.data(), buf, n);
+            size = n;
+        }
+    }
+    template <class T> void put(const T &v) {
+        static_assert(std::is_trivially_copyable_v<T>);
+        data.resize(size+sizeof(T));
+        std::memcpy(data.data() + size, &v, sizeof(T));
+        size += sizeof(T);
+    }
+    void put(const Bag &bag);
+    bool read(Bag &bag);
+    void put(const Pockets &p) { p.encode(data); size = data.size(); }
+    bool read(Pockets &p) { return size <= data.size() && p.decode(data.data(),size,offset); }
+    template <class T> bool read(T &v) {
+        static_assert(std::is_trivially_copyable_v<T>);
+        if (size > data.size() || offset > size || sizeof(T) > size-offset)
+            return false;
+        std::memcpy(&v, data.data() + offset, sizeof(T));
+        offset += sizeof(T);
+        return true;
+    }
+    size_t left() const { return offset < size ? size-offset : 0; }
+    void send(ENetPeer *peer, uint8_t channel, bool reliable = false) const;
+};
+Packet controlPacket(uint32_t serial, Input input);
+bool readControl(Packet &message, uint32_t &newest, Input &current, bool sameTick);
+struct Snapshot {
+    Haunting haunt{};
+    RaidConditions conditions{};
+    bool night = false;
+    array<Beacon, 12> beacons{};
+    array<Bolt,boltCount> bolts{};
+    int tick = 0, round = 0;
+    uint32_t ack = 0;
+    WorldState bits = 0;
+    Player player{};
+    array<Actor, actors> a{};
+    Bag inspected{};
+    Pockets carried, inspectedPacks;
+    array<uint8_t, 24> occupied{};
+    uint8_t count = 0;
+    array<Vec, lootLimit> pos{};
+    array<uint8_t, lootLimit> kind{}, outfit{};
+};
+Packet encodeStrike(const Strike &s);
+bool decodeStrike(Packet m, Strike &out);
+Packet encodeSnapshot(const Game &g, int id);
+bool decodeSnapshot(Packet m, Snapshot &out);
+void applySnapshot(const Snapshot &snap, Game &g, int id);
+// A private reliable stream per peer carries variable-size storage. Motion
+// always fits one datagram, including a full set of actors and active effects.
+struct Replication {
+    uint32_t revision=0, sequence=0;
+    Packet contents{Type::Contents}, market{Type::Market};
+    bool refresh(const Game &game,int id);
+    bool refreshMarket(const Game &game,int id);
+    Packet motion(const Game &game,int id);
+};
+struct StorageSync {
+    Snapshot cache{};
+    uint32_t revision=0, wanted=0, applied=0, sequence=0;
+    int opened=-1;
+    bool ready() const { return applied && applied==wanted; }
+    bool receive(Packet message,Game &game,int id);
+    bool observe(Packet message,Snapshot &motion,Game &game,int id);
+    bool accept(Game &game,int id);
+};
+bool receiveMarket(Packet message,Game &game,int id);
+// Local simulation advances at the same fixed rate regardless of render rate.
+// The authority owns collisions and inventory. Reapply only newer movement inputs.
+struct Prediction {
+    struct Move {
+        uint32_t number;
+        Input input;
+    };
+    std::deque<Move> pending;
+    uint32_t serial = 0;
+    double elapsed=0;
+    Actor actor{};
+    Player player{};
+    bool valid = false;
+    void advance(Input in, WorldState bits) {
+        if (!valid)
+            return;
+        pending.push_back({++serial, in});
+        if (pending.size() > 32)
+            pending.pop_front();
+        movement(actor, player, in, bits);
+    }
+    // One input sample per rendered frame at most. The fractional
+    // remainder belongs to the next tick, including on 75/90/144 Hz screens.
+    bool sample(Input in,WorldState bits,float dt) {
+        if (!valid) return false;
+        elapsed+=dt;
+        const auto before=serial;
+        while(elapsed>=tick) {
+            advance(in,bits);
+            elapsed-=tick;
+        }
+        return serial!=before;
+    }
+    void reconcile(const Snapshot &s, int id) {
+        actor = s.a[id];
+        player = s.player;
+        valid = actor.hp > 0;
+        if (!valid) {
+            pending.clear();
+            elapsed=0;
+        }
+        while (!pending.empty() && pending.front().number <= s.ack)
+            pending.pop_front();
+        for (auto &m : pending)
+            movement(actor, player, m.input, s.bits);
+    }
+};
+struct Client {
+    StorageSync storage;
+    Prediction prediction;
+    ENetHost *host = nullptr;
+    ENetPeer *peer = nullptr;
+    int id = -1;
+    bool refused = false, disconnected = false;
+    Problem problem{};
+    double since = 0;
+    array<Actor, actors> previous{};
+    void join(const string &address, uint16_t port);
+    void poll(Game &g, struct Audio &audio);
+    void sendInput(Input i);
+    void voice(struct Audio &audio);
+    void command(Command c);
+    ~Client();
+};
+void serve(uint16_t port, bool night = false, int area = 0);
+} // namespace dc

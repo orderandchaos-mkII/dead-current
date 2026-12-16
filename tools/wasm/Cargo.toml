@@ -1,0 +1,18 @@
+[package]
+name = "dc-host"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+path = "assets.rs"
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+crc32fast = "1.5"
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+codegen-units = 1

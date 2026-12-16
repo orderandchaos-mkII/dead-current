@@ -1,0 +1,202 @@
+#include "foley.hpp"
+#include <zlib.h>
+#ifndef DC_WEB
+#include <filesystem>
+#else
+#include "asset_error.hpp"
+#endif
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+namespace dc::foley {
+namespace {
+#ifndef DC_WEB
+namespace fs=std::filesystem;
+#endif
+array<Cue,programs> catalog() {
+    array<Cue,programs> entries;
+    constexpr const char *surfacesName[]={"road","metal","water","earth","timber"};
+    constexpr const char *motion[]={"walk","quiet","run","crawl","land"};
+    constexpr const char *voice[]={"lumen","vesper","kite","watch"};
+    constexpr const char *personae[]={"rasp","venin","halo","canker"};
+    for(int gait=0;gait<gaits;gait++)
+        for(int s=0;s<surfaces;s++)
+            entries[gait*surfaces+s]={string("boots-")+surfacesName[s]+"-"+motion[gait],
+                                       {"boot","ground","fabric"},Sound::Step,gait,Floor(s)};
+    for(int i=0;i<forms;i++) {
+        entries[reports+i]={string("pulse-")+voice[i],{"attack","body","release"},Sound::Pulse,i};
+        string name=string("hollow-")+personae[i];
+        entries[calls+i]={name+"-call",{"body","contact","uncanny"},Sound(int(Sound::BreathRasp)+i),0};
+        entries[warnings+i]={name+"-warning",{"body","contact","uncanny"},Sound(int(Sound::RushTell)+i),0};
+        entries[claws+i]={name+"-stride",{"mass","scrape","joints"},Sound::Scrape,i};
+    }
+    entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
+    entries[latch]={"relay-door",{"latch","hinge","frame"},Sound::Door,0};
+    entries[fatigue]={"breath",{"inhale","exhale","mask"},Sound::Breath,0};
+    entries[stormCloud]={"thunder",{"crack","body","distant"},Sound::Thunder,0};
+    return entries;
+}
+constexpr uint32_t magic=0x32424344; // DCB2. Local build cache, signed 16-bit PCM and a trailing CRC.
+constexpr size_t maxBankBytes=48*1024*1024;
+uint32_t checksum(uint32_t crc,const vector<int16_t> &pcm) {
+    auto frames=uint32_t(pcm.size());
+    crc=crc32(crc,reinterpret_cast<const Bytef *>(&frames),sizeof(frames));
+    return crc32(crc,reinterpret_cast<const Bytef *>(pcm.data()),uInt(pcm.size()*sizeof(int16_t)));
+}
+template <class T> bool put(std::ostream &out, const T &x) {
+    return bool(out.write(reinterpret_cast<const char *>(&x),sizeof(x)));
+}
+template <class T> bool get(std::istream &in, T &x) {
+    return bool(in.read(reinterpret_cast<char *>(&x),sizeof(x)));
+}
+bool duration(int patch,size_t n) {
+    if(patch>=warnings && patch<claws) return n==size_t(tellTicks[patch-warnings]*rate/60);
+    return n>=rate/20 && n<=size_t(rate)*(patch==stormCloud?6:patch>=calls&&patch<warnings?3:2);
+}
+}
+
+const Cue &describe(int patch) {
+    static const auto entries=catalog();
+    return entries.at(patch);
+}
+int program(Sound kind,int tone,Floor surface) {
+    if(kind==Sound::Step && surface<=Timber) return clamp(tone,0,gaits-1)*surfaces+int(surface);
+    if(kind==Sound::Pulse) return reports+clamp(tone,0,3);
+    if(kind==Sound::Scrape) return claws+clamp(tone,0,forms-1);
+    if(kind>=Sound::RushTell && kind<=Sound::BileTell) return warnings+int(kind)-int(Sound::RushTell);
+    if(kind>=Sound::BreathRasp && kind<=Sound::BreathCanker) return calls+int(kind)-int(Sound::BreathRasp);
+    if(kind==Sound::Clink) return gear;
+    if(kind==Sound::Door) return latch;
+    if(kind==Sound::Breath) return fatigue;
+    if(kind==Sound::Thunder) return stormCloud;
+    return -1;
+}
+string filename(int patch,int take) {
+    return describe(patch).name+"-"+std::to_string(take+1)+".wav";
+}
+#ifndef DC_WEB
+Layers render(int patch,int take) {
+    const Cue &cue=describe(patch);
+    if(take<0 || take>=takes) throw std::out_of_range("Bad sound take");
+    if(patch<reports) return footstep(cue.surface,cue.tone,take);
+    if(patch<calls) return pulse(cue.tone,take);
+    if(patch<claws) return hollow((patch-calls)%forms,patch>=warnings,take);
+    if(patch==stormCloud) return storm(take);
+    return texture(cue.kind,cue.tone,take);
+}
+vector<float> combine(const Layers &parts) {
+    auto mix=parts[0];
+    if (parts[1].size()!=mix.size() || parts[2].size()!=mix.size())
+        throw std::runtime_error("Misaligned dry layers");
+    for(size_t j=0;j<mix.size();j++) mix[j]+=parts[1][j]+parts[2][j];
+    return mix;
+}
+void Bank::generate() {
+    for(int patch=0;patch<programs;patch++)
+        for(int take=0;take<takes;take++) {
+            auto &clip=clips[patch][take];
+            clip=combine(render(patch,take));
+            if(!duration(patch,clip.size()) || !std::all_of(clip.begin(),clip.end(),
+                [](float v){return std::isfinite(v) && std::abs(v)<1;}))
+                throw std::runtime_error("Invalid dry mix for "+filename(patch,take));
+        }
+}
+size_t Bank::bytes() const {
+    size_t n=0;
+    for(const auto &cue:clips) for(const auto &v:cue) n+=v.size()*sizeof(float);
+    return n;
+}
+bool Bank::save(const string &path) const {
+    if(bytes()>maxBankBytes) return false;
+    for(int p=0;p<programs;p++) for(const auto &clip:clips[p])
+        if(!duration(p,clip.size()) || !std::all_of(clip.begin(),clip.end(),
+           [](float v){return std::isfinite(v) && std::abs(v)<=1;})) return false;
+    std::ofstream out(path,std::ios::binary);
+    if(!put(out,magic) || !put(out,uint32_t(programs*takes))) return false;
+    vector<int16_t> data;
+    uint32_t crc=0;
+    for (const auto &cue:clips) for(const auto &clip:cue) {
+        if(!put(out,uint32_t(clip.size()))) return false;
+        data.resize(clip.size());
+        for(size_t j=0;j<data.size();j++) data[j]=int16_t(std::lround(clip[j]*32767));
+        crc=checksum(crc,data);
+        if(!out.write(reinterpret_cast<const char *>(data.data()),data.size()*2)) return false;
+    }
+    return put(out,crc) && bool(out.flush());
+}
+#endif
+bool Bank::load(const string &path) {
+    std::ifstream in(path,std::ios::binary);
+    uint32_t tag=0,count=0;
+    if(!get(in,tag) || tag!=magic || !get(in,count) || count!=programs*takes) return false;
+    Bank candidate;
+    vector<int16_t> data;
+    size_t total=0;
+    uint32_t crc=0,expected=0;
+    for(int p=0;p<programs;p++) for(auto &v:candidate.clips[p]) {
+        uint32_t n=0;
+        if(!get(in,n) || !duration(p,n) || (total+=size_t(n)*sizeof(float))>maxBankBytes) return false;
+        data.resize(n);
+        if(!in.read(reinterpret_cast<char *>(data.data()),n*2)) return false;
+        crc=checksum(crc,data);
+        v.resize(n);
+        for(size_t j=0;j<n;j++) v[j]=data[j]/32767.f;
+    }
+    if(!get(in,expected) || crc!=expected || in.peek()!=std::char_traits<char>::eof()) return false;
+    std::swap(clips,candidate.clips);
+    return true;
+}
+#ifdef DC_WEB
+// Use the verified native mix. DAW overrides and offline baking stay on desktop.
+std::shared_ptr<const Bank> prepare(const string &assets) {
+    auto bank=std::make_shared<Bank>();
+    if (!bank->load(assets+"soundbank.dcb")) assetError("Invalid sound bank");
+    return bank;
+}
+#else
+int Bank::replace(const string &folder,vector<string> &errors) {
+    std::error_code ec;
+    if(!fs::is_directory(folder,ec)) return 0;
+    int n=0;
+    for(int patch=0;patch<programs;patch++) for(int take=0;take<takes;take++) {
+        auto file=(fs::path(folder)/filename(patch,take));
+        if(!fs::is_regular_file(file,ec)) continue;
+        string why;
+        vector<float> mix;
+        if(!readWave(file.string(),mix,why)) {
+            errors.push_back(file.string()+" — "+why);
+            continue;
+        }
+        if(!duration(patch,mix.size())) {
+            string why=patch>=warnings && patch<claws ?
+                "allow exactly "+std::to_string(tellTicks[patch-warnings]*rate/60)+" samples for this attack" :
+                "duration outside the allowed range";
+            errors.push_back(file.string()+" — "+why);
+            continue;
+        }
+        clips[patch][take]=std::move(mix);
+        n++;
+    }
+    return n;
+}
+std::shared_ptr<const Bank> prepare(const string &assets) {
+    if (assets.empty()) {
+        // Tests and command line listening tools can share one immutable bank.
+        static auto original=[] {
+            auto bank=std::make_shared<Bank>();
+            bank->generate();
+            return bank;
+        }();
+        return original;
+    }
+    auto bank=std::make_shared<Bank>();
+    if (!bank->load((fs::path(assets)/"soundbank.dcb").string())) bank->generate();
+    vector<string> errors;
+    int n=bank->replace((fs::path(assets)/"audio").string(),errors);
+    for(const auto &msg:errors) std::cerr<<"Keeping original sound for "<<msg<<"\n";
+    if(n) std::clog<<"Loaded "<<n<<" custom sound take"<<(n==1?"":"s")<<"\n";
+    return bank;
+}
+#endif
+} // namespace dc::foley

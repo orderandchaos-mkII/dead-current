@@ -1,0 +1,42 @@
+build*/
+.DS_Store
+*.rgba
+
+.env
+.env.*
+!.env.example
+
+/art/models/.fal-jobs/
+*.blend[0-9]
+__pycache__/
+
+# Private moodboards, screenshots and pasted reference images stay local.
+/art/reference/
+/art/references/
+/references/
+/MARKETING.md
+Screenshot*.png
+Screenshot*.jpg
+Screenshot*.jpeg
+codex-clipboard-*
+/tools/wasm/target/
+node_modules/
+
+# The site uses the 30-second share cut. Rebuild the mastering copy locally.
+/captures/Dead-Current-Showreel.mp4
+
+# Local credentials, editor state and user saves
+*.pem
+*.p12
+*.pfx
+*.key
+id_ed25519*
+id_rsa*
+.netrc
+*.secrets
+profile.bin
+preferences.ini
+.vscode/
+.idea/
+.codex/
+.aws/

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d0f">
+  <title>Dead Current — First-person extraction horror</title>
+  <meta name="description" content="A drowned city. Two ways out. Eight minutes before the siren. Watch the trailer, hear the Hollows and play the solo preview of Dead Current.">
+  <meta property="og:title" content="Dead Current">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Forty-one years after the Rip, the dead are back on the air.">
+  <meta property="og:image" content="media/floodline.webp">
+  <link rel="icon" type="image/svg+xml" href="media/mark.svg">
+  <link rel="preload" href="media/floodline.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="fonts/space-grotesk-bold-latin.24928473.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalogue.js"></script>
+  <script defer src="profiles.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 2 22 12 4 22Z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13"/></symbol>
+</svg>
+<a class="skip" href="#game">Skip to game details</a>
+<header id="top">
+  <div class="bar">
+    <a class="brand" href="#overview" aria-label="Dead Current home"><img src="media/mark.svg" alt=""><img src="media/wordmark.svg" alt="Dead Current"></a>
+    <nav id="nav" aria-label="Main">
+      <a href="#game">The game</a>
+      <a href="#world">World</a>
+      <a href="#archive">Field archive</a>
+      <a href="#gear">Equipment</a>
+      <a href="#media">Media</a>
+    </nav>
+    <div class="actions">
+      <button id="sound" aria-label="Play the soundtrack" aria-pressed="false" title="Play the soundtrack"><span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span></button>
+      <a class="btn pink small" href="play/index.html">Play demo <svg><use href="#up-right"/></svg></a>
+      <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><b></b><b></b></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="hero" id="overview" aria-labelledby="title">
+    <div class="art" aria-hidden="true">
+      <img class="cover active" src="media/floodline.webp" fetchpriority="high" alt="">
+      <img class="cover" data-src="media/airwaves.webp" alt="">
+      <img class="cover" data-src="media/vespers.webp" alt="">
+      <canvas id="weather"></canvas>
+    </div>
+    <div class="pitch">
+      <div class="eyebrow"><span class="dash"></span>First-person extraction horror</div>
+      <h1 id="title"><img src="media/title.svg" width="552" height="256" alt="Dead Current"></h1>
+      <p id="pitch-line">Scavenge the floodplain. Outrun the Hollows.<br>Get out before the second siren.</p>
+      <div class="hero-buttons">
+        <button class="btn pink trailer" data-trailer><svg><use href="#play"/></svg>Watch trailer<span>00:30</span></button>
+        <a class="btn outline" href="#game">Explore game <svg class="down"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+    <div class="hero-rail">
+      <div class="coordinates"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9"/><path d="M14 0v9m0 10v9M0 14h9m10 0h9"/><circle cx="14" cy="14" r="1"/></svg><span id="location">Kestrel floodplain</span><b>//</b><span id="hour">19:40</span></div>
+      <div class="slides" role="group" aria-label="Cover artwork">
+        <span class="counter" aria-live="polite"><strong id="cover-no">01</strong><span class="meter"><i></i></span>03</span>
+        <button class="step" data-cover="-1" aria-label="Previous artwork"><svg class="back"><use href="#arrow"/></svg></button>
+        <button class="step" data-cover="1" aria-label="Next artwork"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" class="paper pad">
+    <div class="inner">
+      <div class="section-no">01 &nbsp; / &nbsp; The game</div>
+      <div class="spread">
+        <div class="lead">
+          <h2>Eight minutes.<br>Two ways out.</h2>
+          <p>You're a raider in District 09. Take a job, pack your bag and slip past the Flood Authority. Their patrols are stealing glances at the tree line. You should too.</p>
+          <p>Every extra kilo makes you louder. Every minute brings the siren closer. Die out there and the next raider gets to pick through your bag.</p>
+        </div>
+        <figure class="shot">
+          <button class="enlarge" data-shot="street" aria-label="Enlarge street view"><img loading="lazy" src="media/stills/street.webp" alt="First-person view of a neon crossroads in Kestrel"><svg><use href="#expand"/></svg></button>
+          <figcaption><span>In engine &nbsp; / &nbsp; Kestrel</span><span>19:40</span></figcaption>
+        </figure>
+      </div>
+      <div class="loop">
+        <article><span class="index">01</span><h3>Gear up</h3><p>Trade with Mara, Vale and Ion. Keep the valuables at home or risk a better kit for a shot at the good stuff.</p></article>
+        <article><span class="index">02</span><h3>Listen in</h3><p>Rain on sheet metal. A latch going over. A foot dragging behind you. Stay low, cut the light and let somebody else open the door.</p></article>
+        <article><span class="index">03</span><h3>Extract</h3><p>Each district has four exits. Two are guaranteed. Follow the lights and the sound of machinery to find a shorter way home.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="world" class="dark pad">
+    <div class="inner">
+      <div class="section-no">02 &nbsp; / &nbsp; The world</div>
+      <div class="story">
+        <div><div class="eyebrow"><span class="dash"></span>17 November 1986</div><h2>The Rip</h2></div>
+        <div>
+          <p class="big">At 02:10 the night operator at North Relay took a call from himself.</p>
+          <blockquote>“Get everyone off the ground floor. You’ve got eight minutes.”</blockquote>
+          <p>He spent seven of them ringing doorbells.</p>
+          <p>The street split open. Sea water poured through from a city on the other side. The Hollows came in with the tide.</p>
+          <p>Forty-one years later, the current leaking through the tears powers everything from the flood pumps to a raider’s pulse frame. Close the Rip and the lights go out. Leave it open and listen to what’s coming through.</p>
+          <button class="text-link" id="read-log">Read the relay log <svg><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+      <div class="districts">
+        <div class="switch" id="district-tabs" role="group" aria-label="Select district"><button aria-pressed="true">Kestrel</button><button aria-pressed="false">Silt Marsh</button></div>
+        <figure class="district">
+          <img loading="lazy" id="district-image" src="media/stills/kestrel.webp" alt="Relay 09 at dusk in Kestrel">
+          <figcaption><span class="tag" id="district-time">Dusk &nbsp; / &nbsp; 19:40</span><h3 id="district-name">Kestrel</h3>
+            <p id="district-note">A relay station above a drowned tramline. The factory still runs a night shift. Nobody on the payroll has drawn a wage since the flood.</p>
+            <button class="text-link" data-shot="map" id="map">View raid map <svg><use href="#expand"/></svg></button>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="dark pad" id="archive">
+    <div class="inner">
+      <div class="section-no">03 &nbsp; / &nbsp; Field archive</div>
+      <div class="split-heading"><h2>District files</h2><div class="switch" role="group" aria-label="Browse people" id="groups"><button aria-pressed="true">Traders</button><button aria-pressed="false">Raiders</button><button aria-pressed="false">Authority</button><button aria-pressed="false">Sightings</button><button aria-pressed="false">Coming soon</button></div></div>
+      <div class="dossier">
+        <div class="profile">
+          <div id="roster" aria-label="Choose a person"></div>
+          <div id="person" aria-live="polite"></div>
+          <button id="factions" class="text-link">Faction histories <svg><use href="#arrow"/></svg></button>
+        </div>
+        <div class="portrait-panel">
+          <div class="views switch" id="views" role="group" aria-label="View character">
+            <button aria-pressed="true">Full body</button><button aria-pressed="false">Portrait</button><button aria-pressed="false" id="toModel"><svg><use href="#cube"/></svg> 3D model</button>
+          </div>
+          <div class="studio" id="studio">
+            <img id="plate" src="media/figures/ion.webp" loading="lazy" alt="Ion in a violet raincoat, with a radio and respirator">
+            <canvas id="model" aria-label="Rotate character with the left and right arrow keys or drag" tabindex="0" hidden></canvas>
+            <span id="model-status" role="status" hidden></span>
+          </div>
+          <div class="model-buttons" hidden><button data-turn="-1" aria-label="Turn left">↶</button><span>Drag to rotate</span><button data-turn="1" aria-label="Turn right">↷</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="dark pad beasts" id="hollows">
+    <div class="inner">
+      <div class="section-no">04 &nbsp; / &nbsp; Witness accounts</div>
+      <h2>The Hollows</h2>
+      <div class="switch" id="reports" role="group" aria-label="Select a witness account"></div>
+      <div class="account">
+        <div id="transcript" aria-live="polite"></div>
+        <div class="tape">
+          <button class="enlarge" id="creature" data-shot="live0" aria-label="Enlarge the creature"><img src="media/stills/live0.webp" loading="lazy" alt="Rasp"><svg><use href="#expand"/></svg></button>
+          <div id="calls"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="paper pad" id="gear">
+    <div class="inner">
+      <div class="section-no">05 &nbsp; / &nbsp; Equipment</div>
+      <div class="split-heading"><h2>The workbench</h2><div class="switch" id="frames" role="group" aria-label="Select a pulse frame"></div></div>
+      <div class="workbench">
+        <div class="assembly"><div id="layers" role="img"></div><div id="stats" aria-live="polite"></div></div>
+        <div class="modules"><div class="micro">Fitted modules <button id="reset">Reset</button></div><div id="sockets"></div><p id="constraint" role="status"></p></div>
+      </div>
+      <button id="open-loot" class="text-link"><svg><use href="#list"/></svg> Browse all 53 items <svg><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+
+  <section class="dark pad" id="media">
+    <div class="inner">
+      <div class="section-no">06 &nbsp; / &nbsp; Media</div>
+      <div class="split-heading"><h2>On tape</h2><button class="text-link" data-trailer>Watch the trailer <svg><use href="#play"/></svg></button></div>
+      <div class="gallery" id="gallery"></div>
+      <p class="fine">Captured in the native build. The trailer includes staged encounters and a live patrol.</p>
+    </div>
+  </section>
+  <section class="dark pad" id="play">
+    <div class="inner">
+      <div class="section-no">07 &nbsp; / &nbsp; Play Dead Current</div>
+      <div class="spread">
+        <div><h2>Take the call.</h2><p>Dead Current is in development for desktop. Try a solo raid in your browser with a keyboard, mouse and headphones.</p>
+          <a class="btn pink" href="play/index.html">Play demo <svg><use href="#up-right"/></svg></a>
+        </div>
+        <div class="faq">
+          <details><summary>What’s in the demo?</summary><p>Both districts at dusk or in blackout, five contracts, three traders, a persistent local stash and solo raids against rival scavengers, militia and Hollows. Shared raids, player trading and proximity voice are native features.</p></details>
+          <details><summary>Where do I start?</summary><p>Meet Mara and accept <em>Dead air</em>. Pack your gear at the safehouse, select Kestrel and go to Relay 09. Recover the recording, extract and take it back to her.</p></details>
+          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 42 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
+          <details><summary>Where is my progress saved?</summary><p>The solo preview saves to this browser when local storage is available. It’s separate from your native profile. Closing the game during a raid forfeits carried gear. Development saves may reset as the game changes.</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="inner"><a class="brand" href="#overview"><img src="media/mark.svg" alt=""><img src="media/wordmark.svg" alt="Dead Current"></a><span>© 2026 Dead Current</span><a href="#overview">Back to top <svg class="up"><use href="#arrow"/></svg></a></div></footer>
+
+<dialog id="trailer" aria-label="The Last Broadcast, 30-second trailer">
+  <div class="dialog-header"><span>The Last Broadcast &nbsp; / &nbsp; Official trailer</span><button data-close aria-label="Close trailer"><svg><use href="#close"/></svg></button></div>
+  <video playsinline controls preload="none" poster="media/stills/kestrel.webp" aria-label="Dead Current trailer">
+    <source src="media/the-last-broadcast.mp4" type="video/mp4">
+    <track kind="captions" src="media/trailer.vtt" srclang="en" label="English">
+  </video>
+  <div class="video-footer"><span>Flashing lights &nbsp; / &nbsp; Horror</span><a href="media/the-last-broadcast.mp4" download>Download MP4</a></div>
+</dialog>
+<dialog id="viewer" aria-label="Screenshot gallery">
+  <div class="dialog-header"><span id="shot-caption"></span><button data-close aria-label="Close screenshot"><svg><use href="#close"/></svg></button></div>
+  <img id="large-shot" alt="">
+  <div class="video-footer"><button class="step" data-slide="-1" aria-label="Previous image"><svg class="back"><use href="#arrow"/></svg></button><span id="shot-no" aria-live="polite"></span><button class="step" data-slide="1" aria-label="Next image"><svg><use href="#arrow"/></svg></button></div>
+</dialog>
+<dialog id="book" aria-labelledby="book-title">
+  <div class="dialog-header"><span id="book-title"></span><button data-close aria-label="Close records"><svg><use href="#close"/></svg></button></div>
+  <article id="book-copy"></article>
+  <div class="video-footer"><button class="step" data-leaf="-1" aria-label="Previous record"><svg class="back"><use href="#arrow"/></svg></button><span id="page-no"></span><button class="step" data-leaf="1" aria-label="Next record"><svg><use href="#arrow"/></svg></button></div>
+</dialog>
+<dialog id="loot" aria-label="Item catalogue">
+  <div class="dialog-header"><span>Inventory &nbsp; / &nbsp; 53 items</span><button data-close aria-label="Close catalogue"><svg><use href="#close"/></svg></button></div>
+  <div class="filters"><input type="search" id="query" placeholder="Search the stash" aria-label="Find an item"><select id="category" aria-label="Item type"><option value="">All types</option></select></div>
+  <div class="stock"><div id="items"></div><div id="detail" aria-live="polite"></div></div>
+</dialog>
+<audio id="music" preload="none" loop src="media/audio/last-broadcast.mp3"></audio>
+<audio id="sample" preload="none"></audio>
+<div id="notice" role="status"></div>
+<noscript>Enable JavaScript for the archive and demo. <a href="media/the-last-broadcast.mp4">Watch the trailer directly.</a></noscript>
+</body>
+</html>

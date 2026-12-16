@@ -1,0 +1,227 @@
+#include "game.hpp"
+
+namespace dc {
+namespace {
+constexpr float hazeRadius=4.5f, poolRadius=2.7f;
+float span(Vec a,Vec b,Vec centre,float radius) {
+    Vec line=b-a, off=centre-a;
+    float length=line.len();
+    if (length<.001f) return 0;
+    float mid=(off.x*line.x+off.z*line.z)/length;
+    float chord2=radius*radius-(off.x*off.x+off.z*off.z-mid*mid);
+    if (chord2<=0) return 0;
+    float half=std::sqrt(chord2);
+    return std::max(0.f,std::min(length,mid+half)-std::max(0.f,mid-half));
+}
+}
+bool Game::smoke(Vec from, Vec to) const {
+    for (auto &s:beacons) {
+        if (s.kind!=FogCapsule || s.until<=time) continue;
+        float r=hazeRadius*clamp(std::min(600-(s.until-time),s.until-time)/30.f,.08f,1.f);
+        if (span(from,to,s.pos,r)>.85f) return true;
+    }
+    return false;
+}
+void Game::disturb(int id,int duration,bool stuck) {
+    auto &b=bots[id];
+    b.release=b.rushing=b.answerAt=b.pursuitUntil=0;
+    b.door=-1;
+    b.cd=std::max(.35f,b.cd);
+    b.until=0;
+    if (stuck) b.trapped=time+duration;
+    else {
+        b.dazed=time+duration;
+        b.target=b.suspect=-1;
+        b.recognition=0;
+        b.searchUntil=time+duration+80;
+    }
+    emit(Sound::Dazed,id,a[id].pos,.81f);
+}
+bool Game::fieldItem(int id,Item item) {
+    auto &v=a[id];
+    auto slot=std::find_if(beacons.begin(),beacons.end(),[&](const Beacon &s){return s.until<=time;});
+    if (slot==beacons.end()) return fail(Problem::Limit);
+    int steps=0,life=0;
+    switch(item) {
+    case FogCapsule: steps=8; life=600; break;
+    case EchoLure: steps=53; life=480; break;
+    case TanglePad: steps=5; life=2700; break;
+    case FlareBulb: steps=15; life=42; break;
+    default: return false;
+    }
+    Vec end=v.pos;
+    for (int j=1;j<=steps;++j) {
+        Vec point=v.pos+front(v.yaw)*(j*.2f);
+        if (blocked(point,bits,.08f)) break;
+        end=point;
+    }
+    *slot={end,time+life,item};
+    if (item==FlareBulb) {
+        emit(Sound::Dazed,-1,end,1.1f);
+        for (int i=clients;i<actors;++i) {
+            if (a[i].hp<=0 || dist(a[i].pos,end)>9 || !clear(end,a[i].pos,bits) ||
+                smoke(end,a[i].pos)) continue;
+            disturb(i,a[i].faction==2 ? 188 : 143,false);
+        }
+    } else if (item==FogCapsule) emit(Sound::FogHiss,-1,end,.99f);
+    else if (item==EchoLure) {
+        emit(Sound::LurePing,-1,end,1.05f);
+        hear(end,24,-1,true);
+    }
+    return true;
+}
+void Game::releaseBolt(int id) {
+    auto &v=a[id];
+    auto &b=bots[id];
+    auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
+    if (slot==bolts.end()) return;
+    auto kind=hollow(v);
+    float speed=kind==Halo ? 16.8f : kind==Venin ? 12.4f : 9.1f;
+    int duration=clamp(int(std::ceil(dist(v.pos,b.aim)*60.f/speed)),9,150);
+    *slot={v.pos,b.aim,elevation(v.pos,bits)+1.48f,b.aimHeight,time,time+duration,0,int8_t(id),kind};
+}
+bool Game::hunt(int id) {
+    auto &v=a[id];
+    auto &b=bots[id];
+    auto kind=hollow(v);
+    if (b.rushing>time) {
+        v.look|=1;
+        Vec prior=v.pos;
+        move(v.pos,front(v.yaw)*(.132f),bits);
+        v.speed=dist(prior,v.pos)/tick;
+        for (int n=0;n<actors;n++) {
+            const auto &q=a[n];
+            if (q.hp<=0 || q.faction==v.faction || dist(q.pos,v.pos)>1.36f ||
+                !clear(q.pos,v.pos,bits)) continue;
+            emit(Sound::HollowHit,id,v.pos,1.1f);
+            damage(n,44,id,b.shots%2?Zone::Chest:Zone::Abdomen);
+            b.rushing=0;
+            v.speed=0;
+            return true;
+        }
+        if (v.speed<1.7f) {
+            emit(Sound::HollowHit,id,v.pos,.75f);
+            b.rushing=0;
+            b.cd=1.65f;
+        }
+        return true;
+    }
+    if (b.release) {
+        v.speed=0;
+        v.look|=4;
+        // Freeze the intended point well before release. The projectile,
+        // dash or puddle never follows a player who moved after the tell.
+        if (time>=b.release) {
+            b.release=0;
+            ++b.shots;
+            b.cd=kind==Rasp?1.61f:kind==Halo?2.8f:2.22f;
+            if (kind==Rasp) b.rushing=time+clamp(int(dist(v.pos,b.aim)/.132f)+10,14,57);
+            else releaseBolt(id);
+        }
+        return true;
+    }
+    if (b.target<0) return false;
+    const auto &enemy=a[b.target];
+    if (enemy.hp<=0) return false;
+    float distance=dist(v.pos,b.goal);
+    if (distance> (kind==Rasp?6.35f:kind==Venin?13.f:kind==Halo?21.f:16.f)) return false;
+    if (b.cd>0) {
+        if (distance>(kind==Rasp?1.45f:7.f)) return false;
+        v.speed=0;
+        return true;
+    }
+    if (!sight(id,b.target)) return false;
+    v.speed=0;
+    Vec delta=b.goal-v.pos;
+    v.yaw=std::atan2(delta.x,-delta.z);
+    if (b.target>=clients && distance<1.6f) {
+        // A collision with a non-player rival should not produce an
+        // overlapping pair suspended in the middle of a long wind-up.
+        damage(b.target,16,id,Zone::Chest);
+        emit(Sound::HollowHit,id,v.pos,.9f);
+        b.cd=.95f;
+        return true;
+    }
+    BodyPoint mark=bodyPoint(enemy,Zone::Chest);
+    b.aim=kind==Rasp || kind==Canker ? enemy.view() : mark.pos;
+    b.aimHeight=elevation(enemy.pos,bits)+(kind==Canker?.07f:mark.y);
+    b.release=time+tellTicks[kind];
+    v.look|=4;
+    emit(Sound(int(Sound::RushTell)+kind),id,v.pos,1.29f);
+    return true;
+}
+
+void Game::hazards() {
+    for (auto &s:beacons) {
+        int left=s.until-time;
+        if (left<=0) continue;
+        if (s.kind==EchoLure && left%96==0) {
+            emit(Sound::LurePing,-1,s.pos,.99f);
+            hear(s.pos,23,-1,true);
+        } else if (s.kind==TanglePad) {
+            for (int n=clients;n<actors;n++) {
+                if (a[n].hp<=0 || dist(s.pos,a[n].pos)>1.1f || !clear(s.pos,a[n].pos,bits)) continue;
+                disturb(n,215,true);
+                s.until=time;
+                break;
+            }
+        }
+    }
+    for (auto &shot:bolts) {
+        if (!shot.live(time)) continue;
+        if (shot.impact) {
+            if (shot.kind==Canker && (time-shot.impact)%15==0) {
+                for (int i=0;i<clients;i++)
+                    if (a[i].hp>0 && dist(a[i].pos,shot.end)<poolRadius && clear(shot.end,a[i].pos,bits))
+                        p[i].slick=std::max<uint16_t>(p[i].slick,66);
+            }
+            continue;
+        }
+        Vec next=shot.pos(time);
+        float h=shot.height(time);
+        Ray path{shot.pos(time-1),next,shot.height(time-1),h};
+        int target=-1;
+        Zone contact=Zone::Auto;
+        float fraction=1;
+        for (int n=0;n<actors;n++) {
+            const auto &v=a[n];
+            if (v.hp<=0 || v.faction==2 || dist(v.pos,next)>2.1f) continue;
+            Zone struck=bodyHit(v,path,bits,fraction);
+            if (struck==Zone::Auto) continue;
+            target=n;
+            contact=struck;
+        }
+        path.b=next=path.a+(path.b-path.a)*fraction;
+        path.h=h=path.y+(h-path.y)*fraction;
+        bool stop=path.loss(bits)>0 || std::max(std::abs(next.x),std::abs(next.z))>85.6f;
+        if (stop) target=-1;
+        if (!stop && target<0 && time<shot.arrival) continue;
+        shot.impact=time;
+        shot.end=stop?path.a:next;
+        shot.h=stop?path.y:h;
+        emit(Sound::HollowHit,shot.owner,shot.end,.87f);
+        if (shot.kind==Canker) {
+            shot.h=elevation(shot.end,bits)+.035f;
+            for (int n=0;n<actors;n++) {
+                if (a[n].hp<=0 || a[n].faction==2 || dist(a[n].pos,shot.end)>poolRadius ||
+                    !clear(shot.end,a[n].pos,bits)) continue;
+                if (n<clients) p[n].slick=231;
+                Vec d=shot.end-a[n].pos,side=right(a[n].yaw);
+                Zone leg=d.x*side.x+d.z*side.z>0 ? Zone::RightLeg : Zone::LeftLeg;
+                damage(n,28,shot.owner,n==target ? contact : leg);
+            }
+        } else if (target>=0) {
+            if (shot.kind==Venin) {
+                if (target<clients) {
+                    p[target].venom=3300;
+                    emit(Sound::Poisoned,target,a[target].pos,.94f);
+                }
+                damage(target,19,shot.owner,contact);
+            } else {
+                if (target<clients) p[target].stam=std::max(0.f,p[target].stam-38);
+                damage(target,47,shot.owner,contact);
+            }
+        }
+    }
+}
+} // namespace dc

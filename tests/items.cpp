@@ -1,0 +1,150 @@
+// Headless catalogue checks. Read the game's packed foregrounds, not the source sheets.
+#include "item_art.hpp"
+#include "catalogue.hpp"
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <zlib.h>
+
+namespace {
+using namespace dc;
+
+// The cache test compares SHA-256 against every individual Blender plate.
+// Here we verify all legal combinations using the actual native draw path.
+void builds(const IconAtlas &atlas, const vector<uint8_t> &pixels) {
+    Ui ui;
+    ui.icons=atlas;
+    std::set<uint32_t> variants;
+    int tested=0;
+    for (Item frame:{Lumen,Vesper,Kite})
+        for (Item sight:{None,Prism,Oracle})
+            for (Item core:{None,Reservoir,Flux})
+                for (Item wave:{None,Hush,Surge})
+                    for (Item chip:{None,Echo,Glass})
+                        for (Item lamp:{None,Torch}) {
+        const Kit kit{frame,{sight,core,wave,chip,lamp},0};
+        if (!kit.valid()) continue;
+        auto stack=atlas.stack(frame,kit);
+        if (stack.used!=1+kit.fitted()-int(chip==Glass) || stack.left<0 || stack.top<0 ||
+            stack.right>292 || stack.bottom>216) throw std::runtime_error("Unregistered layer");
+        // Composite the visible surfaces without their paper. Every viable
+        // build must affect at least one visible pixel, even behind a torch.
+        const int width=stack.right-stack.left,height=stack.bottom-stack.top;
+        vector<uint8_t> composite(width*height*4);
+        for (int j=0;j<stack.used;j++) {
+            auto p=stack.sprites[j];
+            int painted=0;
+            for (int y=0;y<p.h;++y) for (int x=0;x<p.w;++x) {
+                const auto *src=pixels.data()+4*((p.v+y)*iconSide+p.u+x);
+                auto *dst=composite.data()+4*((p.y+y-stack.top)*width+p.x+x-stack.left);
+                if (src[3]>127) ++painted;
+                for (int i=0;i<3;++i) dst[i]=(src[i]*src[3]+dst[i]*(255-src[3]))/255;
+                dst[3]=std::max(dst[3],src[3]);
+            }
+            if (painted<60) throw std::runtime_error("Invisible fitted layer");
+        }
+        auto hash=crc32(0,composite.data(),composite.size());
+        if (!variants.insert(hash).second) throw std::runtime_error("Indistinguishable fitted builds");
+        for (bool turn:{false,true}) {
+            ui.data.clear();
+            float w=turn?93:212,h=turn?212:93;
+            ui.icon(frame,91,80,w,h,turn,1,kit);
+            if (ui.data.size()!=size_t(12+stack.used*12)) throw std::runtime_error("Dropped icon layer");
+            for (auto &v:ui.data) {
+                float x=(v.x+1)*ui.w*.5f,y=(1-v.y)*ui.h*.5f;
+                if (!(x>=90.99f && x<=91.01f+w && y>=79.99f && y<=80.01f+h))
+                    throw std::runtime_error("Cropped or nonfinite icon geometry");
+            }
+            for (int j=0;j<stack.used;j++) {
+                auto &a=ui.data[12+(stack.used+j)*6];
+                const auto &p=stack.sprites[j];
+                const int u=std::lround(a.u*iconSide),v=std::lround(a.v*uiAtlasHeight);
+                if (u!=p.u || v!=iconTop+p.v+(turn?p.h:0)) throw std::runtime_error("Incorrect UV");
+            }
+        }
+        ++tested;
+    }
+    if (tested!=150) throw std::runtime_error("Unexpected kit catalogue size "+std::to_string(tested));
+    std::cout<<tested<<" distinct valid builds tested in both orientations\n";
+}
+static_assert(LumenShard==50 && VesperRibbon==51 && KiteSpark==52 && Count==53);
+void checkAtlas(const char *path) {
+    vector<uint8_t> data(iconSide*iconSide*4);
+    string dir(path);
+    auto *pixels=data.data();
+    const auto atlas=inventoryArt(dir.substr(0,dir.find_last_of('/')+1),pixels);
+    builds(atlas,data);
+    std::set<uint32_t> pictures;
+    std::set<string> names;
+    array<int, groupCount> groups{};
+    int stackable=0;
+    Bag bag{};
+    for (int id=0;id<Count;++id) {
+        Item k=Item(id);
+        auto check = [k](bool ok, const char *why) {
+            if (!ok) throw std::runtime_error(string(items[k].name) + " / " + why);
+        };
+        check(items[k].name[0] && names.insert(items[k].name).second, "missing or duplicate name");
+        check(items[k].kg > 0 && std::isfinite(items[k].kg), "invalid mass");
+        int group = itemGroup(k);
+        check(group >= 0 && group < groupCount && groupName[group][0], "missing category");
+        groups[group]++;
+        const auto &sprite=atlas.items[k];
+        int w=sprite.w,h=sprite.h;
+        check(std::max(w,h)>=90 && std::min(w,h)>10, "invalid scale");
+        if (isAmmo(k)) {
+            constexpr int capacities[]{24,54,32};
+            check(maxStack(k)==capacities[k-LumenShard] && footprint(k).area()==1,"wrong stack geometry");
+            check(itemGroup(k)==itemGroup(Item(Lumen+k-LumenShard)),"incorrect energy family");
+        }
+        int left=sprite.u,top=sprite.v;
+        check(left>=4 && left+w+4<=1024 && top>=4 && top+h+4<=iconSide, "atlas overflow");
+        int opaque = 0;
+        uLong hash = crc32(0, nullptr, 0);
+        for (int y = 0; y < h+8; y++) {
+            auto *row = pixels + 4 * ((top-4+y)*1024+left-4);
+            if (y >= 4 && y < h + 4) hash = crc32(hash, row + 16, w * 4);
+            for (int x = 0; x < w+8; x++) {
+                int alpha = row[4*x + 3];
+                if (x < 4 || x >= 4 + w || y < 4 || y >= 4 + h)
+                    check(alpha == 0, "paint outside the cutout");
+                opaque += alpha > 128;
+            }
+        }
+        check(opaque > w*h/5 && opaque < w*h, "missing cutout or solid background");
+        check(pictures.insert(uint32_t(hash)).second, "duplicate art");
+        for (bool turn : {false, true}) {
+            Bag test{};
+            Size s = footprint(k, turn);
+            int pos = storeSize - (s.h - 1) * storeWidth - s.w;
+            check(test.add(k,maxStack(k)) && test.place(k, pos, turn), "cannot place at lower right");
+            check(test.owner(storeSize - 1) == k && !test.fitsAt(k, pos + 1, turn), "footprint mismatch");
+            if (isStackable(k))
+                check(test.stackAt(pos)==k && test.unitsAt(pos)==maxStack(k) && !test.putStack(k,1,pos),
+                      "displayed stack limit differs from physical capacity");
+        }
+        stackable+=isStackable(k);
+        check(bag.add(k,maxStack(k)), "cannot add to stash");
+    }
+    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 6, 12, 7, 5})
+        throw std::runtime_error("Unexpected category counts");
+    if (!bag.arrange(true) || !bag.validLayout()) throw std::runtime_error("Cannot arrange complete catalogue");
+    array<int, Count> occupied{};
+    for (int i = 0; i < storeSize; i++)
+        if (int owner = bag.owner(i); owner >= 0) occupied[owner]++;
+    for (int k = 0; k < Count; k++)
+        if (occupied[k] != footprint(Item(k)).area()) throw std::runtime_error(items[k].name);
+    std::cout << pictures.size() << " distinct ink cutouts, " << groups.size()
+              << " categories, " << stackable << " full stacks, entire catalogue fits in " << bag.rows() << " stash rows\n";
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    try {
+        checkAtlas(argv[1]);
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

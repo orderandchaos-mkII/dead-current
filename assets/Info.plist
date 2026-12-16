@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.kestrel.deadcurrent</string>
+<key>CFBundleName</key><string>Dead Current</string>
+<key>NSMicrophoneUsageDescription</key><string>Send proximity voice to nearby players while you hold V in a shared raid.</string>
+</dict></plist>

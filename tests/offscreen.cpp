@@ -1,0 +1,396 @@
+// Optional native renderer smoke test for a machine with ANGLE and SwiftShader.
+// Link with EGL and GLESv2 in place of desktop GL, compile with DC_OFFSCREEN.
+#include "benchmark.hpp"
+#include <iostream>
+#include <fstream>
+#include <stdexcept>
+#ifdef DC_STILLS
+#include "stills.hpp"
+#include "item_sheet.hpp"
+#include "prop_sheet.hpp"
+#include "tour.hpp"
+#include "encounter-stills.hpp"
+#include "field-stills.hpp"
+#include "squad-stills.hpp"
+#include "recordings.hpp"
+#include "supply-stills.hpp"
+#include "stow-stills.hpp"
+#include "../tools/reel/camera.hpp"
+#endif
+extern "C" {
+void *eglGetProcAddress(const char *);
+int eglInitialize(void *, int *, int *);
+int eglChooseConfig(void *, const int *, void **, int, int *);
+void *eglCreateContext(void *, void *, void *, const int *);
+void *eglCreatePbufferSurface(void *, void *, const int *);
+int eglMakeCurrent(void *, void *, void *, void *);
+}
+int main(int argc, char **argv) {
+    try {
+        if (argc < 3)
+            return 1;
+        auto get = reinterpret_cast<void *(*)(int, void *, const int *)>(
+            eglGetProcAddress("eglGetPlatformDisplayEXT"));
+        int platform[] = {0x3203, 0x3450, 0x3209, 0x3487, 0x3038};
+        auto d = get(0x3202, nullptr, platform);
+        if (!eglInitialize(d, nullptr, nullptr))
+            throw std::runtime_error("No EGL display");
+        void *cfg = nullptr;
+        int n = 0;
+        int config[] = {0x3033, 1, 0x3040, 64, 0x3025, 24, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3038};
+        if (!eglChooseConfig(d, config, &cfg, 1, &n) || !n)
+            throw std::runtime_error("No EGL config");
+        int target=1280;
+#ifdef DC_STILLS
+        if(argc>4&&std::string(argv[3])=="--stills")target=std::clamp(std::atoi(argv[4])/15,96,320)*15;
+#endif
+        const bool reel=argc>4&&std::string(argv[3])=="--reel";
+        if(reel) target=std::clamp(std::atoi(argv[4])/32,16,100)*32;
+        const bool tour=argc>3 && std::string(argv[3])=="--tour";
+        if(tour)target=1600;
+        const bool props=argc>5 && std::string(argv[5])=="props";
+        int size[] = {0x3057, target, 0x3056, std::max(720,reel?target*9/16:tour?900:props?target*5/6:target*4/9), 0x3038}, api[] = {0x3098, 3, 0x3038};
+        auto surface = eglCreatePbufferSurface(d, cfg, size), ctx = eglCreateContext(d, cfg, nullptr, api);
+        if (!eglMakeCurrent(d, surface, surface, ctx))
+            throw std::runtime_error("No EGL context");
+        std::cout << glGetString(GL_RENDERER) << "\n";
+        dc::App app(1986,argv[1]);
+        app.scene.init(argv[1]);
+        app.ui.init(argv[1]);
+#ifdef DC_STILLS
+        if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }
+        if(argc>3&&std::string(argv[3])=="--items"){
+            dc::itemSheet(app.ui,argv[2]);
+            return 0;
+        }
+        if(argc>3 && std::string(argv[3])=="--bags") {
+            using namespace dc;
+            using P = Place;
+            app.show(Pack);
+            auto &stash = app.user().stash;
+            stash.add(Hauler,2);
+            stash.add(Cassette,2);
+            stash.add(Cable);
+            stash.add(Coil);
+            stash.arrange();
+            auto pack = [&](Item k,Slot target,bool rotate=false) {
+                if (!app.moveItem(k,{P::Store,k},target,rotate,isStackable(k)?1:0))
+                    throw std::runtime_error("Packing "+std::string(items[k].name));
+            };
+            auto store = Slot{P::Store,Hauler};
+            auto hauler = Pockets::storeKey(Hauler);
+            auto in = [=](int i) { return Slot{P::StoredBag,i,hauler}; };
+            pack(Survey,in(0));
+            pack(NightGlass,in(2));
+            pack(Stim,in(4)); pack(Salts,in(5));
+            pack(Flare,in(10)); pack(Cell,in(11));
+            pack(Coil,in(14)); pack(Water,in(16));
+            pack(Torch,in(17)); pack(Trauma,in(18));
+            auto grid = app.bagGrid(in(0));
+            auto child = [&](int i) { return Slot{P::StoredBag,i,grid.bag}; };
+            pack(Weave,child(0)); pack(Cable,child(2),true);
+            pack(Cassette,child(3)); pack(Patch,child(4));
+            pack(Glowstick,child(5)); pack(Ration,child(9));
+            pack(Bandage,child(10)); pack(Glowstick,child(11));
+            pack(Bandage,{P::Cell,readyCount+2});
+            pack(Cassette,{P::Cell,readyCount+3});
+            auto shot=[&](const char *name) {
+                app.scene.render(app.game,0,app.v,1280,720);
+                app.draw();
+                Sheet frame(1280,720);
+                frame.take(0,0,1280,720);
+                frame.save(std::string(argv[2])+name);
+            };
+            app.openBag(store);
+            shot("packed-bag");
+            app.openBag(in(0));
+            app.inv.selected = Cassette;
+            app.inv.chosen = child(3);
+            shot("nested-bag");
+            return 0;
+        }
+        if(tour && argc>5 && std::string(argv[4])=="--lighting"){dc::lightStills(app.ui,argv[2],argv[5]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--kits"){dc::stowStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--supplies"){dc::supplyStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--encounters"){dc::encounterStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--field"){dc::fieldStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--recordings"){dc::recordingStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--squads"){dc::squadStills(app,argv[2]);return 0;}
+        if(tour){dc::districtTour(app,argv[2],argc>4?argv[4]:"");return 0;}
+        if(props){dc::propSheet(app,argv[2],target);return 0;}
+        if(target!=1280){
+            dc::stills(app,argv[2],target,argc>5?argv[5]:"all");
+            return 0;
+        }
+#endif
+        if (argc > 3) {
+            dc::benchmark(app, 3);
+            return 0;
+        }
+        auto capture = [&](const char *name) {
+            app.scene.render(app.game, 0, app.v, 1280, 720);
+            app.draw();
+            std::vector<uint8_t> pixels(1280 * 720 * 4);
+            glReadPixels(0, 0, 1280, 720, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            std::ofstream out(std::string(argv[2]) + name + ".rgba", std::ios::binary);
+            out.write((const char *)pixels.data(), pixels.size());
+            auto err = glGetError();
+            if (err)
+                throw std::runtime_error("GL error " + std::to_string(err));
+            std::cout << name << " " << app.scene.tris << " triangles " << app.scene.draws
+                      << " scene draws\n";
+        };
+        auto click=[&](int x,int y) {
+            SDL_Event event{};
+            event.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+            event.button.button=SDL_BUTTON_LEFT;
+            event.button.x=float(x);
+            event.button.y=float(y);
+            app.event(event);
+            app.draw();
+            event.type=SDL_EVENT_MOUSE_BUTTON_UP;
+            app.event(event);
+            app.update(.016f);
+        };
+        app.v.time = 2;
+        capture("base");
+        click(580,672);
+        if(app.page!=dc::Relay) throw std::runtime_error("Relay log entry");
+        capture("relay-log");
+        click(132,666);
+        click(441,672);
+        if (app.page != dc::Archive) throw std::runtime_error("Field archive entry");
+        click(676,37);
+        click(150,249);
+        if (app.archiveId != 5) throw std::runtime_error("Scavenger file");
+        capture("archive");
+        click(1148,474);
+        if (app.archiveView != 1) throw std::runtime_error("Field archive headshot");
+        capture("headshot");
+        click(1047,520);
+        if(app.archiveView!=2)throw std::runtime_error("Motion study");
+        capture("motion");
+        click(711,592);
+        if(app.archiveClip!=3) throw std::runtime_error("Search clip selection");
+        app.archiveStart=app.v.time-1.4f;
+        app.archiveYaw=-.82f;
+        capture("search");
+        click(150,347);
+        if(app.archiveId!=7 || app.archiveView!=2)throw std::runtime_error("Motion study subject");
+        click(464,591);
+        if(app.archiveClip!=1)throw std::runtime_error("Walk clip selection");
+        capture("walk");
+        click(959,37);
+        click(150,249);
+        click(941,474);
+        if (app.archiveId != 20 || app.archiveView) throw std::runtime_error("Authority file");
+        capture("authority");
+        click(1148,37);
+        click(150,249);
+        if(app.archiveId!=26) throw std::runtime_error("Coming soon subjects");
+        capture("coming-soon");
+        click(788,37);
+        click(150,445);
+        click(147,592);
+        if(app.page!=dc::Witness || app.report!=0) throw std::runtime_error("Witness navigation");
+        capture("witness");
+        click(140,667);
+        if(app.page!=dc::Archive || app.archiveView!=2) throw std::runtime_error("Recording shortcut");
+        click(132,666);
+        if (app.page != dc::Base) throw std::runtime_error("Field archive exit");
+        click(100,660);
+        if (app.page!=dc::Options) throw std::runtime_error("Settings navigation");
+        capture("settings");
+        app.show(dc::Base);
+        click(1063,575);
+        if(app.page!=dc::Shop || app.vendor!=0) throw std::runtime_error("First contact");
+        capture("traders");
+        click(127,576);
+        if(!app.user().accepted) throw std::runtime_error("First job");
+        app.message = 0;
+        capture("contract");
+        click(270,662);
+        if (app.page!=dc::Pack) throw std::runtime_error("Gear after accepting");
+        capture("loadout");
+        app.show(dc::Bench);
+        capture("bench");
+        app.show(dc::Pack);
+        click(1160,36);
+        if (app.page!=dc::Map || app.alive) throw std::runtime_error("Select district");
+        capture("briefing");
+        click(1100,117);
+        if(!app.game.bits.district) throw std::runtime_error("Switch to Silt");
+        capture("silt-map");
+        click(710,113);
+        click(1110,664);
+        if (app.page != dc::Raid)
+            throw std::runtime_error("Failed deployment");
+        app.message = 0;
+        capture("raid");
+        app.v.ads=1;
+        capture("optic");
+        app.v.optic=false;
+        capture("iron");
+        app.v.ads=0;
+        app.v.optic=true;
+        app.show(dc::Pack);
+        capture("field");
+        {
+            auto player=app.pack();
+            auto actor=app.me();
+            app.pack().gear.set(7,dc::Trauma);
+            app.game.damage(0,23,6,dc::Zone::RightArm);
+            app.game.damage(0,49,7,dc::Zone::LeftLeg);
+            app.show(dc::Triage);
+            app.focusZone=dc::Zone::LeftLeg;
+            capture("health");
+            app.show(dc::Raid);
+            capture("bleeding");
+            app.pack()=player;
+            app.me()=actor;
+            app.game.effects.clear();
+        }
+        app.show(dc::Raid);
+        app.game.night = true;
+        capture("night");
+        app.command(dc::Action::Light,0);
+        capture("torch");
+        app.command(dc::Action::Light,0);
+        app.command(dc::Action::Use,dc::Glowstick);
+        capture("stick");
+        app.command(dc::Action::Use,dc::Flare);
+        capture("flare");
+        app.game.beacons = {};
+        app.game.night = false;
+        app.show(dc::Map);
+        capture("map");
+        app.show(dc::Help);
+        capture("help");
+        app.show(dc::Raid);
+        app.me().pos = {-4, 55};
+        app.v.yaw = .88f;
+        app.v.pitch = -.14f;
+        capture("relay");
+        app.me().pos = {0, 10};
+        app.v.yaw = 0;
+        app.v.pitch = .1f;
+        capture("factory");
+        app.me().pos = {-43, 44};
+        capture("forest");
+        app.me().pos = dc::sites[0];
+        app.command(dc::Action::Inspect, 0);
+        app.show(dc::Pack);
+        capture("pack");
+        app.show(dc::Raid);
+        app.me().pos = {1, 52.3f};
+        app.v.yaw = 0;
+        app.v.pitch = .15f;
+        app.game.time = 181;
+        app.game.haunt.choirAt = 1;
+        capture("choir");
+        app.me().pos = {0, 71};
+        app.v.pitch = -.04f;
+        app.game.a[7].pos = {0, 66};
+        app.game.a[7].faction = 2;
+        app.game.a[7].yaw = dc::pi;
+        capture("hollow");
+        app.me().pos = {42, 51};
+        app.v.pitch = .16f;
+        app.game.haunt.breach = {41, 43};
+        app.game.haunt.breachAt = 1;
+        app.game.time = 231;
+        capture("undertide");
+        app.game.a[7].faction=1;
+        app.game.a[7].pos={-.35f,66};
+        app.game.a[7].yaw=2.86f;
+        app.me().pos={0,69.8f};
+        app.v.pitch=-.145f;
+        capture("warden");
+        app.game.a[7].faction=0;
+        app.game.a[7].look=7;
+        capture("courier");
+        app.game.a[7].faction=dc::scavFaction;
+        app.game.a[7].look=0x16;
+        capture("scavenger");
+        app.game.a[7].look=0x24;
+        app.game.a[7].yaw=.2f;
+        capture("runner");
+        app.game.a[7].look=0x05|dc::scavSearch;
+        app.game.a[7].yaw=2.12f;
+        app.game.a[7].pose=1;
+        app.game.a[7].pos={-.62f,66.5f};
+        app.game.loot[28].pos={.03f,66.93f};
+        app.v.pitch=-.241f;
+        capture("looting");
+        {
+            auto &g=app.game;
+            app.me().pos={1.1f,61.9f};
+            app.me().yaw=app.v.yaw=0;
+            app.v.pitch=-.21f;
+            g.a[7]={};
+            g.a[7].hp=65;
+            g.a[7].pos={.62f,58.4f};
+            g.a[7].faction=1;
+            g.a[7].look=0x17;
+            g.a[7].yaw=dc::pi;
+            auto frame=[&](float dt) {
+                app.scene.updateEffects(g,dt,0);
+                g.effects.clear();
+            };
+            for (int k=0; k<8; k++) {
+                g.trace(0,{app.me().pos,{1.5f+.10f*k,56},1.49f,1.15f+.13f*(k%4)},false,g.bits);
+                frame(.065f);
+            }
+            g.damage(7,28,0,dc::Zone::Chest);
+            frame(.11f);
+            g.trace(0,{app.me().pos,g.a[7].pos,1.59f,1.28f},true,g.bits);
+            g.damage(7,48,0,dc::Zone::Chest);
+            frame(.016f);
+            frame(.06f);
+            capture("impact");
+            app.v.pitch=-.32f;
+            for(int j=0;j<175;j++) frame(1.f/60);
+            capture("aftermath");
+            app.me().pos={1.35f,60.45f};
+            app.v.pitch=-.47f;
+            app.v.yaw=-.15f;
+            capture("remains");
+        }
+        app.game.settle(0,true);
+        app.update(.016f);
+        app.show(dc::Map);
+        click(1100,110);
+        click(1120,669);
+        if(app.page!=dc::Raid || app.game.bits.district!=1)
+            throw std::runtime_error("Silt deployment");
+        app.message=0;
+        capture("silt");
+        app.me().pos={0,54};
+        app.v.pitch=.14f;
+        app.v.yaw=-.48f;
+        capture("chapel");
+        // A staged cast shot also exercises every model in one dynamic batch.
+        for(int j=1;j<dc::actors;j++)app.game.a[j].hp=0;
+        app.me().pos={0,66};
+        app.v.pitch=-.13f;
+        app.v.yaw=0;
+        for(int i=0;i<4;i++){
+            auto &r=app.game.a[dc::firstScav+i];
+            r.hp=72;
+            r.look=uint8_t((i<<4)|4|(i==0||i==3?1:0)|(i%2?2:0));
+            r.pos={-2.1f+i*1.4f,60.6f};
+            r.pose=0;
+            r.yaw=dc::pi+(i-1.5f)*.17f;
+        }
+        app.me().pos={0,66};
+        app.pack().gear.active=dc::Holster;
+        capture("rivals");
+        app.game.night=true;
+        app.game.a[dc::firstScav].look|=8;
+        app.game.a[dc::firstScav+3].look|=8;
+        capture("rival-lights");
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << "\n";
+        return 1;
+    }
+}

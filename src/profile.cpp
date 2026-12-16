@@ -1,0 +1,76 @@
+#include "gear.hpp"
+
+#include <cstring>
+#include <istream>
+#include <iterator>
+#include <ostream>
+#include <string>
+#include <utility>
+
+namespace dc {
+namespace {
+// Development saves are disposable. Change the tag when the data layout
+// changes. The local loader creates a new runner if this tag doesn't match.
+constexpr char format[]="DC11";
+
+template<class T,class F> bool fields(T &profile,F bytes) {
+    auto &l=profile.gear;
+    if (!bytes(profile.cash) || !bytes(profile.runs) || !bytes(profile.done) ||
+        !bytes(profile.xp) || !bytes(profile.stash)) return false;
+    for (auto &arm:l.arms)
+        if (!bytes(arm.frame) || !bytes(arm.parts) || !bytes(arm.charge)) return false;
+    return bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
+           bytes(l.quick) && bytes(l.active) && bytes(l.turns) &&
+           bytes(profile.accepted) && bytes(profile.secured) &&
+           bytes(l.loss) && bytes(l.wornLoss) && bytes(l.extra);
+}
+uint32_t checksum(const std::string &bytes) {
+    uint32_t h=2166136261u;
+    for (unsigned char c:bytes) h=(h^c)*16777619u;
+    return h;
+}
+}
+
+bool writeProfile(std::ostream &out,const Profile &profile) {
+    if (!profile.valid()) return false;
+    std::string data(format);
+    fields(profile,[&](const auto &field) {
+        data.append(reinterpret_cast<const char *>(&field),sizeof(field));
+        return true;
+    });
+    std::vector<uint8_t> grids;
+    profile.stored.encode(grids);
+    profile.packed.encode(grids);
+    data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
+    const uint32_t sum=checksum(data);
+    out.write(data.data(),data.size());
+    out.write(reinterpret_cast<const char *>(&sum),sizeof(sum));
+    return bool(out);
+}
+
+bool readProfile(std::istream &in,Profile &profile) {
+    std::string data(sizeof(format)-1,'\0');
+    if (!in.read(data.data(),data.size()) || data!=format) return false;
+    data.append(std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>());
+    uint32_t sum;
+    if (in.bad() || data.size()<sizeof(format)-1+sizeof(sum)) return false;
+    std::memcpy(&sum,data.data()+data.size()-sizeof(sum),sizeof(sum));
+    data.resize(data.size()-sizeof(sum));
+    if (sum!=checksum(data)) return false;
+    Profile next;
+    size_t pos=sizeof(format)-1;
+    if (!fields(next,[&](auto &field) {
+        if (sizeof(field)>data.size()-pos) return false;
+        std::memcpy(&field,data.data()+pos,sizeof(field));
+        pos+=sizeof(field);
+        return true;
+    })) return false;
+    const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
+    if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos) ||
+        pos!=data.size()) return false;
+    next.gear.packedKg=next.packed.weight();
+    if (!next.valid()) return false;
+    profile=std::move(next);
+    return true;
+}
+} // namespace dc

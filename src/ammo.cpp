@@ -1,0 +1,194 @@
+#include "game.hpp"
+
+namespace dc {
+int Loadout::count(int k) const {
+    if (!isItem(k)) return 0;
+    int n=0;
+    for(int i=0;i<cellCount;i++) if(cells[i]==k) n+=units(i);
+    return n;
+}
+namespace {
+// An automatic move tops off compatible stacks before reserving another
+// square. A deliberate drop affects just the selected square. Return exactly
+// what fitted so a partial merge never removes the rest from its source.
+template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-1) {
+    if(!isStackable(k) || n<1 || at < -1 || at>=limit) return 0;
+    int initial=n;
+    auto place=[&](int pos) {
+        if(pos==skip) return;
+        if(g.cells[pos]==k) {
+            int add=std::min(n,maxStack(k)-g.units(pos));
+            if(add<=0) return;
+            g.extra[pos]+=add;
+            n-=add;
+        } else if(g.fitsAt(pos,k,false)) {
+            int add=std::min(n,maxStack(k));
+            g.set(pos,k);
+            g.extra[pos]=uint8_t(add-1);
+            n-=add;
+        }
+    };
+    if(at>=0) place(at);
+    else {
+        for(int i=0;i<limit && n;i++) if(g.cells[i]==k) place(i);
+        for(int i=0;i<limit && n;i++) if(g.cells[i]==None) place(i);
+    }
+    return initial-n;
+}
+template<class Grid> void reduce(Grid &g,int from,int n) {
+    if(n==g.units(from)) g.set(from,None);
+    else g.extra[from]-=n;
+}
+}
+int Loadout::addStack(Item k,int n,int index) {
+    return insert(*this,k,n,index,readyCount+capacity());
+}
+bool Loadout::hasAmmo(int slot) const {
+    if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
+    return arms[slot].charge || count(ammoFor(arms[slot].frame));
+}
+int Loadout::fill(int slot) {
+    if(slot<0 || slot>=Head) return 0;
+    auto &kit=arms[slot];
+    Item k=ammoFor(kit.frame);
+    if(k==None) return 0;
+    int before=kit.charge;
+    for(int i=0;i<cellCount && kit.charge<kit.capacity();i++) {
+        if(cells[i]!=k) continue;
+        int n=std::min(kit.capacity()-kit.charge,units(i));
+        reduce(*this,i,n);
+        kit.charge+=n;
+    }
+    return kit.charge-before;
+}
+// The caller already verified raid identity, opening, reach and drop limits.
+// Everything below is staged, including branch weights and the destination
+// pile. A failed command or drag preview cannot change the source.
+bool Game::transferStack(int id,Command c,bool preview,int pile) {
+    using P=Place;
+    const bool raid=a[id].hp>0;
+    const Slot from=c.from;
+    Slot to=c.to;
+    Item k=Item(c.k);
+    if (!isStackable(k) || c.quantity>maxStack(k)) return fail(Problem::WrongSlot);
+    auto &player=p[id];
+    auto &profile=user[id];
+    auto &gear=raid ? player.gear : profile.gear;
+    auto &packed=raid ? carried[id] : profile.packed;
+    bool external=externalSlot(from.place) || externalSlot(to.place);
+    bool drop=to.place==P::Ground;
+    if(from==to && from.place!=P::Store) return false;
+    Loadout next=gear;
+    Pockets packs=packed;
+    Bag store{};
+    Pockets stock;
+    if(external) {
+        store=raid ? loot[player.opened].bag : profile.stash;
+        stock=raid ? loot[player.opened].packs : profile.stored;
+    } else if(pile>=0) {
+        store=loot[pile].bag;
+        stock=loot[pile].packs;
+    }
+    auto gridAt=[&](Slot s,bool create)->Pocket * {
+        auto &branch=s.place==P::StoredBag ? stock : packs;
+        Item pack=s.place==P::StoredBag ? branch.type(s.bag,&store,nullptr)
+                                        : branch.type(s.bag,nullptr,&next);
+        if(!isPack(pack)) return nullptr;
+        if(create) return &branch.nodes.try_emplace(s.bag,pack).first->second;
+        auto it=branch.nodes.find(s.bag);
+        return it==branch.nodes.end()?nullptr:&it->second;
+    };
+    int available=0;
+    const int origin=from.place==P::Store ? store.stackPos(k,from.bag) : from.index;
+    if(from.place==P::Store) available=store.unitsAt(origin);
+    else if(from.place==P::Cell && next.at(from)==k) available=next.units(origin);
+    else if(insideBag(from.place)) {
+        auto grid=gridAt(from,false);
+        if(grid && origin>=0 && origin<grid->capacity() && grid->cells[origin]==k)
+            available=grid->units(origin);
+    }
+    if(!available || c.quantity>available) return fail(Problem::Missing);
+    int request=c.quantity?c.quantity:available;
+    // Quick transfer and Take All collect as many whole units as the runner
+    // can carry. A chosen split is exact, even if weight changed in transit.
+    if (externalSlot(from.place) && to.place==P::Auto && !c.quantity) {
+        const float room=std::max(0.f,maxLoad+.0001f-next.weight());
+        request=std::min(request,int(room/items[k].kg));
+        if (!request) return fail(Problem::Overweight);
+    }
+    if(raid && player.reload && k==ammoFor(player.kit().frame) &&
+       from.place==P::Cell && to.place!=P::Cell) return fail(Problem::Busy);
+    if(to.place==P::Equip && isAmmo(k)) {
+        int slot=next.active;
+        if(ammoFor(next.wear(slot))!=k || next.arms[slot].charge==next.arms[slot].capacity()) {
+            for(int j=0;j<Head;j++) if(ammoFor(next.wear(j))==k &&
+                next.arms[j].charge<next.arms[j].capacity()) {slot=j;break;}
+        }
+        to={P::Wear,slot};
+    }
+    int moved=0;
+    if(to.place==P::Store || drop) {
+        int at=drop ? -1 : to.index;
+        if(at < -1 || at>=storeSize) return fail(Problem::NoRoom);
+        int n=request;
+        if(at>=0 && store.stackAt(at)==k) n=std::min(n,maxStack(k)-store.unitsAt(at));
+        if(!n) return fail(Problem::FullStack);
+        if(from.place==P::Store) {
+            if(!store.moveStack(k,n,origin,at)) return fail(Problem::NoRoom);
+        } else if(!store.putStack(k,n,at)) {
+            if(at!=-1 || c.quantity) return fail(Problem::NoRoom);
+            // A full stash may still have a few units of room in partial stacks.
+            int room=store.stackCount(k)*maxStack(k)-store[k];
+            if(room<=0 || room>=n || !store.putStack(k,room)) return fail(Problem::NoRoom);
+            n=room;
+        }
+        moved=n;
+    } else if(to.place==P::Auto || to.place==P::Cell) {
+        if(to.place==P::Cell && to.index<0) return fail(Problem::WrongSlot);
+        moved=insert(next,k,request,to.place==P::Auto?-1:to.index,
+                     readyCount+next.capacity(),from.place==P::Cell?origin:-1);
+    } else if(insideBag(to.place)) {
+        auto *grid=gridAt(to,true);
+        if(!grid) return fail(Problem::Missing);
+        int skip=from.place==to.place && from.bag==to.bag ? origin : -1;
+        moved=insert(*grid,k,request,to.index,grid->capacity(),skip);
+    } else if(isAmmo(k) && to.place==P::Wear && to.index>=0 && to.index<Head) {
+        if(raid) return fail(Problem::UseReload);
+        auto &arm=next.arms[to.index];
+        if(ammoFor(arm.frame)!=k) return fail(Problem::Incompatible);
+        moved=std::min(arm.capacity()-arm.charge,request);
+        if(moved<=0) return fail(Problem::AlreadyFull);
+        arm.charge+=moved;
+    } else return fail(Problem::WrongSlot);
+    if(!moved || (c.quantity && moved!=request)) {
+        if((to.place==P::Auto || to.place==P::Cell) && !next.capacity() && !usable(k) && !isAmmo(k))
+            return fail(Problem::NeedPack);
+        return fail(Problem::NoRoom);
+    }
+    if(from.place==P::Store) {
+        if(to.place!=P::Store && !store.pullStack(k,moved,origin)) return fail(Problem::Missing);
+    } else if(from.place==P::Cell) reduce(next,origin,moved);
+    else reduce(*gridAt(from,false),origin,moved);
+    packs.prune();stock.prune();
+    next.packedKg=packs.weight();
+    if(next.weight()>maxLoad+.0001f) return fail(Problem::Overweight);
+    if(!next.valid() || !packs.valid(next) || !store.validLayout() || !stock.valid(store))
+        return fail(Problem::Incompatible);
+    if(preview) return true;
+    gear=next;
+    packed=std::move(packs);
+    if(external) {
+        (raid ? loot[player.opened].bag : profile.stash)=store;
+        (raid ? loot[player.opened].packs : profile.stored)=std::move(stock);
+    } else if(drop) {
+        if(pile<0) {
+            pile=int(loot.size());
+            loot.push_back({a[id].pos,2});
+        }
+        loot[pile].bag=store;
+        if(player.opened<0) player.opened=pile;
+    }
+    if(raid) emit(Sound::Clink,id,a[id].pos,.33f);
+    return true;
+}
+} // namespace dc

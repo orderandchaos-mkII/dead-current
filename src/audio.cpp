@@ -1,0 +1,680 @@
+#include "audio.hpp"
+#include "impacts_audio.hpp"
+#include "drips.hpp"
+namespace dc {
+Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
+    const auto &doors = world(bits).doors;
+    const auto &blocks = world(bits).blocks;
+    Paths res;
+    auto push = [&](Vec v, float length, float gain, float cutoff) {
+        Vec d = v - l;
+        float angle = std::atan2(d.x, -d.z) - yaw;
+        float pan = d.len() < .1f ? 0 : std::sin(angle);
+        if (std::cos(angle) < 0 && d.len() > .2f)
+            cutoff = std::min(5400.f, cutoff);
+        res.route[res.count++] = {pan, gain / (1 + .13f * length), cutoff, length / 343, v};
+    };
+    auto distance3 = [](Vec a, Vec b, float dy) {
+        Vec d = b - a;
+        return std::sqrt(d.x * d.x + d.z * d.z + dy * dy);
+    };
+    const Ray ray{l, s, elevation(l, bits) + 1.55f, elevation(s, bits) + 1.55f};
+    float direct = distance3(l, s, ray.h - ray.y);
+    if (direct < .4f) {
+        push(s, direct, 1, 17000);
+        return res;
+    }
+    // Count obstructions once. Reject distant footprints before looking up
+    // the local foundation height, particularly for frequent voice packets.
+    int walls = 0;
+    float lo, hi;
+    for (const auto &b : blocks)
+        if (ray.intersectWorld(b, bits, lo, hi)) walls++;
+    for (int j = 0; j < int(doors.size()); j++)
+        if (!open(bits, j) && !inside(s,doors[j].shape()) && !inside(l,doors[j].shape()) &&
+            ray.intersectWorld(doors[j].shape(), bits, lo, hi))
+            walls++;
+    float gain = walls ? .33f / walls : 1.f;
+    float cutoff = walls ? std::max(240.f, 850.f / walls) : 17000.f;
+    float length = direct;
+    // Approximate a single diffracted path over the dominant ridge. Only
+    // blocked paths need these extra samples. Using the excess path length
+    // keeps the loss reciprocal and gives a deeper shadow behind steep hills.
+    const bool ridge = ray.terrainHit(bits) < 1;
+    if (ridge) {
+        const int steps = clamp(int(direct * .75f), 4, 32);
+        for (int j = 1; j < steps; ++j) {
+            float t = float(j) / steps;
+            Vec p = l + (s - l) * t;
+            float height = elevation(p, bits);
+            if (height > ray.y + (ray.h - ray.y) * t)
+                length = std::max(length, distance3(l, p, height - ray.y) + distance3(p, s, ray.h - height));
+        }
+        float extra = length - direct;
+        gain *= .68f / (1 + 1.65f * std::sqrt(extra));
+        cutoff = std::min(cutoff, 330.f + 2400.f / (1 + 6 * extra));
+    }
+    push(s, length, gain, cutoff);
+    if (!walls && !ridge) return res;
+    int a = shelterRoom(l, bits), b = shelterRoom(s, bits);
+    if (a == b)
+        return res;
+    float best = direct + 30;
+    Vec via{};
+    bool found = false;
+    const int kiosk = int(world(bits).rooms.size());
+    auto openings = [&](int zone) {
+        return zone < 0 ? 1 : zone == kiosk ? int(std::size(kioskOpenings)) : 2;
+    };
+    auto portal = [&](int zone, int i, Vec origin, Vec &result) {
+        if (zone < 0)
+            result = origin;
+        else if (zone == kiosk)
+            result = kioskOpenings[i];
+        else {
+            if (!open(bits, 2 * zone + i)) return false;
+            result = doors[2 * zone + i];
+        }
+        return true;
+    };
+    for (int i = 0; i < openings(a); i++)
+        for (int j = 0; j < openings(b); j++) {
+            Vec start, end;
+            if (!portal(a, i, l, start) || !portal(b, j, s, end)) continue;
+            auto leg = [&](Vec x, Vec y) { return distance3(x, y, elevation(x, bits) - elevation(y, bits)); };
+            float route = leg(l, start) + leg(start, end) + leg(end, s);
+            if (route < best && clear(l, start, bits) && clear(start, end, bits) && clear(end, s, bits)) {
+                best = route;
+                via = a < 0 ? end : start;
+                found = true;
+            }
+        }
+    if (found)
+        push(via, best, .8f, std::max(1250.f, 8700 / (1 + .25f * (best - direct))));
+    return res;
+}
+namespace {
+// Secondary gameplay cues are short enough to synthesize at startup.
+// Their private seed is independent of the weather and the gameplay RNG.
+struct Resonance {
+    float gain, a, b, x1=0, x2=0, y1=0, y2=0;
+    Resonance(float frequency, float quality) {
+        const float w=2*pi*frequency/Mixer::hz, alpha=std::sin(w)/(2*quality);
+        gain=alpha/(1+alpha);
+        a=2*std::cos(w)/(1+alpha);
+        b=(alpha-1)/(alpha+1);
+    }
+    float operator()(float input) {
+        float y=gain*(input-x2)+a*y1+b*y2;
+        x2=x1; x1=input; y2=y1; y1=y;
+        return y;
+    }
+};
+struct Cue {
+    int ms;
+    float rms;
+};
+constexpr Cue cues[] = {
+    {394,.151f}, {682,.172f}, {636,.149f}, {582,.157f},   // Impact, door, stun, lure
+    {1160,.146f}, {942,.161f}, {737,.161f}, {439,.159f},  // Fog, alarm, poison, alert
+};
+static_assert(int(Sound::HollowHit)+std::size(cues)==int(Sound::PlateHit));
+
+void bakeCue(vector<float> &sample, Sound kind) {
+    const Cue cue=cues[int(kind)-int(Sound::HollowHit)];
+    sample.resize(cue.ms * (Mixer::hz/1000));
+    uint32_t state=1471u+unsigned(kind)*1337u;
+    Resonance throat(428,4.1f), teeth(1250,6.6f), steam(3160,1.6f), body(145,2.4f);
+    double energy=0;
+    float dc=0;
+    const float tau=2*pi;
+    auto ring=[&](float t,float frequency,float decay,float bend=0.f) {
+        return t<=0 ? 0.f : std::sin(tau*(frequency+bend*t)*t)*std::exp(-decay*t);
+    };
+    for (size_t i=0; i<sample.size(); ++i) {
+        state=1664525u*state+1013904223u;
+        const float noise=float(state>>8)/8388608-1;
+        const float t=float(i)/Mixer::hz, u=float(i)/float(sample.size());
+        const float airy=steam(noise), rumble=body(noise);
+        float v=0;
+        switch (kind) {
+        case Sound::HollowHit:
+            v=ring(t,107,16,-127)+.59f*ring(t,351,38)+.39f*ring(t-.039f,1477,56)
+              +(9*rumble+3*throat(noise)+airy)*std::exp(-16*t);
+            break;
+        case Sound::DoorBatter:
+            v=ring(t,66,9)+.78f*ring(t,107,13)+.48f*ring(t,273,18)+5*throat(noise)*std::exp(-19*t);
+            for (float at : {.048f,.112f,.158f})
+                v+=.32f*ring(t-at,1845,51)+.3f*ring(t-at,612,34);
+            break;
+        case Sound::Dazed: {
+            float wobble=std::sin(tau*8*t);
+            float winding=tau*t*(427-282*t)+1.2f*wobble;
+            v=(.49f*std::sin(winding)+.22f*std::sin(winding*1.414f)+teeth(noise))*
+              (.57f+.38f*wobble)*std::exp(-2.6f*t)+.43f*ring(t,203,25);
+            break;
+        }
+        case Sound::LurePing:
+            // Two ceramic resonators, an octave echo and a sticking relay.
+            v=.75f*ring(t,746,12)+.27f*ring(t,1514,18)+ring(t-.142f,993,10)
+              +.25f*ring(t-.142f,2021,15)+.36f*ring(t-.322f,746,18)+.45f*ring(t,297,96);
+            break;
+        case Sound::FogHiss: {
+            float jet=std::min(1.f,std::max(0.f,(t-.046f)*24))*(1-u*u);
+            v=.51f*ring(t,1122,74)+.33f*ring(t-.031f,514,79)
+              +jet*(.731f*airy+1.25f*teeth(noise)+1.89f*throat(noise)+1.51f*rumble);
+            break;
+        }
+        case Sound::Alarm:
+            for (float at : {0.f,.292f,.586f}) {
+                float d=t-at;
+                if (d>=0 && d<.241f) {
+                    float a=tau*d*(at==.292f ? 538 : 403)+.76f*std::sin(17*d);
+                    float horn=std::sin(a)+.42f*std::sin(3*a)+.18f*std::sin(5*a);
+                    v=horn*std::min({1.f,d*42,(.241f-d)*32});
+                }
+            }
+            break;
+        case Sound::Poisoned: {
+            const float breath=throat(noise);
+            for (float at : {0.f,.224f}) {
+                float d=t-at;
+                if (d>=0) {
+                    float gasp=std::sin(tau*d*(132-70*d)+.47f*std::sin(86*d));
+                    v+=(gasp+7*rumble+4*breath+.61f*airy)*std::exp(-9*d)*std::min(1.f,67*d);
+                }
+            }
+            break;
+        }
+        case Sound::Alert:
+            for (float at : {0.f,.146f}) {
+                float d=t-at;
+                if (d>=0) {
+                    float a=tau*d*((at>0 ? 268 : 149)+271*d)+.74f*std::sin(91*d);
+                    v+=(std::sin(a)+.47f*std::sin(2.11f*a)+1.5f*rumble)*std::exp(-12*d);
+                }
+            }
+            break;
+        default: break;
+        }
+        dc+=.0031f*(v-dc);
+        float envelope=std::min({1.f,t*288,(1-u)*cue.ms*.054f});
+        sample[i]=(v-dc)*envelope;
+        energy+=sample[i]*sample[i];
+    }
+    // Match perceived level across very different crest factors, then
+    // soften peaks before the normal room, distance and master gain stages.
+    float gain=cue.rms*std::sqrt(float(sample.size()/std::max(energy,1.e-8)));
+    for (float &v:sample) {
+        float x=v*gain;
+        v=x/std::sqrt(1+1.37f*x*x);
+    }
+}
+Path presencePath(Path p) {
+    // Keep the middle distance audible over the rain. Retain every wall,
+    // terrain and portal loss, then taper the actual path length to silence.
+    const float metres=p.delay*343;
+    const float far=clamp((metres-27)/13,0.f,1.f);
+    p.gain*=(1+.64f*std::min(1.f,metres/25))*(1-far*far*(3-2*far));
+    return p;
+}
+} // namespace
+Mixer::Mixer(const string &assets) : originals(foley::prepare(assets)) {
+    static_assert(hz==foley::rate && hz==impacts::rate);
+    impacts::prepare();
+    for (int k = 0; k < int(bank.size()); k++) {
+        auto kind = k >= firstStep ? Sound::Step : Sound(k);
+        int patch=foley::program(kind,0,k>=firstStep ? Floor(k-firstStep) : Road);
+        if(patch>=0) {
+            // Retain stable references for auditioning the first take in the archive.
+            bank[k]=originals->clips[patch][0];
+            continue;
+        }
+        if (kind==Sound::PlateHit || kind==Sound::PlateBreak) {
+            bank[k]=impacts::clip(kind==Sound::PlateHit?impacts::Kind::Plate:impacts::Kind::Break);
+            continue;
+        }
+        if (kind>=Sound::HollowHit && kind<Sound::PlateHit) {
+            bakeCue(bank[k],kind);
+            continue;
+        }
+        float duration = kind == Sound::Undertide                    ? 3.6f
+                         : kind == Sound::Choir                      ? 2.2f
+                         : kind == Sound::Cry || kind == Sound::Note ? 1.f
+                                                                     : .78f;
+        auto &data = bank[k];
+        data.resize(int(hz * duration));
+        for (int i = 0; i < int(data.size()); i++) {
+            float t = float(i) / hz, n = random(), v = 0;
+            switch (kind) {
+            case Sound::Answer: {
+                // A three-part glottal chirp, deliberately distinct from a human sole.
+                float a = 2 * pi * (182 * t - 71 * t * t) + 1.4f * std::sin(61 * t);
+                v = (std::sin(a) + .39f * std::sin(2.04f * a) + .16f * std::sin(3.01f * a) + .09f * n) *
+                    std::exp(-10 * t) * std::min(1.f, t * 150);
+                break;
+            }
+            case Sound::Choir: {
+                float a = 2 * pi * 131 * t + .17f * std::sin(30 * t);
+                v = (.34f * std::sin(a) + .26f * std::sin(1.49f * a) + .15f * std::sin(2.03f * a) +
+                     .12f * std::sin(3.07f * a) + .025f * n) *
+                    std::sin(pi * t / duration);
+                break;
+            }
+            case Sound::Undertide: {
+                float a = 2 * pi * (41 * t + 6 * t * t) + .62f * std::sin(14 * t);
+                float swell = std::sin(pi * t / duration);
+                v = (.36f * std::sin(a) + .21f * std::sin(2.01f * a) + .09f * std::sin(4.15f * a) +
+                     .14f * n) *
+                    swell;
+                break;
+            }
+            case Sound::Cry:
+                v = std::sin(610 * t + 4 * std::sin(33 * t) + std::sin(938 * t)) * .64f *
+                        std::pow(std::sin(pi * t), 2) +
+                    n * .12f * std::exp(-t * 6);
+                break;
+            case Sound::Note:
+                v = std::sin(1650 * t + std::sin(3270 * t) * .31f) * std::exp(-t * 3) *
+                        std::min(1.f, t * 60) +
+                    n * .085f * std::exp(-t * 5);
+                break;
+            default: break; // Dedicated procedural bank above.
+            }
+            data[i] = v * std::min(1.f, (duration - t) * 70);
+        }
+    }
+    // Two uneven brass bells struck alternately by a motor. Bake the overlapping
+    // partials once, without advancing the shared weather and footsteps RNG.
+    phoneRing.resize(hz * 3 / 4);
+    for (int hit = 0; hit < 15; ++hit) {
+        int start = hit * 1371 + (hit % 2) * 59;
+        float pitch = hit % 2 ? 982.f : 781.f;
+        for (int i = start; i < int(phoneRing.size()); ++i) {
+            float t = float(i - start) / hz, a = 2 * pi * pitch * t;
+            float bell = (.41f * std::sin(a) + .18f * std::sin(a * 2.63f)) * std::exp(-23 * t);
+            float strike = .26f * std::sin(a * 4.13f) * std::exp(-117 * t);
+            phoneRing[i] += (bell + strike) * std::min(1.f, t * 2100);
+        }
+    }
+    coatDrop.resize(hz / 5);
+    for (int i = 0; i < int(coatDrop.size()); ++i) {
+        float t = float(i) / hz;
+        float plip = std::sin(2 * pi * (846 + 5700 * t) * t) * std::exp(-43 * t);
+        float splash = .33f * std::sin(2 * pi * 3140 * t) * std::exp(-180 * t);
+        coatDrop[i] = (plip + splash) * std::min(1.f, t * 900);
+    }
+    for (auto &v : speech)
+        v.resize(960);
+}
+void Mixer::Voice::aim(Path path) {
+    toAlpha = 1 - std::exp(-2 * pi * path.cutoff / Mixer::hz);
+    toL = volume * path.gain * std::sqrt(.5f - .43f * path.pan);
+    toR = volume * path.gain * std::sqrt(.5f + .43f * path.pan);
+    lag = int(27 * path.pan);
+}
+void Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
+                 int route, Vec source, bool presence, bool reflection) {
+    float level = volume * path.gain;
+    if (level < .002f)
+        return;
+    bool prop = &data == &phoneRing || &data == &coatDrop;
+    auto it = std::find_if(voices.begin(), voices.end(), [](auto &v) { return !v.data; });
+    if (it == voices.end()) {
+        if (prop || reflection) return; // Decorative cues must never displace a gameplay sound.
+        // Prefer dropping a distant incidental sound over an imminent attack.
+        // A very faint warning still cannot steal a nearby voice.
+        auto score = [](const Voice &v) { return (v.l+v.r) * (v.route>=0 && !v.presence ? 2.6f : 1.f); };
+        it = std::min_element(voices.begin(), voices.end(),
+                              [&](auto &a, auto &b) { return score(a) < score(b); });
+        if (score(*it) > level * (route>=0 && !presence ? 3.6f : 1.4f))
+            return;
+    }
+    Voice &v = *it;
+    v = {};
+    v.data = &data;
+    v.cursor = -path.delay * hz;
+    v.initialDelay=path.delay;
+    v.call=route>=0?currentCall:0;
+    v.rate = speed;
+    v.volume = volume;
+    v.route = route;
+    v.source = source;
+    v.aim(path);
+    v.alpha = v.toAlpha;
+    v.l = v.toL;
+    v.r = v.toR;
+    v.earDelay = float(v.lag);
+    v.reflection=reflection;
+    v.send = reflection ? 0 : insideRoom ? .24f : .055f;
+    // The lining deadens the reflections, keeping a nearby strike localised.
+    if (&data == &bank[int(Sound::PlateHit)] || &data == &bank[int(Sound::PlateBreak)]) v.send *= .5f;
+    else for (int i=1;i<impacts::takes;i++)
+        if (&data==&impacts::clip(impacts::Kind::Plate,i) || &data==&impacts::clip(impacts::Kind::Break,i))
+            v.send*=.5f;
+    // Continuous calls would otherwise build up a diffuse tail that masks
+    // their direction and the shorter attack warning.
+    v.presence=presence;
+    if (presence) v.send *= .46f;
+    v.owner = owner;
+    v.background=prop || &data==&bank[int(Sound::Thunder)];
+    for (const auto &clip:originals->clips[foley::stormCloud]) v.background|=(&clip==&data);
+}
+const vector<float> &Mixer::sampleFor(const Event &e) const {
+    if ((e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak) && e.take)
+        return impacts::clip(e.kind==Sound::PlateHit ? impacts::Kind::Plate : impacts::Kind::Break,e.take);
+    int base=e.kind==Sound::Step ? firstStep+int(e.floor) : int(e.kind);
+    int patch=foley::program(e.kind,e.tone,e.floor);
+    if (patch<0 || (!e.take && !e.tone)) return bank.at(base);
+    return originals->clips[patch][e.take % foley::takes];
+}
+void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
+    if (e.kind > Sound::LastSound || e.floor > Timber || !std::isfinite(e.pos.x+e.pos.z+e.volume) || e.volume<=0)
+        return;
+    const bool warning = e.kind>=Sound::RushTell && e.kind<=Sound::BileTell;
+    const bool presence = e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker;
+    const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
+    if (warning || presence) ++currentCall;
+    const float reach = presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
+    // A thrown lure, aerosol or alarm stays where it was deployed, even
+    // for its owner. A plate on the listener stays centred through prediction.
+    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || plate);
+    if (e.kind != Sound::Thunder && !(plate && personal) && dist(ear.pos, e.pos)>reach)
+        return;
+    auto routes = acoustics(ear.pos, ear.yaw, personal ? ear.pos : e.pos, bits);
+    if (e.kind == Sound::Thunder) {
+        routes.count = 1;
+        auto delta=e.pos-ear.pos;
+        float pan=.64f*std::sin(std::atan2(delta.x,-delta.z)-ear.yaw);
+        routes.route[0]={pan,insideRoom?.65f:1.f,insideRoom?430.f:4200.f,.92f+delta.len()/343};
+    }
+    constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
+                                .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f};
+    static_assert(std::size(levels) == firstStep);
+    reverb.select(ear.pos,bits);
+    int k=int(e.kind);
+    const auto &sample=sampleFor(e);
+    // The four warnings run for exactly 39, 51, 72 and 63 simulation ticks.
+    float speed = warning || plate || presence || e.kind == Sound::LurePing || e.kind == Sound::Alarm
+                  ? 1.f : 1 + random() * .082f;
+    if (e.kind==Sound::Step)
+        speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
+    else if(e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder) speed=1.f;
+    if (e.kind == Sound::Note || e.kind == Sound::Choir) {
+        constexpr float notes[] = {1, 1.19f, .75f, .71f};
+        speed = notes[e.mass % 4];
+    }
+    for (int i = 0; i < routes.count; i++) {
+        auto path = presence ? presencePath(routes.route[i]) : routes.route[i];
+        if (plate && !personal) {
+            // Include the extra distance around a doorway in the falloff.
+            float d=path.delay*343/reach;
+            if (d>=1) continue;
+            path.gain*=.74f*(1-d*d);
+        }
+        if (e.kind == Sound::Undertide)
+            path.cutoff = std::min(path.cutoff, 740.f);
+        if (e.kind==Sound::Breath) path.cutoff=std::min(path.cutoff,3640.f);
+        if (personal && e.kind==Sound::Step && e.tone!=4) path.pan=(e.take&1) ? .079f : -.079f;
+        play(sample,path,levels[k]*e.volume,speed,-1,warning||presence?i:-1,e.pos,presence);
+        if (e.kind == Sound::Step && e.mass > 8) {
+            path.delay+=.043f+.009f*(e.take%4);
+            Event sway=e;sway.kind=Sound::Clink;sway.tone=0;
+            play(sampleFor(sway),path,.35f*e.volume*std::min(1.f,(e.mass-8)/18.f),speed);
+        }
+    }
+    if(e.kind==Sound::Pulse || e.kind==Sound::Step || e.kind==Sound::Scrape) {
+        auto early=earlyReturns(ear.pos,ear.yaw,personal?ear.pos:e.pos,bits,e.kind);
+        float volume=levels[k]*e.volume*(e.kind==Sound::Pulse ? 1.f : .49f);
+        for(int i=0;i<early.count;i++) {
+            const auto &r=early.echo[i];
+            play(sample,{r.pan,r.gain,r.cutoff,r.delay},volume,speed,-1,-1,r.point,false,true);
+        }
+    }
+}
+void Mixer::districtSounds(const Actor &ear, int time, WorldState bits) {
+    if (bits.district != lastDistrict || time < lastDistrictTick - 60) {
+        for (auto &v : voices)
+            if (v.data == &phoneRing || v.data == &coatDrop) v = {};
+        lastDistrict = bits.district;
+        lastDistrictTick = time - 1;
+    }
+    // Tick crossings support low frame rates and repeated snapshots. Drop stale
+    // events on a large jump instead of playing them all at once.
+    if (time <= lastDistrictTick) return;
+    int span = std::min(8, time - lastDistrictTick);
+    lastDistrictTick = time;
+    auto crossed = [&](int period, int offset) {
+        return time >= offset && (time - offset) % period < span;
+    };
+    auto emit = [&](Vec at, const vector<float> &sample, float radius, float level, float pitch) {
+        float d = dist(ear.pos, at) / radius;
+        if (d >= 1) return;
+        auto paths = acoustics(ear.pos, ear.yaw, at, bits);
+        for (int i = 0; i < paths.count; ++i)
+            play(sample, paths.route[i], level * (1 - d * d), pitch);
+    };
+    if (!bits.district) {
+        // Exchange and the street booth are farther apart than their audible
+        // diameters. Give the two lines independent ring pairs and rest periods.
+        if (crossed(1157, 162) || crossed(1157, 218))
+            emit({3.44f, -63.53f}, phoneRing, 29, .34f, 1.f);
+        if (crossed(1631, 422) || crossed(1631, 477))
+            emit({-7, 30}, phoneRing, 29, .31f, .934f);
+    } else {
+        for (int i = 0; i < int(std::size(ferryDrops)); ++i)
+            if (crossed(ferryPeriod[i], ferryImpact[i]))
+                emit(ferryDrops[i], coatDrop, 12, .13f, .84f + .18f * i);
+    }
+}
+void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits) {
+    const auto &rooms = world(bits).rooms;
+    insideRoom = shelterRoom(ear.pos, bits) >= 0;
+    reverb.select(ear.pos,bits);
+    underCover = underCanopy(ear.pos, bits);
+    // Resolve direction and occlusion on the game thread at most 30 Hz.
+    // Keep the original propagation delay, so a turn cannot retrigger a cry.
+    if (time < lastWarningTick || time-lastWarningTick >= 2) {
+        lastWarningTick = time;
+        for (auto &v : voices) {
+            if (!v.data || v.route<0) continue;
+            if ((lastDistrict>=0 && lastDistrict!=bits.district) || time<lastDistrictTick-60) {
+                v={};
+                continue;
+            }
+            auto paths = acoustics(ear.pos,ear.yaw,v.source,bits);
+            if (v.route<paths.count) {
+                auto path=paths.route[v.route];
+                v.aim(v.presence ? presencePath(path) : path);
+            } else v.toL=v.toR=0;
+            // A call that began behind a closed door may acquire a second
+            // path when it opens. Join at the corresponding sample of the
+            // original utterance, with a short fade, never at its attack.
+            if (v.route!=0 || paths.count<2) continue;
+            auto paired=[&](const Voice &s){return s.data && s.route==1 && s.call==v.call;};
+            if (std::any_of(voices.begin(),voices.end(),paired)) continue;
+            auto free=std::find_if(voices.begin(),voices.end(),[](const Voice &s){return !s.data;});
+            if (free==voices.end()) continue;
+            auto path=v.presence?presencePath(paths.route[1]):paths.route[1];
+            if(v.volume*path.gain<.002f) continue;
+            *free=v;
+            free->route=1;
+            free->aim(path);
+            free->initialDelay=path.delay;
+            free->cursor=v.cursor+(v.initialDelay-path.delay)*hz;
+            free->l=free->r=free->shadow=free->lp=0;
+            free->history.fill(0);
+            free->earDelay=float(free->lag);
+            free->alpha=free->toAlpha;
+        }
+    }
+    targetGust = .69f + .22f * std::sin(time * .009f) + .09f * std::sin(time * .026f);
+    targetHum =
+        .032f / (1.f + .09f * dist(ear.pos, rooms[1])) + .026f / (1.f + .14f * dist(ear.pos, rooms[6]));
+    if (!bits.district) {
+        // A transformer vibrates behind the till. Its buzz spills through
+        // the open shop and fades before it can mask the nearby lanes.
+        float d = dist(ear.pos, Vec{19.19f, -33.05f});
+        if (d < 15)
+            targetHum += .019f * (1 - d / 15) * (insideRoom ? 1.f : .48f);
+    }
+    districtSounds(ear, time, bits);
+    int beat = time / 38;
+    if (beat != lastBeat) {
+        lastBeat = beat;
+        if (beat % 15 < 4 && dist(ear.pos, rooms[0]) < 37)
+            sound({{rooms[0].x + 5, rooms[0].z}, 1, Sound::Note, -1, Metal, uint8_t(beat % 15), 0}, ear, id, bits);
+    }
+    if (time < lastBreath)
+        lastBreath = -100;
+    if (p.stam < 28 && time - lastBreath >= 57) {
+        lastBreath = time;
+        sound({ear.pos,1,Sound::Breath,int8_t(id),Road,0,0,0,uint8_t((time/57)%4)},ear,id,bits);
+    }
+}
+void Mixer::talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm) {
+    auto &data = speech[id * 6 + nextSpeech[id]++ % 6];
+    std::copy(pcm, pcm + 960, data.begin());
+    auto routes = acoustics(ear.pos, ear.yaw, pos, bits);
+    float pending = 0;
+    for (auto &v : voices)
+        if (v.data && v.owner == id)
+            pending = std::max(pending, (960 - v.cursor) / hz);
+    for (int i = 0; i < routes.count; i++) {
+        auto r = routes.route[i];
+        r.delay = std::max(r.delay, std::min(.09f, pending));
+        play(data, r, 1.52f, 1, id);
+    }
+}
+void Mixer::mix(float *dst, int frames) {
+    // Callback owns all cursors. No disk work, allocations or spatial queries here.
+    const array<float,RoomTail::Buses> volume={effects,environment,chat};
+    // Most blocks have only a few voices. Walk the occupied slots once
+    // per callback instead of testing all 48 for each output sample.
+    array<Voice*,std::tuple_size_v<decltype(voices)>> active;
+    int count=0;
+    for (auto &v:voices) if (v.data) active[count++]=&v;
+    for (int i = 0; i < frames; i++) {
+        float l=0, r=0;
+        array<float,RoomTail::Buses> send{};
+        for (int j=0;j<count;j++) {
+            auto &v=*active[j];
+            if (!v.data) continue;
+            if (v.cursor < 0) {
+                v.cursor++;
+                continue;
+            }
+            int n = int(v.cursor);
+            if (n >= int(v.data->size())) {
+                v.data = nullptr;
+                continue;
+            }
+            if (v.route>=0) {
+                v.l += .005f * (v.toL-v.l);
+                v.r += .005f * (v.toR-v.r);
+                v.alpha += .005f * (v.toAlpha-v.alpha);
+                v.earDelay += .005f * (v.lag-v.earDelay);
+            }
+            float x=(*v.data)[n];
+            if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-n);
+            v.lp+=v.alpha*(x-v.lp);
+            v.cursor += v.rate;
+            v.history[v.offset] = v.lp;
+            int delay = int(std::abs(v.earDelay));
+            float delayed = v.history[(v.offset + 32 - delay) & 31];
+            if (v.route>=0)
+                delayed += (std::abs(v.earDelay)-delay) * (v.history[(v.offset + 31 - delay) & 31]-delayed);
+            v.offset = (v.offset + 1) & 31;
+            // The head casts a frequency-dependent shadow on the far ear.
+            // Retain all low frequencies and let the delay locate the source.
+            v.shadow+=.174f*(delayed-v.shadow);
+            delayed+=.025f*std::abs(v.earDelay)*(v.shadow-delayed);
+            auto bus=v.owner>=0?RoomTail::Speech:v.background?RoomTail::Weather:RoomTail::Effects;
+            float gain=volume[bus];
+            l += gain * v.l * (v.earDelay > 0 ? delayed : v.lp);
+            r += gain * v.r * (v.earDelay < 0 ? delayed : v.lp);
+            send[bus]+=v.send*(v.l+v.r)*v.lp;
+        }
+        auto wet=reverb.render(send,volume);
+        shelter += .00016f * ((insideRoom ? .22f : underCover ? .61f : 1.f) - shelter);
+        gust += .00012f * (targetGust - gust);
+        hum += .00012f * (targetHum - hum);
+        phase = (phase + 1) % 48000;
+        float machine =
+            hum * (std::sin(2 * pi * 48 * phase / hz) + .46f * std::sin(2 * pi * 97 * phase / hz));
+        auto bed=weather.tick(shelter,gust);
+        for (int ch = 0; ch < 2; ch++) {
+            float v = (ch?r:l)+wet[ch]+environment*(bed[ch]+machine);
+            v *= master;
+            dst[2 * i + ch] = muted ? 0 : v / (1 + std::abs(v));
+        }
+    }
+}
+#ifndef DC_WEB
+static void SDLCALL fill(void *data, SDL_AudioStream *stream, int bytes, int) {
+    float buf[1024];
+    while (bytes > 0) {
+        int n = std::min(512, (bytes + 7) / 8);
+        static_cast<Mixer *>(data)->mix(buf, n);
+        SDL_PutAudioStreamData(stream, buf, n * 8);
+        bytes -= n * 8;
+    }
+}
+void Audio::start() {
+    SDL_AudioSpec spec{SDL_AUDIO_F32, 2, 48000};
+    out = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, fill, &mixer);
+    if (out)
+        SDL_ResumeAudioStreamDevice(out);
+}
+bool Audio::capture(bool on) {
+    if (!on) {
+        if (mic)
+            SDL_DestroyAudioStream(mic);
+        mic = nullptr;
+        return true;
+    }
+    if (mic)
+        return true;
+    int err;
+    if (!encoder)
+        encoder = opus_encoder_create(48000, 1, OPUS_APPLICATION_VOIP, &err);
+    if (!encoder)
+        return false;
+    opus_encoder_ctl(encoder, OPUS_SET_BITRATE(24000));
+    SDL_AudioSpec spec{SDL_AUDIO_F32, 1, 48000};
+    mic = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_RECORDING, &spec, nullptr, nullptr);
+    return mic && SDL_ResumeAudioStreamDevice(mic);
+}
+int Audio::encode(unsigned char *packet) {
+    float pcm[960];
+    if (!mic || SDL_GetAudioStreamAvailable(mic) < int(sizeof(pcm)) ||
+        SDL_GetAudioStreamData(mic, pcm, sizeof(pcm)) != sizeof(pcm))
+        return 0;
+    return opus_encode_float(encoder, pcm, 960, packet, 400);
+}
+void Audio::receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size) {
+    if (muteChat || id < 0 || id >= clients || dist(ear.pos, pos) > 23)
+        return;
+    int err;
+    float pcm[960];
+    if (!decoders[id])
+        decoders[id] = opus_decoder_create(48000, 1, &err);
+    if (decoders[id] && opus_decode_float(decoders[id], buf, size, pcm, 960, 0) == 960) {
+        lock();
+        mixer.talk(id, pos, ear, bits, pcm);
+        unlock();
+    }
+}
+Audio::~Audio() {
+    capture(false);
+    if (out)
+        SDL_DestroyAudioStream(out);
+    if (encoder)
+        opus_encoder_destroy(encoder);
+    for (auto d : decoders)
+        if (d)
+            opus_decoder_destroy(d);
+}
+#endif
+} // namespace dc

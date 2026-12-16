@@ -1,0 +1,334 @@
+#include "render.hpp"
+#include "encounter-fx.hpp"
+#include <zlib.h>
+
+namespace dc {
+namespace {
+struct Stream {
+    gzFile f;
+    ~Stream() {
+        if (f)
+            gzclose(f);
+    }
+    bool read(void *p, int size) const { return f && gzread(f, p, size) == size; }
+    uint16_t count() const {
+        uint16_t value = 0;
+        return read(&value, 2) ? value : 0;
+    }
+    bool finish() {
+        char sentinel = 0;
+        bool done = gzread(f, &sentinel, 1) == 0 && gzeof(f);
+        bool valid = gzclose(f) == Z_OK;
+        f = nullptr;
+        return done && valid;
+    }
+};
+int16_t word(const uint8_t *p) {
+    int16_t v;
+    std::memcpy(&v, p, sizeof(v));
+    return v;
+}
+} // namespace
+
+bool MotionBank::load(const std::string &path) {
+    ready = false;
+    Stream in{gzopen(path.c_str(), "rb")};
+    char header[4];
+    if (!in.read(header, 4) || std::memcmp(header, "DCM1", 4))
+        return false;
+    for (unsigned i = 0; i < clips.size(); ++i) {
+        size_t n = in.count();
+        if (n != size_t(frameCount[i]))
+            return false;
+        clips[i].resize(n);
+        if (!in.read(clips[i].data(), int(n * sizeof(Frame))))
+            return false;
+    }
+    size_t bytes = 0;
+    for (auto &m : meshes) {
+        int n = in.count(), k = in.count();
+        if (n <= 0 || n >= 8192 || k <= 0 || k >= 20000 || k % 3)
+            return false;
+        bytes += stride * n + 2 * k;
+        if (bytes > 2u * 1024 * 1024)
+            return false;
+        m.vertices.resize(stride * n);
+        m.indices.resize(k);
+        if (!in.read(m.vertices.data(), stride * n) || !in.read(m.indices.data(), 2 * k))
+            return false;
+        for (int i = 0; i < n; i++) {
+            auto p = &m.vertices[i * stride];
+            if (p[12] > 1 || p[17] + p[18] + p[19] + p[20] != 255 || !(p[6] | p[7] | p[8]))
+                return false;
+            for (int j = 13; j <= 16; j++)
+                if (p[j] >= 26)
+                    return false;
+        }
+        for (auto ix : m.indices)
+            if (ix >= n)
+                return false;
+    }
+    ready = in.finish();
+    return ready;
+}
+
+bool MotionBank::append(std::vector<Vertex> &out, int outfit, Motion clip, float seconds, float yaw,
+                        V3 base) {
+    if (!ready || unsigned(outfit) >= outfits || unsigned(clip) >= clips.size() ||
+        !std::isfinite(seconds) || !std::isfinite(yaw))
+        return false;
+    const auto &frames = clips[unsigned(clip)];
+    float f = std::fmod(std::max(0.f, seconds), duration(clip)) * 30.f;
+    size_t index = size_t(f) % frames.size();
+    float weight = f - std::floor(f);
+    const auto &a = frames[index];
+    const auto &b = frames[(index + 1) % frames.size()];
+    float c = std::cos(yaw), s = std::sin(yaw);
+    // Skin in model space. Turn all 26 matrices once, not each vertex.
+    V3 matrices[26*4];
+    for (int i = 0; i < 26; i++) {
+        for (int col = 0; col < 4; col++) {
+            auto sample = [&](int row) {
+                int j = col * 3 + row;
+                return (a.joints[i].m[j] * (1 - weight) + b.joints[i].m[j] * weight) / 8192.f;
+            };
+            float x = sample(0), y = sample(1), z = sample(2);
+            matrices[4*i+col] = {x * c + z * s, y, z * c - x * s};
+        }
+    }
+    return skin(out,outfit,matrices,base);
+}
+bool MotionBank::skin(std::vector<Vertex> &out,int outfit,const V3 *matrices,V3 base){
+    if(!ready || unsigned(outfit)>=outfits || !matrices || !std::isfinite(base.x) || !std::isfinite(base.y) || !std::isfinite(base.z))
+        return false;
+    for(int i=0;i<26*4;i++){
+        V3 m=matrices[i];
+        if(!std::isfinite(m.x)||!std::isfinite(m.y)||!std::isfinite(m.z))return false;
+    }
+    const auto &mesh=meshes[outfit];
+    scratch.resize(mesh.vertices.size() / stride);
+    for (size_t i = 0; i < scratch.size(); ++i) {
+        auto p = &mesh.vertices[i * stride];
+        float x = word(p) / 8192.f, y = word(p + 2) / 8192.f, z = word(p + 4) / 8192.f;
+        float nx = int8_t(p[6]) / 127.f, ny = int8_t(p[7]) / 127.f, nz = int8_t(p[8]) / 127.f;
+        V3 point = base, normal{};
+        for (int j = 0; j < 4; ++j) {
+            if (!p[j + 17])
+                continue;
+            const V3 *m=matrices+4*p[j+13];
+            float w = p[j + 17] / 255.f;
+            point = point + (m[0] * x + m[1] * y + m[2] * z + m[3]) * w;
+            normal = normal + (m[0] * nx + m[1] * ny + m[2] * nz) * w;
+            if (p[j + 17] == 255)
+                break;
+        }
+        float rr = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+        normal = normal * (1 / std::sqrt(std::max(.000001f, rr)));
+        scratch[i] = {point, {p[9] / 255.f, p[10] / 255.f, p[11] / 255.f}, normal, float(p[12]),{x,y,z}};
+    }
+    const size_t start = out.size();
+    out.resize(start + mesh.indices.size());
+    for (size_t i = 0; i < mesh.indices.size(); i++)
+        out[start + i] = scratch[mesh.indices[i]];
+    return true;
+}
+} // namespace dc
+
+namespace dc {
+namespace {
+constexpr float previewLens = .849f;
+struct DeviceBounds {
+    float left = 1.e6f, right = -1.e6f, top = -1.e6f, bottom = 1.e6f;
+    void include(V3 p) {
+        left = std::min(left, p.x);
+        right = std::max(right, p.x);
+        bottom = std::min(bottom, p.y);
+        top = std::max(top, p.y);
+    }
+};
+// Device meshes use +Z along the body and +Y up. Orbit the same assembled
+// geometry that is drawn in the field, leaving the pigment in local space.
+DeviceBounds prepareDevice(Renderer &r, const Kit &kit, float yaw, float w, float h, int selected) {
+    auto &data = r.data;
+    deviceModel(r, kit, kit.capacity(), true, kit.has(Torch));
+    if (data.empty())
+        return {};
+    DeviceBounds focus;
+    constexpr float tilt = .125f;
+    const float up = std::sqrt(1 - tilt * tilt), c = std::cos(yaw), s = std::sin(yaw);
+    const auto turn = [&](V3 p) {
+        float z = -p.x * c - p.z * s;
+        return V3{p.z * c - p.x * s, up * p.y - tilt * z, tilt * p.y + up * z};
+    };
+    const size_t count = data.size();
+    if (selected >= 0 && selected < partCount && kit.parts[selected] != None) {
+        // Compare to the ordered triangles without this module. Skip their
+        // common tail first because a fitted sight replaces the bare markings.
+        Kit bare = kit;
+        bare.parts[selected] = None;
+        if (selected == 0 && kit.has(Glass))
+            bare.parts[items[Glass].slot] = None;
+        deviceModel(r, bare, bare.capacity(), true, bare.has(Torch));
+        auto same = [&](size_t a, size_t b) {
+            for (int j = 0; j < 3; j++) {
+                auto x = data[a + j].p, y = data[b + j].p;
+                if (x.x != y.x || x.y != y.y || x.z != y.z)
+                    return false;
+            }
+            return true;
+        };
+        size_t last = count, other = data.size(), next = count;
+        while (last && other > count && same(last - 3, other - 3)) {
+            last -= 3;
+            other -= 3;
+        }
+        // Glass interleaves new facets with the existing optic housing.
+        // Matching by whole triangles leaves those housing facets untouched.
+        for (size_t i = 0; i < count; i += 3) {
+            bool added = i < last;
+            if (added && next < other && same(i, next)) {
+                added = false;
+                next += 3;
+            }
+            for (int j = 0; j < 3; j++) {
+                auto &v = data[i + j];
+                if (added)
+                    focus.include(turn(v.p));
+                if (v.material != 1)
+                    v.c = added ? v.c * .66f + mint * .47f : v.c * .76f;
+            }
+        }
+        data.resize(count);
+    }
+    V3 low = data.front().p, high = low;
+    for (auto &v : data) {
+        low = {std::min(low.x, v.p.x), std::min(low.y, v.p.y), std::min(low.z, v.p.z)};
+        high = {std::max(high.x, v.p.x), std::max(high.y, v.p.y), std::max(high.z, v.p.z)};
+    }
+    // Fit the swept volume, not the current projection. Turning end-on must
+    // never zoom in, cross the depth planes or clip the top of an optic.
+    const V3 shift = (low + high) * -.5f;
+    float radius = .001f, height = .001f, depth = .001f;
+    for (auto &v : data) {
+        v.p = v.p + shift;
+        float d = std::sqrt(v.p.x * v.p.x + v.p.z * v.p.z);
+        radius = std::max(radius, d);
+        height = std::max(height, std::abs(v.p.y) * up + d * tilt);
+        depth = std::max(depth, std::abs(v.p.y) * tilt + d * up);
+    }
+    const float scale = .91f / previewLens * std::min(w / (h * radius), 1.f / height);
+    const float zScale = std::min(scale, 1.93f / depth);
+    for (auto &v : data) {
+        auto p = turn(v.p);
+        v.p = {p.x * scale, p.y * scale + 1.04f + .072f / previewLens, p.z * zScale};
+        v.n = turn(v.n);
+    }
+    if (focus.left > focus.right)
+        return {};
+    auto origin = turn(shift) * scale;
+    origin.y += 1.04f + .072f / previewLens;
+    return {focus.left * scale + origin.x, focus.right * scale + origin.x, focus.top * scale + origin.y,
+            focus.bottom * scale + origin.y};
+}
+
+// Bracket the selected module even while it turns behind the casing.
+void moduleCorners(vector<Vertex> &out, DeviceBounds bounds, float h) {
+    if (bounds.left > bounds.right)
+        return;
+    float px = 2.f / (previewLens * h);
+    auto bar = [&](float x, float y, float w, float d) {
+        float z = 1.97f;
+        V3 a{x, y, z}, b{x + w, y, z}, c{x + w, y + d, z}, e{x, y + d, z};
+        for (auto p : {a, b, c, c, e, a})
+            out.push_back({p, mint * .86f, {0, 0, 1}, 1});
+    };
+    for (float x : {-1.f, 1.f})
+        for (float y : {-1.f, 1.f}) {
+            float l = (x < 0 ? bounds.left : bounds.right) + x * px * 4;
+            float t = (y < 0 ? bounds.bottom : bounds.top) + y * px * 4;
+            bar(l, t, -x * px * 8, -y * px * 2);
+            bar(l, t, -x * px * 2, -y * px * 8);
+        }
+}
+} // namespace
+
+void Renderer::devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h,
+                             int selected) {
+    if (!program || displayWidth <= 0 || displayHeight <= 0 || w <= 0 || h <= 0 || !std::isfinite(yaw) ||
+        !isFrame(kit.frame) || !kit.valid() || !data.empty())
+        return;
+    auto focus = prepareDevice(*this, kit, yaw, w, h, selected);
+    moduleCorners(data, focus, h);
+    previewMesh(left, top, w, h);
+}
+
+void Renderer::preview(int outfit, Motion clip, float seconds, float yaw, float left, float top, float w,
+                       float h) {
+    if (!program || displayWidth <= 0 || displayHeight <= 0 || w <= 0 || h <= 0 || !motions.available())
+        return;
+    if (!motions.append(data, outfit, clip, seconds, yaw, {}))
+        return;
+    previewMesh(left, top, w, h);
+}
+
+void Renderer::hollowPreview(const Game &game, const View &view, Hollow form, float yaw, float warning,
+                             float left, float top, float w, float h) {
+    if (!program || displayWidth<=0 || displayHeight<=0 || w<=0 || h<=0 || !data.empty() ||
+        form>Canker || !std::isfinite(yaw+view.time+warning))
+        return;
+    const int frame=int(std::fmod(std::max(0.f,view.time),86400.f)/tick);
+    Actor subject{};
+    subject.faction=2;
+    subject.look=uint8_t((form<<4) | (warning>=0 ? 4 : 0));
+    subject.yaw=pi+yaw;
+    constexpr Vec eye{0,4};
+    hollow(subject,frame*tick,eye,nullptr);
+    if (warning>=0)
+        EncounterFx(*this,game,view,eye).signalAt(subject,frame,clamp(warning,0.f,1.f),false);
+
+    // A constant fit for the entire stride and all rotations prevents the
+    // frame from breathing with the tendrils. Leave space above Halo's crown.
+    float centre=form==Halo ? 1.56f : 1.35f;
+    float halfHeight=form==Halo ? 1.74f : 1.52f;
+    float scale=.92f/previewLens*std::min(w/(h*1.53f),1/halfHeight);
+    auto tilt=[](V3 p){ return V3{p.x,.99281f*p.y-.11971f*p.z,.11971f*p.y+.99281f*p.z}; };
+    for (auto &v:data) {
+        v.p=tilt(v.p+V3{0,-centre,0})*scale;
+        v.p.y+=1.04f+.072f/previewLens;
+        v.n=tilt(v.n);
+    }
+    previewMesh(left,top,w,h);
+}
+
+void Renderer::previewMesh(float left, float top, float w, float h) {
+    if (!program || displayWidth <= 0 || displayHeight <= 0 || w <= 0 || h <= 0 || data.empty())
+        return;
+    float scale = displayHeight / 720.f;
+    // The menu background is already on screen. Borrow its target for an
+    // isolated preview pass with the same lighting and ink as the raid.
+    float supersample = std::min({float(width) / w, float(height) / h, 2.f});
+    int pw = std::max(1, int(w * supersample)), ph = std::max(1, int(h * supersample));
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glViewport(0, 0, pw, ph);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, 0, pw, ph);
+    glUseProgram(program);
+    glBindVertexArray(vao);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    bind(stream);
+    glUniform1i(u.mode, 4);
+    glUniform2f(u.lens, previewLens * h / w, previewLens);
+    flush();
+    glDisable(GL_DEPTH_TEST);
+    glViewport(int(left * scale), int((720 - top - h) * scale), int(w * scale), int(h * scale));
+    finish(pw, ph, 0, -1, 0, true);
+    glViewport(0, 0, displayWidth, displayHeight);
+}
+} // namespace dc

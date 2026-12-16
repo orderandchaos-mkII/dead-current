@@ -1,0 +1,90 @@
+#pragma once
+#include "game.hpp"
+#include "weather.hpp"
+#include "rooms.hpp"
+#include <SDL3/SDL.h>
+#include <opus.h>
+namespace dc {
+struct Path {
+    float pan, gain, cutoff, delay;
+    Vec apparent{}; // source or audible opening for this path
+};
+struct Paths {
+    array<Path, 2> route{};
+    int count = 0;
+};
+Paths acoustics(Vec listener, float yaw, Vec source, WorldState bits);
+struct Mixer {
+    static constexpr int hz = 48000;
+    struct Voice {
+        const vector<float> *data = nullptr;
+        float cursor = 0, rate = 1, lp = 0, alpha = 1, l = 0, r = 0, send = 0;
+        int lag = 0, offset = 0;
+        array<float, 32> history{};
+        int owner = -1;
+        float shadow=0;
+        bool background = false, presence = false, reflection = false;
+        // Calls and attack wind-ups follow the listener through a turn.
+        int route = -1;
+        uint32_t call=0;
+        float initialDelay=0;
+        Vec source{};
+        float volume = 0, toL = 0, toR = 0, toAlpha = 1, earDelay = 0;
+        void aim(Path path);
+    };
+    array<Voice, 48> voices{};
+    std::shared_ptr<const foley::Bank> originals;
+    static constexpr int firstStep = int(Sound::LastSound) + 1;
+    array<vector<float>, firstStep + int(Timber) + 1> bank;
+    vector<float> phoneRing, coatDrop;
+    array<vector<float>, 36> speech;
+    array<int, clients> nextSpeech{};
+    RoomTail reverb;
+    foley::Weather weather;
+    int lastBeat = -1, lastBreath = -100;
+    int lastDistrict = -1, lastDistrictTick = -1;
+    int lastWarningTick = -1;
+    uint32_t seed = 413;
+    float shelter = 1, master = .76f, gust = .5f, targetGust = .5f, hum = 0, targetHum = 0;
+    float effects = 1, environment = 1, chat = 1;
+    uint32_t phase = 0, currentCall=0;
+    int flybyRound=-1;
+    array<int,actors> lastPass{};
+    bool muted = false, insideRoom = false, underCover = false;
+    explicit Mixer(const string &assets={});
+    const vector<float> &sampleFor(const Event &e) const;
+    float random() {
+        seed = 1664525 * seed + 1013904223;
+        return float(seed >> 8) / 8388608 - 1;
+    }
+    void play(const vector<float> &sample, Path path, float volume, float speed = 1,
+              int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false);
+    void sound(Event e, const Actor &ear, int id, WorldState bits);
+    void impactsFor(const Game &g,const Actor &ear,int id);
+    void districtSounds(const Actor &ear, int time, WorldState bits);
+    void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits);
+    void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm);
+    void mix(float *dst, int frames);
+};
+struct Audio {
+    explicit Audio(const string &assets={}) : mixer(assets) {}
+    Mixer mixer;
+    SDL_AudioStream *out = nullptr, *mic = nullptr;
+    OpusEncoder *encoder = nullptr;
+    array<OpusDecoder *, clients> decoders{};
+    bool muteChat = false;
+    void start();
+    bool capture(bool on);
+    int encode(unsigned char *packet);
+    void receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size);
+    void lock() {
+        if (out)
+            SDL_LockAudioStream(out);
+    }
+    void unlock() {
+        if (out)
+            SDL_UnlockAudioStream(out);
+    }
+    ~Audio();
+};
+} // namespace dc

@@ -1,0 +1,537 @@
+(() => {
+  'use strict';
+  const data=window.DCData, archive=window.DCArchive;
+  const $=selector=>document.querySelector(selector);
+  const all=selector=>Array.from(document.querySelectorAll(selector));
+  const num=n=>String(n).padStart(2,'0');
+  const wrap=(index,n)=>(index+n)%n;
+  const node=(tag,content,cls)=>{
+    const el=document.createElement(tag);
+    if (content!=null) el.textContent=content;
+    if (cls) el.className=cls;
+    return el;
+  };
+  function picture(path,alt='') {
+    const img=new Image();
+    img.alt=alt;
+    img.src='media/'+path+'.webp';
+    return img;
+  }
+  function control(label,run) {
+    const button=node('button',label);
+    button.type='button';
+    button.addEventListener('click',run);
+    return button;
+  }
+  function icon(name) {
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg'), use=document.createElementNS(ns,'use');
+    use.setAttribute('href','#'+name);
+    svg.setAttribute('aria-hidden','true');
+    svg.append(use);
+    return svg;
+  }
+  const press=(el,val)=>el.setAttribute('aria-pressed',String(val));
+  function select(group,n) {
+    all(group+' button').forEach((button,i)=>press(button,n===i));
+  }
+  function tabs(group,handler) {
+    all(group+' button').forEach((button,i)=>button.addEventListener('click',()=>{
+      select(group,i);
+      handler(i);
+    }));
+  }
+  function paging(key,fn) {
+    all('[data-'+key+']').forEach(button=>{
+      button.addEventListener('click',()=>fn(Number(button.dataset[key])));
+    });
+  }
+  let timeout;
+  function notice(text) {
+    clearTimeout(timeout);
+    $('#notice').textContent=text;
+    timeout=setTimeout(()=>$('#notice').textContent='',5000);
+  }
+
+  function navigation(open) {
+    $('#menu').setAttribute('aria-expanded',String(open));
+    $('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation');
+    $('#nav').classList.toggle('open',open);
+  }
+  $('#menu').onclick=()=>navigation(!$('#nav').classList.contains('open'));
+  document.addEventListener('click',e=>{
+    if (!e.target.closest('#menu') && $('#nav').classList.contains('open')) navigation(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && $('#nav').classList.contains('open')) {
+      navigation(false);
+      $('#menu').focus();
+    }
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    const step=e.key==='ArrowLeft'?-1:1;
+    if ($('#book').open) leaf(step);
+    else if ($('#viewer').open) slide(step);
+    else if (e.target.closest('.slides')) cover(step);
+    else return;
+    e.preventDefault();
+  });
+  const menuLinks=all('#nav a');
+  const sections=menuLinks.map(a=>$(a.hash));
+  let active=-1,scrollFrame=0;
+  function highlight(){
+    scrollFrame=0;
+    let next=-1;
+    for(let i=0;i<sections.length;i++)
+      if (sections[i].getBoundingClientRect().top<=Math.max(100,innerHeight*.25)) next=i;
+    if (next===active) return;
+    active=next;
+    menuLinks.forEach((a,i)=>{
+      if (i===next) a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll',()=>{scrollFrame ||= requestAnimationFrame(highlight);},{passive:true});
+  window.addEventListener('resize',highlight);
+  highlight();
+
+  const covers=[
+    ['Kestrel floodplain','19:40','Scavenge the floodplain. Outrun the Hollows.','Get out before the second siren.'],
+    ['Spindle Works','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],
+    ['Tide Chapel','02:10','The choir quit singing forty years ago.','You can hear them from the ferry.']
+  ];
+  let coverIndex=0;
+  function cover(dir){
+    const images=all('.cover');
+    coverIndex=wrap(coverIndex+dir,covers.length);
+    const next=images[coverIndex];
+    if (!next.src) next.src=next.dataset.src;
+    images.forEach(img=>img.classList.toggle('active',img===next));
+    const [place,time,line1,line2]=covers[coverIndex];
+    $('#location').textContent=place;
+    $('#hour').textContent=time;
+    $('#pitch-line').replaceChildren(line1,node('br'),line2);
+    $('#cover-no').textContent=num(coverIndex+1);
+    $('.meter i').style.transform='translateX('+coverIndex*100+'%)';
+  }
+  paging('cover',cover);
+  // Manual cover changes. Rain stops offscreen, while reading overlays and for reduced motion.
+  const rain=$('#weather'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let visible=true, rainFrame=0, last=0;
+  const ctx=rain.getContext('2d');
+  const drops=Array.from({length:126},()=>[Math.random(),Math.random(),0.46+Math.random()*0.78]);
+  function weather(t) {
+    rainFrame=0;
+    if (!ctx || !visible || document.hidden || reduced.matches || $('dialog[open]')) return;
+    rainFrame=requestAnimationFrame(weather);
+    if (t-last<40) return;
+    const step=Math.min(0.1,(t-last)/1000);
+    last=t;
+    const ratio=Math.min(1,1280/Math.max(1,rain.clientWidth));
+    const w=Math.round(rain.clientWidth*ratio), h=Math.round(rain.clientHeight*ratio);
+    if (w!==rain.width || h!==rain.height) { rain.width=w; rain.height=h; }
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();
+    for (const d of drops) {
+      d[0]=wrap(d[0]-step*.123*d[2],1);
+      d[1]=wrap(d[1]+step*.76*d[2],1);
+      const x=d[0]*w,y=d[1]*h,length=d[2]*18;
+      ctx.moveTo(x,y);
+      ctx.lineTo(x-length*.32,y+length);
+    }
+    ctx.strokeStyle='rgba(200,249,231,.37)';
+    ctx.lineWidth=.72;
+    ctx.stroke();
+  }
+  function wake() { rainFrame ||= requestAnimationFrame(weather); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(entries=>{
+    visible=entries[0].isIntersecting;
+    wake();
+  }).observe(rain);
+  reduced.addEventListener?.('change',wake);
+  wake();
+
+  function show(dialog) {
+    navigation(false);
+    dialog.showModal();
+    document.documentElement.classList.add('lock');
+  }
+  all('dialog').forEach(dialog=>{
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('click',e=>{
+      if (e.target!==dialog) return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();
+    });
+    dialog.addEventListener('close',()=>{
+      document.documentElement.classList.toggle('lock',!!$('dialog[open]'));
+      wake();
+    });
+  });
+
+  const music=$('#music'), sample=$('#sample'), video=$('#trailer video');
+  let soundtrack=false, track=null, traceFrame=0;
+  music.volume=.34;
+  sample.volume=.73;
+  function setSound(on) {
+    soundtrack=on;
+    press($('#sound'),on);
+    const label=on?'Mute soundtrack':'Play the soundtrack';
+    $('#sound').setAttribute('aria-label',label);
+    $('#sound').title=label;
+    $('.sound-label').textContent=on?'Sound on':'Sound off';
+    syncSound();
+  }
+  function syncSound() {
+    if (!soundtrack || track || $('#trailer').open || document.hidden) { music.pause(); return; }
+    music.play().catch(e=>{
+      if (e.name==='AbortError') return;
+      setSound(false);
+      notice('Soundtrack unavailable. Check your browser audio settings.');
+    });
+  }
+  function stopClip() {
+    cancelAnimationFrame(traceFrame);
+    sample.pause();
+    if (track) {
+      press(track,false);
+      track.querySelectorAll('i').forEach(i=>i.classList.remove('played'));
+    }
+    track=null;
+  }
+  function progress() {
+    if (!track) return;
+    const bars=track.querySelectorAll('i');
+    const cursor=Math.ceil((sample.currentTime/sample.duration||0)*bars.length);
+    bars.forEach((bar,i)=>bar.classList.toggle('played',i<cursor));
+    traceFrame=requestAnimationFrame(progress);
+  }
+  function listen(button,key) {
+    const repeat=button===track;
+    stopClip();
+    if (repeat) { syncSound(); return; }
+    track=button;
+    press(track,true);
+    syncSound();
+    sample.src='media/audio/'+key+'.wav';
+    sample.play().then(()=>{
+      if (button===track) progress();
+    }).catch(e=>{
+      if(e.name==='AbortError' || button!==track) return;
+      stopClip(); syncSound(); notice('This recording could not be played.');
+    });
+  }
+  sample.addEventListener('ended',()=>{stopClip(); syncSound();});
+  $('#sound').onclick=()=>{ stopClip(); setSound(!soundtrack); };
+  all('[data-trailer]').forEach(button=>button.onclick=()=>{
+    stopClip();
+    show($('#trailer'));
+    syncSound();
+    video.play().catch(()=>{ /* Native controls remain available. */ });
+  });
+  $('#trailer').addEventListener('close',()=>{
+    video.pause();
+    video.currentTime=0;
+    syncSound();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) { video.pause(); stopClip(); }
+    syncSound();
+    wake();
+  });
+
+  const districtInfo=[
+    ['kestrel','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'map'],
+    ['silt','Tide Chapel beyond the marsh at dusk','Silt Marsh','Dusk  /  19:40',
+     'Reed Ferry used to carry a hundred people across the cut. Now it takes six. The skipper leaves the front bench empty for the people she can hear under the hull.','silt-map']
+  ];
+  tabs('#district-tabs',i=>{
+    const [art,alt,title,time,description,map]=districtInfo[i];
+    $('#district-image').src='media/stills/'+art+'.webp';
+    $('#district-image').alt=alt;
+    $('#district-time').textContent=time;
+    $('#district-name').textContent=title;
+    $('#district-note').textContent=description;
+    $('#map').dataset.shot=map;
+  });
+
+  let volume=[],page=0;
+  function leaf(dir){
+    page=wrap(page+dir,volume.length);
+    const [slug,title,source,...paragraphs]=volume[page];
+    $('#book-copy').replaceChildren(picture('heads/'+slug),node('div',source,'field-label'),
+        node('h3',title),...paragraphs.map(line=>node('p',line)));
+    $('#page-no').textContent=num(page+1)+' / '+num(volume.length);
+    $('#book').scrollTop=0;
+  }
+  function openBook(title,chapters) {
+    $('#book-title').textContent=title;
+    volume=chapters;
+    page=0;
+    leaf(0);
+    show($('#book'));
+  }
+  $('#read-log').onclick=()=>openBook('North Relay  /  Recovered tapes',data.records);
+  $('#factions').onclick=()=>openBook('District 09  /  Faction histories',archive.factions);
+  paging('leaf',leaf);
+
+  const studio=window.DCFigure.turntable($('#model'));
+  let current='', viewIndex=0, revision=0;
+  const status=$('#model-status');
+  async function view(i) {
+    const generation=++revision;
+    const slug=current, title=archive.files[slug][0];
+    const canTurn=data.models.includes(slug);
+    if (!canTurn && i===2) i=0;
+    $('#toModel').hidden=!canTurn;
+    select('#views',i);
+    viewIndex=i;
+    studio.hide();
+    status.hidden=true;
+    $('.model-buttons').hidden=true;
+    const plate=$('#plate');
+    plate.hidden=false;
+    plate.classList.toggle('head',i===1);
+    plate.src='media/'+(i===1?'heads':'figures')+'/'+slug+'.webp';
+    plate.alt=title+(i===1?', portrait':', full-body illustration');
+    if (i!==2) return;
+    status.hidden=false;
+    status.textContent='Loading model…';
+    try {
+      if (await studio.show(slug) && generation===revision) {
+        plate.hidden=true;
+        status.hidden=true;
+        $('.model-buttons').hidden=false;
+      }
+    } catch {
+      if (generation!==revision) return;
+      select('#views',0);
+      viewIndex=0;
+      status.textContent='3D view unavailable. Showing the illustration.';
+    }
+  }
+  function showPerson(group,index) {
+    select('#roster',index);
+    current=archive.groups[group][index];
+    const [title,role,...story]=archive.files[current];
+    const soon=data.coming.includes(current);
+    $('#person').replaceChildren(node('span',(soon?'Coming soon  /  ':'')+role,soon?'tag soon':'tag'),
+      node('h3',title),...story.map(p=>node('p',p)));
+    view(viewIndex);
+  }
+  function roster(group) {
+    const buttons=archive.groups[group].map((slug,i)=>{
+      const button=control('',()=>showPerson(group,i));
+      button.title=archive.files[slug][0];
+      button.append(picture('heads/'+slug,button.title));
+      return button;
+    });
+    $('#roster').replaceChildren(...buttons);
+    showPerson(group,0);
+  }
+  tabs('#groups',roster);
+  tabs('#views',view);
+  paging('turn',studio.turn);
+  roster(0);
+
+  const encounters=['live0','live1','live2','live3','choir','undertide'];
+  function account(i) {
+    const [subject,title,source,first,second,third,hint]=data.reports[i];
+    $('#transcript').replaceChildren(node('span',source,'field-label'),node('h3',title),
+      node('p',first),node('p',second),node('p',third),node('div',hint,'note'));
+    $('#creature').dataset.shot=encounters[i];
+    $('#creature img').src='media/stills/'+encounters[i]+'.webp';
+    $('#creature img').alt=subject+' in the native build';
+    $('#creature').setAttribute('aria-label','Enlarge '+subject);
+    if (track) { stopClip(); syncSound(); }
+    const calls=$('#calls');
+    calls.replaceChildren();
+    for(const label of ['Presence','Warning']){
+      const key=(subject+'-'+label).toLowerCase();
+      if (!data.peaks[key]) continue;
+      const button=control('',()=>listen(button,key));
+      button.setAttribute('aria-label',subject+' '+label.toLowerCase()+' recording');
+      press(button,false);
+      const wave=node('div',null,'trace');
+      wave.setAttribute('aria-hidden','true');
+      data.peaks[key].forEach(h=>{
+        const bar=node('i');
+        bar.style.height=h+'%';
+        wave.append(bar);
+      });
+      button.append(icon('play'),node('span',label),wave);
+      calls.append(button);
+    }
+  }
+  data.reports.forEach(([name])=>$('#reports').append(node('button',name)));
+  tabs('#reports',account);
+  select('#reports',0);
+  account(0);
+
+  const gallery=[
+    ['forecourt','Service forecourt','A deserted service station beneath hot pink tubes and heavy rain'],
+    ['watch','Flood Authority','Three guards on a night patrol in the blue light of the warehouse'],
+    ['raid-ferry','Reed Ferry','A black sun over the wooden landing shed'],
+    ['choir','The Choir','Six pale mouths open over the raider'],
+    ['raid-rose-window','Tide Chapel','A pink rose window and an empty pulpit'],
+    ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
+    ['raid','North floodplain','The flooded approach to Relay 09 through the pines'],
+    ['undertide','The Undertide','An unnatural green gaze at the edge of the canal'],
+    ['receiver','North Relay','Flickering green television set showing the outlines of people']
+  ];
+  const shots=gallery.concat([
+    ['street','Kestrel','A blue-lit street beneath neon signs'],['map','Kestrel  /  Raid map','Kestrel route map and extractions'],
+    ['silt-map','Silt Marsh  /  Raid map','Silt Marsh route map and extractions'],
+    ...encounters.slice(0,4).map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the warehouse'])
+  ]);
+  for(const [slug,title,alt] of gallery) {
+    const frame=node('figure'), button=node('button',null,'enlarge'), img=picture('stills/'+slug,alt);
+    button.dataset.shot=slug;
+    button.setAttribute('aria-label','Enlarge '+title);
+    img.loading='lazy';
+    button.append(img,icon('expand'));
+    frame.append(button,node('figcaption',title));
+    $('#gallery').append(frame);
+  }
+  let shotIndex=0;
+  function slide(dir) {
+    shotIndex=wrap(shotIndex+dir,shots.length);
+    const [slug,title,alt]=shots[shotIndex];
+    $('#large-shot').src='media/stills/'+slug+'.webp';
+    $('#large-shot').alt=alt;
+    $('#shot-caption').textContent=title;
+    $('#shot-no').textContent=num(shotIndex+1)+' / '+num(shots.length);
+  }
+  paging('slide',slide);
+  all('[data-shot]').forEach(button=>button.onclick=()=>{
+    shotIndex=shots.findIndex(([slug])=>slug===button.dataset.shot);
+    slide(0);
+    show($('#viewer'));
+  });
+
+  // Compose the same tight atlas rectangles in the same order as IconAtlas::stack.
+  const {items,fits,sprites}=data;
+  const sprite=key=>picture('items/'+key.toLowerCase().replaceAll('.','--'));
+  const frames=Array.from(new Set(fits.map(row=>row[0])));
+  const slots=['Optic','Core','Wave','Chip','Light'];
+  let kit;
+  function drawKit() {
+    const [frame,sight,core,wave,chip,light,power,capacity,zoom,mass]=kit;
+    const base=items[frame].key, glass=items[chip]?.key==='Glass';
+    const keys=[base+(sight<0?'':'.body')];
+    if (sight>=0) keys.push(base+'.'+items[sight].key+(glass?'.Glass':''));
+    for(const module of [wave,core,chip,light])
+      if (module>=0 && items[module].key!=='Glass') keys.push(base+'.'+items[module].key);
+    const cuts=keys.map(k=>sprites[k]);
+    const left=Math.min(...cuts.map(c=>c[0])), top=Math.min(...cuts.map(c=>c[1]));
+    const width=Math.max(...cuts.map(c=>c[0]+c[2]))-left;
+    const height=Math.max(...cuts.map(c=>c[1]+c[3]))-top;
+    const stack=node('div');
+    stack.style.aspectRatio=width+' / '+height;
+    stack.style.width='min(85%, '+width*2.65+'px, '+(width/height*76)+'cqh)';
+    keys.forEach((key,i)=>{
+      const [x,y,w,h]=cuts[i], layer=sprite(key);
+      layer.style.left=(x-left)*100/width+'%';
+      layer.style.top=(y-top)*100/height+'%';
+      layer.style.width=w*100/width+'%';
+      layer.style.height=h*100/height+'%';
+      layer.draggable=false;
+      stack.append(layer);
+    });
+    $('#layers').replaceChildren(stack);
+    $('#layers').setAttribute('aria-label',kit.slice(0,6).filter(x=>x>=0).map(id=>items[id].name).join(', '));
+    $('#stats').replaceChildren(...[['Power',power],['Charge',capacity],['Zoom',zoom?zoom+'×':'1×'],['Weight',mass+' kg']].map(([label,value])=>{
+      const field=node('div');
+      field.append(node('span',label),String(value));
+      return field;
+    }));
+  }
+  function candidate(slot,id) {
+    return fits.find(row=>row.slice(0,6).every((part,i)=>part===(i===slot?id:kit[i])));
+  }
+  function reason(slot,id) {
+    const option=items[id]?.key;
+    if (option==='Oracle') return 'Only the Lumen accepts Oracle.';
+    if (option==='Glass' || (slot===1 && items[kit[4]]?.key==='Glass')) return 'Glass requires an optic. Remove Glass before clearing the optic slot.';
+    if (option==='Echo' || (slot===2 && items[kit[4]]?.key==='Echo')) return 'Echo requires Flux. Remove Echo before changing the core.';
+    return 'Hush and Flux cannot run together. Remove one to fit the other.';
+  }
+  function refresh(message) {
+    drawKit();
+    all('#sockets button').forEach(button=>{
+      const i=+button.dataset.slot, id=+button.dataset.part;
+      const ok=!!candidate(i,id);
+      press(button,kit[i]===id);
+      button.setAttribute('aria-disabled',String(!ok));
+      button.title=ok?(items[id]?.description||'Empty slot'):reason(i,id);
+    });
+    $('#constraint').textContent=message;
+  }
+  function chooseFrame(i) {
+    const rows=fits.filter(row=>row[0]===frames[i]);
+    kit=rows.find(row=>row.slice(1,6).every(id=>id===-1));
+    $('#sockets').replaceChildren();
+    slots.forEach((label,index)=>{
+      const slot=index+1;
+      const parts=items.filter(part=>part.slot===index && rows.some(row=>row[slot]===part.id));
+      if (!parts.length) return;
+      const socket=node('div',null,'socket');
+      socket.append(node('strong',label));
+      for (const id of [-1,...parts.map(p=>p.id)]) {
+        const button=control(items[id]?.name||'None',()=>{
+          const match=candidate(slot,id);
+          if (!match) { $('#constraint').textContent=reason(slot,id); return; }
+          kit=match;
+          refresh(id<0 ? label+' slot cleared.' : items[id].name+'  /  '+items[id].description);
+        });
+        button.dataset.part=id;
+        button.dataset.slot=slot;
+        button.setAttribute('aria-label',label+' · '+button.textContent);
+        socket.append(button);
+      }
+      $('#sockets').append(socket);
+    });
+    refresh(rows.length>2?'Fit a module to see how the frame changes. Dashed options need a different combination.':
+      'The Kite takes a single light. It fits in a holster.');
+  }
+  frames.forEach(id=>$('#frames').append(node('button',items[id].name)));
+  tabs('#frames',chooseFrame);
+  select('#frames',0);
+  chooseFrame(0);
+  $('#reset').onclick=()=>chooseFrame(frames.indexOf(kit[0]));
+
+  const colours=['#9cde98','#ff607e','#50dedb','#f6c260','#f779fe','#ebed90','#91aaf0','#c2a0fa','#f09260'];
+  const groups=Array.from(new Set(items.map(item=>item.group)));
+  groups.forEach(g=>$('#category').append(new Option(g,g)));
+  function details(item,index) {
+    select('#items',index);
+    const detail=$('#detail');
+    if(!item){detail.replaceChildren();return;}
+    detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
+      node('p',item.description),node('div',item.width+' × '+item.height+'   /   '+item.kg+' kg   /   Stack '+item.stack,'micro'),
+      node('p','Base value   '+item.price+' CR','item-tag'));
+    detail.scrollTop=0;
+  }
+  function catalogue() {
+    const group=$('#category').value, term=$('#query').value.trim().toLowerCase();
+    const results=items.filter(it=>(!group || group===it.group) &&
+       [it.group,it.description,it.name].join(' ').toLowerCase().includes(term));
+    const cards=results.map((item,i)=>{
+      const button=control('',()=>details(item,i));
+      button.style.setProperty('--colour',colours[groups.indexOf(item.group)]);
+      button.append(sprite(item.key),item.name);
+      return button;
+    });
+    $('#items').replaceChildren(...cards);
+    $('#items').scrollTop=0;
+    if(!cards.length) $('#items').append(node('p','No matches. Try another item or category.'));
+    details(results[0],0);
+  }
+  $('#open-loot').onclick=()=>{
+    $('#query').value='';
+    $('#category').value='';
+    catalogue();
+    show($('#loot'));
+    $('#query').focus({preventScroll:true});
+  };
+  $('#query').oninput=$('#category').onchange=catalogue;
+})();

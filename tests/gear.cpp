@@ -1,0 +1,902 @@
+#include "app.hpp"
+#include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <limits>
+
+using namespace dc;
+using Op = Action;
+using Z = Place;
+#define REQUIRE(expr) do { if (!(expr)) throw std::runtime_error(string(__func__) + " " + std::to_string(__LINE__) + " " + #expr); } while (false)
+constexpr Slot store{Z::Store}, autoPack{Z::Auto}, equip{Z::Equip}, groundBag{Z::Ground};
+Slot worn(int n) { return {Z::Wear,n}; }
+Slot cell(int n) { return {Z::Cell,n}; }
+Slot socket(int n) { return {Z::Mount,n}; }
+bool move(Game &g, Item k, Slot source, Slot target, bool turn = false, int id = 0) {
+    int context=g.a[id].hp>0 ? g.p[id].opened : -1;
+    return g.command(id,{Op::Move,k,context,source,target,uint8_t(turn)});
+}
+static string save(const Profile &u) {
+    std::ostringstream out(std::ios::binary);
+    REQUIRE(writeProfile(out,u));
+    return out.str();
+}
+static void catalogue() {
+    Bag stash{};
+    for (int i=0; i<Count; i++) {
+        Item k=Item(i);
+        auto size=footprint(k), turn=footprint(k,true);
+        REQUIRE(size.w>0 && size.h>0 && size.w==turn.h && size.h==turn.w);
+        REQUIRE(items[i].kg>0 && *items[i].name && *items[i].desc);
+        REQUIRE(stash.add(k,isStackable(k) || k==Cable ? 3 : 1));
+    }
+    REQUIRE(stash.arrange() && stash.validLayout());
+    int expected=0;
+    for(int i=0;i<Count;i++) expected+=isStackable(i) || i==Cable ? 3 : 1;
+    REQUIRE(stash.rows()<=storeRows && stash.slots()==expected);
+    for(int i=0;i<Count;i++){
+        Item k = Item(i);
+        REQUIRE(stash.places[k]);
+        auto size=footprint(k,stash.turned(k));
+        for(int y=0;y<size.h;y++)
+            for(int x=0;x<size.w;x++)
+                REQUIRE(stash.owner(stash.anchor(k)+x+y*storeWidth)==i);
+    }
+    REQUIRE(!stash.place(Lumen,storeSize-1,false));
+    REQUIRE(!stash.place(Motor,stash.anchor(Recording),false));
+    REQUIRE(!stash.place(Torch,-1,true));
+    REQUIRE(stash.place(Cable,storeSize-1-storeWidth,true));
+    REQUIRE(stash.owner(storeSize-1)==Cable);
+    REQUIRE(stash.take(Cable) && stash.turned(Cable));
+    REQUIRE(stash.take(Cable) && stash.take(Cable) && !stash.places[Cable]);
+}
+static void backpacks() {
+    Game g;
+    Profile &u=g.user[0];
+    u.stash.add(Circuit,26);
+    auto placeCircuit=[&](int i) {
+        return g.command(0,{Op::Move,Circuit,-1,store,cell(readyCount+i),0,1});
+    };
+    REQUIRE(move(g,Courier,worn(Backpack),store));
+    REQUIRE(!move(g,Circuit,store,autoPack) && g.problem==Problem::NeedPack);
+    REQUIRE(move(g,Stim,store,autoPack));
+    REQUIRE(u.gear.ready(Stim)==1);
+    REQUIRE(move(g,Courier,store,equip));
+    for(int i=0;i<12;i++) REQUIRE(placeCircuit(i));
+    REQUIRE(u.gear.cargo()==12 && !move(g,Circuit,store,cell(readyCount+12)));
+    REQUIRE(move(g,Survey,store,equip) && u.stash[Courier]==1);
+    for(int i=0;i<6;i++) REQUIRE(placeCircuit(u.gear.cargo()));
+    string full=save(u);
+    REQUIRE(!move(g,Courier,store,equip) && g.problem==Problem::TooSmall && full==save(u));
+    // Stowing the entire bag now keeps its own grid. Re-equipping it must
+    // restore all eighteen cargo items, even when their cells are identical.
+    REQUIRE(move(g,Survey,worn(Backpack),store));
+    REQUIRE(!u.gear.capacity() && u.stash[Circuit]==8);
+    auto stored = u.stored.get(Pockets::storeKey(Survey));
+    REQUIRE(stored && stored->used()==18 && u.valid());
+    REQUIRE(move(g,Survey,store,equip));
+    REQUIRE(u.gear.cargo()==18 && u.gear.count(Circuit)==18 && u.stored.empty());
+    u.stash.add(Hauler);
+    REQUIRE(move(g,Hauler,store,equip));
+    for(int i=0;i<6;i++) REQUIRE(placeCircuit(u.gear.cargo()));
+    REQUIRE(u.gear.valid() && u.gear.cargo()==24);
+    REQUIRE(g.command(0,{Op::Unload}) && u.stash[Circuit]==26 && !u.gear.cargo());
+    REQUIRE(placeCircuit(maxCargo-1));
+    REQUIRE(move(g,Courier,store,equip));
+    REQUIRE(u.gear.count(Circuit)==1 && u.gear.cells[readyCount]==Circuit && u.gear.valid());
+}
+static void rotation() {
+    Game g;
+    auto &u=g.user[0];
+    u.stash[Cable]=3;
+    u.stash[BlackBox]=1;
+    u.stash.arrange();
+    REQUIRE(move(g,Cable,store,{Z::Store,100},true));
+    REQUIRE(u.stash.owner(108)==Cable);
+    REQUIRE(!move(g,Cable,store,cell(readyCount+5)));
+    REQUIRE(move(g,Cable,store,cell(readyCount+5),true));
+    REQUIRE(u.gear.owner(readyCount+11)==readyCount+5 && u.gear.cargo()==2);
+    REQUIRE(!move(g,Cable,cell(readyCount+5),cell(readyCount+5)));
+    REQUIRE(move(g,Cable,cell(readyCount+5),cell(readyCount+3)));
+    REQUIRE(move(g,Cable,cell(readyCount+3),cell(readyCount+3),true));
+    REQUIRE(!move(g,BlackBox,store,cell(readyCount+1)));
+    REQUIRE(move(g,BlackBox,store,cell(readyCount)));
+    REQUIRE(u.gear.cargo()==8 && u.gear.valid());
+    REQUIRE(!move(g,BlackBox,cell(readyCount),cell(readyCount),true));
+    REQUIRE(!move(g,Trauma,store,cell(0)));
+    REQUIRE(move(g,Trauma,store,cell(7)));
+    REQUIRE(u.gear.owner(8)==7 && u.gear.ready(Trauma)==1);
+    REQUIRE(!move(g,Trauma,cell(7),cell(7),true));
+    REQUIRE(!move(g,Cell,cell(4),cell(8)));
+}
+static void packChanges() {
+    Game g;
+    auto &u=g.user[0];
+    auto &l=u.gear;
+    u.stash.add(Carapace);
+    u.stash.add(Hauler);
+    u.stash.add(Tape,7);
+    REQUIRE(u.stash.arrange());
+    // Both vests fit in the two-row Courier, but only sideways.
+    REQUIRE(move(g,Weave,store,equip));
+    REQUIRE(move(g,Carapace,store,cell(readyCount),true));
+    REQUIRE(move(g,Carapace,cell(readyCount),equip));
+    REQUIRE(l.wear(Body)==Carapace && l.cells[readyCount]==Weave && l.turned(readyCount));
+    REQUIRE(move(g,Carapace,worn(Body),store));
+    REQUIRE(move(g,Weave,cell(readyCount),store));
+    REQUIRE(move(g,Hauler,store,equip));
+    for (int i=0;i<packWidth;i++)
+        REQUIRE(g.command(0,{Op::Move,Tape,-1,store,cell(readyCount+i),0,1}));
+    REQUIRE(move(g,Tape,store,cell(readyCount+8)));
+    REQUIRE(move(g,Weave,store,cell(readyCount+6)));
+    REQUIRE(move(g,Carapace,store,cell(readyCount+9)));
+    // The first vest could be relocated onto the second vest's anchor, but
+    // seven tape cells leave insufficient space for both in the smaller bag.
+    string before=save(u);
+    REQUIRE(!move(g,Survey,store,equip) && g.problem==Problem::TooSmall);
+    REQUIRE(before==save(u));
+    REQUIRE(move(g,Tape,cell(readyCount+8),store));
+    REQUIRE(move(g,Survey,store,equip));
+    REQUIRE(l.cargo()==18 && l.count(Weave)==1 && l.count(Carapace)==1 && l.count(Tape)==6);
+    REQUIRE(l.turned(readyCount+6) && l.turned(readyCount+9) && u.valid());
+}
+static void issueWeight() {
+    Game g;
+    auto &u=g.user[0];
+    auto &l=u.gear;
+    u.stash={};
+    l={};
+    l.arms[Sling]=l.arms[Back]={Lumen,{Oracle,Reservoir,Surge,Glass,Torch}};
+    l.arms[Holster]={Kite,{None,None,None,None,Torch}};
+    l.worn={Visor,Carapace,Webbing,None};
+    l.helmetMod=NightGlass;
+    l.armourMod=Liner;
+    std::fill_n(l.cells.begin(),4,Water);
+    l.cells[4]=Ration;
+    REQUIRE(u.valid() && l.weight()+items[Satchel].kg>maxLoad);
+    string before=save(u);
+    REQUIRE(!u.canIssue(Satchel) && !g.command(0,{Op::Issue,Satchel}));
+    REQUIRE(before==save(u));
+    REQUIRE(move(g,Ration,cell(4),store));
+    REQUIRE(g.command(0,{Op::Issue,Satchel}) && u.valid());
+}
+static void limitAndFallback() {
+    Game g;
+    auto &u=g.user[0];
+    u.stash.add(Motor,5);
+    REQUIRE(move(g,Survey,store,equip));
+    REQUIRE(move(g,Carapace,store,equip)==false);
+    REQUIRE(move(g,Weave,store,equip));
+    for(int i=0;i<3;i++) REQUIRE(move(g,Motor,store,autoPack));
+    REQUIRE(u.gear.weight()>32 && u.gear.valid());
+    REQUIRE(u.stash.add(Carapace));
+    REQUIRE(move(g,Carapace,store,equip));
+    REQUIRE(!move(g,Shell,store,equip) && g.problem==Problem::Overweight && u.stash[Shell]==1);
+    REQUIRE(g.command(0,{Op::Deploy}));
+    REQUIRE(g.command(0,{Op::Abandon}));
+    REQUIRE(u.gear.contents().slots()==0);
+    REQUIRE(g.loot.back().bag[Carapace] && g.loot.back().bag[Motor]==3);
+    u.stash={};
+    REQUIRE(g.command(0,{Op::Issue,Kite}));
+    REQUIRE(g.command(0,{Op::Issue,Satchel}));
+    REQUIRE(!g.command(0,{Op::Issue,Kite}));
+    REQUIRE(!g.command(0,{Op::Issue,Satchel}));
+    REQUIRE(u.gear.active==Holster && u.gear.capacity()==6);
+    REQUIRE(move(g,Kite,worn(Holster),store));
+    REQUIRE(!g.command(0,{Op::Sell,Kite}) && !g.command(0,{Op::List,Kite,1}));
+}
+static void attachments() {
+    Game g;
+    auto &u=g.user[0];
+    REQUIRE(!move(g,NightGlass,store,equip));
+    REQUIRE(move(g,Shell,store,equip));
+    REQUIRE(move(g,Torch,store,worn(Head)));
+    REQUIRE(u.gear.helmetMod==Torch && u.gear.condition(Head)==100 && !u.gear.condition(Body));
+    REQUIRE(move(g,Shell,worn(Head),cell(readyCount)));
+    REQUIRE(u.gear.helmetMod==None && u.gear.count(Torch)==1 && u.gear.cargo()==5);
+    REQUIRE(move(g,Shell,cell(readyCount),worn(Head)));
+    REQUIRE(move(g,Weave,store,equip) && move(g,Liner,store,worn(Body)));
+    REQUIRE(u.gear.condition(Head)==100 && u.gear.condition(Body)==100);
+    REQUIRE(!move(g,Flux,store,worn(Head)));
+    REQUIRE(move(g,NightGlass,store,equip));
+    REQUIRE(move(g,Flux,store,autoPack));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    auto &b=g.p[0];
+    REQUIRE(b.gear.helmetMod==NightGlass);
+    REQUIRE(g.command(0,{Op::Light,1}) && g.command(0,{Op::Light,0}));
+    REQUIRE(b.vision && b.torch && (g.a[0].look&8));
+    int flux=int(std::find(b.gear.cells.begin(),b.gear.cells.end(),Flux)-b.gear.cells.begin());
+    REQUIRE(move(g,Flux,cell(flux),worn(Sling)));
+    REQUIRE(b.kit().has(Flux));
+    REQUIRE(move(g,NightGlass,socket(headMount),autoPack));
+    REQUIRE(!b.vision && !g.command(0,{Op::Light,1}));
+    REQUIRE(move(g,Torch,socket(mount(Sling,4)),worn(Head)));
+    REQUIRE(b.gear.helmetMod==Torch && b.torch);
+    REQUIRE(move(g,Torch,socket(headMount),autoPack));
+    REQUIRE(!b.torch && !g.command(0,{Op::Light}));
+    g.damage(0,50,6);
+    REQUIRE(std::abs(g.a[0].hp-62)<.01f); // Chest + insert only. Helmet has no contribution.
+    REQUIRE(b.gear.condition(Head)==100 && b.gear.condition(Body)<100);
+    REQUIRE(move(g,Weave,worn(Body),groundBag));
+    REQUIRE(g.loot.back().bag[Liner] && g.loot.back().bag[Weave] && b.gear.condition(Head)==100 && !b.gear.condition(Body));
+    REQUIRE(move(g,Weave,store,equip));
+    REQUIRE(move(g,Liner,store,worn(Body)));
+    REQUIRE(g.command(0,{Op::Abandon}));
+    const auto &body=g.loot.back();
+    REQUIRE(!body.bag[Flux] && body.bag[Torch]==2 && body.bag[NightGlass]);
+    REQUIRE(body.packs.kitAt(Pockets::storeKey(Lumen)).has(Flux));
+}
+static void armSlots() {
+    Game g;
+    auto &u=g.user[0];
+    REQUIRE(u.stash.add(Lumen));
+    REQUIRE(move(g,Kite,store,equip) && move(g,Vesper,store,equip));
+    REQUIRE(!move(g,Lumen,store,equip) && move(g,Lumen,store,autoPack));
+    REQUIRE(u.gear.cells[readyCount]==Lumen && move(g,Lumen,cell(readyCount),store));
+    REQUIRE(!move(g,Lumen,store,cell(pocketCount)));
+    REQUIRE(!move(g,Lumen,store,worn(Holster)));
+    REQUIRE(!move(g,Flux,store,worn(Holster)));
+    REQUIRE(move(g,Torch,store,worn(Holster)));
+    REQUIRE(move(g,Flux,store,worn(Back)));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    auto &b=g.p[0];
+    REQUIRE(b.kit().frame==Lumen && b.energy()==12);
+    g.pulse(0);
+    REQUIRE(b.energy()==11);
+    REQUIRE(g.command(0,{Op::Select,Back}) && b.kit().frame==Vesper && b.energy()==18);
+    REQUIRE(!g.command(0,{Op::Light}));
+    REQUIRE(g.command(0,{Op::Select,Holster}) && b.kit().frame==Kite && b.energy()==8);
+    REQUIRE(g.command(0,{Op::Light}) && b.torch);
+    REQUIRE(g.command(0,{Op::Select,Sling}) && b.energy()==11);
+    REQUIRE(move(g,Lumen,worn(Sling),worn(Back)));
+    REQUIRE(b.gear.active==Back && b.kit().frame==Lumen && b.energy()==11 && b.kit().has(Prism));
+    REQUIRE(g.command(0,{Op::Reload}));
+    REQUIRE(!g.command(0,{Op::Select,Sling}) && !move(g,Lumen,worn(Back),groundBag));
+    for(int i=0;i<100;i++) g.step();
+    REQUIRE(b.energy()==12 && b.reserve()==11);
+    REQUIRE(move(g,Lumen,worn(Back),groundBag));
+    const auto &drop=g.loot.back();
+    auto build=drop.packs.kitAt(Pockets::storeKey(Lumen));
+    REQUIRE(drop.bag[Lumen] && !drop.bag[Prism] && !drop.bag[Torch] && !drop.bag[LumenShard]);
+    REQUIRE(build.has(Prism) && build.has(Torch) && build.charge==12);
+    REQUIRE(b.gear.count(LumenShard)==11 && b.gear.active==Sling && !b.torch);
+    REQUIRE(g.command(0,{Op::Take,Lumen}));
+    REQUIRE(b.gear.arms[Back].charge==12 && b.gear.arms[Back].parts==build.parts);
+    REQUIRE(b.gear.count(LumenShard)==11 && drop.packs.empty() && !drop.bag.slots());
+}
+static void supplies() {
+    Game g;
+    auto &u=g.user[0];
+    REQUIRE(move(g,Trauma,store,cell(readyCount)));
+    REQUIRE(!g.command(0,{Op::Bind,Trauma,2,cell(readyCount)}));
+    REQUIRE(move(g,Trauma,cell(readyCount),cell(7)));
+    REQUIRE(g.command(0,{Op::Bind,Trauma,2,cell(7)}));
+    REQUIRE(g.command(0,{Op::Bind,Water,1,cell(2)}));
+    REQUIRE(!g.command(0,{Op::Bind,Patch,2,cell(-1)}));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    auto &b=g.p[0];
+    REQUIRE(!g.command(0,{Op::Quick,0}) && b.gear.ready(Bandage)==1);
+    REQUIRE(g.command(0,{Op::Quick,1}) && b.water==100);
+    REQUIRE(!g.command(0,{Op::Quick,1}));
+    g.damage(0,42,6);
+    REQUIRE(b.health.worst()==Bleed::Light && b.health.clock[1]==120);
+    for(int j=0;j<120;j++) g.step();
+    REQUIRE(g.a[0].hp==57);
+    REQUIRE(g.command(0,{Op::Quick,0}) && !b.health.bleeding() && g.a[0].hp==69);
+    REQUIRE(g.command(0,{Op::Quick,2}) && g.a[0].hp==100 && b.gear.owner(8)==-1);
+    REQUIRE(!g.command(0,{Op::Quick,2}));
+    b.gear.set(readyCount,Bandage);
+    g.damage(0,18,6);
+    REQUIRE(!g.command(0,{Op::Quick,0}) && b.gear.count(Bandage)==1);
+    REQUIRE(g.command(0,{Op::Use,Bandage,0,cell(readyCount)}) && g.a[0].hp==94);
+    b.stam=1; b.water=30;
+    b.gear.set(7,Stim);
+    b.gear.set(8,Salts);
+    REQUIRE(g.command(0,{Op::Use,Stim}) && b.stam==56);
+    REQUIRE(g.command(0,{Op::Use,Salts}) && b.stam==81 && b.water==55);
+    g.settle(0,true);
+    REQUIRE(u.gear.quick[2]==Trauma && u.gear.quick[1]==Water && !u.gear.count(Bandage));
+}
+static void nightRaid() {
+    Game g;
+    g.night=true;
+    REQUIRE(g.command(0,{Op::Deploy}));
+    auto &b=g.p[0];
+    REQUIRE(!g.lit(0));
+    REQUIRE(g.command(0,{Op::Light}) && g.lit(0));
+    REQUIRE(g.command(0,{Op::Light}) && !g.lit(0));
+    REQUIRE(g.command(0,{Op::Quick,5}) && g.lit(0));
+    REQUIRE(g.beacons[0].kind==Glowstick && g.beacons[0].until==7200);
+    REQUIRE(g.command(0,{Op::Quick,6}) && g.beacons[1].kind==Flare);
+    g.time=2699;
+    Snapshot s;
+    REQUIRE(decodeSnapshot(encodeSnapshot(g,0),s) && s.night && s.beacons[1].until==2700);
+    g.time=2700;
+    REQUIRE(decodeSnapshot(encodeSnapshot(g,0),s) && s.beacons[1].kind==None);
+    g.time=7200;
+    REQUIRE(!g.lit(0));
+    g.a[0].pos={-4,59};
+    g.a[0].yaw=0;
+    b.gear.set(5,Flare);
+    REQUIRE(g.command(0,{Op::Use,Flare}) && g.beacons[0].pos.z>57);
+    for (auto &light:g.beacons) light={g.a[0].pos,g.time+500,Glowstick};
+    b.gear.set(6,Glowstick);
+    REQUIRE(!g.command(0,{Op::Use,Glowstick}) && b.gear.count(Glowstick)==1);
+    g.reset();
+    REQUIRE(g.night && !g.beacons[0].until);
+}
+static void sharedLoot() {
+    Game g;
+    for(int id=0;id<2;id++){
+        REQUIRE(g.command(id,{Op::Deploy}));
+        g.a[id].pos=sites[28];
+        REQUIRE(g.command(id,{Op::Inspect,28}));
+    }
+    REQUIRE(move(g,Survey,store,equip));
+    REQUIRE(!move(g,Survey,store,equip,false,1));
+    REQUIRE(g.p[0].gear.capacity()==18 && g.loot[28].bag[Courier]==1);
+    REQUIRE(move(g,Cable,store,cell(readyCount+2),true));
+    Snapshot net;
+    auto encoded=encodeSnapshot(g,0);
+    REQUIRE(encoded.size<1100 && decodeSnapshot(encoded,net));
+    Game copy;
+    applySnapshot(net,copy,0);
+    REQUIRE(copy.p[0].gear.turned(readyCount+2) && copy.p[0].gear.owner(readyCount+8)==readyCount+2);
+    REQUIRE(copy.loot[28].bag.places==g.loot[28].bag.places && copy.loot[28].bag[Courier]);
+    REQUIRE(!g.command(0,{Op::Move,Torch,0,store,equip}));
+    g.a[0].pos=sites[0];
+    REQUIRE(!move(g,Torch,store,equip));
+    REQUIRE(!move(g,Cable,cell(readyCount+2),store));
+    REQUIRE(!g.command(0,{Op::All}));
+    REQUIRE(g.command(0,{Op::Close}));
+    REQUIRE(move(g,Cable,cell(readyCount+2),groundBag));
+    int bag=g.p[0].opened;
+    REQUIRE(bag>=int(sites.size()) && g.loot[bag].bag[Cable]);
+    REQUIRE(g.command(0,{Op::Take,Cable}));
+    REQUIRE(!g.command(0,{Op::Take,Cable}));
+    g.settle(0,true);
+    REQUIRE(g.user[0].stash[Cable]==1 && g.user[0].gear.capacity()==18);
+    REQUIRE(g.user[0].gear.cargo()==0 && g.p[0].recovered==1);
+}
+static void delayedLoot() {
+    for (bool extracted : {false,true}) {
+        Game g;
+        auto &u=g.user[0];
+        REQUIRE(u.stash.place(Water,storeSize-1,false));
+        REQUIRE(g.command(0,{Op::Deploy}));
+        g.a[0].pos=world(g.bits).sites[28];
+        REQUIRE(g.command(0,{Op::Inspect,28}));
+        REQUIRE(!g.command(0,{Op::Sort,0,-1}));
+        REQUIRE(g.command(0,{Op::Sort,0,28}));
+        g.settle(0,extracted);
+        string before=save(u);
+        Command request{Op::Move,Water,28,store,autoPack};
+        REQUIRE(!g.transfer(0,request,true));
+        REQUIRE(!g.command(0,request) && g.problem==Problem::OutOfReach);
+        REQUIRE(!g.command(0,{Op::Sort,0,28}) && g.problem==Problem::OutOfReach);
+        REQUIRE(before==save(u));
+        REQUIRE(g.command(0,{Op::Sort,0,-1}) && u.stash.anchor(Water)!=storeSize-1);
+    }
+}
+static void corpseBudget() {
+    Game g;
+    REQUIRE(g.command(1,{Op::Deploy}));
+    REQUIRE(g.command(0,{Op::Deploy}) && g.command(0,{Op::Abandon}));
+    size_t first=g.loot.size();
+    REQUIRE(g.command(0,{Op::Deploy}) && g.command(0,{Op::Abandon}));
+    REQUIRE(g.loot.size()==first);
+    g.user[0].stash={};
+    for (int i=0;i<lootLimit;i++) {
+        REQUIRE(g.command(0,{Op::Issue,Satchel}));
+        if (!g.command(0,{Op::Deploy})) break;
+        REQUIRE(g.command(0,{Op::Abandon}) && g.loot.back().bag[Satchel]==1);
+    }
+    REQUIRE(g.problem==Problem::Limit && g.user[0].gear.wear(Backpack)==Satchel);
+    REQUIRE(g.loot.size()+actors-clients+1==lootLimit);
+    for (int i=clients;i<actors;i++) g.damage(i,1000,1);
+    REQUIRE(g.loot.size()==lootLimit-1);
+    g.a[1].pos=g.loot.back().pos;
+    REQUIRE(g.command(1,{Op::Inspect,lootLimit-2}));
+    Snapshot s;
+    REQUIRE(decodeSnapshot(encodeSnapshot(g,1),s) && s.inspected.slots()>0);
+    REQUIRE(g.command(1,{Op::Abandon}) && g.loot.size()==lootLimit);
+    REQUIRE(decodeSnapshot(encodeSnapshot(g,1),s) && s.count==lootLimit);
+    REQUIRE(g.command(0,{Op::Deploy}) && g.loot.size()==world(g.bits).sites.size());
+}
+static void takeAll() {
+    Game g;
+    REQUIRE(g.command(0,{Op::Accept,0,0}));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    auto &b=g.p[0];
+    for(int i=0; i<11;i++) b.gear.set(readyCount+i,Tape);
+    g.a[0].pos=sites[0];
+    REQUIRE(g.command(0,{Op::Inspect,0}));
+    auto &bag=g.loot[0].bag;
+    bag={};
+    bag[Recording]=bag[Motor]=bag[Circuit]=1;
+    bag.arrange();
+    REQUIRE(g.command(0,{Op::All}));
+    REQUIRE(b.gear.count(Recording)==1 && b.gear.cargo()==12 && bag[Motor] && bag[Circuit]);
+    REQUIRE(!g.command(0,{Op::All}));
+    REQUIRE(g.haunt.choirAt==1);
+    g.settle(0,true);
+    REQUIRE(g.command(0,{Op::Deliver,0,0}));
+    REQUIRE(g.user[0].cash==340 && g.user[0].stash[Tape]==11);
+}
+static void profiles() {
+    Game g;
+    auto &u=g.user[0];
+    u.stash[Cable]=2;
+    u.stash.arrange();
+    REQUIRE(move(g,Cable,store,cell(readyCount+1),true));
+    REQUIRE(move(g,Cable,store,{Z::Store,140},true));
+    REQUIRE(move(g,Shell,store,equip) && move(g,NightGlass,store,equip));
+    REQUIRE(g.command(0,{Op::Bind,Bandage,6,cell(0)}));
+    string bytes=save(u);
+    Profile loaded;
+    std::istringstream src(bytes);
+    REQUIRE(readProfile(src,loaded));
+    REQUIRE(save(loaded)==bytes && loaded.gear.helmetMod==NightGlass);
+    REQUIRE(loaded.gear.turned(readyCount+1) && loaded.gear.quick[6]==Bandage);
+    for(size_t i=0;i<bytes.size();i++){
+        std::istringstream cut(bytes.substr(0,i));
+        REQUIRE(!readProfile(cut,loaded) && save(loaded)==bytes);
+        string damaged=bytes;
+        damaged[i]^=1;
+        std::istringstream bad(damaged);
+        REQUIRE(!readProfile(bad,loaded) && save(loaded)==bytes);
+    }
+}
+static void freshProfile() {
+    App app(1986);
+    const auto dir=std::filesystem::current_path()/
+        ("runner-"+std::to_string(std::random_device{}()));
+    REQUIRE(std::filesystem::create_directory(dir));
+    const auto file=(dir/"profile.bin").string();
+    const auto preferences=(dir/"preferences.ini").string();
+    std::ofstream(preferences)<<"effects=61\n";
+    auto read=[&](const string &name) {
+        std::ifstream stream(name,std::ios::binary);
+        return string(std::istreambuf_iterator<char>(stream),{});
+    };
+    auto &p=app.user();
+    p.cash=10100;
+    p.runs=112;
+    p.accepted=3;
+    p.stash.add(Amber,10);
+    auto old=save(p);
+    old.replace(0,4,"TEST"); // a different development revision
+    std::ofstream(file,std::ios::binary)<<old;
+    app.loadProfile(file);
+    const auto fresh=save(Profile{});
+    REQUIRE(read(file)==fresh && save(p)==fresh);
+    REQUIRE(p.cash==200 && !p.runs && !p.accepted && p.stash[Amber]==0);
+    REQUIRE(app.dispatch({Op::Buy,LumenShard}));
+    REQUIRE(p.cash==164 && p.stash[LumenShard]==48);
+    auto bought=save(p);
+    p={};
+    app.loadProfile(file);
+    REQUIRE(save(p)==bought && read(file)==bought);
+
+    // Exercise the actual disk checkpoints, including the interval where kit
+    // belongs to a live raid and can't be restored by quitting the process.
+    auto disk=[&] {
+        Profile q;
+        std::ifstream in(file,std::ios::binary);
+        REQUIRE(readProfile(in,q) && q.valid());
+        return q;
+    };
+    auto &g=app.game;
+    auto inner=Slot{Z::CarriedBag,0,Pockets::cellKey(readyCount)};
+    REQUIRE(app.dispatch({Op::Accept,0,jobs[0].vendor}));
+    REQUIRE(app.dispatch({Op::Move,Survey,-1,store,cell(readyCount),1}));
+    REQUIRE(app.dispatch({Op::Move,LumenShard,-1,store,inner,0,7}));
+    auto prepared=disk();
+    REQUIRE(prepared.packed.get(inner.bag) && prepared.packed.get(inner.bag)->units(0)==7);
+    REQUIRE(prepared.stash[LumenShard]==41);
+    REQUIRE(app.dispatch({Op::Deploy}));
+    app.update(0);
+    REQUIRE(app.alive && app.page==Raid && app.pack().energy()==12);
+    auto inFlight=disk();
+    REQUIRE(inFlight.runs==1 && inFlight.accepted==1 && inFlight.stash[LumenShard]==41);
+    REQUIRE(!inFlight.gear.contents().slots() && inFlight.packed.empty() && !inFlight.stash[Survey]);
+    for(int id=clients;id<actors;id++) g.a[id].hp=0;
+    app.me().pos=world(g.bits).sites[jobs[0].site];
+    REQUIRE(app.dispatch({Op::Inspect,jobs[0].site}));
+    REQUIRE(app.dispatch({Op::Move,Recording,jobs[0].site,store,{Z::CarriedBag,1,inner.bag}}));
+    auto &site=g.loot[jobs[0].site];
+    REQUIRE(site.bag.putStack(LumenShard,9,storeSize-1));
+    REQUIRE(app.dispatch({Op::Move,LumenShard,jobs[0].site,
+        {Z::Store,LumenShard,storeSize},inner,0,5}));
+    REQUIRE(site.bag.unitsAt(storeSize-1)==4 && g.carried[0].get(inner.bag)->units(0)==12);
+    app.save();
+    REQUIRE(read(file)==save(inFlight));
+    for(int i=0;i<4;i++) if(app.pack().exits&(1<<i)) app.me().pos=world(g.bits).exits[i];
+    for(int i=0;i<245 && app.alive;i++) app.update(tick);
+    REQUIRE(!app.alive && app.page==Base && app.pack().result==1);
+    REQUIRE(disk().secured==1 && !disk().accepted && save(disk())==save(p));
+    p={};
+    app.loadProfile(file);
+    auto returned=p.stored.get(Pockets::storeKey(Survey));
+    REQUIRE(returned && returned->units(0)==12 && returned->cells[0]==LumenShard && !returned->units(1));
+    REQUIRE(p.stash[LumenShard]==41 && p.gear.count(LumenShard)==12 && p.gear.arms[Sling].charge==12);
+    REQUIRE(app.dispatch({Op::Deliver,0,jobs[0].vendor}));
+    REQUIRE(!app.dispatch({Op::Deliver,0,jobs[0].vendor}));
+    REQUIRE(disk().done==1 && disk().cash==304);
+    REQUIRE(app.dispatch({Op::Deploy}));
+    app.update(0);
+    REQUIRE(app.dispatch({Op::Abandon}));
+    app.update(0);
+    REQUIRE(!app.alive && disk().runs==2 && disk().done==1 && disk().cash==304);
+    auto afterLoss=disk();
+    auto safe=afterLoss.stored.get(Pockets::storeKey(Survey));
+    REQUIRE(!afterLoss.gear.contents().slots() && safe && safe->units(0)==12);
+    REQUIRE(afterLoss.stash[LumenShard]==41 && save(p)==read(file));
+    REQUIRE(read(preferences)=="effects=61\n");
+    REQUIRE(!std::filesystem::exists(file+".tmp"));
+    std::filesystem::remove(file);
+    std::filesystem::remove(preferences);
+    std::filesystem::remove(dir);
+}
+struct Controls {
+    App &app;
+    void key(SDL_Scancode k, SDL_Keymod mod=SDL_KMOD_NONE, bool down=true) {
+        SDL_Event e{};
+        e.type=down?SDL_EVENT_KEY_DOWN:SDL_EVENT_KEY_UP;
+        e.key.scancode=k;
+        e.key.mod=mod;
+        app.event(e);
+    }
+    void point(Bounds b, uint32_t action=SDL_EVENT_MOUSE_MOTION, uint8_t button=SDL_BUTTON_LEFT) {
+        SDL_Event e{};
+        e.type=action;
+        float x=b.x+b.w/2, y=b.y+b.h/2;
+        if (action==SDL_EVENT_MOUSE_MOTION) {e.motion.x=x;e.motion.y=y;}
+        else {e.button.x=x;e.button.y=y;e.button.button=button;}
+        app.event(e);
+    }
+    void click(Bounds b,SDL_Keymod mods=SDL_KMOD_NONE){
+        if(mods) key(SDL_SCANCODE_LCTRL,mods);
+        point(b,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        point(b,SDL_EVENT_MOUSE_BUTTON_UP);
+        if(mods)key(SDL_SCANCODE_LCTRL,SDL_KMOD_NONE,false);
+    }
+    void drag(Bounds from, Bounds to, bool rotate=false) {
+        point(from,SDL_EVENT_MOUSE_BUTTON_DOWN);
+        if (rotate) key(SDL_SCANCODE_R);
+        point(to);
+        REQUIRE(app.inv.dragging);
+        point(to,SDL_EVENT_MOUSE_BUTTON_UP);
+        REQUIRE(!app.inv.dragging);
+    }
+};
+static void inputPath(){
+    App app(1986);
+    Controls input{app};
+    InventoryLayout l(app.ui.w);
+    auto &u=app.user();
+    u.stash[Cable]=1;
+    u.stash.arrange();
+    input.key(SDL_SCANCODE_TAB);
+    REQUIRE(app.page==Pack);
+    input.key(SDL_SCANCODE_F);
+    REQUIRE(app.page==Pack);
+    auto stash=[&](Item k){
+        auto r=l.storage(u.stash.anchor(k),0);
+        REQUIRE(r.y<461 && r.y>=118);
+        return r;
+    };
+    input.click(stash(Shell),SDL_KMOD_LALT);
+    REQUIRE(u.gear.wear(Head)==Shell);
+    input.drag(stash(Torch),l.wear(Head));
+    REQUIRE(u.gear.helmetMod==Torch);
+    input.click(stash(Vesper),SDL_KMOD_LALT);
+    input.click(stash(Kite),SDL_KMOD_LALT);
+    REQUIRE(u.gear.wear(Back)==Vesper && u.gear.wear(Holster)==Kite);
+    input.click(stash(Stim),SDL_KMOD_LCTRL);
+    REQUIRE(u.gear.cells[7]==Stim);
+    input.drag(l.carried(7),l.key(9));
+    REQUIRE(u.gear.quick[6]==Stim);
+    input.point(l.carried(7));
+    input.key(SDL_SCANCODE_8);
+    REQUIRE(u.gear.quick[4]==Stim && u.gear.quick[6]==None);
+    input.drag(stash(Cable),l.carried(readyCount),!u.stash.turned(Cable));
+    REQUIRE(u.gear.turned(readyCount) && u.gear.cells[readyCount]==Cable);
+    input.drag(l.carried(readyCount+6),l.carried(readyCount+8));
+    REQUIRE(u.gear.turned(readyCount+2) && u.gear.cells[readyCount+2]==Cable);
+    input.point(l.carried(readyCount+2));
+    input.key(SDL_SCANCODE_R);
+    REQUIRE(!u.gear.turned(readyCount+2));
+    input.click(l.carried(readyCount+3),SDL_KMOD_LCTRL);
+    REQUIRE(u.stash[Cable]==1 && !u.gear.count(Cable));
+    input.drag(stash(Flux),l.wear(Back));
+    REQUIRE(u.gear.arms[Back].has(Flux));
+    input.click(l.wear(Back));
+    REQUIRE(u.gear.active==Back);
+    input.key(SDL_SCANCODE_TAB);
+    REQUIRE(app.page==Base);
+    input.key(SDL_SCANCODE_RETURN);
+    REQUIRE(!app.alive && app.page==Map);
+    input.key(SDL_SCANCODE_RETURN);
+    app.update(.016f);
+    REQUIRE(app.alive && app.page==Raid && app.pack().kit().frame==Vesper);
+    input.key(SDL_SCANCODE_1); REQUIRE(app.pack().kit().frame==Kite);
+    input.key(SDL_SCANCODE_2); REQUIRE(app.pack().kit().frame==Lumen);
+    input.key(SDL_SCANCODE_3); REQUIRE(app.pack().kit().frame==Vesper);
+    input.key(SDL_SCANCODE_L); REQUIRE(app.pack().torch);
+    app.pack().stam=30;
+    input.key(SDL_SCANCODE_8);
+    REQUIRE(app.pack().stam==85 && !app.pack().gear.count(Stim));
+    app.me().pos=sites[28];
+    input.key(SDL_SCANCODE_F);
+    REQUIRE(app.page==Pack && app.pack().opened==28);
+    auto &bag=app.game.loot[28].bag;
+    input.click(l.storage(bag.anchor(Survey),0),SDL_KMOD_LALT);
+    REQUIRE(app.pack().gear.capacity()==18 && bag[Courier]==1);
+    input.click(l.storage(bag.anchor(Cable),0),SDL_KMOD_LCTRL);
+    REQUIRE(!bag[Cable] && app.pack().gear.count(Cable)==1);
+    input.point(l.carried(readyCount));
+    input.key(SDL_SCANCODE_BACKSPACE);
+    REQUIRE(app.game.loot.back().type==2 && app.game.loot.back().bag[Cable]==1);
+    REQUIRE(!app.pack().gear.count(Cable));
+    input.key(SDL_SCANCODE_TAB);
+    REQUIRE(app.page==Raid && app.pack().opened<0);
+}
+static void bagModal() {
+    App app(1986);
+    Controls input{app};
+    InventoryLayout l(app.ui.w);
+    auto &u = app.user();
+    u.stash.add(Survey,2);
+    u.stash.add(Cable);
+    u.stash.arrange(true);
+    app.show(Pack);
+    auto at=[&](Item k,int copy=0) {
+        int a=u.stash.anchor(k,copy);
+        REQUIRE(a>=0);
+        app.scroll=std::max(0,a/storeWidth-1);
+        return l.storage(a,app.scroll);
+    };
+    input.point(at(Survey),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    REQUIRE(app.bagTrail.size()==1 && app.bagTrail.back().type==Survey);
+    input.key(SDL_SCANCODE_RIGHT);
+    REQUIRE(app.selectedCopy(Survey)==1);
+    input.key(SDL_SCANCODE_LEFT);
+    REQUIRE(app.selectedCopy(Survey)==0);
+    input.drag(at(Survey),l.pocket(0));
+    REQUIRE(u.stash[Survey]==3 && u.valid()); // cannot put the open bag in itself
+    input.drag(at(Survey,1),l.pocket(0));
+    REQUIRE(u.stash[Survey]==2 && u.valid());
+    auto root = Pockets::storeKey(Survey);
+    auto grid = u.stored.get(root);
+    REQUIRE(grid && grid->cells[0]==Survey);
+    uint32_t inside = grid->children[0];
+    SDL_Event e{};
+    e.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+    e.button.x=l.pocket(6).x+5;
+    e.button.y=l.pocket(6).y+5;
+    e.button.button=SDL_BUTTON_LEFT;
+    e.button.clicks=2;
+    app.event(e);
+    REQUIRE(app.bagTrail.size()==2 && app.bagTrail.back().grid.bag==inside);
+    input.drag(at(Cable),l.pocket(5),!u.stash.turned(Cable));
+    REQUIRE(u.stored.get(inside)->turned(5) && u.stored.get(inside)->owner(11)==5);
+    input.drag(l.pocket(11),l.carried(readyCount+6));
+    REQUIRE(u.gear.cells[readyCount]==Cable && u.gear.turned(readyCount));
+    input.drag(l.carried(readyCount),l.pocket(0),true);
+    REQUIRE(u.stored.get(inside)->cells[0]==Cable && !u.stored.get(inside)->turned(0));
+    input.click(l.pocket(1),SDL_KMOD_LCTRL);
+    REQUIRE(u.stash[Cable]==1 && !u.stored.get(inside)->used());
+    input.key(SDL_SCANCODE_ESCAPE);
+    REQUIRE(app.page==Pack && app.bagTrail.size()==1);
+    input.drag(at(Cable),l.pocket(1));
+    REQUIRE(u.stored.get(inside)->cells[0]==Cable);
+    int dst=storeSize-storeWidth*3;
+    app.scroll=storeRows-7;
+    input.drag(l.pocket(0),l.storage(dst,app.scroll));
+    REQUIRE(u.stash[Survey]==3 && u.valid());
+    input.key(SDL_SCANCODE_ESCAPE);
+    REQUIRE(app.page==Pack && app.bagTrail.empty());
+    input.point(l.wear(Backpack),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    REQUIRE(app.bagTrail.size()==1);
+    input.drag(at(Patch),l.pocket(3));
+    REQUIRE(u.gear.cells[readyCount+3]==Patch);
+    input.click(l.pocket(3),SDL_KMOD_LCTRL);
+    REQUIRE(u.stash[Patch]==1);
+    input.key(SDL_SCANCODE_TAB);
+    REQUIRE(app.page==Base && app.bagTrail.empty());
+}
+static void fittedControls() {
+    App app(1986);
+    Controls input{app};
+    InventoryLayout l(app.ui.w);
+    auto &u=app.user();
+    u.stash={};
+    u.gear.arms[Sling].charge=6;
+    u.gear.arms[Back]={Lumen,{Oracle,Reservoir,Hush,Glass,None},17};
+    u.gear.worn[Backpack-Head]=Hauler;
+    auto first=Slot{Z::Store,Lumen,0},second=Slot{Z::Store,Lumen,1};
+    app.show(Pack);
+    input.click(l.wear(Sling),SDL_KMOD_LCTRL);
+    input.drag(l.wear(Back),l.storage(4,0));
+    REQUIRE(app.itemKit(first).has(Torch) && app.itemKit(second).has(Oracle));
+    REQUIRE(app.itemKit(first).charge==6 && app.itemKit(second).charge==17);
+    // Pick up from a continuation square and rotate the whole assembly.
+    input.drag(l.storage(4+storeWidth+2,0),l.carried(readyCount+2*packWidth+1),true);
+    REQUIRE(u.gear.turned(readyCount) && app.itemKit(cell(readyCount)).has(Glass));
+    input.click(l.carried(readyCount+3*packWidth),SDL_KMOD_LALT);
+    REQUIRE(u.gear.arms[Sling].charge==17 && u.gear.arms[Sling].has(Hush));
+    input.drag(l.storage(u.stash.anchor(Lumen),0),l.wear(Sling));
+    REQUIRE(u.gear.arms[Sling].charge==6 && app.itemKit(first).charge==17);
+    input.click(l.wear(Sling),SDL_KMOD_LCTRL);
+    REQUIRE(u.stash[Lumen]==2 && u.valid());
+    // The exchange arrows select a physical build and the selected copy
+    // moves to escrow. Empty slots, parts and charges remain distinguishable.
+    app.show(Market);
+    auto marketClick=[&](int x) {
+        app.mx=x;
+        app.my=180;
+        app.click=true;
+        app.market();
+        REQUIRE(!app.click);
+    };
+    marketClick(int(app.ui.w)-215);
+    REQUIRE(app.listingCopy[Lumen-Shell]==1);
+    marketClick(int(app.ui.w)-124);
+    REQUIRE(app.game.orders.size()==1 && app.game.orders[0].kit.charge==6);
+    REQUIRE(app.itemKit(first).charge==17);
+    REQUIRE(app.dispatch({Op::Cancel,app.game.orders[0].id}));
+    app.show(Pack);
+    input.click(l.storage(u.stash.anchor(Lumen,1),0),SDL_KMOD_LALT);
+    REQUIRE(u.gear.arms[Sling].charge==6 && app.itemKit(first).charge==17);
+    REQUIRE(app.dispatch({Op::Deploy}));
+    app.update(0);
+    app.show(Pack);
+    const auto charge=app.pack().energy();
+    input.click(l.wear(Sling),SDL_KMOD_LCTRL);
+    REQUIRE(!app.store() && app.itemKit(cell(readyCount)).has(Torch));
+    REQUIRE(app.itemKit(cell(readyCount)).charge==charge && app.pack().gear.wear(Sling)==None);
+    input.click(l.carried(readyCount),SDL_KMOD_LCTRL);
+    REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge);
+    input.point(l.wear(Sling));
+    input.key(SDL_SCANCODE_DELETE);
+    REQUIRE(app.store() && app.itemKit(first).has(Prism) && app.itemKit(first).charge==charge);
+    input.drag(l.storage(app.store()->anchor(Lumen),0),l.carried(readyCount));
+    REQUIRE(app.itemKit(cell(readyCount)).has(Torch));
+    input.click(l.carried(readyCount),SDL_KMOD_LCTRL);
+    REQUIRE(app.itemKit(first).has(Prism));
+    input.click(l.storage(app.store()->anchor(Lumen),0),SDL_KMOD_LALT);
+    REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge && !app.store()->slots());
+}
+static void tradingControls() {
+    App app(1986);
+    Controls input{app};
+    InventoryLayout layout(app.ui.w);
+    auto &u=app.user();
+    u.stash={};
+    u.stash[Satchel]=u.stash[Salts]=u.stash[Kite]=1;
+    u.stash[Survey]=2;
+    REQUIRE(u.stash.arrange());
+    auto loaded=Pockets::storeKey(Survey);
+    REQUIRE(move(app.game,Salts,store,{Z::StoredBag,0,loaded}));
+    auto intact=[&] {
+        auto grid=u.stored.get(loaded);
+        REQUIRE(grid && grid->cells[0]==Salts && u.valid());
+    };
+    app.show(Pack);
+    app.openBag({Z::Store,Survey,0});
+    auto sell=[&] {
+        input.click(layout.storage(u.stash.anchor(Survey,app.selectedCopy(Survey)),0));
+        app.mx=int(layout.end)-50;
+        app.my=541;
+        app.click=true;
+        app.inventory();
+        return !app.click;
+    };
+    int before=u.cash, offer=app.game.resale(Survey);
+    REQUIRE(!sell() && u.cash==before && u.stash[Survey]==2);
+    input.key(SDL_SCANCODE_RIGHT);
+    REQUIRE(sell() && u.cash==before+offer && u.stash[Survey]==1);
+    intact();
+
+    // Render exchange controls against local state for synchronous dispatch.
+    app.show(Market);
+    auto list=[&](int row) {
+        app.mx=int(app.ui.w)-132;
+        app.my=180+row*41;
+        app.click=true;
+        app.market();
+        return !app.click;
+    };
+    REQUIRE(!list(0) && !list(1) && !list(2)); // Satchel, loaded Survey, Kite
+    REQUIRE(app.game.orders.empty());
+    REQUIRE(u.stash.add(Survey) && list(1));
+    REQUIRE(app.game.orders.size()==1 && app.game.orders.front().item==Survey && u.stash[Survey]==1);
+    intact();
+}
+static void conservation(){
+    Game g;
+    auto &u=g.user[0];
+    for(int i=0;i<Count;i++) u.stash[i]=isStackable(i) ? 4 : 2;
+    REQUIRE(u.stash.arrange(true));
+    auto totals=[&]{
+        Bag counts=u.gear.contents();
+        for(int i=0;i<Count;i++) counts[i]+=u.stash[i];
+        auto addKits=[&](const KitIndex &index) {
+            for (const auto &[key,kit]:index.kits) {
+                for (Item part:kit.parts) if (part!=None) counts[part]++;
+                counts[ammoFor(kit.frame)]+=kit.charge;
+            }
+        };
+        for (const auto *tree : {&u.stored,&u.packed}) {
+            addKits(*tree);
+            for (const auto &node : tree->nodes) {
+                addKits(node.second);
+                for (int i=0;i<node.second.capacity();i++)
+                    if (auto k=node.second.cells[i]; k!=None) counts[k]+=node.second.units(i);
+            }
+        }
+        return counts;
+    };
+    const auto baseline=totals();
+    std::mt19937 rng(2026);
+    auto random=[&](int n){return int(rng()%n);};
+    int commits=0;
+    for(int test=0;test<9000;test++){
+        std::vector<Slot> available;
+        for(int i=0;i<cellCount;i++) if(u.gear.cells[i]!=None) available.push_back(cell(i));
+        for(int i=0;i<WearCount;i++) if(u.gear.wear(i)!=None) available.push_back(worn(i));
+        for(int i=0;i<=chestMount;i++) if(u.gear.at(socket(i))!=None) available.push_back(socket(i));
+        Slot from=available.empty() || random(2) ? store : available[random(int(available.size()))];
+        Item k=from.place==Z::Store ? Item(random(Count)) : u.gear.at(from);
+        Slot dests[]={autoPack,equip,store,cell(random(cellCount)),worn(random(WearCount)),
+                      socket(random(chestMount+1)),{Z::Store,random(storeSize)},cell(random(cellCount))};
+        Slot to=dests[random(8)];
+        if (test%5==0 && from.place!=Z::Store)to=store;
+        string prev=save(u);
+        Command c{Op::Move,k,-1,from,to,uint8_t(random(2))};
+        bool preview=g.transfer(0,c,true);
+        REQUIRE(prev==save(u));
+        bool valid=g.command(0,c);
+        REQUIRE(valid==preview && u.valid());
+        if(!valid) REQUIRE(prev==save(u));
+        else commits++;
+        Bag now=totals();
+        REQUIRE(std::equal(now.begin(),now.end(),baseline.begin()));
+    }
+    REQUIRE(commits>1000);
+    std::cout<<commits<<" valid transfers in 9000 attempts, all items conserved\n";
+}
+static void invalidInput(){
+    Game g;
+    auto previous=save(g.user[0]);
+    for(int n : {-999,-1,999,2147483647}){
+        REQUIRE(!move(g,Shell,store,cell(n)));
+        REQUIRE(!move(g,Torch,store,socket(n)));
+        REQUIRE(!move(g,Torch,store,worn(n)));
+        REQUIRE(!move(g,Shell,worn(n),store));
+        REQUIRE(!g.command(0,{Op::Quick,n}));
+        REQUIRE(!g.command(0,{Op::Select,n}));
+        REQUIRE(!g.command(0,{Op::Bind,Water,n,cell(2)}));
+    }
+    REQUIRE(!g.command(0,{Op::Move,None,-1,store,equip}));
+    REQUIRE(!g.command(0,{Op::Move,Water,-1,store,cell(5),3}));
+    REQUIRE(!g.command(0,{Op::Move,Torch,-1,store,{Z::Ground}}));
+    REQUIRE(!g.command(0,{Op::Move,Water,-1,{Z::Quick,2},store}));
+    REQUIRE(!g.command(0,{Op::Move,Cable,-1,{Z::Invalid},store}));
+    REQUIRE(previous==save(g.user[0]));
+}
+int main() {
+    try {
+        int n=0;
+        for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
+                      armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,takeAll,profiles,freshProfile,
+                      inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
+            f();
+            n++;
+        }
+        std::cout<<n<<" gear and UI test groups passed\n";
+    } catch(std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}
+}

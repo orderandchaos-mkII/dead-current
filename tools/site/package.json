@@ -1,0 +1,11 @@
+{
+  "name": "dead-current-site-checks",
+  "private": true,
+  "description": "Opt-in browser checks for the static site and solo game.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1"
+  }
+}

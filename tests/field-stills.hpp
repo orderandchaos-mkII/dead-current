@@ -1,0 +1,94 @@
+#pragma once
+#include "stills.hpp"
+
+namespace dc {
+// Render real states with controlled positioning and time so lighting,
+// condition, mission clues and the two pickup states are easy to compare.
+inline void fieldStills(App &app,const string &out) {
+    auto require=[](bool ok,string where) { if (!ok) throw std::runtime_error("Field capture "+where); };
+    auto frame=[&](const string &name) {
+        app.message=0;
+        app.scene.render(app.game,0,app.v,1600,900);
+        app.draw();
+        if (glGetError()!=GL_NO_ERROR) throw std::runtime_error("Rendering "+name);
+        Sheet shot(1600,900);
+        shot.take(0,0,1600,900);
+        shot.save(out+name);
+    };
+    using P=Place;
+    auto &g=app.game;
+    auto &u=app.user();
+    app.v.time=21.83f;app.v.quality=2;app.v.ink=1;
+    app.show(Pack);
+    u.stash.add(Weave,2);
+    u.stored.setLoss(Pockets::storeKey(Weave,1),67);
+    u.stored.setLoss(Pockets::storeKey(Weave,2),100);
+    u.stash.arrange();
+    auto take=[&](Item k,Slot to) {
+        require(app.moveItem(k,{P::Store,k},to),items[k].name);
+    };
+    take(Shell,{P::Equip});
+    take(Weave,{P::Equip});
+    take(Liner,{P::Equip});
+    take(Antiserum,{P::Cell,7});
+    take(Trauma,{P::Cell,readyCount});
+    app.inv.selected=Weave;
+    app.inv.chosen={P::Store,Weave,1};
+    app.scroll=std::max(0,u.stash.anchor(Weave)/storeWidth-2);
+    frame("armour-stash");
+    require(app.dispatch({Action::Deploy}),"deploy");
+    app.update(.001f);
+    g.damage(0,51,clients,Zone::Head,Impact::Militia);
+    for (int i=0;i<5;i++) g.damage(0,14,clients,Zone::Chest,Impact::Militia);
+    g.damage(0,21,clients,Zone::RightArm,Impact::Militia);
+    app.pack().venom=2560;
+    app.show(Pack);
+    app.inv.selected=Weave;
+    app.inv.chosen={P::Wear,Body};
+    frame("armour-kit");
+    app.show(Triage);
+    app.focusZone=Zone::RightArm;
+    frame("armour-health");
+    app.show(Raid);
+    frame("armour-hud");
+    for (int d=0;d<districtCount;d++) {
+        g=Game(1986);
+        app.alive=false;
+        require(g.selectDistrict(d),"switch district");
+        // Pick an arrival on the same side as the service gate so it isn't
+        // already one of this runner's normal exits.
+        for (int n=0;n<64 && world(g.bits).spawns[g.raidSeed%clients].z<0;n++) g.reset();
+        require(app.dispatch({Action::Deploy}),"deploy at service side");
+        app.update(.001f);
+        g.time=1319;
+        const string prefix=d?"marsh-":"kestrel-";
+        auto look=[&](Vec from,Vec to,float pitch) {
+            auto &v=app.me();
+            v.pos=from;
+            v.yaw=app.v.yaw=std::atan2(to.x-from.x,from.z-to.z);
+            v.pitch=app.v.pitch=pitch;
+            require(!blocked(from,g.bits),"blocked position");
+        };
+        app.show(Map);
+        frame(prefix+"route");
+        app.show(Raid);
+        for (int i=0;i<2;++i) {
+            int k=g.conditions.first^i;
+            auto &cab=cabinets[d][k];
+            look(cab.centre+cab.facing*1.89f,cab.centre,-.21f);
+            auto cmd=app.nearby();
+            require(cmd.op==Action::Switchboard && cmd.k==k,"prompt");
+            if (!i) frame(prefix+"cabinet");
+            require(app.dispatch(cmd),"breaker");
+            if (i) frame(prefix+"circuit");
+        }
+        Vec gate=world(g.bits).exits[serviceExit(g.bits)];
+        look(gate+Vec{0,-3.7f},gate,.26f);
+        require(app.nearby().op==Action::Call,"pickup");
+        frame(prefix+"call");
+        require(app.dispatch(app.nearby()),"service exit");
+        g.step();
+        frame(prefix+"leaving");
+    }
+}
+} // namespace dc

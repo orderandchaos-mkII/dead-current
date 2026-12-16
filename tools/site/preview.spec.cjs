@@ -1,0 +1,189 @@
+// Serve read-only game files on a project subpath. No live website, login or port required.
+const {test,expect}=require('@playwright/test');
+const path=require('node:path');
+const fs=require('node:fs');
+const root=path.resolve(__dirname,'../../docs');
+const results=path.resolve(__dirname,'../../build/site-test');
+const base='https://preview.test/dead-channel/';
+const problems=new WeakMap();
+test.beforeEach(async ({page})=>{
+  const errors=[];
+  problems.set(page,errors);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{
+    if(m.type()==='error' || /GL_INVALID_|WebGL: INVALID_/.test(m.text())) errors.push(m.text());
+  });
+  await page.route('**/*',async route=>{
+    const url=route.request().url();
+    if(url.startsWith('file:')) {
+      const file=require('node:url').fileURLToPath(url);
+      if(file.startsWith(root+path.sep)||file===path.resolve(__dirname,'../../build/web/offline.js')) return route.continue();
+    }
+    if(!url.startsWith(base)) {errors.push('Unexpected URL '+url);return route.abort();}
+    const name=path.resolve(root,decodeURIComponent(url.slice(base.length).split('?')[0]));
+    if(!name.startsWith(root+path.sep) || !fs.existsSync(name)) {
+      errors.push('Missing '+name);
+      return route.fulfill({status:404,body:''});
+    }
+    const contentType={'.wasm':'application/wasm','.vtt':'text/vtt','.mp4':'video/mp4','.wav':'audio/wav',
+      '.woff2':'font/woff2','.webp':'image/webp','.mp3':'audio/mpeg'}[path.extname(name)];
+    return route.fulfill({path:name,contentType});
+  });
+});
+test.afterEach(({page})=>{expect(problems.get(page)).toEqual([]);});
+async function shot(page,name){
+  await page.evaluate(()=>document.fonts.ready);
+  await page.screenshot({path:path.join(results,name+'.png'),animations:'disabled'});
+}
+test('campaign site, characters and equipment',async({page})=>{
+  await page.goto(base+'index.html');
+  await expect(page.locator('#person h3')).toHaveText('Ion');
+  await shot(page,'desktop');
+  await page.locator('[data-cover="1"]').click();
+  await expect(page.locator('#location')).toHaveText('Spindle Works');
+  await page.locator('[data-cover="-1"]').click();
+  await page.locator('[data-trailer]').first().click();
+  await expect(page.locator('#trailer')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#district-tabs button').last().click();
+  await page.locator('#map').click();
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/silt-map.webp');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/map.webp');
+  await page.keyboard.press('Escape');
+  await page.locator('#read-log').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#book-copy h3')).toHaveText('Last night');
+  await page.keyboard.press('Escape');
+  await page.locator('#factions').click();
+  await page.locator('[data-leaf="1"]').click();
+  await expect(page.locator('#book-copy h3')).toHaveText('The Dry Floors');
+  await page.keyboard.press('Escape');
+  await page.locator('#groups button').last().click();
+  await expect(page.locator('#roster button')).toHaveCount(6);
+  await expect(page.locator('#person .soon')).toContainText('Coming soon');
+  await page.locator('#views button').nth(1).click();
+  await expect(page.locator('#plate')).toHaveClass('head');
+  await page.locator('#groups button').nth(1).click();
+  await page.locator('#toModel').click();
+  await expect(page.locator('#model')).toBeVisible({timeout:10000});
+  await page.locator('[data-turn="1"]').click();
+  await page.locator('.portrait-panel').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForTimeout(350);
+  await page.waitForFunction(()=>document.getElementById('model').width!==300);
+  await page.locator('.portrait-panel').screenshot({path:path.join(results,'figure.png')});
+  await expect(page.locator('#model')).toBeVisible();
+  await page.locator('#groups button').nth(2).click();
+  await expect(page.locator('#model')).toBeVisible();
+  await page.locator('#roster button').nth(3).click();
+  await expect(page.locator('#toModel')).toBeHidden();
+  await page.locator('#reports button').nth(1).click();
+  await page.locator('#calls button').last().click();
+  await page.locator('#reports button').last().click();
+  await expect(page.locator('#calls button')).toHaveCount(0);
+  await page.locator('#sockets [data-part="14"]').click();
+  await page.locator('#sockets [data-part="20"]').click();
+  await expect(page.locator('#layers img')).toHaveCount(2);
+  await expect(page.locator('#stats')).toContainText('8×');
+  await page.locator('#gear').evaluate(el=>el.scrollIntoView());
+  await shot(page,'bench');
+  await page.locator('#frames button').last().click();
+  await expect(page.locator('.socket')).toHaveCount(1);
+  await page.locator('#open-loot').click();
+  await expect(page.locator('#items button')).toHaveCount(53);
+  await page.locator('#query').fill('flare bulb');
+  await expect(page.locator('#detail h3')).toHaveText('Flare bulb');
+  await page.locator('#loot [data-close]').click();
+  await page.locator('#gallery button').first().click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#shot-caption')).toHaveText('Flood Authority');
+  await page.keyboard.press('Escape');
+});
+test('responsive covers and mobile menu',async({page})=>{
+  await page.goto(base+'index.html');
+  for (const [width,height] of [[1440,745],[1024,768],[921,700],[820,1180],[390,844],[320,630]]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if(width===390||width===1024||width===320) await shot(page,'width-'+width);
+  }
+  await page.locator('#menu').click();
+  await page.locator('nav a[href="#archive"]').click();
+  await expect(page.locator('#nav')).toBeHidden();
+  await page.locator('#groups button').last().click();
+  await expect(page.locator('#roster button')).toHaveCount(6);
+});
+
+test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
+  await page.setViewportSize({width:1088,height:670});
+  const messages=[];
+  page.on('console',m=>{ if(/webgl|error|warning/i.test(m.text()))messages.push(m.text()); });
+  await page.goto(base+'play/index.html');
+  await shot(page,'start');
+  await page.locator('#launch').click();
+  await page.waitForFunction(()=>!document.getElementById('game').hidden || document.getElementById('error').textContent.length>0);
+  expect(await page.locator('#error').textContent(),messages.slice(0,5).join('\n')).toEqual('');
+  await expect(page.locator('#game')).toBeVisible();
+  await page.waitForTimeout(700);
+  await shot(page,'safehouse');
+  const shape=async(w,h)=>{
+    await page.setViewportSize({width:w,height:h});
+    await page.waitForFunction(()=>{
+      const canvas=document.getElementById('game'),stage=document.getElementById('stage');
+      const size=window.DeadCurrent.fit(stage.clientWidth,stage.clientHeight,devicePixelRatio);
+      const box=canvas.getBoundingClientRect();
+      return canvas.width===size.width && canvas.height===size.height &&
+        Math.abs(box.width-size.cssW)<.1 && Math.abs(box.height-size.cssH)<.1;
+    });
+    await expect(page.locator('#game')).toBeVisible();
+  };
+  await shape(760,880);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(420);
+  await shot(page,'resized-pack');
+  await page.keyboard.press('Escape');
+  await shape(1280,778);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(420);
+  await shot(page,'silt-map');
+  await shape(922,580);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(750);
+  await expect(page.locator('#game')).toBeVisible();
+  await shot(page,'silt-raid');
+  await shape(1220,565);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(540);
+  await page.keyboard.up('w');
+  await shot(page,'raid-wide');
+  await shape(940,675);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(500);
+  await shot(page,'raid-kit');
+  expect(await page.evaluate(()=>localStorage.getItem('dead-current:solo:profile.bin')?.length)).toBeGreaterThan(100);
+  expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toEqual(0);
+});
+
+
+test('local preview opens offline and accepts a click after resize',async({page})=>{
+  const url=require('node:url').pathToFileURL(path.join(root,'play/index.html')).href;
+  test.skip(!fs.existsSync(path.resolve(root,'../build/web/offline.js')),'Create offline archive using tools/site/package.py');
+  await page.setViewportSize({width:980,height:613});
+  await page.goto(url);
+  await page.locator('#launch').click();
+  await page.waitForFunction(()=>!document.getElementById('game').hidden||document.getElementById('error').textContent.length>0);
+  expect(await page.locator('#error').textContent()).toBe('');
+  await page.setViewportSize({width:1072,height:761});
+  await page.waitForTimeout(400);
+  const rect=await page.locator('#game').boundingBox();
+  await page.mouse.click(rect.x+rect.height*(445/720),rect.y+rect.height*(665/720));
+  await page.waitForTimeout(580);
+  await shot(page,'local-archive');
+  await expect(page.locator('#game')).toBeVisible();
+  await page.locator('#guide').click();
+  await expect(page.locator('#controls')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#controls')).toBeHidden();
+  await expect(page.locator('#game')).toBeFocused();
+});

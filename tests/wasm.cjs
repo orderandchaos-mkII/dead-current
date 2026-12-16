@@ -1,0 +1,96 @@
+// Run with node tests/wasm.cjs after the optional browser build. GL calls
+// are recorded here. The browser test exercises the actual WebGL 2 context.
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../docs/play');
+const runtime=require(root+'/runtime.js');
+const data=new Map(), saves=new Map(), frames=[], shaders=[];
+const storage={getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)};
+for (const asset of require(root+'/manifest.json')) {
+  const b=fs.readFileSync(path.join(root,asset.path));
+  assert.equal(asset.bytes,b.byteLength);
+  assert.equal(createHash('sha256').update(b).digest('hex'),asset.sha256);
+  data.set(asset.path.replace('data/','assets/'),b);
+}
+let draws=0,bytes=0;
+const gl=new Proxy({
+  viewport:(x,y,w,h)=>frames.push([x,y,w,h]),
+  shaderSource:(_,code)=>shaders.push(code),
+  getShaderParameter:()=>true, getProgramParameter:()=>true,
+  checkFramebufferStatus:()=>0x8cd5,
+  drawArrays:()=>draws++,
+  bufferData:(target,data)=>{bytes+=data.byteLength||0;}
+},{get:(o,key)=>o[key]||(()=>({}))});
+
+async function boot() {
+  const api=await runtime.create(data.get('dead-current.wasm'),data,storage,gl);
+  api.dcInit(1986,1280,720,1);
+  return api;
+}
+async function run() {
+  const game=await boot();
+  const frame=()=>game.dcStep(1/60);
+  function check(page) { frame(); assert.equal(game.dcPage(),page); }
+  function key(n) { game.dcKey(n,1,0,0); game.dcKey(n,0,0,0); }
+  function click(x,y) {
+    game.dcPointer(x/1280,y/720,0,0,1,1,0);
+    game.dcPointer(x/1280,y/720,0,0,1,0,0);
+  }
+  check(0);
+  assert.ok(shaders.length>=6 && shaders.every(s=>s.startsWith('#version 300 es')));
+  assert.ok(draws>0 && bytes>100000);
+  assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
+  click(422,666); check(10); // Field Archive
+  click(1150,36); check(10);
+  key(31); check(10);
+  key(41); check(0);
+  click(590,666); check(12); // Relay Log
+  key(79); check(12);
+  key(41); check(0);
+  key(23); check(5); // contact
+  click(127,576); check(5);
+  key(41); check(0);
+  key(43); check(7);
+  key(41); check(0);
+  key(18); check(9);
+  key(41); check(0);
+  key(40); check(2);
+  key(79); check(2); // Silt Marsh
+  key(40); check(1);
+  game.dcKey(26,1,0,0);
+  for (let t=0;t<90;t++) frame();
+  game.dcKey(26,0,0,0);
+  const audio=game.dcMix(2048);
+  const samples=new Float32Array(game.memory.buffer,audio,4096);
+  assert.ok(audio && samples.every(Number.isFinite) && samples.some(v=>v!==0));
+  assert.ok(!game.dcMix(2049));
+  for (const [w,h,dpr] of [[900,600,1],[1440,540,1],[512,892,3],[2560,1440,2],[1024,576,1]]) {
+    const size=runtime.fit(w,h,dpr);
+    assert.ok(size.cssW<=w+.01 && size.cssH<=h+.01 && size.width<=1922 && size.height<=1080);
+    frames.length=0;
+    game.dcResize(size.width,size.height);
+    check(1);
+    assert.deepEqual(frames.at(-1),[0,0,size.width,size.height]);
+  }
+  game.dcFocus(0); check(3);
+  game.dcFocus(1); key(41); check(1);
+  game.dcSave();
+  assert.ok(saves.has('dead-current:solo:preferences.ini'));
+  const before=saves.get('dead-current:solo:profile.bin');
+  const again=await boot();
+  again.dcSave();
+  assert.equal(saves.get('dead-current:solo:profile.bin')===before,true,'saved profile should round-trip');
+  // The default district is Kestrel. Go straight into a blackout on the second boot.
+  again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
+  again.dcStep(1/30);
+  assert.equal(again.dcPage(),2);
+  again.dcKey(17,1,0,0); again.dcKey(17,0,0,0);
+  again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
+  again.dcStep(1/30);
+  assert.equal(again.dcPage(),1);
+  console.log('Verified both districts, archive, audio, profile and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+}
+run().catch(error=>{console.error(error);process.exitCode=1;});

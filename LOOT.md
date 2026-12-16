@@ -1,0 +1,136 @@
+# Dead Current · Stash and field guide
+
+A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies, 24 Lumen shards and a Lumen with a Prism and torch. The rest of your kit is in the stash. All effects and values below describe the game's fictional systems.
+
+**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Try the spare Survey if you want six more cargo cells. Press **M** for the map. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the map. Online, the host sets the district and time of day.
+
+## Pack and search
+
+| Control | What happens |
+|---|---|
+| **F** | Search a nearby container or body, collect from a shelf, or interact with the displayed door or switch. Approach a shelf from the front. |
+| **Tab** · **E** | Open or close your field kit. While searching, **E** cycles through containers in reach. |
+| **Click** · **Drag** · **R** | Inspect an item and its actions, drag to place it, or rotate it under the pointer or while dragging. **Esc** cancels a drag. |
+| **Ctrl + click** | Quick-transfer a stack or one piece of equipment. Quick-loot and **Take All** take the whole units that fit the remaining weight and slots. A requested split is exact. With no container open, move a supply between cargo and ready slots. |
+| **Ctrl + drag** | Release over the destination to choose a quantity. Type a number, use the slider, arrows or wheel, then press **Enter**. **Esc** or right-click cancels. |
+| **Shift + drag** | Start with half a stack. Adjust with the wheel before releasing. |
+| **Alt + click** | Equip gear or fit a compatible module. Drag to a specific slot to choose its destination. |
+| **Right-click** | Use a supply directly from your pockets, rig or main cargo in a raid. Right-click or double-click a backpack to open it. |
+| **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
+| **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
+
+**Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. **Take all** tries an accepted contract’s item first. Rivals can take loot while you search.
+
+**Development saves.** Only the current `DC11` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+
+**Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
+
+**Bags inside bags.** Drag onto a bag to pack it or open it to choose a cell. Press **Esc** to go back one layer. An explicit bag swap keeps each bag’s contents together. Quick-equipping an empty replacement tries to repack your current cargo. **Unload** moves cargo that fits into the stash without removing the worn bag. Move a nested supply into your main grid before using it.
+
+**Quick access.** Four pockets each hold a single-cell supply or energy stack. The Web rig adds six adjacent cells, enough for a two-cell trauma kit. Shortcuts consume one ready supply at a time. The initial layout is **4** Bandage, **5** Patch, **6** Water, **7** Ration, **8** Cell, **9** Glow stick and **0** Flare.
+
+**Equipment.** **1 / 2 / 3** select holster, sling and back. Compare modules at the **Workbench** or drag them onto gear in the field. **B** switches sight mode and the wheel adjusts zoom while aiming. **L** toggles a fitted torch and **G** toggles helmet night vision. The helmet has one shared mount.
+
+## Storing a fitted frame
+
+**Ctrl + click** an equipped frame to send it to the [main stash](captures/ui/fitted-stash.png) or the [open field container](captures/ui/fitted-raid.png). With no container open in a raid, it goes into your backpack if there is space. Drag to choose the exact square. **Alt + click** equips a stored copy in a free compatible slot. Drag onto an occupied slot to swap.
+
+The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.png) shows the fitted parts, the badge shows remaining charge and the inspector lists the parts and total weight. Each copy keeps its own build, including an empty charge, through rotation, sorting, [bag transfers](captures/ui/fitted-bag.png), drops, recovery and extraction. To change a stored build, equip that copy first. A new frame equipped directly from the main stash can take its first charge from matching loose units there.
+
+## Frame energy
+
+At the safehouse, drop a matching energy stack onto an equipped frame or select **Load**. Deploying fills the active frame first from loose units in pockets, rig and main cargo. **R** reloads from those same places in a raid. Move stacks out of nested bags first. A sealed **Cell** opens into 18 Lumen shards in its original square. Check the container beside a recovered frame for a matching energy stack.
+
+| Frame | Energy | Base charge | Ion sells | Stack limit |
+|---|---|---:|---:|---:|
+| Lumen | Shards | 12 | 12 | 24 |
+| Vesper | Ribbons | 18 | 18 | 54 |
+| Kite | Sparks | 8 | 8 | 32 |
+
+## Stay alive
+
+- **X** opens Field Health. Select a body region or use **Auto**. Click a treatment or use a bound key. Each light bleed drains 1 vitality every two seconds. Each heavy bleed drains 1 every half-second. A patch restores points but leaves bleeds active. Zero vitality, head health or chest health ends your run.
+- At **25% health or less**, an injured leg slows movement and blocks sprinting and jumping. An injured arm slows energy refresh. An impaired abdomen doubles food and water drain. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
+- **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
+
+## Get paid
+
+The **eight-minute clock** continues in menus. **M** shows your two assigned exits. Stay within four metres of a mint-lit exit for four uninterrupted seconds. Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
+
+**Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**. **Sell kit** sells the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
+
+**Contracts.** Accept before entering, recover the named item from its specified container, then extract with it. A nested copy counts once recovered. The safehouse reserves it for **Hand in** at the issuing trader. Unfinished jobs stay active.
+
+**Exchange** is online only. Use the arrows to select a stack, armour copy or [fitted frame](captures/ui/fitted-exchange.png). Hover over the row to check its parts and charge. **List kit** includes everything fitted to that copy. Set the price for the entire listing with **− / +**. **List empty** picks an empty backpack. A listing holds its contents until purchase or cancellation. The receiving stash must fit the whole lot. Completed sales affect trader prices. Disconnecting clears the online profile and its listings. Solo profiles save locally.
+
+## Catalogue
+
+[View the illustrated stash sheet](captures/stash-items.png). Sizes are unrotated. Weights are per unit, before contents, charge or modules. **Max** gives the stack limit across all grids. A maximum of one means each copy needs a separate footprint.
+
+| Type | Item | Cells | kg | Max | Use |
+|---|---|---|---:|---:|---|
+| Medical | Patch | 1 × 1 | 0.30 | 2 | +40 health |
+| Medical | Bandage | 1 × 1 | 0.10 | 4 | Stops a light bleed, +12 health |
+| Medical | Trauma kit | 2 × 1 | 0.95 | 1 | Stops either bleed, +70 health |
+| Medical | Stimulant | 1 × 1 | 0.15 | 3 | +55 stamina |
+| Medical | Salts | 1 × 1 | 0.12 | 5 | +25 hydration and stamina |
+| Medical | Antiserum | 1 × 1 | 0.15 | 3 | Clears Hollow venom |
+| Lighting | Flare | 1 × 1 | 0.45 | 3 | Red light for 45 seconds |
+| Lighting | Glow stick | 1 × 1 | 0.10 | 6 | Green light for 120 seconds |
+| Lighting | Torch | 1 × 1 | 0.35 | 1 | Helmet or active frame, **L** |
+| Lighting | Night vision | 2 × 2 | 0.80 | 1 | Helmet mount, **G** |
+| Lighting | Flare bulb | 1 × 1 | 0.22 | 3 | Briefly dazzles nearby NPCs |
+| Packs | Satchel | 2 × 1 | 0.50 | 1 | 6 cargo cells |
+| Packs | Courier | 2 × 2 | 1.00 | 1 | 12 cargo cells |
+| Packs | Survey | 2 × 3 | 1.70 | 1 | 18 cargo cells |
+| Packs | Hauler | 3 × 3 | 2.60 | 1 | 24 cargo cells |
+| Packs | Web rig | 2 × 2 | 0.70 | 1 | 6 quick-access cells |
+| Armour | Liner | 1 × 2 | 0.90 | 1 | Vest insert, +6 points on covered regions |
+| Armour | Shell | 2 × 2 | 1.00 | 1 | Head |
+| Armour | Sentinel | 2 × 2 | 1.60 | 1 | Head, heavier protection |
+| Armour | Weave | 2 × 3 | 3.10 | 1 | Chest |
+| Armour | Carapace | 2 × 3 | 5.80 | 1 | Chest and abdomen |
+| Tech | Cell | 1 × 1 | 0.60 | 1 | Opens into 18 Lumen shards |
+| Tech | Prism | 1 × 1 | 0.60 | 1 | Optic |
+| Tech | Oracle | 2 × 1 | 0.80 | 1 | Lumen optic |
+| Tech | Reservoir | 2 × 1 | 2.00 | 1 | +8 capacity, slower refresh |
+| Tech | Flux | 1 × 1 | 1.00 | 1 | Speed core, incompatible with Hush |
+| Tech | Hush | 1 × 1 | 1.00 | 1 | Quiet wave module |
+| Tech | Surge | 1 × 1 | 1.40 | 1 | Power wave module |
+| Tech | Echo | 1 × 1 | 0.30 | 1 | Requires Flux |
+| Tech | Glass | 1 × 1 | 0.40 | 1 | Requires an optic |
+| Tech | Fog capsule | 1 × 1 | 0.34 | 2 | Ten seconds of dense fog |
+| Tech | Echo lure | 1 × 1 | 0.24 | 3 | Eight-second sound decoy |
+| Tech | Tangle pad | 1 × 1 | 0.56 | 2 | Holds the first NPC to cross it, expires after 45 seconds |
+| Provisions | Water | 1 × 1 | 1.00 | 2 | +44 hydration |
+| Provisions | Ration | 1 × 1 | 0.70 | 3 | +42 food |
+| Salvage | Cable | 2 × 1 | 2.00 | 1 | Copper spool |
+| Salvage | Motor | 2 × 2 | 6.00 | 1 | Pump salvage |
+| Salvage | Tape | 1 × 1 | 0.40 | 4 | Waterproof repair tape |
+| Salvage | Circuit | 1 × 1 | 0.80 | 2 | Switchboard salvage |
+| Salvage | Amber | 1 × 1 | 0.20 | 5 | Rare resin |
+| Salvage | Pearl | 1 × 1 | 0.10 | 5 | Rare anomaly |
+| Salvage | Cassette | 1 × 1 | 0.20 | 3 | Pirate radio master |
+| Weapons + ammo | Lumen | 4 × 2 | 5.00 | 1 | Sling or back |
+| Weapons + ammo | Vesper | 4 × 2 | 4.00 | 1 | Sling or back |
+| Weapons + ammo | Kite | 2 × 1 | 1.10 | 1 | Holster, free issue |
+| Weapons + ammo | Lumen shard | 1 × 1 | 0.024 | 24 | Energy for Lumen |
+| Weapons + ammo | Vesper ribbon | 1 × 1 | 0.018 | 54 | Energy for Vesper |
+| Weapons + ammo | Kite spark | 1 × 1 | 0.014 | 32 | Energy for Kite |
+| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Kestrel · Mara · 140 CR |
+| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Kestrel · Vale · 240 CR |
+| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Kestrel · Ion · 320 CR |
+| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Silt Marsh · Ion · 225 CR |
+| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Silt Marsh · Mara · 340 CR |
+
+## Spoilers · Hidden loot and bonus exits
+
+<details>
+<summary>Reveal the district clues</summary>
+
+- **Dead drops.** Look for a low service cover or grate beside a knotted marker, often off a crossing or tree-lined path. Get within about 1.5 metres and press **F**. Kestrel has ten and Silt Marsh twelve. Each starts with one to three finds, including possible energy bundles. Rival NPCs leave them alone, but other players can empty them.
+- **Cellars.** Check the double hatches outside Kestrel’s Cold bunker and Tithe barn, and near Tide chapel, Tithe barn and Pine lodge in Silt Marsh. These searches can come up empty.
+- **Extra pickups.** Twin amber bars at an exit mean you can call it with **F**. Stay inside for the same four-second hold. The map lists your guaranteed pair. An optional pickup can coincide with an assigned exit.
+- **Service route.** Find the two switch cabinets near Farm road in Kestrel or Reed ferry in Silt Marsh. Use **F** on the single-flash cabinet first, then the double-flash one. The service runs for 90 seconds. Amber lamps blink during its final 15 seconds.
+
+</details>

@@ -1,0 +1,91 @@
+/* Prepare static, same-origin media. Run after the native build. No site
+   visitor downloads video or game data until they choose it. */
+const fs=require('node:fs'), path=require('node:path'), {execFileSync:exec}=require('node:child_process');
+process.chdir(path.join(__dirname,'../..'));
+const root='docs/media/';
+for(const d of ['heads','figures','audio','items','models','stills']) fs.mkdirSync(root+d,{recursive:true});
+fs.mkdirSync('build/web',{recursive:true});
+const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
+const deps=lines(['pkg-config','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
+exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp','build/libsim.a',...deps,'-o','build/web/site-export']);
+let data=JSON.parse(lines(['build/web/site-export']));
+const stale=(src,out)=>!fs.existsSync(out)||fs.statSync(src).mtimeMs>fs.statSync(out).mtimeMs;
+function webp(src,dest,width,q=85){
+  const out=root+dest+'.webp';
+  if (!stale(src,out)) return;
+  const args=['-quiet','-q',String(q),'-m','5'];
+  if (width) args.push('-resize',String(width),'0');
+  exec('cwebp',[...args,src,'-o',out]);
+}
+const cat=JSON.parse(fs.readFileSync('art/icons/catalogue.json'));
+const index=JSON.parse(fs.readFileSync('art/icons/plates/index.json'));
+data.items=cat.map((it,i)=>{
+  const [name,kg,price,description,stack]=data.catalogue[i];
+  if(i!==it.id||it.name!==name) throw Error('Rebuild the icon catalogue for '+name);
+  return {...it,kg,price,description,stack};
+});
+delete data.catalogue;
+data.sprites={};
+for(const [key,meta] of Object.entries(index)){
+  const stem=key.toLowerCase().replaceAll('.','--');
+  const source='art/icons/plates/'+stem+'.png';
+  const bytes=fs.readFileSync(source);
+  data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
+  webp(source,'items/'+stem,0,93);
+}
+data.models=[];
+data.coming=fs.readdirSync('art/aftershock/heads').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name);
+for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name),...data.coming]){
+  const preview=data.coming.includes(stem);
+  const find=folder=>'art/'+folder+'/'+stem+'.png';
+  const full=preview?'aftershock/figures':['ink-traders','characters','authority'].find(f=>fs.existsSync(find(f)));
+  webp(find(preview?'aftershock/heads':'headshots'),'heads/'+stem,320,88);
+  webp(find(full),'figures/'+stem,640,89);
+  const mesh='art/models/native/'+stem+'-lod0.glb';
+  if (fs.existsSync(mesh)){
+    // A per-model classic script also works from a local file preview.
+    const bin=fs.readFileSync(mesh);
+    if(bin.subarray(0,4).toString()!=='glTF') throw Error('Invalid '+mesh);
+    fs.writeFileSync(root+'models/'+stem+'.js','window.DCMeshes["'+stem+'"]="'+bin.toString('base64')+'";\n');
+    data.models.push(stem);
+  }
+}
+for (const [src,dest] of Object.entries({ '0119':'kestrel','0389':'silt','0059':'receiver','0240':'watch',
+       '0300':'street','0479':'choir','0554':'undertide','0180':'pack','0585':'chase'})){
+  const source='build/fitted-proof/'+src+'.png';
+  if (fs.existsSync(source)) webp(source,'stills/'+dest,0,92);
+}
+for (const file of ['raid','health','ui/fitted-stash','raid/raid-ferry','flare','raid/forecourt','raid/raid-rose-window',
+     'ui/packed-bag','traders','bench','raid/raid-television','map','silt-map','witness','relay-log','base',
+     'hollows/live0','hollows/live1','hollows/live2','hollows/live3']){
+  webp('captures/'+file+'.png','stills/'+path.basename(file),0,89);
+}
+for(const art of ['floodline','airwaves','vespers']) webp('art/campaign/'+art+'.png',art,0,87);
+fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
+const bank=fs.readFileSync('build/assets/soundbank.dcb');
+if(bank.subarray(0,4).toString()!=='DCB2'||bank.readUInt32LE(4)!==180) throw Error('Unknown sound bank');
+let pos=8;
+data.peaks={};
+for (let take=0;take<180;take++){
+  const frames=bank.readUInt32LE(pos); pos+=4;
+  const clip=bank.subarray(pos,pos+frames*2); pos+=frames*2;
+  if (take%4 || take<29*4 || take>=37*4) continue;
+  const key=['rasp','venin','halo','canker'][(take/4-29)%4]+(take<33*4?'-presence':'-warning');
+  let wav=Buffer.alloc(44);
+  wav.write('RIFF');wav.writeUInt32LE(36+clip.length,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
+  wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(48000,24);
+  wav.writeUInt32LE(96000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);
+  wav.write('data',36);wav.writeUInt32LE(clip.length,40);
+  fs.writeFileSync(root+'audio/'+key+'.wav',Buffer.concat([wav,clip]));
+  const peaks=Array.from({length:62},(_,i)=>{
+    let s=0;
+    for(let j=Math.floor(frames*i/62);j<Math.floor(frames*(i+1)/62);j++)
+      s+=clip.readInt16LE(j*2)**2;
+    return Math.sqrt(s);
+  });
+  data.peaks[key]=peaks.map(x=>Math.round(100*x/Math.max(...peaks)));
+}
+if (pos+4!==bank.length) throw Error('Truncated sound bank');
+exec('lame',['--silent','-b','160','captures/audio/The-Last-Broadcast.wav',root+'audio/last-broadcast.mp3']);
+fs.writeFileSync('docs/catalogue.js','// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify(data)+';\n');
+console.log(data.items.length,'items,',data.fits.length,'valid builds,',data.models.length,'models,',data.reports.length,'witnesses');

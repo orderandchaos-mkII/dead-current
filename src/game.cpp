@@ -1,0 +1,878 @@
+#include "game.hpp"
+namespace dc {
+using Op = Action;
+bool Game::selectDistrict(int area) {
+    if (live() || area < 0 || area >= districtCount) return false;
+    if (area != bits.district) {
+        bits.district = uint8_t(area);
+        reset();
+    }
+    return true;
+}
+void Game::reset() {
+    const auto &sites = world(bits).sites;
+    for (auto &frame : history)
+        frame.frame = -1;
+    haunt = {};
+    beacons = {};
+    bolts = {};
+    if (round) raidSeed = rng();
+    conditions = {};
+    conditions.watch = uint8_t(rng()%6);
+    conditions.surge = rng()&1 ? 1 : 3;
+    conditions.first = uint8_t(rng()&1);
+    int livePickup=int(rng()%4);
+    if (livePickup!=serviceExit(bits) && roll()<.62f) conditions.onCall=1<<livePickup;
+    lastFoot.fill(-1000);
+    lastApproach.fill(-1000);
+    variations = {};
+    round++;
+    time = 0;
+    events.clear();
+    effects.clear();
+    loot.clear();
+    bits.doors = 0x3fff ^ (1 << 1) ^ (1 << 6);
+    // Isolate loot draws from AI placement and combat. Adding a searchable
+    // surface must not move a patrol or alter the next raid's seed.
+    std::mt19937 simulation(raidSeed ^ (bits.district ? 0xe6343dc9u : 0x4187cc21u));
+    // Different containers have different uses. The approach always has a spare light.
+    auto pick = [&](std::initializer_list<Item> list) { return list.begin()[rng() % list.size()]; };
+    for (auto &s : sites) {
+        Loot c{s};
+        const string type = s.name;
+        if (s.hidden()) {
+            // Every sealed cache is stocked. Each roll is independent so even
+            // the short perimeter detour has a chance to yield a prized item.
+            int count = 1 + (roll()<.68f) + (roll()<.29f);
+            for (int i=0;i<count;i++) c.bag[cacheRoll()]++;
+            loot.push_back(c);
+            continue;
+        }
+        const auto &rooms=world(bits).rooms;
+        const bool hot=inside(s,rooms[1],3) || inside(s,rooms[3],3);
+        const bool surge=inside(s,rooms[conditions.surge],3);
+        if (surge && roll()<.36f) c.bag[pick({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
+        if (hot && roll()<.42f) c.bag[pick({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
+        // A shelf has one individual parcel rather than a full crate's roll.
+        // Keep static sites in the same order even when a roll is empty.
+        if (s.sy > 0) {
+            if (roll() < .71f) {
+                auto has=[&](const char *word){return type.find(word)!=string::npos;};
+                if (has("Medic") || has("trolley"))
+                    c.bag[pick({Bandage,Trauma,Salts,Patch,Stim,Antiserum})]++;
+                else if (has("bench") || has("rack") || has("controls"))
+                    c.bag[pick({Motor,Circuit,Coil,Cable,Tape,Cell})]++;
+                else if (has("shelf") || has("property"))
+                    c.bag[pick({Water,Ration,Glowstick,Tape,Cassette})]++;
+                else c.bag[pick({Cassette,Bandage,Torch,Salts,Flare,Cell})]++;
+                if (roll()<(hot?.09f:.009f)) c.bag[pick({Amber,Pearl,Idol})]++;
+            }
+            loot.push_back(c);
+            continue;
+        }
+        bool vault = type == "Vault";
+        if (type == "Sports bag") {
+            c.bag[pick({Water, Ration, Salts, Stim})]++;
+            c.bag[pick({Bandage, Trauma, Patch, Antiserum})]++;
+            c.bag[pick({Glowstick, Flare, Torch})]++;
+            if (roll() < .38f)
+                c.bag[pick({Webbing, Courier, Survey})]++;
+        } else if (type == "Body") {
+            for (auto k : {Shell, Torch, Kite, Bandage})
+                c.bag[k]++;
+        } else {
+            c.bag[pick({Water, Cell, Bandage, Patch, Flare, Glowstick, Ration})]++;
+            c.bag[pick({Cable, Motor, Tape, Circuit, Cassette, Coil})]++;
+            if (roll() < (vault ? .9f : .28f))
+                c.bag[Prism + rng() % (Glass - Prism + 1)]++;
+            if (roll() < (vault ? 1.f : .17f))
+                c.bag[vault ? pick({NightGlass, Carapace, Visor, Hauler, Vesper}) :
+                              pick({Weave, Shell, Liner, Webbing, Torch, Courier, Lumen})]++;
+        }
+        if (roll()<.17f) c.bag[pick({EchoLure,TanglePad,FogCapsule,FlareBulb})]++;
+        if (roll() < (vault ? .26f : hot ? .08f : .014f))
+            c.bag[pick({Amber, Amber, Idol, Pearl})]++;
+        loot.push_back(c);
+    }
+    for (auto j : jobs)
+        if (j.district == bits.district)
+            loot[j.site].bag[j.item]++;
+    loot[28].bag = {};
+    for (Item k : {Tape, Water, Bandage, Glowstick, Survey, Cable, Torch})
+        loot[28].bag[k]++;
+    // Supply quantities use an independent stream. Changing the size of
+    // a find cannot shift mission items, patrol placement or encounter rolls.
+    std::mt19937 supplies(raidSeed ^ (bits.district ? 0x852894bdu : 0x46a2facfu));
+    auto bundle=[&](Item k) {
+        int load=stockLot(k);
+        return load/2+int(supplies()%(load+1));
+    };
+    for (size_t i=0;i<loot.size();i++) {
+        auto &bag=loot[i].bag;
+        const auto &s=sites[i];
+        if (s.hidden()) {
+            for (auto k:{LumenShard,VesperRibbon,KiteSpark}) {
+                int draws=bag[k];
+                bag[k]=0;
+                while(draws-->0) bag[k]+=bundle(k);
+            }
+        } else if (i!=28 && bag.slots()) {
+            // Intact frames at a site have a matching find. Small stashes
+            // of energy also turn up in packs, crates and mechanical racks.
+            bool paired=false;
+            for (auto k:{Lumen,Vesper,Kite}) if (bag[k]) {
+                auto type=ammoFor(k);
+                bag[type]+=bundle(type);
+                paired=true;
+            }
+            const string name=s.name;
+            const int chance=s.sy>0 ? (name.find("rack")!=string::npos?25:0) :
+                             name=="Vault" ? 80 : name=="Sports bag" ? 29 : 43;
+            if (!paired && int(supplies()%100)<chance) {
+                Item type=Item(LumenShard+supplies()%3);
+                bag[type]+=bundle(type);
+            }
+        }
+        bag.arrange();
+    }
+    rng=simulation;
+    int variant = 0;
+    for (int i = clients; i < actors; i++) {
+        a[i]={};
+        bots[i]={};
+    }
+    for (int i = clients; i < firstScav; i++) {
+        auto pos = bits.district ? silt::homes[i - clients] : homes[i - clients];
+        bool beast = (0x0c9a >> (i - clients)) & 1;
+        a[i] = {};
+        a[i].pos = pos;
+        int type = beast ? (variant++ % 4) : 0;
+        constexpr int bulk[] = {160,135,188,177};
+        a[i].hp = beast ? bulk[type] : 65;
+        a[i].faction = beast ? 2 : 1;
+        a[i].look = uint8_t((beast ? type : (i-clients)%3)<<4);
+        a[i].yaw = (roll()*2.f-1.f)*pi;
+        bots[i] = {pos, pos, roll() + 1};
+    }
+    spawnScavs();
+    // The nests face the approaches, outside the occupied guard stations.
+    const auto &district=world(bits);
+    constexpr Vec nests[2][6]={
+        {{19,12},{14,-44},{51,0},{66,-23},{-66,18},{-52,-43}},
+        {{-17,4},{5,-38},{57,-11},{63,38},{-40,-7},{-49,-38}}
+    };
+    int nest=0;
+    for (int id=clients;id<firstScav;id++) {
+        if (a[id].faction!=2) continue;
+        Vec home=nests[bits.district][nest++];
+        if (hollow(a[id])==Canker && raidSeed%3==0)
+            home=bits.district ? Vec{55,-15} : Vec{69,-17};
+        float phase=roll()*2*pi;
+        for (int n=0;n<160;n++) {
+            float radius=1+float(n%16)*.32f+(n>=80 ? 4.f : 0.f);
+            Vec alt=home+front(phase+n*2.39996f)*radius;
+            if (blocked(alt,bits,.6f) || room(home,bits)!=room(alt,bits)) continue;
+            bool clearStart=true;
+            for (auto start:district.spawns) if (dist(alt,start)<26) clearStart=false;
+            for (int j=clients;j<actors;j++)
+                if ((j<id || j>=firstScav) && a[j].faction!=1 &&
+                    dist(alt,a[j].pos)<(j>=firstScav ? 24.1f : 4.2f)) clearStart=false;
+            if (!clearStart) continue;
+            a[id].pos=bots[id].goal=bots[id].home=alt;
+            break;
+        }
+    }
+    placePatrols();
+}
+namespace {
+// Move one outer bag as one item. Its grid and every deeper layer follow it.
+bool unloadCell(Loadout &l, Pockets &packed, int i, Bag &bag, Pockets &stored) {
+    Item k = l.cells[i];
+    if (k==None || !bag.add(k,l.units(i))) return false;
+    if (isArmour(k)) stored.setLoss(Pockets::storeKey(k,bag[k]-1),l.loss[i]);
+    if (isFrame(k)) {
+        stored.setKit(Pockets::storeKey(k,bag[k]-1),packed.kitAt(Pockets::cellKey(i)));
+        packed.kits.erase(Pockets::cellKey(i));
+    }
+    if (isPack(k)) {
+        Pockets branch;
+        packed.detach(Pockets::cellKey(i),branch);
+        stored.attach(Pockets::storeKey(k,bag[k]-1),branch,k);
+    }
+    l.set(i,None);
+    return true;
+}
+// The worn pack is searchable alongside its loose cargo. Nested bags stay
+// closed. Each stowed and equipped frame gets its own ordinal on the body.
+void dropInventory(vector<Loot> &loot, Vec pos, Loadout &gear, Pockets &packed) {
+    Loot corpse{pos,1};
+    for (int i=readyCount;i<cellCount;i++) unloadCell(gear,packed,i,corpse.bag,corpse.packs);
+    corpse.packs.addLoss(gear,corpse.bag);
+    for (auto &arm:gear.arms) if (isFrame(arm.frame)) {
+        corpse.packs.setKit(Pockets::storeKey(arm.frame,corpse.bag[arm.frame]++),arm);
+        arm={};
+    }
+    const Bag rest=gear.contents();
+    for (int i=0;i<Count;i++) corpse.bag[i]+=rest[i];
+    if (corpse.bag.slots()) {
+        corpse.bag.arrange();
+        loot.push_back(std::move(corpse));
+    }
+}
+}
+void Game::settle(int id, bool success) {
+    auto &u = user[id];
+    auto &b = p[id];
+    auto &actor = a[id];
+    if (b.result)
+        return;
+    u.xp = b.xp;
+    u.gear.quick = b.gear.quick;
+    if (success) {
+        // Reserve one recovered item until the trader receives it. A delivery
+        // cannot be accidentally sold, redeployed or lost in another raid.
+        for (int j = 0; j < jobCount; j++) {
+            int mask = 1 << j;
+            if (jobs[j].district != bits.district || !(b.found & u.accepted & mask)) continue;
+            auto it = std::find(b.gear.cells.begin(), b.gear.cells.end(), jobs[j].item);
+            if (it != b.gear.cells.end())
+                b.gear.set(int(it - b.gear.cells.begin()), None);
+            else if (!carried[id].consume(jobs[j].item)) continue;
+            u.accepted &= ~mask;
+            u.secured |= mask;
+            b.completed |= mask;
+        }
+        // Keep worn gear, pockets and rig ready for the next raid. Overflow stays packed.
+        for (int n = readyCount; n < cellCount; n++)
+            if (unloadCell(b.gear,carried[id],n,u.stash,u.stored)) ++b.recovered;
+        u.stored.prune();
+        carried[id].prune();
+        u.packed = std::move(carried[id]);
+        b.gear.packedKg = u.packed.weight();
+        u.stash.arrange();
+        u.gear = b.gear;
+    } else {
+        dropInventory(loot,actor.pos,b.gear,carried[id]);
+    }
+    carried[id] = {};
+    b.gear.clearGear();
+    b.vision = b.torch = 0;
+    actor.look = 0;
+    actor.hp = 0;
+    b.result = success ? 1 : -1;
+    b.opened = -1;
+    input[id] = {};
+}
+bool Game::command(int id, Command c) {
+    const auto &doors = world(bits).doors;
+    const auto &spawns = world(bits).spawns;
+    const auto &exits = world(bits).exits;
+    if (id < 0 || id >= clients)
+        return false;
+    problem = Problem::Generic;
+    const int k = c.k;
+    const auto op = c.op;
+    auto &u = user[id];
+    auto &b = p[id];
+    auto &actor = a[id];
+    bool item = isItem(k);
+    bool raid = actor.hp > 0;
+    Loadout &gear = raid ? b.gear : u.gear;
+    if (op == Op::Move)
+        return transfer(id, c);
+    if (op == Op::Sort) {
+        if (raid ? (!reachable(id, b.opened) || c.value != b.opened) : c.value != -1)
+            return fail(Problem::OutOfReach);
+        return (raid ? loot[b.opened].bag : u.stash).arrange(true);
+    }
+    if (op == Op::Select) {
+        if (k < Holster || k > Back || gear.wear(k) == None)
+            return fail(Problem::NoArm);
+        if (raid && b.reload)
+            return fail(Problem::Busy);
+        if (gear.active != k) {
+            gear.active = uint8_t(k);
+            if (raid) {
+                b.cd = std::max(.2f, b.cd);
+                appearance(id);
+                emit(Sound::Clink, id, actor.pos, .42f);
+            }
+        }
+        return true;
+    }
+    if (op == Op::Bind) {
+        if (c.value < 0 || c.value >= keyCount)
+            return false;
+        if (k == None) {
+            gear.quick[c.value] = None;
+            return true;
+        }
+        if (!usable(k) || c.from.place != Place::Cell || c.from.index >= readyCount ||
+            gear.at(c.from) != k)
+            return fail(Problem::NeedReady);
+        auto old = gear.quick[c.value];
+        for (auto &v : gear.quick)
+            if (v == k) v = None;
+        if (old != k) gear.quick[c.value] = Item(k);
+        return true;
+    }
+    if (actor.hp <= 0) {
+        if (op == Op::Accept || op == Op::Deliver) {
+            if (k < 0 || k >= jobCount || jobs[k].vendor != c.value) return false;
+            int mask = 1 << k;
+            if (op == Op::Accept) {
+                if ((u.done | u.accepted | u.secured) & mask) return false;
+                u.accepted |= mask;
+            } else {
+                if (!(u.secured & mask) || u.cash > INT32_MAX - jobs[k].reward) return false;
+                u.secured &= ~mask;
+                u.done |= mask;
+                u.cash += jobs[k].reward;
+            }
+            return true;
+        }
+        if (op == Op::Issue) {
+            if (!item || !u.canIssue(Item(k))) return false;
+            if (k == Kite) {
+                gear.arms[Holster].frame=Kite;
+                gear.arms[Holster].charge=8;
+            }
+            else gear.worn[Backpack - Head] = Satchel;
+            gear.selectAvailable();
+            return true;
+        }
+        if (op == Op::Unload) {
+            bool any = false;
+            for (int i = readyCount; i < cellCount; i++)
+                if (unloadCell(gear,u.packed,i,u.stash,u.stored)) any = true;
+            gear.packedKg = u.packed.weight();
+            u.stash.arrange();
+            return any;
+        }
+        if (op == Op::Deploy) {
+            if (!gear.valid() || !u.packed.valid(gear))
+                return fail(Problem::Incompatible);
+            if (!live() && (time || loot.size() > world(bits).sites.size()))
+                reset();
+            if (time > 420 * 60)
+                return false;
+            // Reserve a body for each active actor and the new player. Repeated
+            // redeployments cannot push a loot index past the snapshot limit.
+            auto alive = std::count_if(a.begin(), a.end(), [](const Actor &v) { return v.hp > 0; });
+            if (loot.size() + alive >= lootLimit)
+                return fail(Problem::Limit);
+            float best = -1;
+            int spawn = -1;
+            for (int slot = 0; slot < clients; slot++) {
+                int i = (slot + raidSeed%clients)%clients;
+                float score = 1000;
+                for (int n = 0; n < clients; n++)
+                    if (a[n].hp > 0)
+                        score = std::min(score, p[n].spawn == i ? -1.f : dist(spawns[i], a[n].pos));
+                if (score > best) {
+                    best = score;
+                    spawn = i;
+                }
+            }
+            if (spawn < 0)
+                return false;
+            actor = {};
+            actor.pos = spawns[spawn];
+            actor.hp = 100;
+            actor.yaw = std::atan2(-actor.pos.x, actor.pos.z);
+            input[id] = {};
+            input[id].yaw = actor.yaw;
+            b = {};
+            b.spawn = spawn;
+            b.gear = u.gear;
+            carried[id] = std::move(u.packed);
+            u.packed = {};
+            u.gear.clearGear();
+            // Draw from the player's exposed stacks, active first. Deploying
+            // and extracting can never create a fresh charge.
+            b.gear.fill(b.gear.active);
+            for (int i=0;i<Head;i++) if(i!=b.gear.active) b.gear.fill(i);
+            appearance(id);
+            b.xp = u.xp;
+            b.stam = b.maxStam();
+            // Both guaranteed exits lie across the cordon. The bonus service
+            // is never part of this pair, even when it is already running.
+            for (int i=0;i<4;i++)
+                if ((actor.pos.z>0)!=(exits[i].z>0)) b.exits|=1<<i;
+            u.runs++;
+            return true;
+        }
+        if (op == Op::Cancel || op == Op::Purchase) {
+            for (auto it = orders.begin(); it != orders.end(); ++it) {
+                if (it->id != k) continue;
+                const Order o=*it;
+                const bool buying=op==Op::Purchase;
+                if (buying == (o.seller==id)) return false;
+                if (buying && u.cash<o.price) return fail(Problem::NoCredit);
+                if (buying && user[o.seller].cash>INT32_MAX-o.price) return fail(Problem::Limit);
+                // A listing is an indivisible lot. The arrival may need more
+                // than one cell if an existing stack is almost full.
+                if (!u.stash.add(o.item,o.quantity)) return fail(Problem::Limit);
+                if (buying) {
+                    u.cash-=o.price;
+                    user[o.seller].cash+=o.price;
+                    // Normalise by the whole listing so fitted extras do
+                    // not inflate the market for an unmodified frame.
+                    int base=items[o.item].value*o.quantity;
+                    for (Item part:o.kit.parts) if (part!=None) base+=items[part].value;
+                    if (o.kit.charge) base+=o.kit.charge*items[ammoFor(o.item)].value;
+                    prices[o.item]=clamp(prices[o.item]*.75f+.25f*o.price/base,.55f,2.f);
+                }
+                if (o.loss) u.stored.setLoss(Pockets::storeKey(o.item,u.stash[o.item]-1),o.loss);
+                if (isFrame(o.item)) u.stored.setKit(Pockets::storeKey(o.item,u.stash[o.item]-1),o.kit);
+                u.stash.arrange();
+                orders.erase(it);
+                return true;
+            }
+            return false;
+        }
+        if (!item) return false;
+        if (op == Op::Buy && sold(k)) {
+            const int cost=lotPrice(k);
+            if (u.cash < cost) return fail(Problem::NoCredit);
+            if (!u.stash.add(k,stockLot(k))) return fail(Problem::Limit);
+            u.stash.arrange();
+            u.cash -= cost;
+            prices[k] = std::min(2.f, prices[k] * 1.06f);
+            return true;
+        }
+        if ((op!=Op::Sell && op!=Op::List) || !items[k].value) return false;
+        if (isPack(k) && u.stash[k] && u.stored.emptyCopy(u.stash,Item(k))<0)
+            return fail(Problem::Loaded);
+        const uint32_t copy=c.from.place==Place::Store ? c.from.bag :
+            isPack(k) ? uint32_t(u.stored.emptyCopy(u.stash,Item(k))) : 0;
+        if (!isStackable(k) && copy>=u.stash[k]) return fail(Problem::Missing);
+        if (isPack(k) && u.stored.get(Pockets::storeKey(Item(k),copy))) return fail(Problem::Loaded);
+        const uint8_t loss=isArmour(k) ? u.stored.lossAt(Pockets::storeKey(Item(k),copy)) : 0;
+        const Kit kit=isFrame(k) ? u.stored.kitAt(Pockets::storeKey(Item(k),copy)) : Kit{};
+        const int pos=u.stash.stackPos(Item(k),copy);
+        const int available=isStackable(k) ? u.stash.unitsAt(pos) : 1;
+        const int units=c.quantity ? c.quantity : available;
+        if (!units || units>available) return fail(Problem::Missing);
+        auto remove=[&]{
+            return isStackable(k) ? u.stash.pullStack(Item(k),units,pos)
+                             : u.stored.removeEmpty(u.stash,Item(k),copy);
+        };
+        if (op == Op::Sell) {
+            const int credit=resale(k,loss,units,kit);
+            if (u.cash>INT32_MAX-credit) return fail(Problem::Limit);
+            if (!remove()) return fail(Problem::Missing);
+            u.cash += credit;
+            prices[k] = std::max(.55f, prices[k] * .95f);
+            return true;
+        }
+        if (c.value<=0 || c.value>99999 || orders.size()>=28 || nextOrder==INT32_MAX)
+            return fail(Problem::Limit);
+        if (!remove()) return fail(Problem::Missing);
+        orders.push_back({nextOrder++, id, c.value, Item(k),loss,uint8_t(units),kit});
+        return true;
+    }
+    const Vec pos = actor.pos;
+    switch (op) {
+    case Op::Switchboard: case Op::Call:
+        return operate(id,op,k);
+    case Op::Abandon:
+        settle(id, false);
+        return true;
+    case Op::Pose:
+        if (k < 0 || k > 2 || actor.jump)
+            return false;
+        actor.pose = actor.pose == k ? 0 : k;
+        return true;
+    case Op::Jump:
+        if (actor.pose || actor.jump || b.vy > 0 || b.stam < 20 || b.health.legs())
+            return false;
+        b.vy = 3.9f + .0035f * b.xp[2];
+        b.xp[2] = std::min(100.f, b.xp[2] + 1);
+        b.stam -= 20;
+        return true;
+    case Op::Light:
+        if (k == 0) {
+            if (!gear.lamp()) return fail(Problem::NoLight);
+            b.torch ^= 1;
+        } else if (k == 1) {
+            if (gear.helmetMod != NightGlass) return fail(Problem::NoVision);
+            b.vision ^= 1;
+        } else return false;
+        appearance(id);
+        emit(Sound::Clink, id, pos, .28f);
+        return true;
+    case Op::Reload:
+        if(!isFrame(b.kit().frame)) return fail(Problem::NoArm);
+        if(b.reload) return fail(Problem::Busy);
+        if(b.energy()>=b.kit().capacity()) return fail(Problem::AlreadyFull);
+        if(!b.reserve()) return fail(Problem::NoAmmo);
+        b.reload = (b.kit().has(Reservoir) ? 2 : 1.35f) * (1 + .35f * b.health.arms());
+        emit(Sound::Clink, id, pos);
+        return true;
+    case Op::Door:
+        if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
+            return false;
+        if (open(bits, k))
+            for (auto &q : a)
+                if (q.hp > 0 && inside(q.pos, doors[k].shape(), .4f))
+                    return false;
+        bits ^= 1 << k;
+        emit(Sound::Door, -1, doors[k]);
+        hear(doors[k],13,id);
+        // A closing door is the last observed direction of travel.
+        if (!open(bits,k))
+            for (int n=clients;n<actors;++n) {
+                auto &b=bots[n];
+                if (b.target==id && !sight(n,id) && dist(a[n].pos,doors[k])<12) {
+                    b.target=-1;
+                    b.recognition=0;
+                    b.shots=0;
+                    respond(n,doors[k],331);
+                }
+            }
+        return true;
+    case Op::Inspect:
+        if (!reachable(id, k))
+            return false;
+        b.opened = k;
+        emit(Sound::Clink, id, pos);
+        hear(pos,5.8f,id);
+        return true;
+    case Op::Close:
+        b.opened = -1;
+        return true;
+    case Op::All:
+    case Op::Take: {
+        if (!reachable(id, b.opened))
+            return fail(Problem::OutOfReach);
+        if (op == Op::Take)
+            return transfer(id, {Op::Move, k, b.opened, {Place::Store}, {Place::Auto}});
+        bool moved = false;
+        // Prioritise the specific contract in this container before ordinary loot.
+        for (int j = 0; j < jobCount; j++) {
+            const auto &job = jobs[j];
+            if ((u.accepted & (1<<j)) && bits.district == job.district && b.opened == job.site &&
+                loot[b.opened].bag[job.item] &&
+                transfer(id, {Op::Move, job.item, b.opened, {Place::Store}, {Place::Auto}}))
+                moved = true;
+        }
+        for (int j = 0; j < Count; j++) {
+            int n = (j + Recording) % Count;
+            while (loot[b.opened].bag[n]) {
+                if (!transfer(id, {Op::Move, n, b.opened, {Place::Store}, {Place::Auto}})) break;
+                moved = true;
+            }
+        }
+        return moved;
+    }
+    case Op::Drop:
+    case Op::Use: {
+        if (!item) return false;
+        int cell = c.from.index;
+        if (c.from.place == Place::Invalid) {
+            auto it = std::find(gear.cells.begin(), gear.cells.end(), Item(k));
+            if (it == gear.cells.end()) return fail(Problem::Missing);
+            cell = int(it - gear.cells.begin());
+        } else if (c.from.place != Place::Cell || gear.at(c.from) != k)
+            return fail(Problem::Missing);
+        if (op == Op::Drop)
+            return transfer(id, {Op::Move, k, b.opened, {Place::Cell, cell}, {Place::Ground}});
+        return use(id, cell, c.value);
+    }
+    case Op::Quick:
+        if (k < 0 || k >= keyCount || !usable(gear.quick[k])) return fail(Problem::NeedReady);
+        for (int i = 0; i < readyCount; i++)
+            if (gear.cells[i] == gear.quick[k]) return use(id, i, c.value);
+        return fail(Problem::NeedReady);
+    default:
+        return false;
+    }
+}
+void Game::damage(int target, float amount, int source, Zone zone, Impact impact) {
+    if (target < 0 || target >= actors || source < 0 || source >= actors ||
+        !std::isfinite(amount) || amount <= 0 || zone > Zone::RightLeg) return;
+    if (zone == Zone::Auto) zone = Zone::Chest;
+    auto &victim = a[target];
+    if (victim.hp <= 0) return;
+    const Actor before = victim;
+    int firstDrop = int(loot.size());
+    bool scav = target >= firstScav && victim.faction == scavFaction;
+    float raw=amount;
+    if (target < clients || scav || victim.faction==1) {
+        auto *kit=target<clients ? &p[target].gear : scav ? &scavs[target-firstScav].gear : nullptr;
+        auto &loss=kit ? kit->wornLoss : bots[target].wornLoss;
+        const Item helmet=kit ? kit->wear(Head) : Shell;
+        const Item body=kit ? kit->wear(Body) : policeVest(victim);
+        const int slot=armourSlot(body,zone);
+        const auto prior=loss;
+        amount=absorb(helmet,body,kit && kit->armourMod==Liner,loss,zone,impact,amount);
+        if (slot>=0 && prior!=loss) {
+            bool broken=loss[slot-Head]>=100;
+            emit(broken ? Sound::PlateBreak : Sound::PlateHit,target,victim.pos,broken ? 1.f : .68f);
+        }
+    }
+    victim.hp -= amount;
+    if (target < clients) {
+        p[target].health.injure(zone, amount);
+        if (p[target].health.critical()) victim.hp = 0;
+    }
+    if (victim.hp > 0) {
+        // A stopped pulse leaves a contact flash and a plate sound. Reserve
+        // the spray for a hit that actually cut through.
+        if (amount>raw*.5f) spill(target,source,before,zone,firstDrop,false);
+        if (target >= clients) {
+            auto &b=bots[target];
+            if (b.target<0 || b.target==source) respond(target,a[source].pos,284);
+            b.rattled=time+47;
+            if ((victim.faction==1 && a[source].faction==2) || (victim.faction==2 && a[source].faction==1)) {
+                b.clashUntil=time+280;
+                b.evadeUntil=0;
+                bots[source].clashUntil=time+280;
+            }
+            if (b.target<0) {
+                b.suspect=source;
+                b.recognition=.43f;
+            }
+        }
+        return;
+    }
+    if (source < clients)
+        p[source].kills++;
+    if (target < clients)
+        settle(target, false);
+    else if (scav) {
+        auto &s = scavs[target - firstScav];
+        dropInventory(loot,victim.pos,s.gear,s.packed);
+        s = {};
+        victim.look = 0;
+    } else {
+        Loot c{victim.pos, 1};
+        if (victim.faction==2) c.bag[roll()<.12f ? Amber : Circuit]++;
+        c.bag[rng() % 4]++;
+        if (victim.faction == 1) {
+            c.bag[roll() < .5f ? Bandage : Patch]++;
+            c.bag[Shell]++;
+            if (policeVest(victim)!=None) c.bag[policeVest(victim)]++;
+            if (roll() < .46f) c.bag[Webbing]++;
+            for (int j=0;j<2;++j) {
+                Item piece=j==0 ? Shell : policeVest(victim);
+                if (piece!=None) c.packs.setLoss(Pockets::storeKey(piece),bots[target].wornLoss[j]);
+            }
+            if (roll() < .38f) c.bag[roll() < .5f ? Vesper : Lumen]++;
+            if (roll() < .48f) c.bag[Torch]++;
+            Item charge=c.bag[Vesper]?VesperRibbon:c.bag[Lumen]?LumenShard:KiteSpark;
+            c.bag[charge]+=stockLot(charge)/2+(raidSeed+time+target)%stockLot(charge);
+        } else if (roll() < .08f) c.bag[Idol]++;
+        c.bag.arrange();
+        loot.push_back(c);
+    }
+    victim.hp=0;
+    spill(target, source, before, zone, firstDrop, true);
+}
+void Game::pulse(int id) {
+    auto &b = p[id];
+    auto &shooter = a[id];
+    auto &i = input[id];
+    if (b.cd > 0 || b.reload > 0 || b.energy() <= 0)
+        return;
+    --b.gear.arms[b.gear.active].charge;
+    b.cd = b.kit().cooldown();
+    float volume = b.kit().has(Hush) ? .38f : 1;
+    Ray ray{shooter.view(), shooter.view() + front(shooter.yaw) * (65 * std::cos(i.pitch)), shooter.eye(bits),
+            shooter.eye(bits) + 65 * std::sin(i.pitch)};
+    // Select a past server frame using measured latency. Never trust a client timestamp.
+    int back = clamp(rewindTicks[id], 0, 9), when = time - back;
+    const auto &past = history[std::max(0, when) % history.size()];
+    bool rewind = back > 0 && when >= 0 && past.frame == when && past.life[id] == user[id].runs;
+    float closest = 1;
+    Zone part=Zone::Auto;
+    const auto state=rewind ? past.bits : bits;
+    int target = -1;
+    for (int n = 0; n < actors; n++) {
+        if (n == id || a[n].hp <= 0)
+            continue;
+        const Actor &q = rewind ? past.pose[n] : a[n];
+        if (q.hp <= 0 || (rewind && n < clients && past.life[n] != user[n].runs))
+            continue;
+        Zone zone=bodyHit(q,ray,state,closest);
+        if (zone!=Zone::Auto) {
+            part=zone;
+            target=n;
+        }
+    }
+    bool hit = false;
+    if (target >= 0) {
+        ray.b = ray.a + (ray.b - ray.a) * closest;
+        ray.h = ray.y + (ray.h - ray.y) * closest;
+        float loss = ray.loss(rewind ? past.bits : bits);
+        if (loss < 1) {
+            damage(target, b.kit().power() * (1 - loss), id, part);
+            hit = true;
+        }
+    }
+    trace(id, ray, hit, state);
+    emit(Sound::Pulse, id, shooter.pos, volume, 0, hit);
+    hear(shooter.pos,30*volume,id);
+}
+// A small local search only for obstructed actors. Static cells provide a cheap
+// broad phase. Door leaves use live state so a route cannot go through a shut door.
+Vec Game::detour(Vec from, Vec goal) const {
+    constexpr int side = 49, mid = side / 2, root = mid * side + mid;
+    std::array<int16_t, side * side> first{}, queue{};
+    auto point = [&](int i) { return from + Vec{float(i % side - mid), float(i / side - mid)}; };
+    auto distance = [&](int i) {
+        auto d = point(i) - goal;
+        return d.x * d.x + d.z * d.z;
+    };
+    int head = 0, tail = 0, best = root;
+    queue[tail++] = root;
+    first[root] = root;
+    while (head < tail && head < 1100) {
+        int i = queue[head++];
+        if (distance(i) < distance(best))
+            best = i;
+        if (distance(best) < .8f)
+            break;
+        if (i % side == 0 || i % side == side - 1 || i < side || i >= side * (side - 1))
+            continue;
+        for (int dir : {1, -1, side, -side}) {
+            int j = i + dir;
+            if (first[j] || blocked(point(j), bits, .43f) ||
+                blocked((point(i) + point(j)) * .5f, bits, .38f))
+                continue;
+            first[j] = i == root ? j : first[i];
+            queue[tail++] = int16_t(j);
+        }
+    }
+    return point(first[best]);
+}
+void Game::horrors() {
+    const auto &rooms = world(bits).rooms;
+    const auto &doors = world(bits).doors;
+    // The Choir wakes on removal of the tape. Its chord follows the relay call.
+    int age = time - haunt.choirAt;
+    if (age >= 0 && age < 420 && (age == 0 || age % 38 == 0)) {
+        emit(Sound::Choir, -1, Haunting::mouth(rooms[0],Haunting::voice(age)), 1.24f, float(age / 38));
+        if (age == 0)
+            for (int j = clients; j < actors; j++)
+                if (a[j].faction == 2 && dist(a[j].pos, rooms[0]) < 35) {
+                    respond(j,doors[0],390);
+                }
+    }
+    // Loud movement in the floodplain disturbs one shared submerged creature.
+    // The breach stays where the disturbance was heard. The warning lasts 3 seconds.
+    if (time - haunt.breachAt == 180) {
+        emit(Sound::Undertide, -1, haunt.breach, 1.35f);
+        for (int j = 0; j < actors; j++)
+            if (a[j].hp > 0 && dist(a[j].pos, haunt.breach) < 4.8f && ground(a[j].pos,bits) == Waterway) {
+                if (j < clients) {
+                    p[j].stam = 0;
+                    p[j].tired = 1;
+                }
+                damage(j, 24, clients, j % 2 ? Zone::LeftLeg : Zone::RightLeg);
+            }
+    }
+}
+void Game::step() {
+    const auto &exits = world(bits).exits;
+    if (!live())
+        return;
+    auto &frame = history[time % history.size()];
+    frame.frame = time;
+    frame.pose = a;
+    frame.bits = bits;
+    for (int i = 0; i < clients; i++)
+        frame.life[i] = user[i].runs;
+    time++;
+    horrors();
+    hazards();
+    routes();
+    if (time % 1620 == 300)
+        emit(Sound::Thunder, -1, {roll() * 130 - 65, roll() * 130 - 65});
+    for (int id = 0; id < clients; id++) {
+        auto &q = a[id];
+        if (q.hp <= 0)
+            continue;
+        auto &b = p[id];
+        auto &i = input[id];
+        b.cd = std::max(0.f, b.cd - tick);
+        if (b.reload > 0) {
+            b.reload = std::max(0.f, b.reload - tick);
+            if (!b.reload) {
+                if(b.gear.fill(b.gear.active)) emit(Sound::Clink,id,q.pos,.78f);
+            }
+        }
+        q.pitch = i.pitch;
+        bool airborne = q.jump > 0;
+        movement(q, b, i, bits);
+        if (!q.jump && (airborne || b.walk > (q.pose == 2 ? .58f : q.speed > 4 ? 1.68f : 1.22f))) {
+            b.walk = 0;
+            float v = airborne ? 1.5f : loud(b, q);
+            emit(Sound::Step, id, q.pos, v, b.load(), false, airborne);
+            if (ground(q.pos,bits) == Waterway && time - haunt.breachAt > 1080 && v > .84f) {
+                haunt.breachAt = time;
+                haunt.breach = q.pos;
+                emit(Sound::Undertide, -1, q.pos, 1.18f);
+            }
+            const int interval = time - lastFoot[id];
+            lastFoot[id] = time;
+            float reach = v*(ground(q.pos,bits)==Timber ? 14.2f : ground(q.pos,bits)==Waterway ? 16.f : 12.f);
+            hear(q.pos,reach,id);
+            for (int j = clients; j < actors; j++)
+                if (a[j].hp > 0 && dist(a[j].pos, q.pos) < reach) {
+                    if (dist(a[j].pos, q.pos) < v * 5 || clear(a[j].pos, q.pos, bits)) {
+                        auto &b = bots[j];
+                        if (a[j].faction == 2 && b.target<0 && !b.release && b.rushing<=time &&
+                            b.distracted<=time && b.dazed<=time && b.heard==time && interval >= 10 && interval <= 48 && !b.answerAt &&
+                            (!b.answered || time - b.answered > 840) && dist(a[j].pos, q.pos) > 3) {
+                            b.answerAt = time + interval;
+                            b.interval = interval;
+                            b.answered = time;
+                        }
+                    }
+                }
+        }
+        if (i.fire)
+            pulse(id);
+        const float drain = b.health.impaired(Zone::Abdomen) ? 2.f : 1.f;
+        b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
+        b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
+        q.hp -= b.health.tick();
+        if (b.slick) --b.slick;
+        if (b.venom) {
+            q.hp-=1.6f*tick;
+            b.stam=std::max(0.f,b.stam-2.6f*tick);
+            if (--b.venom && b.venom%360==0) emit(Sound::Poisoned,id,q.pos,.66f);
+        }
+        if (!b.water || !b.food)
+            q.hp -= 1.4f * tick;
+        if (q.hp <= 0 || time >= limit) {
+            const bool expired = q.hp <= 0;
+            const Actor before=q;
+            int firstDrop=int(loot.size());
+            settle(id, false);
+            if (expired) spill(id, id, before, Zone::Chest, firstDrop, true);
+            continue;
+        }
+        bool leaving = false;
+        if (b.calling) {
+            b.calling &= bonuses();
+            for (int j=0;j<4;j++)
+                if ((b.calling & (1<<j)) && dist(q.pos,exits[j])>=4) b.calling=0;
+        }
+        for (int j = 0; j < 4; j++)
+            if (((b.exits|b.calling) & (1 << j)) && dist(q.pos, exits[j]) < 4)
+                leaving = true;
+        b.progress = leaving ? b.progress + tick : 0;
+        if (b.progress >= 4)
+            settle(id, true);
+        if (b.opened >= 0 && !reachable(id, b.opened))
+            b.opened = -1;
+    }
+    wildCalls();
+    for (int j = clients; j < actors; j++)
+        if (a[j].hp > 0)
+            think(j);
+}
+} // namespace dc

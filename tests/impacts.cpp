@@ -1,0 +1,230 @@
+#include "impacts.hpp"
+#include "render.hpp"
+#include <iostream>
+#include <stdexcept>
+
+using namespace dc;
+namespace {
+#define CHECK(expr)                                                                                        \
+    do {                                                                                                   \
+        if (!(expr))                                                                                       \
+            throw std::runtime_error(std::to_string(__LINE__) + " " + #expr);                              \
+    } while (false)
+
+using Mesh = vector<Vertex>;
+bool same(V3 p, V3 q) {
+    return p.x == q.x && p.y == q.y && p.z == q.z;
+}
+bool matches(const Mesh &a, const Mesh &b) {
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (!same(a[i].p, b[i].p) || !same(a[i].c, b[i].c) || !same(a[i].n, b[i].n) ||
+            a[i].material != b[i].material)
+            return false;
+    return true;
+}
+Mesh render(const Impacts &fx, Vec camera = {}, WorldState bits = {}, int q = 1) {
+    Renderer r;
+    // Existing geometry must survive, and the limit only counts this pass.
+    r.data.push_back({{5, 6, 7}, {}, {}, 0});
+    fx.draw(r, camera, bits, q);
+    CHECK(!r.data.empty() && same(r.data[0].p, {5, 6, 7}));
+    r.data.erase(r.data.begin());
+    CHECK(r.data.size() % 3 == 0 && int(r.data.size()) <= 3 * Impacts::triangleLimit(q));
+    for (auto &v : r.data) {
+        for (auto a : {v.p, v.c, v.n})
+            CHECK(std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(a.z));
+        CHECK(v.material == 0 || v.material == 1);
+        CHECK(std::abs(v.n.x * v.n.x + v.n.y * v.n.y + v.n.z * v.n.z - 1) < 1.e-4f);
+    }
+    for (size_t i = 0; i < r.data.size(); i += 3) {
+        V3 a = r.data[i].p, b = r.data[i + 1].p + a * -1, c = r.data[i + 2].p + a * -1;
+        V3 n{b.y * c.z - b.z * c.y, b.z * c.x - b.x * c.z, b.x * c.y - b.y * c.x};
+        CHECK(n.x * n.x + n.y * n.y + n.z * n.z >= 1.e-16f);
+    }
+    return std::move(r.data);
+}
+void tracers() {
+    Impacts fx;
+    CHECK(render(fx).empty());
+    V3 a{-50, 1, 0}, b{50, 1, 0};
+    float nan = std::numeric_limits<float>::quiet_NaN();
+    fx.trace(a, a, {}, true, false, 7);
+    fx.trace(a, {0, nan, 0}, {}, true, false, 8);
+    fx.blood({}, {nan, 0}, true, {}, 10);
+    CHECK(render(fx).empty());
+    fx.trace(a, b, {}, false, false, 41);
+    auto t = render(fx);
+    CHECK(!t.empty() && std::all_of(t.begin(), t.end(), [](auto &v) { return v.material == 1; }));
+    CHECK(render(fx, {0, 80}).empty());
+    fx.advance(nan);
+    fx.advance(-10);
+    CHECK(matches(t, render(fx)));
+    fx.advance(.063f);
+    CHECK(!matches(t, render(fx)));
+    fx.advance(.31f);
+    CHECK(render(fx).empty());
+
+    fx.trace({0, 4, 0}, {0, 0, 0}, {}, true, false, 32);
+    CHECK(!render(fx).empty());
+    fx.advance(.6f);
+    auto mark = render(fx);
+    CHECK(!mark.empty());
+    for (auto &v : mark)
+        CHECK(v.material == 0 && v.p.y > .028f && v.p.y < .05f && v.n.y > .99f);
+    fx.advance(25);
+    CHECK(render(fx).empty());
+    fx.trace({0, 1, 0}, {0, 1, -2}, {}, true, true, 32);
+    fx.advance(.5f);
+    CHECK(render(fx).empty());
+}
+
+float area(const Mesh &mesh) {
+    float total = 0;
+    for (size_t i = 0; i < mesh.size(); i += 3) {
+        if (mesh[i].n.y != 1)
+            continue;
+        V3 a = mesh[i].p, b = mesh[i + 1].p, c = mesh[i + 2].p;
+        total += std::abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) * .5f;
+    }
+    return total;
+}
+
+void stains(WorldState bits) {
+    auto &d = world(bits);
+    const auto &room = d.rooms.front();
+    const float wall = room.x - room.w * .5f + .2f;
+    Vec at{wall + .45f, room.z};
+    Impacts fx;
+    fx.blood({at.x, 1.26f, at.z}, {-2, 0}, true, bits, 317);
+    auto start = render(fx, at, bits);
+    CHECK(!start.empty());
+    fx.advance(.48f);
+    auto early = render(fx, at, bits);
+    fx.advance(3.1f);
+    auto spread = render(fx, at, bits);
+    CHECK(area(spread) > 2 * area(early));
+    auto inspect = [&](const Mesh &mesh) {
+        float bottom = 2;
+        for (const auto &v : mesh) {
+            CHECK(v.p.x >= wall - .001f);
+            if (v.n.x > .99f) {
+                CHECK(std::abs(v.p.x - wall) < .012f);
+                bottom = std::min(bottom, v.p.y);
+            } else
+                CHECK(v.n.y > .99f && v.p.y > .028f && v.p.y < .046f);
+        }
+        CHECK(bottom > .035f && bottom < 1.26f);
+        return bottom;
+    };
+    CHECK(inspect(spread) < inspect(early));
+    CHECK(matches(spread, render(fx, at, bits)));
+    CHECK(render(fx, {80, -80}, bits).empty());
+    fx.advance(50);
+    CHECK(area(render(fx, at, bits)) > 0);
+    fx.advance(70);
+    CHECK(render(fx, at, bits).empty());
+
+    auto door = d.doors.front();
+    Vec camera{door.x, door.z + 1};
+    WorldState openDoor = bits;
+    openDoor |= 1;
+    fx.blood({camera.x, 1, camera.z}, {0, -1}, false, bits, 21);
+    fx.advance(1);
+    auto closed = render(fx, camera, bits), opened = render(fx, camera, openDoor);
+    CHECK(closed.size() > opened.size() && !opened.empty());
+    for (auto &v : opened)
+        CHECK(v.n.y == 1);
+    for (auto &v : closed)
+        if (v.n.z > .99f)
+            CHECK(std::abs(v.p.z - door.z - .13f) < .012f);
+    fx.reset();
+    fx.trace({camera.x, 1, camera.z}, {door.x, 1, door.z + .13f}, {0, 0, 1}, true, false, 28);
+    fx.advance(1);
+    CHECK(!render(fx, camera, bits).empty() && render(fx, camera, openDoor).empty());
+    fx.reset();
+    CHECK(render(fx, camera, bits).empty());
+}
+
+void hillside(WorldState bits) {
+    Vec at = bits.district ? Vec{-71.43f, -37.37f} : Vec{-73.43f, 30.63f};
+    float ground = elevation(at, bits);
+    CHECK(std::abs(ground) > .25f);
+    auto inspect = [&](const Mesh &geometry) {
+        CHECK(!geometry.empty());
+        bool tilted = false;
+        for (const auto &v : geometry) {
+            float y = v.p.y - elevation({v.p.x, v.p.z}, bits);
+            CHECK(std::abs(y - .008f) < .0001f && v.n.y > .7f);
+            tilted |= v.n.y < .999f;
+        }
+        // A triangle with three correctly projected vertices can still pass
+        // below a ridge or bridge a hollow. Probe the interior too.
+        for (size_t i = 0; i < geometry.size(); i += 3) {
+            auto centre = (geometry[i].p + geometry[i + 1].p + geometry[i + 2].p) * (1.f / 3);
+            float offset = centre.y - elevation({centre.x, centre.z}, bits);
+            CHECK(offset > .005f && offset < .011f);
+        }
+        CHECK(tilted);
+    };
+    Impacts fx;
+    // Absolute contact heights must not be lifted twice.
+    fx.trace({at.x, ground + 1, at.z}, {at.x, ground, at.z}, {0, 1, 0}, true, false, 42);
+    fx.advance(.51f);
+    inspect(render(fx, at, bits));
+    fx.reset();
+    // Blood originates in body coordinates, including during the first burst.
+    fx.blood({at.x, 1.18f, at.z}, {1, 0}, true, bits, 335);
+    auto burst = render(fx, at, bits);
+    CHECK(std::any_of(burst.begin(), burst.end(), [&](const auto &v) {
+        return v.p.y - ground > .89f && v.p.y - ground < 1.48f;
+    }));
+    fx.advance(3.2f);
+    for (int q = 0; q <= 2; ++q) inspect(render(fx, at, bits, q));
+}
+
+void budgets() {
+    Impacts a, b;
+    for (int i = 0; i < 2000; ++i) {
+        auto emit = [&](Impacts &fx) {
+            fx.trace({0, 1, 0}, {-12.8f, 1.2f, 0}, {1, 0, 0}, true, false, i);
+            fx.blood({-12.3f, 1, 0}, {-1, 0}, i % 4 == 0, {}, i);
+        };
+        emit(a);
+        if (i >= 1800)
+            emit(b);
+    }
+    size_t previous = 0;
+    for (int q = 0; q < 3; ++q) {
+        auto full = render(a, {}, {}, q);
+        CHECK(full.size() > previous && matches(full, render(b, {}, {}, q)));
+        previous = full.size();
+        std::cout << "Quality " << q << " stress " << full.size() / 3 << " of " << Impacts::triangleLimit(q)
+                  << " triangles\n";
+    }
+    for (float dt : {.062f, .07f, .143f, .056f, .18f, 1.f, 22.f, 17.f, 69.4f, 1.f}) {
+        a.advance(dt);
+        b.advance(dt);
+        for (int q = 0; q < 3; ++q)
+            CHECK(matches(render(a, {}, {}, q), render(b, {}, {}, q)));
+    }
+    CHECK(render(a).empty());
+    a.reset();
+    CHECK(render(a).empty());
+}
+} // namespace
+int main() {
+    try {
+        tracers();
+        for (int i = 0; i < districtCount; ++i) {
+            stains({0, uint8_t(i)});
+            hillside({0, uint8_t(i)});
+        }
+        budgets();
+        std::cout << "Transient trails, contact marks, door occlusion and stain growth passed\n";
+    } catch (const std::exception &e) {
+        std::cerr << "Impacts test failed: " << e.what() << '\n';
+        return 1;
+    }
+}
