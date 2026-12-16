@@ -1,6 +1,6 @@
 # Dead Current
 
-[**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-channel/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-channel/play/)
+[**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-current/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-current/play/)
 
 Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
@@ -56,7 +56,7 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 
 [All 61 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
-The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-channel/#gear) or see [the six profiles](LOOT.md#frame-energy).
+The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or see [the six profiles](LOOT.md#frame-energy).
 
 Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a heavy bleed changes your stride. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
 

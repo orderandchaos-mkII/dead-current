@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 1672901,
-    "sha256": "c919a35c6d2d6e0c63e5bd1bbb017639baae68eff34db2cc7212403084f8f7eb"
+    "bytes": 1756947,
+    "sha256": "95a8ecad48605a4d0a364577d5cc8572d2520886bceb0f65858a22263d61b180"
   },
   {
     "path": "data/type.bin.gz",
@@ -12,7 +12,7 @@
   {
     "path": "data/soundbank.dcb",
     "bytes": 17655228,
-    "sha256": "9b5b0ce50dd97d6a2b7ebdcb5c7b17273d19f2ffe1c46820e2c1c814bee5fad7"
+    "sha256": "4e7781da06e2ced983cf06906054ebb080b92c29e75b7b80ade5a54ab666bd51"
   },
   {
     "path": "data/dialogue.dcv",
@@ -26,13 +26,13 @@
   },
   {
     "path": "data/scene.vert",
-    "bytes": 1212,
-    "sha256": "f916b67f357a356ac6a93e7a7b10cd0ec2fc9e4d1bb5e02e336bc357d7e8ad54"
+    "bytes": 1234,
+    "sha256": "e0d48f4302234814d42fa37d51e3ccd02d3f54bef61eccbf0bbcf33b0ea0be38"
   },
   {
     "path": "data/scene.frag",
-    "bytes": 24900,
-    "sha256": "0c61a0c0cde81d15f3bb10fdbd1e3b296fc7d2e4ec76a962efdbd32f56d380d1"
+    "bytes": 27611,
+    "sha256": "1cd3bb224bd52a9217bf3cd534717a99f6d12a860510c50b328af42f3bbd511b"
   },
   {
     "path": "data/paint.glsl",
@@ -46,13 +46,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 4708778,
-    "sha256": "a6123affdf83ccfe165dd3a011fd1bf1bae1b266110dba39609c27caaa26c414"
+    "bytes": 4747871,
+    "sha256": "8ede0d633c763d3fd8bcd583956b9dd317aef281a479eb178b9ba09464501502"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 4920064,
-    "sha256": "54fc8d05f443121b90ec9f6926baa691a7f74811100eb3125bee25657bc4682b"
+    "bytes": 4962659,
+    "sha256": "1457aab5cf1cfc1eabfb38bf261ee5197bbe2677c6eb2f6f97538908ea49cda4"
   },
   {
     "path": "data/brush.bin.gz",
@@ -83,6 +83,11 @@
     "path": "data/prints.bin.gz",
     "bytes": 3984706,
     "sha256": "9b96974e29121558ee4a5c4aaf07168bfb447d5a961ae7fb2a7f6429e1faffb7"
+  },
+  {
+    "path": "data/walls.bin.gz",
+    "bytes": 212059,
+    "sha256": "4d180e269a650f5212aeb7952b40804b20f9e3f54d490fd14a31ddf78af93786"
   },
   {
     "path": "data/traders.bin.gz",

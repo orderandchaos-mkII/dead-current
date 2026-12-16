@@ -21,7 +21,7 @@ layout(location=0)in vec3 pos;
     P=v;
     // Positions in the undeformed costume keep pigment on the cloth even
     // as a skinned character crosses the scene or rotates on the lightbox.
-    Fibre=(mode==0 && M==12) ? rest*.125 : rest;
+    Fibre=(mode==0 && (M==12 || (M>=54 && M<=59))) ? rest*.125 : rest;
     if(M>=20 && M<45)Fibre=rest/255.;
     if(mode==4){
       gl_Position=vec4(v.x*lens.x,(v.y-1.04)*lens.y-.072,-v.z*.49,1.);

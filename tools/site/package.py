@@ -64,7 +64,7 @@ def verify():
         for name in names:
             require(str(PurePosixPath(parent)/name) in files,'Missing '+name)
 
-    base='https://orderandchaos-mkii.github.io/dead-channel/'
+    base='https://orderandchaos-mkii.github.io/dead-current/'
     pages=set()
     images=set()
     class Links(HTMLParser):

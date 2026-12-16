@@ -8,7 +8,7 @@ in vec3 P,inkRGB,N;
 #ifdef GL_ES
   precision highp sampler2DArray;
 #endif
-  uniform sampler2DArray prints,lootPaint,spatter;
+  uniform sampler2DArray prints,lootPaint,spatter,wallInk;
   uniform float time,flash,torch,flare;
   uniform vec4 lights[4],portable[2],cones[2];
   uniform vec4 aperture,fall;
@@ -312,7 +312,54 @@ in vec3 P,inkRGB,N;
           plate=mix(1.,clamp(.701+plane+.166*valueOf(C),.631,.867),1.-smoothstep(16.,55.,l));
         }
       }
-      if(M==12 && abs(N.y)<.2) {
+      // Tile, cast slabs, folded steel, planks, brick and wired glass.
+      // Sample in metres so corners, split walls and lintels stay in register.
+      // Everything fine lives in the mip chain. The big two-tone silhouettes
+      // and the ink under the roof have to read through the rain at a distance.
+      bool skin=M>=54 && M<=59 && abs(n.y)<.2;
+      float bounce=1.0, glazeWall=0.;
+      if(skin){
+        bool glass=M==59,wood=M==57,slab=M==55;
+        vec2 face=vec2(abs(n.x)>.5?P.z:P.x,P.y);
+        vec3 coat=texture(wallInk,vec3(face*.25,float(M-54))).rgb;
+        float relief=coat.r*1.49;
+        float edge=Fibre.y;
+        float water=smoothstep(.545,.79,noise(face*vec2(5.4,.29))+.15*coarse);
+        float oxide=max(coat.g,.44*water*(1.-smoothstep(.06,1.36,edge)));
+        // Painted dado. A broken cap line, apron and damp tide mark are
+        // separate from the ink drawn directly over the moulding.
+        float high=slab?.95:M==56?.72:M==58?1.64:1.25;
+        float wear=.085*(grit-.5)+.055*(marks.x-.5)+.62*coat.g;
+        float height=P.y-high+wear;
+        float border=1.-smoothstep(.042,.065,abs(height-.106));
+        float lower=(1.-smoothstep(-.016,.018,height));
+        vec3 under=slab ? vec3(.39,.50,.62) : M==54?vec3(.28,.70,.68):
+                   M==56?vec3(.4,.46,.64):vec3(.49,.43,.55);
+        float mixPaint=(1.-smoothstep(.4,.79,oxide))*(wood?.25:1.);
+        vec3 rail=M==54||M==58 ? vec3(.76,.228,.283) : vec3(.745,.556,.317);
+        base*=mix(vec3(1.),under,lower*mixPaint);
+        base=mix(base,rail*(.72+.28*coarse),border*mixPaint*.72);
+        vec3 rust=wood?vec3(.254,.153,.118):M==56||M==58?vec3(.333,.126,.081):vec3(.165,.148,.18);
+        base=mix(base,rust,oxide*.87);
+        float rising=1.-smoothstep(.12,.73+.67*coarse,P.y+.139*grit-.18*water);
+        base*=1.-rising*vec3(.49,.32,.36);
+        base*=relief;
+        glazeWall=coat.b*(.35+.65*water);
+        bounce=clamp((.18+relief*.87)*(1.-rising*.23),.09,1.2);
+        dark*=.61;
+        if(glass){
+          float rim=min(min(Fibre.x,Fibre.z),edge);
+          float shine=sq(1.-sat(abs(dot(n,ray))));
+          float sheen=smoothstep(.1,.72,fract(.25*face.x-.23*face.y+ray.x*.35));
+          vec3 pane=C*relief*(.44+.37*sheen+.2*coarse);
+          base=(pane*(.46+.54*smoothstep(.0,.23,rim))
+              +vec3(.108,.14,.27)*shine)*(1.-.4*water);
+          base*=1.+.36*blackout;
+          plate=.66;
+          glazeWall=1.;
+        }
+      }
+      if((M==12 || (skin&&M!=59)) && abs(N.y)<.2) {
         // Distance to each edge was baked into the padding of the mesh.
         // Large wedges of violet shadow, broken with short, dry pen marks.
         float left=Fibre.x,right=Fibre.z,top=Fibre.y;
@@ -328,9 +375,9 @@ in vec3 P,inkRGB,N;
         float hatch=1.-smoothstep(.13,.284,abs(fract(line)-.5));
         hatch*=envelope*(1.-smoothstep(.13,.503,fwidth(line)));
         vec3 dusk=mix(vec3(.316,.286,.399),vec3(1.25,1.07,1.),smoothstep(-.32,.34,dot(n,vec3(-.78,.23,.46))));
-        base*=dusk*(1.-.68*fill)*(1.-.66*hatch);
-        float stain=smoothstep(.51,.76,noise(coord*vec2(7.3,.51)));
-        base*=1.-.293*stain*(1.-smoothstep(.04,1.81,top));
+        base*=dusk*(1.-.71*fill)*(1.-.71*hatch);
+        bounce*=1.-.67*fill;
+        base*=1.-.182*(1.-smoothstep(.04,1.23,top));
         dark*=.748;
       }
       if(M>=20 && M<44) {
@@ -406,7 +453,13 @@ in vec3 P,inkRGB,N;
           col+=tint*gain*weight*(pigment*(.063+cut*(.21+.73*max(0.,impact)))+
                     grazing*cut*.96);
         }else{
-          col+=tint*gain*(.18+max(0.,impact))*weight*1.2;
+          float wash=(.18+max(0.,impact))*bounce;
+          if(skin){
+            float shine=sat(dot(reflect(ray,n),toward));
+            shine=sq(sq(shine));
+            wash+=glazeWall*(.12+.94*sq(shine))*bounce;
+          }
+          col+=tint*gain*wash*weight*1.2;
         }
         if(groundSurface){
           vec3 reflectDir=reflect(ray,vec3(0,1,0));
@@ -464,6 +517,7 @@ in vec3 P,inkRGB,N;
         col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
       }
       if(M==1)col=C;
+      if(M==59)col+=base*(.48+.41*blackout);
       if(M==19 || M==51){
         float wet=smoothstep(.15,.82,C.r);
         // Dense crimson, black cherry rim and small wet enamel highlights.

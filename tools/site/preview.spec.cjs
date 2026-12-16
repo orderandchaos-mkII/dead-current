@@ -4,7 +4,7 @@ const path=require('node:path');
 const fs=require('node:fs');
 const root=path.resolve(__dirname,'../../docs');
 const results=path.resolve(__dirname,'../../captures/local/site');
-const base='https://preview.test/dead-channel/';
+const base='https://preview.test/dead-current/';
 const problems=new WeakMap();
 test.beforeEach(async ({page})=>{
   const errors=[];
@@ -290,7 +290,7 @@ test('Social cards use the site title and original district art', async ({page})
   ]) {
     const html=fs.readFileSync(path.join(root,play?'play':'','index.html'),'utf8');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
-    expect(html).toContain('property="og:image" content="https://orderandchaos-mkii.github.io/dead-channel/media/'+key+'.jpg"');
+    expect(html).toContain('property="og:image" content="https://orderandchaos-mkii.github.io/dead-current/media/'+key+'.jpg"');
     // Rebuild the share artwork with the same CSS fonts and vector lettering
     // as the site. Only the two exported JPEGs ship to Pages.
     await page.setContent(`<!doctype html><html lang="en"><head><base href="${base}">

@@ -1,6 +1,6 @@
 # Dead Current on GitHub Pages
 
-The complete static site lives in [docs](docs). The public root contains a campaign page and [play](docs/play), a separate keyboard-and-mouse solo preview. Both use relative paths, including the nested game resources, so a repository project URL works without a custom domain. The .nojekyll marker is part of the published tree.
+The [live campaign](https://orderandchaos-mkii.github.io/dead-current/) and [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) are published from `main` under `/docs`. The complete static site lives in [docs](docs). The public root contains a campaign page and [play](docs/play), a separate keyboard-and-mouse solo preview. Both use relative paths, including the nested game resources, so a repository project URL works without a custom domain. The .nojekyll marker is part of the published tree.
 
 ## Preview or publish
 
