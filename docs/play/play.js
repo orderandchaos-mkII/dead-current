@@ -64,8 +64,11 @@
     });
     return window.DCOffline;
   }
-  async function request(path) {
-    const response=await fetch(path,{credentials:'same-origin'});
+  // Revalidate the small manifest on launch. Give each asset a cache key
+  // tied to its content so a new build cannot pick up an older game binary.
+  async function request(path,hash) {
+    const url=hash ? path+'?v='+hash : path;
+    const response=await fetch(url,{credentials:'same-origin',cache:hash?'default':'no-cache'});
     if (!response.ok) throw Error('Could not load '+path+' ('+response.status+').');
     return response;
   }
@@ -92,7 +95,7 @@
           for (let i=0;i<raw.length;++i) data[i]=raw.charCodeAt(i);
           advance(data.length);
         } else {
-          const response=await request(path);
+          const response=await request(path,sha256);
           if (response.body?.getReader) {
             const reader=response.body.getReader();
             data=new Uint8Array(bytes);

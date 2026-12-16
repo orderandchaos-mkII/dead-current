@@ -97,6 +97,23 @@ async function run() {
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),1);
-  console.log('Verified both districts, archive, audio, profile and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  // Keep running past deployment. The time on the report is the first
+  // zero-padded integer pair the freestanding HUD formatter encounters.
+  for (let i=0; i<2410 && again.dcPage()===1; ++i) again.dcStep(.2);
+  assert.equal(again.dcPage(),15,'death or time limit must display the raid report');
+  again.dcStep(1/30);
+  again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
+  again.dcStep(1/30);
+  assert.equal(again.dcPage(),0,'return from the report to the safehouse');
+  // Check the same screen through a player action, including a time below 10s.
+  game.dcResize(1280,720);
+  key(11); check(3); // H opens help in raid
+  click(145,605); check(8);
+  click(145,309); frame(); check(15);
+  game.dcResize(900,600); check(15);
+  key(40); check(0);
+  key(40); check(2);
+  key(40); check(1);
+  console.log('Verified both districts, archive, audio, profile, raid reports, redeployment and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

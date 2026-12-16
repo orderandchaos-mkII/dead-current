@@ -259,6 +259,46 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
 });
 
 
+test('ending a raid renders the report and allows another deployment',async({page})=>{
+  await page.setViewportSize({width:1024,height:680});
+  await page.goto(base+'play/index.html');
+  // Observe the real page enum without adding any test hooks to the game.
+  await page.evaluate(()=>{
+    const create=window.DeadCurrent.create;
+    window.DeadCurrent.create=async(...args)=>{
+      const api=await create(...args);
+      window.currentPage=()=>api.dcPage();
+      return api;
+    };
+  });
+  const at=async expected=>{
+    await page.waitForFunction(n=>window.currentPage?.()===n || document.getElementById('error').textContent,expected);
+    await expect(page.locator('#error')).toHaveText('');
+    await expect(page.locator('#game')).toBeVisible();
+  };
+  const click=async(x,y)=>{
+    const box=await page.locator('#game').boundingBox();
+    await page.mouse.click(box.x+x*box.height/720,box.y+y*box.height/720);
+  };
+  const binary=page.waitForRequest(r=>new URL(r.url()).pathname.endsWith('/dead-current.wasm'));
+  await page.locator('#launch').click(); await at(0);
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'play/manifest.json'),'utf8'));
+  expect(new URL((await binary).url()).searchParams.get('v')).toBe(manifest.find(f=>f.path==='dead-current.wasm').sha256);
+  await page.keyboard.press('Enter'); await at(2);
+  await page.keyboard.press('Enter'); await at(1);
+  await page.keyboard.press('h'); await at(3);
+  await page.waitForFunction(()=>!document.pointerLockElement);
+  await click(145,605); await at(8);
+  await click(145,309); await at(15);
+  await page.setViewportSize({width:1152,height:725});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await at(15);
+  await shot(page,'raid-report');
+  await page.keyboard.press('Enter'); await at(0);
+  await page.keyboard.press('Enter'); await at(2);
+  await page.keyboard.press('Enter'); await at(1);
+});
+
 test('local preview opens offline and accepts a click after resize',async({page})=>{
   const url=require('node:url').pathToFileURL(path.join(root,'play/index.html')).href;
   test.skip(!fs.existsSync(path.resolve(root,'../build/web/offline.js')),'Create offline archive using tools/site/package.py');

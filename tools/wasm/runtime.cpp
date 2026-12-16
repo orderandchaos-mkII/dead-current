@@ -78,23 +78,47 @@ void __shared_weak_count::__release_weak() noexcept {
 const void *__shared_weak_count::__get_deleter(const type_info &) const noexcept { return nullptr; }
 _LIBCPP_END_NAMESPACE_STD
 
-// The game uses fixed decimal HUD readouts with an optional suffix.
+// Freestanding subset for HUD text. Never stop the raid if a future
+// label asks for a conversion this small runtime doesn't implement.
 extern "C" int snprintf(char *out,size_t limit,const char *fmt,...) {
     va_list args;
     va_start(args,fmt);
     size_t count=0;
+    bool invalid=false;
     auto put=[&](char c){ if (count+1<limit) out[count]=c; ++count; };
     while (*fmt) {
         if (*fmt!='%') { put(*fmt++); continue; }
         ++fmt;
         if (*fmt=='%') { put(*fmt++); continue; }
+        // Raid duration uses two zero-padded signed integers (%02d:%02d).
+        const bool zero=*fmt=='0';
+        int width=0;
+        while (*fmt>='0' && *fmt<='9' && width<=32)
+            width=10*width+(*fmt++-'0');
+        if ((*fmt=='d' || *fmt=='i') && width<=32) {
+            ++fmt;
+            const int n=va_arg(args,int);
+            const auto magnitude=decimal(n<0 ? 0u-unsigned(n) : unsigned(n));
+            const int pad=width-int(magnitude.size())-int(n<0);
+            if (n<0 && zero) put('-');
+            for (int i=0;i<pad;++i) put(zero?'0':' ');
+            if (n<0 && !zero) put('-');
+            for (char c:magnitude) put(c);
+            continue;
+        }
         int digits=6;
         if (*fmt=='.') {
             ++fmt;
-            digits=*fmt=='*' ? va_arg(args,int) : *fmt-'0';
-            ++fmt;
+            if (*fmt=='*') { digits=va_arg(args,int); ++fmt; }
+            else if (*fmt>='0' && *fmt<='9') digits=*fmt++-'0';
+            else digits=-1;
         }
-        if (*fmt!='f' || digits<0 || digits>6) dc::webFatal("Invalid HUD number format");
+        if (*fmt!='f' || width || digits<0 || digits>6) {
+            // Stop here to avoid reading a mismatched variadic argument.
+            put('?');
+            invalid=true;
+            break;
+        }
         ++fmt;
         double value=va_arg(args,double);
         if (value<0) { put('-'); value=-value; }
@@ -108,5 +132,5 @@ extern "C" int snprintf(char *out,size_t limit,const char *fmt,...) {
     }
     va_end(args);
     if (limit) out[std::min(count,limit-1)]=0;
-    return int(count);
+    return invalid ? -1 : int(count);
 }
