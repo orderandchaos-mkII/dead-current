@@ -3,7 +3,40 @@
 #include <iostream>
 #include <memory>
 namespace dc {
-static int play(string host, int port, bool solo, int quality, bool noFlash, bool bench, bool night, int area) {
+// Headless validation exercises the very same decoder as the mixer,
+// including when the executable is launched from inside a Finder bundle.
+static int voiceCheck() {
+    const auto *base=SDL_GetBasePath();
+    if (!base) throw std::runtime_error(SDL_GetError());
+    const string directory=string(base)+"assets/";
+    auto cast=dialogue::readLibrary(directory+"cast.dcv");
+    if (!cast) {
+        Mixer mixer(directory,false);
+        for (const auto &clip:mixer.lines) if (clip.empty())
+            throw std::runtime_error("Missing pilot performances in "+directory);
+        std::cout<<mixer.lines.size()<<" pilot recordings in "<<directory<<"dialogue.dcv\n";
+        return 0;
+    }
+    size_t frames=0,mouth=0;
+    array<int,dialogue::roles> n{};
+    for (const auto &entry:cast->entries) {
+        auto pcm=cast->decode(entry.key);
+        if (!pcm || pcm->size()!=entry.samples ||
+            std::none_of(pcm->begin(),pcm->end(),[](float x){ return std::abs(x)>.003f; }))
+            throw std::runtime_error("Bad or silent recording "+entry.id);
+        frames+=pcm->size();
+        n[entry.role]++;
+        mouth+=entry.mouth;
+    }
+    std::cout<<cast->entries.size()<<" decoded recordings in "<<directory<<"cast.dcv\n"
+             <<frames<<" mono samples at "<<dialogue::rate<<" Hz, "<<mouth<<" Undertide screams.\n"
+             <<"Bank CRC "<<cast->fingerprint<<" | lines by role";
+    for (auto count:n) std::cout<<" "<<count;
+    std::cout<<"\n";
+    return 0;
+}
+static int play(string host, int port, bool solo, int quality, bool noFlash, bool bench, bool night, int area,
+                bool logVoices) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO))
         throw std::runtime_error(SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -29,6 +62,7 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
     {
         const auto assets=string(SDL_GetBasePath())+"assets/";
         App app(bench ? 1986u : std::random_device{}(),assets);
+        app.logVoices=logVoices;
         app.game.night = night;
         app.game.selectDistrict(area);
         app.window = window;
@@ -45,7 +79,7 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
             if (!app.audio.out)
                 std::cerr << "Audio unavailable: " << SDL_GetError() << "\n";
             if (!solo)
-                app.net.join(host, uint16_t(port));
+                app.net.join(host, uint16_t(port),app.game.cast.get());
             else
                 app.load();
             uint64_t before = SDL_GetTicksNS();
@@ -92,7 +126,13 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                                     if (prev.action()==a.action())
                                         a.animate(a.action(),prev.progress()+(a.progress()-prev.progress())*t);
                                 }
-                                if ((prev.creeping() && a.creeping()) || (prev.faction==2 && a.faction==2)) {
+                                if (prev.braced && a.braced) {
+                                    a.duck=prev.duck+(a.duck-prev.duck)*t;
+                                    a.lean=prev.lean+(a.lean-prev.lean)*t;
+                                    a.pitch=prev.pitch+(a.pitch-prev.pitch)*t;
+                                }
+                                if ((prev.creeping() && a.creeping()) || (prev.faction==2 && a.faction==2) ||
+                                    (prev.braced && a.braced)) {
                                     const int steps=(int(a.stride)-prev.stride+64)&63;
                                     if (steps<32) a.stride=uint8_t((prev.stride+int(t*steps+.5f))&63);
                                     a.yaw=prev.yaw+t*std::remainder(a.yaw-prev.yaw,2*pi);
@@ -122,10 +162,13 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
 int main(int argc, char **argv) {
     try {
         bool server = false, solo = true, noFlash = false, bench = false, night = false;
+        bool logVoices=false;
         std::string host;
         int port = 29786, quality = -1, area = 0;
         for (int i = 1; i < argc; i++) {
             std::string arg = argv[i];
+            if (arg == "--voice-check") return dc::voiceCheck();
+            if (arg == "--voice-log") {logVoices=true;continue;}
             if (arg == "--map" && i + 1 < argc) {
                 std::string map = argv[++i];
                 if (map != "silt" && map != "kestrel")
@@ -150,7 +193,7 @@ int main(int argc, char **argv) {
                 noFlash = true;
             else {
                 std::cout << "dead-current [--server | --connect HOST | --benchmark] [--port 29786] [--eco "
-                             "| --high] [--map kestrel|silt] [--night] [--no-flash]\n";
+                             "| --high] [--map kestrel|silt] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
                 return arg == "--help" ? 0 : 1;
             }
         }
@@ -165,7 +208,7 @@ int main(int argc, char **argv) {
         }
         if (server)
             dc::serve(uint16_t(port), night, area);
-        int result = dc::play(host, port, solo, quality, noFlash, bench, night, area);
+        int result = dc::play(host, port, solo, quality, noFlash, bench, night, area, logVoices);
         SDL_Quit();
         return result;
     } catch (const std::exception &e) {

@@ -69,21 +69,22 @@ struct Renderer {
     struct Fallen {
         Ragdoll pose{};
         int index = -2;
-        int frame = -1;
+        int frame = -1, lastImpact=-1;
         Vec origin{};
         std::shared_ptr<HollowRagdoll> beast;
     };
     array<Fallen,24> fallen{};
     int fxRound = -1, fxArea = -1, fxTick = -1;
     void updateEffects(const Game &g, float dt, int id);
+    void touchFallen(const Strike &s,WorldState bits);
     bool hasBody(int index) const;
     void drawFallen(Vec q);
     void hollow(const Actor &a, float seconds, Vec camera, const HollowRagdoll *fallenBody,
                 const WorldState *bits=nullptr);
     int displayWidth=0, displayHeight=0;
     GLuint film = 0;
-    GLint filmSettings = -1, filmNight = -1, printStyle = -1;
-    GLuint brushMap = 0, printMap = 0, spatterMap = 0;
+    GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1;
+    GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint lodgeMap = 0;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
@@ -97,7 +98,7 @@ struct Renderer {
     };
     array<SlickMask,boltCount> slick{};
     int outline=1;
-    void finish(int w,int h,float time,int quality,float night,bool preview);
+    void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={});
     GLuint program = 0, vao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
     int width = 0, height = 0, draws = 0, tris = 0;
     string assetDir;
@@ -127,7 +128,7 @@ struct Renderer {
     void organ(V3 c, V3 scale, Color color, float mat, int density);
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q);
-    void human(const Actor &a, float time, Vec camera);
+    void human(const Actor &a, float time, Vec camera, float struggle=0);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
     void device(const Player &p, const View &v);
     void render(const Game &g, int id, View v, int w, int h);

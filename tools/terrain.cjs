@@ -144,7 +144,8 @@ module.exports=function terrain(W,silt) {
   function write(path) {
     const rows=['// Baked by tools/terrain.cjs. 101 rows north to south, 1/256 metre units.']
     for(let j=0;j<=last;j++)rows.push(samples.subarray(j*stride,(j+1)*stride).join(',')+',')
-    fs.writeFileSync(path,rows.join('\n')+'\n')
+    const next=rows.join('\n')+'\n'
+    if(!fs.existsSync(path)||fs.readFileSync(path,'utf8')!==next)fs.writeFileSync(path,next)
   }
   return {height,normal,write}
 }

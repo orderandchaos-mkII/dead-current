@@ -1,0 +1,10 @@
+{
+  "stairs-signal-01": {
+    "hash": "0f6ad63cbfa4999ff111a9cf7ec2110270d71d5ef8654adbab842df974d509ca",
+    "note": "The opening “Well” comes out as a sigh. Does that sound right for Stairwell?"
+  },
+  "boat-venin-01": {
+    "hash": "b3e233c0fb07b9ed5c909a94bf603e94a55b21d00157ee0c605cd4507eec13ae",
+    "note": "The ferryman says “Venin” differently from the Old Hand. Compare warden-venin-01 before deciding whether to keep the accent."
+  }
+}

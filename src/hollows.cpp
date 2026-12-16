@@ -24,6 +24,9 @@ bool Game::smoke(Vec from, Vec to) const {
 }
 void Game::disturb(int id,int duration,bool stuck) {
     auto &b=bots[id];
+    b.standDown();
+    b.underFire=0;
+    a[id].lean=0;
     b.release=b.rushing=b.answerAt=b.pursuitUntil=0;
     b.door=-1;
     b.cd=std::max(.35f,b.cd);
@@ -76,7 +79,7 @@ void Game::releaseBolt(int id) {
     auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
     if (slot==bolts.end()) return;
     auto kind=hollow(v);
-    float speed=kind==Halo ? 16.8f : kind==Venin ? 12.4f : 9.1f;
+    float speed=boltSpeed[kind];
     int duration=clamp(int(std::ceil(dist(v.pos,b.aim)*60.f/speed)),9,150);
     *slot={v.pos,b.aim,elevation(v.pos,bits)+1.48f,b.aimHeight,time,time+duration,0,int8_t(id),kind};
 }
@@ -87,7 +90,7 @@ bool Game::hunt(int id) {
     if (b.rushing>time) {
         v.look|=1;
         Vec prior=v.pos;
-        move(v.pos,front(v.yaw)*.164f,bits);
+        move(v.pos,front(v.yaw)*rushStep,bits);
         v.speed=dist(prior,v.pos)/tick;
         for (int n=0;n<actors;n++) {
             const auto &q=a[n];
@@ -114,11 +117,11 @@ bool Game::hunt(int id) {
         if (time>=b.release) {
             b.release=0;
             ++b.shots;
-            b.cd=kind==Rasp?1.61f:kind==Halo?2.8f:2.22f;
+            b.cd=kind==Rasp?1.4f:kind==Halo?2.31f:1.92f;
             b.spent=time;
             v.look&=~4;
             if (kind==Rasp) {
-                b.rushing=time+clamp(int(dist(v.pos,b.aim)/.164f)+6,12,47);
+                b.rushing=time+clamp(int(dist(v.pos,b.aim)/rushStep)+6,12,47);
                 v.look|=1;
             } else releaseBolt(id);
             creatureCue(id,12,.93f);
@@ -129,7 +132,7 @@ bool Game::hunt(int id) {
     const auto &enemy=a[b.target];
     if (enemy.hp<=0) return false;
     float distance=dist(v.pos,b.goal);
-    if (distance> (kind==Rasp?6.35f:kind==Venin?13.f:kind==Halo?21.f:16.f)) return false;
+    if (distance>attackReach[kind]) return false;
     if (b.cd>0) {
         if (distance>(kind==Rasp?1.45f:7.f)) return false;
         v.speed=0;
@@ -225,7 +228,7 @@ void Game::perform(int id,const Actor &prior) {
             int left=b.doorAt-time;
             int knock=left>=79?155-left:79-left;
             if (knock<24) v.animate(Gesture::Ram,knock/24.f);
-        } else if (time-b.challenge<17) v.animate(Gesture::Challenge,(time-b.challenge)/17.f);
+        } else if (time-b.challenge<challengeTicks) v.animate(Gesture::Challenge,float(time-b.challenge)/challengeTicks);
         else if (time-b.noticed<22) v.animate(Gesture::Listen,(time-b.noticed)/22.f);
         else if (!v.speed && !b.alert && time-b.forage<91)
             v.animate(Gesture::Forage,(time-b.forage)/91.f);
@@ -283,6 +286,8 @@ void Game::hazards() {
             target=n;
             contact=struck;
         }
+        const Vec velocity=(path.b-path.a)*(1/tick);
+        const float vertical=(path.h-path.y)/tick;
         path.b=next=path.a+(path.b-path.a)*fraction;
         path.h=h=path.y+(h-path.y)*fraction;
         bool stop=path.loss(bits)>0 || std::max(std::abs(next.x),std::abs(next.z))>85.6f;
@@ -292,6 +297,14 @@ void Game::hazards() {
         shot.end=stop?path.a:next;
         shot.h=stop?path.y:h;
         emit(Sound::HollowHit,shot.owner,shot.end,.87f);
+        // The flight can end partway through the frame. Use the incoming
+        // velocity before clipping and only impart it on direct contact.
+        FallImpulse impulse{};
+        if (target>=0) {
+            const float gain=shot.kind==Halo?.089f:shot.kind==Canker?.073f:.051f;
+            impulse=FallImpulse::contact(velocity,vertical,std::hypot(velocity.len(),vertical)*gain,
+                                        contact,next-a[target].pos,h-elevation(a[target].pos,bits));
+        }
         if (shot.kind==Canker) {
             shot.h=elevation(shot.end,bits)+.035f;
             for (int n=0;n<actors;n++) {
@@ -300,7 +313,8 @@ void Game::hazards() {
                 if (n<clients) p[n].slick=231;
                 Vec d=shot.end-a[n].pos,side=right(a[n].yaw);
                 Zone leg=d.x*side.x+d.z*side.z>0 ? Zone::RightLeg : Zone::LeftLeg;
-                damage(n,28,shot.owner,n==target ? contact : leg);
+                damage(n,28,shot.owner,n==target ? contact : leg,Impact::Standard,Harm::Bile,
+                       HeadPart::Crown,n==target?impulse:FallImpulse{});
             }
         } else if (target>=0) {
             if (shot.kind==Venin) {
@@ -308,10 +322,10 @@ void Game::hazards() {
                     p[target].venom=3300;
                     emit(Sound::Poisoned,target,a[target].pos,.94f);
                 }
-                damage(target,19,shot.owner,contact);
+                damage(target,19,shot.owner,contact,Impact::Standard,Harm::Venom,HeadPart::Crown,impulse);
             } else {
                 if (target<clients) p[target].stam=std::max(0.f,p[target].stam-38);
-                damage(target,47,shot.owner,contact);
+                damage(target,47,shot.owner,contact,Impact::Standard,Harm::Energy,HeadPart::Crown,impulse);
             }
         }
     }

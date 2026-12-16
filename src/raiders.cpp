@@ -41,9 +41,30 @@ void fit(Ui &u,float x,float y,float w,const string &s,float em,Color color,floa
 }
 }
 
+const dialogue::Reading *App::selectedLine(int role,int tone) const {
+    return game.cast && role>=0 && role<raiderCount && tone>=0 && tone<dialogue::slots ?
+        game.cast->wheel(role,tone,choice[role][tone]) : nullptr;
+}
+void App::cycleLine(int role,int tone,int step,bool group) {
+    if (!game.cast || !step || role<0 || role>=raiderCount) return;
+    const int n=game.cast->count(role,tone);
+    if (!n) return;
+    auto &index=choice[role][tone];
+    const auto *start=selectedLine(role,tone);
+    for (int i=0;i<n;++i) {
+        index=(index+n+step)%n;
+        if (!group || selectedLine(role,tone)->cue!=start->cue) break;
+    }
+    if (page==Roster) audition(tone);
+}
+
 void App::audition(int cue) {
+    auto clip=selectedLine(casting,cue);
+    if (game.cast && !clip) cue=-1;
+    if (clip) audio.mixer.prepare(clip->key);
+    if (cue>=0) previewLane=cue;
     audio.lock();
-    audio.mixer.monitor(casting,cue,dialogue::wearing(casting,equipment().wear(Head)));
+    audio.mixer.monitor(casting,cue,dialogue::wearing(casting,equipment().wear(Head)),clip?clip->key:0);
     audio.unlock();
     sounding=cue;
     soundedAt=v.time;
@@ -57,7 +78,19 @@ void App::pickRaider() {
 }
 bool App::voiceEvent(const SDL_Event &e) {
     const bool down=e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat;
+    const int scroll=e.type==SDL_EVENT_MOUSE_WHEEL ? int(e.wheel.y<0)-int(e.wheel.y>0) : 0;
+    const int step=scroll ? scroll : down ? int(e.key.scancode==SDL_SCANCODE_RIGHTBRACKET)-
+                                            int(e.key.scancode==SDL_SCANCODE_LEFTBRACKET) : 0;
     if(page==Roster) {
+        if (game.cast && (step || (down && e.key.scancode==SDL_SCANCODE_TAB))) {
+            int tone=previewLane;
+            if (scroll) {
+                if (my<361 || my>=616 || mx<ui.w*.5f) return false;
+                tone=(my-361)/85;
+            }
+            cycleLine(casting,tone,step?step:1,!step);
+            return true;
+        }
         if(!down)return false;
         auto key=e.key.scancode;
         if(key==SDL_SCANCODE_ESCAPE)show(returnTo);
@@ -75,7 +108,7 @@ bool App::voiceEvent(const SDL_Event &e) {
         show(Roster);
         return true;
     }
-    if(page!=Raid || !focused || !alive || me().hp<=0)return false;
+    if(page!=Raid || !focused || !alive || me().hp<=0 || game.haunt.holds(id))return false;
     if(!speaking) {
         if(!down || e.key.scancode!=SDL_SCANCODE_T)return false;
         fire=ads=fired=false;
@@ -89,8 +122,18 @@ bool App::voiceEvent(const SDL_Event &e) {
         speaking=false;
         const int cue=quadrant;
         quadrant=-1;
-        if(cue>=0 && game.time>=voiceRest)command(Action::Speak,cue);
+        const auto clip=selectedLine(me().raider(),cue);
+        if(cue>=0 && game.time>=voiceRest && (!game.cast || clip))
+            command(Action::Speak,cue,clip?int(clip->key):0);
         return true;
+    }
+    if (game.cast && quadrant>=0) {
+        int arrow=down ? int(e.key.scancode==SDL_SCANCODE_RIGHT)-int(e.key.scancode==SDL_SCANCODE_LEFT) : 0;
+        const bool group=down && e.key.scancode==SDL_SCANCODE_TAB;
+        if (step || arrow || group) {
+            cycleLine(me().raider(),quadrant,group?1:step?step:arrow,group);
+            return true;
+        }
     }
     if((down && e.key.scancode==SDL_SCANCODE_ESCAPE) ||
        (e.type==SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button==SDL_BUTTON_RIGHT)) {
@@ -147,21 +190,28 @@ void App::roster() {
     fit(ui,x,102,span,"0"+to_string(who+1)+"    /    "+upper(district[who]),15,orange);
     fit(ui,x,134,span,upper(dialogue::names[who]),43,paper);
     paragraph(ui,x,196,span,notes[who],clamp(span/22.2f,13.f,18.f),white);
-    ui.text(x,334,"VOICE    /    PREVIEW",14,mint);
+    fit(ui,x,334,span,game.cast?"VOICE    /    [ ] OR SCROLL TO PREVIEW    /    TAB NEXT CUE":"VOICE    /    PREVIEW",14,mint);
     const float seconds=v.time-soundedAt;
-    if(sounding>=0 && seconds>dialogue::take(who,sounding).samples/float(dialogue::rate))sounding=-1;
+    const auto playing=selectedLine(who,sounding);
+    if(sounding>=0 && seconds>(playing?playing->samples:dialogue::take(who,sounding).samples)/float(dialogue::rate))sounding=-1;
     for(int n=0;n<3;n++) {
         const auto &line=dialogue::take(who,n);
+        const auto clip=selectedLine(who,n);
+        const bool empty=game.cast && !clip;
+        const string name=clip ? dialogue::cueNames[int(clip->cue)] : empty?"NO TAKES":line.cue;
+        const string counter=clip ? "    "+to_string(choice[who][n]+1)+"/"+to_string(game.cast->count(who,n)) : "";
         const float y=361+85*n;
         bool hot=mx>=x && mx<right && my>=y && my<y+76;
-        if(hot && click) {click=false;audition(sounding==n?-1:n);}
+        if(hot && click && !empty) {click=false;audition(sounding==n?-1:n);}
         bool on=sounding==n;
         auto tint=shades[n];
         ui.rect(x,y,span,76,hot?slate:ink,.92f);
-        fit(ui,x+13,y+10,span-84,to_string(1+n)+"    /    "+rangeName[n]+"    /    "+upper(line.cue),13,tint);
-        ui.text(right-13,y+10,on?"STOP":"PLAY",13,on?pink:hot?mint:white,1);
-        paragraph(ui,x+13,y+31,span-24,line.words,clamp(span/22.f,12.f,16.f),paper);
-        if(on)ui.rect(x,y+74,span*clamp((v.time-soundedAt)*dialogue::rate/line.samples,0.f,1.f),2,tint);
+        fit(ui,x+13,y+10,span-84,to_string(1+n)+"    /    "+rangeName[n]+"    /    "+upper(name)+counter,13,tint);
+        ui.text(right-13,y+10,empty?"":on?"STOP":"PLAY",13,on?pink:hot?mint:white,1);
+        const string text=clip ? clip->words : empty ? "" : line.words;
+        const float em=std::min(clamp(span/22.f,12.f,16.f),1.78f*(span-24)/std::max(.1f,ui.measure(text,1)));
+        paragraph(ui,x+13,y+31,span-24,text,em,paper);
+        if(on)ui.rect(x,y+74,span*clamp((v.time-soundedAt)*dialogue::rate/(clip?clip->samples:line.samples),0.f,1.f),2,tint);
     }
     ui.rect(left,631,right-left,1,gray,.31f);
     if(button(left,646,154,"ESC    BACK",false,42)) {show(returnTo);return;}
@@ -187,14 +237,18 @@ void App::voiceWheel() {
         }
     };
     for(int i=0;i<3;++i) {
-        bool on=i==quadrant && !busy;
+        const auto clip=selectedLine(role,i);
+        const bool empty=game.cast && !clip;
+        bool on=i==quadrant && !busy && !empty;
         float a=i*2*pi/3;
-        Color tint=busy?gray:shades[i];
+        Color tint=busy||empty?gray:shades[i];
         band(68,222,a,2*pi/3-.031f,on?tint:dark,on?.95f:.9f);
         band(222,on?230:225,a,2*pi/3-.031f,tint,on?1:.75f);
         float x=cx+135*std::sin(a),y=cy-135*std::cos(a);
         ui.text(x,y-25,to_string(i+1)+"   "+rangeName[i],13,on?ink:tint,.5f);
-        fit(ui,x,y,135,dialogue::take(role,i).cue,20,on?dark:white,.5f);
+        fit(ui,x,y,135,clip?dialogue::cueNames[int(clip->cue)]:empty?"Empty":dialogue::take(role,i).cue,
+            20,on?dark:white,.5f);
+        if (clip) ui.text(x,y+24,to_string(choice[role][i]+1)+" / "+to_string(game.cast->count(role,i)),12,on?ink:tint,.5f);
     }
     band(0,64,0,2*pi,dark,.98f);
     ui.portrait(dialogue::plate(role),cx-30,cy-41,60,60);
@@ -205,12 +259,16 @@ void App::voiceWheel() {
         ui.rect(dx-6,dy-6,12,12,ink);
         ui.rect(dx-4,dy-4,8,8,paper);
     }
+    const auto selected=selectedLine(role,quadrant);
     const string words=busy?"Voice in use":quadrant<0?"Hold T and point, or press 1, 2 or 3.":
-        string("\"")+dialogue::take(role,quadrant).words+"\"";
+                game.cast && !selected ? "No takes available" :
+        string("\"")+(selected?selected->words:dialogue::take(role,quadrant).words)+"\"";
     const float width=std::min(ui.w-60,std::max(451.f,ui.measure(words,20)+68));
     ui.rect(cx-width*.5f,591,width,81,dark,.96f);
     fit(ui,cx,605,width-34,words,20,paper,.5f);
-    ui.text(cx,641,quadrant>=0 && !busy?"RELEASE T TO CALL    /    CENTRE TO CANCEL":
-            upper(dialogue::names[role])+"    /    VOICE WHEEL",14,mint,.5f);
+    fit(ui,cx,641,width-35,quadrant>=0 && !busy ?
+        (game.cast ? "SCROLL  CHANGE LINE      TAB  NEXT CUE      RELEASE T  SPEAK" :
+         "RELEASE T TO CALL    /    CENTRE TO CANCEL") :
+        upper(dialogue::names[role])+"    /    VOICE WHEEL",14,mint,.5f);
 }
 } // namespace dc

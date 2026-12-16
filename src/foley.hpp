@@ -11,6 +11,7 @@ Layers footstep(Floor surface, int gait, int variation);
 Layers pulse(int voice, int variation);
 Layers hollow(int species, bool warning, int variation);
 Layers creature(int program,int variation);
+Layers grunt(bool broken,int take);
 Layers storm(int variation);
 Layers texture(Sound kind, int tone, int variation);
 
@@ -19,7 +20,8 @@ constexpr int reports = gaits*surfaces, calls = reports+4, warnings = calls+form
               claws = warnings+forms, gear = claws+forms, latch = gear+1, fatigue = latch+1,
               stormCloud = fatigue+1, search = stormCloud+1, challenge = search+1,
               listen=challenge+forms, launch=listen+forms, landing=launch+forms,
-              chorus=landing+1, tide=chorus+1, breach=tide+1, programs=breach+1;
+              chorus=landing+1, tide=chorus+1, breach=tide+1, lash=breach+1, bite=lash+1,
+              expel=bite+1, pain=expel+1, fracture=pain+1, programs=fracture+1;
 struct Cue {
     string name;
     array<const char *,3> stems;

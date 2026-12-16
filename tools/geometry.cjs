@@ -66,12 +66,13 @@ function bake(){
   const ink=[.043,.056,.067],steel=[.19,.235,.25],rust=[.32,.147,.086],gold=[1,.48,.13],blue=[.15,.95,1],mint=[.2,1,.64],pink=[1,.08,.38],rose=[1,.26,.63],ice=[.11,.68,.98]
   function box(x,y,z,w,h,d,col,m=0){
     const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2,t=y+h
-    quad([a,y,c],[b,y,c],[b,t,c],[a,t,c],tint(col,.69),[0,0,-1],m)
-    quad([a,y,e],[b,y,e],[b,t,e],[a,t,e],tint(col,.86),[0,0,1],m)
-    quad([a,y,c],[a,y,e],[a,t,e],[a,t,c],tint(col,.56),[-1,0,0],m)
-    quad([b,y,c],[b,y,e],[b,t,e],[b,t,c],tint(col,.74),[1,0,0],m)
-    quad([a,t,c],[b,t,c],[b,t,e],[a,t,e],tint(col,1.15),[0,1,0],m)
-    if(y>.05)quad([a,y,c],[b,y,c],[b,y,e],[a,y,e],tint(col,.45),[0,-1,0],m)
+    const face=Array.isArray(m)?m:[m,m,m,m,m,m]
+    quad([a,y,c],[b,y,c],[b,t,c],[a,t,c],tint(col,.69),[0,0,-1],face[0])
+    quad([a,y,e],[b,y,e],[b,t,e],[a,t,e],tint(col,.86),[0,0,1],face[1])
+    quad([a,y,c],[a,y,e],[a,t,e],[a,t,c],tint(col,.56),[-1,0,0],face[2])
+    quad([b,y,c],[b,y,e],[b,t,e],[b,t,c],tint(col,.74),[1,0,0],face[3])
+    quad([a,t,c],[b,t,c],[b,t,e],[a,t,e],tint(col,1.15),[0,1,0],face[4])
+    if(y>.05)quad([a,y,c],[b,y,c],[b,y,e],[a,y,e],tint(col,.45),[0,-1,0],face[5])
   }
   function beam(a,b,w,col,m=0){
     for(const v of [[w,0,0],[0,w,w]]){
@@ -146,7 +147,7 @@ function bake(){
       }else if(lodge){
         const a=x+side*1.1,p=front+side*.17
         box(a,1.01,p,2.68,2.67,.12,ink)
-        box(a,1.17,p+side*.082,2.36,2.35,.057,[.43,.806,.538],1)
+        box(a,1.17,p+side*.082,2.36,2.35,.057,[.43,.806,.538],59)
         box(a,1.12,p+side*.14,.1,2.42,.056,ink)
         box(a,2.23,p+side*.14,2.4,.09,.063,ink)
         box(a,.86,p,2.8,.17,.49,cedar)
@@ -185,6 +186,8 @@ function bake(){
       }
     }
   }
+  const relief=require('./facades.cjs').relief
+  const roofs=[]
   function marshDistrict(){
     // An outer belt of treetops, grounded beyond the perimeter and cheap
     // enough to keep in the existing edge draw.
@@ -193,8 +196,10 @@ function bake(){
       let a=side*(91+random()*18), b=-97+3.38*i
       for(const [x,z] of [[a,b],[b,a]]){
         const h=8+random()*17
-        cone(x,1,z,2.7+h*.09,.03,h,ink,5,0,.8)
-        cone(x,h*.42,z,h*.15,.03,h*.71,ink,5,0,.9)
+        const ground=height(x,z)-1.05
+        cone(x,ground,z,h*.142,.01,h*.586,ink,7,0,h*.078)
+        cone(x,ground+h*.283,z,h*.126,.01,h*.531,ink,6,0,h*.086)
+        cone(x,ground+h*.559,z,h*.085,.01,h*.469,ink,5,0,h*.095)
       }
     }
     // The last pump on the river, an old balance tank and its feeder lines.
@@ -240,18 +245,16 @@ function bake(){
     }
     box(59,4.55,28,7.28,.65,1.27,rust,3)
     for(let i=-4;i<=4;i++)box(59+i*.75,4.53,28,.14,.74,1.34,ink)
-    // Brackish growth curls around the ruined stone, rooted on solid geometry.
-    for(const [x,z,h] of [[-16,-34,3.7],[19,32,4.1],[36,28,4.6],[12,-28,4.7]]){
-      for(const side of [-1,1]){
-        let a=[x,h,z]
-        for(let i=1;i<=17;i++){
-          const t=i/17
-          const b=[x+side*Math.sin(t*4.6)*t*5,h+t*(side>0?16:11),z+Math.sin(t*6.9+side)*t*5]
-          beam(a,b,.76*(1-t)+.027,ink)
-          if(i%3===0)beam(a,[b[0]+side*1.56,b[1]+1,b[2]],.097,ink)
-          a=b
-        }
-      }
+    // Salt growths take their bearings directly from the floodwall. Root
+    // wraps run from the footing to above the broken coping. The taller
+    // bony fork grows on the wide section, the low comb on the short pier.
+    for(const [x,z,name,scale,side] of [[-16,-34,'slab-jaw',.91,1],[19,32,'slab-comb',.54,-1],
+            [36,28,'slab-comb',1.12,1],[12,-28,'slab-jaw',1.15,-1]]){
+      const host=W.walls.find(b=>b.kind==='ruin' && b.x===x && b.z===z)
+      if(!host || Math.abs(height(x,z))>.01)throw Error('Missing growth footing')
+      const span=Math.max(host.w,host.d),across=host.d>host.w
+      relief(tri,'slab-roots',x,0,z,side,Math.min(1.52,span*.338),host.h,1,across)
+      relief(tri,name,x,host.h-.048,z,side,scale,scale,Math.max(.83,scale),across)
     }
   }
   const ranges=[]
@@ -281,6 +284,7 @@ function bake(){
       const radius=Math.max(r,edge+(r-96)*.4) // stagger otherwise coplanar facades
       const x=dx*radius,z=dz*radius
       box(x,0,z,w,h,9,ink)
+      if(i%3!==0 && z< -86 && w>=8)roofs.push({x,z,w,h})
       if(i%3===0){box(x,h,z,.28,7,.25,ink);box(x,h+7,z,.5,.65,.5,pink,1)}
     }
     for(const b of W.walls){
@@ -295,7 +299,16 @@ function bake(){
       const finish=k==='barn'?(silt&&z>=40?[.489,.393,.358]:[.33,.248,.23])
             :k==='concrete'?[.366,.383,.437]:k==='store'?[.278,.301,.375]:[.417,.371,.401]
       const paint=structure?finish:k==='container'?rust:tall?[.108,.13,.15]:k==='cargo'?[.246,.206,.187]:steel
-      box(x,y,z,w,h,d,paint,structure?12:k==='container'?3:0)
+      if(structure){
+        const r=W.rooms.find(r=>r.kind===k && Math.abs(r.x-x)<=r.w/2 && Math.abs(r.z-z)<=r.d/2)
+        if(!r)throw Error('Wall has no room at '+x+', '+z)
+        // Four vertical sides in -Z, +Z, -X, +X order. Keep tile and
+        // plaster off the outside of the wooden or corrugated shell.
+        const [outside,inside,colour]=require('./facades.cjs').finish(r)
+        const skin=[outside,outside,outside,outside,12,12]
+        skin[d>w ? (x<r.x?3:2) : (z<r.z?1:0)]=inside
+        box(x,y,z,w,h,d,colour,skin)
+      }else box(x,y,z,w,h,d,paint,k==='container'?56:k==='ruin'||k==='partition'?55:0)
       if(!y)box(x,0,z,w+.14,.17,d+.14,ink)
       if(tall){
         for(let s of [-1,1])for(let dy=2;dy<h-1;dy+=2.9){
@@ -323,11 +336,12 @@ function bake(){
       }
       // Pendants and fittings are baked with each interior.
     }
+    require('./facades.cjs').draw({W,silt,box,tri,quad,tint})
     for(const {x,z,side,room} of W.doors){
-      for(let s of [-1,1])box(x+s*1.68,0,z,.23,3.18,.62,ink)
-      box(x,3,z,3.7,.25,.76,ink)
+      for(let s of [-1,1])box(x+s*1.733,0,z,.265,3.18,.419,ink)
+      box(x,2.927,z,3.7,.269,.415,ink)
       const color=side<0?[.306,.519,.756]:silt&&room==='Tithe barn'?mint:rose
-      box(x,3.15,z+side*.42,2.5,.126,.18,color,1)
+      box(x,3.058,z+side*.544,2.5,.115,.072,color,1)
     }
     if(!silt)for(let x of [-7.3,7.3]){
       cone(x,10,-7,2,1.36,23,ink,12)
@@ -397,17 +411,13 @@ function bake(){
       bundle([-8.7,9.6,43.6],[11,9.3,39],1)
       bundle([11,9.4,39],[18,9.6,20],2)
       bundle([8.7,9.2,56.4],[23,16,31],2)
-      // Long aerials entangled with something growing above the skyline.
-      for(let k=0;k<9;k++){
-        const side=k%2?1:-1,x=side*(30+k*4.7),z=-79+k*3
-        let prev=[x,0,z]
-        for(let j=1;j<=17;j++){
-          const f=j/17
-          const next=[x+Math.sin(f*5+k)*f*12, f*(25+k*2.5), z+Math.cos(f*6+k)*10]
-          beam(prev,next,2.1*(1-f)+.08,ink)
-          if(j>7&&j%2===0)beam(prev,[prev[0]+side*(4-j*.16),prev[1]+2,prev[2]-1],.18,ink)
-          prev=next
-        }
+      // Anchor the surviving antennas to actual roofs. All three feet
+      // remain within the load-bearing footprint, even on the smallest.
+      for(const axis of [-48,5,48]){
+        const roof=roofs.filter(p=>Math.abs(p.x-axis)<19).sort((a,b)=>b.h-a.h)[0]
+        if(!roof)throw Error('No northern roof for antenna '+axis)
+        const width=Math.min(roof.w*.24,2.44)
+        relief(tri,'signal-mast',roof.x,roof.h,roof.z,1,width,2.12,width)
       }
     }
     // Suspended conductors land on the fittings in streets.cjs.
@@ -595,7 +605,7 @@ function bake(){
     // Three spare bytes give a rectangular wall its own left, right and
     // top edge distances in eighths of a metre. The fragment shader can
     // draw cast ink shadows on the wall without extra trim triangles.
-    if(data[i+9]>=20) {
+    if(data[i+9]>=20 && data[i+9]<44) {
       const [u,v]=paperUV.get(i)
       packed[j+13]=Math.round(u*255)
       packed[j+14]=Math.round(v*255)
@@ -604,7 +614,7 @@ function bake(){
       const local=data[i+1]-height(data[i],data[i+2])
       packed[j+13]=Math.max(0,Math.min(255,Math.round(420*local)))
     }
-    if(data[i+9]===12&&Math.abs(data[i+7])<.1) {
+    if((data[i+9]===12 || (data[i+9]>=54 && data[i+9]<=59))&&Math.abs(data[i+7])<.1) {
       const s=i-i%30,a=Math.abs(data[i+6])>.5?2:0
       const lo=Math.min(data[s+a],data[s+a+10],data[s+a+20])
       const hi=Math.max(data[s+a],data[s+a+10],data[s+a+20])
@@ -638,6 +648,7 @@ function bake(){
   emit('Room','rooms',W.rooms,p=>[...pos(p),p.w,p.d,p.h,JSON.stringify(p.name)])
   emit('Door','doors',W.doors,(p,i)=>[...pos(p),Math.floor(i/2)])
   emit('Vec','spawns',W.spawns,pos)
+  emit('Vec','approaches',W.approaches,pos)
   emit('Vec','homes',W.homes,pos)
   emit('Exit','exits',W.exits,p=>[...pos(p),JSON.stringify(p.name)])
   emit('Light','lamps',W.lamps,p=>[...pos(p),n(p.y+height(p.x,p.z)),p.tint])
@@ -655,6 +666,7 @@ function bake(){
     }
     out+='inline constexpr Vec kioskOpenings[]={' + W.ports.map(b=>'{'+pos(b).join(',')+'}').join(',')+'};\n'
   }
-  fs.writeFileSync(silt?'src/silt.inc':'src/world.inc',out)
+  const header=silt?'src/silt.inc':'src/world.inc'
+  if(!fs.existsSync(header)||fs.readFileSync(header,'utf8')!==out)fs.writeFileSync(header,out)
 }
 bake()

@@ -16,7 +16,7 @@ constexpr Slot sling{P::Wear,Sling}, back{P::Wear,Back}, holster{P::Wear,Holster
 constexpr Slot wearPack{P::Wear,Backpack}, store{P::Store}, automatic{P::Auto}, ground{P::Ground}, equip{P::Equip};
 Slot cell(int i) { return {P::Cell,readyCount+i}; }
 Slot copy(int n) { return {P::Store,Lumen,uint32_t(n)}; }
-bool same(const Kit &a,const Kit &b) { return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge; }
+bool same(const Kit &a,const Kit &b) { return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge && a.payload==b.payload; }
 bool close(float a,float b) { return std::abs(a-b)<.0001f; }
 Kit stored(const Pockets &p,Item k,int n=0) { return p.kitAt(Pockets::storeKey(k,n)); }
 Kit packed(const Pockets &p,int n) { return p.kitAt(Pockets::cellKey(readyCount+n)); }
@@ -34,7 +34,7 @@ string save(const Profile &u) {
 }
 void reload(Profile &u) {
     const auto bytes=save(u);
-    CHECK(bytes.substr(0,4)=="DC13");
+    CHECK(bytes.substr(0,4)=="DC14");
     std::istringstream in(bytes,std::ios::binary);
     Profile v;
     CHECK(readProfile(in,v) && v.valid() && save(v)==bytes);
@@ -274,7 +274,7 @@ void exchange() {
     CHECK(tx.refreshMarket(g,1) && receiveMarket(tx.market,replica,1));
     CHECK(same(replica.orders.at(0).kit,night));
     auto broken=tx.market;
-    broken.data.back()=255;
+    broken.data.back()=KiteWisp; // invalid for Lumen. None (255) is the standard charge.
     CHECK(!receiveMarket(broken,replica,1) && same(replica.orders.at(0).kit,night));
     broken=tx.market;
     broken.data[broken.size-sizeof(Kit)]=Kite;
@@ -312,7 +312,10 @@ void badRecords() {
     };
     for (size_t n=0;n<bytes.size();n++) reject(bytes,n);
     auto bad=bytes;
-    bad.back()=255;
+    bad.back()=KiteWisp;
+    reject(bad,bad.size());
+    bad=bytes;
+    bad[bad.size()-2]=255;
     reject(bad,bad.size());
     bad=bytes;
     bad[13]=Liner;
@@ -321,7 +324,7 @@ void badRecords() {
     bad[12]=Vesper;
     reject(bad,bad.size());
     bad=bytes;
-    std::copy_n(bytes.begin()+8,4,bad.begin()+19);
+    std::copy_n(bytes.begin()+8,4,bad.begin()+20);
     reject(bad,bad.size());
     data.kits.emplace(Pockets::storeKey(Lumen,2),night);
     CHECK(!data.valid(bag));
@@ -347,12 +350,13 @@ void allBuilds() {
     auto &u=g.user[0];
     int count=0;
     for (Item f:{Lumen,Vesper,Kite})
+    for (Item payload:{None,rareAmmo(f)})
     for (Item a:{None,Prism,Oracle})
     for (Item b:{None,Reservoir,Flux})
     for (Item c:{None,Hush,Surge})
     for (Item d:{None,Glass,Echo})
     for (Item e:{None,Torch}) {
-        Kit kit{f,{a,b,c,d,e},0};
+        Kit kit{f,{a,b,c,d,e},0,payload};
         if (!kit.valid()) continue;
         reset(u);
         kit.charge=uint8_t(count%3==0 ? 0 : count%3==1 ? 3 : kit.capacity());
@@ -370,7 +374,7 @@ void allBuilds() {
         CHECK(same(u.gear.arms[i],kit) && u.stash[ammoFor(f)]==24);
         ++count;
     }
-    CHECK(count==150);
+    CHECK(count==300);
     std::cout<<count<<" fitted builds survived storage, rotation, equipping and save/load\n";
 }
 }

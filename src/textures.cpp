@@ -126,17 +126,28 @@ Layers door(int take) {
     s.ring(0,click,.36f,622,43);
     s.ring(0,click,.138f,1542,39);
     s.rub(0,click,.071f,.39f,2420,1.7f,0,.037f);
-    s.rub(1,.071f,.52f,.72f,380,4.2f,.73f,.35f);
+    // Locked to the cubic used for the leaves. Motor speed follows its
+    // derivative. The rack has equal tooth spacing, not equal time spacing.
+    constexpr float hit=WorldState::travel*tick;
+    const float drive=s.between(119.f,137.f)*s.pitch;
+    for(int i=0;i<int(hit*rate);++i) {
+        const float u=i/(hit*rate), stroke=u*u*(3-2*u), load=4*u*(1-u);
+        const float phase=tau*(62.f*hit*u+drive*hit*stroke);
+        s.part[1][i]+=load*(.127f*std::sin(phase)+.049f*std::sin(2.03f*phase)+
+                            .035f*std::sin(4.f*phase+.77f*std::sin(phase)));
+    }
+    s.rub(1,.036f,hit-.048f,.61f,380,4.2f,.73f,.35f);
+    s.rub(1,hit-.071f,.244f,.29f,1653,1.4f,-.75f,.18f);
     float level=s.between(.66f,1.04f);
     for(int i=0;i<23;i++) {
         float phase=i/22.f;
-        float t=.09f+phase*.386f+.009f*s.noise();
+        const float stroke=(i+.5f+.14f*s.noise())/23.f;
+        const float t=hit*(.5f-std::sin(std::asin(1-2*stroke)/3.f));
         float f=358+260*std::sin(phase*2.86f)+43*s.noise();
         float v=level*.09f*(.5f+.5f*std::sin(phase*12.8f));
         s.ring(1,t,v,f,44,.24f);
         s.ring(1,t,v*.28f,f*2.8f,58,.22f);
     }
-    float hit=s.between(.451f,.514f);
     s.rub(2,hit,.234f,.65f,466,2.1f,-.85f,.014f);
     s.rub(2,hit,.087f,.265f,3002,1.71f,0,.034f);
     s.ring(2,hit,.61f,87,11,.37f);

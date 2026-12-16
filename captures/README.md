@@ -8,7 +8,7 @@ These stills come from the game’s C++ renderer at fixed camera positions and t
 
 [![Dead Current, the eclipse above the relay](Dead-Current-Title.png)](Dead-Current-Share.mp4)
 
-The short follows a scavenger from a flickering lodge monitor to Relay 09, a patrol and the chapel. Its cameras run inside the native renderer. The warehouse patrol uses a seeded raid and the other encounters are staged. The score and game effects were mixed in stereo at 48 kHz. [Rebuild the short locally](../tools/reel/README.md).
+The short follows Mire from the approach to Relay 09 into the flood channels. The patrol, camera moves and impacts are staged inside the native renderer. Both perspectives of the closing Undertide attack follow a seeded encounter. The score and game effects were mixed in stereo at 48 kHz. [Rebuild the short locally](../tools/reel/README.md).
 
 ## Local review files
 
@@ -18,7 +18,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 | --- | --- |
 | `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
 | `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn and falls |
-| `audio/dialogue/` | Open `index.html` for the 33 performances, or play `rooms.mp3` to compare the five acoustic setups |
+| `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
 | `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |
 | `blender/`, `review/` | Authoring renders and comparisons |
 | `site/` | Browser checks and layouts |
@@ -37,7 +37,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 [Main stash](ui/fitted-stash.png) · [Field loot](ui/fitted-raid.png) · [Backpack](ui/fitted-bag.png) · [Exchange preview](ui/fitted-exchange.png) · [Lighting comparison](ui/stash-lighting.png) · [Blender and batch guide](../art/icons/README.md)
 
-[All 53 illustrated items](stash-items.png) · [Energy stacks at four sizes](items/ammo-art.png) · [Stash](ui/ammo-stash.png) · [Independent copies](ui/ammo-copies.png) · [Quick-use supplies](ui/ammo-bandages.png)
+[All 61 illustrated items](stash-items.png) · [Energy stacks at four sizes](items/ammo-art.png) · [Stash](ui/ammo-stash.png) · [Independent copies](ui/ammo-copies.png) · [Quick-use supplies](ui/ammo-bandages.png)
 
 | Action | Capture |
 |---|---|
@@ -45,6 +45,10 @@ All new working captures go under `captures/local/`, outside the build tree and 
 | Open a backpack | [Outer bag](ui/packed-bag.png) · [Inner bag](ui/nested-bag.png) |
 | Restock | [Ion’s lots](ui/ammo-trader.png) · [Exchange](ui/ammo-exchange.png) · [Reserve](ui/ammo-reserve.png) · [Raid HUD](ui/ammo-hud.png) |
 | Assess damage | [Equipment condition](ui/armour-kit.png) · [Field health](ui/armour-health.png) · [Stash condition](ui/armour-stash.png) |
+
+## Injury and recovery
+
+[Wound cues](ui/wounds.png) · [Field Health](ui/triage.png) · [Killed in raid](ui/killed.png) · [Extracted](ui/extracted.png) · [Back at base](ui/post-raid.png)
 
 ## Districts
 

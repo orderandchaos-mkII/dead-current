@@ -29,7 +29,7 @@ LOOSE={
     'Flare':.232,'Glowstick':.224,'Torch':.184,'Cassette':.128,'Coil':.181,
     'Idol':.22,'Antiserum':.167,'FogCapsule':.172,'EchoLure':.197,
     'FlareBulb':.164,'TanglePad':.184,'LumenShard':.163,'VesperRibbon':.16,
-    'KiteSpark':.151
+    'KiteSpark':.151,'LumenCinder':.174,'VesperLace':.164,'KiteWisp':.151
 }
 TRI=struct.Struct('<9h6H4B')
 SIDE=512

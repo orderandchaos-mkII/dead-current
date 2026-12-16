@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "dialogue.hpp"
+#include "navigation.hpp"
 namespace dc {
 using Op = Action;
 bool Game::selectDistrict(int area) {
@@ -35,7 +36,7 @@ void Game::reset() {
     effects.clear();
     loot.clear();
     views={};
-    bits.doors = 0x3fff ^ (1 << 1) ^ (1 << 6);
+    bits = {0x3fff ^ (1 << 1) ^ (1 << 6),bits.district};
     // Isolate loot draws from AI placement and combat. Adding a searchable
     // surface must not move a patrol or alter the next raid's seed.
     std::mt19937 simulation(raidSeed ^ (bits.district ? 0xe6343dc9u : 0x4187cc21u));
@@ -67,7 +68,7 @@ void Game::reset() {
         auto &bag=loot[i].bag;
         const auto &s=sites[i];
         if (s.hidden()) {
-            for (auto k:{LumenShard,VesperRibbon,KiteSpark}) {
+            for (auto k:{LumenShard,VesperRibbon,KiteSpark,LumenCinder,VesperLace,KiteWisp}) {
                 int draws=bag[k];
                 bag[k]=0;
                 while(draws-->0) bag[k]+=bundle(k);
@@ -92,8 +93,10 @@ void Game::reset() {
         a[i].faction = beast ? 2 : 1;
         a[i].look = uint8_t((beast ? type : (i-clients)%3)<<4);
         a[i].yaw = (roll()*2.f-1.f)*pi;
-        bots[i] = {pos, pos, roll() + 1};
+        bots[i].home=bots[i].goal=pos;
+        bots[i].cd=.19f+roll()*.18f;
     }
+    nav::prepare(bits);
     spawnScavs();
     // The nests face the approaches, outside the occupied guard stations.
     const auto &district=world(bits);
@@ -123,6 +126,8 @@ void Game::reset() {
         }
     }
     placePatrols();
+    relief={};
+    relief.checkAt=(132+int(raidSeed%31))*60;
 }
 namespace {
 // Move one outer bag as one item. Its grid and every deeper layer follow it.
@@ -166,6 +171,11 @@ void Game::settle(int id, bool success) {
     auto &actor = a[id];
     if (b.result)
         return;
+    if (haunt.holds(id)) haunt.captive=-1;
+    auto &log=reports[id];
+    log.outcome=success ? End::Extracted : actor.hp<=0 ? End::Killed :
+                  time>=limit ? End::TimedOut : End::Abandoned;
+    log.duration=std::max(0,time-log.started);
     u.xp = b.xp;
     u.gear.quick = b.gear.quick;
     if (success) {
@@ -196,6 +206,8 @@ void Game::settle(int id, bool success) {
     }
     carried[id] = {};
     b.gear.clearGear();
+    b.reload=0;
+    b.changeLoad=0;
     b.vision = b.torch = 0;
     actor.look = 0;
     actor.hp = 0;
@@ -217,6 +229,7 @@ bool Game::command(int id, Command c) {
     auto &actor = a[id];
     bool item = isItem(k);
     bool raid = actor.hp > 0;
+    if (raid && haunt.holds(id) && op!=Op::Abandon && op!=Op::Close) return false;
     Loadout &gear = raid ? b.gear : u.gear;
     if (op==Op::ChooseRaider) {
         if (raid || k<0 || k>=raiderCount)return false;
@@ -224,8 +237,8 @@ bool Game::command(int id, Command c) {
         return true;
     }
     if (op==Op::Speak) {
-        if(!raid || k<0 || k>=3)return false;
-        return say(id,k) || fail(Problem::Busy);
+        if(!raid || k<0 || k>=3 || c.value<0)return false;
+        return say(id,k,uint32_t(c.value)) || fail(Problem::Busy);
     }
     if (op == Op::Move)
         return transfer(id, c);
@@ -325,6 +338,18 @@ bool Game::command(int id, Command c) {
                 for (int n = 0; n < clients; n++)
                     if (a[n].hp > 0)
                         score = std::min(score, p[n].spawn == i ? -1.f : dist(spawns[i], a[n].pos));
+                // A late player can share an approach with a relief patrol
+                // or a rival. Prefer a screened opening and never overlap.
+                if (time>0 && score>=0) {
+                    if (score<1.5f) continue;
+                    for (int n=clients;n<actors;++n) {
+                        if (a[n].hp<=0) continue;
+                        const float gap=dist(spawns[i],a[n].pos);
+                        if (gap<1.5f) {score=-1;break;}
+                        if (gap<22 || clear(spawns[i],a[n].pos,bits))
+                            score=std::min(score,gap*.16f);
+                    }
+                }
                 if (score > best) {
                     best = score;
                     spawn = i;
@@ -337,12 +362,17 @@ bool Game::command(int id, Command c) {
             actor.hp = 100;
             seepUntil[id]=0;
             chatter[id]={};
-            actor.yaw = std::atan2(-actor.pos.x, actor.pos.z);
+            const Vec approach=world(bits).approaches[spawn]-actor.pos;
+            actor.yaw = std::atan2(approach.x,-approach.z);
             input[id] = {};
             input[id].yaw = actor.yaw;
             b = {};
             views[id]={};
             for (auto &c:loot) c.known[id].reset();
+            reports[id]={};
+            reports[id].started=time;
+            reports[id].district=bits.district;
+            reports[id].role=u.raider;
             b.spawn = spawn;
             b.gear = u.gear;
             carried[id] = std::move(u.packed);
@@ -380,7 +410,7 @@ bool Game::command(int id, Command c) {
                     // not inflate the market for an unmodified frame.
                     int base=items[o.item].value*o.quantity;
                     for (Item part:o.kit.parts) if (part!=None) base+=items[part].value;
-                    if (o.kit.charge) base+=o.kit.charge*items[ammoFor(o.item)].value;
+                    if (o.kit.charge) base+=o.kit.charge*items[o.kit.ammo()].value;
                     prices[o.item]=clamp(prices[o.item]*.75f+.25f*o.price/base,.55f,2.f);
                 }
                 if (o.loss) u.stored.setLoss(Pockets::storeKey(o.item,u.stash[o.item]-1),o.loss);
@@ -466,33 +496,30 @@ bool Game::command(int id, Command c) {
     case Op::Reload:
         if(!isFrame(b.kit().frame)) return fail(Problem::NoArm);
         if(b.reload) return fail(Problem::Busy);
-        if(b.energy()>=b.kit().capacity()) return fail(Problem::AlreadyFull);
-        if(!b.reserve()) return fail(Problem::NoAmmo);
-        b.reload = (b.kit().has(Reservoir) ? 2 : 1.35f) * (1 + .35f * b.health.arms());
+        if(k==1) {
+            const Item other=b.kit().alternate();
+            if (!b.gear.count(other))return fail(Problem::NoAmmo);
+            Loadout trial=b.gear;
+            if(!trial.changeCharge(trial.active)) return fail(Problem::NoRoom);
+        } else {
+            if(b.energy()>=b.kit().capacity()) return fail(Problem::AlreadyFull);
+            if(!b.reserve()) return fail(Problem::NoAmmo);
+        }
+        b.changeLoad=uint8_t(k==1);
+        b.reload = (b.kit().has(Reservoir) ? 2 : 1.35f) * (1 + 1.38f * b.health.armLoad());
         emit(Sound::Clink, id, pos);
         hear(pos,7.f,id,false,Noise::Gear);
         return true;
     case Op::Door:
         if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
             return false;
+        if (bits.remaining(k)>WorldState::travel-4) return false;
         if (open(bits, k))
             for (auto &q : a)
                 if (q.hp > 0 && inside(q.pos, doors[k].shape(), .4f))
                     return false;
-        bits ^= 1 << k;
-        emit(Sound::Door, -1, doors[k]);
+        shiftDoor(k);
         hear(doors[k],13,id);
-        // A closing door is the last observed direction of travel.
-        if (!open(bits,k))
-            for (int n=clients;n<actors;++n) {
-                auto &b=bots[n];
-                if (b.target==id && !sight(n,id) && dist(a[n].pos,doors[k])<12) {
-                    b.target=-1;
-                    b.recognition=0;
-                    b.shots=0;
-                    respond(n,doors[k],331);
-                }
-            }
         return true;
     case Op::Pickup: {
         const auto &sites=world(bits).sites;
@@ -569,10 +596,11 @@ bool Game::command(int id, Command c) {
         return false;
     }
 }
-void Game::damage(int target, float amount, int source, Zone zone, Impact impact) {
-    if (target < 0 || target >= actors || source < 0 || source >= actors ||
+void Game::damage(int target, float amount, int source, Zone zone, Impact impact,Harm kind,HeadPart part,FallImpulse impulse) {
+    if (target < 0 || target >= actors || source < 0 || source > tideSource ||
         !std::isfinite(amount) || amount <= 0 || zone > Zone::RightLeg) return;
     if (zone == Zone::Auto) zone = Zone::Chest;
+    const bool tide=source==tideSource;
     auto &victim = a[target];
     if (victim.hp <= 0) return;
     const Actor before = victim;
@@ -582,7 +610,8 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     if (target < clients || scav || victim.faction==1) {
         auto *kit=target<clients ? &p[target].gear : scav ? &scavs[target-firstScav].gear : nullptr;
         auto &loss=kit ? kit->wornLoss : bots[target].wornLoss;
-        const Item helmet=kit ? kit->wear(Head) : Shell;
+        const Item headgear=kit ? kit->wear(Head) : Shell;
+        const Item helmet=part==HeadPart::Face && headgear==Shell ? None : headgear;
         const Item body=kit ? kit->wear(Body) : policeVest(victim);
         const int slot=armourSlot(body,zone);
         const auto prior=loss;
@@ -592,11 +621,8 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             emit(broken ? Sound::PlateBreak : Sound::PlateHit,target,victim.pos,broken ? 1.f : .68f);
         }
     }
-    victim.hp -= amount;
-    if (target < clients) {
-        p[target].health.injure(zone, amount);
-        if (p[target].health.critical()) victim.hp = 0;
-    }
+    if (victim.faction!=2) injure(target,zone,amount,kind,target>=clients && (tide || a[source].faction==2));
+    else victim.hp-=amount;
     if (victim.hp > 0) {
         // A stopped pulse leaves a contact flash and a plate sound. Reserve
         // the spray for a hit that actually cut through.
@@ -612,11 +638,18 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             }
         }
         if (target >= clients) {
-            if (victim.faction!=2 && a[source].faction==2 && amount>0)
-                say(target,dialogue::Panic);
+            if (!haunt.holds(target) && victim.faction!=2 && amount>0) {
+                if (tide || a[source].faction==2)
+                    say(target,dialogue::Panic);
+            }
             auto &b=bots[target];
-            if (b.target<0 || b.target==source) respond(target,a[source].pos,284);
+            if (victim.faction==2 && (b.target<0 || b.target==source))
+                respond(target,tide ? haunt.breach : a[source].pos,284);
             b.rattled=time+47;
+            if (victim.faction!=2 && !haunt.holds(target))
+                react(target,tide ? haunt.breach : a[source].pos,true);
+            // A breach has no actor slot or suspicion target.
+            if (tide) return;
             if ((victim.faction==1 && a[source].faction==2) || (victim.faction==2 && a[source].faction==1)) {
                 b.clashUntil=time+280;
                 b.evadeUntil=0;
@@ -629,7 +662,20 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         }
         return;
     }
-    if (source < clients)
+    if (!tide && victim.faction==1 && source>=firstScav && a[source].faction==scavFaction) {
+        auto &runner=scavs[source-firstScav];
+        if (runner.taken>0) runner.cashOut=true;
+    }
+    if (cast && target>=clients && victim.faction!=2 && !haunt.holds(target)) {
+        speakCue(target,dialogue::Cue::Last);
+        if (victim.faction==1) for (int j=clients;j<firstScav;++j) {
+            if (j==target || a[j].hp<=0 || a[j].faction!=1 || bots[j].post!=bots[target].post ||
+                dist(a[j].pos,victim.pos)>11 || !clear(a[j].pos,victim.pos,bits)) continue;
+            if (speakCue(j,dialogue::Cue::Loss)) break;
+        }
+    }
+    if (haunt.holds(target)) haunt.captive=-1;
+    if (source < clients && source!=target)
         p[source].kills++;
     if (target < clients)
         settle(target, false);
@@ -637,12 +683,19 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         auto &s = scavs[target - firstScav];
         dropInventory(loot,victim.pos,s.gear,s.packed);
         s = {};
+        s.lostAt=time;
         victim.look = 0;
     } else {
         Loot c{victim.pos, 1};
-        if (victim.faction==2) c.bag[roll()<.12f ? Amber : Circuit]++;
-        c.bag[rng() % 4]++;
-        if (victim.faction == 1) {
+        if (victim.faction==2) {
+            constexpr Item remains[]{SplitJaw,GallBladder,HaloEye,SumpMucus};
+            c.bag[remains[hollow(victim)]]++;
+            if (roll()<.08f) c.bag[NerveWhorl]++;
+        } else if (victim.faction == 1) {
+            const int post=bots[target].post;
+            if (post>=0 && post<int(relief.lastLoss.size()))
+                relief.lastLoss[post]=std::max(1,time);
+            c.bag[rng() % 4]++;
             c.bag[roll() < .5f ? Bandage : Patch]++;
             c.bag[Shell]++;
             if (policeVest(victim)!=None) c.bag[policeVest(victim)]++;
@@ -651,16 +704,20 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
                 Item piece=j==0 ? Shell : policeVest(victim);
                 if (piece!=None) c.packs.setLoss(Pockets::storeKey(piece),bots[target].wornLoss[j]);
             }
-            if (roll() < .38f) c.bag[roll() < .5f ? Vesper : Lumen]++;
+            const auto &kit=bots[target].issued;
+            if (kit.zoom()>0) {
+                c.packs.setKit(Pockets::storeKey(kit.frame),kit);
+                ++c.bag[kit.frame];
+            } else if (roll()<.38f) c.bag[kit.frame!=None ? kit.frame : roll()<.5f ? Vesper : Lumen]++;
             if (roll() < .48f) c.bag[Torch]++;
             Item charge=c.bag[Vesper]?VesperRibbon:c.bag[Lumen]?LumenShard:KiteSpark;
             c.bag[charge]+=stockLot(charge)/2+(raidSeed+time+target)%stockLot(charge);
-        } else if (roll() < .08f) c.bag[Idol]++;
+        }
         c.bag.arrange();
         loot.push_back(c);
     }
     victim.hp=0;
-    spill(target, source, before, zone, firstDrop, true);
+    spill(target,source,before,zone,firstDrop,true,impulse);
 }
 void Game::pulse(int id) {
     auto &b = p[id];
@@ -671,73 +728,32 @@ void Game::pulse(int id) {
     --b.gear.arms[b.gear.active].charge;
     b.cd = b.kit().cooldown();
     float volume = b.kit().has(Hush) ? .38f : 1;
-    Ray ray{shooter.view(), shooter.view() + front(shooter.yaw) * (65 * std::cos(i.pitch)), shooter.eye(bits),
-            shooter.eye(bits) + 65 * std::sin(i.pitch)};
+    Vec angle=shooterAngles(b,time);
+    const float yaw=shooter.yaw+angle.x,pitch=i.pitch+angle.z;
+    // The playable square is 171.3 m across. Clip the ray at the map edge,
+    // keeping missed trajectories and replicated effects within world bounds.
+    Vec forward=front(yaw)*std::cos(pitch);
+    const Vec start=shooter.view();
+    auto edge=[](float p,float d,float bound){
+        return std::abs(d)<.0001f ? 260.f : (std::copysign(bound,d)-p)/d;
+    };
+    const float rise=std::sin(pitch);
+    const float reach=std::min({edge(start.x,forward.x,88),edge(start.z,forward.z,88),
+                                edge(shooter.eye(bits),rise,75)});
+    Ray ray{start, start+forward*reach, shooter.eye(bits),shooter.eye(bits)+reach*rise};
     // Select a past server frame using measured latency. Never trust a client timestamp.
     int back = clamp(rewindTicks[id], 0, 9), when = time - back;
     const auto &past = history[std::max(0, when) % history.size()];
     bool rewind = back > 0 && when >= 0 && past.frame == when && past.life[id] == user[id].runs;
-    float closest = 1;
-    Zone part=Zone::Auto;
-    const auto state=rewind ? past.bits : bits;
-    int target = -1;
-    for (int n = 0; n < actors; n++) {
-        if (n == id || a[n].hp <= 0)
-            continue;
-        const Actor &q = rewind ? past.pose[n] : a[n];
-        if (q.hp <= 0 || (rewind && n < clients && past.life[n] != user[n].runs))
-            continue;
-        Zone zone=bodyHit(q,ray,state,closest);
-        if (zone!=Zone::Auto) {
-            part=zone;
-            target=n;
-        }
-    }
-    bool hit = false;
-    if (target >= 0) {
-        ray.b = ray.a + (ray.b - ray.a) * closest;
-        ray.h = ray.y + (ray.h - ray.y) * closest;
-        float loss = ray.loss(rewind ? past.bits : bits);
-        if (loss < 1) {
-            damage(target, b.kit().power() * (1 - loss), id, part);
-            hit = true;
-        }
-    }
-    trace(id, ray, hit, state);
+    const auto profile=b.kit().pulse();
+    auto result=sweep(id,ray,profile,rewind?past.bits:bits,AllTargets,rewind?&past:nullptr);
+    const bool hit=result.target>=0;
+    flyby(id,result);
+    if (hit) pulseDamage(id,result,profile.power*profile.retained(result.distance),
+                         Impact::Standard,chargeHarm(b.kit().ammo()));
+    effect(result.trail);
     emit(Sound::Pulse, id, shooter.pos, volume, 0, hit);
     hear(shooter.pos,30*volume,id);
-}
-// A small local search only for obstructed actors. Static cells provide a cheap
-// broad phase. Door leaves use live state so a route cannot go through a shut door.
-Vec Game::detour(Vec from, Vec goal) const {
-    constexpr int side = 49, mid = side / 2, root = mid * side + mid;
-    std::array<int16_t, side * side> first{}, queue{};
-    auto point = [&](int i) { return from + Vec{float(i % side - mid), float(i / side - mid)}; };
-    auto distance = [&](int i) {
-        auto d = point(i) - goal;
-        return d.x * d.x + d.z * d.z;
-    };
-    int head = 0, tail = 0, best = root;
-    queue[tail++] = root;
-    first[root] = root;
-    while (head < tail && head < 1100) {
-        int i = queue[head++];
-        if (distance(i) < distance(best))
-            best = i;
-        if (distance(best) < .8f)
-            break;
-        if (i % side == 0 || i % side == side - 1 || i < side || i >= side * (side - 1))
-            continue;
-        for (int dir : {1, -1, side, -side}) {
-            int j = i + dir;
-            if (first[j] || blocked(point(j), bits, .43f) ||
-                blocked((point(i) + point(j)) * .5f, bits, .38f))
-                continue;
-            first[j] = i == root ? j : first[i];
-            queue[tail++] = int16_t(j);
-        }
-    }
-    return point(first[best]);
 }
 void Game::horrors() {
     const auto &rooms = world(bits).rooms;
@@ -773,8 +789,10 @@ void Game::horrors() {
     if (age==0) haunt.voices={};
     if (age>=0 && age<600)
         attend(haunt.voices,Haunting::choir(rooms[0]),3.77f,17.f,true);
-    if (elapsed>=65 && elapsed<438)
-        attend(haunt.diver,haunt.breach,2.97f+elevation(haunt.breach,bits),23.f,false);
+    if (elapsed>=65 && elapsed<Haunting::retreat && haunt.captive<0) {
+        const auto shell=haunt.shell(elapsed);
+        attend(haunt.diver,shell,2.97f+elevation(shell,bits),23.f,false);
+    }
     if (elapsed<=154 && elapsed>=0) haunt.stance=haunt.diver.bearing;
     if (age >= 0 && age < 420 && (age == 0 || age % 38 == 0)) {
         emit(Sound::Choir, -1, Haunting::mouth(rooms[0],Haunting::voice(age)), 1.24f, float(age / 38));
@@ -785,22 +803,196 @@ void Game::horrors() {
                     respond(j,doors[0],390);
                 }
     }
-    // Loud movement in the floodplain disturbs one shared submerged creature.
-    // The breach stays where the disturbance was heard. The warning lasts 3 seconds.
-    if (time - haunt.breachAt == 180) {
-        emit(Sound::Undertide, -1, haunt.breach, 1.35f);
+    if (elapsed>=0 && elapsed<=Haunting::end) undertide(elapsed);
+}
+void Game::undertide(int elapsed) {
+    using H=Haunting;
+    auto &h=haunt;
+    const Vec at=h.breach;
+    const float eye=elevation(at,bits)+2.72f;
+    auto exposed=[&](Vec point) {
+        return Ray{at,point,eye,elevation(point,bits)+.36f}.loss(bits)==0;
+    };
+    // The initial shock travels through the flooded floor. Reaching the
+    // bank before the last ring closes still avoids this hit completely.
+    if (elapsed==180) {
+        emit(Sound::Undertide,-1,at,1.35f);
         events.back().tone=1;
         events.back().take=uint8_t((time/23+raidSeed)%4);
-        for (int j = 0; j < actors; j++)
-            if (a[j].hp > 0 && dist(a[j].pos, haunt.breach) < 4.8f && ground(a[j].pos,bits) == Waterway) {
-                if (j < clients) {
-                    p[j].stam = 0;
-                    p[j].tired = 1;
+        for (int j=0;j<actors;++j) {
+            if (a[j].hp<=0 || dist(a[j].pos,at)>=4.8f || ground(a[j].pos,bits)!=Waterway ||
+                !exposed(a[j].pos)) continue;
+            if (j<clients) {p[j].stam=0; p[j].tired=1;}
+            damage(j,24,tideSource,j%2 ? Zone::LeftLeg : Zone::RightLeg,Impact::Standard,Harm::Lash);
+        }
+    }
+    if (elapsed==H::firstLash || elapsed==H::secondLash) {
+        // Acquire afresh each time, then commit to the floor. A sprint
+        // can outrun us, a sidestep can dodge and smoke denies a new lock.
+        h.resetLash();
+        int target=-1;
+        float nearest=H::reach;
+        for (int j=0;j<actors;++j) {
+            const auto &v=a[j];
+            if (v.hp<=0 || v.faction==2) continue;
+            const float distance=dist(at,v.pos);
+            if (distance>nearest || smoke(at,v.pos) || !exposed(v.pos) ||
+                Ray{at,v.view(),eye,v.eye(bits)}.loss(bits)>0) continue;
+            nearest=distance;
+            target=j;
+        }
+        if (target<0) return;
+        Vec d=a[target].pos-at;
+        h.lashAt=uint16_t(elapsed);
+        h.lashX=int16_t(std::round(d.x*100));
+        h.lashZ=int16_t(std::round(d.z*100));
+        if (elapsed==H::secondLash && nearest<=H::rush) {
+            // The shell rushes along a free corridor and springs over
+            // the last stretch. In tight spaces use another whip instead.
+            h.leap=1;
+            for (int n=1;n<=38;n++) {
+                const Vec point=h.shell(elapsed+10+n);
+                if (blocked(point,bits,.88f) || std::abs(elevation(point,bits)-elevation(at,bits))>1.2f) {
+                    h.leap=0;
+                    break;
                 }
-                damage(j, 24, clients, j % 2 ? Zone::LeftLeg : Zone::RightLeg);
             }
+        }
+        emit(Sound::Undertide,-1,h.mark(),1.12f);
+        events.back().tone=2;
+        events.back().take=uint8_t((raidSeed+elapsed/8)%4);
+    }
+    if (h.captive>=0) {
+        const int j=h.captive, age=elapsed-H::bite;
+        auto &v=a[j];
+        if (v.hp<=0 || age<0) { h.captive=-1; return; }
+        // A bounded, swept carry replaces locomotion. Never put a launch
+        // impulse on the player or feed the lift into a subsequent ragdoll.
+        v.yaw=std::atan2(-h.direction().x,h.direction().z);
+        v.pose=0;v.lean=v.speed=0;
+        v.bearing=v.ascent=0;
+        if (age<H::spit) {
+            const Vec delta=h.mark()-v.pos;
+            const float n=delta.len();
+            if (n>.001f && age<=H::draw) {
+                Vec next=v.pos+delta*(std::min(.11f,n/std::max(1,H::draw-age))/n);
+                if (!blocked(next,bits)) v.pos=next;
+            }
+            v.jump=H::curve(float(age)/H::draw)*(.77f+.074f*std::sin(age*.201f));
+            if (age==H::draw || age==H::draw+41) {
+                emit(Sound::Undertide,-1,v.pos,.93f);
+                events.back().tone=3;
+                events.back().take=uint8_t((age+j+raidSeed)%4);
+            }
+        } else {
+            if (age==H::spit) {
+                emit(Sound::Undertide,-1,v.pos,1.2f);
+                events.back().tone=4;
+                events.back().take=uint8_t((raidSeed+j)%4);
+            }
+            const float t=clamp(float(age-H::spit)/H::flight,0.f,1.f);
+            Vec next=v.pos+h.direction()*((1.4f-.8f*t)*3.6f/H::flight);
+            if (age>H::spit && !blocked(next,bits) &&
+                std::abs(elevation(next,bits)-elevation(v.pos,bits))<.23f) v.pos=next;
+            v.jump=.8f*(1-t)+1.64f*t*(1-t);
+            if (age>=H::spit+H::flight) {
+                h.captive=-1;
+                v.jump=0;
+                if (j<clients) {
+                    auto &runner=p[j];
+                    runner.stam=std::max(runner.stam,36.f);
+                    runner.tired=runner.vy=runner.walk=0;
+                } else {
+                    bots[j].dazed=time+36;
+                    bots[j].cd=std::max(bots[j].cd,.75f);
+                }
+                emit(Sound::Step,j,v.pos,1.28f,14,false,true);
+                hear(v.pos,14.f,j,false,Noise::Step);
+            }
+        }
+        return;
+    }
+    if (!h.lashAt) return;
+    const int phase=elapsed-h.lashAt;
+    if (elapsed==H::end || (!h.leap && phase>=H::warning+H::recoil)) {h.resetLash();return;}
+    if (phase!=H::warning) return;
+    const Vec aim=h.mark();
+    emit(Sound::HollowHit,-1,aim,1.28f);
+    if (!exposed(aim)) return;
+    float best=H::spread;
+    int grabbed=-1;
+    for (int j=0;j<actors;++j) {
+        const auto &v=a[j];
+        if (v.hp<=0 || v.faction==2 || (!h.leap && v.jump>.57f) || dist(v.pos,aim)>H::spread ||
+            !exposed(v.pos) || !clear(aim,v.pos,bits)) continue;
+        if (!h.leap) {
+            if (j<clients) p[j].stam=std::max(0.f,p[j].stam-19);
+            damage(j,21,tideSource,h.lashAt==H::firstLash ? Zone::LeftLeg : Zone::RightLeg,Impact::Standard,Harm::Lash);
+        } else if (dist(v.pos,aim)<=best) {
+            grabbed=j;
+            best=dist(v.pos,aim);
+        }
+    }
+    if (grabbed<0) return;
+    auto &v=a[grabbed];
+    if (grabbed<clients) {
+        auto &runner=p[grabbed];
+        runner.reload=runner.progress=runner.vy=runner.walk=0;
+        runner.changeLoad=0;
+        closeSearch(grabbed);
+        input[grabbed]={};
+    }
+    v.speed=v.jump=v.lean=0;
+    v.pose=v.stride=0;
+    h.captive=int8_t(grabbed);
+    damage(grabbed,27,tideSource,Zone::RightArm,Impact::Standard,Harm::Bite);
+    if (v.hp>0) scream(grabbed);
+}
+void Game::shiftDoor(int i, int source, float volume) {
+    bits.reverse(i);
+    emit(Sound::Door,source,world(bits).doors[i],volume);
+    // A reversing carriage already travelled part of the way back. Use
+    // the same elapsed tick for the motor and the catch on every client.
+    events.back().tone=uint8_t(WorldState::travel-bits.remaining(i));
+}
+void Game::slideDoors() {
+    const auto &doors=world(bits).doors;
+    for (int i=0;i<int(doors.size());++i) {
+        const int left=bits.remaining(i);
+        if (!left) continue;
+        const auto &door=doors[i];
+        bits.position(i,left-1);
+        if (open(bits,i)) continue;
+        // Reverse before a moving edge can overlap a runner or a creature.
+        // Check the next pose, including someone entering since the last tick.
+        const bool obstructed=std::any_of(a.begin(),a.end(),[&](const Actor &v) {
+            return v.hp>0 && inside(v.pos,door.shape(),.41f) &&
+                gateContact(bits,i,door,[&](const Block &leaf){return inside(v.pos,leaf,.36f);});
+        });
+        if (obstructed) {
+            bits.position(i,left);
+            shiftDoor(i,-1,.92f);
+            continue;
+        }
+        if (left!=1) continue;
+        // Only lose a pursuit once the opening is actually sealed. An
+        // unrelated door across the room must never erase a sighting.
+        for (int n=clients;n<actors;++n) {
+            auto &b=bots[n];
+            if (a[n].hp<=0 || b.target<0 || dist(a[n].pos,door)>=12) continue;
+            Ray path{a[n].pos,a[b.target].pos,1.1f,1.1f};
+            float lo,hi;
+            if (path.intersect(door.shape(),lo,hi) && !sight(n,b.target)) {
+                b.target=-1;
+                b.standDown();
+                b.recognition=0;
+                b.shots=0;
+                respond(n,door,331);
+            }
+        }
     }
 }
+
 void Game::step() {
     const auto &exits = world(bits).exits;
     if (!live())
@@ -812,9 +1004,12 @@ void Game::step() {
     for (int i = 0; i < clients; i++)
         frame.life[i] = user[i].runs;
     time++;
+    if(bits.moving()) slideDoors();
     horrors();
     hazards();
     routes();
+    if (time>=nextRival && arrivals<2) lateScavs();
+    if (time>=relief.checkAt) relieveWatch();
     if (time % 1620 == 300)
         emit(Sound::Thunder, -1, {roll() * 130 - 65, roll() * 130 - 65});
     for (int id = 0; id < clients; id++) {
@@ -827,7 +1022,10 @@ void Game::step() {
         if (b.reload > 0) {
             b.reload = std::max(0.f, b.reload - tick);
             if (!b.reload) {
-                if (b.gear.fill(b.gear.active)) {
+                const bool changed=b.changeLoad ? b.gear.changeCharge(b.gear.active) :
+                                                 b.gear.fill(b.gear.active)>0;
+                b.changeLoad=0;
+                if (changed) {
                     emit(Sound::Clink,id,q.pos,.78f);
                     hear(q.pos,5.4f,id,false,Noise::Gear);
                 }
@@ -835,8 +1033,14 @@ void Game::step() {
         }
         q.pitch = i.pitch;
         bool airborne = q.jump > 0;
-        movement(q, b, i, bits);
-        if (!q.jump && (airborne || b.walk > (q.pose == 2 ? .58f : q.speed > 4 ? 1.68f : 1.22f))) {
+        const bool caught=haunt.holds(id);
+        if (!caught) movement(q, b, i, bits);
+        if (!caught && airborne && !q.jump) {
+            landing(id,-b.vy);
+            b.vy=0;
+            if(q.hp<=0) continue;
+        }
+        if (!caught && !q.jump && (airborne || b.walk > (q.pose == 2 ? .58f : q.speed > 4 ? 1.68f : 1.22f))) {
             b.walk = 0;
             float v = airborne ? 1.5f : loud(b, q);
             emit(Sound::Step, id, q.pos, v, b.load(), false, airborne);
@@ -844,6 +1048,8 @@ void Game::step() {
                 haunt.breachAt = time;
                 haunt.breach = q.pos;
                 haunt.diver = {};
+                haunt.stance=0;
+                haunt.resetLash();
                 emit(Sound::Undertide, -1, q.pos, 1.18f);
                 events.back().take=uint8_t((time/31+raidSeed)%4);
             }
@@ -865,21 +1071,18 @@ void Game::step() {
                     }
                 }
         }
-        if (i.fire)
+        if (!caught && i.fire)
             pulse(id);
         const float drain = b.health.impaired(Zone::Abdomen) ? 2.f : 1.f;
         b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
         b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
-        q.hp -= b.health.tick();
+        advanceWounds(id);
         q.wound=std::max(b.health.worst(),time<seepUntil[id]?Bleed::Light:Bleed::None);
         if (b.slick) --b.slick;
         if (b.venom) {
-            q.hp-=1.6f*tick;
             b.stam=std::max(0.f,b.stam-2.6f*tick);
             if (--b.venom && b.venom%360==0) emit(Sound::Poisoned,id,q.pos,.66f);
         }
-        if (!b.water || !b.food)
-            q.hp -= 1.4f * tick;
         if (q.hp <= 0 || time >= limit) {
             const bool expired = q.hp <= 0;
             const Actor before=q;
@@ -888,6 +1091,7 @@ void Game::step() {
             if (expired) spill(id, id, before, Zone::Chest, firstDrop, true);
             continue;
         }
+        if (caught) continue;
         bool leaving = false;
         if (b.calling) {
             b.calling &= bonuses();
@@ -910,7 +1114,7 @@ void Game::step() {
     }
     wildCalls();
     for (int j = clients; j < actors; j++)
-        if (a[j].hp > 0) {
+        if (a[j].hp > 0 && !haunt.holds(j)) {
             Actor prior=a[j];
             think(j);
             if (prior.faction==2) perform(j,prior);

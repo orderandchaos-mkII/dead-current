@@ -141,7 +141,9 @@ void gestures(int form) {
     REQUIRE(signal[4+form]==1 && signal[8+form]==1 && signal[12+form]>=1);
     if (form==Rasp) {
         std::cout<<"Rasp apex "<<maxHeight<<", recoveries "<<landed<<", contacts "<<signal[16]<<"\n";
-        REQUIRE(maxHeight>.15f && landed && signal[16]==1);
+        // The faster Rasp may finish two complete lunges in this window.
+        // Every release must have exactly one landing.
+        REQUIRE(maxHeight>.15f && landed && signal[16]==signal[12]);
     }
 }
 void mesh(const string &path) {

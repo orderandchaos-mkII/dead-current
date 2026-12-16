@@ -1,0 +1,121 @@
+// Measure real map queries with deterministic start/end pairs. Run a
+// release build. The path replay and full simulation are timed separately.
+#include "game.hpp"
+#include "navigation.hpp"
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+using namespace dc;
+
+namespace {
+using Clock=std::chrono::steady_clock;
+struct Distribution {
+    std::vector<double> elapsed;
+    void stop(Clock::time_point t) {
+        elapsed.push_back(std::chrono::duration<double,std::micro>(Clock::now()-t).count());
+    }
+    void show(const char *label) {
+        std::sort(elapsed.begin(),elapsed.end());
+        auto p=[&](int n){return elapsed[(elapsed.size()-1)*n/100];};
+        std::printf("  %s / %zu calls, us p50 %.2f p95 %.2f p99 %.2f max %.2f\n",
+                    label,elapsed.size(),p(50),p(95),p(99),elapsed.back());
+    }
+};
+void paths(int area,int count) {
+    auto load=Clock::now();
+    WorldState bits{0x3fff,uint8_t(area)};
+    nav::prepare(bits);
+    const double build=std::chrono::duration<double,std::milli>(Clock::now()-load).count();
+    Game g(0x5531u);
+    g.selectDistrict(area);
+    const auto &map=world(g.bits);
+    std::mt19937 random(1986);
+    g.bits.doors=0x3fff;
+    auto point=[&] {
+        for (;;) {
+            Vec p{(int(random()%16100)-8050)*.01f,(int(random()%16100)-8050)*.01f};
+            if (!blocked(p,g.bits,.53f)) return p;
+        }
+    };
+    int rejected=0,stuck=0,exact=0,arrived=0,bends=0;
+    double length=0,direct=0;
+    Distribution watch,patrol;
+    vector<Vec> path;
+    std::printf("%s / prepare graph %.2f ms\n",map.name,build);
+    auto usage=nav::stats(g.bits);
+    std::printf("  %zu nodes, %zu undirected links, %zu KiB\n",usage.nodes,usage.links,usage.bytes/1024);
+    for(int i=0;i<count;i++) {
+        // Open map, no danger zones. Include long journeys, short
+        // approaches to a doorway, a crossing, and an exit from a spawn.
+        Vec from=point(),to=point();
+        if(i%4==1) {
+            const Vec door=map.doors[(i/4)%map.doors.size()];
+            to=door;
+            for(int j=0;j<32;j++) {
+                Vec nearby=door+front(float(random()%628)*.01f)*(3+(random()%160)*.1f);
+                if (!blocked(nearby,g.bits,.54f)){from=nearby;break;}
+            }
+        }
+        if(i%4==2) to=passages(g.bits)[(i/4)%passages(g.bits).size()];
+        if(i%4==3) {from=map.spawns[(i/4)%clients];to=map.exits[(i/24)%4];}
+        auto t=Clock::now();
+        bool valid=g.dutyRoute(from,to,path,false);
+        watch.stop(t);
+        if (!valid || path.empty()) {++rejected;continue;}
+        Vec at=from;
+        float metres=0;
+        for (auto it=path.rbegin();it!=path.rend();++it) {
+            const float span=dist(at,*it);
+            metres+=span;
+            for(int k=0;k<int(span/.043f)+10;k++) {
+                Vec off=*it-at;
+                if(off.len()<.045f)break;
+                move(at,off*std::min(1.f,.052f/off.len()),g.bits);
+            }
+            if(dist(at,*it)>.08f)break;
+        }
+        if(dist(at,to)>1.7f){++stuck;continue;}
+        exact+=dist(at,to)<.09f;
+        ++arrived;
+        bends+=int(path.size())-1;
+        length+=metres+dist(at,to);
+        direct+=dist(from,to);
+        t=Clock::now();
+        g.dutyRoute(from,to,path,true);
+        patrol.stop(t);
+    }
+    std::printf("  %d pairs, %d no path, %d stalled, %d within 1.7m, %d within 9cm, %.2f bends, %.2f x direct\n",
+                count,rejected,stuck,arrived,exact,float(bends)/std::max(1,arrived),length/std::max(1.,direct));
+    watch.show("route");
+    if(!patrol.elapsed.empty())patrol.show("avoid nests");
+}
+void ticks(int area,int runs) {
+    Distribution sim;
+    int over=0,above=0;
+    for(int i=0;i<runs;i++) {
+        Game g(i);
+        g.selectDistrict(area);g.night=i%2;
+        g.command(0,{Action::Deploy});
+        g.a[0].pos={-125,125};
+        for(int k=0;k<limit-1 && g.live();k++) {
+            auto t=Clock::now();
+            g.step();
+            sim.stop(t);
+            over+=sim.elapsed.back()>1000./60*1000;
+            above+=sim.elapsed.back()>2000;
+            g.effects.clear();g.events.clear();
+        }
+    }
+    sim.show("authority");
+    std::printf("  %d ticks over 2ms, %d over 1/60s\n",above,over);
+}
+}
+int main(int argc,char **argv) {
+    const int count=argc>1?std::atoi(argv[1]):1024, runs=argc>2?std::atoi(argv[2]):2;
+    if (count<1 || count>50000 || runs<0 || runs>128) return 2;
+    for(int d=0;d<districtCount;d++) {
+        paths(d,count);
+        if(runs)ticks(d,runs);
+        std::fflush(stdout);
+    }
+}

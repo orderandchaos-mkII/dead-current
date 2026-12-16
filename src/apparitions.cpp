@@ -1,4 +1,4 @@
-#include "tissue.hpp"
+#include "undertide-fx.hpp"
 namespace dc {
 using namespace tissue;
 namespace {
@@ -153,41 +153,56 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
     }
 }
 
-void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting &haunt,float water,bool study=false) {
-    // Three rings precede the breach. This precise footprint matches the
-    // shared disturbance in Game::horrors, including the three-second warning.
+void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting &haunt,float water,
+               bool study=false,const WorldState *world=nullptr) {
+    using H=Haunting;
     Sculpt s{r};
-    for (int j = 0; !study && j < 3; ++j) {
-        float radius = 4.75f - std::fmod(age * 1.6f + j * 1.52f, 4.6f);
-        auto point = [&](int i) {
-            float a = i * 2 * pi / 40;
-            return V3{centre.x + radius * std::cos(a), water+.053f + .013f * std::sin(t * 13 + i),
-                      centre.z + radius * std::sin(a)};
-        };
-        V3 prev = point(0);
-        for (int i = 1; i <= 40; ++i) {
-            V3 curr = point(i);
-            r.beam(prev, curr, .031f, (age < 3 ? blue : pink) * .64f, 1);
-            prev = curr;
-        }
+    const int ticks=int(std::round(age*60));
+    if (!study) {
+        tide::rift(r,centre,water,age,near,world);
+        if (world) tide::warning(r,haunt,ticks,*world);
     }
-    if (age<2.34f || age>=8.f) return;
-    // Hands break the surface ahead of the tank. Lock their bearings at
-    // contact. The shell can still swivel after the claws take the weight.
-    const float planted=haunt.stance*.0001f;
-    const float swivel=clamp(std::remainder(haunt.diver.yaw()-planted,2*pi),-.62f,.62f);
-    const float turn=planted+swivel*.82f+.037f*std::sin(2*t);
+    if (age<2.34f || ticks>=H::end) return;
+    const int elapsed=ticks-haunt.lashAt;
+    const int held=ticks-H::bite;
+    const bool hunting=haunt.lashAt && elapsed>=0;
+    const bool leap=haunt.leap && hunting;
+    const bool gripping=haunt.captive>=0;
+    const float windup=hunting ? smooth(elapsed/20.f)*(1-smooth((elapsed-26)/15.f)) : 0;
+    const float swipe=hunting ? smooth((elapsed-33)/15.f)*(1-smooth((elapsed-H::warning)/H::recoil)) : 0;
+    const float run=leap ? smooth((elapsed-6)/11.f)*(1-smooth((elapsed-28)/11.f)) : 0;
+    const float flight=leap ? clamp((elapsed-22)/26.f,0.f,1.f) : 0;
+    const float jump=4*flight*(1-flight);
+    const float contact=leap ? smooth((elapsed-43)/5.f)*(1-smooth((elapsed-48)/16.f)) : 0;
+    const float hold=gripping ? smooth(held/float(H::draw))*(1-smooth((held-H::spit+5)/15.f)) : 0;
+    const float spit=gripping ? smooth((held-H::spit+9)/9.f)*(1-smooth((held-H::spit)/19.f)) : 0;
+    const float snap=gripping ? std::exp(-.141f*std::abs(held-H::draw))+
+                                    std::exp(-.141f*std::abs(held-H::draw-41)) : 0;
+    const float aim=hunting ? smooth(elapsed/21.f)*(leap ? 1.f:1-smooth((elapsed-53)/26.f)) : 0;
+    const float start=haunt.stance*.0001f;
+    const Vec dir=haunt.direction();
+    const float planted=start+std::remainder(std::atan2(dir.x,dir.z)-start,2*pi)*aim;
+    const float swivel=clamp(std::remainder(haunt.diver.yaw()-planted,2*pi),-.62f,.62f)*(1-aim);
+    const float turn=planted+swivel*.82f+.037f*std::sin(2*t)+.13f*windup-.061f*swipe;
     const float locked=haunt.diver.attention/255.f;
     const float strike=smooth((age-2.84f)/.16f)*(1-smooth((age-3)/.41f));
     const float draw=smooth((age-2.47f)/.63f);
-    const float fall=smooth((age-5.81f)/2.19f);
-    const float pitch=.12f*std::sin(2*t)-.25f*strike+clamp(haunt.diver.rise(),-.4f,.2f)*.58f;
+    const float fall=leap ? smooth((ticks-H::retreat)/float(H::end-H::retreat)) : smooth((age-5.81f)/2.19f);
+    if (fall>=1) return;
+    if (leap && world) {
+        centre=haunt.shell(ticks);
+        water=elevation(centre,*world);
+        if (ticks>H::retreat-49) tide::rift(r,centre,water,(H::end-ticks)/28.f,near,world);
+    }
+    const float pitch=.096f*std::sin(2*t)-.25f*strike+clamp(haunt.diver.rise(),-.4f,.2f)*.48f*(1-aim)
+                      -.23f*windup+.16f*jump-.24f*contact+.125f*hold-.126f*spit-.058f*snap;
     const V3 side{std::cos(turn),0,-std::sin(turn)};
     const V3 face{std::sin(turn)*std::cos(pitch),std::sin(pitch),std::cos(turn)*std::cos(pitch)};
     const V3 top=Sculpt::cross(face,side);
     const V3 floor{centre.x,water,centre.z};
-    const V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+.097f*std::sin(3.7f*t),0}+
-                  face*(.21f*strike+.148f*std::sin(2.48f*t))+side*(.19f*std::sin(2.62f*t));
+    const float heave=1.36f*jump-.49f*windup-.66f*contact+.106f*hold-.12f*snap;
+    const V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+heave+.087f*std::sin(3.7f*t),0}+
+                  face*(.21f*strike+.137f*std::sin(2.48f*t)+.32f*contact+.21f*spit-.16f*hold)+side*(.133f*std::sin(2.62f*t));
     auto at=[&](float x,float y,float z) {return core+side*x+top*(y-2.92f)+face*z;};
     auto fixed=[&](float x,float y,float z) {
         return floor+V3{std::cos(planted)*x+std::sin(planted)*z,y,
@@ -199,11 +214,15 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
             const bool front=j>0;
             float lead=(hand>0?.071f:0)+(front?0:.24f);
             float grip=smooth((age-2.43f-lead)/.39f);
-            float free=smooth((age-6.21f-lead)/1.29f);
+            float free=leap ? smooth((ticks-H::retreat-8*lead)/73.f) : smooth((age-6.21f-lead)/1.29f);
             float dig=std::sin(pi*grip);
             V3 base=at(hand*.98f,3.11f,j*.579f);
             V3 palm=fixed(hand*(1.48f+.21f*grip),.162f-1.24f*(1-grip+free)+1.05f*dig,
                           j*(front?1.99f:1.55f)+.33f*dig);
+            float bound=std::sin(elapsed*.297f+hand*1.57f+(front?0:pi))*run;
+            palm=palm+tide::up*(jump*(front?1.69f:1.23f)+.84f*std::max(0.f,bound))
+                      +face*(bound*1.04f+jump*(front?.72f:-.39f));
+            if (front) palm=palm+face*(.49f*swipe-.43f*windup)+side*(hand*.19f*contact);
             V3 wrist=palm+fixed(hand*.117f,.532f-.071f*strike,-j*.34f)-floor;
             V3 elbow=(wrist+base)*.5f+side*hand*(.688f+.116f*strike)+top*(.238f-.226f*strike)-face*(.35f*j);
             // Bunched sleeves against a rigid cuff. Exposed tendons lag
@@ -250,25 +269,51 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
     r.anatomy.fit(r.data,Anatomy::Collar,near,glass,side,top,face);
     disk(s,glass,side*.834f,top*.834f,face,voidInk,32);
     // One large pupil pulls the seven smaller ones after it.
-    const Vec aim{clamp((swivel*.35f+.16f*std::sin(3*t)*(1-locked))*2,-.96f,.96f),
+    const Vec gaze{clamp((swivel*.35f+.16f*std::sin(3*t)*(1-locked))*2,-.96f,.96f),
                   clamp((haunt.diver.rise()-pitch)*2.31f,-.91f,.91f)};
     for (int i=-1;i<7;++i) {
         float a=i*2*pi/7, h=i<0?0:.53f, w=i<0?.328f:.165f;
         V3 socket=glass+side*(std::cos(a)*h)+top*(std::sin(a)*h)+face*.072f;
         float blink=i<0?eyeOpen(t,2,5,4.7f):eyeOpen(t-.179f,i,7,2.13f);
         disk(s,socket-face*.028f,side*w*1.21f,top*w*.884f,face,{.194f,.217f,.169f},10);
-        eye(s,socket,side,top,face,w,w*.656f,aim-Vec{.174f*std::cos(a)*h,.16f*std::sin(a)*h},
+        eye(s,socket,side,top,face,w,w*.656f,gaze-Vec{.174f*std::cos(a)*h,.16f*std::sin(a)*h},
             std::max(strike,blink),mint*(i<0?1.f:.79f),green,near);
     }
+    const V3 mouth=at(0,1.947f-.12f*contact,1.54f+.13f*spit);
+    const float gape=.49f+.061f*std::sin(5.56f*t)+.21f*swipe+.19f*hold-.088f*snap+.211f*spit;
+    disk(s,mouth,side*gape*1.16f,top*gape,face,voidInk*.31f,32);
+    tide::teeth(s,mouth+face*.018f,side*1.08f,top,face*(-1),gape,.21f+.49f*snap,t,0,1.f,false,22);
+    if (near) tide::teeth(s,mouth+face*.022f,side*1.08f,top,face*(-1),gape*.686f,.057f+.38f*snap,t,1,.61f,false,19);
     for (int i=-7;i<=7;i++) {
         const float x=i*.107f;
         const float flail=std::sin(t*3.55f+i*1.74f);
         const float reach=(.5f+.5f*std::sin(i*2.278f))*(1.68f+1.16f*strike);
-        V3 root=at(x,2.137f+.32f*x*x,1.294f);
+        const float a=pi*(i/14.f-.5f);
+        V3 root=mouth+(side*std::cos(a)+top*std::sin(a))*(gape+.12f);
         V3 first=at(x+.29f*std::sin(4*t+i),1.817f,1.824f+.71f*strike);
         V3 second=at(1.33f*x+.197f*flail,1.178f+.113f*std::sin(2*t+i),1.928f+.314f*flail+strike);
         V3 tip=at(x+.293f*std::cos(i+t*3),1.287f-.443f*reach+.207f*flail,1.489f+.26f*reach+1.81f*strike);
-        vessel(s,root,first,second,tip,.081f,.008f,i%3?Color{.734f,.097f,.281f}:pink,near?11:5,.21f*flail);
+        if (hunting && !leap && world && std::abs(i)<4) {
+            const Vec m=haunt.mark();
+            const float sweep=clamp((elapsed-H::warning)*.184f,-1.f,1.f);
+            const V3 target{m.x,elevation(m,*world)+.134f,m.z};
+            const float reach=clamp(swipe*1.12f,0.f,1.f);
+            const V3 across=side*(sweep*H::spread+x*1.67f);
+            tip=tip*(1-reach)+(target+across)*reach;
+            first=first+top*windup*1.26f+face*.34f*reach;
+            second=second*(1-reach)+(root*.28f+tip*.72f+top*(.66f+.04f*i)+across*.74f)*reach;
+        } else if (leap) {
+            const float curl=hold*.93f;
+            const float splay=swipe+spit;
+            const V3 across=side*std::cos(a*2+t*1.3f)+top*std::sin(a*2+t*1.3f);
+            first=first+top*(.39f*jump)+face*.31f*splay;
+            second=second+face*.87f*splay+side*x*splay;
+            tip=tip+face*(splay*1.26f)+top*(.64f*jump+.31f*splay)+side*x*splay;
+            first=first*(1-curl)+(mouth+across*.85f+face*.36f)*curl;
+            second=second*(1-curl)+(mouth+across*.62f+face*.82f)*curl;
+            tip=tip*(1-curl)+(mouth+face*(.9f+.27f*flail)+across*.21f)*curl;
+        }
+        vessel(s,root,first,second,tip,.093f+.046f*swipe,.014f,i%3?Color{.734f,.097f,.281f}:pink,near?11:5,.207f*flail);
     }
 }
 } // namespace
@@ -295,8 +340,9 @@ void Renderer::horrors(const Game &g, Vec q) {
         singer(*this, room, ticks, dist(q, room) < 16,g.haunt.voices);
     float age = (g.time - g.haunt.breachAt) / 60.f;
     Vec b = g.haunt.breach;
-    if (age >= 0 && age < 8 && dist(q, b) < 55)
-        undertide(*this,b,g.time/60.f,age,dist(q,b)<23,g.haunt,elevation(b,g.bits));
+    if (age >= 0 && age < Haunting::end*tick && dist(q,b)<60)
+        undertide(*this,b,g.time/60.f,age,dist(q,g.haunt.shell(g.time-g.haunt.breachAt))<23,
+                  g.haunt,elevation(b,g.bits),false,&g.bits);
 }
 void Renderer::actor(const Actor &a, float t, Vec camera,const WorldState *bits) {
     if (a.faction == 2) hollow(a, t, camera, nullptr,bits);

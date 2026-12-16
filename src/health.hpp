@@ -17,11 +17,15 @@ inline constexpr uint8_t zoneMax[] = {45, 85, 65, 55, 55, 65, 65};
 constexpr int bleedPeriod(Bleed b) { return b == Bleed::Heavy ? 30 : b == Bleed::Light ? 120 : 0; }
 
 struct Health {
+    // Fracture flags only apply to the four extremities. HP and bleeding
+    // are separate so patching a region cannot silently mend a break.
+    uint8_t breaks=0;
     // Separate clocks mean treating one injury never delays the others.
     std::array<uint8_t, zoneCount> hp{zoneMax[0], zoneMax[1], zoneMax[2], zoneMax[3], zoneMax[4], zoneMax[5], zoneMax[6]};
     std::array<Bleed, zoneCount> bleed{};
     std::array<uint8_t, zoneCount> clock{};
     bool valid() const {
+        if (breaks&~0x78u) return false;
         for (int i = 0; i < zoneCount; ++i)
             if (hp[i] > zoneMax[i] || bleed[i] > Bleed::Heavy || clock[i] > bleedPeriod(bleed[i]) ||
                 bool(clock[i]) != (bleed[i] != Bleed::None)) return false;
@@ -36,8 +40,30 @@ struct Health {
         const int i = zoneIndex(z);
         return hp[i] * 4 <= zoneMax[i];
     }
-    int legs() const { return impaired(Zone::LeftLeg) + impaired(Zone::RightLeg); }
-    int arms() const { return impaired(Zone::LeftArm) + impaired(Zone::RightArm); }
+    bool fractured(Zone z) const {
+        return namedZone(int(z)) && (breaks&(1u<<zoneIndex(z)));
+    }
+    void fracture(Zone z) {
+        if (z>=Zone::LeftArm && z<=Zone::RightLeg) breaks|=uint8_t(1u<<zoneIndex(z));
+    }
+    // Two bits per leg on the wire. A fracture dominates a bleeding wound.
+    int severity(Zone z) const {
+        return !namedZone(int(z)) ? 0 : fractured(z) ? 3 :
+               bleed[zoneIndex(z)]==Bleed::Heavy ? 2 : impaired(z) ? 1 : 0;
+    }
+    uint8_t gait() const { return uint8_t(severity(Zone::LeftLeg) | (severity(Zone::RightLeg)<<2)); }
+    int legs() const { return (severity(Zone::LeftLeg)>0)+(severity(Zone::RightLeg)>0); }
+    int arms() const { return (severity(Zone::LeftArm)>0)+(severity(Zone::RightArm)>0); }
+    float penalty(Zone z) const {
+        constexpr float weight[]={0,.19f,.24f,.45f};
+        return weight[severity(z)];
+    }
+    float armLoad() const {return penalty(Zone::LeftArm)+penalty(Zone::RightArm);}
+    float legLoad() const {return penalty(Zone::LeftLeg)+penalty(Zone::RightLeg);}
+    float pace() const {
+        return std::max(.24f,1-legLoad()-.19f*armLoad());
+    }
+    float instability() const {return armLoad()+.46f*legLoad();}
     void injure(Zone z, float amount) {
         if (!namedZone(int(z)) || !std::isfinite(amount) || amount <= 0) return;
         const int i = zoneIndex(z);
@@ -52,11 +78,13 @@ struct Health {
             clock[i] = uint8_t(clock[i] ? std::min(period, int(clock[i])) : period);
         }
     }
-    int tick() {
+    int tick(uint8_t *sources=nullptr) {
+        if (sources) *sources=0;
         int loss = 0;
         for (int i = 0; i < zoneCount; ++i)
             if (clock[i] && --clock[i] == 0) {
                 ++loss;
+                if(sources)*sources|=uint8_t(1u<<i);
                 clock[i] = uint8_t(bleedPeriod(bleed[i]));
             }
         return loss;
@@ -72,6 +100,7 @@ struct Health {
             int score = zoneMax[i] - hp[i];
             if (score && i < 2 && impaired(zoneAt(i))) score += 100;
             if (k != Patch) score += 250 * int(bleed[i]);
+            if (k==Trauma && fractured(zoneAt(i))) score+=200;
             if (score > best) {
                 best = score;
                 target = zoneAt(i);
@@ -83,7 +112,9 @@ struct Health {
         if (!treatment(k) || !namedZone(int(z))) return false;
         const int i = zoneIndex(z);
         if ((k == Bandage && bleed[i] == Bleed::Heavy) ||
-            (hp[i] == zoneMax[i] && (k == Patch || bleed[i] == Bleed::None))) return false;
+            (hp[i] == zoneMax[i] && (k == Patch || bleed[i] == Bleed::None) &&
+             !(k==Trauma && fractured(z)))) return false;
+        if (k==Trauma) breaks&=uint8_t(~(1u<<i));
         hp[i] = uint8_t(std::min(int(zoneMax[i]), hp[i] + restore(k)));
         if (k != Patch) {
             bleed[i] = Bleed::None;
@@ -93,5 +124,5 @@ struct Health {
     }
     static int restore(Item k) { return k == Trauma ? 70 : k == Bandage ? 12 : k == Patch ? 40 : 0; }
 };
-static_assert(sizeof(Health) == 21);
+static_assert(sizeof(Health) == 22);
 } // namespace dc

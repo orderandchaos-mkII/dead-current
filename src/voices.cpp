@@ -115,16 +115,16 @@ struct Parts {
 Parts rasp(Source &s,bool warning,float t,float u) {
     float scrape=std::sin(tau*(13.35f*t-1.77f*t*t)+1.32f*std::sin(34*t+s.shape));
     float edge=std::tanh(2.9f*scrape+5*s.rumble);
-    float stroke=warning ? .24f+.68f*u+.46f*rush(t,.22f,.32f,.693f)
+    float stroke=warning ? .24f+.68f*u+.46f*rush(u,.338f,.492f,1.066f)
                          : .11f+.92f*rush(t,-.17f,.34f,.9f)+.65f*rush(t,.58f,.46f,.98f);
-    float hz=warning ? 52.f+37*stroke+59*rush(t,.22f,.325f,.50f) : 57.f+18*stroke;
+    float hz=warning ? 52.f+37*stroke+59*rush(u,.338f,.5f,.769f) : 57.f+18*stroke;
     hz+=5.4f*scrape+2.1f*std::sin(73*t+s.shape)+7.2f*s.rumble;
     float gape=warning ? .07f+.83f*u : .22f+.23f*stroke;
     float voice=s.organ.sing(hz*s.pitch,gape,.83f,.82f,s.noise,s.random())*stroke;
     float rub=0;
     if (warning) {
         for (float at:{0.f,.151f,.283f,.397f,.492f,.564f}) {
-            float d=t-at*(1+.014f*s.shape);
+            float d=t-at*(tellTicks[Rasp]/39.f)*(1+.014f*s.shape);
             if (d>=0 && d<.12f)
                 rub+=knock(d,215*s.pitch,34,-425)+.31f*knock(d,1296*s.pitch,57)
                      +(s.hiss*3.9f+s.teeth(s.random())*4.81f)*std::exp(-63*d)
@@ -155,7 +155,7 @@ Parts venin(Source &s,bool warning,float t,float u) {
     float spit=0;
     if (warning) {
         for (float at:{.014f,.093f,.262f,.321f,.516f,.662f,.723f,.782f}) {
-            float d=t-at*(1+.016f*s.shape);
+            float d=t-at*(tellTicks[Venin]/51.f)*(1+.016f*s.shape);
             if (d>=0 && d<.12f)
                 spit+=.11f*knock(d,(544+131*std::sin(at*57))*s.pitch,87,-271)
                     +(.88f*s.hiss+1.68f*s.reed(s.aux))*std::exp(-53*d)
@@ -176,7 +176,7 @@ Parts venin(Source &s,bool warning,float t,float u) {
 Parts halo(Source &s,bool warning,float t,float u) {
     float swell=warning ? .24f+.73f*u*u+.11f*std::sin(16*t)
                         : .48f+.23f*std::cos(tau*(2.29f*t-.53f*t*t))+.29f*rush(t,.45f,.39f,1.17f);
-    float pitch=warning ? 189+180*u*u+143*rush(t,.74f,.314f,.72f) : 228+28*swell;
+    float pitch=warning ? 189+180*u*u+143*rush(u,.617f,.262f,.60f) : 228+28*swell;
     float carrier=s.organ.sing(pitch*s.pitch,.477f+.357f*u,.33f,.31f,s.noise,s.random());
     float throat=s.echo.sing((pitch*.713f+7*std::sin(11*t))*.94f,.14f+.3f*swell,.43f,.51f,s.random(),s.noise);
     float duet=.74f*carrier+.51f*throat;
@@ -197,7 +197,7 @@ Parts canker(Source &s,bool warning,float t,float u) {
     float flow=0, closing=0, shake=0;
     if(warning) {
         for(float at:{-.025f,.313f,.679f}) {
-            float d=t-at*(1+.012f*s.shape);
+            float d=u*1.05f-at*(1+.012f*s.shape);
             flow+=rush(d,0,.061f,.294f)+.28f*rush(d,.118f,.097f,.206f);
             closing+=rush(d,.051f,.026f,.114f);
             shake+=rush(d,.104f,.025f,.132f);
@@ -278,14 +278,44 @@ Layers hollow(int species,bool warning,int variation) {
 
 // Additional gestures are dry, phase-aligned three-track performances.
 // The envelope follows the moving anatomy, separately from the attack tell.
+Layers grunt(bool broken,int take) {
+    // The voice contracts to a closed mouth before a sharp intake. The
+    // underlayer is independent so the break has a distinct double report.
+    Source s(0,broken,take);
+    const float length=(broken?.485f:.336f)+.027f*take;
+    Layers out;
+    for(auto &v:out)v.resize(int(length*rate));
+    Fold fold;
+    Formant throat, palate, air;
+    float peak=.001f;
+    for(int i=0;i<int(out[0].size());i++) {
+        float t=float(i)/rate;
+        s.step();
+        float f=rush(t,.021f,.041f,length*.68f);
+        float gasp=rush(t,length*.34f,.058f,length*.64f);
+        float pitch=(broken?133.f:103.f)*s.pitch*(1+.58f*f-.17f*t/length);
+        float drive=fold.drive(pitch,.27f,s.aux)+.18f*s.noise;
+        float vowels=throat.excite(drive,370+223*f,.22f)+
+                     .52f*palate.excite(drive,1050+185*f,.17f);
+        out[0][i]=.26f*f*vowels;
+        out[1][i]=(.46f*gasp+.19f*f)*air.excite(s.hiss,1850+910*gasp,.45f);
+        float smack=knock(t,121,36,70)+.46f*s.rumble*rush(t,0,.003f,.12f);
+        if (broken) for(float delay:{.003f,.024f+.002f*take})
+            smack+=rush(t,delay,.001f,.037f)*(2.2f*s.noise+.45f*std::sin(tau*t*923*s.pitch));
+        out[2][i]=.49f*smack;
+        peak=std::max(peak,std::abs(out[0][i]+out[1][i]+out[2][i]));
+    }
+    for(auto &channel:out) for(auto &v:channel)v*=.86f/peak;
+    return out;
+}
 Layers creature(int patch,int variation) {
     if (patch<challenge || patch>=programs || variation<0 || variation>=takes) return {};
     int species=(patch-challenge)%4;
     Source s(species,patch>=launch,variation);
     s.seed^=unsigned(patch)*0xa791c4cdu;
-    const int ms=patch==chorus?1590:patch==tide?3000:patch==breach?1720:patch==landing?472:
+    const int ms=patch==chorus?1590:patch==tide?3000:patch==breach?1720:patch==bite?496:patch==expel?683:patch==landing?472:
                  patch>=launch?402:patch>=listen?246:518;
-    const int count=ms*(rate/1000);
+    const int count=patch==lash ? Haunting::warning*(rate/60) : ms*(rate/1000);
     Layers out;
     for (auto &v:out) v.resize(count);
     double energy[3]{};
@@ -326,6 +356,30 @@ Layers creature(int patch,int variation) {
             edge=(air*.43f+s.tract.excite(grit,487+616*erupt,.29f)+s.noise*.23f)*rush(t,0,.047f,1.64f);
             float gape=rush(t,.026f,.159f,1.514f);
             extra=s.organ.sing((43+36*gape)*s.pitch,.4f+.47f*gape,.95f,.49f,grit,s.random())*gape;
+        } else if (patch==bite) {
+            const float snap=rush(t,-.003f,.016f,.21f);
+            weight=knock(t,88*s.pitch,13,-184)+.52f*knock(t-.031f,59,14,-16)+s.rumble*.7f*snap;
+            for (int k=0;k<6;k++) {
+                const float d=t-(.003f+.009f*k+.0015f*k*k);
+                edge+=knock(d,(901+121*k)*s.pitch,112,-635)+air*rush(d,0,.003f,.021f);
+            }
+            extra=s.liquid.excite(s.noise,129+409*snap,.21f)*rush(t,.01f,.058f,.456f);
+        } else if (patch==expel) {
+            const float thrust=rush(t,-.008f,.085f,.506f);
+            weight=s.organ.sing((51+49*thrust)*s.pitch,.63f,.54f,.7f,grit,s.random())*thrust;
+            edge=(air+.6f*s.spray.excite(s.noise,684+963*thrust,.17f))*rush(t,.034f,.104f,.599f);
+            extra=s.mouth(grit)*rush(t,0,.127f,.624f)+.45f*knock(t,.93f*123,12,-257);
+        } else if (patch==lash) {
+            // A wet intake, ratcheting chain and the passing whip. The
+            // impact is spatialised separately at the committed point.
+            const float load=rush(u,-.013f,.16f,.98f);
+            weight=(s.organ.sing((82+126*u*u)*s.pitch,.63f-.49f*u,.55f,.38f,grit,s.random())
+                    +.47f*s.liquid.excite(grit,169+387*u,.19f))*load;
+            for (int k=0;k<6;++k) {
+                float d=u-(.034f+.199f*k-.011f*k*k);
+                edge+=knock(d,(624+73*k)*s.pitch,46,-119)+.71f*air*rush(d,0,.012f,.098f);
+            }
+            extra=(air*.41f+s.tract.excite(grit,380+1786*u*u,.18f))*rush(u,.36f,.924f,1);
         } else if (patch==landing) {
             weight=knock(t,96*s.pitch,12,-123)+.82f*knock(t-.043f,62,11,-18)+.34f*s.rumble*rush(t,0,.013f,.33f);
             float accent=0;

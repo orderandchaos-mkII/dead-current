@@ -42,12 +42,12 @@ Totals total(const Game &g) {
     };
     auto loadout = [&](const Loadout &l) {
         for (int i = 0; i < cellCount; ++i) add(l.cells[i], 1 + l.extra[i]);
-        for (auto &kit : l.arms) add(ammoFor(kit.frame), kit.charge);
+        for (auto &kit : l.arms) add(kit.ammo(), kit.charge);
     };
     auto pockets = [&](const Pockets &p) {
-        for (auto &[key, kit] : p.kits) add(ammoFor(kit.frame), kit.charge);
+        for (auto &[key, kit] : p.kits) add(kit.ammo(), kit.charge);
         for (auto &[id, bag] : p.nodes) {
-            for (auto &[key, kit] : bag.kits) add(ammoFor(kit.frame), kit.charge);
+            for (auto &[key, kit] : bag.kits) add(kit.ammo(), kit.charge);
             for (int i = 0; i < maxCargo; ++i) add(bag.cells[i], 1 + bag.extra[i]);
         }
     };

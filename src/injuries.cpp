@@ -1,0 +1,112 @@
+#include "dialogue.hpp"
+#include "navigation.hpp"
+
+namespace dc {
+namespace {
+// Separate stream: taking a hit must not reroll the rest of a raid.
+float breakRoll(unsigned seed,int time,int id,Zone zone) {
+    unsigned n=(seed*0x9e3779b9u)^(unsigned(time)*0x87001345u)^
+               (unsigned(id)*0xa511e9b3u)^unsigned(zone);
+    n=(n^(n>>16))*0x7feb352du;
+    n=(n^(n>>15))*0x846ca68bu;
+    return ((n^(n>>16))&0xffffu)/65536.f;
+}
+}
+void Game::walkNpc(int id,Vec delta) {
+    auto &actor=a[id];
+    const Vec before=actor.pos;
+    const auto &h=bots[id].injury;
+    if (actor.faction!=2) delta=delta*h.pace();
+    if (!actor.braced && id<firstScav) delta=nav::pass(*this,id,delta);
+    move(actor.pos,delta,bits);
+    gaitPhase(actor,dist(before,actor.pos));
+}
+
+void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
+    auto &actor=a[id];
+    const bool player=id<clients;
+    auto &h=player ? p[id].health : bots[id].injury;
+    if (player) {
+        auto &report=reports[id];
+        report.add(zone,cause,std::min(amount,actor.hp));
+        if (cause==Harm::Venom) report.venom=zone;
+        if (amount>=3 || time+1-p[id].hitTick>22) {
+            p[id].hitTick=uint16_t(time+1);
+            p[id].impact=uint8_t(clamp(std::round(amount),1.f,48.f));
+            p[id].lastZone=zone;
+        }
+    }
+    actor.hp-=amount;
+    h.injure(zone,amount);
+    if (h.critical()) actor.hp=0;
+    bool broken=zone>=Zone::LeftArm && !h.fractured(zone) &&
+                breakRoll(raidSeed,time,id,zone)<fractureChance(cause,amount);
+    if (broken) h.fracture(zone);
+    actor.limp=h.gait();
+    if (actor.hp>0 && amount>=5 && !panic && !haunt.holds(id))
+        impactVoice(id,zone,amount,broken);
+}
+
+// Landings are evaluated from vertical speed just before contact, including
+// the change in terrain height during a leap. Ordinary level jumps are safe.
+void Game::landing(int id,float speed) {
+    if (speed<=6.25f || !std::isfinite(speed)) return;
+    auto &v=a[id];
+    auto &runner=p[id];
+    float loss=std::min(134.f,(speed-6.25f)*(9.5f+speed*.79f));
+    if (loss<1) return;
+    runner.stam=std::max(0.f,runner.stam-std::min(loss+5,60.f));
+    const bool left=(id+time+raidSeed)&1;
+    const Zone first=left?Zone::LeftLeg:Zone::RightLeg;
+    const Zone second=left?Zone::RightLeg:Zone::LeftLeg;
+    damage(id,loss*.64f,id,first,Impact::Standard,Harm::Fall);
+    if (v.hp>0) damage(id,loss*.36f,id,second,Impact::Standard,Harm::Fall);
+}
+
+void Game::advanceWounds(int id) {
+    auto &v=a[id];
+    auto &b=p[id];
+    auto &log=reports[id];
+    auto drain=[&](Zone zone,Harm kind,float hp) {
+        if (v.hp<=0) return;
+        log.add(zone,kind,std::min(v.hp,hp));
+        v.hp-=hp;
+    };
+    uint8_t due=0;
+    b.health.tick(&due);
+    for(int i=0;i<zoneCount;i++) if (due&(1<<i))
+        drain(zoneAt(i),b.health.bleed[i]==Bleed::Heavy ? Harm::Heavy : Harm::Light,1);
+    if (b.venom) drain(log.venom,Harm::Venom,1.6f*tick);
+    if (!b.food || !b.water) drain(Zone::Auto,Harm::Exhaustion,1.4f*tick);
+}
+
+void Game::impactVoice(int id,Zone zone,float amount,bool broke) {
+    auto &s=chatter[id];
+    if (time<s.gruntAt || s.until>time) return;
+    s.gruntAt=time+94;
+    const int role=speaker(id);
+    if (role<0) return;
+    const unsigned variation=raidSeed+id*7u+s.reactions++;
+    // A short, wordless intake on ordinary hits. Reserve intelligible
+    // reactions for real injuries and leave the manual wheel available.
+    const auto cue=dialogue::Cue::Hurt;
+    if (cast && id<clients && time>=s.after[int(cue)] && time>=s.next &&
+        (broke || amount>=24 || (variation%4==0 && amount>=12))) {
+        const auto &list=cast->byCue[role][int(cue)];
+        for (size_t i=0;i<list.size();i++) {
+            const auto &line=cast->entries[list[(variation+i)%list.size()]];
+            // Beat zero is neutral. Body-specific takes require a match.
+            if (line.beat && line.beat!=(zone>=Zone::LeftLeg?3:zone>=Zone::LeftArm?2:1)) continue;
+            if (!deliver(id,line.tone,&line)) break;
+            s.after[int(cue)]=uint16_t(time+16*60);
+            return;
+        }
+    }
+    if (id>=clients && cast && amount>=20 && speakCue(id,cue)) return;
+    emit(Sound::Hurt,id,a[id].pos,broke?.96f:.71f);
+    auto &e=events.back();
+    e.tone=uint8_t(broke);
+    e.take=uint8_t(variation%4);
+    if (id<clients) hear(a[id].pos,broke?10.f:6.f,id,false,Noise::Speech);
+}
+} // namespace dc

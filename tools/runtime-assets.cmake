@@ -10,7 +10,7 @@ endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
     soundbank.dcb kestrel.bin.gz silt.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
-    motions.bin.gz brush.bin.gz prints.bin.gz paint.glsl scene.vert scene.frag tape.frag
+    motions.bin.gz brush.bin.gz prints.bin.gz walls.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)
 # Include newly authored atlases, shaders, fonts and optional audio automatically.
 # The five escape illustrations are authoring inputs already baked into items.bin.gz.
@@ -19,6 +19,16 @@ file(GLOB extra RELATIVE "${source}"
     "${source}/*.frag" "${source}/fonts/*.ttf" "${source}/fonts/*.otf"
     "${source}/fonts/*.txt" "${source}/audio/*.wav")
 list(REMOVE_ITEM extra escape-items.bin.gz)
+if(EXISTS "${RUNTIME}/cast.dcv")
+    list(APPEND required cast.dcv)
+    set(unused dialogue.dcv)
+else()
+    list(APPEND required dialogue.dcv)
+    set(unused cast.dcv)
+endif()
+if(DEFINED STAGE)
+    file(REMOVE "${STAGE}/${unused}")
+endif()
 list(APPEND required ${extra})
 list(REMOVE_DUPLICATES required)
 foreach(asset IN LISTS required)
@@ -31,7 +41,7 @@ foreach(asset IN LISTS required)
         message(FATAL_ERROR "Empty runtime resource ${asset}")
     endif()
     file(SHA256 "${input}" digest)
-    if(NOT asset STREQUAL "soundbank.dcb")
+    if(NOT asset STREQUAL "soundbank.dcb" AND NOT asset STREQUAL "cast.dcv")
         file(SHA256 "${source}/${asset}" original)
         if(NOT original STREQUAL digest)
             message(FATAL_ERROR "Stale runtime resource ${asset}")

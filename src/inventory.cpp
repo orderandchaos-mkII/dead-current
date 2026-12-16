@@ -615,7 +615,8 @@ string decimal(float v) {
     return buf;
 }
 string reserveName(Item k) {
-    return k==LumenShard ? "SHARDS" : k==VesperRibbon ? "RIBBONS" : k==KiteSpark ? "SPARKS" : "";
+    return k==LumenShard ? "SHARDS" : k==VesperRibbon ? "RIBBONS" : k==KiteSpark ? "SPARKS" :
+           k==LumenCinder ? "CINDERS" : k==VesperLace ? "LACE" : k==KiteWisp ? "WISPS" : "";
 }
 int occupiedCells(const Bag &bag) {
     int cells=0;
@@ -721,12 +722,12 @@ void App::inventory() {
     int moving=inv.quantity ? inv.quantity : sourceCount;
     bool merging=movingStack && hovered.place!=P::Quick && hovered!=inv.source && itemAt(hovered)==inv.held;
     bool loading=movingStack && hovered.place==P::Wear && hovered.index>=0 && hovered.index<Head &&
-                 ammoFor(itemAt(hovered))==inv.held && !alive;
+                 compatibleCharge(itemAt(hovered),inv.held) && !alive;
     if (!inv.quantity) {
         if (merging) moving=std::min(moving,maxStack(inv.held)-slotUnits(hovered));
         if (loading) {
             auto &arm=g.arms[hovered.index];
-            moving=std::min(moving,arm.capacity()-arm.charge);
+            moving=std::min(moving,arm.capacity()-(arm.accepts(inv.held)?arm.charge:0));
         }
     }
     auto chosen = [&](Slot location) {
@@ -801,7 +802,7 @@ void App::inventory() {
         if (i < Head) {
             ui.text(b.x+b.w-13,b.y+10,to_string(i+1),15,active ? orange : gray,1);
             if (k != None) {
-                Item fuel=ammoFor(k);
+                Item fuel=g.reserveType(i);
                 int spare=g.count(fuel);
                 string load=to_string(g.arms[i].charge)+"/"+to_string(g.arms[i].capacity())+
                             "  +  "+to_string(spare)+" "+reserveName(fuel);
@@ -1020,7 +1021,7 @@ void App::inventory() {
         ui.text(right+16,272,active == None ? "Unarmed" : items[active].name,21);
         if (active!=None)
             caption(ui,end-16,276,to_string(pack().energy())+" / "+to_string(pack().kit().capacity())+
-                    "   +   "+to_string(pack().reserve())+" "+reserveName(ammoFor(active)),end-right-145,14,mint,1);
+                    "   +   "+to_string(pack().reserve())+" "+reserveName(g.reserveType(g.active)),end-right-145,14,mint,1);
         ui.rect(right+16,308,end-right-32,1,edge);
         ui.text(right+16,322,pack().health.bleeding() ? (pack().health.worst()==Bleed::Heavy ? "HEAVY BLEED  /  X" : "LIGHT BLEED  /  X") : "NO BLEEDING",14,pack().health.bleeding()?orange:mint);
         if (pack().venom || pack().slick)
@@ -1080,7 +1081,7 @@ void App::inventory() {
             };
             bool external = inspect.place==P::Store;
             bool loadable=!alive && isAmmo(k) && std::any_of(g.arms.begin(),g.arms.end(),
-                    [k](const Kit &arm) { return ammoFor(arm.frame)==k && arm.charge<arm.capacity(); });
+                    [k](const Kit &arm) { return compatibleCharge(arm.frame,k) && (!arm.accepts(k) || arm.charge<arm.capacity()); });
             bool equip = (isGear(k)||isModule(k)||loadable) &&
                          (external||inspect.place==P::Cell||insideBag(inspect.place));
             bool ready = usable(k) && inspect.place==P::Cell && alive;

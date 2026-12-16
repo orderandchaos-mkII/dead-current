@@ -169,23 +169,43 @@ void collide(P &p, P old, const Block &b, float r, P &normal, WorldState bits) {
     }
 }
 
+// Each leaf meets a solid lintel. A solver that resolves them as separate
+// ends can snap a thin feeler alternately above the door and below its
+// lintel. Overlap the lintel and the jambs inside their solid volumes.
+// Keep the exact clearance between the moving edges.
+template<class F> void gateSolids(WorldState bits,int i,const Door &door,F apply) {
+    gateContact(bits,i,door,[&](Block leaf) {
+        leaf.h=world(bits).rooms[door.room].h;
+        constexpr float overlap=.46f;
+        if(leaf.x==door.x) leaf.w+=2*overlap;
+        else {
+            leaf.w+=overlap;
+            leaf.x+=std::copysign(overlap*.5f,leaf.x-door.x);
+        }
+        apply(leaf);
+        return false;
+    });
+}
+
 // The two skeletons have different constraints but use the same terrain,
 // door broad phase, velocity cap, tangential friction and sleeping rules.
 struct Contacts {
     WorldState bits;
     const Index &index;
-    array<Block,16> nearby{};
-    int n=0, sliding=-1;
+    array<Block,2*WorldState::gates> nearby{};
+    int n=0, sliding=-1, lastLeaf=-1;
     float side=0;
     Contacts(WorldState state, Vec center, float extent,int sweep) : bits(state), index(spatial(state)) {
         const auto &doors = world(bits).doors;
         for (size_t i=0; i<doors.size() && n<int(nearby.size()); ++i)
-            if (!open(bits,i) && inside(center,doors[i].shape(),extent)) {
+            if (inside(center,doors[i].shape(),extent)) {
+                const int first=n;
+                gateSolids(bits,i,doors[i],[&](Block leaf){nearby[n++]=leaf;});
                 if (int(i)+1==std::abs(sweep)) {
-                    sliding=n;
+                    sliding=first;
+                    lastLeaf=n;
                     side=sweep>0?1.f:-1.f;
                 }
-                nearby[n++] = doors[i].shape();
             }
     }
     void project(P &p, P old, float r, P &normal) const {
@@ -196,7 +216,7 @@ struct Contacts {
         for (auto b : index.get(xz(p)).solid) collide(p, old, *b, r, normal, bits);
         for (int j=0; j<n; ++j) {
             const auto &door=nearby[j];
-            if (j!=sliding) {
+            if (j<sliding || j>=lastLeaf) {
                 collide(p, old, door, r, normal, bits);
                 continue;
             }
@@ -204,13 +224,18 @@ struct Contacts {
             if (std::abs(p.x-door.x)<door.w*.5f+r && depth<door.d*.5f+r) {
                 // Only the door normal does work. Use the pre-step point
                 // for the bound, independent of the number of solver passes.
-                const float advance=side*(old.z-door.z)+.04f;
-                p.z=door.z+side*std::min(door.d*.5f+r,advance);
-                // A late snapshot can arrive with the leaf already seated.
-                // Keep distal limbs on their original side of the slab.
-                if (side*(old.z-door.z)<-door.d*.5f) {
-                    p.z=door.z-side*std::max(door.d*.5f+r,-side*(old.z-door.z)-.04f);
-                } else if (std::abs(p.z-door.z)<door.d*.5f) {
+                const float previous=side*(old.z-door.z);
+                // Distal limbs can already be out on the opposite side of
+                // the slab. Never pull a clear limb back towards the door.
+                if (previous<-door.d*.5f) {
+                    if (depth>-door.d*.5f-r) {
+                        p.z=door.z-side*std::min(door.d*.5f+r,.04f-previous);
+                        normal.z=-side;
+                    }
+                    continue;
+                }
+                p.z=door.z+side*std::min(door.d*.5f+r,previous+.04f);
+                if (std::abs(p.z-door.z)<door.d*.5f) {
                     p.z=door.z+side*(door.d*.5f+.001f);
                 }
                 normal.z=side;
@@ -270,16 +295,16 @@ template<size_t N> bool atRest(const array<P,N> &points, array<P,N> &previous, c
     ++age;
     return still>=18 || age>=240;
 }
-// A door changes state in one simulation tick. When it closes *through*
-// an existing torso, let the leaf sweep the body toward the nearer side
-// over several physics steps. Store the chosen side until the door reopens.
+// Pick a side if a gate starts to close around a torso. Apply the sweep
+// only where a moving leaf actually touches a joint. A remote snapshot can
+// skip travel ticks or even arrive with the gate fully seated.
 template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,WorldState after,int current) {
     if (current && open(after,std::abs(current)-1)) current=0;
-    if (!(before.doors & ~after.doors)) return current;
+    if (current || (before.doors==after.doors && before.rails==after.rails)) return current;
     const auto &doors=world(after).doors;
     constexpr int core=N==Ragdoll::count ? 6 : HollowRagdoll::rim;
     for (int i=0;i<int(doors.size());i++) {
-        if (!open(before,i) || open(after,i)) continue;
+        if (open(after,i) || (before.aperture(i)<=after.aperture(i) && !open(before,i))) continue;
         const auto slab=doors[i].shape();
         float side=0;
         bool caught=false;
@@ -294,9 +319,12 @@ template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,Wo
 template<size_t N> bool doorClosedOn(const array<P,N> &points, WorldState before, WorldState after, float radius) {
     const auto &doors = world(after).doors;
     for (size_t i=0; i<doors.size(); ++i)
-        if (open(before,i) && !open(after,i))
-            for (P p : points)
-                if (inside(xz(p),doors[i].shape(),radius)) return true;
+        if (after.aperture(i)<before.aperture(i) &&
+            gateContact(after,i,doors[i],[&](const Block &leaf) {
+                for (P p:points)
+                    if (inside(xz(p),leaf,radius)) return true;
+                return false;
+            })) return true;
     return false;
 }
 void floorSkin(vector<Vertex> &data, size_t first, WorldState terrain) {
@@ -321,19 +349,75 @@ Basis torso(const Pose &p) {
     P x = unit(cross(axis, z), X);
     return {x, axis, z};
 }
-// Transfer only existing motion. A grounded death cannot acquire an
-// upward impulse. Airborne bodies continue up or down, with bounded travel
-// so that the resting pose stays near the authoritative loot position.
+// Retain the runner's own motion separately from the incoming impact.
 P momentum(const Actor &a) {
     const Vec delta=a.carry();
     const float gain=std::min(a.jump>0 ? .57f : .293f,(a.jump>0?2.35f:1.61f)/std::max(.01f,a.speed));
     const float vertical=a.jump>0 ? clamp(a.ascent/16.f,-5.1f,3.1f) : 0;
     return {delta.x*gain,vertical,delta.z*gain};
 }
+bool inRegion(int i,Zone zone) {
+    switch (zone) {
+    case Zone::Head: return i==Skull;
+    case Zone::Chest: return i==Front || i==SpinePad || i==ShoulderL || i==ShoulderR;
+    case Zone::Abdomen: return i==HipL || i==HipR || i==SpinePad;
+    case Zone::LeftArm:  case Zone::RightArm: {
+        const int side=zone==Zone::RightArm;
+        return i==ShoulderL+side || i==ElbowL+side || i==HandL+side;
+    }
+    case Zone::LeftLeg: case Zone::RightLeg: {
+        const int side=zone==Zone::RightLeg;
+        return i==HipL+side || i==KneeL+side || i==AnkleL+side || i==ToeL+side;
+    }
+    default: return false;
+    }
+}
+// Add velocity once, after placement. Nearby joints yield before the rest
+// of the body. The moment about the centre of mass turns an off-centre
+// hit into a shoulder roll or a twist of the rim.
+template<size_t N> void transfer(const Actor &a,const FallImpulse &hit,WorldState bits,
+                                 const array<P,N> &points,array<P,N> &previous) {
+    if(!hit.active() || !hit.valid()) return;
+    constexpr bool beast=N==HollowRagdoll::count;
+    const Vec at=a.pos+hit.offset(),v=hit.velocity();
+    const P point{at.x,elevation(a.pos,bits)+hit.height(),at.z};
+    const P incoming{v.x,hit.vertical(),v.z};
+    array<float,N> weight{};
+    P center{};
+    float massSum=0,peak=0;
+    for(int i=0;i<int(N);++i) {
+        const float m=mass<N>(i);
+        center=center+points[i]*m;
+        massSum+=m;
+        const float proximity=1.f/(1.f+5.f*sq(points[i]-point));
+        // A hand crossing the chest should not take a torso contact. For
+        // a Hollow, use its current pose rather than the human zone names.
+        weight[i]=beast ? proximity*proximity : proximity*(inRegion(i,hit.zone)?1.f:.12f);
+        peak=std::max(peak,weight[i]);
+    }
+    center=center*(1.f/massSum);
+    P spin=cross(point-center,incoming)*(beast?.34f:.47f);
+    if(sq(spin)>1.44f) spin=unit(spin)*1.2f;
+    for(int i=0;i<int(N);++i) {
+        const float local=weight[i]/peak;
+        const float carry=beast?.235f:.335f;
+        P kick=incoming*(carry+local*(beast?.75f:1.08f))+cross(spin,points[i]-center);
+        // A strike can fold a torso downward but cannot give a grounded
+        // body an upward kick. Limbs can still rotate around their joints.
+        kick.y=clamp(kick.y,-2.25f,a.jump>0 && a.ascent>0?.27f:0.f);
+        P speed=(points[i]-previous[i])*(1.f/h)+kick;
+        const float cap=beast?4.2f:4.9f;
+        const float horizontal=std::hypot(speed.x,speed.z);
+        if(horizontal>cap) { speed.x*=cap/horizontal;speed.z*=cap/horizontal; }
+        speed.y=clamp(speed.y,-5.7f,3.37f);
+        previous[i]=points[i]-speed*h;
+    }
+}
+
 } // namespace
 
 void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
-                    int frame,int actor,const MotionBank *motion) {
+                    int frame,int actor,const MotionBank *motion,FallImpulse hit) {
     cached.reset();
     if (!std::isfinite(a.pos.x+a.pos.z+a.yaw+a.jump+a.lean+a.speed+a.pitch) ||
         a.jump<0 || a.jump>3 || a.speed<0 || a.speed>=30 || std::abs(a.lean)>.31f) {
@@ -357,7 +441,7 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     if (!std::isfinite(push.len()) || push.len() < .03f)
         push = f * (noise() > .15f ? 1.1f : -1.15f);
     push = push * (clamp(push.len(), 1.f, 1.85f) / push.len());
-    P impulse{push.x, 0, push.z};
+    const P impulse=hit.active() ? P{} : P{push.x, 0, push.z};
     // Match the running, searching, crouched or prone pose. Bind space has
     // positive X to the left, opposite the procedural figure's coordinates.
     const HumanPose pose(a,frame*tick,true);
@@ -423,6 +507,7 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     }
     age=still=0;
     for(int j=0;j<count;j++) previous[j]=points[j]-velocity[j];
+    transfer(a,hit,bits,points,previous);
 }
 
 void Ragdoll::place(WorldState bits) {
@@ -470,8 +555,7 @@ void Ragdoll::place(WorldState bits) {
             for (auto b : spatial(bits).get(xz(p)).solid)
                 collide(p, old, *b, r, normal, bits);
             for (unsigned k = 0; k < doors.size(); k++)
-                if (!open(bits, k))
-                    collide(p, old, doors[k].shape(), r, normal, bits);
+                gateSolids(bits,k,doors[k],[&](Block leaf){collide(p,old,leaf,r,normal,bits);});
             old = p;
         }
         previous[i] = old + (previous[i] - points[i]);
@@ -484,7 +568,7 @@ void Ragdoll::advance(float dt, WorldState bits) {
         return;
     const auto before=terrain;
     if (sleeping) {
-        if (terrain.doors == bits.doors)
+        if (terrain.doors == bits.doors && terrain.rails == bits.rails)
             return;
         sleeping = !doorClosedOn(points,terrain,bits,.21f);
         terrain = bits;
@@ -716,9 +800,68 @@ float hollowRadius(int i) {
     constexpr float joint[] = {.077f,.065f,.062f,.058f,.016f};
     return joint[(i-HollowRagdoll::rim)%HollowRagdoll::joints];
 }
+// Trace against the current local joints, even on a sleeping body. Project
+// onto the chord, then correct for the curve at the closest point. Never
+// continue past the visible endpoint of the authority's trail.
+template<size_t N> int touchedJoint(const Strike &s,float &nearest,const array<P,N> &points) {
+    const Vec d=s.to-s.from;
+    const P chord{d.x,s.h-s.y,d.z}, origin{s.from.x,s.y,s.from.z};
+    const float length=sq(chord);
+    if (length<1.e-6f) return -1;
+    int joint=-1;
+    for(int i=0;i<int(N);++i) {
+        const auto p=points[i]-origin;
+        float t=clamp(dot(p,chord)/length,0.f,1.f);
+        if(s.lift>0) {
+            const P slope=chord+Y*(4*s.lift*(1-2*t));
+            const P gap=p-chord*t-Y*(4*s.lift*t*(1-t));
+            t=clamp(t+dot(gap,slope)/std::max(1.e-6f,sq(slope)),0.f,1.f);
+        }
+        if(t>=nearest) continue;
+        const P delta=p-chord*t-Y*(4*s.lift*t*(1-t));
+        const float width=(N==Ragdoll::count?radius[i]:hollowRadius(i))+.041f;
+        if(sq(delta)<=width*width) { joint=i;nearest=t; }
+    }
+    return joint;
+}
+// Re-awakening a body must not replay old energy or the original fall.
+// Spread only a small displacement around the point that was struck.
+template<size_t N> void secondary(array<P,N> &points,array<P,N> &previous,int joint,P velocity,
+                                   bool &sleeping,int &still,int &age) {
+    if(sleeping) previous=points;
+    for(int i=0;i<int(N);++i) {
+        const float d=sq(points[i]-points[joint]);
+        if(d>=.21f) continue;
+        P v=(points[i]-previous[i])*(1.f/h)+velocity*(1.f/(1+18*d));
+        if(sq(v)>25.f) v=unit(v)*5.f;
+        previous[i]=points[i]-v*h;
+    }
+    if (sleeping) age=108;
+    still=0;
+    sleeping=false;
+}
+}
+Ragdoll::Point Ragdoll::center() const {
+    return mid(mid(points[HipL],points[HipR]),mid(points[ShoulderL],points[ShoulderR]));
+}
+int Ragdoll::touched(const Strike &s,float &nearest) const {
+    return outfit<0?-1:touchedJoint(s,nearest,points);
+}
+void Ragdoll::jolt(int joint,Point velocity) {
+    if(joint<0 || joint>=count || outfit<0) return;
+    cached.reset();
+    secondary(points,previous,joint,velocity,sleeping,still,age);
+}
+int HollowRagdoll::touched(const Strike &s,float &nearest) const {
+    return active?touchedJoint(s,nearest,points):-1;
+}
+void HollowRagdoll::jolt(int joint,Point velocity) {
+    if(joint<0 || joint>=count || !active) return;
+    cached.reset();
+    secondary(points,previous,joint,velocity*.78f,sleeping,still,age);
 }
 
-void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits, float seconds) {
+void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits, float seconds,FallImpulse hit) {
     cached.reset();
     active = std::isfinite(a.pos.x+a.pos.z+a.yaw+a.lean+a.jump+a.speed+seconds)
         && a.jump>=0 && a.jump<=3 && a.speed>=0 && a.speed<30 && std::abs(a.lean)<=.31f;
@@ -756,7 +899,7 @@ void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bi
     };
     if (!std::isfinite(push.len()) || push.len() < .03f) push = f * (noise() > 0 ? 1.f : -1.f);
     push = push * (clamp(push.len(),1.f,1.62f)/push.len());
-    const P impulse{push.x,0,push.z};
+    const P impulse=hit.active() ? P{} : P{push.x,0,push.z};
     const float spin = noise()*.68f;
     const P drift=momentum(a);
     const auto &doors = world(bits).doors;
@@ -772,7 +915,7 @@ void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bi
             P normal{}, next = p + delta*(1.f/n);
             for (auto b : spatial(bits).get(xz(next)).solid) collide(next,p,*b,r,normal,bits);
             for (int k = 0; k < int(doors.size()); ++k)
-                if (!open(bits,k)) collide(next,p,doors[k].shape(),r,normal,bits);
+                gateSolids(bits,k,doors[k],[&](Block leaf){collide(next,p,leaf,r,normal,bits);});
             p = next;
         }
         p.y = std::max(p.y, elevation(xz(p),bits)+r);
@@ -796,13 +939,14 @@ void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bi
         for (int i=0; i<count; ++i) previous[i] = points[i]-velocity[i];
         age = still = 0;
     }
+    transfer(a,hit,bits,points,previous);
 }
 
 void HollowRagdoll::advance(float dt, WorldState bits) {
     if (!active || !std::isfinite(dt) || dt <= 0) return;
     const auto before=terrain;
     if (sleeping) {
-        if (terrain.doors == bits.doors) return;
+        if (terrain.doors == bits.doors && terrain.rails == bits.rails) return;
         sleeping = !doorClosedOn(points,terrain,bits,.17f);
         terrain = bits;
         if (sleeping) return;

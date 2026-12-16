@@ -20,79 +20,170 @@ Zone region(const Actor &actor, Vec at, float y) {
     if (std::abs(across) > .225f) return left ? Zone::LeftArm : Zone::RightArm;
     return h > .6f ? Zone::Chest : Zone::Abdomen;
 }
+bool FallImpulse::valid() const {
+    if (!active()) return !(x||y||z||dx||dz) && rise>=-256 && rise<=6*256;
+    const int speed=x*x+y*y+z*z;
+    return namedZone(int(zone)) && speed>0 && speed<=120*120 &&
+           dx*dx+dz*dz<=125*125 && rise>=-64 && rise<=6*256;
+}
+FallImpulse FallImpulse::contact(Vec axis,float slope,float amount,Zone zone,Vec offset,float height) {
+    const float length=std::hypot(axis.len(),slope);
+    if (!(length>1.e-5f && amount>0 && std::isfinite(length+amount+offset.len()+height))) return {};
+    // Only the fraction accepted by the solver is encoded. Keep room for
+    // the body's own running speed. Never feed raw projectile travel into it.
+    const float scale=std::min(amount,3.68f)*32/length;
+    auto pack=[](float f){return int8_t(std::round(clamp(f,-124.f,124.f)));};
+    FallImpulse result{pack(axis.x*scale),pack(slope*scale),pack(axis.z*scale),zone,
+                       pack(offset.x*64),pack(offset.z*64),int16_t(std::round(clamp(height,-.25f,6.f)*256))};
+    return result.valid() ? result : FallImpulse{};
+}
 bool Strike::valid() const {
     if (kind > Fx::Fall || owner < 0 || owner >= actors || index < -1 || index >= lootLimit ||
+        !(lift>=0 && lift<=8) || (kind>Fx::Contact && lift!=0) ||
         frame < 0 || frame > limit || round < 0 || !bounded(from) || !bounded(to) ||
         !(std::abs(y) < 80 && std::abs(h) < 80 && std::abs(ny) <= 1 && normal.len() <= 1.001f))
         return false;
     if (kind == Fx::Surface && std::abs(dot(normal,normal) + ny*ny - 1) > .02f) return false;
-    if (kind != Fx::Fall) return index == -1;
+    if (!impulse.valid() || strength>118 || (kind>Fx::Contact && strength)) return false;
+    if (kind != Fx::Fall) return index == -1 && !impulse.active();
     return body.pose <= 2 && body.stride < 64 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
            std::abs(body.yaw) < 4096 && std::abs(body.lean) <= .31f && std::abs(body.pitch) < 2 &&
            body.jump >= 0 && body.jump <= 3 && body.speed >= 0 && body.speed < 30;
 }
 
-void Game::trace(int id, Ray r, bool contact, WorldState state) {
-    Strike s{};
-    s.owner = int8_t(id);
-    s.seed = strokeSeed(time, id, int(effects.size()));
-    s.round = round;
-    s.frame = time;
-    s.kind = contact ? Fx::Contact : Fx::Flight;
-    s.from = r.a;
-    s.y = r.y;
-    s.to = r.b;
-    s.h = r.h;
-    // Find the first visible surface independently of the gameplay loss
-    // integral. A thin sheet may have both an entry mark and a hit behind it.
-    float nearest = 1;
-    auto surface = [&](float t, Vec n, float ny) {
-        if (t < .0001f || t > nearest) return;
-        nearest = t;
-        s.normal = n;
-        s.ny = ny;
-        s.kind = Fx::Surface;
-        s.to = r.a + (r.b-r.a)*t;
-        s.h = r.y + (r.h-r.y)*t;
-    };
-    auto hit = [&](Block block) {
-        block.y += elevation(block,state);
-        float a,b;
-        if (!r.intersect(block,a,b) || a > nearest || a < .0001f) return;
-        Vec d = r.a + (r.b-r.a)*a - Vec{block.x,block.z};
-        float h = r.y + (r.h-r.y)*a - block.y - block.h*.5f;
-        float xz = std::abs(std::abs(d.x)-block.w*.5f), zz = std::abs(std::abs(d.z)-block.d*.5f);
-        if (std::abs(std::abs(h)-block.h*.5f) < std::min(xz,zz)) surface(a,{},h>0 ? 1.f : -1.f);
-        else if (xz < zz) surface(a,{d.x>0 ? 1.f : -1.f,0},0);
-        else surface(a,{0,d.z>0 ? 1.f : -1.f},0);
-    };
-    const auto &d = world(state);
-    for (auto &b : d.blocks) hit(b);
-    for (auto &b : d.trunks) hit(b);
-    for (int k=0; k<int(d.doors.size()); ++k)
-        if (!open(state,k)) hit(d.doors[k].shape());
-    const float terrain = r.terrainHit(state);
-    if (terrain < 1) surface(terrain, {}, 1);
-    if (r.h < r.y && r.h <= .028f) {
-        const float t=(r.y-.028f)/(r.y-r.h);
-        if (room(r.a+(r.b-r.a)*t, state)>=0) surface(t,{},1);
+// Split only as far as the curvature requires. No per-tick projectile list,
+// separate client simulation or random disagreement with a rewound pose.
+Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int target,
+                   const History *rewind) const {
+    Flight out;
+    auto &s=out.trail;
+    s.owner=int8_t(id);
+    s.seed=strokeSeed(time,id,int(effects.size()));
+    s.round=round;
+    s.frame=time;
+    s.kind=Fx::Flight;
+    s.from=line.a;
+    s.y=line.y;
+    const Vec axis=line.b-line.a;
+    const float fall=profile.drop(axis.len());
+    // The maximum error between a segment and the curve is fall/(4*N*N).
+    // Keep it under 4 mm for all legal profiles in both districts.
+    const int steps=clamp(int(std::ceil(std::sqrt(fall/.016f))),1,40);
+    const auto &d=world(state);
+    const int start=target==AllTargets ? 0 : target;
+    const int end=target==AllTargets ? actors : target==NoTarget ? start : start+1;
+    Ray r{line.a,line.a,line.y,line.y};
+    for (int i=1;i<=steps;i++) {
+        const float t=float(i)/steps;
+        r.a=r.b;
+        r.y=r.h;
+        r.b=line.a+axis*t;
+        r.h=line.y+(line.h-line.y)*t-fall*t*t;
+        float closest=1;
+        int actor=-1;
+        Zone part=Zone::Auto;
+        for (int n=start;n<end;n++) {
+            if (n==id || a[n].hp<=0) continue;
+            const auto &q=rewind ? rewind->pose[n] : a[n];
+            if (q.hp<=0 || (rewind && n<clients && rewind->life[n]!=user[n].runs)) continue;
+            Zone zone=bodyHit(q,r,state,closest);
+            if (zone!=Zone::Auto) {actor=n;part=zone;}
+        }
+        r.b=r.a+(r.b-r.a)*closest;
+        r.h=r.y+(r.h-r.y)*closest;
+        // A sheet can leave an entry mark and still allow a later contact.
+        // Test only up to the nearest body, and accumulate sheet thickness
+        // across segment boundaries without counting the overlap twice.
+        float nearest=s.kind==Fx::Surface ? -1.f : 1.f;
+        auto surface=[&](float u,Vec normal,float ny) {
+            if (u<0 || u>nearest) return;
+            nearest=u;
+            s.normal=normal;
+            s.ny=ny;
+            s.kind=Fx::Surface;
+            s.to=r.a+(r.b-r.a)*u;
+            s.h=r.y+(r.h-r.y)*u;
+        };
+        auto hit=[&](const Block &block) {
+            float lo,hi;
+            if (!r.intersectWorld(block,state,lo,hi)) return;
+            if (!block.sheet) out.loss=1;
+            else out.loss=std::min(1.f,out.loss+(hi-lo)*std::hypot(dist(r.a,r.b),r.h-r.y)*1.42f);
+            if (lo>nearest) return;
+            Vec p=r.a+(r.b-r.a)*lo-Vec{block.x,block.z};
+            float y=r.y+(r.h-r.y)*lo-block.y-elevation(block,state)-block.h*.5f;
+            float dx=std::abs(std::abs(p.x)-block.w*.5f),dz=std::abs(std::abs(p.z)-block.d*.5f);
+            if (std::abs(std::abs(y)-block.h*.5f)<std::min(dx,dz)) surface(lo,{},y>0?1.f:-1.f);
+            else if (dx<dz) surface(lo,{p.x>0?1.f:-1.f,0},0);
+            else surface(lo,{0,p.z>0?1.f:-1.f},0);
+        };
+        spatial(state).visitSolids(r.a,r.b,hit);
+        for (int k=0;k<int(d.doors.size());k++)
+            gateContact(state,k,d.doors[k],[&](const Block &leaf){ hit(leaf); return false; });
+        const float terrain=r.terrainHit(state);
+        if (terrain<1) {surface(terrain,{},1);out.loss=1;}
+        if (r.y>=.028f && r.h<r.y && r.h<=.028f) {
+            const float u=(r.y-.028f)/(r.y-r.h);
+            if (room(r.a+(r.b-r.a)*u,state)>=0) {surface(u,{},1);out.loss=1;}
+        }
+        if (out.loss>=1) break;
+        if (s.kind!=Fx::Surface) {
+            s.to=r.b;
+            s.h=r.h;
+            if (actor>=0) s.kind=Fx::Contact;
+        }
+        if (actor>=0) {
+            out.target=actor;
+            out.zone=part;
+            const Actor &body=rewind?rewind->pose[actor]:a[actor];
+            if (part==Zone::Head) out.part=headContact(body,r.b,r.h,state);
+            out.distance=dist(line.a,r.b);
+            // Follow the tangent at the actual contact. The trail can stop
+            // earlier on glass and the shooter can move after a rewind.
+            const float dy=(line.h-line.y)-2*fall*(i-1+closest)/steps;
+            const float transfer=profile.transfer(out.distance)*(1-out.loss);
+            out.impulse=FallImpulse::contact(axis,dy,transfer,part,r.b-body.pos,r.h-elevation(body.pos,state));
+            break;
+        }
     }
+    const float range=dist(s.from,s.to);
+    s.lift=profile.drop(range)*.25f;
+    s.strength=uint8_t(std::round(clamp(profile.transfer(range)*32,0.f,118.f)));
+    return out;
+}
+
+void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Harm cause) {
+    if (hit.target<0 || hit.target>=actors || hit.loss>=1 || power<=0) return;
+    // A clean direct contact can deplete Head even on the weakest charge.
+    // A grazing hit through a sheet still loses its energy first.
+    if (hit.zone==Zone::Head) power=std::max(power,53.f+.23f*(power-14.f));
+    damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse);
+}
+
+void Game::trace(int id, Ray r, bool contact, WorldState state) {
+    auto s=sweep(id,r,{},state,NoTarget).trail;
+    if (contact && s.kind==Fx::Flight) s.kind=Fx::Contact;
     effect(s);
 }
 
-void Game::spill(int who, int source, const Actor &before, Zone zone, int firstDrop, bool lethal) {
+void Game::spill(int who, int source, const Actor &before, Zone zone, int firstDrop, bool lethal, FallImpulse impulse) {
     Strike s{};
     s.owner = int8_t(who);
     s.round = round;
     s.frame = time;
     s.seed = strokeSeed(time, who, source);
     s.kind = lethal ? Fx::Fall : Fx::Blood;
-    s.from = who == source ? before.pos - front(before.yaw) : a[source].pos;
+    s.from = source==tideSource ? haunt.breach :
+             who == source ? before.pos - front(before.yaw) : a[source].pos;
     auto at=bodyPoint(before,zone);
     s.to=lethal ? before.pos : at.pos;
     s.h=at.y;
     if (lethal) {
         s.body = before;
+        if (impulse.active() && impulse.valid()) {
+            s.impulse=impulse;
+            s.h=impulse.height();
+        }
         if (firstDrop < int(loot.size()) && firstDrop < lootLimit) {
             s.index = int16_t(firstDrop);
             loot[firstDrop].outfit = remains(before);
@@ -107,10 +198,15 @@ void Game::npcAttack(int source, int victim, int amount, bool distant) {
     constexpr Zone zones[] = {Zone::LeftLeg,Zone::Chest,Zone::RightArm,Zone::Abdomen,
                               Zone::Head,Zone::RightLeg,Zone::LeftArm,Zone::Chest};
     Zone zone = zones[(roll >> 11) & 7];
+    FallImpulse impulse{};
     if (distant) {
         auto point=bodyPoint(two,zone);
-        trace(source,{one.view(),point.pos,one.eye(bits)-.12f,elevation(two.pos,bits)+point.y},true,bits);
+        const Ray ray{one.view(),point.pos,one.eye(bits)-.12f,elevation(two.pos,bits)+point.y};
+        trace(source,ray,true,bits);
+        impulse=FallImpulse::contact(ray.b-ray.a,ray.h-ray.y,.067f*amount,zone,point.pos-two.pos,point.y);
     }
-    damage(victim,float(amount),source,zone,one.faction==1 && distant ? Impact::Militia : Impact::Standard);
+    damage(victim,float(amount),source,zone,one.faction==1 && distant ? Impact::Militia : Impact::Standard,
+           distant && one.faction==1 ? chargeHarm(bots[source].issued.ammo()) :
+           distant && one.faction==scavFaction ? Harm::Spark : Harm::Blow,HeadPart::Crown,impulse);
 }
 } // namespace dc

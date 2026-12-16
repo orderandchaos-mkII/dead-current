@@ -76,7 +76,8 @@ void App::footer() {
         if(button(r-158,646,158,"SETTINGS",false,40)) show(Options);
         if(!alive) {
             if(button(r-346,646,178,"SELECT MAP",true,40)) show(Map);
-            if(page!=Bench && button(236,646,175,"GEAR + STASH",false,40)) show(Pack);
+            if(button(236,646,175,"GEAR + STASH",false,40)) show(Pack);
+            if(page==Bench && button(421,646,150,"TRADERS",false,40)) show(Shop);
             if(page==Shop && online && button(421,646,165,"EXCHANGE",false,40)) show(Market);
         } else if (page!=Map && button(r-332,646,164,"RAID MAP",false,40))
             show(Map);
@@ -110,6 +111,10 @@ void App::base() {
         if(ok && pack().completed) report+="     /     Delivery ready at traders";
         if(!ok && u.accepted) report+="     /     Contracts still active";
         ui.text(left,397,report,15,white);
+        if(game.reports[id].outcome!=End::Live && button(left+300,362,134,"RAID REPORT",false,34)) {
+            show(Debrief);
+            return;
+        }
     } else {
         ui.text(left,368,"Rain on the wire. A voice on a dead frequency.",17);
         ui.text(left,397,"Take a contract, pack your kit and choose a route.",15,gray);
@@ -254,7 +259,7 @@ void App::map() {
     bool light = g.lamp() || g.helmetMod==NightGlass || g.count(Glowstick) || g.count(Flare);
     string line= !g.capacity() ? "No backpack. Equip one to carry salvage." :
       g.wear(g.active)==None ? "Unarmed. Check gear before entering." :
-      !g.hasAmmo(g.active) ? string("No ")+items[ammoFor(g.wear(g.active))].name+" ammo. Check gear." :
+      !g.hasAmmo(g.active) ? string("No ")+items[g.reserveType(g.active)].name+" ammo. Check gear." :
       game.night && !light ? "No light packed. Expect near-total darkness." :
       alive ? "The raid continues while you read the map." :
       game.night ? "Blackout. Use a torch, night vision or a flare." :

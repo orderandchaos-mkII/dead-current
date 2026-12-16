@@ -139,7 +139,7 @@ constexpr File files[] = {
      "Its first chord calls nearby Hollows to the relay entrance."},
     {"The Undertide", "Water breach", "CONFIRMED", "Flood channels",
      "Watch for green eyes under the surface. A heavy splash draws the Undertide. "
-     "The rings close on the spot where it heard you."},
+     "The first rings close on the splash. The next ones can find you on the bank."},
     {"The Listener", "Signal mimic", "RUMOUR", "Ferry shed",
      "A public address horn grows through the collar of a patrol coat. The shed log "
      "records the call sign of a missing launch coming from the horn."},

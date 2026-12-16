@@ -118,7 +118,7 @@ def package():
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
     names=["type.bin.gz","soundbank.dcb","dialogue.dcv","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
-           *[n+".bin.gz" for n in ("kestrel","silt","brush","finds","horrors","items","motions","prints","traders")]]
+           *[n+".bin.gz" for n in ("kestrel","silt","brush","finds","horrors","items","motions","prints","walls","traders")]]
     for name in names[1:]:
         base = "build/assets" if name=="soundbank.dcb" else "assets"
         shutil.copyfile(Path(base)/name,data/name)

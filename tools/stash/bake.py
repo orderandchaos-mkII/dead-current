@@ -102,6 +102,9 @@ def source(key,native):
         i=cat.SUPPLIES.index(key)
         return (supplies.antiserum,supplies.fog,supplies.echo,supplies.bulb,supplies.tangle,
                 supplies.shard,supplies.ribbon,supplies.spark)[i]()
+    if key in cat.EXTRAS:
+        import specimens
+        return specimens.build(key)
     if key in cat.WEARABLES:
         import wearables
         return wearables.build(key)

@@ -16,11 +16,14 @@ struct Ragdoll {
     };
     static constexpr int count = 17;
     void start(const Actor &a, Vec push, unsigned seed, WorldState bits = {},
-               int frame = 0, int actor = -1, const MotionBank *motion = nullptr);
+               int frame = 0, int actor = -1, const MotionBank *motion = nullptr, FallImpulse impulse = {});
     void advance(float dt, WorldState bits);
+    int touched(const Strike &s, float &nearest) const;
+    void jolt(int joint,Point velocity);
     void draw(Renderer &r, Vec camera) const;
     bool asleep() const { return sleeping; }
     const array<Point, count> &pose() const { return points; }
+    Point center() const;
 
   private:
     struct RestMesh;

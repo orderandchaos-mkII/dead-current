@@ -25,7 +25,7 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. **Take all** tries an accepted contract’s item first. Rivals can take loot while you search.
 
-**Development saves.** Only the current `DC13` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+**Development saves.** Only the current `DC14` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
 
@@ -50,12 +50,32 @@ At the safehouse, drop a matching energy stack onto an equipped frame or select 
 | Lumen | Shards | 12 | 12 | 24 |
 | Vesper | Ribbons | 18 | 18 | 54 |
 | Kite | Sparks | 8 | 8 | 32 |
+| Lumen | Cinders | 12 | — | 18 |
+| Vesper | Lace | 18 | — | 36 |
+| Kite | Wisps | 8 | — | 24 |
+
+**Changing charge.** Ion stocks the three standard types. Look for the rarer ones in field cases, caches, loose finds and other players’ listings. At home, click a charge in the [workbench](captures/bench-preview.png) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw the other type when there are no matching units left.
+
+**Reading the meter.** Range marks the point where 90% of the starting power remains. The pulse can travel farther. The frame, charge and fitted modules change the readings. Compare the two charges on the same frame before buying a module. These figures come from the game’s unmodified, fictional pulse frames.
+
+| Charge | Power | 90% range | Power at 100 m | Drop at 50 m | Drop at 100 m |
+|---|---:|---:|---:|---:|---:|
+| Lumen shard | 34 | 108 m | 30.9 | 6 cm | 24 cm |
+| Lumen cinder | 42 | 80 m | 36.8 | 15 cm | 61 cm |
+| Vesper ribbon | 22 | 84 m | 19.4 | 11 cm | 45 cm |
+| Vesper lace | 19 | 111 m | 17.3 | 5 cm | 20 cm |
+| Kite spark | 17 | 65 m | 14.5 | 25 cm | 99 cm |
+| Kite wisp | 14 | 93 m | 12.5 | 8 cm | 34 cm |
+
+Surge adds power and reach at the cost of a longer pause between pulses. Hush trades some of both for a quieter report. Flux shortens the pause and the range. Echo needs Flux and adds power and reach. Prism, Oracle and Glass change the view. The reservoir adds capacity. Fitting a light leaves the curve alone.
 
 ## Stay alive
 
 - **X** opens Field Health. Select a body region or use **Auto**. Click a treatment or use a bound key. Each light bleed drains 1 vitality every two seconds. Each heavy bleed drains 1 every half-second. A patch restores points but leaves bleeds active. Zero vitality, head health or chest health ends your run.
-- At **25% health or less**, an injured leg slows movement and blocks sprinting and jumping. An injured arm slows energy refresh. An impaired abdomen doubles food and water drain. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
+- A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting and jumping. A break has the largest effect. Arm injuries disturb aim and slow energy refresh. Hard landings can damage a leg. Use **Trauma** to clear a fracture. An impaired abdomen doubles food and water drain. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
 - **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
+
+- At the [end of a raid](captures/ui/killed.png) you can see the total for each type of harm to each body region. Blood lost after the original hit gets its own entry. The [survival screen](captures/ui/extracted.png) uses the same record.
 
 ## Get paid
 
@@ -121,6 +141,14 @@ The **eight-minute clock** continues in menus. **M** shows your two assigned exi
 | Weapons + ammo | Lumen shard | 1 × 1 | 0.024 | 24 | Energy for Lumen |
 | Weapons + ammo | Vesper ribbon | 1 × 1 | 0.018 | 54 | Energy for Vesper |
 | Weapons + ammo | Kite spark | 1 × 1 | 0.014 | 32 | Energy for Kite |
+| Weapons + ammo | Lumen cinder | 1 × 1 | 0.036 | 18 | Heavy pulse, steeper arc |
+| Weapons + ammo | Vesper lace | 1 × 1 | 0.016 | 36 | Less power, flatter arc |
+| Weapons + ammo | Kite wisp | 1 × 1 | 0.011 | 24 | Less power, longer reach |
+| Specimens | Split jaw | 1 × 2 | 0.64 | 1 | Rasp. Still snaps in a sealed jar. |
+| Specimens | Venin gall | 1 × 1 | 0.37 | 1 | Venin. A blue sac with a second pulse. |
+| Specimens | Halo eye | 1 × 1 | 0.17 | 3 | Halo. Follows a light in another room. |
+| Specimens | Sump mucus | 1 × 1 | 0.42 | 3 | Canker. The film grows back overnight. |
+| Specimens | Nerve whorl | 1 × 1 | 0.26 | 2 | Rare find on any roaming Horror. Twitches in radio static. |
 | Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Kestrel · Mara · 140 CR |
 | Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Kestrel · Vale · 240 CR |
 | Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Kestrel · Ion · 320 CR |

@@ -153,7 +153,7 @@ struct Brush {
             last = edge;
         }
     }
-    void ribbon(V3 from, V3 to, float t, unsigned seed, bool hit) {
+    void ribbon(V3 from, V3 to, float t, unsigned seed, bool hit, float bend) {
         V3 d = sub(to, from), n = unit(d);
         V3 across = perpendicular(n), lift = cross(n, across);
         float head = std::min(1.f, .32f + t * 1.81f);
@@ -161,16 +161,39 @@ struct Brush {
         float fade = 1 - t * t;
         float w = (.012f + .00032f * std::min(48.f, std::sqrt(dot(d, d)))) * fade;
         Color hue = hit ? Color{1, .12f, .33f} : seed & 1 ? Color{1, .39f, .077f} : Color{.086f, .86f, 1};
-        V3 tip = from + d * head, base = from + d * tail;
-        V3 mid = base + sub(tip, base) * .68f;
-        // Slightly split the tails, like dry bristles dragged through light.
-        V3 split = (across * (seed & 2 ? 1.f : -1.f) + lift * .72f) * w;
-        streak(mid, base, w, hue * fade, true, true);
-        streak(mid, tip, w, hue * fade, true, true);
-        streak(mid, tip, w * .38f, Color{1, .97f, .73f} * fade, true, true);
+        auto at=[&](float f) {return from+d*f+up*(4*bend*f*(1-f));};
+        const float centre=tail+(head-tail)*.68f;
+        // Taper a continuous pair of strips to the ends. Short traces use the
+        // original triangle. Subdivide longer, more strongly bent trails only.
+        auto stroke=[&](float stop,float width,Color colour,V3 split=V3{},bool crossed=true) {
+            const int count=clamp(1+int(std::abs(stop-centre)*std::sqrt(bend*60)),1,6);
+            if (count==1) {
+                streak(at(centre)+split*.62f,at(stop)+split*2.7f,width,colour,true,crossed);
+                return;
+            }
+            V3 a=at(centre)+split*.62f;
+            float wa=width;
+            for (int j=1;j<=count && !full();++j) {
+                const float f=float(j)/count;
+                V3 b=at(centre+(stop-centre)*f)+split*(.62f+2.08f*f);
+                const float wb=width*(1-f);
+                auto strip=[&](V3 edge,V3 normal) {
+                    tri(a+edge*wa,a+edge*-wa,b+edge*wb,normal,colour,1);
+                    if (j<count) tri(b+edge*wb,a+edge*-wa,b+edge*-wb,normal,colour,1);
+                };
+                strip(across,lift);
+                if (crossed) strip(lift,across);
+                a=b;
+                wa=wb;
+            }
+        };
+        stroke(tail,w,hue*fade);
+        stroke(head,w,hue*fade);
+        stroke(head,w*.38f,Color{1,.97f,.73f}*fade);
         if (detail) {
-            streak(mid + split * .62f, base + split * 2.7f, w * .27f, hue * (fade * .61f), true, false);
-            streak(mid, base + sub(tip, base) * .24f, w * .33f, white * fade, true, true);
+            V3 split=(across*(seed&2?1.f:-1.f)+lift*.72f)*w;
+            stroke(tail,w*.27f,hue*(fade*.61f),split,false);
+            stroke(tail+(head-tail)*.24f,w*.33f,white*fade);
         }
     }
     // Compute texture coordinates after grade subdivision, including the
@@ -302,20 +325,31 @@ void Impacts::reset() {
     *this = {};
 }
 
-void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed) {
-    if (!usable(from) || !usable(to) || !usable(normal))
+void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed, float lift, WorldState bits) {
+    if (!usable(from) || !usable(to) || !usable(normal) || !(lift>=0 && lift<=8))
         return;
     V3 direction = sub(from, to);
     if (dot(direction, direction) < 1.e-8f)
         return;
     normal = unit(normal, unit(direction));
-    trails.next() = {{from.x, from.y, from.z},
+    auto &mark=trails.next();
+    mark = {{from.x, from.y, from.z},
                      {to.x, to.y, to.z},
                      {normal.x, normal.y, normal.z},
                      0,
                      seed,
                      struckSurface && !hitActor,
-                     hitActor};
+                     hitActor,lift};
+    if (!mark.surface || std::abs(normal.y)>.2f) return;
+    const auto &doors=world(bits).doors;
+    for (int i=0;i<int(doors.size());++i) {
+        if (!inside(flat(to),doors[i].shape(),.012f) || to.y>elevation(flat(to),bits)+2.91f) continue;
+        if (gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(flat(to),leaf,.012f);})) {
+            mark.door=i;
+            mark.travel=bits.aperture(i);
+            break;
+        }
+    }
 }
 
 void Impacts::blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed,int pigment) {
@@ -373,14 +407,14 @@ void Impacts::blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed
             face.down=s.height-std::max(floorY(face.at,bits)+.011f,b.y);
             face.up=b.y+b.h-s.height;
             face.door=door;
+            face.travel=door<0 ? 0 : bits.aperture(door);
         }
     };
     const auto &district = world(bits);
     for (const auto &b : district.blocks)
         surface(b, -1);
     for (int i = 0; i < int(district.doors.size()); ++i)
-        if (!open(bits, i))
-            surface(district.doors[i].shape(), i);
+        gateContact(bits,i,district.doors[i],[&](const Block &b){ surface(b,i); return false; });
 }
 
 // Sample movement in simulation metres, not render frames. No route is
@@ -473,7 +507,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         if (segmentDistance(camera, from, to) > view + 16)
             return false;
         if (e.age < .145f)
-            brush.ribbon(from, to, e.age / .145f, e.seed, e.actor);
+            brush.ribbon(from, to, e.age / .145f, e.seed, e.actor,e.lift);
         if (e.surface && dist(camera, flat(to)) < view)
             brush.burst(to + n * .012f, n, e.age, e.seed, false);
         return true;
@@ -503,11 +537,10 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         Color dye=crimson*(1.08f-.94f*dry)+ochre*(.69f*dry);
         // The broad centre lands before the two edge fans. Independent
         // gravity runs keep extending after the impact itself has stopped.
-        for(int f=0;f<3;++f) {
-            const auto &wall=s.faces[f];
-            if(!wall.reach || (wall.door>=0 && open(bits,wall.door)) || brush.full(4)) continue;
+        auto paint=[&](const Print &wall,int f) {
+            if(brush.full(4)) return;
             float t=age-wall.reach*.348f;
-            if(t<=0 || wall.down<0 || wall.up<0)continue;
+            if(t<=0 || wall.down<0 || wall.up<0)return;
             Dice rng{s.seed+unsigned(f)*0xc5aaf2c5u};
             V3 n=point(wall.normal,0), across=cross(up,n);
             V3 p=point(wall.at,s.height)+n*(.009f-.001f*f);
@@ -543,6 +576,30 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
                     brush.tri(e,g,run(end,-len+3*width),n,dye*.88f);
                     brush.tri(e,g,run(end,-len),n,wet);
                 }
+            }
+        };
+        for(int f=0;f<3;++f) {
+            const auto &wall=s.faces[f];
+            if(!wall.reach) continue;
+            if(wall.door<0) {paint(wall,f);continue;}
+            const float gap=bits.aperture(wall.door);
+            if(gap>=1) continue;
+            const auto frame=world(bits).doors[wall.door].shape();
+            const float half=frame.w*.5f;
+            // A stamp on a shut door can span the seam. Reuse the same
+            // brush coordinates on each half and clip behind both jambs.
+            for(float sign:{-1.f,1.f}) {
+                if((wall.travel>0 || wall.normal.x) && (wall.at.x-frame.x)*sign<0) continue;
+                Print leaf=wall;
+                leaf.at.x+=sign*half*(gap-wall.travel);
+                if (wall.normal.z) {
+                    float a=(frame.x+sign*half*gap-leaf.at.x)*wall.normal.z;
+                    float b=(frame.x+sign*half-leaf.at.x)*wall.normal.z;
+                    leaf.left=std::min(leaf.left,-std::min(a,b));
+                    leaf.right=std::min(leaf.right,std::max(a,b));
+                    if(leaf.left+leaf.right<=.001f) continue;
+                }
+                paint(leaf,f);
             }
         }
         if(s.low.x>0 || s.low.z>0 || s.high.x<0 || s.high.z<0)return true;
@@ -608,11 +665,21 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         float base = elevation(flat(p), bits);
         bool ground = n.y > .7f && std::abs(p.y - base) < .06f;
         if (ground) n = up;
-        if (std::abs(n.y) < .2f) {
-            const auto &doors = world(bits).doors;
-            for (int i = 0; i < int(doors.size()); ++i)
-                if (open(bits, i) && p.y < base + 2.91f && inside(flat(p), doors[i].shape(), .012f))
-                    return false;
+        float edge=0,jamb=0;
+        if (e.door>=0) {
+            const float gap=bits.aperture(e.door);
+            if (gap>=1) return false;
+            const auto frame=world(bits).doors[e.door].shape();
+            const float shift=std::copysign(frame.w*.5f,p.x-frame.x);
+            p.x+=shift*(gap-e.travel);
+            edge=frame.x+shift*gap;
+            jamb=frame.x+shift;
+            if ((p.x-jamb)*shift>0) return false;
+            if (std::abs(n.z)>.5f) {
+                brush.spray=true;
+                brush.minimum={std::min(edge,jamb),p.z-.2f};
+                brush.maximum={std::max(edge,jamb),p.z+.2f};
+            }
         }
         p = p + n * .008f;
         V3 side = perpendicular(n), vertical = cross(n, side);
@@ -627,6 +694,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
                       ink);
         }
         if (ground) brush.drape(markStart);
+        brush.spray=false;
         return true;
     });
     // Airborne strokes take priority for capacity and paint over their

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090d10">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file:; font-src 'self' file:; media-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <title>Voice review — Dead Current</title>
+  <link rel="icon" href="media/mark.svg">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="catalogue.js"></script>
+  <script defer src="review.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 9h11a6 6 0 1 1 0 12h-4M9 3 3 9l6 6"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 4v16M17 4v16"/></symbol>
+  <symbol id="i-playback" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/><path fill="currentColor" stroke-width=".8" d="M10 8v8l6-4Z"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5v14l11-7ZM19 4v16"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c0-9 18-9 18 0"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M19 14v7H3V5h7M9 15l1-5 9-9 4 4-9 9-5 1Zm7-11 4 4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+</svg>
+<header>
+  <div class="brand">
+    <img src="media/mark.svg" width="29" alt=""><img src="media/wordmark.svg" width="186" alt="Dead Current">
+    <h1>Voice review</h1>
+  </div>
+  <div class="headerTools">
+    <button id="help" class="square" title="Controls (?)" aria-label="Controls"><svg><use href="#i-key"/></svg></button>
+    <button id="export" class="border"><svg><use href="#i-save"/></svg> Export</button>
+  </div>
+</header>
+<main>
+  <section id="summary" aria-label="Overall progress">
+    <div class="progressText"><b id="done">0</b><span class="divide">/</span><span id="total">1,200</span> reviewed</div>
+    <div class="rail" role="progressbar" aria-label="Reviewed" aria-valuenow="0">
+      <div id="approvedBar"></div><div id="ditchedBar"></div>
+    </div>
+    <div class="counts">
+      <span class="approved" title="Approved"><svg><use href="#i-check"/></svg><b id="approvedCount">0</b><span>approved</span></span>
+      <span class="ditched" title="Ditched"><svg><use href="#i-cross"/></svg><b id="ditchedCount">0</b><span>ditched</span></span>
+    </div>
+  </section>
+  <div class="filters" role="group" aria-label="Filter takes">
+    <button id="castFilter" class="filter" aria-haspopup="dialog"><svg><use href="#i-profile"/></svg><span>All voices</span><svg><use href="#i-more"/></svg></button>
+    <button id="sceneFilter" class="filter" aria-haspopup="dialog"><svg><use href="#i-wave"/></svg><span>All situations</span><svg><use href="#i-more"/></svg></button>
+    <button id="statusFilter" class="filter" aria-haspopup="dialog"><svg><use href="#i-card"/></svg><span>Unreviewed</span><svg><use href="#i-more"/></svg></button>
+    <button id="search" class="square" title="Find a line (/)" aria-label="Find a line"><svg><use href="#i-search"/></svg></button>
+    <button id="undo" class="undo" title="Undo last decision (Z)" disabled><svg><use href="#i-undo"/></svg> Undo</button>
+  </div>
+  <div id="stage">
+    <article id="card" aria-labelledby="name">
+      <div id="portrait">
+        <img id="head" alt="" draggable="false">
+        <div id="group">Raider</div>
+        <button class="info" id="bio" aria-label="Character and voice direction" title="Character and voice direction"><svg><use href="#i-info"/></svg></button>
+        <div class="person">
+          <h2 id="name"></h2>
+          <div class="byline"><span id="role"></span><span id="actor"></span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="takeTop">
+          <span id="scene"></span><span id="verdict"></span><button id="check" hidden></button>
+          <button id="note" class="square" aria-label="Add a note" title="Add a note (N)"><svg><use href="#i-note"/></svg></button>
+        </div>
+        <div id="script">
+          <div><blockquote id="words" dir="auto"></blockquote>
+          <div id="direction"></div></div>
+        </div>
+        <div id="player">
+          <div class="transport">
+            <button id="play" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+            <div class="track">
+              <div id="wave">
+                <canvas id="peaks" width="690" height="96" aria-hidden="true"></canvas>
+                <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+              </div>
+              <div class="times"><span id="elapsed">0:00.0</span><span id="duration"></span></div>
+            </div>
+          </div>
+          <div id="monitor">
+            <div class="mix" role="group" aria-label="Playback version">
+              <button id="dry" aria-pressed="false" title="Mastered voice without gear (F)">Dry</button>
+              <button id="gear" aria-pressed="true" title="Game filter for this character (F)">Gear</button>
+              <button id="room" aria-pressed="false" title="Relay 09 · Gear and stereo room acoustics (G)">Room</button>
+            </div>
+            <div class="volume">
+              <button id="mute" aria-label="Mute" title="Mute"><svg><use href="#i-audio"/></svg></button>
+              <input id="level" type="range" aria-label="Volume" min="0" max="100" step="1" value="75">
+            </div>
+            <button class="automatic" id="auto" role="switch" aria-checked="true" title="Play each new card after a swipe"><i></i>Autoplay</button>
+          </div>
+        </div>
+        <div id="audioError" role="alert" hidden></div>
+      </div>
+      <div class="stamp" id="stamp" aria-hidden="true"></div>
+    </article>
+    <section id="finish" hidden>
+      <svg><use href="#i-card"/></svg>
+      <h2 id="finishTitle">No takes here</h2>
+      <p id="finishText"></p>
+      <button class="bright" id="resume">Show all unreviewed</button>
+    </section>
+  </div>
+  <div class="actions" role="group" aria-label="Review this performance">
+    <button class="vote" id="ditch" title="Ditch (left arrow)"><svg><use href="#i-cross"/></svg>Ditch</button>
+    <button class="tool" id="replay" title="Replay (R)"><svg><use href="#i-playback"/></svg><span>Replay</span></button>
+    <button class="tool" id="skip" title="Skip for now (down arrow)"><svg><use href="#i-skip"/></svg><span>Skip</span></button>
+    <button class="vote" id="approve" title="Approve (right arrow)"><svg><use href="#i-check"/></svg>Approve</button>
+  </div>
+  <div class="foot">
+    <span id="position"></span>
+    <div class="hints"><span><kbd>←</kbd> Ditch</span><span><kbd>Space</kbd> Play / pause</span><span><kbd>→</kbd> Approve</span></div>
+    <span class="touchHint">Swipe left or right</span>
+    <span id="saved">Saved locally</span>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="sr" id="announce" aria-live="polite" aria-atomic="true"></div>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalTop">
+    <h2 id="modalTitle"></h2>
+    <button id="close" class="square" aria-label="Close"><svg><use href="#i-cross"/></svg></button>
+  </div>
+  <div id="modalBody"></div>
+</dialog>
+<noscript>Open this page with JavaScript enabled to review the recordings.</noscript>
+</body>
+</html>

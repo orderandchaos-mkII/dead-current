@@ -13,6 +13,9 @@
 #include "investigate-stills.hpp"
 #include "creature-stills.hpp"
 #include "cast-stills.hpp"
+#include "health-stills.hpp"
+#include "district-stills.hpp"
+#include "undertide-stills.hpp"
 #include "fall-stills.hpp"
 #include "tour.hpp"
 #include "encounter-stills.hpp"
@@ -118,6 +121,14 @@ int main(int argc, char **argv) {
             return 0;
         }
         if(tour && argc>5 && std::string(argv[4])=="--lighting"){dc::lightStills(app.ui,argv[2],argv[5]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--undertide"){
+            dc::undertideStills(app,argv[2],argc>5 && std::string(argv[5])=="film");return 0;
+        }
+        if(tour && argc>4 && std::string(argv[4])=="--openings"){dc::openingStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--gates"){dc::gateStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--growths"){dc::growthStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--arrivals"){dc::arrivalStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--health"){dc::healthStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--cast"){dc::castStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--kits"){dc::stowStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--supplies"){dc::supplyStills(app,argv[2]);return 0;}

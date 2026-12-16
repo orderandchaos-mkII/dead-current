@@ -12,8 +12,9 @@
 #include <stdexcept>
 #include <vector>
 using namespace dc;
-using InventorySizes = std::array<uint8_t,Count*2>;
-using InventoryOrigins = std::array<uint16_t,Count*2>;
+constexpr int legacyCount=KiteSpark+1;
+using InventorySizes = std::array<uint8_t,legacyCount*2>;
+using InventoryOrigins = std::array<uint16_t,legacyCount*2>;
 
 // DCI2 packs cutouts in catalogue order using their true widths. Four
 // transparent texels on every side protect neighbouring cells when filtered.
@@ -21,7 +22,7 @@ using InventoryOrigins = std::array<uint16_t,Count*2>;
 inline InventoryOrigins inventoryOrigins(const InventorySizes &sizes) {
     InventoryOrigins result{};
     int x=0,y=0;
-    for (int i=0;i<Count;++i) {
+    for (int i=0;i<legacyCount;++i) {
         int w=sizes[i*2], h=sizes[i*2+1];
         if (!w || !h || std::max(w,h)!=92)
             throw std::runtime_error("Invalid inventory art bounds");
@@ -50,9 +51,9 @@ static constexpr Page pages[] = {
     {"salvage", {Tape, Amber, Pearl, Recording, Sample, BlackBox, Cassette, Coil, Idol}, {{418,829},{483,774},{428,838}}, 415,824}
 };
 int main() {
-    static_assert(Idol==44 && Antiserum==45 && LumenShard==50 && Count==53);
+    static_assert(Idol==44 && Antiserum==45 && LumenShard==50 && legacyCount==53);
     InventorySizes sizes{};
-    std::array<Bytes,Count> images;
+    std::array<Bytes,legacyCount> images;
     for (auto &page : pages) {
         std::string path = "art/ink-items/" + std::string(page.file) + ".png";
         png_image image{};
@@ -129,7 +130,7 @@ int main() {
     plate("build/energy-items.bin.gz",LumenShard,3);
     const auto origins=inventoryOrigins(sizes);
     Bytes atlas(1024*512*4);
-    for (int k=0;k<Count;++k) {
+    for (int k=0;k<legacyCount;++k) {
         int x=origins[2*k],y=origins[2*k+1],w=sizes[2*k],h=sizes[2*k+1];
         for (int j=0;j<h;++j)
             std::memcpy(atlas.data()+((y+j)*1024+x)*4,images[k].data()+j*w*4,w*4);
@@ -138,5 +139,5 @@ int main() {
     if (!f || gzwrite(f, "DCI2", 4)!=4 || gzwrite(f, sizes.data(), sizes.size())!=int(sizes.size()) ||
         gzwrite(f, atlas.data(), atlas.size())!=int(atlas.size()) || gzclose(f) != Z_OK)
         return 1;
-    std::cout << int(Count) << " items packed into 1024 x 512 RGBA\n";
+    std::cout << int(legacyCount) << " items packed into 1024 x 512 RGBA\n";
 }

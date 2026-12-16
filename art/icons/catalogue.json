@@ -51,5 +51,13 @@
   {"id":49,"key":"TanglePad","name":"Tangle pad","group":"TECH","width":1,"height":1,"slot":-1},
   {"id":50,"key":"LumenShard","name":"Lumen shard","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
   {"id":51,"key":"VesperRibbon","name":"Vesper ribbon","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
-  {"id":52,"key":"KiteSpark","name":"Kite spark","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1}
+  {"id":52,"key":"KiteSpark","name":"Kite spark","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
+  {"id":53,"key":"LumenCinder","name":"Lumen cinder","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
+  {"id":54,"key":"VesperLace","name":"Vesper lace","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
+  {"id":55,"key":"KiteWisp","name":"Kite wisp","group":"WEAPONS + AMMO","width":1,"height":1,"slot":-1},
+  {"id":56,"key":"SplitJaw","name":"Split jaw","group":"SPECIMENS","width":1,"height":2,"slot":-1},
+  {"id":57,"key":"GallBladder","name":"Venin gall","group":"SPECIMENS","width":1,"height":1,"slot":-1},
+  {"id":58,"key":"HaloEye","name":"Halo eye","group":"SPECIMENS","width":1,"height":1,"slot":-1},
+  {"id":59,"key":"SumpMucus","name":"Sump mucus","group":"SPECIMENS","width":1,"height":1,"slot":-1},
+  {"id":60,"key":"NerveWhorl","name":"Nerve whorl","group":"SPECIMENS","width":1,"height":1,"slot":-1}
 ]

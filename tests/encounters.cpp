@@ -170,7 +170,10 @@ void door() {
     CHECK(g.sight(enemy,0));
     b.target=0;b.alert=true;b.seen=0;b.goal=q.pos;
     CHECK(g.command(0,{Op::Door,1}));
-    CHECK(!open(g.bits,1) && !g.sight(enemy,0) && b.target<0);
+    CHECK(!open(g.bits,1) && g.sight(enemy,0) && b.target==0);
+    // Isolate the closing interval from the Rasp's next decision.
+    for (int j=0;j<WorldState::travel;j++) g.slideDoors();
+    CHECK(!g.sight(enemy,0) && b.target<0);
     q.pos={1,53};
     g.step();
     CHECK(b.door==1 && heard(g,Sound::DoorBatter) && dist(b.goal,doors[1])<.01f);
@@ -193,9 +196,12 @@ void blockProjectiles() {
         g.bits|=1<<1;
         b.aim=q.pos;
         b.aimHeight=kind==Canker?.07f:1.21f;
+        CHECK(g.command(0,{Op::Door,1}));
+        // The runner starts the door during the wind-up. There are still
+        // four ticks of visible travel when this projectile leaves.
+        for (int j=0;j<WorldState::travel-4;j++) g.slideDoors();
         g.releaseBolt(enemy);
         v.hp=0;
-        CHECK(g.command(0,{Op::Door,1}));
         step(g,80);
         CHECK(g.bolts[0].impact>0 && g.bolts[0].end.z>57);
         CHECK(q.hp==100 && !g.p[0].venom && !g.p[0].slick);

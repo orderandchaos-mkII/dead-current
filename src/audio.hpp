@@ -19,12 +19,17 @@ struct Mixer {
     static constexpr int hz = 48000;
     struct Voice {
         const vector<float> *data = nullptr;
+        std::shared_ptr<const vector<float>> held;
+        bool farewell=false;
+        uint8_t mouth=0;
+        float damped=0, cavity=0, throat=0;
         float cursor = 0, rate = 1, lp = 0, alpha = 1, l = 0, r = 0, send = 0;
         int lag = 0, offset = 0;
         array<float, 32> history{};
         int owner = -1;
         Vocal vocal{};
         int performer=-1, fade=0;
+        int rail=-1; // Start sample on the carriage track, or -1 for other voices.
         float reach=0;
         float shadow=0;
         bool background = false, presence = false, reflection = false;
@@ -44,9 +49,15 @@ struct Mixer {
     array<vector<float>, 36> speech;
     array<Vocal,clients> microphone{};
     array<vector<float>,std::size(dialogue::takes)> lines;
+    std::shared_ptr<const dialogue::Library> cast;
+    using Clip=std::shared_ptr<const vector<float>>;
+    struct Cached {uint32_t key=0;Clip pcm;};
+    array<Cached,12> cache{};
+    unsigned replace=0;
+    Clip prepare(uint32_t key);
     bool readLines(const string &path);
     void line(const Event &e,const Actor &ear,int id,WorldState bits);
-    void monitor(int role,int cue,Cover cover);
+    void monitor(int role,int cue,Cover cover,uint32_t key=0);
     void followCast(const Game &game,bool inRaid);
     array<int, clients> nextSpeech{};
     RoomTail reverb;
@@ -61,7 +72,7 @@ struct Mixer {
     int flybyRound=-1;
     array<int,actors> lastPass{};
     bool muted = false, insideRoom = false, underCover = false;
-    explicit Mixer(const string &assets={});
+    explicit Mixer(const string &assets={},bool extended=true);
     const vector<float> &sampleFor(const Event &e) const;
     float random() {
         seed = 1664525 * seed + 1013904223;
@@ -69,7 +80,7 @@ struct Mixer {
     }
     void play(const vector<float> &sample, Path path, float volume, float speed = 1,
               int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false,
-              const Event *spoken = nullptr);
+              const Event *spoken = nullptr, int rail = -1);
     void sound(Event e, const Actor &ear, int id, WorldState bits);
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits);

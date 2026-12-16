@@ -42,6 +42,30 @@ struct Packet {
 };
 Packet controlPacket(uint32_t serial, Input input);
 bool readControl(Packet &message, uint32_t &newest, Input &current, bool sameTick);
+
+// Each accepted control belongs to one host tick. A lost input may mean
+// "stopped" or "turned round". Never coast or keep firing indefinitely.
+// A rejected packet cannot renew the hold. Looking direction survives it.
+struct ControlStream {
+    static constexpr int lifetime=6; // 100 ms at the 60 Hz authority rate
+    uint32_t newest=0;
+    int last=-lifetime;
+    void reset(Input &input) {
+        input={};
+        newest=0;
+        last=-lifetime;
+    }
+    bool receive(Packet &m,Input &input,int tickNumber) {
+        if (!readControl(m,newest,input,last==tickNumber)) return false;
+        last=tickNumber;
+        return true;
+    }
+    void expire(Input &input,int tickNumber) const {
+        if (tickNumber-last<lifetime) return;
+        input.x=input.z=input.lean=0;
+        input.sprint=input.ads=input.fire=0;
+    }
+};
 struct Snapshot {
     Haunting haunt{};
     RaidConditions conditions{};
@@ -52,6 +76,7 @@ struct Snapshot {
     uint32_t ack = 0;
     WorldState bits = 0;
     Player player{};
+    Report report{};
     array<Actor, actors> a{};
     Bag inspected{};
     Pockets carried, inspectedPacks;
@@ -121,7 +146,7 @@ struct Prediction {
     void reconcile(const Snapshot &s, int id) {
         actor = s.a[id];
         player = s.player;
-        valid = actor.hp > 0;
+        valid = actor.hp > 0 && !s.haunt.holds(id);
         if (!valid) {
             pending.clear();
             elapsed=0;
@@ -138,11 +163,11 @@ struct Client {
     ENetHost *host = nullptr;
     ENetPeer *peer = nullptr;
     int id = -1;
-    bool refused = false, disconnected = false;
+    bool refused = false, disconnected = false, incompatible=false;
     Problem problem{};
     double since = 0;
     array<Actor, actors> previous{};
-    void join(const string &address, uint16_t port);
+    void join(const string &address, uint16_t port,const dialogue::Library *cast=nullptr);
     void poll(Game &g, struct Audio &audio);
     void sendInput(Input i);
     void voice(struct Audio &audio);

@@ -144,25 +144,27 @@ const char *conflict(const Kit &trial) {
 }
 
 void benchStats(Ui &ui, float left, float w, const Kit &arm, const Kit &trial) {
-    auto metric = [&](int col, const char *label, const char *fmt, double before, double after) {
+    auto metric = [&](int col,const char *label,const char *fmt,double before,double after,bool lower=false) {
         char a[24], b[24];
-        std::snprintf(a, sizeof(a), fmt, before);
-        std::snprintf(b, sizeof(b), fmt, after);
-        float x = left + col * w / 4;
-        ui.rect(x, 358, w / 4 - 2, 45, ink, .92f);
-        ui.text(x + 11, 363, label, 12, gray);
-        string value = a;
-        if (before != after)
-            value += string("  >  ") + b;
-        fitText(ui, x + 11, 379, value, 16, w / 4 - 18,
-                before == after  ? white
-                : after > before ? mint
-                                 : gold);
+        std::snprintf(a,sizeof(a),fmt,before);
+        std::snprintf(b,sizeof(b),fmt,after);
+        float x=left+(col%4)*w/4,y=358+(col/4)*46;
+        ui.rect(x,y,w/4-2,44,ink,.92f);
+        fitText(ui,x+10,y+5,label,12,w/4-16,gray);
+        const bool changed=string(a)!=b;
+        string value=changed ? string(a)+"  >  "+b : string(a);
+        fitText(ui,x+10,y+21,value,16,w/4-16,
+                !changed ? white : (after>before)!=lower ? mint : gold);
     };
-    metric(0, "POWER", "%.0f", arm.power(), trial.power());
-    metric(1, "ENERGY", "%.0f", arm.capacity(), trial.capacity());
-    metric(2, "PULSES / S", "%.1f", 1. / arm.cooldown(), 1. / trial.cooldown());
-    metric(3, "MAX ZOOM", "%.0fx", std::max(1.f, arm.zoom()), std::max(1.f, trial.zoom()));
+    auto a=arm.pulse(),b=trial.pulse();
+    metric(0,"POWER","%.0f",a.power,b.power);
+    metric(1,"CAPACITY","%.0f",arm.capacity(),trial.capacity());
+    metric(2,"PULSES / S","%.1f",1./arm.cooldown(),1./trial.cooldown());
+    metric(3,"MAX ZOOM","%.0fx",std::max(1.f,arm.zoom()),std::max(1.f,trial.zoom()));
+    metric(4,"90% RANGE","%.0f m",a.range,b.range);
+    metric(5,"POWER / 100 m","%.1f",a.power*a.retained(100),b.power*b.retained(100));
+    metric(6,"DROP / 50 m","%.0f cm",a.drop(50)*100,b.drop(50)*100,true);
+    metric(7,"DROP / 100 m","%.0f cm",a.drop(100)*100,b.drop(100)*100,true);
 }
 } // namespace
 
@@ -187,8 +189,8 @@ void App::bench() {
     if (benchSlot >= partCount || (benchSlot >= 0 && arm.parts[benchSlot] == None))
         benchSlot = -1;
     int selected = benchSlot;
-    if (!benchDrag && mx >= left && mx < edge && my >= 408 && my < 408 + 34 * partCount) {
-        int slot = (my - 408) / 34;
+    if (!benchDrag && mx >= left && mx < edge && my >= 453 && my < 453 + 34 * partCount) {
+        int slot = (my - 453) / 34;
         if (arm.parts[slot] != None && click && mx < edge - 96) {
             benchSlot = benchSlot == slot ? -1 : slot;
             click = false;
@@ -269,38 +271,64 @@ void App::bench() {
         }
     }
 
-    ui.rect(left, 134, w, 220, ink, .92f);
+    ui.rect(left, 134, w, 172, ink, .92f);
     if (arm.frame == None) {
         ui.text(left + w / 2, 220, "NO FRAME EQUIPPED", 20, gray, .5f);
         ui.text(left + w / 2, 253, "Equip one in Gear + Stash.", 15, white, .5f);
     } else {
         for (float x = left + w / 2; x < edge; x += 32) {
-            ui.rect(x, 134, 1, 220, steel, .23f);
+            ui.rect(x, 134, 1, 172, steel, .23f);
             if (x > left + w / 2)
-                ui.rect(left + edge - x, 134, 1, 220, steel, .23f);
+                ui.rect(left + edge - x, 134, 1, 172, steel, .23f);
         }
-        for (int i = -3; i <= 3; i++)
-            ui.rect(left, 244 + i * 32, w, 1, steel, .23f);
+        for (int i = -2; i <= 2; i++)
+            ui.rect(left, 220 + i * 32, w, 1, steel, .23f);
         for (float x : {left, edge - 1})
-            for (float y : {134.f, 353.f}) {
+            for (float y : {134.f, 305.f}) {
                 ui.rect(x == left ? x : x - 13, y, 14, 1, mint, .74f);
                 ui.rect(x, y == 134 ? y : y - 13, 1, 14, mint, .74f);
             }
-        bool preview = display.parts != arm.parts;
+        // Compare even an undiscovered payload. Only a real stack can load.
+        for (int n=0;n<2;n++) {
+            const Item fuel=n ? rareAmmo(arm.frame) : ammoFor(arm.frame);
+            const float span=(w-6)*.5f,x=left+n*(span+6);
+            bool loaded=fuel==arm.ammo();
+            bool hover=!benchDrag && mx>=x && mx<x+span && my>=310 && my<354;
+            bool enabled=u.stash[fuel] && (!loaded || arm.charge<arm.capacity());
+            if (hover) {
+                display.choose(fuel);
+                hint=!enabled ? (loaded && arm.charge==arm.capacity() ? "Fully charged." :
+                       "Preview only. Recover a stack in a raid or visit the exchange.") :
+                     loaded ? "Click to top up from your stash." :
+                       "Click to switch. Unused charges return to your stash.";
+                if (enabled && click) {
+                    moveItem(fuel,{Place::Store,fuel},{Place::Wear,g.active});
+                    click=false;
+                }
+            }
+            ui.rect(x,310,span,44,hover?steel:ink,.9f);
+            if (loaded) ui.rect(x,310,3,44,mint);
+            ui.icon(fuel,x+8,314,39,36);
+            fitText(ui,x+52,315,items[fuel].name,15,span-57,loaded?mint:white);
+            string stock="Stash  "+to_string(u.stash[fuel]);
+            if (loaded) stock="Loaded  "+to_string(arm.charge)+"    /    "+stock;
+            fitText(ui,x+52,335,stock,12,span-57,gray);
+        }
+        bool preview = display.parts != arm.parts || display.payload != arm.payload;
         ui.text(left + 13, 146, preview ? "PREVIEW" : "FITTED", 13, preview ? gold : gray);
         if (selected >= 0 && display.parts[selected] != None)
             ui.text(left + 13, 164, items[display.parts[selected]].name, 15, mint);
-        ui.text(edge - 13, 319, "A / D", 13, mint, 1);
-        ui.text(edge - 13, 335, "DRAG TO TURN", 12, gray, 1);
+        ui.text(edge - 13, 271, "A / D", 13, mint, 1);
+        ui.text(edge - 13, 287, "DRAG TO TURN", 12, gray, 1);
         if (scene.program && ui.program && scene.displayWidth > 0 && scene.displayHeight > 0) {
             ui.flush();
-            scene.devicePreview(display, benchYaw, left, 134, w, 220, selected);
+            scene.devicePreview(display, benchYaw, left, 134, w, 172, selected);
         } else {
-            ui.icon(arm.frame, left + 80, 152, w - 160, 183,false,1,display);
+            ui.icon(arm.frame, left + 80, 152, w - 160, 135,false,1,display);
         }
         benchStats(ui, left, w, arm, display);
         for (int i = 0; i < partCount; i++) {
-            float y = 408 + i * 34;
+            float y = 453 + i * 34;
             Item k = arm.parts[i];
             bool active = selected == i;
             ui.rect(left, y, w, 32, active ? steel : ink, .81f);
@@ -353,9 +381,5 @@ void App::bench() {
                                                  : 11.1111f)));
         ui.text(x, 597, stat, 15);
     }
-    if (button(55, 584, 187, "GEAR + STASH", false, 34))
-        show(Pack);
-    if (button(255, 584, 150, "TRADERS", false, 34))
-        show(Shop);
 }
 } // namespace dc

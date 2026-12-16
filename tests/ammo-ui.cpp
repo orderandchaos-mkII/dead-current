@@ -516,6 +516,35 @@ void saleAndPrime() {
     d.drag(d.shelf(2),frame);
     CHECK(g.arms[Sling].charge==12 && s.unitsAt(2)==12 && app.user().valid());
 }
+void chargeUI() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    auto &arm=u.gear.arms[Sling];
+    CHECK(u.stash.add(LumenCinder,15));
+    arm.charge=5;
+    app.show(Bench);
+    app.mx=550;app.my=333;
+    app.bench();
+    CHECK(arm.ammo()==LumenShard && u.stash[LumenCinder]==15);
+    d.click({550,333,1,1});
+    app.bench();
+    CHECK(!app.click && arm.ammo()==LumenCinder && arm.charge==12 && u.stash[LumenShard]==5);
+    CHECK(app.moveItem(LumenShard,{P::Store,LumenShard},{P::Cell,readyCount}));
+    app.show(Map);
+    d.key(SDL_SCANCODE_RETURN);
+    app.update(.016f);
+    CHECK(app.alive && app.pack().kit().ammo()==LumenCinder);
+    for(int i=clients;i<actors;i++) app.game.a[i].hp=0;
+    d.key(SDL_SCANCODE_R);
+    CHECK(!app.pack().reload);
+    d.key(SDL_SCANCODE_R,SDL_KMOD_LSHIFT);
+    CHECK(app.pack().reload && app.pack().changeLoad);
+    for(int i=0;i<150;i++) app.game.step();
+    CHECK(app.pack().kit().ammo()==LumenShard && app.pack().energy()==5 &&
+          app.pack().gear.count(LumenCinder)==12);
+}
+
 void field() {
     Desk d;
     auto &app=d.app;
@@ -573,6 +602,7 @@ int main() {
         typedAndNested();
         cancellation();
         saleAndPrime();
+        chargeUI();
         field();
         std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";
     } catch (const std::exception &e) {

@@ -12,8 +12,10 @@
 #include <stdexcept>
 #include <thread>
 #include "lettering.hpp"
+#include "edit.hpp"
 
 namespace film {
+using namespace dc::showreel;
 constexpr int w=1920,h=1080,top=108,srcW=2560,srcH=1152;
 namespace fs=std::filesystem;
 const fs::path source="captures/local/showreel/raw",dest="captures/local/showreel/frames";
@@ -88,20 +90,20 @@ struct Negative {
         }
     }
     void finish(int f,const Type &logo){
-        if(f>=615 && f<630) {
+        if(at(f)==Black) {
             std::fill(output.begin(),output.end(),0);
             return;
         }
         read(f);
-        const bool end=f>=630;
+        const bool end=at(f)==Title;
         const float fade=ease((f+.66f)/7)*ease((719-f)/13.f);
-        float sync=end?std::exp((630-f)*.72f):0;
+        float sync=end?std::exp((edges[Title]-f)*.72f):0;
         for(int y=top;y<h-top;y++){
             const float v=(y-.5f*h)/(h*.4f);
             const float row=hash((y/15)*97+f*503)-.5f;
             const int roll=(end && f<637)?int(std::round(row*142*sync)):0;
             const float bg=end ? .98f-.56f*ease((y-337.f)/338.f):1.f;
-            const float key=1.14f+.07f*(f>=435 && f<480);
+            const float key=1.14f+.07f*(at(f)==Choir);
             const float slip=sync*(.75f+row*.5f);
             const int separation=4+int(slip*37);
             for(int x=0;x<w;x++){

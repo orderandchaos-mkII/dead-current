@@ -1,0 +1,21 @@
+#pragma once
+#include "game.hpp"
+
+namespace dc::nav {
+void prepare(WorldState state);
+// A door command can invalidate a planned turn before the actor reaches it.
+bool interrupted(Vec from,const vector<Vec> &route,WorldState state,uint16_t &known);
+Vec steer(Game &g,int id);
+// Local steering for walkers on the same side. Never pushes either body.
+Vec pass(Game &g,int id,Vec step);
+// Same square footprint as move(). No rendering or physics-library dependency.
+bool walkable(Vec from,Vec to,WorldState state,float radius=.36f);
+// Returns a stack. The next corner is at the back and the goal is at the front.
+// Avoidance uses fixed nest and post locations, never a hidden actor's position.
+bool path(Vec from,Vec goal,WorldState state,vector<Vec> &out,
+          const Game *avoid=nullptr,float postMargin=0,bool avoidNests=true);
+struct Stats {
+    size_t nodes, links, bytes;
+};
+Stats stats(WorldState state);
+} // namespace dc::nav

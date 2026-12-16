@@ -59,10 +59,15 @@ void Mixer::impactsFor(const Game &g,const Actor &ear,int id) {
         // Only the segment that actually passed the listener is audible.
         // A short trace that ended against a wall has no wake beyond it.
         if (id!=s.owner && lengthSq>4.f) {
-            const float t=(line.x*offset.x+line.z*offset.z+rise*(height-s.y))/lengthSq;
+            float t=(line.x*offset.x+line.z*offset.z+rise*(height-s.y))/lengthSq;
+            if (s.lift>0) {
+                const float slope=rise+4*s.lift*(1-2*t);
+                t+=(line.x*(offset.x-line.x*t)+line.z*(offset.z-line.z*t)+slope*(height-s.height(t)))/
+                   std::max(.001f,lengthSq-rise*rise+slope*slope);
+            }
             if (t>.012f && t<.998f) {
                 const Vec closest=s.from+line*t;
-                const float miss=std::hypot(dist(ear.view(),closest),s.y+rise*t-height);
+                const float miss=std::hypot(dist(ear.view(),closest),s.height(t)-height);
                 if (miss<2.6f && clear(ear.pos,closest,bits))
                     playAt(Kind::Flyby,s.seed,closest,.88f*(1-miss/2.6f),.018f);
             }

@@ -7,11 +7,11 @@
 
 namespace dc {
 inline void itemSheet(Ui &ui, const string &folder) {
-    constexpr int width = 1920, height = 1440;
+    constexpr int width = 1920, height = 1684;
     constexpr float left = 54, right = width - left, gap = 10, gutter = 30;
     constexpr Color paper{.95f,.93f,.84f}, dark{.032f,.042f,.073f}, label{.071f,.104f,.13f};
     constexpr Item rows[][2] = {
-        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, Recording}
+        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, HaloEye}
     };
     array<vector<Item>, groupCount> groups;
     for (int n = 0; n < Count; n++) {
@@ -155,7 +155,7 @@ inline void itemSheet(Ui &ui, const string &folder) {
     };
     capture(width,height,"stash-items");
     ui.data=std::move(geometry);
-    capture(1280,960,"stash-items-preview");
+    capture(1280,height*2/3,"stash-items-preview");
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteRenderbuffers(1, &target);

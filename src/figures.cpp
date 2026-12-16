@@ -1087,7 +1087,7 @@ struct Figure {
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1101,7 +1101,7 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = a.look & 8;
     const bool low = a.pose == 1, crawl = a.pose == 2, cautious=a.creeping();
-    const HumanPose pose(a,time,near);
+    const HumanPose pose(a,time,near,struggle);
     const Creep &creep=pose.creep;
     const Color coat = climber       ? Color{.34f, .318f, .734f}
                        : keeper      ? Color{.417f, .671f, .527f}
@@ -1727,7 +1727,10 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
     }
     const Vec rightAxis = right(a.yaw), forward = dc::front(a.yaw);
     const V3 origin{a.pos.x, a.jump, a.pos.z};
+    const float flip=struggle*(1.29f+.078f*std::sin(time*13));
+    const float ca=std::cos(flip),sa=std::sin(flip);
     auto rotate = [&](V3 v) {
+        if (struggle>0) v=V3{v.x,ca*v.y-sa*v.z,sa*v.y+ca*v.z};
         return V3{v.x * rightAxis.x + v.z * forward.x, v.y, v.x * rightAxis.z + v.z * forward.z};
     };
     for (auto i = start; i < data.size(); ++i) {
@@ -1740,7 +1743,8 @@ void Renderer::human(const Actor &a, float time, Vec camera) {
             v.n=swivel(v.n);
         }
         v.p.x += a.lean * pose.bend(v.p);
-        v.p = origin + rotate(v.p);
+        v.p = struggle>0 ? origin+rotate(v.p-hip)+V3{0,.91f+.163f*struggle,0}
+              - V3{forward.x,0,forward.z}*(.32f*struggle) : origin + rotate(v.p);
         v.n = rotate(v.n);
     }
 }

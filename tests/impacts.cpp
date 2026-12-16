@@ -161,10 +161,29 @@ void stains(WorldState bits) {
     for (auto &v : closed)
         if (v.n.z > .99f)
             CHECK(std::abs(v.p.z - door.z - .13f) < .012f);
+    auto half=openDoor;
+    half.position(0,16);
+    bool left=false,right=false;
+    for (const auto &v:render(fx,camera,half)) if(v.n.z>.99f) {
+        const float x=v.p.x-door.x;
+        CHECK(std::abs(x)>=half.aperture(0)*1.6f-.0001f && std::abs(x)<1.601f);
+        left|=x<0;
+        right|=x>0;
+    }
+    CHECK(left && right);
     fx.reset();
-    fx.trace({camera.x, 1, camera.z}, {door.x, 1, door.z + .13f}, {0, 0, 1}, true, false, 28);
+    fx.trace({camera.x, 1, camera.z}, {door.x, 1, door.z + .13f}, {0, 0, 1}, true, false, 28,0,bits);
     fx.advance(1);
     CHECK(!render(fx, camera, bits).empty() && render(fx, camera, openDoor).empty());
+    for (const auto &v:render(fx,camera,half))
+        CHECK(v.p.x>=door.x+half.aperture(0)*1.6f-.0001f);
+    fx.reset();
+    fx.trace({camera.x,1,camera.z},{door.x-1.1f,1,door.z+.13f},{0,0,1},true,false,28,0,half);
+    fx.advance(1);
+    const auto travelling=render(fx,camera,half), seated=render(fx,camera,bits);
+    CHECK(!travelling.empty() && travelling.size()==seated.size());
+    for (size_t j=0;j<seated.size();++j)
+        CHECK(std::abs(seated[j].p.x-travelling[j].p.x-half.aperture(0)*1.6f)<.0001f);
     fx.reset();
     CHECK(render(fx, camera, bits).empty());
 }

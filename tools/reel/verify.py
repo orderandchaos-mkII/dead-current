@@ -45,7 +45,7 @@ r = s.render
 r.image_settings.file_format='PNG'
 r.image_settings.color_mode='RGB'
 r.image_settings.compression=8
-for frame in (0,18,59,60,90,134,186,221,256,322,370,410,470,490,516,521,545,577,605,614,615,629,630,637,686,704,713,719):
+for frame in (0,18,44,45,90,122,153,191,232,256,265,272,294,322,329,367,410,434,448,458,470,497,516,528,555,577,591,592,605,614,615,629,630,637,686,704,713,719):
     if frame>=n:
         break
     r.filepath=str(out/f'{frame:04d}.png')

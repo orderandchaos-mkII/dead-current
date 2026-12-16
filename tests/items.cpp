@@ -67,7 +67,7 @@ void builds(const IconAtlas &atlas, const vector<uint8_t> &pixels) {
     if (tested!=150) throw std::runtime_error("Unexpected kit catalogue size "+std::to_string(tested));
     std::cout<<tested<<" distinct valid builds tested in both orientations\n";
 }
-static_assert(LumenShard==50 && VesperRibbon==51 && KiteSpark==52 && Count==53);
+static_assert(LumenShard==50 && VesperRibbon==51 && KiteSpark==52 && KiteWisp==55 && NerveWhorl==60 && Count==61);
 void checkAtlas(const char *path) {
     vector<uint8_t> data(iconSide*iconSide*4);
     string dir(path);
@@ -93,9 +93,9 @@ void checkAtlas(const char *path) {
         int w=sprite.w,h=sprite.h;
         check(std::max(w,h)>=90 && std::min(w,h)>10, "invalid scale");
         if (isAmmo(k)) {
-            constexpr int capacities[]{24,54,32};
+            constexpr int capacities[]{24,54,32,18,36,24};
             check(maxStack(k)==capacities[k-LumenShard] && footprint(k).area()==1,"wrong stack geometry");
-            check(itemGroup(k)==itemGroup(Item(Lumen+k-LumenShard)),"incorrect energy family");
+            check(itemGroup(k)==itemGroup(Item(Lumen+(k-LumenShard)%3)),"incorrect energy family");
         }
         int left=sprite.u,top=sprite.v;
         check(left>=4 && left+w+4<=1024 && top>=4 && top+h+4<=iconSide, "atlas overflow");
@@ -126,7 +126,7 @@ void checkAtlas(const char *path) {
         stackable+=isStackable(k);
         check(bag.add(k,maxStack(k)), "cannot add to stash");
     }
-    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 6, 12, 7, 5})
+    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 9, 12, 7, 5, 5})
         throw std::runtime_error("Unexpected category counts");
     if (!bag.arrange(true) || !bag.validLayout()) throw std::runtime_error("Cannot arrange complete catalogue");
     array<int, Count> occupied{};

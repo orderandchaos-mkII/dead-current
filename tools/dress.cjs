@@ -27,8 +27,10 @@ function plan(world,silt) {
     clear.push({x,z,w:w+2*pad,d:d+2*pad})
   }
   function solid(x,z,w,d,h,asset,y=0,kind='fixture'){
-    walls.push({x,z,w,d,h,kind,y,asset})
+    const part={x,z,w,d,h,kind,y,asset}
+    walls.push(part)
     if(!y)clearPatch(x,z,w,d)
+    return part
   }
   const floor=(x,z)=>rooms.some(b=>inside({x,z},b))?.028:!silt&&inside({x,z},apron)?.004:0
   function put(name,x,z,yaw=0,y=null,scale=1,collision=y===null){
@@ -52,7 +54,11 @@ function plan(world,silt) {
     const [x,h,z]=point(p,u,y,d)
     return small(name,x,z,p.yaw+turn,h+.003,scale)
   }
-  const lamp=(x,z,y,tint)=>lamps.push({x,z,y,tint})
+  function lamp(x,z,y,tint){
+    const source={x,z,y,tint}
+    lamps.push(source)
+    return source
+  }
   const print=(tile,x,y,z,w,h,yaw=0,frame=false,angle=0)=>prints.push({tile,x,y,z,w,h,yaw,frame,angle})
   const litter=(x,z,count=7,r=1.7,tile=null)=>sweep.push({x,z,count,r,tile})
   const run=(paths,options={})=>runs.push({paths,options})
@@ -97,7 +103,7 @@ function plan(world,silt) {
   }
   // Fences use a 2.5 m pitch. The low side of a broken bay and mesh above
   // the solid kick plate stay open to light and sound.
-  function fence(x,z,yaw,pattern,pitch=2.5){
+  function fence(x,z,yaw,pattern,pitch=2.5,rise=1){
     const styles={m:'mesh-fence',s:'sheet-fence',t:'timber-fence',g:'gate',
       b:'brick-wall',r:'broken-wall',c:'concrete-wall',l:'short-wall'}
     const group={x,z,yaw,y:0,scale:1}
@@ -107,6 +113,7 @@ function plan(world,silt) {
       if(ch===' ')continue
       const [a,,b]=point(group,pitch*i,0,0)
       const p=small(styles[ch],a,b,yaw)
+      if(rise!==1){p.rise=rise;p.h*=rise}
       // Match a span between existing structures without stretching its
       // height, repeating a post or leaving a crack in the collision line.
       if(pitch!==2.5){
@@ -152,6 +159,7 @@ function plan(world,silt) {
   require('./hides.cjs').plan(world,silt,helpers)
   require('./circuit.cjs').plan(world,silt,helpers)
   require('./watch.cjs').plan(world,silt,helpers)
+  require('./arrivals.cjs')(world,silt,helpers)
   for(const list of [trees,bushes])for(let i=list.length-1;i>=0;i--)
     if(clear.some(b=>inside(list[i],b,.32)))list.splice(i,1)
   return {props,prints,sweep,runs,local,clear}
@@ -177,6 +185,7 @@ function draw(kit) {
       // hollow. Extend its backing into the soil without moving the cap.
       const masonry=['brick-wall','broken-wall','concrete-wall'].includes(p.name)
       const tilt=([x,y,z])=>{
+        if(p.rise)y*=p.rise
         if(p.span){
           if(p.w>p.d)x=p.x+(x-p.x)*p.span
           else z=p.z+(z-p.z)*p.span

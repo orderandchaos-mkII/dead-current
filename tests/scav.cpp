@@ -22,7 +22,7 @@ static void setup(Game &g, int district, int count = 1) {
 
 static Bag withBuilds(Bag bag, const Pockets &packed) {
     for (const auto &[key,kit]:packed.kits) {
-        bag[ammoFor(kit.frame)]+=kit.charge;
+        bag[kit.ammo()]+=kit.charge;
         for (Item part:kit.parts) if (part!=None) ++bag[part];
     }
     return bag;
@@ -73,7 +73,8 @@ static void placementAndNetwork(int district) {
         CHECK(replica.a[j].faction == scavFaction && replica.a[j].look == g.a[j].look);
         CHECK((replica.a[j].look >> 4) == j - firstScav);
         outfits |= 1 << (replica.a[j].look >> 4);
-        CHECK(bool(g.a[j].look & 8) == g.scavs[j - firstScav].gear.lamp());
+        // Cautious rivals keep their headlamps off, including between waypoints.
+        CHECK(bool(g.a[j].look & 8) == (!g.a[j].pose && g.scavs[j-firstScav].gear.lamp()));
     }
     CHECK(outfits == 15);
     g.a[firstScav].faction = scavFaction + 1;
@@ -83,6 +84,9 @@ static void placementAndNetwork(int district) {
 static void trips(int district, unsigned seed) {
     Game g(seed);
     setup(g, district, scavCount);
+    // Distance alone no longer hides a spectator on a clear road. Use the
+    // same off-map observation point as the garrison simulation.
+    g.a[0].pos={-125,125};
     const auto before = g.loot;
     const auto total = inventory(g);
     array<int, scavCount> held{};
@@ -128,12 +132,16 @@ static void livePacing(int district) {
         Game g(seed);
         g.night = seed % 2;
         CHECK(g.selectDistrict(district) && g.command(0, {Op::Deploy}));
-        for (int t = 1; t <= limit / 2 && g.live(); t++) {
+        for (int t = 1; t <= limit / 2; t++) {
             g.step();
-            if (t == 15 * 60) CHECK(g.a[0].hp == 100);
-            // An early extraction is still an extraction if the stationary
-            // player subsequently dies before the two-minute sample.
-            if (t == 120 * 60 || (!g.live() && t < 120*60))
+            CHECK(g.live());
+            if (t == 15 * 60) {
+                CHECK(g.a[0].hp == 100);
+                // Do not end the observation early by leaving a stationary
+                // player in a firing lane for the remaining four minutes.
+                g.a[0].pos={-125,125};
+            }
+            if (t == 120 * 60)
                 early += std::any_of(g.scavs.begin(), g.scavs.end(), [](auto &s) { return s.escaped; });
         }
         if (g.time == limit / 2)
@@ -230,7 +238,8 @@ static void hearingAndRetreat() {
     auto &v = g.a[firstScav];
     auto &s = g.scavs[0];
     g.a[0].pos = {0, 73};
-    v.pos = {6, 73};
+    v.pos = {-6, 73}; // Keep the direct footstep test clear of the bus shelter.
+    CHECK(!blocked(v.pos,g.bits) && clear(v.pos,g.a[0].pos,g.bits));
     g.p[0].walk = 2;
     g.input[0].z = 1;
     g.step(); // Before the first visibility update, a moving player makes a sound.

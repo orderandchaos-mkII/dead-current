@@ -23,7 +23,17 @@ constexpr Volume poses[3][zoneCount]={
       {-.146f,.147f,-1.17f,.222f,.26f,.83f},{.146f,.147f,-1.17f,.222f,.26f,.83f} }
 };
 Volume part(const Actor &v,int index) {
-    auto p=poses[v.pose][index];
+    const bool lowering=v.braced && v.pose!=2;
+    auto p=poses[lowering?0:v.pose][index];
+    if (lowering) {
+        const auto &low=poses[1][index];
+        p.x+=v.duck*(low.x-p.x);
+        p.y+=v.duck*(low.y-p.y);
+        p.z+=v.duck*(low.z-p.z);
+        p.width+=v.duck*(low.width-p.width);
+        p.height+=v.duck*(low.height-p.height);
+        p.depth+=v.duck*(low.depth-p.depth);
+    }
     // Searchers are between the standing and low crouch silhouettes.
     if (v.creeping()) {
         const auto &low=poses[1][index];
@@ -32,7 +42,7 @@ Volume part(const Actor &v,int index) {
         p.height+=.4f*(low.height-p.height);
         p.depth+=.4f*(low.depth-p.depth);
     }
-    const float hip=v.pose==1 ? .453f : v.creeping() ? .72f : .9f;
+    const float hip=v.creeping() ? .72f : .9f-.447f*v.crouch();
     const float bend=v.pose==2 ? (p.z+.766f)/.766f : (p.y-hip)/(v.eye()-v.jump-hip);
     p.x+=v.lean*clamp(bend,0.f,1.f);
     p.y+=v.jump;
@@ -43,6 +53,19 @@ Volume part(const Actor &v,int index) {
 BodyPoint bodyPoint(const Actor &actor,Zone zone) {
     const auto p=part(actor,namedZone(int(zone)) ? zoneIndex(zone) : 1);
     return {actor.pos+right(actor.yaw)*p.x+front(actor.yaw)*p.z,p.y};
+}
+HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
+    const Volume p=part(actor,0);
+    const Vec delta=hit-actor.pos;
+    const Vec forward=front(actor.yaw),side=right(actor.yaw);
+    const float across=std::abs(delta.x*side.x+delta.z*side.z-p.x)/p.width;
+    const float depth=(delta.x*forward.x+delta.z*forward.z-p.z)/p.depth;
+    const float rise=(height-elevation(actor.pos,state)-p.y)/p.height;
+    // Resolve the actual first contact, including angled hits on the rim.
+    // The brow and cheek rails leave a window in the front of the Shell.
+    if (depth>.495f && across<.389f && rise<.196f && rise>-.474f) return HeadPart::Face;
+    if (across>.43f && std::abs(rise+.05f)<.29f && std::abs(depth)<.365f) return HeadPart::Ear;
+    return HeadPart::Crown;
 }
 Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest) {
     float lo,hi;

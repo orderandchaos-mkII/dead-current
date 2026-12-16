@@ -1,5 +1,5 @@
 #include "game.hpp"
-#include <queue>
+#include "navigation.hpp"
 
 namespace dc {
 namespace {
@@ -11,129 +11,11 @@ struct Route {
 // Short runs strip a container. Longer circuits skim the best find at each
 // stop, then prefer a different area and leave the rest for another visitor.
 constexpr Route circuits[scavCount] = {
-    {Courier, 3, searchTicks(0), 1.92f, 3.65f, 0},
+    {Courier, 2, searchTicks(0), 1.92f, 3.65f, 0},
     {Survey, 8, 230, 1.12f, 2.95f, 16},
     {Satchel, 5, 180, 1.48f, 3.25f, 13},
     {Survey, 9, 240, 1.12f, 2.80f, 28},
 };
-
-bool canWalk(Vec a, Vec b, WorldState bits, float radius = .4f) {
-    Vec delta = b - a;
-    int n = std::max(1, int(std::ceil(delta.len() * (radius < .4f ? 12 : 4))));
-    for (int i = 1; i <= n; i++)
-        if (blocked(a + delta * (float(i) / n), bits, radius)) return false;
-    return true;
-}
-
-// Search only when choosing a destination or losing a route. One metre cells
-// cover the playable area with an impassable border, including closed doors.
-bool plan(Vec from, Vec goal, WorldState bits, vector<Vec> &path) {
-    if (canWalk(from, goal, bits)) {
-        path.push_back(goal);
-        return true;
-    }
-    constexpr int side = 175, mid = side / 2;
-    auto key = [](Vec p) { return int(std::round(p.x)) + mid + (int(std::round(p.z)) + mid) * side; };
-    auto point = [](int i) { return Vec{float(i % side - mid), float(i / side - mid)}; };
-    struct Node {
-        int cell, cost, left;
-        bool operator<(const Node &b) const {
-            int aScore = cost + left, bScore = b.cost + b.left;
-            return aScore != bScore ? aScore > bScore : left > b.left;
-        }
-    };
-    int root = key(from), target = key(goal);
-    auto distance = [&](int i) {
-        return std::abs(i % side - target % side) + std::abs(i / side - target / side);
-    };
-    std::array<int16_t, side * side> parent{};
-    std::priority_queue<Node> frontier;
-    // The normal entry is the nearest metre cell. If it is blocked or
-    // isolated, try the accessible cells nearby. A sidestep can put a
-    // runner in a narrow gap between a wall and a cabinet, so test both
-    // right-angle ways out using the same clearance as actual movement.
-    constexpr int span = 3;
-    struct Entry { Vec first, last; };
-    std::array<Entry, (2 * span + 1) * (2 * span + 1)> turns;
-    int entries = 0;
-    auto enter = [&](int cell, Vec first, Vec last) {
-        // -1 is solid. More negative values identify an entry route.
-        parent[cell] = int16_t(-2 - entries);
-        turns[entries++] = {first, last};
-        int cost = int(std::ceil(dist(from, first) + dist(first, last) + dist(last, point(cell))));
-        frontier.push({cell, cost, distance(cell)});
-    };
-    if (!blocked(point(root), bits, .43f) && canWalk(from, point(root), bits))
-        enter(root, from, from);
-    bool retry = true;
-    for (int n = 0; n < 4600; n++) {
-        if (frontier.empty()) {
-            if (!retry) return false;
-            retry = false;
-            for (int z = -span; z <= span; ++z) for (int x = -span; x <= span; ++x) {
-                Vec p = point(root) + Vec{float(x), float(z)};
-                if (blocked(p, bits, .43f) || parent[key(p)]) continue;
-                for (Vec bend : {from, Vec{p.x, from.z}, Vec{from.x, p.z}}) {
-                    if (!canWalk(from, bend, bits, .36f) || !canWalk(bend, p, bits, .36f)) continue;
-                    enter(key(p), bend, bend);
-                    break;
-                }
-            }
-            // A narrow aisle between crates can miss every grid line.
-            // Only when all direct entries failed, look for a second
-            // corner at quarter-metre intervals before rejoining the grid.
-            if (frontier.empty()) {
-                for (Vec dir : {Vec{0, 1}, Vec{0, -1}, Vec{1, 0}, Vec{-1, 0}})
-                    for (int step = 1; step <= span * 4; ++step) {
-                        Vec first = from + dir * (.25f * step);
-                        if (!canWalk(from, first, bits, .36f)) break;
-                        Vec row = point(key(first));
-                        if (dist(point(root), row) > span) break;
-                        for (int offset = -span; offset <= span; ++offset) {
-                            if (!offset) continue;
-                            Vec p = row + Vec{dir.z, dir.x} * float(offset);
-                            if (blocked(p, bits, .43f) || parent[key(p)]) continue;
-                            Vec last = dir.z ? Vec{p.x, first.z} : Vec{first.x, p.z};
-                            if (canWalk(first, last, bits, .36f) && canWalk(last, p, bits, .36f))
-                                enter(key(p), first, last);
-                        }
-                    }
-            }
-            if (frontier.empty()) return false;
-        }
-        auto node = frontier.top();
-        frontier.pop();
-        int i = node.cell;
-        Vec p = point(i);
-        if (node.left <= 1 && clear(p, goal, bits)) {
-            // Store only corners to avoid per-metre steering.
-            int dir = 0;
-            while (parent[i] >= 0) {
-                int next = parent[i];
-                if (next - i != dir) path.push_back(point(i));
-                dir = next - i;
-                i = next;
-            }
-            const auto &bend = turns[-2 - parent[i]];
-            if (dist(point(i), from) > .07f) path.push_back(point(i));
-            if (dist(bend.last, bend.first) > .02f) path.push_back(bend.last);
-            if (dist(bend.first, from) > .02f) path.push_back(bend.first);
-            return !path.empty();
-        }
-        for (int j : {i - 1, i + 1, i - side, i + side}) {
-            if (parent[j]) continue;
-            Vec q = point(j);
-            if (blocked(q, bits, .43f)) {
-                parent[j] = -1;
-                continue;
-            }
-            if (blocked((p + q) * .5f, bits, .4f)) continue;
-            parent[j] = int16_t(i);
-            frontier.push({j, node.cost + 1, distance(j)});
-        }
-    }
-    return false;
-}
 
 // The two sides are separated by an irregular line. Use the local opening
 // level, so that the bend in the levee leaves the pump house upstream.
@@ -178,12 +60,20 @@ int passage(const Game &g, int id, Vec goal) {
 
 bool itinerary(const Game &g, int id, Vec goal, vector<Vec> &path) {
     const Vec from = g.a[id].pos;
+    const auto &s=g.scavs[id-firstScav];
+    const float buffer=s.taken || s.exit>=0 ? 18.f : 14.f;
+    // Only insist on a detour when the destination itself is outside
+    // a post. An unsafe fallback is a real choice on a blocked route.
+    auto route=[&](Vec point){
+        return nav::path(from,point,g.bits,path,&g,buffer) ||
+               nav::path(from,point,g.bits,path,&g) || nav::path(from,point,g.bits,path);
+    };
     int cut = passage(g, id, goal);
     if (cut >= 0) {
         Vec threshold = passages(g.bits)[cut] + Vec{0, south(goal, g.bits) ? 1.35f : -1.35f};
-        if (plan(from, threshold, g.bits, path)) return true;
+        if (route(threshold)) return true;
     }
-    return plan(from, goal, g.bits, path);
+    return route(goal);
 }
 
 // Estimate exposure along the approach without planning a path to every
@@ -230,11 +120,18 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         // Long circuits do a few stops locally, then work the far bank.
         // Nearby hot sites remain tempting, especially to a lightly laden scout.
         const bool bank = south(sites[i], g.bits);
-        if (touring && bank == home) score += 49;
+        if (touring && bank == home) score += spacing>20 ? 27.f : 17.f;
         else if (side != bank && !touring) score += 12;
         for (int room : {1, 3})
             if (inside(sites[i], district.rooms[room], 2))
                 score += g.conditions.surge == room ? 26 : 13;
+        for (int j=clients;j<firstScav;++j) {
+            if (g.a[j].hp<=0 || (g.a[j].faction==1 && !g.bots[j].sentry)) continue;
+            Vec anchor=g.a[j].faction==1 ? g.bots[j].station : g.bots[j].home;
+            float margin=g.a[j].faction==2 ? 27.f:23.f;
+            float gap=approachDistance(g.a[id].pos, sites[i],anchor);
+            score+=(spacing>0?3.6f:2.7f)*std::max(0.f,margin-gap);
+        }
         const auto &memory = g.bots[id];
         if (g.time - memory.seen < 24 * 60) {
             score += 3 * std::max(0.f, 23 - approachDistance(g.a[id].pos, sites[i], memory.goal));
@@ -243,7 +140,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         // Longer runs avoid repeated exposure near player insertion routes.
         if (visited.any() && spacing > 0)
             for (auto spawn : district.spawns)
-                score += 4 * std::max(0.f, 25 - dist(sites[i], spawn));
+                score += 2 * std::max(0.f, 17 - dist(sites[i], spawn));
         if (score < nearest) {
             nearest = score;
             best = i;
@@ -340,7 +237,7 @@ Vec evade(const Game &g, int id, Vec dest, bool beast, bool tell) {
         const Vec step = away * std::cos(angle) + side * lateral;
         for (float length : {3.7f, 1.5f, .64f}) {
             const Vec end = from + step * length;
-            if (!canWalk(from, end, g.bits)) continue;
+            if (!nav::walkable(from, end, g.bits,.4f)) continue;
             float score = (dist(end, b.goal) - range) * (beast ? 1.45f : .68f);
             score += (dist(from, dest) - dist(end, dest)) * progress;
             if (!clear(end, b.goal, g.bits)) score += 9;
@@ -359,31 +256,78 @@ Vec evade(const Game &g, int id, Vec dest, bool beast, bool tell) {
 }
 } // namespace
 
+bool Game::dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const {
+    path.clear();
+    return nav::path(from,to,bits,path,avoidNests ? this : nullptr);
+}
+bool Game::postRoute(int id,Vec destination,bool avoidNests) {
+    bots[id].approachDoors=bits.doors;
+    return dutyRoute(a[id].pos,destination,bots[id].approach,avoidNests);
+}
+
 void Game::spawnScavs() {
     static constexpr Vec starts[districtCount][scavCount] = {
-        {{65, 38}, {-36, 45}, {-21, -34}, {39, 32}},
-        {{-29, 46}, {27, 45}, {34, -51}, {-20, -40}}
+        {{57, 37}, {-40, 54}, {-21, -34}, {26, 61}},
+        {{-26, 61}, {39, 59}, {28, -61}, {-20, -40}}
     };
-    for (int i = 0; i < scavCount; i++) {
-        int id = firstScav + i;
-        auto &v = a[id];
-        v.pos = bots[id].home = bots[id].goal = starts[bits.district][i];
-        v.hp = 72;
-        v.faction = scavFaction;
-        scavs[i] = {};
-        auto &gear = scavs[i].gear;
-        gear.active = Holster;
-        gear.arms[Holster].frame = Kite;
-        gear.arms[Holster].charge = uint8_t(stockLot(KiteSpark));
-        gear.worn[Backpack - Head] = circuits[i].pack;
-        if (i == 1 || i == 3) gear.worn[Body - Head] = Weave;
-        if (i == 0 || i == 3) {
-            gear.worn[Head - Head] = Shell;
-            gear.helmetMod = Torch;
-        }
-        gear.set(0, Bandage);
-        v.look = uint8_t((i << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |
-                         (gear.wear(Body) != None ? 2 : 0) | (night && gear.lamp() ? 8 : 0));
+    arrivals=0;
+    nextRival=(140+int(raidSeed%30))*60;
+    for (int i=0;i<scavCount;++i) enterScav(i,starts[bits.district][i]);
+}
+
+void Game::enterScav(int i,Vec at) {
+    int id = firstScav + i;
+    a[id]={};
+    bots[id]={};
+    chatter[id]={};
+    variations[id]={};
+    auto &v = a[id];
+    v.pos = bots[id].home = bots[id].goal = at;
+    v.hp = 72;
+    v.faction = scavFaction;
+    scavs[i] = {};
+    auto &gear = scavs[i].gear;
+    gear.active = Holster;
+    gear.arms[Holster].frame = Kite;
+    gear.arms[Holster].charge = uint8_t(stockLot(KiteSpark));
+    gear.worn[Backpack - Head] = circuits[i].pack;
+    if (i == 1 || i == 3) gear.worn[Body - Head] = Weave;
+    if (i == 0 || i == 3) {
+        gear.worn[Head - Head] = Shell;
+        gear.helmetMod = Torch;
+    }
+    gear.set(0, Bandage);
+    gear.set(1, FogCapsule);
+    v.look = uint8_t((i << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |
+                     (gear.wear(Body) != None ? 2 : 0) | (night && gear.lamp() ? 8 : 0));
+}
+// The second wave walks in through player approaches, never on a corpse.
+// Only replace a vacancy left by a death. The previous kit stays on its
+// own loot record, and a successful runner is gone for good.
+void Game::lateScavs() {
+    if (arrivals>=2 || time<nextRival) return;
+    nextRival=time+6*60;
+    if (time>limit-150*60) {nextRival=limit+1;return;}
+    int living=0, slot=-1;
+    for (int i:{1,3,2,0}) {
+        if (a[firstScav+i].hp>0) ++living;
+        else if (slot<0 && scavs[i].lostAt>=0 && time-scavs[i].lostAt>45*60)
+            slot=i;
+    }
+    const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+    if (living>=2 || slot<0 || loot.size()+occupied>=lootLimit) return;
+    const auto &starts=world(bits).spawns;
+    for (size_t i=0;i<starts.size();++i) {
+        const Vec entry=starts[(raidSeed+time/360+i)%starts.size()];
+        if (!unseenEntry(entry) || nestDistance(entry)<30) continue;
+        enterScav(slot,entry);
+        auto &v=a[firstScav+slot];
+        v.yaw=std::atan2(-entry.x,entry.z);
+        v.pose=1;
+        v.look&=~8;
+        nextRival=time+(61+int((raidSeed>>8)%19))*60;
+        ++arrivals;
+        return;
     }
 }
 
@@ -394,14 +338,20 @@ void Game::scavenge(int id) {
     auto &b = bots[id];
     const auto &d = world(bits);
     v.speed = 0;
-    v.pose = 0;
-    v.look = uint8_t((v.look & ~8) | (night && s.gear.lamp() ? 8 : 0));
+    v.lean = 0;
+    // Keep a low profile on a survey, while sizing up an unfamiliar
+    // silhouette, or within earshot of known nests. A pause to choose a
+    // route must never flash the headlamp back on.
+    const bool cautious=b.suspect>=0 || time-b.seen<290 || s.waitUntil>0 ||
+                        (s.exit<0 && route.pack==Survey) || nestDistance(v.pos)<29.f;
+    v.pose = cautious ? 1 : 0;
+    v.look = uint8_t((v.look & ~8) | (!cautious && night && s.gear.lamp() ? 8 : 0));
     auto walk = [&](Vec to, float speed) {
         Vec delta = to - v.pos, before = v.pos;
         float length = delta.len();
         if (length < .01f) return;
         if (b.target < 0) v.yaw = std::atan2(delta.x, -delta.z);
-        move(v.pos, delta * std::min(1.f, speed * tick / length), bits);
+        walkNpc(id,delta*std::min(1.f,speed*tick/length));
         v.speed = dist(v.pos, before) / tick;
         b.walk += v.speed * tick;
         if (b.walk > 1.25f) {
@@ -423,10 +373,18 @@ void Game::scavenge(int id) {
             float score = dist(v.pos, d.exits[i]);
             if (v.hp > 26 && time < limit - 90 * 60 && south(d.exits[i], bits) == south(b.home, bits))
                 score += route.pack == Courier ? 8 : 100;
+            // A nearby pickup across a nest can be worse than the walk
+            // back. Use the same fixed landmarks as the outbound route.
+            for (int j=clients;j<firstScav;++j) {
+                const auto &post=bots[j];
+                if (a[j].hp<=0 || (a[j].faction==1 && !post.sentry)) continue;
+                float gap=approachDistance(v.pos,d.exits[i],a[j].faction==2?post.home:post.station);
+                score += 2.6f*std::max(0.f,(a[j].faction==2?24.f:18.f)-gap);
+            }
             if (score < best) { best = score; s.exit = i; }
         }
     };
-    if (s.exit < 0 && (s.taken >= route.haul || s.gear.cargo() >= s.gear.capacity() - 1 ||
+    if (s.exit < 0 && (s.cashOut || s.taken >= route.haul || s.gear.cargo() >= s.gear.capacity() - 1 ||
                        v.hp <= 26 || time > limit - 90 * 60))
         leave();
 
@@ -439,7 +397,7 @@ void Game::scavenge(int id) {
 
     // Investigate a sound cautiously. Loaded runners keep moving until
     // they see a threat or hear a creature wind up.
-    if (b.alert) {
+    if (b.alert && !b.usingCover() && b.target<0) {
         b.alert = false;
         if (b.target < 0 && s.exit < 0) {
             s.listenUntil = b.investigating ? b.searchUntil : time + 80;
@@ -449,31 +407,62 @@ void Game::scavenge(int id) {
     }
     const int warning = audibleHollow(*this, id);
     if (warning >= 0) {
+        if (cast && b.heard!=time-1) {
+            const auto form=hollow(a[warning]);
+            speakCue(id,bots[warning].release>time ? dialogue::Cue(int(dialogue::Cue::Rasp)+int(form)) :
+                     dialogue::Cue::Horror);
+        }
         b.goal = a[warning].pos;
         b.heard = time;
         b.until = 0;
     }
     if (s.exit>=0 || warning>=0) b.investigating=false;
+    if(warning>=0) {b.standDown();b.underFire=0;}
+    if (warning<0 && b.target<0 && (b.usingCover() || time<b.underFire)) {
+        s.path.clear();s.waitUntil=0;
+        if (fight(id)) return;
+    }
     if (b.target >= 0 || warning >= 0) {
         const Vec delta = b.goal - v.pos;
         const float range = delta.len();
         const auto &enemy = a[b.target >= 0 ? b.target : warning];
         const bool beast = enemy.faction == 2;
         const bool tell = beast && (enemy.look & 5);
-        v.yaw = std::atan2(delta.x, -delta.z);
         // Surveyors crouch out of sight if they spot movement first.
         // A visible turn, a cry or a close encounter breaks that restraint.
         const Vec face=front(enemy.yaw);
         const bool turned=-(face.x*delta.x+face.z*delta.z)>.32f*range;
-        const bool conceal=route.pack==Survey && range>5 && !turned && !tell && warning<0;
-        if (b.target >= 0 && range < 16 && b.cd <= 0 && !conceal && (!beast || range<3.8f))
-            fireGuard(id, b.target, 12);
+        // Keep the initiative against a patrol that has not turned around.
+        // If a loaded runner can pass quietly, do so instead of starting a
+        // second firefight over someone else's haul.
+        if (turned || range<5 || b.shots || time<b.underFire || time<b.rattled || beast)
+            s.avoiding=false;
+        const bool conceal=s.avoiding || (range>5 && !turned && !tell && warning<0 && time>=b.rattled &&
+                           !b.shots && !b.usingCover() && time-b.committed<46 &&
+                           (route.pack==Survey || beast));
+        // Spend a real, lootable capsule when cornered. Field placement,
+        // lifetime, hiss and occlusion are identical to player use.
+        if (range>3 && !conceal && ((beast && (tell || range<14)) ||
+            (enemy.faction==1 && time<b.rattled && (v.hp<27 || (v.hp<=52 && !b.shots && range<10)))) &&
+            s.gear.cells[1]==FogCapsule && !smoke(v.pos,b.goal) &&
+            fieldItem(id,FogCapsule)) s.gear.set(1,None);
         // Keep moving if we can slip past a distant patrol, time is short,
         // or we're already holding the exit.
         const bool pressOn = s.exit >= 0 && (time >= b.dwell || time > limit - 75 * 60 ||
                                              (!beast && range > 17) ||
                                              dist(v.pos, d.exits[s.exit]) < 3.5f);
-        if (!pressOn) {
+        if (!beast && !conceal && !pressOn && b.target>=0 && warning<0 && v.hp>26) {
+            s.path.clear();
+            s.waitUntil=0;
+            s.listenUntil=time+88;
+            if (fight(id)) return;
+        }
+        if (b.target>=0 && warning<0 && b.cd<=0 && !conceal && (!beast || range<3.8f))
+            fireGuard(id,b.target,17);
+        v.yaw=std::atan2(delta.x,-delta.z);
+        // An exposed distant crossing deserves a shot but not an endless
+        // retreat. Keep the planned scavenging path beyond the immediate fight.
+        if (!pressOn && (range<37 || warning>=0)) {
             // Two encounters on the same approach mean the route is unsafe.
             // Leave that cache for another day instead of endlessly peeking.
             if (b.committed == time && s.site >= 0) {
@@ -497,7 +486,8 @@ void Game::scavenge(int id) {
             // A short evasive sprint costs more with a full bag. Once a
             // contact drags on, settle back into a sustainable jog.
             const float sprint = 5.85f - .045f * s.gear.weight();
-            if (conceal) { v.pose=1; v.look&=~8; }
+            v.pose=conceal ? 1:0;
+            v.look&=~8;
             walk(b.waypoint, conceal ? 1.51f : tell || time - b.committed < 5 * 60 ? sprint : beast ? 4.35f : 3.65f);
             if (b.target < 0) v.yaw = std::atan2(delta.x, -delta.z);
             if (v.speed < .01f) { b.until = 0; v.pose = 1; }
@@ -531,6 +521,7 @@ void Game::scavenge(int id) {
     Vec goal = leaving ? Vec(d.exits[s.exit]) : loot[s.site].pos;
     if (s.waitUntil > time) {
         v.pose = 1;
+        v.look &= ~8;
         if (!leaving && s.site>=0 && !d.sites[s.site].loose() && s.waitUntil-time<=route.searchTicks-8 &&
             (s.waitUntil-time)%65==0)
             rummage(id,.5f);
@@ -544,6 +535,11 @@ void Game::scavenge(int id) {
         if (!leaving && dist(v.pos, look) > .04f) v.yaw = std::atan2(look.x - v.pos.x, v.pos.z - look.z);
         v.pose = 1;
         if (!s.waitUntil) {
+            if (cast) {
+                if (leaving) speakCue(id,dialogue::Cue::Extract);
+                else if (!loose && loot[s.site].searched) speakCue(id,dialogue::Cue::Signal,2);
+                else if (!loose) speakCue(id,dialogue::Cue::Loot);
+            }
             if (!leaving && !loose) loot[s.site].searched=true;
             s.waitUntil = time + (leaving ? 240 : loose ? 39 : route.searchTicks);
             if (!leaving && !loose) rummage(id,.84f);
@@ -577,7 +573,8 @@ void Game::scavenge(int id) {
         return;
     }
     s.waitUntil = 0;
-    while (!s.path.empty() && dist(v.pos, s.path.back()) < .07f) s.path.pop_back();
+    if (nav::interrupted(v.pos,s.path,bits,s.pathDoors)) s.path.clear();
+    while (!s.path.empty() && dist(v.pos, s.path.back()) < .026f) s.path.pop_back();
     if (s.path.empty()) {
         if (!canPlan) return;
         if (!itinerary(*this, id, goal, s.path)) {
@@ -588,7 +585,7 @@ void Game::scavenge(int id) {
     }
     // Long survey runs move low and dark while looking for a find.
     // The courier accepts more noise for a quick trip.
-    const bool quiet = (!leaving && route.pack==Survey) ||
+    const bool quiet = cautious ||
                        dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
                        time - b.seen < 220 || b.suspect >= 0;
     if (quiet) { v.pose = 1; v.look &= ~8; }

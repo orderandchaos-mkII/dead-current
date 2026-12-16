@@ -1,16 +1,9 @@
 #include "game.hpp"
+#include "navigation.hpp"
 #include "dialogue.hpp"
 #include "audio.hpp"
 
 namespace dc {
-namespace {
-bool freeLine(Vec a,Vec b,WorldState bits) {
-    int n=std::max(1,int(std::ceil(dist(a,b)*3.5f)));
-    for (int j=1;j<=n;j++)
-        if (blocked(a+(b-a)*(float(j)/n),bits,.38f)) return false;
-    return true;
-}
-}
 bool Game::huntingRaiders(int id) const {
     if (id<clients || id>=firstScav || a[id].hp<=0) return false;
     const auto &b=bots[id];
@@ -42,6 +35,9 @@ void Game::recoilFrom(int id,int other,Vec danger,int duration) {
     if (b.evadeUntil>time && b.fearing!=other &&
         dist(a[id].pos,b.danger)<dist(a[id].pos,danger)) return;
     if (b.evadeUntil<=time || dist(danger,b.danger)>2.8f) b.evadeAt=0;
+    b.standDown();
+    a[id].lean=0;
+    a[id].pose=0;
     b.danger=danger;
     b.fearing=other;
     b.evadeUntil=time+duration;
@@ -101,7 +97,11 @@ void Game::warnPatrol(int id,Vec where,Sound sound,float volume) {
             apparent=path.apparent;
         }
         if (loudest<.242f) continue;
-        if(!scrape && bots[j].evadeUntil<=time && speaker(j)==dialogue::Night)
+        if (cast && !scrape) {
+            const bool tell=sound>=Sound::RushTell && sound<=Sound::BileTell;
+            if (tell || bots[j].evadeUntil<=time)
+                speakCue(j,tell ? dialogue::Cue(int(dialogue::Cue::Rasp)+int(hollow(a[id]))) : dialogue::Cue::Horror);
+        } else if(!scrape && bots[j].evadeUntil<=time && speaker(j)==dialogue::Night)
             say(j,dialogue::Quiet);
         recoilFrom(j,id,apparent,scrape ? 118 : 195);
     }
@@ -149,7 +149,7 @@ bool Game::withdraw(int id) {
                 for (float length:{4.4f,2.2f,.86f}) {
                     Vec to=v.pos+direction*length;
                     const float improvement=dist(to,b.danger)-gap;
-                    if (improvement<-.45f || !freeLine(v.pos,to,bits)) continue;
+                    if (improvement<-.45f || !nav::walkable(v.pos,to,bits,.38f)) continue;
                     float score=improvement+(dist(v.pos,b.home)-dist(to,b.home))*.26f;
                     if (exposed && !clear(to,b.danger,bits)) score+=4.7f;
                     if (beast && guarded(to,15)) score-=.6f;
@@ -166,7 +166,7 @@ bool Game::withdraw(int id) {
     v.speed=0;
     if (len>.12f) {
         Vec prior=v.pos;
-        move(v.pos,delta*(std::min(len,(beast?3.48f:3.04f)*tick)/len),bits);
+        walkNpc(id,delta*(std::min(len,(beast?3.48f:3.04f)*tick)/len));
         v.speed=dist(prior,v.pos)/tick;
         if (!beast) b.walk+=v.speed*tick;
         if (!beast && b.walk>1.22f) {

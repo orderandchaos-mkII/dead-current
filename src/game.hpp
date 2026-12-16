@@ -9,10 +9,22 @@
 #include <string>
 #include <vector>
 #include <limits>
+#include <memory>
 #include "gear.hpp"
-#include "health.hpp"
+#include "report.hpp"
 
 namespace dc {
+namespace dialogue {
+// DCV2 cue order is shared by the baker, AI, roster and recording log.
+enum class Cue : uint8_t {
+    Idle, Loot, Heard, Sweep, Shadow, Clear, Contact, Hunt, Lost, Fight, Hurt, Spent,
+    Horror, Rasp, Venin, Halo, Canker, Terror, Loss, Call, Answer, Signal, Last,
+    Bluff, Mercy, Tease, Truce, Extract, Count
+};
+constexpr int cues = int(Cue::Count);
+struct Library;
+struct Reading;
+}
 constexpr float tick = 1.f / 60, pi = 3.14159265f;
 constexpr int clients = 6, actors = 26, limit = 28800;
 constexpr uint8_t scavFaction = 3;
@@ -88,23 +100,46 @@ struct District {
     const std::vector<Block> &blocks, &trunks, &bushes;
     const std::vector<Room> &rooms;
     const std::vector<Door> &doors;
-    const std::vector<Vec> &spawns;
+    const std::vector<Vec> &spawns, &approaches;
     const std::vector<Exit> &exits;
     const std::vector<Light> &lamps;
     const std::vector<Site> &sites;
     const std::vector<RouteSegment> &paths;
 };
 inline const District districts[] = {
-   {"Kestrel", "NORTH FLOODPLAIN", blocks, trunks, bushes, rooms, doors, spawns, exits, lamps, sites, pathSegments},
+   {"Kestrel", "NORTH FLOODPLAIN", blocks, trunks, bushes, rooms, doors, spawns, approaches, exits, lamps, sites, pathSegments},
    {"Silt Marsh", "SOUTH REEDBEDS", silt::blocks, silt::trunks, silt::bushes, silt::rooms, silt::doors,
-     silt::spawns, silt::exits, silt::lamps, silt::sites, silt::pathSegments}
+     silt::spawns, silt::approaches, silt::exits, silt::lamps, silt::sites, silt::pathSegments}
 };
 constexpr int districtCount = int(std::size(districts));
 // Carry the district with the doors, including through prediction and rewind. Two
 // simultaneous games may use entirely different collision and acoustic geometry.
 struct WorldState {
     uint16_t doors;
-    uint8_t district, reserved = 0;
+    uint8_t district;
+    // A set door bit requests an open gate. The remaining travel determines
+    // its real clearance. Five bits per pair of leaves at 60 Hz. At rest the
+    // ordinary open/closed mask is sufficient, even for a new observer.
+    static constexpr int gates=14, travel=31;
+    std::array<uint32_t,3> rails{};
+    bool moving() const { return (rails[0]|rails[1]|rails[2])!=0; }
+    int remaining(int i) const { return int((rails[i/6]>>(i%6*5))&31u); }
+    void position(int i, int ticks) {
+        unsigned offset=i%6*5;
+        auto &row=rails[i/6];
+        row=(row & ~(31u<<offset)) | (uint32_t(ticks)<<offset);
+    }
+    void reverse(int i) {
+        doors^=uint16_t(1u<<i);
+        position(i,travel-remaining(i));
+    }
+    // Smooth acceleration, a long running section and a short coast before
+    // the catches engage. Reversing at any tick preserves the exact width.
+    float aperture(int i) const {
+        const int left=remaining(i);
+        const float t=((doors&(1u<<i)) ? travel-left : left)/float(travel);
+        return t*t*(3.f-2.f*t);
+    }
     constexpr WorldState(uint16_t mask = 0, uint8_t area = 0) : doors(mask), district(area) {}
     WorldState &operator^=(int mask) { doors ^= mask; return *this; }
     WorldState &operator|=(int mask) { doors |= mask; return *this; }
@@ -148,21 +183,59 @@ inline Floor ground(Vec p, WorldState bits = {}) {
     }
     return hit;
 }
-inline bool open(WorldState bits, int d) {
+inline bool open(const WorldState &bits, int d) {
     return (bits.doors & (1u << d)) != 0;
 }
+// Sliding leaves retract into the 40 cm wall. Only the portion still
+// in the opening can block a body, a line of sight, a pulse or a sound.
+template<class Visitor>
+inline bool gateContact(const WorldState &bits,int i,const Door &door,Visitor test) {
+    if (!bits.moving() || !bits.remaining(i))
+        return !open(bits,i) && test(door.shape());
+    const auto gap=bits.aperture(i);
+    if (gap>=1.f) return false;
+    auto leaf=door.shape();
+    if (gap<=0.f) return test(leaf);
+    const float offset=leaf.w*(1+gap)*.25f;
+    leaf.w*=(1-gap)*.5f;
+    leaf.x=door.x-offset;
+    if (test(leaf)) return true;
+    leaf.x=door.x+offset;
+    return test(leaf);
+}
+
 struct Index {
     struct Cell {
         vector<const Block *> solid, brush;
     };
-    array<Cell, 24 * 24> cells;
-    static int at(float x) { return clamp(int((x + 96) * .125f), 0, 23); }
-    const Cell &get(Vec p) const { return cells[at(p.x) + 24 * at(p.z)]; }
-    explicit Index(const District &d) {
+    static constexpr int side=24;
+    array<Cell, side*side> cells;
+    const District &district;
+    static int at(float x) { return clamp(int((x + 96) * .125f), 0, side-1); }
+    const Cell &get(Vec p) const { return cells[at(p.x) + side * at(p.z)]; }
+    // Most curved chords cross one or two cells. Assign a spanning block
+    // to the lowest X/Z cell of the overlap to count its thickness once.
+    // Long diagonal effects can use the flat list. Doors are always live.
+    template<class F> void visitSolids(Vec a,Vec b,F &&hit) const {
+        const int x0=at(std::min(a.x,b.x)),x1=at(std::max(a.x,b.x));
+        const int z0=at(std::min(a.z,b.z)),z1=at(std::max(a.z,b.z));
+        if ((x1-x0+1)*(z1-z0+1)>48) {
+            for (auto &block:district.blocks) hit(block);
+            for (auto &block:district.trunks) hit(block);
+            return;
+        }
+        for (int z=z0;z<=z1;++z) for (int x=x0;x<=x1;++x)
+            for (auto *block:cells[x+side*z].solid) {
+                if (x0!=x1 && x!=std::max(x0,at(block->x-block->w*.5f)))continue;
+                if (z0!=z1 && z!=std::max(z0,at(block->z-block->d*.5f)))continue;
+                hit(*block);
+            }
+    }
+    explicit Index(const District &d) : district(d) {
         auto add = [&](const Block &b, bool bush) {
             for (int j = at(b.z - b.d / 2 - 1); j <= at(b.z + b.d / 2 + 1); j++)
                 for (int i = at(b.x - b.w / 2 - 1); i <= at(b.x + b.w / 2 + 1); i++) {
-                    auto &c = cells[i + 24 * j];
+                    auto &c = cells[i + side * j];
                     (bush ? c.brush : c.solid).push_back(&b);
                 }
         };
@@ -186,7 +259,7 @@ inline bool blocked(Vec p, WorldState bits, float r = .36f) {
         if (!b->y && inside(p, *b, r))
             return true;
     for (int i = 0; i < int(doors.size()); i++)
-        if (!open(bits, i) && inside(p, doors[i].shape(), r))
+        if (gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(p,leaf,r);}))
             return true;
     return false;
 }
@@ -257,7 +330,7 @@ struct Ray {
         const auto &doors = d.doors;
         float lo, hi, total = 0;
         for (int i = 0; i < int(doors.size()); i++)
-            if (!open(bits, i) && intersect(doors[i].shape(), lo, hi))
+            if (gateContact(bits,i,doors[i],[&](const Block &leaf){return intersect(leaf,lo,hi);}))
                 return 1;
         for (auto &r : d.blocks)
             if (intersectWorld(r, bits, lo, hi)) {
@@ -346,7 +419,8 @@ enum class Sound : uint8_t {
     BreathHalo,
     BreathCanker,
     Dialogue,
-    LastSound = Dialogue
+    Hurt,
+    LastSound = Hurt
 };
 struct Event {
     Vec pos;
@@ -356,6 +430,8 @@ struct Event {
     Floor floor;
     uint8_t mass, hit;
     uint8_t tone = 0, take = 0;
+    uint8_t swallowed=0; // The same performance has an inside and an outside mix.
+    uint32_t recording = 0; // Stable spoken take. Zero is reserved for the pilot build.
 };
 // A short performance cue and five bits of progress. Only visible motion
 // crosses the wire. The noise source and the quarry stay server-side.
@@ -374,9 +450,16 @@ struct Actor {
     // Sent only on the reliable fall event. A sidestep has a different
     // bearing from the head, and airborne falls retain the sign of ascent.
     int8_t bearing = 0, ascent = 0;
+    uint8_t limp=0;
+    float limpPhase=0;
     Bleed wound = Bleed::None; // visible discharge only, health remains authoritative
+    bool braced=false; // grounded humanoid taking cover or returning fire
+    float duck=0;
+    float crouch() const {return braced?duck:float(pose==1);}
     // A rival skin never changes a player's faction, loadout or hit tests.
     // The two high rival AI pose flags only apply to faction 3.
+    // Bit zero is free on the uniform (all Watch models already have a helmet).
+    bool watchScope() const {return faction==1 && (look&1);}
     int raider() const {
         if(faction==scavFaction)return 1+((look>>4)&3);
         return !faction && (look>>4)<raiderCount ? look>>4 : 0;
@@ -399,10 +482,27 @@ struct Actor {
     }
     bool creeping() const { return (look & listeningWalk) && (faction==1 || faction==scavFaction) && !pose; }
     float strideLength() const { return faction==1 ? .96f : .84f; }
-    float eye() const { return (pose == 2 ? .39f : pose == 1 ? 1.04f : creeping() ? 1.39f : 1.62f) + jump; }
+    float eye() const { return (pose==2 ? .39f : creeping() ? 1.39f : 1.62f-.58f*crouch())+jump; }
     float eye(WorldState bits) const { return eye() + elevation(pos,bits); }
     Vec view() const { return pos + right(yaw) * lean; }
 };
+// The velocity delivered to the body, not the speed of a flying object.
+// Store it once at impact, including the local point on the victim. Local
+// and remote Verlet solvers both consume the same rounded values.
+struct FallImpulse {
+    int8_t x=0,y=0,z=0; // units of 1/32 m/s
+    Zone zone=Zone::Auto;
+    int8_t dx=0,dz=0; // horizontal offsets in 1/64 m
+    int16_t rise=0; // above the ground, 1/256 m
+    bool active() const {return zone!=Zone::Auto;}
+    float height() const {return rise/256.f;}
+    Vec offset() const {return {dx/64.f,dz/64.f};}
+    Vec velocity() const {return {x/32.f,z/32.f};}
+    float vertical() const {return y/32.f;}
+    bool valid() const;
+    static FallImpulse contact(Vec axis,float slope,float amount,Zone zone,Vec offset,float height);
+};
+static_assert(sizeof(FallImpulse)==8);
 // Cosmetic effects are downstream of the authoritative simulation. A death
 // can be reconstructed from an occupied or looted body after a late join.
 enum class Fx : uint8_t { Flight, Surface, Contact, Blood, Fall };
@@ -415,7 +515,23 @@ struct Strike {
     Vec from{}, to{}, normal{};
     float y = 0, h = 0, ny = 0;
     Actor body{};
+    FallImpulse impulse{};
+    uint8_t strength=0; // Cosmetic response along a flight, in 1/32 m/s.
+    float lift=0; // Height above the endpoint chord at its midpoint.
+    float height(float t) const {return y+(h-y)*t+4*lift*t*(1-t);}
     bool valid() const;
+};
+// Contact with the animated head in the shot's simulation frame. All three
+// subregions report to Head on the injury screen.
+enum class HeadPart : uint8_t { Crown, Ear, Face };
+HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state);
+struct Flight {
+    Strike trail{};
+    int target=-1;
+    Zone zone=Zone::Auto;
+    HeadPart part=HeadPart::Crown;
+    float distance=0, loss=0;
+    FallImpulse impulse{};
 };
 inline Item policeVest(const Actor &a) {
     const int variant=(a.look>>4)&3;
@@ -439,17 +555,42 @@ struct Player {
     uint16_t searchUntil = 0;
     float food = 81, water = 86, stam = 100, vy = 0, walk = 0, cd = 0, reload = 0, progress = 0;
     Health health{};
-    int recovered = 0;
-    int kills = 0, opened = -1, spawn = -1, result = 0, completed = 0;
+    uint16_t hitTick=0;
+    uint8_t impact=0;
+    Zone lastZone=Zone::Auto;
+    uint8_t changeLoad=0;
+    int16_t recovered = 0, kills = 0, opened = -1;
+    int8_t spawn = -1, result = 0;
+    int completed = 0;
     uint8_t exits = 0, tired = 0, found = 0, calling = 0;
     uint8_t torch = 0, vision = 0;
     uint16_t venom = 0, slick = 0;
     const Kit &kit() const { return gear.arms[gear.active]; }
     int energy() const { return kit().charge; }
-    int reserve() const { return gear.count(ammoFor(kit().frame)); }
+    int reserve() const { return gear.count(gear.reserveType(gear.active)); }
     float load() const { return gear.weight(); }
     float maxStam() const { return 100 + xp[0] / 50; }
 };
+// The same offsets are used by the authority and first-person camera.
+// They don't accumulate in mouse input, so recovery is independent of FPS.
+inline Vec shooterAngles(const Player &p,int time) {
+    float t=float(time);
+    float sway=p.health.instability();
+    float age=float(time+1-int(p.hitTick));
+    float jolt=p.hitTick && age>=0 && age<23 ? (1-age/23.f)*p.impact*.00034f : 0;
+    if (!sway && !jolt) return {};
+    float side=p.lastZone==Zone::LeftArm || p.lastZone==Zone::LeftLeg ? -1.f:1.f;
+    return {sway*(.009f*std::sin(.104f*t)+.005f*std::sin(.341f*t))+side*jolt*std::cos(.51f*age),
+            sway*(.008f*std::sin(.167f*t)+.005f*std::cos(.41f*t))+jolt*std::sin(.67f*age)};
+}
+inline void gaitPhase(Actor &a,float travel) {
+    if (!a.limp || a.creeping() || a.pose==2) return;
+    // Keep fractional progress even at a slow hobble. Only the quantised
+    // phase and two leg states have to cross the network.
+    float cycle=a.pose ? .78f : 1.16f;
+    a.limpPhase=std::fmod(a.limpPhase+travel/cycle,1.f);
+    a.stride=uint8_t(int(a.limpPhase*64)&63);
+}
 inline float loud(const Player &p, const Actor &a) {
     return std::min(1.7f, (.36f + a.speed * .13f) *
                               (a.pose == 2   ? .42f
@@ -466,7 +607,7 @@ inline void movement(Actor &a, Player &p, const Input &i, WorldState bits) {
                    : a.pose == 1 ? 2.15f
                                  : 3.85f) *
                   (1 + p.xp[1] / 24000) * std::max(.67f, 1 - (mass - 5) * .008f) * (i.ads ? .64f : 1);
-    speed *= (1 - p.health.legs() * .2f) * (p.slick ? .62f : 1.f);
+    speed *= p.health.pace() * (p.slick ? .62f : 1.f);
     Vec before = a.pos;
     Vec step = (front(a.yaw) * i.z + right(a.yaw) * i.x) * (speed * tick / std::max(1.f, mag));
     const float base = elevation(before, bits);
@@ -480,6 +621,8 @@ inline void movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     float travel = std::hypot(dist(before, a.pos), rise);
     a.speed = travel / tick;
     p.walk += travel;
+    a.limp=p.health.gait();
+    gaitPhase(a,travel);
     a.lean = .29f * i.lean;
     if (blocked(a.view(), bits, .12f))
         a.lean = 0;
@@ -533,10 +676,14 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge);
 void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge);
 // Hostile art and remains share the high two variant bits.
 enum Hollow : uint8_t { Rasp, Venin, Halo, Canker };
-constexpr int tellTicks[] = {39,51,72,63};
+constexpr int tellTicks[] = {27,36,49,43};
+constexpr float rushStep=.205f; // 12.3 m/s, within the packed motion range.
+constexpr int challengeTicks=12;
+inline constexpr float boltSpeed[]={0,19.f,25.f,14.6f};
+inline constexpr float attackReach[]={8.f,19.f,29.f,21.f};
 struct Cadence { float stride, roam, listen, chase; };
-inline constexpr Cadence gaitTable[]={{1.78f,1.86f,3.38f,6.28f}, {1.67f,1.69f,3.12f,5.53f},
-                                      {1.89f,1.78f,3.25f,5.89f}, {1.61f,1.41f,2.70f,4.81f}};
+inline constexpr Cadence gaitTable[]={{1.91f,1.92f,4.18f,8.65f}, {1.79f,1.77f,3.72f,7.16f},
+                                      {2.01f,1.86f,3.93f,7.61f}, {1.72f,1.53f,3.29f,6.29f}};
 inline Hollow hollow(const Actor &a) { return Hollow((a.look>>4)&3); }
 struct Bolt {
     Vec start{}, end{};
@@ -562,13 +709,22 @@ struct Bot {
     float cd = 0, walk = 0;
     int target = -1;
     bool alert = false, investigating = false;
-    int listenAt = 0, pauseUntil = 0;
+    int pauseUntil = 0;
+    // Follow the last perceived position until new evidence or changed
+    // geometry invalidates the route. Combat orders have their own steps.
+    struct {
+        vector<Vec> corners;
+        Vec goal{}, previous{};
+        int last=-2, retry=0, yielded=-2, bypassAt=0, passing=-4, since=0;
+        uint16_t doors=0, waiting=0;
+    } route;
+    uint16_t approachDoors=0;
     float stepDistance = 0;
     Vec waypoint{};
     int until = 0, answerAt = 0, interval = 0, answered = 0;
     // These are only updated by evidence. A hidden player's live coordinates
     // are never used as an AI destination.
-    int suspect=-1, seen=-10000, heard=-10000, searchUntil=0, committed=0;
+    int suspect=-1, studying=-10000, seen=-10000, heard=-10000, searchUntil=0, committed=0;
     float recognition=0;
     int dazed=0, trapped=0, rattled=0, distracted=0;
     int release=0, rushing=0, door=-1, doorAt=0, shots=0;
@@ -577,9 +733,32 @@ struct Bot {
     Vec aim{};
     float aimHeight=0;
     int post=-1, dwell=0, assistAt=0;
+    // Patrol orders and contact memory are authority-only. An order contains
+    // a place and an expiry, never a pointer to a hidden character.
+    enum class Order : uint8_t { None, Hold, Cross, Close, Skirt, Creep, Retreat, Rush,
+                                 TakeCover, Hide, Peek };
+    Vec shelter{}, edge{}, avoided{};
+    int underFire=0, breakAt=0, avoidUntil=0, chargeAt=0, exposeUntil=0;
+    float shoulder=0;
+    bool lowCover=false;
+    bool usingCover() const {return order==Order::TakeCover || order==Order::Hide || order==Order::Peek;}
+    void standDown() {
+        order=Order::None;
+        planAt=exposeUntil=0;
+        approach.clear();
+    }
+    Order order=Order::None;
+    int leader=-1, reportUntil=0, planAt=0, relayAt=0, choices=0;
+    Vec report{}, postMove{};
+    vector<Vec> approach{};
+    Kit issued{};
+    Health injury{};
+    int lastContact=-1, lastReport=-10000;
+    bool responding(int now) const {return leader>=clients && now<reportUntil;}
     Vec station{}, patrol{};
     float watchYaw=0;
-    bool sentry=false, returning=false;
+    bool sentry=false, returning=false, joining=false;
+    int retryPath=0;
     array<uint8_t,2> wornLoss{};
     // A sighting starts a short pursuit. Hearing a random noise cannot.
     int pursuitUntil=0, clashUntil=0, evadeUntil=0, evadeAt=0, fearing=-1;
@@ -592,9 +771,11 @@ struct Scavenger {
     Loadout gear;
     Pockets packed;
     vector<Vec> path;
+    uint16_t pathDoors=0;
     std::bitset<lootLimit> visited{};
     int site = -1, exit = -1, taken = 0, waitUntil = 0, listenUntil = 0;
-    bool escaped = false;
+    bool escaped = false, avoiding=false, cashOut=false;
+    int lostAt=-1;
 };
 struct Order {
     int id = 0, seller = 0, price = 0;
@@ -608,6 +789,8 @@ struct History {
     array<Actor, actors> pose{};
     array<int, clients> life{};
 };
+// The Undertide is a manifestation, never a member of the local patrol.
+constexpr int tideSource=actors;
 struct Haunting {
     int choirAt = -9999, breachAt = -9999;
     Vec breach{};
@@ -619,7 +802,38 @@ struct Haunting {
         float rise() const {return tilt*.01f;}
     };
     Gaze voices{}, diver{};
-    int16_t stance=0, reserved=0;
+    int16_t stance=0;
+    // Only the committed strike point crosses the wire, never a target id.
+    // Offsets are centimetres from the breach. Zero start means no attack.
+    uint16_t lashAt=0;
+    int16_t lashX=0, lashZ=0;
+    int8_t captive=-1;
+    uint8_t leap=0;
+    static constexpr int firstLash=208, secondLash=296, warning=48, recoil=31;
+    static constexpr int bite=secondLash+warning, draw=26, spit=104, flight=36;
+    static constexpr int landing=bite+spit+flight, retreat=landing+14, end=retreat+94;
+    static constexpr float reach=12.8f, spread=1.48f, rush=9.5f, lip=1.78f;
+    Vec offset() const {return Vec{lashX*.01f,lashZ*.01f};}
+    Vec mark() const {return breach+offset();}
+    Vec direction() const {
+        const auto d=offset();
+        return d.len()>.01f ? d*(1/d.len()) : Vec{std::sin(stance*.0001f),std::cos(stance*.0001f)};
+    }
+    static float curve(float f) { f=clamp(f,0.f,1.f);return f*f*(3-2*f); }
+    Vec shell(int age) const {
+        if (!leap) return breach;
+        return breach+direction()*(std::max(0.f,offset().len()-lip)*curve((age-secondLash-10.f)/38.f));
+    }
+    int heldTicks(int time) const {return time-breachAt-bite;}
+    bool holds(int id) const {return id>=0 && id==captive;}
+    bool validLash() const {
+        if (captive< -1 || captive>=actors || leap>1 ||
+            (captive>=0 && !leap) || (leap && lashAt!=secondLash)) return false;
+        if (!lashAt) return !lashX && !lashZ;
+        return (lashAt==firstLash || lashAt==secondLash) &&
+               offset().len()<=(leap ? rush : reach)+.01f;
+    }
+    void resetLash() { lashAt=0; lashX=lashZ=0; leap=0; captive=-1; }
     static Vec choir(const Room& room) {
         return {room.x,room.z - room.d*.5f + 3.42f};
     }
@@ -658,6 +872,12 @@ inline constexpr Cabinet cabinets[2][2]={
 };
 inline int serviceExit(WorldState bits) { return bits.district ? 1 : 3; }
 int cacheWeight(Item k);
+// Authority-only. A vacancy belongs to a shift, never to a player or a kill count.
+struct WatchReserve {
+    array<int,4> lastLoss{};
+    int checkAt=0, patrols=0, sent=0;
+    uint8_t served=0;
+};
 struct Game {
     RaidConditions conditions{};
     Problem problem{};
@@ -674,6 +894,7 @@ struct Game {
     unsigned raidSeed;
     array<Actor, actors> a{};
     array<Player, clients> p{};
+    array<Report,clients> reports{};
     array<Profile, clients> user{};
     array<Pockets, clients> carried{};
     array<Input, clients> input{};
@@ -682,6 +903,8 @@ struct Game {
     array<History, 12> history{};
     array<Bot, actors> bots{};
     array<Scavenger, scavCount> scavs{};
+    int nextRival=0, arrivals=0;
+    WatchReserve relief{};
     array<float, Count> prices{};
     vector<Loot> loot;
     struct SearchView {
@@ -702,8 +925,12 @@ struct Game {
         if (effects.size() >= 128) effects.erase(effects.begin(), effects.begin()+32);
         effects.push_back(s);
     }
+    // The visual trace test can opt out of actors. NPCs only hit their selected rival.
+    enum { AllTargets=-2, NoTarget=-1 };
+    Flight sweep(int owner, Ray line, PulseProfile pulse, WorldState state,
+                 int target=AllTargets, const History *rewind=nullptr) const;
     void trace(int owner, Ray ray, bool contact, WorldState state);
-    void spill(int who, int source, const Actor &before, Zone zone, int firstDrop, bool lethal);
+    void spill(int who, int source, const Actor &before, Zone zone, int firstDrop, bool lethal, FallImpulse impulse={});
     void npcAttack(int source, int victim, int amount, bool distant);
     vector<Order> orders;
     explicit Game(unsigned seed = 1986) : rng(seed),raidSeed(seed) {
@@ -725,7 +952,7 @@ struct Game {
         int credit=int(price(k)*.64f*(1-.009f*loss)*quantity);
         if (isFrame(k) && kit.frame==k) {
             for (Item part:kit.parts) if (part!=None) credit+=resale(part);
-            if (kit.charge) credit+=resale(ammoFor(k),0,kit.charge);
+            if (kit.charge) credit+=resale(kit.ammo(),0,kit.charge);
         }
         return isAmmo(k) && quantity>0 ? std::max(credit,1) : credit;
     }
@@ -747,10 +974,29 @@ struct Game {
         return conditions.onCall | (conditions.serviceUntil>time ? 1<<serviceExit(bits) : 0);
     }
     bool lit(int id) const;
-    void damage(int target, float amount, int source, Zone zone = Zone::Auto, Impact impact = Impact::Standard);
+    void damage(int target, float amount, int source, Zone zone = Zone::Auto, Impact impact = Impact::Standard,
+                Harm kind=Harm::Blow,HeadPart part=HeadPart::Crown,FallImpulse impulse={});
+    void pulseDamage(int source,const Flight &hit,float power,Impact impact,Harm cause);
+    void injure(int id,Zone zone,float amount,Harm cause,bool panic=false);
+    void impactVoice(int id,Zone zone,float amount,bool broke);
+    void landing(int id,float speed);
+    void advanceWounds(int id);
+    void walkNpc(int id,Vec delta);
     void pulse(int id);
     void think(int id);
     bool sight(int id,int target) const;
+    float exposure(int id,int target) const;
+    float magnification(int id) const;
+    void callWatch(int id,Vec point);
+    bool watchDuty(int id);
+    bool followPost(int id,Vec point);
+    bool joinPost(int id);
+    void relieveWatch();
+    bool unseenEntry(Vec entry) const;
+    bool dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const;
+    bool postRoute(int id,Vec destination,bool avoidNests);
+    float nestDistance(Vec at) const;
+    bool helpCall(int id);
     void perceive(int id);
     bool huntingRaiders(int id) const;
     bool clash(int id,int other) const;
@@ -762,19 +1008,33 @@ struct Game {
     enum class Noise : uint8_t { Other, Step, Gear, Speech };
     void hear(Vec pos,float range,int who,bool lure=false,Noise type=Noise::Other);
     // Speech is selected once on the authority. Its spatial mix belongs to each ear.
+    std::shared_ptr<const dialogue::Library> cast;
     struct Chatter {
         int until=0, next=0, answer=0, request=0, bootTick=-500, boot=-1;
-        int heardAt=-500, partner=-1;
+        int heardAt=-500, partner=-1, gruntAt=-500;
+        unsigned reactions=0;
+        Vec spokenAt{};
+        dialogue::Cue lastCue=dialogue::Cue::Count;
         array<int,3> repeat{};
+        array<uint16_t,dialogue::cues> played{}, after{};
+        int beat=0, running=0, lastSeen=-1, lostAt=0;
     };
     array<Chatter,actors> chatter{};
     int speaker(int id) const;
-    bool say(int id,int line);
+    bool say(int id,int line,uint32_t key=0);
+    bool speakCue(int id,dialogue::Cue cue,int beat=-1);
+    bool deliver(int id,int line,const dialogue::Reading *clip,bool swallowed=false);
+    bool exchange(int id,int beat);
+    void catchUp(int id);
+    void scream(int id);
     void heardBy(int id,int who,Noise type,bool fresh);
     void conversation();
     void rummage(int id,float volume);
     bool investigate(int id);
     bool fireGuard(int id,int target,float power);
+    void react(int id,Vec origin,bool hit);
+    void flyby(int source,const Flight &shot);
+    bool fight(int id);
     void hazards();
     void disturb(int id, int duration, bool stuck);
     void respond(int id, Vec where, int duration);
@@ -786,9 +1046,13 @@ struct Game {
     bool fieldItem(int id,Item item);
     bool smoke(Vec from,Vec to) const;
     void spawnScavs();
+    void enterScav(int slot,Vec at);
+    void lateScavs();
     void scavenge(int id);
-    Vec detour(Vec from, Vec goal) const;
     void horrors();
+    void undertide(int elapsed);
+    void shiftDoor(int i, int source=-1, float volume=1.f);
+    void slideDoors();
     void step();
 };
 } // namespace dc

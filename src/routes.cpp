@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "navigation.hpp"
 
 namespace dc {
 int cacheWeight(Item k) {
@@ -6,7 +7,9 @@ int cacheWeight(Item k) {
     // at their named source and aren't another copy of a quest in a dead drop.
     switch (k) {
     case Recording: case Sample: case BlackBox: return 0;
-    case Pearl: return 1;
+    case Pearl: case NerveWhorl: return 1;
+    case SplitJaw: case GallBladder: case HaloEye: case SumpMucus: return 3;
+    case LumenCinder: case VesperLace: case KiteWisp: return 12;
     case Idol: case Carapace: case NightGlass: return 2;
     case Hauler: case Amber: case Oracle: return 4;
     case Lumen: case Vesper: case Visor: case Weave: case Survey: return 9;
@@ -44,12 +47,6 @@ void Game::placePatrols() {
         int site=rng()%count.size();
         if (count[site]<3) {++count[site];--remaining;}
     }
-    auto footpath=[&](Vec from,Vec to){
-        int n=std::max(1,int(std::ceil(dist(from,to)*4)));
-        for(int i=1;i<=n;++i)
-            if (blocked(from+(to-from)*(float(i)/n),bits,.44f)) return false;
-        return true;
-    };
     auto safe=[&](int id,Vec point,float spacing,float beastGap){
         if (blocked(point,bits,.57f)) return false;
         for (Vec start:d.spawns) if (dist(point,start)<23) return false;
@@ -68,6 +65,15 @@ void Game::placePatrols() {
         auto &b=bots[id];
         b.station=posts[site];
         b.sentry=member==0;
+        // One scoped sentry at the heavy post, one at a rotating second post.
+        const bool scope=b.sentry && (site==conditions.surge ||
+            site==int((conditions.surge+1+raidSeed%3)%4));
+        b.issued.frame=scope || ((id+raidSeed)&1) ? Lumen : Vesper;
+        if (scope) {
+            b.issued.parts[0]=Prism;
+            v.look|=1;
+        }
+        b.cd=0;
         float best=-1e9f;
         // Pick the best of several valid clear stretches. The first guard
         // watches a threshold. The others get different short loops, with
@@ -80,7 +86,7 @@ void Game::placePatrols() {
             if ((trial==42 || trial==140) && best>-1e8f) break;
             float r=trial<42 ? 2+roll()*5 : trial<140 ? 2+roll()*10 : 2+roll()*15;
             Vec p=prefer+front(phase+2.39996f*trial)*r;
-            if (dist(p,posts[site])>18 || !safe(id,p,trial<140?4.f:2.7f,trial<42?8.f:4.2f)) continue;
+            if (dist(p,posts[site])>18 || !safe(id,p,trial<140?4.f:2.7f,11.1f)) continue;
             Vec view=b.sentry ? look[site] : prefer;
             float score=(clear(p,view,bits)?5.f:0.f)-.26f*dist(p,prefer)+roll()*2.4f;
             if (member==0 && major && room(p,bits)==site) score+=2;
@@ -98,7 +104,7 @@ void Game::placePatrols() {
         if (!b.sentry) {
             for (int trial=0;trial<160;trial++) {
                 Vec p=v.pos+front(phase+trial*2.39996f)*((trial<80?4.5f:2.5f)+roll()*4.5f);
-                if (dist(p,b.station)>17 || !safe(id,p,2.2f,4) || !footpath(v.pos,p)) continue;
+                if (dist(p,b.station)>17 || !safe(id,p,2.2f,11.1f) || !nav::walkable(v.pos,p,bits,.44f)) continue;
                 b.patrol=b.goal=p;
                 b.dwell=0;
                 break;

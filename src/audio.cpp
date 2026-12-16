@@ -30,12 +30,22 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
     float lo, hi;
     for (const auto &b : blocks)
         if (ray.intersectWorld(b, bits, lo, hi)) walls++;
-    for (int j = 0; j < int(doors.size()); j++)
-        if (!open(bits, j) && !inside(s,doors[j].shape()) && !inside(l,doors[j].shape()) &&
-            ray.intersectWorld(doors[j].shape(), bits, lo, hi))
-            walls++;
-    float gain = walls ? .33f / walls : 1.f;
-    float cutoff = walls ? std::max(240.f, 850.f / walls) : 17000.f;
+    float opening=1;
+    for (int j = 0; j < int(doors.size()); j++) {
+        if (gateContact(bits,j,doors[j],[&](const Block &leaf){
+                return !inside(s,leaf) && !inside(l,leaf) && ray.intersectWorld(leaf,bits,lo,hi);
+            })) {
+            ++walls;
+        } else if (bits.moving() && bits.remaining(j)) {
+            // A direct ray can escape through the first centimetre of a
+            // moving gate. Open the high frequencies with the leaves.
+            const Block frame=doors[j].shape();
+            if (!inside(s,frame) && !inside(l,frame) && ray.intersectWorld(frame,bits,lo,hi))
+                opening*=bits.aperture(j);
+        }
+    }
+    float gain = walls ? .33f / walls : .33f+.67f*std::sqrt(opening);
+    float cutoff = walls ? std::max(240.f, 850.f / walls) : 850.f+16150.f*opening;
     float length = direct;
     // Approximate a single diffracted path over the dominant ridge. Only
     // blocked paths need these extra samples. Using the excess path length
@@ -59,20 +69,21 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
     int a = shelterRoom(l, bits), b = shelterRoom(s, bits);
     if (a == b)
         return res;
-    float best = direct + 30;
+    float best = direct + 30, cost=best, through=1;
     Vec via{};
     bool found = false;
     const int kiosk = int(world(bits).rooms.size());
     auto openings = [&](int zone) {
         return zone < 0 ? 1 : zone == kiosk ? int(std::size(kioskOpenings)) : 2;
     };
-    auto portal = [&](int zone, int i, Vec origin, Vec &result) {
+    auto portal = [&](int zone, int i, Vec origin, Vec &result, float &fraction) {
         if (zone < 0)
             result = origin;
         else if (zone == kiosk)
             result = kioskOpenings[i];
         else {
-            if (!open(bits, 2 * zone + i)) return false;
+            fraction*=bits.aperture(2*zone+i);
+            if (fraction<=0) return false;
             result = doors[2 * zone + i];
         }
         return true;
@@ -80,17 +91,24 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
     for (int i = 0; i < openings(a); i++)
         for (int j = 0; j < openings(b); j++) {
             Vec start, end;
-            if (!portal(a, i, l, start) || !portal(b, j, s, end)) continue;
+            float fraction=1;
+            if (!portal(a, i, l, start, fraction) || !portal(b, j, s, end, fraction)) continue;
             auto leg = [&](Vec x, Vec y) { return distance3(x, y, elevation(x, bits) - elevation(y, bits)); };
             float route = leg(l, start) + leg(start, end) + leg(end, s);
-            if (route < best && clear(l, start, bits) && clear(start, end, bits) && clear(end, s, bits)) {
+            // Prefer a wider indirect opening when it is only a little
+            // farther away. Keep the delay tied to the actual route.
+            const float score=route+7.f*(1.f-fraction);
+            if (score < cost && clear(l, start, bits) && clear(start, end, bits) && clear(end, s, bits)) {
+                cost=score;
+                through=fraction;
                 best = route;
                 via = a < 0 ? end : start;
                 found = true;
             }
         }
     if (found)
-        push(via, best, .8f, std::max(1250.f, 8700 / (1 + .25f * (best - direct))));
+        push(via, best, .8f*std::sqrt(through),
+             std::max(850.f,through*std::max(1250.f,8700 / (1 + .25f * (best - direct)))));
     return res;
 }
 namespace {
@@ -219,10 +237,11 @@ Path presencePath(Path p) {
     return p;
 }
 } // namespace
-Mixer::Mixer(const string &assets) : originals(foley::prepare(assets)) {
+Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(assets)) {
     static_assert(hz==foley::rate && hz==impacts::rate);
     impacts::prepare();
-    readLines(assets+"dialogue.dcv");
+    if (extended && !assets.empty()) cast=dialogue::readLibrary(assets+"cast.dcv");
+    if (!cast) readLines(assets+"dialogue.dcv");
     for (int k = 0; k < int(bank.size()); k++) {
         auto kind = k >= firstStep ? Sound::Step : Sound(k);
         int patch=foley::program(kind,0,k>=firstStep ? Floor(k-firstStep) : Road);
@@ -298,7 +317,7 @@ void Mixer::Voice::aim(Path path) {
     lag = int(27 * path.pan);
 }
 void Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
-                 int route, Vec source, bool presence, bool reflection,const Event *spoken) {
+                 int route, Vec source, bool presence, bool reflection,const Event *spoken,int rail) {
     float level = volume * path.gain;
     if (level < .002f)
         return;
@@ -318,6 +337,7 @@ void Mixer::play(const vector<float> &data, Path path, float volume, float speed
     v = {};
     v.data = &data;
     v.cursor = -path.delay * hz;
+    v.rail = rail;
     v.initialDelay=path.delay;
     v.call=route>=0?currentCall:0;
     v.rate = speed;
@@ -344,7 +364,12 @@ void Mixer::play(const vector<float> &data, Path path, float volume, float speed
     if(spoken) {
         v.performer=spoken->who;
         v.vocal.cover=Cover(spoken->mass);
-        v.reach=dialogue::carry(spoken->tone);
+        v.reach=dialogue::reach(*spoken);
+        if (spoken->recording && cast) {
+            v.held=prepare(spoken->recording);
+            v.farewell=cast->find(spoken->recording)->cue==dialogue::Cue::Last;
+        }
+        if (spoken->swallowed) v.mouth=(route<0 && !reflection) ? 2 : 1;
     }
     v.background=prop || &data==&bank[int(Sound::Thunder)];
     for (const auto &clip:originals->clips[foley::stormCloud]) v.background|=(&clip==&data);
@@ -366,12 +391,25 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     const bool presence = e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker;
     const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
     if (warning || presence) ++currentCall;
-    const float reach = presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
+    const float reach = e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? 143.f : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even
     // for its owner. A plate on the listener stays centred through prediction.
-    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || plate);
+    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate);
     if (e.kind != Sound::Thunder && !(plate && personal) && dist(ear.pos, e.pos)>reach)
         return;
+    int rail=-1;
+    if (e.kind==Sound::Door) {
+        constexpr int stop=WorldState::travel*(hz/60);
+        rail=std::min(stop,int(e.tone)*(hz/60));
+        // Cancel an obsolete end stop on this gate only. Finished catches
+        // can ring out under a new run. A partial run skips the old latch.
+        for (auto &v:voices) {
+            if (!v.data || v.rail<0 || v.fade || v.cursor+v.rail>=stop || dist(v.source,e.pos)>.05f)
+                continue;
+            if (v.cursor<0) v.data=nullptr;
+            else v.fade=1440;
+        }
+    }
     auto routes = acoustics(ear.pos, ear.yaw, personal ? ear.pos : e.pos, bits);
     if (e.kind == Sound::Thunder) {
         routes.count = 1;
@@ -381,13 +419,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
-                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f};
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
     const auto &sample=sampleFor(e);
-    // The four warnings run for exactly 39, 51, 72 and 63 simulation ticks.
-    float speed = warning || plate || presence || e.kind == Sound::LurePing || e.kind == Sound::Alarm
+    // Never pitch-shift an attack warning. Its envelope ends on the release tick.
+    float speed = warning || plate || presence || e.kind == Sound::Door || e.kind == Sound::LurePing || e.kind == Sound::Alarm
                   ? 1.f : 1 + random() * .082f;
     if (e.kind==Sound::Step)
         speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
@@ -398,7 +436,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     }
     for (int i = 0; i < routes.count; i++) {
         auto path = presence ? presencePath(routes.route[i]) : routes.route[i];
-        if (plate && !personal) {
+        if ((plate || e.kind==Sound::Hurt) && !personal) {
             // Include the extra distance around a doorway in the falloff.
             float d=path.delay*343/reach;
             if (d>=1) continue;
@@ -408,7 +446,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
             path.cutoff = std::min(path.cutoff,e.tone ? 4210.f : 1110.f);
         if (e.kind==Sound::Breath) path.cutoff=std::min(path.cutoff,3640.f);
         if (personal && e.kind==Sound::Step && e.tone!=4) path.pan=(e.take&1) ? .079f : -.079f;
-        play(sample,path,levels[k]*e.volume,speed,-1,warning||presence?i:-1,e.pos,presence);
+        play(sample,path,levels[k]*e.volume,speed,-1,warning||presence?i:-1,e.pos,presence,false,nullptr,rail);
         if (e.kind == Sound::Step && e.mass > 8) {
             path.delay+=.043f+.009f*(e.take%4);
             Event sway=e;sway.kind=Sound::Clink;sway.tone=0;
@@ -562,8 +600,9 @@ void Mixer::mix(float *dst, int frames) {
                 v.cursor++;
                 continue;
             }
-            int n = int(v.cursor);
-            if (n >= int(v.data->size())) {
+            const int base=int(v.cursor), n=base+std::max(0,v.rail);
+            if (n >= int(v.data->size()) ||
+                (v.rail>=0 && v.fade && n>=WorldState::travel*(hz/60))) {
                 v.data = nullptr;
                 continue;
             }
@@ -574,13 +613,28 @@ void Mixer::mix(float *dst, int frames) {
                 v.earDelay += .005f * (v.lag-v.earDelay);
             }
             float x=(*v.data)[n];
-            if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-n);
+            if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-base);
+            if (v.rail>0 && base<192) x*=base/192.f;
             if(v.performer!=-1) {
                 x=v.vocal.performance(x);
-                if(v.fade>0) {
-                    x*=v.fade/1440.f;
-                    if(!--v.fade){v.data=nullptr;continue;}
+                if (v.mouth) {
+                    // A short overlap at closure and release prevents the
+                    // resonant throat from switching abruptly to dry sound.
+                    const float age=v.cursor*(60.f/dialogue::rate);
+                    const float seal=(.44f+.56f*Haunting::curve(age/Haunting::draw))*
+                                      (1-Haunting::curve((age-Haunting::spit)/13.f));
+                    const bool inside=v.mouth==2;
+                    v.damped+=(inside?.237f:.093f)*(x-v.damped);
+                    v.cavity+=(inside?.156f:.081f)*(v.damped-v.cavity);
+                    v.throat+=.029f*(v.cavity-v.throat);
+                    const float muffled=inside ? .13f*x+.79f*v.damped+.69f*(v.cavity-v.throat)
+                                               : .039f*x+.35f*v.damped+.41f*v.cavity-.14f*v.throat;
+                    x+=seal*(muffled-x);
                 }
+            }
+            if(v.fade>0) {
+                x*=v.fade/1440.f;
+                if(!--v.fade){v.data=nullptr;continue;}
             }
             v.lp+=v.alpha*(x-v.lp);
             v.cursor += v.rate;

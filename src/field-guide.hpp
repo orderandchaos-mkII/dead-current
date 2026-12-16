@@ -39,8 +39,8 @@ inline constexpr Entry reports[]={
     {"The Undertide","Submerged ambush","WATER BREACH   /   FLOOD CHANNELS",
      {"Reed Ferry crews used to test the depth with an iron pole. They gave it up when something started climbing the poles.",
       "The Undertide wears a diving shell with a cluster of green eyes behind the glass. Long pink feelers trail below the faceplate.",
-      "A heavy step in shallow water can bring it up. The breach hits the legs of anyone still in the water nearby and leaves them too tired to run."},
-     "The rings close over the spot that made the noise. You have three seconds to reach dry ground or clear the circle.",10}
+      "A heavy step wakes it. The first shock takes your legs. Then the feelers lash out. Given room to leap, it draws a raider into its teeth and spits them clear."},
+     "Reach the bank before the rings close. Keep moving. The second circle can follow you onto dry ground.",10}
 };
 inline constexpr int count=int(std::size(reports));
 } // namespace dc::bestiary

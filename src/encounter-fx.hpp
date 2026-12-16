@@ -327,7 +327,7 @@ struct EncounterFx {
             // half-metre visibility grid is static until a door moves.
             auto &mask=r.slick[i];
             int ox=int(std::round(b.end.x*2))-6, oz=int(std::round(b.end.z*2))-6;
-            if (!mask.ready || mask.bits.doors!=g.bits.doors || mask.bits.district!=g.bits.district ||
+            if (!mask.ready || mask.bits.doors!=g.bits.doors || mask.bits.rails!=g.bits.rails || mask.bits.district!=g.bits.district ||
                 mask.end.x!=b.end.x || mask.end.z!=b.end.z) {
                 mask.end=b.end;
                 mask.bits=g.bits;

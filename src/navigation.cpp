@@ -1,0 +1,443 @@
+#include "navigation.hpp"
+#include <queue>
+#include <stdexcept>
+
+namespace dc::nav {
+namespace {
+constexpr float edge=85.65f, linkRange=10.f, padding=.388f;
+constexpr uint16_t none=65535;
+float square(Vec a) {return a.x*a.x+a.z*a.z;}
+float length(Vec a) {return std::sqrt(square(a));}
+bool onMap(Vec a) {return std::abs(a.x)<=edge && std::abs(a.z)<=edge;}
+
+// Segment vs. a box expanded by the walker's half-width. Check X, Z
+// and the normal to the segment. This also catches a thin obstacle cut
+// diagonally between two walk samples. Overhead lintels have no footprint.
+struct Sweep {
+    Vec mid,half,extent;
+    float radius;
+    Sweep(Vec a,Vec b,float r):mid((a+b)*.5f),half((b-a)*.5f),
+        extent{std::abs(half.x),std::abs(half.z)},radius(r) {}
+    bool touches(const Block &wall) const {
+        const float x=mid.x-wall.x,w=radius+wall.w*.5f;
+        if (std::abs(x)>=w+extent.x) return false;
+        const float z=mid.z-wall.z,d=radius+wall.d*.5f;
+        if (std::abs(z)>=d+extent.z) return false;
+        return std::abs(x*half.z-z*half.x)<=w*extent.z+d*extent.x;
+    }
+    bool fixed(WorldState bits) const {
+        bool hit=false;
+        Vec reach=extent+Vec{radius,radius};
+        spatial(bits).visitSolids(mid-reach,mid+reach,[&](const Block &wall){
+            if (!hit && !wall.y && touches(wall)) hit=true;
+        });
+        return hit;
+    }
+    bool gates(WorldState bits,uint16_t mask=0x3fff) const {
+        const auto &doors=world(bits).doors;
+        for (int i=0;i<int(doors.size());i++) {
+            if (!(mask&(1<<i)) || std::abs(doors[i].z-mid.z)>extent.z+radius+.13f) continue;
+            if (gateContact(bits,i,doors[i],[&](const Block &leaf){return touches(leaf);})) return true;
+        }
+        return false;
+    }
+    uint16_t crossings(WorldState bits) const {
+        uint16_t mask=0;
+        const auto &doors=world(bits).doors;
+        for(int i=0;i<int(doors.size());i++) if (touches(doors[i].shape())) mask|=1<<i;
+        return mask;
+    }
+};
+
+// Fixed landmarks form a sparse visibility graph. Only the open width of
+// a gate changes during a raid. All other links are checked once, at load.
+struct Link {float cost;uint16_t to,doors;};
+struct Node {Vec at;float height;uint32_t start;};
+struct Graph {
+    vector<Node> nodes;
+    vector<Link> links;
+    std::array<vector<uint16_t>,Index::side*Index::side> cells;
+    template<class F> void near(Vec p,float r,F visit) const {
+        for(int z=Index::at(p.z-r);z<=Index::at(p.z+r);++z)
+            for(int x=Index::at(p.x-r);x<=Index::at(p.x+r);++x)
+                for(uint16_t id:cells[z*Index::side+x])
+                    if (square(nodes[id].at-p)<=r*r) visit(id);
+    }
+    explicit Graph(WorldState bits) {
+        bits.doors=0x3fff;
+        const auto &map=world(bits);
+        auto add=[&](Vec p,float spacing=.12f) {
+            if (!onMap(p) || blocked(p,bits,padding)) return;
+            bool close=false;
+            near(p,spacing,[&](uint16_t){close=true;});
+            if (close) return;
+            if (nodes.size()>=none) throw std::length_error("District navigation graph");
+            cells[Index::at(p.z)*Index::side+Index::at(p.x)].push_back(uint16_t(nodes.size()));
+            nodes.push_back({p,elevation(p,bits),0});
+        };
+        // Keep the two sides distinct. Losing sight through a closing
+        // threshold leaves a reachable point on the listener's side.
+        for (Vec p:map.doors)
+            for (float s:{-1.f,1.f}) add(p+Vec{0,s*.89f});
+        for (Vec p:passages(bits)) {
+            add(p);
+            for (float s:{-1.f,1.f}) add(p+Vec{0,s*1.35f});
+        }
+        for (Vec p:map.spawns) add(p);
+        for (Vec p:map.approaches) add(p);
+        for (Vec p:map.exits) add(p);
+        for (Vec p:map.sites) add(p,.75f);
+        auto corners=[&](const Block &b) {
+            if (b.y) return;
+            for (float sx:{-1.f,1.f}) for (float sz:{-1.f,1.f}) {
+                Vec p{b.x+sx*(b.w*.5f+.47f),b.z+sz*(b.d*.5f+.47f)};
+                // A few service alleys have just 80 cm between the backs
+                // of props. Retain a way out for someone pressed into one.
+                if (blocked(p,bits,padding)) p=p-Vec{sx*.075f,sz*.075f};
+                // Reject the interior corners of joined panels.
+                if (blocked(p-Vec{sx*.17f,0},bits,padding) ||
+                    blocked(p-Vec{0,sz*.17f},bits,padding)) continue;
+                add(p);
+            }
+        };
+        for (auto &b:map.blocks) corners(b);
+        for (auto &b:map.trunks) corners(b);
+        // Authored kerb, boardwalk and trail bends. Fill long, empty
+        // stretches where there are no natural corners to turn around.
+        for (auto &r:map.paths) {
+            add(r,1.87f);add({r.endX,r.endZ},1.87f);
+        }
+        for (int x=-84;x<=84;x+=6)
+            for (int z=-84;z<=84;z+=6) add({float(x),float(z)},2.9f);
+        vector<vector<Link>> adjacent(nodes.size());
+        for (uint16_t i=0;i<nodes.size();++i) {
+            const Node &a=nodes[i];
+            near(a.at,linkRange,[&](uint16_t j) {
+                if (j>=i) return;
+                const Node &b=nodes[j];
+                Sweep leg(a.at,b.at,padding);
+                if (leg.fixed(bits)) return;
+                const uint16_t mask=leg.crossings(bits);
+                const float dy=b.height-a.height;
+                const float cost=std::sqrt(square(b.at-a.at)+dy*dy);
+                adjacent[i].push_back({cost,j,mask});
+                adjacent[j].push_back({cost,i,mask});
+            });
+        }
+        for (size_t i=0;i<nodes.size();++i) {
+            nodes[i].start=uint32_t(links.size());
+            links.insert(links.end(),adjacent[i].begin(),adjacent[i].end());
+        }
+        nodes.shrink_to_fit();links.shrink_to_fit();
+    }
+    size_t bytes() const {
+        size_t used=sizeof(Graph)+sizeof(Node)*nodes.capacity()+sizeof(Link)*links.capacity();
+        for (auto &c:cells) used+=sizeof(uint16_t)*c.capacity();
+        return used;
+    }
+};
+const Graph &graph(WorldState bits) {
+    if (bits.district==1) {
+        static const Graph marsh({0x3fff,1});
+        return marsh;
+    }
+    static const Graph town({0x3fff,0});
+    return town;
+}
+
+// A long leg must not cut through a nest just because its two ends are
+// outside. A runner starting within an avoidance radius can still leave.
+struct Hazards {
+    struct Circle {Vec at;float r;};
+    array<Circle,firstScav-clients+1> data;
+    int count=0;
+    Hazards(const Game *game,Vec from,float buffer,bool avoidNests) {
+        if (!game) return;
+        int posts=0;
+        float nest=avoidNests?std::min(11.f,game->nestDistance(from))-.035f:0;
+        for (int id=clients;id<firstScav;++id) {
+            const auto &b=game->bots[id];
+            if (game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
+            else if (buffer>0 && b.post>=0 && b.post<4 && !(posts&(1<<b.post))) {
+                posts|=1<<b.post;
+                const float r=std::min(buffer,length(from-b.station))-.16f;
+                if (r>0) data[count++]={b.station,r};
+            }
+        }
+    }
+    bool crosses(Vec a,Vec b) const {
+        Vec d=b-a;
+        for (int i=0;i<count;++i) {
+            const auto &c=data[i];
+            Vec off=c.at-a;
+            if (std::abs(off.x)>std::abs(d.x)+c.r || std::abs(off.z)>std::abs(d.z)+c.r) continue;
+            float t=clamp((d.x*off.x+d.z*off.z)/std::max(1.e-8f,square(d)),0.f,1.f);
+            if(square(off-d*t)<c.r*c.r)return true;
+        }
+        return false;
+    }
+};
+} // namespace
+
+bool walkable(Vec a,Vec b,WorldState bits,float radius) {
+    if (!onMap(a) || !onMap(b)) return false;
+    const Sweep leg(a,b,radius);
+    return !leg.fixed(bits) && !leg.gates(bits);
+}
+
+void prepare(WorldState state) { (void)graph(state); }
+
+Stats stats(WorldState bits) {
+    auto &mesh=graph(bits);
+    return {mesh.nodes.size(),mesh.links.size()/2,mesh.bytes()};
+}
+
+static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazards &avoidances) {
+    out.clear();
+    if (!onMap(from) || !onMap(goal) || blocked(from,bits) || blocked(goal,bits)) return false;
+    // Plan around a closing gate immediately, unless already crossing it.
+    if (bits.moving())
+        for (int i=0;i<WorldState::gates;i++)
+            if (!open(bits,i) && bits.remaining(i) && !inside(from,world(bits).doors[i].shape(),padding))
+                bits.position(i,0);
+    if (avoidances.crosses(goal,goal)) return false;
+    // An agent can be pressed against a wall by the previous movement. It
+    // still has to clear its full footprint on the way back to the graph.
+    const float pad=blocked(from,bits,padding) || blocked(goal,bits,padding) ? .36f : padding;
+    auto straight=[&](Vec a,Vec b) {
+        return !avoidances.crosses(a,b) && walkable(a,b,bits,pad);
+    };
+    if (straight(from,goal)) {out.push_back(goal);return true;}
+    const Graph &mesh=graph(bits);
+
+    struct Record {float cost=1e10f;uint16_t parent=none;bool finish=false;};
+    struct Step {
+        float distance,estimate;
+        uint16_t id;
+        bool operator<(const Step &other) const {
+            if (estimate!=other.estimate) return estimate>other.estimate;
+            if (distance!=other.distance) return distance<other.distance;
+            return id>other.id;
+        }
+    };
+    vector<Record> state(mesh.nodes.size());
+    std::priority_queue<Step> queue;
+    bool reachable=false;
+    mesh.near(goal,linkRange,[&](uint16_t i){
+        if (straight(mesh.nodes[i].at,goal)) state[i].finish=reachable=true;
+    });
+    if (!reachable) return false;
+    mesh.near(from,linkRange,[&](uint16_t i){
+        const Vec p=mesh.nodes[i].at;
+        if (!straight(from,p)) return;
+        state[i].cost=length(p-from);
+        queue.push({state[i].cost,state[i].cost+length(p-goal),i});
+    });
+    while (!queue.empty()) {
+        auto top=queue.top();queue.pop();
+        const int i=top.id;
+        if (top.distance>state[i].cost) continue;
+        if (state[i].finish) {
+            // Pull the route taut in reverse, retaining only corners that
+            // cannot be skipped with the same clearance and hazard rules.
+            out.push_back(goal);
+            Vec last=mesh.nodes[i].at;
+            for (int n=state[i].parent;n!=none;n=state[n].parent) {
+                const Vec p=mesh.nodes[n].at;
+                if (!straight(p,out.back())) out.push_back(last);
+                last=p;
+            }
+            if (!straight(from,out.back())) out.push_back(last);
+            return true;
+        }
+        size_t end=size_t(i+1)<mesh.nodes.size() ? mesh.nodes[i+1].start : mesh.links.size();
+        for (size_t k=mesh.nodes[i].start;k<end;++k) {
+            const auto &link=mesh.links[k];
+            const float next=top.distance+link.cost;
+            Record &to=state[link.to];
+            if (next>=to.cost) continue;
+            Vec p=mesh.nodes[link.to].at;
+            if (link.doors && Sweep(mesh.nodes[i].at,p,padding).gates(bits,link.doors)) continue;
+            if (avoidances.crosses(mesh.nodes[i].at,p)) continue;
+            to.cost=next;
+            to.parent=uint16_t(i);
+            queue.push({next,next+length(p-goal),link.to});
+        }
+    }
+    return false;
+}
+bool path(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Game *avoid,float postMargin,bool avoidNests) {
+    return solve(from,goal,bits,out,Hazards(avoid,from,postMargin,avoidNests));
+}
+bool interrupted(Vec from,const vector<Vec> &route,WorldState bits,uint16_t &known) {
+    const uint16_t shutting=known & ~bits.doors;
+    known=bits.doors;
+    if (!shutting) return false;
+    // An unrelated gate across town doesn't invalidate every patrol.
+    for(auto p=route.rbegin();p!=route.rend();++p) {
+        if (Sweep(from,*p,.36f).crossings(bits)&shutting) return true;
+        from=*p;
+    }
+    return false;
+}
+
+Vec steer(Game &g,int id) {
+    auto &b=g.bots[id];
+    const auto &v=g.a[id];
+    auto &r=b.route;
+    const Vec here=v.pos;
+    const auto bits=g.bits;
+    // Don't read the target here. A last sighting, sound or scheduled patrol
+    // supplies b.goal. After losing contact this point stays put.
+    const float moved=square(r.goal-b.goal);
+    const bool changed=moved>.56f*.56f || (moved>.01f && square(here-r.goal)<1.f);
+    const bool stopped=g.time==r.last+1 && g.time!=r.yielded+1 && square(here-r.previous)<1.e-9f && !r.corners.empty() &&
+                       dist(here,r.corners.back())>.7f;
+    r.previous=here;
+    // Only a gate that blocked this goal can wake a waiting actor. Base
+    // that decision on body clearance, including on a partial reversal.
+    if (r.waiting & bits.doors)
+        for (int i=0;i<WorldState::gates;i++)
+            if ((r.waiting&(1<<i)) && open(bits,i) && !blocked(world(bits).doors[i],bits,padding)) {
+                r.corners.clear();
+                r.retry=0;
+                break;
+            }
+    const bool closed=interrupted(here,r.corners,bits,r.doors);
+    if (changed || closed || stopped || g.time-r.last>2) {
+        r.corners.clear();
+        r.retry=0;
+    }
+    r.last=g.time;
+    while (r.corners.size()>1 && dist(here,r.corners.back())<.026f) r.corners.pop_back();
+    if (r.corners.empty()) {
+        if (g.time<r.retry) return here;
+        r.goal=b.goal;
+        r.waiting=0;
+        Vec to=b.goal;
+        // Noise often originates in a wall, closed leaf, or cabinet. Stop
+        // on the near side without moving the evidence or opening the door.
+        if (blocked(to,bits)) {
+            r.waiting=Sweep(to,to,padding).crossings(bits);
+            const float yaw=std::atan2(here.x-to.x,to.z-here.z);
+            for(int k=0;k<24;k++) {
+                const float angle=yaw+(k%2?-1.f:1.f)*float((k%8+1)/2)*pi*.25f;
+                const Vec target=b.goal+front(angle)*(.69f+.43f*(k/8));
+                if (!blocked(target,bits,padding)) {to=target;break;}
+            }
+        }
+        const bool free=g.huntingRaiders(id) || g.time<b.clashUntil;
+        const bool beast=v.faction==2;
+        bool ok=path(here,to,bits,r.corners,free?nullptr:&g,beast?16.f:0.f,!beast);
+        if (!ok && !free && b.alert && !beast) ok=path(here,to,bits,r.corners);
+        if (!ok) {
+            // With both exits shut a pursuer walks to a real threshold.
+            // The normal breach delay, sound and chance to escape still apply.
+            const int src=room(here,bits),dest=room(to,bits);
+            if (b.alert && src!=dest && (src>=0 || dest>=0)) {
+                const int first=2*(src>=0?src:dest);
+                for(int j:{first,first+1}) if(blocked(world(bits).doors[j],bits,padding)) r.waiting|=1u<<j;
+                const auto &doors=world(bits).doors;
+                const int near=dist(here,doors[first])<dist(here,doors[first+1]) ? first:first+1;
+                for (int j:{near,near^1}) {
+                    if (open(bits,j)) continue;
+                    const float side=(j&1?1.f:-1.f)*(src>=0?-1.f:1.f);
+                    if (path(here,doors[j]+Vec{0,.96f*side},bits,r.corners)) break;
+                }
+            }
+            if (r.corners.empty()) {
+                // Abandon an impossible wander. A new local observation or an
+                // idle patrol roll will supply another point without a hot retry.
+                if (!b.alert && beast) b.goal=here;
+                r.retry=g.time+(bits.moving()?5:26)+id%6;
+                return here;
+            }
+        }
+    }
+    return r.corners.back();
+}
+
+// Only nearby, visible allies matter here. Route planning stays independent
+// of moving bodies. Pass on the right in a head-on encounter. Give a walker
+// already crossing a narrow threshold enough space to clear the opening.
+Vec pass(Game &g,int id,Vec step) {
+    const auto &v=g.a[id];
+    auto &b=g.bots[id];
+    const float gap=v.faction==2 ? 1.02f : .74f;
+    const float lead=.37f;
+    const float reach=gap+lead;
+    array<Vec,firstScav-clients> near;
+    array<int,firstScav-clients> ids;
+    int count=0;
+    for (int j=clients;j<firstScav;j++) {
+        const auto &q=g.a[j];
+        if (j==id || q.faction!=v.faction || q.hp<=0) continue;
+        const Vec d=q.pos-v.pos;
+        if (square(d)<reach*reach && walkable(v.pos,q.pos,g.bits,.05f)) {
+            ids[count]=j;
+            near[count++]=d;
+        }
+    }
+    if (!count) return step;
+    const float distance=length(step);
+    if (distance<.00001f) return step;
+    auto &r=b.route;
+    auto &waypoints=r.last==g.time ? r.corners : b.approach;
+    const float aheadDist=waypoints.empty() ? lead : std::min(lead,dist(v.pos,waypoints.back()));
+    auto conflict=[&](Vec forward) {
+        for (int j=0;j<count;++j) {
+            const Vec d=near[j];
+            float projection=forward.x*d.x+forward.z*d.z;
+            if (projection<=.0001f) continue;
+            if (square(d-forward*std::min(aheadDist,projection))<gap*gap) return j;
+        }
+        return -1;
+    };
+    const Vec ahead=step*(1/distance);
+    const int j=conflict(ahead);
+    if (j<0) return step;
+    const int other=ids[j];
+    if (r.passing<g.time-3) r.since=g.time;
+    r.passing=g.time;
+    // A stationary sentry may be standing on a mandatory corner. Price
+    // a single local obstruction into a fresh route, leaving the shared
+    // graph untouched. Keep all existing exclusions on the replacement.
+    const bool holding=g.a[other].speed<.1f && g.bots[other].route.passing<g.time-3;
+    if (g.time-r.since>(holding?14:id>other?45:92) &&
+        !waypoints.empty() && g.time>=r.bypassAt && g.time>=b.evadeUntil) {
+        const Vec centre=g.a[other].pos, goal=waypoints.front();
+        if (square(centre-goal)>reach*reach) {
+            r.bypassAt=g.time+51+id;
+            const bool free=g.huntingRaiders(id) || g.time<b.clashUntil || b.order==Bot::Order::Creep;
+            Hazards avoid(free?nullptr:&g,v.pos,v.faction==2 ? 16.f:0.f,v.faction!=2);
+            avoid.data[avoid.count++]={centre,clamp(dist(v.pos,centre)-.015f,.01f,gap+.21f)};
+            vector<Vec> detour;
+            if (solve(v.pos,goal,g.bits,detour,avoid)) {
+                waypoints.swap(detour);
+                r.yielded=g.time;
+                return {};
+            }
+        }
+    }
+    // Stop behind the first listener rather than orbiting a sound forever.
+    if (!(b.alert && b.target<0 && g.time>=b.evadeUntil && dist(v.pos,b.goal)<gap+1.f)) {
+        // Walk a tangent around the closest body. With a shared heading
+        // this favours the side we are already on, preventing left-right
+        // oscillation at a tight corner.
+        const float d=length(near[j]);
+        const Vec axis=d>.001f ? near[j]*(1/d) : ahead;
+        const Vec side{-axis.z,axis.x};
+        const float s=std::min(1.f,(gap+.025f)/std::max(d,.001f));
+        const float c=std::sqrt(1-s*s);
+        const float sign=(side.x*ahead.x+side.z*ahead.z)<-.075f?-1.f:1.f;
+        for (float turn:{sign,-sign}) {
+            const Vec dir=axis*c+side*(s*turn);
+            if (conflict(dir)>=0 || !walkable(v.pos,v.pos+dir*lead,g.bits)) continue;
+            if (!waypoints.empty() && !walkable(v.pos+dir*distance,waypoints.back(),g.bits)) continue;
+            return dir*distance;
+        }
+    }
+    b.route.yielded=g.time;
+    return {};
+}
+} // namespace dc::nav

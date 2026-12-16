@@ -31,6 +31,7 @@ if [ "${1:-}" = --tour ] && [ "${3:-}" = film ]; then
     case "${2:-}" in
         --investigate) film=investigation ;;
         --creatures) film=throughborn ;;
+        --undertide) film=undertide ;;
         --falls) film=falls ;;
         *) echo "Unknown film sequence $2" >&2; exit 2 ;;
     esac

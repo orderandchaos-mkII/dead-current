@@ -18,20 +18,23 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 
 ## Source material
 
-The [take index](Live/index.csv) names each sound, its sample count and three aligned source layers. Each of 45 sound designs has four variations. There are 180 reference mixes and 540 separate stems at 48 kHz, 24-bit PCM. For example, the [road footstep](Live/boots-road-walk/1/boots-road-walk-1.wav) combines [boot](Live/boots-road-walk/1/1-boot.wav), [ground](Live/boots-road-walk/1/2-ground.wav) and [fabric](Live/boots-road-walk/1/3-fabric.wav). Adding the layers at unity reproduces the dry reference within 0.00000024 in the audited export.
+The [take index](Live/index.csv) names each sound, its sample count and three aligned source layers. Each of 67 sound designs has four variations. There are 268 reference mixes and 804 separate stems at 48 kHz, 24-bit PCM. For example, the [road footstep](Live/boots-road-walk/1/boots-road-walk-1.wav) combines [boot](Live/boots-road-walk/1/1-boot.wav), [ground](Live/boots-road-walk/1/2-ground.wav) and [fabric](Live/boots-road-walk/1/3-fabric.wav). Adding the layers at unity reproduces the dry reference within 0.00000024 in the audited export.
 
 | Family | Dry takes | Source |
 |---|---:|---|
 | Five surfaces × five movements | 100 | [Footsteps](../../src/footsteps.cpp) |
 | Four frame voices | 16 | [Pulses](../../src/pulses.cpp) |
 | Four Hollows × presence, warning and stride | 48 | [Voices](../../src/voices.cpp) and [textures](../../src/textures.cpp) |
-| Pack sway, latch, breathing and thunder | 16 | [Textures](../../src/textures.cpp) and [weather](../../src/weather.cpp) |
+| Pack sway, latch, breathing, rummaging and thunder | 20 | [Textures](../../src/textures.cpp) and [weather](../../src/weather.cpp) |
+| Four Hollow challenges, listening calls, releases and Rasp landing | 52 | [Creature sounds](../../src/voices.cpp) |
+| Choir and five stages of the Undertide attack | 24 | [Hauntings](../../src/voices.cpp) |
+| Pain and fracture responses | 8 | [Grunts](../../src/voices.cpp) |
 
-The separate [impact library](../../src/impacts_audio.cpp) provides 42 additional variations. [Impact playback](../../src/impact_mix.cpp) reads short-lived world events and moving projectiles. Those effects, rain, proximity chat, reflections and reverb are mixed at runtime. The dry files stay reusable across different rooms.
+The separate [impact library](../../src/impacts_audio.cpp) provides 45 additional variations. [Impact playback](../../src/impact_mix.cpp) reads short-lived world events and moving projectiles. Those effects, rain, proximity chat, reflections and reverb are mixed at runtime. The dry files stay reusable across different rooms.
 
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 12,385,116 bytes of signed PCM and metadata. The shared float samples use 24,768,768 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 17,655,228 bytes of signed PCM and metadata. The shared float samples use 35,308,288 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback. The much larger Live folder stays out of the Mac app.
 
 The following are developer checks. They run from the project root.
 
@@ -43,6 +46,8 @@ cmake --build build --target sound-bank field-audio impacts-audio-tests
 ctest --test-dir build -R 'audio|acoustics|wave|footsteps|pulses|voices|weather' --output-on-failure
 ```
 
-Optional custom mixes use the reference filename directly in `assets/audio/`. The importer accepts mono or stereo WAV between 32 and 96 kHz and converts to mono at 48 kHz. Keep each warning exactly aligned to its telegraph. Rasp uses 31,200 samples, Venin 40,800, Halo 57,600 and Canker 50,400. Run `./build/dc-audio --check assets/audio` on a replacement set before packaging. Invalid files leave the original sound intact.
+Optional custom mixes use the reference filename directly in `assets/audio/`. The importer accepts mono or stereo WAV between 32 and 96 kHz and converts to mono at 48 kHz. Keep each warning exactly aligned to its telegraph. Rasp uses 21,600 samples, Venin 28,800, Halo 39,200 and Canker 34,400. The Undertide lash has 38,400. Run `./build/dc-audio --check assets/audio` on a replacement set before packaging. Invalid files leave the original sound intact.
+
+[Dialogue production](../../VOICES.md) has its own private audition deck and Opus bank. Live room processing applies gear, distance and wall returns to dry recordings. Outside listeners and the person inside the Undertide hear two different mixes of the same cry.
 
 The [Live 12 file guide](https://www.ableton.com/en/live-manual/12/managing-files-and-sets/) describes importing PCM files. The game has no dependency on Live. The [engineering notes](../../RESEARCH.md) cover the binaural approximation, room returns, listening tests and hardware limits.

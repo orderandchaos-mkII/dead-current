@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < blocks; i++) {
         int t = i % 400;
         const int section = i / 400;
-        uint16_t bits = section == 0 ? 0 : 0x3fff;
+        WorldState bits{uint16_t(section == 0 ? 0 : 0x3fff)};
         listener.yaw = section == 2 ? pi : 0;
         if (plates) {
             // Wearer, nearby actor on the left, then another on the right.
@@ -91,6 +91,7 @@ int main(int argc, char **argv) {
             if (section <= 2 && t >= 32 && t < 340 && (t - 32) % 68 == 0) {
                 mixer.sound({{5, 50}, 1, Sound::Step, 1, Metal, 16, 0}, listener, 0, bits);
             }
+            if (section==1) bits.position(1,std::max(0,WorldState::travel-t*60/100));
             if (i == 400)
                 mixer.sound({doors[1], .7f, Sound::Door, -1, Metal, 0, 0}, listener, 0, bits);
             if ((section == 3 || section == 4) && t >= 28 && t < 350 && (t - 28) % 48 == 0) {

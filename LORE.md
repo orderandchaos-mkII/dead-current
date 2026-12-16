@@ -176,6 +176,8 @@ The **Hollow** has six legs, a ring of eyes and a clear view through the teeth. 
 
 The **Choir** comes off the wire at Relay 09 in a single body. Six mouths hold a note. The seventh waits for somebody in the room to join in. Down in the channels **the Undertide** answers a heavy step with rings on the water. The rings run inwards.
 
+The night crew hauled a man out of the reeds at 02:10. He had both boots on and the laces had been stripped clean through the eyelets. He said the thing had let him go. The ferryman wrote that down and handed him the pencil. Underneath, in a hand that went straight through the carbon, he added *It spat me out to make room.*
+
 Hesh has a strip of film from the first inquiry. A huge dark shape crosses the sky over the other Kestrel. At normal speed the Horrors appear to be pouring through the Rip to get at us. Run the film one frame at a time and you can see every one of them look over its shoulder.
 
 ## The last minute

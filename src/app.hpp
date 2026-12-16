@@ -6,7 +6,7 @@
 #include "settings.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster };
+enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -24,7 +24,7 @@ struct App {
     float message = 0, elapsed = 0, fps = 0, p95 = 0;
     double debt = 0;
     vector<float> timings;
-    explicit App(unsigned seed,const string &assets={}) : game(seed),audio(assets) {}
+    explicit App(unsigned seed,const string &assets={}) : game(seed),audio(assets) {game.cast=audio.mixer.cast;}
     InventoryInput inv{};
     array<uint16_t,Kite-Shell+1> listingCopy{};
     array<uint16_t,Count> listingStack{};
@@ -83,9 +83,12 @@ struct App {
     void draw();
     void base();
     Page returnTo=Base;
-    int casting=0,sounding=-1;
+    int casting=0,sounding=-1,previewLane=0;
+    array<array<int,dialogue::slots>,raiderCount> choice{};
+    const dialogue::Reading *selectedLine(int role,int tone) const;
+    void cycleLine(int role,int tone,int step,bool group=false);
     float soundedAt=0;
-    bool speaking=false;
+    bool speaking=false, logVoices=false;
     Vec pointer{};
     int quadrant=-1, voiceRest=0;
     int character() {return alive ? me().raider() : user().raider;}
@@ -121,5 +124,7 @@ struct App {
     void backToFile();
     void turnLeaf(int delta);
     void footer();
+    void debrief();
+    float injuryHud();
 };
 } // namespace dc

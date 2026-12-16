@@ -25,7 +25,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Five contract re
 
 An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC13` for raider selection, search experience and individual fitted frames. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC14` for raider selection, search experience, fitted frames and the charge type in each copy. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
 
 ## Controls
 
@@ -38,7 +38,8 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | B, wheel while aiming, − / = | Switch sights, adjust magnification |
 | 1 / 2 / 3 | Holster, sling, back |
 | 4–9, 0 | Use one bound supply. Hover over a pocket or rig supply and press a number to bind it. |
-| R, L, G | Reload, toggle a mounted light, toggle night vision |
+| R, Shift + R | Refill the active frame or swap charge type using accessible reserves |
+| L, G | Toggle a mounted light or night vision |
 | F, Tab, X | Interact, inventory, field health |
 | E while searching | Cycle containers in reach |
 | Ctrl + click, Alt + click | Quick-transfer, equip or fit |
@@ -53,7 +54,11 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
-[All 53 items](LOOT.md) have assigned footprints and weights. Twenty-one stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+[All 61 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+
+The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-channel/#gear) or see [the six profiles](LOOT.md#frame-energy).
+
+Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a heavy bleed changes your stride. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
 
 ## Districts and contracts
 
@@ -82,7 +87,7 @@ This is a private playtest protocol. There is no account service, persistent exc
 
 ## Build and test
 
-This is a native C++17 game using SDL3 3.2+, OpenGL 3.3 core on Linux, FreeType, zlib, ENet and Opus. It ships Inter and Overpass Mono. The local Mac app uses the workstation’s Homebrew libraries and an ad hoc signature. Rebuild it with `cmake --build build --target mac-app`. All runtime resources are checked before signing. The [launcher](Play%20Dead%20Current.command) also runs the local binary.
+This is a native C++17 game using SDL3 3.2+, OpenGL 3.3 core on Linux, FreeType, zlib, ENet and Opus. It ships Inter and Overpass Mono. The local Mac app uses the workstation’s Homebrew libraries and an ad hoc signature. Rebuild it with `cmake --build build --target mac-app`. Launch `open "$PWD/build/Dead Current.app"` from the project root. Packaging checks for the native OpenGL executable, verifies the resources and signature, and tests the dialogue bank with a clean launch environment. Keep the optional ANGLE capture tools separate. The [launcher](Play%20Dead%20Current.command) also runs the local binary.
 
 On Linux, use a fresh build folder. The Debian-family packages below depend on distribution availability. See the [SDL Linux build guide](https://wiki.libsdl.org/SDL3/README-linux) if SDL3 is unavailable.
 
@@ -105,7 +110,7 @@ Use `--high` for the larger scene buffer or `--no-flash` to disable lightning fl
 
 ## Stash artwork
 
-The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) supplies 53 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) supplies 61 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"
@@ -120,4 +125,5 @@ cmake --build build --target dead-current
 - [Engineering notes, measurements and limits](RESEARCH.md)
 - [Blender projects, mesh checks and prop workflow](MODELS.md)
 - [Sound bank, stereo comparisons and source layers](art/audio/README.md)
+- [Character voices, private review and recording selections](VOICES.md)
 - [Native rendering gallery](captures/README.md)

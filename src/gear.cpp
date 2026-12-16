@@ -17,8 +17,30 @@ const char *explain(Problem error) {
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
 }
+PulseProfile Kit::pulse() const {
+    // Profiles belong to the charge. The frame contributes its own field
+    // strength. The two optic sockets have no effect on the flight itself.
+    PulseProfile p;
+    switch (ammo()) {
+    case LumenShard:   p={30,96,.28f};break;
+    case LumenCinder:  p={38,71,.39f};break;
+    case VesperRibbon: p={20,84,.32f};break;
+    case VesperLace:   p={17,111,.25f};break;
+    case KiteSpark:    p={17,65,.42f};break;
+    case KiteWisp:     p={14,93,.29f};break;
+    default: return p;
+    }
+    if(frame==Lumen) {p.power+=4;p.range*=1.125f;}
+    if(frame==Vesper) p.power+=2;
+    if(has(Surge)){p.power+=10;p.range*=1.14f;}
+    if(has(Hush)){p.power-=5;p.range*=.89f;}
+    if(has(Flux))p.range*=.93f;
+    if(has(Echo)){p.power+=5;p.range*=1.08f;}
+    return p;
+}
 bool Kit::valid() const {
-    if ((frame != None && !isFrame(frame)) || charge>capacity())
+    if ((frame != None && !isFrame(frame)) || charge>capacity() ||
+        (payload!=None && payload!=rareAmmo(frame)))
         return false;
     for (int i = 0; i < partCount; i++) {
         auto k = parts[i];
@@ -30,7 +52,7 @@ bool Kit::valid() const {
            !(has(Flux) && has(Hush)) && (!has(Glass) || parts[0] != None);
 }
 float Kit::extraWeight() const {
-    float kg=isFrame(frame) ? charge*items[ammoFor(frame)].kg : 0;
+    float kg=isFrame(frame) ? charge*items[ammo()].kg : 0;
     for (Item part:parts) if (isItem(part)) kg+=items[part].kg;
     return kg;
 }
@@ -91,7 +113,7 @@ bool Loadout::valid() const {
 }
 template <class F> static void visitItems(const Loadout &l, F visit) {
     for(int i=0;i<cellCount;++i) if(l.cells[i]!=None) visit(l.cells[i],l.units(i));
-    for(const auto &arm:l.arms) if(arm.charge && isFrame(arm.frame)) visit(ammoFor(arm.frame),arm.charge);
+    for(const auto &arm:l.arms) if(arm.charge && isFrame(arm.frame)) visit(arm.ammo(),arm.charge);
     for (int i = 0; i < WearCount; i++)
         if (l.wear(i) != None) visit(l.wear(i),1);
     for (int i = 0; i <= chestMount; i++) {
@@ -559,7 +581,7 @@ bool Game::transfer(int id, Command c, bool preview) {
     }
     for(auto &arm:next.arms) if(arm.charge>arm.capacity()) {
         int n=arm.charge-arm.capacity();
-        Item fuel=ammoFor(arm.frame);
+        Item fuel=arm.ammo();
         if((external || ground) ? !store.add(fuel,n) : next.addStack(fuel,n)!=n)
             return fail(Problem::NoRoom);
         arm.charge=uint8_t(arm.capacity());
@@ -594,10 +616,10 @@ bool Game::transfer(int id, Command c, bool preview) {
     // its first charge. Re-equipping a saved build preserves even zero.
     if (!raid && from.place==P::Store && to.place==P::Wear && isFrame(k) && movingKit.frame==None) {
         auto &arm=next.arms[to.index];
-        const Item fuel=ammoFor(k);
+        const Item fuel=store[ammoFor(k)] ? ammoFor(k) : rareAmmo(k);
         const float room=std::max(0.f,maxLoad+.0001f-next.weight());
         int n=std::min({int(store[fuel]),arm.capacity(),int(room/items[fuel].kg)});
-        if (n && store.pullStack(fuel,n)) arm.charge=uint8_t(n);
+        if (n && store.pullStack(fuel,n)) {arm.choose(fuel);arm.charge=uint8_t(n);}
     }
     if (!packs.valid(next) || !stock.valid(store)) return fail(Problem::Incompatible);
     if (next.weight() > maxLoad + .0001f)

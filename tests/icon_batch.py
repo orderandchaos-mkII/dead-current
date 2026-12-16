@@ -34,7 +34,7 @@ def plan(*args):
     status=next(line for line in text.splitlines() if line.startswith('Render '))
     count,_,names=status.partition('plates')
     keys=names.strip().split(', ') if names.strip() else []
-    assert count==f'Render {len(keys)} of 74 ',status
+    assert count==f'Render {len(keys)} of 82 ',status
     return keys
 
 def snapshot(directory):
@@ -86,10 +86,10 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1],compress=True)
     preview=temp/'preview'
     command('--cache',preview,'--no-pack','--items','Patch','Torch')
     assert set(snapshot(preview))=={cat.filename(k) for k in TORCH+['Patch']}
-    print('Verified one edited source, four rerenders, 70 untouched plates, restoration and isolated previews')
+    print('Verified one edited source, four rerenders, 78 untouched plates, restoration and isolated previews')
 
 def check(temp,args):
-    assert LIBRARY.is_file() and len(cat.ITEMS)==53 and len(cat.job_keys())==74
+    assert LIBRARY.is_file() and len(cat.ITEMS)==61 and len(cat.job_keys())==82
     catalogue(args.exporter,temp)
     assert 'Groups' in command('--list')
     assert plan('--all')==cat.job_keys()
@@ -98,7 +98,7 @@ def check(temp,args):
     assert plan('--items','glow stick,Patch','2')==['Patch','Glowstick']
     assert plan('--items','Glass')==['Glass','Lumen.Oracle.Glass','Lumen.Prism.Glass','Vesper.Prism.Glass']
     assert len(plan('--items','Torch','Lumen'))==15
-    assert len(plan('--group','medical','ammo'))==9
+    assert len(plan('--group','medical','ammo'))==12
     assert len(plan('--group','weapons,mods'))==35
     assert plan('--group','packs')==['Satchel','Courier','Survey','Hauler','Webbing']
     assert 'Unknown inventory item' in command('--dry-run','--items','missing',ok=False)

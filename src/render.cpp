@@ -1,5 +1,7 @@
 #include "render.hpp"
+#include "gates.hpp"
 #include "human-pose.hpp"
+#include "undertide-fx.hpp"
 #include "spatter.hpp"
 #include "ferry.hpp"
 #include "encounter-fx.hpp"
@@ -82,6 +84,7 @@ void Renderer::init(const string &dir) {
     glUseProgram(film);
     filmSettings = glGetUniformLocation(film, "settings");
     filmNight = glGetUniformLocation(film, "blackout");
+    filmWound = glGetUniformLocation(film,"wound");
     printStyle = glGetUniformLocation(film, "printStyle");
     glUniform1i(glGetUniformLocation(film, "dust"), 1);
     program = shaders(read("scene.vert"), read("paint.glsl")+"\n"+read("scene.frag"));
@@ -170,6 +173,27 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
     glUniform1i(uniform("spatter"),6);
+    // Six repeatable, inked relief maps. Independent mips keep fine seams
+    // stable in distant views. RGB stores value, lost paint and dampness.
+    glActiveTexture(GL_TEXTURE0+7);
+    glGenTextures(1,&wallMap);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,wallMap);
+    glUniform1i(uniform("wallInk"),7);
+    {
+        constexpr int edge=384,layers=6;
+        vector<uint8_t> pixels(edge*edge*layers*3);
+        auto f=gzopen((dir+"walls.bin.gz").c_str(),"rb");
+        if (!f) assetError("Missing wall ink");
+        int count=gzread(f,pixels.data(),int(pixels.size()));
+        const bool valid=count==int(pixels.size()) && gzgetc(f)==-1 && gzeof(f);
+        if (gzclose(f)!=Z_OK || !valid) assetError("Invalid wall ink");
+        glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,edge,edge,layers,0,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+    }
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
     glUniform1i(uniform("lodgeSignal"),4);
     glActiveTexture(GL_TEXTURE4);
     glBindTexture(GL_TEXTURE_2D,textures[0]); // Valid placeholder until first arrival at the lodge.
@@ -308,12 +332,32 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &p = g.p[id];
     const auto &player = g.a[id];
     Vec q = v.menu ? Vec{0, 76} : player.view();
+    const bool held=!v.menu && g.haunt.holds(id);
+    if (!v.menu && !held) {
+        Vec aim=shooterAngles(g.p[id],g.time);
+        v.yaw+=aim.x;
+        v.pitch+=aim.z;
+    }
+    const int heldAge=g.haunt.heldTicks(g.time);
+    if (held) {
+        float f=Haunting::curve(heldAge/14.f)*(1-Haunting::curve((heldAge-Haunting::spit-13)/23.f));
+        const auto towards=g.haunt.direction();
+        v.yaw+=std::remainder(std::atan2(-towards.x,towards.z)-v.yaw,2*pi)*f;
+        v.pitch+=(.073f-v.pitch)*f;
+        v.ads=v.flash=v.flare=0;
+    }
     if (v.menu) {
         v.yaw = -.23f;
         v.pitch = .13f;
         v.ads = v.flash = v.flare = 0;
     }
-    float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + std::sin(v.bob * 2) * .026f * (player.speed > 0);
+    float lurch=0;
+    if(!v.menu && !held && player.limp && player.speed>.04f && !player.jump && player.pose!=2) {
+        const float phase=player.stride*(2*pi/64.f);
+        float left=HumanPose::load(player.limp),right=HumanPose::load(player.limp>>2);
+        lurch=.017f*(left+right)*std::sin(phase*2)+.031f*(left-right)*std::cos(phase);
+    }
+    float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + lurch + std::sin(v.bob * 2) * .026f * (player.speed > 0);
     const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
     int here = shelterRoom(q, g.bits);
     float t = v.time;
@@ -382,6 +426,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         ls[1] = 3.14f;
         ls[2] = choir.z - .94f;
         ls[3] = .72f + (v.lightning ? .20f * std::sin(g.time * .081f) : 0.f);
+    }
+    int tideAge=g.time-g.haunt.breachAt;
+    if (!v.menu && tideAge>=0 && tideAge<Haunting::end && dist(q,g.haunt.breach)<28) {
+        Vec centre=g.haunt.shell(tideAge);
+        ls[12]=centre.x;ls[13]=elevation(centre,g.bits)+.76f;ls[14]=centre.z;
+        ls[15]=(.71f+.17f*std::sin(tideAge*.087f))*(tideAge<180?-1.f:1.f);
     }
     glUniform4fv(u.lights, 4, ls);
     // Limit the fragment work to the nearest two visible portable sources.
@@ -476,32 +526,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     bind(stream);
     if (g.bits.district == 1) ferryDrips(*this,q,g.time*tick,v.quality);
-    for (int j = 0; j < int(doors.size()); j++)
-        if (!open(g.bits, j)) {
-            auto b = doors[j];
-            if (dist(q,b)>83) continue;
-            const bool timber=world(g.bits).rooms[b.room].name==string("Tithe barn");
-            box(b.x, 0, b.z, 3.2f, 2.9f, .18f, ink);
-            for (float side : {-1.f,1.f}) {
-                float x=b.x+side*.804f;
-                box(x,.046f,b.z,1.56f,2.799f,.214f,timber?rust:steel,timber?3:13);
-                box(x, .082f, b.z, 1.57f, .264f, .231f, ink);
-                box(x, 2.05f, b.z, 1.57f, .12f, .234f, timber?gray:rust);
-                box(b.x+side*.158f,1.08f,b.z,.125f,.697f,.249f,ink);
-                box(b.x+side*.158f,1.205f,b.z,.054f,.428f,.32f,gold,1);
-                for(float h:{.45f,2.49f})
-                    box(x+side*.681f,h,b.z,.186f,.251f,.259f,ink);
-                if (timber) {
-                    for(float z:{b.z-.133f,b.z+.133f})
-                        beam({x-side*.66f,.29f,z},{x+side*.66f,2.68f,z},.066f,ink);
-                } else {
-                    box(x,1.524f,b.z,.83f,.368f,.237f,ink);
-                    for(int k=0;k<4;++k)
-                        box(x,1.55f+k*.088f,b.z,.759f,.036f,.261f,steel);
-                    box(x,2.432f,b.z,.508f,.089f,.236f,b.room==0?pink:orange,1);
-                }
-            }
-        }
+    for (int j=0;j<int(doors.size());++j) gateLeaves(*this,g.bits,j,q);
     if (!v.menu) {
         for (auto &s : g.beacons)
             if (s.until > g.time && (s.kind == Flare || s.kind == Glowstick))
@@ -563,7 +588,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             const auto &a = g.a[j];
             if (j == id || a.hp <= 0) continue;
             Vec d = a.pos - q;
-            if (d.x*d.x+d.z*d.z > 70.f*70.f) continue;
+            // Distant actors use their low-detail silhouette, including
+            // across the full length of an open causeway.
             float f = sy * d.x - cy * d.z;
             float radius = a.faction == 2 ? 2.9f : 1.8f;
             if (std::abs(sp)<.7f && (f < -radius - 2.f ||
@@ -578,7 +604,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                                   {a.pos.x,base+a.jump,a.pos.z}))continue;
             }
             const size_t start=data.size();
-            actor(a,g.time*tick,q,&g.bits);
+            if (g.haunt.holds(j)) {
+                float tilt=Haunting::curve(heldAge/float(Haunting::draw))*
+                           (1-Haunting::curve((heldAge-Haunting::spit)/float(Haunting::flight)));
+                human(a,g.time*tick,q,tilt);
+            } else actor(a,g.time*tick,q,&g.bits);
             if (a.faction==2 && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
         }
@@ -619,6 +649,18 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                          .18f + age * .69f, Color{.45f,.064f,.033f} * ((1 - age) * f));
                 }
         }
+    if (!v.menu && tideAge>=0 && tideAge<Haunting::end) {
+        const bool closing=g.haunt.leap && tideAge>Haunting::retreat-49;
+        const float age=closing ? (Haunting::end-tideAge)/28.f : tideAge*tick;
+        const float open=Haunting::curve((age-.13f)/2.38f)*(1-Haunting::curve((age-3.71f)/1.58f));
+        const auto at=closing ? g.haunt.shell(tideAge) : g.haunt.breach;
+        if (open>.06f && dist(q,at)<31.f) for (int j=0;j<(v.quality?14:7);++j) {
+            const float u=std::fmod(age*.78f+.62f*j,1.f);
+            const Vec p=at+front(j*2.39f+age*.83f)*(open*2.38f);
+            const auto tint=j%2 ? Color{.052f,.493f,.475f} : Color{.67f,.04f,.24f};
+            haze(p.x,elevation(p,g.bits)+.16f+u*.98f,p.z,.69f+u*.78f,tint*(open*.55f*(1-u)));
+        }
+    }
     encounters.halos(haze);
     if(!v.menu)marks.halos(*this,q,v.yaw,g.bits,v.quality);
     if(!g.bits.district&&q.x<-3.4f&&q.x>-13&&q.z<-5.8f&&q.z>-13){
@@ -677,6 +719,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 }
             }
         }
+        if (tideAge>144 && tideAge<Haunting::end)
+            shadow(g.haunt.shell(tideAge),0,2.28f,2.07f,.73f);
         int elapsed=g.time-g.haunt.choirAt;
         if(elapsed>=0&&elapsed<600)
             shadow(Haunting::choir(world(g.bits).rooms[0]),0,1.42f,1.1f,.71f);
@@ -701,17 +745,29 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glClear(GL_DEPTH_BUFFER_BIT);
         glUniform1i(u.mode, 2);
         glUniform2f(u.lens, 1.28f * height / width, 1.28f);
+        if (held) {
+            if (heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge));
+        } else {
 #ifdef DC_STILLS
-        if(v.quality!=3)
+            if(v.quality!=3)
 #endif
-            device(p,v);
+                device(p,v);
+        }
         flush();
     }
     glDisable(GL_DEPTH_TEST);
     glViewport(0, 0, w, h);
-    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&!p.vision?1.f:0.f,false);
+    V3 wound{};
+    if(!held && !v.menu) {
+        const int heavy=p.health.wounds(Bleed::Heavy), light=p.health.wounds(Bleed::Light);
+        const float beat=std::max(0.f,std::cos(g.time*(heavy?.20944f:.10472f)));
+        wound.x=std::min(1.f,v.hurt);
+        wound.y=std::min(.52f,(heavy?.26f+.05f*heavy:light?.11f:0.f)*(.83f+.50f*beat*beat*beat));
+        wound.z=float((p.hitTick+17*int(p.lastZone))%193);
+    }
+    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&!p.vision?1.f:0.f,false,wound);
 }
-void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview) {
+void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury) {
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glUseProgram(film);
     glActiveTexture(GL_TEXTURE1);
@@ -723,6 +779,7 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
     if(bloom)glGenerateMipmap(GL_TEXTURE_2D);
     glUniform4f(filmSettings,float(width),float(height),time,float(quality));
     glUniform1f(filmNight,blackout);
+    glUniform3f(filmWound,injury.x,injury.y,injury.z);
     glUniform4f(printStyle,float(outline),preview?1.f:0.f,float(w)/width,float(h)/height);
     draw(0,3);
 }

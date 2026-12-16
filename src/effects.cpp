@@ -5,6 +5,43 @@ bool Renderer::hasBody(int index) const {
     return index >= 0 && std::any_of(fallen.begin(),fallen.end(),[&](const Fallen &f){return f.index == index;});
 }
 
+// A later pulse can nudge a fallen limb. This is local presentation only.
+// The trace ends at the original surface or actor, and the corpse does
+// not intercept the shot, produce hit confirmations or move the loot.
+void Renderer::touchFallen(const Strike &s,WorldState bits) {
+    if(!s.strength) return;
+    float nearest=1.001f;
+    int joint=-1;
+    Fallen *hit=nullptr;
+    const Vec d=s.to-s.from;
+    const float length=std::max(1.e-6f,d.x*d.x+d.z*d.z);
+    for(auto &f:fallen) {
+        if(f.index==-2 || s.frame<=f.frame || s.frame<=f.lastImpact) continue;
+        const Vec offset=f.origin-s.from;
+        const float t=clamp((offset.x*d.x+offset.z*d.z)/length,0.f,1.f);
+        if(dist(s.from+d*t,f.origin)>4.3f) continue;
+        const int i=f.beast?f.beast->touched(s,nearest):f.pose.touched(s,nearest);
+        if(i>=0) { joint=i;hit=&f; }
+    }
+    if(!hit) return;
+    auto &f=*hit;
+    f.lastImpact=s.frame;
+    const float rise=s.h-s.y+4*s.lift*(1-2*nearest);
+    const Vec pos=s.from+d*nearest;
+    const float scale=s.strength*(.71f/32)/std::max(.001f,std::hypot(d.len(),rise));
+    Ragdoll::Point v{d.x*scale,std::min(0.f,rise*scale),d.z*scale};
+    // Fade outward impulses with the distance of the torso from its
+    // searchable bag. Inward contacts can still fold a limb back.
+    const auto center=f.beast?f.beast->frame().center:f.pose.center();
+    const Vec drift=Vec{center.x,center.z}-f.origin;
+    if(drift.x*v.x+drift.z*v.z>0) v=v*clamp((1.69f-drift.len())*1.8f,0.f,1.f);
+    if(std::abs(v.x)+std::abs(v.y)+std::abs(v.z)>.025f) {
+        if(f.beast) f.beast->jolt(joint,v);
+        else f.pose.jolt(joint,v);
+    }
+    marks.blood({pos.x,s.height(nearest)-elevation(pos,bits),pos.z},d,false,bits,s.seed,
+                f.beast?1+f.beast->variant():0);
+}
 void Renderer::updateEffects(const Game &g, float dt, int id) {
     if (fxRound != g.round || fxArea != g.bits.district || g.time < fxTick) {
         fallen = {};
@@ -32,7 +69,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
         if (f.beast) f.beast->advance(dt,g.bits);
         else f.pose.advance(dt,g.bits);
     }
-    auto start = [&](int index,const Actor &a,Vec direction,unsigned seed,int when,bool old,int actor) {
+    auto start = [&](int index,const Actor &a,Vec direction,unsigned seed,int when,bool old,int actor,FallImpulse impulse) {
         Fallen *slot=nullptr;
         float far = old ? dist(a.pos,listener)+2 : -1;
         for (auto &f : fallen) {
@@ -61,23 +98,25 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
         };
         if (a.faction == 2) {
             f.beast=std::make_shared<HollowRagdoll>();
-            f.beast->start(a,direction,seed,g.bits,old ? float(seed % 360)*tick : when*tick);
+            f.beast->start(a,direction,seed,g.bits,old ? float(seed % 360)*tick : when*tick,impulse);
             simulate(*f.beast);
         } else {
-            f.pose.start(a,direction,seed,g.bits,std::max(0,when),actor,&motions);
+            f.pose.start(a,direction,seed,g.bits,std::max(0,when),actor,&motions,impulse);
             simulate(f.pose);
         }
     };
     for (const Strike &s : g.effects) {
         if (s.round != g.round || !s.valid()) continue;
         if (s.kind == Fx::Fall || s.kind == Fx::Blood) {
-            Vec force = s.to-s.from;
+            Vec force=s.impulse.active()?s.impulse.velocity():s.to-s.from;
             if (force.len() > .001f) force = force * (1/force.len());
             const Actor &subject=s.kind==Fx::Fall?s.body:g.a[s.owner];
-            marks.blood({s.to.x,s.h,s.to.z},force,s.kind==Fx::Fall,g.bits,s.seed,
+            const Vec impact=s.to+s.impulse.offset();
+            marks.blood({impact.x,s.h,impact.z},force,s.kind==Fx::Fall,g.bits,s.seed,
                         subject.faction==2 ? 1+int(dc::hollow(subject)) : 0);
-            if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false,s.owner);
+            if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false,s.owner,s.impulse);
         } else {
+            touchFallen(s,g.bits);
             Vec origin = s.from;
             float height=s.y;
             if (s.owner==id) {
@@ -88,7 +127,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
                 height-=n*.74f;
             }
             marks.trace({origin.x,height,origin.z},{s.to.x,s.h,s.to.z},
-                        {s.normal.x,s.ny,s.normal.z},s.kind==Fx::Surface,s.kind==Fx::Contact,s.seed);
+                        {s.normal.x,s.ny,s.normal.z},s.kind==Fx::Surface,s.kind==Fx::Contact,s.seed,s.lift,g.bits);
         }
     }
     if (g.a[id].hp <= 0) return;
@@ -111,7 +150,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     a.pose=2;
     a.faction=kind>=9 ? 2 : kind<=4 ? scavFaction : kind==5 ? 0 : 1;
     a.look=uint8_t((kind>=9 ? kind-9 : kind<=4 ? kind-1 : kind>=6 ? kind-6 : 0)<<4);
-    start(nearest,a,{},unsigned(nearest+345),-1,true,-1);
+    start(nearest,a,{},unsigned(nearest+345),-1,true,-1,{});
 }
 
 void Renderer::drawFallen(Vec q) {

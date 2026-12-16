@@ -11,7 +11,8 @@ import bpy
 library = Path(__file__).resolve().parents[2]/'captures/local'
 clips = library / 'clips'
 clips.mkdir(parents=True, exist_ok=True)
-name, seconds = (('throughborn', 30) if '--creatures' in sys.argv else
+name, seconds = (('undertide', 16) if '--undertide' in sys.argv else
+                 ('throughborn', 30) if '--creatures' in sys.argv else
                  ('falls', 24) if '--falls' in sys.argv else ('investigation', 10))
 root = library / 'sequences' / name
 frames = [root / f'{name}-{i}.png' for i in range(1000, 1000 + 30*seconds)]

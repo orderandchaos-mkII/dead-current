@@ -18,7 +18,7 @@ void App::triage() {
     if (button(end-177,17,177,"X   RESUME RAID",true,42)) {show(Raid);return;}
     const float imageWidth=308, rowX=x+332, supplies=end-std::min(358.f,span*.317f);
     const float width=supplies-rowX-24;
-    ui.text(x,98,"01    /    WIRE RUNNER",15,mint);
+    ui.text(x,98,string("01    /    ")+dialogue::names[character()],15,mint);
     ui.text(rowX,98,"02    /    BODY REGION",15,mint);
     ui.text(supplies,98,"03    /    TREATMENT",15,mint);
     ui.rect(x,128,imageWidth,462,ink);
@@ -38,7 +38,7 @@ void App::triage() {
         }
         bool active=focusZone==z, heavy=h.bleed[i]==Bleed::Heavy, light=h.bleed[i]==Bleed::Light;
         bool damaged=h.hp[i]<zoneMax[i];
-        Color tone=heavy ? orange : light ? gold : damaged ? white : mint;
+        Color tone=h.fractured(z) ? pink : heavy ? orange : light ? gold : damaged ? white : mint;
         if (active || hot) ui.rect(px-13,py-13,26,26,tone,.8f);
         ui.rect(px-10,py-10,20,20,ink,.96f);
         ui.rect(px-6,py-6,12,12,tone,heavy ? .79f+.2f*std::sin(v.time*5) : 1);
@@ -54,8 +54,9 @@ void App::triage() {
         }
         ui.text(rowX+width-15,y+10,to_string(h.hp[i])+" / "+to_string(zoneMax[i]),17,tone,1);
         const char *label=heavy?"HEAVY BLEED":light?"LIGHT BLEED":h.impaired(z)?"IMPAIRED":damaged?"INJURED":"STABLE";
-        ui.text(rowX+width-15,y+35,label,12,tone,1);
-        float bar=width-148;
+        const string tag=h.fractured(z) ? string("FRACTURE")+(heavy?"  +  HEAVY":light?"  +  LIGHT":"") : label;
+        ui.text(rowX+width-15,y+35,tag,12,tone,1);
+        float bar=std::max(4.f,width-48-ui.measure(tag,12));
         ui.rect(rowX+16,y+40,bar,5,steel);
         ui.rect(rowX+16,y+40,bar*h.hp[i]/zoneMax[i],5,tone);
     }
@@ -70,7 +71,7 @@ void App::triage() {
     ui.text(supplies,136,automatic?"Auto select":zoneNames[zoneIndex(focusZone)],22);
     if (button(end-94,128,94,"AUTO",automatic,38)) focusZone=Zone::Auto;
     Item available[]={Bandage,Trauma,Patch};
-    const char *effects[]={"Light bleed    +12","Any bleed    +70","Recovery only    +40"};
+    const char *effects[]={"Light bleed    +12","Bleed + fracture   +70","Recovery only    +40"};
     for (int j=0;j<3;j++) {
         const Item k=available[j];
         const int n=gear.count(k);
@@ -105,7 +106,7 @@ void App::triage() {
     bool poisoned=pack().venom>0;
     ui.text(supplies+15,577,poisoned?"VENIN POISON":loss?"Losing "+to_string(drain)+" vitality every 2 s":
             pack().slick?"Slowed by bile":"Vitality is stable",14,loss||poisoned?orange:gray);
-    const char *effect=h.legs()?"Leg injury slows movement":h.arms()?"Arm injury slows refresh":
+    const char *effect=h.breaks?"Trauma kit stabilises a fracture":h.legs()?"Leg injury slows movement":h.arms()?"Arm injury affects aim and reload":
         h.impaired(Zone::Abdomen)?"Food and water drain faster":"Head and chest are vital";
     if (poisoned) {
         if (pack().gear.count(Antiserum)) {
@@ -115,5 +116,61 @@ void App::triage() {
     ui.rect(x,659,span,1,steel);
     ui.text(x,678,"4 - 0   Quick use on selected region",15,gray);
     ui.text(end,677,"The raid continues while you treat injuries.",15,orange,1);
+}
+namespace {
+// Snap the same ink shapes to the HUD grid at any output resolution.
+void sign(Ui &ui,float x,float y,Color color,int art) {
+    static constexpr const char *drop[]={
+        "    #    ","    #    ","   ###   ","   ###   ","  #####  ","  #####  ",
+        " ####### "," ## #### "," ## #### "," ####### ","  #####  ","   ###   "};
+    static constexpr const char *crack[]={
+        "  # #    "," #####   ","  ###    ","  ###  ##"," ### ##  ","  #      ",
+        "      #  ","  ## ### ","##  ###  ","    ###  ","   ##### ","    # #  "};
+    static constexpr const char *hurt[]={
+        "         ","   ###   ","   ###   ","   ###   ","#########","#########",
+        "#########","   ###   ","   ###   ","   ###   ","         ","         "};
+    const auto pattern=art==2?crack:art==3?hurt:drop;
+    for(int j=0;j<12;j++) for(int k=0;k<9;) {
+        if (pattern[j][k]==' ') {++k;continue;}
+        int start=k;
+        while(k<9 && pattern[j][k]=='#')++k;
+        ui.rect(x+start*2,y+2*j,(k-start)*2,2,color);
+    }
+}
+}
+float App::injuryHud() {
+    const auto &h=pack().health;
+    float y=541;
+    auto badge=[&](int icon,const char *title,const string &zones,Color tone) {
+        if(zones.empty())return;
+        y-=43;
+        ui.rect(30,y,273,39,{.035f,.039f,.074f},.92f);
+        ui.rect(30,y,3,39,tone);
+        sign(ui,42,y+7,tone,icon);
+        if(icon==1) {
+            ui.rect(61,y+20,2,10,tone);
+            ui.rect(65,y+16,2,10,tone);
+        }
+        ui.text(75,y+5,title,14,tone);
+        ui.text(75,y+22,zones,std::min(12.f,214.f/ui.measure(zones,1)),white);
+        ui.text(290,y+6,"X",13,gray,1);
+    };
+    auto zones=[&](int code) {
+        static constexpr const char *parts[]={"Head","Chest","Abd.","L arm","R arm","L leg","R leg"};
+        string list;
+        for(int j=0;j<zoneCount;j++) {
+            bool visible=code==0 ? h.bleed[j]==Bleed::Light : code==1 ? h.bleed[j]==Bleed::Heavy :
+                         code==2 ? h.fractured(zoneAt(j)) : h.severity(zoneAt(j))==1;
+            if (!visible)continue;
+            if(!list.empty())list+="  /  ";
+            list+=parts[j];
+        }
+        return list;
+    };
+    badge(3,"IMPAIRED",zones(3),gray);
+    badge(2,"FRACTURE",zones(2),{1,.84f,.53f});
+    badge(0,"LIGHT BLEED",zones(0),orange);
+    badge(1,"HEAVY BLEED",zones(1),{1,.21f,.23f});
+    return y-22;
 }
 } // namespace dc

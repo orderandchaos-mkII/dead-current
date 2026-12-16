@@ -10,7 +10,7 @@ struct V3;
 struct Impacts {
     void reset();
     // Traces arrive in world coordinates. Blood height is actor-local.
-    void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed);
+    void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed, float lift=0, WorldState bits={});
     void blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed, int pigment=0);
     void follow(const Game &g);
     void advance(float dt);
@@ -26,6 +26,9 @@ struct Impacts {
         float age = -1;
         unsigned seed;
         bool surface, actor;
+        float lift=0;
+        int door=-1;
+        float travel=0;
     };
     struct Print {
         Vec at{},normal{};

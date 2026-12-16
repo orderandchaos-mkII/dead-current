@@ -32,7 +32,9 @@ template<class Body> void stepUntilRest(Body &doll, WorldState bits) {
             }
             const auto &doors = world(bits).doors;
             for (int j = 0; j < int(doors.size()); ++j)
-                check(open(bits, j) || !inside({p.x, p.z}, doors[j].shape()), "inside closed door");
+                check(!gateContact(bits,j,doors[j],[&](const Block &leaf) {
+                    return inside({p.x,p.z},leaf);
+                }),"inside sliding door");
         }
     }
     check(doll.asleep(), "never settled");
@@ -42,6 +44,27 @@ template<class Body> void stepUntilRest(Body &doll, WorldState bits) {
     samePose(copy, doll);
 }
 
+template<class Body> void sweepDoor(Body body,int stride) {
+    WorldState bits{1};
+    stepUntilRest(body,bits);
+    auto still=body;
+    bits.reverse(0);
+    body.advance(tick,bits);
+    samePose(body,still);
+    for(int t=WorldState::travel;t>0;t-=stride) {
+        bits.position(0,std::max(0,t-stride));
+        const auto last=body.pose();
+        body.advance(tick,bits);
+        for(size_t k=0;k<last.size();++k) {
+            const auto p=body.pose()[k];
+            check(length(last[k]-p)<.45f,"moving gate launched a limb");
+            check(p.y>=0 && p.y<3,"sliding gate lifted a body");
+        }
+    }
+    stepUntilRest(body,bits);
+    for(auto p:body.pose())
+        check(!inside({p.x,p.z},world(bits).doors[0].shape()),"gate closed through sleeping body");
+}
 void budget() {
     Actor a;
     Ragdoll small, large;
@@ -95,6 +118,7 @@ void contacts() {
     for (P p : doll.pose())
         outside |= p.z < 43;
     check(outside, "open doorway still obstructed");
+    for(int stride:{1,3,13,31}) sweepDoor(doll,stride);
     doll.advance(tick, {});
     stepUntilRest(doll, {});
     // An elevated landing on a low crate must settle on top, not on the floor.
@@ -339,6 +363,15 @@ int main(int argc, char **argv) {
         contacts();
         outfits(argv[1]);
         hollowPhysics(argv[2]);
+        for(int kind=0;kind<4;++kind) {
+            Actor a;
+            a.faction=2;
+            a.pos={4,43};
+            a.look=uint8_t(kind<<4);
+            HollowRagdoll animal;
+            animal.start(a,{0,-1},343,{1},0);
+            for(int stride:{1,5,31}) sweepDoor(animal,stride);
+        }
         hollowSnapshots();
         std::puts("Contacts, fixed steps, sleep, eight outfits and four networked Hollow forms passed.");
         return 0;

@@ -38,8 +38,10 @@ struct HollowRagdoll {
         array<Point, joints> limb(int j) const;
         Point curl(int j, float u) const;
     };
-    void start(const Actor &a, Vec push, unsigned seed, WorldState bits, float seconds);
+    void start(const Actor &a, Vec push, unsigned seed, WorldState bits, float seconds, FallImpulse impulse={});
     void advance(float dt, WorldState bits);
+    int touched(const Strike &s, float &nearest) const;
+    void jolt(int joint,Point velocity);
     void draw(Renderer &r, Vec camera) const;
     bool asleep() const { return sleeping; }
     const Pose &pose() const { return points; }

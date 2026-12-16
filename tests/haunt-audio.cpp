@@ -164,7 +164,7 @@ void hollowCues() {
     m.environment=0;
     m.insideRoom=true;
     static_assert(int(Sound::BileTell)==int(Sound::RushTell)+3);
-    constexpr int intentTicks[]{39,51,72,63};
+    constexpr int intentTicks[]{27,36,49,43};
     for (int k=int(Sound::RushTell); k<=int(Sound::BreathCanker); ++k) {
         Sound kind=Sound(k);
         const bool warning=kind<=Sound::BileTell;

@@ -41,7 +41,7 @@ module.exports=function landmarks({W,silt,batch,box,quad,tri,ring,tint,prop}){
   }
   function screen(x,y,z,w,h,sign=1,strength=.6){
     box(x,y,z,w,h,.105,tar)
-    box(x,y+.082,z+sign*.063,w-.164,h-.164,.036,tint(green,strength),1)
+    box(x,y+.082,z+sign*.063,w-.164,h-.164,.036,tint(green,strength),59)
     if(w>2.5)box(x,y,z+sign*.096,.069,h,.048,tar)
     box(x,y-.08,z+sign*.04,w+.22,.1,.24,shadow)
   }
@@ -104,7 +104,7 @@ module.exports=function landmarks({W,silt,batch,box,quad,tri,ring,tint,prop}){
   }
   function cloudGlass(x,y,z,w,h,side){
     box(x,y,z,w,h,.12,tar)
-    box(x,y+.12,z+side*.072,w-.28,h-.23,.044,tint(green,.68),1)
+    box(x,y+.12,z+side*.072,w-.28,h-.23,.044,tint(green,.68),59)
     for(const s of [-1,1])box(x+s*w*.154,y,z+side*.105,.067,h,.06,shadow)
     box(x,y+h*.5,z+side*.1,w,.081,.06,inkBlue)
   }
@@ -131,7 +131,7 @@ module.exports=function landmarks({W,silt,batch,box,quad,tri,ring,tint,prop}){
     if(parts.length!==20)throw Error('Station contact layout changed')
     for (const b of parts.slice(0,14)) {
       const cabinet=b===parts[13], top=b===parts[10]
-      box(b.x,b.y,b.z,b.w,b.h,b.d,cabinet?shadow:top?inkBlue:cream)
+      box(b.x,b.y,b.z,b.w,b.h,b.d,cabinet?shadow:top?inkBlue:cream,cabinet||top?0:54)
       if(!b.y&&b.h>.99)box(b.x,0,b.z,b.w+.04,.27,b.d+.04,tar)
     }
     for(const s of [-1,1]){

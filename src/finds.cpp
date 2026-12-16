@@ -22,14 +22,15 @@ struct Choice { Item item=None; int weight=0; };
 struct Table {
     Pool pool;
     int occupancy;
-    Choice choices[8];
+    Choice choices[11];
 };
 constexpr Table tables[]={
     {Pool::Clinic,59,{{Bandage,31},{Patch,21},{Trauma,16},{Salts,15},{Stim,9},{Antiserum,8}}},
     {Pool::Works,45,{{Tape,25},{Cable,21},{Cell,16},{Circuit,15},{Coil,12},{Motor,8},{EchoLure,3}}},
     {Pool::Signal,40,{{Circuit,26},{Cassette,24},{Cell,17},{Cable,13},{Torch,10},{Coil,7},{Prism,3}}},
     {Pool::Rations,54,{{Water,40},{Ration,36},{Salts,14},{Glowstick,8},{Bandage,2}}},
-    {Pool::Watch,48,{{LumenShard,28},{VesperRibbon,20},{KiteSpark,14},{Flare,13},{FogCapsule,8},
+    {Pool::Watch,48,{{LumenShard,24},{VesperRibbon,17},{KiteSpark,12},{Flare,13},{FogCapsule,8},
+                     {LumenCinder,3},{VesperLace,3},{KiteWisp,3},
                      {Torch,9},{FlareBulb,6},{TanglePad,2}}},
     {Pool::Effects,34,{{Cassette,22},{Bandage,20},{Water,17},{Glowstick,16},{Ration,13},{Tape,8},{Torch,4}}},
     {Pool::Votive,31,{{Cassette,30},{Glowstick,22},{Salts,15},{Flare,13},{EchoLure,12},{Antiserum,8}}}
@@ -112,6 +113,7 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         bag[draw.choose({Bandage,FogCapsule,FlareBulb,TanglePad,Cell,Glowstick,EchoLure})]++;
         if (large && draw.percent(risk==2?41:25))
             bag[draw.choose({Weave,Shell,Visor,Webbing,NightGlass})]++;
+        if (draw.percent(14)) energy(rareAmmo(frame));
         return;
     }
     if (s.pool==Pool::Field) {

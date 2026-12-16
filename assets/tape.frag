@@ -6,6 +6,7 @@ uniform sampler2D scene, dust;
 uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1 or 2 film
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
+uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
 float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
 
 void main(){
@@ -71,6 +72,34 @@ void main(){
         rgb*=.987+.013*cos(px.y*3.14159265);
         rgb+=(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
              (1.-.61*blackout)*(1.-.54*figure);
+    }
+    // Wet, irregular ink on the glass. HUD text is drawn afterwards.
+    // Keep the sight picture clear and skip all texture work at full health.
+    if(wound.x+wound.y>.001 && !preview) {
+        float blood=min(1.,wound.x+wound.y);
+        vec2 margin=1.-abs(radial);
+        float border=min(margin.x,margin.y)*.83+margin.x*margin.y*.17;
+        if(border<.57) {
+            vec2 sheet=coord*vec2(240.,136.)+vec2(wound.z,0.);
+            float coarse=paper(sheet*.16), fine=paper(sheet*1.37);
+            float tide=border+.087*coarse+.033*fine+.014*fibres;
+            float wash=1.-smoothstep(-.045,.38+.09*blood,tide);
+            float rim=1.-smoothstep(.04,.1,tide-.08*blood);
+            // A sparse second layer of droplets, with a small bright lip.
+            vec2 area=sheet*vec2(.3,.27);
+            vec2 cell=floor(area);
+            float chance=paper(cell+31.);
+            vec2 z=fract(area)-.5-vec2(paper(cell),paper(cell+13.))*.46;
+            z.y*=.85;
+            float radius=length(z);
+            float fleck=(1.-smoothstep(.095,.159,radius))*smoothstep(.26,.47,chance)
+                        *(1.-smoothstep(.05,.52,border));
+            float body=clamp(.47*wash+.51*rim+.76*fleck,0.,1.);
+            float shine=step(.064,radius)*step(radius,.087)*step(0.,z.y)*fleck;
+            vec3 crimson=mix(vec3(.55,.009,.064),vec3(.162,.001,.026),rim);
+            crimson+=vec3(.19,.045,.051)*(shine+.55*fine+.24*fibres);
+            rgb=mix(rgb,crimson,body*blood);
+        }
     }
     color=vec4(rgb,1.);
 }

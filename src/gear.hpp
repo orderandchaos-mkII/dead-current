@@ -14,7 +14,8 @@ enum Item : uint8_t {
     Bandage, Trauma, Stim, Salts, Flare, Glowstick, Torch, NightGlass, Liner,
     Satchel, Courier, Survey, Hauler, Webbing, Shell, Visor, Weave, Carapace,
     Lumen, Vesper, Kite, Cassette, Coil, Idol, Antiserum, FogCapsule, EchoLure, FlareBulb, TanglePad,
-    LumenShard, VesperRibbon, KiteSpark, Count, None = 255
+    LumenShard, VesperRibbon, KiteSpark, LumenCinder, VesperLace, KiteWisp,
+    SplitJaw, GallBladder, HaloEye, SumpMucus, NerveWhorl, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 constexpr int pocketCount = 4, rigCount = 6, readyCount = pocketCount + rigCount;
@@ -23,8 +24,11 @@ constexpr int partCount = 5, headMount = 3 * partCount, chestMount = headMount +
 constexpr float maxLoad = 36.f;
 constexpr int mount(int weapon, int part) { return weapon * partCount + part; }
 constexpr bool isItem(int k) { return k >= 0 && k < Count; }
-constexpr bool isAmmo(int k) { return k>=LumenShard && k<=KiteSpark; }
+constexpr bool isAmmo(int k) { return k>=LumenShard && k<=KiteWisp; }
 constexpr Item ammoFor(int frame) { return frame>=Lumen && frame<=Kite ? Item(LumenShard+frame-Lumen) : None; }
+constexpr Item rareAmmo(int frame) { return frame>=Lumen && frame<=Kite ? Item(LumenCinder+frame-Lumen) : None; }
+constexpr bool compatibleCharge(int frame,int k) { return isAmmo(k) && (k==ammoFor(frame) || k==rareAmmo(frame)); }
+constexpr bool specimen(int k) { return k>=SplitJaw && k<=NerveWhorl; }
 // Limits apply to one physical stack in any grid, including pockets and loot.
 // Equipment, sealed cells and task parcels are handled individually.
 constexpr int maxStack(int k) {
@@ -37,11 +41,19 @@ constexpr int maxStack(int k) {
     case LumenShard: return 24;
     case VesperRibbon: return 54;
     case KiteSpark: return 32;
+    case LumenCinder: return 18;
+    case VesperLace: return 36;
+    case KiteWisp: return 24;
+    case HaloEye: case SumpMucus: return 3;
+    case NerveWhorl: return 2;
     default: return 1;
     }
 }
 constexpr bool isStackable(int k) { return maxStack(k)>1; }
-constexpr int stockLot(int k) { return k==LumenShard ? 12 : k==VesperRibbon ? 18 : k==KiteSpark ? 8 : 1; }
+constexpr int stockLot(int k) {
+    return k==LumenShard ? 12 : k==VesperRibbon ? 18 : k==KiteSpark ? 8 :
+           k==LumenCinder ? 6 : k==VesperLace ? 9 : k==KiteWisp ? 8 : 1;
+}
 constexpr bool usable(int k) { return (k >= Water && k <= Cell) || (k >= Bandage && k <= Glowstick) || (k >= Antiserum && k <= TanglePad); }
 constexpr bool medical(int k) { return k == Patch || k == Antiserum || (k >= Bandage && k <= Salts); }
 constexpr bool isFrame(int k) { return k >= Lumen && k <= Kite; }
@@ -53,7 +65,9 @@ constexpr bool isGear(int k) { return k >= Satchel && k <= Kite; }
 // The rig is a single six-wide strip. Flat salvage and modules can be
 // packed manually. Only supplies and energy go there on quick transfer.
 constexpr bool fitsRig(int k) { return isItem(k) && !isGear(k); }
-constexpr bool sold(int k) { return (isAmmo(k) || usable(k) || isModule(k) || isGear(k)) && k != Satchel && k != Kite; }
+// Standard stock is available at Ion. Special charges circulate through
+// Watch finds, sealed cases, buried caches and player listings.
+constexpr bool sold(int k) { return ((isAmmo(k) && k<=KiteSpark) || usable(k) || isModule(k) || isGear(k)) && k != Satchel && k != Kite; }
 constexpr int cargoSize(Item k) {
     return k == Webbing ? rigCount : k == Satchel ? 6 : k == Courier ? 12 : k == Survey ? 18 : k == Hauler ? maxCargo : 0;
 }
@@ -93,7 +107,7 @@ inline constexpr Definition items[] = {
     {"Echo", .3f, 60, 3, "+5 power / needs Flux"},
     {"Glass", .4f, 55, 3, "+2x / needs optic"},
     {"Bandage", .1f, 12, -1, "Stops a light bleed / +12"},
-    {"Trauma kit", .95f, 98, -1, "Stops light or heavy bleed / +70"},
+    {"Trauma kit", .95f, 98, -1, "Bleeding and fractures / +70"},
     {"Stimulant", .15f, 46, -1, "+55 stamina"},
     {"Salts", .12f, 27, -1, "+25 water / +25 stamina"},
     {"Flare", .45f, 32, -1, "Bright red light / 45 sec"},
@@ -106,8 +120,8 @@ inline constexpr Definition items[] = {
     {"Survey", 1.7f, 85, -1, "18 cargo slots"},
     {"Hauler", 2.6f, 175, -1, "24 cargo slots"},
     {"Web rig", .7f, 49, -1, "6 quick-access slots"},
-    {"Shell", 1, 65, -1, "Helmet / head only"},
-    {"Sentinel", 1.6f, 135, -1, "Heavy helmet / head only"},
+    {"Shell", 1, 65, -1, "Crown, back and ears / open face"},
+    {"Sentinel", 1.6f, 135, -1, "Sealed / head, ears and face"},
     {"Weave", 3.1f, 108, -1, "Light vest / chest only"},
     {"Carapace", 5.8f, 216, -1, "Heavy vest / chest + abdomen"},
     {"Lumen", 5, 124, -1, "Long arm / high power"},
@@ -123,7 +137,15 @@ inline constexpr Definition items[] = {
     {"Tangle pad", .56f, 61, -1, "Holds the first pursuer to cross it"},
     {"Lumen shard", .024f, 3, -1, "Lumen / 24 per stack"},
     {"Vesper ribbon", .018f, 2, -1, "Vesper / 54 per stack"},
-    {"Kite spark", .014f, 1, -1, "Kite / 32 per stack"}
+    {"Kite spark", .014f, 1, -1, "Kite / 32 per stack"},
+    {"Lumen cinder", .036f, 7, -1, "Lumen / heavy pulse, steeper arc"},
+    {"Vesper lace", .016f, 5, -1, "Vesper / lower power, flatter arc"},
+    {"Kite wisp", .011f, 4, -1, "Kite / long reach, lighter hit"},
+    {"Split jaw", .64f, 143, -1, "Rasp / still snaps in a sealed jar"},
+    {"Venin gall", .37f, 182, -1, "Venin / blue sac with a second pulse"},
+    {"Halo eye", .17f, 167, -1, "Halo / follows a light in another room"},
+    {"Sump mucus", .42f, 138, -1, "Canker / the film grows back overnight"},
+    {"Nerve whorl", .26f, 435, -1, "Throughborn / twitches in radio static"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 struct Size {
@@ -135,7 +157,7 @@ constexpr Size footprint(Item k, bool rotate = false) {
     switch (k) {
     case Trauma: case Cable: case Coil: case Reservoir: case Oracle: case Kite: case Satchel:
         s = {2, 1}; break;
-    case Sample: case Liner: case Idol: s = {1, 2}; break;
+    case Sample: case Liner: case Idol: case SplitJaw: s = {1, 2}; break;
     case Shell: case Visor: case Motor: case Courier: case Webbing: case NightGlass:
         s = {2, 2}; break;
     case Survey: case Weave: case Carapace: s = {2, 3}; break;
@@ -178,10 +200,34 @@ struct Bag : std::array<uint16_t, Count> {
     bool take(int k,int copy=-1);
     bool add(int k, int n = 1);
 };
+// All values are tuned for the fictional district scale. Range is where
+// nine tenths of the initial power remains. Arc is the drop at that range.
+struct PulseProfile {
+    float power=0, range=1, arc=0;
+    float drop(float distance) const {
+        const float u=distance/range;
+        return arc*u*u;
+    }
+    float transfer(float distance) const {return .067f*power*retained(distance);}
+    float retained(float distance) const {
+        if(distance<=10.f)return 1;
+        const float x=(distance-10)/std::max(1.f,range-10);
+        return x<=1 ? 1-.1f*x : .9f-.09f*(x-1)/(1+.24f*(x-1));
+    }
+};
 struct Kit {
     Item frame = None;
     std::array<Item, partCount> parts{None, None, None, None, None};
     uint8_t charge = 0;
+    // None denotes the standard load. An empty frame remembers the last
+    // payload so the next reload prefers matching reserve stacks.
+    Item payload=None;
+    Item ammo() const {return payload==None ? ammoFor(frame) : payload;}
+    Item alternate() const {return payload==None ? rareAmmo(frame) : ammoFor(frame);}
+    bool accepts(Item k) const {
+        return compatibleCharge(frame,k) && (!charge || k==ammo());
+    }
+    void choose(Item k) {payload=k==ammoFor(frame) ? None : k;}
     bool has(Item k) const { return std::find(parts.begin(), parts.end(), k) != parts.end(); }
     int capacity() const {
         return frame == None ? 0 : (frame == Kite ? 8 : frame == Vesper ? 18 : 12) + (has(Reservoir) ? 8 : 0);
@@ -190,10 +236,8 @@ struct Kit {
         return (frame == Kite ? .34f : frame == Vesper ? .17f : .29f) *
                (has(Flux) ? .75f : 1) * (has(Surge) ? 1.25f : 1);
     }
-    float power() const {
-        return (frame == Kite ? 17 : frame == Vesper ? 22 : 34) + (has(Surge) ? 10 : 0) +
-               (has(Echo) ? 5 : 0) - (has(Hush) ? 5 : 0);
-    }
+    PulseProfile pulse() const;
+    float power() const {return pulse().power;}
     float zoom() const { return (has(Oracle) ? 6 : has(Prism) ? 4 : 0) + (has(Glass) ? 2 : 0); }
     bool valid() const;
     int fitted() const { return partCount - int(std::count(parts.begin(),parts.end(),None)); }
@@ -277,6 +321,8 @@ struct Loadout {
     }
     int count(int k) const;
     int addStack(Item kind,int quantity,int index=-1);
+    Item reserveType(int slot) const;
+    bool changeCharge(int slot);
     int fill(int slot);
     bool hasAmmo(int slot) const;
     int condition(int slot) const {

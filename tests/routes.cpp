@@ -112,7 +112,7 @@ void regions(int district) {
             ++hidden;
             auto &site=g.loot[i];
             int parcels=site.bag.slots();
-            for (auto k:{LumenShard,VesperRibbon,KiteSpark}) if (site.bag[k])
+            for (auto k:{LumenShard,VesperRibbon,KiteSpark,LumenCinder,VesperLace,KiteWisp}) if (site.bag[k])
                 parcels+=site.bag.stackCount(k)-site.bag[k];
             CHECK(site.bag.validLayout() && parcels>=1 && parcels<=3);
             full+=parcels>1;

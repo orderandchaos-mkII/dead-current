@@ -14,8 +14,8 @@ struct Link {
     StorageSync rx;
     Prediction prediction;
     Game replica;
-    int last=-100, reliable=0;
-    uint32_t serial=0;
+    int reliable=0;
+    ControlStream stream;
 };
 struct Stats {
     vector<float> corrections;
@@ -37,6 +37,25 @@ void controls() {
         client.reconcile(end,0);
         CHECK(!client.valid && client.pending.empty() && !client.elapsed);
     }
+    ControlStream stream;
+    Input before{},held{};
+    held.x=held.z=held.lean=held.sprint=held.ads=held.fire=1;
+    held.yaw=1.75f;held.pitch=-.54f;
+    auto start=controlPacket(37,held);
+    CHECK(stream.receive(start,before,47));
+    stream.expire(before,52);
+    CHECK(before.x && before.z && before.fire && before.lean && before.sprint && before.ads);
+    auto stale=controlPacket(36,{});
+    CHECK(!stream.receive(stale,before,52));
+    stream.expire(before,53);
+    CHECK(!before.x && !before.z && !before.fire && !before.lean && !before.sprint && !before.ads);
+    CHECK(held.yaw==before.yaw && held.pitch==before.pitch && stream.newest==37);
+    stream.reset(before);
+    CHECK(!before.yaw && !before.pitch && !stream.newest);
+    auto fresh=controlPacket(1,held);
+    CHECK(stream.receive(fresh,before,54) && before.x==1);
+    stream.reset(before);
+    CHECK(!before.x && !before.fire);
     uint32_t newest=9;
     Input tap{},current{};
     tap.fire=1;
@@ -63,7 +82,8 @@ void controls() {
         CHECK(!readControl(m,newest,current,false) && newest==10 && !current.fire);
     }
 }
-void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &stats) {
+enum class Route { Reverse, Continue, Sprint };
+void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &stats,Route route=Route::Reverse) {
     // Runner 0 moves. Runner 1 opens a real field bag while the connection
     // stalls. A second searcher can see the same item in the six-runner case.
     Game host(124);
@@ -102,6 +122,10 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
             Input input{};
             if(i!=1 && i!=2 && frame<stop) {
                 input.x=((frame/24+i)%2)?1:-1;
+                // Reverse exactly on the lost packet or continue in one direction
+                // throughout the outage. Include a faster, stamina-limited run.
+                if (route==Route::Continue)input.x=frame<linkDown-30?-1:1;
+                if (route==Route::Sprint)input.sprint=1;
                 input.lean=input.x;
             }
             if (frame%(60/fps)==0 && c.prediction.sample(input,c.replica.bits,1.f/fps)) {
@@ -111,12 +135,11 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
             }
             auto &q=c.upstream;
             while(!q.empty() && q.begin()->first<=frame) {
-                if(readControl(q.begin()->second,c.serial,host.input[i],c.last==frame)) c.last=frame;
-                else stats.stale++;
+                if(!c.stream.receive(q.begin()->second,host.input[i],frame)) stats.stale++;
                 q.erase(q.begin());
             }
-            if (frame-c.last>15) host.input[i]={};
-            host.acknowledged[i]=c.serial;
+            c.stream.expire(host.input[i],frame);
+            host.acknowledged[i]=c.stream.newest;
         }
         if(frame==60) {
             CHECK(host.command(1,{A::Inspect,28}));
@@ -176,14 +199,19 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
 int main(int argc,char **argv) try {
     controls();
     bool full=argc==2 && string(argv[1])=="--matrix";
+    bool stress=argc==2 && string(argv[1])=="--movement";
     Stats stats;
     int raids=0;
     for(int d=0;d<districtCount;d++)
-        for(int count:{2,6}) for(int fps:{30,60}) for(int rtt:{20,60,120})
+        for(int count:{2,6}) for(int fps:{15,20,30,60}) for(int rtt:{20,60,120})
             for(int jitter:{0,10,30}) for(int loss:{0,1,3}) {
-                if(!full && (rtt!=120 || jitter!=30 || loss!=3)) continue;
-                trace(d,count,fps,rtt,jitter,loss,stats);
-                raids++;
+                if(!stress && fps<30) continue;
+                if(!stress && !full && (rtt!=120 || jitter!=30 || loss!=3)) continue;
+                for(auto mode:{Route::Reverse,Route::Continue,Route::Sprint}) {
+                    if(!stress && mode!=Route::Reverse)continue;
+                    trace(d,count,fps,rtt,jitter,loss,stats,mode);
+                    raids++;
+                }
             }
     auto &v=stats.corrections;
     CHECK(!v.empty() && stats.lost && stats.updates);
@@ -192,5 +220,6 @@ int main(int argc,char **argv) try {
              <<" motion packets / "<<stats.bytes/stats.updates<<" B average / "<<stats.stale
              <<" late updates ignored\n250 ms blackout in every run / corrections in m p95 "
              <<v[v.size()*95/100]<<" p99 "<<v[v.size()*99/100]<<" max "<<v.back()<<"\n";
-    CHECK(v.back()<2.1f && v[v.size()*95/100]<.45f);
+    CHECK(v.back()<(stress?2.6f:1.55f) && v[v.size()*95/100]<.27f);
+    if (stress || full)CHECK(v[v.size()*99/100]<(stress?.65f:.46f));
 } catch(const std::exception &e) { std::cerr<<e.what()<<"\n";return 1; }

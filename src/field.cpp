@@ -76,6 +76,7 @@ bool Game::use(int id, int cell, int zone) {
     b.water = water;
     b.stam = stamina;
     b.health = next;
+    actor.limp=next.gait();
     if (treatment(item)) {
         seepUntil[id]=0;
         actor.wound=next.worst();

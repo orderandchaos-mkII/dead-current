@@ -1,6 +1,7 @@
 #include "search-fixture.hpp"
 #include "audio.hpp"
 #include "net.hpp"
+#include "navigation.hpp"
 #include <chrono>
 #include <iostream>
 #include <queue>
@@ -264,6 +265,8 @@ static void geometry() {
     deploy(g, 2);
     g.a[0].pos = {-4, 60};
     g.a[1].pos = {-4, 54};
+    // Keep the target alive for the rest of the door and rewind checks.
+    g.input[0].pitch=std::atan2(g.a[1].eye(g.bits)-.35f-g.a[0].eye(g.bits),6.f);
     g.input[0].fire = 1;
     g.step();
     CHECK(g.a[1].hp == 100);
@@ -425,6 +428,8 @@ static void lagHistory() {
     deploy(g, 2);
     g.a[0].pos = {-4, 60};
     g.a[1].pos = {-4, 54};
+    // Keep the target alive for the rest of the door and rewind checks.
+    g.input[0].pitch=std::atan2(g.a[1].eye(g.bits)-.35f-g.a[0].eye(g.bits),6.f);
     CHECK(g.command(0, {Op::Door, 1}));
     advance(g, 4);
     CHECK(g.command(0, {Op::Door, 1}));
@@ -478,7 +483,8 @@ static void hauntings() {
     Game mimic;
     deploy(mimic);
     auto &beast = mimic.a[7];
-    beast.pos = {5, 73};
+    beast.pos = {-5, 73}; // The east side of the road now has a bus shelter.
+    CHECK(!blocked(beast.pos, mimic.bits));
     beast.faction = 2;
     beast.hp = 82;
     mimic.a[0].pos = {0, 73};
@@ -500,8 +506,9 @@ static void detours() {
     Game g;
     deploy(g);
     Vec at{-1, 60}, goal{-1, 51};
-    auto next = g.detour(at, goal);
-    CHECK(!blocked(next, g.bits));
+    vector<Vec> course;
+    CHECK(nav::path(at,goal,g.bits,course));
+    CHECK(!course.empty() && nav::walkable(at,course.back(),g.bits));
     CHECK(g.command(0, {Op::Jump}));
     advance(g, 70);
     g.a[0].pos = {-4, 59};
@@ -572,9 +579,11 @@ static void constrainedMotion() {
         CHECK(server.a[0].pos.z >= 57.48f && client.actor.pos.z >= 57.48f);
     }
     CHECK(server.command(0, {Op::Door, 1}));
-    for (int j = 0; j < 50; j++) {
+    for (int j = 0; j < 50+WorldState::travel; j++) {
         client.advance(walk, server.bits);
         server.step();
+        if(j<4) CHECK(server.a[0].pos.z>=57.48f && client.actor.pos.z>=57.48f);
+        CHECK(dist(client.actor.pos,server.a[0].pos)<.085f);
     }
     CHECK(client.actor.pos.z < 55 && server.a[0].pos.z < 55);
 }

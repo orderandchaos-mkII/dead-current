@@ -523,7 +523,13 @@ static void freshProfile() {
     REQUIRE(read(file)==save(inFlight));
     for(int i=0;i<4;i++) if(app.pack().exits&(1<<i)) app.me().pos=world(g.bits).exits[i];
     for(int i=0;i<245 && app.alive;i++) app.update(tick);
-    REQUIRE(!app.alive && app.page==Base && app.pack().result==1);
+    REQUIRE(!app.alive && app.page==Debrief && app.pack().result==1);
+    REQUIRE(g.reports[0].outcome==End::Extracted);
+    SDL_Event leaveReport{};
+    leaveReport.type=SDL_EVENT_KEY_DOWN;
+    leaveReport.key.scancode=SDL_SCANCODE_RETURN;
+    app.event(leaveReport);
+    REQUIRE(app.page==Base);
     REQUIRE(disk().secured==1 && !disk().accepted && save(disk())==save(p));
     p={};
     app.loadProfile(file);
@@ -836,7 +842,7 @@ static void conservation(){
         auto addKits=[&](const KitIndex &index) {
             for (const auto &[key,kit]:index.kits) {
                 for (Item part:kit.parts) if (part!=None) counts[part]++;
-                counts[ammoFor(kit.frame)]+=kit.charge;
+                counts[kit.ammo()]+=kit.charge;
             }
         };
         for (const auto *tree : {&u.stored,&u.packed}) {

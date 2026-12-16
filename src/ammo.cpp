@@ -45,12 +45,36 @@ int Loadout::addStack(Item k,int n,int index) {
 }
 bool Loadout::hasAmmo(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
-    return arms[slot].charge || count(ammoFor(arms[slot].frame));
+    return arms[slot].charge || count(reserveType(slot));
+}
+Item Loadout::reserveType(int slot) const {
+    if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return None;
+    const auto &arm=arms[slot];
+    if(arm.charge || count(arm.ammo()))return arm.ammo();
+    const Item other=arm.alternate();
+    return count(other) ? other : arm.ammo();
+}
+// Swap two complete charge types, never mix their statistics or lose a
+// partial stack. Use any cells the incoming load just vacated.
+bool Loadout::changeCharge(int slot) {
+    if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return false;
+    Loadout trial=*this;
+    auto &arm=trial.arms[slot];
+    const Item prior=arm.ammo();
+    const int remainder=arm.charge;
+    const Item next=arm.alternate();
+    if(!count(next))return false;
+    arm.charge=0;
+    arm.choose(next);
+    if(!trial.fill(slot) || (remainder && trial.addStack(prior,remainder)!=remainder) ||
+       !trial.valid()) return false;
+    *this=trial;
+    return true;
 }
 int Loadout::fill(int slot) {
     if(slot<0 || slot>=Head) return 0;
     auto &kit=arms[slot];
-    Item k=ammoFor(kit.frame);
+    Item k=reserveType(slot);
     if(k==None) return 0;
     int before=kit.charge;
     for(int i=0;i<cellCount && kit.charge<kit.capacity();i++) {
@@ -59,6 +83,7 @@ int Loadout::fill(int slot) {
         reduce(*this,i,n);
         kit.charge+=n;
     }
+    if(kit.charge>before)kit.choose(k);
     return kit.charge-before;
 }
 // The caller already verified raid identity, opening, reach and drop limits.
@@ -116,17 +141,21 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
         request=std::min(request,int(room/items[k].kg));
         if (!request) return fail(Problem::Overweight);
     }
-    if(raid && player.reload && k==ammoFor(player.kit().frame) &&
+    if(raid && player.reload && compatibleCharge(player.kit().frame,k) &&
        from.place==P::Cell && to.place!=P::Cell) return fail(Problem::Busy);
     if(to.place==P::Equip && isAmmo(k)) {
         int slot=next.active;
-        if(ammoFor(next.wear(slot))!=k || next.arms[slot].charge==next.arms[slot].capacity()) {
-            for(int j=0;j<Head;j++) if(ammoFor(next.wear(j))==k &&
-                next.arms[j].charge<next.arms[j].capacity()) {slot=j;break;}
+        // Prefer topping up before changing the payload on another frame.
+        auto topUp=[&](const Kit &arm) { return arm.accepts(k) && arm.charge<arm.capacity(); };
+        if (!topUp(next.arms[slot])) {
+            for (int j=0;j<Head;j++) if(topUp(next.arms[j])) {slot=j;break;}
+            if (!topUp(next.arms[slot]) && !compatibleCharge(next.arms[slot].frame,k))
+                for (int j=0;j<Head;j++) if(compatibleCharge(next.arms[j].frame,k)) {slot=j;break;}
         }
         to={P::Wear,slot};
     }
-    int moved=0;
+    Item refund=None;
+    int moved=0, returned=0;
     if(to.place==P::Store || drop) {
         int at=drop ? -1 : to.index;
         if(at < -1 || at>=storeSize) return fail(Problem::NoRoom);
@@ -161,7 +190,13 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     } else if(isAmmo(k) && to.place==P::Wear && to.index>=0 && to.index<Head) {
         if(raid) return fail(Problem::UseReload);
         auto &arm=next.arms[to.index];
-        if(ammoFor(arm.frame)!=k) return fail(Problem::Incompatible);
+        if(!compatibleCharge(arm.frame,k)) return fail(Problem::Incompatible);
+        if(!arm.accepts(k)) {
+            refund=arm.ammo();
+            returned=arm.charge;
+            arm.charge=0;
+        }
+        arm.choose(k);
         moved=std::min(arm.capacity()-arm.charge,request);
         if(moved<=0) return fail(Problem::AlreadyFull);
         arm.charge+=moved;
@@ -175,6 +210,11 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
         if(to.place!=P::Store && !store.pullStack(k,moved,origin)) return fail(Problem::Missing);
     } else if(from.place==P::Cell) reduce(next,origin,moved);
     else reduce(*gridAt(from,false),origin,moved);
+    if(returned) {
+        if(external) {
+            if(!store.add(refund,returned))return fail(Problem::NoRoom);
+        } else if(next.addStack(refund,returned)!=returned)return fail(Problem::NoRoom);
+    }
     packs.prune();stock.prune();
     next.packedKg=packs.weight();
     if(next.weight()>maxLoad+.0001f) return fail(Problem::Overweight);

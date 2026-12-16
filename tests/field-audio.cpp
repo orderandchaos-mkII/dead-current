@@ -24,7 +24,7 @@ void render(const string &path,const string &reel) {
     WorldState state=0x3fff;
     // 10 ms blocks, 48 kHz. Use a steady rain bed at the same level across takes.
     int total=reel=="steps"?1800 : reel=="pulses"?1600 : reel=="calls"?2000 :
-              reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : 0;
+              reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : reel=="gates"?1050 : 0;
     if (!total) throw std::runtime_error("Unknown listening reel "+reel);
     m.environment=reel=="threshold"?.94f:.49f;
     float peak=0;
@@ -35,7 +35,31 @@ void render(const string &path,const string &reel) {
                             Floor floor=Road,int kg=0) {
             m.sound({pos,level,kind,int8_t(who),floor,uint8_t(kg),0,uint8_t(tone),uint8_t(take)},ear,0,state);
         };
-        if(reel=="steps") {
+        auto passage=[&](int opens,int closes) {
+            const bool opening=i>=opens && i<closes;
+            state=uint16_t(opening ? 0x3fff : 0x3ffd);
+            if(i>=opens)
+                state.position(1,std::max(0,WorldState::travel-(i-(opening?opens:closes))*60/100));
+        };
+        if(reel=="gates") {
+            // Listen from inside the relay. Alternate a full cycle with
+            // a reversal under load. Use the same emitted events as play.
+            ear.pos={-3,54};ear.yaw=pi; m.insideRoom=true;
+            if(i==0) {
+                for(auto &a:g.a) a.hp=0;
+                g.bits=0x3ffd;
+            }
+            if(i*60/100>g.time) {++g.time;g.slideDoors();}
+            if (i==70 || i==287 || i==460 || i==486 || i==677 || i==880)
+                g.shiftDoor(1);
+            state=g.bits;
+            for(const auto &e:g.events) m.sound(e,ear,0,state);
+            g.events.clear();
+            m.lastBeat=g.time/38;
+            m.ambience(ear,listener,g.time,0,state);
+            if(i>=13 && i<975 && (i-13)%53==0)
+                emit(Sound::Step,{-6.f+(i/53%5),59},0,(i/53)%4,.93f,7,Road,24);
+        } else if(reel=="steps") {
             // Four heel-to-toe contacts per surface. End with a quiet walk,
             // fast heavy steps, a landing and a crawl on loose ground.
             int n=i/235,t=i%235;
@@ -73,8 +97,8 @@ void render(const string &path,const string &reel) {
             // the same short-lived strikes and moving bolts the game sends.
             ear.pos={-4,52}; ear.yaw=pi;
             g.time=i*60/100;
-            g.bits=uint16_t(i<227 || i>=1172 ? 0x3ffd : 0x3fff);
-            state=g.bits;
+            passage(227,1172);
+            g.bits=state;
             m.lastBeat=g.time/38;
             m.ambience(ear,listener,g.time,0,state);
             g.effects.clear();
@@ -116,7 +140,7 @@ void render(const string &path,const string &reel) {
             int t=i%520;
             ear.pos={-8,45};
             ear.yaw=i<1040 ? pi : pi+pi*clamp((t-140)/130.f,0.f,1.f);
-            state=uint16_t(i<520 || i>=1330 ? 0x3ffd : 0x3fff);
+            passage(477,1330);
             if(i<1560) {
                 m.lastBeat=i*60/100/38;
                 m.ambience(ear,listener,i*60/100,0,state);
@@ -153,7 +177,7 @@ void render(const string &path,const string &reel) {
 }
 }
 int main(int argc,char **argv) try {
-    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|pulses|calls|threshold|contact]");
+    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|pulses|calls|threshold|contact|gates]");
     if(argc==3) render(string(argv[1])+"/"+argv[2]+".wav",argv[2]);
-    else for(auto name:{"compare","steps","pulses","calls","threshold","contact"}) render(string(argv[1])+"/"+name+".wav",name);
+    else for(auto name:{"compare","steps","pulses","calls","threshold","contact","gates"}) render(string(argv[1])+"/"+name+".wav",name);
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

@@ -104,7 +104,7 @@ bool App::dispatch(Command c) {
         return true;
     }
     if (!game.command(id, c)) {
-        if (c.op != Op::Reload && c.op != Op::Jump)
+        if ((c.op != Op::Reload || c.k==1) && c.op != Op::Jump)
             notify(explain(game.problem));
         return false;
     }
@@ -229,7 +229,7 @@ void App::event(const SDL_Event &e) {
     }
     if (page == Bench) {
         if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT &&
-            mx >= 52 && mx < ui.w*.56f-16 && my >= 134 && my < 354) {
+            mx >= 52 && mx < ui.w*.56f-16 && my >= 134 && my < 307) {
             benchDrag = true;
             click = false;
             return;
@@ -327,6 +327,11 @@ void App::event(const SDL_Event &e) {
         showPerf = !showPerf;
         return;
     }
+    if (page==Debrief) {
+        if (c==SDL_SCANCODE_RETURN || c==SDL_SCANCODE_KP_ENTER || c==SDL_SCANCODE_ESCAPE) show(Base);
+        else if (c==SDL_SCANCODE_TAB) show(Pack);
+        return;
+    }
     if (c == SDL_SCANCODE_ESCAPE) {
         show(page == Raid ? Help : alive ? Raid : Base);
         return;
@@ -392,7 +397,7 @@ void App::event(const SDL_Event &e) {
         command(Op::Jump);
         break;
     case SDL_SCANCODE_R:
-        command(Op::Reload);
+        command(Op::Reload,(e.key.mod & SDL_KMOD_SHIFT) ? 1 : 0);
         break;
     case SDL_SCANCODE_L:
         command(Op::Light, 0);
@@ -451,7 +456,6 @@ void App::event(const SDL_Event &e) {
 }
 void App::update(float dt) {
     if (page == Bench && benchSpin && focused) benchYaw = std::remainder(benchYaw + benchSpin * dt * 2.35f, 2*pi);
-    float lastHp = me().hp;
     if (online) {
         net.since += dt;
         net.poll(game, audio);
@@ -463,10 +467,15 @@ void App::update(float dt) {
         }
         if (net.disconnected) {
             audio.capture(false);
-            notify("Host disconnected. Restart to reconnect.");
+            notify(net.incompatible ? "Different build or voice bank on the host." :
+                   "Host disconnected. Restart to reconnect.");
         }
     }
     if (alive && me().hp > 0) {
+        if (game.haunt.holds(id)) {
+            ads=fire=fired=speaking=false;
+            if (page==Pack || page==Triage || page==Map) show(Raid);
+        }
         const bool *keys = SDL_GetKeyboardState(nullptr);
         auto key = [&](SDL_Scancode k) { return page == Raid && focused && keys && keys[k]; };
         if(!speaking)v.yaw += dt * 1.9f * (key(SDL_SCANCODE_RIGHT) - key(SDL_SCANCODE_LEFT));
@@ -496,8 +505,11 @@ void App::update(float dt) {
         }
         v.bob += dt * me().speed * 2.6f;
         v.ads += (float(ads) - v.ads) * (1 - std::exp(-dt * 19));
-        if (me().hp < lastHp)
-            v.hurt = 1;
+        if (pack().hitTick && game.time+1>=pack().hitTick) {
+            const float since=(game.time+1-pack().hitTick)*tick;
+            const float flash=(.44f+.56f*std::min(1.f,pack().impact/25.f))*std::exp(-3.15f*since);
+            v.hurt=std::max(v.hurt,flash);
+        }
     }
     if ((me().hp > 0) != alive) {
         alive = me().hp > 0;
@@ -510,8 +522,10 @@ void App::update(float dt) {
             show(Raid);
             voiceRest=0;
             notify("F  Search    /    M  Map    /    T  Voice wheel    /    H  Controls");
-        } else
-            show(Base);
+        } else {
+            message=0;
+            show(pack().result && game.reports[id].outcome!=End::Live ? Debrief : Base);
+        }
         save();
     }
     if (alive && (lastArm != pack().gear.active || lastOptic != pack().kit().parts[0])) {
@@ -532,12 +546,27 @@ void App::update(float dt) {
     if (alive) {
         Actor listener = me();
         listener.yaw = v.yaw;
+        // Decode on the game thread before excluding the SDL audio callback.
+        if (game.cast) for (const auto &e:game.events) {
+            if (!game.cast->matches(e))continue;
+#ifndef DC_WEB
+            if (logVoices) {
+                const auto *line=game.cast->find(e.recording);
+                std::clog<<"[voice] tick "<<game.time<<" actor "<<int(e.who)<<" "<<line->id
+                    <<" @ "<<e.pos.x<<","<<e.pos.z<<(e.swallowed?" / Undertide":"")<<" / "<<line->words<<"\n";
+            }
+#endif
+            if (e.who==id || dist(e.pos,listener.pos)<dialogue::reach(e))
+                audio.mixer.prepare(e.recording);
+        }
         audio.lock();
         audio.mixer.followCast(game,true);
         audio.mixer.ambience(listener, pack(), game.time, id, game.bits);
         for (auto e : game.events) {
-            if (e.who==id && dialogue::valid(e))
-                voiceRest=game.time+dialogue::take(e.take,e.tone).ticks()+26;
+            if (e.who==id && dialogue::valid(e)) {
+                auto clip=game.cast ? game.cast->find(e.recording) : nullptr;
+                voiceRest=game.time+(clip?clip->ticks():dialogue::take(e.take,e.tone).ticks())+26;
+            }
             if (e.kind == Sound::Thunder && v.lightning)
                 v.flash = .89f;
             if (e.kind == Sound::Pulse && e.who == id) {
@@ -588,10 +617,10 @@ void App::help() {
                              {"Q   /   E", "Lean left / right"},
                              {"LEFT   /   RIGHT CLICK", "Fire / aim down sights"},
                              {"B   /   WHEEL", "Swap sights / zoom while aiming"},
-                             {"R   /   L   /   G", "Reload / torch / night vision"},
+                             {"R   /   SHIFT + R", "Reload / switch charge type"},
                              {"F   /   TAB   /   X", "Interact / pack / health"},
                              {"1   2   3   /   4 - 0", "Pistol, sling, back / quick use"},
-                             {"M   /   H", "Map / controls"},
+                             {"L  /  G  /  M  /  H", "Torch / night vision / map / help"},
                              {"T   /   V   /   N", "Voice wheel / speak / mute chat"},
                              {"P   /   F11", "Performance / fullscreen"},
                              {"ESC", "Release mouse / return"}};
@@ -844,7 +873,7 @@ void App::hud() {
         ui.text(282, y, number(val[j], 0), 13, white, 1);
     }
     ui.rect(w - 247, 576, 216, 117, ink, .75f);
-    const Item ammo=ammoFor(b.kit().frame);
+    const Item ammo=b.gear.reserveType(b.gear.active);
     if (ammo!=None) {
         ui.icon(ammo,w-236,589,44,44);
         const bool empty=!b.energy() && !b.reserve();
@@ -853,16 +882,13 @@ void App::hud() {
             b.reload ? 22 : 28,empty?orange:white,1);
         ui.text(w-45,642,items[ammo].name,14,empty?orange:mint,1);
         ui.text(w-45,666,empty ? "NO AMMO   /   TAB   Gear" :
+            b.gear.count(b.kit().alternate()) && ammo==b.kit().ammo() ? "R   Reload     SHIFT R   Swap" :
             !b.reserve() ? "NO SPARES   /   TAB   Gear" : "B   Sights     R   Reload",13,empty?orange:gray,1);
     } else {
         ui.text(w-45,605,"UNARMED",18,mint,1);
         ui.text(w-45,652,"TAB   /   Gear",14,gray,1);
     }
-    if (b.health.bleeding()) {
-        const bool heavy = b.health.worst() == Bleed::Heavy;
-        ui.text(34, 523, heavy ? "HEAVY BLEED   /   X   TRAUMA KIT" : "LIGHT BLEED   /   X   BANDAGE", 16, orange);
-    }
-    float statusY=b.health.bleeding()?496:523;
+    float statusY=injuryHud();
     if (b.venom || b.slick) {
         ui.text(34,statusY,b.venom ? "VENOM   /   X   ANTISERUM" : "BILE   /   SLOWED",16,b.venom?pink:orange);
         statusY-=26;
@@ -878,16 +904,14 @@ void App::hud() {
     else if (b.gear.lamp()) lightStatus += "L  Light off";
     ui.text(w - 35, 550, lightStatus, 14, b.torch || b.vision ? mint : gray, 1);
     hotbar(true);
-    if (v.hurt > 0) {
-        ui.rect(0, 0, w, 10, pink, v.hurt);
-        ui.rect(0, 710, w, 10, pink, v.hurt);
-    }
 }
 void App::draw() {
     if (page == Raid) {
+        if (game.haunt.holds(id)) return;
         hud();
         if(speaking)voiceWheel();
-    } else if(page==Roster)roster();
+    } else if(page==Debrief) debrief();
+    else if(page==Roster)roster();
     else if (page == Pack)
         inventory();
     else if (page == Triage)

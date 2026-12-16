@@ -6,7 +6,7 @@ Open one of the three local Blender projects below. Use **File → Save As** bef
 | --- | --- | --- |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 editable objects with named pigments, pipe sockets and loot markers | [Kestrel and Silt Marsh patrol posts](captures/squads/squads.png) |
 | [Characters](art/models/Dead%20Current%20-%20Characters.blend) | Eight fitted outfits, a fitting mannequin, four shared actions, 16 packed illustrations and 24 static comparison meshes | Safehouse → Field Archive → Motion Study |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 53 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 61 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
 | [Hollow studies](captures/hollows/pack.png) | Four live creature forms built by [the native renderer](src/apparitions.cpp) | Safehouse → Field Archive → The Hollow → Field Recordings |
 
 For district props and characters, one Blender unit is one metre. The [icon studio](art/icons/README.md) frames each illustration separately and shares a fixed projection across fitted parts. Blender uses +Z up and −Y forward. The game and GLBs use +Y up and +Z forward. Keep the origin fixed when changing an asset. Check colours and silhouettes in the game, where the ink pass, emissive lighting, rain and fog are applied.

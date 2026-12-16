@@ -71,11 +71,34 @@ inline void fallStills(App &app,const string &folder,bool film) {
             }
             if(f==hit) {
                 const int source=clients+1;
-                g.a[source].pos=focus+Vec{cut%3?-2.f:2.f,3};
+                const auto zone=cut==2?Zone::LeftArm:cut==6?Zone::RightArm:Zone::Chest;
+                const auto at=bodyPoint(a,zone);
+                const float floor=elevation(a.pos,g.bits);
+                const Vec origin=focus+(cut==4 ? Vec{-.73f,-2.28f} :
+                                         cut==2 ? Vec{1.53f,.96f} : Vec{cut%3?-2.f:2.f,3});
+                g.a[source].pos=origin;
+                Kit kit{cut==3 || cut==6 ? Kite : cut==2 ? Vesper : Lumen};
+                if(cut==0 || cut==5)kit.choose(kit.alternate());
+                auto shot=g.sweep(source,{origin,at.pos,floor+1.53f,floor+at.y},kit.pulse(),g.bits,clients);
+                if(shot.target!=clients || !shot.impulse.active())
+                    throw std::runtime_error("Missing contact in fall study "+std::to_string(cut));
+                g.emit(Sound::Pulse,source,origin,.79f);
+                g.effect(shot.trail);
                 g.loot.push_back({a.pos,1,{},remains(a)});
-                g.spill(clients,source,a,Zone::Chest,corpse,true);
+                g.spill(clients,source,a,shot.zone,corpse,true,shot.impulse);
                 a.hp=0;
                 if (g.effects.empty() || !g.effects.back().valid())throw std::runtime_error("Invalid fall");
+            }
+            // Two cuts show the smaller, local reaction after a body is
+            // down. Aim a normal game trail at the current pose. The corpse
+            // remains presentation-only and the case is still searchable.
+            const bool follow=(cut==0 || cut==3) && f==hit+88;
+            if(follow) for(const auto &body:scene.fallen) if(body.index==corpse) {
+                const auto p=body.beast?body.beast->pose()[2]:body.pose.pose()[6];
+                const Vec end{p.x,p.z},origin=end+Vec{-1.72f,2.61f};
+                auto shot=g.sweep(clients+1,{origin,end,p.y+1.14f,p.y},Kit{Lumen}.pulse(),g.bits,Game::NoTarget);
+                g.emit(Sound::Pulse,clients+1,origin,.75f);
+                g.effect(shot.trail);
             }
             const float target=clamp((f-hit+3)/58.f,0.f,1.f);
             const float ease=target*target*(3-2*target);
@@ -95,6 +118,9 @@ inline void fallStills(App &app,const string &folder,bool film) {
             v.pitch=std::atan2(y+elevation(centre,g.bits)-ear.eye(g.bits),range);
             scene.updateEffects(g,tick,0);
             if (f>=hit && !scene.hasBody(corpse))throw std::runtime_error("Missing body");
+            if(follow && std::none_of(scene.fallen.begin(),scene.fallen.end(),[&](const auto &body){
+                   return body.index==corpse && body.lastImpact==g.time;
+               })) throw std::runtime_error("Follow-up missed in cut "+std::to_string(cut));
             if(film) {
                 auto &m=app.audio.mixer;
                 for(const auto &e:g.events)m.sound(e,ear,0,g.bits);

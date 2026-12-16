@@ -123,6 +123,63 @@ void pulseCases() {
         CHECK(g.effects.back().kind==Fx::Contact);
     }
 }
+void headgear() {
+    for (int pose=0;pose<3;pose++) for (float yaw:{0.f,.81f,-2.57f}) {
+        Actor a;
+        a.pos={0,70};a.yaw=yaw;a.lean=.25f;a.pose=pose;
+        auto loc=bodyPoint(a,Zone::Head);
+        const float y=loc.y+elevation(a.pos,{});
+        for(int side:{-1,1}) {
+            Vec p=loc.pos+right(yaw)*(.175f*side);
+            CHECK(headContact(a,p,y,{})==HeadPart::Ear);
+        }
+        Vec face=loc.pos+front(yaw)*(pose==2?.19f:.175f);
+        CHECK(headContact(a,face,y,{})==HeadPart::Face);
+        CHECK(headContact(a,face,y+.09f,{})==HeadPart::Crown);
+        CHECK(headContact(a,loc.pos-front(yaw)*.175f,y,{})==HeadPart::Crown);
+    }
+    for(int direction=0;direction<4;direction++)
+    for(auto hat:{None,Shell,Visor})for(int loss:{0,100}) {
+        if(hat==None && loss)continue;
+        auto g=raid(hat,Weave);
+        CHECK(g.command(1,{Action::Deploy}));
+        g.a[0].pos={0,70};g.a[0].yaw=pi;
+        g.p[0].gear.wornLoss[0]=uint8_t(loss);
+        g.a[1].pos=g.a[0].pos+front(pi+direction*pi/2)*3.2f;
+        const float y=g.a[0].eye(g.bits);
+        auto hit=g.sweep(1,{g.a[1].pos,g.a[0].pos,y,y},Kit{Kite}.pulse(),g.bits);
+        CHECK(hit.target==0 && hit.zone==Zone::Head);
+        CHECK(hit.part==(direction==0?HeadPart::Face:direction==2?HeadPart::Crown:HeadPart::Ear));
+        g.pulseDamage(1,hit,17,Impact::Standard,Harm::Spark);
+        const bool protectedHit=!loss && (hat==Visor || (hat==Shell && direction!=0));
+        CHECK((g.a[0].hp>0)==protectedHit);
+        bool plate=false;
+        for(auto &e:g.events) plate|=e.kind==Sound::PlateHit;
+        CHECK(plate==protectedHit);
+        if(protectedHit)CHECK(g.p[0].gear.wornLoss[0]>0);
+        CHECK(g.reports[0].loss[0][int(Harm::Spark)]>0);
+    }
+    for (int id:{clients,firstScav}) {
+        auto g=raid(None,None);
+        g.enterScav(0,{0,70});
+        if(id==clients){g.a[clients]=g.a[firstScav];g.a[clients].faction=1;g.a[firstScav].hp=0;}
+        g.a[0].pos={0,74};
+        auto &v=g.a[id];v.pos={0,70};v.yaw=0;
+        History old;old.pose=g.a;old.pose[id].yaw=pi;
+        const float y=v.eye(g.bits);
+        Ray line{g.a[0].pos,v.pos,y,y};
+        auto back=g.sweep(0,line,{},g.bits);
+        CHECK(back.target==id && back.part==HeadPart::Crown);
+        auto face=g.sweep(0,line,{},g.bits,Game::AllTargets,&old);
+        CHECK(face.target==id && face.part==HeadPart::Face);
+        auto wear=g.bots[id].wornLoss;
+        auto cut=face;cut.loss=.6f;
+        g.pulseDamage(0,cut,17,Impact::Standard,Harm::Spark);
+        CHECK(v.hp>0 && g.bots[id].wornLoss==wear && g.scavs[0].gear.wornLoss[0]==0);
+        g.pulseDamage(0,face,17,Impact::Standard,Harm::Spark);
+        CHECK(v.hp==0);
+    }
+}
 void guards() {
     auto g=raid(Shell,Weave);
     auto &v=g.a[clients];v.pos={0,74};v.yaw=0;v.hp=65;v.faction=1;
@@ -148,6 +205,6 @@ void guards() {
 }
 }
 int main() try {
-    isolatedDamage();wear();geometry();pulseCases();guards();
+    isolatedDamage();wear();geometry();pulseCases();headgear();guards();
     std::cout<<"Seven body regions, two impact classes, independent condition, pose hits and 300 militia trials passed\n";
 } catch(const std::exception &e) { std::cerr<<e.what()<<'\n';return 1; }

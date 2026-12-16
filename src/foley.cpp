@@ -42,6 +42,11 @@ array<Cue,programs> catalog() {
     entries[landing]={"hollow-rasp-land",{"weight","claws","shell"},Sound::Scrape,16};
     entries[chorus]={"choir-note",{"throat","breath","overtone"},Sound::Choir,0};
     entries[tide]={"undertide-rise",{"tank","chain","undertow"},Sound::Undertide,0};
+    entries[bite]={"undertide-bite",{"jaw","teeth","saliva"},Sound::Undertide,3};
+    entries[pain]={"raider-hurt",{"chest","gasp","thud"},Sound::Hurt,0};
+    entries[fracture]={"raider-fracture",{"chest","gasp","crack"},Sound::Hurt,1};
+    entries[expel]={"undertide-spit",{"heave","spray","breath"},Sound::Undertide,4};
+    entries[lash]={"undertide-lash",{"draw","rattle","whip"},Sound::Undertide,2};
     entries[breach]={"undertide-breach",{"shell","surge","howl"},Sound::Undertide,1};
     return entries;
 }
@@ -60,6 +65,7 @@ template <class T> bool get(std::istream &in, T &x) {
 }
 bool duration(int patch,size_t n) {
     if(patch==tide) return n==3*rate;
+    if(patch==lash) return n==Haunting::warning*(rate/60);
     if(patch>=warnings && patch<claws) return n==size_t(tellTicks[patch-warnings]*rate/60);
     return n>=rate/20 && n<=size_t(rate)*(patch==stormCloud?6:patch>=calls&&patch<warnings?3:2);
 }
@@ -74,12 +80,13 @@ int program(Sound kind,int tone,Floor surface) {
     if(kind==Sound::Pulse) return reports+clamp(tone,0,3);
     if(kind==Sound::Scrape) return tone>=4 && tone<=16 ? challenge+tone-4 : claws+clamp(tone,0,forms-1);
     if(kind==Sound::Choir) return chorus;
-    if(kind==Sound::Undertide) return tone==1 ? breach:tide;
+    if(kind==Sound::Undertide) return tide+clamp(tone,0,4);
     if(kind>=Sound::RushTell && kind<=Sound::BileTell) return warnings+int(kind)-int(Sound::RushTell);
     if(kind>=Sound::BreathRasp && kind<=Sound::BreathCanker) return calls+int(kind)-int(Sound::BreathRasp);
     if(kind==Sound::Clink) return tone==1 ? search : gear;
     if(kind==Sound::Door) return latch;
     if(kind==Sound::Breath) return fatigue;
+    if(kind==Sound::Hurt) return tone ? fracture : pain;
     if(kind==Sound::Thunder) return stormCloud;
     return -1;
 }
@@ -94,6 +101,7 @@ Layers render(int patch,int take) {
     if(patch<calls) return pulse(cue.tone,take);
     if(patch<claws) return hollow((patch-calls)%forms,patch>=warnings,take);
     if(patch==stormCloud) return storm(take);
+    if(patch>=pain) return grunt(patch==fracture,take);
     if(patch>=challenge) return creature(patch,take);
     return texture(cue.kind,cue.tone,take);
 }

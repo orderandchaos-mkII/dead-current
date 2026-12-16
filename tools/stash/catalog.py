@@ -16,7 +16,8 @@ CATALOGUE = json.loads((ART/'catalogue.json').read_text())
 ITEMS = {r['key']: r for r in CATALOGUE}
 FRAMES = ('Lumen', 'Vesper', 'Kite')
 MODULES = ('Prism','Oracle','Reservoir','Flux','Hush','Surge','Echo','Glass','Torch')
-SUPPLIES = tuple(ITEMS)[45:]
+SUPPLIES = tuple(ITEMS)[45:53]
+EXTRAS = tuple(ITEMS)[53:]
 WEARABLES = tuple(ITEMS)[28:39]
 RUNTIME = ROOT/'assets/items.bin.gz'
 WIDTH, HEIGHT, PAD = 1024, 1024, 4
@@ -41,7 +42,8 @@ def job_keys():
 
 def groups():
     result = {
-        'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': tuple(ITEMS)[50:],
+        'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': tuple(ITEMS)[50:56],
+        'research': tuple(ITEMS)[56:],
         'equipment': WEARABLES, 'evasion': SUPPLIES[:5],
         'food': ('Water','Ration'), 'electronics': ('Circuit','Recording','Cassette','Cell','Coil'),
     }
@@ -132,7 +134,7 @@ def fingerprints(rig):
             h.update(geom[mesh].encode())
         if not deps and key not in SUPPLIES:
             h.update((SRC/'primitives.py').read_bytes())
-            h.update((SRC/('wearables.py' if key in WEARABLES else 'objects.py')).read_bytes())
+            h.update((SRC/('specimens.py' if key in EXTRAS else 'wearables.py' if key in WEARABLES else 'objects.py')).read_bytes())
         h.update(json.dumps(ITEMS[key.split('.')[0]]).encode())
         out[key]=h.hexdigest()
     return out
@@ -179,8 +181,44 @@ def code(key):
     extra = 255 if len(names)<3 else ITEMS[names[2]]['id']
     return host,item,extra,0
 
+def layout(plates):
+    """Place each crop against the first open lower edge. Adjacent images
+    share one transparent gutter. Reserve an equal gutter at the sheet edge."""
+    def arrange(order):
+        # Retain the maximal free rectangles, including overlapping options.
+        # Sorting by y then x leaves the result independent of set iteration.
+        free={(PAD,PAD,WIDTH,HEIGHT*2)}
+        placed={}
+        for key in order:
+            w,h=plates[key][:2]
+            x,y=min(( (l,t) for l,t,r,b in free if r-l>=w+PAD and b-t>=h+PAD ),
+                    key=lambda p:(p[1],p[0]),default=(0,HEIGHT*2))
+            right,bottom=x+w+PAD,y+h+PAD
+            if bottom>HEIGHT:
+                return None
+            placed[key]=(x,y)
+            options=set()
+            for l,t,r,b in free:
+                if r<=x or l>=right or b<=y or t>=bottom:
+                    options.add((l,t,r,b))
+                    continue
+                if x>l: options.add((l,t,x,b))
+                if y>t: options.add((l,t,r,y))
+                if right<r: options.add((right,t,r,b))
+                if bottom<b: options.add((l,bottom,r,b))
+            free={(l,t,r,b) for l,t,r,b in options if not any(
+                i<=l and j<=t and m>=r and n>=b and (i,j,m,n)!=(l,t,r,b) for i,j,m,n in options)}
+        return placed
+    # Edits to a single mesh can change the best placement order.
+    for metric in (lambda w,h:w+h, min, lambda w,h:w*h, lambda w,h:h, max):
+        order=sorted(plates,key=lambda k:(-metric(*plates[k][:2]),-plates[k][0],k))
+        positions=arrange(order)
+        if positions is not None:
+            return positions
+    raise ValueError(f'Atlas full. Cannot place {len(plates)} crops within {WIDTH} x {HEIGHT}')
+
 def pack(files, records):
-    """Keep four clear texels on every side. Tall sprites go first."""
+    """Keep four clear texels on every side."""
     keys=job_keys()
     plates={}
     for key in keys:
@@ -193,24 +231,17 @@ def pack(files, records):
             raise ValueError('Invalid bounds for '+key)
         plates[key]=(w,h,rgba,x,y)
     atlas=bytearray(WIDTH*HEIGHT*4)
-    rows=[]
+    positions=layout(plates)
     rec={}
-    for key in sorted(keys, key=lambda k:(-plates[k][1],-plates[k][0],k)):
+    height=0
+    for key in keys:
         w,h,rgba,x,y=plates[key]
-        row=next((r for r in rows if r[0]+w+2*PAD<=WIDTH),None)
-        if row is None:
-            top=rows[-1][1]+rows[-1][2]+2*PAD if rows else PAD
-            row=[0,top,h]
-            rows.append(row)
-        u,v=row[0]+PAD,row[1]
-        if u+w+PAD>WIDTH or v+h+PAD>HEIGHT:
-            raise ValueError(f'Atlas full at {key}, row {v+h+PAD} / {HEIGHT}')
-        row[0]+=w+2*PAD
+        u,v=positions[key]
+        height=max(height,v+h+PAD)
         for j in range(h):
             at=4*((v+j)*WIDTH+u)
             atlas[at:at+4*w]=rgba[j*4*w:(j+1)*4*w]
         rec[key]=RECORD.pack(*code(key),u,v,w,h,x,y)
     header=HEADER.pack(b'DCI3',len(ITEMS),len(keys),WIDTH,HEIGHT)
     data=header+b''.join(rec[k] for k in keys)+atlas
-    return gzip.compress(data,compresslevel=9,mtime=0), rows[-1][1]+rows[-1][2]+PAD
-
+    return gzip.compress(data,compresslevel=9,mtime=0), height

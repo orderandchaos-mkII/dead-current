@@ -1,4 +1,4 @@
-#include "game.hpp"
+#include "dialogue.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -6,6 +6,8 @@ using namespace dc;
 #define CHECK(e) do { if (!(e)) throw std::runtime_error(std::to_string(district)+" / seed "+std::to_string(seed)+" / "+std::to_string(__LINE__)+" " #e); } while(false)
 
 namespace {
+std::shared_ptr<const dialogue::Library> cast;
+bool relief=true;
 void placement(int district,int rounds) {
     int small=0,big=0,roving=0;
     for (int seed=0;seed<rounds;++seed) {
@@ -46,24 +48,38 @@ void placement(int district,int rounds) {
     std::cout<<districts[district].name<<" "<<rounds<<" garrisons / "<<roving<<" patrols\n";
     if (small!=14 || big!=56) throw std::runtime_error("Missing deployment sizes");
 }
-struct Sample { int militia=0,atPost=0,groups=0,complete=0,scavs=0,beasts=0; };
-void pacing(int district,int runs) {
-    array<Sample,4> data{};
-    constexpr int seconds[]={0,15,60,180};
+struct Sample {
+    int militia=0,atPost=0,groups=0,complete=0,scavs=0,beasts=0;
+    int sent=0,enRoute=0,waves=0,relieved=0;
+    int none=0,thinnest=actors,escaped=0,posts=0,fewestPosts=4,thin=0;
+    array<int,4> occupied{};
+};
+void pacing(int district,int runs,bool full) {
+    constexpr int seconds[]={0,15,60,120,180,300,465};
+    array<Sample,std::size(seconds)> data{};
+    const int samples=full?int(data.size()):5;
     for (int seed=0;seed<runs;seed++) {
         Game g(seed);
         g.night=seed&1;
         CHECK(g.selectDistrict(district));
         CHECK(g.command(0,{Action::Deploy}));
+        g.cast=cast;
+        if (!relief) g.relief.checkAt=limit+1;
         // An out-of-play observer cannot change a patrol by being seen or heard.
         g.a[0].pos={-125,125};
-        for (int i=0;i<4;i++) {
+        for (int i=0;i<samples;i++) {
             while (g.time<seconds[i]*60 && g.live()) {
                 g.step();
                 g.effects.clear();g.events.clear();
             }
             CHECK(g.live());
             auto &sample=data[i];
+            int present=0;
+            sample.sent+=g.relief.sent;
+            sample.waves+=g.relief.patrols;
+            sample.relieved+=g.relief.sent>0;
+            CHECK(g.relief.sent<=3 && g.relief.patrols<=2);
+            for(auto &s:g.scavs)sample.escaped+=s.escaped;
             array<int,4> groups{};
             for (int j=clients;j<actors;++j) {
                 auto &b=g.bots[j];
@@ -73,27 +89,56 @@ void pacing(int district,int runs) {
                 if (v.faction==scavFaction) ++sample.scavs;
                 if (v.faction==2) ++sample.beasts;
                 if (v.faction!=1) continue;
-                ++sample.militia;
+                ++sample.militia; ++present;
+                sample.enRoute+=b.joining;
                 if (dist(v.pos,b.station)<19) {++sample.atPost;++groups[b.post];}
             }
-            for (int n:groups) if (n>=2) ++sample.groups;
+            int staffed=0;
+            for (int k=0;k<4;k++) {
+                staffed+=groups[k]>0;
+                sample.groups+=groups[k]>=2;
+                sample.posts+=groups[k]>0;
+                sample.occupied[k]+=groups[k]>0;
+            }
+            sample.fewestPosts=std::min(sample.fewestPosts,staffed);
+            sample.thin+=staffed<2;
+            sample.none+=present==0;
+            sample.thinnest=std::min(sample.thinnest,present);
             sample.complete+=std::all_of(groups.begin(),groups.end(),[](int n){return n>0;});
         }
     }
-    for (int i=0;i<4;++i) {
+    for (int i=0;i<samples;++i) {
         Sample s=data[i];
         std::cout<<districts[district].name<<" / "<<seconds[i]<<"s / "<<runs<<" seeds / "
                  <<float(s.militia)/runs<<" militia, "<<float(s.atPost)/runs<<" near post, "
                  <<float(s.groups)/runs<<" groups of 2+, "<<float(s.complete)*100/runs
-                 <<"% all four occupied, "<<float(s.beasts)/runs<<" Hollows, "<<float(s.scavs)/runs<<" rivals\n";
+                 <<"% all four occupied, "<<float(s.beasts)/runs<<" horrors, "<<float(s.scavs)/runs<<" rivals"
+                 <<", "<<float(s.escaped)/runs<<" escaped"
+                 <<", minimum "<<s.thinnest<<" guards, "<<s.none<<" empty maps, "<<float(s.posts)/runs
+                 <<" occupied, minimum "<<s.fewestPosts<<" posts, "<<s.thin<<" with <2, by post";
+        for(int n:s.occupied)std::cout<<" "<<n;
+        std::cout<<" / "<<s.waves<<" patrols, "<<s.sent<<" dispatched in "<<s.relieved
+                 <<" raids, "<<s.enRoute<<" en route"<<std::endl;
     }
-    if (data[1].atPost<6*runs || data[2].atPost<4*runs || data[3].groups<runs)
+    // Protect early encounters without requiring every individual outpost
+    // to survive every raid. A raider can still win the fight on arrival.
+    if (data[1].atPost<7*runs || data[2].atPost<6*runs || data[4].groups<runs ||
+        data[2].posts<3*runs || data[4].none || (runs>=32 && data[4].posts<3*runs))
         throw std::runtime_error("Patrol depletion");
+    if (full && runs>=32 && (data.back().posts<2*runs || data.back().thin*10>runs))
+        throw std::runtime_error("Late patrol depletion");
 }
 }
 int main(int argc,char **argv) try {
+    for (int i=4;i<argc;i++) {
+        if (string(argv[i])=="--no-reserve") relief=false;
+        else {
+            cast=dialogue::readLibrary(argv[i],true);
+            if (!cast) throw std::runtime_error("Missing voice bank");
+        }
+    }
     for (int d=0;d<districtCount;++d) {
         placement(d,argc>1 ? std::stoi(argv[1]):64);
-        pacing(d,argc>2 ? std::stoi(argv[2]):4);
+        pacing(d,argc>2 ? std::stoi(argv[2]):4,argc>3 && string(argv[3])=="--full");
     }
 } catch (const std::exception &e) { std::cerr<<e.what()<<"\n";return 1; }
