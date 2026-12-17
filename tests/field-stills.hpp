@@ -83,7 +83,7 @@ inline void fieldStills(App &app,const string &out) {
             if (i) frame(prefix+"circuit");
         }
         Vec gate=world(g.bits).exits[serviceExit(g.bits)];
-        look(gate+Vec{0,-3.7f},gate,.26f);
+        look(gate+Vec{0,-1.45f},gate,.26f); // Stand within the usable patch to see the call prompt.
         require(app.nearby().op==Action::Call,"pickup");
         frame(prefix+"call");
         require(app.dispatch(app.nearby()),"service exit");

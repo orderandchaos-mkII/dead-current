@@ -62,11 +62,19 @@ void cycle(Item frame) {
     CHECK(g.command(0,{A::Move,frame,-1,{P::Wear,l.active},{P::Store}}));
     const auto stored=u.stored.kitAt(Pockets::storeKey(frame));
     CHECK(stored.ammo()==rare && stored.charge==cap);
-    CHECK(g.resale(frame,0,1,stored)==g.resale(frame)+g.resale(rare,0,cap));
     if (!items[frame].value) {
-        CHECK(!g.command(0,{A::List,frame,38,{P::Store,frame}})); // Free issue remains personal.
+        // Free issue remains personal even when loaded. Swapping back recovers the payload.
+        CHECK(!g.traderOffer(2,frame,0,1,stored));
+        CHECK(!g.command(0,{A::Sell,frame,1,{P::Store,frame},{},0,0,None,2}));
+        CHECK(!g.command(0,{A::List,frame,38,{P::Store,frame}}));
+        CHECK(g.command(0,{A::Move,frame,-1,{P::Store,frame},{P::Wear,Holster}}));
+        const int held=u.stash[rare]+l.count(rare);
+        CHECK(u.stash.add(standard,1));
+        CHECK(g.command(0,{A::Move,standard,-1,{P::Store,standard},{P::Wear,Holster}}));
+        CHECK(l.arms[Holster].ammo()==standard && u.stash[rare]+l.count(rare)==held+cap && u.valid());
         return;
     }
+    CHECK(g.traderOffer(2,frame,0,1,stored)==g.traderOffer(2,frame)+g.traderOffer(2,rare,0,cap));
     CHECK(g.command(0,{A::List,frame,38,{P::Store,frame}}));
     Replication tx;
     Game peer;

@@ -556,8 +556,7 @@
     const detail=$('#detail');
     if(!item){detail.replaceChildren();return;}
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
-      node('p',item.description),node('div',item.width+' × '+item.height+'   /   '+item.kg+' kg   /   Stack '+item.stack,'micro'),
-      node('p','Base value   '+item.price+' CR','item-tag'));
+      node('p',item.description),node('div',item.width+' × '+item.height+'   /   '+item.kg+' kg   /   Stack '+item.stack,'micro'));
     detail.scrollTop=0;
   }
   function catalogue() {

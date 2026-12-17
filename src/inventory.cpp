@@ -1195,7 +1195,6 @@ void App::inventory() {
         int count=isStackable(k) ? slotUnits(inspect) : 1;
         const int damage=wear(inspect);
         const Kit build=itemKit(inspect);
-        int value=game.resale(k,damage,count,build);
         ui.icon(k,right+4,478,67,77,false,1,build);
         float tx = right+79;
         caption(ui,tx,479,def.name,infoW-232,18);
@@ -1244,12 +1243,10 @@ void App::inventory() {
                 quickMove(k,inspect,true);
             if (ready && act(std::min(each,88.f),"USE"))
                 dispatch({Op::Use,k,0,inspect});
-            if (sell && act(std::min(each,115.f),(build.fitted() ? "SELL KIT " : "SELL ")+to_string(value)))
-                dispatch({Op::Sell,k,0,inspect,{},0,uint8_t(isStackable(k)?count:0)});
+            if (sell && act(std::min(each,115.f),build.fitted() ? "SELL KIT" : "SELL"))
+                showItem(inspect,k,ItemPanel::Buyers);
         } else {
-            string price = def.value ? to_string(value)+" CR" : "FREE ISSUE";
-            string label=isAmmo(k) ? "STACK" : groupName[itemGroup(k)];
-            caption(ui,tx,533,label+"   /   "+price,infoW-226,13,itemColour(k));
+            caption(ui,tx,533,groupName[itemGroup(k)],infoW-226,13,itemColour(k));
             string action=inv.dragging ? "R   ROTATE" : "RMB   ACTIONS";
             if (isStackable(k) && count>1) action=inv.quantity ? "WHEEL   ADJUST" : "CTRL + DRAG   SPLIT";
             else if (isStackable(k) && inv.dragging) action="MOVE STACK";

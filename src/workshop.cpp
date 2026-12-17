@@ -160,7 +160,7 @@ void App::trade() {
             user().cash>=game.lotPrice(hover)?mint:orange,1);
     } else {
         ui.text(sx+14,564,"TRADER STOCK",14,mint);
-        fitText(ui,sx+14,586,"Select a price to buy. Sell stored items from Gear + Stash.",14,right-sx-28,gray);
+        fitText(ui,sx+14,586,"Select a price to buy. Request an offer in Gear + Stash.",14,right-sx-28,gray);
     }
 }
 

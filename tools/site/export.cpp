@@ -46,7 +46,7 @@ int main(int argc,char **argv) {
     for(int i=0;i<Count;i++) {
         if(i) cout<<",";
         auto &it=items[i];
-        cout<<"["<<quoted(it.name)<<","<<it.kg<<","<<it.value<<","<<quoted(it.desc)<<","<<maxStack(i)<<"]";
+        cout<<"["<<quoted(it.name)<<","<<it.kg<<","<<quoted(it.desc)<<","<<maxStack(i)<<"]";
     }
     cout<<"],\"fits\":[";
     bool first=true;

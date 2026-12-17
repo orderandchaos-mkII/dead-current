@@ -524,7 +524,10 @@ bool Game::command(int id, Command c) {
                              : u.stored.removeEmpty(u.stash,Item(k),copy);
         };
         if (op == Op::Sell) {
-            const int credit=resale(k,loss,units,kit);
+            const int credit=traderOffer(c.buyer,k,loss,units,kit);
+            // A price update can overtake the confirmation on the wire.
+            // The host recalculates the whole offer before moving any item.
+            if (credit<=0 || credit!=c.value || (c.quantity && units!=available)) return fail(Problem::QuoteChanged);
             if (u.cash>INT32_MAX-credit) return fail(Problem::Limit);
             if (!remove()) return fail(Problem::Missing);
             u.cash += credit;

@@ -12,7 +12,8 @@ const char *explain(Problem error) {
         "Storage limit reached", "Container out of reach", "Insufficient credits",
         "Heavy bleed / trauma kit required", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
-        "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded"
+        "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
+        "Offer changed / ask the trader again"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];

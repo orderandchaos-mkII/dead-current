@@ -131,6 +131,10 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('.socket')).toHaveCount(2);
   await page.locator('#open-loot').click();
   await expect(page.locator('#items button')).toHaveCount(71);
+  expect(await page.evaluate(()=>DCData.items.some(item=>
+    ['price','value','tier','rarity','offer'].some(key=>key in item) ||
+    /\brare\b/i.test(item.description)))).toBe(false);
+  await expect(page.locator('#detail')).not.toContainText('CR');
   await page.locator('#category').selectOption('SPECIMENS');
   await expect(page.locator('#items button')).toHaveCount(5);
   await page.locator('#category').selectOption('');

@@ -478,8 +478,10 @@ void trading(Item k) {
     CHECK(buyer.stash[k] == full && buyer.cash == 1000 - ask);
     CHECK(seller.stash[k] == full - 1 && seller.cash == 1000 - cost + ask);
     CHECK(!g.command(1, {Op::Purchase, order}));
-    int payout = g.resale(k, 0, cap);
-    CHECK(g.command(1, {Op::Sell, k, 0, last}));
+    int payout = g.traderOffer(2,k, 0, cap);
+    CHECK(!g.command(1, {Op::Sell, k, payout+1, last,{},0,0,None,2}) && g.problem==Problem::QuoteChanged);
+    CHECK(buyer.stash[k]==full && buyer.cash==1000-ask);
+    CHECK(g.command(1, {Op::Sell, k, payout, last,{},0,0,None,2}));
     CHECK(buyer.stash[k] == full - cap && buyer.cash == 1000 - ask + payout);
     restore(seller);
     restore(buyer);

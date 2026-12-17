@@ -33,9 +33,9 @@ function webp(src,dest,width,q=85){
 const cat=JSON.parse(fs.readFileSync('art/icons/catalogue.json'));
 const index=JSON.parse(fs.readFileSync('art/icons/plates/index.json'));
 data.items=cat.map((it,i)=>{
-  const [name,kg,price,description,stack]=data.catalogue[i];
+  const [name,kg,description,stack]=data.catalogue[i];
   if(i!==it.id||it.name!==name) throw Error('Rebuild the icon catalogue for '+name);
-  return {...it,kg,price,description,stack};
+  return {...it,kg,description,stack};
 });
 delete data.catalogue;
 data.sprites={};

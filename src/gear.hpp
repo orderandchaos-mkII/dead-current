@@ -101,7 +101,7 @@ inline constexpr Definition items[] = {
     {"Motor", 6, 130, -1, "Heavy pump salvage"},
     {"Tape", .4f, 35, -1, "Waterproof repair tape"},
     {"Circuit", .8f, 80, -1, "Switchboard salvage"},
-    {"Amber", .2f, 310, -1, "Rare resin shed by Hollows"},
+    {"Amber", .2f, 310, -1, "Hollow resin, warm to the touch"},
     {"Pearl", .1f, 620, -1, "A small, cold heartbeat"},
     {"Recording", 1, 100, -1, "Dead air / extract to deliver"},
     {"Sample", 3, 220, -1, "Milk teeth / extract to deliver"},
@@ -461,6 +461,42 @@ static_assert(std::size(jobs)==std::size(enclosure));
 inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
 static_assert(jobCount <= 8);
 inline constexpr const char *traders[] = {"Mara", "Vale", "Ion"};
+// Each counter has its own use for scrap. Percentages apply to the
+// current market, before armour wear. Keep appraisal out of the item view.
+struct PurchaseRates {
+    int mara,vale,ion;
+    constexpr int at(int buyer) const { return buyer==0?mara:buyer==1?vale:buyer==2?ion:0; }
+};
+constexpr PurchaseRates purchaseRates(int k) {
+    switch(k) {
+    case Water: case Ration: return {55,42,18};
+    case Patch: case Bandage: case Trauma: case Antiserum: return {64,26,12};
+    case Stim: case Salts: return {54,18,38};
+    case SplitJaw: case SumpMucus: return {64,28,9};
+    case GallBladder: case HaloEye: return {64,11,36};
+    case NerveWhorl: return {38,14,52};
+    case Sample: return {61,36,12};
+    case Amber: return {17,59,31};
+    case Pearl: return {53,8,39};
+    case Idol: return {8,19,41};
+    case Tape: return {32,64,21};
+    case Cable: return {16,64,42};
+    case Motor: return {9,64,22};
+    case Courier: case Survey: case Hauler: case Webbing: return {38,64,17};
+    case Shell: case Visor: case Weave: case Carapace: case Liner: return {17,59,31};
+    case Lumen: case Vesper: return {11,64,42};
+    case TanglePad: case FogCapsule: return {26,54,21};
+    case Flare: case Glowstick: case FlareBulb: return {43,22,53};
+    case Recording: case BlackBox: case Cassette: return {29,8,64};
+    case Coil: case Circuit: case Cell: return {11,34,64};
+    case Torch: case NightGlass: case EchoLure: return {22,35,61};
+    case Prism: case Oracle: case Reservoir: case Flux:
+    case Hush: case Surge: case Echo: case Glass: return {8,41,64};
+    case LumenShard: case VesperRibbon: case KiteSpark: return {12,36,64};
+    case LumenCinder: case VesperLace: case KiteWisp: return {9,48,57};
+    default: return {0,0,0};
+    }
+}
 constexpr int searchMastery=6000, raidSearchCredit=25;
 constexpr int searchTicks(float discoveries) {
     return 132-int(std::clamp(discoveries,0.f,float(searchMastery))*57/searchMastery+.5f);
@@ -488,7 +524,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, Count
 };
 const char *explain(Problem error);
 } // namespace dc

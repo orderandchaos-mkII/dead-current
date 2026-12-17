@@ -71,6 +71,21 @@ inline void stowStills(App &app,const string &out) {
     app.inv={};app.mx=847;app.my=172;app.showItem(first,Lumen,ItemPanel::Details);
     screen("item-inspection",first);
     app.inv={};
+    app.showItem(first,Lumen,ItemPanel::Buyers);
+    screen("trader-selection",first);
+    auto saleKey=[&](SDL_Scancode code){
+        SDL_Event e{};
+        e.type=SDL_EVENT_KEY_DOWN;
+        e.key.scancode=code;
+        app.inventoryEvent(e);
+    };
+    saleKey(SDL_SCANCODE_DOWN);
+    saleKey(SDL_SCANCODE_DOWN);
+    saleKey(SDL_SCANCODE_RETURN);
+    verify(app.inv.panel==ItemPanel::Offer && app.inv.buyer==1 && app.inv.quote>0);
+    screen("trader-offer",first);
+    saleKey(SDL_SCANCODE_ESCAPE);
+    verify(app.inv.panel==ItemPanel::Closed && user.stash[Lumen]==1);
     auto loadout=user;
     app.tableOpen=true;
     for(Item k:{Survey,Lumen,Prism,Glowstick,Amber,Flux,Bandage,Salts,Visor})

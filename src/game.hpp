@@ -433,6 +433,7 @@ struct Command {
     Slot from{}, to{};
     uint8_t rotated = 0, quantity = 0;
     Item target = None; // Exact receiving frame for a direct fit, independent of the active slot.
+    uint8_t buyer = 255; // A confirmed sale includes this trader and the accepted total in value.
 };
 enum class Sound : uint8_t {
     Step,
@@ -1330,13 +1331,16 @@ struct Game {
     }
     int price(int k) const { return int(std::round(items[k].value * prices[k])); }
     int lotPrice(int k) const { return price(k)*stockLot(k); }
-    int resale(int k,uint8_t loss=0,int quantity=1,const Kit &kit={}) const {
-        int credit=int(price(k)*.64f*(1-.009f*loss)*quantity);
+    int traderOffer(int buyer,int k,uint8_t loss=0,int quantity=1,const Kit &kit={}) const {
+        if (!isItem(k) || !items[k].value || quantity<=0 || quantity>255 || loss>100) return 0;
+        const int rate=purchaseRates(k).at(buyer);
+        if (!rate) return 0;
+        int credit=int(int64_t(price(k))*rate*(1000-9*loss)*quantity/100000);
         if (isFrame(k) && kit.frame==k) {
-            for (Item part:kit.parts) if (part!=None) credit+=resale(part);
-            if (kit.charge) credit+=resale(kit.ammo(),0,kit.charge);
+            for (Item part:kit.parts) if (part!=None) credit+=traderOffer(buyer,part);
+            if (kit.charge) credit+=traderOffer(buyer,kit.ammo(),0,kit.charge);
         }
-        return isAmmo(k) && quantity>0 ? std::max(credit,1) : credit;
+        return credit;
     }
     void emit(Sound kind, int id, Vec pos, float volume = 1, float mass = 0,
               bool hit = false, bool landing = false);

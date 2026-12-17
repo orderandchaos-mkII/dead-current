@@ -65,13 +65,15 @@ struct StackSplit {
     int available = 0, limit = 0, opened = -1;
     bool typing = false, sliding = false;
 };
-enum class ItemPanel { Closed, Actions, Details, Discard };
+enum class ItemPanel { Closed, Actions, Details, Discard, Buyers, Offer };
 struct InventoryInput {
     Slot chosen{}, source{};
     Slot paperSlot{};
     Item reading=None;
     int paperSite=-1;
     ItemPanel panel=ItemPanel::Closed;
+    int buyer=-1, quote=0, quoteWear=0;
+    Kit quoteKit{};
     int panelX=0, panelY=0, panelSite=-1, panelUnits=0, row=-1;
     Item selected = None, held = None;
     int startX = 0, startY = 0, grabX = 0, grabY = 0;

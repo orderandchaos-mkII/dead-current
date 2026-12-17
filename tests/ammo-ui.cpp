@@ -653,6 +653,27 @@ void cancellation() {
     CHECK(s.unitsAt(5)==32 && !s.turned(KiteSpark));
     CHECK(app.user().valid());
 }
+void refusedLot() {
+    Desk d;
+    auto &app=d.app;
+    auto &s=app.user().stash;
+    const int cash=app.user().cash;
+    CHECK(s.putStack(KiteSpark,1,13));
+    d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
+    d.key(SDL_SCANCODE_UP);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(app.inv.panel==ItemPanel::Buyers && !app.inv.quote);
+    d.key(SDL_SCANCODE_RIGHT);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(app.inv.panel==ItemPanel::Offer && app.inv.buyer==0 && !app.inv.quote);
+    d.redraw();
+    d.key(SDL_SCANCODE_LEFT);
+    d.key(SDL_SCANCODE_RETURN); // The alternative to asking again is keeping the lot.
+    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==1 && app.user().cash==cash);
+    CHECK(!app.game.command(0,{Action::Sell,KiteSpark,0,{Place::Store,KiteSpark,14},{},0,1,None,0}));
+    CHECK(s.unitsAt(13)==1 && app.user().cash==cash && app.user().valid());
+}
 void saleAndPrime() {
     Desk d;
     auto &app=d.app;
@@ -661,9 +682,46 @@ void saleAndPrime() {
     CHECK(s.putStack(LumenShard,24,2) && s.putStack(LumenShard,7,13));
     d.click(d.shelf(13));
     CHECK(app.inv.chosen.bag==14);
-    int cash=app.user().cash, value=app.game.resale(LumenShard,0,7);
+    int cash=app.user().cash, value=app.game.traderOffer(2,LumenShard,0,7);
     d.click({d.grid.right+343,532,20,14});
     d.redraw();
+    CHECK(app.inv.panel==ItemPanel::Buyers && app.inv.buyer<0 && !app.inv.quote);
+    auto choose=[&](int who) {
+        CHECK(app.inv.panel==ItemPanel::Buyers && app.inv.quote==0);
+        for(int i=0;i<=who;i++)d.key(SDL_SCANCODE_DOWN);
+        d.key(SDL_SCANCODE_RETURN);
+        CHECK(app.inv.panel==ItemPanel::Offer && app.inv.buyer==who);
+        CHECK(app.inv.quote==app.game.traderOffer(who,LumenShard,0,7));
+        CHECK(s.unitsAt(13)==7 && app.user().cash==cash);
+        d.redraw();
+    };
+    choose(0);
+    CHECK(app.inv.quote<value);
+    d.key(SDL_SCANCODE_DOWN);
+    d.key(SDL_SCANCODE_RETURN); // Ask another trader. No previous offer is visible.
+    choose(1);
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==7 && app.user().cash==cash);
+    auto popup=[&] {
+        d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+        d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
+        CHECK(app.inv.panel==ItemPanel::Actions && !app.inv.quote);
+        d.key(SDL_SCANCODE_UP); // Sell to trader is the last context action.
+        d.key(SDL_SCANCODE_RETURN);
+        choose(2);
+    };
+    popup();
+    app.game.prices[LumenShard]=2;
+    d.key(SDL_SCANCODE_UP);
+    CHECK(app.inv.panel==ItemPanel::Closed && !app.inv.quote && s.unitsAt(13)==7 && app.user().cash==cash);
+    app.game.prices[LumenShard]=1;
+    popup();
+    CHECK(app.inv.quote==value);
+    Bounds yes{std::floor((app.ui.w-598)/2)+304,443,278,41};
+    d.mouse(yes,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_LEFT,2);
+    CHECK(s.unitsAt(13)==7 && app.user().cash==cash);
+    d.click(yes);
+    CHECK(app.inv.panel==ItemPanel::Closed && !app.inv.quote);
     CHECK(s.unitsAt(2)==24 && !s.unitsAt(13) && app.user().cash==cash+value);
     auto frame=d.grid.wear(Sling);
     d.split(d.shelf(2),frame);
@@ -764,6 +822,7 @@ int main() {
         splitAndMerge();
         typedAndNested();
         cancellation();
+        refusedLot();
         saleAndPrime();
         chargeUI();
         field();

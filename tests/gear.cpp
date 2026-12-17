@@ -1253,6 +1253,54 @@ static void fittedControls() {
     input.click(l.storage(app.store()->anchor(Lumen),0),SDL_KMOD_LALT);
     REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge && !app.store()->slots());
 }
+static void privateOffers() {
+    Game g;
+    for (int k=0;k<Count;k++) {
+        const auto bids=purchaseRates(k);
+        for (int i=0;i<3;i++) {
+            if (items[k].value) {
+                REQUIRE(bids.at(i)>0 && bids.at(i)<=64 && bids.at(i)!=bids.at((i+1)%3));
+                REQUIRE(g.traderOffer(i,k)<=g.price(k)*64/100);
+            } else REQUIRE(!bids.at(i) && !g.traderOffer(i,k));
+        }
+    }
+    REQUIRE(g.traderOffer(0,Bandage)>g.traderOffer(1,Bandage));
+    REQUIRE(g.traderOffer(1,Motor)>g.traderOffer(2,Motor));
+    REQUIRE(g.traderOffer(2,Circuit)>g.traderOffer(0,Circuit));
+    REQUIRE(g.traderOffer(1,Carapace,79)<g.traderOffer(1,Carapace));
+    REQUIRE(!g.traderOffer(0,KiteSpark) && g.traderOffer(0,KiteSpark,0,32)>0);
+    REQUIRE(!g.traderOffer(3,Amber) && !g.traderOffer(-1,Amber) && !g.traderOffer(1,None));
+    Kit kit{Lumen,{Oracle,Reservoir,Hush,Glass,Torch},20,LumenCinder};
+    REQUIRE(kit.valid() && kit.charge>maxStack(LumenCinder));
+    for (int i=0;i<3;i++) {
+        int sum=g.traderOffer(i,Lumen)+g.traderOffer(i,LumenCinder,0,20);
+        for(auto part:kit.parts) sum+=g.traderOffer(i,part);
+        REQUIRE(g.traderOffer(i,Lumen,0,1,kit)==sum);
+    }
+
+    auto &u=g.user[0];
+    u.stash={};
+    REQUIRE(u.stash.add(Bandage,3) && u.valid());
+    const auto saved=save(u);
+    const int offer=g.traderOffer(0,Bandage,0,3);
+    Command sell{Op::Sell,Bandage,offer,{Z::Store,Bandage},{},0,3,None,0};
+    for(int buyer:{1,2,3,255}) {
+        sell.buyer=uint8_t(buyer);
+        REQUIRE(!g.command(0,sell) && g.problem==Problem::QuoteChanged && save(u)==saved);
+    }
+    sell.buyer=0;
+    sell.quantity=2;
+    sell.value=g.traderOffer(0,Bandage,0,2);
+    REQUIRE(!g.command(0,sell) && g.problem==Problem::QuoteChanged && save(u)==saved);
+    sell.quantity=3;
+    sell.value=offer;
+    g.prices[Bandage]=1.5f;
+    REQUIRE(!g.command(0,sell) && g.problem==Problem::QuoteChanged && save(u)==saved);
+    sell.value=g.traderOffer(0,Bandage,0,3);
+    const auto cash=u.cash;
+    REQUIRE(g.command(0,sell) && u.cash==cash+sell.value && !u.stash[Bandage] && u.valid());
+    REQUIRE(!g.command(0,sell) && u.cash==cash+sell.value);
+}
 static void tradingControls() {
     App app(1986);
     Controls input{app};
@@ -1278,10 +1326,17 @@ static void tradingControls() {
         app.inventory();
         return !app.click;
     };
-    int before=u.cash, offer=app.game.resale(Survey);
+    int before=u.cash, offer=app.game.traderOffer(1,Survey);
     REQUIRE(!sell() && u.cash==before && u.stash[Survey]==2);
     input.key(SDL_SCANCODE_RIGHT);
-    REQUIRE(sell() && u.cash==before+offer && u.stash[Survey]==1);
+    REQUIRE(sell() && app.inv.panel==ItemPanel::Buyers && !app.inv.quote && u.cash==before && u.stash[Survey]==2);
+    input.key(SDL_SCANCODE_DOWN);
+    input.key(SDL_SCANCODE_DOWN);
+    input.key(SDL_SCANCODE_RETURN);
+    REQUIRE(app.inv.panel==ItemPanel::Offer && app.inv.buyer==1 && app.inv.quote==offer);
+    input.key(SDL_SCANCODE_UP);
+    input.key(SDL_SCANCODE_RETURN);
+    REQUIRE(u.cash==before+offer && u.stash[Survey]==1 && app.inv.panel==ItemPanel::Closed);
     intact();
 
     // Render exchange controls against local state for synchronous dispatch.
@@ -1377,7 +1432,7 @@ int main() {
         int n=0;
         for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
                       armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,chosenLoot,profiles,freshProfile,
-                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
+                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,privateOffers,tradingControls,conservation,invalidInput}) {
             f();
             n++;
         }

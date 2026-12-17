@@ -291,9 +291,10 @@ void exchange() {
     CHECK(same(stored(buyer.stored,Lumen,31),flash) && same(stored(u.stored,Lumen),night));
     CHECK(tx.refreshMarket(g,1) && receiveMarket(tx.market,replica,1));
     CHECK(same(stored(replica.user[1].stored,Lumen,31),flash) && replica.orders.empty());
-    int expected=u.cash+g.resale(Lumen)+g.resale(LumenShard,0,night.charge);
-    for (auto part:night.parts) if (part!=None) expected+=g.resale(part);
-    CHECK(g.command(0,{A::Sell,Lumen,0,copy(0)}) && u.cash==expected);
+    int expected=u.cash+g.traderOffer(1,Lumen)+g.traderOffer(1,LumenShard,0,night.charge);
+    for (auto part:night.parts) if (part!=None) expected+=g.traderOffer(1,part);
+    CHECK(!g.command(0,{A::Sell,Lumen,0,copy(0)}) && g.problem==Problem::QuoteChanged);
+    CHECK(g.command(0,{A::Sell,Lumen,expected-u.cash,copy(0),{},0,0,None,1}) && u.cash==expected);
     CHECK(u.stored.empty() && !u.stash.slots() && u.valid() && buyer.valid());
 }
 void badRecords() {
