@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 2546953,
-    "sha256": "09a5525705bb2cbd8c4465d7d94013e08e306a2b19bd52af0b515a0d6d7e99eb"
+    "bytes": 2547475,
+    "sha256": "7275da8d9c03ceda7834aedcc51baea1c5dac30c015acc52150593821e140b49"
   },
   {
     "path": "data/type.bin.gz",

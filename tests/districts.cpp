@@ -151,6 +151,7 @@ static int raid(int district, int id, int exitChoice) {
     }
     CHECK(mask && u.accepted == jobMask);
     g.night = exitChoice == 1;
+    if(g.night) u.gear.arms[Sling].parts[4]=Torch;
     CHECK(g.selectDistrict(district) && g.bits.district == district);
     const auto &d = world(g.bits);
     CHECK(g.loot.size() == d.sites.size());

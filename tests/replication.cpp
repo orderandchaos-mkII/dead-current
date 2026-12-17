@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
@@ -32,6 +33,7 @@ void matches(const Game &g,const Game &replica,int id) {
 }
 void itemDelay(int district) {
     Game g(272),replica(1412);
+    equipWorkshopTest(g.user[0]);
     Replication host;
     StorageSync remote;
     Snapshot sample;
@@ -134,6 +136,7 @@ void storageAndEscrow() {
     StorageSync sync;
     Snapshot sample;
     auto &u=g.user[1];
+    equipWorkshopTest(u);
     constexpr int depth=512;
     CHECK(u.stash.add(Satchel));
     uint32_t parent=Pockets::storeKey(Satchel);
@@ -157,9 +160,10 @@ void storageAndEscrow() {
     CHECK(receiveMarket(tx.market,replica,1) && replica.orders.size()==1);
     auto order=replica.orders[0];
     CHECK(order.quantity==7 && order.price==22);
+    const auto count=g.user[0].stash[LumenShard];
     CHECK(g.command(0,{A::Purchase,order.id}));
     CHECK(tx.refreshMarket(g,1) && receiveMarket(tx.market,replica,1));
-    CHECK(replica.orders.empty() && replica.user[1].cash==222 && g.user[0].stash[LumenShard]==43);
+    CHECK(replica.orders.empty() && replica.user[1].cash==222 && g.user[0].stash[LumenShard]==count+7);
     CHECK(!tx.refreshMarket(g,1));
 
     CHECK(g.command(1,{A::Move,Survey,-1,{P::Store},{P::Cell,readyCount},1}));

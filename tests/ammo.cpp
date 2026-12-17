@@ -18,6 +18,7 @@ void cycle(Item frame) {
     const Item k=ammoFor(frame),foreign=k==KiteSpark?LumenShard:KiteSpark;
     const int load=stockLot(k);
     u.gear={};
+    CHECK(u.stash.add(k,load));
     u.gear.active=slot;
     u.gear.arms[slot].frame=frame;
     u.gear.set(0,k,false,0,load+3);

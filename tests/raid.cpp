@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "audio.hpp"
 #include "net.hpp"
@@ -174,6 +175,7 @@ static void settlement() {
 }
 static void ownership() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     deploy(g, 2);
     for (int i = 0; i < 2; i++) {
         g.a[i].pos = sites[0];
@@ -200,6 +202,7 @@ static void ownership() {
 }
 static void equipment() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u = g.user[0];
     u.stash[Echo] = u.stash[Oracle] = 1;
     auto &kit = u.gear.arms[Sling];
@@ -225,6 +228,7 @@ static void equipment() {
 }
 static void survival() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     deploy(g);
     auto &p = g.p[0];
     auto &a = g.a[0];

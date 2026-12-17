@@ -1,5 +1,6 @@
 #pragma once
 #include "stills.hpp"
+#include "equipped.hpp"
 namespace dc {
 inline void supplyStills(App &app,const string &out) {
     auto frame=[&](const char *name) {
@@ -15,11 +16,13 @@ inline void supplyStills(App &app,const string &out) {
     app.v.time=21.83f;
     app.v.quality=2;
     app.v.ink=1;
-    // Exercise the production dragging and split UI with a new solo profile.
+    // Show a new solo profile before equipping the transfer and stack fixture.
     // Restore the profile before the trader, listing and deployment frames.
     using P=Place;
     app.show(Pack);
     auto &runner=app.user();
+    frame("first-raid");
+    equipWorkshopTest(runner);
     const Profile original=runner;
     auto &stock=runner.stash;
     auto inspect=[&](Item k,int copy=0) {
@@ -84,6 +87,7 @@ inline void supplyStills(App &app,const string &out) {
     app.mx=625; app.my=515;
     frame("ammo-trader");
     app.mx=0;app.my=0;
+    equipWorkshopTest(g.user[1]);
     for(Item k:{LumenShard,VesperRibbon,KiteSpark,Bandage,Stim,Glowstick,Flare,Water,Torch}) {
         const int n=std::min(stockLot(k),int(g.user[1].stash[k]));
         if (!g.command(1,{Action::List,k,n*items[k].value,{Place::Store,k},{},0,uint8_t(n)}))

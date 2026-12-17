@@ -144,23 +144,43 @@ void Loadout::clearGear() {
     quick = bindings;
 }
 Profile::Profile() {
-    gear.arms[Sling].frame = Lumen;
-    gear.arms[Sling].parts[0] = Prism;
-    gear.arms[Sling].parts[4] = Torch;
-    gear.worn[Rig - Head] = Webbing;
-    gear.worn[Backpack - Head] = Courier;
-    std::copy(gear.quick.begin(), gear.quick.end(), gear.cells.begin());
-    for (Item k : {Flux, Hush, Vesper, Kite, Shell, Weave, Survey, Torch, Liner,
-                   Bandage, Trauma, Stim, Salts, Glowstick, Flare, Cell, Water, Ration, Patch})
-        stash[k]++;
-    stash[Bandage] = 3;
-    stash[Glowstick] = 2;
-    for (Item k : {Antiserum,FogCapsule,EchoLure,FlareBulb,TanglePad}) stash[k]++;
-    gear.set(9,LumenShard,false,0,24);
-    stash[LumenShard]=36;
-    stash[VesperRibbon]=54;
-    stash[KiteSpark]=32;
-    stash.arrange();
+    // Totals include the kit being worn. The two loaded weapons and their
+    // first reloads are ready before the new runner visits the stash.
+    for (Item k : {Kite,Lumen}) {
+        Kit &kit=gear.arms[fits(k)];
+        kit.frame=k;
+        kit.charge=kit.capacity();
+    }
+    gear.worn={Shell,Weave,Webbing,Courier};
+    gear.quick={Bandage,Patch,Water,Ration,None,None,None};
+    for(int i=0;i<pocketCount;i++)gear.set(i,gear.quick[i],false,0,i==0?2:1);
+    gear.set(pocketCount,LumenShard,false,0,gear.arms[Sling].capacity());
+    gear.set(pocketCount+1,KiteSpark,false,0,gear.arms[Holster].capacity());
+
+    // Build the physical layout only once. Preserve one spare load per
+    // pile so a quick transfer never takes several raids' supplies at once.
+    static const Bag spares=[] {
+        Bag b{};
+        b[Lumen]=1;
+        b[Kite]=5;
+        b[Shell]=b[Weave]=3;
+        b.place(Lumen,0,false);
+        for(int i=0;i<5;i++)b.place(Kite,i==4?2*storeWidth:4+(i/2)*storeWidth+2*(i%2),false,i);
+        for(int i=0;i<3;i++){
+            b.place(Shell,3*storeWidth+2*i,false,i);
+            b.place(Weave,5*storeWidth+2*i,false,i);
+        }
+        b.putStack(LumenShard,2*Kit{Lumen}.capacity(),2*storeWidth+2);
+        for(int i=0;i<5;i++){
+            b.putStack(KiteSpark,2*Kit{Kite}.capacity(),2*storeWidth+3+i);
+            b.putStack(Bandage,2,(3+i)*storeWidth+6);
+            b.putStack(Patch,1,(3+i)*storeWidth+7);
+            b.putStack(Water,1,8*storeWidth+i);
+            b.putStack(Ration,1,9*storeWidth+i);
+        }
+        return b;
+    }();
+    stash=spares;
 }
 bool Profile::valid() const {
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;

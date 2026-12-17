@@ -1,5 +1,6 @@
 #pragma once
 #include "stills.hpp"
+#include "equipped.hpp"
 #include "item_art.hpp"
 namespace dc {
 // Demonstration inventory. All pictures, paper, rotation, tags and clipping
@@ -15,6 +16,7 @@ inline void stowStills(App &app,const string &out) {
     auto &ui=app.ui;
     auto &g=app.game;
     auto &user=app.user();
+    equipWorkshopTest(user);
     auto &gear=user.gear;
     auto verify=[](bool valid) {
         if (!valid) throw std::runtime_error("Invalid fitted icon fixture");

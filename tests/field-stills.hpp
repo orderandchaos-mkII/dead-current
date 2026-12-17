@@ -1,5 +1,6 @@
 #pragma once
 #include "stills.hpp"
+#include "equipped.hpp"
 
 namespace dc {
 // Render real states with controlled positioning and time so lighting,
@@ -18,6 +19,7 @@ inline void fieldStills(App &app,const string &out) {
     using P=Place;
     auto &g=app.game;
     auto &u=app.user();
+    equipWorkshopTest(u);
     app.v.time=21.83f;app.v.quality=2;app.v.ink=1;
     app.show(Pack);
     u.stash.add(Weave,2);

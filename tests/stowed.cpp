@@ -183,6 +183,7 @@ void limits() {
 }
 void field() {
     Game g,replica;
+    g.user[1].stash={}; // Keep the recovered Lumen at copy zero.
     auto &u=g.user[0];
     reset(u);
     u.gear.arms={kite,night,ember};

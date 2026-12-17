@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "app.hpp"
 #include <iostream>
@@ -16,6 +17,7 @@ struct Desk {
     App app{1986};
     InventoryLayout grid{app.ui.w};
     Desk() {
+        equipWorkshopTest(app.user());
         app.user().stash={};
         app.user().gear.set(9,None);
         app.show(Pack);
@@ -217,6 +219,7 @@ void tradeStacks() {
     click(558,180); // Buy seven from the other runner.
     CHECK(game.orders.empty() && s[LumenShard]==26 && s.stackCount(LumenShard)==2);
     CHECK(u.cash==credit-14 && other.cash==theirs+14 && u.valid() && other.valid());
+    CHECK(other.stash.add(VesperRibbon,10));
     for(int i=0;i<10;i++)
         CHECK(game.command(1,{Action::List,VesperRibbon,2,{P::Store,VesperRibbon},{},0,1}));
     for(int k=0;k<Count && s.slots()<15;k++) if(isStackable(k) && !s[k]) CHECK(s.add(k));

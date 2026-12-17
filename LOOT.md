@@ -1,8 +1,20 @@
 # Dead Current · Stash and field guide
 
-A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies, 24 Lumen shards and a Lumen with a Prism and torch. The rest of your kit is in the stash. All effects and values below describe the game's fictional systems.
+Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. There’s a full reload for each in the Web rig. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
 
-**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Try the spare Survey if you want six more cargo cells. Press **Enter** at the safehouse or choose **Deployment**. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the district selection screen. Online, the host sets the district and time of day.
+| Starting supplies | On you | In storage | Total |
+| --- | ---: | ---: | ---: |
+| Kite pistols | 1 | 5 | 6 |
+| Lumen rifles | 1 | 1 | 2 |
+| Shell helmets and Weave vests | 1 pair | 3 pairs | 4 pairs |
+| Standard sparks, including loaded | 16 | 80 | 96 |
+| Standard shards, including loaded | 24 | 24 | 48 |
+| Bandages | 2 | 10 | 12 |
+| Patches, water and rations | 1 each | 5 each | 6 each |
+
+You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Take the remaining rounds in that stack for a reload. If you have no backpack left, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+
+**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Press **Enter** at the safehouse or choose **Deployment**. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the district selection screen. Online, the host sets the district and time of day.
 
 **Local knowledge.** Your first contract comes with an operator’s sketch. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
 

@@ -23,7 +23,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Five contract re
 ## First raid
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
-2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Double-click it in the stash to unfold it. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
+2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.png) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** to change the kit.
 3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Kestrel at dusk for Mara’s first job. Press **Enter** again to deploy.
 4. Search Relay 09 for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 

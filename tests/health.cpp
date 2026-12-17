@@ -52,6 +52,7 @@ void treat() {
     enter(g);
     auto &p=g.p[0];
     auto &h=p.health;
+    p.gear.set(0,Bandage);
     p.gear.set(7,Trauma);
     CHECK(p.gear.valid());
     g.damage(0,23,6,Zone::RightArm);
@@ -83,6 +84,7 @@ void treat() {
 void fatal() {
     for(auto zone : {Zone::Head,Zone::Chest,Zone::Abdomen,Zone::RightArm}) {
         Game g;
+        g.user[0].gear.worn[Head-Head]=g.user[0].gear.worn[Body-Head]=None;
         enter(g);
         size_t original=g.loot.size();
         bool instant=zone==Zone::Head||zone==Zone::Chest;

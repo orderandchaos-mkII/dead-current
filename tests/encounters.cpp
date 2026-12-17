@@ -12,6 +12,7 @@ bool heard(const Game &g,Sound kind) {
 }
 void start(Game &g,int kind,float separation=8.f) {
     g=Game(781);
+    g.user[0].gear.worn[Head-Head]=g.user[0].gear.worn[Body-Head]=None; // Measure unprotected impacts.
     CHECK(g.command(0,{Op::Deploy}));
     g.events.clear();
     for (int i=clients;i<actors;i++) { g.a[i]={}; g.bots[i]={}; }

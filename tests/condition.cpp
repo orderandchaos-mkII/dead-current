@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
@@ -39,6 +40,7 @@ bool move(Game &g,Item k,Slot from,Slot to,bool rotate=false,int id=0) {
 }
 void swapAndNest() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     auto &l=u.gear;
     CHECK(u.stash.add(Weave,2));
@@ -88,6 +90,8 @@ void swapAndNest() {
 }
 void corpseAndMarket() {
     Game g;
+    equipWorkshopTest(g.user[0]);
+    equipWorkshopTest(g.user[1]);
     auto &l=g.user[0].gear;
     l.worn[Head-Head]=Shell;
     l.wornLoss[0]=58;
@@ -169,6 +173,7 @@ void codec() {
     grid.loss[2]=10; CHECK(!p.valid(stock)); grid.loss[2]=0;
     Profile u;
     u.gear.loss[0]=1; CHECK(!u.valid()); u.gear.loss[0]=0;
+    u.gear.worn[Body-Head]=None;
     u.gear.wornLoss[1]=1; CHECK(!u.valid());
     u.gear.worn[Body-Head]=Weave;
     u.gear.wornLoss[1]=101; CHECK(!u.valid());

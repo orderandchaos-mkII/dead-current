@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
@@ -41,6 +42,7 @@ void restore(Profile &p) {
 }
 void recursiveBags() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &p = g.user[0];
     constexpr int layers=512;
     CHECK(p.stash.add(Satchel));
@@ -86,6 +88,7 @@ void recursiveBags() {
 }
 void independentCopies() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u = g.user[0];
     u.stash.add(Survey,2);
     u.stash.add(Cable,2);
@@ -122,6 +125,8 @@ void independentCopies() {
 }
 void multiplayer() {
     Game g;
+    equipWorkshopTest(g.user[1]);
+    equipWorkshopTest(g.user[0]);
     auto &u = g.user[0];
     u.stash.add(Satchel);
     CHECK(move(g,Satchel,store,inStore(Survey,0)));

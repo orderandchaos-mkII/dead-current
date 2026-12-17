@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "app.hpp"
 #include "undertide-fx.hpp"
@@ -57,6 +58,7 @@ static void catalogue() {
 }
 static void backpacks() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     Profile &u=g.user[0];
     u.stash.add(Circuit,26);
     auto placeCircuit=[&](int i) {
@@ -92,6 +94,7 @@ static void backpacks() {
 }
 static void rotation() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     u.stash[Cable]=3;
     u.stash[BlackBox]=1;
@@ -116,6 +119,7 @@ static void rotation() {
 }
 static void packChanges() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     auto &l=u.gear;
     u.stash.add(Carapace);
@@ -167,6 +171,7 @@ static void issueWeight() {
 }
 static void limitAndFallback() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     u.stash.add(Motor,5);
     REQUIRE(move(g,Survey,store,equip));
@@ -194,6 +199,7 @@ static void limitAndFallback() {
 }
 static void attachments() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     REQUIRE(!u.stash[NightGlass] && u.stash.add(NightGlass));
     REQUIRE(!move(g,NightGlass,store,equip));
@@ -242,6 +248,7 @@ static void attachments() {
 }
 static void armSlots() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     REQUIRE(u.stash.add(Lumen));
     REQUIRE(move(g,Kite,store,equip) && move(g,Vesper,store,equip));
@@ -281,6 +288,7 @@ static void armSlots() {
 }
 static void supplies() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     REQUIRE(move(g,Trauma,store,cell(readyCount)));
     REQUIRE(!g.command(0,{Op::Bind,Trauma,2,cell(readyCount)}));
@@ -314,6 +322,7 @@ static void supplies() {
 }
 static void nightRaid() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     g.night=true;
     REQUIRE(g.command(0,{Op::Deploy}));
     auto &b=g.p[0];
@@ -450,6 +459,7 @@ static void chosenLoot() {
 }
 static void profiles() {
     Game g;
+    equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
     u.stash[Cable]=2;
     u.stash[NightGlass]=1;
@@ -498,7 +508,7 @@ static void freshProfile() {
     REQUIRE(read(file)==fresh && save(p)==fresh);
     REQUIRE(p.cash==200 && !p.runs && !p.accepted && p.stash[Amber]==0);
     REQUIRE(app.dispatch({Op::Buy,LumenShard,2}));
-    REQUIRE(p.cash==164 && p.stash[LumenShard]==48);
+    REQUIRE(p.cash==164 && p.stash[LumenShard]==36);
     auto bought=save(p);
     p={};
     app.loadProfile(file);
@@ -513,18 +523,19 @@ static void freshProfile() {
         return q;
     };
     auto &g=app.game;
+    REQUIRE(p.stash.add(Survey));
     auto inner=Slot{Z::CarriedBag,0,Pockets::cellKey(readyCount)};
     REQUIRE(app.dispatch({Op::Accept,0,jobs[0].vendor}));
     REQUIRE(app.dispatch({Op::Move,Survey,-1,store,cell(readyCount),1}));
     REQUIRE(app.dispatch({Op::Move,LumenShard,-1,store,inner,0,7}));
     auto prepared=disk();
     REQUIRE(prepared.packed.get(inner.bag) && prepared.packed.get(inner.bag)->units(0)==7);
-    REQUIRE(prepared.stash[LumenShard]==41);
+    REQUIRE(prepared.stash[LumenShard]==29);
     REQUIRE(app.dispatch({Op::Deploy}));
     app.update(0);
     REQUIRE(app.alive && app.page==Raid && app.pack().energy()==12);
     auto inFlight=disk();
-    REQUIRE(inFlight.runs==1 && inFlight.accepted==1 && inFlight.stash[LumenShard]==41);
+    REQUIRE(inFlight.runs==1 && inFlight.accepted==1 && inFlight.stash[LumenShard]==29);
     REQUIRE(!inFlight.gear.contents().slots() && inFlight.packed.empty() && !inFlight.stash[Survey]);
     for(int id=clients;id<actors;id++) g.a[id].hp=0;
     app.me().pos=world(g.bits).sites[jobs[0].site];
@@ -554,7 +565,7 @@ static void freshProfile() {
     app.loadProfile(file);
     auto returned=p.stored.get(Pockets::storeKey(Survey));
     REQUIRE(returned && returned->units(0)==12 && returned->cells[0]==LumenShard && !returned->units(1));
-    REQUIRE(p.stash[LumenShard]==41 && p.gear.count(LumenShard)==12 && p.gear.arms[Sling].charge==12);
+    REQUIRE(p.stash[LumenShard]==29 && p.gear.count(LumenShard)==12 && p.gear.arms[Sling].charge==12);
     REQUIRE(app.dispatch({Op::Deliver,0,jobs[0].vendor}));
     REQUIRE(!app.dispatch({Op::Deliver,0,jobs[0].vendor}));
     REQUIRE(disk().done==1 && disk().cash==304);
@@ -566,7 +577,7 @@ static void freshProfile() {
     auto afterLoss=disk();
     auto safe=afterLoss.stored.get(Pockets::storeKey(Survey));
     REQUIRE(!afterLoss.gear.contents().slots() && safe && safe->units(0)==12);
-    REQUIRE(afterLoss.stash[LumenShard]==41 && save(p)==read(file));
+    REQUIRE(afterLoss.stash[LumenShard]==29 && save(p)==read(file));
     for(bool skip:{false,true}) {
         // The bag and stash are already settled before the display plays.
         // A solo death stops the game clock. The view has its own clock.
@@ -683,6 +694,7 @@ static void papers(){
     App app(1986);
     auto &u=app.user();
     auto &g=app.game;
+    REQUIRE(u.stash.add(Survey));
     for(int k=RelaySlip;k<=FerrySlip;++k)REQUIRE(!u.stash[k] && !u.canIssue(Item(k)));
     REQUIRE(!g.command(0,{Op::Issue,RailSlip}));
     for(int i=0;i<jobCount;i++) {
@@ -1028,6 +1040,7 @@ static void porterInput(){
 }
 static void inputPath(){
     App app(1986);
+    equipWorkshopTest(app.user());
     Controls input{app};
     InventoryLayout l(app.ui.w);
     auto &u=app.user();
@@ -1129,6 +1142,7 @@ static void inputPath(){
 }
 static void bagModal() {
     App app(1986);
+    equipWorkshopTest(app.user());
     Controls input{app};
     InventoryLayout l(app.ui.w);
     auto &u = app.user();
@@ -1193,6 +1207,7 @@ static void bagModal() {
 }
 static void fittedControls() {
     App app(1986);
+    equipWorkshopTest(app.user());
     Controls input{app};
     InventoryLayout l(app.ui.w);
     auto &u=app.user();
@@ -1254,6 +1269,57 @@ static void fittedControls() {
     REQUIRE(app.itemKit(first).has(Prism));
     input.click(l.storage(app.store()->anchor(Lumen),0),SDL_KMOD_LALT);
     REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge && !app.store()->slots());
+}
+static void firstRaid() {
+    Game g;
+    auto &u=g.user[0];
+    const auto untouched=save(g.user[1]);
+    REQUIRE(u.valid() && u.stored.empty() && u.packed.empty() && u.staged.empty() && !u.table.slots());
+    Bag expected{};
+    expected[Kite]=expected[Patch]=expected[Water]=expected[Ration]=6;
+    expected[Shell]=expected[Weave]=4;
+    expected[Lumen]=2;
+    expected[Webbing]=expected[Courier]=1;
+    expected[Bandage]=12;
+    expected[KiteSpark]=96;
+    expected[LumenShard]=48;
+    auto carried=u.gear.contents();
+    for(int k=0;k<Count;k++) REQUIRE(carried[k]+u.stash[k]==expected[k]);
+    REQUIRE(u.gear.wear(Rig)==Webbing && u.gear.wear(Backpack)==Courier);
+    REQUIRE(!u.gear.cargo() && u.gear.capacity()==12 && u.gear.active==Sling);
+    REQUIRE(u.gear.weight()<maxLoad && u.gear.condition(Head)==100 && u.gear.condition(Body)==100);
+    for(Item k:{KiteSpark,Patch,Bandage,Ration,Water}) REQUIRE(u.stash.stackCount(k)==5);
+    REQUIRE(u.stash.stackCount(LumenShard)==1);
+    // Play out six total losses using only what is in stock and the free
+    // empty satchel. A new frame charges directly from the first pile.
+    for(int raid=0;raid<6;++raid) {
+        REQUIRE(!u.canIssue(Kite));
+        if(raid) {
+            REQUIRE(g.command(0,{Op::Issue,Satchel}));
+            REQUIRE(move(g,Kite,store,worn(Holster)));
+            if(raid==1) REQUIRE(move(g,Lumen,store,worn(Sling)));
+            if(raid<4) {
+                REQUIRE(move(g,Shell,store,worn(Head)));
+                REQUIRE(move(g,Weave,store,worn(Body)));
+            }
+            for(int i=0;i<pocketCount;++i) REQUIRE(move(g,u.gear.quick[i],store,cell(i)));
+            REQUIRE(move(g,KiteSpark,store,cell(readyCount)));
+            if(raid==1) REQUIRE(move(g,LumenShard,store,cell(readyCount+1)));
+        }
+        REQUIRE(u.gear.arms[Holster].charge==8);
+        REQUIRE(u.gear.arms[Sling].charge==(raid<2 ? 12 : 0));
+        REQUIRE(g.command(0,{Op::Deploy}));
+        auto &kit=g.p[0].gear;
+        REQUIRE(kit.wear(Holster)==Kite && kit.arms[Holster].charge==8 && kit.count(KiteSpark)==8);
+        REQUIRE(kit.wear(Sling)==(raid<2?Lumen:None) && kit.count(LumenShard)==(raid<2?12:0));
+        REQUIRE(kit.wear(Head)==(raid<4?Shell:None) && kit.wear(Body)==(raid<4?Weave:None));
+        REQUIRE(kit.ready(Bandage)==2 && kit.ready(Patch)==1 && kit.ready(Water)==1 && kit.ready(Ration)==1);
+        for(int i=0;i<pocketCount;++i) REQUIRE(kit.quick[i]==kit.cells[i]);
+        REQUIRE(g.command(0,{Op::Abandon}));
+        REQUIRE(u.valid() && !u.gear.contents().slots() && u.stash[Kite]==5-raid);
+    }
+    REQUIRE(u.runs==6 && !u.stash.slots() && u.canIssue(Kite));
+    REQUIRE(save(g.user[1])==untouched);
 }
 static void limitedStock() {
     Game g;
@@ -1465,7 +1531,7 @@ int main() {
         int n=0;
         for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
                       armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,chosenLoot,profiles,freshProfile,
-                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,limitedStock,privateOffers,tradingControls,conservation,invalidInput}) {
+                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,firstRaid,limitedStock,privateOffers,tradingControls,conservation,invalidInput}) {
             f();
             n++;
         }

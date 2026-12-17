@@ -2,7 +2,7 @@
 
 **0.4.0 · 17 December 2026** · [30-second reel](captures/Dead-Current-Share.mp4) · [Mac development build](build/Dead%20Current.app) · [Controls](README.md) · [In-game gallery](captures/README.md)
 
-**The solo raid loop is playable end to end.** A fresh runner can accept Mara’s first job, pack gear from the stash, enter either district, search, avoid or engage enemies, extract and hand in a recovered item. The game saves solo progress locally. Shared raids currently run as private playtests with temporary profiles.
+**The solo raid loop is playable end to end.** A fresh runner [starts equipped](captures/ui/first-raid.png) and can accept Mara’s first job, enter either district, search, avoid or engage enemies, extract and hand in a recovered item. The game saves solo progress locally. Shared raids currently run as private playtests with temporary profiles.
 
 The main risks are losing an online profile on disconnect, unknown frame times on older Linux graphics and untested voice direction on real headsets. Five contracts and three equipment frames make this a small playtest.
 

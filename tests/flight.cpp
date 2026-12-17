@@ -10,6 +10,7 @@ namespace {
 bool near(float a,float b,float tolerance=.0001f) {return std::abs(a-b)<tolerance;}
 Game lane() {
     Game g;
+    g.user[1].gear.worn[Head-Head]=g.user[1].gear.worn[Body-Head]=None; // Measure unprotected hits.
     for (int id:{0,1}) CHECK(g.command(id,{Action::Deploy}));
     for(int i=clients;i<actors;i++) g.a[i].hp=0;
     auto &one=g.a[0],&two=g.a[1];

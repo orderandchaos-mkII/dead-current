@@ -92,6 +92,7 @@ int main(int argc, char **argv) {
             using namespace dc;
             using P = Place;
             app.show(Pack);
+            equipWorkshopTest(app.user());
             auto &stash = app.user().stash;
             stash.add(Hauler,2);
             stash.add(NightGlass);
