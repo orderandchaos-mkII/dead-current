@@ -1,0 +1,29 @@
+# Dead Current · Workshop studies
+
+These four original concept sheets use the built-in image generator. The final cell on the tool sheet shows a cutaway of the Marrow cell, a second study of the same object. Each sheet uses the common prompt followed by the directions below.
+
+Use case: stylized-concept. Create a single original SQUARE concept art sheet for Dead Current, a 1986 analogue cyberpunk survival horror game. This is a hand-inked equipment illustrator’s study sheet of NINE distinct props, arranged exactly 3 columns x 3 rows like an invisible regular contact sheet. One object in the centre of each square, same visual weight. Show each ENTIRE object in slightly elevated three-quarter front view, keep the silhouettes separate, ample clear surrounding air between objects. No grid rules. Background is uniform muted smoky lavender grey paper with very fine fibre grain, continuous across the entire page. Big varied-weight black brush contours, cutout black shadow planes with sparse tight clusters of crosshatching, small flecks in faded screenprint ink, cream rim light on upper left edges, saturated spot colours of industrial safety orange, petrol, oxblood, electric pink or seafoam. Extremely strong simple chunk shapes, rugged and used yet easy to read reduced to a thumbnail. Original late 80s British horror comic props, charmingly functional with a lurking occult analogue-industrial undercurrent, no faces. No floating labels or captions, badges, numbers except on the specific devices described, no title, no border, no logos, no scenery or cast shadows, no hands, no extra props. Not photorealism, no CGI. Follow these nine designs in reading order, each object appears once.
+
+## [Stores](stores.png)
+
+Row one: (1) A short, broad strip of brass with four punched holes in a square and a dark thumbprint in the solder. (2) A folded petrol tarpaulin with a large green eyelet and a patch cut from a coral and cream ferry flag. (3) A torn sky-blue pharmacy envelope exposing a fan of five white circles of filter paper.
+Row two: (4) An open short rusted copper tin of white salt cake with a sea-green corroded rim. (5) A chunky orange bench vice with two dark jaws and a sliding chrome handle. (6) A single tall hexagonal glazed ivory kiln tile with scorched pink and black edges and a heat crack.
+Row three: (7) A thick smoky purple circular optical blank peeking out of a red paper sleeve. (8) A pointed, boat-shaped steel sewing shuttle with an exposed gold spool inside its belly. (9) A ridged dark green rectangular compressed kelp ration tied with orange twine in wax paper.
+
+## [Salvage](salvage.png)
+
+Row one: (1) Industrial dry rotor with six large red fins around a ceramic white spindle tilted toward viewer, yellow inspection stripe. (2) A rectangular split forming die, two dark steel jaws wired together with copper winding, matching half-circle cutouts. (3) One jagged violet delay crystal growing in a squared U tuning fork, little black stepped foot.
+Row two: (4) A horizontal bent violet U-shaped fluorescent cold cathode tube with sooty end caps and two ivory warning rings. (5) Thick yellow ballistic braid ribbon on a squat black spool with a hanging round lead seal. (6) Two long steel machine slides tied in parallel with a ragged red oily rag.
+Row three: (7) A slim tall pale silver glass vacuum flask behind a black open wire cage with a tiny luminous green test bead inside. (8) A black, heavy corner-clipped rectangular punchcard, blunt silver digits 02:18 in one corner, pink stripe. (9) An ornate bright blue chunky industrial key with two clipped brass tabs and teeth marks.
+
+## [Power](power.png)
+
+Row one: (1) A red and teal cloth wiring loom tied in a figure of eight with dull brass rectangular connectors. (2) Three large concentric hot pink rubber gaskets with black edges, nested at a slight tilt. (3) A wax-paper ivory sterile pack tightly folded with one broad black stripe and a green plus symbol.
+Row two: (4) A single turned brass bushing, like a short top hat with a large offset cylindrical through-bore. (5) A small moss-green circuit board dominated by a large orange glowing seven-segment 8 in a black housing. (6) A low, broad matte blue-grey press plate wrapped in two crossed rubber straps with a central bright brass clip.
+Row three: (7) Marrow cell, a chunky square white ceramic jar, exactly six brass contacts on top and a cutout viewing window with a droplet of screaming pink luminescent liquid moving upwards inside. (8) Short steel cable snips with flared yellow handles and a black hinge pin, resting diagonally. (9) A handheld black analogue meter with a cracked cream dial and a needle bent at the redline, large orange rotary switch underneath.
+
+## [Tools](tools.png)
+
+Row one: (1) Silver locking forceps with a blue lacquer hinge, two ring handles, held diagonally. (2) A broad 1980s cream pharmacy weighing scale with a shallow steel tray and one round copper token on the tray, three orange readout digits in a black slot along the front. (3) Steel slide gauge with black jaws, engraved index ruler, oblique angle.
+Row two: (4) Large heavy horizontal sail shears with black handles, a brass screw and a loop of maroon cord. (5) A curved blackened hand-sewing awl with pear-shaped cork handle and thumb groove. (6) An adjustable twin-pin steel lens spanner fitted in a shallow red optical calibrator case with white tick marks.
+Row three: (7) Heavy stepped steel frame mandrel like a fat horizontal lathe spindle, bright alternating red and yellow stripes. (8) A tall gunmetal rivet setter with a teal squeeze grip and three spare brass nozzles clipped in. (9) A special CUTAWAY study of a Marrow cell, a white cube ceramic accumulator with brass contacts, the open side exposing a spiral of translucent violet tissue, glowing green fluid and copper electrodes. No labels.

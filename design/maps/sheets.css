@@ -1,0 +1,40 @@
+#scroll-sheet{max-width:100%;overflow:auto}
+#sheet{width:1800px;margin:auto;padding:40px;background:var(--ink)}
+#sheet header{padding-bottom:25px}
+#sheet h1{font-size:60px;margin-top:6px}
+#sheet h1 span{color:#9e91b6}
+#sheet .cap,#sheet .mono{font-size:17px}
+#sheet[data-side=inside] .stamp{background:#ff8ca6}
+.imprint{gap:16px}
+.imprint img:first-child{width:45px}
+.imprint img:nth-child(2){width:238px}
+.imprint b{color:var(--quiet);margin-left:10px;border-left:2px solid var(--rule);padding-left:22px}
+.info{border-top:var(--thin);padding:15px 0 13px}
+.info .cap:last-child{color:var(--mint)}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.stop,.rooms{display:block;background:var(--panel);border:var(--thin);text-decoration:none;color:var(--text)}
+.stop:hover,.rooms:hover{border-color:var(--mint)}
+.title{padding:12px 14px 4px;display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.015em}
+#sheet .stamp{padding:1px 7px 0;color:var(--ink);background:#94fbd0;letter-spacing:0;white-space:nowrap}
+#sheet .stop .split{color:var(--quiet);font-size:13px;letter-spacing:.05em;padding:3px 14px 13px}
+.artframe{display:block;overflow:hidden;aspect-ratio:16/9;background:#161419}
+.artframe img{width:100%;height:100%;object-fit:cover}
+#base{position:relative;width:100%;aspect-ratio:100/55;margin:16px 0;outline:1px solid #78657f}
+#base svg,#base canvas{position:absolute;inset:0;width:100%;height:100%}
+.spot:hover circle{fill:white}
+.spot:hover rect{fill:#bf285f}
+footer.split{padding:16px 0 0;margin:20px 0 0}
+.rooms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#sheet .rooms{padding:0 14px 10px}
+#sheet .rooms .title{padding:12px 0;margin-bottom:7px;border-bottom:var(--thin);font-size:24px}
+#sheet .rooms .title span:last-of-type{margin-left:auto;font-size:15px;color:var(--quiet)}
+.room-row{display:flex;text-align:center}
+.room-row>div{min-width:0;flex:1}
+.room-row .plan-fig{width:100%;height:221px}
+#sheet .rooms .room-row .mono{font-size:14px;color:var(--quiet)}
+.letters{display:grid;grid-template-columns:1fr 1fr;font-size:16px;gap:4px 12px;padding:10px 0 4px;border-top:var(--thin)}
+.letters .mono{color:var(--mint)}
+.plan-key{display:flex;flex-wrap:wrap;gap:7px 19px;align-items:center;font-size:18px}
+.plan-key span:before{content:"";margin-right:7px;display:inline-block;background:var(--swatch);height:12px;width:16px}
+@media print{body>header{display:none}#scroll-sheet{overflow:visible}#sheet{zoom:.505!important;print-color-adjust:exact}}
+@page{size:A4 portrait;margin:5mm}

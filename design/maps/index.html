@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead Current · District atlas</title>
+<link rel="icon" href="../../docs/media/mark.svg">
+<link rel="stylesheet" href="../survey.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="atlas.css"><link rel="stylesheet" href="floor.css">
+</head>
+<body><div class="wrap">
+<header class="mast">
+  <a class="brand" href="#atlas"><img alt="" src="../../docs/media/mark.svg"><img alt="Dead Current" src="../../docs/media/wordmark.svg"><span class="cap">Field studies</span></a>
+  <nav aria-label="Study"><a href="#atlas">Street views</a><a href="#routes">Routes</a><a href="#pressure">Traffic</a><a href="#art">Locations</a><a href="#scale">Scale</a><a href="../progression/RESEARCH.md">Progression ↗</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div><div class="cap red" id="sector"></div><h1 id="title"></h1></div>
+    <div id="toggle" class="group" aria-label="District"><button data-key="K">Kestrel</button><button data-key="S">Silt Marsh</button></div>
+  </div>
+  <div id="study">
+    <div class="left">
+      <figure class="panel">
+        <div class="bar split"><span class="cap" id="tag"></span>
+          <div class="line" id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+        </div>
+        <div id="clip"><canvas id="plot" width="2000" height="1100" aria-label="Proposed routes, loot compounds, crossing numbers and exit options"></canvas></div>
+        <figcaption class="bar line small" id="legend"></figcaption>
+        <div id="replay" class="bar">
+          <button id="play" aria-label="Play route">▶</button>
+          <input type="range" min="0" step="1" id="playhead" aria-label="Time elapsed on route">
+          <output id="point" for="playhead" class="mono"></output>
+        </div>
+      </figure>
+      <div id="under"></div>
+    </div>
+    <aside class="stack" id="aside"></aside>
+  </div>
+  <div id="wide"></div>
+</main>
+<footer class="split"><span class="cap">Design study · Ground plan · No player map</span><a href="README.md">Method, references and build constraints</a></footer>
+</div>
+<script src="../progression/balance.js"></script><script src="../progression/campaign.js"></script>
+<script src="../progression/results.js"></script><script src="survey.js"></script><script src="routes.js"></script><script src="flows.js"></script><script src="cameras.js"></script><script src="rooms.js"></script><script src="ground.js"></script><script src="interiors.js"></script><script src="fittings.js"></script><script src="walk.js"></script><script src="floor.js"></script><script src="frames.js"></script><script src="atlas.js"></script><script src="plot.js"></script><script src="locations.js"></script><script src="board.js"></script>
+</body></html>

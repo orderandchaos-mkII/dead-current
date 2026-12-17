@@ -1,0 +1,160 @@
+{
+  "mode": "regular",
+  "stations": 26,
+  "stages": 68,
+  "construction": 317,
+  "partTypes": 116,
+  "physicalUnits": 1395,
+  "markedLines": 76,
+  "traderGates": 5,
+  "skillGates": 9,
+  "all": {
+    "records": 214,
+    "products": 203,
+    "tools": 129,
+    "toolTypes": 39,
+    "unlocked": 31,
+    "questParts": 11,
+    "restricted": 1,
+    "ingredients": 707,
+    "toolLines": 172,
+    "medianSec": 4995
+  },
+  "group": {
+    "booze-generator": {
+      "records": 1,
+      "products": 1,
+      "tools": 0,
+      "toolTypes": 0,
+      "unlocked": 0,
+      "questParts": 0,
+      "restricted": 0,
+      "ingredients": 2,
+      "toolLines": 0,
+      "medianSec": 11000,
+      "levels": [
+        1
+      ]
+    },
+    "bitcoin-farm": {
+      "records": 1,
+      "products": 1,
+      "tools": 0,
+      "toolTypes": 0,
+      "unlocked": 0,
+      "questParts": 0,
+      "restricted": 0,
+      "ingredients": 0,
+      "toolLines": 0,
+      "medianSec": 300000,
+      "levels": [
+        1,
+        0,
+        0
+      ]
+    },
+    "lavatory": {
+      "records": 41,
+      "products": 41,
+      "tools": 27,
+      "toolTypes": 14,
+      "unlocked": 6,
+      "questParts": 0,
+      "restricted": 0,
+      "ingredients": 143,
+      "toolLines": 34,
+      "medianSec": 3250,
+      "levels": [
+        17,
+        18,
+        6
+      ]
+    },
+    "water-collector": {
+      "records": 4,
+      "products": 4,
+      "tools": 1,
+      "toolTypes": 1,
+      "unlocked": 0,
+      "questParts": 0,
+      "restricted": 0,
+      "ingredients": 6,
+      "toolLines": 1,
+      "medianSec": 2700,
+      "levels": [
+        1,
+        2,
+        1
+      ]
+    },
+    "medstation": {
+      "records": 28,
+      "products": 27,
+      "tools": 6,
+      "toolTypes": 5,
+      "unlocked": 4,
+      "questParts": 0,
+      "restricted": 1,
+      "ingredients": 99,
+      "toolLines": 9,
+      "medianSec": 4425,
+      "levels": [
+        5,
+        15,
+        8
+      ]
+    },
+    "nutrition-unit": {
+      "records": 19,
+      "products": 19,
+      "tools": 7,
+      "toolTypes": 5,
+      "unlocked": 2,
+      "questParts": 0,
+      "restricted": 0,
+      "ingredients": 55,
+      "toolLines": 9,
+      "medianSec": 5000,
+      "levels": [
+        8,
+        6,
+        5
+      ]
+    },
+    "workbench": {
+      "records": 94,
+      "products": 87,
+      "tools": 70,
+      "toolTypes": 23,
+      "unlocked": 19,
+      "questParts": 1,
+      "restricted": 0,
+      "ingredients": 307,
+      "toolLines": 96,
+      "medianSec": 5400,
+      "levels": [
+        49,
+        24,
+        21
+      ]
+    },
+    "intelligence-center": {
+      "records": 26,
+      "products": 26,
+      "tools": 18,
+      "toolTypes": 11,
+      "unlocked": 0,
+      "questParts": 10,
+      "restricted": 0,
+      "ingredients": 95,
+      "toolLines": 23,
+      "medianSec": 19800,
+      "levels": [
+        14,
+        6,
+        6
+      ]
+    }
+  },
+  "unresolvedQuestNames": 1
+}

@@ -1,0 +1,63 @@
+# Dead Current · District atlas
+
+Open [Street views](index.html) directly from disk. Choose **Kestrel** or **Silt Marsh**. Drag a point on the survey to the place you want to visit or click a numbered circle. The viewer snaps to the nearest painted camera. Tap its painting to enlarge it. The arrow keys step between pins. **Inside** walks the dotted line to entrance A. Under the painting choose **Exits** to inspect ways through the building or **Search spots** to see the last few steps to a support.
+
+These are level design materials. The game HUD, stash, traders and public site never load this atlas. The paintings establish landmarks, colour, sightlines and the feel of each place. Geometry takes its dimensions from the survey. The images are discrete views, with no generated angles between them.
+
+| District | Street | Interior | Room plans | Other work |
+|---|---|---|---|---|
+| Kestrel | [12 views](sheets.html?district=K&side=street) | [12 rooms](sheets.html?district=K&side=inside) | [Plans](sheets.html?district=K&side=plans) | [Aerial](../../art/districts/kestrel-overview.png) |
+| Silt Marsh | [12 views](sheets.html?district=S&side=street) | [12 rooms](sheets.html?district=S&side=inside) | [Plans](sheets.html?district=S&side=plans) | [Aerial](../../art/districts/silt-marsh-overview.png) |
+
+The paired [approach studies](../../art/districts/approaches/PROMPTS.md) cover arrival, crossing and exit silhouettes. See the [camera book](../../art/districts/street/PROMPTS.md) for all 48 original eye-level paintings and their prompt directions.
+
+## What to test on foot
+
+* **Kestrel.** Start at the ice sheds and follow the heavy road. Watch for the press roof, then the scales and the channel. Freight has a practical reason to move from the yards through the mills and on to the ferry. The southern fields break the hard edge of the railway. Try escaping the bonded store on the wrong side of the lorry shutter. Decide whether to risk a glance up Line Three or follow the wall to the towpath.
+* **Silt Marsh.** Start among the kilns. Where the water rises above the old road, try telling the dry church on the hill from the drowned nave. Take timber through the cut, past the mill, then follow the current to the fish landing. Listen to how far a step on a grated stair should carry. Test the deck hatch at the ferry when somebody is watching the slip.
+* **Crossings.** In Routes, select a starting edge and a purpose. Close the most direct span and inspect the diversion. Every starting edge has two regular exits on the far side. Each of six crossings per district has a more exposed line and a quieter alternative. The latter still has to contend with other runners. The boat is an opportunity. No route proof relies on it.
+* **Rare finds.** Visit a known case and an appropriate work surface. The relic has a third specific home. No special roll is guaranteed. The remaining ten buildings with interior studies offer ordinary supplies. A rare find is still at least 277 m in a straight line from any regular hold in this plan. The extra 10 and 12 buried drops have a different job. They keep the longer paths worth walking.
+* **Fences.** Follow a boundary until it explains why it was built. Look for delivery gates opposite a yard, a smaller wicket on the worker path and a believable breach. The mesh can warn you about a patrol through the diamonds. Brick or a bank can stop the sightline entirely. The road, verge and return must agree about where the opening is.
+
+## How the survey works
+
+The origin is the northwest corner. X points east, Y points south, bearings clockwise from north. Both studies occupy 1,000 by 550 metres. The grid uses 2 m intervals in building plans. The interior is rotated to face the camera. Use the small north needle to relate it back to the street. The player stands one metre inside A at an eye height of 1.64 m. The sight fan is 90 degrees. Camera IDs such as K04 remain independent from simulation sites such as K0. A camera at a bridge can face along the deck with its attached building to one side.
+
+| Measured from the proposed layouts | Kestrel | Silt Marsh |
+|---|---:|---:|
+| Building footprints, including outbuildings | 135 | 113 |
+| Roof area in square metres | 43,275 | 23,568 |
+| Narrowest 100 m strip by building count | 8 | 7 |
+| Closest special fixture to any regular exit in metres | 277.3 | 280.8 |
+| Conservative route length to any regular exit in metres | 348.9 | 342.5 |
+| Median direct spawn to regular exit by network in metres | 1,120.5 | 1,101.7 |
+| Closest special room approach from a start in metres | 253.8 | 253.7 |
+| Last visible portion of an exit hold in the horizontal test, metres | 18.1 | 16.7 |
+
+* [Road graph](routes.js) measures the actual curves. Every one of 84 start and premium room pairs has an alternative way to a different regular exit that shares no route edge with the preferred way out. Having a route on paper cannot prove how a fight on that route will turn out.
+* [Parcels](structures.cjs) use separating axes for rotated footprints. The building count includes 224 secondary frontages with a reachable approach. Only the 24 camera buildings have detailed plans. Deliberately open ground survives on canal banks, settling ponds, orchards, fields and working yards. The same terrain budget is inappropriate on both banks.
+* [Street clearance](access.cjs) uses a 0.5 m lattice, expanded walls and the real bearing of each door. It checks 70 ground openings to lanes and 24 approaches to A. A [separate search](walk.js) on 0.125 m cells tests a 0.35 m radius, 38 floor plates, 83 openings, 15 paired stairs and 62 search positions. A free cell must be within arm’s reach of the object on a counter or rack. In these drawings upper and lower stairs are paired links. Headroom, stair pitches, exact prop collisions and moving leaves need the native test.
+* [Sightline audit](eyes.cjs) tests the centre and four corners of the final 1.8 m hold, at 2 m intervals outdoors and 0.25 m intervals near each exit. In this horizontal sample no point sees both the final hold and a special fixture. Elevation, leaning, individual windows and a sniper on a roof can change that result.
+* [Traffic](study.cjs) assigns six human-like plans and four staggered rival plans to each of 1,200 trials per district. The comparison counts two people passing the same crossing within an 18 second window. No kills or player behaviour were measured. The mixture and arrival offsets are assumptions.
+* [Baseline](routes.cpp) samples the original native maps. Its 860 paths are a useful control when a design that looks compact feels too small. The route study uses the existing simulation and does not load the new layouts by default.
+
+## Scale and sources
+
+The [regular map feed](https://json.tarkov.dev/regular/maps) gave a Customs spawn and extraction span of roughly 985 by 544 m on its coordinate axes. A point span omits unused edges. It cannot measure the playable area or the route around a concrete wall. The same snapshot included 551 container records and 357 loose positions. All ten bands along the long axis had candidates. Some sit on different floors or may be inactive. Those observations motivated end-to-end activity with uneven density. [Customs landmarks](https://playerassist.com/eft-customs-map/) and the [PCGamesN guide](https://www.pcgamesn.com/escape-from-tarkov/customs-map-guide-extracts-stashes) illustrate how gates and a river give a detour an identity.
+
+[Raider Tools](https://raider-tools.app/map-sizes/) gives community estimates between 401 × 279 m for Stella Montis and 1,631 × 1,175 m for Spaceport. Building interiors and traversable boundaries matter greatly. [Embark’s patch notes](https://arcraiders.com/news/cold-snap-patch-notes) are also useful for observing how sightlines and loot change after release. [Real locations behind ARC Raiders](https://www.pcgamer.com/games/action/huh-arc-raiders-maps-are-heavily-based-on-real-world-locations-spaceport-is-tenerife/) suggest starting with existing geography and work.
+
+Sidharth Nair’s [first](https://medium.com/@sidharthnairprd/critical-design-issues-for-extraction-shooter-mobile-maps-a-case-study-part-1-33f024a01277) and [second](https://medium.com/@sidharthnairprd/how-to-make-your-perfect-extraction-looter-shooter-a-case-study-part-2-3eee5bfdccea) map studies informed the exit-angle checks and pressure sketches. Crytek’s [Lawson Delta](https://www.huntshowdown.com/news/the-making-of-the-lawson-delta-map) and [DeSalle](https://www.huntshowdown.com/news/desalle-is-here) accounts, along with [Radu Tănăsie’s level work](https://radutanasie.com/projects/DLl9eo), informed the approach to terrain before compounds, routes through cover and exterior landmarks. Our plots, illustrations and road networks are original. Public map measurements are kept only in aggregate.
+
+## Rebuild locally
+
+```sh
+cmake --build build --target route-study
+node design/maps/baseline.cjs
+node design/maps/study.cjs
+node design/maps/check.cjs
+node design/maps/access.cjs
+node design/maps/export.cjs
+```
+
+The first four commands work without a browser. Pass `--write` to a generator after reviewing an intentional change. The optional export uses the local Playwright setup in `tools/site`. PNGs go to `captures/local/atlas`. For example `node design/maps/export.cjs S inside plans` limits a review to two sheets. Feed an external, privately held map response to `dimensions.cjs` or `density.cjs` only to repeat the comparative analysis. No reference files are required to build Dead Current.
