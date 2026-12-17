@@ -59,6 +59,8 @@ void switches(int district) {
         a.pos=c[1-first].approach();
         CHECK(g.command(0,{Op::Switchboard,1-first}) && s.breakers==3 && s.serviceUntil==g.time+5400);
         CHECK((g.bonuses()&(1<<gate)) && !g.command(0,{Op::Call,gate}));
+        a.pos=exit+Vec{0,2.19f};
+        CHECK(!g.command(0,{Op::Call,gate}));
         a.pos=exit;
         step(g,16);
         CHECK(!b.progress && g.command(0,{Op::Call,gate}));
@@ -176,7 +178,7 @@ void weights() {
         CHECK((tally[i]>0)==(cacheWeight(Item(i))>0));
         if (tally[i]) ++kinds;
     }
-    CHECK(kinds==Count-3 && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
+    CHECK(kinds==surfaceItems-3 && !tally[RedReel] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
     CHECK(tally[Pearl]>=60 && tally[Pearl]<375 && tally[Pearl]*40<tally[Water]);
     std::cout<<kinds<<" possible finds / "<<tally[Pearl]<<" pearls in 250000 cache draws\n";
 }

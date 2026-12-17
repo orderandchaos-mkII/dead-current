@@ -18,7 +18,8 @@ constexpr const char *keys[] = {
     "Glowstick","Torch","NightGlass","Liner","Satchel","Courier","Survey","Hauler","Webbing","Shell","Visor","Weave",
     "Carapace","Lumen","Vesper","Kite","Cassette","Coil","Idol","Antiserum","FogCapsule","EchoLure","FlareBulb",
     "TanglePad","LumenShard","VesperRibbon","KiteSpark","LumenCinder","VesperLace","KiteWisp",
-    "SplitJaw","GallBladder","HaloEye","SumpMucus","NerveWhorl"
+    "SplitJaw","GallBladder","HaloEye","SumpMucus","NerveWhorl",
+    "RelaySlip","SpindleSlip","ColdSlip","RailSlip","ChapelSlip","DrainSlip","DredgeSlip","FerrySlip","RedReel"
 };
 static_assert(std::size(keys)==Count);
 using Triangle=std::array<int,13>;

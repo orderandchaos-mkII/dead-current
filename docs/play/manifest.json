@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 1758278,
-    "sha256": "bbc267b21fe2b308d073d4c08519f44f29b4ce5ca51fae465d98d6616c184128"
+    "bytes": 1852467,
+    "sha256": "f37ca8182fc2f25ca95b817ad407d86db607ac3f62cde50886ec40fdb5fce2c9"
   },
   {
     "path": "data/type.bin.gz",
@@ -11,8 +11,8 @@
   },
   {
     "path": "data/soundbank.dcb",
-    "bytes": 17655228,
-    "sha256": "4e7781da06e2ced983cf06906054ebb080b92c29e75b7b80ade5a54ab666bd51"
+    "bytes": 19771276,
+    "sha256": "6a10e534f44a23c12de9608b62e3e5da2787c40994a18bfe6de6ef2cbc616f4f"
   },
   {
     "path": "data/dialogue.dcv",
@@ -20,9 +20,14 @@
     "sha256": "8f8605b87717229b46f65311b2c54a720bb08ffcf890ed8fb8c4088174caf3ab"
   },
   {
+    "path": "data/telephone.dcl",
+    "bytes": 1895596,
+    "sha256": "7cd13bb0744582ec17310e6d6dd1ae937d7aeaeb2cb7fc2735dd3a5047d5514c"
+  },
+  {
     "path": "data/folio.bin",
-    "bytes": 10666047,
-    "sha256": "1ddfec4de1734ebc3925be101ac02410f282368fe88b8dc97fcd0612da3c36b7"
+    "bytes": 12009276,
+    "sha256": "95c70f8cff2a2fe5ff4934d3b123771fa91cb28c1de6b1858a74a1c98cf32da5"
   },
   {
     "path": "data/scene.vert",
@@ -46,13 +51,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 4747871,
-    "sha256": "8ede0d633c763d3fd8bcd583956b9dd317aef281a479eb178b9ba09464501502"
+    "bytes": 4780796,
+    "sha256": "1a247cbea53b0d7e133fcd24ecf046f931cf3113d1d1aee23c44c1f2d34723e6"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 4962659,
-    "sha256": "1457aab5cf1cfc1eabfb38bf261ee5197bbe2677c6eb2f6f97538908ea49cda4"
+    "bytes": 4996956,
+    "sha256": "2814af2d4741a7d8e4b0d1a2b9ab32802af21126a345544edd195ecec3927ce4"
   },
   {
     "path": "data/brush.bin.gz",
@@ -71,8 +76,8 @@
   },
   {
     "path": "data/items.bin.gz",
-    "bytes": 1616255,
-    "sha256": "aeacd76c6547720027f796b41b3c191275fd99c478f7875bea5efd9cb098cbb3"
+    "bytes": 1603064,
+    "sha256": "5e084690c7d65faf895be05b6f0ac2de6ed5f75ced2311c180623de5f3f91534"
   },
   {
     "path": "data/motions.bin.gz",
@@ -81,8 +86,8 @@
   },
   {
     "path": "data/prints.bin.gz",
-    "bytes": 3984706,
-    "sha256": "9b96974e29121558ee4a5c4aaf07168bfb447d5a961ae7fb2a7f6429e1faffb7"
+    "bytes": 4110173,
+    "sha256": "4b933057803e727c165afac7075124655af6a2dcec2afbafb7ed3168ca44c3c0"
   },
   {
     "path": "data/walls.bin.gz",

@@ -222,8 +222,114 @@ Layers stride(int form,int take) {
     }
     return s.finish(array<float,4>{.772f,.604f,.64f,.82f}[form]);
 }
+
+// The air crest anticipates contact. It tails away on a miss, leaving
+// room for the onset of a separate, spatialised material transient.
+Layers swish(int type,int take) {
+    Kit s(221+26*type,111+type,take);
+    const float wind=swings[type].air/60.f;
+    s.rub(1,0,wind*.92f,.4f,1178,1.8f,.65f,.18f);
+    s.rub(1,wind*.29f,wind,.34f,2200,1.9f,-.34f,.31f);
+    for(int j=0;j<3;++j)
+        s.rub(0,.009f+.009f*j,wind*(1.41f+.125f*type),2.9f-j*.78f,
+            (657+167*j-type*154)*s.between(.94f,1.06f),1.6f+.8f*j,-.81f,.46f);
+    s.rub(0,wind*.43f,wind*1.28f,3.7f,206-25*type,1.55f,-.53f,.23f);
+    for(int j=0;j<=type;++j) {
+        float at=.011f+j*wind*.4f+s.between(0,.016f);
+        s.rub(2,at,.029f,.49f,3460,1.36f,0,.08f);
+        if(type)s.ring(2,at,.071f,s.between(709,1015),110);
+    }
+    if(type==2)s.rub(0,.067f,.154f,4.8f,271,3.25f,-.81f,.19f);
+    return s.finish(.39f+.061f*type);
+}
+Layers knock(int type,int take) {
+    const auto voice=ContactSound(type);
+    const bool metal=voice==ContactSound::Metal,hard=voice==ContactSound::Hard;
+    const bool wet=voice==ContactSound::Horror;
+    if(voice==ContactSound::Water) {
+        Kit s(386,131+type,take);
+        s.rub(0,0,.071f,1.8f,1956,1.06f,-.62f,.06f);
+        s.ring(1,.001f,.48f,148,27,.92f);
+        s.rub(1,.007f,.197f,2.1f,208,1.07f,-.71f,.08f);
+        // The splash opens out into a handful of rising bubbles.
+        for(int i=0;i<27;++i) {
+            float at=s.between(.009f,.232f);
+            s.ring(2,at,.17f,s.between(437,2415),83,.72f);
+            s.rub(2,at,.072f,.53f,s.between(1090,4400),1.82f,.51f,.16f);
+        }
+        return s.finish(.69f);
+    }
+    if(voice==ContactSound::Dirt) {
+        Kit s(260,131+type,take);
+        s.rub(0,0,.038f,1.1f,1324,1.16f,-.62f,.054f);
+        s.rub(1,.001f,.133f,2.2f,159,1.21f,-.56f,.066f);
+        s.ring(1,.004f,.51f,86,48,.68f);
+        for(int i=0;i<21;++i) {
+            float at=s.between(.009f,.164f);
+            s.rub(2,at,.014f,s.between(.1f,.36f),s.between(1320,5810),1.72f,.12f,.2f);
+        }
+        return s.finish(.56f);
+    }
+    Kit s(metal?494:wet?374:286,131+type,take);
+    float weight=type<3?float(type):1.7f;
+    s.rub(0,0,.034f,.94f,2445+453*weight,1.28f,-.59f,.048f);
+    s.rub(0,.003f,.07f,1.63f,937,1.96f,-.69f,.07f);
+    s.ring(0,.001f,.25f,395-47*weight,95,.68f);
+    s.ring(1,.001f,.61f,103-13*weight,35,.97f);
+    s.ring(1,.007f,.39f,67-6*weight,24,.43f);
+    s.rub(1,.004f,.139f,1.89f,245,1.6f,-.4f,.06f);
+    if(metal) {
+        for(float f:{251.f,422.f,735.f,1704.f,2956.f})
+            s.ring(2,.002f,.17f,f,15+f*.012f);
+        for(int j=0;j<5;++j)
+            s.rub(2,s.between(.016f,.145f),.031f,.32f,3460,2.3f,-.08f,.04f);
+    } else if(voice==ContactSound::Wood) {
+        // Short uneven, hollow body. Keep the splinters below the knock.
+        for(float f:{173.f,306.f,548.f,808.f})s.ring(2,.001f,.39f,f,34+f*.016f);
+        s.ring(1,.017f,.35f,251,53);
+        for(int i=0;i<6;++i)
+            s.rub(2,s.between(.004f,.071f),.022f,.57f,s.between(1071,3801),3.2f,-.4f,.12f);
+    } else if(hard) {
+        s.ring(2,.002f,.22f,554,53,-.17f);
+        s.rub(2,.025f,.21f,.48f,1420,1.24f,.58f);
+        for(int j=0;j<4;++j)s.rub(2,s.between(.02f,.111f),.034f,.4f,2451,3,.14f);
+    } else {
+        s.rub(2,.029f,.105f,.48f,652,2.1f,-.46f);
+        for(int j=0;j<(wet?25:4);++j) {
+            float at=wet?s.between(.008f,.219f):s.between(.006f,.042f);
+            float hz=s.between(519,2658);
+            s.ring(2,at,wet?.18f:.07f,hz,wet?114:176,wet?.76f:.05f);
+            s.rub(2,at,.026f,wet?.38f:.26f,hz*1.39f,2.4f,-.48f,.05f);
+        }
+        if(wet)s.rub(2,.03f,.31f,1.18f,519,3,.83f);
+        else if(type)s.ring(2,.022f,.15f,type==1?1051:362,63,.05f);
+    }
+    if(voice==ContactSound::Fist) {
+        for(auto &v:s.part[0])v*=.68f;
+        s.rub(0,.002f,.026f,1.41f,1796,1.43f,-.44f,.078f);
+        s.ring(1,.011f,.47f,127,33,.14f);
+        s.rub(2,.005f,.125f,1.19f,367,1.45f,-.45f,.08f);
+    } else if(voice==ContactSound::Grip) {
+        s.rub(0,.001f,.022f,1.14f,2560,1.35f,-.38f,.097f);
+        s.rub(2,.015f,.048f,1.51f,3411,1.6f,-.55f,.036f);
+        s.ring(2,.019f,.3f,1720,85);
+        s.ring(2,.034f,.21f,647,63,-.12f);
+        s.ring(2,.067f,.068f,1556,43);
+        s.rub(2,.056f,.038f,.31f,3407,1.6f,0,.06f);
+    } else if(voice==ContactSound::Stock) {
+        s.rub(0,.002f,.033f,1.48f,1377,1.27f,-.39f,.052f);
+        s.ring(1,.006f,.74f,58,15,.91f);
+        s.ring(1,.031f,.33f,129,26,.14f);
+        s.rub(0,.039f,.072f,.88f,539,2.6f,-.39f,.05f);
+        s.rub(2,.059f,.041f,.57f,1607,1.8f,.39f,.037f);
+        s.ring(2,.053f,.22f,331,52);
+    }
+    return s.finish(.86f);
+}
 }
 Layers texture(Sound kind,int tone,int take) {
+    if(kind==Sound::Swipe)return swish(tone,take);
+    if(kind==Sound::Contact)return knock(tone,take);
     if(kind==Sound::Clink) return tone==1 ? rummage(take) : buckle(take);
     if(kind==Sound::Door) return door(take);
     if(kind==Sound::Breath) return breath(take);

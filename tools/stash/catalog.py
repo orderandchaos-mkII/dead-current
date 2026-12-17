@@ -43,7 +43,7 @@ def job_keys():
 def groups():
     result = {
         'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': tuple(ITEMS)[50:56],
-        'research': tuple(ITEMS)[56:],
+        'research': tuple(ITEMS)[56:61], 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel',),
         'equipment': WEARABLES, 'evasion': SUPPLIES[:5],
         'food': ('Water','Ration'), 'electronics': ('Circuit','Recording','Cassette','Cell','Coil'),
     }
@@ -210,7 +210,7 @@ def layout(plates):
                 i<=l and j<=t and m>=r and n>=b and (i,j,m,n)!=(l,t,r,b) for i,j,m,n in options)}
         return placed
     # Edits to a single mesh can change the best placement order.
-    for metric in (lambda w,h:w+h, min, lambda w,h:w*h, lambda w,h:h, max):
+    for metric in (lambda w,h:w+h, min, lambda w,h:w*h, lambda w,h:h, max, lambda w,h:w+2*h):
         order=sorted(plates,key=lambda k:(-metric(*plates[k][:2]),-plates[k][0],k))
         positions=arrange(order)
         if positions is not None:

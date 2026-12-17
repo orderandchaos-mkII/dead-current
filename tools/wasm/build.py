@@ -117,7 +117,7 @@ def package():
     run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
-    names=["type.bin.gz","soundbank.dcb","dialogue.dcv","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+    names=["type.bin.gz","soundbank.dcb","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
            *[n+".bin.gz" for n in ("kestrel","silt","brush","finds","horrors","items","motions","prints","walls","traders")]]
     for name in names[1:]:
         base = "build/assets" if name=="soundbank.dcb" else "assets"
@@ -125,7 +125,13 @@ def package():
     files=[DEST/"dead-current.wasm",*[data/name for name in names]]
     manifest=[dict(path=str(p.relative_to(DEST)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
     (DEST/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
-    print("Browser download",round(sum(i["bytes"] for i in manifest)/1e6,2),"MB")
+    mb = sum(i["bytes"] for i in manifest)/1e6
+    home=DEST/"index.html"
+    before=home.read_text()
+    after,n=re.subn(r"(?<=Start game <span>)\d+(?= MB</span>)",str(round(mb)),before)
+    if n!=1: raise RuntimeError("Could not update preview download size")
+    if before!=after: home.write_text(after)
+    print("Browser download",round(mb,2),"MB")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)

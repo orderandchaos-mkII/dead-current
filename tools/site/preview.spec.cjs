@@ -46,10 +46,10 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#trailer')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('#district-tabs button').last().click();
-  await page.locator('#map').click();
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/silt-map.webp');
+  await page.locator('#briefing').click();
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/silt-briefing.webp');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/map.webp');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/briefing.webp');
   await page.keyboard.press('Escape');
   await page.locator('#read-log').click();
   await page.keyboard.press('ArrowLeft');
@@ -123,7 +123,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(2);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(61);
+  await expect(page.locator('#items button')).toHaveCount(70);
   await page.locator('#category').selectOption('SPECIMENS');
   await expect(page.locator('#items button')).toHaveCount(5);
   await page.locator('#category').selectOption('');
@@ -151,7 +151,7 @@ test('workbench previews the complete native catalogue on keyboard and mobile',a
       })
     };
   });
-  expect(catalogue).toEqual({items:61,combinations:300,fits:300,charges:6,valid:true});
+  expect(catalogue).toEqual({items:70,combinations:300,fits:300,charges:6,valid:true});
   const select=page.locator('#frames button');
   for(let i=0;i<3;i++) {
     await select.nth(i).click();
@@ -234,12 +234,30 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(420);
-  await shot(page,'silt-map');
+  await shot(page,'silt-briefing');
   await shape(922,580);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(750);
   await expect(page.locator('#game')).toBeVisible();
   await shot(page,'silt-raid');
+  await page.keyboard.press('m');
+  await page.keyboard.press('o');
+  await shot(page,'timer');
+  await page.waitForTimeout(520);
+  await page.keyboard.press('o');
+  await page.keyboard.press('o');
+  await page.waitForTimeout(180);
+  await shot(page,'watch');
+  await page.keyboard.press('j');
+  await page.waitForTimeout(460);
+  await shot(page,'empty-hands');
+  await page.keyboard.press('y');
+  await page.waitForTimeout(720);
+  await page.keyboard.press('j');
+  await page.waitForTimeout(440);
+  await page.mouse.click(420,310,{button:'middle'});
+  await page.waitForTimeout(920);
+  await expect(page.locator('#error')).toHaveText('');
   await page.keyboard.down('t');
   await page.keyboard.press('2');
   await page.waitForTimeout(400);

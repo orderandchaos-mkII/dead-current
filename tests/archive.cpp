@@ -25,9 +25,9 @@ struct TempFile {
 // One full body and two alternates. All other slots are deliberately blank.
 void fixture(const string &path) {
     vector<uint8_t> data(folio::header);
-    std::memcpy(data.data(), "DCF2", 4);
+    std::memcpy(data.data(), "DCF4", 4);
     for (int i = 0; i < folio::slots; ++i) {
-        int view = i / folio::count;
+        int view = folio::group(i);
         if (i % folio::count == 0) {
             vector<uint8_t> indexed(folio::bytes(view), 1);
             indexed[3] = uint8_t(10 + view);
@@ -57,7 +57,7 @@ void storage(const string &path) {
     CHECK(!folio::read(path, folio::count, 0, rgb));
     CHECK(!folio::available(path, 1, 1));
     TempFile malformed;
-    std::ofstream(malformed.path) << "DCF2";
+    std::ofstream(malformed.path) << "DCF4";
     CHECK(!folio::available(malformed.path, 0, 0));
     TempFile truncated;
     fixture(truncated.path);
@@ -275,6 +275,20 @@ int main(int argc, char **argv) {
                 CHECK(folio::read(argv[1], id, 2, rgb) == (id < 3));
             }
             CHECK(heads == folio::count);
+            for(int id=0;id<folio::places;id++) {
+                CHECK(folio::read(argv[1],id,folio::district,rgb));
+                CHECK(rgb.size()==3*folio::width*folio::width);
+            }
+            CHECK(!folio::available(argv[1],folio::places,folio::district));
+            static_assert(folio::papers==FerrySlip-RelaySlip+1);
+            vector<vector<uint8_t>> slips;
+            for(int id=0;id<folio::papers;++id) {
+                CHECK(folio::read(argv[1],id,folio::paper,rgb));
+                CHECK(rgb.size()==3*folio::width*folio::width);
+                for(const auto &other:slips)CHECK(other!=rgb);
+                slips.push_back(rgb);
+            }
+            CHECK(!folio::available(argv[1],folio::papers,folio::paper));
             for (int id=0;id<=folio::forms;id++)
                 CHECK(folio::read(argv[1],id,folio::study,rgb)==(id>0 && id<folio::forms));
             std::cout << "Decoded " << folio::count << " full bodies, " << heads << " headshots and 3 first editions\n";

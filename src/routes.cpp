@@ -3,6 +3,7 @@
 
 namespace dc {
 int cacheWeight(Item k) {
+    if(k>=surfaceItems)return 0;
     // Relative weight per draw. The three unique mission pickups only count
     // at their named source and aren't another copy of a quest in a dead drop.
     switch (k) {
@@ -125,7 +126,7 @@ bool Game::operate(int id,Action op,int k) {
     auto &r=conditions;
     if (op==Action::Call) {
         if (k<0 || k>=4 || !(bonuses()&(1<<k)) || (p[id].exits&(1<<k)) ||
-            dist(a[id].pos,world(bits).exits[k])>=4) return fail(Problem::OutOfReach);
+            !world(bits).exits[k].contains(a[id].pos)) return fail(Problem::OutOfReach);
         p[id].calling=1<<k;
         emit(Sound::Note,-1,a[id].pos,.96f);
         hear(a[id].pos,21,id);

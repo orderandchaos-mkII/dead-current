@@ -531,7 +531,7 @@ void chargeUI() {
     app.bench();
     CHECK(!app.click && arm.ammo()==LumenCinder && arm.charge==12 && u.stash[LumenShard]==5);
     CHECK(app.moveItem(LumenShard,{P::Store,LumenShard},{P::Cell,readyCount}));
-    app.show(Map);
+    app.show(Briefing);
     d.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     CHECK(app.alive && app.pack().kit().ammo()==LumenCinder);
@@ -549,7 +549,7 @@ void field() {
     Desk d;
     auto &app=d.app;
     app.user().gear.set(readyCount,LumenShard,false,0,24);
-    app.show(Map);
+    app.show(Briefing);
     d.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     CHECK(app.alive && app.pack().energy()==12 && app.pack().reserve()==12);

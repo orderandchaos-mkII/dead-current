@@ -1,6 +1,36 @@
 #pragma once
 #include "stills.hpp"
 namespace dc {
+inline void clockStills(App &app,const string &folder) {
+    auto &g=app.game;
+    app.show(Briefing);app.deploy();app.update(.021f);
+    if(app.page!=Raid)throw std::runtime_error("Cannot start deadline study");
+    for(int i=clients;i<actors;i++)g.a[i].hp=0;
+    app.message=0;app.v.quality=3;app.v.ink=1;app.v.time=12.81f;
+    auto shot=[&](const char *name,int remaining,Page page,int w=1280) {
+        g.time=limit-remaining;
+        app.show(page);app.ui.w=float(w);
+        app.scene.render(g,app.id,app.v,w,720);
+        app.draw();
+        Sheet image(w,720);
+        image.take(0,0,w,720);
+        image.save(folder+"clock-"+name);
+    };
+    app.watchHold=3;
+    shot("normal",120*60+1,Raid);
+    app.showExits=true;
+    shot("exits",217*60,Raid);
+    app.watchHold=0;app.showExits=false;
+    shot("warning",120*60,Raid);
+    shot("counting",119*60,Raid);
+    shot("critical",9*60,Raid,1080);
+    shot("kit",118*60,Pack,1080);
+    shot("narrow",35*60,Pack,960);
+    shot("help",117*60,Help);
+    shot("triage",600,Triage);
+    shot("settings",60,Options);
+    shot("wide",172*60,Raid,1600);
+}
 inline void healthStills(App &app,const string &folder) {
     auto &g=app.game;
     auto shot=[&](string name,int w=1280) {
@@ -12,7 +42,7 @@ inline void healthStills(App &app,const string &folder) {
         frame.save(folder+name);
     };
     auto enter=[&]{
-        app.show(Map);
+        app.show(Briefing);
         app.deploy();
         app.update(.021f);
         app.message=0;

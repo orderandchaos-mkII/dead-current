@@ -19,6 +19,8 @@ namespace fs = std::filesystem;
 using std::string;
 
 fs::path source(const fs::path &art, int id, int view) {
+    if (view==paper) return art / "scraps" / (id<4 ? "kestrel.png" : "silt-marsh.png");
+    if (view==district) return art / "districts" / (id ? "silt-marsh/tide-chapel.png" : "kestrel/relay-09-approach.png");
     if (view==study) return art / "horrors" / (string(formName[id])+".png");
     if (view == 2)
         return art / "portraits/traders.png";
@@ -41,6 +43,16 @@ Bytes sample(const fs::path &file, int id, int view) {
     png_image_free(&image);
     int left = view == 2 ? id * w / 3 + 3 : 0;
     int right = view == 2 ? (id + 1) * w / 3 - 3 : w;
+    int top=0;
+    if(view==paper) {
+        if(w!=h || w%2 || w<40)throw std::runtime_error("Invalid sheet "+file.string());
+        // Retain the full row stride. The margins belong to the printer.
+        const int tile=w/2;
+        left=(id%2)*tile+4;
+        right=left+tile-8;
+        top=(id%4/2)*tile+4;
+        h=tile-8;
+    }
     if (h <= 0 || right <= left || std::abs(double(right - left) / h - double(width) / outH) > .03)
         throw std::runtime_error("Unexpected proportions in " + file.string());
     Bytes rgb(width * outH * 3);
@@ -50,7 +62,7 @@ Bytes sample(const fs::path &file, int id, int view) {
             for (int j = 0; j < 4; ++j)
                 for (int i = 0; i < 4; ++i) {
                     int sx = left + (x * 8 + i * 2 + 1) * (right - left) / (width * 8);
-                    int sy = (y * 8 + j * 2 + 1) * h / (outH * 8);
+                    int sy = top + (y * 8 + j * 2 + 1) * h / (outH * 8);
                     for (int c = 0; c < 3; ++c)
                         sum[c] += src[3 * (sy * w + sx) + c];
                 }
@@ -134,11 +146,11 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
     auto temporary = output.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    std::array<uint8_t, header> directory{'D', 'C', 'F', '2'};
+    std::array<uint8_t, header> directory{'D', 'C', 'F', '4'};
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());
-    for (int view = 0; view <= study; ++view) {
+    for (int view = 0; view <= paper; ++view) {
         int n = 0;
-        for (int id = 0; id < (view==study ? forms : count); ++id) {
+        for (int id = 0; id < (view==paper ? papers : view==district ? places : view==study ? forms : count); ++id) {
             auto file = source(art, id, view);
             if (view==study ? id>0 : (view!=2 || id<3)) {
                 if (fs::exists(file)) {
@@ -160,9 +172,9 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
             }
             uint32_t offset = uint32_t(out.tellp());
             for (int byte = 0; byte < 4; ++byte)
-                directory[4 + (view * count + id) * 4 + byte] = uint8_t(offset >> (8 * byte));
+                directory[4 + slot(id,view) * 4 + byte] = uint8_t(offset >> (8 * byte));
         }
-        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : view==2 ? " first editions\n" : " Hollow variants\n");
+        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : view==2 ? " first editions\n"  : view == study ? " Hollow variants\n" : view==district ? " district prints\n" : " scraps\n");
     }
     out.seekp(0);
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());

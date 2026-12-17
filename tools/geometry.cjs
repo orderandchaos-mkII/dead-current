@@ -289,7 +289,7 @@ function bake(){
     }
     for(const b of W.walls){
       const {x,z,w,d,h,kind:k,y}=b
-      if(k==='fixture'||k==='post'||k==='station'||k==='riser'||k==='relay-shell')continue // drawn with the lamps and exit gates
+      if(k==='fixture'||k==='post'||k==='crossing'||k==='station'||k==='riser'||k==='relay-shell')continue // drawn with the lamps and exit gates
       if(k==='tank'){
         cone(x,0,z,1.7,1.65,h,steel,12,3);cone(x,h,z,1.65,.1,1,rust)
         for(let j=1;j<=4;j++)cone(x,j-.12,z,1.73,1.73,.1,ink,12)
@@ -434,10 +434,7 @@ function bake(){
       for(let i=0;i<7;i++)beam([4+s*(2-i*.24),5+i*2,50],[4-s*(1.76-i*.24),7+i*2,50],.068,ink)
     }
     if(!silt){box(4,19,50,.12,4,.12,ink);box(4,23,50,.3,.35,.3,pink,1)}
-    for(const {x,z} of W.exits){
-      for(let s of [-1,1]){box(x+s*3,0,z,.23,4,.25,steel);box(x+s*3,1,z,.27,2,.27,ink)}
-      box(x,4,z,6.8,.25,.34,steel)
-    }
+    require('./thresholds.cjs').draw(W,silt,relief,tri)
     for(let s of [-87,87]){
       box(s,0,0,.4,3,174,ink);box(0,0,s,174,3,.4,ink)
     }
@@ -650,7 +647,7 @@ function bake(){
   emit('Vec','spawns',W.spawns,pos)
   emit('Vec','approaches',W.approaches,pos)
   emit('Vec','homes',W.homes,pos)
-  emit('Exit','exits',W.exits,p=>[...pos(p),JSON.stringify(p.name)])
+  emit('Exit','exits',W.exits,p=>[...pos(p),...p.lamp.map(n),JSON.stringify(p.name)])
   emit('Light','lamps',W.lamps,p=>[...pos(p),n(p.y+height(p.x,p.z)),p.tint])
   const sites=require('./loot-sites.cjs').measure(W,silt,packed)
   emit('Site','sites',sites,p=>[...pos(p),JSON.stringify(p.kind),

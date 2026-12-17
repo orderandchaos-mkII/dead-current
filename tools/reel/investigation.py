@@ -11,7 +11,9 @@ import bpy
 library = Path(__file__).resolve().parents[2]/'captures/local'
 clips = library / 'clips'
 clips.mkdir(parents=True, exist_ok=True)
-name, seconds = (('undertide', 16) if '--undertide' in sys.argv else
+name, seconds = (('melee', 12) if '--melee' in sys.argv else
+                 ('choir', 18) if '--choir' in sys.argv else
+                 ('undertide', 16) if '--undertide' in sys.argv else
                  ('throughborn', 30) if '--creatures' in sys.argv else
                  ('falls', 24) if '--falls' in sys.argv else ('investigation', 10))
 root = library / 'sequences' / name
@@ -42,7 +44,7 @@ q.constant_rate_factor = 'CUSTOM'
 q.custom_constant_rate_factor = 19
 q.ffmpeg_preset = 'GOOD'
 q.audio_codec, q.audio_channels = 'AAC', 'STEREO'
-q.audio_mixrate, q.audio_bitrate = 48000, 256
+q.audio_mixrate, q.audio_bitrate = 48000, 384
 e = s.sequence_editor_create()
 img = e.strips.new_image(name, str(frames[0]), 1, 1)
 for frame in frames[1:]:

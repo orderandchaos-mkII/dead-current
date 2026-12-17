@@ -21,7 +21,8 @@ constexpr int reports = gaits*surfaces, calls = reports+4, warnings = calls+form
               stormCloud = fatigue+1, search = stormCloud+1, challenge = search+1,
               listen=challenge+forms, launch=listen+forms, landing=launch+forms,
               chorus=landing+1, tide=chorus+1, breach=tide+1, lash=breach+1, bite=lash+1,
-              expel=bite+1, pain=expel+1, fracture=pain+1, programs=fracture+1;
+              expel=bite+1, sob=expel+1, pain=sob+1, fracture=pain+1,
+              swipe=fracture+1, contact=swipe+3, programs=contact+int(ContactSound::Count);
 struct Cue {
     string name;
     array<const char *,3> stems;

@@ -89,6 +89,11 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             Zone zone=bodyHit(q,r,state,closest);
             if (zone!=Zone::Auto) {actor=n;part=zone;}
         }
+        // Test the moving manifestation in the same historical pose and
+        // respect nearer bodies and solids. No fake actor index escapes.
+        const auto &voice=rewind ? rewind->choir : choir;
+        const bool choirHit=target==AllTargets && choir.alive() && voice.alive() &&
+                            voice.contact(r,state,closest,rewind ? rewind->frame : time);
         r.b=r.a+(r.b-r.a)*closest;
         r.h=r.y+(r.h-r.y)*closest;
         // A sheet can leave an entry mark and still allow a later contact.
@@ -130,7 +135,12 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
         if (s.kind!=Fx::Surface) {
             s.to=r.b;
             s.h=r.h;
-            if (actor>=0) s.kind=Fx::Contact;
+            if (actor>=0 || choirHit) s.kind=Fx::Contact;
+        }
+        if (choirHit) {
+            out.song=true;
+            out.distance=dist(line.a,r.b);
+            break;
         }
         if (actor>=0) {
             out.target=actor;
@@ -153,6 +163,10 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
 }
 
 void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Harm cause) {
+    if (hit.song) {
+        hurtChoir(source,power*(1-hit.loss));
+        return;
+    }
     if (hit.target<0 || hit.target>=actors || hit.loss>=1 || power<=0) return;
     // A clean direct contact can deplete Head even on the weakest charge.
     // A grazing hit through a sheet still loses its energy first.
@@ -173,7 +187,7 @@ void Game::spill(int who, int source, const Actor &before, Zone zone, int firstD
     s.frame = time;
     s.seed = strokeSeed(time, who, source);
     s.kind = lethal ? Fx::Fall : Fx::Blood;
-    s.from = source==tideSource ? haunt.breach :
+    s.from = source==choirSource ? choir.pos : source==tideSource ? haunt.breach :
              who == source ? before.pos - front(before.yaw) : a[source].pos;
     auto at=bodyPoint(before,zone);
     s.to=lethal ? before.pos : at.pos;

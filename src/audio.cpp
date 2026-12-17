@@ -242,6 +242,7 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
     impacts::prepare();
     if (extended && !assets.empty()) cast=dialogue::readLibrary(assets+"cast.dcv");
     if (!cast) readLines(assets+"dialogue.dcv");
+    if (!assets.empty()) readTelephones(assets+"telephone.dcl");
     for (int k = 0; k < int(bank.size()); k++) {
         auto kind = k >= firstStep ? Sound::Step : Sound(k);
         int patch=foley::program(kind,0,k>=firstStep ? Floor(k-firstStep) : Road);
@@ -316,22 +317,22 @@ void Mixer::Voice::aim(Path path) {
     toR = volume * path.gain * std::sqrt(.5f + .43f * path.pan);
     lag = int(27 * path.pan);
 }
-void Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
+Mixer::Voice *Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
                  int route, Vec source, bool presence, bool reflection,const Event *spoken,int rail) {
     float level = volume * path.gain;
     if (level < .002f)
-        return;
+        return nullptr;
     bool prop = &data == &phoneRing || &data == &coatDrop;
     auto it = std::find_if(voices.begin(), voices.end(), [](auto &v) { return !v.data; });
     if (it == voices.end()) {
-        if (prop || reflection) return; // Decorative cues must never displace a gameplay sound.
+        if (prop || reflection) return nullptr; // Decorative cues must never displace a gameplay sound.
         // Prefer dropping a distant incidental sound over an imminent attack.
         // A very faint warning still cannot steal a nearby voice.
         auto score = [](const Voice &v) { return (v.l+v.r) * (v.route>=0 && !v.presence ? 2.6f : 1.f); };
         it = std::min_element(voices.begin(), voices.end(),
                               [&](auto &a, auto &b) { return score(a) < score(b); });
         if (score(*it) > level * (route>=0 && !presence ? 3.6f : 1.4f))
-            return;
+            return nullptr;
     }
     Voice &v = *it;
     v = {};
@@ -373,6 +374,7 @@ void Mixer::play(const vector<float> &data, Path path, float volume, float speed
     }
     v.background=prop || &data==&bank[int(Sound::Thunder)];
     for (const auto &clip:originals->clips[foley::stormCloud]) v.background|=(&clip==&data);
+    return &v;
 }
 const vector<float> &Mixer::sampleFor(const Event &e) const {
     if(e.kind==Sound::Dialogue && dialogue::valid(e))return lines[dialogue::slots*e.take+e.tone];
@@ -390,11 +392,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     const bool warning = e.kind>=Sound::RushTell && e.kind<=Sound::BileTell;
     const bool presence = e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker;
     const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
-    if (warning || presence) ++currentCall;
-    const float reach = e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? 143.f : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
+    if (warning || presence || e.kind==Sound::Choir) ++currentCall;
+    const bool melee=e.kind==Sound::Swipe || e.kind==Sound::Contact;
+    const float reach = e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
+        (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? 143.f : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even
     // for its owner. A plate on the listener stays centred through prediction.
-    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate);
+    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate || e.kind==Sound::Swipe);
     if (e.kind != Sound::Thunder && !(plate && personal) && dist(ear.pos, e.pos)>reach)
         return;
     int rail=-1;
@@ -419,7 +423,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
-                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f};
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
@@ -429,14 +433,21 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
                   ? 1.f : 1 + random() * .082f;
     if (e.kind==Sound::Step)
         speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
-    else if(e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
-    if (e.kind == Sound::Note || e.kind == Sound::Choir) {
+    else if(melee || e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
+    if (e.kind==Sound::Choir) {
+        // Melody indices are chosen by the host. Preserve timing and pitch
+        // across every listener, including during a rapid turn or a rush.
+        constexpr float pitches[]{.976f,1.13f,.89f,1.06f,1.4f,1.25f,.82f,1.019f,
+                                  1.12f,1.24f,.96f,.94f,1.069f,1.22f,.91f,1.f};
+        speed=pitches[e.mass%std::size(pitches)];
+    }
+    if (e.kind == Sound::Note) {
         constexpr float notes[] = {1, 1.19f, .75f, .71f};
         speed = notes[e.mass % 4];
     }
     for (int i = 0; i < routes.count; i++) {
         auto path = presence ? presencePath(routes.route[i]) : routes.route[i];
-        if ((plate || e.kind==Sound::Hurt) && !personal) {
+        if ((plate || e.kind==Sound::Hurt || melee) && !personal) {
             // Include the extra distance around a doorway in the falloff.
             float d=path.delay*343/reach;
             if (d>=1) continue;
@@ -446,26 +457,35 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
             path.cutoff = std::min(path.cutoff,e.tone ? 4210.f : 1110.f);
         if (e.kind==Sound::Breath) path.cutoff=std::min(path.cutoff,3640.f);
         if (personal && e.kind==Sound::Step && e.tone!=4) path.pan=(e.take&1) ? .079f : -.079f;
-        play(sample,path,levels[k]*e.volume,speed,-1,warning||presence?i:-1,e.pos,presence,false,nullptr,rail);
+        auto *voice=play(sample,path,levels[k]*e.volume,speed,-1,warning||presence||e.kind==Sound::Choir?i:-1,e.pos,presence,false,nullptr,rail);
+        if (voice && e.kind==Sound::Choir) voice->chorister=true;
         if (e.kind == Sound::Step && e.mass > 8) {
             path.delay+=.043f+.009f*(e.take%4);
             Event sway=e;sway.kind=Sound::Clink;sway.tone=0;
             play(sampleFor(sway),path,.35f*e.volume*std::min(1.f,(e.mass-8)/18.f),speed);
         }
     }
-    if(e.kind==Sound::Pulse || e.kind==Sound::Step || e.kind==Sound::Scrape) {
+    if(e.kind==Sound::Pulse || e.kind==Sound::Step || e.kind==Sound::Scrape || melee) {
         auto early=earlyReturns(ear.pos,ear.yaw,personal?ear.pos:e.pos,bits,e.kind);
         float volume=levels[k]*e.volume*(e.kind==Sound::Pulse ? 1.f : .49f);
         for(int i=0;i<early.count;i++) {
             const auto &r=early.echo[i];
-            play(sample,{r.pan,r.gain,r.cutoff,r.delay},volume,speed,-1,-1,r.point,false,true);
+            // Faint room reflections should disappear with the swing.
+            float gain=r.gain;
+            if(melee) {
+                float d=r.delay*343.f/reach;
+                if(d>=1)continue;
+                gain*=1-d*d;
+            }
+            play(sample,{r.pan,gain,r.cutoff,r.delay},volume,speed,-1,-1,r.point,false,true);
         }
     }
 }
-void Mixer::districtSounds(const Actor &ear, int time, WorldState bits) {
+void Mixer::districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board) {
     if (bits.district != lastDistrict || time < lastDistrictTick - 60) {
         for (auto &v : voices)
-            if (v.data == &phoneRing || v.data == &coatDrop) v = {};
+            if (v.data == &phoneRing || v.data == &coatDrop || v.receiver>=0) v = {};
+        listening.fill(-1);
         lastDistrict = bits.district;
         lastDistrictTick = time - 1;
     }
@@ -482,22 +502,24 @@ void Mixer::districtSounds(const Actor &ear, int time, WorldState bits) {
         if (d >= 1) return;
         auto paths = acoustics(ear.pos, ear.yaw, at, bits);
         for (int i = 0; i < paths.count; ++i)
-            play(sample, paths.route[i], level * (1 - d * d), pitch);
+            play(sample, paths.route[i], level * (1 - d * d), pitch,-1,-1,at);
     };
-    if (!bits.district) {
-        // Exchange and the street booth are farther apart than their audible
-        // diameters. Give the two lines independent ring pairs and rest periods.
-        if (crossed(1157, 162) || crossed(1157, 218))
-            emit({3.44f, -63.53f}, phoneRing, 29, .34f, 1.f);
-        if (crossed(1631, 422) || crossed(1631, 477))
-            emit({-7, 30}, phoneRing, 29, .31f, .934f);
-    } else {
+    for(int k=0;k<telephoneCount(bits);k++) {
+        if(!board.ringing(k,time,bits))continue;
+        const auto &t=exchanges[bits.district][k];
+        const int back=board.returnAt;
+        const bool ringing=k==board.callback ?
+            (crossed(431,back) || crossed(431,back+46) || crossed(431,back+92)) :
+            (crossed(t.period,t.first) || crossed(t.period,t.second));
+        if(ringing)emit(t.pos,phoneRing,k==2 ? 19.f : 29.f,.34f-.03f*k,1.f-.066f*k);
+    }
+    if (bits.district) {
         for (int i = 0; i < int(std::size(ferryDrops)); ++i)
             if (crossed(ferryPeriod[i], ferryImpact[i]))
                 emit(ferryDrops[i], coatDrop, 12, .13f, .84f + .18f * i);
     }
 }
-void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits) {
+void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board) {
     const auto &rooms = world(bits).rooms;
     insideRoom = shelterRoom(ear.pos, bits) >= 0;
     reverb.select(ear.pos,bits);
@@ -552,7 +574,8 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
         if (d < 15)
             targetHum += .019f * (1 - d / 15) * (insideRoom ? 1.f : .48f);
     }
-    districtSounds(ear, time, bits);
+    districtSounds(ear, time, bits,board);
+    handsets(ear,time,id,bits,board);
     int beat = time / 38;
     if (beat != lastBeat) {
         lastBeat = beat;

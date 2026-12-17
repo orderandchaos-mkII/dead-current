@@ -34,7 +34,7 @@ string save(const Profile &u) {
 }
 void reload(Profile &u) {
     const auto bytes=save(u);
-    CHECK(bytes.substr(0,4)=="DC14");
+    CHECK(bytes.substr(0,4)=="DC15");
     std::istringstream in(bytes,std::ios::binary);
     Profile v;
     CHECK(readProfile(in,v) && v.valid() && save(v)==bytes);

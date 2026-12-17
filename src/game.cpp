@@ -16,6 +16,12 @@ void Game::reset() {
     for (auto &frame : history)
         frame.frame = -1;
     haunt = {};
+    choir = {};
+    pursuit = {};
+    invocation={};
+    rite={};
+    switchboard={};
+    callDeck={};
     beacons = {};
     bolts = {};
     if (round) raidSeed = rng();
@@ -36,10 +42,17 @@ void Game::reset() {
     effects.clear();
     loot.clear();
     views={};
-    bits = {0x3fff ^ (1 << 1) ^ (1 << 6),bits.district};
+    // The exchange can release the north works shutter, the bonded store
+    // and the pump house. Each building retains its other entrance.
+    constexpr int shut=(1<<1)|(1<<2)|(1<<6);
+    const int closed=shut | (bits.district ? 0 : (1<<4)|(1<<12));
+    bits = {uint16_t(0x3fff & ~closed),bits.district};
     // Isolate loot draws from AI placement and combat. Adding a searchable
     // surface must not move a patrol or alter the next raid's seed.
     std::mt19937 simulation(raidSeed ^ (bits.district ? 0xe6343dc9u : 0x4187cc21u));
+    // The raid gets one draw. Discovery order, rather than a fixed location,
+    // selects the item. This stream cannot reroll supplies or patrols.
+    invocation.remaining=Invocation::roll(raidSeed,bits.district);
     for (const Site &s : sites) {
         const int index=int(loot.size());
         Loot c{s};
@@ -76,6 +89,27 @@ void Game::reset() {
         }
         bag.arrange();
     }
+    // Four private drawings, one of each local subject. An independent
+    // shuffle keeps every existing cache, supply roll and patrol unchanged.
+    std::mt19937 press(raidSeed^(bits.district?0x36d5af23u:0x3fd87185u));
+    vector<int> papers;
+    for(int n=0;n<int(sites.size());++n) {
+        const auto &s=sites[n];
+        if(s.loose() || s.hidden() || s.weapon() || n==0 || n==3 || n==28 || n==30 || n==31)continue;
+        switch(s.pool) {
+        case Pool::Files: case Pool::Service: case Pool::Locker: case Pool::Duffel:
+        case Pool::Tackle: case Pool::Suitcase: case Pool::Cash: case Pool::Utility:
+            papers.push_back(n);
+            break;
+        default: break;
+        }
+    }
+    for(int i=0;i<4 && !papers.empty();++i) {
+        const size_t pick=press()%papers.size();
+        loot[papers[pick]].bag.add((bits.district?ChapelSlip:RelaySlip)+i);
+        papers[pick]=papers.back();
+        papers.pop_back();
+    }
     rng=simulation;
     int variant = 0;
     for (int i = clients; i < actors; i++) {
@@ -88,7 +122,7 @@ void Game::reset() {
         a[i] = {};
         a[i].pos = pos;
         int type = beast ? (variant++ % 4) : 0;
-        constexpr int bulk[] = {160,135,188,177};
+        constexpr int bulk[] = {240,210,255,250};
         a[i].hp = beast ? bulk[type] : 65;
         a[i].faction = beast ? 2 : 1;
         a[i].look = uint8_t((beast ? type : (i-clients)%3)<<4);
@@ -172,6 +206,7 @@ void Game::settle(int id, bool success) {
     if (b.result)
         return;
     if (haunt.holds(id)) haunt.captive=-1;
+    if (choir.holds(id)) releaseChoir();
     auto &log=reports[id];
     log.outcome=success ? End::Extracted : actor.hp<=0 ? End::Killed :
                   time>=limit ? End::TimedOut : End::Abandoned;
@@ -179,6 +214,7 @@ void Game::settle(int id, bool success) {
     u.xp = b.xp;
     u.gear.quick = b.gear.quick;
     if (success) {
+        quietRelics(id);
         // Reserve one recovered item until the trader receives it. A delivery
         // cannot be accidentally sold, redeployed or lost in another raid.
         for (int j = 0; j < jobCount; j++) {
@@ -206,12 +242,17 @@ void Game::settle(int id, bool success) {
     }
     carried[id] = {};
     b.gear.clearGear();
+    actor.swing={Grip::Fists};
+    b.holstered=0;
     b.reload=0;
     b.changeLoad=0;
     b.vision = b.torch = 0;
     actor.look = 0;
     actor.hp = 0;
     b.result = success ? 1 : -1;
+    for(int k=0;k<telephoneCount(bits);++k)
+        if(switchboard.lines[k].listener==id)hangup(k,false);
+    if(rite.owner==id)rite.owner=rite.station=-1;
     closeSearch(id);
     input[id] = {};
 }
@@ -229,7 +270,9 @@ bool Game::command(int id, Command c) {
     auto &actor = a[id];
     bool item = isItem(k);
     bool raid = actor.hp > 0;
-    if (raid && haunt.holds(id) && op!=Op::Abandon && op!=Op::Close) return false;
+    if (raid && held(id) && op!=Op::Abandon && op!=Op::Close) return false;
+    if (raid && actor.swing.frame && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak &&
+        op!=Op::Pose && op!=Op::Light) return fail(Problem::Busy);
     Loadout &gear = raid ? b.gear : u.gear;
     if (op==Op::ChooseRaider) {
         if (raid || k<0 || k>=raiderCount)return false;
@@ -258,7 +301,8 @@ bool Game::command(int id, Command c) {
             return fail(Problem::NoArm);
         if (raid && b.reload)
             return fail(Problem::Busy);
-        if (gear.active != k) {
+        if (gear.active != k || (raid && b.holstered)) {
+            b.holstered=0;
             gear.active = uint8_t(k);
             if (raid) {
                 b.cd = std::max(.2f, b.cd);
@@ -292,6 +336,9 @@ bool Game::command(int id, Command c) {
             if (op == Op::Accept) {
                 if ((u.done | u.accepted | u.secured) & mask) return false;
                 u.accepted |= mask;
+                // If every square is full the trader keeps the enclosure.
+                // A later Issue request can collect it or replace a lost copy.
+                if(u.canIssue(enclosure[k]))u.stash.add(enclosure[k]);
             } else {
                 if (!(u.secured & mask) || u.cash > INT32_MAX - jobs[k].reward) return false;
                 u.secured &= ~mask;
@@ -302,6 +349,7 @@ bool Game::command(int id, Command c) {
         }
         if (op == Op::Issue) {
             if (!item || !u.canIssue(Item(k))) return false;
+            if(scrap(k))return u.stash.add(k) || fail(Problem::NoRoom);
             if (k == Kite) {
                 gear.arms[Holster].frame=Kite;
                 gear.arms[Holster].charge=8;
@@ -464,6 +512,18 @@ bool Game::command(int id, Command c) {
     }
     const Vec pos = actor.pos;
     switch (op) {
+    case Op::Melee: return beginMelee(id);
+    case Op::Holster:
+        if (!isFrame(b.kit().frame)) return fail(Problem::NoArm);
+        if (b.reload || b.cd>0) return fail(Problem::Busy);
+        b.holstered^=1;
+        b.cd=.2f;
+        appearance(id);
+        emit(Sound::Clink,id,pos,.35f);
+        hear(pos,3.6f,id,false,Noise::Gear);
+        return true;
+    case Op::Answer: return answer(id,k);
+    case Op::Rite: return touch(id,k);
     case Op::Switchboard: case Op::Call:
         return operate(id,op,k);
     case Op::Abandon:
@@ -483,7 +543,7 @@ bool Game::command(int id, Command c) {
         return true;
     case Op::Light:
         if (k == 0) {
-            if (!gear.lamp()) return fail(Problem::NoLight);
+            if (!gear.lamp() || (b.holstered && gear.helmetMod!=Torch)) return fail(Problem::NoLight);
             b.torch ^= 1;
         } else if (k == 1) {
             if (gear.helmetMod != NightGlass) return fail(Problem::NoVision);
@@ -494,7 +554,7 @@ bool Game::command(int id, Command c) {
         hear(pos,1.9f,id);
         return true;
     case Op::Reload:
-        if(!isFrame(b.kit().frame)) return fail(Problem::NoArm);
+        if(b.holstered || !isFrame(b.kit().frame)) return fail(Problem::NoArm);
         if(b.reload) return fail(Problem::Busy);
         if(k==1) {
             const Item other=b.kit().alternate();
@@ -514,6 +574,7 @@ bool Game::command(int id, Command c) {
         if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
             return false;
         if (bits.remaining(k)>WorldState::travel-4) return false;
+        if (open(bits,k) && choir.alive() && inside(choir.pos,doors[k].shape(),.53f))return false;
         if (open(bits, k))
             for (auto &q : a)
                 if (q.hp > 0 && inside(q.pos, doors[k].shape(), .4f))
@@ -597,17 +658,18 @@ bool Game::command(int id, Command c) {
     }
 }
 void Game::damage(int target, float amount, int source, Zone zone, Impact impact,Harm kind,HeadPart part,FallImpulse impulse) {
-    if (target < 0 || target >= actors || source < 0 || source > tideSource ||
+    if (target < 0 || target >= actors || source < 0 || source > choirSource ||
         !std::isfinite(amount) || amount <= 0 || zone > Zone::RightLeg) return;
     if (zone == Zone::Auto) zone = Zone::Chest;
-    const bool tide=source==tideSource;
+    const bool apparition=source>=actors;
+    const Vec origin=source==choirSource ? choir.pos : source==tideSource ? haunt.breach : a[source].pos;
     auto &victim = a[target];
     if (victim.hp <= 0) return;
     const Actor before = victim;
     int firstDrop = int(loot.size());
     bool scav = target >= firstScav && victim.faction == scavFaction;
     float raw=amount;
-    if (target < clients || scav || victim.faction==1) {
+    if (kind!=Harm::Song && (target < clients || scav || victim.faction==1)) {
         auto *kit=target<clients ? &p[target].gear : scav ? &scavs[target-firstScav].gear : nullptr;
         auto &loss=kit ? kit->wornLoss : bots[target].wornLoss;
         const Item headgear=kit ? kit->wear(Head) : Shell;
@@ -621,7 +683,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             emit(broken ? Sound::PlateBreak : Sound::PlateHit,target,victim.pos,broken ? 1.f : .68f);
         }
     }
-    if (victim.faction!=2) injure(target,zone,amount,kind,target>=clients && (tide || a[source].faction==2));
+    if (victim.faction!=2) injure(target,zone,amount,kind,target>=clients && (apparition || a[source].faction==2));
     else victim.hp-=amount;
     if (victim.hp > 0) {
         // A stopped pulse leaves a contact flash and a plate sound. Reserve
@@ -638,18 +700,18 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             }
         }
         if (target >= clients) {
-            if (!haunt.holds(target) && victim.faction!=2 && amount>0) {
-                if (tide || a[source].faction==2)
+            if (!held(target) && victim.faction!=2 && amount>0) {
+                if (apparition || a[source].faction==2)
                     say(target,dialogue::Panic);
             }
             auto &b=bots[target];
             if (victim.faction==2 && (b.target<0 || b.target==source))
-                respond(target,tide ? haunt.breach : a[source].pos,284);
+                respond(target,origin,284);
             b.rattled=time+47;
-            if (victim.faction!=2 && !haunt.holds(target))
-                react(target,tide ? haunt.breach : a[source].pos,true);
+            if (victim.faction!=2 && !held(target))
+                react(target,origin,true);
             // A breach has no actor slot or suspicion target.
-            if (tide) return;
+            if (apparition) return;
             if ((victim.faction==1 && a[source].faction==2) || (victim.faction==2 && a[source].faction==1)) {
                 b.clashUntil=time+280;
                 b.evadeUntil=0;
@@ -662,11 +724,11 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         }
         return;
     }
-    if (!tide && victim.faction==1 && source>=firstScav && a[source].faction==scavFaction) {
+    if (!apparition && victim.faction==1 && source>=firstScav && a[source].faction==scavFaction) {
         auto &runner=scavs[source-firstScav];
         if (runner.taken>0) runner.cashOut=true;
     }
-    if (cast && target>=clients && victim.faction!=2 && !haunt.holds(target)) {
+    if (cast && target>=clients && victim.faction!=2 && !held(target)) {
         speakCue(target,dialogue::Cue::Last);
         if (victim.faction==1) for (int j=clients;j<firstScav;++j) {
             if (j==target || a[j].hp<=0 || a[j].faction!=1 || bots[j].post!=bots[target].post ||
@@ -675,6 +737,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         }
     }
     if (haunt.holds(target)) haunt.captive=-1;
+    if (choir.holds(target)) releaseChoir();
     if (source < clients && source!=target)
         p[source].kills++;
     if (target < clients)
@@ -723,7 +786,7 @@ void Game::pulse(int id) {
     auto &b = p[id];
     auto &shooter = a[id];
     auto &i = input[id];
-    if (b.cd > 0 || b.reload > 0 || b.energy() <= 0)
+    if (b.cd > 0 || b.reload > 0 || b.energy() <= 0 || b.holstered || shooter.swing.frame)
         return;
     --b.gear.arms[b.gear.active].charge;
     b.cd = b.kit().cooldown();
@@ -747,7 +810,7 @@ void Game::pulse(int id) {
     bool rewind = back > 0 && when >= 0 && past.frame == when && past.life[id] == user[id].runs;
     const auto profile=b.kit().pulse();
     auto result=sweep(id,ray,profile,rewind?past.bits:bits,AllTargets,rewind?&past:nullptr);
-    const bool hit=result.target>=0;
+    const bool hit=result.target>=0 || result.song;
     flyby(id,result);
     if (hit) pulseDamage(id,result,profile.power*profile.retained(result.distance),
                          Impact::Standard,chargeHarm(b.kit().ammo()));
@@ -758,8 +821,7 @@ void Game::pulse(int id) {
 void Game::horrors() {
     const auto &rooms = world(bits).rooms;
     const auto &doors = world(bits).doors;
-    // The manifestations have no patrol route. Only their public gaze
-    // travels over the wire. An unobserved player cannot steer either face.
+    // Only public gaze travels over the wire. Unobserved actors cannot steer a face.
     auto attend=[&](Haunting::Gaze &g,Vec at,float eye,float range,bool choir) {
         int found=-1;
         for (int i=0;i<actors;i++) {
@@ -783,8 +845,9 @@ void Game::horrors() {
         float pitch=clamp(std::atan2(v.eye(bits)-eye,range),-1.2f,1.2f);
         g.tilt=int8_t(std::round(100*clamp(pitch,g.rise()-.03f,g.rise()+.03f)));
     };
-    // The Choir wakes on removal of the tape. Its chord follows the relay call.
-    int age = time - haunt.choirAt;
+    // Quiet is also used for the fixed, staged recording in the art archive.
+    if (choir.present()) updateChoir();
+    int age = choir.stage==Choir::Quiet ? time - haunt.choirAt : -1;
     const int elapsed=time-haunt.breachAt;
     if (age==0) haunt.voices={};
     if (age>=0 && age<600)
@@ -834,7 +897,7 @@ void Game::undertide(int elapsed) {
         float nearest=H::reach;
         for (int j=0;j<actors;++j) {
             const auto &v=a[j];
-            if (v.hp<=0 || v.faction==2) continue;
+            if (v.hp<=0 || v.faction==2 || choir.holds(j)) continue;
             const float distance=dist(at,v.pos);
             if (distance>nearest || smoke(at,v.pos) || !exposed(v.pos) ||
                 Ray{at,v.view(),eye,v.eye(bits)}.loss(bits)>0) continue;
@@ -923,7 +986,7 @@ void Game::undertide(int elapsed) {
     int grabbed=-1;
     for (int j=0;j<actors;++j) {
         const auto &v=a[j];
-        if (v.hp<=0 || v.faction==2 || (!h.leap && v.jump>.57f) || dist(v.pos,aim)>H::spread ||
+        if (v.hp<=0 || v.faction==2 || choir.holds(j) || (!h.leap && v.jump>.57f) || dist(v.pos,aim)>H::spread ||
             !exposed(v.pos) || !clear(aim,v.pos,bits)) continue;
         if (!h.leap) {
             if (j<clients) p[j].stam=std::max(0.f,p[j].stam-19);
@@ -938,6 +1001,7 @@ void Game::undertide(int elapsed) {
     if (grabbed<clients) {
         auto &runner=p[grabbed];
         runner.reload=runner.progress=runner.vy=runner.walk=0;
+        v.swing={runner.grip()};
         runner.changeLoad=0;
         closeSearch(grabbed);
         input[grabbed]={};
@@ -965,7 +1029,9 @@ void Game::slideDoors() {
         if (open(bits,i)) continue;
         // Reverse before a moving edge can overlap a runner or a creature.
         // Check the next pose, including someone entering since the last tick.
-        const bool obstructed=std::any_of(a.begin(),a.end(),[&](const Actor &v) {
+        const bool obstructed=(choir.alive() && inside(choir.pos,door.shape(),.58f) &&
+            gateContact(bits,i,door,[&](const Block &leaf){return inside(choir.pos,leaf,.52f);})) ||
+            std::any_of(a.begin(),a.end(),[&](const Actor &v) {
             return v.hp>0 && inside(v.pos,door.shape(),.41f) &&
                 gateContact(bits,i,door,[&](const Block &leaf){return inside(v.pos,leaf,.36f);});
         });
@@ -1000,11 +1066,14 @@ void Game::step() {
     auto &frame = history[time % history.size()];
     frame.frame = time;
     frame.pose = a;
+    frame.choir = choir;
     frame.bits = bits;
     for (int i = 0; i < clients; i++)
         frame.life[i] = user[i].runs;
     time++;
     if(bits.moving()) slideDoors();
+    phones();
+    relic();
     horrors();
     hazards();
     routes();
@@ -1033,7 +1102,7 @@ void Game::step() {
         }
         q.pitch = i.pitch;
         bool airborne = q.jump > 0;
-        const bool caught=haunt.holds(id);
+        const bool caught=held(id);
         if (!caught) movement(q, b, i, bits);
         if (!caught && airborne && !q.jump) {
             landing(id,-b.vy);
@@ -1071,8 +1140,16 @@ void Game::step() {
                     }
                 }
         }
-        if (!caught && i.fire)
-            pulse(id);
+    }
+    // Let every runner finish this step before testing the swing. Otherwise
+    // stepping just outside reach works a tick earlier for lower slot IDs.
+    for (int id=0; id<clients; ++id) {
+        auto &q=a[id];
+        if(q.hp<=0)continue;
+        auto &b=p[id];
+        const bool caught=held(id);
+        if (q.swing.frame) advanceMelee(id);
+        else if (!caught && input[id].fire) pulse(id);
         const float drain = b.health.impaired(Zone::Abdomen) ? 2.f : 1.f;
         b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
         b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
@@ -1092,14 +1169,14 @@ void Game::step() {
             continue;
         }
         if (caught) continue;
-        bool leaving = false;
+        bool leaving = switchboard.platform(q.pos,time,bits);
         if (b.calling) {
             b.calling &= bonuses();
             for (int j=0;j<4;j++)
-                if ((b.calling & (1<<j)) && dist(q.pos,exits[j])>=4) b.calling=0;
+                if ((b.calling & (1<<j)) && !exits[j].contains(q.pos)) b.calling=0;
         }
         for (int j = 0; j < 4; j++)
-            if (((b.exits|b.calling) & (1 << j)) && dist(q.pos, exits[j]) < 4)
+            if (((b.exits|b.calling) & (1 << j)) && exits[j].contains(q.pos))
                 leaving = true;
         b.progress = leaving ? b.progress + tick : 0;
         if (b.progress >= 4)
@@ -1114,7 +1191,7 @@ void Game::step() {
     }
     wildCalls();
     for (int j = clients; j < actors; j++)
-        if (a[j].hp > 0 && !haunt.holds(j)) {
+        if (a[j].hp > 0 && !held(j)) {
             Actor prior=a[j];
             think(j);
             if (prior.faction==2) perform(j,prior);

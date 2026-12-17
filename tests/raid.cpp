@@ -449,12 +449,13 @@ static void lagHistory() {
 static void hauntings() {
     Game g;
     deploy(g);
+    g.invocation.remaining=1;
     g.a[0].pos = sites[0];
     CHECK(g.command(0, {Op::Inspect, 0}));
-    finishSearch(g,0);
-    CHECK(g.command(0, {Op::Take, Recording}));
+    while (g.haunt.choirAt<0 && g.p[0].searchUntil) g.step();
+    CHECK(g.haunt.choirAt==g.time+1);
     g.step();
-    CHECK(g.time == g.haunt.choirAt && g.events.back().kind == Sound::Choir);
+    CHECK(g.time==g.haunt.choirAt && g.events.back().kind==Sound::Choir);
     Snapshot snap;
     CHECK(decodeSnapshot(encodeSnapshot(g, 0), snap));
     CHECK(snap.haunt.choirAt == g.time);

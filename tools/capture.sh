@@ -33,6 +33,8 @@ if [ "${1:-}" = --tour ] && [ "${3:-}" = film ]; then
         --creatures) film=throughborn ;;
         --undertide) film=undertide ;;
         --falls) film=falls ;;
+        --melee) film=melee ;;
+        --choir) film=choir ;;
         *) echo "Unknown film sequence $2" >&2; exit 2 ;;
     esac
     output="$root/captures/local/sequences/$film"

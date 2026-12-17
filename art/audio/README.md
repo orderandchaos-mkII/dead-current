@@ -11,6 +11,7 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 | [Before](../../captures/audio/before.wav) · [After](../../captures/audio/after.wav) | Matched sequence of contact, pulse and creature cues |
 | [Relay door](../../captures/audio/gates.wav) · [travel study](../../captures/gates.png) | Listen from inside as the door opens, shuts and reverses partway through its next trip. Footsteps outside reveal the changing gap. |
 | [Threshold](../../captures/audio/threshold.wav) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
+| [Melee comparison](../../captures/audio/swings.wav) | Three miss and contact pairs followed by masonry, metal, timber, earth, water and a Horror in the relay room. |
 | [Footfalls](../../captures/audio/steps.wav) | Road, metal, water, earth, timber, quiet movement, a loaded run, landing and crawl |
 | [Pulse frames](../../captures/audio/pulses.wav) | Lumen, Vesper, Kite and Watch, each outside, inside and passing across the room |
 | [Calls](../../captures/audio/calls.wav) | Rasp, Venin, Halo and Canker, five seconds each. Compare their distant presence, approach and warning. |
@@ -19,7 +20,7 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 
 ## Source material
 
-The [take index](Live/index.csv) names each sound, its sample count and three aligned source layers. Each of 67 sound designs has four variations. There are 268 reference mixes and 804 separate stems at 48 kHz, 24-bit PCM. For example, the [road footstep](Live/boots-road-walk/1/boots-road-walk-1.wav) combines [boot](Live/boots-road-walk/1/1-boot.wav), [ground](Live/boots-road-walk/1/2-ground.wav) and [fabric](Live/boots-road-walk/1/3-fabric.wav). Adding the layers at unity reproduces the dry reference within 0.00000024 in the audited export.
+The [take index](Live/index.csv) names each sound, its sample count and three aligned source layers. Each of 80 sound designs has four variations. There are 320 reference mixes and 960 separate stems at 48 kHz, 24-bit PCM. For example, the [road footstep](Live/boots-road-walk/1/boots-road-walk-1.wav) combines [boot](Live/boots-road-walk/1/1-boot.wav), [ground](Live/boots-road-walk/1/2-ground.wav) and [fabric](Live/boots-road-walk/1/3-fabric.wav). Adding the layers at unity reproduces the dry reference within 0.00000024 in the audited export.
 
 | Family | Dry takes | Source |
 |---|---:|---|
@@ -28,7 +29,8 @@ The [take index](Live/index.csv) names each sound, its sample count and three al
 | Four Hollows × presence, warning and stride | 48 | [Voices](../../src/voices.cpp) and [textures](../../src/textures.cpp) |
 | Pack sway, latch, breathing, rummaging and thunder | 20 | [Textures](../../src/textures.cpp) and [weather](../../src/weather.cpp) |
 | Four Hollow challenges, listening calls, releases and Rasp landing | 52 | [Creature sounds](../../src/voices.cpp) |
-| Choir and five stages of the Undertide attack | 24 | [Hauntings](../../src/voices.cpp) |
+| Choir voices, sobs and five stages of the Undertide attack | 28 | [Hauntings](../../src/voices.cpp) |
+| Three swipes and nine contact responses | 48 | [Melee textures](../../src/textures.cpp) and [event timing](../../MELEE.md) |
 | Pain and fracture responses | 8 | [Grunts](../../src/voices.cpp) |
 
 The separate [impact library](../../src/impacts_audio.cpp) provides 45 additional variations. [Impact playback](../../src/impact_mix.cpp) reads short-lived world events and moving projectiles. Those effects, rain, proximity chat, reflections and reverb are mixed at runtime. The dry files stay reusable across different rooms.
@@ -37,7 +39,7 @@ The [four motor takes](../../src/textures.cpp) use the same motion curve as the 
 
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 17,655,228 bytes of signed PCM and metadata. The shared float samples use 35,308,288 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 19,771,276 bytes of signed PCM and metadata. The shared float samples use 39,539,968 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback. The much larger Live folder stays out of the Mac app.
 
 The following are developer checks. They run from the project root.
 
@@ -50,6 +52,8 @@ ctest --test-dir build -R 'audio|acoustics|wave|footsteps|pulses|voices|weather'
 ```
 
 Optional custom mixes use the reference filename directly in `assets/audio/`. The importer accepts mono or stereo WAV between 32 and 96 kHz and converts to mono at 48 kHz. Keep each warning exactly aligned to its telegraph. Rasp uses 21,600 samples, Venin 28,800, Halo 39,200 and Canker 34,400. The Undertide lash has 38,400. Run `./build/dc-audio --check assets/audio` on a replacement set before packaging. Invalid files leave the original sound intact.
+
+The separate telephone bank contains 44 edited performances and six non-verbal calls. The [directions](telephone/scripts.json) index the voices. The [telephone tool](../../tools/telephone.py) verifies the packed audio with `--check`. Calls use a narrow receiver sound for the listener and a quieter spatial path for someone nearby. Raw voice sessions stay in local production storage.
 
 [Dialogue production](../../VOICES.md) has its own private audition deck and Opus bank. Live room processing applies gear, distance and wall returns to dry recordings. Outside listeners and the person inside the Undertide hear two different mixes of the same cry.
 

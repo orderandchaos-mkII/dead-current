@@ -7,7 +7,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = 0x44430022;
+static constexpr uint32_t version = 0x44430024;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -316,7 +316,17 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     for (auto &shot:g.bolts) moving += shot.live(g.time);
     if (split) flags&=1;
     if (moving) flags|=8;
+    if (g.choir.stage!=Choir::Quiet) flags|=16;
+    if (g.switchboard.live()) flags|=32;
+    if (g.rite.seals || g.rite.owner>=0) flags|=64;
     m.put(flags);
+    // Optional physical state. No encounter roll, future calls or bearer ID.
+    static_assert(sizeof(Exchange)==24);
+    if (flags&16) m.put(g.choir);
+    if (flags&32) m.put(g.switchboard);
+    if (flags&64) {
+        m.put(g.rite.started); m.put(g.rite.owner); m.put(g.rite.station); m.put(g.rite.seals);
+    }
     uint8_t active = 0;
     for (auto &s : g.beacons) active += s.until > g.time;
     m.put(active);
@@ -348,6 +358,10 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
                  pitch, packedLook(q)};
         m.put(a);
         if (q.faction==2) m.put(q.gesture);
+        if (&q-g.a.data()<clients) {
+            m.put(uint8_t((unsigned(q.swing.grip)<<6)|q.swing.frame));
+            if(q.swing.frame)m.put(q.swing.contact);
+        }
     }
     if (!split) writeContents(m,g,id);
     if (moving) {
@@ -387,8 +401,9 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         !m.read(s.player) || s.player.exits>15 || s.player.calling>8 ||
         (s.player.calling&(s.player.calling-1)) || (s.player.calling&s.player.exits) ||
         !(s.player.reload>=0 && s.player.reload<=6) || s.player.changeLoad>1 ||
-        (s.player.changeLoad && !s.player.reload) ||
-        !s.player.gear.valid() || !s.player.health.valid() || s.player.opened < -1 ||
+        (s.player.changeLoad && !s.player.reload) || s.player.holstered>1 ||
+        !s.player.gear.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
+        !s.player.health.valid() || s.player.opened < -1 ||
         !std::isfinite(s.player.xp[3]) || s.player.xp[3]<0 || s.player.xp[3]>searchMastery ||
         (s.player.searchUntil && (s.player.opened<0 || s.player.searchUntil>s.tick+132)) ||
         s.player.opened>=lootLimit || s.round<=0 || s.tick < 0 || s.tick > limit || s.player.venom>3300 || s.player.slick>231 || s.player.torch > 1 || s.player.vision > 1 ||
@@ -398,8 +413,17 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.player.impact>48 || s.player.lastZone>Zone::RightLeg ||
         (s.player.result && !getReport(m,s.report,s.player.result))) return false;
     uint8_t night, count;
-    if (!m.read(night) || night > 15 || (split && (night&6)) || !m.read(count) || count > s.beacons.size())
-        return false;
+    if (!m.read(night) || night>127 || (split && (night&6)))return false;
+    if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt)))return false;
+    if ((night&32) && (!m.read(s.switchboard) || !s.switchboard.valid(s.tick,s.bits)))return false;
+    if (night&64) {
+        auto &rite=s.rite;
+        if (!m.read(rite.started) || !m.read(rite.owner) || !m.read(rite.station) || !m.read(rite.seals) ||
+            rite.started>s.tick || rite.owner<-1 || rite.owner>=clients || rite.station<-1 || rite.station>2 ||
+            (rite.owner<0)!=(rite.station<0) || (rite.seals>3 && rite.seals!=7) ||
+            (rite.station>=0 && ((rite.seals&(1<<rite.station)) || (rite.station==2 && rite.seals!=3))))return false;
+    }
+    if (!m.read(count) || count>s.beacons.size())return false;
     s.night = (night & 1) != 0;
     s.beacons = {};
     s.occupied = {};
@@ -435,7 +459,20 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             int angle=uint8_t(a.pitch)>>5;
             q.bearing=int8_t(std::round((angle>4?angle-8:angle)*(127.f/4)));
         } else if (q.stride && !q.creeping() && !q.limp) return false;
+        if (&q-s.a.data()<clients) {
+            uint8_t phase;
+            if(!m.read(phase))return false;
+            q.swing={Grip(phase>>6),uint8_t(phase&63)};
+            if((q.swing.frame && !m.read(q.swing.contact)) || !q.swing.valid())return false;
+        }
     }
+    if (s.choir.captive>=0) {
+        const auto &caught=s.a[s.choir.captive];
+        if (caught.hp<=0 || caught.faction==2 || s.haunt.holds(s.choir.captive))return false;
+    }
+    for (const auto &line:s.switchboard.lines)
+        if(line.connected() && s.a[line.listener].hp<=0)return false;
+    if (s.rite.owner>=0 && s.a[s.rite.owner].hp<=0)return false;
     if (s.haunt.captive>=0) {
         const auto &caught=s.a[s.haunt.captive];
         const int held=s.haunt.heldTicks(s.tick);
@@ -473,6 +510,9 @@ bool decodeSnapshot(Packet m,Snapshot &s) {
 static void applyMotion(const Snapshot &s, Game &g,int id) {
     if (g.round != s.round || g.bits.district != s.bits.district) g.effects.clear();
     g.haunt = s.haunt;
+    g.choir = s.choir;
+    g.rite = s.rite;
+    g.switchboard = s.switchboard;
     g.conditions = s.conditions;
     g.night = s.night;
     g.beacons = s.beacons;
@@ -743,7 +783,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::Speak)
+                    if (!m.read(c) || m.left() || c.op>Action::Melee)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);
@@ -884,6 +924,7 @@ void Client::poll(Game &g, Audio &audio) {
         }
         case Type::Refused:
             if (!m.read(problem) || m.left() || problem>=Problem::Count) problem = Problem::Generic;
+            prediction.winding=0;
             refused = true;
             break;
         case Type::Voice: {

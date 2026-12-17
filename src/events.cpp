@@ -9,10 +9,11 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
         const Actor &actor = a[id];
         bool presence = kind>=Sound::BreathRasp && kind<=Sound::BreathCanker;
         bool tell = kind>=Sound::RushTell && kind<=Sound::BileTell;
-        if (kind==Sound::Step || kind==Sound::Pulse || presence || tell || kind==Sound::Scrape) {
+        if (kind==Sound::Step || kind==Sound::Pulse || presence || tell || kind==Sound::Scrape ||
+            kind==Sound::Swipe || kind==Sound::Contact) {
             // One variation per emitted sound, identical for every listener. Do
             // not draw from gameplay RNG, or advance on unrelated sounds.
-            unsigned family=presence ? 3 : tell ? 2 : kind==Sound::Pulse ? 1 : 0;
+            unsigned family=kind==Sound::Swipe ? 4 : kind==Sound::Contact ? 5 : presence ? 3 : tell ? 2 : kind==Sound::Pulse ? 1 : 0;
             unsigned n=variations[id][family]++;
             unsigned word=(raidSeed ^ (id*0x79b9u+family*0x60abu+(n/4)*0xa341316cu))*0x9e3779b9u;
             // Permute each group of four. Alternate left and right contacts,

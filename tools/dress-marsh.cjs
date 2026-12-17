@@ -157,6 +157,7 @@ module.exports=function({put,small,top,stock,lamp,print,litter,run,art,solid,sta
   stock('warehouse-rack',26.09,-62.98,S,'Mill rack',1,-.3)
   stock('changing-bench',18.16,-48.727,N,'Shift bench')
   put('locker-bank',15.82,-48.72,N)
+  small('payphone',19.47,-48.362,N,1.096)
   small('timecards',21.32,-48.264,N,1.07)
   small('punch-clock',20.45,-48.362,N,1.16)
   stack(22.68,-62.28,.21,3)
@@ -179,7 +180,9 @@ module.exports=function({put,small,top,stock,lamp,print,litter,run,art,solid,sta
   put('trash',47.47,45.99,.34)
   small('umbrella',40.9,52.49,-.41)
   solid(40.9,52.49,.39,.39,.82,'umbrella')
-  small('rotary-phone',46.64,53.86,2.84,1.56)
+  // The lower counter faces into the waiting room. The tall counter
+  // opposite is already occupied by a sleeper's bedding.
+  small('rotary-phone',38.896,48.13,.11,1.035)
   print(5,46.7,1.05,44.253,1.441,1.76)
   print(7,39.11,1.38,44.263,1.56,1.36,S,true)
   print(13,42.6,1.24,57.757,1.261,1.526,N)

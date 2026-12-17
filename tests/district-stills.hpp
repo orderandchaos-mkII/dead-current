@@ -44,7 +44,7 @@ inline void openingStills(App &app,const string &folder) {
             if (!g.selectDistrict(area)) throw std::runtime_error("No district");
             int slot=int(g.raidSeed%clients);
             if (covered&(1<<slot)) continue;
-            app.show(Map);
+            app.show(Briefing);
             app.deploy();
             app.update(.02f);
             if (app.page!=Raid || app.pack().spawn!=slot || app.v.yaw!=app.me().yaw)
@@ -59,6 +59,57 @@ inline void openingStills(App &app,const string &folder) {
         if(covered!=63) throw std::runtime_error("Missing start");
         sheet.save(folder+(area?"marsh":"kestrel")+"-deploy");
     }
+}
+
+// Check all 24 designs on their actual surfaces from standing eye level.
+// Each view uses the same paper shader, props and lights as the live raid.
+inline void printStills(App &app,const string &folder) {
+    constexpr int w=864,h=486,gap=5;
+    struct Shot { const char *name; Vec from,wall; float pitch; };
+    Sheet sheet(3*w+2*gap,5*h+4*gap);
+    auto &g=app.game;
+    int i=0;
+    auto district=[&](int area,std::initializer_list<Shot> views) {
+        app.alive=false;
+        g=Game(1986);
+        if(!g.selectDistrict(area) || !app.dispatch({Action::Deploy}))
+            throw std::runtime_error("Cannot load print study");
+        app.update(.01f);
+        app.v.time=6.71f;app.v.quality=3;app.v.ink=1;g.time=400;
+        app.pack().torch=false;
+        for (auto s:views) {
+            auto &a=app.me();
+            a.pos=s.from;
+            if(blocked(a.pos,g.bits)) throw std::runtime_error(string("Blocked print view at ")+s.name);
+            Vec dir=s.wall-a.pos;
+            app.v.yaw=a.yaw=std::atan2(dir.x,-dir.z);
+            app.v.pitch=a.pitch=s.pitch;
+            app.scene.updateEffects(g,tick,0);
+            app.scene.render(g,0,app.v,w,h);
+            sheet.take((i%3)*(w+gap),(i/3)*(h+gap),w,h);
+            i++;
+        }
+    };
+    district(0,{
+        {"Spindle",{-8.85f,16.16f},{-10.14f,13.23f},.145f},
+        {"Relay",{-2.31f,46.25f},{-2.98f,43.23f},.137f},
+        {"VOLT",{17.71f,-34.73f},{19.23f,-37.09f},.233f},
+        {"Exchange",{-11.44f,-47.64f},{-11.62f,-49.76f},.182f},
+        {"Cold bunker",{34.98f,-31.11f},{35.39f,-33.33f},.058f},
+        {"Replay",{6.29f,54.03f},{8.75f,54.43f},.142f},
+        {"Platform",{-12.31f,48.76f},{-9.25f,48.53f},.105f},
+        {"Night watch",{-6.02f,39.26f},{-6.58f,42.78f},.084f},
+        {"Cashier",{16.51f,-39.06f},{16.75f,-37.42f},.291f}
+    });
+    district(1,{
+        {"Tithe barn",{-34.22f,34.38f},{-33.85f,36.72f},.051f},
+        {"Red sluice",{41.32f,11.52f},{40.21f,9.24f},.11f},
+        {"Ferry shed",{44.13f,54.8f},{44.22f,57.75f},.066f},
+        {"The family",{-53.12f,-40.62f},{-54.34f,-42.73f},.046f},
+        {"The catch",{-51.48f,-40.66f},{-51.43f,-42.73f},.118f},
+        {"Willow",{-48.51f,-31.84f},{-48.1f,-29.27f},.187f}
+    });
+    sheet.save(folder+"Print-Room");
 }
 
 inline void growthStills(App &app,const string &folder) {

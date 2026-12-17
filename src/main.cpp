@@ -110,8 +110,10 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                 }
                 auto saved = app.game.a;
                 if (app.online && app.alive) {
-                    if (app.net.prediction.valid)
+                    if (app.net.prediction.valid) {
                         app.me() = app.net.prediction.actor;
+                        app.me().swing=app.net.prediction.viewSwing();
+                    }
                     float t = clamp(float(app.net.since * 30), 0.f, 1.f);
                     for (int i = 0; i < actors; i++)
                         if (i != app.id) {
@@ -119,6 +121,12 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                             auto &prev = app.net.previous[i];
                             if (prev.hp > 0 && dist(a.pos, prev.pos) < 3) {
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
+                                // Smooth the intervening 60 Hz poses. Deliver a
+                                // confirmed impact alongside its sound immediately.
+                                if(i<clients && a.swing.frame && !a.swing.contact &&
+                                   prev.swing.grip==a.swing.grip && prev.swing.frame<a.swing.frame &&
+                                   a.swing.frame-prev.swing.frame<=4)
+                                    a.swing.frame=uint8_t(prev.swing.frame+t*(a.swing.frame-prev.swing.frame)+.5f);
                                 if (prev.faction==2 && a.faction==2) {
                                     a.jump=prev.jump+(a.jump-prev.jump)*t;
                                     a.glance=int8_t(prev.glance+t*(a.glance-prev.glance));

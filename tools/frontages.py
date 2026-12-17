@@ -404,7 +404,7 @@ def salt_growths():
     finish("signal-mast")
 
 
-def save_data(path):
+def save_data(path,extra=None):
     result={}
     deps=bpy.context.evaluated_depsgraph_get()
     for obj in sorted(bpy.context.scene.objects,key=lambda o:o.name):
@@ -418,16 +418,17 @@ def save_data(path):
         triangles=[[int(i) for i in (*t.vertices,t.material_index)] for t in mesh.loop_triangles if t.area>1e-7]
         if not triangles or len(triangles)>800:raise ValueError(obj.name+" exceeds draw budget")
         result[obj.name]=dict(p=colours,v=data,t=triangles)
+        if extra: result[obj.name].update(extra(obj))
         obj.evaluated_get(deps).to_mesh_clear()
         print(obj.name,len(triangles))
     if not result:raise ValueError("No marked architectural meshes")
     path.write_bytes(gzip.compress(json.dumps(result,separators=(',',':')).encode(),mtime=0))
 
-if "--create" in args:
+if __name__ == "__main__" and "--create" in args:
     if library.exists() and "--replace" not in args:raise FileExistsError(library)
     make_kit()
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(library),compress=True)
-if "--export" in args:
+if __name__ == "__main__" and "--export" in args:
     if "--create" not in args and not bpy.data.filepath:raise ValueError("Open the library to export")
     save_data(export)

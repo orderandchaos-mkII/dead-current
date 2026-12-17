@@ -1,6 +1,6 @@
 # Dead Current · Stash illustration studio
 
-[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 61 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
+[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 70 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
 
 [![Eight builds made from the same three frames and their shared modules](../../captures/ui/modular-icons.png)](../../captures/ui/fitted-stash.png)
 
@@ -23,10 +23,11 @@ python3 tools/render-icons.py --check
 | `--items Lumen Torch` | The Lumen, its alternate body, its fitted views and the other Torch views. Fifteen images including the loose Torch. |
 | `--items Glass` | The loose Glass and the three combined window variants. |
 | `--group medical ammo` | Six medical items and all six energy stacks. |
+| `--group papers` | Eight folded, illustrated scraps from the two districts. |
 | `--group research` | Five specimens from the Throughborn. |
 | `--group weapons mods` | Three frames, eleven loose gear modules and all 21 fitted layers. |
 | `--group packs --changed` | Only missing, changed or damaged pack icons. |
-| `--all` | All 82 images, even when the cache is current. |
+| `--all` | All 91 images, even when the cache is current. |
 
 Names are case insensitive. Catalogue keys, quoted display names, numeric IDs and comma-separated lists work. Multiple selectors form a union. With no filters the default is `--changed`. Explicit selections force those renders unless you add `--changed`. A normal batch then repacks all cached images into [the runtime atlas](../../assets/items.bin.gz). Unchanged PNGs retain their original bytes and timestamps.
 
@@ -101,7 +102,7 @@ python3 tools/render-icons.py --library captures/local/blender/new-shelf.blend -
 
 [The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 1024 RGBA sheet with four pixels of padding on each edge.
 
-[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime needs 61 standalone images and 21 fitted layers for 150 assemblies. Each assembly holds either charge type for 300 valid combinations. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
+[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime needs 70 standalone images and 21 fitted layers for 150 assemblies. Each assembly holds either charge type for 300 valid combinations. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
 
 ## Verify or recover
 

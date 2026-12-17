@@ -1,4 +1,5 @@
 #include "foley.hpp"
+#include "choir-cycles.hpp"
 
 namespace dc::foley {
 namespace {
@@ -308,12 +309,213 @@ Layers grunt(bool broken,int take) {
     for(auto &channel:out) for(auto &v:channel)v*=.86f/peak;
     return out;
 }
+// Seven voices share the same falling tune. Each hears the others a little
+// late. On the held vowel two singers slip either side of the upper octave.
+// These four takes are consecutive gestures, selected by the encounter.
+static Layers choirVoice(int take) {
+    Source s(7,true,take);
+    struct Throat {
+        Fold fold;
+        Formant lower,middle,upper,silk;
+        float drift=0,phase=0;
+        float vowel(int bank,float hz,float timbre) {
+            phase+=hz/rate;
+            phase-=std::floor(phase);
+            int i=int(phase*32),k=(i+1)&31;
+            int a=int(timbre),b=std::min(15,a+1);
+            auto point=[&](int f) {
+                auto &p=vowels[bank][f];
+                return (p[i]+(p[k]-p[i])*(phase*32-i))/128.f;
+            };
+            return point(a)+(point(b)-point(a))*(timbre-a);
+        }
+    };
+    Throat mouth[7]{};
+    auto ease=[](float t) {
+        t=clamp(t,0.f,1.f);
+        return t*t*(3-2*t);
+    };
+    constexpr float chord[]{.5f,.996f,1.009f,1.496f,1.984f,2.003f,3.012f};
+    constexpr float weight[]{.62f,.65f,.48f,.65f,.59f,.57f,.71f};
+    constexpr float slip[]{-.01f,-.017f,.024f,-.032f,-.041f,.044f,.013f};
+    constexpr float lengths[]{1.04f,1.91f,1.77f,1.98f};
+    constexpr float entrance[]{.37f,.009f,.006f,.043f};
+    constexpr float root[]{135.f,296.f,356.f,244.f};
+    const int count=int(rate*lengths[take]);
+    Layers out;
+    for(auto &v:out)v.resize(count);
+    float dc[3]{},phase=0,click=0;
+    double energy=0;
+    for(int i=0;i<count;i++) {
+        s.step();
+        float t=float(i)/rate,u=float(i)/count,d=t-entrance[take];
+        float ripple=.73f*std::sin(tau*(1.93f*d+1.72f*d*d)+.71f*std::sin(8*d))+.27f*std::sin(22.2f*t);
+        float shudder=rush(t,.4f,.51f,.73f)-rush(t,.79f,.14f,.6f);
+        float rise=ease(d/.103f), bend=ease((d-.24f)/.37f);
+        float climb=rush(d,.1f,.18f,.51f);
+        float fall=ease((u-.62f)/.33f);
+        // The same two intervals stretched across different breaths.
+        float pitch=root[take]*(1+.09f*climb-.063f*bend-.14f*fall+.009f*ripple);
+        if(take==0)pitch*=.63f+.33f*ease(u);
+        if(take==1)pitch*=.61f+.39f*ease(d/.056f)+(.017f+.024f*bend)*ripple+.11f*shudder;
+        if(take==2)pitch*=1.23f-.25f*rise-.21f*fall+.063f*ripple-.14f*shudder;
+        if(take==3)pitch*=1.16f-.65f*ease(u)+.057f*ripple;
+        float throat=0,overtone=0;
+        for(int j=0;j<7;j++) {
+            auto &m=mouth[j];
+            float lag=(j*3%7)*.0068f;
+            float age=d-lag;
+            if(age<=0)continue;
+            m.drift+=.00045f*(s.random()-m.drift);
+            float strain=ease((age-.28f-lag*7)/.28f);
+            float tremor=std::sin(tau*((4.53f+.33f*j)*age+.31f*j+.61f*u*u));
+            float hz=pitch*chord[j]*(1+slip[j]*strain+.022f*tremor+(.48f+.25f*strain)*m.drift);
+            // One mouth fights the others, then finds the chord late.
+            if(j==5 || j==3)hz*=1+.19f*rush(d,.34f+lag,.31f,.92f)-.092f*rush(d,.89f,.37f,.52f);
+            if(j==6) {
+                // The highest mouth carries through the changes of breath.
+                // Its broken glissando is independent of the common vibrato.
+                float top=take==2?1148.f:962.f;
+                float pull=rush(d,.11f,.26f,.77f)-.43f*rush(d,.32f,.19f,.35f)
+                          +rush(d,.57f,.34f,.69f)+.57f*rush(d,1.13f,.27f,.49f);
+                hz=top*(.81f+.31f*pull+.064f*tremor+.77f*m.drift-.14f*fall);
+                if(take==3)hz*=.83f-.25f*u;
+            }
+            if(take==0)hz*=.72f+lag*5;
+            float level=weight[j]*ease(age/(take==3?.107f:.018f))*(1+.18f*tremor);
+            float open=clamp(.19f+.78f*rise-.30f*bend+.13f*ripple+.06f*tremor,.03f,1.f);
+            if(take==0)open*=.29f;
+            if(take==3)open*=1-u;
+            float rasp=take==2?.175f:take==0?.36f:.064f;
+            float pulse=m.fold.drive(hz,rasp,s.random());
+            float glottis=pulse+(.055f+.098f*open)*s.random()*(.3f+std::abs(pulse));
+            float size=.84f+.053f*j;
+            float f1=m.lower.excite(glottis,(328+493*open)*size,.151f);
+            float f2=m.middle.excite(glottis,(852+494*open+301*strain)*size,.102f);
+            float f3=m.upper.excite(glottis,(2590+172*open-124*tremor)*size,.092f);
+            float whistle=m.silk.excite(glottis,1790+347*open+241*ripple+72*j,.038f);
+            float vowel=m.vowel(j&1,hz,clamp(14.f*age+.95f*tremor-4.6f*fall,0.f,15.f));
+            float crying=vowel+.35f*s.random()*(.21f+std::abs(vowel));
+            float power=j==6 ? 1.12f+.26f*std::sin(13*t) : 1+.19f*std::sin(9*t+j)+.19f*shudder;
+            throat+=level*((take?.23f:.59f)*(.58f*pulse+f1+.59f*f2)+crying*2.21f*power);
+            overtone+=level*(.14f*f3+.19f*whistle+.21f*crying*std::sin(191*t));
+        }
+        float onset=ease(d/.013f),exit=ease((1-u)/.28f);
+        float air=0,env=onset*exit*(1-.46f*u+.08f*ripple);
+        phase+=tau*pitch*.5f/rate;
+        if(take==0) {
+            // Wet, broken inhalation with a sudden stop before the first note.
+            click+=(13+23*u+4*std::sin(25*t)+1.6f*std::sin(73*t))/rate;
+            click-=std::floor(click);
+            float catchAir=std::exp(-click*11)*(.7f+.25f*std::sin(81*t));
+            float a=ease(t/.048f)*ease((.86f-t)/.044f);
+            float raw=s.noise*(.13f+catchAir*2.83f);
+            air=a*(s.tract.excite(raw,472-170*u,.13f)+.68f*s.spray.excite(raw,1421-600*u,.104f)
+                  +.89f*s.hiss*u);
+            env=.14f*a*onset*(.41f+u+catchAir);
+        } else if(take==3) {
+            env*=.7f+.36f*std::sin(18*t+6*t*t);
+            air=1.53f*(s.mouth(s.noise)+.23f*s.hiss)*rush(t,.63f,.45f,1.25f);
+        } else {
+            float shock=rush(t,0,.003f,take==2?.131f:.084f);
+            air=5.9f*knock(t,119,11,-136)+5.8f*knock(t-.018f,68,8,-72)
+                +shock*(2.47f*s.noise+2.19f*s.teeth(s.aux)+.88f*s.hiss)
+                +env*(.68f*s.hiss+.65f*std::sin(phase));
+            if(take==2)air+=1.67f*s.organ.sing(pitch*.47f,.96f,.51f,.32f,s.random(),s.aux)*env;
+        }
+        float layers[]{throat*env,air,overtone*env*(take==2?1.48f:1.f)};
+        float sum=0;
+        for(int k=0;k<3;k++) {
+            dc[k]+=.004f*(layers[k]-dc[k]);
+            sum+=(out[k][i]=(layers[k]-dc[k])*ease((1-u)*33));
+        }
+        energy+=sum*sum;
+    }
+    const float rms[]{.102f,.169f,.183f,.129f};
+    float gain=rms[take]*std::sqrt(float(count/std::max(1.e-8,energy)));
+    for(int i=0;i<count;i++) {
+        float y=(out[0][i]+out[1][i]+out[2][i])*gain;
+        float g=gain/std::sqrt(1+1.47f*y*y);
+        for(auto &v:out)v[i]*=g;
+    }
+    return out;
+}
+// Four phrases with independent, catching breaths. The quiet search
+// phrases end on a questioning rise. The other two arrive on top of
+// one another while the body recovers from a missed rush.
+static Layers weeping(int take) {
+    constexpr int frames[]={1710,1790,1560,1900};
+    const int count=frames[take]*(rate/1000);
+    Source s(8,false,take);
+    Layers out;
+    for(auto &v:out)v.resize(count);
+    const int voices=take==0 ? 2 : take==1 ? 3 : 6;
+    for(int j=0;j<voices;j++) {
+        const float start=(j? .074f+.135f*j : .007f)+.057f*s.random();
+        float base=array<float,6>{405,311,466,206,268,543}[j]*s.pitch;
+        float pace=.94f+.135f*s.random();
+        float phase=0,flutter=0;
+        Formant nose,neck,sigh;
+        vector<Band> breath;
+        for(int hz:breathHz)breath.emplace_back(hz*(.96f+.06f*s.random()),4.55f);
+        const int bank=(j+take)%3==2;
+        for(int i=0;i<count;i++) {
+            const float t=(i/float(rate)-start)*pace;
+            if(t<0)continue;
+            float e=clamp(t*50,0.f,40.f);
+            const int a=int(e),b=std::min(40,a+1);
+            float air=0,noise=s.random();
+            for(int k=0;k<int(breath.size());k++) {
+                float w=gasps[bank][a][k]*(1-(e-a))+gasps[bank][b][k]*(e-a);
+                air+=breath[k](noise)*w*std::sqrt(810.f/breathHz[k]);
+            }
+            float first=rush(t,.047f,.039f,.149f);
+            float sighAt=take==1 ? .64f:.498f;
+            float second=rush(t,.333f,.078f,.182f);
+            float longCry=rush(t,sighAt,.165f+.051f*j,(take<2?.852f:.539f)+.1f*s.shape);
+            float catchAir=.39f*first+.60f*second+longCry;
+            float vibrato=std::sin(tau*(4.42f*t+1.64f*t*t+.12f*j));
+            float tremble=std::sin(49*t+1.96f*j+.44f*vibrato);
+            flutter+=.004f*(noise-flutter);
+            float f=base*(.74f+.37f*first+.32f*second+.36f*longCry+.044f*vibrato+.23f*flutter);
+            if(take<2) f*=1+.36f*rush(t,.886f,.321f,.62f)-.135f*rush(t,.69f,.1f,.31f);
+            if(j==1)f*=.88f+.31f*longCry;
+            phase+=f/rate;
+            phase-=std::floor(phase);
+            float shape=.76f*std::sin(phase*tau)+.27f*std::sin(phase*tau*2+.63f)+.124f*std::sin(phase*tau*3);
+            float inlet=shape+.18f*noise;
+            float vowel=.69f*shape+.59f*nose.excite(inlet,478+110*vibrato,.244f)
+                        +.28f*neck.excite(inlet,1060+199*longCry+114*vibrato,.22f)
+                        +.15f*sigh.excite(inlet,2650+131*tremble,.31f);
+            float gain=j? .83f/(1+.17f*j) : 1.f;
+            float pulse=1+.22f*tremble-.13f*vibrato;
+            out[0][i]+=gain*vowel*(first*.48f+second*.55f+longCry*.59f)*pulse;
+            out[1][i]+=gain*air*.0105f*clamp((.831f-t)*13,0.f,1.f);
+            out[2][i]+=gain*noise*catchAir*(.012f+.011f*tremble);
+        }
+    }
+    double energy=0;
+    for(int i=0;i<count;i++) {
+        float env=std::min({1.f,i/960.f,(count-i-1)/4200.f});
+        float sum=0;
+        for(auto &v:out)sum+=(v[i]*=env);
+        energy+=sum*sum;
+    }
+    float gain=(take<2?.081f:.108f)*std::sqrt(float(count/std::max(1.e-8,energy)));
+    for(int i=0;i<count;i++) {
+        float y=(out[0][i]+out[1][i]+out[2][i])*gain;
+        for(auto &v:out)v[i]*=gain/std::sqrt(1+1.6f*y*y);
+    }
+    return out;
+}
 Layers creature(int patch,int variation) {
     if (patch<challenge || patch>=programs || variation<0 || variation>=takes) return {};
+    if(patch==chorus)return choirVoice(variation);
+    if(patch==sob)return weeping(variation);
     int species=(patch-challenge)%4;
     Source s(species,patch>=launch,variation);
     s.seed^=unsigned(patch)*0xa791c4cdu;
-    const int ms=patch==chorus?1590:patch==tide?3000:patch==breach?1720:patch==bite?496:patch==expel?683:patch==landing?472:
+    const int ms=patch==tide?3000:patch==breach?1720:patch==bite?496:patch==expel?683:patch==landing?472:
                  patch>=launch?402:patch>=listen?246:518;
     const int count=patch==lash ? Haunting::warning*(rate/60) : ms*(rate/1000);
     Layers out;
@@ -329,18 +531,7 @@ Layers creature(int patch,int variation) {
         s.step();
         const float grit=s.aux, air=s.hiss;
         float weight=0,edge=0,extra=0;
-        if (patch==chorus) {
-            // Mismatched cassette heads. A cracked second throat enters a
-            // little later, while the previous singer is still audible.
-            float note=rush(u,-.01f,.068f,.991f);
-            float opening=.38f+.45f*note+.095f*std::sin(9*t);
-            float hz=(134+17*std::exp(-12*t)+2.16f*std::sin(31*t+s.shape)+.95f*s.rumble)*s.pitch;
-            float lead=s.organ.sing(hz,opening,.21f,.091f,grit,s.random());
-            float reply=s.echo.sing(hz*1.499f+1.37f,.17f+.48f*note,.44f,.26f,s.noise,s.random());
-            weight=(lead*.82f+reply*.58f*rush(t,.057f,.183f,1.423f))*note;
-            edge=(.39f*air+.71f*s.mouth(grit))*(.12f*note+rush(t,0,.013f,.147f));
-            extra=s.tract.excite(lead+reply,644+223*opening,.077f)*note;
-        } else if (patch==tide) {
+        if (patch==tide) {
             float lift=.13f+.78f*u*u;
             float wave=.6f+.4f*std::sin(5.1f*t+s.shape+1.27f*u);
             float call=s.organ.sing((44+32*u*u)*s.pitch,.16f+.38f*lift,.69f,.58f,grit,s.random());
@@ -436,9 +627,9 @@ Layers creature(int patch,int variation) {
             out[j][i]=y;
         }
     }
-    const float rms=patch==chorus?.143f:patch==tide?.178f:patch>=landing?.191f:patch>=launch?.156f:
+    const float rms=patch==tide?.178f:patch>=landing?.191f:patch>=launch?.156f:
                     patch>=listen?.121f:.186f;
-    float gain[]={.837f,patch==chorus?.143f:species==Venin?.55f:.318f,patch==landing?.21f:.381f};
+    float gain[]={.837f,species==Venin?.55f:.318f,patch==landing?.21f:.381f};
     for (int j=0;j<3;++j) gain[j]*=rms*std::sqrt(float(count/std::max(energy[j],1.e-8)));
     for (int i=0;i<count;i++) {
         float sum=0;

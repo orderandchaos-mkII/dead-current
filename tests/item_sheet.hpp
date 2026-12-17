@@ -7,12 +7,13 @@
 
 namespace dc {
 inline void itemSheet(Ui &ui, const string &folder) {
-    constexpr int width = 1920, height = 1684;
+    constexpr int width = 1920;
     constexpr float left = 54, right = width - left, gap = 10, gutter = 30;
     constexpr Color paper{.95f,.93f,.84f}, dark{.032f,.042f,.073f}, label{.071f,.104f,.13f};
     constexpr Item rows[][2] = {
-        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, HaloEye}
+        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, HaloEye}, {RelaySlip, None}
     };
+    constexpr int height = 220+244*int(std::size(rows));
     array<vector<Item>, groupCount> groups;
     for (int n = 0; n < Count; n++) {
         Item k = Item(n);

@@ -6,7 +6,7 @@
 #include "settings.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Map, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief };
+enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -21,6 +21,9 @@ struct App {
     bool fire = false, ads = false, fired = false;
     Page page = Base;
     string savePath, msg;
+    // Local presentation time is independent of host snapshots.
+    float watchTap=0,watchHold=0;
+    bool showExits=false;
     float message = 0, elapsed = 0, fps = 0, p95 = 0;
     double debt = 0;
     vector<float> timings;
@@ -98,8 +101,9 @@ struct App {
     bool voiceEvent(const SDL_Event &e);
     void audition(int cue);
     void hud();
+    void raidClock();
     void panel();
-    void map();
+    void briefing();
     void help();
     void inventory();
     void triage();

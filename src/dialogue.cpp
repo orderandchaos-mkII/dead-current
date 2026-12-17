@@ -12,7 +12,7 @@ int Game::speaker(int id) const {
     return Veteran+2*type+alternate;
 }
 
-void Game::scream(int id) {
+void Game::scream(int id,bool enclosed) {
     const int role=speaker(id);
     if (role<0 || a[id].hp<=0) return;
     const Reading *clip=nullptr;
@@ -27,12 +27,12 @@ void Game::scream(int id) {
         }
         if (!clip) return;
     }
-    deliver(id,clip ? int(clip->tone) : int(Panic),clip,true);
+    deliver(id,clip ? int(clip->tone) : int(Panic),clip,enclosed);
 }
 
 bool Game::say(int id,int line,uint32_t key) {
     const int role=speaker(id);
-    if(role<0 || a[id].hp<=0 || line<Quiet || line>Panic || haunt.holds(id)) return false;
+    if(role<0 || a[id].hp<=0 || line<Quiet || line>Panic || held(id)) return false;
     if (!cast) return !key && deliver(id,line,nullptr);
     if (id>=clients) {
         if (key) return false;
@@ -48,7 +48,7 @@ bool Game::helpCall(int id) {
     return cast ? speakCue(id,Cue::Fight,1) : say(id,Challenge);
 }
 bool Game::speakCue(int id,Cue cue,int beat) {
-    if (!cast || id<clients || id>=actors || cue>=Cue::Count || haunt.holds(id) ||
+    if (!cast || id<clients || id>=actors || cue>=Cue::Count || held(id) ||
         (a[id].hp<=0 && cue!=Cue::Last) || (cue==Cue::Last && a[id].hp>0)) return false;
     const auto role=speaker(id);
     if (role<0) return false;
@@ -135,7 +135,7 @@ bool Game::exchange(int id,int beat) {
     if (!cast || time<s.next || a[id].faction!=1 || bots[id].post<0) return false;
     for (int j=clients;j<firstScav;++j) {
         if (j==id || a[j].hp<=0 || a[j].faction!=1 || bots[j].post!=bots[id].post ||
-            time<bots[j].dazed || time<bots[j].trapped || haunt.holds(j) || bots[j].usingCover() ||
+            time<bots[j].dazed || time<bots[j].trapped || held(j) || bots[j].usingCover() ||
             bots[j].target>=0 || time<chatter[j].next || chatter[j].answer ||
             dist(a[id].pos,a[j].pos)>6.7f || !clear(a[id].pos,a[j].pos,bits)) continue;
         // The reply describes the respondent's condition. A wounded caller
@@ -158,7 +158,7 @@ void Game::catchUp(int id) {
     auto &s=chatter[id];
     const auto &v=a[id];
     const auto &b=bots[id];
-    if (haunt.holds(id) || b.dazed>time || b.trapped>time) {
+    if (held(id) || b.dazed>time || b.trapped>time) {
         s.request=s.answer=s.running=0;
         return;
     }
@@ -203,7 +203,7 @@ void Game::catchUp(int id) {
     if (s.answer && s.answer<=time) {
         s.answer=0;
         const int j=s.partner;
-        if (j>=clients && a[j].hp>0 && !haunt.holds(j) && dist(v.pos,a[j].pos)<7 &&
+        if (j>=clients && a[j].hp>0 && !held(j) && dist(v.pos,a[j].pos)<7 &&
             clear(a[j].pos,v.pos,bits)) speakCue(id,Cue::Answer,s.beat);
     }
     if (s.request && s.request<=time) {

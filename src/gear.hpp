@@ -15,9 +15,16 @@ enum Item : uint8_t {
     Satchel, Courier, Survey, Hauler, Webbing, Shell, Visor, Weave, Carapace,
     Lumen, Vesper, Kite, Cassette, Coil, Idol, Antiserum, FogCapsule, EchoLure, FlareBulb, TanglePad,
     LumenShard, VesperRibbon, KiteSpark, LumenCinder, VesperLace, KiteWisp,
-    SplitJaw, GallBladder, HaloEye, SumpMucus, NerveWhorl, Count, None = 255
+    SplitJaw, GallBladder, HaloEye, SumpMucus, NerveWhorl,
+    RelaySlip, SpindleSlip, ColdSlip, RailSlip, ChapelSlip, DrainSlip, DredgeSlip, FerrySlip,
+    RedReel, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
+// Raid-only relics have no loose-prop or safehouse index. Keep both
+// persistent tables independent of future additions to the encounter deck.
+constexpr int permanentItems=RedReel;
+constexpr int surfaceItems=RelaySlip; // Paper travels inside a container. It has no loose mesh.
+constexpr bool scrap(int k) {return k>=RelaySlip && k<=FerrySlip;}
 constexpr int pocketCount = 4, rigCount = 6, readyCount = pocketCount + rigCount;
 constexpr int maxCargo = 24, cellCount = readyCount + maxCargo, keyCount = 7;
 constexpr int partCount = 5, headMount = 3 * partCount, chestMount = headMount + 1;
@@ -145,7 +152,16 @@ inline constexpr Definition items[] = {
     {"Venin gall", .37f, 182, -1, "Venin / blue sac with a second pulse"},
     {"Halo eye", .17f, 167, -1, "Halo / follows a light in another room"},
     {"Sump mucus", .42f, 138, -1, "Canker / the film grows back overnight"},
-    {"Nerve whorl", .26f, 435, -1, "Throughborn / twitches in radio static"}
+    {"Nerve whorl", .26f, 435, -1, "Throughborn / twitches in radio static"},
+    {"Operator's paper", .01f, 0, -1, "Right-click to unfold"},
+    {"Time card", .01f, 0, -1, "Right-click to unfold"},
+    {"Ward slip", .01f, 0, -1, "Right-click to unfold"},
+    {"Rail stub", .01f, 0, -1, "Right-click to unfold"},
+    {"Torn hymnal", .01f, 0, -1, "Right-click to unfold"},
+    {"Pump log", .01f, 0, -1, "Right-click to unfold"},
+    {"Pay envelope", .01f, 0, -1, "Right-click to unfold"},
+    {"Ferry ticket", .01f, 0, -1, "Right-click to unfold"},
+    {"Red reel", .2f, 0, -1, "CURSED"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 struct Size {
@@ -421,6 +437,8 @@ inline constexpr Mission jobs[] = {
     {"Salt hymn", Idol, 0, 0, 340, 1, 0, "They dug a choir out of the mud. Bring me the idol before it sings."},
     {"Undercurrent", Coil, 30, 1, 225, 1, 2, "The pumps are picking up a signal from below. I need the old coil."}
 };
+inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,ChapelSlip,DrainSlip};
+static_assert(std::size(jobs)==std::size(enclosure));
 inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
 static_assert(jobCount <= 8);
 inline constexpr const char *traders[] = {"Mara", "Vale", "Ion"};
@@ -446,7 +464,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, Count
 };
 const char *explain(Problem error);
 } // namespace dc

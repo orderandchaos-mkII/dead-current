@@ -70,7 +70,8 @@ function buildWorld(silt=false){
                          [-43,-9],[-36,-35],[-15,-51],[7,-54],[24,-35],[30,-20]]){
       lamp(x,z,5);props.push(pt(x,z));block(x,z,.18,.18,5.4,'post')
     }
-    for(const e of exits)for(const sign of [-1,1])block(e.x+3*sign,e.z,.23,.25,4,'post')
+    // Keep the two small clearings used by the original tree scatter.
+    for(const e of exits)for(const sign of [-1,1])block(e.x+3*sign,e.z,.23,.25,4,'clearing')
     caches.push({...pt(-2,70),kind:'Field bag'},{...pt(3,62),kind:'Body'},
                 {...pt(15,-9),kind:'Vault'},{...pt(41,12),kind:'Vault'},{...pt(-51,-40),kind:'Toolbox'})
   }else{
@@ -185,15 +186,17 @@ function buildWorld(silt=false){
     for(let list of [trees,bushes])
       for(let i=list.length-1;i>=0;--i)if(inside(list[i],plinth,.57))list.splice(i,1)
   }
-  // Preserve the scatter sequence. The city has three taller cable poles
-  // and the same twin gateposts as the marsh at each extraction point.
+  // Preserve the scatter sequence. The city has three taller cable poles.
   if(!silt){
     for(const {x,z} of props){
       const mast=(x===-11&&z===68)||(x===11&&z===39)||(x===18&&z===20)
       block(x,z,mast?.19:.17,mast?.19:.17,mast?10:5.34,'post')
     }
-    for(const e of exits)for(const side of [-1,1])block(e.x+3*side,e.z,.23,.25,4,'post')
   }
+  for(let i=walls.length-1;i>=0;i--)if(walls[i].kind==='clearing')walls.splice(i,1)
+  // Put the jetty just beyond the junction, clear of the north/south cut.
+  if(!silt)exits[2].x=70.22
+  require('./thresholds.cjs').place(exits,trees,bushes,inside,block,silt)
   for(const b of trees){b.tree=true;b.w=b.d=.32}
   for(const b of bushes)b.bush=true
   // Kiosk openings remain permanently open. They must not change the

@@ -214,7 +214,7 @@ void Game::flyby(int source,const Flight &shot) {
     for (int id=clients;id<actors;id++) {
         auto &v=a[id];
         if (v.hp<=0 || id==shot.target || v.faction==2 || v.faction==a[source].faction ||
-            haunt.holds(id) || bots[id].breakAt>time) continue;
+            held(id) || bots[id].breakAt>time) continue;
         const float t=clamp(dot(v.view()-s.from,axis)/length2,0.f,1.f);
         const Vec p=s.from+axis*t;
         Vec delta=v.view()-p;

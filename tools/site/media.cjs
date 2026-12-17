@@ -91,7 +91,7 @@ for (const [src,dest] of Object.entries({ '0090':'kestrel','0367':'silt','0018':
   if (fs.existsSync(source)) webp(source,'stills/'+dest,0,92);
 }
 for (const file of ['raid','health','ui/fitted-stash','raid/raid-ferry','flare','raid/forecourt','raid/raid-rose-window',
-     'ui/packed-bag','traders','bench','ui/triage','ui/extracted','raid/raid-television','map','silt-map','roster','voice-wheel','horror-guide','relay-log','base',
+     'ui/packed-bag','traders','bench','ui/triage','ui/extracted','raid/raid-television','briefing','silt-briefing','roster','voice-wheel','horror-guide','relay-log','base',
      'hollows/live0','hollows/live1','hollows/live2','hollows/live3']){
   webp('captures/'+file+'.png','stills/'+path.basename(file),0,89);
 }

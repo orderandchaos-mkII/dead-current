@@ -34,7 +34,7 @@ def plan(*args):
     status=next(line for line in text.splitlines() if line.startswith('Render '))
     count,_,names=status.partition('plates')
     keys=names.strip().split(', ') if names.strip() else []
-    assert count==f'Render {len(keys)} of 82 ',status
+    assert count==f'Render {len(keys)} of {len(cat.job_keys())} ',status
     return keys
 
 def snapshot(directory):
@@ -89,7 +89,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1],compress=True)
     print('Verified one edited source, four rerenders, 78 untouched plates, restoration and isolated previews')
 
 def check(temp,args):
-    assert LIBRARY.is_file() and len(cat.ITEMS)==61 and len(cat.job_keys())==82
+    assert LIBRARY.is_file() and len(cat.ITEMS)==70 and len(cat.job_keys())==91
     catalogue(args.exporter,temp)
     assert 'Groups' in command('--list')
     assert plan('--all')==cat.job_keys()
@@ -100,6 +100,7 @@ def check(temp,args):
     assert len(plan('--items','Torch','Lumen'))==15
     assert len(plan('--group','medical','ammo'))==12
     assert len(plan('--group','weapons,mods'))==35
+    assert plan('--group','paper')==list(cat.ITEMS)[61:69]
     assert plan('--group','packs')==['Satchel','Courier','Survey','Hauler','Webbing']
     assert 'Unknown inventory item' in command('--dry-run','--items','missing',ok=False)
     assert 'Unknown group' in command('--group','missing',ok=False)

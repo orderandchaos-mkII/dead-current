@@ -2,7 +2,9 @@
 
 A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies, 24 Lumen shards and a Lumen with a Prism and torch. The rest of your kit is in the stash. All effects and values below describe the game's fictional systems.
 
-**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Try the spare Survey if you want six more cargo cells. Press **M** for the map. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the map. Online, the host sets the district and time of day.
+**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Try the spare Survey if you want six more cargo cells. Press **Enter** at the safehouse or choose **Deployment**. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the district selection screen. Online, the host sets the district and time of day.
+
+**Local knowledge.** Your first contract comes with an operator’s sketch. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
 
 ## Pack and search
 
@@ -15,7 +17,7 @@ A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies,
 | **Ctrl + drag** | Release over the destination to choose a quantity. Type a number, use the slider, arrows or wheel, then press **Enter**. **Esc** or right-click cancels. |
 | **Shift + drag** | Start with half a stack. Adjust with the wheel before releasing. |
 | **Alt + click** | Equip gear or fit a compatible module. Drag to a specific slot to choose its destination. |
-| **Right-click** | Use a supply directly from your pockets, rig or main cargo in a raid. Right-click or double-click a backpack to open it. |
+| **Right-click** | Use a supply directly from your pockets, rig or main cargo in a raid. Right-click or double-click a backpack or paper to open it. |
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
 
@@ -25,7 +27,7 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. **Take all** tries an accepted contract’s item first. Rivals can take loot while you search.
 
-**Development saves.** Only the current `DC14` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+**Development saves.** Only the current `DC15` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
 
@@ -79,7 +81,7 @@ Surge adds power and reach at the cost of a longer pause between pulses. Hush tr
 
 ## Get paid
 
-The **eight-minute clock** continues in menus. **M** shows your two assigned exits. Stay within four metres of a mint-lit exit for four uninterrupted seconds. Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
+The **eight-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.png). The last two minutes stay visible. **M** is unbound. Step into the exit itself and stay there for four uninterrupted seconds. Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
 **Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**. **Sell kit** sells the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
@@ -149,6 +151,15 @@ The **eight-minute clock** continues in menus. **M** shows your two assigned exi
 | Specimens | Halo eye | 1 × 1 | 0.17 | 3 | Halo. Follows a light in another room. |
 | Specimens | Sump mucus | 1 × 1 | 0.42 | 3 | Canker. The film grows back overnight. |
 | Specimens | Nerve whorl | 1 × 1 | 0.26 | 2 | Rare find on any roaming Horror. Twitches in radio static. |
+| Papers | Operator's paper | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
+| Papers | Time card | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
+| Papers | Ward slip | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
+| Papers | Rail stub | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
+| Papers | Torn hymnal | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
+| Papers | Pump log | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
+| Papers | Pay envelope | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
+| Papers | Ferry ticket | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
+| Contracts | Red reel | 1 × 1 | 0.20 | 1 | CURSED |
 | Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Kestrel · Mara · 140 CR |
 | Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Kestrel · Vale · 240 CR |
 | Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Kestrel · Ion · 320 CR |
@@ -162,7 +173,7 @@ The **eight-minute clock** continues in menus. **M** shows your two assigned exi
 
 - **Dead drops.** Look for a low service cover or grate beside a knotted marker, often off a crossing or tree-lined path. Get within about 1.5 metres and press **F**. Kestrel has ten and Silt Marsh twelve. Each starts with one to three finds, including possible energy bundles. Rival NPCs leave them alone, but other players can empty them.
 - **Cellars.** Check the double hatches outside Kestrel’s Cold bunker and Tithe barn, and near Tide chapel, Tithe barn and Pine lodge in Silt Marsh. These searches can come up empty.
-- **Extra pickups.** Twin amber bars at an exit mean you can call it with **F**. Stay inside for the same four-second hold. The map lists your guaranteed pair. An optional pickup can coincide with an assigned exit.
+- **Extra pickups.** Twin amber bars at an exit mean you can call it with **F**. Stay inside for the same four-second hold. Double-tap **O** for your guaranteed pair and available calls. An optional pickup can coincide with an assigned exit.
 - **Service route.** Find the two switch cabinets near Farm road in Kestrel or Reed ferry in Silt Marsh. Use **F** on the single-flash cabinet first, then the double-flash one. The service runs for 90 seconds. Amber lamps blink during its final 15 seconds.
 
 </details>

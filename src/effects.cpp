@@ -46,11 +46,25 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     if (fxRound != g.round || fxArea != g.bits.district || g.time < fxTick) {
         fallen = {};
         marks.reset();
+        flinches={};
         fxRound=g.round;
         fxArea=g.bits.district;
     }
     fxTick=g.time;
     if (id < 0 || id >= clients || !std::isfinite(dt) || dt < 0) return;
+    // The contact event gives the same visual beat to a witness and the
+    // attacker. The cosmetic bend cannot displace the actor or its hit test.
+    for(auto &f:flinches)f.elapsed+=dt;
+    for(const auto &e:g.events) {
+        if(e.kind!=Sound::Contact || !e.hit || !e.mass || e.mass>actors ||
+           e.who<0 || e.who>=clients || e.tone>uint8_t(ContactSound::Stock))continue;
+        const int target=e.mass-1;
+        const auto &victim=g.a[target];
+        Vec toward=victim.pos-g.a[e.who].pos;
+        const float scale=(.061f+.028f*e.tone)/std::max(toward.len(),.07f);
+        auto relative=[&](Vec v){return scale*(v.x*toward.x+v.z*toward.z);};
+        flinches[target]={{relative(right(victim.yaw)),relative(front(victim.yaw))},.018f};
+    }
     marks.advance(dt);
     marks.follow(g);
     const Vec listener = g.a[id].pos;

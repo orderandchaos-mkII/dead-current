@@ -1,24 +1,38 @@
 #include "undertide-fx.hpp"
+#include "choir-art.hpp"
 namespace dc {
 using namespace tissue;
 namespace {
-void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze sight) {
+void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sight,
+            const Choir *live=nullptr,int now=0,WorldState bits={}) {
+    using C=Choir;
+    if(ticks<0)return;
+    // Archive and location studies use the very same body and facial rig.
+    Choir archive{};
+    archive.stage=ticks<84?C::Rising:C::Hunt;
+    archive.health=C::strength;
+    archive.pos=Haunting::choir(room);
+    archive.solo=int8_t(Haunting::voice(ticks));
+    archive.callAt=uint16_t(ticks-ticks%38);
+    if(!live)now=ticks;
+    const auto &c=live?*live:archive;
+    ChoirPose pose(c,now,bits);
+    if(!live) {
+        pose.floor=0;
+        pose.drop=4.76f*(1-smooth(std::min(ticks/65.f,(600-ticks)/96.f)));
+        pose.sleep=1-smooth((ticks-69)/37.f);
+        if(ticks>=420) {pose.sleep=1;pose.sing=pose.intake=0;}
+    }
+    auto &body=pose.body;
+    const size_t first=r.data.size();
     Sculpt s{r};
-    const Vec origin = Haunting::choir(room);
-    float t = ticks / 60.f;
-    float rise = std::min({1.f, t * .92f, (10 - t) * .61f});
-    float sink = (rise * rise * (3 - 2 * rise) - 1) * 4.76f;
-    const float aim=sight.yaw(), locked=sight.attention/255.f;
-    const float stab=ticks<420 ? std::exp(-.16f*(ticks%38)) : 0;
-    const float inhale=ticks<420 ? std::max(0.f,1.f-(38-ticks%38)*.084f) : 0.f;
-    const float reach=.5f-.5f*std::cos(t*2.4f)+.34f*stab;
-    float sway=.068f*std::sin(t*1.8f)+.144f*aim;
-    auto at = [&](float x, float y, float z) {
-        float spine=clamp((y-.22f)*.29f,0.f,1.f);
-        float swing=aim*.34f*spine;
-        return V3{origin.x+x*std::cos(swing)+z*std::sin(swing)+sway*spine,
-                  y+sink+spine*(.047f*inhale-.033f*stab),
-                  origin.z+z*std::cos(swing)-x*std::sin(swing)+spine*(.07f*reach-.045f*inhale)};
+    const float t=ticks/60.f, aim=sight.yaw(), locked=sight.attention/255.f;
+    const float sway=pose.sway+.108f*aim-.12f*body.slash;
+    auto at=[&](float x,float y,float z) {
+        float spine=smooth((y-.32f)/2.64f);
+        float swing=(aim*.34f+pose.step*.14f+.26f*body.draw-.37f*body.slash)*spine;
+        return V3{x*std::cos(swing)+z*std::sin(swing)+sway*spine, pose.trunkY(y),
+                  z*std::cos(swing)-x*std::sin(swing)+pose.trunkZ(y)};
     };
     // Tattered, double-breasted storm coat. The rocking belt is shared by
     // the hanging hem, the heavy upper garment and the tape recorder.
@@ -31,9 +45,9 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
     for (int i = 0; i < 16; ++i) {
         float a = 2 * pi * i / 16, b = a + 2 * pi / 16;
         auto hem = [&](float u) {
-            float wave = .064f * std::sin(t * 3 + u * 7);
+            float wave = .064f * std::sin(t * 3 + u * 7)+.102f*pose.stride;
             return at((.59f + wave) * std::cos(u), .57f + .17f * std::sin(5 * u + t * .48f),
-                      (.43f + wave) * std::sin(u));
+                      (.43f + wave + .32f*pose.stride) * std::sin(u)-.27f*pose.stride);
         };
         auto waist = [&](float u) { return at(.48f * std::cos(u), 1.95f, .34f * std::sin(u)); };
         V3 l = hem(a), q = hem(b), w = waist(a);
@@ -46,12 +60,41 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
     }
     for (float side : {-1.f, 1.f}) {
         auto p = [&](float x, float y, float z) { return at(x * side, y, z); };
-        s.section(p(.253f, .14f, 0), p(.22f, 1.15f, 0), .073f, .105f, 1, voidInk, 6);
-        s.section(p(.253f, .041f, .094f), p(.253f, .18f, .094f), .123f, .08f, 1.89f, oil, 7, 3);
-        s.section(p(.253f, .16f, 0), p(.253f, .283f, 0), .119f, .098f, 1, brass * .44f, 6);
-        const float conduct=clamp((.48f+.39f*side*std::sin(t*2.4f))*(reach+.361f*locked),0.f,1.f);
-        V3 u = p(.526f,2.8f,0), e=p(.748f+.173f*conduct,2.235f+.205f*conduct,.043f+side*sway+.272f*conduct),
-           w=p(.88f+sway,1.725f+.512f*conduct,.081f+.757f*conduct);
+        // The shins move under the coat. Each foot takes its weight before
+        // the other lifts, with a longer trailing step in the committed rush.
+        const float step=pose.step*side, flight=std::max(0.f,side*pose.heel)*pose.stride;
+        const float stride=.65f+.41f*body.reach;
+        V3 foot=p(.258f+.157f*body.bend,.038f+.30f*flight,step*stride-.20f*body.draw*side);
+        V3 knee=p(.251f+.14f*body.bend,.97f+.16f*flight,.161f+step*.369f+.269f*body.bend);
+        s.section(foot+V3{0,.052f,0},knee,.076f,.114f,1,voidInk,7,3);
+        s.section(knee,p(.213f,1.893f,.0f),.119f,.168f,1,coat*.46f,7,3);
+        s.section(foot+V3{0,0,.087f},foot+V3{0,.13f,.032f},.128f,.092f,1.94f,oil,7,3);
+        s.section(foot+V3{0,.11f,0},foot+V3{0,.234f,0},.108f,.095f,1,brass*.49f,6);
+        const float cast=body.cast, swipe=body.slash*(side>0?1:.55f);
+        const float conduct=clamp(.105f+.214f*locked+.124f*std::sin(t*2.49f+.86f*side)+
+                             .281f*pose.sing-.152f*step+.21f*body.bow,0.f,.66f)*(1-pose.sleep);
+        V3 u=p(.532f,2.822f,0), e=p(.742f+.212f*conduct+.29f*body.draw,
+            2.264f+.38f*conduct,.08f+side*sway+.29f*conduct-.38f*body.draw-.104f*step),
+            w=p(.837f+.074f*conduct+.43f*body.draw,1.818f+.65f*conduct,
+                .121f+.80f*conduct-.34f*step-.39f*body.draw);
+        V3 hand=p(.917f+.06f*std::sin(t*1.83f+side)+.58f*body.draw,
+            1.196f+1.011f*conduct+.138f*body.draw,.202f+1.28f*conduct-.412f*step-.46f*body.draw);
+        auto moveTo=[&](float f,V3 elbow,V3 wrist,V3 fingers) {
+            e=e*(1-f)+elbow*f;
+            w=w*(1-f)+wrist*f;
+            hand=hand*(1-f)+fingers*f;
+        };
+        // Shoulder, elbow and wrist follow the same contact. Closed hands
+        // straddle the target, then open and follow through after release.
+        const V3 drop{0,pose.drop,0};
+        auto reach=[&](float x,float y,float z){return V3{side*x,y,z}-drop;};
+        moveTo(body.reach,reach(.902f,1.969f,1.03f),reach(.772f-.357f*swipe,1.84f,1.648f),
+            reach(.67f-.724f*swipe,1.549f,2.182f));
+        moveTo(body.clasp,reach(.806f,2.112f,1.081f),reach(.552f,2.16f+.152f*body.draw,1.438f),
+            reach(.264f,2.21f+.131f*body.draw,1.611f));
+        moveTo(cast,reach(1.021f,2.36f,1.156f),reach(1.137f,2.623f,1.724f),
+            reach(1.327f,2.766f,2.132f));
+        moveTo(body.bow,p(.68f,2.24f,.491f),p(.43f,2.462f,.681f),p(.127f,2.825f,.781f));
         s.section(e, u, .222f, .218f, 1, coat, 7, 3);
         s.section(w, e, .184f, .19f, 1, coat * .78f, 7, 3);
         for (int k = 0; k < 4; k++) {
@@ -62,7 +105,6 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
         s.face(u + V3{.12f * side, .105f, .21f}, p(.09f, 2.24f, .4f), p(.32f, 3.234f, .246f),
                {0, .2f, .98f}, coat * .71f);
         r.beam(p(.45f, 3.22f, .197f), p(.05f, 2.22f, .405f), .036f, oil);
-        const V3 hand=p(.915f+.061f*std::sin(t*1.79f+side),1.116f+1.024f*conduct,.234f+1.28f*conduct);
         r.anatomy.limb(r.data,Anatomy::Tibia,near,w,hand,{0,0,1},1.25f,1.39f);
         const auto axis=Sculpt::unit(hand-w);
         V3 palm=hand+axis*.248f;
@@ -70,9 +112,10 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
         for (int j=0;j<5;++j) {
             const float finger=(j-2)*.066f;
             V3 knuckle=palm+V3{finger,0,0};
-            float bend=.53f+.39f*std::sin(t*2.41f+.47f*j+side)-.32f*conduct;
+            float bend=.53f+.39f*std::sin(t*2.41f+.47f*j+side)-.32f*conduct+.89f*body.clasp-.43f*body.reach;
             V3 joint=knuckle+axis*(.136f+.036f*(2-std::abs(j-2)))+V3{.45f*finger,.06f*bend,.055f*bend};
-            V3 tip=joint+V3{-side*.042f,-.168f+.106f*conduct,.03f+.125f*bend};
+            V3 tip=joint+V3{-side*(.042f+.125f*body.clasp),-.168f+.106f*conduct+.141f*body.reach,
+                             .03f+.125f*bend+.122f*body.reach-.283f*body.clasp};
             s.section(knuckle,joint,.035f,.028f,1,brass,5);
             s.section(joint,tip,.031f,.009f,1,jaw*.71f,5,2);
             if (near) {
@@ -107,49 +150,151 @@ void singer(Renderer &r, const Room &room, int ticks, bool near, Haunting::Gaze 
             }
         }
     }
-    // The sternum lifts before a note. Gaps between the lapels expose
-    // the red root mass. Each of the seven throats has a different delay.
-    s.section(at(0,2.977f,.31f),at(0,3.28f,.102f),.181f,.31f,.55f,{.422f,.137f,.165f},8);
-    for (int k=-3;k<=3;++k) {
-        const float n=std::abs(k);
-        const float voice=ticks<420 && Haunting::voice(ticks)==k ? std::exp(-.077f*(ticks%38)) : 0;
-        const float prep=ticks<400 && Haunting::voice(ticks+38)==k ? inhale : 0;
-        const float turn=smooth((t-.65f-.127f*n-.044f*k)/.397f);
-        const float swivel=.802f*aim*turn+(.24f-.137f*locked)*std::sin(t*2.39f+.73f*k);
-        const float pitch=clamp(sight.rise(),-.64f,.092f)*turn+.086f*std::sin(t*2.14f+k)+.24f*prep-.17f*voice;
+    // A salvaged pocket recorder hangs from the cross-belt. Reels and
+    // keys stay together under the same rocking transform as the chest.
+    if(near) {
+        auto panel=[&](float x,float y,float z,float w,float h,float d,Color col,float material=0) {
+            auto p=at(x,y,z);
+            r.box(p.x,p.y,p.z,w,h,d,col,material);
+        };
+        panel(0,1.946f,.411f,.386f,.126f,.096f,oil);
+        panel(-.044f,1.932f,.461f,.204f,.154f,.043f,brass);
+        panel(-.044f,1.964f,.489f,.134f,.096f,.029f,voidInk);
+        panel(-.03f,2.01f,.511f,.156f,.026f,.021f,brass);
+        V3 deck=at(.323f,2.072f,.58f);
+        auto tab=[&](float x,float y,float z,float w,float h,float d,Color col,float m=0) {
+            r.box(deck.x+x,deck.y+y,deck.z+z,w,h,d,col,m);
+        };
+        tab(0,-.233f,0,.374f,.489f,.133f,oil);
+        tab(0,-.207f,.072f,.328f,.446f,.062f,brass);
+        tab(0,-.117f,.105f,.303f,.181f,.038f,voidInk);
+        tab(0,-.088f,.131f,.255f,.114f,.021f,{.873f,.057f,.293f},1);
+        for(float sign:{-1.f,1.f}) {
+            disk(s,deck+V3{sign*.076f,-.032f,.147f},{.034f,0,0},{0,.036f,0},{0,0,1},voidInk,8);
+            for(int j=0;j<2;j++)
+                r.organ(deck+V3{sign*.136f,-.18f+.386f*j,.11f},{.014f,.014f,.012f},oil,0,4);
+        }
+        for(int j=0;j<5;j++) {
+            tab(.045f*(j-2),.106f,.105f,.021f,.08f,.009f,oil);
+            tab(.058f*(j-2),-.233f,.102f,.046f,.06f,.066f,j==4?pink:steel);
+        }
+        auto cable=deck+V3{-.17f,-.084f,0};
+        vessel(s,cable,cable+V3{-.19f,-.52f,.21f},at(.24f,1.28f,.67f),at(.459f,1.926f,.429f),
+               .018f,.021f,oil,12);
+        for(float sign:{-1.f,1.f}) {
+            V3 back=at(sign*.215f,2.36f,.47f),tip=at(sign*.809f,3.238f,.139f);
+            V3 edge=at(sign*.118f,3.018f,.568f);
+            s.strip(at(sign*.144f,2.122f,.515f),back,tip,edge,{0,.23f,1},coat*.71f);
+            s.face(tip,at(sign*.452f,3.447f,-.18f),edge,{0,.7f,.3f},oil);
+            r.beam(tip,edge,.019f,coat*1.46f);
+            for(int j=0;j<5;++j) {
+                float u=j*.095f;
+                V3 a=edge*(1-u)+tip*u;
+                s.face(a,a+V3{sign*.011f,0,.016f},back,{0,0,1},oil);
+            }
+        }
+    }
+    // The life of each head travels down its cable with a slight delay.
+    // The centre stays level when the player first finds it at the phone.
+    s.section(at(0,2.977f,.31f),at(0,3.28f,.102f),.181f,.31f,.55f,{.282f,.111f,.165f},8);
+    float leadTime=c.callAt ? float(now-c.callAt) : 600;
+    for(int k=-3;k<=3;++k) {
+        const float n=std::abs(k), slack=pose.slack(c,k,now);
+        const float fade=1-slack;
+        const float hint=1-pose.sleep;
+        const float ripple=leadTime-std::abs(k-c.solo)*2.15f;
+        const float vocal=smooth((ripple+1)/6.f)*(1-smooth((ripple-16)/29.f))*hint*fade;
+        const float voice=vocal*(c.solo==k?1.f:.72f);
+        const float prep=pose.intake*hint*fade;
+        const float tension=smooth(locked+.53f*body.clasp+.71f*body.reach);
+        const float directed=clamp(aim-.136f*k*tension,-.69f,.69f);
+        const float swing=(.11f+.142f*(1-tension))*std::sin(t*1.84f+.87f*k);
+        float swivel=directed*fade+swing*(.27f+.73f*hint)+(.073f+.083f*pose.sleep)*k;
+        float greet=pose.meet+body.clasp;
+        float fix=smooth((pose.age-std::abs(k)*2.3f)/9.f);
+        if(c.stage==C::Waiting)fix=0;
+        swivel+=greet*(std::atan2(-pose.cheek(k),1.09f)*(.72f+.28f*fix)-swivel);
+        float tilt=clamp(sight.rise(),-.7f,.08f)*(.82f*hint+.11f)-
+                   .126f-.11f*prep+.172f*voice-.67f*slack-.27f*body.slump-.341f*body.clasp-.113f*pose.meet*voice;
+        tilt+=.053f*std::sin(t*2.73f+1.63f*k)*hint+.067f*pose.recoil;
         const V3 side{std::cos(swivel),0,-std::sin(swivel)};
-        const V3 face{std::sin(swivel)*std::cos(pitch),std::sin(pitch),std::cos(swivel)*std::cos(pitch)};
+        const V3 face{std::sin(swivel)*std::cos(tilt),std::sin(tilt),std::cos(swivel)*std::cos(tilt)};
         const V3 crown=Sculpt::unit(Sculpt::cross(face,side));
-        const float x=.454f*k+.041f*std::cos(2.46f*t+k);
-        const float y=4.214f-.202f*n+.086f*std::sin(3.11f*t+.86f*k)+.117f*prep-.084f*voice;
-        const V3 head=at(x,y,.206f-.033f*n)+face*(.212f*voice-.116f*prep+.099f*locked);
-        const float radius=k?.163f:.234f;
-        V3 root=at(k*.043f,3.102f,.084f-.022f*n);
-        V3 arch=at(x*.406f,3.55f-.069f*n,-.16f+.127f*std::sin(t*2.36f+.79f*k));
-        V3 bend=at(x*1.092f+.091f*std::sin(t*3.49f-k),y-.43f,-.089f-.131f*voice);
-        vessel(s,root,arch,bend,head,.097f,.059f,k%2?oil:Color{.231f,.066f,.137f},near?9:5,voice*.56f);
-        if (near) {
-            const V3 tendon{.063f*(k<0?-1.f:1.f),0,.037f};
-            vessel(s,root+tendon,arch+tendon,bend+tendon,head,.021f,.013f,{.629f,.248f,.202f},6,prep);
+        const float roll=(k==0?-.038f:(k<0?-1.f:1.f)*(.39f+.07f*n))+
+                         .063f*std::sin(t*2.18f+k)+.081f*voice*std::sin(t*13+k)+.296f*k*slack;
+        const V3 vertical=crown*std::cos(roll)+side*std::sin(roll);
+        const V3 across=side*std::cos(roll)-crown*std::sin(roll);
+        const float x=pose.cheek(k)+sway+.034f*std::cos(t*2.21f+k);
+        const float y=pose.height(k,slack)-pose.drop+(.028f+.023f*hint)*std::sin(2.83f*t+.86f*k);
+        const V3 head=V3{x,y,pose.lead(k,slack)}+face*(.072f*voice-.033f*prep);
+        const float radius=k?.167f:.281f;
+        const V3 root=at(k*.055f,3.04f,.021f-.036f*n);
+        const V3 arch=at(x*.365f,3.67f-.173f*n,-.24f+.088f*std::sin(t*2.74f+k));
+        const V3 bend={x*1.074f+.052f*std::sin(t*3.29f-k),y-.38f,.136f*body.bend-.2f-.16f*voice};
+        const V3 end=head-face*(radius*.76f);
+        vessel(s,root,arch,bend,end,k?.079f:.127f,k?.064f:.093f,oil,near?10:5,voice*.38f);
+        if(near) {
+            const V3 tendon{.053f*(k<0?-1.f:1.f),0,.039f};
+            vessel(s,root+tendon,arch+tendon,bend+tendon,end,.019f,.015f,
+                   {.342f,.192f,.373f},8,prep);
+            // Cross ribs pick up the mint and pink edge lights.
+            auto p=[&](float u) {
+                float v=1-u;
+                return root*(v*v*v)+arch*(3*v*v*u)+bend*(3*v*u*u)+end*(u*u*u);
+            };
+            for(int i=0;i<10;i++) {
+                float f=.16f+.079f*i,w=(k?.087f:.131f)*(1-.14f*f);
+                s.section(p(f),p(f+.014f),w,w*.96f,1.f,i%3?coat*.86f:oil,6);
+            }
         }
-        const V3 right=side*radius, top=crown*radius, front=face*radius;
-        r.anatomy.fit(r.data,Anatomy::Skull,near,head,right,top,front);
-        const float gap=.506f+.087f*std::sin(t*4+k)+.587f*voice-.084f*prep;
-        const V3 chin=head-top*(.225f+gap)+front*(.623f+.16f*voice);
-        r.anatomy.fit(r.data,Anatomy::Jaw,near,chin,right,top,front);
-        const V3 mouth=head-top*(.127f+.56f*gap)+front*.719f;
-        disk(s,mouth,right*.349f,top*(.137f+.56f*gap),face,voidInk,10);
-        disk(s,mouth+front*.018f-top*.048f,right*.144f,top*(.069f+.33f*gap),face,pink*(.36f+voice),8,1);
-        for (float sign:{-1.f,1.f}) {
-            V3 orbit=head+right*(sign*.414f)+top*.361f+front*.732f;
-            const float blink=eyeOpen(t+.05f*sign,k+3,7,3.81f);
-            disk(s,orbit-front*.028f,right*.25f,top*.288f,face,voidInk,8);
-            eye(s,orbit+front*.023f,side,crown,face,.157f*radius,.107f*radius,
-                {clamp((aim-swivel)*1.63f-.103f*k,-1.f,1.f),clamp(sight.rise()-pitch,-.81f,.81f)},
-                std::max(voice,blink),mint,oil,near);
-            if (near) s.section(head+right*(sign*.342f)+front*.665f,chin+right*(sign*.337f),
-                                .011f,.008f,1,{.553f,.106f,.144f},4);
+        float opened=hint*fade*clamp(.05f+.79f*voice+.38f*pose.sing+.33f*body.clasp+
+                          .061f*std::sin(11*t+2*k)+.17f*body.reach,0.f,1.f);
+        if(c.stage==C::Appeased || c.stage==C::Waiting)opened=0;
+        if(c.stage==C::Rising)opened*=.12f;
+        choral::Mask{s,head,across,vertical,face,radius,near}.details(
+            k,t,clamp((directed-swivel)*1.62f,-1.f,1.f),pose.sleep,opened,voice,slack);
+    }
+    // Pose in local space, then rotate the complete silhouette including
+    // fingers, lapels, cable normals and enamel. No per-part yaw drift.
+    const Vec forward=c.forward(),right=c.side();
+    auto rotate=[&](V3 p){return V3{right.x*p.x+forward.x*p.z,p.y,right.z*p.x+forward.z*p.z};};
+    for(size_t i=first;i<r.data.size();i++) {
+        auto &v=r.data[i];
+        v.p=rotate(v.p)+V3{c.pos.x,pose.floor,c.pos.z};
+        v.n=rotate(v.n);
+    }
+}
+
+// A pressure front like the edge of a buckled record. The bright thread
+// is at the damaging radius. The comb of thinner lines trails behind it.
+void overtone(Renderer &r,const Game &g,Vec ear) {
+    const auto &c=g.choir;
+    float radius=c.ring(g.time);
+    if(radius<.05f || dist(ear,c.origin)>51.f)return;
+    const float opacity=1-smooth((radius-16)/6);
+    const int samples=48+int(4*radius);
+    V3 last{},low{},echo{};
+    bool previous=false;
+    for(int j=0;j<=samples;j++) {
+        float u=2*pi*j/samples;
+        Vec n={std::cos(u),std::sin(u)};
+        Vec p=c.origin+n*radius;
+        if(!clear(c.origin,p,g.bits)) {previous=false;continue;}
+        const float ground=elevation(p,g.bits);
+        float height=std::sin(u*17+radius*.281f)*std::sin(u*11-radius*.173f);
+        V3 foot={p.x,ground+.084f,p.z};
+        V3 crest=foot+V3{0,.79f+.102f*height+.037f*std::sin(7*u),0};
+        V3 ghost=crest-V3{n.x*.36f,.21f+.157f*height,n.z*.36f};
+        if(previous) {
+            if(j%5 || radius<5)r.beam(last,crest,.013f,Color{1.47f,.142f,.439f}*opacity,1);
+            r.beam(low,foot,.022f,Color{.66f,.138f,.326f}*opacity,1);
+            if(radius>1.4f && j%7<5)
+                r.beam(echo,ghost,.011f,Color{.95f,.47f,.55f}*opacity,1);
+            if(std::abs(height)>.44f)
+                r.beam(crest,crest+V3{-.04f*n.x,.389f*height,-.04f*n.z},.013f,
+                       Color{1.56f,.77f,.734f}*opacity,1);
         }
+        last=crest;low=foot;echo=ghost;previous=true;
     }
 }
 
@@ -336,7 +481,10 @@ void Renderer::manifestation(int id,int clip,float t) {
 void Renderer::horrors(const Game &g, Vec q) {
     const auto &room = world(g.bits).rooms[0];
     int ticks = g.time - g.haunt.choirAt;
-    if (ticks >= 0 && ticks < 600 && dist(q, room) < 32)
+    if (g.choir.waveAt)overtone(*this,g,q);
+    if (g.choir.present() && dist(q,g.choir.pos)<70)
+        singer(*this,room,ticks,dist(q,g.choir.pos)<19,g.haunt.voices,&g.choir,g.time,g.bits);
+    else if (g.choir.stage==Choir::Quiet && ticks >= 0 && ticks < 600 && dist(q, room) < 32)
         singer(*this, room, ticks, dist(q, room) < 16,g.haunt.voices);
     float age = (g.time - g.haunt.breachAt) / 60.f;
     Vec b = g.haunt.breach;

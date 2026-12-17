@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "raid-clock.hpp"
 #include <cstdio>
 
 namespace dc {
@@ -72,15 +73,12 @@ void App::debrief() {
     const float title=std::min(64.f,(span-stats-16)/ui.measure(outcome,1));
     ui.text(x+2,119-title*.47f,outcome,title,{.031f,.28f,.34f});
     ui.text(x,117-title*.47f,outcome,title,tint);
-    int seconds=r.duration/60;
-    char clock[16];
-    std::snprintf(clock,sizeof(clock),"%02d:%02d",seconds/60,seconds%60);
     auto stat=[&](int n,const string &title,string value,Color c) {
         float right=end-stats*(3-n)/4;
         ui.text(right,91,title,std::min(13.f,(stats*.25f-4)/ui.measure(title,1)),gray,1);
         ui.text(right,114,value,slim?20:27,c,1);
     };
-    stat(0,"RAID TIME",clock,white);
+    stat(0,"RAID TIME",RaidClock::digits(r.duration/RaidClock::rate),white);
     stat(1,"TAKEDOWNS",to_string(b.kills),white);
     stat(2,"DAMAGE",damageText(r.total()),r.total()>0 ? chalk : mint);
     stat(3,"BLEED LOSS",damageText(r.bleeds()),r.bleeds()>0 ? orange:white);

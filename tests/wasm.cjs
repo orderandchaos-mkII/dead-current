@@ -44,6 +44,7 @@ async function run() {
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
   assert.ok(data.get('assets/dialogue.dcv').length>1000000);
+  assert.ok(data.get('assets/telephone.dcl').length>1000000);
   key(21); check(14); // Roster
   key(79); key(31); check(14);
   key(40); check(0);
@@ -61,11 +62,29 @@ async function run() {
   key(41); check(0);
   key(18); check(9);
   key(41); check(0);
+  key(16); check(0); // M stays unbound
   key(40); check(2);
+  key(16); check(2);
   key(79); check(2); // Silt Marsh
   key(40); check(1);
+  key(16); check(1);
+  key(18); check(1);
+  key(18); check(1);
   game.dcKey(23,1,0,0); key(31); check(1); // T, second line
   game.dcKey(23,0,0,0); check(1);
+  // Holster, punch, draw again, and try each quick melee binding. The
+  // default frame has an optic and the WASM bridge uses SDL button IDs.
+  key(13);
+  for(let i=0;i<16;i++) check(1);
+  click(640,360);
+  for(let i=0;i<31;i++) check(1);
+  key(13);
+  for(let i=0;i<16;i++) check(1);
+  game.dcPointer(.5,.5,0,0,2,1,0);
+  game.dcPointer(.5,.5,0,0,2,0,0);
+  for(let i=0;i<50;i++) check(1);
+  key(28);
+  for(let i=0;i<50;i++) check(1);
   game.dcKey(26,1,0,0);
   for (let t=0;t<90;t++) frame();
   game.dcKey(26,0,0,0);

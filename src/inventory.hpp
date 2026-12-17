@@ -46,6 +46,9 @@ struct StackSplit {
 };
 struct InventoryInput {
     Slot chosen{}, source{};
+    Slot paperSlot{};
+    Item reading=None;
+    int paperSite=-1;
     Item selected = None, held = None;
     int startX = 0, startY = 0, grabX = 0, grabY = 0;
     int copyAnchor = -1;

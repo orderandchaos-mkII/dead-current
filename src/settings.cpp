@@ -574,8 +574,7 @@ void Settings::draw(App &app) {
     ui.text(86, 27, "SETTINGS", 29);
     if (changed)
         ui.text(260, 36, "UNSAVED CHANGES", 14, orange);
-    ui.text(right, 35, app.alive ? "RAID LIVE" : "DEAD CURRENT    /    LOCAL PREFERENCES", 15,
-            app.alive ? orange : gray, 1);
+    if (!app.alive) ui.text(right,35,"DEAD CURRENT    /    LOCAL PREFERENCES",15,gray,1);
     ui.rect(52, 72, width - 104, 1, gray, .32f);
     ui.text(52, 91, "DISPLAY", 15, mint);
     ui.text(half + 16, 91, "AUDIO", 15, mint);

@@ -16,14 +16,14 @@ struct Directory {
         auto size = in.tellg();
         array<uint8_t, header> data{};
         if (size < header || !in.seekg(0) || !in.read(reinterpret_cast<char *>(data.data()), data.size()) ||
-            std::memcmp(data.data(), "DCF2", 4))
+            std::memcmp(data.data(), "DCF4", 4))
             return;
         array<uint32_t, slots + 1> offsets{header};
         for (int i = 0; i < slots; ++i) {
             auto &end = offsets[i + 1];
             for (int j = 0; j < 4; ++j)
                 end |= uint32_t(data[4 + i * 4 + j]) << (8 * j);
-            if (end < offsets[i] || end - offsets[i] > compressBound(bytes(i / count)))
+            if (end < offsets[i] || end - offsets[i] > compressBound(bytes(group(i))))
                 return;
         }
         if (size == std::streamoff(offsets.back()))
@@ -41,11 +41,12 @@ const auto &directory(const string &path) {
 } // namespace
 
 bool available(const string &path, int id, int view) {
-    if (path.empty() || id<0 || id>=count || view<0 || view>study ||
+    if (path.empty() || id<0 || id>=count || view<0 || view>paper || (view==paper && id>=papers) ||
+        (view==district && id>=places) ||
         (view==study && (!id || id>=forms)) || (view==2 && id>=3))
         return false;
     const auto &offset = directory(path);
-    int i = view * count + id;
+    int i = slot(id,view);
     return offset[i] < offset[i + 1];
 }
 
@@ -54,7 +55,7 @@ bool read(const string &path, int id, int view, vector<uint8_t> &rgb) {
     if (!available(path, id, view))
         return false;
     const auto &offset = directory(path);
-    int i = view * count + id;
+    int i = slot(id,view);
     vector<uint8_t> packed(offset[i + 1] - offset[i]), indexed(bytes(view));
     std::ifstream in(path, std::ios::binary);
     uLongf n = indexed.size();
@@ -71,7 +72,7 @@ bool read(const string &path, int id, int view, vector<uint8_t> &rgb) {
 bool Ui::plate(int id, int view, float x, float y, float width, float height) {
     if (!atlas || width <= 0 || height <= 0 || !folio::available(platePath, id, view))
         return false;
-    int index = view * folio::count + id;
+    int index = folio::slot(id,view);
     int sourceW = folio::width, sourceH = folio::height(view);
     if (plateIndex == -2 - index)
         return false;
@@ -135,8 +136,8 @@ constexpr File files[] = {
      "She changes the points at four each morning. The tracks have been under water "
      "for years. You can still see the sparks go by."},
     {"The Choir", "Relay apparition", "CONFIRMED", "Relay 09",
-     "Seven mouths on one body. Taking the recording wakes the Choir. "
-     "Its first chord calls nearby Hollows to the relay entrance."},
+     "Seven faces, eyes shut. I thought they were asleep. "
+     "I could feel the first note in my fillings. Then I heard the others running."},
     {"The Undertide", "Water breach", "CONFIRMED", "Flood channels",
      "Watch for green eyes under the surface. A heavy splash draws the Undertide. "
      "The first rings close on the splash. The next ones can find you on the bank."},
@@ -403,7 +404,7 @@ bool archiveEvent(App &app, const SDL_Event &e) {
         if (e.type==SDL_EVENT_KEY_DOWN) {
             auto key=e.key.scancode;
             if (key==SDL_SCANCODE_ESCAPE || key==SDL_SCANCODE_H ||
-                key==SDL_SCANCODE_M || key==SDL_SCANCODE_TAB) transport(app);
+                key==SDL_SCANCODE_TAB) transport(app);
             if (key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_RIGHT) {
                 if (!e.key.repeat) selectForm(app,app.archiveForm+(key==SDL_SCANCODE_LEFT ? -1 : 1));
                 return true;

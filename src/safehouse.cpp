@@ -1,5 +1,5 @@
 #include "app.hpp"
-#include "map.hpp"
+#include "archive.hpp"
 #include <cstdio>
 #include <cctype>
 
@@ -60,7 +60,7 @@ void App::chooseDistrict(int area) {
     if (game.selectDistrict(area)) chime();
 }
 void App::deploy() {
-    if (alive || page!=Map) return;
+    if (alive || page!=Briefing) return;
     if (!online && !game.selectDistrict(game.bits.district)) return;
     command(Action::Deploy);
 }
@@ -68,19 +68,18 @@ void App::footer() {
     float r=ui.w-52;
     ui.rect(52,631,r-52,1,gray,.29f);
     if(button(52,646,174,alive?"RESUME RAID":"SAFEHOUSE",false,40)) show(alive ? Raid : Base);
-    if(page==Map && !alive) {
+    if(page==Briefing && !alive) {
         if(button(236,646,162,"GEAR + STASH",false,40)) show(Pack);
         if(button(408,646,134,"TRADERS",false,40)) visit(recommended());
         if(button(r-243,642,243,"ENTER RAID    /    08:00",true,49)) deploy();
     } else {
         if(button(r-158,646,158,"SETTINGS",false,40)) show(Options);
         if(!alive) {
-            if(button(r-346,646,178,"SELECT MAP",true,40)) show(Map);
+            if(button(r-346,646,178,"DEPLOYMENT",true,40)) show(Briefing);
             if(button(236,646,175,"GEAR + STASH",false,40)) show(Pack);
             if(page==Bench && button(421,646,150,"TRADERS",false,40)) show(Shop);
             if(page==Shop && online && button(421,646,165,"EXCHANGE",false,40)) show(Market);
-        } else if (page!=Map && button(r-332,646,164,"RAID MAP",false,40))
-            show(Map);
+        }
     }
 }
 void App::base() {
@@ -119,7 +118,7 @@ void App::base() {
         ui.text(left,368,"Rain on the wire. A voice on a dead frequency.",17);
         ui.text(left,397,"Take a contract, pack your kit and choose a route.",15,gray);
     }
-    if(button(left,451,228,"SELECT MAP",true,53)) show(Map);
+    if(button(left,451,228,"DEPLOYMENT",true,53)) show(Briefing);
     if(button(left+238,451,188,"GEAR + STASH",false,53)) show(Pack);
     if(button(left,516,151,"TRADERS",false,42)) visit(recommended());
     if(button(left+161,516,142,"WORKBENCH",false,42)) show(Bench);
@@ -165,9 +164,26 @@ void App::base() {
     if(button(r-110,650,110,"QUIT")) running=false;
     ui.text(r-142,661,"RAIDS   "+to_string(u.runs),14,gray,1);
 }
-void App::map() {
-    float x = 583, r = ui.w-52, w = r-x;
-    if(!alive && !online) {
+void App::briefing() {
+    if(alive)return;
+    const auto &d=world(game.bits);
+    const float left=52, r=ui.w-52, size=std::min(494.f,(r-left)*.467f);
+    const float x=left+size+32, w=r-x;
+    const bool marsh=game.bits.district!=0;
+    // Two screen prints from the district artists take the place of the
+    // survey chart. The play space and all assignments remain unseen.
+    ui.rect(left,95,size,516,panelInk,.93f);
+    ui.plate(game.bits.district,folio::district,left,95,size,size);
+    for(int j=0;j<40;j++)ui.rect(left,95+size-91+j*2.3f,size,2.34f,panelInk,j/47.f);
+    ui.rect(left,95+size-2,size,2,panelInk);
+    const float ty=95+size-49;
+    ui.rect(left+16,ty,4,30,marsh?mint:orange);
+    wordmark(ui,left+31,ty-4,caps(d.name),31);
+    ui.text(left+size-14,ty+10,marsh?"SM   /   02":"KE   /   01",13,white,1);
+    ui.text(left+2,596,marsh?"TIDE CHAPEL":"RELAY 09",13,gray);
+    ui.text(left+size-2,596,d.region,13,gray,1);
+    if(size<445)ui.text(left+10,95+size+14,"DISTRICT ARCHIVE",12,mint);
+    if(!online) {
         for(int i=0;i<districtCount;i++)
             if(button(x+i*(w+8)*.5f,95,(w-8)*.5f,caps(districts[i].name),i==game.bits.district,44))
                 chooseDistrict(i);
@@ -175,85 +191,37 @@ void App::map() {
         ui.text(x,103,caps(world(game.bits).name),22);
         ui.text(r,108,game.night?"BLACKOUT  /  02:10":"DUSK  /  19:40",15,blue,1);
     }
-    const auto &d = world(game.bits);
-    float size = 494, scale = size/180, left=52, top=94;
-    auto px=[&](float n) { return left+size/2+n*scale; };
-    auto py=[&](float n) { return top+size/2+n*scale; };
-    districtChart(ui,game.bits,left,top,size);
-    if(!alive && !online) {
+    if(!online) {
         if(button(x,150,(w-8)*.5f,"DUSK    /    19:40",false,37)) game.night=false;
         if(button(x+(w+8)*.5f,150,(w-8)*.5f,"BLACKOUT    /    02:10",false,37)) game.night=true;
         ui.rect(x+(game.night?(w+8)*.5f:0),185,(w-8)*.5f,2,mint);
-    } else ui.text(x,156,online?"Shared district    /    Set by host":"Hold a green gate for four seconds.",15,gray);
+    } else ui.text(x,156,"Shared district    /    Set by host",15,gray);
     ui.text(x,211,"CONTRACTS",15,mint);
-    ui.text(r,211,d.region,13,gray,1);
+    ui.text(r,211,"LOCAL CONTACTS",13,gray,1);
     int row=0;
     for(int j=0;j<jobCount;j++) {
         auto &job=jobs[j];
         if(job.district!=game.bits.district) continue;
         int mask=1<<j;
         bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
-        bool found=alive && active && (pack().found&mask) &&
-                   (pack().gear.count(job.item) || game.carried[id].contains(job.item));
-        const auto &at=d.rooms[job.building];
-        if(!secure && !done && !found && (active || !alive)) {
-            ui.rect(px(at.x)-6,py(at.z)-6,12,12,panelInk);
-            ui.rect(px(at.x)-4,py(at.z)-4,8,8,active?orange:gray);
-        }
         float y=238+row++*60;
         ui.rect(x,y,w,55,slate,.66f);
-        if (active) ui.rect(x,y,3,55,found ? mint : orange);
+        if (active) ui.rect(x,y,3,55,orange);
         ui.portrait(job.vendor,x+7,y+5,45,45);
         ui.icon(job.item,x+57,y+5,45,45);
         ui.text(x+114,y+6,job.name,std::min(17.f,(w-260)/std::max(1.f,ui.measure(job.name,1))),done?gray:white);
         string hint=string(d.rooms[job.building].name)+"   /   "+items[job.item].name;
         ui.text(x+114,y+30,hint,std::min(14.f,(w-260)/std::max(.01f,ui.measure(hint,1))),gray);
-        if(alive || done)
-            ui.text(r-12,y+19,done?"DELIVERED":secure?"SECURED":found?"EXTRACT":active?"RECOVER":"INACTIVE",
-                    13,found?mint:active?orange:gray,1);
+        if(done)ui.text(r-12,y+19,"DELIVERED",13,gray,1);
         else if(button(r-133,y+10,122,secure?"HAND IN":active?"ACCEPTED":"MEET "+caps(traders[job.vendor]),false,35))
             visit(j);
     }
-    ui.text(x,435,alive?"ACTIVE EXITS    /    HOLD 4 SECONDS":"EXITS    /    TWO ASSIGNED ON ENTRY",14,mint);
-    int n=0;
-    for(int i=0;i<4;i++){
-        auto &e=d.exits[i];
-        if(alive && !(pack().exits&(1<<i))) continue;
-        float cx=px(e.x), cy=py(e.z);
-        ui.rect(cx-7,cy-7,14,14,ink);
-        ui.rect(cx-5,cy-5,10,10,mint);
-        float lw=ui.measure(e.name,12);
-        float labelX=clamp(cx,left+lw*.5f+7,left+size-lw*.5f-7);
-        float ly=cy+(e.z>52?11:-26);
-        ui.rect(labelX-lw*.5f-3,ly-2,lw+6,16,panelInk,.95f);
-        ui.text(labelX,ly,e.name,12,mint,.5f);
-        float dx=x+(n%2)*w*.5f, dy=464+26*(n/2);
-        ui.rect(dx,dy+4,7,7,mint);
-        string exit=e.name;
-        ui.text(dx+16,dy,exit,15);
-        n++;
-    }
-    if(alive) {
-        // Keep the direction marker legible on pale roads and exit plates.
-        Vec step=front(v.yaw)*.48f;
-        for(int radius:{2,1}) {
-            Color c=radius==2?panelInk:white;
-            for(int j=0;j<13;j++){
-                Vec at=me().pos+step*float(j);
-                ui.rect(px(at.x)-radius,py(at.z)-radius,2*radius+1,2*radius+1,c);
-            }
-            float r=3+radius;
-            ui.rect(px(me().pos.x)-r,py(me().pos.z)-r,2*r+1,2*r+1,c);
-        }
-    }
-    ui.rect(left,603,8,8,orange);
-    ui.text(left+16,600,"Objective",13);
-    ui.rect(left+117,603,8,8,orange,.42f);
-    ui.text(left+133,600,"High threat",13);
-    ui.rect(left+251,603,8,8,mint);
-    ui.text(left+267,600,"Exit",13);
-    ui.rect(left+340,603,8,8,alive?white:gray);
-    ui.text(left+356,600,alive?"You":"Available job",13);
+    ui.rect(x,436,w,83,slate,.69f);
+    tag(ui,x+14,450,game.night?orange:mint);
+    ui.text(x+46,453,game.night?"BLACKOUT":"DUSK",14,white);
+    ui.text(r-15,453,"08:00",15,mint,1);
+    const char *report=marsh?"Heavy mist. Rising water in the cut.":"Thunder over the works. Rain after dark.";
+    ui.text(x+14,484,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
     const auto &g=equipment();
     ui.rect(x,533,w,78,panelInk,.78f);
     bool light = g.lamp() || g.helmetMod==NightGlass || g.count(Glowstick) || g.count(Flare);
@@ -261,9 +229,7 @@ void App::map() {
       g.wear(g.active)==None ? "Unarmed. Check gear before entering." :
       !g.hasAmmo(g.active) ? string("No ")+items[g.reserveType(g.active)].name+" ammo. Check gear." :
       game.night && !light ? "No light packed. Expect near-total darkness." :
-      alive ? "The raid continues while you read the map." :
-      game.night ? "Blackout. Use a torch, night vision or a flare." :
-      "Dusk. Rain and low visibility across the district.";
+      string(dialogue::names[character()])+"    /    "+string(items[g.wear(g.active)].name);
     ui.portrait(dialogue::plate(character()),x+9,542,60,60);
     if(!alive && mx>=x && mx<x+77 && my>=533 && my<611 && click)show(Roster);
     ui.text(x+83,545,kg(g.weight())+"      /      "+to_string(g.capacity()-g.cargo())+" FREE CARGO SLOTS",14,mint);

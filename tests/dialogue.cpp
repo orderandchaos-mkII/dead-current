@@ -85,11 +85,11 @@ void controls(App &app) {
     CHECK(app.casting==4 && app.sounding==2);
     key(SDL_SCANCODE_ESCAPE);
     CHECK(app.page==Base && app.user().raider==0);
-    app.show(Map);
+    app.show(Briefing);
     key(SDL_SCANCODE_R);
     key(SDL_SCANCODE_RIGHT);
     key(SDL_SCANCODE_RETURN);
-    CHECK(app.page==Map && app.user().raider==1);
+    CHECK(app.page==Briefing && app.user().raider==1);
     app.deploy();
     app.update(.02f);
     CHECK(app.alive && app.page==Raid && app.character()==1);

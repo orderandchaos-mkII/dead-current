@@ -157,7 +157,8 @@ bool takeOne(Scavenger &s, Loot &source) {
     bool turn = false;
     float kg = s.gear.weight();
     for (int k = 0; k < Count; k++) {
-        if (!source.bag[k] || items[k].value <= value || kg + items[k].kg > maxLoad) continue;
+        const int priority=k>=permanentItems ? 1000 : items[k].value;
+        if (!source.bag[k] || priority <= value || kg + items[k].kg > maxLoad) continue;
         // Rivals carry a flat loadout. Leave filled packs and all their
         // contents in the cache, even when another copy of the same bag fits.
         int available = source.packs.emptyCopy(source.bag, Item(k));
@@ -177,7 +178,7 @@ bool takeOne(Scavenger &s, Loot &source) {
         if (index < 0) continue;
         choice = Item(k);
         copy = available;
-        value = items[k].value;
+        value = priority;
         cell = index;
         turn = rotated;
     }
@@ -450,7 +451,7 @@ void Game::scavenge(int id) {
         // or we're already holding the exit.
         const bool pressOn = s.exit >= 0 && (time >= b.dwell || time > limit - 75 * 60 ||
                                              (!beast && range > 17) ||
-                                             dist(v.pos, d.exits[s.exit]) < 3.5f);
+                                             d.exits[s.exit].contains(v.pos));
         if (!beast && !conceal && !pressOn && b.target>=0 && warning<0 && v.hp>26) {
             s.path.clear();
             s.waitUntil=0;
@@ -528,7 +529,7 @@ void Game::scavenge(int id) {
         return;
     }
     const bool loose=!leaving && d.sites[s.site].loose();
-    if (dist(v.pos, goal) < (leaving ? 3.5f : loose ? .94f : 1.85f) &&
+    if ((leaving ? d.exits[s.exit].contains(v.pos) : dist(v.pos,goal)<(loose?.94f:1.85f)) &&
         (loose ? reachable(id,s.site) : clear(v.pos, goal, bits))) {
         s.path.clear();
         const auto look=loose ? d.sites[s.site].display() : goal;
@@ -549,6 +550,18 @@ void Game::scavenge(int id) {
         auto take=[&]() {
             auto &box=loot[s.site];
             const Bag prior=box.bag;
+            // Their search timer has elapsed even if nothing fits in the rig.
+            // Resolve a real, previously unseen item before attempting pickup.
+            if (!loose && invocation.remaining) {
+                for(int pos=0;pos<storeSize;++pos) {
+                    if (box.uncovered[pos] || box.deposited[pos]) continue;
+                    Item k=Item(box.bag.owner(pos));
+                    if (k==None || (isStackable(k) ? box.bag.stackAt(pos)==None :
+                        box.bag.anchor(k,box.bag.copyAt(pos))!=pos)) continue;
+                    uncover(id,s.site,pos);
+                    break;
+                }
+            }
             if (!takeOne(s,box)) return false;
             if (!loose) stockChanged(s.site,prior);
             return true;

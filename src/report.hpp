@@ -5,10 +5,10 @@ namespace dc {
 // Only the kind of injury and loss are retained. No attacker names, gear
 // data, coordinates or damage avoided by armour in the after-action record.
 enum class Harm : uint8_t { Shard, Ribbon, Spark, Blow, Lash, Bite, Energy, Bile,
-                           Venom, Fall, Light, Heavy, Exhaustion, Cinder, Lace, Wisp, Count };
+                           Venom, Fall, Light, Heavy, Exhaustion, Cinder, Lace, Wisp, Song, Fist, Grip, Stock, Count };
 inline constexpr const char *harmNames[]={
     "Shard","Ribbon","Spark","Impact","Lash","Bite","Energy","Bile",
-    "Venom","Fall","Light bleed","Heavy bleed","Depletion","Cinder","Lace","Wisp"
+    "Venom","Fall","Light bleed","Heavy bleed","Depletion","Cinder","Lace","Wisp","Choir","Fist","Pistol butt","Stock"
 };
 constexpr int harmCount=int(Harm::Count);
 static_assert(std::size(harmNames)==harmCount);

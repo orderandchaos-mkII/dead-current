@@ -39,7 +39,7 @@ struct Batch {
 };
 // Each state owns two independent LODs. Visible objects share a single
 // dynamic draw, including the five UV-painted shells.
-constexpr int findCount=Count+int(Pool::Body);
+constexpr int findCount=surfaceItems+int(Pool::Body);
 struct FindArt {
     struct Model { array<vector<Vertex>,2> detail; };
     array<array<Model,2>,findCount> models;
@@ -66,6 +66,8 @@ struct Renderer {
     void drawLoot(const Game &g,Vec q,const View &v,float focal);
     MotionBank motions;
     Impacts marks;
+    struct Flinch { Vec kick{}; float elapsed=1; };
+    array<Flinch,actors> flinches{};
     struct Fallen {
         Ragdoll pose{};
         int index = -2;
@@ -128,9 +130,9 @@ struct Renderer {
     void organ(V3 c, V3 scale, Color color, float mat, int density);
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q);
-    void human(const Actor &a, float time, Vec camera, float struggle=0);
+    void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={});
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
-    void device(const Player &p, const View &v);
+    void device(const Player &p, const View &v,const Swing &swing);
     void render(const Game &g, int id, View v, int w, int h);
 };
 void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light);

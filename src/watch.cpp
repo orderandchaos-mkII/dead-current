@@ -48,7 +48,7 @@ void Game::callWatch(int id,Vec point) {
             auto &m=bots[j];
             if (j==id || a[j].hp<=0 || a[j].faction!=1 || m.post<0 || m.target>=0 ||
                 m.joining || m.responding(time) || time<m.dazed || time<m.trapped || time<m.distracted ||
-                time<m.evadeUntil || time-m.seen<50 || time-m.lastReport<300 || haunt.holds(j)) continue;
+                time<m.evadeUntil || time-m.seen<50 || time-m.lastReport<300 || held(j)) continue;
             const float away=dist(a[id].pos,a[j].pos);
             if (!radio) {
                 if (m.post!=b.post || away>(clear(a[j].pos,a[id].pos,bits)?19.f:8.f)) continue;

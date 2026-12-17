@@ -12,9 +12,12 @@
 #include "loot-stills.hpp"
 #include "investigate-stills.hpp"
 #include "creature-stills.hpp"
+#include "choir-stills.hpp"
 #include "cast-stills.hpp"
 #include "health-stills.hpp"
 #include "district-stills.hpp"
+#include "wayfinding-stills.hpp"
+#include "melee-stills.hpp"
 #include "undertide-stills.hpp"
 #include "fall-stills.hpp"
 #include "tour.hpp"
@@ -127,7 +130,20 @@ int main(int argc, char **argv) {
         if(tour && argc>4 && std::string(argv[4])=="--openings"){dc::openingStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--gates"){dc::gateStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--growths"){dc::growthStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--prints"){dc::printStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--melee"){
+            dc::meleeStills(app,argv[2],argc>5 ? argv[5] : "all");return 0;
+        }
+        if(tour && argc>4 && std::string(argv[4])=="--wayfinding"){
+            dc::wayfindingStills(app,argv[2],argc>5 ? argv[5] : "all");return 0;
+        }
         if(tour && argc>4 && std::string(argv[4])=="--arrivals"){dc::arrivalStills(app,argv[2]);return 0;}
+        if(tour && argc>4 && std::string(argv[4])=="--choir"){
+            if(argc>5 && std::string(argv[5])=="film")dc::choirFilm(app,argv[2]);
+            else dc::choirStills(app,argv[2]);
+            return 0;
+        }
+        if(tour && argc>4 && std::string(argv[4])=="--clock"){dc::clockStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--health"){dc::healthStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--cast"){dc::castStills(app,argv[2]);return 0;}
         if(tour && argc>4 && std::string(argv[4])=="--kits"){dc::stowStills(app,argv[2]);return 0;}
@@ -250,11 +266,11 @@ int main(int argc, char **argv) {
         capture("bench");
         app.show(dc::Pack);
         click(1160,36);
-        if (app.page!=dc::Map || app.alive) throw std::runtime_error("Select district");
+        if (app.page!=dc::Briefing || app.alive) throw std::runtime_error("Select district");
         capture("briefing");
         click(1100,117);
         if(!app.game.bits.district) throw std::runtime_error("Switch to Silt");
-        capture("silt-map");
+        capture("silt-briefing");
         click(710,113);
         click(1110,664);
         if (app.page != dc::Raid)
@@ -296,8 +312,9 @@ int main(int argc, char **argv) {
         capture("flare");
         app.game.beacons = {};
         app.game.night = false;
-        app.show(dc::Map);
-        capture("map");
+        app.watchHold=5;
+        app.showExits=true;
+        capture("extracts");
         app.show(dc::Help);
         capture("help");
         app.show(dc::Raid);
@@ -393,7 +410,7 @@ int main(int argc, char **argv) {
         }
         app.game.settle(0,true);
         app.update(.016f);
-        app.show(dc::Map);
+        app.show(dc::Briefing);
         click(1100,110);
         click(1120,669);
         if(app.page!=dc::Raid || app.game.bits.district!=1)

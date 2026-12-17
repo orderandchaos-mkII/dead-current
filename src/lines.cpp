@@ -1,7 +1,68 @@
 #include "audio.hpp"
 #include <fstream>
+#include <zlib.h>
 
 namespace dc {
+bool Mixer::readTelephones(const string &path) {
+    std::ifstream file(path,std::ios::binary);
+    auto u32=[&](uint32_t &value){return bool(file.read(reinterpret_cast<char*>(&value),4));};
+    uint32_t tag,count,expected;
+    if(!u32(tag) || tag!=0x314c4344 || !u32(count) || count!=handset::Count || !u32(expected))return false;
+    decltype(phoneBank) next;
+    uLong crc=0;
+    for(unsigned i=0;i<count;i++) {
+        uint32_t n;
+        if(!u32(n) || n!=handset::lengths[i])return false;
+        next[i].resize(n);
+        if(!file.read(reinterpret_cast<char*>(next[i].data()),n))return false;
+        crc=crc32(crc,reinterpret_cast<const Bytef*>(&n),4);
+        crc=crc32(crc,next[i].data(),n);
+    }
+    if(crc!=expected || file.peek()!=std::char_traits<char>::eof())return false;
+    phoneBank.swap(next);
+    return true;
+}
+
+void Mixer::handsets(const Actor &ear,int time,int id,WorldState bits,const Exchange &board) {
+    for(int k=0;k<telephoneCount(bits);++k) {
+        auto &line=board.lines[k];
+        const Vec at=exchanges[bits.district][k].pos;
+        int call=line.connected() ? line.began : -1;
+        if(listening[k]==call)continue;
+        for(auto &v:voices)if(v.data && !v.fade &&
+            (v.receiver==k || (v.data==&phoneRing && dist(v.source,at)<.1f)))v.fade=1440;
+        listening[k]=-1;
+        if(call<0 || time<call || time>=line.end())continue;
+        const bool own=line.listener==id;
+        if(!own && dist(ear.pos,at)>7.f)continue;
+        listening[k]=call;
+        const auto &raw=phoneBank[line.recording];
+        if(raw.empty())continue;
+        // Only expand a clip that's actually audible. Each path keeps the
+        // same block alive until it and its short disconnect fade are over.
+        auto samples=std::make_shared<vector<float>>(raw.size());
+        for(size_t n=0;n<raw.size();n++) {
+            float x=(raw[n]-128)/127.f;
+            (*samples)[n]=x*std::abs(x);
+        }
+        ++currentCall;
+        auto paths=acoustics(ear.pos,ear.yaw,at,bits);
+        if(own) {paths.count=1; paths.route[0]={.38f,1.f,3400,0};}
+        for(int i=0;i<paths.count;i++) {
+            auto path=paths.route[i];
+            if(!own)path.gain*=std::max(0.f,1-path.delay*343.f/7);
+            auto *v=play(*samples,path,own?1.17f:.31f,8000.f/hz,-1,own?-1:i,at);
+            if(!v)continue;
+            v->receiver=k;
+            v->held=samples;
+            v->reach=own?0.f:7.f;
+            v->send=own?.016f:.11f;
+            // A late join or an approaching eavesdropper hears the middle
+            // of the conversation, never another copy of its beginning.
+            if(time>call)v->cursor=std::max(0.f,((time-call)/60.f-path.delay)*8000);
+        }
+    }
+}
 bool Mixer::readLines(const string &path) {
     std::ifstream in(path,std::ios::binary);
     auto get=[&](auto &n){return bool(in.read(reinterpret_cast<char *>(&n),sizeof(n)));};
@@ -72,6 +133,12 @@ void Mixer::line(const Event &e,const Actor &ear,int id,WorldState bits) {
     }
 }
 void Mixer::followCast(const Game &g,bool inRaid) {
+    if(!inRaid)listening.fill(-1);
+    for(auto &v:voices)if(v.data && !v.fade) {
+        if(!inRaid && (v.receiver>=0 || v.chorister || v.data==&phoneRing))v.fade=1440;
+        if(v.chorister && g.choir.alive())v.source=g.choir.pos;
+        if(v.chorister && g.choir.stage==Choir::Gone)v.fade=1440;
+    }
     for(auto &v:voices)if(v.data && v.performer!=-1 && !v.fade) {
         if(v.performer<0) {
             if(inRaid)v.fade=1440;

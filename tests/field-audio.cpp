@@ -24,7 +24,7 @@ void render(const string &path,const string &reel) {
     WorldState state=0x3fff;
     // 10 ms blocks, 48 kHz. Use a steady rain bed at the same level across takes.
     int total=reel=="steps"?1800 : reel=="pulses"?1600 : reel=="calls"?2000 :
-              reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : reel=="gates"?1050 : 0;
+              reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : reel=="gates"?1050 : reel=="swings"?1250 : 0;
     if (!total) throw std::runtime_error("Unknown listening reel "+reel);
     m.environment=reel=="threshold"?.94f:.49f;
     float peak=0;
@@ -41,7 +41,25 @@ void render(const string &path,const string &reel) {
             if(i>=opens)
                 state.position(1,std::max(0,WorldState::travel-(i-(opening?opens:closes))*60/100));
         };
-        if(reel=="gates") {
+        if(reel=="swings") {
+            // Each pair is a miss, then a contact. End in the relay with
+            // six material responses heard from alternating sides.
+            const int beat=i/100, t=i%100;
+            if(beat<12) {
+                int arm=beat<6 ? beat/2 : 2;
+                bool close=beat<6;
+                ear.pos=close ? Vec{9.14f,-18.9f} : Vec{-3,54};
+                m.insideRoom=!close;
+                Vec source=ear.pos+Vec{close?0.f:(beat%2?1.56f:-1.56f),close?0.f:-1.13f};
+                if(t==21)emit(Sound::Swipe,source,arm,beat%4,.82f,close?0:1);
+                if((!close || beat%2) && t==21+int(std::round(100*swings[arm].air/60.f))) {
+                    constexpr ContactSound materials[]{ContactSound::Hard,ContactSound::Metal,ContactSound::Wood,
+                                                       ContactSound::Dirt,ContactSound::Water,ContactSound::Horror};
+                    auto kind=close ? ContactSound(arm) : materials[beat-6];
+                    emit(Sound::Contact,source+Vec{0,-.84f},int(kind),(beat/2)%4,1,close?0:1);
+                }
+            }
+        } else if(reel=="gates") {
             // Listen from inside the relay. Alternate a full cycle with
             // a reversal under load. Use the same emitted events as play.
             ear.pos={-3,54};ear.yaw=pi; m.insideRoom=true;
@@ -177,7 +195,7 @@ void render(const string &path,const string &reel) {
 }
 }
 int main(int argc,char **argv) try {
-    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|pulses|calls|threshold|contact|gates]");
+    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|pulses|calls|threshold|contact|gates|swings]");
     if(argc==3) render(string(argv[1])+"/"+argv[2]+".wav",argv[2]);
-    else for(auto name:{"compare","steps","pulses","calls","threshold","contact","gates"}) render(string(argv[1])+"/"+name+".wav",name);
+    else for(auto name:{"compare","steps","pulses","calls","threshold","contact","gates","swings"}) render(string(argv[1])+"/"+name+".wav",name);
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

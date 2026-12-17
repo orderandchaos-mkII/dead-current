@@ -1,7 +1,9 @@
 #include "render.hpp"
 #include "gates.hpp"
+#include "exchange-fx.hpp"
 #include "human-pose.hpp"
 #include "undertide-fx.hpp"
+#include "choir-pose.hpp"
 #include "spatter.hpp"
 #include "ferry.hpp"
 #include "encounter-fx.hpp"
@@ -332,14 +334,28 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &p = g.p[id];
     const auto &player = g.a[id];
     Vec q = v.menu ? Vec{0, 76} : player.view();
-    const bool held=!v.menu && g.haunt.holds(id);
+    const bool tideHeld=!v.menu && g.haunt.holds(id);
+    const bool choirHeld=!v.menu && g.choir.holds(id);
+    const bool held=tideHeld || choirHeld;
     if (!v.menu && !held) {
         Vec aim=shooterAngles(g.p[id],g.time);
         v.yaw+=aim.x;
         v.pitch+=aim.z;
     }
     const int heldAge=g.haunt.heldTicks(g.time);
-    if (held) {
+    if (choirHeld) {
+        const auto &c=g.choir;
+        ChoirPose pose(c,g.time,g.bits);
+        const float age=pose.age;
+        const float f=c.stage==Choir::Hold ? Haunting::curve(age/11) : 1-Haunting::curve((age-2)/30);
+        Vec towards=c.pos-q+c.forward()*pose.lead(0)+c.side()*pose.sway;
+        const float high=pose.height(0)+pose.floor-player.eye(g.bits)-.118f;
+        const float shudder=(.006f+.014f*pose.sing)*f;
+        v.yaw+=std::remainder(std::atan2(towards.x,-towards.z)-v.yaw,2*pi)*f+shudder*std::sin(.643f*age);
+        v.pitch+=f*(std::atan2(high,std::max(.27f,towards.len()))-v.pitch)+shudder*std::sin(.491f*age);
+        v.ads=v.flash=v.flare=0;
+    }
+    if (tideHeld) {
         float f=Haunting::curve(heldAge/14.f)*(1-Haunting::curve((heldAge-Haunting::spit-13)/23.f));
         const auto towards=g.haunt.direction();
         v.yaw+=std::remainder(std::atan2(-towards.x,towards.z)-v.yaw,2*pi)*f;
@@ -361,6 +377,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
     int here = shelterRoom(q, g.bits);
     float t = v.time;
+    if (player.swing.frame || p.holstered)v.ads=0;
     float zoom = v.optic && p.kit().zoom() ? v.zoom : 1.32f, focal = 1.47f * (1 + (zoom - 1) * v.ads);
     glUniform1f(u.time, t);
     glUniform1f(u.interior, float(here+1));
@@ -419,7 +436,18 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             float fade = std::min(1.f, (36 - near[i]) / 8);
             ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
         }
-    if (!v.menu && here == 0 && g.time - g.haunt.choirAt < 600) {
+    const auto &cantor=g.choir;
+    if (!v.menu && cantor.present() && dist(q,cantor.pos)<24 &&
+        (shelterRoom(cantor.pos,g.bits)==here || clear(q,cantor.pos,g.bits))) {
+        const ChoirPose pose(cantor,g.time,g.bits);
+        const auto lamp=cantor.pos+cantor.forward()*(pose.lead(0)+.76f);
+        const float fade=1-Haunting::curve((dist(q,cantor.pos)-14)/10);
+        ls[0]=lamp.x;
+        ls[1]=pose.floor+pose.height(0)-.41f-pose.drop;
+        ls[2]=lamp.z;
+        ls[3]=(.37f+.58f*pose.sing)*fade;
+        if(pose.sleep>.12f)ls[3]=-(.32f+.12f*pose.sleep)*fade;
+    } else if (!v.menu && cantor.stage==Choir::Quiet && here == 0 && g.time - g.haunt.choirAt < 600) {
         const auto &room = world(g.bits).rooms[0];
         const Vec choir=Haunting::choir(room);
         ls[0] = choir.x;
@@ -534,26 +562,16 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         encounters.worldObjects();
     }
     drawLoot(g,q,v,focal);
-    // Dark enamel when disconnected. A continuous pair is assigned to
-    // this player, two amber bars signal a pickup that will take a call.
+    // A small glass lens in the physical fitting. Green for a standing
+    // assignment, amber when the player can call for a pickup.
     for (int j=0;j<4;++j) {
-        Vec gate=exits[j];
-        if (dist(q,gate)>81) continue;
+        const auto &gate=exits[j];
+        if (dist(q,gate)>65) continue;
         const bool assigned=p.exits&(1<<j), extra=g.bonuses()&(1<<j);
-        bool urgent=(j==serviceExit(g.bits) && g.conditions.serviceUntil>g.time &&
-                     g.conditions.serviceUntil-g.time<15*60);
-        for (int side:{-1,1}) {
-            float x=gate.x+side*3;
-            Color lamp=assigned ? mint : extra ? gold : rust*.48f;
-            bool on=assigned || (extra && (!urgent || (g.time%48<27)));
-            box(x,3.58f,gate.z,.39f,.54f,.41f,ink);
-            box(x,3.68f,gate.z,.413f,.295f,.427f,lamp,on?1:0);
-            if (on) {
-                box(x,1.15f,gate.z,.286f,assigned?1.72f:.42f,.294f,lamp,1);
-                if (!assigned) box(x,2.45f,gate.z,.286f,.42f,.294f,lamp,1);
-                box(gate.x+side*1.81f,4.08f,gate.z,2.09f,.112f,.365f,lamp,1);
-            }
-        }
+        const bool urgent=j==serviceExit(g.bits) && g.conditions.serviceUntil>g.time &&
+                          g.conditions.serviceUntil-g.time<15*60;
+        const bool on=assigned || (extra && (!urgent || (g.time%48<27)));
+        if (on) box(gate.lampX,gate.lampY-.124f,gate.lampZ,.275f,.224f,.275f,assigned?mint:gold,1);
     }
     for (int k=0;k<2;++k) {
         auto &cab=cabinets[g.bits.district][k];
@@ -565,6 +583,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         box(lens.x,elevation(cab.centre,g.bits)+1.374f,lens.z,g.bits.district?.016f:.414f,
             .092f,g.bits.district?.414f:.016f,active?mint:gold,1);
     }
+    exchangeDetails(*this,g,q);
     const auto watch=g.conditions.watch;
     const Vec check=passages(g.bits)[watch];
     if (dist(q,check)<53) {
@@ -604,10 +623,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                                   {a.pos.x,base+a.jump,a.pos.z}))continue;
             }
             const size_t start=data.size();
-            if (g.haunt.holds(j)) {
+            if (g.choir.holds(j)) {
+                const int age=g.choir.age(g.time);
+                float tilt=g.choir.stage==Choir::Hold ? .28f*Haunting::curve(age/18.f)
+                                                       : .28f+.69f*std::sin(pi*age/Choir::flight);
+                human(a,g.time*tick,q,tilt);
+            } else if (g.haunt.holds(j)) {
                 float tilt=Haunting::curve(heldAge/float(Haunting::draw))*
                            (1-Haunting::curve((heldAge-Haunting::spit)/float(Haunting::flight)));
                 human(a,g.time*tick,q,tilt);
+            } else if(a.faction!=2 && flinches[j].elapsed<.31f) {
+                const auto &f=flinches[j];
+                const float response=std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f;
+                human(a,g.time*tick,q,0,f.kick*response);
             } else actor(a,g.time*tick,q,&g.bits);
             if (a.faction==2 && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
@@ -722,7 +750,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         if (tideAge>144 && tideAge<Haunting::end)
             shadow(g.haunt.shell(tideAge),0,2.28f,2.07f,.73f);
         int elapsed=g.time-g.haunt.choirAt;
-        if(elapsed>=0&&elapsed<600)
+        if(cantor.present() && dist(q,cantor.pos)<47)
+            shadow(cantor.pos,cantor.yaw(),1.32f,1.04f,cantor.alive()?.74f:.34f);
+        else if(cantor.stage==Choir::Quiet && elapsed>=0&&elapsed<600)
             shadow(Haunting::choir(world(g.bits).rooms[0]),0,1.42f,1.1f,.71f);
         flush();
     }
@@ -746,12 +776,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glUniform1i(u.mode, 2);
         glUniform2f(u.lens, 1.28f * height / width, 1.28f);
         if (held) {
-            if (heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge));
+            if (tideHeld && heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge));
         } else {
 #ifdef DC_STILLS
             if(v.quality!=3)
 #endif
-                device(p,v);
+                device(p,v,player.swing);
         }
         flush();
     }

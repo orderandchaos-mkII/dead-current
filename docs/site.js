@@ -240,18 +240,18 @@
   });
 
   const districtInfo=[
-    ['kestrel','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'map'],
+    ['kestrel','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
     ['silt','Tide Chapel beyond the marsh at dusk','Silt Marsh','Dusk  /  19:40',
-     'Reed Ferry used to carry a hundred people across the cut. Now it takes six. The skipper leaves the front bench empty for the people she can hear under the hull.','silt-map']
+     'Reed Ferry used to carry a hundred people across the cut. Now it takes six. The skipper leaves the front bench empty for the people she can hear under the hull.','silt-briefing']
   ];
   tabs('#district-tabs',i=>{
-    const [art,alt,title,time,description,map]=districtInfo[i];
+    const [art,alt,title,time,description,briefing]=districtInfo[i];
     $('#district-image').src='media/stills/'+art+'.webp';
     $('#district-image').alt=alt;
     $('#district-time').textContent=time;
     $('#district-name').textContent=title;
     $('#district-note').textContent=description;
-    $('#map').dataset.shot=map;
+    $('#briefing').dataset.shot=briefing;
   });
 
   let volume=[],page=0;
@@ -404,8 +404,8 @@
     ['extracted','End of raid','The debrief after getting out alive']
   ];
   const shots=gallery.concat([
-    ['street','Kestrel','A blue-lit street beneath neon signs'],['map','Kestrel  /  Raid map','Kestrel route map and extractions'],
-    ['silt-map','Silt Marsh  /  Raid map','Silt Marsh route map and extractions'],
+    ['street','Kestrel','A blue-lit street beneath neon signs'],['briefing','Kestrel  /  Deployment','The Relay 09 diptych and Kestrel contracts'],
+    ['silt-briefing','Silt Marsh  /  Deployment','Tide Chapel above the Silt Marsh contracts'],
     ...encounters.slice(0,4).map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build']),
     ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
@@ -547,7 +547,7 @@
 
   const colours={PROVISIONS:'#ffd84e',MEDICAL:'#38ffb8',TECH:'#47ceff',SALVAGE:'#abb9c5',
     CONTRACTS:'#ff53bd',LIGHTING:'#b8ff59',ARMOUR:'#b18fff',PACKS:'#ff9144',
-    'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e'};
+    'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e',PAPERS:'#fac79e'};
   const groups=Array.from(new Set(items.map(item=>item.group)));
   groups.forEach(g=>$('#category').append(new Option(g,g)));
   function details(item,index) {

@@ -8,11 +8,11 @@ const char *explain(Problem error) {
         "That item does not fit here", "Incompatible modules / check dependencies",
         "Item no longer available", "Put a supply in a pocket or rig slot first",
         "Already full / item kept", "Equip compatible gear first", "Fit a torch to your helmet or active frame",
-        "Fit night vision to a helmet first", "No frame in that slot", "Wait for the reload to finish",
+        "Fit night vision to a helmet first", "No frame in that slot", "Hands busy",
         "Storage limit reached", "Container out of reach", "Insufficient credits",
         "Heavy bleed / trauma kit required", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
-        "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken"
+        "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -161,6 +161,8 @@ Profile::Profile() {
     stash.arrange();
 }
 bool Profile::valid() const {
+    for(int k=permanentItems;k<Count;k++)
+        if(stash[k] || gear.count(Item(k)) || stored.contains(Item(k)) || packed.contains(Item(k)))return false;
     if (raider>=raiderCount || cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
         ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear))
@@ -172,6 +174,12 @@ bool Profile::valid() const {
     return true;
 }
 bool Profile::canIssue(Item k) const {
+    if(scrap(k)) {
+        if(stash[k] || gear.count(k) || stored.contains(k) || packed.contains(k))return false;
+        for(int j=0;j<jobCount;++j)
+            if(enclosure[j]==k && (accepted&(1<<j)))return true;
+        return false;
+    }
     if (k == Kite)
         return gear.wear(Holster)==None && !stash[Kite] && !gear.count(Kite) &&
                !packed.contains(Kite) && !stored.contains(Kite) &&
@@ -204,7 +212,9 @@ bool Game::reachable(int id, int index) const {
 void Game::appearance(int id) {
     auto &player = p[id];
     auto &l = player.gear;
-    if (!l.lamp()) player.torch = 0;
+    if (!isFrame(player.kit().frame)) player.holstered=0;
+    a[id].swing.grip=player.grip();
+    if (!l.lamp() || (player.holstered && l.helmetMod!=Torch)) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
     a[id].look = (l.wear(Head) != None ? 1 : 0) | (l.wear(Body) != None ? 2 : 0) |
                  (l.wear(Backpack) != None ? 4 : 0) | (player.torch ? 8 : 0) | (user[id].raider<<4);
@@ -650,8 +660,6 @@ bool Game::transfer(int id, Command c, bool preview) {
                 const auto &job = jobs[j];
                 if (job.district != bits.district || job.site != b.opened || k != job.item) continue;
                 if (user[id].accepted & (1 << j)) b.found |= 1 << j;
-                if (job.site == 0 && time - haunt.choirAt > 900)
-                    haunt.choirAt = time + 1;
             }
         }
     }

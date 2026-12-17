@@ -11,9 +11,6 @@ void App::triage() {
     ui.rect(0,0,ui.w,78,ink);
     ui.rect(x,76,span,1,steel);
     ui.text(x,22,"FIELD HEALTH",28,white);
-    ui.text(x+226,30,"RAID LIVE",15,orange);
-    int time=std::max(0,(limit-game.time+59)/60);
-    ui.text(x+323,27,to_string(time/60)+":"+(time%60<10?"0":"")+to_string(time%60),19);
     if (button(end-337,17,148,"TAB   FIELD KIT",false,42)) {show(Pack);return;}
     if (button(end-177,17,177,"X   RESUME RAID",true,42)) {show(Raid);return;}
     const float imageWidth=308, rowX=x+332, supplies=end-std::min(358.f,span*.317f);

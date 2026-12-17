@@ -20,7 +20,7 @@ string bytes(const Profile &u) {
 }
 void roundTrip(Profile &u) {
     string before=bytes(u);
-    CHECK(before.substr(0,4)=="DC14");
+    CHECK(before.substr(0,4)=="DC15");
     std::istringstream in(before);
     Profile restored;
     CHECK(readProfile(in,restored) && bytes(restored)==before);

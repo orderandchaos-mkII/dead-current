@@ -44,6 +44,10 @@ static void walk(Game &g, int id, Vec target) {
     for (auto it = route.rbegin(); it != route.rend(); ++it) {
         for (int frame = 0; dist(*it, a.pos) > .095f; frame++) {
             CHECK(frame < 60 && a.hp > 0);
+            // A loud splash can summon the Undertide on the way to a
+            // landing. Take the quiet route through water like a player.
+            const bool wade=ground(*it,g.bits)==Waterway || ground(a.pos,g.bits)==Waterway;
+            if ((a.pose==1)!=wade)CHECK(g.command(id,{Op::Pose,1}));
             Vec delta = *it - a.pos;
             g.input[id] = {std::atan2(delta.x, -delta.z), 0, 0, 1};
             g.step();
@@ -85,7 +89,7 @@ static void snapshot(const Game &g, int id) {
 static void reload(Profile &u) {
     std::ostringstream out(std::ios::binary);
     CHECK(writeProfile(out, u));
-    CHECK(out.str().substr(0, 4) == "DC14");
+    CHECK(out.str().substr(0, 4) == "DC15");
     std::istringstream in(out.str());
     Profile restored;
     CHECK(readProfile(in, restored));

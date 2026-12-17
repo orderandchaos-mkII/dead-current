@@ -34,12 +34,19 @@ array<Cue,programs> catalog() {
         entries[listen+i]={name+"-listen",{"intake","cartilage","tick"},Sound::Scrape,8+i};
         entries[launch+i]={name+"-release",{"air","snap","tail"},Sound::Scrape,12+i};
     }
+    constexpr const char *material[]={"fist","grip","stock","throughborn","masonry","metal","timber","earth","water"};
+    static_assert(std::size(material)==unsigned(ContactSound::Count));
+    for(int i=0;i<3;++i)
+        entries[swipe+i]={string("swipe-")+material[i],{"air","cuff","gear"},Sound::Swipe,i};
+    for(int i=0;i<programs-contact;++i)
+        entries[contact+i]={string("contact-")+material[i],{"attack","weight","texture"},Sound::Contact,i};
     entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
     entries[latch]={"relay-door",{"latch","hinge","frame"},Sound::Door,0};
     entries[fatigue]={"breath",{"inhale","exhale","mask"},Sound::Breath,0};
     entries[stormCloud]={"thunder",{"crack","body","distant"},Sound::Thunder,0};
     entries[search]={"rummage",{"fabric","fastener","contents"},Sound::Clink,1};
     entries[landing]={"hollow-rasp-land",{"weight","claws","shell"},Sound::Scrape,16};
+    entries[sob]={"choir-sob",{"weeping","catch","air"},Sound::Choir,1};
     entries[chorus]={"choir-note",{"throat","breath","overtone"},Sound::Choir,0};
     entries[tide]={"undertide-rise",{"tank","chain","undertow"},Sound::Undertide,0};
     entries[bite]={"undertide-bite",{"jaw","teeth","saliva"},Sound::Undertide,3};
@@ -76,10 +83,12 @@ const Cue &describe(int patch) {
     return entries.at(patch);
 }
 int program(Sound kind,int tone,Floor surface) {
+    if(kind==Sound::Swipe)return swipe+clamp(tone,0,2);
+    if(kind==Sound::Contact)return contact+clamp(tone,0,programs-contact-1);
     if(kind==Sound::Step && surface<=Timber) return clamp(tone,0,gaits-1)*surfaces+int(surface);
     if(kind==Sound::Pulse) return reports+clamp(tone,0,3);
     if(kind==Sound::Scrape) return tone>=4 && tone<=16 ? challenge+tone-4 : claws+clamp(tone,0,forms-1);
-    if(kind==Sound::Choir) return chorus;
+    if(kind==Sound::Choir) return tone==1 ? sob : chorus;
     if(kind==Sound::Undertide) return tide+clamp(tone,0,4);
     if(kind>=Sound::RushTell && kind<=Sound::BileTell) return warnings+int(kind)-int(Sound::RushTell);
     if(kind>=Sound::BreathRasp && kind<=Sound::BreathCanker) return calls+int(kind)-int(Sound::BreathRasp);
@@ -101,6 +110,7 @@ Layers render(int patch,int take) {
     if(patch<calls) return pulse(cue.tone,take);
     if(patch<claws) return hollow((patch-calls)%forms,patch>=warnings,take);
     if(patch==stormCloud) return storm(take);
+    if(patch>=swipe) return texture(cue.kind,cue.tone,take);
     if(patch>=pain) return grunt(patch==fracture,take);
     if(patch>=challenge) return creature(patch,take);
     return texture(cue.kind,cue.tone,take);

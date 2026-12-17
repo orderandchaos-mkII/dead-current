@@ -17,7 +17,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 | Folder under `local/` | Contents |
 | --- | --- |
 | `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
-| `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn and falls |
+| `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn, falls, melee and the Choir |
 | `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
 | `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |
 | `blender/`, `review/` | Authoring renders and comparisons |
@@ -27,9 +27,13 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 ## Start here
 
-[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Map selection](briefing.png) · [Settings](settings.png)
+[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Deployment](briefing.png) · [Silt Marsh](silt-briefing.png) · [Settings](settings.png)
 
 ![Kit for a new runner](loadout.png)
+
+[Exit landmarks](Thresholds.png) · [Clock and extract list](Raid-Clock.png) · [Recovered papers](Papers.png) · [District prints](Print-Room.png)
+
+[Three melee animations](Melee.png) · [Swing and surface comparison](audio/swings.wav) · [The Choir](choir.png)
 
 ## Inventory
 
@@ -37,7 +41,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 [Main stash](ui/fitted-stash.png) · [Field loot](ui/fitted-raid.png) · [Backpack](ui/fitted-bag.png) · [Exchange preview](ui/fitted-exchange.png) · [Lighting comparison](ui/stash-lighting.png) · [Blender and batch guide](../art/icons/README.md)
 
-[All 61 illustrated items](stash-items.png) · [Energy stacks at four sizes](items/ammo-art.png) · [Stash](ui/ammo-stash.png) · [Independent copies](ui/ammo-copies.png) · [Quick-use supplies](ui/ammo-bandages.png)
+[All 70 illustrated items](stash-items.png) · [Energy stacks at four sizes](items/ammo-art.png) · [Stash](ui/ammo-stash.png) · [Independent copies](ui/ammo-copies.png) · [Quick-use supplies](ui/ammo-bandages.png)
 
 | Action | Capture |
 |---|---|
@@ -56,8 +60,8 @@ Start with the [twelve views at deployment](First-Steps.png). Compare the [salt 
 
 The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fourth](field-4.png) and [fifth](field-5.png) contact sheets cover sixty viewpoints across both maps. Each camera position is checked against the district collision geometry before rendering.
 
-- [Kestrel](map.png) · [Spindle Works](factory.png) · [Pines](forest.png) · [Service forecourt](raid/forecourt.png) · [Parts rack](raid/raid-parts-rack.png)
-- [Silt Marsh](silt-map.png) · [Chapel](chapel.png) · [Rose window](raid/raid-rose-window.png) · [Ferry](raid/raid-ferry.png)
+- [Kestrel](briefing.png) · [Spindle Works](factory.png) · [Pines](forest.png) · [Service forecourt](raid/forecourt.png) · [Parts rack](raid/raid-parts-rack.png)
+- [Silt Marsh](silt-briefing.png) · [Chapel](chapel.png) · [Rose window](raid/raid-rose-window.png) · [Ferry](raid/raid-ferry.png)
 - [Blackout](night.png) · [Torch](torch.png) · [Flare](flare.png) · [Rival lamps](rival-lights.png)
 - [Kestrel crossing](routes/kestrel-route.png) · [Marsh crossing](routes/marsh-route.png) · [Radio pickup](routes/marsh-call.png) · [Extraction](routes/kestrel-leaving.png)
 

@@ -69,7 +69,7 @@ inline void fieldStills(App &app,const string &out) {
             v.pitch=app.v.pitch=pitch;
             require(!blocked(from,g.bits),"blocked position");
         };
-        app.show(Map);
+        app.show(Briefing);
         frame(prefix+"route");
         app.show(Raid);
         for (int i=0;i<2;++i) {

@@ -6,7 +6,8 @@ Open one of the three local Blender projects below. Use **File → Save As** bef
 | --- | --- | --- |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 editable objects with named pigments, pipe sockets and loot markers | [Kestrel and Silt Marsh patrol posts](captures/squads/squads.png) |
 | [Characters](art/models/Dead%20Current%20-%20Characters.blend) | Eight fitted outfits, a fitting mannequin, four shared actions, 16 packed illustrations and 24 static comparison meshes | Safehouse → Field Archive → Motion Study |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 61 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
+| [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | Sixteen location pieces for gates, ferry landings, the service lift and district details | [Eight exits](captures/Thresholds.png) |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 70 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
 | [Hollow studies](captures/hollows/pack.png) | Four live creature forms built by [the native renderer](src/apparitions.cpp) | Safehouse → Field Archive → The Hollow → Field Recordings |
 
 For district props and characters, one Blender unit is one metre. The [icon studio](art/icons/README.md) frames each illustration separately and shares a fixed projection across fitted parts. Blender uses +Z up and −Y forward. The game and GLBs use +Y up and +Z forward. Keep the origin fixed when changing an asset. Check colours and silhouettes in the game, where the ink pass, emissive lighting, rain and fog are applied.
@@ -17,10 +18,12 @@ The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimens
 
 | District | Named prop types | Placements including pipe pieces | Full district bake |
 | --- | ---: | ---: | ---: |
-| Kestrel | 126 | 336 | 378,195 triangles in 375 batches |
-| Silt Marsh | 104 | 270 | 361,909 triangles in 365 batches |
+| Kestrel | 126 | 336 | 382,472 triangles in 375 batches |
+| Silt Marsh | 104 | 270 | 366,288 triangles in 365 batches |
 
 The two bakes use 147 distinct library meshes. `shelves`, `pipe-offset`, `pipe-return` and `pipe-riser` are available for future placements. The totals for the full districts also include terrain, foliage and architecture. The [district baker](tools/geometry.cjs) builds walkable structures, doors and collision from map data. The shelf's `relay-shell` is a small closed building. Wall art uses 24 prints from [four illustrated sheets](art/prints/) packed in `assets/prints.bin.gz`.
+
+The [crossing kit](tools/thresholds.py) is a separate Blender library. [Placement](tools/thresholds.cjs) uses the same district coordinates as [the exit volumes](src/game.hpp). The native baker reads [the mesh export](art/models/native/crossings.json.gz). Regenerate both districts after changing it. Blender stays out of the executable.
 
 ### Walls, doors and the floodwall
 

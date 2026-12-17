@@ -25,6 +25,8 @@ float wrapped(Ui &ui,float x,float y,const string &s,float size,float width,Colo
     return y+size+5;
 }
 }
+// Each contact has a memory to offer. Keep a line for a full raid so
+// switching contracts and returning to this screen can't shuffle it away.
 void App::trade() {
     const char *departments[]={"MARA    /    SUPPLIES","VALE    /    EQUIPMENT","ION    /    MODULES + AMMO"};
     float left=52, right=ui.w-52, step=(right-left+8)/3;
@@ -74,18 +76,56 @@ void App::trade() {
     fitText(ui,p+65,449,loc,14,inner-65,mint);
     string objective=string(d.sites[job.site].name)+"   /   "+items[job.item].name;
     fitText(ui,p+65,474,objective,15,inner-65);
-    string next = done ? "Paid in full. A new relay log is available." :
-        ready ? "Held for delivery. Hand it over for payment." :
-        accepted && online && game.bits.district != job.district ? "Connect to a host running this district." :
-        "Recover it here, extract alive and return to "+string(traders[vendor])+".";
-    wrapped(ui,p,509,next,14,inner,gray);
-    if(button(p,561,inner,done?"READ RELAY LOG":ready?"HAND IN    /    "+to_string(job.reward)+" CR":
-             accepted?"VIEW MAP":"ACCEPT CONTRACT",!done,40)) {
+    if (accepted && online && !done && !ready && game.bits.district!=job.district)
+        wrapped(ui,p,509,"Connect to a host running this district.",14,inner,gray);
+    else if(ready && !done)
+        wrapped(ui,p,509,"Held for delivery. Hand it over for payment.",14,inner,gray);
+    else {
+        struct Aside {const char *a,*b;};
+        constexpr Aside memories[][3]={
+            {{"He'd chalk seven dots on the boxes.","Same little circle on the studio floor."},
+             {"I heard him sobbing on the line.","I could hear him breathe behind me."},
+             {"He'd get wax all over his boots.","Never did find out where he prayed."}},
+            {{"Spindle's lift bell went in '89.","We'd wait for the little green glass."},
+             {"That crane still takes a load.","I oiled the jaws last winter."},
+             {"I've seen those holes in the reel.","Two switch boxes, same pattern."}},
+            {{"I rang the booth on my way home.","The damn thing rang back at work."},
+             {"Two rings for a local call.","Three meant somebody patched you in."},
+             {"The night shift used to call ahead.","No sense waiting in the rain."}},
+            {{"Seven stubs in the chapel wax.","I scraped that floor myself."},
+             {"The ferryman kept a red spool.","He wouldn't let it on the boat."},
+             {"I saw my brother's mark in the reeds.","Seven dots on a switch box."}},
+            {{"That bell at Drain Works is dead.","Green glass still lights, some nights."},
+             {"Three rings. Then the line goes dead.","A minute later the mill starts up."},
+             {"A woman called from the mill.","She could hear the ferry phone."}}
+        };
+        static_assert(std::size(memories)==jobCount);
+        const auto &line=memories[contract][user().runs%3];
+        ui.rect(p,508,2,34,mint,.56f);
+        fitText(ui,p+11,506,line.a,14,inner-14,white);
+        fitText(ui,p+11,525,line.b,14,inner-14,gray);
+    }
+    float actionWidth=inner;
+    if(accepted && !ready && !done) {
+        const Item note=enclosure[contract];
+        const float box=std::min(144.f,inner*.47f);
+        actionWidth=inner-box-6;
+        const float rightSide=p+actionWidth+6;
+        if(user().canIssue(note)) {
+            if(button(rightSide,561,box,"GET COPY",false,40))command(Action::Issue,note);
+        } else {
+            ui.rect(rightSide,561,box,40,ink,.73f);
+            ui.icon(note,rightSide+2,563,34,35);
+            fitText(ui,rightSide+40,573,items[note].name,13,box-43,mint);
+        }
+    }
+    if(button(p,561,actionWidth,done?"READ RELAY LOG":ready?"HAND IN    /    "+to_string(job.reward)+" CR":
+             accepted?"DEPLOYMENT":"ACCEPT CONTRACT",!done,40)) {
         if(done) { leaf=relay::openLeaves+contract; show(Relay); }
         else if(ready) command(Action::Deliver,contract,vendor);
         else if(accepted) {
             if(!online) chooseDistrict(job.district);
-            show(Map);
+            show(Briefing);
         } else command(Action::Accept,contract,vendor);
     }
     auto department=[](int i) {

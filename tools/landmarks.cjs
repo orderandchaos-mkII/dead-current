@@ -242,8 +242,10 @@ module.exports=function landmarks({W,silt,batch,box,quad,tri,ring,tint,prop}){
       if(!silt&&i===5){
         screen(x+4.19,1.463,front+.271,6.59,2.48,1,.787)
         screen(x+4.19,1.463,front-.271,6.59,2.48,-1,.481)
-        box(x-6.6,1.4,front+.48,.973,5.56,.83,shadow)
-        box(x-6.6,1.63,front+.93,.724,5.1,.108,rose,1)
+        // Seat the lightbox on the awning. Leave the pavement and the
+        // noticeboard below it clear at player height.
+        box(x-6.6,3.58,front+.48,.973,3.38,.83,shadow)
+        box(x-6.6,3.81,front+.93,.724,2.92,.108,rose,1)
         box(x-4,3.37,front+.41,8.41,.21,1.61,faded)
         box(x-4,3.19,front+1.14,4.11,.15,.174,rose,1)
       }

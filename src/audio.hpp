@@ -29,6 +29,8 @@ struct Mixer {
         int owner = -1;
         Vocal vocal{};
         int performer=-1, fade=0;
+        int receiver=-1;
+        bool chorister=false;
         int rail=-1; // Start sample on the carriage track, or -1 for other voices.
         float reach=0;
         float shadow=0;
@@ -46,6 +48,10 @@ struct Mixer {
     static constexpr int firstStep = int(Sound::LastSound) + 1;
     array<vector<float>, firstStep + int(Timber) + 1> bank;
     vector<float> phoneRing, coatDrop;
+    array<vector<uint8_t>,handset::Count> phoneBank;
+    array<int,3> listening{{-1,-1,-1}};
+    bool readTelephones(const string &path);
+    void handsets(const Actor &ear,int time,int id,WorldState bits,const Exchange &board);
     array<vector<float>, 36> speech;
     array<Vocal,clients> microphone{};
     array<vector<float>,std::size(dialogue::takes)> lines;
@@ -78,13 +84,13 @@ struct Mixer {
         seed = 1664525 * seed + 1013904223;
         return float(seed >> 8) / 8388608 - 1;
     }
-    void play(const vector<float> &sample, Path path, float volume, float speed = 1,
+    Voice *play(const vector<float> &sample, Path path, float volume, float speed = 1,
               int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false,
               const Event *spoken = nullptr, int rail = -1);
     void sound(Event e, const Actor &ear, int id, WorldState bits);
     void impactsFor(const Game &g,const Actor &ear,int id);
-    void districtSounds(const Actor &ear, int time, WorldState bits);
-    void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits);
+    void districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board={});
+    void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={});
     void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover=Cover::Open);
     void mix(float *dst, int frames);
 };

@@ -1087,7 +1087,7 @@ struct Figure {
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1101,7 +1101,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle) {
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = a.look & 8;
     const bool low = a.pose == 1, crawl = a.pose == 2, cautious=a.creeping();
-    const HumanPose pose(a,time,near,struggle);
+    const HumanPose pose(a,time,near,struggle,flinch);
     const Creep &creep=pose.creep;
     const Color coat = climber       ? Color{.34f, .318f, .734f}
                        : keeper      ? Color{.417f, .671f, .527f}
@@ -1553,7 +1553,18 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle) {
     }
 #ifndef DC_BIND_OUTFITS
     const V3 axis = unit(cross(Y, aim)), vertical = cross(aim, axis);
+    if (pose.grip==Grip::Short) {
+        g.block(hand+aim*.033f+vertical*.068f,axis*.042f,vertical*.052f,aim*.131f,teal);
+        g.block(hand+aim*.119f+vertical*.068f,axis*.043f,vertical*.053f,aim*.019f,canvas);
+        g.block(hand-vertical*.027f,axis*.031f,vertical*.094f,aim*.05f,tar);
+        g.patch(hand-aim*.099f+vertical*.068f,axis*.021f,vertical*.014f,mint,1);
+    } else if (pose.grip==Grip::Long) {
     g.wrap(hand + aim * -.166f, hand + aim * .433f, .058f, .044f, 1.28f, tar, near, 3);
+    if(!a.faction) {
+        g.block(hand-aim*.208f,axis*.046f,vertical*.067f,aim*.104f,steel);
+        g.block(hand-aim*.31f,axis*.051f,vertical*.082f,aim*.022f,tar);
+        g.block(hand-aim*.284f,axis*.047f,vertical*.073f,aim*.009f,canvas);
+    }
     g.block(hand + aim * .089f, axis * .06f, vertical * .068f, aim * .164f,
             keeper    ? enamel
             : climber ? canvas
@@ -1577,6 +1588,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle) {
                 g.patch(hand + aim * (.026f * i) + axis * .061f, aim * -.008f, vertical * .048f, tar);
     }
     g.patch(hand + aim * .434f, axis * .028f, vertical * .009f, patrol ? tape : mint, 1);
+    }
 #endif
 
     // A glazed hood or enamel cap for the courier. Patrols use a squat

@@ -43,7 +43,7 @@ void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
                 breakRoll(raidSeed,time,id,zone)<fractureChance(cause,amount);
     if (broken) h.fracture(zone);
     actor.limp=h.gait();
-    if (actor.hp>0 && amount>=5 && !panic && !haunt.holds(id))
+    if (actor.hp>0 && amount>=5 && !panic && !held(id))
         impactVoice(id,zone,amount,broken);
 }
 

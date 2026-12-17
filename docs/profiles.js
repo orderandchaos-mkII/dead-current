@@ -58,7 +58,7 @@ window.DCArchive = {
       'Four forms share the same anatomy. Rasp rushes on long forelegs. Venin carries poison, Halo builds a charge and Canker throws a spray of bile. Each gives a different warning.'],
     choir: ['The Choir','Confirmed  /  Relay 09',
       'Six singers recorded the midnight service. On the master tape the engineer heard a seventh voice telling the others when to breathe.',
-      'Seven masks share a single body. Removing the recording wakes it. The first chord draws nearby Hollows to the relay entrance.'],
+      'The faces look asleep. The first note draws the Hollows in from the street. The second can knock a man down. If the Choir catches him it sings the rest against his cheek.'],
     undertide: ['The Undertide','Confirmed  /  Flood channels',
       'Ferry crews reported long pink feelers on the sounding poles. Behind them they could make out the brass rim of a diver’s faceplate and a cluster of green eyes.',
       'A heavy footfall starts the rings. The shock takes your legs, then it comes over the bank on its hands. One survivor counted six rows of teeth before his lamp went out.'],

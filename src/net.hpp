@@ -68,6 +68,9 @@ struct ControlStream {
 };
 struct Snapshot {
     Haunting haunt{};
+    Choir choir{};
+    Exchange switchboard{};
+    Rite rite{};
     RaidConditions conditions{};
     bool night = false;
     array<Beacon, 12> beacons{};
@@ -123,9 +126,28 @@ struct Prediction {
     Actor actor{};
     Player player{};
     bool valid = false;
+    // Show only the wind-up while the request is in flight. The next
+    // snapshot owns the drive, contact, stamina, sounds and any victim.
+    // Do not put unconfirmed swings in the replayed movement history.
+    uint8_t winding=0;
+    Grip drawing=Grip::Fists;
+    void anticipate(Grip grip) {
+        if(valid && !actor.swing.frame && !winding) {
+            winding=1;
+            drawing=grip;
+        }
+    }
+    Swing viewSwing() const {
+        const auto &s=actor.swing;
+        if(!winding || !valid || drawing!=s.grip)return s;
+        int held=std::min({int(winding),30-int(winding),int(s.rule().strike*.42f)});
+        if(held<=s.frame)return s;
+        return {drawing,uint8_t(held)};
+    }
     void advance(Input in, WorldState bits) {
         if (!valid)
             return;
+        if(winding && ++winding>=30)winding=0;
         pending.push_back({++serial, in});
         if (pending.size() > 32)
             pending.pop_front();
@@ -146,7 +168,8 @@ struct Prediction {
     void reconcile(const Snapshot &s, int id) {
         actor = s.a[id];
         player = s.player;
-        valid = actor.hp > 0 && !s.haunt.holds(id);
+        valid = actor.hp > 0 && !s.haunt.holds(id) && !s.choir.holds(id);
+        if(!valid || actor.swing.grip!=drawing || actor.swing.frame>=viewSwing().frame)winding=0;
         if (!valid) {
             pending.clear();
             elapsed=0;

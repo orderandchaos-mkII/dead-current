@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "item_art.hpp"
+#include "archive.hpp"
 #include <cstdio>
 
 namespace dc {
@@ -415,6 +416,18 @@ void splitEvent(App &app,const SDL_Event &e) {
 }
 } // namespace
 bool App::inventoryEvent(const SDL_Event &e) {
+    if(inv.reading!=None) {
+        // Keep mouse-up and escape inside the folded sheet. A second
+        // click must never transfer a stack through to the grid below.
+        if(e.type==SDL_EVENT_MOUSE_BUTTON_DOWN ||
+           (e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat &&
+            (e.key.scancode==SDL_SCANCODE_ESCAPE || e.key.scancode==SDL_SCANCODE_RETURN))) {
+            inv={};
+            chime();
+        }
+        click=false;
+        return true;
+    }
     if (inv.split.limit) {
         if (splitChanged(*this)) { inv={};notify("Stack changed"); }
         else splitEvent(*this,e);
@@ -570,6 +583,12 @@ bool App::inventoryEvent(const SDL_Event &e) {
         quickMove(k, source, false);
     else if ((mods & SDL_KMOD_ALT) && !defer)
         quickMove(k, source, true);
+    else if(scrap(k) && (right || (left && e.button.clicks>=2))) {
+        inv.reading=k;
+        inv.paperSlot=source;
+        inv.paperSite=alive ? pack().opened : -1;
+        chime();
+    }
     else if (holdsItems(k) && (right || (left && e.button.clicks>=2))) openBag(source);
     else if (right) {
         if (source.place == P::Cell && alive && usable(k))
@@ -687,7 +706,7 @@ void App::hotbar(bool small) {
     InventoryLayout layout(ui.w);
     for (int i = 0; i < 10; i++) {
         Item k = i < 3 ? g.wear(i) : g.quick[i-3];
-        bool active = i == g.active && k != None;
+        bool active = i == g.active && k != None && (!alive || !pack().holstered);
         bool ready = k != None && (i < 3 || g.ready(k) > 0);
         Bounds b = small ? Bounds{ui.w * .5f - step * 5 + 22 + i * step, 642, step-3, 51} : layout.key(i);
         bool hover = !small && b.hit(mx,my);
@@ -711,7 +730,12 @@ void App::inventory() {
     const Bag *bag = store();
     if (bag) scroll = clamp(scroll, 0, storeRows - InventoryLayout::visible);
     else scroll = 0;
-    Slot over = inventorySlot(l);
+    if(inv.reading!=None) {
+        if(itemAt(inv.paperSlot)!=inv.reading ||
+           (alive && externalSlot(inv.paperSlot.place) && inv.paperSite!=pack().opened))inv={};
+        click=false;
+    }
+    Slot over = inv.reading==None ? inventorySlot(l) : Slot{};
     if (splitChanged(*this)) { inv={};notify("Stack changed"); }
     if (inv.split.limit) click=false;
     Slot hovered = inv.split.limit ? Slot{} : owner(over);
@@ -748,9 +772,6 @@ void App::inventory() {
     ui.text(x+63,23,alive ? "FIELD KIT" : "LOADOUT",25);
     if (alive) {
         if (button(x+211,18,115,"X  HEALTH",false,39)) { show(Triage); return; }
-        ui.text(mid+24,31,"RAID LIVE",15,orange);
-        int left = std::max(0,(limit-game.time+59)/60);
-        ui.text(mid+124,30,to_string(left/60)+":"+(left%60<10?"0":"")+to_string(left%60),16,white);
     } else {
         if (button(x+211,19,135,"WORKBENCH",false,38)) show(Bench);
         if (button(x+355,19,108,"TRADERS",false,38)) show(Shop);
@@ -766,9 +787,9 @@ void App::inventory() {
         ui.text(end-186,28,to_string(int(std::ceil(me().hp)))+" HP",17,me().hp<30?orange:mint,1);
     else
         ui.text(end-186,28,to_string(user().cash)+" CR",17,mint,1);
-    if (button(end-163,17,163,alive ? "RESUME RAID" : "SELECT MAP",true,42)) {
+    if (button(end-163,17,163,alive ? "RESUME RAID" : "DEPLOYMENT",true,42)) {
         if (alive) show(Raid);
-        else show(Map);
+        else show(Briefing);
         return;
     }
     ui.rect(x,75,width,1,edge,.78f);
@@ -1260,5 +1281,14 @@ void App::inventory() {
         }
     }
     if (inv.split.limit) drawSplit(*this);
+    if (scrap(inv.reading)) {
+        const float side=std::min(554.f,ui.w-70.f), left=(ui.w-side)*.5f, top=(720-side)*.5f;
+        ui.rect(0,0,ui.w,720,ink,.89f);
+        ui.rect(left-2,top-2,side+4,side+4,ink);
+        ui.text(left,top-31,uppercase(items[inv.reading].name),16,white);
+        ui.text(left+side,top-31,"ESC   /   FOLD",14,mint,1);
+        if(!ui.plate(inv.reading-RelaySlip,folio::paper,left,top,side,side))
+            ui.text(ui.w*.5f,344,"Print unavailable",16,orange,.5f);
+    }
 }
 } // namespace dc

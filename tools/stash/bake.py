@@ -217,7 +217,9 @@ def run(options):
         else:
             info=cat.ITEMS[key]
             area=info['width']*info['height']
-            w=h=116 if area==1 else 132 if area<=3 else 148
+            # 1x1 art remains oversampled against 38–50 px stash cells.
+            # Leave space for all 91 crops and gutters on a single 1k page.
+            w=h=101 if area==1 else 132 if area<=3 else 148
             bounds=None
         try:
             data=studio.raster(sources,view,roll,bounds,w,h,s)

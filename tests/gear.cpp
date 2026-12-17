@@ -425,7 +425,8 @@ static void takeAll() {
     REQUIRE(g.command(0,{Op::All}));
     REQUIRE(b.gear.count(Recording)==1 && b.gear.cargo()==12 && bag[Motor] && bag[Circuit]);
     REQUIRE(!g.command(0,{Op::All}));
-    REQUIRE(g.haunt.choirAt==g.time+1);
+    // A contract pickup is no longer a guaranteed summon.
+    REQUIRE(g.haunt.choirAt<0);
     g.settle(0,true);
     REQUIRE(g.command(0,{Op::Deliver,0,0}));
     REQUIRE(g.user[0].cash==340 && g.user[0].stash[Tape]==11);
@@ -586,6 +587,92 @@ struct Controls {
         REQUIRE(!app.inv.dragging);
     }
 };
+static void papers(){
+    for(int area=0;area<districtCount;area++) {
+        std::bitset<128> seen;
+        for(int seed=1;seed<=30;seed++) {
+            Game g(seed);
+            REQUIRE(g.selectDistrict(area));
+            const auto &sites=world(g.bits).sites;
+            int total=0,found=-1;
+            Item note=None;
+            for(int i=0;i<int(sites.size());++i) {
+                for(int k=RelaySlip;k<=FerrySlip;++k) {
+                    if(!g.loot[i].bag[k])continue;
+                    REQUIRE((k>=ChapelSlip)==bool(area) && g.loot[i].bag[k]==1);
+                    REQUIRE(!sites[i].hidden() && !sites[i].loose() && !sites[i].weapon());
+                    REQUIRE(g.loot[i].bag.validLayout());
+                    const int bit=1<<(k-(area?ChapelSlip:RelaySlip));
+                    REQUIRE(!(total&bit));
+                    total|=bit;
+                    if(i<128)seen.set(i);
+                    if(k==(area?FerrySlip:RailSlip)){found=i;note=Item(k);}
+                }
+            }
+            REQUIRE(total==15 && found>=0);
+            if(seed!=1)continue;
+            g.invocation.remaining=0;
+            REQUIRE(g.command(0,{Op::Deploy}));
+            g.a[0].pos=sites[found];
+            REQUIRE(g.command(0,{Op::Inspect,found}));
+            REQUIRE(!g.visibleBag(0)[note] && !g.command(0,{Op::Take,note}));
+            finishSearch(g);
+            REQUIRE(g.visibleBag(0)[note] && g.command(0,{Op::Take,note}));
+            g.settle(0,true);
+            REQUIRE(g.user[0].stash[note]==1);
+            std::istringstream bytes(save(g.user[0]));
+            Profile u;
+            REQUIRE(readProfile(bytes,u) && u.stash[note]==1);
+        }
+        REQUIRE(seen.count()>4);
+    }
+    App app(1986);
+    auto &u=app.user();
+    auto &g=app.game;
+    for(int k=RelaySlip;k<=FerrySlip;++k)REQUIRE(!u.stash[k] && !u.canIssue(Item(k)));
+    REQUIRE(!g.command(0,{Op::Issue,RailSlip}));
+    for(int i=0;i<jobCount;i++) {
+        const Item slip=enclosure[i];
+        REQUIRE(g.command(0,{Op::Accept,i,jobs[i].vendor}));
+        REQUIRE(u.stash[slip]==1 && !g.command(0,{Op::Issue,slip}));
+    }
+    Controls controls{app};
+    app.show(Pack);
+    InventoryLayout l(app.ui.w);
+    auto read=[&](Bounds b,Item k) {
+        controls.point(b,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+        REQUIRE(app.inv.reading==k && !app.click && app.inv.held==None);
+        controls.key(SDL_SCANCODE_M);
+        REQUIRE(app.inv.reading==k);
+        controls.key(SDL_SCANCODE_ESCAPE);
+        REQUIRE(app.page==Pack && app.inv.reading==None);
+    };
+    auto old=save(u);
+    auto at=u.stash.anchor(RelaySlip);
+    app.scroll=std::max(0,at/storeWidth-2);
+    read(l.storage(at,app.scroll),RelaySlip);
+    REQUIRE(old==save(u));
+    REQUIRE(move(g,RelaySlip,store,autoPack));
+    int n=int(std::find(u.gear.cells.begin(),u.gear.cells.end(),RelaySlip)-u.gear.cells.begin());
+    REQUIRE(n<cellCount);
+    read(l.carried(n),RelaySlip);
+    REQUIRE(!u.canIssue(RelaySlip));
+    REQUIRE(move(g,RelaySlip,cell(n),{Z::StoredBag,0,Pockets::storeKey(Survey)}));
+    app.openBag({Z::Store,Survey});
+    read(l.pocket(0),RelaySlip);
+    REQUIRE(!app.bagTrail.empty() && !u.canIssue(RelaySlip));
+    app.popBag(true);
+    REQUIRE(move(g,RelaySlip,{Z::StoredBag,0,Pockets::storeKey(Survey)},store));
+    REQUIRE(u.stash.take(RelaySlip) && g.command(0,{Op::Issue,RelaySlip}));
+    REQUIRE(!g.command(0,{Op::Sell,RelaySlip}) && !g.command(0,{Op::List,RelaySlip,1}));
+    Game full;
+    auto &profile=full.user[0];
+    profile.stash={};
+    REQUIRE(profile.stash.add(RailSlip,storeSize));
+    REQUIRE(full.command(0,{Op::Accept,0,0}) && profile.canIssue(RelaySlip));
+    REQUIRE(!full.command(0,{Op::Issue,RelaySlip}));
+    REQUIRE(profile.stash.take(RailSlip) && full.command(0,{Op::Issue,RelaySlip}));
+}
 static void inputPath(){
     App app(1986);
     Controls input{app};
@@ -632,10 +719,35 @@ static void inputPath(){
     input.key(SDL_SCANCODE_TAB);
     REQUIRE(app.page==Base);
     input.key(SDL_SCANCODE_RETURN);
-    REQUIRE(!app.alive && app.page==Map);
+    REQUIRE(!app.alive && app.page==Briefing);
+    input.key(SDL_SCANCODE_M);
+    REQUIRE(app.page==Briefing);
     input.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     REQUIRE(app.alive && app.page==Raid && app.pack().kit().frame==Vesper);
+    app.show(Briefing);
+    input.key(SDL_SCANCODE_M);
+    REQUIRE(app.page==Raid && !app.watchHold);
+    input.key(SDL_SCANCODE_O);
+    REQUIRE(app.watchHold==3 && !app.showExits);
+    SDL_Event repeat{};
+    repeat.type=SDL_EVENT_KEY_DOWN;
+    repeat.key.scancode=SDL_SCANCODE_O;
+    repeat.key.repeat=true;
+    app.event(repeat);
+    REQUIRE(!app.showExits);
+    app.update(.12f);
+    input.key(SDL_SCANCODE_O);
+    REQUIRE(app.page==Raid && app.showExits && app.watchHold==5);
+    input.key(SDL_SCANCODE_O);
+    for(int i=0;i<5;i++) app.update(.08f);
+    input.key(SDL_SCANCODE_O);
+    REQUIRE(!app.showExits && app.watchHold==3);
+    input.key(SDL_SCANCODE_TAB);
+    input.key(SDL_SCANCODE_M);
+    input.key(SDL_SCANCODE_O);
+    REQUIRE(app.page==Pack && !app.watchHold && !app.watchTap);
+    input.key(SDL_SCANCODE_TAB);
     input.key(SDL_SCANCODE_1); REQUIRE(app.pack().kit().frame==Kite);
     input.key(SDL_SCANCODE_2); REQUIRE(app.pack().kit().frame==Lumen);
     input.key(SDL_SCANCODE_3); REQUIRE(app.pack().kit().frame==Vesper);
@@ -834,7 +946,8 @@ static void tradingControls() {
 static void conservation(){
     Game g;
     auto &u=g.user[0];
-    for(int i=0;i<Count;i++) u.stash[i]=isStackable(i) ? 4 : 2;
+    // Carry every permanent kind without exceeding the 256-square stash.
+    for(int i=0;i<permanentItems;i++)u.stash[i]=isStackable(i) ? 4 : scrap(i) || isPack(i) ? 1 : 2;
     REQUIRE(u.stash.arrange(true));
     auto totals=[&]{
         Bag counts=u.gear.contents();
@@ -908,7 +1021,7 @@ int main() {
         int n=0;
         for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
                       armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,takeAll,profiles,freshProfile,
-                      inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
+                      papers,inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
             f();
             n++;
         }

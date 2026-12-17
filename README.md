@@ -21,13 +21,13 @@ From the safehouse, open **Relay Log** for the recovered tapes. Five contract re
 ## First raid
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
-2. Choose **Meet Mara** and accept *Dead air*. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
-3. Press **M** to select Kestrel or Silt Marsh. Solo players can switch district with the arrow keys and toggle dusk or blackout with **N**. Choose Kestrel at dusk for Mara’s first job. Press **Enter** on the map to deploy.
-4. Search Relay 09 for the recording. Check **M** for your two assigned exits. Pick one, reach its green lamps and stay in the zone for four seconds before the eight-minute clock runs out. Return to Mara to collect payment.
+2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Right-click it in the stash to unfold it. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
+3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Kestrel at dusk for Mara’s first job. Press **Enter** again to deploy.
+4. Search Relay 09 for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
 An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC14` for raider selection, search experience, fitted frames and the charge type in each copy. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC15` for raider selection, search experience, fitted frames and the charge type in each copy. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
 
 ## Controls
 
@@ -36,10 +36,12 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | WASD, mouse | Move and look |
 | Shift, Space | Sprint and jump |
 | C, Z, Q / E | Crouch, prone, lean left or right |
-| Left / right mouse | Fire, hold to aim |
+| Left / right mouse | Fire or punch, hold to aim when equipped |
 | B, wheel while aiming, − / = | Switch sights, adjust magnification |
 | 1 / 2 / 3 | Holster, sling, back |
 | 4–9, 0 | Use one bound supply. Hover over a pocket or rig supply and press a number to bind it. |
+| Middle click or Y | [Quick melee](MELEE.md) with the active frame or empty hands |
+| J | Holster or draw. Left click also punches when unarmed. |
 | R, Shift + R | Refill the active frame or swap charge type using accessible reserves |
 | L, G | Toggle a mounted light or night vision |
 | F, Tab, X | Interact, inventory, field health |
@@ -48,15 +50,16 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | Ctrl + drag | Choose a quantity with digits, arrows, wheel or slider. Enter confirms. Esc or right-click cancels. |
 | Shift + drag, wheel | Start at half a stack and adjust during the drag |
 | Drag, R | Place or merge, rotate an item |
-| Right-click or double-click a bag | Open it. Esc moves up one layer. |
-| M, H, Esc | Map, controls, back or resume |
-| R at home or on the deployment map | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
+| Right-click or double-click a bag or paper | Open it. Esc folds a paper or moves up one layer. |
+| O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.png) |
+| H, Esc | Controls, back or resume |
+| R at home or on the deployment screen | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
 | Hold T in a raid | [Voice wheel](captures/voice-wheel.png). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
 | V, N in shared raids | Hold to speak, toggle incoming proximity chat |
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
-[All 61 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+[All 70 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
 The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or see [the six profiles](LOOT.md#frame-energy).
 
@@ -72,9 +75,9 @@ Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a h
 
 Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Ten militia split between four posts. One post draws three to five guards and the others one to three each. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together. Guards can fall back, peek out, spread around a position or commit to a rush. A post that has fallen silent can receive a relief patrol on foot. Listen for voices on the approaches.
 
-[All twelve opening views](captures/First-Steps.png) · [Floodwall growths](captures/Floodwall.png) · [Sliding doors](captures/gates.png) · [Door audio](captures/audio/gates.wav) · [Impact study](captures/Impacts.png) · [Raid measurements](RAID-DESIGN.md#pressure-tests)
+[Landmarks at all eight exits](captures/Thresholds.png) · [Recovered sketches](captures/Papers.png) · [Clock study](captures/Raid-Clock.png) · [All twelve opening views](captures/First-Steps.png) · [Floodwall growths](captures/Floodwall.png) · [Sliding doors](captures/gates.png) · [Door audio](captures/audio/gates.wav) · [Impact study](captures/Impacts.png) · [Raid measurements](RAID-DESIGN.md#pressure-tests)
 
-The [Horror guide](captures/horror-guide.png) distinguishes the four Hollow forms from two other Horrors. The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir can wake at the relay, while the Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
+The [Horror guide](captures/horror-guide.png) distinguishes the four Hollow forms from two other Horrors. The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir’s song carries across the district and draws other Horrors. The Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
 
 ## Shared playtest
 
@@ -114,7 +117,7 @@ Use `--high` for the larger scene buffer or `--no-flash` to disable lightning fl
 
 ## Stash artwork
 
-The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) supplies 61 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) and the scripted Blender additions supply 70 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"
@@ -128,6 +131,8 @@ cmake --build build --target dead-current
 - [Feature audit and remaining work](STATUS.md)
 - [Engineering notes, measurements and limits](RESEARCH.md)
 - [Blender projects, mesh checks and prop workflow](MODELS.md)
+- [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.wav)
+- [Environmental puzzles, wayfinding and scares](SECRETS-RESEARCH.md)
 - [Sound bank, stereo comparisons and source layers](art/audio/README.md)
 - [Character voices, private review and recording selections](VOICES.md)
 - [Native rendering gallery](captures/README.md)

@@ -23,11 +23,13 @@ function finish(r){
 module.exports={finish}
 
 const fs=require('node:fs'), zlib=require('node:zlib')
-const templates=JSON.parse(zlib.gunzipSync(fs.readFileSync(__dirname+'/../art/models/native/frontages.json.gz')))
+const kit=name=>JSON.parse(zlib.gunzipSync(fs.readFileSync(__dirname+'/../art/models/native/'+name+'.json.gz')))
+const crossings=kit('crossings')
+const templates={...kit('frontages'),...crossings}
 const required=['guide','motor','brace','visor','vent','relay','spindle','ferry','drain','gauge',
   'vigil','exchange','mast','tower','volt','cold','feeder','rail-lamp',
   'slab-roots','slab-comb','slab-jaw','signal-mast',
-  'stop-09','stop-yard','stop-quay','stop-pine','stop-lift']
+  'stop-09','stop-yard','stop-quay','stop-pine','stop-lift',...Object.keys(crossings)]
 for(const name of required){
   const mesh=templates[name]
   if(!mesh||!mesh.t.length||mesh.t.length>800||mesh.v.some(v=>v.length!==3||
@@ -51,6 +53,7 @@ function relief(tri,name,x,y,z,side=1,w=1,h=w,depth=w,cross=false){
   }
 }
 module.exports.relief=relief
+module.exports.crossings=crossings
 
 function draw({W,silt,tri,box,quad,tint}){
   const tar=[.047,.048,.085],steel=[.17,.225,.269],zinc=[.378,.422,.429],

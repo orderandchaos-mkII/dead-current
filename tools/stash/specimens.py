@@ -147,6 +147,85 @@ def whorl(m):
     return m.done((-.257,-1,.305),.306)
 
 
+def red_reel(m):
+    # A cracked seven-spoke bobbin with one loose knot of red oxide tape.
+    m.disk('pitch',(0,0,.52),.465,.29,Y,28)
+    m.disk('ruby',(0,-.014,.52),.451,.256,Y,32)
+    for i in range(7):
+        a=tau*i/7+.18
+        m.disk('sand',(.283*cos(a),-.159,.52+.283*sin(a)),.104,.035,Y,11)
+        m.disk('pitch',(.283*cos(a),-.186,.52+.283*sin(a)),.083,.033,Y,11)
+        m.disk('blood',(.284*cos(a),-.204,.52+.284*sin(a)),.059,.017,Y,9)
+        m.disk('copper',(.386*cos(a+.44),-.169,.52+.386*sin(a+.44)),.023,.047,Y,6)
+    m.disk('charcoal',(0,-.155,.52),.162,.1,Y,16)
+    m.disk('pink',(0,-.219,.52),.123,.053,Y,13)
+    m.disk('pitch',(0,-.253,.52),.067,.024,Y,6)
+    m.brush('ruby',[(.436,.008,.522),(.46,-.072,.238),(.316,-.128,.053),
+                    (-.223,-.126,.027),(-.447,-.18,.217),(-.552,-.19,.149)],.039)
+    m.brush('pink',[(-.542,-.19,.147),(-.498,-.219,.084),(-.565,-.246,.033)],.021)
+    return m.done((.32,-1,.315),.154)
+
+
+def slip(key):
+    # One folded keepsake per drawing. The same silhouette on the small
+    # cover and large print makes it possible to sort them at a glance.
+    m=Ink(key)
+    seals=('ruby','orange','iceblue','brick','plum','turquoise','jade','cobalt')
+    names=('RelaySlip','SpindleSlip','ColdSlip','RailSlip','ChapelSlip','DrainSlip','DredgeSlip','FerrySlip')
+    n=names.index(key)
+    colour=seals[n]
+    height=1 if n not in (3,7) else .77
+    m.tilted('tan',(.013,.05,.5),(.735,.051,height),.102)
+    m.tilted('sand',(-.041,.006,.501),(.755,.04,height),-.037)
+    m.poly('linen',[(-.39,.495-height/2),(.14,.47-height/2),(.32,.61-height/2),
+                    (.365,.5+height/2),(-.369,.516+height/2)],-.038,.053)
+    m.poly('khaki',[(.14,.47-height/2),(.32,.61-height/2),(.143,.64-height/2)],-.076,.029)
+    m.box(colour,(-.009,-.078,.5+.414*height),(.702,.024,.087),.008)
+    m.box('pitch',(-.194,-.087,.5-.35*height),(.255,.026,.029),.005)
+    m.box('pitch',(-.232,-.087,.5-.26*height),(.181,.026,.025),.005)
+    def pen(*path,paint='pitch',radius=.022):
+        m.brush(paint,[(x,-.101,.506+y*height) for x,y in path],radius)
+    if n==0:
+        pen((-.18,-.184),(-.027,.259),(.095,-.191))
+        pen((-.202,.252),(-.156,.155),(-.169,.073))
+        pen((.116,.118),(.164,.209),(.151,.284))
+    elif n==1:
+        pen((-.288,-.185),(-.294,.083),(-.064,.003),(-.069,.129),(.148,.022),(.184,.287),(.247,.279),(.255,-.165))
+        pen((-.208,-.124),(.124,-.126),paint=colour)
+    elif n==2:
+        for i in range(3):
+            x,y=.224*cos(i*pi/3),.224*sin(i*pi/3)
+            pen((x,y),(-x,-y))
+        m.disk('iceblue',(0,-.113,.51),.067,.038,Y,8)
+    elif n==3:
+        pen((-.199,-.219),(-.056,.208));pen((.176,-.219),(.044,.208))
+        for j in range(3):
+            x=.254-.039*j
+            pen((-x,-.182+j*.173),(x,-.182+j*.173),radius=.018)
+    elif n==4:
+        pen((-.191,-.162),(-.183,.016),(-.019,.193),(.138,.016),(.152,-.162))
+        pen((-.018,.116),(-.018,.31));pen((-.099,.241),(.066,.241))
+        m.disk('ruby',(-.016,-.106,.499),.074,.036,Y,8)
+    elif n==5:
+        for i in range(2):
+            x=-.254+i*.225
+            pen((x,-.131),(x,.128),(x+.083,.209),(x+.193,.205),(x+.201,-.02))
+        pen((-.265,-.146),(-.141,-.127),(.04,-.173),(.21,-.123),paint=colour)
+    elif n==6:
+        pen((-.24,-.137),(-.235,.193),(.228,.21),(.246,.161),(-.213,.124))
+        pen((-.151,.16),(-.131,.294),(.189,.201))
+        pen((.181,.142),(.182,-.089),(.121,-.121),(.097,-.083))
+    else:
+        pen((-.283,.019),(-.166,-.16),(.105,-.161),(.251,.025),(-.283,.019))
+        pen((-.15,.03),(-.084,.179),(.092,.177),(.116,.027))
+        pen((-.088,.185),(-.107,.302),paint=colour)
+    m.disk(colour,(.22,-.121,.5-.249*height),.078,.033,Y,10)
+    m.disk('chalk',(.22,-.142,.5-.249*height),.033,.029,Y,6)
+    if n%2==0:m.tilted('khaki',(-.227,-.108,.5+.464*height),(.226,.041,.094),-.28,.007)
+    return m.done((.18,-1,.213),(.123 if n%2 else -.157))
+
+
 def build(key):
+    if key.endswith('Slip'):return slip(key)
     return {'LumenCinder':cinder,'VesperLace':lace,'KiteWisp':wisp,'SplitJaw':jaw,
-            'GallBladder':gall,'HaloEye':iris,'SumpMucus':mucus,'NerveWhorl':whorl}[key](Ink(key))
+            'GallBladder':gall,'HaloEye':iris,'SumpMucus':mucus,'NerveWhorl':whorl,'RedReel':red_reel}[key](Ink(key))

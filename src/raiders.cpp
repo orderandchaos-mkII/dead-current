@@ -104,11 +104,11 @@ bool App::voiceEvent(const SDL_Event &e) {
         } else return false;
         return true;
     }
-    if(!alive && (page==Base || page==Map) && down && e.key.scancode==SDL_SCANCODE_R) {
+    if(!alive && (page==Base || page==Briefing) && down && e.key.scancode==SDL_SCANCODE_R) {
         show(Roster);
         return true;
     }
-    if(page!=Raid || !focused || !alive || me().hp<=0 || game.haunt.holds(id))return false;
+    if(page!=Raid || !focused || !alive || me().hp<=0 || game.held(id))return false;
     if(!speaking) {
         if(!down || e.key.scancode!=SDL_SCANCODE_T)return false;
         fire=ads=fired=false;

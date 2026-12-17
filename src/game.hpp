@@ -11,7 +11,8 @@
 #include <limits>
 #include <memory>
 #include "gear.hpp"
-#include "report.hpp"
+#include "melee.hpp"
+#include "calls.hpp"
 
 namespace dc {
 namespace dialogue {
@@ -88,7 +89,13 @@ struct RouteSegment : Vec {
     float endX, endZ, r;
     int kind;
 };
-using Exit = Site;
+struct Exit : Vec {
+    float lampX, lampY, lampZ;
+    const char *name;
+    // The usable patch fits between the uprights, even at the palisade.
+    // Skirting the outer wall must not start an extraction.
+    bool contains(Vec p) const {return dist(*this,p)<1.72f;}
+};
 #include "world.inc"
 namespace silt {
 #include "silt.inc"
@@ -378,7 +385,7 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Speak
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee
 };
 struct Command {
     Action op;
@@ -420,7 +427,8 @@ enum class Sound : uint8_t {
     BreathCanker,
     Dialogue,
     Hurt,
-    LastSound = Hurt
+    Swipe, Contact,
+    LastSound = Contact
 };
 struct Event {
     Vec pos;
@@ -455,6 +463,7 @@ struct Actor {
     Bleed wound = Bleed::None; // visible discharge only, health remains authoritative
     bool braced=false; // grounded humanoid taking cover or returning fire
     float duck=0;
+    Swing swing{};
     float crouch() const {return braced?duck:float(pose==1);}
     // A rival skin never changes a player's faction, loadout or hit tests.
     // The two high rival AI pose flags only apply to faction 3.
@@ -528,6 +537,7 @@ HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state);
 struct Flight {
     Strike trail{};
     int target=-1;
+    bool song=false;
     Zone zone=Zone::Auto;
     HeadPart part=HeadPart::Crown;
     float distance=0, loss=0;
@@ -558,7 +568,10 @@ struct Player {
     uint16_t hitTick=0;
     uint8_t impact=0;
     Zone lastZone=Zone::Auto;
-    uint8_t changeLoad=0;
+    uint8_t changeLoad=0, holstered=0;
+    Grip grip() const {
+        return holstered || !isFrame(kit().frame) ? Grip::Fists : kit().frame==Kite ? Grip::Short : Grip::Long;
+    }
     int16_t recovered = 0, kills = 0, opened = -1;
     int8_t spawn = -1, result = 0;
     int completed = 0;
@@ -601,13 +614,13 @@ inline float loud(const Player &p, const Actor &a) {
 inline void movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
     const float mag = std::hypot(float(i.x), float(i.z)), mass = p.load();
-    bool run = !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
+    bool run = !a.swing.frame && !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
     float speed = (run           ? 6.4f
                    : a.pose == 2 ? 1.18f
                    : a.pose == 1 ? 2.15f
                                  : 3.85f) *
                   (1 + p.xp[1] / 24000) * std::max(.67f, 1 - (mass - 5) * .008f) * (i.ads ? .64f : 1);
-    speed *= p.health.pace() * (p.slick ? .62f : 1.f);
+    speed *= (a.swing.frame ? .76f : 1.f) * p.health.pace() * (p.slick ? .62f : 1.f);
     Vec before = a.pos;
     Vec step = (front(a.yaw) * i.z + right(a.yaw) * i.x) * (speed * tick / std::max(1.f, mag));
     const float base = elevation(before, bits);
@@ -631,7 +644,7 @@ inline void movement(Actor &a, Player &p, const Input &i, WorldState bits) {
         a.jump = std::max(0.f, a.jump + p.vy * tick - rise);
     }
     a.rememberMotion(before,p.vy);
-    p.stam = clamp(p.stam + tick * (run && travel > 0                ? -13 - mass * .28f
+    p.stam = clamp(p.stam + tick * (a.swing.frame ? 0 : run && travel > 0                ? -13 - mass * .28f
                                     : a.jump                         ? 0
                                     : std::min(p.food, p.water) < 20 ? 4
                                                                      : 12),
@@ -656,7 +669,7 @@ struct Loot {
     Pockets packs{};
     // Only the host retains discoveries. A replica receives a filtered grid.
     array<std::bitset<storeSize>,clients> known{};
-    std::bitset<storeSize> deposited{};
+    std::bitset<storeSize> deposited{},uncovered{};
     // Opening leaves a physical trace for this raid, even when the search
     // is interrupted or someone later puts something back.
     bool searched = false;
@@ -783,14 +796,145 @@ struct Order {
     uint8_t loss = 0, quantity = 1;
     Kit kit{};
 };
+// A manifestation is never a squad member. Only the visible pose, vital
+// signs and the travelling front are replicated. Keep quarry and routes local.
+struct Choir {
+    enum Stage:uint8_t { Quiet, Waiting, Stare, Rising, Hunt, Gather, Rush, Winded, Swipe, Hold, Toss, Recover, Roam, Appeased, Collapse, Gone };
+    static constexpr int strength=1400, wake=93, reach=25, grip=105, flight=36, respite=204, decay=96;
+    static constexpr int windup=32, charge=46, fatigue=136;
+    static constexpr float arm=2.62f, speed=.388f, radius=22.f, dash=16.8f;
+    Vec pos{},origin{};
+    uint16_t health=0,since=0,waveAt=0,hitAt=0;
+    int16_t bearing=0;
+    Stage stage=Quiet;
+    int8_t captive=-1;
+    uint16_t callAt=0;
+    int8_t solo=0;
+    uint8_t pace=0;
+    // Phase follows travelled distance, so the renderer never has to
+    // integrate footsteps or infer a transition from missing snapshots.
+    uint16_t gait=0, lostAt=0;
+    Stage prior=Quiet;
+    uint8_t priorAge=0;
+    int16_t severed=4;
+    void enter(Stage next,int now) {
+        prior=stage;
+        priorAge=uint8_t(clamp(age(now),0,255));
+        since=uint16_t(now);
+        stage=next;
+    }
+    int age(int now) const {return now-since;}
+    float yaw() const {return bearing*.0001f;}
+    Vec forward() const {return {std::sin(yaw()),std::cos(yaw())};}
+    Vec side() const {return {std::cos(yaw()),-std::sin(yaw())};}
+    bool holds(int id) const {return id>=0 && captive==id;}
+    bool present() const {return stage!=Quiet && stage!=Gone;}
+    bool alive() const {return present() && health && stage!=Collapse && stage!=Appeased;}
+    int mouths() const {return (health+strength/7-1)/(strength/7);}
+    bool singing(int k) const {return 2*std::abs(k)-(k<0)<mouths();}
+    float ring(int now) const {
+        float r=(now-waveAt)*speed;
+        return waveAt && r>=0 && r<=radius ? r : -1;
+    }
+    bool valid(int now,int start) const;
+    bool contact(const Ray &r,WorldState bits,float &closest,int now) const;
+};
+static_assert(sizeof(Choir)==40);
+struct ChoirHunt {
+    int quarry=-1, seen=0, scanAt=0, pathAt=0, singAt=0, swingAt=0;
+    int phrase=0, callAt=0, rushAt=0, wanderAt=0, weepAt=0;
+    int interestUntil=0, pulseAt=0;
+    int door=-1, batterUntil=0;
+    bool visible=false;
+    Vec goal{},aim{},cast{};
+    std::bitset<actors> struck{};
+    vector<Vec> path;
+};
+// Public state describes things that physically change on the map. All
+// unopened draws, item locations, call decks and puzzle answers stay local.
+enum class Trigger : uint8_t { Discovery, Receiver };
+enum class Manifestation : uint8_t { None, Choir };
+struct CurseRule {
+    Trigger trigger;
+    Item item;
+    Manifestation effect;
+    int weight, interval;
+    Item ordinary;
+};
+inline constexpr CurseRule curses[]{
+    {Trigger::Discovery,RedReel,Manifestation::Choir,1,240,Cassette},
+    {Trigger::Receiver,None,Manifestation::Choir,1,0,None}
+};
+struct Invocation {
+    int remaining=0, pending=-1, nextAt=0, signalAt=0, recallAt=0;
+    unsigned signals=0;
+    Item item=None;
+    Manifestation active=Manifestation::None;
+    static int roll(unsigned seed,int district);
+    static const CurseRule *pick(Trigger trigger,unsigned word);
+};
+struct Rite {
+    uint16_t started=0;
+    int8_t owner=-1, station=-1;
+    uint8_t seals=0;
+    static constexpr int tune=150, finish=228;
+    int ticks() const {return station==2 ? finish : tune;}
+};
+// World-facing contacts. The clocks are host ticks, including ringing and
+// the brief period in which a ringing handset can be picked up.
+struct Telephone {
+    Vec pos,facing;
+    float height;
+    int period,first,second;
+    int beat(int time) const {return time<first ? -1 : (time-first)%period;}
+};
+constexpr Telephone exchanges[2][3]{
+    {{{3.44f,-63.53f},{0,1},1.66f,1157,162,218},
+     {{-7,30},{1,0},1.66f,1631,422,477},
+     {{-6.91f,55.99f},{0,-1},1.05f,2039,939,995}},
+    {{{19.47f,-48.47f},{0,-1},1.66f,1231,272,328},
+     {{38.896f,48.13f},{0,1},1.176f,1783,553,609},{}}
+};
+constexpr int telephoneCount(WorldState state){return state.district?2:3;}
+struct Connection {
+    uint16_t began=0, quietUntil=0;
+    int8_t listener=-1;
+    uint8_t recording=0;
+    bool connected() const {return listener>=0;}
+    int end() const {return began+handset::duration(recording);}
+};
+struct Exchange {
+    static constexpr int liftTicks=82*60;
+    array<Connection,3> lines{};
+    uint16_t liftUntil=0,returnAt=0;
+    int8_t callback=-1;
+    uint8_t answered=0;
+    bool live() const {
+        if(liftUntil || callback>=0 || answered)return true;
+        for(auto &line:lines)if(line.connected() || line.quietUntil)return true;
+        return false;
+    }
+    bool ringing(int k,int now,WorldState state) const;
+    bool valid(int now,WorldState state) const;
+    bool platform(Vec p,int time,WorldState state) const;
+    static Vec cage(WorldState state);
+};
+struct CallDeck {
+    array<uint8_t,handset::Count> order{};
+    int cursor=handset::Count;
+    unsigned pass=0;
+    void shuffle(unsigned seed);
+    int next(unsigned seed,WorldState state);
+};
 struct History {
+    Choir choir{};
     int frame = -1;
     WorldState bits = 0;
     array<Actor, actors> pose{};
     array<int, clients> life{};
 };
 // The Undertide is a manifestation, never a member of the local patrol.
-constexpr int tideSource=actors;
+constexpr int tideSource=actors, choirSource=actors+1;
 struct Haunting {
     int choirAt = -9999, breachAt = -9999;
     Vec breach{};
@@ -885,8 +1029,14 @@ struct Game {
     bool night = false;
     array<Beacon, 12> beacons{};
     Haunting haunt{};
+    Choir choir{};
+    ChoirHunt pursuit{};
+    Invocation invocation{};
+    Rite rite{};
+    Exchange switchboard{};
+    CallDeck callDeck{};
     array<int, clients> lastFoot{}, lastApproach{}, seepUntil{};
-    array<array<uint16_t,4>,actors> variations{};
+    array<array<uint16_t,6>,actors> variations{};
     array<Bolt,boltCount> bolts{};
     int time = 0, round = 0, nextOrder = 1;
     WorldState bits = 0;
@@ -983,6 +1133,8 @@ struct Game {
     void advanceWounds(int id);
     void walkNpc(int id,Vec delta);
     void pulse(int id);
+    bool beginMelee(int id);
+    void advanceMelee(int id);
     void think(int id);
     bool sight(int id,int target) const;
     float exposure(int id,int target) const;
@@ -1026,7 +1178,7 @@ struct Game {
     bool deliver(int id,int line,const dialogue::Reading *clip,bool swallowed=false);
     bool exchange(int id,int beat);
     void catchUp(int id);
-    void scream(int id);
+    void scream(int id,bool enclosed=true);
     void heardBy(int id,int who,Noise type,bool fresh);
     void conversation();
     void rummage(int id,float volume);
@@ -1049,6 +1201,24 @@ struct Game {
     void enterScav(int slot,Vec at);
     void lateScavs();
     void scavenge(int id);
+    bool held(int id) const {return haunt.holds(id) || choir.holds(id);}
+    int uncover(int id,int site,int slot);
+    bool invoke(const CurseRule &rule,int id);
+    bool carries(int id,Item item) const;
+    int station(int id) const;
+    bool touch(int id,int site);
+    void relic();
+    void summon(int id,bool phone=false);
+    bool recall(int id);
+    void quietRelics(int id);
+    bool canAnswer(int id,int k) const;
+    bool answer(int id,int k);
+    void phones();
+    void connect(int id,int k,int take);
+    void hangup(int k,bool complete);
+    void updateChoir();
+    void hurtChoir(int id,float amount);
+    void releaseChoir();
     void horrors();
     void undertide(int elapsed);
     void shiftDoor(int i, int source=-1, float volume=1.f);

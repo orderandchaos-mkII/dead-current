@@ -43,8 +43,20 @@ for(const area of [kestrel,world]){
   }
   for(const p of area.props)
     assert(area.walls.some(b=>b.kind==='post'&&inside(p,b)),'lamp missing a post')
-  for(const e of area.exits)for(const side of [-1,1])
-    assert(area.walls.some(b=>b.kind==='post'&&inside({x:e.x+3*side,z:e.z},b)),'gate missing a post')
+  const pads=area.walls.filter(b=>b.kind==='crossing'&&!b.y)
+  for(const e of area.exits){
+    assert(e.lamp.every(Number.isFinite)&&e.lamp[1]>1,'unmounted gate lens')
+    assert(pads.some(b=>inside({x:e.lamp[0],z:e.lamp[2]},b,.08)),'unsupported signal '+e.name)
+    for(const side of [-1,1]){
+      const lateral=p=>(e.cross?p.z-e.z:p.x-e.x)*side
+      assert(pads.some(b=>lateral(b)>1.6&&dist(b,e)<4.5),'unsupported opening '+e.name)
+    }
+    for(let i=-12;i<=12;i++){
+      const p={x:e.x+(e.cross?i*.25:0),z:e.z+(e.cross?0:i*.25)}
+      assert(!solids.some(b=>inside(p,b,.45)),'impassable gate at '+e.name)
+    }
+    assert(pads.every(b=>dist(b,e)>6||ground(b.x,b.z)===0),'unlevel footing at '+e.name)
+  }
   for(const cache of area.caches)if(!cache.fixture){
     for(const a of [-1,1])for(const b of [-1,1])
       assert.equal(ground(cache.x+.49*a,cache.z+.33*b),ground(cache.x,cache.z),'cache on a slope')
@@ -67,6 +79,7 @@ for(const [key,entries] of Object.entries({blocks:walls,trunks:trees,bushes:worl
     assert(Math.abs(values[0]-p.x)<.0001&&Math.abs(values[1]-p.z)<.0001,'stale '+key+'['+i+']')
     if(key==='sites') {assert.equal(values[2],p.kind); assert.equal(values[7],p.pool)}
     if(key==='rooms'||key==='exits')assert.equal(values.at(-1),p.name)
+    if(key==='exits')assert(p.lamp.every((n,k)=>Math.abs(n-values[k+2])<.0001))
   })
 }
 for(const p of spawns){

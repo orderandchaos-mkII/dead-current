@@ -34,7 +34,7 @@ inline void castStills(App &app, const string &folder) {
     shot("roster-small",960);
     press(SDL_SCANCODE_RETURN);
     if(app.page!=Base || app.user().raider!=1)throw std::runtime_error("Cannot set raider");
-    app.show(Map);
+    app.show(Briefing);
     app.deploy();
     app.update(.021f);
     app.message=0;

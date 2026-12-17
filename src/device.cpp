@@ -472,7 +472,61 @@ void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light
     }
 }
 
-void Renderer::device(const Player &p, const View &v) {
+namespace {
+// Keep the elbow below the edge of the view while the wrist travels with
+// the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
+void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size) {
+    auto at=[&](float t){return wrist+(elbow-wrist)*t;};
+    constexpr Color cloth{.084f,.317f,.317f};
+    s.section(wrist,elbow,.055f*size,.104f*size,1,cloth,9,1);
+    for(int i=0;i<4;i++) {
+        float t=.019f+i*.078f,rad=size*(.069f+i*.004f);
+        s.section(at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:lead,9,3);
+    }
+    s.section(at(.326f),at(.348f),size*.085f,size*.086f,1,neon,9,3);
+    s.section(at(.48f),at(.565f),size*.084f,size*.092f,1,cloth*.77f,9,3);
+}
+void fists(Renderer &r,const Swing::Pose &p,const View &v) {
+    Sculpt s{r};
+    constexpr Color leather{.258f,.152f,.152f};
+    for(float d:{-1.f,1.f}) {
+        const float wind=p.prepare,go=p.drive,over=p.follow;
+        const float bob=.009f*std::sin(v.bob+d)+.005f*std::sin(v.time*2.94f+d);
+        V3 palm=d>0 ? V3{.253f+.094f*wind-.208f*go-.14f*over,
+                        -.197f+bob+.042f*wind+.153f*go-.046f*over,
+                         .382f-.088f*wind+.354f*go+.052f*over}
+                    : V3{-.278f-.048f*go+.064f*wind,
+                        -.194f-bob+.067f*wind-.037f*go,
+                         .461f+.022f*wind-.069f*go};
+        const V3 axis=Sculpt::unit({-d*(.37f+.13f*go),.74f-.5f*(d>0?go:0),.85f});
+        const V3 u=Sculpt::unit(Sculpt::cross({0,1,0},axis));
+        const V3 up=Sculpt::cross(axis,u);
+        const float angle=d*(.65f-.51f*go+.21f*wind);
+        V3 x=(u*std::cos(angle)+up*std::sin(angle))*d;
+        V3 y=up*std::cos(angle)-u*std::sin(angle);
+        auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
+        V3 wrist=at(0,-.012f,-.062f);
+        sleeve(s,{d*(.38f+.065f*wind),-.439f,.091f},wrist,.85f);
+        s.section(wrist,at(0,0,.043f),.055f,.063f,.94f,leather,9,3);
+        s.section(at(0,.002f,-.04f),at(0,.002f,.034f),.062f,.071f,.93f,lead,9,3);
+        for(int n=0;n<4;++n) {
+            float f=(n-1.5f)*.0315f;
+            float far=.06f-(n==3?.017f:n==0?.007f:0);
+            V3 top=at(f,.034f,far);
+            V3 pad=at(f,-.012f,far+.012f);
+            s.section(at(f,.034f,-.011f),top,.022f,.021f,1.14f,n==0?brass:slate,7,3);
+            s.section(top,pad,.021f,.019f,1.11f,lead,7,3);
+            s.section(pad,at(f,-.034f,.025f),.019f,.02f,1,leather,7,3);
+            s.section(at(f,.04f,.016f),at(f,.04f,.024f),.022f,.023f,1,n==0?edge:lead,7,3);
+        }
+        s.section(at(-.043f,-.016f,-.014f),at(-.066f,-.029f,.035f),.028f,.023f,1,slate,7,3);
+        s.section(at(-.066f,-.029f,.035f),at(-.007f,-.039f,.053f),.022f,.016f,1,leather,7,3);
+    }
+}
+} // namespace
+void Renderer::device(const Player &p, const View &v,const Swing &motion) {
+    const auto strike=motion.pose();
+    if(p.grip()==Grip::Fists) { fists(*this,strike,v);return; }
     const auto &kit = p.kit();
     if (!isFrame(kit.frame))
         return;
@@ -480,11 +534,33 @@ void Renderer::device(const Player &p, const View &v) {
     const bool scope = v.optic && kit.zoom();
     const float scale = compact ? .77f : 1.f, height = scope ? .128f : .096f;
     const float loose = 1 - v.ads, swing = std::sin(p.reload / (kit.has(Reservoir) ? 2.f : 1.35f) * pi);
-    const float rv = -.108f * loose - .37f * swing, cr = std::cos(rv), sr = std::sin(rv);
+    const float set=strike.prepare,drive=strike.drive,over=strike.follow;
+    const float roll=compact ? -.36f*set+1.06f*drive+.61f*over :
+                               .23f*set-.44f*drive-.43f*over;
+    const float yaw=compact ? .35f*set-.49f*drive-.57f*over :
+                              -.67f*set-1.96f*drive-.53f*over;
+    const float pitch=compact ? -.45f*set-1.32f*drive-.41f*over :
+                                .16f*set-.24f*drive+.19f*over;
+    const float rv = -.108f * loose - .37f * swing + roll, cr = std::cos(rv), sr = std::sin(rv);
+    const float cy=std::cos(yaw),sy=std::sin(yaw),cp=std::cos(pitch),sp=std::sin(pitch);
+    auto rotate=[&](V3 q){
+        const float u=q.x*cr-q.y*sr, w=q.x*sr+q.y*cr;
+        const float z=w*sp+q.z*cp;
+        return V3{u*cy+z*sy,w*cp-q.z*sp,z*cy-u*sy};
+    };
     const float x = loose * ((compact ? .207f : .287f) + .009f * std::sin(v.bob)) + .045f * swing;
     const float y =
         loose * (-.259f + .005f * std::sin(2 * v.bob)) - .127f * swing - height * v.ads + .012f * v.flare;
     const float z = .452f - v.flare * .036f;
+    const V3 anchor=V3{x,y,z}+(compact ?
+        V3{.116f*set-.265f*drive-.205f*over,.151f*set+.186f*drive-.09f*over,
+            -.067f*set+.142f*drive+.06f*over} :
+        V3{-.04f*set-.505f*drive-.19f*over,.102f*set+.17f*drive-.079f*over,
+            .099f*set+.274f*drive+.061f*over});
+    auto project=[&](V3 q) {
+        float run=q.z*scale;
+        return anchor+rotate({q.x*scale,q.y+run*.071f*loose,run})-V3{run*.084f*loose,0,0};
+    };
     size_t start = data.size();
     deviceModel(*this, kit, p.energy(), v.optic, p.torch);
     Sculpt s{*this};
@@ -496,12 +572,8 @@ void Renderer::device(const Player &p, const View &v) {
     }
     // A continuous glove and cuff anchor the prop to the player even when
     // the camera is centred and the full rear instrument panel is visible.
-    constexpr Color leather{.232f, .131f, .121f}, sleeve{.084f, .317f, .317f};
-    V3 wrist{.039f, -.153f, -.055f};
-    s.section(wrist, {.174f, -.267f, -.257f}, .06f, .102f, 1, sleeve, 8);
-    s.section(wrist, {.069f, -.18f, -.101f}, .074f, .077f, 1, lead, 8, 3);
-    s.section({.059f, -.17f, -.085f}, {.065f, -.176f, -.094f}, .078f, .079f, 1, brass, 8);
-    s.section({.083f, -.19f, -.119f}, {.09f, -.196f, -.13f}, .078f, .08f, 1, lead, 8);
+    constexpr Color leather{.232f, .131f, .121f};
+    constexpr V3 wrist{.039f, -.153f, -.055f},left{-.128f, -.126f, .243f};
     V3 palm{.027f, -.104f, -.046f};
     s.section(wrist, palm, .058f, .06f, 1.13f, leather, 8, 1);
     s.section(palm, {.015f, -.055f, -.037f}, .06f, .045f, 1.13f, lead, 8, 2);
@@ -514,14 +586,6 @@ void Renderer::device(const Player &p, const View &v) {
         s.section(knuckle, {-.035f, y - .008f, .069f}, .019f, .02f, .8f, lead, 6, 2);
     }
     if (!compact) {
-        V3 left{-.128f, -.126f, .243f}, elbow{-.4f, -.268f, -.099f};
-        auto at = [&](float t) { return left * (1 - t) + elbow * t; };
-        s.section(left, elbow, .078f, .12f, 1, sleeve, 9);
-        for (int j = 0; j < 4; j++) {
-            float u = j * .092f, w = .086f + j * .004f;
-            s.section(at(u), at(u + .062f), w - .008f, w, 1.03f, j == 2 ? brass : lead, 9, 3);
-        }
-        s.section(at(.404f), at(.432f), .102f, .102f, 1.03f, neon, 9);
         s.section(left, {-.037f, -.096f, .309f}, .072f, .062f, 1.18f, leather, 8, 2);
         s.section({-.125f, -.087f, .26f}, {-.094f, -.023f, .272f}, .038f, .031f, 1, lead, 7, 1);
         s.section({-.094f, -.023f, .272f}, {-.07f, .002f, .287f}, .031f, .019f, 1.2f, leather, 7, 2);
@@ -536,10 +600,17 @@ void Renderer::device(const Player &p, const View &v) {
         auto &a = data[i];
         V3 q = a.p;
         a.paint = q;
-        float run = q.z * scale, up = q.y + run * .071f * loose;
-        a.p = {x + q.x * scale * cr - up * sr - run * .084f * loose, y + q.x * sr * scale + up * cr,
-               z + run};
-        a.n = {a.n.x * cr - a.n.y * sr, a.n.x * sr + a.n.y * cr, a.n.z};
+        a.p=project(q);
+        a.n=rotate(a.n);
     }
+    // Never swap the entire forearm for a single frame. Ease the elbow
+    // away from its rest position as the wrist crosses the camera.
+    const float reach=clamp(set+drive+over,0.f,1.f);
+    auto elbow=[&](V3 rest,V3 extended) {
+        return project(rest)*(1-reach)+extended*reach;
+    };
+    sleeve(s,elbow({.174f,-.267f,-.257f},{.415f,-.507f,.10f}),project(wrist),1);
+    if(!compact)
+        sleeve(s,elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f}),project(left),1.16f);
 }
 } // namespace dc

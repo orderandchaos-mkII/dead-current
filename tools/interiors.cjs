@@ -561,7 +561,7 @@ module.exports = function interiors({W,silt,batch,box,quad,tri,tint,prop,decal})
     },
     'Ferry shed'({A,B,E,L,T,H}) {
       prop('television',...A.p(-.752,.058,-.043),1.215)
-      cableReel(A,.656,.063,.331,1.047,hemp)
+      // The right side of A carries the working phone in dress-marsh.
       bedding(B,0,teal)
       for(let i=-1;i<=1;i++)lifebelt(E,i*2.484,2.134-i*.142,.933)
       droop(T,[-4.818,H-.1,-2.652],[4.612,H-.1,-2.735],1.323,.069,hemp)

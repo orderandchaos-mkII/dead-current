@@ -63,6 +63,7 @@ function kestrel(road,trail,deck,walk){
   // Pump island has separate access from the flood gate and the north bank.
   road(2.12,[42,-11.8],[42,-6],[42,.15])
   trail(1.15,[68,-7],[67.4,-3],[67,.15])
+  trail(1.19,[68,-7],[70.22,-7])
   deck(1.29,[42,.15],[42,11.4],[52,15.8],[52,21.5])
   deck(1.17,[67,.15],[67,9],[58.6,14.3],[52,15.8])
   deck(1.13,[76,9],[67,9],[66,24],[66,36],[56,40.5],[56,34.5])

@@ -59,5 +59,14 @@
   {"id":57,"key":"GallBladder","name":"Venin gall","group":"SPECIMENS","width":1,"height":1,"slot":-1},
   {"id":58,"key":"HaloEye","name":"Halo eye","group":"SPECIMENS","width":1,"height":1,"slot":-1},
   {"id":59,"key":"SumpMucus","name":"Sump mucus","group":"SPECIMENS","width":1,"height":1,"slot":-1},
-  {"id":60,"key":"NerveWhorl","name":"Nerve whorl","group":"SPECIMENS","width":1,"height":1,"slot":-1}
+  {"id":60,"key":"NerveWhorl","name":"Nerve whorl","group":"SPECIMENS","width":1,"height":1,"slot":-1},
+  {"id":61,"key":"RelaySlip","name":"Operator's paper","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":62,"key":"SpindleSlip","name":"Time card","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":63,"key":"ColdSlip","name":"Ward slip","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":64,"key":"RailSlip","name":"Rail stub","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":65,"key":"ChapelSlip","name":"Torn hymnal","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":66,"key":"DrainSlip","name":"Pump log","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":67,"key":"DredgeSlip","name":"Pay envelope","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":68,"key":"FerrySlip","name":"Ferry ticket","group":"PAPERS","width":1,"height":1,"slot":-1},
+  {"id":69,"key":"RedReel","name":"Red reel","group":"CONTRACTS","width":1,"height":1,"slot":-1}
 ]

@@ -35,7 +35,7 @@ void FindArt::read(const string &path,bool comparisons) {
     uint16_t header[4];
     f.bytes(magic,4);
     f.bytes(header,sizeof(header));
-    if (std::memcmp(magic,"DCF1",4) || header[0]!=Count || !header[1] || header[1]>2*findCount ||
+    if (std::memcmp(magic,"DCF1",4) || header[0]!=surfaceItems || !header[1] || header[1]>2*findCount ||
         header[2]!=512 || header[3]!=(comparisons?0:5)) assetError("Invalid loot art header");
     pixels.resize(header[2]*header[2]*3*header[3]);
     if (!pixels.empty()) f.bytes(pixels.data(),int(pixels.size()));
@@ -45,8 +45,8 @@ void FindArt::read(const string &path,bool comparisons) {
         uint16_t h[4];
         f.bytes(h,sizeof(h));
         const int id=h[0],state=h[1];
-        if (id>=findCount || id==Count || state>1 || seen[2*id+state] ||
-            (id<Count && (state || !isSurfaceItem(Item(id)))))
+        if (id>=findCount || id==surfaceItems || state>1 || seen[2*id+state] ||
+            (id<surfaceItems && (state || !isSurfaceItem(Item(id)))))
             assetError("Unknown or repeated loot model");
         seen.set(2*id+state);
         auto &model=models[id][state];
@@ -83,8 +83,8 @@ void FindArt::read(const string &path,bool comparisons) {
         }
     }
     for (int id=0;id<findCount;++id) {
-        const bool container=id>Count;
-        const bool expected=comparisons ? container && id<=Count+5 : container || isSurfaceItem(Item(id));
+        const bool container=id>surfaceItems;
+        const bool expected=comparisons ? container && id<=surfaceItems+5 : container || isSurfaceItem(Item(id));
         if (seen[2*id]!=expected || seen[2*id+1]!=(container && expected))
             assetError("Incomplete loot catalogue");
     }
@@ -125,7 +125,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
         }
         if (loose) {
             auto find=box.find();
-            if (find.units && find.item<Count)
+            if (find.units && find.item<surfaceItems)
                 finds.place(data,find.item,false,distance>3.7f*range,{at.x,s->sy,at.z},s->axis);
             continue;
         }
@@ -136,7 +136,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             if (box.outfit || s || hasBody(i)) continue;
         }
         const float y=s ? s->sy : floorHeight(at,g.bits);
-        const int index=Count+int(kind==Pool::Body ? Pool::Field : kind);
+        const int index=surfaceItems+int(kind==Pool::Body ? Pool::Field : kind);
         const size_t start=data.size();
         finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0);
         if (!s) {

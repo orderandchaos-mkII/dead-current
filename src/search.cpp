@@ -82,6 +82,17 @@ void Game::updateSearch(int id) {
             project(box,id,view);
             return;
         }
+        const int special=uncover(id,n,pos);
+        if (special>=0) {
+            // The new find consumes this search beat, not the ordinary item
+            // underneath it. All other open views keep their own clocks.
+            known.set(special);
+            b.searchUntil=uint16_t(time+searchTicks(b.xp[3]));
+            view.site=n;
+            project(box,id,view);
+            rummage(id,.78f);
+            return;
+        }
         known.set(pos);
         due=false;
         if (box.type!=2 && !box.deposited[pos] && b.xp[3]<user[id].xp[3]+raidSearchCredit)
