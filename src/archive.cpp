@@ -17,7 +17,7 @@ struct Directory {
         auto size = in.tellg();
         array<uint8_t, header> data{};
         if (size < header || !in.seekg(0) || !in.read(reinterpret_cast<char *>(data.data()), data.size()) ||
-            std::memcmp(data.data(), "DCF4", 4))
+            std::memcmp(data.data(), "DCF5", 4))
             return;
         array<uint32_t, slots + 1> offsets{header};
         for (int i = 0; i < slots; ++i) {
@@ -42,9 +42,8 @@ const auto &directory(const string &path) {
 } // namespace
 
 bool available(const string &path, int id, int view) {
-    if (path.empty() || id<0 || id>=count || view<0 || view>paper || (view==paper && id>=papers) ||
-        (view==district && id>=places) ||
-        (view==study && (!id || id>=forms)) || (view==2 && id>=3))
+    if (path.empty() || id<0 || view<0 || view>paper || id>=entries(view) ||
+        ((view==study || view==formHead) && !id) || (view==2 && id>=3))
         return false;
     const auto &offset = directory(path);
     int i = slot(id,view);
@@ -288,7 +287,7 @@ void selectForm(App &app,int form) {
     constexpr int n=int(std::size(recordings));
     form=(form+n)%n;
     if (form==app.archiveForm) return;
-    transport(app);
+    if (hollowReel(app)) transport(app);
     app.archiveForm=form;
     app.archiveDrag=false;
 }
@@ -403,7 +402,7 @@ float deck(App &app,float x,float width,Color accent) {
     }
     return active==1 ? progress : -1.f;
 }
-float recordingPanel(App &app, float x, float width, float left, float frameWidth) {
+void formButtons(App &app,float left,float frameWidth) {
     Ui &ui=app.ui;
     constexpr const char *forms[]={"RASP","VENIN","HALO","CANKER"};
     const float keyWidth=(frameWidth-15)/4;
@@ -411,9 +410,13 @@ float recordingPanel(App &app, float x, float width, float left, float frameWidt
         float at=left+(keyWidth+5)*i;
         if (app.button(at,572,keyWidth,forms[i],false,40)) selectForm(app,i);
     }
+    const Color accent=recordings[app.archiveForm].tint;
+    ui.rect(left+(keyWidth+5)*app.archiveForm,609,keyWidth,3,accent);
+}
+float recordingPanel(App &app, float x, float width) {
+    Ui &ui=app.ui;
     const auto &record=recordings[app.archiveForm];
     const Color accent=record.tint;
-    ui.rect(left+(keyWidth+5)*app.archiveForm,609,keyWidth,3,accent);
     ui.text(x,107,"THE HOLLOW",14,mint);
     ui.text(x+width,107,"TAPE    /    "+serial(app.archiveForm),14,gray,1);
     ui.text(x,139,record.name,37);
@@ -433,14 +436,15 @@ bool archiveEvent(App &app, const SDL_Event &e) {
         return false;
     if (e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_WINDOW_FOCUS_LOST)
         app.archiveDrag = false;
+    if (app.archiveId==hollowFile && e.type==SDL_EVENT_KEY_DOWN &&
+        (e.key.scancode==SDL_SCANCODE_LEFT || e.key.scancode==SDL_SCANCODE_RIGHT)) {
+        if (!e.key.repeat) selectForm(app,app.archiveForm+(e.key.scancode==SDL_SCANCODE_LEFT ? -1 : 1));
+        return true;
+    }
     if (soundStudy(app)) {
         if (e.type==SDL_EVENT_WINDOW_FOCUS_LOST) transport(app);
         if (e.type==SDL_EVENT_KEY_DOWN) {
             auto key=e.key.scancode;
-            if (hollowReel(app) && (key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_RIGHT)) {
-                if (!e.key.repeat) selectForm(app,app.archiveForm+(key==SDL_SCANCODE_LEFT ? -1 : 1));
-                return true;
-            }
             if (key==SDL_SCANCODE_Q || key==SDL_SCANCODE_E) {
                 if (!e.key.repeat) transport(app,key==SDL_SCANCODE_E);
                 return true;
@@ -524,6 +528,8 @@ void App::archive() {
     }
     if (hollowReel(*this))
         ui.text(251,659,"LEFT / RIGHT    Tapes       Q    Presence       E    Warning",14,gray);
+    else if(archiveId==hollowFile)
+        ui.text(251,659,"LEFT / RIGHT    Form       UP / DOWN    File       Space    View",14,gray);
     else if(soundStudy(*this))
         ui.text(251,659,"Arrows   /   Browse      Q   Presence       E   Warning",14,gray);
     else
@@ -585,12 +591,15 @@ void App::archive() {
     float x = printX + printW + 24, w = right - x;
     auto &entry = files[archiveId];
     float warning=-1;
-    if (hollowReel(*this)) warning=recordingPanel(*this,x,w,printX,printW);
+    const bool hollow=archiveId==hollowFile;
+    if(hollow) formButtons(*this,printX,printW);
+    if (hollowReel(*this)) warning=recordingPanel(*this,x,w);
     else {
         bool rumour = !std::strcmp(entry.status, "RUMOUR");
         ui.text(x, 107, entry.status, 14, rumour || archiveId>=folio::preview ? orange : mint);
         ui.text(right, 107, "FILE    /    " + serial(archiveId), 14, gray, 1);
-        ui.text(x, 141, entry.name, std::min(37.f, w / std::max(1.f, ui.measure(entry.name, 1))));
+        const char *name=hollow ? recordings[archiveForm].name : entry.name;
+        ui.text(x, 141, name, std::min(37.f, w / std::max(1.f, ui.measure(name, 1))));
         ui.text(x, 195, entry.role, 16, mint);
         ui.rect(x, 226, w, 1, gray, .34f);
         if(soundStudy(*this)) {
@@ -599,7 +608,7 @@ void App::archive() {
                 break;
             }
             warning=deck(*this,x,w,orange);
-        } else caption(ui, x, 247, std::min(510.f, w), entry.note);
+        } else caption(ui, x, 247, std::min(510.f, w), hollow ? recordings[archiveForm].note : entry.note);
     }
     ui.text(x, 423, "VIEW", 14, mint);
     auto view = [&](int n, float left, float y, float size, const char *name) {
@@ -627,7 +636,7 @@ void App::archive() {
     }
     ui.rect(x, 566, w, 1, gray, .34f);
     ui.text(x, 584, "LOCATION", 13, gray);
-    ui.text(right, 582, hollowReel(*this) ? recordings[archiveForm].place : entry.place, 16, white, 1);
+    ui.text(right, 582, hollow ? recordings[archiveForm].place : entry.place, 16, white, 1);
 
     if (hollowReel(*this) || (archiveView == 2 && motionAvailable(*this, archiveId))) {
         constexpr float top = 91, height = 465;
@@ -688,10 +697,12 @@ void App::archive() {
     }
 
     float ratio = float(folio::width) / folio::height(archiveView);
-    float iw = std::min(printW, 530.f * ratio), ih = iw / ratio;
-    float ix = printX + (printW - iw) * .5f, iy = 350 - ih * .5f;
+    float iw = std::min(printW, (hollow?465.f:530.f) * ratio), ih = iw / ratio;
+    float ix = printX + (printW - iw) * .5f, iy = (hollow?323.5f:350.f) - ih * .5f;
     ui.rect(ix - 1, iy - 1, iw + 2, ih + 2, steel);
-    if (!ui.plate(archiveId, archiveView, ix, iy, iw, ih)) {
+    const bool variant=hollow && archiveForm>0;
+    const int formView=archiveView==1 ? folio::formHead : folio::study;
+    if (!ui.plate(variant?archiveForm:archiveId, variant?formView:archiveView, ix, iy, iw, ih)) {
         ui.rect(ix, iy, iw, ih, paper);
         ui.text(ix + iw * .5f, 343, "Illustration unavailable", 16, gray, .5f);
     }

@@ -457,7 +457,12 @@ dialog video,dialog>img{display:block;max-height:calc(90svh - 130px);object-fit:
 #person .tag{display:block}
 #creature img{aspect-ratio:16/9;object-fit:cover}
 #calls:empty{margin:0}
-#reports button{flex-grow:1}
+#reports{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#reports button{justify-content:flex-start;white-space:normal;text-align:left;padding:5px 9px 5px 5px}
+#reports img{width:38px;height:38px;flex-shrink:0}
+@media(max-width:1160px){#reports{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){#reports{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:405px){#reports img{width:31px;height:31px}#reports button{padding-right:4px;gap:6px}}
 @media(max-width:380px){.filters{gap:6px}.filters select{font-size:11px}.views button{padding:13px 7px}.model-buttons{font-size:10px}.coordinates svg{display:none}}
 @media(max-height:540px){#loot{overflow:auto}.stock{height:auto;min-height:300px}#items,#detail{max-height:250px}}
 

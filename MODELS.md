@@ -13,6 +13,12 @@ Open one of the five Blender projects below. Use **File → Save As** before edi
 
 For district props and characters, one Blender unit is one metre. The [icon studio](art/icons/README.md) frames each illustration separately and shares a fixed projection across fitted parts. Blender uses +Z up and −Y forward. The game and GLBs use +Y up and +Z forward. Keep the origin fixed when changing an asset. Check colours and silhouettes in the game, where the ink pass, emissive lighting, rain and fog are applied.
 
+## Coverage check
+
+Run `python3 -B tools/check-art.py` from the repository root to check the native icon atlas against the rendered plates, the loose loot table and relic exceptions against the near and far meshes, both states of each container, the field archive, its web copy and the model libraries. The check reports individual concept drawings separately. Props that went straight to Blender have no requirement for an inventory icon. A drawing alone cannot pass the pickup check.
+
+The Field Archive groups Rasp, Venin, Halo and Canker under The Hollow. All four now have a separate body and headshot. To rebuild the archive after changing a drawing, compile `tools/folio.cpp` with the command at the top of that file and run `build/folio art assets/folio.bin`. Refresh the browser build before running the coverage check.
+
 ## District props
 
 The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimensions and GLB links for all 151 meshes. One copy of each totals 61,103 triangles. The shelf includes six vehicles, eight workshop machines, a boiler set, domestic and street furniture, electronics, service cabinets and Flood Authority field gear. The [16 pipe modules](art/PIPEWORK.md) have 34 sockets. Twelve furniture meshes have 19 marked support surfaces.

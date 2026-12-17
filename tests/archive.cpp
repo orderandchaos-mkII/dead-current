@@ -25,7 +25,7 @@ struct TempFile {
 // One full body and two alternates. All other slots are deliberately blank.
 void fixture(const string &path) {
     vector<uint8_t> data(folio::header);
-    std::memcpy(data.data(), "DCF4", 4);
+    std::memcpy(data.data(), "DCF5", 4);
     for (int i = 0; i < folio::slots; ++i) {
         int view = folio::group(i);
         if (i % folio::count == 0) {
@@ -57,7 +57,7 @@ void storage(const string &path) {
     CHECK(!folio::read(path, folio::count, 0, rgb));
     CHECK(!folio::available(path, 1, 1));
     TempFile malformed;
-    std::ofstream(malformed.path) << "DCF4";
+    std::ofstream(malformed.path) << "DCF5";
     CHECK(!folio::available(malformed.path, 0, 0));
     TempFile truncated;
     fixture(truncated.path);
@@ -132,6 +132,10 @@ void navigation(const string &path) {
     CHECK(app.archiveId == 9);
     click(150, 145 + 36 * 6);
     CHECK(app.archiveId == 15);
+    key(SDL_SCANCODE_RIGHT);
+    CHECK(app.archiveId==15 && app.archiveView==0 && app.archiveForm==1);
+    key(SDL_SCANCODE_LEFT);
+    CHECK(app.archiveId==15 && app.archiveForm==0);
     // The tape deck is independent of the illustration pack. The fixture
     // intentionally leaves both Hollow pictures blank.
     auto &m=app.audio.mixer;
@@ -325,8 +329,19 @@ int main(int argc, char **argv) {
                 slips.push_back(rgb);
             }
             CHECK(!folio::available(argv[1],folio::papers,folio::paper));
-            for (int id=0;id<=folio::forms;id++)
-                CHECK(folio::read(argv[1],id,folio::study,rgb)==(id>0 && id<folio::forms));
+            for(int view:{folio::study,folio::formHead}) {
+                vector<vector<uint8_t>> prints;
+                CHECK(folio::read(argv[1],15,view==folio::study?0:1,rgb));
+                prints.push_back(rgb);
+                for (int id=0;id<=folio::forms;id++) {
+                    CHECK(folio::read(argv[1],id,view,rgb)==(id>0 && id<folio::forms));
+                    if(rgb.empty())continue;
+                    CHECK(rgb.size()==3*folio::width*folio::height(view));
+                    for(const auto &other:prints)CHECK(other!=rgb);
+                    prints.push_back(rgb);
+                }
+                CHECK(prints.size()==folio::forms);
+            }
             std::cout << "Decoded " << folio::count << " full bodies, " << heads << " headshots and 3 first editions\n";
         }
         std::cout << "Field archive navigation, lookup and corruption checks passed\n";

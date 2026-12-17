@@ -21,6 +21,7 @@ using std::string;
 fs::path source(const fs::path &art, int id, int view) {
     if (view==paper) return art / "scraps" / (id<4 ? "kestrel.png" : "silt-marsh.png");
     if (view==district) return art / "districts" / (id ? "silt-marsh/tide-chapel.png" : "kestrel/relay-09-approach.png");
+    if (view==formHead) return art / "headshots" / (string(formName[id])+".png");
     if (view==study) return art / "horrors" / (string(formName[id])+".png");
     if (view == 2)
         return art / "portraits/traders.png";
@@ -147,13 +148,13 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
     auto temporary = output.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    std::array<uint8_t, header> directory{'D', 'C', 'F', '4'};
+    std::array<uint8_t, header> directory{'D', 'C', 'F', '5'};
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());
     for (int view = 0; view <= paper; ++view) {
         int n = 0;
-        for (int id = 0; id < (view==paper ? papers : view==district ? places : view==study ? forms : count); ++id) {
+        for (int id = 0; id < entries(view); ++id) {
             auto file = source(art, id, view);
-            if (view==study ? id>0 : (view!=2 || id<3)) {
+            if ((view==study || view==formHead) ? id>0 : (view!=2 || id<3)) {
                 if (fs::exists(file)) {
                     Bytes pixels;
                     try {
@@ -168,14 +169,14 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
                         out.write(reinterpret_cast<const char *>(packed.data()), packed.size());
                         ++n;
                     }
-                } else if (!partial && view != 1)
+                } else if (!partial)
                     throw std::runtime_error("Missing " + file.string());
             }
             uint32_t offset = uint32_t(out.tellp());
             for (int byte = 0; byte < 4; ++byte)
                 directory[4 + slot(id,view) * 4 + byte] = uint8_t(offset >> (8 * byte));
         }
-        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : view==2 ? " first editions\n"  : view == study ? " Hollow variants\n" : view==district ? " district prints\n" : " scraps\n");
+        std::cout << n << (view == 0 ? " full bodies\n" : view == 1 ? " headshots\n" : view==2 ? " first editions\n"  : view == study ? " Hollow variants\n" : view==formHead ? " Hollow headshots\n" : view==district ? " district prints\n" : " scraps\n");
     }
     out.seekp(0);
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());

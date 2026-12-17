@@ -381,7 +381,13 @@
       calls.append(button);
     }
   }
-  data.reports.forEach(([name])=>$('#reports').append(node('button',name)));
+  data.reports.forEach(([name],i)=>{
+    const button=node('button',name);
+    const face=picture('heads/'+plates[i]);
+    face.loading='lazy';
+    button.prepend(face);
+    $('#reports').append(button);
+  });
   tabs('#reports',account);
   select('#reports',0);
   account(0);

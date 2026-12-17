@@ -1,5 +1,6 @@
 #pragma once
 #include "stills.hpp"
+#include "archive.hpp"
 
 namespace dc {
 // Advance the ordinary one-shot voice on the silent capture device. Both
@@ -38,6 +39,18 @@ inline void recordingStills(App &app, const string &folder) {
         Sheet frame(w,h);
         frame.take(0,0,w,h);
         frame.save(folder+"recording-"+names[form]);
+        for(int v=0;v<=1;++v) {
+            key(v?SDL_SCANCODE_2:SDL_SCANCODE_1);
+            app.scene.render(app.game,0,app.v,w,h);
+            app.draw();
+            int view=form ? (v?folio::formHead:folio::study) : v;
+            if (app.archiveView!=v || app.archiveForm!=form ||
+                app.ui.plateIndex!=folio::slot(form?form:15,view) || glGetError()!=GL_NO_ERROR)
+                throw std::runtime_error("Missing Hollow illustration");
+            frame.take(0,0,w,h);
+            frame.save(folder+(v?"head-":"body-")+names[form]);
+        }
+        key(SDL_SCANCODE_3);
     }
     key(SDL_SCANCODE_ESCAPE);
 }

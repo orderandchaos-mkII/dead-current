@@ -88,7 +88,10 @@ test('campaign site, characters and equipment',async({page})=>{
     'caller','listener','hart','porter','bell','moth','toll','negative','kiln'];
   await expect(page.locator('#reports button')).toHaveCount(forms.length);
   for(const [i,slug] of forms.entries()) {
-    await page.locator('#reports button').nth(i).click();
+    const form=page.locator('#reports button').nth(i);
+    await form.click();
+    await expect(form.locator('img')).toHaveAttribute('src','media/heads/'+slug+'.webp');
+    await expect.poll(()=>form.locator('img').evaluate(el=>el.complete&&el.naturalWidth)).toBeGreaterThan(200);
     await expect(page.locator('#calls button')).toHaveCount(2);
     await expect(page.locator('#drawing img')).toHaveAttribute('src','media/figures/'+slug+'.webp');
     await expect(page.locator('#creature img')).toHaveAttribute('src','media/stills/'+(i<4?'live'+i:i<6?slug:'live-'+slug)+'.webp');

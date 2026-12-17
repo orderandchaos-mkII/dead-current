@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 2547475,
-    "sha256": "7275da8d9c03ceda7834aedcc51baea1c5dac30c015acc52150593821e140b49"
+    "bytes": 2548426,
+    "sha256": "7acfbc173e0e3df2e3f13bbba8d1a30865cb070a226a176393dd08465023401e"
   },
   {
     "path": "data/type.bin.gz",
@@ -26,8 +26,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 12706784,
-    "sha256": "53b88d9ae2d6485261902ad7c20649cc169db0f248bfa0e6abfeb0a0802ff3ce"
+    "bytes": 13162877,
+    "sha256": "1b7fcd3e6504c0ff875d5561e8c988899f6c5ef14dc16d00e4524e52bfa69621"
   },
   {
     "path": "data/scene.vert",

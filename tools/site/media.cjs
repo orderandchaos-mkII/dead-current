@@ -46,7 +46,6 @@ for(const [key,meta] of Object.entries(index)){
   data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
   webp(source,'items/'+stem,0,93);
 }
-for (const form of ['venin','halo','canker']) webp('art/horrors/'+form+'.png','figures/'+form,768,91);
 // Export only the three player cues for each playable raider. No vendor
 // identifiers, tags, staging paths or other casting metadata on the site.
 const cast=JSON.parse(fs.readFileSync('art/audio/dialogue/cast.json'));
@@ -77,7 +76,8 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
   const find=folder=>'art/'+folder+'/'+stem+'.png';
   const full=preview?'aftershock/figures':['ink-traders','characters','authority','horrors'].find(f=>fs.existsSync(find(f)));
   webp(find(preview?'aftershock/heads':'headshots'),'heads/'+stem,320,88);
-  webp(find(full),'figures/'+stem,640,89);
+  const variant=['venin','halo','canker'].includes(stem);
+  webp(find(full),'figures/'+stem,variant ? 768:640,variant ? 91:89);
   const active=visitors.includes(stem);
   const mesh='art/models/'+(active?'throughborn':'native')+'/'+stem+'-lod0.glb';
   if(active && !fs.existsSync(mesh)) throw Error('Run build/export-figures --throughborn');

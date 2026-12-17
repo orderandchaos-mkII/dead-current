@@ -18,7 +18,7 @@ The native game is the primary build. The optional WebAssembly client uses the s
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes.
+From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
 
 ## First raid
 
