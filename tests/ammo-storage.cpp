@@ -444,7 +444,7 @@ void trading(Item k) {
     seller.cash = buyer.cash = 1000;
     buyer.stash = {};
     int cap = maxStack(k), lot = stockLot(k), cost = sold(k) ? g.lotPrice(k) : 0;
-    if (sold(k)) CHECK(g.command(0, {Op::Buy, k}));
+    if (sold(k)) CHECK(g.command(0, {Op::Buy, k, stockist(k)}));
     else CHECK(seller.stash.add(k, lot));
     CHECK(seller.stash[k] == lot && seller.cash == 1000 - cost);
     CHECK(seller.stash.add(k, cap - lot) && seller.stash.putStack(k, cap - 1, storeSize - 1));

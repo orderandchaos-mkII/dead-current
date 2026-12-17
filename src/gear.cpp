@@ -150,7 +150,7 @@ Profile::Profile() {
     gear.worn[Rig - Head] = Webbing;
     gear.worn[Backpack - Head] = Courier;
     std::copy(gear.quick.begin(), gear.quick.end(), gear.cells.begin());
-    for (Item k : {Flux, Hush, Vesper, Kite, Shell, Weave, Survey, Torch, NightGlass, Liner,
+    for (Item k : {Flux, Hush, Vesper, Kite, Shell, Weave, Survey, Torch, Liner,
                    Bandage, Trauma, Stim, Salts, Glowstick, Flare, Cell, Water, Ration, Patch})
         stash[k]++;
     stash[Bandage] = 3;

@@ -195,6 +195,7 @@ static void limitAndFallback() {
 static void attachments() {
     Game g;
     auto &u=g.user[0];
+    REQUIRE(!u.stash[NightGlass] && u.stash.add(NightGlass));
     REQUIRE(!move(g,NightGlass,store,equip));
     REQUIRE(move(g,Shell,store,equip));
     REQUIRE(move(g,Torch,store,worn(Head)));
@@ -451,6 +452,7 @@ static void profiles() {
     Game g;
     auto &u=g.user[0];
     u.stash[Cable]=2;
+    u.stash[NightGlass]=1;
     u.stash.arrange();
     REQUIRE(move(g,Cable,store,cell(readyCount+1),true));
     REQUIRE(move(g,Cable,store,{Z::Store,140},true));
@@ -495,7 +497,7 @@ static void freshProfile() {
     const auto fresh=save(Profile{});
     REQUIRE(read(file)==fresh && save(p)==fresh);
     REQUIRE(p.cash==200 && !p.runs && !p.accepted && p.stash[Amber]==0);
-    REQUIRE(app.dispatch({Op::Buy,LumenShard}));
+    REQUIRE(app.dispatch({Op::Buy,LumenShard,2}));
     REQUIRE(p.cash==164 && p.stash[LumenShard]==48);
     auto bought=save(p);
     p={};
@@ -1253,6 +1255,37 @@ static void fittedControls() {
     input.click(l.storage(app.store()->anchor(Lumen),0),SDL_KMOD_LALT);
     REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge && !app.store()->slots());
 }
+static void limitedStock() {
+    Game g;
+    auto &u=g.user[0];
+    u.cash=100000;
+    const Profile fresh{};
+    std::array<int,3> shelves{};
+    for(int k=0;k<Count;k++){
+        u.stash={};
+        const int vendor=stockist(k);
+        REQUIRE(vendor>=-1 && vendor<3);
+        if (vendor>=0) shelves[vendor]++;
+        if (specimen(k) || cacheWeight(Item(k))<=4 || (isAmmo(k) && k>KiteSpark)) {
+            REQUIRE(!sold(k) && !fresh.stash[k] && !fresh.gear.count(k));
+        }
+        for(int from=-1;from<=3;from++) {
+            if(from==vendor && sold(k))continue;
+            int before=u.cash;
+            REQUIRE(!g.command(0,{Op::Buy,k,from}) && u.cash==before && !u.stash[k]);
+        }
+        if(!sold(k))continue;
+        const int cost=g.lotPrice(k),cash=u.cash;
+        REQUIRE(g.command(0,{Op::Buy,k,vendor}));
+        REQUIRE(u.stash[k]==stockLot(k) && u.cash==cash-cost);
+    }
+    REQUIRE(shelves[0]==12 && shelves[1]==10 && shelves[2]==13);
+    // Selling an organ to a trader never unlocks it on that counter.
+    u.stash={};
+    REQUIRE(u.stash.add(HaloEye));
+    REQUIRE(g.command(0,{Op::Sell,HaloEye,g.traderOffer(0,HaloEye),{Z::Store,HaloEye},{},0,0,None,0}));
+    REQUIRE(!g.command(0,{Op::Buy,HaloEye,0}) && !u.stash[HaloEye]);
+}
 static void privateOffers() {
     Game g;
     for (int k=0;k<Count;k++) {
@@ -1432,7 +1465,7 @@ int main() {
         int n=0;
         for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
                       armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,chosenLoot,profiles,freshProfile,
-                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,privateOffers,tradingControls,conservation,invalidInput}) {
+                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,limitedStock,privateOffers,tradingControls,conservation,invalidInput}) {
             f();
             n++;
         }

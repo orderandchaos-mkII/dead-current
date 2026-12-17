@@ -497,7 +497,7 @@ bool Game::command(int id, Command c) {
             return false;
         }
         if (!item) return false;
-        if (op == Op::Buy && sold(k)) {
+        if (op == Op::Buy && sold(k) && stockist(k)==c.value) {
             const int cost=lotPrice(k);
             if (u.cash < cost) return fail(Problem::NoCredit);
             if (!u.stash.add(k,stockLot(k))) return fail(Problem::Limit);

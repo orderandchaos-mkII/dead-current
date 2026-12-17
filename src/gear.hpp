@@ -73,9 +73,23 @@ constexpr bool isGear(int k) { return k >= Satchel && k <= Kite; }
 // The rig is a single six-wide strip. Flat salvage and modules can be
 // packed manually. Only supplies and energy go there on quick transfer.
 constexpr bool fitsRig(int k) { return isItem(k) && !isGear(k); }
-// Standard stock is available at Ion. Special charges circulate through
-// Watch finds, sealed cases, buried caches and player listings.
-constexpr bool sold(int k) { return ((isAmmo(k) && k<=KiteSpark) || usable(k) || isModule(k) || isGear(k)) && k != Satchel && k != Kite; }
+// A bid never puts a find on the shelf. New catalogue entries have no
+// retail route until one counter deliberately takes them on.
+constexpr int stockist(int k) {
+    switch(k) {
+    case Water: case Ration: case Patch: case Cell: case Bandage: case Trauma:
+    case Stim: case Salts: case Flare: case Glowstick: case Antiserum: case FlareBulb:
+        return 0;
+    case Courier: case Survey: case Webbing: case Shell: case Visor: case Weave:
+    case Lumen: case Vesper: case FogCapsule: case TanglePad:
+        return 1;
+    case Prism: case Reservoir: case Flux: case Hush: case Surge: case Echo: case Glass:
+    case Torch: case Liner: case EchoLure: case LumenShard: case VesperRibbon: case KiteSpark:
+        return 2;
+    default: return -1;
+    }
+}
+constexpr bool sold(int k) { return stockist(k)>=0; }
 constexpr int cargoSize(Item k) {
     return k == Webbing ? rigCount : k == Satchel ? 6 : k == Courier ? 12 : k == Survey ? 18 : k == Hauler ? maxCargo : 0;
 }

@@ -94,6 +94,7 @@ int main(int argc, char **argv) {
             app.show(Pack);
             auto &stash = app.user().stash;
             stash.add(Hauler,2);
+            stash.add(NightGlass);
             stash.add(Cassette,2);
             stash.add(Cable);
             stash.add(Coil);

@@ -128,16 +128,13 @@ void App::trade() {
             show(Briefing);
         } else command(Action::Accept,contract,vendor);
     }
-    auto department=[](int i) {
-        return i==EchoLure ? 2 : i==TanglePad || i==FogCapsule ? 1 : usable(i) ? 0 : isGear(i) ? 1 : 2;
-    };
     int hover=-1;
     n=0;
-    for(int i=0;i<Count;i++) n+=sold(i) && department(i)==vendor;
+    for(int i=0;i<Count;i++) n+=stockist(i)==vendor;
     const float pitch=std::min(68.f,408.f/((n+1)/2)),height=pitch-5,cy=height*.5f;
     n=0;
     for(int i=0;i<Count;i++) {
-        if(!sold(i) || department(i)!=vendor) continue;
+        if(stockist(i)!=vendor) continue;
         float x=sx+(n%2)*span,y=141+(n/2)*pitch,cellW=span-8;
         n++;
         bool over=mx>=x && mx<x+cellW && my>=y && my<y+height;
@@ -149,7 +146,7 @@ void App::trade() {
         string lot=isAmmo(i) ? "x"+to_string(stockLot(i))+"    /    " : "";
         fitText(ui,x+63,y+cy+3,lot+"Stash   "+to_string(user().stash[i]),13,cellW-159,isAmmo(i)?mint:gray);
         const int price=game.lotPrice(i);
-        if(button(x+cellW-91,y+cy-18,83,to_string(price)+" CR",false,36)) command(Action::Buy,i);
+        if(button(x+cellW-91,y+cy-18,83,to_string(price)+" CR",false,36)) command(Action::Buy,i,vendor);
         if(user().cash<price) ui.rect(x+cellW-91,y+cy+18,83,1,orange);
     }
     ui.rect(sx,554,right-sx,59,ink,.84f);
