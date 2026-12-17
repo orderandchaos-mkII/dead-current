@@ -8,6 +8,8 @@ These stills come from the game’s C++ renderer at fixed camera positions and t
 
 Open `captures/local/turntables/final/index.html` after recording. The left figure makes one turn in a fixed pose while the right figure moves in place. The viewer can repeat a single action at quarter speed. The working movies stay local.
 
+[Preview the promo cards](Cast-Films.jpg) · [Make the three scored films](../tools/reel/turntables/README.md#scored-films)
+
 ## The Throughborn
 
 [Watch the 30-second promo](Dead-Current-Throughborn.mp4) · [English captions](Dead-Current-Throughborn.vtt) · [Channel Seven, music only](audio/Channel-Seven.wav) · [Title art](Throughborn-Title.png) · [Rebuild the cut](../tools/reel/seven/README.md)
@@ -33,6 +35,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 | `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
 | `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn, falls, melee and the Choir |
 | `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
+| `turntables/promos/` | The Horrors, Flood Authority and The Raiders with original synth music. Smaller copies are in `share/` |
 | `turntables/final/` | Offline review player, action timings and one movie per Horror, militia uniform and playable raider |
 | `seven/` | The Throughborn master, 720p copy, intro cards, native camera rolls, score and decoded review frames |
 | `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |

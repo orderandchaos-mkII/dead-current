@@ -6,6 +6,27 @@ The native capture target draws 15 Horrors, three Flood Authority uniforms and f
 
 The [stage](stage.hpp) uses the game's orthographic archive view, materials, procedural construction, skinning and ink treatment. A light mask on the floor and the captions belong to the studio. The [cue sheet](poses.hpp) sets pose controls and holds the actors in place horizontally. Vertical motion, such as a leap, is preserved. Human studies begin with the four unarmed fitted clips, then show live procedural poses with equipment. Encounter triggers, victim animations, injuries to other characters, raid fog and world effects are outside the studies. For combat with sound, see [The Throughborn](../../../captures/Dead-Current-Throughborn.mp4).
 
+## Scored films
+
+[Preview the four cards](../../../captures/Cast-Films.jpg). The three cuts use the full native turns. The four related Hollow forms are separated by other encounters, with Night Operator first and the Choir last. The Authority and Raider cuts each have their own chapter numbering. All three open on an animated cover and end on the Dead Current wordmark over the Kestrel skyline.
+
+| MP4 | Duration | Music | Chapters including titles |
+| --- | ---: | --- | ---: |
+| The-Horrors | 4:42 | The Return Wire | 17 |
+| Flood-Authority | 1:24 | The Blue Line | 5 |
+| The-Raiders | 2:12 | Last Ferry | 7 |
+
+After the full cast has been recorded, run the following from the project root. Use a Python with NumPy, a C++17 compiler, pkg-config, Cairo, libpng and FFmpeg with libx264, AAC, drawtext and ebur128. Set `FFMPEG` to the executable path if needed.
+
+```sh
+python3 tools/reel/turntables/promos.py
+python3 tools/reel/turntables/promos.py --only check
+```
+
+The [film script](promos.py) writes stereo 1080p masters, separate music WAVs, chapter manifests, stills and smaller 720p copies under `captures/local/turntables/promos/`. Use `--only video`, `--only score`, `--only mux` or `--only share` to rebuild a stage. Supply `authority`, `raiders` or `horrors` to select one film. Each film verifies all picture samples, decodes its audio, and checks every chapter time. The 720p copies keep the complete audio track.
+
+The [titles](slates.cpp) print the game's own portraits with the lettering from [The Throughborn](../seven/README.md). The [score](score.py) synthesises all instruments at 48 kHz. At 80 BPM each bar lasts three seconds. The three scores share a short opening and closing motif. Listen for the plate on the snare, the answering notes in the Raiders' lead, and the pitch splitting just before a Horror strikes. The timing of the last effect comes from each character's motion sheet.
+
 ## Render a selection
 
 Run these commands from the repository root. Use the [native build dependencies](../../../README.md) and Blender 5.3 with its video encoder. The capture target needs ANGLE’s EGL, GLESv2 and SwiftShader libraries. On macOS the [capture script](../../capture.sh) detects the Playwright headless shell. On other installations, set `ANGLE_DIR` to the directory containing those libraries and `vk_swiftshader_icd.json`. Blender is used only for encoding and playback checks.

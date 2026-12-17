@@ -2,6 +2,7 @@
 #include "image.hpp"
 #include "display.hpp"
 #include "../lettering.hpp"
+#include <utility>
 
 namespace seven {
 constexpr int order[]{3,2,1,4,7,9,5};
@@ -64,10 +65,11 @@ struct Lettering {
         v=(v-selected->y)/selected->height+.5f;
         return *selected;
     }
-    explicit Lettering(int k):bill(credit(k)){
-        float a=k?design(k).angle:0;
+    explicit Lettering(int k):Lettering(credit(k),k?design(k).letterX:960.f,
+        k?design(k).letterY:540.f,k?design(k).angle:0.f) {}
+    Lettering(Credit title,float x,float y,float a):bill(std::move(title)),cx(x),cy(y) {
+        const int k=bill.id;
         ca=std::cos(a);sa=std::sin(a);
-        if(k){cx=design(k).letterX;cy=design(k).letterY;}
         for(int pass=0;pass<3;++pass) {
             auto *c=cairo_image_surface_create_for_data(pixels.data()+w*h*pass,CAIRO_FORMAT_A8,w,h,w);
             cairo_t *p=cairo_create(c);
