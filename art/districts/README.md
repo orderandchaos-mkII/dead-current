@@ -1,5 +1,9 @@
 # Dead Current · Location studies
 
+Open the [district atlas](../../design/maps/index.html) to place yourself on a street. Select Inside to turn through the door. The 24 [paired views and prompts](street/PROMPTS.md) use the newer road and parcel plans. Use the [overviews](OVERVIEWS.md) for massing and the [approaches](approaches/PROMPTS.md) for crossings and arrivals.
+
+## Early room and colour studies
+
 Original exterior and interior paintings for both districts. These guide the native geometry, colour, ink pass, and light placement. Use the separate [single objects](../prop-studies) for 3D conversion.
 
 - [Kestrel · Relay 09](kestrel/relay-09.png)
