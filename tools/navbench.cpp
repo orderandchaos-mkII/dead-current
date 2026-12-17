@@ -43,6 +43,8 @@ void paths(int area,int count) {
     vector<Vec> path;
     std::printf("%s / prepare graph %.2f ms\n",map.name,build);
     auto usage=nav::stats(g.bits);
+    auto heavy=nav::stats(g.bits,.71f);
+    std::printf("  Heavy / %zu nodes, %zu undirected links, %zu KiB\n",heavy.nodes,heavy.links,heavy.bytes/1024);
     std::printf("  %zu nodes, %zu undirected links, %zu KiB\n",usage.nodes,usage.links,usage.bytes/1024);
     for(int i=0;i<count;i++) {
         // Open map, no danger zones. Include long journeys, short

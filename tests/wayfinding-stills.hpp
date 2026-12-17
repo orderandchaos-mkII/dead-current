@@ -27,7 +27,7 @@ inline void wayfindingStills(App &app,const string &folder,const string &study) 
             auto bounds=InventoryLayout(app.ui.w).storage(pos,app.scroll);
             SDL_Event e{};
             e.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
-            e.button.x=bounds.x+15;e.button.y=bounds.y+12;e.button.button=SDL_BUTTON_RIGHT;
+            e.button.x=bounds.x+15;e.button.y=bounds.y+12;e.button.button=SDL_BUTTON_LEFT;e.button.clicks=2;
             app.event(e);
             if(app.inv.reading!=note)throw std::runtime_error("Cannot unfold the paper");
             shot(title,true,width);
@@ -82,6 +82,27 @@ inline void wayfindingStills(App &app,const string &folder,const string &study) 
                 finishSearch(g);
                 read(note,"scrap-"+std::to_string(index),index==3?960:1280);
                 app.show(Raid);
+            }
+            continue;
+        }
+        if(study=="canopy") {
+            // Match ground cover, the crown silhouette and the gap between
+            // trunks from the same standing height across quality levels.
+            struct Viewpoint {Vec from, to; float height;};
+            constexpr Viewpoint shots[2][4]={
+                {{{-45,-65},{-42.64f,-66.76f},5.8f},{{65,-35},{62.7f,-32.79f},3.4f},
+                 {{-65,5},{-61.94f,8.18f},1.05f},{{35,5},{36.28f,.48f},1.4f}},
+                {{{-65,-60},{-71.68f,-58.19f},3.1f},{{65,-35},{62.7f,-32.79f},2.f},
+                 {{-50,50},{-49.48f,51.51f},1.f},{{20,60},{19.2f,62.35f},1.1f}}
+            };
+            g.night=false;
+            for (int i=0;i<4;i++) {
+                auto p=shots[area][i];
+                aim(p.from,p.to,elevation(p.to,g.bits)+p.height);
+                for(int quality:{0,3}) {
+                    app.v.quality=quality;
+                    shot("canopy-"+std::to_string(i)+"-"+std::to_string(quality));
+                }
             }
             continue;
         }

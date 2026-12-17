@@ -1,10 +1,11 @@
-#include "game.hpp"
+#include "puddles.hpp"
 
 namespace dc {
 void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit, bool landing) {
     if (events.size() >= 128)
         events.erase(events.begin(), events.begin()+32);
-    Event event{pos,volume,kind,int8_t(id),ground(pos,bits),uint8_t(clamp(mass,0.f,255.f)),uint8_t(hit)};
+    const auto surface=kind==Sound::Step?rainfall::surface(pos,bits,time):ground(pos,bits);
+    Event event{pos,volume,kind,int8_t(id),surface,uint8_t(clamp(mass,0.f,255.f)),uint8_t(hit)};
     if (id>=0 && id<actors) {
         const Actor &actor = a[id];
         bool presence = kind>=Sound::BreathRasp && kind<=Sound::BreathCanker;

@@ -45,11 +45,11 @@ inline void choirFilm(App &app,const string &folder) {
         for(int f=0;f<(cut?480:600);++f) {
             if(!cut) {
                 if(f==88 && !g.command(0,{Action::Answer,0}))throw std::runtime_error("Cannot reach receiver");
-                if(f>=343) {
-                    float fraction=Haunting::curve((f-343)/22.f);
+                if(f>=343+Connection::lift) {
+                    float fraction=Haunting::curve((f-343-Connection::lift)/22.f);
                     Vec delta=c.pos-v.pos;
-                    if(f<366)look.yaw=std::atan2(delta.x,-delta.z)*fraction;
-                    look.pitch=-.066f+.147f*fraction+.13f*Haunting::curve((f-395)/15.f);
+                    if(f<366+Connection::lift)look.yaw=std::atan2(delta.x,-delta.z)*fraction;
+                    look.pitch=-.066f+.147f*fraction+.13f*Haunting::curve((f-395-Connection::lift)/15.f);
                 }
             }
             g.step();

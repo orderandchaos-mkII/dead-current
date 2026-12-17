@@ -43,8 +43,9 @@ const marsh=[
 function plan(world,silt,{art}){
   for(const [i,[x,z,dx,dz]] of (silt?marsh:freight).entries()){
     const fixture=i%2?'silt-grate':'service-cover'
-    world.caches.push({x,z,kind:'Dead drop',fixture,sx:x,sy:0,sz:z,axis:0})
-    art(x,z,1.08,({terrain,prop,tri})=>{
+    const cover={x,z,kind:'Dead drop',fixture,sx:x,sy:0,sz:z,axis:0}
+    world.caches.push(cover)
+    art(x,z,1.08,({terrain,prop,tri,vertexCount})=>{
       const {height}=terrain
       // Fit a rigid tangent plane to the local verge. The skirt disappears
       // below the soil without levelling a whole two-metre terrain cell.
@@ -60,8 +61,11 @@ function plan(world,silt,{art}){
         return [x+a,base+b,z+c]
       }
       const angle=Math.atan2(dx,dz)
+      // Preserve just this span of the baked mesh for centre-screen picking.
+      cover.first=vertexCount()
       require('./prop-kit.cjs').place((a,b,c,col,n,k)=>tri(at(a),at(b),at(c),col,tilt(n),k),
         fixture,0,0,0,1,angle+.18)
+      cover.vertices=vertexCount()-cover.first
       prop('courier-knot',x+dx,height(x+dx,z+dz)-.057,z+dz,1,angle+Math.PI/2)
     },1)
   }

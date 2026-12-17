@@ -72,6 +72,21 @@ void test(Grip grip,float gap,bool connects) {
     CHECK(victim.hp>0 && std::abs(100-victim.hp-report.total())<.001f);
     CHECK(g.command(0,{Op::Melee}));
 }
+void swingPoses() {
+    // The rehearsal uses the real human pose with the original uniform.
+    // A faction-only grip gate used to leave seven outfits motionless.
+    for(int uniform=0;uniform<8;++uniform) {
+        Actor a{};
+        a.faction=!uniform?0:uniform<=3?1:scavFaction;
+        a.look=uint8_t((uniform<=3?std::max(0,uniform-1):uniform-4)<<4);
+        const HumanPose rest(a,0,true);
+        a.swing.frame=uint8_t(a.swing.rule().strike);
+        const HumanPose hit(a,0,true),held(a,0,true,1);
+        CHECK(hit.melee.drive>.99f && held.melee.drive==0);
+        CHECK(hit.hand.z>rest.hand.z+.26f && hit.aim.z<0);
+        CHECK(hit.neck.z>rest.neck.z+.1f);
+    }
+}
 void moves() {
     Game g(1986);
     set(g,Grip::Long);
@@ -322,7 +337,7 @@ int main() {
             test(Grip(i),r.reach+.14f,true);
             test(Grip(i),r.reach+.21f,false);
         }
-        moves();gates();hit();controls();crossing();windup();surfaces();audio();
+        swingPoses();moves();gates();hit();controls();crossing();windup();surfaces();audio();
         std::cout<<"Melee distance, grip, contact, timing, doors, damage, audio, controls and replication passed\n";
     } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}
 }

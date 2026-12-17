@@ -20,33 +20,36 @@ void Renderer::touchFallen(const Strike &s,WorldState bits) {
         const Vec offset=f.origin-s.from;
         const float t=clamp((offset.x*d.x+offset.z*d.z)/length,0.f,1.f);
         if(dist(s.from+d*t,f.origin)>4.3f) continue;
-        const int i=f.beast?f.beast->touched(s,nearest):f.pose.touched(s,nearest);
+        const int i=f.visitor?f.visitor->touched(s,nearest):f.beast?f.beast->touched(s,nearest):f.pose.touched(s,nearest);
         if(i>=0) { joint=i;hit=&f; }
     }
     if(!hit) return;
     auto &f=*hit;
     f.lastImpact=s.frame;
+    f.rest.clear();
     const float rise=s.h-s.y+4*s.lift*(1-2*nearest);
     const Vec pos=s.from+d*nearest;
     const float scale=s.strength*(.71f/32)/std::max(.001f,std::hypot(d.len(),rise));
     Ragdoll::Point v{d.x*scale,std::min(0.f,rise*scale),d.z*scale};
     // Fade outward impulses with the distance of the torso from its
     // searchable bag. Inward contacts can still fold a limb back.
-    const auto center=f.beast?f.beast->frame().center:f.pose.center();
+    const auto center=f.visitor?f.visitor->center():f.beast?f.beast->frame().center:f.pose.center();
     const Vec drift=Vec{center.x,center.z}-f.origin;
     if(drift.x*v.x+drift.z*v.z>0) v=v*clamp((1.69f-drift.len())*1.8f,0.f,1.f);
     if(std::abs(v.x)+std::abs(v.y)+std::abs(v.z)>.025f) {
-        if(f.beast) f.beast->jolt(joint,v);
+        if(f.visitor) f.visitor->jolt(joint,v);
+        else if(f.beast) f.beast->jolt(joint,v);
         else f.pose.jolt(joint,v);
     }
     marks.blood({pos.x,s.height(nearest)-elevation(pos,bits),pos.z},d,false,bits,s.seed,
-                f.beast?1+f.beast->variant():0);
+                f.beast?1+f.beast->variant():f.visitor?1+int(dc::hollow(f.visitor->animal)):0);
 }
 void Renderer::updateEffects(const Game &g, float dt, int id) {
     if (fxRound != g.round || fxArea != g.bits.district || g.time < fxTick) {
         fallen = {};
         marks.reset();
         flinches={};
+        wakes={};
         fxRound=g.round;
         fxArea=g.bits.district;
     }
@@ -55,7 +58,12 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     // The contact event gives the same visual beat to a witness and the
     // attacker. The cosmetic bend cannot displace the actor or its hit test.
     for(auto &f:flinches)f.elapsed+=dt;
+    for(auto &w:wakes)w.elapsed+=dt;
     for(const auto &e:g.events) {
+        if(e.kind==Sound::Step && e.floor==Waterway && dist(e.pos,g.a[id].pos)<15) {
+            auto &w=*std::max_element(wakes.begin(),wakes.end(),[](auto &a,auto &b){return a.elapsed<b.elapsed;});
+            w={e.pos,0,clamp(e.volume,.16f,1.55f),ground(e.pos,g.bits)==Waterway};
+        }
         if(e.kind!=Sound::Contact || !e.hit || !e.mass || e.mass>actors ||
            e.who<0 || e.who>=clients || e.tone>uint8_t(ContactSound::Stock))continue;
         const int target=e.mass-1;
@@ -80,7 +88,13 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
             f={};
             continue;
         }
-        if (f.beast) f.beast->advance(dt,g.bits);
+        if (f.visitor) {
+            f.visitor->advance(dt,g.bits);
+            // A closing door can wake a body and let it settle again
+            // while it is outside the view frustum.
+            if(!f.visitor->asleep())f.rest.clear();
+        }
+        else if (f.beast) f.beast->advance(dt,g.bits);
         else f.pose.advance(dt,g.bits);
     }
     auto start = [&](int index,const Actor &a,Vec direction,unsigned seed,int when,bool old,int actor,FallImpulse impulse) {
@@ -110,7 +124,11 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
                 for (int i=0; i<56 && !body.asleep(); ++i) body.advance(.1f,g.bits);
             } else body.advance(std::max(tick,dt),g.bits);
         };
-        if (a.faction == 2) {
+        if(a.named()) {
+            f.visitor=std::make_shared<VisitorFall>();f.bits=g.bits;
+            f.visitor->start(*this,a,direction,seed,g.bits,std::max(0,when)*tick,impulse);
+            simulate(*f.visitor);
+        } else if (a.faction == 2) {
             f.beast=std::make_shared<HollowRagdoll>();
             f.beast->start(a,direction,seed,g.bits,old ? float(seed % 360)*tick : when*tick,impulse);
             simulate(*f.beast);
@@ -164,14 +182,45 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     a.pose=2;
     a.faction=kind>=9 ? 2 : kind<=4 ? scavFaction : kind==5 ? 0 : 1;
     a.look=uint8_t((kind>=9 ? kind-9 : kind<=4 ? kind-1 : kind>=6 ? kind-6 : 0)<<4);
+    if(kind>=13 && kind<13+visitorCount)a.look=uint8_t(8|((kind-13)<<4));
     start(nearest,a,{},unsigned(nearest+345),-1,true,-1,{});
 }
 
+void Renderer::waterSteps(WorldState bits) {
+    // Share the shadow batch. Fade by event age, independent of host ticks.
+    for(const auto &w:wakes) {
+        const float t=w.elapsed/.68f;
+        if(t>=1)continue;
+        const float r=.38f+w.volume*.38f, opacity=(.26f+.51f*w.volume)*(1-t);
+        for(auto uv:{Vec{-1,-1},Vec{1,-1},Vec{1,1},Vec{1,1},Vec{-1,1},Vec{-1,-1}}) {
+            Vec p=w.at+uv*r;
+            data.push_back({{p.x,elevation(p,bits)+.023f,p.z},{.57f,.83f,1.f},
+                            {uv.x,uv.z,opacity},17,{.12f+.77f*(1-(1-t)*(1-t)),float(w.flood),0}});
+        }
+    }
+}
+
 void Renderer::drawFallen(Vec q) {
-    for (const auto &f : fallen) {
+    for (auto &f : fallen) {
         if (f.index == -2 || dist(f.origin,q)>43) continue;
-        if (f.beast) f.beast->draw(*this,q);
+        const size_t start=data.size();
+        if(f.visitor) {
+            // Once the articulated cage has settled, its terrain-conforming
+            // mesh is immutable until a projectile moves it or LOD changes.
+            bool near=dist(f.origin,q)<15;
+            if(!f.rest.empty() && near==f.detailed && f.visitor->asleep())
+                data.insert(data.end(),f.rest.begin(),f.rest.end());
+            else {
+                visitor(f.visitor->animal,f.visitor->seconds,q,f.visitor.get(),f.bits,&f.bags);
+                if(f.visitor->asleep()) {
+                    f.detailed=near;
+                    f.rest.assign(data.begin()+start,data.end());
+                } else f.rest.clear();
+            }
+        }
+        else if (f.beast) f.beast->draw(*this,q);
         else f.pose.draw(*this,q);
+        if(dist(f.origin,q)<6.f && lootFocus.depth>0)lootFocus.test(f.index,data,start,&f.bags);
     }
 }
 } // namespace dc

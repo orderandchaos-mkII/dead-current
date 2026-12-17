@@ -21,9 +21,16 @@ static void setup(Game &g, int district, int count = 1) {
 }
 
 static Bag withBuilds(Bag bag, const Pockets &packed) {
-    for (const auto &[key,kit]:packed.kits) {
-        bag[kit.ammo()]+=kit.charge;
-        for (Item part:kit.parts) if (part!=None) ++bag[part];
+    auto fitted=[&](const KitIndex &data) {
+        for (const auto &[key,kit]:data.kits) {
+            bag[kit.ammo()]+=kit.charge;
+            for (Item part:kit.parts) if (part!=None) ++bag[part];
+        }
+    };
+    fitted(packed);
+    for (const auto &[key,grid]:packed.nodes) {
+        fitted(grid);
+        for(int i=0;i<grid.capacity();i++) if (grid.cells[i]!=None) bag[grid.cells[i]]+=grid.units(i);
     }
     return bag;
 }
@@ -57,9 +64,10 @@ static void placementAndNetwork(int district) {
         CHECK(bool(a.look & 1) == (s.gear.wear(Head) != None));
         CHECK(bool(a.look & 2) == (s.gear.wear(Body) != None));
         for (Vec spawn : d.spawns) CHECK(dist(a.pos, spawn) >= 30);
-        for (int j = clients; j < id; j++) CHECK(dist(a.pos, g.a[j].pos) > 24);
+        for (int j = clients; j < id; j++) if(g.a[j].hp>0) CHECK(dist(a.pos, g.a[j].pos) > 24);
     }
-    CHECK(patrol && beasts && patrol + beasts == firstScav - clients);
+    CHECK(patrol && beasts==6+residents && patrol + beasts == firstVisitor-clients+residents);
+    CHECK(!g.a[firstScav-1].hp);
     g.night = true;
     CHECK(g.command(0, {Op::Deploy}));
     g.step();
@@ -228,7 +236,9 @@ static void scavengedBuild(int district) {
     g.damage(firstScav,500,0);
     const auto &remains=g.loot.back();
     CHECK(remains.type==1 && remains.packs.valid(remains.bag) && before==inventory(g));
-    const auto found=remains.packs.kitAt(Pockets::storeKey(Vesper));
+    auto pack=remains.packs.get(Pockets::storeKey(Courier));
+    CHECK(pack && pack->cells[0]==Vesper);
+    const auto found=pack->kitAt(0);
     CHECK(found.parts==loaded.parts && found.charge==loaded.charge);
 }
 

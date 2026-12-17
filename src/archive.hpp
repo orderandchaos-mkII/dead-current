@@ -11,10 +11,10 @@ namespace folio {
 inline constexpr const char *stems[] = {
     "mara",       "vale",  "ion",       "courier",   "warden",  "lamplighter", "mire-runner",  "switchback",
     "linekeeper", "choir", "undertide", "listener",  "hart",    "porter",      "bell",         "hollow",
-    "moth",       "toll",  "constable", "inspector", "breaker", "signalman",   "marsh-patrol", "collector",
-    "nell",       "hesh", "sable",     "orrin",     "rue",         "caller"};
-constexpr int preview=24, count=30, views=3;
-constexpr bool creature(int id) {return id>=9 && id<=17 && id!=15;}
+    "moth",       "toll",  "caller", "negative", "kiln", "constable", "inspector", "breaker", "signalman",   "marsh-patrol", "collector",
+    "nell",       "hesh", "sable",     "orrin",     "rue"};
+constexpr int authority=21, preview=27, count=32, views=3;
+constexpr bool creature(int id) {return id>=9 && id<authority && id!=15;}
 // The fourth directory holds field illustrations. Form zero uses the
 // original Hollow plate, so that offset stays empty.
 constexpr int study=views, forms=4, district=study+1, places=2, paper=district+1, papers=8;

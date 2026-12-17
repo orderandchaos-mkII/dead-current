@@ -4,14 +4,14 @@ Each glTF 2.0 file includes a dressed, empty-handed human in a relaxed A-pose, t
 
 | Outfit | Role | Vertices | Triangles |
 | --- | --- | ---: | ---: |
-| [Courier](courier.glb) | Player | 6,253 | 4,394 |
-| [Warden](warden.glb) | Authority | 6,123 | 4,290 |
-| [Constable](constable.glb) | Authority | 6,057 | 4,300 |
-| [Marsh Patrol](marsh-patrol.glb) | Authority | 6,303 | 4,243 |
-| [Lamplighter](lamplighter.glb) | Scavenger | 7,142 | 4,528 |
-| [Mire Runner](mire-runner.glb) | Scavenger | 6,949 | 4,545 |
-| [Switchback](switchback.glb) | Scavenger | 6,640 | 4,398 |
-| [Linekeeper](linekeeper.glb) | Scavenger | 6,654 | 4,398 |
+| [Courier](courier.glb) | Player | 5,035 | 3,222 |
+| [Warden](warden.glb) | Authority | 4,949 | 3,138 |
+| [Constable](constable.glb) | Authority | 4,775 | 3,094 |
+| [Marsh Patrol](marsh-patrol.glb) | Authority | 5,119 | 3,221 |
+| [Lamplighter](lamplighter.glb) | Scavenger | 5,774 | 3,402 |
+| [Mire Runner](mire-runner.glb) | Scavenger | 5,601 | 3,353 |
+| [Switchback](switchback.glb) | Scavenger | 5,576 | 3,432 |
+| [Linekeeper](linekeeper.glb) | Scavenger | 5,558 | 3,412 |
 
 ## Fit and playback
 

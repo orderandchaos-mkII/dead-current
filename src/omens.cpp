@@ -67,7 +67,7 @@ void offer(Game &g,int id) {
     constexpr Item rare[]{Carapace,NightGlass,Oracle,Hauler};
     gift.bag[rare[draw(g.raidSeed+801)%4]]=1;
     gift.bag.arrange();
-    if(g.loot.size()+actors<lootLimit)g.loot.push_back(std::move(gift));
+    if(g.loot.size()+actors<g.lootCeiling())g.loot.push_back(std::move(gift));
     else {
         // The host reserves the last entries for bodies. A full district
         // can still pay into the nearby original container.
@@ -85,12 +85,21 @@ int Invocation::roll(unsigned seed,int district) {
     // re-opening a site nor answering repeatedly can change the result.
     return key%12==0 ? 1+int(draw(key+1567)%6) : 0;
 }
-const CurseRule *Invocation::pick(Trigger trigger,unsigned word) {
+int Invocation::bellRoll(unsigned seed,int district) {
+    // Disjoint from the Choir's original one-in-twelve ticket. Only a
+    // revealed item can ring the bell. Telephone calls cannot reserve it.
+    unsigned key=draw(seed^(district?0xa038ec31u:0x6d45bc7du));
+    return key%24==1 ? 1+int(draw(key+4673)%6) : 0;
+}
+const CurseRule *Invocation::pick(Trigger trigger,unsigned word,Item wanted) {
+    auto eligible=[&](const CurseRule &rule) {
+        return rule.trigger==trigger && (wanted==None || wanted==rule.item);
+    };
     unsigned total=0;
-    for(auto &rule:curses)if(rule.trigger==trigger)total+=rule.weight;
+    for(auto &rule:curses)if(eligible(rule))total+=rule.weight;
     if(!total)return nullptr;
     unsigned ticket=draw(word)%total;
-    for(auto &rule:curses)if(rule.trigger==trigger) {
+    for(auto &rule:curses)if(eligible(rule)) {
         if(ticket<unsigned(rule.weight))return &rule;
         ticket-=rule.weight;
     }
@@ -104,9 +113,13 @@ bool Game::invoke(const CurseRule &rule,int id) {
         summon(id,rule.trigger==Trigger::Receiver);
         if(!choir.alive())return false;
         break;
+    case Manifestation::Undertide:
+        if(!openBreach(id,true))return false;
+        emit(Sound::Note,-1,haunt.breach,1.17f,3);
+        break;
     default:return false;
     }
-    invocation.remaining=0;
+    invocation.remaining=invocation.bellIn=0;
     invocation.pending=-1;
     invocation.active=rule.effect;
     invocation.item=rule.item;
@@ -115,7 +128,9 @@ bool Game::invoke(const CurseRule &rule,int id) {
     return true;
 }
 int Game::uncover(int id,int site,int slot) {
-    if(!invocation.remaining || site<0 || site>=int(world(bits).sites.size()) ||
+    const bool bell=invocation.bellIn>0 && !invocation.remaining;
+    int &remaining=bell ? invocation.bellIn : invocation.remaining;
+    if(!remaining || site<0 || site>=int(world(bits).sites.size()) ||
        slot<0 || slot>=storeSize || world(bits).sites[site].loose())return -1;
     auto &box=loot[site];
     if(box.type || box.deposited[slot] || box.uncovered[slot] || box.bag.owner(slot)<0)return -1;
@@ -124,15 +139,14 @@ int Game::uncover(int id,int site,int slot) {
     // between draws so a squad clearing one large case can't use the
     // entire district's chance before anybody else leaves the street.
     if(time<invocation.nextAt)return -1;
-    if(--invocation.remaining) {
-        invocation.nextAt=time+98+int(draw(raidSeed+invocation.remaining*953u)%252);
+    if(--remaining) {
+        invocation.nextAt=time+98+int(draw(raidSeed+remaining*953u)%252);
         return -1;
     }
-    const auto *rule=Invocation::pick(Trigger::Discovery,raidSeed+37*site+slot);
+    const auto *rule=Invocation::pick(Trigger::Discovery,raidSeed+37*site+slot,bell?DiverBell:RedReel);
     if(!rule || rule->item==None)return -1;
     Bag next=box.bag;
-    if(!next.add(rule->item,1)) {invocation.remaining=1;return -1;}
-    if(!invoke(*rule,id))return -1;
+    if(!next.add(rule->item,1) || !invoke(*rule,id)) {remaining=1;return -1;}
     box.bag=next;
     return box.bag.anchor(rule->item);
 }

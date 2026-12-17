@@ -1,4 +1,4 @@
-#include "game.hpp"
+#include "visitor-pose.hpp"
 
 namespace dc {
 namespace {
@@ -49,12 +49,93 @@ Volume part(const Actor &v,int index) {
     if (v.faction==1 && ((v.look>>4)&3)==0 && index==1) p.width=.472f;
     return p;
 }
+// During a live fall the standing and prone boxes are both wrong. Test
+// short capsules on the exact pose stored in this frame of shot history.
+struct FallenTarget {
+    const Tumble &fall;
+    V3 p(int joint)const{return fall.point(joint);}
+    V3 hips()const{return (p(rig::HipL)+p(rig::HipR))*.5f;}
+    V3 shoulders()const{return (p(rig::ShoulderL)+p(rig::ShoulderR))*.5f;}
+    V3 aim(Zone z)const {
+        using namespace rig;
+        switch(z) {
+        case Zone::Head:return p(Skull);
+        case Zone::Abdomen:return hips();
+        case Zone::LeftArm:return p(ElbowL);
+        case Zone::RightArm:return p(ElbowR);
+        case Zone::LeftLeg:return p(KneeL);
+        case Zone::RightLeg:return p(KneeR);
+        default:return shoulders()*.69f+hips()*.31f;
+        }
+    }
+    HeadPart helmet(V3 point)const {
+        V3 offset=point-p(rig::Skull);
+        V3 up=V3::unit(p(rig::Skull)-shoulders());
+        V3 front=V3::unit(V3::cross(p(rig::ShoulderL)-p(rig::ShoulderR),up));
+        V3 side=V3::cross(up,front);
+        float depth=VisitorPose::dot(offset,front),across=std::abs(VisitorPose::dot(offset,side));
+        float rise=VisitorPose::dot(offset,up);
+        if(depth>.086f && across<.114f && rise>-.124f && rise<.069f)return HeadPart::Face;
+        if(across>.109f && std::abs(rise+.016f)<.079f && std::abs(depth)<.096f)return HeadPart::Ear;
+        return HeadPart::Crown;
+    }
+    Zone trace(V3 start,V3 end,float &nearest)const {
+        using namespace rig;
+        Zone best=Zone::Auto;
+        const V3 d=end-start;
+        auto dot=VisitorPose::dot;
+        auto part=[&](Zone zone,V3 a,V3 b,float radius) {
+            V3 along=V3::unit(b-a),offset=start-a;
+            float len=dot(b-a,along),proj=dot(offset,along),speed=dot(d,along);
+            auto test=[&](V3 r,V3 v,bool tube) {
+                float qa=dot(v,v),qb=dot(r,v),qc=dot(r,r)-radius*radius;
+                float disc=qb*qb-qa*qc;
+                if(disc<0 || (qc>0 && (qb>=0 || qa<1.e-11f)))return;
+                float t=qc<=0?0:(-qb-std::sqrt(disc))/qa;
+                if(t<0 || t>=nearest || (tube && (proj+speed*t<0 || proj+speed*t>len)))return;
+                best=zone;
+                nearest=t;
+            };
+            test(offset,d,false);
+            if(len>.001f) {
+                test(start-b,d,false);
+                test(offset-along*proj,d-along*speed,true);
+            }
+        };
+        part(Zone::Head,p(Skull),p(Skull),.179f);
+        part(Zone::Chest,shoulders(),aim(Zone::Chest),.186f);
+        part(Zone::Abdomen,hips(),hips()*.69f+shoulders()*.31f,.171f);
+        for(int i=0;i<2;i++) {
+            auto arm=i?Zone::RightArm:Zone::LeftArm;
+            auto leg=i?Zone::RightLeg:Zone::LeftLeg;
+            part(arm,p(ShoulderL+i),p(ElbowL+i),.093f);
+            part(arm,p(ElbowL+i),p(HandL+i),.082f);
+            part(leg,p(HipL+i),p(KneeL+i),.121f);
+            part(leg,p(KneeL+i),p(AnkleL+i),.098f);
+            part(leg,p(AnkleL+i),p(ToeL+i),.088f);
+        }
+        return best;
+    }
+};
+#include "visitor-hit.inc"
 } // namespace
-BodyPoint bodyPoint(const Actor &actor,Zone zone) {
+BodyPoint bodyPoint(const Actor &actor,Zone zone,int frame) {
+    if(actor.named()) {
+        VisitorContact c(actor,frame);
+        c.aim=zone==Zone::Auto?Zone::Chest:zone;
+        c.test();
+        return {actor.pos+c.left*c.mark.x+c.ahead*c.mark.z,actor.jump+c.mark.y};
+    }
+    if(actor.fall.active()) {
+        auto p=FallenTarget{actor.fall}.aim(zone);
+        return {actor.pos+Vec{p.x,p.z},p.y};
+    }
     const auto p=part(actor,namedZone(int(zone)) ? zoneIndex(zone) : 1);
     return {actor.pos+right(actor.yaw)*p.x+front(actor.yaw)*p.z,p.y};
 }
 HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
+    if(actor.fall.active())return FallenTarget{actor.fall}.helmet(
+        {hit.x-actor.pos.x,height-elevation(actor.pos,state),hit.z-actor.pos.z});
     const Volume p=part(actor,0);
     const Vec delta=hit-actor.pos;
     const Vec forward=front(actor.yaw),side=right(actor.yaw);
@@ -67,14 +148,34 @@ HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
     if (across>.43f && std::abs(rise+.05f)<.29f && std::abs(depth)<.365f) return HeadPart::Ear;
     return HeadPart::Crown;
 }
-Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest) {
+Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest,int frame) {
     float lo,hi;
     const float base=elevation(actor.pos,state);
+    if(actor.named()) {
+        // Reject distant arc segments before evaluating any joint angles.
+        const bool wings=actor.visitor()==Visitor::Moth;
+        const float extent=wings?7.4f:5.f;
+        if(!ray.intersect({actor.pos,extent,extent,wings?5.06f:4.2f,base+actor.jump-.3f},lo,hi) || lo>=nearest)
+            return Zone::Auto;
+        VisitorContact c(actor,frame);
+        c.pose.shelter(actor,state);
+        c.from=c.local(ray.a,ray.y-base);
+        c.to=c.local(ray.b,ray.h-base);
+        c.nearest=nearest;
+        c.test();
+        nearest=c.nearest;
+        return c.hit;
+    }
     if (actor.faction==2) {
         if (!ray.intersect({actor.view(),.99f,.99f,actor.eye()-actor.jump+.23f,base+actor.jump},lo,hi)
             || lo>=nearest) return Zone::Auto;
         nearest=lo;
         return Zone::Chest;
+    }
+    if(actor.fall.active()) {
+        if(!ray.intersect({actor.pos,4.5f,4.5f,4.46f,base-.65f},lo,hi) || lo>=nearest)return Zone::Auto;
+        auto relative=[&](Vec p,float h) {return V3{p.x-actor.pos.x,h-base,p.z-actor.pos.z};};
+        return FallenTarget{actor.fall}.trace(relative(ray.a,ray.y),relative(ray.b,ray.h),nearest);
     }
     if (!ray.intersect({actor.pos,actor.pose==2?3.6f:1.65f,actor.pose==2?3.6f:1.65f,
                         actor.eye()-actor.jump+.25f,base+actor.jump},lo,hi) || lo>=nearest) return Zone::Auto;

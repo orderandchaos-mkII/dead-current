@@ -392,12 +392,14 @@ uint64_t Loadout::occupied() const {
     return bits;
 }
 bool Loadout::fitsAt(int index, Item k, bool rotate) const {
+    if(pending(index))return false;
     auto bits = mask(index, k, rotate);
     return bits && !(bits & occupied());
 }
 int Loadout::space(Item k, bool &rotate) const {
     uint64_t taken = occupied();
     for (int i = (usable(k)||isAmmo(k)) ? 0 : readyCount; i < readyCount + capacity(); i++) {
+        if(pending(i))continue;
         for (bool turn : {rotate, !rotate}) {
             auto bits = mask(i, k, turn);
             if (bits && !(bits & taken)) {

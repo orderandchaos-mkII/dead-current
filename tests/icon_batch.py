@@ -89,7 +89,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1],compress=True)
     print('Verified one edited source, four rerenders, 78 untouched plates, restoration and isolated previews')
 
 def check(temp,args):
-    assert LIBRARY.is_file() and len(cat.ITEMS)==70 and len(cat.job_keys())==91
+    assert LIBRARY.is_file() and len(cat.ITEMS)==71 and len(cat.job_keys())==92
     catalogue(args.exporter,temp)
     assert 'Groups' in command('--list')
     assert plan('--all')==cat.job_keys()

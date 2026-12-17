@@ -87,8 +87,8 @@ function bake(){
       let c=tint(col,.72+.23*Math.cos(a)+rand()*.08)
       const lo=point(a,r,y+rand()*jag), hi=point(b,r,y+rand()*jag)
       const normal=[Math.sin(a),.4,Math.cos(a)]
-      // Close pine boughs to a point. Tiny upper rings only generate slivers.
-      if(silt&&R<.03)tri(lo,hi,[x,y+h,z],c,normal,m)
+      // Pointed foliage shares an apex. Keep true rings for trunks and pipes.
+      if(R===0)tri(lo,hi,[x,y+h,z],c,normal,m)
       else quad(lo,hi,point(b,R,y+h),point(a,R,y+h),c,normal,m)
     }
   }
@@ -197,9 +197,9 @@ function bake(){
       for(const [x,z] of [[a,b],[b,a]]){
         const h=8+random()*17
         const ground=height(x,z)-1.05
-        cone(x,ground,z,h*.142,.01,h*.586,ink,7,0,h*.078)
-        cone(x,ground+h*.283,z,h*.126,.01,h*.531,ink,6,0,h*.086)
-        cone(x,ground+h*.559,z,h*.085,.01,h*.469,ink,5,0,h*.095)
+        cone(x,ground,z,h*.142,0,h*.586,ink,7,0,h*.078)
+        cone(x,ground+h*.283,z,h*.126,0,h*.531,ink,6,0,h*.086)
+        cone(x,ground+h*.559,z,h*.085,0,h*.469,ink,5,0,h*.095)
       }
     }
     // The last pump on the river, an old balance tank and its feeder lines.
@@ -467,7 +467,7 @@ function bake(){
       vertex(corners[i],c,n,m)
     }
   }
-  const kit={W,silt,batch,box,beam,cone,quad,tri,ring,tint,prop,decal,terrain}
+  const kit={W,silt,vertexCount:()=>used/10,batch,box,beam,cone,quad,tri,ring,tint,prop,decal,terrain}
   require('./streets.cjs')(kit)
   const covers=W.caches.filter(p=>p.kind==='Dead drop')
   for(let x=-80;x<=80;x+=20)for(let z=-80;z<=80;z+=20){
@@ -484,7 +484,7 @@ function bake(){
           const rnd=W.rng(Math.round(234*x-723*z))
           for(let j=0;j<5;j++){
             let height=baseY+h*(.21+j*.138),radius=h*(.165-.021*j)
-            cone(x,height,z,radius*.74,.025,h*.28,[.053,.116+j*.008,.096],7,4,h*.083)
+            cone(x,height,z,radius*.74,0,h*.28,[.053,.116+j*.008,.096],7,4,h*.083)
             for(let k=0;k<9;k++){
               const a=k*.698+j*1.4+rnd()*.31,dx=Math.sin(a),dz=Math.cos(a),r=radius*(.62+rnd()*.69)
               const tip=[x+dx*r,height-rnd()*h*.057,z+dz*r]
@@ -536,7 +536,7 @@ function bake(){
           const a=j*2.094, cx=p.x+Math.cos(a)*.374,cz=p.z+Math.sin(a)*.374
           const h=p.h*(.552+.276*leaves())
           cone(cx,land-.23,cz,.556,.496,h*.69+.23,tintA,6,4,.061)
-          cone(cx,land+h*.65,cz,.496,.032,h*.37,tintB,6,4,.036)
+          cone(cx,land+h*.65,cz,.496,0,h*.37,tintB,6,4,.036)
         }
         for(let j=0;j<33;j++){
           const a=j*2.4, dx=Math.cos(a),dz=Math.sin(a),r=.32+leaves()*.858
@@ -652,7 +652,7 @@ function bake(){
   const sites=require('./loot-sites.cjs').measure(W,silt,packed)
   emit('Site','sites',sites,p=>[...pos(p),JSON.stringify(p.kind),
     ...(p.fixture||p.pool?[n(p.sx),p.sy,n(p.sz),p.axis]:[]),
-    ...(p.pool?['Pool::'+p.pool]:[])])
+    ...(p.pool?['Pool::'+p.pool]:p.kind==='Dead drop'?['Pool::Search',p.first,p.vertices]:[])])
   out+='inline constexpr std::array<Vec,6> crossings{{'+W.crossings.map(p=>'{'+pos(p).join(',')+'}').join(',')+'}};\n'
   out+='inline constexpr std::array<float,6> crossingWidths{{'+W.crossings.map(p=>n(p.w)).join(',')+'}};\n'
   emit('RouteSegment','pathSegments',W.roads.segments,p=>[...pos(p),n(p.X),n(p.Z),n(p.r),p.kind])

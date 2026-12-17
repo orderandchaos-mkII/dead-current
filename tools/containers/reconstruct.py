@@ -48,7 +48,7 @@ def clip(face,cut,upper):
         if (p.y>=cut)==upper:keep.append((p,uv))
     return keep
 
-def rebuild(entry,source,opened):
+def rebuild(entry,source,opened,trim=True):
     bag=entry['pool']=='Duffel'
     cut=entry['split']
     m=Shape(entry['size'],opened)
@@ -81,7 +81,7 @@ def rebuild(entry,source,opened):
             m.face([rb,ra,ba,bb],night)
             m.face([bb,ba,(0,.161,0)],black)
     if bag:
-        limp_straps(m,.624)
+        if trim:limp_straps(m,.624)
         return m.faces
     # Keep the original UVs on both sides of the seam. Line the new
     # underside all the way to the cut contour, including clipped corners.
@@ -96,6 +96,9 @@ def rebuild(entry,source,opened):
                 m.face([a,b,(0,cut,0)],night)
     freight=entry['pool']=='Freight'
     long=entry['pool']=='WeaponCrate'
+    if not trim:
+        m.swing(pivot,(0,cut,-.461),100 if not freight else 97)
+        return m.faces
     m.box(0,cut-.021,0,.782,.041,.733,slate,.049)
     m.box(0,cut-.037,0,.713,.029,.623,ink,.047)
     if entry['pool'].startswith('Weapon'):

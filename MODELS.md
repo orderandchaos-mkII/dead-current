@@ -1,25 +1,26 @@
 # Models for Dead Current
 
-Open one of the three local Blender projects below. Use **File → Save As** before editing. All three files have been checked in Blender 5.3.1. All authoring, validation and baking run locally. The game loads packed assets and draws its live characters in C++.
+Open one of the five Blender projects below. Use **File → Save As** before editing. The local bake uses Blender 5.3.1. The game loads packed assets and draws its live characters in C++.
 
 | Project | Contents | In-game check |
 | --- | --- | --- |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 editable objects with named pigments, pipe sockets and loot markers | [Kestrel and Silt Marsh patrol posts](captures/squads/squads.png) |
 | [Characters](art/models/Dead%20Current%20-%20Characters.blend) | Eight fitted outfits, a fitting mannequin, four shared actions, 16 packed illustrations and 24 static comparison meshes | Safehouse → Field Archive → Motion Study |
 | [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | Sixteen location pieces for gates, ferry landings, the service lift and district details | [Eight exits](captures/Thresholds.png) |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 70 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
+| [Frontages](art/models/Dead%20Current%20-%20Frontages.blend) | 27 wall, doorway and façade pieces | [Wall and door workflow](#walls-doors-and-the-floodwall) |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 71 editable items and two removable silhouette details. Each module supplies both loose and fitted views. | [Modular builds](captures/ui/modular-icons.png) · [All items](captures/stash-items.png) |
 | [Hollow studies](captures/hollows/pack.png) | Four live creature forms built by [the native renderer](src/apparitions.cpp) | Safehouse → Field Archive → The Hollow → Field Recordings |
 
 For district props and characters, one Blender unit is one metre. The [icon studio](art/icons/README.md) frames each illustration separately and shares a fixed projection across fitted parts. Blender uses +Z up and −Y forward. The game and GLBs use +Y up and +Z forward. Keep the origin fixed when changing an asset. Check colours and silhouettes in the game, where the ink pass, emissive lighting, rain and fog are applied.
 
 ## District props
 
-The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimensions and GLB links for all 151 meshes. One copy of each totals 66,021 triangles. The shelf includes six vehicles, eight workshop machines, a boiler set, domestic and street furniture, electronics, service cabinets and Flood Authority field gear. The [16 pipe modules](art/PIPEWORK.md) have 34 sockets. Twelve furniture meshes have 19 marked support surfaces.
+The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimensions and GLB links for all 151 meshes. One copy of each totals 61,103 triangles. The shelf includes six vehicles, eight workshop machines, a boiler set, domestic and street furniture, electronics, service cabinets and Flood Authority field gear. The [16 pipe modules](art/PIPEWORK.md) have 34 sockets. Twelve furniture meshes have 19 marked support surfaces.
 
 | District | Named prop types | Placements including pipe pieces | Full district bake |
 | --- | ---: | ---: | ---: |
-| Kestrel | 126 | 336 | 382,472 triangles in 375 batches |
-| Silt Marsh | 104 | 270 | 366,288 triangles in 365 batches |
+| Kestrel | 126 | 336 | 359,329 triangles in 375 batches |
+| Silt Marsh | 104 | 270 | 355,026 triangles in 365 batches |
 
 The two bakes use 147 distinct library meshes. `shelves`, `pipe-offset`, `pipe-return` and `pipe-riser` are available for future placements. The totals for the full districts also include terrain, foliage and architecture. The [district baker](tools/geometry.cjs) builds walkable structures, doors and collision from map data. The shelf's `relay-shell` is a small closed building. Wall art uses 24 prints from [four illustrated sheets](art/prints/) packed in `assets/prints.bin.gz`.
 
@@ -69,6 +70,29 @@ The [prop registry](tools/prop-kit.cjs) checks local overrides first. Its base l
 
 ## Characters
 
+[Review all 23 characters](captures/Cast-Studies.jpg) · [Render the split-screen studies](tools/reel/turntables/README.md) · [Throughborn snapshots](art/models/throughborn/README.md)
+
+### Geometry review
+
+| Meshes measured | Earlier triangles | Current triangles | Method |
+| --- | ---: | ---: | --- |
+| Six original Horrors | 48,376 | 32,149 | Sum of close-up peaks |
+| Nine visitors | 70,637 | 44,300 | Sum of close-up peaks |
+| Three militia and five raiders | 29,176 | 20,354 | Sum of close-up peaks |
+| 32 loose items | 38,732 | 20,838 | Both detail levels |
+| 20 searchable containers | 47,960 | 39,500 | Both detail levels, sealed and opened |
+| District prop library | 66,021 | 61,103 | One per design |
+| Kestrel | 381,970 | 359,329 | Whole district file |
+| Silt Marsh | 365,954 | 355,026 | Whole district file |
+
+The 23 close-up sequences use **34.7% fewer triangles**. The comparison already includes the streamlined Kiln Ox on both sides. Separately, the detailed Ox went from 10,906 to 5,324 triangles up close and 2,917 to 2,206 at distance. The original rigid body used 4,281 up close. The game selects a detail level and discards unseen scenery, so district totals exceed the work in a typical frame.
+
+The [per-character measurements](art/models/pose-costs.csv) cover 82 sequences. On the development Mac, the sum of the 23 close-up median CPU times fell from 3.74 ms to 1.95 ms (47.9%). Each entry gives the median across five paired runs with alternating order. These figures describe [pose construction](#measure-the-cost-of-a-pose). A timing for one of every character in isolation cannot predict frame rate in a raid. Attack and rest counts differ as mouths, eyes and bags open.
+
+The exporter now rejects collapsed triangles. Motion checks cover the visitor limits at two distances and the human stride at three distances. For a visual check, watch the front of the Operator’s apron at full stride, the straps on the luggage creature, the edges of the moth wings and the knee under each long coat. Fitted clothing still permits some overlap in extreme ragdoll poses.
+
+### Fitting and motion
+
 The **Motion Lab** scene opens with Lamplighter visible for review. In **Skins**, enable one outfit at a time for both viewport and render. The other scenes show Rival scavengers, Courier and Authority, and Native LODs. The **Ink references** collection holds a face and full-body study for each outfit. The timeline plays at 30 fps with Idle at frame 1, Walk at 97, Crouch at 157 and Search at 217.
 
 | Role | Archive name and GLB stem |
@@ -83,6 +107,17 @@ The [standing meshes](art/models/native/README.md) are snapshots of the live C++
 
 Rasp, Venin, Halo and Canker use a separate six-legged body and [articulated fall simulation](src/ragdoll.cpp). The human Blender project contains no Hollow rigs. See the [native encounter captures](captures/encounters/) for creature effects.
 
+## Measure the cost of a pose
+
+Build the optional CPU benchmark in Release mode. Run on an idle machine with the same power settings and compare the same animation, distance and asset set between revisions.
+
+```sh
+cmake --build build --target posebench
+build/posebench assets > build/poses.csv
+```
+
+Each row has 64 warm-up frames and eight repeats of a 64-frame sequence. Counts cover the vertices emitted for one model. Times measure CPU generation of that geometry, excluding level traversal, GPU upload and drawing. The Choir and Undertide use the close archive study. Other rows exercise live construction at 4, 20 or 36 metres, visitor strikes or a separate fitted walk. Use a full raid on the target hardware to measure frame rate.
+
 ## Verify or rebuild the libraries
 
 These checks leave the source art intact. Run them from the project root. The character checks require a configured native build, Python 3 and the development dependencies described in the [fitted outfit guide](art/models/skinned/README.md).
@@ -93,6 +128,7 @@ node tests/pipe-network.cjs
 node tests/blender-props.cjs "art/models/Dead Current - District Props.blend"
 cmake --build build --target export-figures
 build/export-figures --check
+build/export-figures --check --throughborn
 python3 -B tools/rig-reference.py --check
 python3 -B tools/bind-outfits.py --check
 python3 -B tools/motions.py --check

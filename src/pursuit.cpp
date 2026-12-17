@@ -50,7 +50,7 @@ void Game::hear(Vec pos,float range,int who,bool lure,Noise type) {
         if (v.hp<=0 || who==id || time<b.dazed ||
             (!lure && who>=clients && a[who].faction==v.faction)) continue;
         bool beast=v.faction==2;
-        if (!lure && (b.target>=0 || time<b.distracted || time<b.evadeUntil || b.responding(time))) continue;
+        if (!v.named() && !lure && (b.target>=0 || time<b.distracted || time<b.evadeUntil || b.responding(time))) continue;
         // The Watch and the Hollows keep their distance from one another.
         // In particular, patrol fire shouldn't summon every nearby creature.
         if (!lure && who>=clients && a[who].faction==1 && beast && !clash(id,who)) continue;
@@ -71,6 +71,10 @@ void Game::hear(Vec pos,float range,int who,bool lure,Noise type) {
         }
         if (path<0) continue;
         const auto &route=paths.route[path];
+        if(v.named()) {
+            disturb(id,who,route.apparent,range,lure,type);
+            continue;
+        }
         const bool direct=route.gain*(1+.13f*route.delay*343)>.99f;
         // A decoy steals attention while searching. An obviously visible
         // target at touching distance remains a more credible stimulus.
@@ -366,7 +370,7 @@ bool Game::fireGuard(int id,int n,float power) {
     constexpr Zone zones[]{Zone::LeftLeg,Zone::Abdomen,Zone::Chest,Zone::RightArm,
                             Zone::RightLeg,Zone::LeftArm,Zone::Chest,Zone::Chest};
     const Zone aim=precise ? Zone::Head : hit ? zones[rng()%8] : Zone::Chest;
-    const auto point=bodyPoint(q,aim);
+    const auto point=bodyPoint(q,aim,time);
     Ray ray{v.view(),point.pos,v.eye(bits)-.14f,elevation(q.pos,bits)+point.y};
     const Kit &issued=id<firstScav ? b.issued : scavs[id-firstScav].gear.arms[scavs[id-firstScav].gear.active];
     const Kit arm=isFrame(issued.frame) ? issued : Kit{watch?Vesper:Kite};

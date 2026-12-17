@@ -16,13 +16,14 @@ struct App {
     Client net;
     Audio audio;
     Settings settings{};
+    int waitingForBag=-1;
     int id = 0, mx = 0, my = 0, scroll = 0, ask = 90, chosen = -1;
     bool online = false, alive = false, running = true, click = false, showPerf = false, focused = true;
     bool fire = false, ads = false, fired = false;
     Page page = Base;
     string savePath, msg;
     // Local presentation time is independent of host snapshots.
-    float watchTap=0,watchHold=0;
+    float watchTap=0,watchHold=0,dropTap=0;
     bool showExits=false;
     float message = 0, elapsed = 0, fps = 0, p95 = 0;
     double debt = 0;
@@ -49,13 +50,15 @@ struct App {
     void visit(int j);
     void chooseDistrict(int area);
     void deploy();
-    int nextContainer() const;
-    void cycleContainer();
     void chime(bool confirm = false);
     Item lastOptic = None;
     SDL_Keymod modifiers = SDL_KMOD_NONE;
     Loadout &equipment() { return alive ? pack().gear : user().gear; }
+    bool tableOpen=false,tableMiddle=false;
+    int tableScroll=0;
+    bool closeTable();
     const Bag *store();
+    const Bag *stock(Place p) {return tableSlot(p) ? (alive ? nullptr : &user().table) : store();}
     Slot owner(Slot where);
     Item itemAt(Slot where);
     int slotUnits(Slot where);
@@ -65,7 +68,10 @@ struct App {
     bool dispatch(Command c);
     Command moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity);
     bool moveItem(Item k, Slot from, Slot to, bool turn = false, uint8_t quantity = 0);
+    bool moveToBag(Item k, Slot from,const OpenBag &bag);
     void quickMove(Item k, Slot from, bool equip);
+    void showItem(Slot source,Item k,ItemPanel panel);
+    bool prioritizeBag=false;
     void hotbar(bool small);
     Actor &me() { return game.a[id]; }
     Player &pack() { return game.p[id]; }
@@ -121,6 +127,7 @@ struct App {
     float archiveBearing=-.22f;
     array<array<float,60>,2> archiveBars{};
     void archive();
+    void stopRecording();
     int leaf=0;
     void relayLog();
     int report=0;

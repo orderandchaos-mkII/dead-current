@@ -103,7 +103,14 @@ bool Exchange::valid(int now,WorldState state) const {
     for(int k=0;k<3;k++) {
         const auto &line=lines[k];
         if(line.listener<-1 || line.listener>=clients || line.recording>=handset::Count ||
+           line.replacing< -1 || line.replacing>=clients || line.reserved ||
            line.quietUntil>now+1800 || (k>=count && (line.connected() || line.quietUntil)))return false;
+        if(line.replacing>=0) {
+            if(k>=count || line.connected() || line.recording || line.began<=now ||
+               line.began>now+Connection::lower || (busy&(1u<<line.replacing)))return false;
+            busy|=1u<<line.replacing;
+            continue;
+        }
         if(!line.connected()) {
             if(line.began || line.recording)return false;
             continue;
@@ -119,7 +126,7 @@ bool Game::canAnswer(int id,int k) const {
     if(k<0 || k>=telephoneCount(bits) || id<0 || id>=clients || a[id].hp<=0 || held(id))return false;
     auto &line=switchboard.lines[k];
     if(line.connected())return line.listener==id;
-    for(auto &other:switchboard.lines)if(other.listener==id)return false;
+    if(switchboard.carried(id,time) || p[id].reload>0 || a[id].swing.frame || a[id].pose==2)return false;
     if(!switchboard.ringing(k,time,bits))return false;
     auto &phone=exchanges[bits.district][k];
     if(!atReceiver(a[id],phone,bits))return false;
@@ -136,6 +143,7 @@ void Game::connect(int id,int k,int take) {
     auto &s=switchboard;
     auto &line=s.lines[k];
     if(k==s.callback) {s.callback=-1;s.returnAt=0;}
+    line={};
     line.listener=int8_t(id);
     line.began=uint16_t(time);
     line.recording=uint8_t(take);
@@ -147,7 +155,8 @@ void Game::connect(int id,int k,int take) {
         invocation.remaining=0;
     }
     auto pos=exchanges[bits.district][k].pos;
-    emit(Sound::Clink,id,pos,.72f);
+    emit(Sound::Clink,id,pos,.82f);
+    events.back().tone=2;
     hear(pos,10.f,id,false,Noise::Gear);
 }
 void Game::hangup(int k,bool complete) {
@@ -157,10 +166,18 @@ void Game::hangup(int k,bool complete) {
     int id=old.listener;
     s.lines[k]={};
     s.lines[k].quietUntil=old.quietUntil;
-    emit(Sound::Clink,-1,exchanges[bits.district][k].pos,.56f);
+    int returning=int(std::round(old.raised(time)*Connection::lower));
+    if(a[id].hp>0 && !held(id) && returning) {
+        s.lines[k].replacing=int8_t(id);
+        s.lines[k].began=uint16_t(time+returning);
+    } else {
+        emit(Sound::Clink,-1,exchanges[bits.district][k].pos,.61f);
+        events.back().tone=3;
+    }
     if(complete) {
         if(s.answered<255)++s.answered;
         remote(*this,k,old.recording);
+        if(invocation.pending!=id)tuneIn(id,old.recording,exchanges[bits.district][k].pos);
     }
     if(invocation.pending!=id)return;
     invocation.pending=-1;
@@ -179,6 +196,11 @@ void Game::phones() {
         auto &line=s.lines[k];
         const auto &phone=exchanges[bits.district][k];
         if(!line.connected()) {
+            if(line.replacing>=0 && (time>=line.began || a[line.replacing].hp<=0 || held(line.replacing))) {
+                emit(Sound::Clink,-1,phone.pos,.71f);
+                events.back().tone=3;
+                line.began=0;line.replacing=-1;
+            }
             if(time>=line.quietUntil)line.quietUntil=0;
             continue;
         }

@@ -130,7 +130,7 @@ void navigation(const string &path) {
     CHECK(app.archiveView == 0);
     click(788, 37);
     CHECK(app.archiveId == 9);
-    click(150, 151 + 49 * 6);
+    click(150, 145 + 36 * 6);
     CHECK(app.archiveId == 15);
     // The tape deck is independent of the illustration pack. The fixture
     // intentionally leaves both Hollow pictures blank.
@@ -185,11 +185,11 @@ void navigation(const string &path) {
     key(SDL_SCANCODE_Q);
     CHECK(playing(Sound::BreathCanker)==1);
     click(959, 37);
-    CHECK(app.archiveId == 18 && app.archiveView==0 && !playing(Sound::BreathCanker));
+    CHECK(app.archiveId == folio::authority && app.archiveView==0 && !playing(Sound::BreathCanker));
     click(975, 666);
-    CHECK(app.archiveId == 17);
+    CHECK(app.archiveId == folio::authority-1);
     click(1155, 666);
-    CHECK(app.archiveId == 18);
+    CHECK(app.archiveId == folio::authority);
     click(454, 37);
     key(SDL_SCANCODE_LEFT);
     CHECK(app.archiveId == folio::count - 1);
@@ -246,10 +246,46 @@ void navigation(const string &path) {
     CHECK(app.page==FieldGuide && app.report==4);
     key(SDL_SCANCODE_RIGHT);
     CHECK(app.report==5);
+    for(int j=6;j<15;++j) {
+        key(SDL_SCANCODE_RIGHT);
+        CHECK(app.report==j);
+    }
     key(SDL_SCANCODE_RIGHT);
     CHECK(app.report==0);
     key(SDL_SCANCODE_RETURN);
     CHECK(app.page==Archive && app.archiveId==15 && app.archiveView==2 && app.archiveForm==0);
+    auto reel=[&]() {
+        const vector<float> *track=nullptr;
+        for(const auto &voice:m.voices)if(voice.owner==-2 && voice.data) {
+            CHECK(!track && !voice.data->empty());
+            track=voice.data;
+        }
+        return track;
+    };
+    for(int j=9;j<folio::authority;++j)if(folio::creature(j)) {
+        click(150,145+36*(j-9));
+        key(SDL_SCANCODE_3);
+        app.archive();
+        ui.data.clear();
+        CHECK(app.archiveId==j && app.archiveView==2 && !reel());
+        app.v.time+=2;
+        key(SDL_SCANCODE_Q);
+        const auto *idle=reel();
+        CHECK(idle && app.archiveClip==0 && app.archiveStart==app.v.time);
+        key(SDL_SCANCODE_Q,true);
+        CHECK(reel()==idle);
+        app.v.time+=1;
+        key(SDL_SCANCODE_E);
+        CHECK(reel() && reel()!=idle && app.archiveClip==(j==10?1:3) && app.archiveStart==app.v.time);
+        key(SDL_SCANCODE_E);
+        CHECK(!reel());
+        key(SDL_SCANCODE_E);
+        click(145,592);
+        CHECK(app.page==FieldGuide && !reel());
+        click(145,590);
+        CHECK(app.page==Archive && app.archiveId==j && app.archiveView==2 && !reel());
+        key(SDL_SCANCODE_Q);
+    }
     app.alive = true;
     app.show(Archive);
     app.archive();

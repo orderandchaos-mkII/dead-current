@@ -36,13 +36,18 @@ struct Mask {
         V3 w=Sculpt::unit(Sculpt::cross(b-a,normal))*(size*width);
         s.face(a-w,a+w,b,normal,ink);
     }
-    void shell() {
-        const int steps=close?20:10;
+    void shell(bool lead) {
+        // The six outer masks are smaller than the central face. Keep
+        // their brow and jaw profiles, reducing the sweep first.
+        const int steps=close?(lead?16:12):8;
+        constexpr int distant[]{0,2,4,6,8,9,11};
+        const int rings=close?12:7;
         Vertex old[12];
         for(int i=0;i<=steps;i++) {
-            float a=i*2*pi/steps,x=std::sin(a),z=std::cos(a);
+            float a=(i%steps)*2*pi/steps,x=std::sin(a),z=std::cos(a);
             Vertex last{};
-            for(int j=0;j<12;j++) {
+            for(int row=0;row<rings;row++) {
+                int j=close?row:distant[row];
                 const auto lower=rows[std::max(0,j-1)],upper=rows[std::min(11,j+1)];
                 const float dy=(upper.y-lower.y)*1.88f;
                 const float radial=(upper.width-lower.width)*x*x+
@@ -52,15 +57,15 @@ struct Mask {
                 if(z<-.28f)edge*=.72f;
                 const Color glaze=Color{.927f,.843f,.793f}*edge;
                 Vertex next{point(rows[j],x,z),glaze,n,13};
-                if(i && j)s.r.data.insert(s.r.data.end(),{old[j-1],last,next,next,old[j],old[j-1]});
-                if(j)old[j-1]=last;
+                if(i && row)s.r.data.insert(s.r.data.end(),{old[row-1],last,next,next,old[row],old[row-1]});
+                if(row)old[row-1]=last;
                 last=next;
             }
-            old[11]=last;
+            old[rings-1]=last;
         }
     }
     void details(int k,float t,float gaze,float still,float opened,float voice,float slack) {
-        shell();
+        shell(k==0);
         const float eyelid=eyeOpen(t+.033f*k,k+3,7,3.81f);
         const float awake=(1-.53f*still)*(1-slack);
         const float openness=clamp(opened,0.f,1.f);
@@ -69,7 +74,7 @@ struct Mask {
             const float x=sign*.485f,y=.229f+.022f*sign;
             float eye=.09f+.89f*eyelid*awake+.19f*voice;
             V3 orbit=skin(x,y,.012f),across=(right-normal*(.56f*sign))*size;
-            disk(s,orbit,across*.151f,top*(size*(.06f+.128f*eye)),normal,voidInk,10);
+            disk(s,orbit,across*.151f,top*(size*(.06f+.128f*eye)),normal,voidInk,close?8:6);
             if(close) {
                 streak(x-sign*.052f,y-.033f,x+sign*.054f,y-.399f-.034f*k,.032f);
                 streak(x+sign*.067f,y-.05f,x+sign*.101f,y-.258f,.024f);
@@ -77,7 +82,7 @@ struct Mask {
                 streak(x-sign*.071f,y+.04f,x-sign*.071f,y+.198f,.017f);
                 streak(x+sign*.047f,y+.025f,x+sign*.116f,y+.145f,.025f);
                 // Small, irregular dry brush marks along the turned edge.
-                for(int j=0;j<9;++j) {
+                for(int j:{0,1,3,6,8}) {
                     float f=std::sin(72.25f*j+79.f*k+sign);
                     float px=sign*(.768f+.195f*std::abs(f)), py=.913f-.173f*j;
                     streak(px,py,px*.97f,py-.10f-.142f*std::abs(f),j%3?.011f:.025f,
@@ -87,7 +92,7 @@ struct Mask {
             if(slack<.94f && eye>.125f) {
                 V3 iris=orbit+normal*(size*.031f)+across*(.04f*gaze)-top*(.033f*size*still);
                 disk(s,iris,across*.081f,top*(size*.093f*eye),normal,
-                     Color{.226f,1.28f,.676f}*(.68f+.44f*awake),10,1);
+                     Color{.226f,1.28f,.676f}*(.68f+.44f*awake),close?8:6,1);
                 if(close && eye>.61f)
                     disk(s,iris+(normal*.012f+top*.034f-right*.017f)*size,
                          right*(.026f*size),top*(.025f*size),normal,white,5,1);
@@ -101,14 +106,14 @@ struct Mask {
             streak(-.023f,.522f,-.231f,.566f,.019f,oil);
             streak(-.17f,-.553f,-.239f,-.906f,.02f,oil);
             streak(.234f,-.734f,.155f,-.975f,.014f,oil);
-            for(int j=0;j<23;j++) {
+            for(int j=0;j<13;j++) {
                 float x=.655f*std::sin(43.19f*j+k),y=.281f+.492f*std::cos(48.2f*j+k);
                 streak(x,y,x-.026f,y-.021f-(j%5)*.008f,.008f+.006f*(j%3),oil);
             }
         }
         // Fit the gap against the shell in strips. A flat disc would come
         // loose at the sides when the long pointed chin turns in profile.
-        const int bands=close?15:8;
+        const int bands=close?10:6;
         const float amplitude=.019f+.308f*openness;
         const float centreY=-.309f-.021f*openness;
         V3 prevL{},prevM{},prevR{},insideL{},insideR{};
@@ -121,7 +126,15 @@ struct Mask {
             float arc=.021f*stillness*(v*v);
             V3 l=skin(-w,y+arc,.023f),r=skin(w,y+arc,.023f);
             V3 mid=skin(0,y+arc,.024f);
-            if(j) {
+            // Each end of the opening closes at one point. Two full
+            // strips there would pinch into overlapping slivers.
+            if(j==1) {
+                s.face(prevM,mid,l,normal,voidInk);
+                s.face(prevM,r,mid,normal,voidInk);
+            } else if(j==bands) {
+                s.face(prevL,prevM,mid,normal,voidInk);
+                s.face(prevM,prevR,mid,normal,voidInk);
+            } else if(j) {
                 s.strip(prevL,prevM,mid,l,normal,voidInk);
                 s.strip(prevM,prevR,r,mid,normal,voidInk);
             }

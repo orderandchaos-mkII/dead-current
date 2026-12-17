@@ -236,7 +236,7 @@ void carry(Game &g) {
     if(id<0 || id>=actors || g.a[id].hp<=0) {g.releaseChoir();return;}
     auto &v=g.a[id];
     Vec face=c.pos-v.pos;
-    v.yaw=std::atan2(face.x,-face.z);
+    if(c.stage==C::Hold)v.yaw=std::atan2(face.x,-face.z);
     v.lean=v.speed=0;
     v.ascent=v.bearing=0;
     if(c.stage==C::Hold) {
@@ -265,19 +265,11 @@ void carry(Game &g) {
             h.cast=unit(d);
         }
         enter(g,C::Toss);
+        g.launch(id,h.cast,true);
         g.emit(Sound::HollowHit,-1,v.pos,1.17f);
         return;
     }
-    const float u=clamp(float(age)/C::flight,0.f,1.f);
-    Vec next=v.pos+h.cast*((1.36f-.72f*u)*5.65f/C::flight);
-    if(!blocked(next,g.bits) && std::abs(elevation(next,g.bits)-elevation(v.pos,g.bits))<.22f)
-        v.pos=next;
-    else h.cast={};
-    v.jump=1.22f*(1-u)+1.86f*u*(1-u);
-    if(age<C::flight)return;
-    g.releaseChoir();
-    g.emit(Sound::Step,id,v.pos,1.22f,18,false,true);
-    g.hear(v.pos,12,id,false,Game::Noise::Step);
+    if(age>=C::flight)g.releaseChoir();
 }
 } // namespace
 
@@ -528,7 +520,7 @@ void Game::hurtChoir(int id,float amount) {
     rite={};
     if(id<clients)++p[id].kills;
     call(*this,3,14,1.11f);
-    if(loot.size()+actors<lootLimit) {
+    if(loot.size()+actors<lootCeiling()) {
         Loot remains{c.pos,2};
         remains.bag[NerveWhorl]=1;
         remains.bag[HaloEye]=2;
@@ -537,6 +529,7 @@ void Game::hurtChoir(int id,float amount) {
     }
 }
 void Game::updateChoir() {
+    advanceThrow(true);
     auto &c=choir;
     auto &h=pursuit;
     int age=c.age(time);
@@ -548,26 +541,35 @@ void Game::updateChoir() {
         return;
     }
     if(c.stage==C::Waiting) {
-        // The phone leaves something in the room. Only the listener can
-        // make the turn. Don't force the player's camera to reveal it.
+        // Let the listener reveal it first. Ignoring the room for 1.2 s
+        // also releases the ambush, without touching the player's view.
         const auto &v=a[h.quarry];
         const Vec towards=unit(c.pos-v.pos);
         const Vec gaze=front(v.yaw);
-        if(age<198 && v.hp>0 && dist(v.pos,c.pos)<3.9f &&
+        if(age<C::turnGrace && v.hp>0 && dist(v.pos,c.pos)<3.9f &&
            gaze.x*towards.x+gaze.z*towards.z<.72f)return;
         enter(*this,C::Stare);
         h.swingAt=time+41;
         h.rushAt=time+80;
-        h.singAt=time+17;
+        h.singAt=time+C::firstCry;
         h.seen=time;
         return;
     }
     if(c.stage==C::Stare) {
         // The first quarter second is still. Movement remains free, so a
         // listener who looks, then bolts, can beat the first reach.
-        if(age<17)return;
-        if(age==17)gather(*this,true);
+        if(age<C::firstCry)return;
+        if(age==C::firstCry)gather(*this,true);
         song(*this);
+        // When the listener doesn't look back the first scream doubles
+        // as the reach. The hands still have to connect after the wind-up.
+        if(age==C::firstCry && c.prior==C::Waiting && c.priorAge>=C::turnGrace &&
+           sees(*this,h.quarry,C::arm)) {
+            h.aim=unit(a[h.quarry].pos-c.pos,c.forward());
+            c.bearing=yaw(h.aim);
+            enter(*this,C::Swipe);
+            return;
+        }
         if(age<38) {frontHit(*this);return;}
         enter(*this,C::Hunt);
         h.scanAt=0;

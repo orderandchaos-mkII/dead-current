@@ -10,28 +10,36 @@ A new runner starts with **200 CR**, a Courier, a Web rig, seven ready supplies,
 
 | Control | What happens |
 |---|---|
-| **F** | Search a nearby container or body, collect from a shelf, or interact with the displayed door or switch. Approach a shelf from the front. |
-| **Tab** · **E** | Open or close your field kit. While searching, **E** cycles through containers in reach. |
+| **F** | Aim at the exact container, stash, body or loose item to search or take it. F also interacts with the displayed door or switch. Approach a shelf from the front. |
+| **Tab** | Open or close your field kit. Close the current search before aiming at another bag. |
 | **Click** · **Drag** · **R** | Inspect an item and its actions, drag to place it, or rotate it under the pointer or while dragging. **Esc** cancels a drag. |
-| **Ctrl + click** | Quick-transfer a stack or one piece of equipment. Quick-loot and **Take All** take the whole units that fit the remaining weight and slots. A requested split is exact. With no container open, move a supply between cargo and ready slots. |
+| **Ctrl + left-click** | Transfer one stack or piece of equipment. A transfer takes the whole units that fit the remaining weight and slots. A requested split is exact. With no container open, move a supply between cargo and ready slots. |
 | **Ctrl + drag** | Release over the destination to choose a quantity. Type a number, use the slider, arrows or wheel, then press **Enter**. **Esc** or right-click cancels. |
 | **Shift + drag** | Start with half a stack. Adjust with the wheel before releasing. |
 | **Alt + click** | Equip gear or fit a compatible module. Drag to a specific slot to choose its destination. |
-| **Right-click** | Use a supply directly from your pockets, rig or main cargo in a raid. Right-click or double-click a backpack or paper to open it. |
+| **Right-click** | Open the item menu. Choose Take, Store, Equip, Use or another action available on that item. |
+| **Double left-click** | Open a bag or rig, unfold a paper, or inspect another item. |
+| **Middle click** | Inspect an item without moving it. |
+| **Shift + click** | With the sorting table open, move an item between the table and stash. |
+| **Double-tap Z** | Drop your worn backpack in the field. The rig stays on. |
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
 
 The lid stays open after the first search, even if everything is still inside. Each raider discovers the contents separately. You can take a revealed stack while you listen to the next one being uncovered. Your hands make noise. Raiders, the Watch and nearby Horrors can come to investigate. Loose items on shelves can be picked up without searching.
 
-Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries it takes 1.25 seconds. Up to 25 discoveries count per raid. Dropping and rediscovering your own supplies gives no extra credit.
+On a body, equipment is visible immediately. Search the pockets, rig and backpack separately. Double-click the bag you want to search first. **Stop** pauses a search and **Resume** starts it again. Items already found stay visible. Carry an unsearched bag to cover if you like. The hidden contents still weigh you down. Open it again to rummage, or press **Search** above a worn bag or rig.
 
-**Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. **Take all** tries an accepted contract’s item first. Rivals can take loot while you search.
+Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries it takes 1.25 seconds. At mastery, you can work through two different sections at once. Up to 25 discoveries count per raid. Dropping and rediscovering your own supplies gives no extra credit.
+
+**Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. Rivals can take loot while you search.
+
+**Sorting table.** Open **Table** beside the stash. Shift-click an item to send it to the table or return it, or drag to a particular square. Closing the table puts the items back if they fit. A full stash leaves the table open. Its contents survive a restart.
 
 **Development saves.** Only the current `DC15` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
 
-**Bags inside bags.** Drag onto a bag to pack it or open it to choose a cell. Press **Esc** to go back one layer. An explicit bag swap keeps each bag’s contents together. Quick-equipping an empty replacement tries to repack your current cargo. **Unload** moves cargo that fits into the stash without removing the worn bag. Move a nested supply into your main grid before using it.
+**Bags inside bags.** Drag onto a bag to pack it or double-click to choose a square. With **Priority** on, Ctrl-click sends items to that window. Bags can nest as long as they fit. A bag can’t go inside itself. Press **Esc** to go back one layer. An explicit bag swap keeps each bag’s contents together. Quick-equipping an empty replacement tries to repack your current cargo. **Unload** moves cargo that fits into the stash without removing the worn bag. Move a nested supply into your main grid before using it.
 
 **Quick access.** Four pockets each hold a single-cell supply or energy stack. The Web rig adds six adjacent cells, enough for a two-cell trauma kit. Shortcuts consume one ready supply at a time. The initial layout is **4** Bandage, **5** Patch, **6** Water, **7** Ration, **8** Cell, **9** Glow stick and **0** Flare.
 
@@ -160,6 +168,7 @@ The **eight-minute clock** continues in menus. Tap **O** for the time. Double-ta
 | Papers | Pay envelope | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
 | Papers | Ferry ticket | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
 | Contracts | Red reel | 1 × 1 | 0.20 | 1 | CURSED |
+| Contracts | Diver's bell | 1 × 1 | 0.40 | 1 | CURSED |
 | Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Kestrel · Mara · 140 CR |
 | Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Kestrel · Vale · 240 CR |
 | Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Kestrel · Ion · 320 CR |

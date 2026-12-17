@@ -66,6 +66,19 @@ inline void stowStills(App &app,const string &out) {
     screen("fitted-stash",first);
     const Slot host{P::Store,Survey,0};
     verify(app.moveItem(Lumen,second,app.bagGrid(host)));
+    app.mx=922;app.my=242;app.showItem(host,Survey,ItemPanel::Actions);
+    screen("item-actions",host);
+    app.inv={};app.mx=847;app.my=172;app.showItem(first,Lumen,ItemPanel::Details);
+    screen("item-inspection",first);
+    app.inv={};
+    auto loadout=user;
+    app.tableOpen=true;
+    for(Item k:{Survey,Lumen,Prism,Glowstick,Amber,Flux,Bandage,Salts,Visor})
+        if(!app.moveItem(k,{P::Store,k},{P::Table}))
+            throw std::runtime_error("Cannot stage "+string(items[k].name));
+    screen("sorting-table");
+    verify(app.closeTable() && !user.table.slots() && user.valid());
+    user=std::move(loadout);
     app.openBag(host);
     Slot inBag=app.bagGrid(host);
     inBag.index=0;

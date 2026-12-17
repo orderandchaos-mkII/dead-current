@@ -163,7 +163,8 @@ void multiplayer() {
     CHECK(g.loot.back().packs.valid(g.loot.back().bag) && !g.loot.back().packs.empty());
     CHECK(g.command(1,{Op::Inspect,int(g.loot.size())-1}));
     finishSearch(g,1);
-    CHECK(move(g,Survey,store,hold(),true,1));
+    CHECK(g.loot.back().packs.get(inStore(Courier).bag) && !g.loot.back().bag[Survey]);
+    CHECK(move(g,Survey,inStore(Courier,0),hold(),true,1));
     g.settle(1,true);
     auto &v=g.user[1];
     CHECK(v.valid() && v.stash[Survey]==2 && v.packed.empty());
@@ -173,6 +174,126 @@ void multiplayer() {
     CHECK(v.stored.get(recovered.bag)->units(0)==3);
     CHECK(move(g,Bandage,recovered,store,false,1) && v.stash[Bandage]==6);
     CHECK(v.stash.stackCount(Bandage)==2 && v.stash.unitsAt(v.stash.anchor(Bandage))==4);
+}
+int bodyWithBags(Game &g) {
+    for(int i=0;i<3;++i) {
+        CHECK(g.command(i,{Op::Deploy}));
+        g.a[i].pos=sites[1];
+    }
+    int index=int(g.loot.size());
+    g.loot.push_back({g.a[0].pos,1});
+    auto &box=g.loot.back();
+    for(Item k:{Survey,Webbing,Amber})CHECK(box.bag.add(k));
+    CHECK(box.bag.arrange());
+    for(auto &known:box.known)for(Item k:{Survey,Webbing})known.set(box.bag.anchor(k));
+    auto &stock=box.packs;
+    auto &pack=stock.nodes.try_emplace(inStore(Survey).bag,Survey).first->second;
+    uint32_t child=stock.allocate();
+    auto &inner=stock.nodes.try_emplace(child,Satchel).first->second;
+    auto &rig=stock.nodes.try_emplace(inStore(Webbing).bag,Webbing).first->second;
+    pack.set(0,Satchel,true,child);
+    pack.set(5,Tape,false,0,0,3);
+    pack.set(7,Shell,false,0,41);
+    inner.set(0,Stim,false,0,0,2);
+    rig.set(0,KiteSpark,false,0,0,19);
+    rig.set(3,Salts);
+    CHECK(stock.valid(box.bag));
+    for(int i=0;i<3;++i)CHECK(g.command(i,{Op::Inspect,index}));
+    return index;
+}
+void prioritiseSearch() {
+    Game g;
+    int n=bodyWithBags(g);
+    const auto survey=inStore(Survey);
+    auto &b=g.p[0];
+    auto &u=g.p[1];
+    auto &w=g.p[2];
+    CHECK(g.command(2,{Op::Close}));
+    CHECK(b.searchUntil && !b.searchPocket && !g.visibleBag(0)[Amber]);
+    CHECK(g.visiblePacks(0).get(survey.bag)->partial);
+    CHECK(g.command(0,{Op::Search,0,n}) && !b.searchUntil && b.searchPaused);
+    g.time+=201;g.updateSearch(0);
+    CHECK(b.searchPaused && !g.visibleBag(0)[Amber]);
+    Snapshot s;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s) && s.player.searchPaused);
+    CHECK(s.inspectedPacks.nodes.size()==2 && s.inspectedPacks.get(survey.bag)->partial);
+    CHECK(!move(g,Satchel,inStore(Survey,0),hold()));
+    CHECK(!move(g,Tape,inStore(Survey,5),hold()));
+    CHECK(!move(g,Stim,{P::StoredBag,0,Pockets::childBase},hold()));
+    CHECK(g.command(0,{Op::Search,1,n,survey}) && b.searchUntil && b.searchPocket==survey.bag);
+    g.time=b.searchUntil;g.updateSearch(0);
+    CHECK(!g.visibleBag(0)[Amber] && b.xp[3]==1);
+    auto child=below(g.visiblePacks(0),inStore(Survey,0),0);
+    CHECK(g.visiblePacks(0).get(child.bag)->partial && !move(g,Stim,child,hold()));
+    CHECK(g.command(0,{Op::Search,1,n,child}));
+    g.time=b.searchUntil;g.updateSearch(0);
+    CHECK(g.visiblePacks(0).get(child.bag)->units(0)==2);
+    CHECK(!g.visibleBag(0)[Amber] && u.xp[3]==0 && w.xp[3]==0);
+    CHECK(g.command(0,{Op::Search,0,n}));
+    CHECK(g.command(0,{Op::Search,1,n}));
+    CHECK(move(g,Stim,child,hold()) && b.gear.units(readyCount)==2);
+    CHECK(!g.visiblePacks(1).get(child.bag));
+    w.xp[3]=searchMastery;
+    CHECK(g.command(2,{Op::Inspect,n}));
+    g.time=std::max(g.time,int(w.searchUntil));g.updateSearch(2);
+    CHECK(g.visibleBag(2)[Amber]==1);
+    int seen=0;
+    for(auto &[key,grid]:g.visiblePacks(2).nodes)
+        for(auto k:grid.cells)seen+=k!=None;
+    CHECK(seen==1 && w.searchUntil-g.time==searchTicks(searchMastery));
+    finishSearch(g,0);
+    CHECK(!b.searching() && b.xp[3]==7 && b.searchPocket==0);
+}
+void grabAndRun() {
+    Game g;
+    int n=bodyWithBags(g);
+    auto &b=g.p[0];
+    auto &sacks=g.carried[0];
+    const auto key=inCarry(0).bag;
+    const auto kg=b.gear.weight()+items[Survey].kg+
+        items[Satchel].kg+3*items[Tape].kg+items[Shell].kg+2*items[Stim].kg;
+    CHECK(move(g,Survey,store,hold(),true));
+    CHECK(!g.loot[n].bag[Survey] && !g.visibleBag(1)[Survey]);
+    CHECK(sacks.get(key) && sacks.get(key)->searchTag && !sacks.get(key)->used());
+    CHECK(!move(g,Satchel,inCarry(0,0),hold(4)));
+    CHECK(!move(g,Water,{P::Cell,2},inCarry(0,2)));
+    CHECK(std::abs(b.gear.weight()-kg)<.0001f && b.gear.hiddenKg>0);
+    Snapshot s;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    CHECK(s.carried.get(key)->searchTag && s.carried.nodes.size()==1 && !s.carried.get(key)->used());
+    CHECK(g.command(0,{Op::Close}) && g.command(0,{Op::Search,1,-1,inCarry(0)}));
+    g.time=b.carryUntil;g.searchCarried(0);
+    CHECK(sacks.get(key)->cells[0]==Satchel && b.carryUntil && b.xp[3]==1);
+    const auto child=below(sacks,inCarry(0,0),0);
+    CHECK(sacks.get(child.bag)->searchTag && !sacks.get(child.bag)->used());
+    CHECK(g.command(0,{Op::Search,0,-1}) && !b.carryUntil);
+    CHECK(g.command(0,{Op::Search,1,-1,child}));
+    g.time=b.carryUntil;g.searchCarried(0);
+    CHECK(!b.carryUntil && sacks.get(child.bag)->units(0)==2 && !sacks.get(child.bag)->searchTag);
+    CHECK(std::abs(b.gear.weight()-kg)<.0001f);
+    CHECK(move(g,Survey,hold(),groundBag));
+    auto &drop=g.loot.back();
+    CHECK(drop.packs.get(inStore(Survey).bag)->loss[7]==41);
+    CHECK(drop.packs.get(inStore(Survey).bag)->units(5)==3);
+    CHECK(!b.gear.hiddenKg && g.unseen[0].hidden.empty());
+    CHECK(g.command(0,{Op::Inspect,int(g.loot.size())-1}));
+    auto grid=g.visiblePacks(0).get(inStore(Survey).bag);
+    CHECK(grid && grid->partial && grid->cells[0]==Satchel && grid->cells[5]==None);
+    CHECK(move(g,Survey,store,backpack));
+    CHECK(b.gear.unsearched[1] && b.gear.cells[readyCount]==Satchel && b.gear.cells[readyCount+5]==None);
+    CHECK(g.command(0,{Op::Search,1,-1,backpack}));
+    g.time=b.carryUntil;g.searchCarried(0);
+    CHECK(b.gear.units(readyCount+5)==3 && b.gear.unsearched[1]);
+    g.settle(0,true);
+    auto &u=g.user[0];
+    CHECK(u.valid() && !u.gear.hiddenKg && g.unseen[0].hidden.empty());
+    CHECK(u.stored.lossAt(Pockets::storeKey(Shell,u.stash[Shell]-1))==41);
+    restore(u);
+    CHECK(move(g,Webbing,store,{P::Wear,Rig},false,1));
+    auto &second=g.p[1];
+    CHECK(second.gear.unsearched[0] && second.gear.ready(KiteSpark)==0);
+    CHECK(g.command(1,{Op::Abandon}));
+    CHECK(g.loot.back().packs.get(inStore(Webbing).bag)->units(0)==19);
 }
 void contractsAndBadGrids() {
     Game g;
@@ -216,6 +337,8 @@ int main() {
         recursiveBags();
         independentCopies();
         multiplayer();
+        prioritiseSearch();
+        grabAndRun();
         contractsAndBadGrids();
         std::cout<<"512 layers, rotations, stack identity, mass, contracts, network, death and recovery passed\n";
     } catch(const std::exception &e) {std::cerr<<e.what()<<'\n';return 1;}

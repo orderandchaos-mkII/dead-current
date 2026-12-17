@@ -1,6 +1,7 @@
 """The eight Dead Current exits. Rebuild with Blender, see MODELS.md.
 All dimensions are metres. Positive relief faces the main approach. Solid
 footprints and the centre of each signal glass ship with the Blender mesh.
+Keep exposed layers separated after the district bake rounds to 1/256 m.
 """
 from math import sin, cos, hypot, tau, pi
 from pathlib import Path
@@ -126,7 +127,8 @@ def rail():
     for i in range(11):
         box(0,.012,-3.55+i*.643,2.57,.048,.227,tar)
     for side in both:
-        box(side*.764,.05,-.339,.117,.064,7.35,lip)
+        # Recess the web at both ends of the wider rail head.
+        box(side*.764,.05,-.339,.117,.064,7.334,lip)
         box(side*.764,.105,-.339,.142,.019,7.35,grey)
     end("pine-rail",[[-2.72,0,.5,.54,6.04],[2.65,.16,.681,.99,1.75]],(2.65,1.91,0))
 
@@ -154,7 +156,7 @@ def flood():
     box(0,4.77,0,5.347,.431,.876,iron2)
     for x in [-1.18,1.18]:
         spar(x,5.17,0,6.17,0,.197,.281,oxide)
-    box(0,4.793,0,.42,1.467,.57,iron)
+    box(0,4.793,0,.42,1.467,.557,iron)
     ring(0,6.15,0,1.638,.247,.312,red,16)
     for i in range(4):
         u,v=1.492*cos(pi*i/4),1.492*sin(pi*i/4)
@@ -178,7 +180,7 @@ def ferry():
         x=s*2.49
         box(x,-.12,0,.59,1.243,.712,patina)
         box(x,.71,0,.771,.345,.852,ink)
-        box(x,.876,0,.779,.075,.857,dust)
+        box(x,.876,0,.787,.075,.868,dust)
         box(x,.12,0,.609,.203,.751,iron2)
     box(-2.49,1.06,0,.44,4.478,.499,teal)
     box(-2.49,5.35,0,.54,.43,.58,iron)
@@ -209,7 +211,7 @@ def road():
     # A tilted wind pump above a broken split-rail fence. The only intact
     # rail spans the road overhead and carries the paired switch badge.
     for s in both:
-        box(s*2.527,-.12,0,.337,4.22,.34,timber)
+        box(s*2.527,-.12,0,.337,4.22,.328,timber)
         box(s*2.527,.054,0,.438,.668,.44,iron)
         box(s*2.527,3.45,0,.434,.208,.434,grey)
         box(s*4.821,-.121,0,.236,1.934,.23,worn)
@@ -267,7 +269,7 @@ def dredge():
     for i in range(8):
         spar(*knot(i,(-1)**i),*knot(i+1,(-1)**(i+1)),0,.097,.167,grey)
     box(2.096,7.879,0,.845,.645,.642,iron2)
-    box(2.096,8.498,0,.84,.096,.64,red)
+    box(2.096,8.498,0,.829,.096,.626,red)
     for side in both:
         x=2.096+side*.218
         box(x,5.106,0,.04,2.991,.049,ink)
@@ -331,7 +333,7 @@ def culvert():
     # both directions. There is no invisible wall inside the tunnel.
     for s in both:
         x=2.762*s
-        box(x,-.116,0,.684,1.547,3.219,iron)
+        box(x,-.116,0,.684,1.547,3.232,iron)
         box(x*1.31,-.116,.315,1.153,2.701,2.342,"555366",iron)
         box(x*1.31,2.543,.315,1.262,.278,2.473,lip)
         for f in both:
@@ -375,8 +377,11 @@ def pyre():
             x=s*(2.217+j*.637)
             u=x+s*(.095+.192*cos(j*9.28))
             p=[(x-.281,-.17),(x+.278,-.173),(u+.267,h-.267),(u+.035,h),(u-.254,h-.392)]
-            prism(p,0,.158,[soot,timber,tar,iron2][j%4])
-            stripe(x,.31,u,h*.784,.087,.045,oak)
+            # The leaning staves overlap. Seat alternate boards forward
+            # and keep the painted grain just above its own stave.
+            d=.012*(j%2)
+            prism(p,d,.158,[soot,timber,tar,iron2][j%4])
+            stripe(x,.31,u,h*.784,d+.087,.045,oak)
         spar(1.965*s,1.436,s*2.39,4.98 if s>0 else 3.728,0,.17,.186,soot)
     # A blackened wheel with long bound limbs, recognisable against the sky.
     ring(2.367,4.741,.176,1.432,.172,.223,[tar,soot,oak],11,-.397,5.168)
@@ -426,13 +431,15 @@ def crumbling(x,side,length,h,d,depth,colour,n=4):
     for j in range(n):
         u=x+side*(j+.5)*w
         H=h*(1-.171*j)
-        box(u,-.21,d,w,H+.206,depth,colour,iron)
-        box(u,H-.054,d,w,.124,depth+.086,lip)
+        # Meet at the underside of the cap without overlapping the ends.
+        cap=H-.054
+        box(u,-.21,d,w,cap+.21,depth,colour,iron)
+        box(u,cap,d,w,.124,depth+.086,lip)
         for f in both:
             face=d+f*(depth*.5+.015)
             panel(u-.322*w,.04,face,.085,H*.873,ink)
             if j!=n-1:
-                stripe(u-w*.366,H*.697,u+w*.353,H*.646,face,.039,tar)
+                stripe(u-w*.366,H*.697,u+w*.353,H*.646,face+f*.006,.039,tar)
         if j==n-1:
             spar(u-.311,H-.016,u-.238,H+.277,d,.037,.042,oxide)
             spar(u+.073,H-.016,u+.063,H+.21,d,.043,.034,iron)
@@ -443,12 +450,12 @@ def sluice_banks():
     for side in both:
         crumbling(4.217*side,side,3.542,2.41,.42,1.045,"4b494e",3)
         # Black service tubes across the headwall, cut off short in the earth.
-        for i in range(2):
-            h=.626+i*.349
-            box(5.994*side,h,1.029,3.766,.259,.277,oxide if i else patina)
+        for h,c in ((.626,patina),(.975,oxide)):
+            box(5.994*side,h,1.029,3.766,.259,.277,c)
             for x in (4.33,5.11,6.87,7.701):
                 box(x*side,h-.053,1.038,.119,.349,.339,iron)
-            box(7.804*side,-.165,1.052,.289,h+.377,.291,tar if i else ink)
+        # Both pipes terminate in one riser.
+        box(7.804*side,-.165,1.052,.289,1.352,.291,tar)
     end("sluice-banks",[[5.977*s,.547,3.66,1.25,1.991] for s in both])
 
 
@@ -514,12 +521,12 @@ def landing():
         box(s*1.256,.054,0,.116,.037,2.365,brass)
         box(s*1.348,.028,-1.52,.249,3.526,.198,iron2)
         box(s*1.345,.062,-1.405,.141,3.393,.074,lip)
-        box(s*1.356,.074,-1.367,.061,3.371,.046,soot)
+        box(s*1.356,.074,-1.373,.061,3.371,.046,soot)
         box(s*1.342,.01,-1.394,.322,.524,.233,patina)
         for j in range(5):
             stripe(s*1.268,.747+j*.364,s*1.422,.589+j*.364,-1.335,.106,straw)
         box(s*1.431,1.373,-1.369,.063,.333,.053,oxide)
-    box(0,.051,-1.578,2.47,2.992,.087,"11141e")
+    box(0,.051,-1.584,2.47,2.992,.087,"11141e")
     # Inner lattice. The shutter in front travels in simulation time.
     for i in range(9):
         x=-1.133+i*.288
@@ -547,13 +554,18 @@ def landing():
 
 def floor_seal():
     start()
-    def pt(a,r):
-        return (r*cos(a),.013,r*sin(a))
+    def edge(i):
+        i%=39
+        a=tau*i/39
+        def pt(r):
+            return (r*cos(a),.013,r*sin(a))
+        return pt(.879),pt(.912 if i%2 else .921)
     # A wax outline and seven circles, like the holes on the spool.
     for i in range(39):
         if i in (4,12,13,31):continue
-        a,b=tau*i/39,tau*(i+1)/39
-        polygon([pt(a,.879),pt(a,.912),pt(b,.921),pt(b,.878)],worn if i%4 else dust)
+        inner,outer=edge(i)
+        next_inner,next_outer=edge(i+1)
+        polygon([inner,outer,next_outer,next_inner],worn if i%4 else dust)
     for i in range(7):
         a=-pi/2+i*tau/7
         x,d=.665*cos(a),.665*sin(a)

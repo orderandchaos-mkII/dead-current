@@ -2,7 +2,7 @@
 
 namespace dc {
 namespace {
-constexpr float hazeRadius=4.5f, poolRadius=2.7f;
+constexpr float hazeRadius=4.5f;
 float span(Vec a,Vec b,Vec centre,float radius) {
     Vec line=b-a, off=centre-a;
     float length=line.len();
@@ -155,7 +155,7 @@ bool Game::hunt(int id) {
         b.cd=.95f;
         return true;
     }
-    BodyPoint mark=bodyPoint(enemy,Zone::Chest);
+    BodyPoint mark=bodyPoint(enemy,Zone::Chest,time);
     b.aim=kind==Rasp || kind==Canker ? enemy.view() : mark.pos;
     b.aimHeight=elevation(enemy.pos,bits)+(kind==Canker?.07f:mark.y);
     b.release=time+tellTicks[kind];
@@ -281,7 +281,7 @@ void Game::hazards() {
         for (int n=0;n<actors;n++) {
             const auto &v=a[n];
             if (v.hp<=0 || v.faction==2 || dist(v.pos,next)>2.1f) continue;
-            Zone struck=bodyHit(v,path,bits,fraction);
+            Zone struck=bodyHit(v,path,bits,fraction,time);
             if (struck==Zone::Auto) continue;
             target=n;
             contact=struck;

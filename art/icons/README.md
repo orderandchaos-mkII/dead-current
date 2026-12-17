@@ -1,6 +1,6 @@
 # Dead Current · Stash illustration studio
 
-[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 70 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
+[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 71 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
 
 [![Eight builds made from the same three frames and their shared modules](../../captures/ui/modular-icons.png)](../../captures/ui/fitted-stash.png)
 
@@ -27,7 +27,7 @@ python3 tools/render-icons.py --check
 | `--group research` | Five specimens from the Throughborn. |
 | `--group weapons mods` | Three frames, eleven loose gear modules and all 21 fitted layers. |
 | `--group packs --changed` | Only missing, changed or damaged pack icons. |
-| `--all` | All 91 images, even when the cache is current. |
+| `--all` | All 92 images, even when the cache is current. |
 
 Names are case insensitive. Catalogue keys, quoted display names, numeric IDs and comma-separated lists work. Multiple selectors form a union. With no filters the default is `--changed`. Explicit selections force those renders unless you add `--changed`. A normal batch then repacks all cached images into [the runtime atlas](../../assets/items.bin.gz). Unchanged PNGs retain their original bytes and timestamps.
 

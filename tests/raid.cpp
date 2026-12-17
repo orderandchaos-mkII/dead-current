@@ -184,7 +184,7 @@ static void ownership() {
     CHECK(!g.command(1, {Op::Take, Recording}));
     CHECK(!g.command(0, {Op::Inspect, 31}));
     CHECK(g.command(0, {Op::Abandon}));
-    CHECK(g.loot.back().bag[Recording] && !g.loot.back().bag[Prism]);
+    CHECK(!g.loot.back().bag[Recording] && g.loot.back().packs.contains(Recording) && !g.loot.back().bag[Prism]);
     CHECK(g.loot.back().packs.kitAt(Pockets::storeKey(Lumen)).has(Prism));
     CHECK(g.user[0].stash[Flux] && !g.user[0].gear.arms[Sling].has(Prism));
     CHECK(g.command(0, {Op::List, Flux, 55}));

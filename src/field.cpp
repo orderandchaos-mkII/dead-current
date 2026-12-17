@@ -87,7 +87,8 @@ bool Game::use(int id, int cell, int zone) {
     return true;
 }
 bool Game::lit(int id) const {
-    if (!night || (a[id].look & 8))
+    if(night && outage(a[id].pos))return false;
+    if (!night || ((a[id].look & 8) && a[id].faction!=2))
         return true;
     Vec at = a[id].pos;
     for (auto &s : beacons)

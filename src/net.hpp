@@ -4,7 +4,7 @@
 #include "game.hpp"
 #include <enet/enet.h>
 namespace dc {
-enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents };
+enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents, PackedMotion };
 struct Packet {
     vector<uint8_t> data;
     size_t size = 0, offset = 0;
@@ -70,6 +70,7 @@ struct Snapshot {
     Haunting haunt{};
     Choir choir{};
     Exchange switchboard{};
+    BagWake bags{};
     Rite rite{};
     RaidConditions conditions{};
     bool night = false;
@@ -86,7 +87,7 @@ struct Snapshot {
     array<uint8_t, 24> occupied{}, searched{};
     uint8_t count = 0;
     array<Vec, lootLimit> pos{};
-    array<uint8_t, lootLimit> kind{}, outfit{};
+    array<uint8_t, lootLimit> kind{}, outfit{}, pouch{};
     array<Find, lootLimit> shown{};
 };
 Packet encodeStrike(const Strike &s);
@@ -168,7 +169,7 @@ struct Prediction {
     void reconcile(const Snapshot &s, int id) {
         actor = s.a[id];
         player = s.player;
-        valid = actor.hp > 0 && !s.haunt.holds(id) && !s.choir.holds(id);
+        valid = actor.hp > 0 && !actor.fall.active() && !s.haunt.holds(id) && !s.choir.holds(id);
         if(!valid || actor.swing.grip!=drawing || actor.swing.frame>=viewSwing().frame)winding=0;
         if (!valid) {
             pending.clear();

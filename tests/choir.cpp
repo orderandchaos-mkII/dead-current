@@ -20,6 +20,7 @@ void deploy(Game &g,int area=0,int count=1) {
 }
 void snap(const Game &g,int id=0) {
     Snapshot s;
+    CHECK(g.switchboard.valid(g.time,g.bits));
     CHECK(decodeSnapshot(encodeSnapshot(g,id),s));
     CHECK(s.tick==g.time && s.choir.stage==g.choir.stage && s.choir.captive==g.choir.captive);
     CHECK(s.choir.health==g.choir.health && s.choir.gait==g.choir.gait);
@@ -29,16 +30,19 @@ void snap(const Game &g,int id=0) {
 }
 void rolls() {
     for(int area=0;area<2;area++) {
-        int count=0;
+        int count=0,bells=0;
         array<int,7> totals{};
         for(int seed=1;seed<=120000;++seed) {
             int draw=Invocation::roll(seed,area);
             CHECK(draw>=0 && draw<=6);
+            int bell=Invocation::bellRoll(seed,area);
+            CHECK(bell>=0 && bell<=6 && !(draw && bell));
             if(draw)++count;
+            if(bell)++bells;
             ++totals[draw];
         }
         std::cout<<"area "<<area<<" eligible "<<count<<"/120000"<<std::endl;
-        CHECK(count>9510 && count<10490);
+        CHECK(count>9510 && count<10490 && bells>4650 && bells<5350);
         for(int i=1;i<=6;i++)CHECK(totals[i]>1380);
         WorldState state{0,uint8_t(area)};
         CallDeck deck{};
@@ -103,7 +107,7 @@ void receivers(int area) {
         CHECK(to.len()>1.6f && to.len()<2.5f);
         CHECK(to.x*phone.facing.x+to.z*phone.facing.z>.55f);
         snap(g);
-        for(int i=0;i<60;i++) {++g.time;g.updateChoir();}
+        for(int i=0;i<60;i++) {++g.time;g.phones();g.updateChoir();}
         CHECK(c.stage==C::Waiting && !c.waveAt);
         g.a[0].yaw=std::atan2(to.x,-to.z);
         ++g.time;g.updateChoir();
@@ -112,6 +116,37 @@ void receivers(int area) {
         ++g.time;g.updateChoir();CHECK(c.waveAt==g.time);
         snap(g);
         c={};s={};g.haunt={};g.invocation={};g.pursuit={};
+    }
+}
+void refusal(int area) {
+    for(int k=0;k<(area?2:3);k++)for(float turn:{0.f,pi*.5f,pi}) {
+        Game g;
+        deploy(g,area);
+        const auto &phone=exchanges[area][k];
+        auto &c=g.choir;
+        g.time=phone.first;
+        approach(g,k);
+        g.invocation.remaining=1;
+        CHECK(g.command(0,{Op::Answer,k}));
+        g.time=g.switchboard.lines[k].end();
+        g.phones();
+        CHECK(c.stage==C::Waiting);
+        g.input[0].yaw+=turn;
+        const auto original=g.input[0].yaw;
+        const int start=g.time;
+        bool scream=false,grab=false;
+        for(int n=0;n<C::turnGrace+C::firstCry+C::reach+8 && !grab;n++) {
+            g.events.clear();
+            g.step();
+            for(auto &e:g.events)if(e.kind==Sound::Choir && !e.tone) {
+                if(!scream && !turn)CHECK(g.time-start==C::turnGrace+C::firstCry+1);
+                scream=true;
+            }
+            grab=c.holds(0);
+            if(!grab)CHECK(std::abs(g.a[0].yaw-original)<.001f);
+            if(n%10==0 || grab)snap(g);
+        }
+        CHECK(scream && grab && c.stage==C::Hold);
     }
 }
 void connection(int area) {
@@ -123,7 +158,7 @@ void connection(int area) {
     auto &s=g.switchboard;
     g.time=s.lines[0].end();g.phones();
     CHECK(s.callback==1 && !s.ringing(1,g.time,g.bits));
-    g.time=s.returnAt;
+    g.time=s.returnAt;g.phones();
     approach(g,1);
     CHECK(g.command(0,{Op::Answer,1}));
     CHECK(s.callback==-1 && s.lines[1].recording==handset::Answer);
@@ -172,6 +207,27 @@ void search() {
     g.settle(1,true);
     CHECK(g.user[1].valid() && g.user[1].gear.count(Cassette)+g.user[1].stash[Cassette]==prior+1);
     CHECK(g.invocation.item==None);
+}
+void discoveryBell() {
+    for(int area=0;area<2;++area) {
+        Game g(1);
+        deploy(g,area);
+        g.invocation.bellIn=1;
+        g.a[0].pos=world(g.bits).sites[0];
+        CHECK(ground(g.a[0].pos,g.bits)!=Waterway);
+        CHECK(g.command(0,{Op::Inspect,0}));
+        CHECK(!g.visibleBag(0)[DiverBell] && g.haunt.breachAt<0);
+        g.time=g.p[0].searchUntil;
+        g.updateSearch(0);
+        CHECK(!g.invocation.bellIn && !g.invocation.remaining && !g.choir.present());
+        CHECK(g.haunt.breachAt==g.time && g.tideHunt.quarry==0 && g.invocation.active==Manifestation::Undertide);
+        CHECK(g.visibleBag(0)[DiverBell] && !g.visibleBag(0)[RedReel]);
+        snap(g);
+        CHECK(g.command(0,{Op::Take,DiverBell}) && g.carries(0,DiverBell));
+        int pearls=g.p[0].gear.count(Pearl)+g.user[0].stash[Pearl];
+        g.settle(0,true);
+        CHECK(g.user[0].valid() && g.user[0].gear.count(Pearl)+g.user[0].stash[Pearl]==pearls+1);
+    }
 }
 void place(Game &g,Vec where,C::Stage stage) {
     g.time=800;
@@ -299,10 +355,16 @@ void wavesAndGrab() {
         CHECK(v.jump>=0 && v.jump<1.5f && dist(v.pos,from)<6.1f);
         if(i%5==0)snap(g);
     }
-    CHECK(c.stage==C::Recover && !g.held(0) && v.jump==0 && v.pos.x>4.2f);
-    CHECK(g.p[0].stam>=48);
+    CHECK(c.stage==C::Recover && !c.holds(0) && v.jump==0 && v.pos.x>4.2f);
+    CHECK(g.p[0].stam>=48 && g.held(0) && v.fall.age()==Tumble::flight);
+    for(int i=0;i<Tumble::recovery;i++) {
+        CHECK(!g.command(0,{Op::Melee}) && g.held(0));
+        ++g.time;g.updateChoir();
+        if(i%8==0)snap(g);
+    }
+    CHECK(!g.held(0) && !v.fall.active());
     v.pos=c.pos+Vec{0,1.42f};
-    for(int i=0;i<C::respite-1;i++){++g.time;g.updateChoir();CHECK(c.stage==C::Recover);}
+    for(int i=Tumble::recovery;i<C::respite-1;i++){++g.time;g.updateChoir();CHECK(c.stage==C::Recover);}
     snap(g);
 }
 void contactAndRelease() {
@@ -446,6 +508,16 @@ void audio(const string &assets) {
     };
     listen(0);
     g.connect(0,0,handset::Shift);
+    CHECK(g.events.back().kind==Sound::Clink && &m.sampleFor(g.events.back())==&m.receiverClicks[0]);
+    for(auto &click:m.receiverClicks) {
+        float peak=0;
+        for(float x:click)peak=std::max(peak,std::abs(x));
+        CHECK(peak>.23f && peak<1.12f && std::abs(click.back())<.002f);
+    }
+    listen(0);
+    CHECK(!voice() && g.switchboard.carried(0,g.time));
+    CHECK(!g.command(0,{Op::Melee}) && !g.command(0,{Op::Holster}));
+    g.time+=Connection::lift;
     listen(0);listen(0);
     CHECK(voice() && voice()->r>voice()->l && voice()->route<0);
     float local=voice()->r;
@@ -460,11 +532,16 @@ void audio(const string &assets) {
     CHECK(voice()->cursor==progress);
     CHECK(g.command(0,{Op::Answer,0}));
     listen(0);
-    CHECK(!voice());
+    CHECK(!voice() && g.switchboard.carried(0,g.time));
+    CHECK(g.switchboard.lines[0].raised(g.time)==1);
+    snap(g);
+    g.time+=Connection::lower;g.phones();
+    CHECK(!g.switchboard.carried(0,g.time));
+    CHECK(g.events.back().kind==Sound::Clink && &m.sampleFor(g.events.back())==&m.receiverClicks[1]);
     m.mix(stream.data(),4096);
     g.time+=700;
     g.connect(0,0,handset::Mercy);
-    g.time+=60;
+    g.time+=Connection::lift+60;
     listen(1);
     CHECK(voice() && voice()->route>=0 && voice()->r<local*.42f && voice()->cursor>7710);
     g.hangup(0,false);
@@ -570,8 +647,8 @@ int main(int argc,char **argv) {
             return 0;
         }
         rolls();
-        for(int area=0;area<2;area++) {receivers(area);connection(area);rite(area);closedThreshold(area);}
-        search();cabinetCall();audio(argc>1?argv[1]:"assets/");
+        for(int area=0;area<2;area++) {receivers(area);refusal(area);connection(area);rite(area);closedThreshold(area);}
+        search();discoveryBell();cabinetCall();audio(argc>1?argv[1]:"assets/");
         rushAndEscape();wavesAndGrab();contactAndRelease();
         std::cout<<"Choir encounter and secret interactions passed.\n";
     } catch(std::exception &e) {std::cerr<<e.what()<<'\n';return 1;}

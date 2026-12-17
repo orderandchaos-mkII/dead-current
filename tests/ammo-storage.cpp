@@ -393,12 +393,15 @@ void raid(bool extract) {
     CHECK(player.energy() == 10 && !player.reserve() && total(g) == start);
     CHECK(move(g, LumenShard, carried(0, 2), {P::Ground}, 3));
     CHECK(move(g, Bandage, carried(0, 3), {P::Ground}, 2));
-    CHECK(player.opened >= 0);
+    CHECK(player.opened<0 && !g.command(0,{Op::Take,LumenShard}));
+    CHECK(g.command(0,{Op::Inspect,int(g.loot.size())-1}));
     Snapshot snapshot;
     CHECK(decodeSnapshot(encodeSnapshot(g, 0), snapshot));
     CHECK(snapshot.inspected[LumenShard] == 3 && snapshot.inspected[Bandage] == 2);
     CHECK(units(snapshot.carried, carried(0, 2)) == 11);
-    CHECK(g.command(0, {Op::All}) && total(g) == start);
+    CHECK(g.command(0, {Op::Take,LumenShard}) && total(g) == start);
+    CHECK(!player.gear.ready(Bandage) && g.loot[player.opened].bag[Bandage]==2);
+    CHECK(g.command(0, {Op::Take,Bandage}) && total(g) == start);
     CHECK(player.reserve() == 3 && player.gear.ready(Bandage) == 2);
     if (extract) {
         g.settle(0, true);
@@ -407,9 +410,10 @@ void raid(bool extract) {
     } else {
         CHECK(g.command(0, {Op::Abandon}));
         auto &body = g.loot.back();
-        CHECK(body.bag[LumenShard] == 3 && body.bag[Pearl] == 5);
+        CHECK(body.bag[LumenShard] == 3 && body.bag[Courier] == 1);
+        CHECK(!body.bag[Pearl] && units(body.packs,stored(Courier,2))==5);
         CHECK(body.packs.kitAt(Pockets::storeKey(Lumen)).charge == 10);
-        CHECK(units(body.packs, stored(Satchel, 2)) == 11 && body.packs.valid(body.bag));
+        CHECK(units(body.packs,nested(body.packs,stored(Courier,0),2))==11 && body.packs.valid(body.bag));
     }
     restore(u);
     CHECK(total(g) == start);

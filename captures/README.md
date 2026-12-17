@@ -2,6 +2,20 @@
 
 These stills come from the game’s C++ renderer at fixed camera positions and times. The offscreen harness uses ANGLE and SwiftShader. The scenes are staged for repeatability. They do not measure frame rate on an integrated GPU.
 
+## Cast studies
+
+[All 23 characters](Cast-Studies.jpg) · [Recording and viewer guide](../tools/reel/turntables/README.md)
+
+Open `captures/local/turntables/final/index.html` after recording. The left figure makes one turn in a fixed pose while the right figure moves in place. The viewer can repeat a single action at quarter speed. The working movies stay local.
+
+## The Throughborn
+
+[Watch the 30-second promo](Dead-Current-Throughborn.mp4) · [English captions](Dead-Current-Throughborn.vtt) · [Channel Seven, music only](audio/Channel-Seven.wav) · [Title art](Throughborn-Title.png) · [Rebuild the cut](../tools/reel/seven/README.md)
+
+Lost Property Man. Relay Hart. The Listener. Night Bell. The Negative. The Choir. Transformer Moth.
+
+The Choir arrives at 18.33 seconds. Watch the seven masks as the station lights change. The last shot of the Choir, just before the wings fill the frame, is the end of the same grab.
+
 ## Dead Current in 30 seconds
 
 [Watch the showreel](Dead-Current-Share.mp4) · [The Last Broadcast, music only](audio/The-Last-Broadcast.wav) · [Title art](Dead-Current-Title.png)
@@ -19,6 +33,8 @@ All new working captures go under `captures/local/`, outside the build tree and 
 | `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
 | `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn, falls, melee and the Choir |
 | `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
+| `turntables/final/` | Offline review player, action timings and one movie per Horror, militia uniform and playable raider |
+| `seven/` | The Throughborn master, 720p copy, intro cards, native camera rolls, score and decoded review frames |
 | `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |
 | `blender/`, `review/` | Authoring renders and comparisons |
 | `site/` | Browser checks and layouts |

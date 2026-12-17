@@ -15,7 +15,7 @@ void placement(int district,int rounds) {
         CHECK(g.selectDistrict(district));
         array<int,4> count{},watch{},patrol{};
         int beasts=0,kinds=0;
-        for (int j=clients;j<firstScav;++j) {
+        for (int j=clients;j<firstVisitor;++j) {
             const auto &v=g.a[j];
             const auto &bot=g.bots[j];
             CHECK(!blocked(v.pos,g.bits));

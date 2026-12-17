@@ -1,0 +1,60 @@
+#pragma once
+#include <string>
+#include <stdexcept>
+
+namespace seven {
+// A second cut of the game wordmark. Shorter ink traps, clipped
+// terminals and rectangular counters stay legible in a ten-letter line.
+struct Glyph {int width;const char *strokes;};
+inline Glyph block(char c){
+    switch(c){
+    case 'A':return {81,
+        "M0 100L26 0L56 0L81 100L56 100L52 81L29 81L24 100ZM33 61L48 61L41 24Z"};
+    case 'B':return {73,
+        "M0 0L55 0L70 13L70 39L61 48L73 57L73 85L58 100L0 100ZM24 19L24 40L43 40L47 36L47 23L43 19ZM24 59L24 81L45 81L49 77L49 63L45 59Z"};
+    case 'C':return {73,
+        "M73 36L48 36L48 25L43 20L29 20L24 25L24 75L29 80L43 80L48 75L48 63L73 63L73 84L57 100L16 100L0 84L0 17L17 0L57 0L73 16Z"};
+    case 'D':return {76,
+        "M0 0L51 0L66 8L76 24L76 76L66 92L51 100L0 100ZM25 20L25 80L42 80L51 71L51 29L42 20Z"};
+    case 'E':return {66,
+        "M0 0L66 0L66 20L24 20L24 40L59 40L59 59L24 59L24 80L66 80L66 100L0 100Z"};
+    case 'F':return {65,
+        "M0 0L65 0L65 20L25 20L25 41L58 41L58 61L25 61L25 100L0 100Z"};
+    case 'G':return {78,
+        "M78 33L54 33L54 25L49 20L30 20L25 25L25 75L30 80L50 80L54 76L54 62L40 62L40 44L78 44L78 84L62 100L16 100L0 84L0 16L16 0L62 0L78 16Z"};
+    case 'H':return {75,
+        "M0 0L25 0L25 39L50 39L50 0L75 0L75 100L50 100L50 60L25 60L25 100L0 100Z"};
+    case 'I':return {25,"M0 0L25 0L25 100L0 100Z"};
+    case 'K':return {78,
+        "M0 0L25 0L25 41L50 0L78 0L47 47L78 100L49 100L25 56L25 100L0 100Z"};
+    case 'L':return {64,
+        "M0 0L25 0L25 79L64 79L64 100L0 100Z"};
+    case 'M':return {98,
+        "M0 0L33 0L49 54L65 0L98 0L98 100L75 100L75 37L57 96L41 96L23 37L23 100L0 100Z"};
+    case 'N':return {77,
+        "M0 0L25 0L54 57L54 0L77 0L77 100L53 100L23 43L23 100L0 100Z"};
+    case 'O':return {78,
+        "M17 0L61 0L78 17L78 83L61 100L17 100L0 83L0 17ZM30 20L25 25L25 75L30 80L48 80L53 75L53 25L48 20Z"};
+    case 'P':return {72,
+        "M0 0L57 0L72 15L72 51L57 66L25 66L25 100L0 100ZM25 20L25 46L43 46L48 41L48 25L43 20Z"};
+    case 'R':return {77,
+        "M0 0L57 0L73 16L73 48L60 61L55 61L77 100L49 100L31 65L25 65L25 100L0 100ZM25 20L25 45L44 45L49 40L49 25L44 20Z"};
+    case 'S':return {72,
+        "M0 68L24 68L24 76L28 80L44 80L48 76L48 65L43 61L13 55L0 43L0 15L15 0L57 0L72 15L72 31L48 31L48 24L44 20L28 20L24 24L24 34L28 38L59 44L72 56L72 85L57 100L15 100L0 85Z"};
+    case 'T':return {72,
+        "M0 0L72 0L72 21L48 21L48 100L24 100L24 21L0 21Z"};
+    case 'U':return {76,
+        "M0 0L25 0L25 75L30 80L46 80L51 75L51 0L76 0L76 83L59 100L17 100L0 83Z"};
+    case 'V':return {79,
+        "M0 0L26 0L40 72L53 0L79 0L55 100L24 100Z"};
+    case 'W':return {105,
+        "M0 0L24 0L32 65L43 0L62 0L73 65L81 0L105 0L88 100L62 100L52 50L43 100L17 100Z"};
+    case 'X':return {81,
+        "M0 0L28 0L41 32L55 0L81 0L56 48L81 100L53 100L39 66L25 100L0 100L25 49Z"};
+    case 'Y':return {81,
+        "M0 0L28 0L41 39L55 0L81 0L53 59L53 100L28 100L28 59Z"};
+    case ' ':return {35,""};
+    default:throw std::runtime_error(std::string("Missing glyph ")+c);
+    }
+}
+} // namespace seven

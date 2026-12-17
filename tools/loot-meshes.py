@@ -17,10 +17,15 @@ for name in ('tools','tools/containers','tools/stash'):
     sys.path.insert(0,str(ROOT/name))
 import studio
 import forms
+import pickups
 import reconstruct
+import distant
 
 TYPES=json.loads((ROOT/'art/containers/catalogue.json').read_text())
 ITEMS=json.loads((ROOT/'art/icons/catalogue.json').read_text())
+# gear.hpp reserves all indices from RelaySlip on for papers and quest
+# items without loose meshes. The first container follows the surface table.
+SURFACE_ITEMS=next(entry['id'] for entry in ITEMS if entry['key']=='RelaySlip')
 # Longest side in metres. A pick-up fits on a 20 cm square support.
 LOOSE={
     'Water':.247,'Ration':.178,'Patch':.153,'Cell':.178,'Cable':.193,
@@ -31,6 +36,7 @@ LOOSE={
     'FlareBulb':.164,'TanglePad':.184,'LumenShard':.163,'VesperRibbon':.16,
     'KiteSpark':.151,'LumenCinder':.174,'VesperLace':.164,'KiteWisp':.151
 }
+assert LOOSE.keys() <= {entry['key'] for entry in ITEMS if entry['id']<SURFACE_ITEMS}
 TRI=struct.Struct('<9h6H4B')
 SIDE=512
 UNIT=4096
@@ -110,8 +116,13 @@ def read_object(obj,limit=None):
         if limit:obj.modifiers.remove(mod)
 
 def loose_geometry(obj,key,budget):
+    # The sculpt is mostly quads and bevels. Blender's collapse ratio
+    # applies to evaluated triangles, including the existing modifiers.
+    evaluated=obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    evaluated.calc_loop_triangles()
+    ratio=min(1.,budget/max(1,len(evaluated.loop_triangles)))
     mod=obj.modifiers.new('Raid size','DECIMATE')
-    mod.ratio=min(1.,budget/max(1,len(obj.data.polygons)))
+    mod.ratio=ratio
     mod.use_collapse_triangulate=True
     points,faces,slots,inks,lit=studio.geometry(obj)
     obj.modifiers.remove(mod)
@@ -121,6 +132,7 @@ def loose_geometry(obj,key,budget):
     a[:,0]-=ext[0]/2
     a[:,2]-=ext[2]/2
     a*=min(LOOSE[key]/max(ext),.2/max(ext[0],ext[2]),.269/ext[1])
+    pickups.anchor(key,a,faces,UNIT)
     colours=[tuple(int(np.clip(round(v),0,255)) for v in c) for c in inks]
     return [(tuple(a[j] for j in tri),colours[s],1 if lit[s] else 13,((0,0),)*3)
             for tri,s in zip(faces,slots)]
@@ -136,7 +148,14 @@ def encode(faces):
     p[:,:,1]-=p[:,:,1].min()
     if not len(p) or np.abs(p).max()>=4096*3:raise ValueError('Invalid mesh extents')
     data=bytearray()
+    # Simplifying a zipper, strap or panel can fold two faces onto exactly
+    # the same lattice points. Loot is opaque and drawn double sided with
+    # GL_LESS, so only the first face ever contributes its colour and UV.
+    seen=set()
     for coords,i in zip(p,np.nonzero(valid)[0]):
+        key=tuple(sorted(map(tuple,coords)))
+        if key in seen:continue
+        seen.add(key)
         _,rgb,mat,uv=faces[i]
         tex=[min(65535,max(0,round(65535*a))) for pair in uv for a in pair]
         data.extend(TRI.pack(*coords.ravel(),*tex,*rgb,mat))
@@ -149,7 +168,7 @@ def record(index,state,near,far):
     return struct.pack('<4H',index,state,*count)+a+b
 
 def save(path,rows,texture_layers):
-    payload=struct.pack('<4s4H',b'DCF1',len(ITEMS),len(rows),SIDE,len(texture_layers))
+    payload=struct.pack('<4s4H',b'DCF1',SURFACE_ITEMS,len(rows),SIDE,len(texture_layers))
     payload+=b''.join(texture_layers)+b''.join(rows)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes(gzip.compress(payload,compresslevel=9,mtime=0))
@@ -181,10 +200,30 @@ def main():
                 name=entry['name']+(' / Open' if opened else ' / Closed')+(' / Local' if alternate else '')
                 obj=make_object(name,mesh,prints)
                 groups[label].objects.link(obj)
-                near=read_object(obj)
-                far=read_object(obj,225 if opened else 160)
+                # Preserve textured lip seams and legible painted labels.
+                # The three wearable types also supply animated body panels.
+                wearable=entry['pool'] in {'Duffel','Field','Suitcase'}
+                if source and not alternate and not wearable:
+                    near=read_object(obj,1500 if opened else 960)
+                else:
+                    near=read_object(obj)
+                if entry['pool']=='Drum':
+                    far=pickups.drum(entry['size'],opened)
+                elif source and opened and not alternate:
+                    extras=distant.lining(entry)
+                    shell=make_object('Distant shell',reconstruct.rebuild(entry,source,True,trim=False),prints)
+                    groups[label].objects.link(shell)
+                    try:
+                        far=read_object(shell,225-len(extras))+extras
+                    finally:
+                        data=shell.data
+                        bpy.data.objects.remove(shell,do_unlink=True)
+                        bpy.data.meshes.remove(data)
+                else:
+                    design=distant.design(entry,opened) if not source else None
+                    far=design or read_object(obj,225 if opened else 160)
                 table=compare if alternate else rows
-                table.append(record(len(ITEMS)+entry['id'],opened,near,far))
+                table.append(record(SURFACE_ITEMS+entry['id'],opened,near,far))
                 obj['dc_pool']=entry['pool']
                 obj['dc_searched']=bool(opened)
                 obj.location=((i%5)*1.74,((i//5)*2+opened+8*alternate)*1.63,0)
@@ -206,7 +245,16 @@ def main():
         bpy.context.scene.collection.objects.link(obj)
         obj.location-=Vector(obj['dc_origin'])
         print(key)
-        rows.append(record(entry['id'],0,loose_geometry(obj,key,670),loose_geometry(obj,key,130)))
+        if key in pickups.profiles or key in pickups.distant:
+            points=studio.geometry(obj)[0]
+            ext=np.ptp([(p.x,p.z,-p.y) for p in points],axis=0)
+            size=ext*min(LOOSE[key]/max(ext),.2/max(ext[0],ext[2]),.269/ext[1])
+            far=pickups.make(key,size,False)
+        else:
+            far=loose_geometry(obj,key,130 if key in {'Pearl','Prism'} else 186)
+        near=(pickups.make(key,size,True) if key in pickups.profiles else
+              loose_geometry(obj,key,760 if key=='VesperRibbon' else 620))
+        rows.append(record(entry['id'],0,near,far))
     assert len(rows)==2*len(TYPES)+len(LOOSE)
     save(ROOT/'assets/finds.bin.gz',rows,images)
     save(ROOT/'captures/local/containers-local.bin.gz',compare,[])

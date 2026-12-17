@@ -61,7 +61,7 @@
       normal=norm;
       normal.xz=turn*norm.xz;
       albedo=tint;
-      gl_Position=vec4(p.x*camera.z,(p.y-middle)*camera.w+0.06,-p.z,1.0);
+      gl_Position=vec4(p.x*camera.z,(p.y-middle)*camera.w+0.06,-p.z*0.25,1.0);
     }`;
   const fragment = `#version 300 es
     precision highp float;

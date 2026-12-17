@@ -46,6 +46,7 @@ bool Strike::valid() const {
     if (kind == Fx::Surface && std::abs(dot(normal,normal) + ny*ny - 1) > .02f) return false;
     if (!impulse.valid() || strength>118 || (kind>Fx::Contact && strength)) return false;
     if (kind != Fx::Fall) return index == -1 && !impulse.active();
+    if(body.fall.active() && (body.faction==2 || !body.fall.valid()))return false;
     return body.pose <= 2 && body.stride < 64 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
            std::abs(body.yaw) < 4096 && std::abs(body.lean) <= .31f && std::abs(body.pitch) < 2 &&
            body.jump >= 0 && body.jump <= 3 && body.speed >= 0 && body.speed < 30;
@@ -86,7 +87,7 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             if (n==id || a[n].hp<=0) continue;
             const auto &q=rewind ? rewind->pose[n] : a[n];
             if (q.hp<=0 || (rewind && n<clients && rewind->life[n]!=user[n].runs)) continue;
-            Zone zone=bodyHit(q,r,state,closest);
+            Zone zone=bodyHit(q,r,state,closest,rewind ? rewind->frame : time);
             if (zone!=Zone::Auto) {actor=n;part=zone;}
         }
         // Test the moving manifestation in the same historical pose and
@@ -146,7 +147,8 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             out.target=actor;
             out.zone=part;
             const Actor &body=rewind?rewind->pose[actor]:a[actor];
-            if (part==Zone::Head) out.part=headContact(body,r.b,r.h,state);
+            if(body.named())out.visitorScale=throughbornScale(body,part);
+            else if (part==Zone::Head) out.part=headContact(body,r.b,r.h,state);
             out.distance=dist(line.a,r.b);
             // Follow the tangent at the actual contact. The trail can stop
             // earlier on glass and the shooter can move after a rewind.
@@ -171,7 +173,7 @@ void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Ha
     // A clean direct contact can deplete Head even on the weakest charge.
     // A grazing hit through a sheet still loses its energy first.
     if (hit.zone==Zone::Head) power=std::max(power,53.f+.23f*(power-14.f));
-    damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse);
+    damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse,hit.visitorScale);
 }
 
 void Game::trace(int id, Ray r, bool contact, WorldState state) {
@@ -187,9 +189,12 @@ void Game::spill(int who, int source, const Actor &before, Zone zone, int firstD
     s.frame = time;
     s.seed = strokeSeed(time, who, source);
     s.kind = lethal ? Fx::Fall : Fx::Blood;
-    s.from = source==choirSource ? choir.pos : source==tideSource ? haunt.breach :
+    s.from = source==choirSource ? choir.pos : source==tideSource ? haunt.shell(time-haunt.breachAt) :
              who == source ? before.pos - front(before.yaw) : a[source].pos;
-    auto at=bodyPoint(before,zone);
+    // A hit on an outstretched wing or a moving lens bleeds from the
+    // actual impact, not the actor's centre or a new animation frame.
+    const bool strike=(before.named() || before.fall.active()) && impulse.active() && impulse.valid();
+    auto at=strike?BodyPoint{before.pos+impulse.offset(),impulse.height()}:bodyPoint(before,zone,time);
     s.to=lethal ? before.pos : at.pos;
     s.h=at.y;
     if (lethal) {
@@ -214,7 +219,7 @@ void Game::npcAttack(int source, int victim, int amount, bool distant) {
     Zone zone = zones[(roll >> 11) & 7];
     FallImpulse impulse{};
     if (distant) {
-        auto point=bodyPoint(two,zone);
+        auto point=bodyPoint(two,zone,time);
         const Ray ray{one.view(),point.pos,one.eye(bits)-.12f,elevation(two.pos,bits)+point.y};
         trace(source,ray,true,bits);
         impulse=FallImpulse::contact(ray.b-ray.a,ray.h-ray.y,.067f*amount,zone,point.pos-two.pos,point.y);

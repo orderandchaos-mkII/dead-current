@@ -2,12 +2,13 @@
 #include "audio.hpp"
 #include "voice.hpp"
 #include <chrono>
+#include <zlib.h>
 #include <thread>
 #include <iostream>
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = 0x44430024;
+static constexpr uint32_t version = 0x44430030;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -151,14 +152,17 @@ Packet encodeStrike(const Strike &s) {
         m.put(s.body.braced && !s.body.jump ? s.body.duck : s.body.jump);
         m.put(s.body.lean);
         m.put(uint8_t(s.body.pose|(s.body.stride<<2)));
-        m.put(s.body.faction);
+        m.put(uint8_t(s.body.faction|(s.body.fall.active()?128:0)));
         m.put(packedLook(s.body));
         if (s.body.faction==2) {
             m.put(s.body.glance);
             m.put(s.body.focusHeight);
             m.put(s.body.gesture);
             m.put(s.body.rhythm);
-        } else m.put(s.body.pitch);
+        } else {
+            m.put(s.body.pitch);
+            if(s.body.fall.active())m.put(s.body.fall);
+        }
     }
     return m;
 }
@@ -181,6 +185,9 @@ bool decodeStrike(Packet m, Strike &out) {
         if (!m.read(s.body.yaw) || !m.read(speed) || !m.read(s.body.bearing) || !m.read(s.body.ascent) ||
             !m.read(s.body.jump) || !m.read(s.body.lean) || !m.read(s.body.pose) ||
             !m.read(s.body.faction) || !m.read(s.body.look)) return false;
+        const bool thrown=s.body.faction&128;
+        s.body.faction&=127;
+        if(thrown && s.body.faction==2)return false;
         s.body.speed=speed*.0005f;
         s.body.stride=s.body.pose>>2;
         s.body.pose&=3;
@@ -188,7 +195,7 @@ bool decodeStrike(Packet m, Strike &out) {
         if (s.body.faction==2) {
             if (!m.read(s.body.glance) || !m.read(s.body.focusHeight) || !m.read(s.body.gesture) ||
                 !m.read(s.body.rhythm)) return false;
-        } else if (!m.read(s.body.pitch)) return false;
+        } else if (!m.read(s.body.pitch) || (thrown && (!m.read(s.body.fall) || !s.body.fall.valid()))) return false;
     }
     if (m.left() || !s.valid()) return false;
     out = s;
@@ -215,7 +222,10 @@ static void writeContents(Packet &m,const Game &g,int id) {
             }
             continue;
         }
-        m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (c.outfit << 3) | (c.searched ? 128 : 0)));
+        // The four clothes tags use the costume bits of a non-body.
+        const uint8_t costume=c.parcel()?c.pouch:c.outfit>12?13:c.outfit;
+        m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (costume << 3) | (c.searched ? 128 : 0)));
+        if(costume==13)m.put(c.outfit);
         if (i >= int(sites.size())) {
             m.put(cm(c.pos.x));
             m.put(cm(c.pos.z));
@@ -246,8 +256,14 @@ static bool readContents(Packet &m, Snapshot &s) {
         }
         s.kind[i] = flags & 3;
         s.outfit[i] = (flags >> 3) & 15;
+        if(s.kind[i]==3) {
+            if(i<int(sites.size()) || s.outfit[i]>=carriedBags)return false;
+            s.pouch[i]=s.outfit[i];s.outfit[i]=0;
+        }
         if (flags & 128) s.searched[i/8] |= 1 << (i%8);
-        if (s.outfit[i] > 12 || (s.outfit[i] && s.kind[i] != 1)) return false;
+        if (s.outfit[i] > 13 || (s.outfit[i] && s.kind[i] != 1)) return false;
+        if(s.outfit[i]==13 && (!m.read(s.outfit[i]) || s.outfit[i]<13 ||
+            s.outfit[i]>=13+visitorCount))return false;
         // A searched box may be stocked while the viewer hasn't
         // uncovered the first item yet.
         if (i==s.player.opened && !(flags & 4) && s.inspected.slots()) return false;
@@ -261,6 +277,15 @@ static bool readContents(Packet &m, Snapshot &s) {
                 return false;
             s.pos[i] = {x * .01f, z * .01f};
         }
+    }
+    // A lone tag must never be able to redirect search onto another drop.
+    for(int i=int(sites.size());i<s.count;i++) {
+        if(s.kind[i]!=3)continue;
+        int last=i+carriedBags;
+        if(last>=s.count || s.outfit[last]!=porterRemains)return false;
+        for(int j=0;j<carriedBags;j++)
+            if(s.kind[i+j]!=3 || s.pouch[i+j]!=j || dist(s.pos[i+j],s.pos[last])>.01f)return false;
+        i=last;
     }
     return true;
 }
@@ -277,7 +302,7 @@ static void putReport(Packet &m,const Report &r) {
 }
 static bool getReport(Packet &m,Report &r,int result) {
     uint16_t elapsed;
-    if (!m.read(r.outcome) || r.outcome<=End::Live || r.outcome>End::Abandoned ||
+    if (!m.read(r.outcome) || r.outcome<=End::Live || r.outcome>End::Consumed ||
         (result>0)!=(r.outcome==End::Extracted) || !m.read(r.district) || r.district>=districtCount ||
         !m.read(r.role) || r.role>=raiderCount || !m.read(elapsed) || elapsed>limit) return false;
     r.duration=elapsed;
@@ -302,6 +327,11 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put(g.acknowledged[id]);
     m.put(g.bits.doors);
     m.put(g.bits.district);
+    m.put(g.bags.site);
+    if(g.bags.active()) {
+        m.put(g.bags.opener);m.put(g.bags.began);
+        m.put(g.bags.dx);m.put(g.bags.dz);
+    }
     m.put(uint8_t(g.bits.moving()));
     if (g.bits.moving()) m.put(g.bits.rails);
     const auto &r=g.conditions;
@@ -315,13 +345,16 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     uint8_t moving = 0;
     for (auto &shot:g.bolts) moving += shot.live(g.time);
     if (split) flags&=1;
+    uint8_t tumbling=0;
+    for(const auto &v:g.a)if(v.hp>0 && v.fall.active())++tumbling;
+    if(tumbling)flags|=128;
     if (moving) flags|=8;
     if (g.choir.stage!=Choir::Quiet) flags|=16;
     if (g.switchboard.live()) flags|=32;
     if (g.rite.seals || g.rite.owner>=0) flags|=64;
     m.put(flags);
     // Optional physical state. No encounter roll, future calls or bearer ID.
-    static_assert(sizeof(Exchange)==24);
+    static_assert(sizeof(Exchange)==30);
     if (flags&16) m.put(g.choir);
     if (flags&32) m.put(g.switchboard);
     if (flags&64) {
@@ -337,7 +370,23 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             m.put(uint16_t(s.until - g.time));
             m.put(s.kind);
         }
+    // Single-player and small groups should not pay for idle client
+    // slots or a telephone creature that hasn't crossed the line.
+    uint32_t mask=0;
+    for(int j=0;j<actors;++j) {
+        const auto &q=g.a[j];
+        if(q.hp || q.faction || q.look || q.pos.x || q.pos.z || q.swing.frame || q.wound!=Bleed::None) mask|=1u<<j;
+    }
+    // Jump, gait speed and the two lean axes are often all zero.
+    // Pack those four bytes only when at least one is significant.
+    uint32_t motion=0;
+    for(int j=0;j<actors;++j) {
+        const auto &q=g.a[j];
+        if(q.jump || q.speed || q.braced || q.lean || q.pitch || q.glance || q.focusHeight)motion|=1u<<j;
+    }
+    m.put(mask);m.put(motion&mask);
     for (auto &q : g.a) {
+        if(!(mask&(1u<<(&q-g.a.data()))))continue;
         bool braced=q.braced && !q.jump && (q.faction==1 || q.faction==scavFaction);
         int8_t pitch=q.faction==2 ? q.focusHeight : int8_t(q.pitch*80);
         if(braced) {
@@ -356,11 +405,20 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
                  uint8_t(q.speed * 20),
                  q.faction==2 ? q.glance : int8_t(q.lean * 100),
                  pitch, packedLook(q)};
-        m.put(a);
+        m.put(a.x);m.put(a.z);m.put(a.yaw);m.put(a.hp);m.put(a.pose);m.put(a.faction);m.put(a.look);
+        if(motion&(1u<<(&q-g.a.data()))) {m.put(a.jump);m.put(a.speed);m.put(a.lean);m.put(a.pitch);}
         if (q.faction==2) m.put(q.gesture);
         if (&q-g.a.data()<clients) {
             m.put(uint8_t((unsigned(q.swing.grip)<<6)|q.swing.frame));
             if(q.swing.frame)m.put(q.swing.contact);
+        }
+    }
+    // Send absolute samples only for active throws. A lost packet or
+    // joining halfway through the roll needs no previous pose to decode.
+    if(tumbling) {
+        m.put(tumbling);
+        for(int j=0;j<actors;++j)if(g.a[j].hp>0 && g.a[j].fall.active()) {
+            m.put(uint8_t(j));m.put(g.a[j].fall);
         }
     }
     if (!split) writeContents(m,g,id);
@@ -386,10 +444,17 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if (!m.read(type) || type!=(split?Type::Motion:Type::Snapshot)) return false;
     if (split && (!m.read(sequence) || !sequence || !m.read(revision) || !revision)) return false;
     uint8_t sliding=0;
-    if (!m.read(s.haunt) || !s.haunt.validLash() || !(std::abs(s.haunt.breach.x)<=180 && std::abs(s.haunt.breach.z)<=180) ||
+    if (!m.read(s.haunt) || !(std::abs(s.haunt.breach.x)<=180 && std::abs(s.haunt.breach.z)<=180) ||
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
-        !m.read(s.tick) || !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
-        !m.read(s.bits.district) || s.bits.district>=districtCount || !m.read(sliding) || sliding>1 ||
+        !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
+        !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
+        !m.read(s.bits.district) || s.bits.district>=districtCount ||
+        !m.read(s.bags.site) || (s.bags.active() &&
+          (s.bags.site>=world(s.bits).sites.size() || s.bags.site>127 || !world(s.bits).sites[s.bags.site].luggage() ||
+           !m.read(s.bags.opener) || s.bags.opener>=actors || (s.bags.opener>=clients && s.bags.opener<firstScav) ||
+           !m.read(s.bags.began) || s.bags.began>s.tick ||
+           !m.read(s.bags.dx) || !m.read(s.bags.dz) || s.bags.dx*s.bags.dx+s.bags.dz*s.bags.dz>10609)) ||
+        !m.read(sliding) || sliding>1 ||
         (sliding && (!m.read(s.bits.rails) || !s.bits.moving() ||
             ((s.bits.rails[0]|s.bits.rails[1])&0xc0000000u) || (s.bits.rails[2]&~1023u))) ||
         !m.read(r.watch) || r.watch>=6 || !m.read(r.breakers) || r.breakers>3 ||
@@ -405,15 +470,18 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         !s.player.gear.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
         !s.player.health.valid() || s.player.opened < -1 ||
         !std::isfinite(s.player.xp[3]) || s.player.xp[3]<0 || s.player.xp[3]>searchMastery ||
-        (s.player.searchUntil && (s.player.opened<0 || s.player.searchUntil>s.tick+132)) ||
-        s.player.opened>=lootLimit || s.round<=0 || s.tick < 0 || s.tick > limit || s.player.venom>3300 || s.player.slick>231 || s.player.torch > 1 || s.player.vision > 1 ||
+        (s.player.searching() && (s.player.opened<0 || s.player.searchUntil>s.tick+132)) ||
+        s.player.searchPaused>1 || (s.player.searchPaused && s.player.searchUntil) ||
+        (!s.player.searching() && s.player.searchPocket) ||
+        bool(s.player.carryUntil)!=bool(s.player.searchTag) || s.player.carryUntil>s.tick+132 ||
+        s.player.opened>=lootLimit || s.round<=0 || s.player.venom>3300 || s.player.slick>231 || s.player.torch > 1 || s.player.vision > 1 ||
         (s.player.torch && !s.player.gear.lamp()) || (s.player.vision && s.player.gear.helmetMod != NightGlass))
         return false;
     if (s.player.result<-1 || s.player.result>1 || s.player.hitTick>limit+1 ||
         s.player.impact>48 || s.player.lastZone>Zone::RightLeg ||
         (s.player.result && !getReport(m,s.report,s.player.result))) return false;
     uint8_t night, count;
-    if (!m.read(night) || night>127 || (split && (night&6)))return false;
+    if (!m.read(night) || (split && (night&6)))return false;
     if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt)))return false;
     if ((night&32) && (!m.read(s.switchboard) || !s.switchboard.valid(s.tick,s.bits)))return false;
     if (night&64) {
@@ -435,9 +503,16 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             (k != Flare && k != Glowstick && !(k>=FogCapsule && k<=TanglePad))) return false;
         s.beacons[i] = {{x * .01f, z * .01f}, s.tick + left, k};
     }
+    uint32_t mask,motion;
+    if(!m.read(mask) || (mask>>actors) || !m.read(motion) || (motion&~mask))return false;
     for (auto &q : s.a) {
+        if(!(mask&(1u<<(&q-s.a.data())))) {q={};continue;}
         Packed a{};
-        if (!m.read(a) || (a.pose&3) > 2 || ((a.faction>>2)&3)>unsigned(Bleed::Heavy))
+        if(!m.read(a.x) || !m.read(a.z) || !m.read(a.yaw) || !m.read(a.hp) || !m.read(a.pose) ||
+           !m.read(a.faction) || !m.read(a.look))return false;
+        if((motion&(1u<<(&q-s.a.data()))) && (!m.read(a.jump) || !m.read(a.speed) ||
+           !m.read(a.lean) || !m.read(a.pitch)))return false;
+        if ((a.pose&3) > 2 || ((a.faction>>2)&3)>unsigned(Bleed::Heavy))
             return false;
         q = {{a.x * .01f, a.z * .01f}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
              a.speed * .05f, uint8_t(a.pose&3), uint8_t(a.faction&3), a.look, a.pitch / 80.f, uint8_t(a.pose>>2)};
@@ -450,8 +525,10 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             q.rhythm=uint8_t(&q-s.a.data());
             q.glance=a.lean;
             q.focusHeight=a.pitch;
-            if (!m.read(q.gesture)) return false;
+            if (!m.read(q.gesture) || ((q.look&8) && !q.named())) return false;
             if (q.limp) return false;
+            if(q.emerging() && (&q!=&s.a[BagWake::slot] || !s.bags.claimed(q.glance) ||
+               q.action()!=Gesture::Forage || -q.focusHeight>BagWake::duration))return false;
         } else if (readLook(q)) {
             q.duck=a.jump/255.f;
             q.jump=0;
@@ -477,6 +554,17 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         const auto &caught=s.a[s.haunt.captive];
         const int held=s.haunt.heldTicks(s.tick);
         if (held<0 || held>=Haunting::spit+Haunting::flight || caught.hp<=0 || caught.faction==2) return false;
+    }
+    if(night&128) {
+        uint8_t count;
+        if(!m.read(count) || count==0 || count>2)return false;
+        for(int k=0;k<count;k++) {
+            uint8_t j;
+            if(!m.read(j) || j>=actors)return false;
+            auto &v=s.a[j];
+            if(v.fall.active() || v.hp<=0 || v.faction==2 || v.braced || v.swing.frame ||
+               !m.read(v.fall) || !v.fall.valid())return false;
+        }
     }
     if (!split && !readContents(m,s)) return false;
     if (night&8) {
@@ -513,6 +601,7 @@ static void applyMotion(const Snapshot &s, Game &g,int id) {
     g.choir = s.choir;
     g.rite = s.rite;
     g.switchboard = s.switchboard;
+    g.bags = s.bags;
     g.conditions = s.conditions;
     g.night = s.night;
     g.beacons = s.beacons;
@@ -532,6 +621,7 @@ static void applyContents(const Snapshot &s, Game &g,int id) {
         auto &c = g.loot[i];
         c = {s.pos[i], s.kind[i]};
         c.outfit = s.outfit[i];
+        c.pouch = s.pouch[i];
         c.searched = (s.searched[i/8] & (1 << (i%8))) != 0;
         c.shown = s.shown[i];
         if (i == s.player.opened) {
@@ -552,6 +642,7 @@ static Packet marketPacket(const Game &g, int id) {
     m.put(u.cash);m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);m.put(u.raider);
     m.put(u.stash);m.put(u.gear);m.put(u.xp);
     m.put(u.stored);m.put(u.packed);
+    m.put(u.table);m.put(u.staged);
     m.put(g.prices);
     m.put(uint8_t(g.orders.size()));
     for (const auto &o:g.orders) {
@@ -571,7 +662,7 @@ bool receiveMarket(Packet m,Game &g,int id) {
     if (!m.read(type) || type!=Type::Market || !m.read(u.cash) || !m.read(u.runs) ||
         !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.raider) || !m.read(u.stash) ||
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.stored) || !m.read(u.packed) ||
-        !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
+        !m.read(u.table) || !m.read(u.staged) || !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
     for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
     vector<Order> orders;
     orders.reserve(n);
@@ -620,8 +711,35 @@ bool Replication::refresh(const Game &g,int id) {
     contents=std::move(next);
     return true;
 }
+// A normal playtest frame goes straight to ENet. When the six runners,
+// both live throws, bolts and encounter state coincide, pack this update
+// on its own. No dictionary depends on an earlier (possibly lost) packet.
+// Decompression always has a fixed bound, even for a corrupt length.
+namespace {
+constexpr size_t softLimit=1100, motionLimit=3072;
+Packet packBusyFrame(Packet m) {
+    if(m.size<softLimit || m.size>motionLimit)return m;
+    std::array<uint8_t,motionLimit> bytes;
+    uLongf count=m.size-1;
+    if(compress2(bytes.data()+1,&count,m.data.data(),m.size,Z_BEST_SPEED)!=Z_OK || count+1>=m.size)
+        return m;
+    bytes[0]=uint8_t(Type::PackedMotion);
+    return Packet(bytes.data(),count+1);
+}
+bool unpackBusyFrame(Packet &m) {
+    if(!m.size || m.size>m.data.size() || m.size>motionLimit)return false;
+    if(m.data[0]!=uint8_t(Type::PackedMotion))return true;
+    std::array<uint8_t,motionLimit> bytes;
+    uLongf count=bytes.size();
+    uLong used=m.size-1;
+    if(uncompress2(bytes.data(),&count,m.data.data()+1,&used)!=Z_OK || used+1!=m.size ||
+       count<softLimit || bytes[0]!=uint8_t(Type::Motion))return false;
+    m=Packet(bytes.data(),count);
+    return true;
+}
+}
 Packet Replication::motion(const Game &g,int id) {
-    return writeMotion(g,id,++sequence,revision);
+    return packBusyFrame(writeMotion(g,id,++sequence,revision));
 }
 
 bool StorageSync::accept(Game &g,int id) {
@@ -656,7 +774,7 @@ bool StorageSync::receive(Packet m,Game &g,int id) {
 }
 bool StorageSync::observe(Packet m,Snapshot &s,Game &g,int id) {
     uint32_t serial=0,number=0;
-    if (id<0 || id>=clients || !readMotion(m,s,true,serial,number) ||
+    if (id<0 || id>=clients || !unpackBusyFrame(m) || !readMotion(m,s,true,serial,number) ||
         serial<=sequence || number<wanted) return false;
     // Newer movement always advances, even while a large bag is in flight.
     // Only the matching round, district and inspected container may be used.
@@ -913,6 +1031,7 @@ void Client::poll(Game &g, Audio &audio) {
         case Type::Contents:
             storage.receive(std::move(m),g,id);
             break;
+        case Type::PackedMotion:
         case Type::Motion: {
             Snapshot motion;
             const auto before=g.a;
@@ -945,9 +1064,10 @@ void Client::poll(Game &g, Audio &audio) {
         case Type::Event: {
             Event e;
             if (m.read(e) && !m.left() && e.kind <= Sound::LastSound && e.floor <= Timber &&
+                (e.kind!=Sound::Visitor || (e.take<unsigned(Call::Count) && e.tone<visitorCount)) &&
                 e.who>=-1 && e.who<actors && std::isfinite(e.pos.x) && std::isfinite(e.pos.z) &&
                 std::isfinite(e.volume) && e.volume>=0 &&
-                (e.kind==Sound::Dialogue ? (g.cast ? g.cast->matches(e) :
+                (e.kind==Sound::Dialogue ? (g.cast ? g.cast->accepts(e) :
                     !e.recording && dialogue::valid(e)) : !e.recording && !e.swallowed))
                 g.events.push_back(e);
             break;

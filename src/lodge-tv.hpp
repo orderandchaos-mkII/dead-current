@@ -35,6 +35,7 @@ inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float s
     glUniform1f(r.u.vision, 0);
     glUniform1f(r.u.flare, 0);
     glUniform3f(r.u.eye, camera.x, 2.22f, camera.z);
+    glUniform2f(r.u.cant,0,0);
     glUniform4f(r.u.rot, std::sin(yaw),std::cos(yaw),std::sin(pitch),std::cos(pitch));
     glUniform2f(r.u.res, w, h);
     glUniform2f(r.u.lens, 2.04f * h / w, 2.04f);

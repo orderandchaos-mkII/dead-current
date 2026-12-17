@@ -11,6 +11,18 @@ inline constexpr int16_t samples[][side*side]={
     }
 };
 static_assert(std::size(samples)==districtCount);
+// Every triangle touching the square must lie on one plane. Include
+// both corners of the cells at the boundary, even on a district edge.
+inline bool levelPatch(Vec centre,WorldState bits,float radius) {
+    auto cell=[](float v){return clamp(int((v+100)*.5f),0,side-2);};
+    int x0=cell(centre.x-radius),x1=cell(centre.x+radius)+1;
+    int z0=cell(centre.z-radius),z1=cell(centre.z+radius)+1;
+    const auto &field=samples[bits.district==1];
+    auto h=field[z0*side+x0];
+    for(int j=z0;j<=z1;j++)for(int i=x0;i<=x1;i++)
+        if(field[j*side+i]!=h)return false;
+    return true;
+}
 } // namespace terrain
 
 inline float elevation(Vec p, WorldState bits) {

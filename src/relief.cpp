@@ -106,7 +106,7 @@ void Game::relieveWatch() {
     }
     if (best<0) return;
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
-    const int free=lootLimit-int(loot.size())-int(occupied);
+    const int free=int(lootCeiling())-int(loot.size())-int(occupied);
     const int desired=std::min({free,posts[best].fallen,3-relief.sent,remaining<=6 ? 2 : 1});
     if (desired<=0) return;
 

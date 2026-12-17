@@ -1,4 +1,4 @@
-#include "search-fixture.hpp"
+#include "puddles.hpp"
 #include "audio.hpp"
 #include "net.hpp"
 #include <cstring>
@@ -14,6 +14,17 @@ using Op = Action;
         if (!(expr))                                                                                       \
             throw std::runtime_error(string(__func__) + ":" + std::to_string(__LINE__) + " " + #expr);     \
     } while (0)
+
+// No time skips here. Weather, gates, ambushes and the network snapshot
+// all refer to the same simulation tick while rummaging.
+static void finishSearch(Game &g,int id=0) {
+    int left=storeSize*133;
+    while(g.p[id].searchUntil) {
+        CHECK(left-- > 0 && g.a[id].hp>0);
+        g.step();
+    }
+    CHECK(g.p[id].opened>=0);
+}
 
 // Plan on a half-metre grid, then follow each waypoint with the actual movement,
 // collision, survival and extraction code. The player is never teleported.
@@ -46,11 +57,19 @@ static void walk(Game &g, int id, Vec target) {
             CHECK(frame < 60 && a.hp > 0);
             // A loud splash can summon the Undertide on the way to a
             // landing. Take the quiet route through water like a player.
-            const bool wade=ground(*it,g.bits)==Waterway || ground(a.pos,g.bits)==Waterway;
-            if ((a.pose==1)!=wade)CHECK(g.command(id,{Op::Pose,1}));
             Vec delta = *it - a.pos;
             g.input[id] = {std::atan2(delta.x, -delta.z), 0, 0, 1};
+            // Thin puddle edges can fit between two grid samples. Look
+            // one actual standing step ahead, including slope and load.
+            Actor next=a;
+            Player stats=g.p[id];
+            next.pose=0;
+            movement(next,stats,g.input[id],g.bits);
+            auto wet=[&](Vec p){return rainfall::surface(p,g.bits,g.time+1)==Waterway;};
+            const bool wade=wet(a.pos) || wet(next.pos) || wet(*it);
+            if ((a.pose==1)!=wade)CHECK(g.command(id,{Op::Pose,1}));
             g.step();
+            CHECK(g.haunt.breachAt<0);
         }
     }
     g.input[id] = {};
@@ -195,7 +214,8 @@ static void lostDelivery() {
         CHECK(g.command(0, {Op::Move, job.item, -1, {Place::Store}, {Place::Auto}}));
         CHECK(g.command(0, {Op::Deploy}));
         for (int i = clients; i < actors; i++) g.a[i].hp = 0;
-        CHECK(g.command(0, {Op::Drop, job.item}) && g.command(0, {Op::Take, job.item}));
+        CHECK(g.command(0,{Op::Drop,job.item}) && !g.command(0,{Op::Take,job.item}));
+        CHECK(g.command(0,{Op::Inspect,int(g.loot.size())-1}) && g.command(0,{Op::Take,job.item}));
         CHECK(!g.p[0].found);
         CHECK(g.command(0, {Op::Drop, job.item}) && g.command(0, {Op::Close}));
         walk(g, 0, d.doors[1] + Vec{0, 2});
@@ -211,7 +231,8 @@ static void lostDelivery() {
             CHECK(g.command(0, {Op::Drop, job.item}));
             extract(g, 0, 0);
         }
-        CHECK(g.loot.back().bag[job.item] == 1 && !u.stash[job.item]);
+        const auto &drop=g.loot.back();
+        CHECK((abandon ? drop.packs.contains(Item(job.item)) : drop.bag[job.item]==1) && !u.stash[job.item]);
         CHECK(!g.command(0, {Op::Deliver, j, job.vendor}));
         CHECK(u.accepted == (1 << j) && !u.done && !u.secured && u.cash == cash);
         reload(u);

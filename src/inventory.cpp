@@ -74,12 +74,28 @@ Slot InventoryLayout::slotAt(int x, int y, const Loadout &gear, bool store, int 
     if (!store && region({P::Ground}, 0).hit(x, y)) return {P::Ground};
     return {};
 }
+bool App::closeTable() {
+    if (!tableOpen) return true;
+    if (user().table.slots()) {
+        if (online) {
+            auto preview=user();
+            if (!preview.clearTable()) {notify("Make room in the stash first"); return false;}
+        }
+        if (!dispatch({Op::Tidy})) {notify("Make room in the stash first"); return false;}
+    }
+    tableOpen=false;
+    tableScroll=0;
+    if (!bagTrail.empty() && tableSlot(bagTrail.front().host.place)) popBag(true);
+    inv={};
+    return true;
+}
 const Bag *App::store() {
     if (!alive) return &user().stash;
     int n = pack().opened;
     return n >= 0 && n < int(game.loot.size()) ? &game.visibleBag(id) : nullptr;
 }
 const Pockets *App::pockets(Place p) {
+    if (tableSlot(p)) return alive ? nullptr : &user().staged;
     if (!externalSlot(p)) return alive ? &game.carried[id] : &user().packed;
     if (!alive) return &user().stored;
     return store() ? &game.visiblePacks(id) : nullptr;
@@ -93,7 +109,7 @@ Slot App::bagGrid(Slot host) {
     if (!holdsItems(k)) return {};
     if (host.place == P::Wear) return {P::Cell,host.index==Rig ? pocketCount : readyCount};
     if (host.place == P::Cell) return {P::CarriedBag,-1,Pockets::cellKey(host.index)};
-    if (host.place == P::Store) return {P::StoredBag,-1,Pockets::storeKey(k,host.bag)};
+    if (stockSlot(host.place)) return {host.place==P::Table ? P::TableBag : P::StoredBag,-1,Pockets::storeKey(k,host.bag)};
     if (auto parent = pocket(host)) return {host.place,-1,parent->children[host.index]};
     return {};
 }
@@ -105,12 +121,19 @@ void App::openBag(Slot host) {
     if (!fromWindow) bagTrail.clear();
     bagTrail.push_back({host,grid,itemAt(host)});
     inv = {};
+    const auto *layer=pocket(grid);
+    const bool searching=alive && grid.place==P::StoredBag && layer && layer->partial;
+    const uint32_t tag=host.place==P::Wear?equipment().unsearched[host.index-Rig]:layer?layer->searchTag:0;
+    prioritizeBag = !searching && !tag;
+    if (searching) dispatch({Op::Search,1,pack().opened,grid});
+    if (alive && tag) dispatch({Op::Search,1,-1,host.place==P::Wear ? host : grid});
     click = false;
     chime();
 }
 void App::popBag(bool all) {
     if (!bagTrail.empty()) bagTrail.pop_back();
     if (all) bagTrail.clear();
+    prioritizeBag=!bagTrail.empty();
     inv = {};
     click = false;
 }
@@ -176,6 +199,10 @@ Slot App::inventorySlot(const InventoryLayout &l) {
         }
         return {};
     }
+    if (tableOpen) {
+        SortingLayout t(l,tableMiddle || !bagTrail.empty());
+        if (t.panel.hit(mx,my)) return t.slotAt(mx,my,tableScroll);
+    }
     return l.slotAt(mx,my,equipment(),store()!=nullptr,scroll);
 }
 Slot App::owner(Slot where) {
@@ -183,16 +210,16 @@ Slot App::owner(Slot where) {
         auto grid = pocket(where);
         return {where.place,grid ? grid->owner(where.index) : -1,where.bag};
     }
-    if (where.place == P::Store) {
-        auto bag = store();
+    if (stockSlot(where.place)) {
+        auto bag = stock(where.place);
         int k = bag ? bag->owner(where.index) : -1;
-        if (!isItem(k)) return {P::Store,-1};
+        if (!isItem(k)) return {where.place,-1};
         // Source commands identify a physical supply stack by its one-based
         // square. Equipment uses the ordinal of this exact copy, including
         // clicks on any continuation square of a rotated item.
-        if (isStackable(k)) return {P::Store,k,uint32_t(where.index+1)};
+        if (isStackable(k)) return {where.place,k,uint32_t(where.index+1)};
         int copy=bag->copyAt(where.index);
-        return copy<0 ? Slot{} : Slot{P::Store,k,uint32_t(copy)};
+        return copy<0 ? Slot{} : Slot{where.place,k,uint32_t(copy)};
     }
     if (where.place == P::Cell) return {P::Cell, equipment().owner(where.index)};
     return where;
@@ -202,8 +229,8 @@ Item App::itemAt(Slot where) {
         auto grid = pocket(where);
         return grid && where.index>=0 && where.index<grid->capacity() ? grid->cells[where.index] : None;
     }
-    if (where.place == P::Store) {
-        auto bag = store();
+    if (stockSlot(where.place)) {
+        auto bag = stock(where.place);
         if (!bag || !isItem(where.index)) return None;
         Item k = Item(where.index);
         if (isStackable(k)) return bag->stackPos(k,where.bag)>=0 ? k : None;
@@ -227,8 +254,8 @@ string kitLabel(const Kit &kit) {
 }
 int App::slotUnits(Slot where) {
     if (where.place==P::Cell) return equipment().units(where.index);
-    if (where.place==P::Store) {
-        auto bag=store();
+    if (stockSlot(where.place)) {
+        auto bag=stock(where.place);
         if (!bag || !isItem(where.index)) return 0;
         Item k=Item(where.index);
         return isStackable(k) ? bag->unitsAt(bag->stackPos(k,where.bag)) : int(where.bag<(*bag)[k]);
@@ -241,17 +268,17 @@ bool App::rotated(Slot where) {
         auto grid = pocket(where);
         return grid && grid->turned(where.index);
     }
-    if (where.place == P::Store) return store() && isItem(where.index) && !isStackable(where.index) &&
-                                    store()->turned(where.index,where.bag);
+    if (stockSlot(where.place)) return stock(where.place) && isItem(where.index) && !isStackable(where.index) &&
+                                      stock(where.place)->turned(where.index,where.bag);
     return where.place == P::Cell && equipment().turned(where.index);
 }
 Slot App::dropTarget(Slot over) {
-    if (over.place == P::Store || over.place == P::Cell || insideBag(over.place)) {
+    if (stockSlot(over.place) || over.place == P::Cell || insideBag(over.place)) {
         Slot dest = owner(over);
         if (isModule(inv.held) && isFrame(itemAt(dest))) return over;
         if (dest!=inv.source && holdsItems(itemAt(dest)))
             return bagGrid(dest);
-        bool stash = over.place == P::Store;
+        bool stash = stockSlot(over.place);
         int start = over.place != P::Cell ? 0 : over.index < pocketCount ? 0 : over.index < readyCount ? pocketCount : readyCount;
         int cols = stash ? storeWidth : over.place==P::Cell && over.index < pocketCount ? pocketCount : packWidth;
         int n = over.index - start;
@@ -262,7 +289,7 @@ Slot App::dropTarget(Slot over) {
 }
 Command App::moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity) {
     Command c{Op::Move,k,alive ? pack().opened : -1,from,to,uint8_t(turn),quantity};
-    if (isModule(k) && to.index>=0 && (to.place==P::Wear || to.place==P::Store ||
+    if (isModule(k) && to.index>=0 && (to.place==P::Wear || stockSlot(to.place) ||
             to.place==P::Cell || insideBag(to.place))) {
         Slot host=owner(to);
         if (isFrame(itemAt(host))) {
@@ -277,9 +304,38 @@ bool App::moveItem(Item k, Slot from, Slot to, bool turn, uint8_t quantity) {
         return dispatch({Op::Bind, k, to.index, from});
     return dispatch(moveRequest(k,from,to,turn,quantity));
 }
+bool App::moveToBag(Item k,Slot from,const OpenBag &bag) {
+    if (bag.host==from) return false;
+    const auto grid=bag.grid;
+    if (grid.place!=P::Cell) {
+        if (from.place==grid.place && from.bag==grid.bag) return false;
+        moveItem(k,from,grid);
+        return true;
+    }
+    // The modal for a worn rig or backpack mirrors part of the live grid.
+    // Only try squares in that region, including compatible partial stacks.
+    int end=grid.index+cargoSize(bag.type);
+    if (from.place==P::Cell && from.index>=grid.index && from.index<end) return false;
+    const auto &g=equipment();
+    if (isStackable(k))
+        for (int i=grid.index;i<end;i++)
+            if (g.cells[i]==k && g.units(i)<maxStack(k)) {
+                moveItem(k,from,{P::Cell,i});
+                return true;
+            }
+    for (int i=grid.index;i<end;i++)
+        for (bool turn:{false,true}) if (g.fitsAt(i,k,turn)) {
+            moveItem(k,from,{P::Cell,i},turn);
+            return true;
+        }
+    notify("No space in "+string(items[bag.type].name));
+    return true;
+}
 void App::quickMove(Item k, Slot from, bool equip) {
+    checkBags();
+    if (!equip && prioritizeBag && !bagTrail.empty() && moveToBag(k,from,bagTrail.back())) return;
     Slot dest{P::Auto};
-    if (equip && (from.place == P::Store || from.place == P::Cell || insideBag(from.place))) {
+    if (equip && (stockSlot(from.place) || from.place == P::Cell || insideBag(from.place))) {
         dest = {P::Equip};
     } else if (from.place != P::Store && !(alive && from.place==P::StoredBag)) {
         if (store())
@@ -415,7 +471,9 @@ void splitEvent(App &app,const SDL_Event &e) {
     }
 }
 } // namespace
+static bool popupEvent(App &app,const SDL_Event &e);
 bool App::inventoryEvent(const SDL_Event &e) {
+    if (inv.panel!=ItemPanel::Closed) return popupEvent(*this,e);
     if(inv.reading!=None) {
         // Keep mouse-up and escape inside the folded sheet. A second
         // click must never transfer a stack through to the grid below.
@@ -435,10 +493,24 @@ bool App::inventoryEvent(const SDL_Event &e) {
     }
     InventoryLayout layout(ui.w);
     Slot over = inventorySlot(layout);
+    if (tableOpen) {
+        SortingLayout t(layout,tableMiddle || !bagTrail.empty());
+        if (e.type==SDL_EVENT_MOUSE_WHEEL && t.panel.hit(mx,my)) {
+            if (e.wheel.y) tableScroll=clamp(tableScroll+(e.wheel.y<0?1:-1),0,storeRows-t.visible);
+            return true;
+        }
+        if (e.type==SDL_EVENT_MOUSE_BUTTON_DOWN && t.panel.hit(mx,my) && over.place!=P::Table) {
+            click=false;
+            if(e.button.button!=SDL_BUTTON_LEFT)inv={};
+            else if(t.close.hit(mx,my))closeTable();
+            else if(t.dock.hit(mx,my) && bagTrail.empty())tableMiddle=!tableMiddle;
+            return true;
+        }
+    }
     Slot source = owner(over);
     Item k = itemAt(source);
     bool key = e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat;
-    if (copyChanged(inv,store())) {
+    if (copyChanged(inv,stock(inv.chosen.place))) {
         bool dragging=inv.held!=None;
         inv={};
         if (dragging) { notify("Item moved"); return true; }
@@ -466,6 +538,10 @@ bool App::inventoryEvent(const SDL_Event &e) {
             popBag();
             return true;
         }
+        if (tableOpen && c==SDL_SCANCODE_ESCAPE) {
+            closeTable();
+            return true;
+        }
         if (!bagTrail.empty() && (c == SDL_SCANCODE_LEFT || c == SDL_SCANCODE_RIGHT)) {
             selectBag(c == SDL_SCANCODE_RIGHT ? 1 : -1);
             return true;
@@ -476,9 +552,9 @@ bool App::inventoryEvent(const SDL_Event &e) {
                 inv.dragging = true;
                 std::swap(inv.grabX, inv.grabY);
                 inv.rotated = !inv.rotated;
-            } else if (k != None && (source.place == P::Cell || source.place == P::Store || insideBag(source.place))) {
+            } else if (k != None && (source.place == P::Cell || stockSlot(source.place) || insideBag(source.place))) {
                 Slot target=source;
-                if (source.place==P::Store) target={P::Store,store()->anchor(k,source.bag)};
+                if (stockSlot(source.place)) target={source.place,stock(source.place)->anchor(k,source.bag)};
                 moveItem(k,source,target,!rotated(source));
             }
             return true;
@@ -532,6 +608,9 @@ bool App::inventoryEvent(const SDL_Event &e) {
             if (target.place != P::Invalid)
                 moveItem(inv.held,inv.source,target,inv.rotated,inv.quantity);
             inv = {};
+        } else if (inv.shift && tableOpen) {
+            moveItem(inv.held,inv.source,{tableSlot(inv.source.place) ? P::Store : P::Table});
+            inv={};
         } else if (inv.control) {
             quickMove(inv.held,inv.source,false);
             inv={};
@@ -547,7 +626,8 @@ bool App::inventoryEvent(const SDL_Event &e) {
     if (e.type != SDL_EVENT_MOUSE_BUTTON_DOWN) return false;
     bool left = e.button.button == SDL_BUTTON_LEFT;
     bool right = e.button.button == SDL_BUTTON_RIGHT;
-    if (!left && !right) return false;
+    bool middle=e.button.button==SDL_BUTTON_MIDDLE;
+    if (!left && !right && !middle) return false;
     if (right && inv.held != None) {
         inv = {};
         return true;
@@ -559,6 +639,17 @@ bool App::inventoryEvent(const SDL_Event &e) {
         else if (keyHit(b.x+12,97,63)) popBag();
         else if (keyHit(b.x+b.w-118,137,30)) selectBag(-1);
         else if (keyHit(b.x+b.w-42,137,30)) selectBag(1);
+        else if (keyHit(b.x+b.w-133,520,119)) {
+            auto &current=bagTrail.back();
+            bool worn=current.host.place==P::Wear;
+            auto grid=pocket(current.grid);
+            uint32_t tag=worn?equipment().unsearched[current.host.index-Rig]:grid?grid->searchTag:0;
+            if(alive && tag)dispatch({Op::Search,pack().searchTag==tag?0:1,-1,worn?current.host:current.grid});
+            else if(alive && grid && grid->partial) {
+                bool active=pack().searchUntil && pack().searchPocket==current.grid.bag;
+                dispatch({Op::Search,active?0:1,pack().opened,current.grid});
+            } else prioritizeBag=!prioritizeBag;
+        }
         else if (keyHit(b.x+14,520,109)) {
             auto current = bagTrail.back();
             if (current.host.place!=P::Wear) {
@@ -569,32 +660,29 @@ bool App::inventoryEvent(const SDL_Event &e) {
         return true;
     }
     if (source.place == P::Quick) {
-        if (k != None) command(Op::Bind, None, source.index);
+        if (k != None && !middle) command(Op::Bind, None, source.index);
         return true;
     }
-    if (k == None) return false;
+    if (k == None) return tableOpen && over.place==P::Table;
+    const bool doubleClick=left && e.button.clicks==2;
     click = false;
     inv = {};
     auto mods = modifiers | SDL_GetModState();
     // Ctrl+click transfers a stack, Ctrl+drag opens an amount prompt on
     // release. For a stack, mouse-down alone cannot distinguish them.
     bool defer=left && (mods & SDL_KMOD_CTRL) && isStackable(k) && slotUnits(source)>1;
-    if ((mods & SDL_KMOD_CTRL) && !defer)
+    if (left && (mods & SDL_KMOD_CTRL) && !defer)
         quickMove(k, source, false);
-    else if ((mods & SDL_KMOD_ALT) && !defer)
+    else if (left && (mods & SDL_KMOD_ALT) && !defer)
         quickMove(k, source, true);
-    else if(scrap(k) && (right || (left && e.button.clicks>=2))) {
+    else if (doubleClick && holdsItems(k)) openBag(source);
+    else if (doubleClick && scrap(k)) {
         inv.reading=k;
         inv.paperSlot=source;
         inv.paperSite=alive ? pack().opened : -1;
         chime();
-    }
-    else if (holdsItems(k) && (right || (left && e.button.clicks>=2))) openBag(source);
-    else if (right) {
-        if (source.place == P::Cell && alive && usable(k))
-            dispatch({Op::Use, k, 0, source});
-        else
-            quickMove(k, source, isModule(k) || isGear(k));
+    } else if (right || doubleClick || middle) {
+        showItem(source,k,right ? ItemPanel::Actions : ItemPanel::Details);
     } else {
         inv.chosen = inv.source = source;
         inv.selected = inv.held = k;
@@ -602,15 +690,17 @@ bool App::inventoryEvent(const SDL_Event &e) {
         inv.startY = my;
         inv.rotated = rotated(source);
         inv.control=defer;
+        inv.shift=tableOpen && !defer && (mods & SDL_KMOD_SHIFT);
         if (!defer && isStackable(k) && (mods & SDL_KMOD_SHIFT)) inv.quantity=uint8_t(slotUnits(source)/2);
-        if (over.place == P::Cell || over.place == P::Store || insideBag(over.place)) {
+        if (over.place == P::Cell || stockSlot(over.place) || insideBag(over.place)) {
             int anchor=source.index;
-            if (over.place==P::Store) {
-                anchor=isStackable(k) ? store()->stackPos(k,source.bag) : store()->anchor(k,source.bag);
+            if (stockSlot(over.place)) {
+                auto bag=stock(over.place);
+                anchor=isStackable(k) ? bag->stackPos(k,source.bag) : bag->anchor(k,source.bag);
                 if (!isStackable(k)) inv.copyAnchor=anchor;
             }
             int delta = over.index - anchor;
-            int cols = over.place == P::Store ? storeWidth : packWidth;
+            int cols = stockSlot(over.place) ? storeWidth : packWidth;
             inv.grabX = delta % cols;
             inv.grabY = delta / cols;
         }
@@ -700,6 +790,7 @@ void drawSplit(App &app) {
     action(l.accept,"ENTER   MOVE",true,inv.quantity>0);
 }
 } // namespace
+#include "item-menu.inc"
 void App::hotbar(bool small) {
     auto &g = equipment();
     float step = std::min(54.f, (ui.w - 584) / 10);
@@ -728,8 +819,10 @@ void App::inventory() {
     const float x = l.left, mid = l.mid, right = l.right, end = l.end, width = end - x;
     auto &g = equipment();
     const Bag *bag = store();
+    const SortingLayout tray(l,tableMiddle || !bagTrail.empty());
     if (bag) scroll = clamp(scroll, 0, storeRows - InventoryLayout::visible);
     else scroll = 0;
+    if(inv.panel!=ItemPanel::Closed) click=false;
     if(inv.reading!=None) {
         if(itemAt(inv.paperSlot)!=inv.reading ||
            (alive && externalSlot(inv.paperSlot.place) && inv.paperSite!=pack().opened))inv={};
@@ -738,8 +831,8 @@ void App::inventory() {
     Slot over = inv.reading==None ? inventorySlot(l) : Slot{};
     if (splitChanged(*this)) { inv={};notify("Stack changed"); }
     if (inv.split.limit) click=false;
-    Slot hovered = inv.split.limit ? Slot{} : owner(over);
-    if (inv.selected != None && (itemAt(inv.chosen) != inv.selected || copyChanged(inv,bag))) inv = {};
+    Slot hovered = inv.split.limit || inv.panel!=ItemPanel::Closed ? Slot{} : owner(over);
+    if (inv.selected != None && (itemAt(inv.chosen) != inv.selected || copyChanged(inv,stock(inv.chosen.place)))) inv = {};
     bool movingStack=inv.dragging && isStackable(inv.held);
     int sourceCount=movingStack ? slotUnits(inv.source) : 0;
     bool splitting=movingStack && sourceCount>1 && (inv.control || (modifiers & SDL_KMOD_CTRL));
@@ -769,9 +862,27 @@ void App::inventory() {
     ui.rect(0,0,ui.w,76,ink,.76f);
     ui.portrait(dialogue::plate(character()),x,11,52,52);
     ui.rect(x,61,52,2,mint);
-    ui.text(x+63,23,alive ? "FIELD KIT" : "LOADOUT",25);
+    const int body=alive && bagTrail.empty() ? game.luggageBody(pack().opened) : -1;
+    const bool compact=body>=0 && width<1100;
+    const bool shortTitle=compact && width<1020;
+    const float healthX=x+(shortTitle ? 120 : 211);
+    const float barX=end-(compact ? 355 : 430);
+    int inspectNext=-1;
+    ui.text(x+63,23,alive ? (shortTitle ? "KIT" : "FIELD KIT") : "LOADOUT",25);
     if (alive) {
-        if (button(x+211,18,115,"X  HEALTH",false,39)) { show(Triage); return; }
+        if (button(healthX,18,115,"X  HEALTH",false,39)) { show(Triage); return; }
+        // Direct aim opens the exact pocket. A shoulder can land underneath
+        // the body, so the rest of this one kill is also accessible here.
+        if(body>=0) {
+            constexpr const char *tags[]{"DUFFEL","CASE","LEFT","RIGHT","BODY"};
+            const float start=healthX+125, w=std::floor((barX-6-start)/(carriedBags+1));
+            for(int i=0;i<=carriedBags;++i) {
+                int k=body-carriedBags+i;
+                bool current=k==pack().opened;
+                if(button(start+i*w,18,w-4,tags[i],current,39) && !current && !inv.dragging)
+                    inspectNext=k;
+            }
+        }
     } else {
         if (button(x+211,19,135,"WORKBENCH",false,38)) show(Bench);
         if (button(x+355,19,108,"TRADERS",false,38)) show(Shop);
@@ -779,12 +890,11 @@ void App::inventory() {
     }
     if (page != Pack) return;
     float kg = g.weight();
-    float barX = end - 430;
     caption(ui,barX,20,decimal(kg)+" / 36 KG",111,14,kg > 30 ? orange : white);
     ui.rect(barX,45,105,5,edge);
     ui.rect(barX,45,105*kg/maxLoad,5,kg > 30 ? orange : mint);
     if (alive)
-        ui.text(end-186,28,to_string(int(std::ceil(me().hp)))+" HP",17,me().hp<30?orange:mint,1);
+        ui.text(end-(compact ? 173 : 186),28,to_string(int(std::ceil(me().hp)))+" HP",17,me().hp<30?orange:mint,1);
     else
         ui.text(end-186,28,to_string(user().cash)+" CR",17,mint,1);
     if (button(end-163,17,163,alive ? "RESUME RAID" : "DEPLOYMENT",true,42)) {
@@ -793,15 +903,7 @@ void App::inventory() {
         return;
     }
     ui.rect(x,75,width,1,edge,.78f);
-    auto wear=[&](Slot s)->int {
-        const auto k=itemAt(s);
-        if (!isArmour(k)) return 0;
-        if (s.place==P::Wear) return g.wornLoss[s.index-Head];
-        if (s.place==P::Cell) return g.loss[s.index];
-        if (s.place==P::Store) return pockets(P::Store)->lossAt(Pockets::storeKey(k,s.bag));
-        if (auto grid=pocket(s)) return grid->loss[s.index];
-        return 0;
-    };
+    auto wear=[&](Slot s){ return armourLoss(*this,s); };
     auto conditionInk=[](int damage) { return damage>=75 ? pink : damage>=45 ? orange : mint; };
     auto conditionText=[](int damage) { return damage==100 ? string("BROKEN") : to_string(100-damage)+"%"; };
     section(x,x+l.kitWidth,92,"EQUIPMENT","CONDITION",gray);
@@ -902,10 +1004,14 @@ void App::inventory() {
             auto grid = bagGrid(s);
             auto p = pocket(grid);
             int total = p ? p->used() : 0;
-            string tag = total ? to_string(total)+"/"+to_string(cargoSize(k)) : "OPEN";
+            bool pending=p && (p->partial || p->searchTag);
+            bool active=pending && (p->searchTag ? p->searchTag==pack().searchTag :
+                                    pack().searchPocket==grid.bag && pack().searchUntil);
+            string tag = pending ? (active ? "SEARCHING" : "UNSEARCHED") :
+                         total ? to_string(total)+"/"+to_string(cargoSize(k)) : "OPEN";
             float w = ui.measure(tag,11)+9;
             ui.rect(b.x,b.y+b.h-16,w,16,ink,.92f);
-            ui.text(b.x+4,b.y+b.h-15,tag,11,total ? mint : itemColour(k));
+            caption(ui,b.x+4,b.y+b.h-15,tag,b.w-7,11,pending ? gold : total ? mint : itemColour(k));
         }
         if (s.place == P::Cell && s.index < readyCount)
             for (int index = 0; index < keyCount; index++)
@@ -926,12 +1032,25 @@ void App::inventory() {
         }
     }
     section(mid,mid+6*l.cell,92,"POCKETS","QUICK USE");
-    section(mid,mid+6*l.cell,176,"CHEST RIG",g.wear(Rig)==None?"NO RIG":"QUICK USE");
-    section(mid,mid+6*l.cell,258,"BACKPACK",g.capacity() ? to_string(g.cargo())+" / "+
-            to_string(g.capacity())+" SLOTS" : "NO PACK",g.capacity() ? mint : orange);
+    for(int slot:{Rig,Backpack}) {
+        const bool rig=slot==Rig;
+        float y=rig?176:258;
+        const auto tag=g.unsearched[slot-Rig];
+        const string label=rig ? (g.wear(Rig)==None?"NO RIG":"QUICK USE") :
+            g.capacity()?to_string(g.cargo())+" / "+to_string(g.capacity())+" SLOTS":"NO PACK";
+        section(mid,mid+6*l.cell,y,rig?"CHEST RIG":"BACKPACK",tag?"":label,
+                rig?gray:g.capacity()?mint:orange);
+        if(tag) {
+            bool active=tag==pack().searchTag;
+            if(button(mid+6*l.cell-92,y-6,92,active?"STOP":"SEARCH",false,25))
+                dispatch({Op::Search,active?0:1,-1,{P::Wear,slot}});
+            float f=active?clamp(1.f-(pack().carryUntil-game.time)/float(searchTicks(pack().xp[3])),0.f,1.f):0.f;
+            if(active)ui.rect(mid,y+18,(6*l.cell-97)*f,2,mint);
+        }
+    }
     for (int j = 0; j < cellCount; j++) {
         bool enabled = j < pocketCount || (j < readyCount ? g.wear(Rig)!=None : j < readyCount+g.capacity());
-        cell(l.carried(j),enabled);
+        cell(l.carried(j),enabled && !g.pending(j));
     }
     if (!g.capacity())
         ui.text(mid+l.cell*3,363,"Equip a backpack to carry loot",15,gray,.5f);
@@ -969,53 +1088,61 @@ void App::inventory() {
             ui.text(r.x+r.w/2,r.y+32,partNames[n],10,available ? gray : ash,.5f);
         }
     }
+    auto stockGrid=[&](const Bag &shelf,P place,int offset,int rows,float top,float bottom,auto square) {
+        ui.clipTop=top;
+        ui.clipBottom=bottom;
+        for (int i=0;i<storeWidth*rows;i++)
+            cell(square(i,0));
+        for (int k=0;k<Count;k++) {
+            if (isStackable(k)) continue;
+            for (int copy=0;copy<shelf[k];++copy) {
+                int pos=shelf.anchor(k,copy);
+                if (pos<0 || pos/storeWidth>=offset+rows) continue;
+                bool turn=shelf.turned(k,copy);
+                auto dims=footprint(Item(k),turn);
+                if (pos/storeWidth+dims.h<=offset) continue;
+                auto r=square(pos,offset);
+                r.w*=dims.w; r.h*=dims.h;
+                tile({place,k,uint32_t(copy)},r,Item(k),1,turn);
+            }
+        }
+        // One icon per physical stack. places[k] is only the first anchor.
+        for (int pos=offset*storeWidth; pos<(offset+rows)*storeWidth; ++pos) {
+            Item k=shelf.stackAt(pos);
+            if (k!=None)
+                tile({place,k,uint32_t(pos+1)},square(pos,offset),k,shelf.unitsAt(pos),false);
+        }
+        ui.clipTop=0;
+        ui.clipBottom=720;
+    };
     if (bag) {
         const auto &sites = world(game.bits).sites;
         string name = !alive ? "STASH" : pack().opened < int(sites.size()) ?
             uppercase(sites[pack().opened].name) : game.loot[pack().opened].type == 1 ? "BODY" : "GROUND BAG";
-        bool more = alive && nextContainer() >= 0;
-        const bool searching=alive && pack().searchUntil;
-        const float progress=searching ?
+        if(alive)if(auto tag=game.loot[pack().opened].luggageName())name=uppercase(tag);
+        const bool searching=alive && pack().searching();
+        const bool paused=alive && pack().searchPaused;
+        const float progress=searching && !paused ?
             clamp(1.f-(pack().searchUntil-game.time)/float(searchTicks(pack().xp[3])),0.f,1.f) : 0;
         string cells=to_string(occupiedCells(*bag))+" / "+to_string(storeSize)+" CELLS";
-        caption(ui,right,92,searching ? name : name+"    "+cells,end-right-(alive ? 205 : 95),15,white);
-        if (more && button(x+211,19,121,"E   NEXT BAG",false,38)) {
-            cycleContainer();
-            return;
+        if (searching && pack().searchPocket) {
+            auto grid=pocket({P::StoredBag,-1,pack().searchPocket});
+            if (grid) name+="    /    "+uppercase(items[grid->type].name);
+        }
+        caption(ui,right,92,searching ? name : name+"    "+cells,end-right-(alive?105:195),15,white);
+        if (!alive && button(end-179,84,82,"TABLE",tableOpen,28)) {
+            if (tableOpen) closeTable();
+            else {tableOpen=true;inv={};}
         }
         if (searching) {
-            ui.text(end-195,89,"SEARCHING",12,mint);
-            ui.rect(end-195,106,83,3,edge);
-            ui.rect(end-195,106,83*progress,3,mint);
-        } else if (button(end-(alive?197:91),84,91,"SORT",false,28))
+            if (button(end-91,84,91,paused ? "RESUME" : "STOP",false,26))
+                dispatch({Op::Search,paused?1:0,pack().opened});
+            ui.rect(end-91,111,91,3,edge);
+            ui.rect(end-91,111,91*progress,3,mint);
+        } else if (button(end-91,84,91,"SORT",false,28))
             command(Op::Sort,0,alive ? pack().opened : -1);
-        if (alive && bag->slots() && button(end-99,84,99,searching?"TAKE FOUND":"TAKE ALL",false,28))
-            command(Op::All);
-        ui.clipTop=118;
-        ui.clipBottom=461;
-        for (int i=0;i<storeWidth*InventoryLayout::visible;i++)
-            cell(l.storage(i,0));
-        for (int k=0;k<Count;k++) {
-            if (isStackable(k)) continue;
-            for (int copy=0;copy<(*bag)[k];++copy) {
-                int pos=bag->anchor(k,copy);
-                if (pos<0 || pos/storeWidth>=scroll+InventoryLayout::visible) continue;
-                bool turn=bag->turned(k,copy);
-                auto dims=footprint(Item(k),turn);
-                if (pos/storeWidth+dims.h<=scroll) continue;
-                auto r=l.storage(pos,scroll);
-                r.w*=dims.w; r.h*=dims.h;
-                tile({P::Store,k,uint32_t(copy)},r,Item(k),1,turn);
-            }
-        }
-        // One icon per physical stack. places[k] is only the first anchor.
-        for (int pos=scroll*storeWidth; pos<(scroll+InventoryLayout::visible)*storeWidth; ++pos) {
-            Item k=bag->stackAt(pos);
-            if (k!=None)
-                tile({P::Store,k,uint32_t(pos+1)},l.storage(pos,scroll),k,bag->unitsAt(pos),false);
-        }
-        ui.clipTop=0;
-        ui.clipBottom=720;
+        stockGrid(*bag,P::Store,scroll,InventoryLayout::visible,118,461,
+                  [&](int i,int offset){return l.storage(i,offset);});
         float sy=118;
         ui.rect(end-8,sy,5,343,edge,.7f);
         ui.rect(end-8,sy+343.f*scroll/storeRows,5,343.f*InventoryLayout::visible/storeRows,mint,.85f);
@@ -1027,7 +1154,7 @@ void App::inventory() {
             float cx = (right+end-16)/2;
             ui.rect(cx-113,261,226,51,ink,.95f);
             if (searching && !bag->slots()) {
-                ui.text(cx,273,"RUMMAGING",14,white,.5f);
+                ui.text(cx,273,paused ? "SEARCH PAUSED" : "RUMMAGING",14,white,.5f);
                 ui.rect(cx-88,296,176,3,edge);
                 ui.rect(cx-88,296,176*progress,3,mint);
             } else ui.text(cx,278,scroll ? "SCROLL UP FOR ITEMS" : "EMPTY",14,gray,.5f);
@@ -1077,8 +1204,8 @@ void App::inventory() {
         string mass=isAmmo(k) ? to_string(int(std::lround(massKg*1000)))+" G" : decimal(massKg)+" KG";
         string size = to_string(dims.w)+"x"+to_string(dims.h)+"   /   "+mass;
         ui.text(end-10,482,size,12,itemColour(k),1);
-        const auto *contents = !alive && inspect.place==P::Store && holdsItems(k)
-            ? user().stored.get(Pockets::storeKey(k,inspect.bag)) : nullptr;
+        const auto *contents = !alive && stockSlot(inspect.place) && holdsItems(k)
+            ? pockets(inspect.place)->get(Pockets::storeKey(k,inspect.bag)) : nullptr;
         const bool packed = contents && contents->used();
         if (isArmour(k)) {
             const string area=fits(k)==Head ? "Head" : k==Weave ? "Chest" : "Chest + abdomen";
@@ -1104,7 +1231,7 @@ void App::inventory() {
             bool loadable=!alive && isAmmo(k) && std::any_of(g.arms.begin(),g.arms.end(),
                     [k](const Kit &arm) { return compatibleCharge(arm.frame,k) && (!arm.accepts(k) || arm.charge<arm.capacity()); });
             bool equip = (isGear(k)||isModule(k)||loadable) &&
-                         (external||inspect.place==P::Cell||insideBag(inspect.place));
+                         (stockSlot(inspect.place)||inspect.place==P::Cell||insideBag(inspect.place));
             bool ready = usable(k) && inspect.place==P::Cell && alive;
             bool sell = external && !alive && def.value && !packed;
             float each = std::floor((end-tx-12)/(1+int(equip)+int(ready)+int(sell)+int(holdsItems(k))))-4;
@@ -1123,7 +1250,7 @@ void App::inventory() {
             string price = def.value ? to_string(value)+" CR" : "FREE ISSUE";
             string label=isAmmo(k) ? "STACK" : groupName[itemGroup(k)];
             caption(ui,tx,533,label+"   /   "+price,infoW-226,13,itemColour(k));
-            string action=inv.dragging ? "R   ROTATE" : "CLICK FOR ACTIONS";
+            string action=inv.dragging ? "R   ROTATE" : "RMB   ACTIONS";
             if (isStackable(k) && count>1) action=inv.quantity ? "WHEEL   ADJUST" : "CTRL + DRAG   SPLIT";
             else if (isStackable(k) && inv.dragging) action="MOVE STACK";
             caption(ui,end-12,533,action,134,12,gray,1);
@@ -1132,9 +1259,14 @@ void App::inventory() {
         ui.text(right+15,484,alive && pack().health.bleeding() ? (pack().health.worst()==Bleed::Heavy ? "HEAVY BLEED  /  X" : "LIGHT BLEED  /  X") :
                 !g.capacity() ? "BACKPACK REQUIRED" : "ITEM INSPECTOR",14,
                 (alive && pack().health.bleeding()) || !g.capacity() ? orange : mint);
-        caption(ui,right+15,511,"Click an item for details. Drag to move or fit it.",infoW-30,14);
-        caption(ui,right+15,535,bag ? "Double-click a bag to open. R rotates items." :
-                "Press F near a container to search it.",infoW-30,13,gray);
+        if(alive && bag) {
+            caption(ui,right+15,511,"Ctrl-click to take one item or stack. Drag to place it.",infoW-30,14);
+            caption(ui,right+15,535,"Double-click to open a bag. Right-click for actions.",infoW-30,13,gray);
+        } else {
+            caption(ui,right+15,511,"Right-click for actions. Drag to move or fit.",infoW-30,14);
+            caption(ui,right+15,535,bag ? "Double-click a bag to open. R rotates items." :
+                    "Aim at a container or body and press F to search.",infoW-30,13,gray);
+        }
     }
     section(x,end,584,"QUICK ACCESS","HOVER OVER A POCKET OR RIG ITEM + PRESS 4-0     /     CLICK A SHORTCUT TO CLEAR");
     hotbar(false);
@@ -1144,6 +1276,29 @@ void App::inventory() {
     caption(ui,x,692,hint,width-205,13,gray);
     ui.text(end,691,alive?"TAB    RESUME":"TAB    SAFEHOUSE",14,mint,1);
     if (click && mx >= end-166 && mx < end && my >= 680 && my <= 716) show(alive ? Raid : Base);
+    if (tableOpen) {
+        auto panel=tray.panel;
+        ui.rect(panel.x+6,panel.y+7,panel.w,panel.h,{0,0,0},.5f);
+        box(ui,panel,ink);
+        outline(ui,panel,edge);
+        ui.rect(panel.x,panel.y,panel.w,3,mint);
+        caption(ui,panel.x+10,102,"SORTING TABLE",panel.w-104,16,mint);
+        auto tool=[&](Bounds b,string label){
+            bool on=b.hit(mx,my);
+            box(ui,b,on?selected:plate);
+            outline(ui,b,on?mint:edge);
+            ui.text(b.x+b.w*.5f,b.y+6,label,14,on?mint:white,.5f);
+        };
+        tool(tray.close,"X");
+        if(bagTrail.empty())tool(tray.dock,tableMiddle ? "<" : ">");
+        stockGrid(user().table,P::Table,tableScroll,tray.visible,tray.top,tray.bottom,
+                  [&](int i,int offset){return tray.square(i,offset);});
+        const float rail=panel.x+panel.w-10,height=tray.bottom-tray.top;
+        ui.rect(rail,tray.top,4,height,edge);
+        ui.rect(rail,tray.top+height*tableScroll/storeRows,4,height*tray.visible/storeRows,mint);
+        caption(ui,panel.x+11,505,"SHIFT + CLICK    Move to or from table",panel.w-22,14,white);
+        caption(ui,panel.x+11,531,"Close to return items to the stash.",panel.w-22,13,gray);
+    }
     if (!bagTrail.empty()) {
         auto current = bagTrail.back();
         Bounds panel = l.window();
@@ -1159,7 +1314,7 @@ void App::inventory() {
         ui.rect(panel.x+6,panel.y+7,panel.w,panel.h,{0,0,0},.52f);
         box(ui,panel,{.033f,.068f,.079f});
         outline(ui,panel,edge);
-        ui.rect(panel.x,panel.y,panel.w,3,accent);
+        ui.rect(panel.x,panel.y,panel.w,3,prioritizeBag ? gold : accent);
         auto control = [&](Bounds b, const string &label, bool on=true) {
             bool over = on && b.hit(mx,my);
             box(ui,b,over ? selected : plate);
@@ -1169,7 +1324,7 @@ void App::inventory() {
         control({panel.x+12,97,63,30},bagTrail.size()>1 ? "< BACK" : "CLOSE");
         control({panel.x+panel.w-42,97,31,30},"X");
         auto root = bagTrail.front().host;
-        string origin = root.place==P::Store ? (alive ? "LOOT" : "STASH") : "GEAR";
+        string origin = root.place==P::Store ? (alive ? "LOOT" : "STASH") : root.place==P::Table ? "TABLE" : "GEAR";
         if (bagTrail.size()>1) origin += "   /   "+uppercase(items[bagTrail[bagTrail.size()-2].type].name);
         caption(ui,panel.x+87,105,origin,x2-panel.x-130,12,gray);
         ui.icon(current.type,x1,137,48,45);
@@ -1199,13 +1354,24 @@ void App::inventory() {
         }
         float divider = 225.f+48*(capacity/packWidth);
         ui.rect(x1,divider,x2-x1,1,edge);
-        if (!used) {
-            ui.text((x1+x2)*.5f,divider+15,"EMPTY",13,gray,.5f);
-        }
-        ui.text(x1,461,"DRAG   Move between grids",13,white);
-        ui.text(x1,484,alive ? "CTRL + CLICK   Quick transfer" : "CTRL + CLICK   Send to stash",13,gray);
+        const auto heldTag=worn?g.unsearched[current.host.index-Rig]:contents?contents->searchTag:0;
+        bool pending=heldTag || (contents && contents->partial);
+        bool active=heldTag?heldTag==pack().searchTag:pack().searchPocket==current.grid.bag && pack().searchUntil;
+        if (pending) {
+            caption(ui,(x1+x2)*.5f,divider+10,active ? "SEARCHING" : pack().searchPaused ? "SEARCH PAUSED" :
+                    "WAITING TO SEARCH",x2-x1,13,gold,.5f);
+            if(active) {
+                float f=clamp(1.f-((heldTag?pack().carryUntil:pack().searchUntil)-game.time)/float(searchTicks(pack().xp[3])),0.f,1.f);
+                ui.rect(x1,divider,x2-x1,2,edge);
+                ui.rect(x1,divider,(x2-x1)*f,2,mint);
+            }
+        } else if (!used) ui.text((x1+x2)*.5f,divider+10,"EMPTY",13,gray,.5f);
+        ui.text(x1,461,prioritizeBag ? "CTRL + CLICK   Move items here" : "CTRL + CLICK   Quick transfer",13,prioritizeBag ? gold : white);
+        ui.text(x1,484,bagTrail.size()>1?"ESC   Back one layer":"ESC   Close window",13,gray);
         control({panel.x+14,520,109,30},worn ? (rig ? "STOW RIG" : "STOW BAG") : (rig ? "EQUIP RIG" : "EQUIP BAG"),!worn||bag);
-        ui.text(x2,530,bagTrail.size()>1?"ESC   BACK":"ESC   CLOSE",12,mint,1);
+        Bounds target{x2-119,520,119,30};
+        control(target,pending?(active?"STOP":"SEARCH"):prioritizeBag?"PRIORITY   ON":"PRIORITY   OFF");
+        if((prioritizeBag && !pending) || (pending && !active))outline(ui,target,gold);
     }
     if (inv.dragging && inv.held != None) {
         Slot to=dropTarget(over);
@@ -1223,17 +1389,18 @@ void App::inventory() {
         const bool window=!bagTrail.empty() && bagTrail.back().grid.place==P::Cell &&
                           over.place==P::Cell && l.window().hit(mx,my);
         Color tint = fit ? mint : orange;
-        Bounds b = l.region(to,scroll);
+        Bounds b = to.place==P::Table ? tray.square(to.index,tableScroll) : l.region(to,scroll);
         if (my >= 609 && to.place == P::Wear && to.index < 3) b=l.key(to.index);
         if (to.place!=P::Wear && (fitting || deposit)) {
             Slot host = owner(over);
-            if (host.place==P::Store) b=l.storage(store()->anchor(host.index,host.bag),scroll);
+            if (host.place==P::Table) b=tray.square(user().table.anchor(host.index,host.bag),tableScroll);
+            else if (host.place==P::Store) b=l.storage(store()->anchor(host.index,host.bag),scroll);
             else if (insideBag(host.place)) b=l.pocket(host.index);
             else if (window) b=l.pocket(host.index-bagTrail.back().grid.index);
             else b=l.carried(host.index);
             auto dims=footprint(itemAt(host),rotated(host));
             b.w*=dims.w; b.h*=dims.h;
-        } else if (to.place == P::Store || to.place == P::Cell || insideBag(to.place)) {
+        } else if (stockSlot(to.place) || to.place == P::Cell || insideBag(to.place)) {
             if (insideBag(to.place)) b=l.pocket(to.index);
             if (window) b=l.pocket(to.index-bagTrail.back().grid.index);
             b.w *= size.w;
@@ -1241,6 +1408,7 @@ void App::inventory() {
         }
         if (b.w && b.h) {
             if (to.place == P::Store) { ui.clipTop=118; ui.clipBottom=461; }
+            if (over.place==P::Table) {ui.clipTop=tray.top; ui.clipBottom=tray.bottom;}
             box(ui,b,tint,.2f);
             outline(ui,b,tint,2);
             ui.clipTop=0;
@@ -1280,6 +1448,7 @@ void App::inventory() {
             if (help) ui.text(bx+10,by+26,note,12,pale);
         }
     }
+    if (inv.panel!=ItemPanel::Closed) drawPopup(*this);
     if (inv.split.limit) drawSplit(*this);
     if (scrap(inv.reading)) {
         const float side=std::min(554.f,ui.w-70.f), left=(ui.w-side)*.5f, top=(720-side)*.5f;
@@ -1289,6 +1458,12 @@ void App::inventory() {
         ui.text(left+side,top-31,"ESC   /   FOLD",14,mint,1);
         if(!ui.plate(inv.reading-RelaySlip,folio::paper,left,top,side,side))
             ui.text(ui.w*.5f,344,"Print unavailable",16,orange,.5f);
+    }
+    // Keep this frame's grid and selection together until drawing is complete.
+    if (inspectNext>=0 && dispatch({Op::Inspect,inspectNext})) {
+        inv={};
+        scroll=0;
+        chime();
     }
 }
 } // namespace dc

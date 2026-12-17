@@ -73,7 +73,7 @@ WEB(dcFocus) void dcFocus(bool focused) {
     e.type=focused ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
     game->event(e);
 }
-WEB(dcPointer) void dcPointer(float u,float v,float dx,float dy,int button,bool down,int modifiers) {
+WEB(dcPointer) void dcPointer(float u,float v,float dx,float dy,int button,bool down,int modifiers,int clicks) {
     SDL_Event e{};
     float x=u*int(game->ui.w), y=v*game->ui.h;
     game->modifiers=mods=SDL_Keymod(modifiers);
@@ -84,6 +84,7 @@ WEB(dcPointer) void dcPointer(float u,float v,float dx,float dy,int button,bool 
     } else {
         e.type=down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
         e.button.button=button;
+        e.button.clicks=uint8_t(std::clamp(clicks,0,255));
         e.button.x=x; e.button.y=y;
     }
     game->event(e);

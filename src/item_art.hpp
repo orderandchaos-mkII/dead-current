@@ -25,7 +25,7 @@ inline constexpr int itemGroup(Item k) {
         return 7;
     if (specimen(k)) return 9;
     if (scrap(k)) return 10;
-    if ((k >= Recording && k <= BlackBox) || k == Coil || k == Idol || k == RedReel)
+    if ((k >= Recording && k <= BlackBox) || k == Coil || k == Idol || k == RedReel || k == DiverBell)
         return 8;
     return -1;
 }

@@ -40,10 +40,14 @@ struct Sculpt {
             V3 n = unit(cross(minus(q, p), minus(s, p)));
             Color plate = mat ? color : color * (.91f + .21f * n.y - .09f * n.x);
             strip(p, q, t, s, n, plate, mat);
-            if (caps & 1)
-                face(q, p, a, axis * (-1), color * .82f, mat);
-            if (caps & 2)
-                face(s, t, b, axis, color, mat);
+            // These caps are planar and convex. Fan from the rim so there
+            // is no centre point and no degenerate first or last wedge.
+            if (i > 0 && i+1 < sides) {
+                if (caps & 1)
+                    face(q, p, a+side*wa, axis * (-1), color * .82f, mat);
+                if (caps & 2)
+                    face(s, t, b+side*wb, axis, color, mat);
+            }
             old = next;
         }
     }

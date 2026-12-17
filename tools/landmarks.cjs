@@ -147,7 +147,7 @@ module.exports=function landmarks({W,silt,batch,box,quad,tri,ring,tint,prop}){
     shell(15.8,4.178,-27.6,12.964,.072,7.84,inkBlue,.43)
     box(15.8,4.103,-26.8,2.34,.084,1.36,green,1)
     // Top coating catches the rain and darkens the concrete forecourt.
-    quad([8.6,.004,-38],[24.6,.004,-38],[24.6,.004,-21.8],[8.6,.004,-21.8],shadow,[0,1,0],11)
+    quad([8.6,.004,-38],[24.6,.004,-38],[24.6,.004,-21.8],[8.6,.004,-21.8],shadow,[0,1,0],2)
     box(15.8,.012,-27.56,7.23,.043,1.44,faded)
     box(15.8,.016,-26.825,7.29,.041,.05,rose)
     for(const b of [parts[15],parts[17]])prop('fuel-pump',b.x,.055,b.z,.961)

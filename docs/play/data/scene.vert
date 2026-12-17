@@ -4,7 +4,16 @@ layout(location=0)in vec3 pos;
   layout(location=3)in float mat;
   layout(location=4)in vec3 rest;
   uniform vec3 eye;
+  uniform vec4 ruptureRoots,riftRoots;
+  void flatten(inout vec3 p,vec4 cut){
+    vec3 d=p-cut.xyz;
+    if(cut.w<=0. || abs(d.y)>1.42 || dot(d.xz,d.xz)>cut.w*cut.w)return;
+    float crush=1.-smoothstep(.68,1.,length(d.xz)/cut.w);
+    p.y-=crush*max(0.,d.y+.14);
+    p.xz+=crush*.13*d.xz;
+  }
   uniform vec4 rot;
+  uniform vec2 cant;
   uniform vec2 lens;
   uniform int mode;
   uniform float time,coordScale;
@@ -17,6 +26,8 @@ layout(location=0)in vec3 pos;
       float gust=sin(v.x*.43+v.z*.28+time*2.4)+.5*sin(v.z*.9+time*4.1);
       v.x+=.113*gust*normal.y*min(1.,rest.x/232.);
       inkRGB*=.7+.36*min(1.,rest.x/255.);
+      if(ruptureRoots.w>0.)flatten(v,ruptureRoots);
+      if(riftRoots.w>0.)flatten(v,riftRoots);
     }
     P=v;
     // Positions in the undeformed costume keep pigment on the cloth even
@@ -32,5 +43,6 @@ layout(location=0)in vec3 pos;
     vec3 q=vec3(d.x*rot.y+d.z*rot.x,d.y*rot.w-f*rot.z,f*rot.w+d.y*rot.z);
     if(mode==1){gl_Position=vec4(v.xy,.99999,1.);return;}
     if(mode==2)q=v;
+    else q.xy+=mat2(cant.x,cant.y,-cant.y,cant.x)*q.xy;
     gl_Position=vec4(q.xy*lens,q.z*1.00026-.07001,q.z);
   }

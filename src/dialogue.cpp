@@ -12,22 +12,22 @@ int Game::speaker(int id) const {
     return Veteran+2*type+alternate;
 }
 
-void Game::scream(int id,bool enclosed) {
+void Game::scream(int id,bool enclosed,bool terminal) {
     const int role=speaker(id);
-    if (role<0 || a[id].hp<=0) return;
+    if (role<0 || (a[id].hp<=0 && !terminal)) return;
     const Reading *clip=nullptr;
     if (cast) {
         const auto &pool=cast->byCue[role][int(Cue::Terror)];
         unsigned n=0;
         for (auto i:pool) n+=cast->entries[i].mouth;
-        if (!n) return;
-        unsigned pick=(raidSeed+id+time/60)%n;
-        for (auto i:pool) if (cast->entries[i].mouth && !pick--) {
-            clip=&cast->entries[i];break;
-        }
-        if (!clip) return;
+        if(n) {
+            unsigned pick=(raidSeed+id+time/60)%n;
+            for(auto i:pool) if(cast->entries[i].mouth && !pick--) {
+                clip=&cast->entries[i];break;
+            }
+        } else if(!terminal)return;
     }
-    deliver(id,clip ? int(clip->tone) : int(Panic),clip,enclosed);
+    deliver(id,clip ? int(clip->tone) : int(Panic),clip,terminal?2:uint8_t(enclosed));
 }
 
 bool Game::say(int id,int line,uint32_t key) {
@@ -66,9 +66,9 @@ bool Game::speakCue(int id,Cue cue,int beat) {
     s.after[int(cue)]=uint16_t(time+repeat);
     return true;
 }
-bool Game::deliver(int id,int line,const Reading *clip,bool swallowed) {
+bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed) {
     const int role=speaker(id);
-    if(role<0 || line<Quiet || line>Panic || (cast && !clip)) return false;
+    if(role<0 || line<Quiet || line>Panic || (cast && !clip && !(swallowed==2 && line==Panic))) return false;
     auto &s=chatter[id];
     const bool npc=id>=clients;
     const auto cue=clip ? clip->cue : Cue::Count;
@@ -102,7 +102,7 @@ bool Game::deliver(int id,int line,const Reading *clip,bool swallowed) {
     e.swallowed=uint8_t(swallowed);
     s.spokenAt=pos;
     s.lastCue=cue;
-    s.until=time+(clip ? clip->ticks() : take(role,line).ticks());
+    s.until=time+(swallowed==2 ? Haunting::swallow : clip ? clip->ticks() : take(role,line).ticks());
     s.next=swallowed ? std::max(s.until,time+Haunting::spit+Haunting::flight)+26 : s.until+(npc ? 237 : 26);
     s.repeat[line]=time+(urgent?712:line==Quiet?2867:2033);
     s.answer=s.request=0;

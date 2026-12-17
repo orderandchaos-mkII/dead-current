@@ -65,6 +65,8 @@ class Shape:
     def disc(self,x,y,z,w,h,d,c,n=12):
         self.stack([arc(x,y,z,w,d,n),arc(x,y+h,z,w,d,n)],c)
     def pipe(self,a,b,r,c,n=6):
+        # Tiny hinges and switches fit in a handful of pixels in a raid.
+        n=min(n,5 if r<.033 else 8 if r<.097 else 12)
         a,b=self.point(a),self.point(b)
         axis=(b-a).normalized()
         u=axis.orthogonal().normalized()*r*self.size.x
@@ -91,12 +93,22 @@ class Shape:
             base=outline(0,y+.049,z,w-2*wall-.025,d-2*wall-.025,r)
             self.join(inner,base,tint(c,.36))
             self.face(base,night)
-    def seal(self,y,w=1,d=1,r=.047):
-        self.box(0,y-.014,0,w,.032,d,ink,r)
+    def seal(self,y,w=1,d=1,r=.047,c=ink,h=.032):
+        # A searched case needs an open gasket. A capped box here hides
+        # the lined tray and dividers even when the lid is fully raised.
+        if not self.opened:
+            self.box(0,y-.014,0,w,h,d,c,r)
+            return
+        base=outline(0,y-.014,0,w,d,r)
+        top=outline(0,y-.014+h,0,w,d,r)
+        inner=outline(0,y-.014+h,0,w-.134,d-.134,r*.79)
+        self.join(base,top,c)
+        self.join(top,inner,c)
+        self.join(inner,outline(0,y-.021,0,w-.134,d-.134,r*.79),c)
     def clasp(self,x,y,c=brass,z=.506,w=.095,h=.203):
         b=self.box
-        b(x,y-h*.54,z,w*1.15,h*1.08,.048,ink,.009)
-        b(x,y-h*.46,z+.014,w,h*.92,.047,c,.009,.005)
+        b(x,y-h*.54,z,w*1.15,h*1.08,.048,ink)
+        b(x,y-h*.46,z+.014,w,h*.92,.047,c,.009)
         b(x,y+.004,z+.041,w*.65,h*.14,.009,night)
         if self.opened:
             b(x,y-.094,z+.07,w*.77,.044,.076,brass)
@@ -105,22 +117,22 @@ class Shape:
         for s in [-1,1]:
             x=s*w/2
             b(x,y,z,.089,.039,.169,ink,.023)
-            b(x,y+.018,z,.044,rise,.084,c,.012)
-        b(0,y+rise,z,w+.045,.045,.086,c,.021,.006)
+            b(x,y+.018,z,.044,rise,.084,c)
+        b(0,y+rise,z,w+.045,.045,.086,c,.021)
     def bail(self,y,z,c=cream,w=.31,r=.017):
         for x in [-w/2,w/2]:
             self.pipe((x,y,z),(x,y,z+.078),r,c)
         self.pipe((-w/2,y,z+.078),(w/2,y,z+.078),r,c)
     def feet(self,y=.081):
         for x in [-.374,.374]:
-            for z in [-.34,.34]:self.box(x,0,z,.128,y,.145,night,.016)
+            for z in [-.34,.34]:self.box(x,0,z,.128,y,.145,night)
     def stripe(self,x,y,w,z,h,dx,c):
         self.face([(x,y,z),(x+w,y,z),(x+w+dx,y+h,z),(x+dx,y+h,z)],c)
     def emblem(self,y,x=0,w=.25):
         self.face([(x-w/2,y,.235),(x+w/2,y,.235),(x,y,-.175)],mint)
         self.face([(x-w*.313,y+.003,.184),(x+w*.313,y+.003,.184),(x,y+.003,-.075)],night)
     def label(self,x,y,z=.503,w=.245,h=.112,c=cream):
-        self.box(x,y,z,w,h,.014,ink,.004)
+        self.box(x,y,z,w,h,.014,ink)
         self.box(x,y+h*.13,z+.008,w*.91,h*.74,.012,c,.004)
         for i in range(3):
             self.box(x-w*(.295-i*.126),y+h*.27,z+.018,.009,h*.44,.004,slate)
@@ -199,12 +211,10 @@ def cargo(m):
     if m.opened:
         b(0,.812,0,.889,.059,.902,ink,.021)
         for z in [-.3,0,.3]:b(0,.79,z,.893,.047,.057,steel)
-        b(.097,.18,0,.019,.39,.814,slate)
     m.swing(start,(0,.818,-.46),99)
+    if m.opened:b(.097,.18,0,.019,.39,.814,slate)
 
-def hinged(m,pool):
-    b=m.box
-    cut,c,cap={
+case_styles={
         'Utility':(.599,'d4632c',cream),
         'Medic':(.64,snow,snow),
         'Cooler':(.705,red,snow),
@@ -212,7 +222,11 @@ def hinged(m,pool):
         'Suitcase':(.624,'f0a525','ffbd39'),
         'Cash':(.594,'1f6086','38779a'),
         'Produce':(.845,tan,'638e42')
-    }[pool]
+    }
+
+def hinged(m,pool):
+    b=m.box
+    cut,c,cap=case_styles[pool]
     b(0,0,0,.953,.083,.95,night,.047)
     m.tray(.04,cut,c,w=.966,d=.969,r=.067)
     m.seal(cut)
@@ -242,13 +256,15 @@ def hinged(m,pool):
         m.pipe((.218,.431,.513),(.218,.431,.529),.037,mint,12)
         m.scuff(-.381,.152,.49,.072,.115)
     if pool=='Produce':
+        # These are three courses of boards around a hollow crate. Solid
+        # slabs seal off the interior even when the lid is raised.
         for y in [.047,.33,.617]:
-            b(0,y,0,1,.215,.992,cream,.021)
+            m.join(outline(0,y,0,1,.992,.021),outline(0,y+.215,0,1,.992,.021),cream)
             m.scuff(-.426,y+.046,.505,.051,.04,tan)
         m.stripe(-.454,.015,.156,.51,.811,.72,brass)
         m.label(-.194,.396,.524,.301,.169)
         for x in [-.456,.456]:
-            for z in [-.458,.458]:b(x,0,z,.084,.888,.094,tan,.008)
+            for z in [-.458,.458]:b(x,0,z,.084,.826,.094,tan,.008)
     if m.opened:
         if pool in ('Tackle','Medic','Cash'):
             for x in [-.2,.123]:b(x,.089,0,.02,cut-.138,.83,steel)
@@ -371,7 +387,7 @@ def reels(m):
     m.tray(.052,.733,night,w=.971,r=.016)
     for x in [-.457,.457]:
         for z in [-.454,.454]:b(x,.051,z,.056,.723,.078,cream,.013)
-    b(0,.186,0,1,.031,1.01,cream,.009)
+    m.seal(.20,1,1.01,.009,cream,.031)
     b(0,.327,.5,.794,.417,.044,ink)
     for x in [-.191,.191]:
         m.pipe((x,.579,.519),(x,.579,.551),.144,'a19689',16)
@@ -381,40 +397,50 @@ def reels(m):
             m.pipe((u,v,.549),(u,v,.557),.04,ink,7)
         m.pipe((x,.579,.545),(x,.579,.568),.035,slate,8)
     for i in range(6):
-        b((i-2.5)*.111,.279,.515,.084,.068,.061,mint if i<3 else rose,.008)
+        b((i-2.5)*.111,.279,.515,.084,.068,.061,mint if i<3 else rose)
     for x in [-.281,.281]:m.clasp(x,.177,cream,w=.078,h=.137)
     m.seal(.751)
     start=len(m.faces)
     b(0,.769,0,1,.199,1,steel,.029,.009)
     b(0,.951,0,.871,.044,.862,'803f94',.024,.008)
     for x in [-.44,.44]:
-        for z in [-.434,.434]:b(x,.847,z,.13,.153,.144,cream,.019,.008)
-    if m.opened:
-        b(0,.746,0,.883,.045,.875,night,.02)
-        for x in [-.303,-.136,.093,.3]:b(x,.121,0,.024,.541,.927,slate)
+        for z in [-.434,.434]:b(x,.847,z,.13,.153,.144,cream,.019)
+    if m.opened:b(0,.746,0,.883,.045,.875,night,.02)
     m.swing(start,(0,.741,-.491),104)
+    if m.opened:
+        for x in [-.303,-.136,.093,.3]:b(x,.104,0,.024,.541,.927,slate)
 
 def barrel(m):
-    m.disc(0,0,0,.928,.123,.928,night,20)
+    # The hoop bands are part of the outer skin. Separate capped discs
+    # would put three solid floors across a searched drum.
+    def ring(h,d):return arc(0,h,0,d,d,16)
     c='254fa5'
-    m.stack([arc(0,.084,0,.869,.869,20),arc(0,.155,0,.935,.935,20),
-             arc(0,.793,0,.935,.935,20),arc(0,.88,0,.884,.884,20)],c,False)
-    for y in [.216,.661]:m.disc(0,y,0,.975,.036,.975,'1c357b',20)
-    m.disc(0,.419,0,.957,.103,.957,rose,20)
-    top=arc(0,.886,0,.984,.984,20)
-    inner=arc(0,.886,0,.839,.839,20)
-    m.join(arc(0,.825,0,.984,.984,20),top,cream)
+    m.disc(0,0,0,.928,.123,.928,night,16)
+    last=ring(.155,.935)
+    m.join(ring(.084,.869),last,c)
+    for y,h,r,tone in ((.216,.036,.975,'1c357b'),(.419,.103,.957,rose),(.661,.036,.975,'1c357b')):
+        m.join(last,ring(y,.935),c)
+        m.join(ring(y,.935),ring(y,r),tone)
+        m.join(ring(y,r),ring(y+h,r),tone)
+        last=ring(y+h,.935)
+        m.join(ring(y+h,r),last,tone)
+    m.join(last,ring(.793,.935),c)
+    m.join(ring(.793,.935),ring(.88,.884),c)
+    top=ring(.886,.984)
+    inner=ring(.886,.839)
+    m.join(ring(.825,.984),top,cream)
     m.join(top,inner,cream)
-    base=arc(0,.102,0,.803,.803,20)
-    m.join(inner,base,night)
-    m.face(base,black)
+    if m.opened:
+        base=ring(.127,.803)
+        m.join(inner,base,night)
+        m.face(base,black)
     m.clasp(0,.851,brass,.491,.136,.081)
     start=len(m.faces)
-    m.disc(0,.877,0,.984,.11,.984,night,20)
-    m.disc(0,.983,0,.83,.017,.83,slate,20)
+    m.disc(0,.877,0,.984,.11,.984,night,16)
+    m.disc(0,.983,0,.83,.017,.83,slate,16)
     for j in range(12):
         a=j*pi/6
-        m.box(.476*cos(a),.89,.476*sin(a),.069,.082,.069,ink,.013)
+        m.box(.476*cos(a),.89,.476*sin(a),.069,.082,.069,ink)
     m.swing(start,(0,.879,-.418),108)
 
 def chapel(m):
@@ -422,7 +448,7 @@ def chapel(m):
     m.feet()
     m.tray(.048,.61,night,.954,.947,.024)
     b(0,.084,0,.993,.071,.995,brass,.02)
-    b(0,.551,0,.994,.063,.994,brass,.02)
+    m.seal(.565,.994,.994,.02,brass,.063)
     for x in [-.365,.365]:
         b(x,.117,0,.052,.48,.969,brass,.012)
         for dx in [-.085,.085]:

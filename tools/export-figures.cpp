@@ -1,5 +1,6 @@
 // Native procedural QA fixtures. A snapshot runs the same pose and LOD paths
-// as a raid without opening a window or loading external assets.
+// as a raid without opening a window. Throughborn use the Blender anatomy kit.
+#include "archive.hpp"
 #include "render.hpp"
 #include <filesystem>
 #include <fstream>
@@ -95,14 +96,18 @@ struct Mesh {
         return it->second;
     }
 
-    void triangle(const Vertex &a, const Vertex &b, const Vertex &c) {
-        if (a.material != b.material || a.material != c.material || (a.material != 0 && a.material != 1))
+    void triangle(const Vertex &a, const Vertex &b, const Vertex &c, const char *name, size_t face) {
+        if (a.material != b.material || a.material != c.material || (a.material != 0 && a.material != 1 && a.material != 14 && a.material != 60 && a.material != 64 && a.material != 65))
             throw std::runtime_error("Unexpected native material");
         // The game renders both sides of cloth. Align each face winding with
         // its authored normal for editors that show back faces differently.
         V3 u = b.p + a.p * -1, v = c.p + a.p * -1;
-        const float turn = (u.y * v.z - u.z * v.y) * a.n.x + (u.z * v.x - u.x * v.z) * a.n.y +
-                           (u.x * v.y - u.y * v.x) * a.n.z;
+        const V3 normal{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
+        // Reject collapsed geometry at its source. A valid double-sided
+        // cloth face can have zero dot product with its lighting normal.
+        if (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z < 1e-20f)
+            throw std::runtime_error("Collapsed triangle " + std::to_string(face) + " in " + name);
+        const float turn = normal.x * a.n.x + normal.y * a.n.y + normal.z * a.n.z;
         auto &dst = surfaces[a.material == 1 ? colour(a.c) : RGB{}].indices;
         dst.push_back(index(a));
         dst.push_back(index(turn < 0 ? c : b));
@@ -151,7 +156,8 @@ struct Mesh {
         std::ostringstream json;
         json.imbue(std::locale::classic());
         json << std::setprecision(std::numeric_limits<float>::max_digits10);
-        json << R"({"asset":{"version":"2.0","generator":"Dead Current native Renderer::human"},)"
+        json << R"({"asset":{"version":"2.0","generator":"Dead Current native Renderer::)"
+             << (style.faction==2 ? "visitor" : "human") << R"("},)"
              << R"("scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":")" << style.name << " LOD "
              << lod << R"(","extras":{"source":"native-procedural","pose":"standing","faction":)"
              << int(style.faction) << R"(,"look":)" << int(style.look) << R"(,"lod":)" << lod
@@ -214,34 +220,71 @@ struct Mesh {
 
 int main(int argc, char **argv) {
     try {
-        constexpr auto usage = "Usage: export-figures [--check] [directory]";
+        constexpr auto usage = "Usage: export-figures [--check] [--throughborn] [directory]";
         if (argc == 2 && std::string(argv[1]) == "--help") {
             std::cout << usage << '\n';
             return 0;
         }
         const bool check = argc > 1 && std::string(argv[1]) == "--check";
-        const int pathArg = check ? 2 : 1;
+        int pathArg = check ? 2 : 1;
+        const bool beasts = argc > pathArg && std::string(argv[pathArg]) == "--throughborn";
+        if (beasts) ++pathArg;
         if (argc > pathArg + 1 || (argc > pathArg && argv[pathArg][0] == '-'))
             throw std::runtime_error(usage);
-        const fs::path directory = argc > pathArg ? argv[pathArg] : "art/models/native";
+        const fs::path directory = argc > pathArg ? argv[pathArg] :
+                                   beasts ? "art/models/throughborn" : "art/models/native";
         if (!check)
             fs::create_directories(directory);
         dc::Renderer renderer;
-        for (const auto &style : outfits) {
+        std::vector<Outfit> subjects;
+        if (beasts) {
+            renderer.anatomy.read("assets/horrors.bin.gz");
+            renderer.finds.read("assets/finds.bin.gz");
+            for (int i=0; i<dc::visitorCount; ++i) {
+                const auto &profile=dc::species[i];
+                subjects.push_back({dc::folio::stems[profile.folio],2,uint8_t(8 | (i<<4))});
+            }
+        } else subjects.assign(std::begin(outfits),std::end(outfits));
+        for (const auto &style : subjects) {
             size_t lastCount = std::numeric_limits<size_t>::max();
-            for (int lod = 0; lod < int(std::size(distances)); ++lod) {
+            for (int lod = 0; lod < int(std::size(distances)); lod += beasts ? 2 : 1) {
                 dc::Actor actor;
                 actor.faction = style.faction;
                 actor.look = style.look;
                 auto &points = renderer.data;
                 points.clear();
-                renderer.human(actor, 0, {0, distances[lod]});
+                if (beasts) {
+                    actor.hp=255;
+                    renderer.visitor(actor,1.73f,{0,distances[lod]},nullptr,{});
+                    // Turntables use vertex colour only. Sample the paint at
+                    // the mesh UVs without shipping another atlas to the site.
+                    for(auto &v:points) {
+                        if(v.material==13 || v.material==67)v.material=0;
+                        if(v.material==68)v.material=14;
+                        if(v.material==70) {
+                            // Quantise the incandescent clinker to keep the
+                            // static turntable down to a handful of surfaces.
+                            v.material=1;
+                            bool bright=v.c.x>.47f;
+                            v.c=(v.c.z>.12f?dc::pink:v.c.y>.137f?dc::gold:dc::Color{1,.143f,.042f})*
+                                (bright?.787f:.347f);
+                        }
+                        if(v.material<45 || v.material>=50)continue;
+                        int x=std::clamp(int(v.paint.x*512),0,511);
+                        int y=std::clamp(int(v.paint.y*512),0,511);
+                        size_t i=3*((int(v.material)-45)*512*512+y*512+x);
+                        const auto &bank=renderer.finds.pixels;
+                        v.c={v.c.x*bank.at(i)/255.f,v.c.y*bank.at(i+1)/255.f,v.c.z*bank.at(i+2)/255.f};
+                        if(v.material==49)v.c={.645f*v.c.x,.686f*v.c.y,.846f*v.c.z};
+                        v.material=0;
+                    }
+                } else renderer.human(actor, 0, {0, distances[lod]});
                 if (points.empty() || points.size() % 3 || points.size() >= lastCount)
                     throw std::runtime_error("Invalid LOD geometry for " + std::string(style.name));
                 lastCount = points.size();
                 Mesh mesh;
                 for (size_t i = 0; i < points.size(); i += 3)
-                    mesh.triangle(points[i], points[i + 1], points[i + 2]);
+                    mesh.triangle(points[i], points[i + 1], points[i + 2], style.name, i / 3);
                 auto path = directory / (std::string(style.name) + "-lod" + std::to_string(lod) + ".glb");
                 Bytes stored;
                 if (check) {

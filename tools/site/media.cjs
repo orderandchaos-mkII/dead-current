@@ -6,10 +6,10 @@ const root='docs/media/';
 for(const d of ['heads','figures','audio','items','models','stills']) fs.mkdirSync(root+d,{recursive:true});
 fs.mkdirSync('build/web',{recursive:true});
 const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
-const deps=lines(['pkg-config','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
+const deps=lines(['pkg-config','--cflags','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
 exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp','build/libsim.a',...deps,'-o','build/web/site-export']);
 let data=JSON.parse(lines(['build/web/site-export']));
-const [programs,takeCount,calls,forms]=data.audio;
+const [programs,takeCount,calls,forms,sob,chorus,tide,breach]=data.audio;
 delete data.audio;
 // Intern identical traces. A lamp or a new sight never needs its own curve.
 data.traces=[];
@@ -69,14 +69,24 @@ for(const role of cast.slice(0,5)) {
   });
 }
 data.models=[];
-data.coming=fs.readdirSync('art/aftershock/heads').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name);
-for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name),...data.coming]){
-  const preview=data.coming.includes(stem);
+const aftershock=fs.readdirSync('art/aftershock/heads').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name);
+data.coming=aftershock.filter(stem=>stem!=='caller');
+const visitors=data.reports.filter(row=>row[8]>=0).sort((a,b)=>a[8]-b[8]).map(row=>row[7]);
+for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name),...aftershock]){
+  const preview=aftershock.includes(stem);
   const find=folder=>'art/'+folder+'/'+stem+'.png';
-  const full=preview?'aftershock/figures':['ink-traders','characters','authority'].find(f=>fs.existsSync(find(f)));
+  const full=preview?'aftershock/figures':['ink-traders','characters','authority','horrors'].find(f=>fs.existsSync(find(f)));
   webp(find(preview?'aftershock/heads':'headshots'),'heads/'+stem,320,88);
   webp(find(full),'figures/'+stem,640,89);
-  const mesh='art/models/native/'+stem+'-lod0.glb';
+  const active=visitors.includes(stem);
+  const mesh='art/models/'+(active?'throughborn':'native')+'/'+stem+'-lod0.glb';
+  if(active && !fs.existsSync(mesh)) throw Error('Run build/export-figures --throughborn');
+  if(active) {
+    const source='captures/local/native/field-'+stem+'.png';
+    const dest='stills/live-'+stem;
+    if(fs.existsSync(source)) webp(source,dest,0,91);
+    else if(!fs.existsSync(root+dest+'.webp')) throw Error('Capture the visitor field plates first');
+  }
   if (fs.existsSync(mesh)){
     // A per-model classic script also works from a local file preview.
     const bin=fs.readFileSync(mesh);
@@ -105,9 +115,24 @@ data.peaks={};
 for (let take=0;take<takes;take++){
   const frames=bank.readUInt32LE(pos); pos+=4;
   const clip=bank.subarray(pos,pos+frames*2); pos+=frames*2;
-  const form=take/takeCount-calls;
-  if (take%takeCount || form<0 || form>=2*forms) continue;
-  const key=['rasp','venin','halo','canker'][form%forms]+(form<forms?'-presence':'-warning');
+  if(take%takeCount) continue;
+  const program=take/takeCount, form=program-calls;
+  const key=({[sob]:'choir-presence',[chorus]:'choir-warning',[tide]:'undertide-presence',[breach]:'undertide-warning'})[program];
+  if(key) writeCue(key,clip);
+  else if(form>=0 && form<2*forms)
+    writeCue(['rasp','venin','halo','canker'][form%forms]+(form<forms?'-presence':'-warning'),clip);
+}
+if (pos+4!==bank.length) throw Error('Truncated sound bank');
+const raw=exec('build/web/site-export',['--calls'],{maxBuffer:8*1024*1024});
+let offset=0;
+for(const stem of visitors)for(const cue of ['presence','warning']) {
+  const n=raw.readUInt32LE(offset); offset+=4;
+  writeCue(stem+'-'+cue,raw.subarray(offset,offset+2*n));offset+=2*n;
+}
+if(offset!==raw.length || Object.keys(data.peaks).length!==data.reports.length*2)
+  throw Error('Incomplete field recordings');
+function writeCue(key,clip){
+  const frames=clip.length/2;
   let wav=Buffer.alloc(44);
   wav.write('RIFF');wav.writeUInt32LE(36+clip.length,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
   wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(48000,24);
@@ -122,7 +147,6 @@ for (let take=0;take<takes;take++){
   });
   data.peaks[key]=peaks.map(x=>Math.round(100*x/Math.max(...peaks)));
 }
-if (pos+4!==bank.length) throw Error('Truncated sound bank');
 exec('lame',['--silent','-b','160','captures/audio/The-Last-Broadcast.wav',root+'audio/last-broadcast.mp3']);
 fs.writeFileSync('docs/catalogue.js','// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify(data)+';\n');
 console.log(data.items.length,'items,',data.fits.length,'valid builds,',data.models.length,'models,',data.reports.length,'field entries');

@@ -27,14 +27,31 @@ fi
 lib="$(cd "$lib" && pwd)"
 cmake -S . -B build/capture -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DDC_ANGLE_DIR="$lib"
 cmake --build build/capture --parallel "${JOBS:-5}" --target dead-current-capture
+if [ "${1:-}" = --seven ]; then
+    # A lens test must never replace a finished plate in the 1080p rolls.
+    case "${2:-}:${3:-}" in
+        1920:shoot|1920:rush) output="$root/captures/local/seven/raw" ;;
+        *) output="$root/captures/local/seven/preview" ;;
+    esac
+fi
 if [ "${1:-}" = --tour ] && [ "${3:-}" = film ]; then
     case "${2:-}" in
         --investigate) film=investigation ;;
         --creatures) film=throughborn ;;
+        --swallow) film=swallow ;;
+        --pursuit) film=pursuit ;;
         --undertide) film=undertide ;;
         --falls) film=falls ;;
         --melee) film=melee ;;
         --choir) film=choir ;;
+        --operator) film=operator ;;
+        --visitors) film=visitors ;;
+        --moth) film=moth ;;
+        --porter) film=porter ;;
+        --negative) film=negative ;;
+        --kiln) film=kiln ;;
+        --throws) film=throws ;;
+        --ordnance) film=ordnance ;;
         *) echo "Unknown film sequence $2" >&2; exit 2 ;;
     esac
     output="$root/captures/local/sequences/$film"

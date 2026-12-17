@@ -24,7 +24,28 @@ function polygon(w,h,k){
 }
 const ellipse=(w,h,n)=>Array.from({length:n},(_,i)=>[w*.5*cos(tau*i/n),h*.5*sin(tau*i/n)])
 function build(name) {
-  const faces=[]
+  const faces=[],solids=[]
+  // Only closed, convex stock made here is allowed to hide a triangle.
+  // A clearance wider than a district quantisation step keeps the test
+  // conservative after rotation. Never close the gap behind a moving phone.
+  function solid(start) {
+    const shell=faces.slice(start)
+    const planes=shell.map(({n,points:[p]})=>[n,dot(n,p)])
+    if(shell.some(f=>f.points.some(p=>planes.some(([n,k])=>dot(n,p)>k+1e-8))))return
+    const margin=.006
+    const inside=p=>planes.every(([n,k])=>dot(n,p)<k-margin)
+    solids.push({start,inside})
+  }
+  const dot=(n,p)=>n[0]*p[0]+n[1]*p[1]+n[2]*p[2]
+  function visible(face){
+    return !solids.some(({start,inside})=>faces[start].receiver===face.receiver && face.points.every(inside))
+  }
+  function radial(r,n) {
+    // Wheels and feet must have the same contact height and centre.
+    // Keep all four cardinal samples when the source ring had them.
+    if(n%4)return n
+    return Math.min(n,r<.14?8:r<.30?12:16)
+  }
   function tri(a,b,c,key){
     if(!palette[key])throw Error('No colour '+key)
     const n=unit(cross(sub(b,a),sub(c,a)))
@@ -47,14 +68,22 @@ function build(name) {
     if(front)fill(b,front)
   }
   function block(x,y,z,w,h,d,c,k=0,f=orient,face=c) {
-    const at=offset(x,y,z,f),shape=polygon(w,h,k)
+    const start=faces.length
+    // Keep the broad chamfers that define the profile. Sub-centimetre
+    // cuts on narrow strips often collapse in the district vertex format.
+    const corner=k<=.009 || (k<=.016 && Math.min(w,h)<.084) ? 0 : k
+    const at=offset(x,y,z,f),shape=polygon(w,h,corner)
     const loop=a=>shape.map(([u,v])=>at(u,v,a*d/2))
     extrude(loop(-1),loop(1),c,face)
+    if(face && Math.min(w,h,d)>.022)solid(start)
   }
   function cylinder(x,y,z,r,depth,c,n=10,f=orient,face=c,R=r){
+    const start=faces.length
+    n=radial(Math.max(r,R),n)
     const at=offset(x,y,z,f)
     const loop=(a,t)=>ellipse(t*2,t*2,n).map(([u,v])=>at(u,v,a*depth/2))
     extrude(loop(-1,r),loop(1,R),c,face)
+    if(face && Math.min(r,R,depth)>.022)solid(start)
   }
   function pad(x,y,z,w,h,c,k=0,f=orient){
     const at=offset(x,y,z,f)
@@ -62,7 +91,7 @@ function build(name) {
   }
   function disc(x,y,z,r,c,n=12,f=orient){
     const at=offset(x,y,z,f)
-    fill(ellipse(2*r,2*r,n).map(([u,v])=>at(u,v,0)),c)
+    fill(ellipse(2*r,2*r,radial(r,n)).map(([u,v])=>at(u,v,0)),c)
   }
   function stroke(a,b,w,c,f=orient){
     const [x,y,z]=a,[u,v,t]=b
@@ -72,6 +101,7 @@ function build(name) {
   // A tube following a planar path, with each section perpendicular to its
   // tangent. Coordinate bases are right handed for both bends.
   function tube(path,side,r,n,c,caps=true){
+    if(n>8)n=radial(r,n)
     let prev
     for(let j=0;j<path.length;j++){
       const a=path[j],dir=unit(sub(path[Math.min(path.length-1,j+1)],path[Math.max(0,j-1)]))
@@ -98,7 +128,14 @@ function build(name) {
   }
   if (collection.has(name)) {
     const recipe=collection.get(name)
-    recipe.build(name,{tri,quad,fill,bridge,extrude,block,cylinder,pad,disc,stroke,tube,meter,badge,feet,
+    // The prop library keeps the whole model. A deployed handset moves
+    // between cradle and ear, so the district only bakes the fixed housing.
+    function receiver(draw){
+      const start=faces.length
+      draw()
+      for(let i=start;i<faces.length;i++)faces[i].receiver=true
+    }
+    recipe.build(name,{receiver,tri,quad,fill,bridge,extrude,block,cylinder,pad,disc,stroke,tube,meter,badge,feet,
       orient,right,up,offset,ellipse,polygon,sub,plus,cross,unit,tau,palette})
   } else switch(name){
     case 'terminal': {
@@ -330,8 +367,9 @@ function build(name) {
     default:throw Error('Unknown prop '+name)
   }
   const bottom=Math.min(...faces.flatMap(face=>face.points.map(p=>p[1])))
-  for(const face of faces)face.points=face.points.map(([x,y,z])=>[x,y-bottom,z])
-  return faces
+  const exposed=faces.filter(visible)
+  for(const face of exposed)face.points=face.points.map(([x,y,z])=>[x,y-bottom,z])
+  return exposed
 }
 const limits={terminal:900,television:700,'fuel-pump':900,generator:1100,'vent-box':600,mains:450,
               drum:320,'pipe-elbow':500,'service-lamp':560,'parts-rack':1500,'relay-shell':1200}
@@ -357,6 +395,7 @@ function place(tri,name,x,y,z,scale=1,yaw=0){
   const rotate=([u,v,d])=>[u*a+d*b,v,d*a-u*b]
   const point=p=>rotate(p).map((f,i)=>f*scale+[x,y,z][i])
   for(const face of mesh(name)){
+    if(face.receiver)continue
     const n=rotate(face.n)
     tri(...face.points.map(point),palette[face.key],n,emit(face.key)?1:13)
   }

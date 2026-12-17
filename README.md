@@ -8,6 +8,8 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
+[The Throughborn](THROUGHBORN.md) · [Watch the horror introductions](captures/Dead-Current-Throughborn.mp4) · [All 23 characters](captures/Cast-Studies.jpg) · [Render a character study](tools/reel/turntables/README.md)
+
 ## Website and solo preview
 
 [Campaign source](docs/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
@@ -16,12 +18,12 @@ The native game is the primary build. The optional WebAssembly client uses the s
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** holds six illustrated Horror dossiers, creature recordings and six character concepts marked **Coming soon**.
+From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes.
 
 ## First raid
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
-2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Right-click it in the stash to unfold it. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
+2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Double-click it in the stash to unfold it. Your first runner starts with **200 CR**, a Courier, a Web rig, seven bound supplies, a Lumen and 24 loose shards. Open **Gear + Stash** with **Tab** to change the kit.
 3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Kestrel at dusk for Mara’s first job. Press **Enter** again to deploy.
 4. Search Relay 09 for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
@@ -36,6 +38,7 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | WASD, mouse | Move and look |
 | Shift, Space | Sprint and jump |
 | C, Z, Q / E | Crouch, prone, lean left or right |
+| Double-tap Z | Drop your backpack with everything inside. The sound carries. |
 | Left / right mouse | Fire or punch, hold to aim when equipped |
 | B, wheel while aiming, − / = | Switch sights, adjust magnification |
 | 1 / 2 / 3 | Holster, sling, back |
@@ -45,12 +48,14 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | R, Shift + R | Refill the active frame or swap charge type using accessible reserves |
 | L, G | Toggle a mounted light or night vision |
 | F, Tab, X | Interact, inventory, field health |
-| E while searching | Cycle containers in reach |
+| F over loot | Search the container, stash or body under the crosshair. Ctrl-click or drag each revealed item. |
 | Ctrl + click, Alt + click | Quick-transfer, equip or fit |
 | Ctrl + drag | Choose a quantity with digits, arrows, wheel or slider. Enter confirms. Esc or right-click cancels. |
 | Shift + drag, wheel | Start at half a stack and adjust during the drag |
 | Drag, R | Place or merge, rotate an item |
-| Right-click or double-click a bag or paper | Open it. Esc folds a paper or moves up one layer. |
+| Right-click, middle-click | Item actions, inspect |
+| Double-click | Open a bag or rig, unfold a paper or inspect an item. Esc goes up one layer. |
+| Shift + click with Table open | Move between the sorting table and stash |
 | O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.png) |
 | H, Esc | Controls, back or resume |
 | R at home or on the deployment screen | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
@@ -59,7 +64,7 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
-[All 70 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+[All 71 items](LOOT.md) have assigned footprints and weights. Twenty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
 The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or see [the six profiles](LOOT.md#frame-energy).
 
@@ -77,7 +82,9 @@ Each district has six spawns and four exit sites. Watch for intermittent lights 
 
 [Landmarks at all eight exits](captures/Thresholds.png) · [Recovered sketches](captures/Papers.png) · [Clock study](captures/Raid-Clock.png) · [All twelve opening views](captures/First-Steps.png) · [Floodwall growths](captures/Floodwall.png) · [Sliding doors](captures/gates.png) · [Door audio](captures/audio/gates.wav) · [Impact study](captures/Impacts.png) · [Raid measurements](RAID-DESIGN.md#pressure-tests)
 
-The [Horror guide](captures/horror-guide.png) distinguishes the four Hollow forms from two other Horrors. The **Field Archive** has recordings for the Rasp, Venin, Halo and Canker. Learn their calls before venturing into a blackout. Doors, cover, lures and smoke buy time. The Choir’s song carries across the district and draws other Horrors. The Undertide reacts to activity in floodwater. See the [route study](RAID-DESIGN.md) and [field guide](LOOT.md) for details.
+Six Hollows roam each raid. Two more Horrors hold separate territories. A phone can bring a third. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings. Learn what changes just before a strike. Most attacks commit to a line or a patch of ground. Smoke, a shut door or a sidestep can buy time.
+
+The Choir and Undertide can throw a raider into a wall. The body takes the impact, falls and pushes back up. Your gun stays down until you're on your feet. Wounds keep bleeding and a shot can still hit you on the ground. See the [route study](RAID-DESIGN.md), [loot guide](LOOT.md) and [encounter notes with spoilers](THROUGHBORN.md).
 
 ## Shared playtest
 
@@ -117,7 +124,7 @@ Use `--high` for the larger scene buffer or `--no-flash` to disable lightning fl
 
 ## Stash artwork
 
-The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) and the scripted Blender additions supply 70 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) and the scripted Blender additions supply 71 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"

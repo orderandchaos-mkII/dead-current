@@ -206,6 +206,7 @@ void field() {
     CHECK(same(packed(replica.carried[0],12),ember));
     CHECK(g.command(0,{A::Light}) && b.torch);
     CHECK(move(g,Lumen,sling,ground));
+    CHECK(b.opened==-1 && g.command(0,{A::Inspect,int(g.loot.size())-1}));
     auto groundId=b.opened;
     CHECK(b.gear.active==Back && b.torch);
     CHECK(move(g,Lumen,back,ground) && b.torch);
@@ -230,7 +231,7 @@ void field() {
     g.loot[site].packs={};
     CHECK(move(g,Lumen,cell(0),store));
     CHECK(sync()==motionBytes && same(stored(replica.loot[site].packs,Lumen),flash));
-    CHECK(g.command(0,{A::All})); // occupied sling and back, so it goes to cargo
+    CHECK(g.command(0,{A::Take,Lumen})); // occupied sling and back, so it goes to cargo
     CHECK(same(packed(g.carried[0],0),flash) && close(kg,b.load()));
     CHECK(move(g,Vesper,back,cell(12)));
     g.settle(0,true);
@@ -244,15 +245,16 @@ void field() {
     g.a[1].pos=g.a[0].pos;
     CHECK(g.command(0,{A::Abandon}));
     auto &body=g.loot.back();
-    CHECK(body.bag[Lumen]==2 && body.bag[Kite]==1 && body.bag[Vesper]==1 && !body.bag[Torch]);
+    CHECK(body.bag[Lumen]==1 && body.bag[Kite]==1 && body.bag[Vesper]==1 && !body.bag[Torch]);
     CHECK(!body.bag[LumenShard] && !body.bag[VesperRibbon] && !body.bag[KiteSpark]);
-    CHECK(same(stored(body.packs,Lumen),flash) && same(stored(body.packs,Lumen,1),night));
+    const auto pack=Pockets::storeKey(Hauler);
+    CHECK(body.packs.get(pack) && same(body.packs.get(pack)->kitAt(0),flash) && same(stored(body.packs,Lumen),night));
     CHECK(same(stored(body.packs,Kite),kite) && same(stored(body.packs,Vesper),ember));
     CHECK(g.command(1,{A::Inspect,int(g.loot.size()-1)}));
     finishSearch(g,1);
-    CHECK(move(g,Lumen,copy(1),back,false,1));
-    CHECK(same(g.p[1].gear.arms[Back],night) && same(stored(body.packs,Lumen),flash));
-    CHECK(move(g,Lumen,store,cell(0),false,1));
+    CHECK(move(g,Lumen,store,back,false,1));
+    CHECK(same(g.p[1].gear.arms[Back],night) && same(body.packs.get(pack)->kitAt(0),flash));
+    CHECK(move(g,Lumen,{P::StoredBag,0,pack},cell(0),false,1));
     g.settle(1,true);
     reload(g.user[1]);
     CHECK(same(stored(g.user[1].stored,Lumen),flash) && !body.bag[Lumen]);

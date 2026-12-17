@@ -6,14 +6,14 @@ Each model uses metres, +Y up and +Z forward. It includes vertex colours, normal
 
 | Outfit | Role | LOD 0 at 2 m | LOD 1 at 14 m | LOD 2 at 36 m |
 | --- | --- | ---: | ---: | ---: |
-| [Courier](courier-lod0.glb) | Player | 3,634 | 388 | 232 |
-| [Warden](warden-lod0.glb) | Authority | 3,530 | 334 | 190 |
-| [Constable](constable-lod0.glb) | Authority | 3,620 | 396 | 220 |
-| [Marsh Patrol](marsh-patrol-lod0.glb) | Authority | 3,515 | 456 | 268 |
-| [Lamplighter](lamplighter-lod0.glb) | Scavenger | 3,848 | 600 | 360 |
-| [Mire Runner](mire-runner-lod0.glb) | Scavenger | 3,785 | 577 | 276 |
-| [Switchback](switchback-lod0.glb) | Scavenger | 3,574 | 622 | 304 |
-| [Linekeeper](linekeeper-lod0.glb) | Scavenger | 3,634 | 604 | 324 |
+| [Courier](courier-lod0.glb) | Player | 2,498 | 330 | 222 |
+| [Warden](warden-lod0.glb) | Authority | 2,378 | 268 | 172 |
+| [Constable](constable-lod0.glb) | Authority | 2,414 | 338 | 206 |
+| [Marsh Patrol](marsh-patrol-lod0.glb) | Authority | 2,493 | 400 | 240 |
+| [Lamplighter](lamplighter-lod0.glb) | Scavenger | 2,722 | 502 | 318 |
+| [Mire Runner](mire-runner-lod0.glb) | Scavenger | 2,593 | 485 | 224 |
+| [Switchback](switchback-lod0.glb) | Scavenger | 2,608 | 564 | 274 |
+| [Linekeeper](linekeeper-lod0.glb) | Scavenger | 2,648 | 540 | 296 |
 
 Counts are triangles. Within 10 metres, curved helmets, folded cloth, worn edges and layered optics give each survivor a distinct profile. The renderer switches to simpler geometry at 10 and 24 metres. Each file ends in `-lod0.glb`, `-lod1.glb` or `-lod2.glb`.
 

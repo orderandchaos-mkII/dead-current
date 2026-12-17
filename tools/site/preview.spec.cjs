@@ -60,7 +60,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#book-copy h3')).toHaveText('The Dry Floors');
   await page.keyboard.press('Escape');
   await page.locator('#groups button').last().click();
-  await expect(page.locator('#roster button')).toHaveCount(6);
+  await expect(page.locator('#roster button')).toHaveCount(5);
   await expect(page.locator('#person .soon')).toContainText('Coming soon');
   await page.locator('#views button').nth(1).click();
   await expect(page.locator('#plate')).toHaveClass('head');
@@ -84,11 +84,15 @@ test('campaign site, characters and equipment',async({page})=>{
     await page.locator('.say button').nth(i%3).click();
     await expect(page.locator('.say button').nth(i%3)).toHaveAttribute('aria-pressed','true');
   }
-  await expect(page.locator('#reports button')).toHaveCount(6);
-  for(let i=0;i<6;i++) {
+  const forms=['hollow','venin','halo','canker','choir','undertide',
+    'caller','listener','hart','porter','bell','moth','toll','negative','kiln'];
+  await expect(page.locator('#reports button')).toHaveCount(forms.length);
+  for(const [i,slug] of forms.entries()) {
     await page.locator('#reports button').nth(i).click();
-    await expect(page.locator('#calls button')).toHaveCount(i<4?2:0);
-    await expect(page.locator('#drawing img')).toHaveAttribute('src','media/figures/'+['hollow','venin','halo','canker','choir','undertide'][i]+'.webp');
+    await expect(page.locator('#calls button')).toHaveCount(2);
+    await expect(page.locator('#drawing img')).toHaveAttribute('src','media/figures/'+slug+'.webp');
+    await expect(page.locator('#creature img')).toHaveAttribute('src','media/stills/'+(i<4?'live'+i:i<6?slug:'live-'+slug)+'.webp');
+    await expect.poll(()=>page.locator('#creature img').evaluate(el=>el.complete && el.naturalWidth)).toBeGreaterThan(500);
   }
   await page.locator('#reports button').nth(1).click();
   await page.locator('#drawing').click();
@@ -98,7 +102,10 @@ test('campaign site, characters and equipment',async({page})=>{
   await shot(page,'guide');
   await page.locator('#calls button').last().click();
   await page.locator('#reports button').last().click();
-  await expect(page.locator('#calls button')).toHaveCount(0);
+  await expect(page.locator('#calls button')).toHaveCount(2);
+  await page.locator('#creature').click();
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/live-kiln.webp');
+  await page.keyboard.press('Escape');
   await expect(page.locator('#stats')).toContainText('108 m');
   await expect(page.locator('#reading')).toHaveText('30.9 power / 24 cm drop');
   await page.locator('#sockets [data-part="14"]').click();
@@ -123,7 +130,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(2);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(70);
+  await expect(page.locator('#items button')).toHaveCount(71);
   await page.locator('#category').selectOption('SPECIMENS');
   await expect(page.locator('#items button')).toHaveCount(5);
   await page.locator('#category').selectOption('');
@@ -151,7 +158,7 @@ test('workbench previews the complete native catalogue on keyboard and mobile',a
       })
     };
   });
-  expect(catalogue).toEqual({items:70,combinations:300,fits:300,charges:6,valid:true});
+  expect(catalogue).toEqual({items:71,combinations:300,fits:300,charges:6,valid:true});
   const select=page.locator('#frames button');
   for(let i=0;i<3;i++) {
     await select.nth(i).click();
@@ -181,6 +188,41 @@ test('workbench previews the complete native catalogue on keyboard and mobile',a
     await page.locator('.workbench').screenshot({path:path.join(results,'workbench-'+width+'.png'),animations:'disabled'});
   }
 });
+test('all field recordings decode and each new Throughborn uses its own turntable',async({page})=>{
+  await page.goto(base+'index.html#archive');
+  const monsters=await page.evaluate(async()=>{
+    const ctx=new AudioContext();
+    try {
+      const seen=new Set();
+      for(const name of Object.keys(DCData.peaks)) {
+        const response=await fetch('media/audio/'+name+'.wav');
+        const data=await response.arrayBuffer();
+        const digest=await crypto.subtle.digest('SHA-256',data);
+        seen.add(Array.from(new Uint8Array(digest)).join('.'));
+        const sound=await ctx.decodeAudioData(data);
+        if(sound.duration<.29 || sound.duration>9 || sound.numberOfChannels!==1)throw Error(name);
+      }
+      if(seen.size!==30)throw Error('Missing or repeated recording');
+      return DCData.reports.filter(r=>r[8]>=0).map(r=>r[7]);
+    } finally { await ctx.close(); }
+  });
+  expect(monsters).toHaveLength(9);
+  await page.locator('#groups button').nth(3).click();
+  await expect(page.locator('#roster button')).toHaveCount(12);
+  for(const [i,slug] of monsters.entries()) {
+    await page.locator('#roster button').nth(3+i).click();
+    await expect(page.locator('#person .soon')).toHaveCount(0);
+    await page.locator('#views button').nth(1).click();
+    await expect(page.locator('#plate')).toHaveAttribute('src','media/heads/'+slug+'.webp');
+    await page.locator('#toModel').click();
+    await expect(page.locator('#model')).toBeVisible({timeout:10000});
+    await page.locator('#model').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(id=>Boolean(DCMeshes[id]) && document.getElementById('model').width>300,slug);
+    await page.locator('.portrait-panel').screenshot({path:path.join(results,'live-'+slug+'.png')});
+  }
+});
+
 test('responsive covers and mobile menu',async({page})=>{
   await page.goto(base+'index.html');
   for (const [width,height] of [[1440,745],[1024,768],[921,700],[820,1180],[390,844],[320,630]]) {
@@ -193,7 +235,7 @@ test('responsive covers and mobile menu',async({page})=>{
   await page.locator('nav a[href="#archive"]').click();
   await expect(page.locator('#nav')).toBeHidden();
   await page.locator('#groups button').last().click();
-  await expect(page.locator('#roster button')).toHaveCount(6);
+  await expect(page.locator('#roster button')).toHaveCount(5);
 });
 
 test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{

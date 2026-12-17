@@ -66,6 +66,7 @@ void cycle(Item frame) {
     auto &dropped=g.loot.back().bag;
     CHECK(dropped[frame]==1 && !dropped[k] && dropped.validLayout());
     CHECK(g.loot.back().packs.kitAt(Pockets::storeKey(frame)).charge==3);
+    CHECK(b.opened<0 && g.command(0,{Op::Inspect,int(g.loot.size())-1}));
     CHECK(g.command(0,{Op::Move,frame,b.opened,{P::Store},{P::Equip}}));
     CHECK(b.energy()==3 && !b.reserve() && !dropped[frame] && g.loot.back().packs.empty());
     CHECK(dropped.add(k,2) && g.command(0,{Op::Move,k,b.opened,{P::Store},{P::Auto}}));

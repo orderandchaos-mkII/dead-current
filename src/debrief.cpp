@@ -67,7 +67,7 @@ void App::debrief() {
     ui.text(x+33,33,"DEAD CURRENT    /    RAID REPORT",15,white);
     ui.text(end,33,districts[r.district].name,16,mint,1);
     ui.rect(x,68,span,1,steel);
-    const string outcome=ok?"EXTRACTED":r.outcome==End::Killed?"KILLED IN RAID":
+    const string outcome=ok?"EXTRACTED":r.outcome==End::Consumed?"SWALLOWED":r.outcome==End::Killed?"KILLED IN RAID":
                        r.outcome==End::TimedOut?"OUT OF TIME":"ABANDONED";
     const float stats=std::min(565.f,span*.51f);
     const float title=std::min(64.f,(span-stats-16)/ui.measure(outcome,1));
@@ -116,7 +116,7 @@ void App::debrief() {
     const string status=ok ? to_string(b.recovered)+" items moved to stash" : "Carried kit lost";
     ui.text(x,642,status,17,tint);
     ui.text(x,668,ok ? b.completed ? "Delivery ready at traders" : "Equipped gear retained" :
-            user().accepted ? "Active contracts retained" : "Stash retained",14,gray);
+            r.outcome==End::Consumed ? "Body and carried gear lost" : user().accepted ? "Active contracts retained" : "Stash retained",14,gray);
     if (button(end-193,641,193,"SAFEHOUSE  /  ENTER",true,46)) {show(Base);return;}
     if (span>590 && button(end-364,641,160,"GEAR + STASH",false,46)) {show(Pack);return;}
     if (span>735 && ok && b.completed && button(end-498,641,122,"TRADERS",false,46)) visit(recommended());

@@ -12,7 +12,7 @@ inline constexpr const char *harmNames[]={
 };
 constexpr int harmCount=int(Harm::Count);
 static_assert(std::size(harmNames)==harmCount);
-enum class End : uint8_t { Live, Extracted, Killed, TimedOut, Abandoned };
+enum class End : uint8_t { Live, Extracted, Killed, TimedOut, Abandoned, Consumed };
 struct Report {
     // Row seven is reserved for whole-body loss (depletion, unlocated venom).
     std::array<std::array<float,harmCount>,zoneCount+1> loss{};

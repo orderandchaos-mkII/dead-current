@@ -27,13 +27,17 @@ float KitIndex::kitWeight() const {
 Kit Pockets::assembly(Slot s, Item k, const Loadout &gear) const {
     if (!isFrame(k)) return {};
     if (s.place==Place::Wear && s.index>=Holster && s.index<Head && gear.wear(s.index)==k) return gear.arms[s.index];
-    if (s.place==Place::Store) return kitAt(storeKey(k,s.bag));
+    if (stockSlot(s.place)) return kitAt(storeKey(k,s.bag));
     if (s.place==Place::Cell) return kitAt(cellKey(s.index));
     if (insideBag(s.place))
         if (const auto *grid=get(s.bag)) return grid->kitAt(s.index);
     return {};
 }
 void Pocket::set(int i, Item k, bool turn, uint32_t child, uint8_t damage, int units, const Kit &kit) {
+    if (cells[i]!=k) {
+        for (auto &mask:seen) mask &= ~(1u<<i);
+        deposited&=~(1u<<i);
+    }
     setKit(i,kit);
     extra[i]=isStackable(k)?uint8_t(units-1):0;
     cells[i] = k;
@@ -166,7 +170,7 @@ bool Pockets::check(const Bag *stock, const Loadout *gear) const {
 }
 void Pockets::prune() {
     for (auto it=nodes.begin(); it!=nodes.end() && it->first<childBase;) {
-        if (!it->second.used()) it = nodes.erase(it);
+        if (!it->second.used() && !it->second.searchTag && !it->second.partial) it = nodes.erase(it);
         else ++it;
     }
 }
@@ -234,13 +238,16 @@ void Pockets::fold(Loadout &gear, Pockets &branch, int slot) {
         kits.erase(cellKey(i));
         gear.set(i,None);
     }
-    if (!root.used()) branch.nodes.clear();
+    root.searchTag=gear.unsearched[slot-Rig];
+    gear.unsearched[slot-Rig]=0;
+    if (!root.used() && !root.searchTag) branch.nodes.clear();
 }
 void Pockets::unfold(Loadout &gear, Pockets &branch) {
     auto root = branch.nodes.extract(0);
     if (root.empty()) return;
     const auto &grid = root.mapped();
     const int start=grid.type==Webbing ? pocketCount : readyCount;
+    gear.unsearched[grid.type!=Webbing]=grid.searchTag;
     for (int i=0; i<grid.capacity(); ++i) {
         Item k = grid.cells[i];
         if (k == None) continue;
@@ -327,7 +334,8 @@ void Pockets::encode(std::vector<uint8_t> &out) const {
         word(id);
         out.push_back(grid.type);
         size_t count = out.size();
-        out.push_back(0);
+        out.push_back(grid.searchTag ? 0x40 : grid.partial ? 0x80 : 0);
+        if(grid.searchTag)word(grid.searchTag);
         for (int i=0; i<grid.capacity(); ++i) {
             Item k = grid.cells[i];
             if (k==None) continue;
@@ -387,10 +395,16 @@ bool Pockets::decode(const uint8_t *data, size_t size, size_t &offset) {
         if (!word(id) || !id || size-at<2) return false;
         Item type = Item(data[at++]);
         int n = data[at++];
+        const bool partial=n&0x80;
+        const bool carried=n&0x40;
+        if(carried && partial)return false;
+        n &= 0x3f;
         if (!holdsItems(type) || n > cargoSize(type)) return false;
         auto [it,fresh] = result.nodes.try_emplace(id,type);
         if (!fresh) return false;
         auto &grid = it->second;
+        grid.partial=partial;
+        if(carried && (!word(grid.searchTag) || !grid.searchTag))return false;
         for (int i=0; i<n; ++i) {
             if (size-at<2) return false;
             uint8_t pos = data[at++];

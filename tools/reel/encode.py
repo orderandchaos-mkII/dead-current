@@ -3,19 +3,23 @@ from pathlib import Path
 import sys
 import bpy
 
-root = Path('captures/local/showreel').resolve()
-frames = root/'frames'
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+seven = '--seven' in args
+compact = '--compact' in args
+root = Path('captures/local', 'seven' if seven else 'showreel').resolve()
+frames = root/'frames'
 duration = int(args[0]) if args else 720
 crf = int(args[1]) if len(args)>1 else 16
 name = ('mux' if duration == 720 else 'proof-mux') + ('-small' if crf >= 20 else '')
+if compact:
+    name += '-720'
 files = [frames / f'{f:04d}.png' for f in range(duration)]
 for path in files + [root/'master.wav']:
     if not path.is_file():
         raise FileNotFoundError(path)
 s = bpy.context.scene
 r = s.render
-r.resolution_x, r.resolution_y = 1920, 1080
+r.resolution_x, r.resolution_y = (1280, 720) if compact else (1920, 1080)
 r.resolution_percentage = 100
 r.fps, r.fps_base = 24, 1
 r.dither_intensity = 0.
@@ -39,10 +43,11 @@ q.audio_mixrate = 48000
 q.audio_channels = 'STEREO'
 q.audio_bitrate = 320
 e = s.sequence_editor_create()
-img = e.strips.new_image('Dead Current', str(files[0]), 1, 1)
+img = e.strips.new_image('Dead Current', str(files[0]), 1, 1, fit_method='FIT')
 for f in files[1:]:
     img.elements.append(f.name)
-sound = e.strips.new_sound('The Last Broadcast', str(root/'master.wav'), 2, 1)
+title = 'Channel Seven' if seven else 'The Last Broadcast'
+sound = e.strips.new_sound(title, str(root/'master.wav'), 2, 1)
 assert len(img.elements) == duration and img.duration == duration
 assert sound.duration == 720
 s.frame_set(1)

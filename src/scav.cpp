@@ -205,14 +205,16 @@ bool takeOne(Scavenger &s, Loot &source) {
     return true;
 }
 
-// A Hollow's cry is audible behind a runner. Only react at the start of
+// A Horror's cry is audible behind a runner. Only react at the start of
 // a nearby wind-up, using the origin of the sound.
-int audibleHollow(const Game &g, int id) {
+int audibleHorror(const Game &g, int id) {
     if (g.bots[id].target >= 0 || g.time < g.bots[id].distracted) return -1;
     for (int other = clients; other < firstScav; ++other) {
         const auto &q = g.a[other];
         if (q.hp <= 0 || q.faction != 2) continue;
-        const bool wind=(q.look&4) && g.bots[other].release-g.time==tellTicks[hollow(q)];
+        const bool wind=q.named() ?
+            (q.action()==Gesture::Coil || q.action()==Gesture::Challenge) && g.encounter[other-firstVisitor].phase==g.time :
+            (q.look&4) && g.bots[other].release-g.time==tellTicks[hollow(q)];
         if (!wind && g.bots[other].challenge!=g.time) continue;
         if (dist(q.pos, g.a[id].pos) <= 22 && clear(q.pos, g.a[id].pos, g.bits)) return other;
     }
@@ -316,7 +318,7 @@ void Game::lateScavs() {
             slot=i;
     }
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
-    if (living>=2 || slot<0 || loot.size()+occupied>=lootLimit) return;
+    if (living>=2 || slot<0 || loot.size()+occupied>=lootCeiling()) return;
     const auto &starts=world(bits).spawns;
     for (size_t i=0;i<starts.size();++i) {
         const Vec entry=starts[(raidSeed+time/360+i)%starts.size()];
@@ -346,7 +348,7 @@ void Game::scavenge(int id) {
     const bool cautious=b.suspect>=0 || time-b.seen<290 || s.waitUntil>0 ||
                         (s.exit<0 && route.pack==Survey) || nestDistance(v.pos)<29.f;
     v.pose = cautious ? 1 : 0;
-    v.look = uint8_t((v.look & ~8) | (!cautious && night && s.gear.lamp() ? 8 : 0));
+    v.look = uint8_t((v.look & ~8) | (!cautious && night && s.gear.lamp() && !outage(v.pos) ? 8 : 0));
     auto walk = [&](Vec to, float speed) {
         Vec delta = to - v.pos, before = v.pos;
         float length = delta.len();
@@ -406,11 +408,11 @@ void Game::scavenge(int id) {
             s.path.clear();
         }
     }
-    const int warning = audibleHollow(*this, id);
+    const int warning = audibleHorror(*this, id);
     if (warning >= 0) {
         if (cast && b.heard!=time-1) {
-            const auto form=hollow(a[warning]);
-            speakCue(id,bots[warning].release>time ? dialogue::Cue(int(dialogue::Cue::Rasp)+int(form)) :
+            speakCue(id,!a[warning].named() && bots[warning].release>time ?
+                     dialogue::Cue(int(dialogue::Cue::Rasp)+int(hollow(a[warning]))) :
                      dialogue::Cue::Horror);
         }
         b.goal = a[warning].pos;
@@ -428,7 +430,8 @@ void Game::scavenge(int id) {
         const float range = delta.len();
         const auto &enemy = a[b.target >= 0 ? b.target : warning];
         const bool beast = enemy.faction == 2;
-        const bool tell = beast && (enemy.look & 5);
+        const bool tell = enemy.named() ? enemy.action()==Gesture::Coil || enemy.action()==Gesture::Strike :
+                          beast && (enemy.look & 5);
         // Surveyors crouch out of sight if they spot movement first.
         // A visible turn, a cry or a close encounter breaks that restraint.
         const Vec face=front(enemy.yaw);
@@ -510,6 +513,9 @@ void Game::scavenge(int id) {
         }
         return;
     }
+    if (bags.claimed(s.site)) {
+        s.site=-1;s.path.clear();s.waitUntil=0;
+    }
     // Spread searches over separate ticks.
     bool canPlan = (time + id) % 12 == 0;
     if (s.site < 0 && s.exit < 0) {
@@ -536,6 +542,10 @@ void Game::scavenge(int id) {
         if (!leaving && dist(v.pos, look) > .04f) v.yaw = std::atan2(look.x - v.pos.x, v.pos.z - look.z);
         v.pose = 1;
         if (!s.waitUntil) {
+            if (!leaving && !loose && snareBag(id,s.site)) {
+                s.site=-1;
+                return;
+            }
             if (cast) {
                 if (leaving) speakCue(id,dialogue::Cue::Extract);
                 else if (!loose && loot[s.site].searched) speakCue(id,dialogue::Cue::Signal,2);
@@ -552,7 +562,7 @@ void Game::scavenge(int id) {
             const Bag prior=box.bag;
             // Their search timer has elapsed even if nothing fits in the rig.
             // Resolve a real, previously unseen item before attempting pickup.
-            if (!loose && invocation.remaining) {
+            if (!loose && (invocation.remaining || invocation.bellIn)) {
                 for(int pos=0;pos<storeSize;++pos) {
                     if (box.uncovered[pos] || box.deposited[pos]) continue;
                     Item k=Item(box.bag.owner(pos));

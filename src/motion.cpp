@@ -140,7 +140,7 @@ bool MotionBank::skin(std::vector<Vertex> &out,int outfit,const V3 *matrices,V3 
 
 namespace dc {
 namespace {
-constexpr float previewLens = .849f;
+constexpr float previewLens = Renderer::previewLens;
 struct DeviceBounds {
     float left = 1.e6f, right = -1.e6f, top = -1.e6f, bottom = 1.e6f;
     void include(V3 p) {
@@ -161,8 +161,10 @@ DeviceBounds prepareDevice(Renderer &r, const Kit &kit, float yaw, float w, floa
     constexpr float tilt = .125f;
     const float up = std::sqrt(1 - tilt * tilt), c = std::cos(yaw), s = std::sin(yaw);
     const auto turn = [&](V3 p) {
-        float z = -p.x * c - p.z * s;
-        return V3{p.z * c - p.x * s, up * p.y - tilt * z, tilt * p.y + up * z};
+        // The hand model has +Z away from the shooter. Looking at its
+        // back (yaw = pi/2) must leave +X on the right of the readout.
+        float z = p.x * c - p.z * s;
+        return V3{p.z * c + p.x * s, up * p.y - tilt * z, tilt * p.y + up * z};
     };
     const size_t count = data.size();
     if (selected >= 0 && selected < partCount && kit.parts[selected] != None) {
@@ -317,8 +319,8 @@ void Renderer::horrorPreview(int id,int clip,float elapsed,float yaw,float left,
     horrorStudy(id,clip,std::max(0.f,elapsed));
     // Fixed framing. A long arm, an antenna or a trailing ticket must not
     // make the entire animal jump in size as it enters the foreground.
-    constexpr float full[]={4.91f,5.1f,2.55f,3.43f,2.47f,3.37f,0,3.67f,2.66f};
-    constexpr float width[]={3.46f,5.53f,2.18f,3.43f,2.15f,3.34f,0,3.71f,2.17f};
+    constexpr float full[]={4.91f,5.1f,2.55f,3.43f,2.47f,3.37f,0,4.32f,2.66f,2.62f,4.1f,2.93f};
+    constexpr float width[]={3.46f,5.53f,2.18f,3.43f,2.15f,3.34f,0,5.94f,2.17f,2.06f,3.41f,3.22f};
     const float half=full[id-9]*.5f;
     const float scale=.89f/previewLens*std::min(w/(h*.5f*width[id-9]),1/half);
     if (id==12) yaw-=.64f;

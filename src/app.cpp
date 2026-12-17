@@ -18,6 +18,7 @@ static string label(int i, const Loot &c, WorldState bits) {
     const auto &sites = world(bits).sites;
     if (i < int(sites.size()))
         return sites[i].name;
+    if(auto name=c.luggageName())return name;
     return c.type == 1 ? "Body" : "Bag";
 }
 void App::save() {
@@ -58,8 +59,10 @@ void App::loadProfile(const string &file) {
 }
 void App::show(Page n) {
     if((n==Roster || n==Briefing) && alive)return;
-    if(page!=n) {watchTap=watchHold=0;showExits=false;}
+    if (page==Pack && n!=Pack && !alive && tableOpen && !closeTable()) return;
+    if(page!=n) {dropTap=watchTap=watchHold=0;showExits=false;waitingForBag=-1;}
     if(page==Roster && n!=Roster)audition(-1);
+    if(page==Archive && n!=Archive)stopRecording();
     if(n==Roster && page!=Roster) {
         returnTo=page;
         casting=user().raider;
@@ -69,7 +72,7 @@ void App::show(Page n) {
     pointer={};
     if (page == Pack && n != Pack && alive)
         command(Op::Close);
-    if (page != n && n != Raid) chime();
+    if (page != n && n != Raid && v.descent<0) chime();
     if (n == Shop && (contract < 0 || contract >= jobCount || jobs[contract].vendor != vendor))
         contract = recommended(vendor);
     benchSpin = 0;
@@ -79,7 +82,9 @@ void App::show(Page n) {
     page = n;
     archiveDrag=false;
     if (n==Options) settings.open(*this);
-    scroll = marketScroll = 0;
+    scroll = marketScroll = tableScroll = 0;
+    tableOpen=n==Pack && !alive && user().table.slots();
+    tableMiddle=prioritizeBag=false;
     click = false;
     inv = {};
     bagTrail.clear();
@@ -97,7 +102,7 @@ bool App::dispatch(Command c) {
             notify("Waiting for the district host");
             return false;
         }
-        if (alive && !net.storage.ready() && (c.op==Op::Move || c.op==Op::All ||
+        if (alive && !net.storage.ready() && (c.op==Op::Move ||
             c.op==Op::Sort || c.op==Op::Drop || c.op==Op::Take || c.op==Op::Pickup)) {
             notify("Receiving container contents");
             return false;
@@ -126,6 +131,15 @@ bool App::dispatch(Command c) {
     return true;
 }
 Command App::nearby() const {
+    // Use the same visible target for the prompt and F. Revalidate when
+    // the key lands, since someone else may have taken it between frames.
+    int k=scene.lootFocus.target(game);
+    const auto &sites=world(game.bits).sites;
+    if(k>=0 && game.reachable(id,k)) {
+        if(k>=int(sites.size()) || !sites[k].loose())return {Op::Inspect,k};
+        auto find=game.loot[k].find();
+        if(find.units)return {Op::Pickup,k,game.round,{},{},0,find.units,find.item};
+    }
     const auto &doors = world(game.bits).doors;
     Command best{Op::Close};
     float d = 99;
@@ -146,57 +160,7 @@ Command App::nearby() const {
             best = {Op::Door, i};
         }
     }
-    const auto &sites=world(game.bits).sites;
-    const Actor &actor=game.a[id];
-    const Vec facing=front(v.yaw)*std::cos(v.pitch);
-    for (int i = 0; i < int(game.loot.size()); i++) {
-        if (i<int(sites.size()) && sites[i].loose()) {
-            if (dist(pos,sites[i])>2.3f) continue;
-            auto find=game.loot[i].find();
-            if (!find.units) continue;
-            const auto delta=sites[i].display()-actor.view();
-            const float rise=sites[i].sy+.085f-actor.eye(game.bits);
-            const float length=std::sqrt(delta.x*delta.x+delta.z*delta.z+rise*rise);
-            const float aim=(delta.x*facing.x+delta.z*facing.z+rise*std::sin(v.pitch))/std::max(.01f,length);
-            // Two tiers of the same trolley can be full at once. Aim wins
-            // over walking distance, and a find behind you never steals F.
-            if (aim<.64f) continue;
-            const float score=.14f*length+3.8f*(1-aim);
-            if (score<d && game.reachable(id,i)) {
-                d=score;
-                best={Op::Pickup,i,game.round,{},{},0,find.units,find.item};
-            }
-            continue;
-        }
-        float n = dist(pos, game.loot[i].pos);
-        if (n >= 3.3f || n > d + .02f) continue;
-        bool tie = best.op == Op::Inspect && std::abs(n - d) <= .02f;
-        if (tie && !game.loot[i].stocked()) continue;
-        if ((n < d || tie) && game.reachable(id,i)) {
-            d = n;
-            best = {Op::Inspect, i};
-        }
-    }
     return best;
-}
-int App::nextContainer() const {
-    int current = game.p[id].opened, count = int(game.loot.size());
-    if (current < 0 || current >= count) return -1;
-    for (int i = 1; i < count; i++) {
-        int k = (current + i) % count;
-        const auto &sites=world(game.bits).sites;
-        if (k<int(sites.size()) && sites[k].loose()) continue;
-        if (game.reachable(id,k)) return k;
-    }
-    return -1;
-}
-void App::cycleContainer() {
-    int k = nextContainer();
-    if (k < 0) return;
-    inv = {};
-    bagTrail.clear();
-    scroll = 0;
-    command(Op::Inspect,k);
 }
 void App::chime(bool confirm) {
     if (!audio.out) return;
@@ -226,6 +190,10 @@ void App::event(const SDL_Event &e) {
     }
     if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
         focused = true;
+    if (v.descent>=0) {
+        if(e.type==SDL_EVENT_KEY_DOWN && e.key.scancode==SDL_SCANCODE_ESCAPE)v.descent=-1;
+        return;
+    }
     if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)
         modifiers = e.key.mod;
     if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
@@ -294,7 +262,7 @@ void App::event(const SDL_Event &e) {
         v.pitch = clamp(v.pitch - e.motion.yrel * speed * (settings.invertY ? -1 : 1), -1.43f, 1.43f);
     }
     auto strike=[&]() {
-        if (!alive || !focused || game.held(id) || me().swing.frame)return;
+        if (!alive || !focused || game.held(id) || game.switchboard.carried(id,game.time) || me().swing.frame)return;
         if(online && net.prediction.winding)return;
         if(dispatch({Op::Melee})) {
             ads=fire=fired=false;
@@ -402,10 +370,6 @@ void App::event(const SDL_Event &e) {
         watchHold=showExits ? 5.f : 3.f;
         return;
     }
-    if (page == Pack && alive && c == SDL_SCANCODE_E) {
-        cycleContainer();
-        return;
-    }
     if (page != Raid) {
         if (c == SDL_SCANCODE_F && page == Pack && alive)
             show(Raid);
@@ -419,12 +383,21 @@ void App::event(const SDL_Event &e) {
         if(focused && alive && !game.held(id) && dispatch({Op::Holster}))ads=fire=fired=false;
         break;
     case SDL_SCANCODE_C:
+        dropTap=0;
         command(Op::Pose, 1);
         break;
-    case SDL_SCANCODE_Z:
-        command(Op::Pose, 2);
+    case SDL_SCANCODE_Z: {
+        if(!alive || !focused || game.held(id))break;
+        const auto k=pack().gear.wear(Backpack);
+        if(!isPack(k))command(Op::Pose,2);
+        else if(dropTap>0) {
+            dropTap=0;
+            moveItem(k,{Place::Wear,Backpack},{Place::Ground});
+        } else dropTap=.24f;
+    }
         break;
     case SDL_SCANCODE_SPACE:
+        dropTap=0;
         command(Op::Jump);
         break;
     case SDL_SCANCODE_R:
@@ -439,7 +412,14 @@ void App::event(const SDL_Event &e) {
     case SDL_SCANCODE_F: {
         auto pick = nearby();
         if (pick.op != Op::Close) {
-            if (dispatch(pick) && pick.op == Op::Inspect) show(Pack);
+            if (dispatch(pick) && pick.op == Op::Inspect && !game.bags.claimed(pick.k)) {
+                // Let the host confirm a placed bag before covering the reveal
+                // with a grid, or playing a menu chime over its zipper.
+                const auto &sites=world(game.bits).sites;
+                if(online && unsigned(pick.k)<sites.size() && sites[pick.k].luggage())
+                    waitingForBag=pick.k;
+                else show(Pack);
+            }
         }
         break;
     }
@@ -486,6 +466,16 @@ void App::event(const SDL_Event &e) {
     }
 }
 void App::update(float dt) {
+    // The final slide must still run after the last living player dies
+    // and the simulation has stopped advancing its raid clock.
+    if(v.descent>=0) {
+        v.descent+=dt*60;
+        if(v.descent>=Haunting::swallow)v.descent=-1;
+    }
+    // Defer a lone Z just long enough to distinguish a pack drop. A double
+    // tap never sends prone to the server or dips the view through cover.
+    if(dropTap>0 && (dropTap=std::max(0.f,dropTap-dt))==0 && page==Raid && focused &&
+       alive && !game.held(id))command(Op::Pose,2);
     watchTap=std::max(0.f,watchTap-dt);
     watchHold=std::max(0.f,watchHold-dt);
     if(!watchHold)showExits=false;
@@ -493,12 +483,19 @@ void App::update(float dt) {
     if (page == Bench && benchSpin && focused) benchYaw = std::remainder(benchYaw + benchSpin * dt * 2.35f, 2*pi);
     if (online) {
         net.since += dt;
+        const bool ambush=game.bags.active();
         net.poll(game, audio);
         if (net.id >= 0)
             id = net.id;
         if (net.refused) {
+            waitingForBag=-1;
             notify(explain(net.problem));
             net.refused = false;
+        }
+        if(!ambush && game.bags.active() && game.bags.opener==id && page==Pack)show(Raid);
+        if(waitingForBag>=0) {
+            if(!alive || !game.reachable(id,waitingForBag) || net.disconnected)waitingForBag=-1;
+            else if(pack().opened==waitingForBag && page==Raid)show(Pack);
         }
         if (net.disconnected) {
             audio.capture(false);
@@ -507,7 +504,7 @@ void App::update(float dt) {
         }
     }
     if (alive && me().hp > 0) {
-        if (me().swing.frame || (online && net.prediction.winding) || pack().grip()==Grip::Fists)
+        if (game.switchboard.carried(id,game.time) || me().swing.frame || (online && net.prediction.winding) || pack().grip()==Grip::Fists)
             ads=fire=fired=false;
         if (game.held(id)) {
             ads=fire=fired=speaking=false;
@@ -552,6 +549,7 @@ void App::update(float dt) {
     if ((me().hp > 0) != alive) {
         alive = me().hp > 0;
         if (alive) {
+            v.descent=-1;
             v.yaw = me().yaw;
             v.pitch = v.ads = v.bob = v.hurt = 0;
             lastArm = -1;
@@ -562,6 +560,11 @@ void App::update(float dt) {
             message=0;
         } else {
             message=0;
+            if(game.reports[id].outcome==End::Consumed) {
+                v.gripAtDeath=float(std::max(0,game.haunt.swallowAt-Haunting::bite));
+                v.descent=0;
+                v.flash=v.hurt=v.ads=0;
+            }
             show(pack().result && game.reports[id].outcome!=End::Live ? Debrief : Base);
         }
         save();
@@ -581,7 +584,7 @@ void App::update(float dt) {
     v.flare = std::max(0.f, v.flare - dt * 8);
     v.hit -= dt;
     v.hurt = std::max(0.f, v.hurt - dt * 1.8f);
-    if (alive) {
+    if (alive || v.descent>=0) {
         Actor listener = me();
         listener.yaw = v.yaw;
         // Decode on the game thread before excluding the SDL audio callback.
@@ -618,7 +621,7 @@ void App::update(float dt) {
         audio.mixer.impactsFor(game,listener,id);
         audio.unlock();
     }
-    if (!alive && audio.out) {
+    if (!alive && v.descent<0 && audio.out) {
         // The safehouse is indoors. Keep rain behind the glass, with the hum
         // of the receiver in the foreground, independent of the last raid.
         audio.lock();
@@ -677,9 +680,9 @@ void App::help() {
         "F   Search     Ctrl-click   Transfer     Ctrl-drag   Split stack     Alt-click   Equip     Drag + R   Rotate",
         16, gray);
     ui.text(55, 526,
-            "4–0 over a pocket or rig item   Bind       Double-click a bag   Open       Right-click a paper   Unfold",
+            "4–0 over a pocket or rig item   Bind       Double-click   Open       Right-click   Actions",
             16, gray);
-    ui.text(55, 555, "F picks up the loose item in view. E cycles open containers. Rivals can take both kinds of loot.",15,gray);
+    ui.text(55, 555, "Aim at loot and press F.    Middle click   Inspect     Shift-click   Sorting table     Z Z   Drop backpack",15,gray);
     ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
     if (alive && button(55, 587, 192, "ABANDON RAID"))
         show(Leave);
@@ -857,9 +860,16 @@ void App::hud() {
     if (v.hit > 0) {
         ui.rect(c - 12, 359, 24, 2, orange);
         ui.rect(c - 1, 348, 2, 24, orange);
-    } else if (v.ads < .7f)
-        ui.rect(c - 2, 358, 4, 4, white);
+    }
     auto n = nearby();
+    if(v.hit<=0 && v.ads<.7f) {
+        if(n.op==Op::Inspect || n.op==Op::Pickup) {
+            ui.rect(c-3,357,6,6,ink,.84f);
+            ui.rect(c-2,358,4,4,mint);
+            ui.rect(c-10,359,4,2,mint,.84f);
+            ui.rect(c+6,359,4,2,mint,.84f);
+        } else ui.rect(c-2,358,4,4,white);
+    }
     string prompt;
     if (b.progress)
         prompt = "Extracting    /    " + number(4 - b.progress) + " s";
@@ -934,6 +944,7 @@ void App::hud() {
     hotbar(true);
 }
 void App::draw() {
+    if(v.descent>=0)return;
     if (page == Raid) {
         if (game.held(id)) return;
         hud();

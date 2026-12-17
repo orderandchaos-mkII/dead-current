@@ -16,6 +16,7 @@ template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-
     int initial=n;
     auto place=[&](int pos) {
         if(pos==skip) return;
+        if constexpr(std::is_same_v<Grid,Loadout>)if(g.pending(pos))return;
         if(g.cells[pos]==k) {
             int add=std::min(n,maxStack(k)-g.units(pos));
             if(add<=0) return;
@@ -39,6 +40,9 @@ template<class Grid> void reduce(Grid &g,int from,int n) {
     if(n==g.units(from)) g.set(from,None);
     else g.extra[from]-=n;
 }
+}
+int Pocket::addStack(Item k,int count,int index) {
+    return insert(*this,k,count,index,capacity());
 }
 int Loadout::addStack(Item k,int n,int index) {
     return insert(*this,k,n,index,readyCount+capacity(),-1,usable(k)||isAmmo(k) ? 0 : readyCount);
@@ -134,7 +138,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     }
     if(!available || c.quantity>available) return fail(Problem::Missing);
     int request=c.quantity?c.quantity:available;
-    // Quick transfer and Take All collect as many whole units as the runner
+    // A quick transfer collects as many whole units as the runner
     // can carry. A chosen split is exact, even if weight changed in transit.
     if (externalSlot(from.place) && to.place==P::Auto && !c.quantity) {
         const float room=std::max(0.f,maxLoad+.0001f-next.weight());
@@ -186,7 +190,14 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
         auto *grid=gridAt(to,true);
         if(!grid) return fail(Problem::Missing);
         int skip=from.place==to.place && from.bag==to.bag ? origin : -1;
+        const auto before=grid->cells;
         moved=insert(*grid,k,request,to.index,grid->capacity(),skip);
+        if(raid && to.place==P::StoredBag)
+            for(int i=0;i<grid->capacity();++i)
+                if(before[i]!=grid->cells[i] && grid->cells[i]==k) {
+                    grid->seen[id]|=1u<<i;
+                    grid->deposited|=1u<<i;
+                }
     } else if(isAmmo(k) && to.place==P::Wear && to.index>=0 && to.index<Head) {
         if(raid) return fail(Problem::UseReload);
         auto &arm=next.arms[to.index];
@@ -235,7 +246,6 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
             loot.push_back({a[id].pos,2});
         }
         std::swap(loot[pile].bag,store);
-        if(player.opened<0) player.opened=pile;
         if (player.opened==pile) loot[pile].searched=true;
         stockChanged(pile,store,id);
     }

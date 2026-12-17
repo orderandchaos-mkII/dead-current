@@ -1,10 +1,13 @@
 #pragma once
 #include "game.hpp"
+#include "vec3.hpp"
+#include "breach.hpp"
 #include "catalogue.hpp"
 #include "motion.hpp"
 #include "impacts.hpp"
 #include "ragdoll.hpp"
 #include "hollow.hpp"
+#include "visitor-fall.hpp"
 #include <SDL3/SDL.h>
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
@@ -14,12 +17,6 @@
 #include <SDL3/SDL_opengl.h>
 #endif
 namespace dc {
-struct V3 {
-    float x, y, z;
-    V3 operator*(float s) const { return {x * s, y * s, z * s}; }
-    V3 operator-(V3 b) const { return {x-b.x,y-b.y,z-b.z}; }
-    V3 operator+(V3 b) const { return {x + b.x, y + b.y, z + b.z}; }
-};
 using Color = V3;
 constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .17f, .105f},
     gold{1, .47f, .13f}, blue{.15f, .95f, 1}, mint{.42f, .97f, .75f}, pink{1, .1f, .23f},
@@ -28,6 +25,15 @@ struct View {
     float time = 0, yaw = 0, pitch = 0, bob = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = 1, ink = 1;
     bool optic = true, menu = true, lightning = true, film = true;
+    // Local presentation. The host has already settled this raid.
+    float descent=-1, gripAtDeath=0;
+    // Budget mode uses a 768-wide buffer. Shorten the range for a
+    // small silhouette, but keep the detailed ribs under magnification.
+    float visitorDetail(Visitor kind,int bufferHeight,float focal) const {
+        if(kind!=Visitor::Kiln)return 15;
+        const float projected=bufferHeight*focal*profile(kind).height*.5f;
+        return quality?clamp(projected/128,15.f,45.f):clamp(projected/88,8.f,36.f);
+    }
 };
 struct Vertex {
     V3 p, c, n;
@@ -41,7 +47,14 @@ struct Batch {
 // dynamic draw, including the five UV-painted shells.
 constexpr int findCount=surfaceItems+int(Pool::Body);
 struct FindArt {
-    struct Model { array<vector<Vertex>,2> detail; };
+    // Read once from the same mesh as a floor container. A fitted seam
+    // and hinge flags are needed only on the three worn luggage types.
+    struct Tailoring {
+        vector<V3> rim;
+        vector<uint8_t> lid;
+        void measure(Pool type,const vector<Vertex> &mesh);
+    };
+    struct Model { array<vector<Vertex>,2> detail; array<Tailoring,2> seams; };
     array<array<Model,2>,findCount> models;
     vector<uint8_t> pixels;
     void read(const string &path,bool comparisons=false);
@@ -50,9 +63,14 @@ struct FindArt {
 // Reusable closed shells sculpted in Blender. No skinning matrices are
 // allocated for a dead animal, the joint palette is its physical pose.
 struct Anatomy {
-    enum Part { Mantle, Thigh, Tibia, Claw, Skull, Jaw, Palm, Collar, Bladder, Bell, Luggage, Hart, Coat, Cap, Boot, Parts };
-    struct Corner { V3 p, n; uint8_t color, shade; };
-    array<array<vector<Corner>,2>,Parts> pieces;
+    enum Part { Mantle, Thigh, Tibia, Claw, Skull, Jaw, Palm, Collar, Bladder, Bell, Luggage, Hart, Coat, Cap, Boot, Cathode, Iris, Blade, Kiln, Ox, Knuckle, Ermine, Cocoon, Reliquary, Clapper, Parts };
+    // Keep the Blender topology until drawing. Multiple ink facets
+    // share positions and normals but retain independent colour and shade.
+    static constexpr int maxPoints=2048;
+    struct Point { V3 p, n; };
+    struct Face { uint16_t index[3]; uint8_t color, shade; };
+    struct Mesh { vector<Point> points; vector<Face> faces; };
+    array<array<Mesh,2>,Parts> pieces;
     void read(const string &path);
     void fit(vector<Vertex> &out,Part piece,bool close,V3 p,V3 x,V3 y,V3 z,
              Color hide={.43f,.19f,.25f},Color tissue={.86f,.47f,.41f}) const;
@@ -60,6 +78,31 @@ struct Anatomy {
               Color hide={.43f,.19f,.25f}) const;
 };
 struct Renderer {
+    // Offsets into each saved body's triangle stream. A cloth panel, its
+    // clasp and its lid are a single target even after the bag has fallen.
+    using Luggage = array<array<size_t,2>,carriedBags>;
+    struct LootFocus {
+        V3 eye{}, line{};
+        float depth=0;
+        int index=-1, piece=-1, round=-1, district=-1;
+        void begin(const Game &g,V3 from,V3 aim);
+        bool hit(V3 a,V3 b,V3 c);
+        void test(int box,const vector<Vertex> &mesh,size_t first,const Luggage *bags=nullptr);
+        void test(int box,const vector<V3> &lid);
+        int target(const Game &g) const;
+    } lootFocus;
+    vector<vector<V3>> lids;
+    struct CoverTriangle {int16_t p[9];};
+    struct CoverCell {unsigned begin=0,count=0;};
+    vector<CoverCell> cover;
+    vector<CoverTriangle> coverData;
+    void buildCover(const vector<uint8_t> &vertices,int area=-1);
+    struct Seam { int site; BreachSurface floor; };
+    vector<Seam> ruptures;
+    BreachSurface waterCut,unplaced;
+    const BreachSurface &breachSurface(Vec origin,WorldState bits,int site=-1);
+    void blockOccluded();
+    void readLids(int area,const vector<uint8_t> &vertices);
     Anatomy anatomy;
     FindArt finds;
     GLuint findMap=0;
@@ -68,12 +111,20 @@ struct Renderer {
     Impacts marks;
     struct Flinch { Vec kick{}; float elapsed=1; };
     array<Flinch,actors> flinches{};
+    struct Wake { Vec at{}; float elapsed=1, volume=0; bool flood=false; };
+    array<Wake,8> wakes{};
+    void waterSteps(WorldState bits);
     struct Fallen {
         Ragdoll pose{};
         int index = -2;
         int frame = -1, lastImpact=-1;
         Vec origin{};
         std::shared_ptr<HollowRagdoll> beast;
+        std::shared_ptr<VisitorFall> visitor;
+        vector<Vertex> rest;
+        Luggage bags{};
+        bool detailed=false;
+        WorldState bits{};
     };
     array<Fallen,24> fallen{};
     int fxRound = -1, fxArea = -1, fxTick = -1;
@@ -81,17 +132,19 @@ struct Renderer {
     void touchFallen(const Strike &s,WorldState bits);
     bool hasBody(int index) const;
     void drawFallen(Vec q);
+    void thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstPerson);
     void hollow(const Actor &a, float seconds, Vec camera, const HollowRagdoll *fallenBody,
                 const WorldState *bits=nullptr);
     int displayWidth=0, displayHeight=0;
     GLuint film = 0;
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1;
     GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
-    GLuint lodgeMap = 0;
+    GLuint lodgeMap = 0, basinMap = 0;
+    GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
-    GLint fogCount = -1, fogVolumes = -1;
+    GLint fogCount = -1, fogVolumes = -1, blackoutField = -1;
     struct SlickMask {
         Vec end;
         WorldState bits;
@@ -110,13 +163,16 @@ struct Renderer {
     vector<Vertex> data;
     array<V3, 850> rain;
     struct {
-        GLint eye, rot, res, lens, time, mode, flash, torch, flare, lights, coordScale, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive;
+        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive;
     } u{};
     void init(const string &dir);
     void devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h, int selected = -1);
+    static constexpr float previewLens = .849f;
     void previewMesh(float left, float top, float w, float h);
     void manifestation(int id,int clip,float elapsed);
     void horrorStudy(int id,int clip,float elapsed);
+    void visitor(const Actor &a,float t,Vec camera,const VisitorFall *body=nullptr,WorldState bits={},
+                 Luggage *bags=nullptr,float detailRange=15);
     void horrorPreview(int id,int clip,float elapsed,float yaw,float left,float top,float w,float h);
     void preview(int outfit, Motion clip, float seconds, float yaw, float left, float top, float w, float h);
     void hollowPreview(const Game &game, const View &view, Hollow form, float yaw, float warning,
@@ -129,9 +185,10 @@ struct Renderer {
     void beam(V3 a, V3 b, float r, Color c, float mat = 0);
     void organ(V3 c, V3 scale, Color color, float mat, int density);
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
-    void horrors(const Game &g, Vec q);
-    void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={});
+    void horrors(const Game &g, Vec q,bool inside=false);
+    void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
+    void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal);
     void device(const Player &p, const View &v,const Swing &swing);
     void render(const Game &g, int id, View v, int w, int h);
 };

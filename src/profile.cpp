@@ -5,6 +5,7 @@
 #include <iterator>
 #include <ostream>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace dc {
@@ -47,6 +48,16 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
     profile.stored.encode(grids);
     profile.packed.encode(grids);
     data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
+    // An interrupted sorting session is recoverable, including a table
+    // which cannot yet be emptied because the stash has filled up.
+    if (profile.table.slots()) {
+        static_assert(std::is_trivially_copyable_v<Bag>);
+        data.append("SORT",4);
+        data.append(reinterpret_cast<const char *>(&profile.table),sizeof(Bag));
+        grids.clear();
+        profile.staged.encode(grids);
+        data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
+    }
     const uint32_t sum=checksum(data);
     out.write(data.data(),data.size());
     out.write(reinterpret_cast<const char *>(&sum),sizeof(sum));
@@ -71,8 +82,14 @@ bool readProfile(std::istream &in,Profile &profile) {
         return true;
     })) return false;
     const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
-    if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos) ||
-        pos!=data.size()) return false;
+    if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos)) return false;
+    if (pos!=data.size()) {
+        if (pos>data.size() || data.size()-pos<4+sizeof(Bag) || data.compare(pos,4,"SORT")!=0) return false;
+        pos+=4;
+        std::memcpy(&next.table,bytes+pos,sizeof(Bag));
+        pos+=sizeof(Bag);
+        if (!next.table.slots() || !next.staged.decode(bytes,data.size(),pos) || pos!=data.size()) return false;
+    }
     next.gear.packedKg=next.packed.weight();
     if (!next.valid()) return false;
     profile=std::move(next);

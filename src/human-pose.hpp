@@ -1,5 +1,5 @@
 #pragma once
-#include "sculpt.hpp"
+#include "vec3.hpp"
 #include "creep.hpp"
 
 namespace dc {
@@ -11,7 +11,7 @@ struct HumanPose {
     Creep creep;
     bool near, crawl, low, cautious, patrol;
     float eye, width, walk, run, swing, lift, breath, tucked, pitch;
-    float struggle=0, kick=0;
+    float struggle=0, kick=0,phone=-1;
     bool ready=false;
     float lateral=0,advance=1,duck=0;
     float leftPain=0,rightPain=0,phase01=0,limpWalk=0;
@@ -85,7 +85,10 @@ struct HumanPose {
             neck.z+=.058f*stress+.031f*drop;
             swing=std::cos(phase01*2*pi)*limpWalk*(.86f-.58f*stress);
         }
-        if(!a.faction && !held) {
+        // A live swing drives the same joints in every uniform. Only a
+        // player carries an idle grip override. Captives must keep struggling.
+        const bool usingGrip=!held && (!a.faction || a.swing.frame);
+        if(usingGrip) {
             grip=a.swing.grip;
             melee=a.swing.pose();
             const float torque=melee.drive+.5f*melee.follow-.52f*melee.prepare;
@@ -94,8 +97,8 @@ struct HumanPose {
             if(!crawl)neck.y-=.046f*melee.drive;
         }
         neck=neck+V3{flinch.x,0,flinch.z}*(crawl?.27f:1.f);
-        up=Sculpt::unit(neck-hip);
-        front=Sculpt::cross({1,0,0},up);
+        up=V3::unit(neck-hip);
+        front=V3::cross({1,0,0},up);
         head=cautious ? V3{neck.x+.024f*creep.scan,eye+breath-.61f*creep.sink,.017f}
              : near ? V3{electrician?-.013f:mire?.011f:0,eye+breath-(warden?.013f:.007f),crawl?0:.018f}
              : V3{0,eye+breath,0};
@@ -106,28 +109,28 @@ struct HumanPose {
         }
         head=head+V3{flinch.x,0,flinch.z}*(crawl?.4f:1.4f);
         pitch=cautious ? creep.nod : clamp(a.pitch-flinch.z*1.59f,-.62f,.64f);
-        aim=cautious ? Sculpt::unit({-.58f+.25f*creep.scan,std::sin(pitch)-(patrol?.10f:.27f),.72f})
-           : crawl ? Sculpt::unit({-.14f,.34f*std::sin(pitch),1}) : Sculpt::unit({-.74f,std::sin(pitch)-.29f,.56f});
+        aim=cautious ? V3::unit({-.58f+.25f*creep.scan,std::sin(pitch)-(patrol?.10f:.27f),.72f})
+           : crawl ? V3::unit({-.14f,.34f*std::sin(pitch),1}) : V3::unit({-.74f,std::sin(pitch)-.29f,.56f});
         hand=neck+(cautious ? V3{.116f+.048f*creep.scan,(patrol?-.201f:-.263f)+.009f*creep.swing,.338f}
                     : V3{.121f,crawl?-.093f:near?(warden?-.279f:-.253f):-.228f,crawl?.294f:.311f});
         if (ready) {
-            aim=Sculpt::unit({-.134f,std::sin(pitch)-.089f*run,1});
+            aim=V3::unit({-.134f,std::sin(pitch)-.089f*run,1});
             hand=neck+V3{.112f,-.071f-.074f*run+.11f*aim.y,.274f};
         }
-        if(!a.faction && !held) {
+        if(usingGrip) {
             float load=melee.prepare,hit=melee.drive,end=melee.follow;
             head.z+=.07f*hit;
             head.x-=.03f*hit;
             if(grip!=Grip::Long) {
                 hand=neck+V3{.19f,crawl?-.08f:-.118f,.33f};
-                aim=Sculpt::unit({-.25f,std::sin(pitch)-.095f,1});
+                aim=V3::unit({-.25f,std::sin(pitch)-.095f,1});
             }
             const float strike=std::clamp(hit+.25f*end,0.f,1.f);
             const V3 through{-.068f*end,(crawl?.045f:.121f)+.44f*std::sin(pitch),
                     (grip==Grip::Long?.572f:.655f)*std::cos(pitch)};
             hand=hand*(1-strike)+(neck+through)*strike+V3{.147f*load-.052f*end,.079f*load,-.139f*load};
-            if(grip==Grip::Long)aim=Sculpt::unit(aim+V3{-.24f*load,-.028f*load+.59f*hit,-1.81f*hit-.77f*end});
-            if(grip==Grip::Short)aim=Sculpt::unit(aim+V3{-.44f*hit,1.52f*hit+.43f*load,-1.04f*hit});
+            if(grip==Grip::Long)aim=V3::unit(aim+V3{-.24f*load,-.028f*load+.59f*hit,-1.81f*hit-.77f*end});
+            if(grip==Grip::Short)aim=V3::unit(aim+V3{-.44f*hit,1.52f*hit+.43f*load,-1.04f*hit});
         }
     }
     Leg leg(float side) const {
@@ -140,8 +143,8 @@ struct HumanPose {
             float thigh=struggle*(.14f+.69f*std::sin(phase));
             float shin=thigh-struggle*(.69f+.65f*std::sin(phase-.93f));
             const float apart=side*(.09f+.18f*std::sin(phase*.54f));
-            V3 knee=socket+Sculpt::unit({apart,-std::cos(thigh),std::sin(thigh)})*.423f;
-            V3 ankle=knee+Sculpt::unit({apart*.43f,-std::cos(shin),std::sin(shin)})*.414f;
+            V3 knee=socket+V3::unit({apart,-std::cos(thigh),std::sin(thigh)})*.423f;
+            V3 ankle=knee+V3::unit({apart*.43f,-std::cos(shin),std::sin(shin)})*.414f;
             return {socket,knee,ankle};
         }
         if (crawl) return {socket,{side*(.219f+.14f*height),.126f+.079f*height,-1.142f+.14f*step},
@@ -176,7 +179,7 @@ struct HumanPose {
         }
         const V3 d=socket-foot;
         const float flex=std::sqrt(std::max(.0025f,.418f*.418f-.25f*(d.z*d.z+d.y*d.y+(ready?d.x*d.x:0))));
-        V3 knee=socket+d*(-.5f)+Sculpt::unit({0,-d.z,d.y})*flex+V3{side*(low?.086f:cautious?.047f:.018f),0,0};
+        V3 knee=socket+d*(-.5f)+V3::unit({0,-d.z,d.y})*flex+V3{side*(low?.086f:cautious?.047f:.018f),0,0};
         if (ready) {
             knee.x+=lateral*.042f*walk;
             knee.x+=side*((.018f+.068f*duck)-(low?.086f:.018f));
@@ -196,22 +199,27 @@ struct HumanPose {
         }
         if (ready) elbow=neck+V3{side*(width+.055f),-.285f-.049f*run,side>0?.036f:.218f};
         V3 glove=hand+aim*(side>0?-.035f:.274f)+across*.037f;
-        if(grip!=Grip::Long || melee.prepare || melee.drive || melee.follow) {
+        if(phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow) {
             const float turn=melee.drive-.52f*melee.prepare;
             shoulder.z+=side*.079f*turn;
             if(grip!=Grip::Long) {
                 glove=side>0 ? hand : neck+V3{-.236f,-.045f+.082f*melee.prepare,
                                               .341f+.065f*melee.prepare-.142f*melee.drive};
             }
+            if(phone>=0) {
+                const V3 ear=head+V3{.212f,-.112f,.055f};
+                const V3 reach=shoulder+V3{-.058f,-.088f,.559f};
+                glove=side>0?reach*(1-phone)+ear*phone:shoulder+V3{-.085f,-.54f,.137f};
+            }
             // Two bones, one wrist target. The elbow travels in the outward
             // plane, including when a miss carries the hand across the chest.
             V3 d=glove-shoulder;
             float length=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
-            V3 axis=Sculpt::unit(d);
+            V3 axis=V3::unit(d);
             length=std::min(.642f,length);
             glove=shoulder+axis*length;
             V3 pole={side*(.43f+.56f*melee.prepare),crawl?-.18f:-1.f,-.18f};
-            auto bend=Sculpt::unit(Sculpt::cross(axis,Sculpt::cross(pole,axis)));
+            auto bend=V3::unit(V3::cross(axis,V3::cross(pole,axis)));
             elbow=shoulder+axis*(.5f*length)+bend*std::sqrt(.327f*.327f-.25f*length*length);
             if(crawl)elbow.y=std::max(.091f,elbow.y);
         }

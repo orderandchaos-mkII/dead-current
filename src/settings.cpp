@@ -41,7 +41,7 @@ constexpr Option options[] = {
      "Choose a window size. Display changes revert after 15 seconds unless you confirm.", &P::width, 960,
      16384},
     {"quality", "Render quality",
-     "Limits scene width and rain density. Eco also disables bloom. Menus stay sharp.", &P::quality, 0, 2},
+     "Eco skips bloom and raindrop rings. Wet patches and foot splashes stay visible.", &P::quality, 0, 2},
     {"vsync", "Vertical sync", "Sync frames to your display to reduce tearing. This can add input latency.",
      &P::vsync},
     {"cap", "Raid frame limit", "Cap frames per second to reduce graphics load. The base runs at 30 FPS.",

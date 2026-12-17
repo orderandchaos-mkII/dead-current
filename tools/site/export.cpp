@@ -1,17 +1,30 @@
 // Export the public pages of the archive plus the actual game catalogue.
 // Never ship the post-contract discoveries as promotional copy.
 #include "archive.hpp"
+#include "audio.hpp"
 #include "foley.hpp"
 #include "relay.hpp"
 #include "field-guide.hpp"
 #include <iostream>
 #include <iomanip>
 
-int main() {
+int main(int argc,char **argv) {
     using namespace dc;
     using std::cout;
     using std::quoted;
-    cout<<"{\"audio\":["<<foley::programs<<","<<foley::takes<<","<<foley::calls<<","<<foley::forms<<"],\"records\":[";
+    if(argc==2 && std::string(argv[1])=="--calls") {
+        // Same dry recordings as the runtime, including its unusual attack
+        // envelopes. No positional filters or added mastering on the site.
+        for(int i=0;i<visitorCount;i++)for(auto cue:{Call::Idle,Call::Wind}) {
+            const auto &clip=visitorClip(Visitor(i),cue);
+            auto put=[](unsigned n,int bytes){for(int b=0;b<bytes;b++)std::cout.put(char(n>>(8*b)));};
+            put(unsigned(clip.size()),4);
+            for(float v:clip)put(uint16_t(std::lround(v*32767)),2);
+        }
+        return !std::cout;
+    }
+    cout<<"{\"audio\":["<<foley::programs<<","<<foley::takes<<","<<foley::calls<<","<<foley::forms
+        <<","<<foley::sob<<","<<foley::chorus<<","<<foley::tide<<","<<foley::breach<<"],\"records\":[";
     for(int i=0;i<relay::openLeaves;i++) {
         const auto &r=relay::records[i];
         if (i) cout<<",";
@@ -24,7 +37,10 @@ int main() {
         if(i) cout<<",";
         cout<<"["<<quoted(r.subject)<<","<<quoted(r.threat)<<","<<quoted(r.source);
         for(auto p:r.paragraphs) cout<<","<<quoted(p);
-        cout<<","<<quoted(r.warning)<<"]";
+        // All Hollow forms share the figure. Each has its own front plate.
+        const char *forms[]={"hollow","venin","halo","canker"};
+        cout<<","<<quoted(r.warning)<<","<<quoted(i<4?forms[i]:folio::stems[r.plate])
+            <<","<<visitorIndex(r.plate)<<"]";
     }
     cout<<"],\"catalogue\":[";
     for(int i=0;i<Count;i++) {

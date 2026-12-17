@@ -51,6 +51,47 @@ void sweeps(WorldState bits) {
     CHECK(good>300 && good<4600);
     CHECK(!nav::walkable({86,1},{80,0},bits));
 }
+void heavyRoutes(WorldState bits) {
+    vector<Vec> path;
+    std::mt19937 random(5019);
+    for(float width:{.37f,.38f,.4f,.46f,.56f,.59f,.71f,.88f}) {
+        auto point=[&] {
+            for(;;) {
+                Vec p{(int(random()%16400)-8200)*.01f,(int(random()%16400)-8200)*.01f};
+                if(!blocked(p,bits,width))return p;
+            }
+        };
+        int finished=0;
+        for(int sample=0;sample<64;++sample) {
+            Vec at=point(),goal=point();
+            if(!nav::broadPath(at,goal,bits,width,path))continue;
+            CHECK(!path.empty());
+            int count=0;
+            while(!path.empty() && ++count<500) {
+                // Stop just short of the corner. Dropping it early can
+                // strand a body even if both planned legs were legal.
+                Vec corner=nav::nextCorner(at,bits,width,path);
+                CHECK(footprint(at,corner,bits,width-.00003));
+                float d=dist(at,corner);
+                if(d>.22f)at=at+(corner-at)*(1-.14f/d);
+                else at=corner;
+            }
+            CHECK(path.empty() && dist(at,goal)<.01f);
+            ++finished;
+        }
+        CHECK(finished>=62);
+    }
+    if(!bits.district) {
+        // A one-metre pinch on Kestrel's west wall. A Hart fits with
+        // four cm on each side. The Bell, Ox and Undertide do not.
+        Vec nook{-14.56f,.71f},outside{-22.f,2.f};
+        CHECK(nav::broadPath(nook,outside,bits,profile(Visitor::Hart).radius,path));
+        for(float r:{profile(Visitor::Bell).radius,profile(Visitor::Kiln).radius,Haunting::body}) {
+            CHECK(!blocked(nook,bits,r) && !blocked(outside,bits,r));
+            CHECK(!nav::broadPath(nook,outside,bits,r,path) && path.empty());
+        }
+    }
+}
 void follow(Vec from,Vec goal,WorldState bits,float pace) {
     vector<Vec> route;
     if (!nav::path(from,goal,bits,route)) {
@@ -209,6 +250,7 @@ int main() try {
     for(int d=0;d<districtCount;++d) {
         WorldState bits(0x3fff,uint8_t(d));
         sweeps(bits);
+        heavyRoutes(bits);
         routes(bits);
         shutters(d);
         exclusion(d);

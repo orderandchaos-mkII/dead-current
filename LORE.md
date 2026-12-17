@@ -162,12 +162,6 @@ Ion sells modules, energy and ten minutes of dead air on a crowded frequency. He
 
 **Linekeeper** retired from the trams on the day the first one came through. She still throws the points at four in the morning. Once, for a fortnight, she stayed in bed with a fever. Every house along the old route woke with blue paint scraped across its upstairs windows.
 
-### The Night Operator · Coming soon
-
-There are twelve televisions in the window of the closed shop at the Exchange. A man's face has begun to appear on them after dark. On the set nearest the door he's a boy. Each set along the row shows him a little older. A pair of red headphones stays in exactly the same place.
-
-Mara stood there for an hour. Then she went inside, turned the last set to the wall and walked home in the rain.
-
 ## The things that came through
 
 Raiders use the Watch word, **Horrors**. In the ferry ledger, the drowned and the **Throughborn** share a column. The boatman who ruled it grew up at Tide Chapel.
@@ -177,6 +171,102 @@ The **Hollow** has six legs, a ring of eyes and a clear view through the teeth. 
 The **Choir** comes off the wire at Relay 09 in a single body. Six mouths hold a note. The seventh waits for somebody in the room to join in. Down in the channels **the Undertide** answers a heavy step with rings on the water. The rings run inwards.
 
 The night crew hauled a man out of the reeds at 02:10. He had both boots on and the laces had been stripped clean through the eyelets. He said the thing had let him go. The ferryman wrote that down and handed him the pencil. Underneath, in a hand that went straight through the carbon, he added *It spat me out to make room.*
+
+### Night Operator · North Relay
+
+The shop at the Exchange has twelve television sets in the window. They come on at dusk. On the set by the door a boy is listening to something through a pair of red headphones. Follow the row along and you can watch him grow old. The little brass screws in the ear cups stay level all the way down the glass.
+
+Mara stood there for an hour. Then she went inside, turned the last set to the wall and walked home in the rain.
+
+She'd put those headphones back together often enough to recognise the repair. Eli had split the band taking them off in a hurry. She'd wound the break with green thread from their mother's sewing box. On the sixth set there was a little tail of it sticking up. On the seventh a hand came into the picture and tucked it in.
+
+Mara knows that hand too. There's a scar on the thumb where she cut herself opening a tin of peaches in the projection booth. She was thirty when she did that.
+
+The shop has a telephone on the counter. Vale rang the number from the street while two of his lads watched the sets. All twelve faces turned towards the sound. On the set by the door a man in a work apron reached up and lifted the picture off its stand. For a moment you could see the shop floor through the glass. One of the lads felt a loop of flex tighten round his ankle.
+
+### The Listener · Ferry shed
+
+Launch Six went through the ice with the harbour master on board. The divers found her a hundred yards downriver. Nell paid to have the wireless brought up. It had been a good one.
+
+In April a deckhand called in from the shed to say Six was coming home. He could hear himself on the harbour band asking for a berth. He'd been rehearsing the call for his skipper's examination, alone, on the walk to work.
+
+The shed log ends with a bearing the relief crew took on the signal. There's a grease pencil line on the chart from each of three boats. They meet on the towpath, two paces behind the lad.
+
+Nell carries the wireless under her seat. On a quiet night she'll let you put your ear to it. You can hear somebody practising.
+
+### Relay Hart · Pine Lodge
+
+The forestry service put a brass bell on each of the five gates between the road and the lodge. A man up in the lookout could tell by the note which gate to send a truck to. In the first winter the ranger took the bells down and strung them along the tree line on a single length of copper.
+
+He was halfway through breakfast when he heard the bottom gate open in the kitchen garden. Then he heard the top gate open in the loft. By the time he reached the veranda all five were going like hell up the ridge.
+
+The animal stopped in a firebreak to rub its antlers on a pine. A strip of red tape hung from its lower jaw. For nine minutes every set on the rescue channel carried the voice of the woman who'd read the flood warning in 1986. She used to lose her breath on the long list of streets east of Canal.
+
+In the gaps you could hear the pack gaining on the truck.
+
+### Lost Property Man · Exchange
+
+Old Petar took his cap off to every woman who came to the counter. He kept the claim checks inside it, folded by date under the sweatband. People waited for him to come on at ten. The day man wanted papers.
+
+After the flood a woman brought the cap in. Her husband had left a brown case on the last tram. She'd seen Petar go down the platform with it in one hand, a dozen other bags piled up his back and his cap lying in the water.
+
+On the night film she puts one finger on the brass catch. The case rises, still shut. His left hand sweeps her across the platform. The right knocks her back onto the scales. There are three frames of daylight under his boots before both fists come down.
+
+The register printed a weight and a claim number. Her husband still comes in at ten.
+
+### Night Bell · Tide Chapel
+
+It cracked halfway through the funeral. The sexton remembered the sound because he had a mouthful of tacks at the time. He was up a ladder fixing black cloth over the windows. He swallowed two.
+
+They lowered the bronze onto a pair of railway sleepers. By evening the bell was down at the water, feeling its way along the planks on two long white legs. The sexton went after it with a boat hook. He wanted to see whose face was hanging upside down below the skirt. The green eyes followed him along the bank.
+
+At the first stroke he went down on both knees. At the second he went through the boards. The men in the boat got a line to him. They pulled him the length of the church path with the hook still in his hands.
+
+He had the tacks out at North Relay. Mara keeps them in a glass dish. Just before the bell sounds they walk it to the edge of the shelf.
+
+### Transformer Moth · Drain Works
+
+The stores clerk reported a fitter for stealing indicator bulbs. The man had signed for one every eleven minutes for the better part of a shift. He brought the old ones to the hearing in a biscuit tin.
+
+They cracked the first bulb over a sheet of black paper. Pink scales came out. Under the bench lamp the scales lifted on edge, all leaning the same way. The fitter took the lamp round to the other side of the table and did it again.
+
+An inspector asked him to show them the fault at the board. The photograph survives because the flash ran off a battery. Four eyes across three cabinets. A fifth light held very carefully in a pair of small hands.
+
+The pumps take twelve minutes to come back up to speed. The water mark in the hearing room is just above the handles on the doors.
+
+### Toll Collector · Reed Ferry
+
+Two brothers tried to cross on a single fare. The first dropped his ticket through a gap in the planks to the second, who was waiting under the landing in a borrowed pair of waders. They'd done it every Friday since the fares went up.
+
+That night there was a man on the far side in a wet red coat. He held up a strip of paper. The elder brother broke into a run.
+
+The Watch turned them both back. There was a round hole through the photograph in each man's papers and another through the left sleeve of each coat. The holes lined up when Nell put one coat inside the other. When she made the men roll up their sleeves she could see the wallpaper through their arms.
+
+The man who lent them the waders swears he had the younger boy in sight the whole time, waist deep under the near landing.
+
+### The Negative · Bonded Store
+
+Five surveyors went to measure the loading doors for a new flood gate. They chalked round the shadows on the steel so the men with the cutting torches would know which patches to leave alone. The shadows had been there since November.
+
+They developed the film in the ladies' room at customs. In the last print six men stood on the dock. The one on the end had turned his back. There was a laundry mark on his coat, sharp enough to give the Watch a street and a house number.
+
+Someone had put black paper over every window. The constable who went upstairs saw four sets of toes gripping the stair carpet. Two long hooks hung over the banister. He leant out to shine his torch between them.
+
+A flower the colour of a blood orange opened level with his face. He heard the shutter go and threw himself through the bedroom door.
+
+His shadow is still out on the landing. The paint inside it stayed white.
+
+### Kiln Ox · Spindle Works
+
+Number Four ran out of coke on the second night. The other furnaces cooled enough to let the men sleep against the brick. Four kept drawing air.
+
+The foreman moved the first aid station after a fitter opened his palm on a burr. Every time the nurse took the pad away you could hear something big shifting its weight under the firebars.
+
+Three stacks came through the roof at the change of shift. The thing that got up under them followed the blood cart across the yard. The driver stopped at the sluice, climbed down and put his back to the gate. It took both hands to keep the water running.
+
+At dawn the driver was still there. Across the yard a row of prints led back into the works. The first two were the size of a man's chest. The last one, in the wet ash by the furnace, was a bare human foot.
+
+### Frame by frame
 
 Hesh has a strip of film from the first inquiry. A huge dark shape crosses the sky over the other Kestrel. At normal speed the Horrors appear to be pouring through the Rip to get at us. Run the film one frame at a time and you can see every one of them look over its shoulder.
 
@@ -203,4 +293,4 @@ The cause of the Rip, the fate of the other girl and what the Horrors fear are o
 
 </details>
 
-The [Relay Log](src/relay.hpp) contains the testimony and all six discoveries. The [Field Archive](captures/coming-soon.png) carries the illustrated previews. The six newcomers are entries in that archive, with no live trade inventory, patrol logic or jobs yet. The two districts, three working traders and five playable contracts are described in the [build notes](STATUS.md).
+The [Relay Log](src/relay.hpp) contains the testimony and all six discoveries. The [Field Archive](captures/coming-soon.png) carries the illustrated previews. Nell, Hesh, Sable, Orrin and Rue have illustrated files. Their trade inventories, patrols and jobs are still to come. The two districts, three working traders and five playable contracts are described in the [build notes](STATUS.md).

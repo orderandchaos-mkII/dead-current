@@ -1,4 +1,5 @@
 #include "archive.hpp"
+#include "field-guide.hpp"
 #include "app.hpp"
 #include <fstream>
 #include <sstream>
@@ -141,27 +142,36 @@ constexpr File files[] = {
     {"The Undertide", "Water breach", "CONFIRMED", "Flood channels",
      "Watch for green eyes under the surface. A heavy splash draws the Undertide. "
      "The first rings close on the splash. The next ones can find you on the bank."},
-    {"The Listener", "Signal mimic", "RUMOUR", "Ferry shed",
+    {"The Listener", "Signal mimic", "CONFIRMED", "Ferry shed",
      "A public address horn grows through the collar of a patrol coat. The shed log "
      "records the call sign of a missing launch coming from the horn."},
-    {"Relay Hart", "Forest apparition", "RUMOUR", "Pine lodge",
+    {"Relay Hart", "Forest apparition", "CONFIRMED", "Pine lodge",
      "A stag with aerials growing along both antlers. A ranger reported the 1986 "
      "flood warning drowning out the rescue channel as it passed."},
-    {"Lost Property Man", "Porter", "RUMOUR", "Exchange",
-     "A shape on the platform cameras stands three metres tall. The straps on its "
-     "back tighten when a passenger tries to claim a bag."},
-    {"Night Bell", "Marsh pilgrim", "RUMOUR", "Tide chapel",
-     "A bronze shell on jointed legs follows the old church path. Boatmen say the "
-     "ringing shakes the planks loose beneath their feet."},
+    {"Lost Property Man", "Porter", "CONFIRMED", "Exchange",
+     "On the last reel a satchel blinks. The platform buckles. By the time "
+     "the porter stands up, the top case is three metres off the ground."},
+    {"Night Bell", "Marsh pilgrim", "CONFIRMED", "Tide chapel",
+     "A bronze shell on jointed legs follows the old church path. An upside-down "
+     "face swings below the rim. Boatmen say the eyes turn before the bell does."},
     {"The Hollow", "Echoing predator", "CONFIRMED", "Spindle works",
      "Six legs, a ring of eyes and a clear view through the teeth. The Watch knows "
      "four forms by ear. Rasp, Venin, Halo and Canker each give a different warning."},
-    {"Transformer Moth", "Grid apparition", "RUMOUR", "Drain works",
+    {"Transformer Moth", "Grid apparition", "CONFIRMED", "Drain works",
      "Scorch marks span three cabinets. The electrician found scales inside the bulbs. "
      "Each reported sighting coincides with a local blackout."},
-    {"Toll Collector", "Station ghost", "RUMOUR", "Reed ferry",
+    {"Toll Collector", "Station ghost", "CONFIRMED", "Reed ferry",
      "A peaked cap hangs above an empty collar. Two passengers had holes punched "
      "through their papers. The Watch refused both of them passage."},
+    {"Night Operator", "Returned call", "CONFIRMED", "North relay",
+     "The sets in the shop window show one face at twelve different ages. A dial tone "
+     "comes from his chest. His right hand still holds the other end of the line."},
+    {"The Negative", "Light hunter", "CONFIRMED", "Bonded store",
+     "Survey crews found their own shadows burnt into the wall. The plates in the "
+     "camera were blank. Under a lens every grain had split in two."},
+    {"Kiln Ox", "Blood tracker", "CONFIRMED", "Spindle works",
+     "The furnaces came back on during the evacuation. Three short stacks pushed "
+     "through the roof of number four before the foreman could cut the power."},
     {"Canal Constable", "Flood Authority", "SIGHTING", "Canal precinct",
      "The beat runs from the towpath to the old signal box. Each time the water "
      "rises, the constables paint the boundary one floor higher."},
@@ -195,11 +205,9 @@ constexpr File files[] = {
     {"Rue", "Raider   /   Black Wax", "COMING SOON", "Exchange",
      "An undelivered letter saved Rue's life. Now she opens every black seal and sells "
      "the warning twice. A runner on her old route wants the originals."},
-    {"Night Operator", "Unverified transmission", "COMING SOON", "North relay",
-     "His face is on the screens of the closed shop. Each set shows a different age. "
-     "Mara turned one towards the wall and went straight home."}};
+};
 static_assert(std::size(files) == folio::count);
-constexpr int groups[] = {0, 3, 9, 18, folio::preview, folio::count};
+constexpr int groups[] = {0, 3, 9, folio::authority, folio::preview, folio::count};
 constexpr const char *labels[] = {"TRADERS", "FLOODPLAIN", "HORRORS", "AUTHORITY", "COMING SOON"};
 static_assert(std::size(groups)==std::size(labels)+1);
 int groupOf(int id) {
@@ -227,11 +235,24 @@ constexpr struct Recording {
 };
 static_assert(std::size(recordings)==std::size(tellTicks));
 static_assert(int(Sound::BreathCanker)-int(Sound::BreathRasp)==Canker);
-bool listening(const App &app) {
+bool hollowReel(const App &app) {
     return app.archiveId==hollowFile && app.archiveView==2;
 }
-int tape(const App &app,int track) {
-    return int(track ? Sound::RushTell : Sound::BreathRasp)+app.archiveForm;
+bool soundStudy(const App &app) {
+    return app.archiveView==2 && (app.archiveId==hollowFile || folio::creature(app.archiveId));
+}
+const vector<float> &recording(const App &app,int track) {
+    const auto &m=app.audio.mixer;
+    if(hollowReel(app))
+        return m.bank[int(track ? Sound::RushTell : Sound::BreathRasp)+app.archiveForm];
+    if(app.archiveId==9 || app.archiveId==10) {
+        const int index=app.archiveId==9 ? (track?foley::chorus:foley::sob)
+                                        : (track?foley::breach:foley::tide);
+        return m.originals->clips[index][0];
+    }
+    int i=visitorIndex(app.archiveId);
+    if(i<0)return m.bank[int(Sound::BreathRasp)];
+    return visitorClip(Visitor(i),track?Call::Wind:Call::Idle);
 }
 // A private negative owner keeps playback on the effects bus. Only this
 // voice can be stopped here, even if the same call is fading out of a raid.
@@ -243,7 +264,7 @@ void transport(App &app,int track=-1) {
     }
     audio.lock();
     auto &m=audio.mixer;
-    const auto *sample=track<0 ? nullptr : &m.bank[tape(app,track)];
+    const auto *sample=track<0 ? nullptr : &recording(app,track);
     bool stop=false;
     for (auto &v:m.voices)
         if (v.owner==tapeOwner) {
@@ -252,6 +273,10 @@ void transport(App &app,int track=-1) {
         }
     const bool muted=m.muted || m.master==0 || m.effects==0;
     if (sample && !muted && !stop) {
+        if (folio::creature(app.archiveId)) {
+            app.archiveClip=track ? (app.archiveId==10 ? 1 : 3) : 0;
+            app.archiveStart=app.v.time;
+        }
         m.play(*sample,{0,1,17000,0},.79f,1,tapeOwner);
         for (auto &v:m.voices)
             if (v.owner==tapeOwner) v.send=0;
@@ -274,7 +299,7 @@ bool viewAvailable(const App &app, int id, int view) {
 void selectFile(App &app, int id) {
     int selected = (id + folio::count) % folio::count;
     if (app.archiveId != selected) {
-        if (listening(app)) transport(app);
+        if (soundStudy(app)) transport(app);
         if (app.archiveView==2 && (selected==hollowFile || app.archiveId==hollowFile))
             app.archiveView=0;
         app.chime();
@@ -292,7 +317,7 @@ void selectFile(App &app, int id) {
 }
 void selectView(App &app, int view) {
     if (view != app.archiveView && viewAvailable(app, app.archiveId, view)) {
-        if (listening(app)) transport(app);
+        if (soundStudy(app)) transport(app);
         app.archiveView = view;
         app.archiveDrag = false;
         app.archiveStart = app.v.time;
@@ -317,23 +342,9 @@ void caption(Ui &ui, float x, float y, float width, const char *note) {
 }
 // Cache two small envelopes on a subject change. Audio samples are immutable
 // after startup, so only the live playhead needs the audio stream lock.
-float recordingPanel(App &app, float x, float width, float left, float frameWidth) {
-    Ui &ui=app.ui;
-    constexpr const char *forms[]={"RASP","VENIN","HALO","CANKER"};
-    const float keyWidth=(frameWidth-15)/4;
-    for (int i=0;i<4;++i) {
-        float at=left+(keyWidth+5)*i;
-        if (app.button(at,572,keyWidth,forms[i],false,40)) selectForm(app,i);
-    }
-    const auto &record=recordings[app.archiveForm];
-    const Color accent=record.tint;
-    ui.rect(left+(keyWidth+5)*app.archiveForm,609,keyWidth,3,accent);
-    ui.text(x,107,"THE HOLLOW",14,mint);
-    ui.text(x+width,107,"TAPE    /    "+serial(app.archiveForm),14,gray,1);
-    ui.text(x,139,record.name,37);
-    ui.rect(x,190,width,1,gray,.34f);
-    caption(ui,x,205,std::min(510.f,width),record.note);
-
+float deck(App &app,float x,float width,Color accent) {
+    auto &ui=app.ui;
+    const int key=hollowReel(app)?app.archiveForm:folio::forms+app.archiveId;
     auto &m=app.audio.mixer;
     for (int track=0;track<2;++track) {
         float y=298+track*57;
@@ -341,9 +352,9 @@ float recordingPanel(App &app, float x, float width, float left, float frameWidt
             app.click=false;
             transport(app,track);
         }
-        if (app.archiveEnvelope!=app.archiveForm) {
+        if (app.archiveEnvelope!=key) {
             auto &bars=app.archiveBars[track];
-            const auto &wave=m.bank[tape(app,track)];
+            const auto &wave=recording(app,track);
             float peak=.001f;
             for (size_t j=0;j<bars.size();++j) {
                 float power=0;
@@ -355,13 +366,13 @@ float recordingPanel(App &app, float x, float width, float left, float frameWidt
             for (auto &bar:bars) bar/=peak;
         }
     }
-    app.archiveEnvelope=app.archiveForm;
+    app.archiveEnvelope=key;
     int active=-1;
     float progress=0;
     app.audio.lock();
     for (const auto &v:m.voices)
         if (v.owner==tapeOwner && v.data) {
-            active=int(v.data==&m.bank[tape(app,1)]);
+            active=int(v.data==&recording(app,1));
             progress=clamp(v.cursor/float(v.data->size()),0.f,1.f);
         }
     app.audio.unlock();
@@ -386,26 +397,47 @@ float recordingPanel(App &app, float x, float width, float left, float frameWidt
                     playing && j>=progress*bars.size() ? .35f : .93f);
         }
         if (playing) ui.rect(start+progress*(width-195),y+4,2,40,white);
-        auto ms=m.bank[tape(app,track)].size()*1000/Mixer::hz;
+        auto ms=recording(app,track).size()*1000/Mixer::hz;
         ui.text(x+width-9,y+17,std::to_string(ms)+" MS",12,gray,1);
         ui.rect(x,y+47,width,1,colour,over || playing ? 1 : .36f);
     }
     return active==1 ? progress : -1.f;
 }
+float recordingPanel(App &app, float x, float width, float left, float frameWidth) {
+    Ui &ui=app.ui;
+    constexpr const char *forms[]={"RASP","VENIN","HALO","CANKER"};
+    const float keyWidth=(frameWidth-15)/4;
+    for (int i=0;i<4;++i) {
+        float at=left+(keyWidth+5)*i;
+        if (app.button(at,572,keyWidth,forms[i],false,40)) selectForm(app,i);
+    }
+    const auto &record=recordings[app.archiveForm];
+    const Color accent=record.tint;
+    ui.rect(left+(keyWidth+5)*app.archiveForm,609,keyWidth,3,accent);
+    ui.text(x,107,"THE HOLLOW",14,mint);
+    ui.text(x+width,107,"TAPE    /    "+serial(app.archiveForm),14,gray,1);
+    ui.text(x,139,record.name,37);
+    ui.rect(x,190,width,1,gray,.34f);
+    caption(ui,x,205,std::min(510.f,width),record.note);
+
+    return deck(app,x,width,accent);
+}
 } // namespace
+
+void App::stopRecording() {
+    if(soundStudy(*this))transport(*this);
+}
 
 bool archiveEvent(App &app, const SDL_Event &e) {
     if (app.page != Archive || app.alive)
         return false;
     if (e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_WINDOW_FOCUS_LOST)
         app.archiveDrag = false;
-    if (listening(app)) {
+    if (soundStudy(app)) {
         if (e.type==SDL_EVENT_WINDOW_FOCUS_LOST) transport(app);
         if (e.type==SDL_EVENT_KEY_DOWN) {
             auto key=e.key.scancode;
-            if (key==SDL_SCANCODE_ESCAPE || key==SDL_SCANCODE_H ||
-                key==SDL_SCANCODE_TAB) transport(app);
-            if (key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_RIGHT) {
+            if (hollowReel(app) && (key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_RIGHT)) {
                 if (!e.key.repeat) selectForm(app,app.archiveForm+(key==SDL_SCANCODE_LEFT ? -1 : 1));
                 return true;
             }
@@ -415,8 +447,8 @@ bool archiveEvent(App &app, const SDL_Event &e) {
             }
         }
     }
-    if (app.archiveView == 2 && (listening(app) || motionAvailable(app, app.archiveId))) {
-        float &yaw=listening(app) ? app.archiveBearing : app.archiveYaw;
+    if (app.archiveView == 2 && (hollowReel(app) || motionAvailable(app, app.archiveId))) {
+        float &yaw=hollowReel(app) ? app.archiveBearing : app.archiveYaw;
         if (app.archiveDrag && e.type == SDL_EVENT_MOUSE_MOTION) {
             yaw = std::remainder(yaw + e.motion.xrel * .012f, 2 * pi);
             return true;
@@ -487,12 +519,13 @@ void App::archive() {
     ui.rect(52, 72, ui.w - 104, 1, gray, .38f);
     ui.rect(52, 631, ui.w - 104, 1, gray, .32f);
     if (button(52, 646, 174, "ESC    SAFEHOUSE", false, 40)) {
-        if (listening(*this)) transport(*this);
         show(Base);
         return;
     }
-    if (listening(*this))
+    if (hollowReel(*this))
         ui.text(251,659,"LEFT / RIGHT    Tapes       Q    Presence       E    Warning",14,gray);
+    else if(soundStudy(*this))
+        ui.text(251,659,"Arrows   /   Browse      Q   Presence       E   Warning",14,gray);
     else
         ui.text(251, 659, "Arrows or wheel   /   Browse       Space   /   Change view", 14, gray);
     if (button(right - 336, 646, 162, "<   PREVIOUS", false, 40))
@@ -503,9 +536,10 @@ void App::archive() {
     int group = groupOf(archiveId);
     float list = clamp(.2f * ui.w, 216.f, 300.f);
     ui.rect(344 + group * tab, 54, tab - 8, 3, orange);
+    const int stride=group==2 ? 36:49,row=group==2 ? 33:43;
     int hovered = -1;
-    if (mx >= 52 && mx < 52 + list && my >= 130 && (my - 130) % 49 < 43)
-        hovered = groups[group] + (my - 130) / 49;
+    if (mx >= 52 && mx < 52 + list && my >= 130 && (my - 130) % stride < row)
+        hovered = groups[group] + (my - 130) / stride;
     if (click && hovered >= 0 && hovered < groups[group + 1]) {
         click = false;
         selectFile(*this, hovered);
@@ -513,28 +547,28 @@ void App::archive() {
     ui.text(52, 96, "INDEX", 14, mint);
     ui.text(52 + list, 96, serial(archiveId) + "    /    " + std::to_string(folio::count), 14, gray, 1);
     for (int id = groups[group]; id < groups[group + 1]; ++id) {
-        float y = 130 + (id - groups[group]) * 49;
+        float y = 130 + (id - groups[group]) * stride;
         bool over = hovered == id, selected = id == archiveId;
-        ui.rect(52, y, list, 43,
+        ui.rect(52, y, list, row,
                 selected ? Color{.14f, .176f, .22f}
                 : over   ? Color{.11f, .19f, .2f}
                          : paper,
                 .92f);
-        ui.rect(52, y + 42, list, 1, selected ? orange : gray, selected ? 1 : .21f);
+        ui.rect(52, y + row-1, list, 1, selected ? orange : gray, selected ? 1 : .21f);
         if (selected)
-            ui.rect(52, y, 3, 43, orange);
-        ui.portrait(id,57,y+2,38,38,selected || over ? 1.f : .83f);
+            ui.rect(52, y, 3, row, orange);
+        ui.portrait(id,57,y+2,row-5,row-5,selected || over ? 1.f : .83f);
         float size = std::min(16.f, (list - 66) / std::max(1.f, ui.measure(files[id].name, 1)));
-        ui.text(105, y + 13, files[id].name, size, over ? mint : white);
-        if (id==hollowFile) {
+        ui.text(62+row, y + row*.5f-8, files[id].name, size, over ? mint : white);
+        if (id==hollowFile || folio::creature(id)) {
             constexpr int bars[]={5,12,19,8,14,5};
             for (int j=0;j<6;++j)
-                ui.rect(52+list-36+4*j,y+21-bars[j]*.5f,2,bars[j],mint);
+                ui.rect(52+list-36+4*j,y+row*.5f-bars[j]*.5f,2,bars[j],mint);
         }
     }
     if (group==2 && button(52,577,list,"HORROR GUIDE",true,39)) {
-        if (listening(*this)) transport(*this);
-        report=archiveId==9 ? 4 : archiveId==10 ? 5 : archiveForm;
+        report=archiveForm;
+        for(int i=4;i<bestiary::count;++i)if(bestiary::reports[i].plate==archiveId)report=i;
         show(FieldGuide);
         return;
     }
@@ -551,7 +585,7 @@ void App::archive() {
     float x = printX + printW + 24, w = right - x;
     auto &entry = files[archiveId];
     float warning=-1;
-    if (listening(*this)) warning=recordingPanel(*this,x,w,printX,printW);
+    if (hollowReel(*this)) warning=recordingPanel(*this,x,w,printX,printW);
     else {
         bool rumour = !std::strcmp(entry.status, "RUMOUR");
         ui.text(x, 107, entry.status, 14, rumour || archiveId>=folio::preview ? orange : mint);
@@ -559,7 +593,13 @@ void App::archive() {
         ui.text(x, 141, entry.name, std::min(37.f, w / std::max(1.f, ui.measure(entry.name, 1))));
         ui.text(x, 195, entry.role, 16, mint);
         ui.rect(x, 226, w, 1, gray, .34f);
-        caption(ui, x, 247, std::min(510.f, w), entry.note);
+        if(soundStudy(*this)) {
+            for(const auto &r:bestiary::reports)if(r.plate==archiveId) {
+                caption(ui,x,242,w,r.threat);
+                break;
+            }
+            warning=deck(*this,x,w,orange);
+        } else caption(ui, x, 247, std::min(510.f, w), entry.note);
     }
     ui.text(x, 423, "VIEW", 14, mint);
     auto view = [&](int n, float left, float y, float size, const char *name) {
@@ -579,7 +619,7 @@ void App::archive() {
     else if (archiveId==hollowFile)
         view(2, x, 503, w, "3    FIELD RECORDINGS");
     else if (motionAvailable(*this, archiveId))
-        view(2, x, 503, w, "3    MOTION STUDY");
+        view(2, x, 503, w, folio::creature(archiveId)?"3    MOTION + SOUND":"3    MOTION STUDY");
     if (viewAvailable(*this, archiveId, archiveView)) {
         bool old = archiveView == 2;
         ui.rect(archiveView == 1 ? x + firstWidth + 10 : x, old ? 543 : 493, old ? w : firstWidth, 3,
@@ -587,9 +627,9 @@ void App::archive() {
     }
     ui.rect(x, 566, w, 1, gray, .34f);
     ui.text(x, 584, "LOCATION", 13, gray);
-    ui.text(right, 582, listening(*this) ? recordings[archiveForm].place : entry.place, 16, white, 1);
+    ui.text(right, 582, hollowReel(*this) ? recordings[archiveForm].place : entry.place, 16, white, 1);
 
-    if (listening(*this) || (archiveView == 2 && motionAvailable(*this, archiveId))) {
+    if (hollowReel(*this) || (archiveView == 2 && motionAvailable(*this, archiveId))) {
         constexpr float top = 91, height = 465;
         if (click && mx >= printX && mx < printX + printW && my >= top && my < top + height) {
             archiveDrag = true;
@@ -609,7 +649,7 @@ void App::archive() {
         }
         ui.text(printX + printW * .5f, top + 8, "DRAG   /   A   D     TO ROTATE", 12, gray, .5f);
         ui.rect(printX + 32, top + height * .97748f, printW - 64, 1, mint, .48f);
-        if (listening(*this)) {
+        if (hollowReel(*this)) {
             if (scene.program) {
                 ui.flush();
                 scene.hollowPreview(game,v,Hollow(archiveForm),archiveBearing,warning,
@@ -621,7 +661,9 @@ void App::archive() {
             {"WAIT","RISE","TURN","SING"}, {"FLOAT","BREACH","TRACK","REACH"},
             {"IDLE","LIMP","LISTEN","CALL"}, {"GRAZE","WALK","LISTEN","BOW"},
             {"IDLE","TRUDGE","CHECK","REACH"}, {"IDLE","STRIDE","SWAY","TOLL"},
-            {}, {"PERCH","DRIFT","SENSE","FLASH"}, {"IDLE","PACE","INSPECT","PUNCH"}};
+            {}, {"PERCH","FLY","SENSE","DIVE"}, {"IDLE","PACE","INSPECT","PUNCH"},
+            {"TUNE","WALK","RECEIVE","RETURN"}, {"WATCH","WADE","FOCUS","EXPOSE"},
+            {"BANK","TRUDGE","SCENT","VENT"}};
         constexpr const char *human[]={"IDLE","WALK","CROUCH","SEARCH"};
         const auto *verbs=folio::creature(archiveId)?studies[archiveId-9]:human;
         float size = (printW - 15) / 4;

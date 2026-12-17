@@ -2,9 +2,13 @@ in vec3 P,inkRGB,N;
   flat in int M;
   uniform vec3 eye;
   uniform vec4 rot;
+  uniform vec2 cant;
   uniform vec2 lens,res;
-  uniform sampler2D tex,shade,lodgeSignal;
-  uniform vec4 lodgeLive;
+  uniform sampler2D tex,shade,lodgeSignal,basins;
+  uniform vec2 rainfall; // shared waterline, nearby rain strength (zero on Eco)
+  uniform vec4 lodgeLive, floorScar;
+  uniform float coordScale;
+  uniform vec4 blackoutField;
 #ifdef GL_ES
   precision highp sampler2DArray;
 #endif
@@ -19,6 +23,18 @@ in vec3 P,inkRGB,N;
   uniform int mode;
   out vec4 color;
   float noise(vec2 p){return texture(tex,p/128.).r;}
+  // One impact per skewed cell. Both crests die inside the cell, so there
+  // is no neighbour search, ripple buffer, or need to simulate the surface.
+  float rainRings(vec2 p) {
+    vec2 q=vec2(.80*p.x+.60*p.y,.80*p.y-.60*p.x)*1.41;
+    float seed=textureLod(tex,(floor(q)+.5)/128.,0.).r;
+    float t=fract(time*(.83+.84*seed)+seed*11.);
+    vec2 d=fract(q)-.5+.27*(fract(seed*vec2(13.,31.))-.5);
+    float wave=length(d)-.316*t;
+    float crest=1.-smoothstep(.003,.027,abs(wave));
+    float back=1.-smoothstep(.0,.023,abs(wave+.057));
+    return (crest-.51*back)*(1.-t)*rainfall.y*(.36+.69*seed);
+  }
   vec3 amber=vec3(1.,.38,.105);
   vec3 cold=vec3(.21,.655,.92);
   vec3 rose=vec3(1.,.135,.57);
@@ -132,7 +148,8 @@ in vec3 P,inkRGB,N;
     // paint under the same ink, fog, local lights and night exposure.
     bool printedCase=M>=45 && M<50;
     vec3 C=inkRGB;
-    if(printedCase)C=texture(lootPaint,vec3(Fibre.xy,float(M-45))).rgb;
+    if(printedCase)C*=texture(lootPaint,vec3(Fibre.xy,float(M-45))).rgb;
+    if(M==49)C*=vec3(.645,.686,.846);
     bool daub=M==19 || M==50;
     float thickness=1.;
     if(daub){
@@ -146,11 +163,39 @@ in vec3 P,inkRGB,N;
       vec3 d=P-eye;
       if(mode==1){
         vec2 s=(gl_FragCoord.xy/res*2.-1.)/lens;
+        s+=mat2(cant.x,-cant.y,cant.y,cant.x)*s;
         float f=rot.w-s.y*rot.z;
         d=vec3(f*rot.x+s.x*rot.y,s.y*rot.w+rot.z,-f*rot.y+s.x*rot.x)*200.;
       }
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
+    }
+    if(M==66){
+      // Project a shaft behind the broken lip. The inset walls shift under
+      // the raider's feet. No reflection pass or change of depth buffer.
+      vec2 uv=N.xy;
+      vec3 ray=P-eye;
+      vec2 dir=ray.xz/max(.0001,length(ray.xz));
+      float r=length(uv);
+      float offset=dot(uv,dir);
+      float into=sqrt(max(.00001,1.-r*r+offset*offset))-offset;
+      vec2 wall=uv+dir*into;
+      float down=min(5.,into*abs(ray.y)/max(length(ray.xz),.001));
+      vec3 col=vec3(.007,.005,.016);
+      float stratum=noise(vec2((wall.x+wall.y)*3.,down*14.));
+      float chalk=noise(wall*35.+down*15.);
+      float tone=exp(-4.6*down)*(.236+.46*stratum+.32*chalk);
+      col+=vec3(.238,.181,.21)*tone*(.68+.6*smoothstep(.814,.933,r));
+      // The black throat closes like a zip. Light follows only the lip
+      // while the edges approach. The mark below is part of the floor.
+      if(N.z>0.){
+        float seal=N.z;
+        float zip=abs(length(uv*vec2(1.,1./(1.-.69*seal)))-.819-(chalk-.5)*.077);
+        float catchLight=4.*seal*(1.-seal);
+        col+=vec3(.553,.914,.28)*catchLight*(.36+chalk)*exp(-zip*20.);
+      }
+      color=vec4(mix(col,dye,smoke),1.);
+      return;
     }
     if(M==53){
       // A vortex beneath the surface. A logarithmic depth coordinate
@@ -194,18 +239,144 @@ in vec3 P,inkRGB,N;
       color=vec4(mix(lodgeCRT(Fibre.xy),dye,smoke),1.);
       return;
     }
+    if(M==69) {
+      // Depth-tested soot, ground dust and condensing steam.
+      vec2 p=N.xy*1.877+Fibre.xy;
+      float density=noise(p)*.691+noise(p*3.34)*.309;
+      float edge=1.-dot(N.xy,N.xy)+.876*(density-.658);
+      float alpha=smoothstep(.018,.92,edge)*N.z;
+      color=vec4(C*(.717+.458*density),alpha*(1.-smoke));
+      return;
+    }
+    if(M==61 || M==62 || M==63) {
+      // Existing additive batch. Signed distance across a ribbon, the
+      // square around a mote, or the body of an eddy in the hot plume.
+      // Neither the strength nor the colour depends on the camera angle.
+      float fade=clamp(N.z,0.,1.)*(1.-smoke);
+      float range2=dot(P-eye,P-eye);
+      fade*=1.-smoothstep(841.,2304.,range2);
+      float gain=0.;
+      vec3 hue=C;
+      if(M==61) {
+        vec2 k=vec2(N.x*3.16+Fibre.x,Fibre.y);
+        float p=noise(k),grain=noise(k*4.17+N.y*2.75);
+        float bend=(.74*p+.26*grain-.5)*Fibre.z;
+        float r=abs(N.y+bend);
+        float wash=max(0.,1.-r);
+        float core=1.-smoothstep(.012,.153,r);
+        gain=(.64*wash*wash+.71*core)*(.58+.51*grain+.32*p);
+        hue=mix(C,sqrt(max(C,vec3(0.))),.49*core);
+      } else if(M==62) {
+        float a=1.-dot(N.xy,N.xy);
+        float fleck=1.-abs(N.y)*1.18-.83*abs(N.x);
+        gain=max(0.,a)*.28+smoothstep(.18,.73,fleck);
+        hue=mix(C,sqrt(max(C,vec3(0.))),smoothstep(.36,.89,fleck));
+      } else {
+        vec2 p=N.xy*2.32+Fibre.xy;
+        float wisps=noise(p)+.49*noise(p*3.94)+.26*noise(p*8.12);
+        float shape=1.-dot(N.xy,N.xy);
+        gain=max(0.,shape)*smoothstep(.42,1.294,wisps+.081*shape);
+        hue+=vec3(.281,.145,.085)*smoothstep(1.,1.74,wisps);
+      }
+      color=vec4(hue,min(.98,gain*fade));
+      return;
+    }
+    if(M==65){
+      // Dappled orchid pigments and translucent-looking raised veins.
+      // Both vary with the folds of the individual petals.
+      vec2 uv=Fibre.xy;
+      float x=abs(uv.x),h=uv.y;
+      float blot=noise(uv*vec2(5.8,13.2)+Fibre.z*4.);
+      float fleck=noise(uv*vec2(22.,61.)+Fibre.z);
+      float vein=abs(fract(x*2.12-h*6.7+.118*blot)-.5);
+      float spot=smoothstep(.674,.821,blot+.072*fleck);
+      float border=smoothstep(.79,.96,x+.123*(fleck-.5));
+      C*=.911+.236*fleck-.67*spot-.211*(1.-smoothstep(.01,.078,vein));
+      C=mix(C,vec3(.99,.671,.372),.68*border);
+      pigmentPos=vec3(uv*.64,Fibre.z);
+    }
+    bool radiant=M==1 || M==70;
+    if(M==70) {
+      // Thin incandescent seams break through a cooled layer of slag.
+      // A fibril moves with the grate. Heat travels up through it.
+      vec2 p=Fibre.xy*vec2(14.7,17.);
+      float crust=noise(p)+.312*noise(p*3.475);
+      float flame=noise(p*.835-vec2(.043,2.41)*time);
+      float seam=1.-smoothstep(.019,.123,abs(crust-.659));
+      float light=seam*(.379+.621*flame);
+      float bed=1.-smoothstep(.052,.247,dot(Fibre.xy,Fibre.xy));
+      C*=.527+.73*flame+.424*bed;
+      C+=Fibre.z*light*mix(vec3(1.,.097,.322),vec3(1.27,.549,.135),smoothstep(.31,.794,flame));
+      C*=.691+.309*smoothstep(.23,.49,crust);
+    }
+    if(M==67) {
+      // Fired enamel and verdigris, sampled at the bind pose. A narrow
+      // stain along the flecks of ash breaks up the broad bone plates.
+      vec2 uv=Fibre.xy+Fibre.z*vec2(.537,.756);
+      float fleck=noise(uv*66.);
+      float soot=noise(uv*12.+fleck*.19);
+      float cracks=1.-smoothstep(.009,.04+fwidth(soot)*.32,abs(soot-.394));
+      float oxide=smoothstep(.677,.796,soot*.43+fleck*.57);
+      C*=.927+.183*fleck-.316*cracks*smoothstep(.21,.71,fleck);
+      C=mix(C,C*vec3(.522,.301,.289),oxide);
+    }
+    if(M==68) {
+      // Cut muscle bundles run from insertion to insertion. The bone
+      // frame transports the grain even when the elbow bends back.
+      vec2 uv=vec2(Fibre.x+.697*Fibre.z,Fibre.y);
+      float scar=noise(uv*18.);
+      float strand=noise(uv*vec2(116.,8.)+vec2(1.76*scar,.38));
+      float slit=smoothstep(.627,.819,strand);
+      C*=.713+.368*scar+.261*(1.-strand)-.541*slit;
+      C+=vec3(.19,.071,.043)*smoothstep(.714,.904,1.-strand)*scar;
+    }
+    if(M==64){
+      // Cast bronze. Mottled green carbonate clings to the fluting and
+      // recedes across the polished rim. Rest coordinates follow the bell.
+      vec2 uv=Fibre.xz+Fibre.y*vec2(.614,1.527);
+      float stain=noise(uv*8.2)*.68+noise(uv*31.)*.32;
+      float pits=noise(uv*132.);
+      float copper=smoothstep(.47,.69,stain+.09*pits);
+      float crust=(1.-smoothstep(.16,.37,stain))*.51;
+      C=mix(C,vec3(.216,.412,.364),copper*.87);
+      C=mix(C,vec3(.117,.034,.043),crust);
+      C*=.82+.34*pits;
+    }
+    if(M==60){
+      // Local radiating venation and scales. The texture moves with the
+      // wing even at stroke reversal. Use the same two samplers on Eco.
+      vec2 wing=Fibre.xy;
+      vec2 q=wing*vec2(2.51,1.);
+      float fleck=noise(q*83.),rag=noise(q*27.);
+      float along=wing.x+Fibre.z*.113*wing.y-.071*wing.y*wing.y;
+      float edge=along+.028*(rag-.5)+.012*(fleck-.5);
+      float dust=step(.735,edge)*step(.53,fract((edge-.674)*8.67));
+      float margin=smoothstep(.669,.713,edge);
+      float hem=1.-smoothstep(-.736,-.55,wing.y+.147*rag);
+      float scour=rag*.31+fleck*.16;
+      vec3 gold=vec3(.986,.718,.548)*(.56+scour);
+      vec3 membrane=mix(vec3(.093,.047,.143),vec3(.326,.167,.393),
+                            smoothstep(.13,.485,wing.x))*(.74+scour*1.42);
+      membrane=mix(membrane,gold,hem*.81);
+      membrane=mix(membrane,mix(vec3(.067,.041,.107),gold,dust),margin);
+      float strand=abs(fract((wing.y+1.4)/(wing.x+.44)*5.+.034*rag)-.5);
+      float vein=(1.-smoothstep(.019,.062,strand))*(1.-smoothstep(.55,.93,wing.x));
+      C=mix(C,membrane,.884)*(1.-.6*vein);
+      C+=vec3(.19,.106,.096)*step(.718,fleck)*step(.46,rag);
+      pigmentPos=vec3(q,Fibre.z);
+    }
     vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
     if(mode==4){
       vec4 mask=fibres(pigmentPos,1.04);
       float enamel=smoothstep(1.39,1.64,pigmentPos.y)*.55+.159;
-      if(M==14)enamel=.87;
+      if(M==14 || M==68)enamel=.87;
       vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
       if(M==13||printedCase){
         col=engraving(col,pigmentPos,n,mask);
         col-=.56*max(col-.84,vec3(0.));
       }
-      if(M==1) col=C*1.22;
-      color=vec4(col,pigmentID(C,n,M==1));
+      if(radiant) col=C*1.22;
+      color=vec4(col,pigmentID(C,n,radiant));
       return;
     }
     vec2 uv=gl_FragCoord.xy/res*2.-1.;
@@ -221,6 +392,7 @@ in vec3 P,inkRGB,N;
     vec3 col;
     float plate=1.;
     if(mode==1){
+      xy+=mat2(cant.x,-cant.y,cant.y,cant.x)*xy;
       float f=rot.w-xy.y*rot.z;
       vec3 ray=normalize(vec3(f*rot.x+xy.x*rot.y,xy.y*rot.w+rot.z,-f*rot.y+xy.x*rot.x));
       vec2 a=ray.xz/(max(0.,ray.y)+.12)*3.+vec2(time*.065,0.);
@@ -242,8 +414,8 @@ in vec3 P,inkRGB,N;
       // Roll highlights into ivory so pale enamel keeps its printed texture.
       col-=.59*max(vec3(0.),col-.694);
       col+=flare*amber*.42;
-      if(M==1)col=C*(1.-.35*blackout);
-      plate=pigmentID(C,n,M==1);
+      if(radiant)col=C*(1.-.35*blackout);
+      plate=pigmentID(C,n,radiant);
     }else if(M==7){
       // Every mist sprite is additive. Return before any of the opaque
       // surface lighting, bristle lookups or local light volume tests.
@@ -255,6 +427,21 @@ in vec3 P,inkRGB,N;
     }else if(M==15){
       float cover=max(0.,1.-dot(N.xy,N.xy));
       color=vec4(.012,.009,.027,cover*cover*N.z*(1.-smoke));
+      return;
+    }else if(M==17){
+      // An impact is clipped to the surface on which it was heard.
+      float r=length(N.xy);
+      float side=texture(basins,P.xz/192.+.5).r-rainfall.x;
+      float water=Fibre.y;
+      if(water>0.){
+        vec4 lane=texture(shade,P.xz/192.+.5);
+        water=step(30.,P.x)*step(0.,P.z)*(1.-step(.5,max(lane.g,lane.a)));
+      }
+      float contact=max(water,smoothstep(-.013,.032,side));
+      float wave=r-Fibre.x+.024*(noise(P.xz*12.)-.5);
+      float crest=1.-smoothstep(.0,.046,abs(wave));
+      crest+=.51*(1.-smoothstep(.0,.041,abs(wave+.125)));
+      color=vec4(C*(1.-.88*blackout+.22*torch),crest*N.z*contact*(1.-smoke));
       return;
     }else if(M==16){
       // Wet membrane on a terrain-conforming patch. Thin cream foam marks
@@ -291,7 +478,7 @@ in vec3 P,inkRGB,N;
         vec3 local=dot(pigmentPos,pigmentPos)>0.?pigmentPos:P;
         marks=fibres(local,1.04);
         base*=1.+.26*(marks.x-.5)+.14*(marks.y-.5);
-        plate=mix(pigmentID(C,n,M==1),1.,smoothstep(14.,36.,l));
+        plate=mix(pigmentID(C,n,radiant),1.,smoothstep(14.,36.,l));
       } else if(l<46.){
         vec2 brushUV=vec2(coord.x+.157*coord.y,coord.y-.23*coord.x);
         marks=texture(bristles,brushUV*(groundSurface?.225:.334));
@@ -409,7 +596,7 @@ in vec3 P,inkRGB,N;
         float side=dot(n,vec3(rot.y,0.,rot.x));
         vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);
         float enamel=.13+.49*smoothstep(1.36,1.62,pigmentPos.y);
-        if(M==14)enamel=.87;
+        if(M==14 || M==68)enamel=.87;
         col=painted(C,n,-ray,key,side,marks,enamel,.982+flash*.79);
         if(M==14) {
           // A thin warm edge at grazing angles on exposed membranes.
@@ -419,19 +606,61 @@ in vec3 P,inkRGB,N;
         if(M==13||printedCase)col=engraving(col,P,n,marks);
         col*=.78+.22*smoothstep(.04,.84,printedCase ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
       }else col=base*(1.+dark+flash*.82);
-      float wet=smoothstep(.35,.63,coarse+grit*.19);
-      float ripple=0.;
+      float wet=0.,ripple=0.;
       if(groundSurface){
+        wet=smoothstep(.35,.63,coarse+grit*.19);
         ripple=noise(vec2(P.x*3.,P.z*16.+time*2.));
-        if(M==6)wet=1.;
+        float grazing=1.-abs(ray.y);
         if(M==11){
           vec2 tile=abs(fract(P.xz*.94)-.5);
           col*=.82+.18*smoothstep(.01,.024,.50-max(tile.x,tile.y));
           wet=.56+.44*wet;
+          col=mix(col,fog*(.38+ripple*.23),wet*.62*sq(grazing)*grazing);
+        }else{
+          // A shared R8 height field makes the edge of the ink coincide
+          // with where boots splash. Paved lanes can cross the floodplain.
+          float fill=texture(basins,P.xz/192.+.5).r-rainfall.x;
+          if(M==6&&max(surface.g,surface.a)<.5)fill=.37;
+          float line=fill+.041*(grit-.5)+.028*(detail-.5);
+          float pool=smoothstep(-.023,.021,line);
+          float damp=smoothstep(-.20,.0,fill);
+          float rim=(1.-smoothstep(.0,.037,abs(line-.023)))*smoothstep(.28,.74,grit);
+          float ring=0.;
+          if(rainfall.y>0.&&l<13.&&pool>0.)
+            ring=rainRings(P.xz)*(1.-smoothstep(5.,13.,l))*pool;
+          ripple+=ring*.51;
+          wet=mix(.09+.38*wet+.19*damp,1.06,pool);
+          // Saturate the soil first. Shift towards cool reflected sky at
+          // oblique angles, keeping the painted ground visible under it.
+          col*=1.-.18*damp-.24*pool;
+          vec3 sky=vec3(.214,.424,.652)+vec3(.157,-.014,.198)*coarse;
+          float fresnel=.21+.61*sq(grazing);
+          col=mix(col,sky*(.75+.31*ripple+flash),pool*fresnel);
+          col+=fog*(.34+.16*ripple)*wet*sq(grazing)*.44;
+          col+=vec3(.31,.68,.84)*(.23*rim+.66*ring);
+          col*=surface.r;
         }
-        col=mix(col,fog*(.38+ripple*.23),wet*.62*pow(1.-abs(ray.y),3.));
+        // A shallow, scalloped compression in the material itself. Keep
+        // the original tile pattern, road paint, dirt and puddle response.
+        if(floorScar.w>0. && l<32.){
+          vec3 gap=P-floorScar.xyz;
+          if(abs(gap.y)<.16 && dot(gap.xz,gap.xz)<.155){
+            vec2 rel=gap.xz/float(max(.001,floorScar.w));
+            rel.y*=1.17;
+            float radius=length(rel);
+            float rad=radius+(grit-.47)*.23+(detail-.5)*.12;
+            float cup=1.-smoothstep(.39,.907,rad);
+            float crease=1.-smoothstep(.019,.151,abs(rad-.672));
+            float lip=1.-smoothstep(.024,.185,abs(rad-.858));
+            vec2 axis=rel/max(.02,radius);
+            float slope=dot(axis,vec2(.31,-.95));
+            float falloff=1.-smoothstep(17.,32.,l);
+            col*=1.+falloff*(-.264*cup-.336*crease+.179*lip+
+                       slope*(.27*crease-.247*lip));
+            n=normalize(n+vec3(axis.x,.0,axis.y)*falloff*(.44*lip-.735*crease));
+          }
+        }
       }
-      if(M==2||M==6)col*=surface.r;
       if(M==3)col*=.6+.4*smoothstep(0.,1.7,P.y);
       col*=1.-.935*blackout*(1.-flash);
       vec3 scatter=vec3(0.);
@@ -462,14 +691,14 @@ in vec3 P,inkRGB,N;
           col+=tint*gain*wash*weight*1.2;
         }
         if(groundSurface){
-          vec3 reflectDir=reflect(ray,vec3(0,1,0));
-          float shine=max(0.,dot(reflectDir,normalize(b)));
+          float shine=sat(dot(ray*vec3(1.,-1.,1.),toward));
+          float fourth=sq(sq(shine));
           // Broken streaks under street lamps. Evaluate on the actual floor, using
           // lateral distance to the eye-light axis and the local wetness mask.
           float side=abs(a.x*ray.z-a.z*ray.x+(ripple-.5)*.94);
           float streak=1./(1.+side*side*5.1);
-          float glaze=pow(shine,24.)*(.29+grit);
-          col+=tint*gain*wet*(glaze+streak*pow(shine,5.)*(.57+1.54*ripple))*76./(76.+r2);
+          float glaze=sq(sq(fourth)*fourth)*(.29+grit);
+          col+=tint*gain*wet*(glaze+streak*fourth*shine*(.57+1.54*ripple))*76./(76.+r2);
         }
         // Soft, finite light volume. Clip the chord at visible geometry.
         float along=dot(ray,a);
@@ -506,6 +735,9 @@ in vec3 P,inkRGB,N;
       if(torch>0.){
         float falloff=276./(276.+l*l);
         vec3 lightPigment=actor?(base*1.26+.166)*(1.-.46*marks.z):base*1.52+.32;
+        // A torch at arm's length still needs to show the bag's seams
+        // and painted straps, even when the beam hits it square on.
+        if(printedCase||M==13)lightPigment*=mix(.316,1.,smoothstep(1.85,4.67,l));
         col+=vec3(1.,.908,.745)*(cone*.70+core*.62)*falloff*lightPigment*(lambert*.64+.36);
         scatter+=vec3(.13,.135,.12)*cone*(1.-falloff);
       }
@@ -516,7 +748,7 @@ in vec3 P,inkRGB,N;
         float diffuse=max(0.,dot(n,toScreen)*inversesqrt(max(.001,r2)));
         col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
       }
-      if(M==1)col=C;
+      if(radiant)col=C;
       if(M==59)col+=base*(.48+.41*blackout);
       if(M==19 || M==51){
         float wet=smoothstep(.15,.82,C.r);
@@ -565,9 +797,21 @@ in vec3 P,inkRGB,N;
       vec3 horizon=mix(skyline,vec3(.208,.203,.317),insideRoom*(1.-smoothstep(12.,31.,l)));
       fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
       float visible=exp(-max(0.,l-2.)*density);
-      if(actor)col-=.53*max(vec3(0.),col-.705);
+      if(printedCase||M==13){
+        vec3 shoulder=max(col-.496,vec3(0.));
+        col=col-shoulder+shoulder/(1.+2.37*shoulder);
+      }else if(actor)col-=.53*max(vec3(0.),col-.705);
       col=mix(fog,col,visible)+scatter*(visible*.75+.25)*(actor?.75:1.);
-      if(M==1)col+=C*visible*.29;
+      if(radiant)col+=C*visible*.29;
+      // Only baked strips, signs and room fittings lose mains power.
+      // A flare, a Moth's bulb and luminous blood are separate sources.
+      if(coordScale<.01 && blackoutField.w>0.){
+        vec2 delta=P.xz-blackoutField.xy;
+        float radius2=dot(delta,delta);
+        float field=1.-smoothstep(blackoutField.z*.83,blackoutField.z,radius2);
+        float lost=radiant || M==59 ? .934 : .35;
+        col*=1.-field*blackoutField.w*lost;
+      }
     }
     if(smoke>0.){
       col=mix(col,dye,smoke);

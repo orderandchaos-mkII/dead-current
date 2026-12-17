@@ -29,6 +29,53 @@ float floorHeight(Vec p,WorldState bits) {
     return elevation(p,bits);
 }
 }
+void FindArt::Tailoring::measure(Pool type,const vector<Vertex> &mesh) {
+    const bool field=type==Pool::Field,casework=type==Pool::Suitcase;
+    if(!field && !casework && type!=Pool::Duffel)return;
+    // Intersect the mesh with a plane at the back seam, then sample the
+    // outer contour. The lining, feet and handle stay clear of this cut.
+    const V3 origin=field?V3{0,.15f,-.081f}:V3{0,casework?.053f:.048f,0};
+    const auto axis=[&](V3 p){return field?p.z-origin.z:p.y-origin.y;};
+    constexpr int count=16;
+    array<float,count> far{};
+    array<V3,count> ray{};
+    for(int i=0;i<count;i++) {
+        float phi=2*pi*i/count;
+        ray[i]=field?V3{std::cos(phi),std::sin(phi),0}:V3{std::cos(phi),0,std::sin(phi)};
+    }
+    lid.assign(mesh.size()/3,0);
+    for(size_t j=0;j<mesh.size();j+=3) {
+        V3 tri[]{mesh[j].p,mesh[j+1].p,mesh[j+2].p};
+        // The rear hinges are authored in tools/containers/forms.py.
+        // Keep the feet, latch and front pockets fixed under the flap.
+        auto lo=std::min({tri[0].y,tri[1].y,tri[2].y});
+        auto hi=std::max({tri[0].y,tri[1].y,tri[2].y});
+        auto depth=std::max({tri[0].z,tri[1].z,tri[2].z});
+        if(field)lid[j/3]=lo>.2853f || (lo>.1794f && depth>.077f && depth<.14f);
+        if(casework)lid[j/3]=lo>.1602f && depth<.245f && (hi>.166f || lo<.161f);
+        V3 row[2];
+        int n=0;
+        for(int k=0;k<3;k++) {
+            V3 a=tri[k],b=tri[(k+1)%3];
+            float fa=axis(a),fb=axis(b);
+            if((fa>0)!=(fb>0))row[n++]=a+(b-a)*(fa/(fa-fb))-origin;
+        }
+        if(n!=2)continue;
+        for(int k=0;k<count;k++) {
+            auto d=ray[k];
+            auto cross=[&](V3 p){return field?d.x*p.y-d.y*p.x:d.x*p.z-d.z*p.x;};
+            float a=cross(row[0]),b=cross(row[1]);
+            if((a>0)==(b>0))continue;
+            V3 p=row[0]+(row[1]-row[0])*(a/(a-b));
+            far[k]=std::max(far[k],d.x*p.x+d.y*p.y+d.z*p.z);
+        }
+    }
+    rim.clear();
+    for(int i=0;i<count;i++) {
+        if(far[i]<.01f){rim.clear();break;}
+        rim.push_back(origin+ray[i]*far[i]);
+    }
+}
 void FindArt::read(const string &path,bool comparisons) {
     File f{gzopen(path.c_str(),"rb")};
     char magic[4];
@@ -80,6 +127,7 @@ void FindArt::read(const string &path,bool comparisons) {
                 }
             }
             if (!contact) assetError("Floating loot mesh");
+            if(id>surfaceItems)model.seams[lod].measure(Pool(id-surfaceItems),mesh);
         }
     }
     for (int id=0;id<findCount;++id) {
@@ -103,6 +151,147 @@ void FindArt::place(vector<Vertex> &out,int id,bool searched,bool far,V3 base,in
     for (const auto &v:mesh)
         out.push_back({rotate(v.p)+base,v.c,rotate(v.n),v.material,v.paint});
 }
+namespace {
+constexpr int span=48; // 4 m cells across the playable 192 m square
+int cell(int coordinate) {return clamp((coordinate+96*256)/(4*256),0,span-1);}
+template<class Callback> void cells(int x1,int z1,int x2,int z2,Callback visit) {
+    for(int x=cell(x1);x<=cell(x2);x++)for(int z=cell(z1);z<=cell(z2);z++)
+        visit(z*span+x);
+}
+}
+// Keep the positions of near, opaque scenery. Packing just nine shorts
+// per triangle is cheaper than retaining the entire district buffer or
+// synchronously reading a screen pixel. Windblown grass is not a wall.
+void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
+    cover.clear();
+    cover.resize(span*span);
+    for(int pass=0;pass<2;pass++) {
+        for(const auto &b:batches) {
+            // Level 3 contains the permanent road courses and kerbs.
+            // Exclude only the distant detail substitute, not the road.
+            if(b.level==2)continue;
+            if(!(b.start>=0 && b.count>=0 && b.start+b.count<=vertices.size()/16))
+                assetError("Invalid district surface range");
+            const size_t end=size_t(b.start+b.count)*16;
+            for(size_t j=size_t(b.start)*16;j+48<=end;j+=48) {
+                int material=vertices[j+12];
+                if(material==4 || material==2 || material==6)continue; // blades or the exact terrain planes
+                CoverTriangle t;
+                for(int k=0;k<3;k++)std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
+                auto bound=[&](int k) {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
+                auto high=[&](int k) {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
+                if(bound(1)>10*256 || high(0)<-96*256 || high(2)<-96*256 ||
+                   bound(0)>96*256 || bound(2)>96*256)continue;
+                cells(bound(0),bound(2),high(0),high(2),[&](int k){
+                    if(!pass)cover[k].count++;
+                    else coverData[cover[k].begin+cover[k].count++]=t;
+                });
+            }
+        }
+        if(!pass) {
+            size_t n=0;
+            for(auto &c:cover){c.begin=n;n+=c.count;c.count=0;}
+            coverData.resize(n);
+        }
+    }
+    ruptures.clear();
+    waterCut={};unplaced={};
+    if (area<0) return;
+    const auto &sites=world({0,uint8_t(area)}).sites;
+    for(int i=0;i<int(sites.size());++i) if(sites[i].luggage()) {
+        ruptures.push_back({i,{}});
+        auto &surface=ruptures.back().floor;
+        surface.survey(*this,sites[i],area,3.875f);
+        surface.prepare(.625f);
+    }
+}
+void Renderer::blockOccluded() {
+    if(lootFocus.index<0 || cover.empty())return;
+    auto ray=lootFocus;
+    // The cache lids are themselves part of the solid geometry. Allow
+    // the same surface to tie its own hit to submillimetre accuracy.
+    ray.depth-=.0008f;
+    V3 a=ray.eye,b=a+ray.line*ray.depth;
+    if(a.x>b.x)std::swap(a.x,b.x);
+    if(a.z>b.z)std::swap(a.z,b.z);
+    const int minY=int(256*std::min(a.y,b.y))-1,maxY=int(256*std::max(a.y,b.y))+1;
+    cells(int(a.x*256)-1,int(a.z*256)-1,int(b.x*256)+1,int(b.z*256)+1,[&](int k){
+        if(lootFocus.index<0)return;
+        const auto &bucket=cover[k];
+        for(unsigned i=bucket.begin;i<bucket.begin+bucket.count;i++) {
+            const auto &p=coverData[i].p;
+            if((p[1]<minY && p[4]<minY && p[7]<minY) ||
+               (p[1]>maxY && p[4]>maxY && p[7]>maxY))continue;
+            auto at=[&](int n){return V3{p[n]/256.f,p[n+1]/256.f,p[n+2]/256.f};};
+            if(ray.hit(at(0),at(3),at(6))) {
+                lootFocus.index=lootFocus.piece=-1;
+                break;
+            }
+        }
+    });
+}
+void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
+    const auto &sites=districts[area].sites;
+    lids.clear();
+    lids.resize(sites.size());
+    for(size_t i=0;i<sites.size();++i) {
+        const auto &s=sites[i];
+        if(!s.hidden())continue;
+        if(s.first<0 || s.vertices<=0 || s.vertices%3 || size_t(s.first+s.vertices)>vertices.size()/16)
+            assetError("Invalid cache surface");
+        auto &out=lids[i];
+        out.reserve(s.vertices);
+        for(int j=0;j<s.vertices;j++) {
+            int16_t v[3];
+            std::memcpy(v,vertices.data()+16*(s.first+j),sizeof(v));
+            out.push_back({v[0]/256.f,v[1]/256.f,v[2]/256.f});
+        }
+    }
+}
+void Renderer::LootFocus::begin(const Game &g,V3 from,V3 aim) {
+    eye=from; line=aim;
+    depth=5.f; index=piece=-1;
+    round=g.round; district=g.bits.district;
+}
+// Double sided, like the renderer. Use the triangles about to be submitted
+// instead of reading the depth buffer or inflating small loot into a cone.
+bool Renderer::LootFocus::hit(V3 a,V3 b,V3 c) {
+    auto dot=[](V3 p,V3 q){return p.x*q.x+p.y*q.y+p.z*q.z;};
+    V3 e=b-a,f=c-a,w=V3::cross(line,f);
+    float det=dot(e,w);
+    if(std::abs(det)<1.e-10f)return false;
+    V3 d=eye-a;
+    float u=dot(d,w)/det;
+    if(u<0 || u>1)return false;
+    V3 h=V3::cross(d,e);
+    float v=dot(line,h)/det;
+    if(v<0 || u+v>1)return false;
+    float t=dot(f,h)/det;
+    if(t<.035f || t>=depth)return false;
+    depth=t;
+    return true;
+}
+void Renderer::LootFocus::test(int box,const vector<Vertex> &mesh,size_t first,const Luggage *bags) {
+    for(size_t i=first;i+2<mesh.size();i+=3) {
+        if(!hit(mesh[i].p,mesh[i+1].p,mesh[i+2].p))continue;
+        index=box;
+        piece=-1;
+        if(bags)for(int j=0;j<int(bags->size());++j) {
+            auto [a,b]=(*bags)[j];
+            if(i-first>=a && i-first<b)piece=j;
+        }
+    }
+}
+void Renderer::LootFocus::test(int box,const vector<V3> &lid) {
+    for(size_t i=0;i+2<lid.size();i+=3)
+        if(hit(lid[i],lid[i+1],lid[i+2])){index=box;piece=-1;}
+}
+int Renderer::LootFocus::target(const Game &g) const {
+    if(round!=g.round || district!=g.bits.district || index<0 || index>=int(g.loot.size()))return -1;
+    if(piece>=0 && piece<carriedBags && g.luggageBody(index)==index)
+        return index-carriedBags+piece;
+    return index;
+}
 void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
     const auto &sites=world(g.bits).sites;
     const Vec axis=front(v.yaw);
@@ -112,7 +301,12 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
     for (int i=0;i<int(g.loot.size());++i) {
         const auto &box=g.loot[i];
         const Site *s=i<int(sites.size()) ? &sites[i] : nullptr;
-        if (s && s->hidden()) continue;
+        if (g.bags.claimed(i) || box.parcel()) continue;
+        if(s && s->hidden()) {
+            if(lootFocus.depth>0 && dist(q,box.pos)<2.3f && i<int(lids.size()))
+                lootFocus.test(i,lids[i]);
+            continue;
+        }
         const bool loose=s && s->loose();
         Vec at=loose ? s->display() : box.pos;
         const auto d=at-q;
@@ -125,8 +319,11 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
         }
         if (loose) {
             auto find=box.find();
-            if (find.units && find.item<surfaceItems)
+            if (find.units && find.item<surfaceItems) {
+                const size_t start=data.size();
                 finds.place(data,find.item,false,distance>3.7f*range,{at.x,s->sy,at.z},s->axis);
+                if(lootFocus.depth>0 && distance<3.f)lootFocus.test(i,data,start);
+            }
             continue;
         }
         const auto kind=s ? s->pool : box.type==1 ? Pool::Body : Pool::Field;
@@ -147,6 +344,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
                 p.y+=floorHeight({p.x,p.z},g.bits)-y;
             }
         }
+        if(lootFocus.depth>0 && distance<4.5f)lootFocus.test(i,data,start);
     }
 }
 } // namespace dc

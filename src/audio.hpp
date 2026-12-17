@@ -6,6 +6,9 @@
 #include <SDL3/SDL.h>
 #include <opus.h>
 namespace dc {
+const vector<float> &visitorClip(Visitor kind,Call cue,bool alternate=false);
+vector<float> bagEntrance();
+vector<float> porterFoley(bool slam);
 struct Path {
     float pan, gain, cutoff, delay;
     Vec apparent{}; // source or audible opening for this path
@@ -48,6 +51,7 @@ struct Mixer {
     static constexpr int firstStep = int(Sound::LastSound) + 1;
     array<vector<float>, firstStep + int(Timber) + 1> bank;
     vector<float> phoneRing, coatDrop;
+    array<vector<float>,2> receiverClicks;
     array<vector<uint8_t>,handset::Count> phoneBank;
     array<int,3> listening{{-1,-1,-1}};
     bool readTelephones(const string &path);

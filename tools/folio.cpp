@@ -24,7 +24,8 @@ fs::path source(const fs::path &art, int id, int view) {
     if (view==study) return art / "horrors" / (string(formName[id])+".png");
     if (view == 2)
         return art / "portraits/traders.png";
-    if (id>=preview)
+    if (!view && (id==19 || id==20)) return art / "horrors" / (string(stems[id])+".png");
+    if (id==18 || id>=preview)
         return art / "aftershock" / (view==1 ? "heads" : "figures") / (string(stems[id])+".png");
     auto dir = view == 1 ? "headshots" : id < 3 ? "ink-traders" : id < 18 ? "characters" : "authority";
     return art / dir / (string(stems[id]) + ".png");

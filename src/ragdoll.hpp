@@ -8,13 +8,8 @@ class MotionBank;
 
 // Local presentation only. The authoritative Actor and the loot stay in place.
 struct Ragdoll {
-    struct Point {
-        float x, y, z;
-        Point operator+(Point b) const { return {x + b.x, y + b.y, z + b.z}; }
-        Point operator-(Point b) const { return {x - b.x, y - b.y, z - b.z}; }
-        Point operator*(float n) const { return {x * n, y * n, z * n}; }
-    };
-    static constexpr int count = 17;
+    using Point=V3;
+    static constexpr int count=rig::CountNodes;
     void start(const Actor &a, Vec push, unsigned seed, WorldState bits = {},
                int frame = 0, int actor = -1, const MotionBank *motion = nullptr, FallImpulse impulse = {});
     void advance(float dt, WorldState bits);

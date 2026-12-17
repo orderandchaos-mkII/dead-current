@@ -347,8 +347,8 @@
   paging('turn',studio.turn);
   roster(0);
 
-  const encounters=['live0','live1','live2','live3','choir','undertide'];
-  const plates=['hollow','venin','halo','canker','choir','undertide'];
+  const plates=data.reports.map(row=>row[7]);
+  const encounters=plates.map((slug,i)=>i<4?'live'+i:data.reports[i][8]>=0?'live-'+slug:slug);
   function account(i) {
     const [subject,title,source,first,second,third,hint]=data.reports[i];
     $('#transcript').replaceChildren(node('span',source,'field-label'),node('h3',title),
@@ -365,7 +365,7 @@
     const calls=$('#calls');
     calls.replaceChildren();
     for(const label of ['Presence','Warning']){
-      const key=(subject+'-'+label).toLowerCase();
+      const key=((i===0?'rasp':plates[i])+'-'+label).toLowerCase();
       if (!data.peaks[key]) continue;
       const button=control('',()=>listen(button,key));
       button.setAttribute('aria-label',subject+' '+label.toLowerCase()+' recording');
@@ -406,7 +406,8 @@
   const shots=gallery.concat([
     ['street','Kestrel','A blue-lit street beneath neon signs'],['briefing','Kestrel  /  Deployment','The Relay 09 diptych and Kestrel contracts'],
     ['silt-briefing','Silt Marsh  /  Deployment','Tide Chapel above the Silt Marsh contracts'],
-    ...encounters.slice(0,4).map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build']),
+    ...encounters.map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build'])
+      .filter(([slug])=>!gallery.some(row=>row[0]===slug)),
     ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
   for(const [slug,title,alt] of gallery) {

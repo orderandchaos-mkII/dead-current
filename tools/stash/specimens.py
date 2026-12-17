@@ -147,6 +147,42 @@ def whorl(m):
     return m.done((-.257,-1,.305),.306)
 
 
+def diver_bell(m):
+    # Ship's handbell. Green salt collects under the flared skirt. Loose
+    # strands fall away from the knot around a pale, half-hidden clapper.
+    m.ring('pitch',0,0,1.044,.142,.053)
+    m.ring('brass',0,-.009,1.044,.142,.035)
+    m.arc('aqua',(0,-.018,1.044),.136,.136,.014,.41,1.84)
+    m.lathe([(.302,.46,'pitch'),(.338,.483,'brass'),(.373,.481,'sand'),
+             (.41,.408,'patina'),(.467,.347,'brass'),(.614,.295,'copper'),
+             (.776,.278,'brass'),(.816,.266,'patina'),(.883,.205,'tan'),
+             (.91,.109,'brass'),(.945,.107,'pitch'),(.982,.071,'sand')],n=18)
+    for z,r,c,w in ((.312,.465,'pitch',.019),(.408,.409,'pitch',.011),
+                    (.446,.372,'patina',.015),(.75,.284,'brick',.016),
+                    (.787,.282,'gold',.015)):
+        m.ring(c,0,0,z,r,w,'Z')
+    m.disk('pitch',(0,0,.299),.434,.027)
+    m.disk('patina',(0,0,.267),.14,.188)
+    m.oval('aqua',(0,-.012,.184),(.149,.139,.162),3)
+    m.oval('chalk',(.052,-.136,.156),(.043,.021,.034))
+    m.disk('pitch',(0,-.308,.607),.139,.047,Y,12)
+    m.ring('gold',0,-.333,.607,.125,.012)
+    for i in (-1,0,1):
+        m.box('aqua',(i*.052,-.344,.607),(.018,.018,.153-.051*abs(i)),.004)
+    for i in (-1,1):
+        for j in range(3):
+            m.pin(.19*i,-.252,.534+j*.064,.014,'linen' if j==2 else 'brass')
+    for j in range(5):
+        x=(j-2)*.051
+        m.brush('charcoal' if j%2 else 'pitch',[(x*.37,-.09,.32),
+            (x,-.135,.234),(x+.041,-.143,.138),(x*1.52,-.167,.018),
+            (x*1.64-.067,-.172,-.067+.023*j),(x*1.72-.043,-.22,-.142+.016*j)],.016)
+    m.ring('blood',0,0,.224,.152,.031,'Z')
+    m.ring('pink',0,0,.254,.149,.019,'Z')
+    # The eye is below the rim, so the underside and the hair read at 64 px.
+    return m.done((.23,-1,-.39),-.34)
+
+
 def red_reel(m):
     # A cracked seven-spoke bobbin with one loose knot of red oxide tape.
     m.disk('pitch',(0,0,.52),.465,.29,Y,28)
@@ -228,4 +264,4 @@ def slip(key):
 def build(key):
     if key.endswith('Slip'):return slip(key)
     return {'LumenCinder':cinder,'VesperLace':lace,'KiteWisp':wisp,'SplitJaw':jaw,
-            'GallBladder':gall,'HaloEye':iris,'SumpMucus':mucus,'NerveWhorl':whorl,'RedReel':red_reel}[key](Ink(key))
+            'GallBladder':gall,'HaloEye':iris,'SumpMucus':mucus,'NerveWhorl':whorl,'RedReel':red_reel,'DiverBell':diver_bell}[key](Ink(key))

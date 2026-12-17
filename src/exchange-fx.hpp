@@ -1,14 +1,17 @@
 #pragma once
-#include "render.hpp"
+#include "receiver.hpp"
 
 namespace dc {
 // The glass on each receiver follows exactly the same two and three
 // bell patterns as the audio. No position is sent to the HUD.
-inline void exchangeDetails(Renderer &r,const Game &g,Vec camera) {
+inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
     const auto &board=g.switchboard;
     const int area=g.bits.district;
     for(int k=0;k<telephoneCount(g.bits);++k) {
         const auto &phone=exchanges[area][k];
+        float range=dist(camera,phone.pos);
+        if(range<32)
+            Receiver::cradle(area,k,g.bits).display(r,g,board.lines[k],viewer,range<8);
         // Only the wall sets have a line lamp. The rotary receivers use the bell.
         if (k==(area?1:2) || dist(camera,phone.pos)>14)continue;
         const bool active=board.lines[k].connected();
@@ -18,7 +21,7 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera) {
         const int count=k==board.callback ? 3 : 2;
         const bool lit=active || (beat<count*step && beat%step<26);
         const Vec p=phone.pos+phone.facing*.045f;
-        r.box(p.x,phone.height,p.z,.056f,.037f,.056f,lit?(active?mint:orange):rust,lit?1:0);
+        r.box(p.x,phone.height+elevation(p,g.bits),p.z,.056f,.037f,.056f,lit?(active?mint:orange):rust,lit?1:0);
     }
     const Vec pad=Exchange::cage(g.bits);
     if (dist(camera,pad)<38) {

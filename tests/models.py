@@ -40,7 +40,7 @@ class Audit(unittest.TestCase):
             self.assertGreater(counts[1]["triangles"], counts[2]["triangles"])
             for count in counts:
                 self.assertEqual(count["triangles"] * 3, count["indices"])
-        self.assertEqual(models.audit_glb(COURIER), {"vertices": 4789, "indices": 10902, "triangles": 3634})
+        self.assertEqual(models.audit_glb(COURIER), {"vertices": 3643, "indices": 7494, "triangles": 2498})
 
     def test_invalid_native_indices_and_buffers(self):
         length = struct.unpack_from("<I", COURIER, 12)[0]

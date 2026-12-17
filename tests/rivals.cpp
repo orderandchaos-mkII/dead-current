@@ -55,8 +55,9 @@ void transfer(int district, Item item, uint8_t first, uint8_t second) {
     CHECK(g.loot.size() == before + 1);
     const auto &corpse = g.loot.back();
     CHECK(corpse.packs.valid(corpse.bag));
-    CHECK(corpse.packs.lossAt(Pockets::storeKey(item)) == taken);
-    CHECK(corpse.packs.lossAt(Pockets::storeKey(Shell, item == Shell ? 1 : 0)) == 46);
+    const auto pack=corpse.packs.get(Pockets::storeKey(Hauler));
+    CHECK(pack && pack->cells[0]==item && pack->loss[0]==taken);
+    CHECK(corpse.packs.lossAt(Pockets::storeKey(Shell))==46);
 }
 
 void protectedDrops(int district) {

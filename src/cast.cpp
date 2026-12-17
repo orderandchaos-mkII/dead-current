@@ -35,6 +35,15 @@ const Reading *Library::select(int role,Cue cue,unsigned sequence,int beat) cons
     for (auto i:list) if (entries[i].beat==beat && !wanted--) return &entries[i];
     return nullptr;
 }
+// A review can remove the last mouth performance for one role. In
+// that case only the terminal breath may use a procedurally voiced event.
+// A zero key never selects a removed reading, or a different role's clip.
+bool Library::accepts(const Event &e) const {
+    if(e.recording)return matches(e);
+    if(!valid(e) || e.swallowed!=2)return false;
+    auto &pool=byCue[e.take][int(Cue::Terror)];
+    return std::none_of(pool.begin(),pool.end(),[&](auto i){return entries[i].mouth;});
+}
 bool Library::matches(const Event &e) const {
     const auto *entry=find(e.recording);
     return entry && valid(e) && entry->role==e.take && entry->tone==e.tone && (!e.swallowed || entry->mouth);

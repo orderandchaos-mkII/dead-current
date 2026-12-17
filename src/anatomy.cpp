@@ -26,9 +26,9 @@ void Anatomy::read(const string &path) {
         f.bytes(counts,4);
         int n=counts[0], tris=counts[1];
         total+=tris;
-        if (!n || n>2048 || !tris || tris>4096 || total>22000) assetError("Invalid anatomy budget");
-        vector<Corner> points(n);
-        for (auto &v:points) {
+        if (!n || n>maxPoints || !tris || tris>4096 || total>26000) assetError("Invalid anatomy budget");
+        out.points.resize(n);
+        for (auto &v:out.points) {
             int16_t p[3];
             int8_t a[3];
             f.bytes(p,6); f.bytes(a,3);
@@ -36,19 +36,12 @@ void Anatomy::read(const string &path) {
             v.n=V3{float(a[0]),float(a[1]),float(a[2])}*(1.f/127);
             if (std::abs(norm(v.n)-1)>.02f) assetError("Invalid anatomy normal");
         }
-        out.clear();
-        out.reserve(3*tris);
-        for (int j=0;j<tris;++j) {
-            uint16_t index[3];
-            uint8_t material[2];
-            f.bytes(index,6);
-            f.bytes(material,2);
-            for (int k:index) {
-                if (k>=n || material[0]>=12) assetError("Invalid anatomy face");
-                Corner c=points[k];
-                c.color=material[0]; c.shade=material[1];
-                out.push_back(c);
-            }
+        static_assert(sizeof(Face)==8);
+        out.faces.resize(tris);
+        f.bytes(out.faces.data(),tris*sizeof(Face));
+        for (const auto &face:out.faces) {
+            if (face.color>=12 || face.index[0]>=n || face.index[1]>=n || face.index[2]>=n)
+                assetError("Invalid anatomy face");
         }
     }
     char end;
@@ -66,12 +59,20 @@ void Anatomy::fit(vector<Vertex> &out,Part piece,bool close,V3 p,V3 x,V3 y,V3 z,
     // regardless of segment length or the final pose of the ragdoll.
     auto dual=[](V3 e){return e*(1/std::max(1e-8f,norm(e)));};
     const V3 a=dual(x),b=dual(y),c=dual(z);
-    for (const auto &k:pieces[piece][close]) {
-        const auto q=p+x*k.p.x+y*k.p.y+z*k.p.z;
-        const auto n=Sculpt::unit(a*k.n.x+b*k.n.y+c*k.n.z);
-        const auto col=palette[k.color]*(k.shade/180.f);
-        const bool wet=k.color==2 || k.color==3 || k.color==7;
-        out.push_back({q,col,n,wet?14.f:0.f,k.p});
+    const Mesh &mesh=pieces[piece][close];
+    // Transform each shared point once. Only the final triangle stream
+    // needs duplicate corners for the face colours and skinning regions.
+    Point posed[maxPoints];
+    for(size_t i=0;i<mesh.points.size();++i) {
+        const auto &k=mesh.points[i];
+        posed[i].p=p+x*k.p.x+y*k.p.y+z*k.p.z;
+        posed[i].n=Sculpt::unit(a*k.n.x+b*k.n.y+c*k.n.z);
+    }
+    for(const auto &face:mesh.faces) {
+        const auto col=palette[face.color]*(face.shade/180.f);
+        const bool wet=face.color==2 || face.color==3 || face.color==7;
+        for(auto k:face.index)
+            out.push_back({posed[k].p,col,posed[k].n,wet?14.f:0.f,mesh.points[k].p});
     }
 }
 void Anatomy::limb(vector<Vertex> &out,Part piece,bool close,V3 a,V3 b,V3 pole,float w,float d,Color hide) const {

@@ -311,7 +311,7 @@
     if (!r.width || !r.height) return;
     const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
     const look=page!==1 || locked() || pendingHint;
-    api.dcPointer(u,v,look?e.movementX||0:0,look?e.movementY||0:0,down||up?e.button+1:0,Number(down),mods(e));
+    api.dcPointer(u,v,look?e.movementX||0:0,look?e.movementY||0:0,down||up?e.button+1:0,Number(down),mods(e),e.detail);
     syncPage(down);
   }
   document.addEventListener('mousedown',pointer);

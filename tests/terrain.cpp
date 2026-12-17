@@ -13,6 +13,16 @@ using namespace dc;
 static void surface(WorldState bits) {
     auto h = [bits](float x, float z) { return elevation({x, z}, bits); };
     int sampled = 0, steep = 0, rolling = 0, crests = 0;
+    CHECK(terrain::levelPatch({0,0},bits,2.5f));
+    int flats=0,slopes=0;
+    for(int x=-100;x<=100;x+=4)for(int z=-100;z<=100;z+=4) {
+        Vec p{float(x),float(z)};
+        if(!terrain::levelPatch(p,bits,2.5f)){++slopes;continue;}
+        ++flats;
+        for(float dx:{-2.5f,-1.f,0.f,2.5f})for(float dz:{-2.5f,0.f,1.f,2.5f})
+            CHECK(h(x+dx,z+dz)==h(x,z));
+    }
+    CHECK(flats>0 && slopes>0);
     float summit = 0, rim = 0, hollow = 0;
     for (int x = -100; x <= 100; x += 2) {
         for (int z = -100; z <= 100; z += 2) {

@@ -1,9 +1,10 @@
 #pragma once
 #include "stills.hpp"
+#include <filesystem>
 namespace dc {
 // Side-by-side proof with the actual game lighting, UVs and turntable.
 // A common camera and scale per row makes the silhouette comparison fair.
-inline void containerSheets(App &app,const string &folder,int target) {
+inline void containerSheets(App &app,const string &folder,int target,bool distant=false) {
     auto &r=app.scene;
     auto &ui=app.ui;
     constexpr int width=2160,height=1800;
@@ -13,10 +14,14 @@ inline void containerSheets(App &app,const string &folder,int target) {
     r.displayWidth=width;r.displayHeight=height;r.outline=1;
     r.resize(1056,768);
     FindArt alternate;
-    alternate.read(folder+"../containers-local.bin.gz",true);
+    const string studies=folder+"../containers-local.bin.gz";
+    const bool compareLocal=std::filesystem::is_regular_file(studies);
+    if(compareLocal)alternate.read(studies,true);
+    const string suffix=distant?"-distant":"";
+    const string tier=distant?"DISTANT":"NATIVE RENDER";
     auto name=[](int id) {
-        if (id<Count) return string(items[id].name);
-        for (const Site &s:sites) if (id==Count+int(s.pool))return string(s.name);
+        if (id<surfaceItems) return string(items[id].name);
+        for (const Site &s:sites) if (id==surfaceItems+int(s.pool))return string(s.name);
         throw std::runtime_error("Unplaced container "+std::to_string(id));
     };
     auto clear=[&](string title,string detail) {
@@ -36,7 +41,7 @@ inline void containerSheets(App &app,const string &folder,int target) {
         V3 span;
     };
     auto tile=[&](const FindArt &art,int id,bool opened,int x,int y,int w,int h,float tilt,float yaw) {
-        Pane pane{x,y,w,h,art.models[id][opened].detail[0],{}};
+        Pane pane{x,y,w,h,art.models[id][opened].detail[distant],{}};
         float a=std::cos(yaw),b=std::sin(yaw),c=std::cos(tilt),d=std::sin(tilt);
         auto rot=[&](V3 p) {
             float z=b*p.x+a*p.z;
@@ -64,10 +69,10 @@ inline void containerSheets(App &app,const string &folder,int target) {
             r.previewMesh(p.x*.4f,p.y*.4f,p.w*.4f,p.h*.4f);
         }
     };
-    for (int page=0;page<3;++page) {
+    for (int page=compareLocal?0:1;page<3;++page) {
         const bool compare=page==0;
         clear(compare ? "MODEL STUDY" : "CONTAINER INDEX   0"+std::to_string(page),
-              compare?"FAL + BLENDER    /    LOCAL BLENDER":"FRESH    /    SEARCHED      +      NATIVE RENDER");
+              compare?"FAL + BLENDER    /    LOCAL BLENDER":"FRESH    /    SEARCHED      +      "+tier);
         for (int j=0;j<4;j++) {
             string method=compare?(j<2?"FAL     /     ":"LOCAL     /     "):"";
             ui.text(57+(j%2)*508+(j/2)*1044,117,method+(j%2?"SEARCHED":"SEALED"),21,j%2?mint:pale);
@@ -76,7 +81,7 @@ inline void containerSheets(App &app,const string &folder,int target) {
             vector<Pane> panes;
             for (int side=0;side<2;side++) {
                 int kind=compare ? row+1 : (page-1)*10+row*2+side+1;
-                int id=Count+kind;
+                int id=surfaceItems+kind;
                 auto &art=compare && side ? alternate : r.finds;
                 for (int s=0;s<2;s++) {
                     int x=54+1044*side+s*508, y=159+322*row;
@@ -91,18 +96,21 @@ inline void containerSheets(App &app,const string &folder,int target) {
         }
         ui.flush();
         frame.take(0,0,width,height);
-        frame.save(folder+(compare?"container-comparison":"container-index-"+std::to_string(page)));
+        frame.save(folder+(compare?"container-comparison":"container-index-"+std::to_string(page))+suffix);
     }
-    clear("LOOSE FINDS","29 OBJECTS    /    NATIVE RENDER");
+    int count=0;
+    for(int id=0;id<surfaceItems;++id)if(isSurfaceItem(Item(id)))++count;
+    clear("LOOSE FINDS",std::to_string(count)+" OBJECTS    /    "+tier);
+    const int rowHeight=1614/((count+5)/6);
     int n=0;
-    for (int id=0;id<Count;++id) if (isSurfaceItem(Item(id))) {
-        int x=52+n%6*345,y=137+n/6*321;
-        vector<Pane> part{tile(r.finds,id,0,x,y,326,257,.474f,.519f)};
-        ui.text(x+6,y+267,name(id),21,pale);
+    for (int id=0;id<surfaceItems;++id) if (isSurfaceItem(Item(id))) {
+        int x=52+n%6*345,y=137+n/6*rowHeight;
+        vector<Pane> part{tile(r.finds,id,0,x,y,326,rowHeight-58,.474f,.519f)};
+        ui.text(x+6,y+rowHeight-48,name(id),21,pale);
         panels(part);
         ++n;
     }
     frame.take(0,0,width,height);
-    frame.save(folder+"loose-finds");
+    frame.save(folder+"loose-finds"+suffix);
 }
 } // namespace dc

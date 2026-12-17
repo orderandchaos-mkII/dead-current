@@ -68,5 +68,6 @@
   {"id":66,"key":"DrainSlip","name":"Pump log","group":"PAPERS","width":1,"height":1,"slot":-1},
   {"id":67,"key":"DredgeSlip","name":"Pay envelope","group":"PAPERS","width":1,"height":1,"slot":-1},
   {"id":68,"key":"FerrySlip","name":"Ferry ticket","group":"PAPERS","width":1,"height":1,"slot":-1},
-  {"id":69,"key":"RedReel","name":"Red reel","group":"CONTRACTS","width":1,"height":1,"slot":-1}
+  {"id":69,"key":"RedReel","name":"Red reel","group":"CONTRACTS","width":1,"height":1,"slot":-1},
+  {"id":70,"key":"DiverBell","name":"Diver's bell","group":"CONTRACTS","width":1,"height":1,"slot":-1}
 ]

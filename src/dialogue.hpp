@@ -36,6 +36,7 @@ struct Library {
     int count(int role,int tone) const;
     const Reading *select(int role,Cue cue,unsigned sequence,int beat=-1) const;
     bool matches(const Event &event) const;
+    bool accepts(const Event &event) const;
     std::shared_ptr<const vector<float>> decode(uint32_t key) const;
 };
 std::shared_ptr<const Library> readLibrary(const string &path,bool server=false);
@@ -63,7 +64,8 @@ inline float carry(int line) {return line==Quiet ? 7.5f : line==Panic ? 34.f : 2
 inline float reach(const Event &e) {return e.swallowed ? 19.f : carry(e.tone);}
 inline bool valid(const Event &e) {
     return e.kind==Sound::Dialogue && e.who>=0 && e.who<actors && e.take<roles &&
-           e.tone<slots && e.swallowed<=1 && e.mass<=int(Cover::Pressure) && e.volume>0 && e.volume<=1.5f;
+           e.tone<slots && e.swallowed<=2 && (!e.swallowed || e.recording || e.tone==Panic) &&
+           e.mass<=int(Cover::Pressure) && e.volume>0 && e.volume<=1.5f;
 }
 } // namespace dialogue
 } // namespace dc

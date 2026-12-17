@@ -2,6 +2,8 @@
 #include "app.hpp"
 #include <iostream>
 #include <stdexcept>
+#include <memory>
+#include <sstream>
 
 using namespace dc;
 namespace {
@@ -25,7 +27,7 @@ struct Desk {
         e.key.mod=mods;
         app.event(e);
     }
-    void mouse(Bounds b,uint32_t type=SDL_EVENT_MOUSE_MOTION,uint8_t button=SDL_BUTTON_LEFT) {
+    void mouse(Bounds b,uint32_t type=SDL_EVENT_MOUSE_MOTION,uint8_t button=SDL_BUTTON_LEFT,int clicks=1) {
         SDL_Event e{};
         e.type=type;
         float x=b.x+b.w*.5f,y=b.y+b.h*.5f;
@@ -34,6 +36,7 @@ struct Desk {
             e.motion.y=y;
         } else {
             e.button.button=button;
+            e.button.clicks=clicks;
             e.button.x=x;
             e.button.y=y;
         }
@@ -50,6 +53,11 @@ struct Desk {
         mouse(b,SDL_EVENT_MOUSE_BUTTON_DOWN);
         mouse(b,SDL_EVENT_MOUSE_BUTTON_UP);
         if (mods) key(SDL_SCANCODE_LCTRL,SDL_KMOD_NONE,false);
+    }
+    void twice(Bounds b) {
+        click(b);
+        mouse(b,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_LEFT,2);
+        mouse(b,SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_LEFT,2);
     }
     void drag(Bounds from,Bounds to) {
         mouse(from,SDL_EVENT_MOUSE_BUTTON_DOWN);
@@ -270,12 +278,163 @@ void armourCopies() {
     CHECK(stock.lossAt(Pockets::storeKey(Shell,1))==19 && app.user().valid());
 }
 
+void sortingTable() {
+    auto desk=std::make_unique<Desk>();
+    auto &d=*desk;
+    auto &app=d.app;
+    auto &u=app.user();
+    auto &s=u.stash;
+    auto &t=u.table;
+    auto &gear=u.gear;
+    auto &g=app.game;
+    const Slot box{P::Store,Survey},work{P::Table};
+    CHECK(s.add(Survey) && s.place(Survey,24,false) && s.add(Courier));
+    CHECK(s.putStack(Bandage,3,6) && s.add(Shell) && s.add(Vesper) && s.add(Flux));
+    auto key=Pockets::storeKey(Survey);
+    u.stored.setLoss(Pockets::storeKey(Shell),39);
+    u.stored.setKit(Pockets::storeKey(Vesper),{Vesper,{Prism,None,None,None,None},11});
+    CHECK(app.moveItem(Courier,{P::Store,Courier},{P::StoredBag,0,key}));
+    CHECK(app.moveItem(Shell,{P::Store,Shell},{P::StoredBag,0,u.stored.get(key)->children[0]}));
+    CHECK(u.valid());
+    d.click({d.grid.end-179,84,82,28});
+    d.redraw();
+    CHECK(app.tableOpen && !app.tableMiddle);
+    SortingLayout left(d.grid,false),middle(d.grid,true);
+    d.click(d.shelf(33),SDL_KMOD_LSHIFT);
+    CHECK(t[Survey]==1 && !s[Survey] && u.staged.get(key));
+    const auto child=u.staged.get(key)->children[0];
+    CHECK(u.staged.get(child)->loss[0]==39 && u.valid());
+    d.drag(d.shelf(s.anchor(Vesper)),left.square(18,0));
+    const auto frame=Pockets::storeKey(Vesper);
+    CHECK(t.anchor(Vesper)==18 && u.staged.kitAt(frame).charge==11);
+    d.drag(d.shelf(s.anchor(Flux)),left.square(19,0));
+    CHECK(!s[Flux] && u.staged.kitAt(frame).fitted()==2);
+    d.prompt(d.shelf(6),left.square(33,0));
+    d.key(SDL_SCANCODE_2);d.key(SDL_SCANCODE_RETURN);
+    CHECK(s[Bandage]==1 && t.unitsAt(33)==2);
+    d.twice(left.square(t.anchor(Survey)+1,0));
+    CHECK(!app.bagTrail.empty() && app.bagTrail.back().grid.place==P::TableBag);
+    d.redraw();
+    d.click(d.shelf(6),SDL_KMOD_LCTRL);
+    CHECK(!s[Bandage] && u.staged.get(key)->used()>footprint(Courier).area());
+    d.drag(middle.square(33,0),d.grid.pocket(4));
+    CHECK(!t[Bandage] && u.staged.get(key)->units(4)==2);
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.tableOpen && app.bagTrail.empty());
+    std::ostringstream encoded;
+    CHECK(writeProfile(encoded,u));
+    std::istringstream bytes(encoded.str());
+    Profile saved;
+    CHECK(readProfile(bytes,saved) && saved.table[Survey] && saved.staged.get(child)->loss[0]==39);
+    CHECK(saved.staged.kitAt(frame).fitted()==2 && saved.staged.kitAt(frame).charge==11);
+    auto copy=std::make_unique<Game>();
+    Replication tx;
+    CHECK(tx.refreshMarket(g,0) && receiveMarket(tx.market,*copy,0));
+    auto &peer=copy->user[0];
+    CHECK(peer.staged.kitAt(frame).fitted()==2 && peer.staged.get(child)->loss[0]==39);
+    CHECK(peer.table[Survey] && peer.staged.get(key)->units(4)==2);
+    CHECK(!tx.refreshMarket(g,0));
+    d.click(left.dock);d.redraw();
+    CHECK(app.tableMiddle);
+    d.drag(middle.square(18,0),d.shelf(8));
+    CHECK(!t[Vesper] && s.anchor(Vesper)==8 && u.stored.kitAt(frame).fitted()==2);
+    d.click(middle.close);d.redraw();
+    CHECK(!app.tableOpen && !t.slots() && u.staged.empty() && s[Survey]==1 && u.valid());
+    CHECK(u.stored.get(key)->units(4)==2);
+    CHECK(u.stored.get(u.stored.get(key)->children[0])->loss[0]==39);
+    CHECK(app.moveItem(Survey,box,work));
+    CHECK(app.moveItem(Survey,{P::Table,Survey},{P::Auto}));
+    CHECK(gear.count(Survey)==1 && u.valid() && !t.slots());
+    int cell=readyCount;
+    while(cell<cellCount && gear.cells[cell]!=Survey)++cell;
+    CHECK(cell<cellCount && app.moveItem(Survey,{P::Cell,cell},work));
+    CHECK(g.command(0,{Action::Tidy}) && !t.slots() && u.valid());
+    CHECK(app.moveItem(Survey,box,work));
+    CHECK(g.command(0,{Action::Deploy}) && !t.slots() && s[Survey]==1);
+    CHECK(!g.command(0,{Action::Move,Survey,-1,box,work}) && !g.command(0,{Action::Tidy}));
+    g.settle(0,true);
+
+    // Make a completely full stash, leave two pieces on the table and
+    // free just one square. Closing must not partially return the first.
+    u=Profile{};s={};gear.set(9,None);
+    CHECK(s.putStack(Bandage,maxStack(Bandage)*storeSize));
+    CHECK(t.add(Torch) && t.add(Flux) && u.valid());
+    CHECK(s.pullStack(Bandage,maxStack(Bandage)));
+    app.show(Pack);
+    CHECK(app.tableOpen && !app.closeTable() && app.tableOpen);
+    CHECK(!s[Torch] && !s[Flux] && t[Torch] && t[Flux] && u.valid());
+    CHECK(!g.command(0,{Action::Deploy}) && g.problem==Problem::NoRoom && !g.a[0].hp);
+    CHECK(s.pullStack(Bandage,3*maxStack(Bandage)));
+    CHECK(app.closeTable() && !app.tableOpen && s[Torch] && s[Flux] && !t.slots() && u.valid());
+}
+
+void bagActions() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    auto &s=u.stash;
+    CHECK(s.add(Survey,2) && s.place(Survey,24,false,0) && s.place(Survey,5,false,1));
+    CHECK(s.putStack(Bandage,3,3));
+    auto right=[&](Bounds b) {
+        d.mouse(b,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+        d.mouse(b,SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
+        CHECK(app.inv.panel==ItemPanel::Actions);
+        d.redraw();
+    };
+    auto enter=[&] {d.key(SDL_SCANCODE_DOWN);d.key(SDL_SCANCODE_RETURN);};
+    right(d.shelf(14));
+    CHECK(app.bagTrail.empty() && app.inv.chosen.bag==1 && s[Survey]==2);
+    d.key(SDL_SCANCODE_DOWN);
+    enter(); // Open via the second context action.
+    CHECK(app.bagTrail.size()==1 && app.selectedCopy(Survey)==1 && app.prioritizeBag);
+    d.click(d.shelf(3),SDL_KMOD_LCTRL);
+    auto root=Pockets::storeKey(Survey,1);
+    CHECK(u.stored.get(root) && u.stored.get(root)->units(0)==3 && !s[Bandage]);
+    auto target=d.grid.window();
+    d.click({target.x+target.w-133,520,119,30});
+    CHECK(!app.prioritizeBag);
+    CHECK(s.add(Cable) && s.place(Cable,1,false));
+    d.click(d.shelf(1),SDL_KMOD_LCTRL);
+    CHECK(u.gear.count(Cable)==1 && u.stored.get(root)->used()==1);
+    d.key(SDL_SCANCODE_ESCAPE);
+    d.twice(d.shelf(6));
+    CHECK(app.prioritizeBag && app.selectedCopy(Survey)==1);
+    d.key(SDL_SCANCODE_ESCAPE);
+    right(d.shelf(14));
+    enter();
+    CHECK(s[Survey]==1 && !app.bagTrail.size() && u.gear.wear(Backpack)==Courier);
+    int cell=readyCount;
+    while(cell<cellCount && u.gear.cells[cell]!=Survey)++cell;
+    CHECK(cell<cellCount && u.packed.get(Pockets::cellKey(cell))->units(0)==3 && u.valid());
+    d.twice(d.grid.carried(cell));
+    CHECK(app.bagTrail.size()==1 && app.itemAt({P::CarriedBag,0,Pockets::cellKey(cell)})==Bandage);
+    d.key(SDL_SCANCODE_ESCAPE);
+    d.mouse(d.grid.carried(cell),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_MIDDLE);
+    CHECK(app.inv.panel==ItemPanel::Details);
+    d.redraw();
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.inv.panel==ItemPanel::Closed && app.page==Pack);
+    right(d.grid.carried(cell));
+    enter();
+    CHECK(s[Survey]==2 && u.stored.get(root)->units(0)==3 && u.valid());
+    // A remote change renumbers the remaining full pack. The old menu
+    // must close, not take the new occupant of that ordinal.
+    right(d.shelf(24));
+    CHECK(app.moveItem(Survey,{P::Store,Survey,0},{P::Auto}));
+    CHECK(s[Survey]==1 && s.anchor(Survey)!=24);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(app.inv.panel==ItemPanel::Closed && s[Survey]==1 && u.valid());
+    right(d.shelf(s.anchor(Survey)));
+    d.click(d.grid.wear(Backpack));
+    CHECK(app.inv.panel==ItemPanel::Closed && u.gear.wear(Backpack)==Courier && u.valid());
+}
+
 void bagCopies() {
     Desk d;
     auto &app=d.app;
     auto &s=app.user().stash;
     CHECK(s.add(Survey,2) && s.place(Survey,24,false,0) && s.place(Survey,5,false,1));
-    d.mouse(d.shelf(14),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.shelf(14));
     CHECK(app.bagTrail.size()==1 && app.selectedCopy(Survey)==1);
     d.key(SDL_SCANCODE_LEFT);
     CHECK(app.selectedCopy(Survey)==0);
@@ -309,15 +468,15 @@ void directDeposits() {
     CHECK(s.add(Cable) && s.place(Cable,18,true));
     // Clicks on continuation squares, including a rig nested two deep.
     d.drag(d.shelf(13),d.shelf(32));
-    d.mouse(d.shelf(24),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.shelf(24));
     CHECK(app.bagTrail.size()==1);
     d.drag(d.shelf(23),d.grid.pocket(7));
-    d.mouse(d.grid.pocket(1),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.grid.pocket(1));
     CHECK(app.bagTrail.size()==2);
     d.drag(d.shelf(0),d.grid.pocket(7));
     d.drag(d.shelf(1),d.grid.pocket(0));
     d.drag(d.shelf(18),d.grid.pocket(6));
-    d.mouse(d.grid.pocket(1),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.grid.pocket(1));
     CHECK(app.bagTrail.size()==3 && app.bagTrail.back().type==Webbing);
     const auto grid=app.bagTrail.back().grid;
     auto *p=app.pocket(grid);
@@ -343,7 +502,7 @@ void directDeposits() {
     CHECK(!app.game.command(0,{Action::Sell,Webbing}) && app.game.problem==Problem::Loaded);
     d.drag(d.shelf(19),d.grid.wear(Rig));
     CHECK(l.count(Cable)==1 && l.ready(Bandage)==7 && u.valid());
-    d.mouse(d.grid.wear(Rig),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.grid.wear(Rig));
     CHECK(app.bagTrail.size()==1 && app.bagTrail.back().grid.index==pocketCount);
     d.redraw();
     d.click(d.grid.pocket(3),SDL_KMOD_LCTRL);
@@ -381,7 +540,7 @@ void directFitting() {
     CHECK(app.itemKit(second).has(Echo) && !s[Echo] && u.valid());
     CHECK(s.add(Survey) && s.place(Survey,29,false));
     d.drag(d.shelf(25),d.shelf(29));
-    d.mouse(d.shelf(29),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.twice(d.shelf(29));
     CHECK(!app.bagTrail.empty());
     d.drag(d.shelf(s.anchor(Prism)),d.grid.pocket(9));
     auto weapon=app.bagTrail.back().grid;
@@ -567,7 +726,9 @@ void field() {
     auto ground=d.grid.region({P::Ground},0);
     d.split(cell,ground);
     d.mouse(ground,SDL_EVENT_MOUSE_BUTTON_UP);
-    CHECK(app.pack().reserve()==6 && app.store() && (*app.store())[LumenShard]==6);
+    CHECK(app.pack().reserve()==6 && !app.store());
+    CHECK(app.dispatch({Action::Inspect,int(app.game.loot.size())-1}));
+    CHECK(app.store() && (*app.store())[LumenShard]==6);
     auto pos=app.store()->stackPos(LumenShard);
     d.click(d.shelf(pos),SDL_KMOD_LCTRL);
     CHECK(app.pack().reserve()==12 && !(*app.store())[LumenShard]);
@@ -596,6 +757,8 @@ int main() {
         equipmentCopies();
         armourCopies();
         bagCopies();
+        bagActions();
+        sortingTable();
         directDeposits();
         directFitting();
         splitAndMerge();

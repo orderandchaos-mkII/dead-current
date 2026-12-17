@@ -12,8 +12,18 @@ library = Path(__file__).resolve().parents[2]/'captures/local'
 clips = library / 'clips'
 clips.mkdir(parents=True, exist_ok=True)
 name, seconds = (('melee', 12) if '--melee' in sys.argv else
+                 ('ordnance', 12) if '--ordnance' in sys.argv else
+                 ('throws', 12) if '--throws' in sys.argv else
+                 ('kiln', 16) if '--kiln' in sys.argv else
+                 ('negative', 12) if '--negative' in sys.argv else
+                 ('porter', 19) if '--porter' in sys.argv else
+                 ('moth', 12) if '--moth' in sys.argv else
+                 ('operator', 13) if '--operator' in sys.argv else
+                 ('visitors', 36) if '--visitors' in sys.argv else
                  ('choir', 18) if '--choir' in sys.argv else
-                 ('undertide', 16) if '--undertide' in sys.argv else
+                 ('pursuit', 12) if '--pursuit' in sys.argv else
+                 ('swallow', 8) if '--swallow' in sys.argv else
+                 ('undertide', 18) if '--undertide' in sys.argv else
                  ('throughborn', 30) if '--creatures' in sys.argv else
                  ('falls', 24) if '--falls' in sys.argv else ('investigation', 10))
 root = library / 'sequences' / name

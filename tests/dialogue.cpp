@@ -7,6 +7,40 @@ using namespace dc;
 using namespace dc::dialogue;
 namespace {
 #define CHECK(e) do {if(!(e))throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" "+#e);} while(false)
+void lostTake(Mixer &m) {
+    Game g(816);CHECK(g.command(0,{Action::Deploy}));
+    const auto prior=m.cast;
+    auto empty=std::make_shared<Library>();
+    g.cast=m.cast=empty;
+    g.events.clear();
+    g.scream(0,true);
+    CHECK(g.events.empty());
+    g.a[0].hp=0;
+    g.scream(0,true,true);
+    CHECK(!g.events.empty());
+    auto e=g.events.front();
+    CHECK(e.swallowed==2 && e.tone==Panic && !e.recording && g.cast->accepts(e));
+    CHECK(!g.cast->matches(e) && g.chatter[0].until==g.time+Haunting::swallow);
+    m.voices={};
+    m.sound(e,g.a[0],0,g.bits);
+    int count=0;
+    for(auto &v:m.voices)if(v.farewell){
+        CHECK(v.held && v.held->size()==rate*Haunting::swallow/60);
+        double power=0;
+        for(float x:*v.held){CHECK(std::isfinite(x));power+=x*x;}
+        CHECK(power>1);
+        ++count;
+    }
+    CHECK(count>=3);
+    e.tone=Quiet;CHECK(!empty->accepts(e));
+    e.tone=Panic;e.swallowed=1;CHECK(!empty->accepts(e));
+    e.swallowed=2;
+    empty->entries.emplace_back();
+    empty->entries.back().mouth=true;
+    empty->byCue[e.take][int(Cue::Terror)].push_back(0);
+    CHECK(!empty->accepts(e));
+    m.voices={};m.cast=prior;
+}
 void characters() {
     for(int role=0;role<raiderCount;role++) {
         Game host;
@@ -43,7 +77,7 @@ void responses() {
     int monster=-1,guard=-1;
     for(int i=clients;i<firstScav;i++) {
         if(g.a[i].faction==2)monster=i;
-        else guard=i;
+        else if(g.a[i].faction==1)guard=i;
     }
     CHECK(monster>0 && guard>0 && !g.say(monster,Quiet));
     auto yelled=[&](int id) {
@@ -195,6 +229,7 @@ int main(int argc,char **argv)try {
     responses();
     App app(1986,argv[1]);
     controls(app);
+    lostTake(app.audio.mixer);
     audition(app.audio.mixer,argv[1],argc>2?argv[2]:"");
     return 0;
 } catch(const std::exception &x) {

@@ -1,11 +1,13 @@
 #include "search-fixture.hpp"
 #include "app.hpp"
+#include "undertide-fx.hpp"
 #include <iostream>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <limits>
+#include <zlib.h>
 
 using namespace dc;
 using Op = Action;
@@ -178,7 +180,9 @@ static void limitAndFallback() {
     REQUIRE(g.command(0,{Op::Deploy}));
     REQUIRE(g.command(0,{Op::Abandon}));
     REQUIRE(u.gear.contents().slots()==0);
-    REQUIRE(g.loot.back().bag[Carapace] && g.loot.back().bag[Motor]==3);
+    REQUIRE(g.loot.back().bag[Carapace] && !g.loot.back().bag[Motor]);
+    auto survey=g.loot.back().packs.get(Pockets::storeKey(Survey));
+    REQUIRE(survey && std::count(survey->cells.begin(),survey->cells.end(),Motor)==3);
     u.stash={};
     REQUIRE(g.command(0,{Op::Issue,Kite}));
     REQUIRE(g.command(0,{Op::Issue,Satchel}));
@@ -222,11 +226,17 @@ static void attachments() {
     REQUIRE(b.gear.condition(Head)==100 && b.gear.condition(Body)<100);
     REQUIRE(move(g,Weave,worn(Body),groundBag));
     REQUIRE(g.loot.back().bag[Liner] && g.loot.back().bag[Weave] && b.gear.condition(Head)==100 && !b.gear.condition(Body));
+    REQUIRE(b.opened<0 && g.command(0,{Op::Inspect,int(g.loot.size())-1}));
     REQUIRE(move(g,Weave,store,equip));
     REQUIRE(move(g,Liner,store,worn(Body)));
+    const auto before=b.gear.cells;
     REQUIRE(g.command(0,{Op::Abandon}));
     const auto &body=g.loot.back();
-    REQUIRE(!body.bag[Flux] && body.bag[Torch]==2 && body.bag[NightGlass]);
+    REQUIRE(!body.bag[Flux] && !body.bag[Torch] && !body.bag[NightGlass]);
+    const auto *pack=body.packs.get(Pockets::storeKey(Courier));
+    REQUIRE(pack && std::equal(before.begin()+readyCount,before.begin()+readyCount+pack->capacity(),pack->cells.begin()));
+    REQUIRE(std::count(pack->cells.begin(),pack->cells.end(),Torch)==2);
+    REQUIRE(std::count(pack->cells.begin(),pack->cells.end(),NightGlass)==1);
     REQUIRE(body.packs.kitAt(Pockets::storeKey(Lumen)).has(Flux));
 }
 static void armSlots() {
@@ -263,6 +273,7 @@ static void armSlots() {
     REQUIRE(drop.bag[Lumen] && !drop.bag[Prism] && !drop.bag[Torch] && !drop.bag[LumenShard]);
     REQUIRE(build.has(Prism) && build.has(Torch) && build.charge==12);
     REQUIRE(b.gear.count(LumenShard)==11 && b.gear.active==Sling && !b.torch);
+    REQUIRE(b.opened<0 && g.command(0,{Op::Inspect,int(g.loot.size())-1}));
     REQUIRE(g.command(0,{Op::Take,Lumen}));
     REQUIRE(b.gear.arms[Back].charge==12 && b.gear.arms[Back].parts==build.parts);
     REQUIRE(b.gear.count(LumenShard)==11 && drop.packs.empty() && !drop.bag.slots());
@@ -351,9 +362,11 @@ static void sharedLoot() {
     g.a[0].pos=sites[0];
     REQUIRE(!move(g,Torch,store,equip));
     REQUIRE(!move(g,Cable,cell(readyCount+2),store));
-    REQUIRE(!g.command(0,{Op::All}));
+    REQUIRE(!g.command(0,{Op::Take,Courier}));
     REQUIRE(g.command(0,{Op::Close}));
     REQUIRE(move(g,Cable,cell(readyCount+2),groundBag));
+    REQUIRE(g.p[0].opened<0 && !g.command(0,{Op::Take,Cable}));
+    REQUIRE(g.command(0,{Op::Inspect,int(g.loot.size())-1}));
     int bag=g.p[0].opened;
     REQUIRE(bag>=int(sites.size()) && g.loot[bag].bag[Cable]);
     REQUIRE(g.command(0,{Op::Take,Cable}));
@@ -386,6 +399,9 @@ static void delayedLoot() {
 static void corpseBudget() {
     Game g;
     REQUIRE(g.command(1,{Op::Deploy}));
+    REQUIRE(g.placeVisitor(operatorSlot,Visitor::Operator,exchanges[g.bits.district][0].pos));
+    REQUIRE(g.a[operatorSlot].named());
+    REQUIRE(g.placeVisitor(BagWake::slot,Visitor::Porter,world(g.bits).sites[1]));
     REQUIRE(g.command(0,{Op::Deploy}) && g.command(0,{Op::Abandon}));
     size_t first=g.loot.size();
     REQUIRE(g.command(0,{Op::Deploy}) && g.command(0,{Op::Abandon}));
@@ -397,8 +413,8 @@ static void corpseBudget() {
         REQUIRE(g.command(0,{Op::Abandon}) && g.loot.back().bag[Satchel]==1);
     }
     REQUIRE(g.problem==Problem::Limit && g.user[0].gear.wear(Backpack)==Satchel);
-    REQUIRE(g.loot.size()+actors-clients+1==lootLimit);
-    for (int i=clients;i<actors;i++) g.damage(i,1000,1);
+    REQUIRE(g.loot.size()+actors-clients+1==g.lootCeiling());
+    for (int i=clients;i<actors;i++) g.damage(i,5000,1);
     REQUIRE(g.loot.size()==lootLimit-1);
     g.a[1].pos=g.loot.back().pos;
     REQUIRE(g.command(1,{Op::Inspect,lootLimit-2}));
@@ -409,7 +425,7 @@ static void corpseBudget() {
     REQUIRE(decodeSnapshot(encodeSnapshot(g,1),s) && s.count==lootLimit);
     REQUIRE(g.command(0,{Op::Deploy}) && g.loot.size()==world(g.bits).sites.size());
 }
-static void takeAll() {
+static void chosenLoot() {
     Game g;
     REQUIRE(g.command(0,{Op::Accept,0,0}));
     REQUIRE(g.command(0,{Op::Deploy}));
@@ -422,9 +438,9 @@ static void takeAll() {
     bag[Recording]=bag[Motor]=bag[Circuit]=1;
     bag.arrange();
     finishSearch(g);
-    REQUIRE(g.command(0,{Op::All}));
+    REQUIRE(g.command(0,{Op::Take,Recording}));
     REQUIRE(b.gear.count(Recording)==1 && b.gear.cargo()==12 && bag[Motor] && bag[Circuit]);
-    REQUIRE(!g.command(0,{Op::All}));
+    REQUIRE(!g.command(0,{Op::Take,Circuit}));
     // A contract pickup is no longer a guaranteed summon.
     REQUIRE(g.haunt.choirAt<0);
     g.settle(0,true);
@@ -549,6 +565,37 @@ static void freshProfile() {
     auto safe=afterLoss.stored.get(Pockets::storeKey(Survey));
     REQUIRE(!afterLoss.gear.contents().slots() && safe && safe->units(0)==12);
     REQUIRE(afterLoss.stash[LumenShard]==41 && save(p)==read(file));
+    for(bool skip:{false,true}) {
+        // The bag and stash are already settled before the display plays.
+        // A solo death stops the game clock. The view has its own clock.
+        app.event(leaveReport);
+        REQUIRE(app.dispatch({Op::Deploy}));
+        app.update(0);
+        REQUIRE(app.alive && app.page==Raid);
+        auto &h=g.haunt;
+        h.breachAt=g.time;h.leapAt=Haunting::commit;h.captive=0;
+        h.breach=app.me().pos;h.aimZ=420;
+        g.time+=h.leapAt+Haunting::bite+11;
+        REQUIRE(h.inMouth(0,g.time));
+        g.damage(0,2000,tideSource,Zone::Chest,Impact::Standard,Harm::Lash);
+        app.update(tick);
+        REQUIRE(!app.alive && app.page==Debrief && app.v.descent==0);
+        REQUIRE(g.reports[0].outcome==End::Consumed && disk().gear.contents().slots()==0);
+        REQUIRE(save(p)==read(file) && app.v.gripAtDeath==11);
+        const int death=g.time;
+        app.event(leaveReport);
+        REQUIRE(app.page==Debrief && app.v.descent==0);
+        if(skip) {
+            auto esc=leaveReport;esc.key.scancode=SDL_SCANCODE_ESCAPE;
+            app.event(esc);
+        } else {
+            for(int i=1;i<Haunting::swallow;++i)app.update(tick);
+            REQUIRE(app.v.descent>=Haunting::swallow-1 && g.time==death);
+            app.update(tick);
+        }
+        REQUIRE(app.page==Debrief && app.v.descent<0 && g.time==death);
+    }
+
     REQUIRE(read(preferences)=="effects=61\n");
     REQUIRE(!std::filesystem::exists(file+".tmp"));
     std::filesystem::remove(file);
@@ -564,13 +611,18 @@ struct Controls {
         e.key.mod=mod;
         app.event(e);
     }
-    void point(Bounds b, uint32_t action=SDL_EVENT_MOUSE_MOTION, uint8_t button=SDL_BUTTON_LEFT) {
+    void point(Bounds b, uint32_t action=SDL_EVENT_MOUSE_MOTION, uint8_t button=SDL_BUTTON_LEFT,int clicks=1) {
         SDL_Event e{};
         e.type=action;
         float x=b.x+b.w/2, y=b.y+b.h/2;
         if (action==SDL_EVENT_MOUSE_MOTION) {e.motion.x=x;e.motion.y=y;}
-        else {e.button.x=x;e.button.y=y;e.button.button=button;}
+        else {e.button.x=x;e.button.y=y;e.button.button=button;e.button.clicks=clicks;}
         app.event(e);
+    }
+    void twice(Bounds b) {
+        click(b);
+        point(b,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_LEFT,2);
+        point(b,SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_LEFT,2);
     }
     void click(Bounds b,SDL_Keymod mods=SDL_KMOD_NONE){
         if(mods) key(SDL_SCANCODE_LCTRL,mods);
@@ -640,7 +692,7 @@ static void papers(){
     app.show(Pack);
     InventoryLayout l(app.ui.w);
     auto read=[&](Bounds b,Item k) {
-        controls.point(b,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+        controls.twice(b);
         REQUIRE(app.inv.reading==k && !app.click && app.inv.held==None);
         controls.key(SDL_SCANCODE_M);
         REQUIRE(app.inv.reading==k);
@@ -672,6 +724,305 @@ static void papers(){
     REQUIRE(full.command(0,{Op::Accept,0,0}) && profile.canIssue(RelaySlip));
     REQUIRE(!full.command(0,{Op::Issue,RelaySlip}));
     REQUIRE(profile.stash.take(RailSlip) && full.command(0,{Op::Issue,RelaySlip}));
+}
+static auto artRoot() {
+    return std::filesystem::path(__FILE__).parent_path().parent_path()/"assets";
+}
+static void pointAt(App &app,V3 target) {
+    Renderer &r=app.scene;
+    const auto &a=app.me();
+    const Vec q=a.view();
+    const V3 eye{q.x,a.eye(app.game.bits),q.z};
+    auto line=V3::unit(target-eye);
+    app.v.yaw=std::atan2(line.x,-line.z);
+    app.v.pitch=std::asin(line.y);
+    if(!r.width) {
+        r.width=960; r.height=540;
+        r.finds.read((artRoot()/"finds.bin.gz").string());
+    }
+    r.data.clear();
+    r.lootFocus.begin(app.game,eye,line);
+    r.drawLoot(app.game,q,app.v,1.47f);
+    r.drawFallen(q);
+    r.blockOccluded();
+}
+static void faceBag(App &app,int i) {
+    auto &s=world(app.game.bits).sites[i];
+    app.me().pos=s+Vec{0,1.13f};
+    pointAt(app,{s.x,s.sy+.127f,s.z});
+}
+// Open a full-sized moving rift against every door in both districts.
+// Refit using the same patch at both limits and while each leaf retracts.
+static void portalLimits(Renderer &r,int area) {
+    WorldState bits{0,uint8_t(area)};
+    const auto &district=world(bits);
+    int passages=0,triangles=0;
+    auto verify=[&](Vec p,float t,bool near,bool returning){
+        r.data.clear();
+        tide::rift(r,p,elevation(p,bits),t,near,&bits,returning);
+        const auto &cut=r.breachSurface(p,bits);
+        REQUIRE(r.data.size()%3==0);
+        int faceCount=0;
+        for(size_t j=0;j<r.data.size();j+=3) {
+            auto &v=r.data[j];auto &w=r.data[j+1];auto &u=r.data[j+2];
+            for(auto q:{v.p,w.p,u.p})REQUIRE(std::isfinite(q.x+q.y+q.z));
+            if(v.material!=53)continue;
+            ++faceCount;
+            for(auto q:{v.p,w.p,u.p,(v.p+w.p+u.p)*(1/3.f)}) {
+                Vec site{q.x,q.z};
+                REQUIRE(!blocked(site,bits,.003f));
+                if(std::abs(q.y-cut.height(site))>=.09f)
+                    std::cerr<<"rift "<<p.x<<","<<p.z<<" @ "<<t<<" -> "<<q.x<<","<<q.z<<" gap "<<q.y-cut.height(site)<<" terrain "<<elevation(site,bits)<<" surface "<<cut.height(site)<<"\n";
+                REQUIRE(std::abs(q.y-cut.height(site))<.09f);
+            }
+        }
+        REQUIRE(faceCount>16);
+        triangles+=faceCount;
+    };
+    for(int i=0;i<int(district.doors.size());++i) {
+        const auto &gate=district.doors[i];
+        const auto &hall=district.rooms[gate.room];
+        const Vec d{0,hall.z<gate.z?1.f:-1.f};
+        Vec p=gate-d*1.18f;
+        bits.doors=0;bits.position(i,0);
+        const float shut=r.breachSurface(p,bits).limit(d);
+        REQUIRE(shut<1.22f);
+        verify(p,2.89f,true,false);
+        bits.reverse(i);bits.position(i,WorldState::travel/2);
+        verify(p,2.59f,false,true);
+        bits.position(i,0);
+        const float clear=r.breachSurface(p,bits).limit(d);
+        if(clear>shut+.7f)++passages;
+        verify(p,3.01f,true,false);
+    }
+    REQUIRE(passages>=8);
+    // Sample unconstrained hills, lowland banks, and obstructions.
+    int slopes=0;
+    for(int i=0;i<200 && slopes<15;++i) {
+        Vec p{-78.f+(i*37)%154,-79.f+(i*51)%157};
+        if(blocked(p,bits,Haunting::body) ||
+           std::abs(elevation(p+Vec{2,0},bits)-elevation(p,bits))<.25f)continue;
+        verify(p,2.83f,true,false);
+        ++slopes;
+    }
+    REQUIRE(slopes>=10);
+    std::cout<<"District "<<area<<" door openings "<<passages<<", slopes "<<slopes
+             <<", "<<triangles<<" fitted triangles\n";
+    r.data.clear();
+}
+static void quickDrop() {
+    App app(4186);auto &g=app.game;
+    Controls keys{app};
+    REQUIRE(move(g,Shell,store,cell(readyCount)));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    app.alive=true;app.show(Raid);
+    const auto count=g.loot.size();
+    keys.key(SDL_SCANCODE_C);
+    keys.key(SDL_SCANCODE_Z);
+    REQUIRE(app.me().pose==1 && app.dropTap>0);
+    keys.key(SDL_SCANCODE_TAB);
+    REQUIRE(!app.dropTap && app.page==Pack);
+    keys.key(SDL_SCANCODE_TAB);
+    keys.key(SDL_SCANCODE_Z);
+    app.update(.107f);
+    keys.key(SDL_SCANCODE_Z);
+    REQUIRE(!app.dropTap && app.me().pose==1 && !app.pack().gear.capacity());
+    REQUIRE(g.loot.size()==count+1 && g.loot.back().bag[Courier]);
+    auto held=g.loot.back().packs.get(Pockets::storeKey(Courier));
+    REQUIRE(held && held->cells[0]==Shell);
+    REQUIRE(g.command(0,{Op::Inspect,int(count)}) && move(g,Courier,store,equip));
+    REQUIRE(app.pack().gear.cells[readyCount]==Shell && !app.pack().gear.hiddenKg);
+    keys.key(SDL_SCANCODE_Z);
+    for(int i=0;i<4;++i)app.update(.07f);
+    REQUIRE(app.me().pose==2 && app.pack().gear.wear(Backpack)==Courier);
+}
+static void cursorLoot(){
+    App app(1986);
+    Controls input{app};
+    auto &g=app.game;
+    auto &r=app.scene;
+    for(int area=0;area<districtCount;area++) {
+        if(area) {g.settle(0,true); g.reset();}
+        REQUIRE(g.selectDistrict(area) && g.command(0,{Op::Deploy}));
+        app.alive=true;app.show(Raid);
+        auto &sites=world(g.bits).sites;
+        // The courier knot next to the cover is scenery. The actual lid
+        // gets a ray test, even on a steeply pitched verge.
+        auto file=gzopen((artRoot()/(area?"silt.bin.gz":"kestrel.bin.gz")).string().c_str(),"rb");
+        float head[2]{};
+        REQUIRE(file && gzread(file,head,8)==8);
+        r.batches.resize(int(head[0]));
+        vector<uint8_t> vertices(int(head[1])*16);
+        int bytes=int(r.batches.size()*sizeof(Batch));
+        REQUIRE(gzread(file,r.batches.data(),bytes)==bytes);
+        REQUIRE(gzread(file,vertices.data(),int(vertices.size()))==int(vertices.size()));
+        REQUIRE(gzclose(file)==Z_OK);
+        r.readLids(area,vertices);
+        r.buildCover(vertices,area);
+        auto mem=r.coverData.size()*sizeof(Renderer::CoverTriangle)+r.cover.size()*sizeof(Renderer::CoverCell);
+        std::cout<<"Scenery occlusion, district "<<area<<" "<<mem/1024<<" KiB\n";
+        REQUIRE(mem<7*1024*1024 && !r.coverData.empty());
+        REQUIRE(r.ruptures.size()==5);
+        size_t patchBytes=0;
+        for(auto &entry:r.ruptures) {
+            int i=entry.site;
+            const auto &s=sites[i];
+            REQUIRE(s.luggage());
+            const auto &patch=r.breachSurface(s,g.bits,i);
+            REQUIRE(std::abs(patch.height(s)-s.sy)<.045f);
+            if (s.pool==Pool::Field) {
+                Vec kerb=s+Vec{area?-.122f:.461f,0};
+                REQUIRE(patch.height(kerb)>elevation(kerb,g.bits)+.106f);
+            }
+            REQUIRE(!patch.seats.empty());
+            patchBytes+=patch.course.size()+patch.seats.size()*sizeof(Vec);
+            float narrow=10,wide=0;int seen=0;
+            for(int a=0;a<16;++a) {
+                Vec q=s+front(a*pi/8)*.72f;
+                if(blocked(q,g.bits,.64f) || !clear(s,q,g.bits))continue;
+                const auto &fit=r.breachSurface((s+q)*.5f,g.bits,i);
+                narrow=std::min(narrow,fit.nearest);
+                for(float x:fit.extent)wide=std::max(wide,x);
+                for(int j=0;j<64;++j) {
+                    Vec p=fit.trim(fit.centre+front(j*pi/32)*1.48f,.05f);
+                    REQUIRE(!blocked(p,g.bits,.008f));
+                    REQUIRE(std::abs(fit.height(p)-elevation(p,g.bits))<.18f);
+                }
+                ++seen;
+            }
+            std::cout<<"Floor "<<area<<"/"<<i<<" clearance "<<narrow<<" / "<<wide<<" over "<<seen<<" approaches\n";
+            REQUIRE(seen && narrow>.33f && wide>.88f);
+        }
+        REQUIRE(patchBytes<100*1024);
+        portalLimits(r,area);
+        int checked=0;
+        for(int i=0;i<int(sites.size());++i) {
+            if(!sites[i].hidden())continue;
+            auto s=sites[i];
+            app.me().pos=s+Vec{0,1.f};
+            REQUIRE(g.reachable(0,i) && !r.lids[i].empty());
+            const auto &lid=r.lids[i];
+            auto top=std::max_element(lid.begin(),lid.end(),[](V3 a,V3 b){return a.y<b.y;});
+            size_t n=(top-lid.begin())/3*3;
+            pointAt(app,(lid[n]+lid[n+1]+lid[n+2])*(1.f/3));
+            REQUIRE(app.nearby().op==Op::Inspect && app.nearby().k==i);
+            pointAt(app,{s.x+1,elevation(s,g.bits),s.z});
+            REQUIRE(app.nearby().op!=Op::Inspect || app.nearby().k!=i);
+            checked++;
+        }
+        REQUIRE(checked>=10);
+        // Exercise the actual packed scenery, including multiple occupied
+        // shelves on one rack, both shell states and a sleeping ragdoll.
+        REQUIRE(r.motions.load((artRoot()/"motions.bin.gz").string()));
+        for(int i=0;i<int(sites.size());i++)if(sites[i].loose()) {
+            g.loot[i].bag={};
+            g.loot[i].bag.add(Bandage);
+        }
+        int missed=0,examined=0,tiers=0;
+        for(int i=0;i<int(sites.size());i++) {
+            const auto &s=sites[i];
+            if(s.hidden())continue;
+            if(s.shelf())tiers++;
+            auto body=s.pool==Pool::Body;
+            const Vec at=s.display();
+            if(body) {
+                app.me().pos=at;
+                for(int t=0;t<60;t++)r.updateEffects(g,.1f,0);
+                REQUIRE(r.hasBody(i));
+            }
+            for(int opened=0;opened<=(!s.loose() && !body);opened++) {
+                vector<Vertex> target;
+                if(body) {
+                    for(auto &f:r.fallen)if(f.index==i){
+                        r.data.clear();f.pose.draw(r,at);target.swap(r.data);
+                    }
+                } else {
+                    int kind=s.loose()?int(Bandage):surfaceItems+int(s.pool);
+                    g.loot[i].searched=opened;
+                    r.finds.place(target,kind,opened,false,{at.x,s.sy,at.z},s.axis);
+                }
+                REQUIRE(!target.empty());
+                bool found=false;
+                for(int j=0;j<16 && !found;j++) {
+                    app.me().pos=s.shelf()?s+front(j*pi/8)*(.39f*(j!=0)):at+front(j*pi/8)*1.38f;
+                    if(blocked(app.me().pos,g.bits) || !g.reachable(0,i))continue;
+                    for(int facet=0;facet<16;facet++) {
+                        size_t n=3*((facet*317+1)%(target.size()/3));
+                        pointAt(app,(target[n].p+target[n+1].p+target[n+2].p)*(1.f/3));
+                        auto use=app.nearby();
+                        if(use.k==i && use.op==(s.loose()?Op::Pickup:Op::Inspect)) {found=true;break;}
+                    }
+                }
+                if(!found) {
+                    std::cout<<"Cannot aim at "<<i<<" "<<s.name<<" state "<<opened<<"\n";
+                    missed++;
+                }
+                examined++;
+            }
+        }
+        std::cout<<"Surface aims "<<examined-missed<<"/"<<examined<<" incl. "<<tiers<<" shelves\n";
+        REQUIRE(tiers && !missed);
+
+        // Two dropped bags, the one to the left is closer but the one
+        // on the right has the crosshair. Empty bags keep their silhouette.
+        Vec q=app.me().pos={0,0};
+        auto base=int(g.loot.size());
+        Vec left=q+Vec{-.54f,-.86f},right=q+Vec{.48f,-1.59f};
+        g.loot.push_back({left,2});g.loot.push_back({right,2});
+        g.loot[base].bag.add(Cable);
+        auto target=[&](Vec p) {return V3{p.x,elevation(p,g.bits)+.127f,p.z};};
+        pointAt(app,target(right));
+        REQUIRE(app.nearby().op==Op::Inspect && app.nearby().k==base+1);
+        pointAt(app,target(left));
+        REQUIRE(app.nearby().op==Op::Inspect && app.nearby().k==base);
+        pointAt(app,{q.x,app.me().eye(g.bits),q.z+1});
+        input.key(SDL_SCANCODE_F);
+        REQUIRE(app.page==Raid && app.pack().opened==-1 && !g.loot[base].searched);
+        pointAt(app,target(right));
+        // A nearer opaque triangle wins regardless of submission order.
+        auto ray=r.lootFocus;
+        auto p=ray.eye+ray.line*.5f;
+        const vector<V3> surface{p+V3{-1,-1,0},p+V3{1,-1,0},p+V3{0,1,0}};
+        ray.test(-1,surface);
+        REQUIRE(ray.target(g)<0);
+        ++g.round;
+        REQUIRE(r.lootFocus.target(g)<0);
+        // A shelf between the camera and the loot blocks the command
+        // even when the panel is too thin for a navigation hull.
+        vector<uint8_t> panel(3*16);
+        const int16_t pts[][3]={{-433,0,-100},{433,0,-100},{0,701,-100}};
+        for(int j=0;j<3;j++)std::memcpy(panel.data()+16*j,pts[j],6);
+        r.batches={{0,3,0,0,1,0}};
+        r.buildCover(panel);
+        pointAt(app,target(right));
+        REQUIRE(app.nearby().op!=Op::Inspect && r.lootFocus.index==-1);
+    }
+}
+static void porterInput(){
+    for(bool active:{false,true}) {
+        App app(1986);
+        Controls input{app};
+        Game &g=app.game;
+        REQUIRE(g.command(0,{Op::Deploy}));
+        app.alive=true; app.show(Raid);
+        const int site=28;
+        REQUIRE(world(g.bits).sites[site].luggage());
+        for(int j=clients;j<actors;j++)g.a[j]={};
+        while(BagWake::triggers(g.raidSeed,0,site)!=active)++g.raidSeed;
+        faceBag(app,site);
+        const auto target=app.nearby();
+        REQUIRE(target.op==Op::Inspect && target.k==site);
+        input.key(SDL_SCANCODE_F);
+        REQUIRE(g.bags.active()==active);
+        REQUIRE(app.page==(active?Raid:Pack));
+        REQUIRE(app.pack().opened==(active?-1:site));
+        if(active) {
+            REQUIRE(!g.reachable(0,site));
+            REQUIRE(app.nearby().op!=Op::Inspect || app.nearby().k!=site);
+            input.key(SDL_SCANCODE_TAB);
+            REQUIRE(app.page==Pack);
+        }
+    }
 }
 static void inputPath(){
     App app(1986);
@@ -755,15 +1106,18 @@ static void inputPath(){
     app.pack().stam=30;
     input.key(SDL_SCANCODE_8);
     REQUIRE(app.pack().stam==85 && !app.pack().gear.count(Stim));
-    app.me().pos=sites[28];
+    faceBag(app,28);
     input.key(SDL_SCANCODE_F);
     REQUIRE(app.page==Pack && app.pack().opened==28);
     finishSearch(app.game);
     auto &bag=app.game.loot[28].bag;
     input.click(l.storage(bag.anchor(Survey),0),SDL_KMOD_LALT);
     REQUIRE(app.pack().gear.capacity()==18 && bag[Courier]==1);
+    const int before=bag.slots();
+    input.click(l.storage(bag.anchor(Cable),0));
+    REQUIRE(bag[Cable] && !app.pack().gear.count(Cable));
     input.click(l.storage(bag.anchor(Cable),0),SDL_KMOD_LCTRL);
-    REQUIRE(!bag[Cable] && app.pack().gear.count(Cable)==1);
+    REQUIRE(!bag[Cable] && app.pack().gear.count(Cable)==1 && bag.slots()==before-1 && bag[Courier]==1);
     input.point(l.carried(readyCount));
     input.key(SDL_SCANCODE_BACKSPACE);
     REQUIRE(app.game.loot.back().type==2 && app.game.loot.back().bag[Cable]==1);
@@ -786,7 +1140,7 @@ static void bagModal() {
         app.scroll=std::max(0,a/storeWidth-1);
         return l.storage(a,app.scroll);
     };
-    input.point(at(Survey),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    input.twice(at(Survey));
     REQUIRE(app.bagTrail.size()==1 && app.bagTrail.back().type==Survey);
     input.key(SDL_SCANCODE_RIGHT);
     REQUIRE(app.selectedCopy(Survey)==1);
@@ -826,7 +1180,7 @@ static void bagModal() {
     REQUIRE(u.stash[Survey]==3 && u.valid());
     input.key(SDL_SCANCODE_ESCAPE);
     REQUIRE(app.page==Pack && app.bagTrail.empty());
-    input.point(l.wear(Backpack),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    input.twice(l.wear(Backpack));
     REQUIRE(app.bagTrail.size()==1);
     input.drag(at(Patch),l.pocket(3));
     REQUIRE(u.gear.cells[readyCount+3]==Patch);
@@ -889,6 +1243,8 @@ static void fittedControls() {
     REQUIRE(app.pack().kit().has(Prism) && app.pack().energy()==charge);
     input.point(l.wear(Sling));
     input.key(SDL_SCANCODE_DELETE);
+    REQUIRE(!app.store());
+    REQUIRE(app.dispatch({Op::Inspect,int(app.game.loot.size())-1}));
     REQUIRE(app.store() && app.itemKit(first).has(Prism) && app.itemKit(first).charge==charge);
     input.drag(l.storage(app.store()->anchor(Lumen),0),l.carried(readyCount));
     REQUIRE(app.itemKit(cell(readyCount)).has(Torch));
@@ -1020,8 +1376,8 @@ int main() {
     try {
         int n=0;
         for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
-                      armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,takeAll,profiles,freshProfile,
-                      papers,inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
+                      armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,chosenLoot,profiles,freshProfile,
+                      papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,tradingControls,conservation,invalidInput}) {
             f();
             n++;
         }

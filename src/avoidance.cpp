@@ -49,7 +49,7 @@ void Game::wildCalls() {
     for (int i=clients;i<firstScav;++i) {
         const auto &beast=a[i];
         auto &b=bots[i];
-        if (beast.hp<=0 || beast.faction!=2 || b.dazed>time || b.release || b.rushing>time) continue;
+        if (beast.hp<=0 || beast.faction!=2 || beast.named() || b.dazed>time || b.release || b.rushing>time) continue;
         uint8_t nearby=0;
         bool close=false,urgent=false,overlap=false;
         for (int j=0;j<clients;++j) if (a[j].hp>0) {

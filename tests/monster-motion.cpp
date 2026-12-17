@@ -149,7 +149,19 @@ void gestures(int form) {
 void mesh(const string &path) {
     Renderer r;
     r.anatomy.read(path);
-    for (auto &pair:r.anatomy.pieces) REQUIRE(pair[1].size()>pair[0].size());
+    size_t bytes=0;
+    for (const auto &pair:r.anatomy.pieces) {
+        REQUIRE(pair[1].faces.size()>pair[0].faces.size());
+        for(const auto &mesh:pair) {
+            REQUIRE(!mesh.points.empty() && mesh.points.size()<=Anatomy::maxPoints);
+            REQUIRE(mesh.points.size()<mesh.faces.size()*3);
+            bytes+=mesh.points.size()*sizeof(Anatomy::Point)+mesh.faces.size()*sizeof(Anatomy::Face);
+        }
+    }
+    // Both detail levels of the shared creature library, once loaded.
+    // Changes to the on-disk compression should not mask a memory regression.
+    std::cout<<"Anatomy point and face data "<<bytes<<" bytes\n";
+    REQUIRE(bytes<=384*1024);
     for (int j=0;j<4;j++) {
         Actor a{}; a.faction=2; a.hp=100; a.look=uint8_t(j<<4);
         size_t high=0,med=0,low=0;
@@ -168,7 +180,7 @@ void mesh(const string &path) {
             }
         }
         std::cout<<"Form "<<j<<" triangles "<<high<<" / "<<med<<" / "<<low<<"\n";
-        REQUIRE(high<9600 && med<5000 && low<680 && high>med && med>low);
+        REQUIRE(high<=5500 && med<=2400 && low<=300 && high>med && med>low);
     }
 }
 }

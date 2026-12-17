@@ -1,5 +1,6 @@
 #pragma once
 #include "sculpt.hpp"
+#include "visitor-pose.hpp"
 
 namespace dc {
 // All time and trajectories come from the raid. Append to the existing solid,
@@ -47,7 +48,7 @@ struct EncounterFx {
         // Start its clock on the leading edge if no local deadline is present.
         for (int j=clients; j<actors; ++j) {
             auto &a=g.a[j];
-            if (a.hp<=0 || a.faction!=2 || !(a.look&4)) {
+            if (a.hp<=0 || a.faction!=2 || a.named() || !(a.look&4)) {
                 r.tellEnd[j]=0;
                 continue;
             }
@@ -252,73 +253,63 @@ struct EncounterFx {
         }
     }
 
+#include "attack-fx.inc"
     void projectile(const Bolt &b) {
-        int age=g.time-b.impact;
-        Vec pos=b.impact ? b.end : b.pos(g.time);
-        if (dist(pos,eye)>52) return;
-        const bool near=view.quality && dist(eye,pos)<24;
-        const Color tint=b.kind==Venin ? acid : b.kind==Halo ? electric : pearl;
-        V3 center=at(pos,b.impact ? b.h : b.height(g.time));
-        if (!b.impact) {
-            const float size=b.kind==Canker?.178f:b.kind==Halo?.106f:.082f;
-            r.organ(center,{size,size*1.09f,size},tint,1,near?7:5);
-            light(center,size*6.1f,tint*.57f);
-            auto past=[&](float ago) {return at(b.pos(g.time-ago),b.height(g.time-ago));};
-            if (b.kind==Halo) {
-                fork(center,past(8),electric,.036f,g.time/3.f);
-                fork(center,past(5),white,.016f,g.time*.169f);
-                // Visible even when the incoming trail is end-on.
-                Vec d=b.end-b.start;
-                V3 across=at({-d.z,d.x},0)*(1.f/std::max(.1f,d.len()));
-                for (int j=0; j<(near?4:2); ++j) {
-                    float a=j*2.37f+g.time*.139f;
-                    V3 prong=across*(.31f*std::cos(a))+up*(.31f*std::sin(a));
-                    fork(center,past(1)+prong,j%2 ? pink : electric,.015f,a);
-                }
-            } else {
-                for (int i=1;i<=(near?7:4);++i) {
-                    if (g.time-i<b.fired) break;
-                    float d=i*.14f;
-                    V3 drop=past(i*.88f)+radial(i*3.7f)*(.116f*d)+up*(-.22f*d*d);
-                    float w=size*(.66f-.51f*d);
-                    r.organ(drop,{w,w,w},tint,1,4);
-                }
+        Vec pos=b.impact?b.end:b.pos(g.time);
+        if(dist(pos,eye)>48)return;
+        bool near=fine(pos),goo=b.kind==Canker,halo=b.kind==Halo;
+        if(!b.impact) {
+            V3 center=at(pos,b.height(g.time));
+            float before=g.time-.65f;
+            V3 dir=Sculpt::unit(center-at(b.pos(before),b.height(before)));
+            float size=goo?.159f:halo?.083f:.061f;
+            if(halo) {
+                r.organ(center,{size,size,size},white,1,near?7:5);
+                return;
+            }
+            // A dark outer barb or clotted mass under the emissive wake.
+            Sculpt mesh{r};
+            const Color membrane=goo?Color{.269f,.166f,.039f}:Color{.188f,.37f,.028f};
+            mesh.section(center-dir*size*2.52f,center,.018f,size,1,membrane,near?9:5);
+            mesh.section(center,center+dir*size*(goo?1.28f:2.97f),size,.009f,1,goo?pearl:acid,near?9:5,1);
+            if(goo || near)for(int i=0;i<6;i++) {
+                float u=i/6.f;
+                V3 offset=radial(i*2.39f+seconds()*4)*size*.59f+up*(size*(u-.5f));
+                float w=size*(.58f-.26f*u);
+                r.organ(center+offset-dir*(u*2.07f*size),{w,w,w},i%2?membrane:goo?pearl:acid,i%2?0:1,4);
             }
             return;
         }
-        if (b.kind==Canker && age<290 && near) {
-            for (int i=0; i<8; ++i) {
+        int age=g.time-b.impact;
+        if(goo && age<290 && near) {
+            for(int i=0;i<8;i++) {
                 float u=cycle(.025f*age+i*.833f);
-                V3 pt=center+radial(i*2.43f)*(.42f+i*.247f);
-                if (!clear(b.end,{pt.x,pt.z},g.bits)) continue;
-                V3 pop=floor({pt.x,pt.z},.068f*u);
+                Vec pt=b.end+flat(radial(i*2.43f))*(.42f+i*.247f);
+                if(!clear(b.end,pt,g.bits))continue;
+                V3 pop=floor(pt,.068f*u);
                 float w=.058f*u+.028f;
                 r.organ(pop,{w,w,w},pearl*.89f,1,4);
-                if (i<3) light(pop,.37f,pearl*(.16f*u));
             }
         }
-        if (age<0 || age>=32) return;
-        float u=age/32.f, strength=1-u;
-        light(center,.58f+u*1.42f,tint*(strength*.71f));
-        for (int i=0;i<(near?14:7);++i) {
+        if(halo || age<0 || age>=32)return;
+        float u=age/32.f;
+        for(int i=0;i<(near?14:7);i++) {
             V3 ray=radial(i*2.39f)*(.51f+.28f*std::sin(i*11.f));
-            V3 motion=ray*(b.kind==Canker ? 3.7f : 1.4f)+up*(1.9f+.59f*std::cos(i));
-            V3 next=center+motion*u+up*(-2.56f*u*u);
-            if (next.y<elevation({next.x,next.z},g.bits)) continue;
-            if (b.kind==Halo) fork(center,next,tint*strength,.016f*strength,i+g.time/3.f);
-            else {
-                float w=(b.kind==Venin?.034f:.073f)*strength;
-                r.organ(next,{w,w*1.61f,w},tint,1,4);
-            }
+            V3 motion=ray*(goo?3.38f:1.4f)+up*(1.9f+.59f*std::cos(i));
+            V3 next=at(pos,b.h)+motion*u+up*(-2.56f*u*u);
+            if(next.y<elevation(flat(next),g.bits) || !clear(pos,flat(next),g.bits))continue;
+            float w=(goo?.073f:.034f)*(1-u);
+            r.organ(next,{w,w*1.61f,w},goo?pearl:acid,1,4);
         }
     }
     void worldObjects() {
+        if(g.bags.active())luggageDebris(false);
         for (auto &s:g.beacons) equipment(s);
         for (auto &bolt:g.bolts) if (bolt.live(g.time)) projectile(bolt);
     }
 
     void pools() {
-        constexpr float radius=2.7f;
+        constexpr float radius=poolRadius;
         for (size_t i=0; i<g.bolts.size(); ++i) {
             const Bolt &b=g.bolts[i];
             if (b.kind!=Canker || !b.impact || !b.live(g.time) || dist(eye,b.end)>48) continue;

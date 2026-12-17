@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "puddles.hpp"
 #include "impacts_audio.hpp"
 #include "drips.hpp"
 namespace dc {
@@ -255,6 +256,18 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
             bank[k]=impacts::clip(kind==Sound::PlateHit?impacts::Kind::Plate:impacts::Kind::Break);
             continue;
         }
+        if(kind==Sound::BagSweep || kind==Sound::BagSlam) {
+            bank[k]=porterFoley(kind==Sound::BagSlam);
+            continue;
+        }
+        if(kind==Sound::BagBreak) {
+            bank[k]=bagEntrance();
+            continue;
+        }
+        if (kind==Sound::Visitor) {
+            bank[k]=visitorClip(Visitor::Operator,Call::Idle);
+            continue;
+        }
         if (kind==Sound::Dialogue) continue;
         if (kind>=Sound::HollowHit && kind<Sound::PlateHit) {
             bakeCue(bank[k],kind);
@@ -299,6 +312,34 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
             float bell = (.41f * std::sin(a) + .18f * std::sin(a * 2.63f)) * std::exp(-23 * t);
             float strike = .26f * std::sin(a * 4.13f) * std::exp(-117 * t);
             phoneRing[i] += (bell + strike) * std::min(1.f, t * 2100);
+        }
+    }
+    // The spring underneath the hook comes free in two steps. On return
+    // the lower cup seats first, followed by the heavier shell and a rattle.
+    uint32_t noiseState=0x3e84f1a7;
+    for(int down=0;down<2;++down) {
+        auto &clip=receiverClicks[down];
+        clip.resize(hz*(down?25:18)/100);
+        auto tap=[&](float at,float f,float damping,float level) {
+            float smooth=0;
+            int first=int(hz*at);
+            for(int i=first;i<int(clip.size());++i) {
+                noiseState=noiseState*1664525U+1013904223U;
+                float r=(noiseState>>8)*(2.f/16777216)-1;
+                smooth+=.25f*(r-smooth);
+                float t=float(i-first)/hz,w=2*pi*f*t;
+                float casing=(.51f*std::sin(w)+.26f*std::sin(1.71f*w)+.15f*std::sin(3.24f*w))*
+                             std::exp(-damping*t);
+                float snap=(.58f*(r-smooth)+1.35f*smooth)*std::exp(-t*(damping*3+90));
+                clip[i]+=level*(casing+snap)*std::min(1.f,3500*t);
+            }
+        };
+        if(down) {
+            tap(0,334,56,.58f);tap(.023f,206,39,.81f);
+            tap(.034f,1124,148,.32f);tap(.073f,510,94,.17f);
+        } else {
+            tap(0,424,76,.39f);tap(.019f,1210,93,.49f);
+            tap(.046f,837,80,.47f);tap(.052f,1922,136,.21f);
         }
     }
     coatDrop.resize(hz / 5);
@@ -377,6 +418,8 @@ Mixer::Voice *Mixer::play(const vector<float> &data, Path path, float volume, fl
     return &v;
 }
 const vector<float> &Mixer::sampleFor(const Event &e) const {
+    if(e.kind==Sound::Clink && (e.tone==2 || e.tone==3))return receiverClicks[e.tone-2];
+    if(e.kind==Sound::Visitor)return visitorClip(Visitor(e.tone),Call(e.take),e.mass==1);
     if(e.kind==Sound::Dialogue && dialogue::valid(e))return lines[dialogue::slots*e.take+e.tone];
     if ((e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak) && e.take)
         return impacts::clip(e.kind==Sound::PlateHit ? impacts::Kind::Plate : impacts::Kind::Break,e.take);
@@ -389,12 +432,15 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     if (e.kind > Sound::LastSound || e.floor > Timber || !std::isfinite(e.pos.x+e.pos.z+e.volume) || e.volume<=0)
         return;
     if(e.kind==Sound::Dialogue) {line(e,ear,id,bits);return;}
-    const bool warning = e.kind>=Sound::RushTell && e.kind<=Sound::BileTell;
-    const bool presence = e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker;
+    const bool special=e.kind==Sound::Visitor;
+    const bool warning = (e.kind>=Sound::RushTell && e.kind<=Sound::BileTell) ||
+                         (special && (e.take==int(Call::Wind) || e.take==int(Call::Alert)));
+    const bool presence = (e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker) ||
+                          (special && e.take<=int(Call::Search));
     const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
     if (warning || presence || e.kind==Sound::Choir) ++currentCall;
     const bool melee=e.kind==Sound::Swipe || e.kind==Sound::Contact;
-    const float reach = e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
+    const float reach = special && e.take==int(Call::Foot)?18.f:e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
         (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? 143.f : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even
     // for its owner. A plate on the listener stays centred through prediction.
@@ -423,7 +469,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
-                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f};
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f, 1.08f, 1.12f, .96f, 1.33f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
@@ -431,9 +477,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits) {
     // Never pitch-shift an attack warning. Its envelope ends on the release tick.
     float speed = warning || plate || presence || e.kind == Sound::Door || e.kind == Sound::LurePing || e.kind == Sound::Alarm
                   ? 1.f : 1 + random() * .082f;
+    if (special && e.take==int(Call::Wind) && e.mass) speed=profile(Visitor(e.tone%visitorCount)).wind/float(e.mass);
     if (e.kind==Sound::Step)
         speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
-    else if(melee || e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
+    else if(melee || e.kind>=Sound::BagBreak || e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
     if (e.kind==Sound::Choir) {
         // Melody indices are chosen by the host. Preserve timing and pitch
         // across every listener, including during a rapid turn or a rush.
@@ -564,7 +611,7 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
             free->alpha=free->toAlpha;
         }
     }
-    targetGust = .69f + .22f * std::sin(time * .009f) + .09f * std::sin(time * .026f);
+    targetGust = .32f + .45f * rainfall::storm(time).rain + .16f * std::sin(time * .009f) + .07f * std::sin(time * .026f);
     targetHum =
         .032f / (1.f + .09f * dist(ear.pos, rooms[1])) + .026f / (1.f + .14f * dist(ear.pos, rooms[6]));
     if (!bits.district) {
@@ -645,7 +692,7 @@ void Mixer::mix(float *dst, int frames) {
                     // resonant throat from switching abruptly to dry sound.
                     const float age=v.cursor*(60.f/dialogue::rate);
                     const float seal=(.44f+.56f*Haunting::curve(age/Haunting::draw))*
-                                      (1-Haunting::curve((age-Haunting::spit)/13.f));
+                                      (v.farewell?1.f:1-Haunting::curve((age-Haunting::spit)/13.f));
                     const bool inside=v.mouth==2;
                     v.damped+=(inside?.237f:.093f)*(x-v.damped);
                     v.cavity+=(inside?.156f:.081f)*(v.damped-v.cavity);

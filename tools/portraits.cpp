@@ -50,7 +50,7 @@ int main() {
             }
     };
     for (int i = 0; i < folio::count; i++)
-        pack((i<folio::preview ? "art/headshots/" : "art/aftershock/heads/") + std::string(folio::stems[i]) + ".png", face(i));
+        pack((i!=18 && i<folio::preview ? "art/headshots/" : "art/aftershock/heads/") + std::string(folio::stems[i]) + ".png", face(i));
     pack("art/ink-items/portrait-paper.png", paper);
     auto f = gzopen("assets/traders.bin.gz", "wb9");
     if (!f || gzwrite(f, "DCT3", 4) != 4 ||

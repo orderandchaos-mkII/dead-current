@@ -17,7 +17,7 @@ enum Item : uint8_t {
     LumenShard, VesperRibbon, KiteSpark, LumenCinder, VesperLace, KiteWisp,
     SplitJaw, GallBladder, HaloEye, SumpMucus, NerveWhorl,
     RelaySlip, SpindleSlip, ColdSlip, RailSlip, ChapelSlip, DrainSlip, DredgeSlip, FerrySlip,
-    RedReel, Count, None = 255
+    RedReel, DiverBell, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 // Raid-only relics have no loose-prop or safehouse index. Keep both
@@ -25,6 +25,7 @@ enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 constexpr int permanentItems=RedReel;
 constexpr int surfaceItems=RelaySlip; // Paper travels inside a container. It has no loose mesh.
 constexpr bool scrap(int k) {return k>=RelaySlip && k<=FerrySlip;}
+constexpr int clients = 6;
 constexpr int pocketCount = 4, rigCount = 6, readyCount = pocketCount + rigCount;
 constexpr int maxCargo = 24, cellCount = readyCount + maxCargo, keyCount = 7;
 constexpr int partCount = 5, headMount = 3 * partCount, chestMount = headMount + 1;
@@ -161,7 +162,8 @@ inline constexpr Definition items[] = {
     {"Pump log", .01f, 0, -1, "Right-click to unfold"},
     {"Pay envelope", .01f, 0, -1, "Right-click to unfold"},
     {"Ferry ticket", .01f, 0, -1, "Right-click to unfold"},
-    {"Red reel", .2f, 0, -1, "CURSED"}
+    {"Red reel", .2f, 0, -1, "CURSED"},
+    {"Diver's bell", .4f, 0, -1, "CURSED"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 struct Size {
@@ -273,9 +275,11 @@ struct KitIndex {
     }
     float kitWeight() const;
 };
-enum class Place : uint8_t { Invalid, Store, Cell, Wear, Mount, Quick, Auto, Equip, Ground, StoredBag, CarriedBag };
-constexpr bool insideBag(Place p) { return p == Place::StoredBag || p == Place::CarriedBag; }
-constexpr bool externalSlot(Place p) { return p == Place::Store || p == Place::StoredBag; }
+enum class Place : uint8_t { Invalid, Store, Cell, Wear, Mount, Quick, Auto, Equip, Ground, StoredBag, CarriedBag, Table, TableBag };
+constexpr bool tableSlot(Place p) { return p==Place::Table || p==Place::TableBag; }
+constexpr bool stockSlot(Place p) { return p==Place::Store || p==Place::Table; }
+constexpr bool insideBag(Place p) { return p==Place::StoredBag || p==Place::CarriedBag || p==Place::TableBag; }
+constexpr bool externalSlot(Place p) { return p==Place::Store || p==Place::StoredBag || tableSlot(p); }
 struct Slot {
     Place place = Place::Invalid;
     int index = -1;
@@ -302,6 +306,13 @@ struct Loadout {
     std::array<Item, keyCount> quick{Bandage, Patch, Water, Ration, Cell, Glowstick, Flare};
     uint64_t turns = 0;
     float packedKg = 0;
+    // In raid an unsearched rig or pack can be worn before its contents
+    // are known. Only the weight and an opaque handle travel with it.
+    float hiddenKg = 0;
+    std::array<uint32_t,2> unsearched{};
+    bool pending(int i) const {
+        return i>=pocketCount && i<cellCount && unsearched[i>=readyCount];
+    }
     uint8_t active = Sling;
     Loadout() { cells.fill(None); }
     Item wear(int index) const {
@@ -363,6 +374,13 @@ struct Pocket : KitIndex {
     std::array<uint8_t,maxCargo> extra{};
     std::array<uint8_t,maxCargo> loss{};
     std::array<uint32_t,maxCargo> children{};
+    // Discovery travels with the actual pocket through ordinal changes.
+    // The host alone keeps these bitsets. A projected pocket carries only
+    // the fact that there is more to find, never an undiscovered item ID.
+    std::array<uint32_t,clients> seen{};
+    uint32_t deposited=0;
+    bool partial=false;
+    uint32_t searchTag=0;
     uint32_t turns = 0;
     explicit Pocket(Item k = None) : type(k) { cells.fill(None); }
     bool turned(int i) const { return i >= 0 && i < maxCargo && (turns & (1u << i)); }
@@ -375,6 +393,7 @@ struct Pocket : KitIndex {
     int used() const;
     int owner(int at) const;
     int space(Item k, bool &turn) const;
+    int addStack(Item k,int count,int index=-1);
     bool fitsAt(int i, Item k, bool turn) const;
 };
 struct Pockets : KitIndex {
@@ -456,6 +475,11 @@ struct ProfileData {
 };
 struct Profile : ProfileData {
     Pockets stored, packed;
+    // Safehouse-only scratch grid. The disk and the host retain the exact
+    // pieces until every last one has a home back in permanent storage.
+    Bag table{};
+    Pockets staged;
+    bool clearTable();
     Profile();
     bool valid() const;
     bool canIssue(Item item) const;

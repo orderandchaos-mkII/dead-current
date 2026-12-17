@@ -1,5 +1,6 @@
 #include "render.hpp"
 #include "human-pose.hpp"
+#include "sculpt.hpp"
 
 // The standalone bind exporter records the start of each garment or rigid
 // fitting. All tags disappear in the game and static LOD builds.
@@ -93,44 +94,52 @@ struct Figure {
     // away from perfect rotational symmetry. Only the close model uses it.
     struct Band {
         float height, width, depth;
-        float shift = 0, lean = 0, cant = 0, tone = 1;
+        float shift = 0, lean = 0, cant = 0, tone = 1, lift = 0;
     };
+    // Eight stations keep the side seams and the centres of the front and
+    // back in place. The diagonals sit slightly proud to keep the cloth full
+    // between them. Reserve the finer rim for the face, brim and goggles.
+    static constexpr Vec octagon[] = {
+        {0, 1}, {.73f, .73f}, {1, 0}, {.73f, -.73f},
+        {0, -1}, {-.73f, -.73f}, {-1, 0}, {-.73f, .73f}};
     static constexpr Vec rim[] = {
         {0, 1},  {.5f, .8660254f},   {.8660254f, .5f},   {1, 0},  {.8660254f, -.5f}, {.5f, -.8660254f},
         {0, -1}, {-.5f, -.8660254f}, {-.8660254f, -.5f}, {-1, 0}, {-.8660254f, .5f}, {-.5f, .8660254f}};
-    void mould(V3 p, V3 across, V3 up, Color col, std::initializer_list<Band> rings, int caps = 0) {
+    template <int sides = std::size(octagon)>
+    void mould(V3 p, V3 across, V3 up, Color col, std::initializer_list<Band> rings, int caps = 0,
+               const Vec (&profile)[sides] = octagon) {
         const V3 front = cross(across, up);
-        V3 start[12], prev[12], row[12], radial[12];
+        V3 start[sides], prev[sides], row[sides], radial[sides];
         int r = 0;
         float shade = 1;
         for (const Band &band : rings) {
             const V3 center = p + up * band.height + across * band.lean + front * band.shift;
-            for (int i = 0; i < 12; i++) {
-                const auto t = rim[i];
+            for (int i = 0; i < sides; i++) {
+                const auto t = profile[i];
                 row[i] = center + across * (band.width * t.x) + front * (band.depth * t.z) +
-                         up * (band.cant * t.x);
+                         up * (band.cant * t.x + band.lift * clamp(t.z * 1.42f, 0.f, 1.f));
                 if (!r) {
                     start[i] = row[i];
                     radial[i] = across * t.x + front * t.z;
                 }
             }
             if (r) {
-                for (int i = 0, j = 11; i < 12; j = i++) {
+                for (int i = 0, j = sides - 1; i < sides; j = i++) {
                     V3 a = prev[j], b = prev[i], c = row[i], d = row[j];
                     const V3 n = unit(cross(sub(b, a), sub(d, a)));
                     // Preserve the broad light breaks, but soften their borders.
                     const V3 left = unit(n + radial[j] * .85f), right = unit(n + radial[i] * .85f);
-                    const Color dye = col * (.89f + .118f * rim[i].z - .086f * rim[j].x);
+                    const Color dye = col * (.89f + .118f * profile[i].z - .086f * profile[j].x);
                     const Vertex A{a, dye * shade, left, 0}, B{b, dye * shade, right, 0},
                         C{c, dye * band.tone, right, 0}, D{d, dye * band.tone, left, 0};
                     out.data.insert(out.data.end(), {A, B, C, C, D, A});
                 }
             }
-            std::copy_n(row, 12, prev);
+            std::copy_n(row, sides, prev);
             shade = band.tone;
             ++r;
         }
-        for (int i = 1; i < 11; ++i) {
+        for (int i = 1; i < sides - 1; ++i) {
             if (caps & 1)
                 tri(start[0], start[i + 1], start[i], up * -1, col * .51f);
             if (caps & 2)
@@ -153,9 +162,8 @@ struct Figure {
         const float w = radius, h = w * aspect;
         mould(p, across, front, edging,
               {{-.061f, w * .93f, h * .91f, 0, 0, 0, .31f},
-               {-.018f, w * 1.04f, h * 1.04f, 0, 0, 0, .68f},
                {-.004f, w, h, 0, 0, 0, 1.18f},
-               {0, w * .81f, h * .83f}});
+               {0, w * .81f, h * .83f}}, 0, rim);
         const V3 center = p + front * .003f;
         for (int i = 0, j = 11; i < 12; j = i++) {
             auto edge = [&](int k, float scale) {
@@ -195,7 +203,7 @@ struct Figure {
                {.103f, .164f, .164f, 0, 0, 0, 1.16f},
                {.136f, .135f, .135f, -.003f, 0, 0, 1.04f},
                {.151f, .09f, .091f, -.005f}},
-              3);
+              3, rim);
         const V3 plate = axis + front * .174f + up * -.004f;
         visor(plate + front * -.003f, up, front, .128f, .04f, .051f, steel);
         visor(plate, up, front, .12f, .031f, .047f, tar);
@@ -267,10 +275,12 @@ struct Figure {
                     const V3 lip=row[0]+sight*(j<2?.007f:.011f)+X*(-s*r.edge*.092f);
                     const V3 inner=row[0]+sight*-.105f+X*(-s*r.edge*.341f)+crown*(j>3?-.039f:0);
                     if(j){
-                        face(edge,prev[0],row[0],coat*1.21f,s);
-                        face(edge,row[0],lip,coat*1.13f,s);
-                        face(lining,edge,lip,coat*.36f,s);
-                        face(lining,lip,inner,coat*.43f,s);
+                        if (close) {
+                            face(edge,prev[0],row[0],coat*1.21f,s);
+                            face(edge,row[0],lip,coat*1.13f,s);
+                        }
+                        face(lining,close?edge:prev[0],close?lip:row[0],coat*.36f,s);
+                        face(lining,close?lip:row[0],inner,coat*.43f,s);
                     }
                     edge=lip;
                     lining=inner;
@@ -306,7 +316,7 @@ struct Figure {
                    {.106f, .139f, .143f, -.014f, .007f, .006f, .61f},
                    {.164f, .101f, .117f, -.018f, .025f, .006f, 1.17f},
                    {.187f, .047f, .058f, -.011f, .034f, 0, .9f}},
-                  3);
+                  3, rim);
             // Patched, dipping edge. The underside stays dark under the brim.
             const V3 peak = hat + crown * .054f + sight * .202f;
             chip(peak + X * -.049f + sight * -.007f, X * .019f + sight * .005f,
@@ -367,8 +377,7 @@ struct Figure {
         mould(head, X, crown, rubber,
               {{-.135f, .084f, .101f},
                {-.064f, radius * .91f, radius * .99f},
-               {.022f, radius, radius},
-               {.076f, radius * .86f, radius}},
+               {.03f, radius, radius}},
               1);
         const float brim = radius * (marsh ? 1.56f : patrol ? 1.315f : 1.17f);
         const V3 cap = head + sight * -.012f;
@@ -379,7 +388,7 @@ struct Figure {
                {.114f, radius * .889f, radius * .946f},
                {.154f, radius * .598f, radius * .698f, 0, .005f},
                {.171f, radius * .248f, radius * .39f, -.003f, .008f}},
-              3);
+              3, rim);
         const V3 peak = cap + sight * (brim * 1.06f) + crown * .032f;
         if (helmet && !patrol) {
             const V3 stripe = peak + X * -.039f + sight * -.005f;
@@ -416,7 +425,6 @@ struct Figure {
                {.037f, r * .99f, r, 0, side * .006f, side * .018f, .91f},
                {.069f, r * .81f, r * .87f, .007f, -side * .003f, side * .023f, .66f},
                {.107f, r * 1.03f, r * .97f, -.009f, .004f, -side * .013f, 1.09f},
-               {length * .76f, r, r * .97f, -.003f, 0, .002f},
                {length, r * .919f, r * .89f, -.015f, 0, -side * .022f, 1.12f},
                {length + .043f, r * .62f, r * .68f, -.016f, -side * .013f}},
               2);
@@ -497,17 +505,17 @@ struct Figure {
     // Cloth rings share their vertices and normals across each seam. This keeps
     // the illustrated light boundary continuous as a knee passes through it.
     // For a leg the heights are measured along the bone, not world-up.
-    void cloth(V3 p, V3 across, V3 up, Color tint, std::initializer_list<Band> bands, bool leather = false,
-               bool reinforced = false) {
+    template <int rows>
+    void cloth(V3 p, V3 across, V3 up, Color tint, const Band (&bands)[rows], bool leather = false,
+               bool reinforced = false, int caps = 3) {
         const V3 front = cross(across, up);
-        const int rows = int(bands.size());
-        constexpr int sides = 12;
-        Vertex rings[12][sides]{};
+        constexpr int sides = std::size(octagon);
+        Vertex rings[rows][sides]{};
         int k = 0;
         for (const auto &b : bands) {
             V3 centre = p + up * b.height + across * b.lean + front * b.shift;
             for (int i = 0; i < sides; i++) {
-                float x = rim[i].x, z = rim[i].z;
+                float x = octagon[i].x, z = octagon[i].z;
                 if (leather) {
                     // Broad toe with a narrower heel and a rolled sole.
                     x *= 1.f + .31f * (1 - std::abs(x)) + .065f * z;
@@ -530,7 +538,7 @@ struct Figure {
                 if (j + 1 < rows)
                     along = along + unit(sub(rings[j + 1][i].p, v.p));
                 v.n = unit(unit(cross(tangent, along)) +
-                           (across * rim[i].x + front * rim[i].z) * (leather ? .13f : .21f));
+                           (across * octagon[i].x + front * octagon[i].z) * (leather ? .13f : .21f));
             }
         for (int j = 1; j < rows; j++)
             for (int i = 0, q = sides - 1; i < sides; q = i++) {
@@ -538,29 +546,36 @@ struct Figure {
                 out.data.insert(out.data.end(), {a, b, c, c, d, a});
             }
         for (int i = 1; i < sides - 1; i++) {
-            tri(rings[0][0].p, rings[0][i + 1].p, rings[0][i].p, up * (-1), tint * .49f);
-            tri(rings[rows - 1][0].p, rings[rows - 1][i].p, rings[rows - 1][i + 1].p, up, tint * .66f);
+            if (caps & 1)
+                tri(rings[0][0].p, rings[0][i + 1].p, rings[0][i].p, up * (-1), tint * .49f);
+            if (caps & 2)
+                tri(rings[rows - 1][0].p, rings[rows - 1][i].p, rings[rows - 1][i + 1].p, up, tint * .66f);
         }
     }
 
     void trousers(V3 knee, V3 socket, Color fabric, float side, bool pocketed) {
         const V3 d = sub(socket, knee), up = unit(d), across = unit(cross(up, cross(X, up)));
         const float h = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        // Beneath the long coats, keep the knee and seat and leave out the
+        // folded pocket area. Both cuts meet the same padded knee gusset.
+        const Band cuff{-.048f, .078f, .084f, -.009f, 0, 0, .54f};
+        const Band seam{h * .017f, .091f, .094f, -.008f, 0, side * .004f, .67f};
+        const Band fold{h * .197f, .116f, .118f, -.005f, .003f * side, side * .012f, 1.04f};
+        const Band thigh{h * .69f, .116f, .133f, .003f, 0, side * .003f, .967f};
+        const Band seat{h + .012f, .102f, .117f, 0, 0, 0, .56f};
+        if (!pocketed) {
+            cloth(knee, across, up, fabric, {cuff, seam, fold, thigh, seat});
+            return;
+        }
         // The maximum difference in cant between two seams is smaller than
         // their spacing on the shortest thigh. No overlaid wedge decals.
         cloth(knee, across, up, fabric,
-              {{-.048f, .078f, .084f, -.009f, 0, 0, .54f},
-               {h * .017f, .091f, .094f, -.008f, 0, side * .004f, .67f},
-               {h * .133f, .101f, .108f, -.007f, 0, side * .008f, .84f},
-               {h * .197f, .116f, .118f, -.005f, .003f * side, side * .012f, 1.04f},
+              {cuff, seam, fold,
                {h * .263f, .109f, .113f, -.005f, 0, side * .005f, .78f},
                {h * .34f, .118f, .122f, .001f, 0, -side * .011f, 1.02f},
-               {h * .494f, .113f, .124f, .005f, .003f * side, -side * .005f, .94f},
-               {h * .69f, .116f, .133f, .003f, 0, side * .003f, .967f},
+               thigh,
                {h * .864f, .112f, .131f, 0, 0, side * .007f, .83f},
-               {h + .012f, .102f, .117f, 0, 0, 0, .56f}});
-        if (!pocketed)
-            return;
+               seat});
         const V3 f = cross(across, up), outer = across * side;
         // A tailored side seam and a stitched bellows pocket. Large cloth
         // folds come from the cut, small scuffs from the paint shader.
@@ -583,16 +598,20 @@ struct Figure {
 #endif
         const float floor = -.104f;
         const V3 start = foot + Y * floor;
-        cloth(start, right, Y, tar,
-              {{0, .076f, .14f, .055f}, {.013f, .082f, .148f, .056f}, {.036f, .081f, .146f, .056f}}, true);
+        // Match the two welt rings exactly, including when the toes flex.
+        // Only the floor and ankle need end caps.
+        Band welt{.036f, .081f, .146f, .056f};
+        cloth(start, right, Y, tar, {{0, .076f, .14f, .055f}, {.013f, .082f, .148f, .056f}, welt},
+              true, false, 1);
+        welt.tone = .53f;
         cloth(start, right, Y, pale ? canvas * .88f : rubber * 1.21f,
-              {{.026f, .079f, .142f, .056f, 0, 0, .53f},
+              {welt,
                {.064f, .078f, .141f, .056f},
                {.083f, .073f, .132f, .049f, 0, 0, 1.09f},
                {.113f, .071f, .098f, .018f},
                {.144f, .068f, .079f, .002f, 0, 0, .75f},
                {.175f, .069f, .076f, 0, 0, 0, .85f}},
-              true, pale || guard);
+              true, pale || guard, 2);
     }
 
     void gaiter(V3 foot, V3 knee, Color fabric, bool climber, float side) {
@@ -609,7 +628,6 @@ struct Figure {
                {h * .314f, .064f, .073f, 0, 0, .005f * side, .79f},
                {h * .425f, .074f, .083f, -.005f, 0, .005f * side, 1.08f},
                {h * .61f, .086f, .096f, -.013f, 0, 0, .96f},
-               {h * .742f, .083f, .093f, -.012f, 0, -.006f * side, .88f},
                {h * .852f, .076f, .082f, -.004f, 0, .004f * side, .68f},
                {h, .081f, .082f, -.003f, 0, 0, .61f}});
         DC_ZONE(Calf, side);
@@ -659,18 +677,39 @@ struct Figure {
 
     // The split centre front travels with the leg. The back seam has identical
     // positions on both sides, so the tails can move without a gap at the spine.
-    V3 greatcoat(V3 hip, V3 belt, V3 knee, V3 foot, float width, float side, Color fabric, bool low,
-                 bool warden, float drift, bool cautious) {
-        constexpr int segments = 12, rows = 7;
-        constexpr float path[segments + 1] = {0,     .12f,  .335f,  .526f,  .788f, 1.16f, 1.54f,
-                                              1.87f, 2.14f, 2.407f, 2.681f, 2.93f, pi};
-        constexpr float dye[segments + 1] = {.51f, .92f,  .84f, 1.043f, .97f,  .85f, .69f,
-                                             .86f, .925f, .81f, .93f,   .729f, .82f};
-        constexpr float fall[rows] = {0, .124f, .348f, .544f, .716f, .872f, 1};
+    V3 greatcoat(const HumanPose &pose, V3 belt, V3 knee, V3 foot, float side, Color fabric, bool warden,
+                 float drift, float reach) {
+        constexpr int segments = 10, rows = 6;
+        constexpr float path[segments + 1] = {0, .12f, .335f, .526f, .788f, 1.16f, 1.54f,
+                                              1.87f, 2.21f, 2.66f, pi};
+        constexpr float dye[segments + 1] = {.51f, .92f, .84f, 1.043f, .97f, .85f, .69f,
+                                             .86f, .925f, .83f, .82f};
+        constexpr float fall[rows] = {0, .124f, .348f, .544f, .716f, 1};
         Vertex section[rows][segments + 1]{};
-        float drop = warden ? .543f : .62f;
+        const V3 hip = pose.hip;
+        const float width = pose.width, drop = warden ? .543f : .62f;
+        // A braced actor raises the knee before reaching a full crouch.
+        const float drape = std::min(1.f, pose.duck * 1.8f);
+        const float widthAtKnee = std::max(width + .067f, std::abs(knee.x) + .123f);
+        const float shiftLeg = clamp((knee.y - .505f) * .95f, -.05f, .285f);
+        const float fwd = std::max(knee.z + .155f, hip.z + .271f);
         for (int row = 0; row < rows; row++) {
             float v = fall[row], ease = v * v * (3.f - 2.f * v);
+            const float front = std::max(.15f, width * .86f) +
+                                (fwd - hip.z - std::max(.15f, width * .86f)) * std::min(1.f, v * 1.42f);
+            const float towardKnee = std::min(1.f, v * 1.51f);
+            // A high step pulls the outer pleat up over the thigh.
+            const float fold = reach * (1 - drape) * std::min(1.f, v * 4.5f);
+            float raised = knee.y + .137f;
+            if (pose.ready) {
+                // A sideways step puts one thigh right under the outer pleat.
+                raised += (hip.y - knee.y) * (1 - towardKnee);
+                if (row == rows - 1)
+                    raised = foot.y + .115f;
+            } else {
+                // Leave room for a lowered forearm on the knee.
+                raised -= (raised - foot.y - .115f) * std::max(0.f, v - .663f) * 2.97f;
+            }
             for (int i = 0; i <= segments; i++) {
                 float a = path[i], s = i == segments ? 0.f : std::sin(a), c = std::cos(a);
                 float face = std::max(0.f, c), rear = std::max(-c, 0.f);
@@ -678,30 +717,28 @@ struct Figure {
                 float shift = (.016f + .059f * ease) * face * face;
                 // The arc widens below the belt. Keep the front moving with
                 // the raised thigh, and let the back hang from the spine.
-                float widthAtKnee = std::max(width + .067f, std::abs(knee.x) + .123f);
                 float half =
                     width + .012f + (widthAtKnee - width) * std::min(1.f, v * 1.8f) + v * v * .017f + ridge;
                 if(!warden) half+=.029f*std::min(1.f,v*7.f);
-                float x = side * (half * s + shift);
-                float fwd = std::max(knee.z + .155f, hip.z + .271f);
-                float front = std::max(.15f, width * .86f) +
-                              (fwd - hip.z - std::max(.15f, width * .86f)) * std::min(1.f, v * 1.42f);
+                // The waistband travels with the pelvis through a limp.
+                float x = side * (half * s + shift) + hip.x * (1 - ease);
                 float z = hip.z + (belt.z - hip.z) * (1 - v) + face * front -
                           rear * (.151f + .074f * v + drift * v * s) + c * ridge + .032f * face * s -
                           .012f * face * face * face * face;
                 float length = drop + (.035f + .014f * side) * s - .045f * face;
                 float y = belt.y - length * v;
-                float shiftLeg = clamp((knee.y - .505f) * .95f, -.05f, .285f);
-                if (low) {
+                x += side * s * .063f * fold;
+                z += face * .09f * fold;
+                y += .103f * std::min(1.f, face * 2.36f) * fold * (1 - ease);
+                if (drape > 0) {
                     // Drape over a bent knee before turning down towards the boot.
-                    float frontLift = std::min(1.f, face * 1.666f);
-                    float towardKnee = std::min(1.f, v * 1.51f);
-                    float lower = std::max(0.f, v - .663f) * 2.97f;
-                    float raised = knee.y + .137f - (knee.y + .137f - foot.y - .115f) * lower;
-                    y = belt.y - v * .398f + (raised - (belt.y - v * .398f)) * frontLift * towardKnee;
-                    z += face * .052f * towardKnee;
-                    x += side * face * ease * .046f;
-                } else if (cautious) {
+                    float frontLift = std::min(1.f, face * (pose.ready ? 2.36f : 1.666f));
+                    frontLift *= pose.ready ? std::min(1.f, v * 3.1f) : towardKnee;
+                    float bent = belt.y - v * .398f + (raised - (belt.y - v * .398f)) * frontLift;
+                    y = (y + shiftLeg * face * ease) * (1 - drape) + bent * drape;
+                    z += face * .052f * towardKnee * drape;
+                    x += side * face * ease * .046f * drape;
+                } else if (pose.cautious) {
                     // Ease the coat over the forward knee and draw the hem
                     // back underneath it. A full crouch would square it off.
                     float belly=clamp((v-.1f)*2.18f,0.f,1.f);
@@ -760,21 +797,22 @@ struct Figure {
         chip(flap + front * .002f + X * (.043f * side) + up * .023f, X * .011f, up * .007f, rust);
     }
 
-    void oilskin(V3 edge, V3 neck, V3 up, V3 front, Color coat) {
+    void oilskin(V3 edge, V3 neck, V3 up, V3 front, Color coat, float lift) {
         const V3 d = sub(neck, edge);
         const float h = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        // Fold the front of the cape back over the thighs as they rise.
         mould(edge, X, up, coat,
-              {{-.045f, .337f, .335f, 0, -.015f, .061f, .56f},
-               {-.012f, .363f, .337f, .012f, -.008f, .071f, 1.16f},
-               {.064f, .315f, .305f, .027f, 0, .013f, .91f},
-               {h * .34f, .279f, .291f, .01f, .013f, -.017f, .83f},
-               {h * .393f, .247f, .249f, .004f, .01f, -.026f, .68f},
-               {h * .483f, .265f, .259f, 0, -.007f, .029f, 1.08f},
-               {h * .785f, .222f, .22f, .009f, 0, .038f, .9f},
-               {h, .193f, .177f}});
+              {{-.045f, .337f, .335f, 0, -.015f, .061f, .56f, lift},
+               {-.012f, .363f, .337f, .012f, -.008f, .071f, 1.16f, lift},
+               {.064f, .315f, .305f, .027f, 0, .013f, .91f, lift * .87f},
+               {h * .34f, .279f, .291f, .01f, .013f, -.017f, .83f, lift * .56f},
+               {h * .393f, .247f, .249f, .004f, .01f, -.026f, .68f, lift * .48f},
+               {h * .483f, .265f, .259f, 0, -.007f, .029f, 1.08f, lift * .37f},
+               {h, .193f, .177f}}, 0, rim);
         for (int j = -4; j <= 4; ++j) {
             const float x = j * .052f;
-            const V3 tip = edge + X * x + front * (.364f - std::abs(x) * .27f) + up * (x * .203f - .011f);
+            const V3 tip =
+                edge + X * x + front * (.364f - std::abs(x) * .27f) + up * (x * .203f - .011f + lift);
             const float length = .052f + (j % 3) * .028f;
             tri(tip, tip + X * .048f + up * .011f, tip + X * .007f + up * (-length), front,
                 coat * (j % 2 ? .72f : .93f));
@@ -782,8 +820,8 @@ struct Figure {
                 tri(tip, tip + X * .023f, tip + up * (.154f + length) + front * -.047f + X * (-x * .33f),
                     front, coat * .54f);
         }
-        const V3 seam = edge + front * .36f + X * -.014f;
-        const V3 buckle = seam + up * (h * .36f) + front * -.064f + X * .041f;
+        const V3 seam = edge + front * .36f + X * -.014f + up * lift;
+        const V3 buckle = seam + up * (h * .36f - .45f * lift) + front * -.064f + X * .041f;
         panel(seam + X * -.019f, seam + X * .019f, buckle + X * .019f, buckle + X * -.019f, coat * .71f);
         for (float t : {.13f, .40f, .67f})
             patch(between(seam, buckle, t) + front * .003f, X * .008f, up * .009f, rubber);
@@ -813,8 +851,9 @@ struct Figure {
                     patch(bag + front * -.155f + up * (.113f - i * .024f) + X * .069f, X * -.011f,
                           up * .005f, tape);
             } else {
-                wrap(bag + up * -.216f, bag + up * .216f, .172f, .172f, .81f, steel, detail, 3);
-                wrap(bag + up * .204f, bag + up * .288f, .171f, .083f, .8f, steel, detail, 2);
+                const V3 seam = bag + up * .216f;
+                wrap(bag + up * -.216f, seam, .172f, .172f, .81f, steel, detail, 1);
+                wrap(seam, bag + up * .288f, .172f, .083f, .81f, steel, detail, 2);
             }
             if (detail) {
                 wrap(bag + up * -.012f, bag + up * .149f, .18f, .18f, .84f, rubber, close);
@@ -874,7 +913,12 @@ struct Figure {
 
     void civilianMask(V3 head, V3 sight, V3 crown, Color coat, bool mire, bool detail) {
         const V3 face = head + sight * .132f;
-        wrap(head + crown * -.132f, head + crown * .096f, .12f, .136f, 1, rubber, detail, 3);
+        // The breathing mask sits inside the hood. Even a square distant
+        // mask needs its rear corners clear of the rounded fabric.
+        if (mire)
+            wrap(head + crown * -.132f, head + crown * .036f, .12f, .136f, 1, rubber, detail, 1);
+        else
+            wrap(head + crown * -.132f, head + crown * .083f, .111f, .109f, 1.16f, rubber, false, 3);
         if (mire) {
             // A wide, downturned brim and one piece of rose-coloured glass.
             wrap(head + crown * .065f, head + crown * .167f, .149f, .094f, 1, coat, detail, 2);
@@ -939,23 +983,28 @@ struct Figure {
             for (float side : {-1.f, 1.f}) {
                 const V3 socket = bag + X * (-.146f + side * .035f);
                 const V3 tip = socket + up * (.651f + .049f * side) + X * (-.166f + .022f * side);
-                wrap(socket, tip, .026f, .015f, 1, enamel, false, 2);
+                wrap(socket, tip, .026f, .015f, 1, enamel, false, detail ? 0 : 2);
                 if (detail)
                     wrap(between(socket, tip, .861f), tip, .023f, .02f, 1, tape, false, 2);
             }
             const V3 coil = bag + X * .285f + up * -.013f + front * .222f;
             const V3 span = X * .105f + front * .162f;
-            const int n = close ? 12 : 8;
+            const int n = close ? 10 : 8;
             V3 old = coil + up * .342f;
+            V3 oldEdge = up * -.037f;
             for (int i = 1; i <= n; ++i) {
                 const float t = i * (2 * pi / n);
                 const V3 next = coil + span * std::sin(t) + up * (.342f * std::cos(t));
-                const V3 shift = unit(sub(next, old)) * .008f;
-                if (close)
+                if (close) {
+                    const V3 shift = unit(sub(next, old)) * .011f;
                     wrap(sub(old, shift), next + shift, .034f, .034f, 1, tape, false);
-                else {
-                    const V3 edge = unit(cross(sub(next, old), front)) * .037f;
-                    panel(sub(old, edge), sub(next, edge), next + edge, old + edge, tape);
+                } else {
+                    // The two segments on either side of a bend must use
+                    // the same cross-section or the pink line breaks up.
+                    const V3 tangent = span * std::cos(t) - up * (.342f * std::sin(t));
+                    const V3 edge = unit(cross(tangent, front)) * .037f;
+                    panel(sub(old, oldEdge), sub(next, edge), next + edge, old + oldEdge, tape);
+                    oldEdge = edge;
                 }
                 old = next;
             }
@@ -997,7 +1046,7 @@ struct Figure {
                    {-.011f, .115f, .108f},
                    {.035f, .109f, .113f},
                    {.075f, .119f, .118f}},
-                  3);
+                  1, rim);
             const V3 temple = head + sight * .091f + crown * -.041f;
             for (float side : {-1.f, 1.f}) {
                 const V3 cheek = temple + X * (side * .068f);
@@ -1087,7 +1136,7 @@ struct Figure {
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1101,7 +1150,8 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = a.look & 8;
     const bool low = a.pose == 1, crawl = a.pose == 2, cautious=a.creeping();
-    const HumanPose pose(a,time,near,struggle,flinch);
+    HumanPose pose(a,time,near,struggle*kicking,flinch);
+    pose.phone=phone;
     const Creep &creep=pose.creep;
     const Color coat = climber       ? Color{.34f, .318f, .734f}
                        : keeper      ? Color{.417f, .671f, .527f}
@@ -1116,7 +1166,9 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const V3 hip=pose.hip, neck=pose.neck, up=pose.up, front=pose.front;
     const V3 belt = hip + up * .072f, chest = between(hip, neck, .62f);
     Figure g{*this};
-    V3 apron[2]{};
+    V3 apron[2]{}, leftTail{}, leftRear{};
+    const float travel = cautious ? 1.f : std::max({pose.walk, pose.tucked, pose.duck});
+    float capeLift = 0;
 
     // A weighted split hem follows each leg. The lifted knee pushes the front
     // folds out, and the coat tails trail the pelvis when the wearer runs.
@@ -1156,47 +1208,30 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             g.wrap(heel + sole * -.093f, heel + sole * .045f, .081f, .069f, 1.82f,
                    climber ? enamel : rubber, near, 3);
             DC_ZONE(Shin, side);
-            g.wrap(foot, knee, .071f, .098f, .98f, patrol ? steel * .69f : rubber, near);
+            // At range the shin overlaps the trouser cuff even through a
+            // bend. The upper leg needs just one shell under the kneepad.
+            const bool padded = detail && (near || scav || marsh);
+            g.wrap(foot, padded ? knee : knee + shin * .08f, .071f, .098f, .98f,
+                   patrol ? steel * .69f : rubber, near, padded ? 0 : 2);
             DC_ZONE(Thigh, side);
-            g.wrap(knee, socket, .102f, .105f, 1, electrician ? Color{.355f, .277f, .4f} : navy * .67f,
-                   near);
             if (scav || marsh) {
                 const Color fabric = climber       ? Color{.481f, .438f, .334f}
                                      : keeper      ? coat * .68f
-                                     : electrician ? Color{.39f, .31f, .47f}
+                                     : electrician ? Color{.355f, .277f, .4f}
                                                    : rubber;
-                g.wrap(socket, between(knee, socket, .12f), .116f, .127f, 1,
-                       electrician ? Color{.355f, .277f, .4f} : fabric, near, 3);
+                g.wrap(socket, between(knee, socket, .02f), .116f, .125f, 1, fabric, near, 3);
                 if (detail && !crawl) {
                     DC_ZONE(Knee, side);
-                    if (near) {
-                        const V3 guard = knee + Z * .091f;
-                        g.mould(guard, X, Y, electrician ? canvas : steel,
-                                {{-.071f, .049f, .026f},
-                                 {-.042f, .078f, .038f},
-                                 {.042f, .079f, .042f},
-                                 {.069f, .054f, .027f}},
-                                3);
-                        for (int i = -1; i <= 1; ++i)
-                            g.patch(guard + Z * (i ? .036f : .042f) + X * (i * .027f),
-                                    X * .005f + Z * (-i * .002f), Y * .036f, rubber);
-                    } else
-                        g.block(knee + Z * .091f, X * .067f, Y * .062f, Z * .025f,
-                                electrician ? canvas : steel);
-                    DC_ZONE(Calf, side);
-                    if (mire && near)
-                        for (int j = 0; j < 5; j++) {
-                            const V3 base = foot + shin * .47f + across * .09f;
-                            g.tri(base, base + Z * .017f,
-                                  base + Y * (.16f + .037f * (j % 3)) + Z * (.04f * (j - 2)) +
-                                      across * .036f,
-                                  across, canvas);
-                        }
+                    g.block(knee + Z * .103f, X * .067f, Y * .062f, Z * .025f,
+                            electrician ? canvas : steel);
                 }
-            }
-            if (detail) {
-                DC_ZONE(Calf, side);
-                g.wrap(foot + shin * .48f, foot + shin * .59f, .095f, .101f, 1, climber ? tape : tar, near);
+            } else
+                g.wrap(knee, socket, .102f, .105f, 1, navy * .67f, near);
+            if (padded) {
+                if (near || climber) {
+                    DC_ZONE(Calf, side);
+                    g.wrap(foot + shin * .48f, foot + shin * .59f, .095f, .101f, 1, climber ? tape : tar, near);
+                }
                 DC_ZONE(Knee, side);
                 g.wrap(foot + shin * .81f, knee + shin * .07f, .105f, .103f, .98f, patrol ? plate : rubber,
                        near, 2);
@@ -1204,29 +1239,23 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                     DC_ZONE(Boot, side);
                     g.wrap(heel + sole * -.099f, heel + sole * -.062f, .084f, .084f, soleDepth, tar, true,
                            1);
-                    if (!crawl) {
-                        DC_ZONE(Calf, side);
-                        g.patch(foot + shin * .538f + Z * .099f, X * .029f, Y * .014f, canvas);
-                        for (int j = 0; j < 3; j++)
-                            for (float sign : {-1.f, 1.f})
-                                g.patch(foot + shin * (.186f + .066f * j) + Z * (.083f + sign * .001f),
-                                        X * .042f + shin * (sign * .029f), Y * .004f,
-                                        climber ? tape : steel);
-                        DC_ZONE(Boot, side);
-                        if (patrol)
-                            g.wrap(heel + Z * .095f + sole * -.059f, heel + Z * .095f + sole * .014f, .076f,
-                                   .062f, .74f, enamel * .76f, true, 2);
-                    }
                 }
             }
+        }
+        if (mire && !crawl) {
+            // Measure the forward knee in the cape's own tilted plane.
+            const V3 d = sub(knee, hip);
+            const float reach = d.y * front.y + d.z * front.z;
+            capeLift = std::max(capeLift, clamp((reach - .2f) * 1.6f + .067f * travel, 0.f, .31f));
         }
         if (scav || marsh)
             continue;
         DC_ZONE(Hem, side);
+        const float reach = clamp((knee.z - hip.z - .14f) * 5.f, 0.f, 1.f) * travel;
         V3 hem = between(knee, foot, low ? .48f : warden ? .21f : .39f);
         const float drift = .027f * std::sin(time * 3.9f + side) + .086f * run;
         if (near && !crawl) {
-            apron[side > 0] = g.greatcoat(hip, belt, knee, foot, width, side, coat, low, warden, drift, cautious);
+            apron[side > 0] = g.greatcoat(pose, belt, knee, foot, side, coat, warden, drift, reach);
             continue;
         }
         const V3 seam = belt + front * .163f + across * .008f;
@@ -1238,75 +1267,37 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             else
                 g.panel(r, l, topL, topR, col);
         };
-        // Sweep the free edge clear of the knee, including at full stride.
-        const V3 drape = crawl ? hem : knee;
+        // Keep the knee fold even on a distant standing coat. A single
+        // diagonal across the front can cut through the forward thigh.
         V3 outer = hem + across * .125f + front * (crawl ? .104f : .123f);
         V3 split = hem + across * -.082f + front * (crawl ? .104f : .136f);
-        V3 pleat = drape + across * -.10f + front * .154f;
-        V3 fold = drape + across * .123f + front * .143f;
-#ifdef DC_BIND_OUTFITS
-        // Leave room for the two knees to spread during crouching.
-        fold.x += side * .026f;
-        outer.x += side * .017f;
-#endif
-        if (!crawl) {
-            if (near) {
-                outer.y -= side > 0 ? .042f : .013f;
-                split.y += side > 0 ? .012f : .03f;
-                outer.x += side * .031f;
-            }
-            outer.z = std::max(outer.z, fold.z + .004f);
-            split.z = std::max(split.z, pleat.z + .014f);
-            apron[side > 0] = pleat + front * .066f + Y * .051f + across * .027f;
-        }
         V3 tail = hem + across * .126f + front * (-.14f - drift);
-        if (!crawl)
-            tail.z = std::min(tail.z, hip.z - .135f - drift);
-        const V3 backHem = {0, tail.y, tail.z};
-        if (detail && !crawl) {
-            cloth(pleat, fold, ridge, seam, coat);
-            cloth(split, outer, fold, pleat, coat * .89f);
-#ifdef DC_BIND_OUTFITS
-            // A knee-height ring allows the rear panel to flex independently
-            // of the lower edge during the deep crouch.
-            const V3 backKnee{tail.x + side * .023f, knee.y, tail.z}, mid{0, knee.y, tail.z};
-            cloth(outer, tail, backKnee, fold, coat * .52f);
-            cloth(fold, backKnee, rear, ridge, coat * .7f);
-            cloth(tail, backHem, mid, backKnee, coat * .71f);
-            cloth(backKnee, mid, belt + front * -.161f, rear, coat * .77f);
-#else
-            cloth(outer, tail, rear, fold, coat * .52f);
-            g.tri(fold, rear, ridge, across, coat * .7f);
-#endif
-            const V3 crease = between(pleat, fold, .66f) + front * .007f;
-            g.tri(crease, crease + across * .027f, between(crease, ridge, .78f) + front * .009f, front,
-                  coat * .42f);
-            if (near)
-                for (int j = 0; j < 3; j++) {
-                    const V3 edge = between(split, outer, .12f + .31f * j) + front * .004f;
-                    g.tri(edge, edge + across * .036f, edge + Y * (-.024f - .018f * (j % 2)), front,
-                          coat * .57f);
-                }
-            if (near) {
-                const V3 edge = pleat + front * .006f, top = seam + front * .006f;
-                cloth(edge, edge + across * .03f, top + across * .03f, top, coat * .52f);
-                // Staggered ink strokes stitched to the fabric, not the camera.
-                for (int stroke = 0; stroke < 4; stroke++) {
-                    const V3 worn = between(pleat, fold, .23f + .11f * stroke) + front * .008f;
-                    const V3 scratch = between(worn, top, .17f + .079f * stroke) + front * .007f;
-                    g.tri(worn, worn + across * .014f, scratch, front, coat * .36f);
-                }
-                for (float h : {.24f, .51f, .81f})
-                    g.patch(between(edge, top, h) + across * .015f + front * .005f, X * .008f, Y * .009f,
-                            canvas);
-            }
-        } else {
+        if (crawl) {
+            // The knees move out to the sides as the wearer crawls.
+            outer.x = tail.x = knee.x + side * .195f;
             cloth(split, outer, ridge, seam, coat);
             cloth(outer, tail, rear, ridge, coat * .61f);
+        } else {
+            const V3 bend = knee + Y * (.137f * reach) + Z * (.049f * reach);
+            const V3 pleat = bend + across * -.10f + front * .154f;
+            const V3 fold = bend + across * (.123f + .028f * reach) + front * .143f;
+            outer.z = std::max(outer.z, fold.z + .004f);
+            split.z = std::max(split.z, pleat.z + .014f);
+            tail.z = std::min(tail.z, hip.z - .135f - drift);
+            cloth(pleat, fold, ridge, seam, coat);
+            cloth(split, outer, fold, pleat, coat * .89f);
+            cloth(outer, tail, rear, fold, coat * .52f);
+            g.tri(fold, rear, ridge, across, coat * .7f);
         }
-#ifndef DC_BIND_OUTFITS
-        cloth(tail, backHem, belt + front * -.161f, rear, coat * .77f);
-#endif
+        // Share the centre line. Either leg may be higher during a stride.
+        if (side < 0) {
+            leftTail = tail;
+            leftRear = rear;
+        } else {
+            const V3 bottom = between(leftTail, tail, .5f), top = belt + front * -.161f;
+            g.panel(bottom, leftTail, leftRear, top, coat * .77f);
+            g.panel(tail, bottom, top, rear, coat * .77f);
+        }
     }
 
     // The shoulder line, satchel and breather all share the torso's pitch.
@@ -1315,19 +1306,45 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         DC_ZONE(Belt, 0);
         g.wrap(hip + up * -.076f, hip + up * .024f, width * .9f, width * .97f, .83f, rubber, true, 1);
     }
-    DC_ZONE(Torso, 0);
-    g.wrap(hip, neck, width * .88f, width * 1.08f, .76f, coat, detail, 3);
-    DC_ZONE(Belt, 0);
-    g.wrap(hip, belt, width * 1.06f, width * 1.06f, .79f, tar, detail);
-    DC_ZONE(Torso, 0);
-    if (vest)
-        g.wrap(belt + up * .028f, neck, width * .99f, width * 1.13f, .86f, plate, near, 2);
+    // At range the vest, jacket or closed oilskin is already the
+    // silhouette. Meet its lower edge with the belt instead of building a
+    // second complete torso inside it.
+    const bool covered = !near && mire && !crawl;
+    const bool jacket = !near && (vest || electrician || climber);
+    if (!detail && !scav && !marsh) {
+        // The closed coat already reaches above the belt at this distance.
+        g.wrap(hip, neck, width * 1.06f, width * (vest ? 1.13f : 1.08f), vest ? .86f : .76f,
+               vest ? plate : coat, false, 1);
+    } else if (!covered) {
+        if (!jacket) {
+            DC_ZONE(Torso, 0);
+            g.wrap(hip, neck, width * .88f, width * 1.08f, .76f, coat, detail, 1);
+        }
+        DC_ZONE(Belt, 0);
+        g.wrap(hip, belt, width * 1.06f, width * 1.06f, .79f, tar, near, jacket ? 3 : 0);
+        DC_ZONE(Torso, 0);
+        if (vest)
+            g.wrap(belt + up * (jacket ? -.008f : .028f), neck, width * .99f, width * 1.13f,
+                   .86f, plate, near, jacket ? 1 : 0);
+    }
     if (marsh) {
         for (int j = 0; j < 3; j++) {
             const V3 layer = belt + up * (.013f + .132f * j);
             g.wrap(layer, layer + up * .117f, .232f, .25f, .83f, {.83f, .247f, .094f}, near, 3);
             if (detail)
                 g.wrap(layer + up * .088f, layer + up * .11f, .253f, .253f, .84f, tape, near);
+        }
+        if (near) {
+            // Anchor the reeds in the vest so they stay put as the head turns.
+            DC_ZONE(Chest, 0);
+            const V3 rush = neck + X * .162f - up * .098f - front * .097f;
+            const V3 fan = neck + X * .238f + Z * -.136f;
+            for (int i = -2; i <= 2; i++) {
+                const V3 blade = fan + X * (.065f * i) + Y * (.231f - .033f * std::abs(i));
+                g.tri(rush, rush + X * .021f, blade, front, canvas);
+                if (i == 1 || i == -1)
+                    g.wrap(blade, blade + Y * .071f, .016f, .01f, 1, rust, false, 2);
+            }
         }
     }
     if (electrician) {
@@ -1341,13 +1358,13 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                      {.4f, .186f, .151f}},
                     2);
         else
-            g.wrap(belt, neck + up * -.065f, .213f, .2f, .83f, coat, detail, 2);
+            g.wrap(belt + up * -.008f, neck, .213f, .2f, .83f, coat, detail, 1);
     }
     if (mire && !crawl) {
         DC_ZONE(Cape, 0);
-        const V3 edge = hip + up * (low ? -.13f : -.223f);
+        const V3 edge = hip + up * (-.223f + .093f * pose.duck + (near ? 0.f : .94f * capeLift));
         if (near)
-            g.oilskin(edge, neck, up, front, coat);
+            g.oilskin(edge, neck, up, front, coat, capeLift);
         else
             g.wrap(edge, neck, .34f, .192f, .94f, coat, detail, 1);
         if (detail && !near)
@@ -1364,7 +1381,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         g.fieldPack(chest, up, front, keeper, detail, near);
         if (climber) {
             DC_ZONE(Torso, 0);
-            g.wrap(belt + up * .047f, neck, .218f, .228f, .825f, coat, detail, 3);
+            g.wrap(belt + up * (near ? .047f : -.008f), neck, .218f, .228f, .825f, coat, detail, 1);
             if (detail)
                 g.wrap(belt + up * .052f, belt + up * .081f, .223f, .223f, .844f, tape, near);
         } else if (detail) {
@@ -1437,10 +1454,11 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                 const V3 tag = belt + X * (s * .181f) + up * -.084f + front * (mire ? .297f : .191f);
                 if (mire) {
                     DC_ZONE(Lantern, s);
-                    const V3 lantern = tag + front * .019f + up * (-.091f + s * .042f);
-                    const V3 clasp = tag + up * .092f;
-                    g.wrap(clasp, sub(clasp,front*.16f),.012f,.018f,1,rubber,false,1);
-                    g.wrap(lantern, tag + up * .092f, .01f, .012f, 1, rubber, false);
+                    const V3 hook = tag + front * (.32f * capeLift) + up * (.54f * capeLift);
+                    const V3 lantern = hook + front * .019f + up * (-.091f + s * .042f);
+                    const V3 clasp = hook + up * .092f;
+                    g.wrap(clasp, tag + up * .092f - front * .16f, .012f, .018f, 1, rubber, false, 1);
+                    g.wrap(lantern, clasp, .01f, .012f, 1, rubber, false);
                     g.wrap(lantern, lantern + up * .114f, .038f, .032f, 1, rubber, true, 3);
                     g.patch(lantern + front * .04f + up * .058f, X * .024f, up * .04f, {.48f, 1, .38f}, 1);
                     for (float y : {.035f, .08f})
@@ -1459,7 +1477,9 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             g.patch(badge + X * -.147f + front * .039f, X * .019f, up * .03f, mint, 1);
             DC_ZONE(Hem, 0);
             const V3 sash = hip + front * .238f;
-            const V3 tip = between(apron[0], apron[1], .56f) + front * .02f + up * -.011f;
+            V3 tip = between(apron[0], apron[1], .56f) + front * .02f + up * -.011f;
+            // Let the forward fold carry the centre of the pennant.
+            tip.z += travel * (std::max(apron[0].z, apron[1].z) + .046f - tip.z);
             g.panel(apron[0], tip, sash, sash + X * -.094f, berry * .77f);
             g.panel(tip, apron[1], sash + X * .094f, sash, berry);
             for (float side : {-1.f, 1.f}) {
@@ -1486,6 +1506,10 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     // tucked in while standing and planted against the ground when crawling.
     const float pitch=pose.pitch;
 #ifndef DC_BIND_OUTFITS
+    // Keep the unit above the raised knee in a low walk.
+    if (low && !pose.ready && !pose.struggle && !scav && !marsh && phone < 0 &&
+        pose.grip == Grip::Long && !a.swing.frame)
+        pose.hand.y += .125f;
     const V3 aim=pose.aim, hand=pose.hand;
 #endif
     for (float side : {-1.f, 1.f}) {
@@ -1502,7 +1526,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             g.wrap(elbow, shoulder, .093f, .106f, 1, coat, near, 2);
         const bool prosthesis = keeper && side > 0;
         DC_ZONE(Sleeve, side);
-        g.wrap(elbow, glove, .097f, .066f, 1, prosthesis ? brass : coat * .76f, near, 1);
+        g.wrap(elbow, glove, .097f, .066f, 1, prosthesis ? brass : coat * .76f, near, detail ? 1 : 3);
         DC_ZONE(Upper, side);
         if (detail && climber) {
             g.wrap(between(shoulder, elbow, .52f), shoulder + up * .043f, .121f, .113f, 1.04f, coat, near,
@@ -1553,41 +1577,45 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     }
 #ifndef DC_BIND_OUTFITS
     const V3 axis = unit(cross(Y, aim)), vertical = cross(aim, axis);
-    if (pose.grip==Grip::Short) {
+    if (phone<0 && pose.grip==Grip::Short) {
         g.block(hand+aim*.033f+vertical*.068f,axis*.042f,vertical*.052f,aim*.131f,teal);
         g.block(hand+aim*.119f+vertical*.068f,axis*.043f,vertical*.053f,aim*.019f,canvas);
         g.block(hand-vertical*.027f,axis*.031f,vertical*.094f,aim*.05f,tar);
         g.patch(hand-aim*.099f+vertical*.068f,axis*.021f,vertical*.014f,mint,1);
-    } else if (pose.grip==Grip::Long) {
-    g.wrap(hand + aim * -.166f, hand + aim * .433f, .058f, .044f, 1.28f, tar, near, 3);
-    if(!a.faction) {
-        g.block(hand-aim*.208f,axis*.046f,vertical*.067f,aim*.104f,steel);
-        g.block(hand-aim*.31f,axis*.051f,vertical*.082f,aim*.022f,tar);
-        g.block(hand-aim*.284f,axis*.047f,vertical*.073f,aim*.009f,canvas);
-    }
-    g.block(hand + aim * .089f, axis * .06f, vertical * .068f, aim * .164f,
-            keeper    ? enamel
-            : climber ? canvas
-                      : steel);
-    if (near) {
-        g.block(hand + aim * .224f, axis * .066f, vertical * .079f, aim * .021f, canvas);
-        if (keeper || climber) {
-            const V3 gauge = hand + aim * .066f + axis * .062f;
-            g.patch(gauge, aim * -.091f, vertical * .054f, tar);
-            if (keeper) {
-                g.patch(gauge + axis * .002f, aim * -.077f, vertical * .041f, enamel);
-                g.patch(gauge + axis * .003f, aim * -.007f, vertical * .039f + aim * .029f, tape, 1);
-            } else {
-                for (int j = 0; j < 3; j++)
-                    g.patch(gauge + axis * .002f + vertical * (j * .017f), aim * -.074f, vertical * .004f,
-                            steel);
-                g.patch(gauge + axis * .003f + vertical * -.026f, aim * -.054f, vertical * .008f, mint, 1);
-            }
-        } else
-            for (int i = 0; i < 5; i++)
-                g.patch(hand + aim * (.026f * i) + axis * .061f, aim * -.008f, vertical * .048f, tar);
-    }
-    g.patch(hand + aim * .434f, axis * .028f, vertical * .009f, patrol ? tape : mint, 1);
+    } else if (phone<0 && pose.grip==Grip::Long) {
+        g.wrap(hand + aim * -.166f, hand + aim * .433f, detail ? .058f : .068f, .044f, 1.28f, tar, near, 3);
+        if (!a.faction) {
+            if (near) {
+                g.block(hand - aim * .208f, axis * .046f, vertical * .067f, aim * .104f, steel);
+                g.block(hand - aim * .31f, axis * .051f, vertical * .082f, aim * .022f, tar);
+                g.block(hand - aim * .284f, axis * .047f, vertical * .073f, aim * .009f, canvas);
+            } else
+                g.block(hand - aim * .218f, axis * .05f, vertical * .076f, aim * .114f, steel);
+        }
+        if (detail)
+            g.block(hand + aim * .089f, axis * .06f, vertical * .068f, aim * .164f,
+                    keeper    ? enamel
+                    : climber ? canvas
+                              : steel);
+        if (near) {
+            g.block(hand + aim * .224f, axis * .066f, vertical * .079f, aim * .021f, canvas);
+            if (keeper || climber) {
+                const V3 gauge = hand + aim * .066f + axis * .062f;
+                g.patch(gauge, aim * -.091f, vertical * .054f, tar);
+                if (keeper) {
+                    g.patch(gauge + axis * .002f, aim * -.077f, vertical * .041f, enamel);
+                    g.patch(gauge + axis * .003f, aim * -.007f, vertical * .039f + aim * .029f, tape, 1);
+                } else {
+                    for (int j = 0; j < 3; j++)
+                        g.patch(gauge + axis * .002f + vertical * (j * .017f), aim * -.074f, vertical * .004f,
+                                steel);
+                    g.patch(gauge + axis * .003f + vertical * -.026f, aim * -.054f, vertical * .008f, mint, 1);
+                }
+            } else
+                for (int i = 0; i < 5; i++)
+                    g.patch(hand + aim * (.026f * i) + axis * .061f, aim * -.008f, vertical * .048f, tar);
+        }
+        g.patch(hand + aim * .434f, axis * .028f, vertical * .009f, patrol ? tape : mint, 1);
     }
 #endif
 
@@ -1673,27 +1701,19 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         if (marsh) {
             g.block(head + crown * .094f + sight * .135f, X * .046f, crown * .048f, sight * .016f, canvas);
             g.patch(head + crown * .094f + sight * .153f, X * .032f, crown * .031f, steel);
-            DC_ZONE(Chest, 0);
-            const V3 rush = neck + X * .238f + Z * -.136f;
-            for (int i = -2; i <= 2; i++) {
-                const V3 blade = rush + X * (.065f * i) + Y * (.231f - .033f * std::abs(i));
-                g.tri(rush, rush + X * .021f, blade, front, canvas);
-                if (i == 1 || i == -1)
-                    g.wrap(blade, blade + Y * .071f, .016f, .01f, 1, rust, false, 2);
-            }
         }
     } else {
         g.wrap(head + crown * -.137f, head + crown * .049f, radius * .79f, radius, 1,
                helmet ? rubber : coat * .75f, detail, 1);
         const Color fabric = helmet ? enamel : coat;
         const V3 rim = head + crown * .036f;
-        g.wrap(rim, head + crown * .126f, radius * 1.1f, radius * .83f, 1, fabric, detail, 1);
+        g.wrap(rim, head + crown * .126f, radius * 1.1f, radius * .83f, 1, fabric, detail, patrol ? 0 : 1);
         g.wrap(head + crown * .125f, head + crown * .161f, radius * .84f, radius * .45f, 1, fabric, detail,
                2);
         if (patrol)
             g.wrap(rim + crown * -.027f, rim + crown * .034f, radius * (marsh ? 1.53f : 1.29f),
                    radius * 1.04f, 1, enamel, detail, 1);
-        g.block(mask + sight * -.011f, X * .094f, crown * .051f, sight * .017f, tar);
+        g.visor(mask + sight * .006f, crown, sight, .094f, .051f, .03f, tar);
         for (float side : {-1.f, 1.f}) {
             const V3 lens = mask + X * (side * .052f) + sight * .011f;
             const V3 centre = lens + sight * .012f;
@@ -1717,11 +1737,11 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         const V3 plug = warden ? neck + X * .213f + front * .103f : radio + front * .022f;
         const V3 loop = warden ? head + X * .415f + sight * .132f : neck + X * -.094f + Z * .386f;
         V3 point = outlet;
-        constexpr int segments = 10;
+        constexpr int segments = 7;
         const float hose = warden ? .043f : .023f;
         for (int j = 1; j <= segments; j++) {
             const float t = float(j) / segments;
-            DC_ZONE(Hose, t - .05f);
+            DC_ZONE(Hose, t - .5f / segments);
             const V3 next = between(between(outlet, loop, t), between(loop, plug, t), t);
             const V3 overlap = unit(sub(next, point)) * .009f;
             g.wrap(sub(point, overlap), next + overlap, hose, hose, 1, j % 2 ? rubber : tar, warden);

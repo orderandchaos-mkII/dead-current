@@ -7,9 +7,11 @@ constexpr Color voidInk{.023f, .011f, .034f}, oil{.091f, .061f, .124f}, coat{.24
 inline float smooth(float t) { t=clamp(t,0.f,1.f); return t*t*(3-2*t); }
 // Swept muscles, cords and soft throats. Transport a cross section along
 // the centreline so that a bending joint cannot open a triangular seam.
+template<int Sides=6>
 inline void vessel(Sculpt &s,V3 a,V3 b,V3 c,V3 d,float base,float tip,Color skin,int steps,float pulse=0.f) {
+    static_assert(Sides>=3);
     V3 hint{0,0,1};
-    array<V3,6> prev{}, normal{};
+    array<V3,Sides> prev{}, normal{};
     for (int i=0;i<=steps;++i) {
         const float u=float(i)/steps, v=1-u;
         const V3 p=a*(v*v*v)+b*(3*u*v*v)+c*(3*u*u*v)+d*(u*u*u);
@@ -20,33 +22,35 @@ inline void vessel(Sculpt &s,V3 a,V3 b,V3 c,V3 d,float base,float tip,Color skin
         across=Sculpt::unit(across);
         hint=Sculpt::unit(Sculpt::cross(across,dir));
         const float width=(base*v+tip*u)*(1+.098f*std::sin(u*18)+pulse*std::sin(u*pi));
-        array<V3,6> ring{};
-        for (int j=0;j<6;j++) {
-            normal[j]=hint*std::cos(j*pi/3)+across*std::sin(j*pi/3);
+        array<V3,Sides> ring{};
+        for (int j=0;j<Sides;j++) {
+            normal[j]=hint*std::cos(j*pi/(.5f*Sides))+across*std::sin(j*pi/(.5f*Sides));
             ring[j]=p+normal[j]*width;
         }
-        if (i) for (int j=0;j<6;j++) {
-            int k=(j+1)%6;
+        if (i) for (int j=0;j<Sides;j++) {
+            int k=(j+1)%Sides;
             s.strip(prev[j],prev[k],ring[k],ring[j],Sculpt::unit(normal[j]+normal[k]),
-                    skin*(j==1?1.19f:j==4?.71f:1.f),14);
+                    skin*(j==1?1.19f:j==std::max(2,Sides-2)?.71f:1.f),14);
         }
         prev=ring;
     }
 }
 
 inline void disk(Sculpt &s,V3 centre,V3 w,V3 h,V3 normal,Color col,int sides,float light=0) {
-    V3 previous=centre+w;
-    for (int i=1;i<=sides;++i) {
+    const V3 first=centre+w;
+    V3 previous=first;
+    for (int i=1;i<sides;++i) {
         float a=i*2*pi/sides;
         V3 next=centre+w*std::cos(a)+h*std::sin(a);
-        s.face(centre,previous,next,normal,col,light);
+        if(i>1)s.face(first,previous,next,normal,col,light);
         previous=next;
     }
 }
 
-// A convex eye between a pair of sliding, fleshy lids.
+// A convex eye between a pair of sliding, fleshy lids. A small eye can
+// keep the catchlight even when it doesn't need the raised lid trim.
 inline void eye(Sculpt &s,V3 c,V3 right,V3 up,V3 front,float width,float high,Vec look,
-         float aperture,Color signal,Color skin,bool close,bool living=true) {
+         float aperture,Color signal,Color skin,bool close,bool living=true,bool catchlight=false) {
     const float open=clamp(aperture,0.f,1.f);
     auto p=[&](float x,float y,float z) {
         return c+right*(x*width)+up*(high*y)+front*(z*width);
@@ -81,7 +85,8 @@ inline void eye(Sculpt &s,V3 c,V3 right,V3 up,V3 front,float width,float high,Ve
     const V3 left=p(x-.155f,y,z), rightEdge=p(x+.155f,y,z);
     s.face(p(x,y+pupil,z),left,rightEdge,front,voidInk);
     s.face(p(x,y-pupil,z),left,rightEdge,front,voidInk);
-    if (close && living) s.face(p(x-.174f,y+.17f*open,z+.041f),p(x+.017f,y+.24f*open,z+.041f),
-                                p(x-.135f,y+.44f*open,z+.041f),front,jaw,1);
+    if (living && (close || catchlight))
+        s.face(p(x-.174f,y+.17f*open,z+.041f),p(x+.017f,y+.24f*open,z+.041f),
+               p(x-.135f,y+.44f*open,z+.041f),front,jaw,1);
 }
 } // namespace dc::tissue

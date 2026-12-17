@@ -29,7 +29,7 @@ class MotionBank {
     static constexpr int outfits = 8;
     static constexpr int frameCount[] = {96, 30, 60, 84};
     static int outfit(int file) {
-        constexpr int files[] = {5, 6, 7, 8, 3, 4, 18, 22};
+        constexpr int files[] = {5, 6, 7, 8, 3, 4, 21, 25};
         for (int i = 0; i < outfits; i++)
             if (files[i] == file)
                 return i;

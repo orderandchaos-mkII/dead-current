@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cast studies • Dead Current</title>
+<link rel="icon" href="notes/assets/mark.svg">
+<style>
+@font-face{font-family:Grotesk;font-weight:400;src:url(notes/assets/regular.woff2)}
+@font-face{font-family:Grotesk;font-weight:700;src:url(notes/assets/bold.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#bdf850;--paper:#f5f3e7;--quiet:#acaebc;--edge:#373948;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;background:#0e0f16;color:var(--paper);font:16px Grotesk,Arial,sans-serif}
+body>header,main{width:min(97%,2100px);margin:auto}
+header,.brand,.tools,.bar,.bar>*{display:flex;align-items:center}
+header,.bar{justify-content:space-between}
+header{height:69px;border-bottom:1px solid var(--edge);gap:14px}
+#mark{width:31px}
+#brand{width:167px}
+.brand{gap:11px}
+h1,.meta,h2,.group,.tiny,#frame,select{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:1px}
+h1{margin:0 0 0 12px;padding-left:21px;border-left:1px solid var(--edge);line-height:24px}
+.meta{color:var(--quiet)}
+button,a,input,select{font:inherit;color:inherit;cursor:pointer;outline-offset:3px}
+a{text-decoration:none}
+button,select{background:none;border:0;padding:0}
+button:hover,a:hover,select:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,22vw,380px);align-items:start;gap:24px;padding:21px 0}
+.viewer{min-width:0}
+.screen{position:relative;background:#08090f;display:flex;justify-content:center;max-height:min(73vh,calc(100vh - 235px));min-height:140px}
+video{display:block;max-height:inherit;background:#08090f;width:100%;aspect-ratio:16/9;object-fit:contain;cursor:pointer}
+video:fullscreen{height:100%;max-height:none}
+.tools{min-height:58px;gap:14px;border-bottom:1px solid var(--edge)}
+button svg,a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;vertical-align:middle;stroke-linejoin:round;stroke-linecap:round}
+.tools button{min-width:24px;min-height:35px}
+#pause{color:var(--accent);min-width:30px}
+#pause svg{fill:currentColor;stroke:none}
+#frame{font-size:12px;letter-spacing:0;white-space:nowrap;min-width:68px}
+input{flex:1;min-width:30px;width:100%;height:22px;margin:0;accent-color:var(--accent)}
+.tools select{font:600 13px Grotesk,Arial,sans-serif;background:#181922;border-radius:0;border:1px solid var(--edge);padding:6px 4px}
+#download{display:inline-flex;align-items:center;gap:6px}
+.cues{display:flex;gap:7px 6px;flex-wrap:wrap}
+.cues button{font-size:14px;border:1px solid var(--edge);padding:6px 11px;color:var(--quiet)}
+.cues button:is(:hover,[aria-current]){border-color:var(--accent);color:var(--paper)}
+.cues button[aria-current]{background:var(--accent);color:#0b0b11;font-weight:bold}
+.cues button::before{content:attr(data-n);font:11px var(--mono);margin-right:7px;opacity:.77}
+h2{margin:17px 0 13px}
+.bar>span{color:var(--quiet)}
+.group{margin:0;background:#0e0f16;position:sticky;top:0;z-index:1;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--edge);padding:13px 0;justify-content:space-between}
+.group span{color:var(--quiet)}
+nav{max-height:calc(100vh - 112px);overflow-y:auto;scrollbar-color:var(--edge) transparent;overscroll-behavior:contain;scrollbar-width:thin}
+nav button{display:flex;text-align:left;width:100%;align-items:center;gap:14px;height:68px;padding:5px;border-bottom:1px solid #252633}
+nav button b{font-size:clamp(15px,1.2vw,20px);line-height:1.08}
+nav button small{font:12px var(--mono);color:var(--quiet);margin-left:auto;padding-right:6px}
+nav button[aria-current]{color:var(--accent);background:#20212d;box-shadow:inset -3px 0 var(--accent)}
+.thumb{width:62px;height:56px;flex:none;overflow:hidden;position:relative}
+.thumb img{position:absolute;height:73px;left:-1px;top:-9px}
+#problem{color:#ff91ac}
+footer{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;color:var(--quiet);font-size:13px}
+kbd{font:12px var(--mono);color:var(--paper)}
+@media(max-width:1050px){
+ .tools{gap:8px}main{gap:16px}
+ .tiny{font-size:11px}#download span,.meta{display:none}
+}
+@media(max-width:880px){
+ main{grid-template-columns:1fr;padding-top:12px}header{height:56px}
+ body>header,main{width:95%}.screen{max-height:70vh}
+ nav{max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(202px,1fr));gap:0 10px}
+ .group{grid-column:1/-1}footer{display:none}
+}
+@media(max-width:600px){
+ #brand{width:135px}#mark{width:24px}.brand{gap:7px}
+ h1{font-size:10px;margin-left:3px;padding-left:9px}
+ .tools{flex-wrap:wrap;padding:8px 0;gap:4px 9px}
+ #seek{flex-basis:calc(100% - 132px);order:-1}
+ #pause,#frame{order:-2}
+ #mode{margin-left:auto}.cues button{font-size:13px;padding:6px 8px}
+ .bar .tiny{font-size:10px}.cues button::before{display:none}
+ nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{gap:7px;height:60px}nav button b{font-size:14px}
+ nav button small{display:none}.thumb{width:48px;height:47px}.thumb img{height:58px;top:-6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img id="mark" src="notes/assets/mark.svg" alt=""><img id="brand" src="notes/assets/wordmark.svg" alt="Dead Current"><h1>Cast studies</h1></div>
+  <span class="meta" id="summary"></span>
+</header>
+<main>
+  <section aria-label="Preview" class="viewer">
+    <div class="screen"><video playsinline muted preload="metadata" aria-label="Model turn and movement"></video></div>
+    <p id="problem" role="alert" hidden>This browser could not play the clip. Open the MP4 in a video player.</p>
+    <div class="tools">
+      <button id="pause" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3v18l15-9z"/></svg></button>
+      <span id="frame">00:00:00</span>
+      <input type="range" id="seek" aria-label="Frame" min="0" value="0">
+      <button id="back" aria-label="Previous frame" title="Previous frame (,)"><svg viewBox="0 0 24 24"><path d="M5 4v16M19 5 8 12l11 7z"/></svg></button>
+      <button id="step" aria-label="Next frame" title="Next frame (.)"><svg viewBox="0 0 24 24"><path d="M19 4v16M5 5l11 7-11 7z"/></svg></button>
+      <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+      <select id="mode" aria-label="Playback sequence"><option value="clip">Loop model</option><option value="cue">Loop action</option><option value="all">Play all</option></select>
+      <a id="download" title="Open MP4" target="_blank" rel="noopener" aria-label="Open MP4"><svg viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 9 15M9 5H4v15h15v-5"/></svg><span class="tiny">MP4</span></a>
+      <button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+    </div>
+    <div class="bar"><h2>Actions</h2><span class="tiny" id="duration"></span></div>
+    <div class="cues" role="group" aria-label="Jump to action"></div>
+    <footer><span><kbd>SPACE</kbd> Play / pause</span><span><kbd>, .</kbd> Step a frame</span><span><kbd>← →</kbd> Change model</span><span><kbd>F</kbd> Full screen</span></footer>
+  </section>
+  <nav aria-label="Character roster"></nav>
+</main>
+<script>
+'use strict';
+const cast=/*CLIPS*/[];
+const el=s=>document.querySelector(s);
+const video=el('video'), roster=el('nav'), actions=el('.cues'), mode=el('#mode');
+const seek=el('#seek'), speed=el('#speed'), pause=el('#pause');
+const pad=n=>String(n).padStart(2,'0');
+const clock=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60));
+const cover=c=>'notes/checks/'+c.slug+'/0000.jpg';
+const total=cast.reduce((s,c)=>s+c.frames/c.fps,0);
+const title='Dead Current';
+el('#summary').textContent=cast.length+' models  /  '+clock(total)+'  /  '+cast[0].fps+' fps';
+const accents={'Pale pink':'#ff9fc2','Acid green':'#bdf850','Teal':'#65e6cf','Electric blue':'#82aaff'};
+const buttons=[];
+let index=-1, clip, cue=-1, last=-1, actionButtons=[], group;
+function button(parent,click) {
+  const b=document.createElement('button');
+  b.onclick=click;
+  parent.append(b);
+  return b;
+}
+cast.forEach((c,i)=>{
+  if(group!==c.group) {
+    group=c.group;
+    const h=document.createElement('h2'), count=document.createElement('span');
+    h.className='group';
+    h.textContent=group;
+    count.textContent=pad(cast.filter(t=>t.group===group).length);
+    h.append(count);
+    roster.append(h);
+  }
+  const b=button(roster,()=>select(i,true));
+  const thumb=document.createElement('span'), img=new Image(), name=document.createElement('b'), number=document.createElement('small');
+  thumb.className='thumb';
+  img.src=cover(c);img.alt='';img.decoding='async';
+  name.textContent=c.name;
+  number.textContent=pad(c.number);
+  thumb.append(img);
+  b.append(thumb,name,number);
+  buttons.push(b);
+});
+function play(){
+  video.play().catch(e=>{
+    if(e.name==='NotSupportedError')el('#problem').hidden=false;
+  });
+}
+function select(to,run){
+  index=(to+cast.length)%cast.length;
+  clip=cast[index];
+  cue=last=-1;
+  video.pause();
+  video.poster=cover(clip);
+  video.src=clip.slug+'.mp4';
+  video.defaultPlaybackRate=video.playbackRate=Number(speed.value);
+  video.loop=mode.value==='clip';
+  video.setAttribute('aria-label',clip.name+' turntable and animation study');
+  el('#download').href=video.src;
+  el('#problem').hidden=true;
+  el('#duration').textContent=clip.group+'  /  '+clock(clip.frames/clip.fps);
+  seek.max=clip.frames-1;
+  document.title=clip.name+' • '+title;
+  document.documentElement.style.setProperty('--accent',accents[clip.tint]);
+  actions.replaceChildren();
+  actionButtons=clip.cues.map(([frame,label],i)=>{
+    const b=button(actions,()=>{jump(frame);play()});
+    b.textContent=label;
+    b.title=clock(frame/clip.fps)+':'+pad(frame%clip.fps);
+    b.dataset.n=pad(i+1);
+    return b;
+  });
+  buttons.forEach((b,i)=>b.toggleAttribute('aria-current',i===index));
+  buttons[index].setAttribute('aria-current','true');
+  if(roster.scrollHeight>roster.clientHeight){
+    const y=buttons[index].getBoundingClientRect().top-roster.getBoundingClientRect().top;
+    if(y<40 || y+70>roster.clientHeight)roster.scrollTop+=y-roster.clientHeight/2+32;
+  } else if(el('main').getBoundingClientRect().top < -60)el('main').scrollIntoView();
+  // Some file viewers prohibit history changes even within a local document.
+  try{history.replaceState(null,'','#'+clip.slug)}catch{}
+  show(0);
+  if(run)play();
+}
+function which(f){
+  let i=0;
+  while(i+1<clip.cues.length && f>=clip.cues[i+1][0])i++;
+  return i;
+}
+function show(f){
+  if(f===last)return;
+  last=f;
+  const i=which(f);
+  if(i!==cue){
+    if(cue>=0)actionButtons[cue].removeAttribute('aria-current');
+    cue=i;
+    actionButtons[cue].setAttribute('aria-current','true');
+  }
+  seek.value=f;
+  el('#frame').textContent=clock(f/clip.fps)+':'+pad(f%clip.fps);
+  seek.setAttribute('aria-valuetext',clip.cues[cue][1]+', frame '+(f+1));
+}
+function jump(f){
+  f=(f+clip.frames)%clip.frames;
+  show(f);
+  // Seek just inside the selected video frame, including in slow motion.
+  video.currentTime=(f+.1)/clip.fps;
+}
+function update(){
+  if(!video.seeking && video.readyState>=2){
+    const f=Math.max(0,Math.floor(video.currentTime*clip.fps+.001));
+    if(!video.paused && mode.value==='cue' && f>=(clip.cues[cue+1]?.[0]??clip.frames)){
+      jump(clip.cues[cue][0]);
+    } else show(Math.min(clip.frames-1,f));
+  }
+  requestAnimationFrame(update);
+}
+video.onended=()=>{
+  if(mode.value==='all')select(index+1,true);
+  else{jump(mode.value==='cue'?clip.cues[cue][0]:0);play()}
+};
+video.onerror=()=>el('#problem').hidden=false;
+video.onloadedmetadata=()=>{video.playbackRate=Number(speed.value)};
+video.onplay=video.onpause=()=>{
+  pause.setAttribute('aria-label',video.paused?'Play':'Pause');
+  el('#playIcon').setAttribute('d',video.paused?'M6 3v18l15-9z':'M5 3h5v18H5zM14 3h5v18h-5z');
+};
+const toggle=()=>video.paused?play():video.pause();
+const step=d=>{video.pause();jump(last+d)};
+function full(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else if(video.requestFullscreen)video.requestFullscreen().catch(()=>{});
+  else video.webkitEnterFullscreen?.();
+}
+el('#back').onclick=()=>step(-1);
+el('#step').onclick=()=>step(1);
+el('#full').onclick=full;
+video.onclick=pause.onclick=toggle;
+seek.oninput=()=>jump(Number(seek.value));
+speed.onchange=()=>video.defaultPlaybackRate=video.playbackRate=Number(speed.value);
+mode.onchange=()=>{video.loop=mode.value==='clip';if(mode.value==='cue')jump(clip.cues[cue][0])};
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select,input,a'))return;
+  if(e.key===' ' && e.target.matches('button:focus-visible'))return;
+  const commands={' ':toggle,',':()=>step(-1),'.':()=>step(1),f:full,ArrowLeft:()=>select(index-1,true),ArrowRight:()=>select(index+1,true)};
+  if(Object.hasOwn(commands,e.key)){e.preventDefault();commands[e.key]()}
+});
+function start(){
+  select(Math.max(0,cast.findIndex(c=>c.slug===location.hash.slice(1))),!matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+start();
+window.onhashchange=start;
+update();
+</script>
+</body>
+</html>

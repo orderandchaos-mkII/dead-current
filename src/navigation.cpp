@@ -5,7 +5,7 @@
 
 namespace dc::nav {
 namespace {
-constexpr float edge=85.65f, linkRange=10.f, padding=.388f;
+constexpr float edge=85.65f, linkRange=10.f, padding=.388f, broad=.56f;
 constexpr uint16_t none=65535;
 float square(Vec a) {return a.x*a.x+a.z*a.z;}
 float length(Vec a) {return std::sqrt(square(a));}
@@ -52,9 +52,20 @@ struct Sweep {
 
 // Fixed landmarks form a sparse visibility graph. Only the open width of
 // a gate changes during a raid. All other links are checked once, at load.
-struct Link {float cost;uint16_t to,doors;};
+// Four calibrated clearance bands fit in the two bits unused by the
+// fourteen gate flags. Keep the graph at eight bytes per directed link.
+static_assert(WorldState::gates==14);
+struct Link {
+    float cost;
+    uint16_t to,flags;
+    uint16_t gates() const { return flags&0x3fff; }
+    int band() const { return flags>>14; }
+};
+static_assert(sizeof(Link)==8);
 struct Node {Vec at;float height;uint32_t start;};
 struct Graph {
+    const float clearance;
+    const array<float,4> widths;
     vector<Node> nodes;
     vector<Link> links;
     std::array<vector<uint16_t>,Index::side*Index::side> cells;
@@ -64,11 +75,12 @@ struct Graph {
                 for(uint16_t id:cells[z*Index::side+x])
                     if (square(nodes[id].at-p)<=r*r) visit(id);
     }
-    explicit Graph(WorldState bits) {
+    explicit Graph(WorldState bits,float radius=padding):clearance(radius),
+        widths(radius==broad?array<float,4>{broad,.59f,.71f,.88f}:array<float,4>{padding,.40f,.46f,.5f}) {
         bits.doors=0x3fff;
         const auto &map=world(bits);
         auto add=[&](Vec p,float spacing=.12f) {
-            if (!onMap(p) || blocked(p,bits,padding)) return;
+            if (!onMap(p) || blocked(p,bits,clearance)) return;
             bool close=false;
             near(p,spacing,[&](uint16_t){close=true;});
             if (close) return;
@@ -98,6 +110,18 @@ struct Graph {
         auto corners=[&](const Block &b) {
             if (b.y) return;
             for (float sx:{-1.f,1.f}) for (float sz:{-1.f,1.f}) {
+                // A human waypoint 47 cm off the wall is inside a broad
+                // shoulder. Preserve the far corner as well as a closer
+                // alternative where two cabinets make an especially tight bend.
+                if (clearance==broad) {
+                    auto corner=[&](float offset){
+                        return Vec{b.x+sx*(b.w*.5f+offset),b.z+sz*(b.d*.5f+offset)};
+                    };
+                    Vec far=corner(.966f);
+                    if(!blocked(far,bits,clearance))add(far,.26f);
+                    if(blocked(far,bits,.88f))add(corner(.671f),.17f);
+                    continue;
+                }
                 Vec p{b.x+sx*(b.w*.5f+.47f),b.z+sz*(b.d*.5f+.47f)};
                 // A few service alleys have just 80 cm between the backs
                 // of props. Retain a way out for someone pressed into one.
@@ -123,9 +147,12 @@ struct Graph {
             near(a.at,linkRange,[&](uint16_t j) {
                 if (j>=i) return;
                 const Node &b=nodes[j];
-                Sweep leg(a.at,b.at,padding);
+                Sweep leg(a.at,b.at,clearance);
                 if (leg.fixed(bits)) return;
-                const uint16_t mask=leg.crossings(bits);
+                int band=3;
+                while(band && Sweep(a.at,b.at,widths[band]).fixed(bits))--band;
+                const auto gates=Sweep(a.at,b.at,widths[band]).crossings(bits);
+                const uint16_t mask=uint16_t(gates|(band<<14));
                 const float dy=b.height-a.height;
                 const float cost=std::sqrt(square(b.at-a.at)+dy*dy);
                 adjacent[i].push_back({cost,j,mask});
@@ -144,7 +171,15 @@ struct Graph {
         return used;
     }
 };
-const Graph &graph(WorldState bits) {
+const Graph &graph(WorldState bits,float radius=padding) {
+    if (radius>=broad) {
+        if (bits.district==1) {
+            static const Graph marsh({0x3fff,1},broad);
+            return marsh;
+        }
+        static const Graph town({0x3fff,0},broad);
+        return town;
+    }
     if (bits.district==1) {
         static const Graph marsh({0x3fff,1});
         return marsh;
@@ -165,7 +200,7 @@ struct Hazards {
         float nest=avoidNests?std::min(11.f,game->nestDistance(from))-.035f:0;
         for (int id=clients;id<firstScav;++id) {
             const auto &b=game->bots[id];
-            if (game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
+            if (id<firstVisitor && game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
             else if (buffer>0 && b.post>=0 && b.post<4 && !(posts&(1<<b.post))) {
                 posts|=1<<b.post;
                 const float r=std::min(buffer,length(from-b.station))-.16f;
@@ -193,14 +228,14 @@ bool walkable(Vec a,Vec b,WorldState bits,float radius) {
     return !leg.fixed(bits) && !leg.gates(bits);
 }
 
-void prepare(WorldState state) { (void)graph(state); }
+void prepare(WorldState state) { (void)graph(state);(void)graph(state,broad); }
 
-Stats stats(WorldState bits) {
-    auto &mesh=graph(bits);
+Stats stats(WorldState bits,float radius) {
+    auto &mesh=graph(bits,radius);
     return {mesh.nodes.size(),mesh.links.size()/2,mesh.bytes()};
 }
 
-static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazards &avoidances) {
+static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazards &avoidances,float radius=0) {
     out.clear();
     if (!onMap(from) || !onMap(goal) || blocked(from,bits) || blocked(goal,bits)) return false;
     // Plan around a closing gate immediately, unless already crossing it.
@@ -211,12 +246,14 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
     if (avoidances.crosses(goal,goal)) return false;
     // An agent can be pressed against a wall by the previous movement. It
     // still has to clear its full footprint on the way back to the graph.
-    const float pad=blocked(from,bits,padding) || blocked(goal,bits,padding) ? .36f : padding;
+    const float pad=radius>0 ? radius : blocked(from,bits,padding) || blocked(goal,bits,padding) ? .36f : padding;
     auto straight=[&](Vec a,Vec b) {
         return !avoidances.crosses(a,b) && walkable(a,b,bits,pad);
     };
     if (straight(from,goal)) {out.push_back(goal);return true;}
-    const Graph &mesh=graph(bits);
+    const Graph &mesh=graph(bits,pad);
+    const bool measured=pad<=mesh.clearance ||
+        std::find(mesh.widths.begin(),mesh.widths.end(),pad)!=mesh.widths.end();
 
     struct Record {float cost=1e10f;uint16_t parent=none;bool finish=false;};
     struct Step {
@@ -265,7 +302,10 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
             Record &to=state[link.to];
             if (next>=to.cost) continue;
             Vec p=mesh.nodes[link.to].at;
-            if (link.doors && Sweep(mesh.nodes[i].at,p,padding).gates(bits,link.doors)) continue;
+            if(measured) {
+                if(mesh.widths[link.band()]<pad)continue;
+                if(link.gates() && Sweep(mesh.nodes[i].at,p,pad).gates(bits,link.gates()))continue;
+            } else if(!walkable(mesh.nodes[i].at,p,bits,pad))continue;
             if (avoidances.crosses(mesh.nodes[i].at,p)) continue;
             to.cost=next;
             to.parent=uint16_t(i);
@@ -273,6 +313,54 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
         }
     }
     return false;
+}
+// Wide bodies have little spare room around corners. Skip a corner
+// only once the whole next leg fits, even within the arrival tolerance.
+Vec nextCorner(Vec from,WorldState bits,float radius,vector<Vec> &path) {
+    while (path.size()>1 && dist(from,path.back())<.18f &&
+           walkable(from,path[path.size()-2],bits,radius)) path.pop_back();
+    if(path.size()==1 && dist(from,path.back())<.008f)path.clear();
+    return path.empty()?from:path.back();
+}
+Vec stalk(Game &g,int id,float radius) {
+    auto &b=g.bots[id];
+    auto &r=b.route;
+    const Vec here=g.a[id].pos;
+    const auto bits=g.bits;
+    const bool hunt=g.huntingRaiders(id) || g.time<b.clashUntil ||
+        (b.target>=clients && g.a[b.target].faction==1 && g.clash(id,b.target));
+    const Hazards posts(hunt?nullptr:&g,here,5.6f,false);
+    if(!posts.crosses(here,b.goal) && walkable(here,b.goal,bits,radius)) {
+        r.corners.clear();r.retry=0;
+        return b.goal;
+    }
+    // Commit each bend all the way to its corner. A body that must
+    // turn in place for a few frames still has a valid route.
+    if(r.doors!=bits.doors || g.time-r.last>2) {
+        r.retry=0;r.corners.clear();
+    }
+    r.last=g.time;
+    if(g.time>=r.retry && (r.corners.empty() || dist(r.goal,b.goal)>.84f)) {
+        r.goal=b.goal;r.doors=bits.doors;
+        // Wall-mounted sources and a narrow target's last footprint
+        // are valid evidence. Approach the nearest usable side.
+        Vec to=b.goal;
+        if(blocked(to,bits,radius)) {
+            const float az=std::atan2(here.x-to.x,to.z-here.z);
+            for(int i=0;i<21;++i) {
+                const int n=i%7;
+                Vec spot=b.goal+front(az+(n%2?-1.f:1.f)*((n+1)/2)*.73f)*(.57f+.55f*(i/7));
+                if(!blocked(spot,bits,radius) && (blocked(b.goal,bits) ||
+                   walkable(spot,b.goal,bits))) {to=spot;break;}
+            }
+        }
+        bool found=solve(here,to,bits,r.corners,posts,radius);
+        r.retry=g.time+(found?9:bits.moving()?5:23);
+    }
+    return nextCorner(here,bits,radius,r.corners);
+}
+bool broadPath(Vec from,Vec goal,WorldState bits,float radius,vector<Vec> &out) {
+    return solve(from,goal,bits,out,Hazards(nullptr,from,0,false),radius);
 }
 bool path(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Game *avoid,float postMargin,bool avoidNests) {
     return solve(from,goal,bits,out,Hazards(avoid,from,postMargin,avoidNests));

@@ -1,260 +1,18 @@
 #include "ragdoll.hpp"
 #include "render.hpp"
-#include "human-pose.hpp"
+#include "rig-physics.hpp"
+#include "sculpt.hpp"
 
 namespace dc {
 namespace {
-using P = Ragdoll::Point;
-enum Node {
-    HipL,
-    HipR,
-    ShoulderL,
-    ShoulderR,
-    Front,
-    SpinePad,
-    Skull,
-    KneeL,
-    KneeR,
-    AnkleL,
-    AnkleR,
-    ToeL,
-    ToeR,
-    ElbowL,
-    ElbowR,
-    HandL,
-    HandR,
-    CountNodes
-};
-static_assert(CountNodes == Ragdoll::count);
-using Pose = array<P, CountNodes>;
-constexpr float h = 1.f / 60;
-constexpr P X{1, 0, 0}, Y{0, 1, 0}, Z{0, 0, 1};
-float dot(P a, P b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-float sq(P v) {
-    return dot(v, v);
-}
-P cross(P a, P b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-P unit(P v, P fallback = Y) {
-    float l = sq(v);
-    return l > 1e-10f ? v * (1 / std::sqrt(l)) : fallback;
-}
-P mid(P a, P b) {
-    return (a + b) * .5f;
-}
-V3 xyz(P p) {
-    return {p.x, p.y, p.z};
-}
-Vec xz(P p) {
-    return {p.x, p.z};
-}
-
-// Joint centres in the native rig's +Y up, +Z forward bind pose. Feet and
-// hands extend to contact points so a boot or glove can come to rest flat.
-constexpr Pose bindPose{{{.09858f, .9f, -.068f},
-                         {-.09858f, .9f, -.068f},
-                         {.186f, 1.36511f, -.03735f},
-                         {-.186f, 1.36511f, -.03735f},
-                         {0, 1.216f, .071f},
-                         {0, 1.25f, -.175f},
-                         {0, 1.626f, -.009f},
-                         {.13331f, .51301f, .08613f},
-                         {-.13331f, .51301f, .08613f},
-                         {.13764f, .104f, 0},
-                         {-.13764f, .104f, 0},
-                         {.13764f, .053f, .151f},
-                         {-.13764f, .053f, .151f},
-                         {.36897f, 1.1038f, -.03735f},
-                         {-.36897f, 1.1038f, -.03735f},
-                         {.535f, .797f, .0277f},
-                         {-.535f, .797f, .0277f}}};
-constexpr float radius[]{.14f,  .14f,  .14f,  .14f,  .138f, .115f, .176f, .114f, .114f,
-                         .095f, .095f, .055f, .055f, .097f, .097f, .083f, .083f};
-constexpr float inverseMass[]{.36f, .36f, .46f, .46f, .32f, .34f, .79f,  .75f, .75f,
-                              1,    1,    1.4f, 1.4f, 1,    1,    1.35f, 1.35f};
-struct Link {
-    int a, b;
-    float lo, hi, stiff;
-};
-const auto links = [] {
-    array<Link, 64> list{};
-    int n = 0;
-    auto length = [&](int a, int b, float stiffness = 1.f, float slack = 0.f) {
-        float d = std::sqrt(sq(bindPose[a] - bindPose[b]));
-        list[n++] = {a, b, d - slack, d + slack, stiffness};
-    };
-    auto limit = [&](int a, int b, float low, float high = 4.f) { list[n++] = {a, b, low, high, .8f}; };
-    // The six non-coplanar thorax points form a braced frame. The neck
-    // follows it loosely, while the limbs have free elbows and knees.
-    for (int i = HipL; i <= SpinePad; i++)
-        for (int j = 0; j < i; j++)
-            length(i, j);
-    length(Skull, Front, .5f, .031f);
-    length(Skull, SpinePad, .5f, .043f);
-    for (int i = 0; i < 2; i++) {
-        int hip = HipL + i, shoulder = ShoulderL + i, knee = KneeL + i, ankle = AnkleL + i, toe = ToeL + i;
-        int elbow = ElbowL + i, hand = HandL + i;
-        length(Skull, shoulder, .9f, .014f);
-        length(hip, knee);
-        length(knee, ankle);
-        length(ankle, toe);
-        length(knee, toe, .64f, .025f);
-        length(shoulder, elbow);
-        length(elbow, hand);
-        limit(hip, ankle, .325f, .835f);
-        limit(shoulder, hand, .205f, .665f);
-        limit(hip, elbow, .225f);
-        limit(hip, hand, .211f);
-        limit(Front, elbow, .257f);
-        limit(SpinePad, elbow, .239f);
-        limit(Front, hand, .267f);
-        limit(SpinePad, hand, .238f);
-        limit(Skull, hand, .246f);
-        limit(knee, hand, .185f);
-        limit(knee, HipR - i, .31f);
-    }
-    limit(KneeL, KneeR, .225f);
-    limit(AnkleL, AnkleR, .17f);
-    limit(ToeL, ToeR, .133f);
-    limit(HandL, HandR, .139f);
-    return list;
-}();
-
-void solve(Pose &p, Link c) {
-    P d = p[c.b] - p[c.a];
-    const float q = sq(d);
-    if ((q >= c.lo * c.lo && q <= c.hi * c.hi) || q < 1e-12f)
-        return;
-    float target = q < c.lo * c.lo ? c.lo : c.hi;
-    float a = inverseMass[c.a], b = inverseMass[c.b];
-    P shift = d * ((1 - target / std::sqrt(q)) * c.stiff / (a + b));
-    p[c.a] = p[c.a] + shift * a;
-    p[c.b] = p[c.b] - shift * b;
-}
-
-// Resolve a sphere against the expanded faces. Prefer the face the particle
-// came from to prevent a falling leg popping through a door or a thin wall.
-void collide(P &p, P old, const Block &b, float r, P &normal, WorldState bits) {
-    float dx = p.x - b.x, dz = p.z - b.z;
-    float w = b.w * .5f + r, d = b.d * .5f + r;
-    float x = w - std::abs(dx), z = d - std::abs(dz);
-    if (x <= 0 || z <= 0)
-        return;
-    const float base = b.y + elevation(b, bits);
-    float bottom = base - r, top = base + b.h + r;
-    // A ground-connected wall has no accessible underside. A spreading
-    // toe near the floor must slide along it, never pop below the slab.
-    if ((b.y > 0 && p.y <= bottom) || p.y >= top)
-        return;
-    // A joint entering a vertical face cannot also climb up the top
-    // just because the second constraint pass found a shorter exit.
-    const bool lateral=std::abs(old.x-b.x)>=w || std::abs(old.z-b.z)>=d;
-    if (old.y >= top || (!lateral && top-p.y<=std::min(x,z) && (!b.y || top-p.y<p.y-bottom))) {
-        p.y = top;
-        normal.y = 1;
-    } else if (b.y > 0 && (old.y <= bottom || (!lateral && p.y-bottom<=std::min(x,z)))) {
-        p.y = bottom;
-        normal.y = -1;
-    } else if (std::abs(old.x - b.x) >= w || (std::abs(old.z - b.z) < d && x < z)) {
-        float sign = old.x >= b.x ? 1.f : -1.f;
-        p.x = b.x + sign * w;
-        normal.x = sign;
-    } else {
-        float sign = old.z >= b.z ? 1.f : -1.f;
-        p.z = b.z + sign * d;
-        normal.z = sign;
-    }
-}
-
-// Each leaf meets a solid lintel. A solver that resolves them as separate
-// ends can snap a thin feeler alternately above the door and below its
-// lintel. Overlap the lintel and the jambs inside their solid volumes.
-// Keep the exact clearance between the moving edges.
-template<class F> void gateSolids(WorldState bits,int i,const Door &door,F apply) {
-    gateContact(bits,i,door,[&](Block leaf) {
-        leaf.h=world(bits).rooms[door.room].h;
-        constexpr float overlap=.46f;
-        if(leaf.x==door.x) leaf.w+=2*overlap;
-        else {
-            leaf.w+=overlap;
-            leaf.x+=std::copysign(overlap*.5f,leaf.x-door.x);
-        }
-        apply(leaf);
-        return false;
-    });
-}
-
-// The two skeletons have different constraints but use the same terrain,
-// door broad phase, velocity cap, tangential friction and sleeping rules.
-struct Contacts {
-    WorldState bits;
-    const Index &index;
-    array<Block,2*WorldState::gates> nearby{};
-    int n=0, sliding=-1, lastLeaf=-1;
-    float side=0;
-    Contacts(WorldState state, Vec center, float extent,int sweep) : bits(state), index(spatial(state)) {
-        const auto &doors = world(bits).doors;
-        for (size_t i=0; i<doors.size() && n<int(nearby.size()); ++i)
-            if (inside(center,doors[i].shape(),extent)) {
-                const int first=n;
-                gateSolids(bits,i,doors[i],[&](Block leaf){nearby[n++]=leaf;});
-                if (int(i)+1==std::abs(sweep)) {
-                    sliding=first;
-                    lastLeaf=n;
-                    side=sweep>0?1.f:-1.f;
-                }
-            }
-    }
-    void project(P &p, P old, float r, P &normal) const {
-        // Bound the amount a length correction can move a joint in one
-        // step. Contact projection comes last, so solid surfaces still win.
-        const P delta=p-old;
-        if (sq(delta)>.12f*.12f) p=old+unit(delta)*.12f;
-        for (auto b : index.get(xz(p)).solid) collide(p, old, *b, r, normal, bits);
-        for (int j=0; j<n; ++j) {
-            const auto &door=nearby[j];
-            if (j<sliding || j>=lastLeaf) {
-                collide(p, old, door, r, normal, bits);
-                continue;
-            }
-            float depth=side*(p.z-door.z);
-            if (std::abs(p.x-door.x)<door.w*.5f+r && depth<door.d*.5f+r) {
-                // Only the door normal does work. Use the pre-step point
-                // for the bound, independent of the number of solver passes.
-                const float previous=side*(old.z-door.z);
-                // Distal limbs can already be out on the opposite side of
-                // the slab. Never pull a clear limb back towards the door.
-                if (previous<-door.d*.5f) {
-                    if (depth>-door.d*.5f-r) {
-                        p.z=door.z-side*std::min(door.d*.5f+r,.04f-previous);
-                        normal.z=-side;
-                    }
-                    continue;
-                }
-                p.z=door.z+side*std::min(door.d*.5f+r,previous+.04f);
-                if (std::abs(p.z-door.z)<door.d*.5f) {
-                    p.z=door.z+side*(door.d*.5f+.001f);
-                }
-                normal.z=side;
-            }
-        }
-        p.x = clamp(p.x, -85.85f+r, 85.85f-r);
-        p.z = clamp(p.z, -85.85f+r, 85.85f-r);
-        const float ground = elevation(xz(p),bits)+r;
-        if (p.y <= ground) {
-            p.y = ground;
-            normal.y = 1;
-        }
-    }
-};
+using namespace rig;
+static_assert(CountNodes==Ragdoll::count);
 // Verlet deltas are metres per 60 Hz step. Track the kinetic budget before
 // projection so a compressed link cannot act as a spring when it is released.
 // Treat a socket as more massive than a foot or the end of a feeler.
 template<size_t N> float mass(int j) {
     if constexpr (N == Ragdoll::count) return 1.f/inverseMass[j];
+    else if constexpr (N == VisitorFall::count) return j<VisitorFall::core?2.f:.64f;
     else return j < HollowRagdoll::rim ? 2.85f : j < HollowRagdoll::lash(0) ? .7f : .21f;
 }
 template<size_t N> float integrate(array<P,N> &points, array<P,N> &previous, float drag) {
@@ -298,11 +56,12 @@ template<size_t N> bool atRest(const array<P,N> &points, array<P,N> &previous, c
 // Pick a side if a gate starts to close around a torso. Apply the sweep
 // only where a moving leaf actually touches a joint. A remote snapshot can
 // skip travel ticks or even arrive with the gate fully seated.
-template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,WorldState after,int current) {
+template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,WorldState after,int current,
+                                   const float *shell=nullptr) {
     if (current && open(after,std::abs(current)-1)) current=0;
     if (current || (before.doors==after.doors && before.rails==after.rails)) return current;
     const auto &doors=world(after).doors;
-    constexpr int core=N==Ragdoll::count ? 6 : HollowRagdoll::rim;
+    constexpr int core=N==Ragdoll::count ? 6 : N==VisitorFall::count ? VisitorFall::core : HollowRagdoll::rim;
     for (int i=0;i<int(doors.size());i++) {
         if (open(after,i) || (before.aperture(i)<=after.aperture(i) && !open(before,i))) continue;
         const auto slab=doors[i].shape();
@@ -310,7 +69,9 @@ template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,Wo
         bool caught=false;
         for(int j=0;j<core;j++) {
             side+=points[j].z-slab.z;
-            caught |= inside(xz(points[j]),slab);
+            // A swinging bell or a CRT housing may already touch a
+            // moving leaf without any joint centre entering the gate.
+            caught |= inside(xz(points[j]),slab,shell?shell[j]:0.f);
         }
         if(caught) return side>=0 ? i+1 : -(i+1);
     }
@@ -338,17 +99,6 @@ void floorSkin(vector<Vertex> &data, size_t first, WorldState terrain) {
     }
 }
 
-struct Basis {
-    P x, y, z;
-    P apply(P v) const { return x * v.x + y * v.y + z * v.z; }
-};
-Basis torso(const Pose &p) {
-    P axis = unit(mid(p[ShoulderL], p[ShoulderR]) - mid(p[HipL], p[HipR]));
-    P across = p[ShoulderL] - p[ShoulderR] + p[HipL] - p[HipR];
-    P z = unit(cross(across, axis), Z);
-    P x = unit(cross(axis, z), X);
-    return {x, axis, z};
-}
 // Retain the runner's own motion separately from the incoming impact.
 P momentum(const Actor &a) {
     const Vec delta=a.carry();
@@ -378,7 +128,7 @@ bool inRegion(int i,Zone zone) {
 template<size_t N> void transfer(const Actor &a,const FallImpulse &hit,WorldState bits,
                                  const array<P,N> &points,array<P,N> &previous) {
     if(!hit.active() || !hit.valid()) return;
-    constexpr bool beast=N==HollowRagdoll::count;
+    constexpr bool beast=N!=Ragdoll::count;
     const Vec at=a.pos+hit.offset(),v=hit.velocity();
     const P point{at.x,elevation(a.pos,bits)+hit.height(),at.z};
     const P incoming{v.x,hit.vertical(),v.z};
@@ -445,23 +195,7 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     // Match the running, searching, crouched or prone pose. Bind space has
     // positive X to the left, opposite the procedural figure's coordinates.
     const HumanPose pose(a,frame*tick,true);
-    Pose rest{};
-    auto put=[&](int joint,V3 p) { rest[joint]={-p.x-a.lean*pose.bend(p),p.y,p.z}; };
-    put(Skull,pose.head);
-    put(Front,pose.hip+pose.up*.316f+pose.front*.139f);
-    put(SpinePad,pose.hip+pose.up*.35f-pose.front*.107f);
-    for (int i=0;i<2;i++) {
-        float side=i?1.f:-1.f;
-        auto leg=pose.leg(side);
-        auto arm=pose.arm(side);
-        put(HipL+i,leg.socket);
-        put(KneeL+i,leg.knee);
-        put(AnkleL+i,leg.foot);
-        put(ToeL+i,leg.foot+V3{0,-.051f,pose.crawl?-.151f:.151f});
-        put(ShoulderL+i,arm.shoulder);
-        put(ElbowL+i,arm.elbow);
-        put(HandL+i,arm.glove);
-    }
+    Pose rest=jointsOf(a,pose);
     V3 m[26*4];
     if (a.faction==scavFaction && (a.look&scavSearch) && motion &&
         motion->sample(Motion::Search,HumanPose::searchTime(frame,actor),0,m)) {
@@ -479,7 +213,8 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     for (int i = 0; i < count; i++) {
         P t = rest[i];
         float upper = clamp((bindPose[i].y - .37f) * 1.02f, 0.f, 1.f);
-        P p = P{a.pos.x, base, a.pos.z} + left * t.x + Y * t.y + forward * t.z;
+        P p = a.fall.active()?P{a.pos.x,base-a.jump,a.pos.z}+a.fall.point(i):
+                             P{a.pos.x,base,a.pos.z}+left*t.x+Y*t.y+forward*t.z;
         float side = t.x > 0 ? 1.f : -1.f;
         P v = drift * (a.jump>0 ? 1.f : .27f+.73f*upper) + impulse * (.1f + upper * .93f) + forward * (side * kick * upper) + left * (.085f * noise());
         if (i >= ElbowL)
@@ -593,43 +328,7 @@ void Ragdoll::step(WorldState bits) {
     Pose contact{};
     const float kinetic=integrate(points,previous,age > 100 ? .912f : .988f);
     for (int pass = 0; pass < 5; pass++) {
-        for (Link c : links) {
-            if (!c.stiff)
-                break;
-            solve(points, c);
-        }
-        // Resolve the hip cone and knee hinge in the moving trunk frame.
-        // Ease the limits in after a fall from a deep crouch.
-        const Basis frame = torso(points);
-        for (int i = 0; i < 2; i++) {
-            P &hip = points[HipL + i], &ankle = points[AnkleL + i], &k = points[KneeL + i];
-            const P side = frame.x * (i ? -1.f : 1.f);
-            P thigh = k - hip;
-            float lateral = dot(thigh, side), ahead = dot(thigh, frame.z), up = dot(thigh, frame.y);
-            P correction = side * (clamp(lateral, -.075f, .255f) - lateral) +
-                           frame.z * std::max(0.f, -.165f - ahead) -
-                           frame.y * std::max(0.f, up + .245f - .98f * std::max(0.f, ahead));
-            correction = correction * std::min(.25f, (age + 1) * .018f);
-            k = k + correction * .676f;
-            hip = hip - correction * .324f;
-            P leg = unit(ankle - hip), normal = frame.z - leg * dot(leg, frame.z);
-            float forward = dot(normal, k - mid(hip, ankle));
-            float twist = dot(side, k - mid(hip, ankle));
-            P hinge = side * ((clamp(twist, -.079f, .079f) - twist) * .25f) -
-                      normal * (std::min(0.f, forward) * .42f);
-            // Share the three-point correction by inverse mass. Moving only
-            // the knee can propel a collapsed body sideways along a wall.
-            k = k + hinge * .688f;
-            ankle = ankle - hinge * .459f;
-            hip = hip - hinge * .165f;
-            P &elbow = points[ElbowL + i];
-            float inward = dot(side, elbow - points[ShoulderL + i]);
-            if (inward < -.055f) {
-                P lift = side * ((-.055f - inward) * .24f);
-                elbow = elbow + lift * .685f;
-                points[ShoulderL + i] = points[ShoulderL + i] - lift * .315f;
-            }
-        }
+        constrain(points,age);
         for (int i = 0; i < count; i++) {
             const float r = i == SpinePad && pack ? .212f : radius[i];
             contacts.project(points[i],previous[i],r,contact[i]);
@@ -742,6 +441,69 @@ void silhouette(vector<Vertex> &out, const Pose &p, int outfit, bool pack) {
 }
 } // namespace
 
+// The living rig uses the exact joints seen by the shot solver. The
+// player gets the limbs below their eyes, without a camera inside a hood.
+void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstPerson) {
+    float distance=dist(camera,a.pos);
+    const auto first=data.size();
+    Pose p{};
+    for(int i=0;i<CountNodes;i++)
+        p[i]=V3{a.pos.x,elevation(a.pos,bits),a.pos.z}+a.fall.point(i);
+    if(!firstPerson) {
+        if(distance<18 && motions.available()) {
+            V3 matrices[26*4];
+            palette(p,matrices);
+            motions.skin(data,a.costume(),matrices,{});
+        }
+        if(data.size()==first)silhouette(data,p,a.costume(),(a.look&4)||a.faction==scavFaction);
+    } else {
+        Sculpt s{*this};
+        const V3 leather{.238f,.151f,.14f},canvas{.091f,.177f,.185f};
+        for(int i=0;i<2;i++) {
+            float sign=i?1.f:-1.f;
+            const V3 elbow=p[ElbowL+i],hand=p[HandL+i];
+            V3 axis=unit(hand-elbow);
+            V3 x=unit(cross(axis,Y),X);
+            auto brace=Haunting::curve((a.fall.age()-Tumble::flight-Tumble::ground)/12.f);
+            auto f=front(a.yaw);
+            V3 reach=unit(axis*(1-brace)+V3{f.x,.03f,f.z}*brace);
+            V3 across=unit(cross(reach,Y),x);
+            V3 wrist=hand-axis*.086f;
+            V3 shoulder=p[ShoulderL+i];
+            s.section(shoulder,elbow,.108f,.093f,1,canvas*.77f,10,3);
+            organ(elbow,{.096f,.096f,.099f},ink,3,7);
+            s.section(elbow,wrist,.087f,.067f,1,canvas,9,3);
+            for(int j=1;j<4;j++) {
+                V3 fold=elbow+(wrist-elbow)*(.15f*j);
+                float w=.094f-j*.004f;
+                s.section(fold-axis*.015f,fold+axis*.006f,w,w*.867f,1,canvas*(.746f+.049f*j),9,3);
+            }
+            auto cuff=wrist-axis*.086f;
+            s.section(cuff-axis*.043f,cuff,.076f,.078f,1,ink,9,3);
+            s.section(cuff-axis*.027f,cuff-axis*.014f,.078f,.078f,1,mint*.69f,9);
+            s.section(wrist-axis*.037f,wrist,.078f,.079f,1,rust,9);
+            s.section(wrist,hand+reach*.021f,.057f,.071f,1,leather,9,3);
+            for(int finger=-1;finger<3;++finger) {
+                V3 root=hand+across*(.029f*(finger-.5f));
+                V3 knuckle=root+reach*(.074f-.008f*std::abs(finger))+across*(finger-.5f)*.009f;
+                V3 tip=knuckle+reach*.038f-Y*(.032f+.029f*(1-brace));
+                s.section(root,knuckle,.019f,.016f,1,leather,6,3);
+                s.section(knuckle,tip,.016f,.012f,1,ink,6,3);
+                auto ridge=root+(knuckle-root)*.47f+Y*.012f;
+                s.section(ridge,ridge+reach*.023f,.014f,.012f,.69f,leather*.47f,6,3);
+            }
+            s.section(hand-reach*.035f,hand-across*(sign*.088f)+reach*.014f,.026f,.017f,1,leather,6,3);
+            V3 knee=p[KneeL+i],ankle=p[AnkleL+i],toe=p[ToeL+i];
+            s.section(p[HipL+i],knee,.125f,.097f,1,canvas,8,3);
+            organ(knee,{.101f,.114f,.122f},steel*.51f,0,7);
+            s.section(knee+(ankle-knee)*.18f,knee+(ankle-knee)*.31f,.116f,.109f,1,ink,8);
+            s.section(knee,ankle,.106f,.071f,1,canvas*.73f,8,3);
+            s.section(ankle,toe,.092f,.068f,.86f,leather,8,3);
+        }
+    }
+    floorSkin(data,first,bits);
+}
+
 struct Ragdoll::RestMesh {
     vector<Vertex> data;
 };
@@ -803,7 +565,7 @@ float hollowRadius(int i) {
 // Trace against the current local joints, even on a sleeping body. Project
 // onto the chord, then correct for the curve at the closest point. Never
 // continue past the visible endpoint of the authority's trail.
-template<size_t N> int touchedJoint(const Strike &s,float &nearest,const array<P,N> &points) {
+template<size_t N> int touchedJoint(const Strike &s,float &nearest,const array<P,N> &points,const float *shape=nullptr) {
     const Vec d=s.to-s.from;
     const P chord{d.x,s.h-s.y,d.z}, origin{s.from.x,s.y,s.from.z};
     const float length=sq(chord);
@@ -819,7 +581,7 @@ template<size_t N> int touchedJoint(const Strike &s,float &nearest,const array<P
         }
         if(t>=nearest) continue;
         const P delta=p-chord*t-Y*(4*s.lift*t*(1-t));
-        const float width=(N==Ragdoll::count?radius[i]:hollowRadius(i))+.041f;
+        const float width=(shape?shape[i]:N==Ragdoll::count?radius[i]:hollowRadius(i))+.041f;
         if(sq(delta)<=width*width) { joint=i;nearest=t; }
     }
     return joint;
@@ -841,6 +603,7 @@ template<size_t N> void secondary(array<P,N> &points,array<P,N> &previous,int jo
     sleeping=false;
 }
 }
+#include "visitor-fall.inc"
 Ragdoll::Point Ragdoll::center() const {
     return mid(mid(points[HipL],points[HipR]),mid(points[ShoulderL],points[ShoulderR]));
 }
@@ -902,23 +665,10 @@ void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bi
     const P impulse=hit.active() ? P{} : P{push.x,0,push.z};
     const float spin = noise()*.68f;
     const P drift=momentum(a);
-    const auto &doors = world(bits).doors;
     bool obstructed = false;
     for (int i = 0; i < count; ++i) {
         P target = base.place(rest[i]);
-        // The actor collider fits through a narrower gap than the outstretched
-        // animal. Sweep its initial spread from the centre to the first wall.
-        P p{a.pos.x,target.y,a.pos.z}, delta = target-p;
-        int n = 1 + int(std::sqrt(sq(delta))/.13f);
-        const float r = hollowRadius(i);
-        for (int j = 0; j < n; ++j) {
-            P normal{}, next = p + delta*(1.f/n);
-            for (auto b : spatial(bits).get(xz(next)).solid) collide(next,p,*b,r,normal,bits);
-            for (int k = 0; k < int(doors.size()); ++k)
-                gateSolids(bits,k,doors[k],[&](Block leaf){collide(next,p,leaf,r,normal,bits);});
-            p = next;
-        }
-        p.y = std::max(p.y, elevation(xz(p),bits)+r);
+        P p=spread(a.pos,target,hollowRadius(i),bits);
         obstructed |= sq(p-target) > .0001f;
         const float weight = clamp(1+rest[i].y, .07f, 1.8f);
         P velocity = drift*(a.jump>0 ? 1.f : clamp(weight,.16f,1.f)) + impulse*weight + base.facing*(rest[i].x*spin+.48f*rest[i].y)

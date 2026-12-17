@@ -77,7 +77,14 @@ for(const [key,entries] of Object.entries({blocks:walls,trunks:trees,bushes:worl
   entries.forEach((p,i)=>{
     const values=JSON.parse(rows[i].trim().replace('{','[').replace('}',']').replace(/Pool::(\w+)/,'"$1"'))
     assert(Math.abs(values[0]-p.x)<.0001&&Math.abs(values[1]-p.z)<.0001,'stale '+key+'['+i+']')
-    if(key==='sites') {assert.equal(values[2],p.kind); assert.equal(values[7],p.pool)}
+    if(key==='sites'){
+      assert.equal(values[2],p.kind)
+      assert.equal(values[7],p.pool??'Search')
+      if(p.kind==='Dead drop'){
+        assert(Number.isInteger(values[8])&&values[8]>0)
+        assert(values[9]>=3&&values[9]%3===0)
+      }
+    }
     if(key==='rooms'||key==='exits')assert.equal(values.at(-1),p.name)
     if(key==='exits')assert(p.lamp.every((n,k)=>Math.abs(n-values[k+2])<.0001))
   })

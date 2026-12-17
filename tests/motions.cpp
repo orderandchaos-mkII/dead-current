@@ -26,8 +26,8 @@ constexpr Outfit cast[] = {{"Lamplighter", 5, scavFaction, 5},
                            {"Linekeeper", 8, scavFaction, 55},
                            {"Courier", 3, 0, 7},
                            {"Warden", 4, 1, 0},
-                           {"Constable", 18, 1, 16},
-                           {"Marsh patrol", 22, 1, 32}};
+                           {"Constable", 21, 1, 16},
+                           {"Marsh patrol", 25, 1, 32}};
 constexpr const char *actions[] = {"Idle", "Walk", "Crouch", "Search"};
 static_assert(std::size(cast) == MotionBank::outfits);
 string context;

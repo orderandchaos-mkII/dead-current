@@ -43,7 +43,7 @@ def job_keys():
 def groups():
     result = {
         'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': tuple(ITEMS)[50:56],
-        'research': tuple(ITEMS)[56:61], 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel',),
+        'research': tuple(ITEMS)[56:61], 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel','DiverBell'),
         'equipment': WEARABLES, 'evasion': SUPPLIES[:5],
         'food': ('Water','Ration'), 'electronics': ('Circuit','Recording','Cassette','Cell','Coil'),
     }

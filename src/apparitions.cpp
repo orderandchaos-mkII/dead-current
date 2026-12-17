@@ -3,6 +3,21 @@
 namespace dc {
 using namespace tissue;
 namespace {
+// A single tip keeps tiny claws and spines sharp from every angle.
+// Their roots sit inside the adjoining finger, socket or vane.
+void spike(Sculpt &s,V3 base,V3 tip,V3 across,float width,Color col) {
+    V3 edge=Sculpt::unit(Sculpt::cross(tip-base,across))*width;
+    V3 side=across*width;
+    auto facet=[&](V3 a,V3 b) {
+        V3 n=Sculpt::unit(Sculpt::cross(b-a,tip-base-a));
+        s.face(base+a,base+b,tip,n,col*(.91f+.21f*n.y-.09f*n.x));
+    };
+    facet(side,edge);
+    facet(edge,side*(-1));
+    facet(side*(-1),edge*(-1));
+    facet(edge*(-1),side);
+}
+
 void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sight,
             const Choir *live=nullptr,int now=0,WorldState bits={}) {
     using C=Choir;
@@ -66,8 +81,8 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         const float stride=.65f+.41f*body.reach;
         V3 foot=p(.258f+.157f*body.bend,.038f+.30f*flight,step*stride-.20f*body.draw*side);
         V3 knee=p(.251f+.14f*body.bend,.97f+.16f*flight,.161f+step*.369f+.269f*body.bend);
-        s.section(foot+V3{0,.052f,0},knee,.076f,.114f,1,voidInk,7,3);
-        s.section(knee,p(.213f,1.893f,.0f),.119f,.168f,1,coat*.46f,7,3);
+        s.section(foot+V3{0,.052f,0},knee,.076f,.114f,1,voidInk,5,2);
+        s.section(knee,p(.213f,1.893f,.0f),.119f,.168f,1,coat*.46f,5,1);
         s.section(foot+V3{0,0,.087f},foot+V3{0,.13f,.032f},.128f,.092f,1.94f,oil,7,3);
         s.section(foot+V3{0,.11f,0},foot+V3{0,.234f,0},.108f,.095f,1,brass*.49f,6);
         const float cast=body.cast, swipe=body.slash*(side>0?1:.55f);
@@ -116,12 +131,16 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
             V3 joint=knuckle+axis*(.136f+.036f*(2-std::abs(j-2)))+V3{.45f*finger,.06f*bend,.055f*bend};
             V3 tip=joint+V3{-side*(.042f+.125f*body.clasp),-.168f+.106f*conduct+.141f*body.reach,
                              .03f+.125f*bend+.122f*body.reach-.283f*body.clasp};
-            s.section(knuckle,joint,.035f,.028f,1,brass,5);
-            s.section(joint,tip,.031f,.009f,1,jaw*.71f,5,2);
+            // Seat the fingers inside the palm, including the distant
+            // hand with no raised tendons over the knuckles.
+            V3 root=palm-axis*.045f+V3{finger*.61f,0,0};
+            s.section(root,joint,.035f,.028f,1,brass,near?4:3);
+            if(near)s.section(joint,tip,.031f,.009f,1,jaw*.71f,4,2);
+            else spike(s,joint,tip,{1,0,0},.035f,jaw*.71f);
             if (near) {
                 V3 flex=joint+V3{.019f*side,.036f,.035f};
-                s.section(knuckle,flex,.014f,.009f,1,{.561f,.174f,.181f},4);
-                s.section(flex,tip,.009f,.006f,1,oil,4);
+                s.section(root,flex,.014f,.009f,1,{.561f,.174f,.181f},3);
+                s.section(flex,tip,.009f,.006f,1,oil,3);
             }
         }
         auto pouch = p(.281f, 1.935f, .341f);
@@ -130,7 +149,7 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         if (side > 0) {
             r.box(pouch.x, pouch.y - .11f, pouch.z + .106f, .261f, .131f, .039f, voidInk);
             for (float sign : {-1.f, 1.f})
-                r.organ(pouch + V3{sign * .066f, -.049f, .135f}, {.023f, .023f, .01f}, pink, 1, 5);
+                disk(s,pouch+V3{sign*.066f,-.049f,.135f},{.023f,0,0},{0,.023f,0},{0,0,1},pink,6,1);
         }
     }
     for (float sign : {-1.f,1.f}) {
@@ -141,12 +160,12 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         s.face(back,p(.314f,2.617f,.529f),p(.674f,2.847f,.283f),{0,0,1},coat*.56f);
         r.beam(p(.251f,3.116f,.448f),point,.021f,brass*.53f);
         if (near) {
-            vessel(s,back,p(.732f,2.381f,.52f),p(.18f,1.131f,.63f),p(.276f,1.94f,.449f),
-                   .022f,.026f,oil,11);
+            vessel<4>(s,back,p(.732f,2.381f,.52f),p(.18f,1.131f,.63f),p(.276f,1.94f,.449f),
+                      .022f,.026f,oil,7);
             for (int q=0;q<4;q++) {
                 float y=2.23f+q*.14f;
                 V3 fastener=p(.125f+.036f*q,y,.467f+.024f*q);
-                r.organ(fastener,{.029f,.033f,.02f},brass,0,5);
+                disk(s,fastener+V3{0,0,.012f},{.029f,0,0},{0,.033f,0},{0,0,1},brass,6);
             }
         }
     }
@@ -172,15 +191,15 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         for(float sign:{-1.f,1.f}) {
             disk(s,deck+V3{sign*.076f,-.032f,.147f},{.034f,0,0},{0,.036f,0},{0,0,1},voidInk,8);
             for(int j=0;j<2;j++)
-                r.organ(deck+V3{sign*.136f,-.18f+.386f*j,.11f},{.014f,.014f,.012f},oil,0,4);
+                disk(s,deck+V3{sign*.136f,-.18f+.386f*j,.121f},{.014f,0,0},{0,.014f,0},{0,0,1},oil,5);
         }
         for(int j=0;j<5;j++) {
             tab(.045f*(j-2),.106f,.105f,.021f,.08f,.009f,oil);
             tab(.058f*(j-2),-.233f,.102f,.046f,.06f,.066f,j==4?pink:steel);
         }
         auto cable=deck+V3{-.17f,-.084f,0};
-        vessel(s,cable,cable+V3{-.19f,-.52f,.21f},at(.24f,1.28f,.67f),at(.459f,1.926f,.429f),
-               .018f,.021f,oil,12);
+        vessel<4>(s,cable,cable+V3{-.19f,-.52f,.21f},at(.24f,1.28f,.67f),at(.459f,1.926f,.429f),
+                  .018f,.021f,oil,8);
         for(float sign:{-1.f,1.f}) {
             V3 back=at(sign*.215f,2.36f,.47f),tip=at(sign*.809f,3.238f,.139f);
             V3 edge=at(sign*.118f,3.018f,.568f);
@@ -232,19 +251,19 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         const V3 arch=at(x*.365f,3.67f-.173f*n,-.24f+.088f*std::sin(t*2.74f+k));
         const V3 bend={x*1.074f+.052f*std::sin(t*3.29f-k),y-.38f,.136f*body.bend-.2f-.16f*voice};
         const V3 end=head-face*(radius*.76f);
-        vessel(s,root,arch,bend,end,k?.079f:.127f,k?.064f:.093f,oil,near?10:5,voice*.38f);
+        vessel<5>(s,root,arch,bend,end,k?.079f:.127f,k?.064f:.093f,oil,near?7:4,voice*.38f);
         if(near) {
             const V3 tendon{.053f*(k<0?-1.f:1.f),0,.039f};
-            vessel(s,root+tendon,arch+tendon,bend+tendon,end,.019f,.015f,
-                   {.342f,.192f,.373f},8,prep);
+            vessel<3>(s,root+tendon,arch+tendon,bend+tendon,end,.019f,.015f,
+                      {.342f,.192f,.373f},6,prep);
             // Cross ribs pick up the mint and pink edge lights.
             auto p=[&](float u) {
                 float v=1-u;
                 return root*(v*v*v)+arch*(3*v*v*u)+bend*(3*v*u*u)+end*(u*u*u);
             };
-            for(int i=0;i<10;i++) {
-                float f=.16f+.079f*i,w=(k?.087f:.131f)*(1-.14f*f);
-                s.section(p(f),p(f+.014f),w,w*.96f,1.f,i%3?coat*.86f:oil,6);
+            for(int i=0;i<5;i++) {
+                float f=.18f+.16f*i,w=(k?.087f:.131f)*(1-.14f*f);
+                s.section(p(f),p(f+.018f),w,w*.96f,1.f,i%3?coat*.86f:oil,5);
             }
         }
         float opened=hint*fade*clamp(.05f+.79f*voice+.38f*pose.sing+.33f*body.clasp+
@@ -299,55 +318,76 @@ void overtone(Renderer &r,const Game &g,Vec ear) {
 }
 
 void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting &haunt,float water,
-               bool study=false,const WorldState *world=nullptr) {
+               bool study=false,const WorldState *world=nullptr,bool inside=false) {
     using H=Haunting;
     Sculpt s{r};
     const int ticks=int(std::round(age*60));
     if (!study) {
-        tide::rift(r,centre,water,age,near,world);
+        tide::rift(r,centre,water,haunt.riftTime(ticks),near,world,haunt.retreatAt!=0);
         if (world) tide::warning(r,haunt,ticks,*world);
     }
-    if (age<2.34f || ticks>=H::end) return;
-    const int elapsed=ticks-haunt.lashAt;
-    const int held=ticks-H::bite;
-    const bool hunting=haunt.lashAt && elapsed>=0;
-    const bool leap=haunt.leap && hunting;
-    const bool gripping=haunt.captive>=0;
-    const float windup=hunting ? smooth(elapsed/20.f)*(1-smooth((elapsed-26)/15.f)) : 0;
-    const float swipe=hunting ? smooth((elapsed-33)/15.f)*(1-smooth((elapsed-H::warning)/H::recoil)) : 0;
-    const float run=leap ? smooth((elapsed-6)/11.f)*(1-smooth((elapsed-28)/11.f)) : 0;
-    const float flight=leap ? clamp((elapsed-22)/26.f,0.f,1.f) : 0;
+    if (age<2.34f || (!study && !haunt.present(ticks))) return;
+    const int elapsed=haunt.phase(ticks);
+    const int held=elapsed-H::bite;
+    const bool leap=elapsed>=0;
+    const bool feeding=haunt.swallowAt!=0;
+    const float meal=feeding ? float(elapsed-haunt.swallowAt) : -1;
+    const float gulp=feeding ? std::exp(-.084f*std::abs(meal-41))+
+                               std::exp(-.1f*std::abs(meal-73)):0;
+    const bool gripping=haunt.captive>=0 || feeding;
+    const float step=haunt.gait*(2*pi/65536.f), pace=haunt.pace/255.f;
+    const float back=haunt.retreatAt?float(ticks-haunt.retreatAt):-1.f;
+    const float brace=smooth((back-8)/39.f), roll=smooth((back-43)/53.f), pull=smooth((back-85)/40.f);
+    const float windup=leap ? smooth(elapsed/10.f)*(1-smooth((elapsed-10)/6.f)) : 0;
+    const float flight=leap ? haunt.airborne(ticks) : 0;
     const float jump=4*flight*(1-flight);
-    const float contact=leap ? smooth((elapsed-43)/5.f)*(1-smooth((elapsed-48)/16.f)) : 0;
-    const float hold=gripping ? smooth(held/float(H::draw))*(1-smooth((held-H::spit+5)/15.f)) : 0;
-    const float spit=gripping ? smooth((held-H::spit+9)/9.f)*(1-smooth((held-H::spit)/19.f)) : 0;
+    const float land=leap ? smooth((elapsed-H::touch+5)/5.f)*(1-smooth((elapsed-H::touch)/10.f)) : 0;
+    // First the hands take the landing. The face follows, shuts once and
+    // recoils even when the teeth close on air.
+    const float contact=leap && !haunt.stopped ? smooth((held+8)/8.f)*(1-smooth(held/14.f)) : 0;
+    const float snapShut=leap && !haunt.stopped ? smooth((held+3)/3.f)*(1-smooth(held/9.f)) : 0;
+    const float swipe=leap ? smooth((held+17)/11.f)*(1-smooth((held+4)/7.f)) : 0;
+    const float recoil=leap && !gripping ? smooth(held/8.f)*(1-smooth((held-10)/25.f)) : 0;
+    const float hold=gripping ? smooth(held/float(H::draw))*
+                     (feeding?1-smooth((meal-60)/25):1-smooth((held-H::spit+5)/15.f)) : 0;
+    const float spit=gripping && !feeding ? smooth((held-H::spit+9)/9.f)*(1-smooth((held-H::spit)/19.f)) : 0;
     const float snap=gripping ? std::exp(-.141f*std::abs(held-H::draw))+
                                     std::exp(-.141f*std::abs(held-H::draw-41)) : 0;
-    const float aim=hunting ? smooth(elapsed/21.f)*(leap ? 1.f:1-smooth((elapsed-53)/26.f)) : 0;
+    const float aim=leap ? smooth(elapsed/12.f)*
+                    (feeding ? 1-smooth((meal-85)/27) : 1-smooth((held-H::spit-16)/38.f)) : 0;
     const float start=haunt.stance*.0001f;
     const Vec dir=haunt.direction();
     const float planted=start+std::remainder(std::atan2(dir.x,dir.z)-start,2*pi)*aim;
     const float swivel=clamp(std::remainder(haunt.diver.yaw()-planted,2*pi),-.62f,.62f)*(1-aim);
-    const float turn=planted+swivel*.82f+.037f*std::sin(2*t)+.13f*windup-.061f*swipe;
+    const float turn=planted+swivel*.82f*(1-brace)+pace*.065f*std::sin(step)+.037f*std::sin(2*t)+.13f*windup-.061f*swipe;
     const float locked=haunt.diver.attention/255.f;
     const float strike=smooth((age-2.84f)/.16f)*(1-smooth((age-3)/.41f));
     const float draw=smooth((age-2.47f)/.63f);
-    const float fall=leap ? smooth((ticks-H::retreat)/float(H::end-H::retreat)) : smooth((age-5.81f)/2.19f);
-    if (fall>=1) return;
+    const float fall=.17f*brace+.53f*roll+.61f*pull;
+    if (back>146) return;
     if (leap && world) {
         centre=haunt.shell(ticks);
         water=elevation(centre,*world);
-        if (ticks>H::retreat-49) tide::rift(r,centre,water,(H::end-ticks)/28.f,near,world);
     }
     const float pitch=.096f*std::sin(2*t)-.25f*strike+clamp(haunt.diver.rise(),-.4f,.2f)*.48f*(1-aim)
-                      -.23f*windup+.16f*jump-.24f*contact+.125f*hold-.126f*spit-.058f*snap;
+                      -.23f*windup+.16f*jump-.23f*brace-.87f*roll-.23f*pull-.12f*land-.19f*contact+.09f*recoil+.125f*hold-.126f*spit-.058f*snap+.216f*gulp;
     const V3 side{std::cos(turn),0,-std::sin(turn)};
     const V3 face{std::sin(turn)*std::cos(pitch),std::sin(pitch),std::cos(turn)*std::cos(pitch)};
     const V3 top=Sculpt::cross(face,side);
     const V3 floor{centre.x,water,centre.z};
-    const float heave=1.36f*jump-.49f*windup-.66f*contact+.106f*hold-.12f*snap;
-    const V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+heave+.087f*std::sin(3.7f*t),0}+
-                  face*(.21f*strike+.137f*std::sin(2.48f*t)+.32f*contact+.21f*spit-.16f*hold)+side*(.133f*std::sin(2.62f*t));
+    const float heave=1.66f*jump-.48f*windup-.49f*land-.66f*contact+.17f*recoil+.106f*hold-.12f*snap;
+    V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+heave+.087f*std::sin(3.7f*t),0}+
+            face*(.21f*strike+.137f*std::sin(2.48f*t)+.32f*contact+.21f*spit-.16f*hold-.24f*recoil)
+            +side*(.133f*std::sin(2.62f*t));
+    const float lower=1.947f-.12f*contact;
+    core=core+V3{std::sin(planted),0,std::cos(planted)}*(.56f*roll-.26f*brace-.38f*pull)
+        +side*(.134f*pace*std::sin(step)+.13f*brace*std::sin(back*.157f))
+        +tide::up*(.094f*pace*std::sin(2*step));
+    if (contact>0) {
+        const Vec m=haunt.jaws();
+        const V3 lockedMouth{m.x,water+H::jawY,m.z};
+        core=core+(lockedMouth-(core+top*(lower-2.92f)+face*1.54f))*contact;
+    }
     auto at=[&](float x,float y,float z) {return core+side*x+top*(y-2.92f)+face*z;};
     auto fixed=[&](float x,float y,float z) {
         return floor+V3{std::cos(planted)*x+std::sin(planted)*z,y,
@@ -359,60 +399,81 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
             const bool front=j>0;
             float lead=(hand>0?.071f:0)+(front?0:.24f);
             float grip=smooth((age-2.43f-lead)/.39f);
-            float free=leap ? smooth((ticks-H::retreat-8*lead)/73.f) : smooth((age-6.21f-lead)/1.29f);
+            float free=smooth((back-(front?78:104)-(hand>0?14:0))/25);
             float dig=std::sin(pi*grip);
             V3 base=at(hand*.98f,3.11f,j*.579f);
             V3 palm=fixed(hand*(1.48f+.21f*grip),.162f-1.24f*(1-grip+free)+1.05f*dig,
                           j*(front?1.99f:1.55f)+.33f*dig);
-            float bound=std::sin(elapsed*.297f+hand*1.57f+(front?0:pi))*run;
-            palm=palm+tide::up*(jump*(front?1.69f:1.23f)+.84f*std::max(0.f,bound))
-                      +face*(bound*1.04f+jump*(front?.72f:-.39f));
-            if (front) palm=palm+face*(.49f*swipe-.43f*windup)+side*(hand*.19f*contact);
+            float fold=jump*(front ? .91f-.61f*flight : .35f+.51f*flight);
+            palm=palm+tide::up*(jump*(front ? 1.62f : 1.29f)+fold*.51f)
+                      +face*(jump*(front ? .78f:-.34f)-fold*.36f)+side*(hand*.29f*fold);
+            if (front) palm=palm+face*(.21f*swipe-.32f*windup)+side*(hand*.17f*land);
+            if (pace>.005f) {
+                const float phase=step+(hand>0 ? pi:0)+(front?0:pi);
+                palm=palm+(face*(-.69f*std::cos(phase))+tide::up*(.44f*std::max(0.f,std::sin(phase))))*pace;
+            }
+            if (back>=0) {
+                // Reach, hook the rim, bear weight, then release. The rear
+                // palms follow after the shell has rotated face first.
+                const float plant=clamp((back-(front?14.f:49.f)-(hand>0?15.f:0.f))/25.f,0.f,1.f);
+                const float arch=std::sin(pi*plant), hook=std::sin(pi*free);
+                const float radius=1.69f-.23f*smooth(plant)-1.13f*free;
+                palm=fixed(hand*radius,.166f+.73f*arch+.36f*hook-1.76f*free,
+                           j*(front?1.99f:1.55f)+.34f*arch+j*.25f*smooth(plant)-j*1.63f*free);
+                if(world) palm.y+=elevation({palm.x,palm.z},*world)-water;
+            }
             V3 wrist=palm+fixed(hand*.117f,.532f-.071f*strike,-j*.34f)-floor;
             V3 elbow=(wrist+base)*.5f+side*hand*(.688f+.116f*strike)+top*(.238f-.226f*strike)-face*(.35f*j);
             // Bunched sleeves against a rigid cuff. Exposed tendons lag
             // behind the elbow before the leading palm hits the water.
-            s.section(base,elbow,.58f,.393f,1,coat*.766f,9,3);
+            const int sides=near?8:6;
+            s.section(base,elbow,.58f,.393f,1,coat*.766f,sides,3);
             const V3 axis=elbow-base;
-            for (int k=0;k<5;k++) {
+            for (int k=0;k<5;k+=(near?1:2)) {
                 const float u=.16f+k*.184f;
-                s.section(base+axis*u,base+axis*(u+.109f),.608f-k*.041f,.547f-k*.026f,1,
-                          k==4?brass*.92f:k%2?coat*.49f:coat*.929f,9,3);
+                const float length=(near || k==4) ? .109f : .218f;
+                s.section(base+axis*u,base+axis*(u+length),.608f-k*.041f,.547f-k*.026f,1,
+                          k==4?brass*.92f:k%2?coat*.49f:coat*.929f,sides,3);
             }
             r.anatomy.limb(r.data,Anatomy::Tibia,near,elbow,wrist,face,2.79f,2.39f);
-            if (near) vessel(s,elbow,elbow+side*(.37f*hand)-top*.62f,wrist+side*(.21f*hand)+top*.17f,
-                             wrist,.086f,.043f,{.592f,.211f,.235f},5);
+            if (near) vessel<4>(s,elbow,elbow+side*(.37f*hand)-top*.62f,wrist+side*(.21f*hand)+top*.17f,
+                                wrist,.086f,.043f,{.592f,.211f,.235f},4);
             r.anatomy.limb(r.data,Anatomy::Palm,near,wrist,palm,face,.284f,.325f);
             const V3 low=face*float(j);
             for (int k=0;k<4;++k) {
                 const float finger=k-1.5f;
                 V3 joint=palm+fixed(finger*.181f,.173f+.055f*strike,.246f*j)-floor;
                 V3 nail=palm+fixed(finger*.241f,-.139f+.283f*dig,j*(.482f-.041f*std::abs(finger)))-floor;
-                s.section(palm+side*(.109f*finger),joint,.079f,.064f,1,jaw*.59f,5,3);
-                r.anatomy.limb(r.data,Anatomy::Claw,false,joint,nail,low,1.39f,1.45f);
+                s.section(palm+side*(.109f*finger),joint,.079f,.064f,1,jaw*.59f,near?4:3,2);
+                if(near)r.anatomy.limb(r.data,Anatomy::Claw,false,joint,nail,low,1.39f,1.45f);
+                else {
+                    V3 hook=joint*.22f+nail*.78f;
+                    s.section(joint,hook,.074f,.035f,1,jaw*.77f,4);
+                    spike(s,hook,nail,side,.036f,voidInk);
+                }
             }
         }
         for (int i=0;i<3;++i) {
             float x=hand*(.776f+.164f*i);
-            vessel(s,at(hand*.23f,3.79f,1.04f),at(x,5.035f,-.31f),at(hand*1.71f,4.38f,-1.07f),
-                   at(hand*1.38f,2.57f,-.27f),.084f,.076f,i==1?brass*.53f:oil,near?10:5);
+            vessel<4>(s,at(hand*.23f,3.79f,1.04f),at(x,5.035f,-.31f),at(hand*1.71f,4.38f,-1.07f),
+                      at(hand*1.38f,2.57f,-.27f),.084f,.076f,i==1?brass*.53f:oil,near?8:5);
         }
         V3 buoy=at(1.842f*hand,2.86f+.227f*std::sin(t*3.47f+hand),-.31f-.25f*strike);
-        vessel(s,at(hand*.56f,4.097f,.01f),at(hand*1.74f,4.58f,-.14f),buoy+top*.69f,
-               buoy,.145f,.086f,voidInk,7);
+        vessel<4>(s,at(hand*.56f,4.097f,.01f),at(hand*1.74f,4.58f,-.14f),buoy+top*.69f,
+                  buoy,.145f,.086f,voidInk,near?6:4);
         r.organ(buoy,{.351f,.42f,.379f},brass,0,8);
         s.section(buoy-top*.045f,buoy+top*.082f,.391f,.392f,1,pink,9,0,1);
         // The ribs plug into the shell at the back.
         if (near) for (int k=0;k<5;k++) {
             float h=2.03f+.377f*k;
-            vessel(s,at(0,h,-1.23f),at(hand*1.13f,h-.24f,-1.62f),
-                   at(hand*1.58f,h+.254f,-.764f),at(hand*1.275f,h+.07f,.4f),.107f,.047f,
-                   k==2?brass:jaw*.61f,7);
+            vessel<5>(s,at(0,h,-1.23f),at(hand*1.13f,h-.24f,-1.62f),
+                      at(hand*1.58f,h+.254f,-.764f),at(hand*1.275f,h+.07f,.4f),.107f,.047f,
+                      k==2?brass:jaw*.61f,5);
         }
     }
     V3 glass=at(0,3,1.522f);
     r.anatomy.fit(r.data,Anatomy::Collar,near,glass,side,top,face);
-    disk(s,glass,side*.834f,top*.834f,face,voidInk,32);
+    disk(s,glass,side*.834f,top*.834f,face,voidInk,near?24:16);
     // One large pupil pulls the seven smaller ones after it.
     const Vec gaze{clamp((swivel*.35f+.16f*std::sin(3*t)*(1-locked))*2,-.96f,.96f),
                   clamp((haunt.diver.rise()-pitch)*2.31f,-.91f,.91f)};
@@ -420,49 +481,69 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         float a=i*2*pi/7, h=i<0?0:.53f, w=i<0?.328f:.165f;
         V3 socket=glass+side*(std::cos(a)*h)+top*(std::sin(a)*h)+face*.072f;
         float blink=i<0?eyeOpen(t,2,5,4.7f):eyeOpen(t-.179f,i,7,2.13f);
-        disk(s,socket-face*.028f,side*w*1.21f,top*w*.884f,face,{.194f,.217f,.169f},10);
+        disk(s,socket-face*.028f,side*w*1.21f,top*w*.884f,face,{.194f,.217f,.169f},near?10:8);
         eye(s,socket,side,top,face,w,w*.656f,gaze-Vec{.174f*std::cos(a)*h,.16f*std::sin(a)*h},
             std::max(strike,blink),mint*(i<0?1.f:.79f),green,near);
     }
-    const V3 mouth=at(0,1.947f-.12f*contact,1.54f+.13f*spit);
-    const float gape=.49f+.061f*std::sin(5.56f*t)+.21f*swipe+.19f*hold-.088f*snap+.211f*spit;
-    disk(s,mouth,side*gape*1.16f,top*gape,face,voidInk*.31f,32);
-    tide::teeth(s,mouth+face*.018f,side*1.08f,top,face*(-1),gape,.21f+.49f*snap,t,0,1.f,false,22);
-    if (near) tide::teeth(s,mouth+face*.022f,side*1.08f,top,face*(-1),gape*.686f,.057f+.38f*snap,t,1,.61f,false,19);
+    const V3 mouth=at(0,lower,1.54f+.13f*spit);
+    if(feeding && !inside && meal<81) {
+        // Reconstruct the raider directly at the articulated jaw. This
+        // stays attached if a player has already returned to the lobby.
+        const float into=smooth(held/float(H::draw));
+        const float twitch=1-smooth((meal-32)/29);
+        const float swallow=.34f*smooth((meal-23)/23)+1.28f*smooth((meal-47)/32);
+        const auto j=haunt.jaws();
+        const V3 start{j.x,water+.91f,j.z};
+        const V3 hips=start*(1-into)+(mouth+face*(.38f-swallow)+top*(.084f*gulp))*into;
+        Actor victim{};
+        victim.faction=haunt.mealFaction;
+        victim.look=haunt.mealLook;
+        victim.yaw=std::atan2(-dir.x,dir.z);
+        victim.pos={hips.x,hips.z};
+        victim.jump=hips.y-.91f-.163f*into;
+        r.human(victim,t,centre+Vec{near?1.f:29.f,0},into,{},twitch);
+    }
+    const float gape=.49f+.061f*std::sin(5.56f*t)+.27f*swipe+.19f*hold-.088f*snap+.211f*spit-.16f*snapShut-.18f*gulp;
+    disk(s,mouth,side*gape*1.16f,top*gape,face,voidInk*.31f,near?24:16);
+    tide::teeth(s,mouth+face*.018f,side*1.08f,top,face*(-1),gape,.21f+.49f*snap+.64f*snapShut,t,0,1.f,false,22);
+    if (near) tide::teeth(s,mouth+face*.022f,side*1.08f,top,face*(-1),gape*.686f,.057f+.38f*snap+.61f*snapShut,t,1,.61f,false,19);
     for (int i=-7;i<=7;i++) {
         const float x=i*.107f;
         const float flail=std::sin(t*3.55f+i*1.74f);
-        const float reach=(.5f+.5f*std::sin(i*2.278f))*(1.68f+1.16f*strike);
         const float a=pi*(i/14.f-.5f);
-        V3 root=mouth+(side*std::cos(a)+top*std::sin(a))*(gape+.12f);
-        V3 first=at(x+.29f*std::sin(4*t+i),1.817f,1.824f+.71f*strike);
-        V3 second=at(1.33f*x+.197f*flail,1.178f+.113f*std::sin(2*t+i),1.928f+.314f*flail+strike);
-        V3 tip=at(x+.293f*std::cos(i+t*3),1.287f-.443f*reach+.207f*flail,1.489f+.26f*reach+1.81f*strike);
-        if (hunting && !leap && world && std::abs(i)<4) {
-            const Vec m=haunt.mark();
-            const float sweep=clamp((elapsed-H::warning)*.184f,-1.f,1.f);
-            const V3 target{m.x,elevation(m,*world)+.134f,m.z};
-            const float reach=clamp(swipe*1.12f,0.f,1.f);
-            const V3 across=side*(sweep*H::spread+x*1.67f);
-            tip=tip*(1-reach)+(target+across)*reach;
-            first=first+top*windup*1.26f+face*.34f*reach;
-            second=second*(1-reach)+(root*.28f+tip*.72f+top*(.66f+.04f*i)+across*.74f)*reach;
-        } else if (leap) {
-            const float curl=hold*.93f;
-            const float splay=swipe+spit;
+        const V3 radial=side*std::cos(a)+top*std::sin(a);
+        V3 root=mouth+radial*(gape+.12f);
+        // Local, curved feelers. They trail in flight and tuck under the
+        // chin on impact. None of their controls depends on target range.
+        const float curl=hold*.93f;
+        const float length=.71f+.19f*std::sin(i*2.278f)+.06f*flail;
+        const float fan=.15f*strike+.23f*swipe+.14f*spit;
+        const V3 drag=face*(.18f+.13f*flail+fan-.64f*jump-.18f*snapShut)
+            +side*(.13f*std::cos(i+t*3)+x*fan)-top*(.59f+.12f*flail-.29f*jump-.34f*contact);
+        V3 first=root+radial*(.12f+fan)+face*(.18f+.07f*flail);
+        V3 second=root+drag*(.62f*length)+face*.32f+side*(.11f*flail);
+        V3 tip=root+drag*length+face*(.1f+.08f*std::sin(4*t+i*.83f))+radial*fan;
+        if (curl>0) {
             const V3 across=side*std::cos(a*2+t*1.3f)+top*std::sin(a*2+t*1.3f);
-            first=first+top*(.39f*jump)+face*.31f*splay;
-            second=second+face*.87f*splay+side*x*splay;
-            tip=tip+face*(splay*1.26f)+top*(.64f*jump+.31f*splay)+side*x*splay;
             first=first*(1-curl)+(mouth+across*.85f+face*.36f)*curl;
-            second=second*(1-curl)+(mouth+across*.62f+face*.82f)*curl;
-            tip=tip*(1-curl)+(mouth+face*(.9f+.27f*flail)+across*.21f)*curl;
+            second=second*(1-curl)+(mouth+across*.62f+face*.8f)*curl;
+            tip=tip*(1-curl)+(mouth+face*(.81f+.13f*flail)+across*.21f)*curl;
         }
-        vessel(s,root,first,second,tip,.093f+.046f*swipe,.014f,i%3?Color{.734f,.097f,.281f}:pink,near?11:5,.207f*flail);
+        const Color tint=i%3?Color{.734f,.097f,.281f}:pink;
+        const float width=.093f+.046f*swipe;
+        if(near)vessel<5>(s,root,first,second,tip,width,.014f,tint,7,.207f*flail);
+        else vessel<4>(s,root,first,second,tip,width,.014f,tint,4,.207f*flail);
     }
 }
 } // namespace
 
+#ifdef DC_STILLS
+// The turntable uses the live leap and jaw timeline with no rift, water
+// reflection or horizontal travel. Keep this next to the archive adapter.
+void undertideStudy(Renderer &r,const Haunting &h,float t,int age) {
+    undertide(r,{},t,age*tick,true,h,0,true);
+}
+#endif
 void Renderer::manifestation(int id,int clip,float t) {
     const bool lock=clip>=2;
     Haunting h{};
@@ -478,7 +559,7 @@ void Renderer::manifestation(int id,int clip,float t) {
         undertide(*this,{},t,age,true,h,0,true);
     }
 }
-void Renderer::horrors(const Game &g, Vec q) {
+void Renderer::horrors(const Game &g, Vec q,bool inside) {
     const auto &room = world(g.bits).rooms[0];
     int ticks = g.time - g.haunt.choirAt;
     if (g.choir.waveAt)overtone(*this,g,q);
@@ -488,9 +569,9 @@ void Renderer::horrors(const Game &g, Vec q) {
         singer(*this, room, ticks, dist(q, room) < 16,g.haunt.voices);
     float age = (g.time - g.haunt.breachAt) / 60.f;
     Vec b = g.haunt.breach;
-    if (age >= 0 && age < Haunting::end*tick && dist(q,b)<60)
+    if (g.haunt.present(g.time-g.haunt.breachAt) && dist(q,g.haunt.shell(g.time-g.haunt.breachAt))<60)
         undertide(*this,b,g.time/60.f,age,dist(q,g.haunt.shell(g.time-g.haunt.breachAt))<23,
-                  g.haunt,elevation(b,g.bits),false,&g.bits);
+                  g.haunt,elevation(b,g.bits),false,&g.bits,inside);
 }
 void Renderer::actor(const Actor &a, float t, Vec camera,const WorldState *bits) {
     if (a.faction == 2) hollow(a, t, camera, nullptr,bits);
@@ -523,12 +604,16 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
     }
     for (int j=0;j<HollowRagdoll::lashes;++j) {
         const auto path=gait.feeler(j);
-        const int segments=close ? gait.links : middle ? 10 : 5;
         V3 previous=vec(frame.place(path[0])), normal=facing;
         array<V3,4> base{};
-        for (int i=1;i<=segments;i++) {
-            float u=float(i)/segments;
-            const auto p=path[gait.links*i/segments];
+        // The fast curl is at the tip. Keep its original samples up
+        // close and take longer chords along the straighter stem.
+        const int stemStep=close?2:middle?3:6, tipStep=close?1:middle?2:4;
+        for (int link=0;link<gait.links;) {
+            const int stride=link<12 ? stemStep : tipStep;
+            const int end=std::min(link+stride,gait.links);
+            const float u=float(end)/gait.links;
+            const auto p=path[end];
             V3 next=vec(body ? body->bend(j,u,frame,p) : frame.place(p));
             // Parallel transport prevents the section flipping when a lash
             // points directly forward during a grab.
@@ -539,20 +624,23 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
                 float w=(.062f-.056f*v)*(1.f+.109f*std::cos(v*23));
                 return array<V3,4>{at+normal*w,at+side*w,at+normal*(-w),at+side*(-w)};
             };
-            if (i==1) base=ring(previous,-.18f);
+            if (!link) base=ring(previous,-.18f);
             auto top=ring(next,u);
             for (int k=0;k<(middle?4:2);k++) {
                 const int right=(k+1)%4;
                 V3 n=Sculpt::unit(Sculpt::minus((top[k]+top[right])*.5f,next));
-                s.strip(base[k],base[right],top[right],top[k],n,k==0 ? skin*1.32f : k==3 ? skin : oil, k==0 ? 14 : 0);
+                const Color tone=k==0 ? skin*1.32f : k==3 ? skin : oil;
+                if(end==gait.links)s.face(base[k],base[right],next,n,tone,k==0?14:0);
+                else s.strip(base[k],base[right],top[right],top[k],n,tone,k==0?14:0);
             }
-            if (close && i%3==1 && u<.86f) {
+            if (close && link%(link<12?4:3)==0 && u<.86f) {
                 V3 spike=previous+side*(.138f-.085f*u)+tangent*(-.075f);
                 s.face(base[0],top[1],spike,normal,jaw*.72f);
                 s.face(base[2],top[1],spike,side,skin);
             }
             previous=next;
             base=top;
+            link=end;
         }
     }
     for (int j=0;j<count;++j) {
@@ -562,8 +650,9 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         const float open=body ? .089f : gait.lid(j);
         if (!middle) {
             beam(node,body ? vec(body->pose()[(j+1)%count]) : vec(frame.place(gait.socket(j+1))),.132f,skin);
-            s.face(node+facing*.144f+lateral*.093f,node+facing*.144f+lateral*(-.093f),
-                   node+facing*.144f+up*(.081f*open),facing,signal,glow);
+            if(open>.013f)
+                s.face(node+facing*.144f+lateral*.093f,node+facing*.144f+lateral*(-.093f),
+                       node+facing*.144f+up*(.081f*open),facing,signal,glow);
             continue;
         }
         // The mandibular teeth grip their sockets. Withdrawing the gums
@@ -576,9 +665,10 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             const bool tusk=(j+int(sign))%3==0;
             if (close) {
                 auto split=root*.51f+end*.49f+facing*.025f;
-                s.section(root,split,.046f,.037f,1,{.677f,.401f,.294f},5);
-                s.section(split,end,.037f,tusk?.006f:.023f,.83f,jaw*.95f,5,2);
-            } else s.section(root,end,.048f,.021f,1,jaw*.91f,4,2);
+                s.section(root,split,.046f,.037f,1,{.677f,.401f,.294f},4);
+                if(tusk)spike(s,split,end,across,.039f,jaw*.95f);
+                else s.section(split,end,.037f,.023f,.83f,jaw*.95f,4,2);
+            } else spike(s,root,end,across,.056f,jaw*.91f);
         }
         V3 socket=node+facing*.171f;
         float tilt=dx*dy*.49f+.052f*std::sin(j*3.7f);
@@ -606,8 +696,8 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
                 anatomy.fit(data,Anatomy::Bladder,full,sac,lateral*(.247f*pulse*hand),up*(.341f*pulse),
                             facing*(.229f*pulse),skin,signal*.79f);
                 V3 tail=local(hand*.284f,-.561f,.104f);
-                s.section(sac-up*(.238f*pulse),tail,.083f,.049f,1,skin,6);
-                s.section(tail,tail+up*.147f+facing*.136f,.052f,.021f,1,signal,6,0,glow);
+                s.section(sac-up*(.238f*pulse),tail,.083f,.049f,1,skin,4);
+                s.section(tail,tail+up*.147f+facing*.136f,.052f,.021f,1,signal,4,0,glow);
                 if (!body) {
                     V3 slit=sac+facing*(.22f*pulse);
                     s.face(slit+lateral*.046f,slit-lateral*.049f,slit-up*.201f+facing*.01f,facing,signal,1);
@@ -618,23 +708,41 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         // Two broken semicircles surrounding the upper lashes. The charge
         // bridges small discontinuities, never closes the gap above the head.
         for (float hand : {-1.f,1.f}) {
+            auto angle=[&](float u) {return .18f+u*(1.267f+.088f*gait.charge-.174f*gait.snap);};
             auto vane = [&](float u) {
-                float theta = .18f + u*(1.267f+.088f*gait.charge-.174f*gait.snap);
+                float theta = angle(u);
                 return local(hand*.966f*std::cos(theta),.33f+1.106f*std::sin(theta),
                              .039f+.048f*std::sin(4*u)+u*(.174f*gait.snap-.131f*gait.charge));
             };
-            V3 last = local(hand*.501f,.127f,-.044f);
-            for (int i=0;i<=8;++i) {
-                V3 p = vane(i*.125f);
-                if (middle) {
-                    s.section(last,p,.047f,.034f,1,oil,5);
-                    if (i) s.section(last+facing*.04f,p+facing*.04f,.018f,.014f,1,signal,4,0,glow);
-                    if (i>1 && !(i%2)) {
-                        V3 spike = p + lateral*(hand*.091f) + up*(i*.024f);
-                        s.section(p,spike,.057f,.003f,1,skin,5);
+            V3 root=local(hand*.501f,.127f,-.044f),last=vane(0);
+            if (middle)s.section(root,last,.047f,.034f,1,oil,4);
+            else beam(root,last,.026f,signal,glow);
+            // The light and its backing share a continuous cross section
+            // so even the narrow stripe stays joined as the crown flexes.
+            V3 edge{};
+            const int steps=middle?8:6;
+            for(int i=0;i<=steps;++i) {
+                float u=float(i)/steps, a=angle(u);
+                V3 radial=lateral*(hand*std::cos(a))+up*std::sin(a);
+                V3 p=vane(u);
+                if(i) {
+                    // The raised centre keeps the charge visible edge-on.
+                    V3 rim=facing*(middle?.037f:0.f);
+                    V3 peak=facing*(middle?.058f:.037f);
+                    for(float side:{-1.f,1.f}) {
+                        float width=side*(middle?.017f:.026f);
+                        V3 l=last+rim+edge*width,r=p+rim+radial*width;
+                        s.strip(l,last+peak,p+peak,r,facing,signal,glow);
+                        if(!middle)continue;
+                        V3 lo=last+edge*(side*.044f),hi=p+radial*(side*.044f);
+                        s.strip(lo,l,r,hi,Sculpt::unit(facing+radial*side),oil);
+                        s.strip(lo,last-facing*.042f,p-facing*.042f,hi,Sculpt::unit(radial*side-facing),oil*.79f);
                     }
-                } else beam(last,p,.026f,signal,glow);
+                    if (middle && !(i%2))
+                        spike(s,p,p+lateral*(hand*.091f)+up*(i*.024f),facing,.057f,skin);
+                }
                 last = p;
+                edge=radial;
             }
             if (!body && middle) {
                 V3 node = vane(.375f);
@@ -656,26 +764,39 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             if (full) for (float hand:{-1.f,1.f}) {
                 V3 thread=chin+lateral*(hand*.079f)+facing*.143f;
                 float drool=.094f+.104f*(1+std::sin(5*t+hand));
-                vessel(s,thread,thread-up*.073f,thread-up*(drool*.71f)-facing*.023f,
-                       thread-up*drool-facing*(gait.speed*.115f),.013f,.006f,signal*.72f,5);
+                vessel<3>(s,thread,thread-up*.073f,thread-up*(drool*.71f)-facing*.023f,
+                          thread-up*drool-facing*(gait.speed*.115f),.013f,.006f,signal*.72f,3);
             }
         }
         for (float hand : {-1.f,1.f}) {
             V3 hinge = local(hand*.415f,-.324f,.012f);
             V3 bend = local(hand*.34f,-.837f,.077f);
-            s.section(hinge,bend,.123f,.098f,1,skin,middle?7:4);
-            s.section(bend,chin,.101f,.128f,1,skin,middle?7:4);
+            s.section(hinge,bend,.123f,.098f,1,skin,close?6:4);
+            s.section(bend,chin,.101f,.128f,1,skin,close?6:4);
             if (middle) {
                 for (int k=0;k<3;++k) {
                     float u = .19f+k*.296f;
                     V3 base = chin*(1-u)+bend*u+facing*.094f;
-                    s.section(base,base+up*(.164f+.091f*u),.056f,.005f,1,jaw,5);
+                    spike(s,base,base+up*(.164f+.091f*u),lateral,.056f,jaw);
                 }
                 for (int k=0;k<5;++k) {
                     float a = k*.305f-.521f, r = k%2 ? .081f : .116f;
                     V3 cyst = local(hand*.659f*std::cos(a),.686f*std::sin(a),.043f);
-                    organ(cyst,{r,r,r},jaw*.717f,0,5);
-                    organ(cyst+facing*r,{r*.54f,r*.54f,r*.29f},signal,glow,4);
+                    // The ivory and raised phosphor share one rim. Both
+                    // rotate with the jaw and meet even at mid distance.
+                    V3 crown=cyst+facing*(1.29f*r);
+                    const int sides=close?6:4;
+                    V3 prev=lateral*r;
+                    for(int i=1;i<=sides;++i) {
+                        float u=i*2*pi/sides;
+                        V3 edge=(lateral*std::cos(u)+up*std::sin(u))*r;
+                        V3 n=Sculpt::unit(prev+edge);
+                        V3 a=cyst+prev*.54f+facing*(.94f*r),b=cyst+edge*.54f+facing*(.94f*r);
+                        s.face(cyst+edge,cyst+prev,cyst-facing*r,Sculpt::unit(n-facing),jaw*.57f);
+                        s.strip(cyst+prev,cyst+edge,b,a,Sculpt::unit(n+facing*.46f),jaw*.717f);
+                        s.face(a,b,crown,facing,signal,glow);
+                        prev=edge;
+                    }
                 }
             }
         }
@@ -694,8 +815,8 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             if (close) {
                 // A raised flexor stretches over the hock.
                 V3 bypass=ankle+facing*.116f;
-                s.section(knee*.535f+ankle*.465f,bypass,.016f,.022f,1,{.78f,.419f,.35f},4);
-                s.section(bypass,heel,.022f,.009f,1,{.645f,.232f,.203f},4);
+                s.section(knee*.535f+ankle*.465f,bypass,.016f,.022f,1,{.78f,.419f,.35f},3);
+                s.section(bypass,heel,.022f,.009f,1,{.645f,.232f,.203f},3);
                 for (int i=0;i<(kind==Venin?1:3);i++) {
                     float u=i*.164f+.076f;
                     V3 top=shoulder*(1-u)+knee*u;
@@ -709,7 +830,8 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             beam(shoulder,knee,.072f,skin);
             beam(knee,ankle,.043f,jaw*.58f);
             beam(ankle,heel,.032f,jaw*.51f);
-            beam(heel,toe,.026f,ink);
+            s.face(heel+lateral*.032f,heel-lateral*.032f,toe,up,ink);
+            s.face(heel+up*.032f,heel-up*.032f,toe,lateral,ink);
         }
     }
     // Pigment follows the tumbling rim, never the world axes.

@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "last-breath.hpp"
 #include <fstream>
 #include <zlib.h>
 
@@ -27,7 +28,7 @@ void Mixer::handsets(const Actor &ear,int time,int id,WorldState bits,const Exch
     for(int k=0;k<telephoneCount(bits);++k) {
         auto &line=board.lines[k];
         const Vec at=exchanges[bits.district][k].pos;
-        int call=line.connected() ? line.began : -1;
+        int call=line.connected() ? line.speech() : -1;
         if(listening[k]==call)continue;
         for(auto &v:voices)if(v.data && !v.fade &&
             (v.receiver==k || (v.data==&phoneRing && dist(v.source,at)<.1f)))v.fade=1440;
@@ -47,7 +48,7 @@ void Mixer::handsets(const Actor &ear,int time,int id,WorldState bits,const Exch
         }
         ++currentCall;
         auto paths=acoustics(ear.pos,ear.yaw,at,bits);
-        if(own) {paths.count=1; paths.route[0]={.38f,1.f,3400,0};}
+        if(own) {paths.count=1; paths.route[0]={.64f,1.f,3400,0};}
         for(int i=0;i<paths.count;i++) {
             auto path=paths.route[i];
             if(!own)path.gain*=std::max(0.f,1-path.delay*343.f/7);
@@ -92,14 +93,24 @@ Mixer::Clip Mixer::prepare(uint32_t key) {
     return pcm;
 }
 void Mixer::line(const Event &e,const Actor &ear,int id,WorldState bits) {
-    if(!dialogue::valid(e) || (cast ? !cast->matches(e) : e.recording!=0)) return;
+    if(!dialogue::valid(e) || (cast ? !cast->accepts(e) : e.recording!=0)) return;
     const bool own=e.who==id;
     float reach=dialogue::reach(e);
     if(!own && dist(ear.pos,e.pos)>=reach)return;
     auto owned=prepare(e.recording);
-    if (cast && !owned) return;
-    const auto &sample=owned ? *owned : sampleFor(e);
+    if (cast && !owned && e.swallowed!=2) return;
+    static const vector<float> quiet;
+    const auto &source=owned ? *owned : cast ? quiet : sampleFor(e);
+    const auto dying=e.swallowed==2 ? dialogue::lastBreath(source,e.take) : Clip{};
+    const auto &sample=dying?*dying:source;
     if(sample.empty())return;
+    auto speak=[&](Path p,float level,int route,Vec origin,bool reflection=false) {
+        auto *v=play(sample,p,level,float(dialogue::rate)/hz,-1,route,origin,false,reflection,&e);
+        if(v && dying) {
+            v->held=dying;
+            v->farewell=true;
+        }
+    };
     // Short fade if an attack breaks off an unfinished sentence.
     for(auto &v:voices)if(v.data && v.performer==e.who && !v.fade)v.fade=1440;
     insideRoom=shelterRoom(ear.pos,bits)>=0;
@@ -110,14 +121,13 @@ void Mixer::line(const Event &e,const Actor &ear,int id,WorldState bits) {
         Path p=paths.route[i];
         float d=p.delay*343.f/reach;
         p.gain*=std::max(0.f,1-d*d);
-        play(sample,p,e.volume*(own?.92f:1.48f),float(dialogue::rate)/hz,-1,own?-1:i,
-             e.pos,false,false,&e);
+        speak(p,e.volume*(own?.92f:1.48f),own?-1:i,e.pos);
     }
     if (own && e.swallowed) {
         // Hard, asymmetric returns inside the shell instead of reflections
         // from the listener's room. The throat opens up again on release.
-        play(sample,{-.62f,.22f,1510.f,.0093f},e.volume,float(dialogue::rate)/hz,-1,-1,e.pos,false,false,&e);
-        play(sample,{.61f,.17f,1180.f,.0178f},e.volume,float(dialogue::rate)/hz,-1,-1,e.pos,false,false,&e);
+        speak({-.62f,.22f,1510.f,.0093f},e.volume,-1,e.pos);
+        speak({.61f,.17f,1180.f,.0178f},e.volume,-1,e.pos);
         return;
     }
     // Keep the direction of the first arrival clear. A room's first wall
@@ -128,8 +138,7 @@ void Mixer::line(const Event &e,const Actor &ear,int id,WorldState bits) {
         const auto &r=early.echo[i];
         const float d=r.delay*343.f/reach;
         if (d>=1)continue;
-        play(sample,{r.pan,r.gain*(1-d*d),r.cutoff,r.delay},e.volume*(own?.72f:.92f),
-             float(dialogue::rate)/hz,-1,-1,r.point,false,true,&e);
+        speak({r.pan,r.gain*(1-d*d),r.cutoff,r.delay},e.volume*(own?.72f:.92f),-1,r.point,true);
     }
 }
 void Mixer::followCast(const Game &g,bool inRaid) {

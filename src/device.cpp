@@ -1,4 +1,4 @@
-#include "sculpt.hpp"
+#include "receiver.hpp"
 
 namespace dc {
 namespace {
@@ -32,9 +32,11 @@ struct Prop : Sculpt {
               float lit = 0) {
         section({x, y, z}, {x, y, end}, a, b, 1, c, sides, caps, lit);
     }
-    // Eight-sided shell with a short, separately lit bevel on each end.
+    // A seated end keeps the exposed bevel. A buried end runs straight
+    // into the next permanent housing. Never depend on an optional part.
+    enum End { Closed, Seated, Buried };
     void shell(float x, float y, float z, float end, float w, float h, float cut, Color c,
-               float bevel = 0) {
+               float bevel = 0, End join = Closed) {
         auto ring = [&](float at, float inset) {
             float a = w - inset, b = h - inset, d = std::min({a - .05f, b - .05f, cut - inset * .44f});
             return array<V3, 8>{{{x + a - d, y + b, at},
@@ -55,15 +57,17 @@ struct Prop : Sculpt {
         };
         auto first = ring(z, bevel), last = ring(end, bevel);
         if (bevel) {
-            auto start = ring(z + bevel, 0), stop = ring(end - bevel, 0);
+            auto start = ring(z + bevel, 0), stop = ring(join == Buried ? end : end - bevel, 0);
             span(first, start, c * .79f + edge * .16f);
             span(start, stop, c);
-            span(stop, last, c * .72f);
+            if (join != Buried)
+                span(stop, last, c * .72f);
         } else
             span(first, last, c);
         for (int i = 1; i < 7; i++) {
             face(first[0], first[i + 1], first[i], back, c * .88f);
-            face(last[0], last[i], last[i + 1], {0, 0, 1}, c);
+            if (join == Closed)
+                face(last[0], last[i], last[i + 1], {0, 0, 1}, c);
         }
     }
     // Printed patches are actual facets on the ceramic, with a few broken
@@ -101,9 +105,9 @@ struct Prop : Sculpt {
             band(0, 0, -77, -74, 53, 56, coral, 14, 1);
             band(0, 0, z, -77, 47, 49, oil, 14, 1);
         } else {
-            shell(0, 0, z + 5, z + 16, small ? 49 : 63, small ? 41 : 46, small ? 26 : 12, enamel, 4);
-            shell(0, 2, z + 2, z + 6, small ? 40 : 50, small ? 35 : 38, 11, trim);
-            shell(0, 2, z, z + 3, small ? 37 : 47, small ? 32 : 35, 10, oil);
+            shell(0, 0, z + 5, z + 16, small ? 49 : 63, small ? 41 : 46, small ? 26 : 12, enamel, 4, Seated);
+            shell(0, 2, z + 2, z + 6, small ? 40 : 50, small ? 35 : 38, 11, trim, 0, small ? Closed : Seated);
+            shell(0, 2, z, z + 3, small ? 37 : 47, small ? 32 : 35, 10, oil, 0, Seated);
         }
         int count = clamp(energy, 0, kit.capacity());
         digits(z - .7f, count);
@@ -126,10 +130,10 @@ struct Prop : Sculpt {
     void handle() {
         float angle = small ? -.37f : -.32f;
         auto at = [&](float t) { return V3{0, -24 - t * (small ? .84f : 1.f), 35 + angle * t}; };
-        section(at(0), at(154), 33, 38, 1.26f, lead, 8, 2);
+        section(at(0), at(154), 33, 38, 1.26f, lead, 8);
         section(at(143), at(156), 39, 41, 1.27f, enamel, 8);
         section(at(156), at(163), 41, 37, 1.27f, nickel, 8, 2);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 5; i++) {
             float a = 56 + 14 * i;
             section(at(a), at(a + 5), 36, 37, 1.26f, i == 1 && small ? brass : oil, 8);
         }
@@ -141,15 +145,15 @@ struct Prop : Sculpt {
             constexpr V3 conduit[] = {
                 {0, -45, 114}, {0, -92, 127}, {0, -100, 185}, {0, -99, 254}, {0, -70, 287}};
             for (int i = 1; i < 5; i++)
-                section(conduit[i - 1], conduit[i], 11, 11, 1, slate, 7);
+                section(conduit[i - 1], conduit[i], 11, 11, 1, slate, 6);
             for (int i = 0; i < 4; i++)
-                band(0, -99, 192 + 13 * i, 197 + 13 * i, 13, 13, brass, 7);
+                band(0, -99, 192 + 13 * i, 197 + 13 * i, 13, 13, brass, 6);
         }
     }
     void lumen() {
         // Ivory shoulders, split lacquer spine, exposed blue-green resonator.
-        shell(0, -1, -65, 171, 66, 56, 17, lead, 6);
-        shell(0, 1, -63, 49, 71, 56, 16, bone, 7);
+        shell(0, -1, -65, 171, 66, 56, 17, lead, 6, Buried);
+        shell(0, 1, -63, 49, 71, 56, 16, bone, 7, Seated);
         shell(0, -4, 53, 190, 78, 67, 17, bone, 9);
         crown(-50, 58, -42, 99, 8, lagoon, 21);
         crown(-50, 58, -30, 99, 4, pink, 21);
@@ -173,12 +177,12 @@ struct Prop : Sculpt {
         band(0, 0, 184, 210, 72, 65, slate, 12, 1);
         band(0, 0, 197, 215, 72, 69, brass, 12);
         // Window ribs leave broad islands of light between bands of shadow.
-        band(0, 0, 207, 404, 48, 48, lagoon, 12);
+        band(0, 0, 207, 404, 48, 48, lagoon, 8);
         for (int i = 0; i < 5; i++) {
             float p = 217 + i * 37;
-            band(0, 0, p, p + 6, 49, 56, lagoon, 10);
-            band(0, 0, p + 6, p + 24, 56, 56, ice, 10, 0, 1);
-            band(0, 0, p + 24, p + 30, 56, 49, blue, 10);
+            band(0, 0, p, p + 6, 49, 56, lagoon, 8);
+            band(0, 0, p + 6, p + 24, 56, 56, ice, 8, 0, 1);
+            band(0, 0, p + 24, p + 30, 56, 49, blue, 8);
         }
         for (float d : {-1.f, 1.f}) {
             shell(0, 60 * d, 180, 411, 50, 9, 6, lead);
@@ -195,14 +199,14 @@ struct Prop : Sculpt {
     void vesper() {
         // A continuous copper arch around a shorter amber display, with
         // dark parallel seams and the round instrument on its crown.
-        shell(0, -2, -56, 136, 69, 57, 25, coral, 7);
+        shell(0, -2, -56, 136, 69, 57, 25, coral, 7, Buried);
         shell(0, -2, 125, 166, 73, 64, 22, brass, 6);
-        band(0, 0, 152, 409, 47, 47, oil);
+        band(0, 0, 152, 409, 47, 47, oil, 8);
         for (int i = 0; i < 5; i++) {
             float p = 173 + i * 42;
-            band(0, 0, p, p + 7, 47, 52, brass);
-            band(0, 0, p + 7, p + 25, 52, 52, flame, 10, 0, 1);
-            band(0, 0, p + 25, p + 33, 52, 47, coral);
+            band(0, 0, p, p + 7, 47, 52, brass, 8);
+            band(0, 0, p + 7, p + 25, 52, 52, flame, 8, 0, 1);
+            band(0, 0, p + 25, p + 33, 52, 47, coral, 8);
         }
         for (float d : {-1.f, 1.f}) {
             shell(0, 60 * d, 135, 413, 62, 14, 9, coral, 5);
@@ -226,11 +230,11 @@ struct Prop : Sculpt {
     void kite() {
         // A smaller sea-green pod with a rounded back, amber pips and
         // exposed brass medallions. The art uses its own, shorter profile.
-        shell(0, -1, -46, 199, 55, 52, 24, lagoon, 9);
+        shell(0, -1, -46, 199, 55, 52, 24, lagoon, 9, Seated);
         shell(0, 4, 99, 222, 57, 55, 22, lagoon, 7);
         for (float d : {-1.f, 1.f}) {
             auto disc = [&](float from, float to, float radius, Color colour) {
-                section({d * from, 0, 14}, {d * to, 0, 14}, radius, radius * .93f, 1, colour, 10, 2);
+                section({d * from, 0, 14}, {d * to, 0, 14}, radius, radius * .93f, 1, colour, 8, 2);
             };
             disc(51, 60, 25, brass);
             disc(60, 63, 18, lead);
@@ -245,9 +249,9 @@ struct Prop : Sculpt {
         crown(-27, 52, 31, 54, 6, coral, 21);
         band(0, 0, 218, 251, 61, 59, lead, 12, 3);
         band(0, 0, 226, 242, 65, 63, lagoon, 12, 3);
-        band(0, 0, 250, 267, 49, 42, nickel, 12, 2);
-        band(0, 0, 264, 279, 35, 31, flame, 10, 2, 1);
-        band(0, 0, 275, 309, 25, 3, brass, 10, 2);
+        band(0, 0, 250, 267, 49, 42, nickel, 10, 2);
+        band(0, 0, 264, 279, 35, 31, flame, 8, 2, 1);
+        band(0, 0, 275, 309, 25, 3, brass, 8, 2);
     }
     // The viewing window stays hollow. Different exterior contours and glass
     // colours can surround the same clear centre without moving the camera.
@@ -352,26 +356,40 @@ struct Prop : Sculpt {
     void reservoir() {
         for (float d : {-1.f, 1.f}) {
             float x = d * 73;
-            band(x, -44, -34, 107, 28, 28, brass, 10, 1);
-            band(x, -44, -42, -34, 20, 29, brass, 10, 1);
+            band(x, -44, -34, 107, 28, 28, brass, 8);
+            band(x, -44, -42, -34, 20, 28, brass, 8, 1);
             band(x, -44, -49, -42, 13, 15, lead, 8, 1);
             band(x, -44, -53, -49, 8, 9, ice, 8, 1, 1);
-            band(x, -44, 26, 49, 29, 29, ice, 10, 0, 1);
+            band(x, -44, 26, 49, 29, 29, ice, 8, 0, 1);
+            // The retaining bands start flush with the vessel and flare
+            // out to their rim without a stack of overlapping end discs.
             for (float z : {-29.f, 22.f, 49.f, 103.f})
-                band(x, -44, z, z + 6, 30, 30, lead, 10, 1);
-            band(x, -44, 109, 120, 30, 18, nickel, 10, 2);
+                band(x, -44, z, z + 6, 28, 30, lead, 8);
+            band(x, -44, 109, 120, 30, 18, nickel, 8, 2);
         }
     }
     void flux() {
-        // Halo and four retaining jewels on the outside of the blue module.
-        auto point = [](int i) {
-            float a = i * pi / 8;
-            return V3{-83, 4 + 39 * std::cos(a), 61 + 39 * std::sin(a)};
+        // Each brass clip and the two luminous facets next to it share
+        // edges. Separate short cylinders would split on the outside bend.
+        auto ring = [](int i) {
+            float a = (i / 3) * pi / 2 + (i % 3 == 1 ? pi / 8 : i % 3 == 2 ? 5 * pi / 16 : 0);
+            float y = std::cos(a), z = std::sin(a);
+            auto at = [&](float x, float radius) { return V3{x, 4 + radius * y, 61 + radius * z}; };
+            float lip = i % 3 == 2 ? 12 : 15;
+            return array<V3, 5>{{at(-83 - lip, 39), at(-90, 39 + lip), at(-70, 49),
+                                 at(-69, 27), at(-90, 39 - lip)}};
         };
-        for (int i = 0; i < 16; i++) {
-            bool clip = i % 4 == 0;
-            float size = clip ? 16 : 12;
-            section(point(i), point(i + 1), size, size, 1, clip ? brass : ice, 6, 0, clip ? 0 : 1);
+        auto a = ring(0);
+        for (int i = 0; i < 12; i++) {
+            auto b = ring((i + 1) % 12);
+            bool clip = i % 3 == 0;
+            for (int j = 0; j < 5; j++) {
+                int k = (j + 1) % 5;
+                V3 n = unit(cross(b[j] - a[j], a[k] - a[j]));
+                Color c = clip ? brass * (.91f + .21f * n.y - .09f * n.x) : ice;
+                strip(a[j], b[j], b[k], a[k], n, c, clip ? 0 : 1);
+            }
+            a = b;
         }
         section({-67, 4, 61}, {-80, 4, 61}, 27, 21, 1, lead, 8, 2);
         section({-80, 4, 61}, {-82, 4, 61}, 11, 9, 1, lagoon, 8, 2);
@@ -414,7 +432,7 @@ struct Prop : Sculpt {
                 strip(pt(lip + edge, start), pt(lip + edge * (-1), start), pt(lip + edge * (-1), end),
                       pt(lip + edge, end), unit(lip), brass);
             } else
-                band(offset.x, offset.y, start, end, 12, 12, lead, 6);
+                band(offset.x, offset.y, start, end, 12, 12, lead, 5);
         }
         Color banding = surge ? coral : nickel;
         band(0, 0, start - 6, start + 13, 65, 67, banding, 12, 3);
@@ -426,15 +444,15 @@ struct Prop : Sculpt {
     }
     void lantern(bool on) {
         float x = small ? -65 : -89, y = small ? -6 : 9, z = small ? 74 : 141;
-        band(x, y, z, z + 121, 23, 24, lead, 10, 1);
+        band(x, y, z, z + 121, 23, 24, lead, 8);
         for (float start : {z + 18, z + 81})
-            band(x, y, start, start + 13, 25, 25, gold, 10);
-        band(x, y, z - 5, z + 8, 23, 26, nickel, 10, 1);
+            band(x, y, start, start + 13, 25, 25, gold, 8);
+        band(x, y, z - 5, z + 8, 23, 26, nickel, 8, 1);
         band(x, y, z - 8, z - 4, 15, 15, oil, 8, 1);
         band(x, y, z - 9, z - 8, 8, 9, on ? ice : brass, 8, 1, on ? 1 : 0);
-        band(x, y, z + 100, z + 121, 24, 33, nickel, 10);
-        band(x, y, z + 121, z + 140, 33, 33, lead, 10, 2);
-        band(x, y, z + 140, z + 141, 25, 23, on ? Color{1, .9f, .6f} : brass, 10, 2, on ? 1 : 0);
+        band(x, y, z + 100, z + 121, 24, 33, nickel, 8);
+        band(x, y, z + 121, z + 140, 33, 33, lead, 8, 2);
+        band(x, y, z + 140, z + 141, 25, 23, on ? Color{1, .9f, .6f} : brass, 8, 2, on ? 1 : 0);
     }
 };
 } // namespace
@@ -473,6 +491,15 @@ void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light
 }
 
 namespace {
+// Cuffs and knuckles are convex and already in camera coordinates.
+// Each cap lies in a plane perpendicular to the axis. Only a cap facing
+// the eye can be seen, even when a swing takes the wrist past the elbow.
+void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int sides) {
+    V3 axis=b-a;
+    auto along=[&](V3 p){return p.x*axis.x+p.y*axis.y+p.z*axis.z;};
+    int cap=along(a)>0?1:along(b)<0?2:0;
+    s.section(a,b,wa,wb,depth,c,sides,cap);
+}
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
 void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size) {
@@ -481,10 +508,10 @@ void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size) {
     s.section(wrist,elbow,.055f*size,.104f*size,1,cloth,9,1);
     for(int i=0;i<4;i++) {
         float t=.019f+i*.078f,rad=size*(.069f+i*.004f);
-        s.section(at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:lead,9,3);
+        closedSection(s,at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:lead,9);
     }
-    s.section(at(.326f),at(.348f),size*.085f,size*.086f,1,neon,9,3);
-    s.section(at(.48f),at(.565f),size*.084f,size*.092f,1,cloth*.77f,9,3);
+    closedSection(s,at(.326f),at(.348f),size*.085f,size*.086f,1,neon,9);
+    closedSection(s,at(.48f),at(.565f),size*.084f,size*.092f,1,cloth*.77f,9);
 }
 void fists(Renderer &r,const Swing::Pose &p,const View &v) {
     Sculpt s{r};
@@ -507,23 +534,66 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v) {
         auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
         V3 wrist=at(0,-.012f,-.062f);
         sleeve(s,{d*(.38f+.065f*wind),-.439f,.091f},wrist,.85f);
-        s.section(wrist,at(0,0,.043f),.055f,.063f,.94f,leather,9,3);
-        s.section(at(0,.002f,-.04f),at(0,.002f,.034f),.062f,.071f,.93f,lead,9,3);
+        closedSection(s,wrist,at(0,0,.043f),.055f,.063f,.94f,leather,9);
+        closedSection(s,at(0,.002f,-.04f),at(0,.002f,.034f),.062f,.071f,.93f,lead,9);
         for(int n=0;n<4;++n) {
             float f=(n-1.5f)*.0315f;
             float far=.06f-(n==3?.017f:n==0?.007f:0);
             V3 top=at(f,.034f,far);
             V3 pad=at(f,-.012f,far+.012f);
-            s.section(at(f,.034f,-.011f),top,.022f,.021f,1.14f,n==0?brass:slate,7,3);
-            s.section(top,pad,.021f,.019f,1.11f,lead,7,3);
-            s.section(pad,at(f,-.034f,.025f),.019f,.02f,1,leather,7,3);
-            s.section(at(f,.04f,.016f),at(f,.04f,.024f),.022f,.023f,1,n==0?edge:lead,7,3);
+            closedSection(s,at(f,.034f,-.011f),top,.022f,.021f,1.14f,n==0?brass:slate,7);
+            closedSection(s,top,pad,.021f,.019f,1.11f,lead,7);
+            closedSection(s,pad,at(f,-.034f,.025f),.019f,.02f,1,leather,7);
+            closedSection(s,at(f,.04f,.016f),at(f,.04f,.024f),.022f,.023f,1,n==0?edge:lead,7);
         }
-        s.section(at(-.043f,-.016f,-.014f),at(-.066f,-.029f,.035f),.028f,.023f,1,slate,7,3);
-        s.section(at(-.066f,-.029f,.035f),at(-.007f,-.039f,.053f),.022f,.016f,1,leather,7,3);
+        closedSection(s,at(-.043f,-.016f,-.014f),at(-.066f,-.029f,.035f),.028f,.023f,1,slate,7);
+        closedSection(s,at(-.066f,-.029f,.035f),at(-.007f,-.039f,.053f),.022f,.016f,1,leather,7);
     }
 }
 } // namespace
+void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 eye,float focal) {
+    Sculpt s{*this};
+    const float u=Haunting::curve((lift-.15f)/.85f);
+    const float tilt=std::sin(u*pi),bob=.004f*std::sin(v.time*3.42f);
+    const float aspect=float(width)/std::max(1,height);
+    // Match the world projection at the instant the receiver comes off
+    // the hook. A look away during hang-up takes the arm below the lens.
+    const float sy=std::sin(v.yaw),cy=std::cos(v.yaw),sp=std::sin(v.pitch),cp=std::cos(v.pitch);
+    auto project=[&](V3 d) {
+        float f=d.x*sy-d.z*cy;
+        return V3{(d.x*cy+d.z*sy)*focal/1.28f,(d.y*cp-f*sp)*focal/1.28f,f*cp+d.y*sp};
+    };
+    V3 start=project(cradle.centre-eye),jack=project(cradle.jack-eye);
+    bool visible=start.z>.17f && std::abs(start.x)<start.z*aspect && std::abs(start.y)<start.z;
+    V3 initial=visible?project(cradle.axis)*(cradle.span*.5f):V3{0,.14f,0};
+    V3 normal=visible?project(cradle.face):V3{0,0,1};
+    if(!visible)start={.32f,-.63f,.55f};
+    float reach=std::min(1.f,.74f/start.z);
+    start=start*reach;
+    initial=initial*reach;
+    // Roll the cups inwards and tuck the speaker just out of view.
+    const V3 grip=start*(1-u)+V3{.225f*aspect,-.086f+bob,.257f}*u+V3{-.06f,.091f,-.089f}*tilt;
+    V3 stem=Sculpt::unit(initial*(1-u)+V3{.061f,.126f,-.097f}*u);
+    float radius=std::sqrt(initial.x*initial.x+initial.y*initial.y+initial.z*initial.z);
+    radius+=(.154f-radius)*u;
+    V3 facing=Sculpt::unit(normal*(1-u)+V3{-.97f,0,-.06f}*u-V3{.26f,0,.73f}*tilt);
+    V3 a=grip-stem*radius,b=grip+stem*radius;
+    handsetGrip(s,a,b,facing,cradle.tint,true);
+    V3 anchor=visible && jack.z>.14f ? jack*reach:V3{.099f,-.674f,.56f};
+    phoneCord(s,a,anchor,.066f+.331f*u,ink,21,v.time*4);
+    constexpr Color glove{.242f,.156f,.147f};
+    const V3 palm=grip+V3{.11f,-.58f,-.15f}*(1-Haunting::curve(lift/.19f));
+    const V3 wrist=palm+V3{.112f,-.111f,-.046f};
+    sleeve(s,{.452f,-.472f,.041f},wrist,.86f);
+    closedSection(s,wrist,palm+V3{.057f,.019f,-.001f},.059f,.078f,1.02f,glove,9);
+    for(int i=0;i<4;i++) {
+        V3 base=palm+stem*((i-1.5f)*.029f);
+        V3 root=base+V3{.071f,.009f,-.026f},joint=base+V3{.017f,.014f,-.045f};
+        closedSection(s,root,joint,.021f,.017f,.9f,i==3?brass:slate,7);
+        closedSection(s,joint,base+V3{-.019f,.016f,-.014f},.017f,.014f,1,lead,7);
+    }
+    closedSection(s,palm+V3{.072f,.053f,.034f},palm+V3{-.014f,.055f,.025f},.026f,.02f,1,glove,7);
+}
 void Renderer::device(const Player &p, const View &v,const Swing &motion) {
     const auto strike=motion.pose();
     if(p.grip()==Grip::Fists) { fists(*this,strike,v);return; }
@@ -563,12 +633,13 @@ void Renderer::device(const Player &p, const View &v,const Swing &motion) {
     };
     size_t start = data.size();
     deviceModel(*this, kit, p.energy(), v.optic, p.torch);
-    Sculpt s{*this};
+    Prop s{{*this}, kit};
     if (scope && v.ads > .14f) {
-        float end = kit.has(Oracle) ? .192f : .105f;
-        box(0, height - .0026f, end, .0052f, .0052f, .002f, pink, 1);
+        // The illuminated marks sit on one plane inside the glass.
+        float glass = kit.has(Oracle) ? .191f : .104f;
+        s.panel(-.0026f, height - .0026f, glass, .0052f, .0052f, pink * .69f, 1);
         for (float d : {-1.f, 1.f})
-            box(.022f * d, height - .0007f, end, .012f, .0014f, .002f, mint * .78f, 1);
+            s.panel(.022f * d - .006f, height - .0007f, glass, .012f, .0014f, mint * (.78f * .69f), 1);
     }
     // A continuous glove and cuff anchor the prop to the player even when
     // the camera is centred and the full rear instrument panel is visible.

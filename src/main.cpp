@@ -116,11 +116,17 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                     }
                     float t = clamp(float(app.net.since * 30), 0.f, 1.f);
                     for (int i = 0; i < actors; i++)
-                        if (i != app.id) {
+                        if (i != app.id || app.game.a[i].fall.active()) {
                             auto &a = app.game.a[i];
                             auto &prev = app.net.previous[i];
                             if (prev.hp > 0 && dist(a.pos, prev.pos) < 3) {
+                                if(a.fall.active() && (!prev.fall.active() || a.fall.wall!=prev.fall.wall))continue;
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
+                                if(a.fall.active()) {
+                                    a.fall.interpolate(prev.fall,t);
+                                    a.yaw=prev.yaw+t*std::remainder(a.yaw-prev.yaw,2*pi);
+                                    a.jump=prev.jump+(a.jump-prev.jump)*t;
+                                }
                                 // Smooth the intervening 60 Hz poses. Deliver a
                                 // confirmed impact alongside its sound immediately.
                                 if(i<clients && a.swing.frame && !a.swing.contact &&
@@ -130,7 +136,12 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                                 if (prev.faction==2 && a.faction==2) {
                                     a.jump=prev.jump+(a.jump-prev.jump)*t;
                                     a.glance=int8_t(prev.glance+t*(a.glance-prev.glance));
-                                    a.focusHeight=int8_t(prev.focusHeight+t*(a.focusHeight-prev.focusHeight));
+                                    // Kiln uses the gaze byte for two different clocks.
+                                    // Never tween a stride into a strike or restart
+                                    // the landing halfway through a snapshot.
+                                    if(a.visitor()!=Visitor::Kiln ||
+                                       (prev.visitor()==Visitor::Kiln && prev.action()==a.action()))
+                                        a.focusHeight=int8_t(prev.focusHeight+t*(a.focusHeight-prev.focusHeight));
                                     if (prev.action()==a.action())
                                         a.animate(a.action(),prev.progress()+(a.progress()-prev.progress())*t);
                                 }

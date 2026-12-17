@@ -115,15 +115,19 @@ void App::fieldGuide() {
     if (button(r-336,646,162,"<   PREVIOUS",false,40)) report=(report+count-1)%count;
     if (button(r-162,646,162,"NEXT   >",false,40)) report=(report+1)%count;
     float left=std::max(52.f,(ui.w-1280)*.5f),list=238;
-    ui.text(left,111,"HOLLOW FORMS",15,mint);
+    ui.text(left,89,"HOLLOW FORMS",14,mint);
     for (int i=0;i<count;i++) {
-        if (i==4) ui.text(left,366,"OTHER HORRORS",15,mint);
-        float y=145+i*50+(i>=4 ? 58 : 0);
-        if (button(left,y,list,entryNo(i)+"    /    "+reports[i].subject,false,43)) { report=i; chime(); }
-        if (i==report) ui.rect(left,y,4,43,orange);
+        if (i==4) ui.text(left,224,"THROUGHBORN",14,mint);
+        float y=110+i*28+(i>=4 ? 24 : 0);
+        if (button(left,y,list,entryNo(i)+"    /    "+reports[i].subject,false,25)) { report=i; chime(); }
+        if (i==report) ui.rect(left,y,4,25,orange);
     }
-    if (button(left,543,list,report<4 ? "FIELD RECORDINGS" : "ARCHIVE PLATE",true,47)) {
-        backToFile(); return;
+    if (button(left,565,list,report<4 ? "FIELD RECORDINGS" : "MOTION + SOUND",true,47)) {
+        backToFile();
+        archiveView=2;
+        archiveStart=v.time;
+        archiveClip=0;
+        return;
     }
     const auto &entry=reports[report];
     float x=left+list+30, span=ui.w-x-left;

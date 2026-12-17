@@ -136,6 +136,8 @@ bool Game::operate(int id,Action op,int k) {
     if (r.serviceUntil>time || (r.breakers&(1<<k))) return fail(Problem::AlreadyFull);
     const auto &station=cabinets[bits.district][k];
     auto point=station.approach();
+    for(int i=firstVisitor;i<firstScav;i++)if(a[i].hp>0 && a[i].visitor()==Visitor::Moth)
+        provoke(i,id,point);
     if (!r.breakers && k!=r.first) {
         // The lamps repeat one beat and two beats. Reversing them trips the
         // circuit with a conspicuous warning but never removes a normal exit.

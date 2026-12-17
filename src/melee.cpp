@@ -34,7 +34,7 @@ Contact probe(const Game &g,int id,const Ray &ray) {
     for(int j=0;j<actors;++j) {
         const auto &v=g.a[j];
         if(j==id || v.hp<=0 || dist(ray.a,v.pos)>3.7f)continue;
-        Zone z=bodyHit(v,ray,g.bits,closest);
+        Zone z=bodyHit(v,ray,g.bits,closest,g.time);
         if(z!=Zone::Auto) {c.target=j;c.zone=z;}
     }
     c.song=g.choir.alive() && g.choir.age(g.time)>=0 && g.choir.contact(ray,g.bits,closest,g.time);
