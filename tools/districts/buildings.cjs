@@ -169,6 +169,10 @@ function building(ctx,pin,index){
     const {w,h:d,doors}=plan,g=floor[i],peak=i?3.91:top
     mesh.begin(0,i?'upper and cellar':'hall')
     if(i||num<0)rows.cover.push([...world(g,w/2,d/2),w,d,Math.sin(theta),Math.cos(theta)])
+    // The narrow return behind the barrels is off the shop's main
+    // walk. Keep the turn in room coordinates as the building rotates.
+    if(!i&&id==='S10')rows.aisles.push(world(g,.57,7.56),world(g,.8,8.1),
+      world(g,.8,11.2),world(g,.8,14.85))
     for(const {pt} of walk.links)rows.aisles.push(world(g,...pt))
     for(const way of [...walk.links,...walk.ways,...walk.pickups]){
       for(const pt of way.path[i])rows.aisles.push(world(g,...pt))

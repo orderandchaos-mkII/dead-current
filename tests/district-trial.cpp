@@ -134,8 +134,6 @@ void auditStreets(const trial::Layout &m,WorldState bits){
     }
     std::printf("  %zu street segments  %.1f km in both directions\n",m.routes.size(),length/1000);
 }
-// Replays from navbench seed 1986. These walkable approaches lie wholly
-// between lattice rows, beside long workshop walls or between bridge rails.
 // These used to be straight runs between independently placed shells.
 // Walk both directions around a west, centre and east block. The barrier
 // should break line of sight and leave a useful way around it.
@@ -160,6 +158,7 @@ void auditBlocks(WorldState bits){
         ++index;
     }
 }
+// Replay tight turns between workshop walls, fixtures and bridge rails.
 void narrowRoutes(WorldState bits){
     auto approach=[&](Vec at,int door){
         check(run(at,world(bits).doors.at(door),bits),"Alley approach",door,at);
@@ -173,6 +172,13 @@ void narrowRoutes(WorldState bits){
         approach({92.1172f,141.7639f},0);
         Vec walk{166.44f,138.9242f},road{153.5048f,174.3524f};
         check(run(walk,road,bits)&&run(road,walk,bits),"Walkway between rails",0,walk);
+        auto roundTrip=[&](Vec outside,Vec inside,const char* name){
+            check(run(outside,inside,bits),name,0,inside);
+            check(run(inside,outside,bits),name,1,outside);
+        };
+        roundTrip({17.786f,-281.201f},{4.211f,-282.034f},"Cooper's bench");
+        roundTrip({17.602f,-278.207f},{4.028f,-279.039f},"Cooper's barrel row");
+        roundTrip({-56.904f,279.739f},{-47.144f,271.457f},"Creamery cold store");
     }
 }
 // Check the broad phase against an independent, unindexed floor scan

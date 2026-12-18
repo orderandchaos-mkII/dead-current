@@ -164,7 +164,7 @@ const Interiors=(()=>{
       ])
     ],
     S10:[base('Cooper’s shop',[door('N',7,2.2,'Harbour passage'),door('E',9,1.7,'Terrace stair')],[
-      bench(.8,1,2.3,6),...rows(tank,3,0,2.1,1,8,2,2),stack(8,10,2.2,5),bench(3.3,4,2,1.45)
+      bench(.8,1,2.3,6),...rows(tank,3,0,2.1,1.38,8,2,2),stack(8,10,2.2,5),bench(3.3,4,2,1.45)
     ])],
     S11:[
       base('Winch room',[door('N',9,2,'Winch step'),door('E',6,1.8,'Slip step')],[

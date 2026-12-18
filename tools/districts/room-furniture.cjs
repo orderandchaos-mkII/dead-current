@@ -203,6 +203,16 @@ function drum(ctx,id,f,X,Z,w,d,upper,i,peak){
   }else if(id==='S02'||id==='S10'){
     h=id==='S10'?1.626:1.435
     barrel(g,0,floor,0,r,h)
+    if(id==='S10'){
+      // A square around the barrel pinches off the turn behind the
+      // cooper's bench. Follow the widest hoop with world-aligned strips.
+      const axis=g.local(0,0,-g.theta),outer=r*1.004,step=2*outer/11
+      for(let i=-5;i<=5;i++){
+        const edge=Math.max(0,Math.abs(i)-.5)*step
+        ctx.hull(axis,0,i*step,2*Math.sqrt(outer*outer-edge*edge),step,h)
+      }
+      return
+    }
   }else if(id==='S11'&&!upper||id==='K12'&&!upper){
     winch(g,r*.748,w)
     h=r*1.5+.32

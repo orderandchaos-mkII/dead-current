@@ -157,7 +157,10 @@ function stock(shop,cell,keep,index,first){
     const spots=[]
     for(const face of [2,1,-1,0]){
       const span=face%2?cell.d:cell.w,depth=face%2?cell.w:cell.d
-      const edge=(span-w)/2-.211
+      // Leave space to turn between the icebox and the outer wall
+      // in the angled packing room. Both faces cut into the aisle.
+      const setback=shop.h.id==='S-031'&&!index&&name==='icebox'?.94:.211
+      const edge=(span-w)/2-setback
       if(edge<0)continue
       const wall=d/2+.22
       const island=part.island&&depth>=d+4.01
