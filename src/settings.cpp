@@ -19,6 +19,7 @@ enum Row {
     Outlines,
     Flashes,
     Stats,
+    CameraBob,
     Master,
     Effects,
     Weather,
@@ -27,6 +28,7 @@ enum Row {
     MuteChat,
     Look,
     Invert,
+    ArmSway,
     Rows
 };
 struct Option {
@@ -54,6 +56,7 @@ constexpr Option options[] = {
      "Reduce storm flashes and light flicker. Thunder is controlled by weather volume.", &P::lightning},
     {"stats", "Performance overlay",
      "Show frame time, scene resolution and connection latency. Toggle with P.", &P::stats},
+    {"camera_bob", "Camera bob", "Set to zero to steady the view during movement.", &P::cameraBob, 0, 100},
     {"master", "Master volume", "Sets the output level of the entire mix, including incoming voices.",
      &P::master, 0, 100},
     {"effects", "Effects", "Footsteps, equipment, doors, breathing and creatures.", &P::effects, 0, 100},
@@ -68,6 +71,8 @@ constexpr Option options[] = {
     {"sensitivity", "Mouse sensitivity",
      "Adjust horizontal and vertical turning speed. 100% is the default.", &P::sensitivity, 10, 300},
     {"invert_y", "Invert mouse Y", "Move the mouse down to look up.", &P::invertY},
+    {"arm_sway", "Arm movement", "Arm and weapon movement while walking, running and turning.",
+     &P::armSway, 0, 100},
     {"height", "", "", &P::height, 540, 10922}};
 static_assert(std::size(options) == Rows + 1);
 constexpr int limits[] = {0, 30, 45, 60, 75, 90, 120};
@@ -107,7 +112,7 @@ bool read(std::ifstream &in, P &p) {
         p.*(opt->field) = value;
     }
     // Version 1 files saved before the outline control inherit Fine.
-    found[Outlines] = true;
+    found[Outlines] = found[CameraBob] = found[ArmSway] = true;
     return in.eof() && std::all_of(found.begin(), found.end(), [](bool v) { return v; }) &&
            validSize(p.width, p.height) &&
            std::find(std::begin(limits), std::end(limits), p.cap) != std::end(limits);
@@ -167,7 +172,7 @@ Area area(float width, int i) {
         return {52, 119.f + i * 45 + (i >= Film ? 4 : 0), w};
     if (i < Look)
         return {width * .5f + 16, 119.f + (i - Master) * 45, w};
-    return {width * .5f + 16, 431.f + (i - Look) * 52, w};
+    return {width * .5f + 16, 428.f + (i - Look) * 50, w};
 }
 int rowAt(const App &app) {
     for (int i = 0; i < Rows; ++i) {
@@ -178,7 +183,7 @@ int rowAt(const App &app) {
     return -1;
 }
 bool slider(int i) {
-    return (i >= Master && i <= Chat) || i == Look;
+    return (i >= Master && i <= Chat) || i == Look || i == ArmSway || i == CameraBob;
 }
 } // namespace
 
@@ -200,6 +205,8 @@ void Settings::snapshot(App &app) {
     applied.ink = app.v.ink;
     applied.lightning = app.v.lightning;
     applied.stats = app.showPerf;
+    applied.cameraBob = int(std::lround(app.v.gait.camera * 100));
+    applied.armSway = int(std::lround(app.v.gait.scale * 100));
     applied.cap = frameLimit;
     applied.sensitivity = int(std::lround(sensitivity * 100));
     applied.invertY = invertY;
@@ -394,6 +401,8 @@ void Settings::commit(App &app) {
     if (!app.v.lightning)
         app.v.flash = 0;
     app.showPerf = applied.stats;
+    app.v.gait.camera = applied.cameraBob / 100.f;
+    app.v.gait.scale = applied.armSway / 100.f;
     sensitivity = applied.sensitivity / 100.f;
     invertY = applied.invertY;
     frameLimit = applied.cap;
@@ -578,7 +587,7 @@ void Settings::draw(App &app) {
     ui.rect(52, 72, width - 104, 1, gray, .32f);
     ui.text(52, 91, "DISPLAY", 15, mint);
     ui.text(half + 16, 91, "AUDIO", 15, mint);
-    ui.text(half + 16, 402, "MOUSE", 15, mint);
+    ui.text(half + 16, 402, "MOUSE + ARMS", 15, mint);
     if (app.scene.width > 0)
         ui.text(half - 16, 92, "CURRENT SCENE    /    " + sizeName(app.scene.width, app.scene.height), 12,
                 gray, 1);
@@ -640,15 +649,15 @@ void Settings::draw(App &app) {
             ui.text(end - 110, r.y + 14, text, 14, value, .5f);
         }
     }
-    ui.rect(52, 551, width - 104, 63, ground, .78f);
-    ui.rect(52, 551, 3, 63, mint);
-    ui.text(68, 560, options[focus].name, 14, mint);
+    ui.rect(52, 583, width - 104, 48, ground, .78f);
+    ui.rect(52, 583, 3, 48, mint);
+    ui.text(68, 587, options[focus].name, 14, mint);
     string hint = options[focus].description;
     if (focus == Resolution && draft.fullscreen)
         hint = "Fullscreen follows your desktop. Select Windowed to choose a different size.";
     else if (!enabled(app, focus))
         hint = "Unavailable on this display or graphics driver.";
-    ui.text(68, 584, hint, 15);
+    ui.text(68, 607, hint, 15);
     if (remaining > 0) {
         float x = half - 240;
         ui.rect(0, 0, width, 720, ground, .76f);

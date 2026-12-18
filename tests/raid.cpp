@@ -467,11 +467,7 @@ static void hauntings() {
     deploy(f);
     auto &actor = f.a[0];
     actor.pos = {42, 55};
-    f.p[0].walk = 2;
-    f.input[0].z = 1;
-    f.input[0].sprint = 1;
-    f.step();
-    f.input[0] = {};
+    CHECK(f.openBreach(0));
     CHECK(f.haunt.breachAt == f.time);
     advance(f, 179);
     CHECK(actor.hp == 100);
@@ -483,6 +479,7 @@ static void hauntings() {
     escaped.p[0].walk = 2;
     escaped.input[0].z = 1;
     escaped.input[0].sprint = 1;
+    CHECK(escaped.openBreach(0));
     advance(escaped, 181);
     CHECK(escaped.a[0].hp == 100);
     Game mimic;

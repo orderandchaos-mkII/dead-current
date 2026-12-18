@@ -9,7 +9,6 @@ const {C}=require('./mesh.cjs')
 const {legacy,work,bounds}=require('./work.cjs')
 const {install}=require('./catalogue.cjs')
 const {chain,joinery}=require('./series.cjs')
-const {wire}=require('./spans.cjs')
 const PI=Math.PI
 const lots={
   ...frontage,
@@ -41,10 +40,6 @@ function stage(ctx,fences,f,id,index){
     const [a,,b]=f.pt(x,0,z),[c,,d]=f.pt(u,0,v)
     fences.run([a,b,c,d],()=>({id}),4)
   }
-  const feed=(x,z,rx,rz)=>{
-    for(let j=-1;j<=1;j++)
-      wire(f,[x+j*1.094,7.366,z+.119],[rx+j*.694,3.072,rz+.329],.44,.028,C.tar,5)
-  }
   const variant=[{}, {enamel:C.moss,bleached:C.smoke,red:C.gold},
     {enamel:C.rust,teal:C.iron,bleached:C.cream},{enamel:C.iron,bleached:C.smoke,red:C.rust}]
   const paint=n=>({paint:variant[(index+n)%variant.length]})
@@ -59,7 +54,6 @@ function stage(ctx,fences,f,id,index){
       part('switch-hut',-2.57,-.927)
       part('distribution',2.16,-.518)
       part('line-pole',2.16,-2.84)
-      feed(2.16,-2.84,2.16,-.518)
       part('street-fuse',3.67,2.28)
       part('pillar',2.045,2.36)
       part('porcelain',.41,2.72,0,old('pallet',.41,2.72))
@@ -68,7 +62,6 @@ function stage(ctx,fences,f,id,index){
     case 'line':case 'circuit':
       part('distribution',-.803,.489)
       part('line-pole',-.803,-1.636)
-      feed(-.803,-1.636,-.803,.489)
       if(id==='line')part('street-fuse',1.889,.347,PI/2)
       else {
         part('porcelain',1.767,.423,PI/2)

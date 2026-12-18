@@ -157,7 +157,7 @@ bool takeOne(Scavenger &s, Loot &source) {
     bool turn = false;
     float kg = s.gear.weight();
     for (int k = 0; k < Count; k++) {
-        const int priority=k>=permanentItems ? 1000 : items[k].value;
+        const int priority=raidOnly(k) ? 1000 : items[k].value;
         if (!source.bag[k] || priority <= value || kg + items[k].kg > maxLoad) continue;
         // Rivals carry a flat loadout. Leave filled packs and all their
         // contents in the cache, even when another copy of the same bag fits.
@@ -556,7 +556,7 @@ void Game::scavenge(int id) {
                 else if (!loose && loot[s.site].searched) speakCue(id,dialogue::Cue::Signal,2);
                 else if (!loose) speakCue(id,dialogue::Cue::Loot);
             }
-            if (!leaving && !loose) loot[s.site].searched=true;
+            if (!leaving && !loose) openContainer(id,s.site);
             s.waitUntil = time + (leaving ? 240 : loose ? 39 : route.searchTicks);
             if (!leaving && !loose) rummage(id,.84f);
             else emit(Sound::Clink, id, v.pos, .56f);

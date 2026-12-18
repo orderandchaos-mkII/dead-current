@@ -27,8 +27,8 @@ void remote(Game &g,int k,int take) {
     auto &w=world(g.bits);
     switch(take) {
     case handset::Lastcar: case handset::Freight: case handset::Shift: case handset::Third:
-        s.liftUntil=uint16_t(g.time+Exchange::liftTicks);
-        g.emit(Sound::Door,-1,s.cage(g.bits),.7f);
+        s.liftUntil=g.time+Exchange::liftTicks;
+        g.emit(Sound::Door,-1,s.cage(g.bits),.7f,44);
         g.emit(Sound::Note,-1,s.cage(g.bits),.62f,2);
         break;
     case handset::Switch: case handset::Dial: case handset::Absence:
@@ -36,7 +36,7 @@ void remote(Game &g,int k,int take) {
         for(int n=1;n<telephoneCount(g.bits);++n) {
             int target=(k+n)%telephoneCount(g.bits);
             if(s.lines[target].connected())continue;
-            s.returnAt=uint16_t(g.time+175);
+            s.returnAt=g.time+175;
             s.callback=int8_t(target);
             s.lines[target].quietUntil=0;
             break;
@@ -108,6 +108,7 @@ bool Exchange::valid(int now,WorldState state) const {
         const auto &line=lines[k];
         if(line.listener<-1 || line.listener>=clients || line.recording>=handset::Count ||
            line.replacing< -1 || line.replacing>=clients || line.reserved ||
+           line.began<0 || line.began>now+Connection::lower || line.quietUntil<0 ||
            line.quietUntil>now+1800 || (k>=count && (line.connected() || line.quietUntil)))return false;
         if(line.replacing>=0) {
             if(k>=count || line.connected() || line.recording || line.began<=now ||
@@ -149,9 +150,9 @@ void Game::connect(int id,int k,int take) {
     if(k==s.callback) {s.callback=-1;s.returnAt=0;}
     line={};
     line.listener=int8_t(id);
-    line.began=uint16_t(time);
+    line.began=time;
     line.recording=uint8_t(take);
-    line.quietUntil=uint16_t(line.end()+510);
+    line.quietUntil=line.end()+510;
     // Reserve the same one draw as a discovery. Other raiders can answer
     // calls or rummage during this one without duplicating the encounter.
     if(invocation.remaining>0 && invocation.pending<0) {
@@ -173,7 +174,7 @@ void Game::hangup(int k,bool complete) {
     int returning=int(std::round(old.raised(time)*Connection::lower));
     if(a[id].hp>0 && !held(id) && returning) {
         s.lines[k].replacing=int8_t(id);
-        s.lines[k].began=uint16_t(time+returning);
+        s.lines[k].began=time+returning;
     } else {
         emit(Sound::Clink,-1,exchanges[bits.district][k].pos,.61f);
         events.back().tone=3;
@@ -203,12 +204,17 @@ void Game::phones() {
             occupied=true;
             break;
         }
-        if(!occupied)--bits.liftTravel;
+        if(!occupied) {
+            if(bits.liftTravel==44)emit(Sound::Door,-1,s.cage(bits),.56f,44);
+            --bits.liftTravel;
+        }
     }
 #endif
     if(s.liftUntil && s.liftUntil<=time) {
         s.liftUntil=0;
-        emit(Sound::Door,-1,s.cage(bits),.56f);
+#ifndef DC_FULL_DISTRICTS
+        emit(Sound::Door,-1,s.cage(bits),.56f,44);
+#endif
     }
     if(s.callback>=0 && s.returnAt+returnTicks<=time) {s.callback=-1;s.returnAt=0;}
     for(int k=0;k<telephoneCount(bits);++k) {

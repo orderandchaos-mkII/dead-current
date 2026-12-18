@@ -5,7 +5,7 @@ const path=require('node:path')
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const execute=require('node:util').promisify(require('node:child_process').execFile)
-const dir=path.resolve(__dirname,'../../build/streets')
+const dir=path.resolve(__dirname,'../..',process.env.DC_ATLAS_BUILD||'build/streets')
 const runs=96,duration=120,chunk=12
 const groups=['patrol','nest','haunt','rival']
 const prefix=(area,start)=>path.join(dir,'watch',area+'-'+start+'.txt')
@@ -31,10 +31,15 @@ function samples(key){
       assert.equal(v.length,8)
       const [raid,t,id,family,form,post,x,z]=v
       assert(raid>=i&&raid<i+chunk&&t>=0&&t<=duration&&groups[family]&&x>=120&&x<=880&&z>=66&&z<=484,line)
+      assert(Number.isInteger(id)&&id>=0&&id<100&&t%2===0,line)
+      if(family===0)assert(post>=0&&post<12&&form>=0&&form<3,line)
       rows.push({raid,t,id,kind:groups[family],form,post,x,z})
     }
   }
   assert.equal(new Set(rows.map(r=>r.raid)).size,runs)
+  const posts=Array.from({length:runs},()=>new Set())
+  for(const r of rows)if(!r.t&&r.kind==='patrol')posts[r.raid].add(r.post)
+  for(const [i,seats] of posts.entries())assert.equal(seats.size,12,`${key} raid ${i} missing a watch post`)
   return rows
 }
 if(require.main===module)survey().catch(err=>{console.error(err);process.exitCode=1})

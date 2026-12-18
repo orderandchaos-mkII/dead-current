@@ -108,6 +108,7 @@ void alert(Game &g,int id,int who,Vec point) {
     bool fresh=e.attention<=g.time;
     b.goal=point;
     b.suspect=e.quarry=who;
+    if (k==V::Listener) b.heard=g.time;
     b.alert=true;
     e.attention=g.time+mindSpan(k);
     if(who>=0 && (who<clients || g.a[who].faction==scavFaction))
@@ -229,7 +230,7 @@ bool Game::snareBag(int id,int k) {
         // deposited or transferred. Its physical mesh stays in the scene.
         bait=std::move(box);
         box={at}; box.searched=true;
-        bags={uint8_t(k),uint8_t(id),uint16_t(time),
+        bags={uint8_t(k),uint8_t(id),time,
               int8_t(std::round(100*(point.x-at.x))),int8_t(std::round(100*(point.z-at.z)))};
         auto &v=a[slot];v={};
         v.faction=2;v.hp=255;v.pos=point;v.yaw=angle(a[id].pos-point);
@@ -524,7 +525,9 @@ void attack(Game &g,int id,int age,float u) {
         auto &q=g.a[j];
         Vec gap=q.pos-v.pos;
         const float d=gap.len(),depth=along(line,gap),side=std::abs(along(right(v.yaw),gap));
-        if(d>f.range+2 || !rayFree(g,v.pos,q.pos))continue;
+        // A projected exposure can be several metres past the lens's
+        // initial acquisition range. Its visible disc is the hit test.
+        if((d>f.range+2 && k!=V::Negative) || !rayFree(g,v.pos,q.pos))continue;
         const bool frontArc=depth>-.18f && side<1.36f;
         if(e.close) {
             if(u>.43f && u<.78f && d<1.78f && frontArc)
@@ -586,18 +589,46 @@ void commit(Game &g,int id,Vec target) {
     auto &v=g.a[id];auto &b=g.bots[id];auto &e=g.encounter[id-firstVisitor];
     const auto k=v.visitor();
     const auto &f=profile(k);
+    // A noise, a flare or a remembered mark has no visible velocity.
+    // Never infer it from the owner of a sound behind a wall.
+    const bool seen=b.target>=0 && b.seen==g.time && k!=V::Listener;
+    const float away=seen?b.track.retreat(target-v.pos):0;
+    e.close=shortAttack(k,dist(target,v.pos));
+    if (seen && !e.close && (k==V::Moth || k==V::Hart || k==V::Collector)) {
+        // Fast hunters cut across a moving silhouette. The heavier Ox
+        // commits straight and must rely on its landing shock instead.
+        // Limit the side-step to the turn the wind-up can actually show.
+        const Vec gap=target-v.pos;
+        const float d=std::max(.05f,gap.len());
+        const Vec line=gap*(1.f/d);
+        const Vec side=b.track.pace-line*along(line,b.track.pace);
+        Vec lead=side*((f.wind+.69f*f.rush)*tick);
+        lead=lead*std::min(1.f,.46f*d/std::max(.01f,lead.len()));
+        if (rayFree(g,v.pos,target+lead) && !g.smoke(v.pos,target+lead))
+            target=target+lead;
+    }
+    if (k==V::Negative && !e.close && seen) {
+        // The photographed patch is telegraphed before exposure. Use
+        // the same quantised floor point on the client and in attack().
+        const Vec mark=target+b.track.pace*((f.wind+2)*tick);
+        if (inDistrict(mark) && rayFree(g,v.pos,mark) && !g.smoke(v.pos,mark)) target=mark;
+    }
     const Vec gap=target-v.pos;
     const float d=gap.len();
-    e.close=shortAttack(k,d);
     e.cooled=e.obstructed=false;
+    b.warned=g.time;
     e.start=v.pos;e.mark=target;
     if(d>.05f)v.yaw=angle(gap);
     if(k!=V::Kiln)v.focusHeight=int8_t(clamp(int(std::round(d*6)),1,126));
     float travel=0;
-    if(k==V::Porter)travel=clamp(d-1.04f,0.f,5.27f);
-    else if(e.close)travel=clamp(d-(k==V::Hart?1.29f:.98f),0.f,1.24f);
+    if(k==V::Porter)travel=clamp(d-1.04f+away*.85f,0.f,8.3f);
+    else if(e.close)travel=clamp(d-(k==V::Hart?1.29f:.98f)+away*.42f,0.f,2.94f);
     else switch(k) {
-    case V::Hart:case V::Kiln:case V::Moth:case V::Collector:travel=std::max(0.f,d-.84f);break;
+    case V::Hart:case V::Kiln:case V::Moth:case V::Collector:
+        // Charge through a retreat, without steering or enlarging the
+        // contact arc. Most of the travel is done by 80% of the strike.
+        travel=std::max(0.f,d-.84f+away*(f.wind+.8f*f.rush)*tick);
+        break;
     default:break;
     }
     e.end=e.start+front(v.yaw)*travel;
@@ -726,6 +757,7 @@ void Game::visitorTurn(int id) {
         e.attention=b.searchUntil=b.until=0;
         b.goal=b.home;seeking=false;
     }
+    bool measuring=false;
     if(!seeking) {b.target=e.quarry=-1;b.alert=false;}
     if(b.distracted<=time && (b.target>=0 || (time+id)%5==0 || seeking)) {
         int chosen=-1;float best=100.f;
@@ -763,16 +795,30 @@ void Game::visitorTurn(int id) {
         }
         b.target=chosen;
         if(chosen>=0) {
+            if (!blind) measuring=!b.track.observe(time,chosen,a[chosen].pos);
             alert(*this,id,chosen,a[chosen].pos);
             if(v.action()==Gesture::Challenge && e.phase==time)return;
             b.seen=time;
         }
         seeking=e.attention>time;
     }
-    bool tracking=seeking && (b.target>=0 || k==V::Listener ||
+    // A stopped footstep is one piece of evidence. After the wave,
+    // go to that spot and listen instead of casting into it on repeat.
+    bool tracking=seeking && (b.target>=0 || (k==V::Listener && b.heard>b.warned) ||
         ((k==V::Negative || k==V::Moth) && e.quarry<0));
     float range=dist(v.pos,b.goal);
-    if(tracking && range<=f.range && (range<.025f || face(v,b.goal)>.88f) && rayFree(*this,v.pos,b.goal)) {
+    float reach=f.range;
+    // These attacks have a hard limit. Run closer before spending the
+    // wind-up on a retreating target. The Listener only knows the source
+    // of the last sound and allows a few metres for a moving footfall.
+    if (k==V::Listener && b.target<0)
+        reach=std::min(reach,threat::song-5.9f);
+    if (b.target>=0) {
+        const float retreat=b.track.retreat(b.goal-v.pos);
+        if (k==V::Bell) reach=std::min(reach,threat::ring-retreat*(f.wind+threat::bellPeriod)*tick);
+        if (k==V::Operator) reach=std::min(reach,12.45f-retreat*(f.wind+2)*tick);
+    }
+    if(tracking && !measuring && range<=reach && (range<.025f || face(v,b.goal)>.88f) && rayFree(*this,v.pos,b.goal)) {
         commit(*this,id,b.goal);
         return;
     }

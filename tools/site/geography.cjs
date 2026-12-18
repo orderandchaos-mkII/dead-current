@@ -15,11 +15,11 @@ function geography(key,b){
   assert.equal(drawings.size,m.plots.length)
   assert.deepEqual(field.bounds,m.bounds)
   const gates=new Set()
-  const footprints=m.plots.map(({id,x,z,w,d,kind,access,floors,pin,angle,doors})=>{
+  const footprints=m.plots.map(({id,x,z,w,d,kind,access,floors,pin,angle,doors,use})=>{
     const h=drawings.get(id)
     same(id,[x,z,w,d,angle],[h.x,h.y,h.w,h.h,h.angle])
     assert.equal(h.camera||undefined,pin)
-    assert.equal(access==='sealed',!doors.length,id)
+    assert.ok(doors.length>=2,id+' has no alternative exit')
     const r=angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
     for(const [u,v,nx,nz,width,gate] of doors){
       const X=(u-x)*c+(v-z)*s,Z=-(u-x)*s+(v-z)*c
@@ -36,7 +36,7 @@ function geography(key,b){
         same('Gate '+gate,[...project(q),q[4]],[u,v,width])
       }
     }
-    return {id,x,z,w,d,kind,access,floors,pin,angle,doors}
+    return {id,x,z,w,d,kind,access,floors,pin,angle,doors,use}
   })
   assert.equal(gates.size,m.doors.length)
   assert.equal(field.views.length,m.views.length)
@@ -81,7 +81,7 @@ function geography(key,b){
     return [name,kind,...pt]
   })
   // src/routes.cpp assigns sentries to two shutters and two yards.
-  const posts=[m.doors[0],m.rooms[1],m.doors[4],m.rooms[3],...m.nests,...m.rivals,...m.visits].map(project)
+  const posts=[m.doors[0],m.rooms[1],m.doors[4],m.rooms[3],...m.nests,...m.rivals,...m.visits,...m.watches.map(([p])=>p)].map(project)
   const camps=views.filter(v=>v.kind==='camp')
   assert.equal(camps.length,posts.length)
   for(const [i,v] of camps.entries()){

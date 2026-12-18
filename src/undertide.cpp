@@ -36,9 +36,10 @@ void scan(Game &g,int age) {
             best=dist(g.a[j].pos,from);
         }
     }
-    t.visible=canSee(g,from,t.quarry,35.f);
+    t.visible=canSee(g,from,t.quarry,48.f);
     if(t.visible) {
         t.last=g.a[t.quarry].pos;
+        t.track.observe(g.time,t.quarry,t.last,7.f);
         t.seen=g.time;
     }
 }
@@ -48,7 +49,11 @@ bool pounce(Game &g,int age) {
     // Test sight on the commit tick, never use a cached lock after a door
     // closes. After takeoff there is no steering or backup ranged attack.
     if (!t.visible || !canSee(g,h.breach,t.quarry,H::reach))return false;
-    const Vec d=g.a[t.quarry].pos-h.breach;
+    // Jump to where a walking target is headed, while it is still
+    // visible. Wait for a legal landing rather than lengthening the bite.
+    const auto &q=g.a[t.quarry];
+    const Vec d=q.pos-h.breach+t.track.pace*(H::bite*tick);
+    if (d.len()>H::reach) return false;
     h.aimX=int16_t(std::round(d.x*100));
     h.aimZ=int16_t(std::round(d.z*100));
     h.leapAt=uint16_t(age);
@@ -93,7 +98,7 @@ void advance(Game &g) {
     const float turn=clamp(std::remainder(target-angle,2*pi),-.074f,.074f);
     h.stance=int16_t(std::round(10000*std::remainder(angle+turn,2*pi)));
     const float stop=t.path.empty()?(t.visible?2.6f:.12f):0.f;
-    const float speed=t.visible?5.48f:3.73f;
+    const float speed=t.visible?8.35f:4.68f;
     const Vec step=unit(delta)*clamp(delta.len()-stop,0.f,speed*tick);
     if (step.len()>.001f && nav::walkable(here,here+step,g.bits,H::body)) {
         h.breach=here+step;
@@ -198,7 +203,7 @@ void Game::undertide(int elapsed) {
         t.last=h.breach;
         t.visible=false;
         t.seen=time;
-        t.nextJump=time+28;
+        t.nextJump=time+H::rearm;
         t.pathAt=t.scanAt=0;
     }
     if(h.captive<0)scan(*this,elapsed);
@@ -209,7 +214,7 @@ void Game::undertide(int elapsed) {
         h.breach=h.shell(elapsed);
         h.stance=yaw(h.direction());
         h.resetLeap();
-        t.nextJump=time+28;
+        t.nextJump=time+H::rearm;
         t.pathAt=t.scanAt=0;
     }
     if(!h.leapAt) {
@@ -218,7 +223,7 @@ void Game::undertide(int elapsed) {
             return;
         }
         if(time<t.nextJump || !pounce(*this,elapsed)) {
-            if(time>=t.nextJump-28)advance(*this);
+            if(time>=t.nextJump-H::rearm)advance(*this);
             return;
         }
         phase=0;
@@ -313,14 +318,15 @@ void Game::undertideBite() {
         auto &runner=p[grabbed];
         runner.reload=runner.progress=runner.vy=runner.walk=0;
         v.swing={runner.grip()};
-        runner.changeLoad=0;
+        runner.reloadSpan=0;
+        runner.reloadCount=runner.changeLoad=0;
         closeSearch(grabbed);
         input[grabbed]={};
     }
     v.speed=v.jump=v.lean=0;
     v.pose=v.stride=0;
     h.captive=int8_t(grabbed);
-    damage(grabbed,27,tideSource,Zone::RightArm,Impact::Standard,Harm::Bite);
+    damage(grabbed,H::biteDamage,tideSource,Zone::RightArm,Impact::Standard,Harm::Bite);
     if (v.hp>0) scream(grabbed);
 }
 } // namespace dc

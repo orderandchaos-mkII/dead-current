@@ -6,6 +6,8 @@
 
 The photographs read across each row. Night Operator, Listener, Relay Hart. Lost Property Man, Night Bell, Transformer Moth. Toll Collector, the Negative, Kiln Ox.
 
+[Hollow attacks, opportunities to dodge and encounter tests](HORROR-COMBAT.md#what-is-live)
+
 ## Who comes out tonight
 
 Each raid keeps the six ordinary Hollow slots. Two separate draws pick the territorial creatures. Each row of [home positions](src/visitors.cpp) has four choices in each district. The first draw can bring the Listener, Hart, porter or ticket collector. The second can bring the bell, moth, flower or ox. A blocked home gets another placement attempt. Each candidate has to clear the footprint of the creature, the raider entries and other occupants.

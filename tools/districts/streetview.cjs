@@ -68,13 +68,23 @@ function captures(ctx,{add,free,visible,portrait}) {
     take(key+'L'+serial(i),JSON.parse(name),'loot',focus,choice)
   }
   const posts=[r.doors[0],r.rooms[1],r.doors[4],r.rooms[3]]
-  const camps=[['Guard post',posts],['Hollow nest',r.nests],['Raider arrival',r.rivals],['Haunt',r.visits]]
+  const camps=[['Guard post',posts],['Hollow nest',r.nests],['Raider arrival',r.rivals],['Haunt',r.visits],['Street patrol',r.watches.map(([p])=>p)]]
   let camp=0
   for(const [title,list] of camps)for(const row of list){
     const p=plot(row)
     const choice=choose(p,height(...p)+1.24,atan2(275-p[1],500-p[0]),11.91,.32,false)
     if(!choice)throw Error('No view of '+key+' camp '+camp)
     take(key+'N'+serial(camp++),title,'camp',p,choice)
+  }
+  // The street and shop share an address. Use the same floor-level
+  // viewpoints as the interior survey, including the authored pitch.
+  if(key==='K'){
+    const shop=ctx.plots.find(p=>p.id==='K-031')
+    for(const [side,kind,name,pose] of [['front','front','Telegraph line',shop.streetLook],
+                                       ['inside','hall','CRT showroom',shop.look]]){
+      const [x,z,u,v,pitch]=pose
+      add(shop.id+'-'+side,shop.use+' / '+name,plot([x,z]),atan2(u-x,z-v),kind,shop.id,pitch,[])
+    }
   }
   for(const [i,p] of ctx.pads.filter(p=>p.id==='inspection-post').entries()){
     const id=key+'J'+String(i+1).padStart(2,'0')

@@ -28,7 +28,7 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
     archive.health=C::strength;
     archive.pos=Haunting::choir(room);
     archive.solo=int8_t(Haunting::voice(ticks));
-    archive.callAt=uint16_t(ticks-ticks%38);
+    archive.callAt=ticks-ticks%38;
     if(!live)now=ticks;
     const auto &c=live?*live:archive;
     ChoirPose pose(c,now,bits);

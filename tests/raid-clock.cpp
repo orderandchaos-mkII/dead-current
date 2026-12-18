@@ -7,8 +7,8 @@ using namespace dc;
 #define CHECK(e) do { if(!(e)) throw std::runtime_error(#e); } while(false)
 int main() {
     constexpr int r=RaidClock::rate, start=limit-120*r;
-    CHECK(RaidClock(-1).text()=="08:00");
-    CHECK(RaidClock(0).text()=="08:00");
+    CHECK(RaidClock(-1).text()=="20:00");
+    CHECK(RaidClock(0).text()=="20:00");
     CHECK(RaidClock(start-1).text()=="02:01");
     CHECK(!RaidClock(start-1).urgent());
     CHECK(RaidClock(start).text()=="02:00");

@@ -67,6 +67,169 @@ struct Kit {
     }
 };
 
+// A reload is assembled on simulation ticks. The initial sleeve motion
+// contains no latch or chamber sound, so an interrupted action stays honest.
+Layers loading(Sound kind,int tone,int take) {
+    constexpr int handles=int(Handle::Count);
+    const bool draw=kind==Sound::Mag;
+    const int idx=clamp(draw?tone:tone/handles,0,frameCount-1);
+    const Item frame=frames[idx];
+    constexpr float fundamental[]{223,313,407,167,358,274,178,137};
+    const float shell=fundamental[idx];
+    Kit s(draw?172:188,901+tone+draw*71,take);
+    const float pull=s.between(.91f,1.09f);
+    auto clack=[&](float t,float vol,float material) {
+        // Short resonant impact and the chatter of the little spring behind it.
+        s.rub(0,t,.017f,.89f*vol,material*2960,1.9f,-.43f,.041f);
+        s.ring(1,t,vol*.51f,shell,62,.22f);
+        s.ring(1,t+.002f,vol*.26f,shell*2.24f,85);
+        s.rub(1,t,.054f,vol*1.58f,shell*1.8f,1.81f,-.47f,.05f);
+        s.ring(2,t,vol*.31f,material*1686,94,-.035f);
+        s.ring(2,t,vol*.19f,material*3921,126);
+        s.ring(2,t+.006f,vol*.15f,shell*4.97f,43,-.03f);
+    };
+    if(draw) {
+        s.rub(0,.001f,.148f,1.8f,666,1.8f,1.76f,.28f);
+        s.rub(0,.044f,.113f,.54f,3351,2.1f,-.73f,.29f);
+        for(int i=0;i<6;++i)s.rub(0,s.between(.012f,.091f),.039f,.24f,1872,3.4f,-.66f);
+        clack(.08f*pull,.37f,.78f);
+        s.rub(1,.032f,.13f,.91f,shell,2.7f,-.21f);
+        if(isShotgun(frame))clack(.115f*pull,.23f,.84f);
+        return s.finish(.75f);
+    }
+    Handle action=Handle(tone%handles);
+    switch(action) {
+    case Handle::Release:
+        clack(0,.83f,1.18f);
+        clack(.021f*pull,.47f,1.07f);
+        s.rub(0,.015f,.135f,1.17f,1726,3.1f,-.63f,.3f);
+        s.ring(2,.069f,.12f,shell*3.31f,49,-.21f);
+        break;
+    case Handle::Seat:
+        clack(0,.86f,.91f);
+        s.ring(1,.003f,.58f,shell*.52f,36,.51f);
+        s.rub(1,.006f,.093f,1.51f,353,2.28f,-.44f,.089f);
+        clack(.026f*pull,.63f,1.29f);
+        clack(.052f*pull,.23f,1.46f);
+        break;
+    case Handle::Rack:
+        clack(0,.76f,1.1f);
+        s.rub(0,.006f,.111f,1.47f,2132,2.85f,-.69f,.24f);
+        s.rub(1,.011f,.079f,1.16f,516,2.53f,1.39f,.29f);
+        for(int i=0;i<7;++i)s.ring(2,(.01f+i*.009f)*pull,.092f,shell*7.23f,165,.035f);
+        clack(.079f*pull,1.04f,.83f);
+        clack(.09f*pull,.51f,1.25f);
+        if(hasCoil(frame))s.ring(2,.084f,.084f,shell*1.98f,24,-.38f);
+        break;
+    case Handle::Hinge:
+        clack(0,1,.81f);
+        s.rub(0,.009f,.144f,.98f,561,3.31f,.91f,.31f);
+        s.ring(2,.012f,.14f,982,29,-.21f);
+        s.ring(2,.044f,.074f,1374,34,.06f);
+        clack(.092f*pull,.49f,.79f);
+        break;
+    case Handle::Feed:
+        s.rub(0,0,.114f,1.2f,1976,2.1f,-.73f,.16f);
+        clack(.011f,.64f,1.13f);
+        clack(.065f*pull,.77f,.82f);
+        s.ring(1,.069f*pull,.32f,365,64,-.17f);
+        s.ring(2,.079f*pull,.12f,2387,47);
+        break;
+    case Handle::Lock:
+        clack(0,1.1f,.72f);
+        s.ring(1,.003f,.6f,106,33,.58f);
+        s.rub(1,.009f,.076f,2,243,2.4f,-.38f,.06f);
+        clack(.021f*pull,.42f,.93f);
+        clack(.056f*pull,.34f,1.18f);
+        break;
+    default: break;
+    }
+    return s.finish(action==Handle::Feed?.73f:.87f);
+}
+
+Layers zipOpen(int take) {
+    // Accelerate through individual teeth, hang on a fold, then stop hard.
+    Kit s(482,9241,take);
+    s.ring(0,0,.39f,2340,82);
+    s.ring(0,.008f,.24f,1392,61);
+    s.rub(0,.005f,.031f,.74f,3251,2.4f);
+    float travel=s.between(.272f,.332f);
+    float t=.036f;
+    while(t<.036f+travel) {
+        const float u=(t-.036f)/travel;
+        float speed=(.22f+.82f*std::sin(pi*u))*(1-.44f*std::exp(-600*(u-.64f)*(u-.64f)));
+        const float hz=740+1270*speed;
+        float gain=s.between(.69f,1.f)*(.41f+.59f*speed);
+        s.ring(1,t,.23f*gain,hz,540,.07f);
+        s.rub(1,t,.007f,.63f*gain,hz*1.94f,2.41f,-.14f,.08f);
+        s.rub(0,t,.021f,.4f*gain,hz*.56f,2.58f,-.31f);
+        t+=s.between(.0034f,.0041f)/speed;
+    }
+    s.rub(2,.014f,.372f,1.33f,546,2.7f,.78f,.49f);
+    s.rub(2,t-.07f,.158f,1.25f,490,1.8f,-.56f,.56f);
+    s.rub(0,t,.031f,.86f,2305,2.18f,-.56f,.055f);
+    s.ring(0,t,.18f,2155,58);
+    s.ring(0,t+.024f,.133f,1230,45);
+    return s.finish(.83f);
+}
+
+Layers shellDrop(Floor floor,int take) {
+    // A pitched, irregular series decays into a roll on a hard surface.
+    Kit s(362,1918+int(floor),take);
+    bool wet=floor==Waterway, dirt=floor==Earth;
+    float age=0, interval=s.between(.075f,.121f),energy=1;
+    int bounce=0;
+    while(age<.306f && energy>.035f && bounce<10) {
+        float level=energy*s.between(.82f,1.f);
+        float detune=s.between(.975f,1.05f);
+        int part=bounce ? 2 : 0;
+        s.rub(part,age,.014f,.72f*level,3895,1.9f,-.39f,.037f);
+        for(float f:{1834.f,3120.f,4570.f,5647.f}) {
+            float amp=level*(1810/f);
+            s.ring(part,age,.28f*amp,detune*f,54+(wet||dirt?211:0)+f*.008f);
+        }
+        if(floor==Metal) {
+            s.ring(1,age,.32f*level,819,29);
+            s.ring(1,age,.16f*level,1702,19);
+            s.ring(1,age,.19f*level,2805,43);
+        } else if(floor==Timber) {
+            s.ring(1,age,.53f*level,354,49,.039f);
+            s.ring(1,age,.32f*level,562,91);
+        } else if(wet) {
+            for(int i=0;i<19;++i) {
+                float p=s.between(.001f,.111f);
+                s.ring(1,p,.18f,s.between(490,1995),92,-.6f);
+                s.rub(1,p,.046f,.23f,2257,2.8f,.51f);
+            }
+            s.rub(2,.02f,.241f,.39f,1160,2.1f,-.49f);
+        } else {
+            s.rub(1,age,.041f,(dirt?1.9f:.91f)*level,dirt?596:1530,2.28f,-.31f,.06f);
+            if(dirt)s.rub(2,.028f,.145f,.53f,1575,1.7f,.28f);
+        }
+        if(wet||dirt)break;
+        age+=interval;
+        interval*=s.between(.53f,.82f);
+        energy*=floor==Timber?.47f:.69f;
+        ++bounce;
+    }
+    if(!wet&&!dirt)s.rub(2,age-.04f,.11f,.082f,1703,2.1f,-.15f);
+    return s.finish(dirt?.32f:wet?.55f:floor==Timber?.62f:.77f);
+}
+
+Layers detent(int mode,int take) {
+    Kit s(158,3121+mode,take);
+    s.rub(0,0,.071f,.72f,1971,2.7f,-.45f);
+    for(int j=0;j<4;++j)
+        s.ring(0,.009f*j,.24f,1739+92.f*j,272);
+    s.rub(1,.03f,.038f,1.07f,798,2.3f,-.57f,.08f);
+    s.ring(1,.031f,.38f,392,71,.31f);
+    s.ring(1,.038f,.27f,2621,92);
+    const float pitch=mode==1?369.f:mode==2?1108.f:739.f;
+    s.ring(2,.043f,.131f,pitch,23,mode==1?.42f:mode==2?-.34f:.04f);
+    s.ring(2,.056f,.058f,2.007f*pitch,33);
+    return s.finish(.73f);
+}
+
 Layers buckle(int take) {
     Kit s(346,0,take);
     s.rub(0,.001f,.29f,.48f,615,2.9f,-.51f,.22f);
@@ -126,17 +289,62 @@ Layers door(int take) {
     s.ring(0,click,.36f,622,43);
     s.ring(0,click,.138f,1542,39);
     s.rub(0,click,.071f,.39f,2420,1.7f,0,.037f);
+    // A tooth backs out of the keeper, followed by the two loose stops in
+    // the latch. Leave these in the first ticks so a reversal skips them.
+    s.ring(0,.004f,.22f,129,39,.18f);
+    s.rub(0,.006f,.045f,.31f,3890,1.66f,-.41f,.044f);
+    for(float delay:{.008f,.023f}) {
+        s.ring(0,click+delay,.105f,1784,83,-.038f);
+        s.ring(0,click+delay,.117f,378,53);
+        s.rub(0,click+delay,.036f,.24f,1347,3.1f,-.39f,.04f);
+    }
     // Locked to the cubic used for the leaves. Motor speed follows its
     // derivative. The rack has equal tooth spacing, not equal time spacing.
     constexpr float hit=WorldState::travel*tick;
     const float drive=s.between(119.f,137.f)*s.pitch;
+    // Dry roller pins seize and slip against a bent channel. Each slip
+    // excites both the pin and the steel leaf. The crowded impulses during
+    // travel thin out into a creak as the mechanism comes to a stop.
+    struct Bearing {
+        float low=0,mid=0;
+        float rub(float x,float hz,float damping) {
+            const float w=2*std::sin(pi*hz/rate);
+            mid+=w*(x-low-damping*mid);
+            low+=w*mid;
+            return mid;
+        }
+    } pin,leaf;
+    const float tooth=array<float,4>{477,584,421,656}[take]*s.pitch;
+    const float bind=s.between(.144f,.29f),release=s.between(.69f,.85f);
+    float strain=0,limit=1,roughness=0;
     for(int i=0;i<int(hit*rate);++i) {
         const float u=i/(hit*rate), stroke=u*u*(3-2*u), load=4*u*(1-u);
         const float phase=tau*(62.f*hit*u+drive*hit*stroke);
-        s.part[1][i]+=load*(.127f*std::sin(phase)+.049f*std::sin(2.03f*phase)+
-                            .035f*std::sin(4.f*phase+.77f*std::sin(phase)));
+        const float grain=s.noise();
+        roughness+=.013f*(grain-roughness);
+        const auto stress=[&](float point,float duration) {
+            const float d=(u-point)/duration;
+            return std::max(0.f,1-d*d);
+        };
+        const float force=stress(bind,.146f)+.61f*stress(bind+.21f,.094f)
+                         +1.18f*stress(release,.181f);
+        const float bend=1+.18f*load-.25f*stroke+.053f*std::sin(51*stroke)+.28f*roughness;
+        strain+=(53+tooth*.54f*load)*(1+.086f*grain)/rate;
+        float friction=.083f*grain;
+        if(strain>=limit) {
+            strain-=limit;
+            limit=s.between(.82f,1.21f);
+            friction+=s.between(.64f,1.35f);
+        }
+        const float creak=pin.rub(friction,tooth*bend,.073f)
+                         +.46f*leaf.rub(friction,tooth*(1.46f+bend),.119f);
+        s.part[1][i]+=load*(.087f*std::sin(phase)+.041f*std::sin(2.03f*phase)+
+                            .026f*std::sin(4.f*phase+.77f*std::sin(phase)))+
+                            1.17f*creak*force*std::min(1.f,4*load);
     }
-    s.rub(1,.036f,hit-.048f,.61f,380,4.2f,.73f,.35f);
+    s.rub(1,.036f,hit-.048f,.73f,380,4.2f,.73f,.35f);
+    s.rub(1,.017f,hit-.014f,.69f,174,2.17f,.31f,.27f);
+    s.rub(1,hit*.48f,hit*.55f,.74f,837,3.4f,-.62f,.46f);
     s.rub(1,hit-.071f,.244f,.29f,1653,1.4f,-.75f,.18f);
     float level=s.between(.66f,1.04f);
     for(int i=0;i<23;i++) {
@@ -147,16 +355,28 @@ Layers door(int take) {
         float v=level*.09f*(.5f+.5f*std::sin(phase*12.8f));
         s.ring(1,t,v,f,44,.24f);
         s.ring(1,t,v*.28f,f*2.8f,58,.22f);
+        // Unequal joints in the track kick the two leaves a few ms apart.
+        if(i%4==1 || i==22) {
+            s.ring(1,t,.109f,298,63,.11f);
+            s.rub(1,t,.028f,.257f,2347,1.45f,-.28f,.046f);
+            s.ring(1,t+s.between(.006f,.012f),.069f,1243,51,-.22f);
+        }
     }
+    // The heavy lower edge lands first. The folded slats answer in a
+    // diminishing sequence of higher impacts before the frame goes quiet.
     s.rub(2,hit,.234f,.65f,466,2.1f,-.85f,.014f);
     s.rub(2,hit,.087f,.265f,3002,1.71f,0,.034f);
-    s.ring(2,hit,.61f,87,11,.37f);
+    s.ring(2,hit,.55f,87,11,.37f);
     s.ring(2,hit,.33f,138,20);
     s.ring(2,hit,.196f,243,23);
     s.ring(2,hit+.031f,.17f,83,30);
-    for(float age:{.036f,.064f,.087f,.163f}) {
-        s.ring(2,hit+age,.125f*std::exp(-age*6),1287,62);
-        s.rub(2,hit+age,.043f,.17f,1673,2.57f);
+    s.ring(2,hit+.016f,.23f,312,31,-.055f);
+    s.rub(2,hit+.019f,.061f,.48f,949,2.31f,-.19f,.051f);
+    for(float age:{.036f,.064f,.087f,.114f,.163f,.221f}) {
+        const float level=std::exp(-age*8);
+        s.ring(2,hit+age,.145f*level,1287,62);
+        s.ring(2,hit+age,.137f*level,527,37);
+        s.rub(2,hit+age,.043f,.471f*level,1673,2.57f,-.32f,.084f);
     }
     return s.finish(.816f);
 }
@@ -328,6 +548,10 @@ Layers knock(int type,int take) {
 }
 }
 Layers texture(Sound kind,int tone,int take) {
+    if(kind==Sound::Mag || kind==Sound::Handling)return loading(kind,tone,take);
+    if(kind==Sound::Selector)return detent(tone,take);
+    if(kind==Sound::Casing)return shellDrop(Floor(tone),take);
+    if(kind==Sound::Zip)return zipOpen(take);
     if(kind==Sound::Swipe)return swish(tone,take);
     if(kind==Sound::Contact)return knock(tone,take);
     if(kind==Sound::Clink) return tone==1 ? rummage(take) : buckle(take);

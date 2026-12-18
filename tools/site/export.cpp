@@ -48,13 +48,28 @@ int main(int argc,char **argv) {
         auto &it=items[i];
         cout<<"["<<quoted(it.name)<<","<<it.kg<<","<<quoted(it.desc)<<","<<maxStack(i)<<"]";
     }
-    cout<<"],\"fits\":[";
+    cout<<"],\"partCount\":"<<partCount<<",\"fits\":[";
     bool first=true;
-    for(auto frame:{Lumen,Vesper,Kite}) for(auto a:{None,Prism,Oracle})
-    for(auto b:{None,Flux,Reservoir}) for(auto c:{None,Hush,Surge})
-    for(auto d:{None,Glass,Echo}) for(auto e:{None,Torch})
-    for(auto charge:{ammoFor(frame),rareAmmo(frame)}) {
-        Kit k{frame,{a,b,c,d,e}};
+    // Keep the landing page small. Preview three representative sockets
+    // per frame and every load, and retain every socket ID for the armoury.
+    struct Preview { Item frame; std::array<Item,3> a,b,c; };
+    constexpr Preview samples[]={
+        {Lumen,  {None,Prism,Oracle},   {None,Hush,Surge},    {None,Glass,Gyro}},
+        {Vesper, {None,Reservoir,Flux}, {None,Echo,Cascade},  {None,Torch,Laser}},
+        {Kite,   {None,Pinpoint,None},  {None,Hush,Veil},     {None,QuickMag,HeelMag}},
+        {Keel,   {None,Oracle,Horizon}, {None,Hush,Surge},    {None,QuickMag,WellMag}},
+        {Shrike, {None,Drum,Flywheel},  {None,Rake,Post},     {None,QuickMag,SpineMag}},
+        {Morrow, {None,Gyro,Cascade},   {None,Torch,Laser},   {None,Spur,Walnut}},
+        {Breaker,{None,Choke,Veil},     {None,Rake,Post},     {None,Lance,Stub}},
+        {Toll,   {None,Prism,Pinpoint}, {None,Choke,Surge},   {None,Strut,Cradle}}
+    };
+    static_assert(std::size(samples)==frameCount);
+    for(auto &[frame,one,second,third]:samples)
+    for(int i=0;i<3 && (!i || one[i]!=None);++i)
+    for(auto b:second) for(auto c:third) for(int tier:{1,0,2,3}) {
+        Kit k{frame};
+        for(auto m:{one[i],b,c})if(m!=None)k.parts.at(items[m].slot)=m;
+        auto charge=ammoTypes(frame)[tier];
         k.choose(charge);
         k.charge=uint8_t(k.capacity());
         if (!k.valid()) continue;

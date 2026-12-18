@@ -42,7 +42,7 @@ inline void meleeFilm(App &app,const string &folder) {
             if((f==98 && other.hp<100) || (f==149 && other.hp>=100))
                 throw std::runtime_error("Miss or hit changed during rehearsal");
             const int ear=f<161 ? 0 : 2;
-            cam.time=g.time*tick;cam.bob+=arm.speed*2.6f*tick;
+            cam.time=g.time*tick;cam.gait.update(arm,p,g.input[0],cam.yaw,tick);
             if(ear) {
                 auto &eye=g.a[ear];
                 cam.quality=3;

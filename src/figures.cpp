@@ -1136,7 +1136,7 @@ struct Figure {
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1510,7 +1510,17 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     if (low && !pose.ready && !pose.struggle && !scav && !marsh && phone < 0 &&
         pose.grip == Grip::Long && !a.swing.frame)
         pose.hand.y += .125f;
+    if(a.laser && !a.faction && detail && phone<0 && !struggle && !a.swing.frame && pose.grip!=Grip::Fists) {
+        const auto cue=weapon?*weapon:WeaponCue{};
+        fieldDevice(pose,cue.forGrip(pose.grip==Grip::Short),true);
+    } else if(weapon && detail && phone<0 && !struggle && !a.swing.frame && isFrame(weapon->frame)) {
+        const Grip required=isSidearm(weapon->frame)?Grip::Short:Grip::Long;
+        if(a.faction)pose.grip=required;
+        if(pose.grip==required)fieldDevice(pose,*weapon);
+    }
     const V3 aim=pose.aim, hand=pose.hand;
+#else
+    (void)weapon;
 #endif
     for (float side : {-1.f, 1.f}) {
 #ifdef DC_BIND_OUTFITS
@@ -1577,12 +1587,12 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     }
 #ifndef DC_BIND_OUTFITS
     const V3 axis = unit(cross(Y, aim)), vertical = cross(aim, axis);
-    if (phone<0 && pose.grip==Grip::Short) {
+    if (!pose.handling && phone<0 && pose.grip==Grip::Short) {
         g.block(hand+aim*.033f+vertical*.068f,axis*.042f,vertical*.052f,aim*.131f,teal);
         g.block(hand+aim*.119f+vertical*.068f,axis*.043f,vertical*.053f,aim*.019f,canvas);
         g.block(hand-vertical*.027f,axis*.031f,vertical*.094f,aim*.05f,tar);
         g.patch(hand-aim*.099f+vertical*.068f,axis*.021f,vertical*.014f,mint,1);
-    } else if (phone<0 && pose.grip==Grip::Long) {
+    } else if (!pose.handling && phone<0 && pose.grip==Grip::Long) {
         g.wrap(hand + aim * -.166f, hand + aim * .433f, detail ? .058f : .068f, .044f, 1.28f, tar, near, 3);
         if (!a.faction) {
             if (near) {

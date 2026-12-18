@@ -26,6 +26,7 @@ const fs32=n=>Buffer.from(Float32Array.from(n).buffer)
 function mesh(){
   let cursor=0,span,store=Buffer.alloc(1024*1024)
   const ranges=[],counts={},groups=[]
+  const fixtures={fans:[],beacons:[]}
   function vertex(p,c,n,m,meta){
     const a=cursor*16
     cursor++
@@ -40,16 +41,16 @@ function mesh(){
   }
   // The first triangle is always the sky. Its vertices are in clip space.
   for(const [x,y] of [[-1,-1],[3,-1],[-1,3]])vertex([q(x),q(y),0],C.ink,[0,1,0],0)
-  function begin(level=0,kind='footprints'){
+  function begin(level=0,kind='footprints',margin=0){
     finish()
-    span={first:cursor,level,kind,x0:Infinity,z0:Infinity,x1:-Infinity,z1:-Infinity}
+    span={first:cursor,level,kind,margin,x0:Infinity,z0:Infinity,x1:-Infinity,z1:-Infinity}
   }
   function finish(){
     if(!span||span.first===cursor)return
     const {first,level,x0,z0,x1,z1,kind}=span
     const [x,z]=convert(.5*(x0+x1),.5*(z0+z1))
     const count=cursor-first
-    ranges.push([first,count,x,z,Math.hypot(x1-x0,z1-z0)*.5+.25,level])
+    ranges.push([first,count,x,z,Math.hypot(x1-x0,z1-z0)*.5+.25+span.margin,level])
     groups.push(kind)
     counts[kind]=(counts[kind]||0)+count/3
     span=null
@@ -84,16 +85,22 @@ function mesh(){
     const point=p=>pt(...p)
     const normal=([u,y,v])=>[u*cs-v*sn,y,u*sn+v*cs]
     const rect=(a,b,c,d,hue,m,n,uv)=>quad(point(a),point(b),point(c),point(d),hue,m,n&&normal(n),uv)
-    function box(u,y,v,w,h,d,hue,m=0,closed=y>.048){
+    function box(u,y,v,w,h,d,hue,m=0,closed=y>.048,seed){
       const a=u-w*.5,b=u+w*.5,c=v-d*.5,e=v+d*.5,t=y+h
       const A=pt(a,y,c),B=pt(b,y,c),D=pt(a,y,e),E=pt(b,y,e)
       const F=pt(a,t,c),G=pt(b,t,c),H=pt(a,t,e),I=pt(b,t,e)
-      quad(A,B,G,F,tint(hue,.82),m,normal([0,0,-1]))
-      quad(D,E,I,H,tint(hue,.96),m,normal([0,0,1]))
-      quad(A,D,H,F,tint(hue,.68),m,normal([-1,0,0]))
-      quad(B,E,I,G,tint(hue,.88),m,normal([1,0,0]))
-      quad(F,G,I,H,tint(hue,1.09),m,[0,1,0])
-      if(closed)quad(A,B,E,D,tint(hue,.59),m,[0,-1,0])
+      // Keep every face of a failing light on the same ballast phase.
+      const uv=seed&&Array(4).fill([seed])
+      quad(A,B,G,F,tint(hue,.82),m,normal([0,0,-1]),uv)
+      quad(D,E,I,H,tint(hue,.96),m,normal([0,0,1]),uv)
+      quad(A,D,H,F,tint(hue,.68),m,normal([-1,0,0]),uv)
+      quad(B,E,I,G,tint(hue,.88),m,normal([1,0,0]),uv)
+      quad(F,G,I,H,tint(hue,1.09),m,[0,1,0],uv)
+      if(closed)quad(A,B,E,D,tint(hue,.59),m,[0,-1,0],uv)
+      // Red obstruction beacons on masts, rooftops and pylons. Wide
+      // rose fascia strips and the shop signs stay on their own circuit.
+      if((m===1||m===74)&&A[1]>11&&w<=.36&&d<=.36&&h>=.18&&hue[0]>.93&&hue[1]<.2)
+        fixtures.beacons.push(pt(u,y+h*.5,v))
     }
     // Round pipe or cable with faceted normals.
     function pipe(a,b,r,hue,m=0,sides=5,r2=r,seal=false){
@@ -112,6 +119,7 @@ function mesh(){
       }
     }
     function prop(name,u,y,v,size=1,turn=0){
+      if(name==='desk-fan')fixtures.fans.push(pt(u,y+.283*size,v))
       props.place(tri,name,...pt(u,y,v),size,turn-theta)
     }
     function poster(u,y,v,w,h,index){
@@ -154,6 +162,6 @@ function mesh(){
     }
     return (x,z)=>cells[index(x,z)]/64
   }
-  return {begin,finish,tri,quad,frame,write,groups,overhead,offset:()=>cursor}
+  return {begin,finish,tri,quad,frame,write,groups,fixtures,overhead,offset:()=>cursor}
 }
 module.exports={C,mesh,rot,convert,sub,tint,unit,cross,mix,q}

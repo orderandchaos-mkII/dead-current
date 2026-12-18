@@ -126,6 +126,46 @@ void itemDelay(int district) {
     CHECK(!remote.receive(changed,replica,0));
     matches(g,replica,0);
 }
+void lateRaid() {
+    // 18:12.267 was the first tick that used to wrap. Exercise the actual
+    // command path and the private and shared parts of a snapshot.
+    Game g(272);
+    equipWorkshopTest(g.user[0]);
+    CHECK(g.command(0,{A::Deploy}));
+    constexpr int rollover=1<<16;
+    static_assert(limit>rollover);
+    g.time=rollover-8;
+    g.a[0].pos=world(g.bits).sites[1];
+    CHECK(g.command(0,{A::Inspect,1}));
+    const int first=g.p[0].searchUntil;
+    CHECK(first>rollover);
+    Snapshot s;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s) && s.player.searchUntil==first);
+    g.time=rollover+5;
+    g.updateSearch(0);
+    CHECK(g.p[0].searchUntil==first);
+    g.bolts[0]={{0,0},{1,2},1,1,rollover-9,rollover+12,rollover+3,clients,Canker};
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    CHECK(s.bolts[0].fired==rollover-9 && s.bolts[0].impact==rollover+3);
+    finishSearch(g);
+    CHECK(g.time>=first);
+    g.summon(0);
+    g.connect(0,0,handset::Static);
+    CHECK(g.choir.since==g.time+1 && g.switchboard.lines[0].quietUntil>g.time);
+    g.damage(0,7,clients,Zone::RightArm);
+    g.bolts[0]={{0,0},{1,2},1,1,g.time-12,g.time+9,g.time-1,clients,Canker};
+    g.bolts[1]={{3,4},{4,5},1,1,g.time-1,g.time+19,0,clients,Venin};
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    CHECK(s.choir.since==g.time+1 && s.switchboard.lines[0].began==g.time);
+    CHECK(s.player.hitTick==g.time+1 && s.bolts[0].impact==g.bolts[0].impact);
+    CHECK(s.bolts[1].fired==g.time-1 && s.bolts[1].arrival==g.time+19);
+    Game timeout(272);
+    CHECK(timeout.command(0,{A::Deploy}));
+    timeout.time=limit-1;
+    timeout.step();
+    CHECK(timeout.p[0].result<0 && decodeSnapshot(encodeSnapshot(timeout,0),s));
+    CHECK(s.report.outcome==End::TimedOut && s.report.duration==limit);
+}
 void fullRaid() {
     Game g(999),replica(755);
     Replication host;
@@ -223,5 +263,5 @@ void storageAndEscrow() {
 }
 int main() try {
     for(int d=0;d<districtCount;d++) {districtExtent(d);itemDelay(d);}
-    fullRaid();storageAndEscrow();
+    lateRaid();fullRaid();storageAndEscrow();
 } catch (const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

@@ -12,7 +12,7 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 ## Website and solo preview
 
-[Campaign source](docs/index.html) · [Local field atlas](docs/atlas/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
+[Campaign source](docs/index.html) · [3D armoury](https://orderandchaos-mkii.github.io/dead-current/armoury/) · [Local field atlas](docs/atlas/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
 
 Both 760 × 418 m districts share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas stays outside the game.
 
@@ -48,6 +48,7 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 | Middle click or Y | [Quick melee](MELEE.md) with the active frame or empty hands |
 | J | Holster or draw. Left click also punches when unarmed. |
 | R, Shift + R | Refill the active frame or swap charge type using accessible reserves |
+| U | Cycle Service, Dusk and Redline on Lumen, Vesper, Keel and Shrike |
 | L, G | Toggle a mounted light or night vision |
 | F, Tab, X | Interact, inventory, field health |
 | F over loot | Search the container, stash or body under the crosshair. Ctrl-click or drag each revealed item. |
@@ -138,6 +139,7 @@ cmake --build build --target dead-current
 ## Project notes
 
 - [Feature audit and remaining work](STATUS.md)
+- [Horror attacks, enemy AI reading guide and encounter tests](HORROR-COMBAT.md)
 - [Engineering notes, measurements and limits](RESEARCH.md)
 - [Blender projects, mesh checks and prop workflow](MODELS.md)
 - [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.wav)

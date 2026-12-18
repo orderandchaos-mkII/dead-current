@@ -47,7 +47,7 @@ void App::leaveTrial(){
     game=std::move(*liveRaid);
     liveRaid.reset();
     message=0;debt=0;
-    v.descent=-1;
+    v.clearMouth();
     show(Briefing);
 }
 void App::goTo(Vec pos,float yaw,float pitch,const string &where){
@@ -58,7 +58,7 @@ void App::goTo(Vec pos,float yaw,float pitch,const string &where){
     actor.pose=0;
     v.yaw=actor.yaw=game.input[id].yaw=yaw;
     v.pitch=actor.pitch=game.input[id].pitch=pitch;
-    v.bob=v.ads=0;
+    v.gait.reset(); v.ads=0;
     fire=fired=ads=false;
     scene.lootFocus.index=-1;
     notify(where);
@@ -160,6 +160,7 @@ void App::show(Page n) {
     if (n == Bench) benchSlot = -1;
     if (n == Triage) focusZone = Zone::Auto;
     page = n;
+    if(n!=Debrief)v.clearMouth();
     archiveDrag=false;
     if (n==Options) settings.open(*this);
     scroll = marketScroll = tableScroll = 0;
@@ -275,7 +276,7 @@ void App::event(const SDL_Event &e) {
     if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
         focused = true;
     if (v.descent>=0) {
-        if(e.type==SDL_EVENT_KEY_DOWN && e.key.scancode==SDL_SCANCODE_ESCAPE)v.descent=-1;
+        if(e.type==SDL_EVENT_KEY_DOWN && e.key.scancode==SDL_SCANCODE_ESCAPE)v.clearMouth();
         return;
     }
     if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)
@@ -374,14 +375,14 @@ void App::event(const SDL_Event &e) {
     }
     auto zoom = [&](float dir) {
         if (v.optic && pack().kit().zoom())
-            v.zoom = clamp(v.zoom + dir * .5f, pack().kit().has(Oracle) ? 2.f : 1.5f, pack().kit().zoom());
+            v.zoom = clamp(v.zoom + dir * .5f, pack().kit().minZoom(), pack().kit().zoom());
     };
     if (e.type == SDL_EVENT_MOUSE_WHEEL) {
         int n = e.wheel.y > 0 ? 1 : -1;
         if (page == Raid && ads)
             zoom(float(n));
         else if (page==Market && mx<ui.w*.5f) marketScroll=std::max(0,marketScroll-n);
-        else if (page == Market || page == Bench || page == Pack)
+        else if (page == Market || page == Bench || page == Pack || page == Shop)
             scroll = std::max(0, scroll - n);
     }
     if (e.type == SDL_EVENT_KEY_UP && e.key.scancode == SDL_SCANCODE_V)
@@ -512,7 +513,7 @@ void App::event(const SDL_Event &e) {
 #ifdef DC_FULL_DISTRICTS
         if(pick.op==Op::Landing){
             if(dispatch(pick)){
-                v.bob=v.ads=0;
+                v.gait.reset(); v.ads=0;
                 fire=fired=ads=false;
                 scene.lootFocus.index=-1;
                 if(!online)notify(trial::layout(game.bits.district).links[pick.k].name);
@@ -547,6 +548,10 @@ void App::event(const SDL_Event &e) {
     case SDL_SCANCODE_0:
         command(Op::Quick, c - SDL_SCANCODE_4);
         break;
+    case SDL_SCANCODE_U:
+        if (hasCoil(pack().kit().frame)) command(Op::CoilMode);
+        else notify("No adjustable coil");
+        break;
     case SDL_SCANCODE_B:
         if (pack().kit().zoom())
             v.optic = !v.optic;
@@ -578,9 +583,10 @@ void App::event(const SDL_Event &e) {
 void App::update(float dt) {
     // The final slide must still run after the last living player dies
     // and the simulation has stopped advancing its raid clock.
+    if(v.descent>=0 && (page!=Debrief || !v.finalBite(game,id)))v.clearMouth();
     if(v.descent>=0) {
         v.descent+=dt*60;
-        if(v.descent>=Haunting::swallow)v.descent=-1;
+        if(v.descent>=Haunting::swallow)v.clearMouth();
     }
     // Defer a lone Z just long enough to distinguish a pack drop. A double
     // tap never sends prone to the server or dips the view through cover.
@@ -647,7 +653,9 @@ void App::update(float dt) {
                 fired = false;
             }
         }
-        v.bob += dt * me().speed * 2.6f;
+        if(online && net.prediction.valid)
+            v.gait.update(net.prediction.actor,net.prediction.player,in,v.yaw,dt,game.held(id));
+        else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id));
         v.ads += (float(ads) - v.ads) * (1 - std::exp(-dt * 19));
         if (pack().hitTick && game.time+1>=pack().hitTick) {
             const float since=(game.time+1-pack().hitTick)*tick;
@@ -662,9 +670,10 @@ void App::update(float dt) {
         if(!alive && game.walking){leaveTrial();return;}
 #endif
         if (alive) {
-            v.descent=-1;
+            v.clearMouth();
             v.yaw = me().yaw;
-            v.pitch = v.ads = v.bob = v.hurt = 0;
+            v.gait.reset();
+            v.pitch = v.ads = v.hurt = 0;
             lastArm = -1;
             v.optic = pack().kit().zoom() > 0;
             v.zoom = 2;
@@ -673,7 +682,7 @@ void App::update(float dt) {
             message=0;
         } else {
             message=0;
-            if(game.reports[id].outcome==End::Consumed) {
+            if(pack().result && game.reports[id].outcome==End::Consumed) {
                 v.gripAtDeath=float(std::max(0,game.haunt.swallowAt-Haunting::bite));
                 v.descent=0;
                 v.flash=v.hurt=v.ads=0;
@@ -686,11 +695,11 @@ void App::update(float dt) {
         lastArm = pack().gear.active;
         lastOptic = pack().kit().parts[0];
         v.optic = pack().kit().zoom() > 0;
-        v.zoom = 2;
+        v.zoom = std::max(2.f,pack().kit().minZoom());
         if (pack().kit().frame == None) ads = false;
     }
     if (alive && v.optic)
-        v.zoom = std::min(v.zoom, pack().kit().zoom());
+        v.zoom = clamp(v.zoom,pack().kit().minZoom(),pack().kit().zoom());
     v.menu = !alive;
     v.time += dt;
     v.flash = std::max(0.f, v.flash - dt * 3.9f);
@@ -721,15 +730,13 @@ void App::update(float dt) {
                 auto clip=game.cast ? game.cast->find(e.recording) : nullptr;
                 voiceRest=game.time+(clip?clip->ticks():dialogue::take(e.take,e.tone).ticks())+26;
             }
-            if (e.kind == Sound::Thunder && v.lightning)
-                v.flash = .89f;
             if (e.kind==Sound::Contact && e.who==id && e.hit)v.hit=.12f;
             if (e.kind == Sound::Pulse && e.who == id) {
                 v.flare = 1;
                 if (e.hit)
                     v.hit = .16f;
             }
-            audio.mixer.sound(e, listener, id, game.bits);
+            audio.mixer.sound(e, listener, id, game.bits,game.time);
         }
         audio.mixer.impactsFor(game,listener,id);
         audio.unlock();
@@ -771,7 +778,7 @@ void App::help() {
                              {"C   /   Z", "Crouch / prone. Repeat to stand."},
                              {"Q   /   E", "Lean left / right"},
                              {"LEFT   /   RIGHT CLICK", "Fire / aim down sights"},
-                             {"B   /   WHEEL", "Swap sights / zoom while aiming"},
+                             {"B   /   WHEEL   /   U", "Sights / zoom / coil mode"},
                              {"MIDDLE CLICK   /   Y", "Melee. Left click with fists."},
                              {"R   /   SHIFT + R", "Reload / switch charge type"},
                              {"F   /   TAB   /   X", "Interact / pack / health"},
@@ -793,7 +800,7 @@ void App::help() {
         "F   Search     Ctrl-click   Transfer     Ctrl-drag   Split stack     Alt-click   Equip     Drag + R   Rotate",
         16, gray);
     ui.text(55, 526,
-            "4–0 over a pocket or rig item   Bind       Double-click   Open       Right-click   Actions",
+            "4-0 over a pocket or rig item   Bind       Double-click   Open       Right-click   Actions",
             16, gray);
     ui.text(55, 555, "Aim at loot and press F.    Middle click   Inspect     Shift-click   Sorting table     Z Z   Drop backpack",15,gray);
     ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
@@ -1042,9 +1049,13 @@ void App::hud() {
         ui.text(w-45,589,string(items[b.kit().frame].name)+"   /   "+(v.optic?number(v.zoom)+"x":"IRON"),15,mint,1);
         ui.text(w-45,610,b.reload ? "RELOADING" : to_string(b.energy())+"  /  "+to_string(b.reserve()),
             b.reload ? 22 : 28,empty?orange:white,1);
+        if(hasCoil(b.kit().frame)) {
+            const int mode=b.kit().mode;
+            ui.text(w-236,643,string("U   ")+coilNames[mode],12,mode==2?pink:mode==1?mint:gray);
+        }
         ui.text(w-45,642,items[ammo].name,14,empty?orange:mint,1);
         ui.text(w-45,666,empty ? "NO AMMO   /   TAB   Gear" :
-            b.gear.count(b.kit().alternate()) && ammo==b.kit().ammo() ? "R   Reload     SHIFT R   Swap" :
+            b.gear.nextCharge(b.gear.active)!=None ? string("SHIFT R   Load ")+items[b.gear.nextCharge(b.gear.active)].name :
             !b.reserve() ? "NO SPARES   /   TAB   Gear" : "B   Sights     R   Reload",13,empty?orange:gray,1);
     } else {
         ui.text(w-45,595,"FISTS",18,mint,1);

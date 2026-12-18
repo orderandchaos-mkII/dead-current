@@ -2,7 +2,7 @@
 // scatter. The active wind pass adds the tips of branches and the smaller
 // blades. All trunks and the bulk of concealing brush survive at range.
 'use strict'
-const {install,draw}=require('./catalogue.cjs')
+const {asset,install,draw}=require('./catalogue.cjs')
 const {convert,tint,C}=require('./mesh.cjs')
 const {coord}=require('./land.cjs')
 const pi=Math.PI
@@ -13,6 +13,41 @@ const palettes=[
   {fir:[.168,.145,.168],pine:[.339,.269,.242],moss:[.352,.304,.203],grass:C.clay,pink:C.gold}
 ]
 const lee=[.14,.232,.183],lime=[.335,.476,.251],straw=[.447,.373,.191]
+// A mature ash can reach well beyond the cut strip. Use the evaluated
+// crown, the actual conductor endpoints and clearance for wind at both
+// detail levels. Keep the same roots and spacing when a younger tree fits.
+function trimCrowns(ctx){
+  const wires=[],sizes=new Map()
+  const span=(x,z,u,v,low,pad)=>{
+    const dx=u-x,dz=v-z
+    wires.push({x,z,dx,dz,len:dx*dx+dz*dz,low:low-.25,pad:pad+.26})
+  }
+  for(const {p,q,sag,r} of ctx.distribution.spans)
+    span(p[0],p[2],q[0],q[2],Math.min(p[1],q[1])-sag-r,r)
+  // Allow for the service tap, porcelain and short links over the fuse.
+  for(const {x,y,kind} of ctx.distribution.nodes)if(kind==='pole')
+    span(x,y,x,y,ctx.height(x,y)+4.4,1.41)
+  for(const [x,z,u,v,,count] of ctx.telegraph.links)
+    span(x,z,u,v,count===1?4.95:Math.min(ctx.height(x,z),ctx.height(u,v))+7.65,.59)
+  for(const [x,z,u,v] of ctx.transmission.links)
+    span(x,z,u,v,9.5,4.1)
+  return (id,x,z,r,h)=>{
+    if(!sizes.has(id)){
+      const {points}=asset(id)
+      sizes.set(id,[Math.max(...points.map(([x,,z])=>Math.hypot(x,z))),Math.max(...points.map(p=>p[1]))])
+    }
+    const [width,top]=sizes.get(id),radius=width*r,H=top*r*h,y=ctx.height(x,z)
+    let scale=1
+    for(const w of wires){
+      if(w.low>=y+H*scale)continue
+      const u=x-w.x,v=z-w.z,t=w.len?Math.max(0,Math.min(1,(u*w.dx+v*w.dz)/w.len)):0
+      const d=(u-t*w.dx)**2+(v-t*w.dz)**2
+      if(d<(radius*scale+w.pad)**2)
+        scale=Math.max((w.low-y)/H,(Math.sqrt(d)-w.pad)/radius)
+    }
+    return r*scale
+  }
+}
 function growth(ctx){
   const {mesh,roll,height,rows,bank,forest,yard,crop,inBounds,footprint,claim,paving}=ctx
   const salt=ctx.key==='S',tiles=new Map()
@@ -26,7 +61,11 @@ function growth(ctx){
   // can still get established beneath the wires.
   for(const [x,y,u,v] of ctx.power)
     ctx.band({x,y},{x:u,y:v},3.2,i=>{clipped[i]=1})
-  const reserved=ctx.occupied.slice()
+  for(const [x,y,u,v] of ctx.transmission.links)
+    ctx.band({x,y},{x:u,y:v},5.75,i=>{clipped[i]=1})
+  for(const [x,y,u,v] of ctx.telegraph.links)
+    ctx.band({x,y},{x:u,y:v},2.28,i=>{clipped[i]=1})
+  const reserved=ctx.occupied.slice(),trim=trimCrowns(ctx)
   function plant(id,x,z,r=1,tall=1,angle=roll()*pi*2){
     if(!inBounds(x,z,1)||paving(x,z))return false
     const tree=id!=='rushes'&&id!=='thorn'
@@ -34,6 +73,7 @@ function growth(ctx){
     const d=({'wind-pine':2.21,ash:3.5,pollard:3.52,snag:1.46,thorn:1.518,rushes:.52,apple:3.41})[id]*r
     const f=mesh.frame(x,z,angle,height(x,z))
     if(!footprint(f,d,d))return false
+    if(tree)r=trim(id,x,z,r,tall)
     const colour=roll(),tone=colour<.48?0:colour<.71?1:colour<(tree?.945:.907)?2:3
     const style={width:r,height:r*tall,depth:r,value:.623+roll()*.391,paint:palettes[tone],defer:true,root:true}
     install(ctx,f,id,style)

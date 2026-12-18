@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interiors · Dead Current</title>
+<style>
+@font-face{font-family:Inter;src:url("ASSET_ROOT/fonts/Inter-SemiBold.ttf")}
+@font-face{font-family:Mono;src:url("ASSET_ROOT/fonts/OverpassMono-Bold.ttf")}
+:root{color-scheme:dark;background:#0c121a;color:#f4f3e6;font:15px Inter,system-ui,sans-serif;--sea:#91efd7;--dim:#9aadb9;--line:#2b3945}
+*{box-sizing:border-box}body{margin:0 auto;width:min(100%,1900px);padding:0 clamp(14px,3vw,50px) 40px}
+header,nav,footer,.name,dialog div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0 18px}
+header b,.pin,.type,#count,figcaption,footer span{font:14px Mono,monospace}
+header b,.pin{color:var(--sea);letter-spacing:.06em}
+h1{font-size:clamp(30px,3.5vw,54px);letter-spacing:-.052em;line-height:1.06;margin:6px 0 0}
+header p{max-width:49ch;line-height:1.55;color:var(--dim);margin:0}
+header a{display:inline-block;margin:10px 20px 0 0;color:var(--sea);font:14px Mono,monospace}
+nav{position:sticky;top:0;z-index:1;background:#0c121afa;border-block:1px solid var(--line);padding:12px 0}
+input,button,select,dialog a{font:inherit;border-radius:4px;border:1px solid #40515d;background:#17242f;color:inherit;padding:8px 12px}
+button,select,a{cursor:pointer}button:hover,select:hover,dialog a:hover{border-color:var(--sea)}
+input{min-width:130px;width:clamp(150px,19vw,300px)}
+button:disabled{opacity:.35;cursor:auto}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+#count{margin-left:auto;color:var(--sea)}
+article{border-bottom:1px solid var(--line);padding:21px 0;scroll-margin-top:84px}
+article:target .pin{color:#ffc461}
+.name{margin-bottom:12px;gap:6px 14px}
+h2{margin:0;font-size:19px;letter-spacing:-.02em}.type,figcaption,footer span{color:var(--dim)}
+.type{margin-left:auto;font-size:13px}
+.name button{font:13px Mono,monospace;background:transparent;padding:2px 6px;color:var(--sea)}
+.roll{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px}
+figure{margin:0}figcaption{padding:7px 0 0;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+figure button{display:block;width:100%;padding:0;aspect-ratio:16/9;border:0;border-radius:0;background-color:#050a10;cursor:zoom-in;overflow:hidden}
+figure button:hover{outline:2px solid var(--sea)}
+.photo{display:block;width:100%;height:100%;object-fit:contain;background-repeat:no-repeat}
+dialog{width:max-content;max-width:97vw;padding:12px;border:1px solid #435867;background:#101923;color:inherit}
+dialog::backdrop{background:#000d}dialog .photo{width:min(90vw,134vh);height:auto;aspect-ratio:16/9}
+dialog div{justify-content:space-between;margin-top:10px}dialog strong{margin-right:auto}dialog nav{padding:0;border:0;background:none}
+@media(max-width:1150px){.roll{grid-template-columns:repeat(2,1fr)}.type{margin-left:0}}
+@media(max-width:680px){.roll{grid-template-columns:1fr}nav{position:static;gap:7px}nav input,nav select{flex:1;min-width:43%}.type{width:100%}#count{width:100%}article{scroll-margin-top:8px}}
+@media print{nav,footer{display:none}article{break-inside:avoid}}
+</style>
+<header>
+  <div><b>DEAD CURRENT &nbsp; / &nbsp; DISTRICT SURVEY</b><h1>Interiors</h1><div id="links"></div></div>
+  <p id="totals"></p>
+</header>
+<nav aria-label="Browse rooms">
+  <input type="search" id="search" placeholder="ID, room or purpose" aria-label="Find a room">
+  <select id="district" aria-label="District"><option value="">Both districts</option><option value="K">Kestrel</option><option value="S">Silt Marsh</option></select>
+  <select id="scope" aria-label="Rooms">
+    <option value="">All floors</option><option value="landmarks">Landmarks</option>
+    <option value="streets">Street addresses</option><option value="annex">Upper floors &amp; cellars</option>
+    <option value="fronts">With street view</option>
+    <option value="sealed">Previously sealed</option><option value="art">With concept art</option>
+    <option value="paint">With paintover</option>
+  </select>
+  <select id="mode" aria-label="Comparison">
+    <option value="">Overview</option><option value="native">All in-game angles</option>
+    <option value="compare">Before &amp; after</option><option value="concept">Art &amp; in-game</option>
+  </select>
+  <span id="count" aria-live="polite"></span>
+  <button type="button" class="prev">Previous</button><button type="button" class="next">Next</button>
+</nav>
+<main></main>
+<footer><button type="button" class="prev">Previous</button><span></span><button type="button" class="next">Next</button></footer>
+<dialog aria-label="Enlarged photograph">
+  <div><strong></strong><a target="_blank" rel="noopener">Source file</a>
+    <nav aria-label="Image controls"><button id="back" aria-label="Previous image">←</button><button id="forward" aria-label="Next image">→</button><button id="close">Close</button></nav>
+  </div>
+</dialog>
+<script>
+'use strict'
+const {counts,rooms,complete,links}=/*GALLERY*/
+const el=q=>document.querySelector(q),main=el('main'),dialog=el('dialog')
+function make(name,text){
+  const node=document.createElement(name)
+  if(text)node.textContent=text
+  return node
+}
+const district={K:'Kestrel',S:'Silt Marsh'},level={G:'Ground',1:'Upstairs',B1:'Cellar'}
+const scopes={landmarks:r=>r.access==='interior',streets:r=>r.access==='foyer',annex:r=>r.level!=='G',
+  fronts:r=>r.front,sealed:r=>r.sealed,art:r=>r.concept,paint:r=>r.paintover}
+const modes={
+  native:r=>[...r.now,r.front],
+  compare:r=>[r.then[0],r.front,r.now[0],r.then[1],...r.now.slice(1)],
+  concept:r=>[r.concept,r.study,r.paintover,r.now[0]],
+  '':r=>[r.concept,r.then[0],r.now[0],r.paintover,r.front,...r.now.slice(1)].filter(Boolean).slice(0,4)
+}
+const perPage=12
+let start=0,selected=[],enlarged=0
+function photo(item){
+  if(!item.cols){
+    const img=make('img')
+    img.className='photo';img.src=item.src;img.alt=item.label;img.loading='lazy'
+    return img
+  }
+  const box=make('span')
+  const {cols,rows,index}=item
+  const percent=(k,n)=>n===1?0:100*k/(n-1)
+  box.className='photo'
+  box.setAttribute('role','img')
+  box.setAttribute('aria-label',item.label)
+  box.style.backgroundImage='url("'+encodeURI(item.src)+'")'
+  box.style.backgroundSize=100*cols+'% '+100*rows+'%'
+  box.style.backgroundPosition=percent(index%cols,cols)+'% '+percent(Math.floor(index/cols),rows)+'%'
+  return box
+}
+function zoom(delta){
+  const images=selected.flatMap(room=>columns(room).map(item=>({item,room})))
+  enlarged=(enlarged+delta+images.length)%images.length
+  const {item,room}=images[enlarged]
+  dialog.querySelector('.photo')?.remove()
+  dialog.prepend(photo(item))
+  el('dialog strong').textContent=room.anchor+' · '+room.purpose+' / '+item.label
+  el('dialog a').href=item.src
+  if(!dialog.open)dialog.showModal()
+}
+function columns(room){return modes[el('#mode').value](room).filter(Boolean)}
+function draw(){
+  const needle=el('#search').value.toLowerCase().trim(),key=el('#district').value
+  const accept=scopes[el('#scope').value]
+  selected=rooms.filter(r=>(!key||r.key===key)&&(!accept||accept(r))&&
+    [r.anchor,r.plot,r.name,r.purpose,r.form,r.role].some(s=>s?.toLowerCase().includes(needle)))
+  main.replaceChildren()
+  const page=selected.slice(start,start+perPage)
+  const label=page.length?(start+1)+'–'+(start+page.length)+' / '+selected.length:'No rooms found'
+  el('#count').textContent=el('footer span').textContent=label
+  for(const b of document.querySelectorAll('.prev'))b.disabled=start===0
+  for(const b of document.querySelectorAll('.next'))b.disabled=start+perPage>=selected.length
+  let i=selected.slice(0,start).reduce((n,r)=>n+columns(r).length,0)
+  for(const room of page){
+    const article=make('article'),head=make('div'),roll=make('div')
+    article.id=room.anchor
+    const pin=make('a',room.anchor)
+    pin.className='pin';pin.href='#'+room.anchor
+    const type=make('span',[district[room.key],level[room.level],room.id!==room.plot?room.plot:room.form,
+      room.level==='G'?room.doors+(room.doors===1?' door':' doors'):''].filter(Boolean).join(' · '))
+    type.className='type'
+    const title=(room.name!==room.purpose&&room.plot!==room.id?room.name+' / ':'')+room.purpose
+    head.className='name';head.append(pin,make('h2',title),type)
+    const items=columns(room)
+    if(modes.native(room).some(item=>item&&!items.includes(item))){
+      const angles=make('button',room.now.length+' in-game views'+(room.front?' + street':''))
+      angles.onclick=()=>{el('#mode').value='native';draw();document.getElementById(room.anchor).scrollIntoView()}
+      head.append(angles)
+    }
+    roll.className='roll';roll.style.setProperty('--n',Math.max(2,Math.min(4,items.length)))
+    for(const item of items){
+      const fig=make('figure'),button=make('button'),index=i++
+      button.setAttribute('aria-label',room.anchor+' · '+item.label)
+      button.append(photo(item));button.onclick=()=>{enlarged=index;zoom(0)}
+      fig.append(button,make('figcaption',item.label));roll.append(fig)
+    }
+    article.append(head,roll);main.append(article)
+  }
+}
+function change(n){
+  history.replaceState(null,'',location.pathname)
+  start=n;draw();scrollTo(0,0)
+}
+function go(){
+  const at=rooms.findIndex(r=>r.anchor===location.hash.slice(1))
+  if(at>=0){
+    for(const e of document.querySelectorAll('#district,#scope,#search'))e.value=''
+    start=Math.floor(at/perPage)*perPage
+  }
+  draw()
+  if(at>=0)document.getElementById(rooms[at].anchor).scrollIntoView()
+}
+for(const e of document.querySelectorAll('#district,#scope,#search'))e.oninput=()=>change(0)
+el('#mode').oninput=()=>{
+  const below=el('body>nav').getBoundingClientRect().bottom+54
+  const row=Array.from(main.children).find(r=>r.getBoundingClientRect().bottom>below)
+  draw()
+  if(row&&scrollY>0)document.getElementById(row.id).scrollIntoView()
+}
+for(const b of document.querySelectorAll('.prev'))b.onclick=()=>change(start-perPage)
+for(const b of document.querySelectorAll('.next'))b.onclick=()=>change(start+perPage)
+el('#back').onclick=()=>zoom(-1);el('#forward').onclick=()=>zoom(1);el('#close').onclick=()=>dialog.close()
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')zoom(e.key==='ArrowLeft'?-1:1)}
+el('#totals').textContent=counts.plots+' addresses · '+counts.floors+' floors · '+counts.views+
+    ' interior screenshots'+(counts.fronts?' · '+counts.fronts+' street views':'')+(complete?'':' in the original build')+'. '+
+    counts.concepts+' floors with concepts · '+
+    counts.paintovers+' with paintovers. Select an image to enlarge it. Use the arrow keys to compare views.'
+for(const [key,text] of [['sheets','Contact sheets'],['trades','Trade overview'],['skyline','Kestrel skyline']]){
+  if(!links[key])continue
+  const a=make('a',text+' ↗')
+  a.href=links[key];a.target='_blank';a.rel='noopener';el('#links').append(a)
+}
+window.onhashchange=go
+go()
+</script>
+</html>

@@ -3,20 +3,23 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <zlib.h>
 using namespace dc;
 namespace {
 using P=Place;
 using A=Action;
 #define CHECK(x) do { if (!(x)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" " #x); } while(false)
-constexpr Kit night{Lumen,{Oracle,Reservoir,Hush,Glass,Torch},13};
-constexpr Kit flash{Lumen,{Prism,Flux,Surge,Echo,Torch},7};
-constexpr Kit ember{Vesper,{Prism,Reservoir,Hush,None,Torch},16};
+constexpr Kit night{Lumen,{Oracle,Reservoir,Hush,Glass,Torch},13,None,1};
+constexpr Kit flash{Lumen,{Prism,Flux,Surge,Echo,Torch},7,None,2};
+constexpr Kit ember{Vesper,{Prism,Reservoir,Hush,None,Torch},16,None,1};
 constexpr Kit kite{Kite,{None,None,None,None,Torch},3};
 constexpr Slot sling{P::Wear,Sling}, back{P::Wear,Back}, holster{P::Wear,Holster};
 constexpr Slot wearPack{P::Wear,Backpack}, store{P::Store}, automatic{P::Auto}, ground{P::Ground}, equip{P::Equip};
 Slot cell(int i) { return {P::Cell,readyCount+i}; }
 Slot copy(int n) { return {P::Store,Lumen,uint32_t(n)}; }
-bool same(const Kit &a,const Kit &b) { return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge && a.payload==b.payload; }
+bool same(const Kit &a,const Kit &b) {
+    return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge && a.payload==b.payload && a.mode==b.mode;
+}
 bool close(float a,float b) { return std::abs(a-b)<.0001f; }
 Kit stored(const Pockets &p,Item k,int n=0) { return p.kitAt(Pockets::storeKey(k,n)); }
 Kit packed(const Pockets &p,int n) { return p.kitAt(Pockets::cellKey(readyCount+n)); }
@@ -34,7 +37,7 @@ string save(const Profile &u) {
 }
 void reload(Profile &u) {
     const auto bytes=save(u);
-    CHECK(bytes.substr(0,4)=="DC15");
+    CHECK(bytes.substr(0,4)=="DC17");
     std::istringstream in(bytes,std::ios::binary);
     Profile v;
     CHECK(readProfile(in,v) && v.valid() && save(v)==bytes);
@@ -201,6 +204,14 @@ void field() {
         CHECK(packet.size<720 && rx.observe(packet,motion,replica,0));
         CHECK(rx.receive(tx.contents,replica,0) && rx.ready());
         CHECK(replica.carried[0].valid(replica.p[0].gear));
+        // Compression depends on which sockets are occupied. Compare the
+        // actual motion payload to ensure no kit trees travel with it.
+        if(packet.data[0]==uint8_t(Type::PackedMotion)) {
+            std::array<uint8_t,3072> raw;
+            uLongf size=raw.size();
+            CHECK(uncompress(raw.data(),&size,packet.data.data()+1,packet.size-1)==Z_OK);
+            return size_t(size);
+        }
         return packet.size;
     };
     auto motionBytes=sync();
@@ -298,6 +309,51 @@ void exchange() {
     CHECK(g.command(0,{A::Sell,Lumen,expected-u.cash,copy(0),{},0,0,None,1}) && u.cash==expected);
     CHECK(u.stored.empty() && !u.stash.slots() && u.valid() && buyer.valid());
 }
+void magazines() {
+    Game g;
+    auto &u=g.user[0];
+    Kit rifle{Lumen,{},12,Aurora,2};
+    constexpr Slot mag{P::Mount,mount(Sling,9)};
+    for (P source:{P::Store,P::Table}) {
+        reset(u);
+        CHECK(u.stash.add(Lumen) && (source==P::Store ? u.stash : u.table).add(QuickMag));
+        u.stored.setKit(Pockets::storeKey(Lumen),rifle);
+        Command c{A::Move,QuickMag,-1,{source,QuickMag},copy(0),0,0,Lumen};
+        auto before=save(u);
+        CHECK(g.transfer(0,c,true) && save(u)==before);
+        CHECK(g.command(0,c));
+        reload(u);
+        auto fitted=stored(u.stored,Lumen);
+        CHECK(fitted.has(QuickMag) && fitted.charge==10 && fitted.mode==2);
+        CHECK(u.stash[Aurora]==2 && !u.stash[LumenShard] && !u.table.slots());
+        CHECK(move(g,Lumen,copy(0),sling) && same(u.gear.arms[Sling],fitted));
+        CHECK(u.stash.add(WellMag) && move(g,WellMag,store,mag));
+        const auto &arm=u.gear.arms[Sling];
+        CHECK(arm.capacity()==18 && arm.charge==10 && arm.mode==2 && u.stash[QuickMag]==1);
+        CHECK(u.stash[Aurora]==2 && arm.ammo()==Aurora);
+    }
+    // Space for the detached magazine alone must not discard its extra rounds.
+    reset(u);
+    auto &arm=u.gear.arms[Sling];
+    arm=rifle;
+    arm.parts[9]=WellMag;
+    arm.charge=uint8_t(arm.capacity());
+    CHECK(u.stash.add(RailSlip,storeSize-footprint(WellMag).area()));
+    CHECK(!move(g,WellMag,mag,store) && arm.charge==18 && arm.has(WellMag));
+    CHECK(!u.stash[Aurora] && !u.stash[WellMag]);
+    CHECK(move(g,RailSlip,store,cell(0)));
+    CHECK(move(g,WellMag,mag,store) && arm.charge==12 && !arm.has(WellMag));
+    CHECK(u.stash[Aurora]==6 && u.stash[WellMag]==1);
+    // An explicit empty frame cannot refill from those returns on equip.
+    reset(u);
+    arm=rifle;
+    arm.charge=0;
+    CHECK(u.stash.add(Aurora,12));
+    CHECK(move(g,Lumen,sling,store));
+    reload(u);
+    CHECK(move(g,Lumen,copy(0),sling));
+    CHECK(!arm.charge && arm.mode==2 && arm.ammo()==Aurora && u.stash[Aurora]==12);
+}
 void badRecords() {
     Pockets data;
     Bag bag{};
@@ -316,10 +372,13 @@ void badRecords() {
     };
     for (size_t n=0;n<bytes.size();n++) reject(bytes,n);
     auto bad=bytes;
-    bad.back()=KiteWisp;
+    bad.back()=3; // Selector
     reject(bad,bad.size());
     bad=bytes;
-    bad[bad.size()-2]=255;
+    bad[bad.size()-2]=KiteWisp;
+    reject(bad,bad.size());
+    bad=bytes;
+    bad[bad.size()-3]=255; // Overfilled magazine
     reject(bad,bad.size());
     bad=bytes;
     bad[13]=Liner;
@@ -328,7 +387,7 @@ void badRecords() {
     bad[12]=Vesper;
     reject(bad,bad.size());
     bad=bytes;
-    std::copy_n(bytes.begin()+8,4,bad.begin()+20);
+    std::copy_n(bytes.begin()+8,4,bad.begin()+12+sizeof(Kit));
     reject(bad,bad.size());
     data.kits.emplace(Pockets::storeKey(Lumen,2),night);
     CHECK(!data.valid(bag));
@@ -378,7 +437,7 @@ void allBuilds() {
         CHECK(same(u.gear.arms[i],kit) && u.stash[ammoFor(f)]==24);
         ++count;
     }
-    CHECK(count==300);
+    CHECK(count==308);
     std::cout<<count<<" fitted builds survived storage, rotation, equipping and save/load\n";
 }
 }
@@ -389,6 +448,7 @@ int main() {
         limits();
         field();
         exchange();
+        magazines();
         badRecords();
         allBuilds();
     } catch (const std::exception &e) {

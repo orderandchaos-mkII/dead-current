@@ -31,11 +31,13 @@ The frames from the native film already have WebP copies. To refresh them, make 
 
 ## Field atlas
 
-Open [Kestrel](docs/atlas/index.html#map?district=K) or [Silt Marsh](docs/atlas/index.html#map?district=S). **Compare** reveals two treatments of the same geometry. The plan and aerial share a depth test and world coordinates, with an overview and sixteen detail tiles each. They show the first visible surfaces from above, including tree crowns and roof overhangs. The door overlay shows the compiled entrance positions. Sealed buildings have no arrows.
+Open [Kestrel](docs/atlas/index.html#map?district=K) or [Silt Marsh](docs/atlas/index.html#map?district=S). **Compare** reveals two treatments of the same geometry. The plan and aerial share a depth test and world coordinates, with an overview and sixteen detail tiles each. They show the first visible surfaces from above, including tree crowns and roof overhangs. The building overlay shows 747 doorways across 354 playable buildings. Each has at least two ways in.
 
-The public photo selection includes 12 player starts, 69 approaches, crossings and street angles, and 44 enemy encounters. **Enemy spawns** shows a real moving subject at each post. The ring marks its post, the green cone marks the camera and the pink dot marks the enemy at exposure. Pale dots show earlier positions every two seconds. **All starting positions** and **Activity** use 96 simulated raids per district. They describe this sample of the first two minutes. Spawns, patrols and loot can vary in play. **Nearby** uses camera distance. Direction arrows require a clear sightline.
+The public roll has 143 photographs. There are 12 player starts, 69 approaches, crossings and street angles, a paired visit to [Venn Television & Radio](docs/atlas/index.html#map?district=K&pin=K-031-front), and 60 encounters. Select **CRT showroom** to step inside Venn from the telegraph line. Searching for `K-031` also brings up the building and its entrances.
 
-The [local review](design/maps/field.html) uses the same UI with local-only access to interiors, previous versions, paintovers and prop close-ups. A clean checkout has the full public viewer. The additional photos require the local capture archive. Never publish it.
+**Enemy spawns** shows a moving subject at each of 12 militia posts, six nests, eight haunts and four rival entries per district. The ring marks the post, the green cone marks the camera and the pink dot marks the enemy at exposure. Pale dots show earlier positions every two seconds. **All starting positions** and **Activity** use 96 simulated raids per district. They describe this sample of the first two minutes. Spawns, patrols and loot can vary in play. **Nearby** uses camera distance. Direction arrows require a clear sightline.
+
+The [local review](design/maps/field.html) uses the same UI with 1,804 viewpoints, previous versions, paintovers and prop close-ups. The [interior survey](tools/interiors/README.md) covers every playable floor and street chamber. A clean checkout has the full public viewer. The additional photos require the local capture archive. Never publish it.
 
 To check a release from the checkout, run `python3 tools/site/package.py --check`. For changes to playable geometry, rebuild both clients first, then regenerate the atlas and verify the native packs.
 
@@ -47,11 +49,12 @@ node tools/site/plates.cjs
 cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON
 cmake --build build/streets --target district-watch district-survey -j 8
 node tools/site/watch.cjs
+mkdir -p captures/local/streets/after captures/local/streets/moving
 build/streets/district-survey build/streets/assets/ captures/local/streets/after/ --survey angles
 build/streets/district-survey build/streets/assets/ captures/local/streets/moving/ --survey occupied
 ```
 
-The plate exporter needs libwebp and pkg-config. The survey needs libpng and a working GL display. Keep the previous camera data and captures alongside the new ones for local comparisons. Review the new occupied takes and update the selections in `tools/site/occupied.cjs` before exporting.
+The plate exporter needs libwebp and pkg-config. The survey needs libpng and a working GL display. Set `DC_ATLAS_BUILD` to use a single trial build for plate geometry and native observations. By default the exporter reads `build/districts` and the patrol scripts use `build/streets`. Keep the previous camera data and captures alongside the new ones for local comparisons. Review the new occupied takes and update the selections in `tools/site/occupied.cjs` before exporting.
 
 ```sh
 node design/maps/encode.cjs
@@ -60,7 +63,10 @@ node tools/site/atlas.cjs
 node tools/site/plates-media.cjs
 node tools/site/review-board.cjs
 node tools/site/atlas-card.cjs
+node tools/site/occupied.cjs --check
+node tools/site/atlas.cjs --check
 node tools/site/plates.cjs --check --native
+node tools/site/check-atlas.cjs
 python3 tools/site/package.py
 ```
 
@@ -70,7 +76,7 @@ The link card uses the site's Playwright installation. Rebuild the films with `p
 
 The regular CMake targets use SDL3, native GL, ENet and Opus. The optional browser target reads the simulation and frontend source lists from CMake. Clang compiles the game for wasm32 and [wasm-ld](https://lld.llvm.org/WebAssembly.html) links it with a small Rust allocator and compression adapter. This target needs libc++ headers, SDL3 development headers, clang++ with WebAssembly support, Rust with the wasm32-unknown-unknown target, Cargo, Python 3.10+, pkg-config, FreeType and zlib. Set `LIBCXX_HEADERS` and `WASM_LD` for nonstandard installs. A clean Cargo cache requires a network connection to obtain the locked dependencies.
 
-The JS host translates input, saves two files in namespaced browser storage, and adapts renderer calls to WebGL 2. It loads about 60 MB after the start click. Unsupported storage leaves an in-memory session. The renderer caps its drawable at 1920 × 1080 and preserves the native aspect range with letterboxing. [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), viewport, fullscreen and pixel ratio changes update the drawing buffer. Mouse coordinates use the visible canvas rectangle. Enter a raid and click the view to enable [pointer lock](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API). Arrow keys give a fallback. The mixer produces 48 kHz stereo for short [Web Audio buffers](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode).
+The JS host translates input, saves two files in namespaced browser storage, and adapts renderer calls to WebGL 2. It loads about 174 MB after the start click. Unsupported storage leaves an in-memory session. The renderer caps its drawable at 1920 × 1080 and preserves the native aspect range with letterboxing. [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), viewport, fullscreen and pixel ratio changes update the drawing buffer. Mouse coordinates use the visible canvas rectangle. Enter a raid and click the view to enable [pointer lock](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API). Arrow keys give a fallback. The mixer produces 48 kHz stereo for short [Web Audio buffers](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode).
 
 This preview contains no voice capture, network client, matchmaking or account login. The server and native multiplayer are built and tested independently. The preview starts with Eco rendering and reuses the native sound bank. Software WebGL test results say nothing about minimum frame rate on an older Linux laptop.
 

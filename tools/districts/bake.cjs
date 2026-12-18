@@ -18,7 +18,7 @@ const quote=s=>JSON.stringify(s.replace(/’/g,"'").replace(/–/g,'-'))
 const world=(f,u,v)=>{const [x,,z]=f.pt(u,0,v);return convert(x,z)}
 function layout(key){
   const {b,d,g,pins,bounds,point}=compact(key)
-  const rows=Object.fromEntries(('blocks trunks bushes cover aisles rooms doors spawns approaches homes nests rivals visits exits lamps sites pathSegments crossings crossingWidths crossingPosts cameras links prizes').split(' ').map(k=>[k,[]]))
+  const rows=Object.fromEntries(('blocks trunks bushes cover aisles rooms doors spawns approaches homes nests rivals visits watches exits lamps sites pathSegments crossings crossingWidths crossingPosts cameras links prizes').split(' ').map(k=>[k,[]]))
   rows.sites.length=32
   const ctx={g,b,d,program:plan(key),pins,bounds,point,cars:[],installations:[],mesh:mesh(),rows,key,world,quote}
   function block(x,z,w,h,t,y=0,sheet=0){
@@ -99,6 +99,32 @@ function layout(key){
   land(ctx)
   rows.routes=ctx.corridors.map(l=>[convert(l.a.x,l.a.y),convert(l.b.x,l.b.y)])
   buildings(ctx)
+  // Export walkable work positions as well as both sides of each sill.
+  // Group by the actual footprint so the route audit can detect escapes
+  // that would require leaving the building and coming in another door.
+  // Locate the audio source just in front of the live middle rack, in
+  // native world coordinates. It must follow the shop if its plot moves.
+  rows.receivers=[]
+  for(const plot of ctx.plots)if(plot.crts){
+    const live=plot.crts.filter(([id,,,,,,,,on])=>id>=27&&id<38&&on)
+    assert.ok(live.length>=3,'Venn needs a bank of working sets')
+    const [,x,y,z,nx,nz]=live[Math.floor(live.length/2)]
+    rows.receivers.push([[x+.32*nx,z+.32*nz],[nx,nz],y])
+  }
+  let first=0
+  rows.workplaces=[]
+  rows.interiors=ctx.plots.map(h=>{
+    const count=h.doors.length,work=h.work||[],angle=h.angle*Math.PI/180
+    assert.ok(count>=2,h.id+' needs two exits')
+    assert.ok(h.ceiling>2.9,h.id+' needs a ceiling above the door lintel')
+    assert.ok(!h.cells||h.cells.length===work.length,h.id+' missing work position')
+    const row=[first,count,rows.workplaces.length,work.length,convert(h.x,h.z),
+      h.w*.5,h.d*.5,Math.sin(angle),Math.cos(angle),h.ceiling]
+    first+=count
+    rows.workplaces.push(...work)
+    return row
+  })
+  assert.equal(first,rows.thresholds.length)
   streets(ctx)
   require('./rim.cjs').rim(ctx)
   rows.perimeter=ctx.boundary.map(([,x,z,u,v])=>[convert(x,z),convert(u,v)])
@@ -114,7 +140,12 @@ function layout(key){
   require('./lines.cjs').circuit(ctx)
   require('./gutter.cjs').gutter(ctx)
   require('./waterfront.cjs').waterfront(ctx)
+  require('./skyline.cjs').skyline(ctx)
+  require('./transmission.cjs').transmission(ctx)
+  require('./telegraph.cjs').telegraph(ctx)
   require('./growth.cjs').growth(ctx)
+  require('./urban-growth.cjs').urban(ctx)
+  rows.sources=require('./acoustics.cjs').acoustics(ctx).map(([x,y,z,kind,seed])=>[convert(x,z),y,kind,seed])
   require('./switchboard.cjs').complete(ctx)
   boots(ctx)
   // The drawing uses a circular pack. The native player carries a square
@@ -127,7 +158,7 @@ function layout(key){
     assert.ok((i-u)*(x-u)+(j-v)*(z-v)>.08,'Wrong side of counter')
     row[0]=i;row[1]=j
   }
-  for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:6,visits:8,rivals:4,homes:16}))
+  for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:6,visits:8,rivals:4,homes:16,watches:8}))
     assert.equal(rows[k].filter(Boolean).length,n,k)
   assert.ok(rows.sites.length<=127)
   for(let i=0;i<rows.sites.length;i++)assert.ok(rows.sites[i],'Missing site '+i)
@@ -148,13 +179,13 @@ function exportLayout(ctx,filename){
   const ids=plots.map(r=>r.id)
   assert.equal(ids.length,new Set(ids).size)
   assert.deepEqual(ids.sort(),ctx.b.plan.houses.map(h=>h.id).sort())
-  const {spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,crossings,phones,breakers,lifts,views}=rows
+  const {spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,watches,crossings,phones,breakers,lifts,views}=rows
   const groups=mesh.groups
   const sha256=require('node:crypto').createHash('sha256').update(fs.readFileSync(filename)).digest('hex')
   // The private geometry index sits beside layout.cpp. Only public positions
   // and access classes are distilled from it for the site.
   fs.writeFileSync(path.join(path.dirname(filename),key+'.json'),JSON.stringify({
-    key,sha256,bounds,plots,groups,spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,crossings,phones,breakers,lifts,views
+    key,sha256,bounds,plots,groups,spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,watches,crossings,phones,breakers,lifts,views
   },(k,v)=>typeof v==='number'?round(v):v)+'\n')
   const lines=['static Layout make'+ctx.key+'(){','    Layout m;']
   for(const [k,values] of Object.entries(ctx.rows)){

@@ -1,6 +1,8 @@
 #pragma once
 #include "game.hpp"
 #include "vec3.hpp"
+#include "brass.hpp"
+#include "gait.hpp"
 #include "breach.hpp"
 #include "catalogue.hpp"
 #include "motion.hpp"
@@ -22,11 +24,25 @@ constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .1
     gold{1, .47f, .13f}, blue{.15f, .95f, 1}, mint{.42f, .97f, .75f}, pink{1, .1f, .23f},
     white{.9f, .93f, .89f}, gray{.61f, .72f, .73f}, orange{1, .34f, .53f};
 struct View {
-    float time = 0, yaw = 0, pitch = 0, bob = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
+    Gait gait{};
+    float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = 1, ink = 1;
     bool optic = true, menu = true, lightning = true, film = true;
     // Local presentation. The host has already settled this raid.
     float descent=-1, gripAtDeath=0;
+    void clearMouth() { descent=-1; gripAtDeath=0; }
+    bool finalBite(const Game &g,int id) const {
+        return descent>=0 && descent<Haunting::swallow && g.a[id].hp<=0 &&
+               g.reports[id].outcome==End::Consumed;
+    }
+    bool liveBite(const Game &g,int id) const {
+        const auto &h=g.haunt;
+        if(menu || g.a[id].hp<=0 || !h.holds(id) || !h.validLeap(g.time))return false;
+        const int age=h.heldTicks(g.time);
+        // Never attach a previous occupant's bite to a newly deployed player.
+        return age>=0 && age<Haunting::spit+Haunting::flight &&
+               g.time-age>=g.reports[id].started;
+    }
     // Budget mode uses a 768-wide buffer. Shorten the range for a
     // small silhouette, but keep the detailed ribs under magnification.
     float visitorDetail(Visitor kind,int bufferHeight,float focal) const {
@@ -105,13 +121,17 @@ struct Renderer {
     struct CoverCell {unsigned begin=0,count=0;};
     vector<CoverCell> cover;
     vector<CoverTriangle> coverData;
+    // A strip holds only the opaque triangles needed for close-range tests.
+    using SurfaceStrips = vector<vector<CoverTriangle>>;
+    void collectCover(SurfaceStrips &,const vector<uint8_t> &,size_t first,size_t total) const;
+    void indexCover(const SurfaceStrips &,int area);
     void buildCover(const vector<uint8_t> &vertices,int area=-1);
     struct Seam { int site; BreachSurface floor; };
     vector<Seam> ruptures;
     BreachSurface waterCut,unplaced;
     const BreachSurface &breachSurface(Vec origin,WorldState bits,int site=-1);
     void blockOccluded();
-    void readLids(int area,const vector<uint8_t> &vertices);
+    void readLids(int area,const vector<uint8_t> &vertices,size_t first=0,size_t total=0);
     Anatomy anatomy;
     FindArt finds;
     GLuint findMap=0;
@@ -120,6 +140,12 @@ struct Renderer {
     Impacts marks;
     struct Flinch { Vec kick{}; float elapsed=1; };
     array<Flinch,actors> flinches{};
+    array<WeaponCue,actors> handling{};
+    array<SpentCase,40> casings{};
+    void weaponEffects(const Game &g,float dt,int id);
+    void drawCases(Vec eye);
+    void fieldDevice(struct HumanPose &pose,const WeaponCue &cue,bool laser=false);
+    void drawLasers(const Game &g,int id,const View &v,V3 eye,float focal);
     struct Wake { Vec at{}; float elapsed=1, volume=0; bool flood=false; };
     array<Wake,8> wakes{};
     void waterSteps(WorldState bits);
@@ -148,12 +174,14 @@ struct Renderer {
     GLuint film = 0;
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1;
     GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
-    GLuint lodgeMap = 0, basinMap = 0;
+    GLuint lodgeMap = 0, basinMap = 0, mistMap = 0;
+    vector<Vertex> veils;
     GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
+    GLint tubeLevels = -1, cableArc = -1;
     struct SlickMask {
         Vec end;
         WorldState bits;
@@ -172,7 +200,7 @@ struct Renderer {
     vector<Vertex> data;
     array<V3, 850> rain;
     struct {
-        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive;
+        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
     } u{};
     void init(const string &dir);
     void devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h, int selected = -1);
@@ -195,7 +223,8 @@ struct Renderer {
     void organ(V3 c, V3 scale, Color color, float mat, int density);
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q,bool inside=false);
-    void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1);
+    void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1,
+               const WeaponCue *weapon=nullptr);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
     void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal);
     void device(const Player &p, const View &v,const Swing &swing);

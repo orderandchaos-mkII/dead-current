@@ -277,7 +277,7 @@ Hesh has a strip of film from the first inquiry. A huge dark shape crosses the s
 
 The opening and the end of the first arc are the same telephone call. A tear joins **a place and an interval**. The North Relay line joins the eight minutes before the first flood to intervals in the city that survived it. An object can cross in either direction. The records on one bank can get ahead of the events on the other. The biggest tears carry enough water to change a coastline. The smallest can barely carry a voice.
 
-For a runner, eight minutes is the time between the sirens that mark a crossing. Runners on both sides still use the interval from the first warning. A return through the Rip may change who reaches the landing. Nobody has proved that the place you leave changes along with you. Rue knows the boy died. She has no way of knowing whether she saved herself or simply came back to a street where he was the one in the loading bay.
+For a runner, twenty minutes pass between the sirens that mark a crossing. In every recording recovered from the other bank, the warning still lasts eight minutes. A return through the Rip may change who reaches the landing. Nobody has proved that the place you leave changes along with you. Rue knows the boy died. She has no way of knowing whether she saved herself or simply came back to a street where he was the one in the loading bay.
 
 | Evidence | First reading | What it costs |
 | --- | --- | --- |

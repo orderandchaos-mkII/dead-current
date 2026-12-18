@@ -21,7 +21,7 @@ import catalog as cat
 CLI=ROOT/'tools/render-icons.py'
 LIBRARY=ROOT/'art/models/Dead Current - Stash.blend'
 PLATES=cat.ART/'plates'
-TORCH=['Torch','Kite.Torch','Lumen.Torch','Vesper.Torch']
+TORCH=['Torch',*[frame+'.Torch' for frame in sorted(cat.FRAMES)]]
 
 def command(*args,ok=True,env=None):
     p=subprocess.run([sys.executable,'-B',CLI,*args],capture_output=True,text=True,env=env)
@@ -86,20 +86,29 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1],compress=True)
     preview=temp/'preview'
     command('--cache',preview,'--no-pack','--items','Patch','Torch')
     assert set(snapshot(preview))=={cat.filename(k) for k in TORCH+['Patch']}
-    print('Verified one edited source, four rerenders, 78 untouched plates, restoration and isolated previews')
+    print(f'Verified one edited source, {len(delta)} rerenders, {len(before)-len(delta)} untouched plates, restoration and isolated previews')
 
 def check(temp,args):
-    assert LIBRARY.is_file() and len(cat.ITEMS)==71 and len(cat.job_keys())==92
+    assert LIBRARY.is_file() and len(cat.ITEMS)==107 and len(cat.job_keys())==303
     catalogue(args.exporter,temp)
     assert 'Groups' in command('--list')
     assert plan('--all')==cat.job_keys()
     assert not plan('--changed')
     assert plan('--items','tOrCh')==plan('--items','27')==TORCH
     assert plan('--items','glow stick,Patch','2')==['Patch','Glowstick']
-    assert plan('--items','Glass')==['Glass','Lumen.Oracle.Glass','Lumen.Prism.Glass','Vesper.Prism.Glass']
-    assert len(plan('--items','Torch','Lumen'))==15
-    assert len(plan('--group','medical','ammo'))==12
-    assert len(plan('--group','weapons,mods'))==35
+    assert plan('--items','Glass')==['Glass','Breaker.Prism.Glass','Keel.Oracle.Glass','Keel.Prism.Glass',
+                                    'Lumen.Oracle.Glass','Lumen.Prism.Glass','Shrike.Prism.Glass',
+                                    'Toll.Prism.Glass','Vesper.Prism.Glass']
+    assert plan('--items','Choke')==['Choke','Breaker.Choke','Breaker.Choke.Lance','Toll.Choke','Toll.Choke.Lance']
+    assert len(plan('--items','Lance'))==27
+    assert len(plan('--items','Torch','Lumen'))==41
+    assert plan('--items','Pull tab')==['QuickMag','Keel.QuickMag','Kite.QuickMag','Lumen.QuickMag',
+                                       'Morrow.QuickMag','Shrike.QuickMag','Vesper.QuickMag']
+    assert plan('--items','104')==['WellMag','Keel.WellMag','Lumen.WellMag']
+    assert plan('--items','Spine')==['SpineMag','Shrike.SpineMag','Vesper.SpineMag']
+    assert plan('--items','Heel')==['HeelMag','Kite.HeelMag','Morrow.HeelMag']
+    assert len(plan('--group','medical','ammo'))==22
+    assert len(plan('--group','weapons,mods'))==236
     assert plan('--group','paper')==list(cat.ITEMS)[61:69]
     assert plan('--group','packs')==['Satchel','Courier','Survey','Hauler','Webbing']
     assert 'Unknown inventory item' in command('--dry-run','--items','missing',ok=False)

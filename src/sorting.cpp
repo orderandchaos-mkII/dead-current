@@ -42,9 +42,13 @@ struct Stock {
         }
         auto kit=record->kitAt(key);
         if (kit.frame==None) kit.frame=receiver;
-        if (kit.parts[socket]!=None) return false;
+        if (kit.parts[socket]!=None || kit.frame!=receiver || !frameAccepts(receiver,mod)) return false;
         kit.parts[socket]=mod;
-        if (kit.frame!=receiver || !kit.valid()) return false;
+        if(kit.charge>kit.capacity()) {
+            if(!bag.add(kit.ammo(),kit.charge-kit.capacity()))return false;
+            kit.charge=uint8_t(kit.capacity());
+        }
+        if (!kit.valid()) return false;
         record->setKit(key,kit);
         return true;
     }

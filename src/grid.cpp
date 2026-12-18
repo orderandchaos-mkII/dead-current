@@ -84,7 +84,7 @@ struct Layout {
     std::array<uint8_t, storeRows> rows{};
     std::array<bool, storeSize> placed{};
     std::array<int, Count> base{}, left{};
-    int cursor = 0;
+    int cursor = 0, largest = 0;
 
     bool begin(const Bag &source) {
         int area = 0, offset = 0;
@@ -93,7 +93,9 @@ struct Layout {
             left[k] = source[k];
             if (isStackable(k)) area += (source[k] + maxStack(k) - 1) / maxStack(k);
             else {
-                area += source[k] * footprint(Item(k)).area();
+                const int cells = footprint(Item(k)).area();
+                area += source[k] * cells;
+                if (source[k]) largest = std::max(largest, cells);
                 base[k] = offset;
                 offset += source[k];
             }
@@ -160,7 +162,7 @@ struct Layout {
         return true;
     }
     bool packGear() {
-        for (int area : {9, 8, 6, 4, 2, 1})
+        for (int area = largest; area > 0; --area)
             for (int i = 0; i < Count; ++i) {
                 Item k = Item(i);
                 if (isStackable(k) || !left[k] || footprint(k).area() != area) continue;

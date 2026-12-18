@@ -20,7 +20,9 @@ int main(int argc,char** argv) {
                 if(v.hp<=0)continue;
                 const auto &b=g.bots[id];
                 int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:1;
-                int form=type==0?int(v.look>>4):type==1?int(hollow(v)):
+                // Ignore transient poses such as listeningWalk. Match the costume bits
+                // used by the native figure renderer, including street patrols.
+                int form=type==0?int((v.look>>4)&3):type==1?int(hollow(v)):
                          type==2?int(v.visitor()):id-firstScav;
                 std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
                             int(b.post),500-v.pos.z,275+v.pos.x);

@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cstdio>
 #include <memory>
+#include <new>
 
 int errno=0;
 extern "C" {
@@ -17,6 +18,9 @@ void free(void *p) { dc_free(p); }
 [[noreturn]] void abort() { dc::webFatal("Game runtime stopped"); }
 // Global lifetimes coincide with the instance. The browser releases the heap.
 int __cxa_atexit(void (*)(void *), void *, void *) { return 0; }
+// This instance has just one thread. Its navigation scratch storage lives
+// until the instance is released, like the other static containers.
+int __cxa_thread_atexit(void (*)(void *), void *, void *) { return 0; }
 int abs(int n) { return n<0 ? -n : n; }
 int isspace(int c) { return c==' ' || (c>=9 && c<=13); }
 int isdigit(int c) { return c>='0' && c<='9'; }
@@ -48,6 +52,9 @@ void *operator new(size_t n) {
     dc::webFatal("Out of memory");
 }
 void *operator new[](size_t n) { return ::operator new(n); }
+void *operator new(size_t n, const std::nothrow_t &) noexcept {
+    return dc_alloc(std::max(n, size_t(1)));
+}
 void operator delete(void *p) noexcept { dc_free(p); }
 void operator delete[](void *p) noexcept { dc_free(p); }
 void operator delete(void *p,size_t) noexcept { dc_free(p); }

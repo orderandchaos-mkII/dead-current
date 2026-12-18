@@ -1,8 +1,107 @@
-#include "game.hpp"
+#include "navigation.hpp"
 
 namespace dc {
 namespace {
 constexpr float hazeRadius=4.5f;
+// Keep the network endpoint in the same playable strip as the shot.
+// Solids, gates and terrain are still tested during flight, every tick.
+Vec withinEdge(Vec from,Vec delta) {
+    if (inDistrict(from+delta)) return from+delta;
+    float lo=0,hi=1;
+    for (int i=0;i<10;i++) {
+        const float t=(lo+hi)*.5f;
+        if (inDistrict(from+delta*t)) lo=t;
+        else hi=t;
+    }
+    return from+delta*lo;
+}
+Vec aimAt(Hollow kind,Vec origin,const SightTrack &track,Vec mark,Vec &fork) {
+    fork={};
+    Vec velocity=track.pace;
+    const Vec gap=mark-origin;
+    const float d=std::max(.01f,gap.len());
+    const Vec line=gap*(1.f/d);
+    const Vec across=velocity-line*(line.x*velocity.x+line.z*velocity.z);
+    // The Rasp throws its weight into a crossing. The eye tracks the
+    // whole stride. Bile lands a little short of the victim's escape.
+    if (kind==Rasp) velocity=across;
+    if (kind==Canker) velocity=velocity*.81f;
+    // Against a sustained crossing Venin opens two fangs, leaving a
+    // lane between them. One fang leads, the other mirrors the lead.
+    const bool split=kind==Venin && d>4.f && across.len()>1.25f;
+    if (kind==Venin && !split) velocity=velocity-across;
+    const float speed=kind==Rasp ? rushStep/tick : boltSpeed[kind];
+    Vec lead{};
+    for (int i=0;i<3;i++) {
+        const float travel=std::max(0.f,(gap+lead).len()-(kind==Rasp?1.1f:0.f));
+        lead=velocity*(tellTicks[kind]*tick+travel/speed);
+    }
+    // Don't lead through a doorway into the next street or aim so
+    // far to one side that the wind-up no longer points at the threat.
+    lead=lead*std::min(1.f,.72f*d/std::max(.01f,lead.len()));
+    if (split) {
+        const Vec forward=line*(line.x*lead.x+line.z*lead.z);
+        fork=lead-forward;
+        lead=forward;
+    }
+    return withinEdge(mark,lead);
+}
+// Space the beginnings of local tells, not the hits. During the gap
+// other hunters can still pursue. A different quarry needs no token.
+bool overlappingTell(const Game &g,int id,int who) {
+    for (int j=clients;j<firstVisitor;j++) {
+        const auto &other=g.a[j];
+        if (id==j || other.hp<=0 || other.faction!=2) continue;
+        const auto &b=g.bots[j];
+        if (b.warnedWho==who && g.time-b.warned<tellSpacing && dist(g.a[id].pos,other.pos)<38)
+            return true;
+    }
+    return false;
+}
+// Between spits, look for a short, visible lane around the target.
+// Test each side only once per shot. If both are bad, resume the chase.
+// The memory here is the last observed goal, never a through-wall fix.
+bool circle(Game &g,int id,float distance) {
+    auto &v=g.a[id];
+    auto &b=g.bots[id];
+    const int since=g.time-b.spent;
+    if (since<24 || since>86 || distance<.25f || distance>attackReach[hollow(v)]*.84f ||
+        b.target!=b.warnedWho) return false;
+    const Vec line=(b.goal-v.pos)*(1.f/distance);
+    if (since==24) {
+        const Vec side{-line.z,line.x};
+        const float cross=hollow(v)==Halo ? 3.8f : hollow(v)==Venin ? 2.9f : 1.7f;
+        const float forward=clamp(distance-6,-1.6f,2.f);
+        float score=-1;
+        const float preferred=(id+b.shots)%2?1.f:-1.f;
+        for (float sign:{preferred,-preferred}) {
+            const Vec pos=v.pos+side*(sign*cross)+line*forward;
+            if (!nav::walkable(v.pos,pos,g.bits,.4f) || !clear(pos,b.goal,g.bits) ||
+                g.smoke(pos,b.goal)) continue;
+            float room=6;
+            for (int j=clients;j<firstScav;j++) if (j!=id && g.a[j].hp>0 && g.a[j].faction==2)
+                room=std::min(room,dist(pos,g.a[j].pos));
+            if (room>score && room>1.2f) {
+                score=room;
+                b.orbit=pos;
+                b.circling=true;
+            }
+        }
+    }
+    if (!b.circling) return false;
+    const Vec next=b.orbit-v.pos;
+    const float remaining=next.len();
+    if (remaining<.12f || remaining>4.6f || !nav::walkable(v.pos,b.orbit,g.bits,.38f)) {
+        b.circling=false;
+        return false;
+    }
+    const Vec prior=v.pos;
+    const float turn=std::remainder(std::atan2(line.x,-line.z)-v.yaw,2*pi);
+    v.yaw+=clamp(turn,-7.f*tick,7.f*tick);
+    g.walkNpc(id,next*(std::min(remaining,gaitTable[hollow(v)].listen*tick)/remaining));
+    v.speed=dist(v.pos,prior)/tick;
+    return true;
+}
 float span(Vec a,Vec b,Vec centre,float radius) {
     Vec line=b-a, off=centre-a;
     float length=line.len();
@@ -76,12 +175,30 @@ bool Game::fieldItem(int id,Item item) {
 void Game::releaseBolt(int id) {
     auto &v=a[id];
     auto &b=bots[id];
-    auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
-    if (slot==bolts.end()) return;
-    auto kind=hollow(v);
-    float speed=boltSpeed[kind];
-    int duration=clamp(int(std::ceil(dist(v.pos,b.aim)*60.f/speed)),9,150);
-    *slot={v.pos,b.aim,elevation(v.pos,bits)+1.48f,b.aimHeight,time,time+duration,0,int8_t(id),kind};
+    const Hollow kind=hollow(v);
+    const float y=elevation(v.pos,bits)+1.48f;
+    auto launch=[&](Vec point) {
+        auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
+        if (slot==bolts.end()) return;
+        Vec end=point;
+        float h=b.aimHeight;
+        // Pass through the aim point, preserving its height on slopes.
+        // Only a lob should burst at the mark.
+        const Vec gap=point-v.pos;
+        const float d=gap.len();
+        if (kind!=Canker && d>.05f) {
+            const float follow=kind==Venin?7.f:9.f;
+            end=withinEdge(v.pos,gap*(1+std::min(1.5f,follow/d)));
+            const float t=d/std::max(d,dist(end,v.pos));
+            h=y+(b.aimHeight-y-Bolt::arc(kind,t))/t;
+        }
+        const int duration=clamp(int(std::ceil(dist(v.pos,end)/(tick*boltSpeed[kind]))),9,150);
+        *slot={v.pos,end,y,h,time,time+duration,0,int8_t(id),kind};
+    };
+    if (kind==Venin && b.fork.len()>.01f) {
+        launch(withinEdge(b.aim,b.fork));
+        launch(withinEdge(b.aim,b.fork*-1.f));
+    } else launch(b.aim);
 }
 bool Game::hunt(int id) {
     auto &v=a[id];
@@ -89,9 +206,16 @@ bool Game::hunt(int id) {
     auto kind=hollow(v);
     if (b.rushing>time) {
         v.look|=1;
-        Vec prior=v.pos;
-        move(v.pos,front(v.yaw)*rushStep,bits);
-        v.speed=dist(prior,v.pos)/tick;
+        const Vec next=v.pos+front(v.yaw)*rushStep;
+        if (blocked(next,bits)) {
+            emit(Sound::HollowHit,id,v.pos,.75f);
+            b.rushing=0;
+            b.cd=1.65f;
+            v.speed=0;
+            return true;
+        }
+        v.pos=next;
+        v.speed=rushStep/tick;
         for (int n=0;n<actors;n++) {
             const auto &q=a[n];
             if (q.hp<=0 || q.faction==v.faction || dist(q.pos,v.pos)>1.36f ||
@@ -102,11 +226,15 @@ bool Game::hunt(int id) {
             v.speed=0;
             return true;
         }
-        if (v.speed<1.7f) {
-            emit(Sound::HollowHit,id,v.pos,.75f);
-            b.rushing=0;
-            b.cd=1.65f;
-        }
+        return true;
+    }
+    if (b.rushing) {
+        b.rushing=0;
+        v.speed=0;
+        return true;
+    }
+    if (kind==Rasp && time-b.land<15) {
+        v.speed=0;
         return true;
     }
     if (b.release) {
@@ -121,9 +249,14 @@ bool Game::hunt(int id) {
             b.spent=time;
             v.look&=~4;
             if (kind==Rasp) {
-                b.rushing=time+clamp(int(dist(v.pos,b.aim)/rushStep)+6,12,47);
+                // Commit through the lane. A miss leaves the Rasp facing
+                // away, with a planted landing before it can turn again.
+                b.rushing=time+1+int(std::ceil((dist(v.pos,b.aim)+4.5f)/rushStep));
                 v.look|=1;
-            } else releaseBolt(id);
+            } else {
+                b.circling=false;
+                releaseBolt(id);
+            }
             creatureCue(id,12,.93f);
         }
         return true;
@@ -134,6 +267,7 @@ bool Game::hunt(int id) {
     float distance=dist(v.pos,b.goal);
     if (distance>attackReach[kind]) return false;
     if (b.cd>0) {
+        if (kind!=Rasp && circle(*this,id,distance)) return true;
         if (distance>(kind==Rasp?1.45f:7.f)) return false;
         v.speed=0;
         Vec to=b.goal-v.pos;
@@ -141,9 +275,12 @@ bool Game::hunt(int id) {
             v.yaw+=clamp(std::remainder(std::atan2(to.x,-to.z)-v.yaw,2*pi),-7.f*tick,7.f*tick);
         return true;
     }
-    if (!sight(id,b.target)) return false;
+    if (!sight(id,b.target) || overlappingTell(*this,id,b.target)) return false;
     v.speed=0;
-    Vec delta=b.goal-v.pos;
+    const BodyPoint mark=bodyPoint(enemy,Zone::Chest,time);
+    Vec fork;
+    const Vec aimPoint=aimAt(kind,v.pos,b.track,kind==Rasp || kind==Canker ? enemy.view() : mark.pos,fork);
+    Vec delta=aimPoint-v.pos;
     const float turn=std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi);
     v.yaw+=clamp(turn,-9.4f*tick,9.4f*tick);
     if (std::abs(turn)>9.4f*tick) return true;
@@ -155,9 +292,11 @@ bool Game::hunt(int id) {
         b.cd=.95f;
         return true;
     }
-    BodyPoint mark=bodyPoint(enemy,Zone::Chest,time);
-    b.aim=kind==Rasp || kind==Canker ? enemy.view() : mark.pos;
-    b.aimHeight=elevation(enemy.pos,bits)+(kind==Canker?.07f:mark.y);
+    b.aim=aimPoint;
+    b.fork=fork;
+    b.warned=time;
+    b.warnedWho=b.target;
+    b.aimHeight=elevation(b.aim,bits)+(kind==Canker?.07f:mark.y);
     b.release=time+tellTicks[kind];
     v.look|=4;
     emit(Sound(int(Sound::RushTell)+kind),id,v.pos,1.29f);
@@ -185,8 +324,8 @@ void Game::perform(int id,const Actor &prior) {
 
     // Use only the last observation. The eyes don't track an unseen
     // player through a wall, or transfer to a spectator's camera.
-    const Vec delta=b.goal-v.pos;
-    const bool look=searching || sighted;
+    const Vec delta=(charging || pouncing?b.aim:b.goal)-v.pos;
+    const bool look=charging || sighted || searching;
     const float side=look && delta.len()>.08f ?
         std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi) : 0;
     const float pitch=sighted ?
@@ -205,9 +344,9 @@ void Game::perform(int id,const Actor &prior) {
     if (pouncing) {
         // Spring off the hind pair. Short lunges stay low. Collision
         // still uses the real swept movement in hunt() on every tick.
-        const int flight=clamp(b.rushing-b.spent-13,9,32);
+        const int flight=std::max(1,b.rushing-b.spent-1);
         const float u=clamp(float(time-b.spent)/flight,0.f,1.f);
-        v.jump=(flight*.017f)*4*u*(1-u);
+        v.jump=std::min(.64f,flight*.017f)*4*u*(1-u);
         v.animate(Gesture::Strike,u);
     } else {
         v.jump=std::max(0.f,prior.jump-.116f);
@@ -221,7 +360,13 @@ void Game::perform(int id,const Actor &prior) {
         creatureCue(id,16,.94f);
     }
     if (!bound && !(pouncing && v.jump>0)) {
-        if (charging) v.animate(Gesture::Coil,1.f-float(b.release-time)/tellTicks[form]);
+        if (charging) {
+            if (form==Venin && b.fork.len()>.01f) {
+                v.look|=1;
+                if (time==b.release-17) creatureCue(id,8,.9f);
+            }
+            v.animate(Gesture::Coil,1.f-float(b.release-time)/tellTicks[form]);
+        }
         else if (time-b.land<15) v.animate(Gesture::Land,(time-b.land)/15.f);
         else if (form!=Rasp && time-b.spent<24) v.animate(Gesture::Strike,(time-b.spent)/24.f);
         else if (b.door>=0) {
@@ -266,9 +411,20 @@ void Game::hazards() {
         if (!shot.live(time)) continue;
         if (shot.impact) {
             if (shot.kind==Canker && (time-shot.impact)%15==0) {
-                for (int i=0;i<clients;i++)
-                    if (a[i].hp>0 && dist(a[i].pos,shot.end)<poolRadius && clear(shot.end,a[i].pos,bits))
-                        p[i].slick=std::max<uint16_t>(p[i].slick,66);
+                // The fresh splash gives time to get out. Standing in it
+                // burns, even after the creature dies. A wall or a jump
+                // clears the surface and multiple pools cannot stack ticks.
+                for (int i=0;i<actors;i++) {
+                    auto &q=a[i];
+                    if (q.hp<=0 || q.faction==2 || q.jump>.21f || dist(q.pos,shot.end)>=poolRadius ||
+                        !clear(shot.end,q.pos,bits)) continue;
+                    if (i<clients) p[i].slick=std::max<uint16_t>(p[i].slick,66);
+                    if (time-shot.impact>=bilePulse && time>=bileDue[i]) {
+                        bileDue[i]=time+bilePulse;
+                        damage(i,5,shot.owner,(time/bilePulse)%2 ? Zone::LeftLeg : Zone::RightLeg,
+                               Impact::Standard,Harm::Bile);
+                    }
+                }
             }
             continue;
         }
@@ -310,6 +466,7 @@ void Game::hazards() {
             for (int n=0;n<actors;n++) {
                 if (a[n].hp<=0 || a[n].faction==2 || dist(a[n].pos,shot.end)>poolRadius ||
                     !clear(shot.end,a[n].pos,bits)) continue;
+                bileDue[n]=time+bilePulse;
                 if (n<clients) p[n].slick=231;
                 Vec d=shot.end-a[n].pos,side=right(a[n].yaw);
                 Zone leg=d.x*side.x+d.z*side.z>0 ? Zone::RightLeg : Zone::LeftLeg;

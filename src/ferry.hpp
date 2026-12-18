@@ -16,7 +16,7 @@ inline void ferryDrips(Renderer &r, Vec camera, float seconds, int quality) {
     constexpr Color reflected{.538f, .775f, .836f};
     const int n = quality >= 2 ? 14 : quality == 1 ? 10 : 7;
     // Preserve exact impacts when the renderer passes the simulation
-    // tick as floating point seconds, including late in an eight-minute raid.
+    // tick as floating point seconds, including late in a raid.
     const float raw = seconds / tick, nearest = std::round(raw);
     const float ticks = std::abs(raw - nearest) < .003f ? nearest : raw;
     // A two-tone lozenge facing the observer, attached at the top when

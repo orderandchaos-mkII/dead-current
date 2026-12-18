@@ -1,5 +1,6 @@
 #include "render.hpp"
 #include "district-fog.hpp"
+#include "mist-fx.hpp"
 #include "puddles.hpp"
 #include "gates.hpp"
 #include "exchange-fx.hpp"
@@ -9,6 +10,7 @@
 #include "spatter.hpp"
 #include "ferry.hpp"
 #include "encounter-fx.hpp"
+#include "utility-fx.hpp"
 #include "lodge-tv.hpp"
 #include "item_art.hpp"
 #include "archive.hpp"
@@ -104,8 +106,10 @@ void Renderer::init(const string &dir) {
          uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
          uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("night"),
          uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
-         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive")};
+         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom")};
     blackoutField = uniform("blackoutField");
+    tubeLevels = uniform("tubeLevels[0]");
+    cableArc = uniform("cableArc");
     fogClock = uniform("fogClock");
     fogCount = uniform("fogCount");
     fogVolumes = uniform("fogVolumes");
@@ -128,6 +132,7 @@ void Renderer::init(const string &dir) {
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glUniform1i(uniform("shade"), 1);
+    mist::init(program,mistMap);
     glUniform1i(uniform("basins"),8);
     rainfallState=uniform("rainfall");
     floorScar=uniform("floorScar");
@@ -235,15 +240,28 @@ void Renderer::loadDistrict(int area) {
         assetError("Invalid district mesh");
     batches.resize(int(header[0]));
     bytes(batches.data(), int(batches.size() * sizeof(Batch)));
-    vector<uint8_t> vertices(int(header[1]) * 16);
-    bytes(vertices.data(), int(vertices.size()));
-    readLids(area,vertices);
-    buildCover(vertices,area);
+    // Keep uploads triangle-aligned. The largest district used to require
+    // a contiguous 235 MiB allocation alongside the previous area's cover.
+    const size_t count=size_t(header[1]);
+    if(count%3 || header[1]!=float(count))assetError("Invalid district triangles");
+    glBindBuffer(GL_ARRAY_BUFFER,mesh);
+    glBufferData(GL_ARRAY_BUFFER,count*16,nullptr,GL_STATIC_DRAW);
+    {
+        constexpr size_t block=65536*3;
+        SurfaceStrips strips;
+        vector<uint8_t> vertices;
+        for(size_t first=0;first<count;first+=block) {
+            vertices.resize(std::min(count-first,block)*16);
+            bytes(vertices.data(),int(vertices.size()));
+            glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
+            readLids(area,vertices,first,count);
+            collectCover(strips,vertices,first,count);
+        }
+        indexCover(strips,area);
+    }
     vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
-    gzclose(file);
-    glBindBuffer(GL_ARRAY_BUFFER, mesh);
-    glBufferData(GL_ARRAY_BUFFER,vertices.size(),vertices.data(),GL_STATIC_DRAW);
+    if(gzclose(file)!=Z_OK)assetError("Corrupt district mesh");
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[1]);
     glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,mapSize::surface,mapSize::surface,0,GL_RGBA,GL_UNSIGNED_BYTE,shadow.data());
@@ -366,7 +384,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, textures[i]);
     }
-    const bool consumed=v.descent>=0;
+    const bool consumed=v.finalBite(g,id);
+    if(!consumed)v.clearMouth();
     if(consumed)v.menu=false;
     if(consumed && v.gripAtDeath+v.descent>=24) {
         // No world draw while the eye is inside the throat. The final
@@ -393,10 +412,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &p = g.p[id];
     const auto &player = g.a[id];
     Vec q = v.menu ? Vec{0, 76} : player.view();
-    const bool tideHeld=consumed || (!v.menu && g.haunt.holds(id));
+    const bool tideHeld=consumed || v.liveBite(g,id);
     const bool choirHeld=!v.menu && g.choir.holds(id);
     const bool down=!v.menu && player.fall.active();
     const bool held=tideHeld || choirHeld || down;
+    const auto strike=v.lightning && !v.menu && !held ?
+        storm::latest(g.round,g.bits.district,g.time) : storm::StormStrike{};
+    v.flash=v.lightning?std::max(v.flash,storm::flash(strike,g.time)):0;
     if (!v.menu && !held) {
         Vec aim=shooterAngles(g.p[id],g.time);
         v.yaw+=aim.x;
@@ -476,7 +498,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         v.yaw+=amp*.018f*std::sin(1.27f*beat);
         cant+=amp*.026f*std::sin(.818f*beat);
     }
-    float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + lurch + std::sin(v.bob * 2) * .026f * (player.speed > 0);
+    float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + lurch + (held?0.f:v.gait.eye(v.ads));
     const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
     if(!v.menu)lootFocus.begin(g,{q.x,eye,q.z},{sy*cp,sp,-cy*cp});
     int here = shelterRoom(q, g.bits);
@@ -508,6 +530,14 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform1f(u.time, t);
     if(mapSize::full)glUniform1f(fogClock,g.time*tick);
     glUniform1f(u.interior, float(here+1));
+#ifdef DC_FULL_DISTRICTS
+    const auto &banks=trial::layout(g.bits.district).receivers;
+    if(!banks.empty()){
+        const auto &rack=banks.front();
+        glUniform4f(u.showroom,rack.pos.x,rack.pos.z,rack.facing.x,rack.facing.z);
+    }
+    else glUniform4f(u.showroom,0,0,0,0);
+#endif
     // A single slanted light volume for the visible hall, clipped against
     // actual scene depth. Its footprint also lights the wet floor. Window
     // rows share one interval test. The low profile skips the volume.
@@ -536,7 +566,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             if (here == 5) shaft(4.19f,3.25f,6.48f,3.11f,1.026f,-1.21f,-1.563f,glass);
         }
     }
-    glUniform1f(u.flash, v.flash * (here >= 0 ? .24f : 1));
+    // The daylight fog is already bright. Keep colour and silhouettes
+    // at the flash peak, especially in the film pass and night vision.
+    const float exposure=g.night && !p.vision?.72f:.31f;
+    glUniform1f(u.flash, v.flash * exposure * (here >= 0 ? .24f : 1));
     constexpr float throwDistance=mapSize::full?53.f:36.f;
     array<float, 4> near{throwDistance,throwDistance,throwDistance,throwDistance};
     auto order=near;
@@ -562,6 +595,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         near[n] = d;
         selected[n] = &l;
     }
+    const utility::Supply supply(g,v,q);
+    if(mapSize::full){
+        glUniform4fv(tubeLevels,32,supply.starters.data());
+        glUniform4fv(cableArc,1,supply.arc.data());
+    }
     float ls[16]{};
     for (int i = 0; i < 4; i++)
         if (auto l = selected[i]) {
@@ -571,8 +609,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             // Each colour occupies a disjoint interval. Keep the fade in
             // the same slot so four lamps still fit in four vec4 uniforms.
             float fade = std::min(1.f, (throwDistance - near[i]) / (mapSize::full?13.f:8.f));
+            fade*=supply.gain(*l);
             ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
         }
+    mist::Pass vapour{*this,g,v,{q.x,eye,q.z},strike};
+    if(!v.menu)vapour.collect(ls,near[3]);
     const auto &cantor=g.choir;
     if (!v.menu && cantor.present() && dist(q,cantor.pos)<24 &&
         (shelterRoom(cantor.pos,g.bits)==here || clear(q,cantor.pos,g.bits))) {
@@ -707,6 +748,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         encounters.worldObjects();
     }
     drawLoot(g,q,v,focal);
+    if(!v.menu)drawCases(q);
     // A small glass lens in the physical fitting. Green for a standing
     // assignment, amber when the player can call for a pickup.
     for (int j=0;j<4;++j) {
@@ -781,6 +823,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 if(motions.append(data,(a.look>>4)&3,Motion::Search,phase,pi-a.yaw,
                                   {a.pos.x,base+a.jump,a.pos.z})) {
                     if(d.len()<6.f)lootFocus.test(-1,data,start);
+                    vapour.record(j,start);
                     continue;
                 }
             }
@@ -798,12 +841,16 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else if(a.faction!=2 && flinches[j].elapsed<.31f) {
                 const auto &f=flinches[j];
                 const float response=std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f;
-                human(a,g.time*tick,q,0,f.kick*response);
+                human(a,g.time*tick,q,0,f.kick*response,1,-1,&handling[j]);
+            } else if(handling[j].frame!=None && a.faction!=2) {
+                human(a,g.time*tick,q,0,{},1,-1,&handling[j]);
             } else actor(a,g.time*tick,q,&g.bits);
             if (a.faction==2 && !a.named() && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
+            vapour.record(j,start);
             if(d.len()<6.f && lootFocus.depth>0)lootFocus.test(-1,data,start);
         }
+        vapour.project(id,held);
         drawFallen(q);
         blockOccluded();
         horrors(g,q,consumed);
@@ -818,6 +865,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    if(!v.menu)vapour.glow();
+    if(!v.menu)drawLasers(g,id,v,{q.x,eye,q.z},focal);
     auto haze = [&](float x, float y, float z, float radius, Color c) {
         auto point = [&](float a, float b) {
             data.push_back({{x + cy * a * radius, y + b * radius, z + sy * a * radius}, c, {a, b, 0}, 7});
@@ -829,6 +878,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         point(-1, 1);
         point(-1, -1);
     };
+    supply.sparks(*this,{q.x,eye,q.z},v.quality,haze);
     if (!v.menu)
         for (auto &s : g.beacons) {
             if (s.until <= g.time || (s.kind != Glowstick && s.kind != Flare) || dist(q, s.pos) > 42) continue;
@@ -869,7 +919,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const Color gels[]{Color{.24f,.47f,1}, Color{1,.19f,.53f}, Color{.46f,.95f,.695f}, gold};
     for (auto &l : lamps)
         if (dist(q, l) < 62 && !g.outage(l))
-            haze(l.x, l.y, l.z, 3.12f, gels[l.tint] * (here < 0 ? .204f : .104f));
+            haze(l.x, l.y, l.z, 3.12f, gels[l.tint] * (supply.gain(l)*(here < 0 ? .204f : .104f)));
     for (int j = 0; j < 18; j++) {
         float f = std::fmod(j / 18.f + t * .084f, 1.f);
         haze((g.bits.district ? 9.f : 7.3f) + f * 12, (g.bits.district ? 27.f : 33.f) + f * 12, g.bits.district ? -16 : -7, 2 + f * 7, {.044f, .051f, .054f});
@@ -881,12 +931,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 auto r = rain[k * 40 + j];
                 float y = std::fmod(r.y + t * .17f, 3.f), x = l->x + std::sin(.54f * t + r.x) * 1.2f;
                 float z = l->z + std::cos(.48f * t + r.z) * 1.47f;
-                haze(x, y+elevation(*l,g.bits), z, .021f, gels[l->tint] * (.2f + .09f * std::sin(t + r.x)));
+                haze(x, y+elevation(*l,g.bits), z, .021f, gels[l->tint] * (supply.gain(*l)*(.2f + .09f * std::sin(t + r.x))));
             }
         }
     flush();
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     if(!v.menu) {
+        vapour.draw();
         encounters.pools();
         encounters.kilnSmoke();
         waterSteps(g.bits);

@@ -166,35 +166,53 @@ template<class Callback> void cells(int x1,int z1,int x2,int z2,Callback visit) 
 // Keep the positions of near, opaque scenery. Packing just nine shorts
 // per triangle is cheaper than retaining the entire district buffer or
 // synchronously reading a screen pixel. Windblown grass is not a wall.
+void Renderer::collectCover(SurfaceStrips &strips,const vector<uint8_t> &vertices,
+                            size_t first,size_t total) const {
+    auto &out=strips.emplace_back();
+    const size_t last=first+vertices.size()/16;
+    for(const auto &b:batches) {
+        // Level 3 contains the permanent road courses and kerbs.
+        // Exclude only the distant detail substitute, not the road.
+        if(b.level==2 || (mapSize::full && b.level==4))continue;
+        if(!(b.start>=0 && b.count>=0 && b.start+b.count<=total))
+            assetError("Invalid district surface range");
+        const size_t from=std::max(first,size_t(b.start)),to=std::min(last,size_t(b.start+b.count));
+        if(from>=to)continue;
+        const size_t end=(to-first)*16;
+        for(size_t j=(from-first)*16;j+48<=end;j+=48) {
+            int material=vertices[j+12];
+            if(material==4 || material==2 || material==6)continue; // blades or terrain planes
+            CoverTriangle t;
+            for(int k=0;k<3;k++)std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
+            auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
+            auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
+            if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
+               bound(0)>maxCoord || bound(2)>maxCoord)continue;
+            out.push_back(t);
+        }
+    }
+}
 void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
-    cover.clear();
-    cover.resize(span*span);
+    SurfaceStrips strips;
+    collectCover(strips,vertices,0,vertices.size()/16);
+    indexCover(strips,area);
+}
+void Renderer::indexCover(const SurfaceStrips &strips,int area) {
+    cover.assign(span*span,{});
     for(int pass=0;pass<2;pass++) {
-        for(const auto &b:batches) {
-            // Level 3 contains the permanent road courses and kerbs.
-            // Exclude only the distant detail substitute, not the road.
-            if(b.level==2 || (mapSize::full && b.level==4))continue;
-            if(!(b.start>=0 && b.count>=0 && b.start+b.count<=vertices.size()/16))
-                assetError("Invalid district surface range");
-            const size_t end=size_t(b.start+b.count)*16;
-            for(size_t j=size_t(b.start)*16;j+48<=end;j+=48) {
-                int material=vertices[j+12];
-                if(material==4 || material==2 || material==6)continue; // blades or the exact terrain planes
-                CoverTriangle t;
-                for(int k=0;k<3;k++)std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
-                auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
-                auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
-                if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
-                   bound(0)>maxCoord || bound(2)>maxCoord)continue;
-                cells(bound(0),bound(2),high(0),high(2),[&](int k){
-                    if(!pass)cover[k].count++;
-                    else coverData[cover[k].begin+cover[k].count++]=t;
-                });
-            }
+        for(const auto &strip:strips)for(const auto &t:strip) {
+            auto lo=[&](int k){return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
+            auto hi=[&](int k){return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
+            cells(lo(0),lo(2),hi(0),hi(2),[&](int k){
+                if(!pass)cover[k].count++;
+                else coverData[cover[k].begin+cover[k].count++]=t;
+            });
         }
         if(!pass) {
             size_t n=0;
             for(auto &c:cover){c.begin=n;n+=c.count;c.count=0;}
+            // Avoid copying the old area's triangles during growth.
+            if(n>coverData.capacity())vector<CoverTriangle>().swap(coverData);
             coverData.resize(n);
         }
     }
@@ -234,26 +252,32 @@ void Renderer::blockOccluded() {
         }
     });
 }
-void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
+void Renderer::readLids(int area,const vector<uint8_t> &vertices,size_t first,size_t total) {
     const auto &sites=districts[area].sites;
-    lids.clear();
-    lids.resize(sites.size());
+    if(!total)total=vertices.size()/16;
+    if(!first){
+        lids.clear();
+        lids.resize(sites.size());
 #ifdef DC_FULL_DISTRICTS
-    boots.clear();
-    boots.resize(sites.size());
+        boots.clear();
+        boots.resize(sites.size());
 #endif
+    }
     for(size_t i=0;i<sites.size();++i) {
         const auto &s=sites[i];
         if(!s.hidden() && !s.boot())continue;
-        if(s.first<0 || s.vertices<=0 || s.vertices%3 || size_t(s.first+s.vertices)>vertices.size()/16)
+        if(s.first<0 || s.vertices<=0 || s.vertices%3 || size_t(s.first+s.vertices)>total)
             assetError("Invalid cache surface");
+        const size_t a=std::max(first,size_t(s.first));
+        const size_t b=std::min(first+vertices.size()/16,size_t(s.first+s.vertices));
+        if(a>=b)continue;
 #ifdef DC_FULL_DISTRICTS
         if(s.boot()) {
             if(s.moving<=0 || s.moving>=s.vertices || s.moving%3)assetError("Invalid boot hinge");
             auto &faces=boots[i].faces;
             faces.reserve(s.vertices);
-            for(int j=0;j<s.vertices;++j){
-                auto src=vertices.data()+16*(s.first+j);
+            for(size_t j=a;j<b;++j){
+                auto src=vertices.data()+16*(j-first);
                 int16_t v[3];
                 int8_t n[3];
                 std::memcpy(v,src,6);
@@ -267,9 +291,9 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
 #endif
         auto &out=lids[i];
         out.reserve(s.vertices);
-        for(int j=0;j<s.vertices;j++) {
+        for(size_t j=a;j<b;j++) {
             int16_t v[3];
-            std::memcpy(v,vertices.data()+16*(s.first+j),sizeof(v));
+            std::memcpy(v,vertices.data()+16*(j-first),sizeof(v));
             out.push_back({v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)});
         }
     }

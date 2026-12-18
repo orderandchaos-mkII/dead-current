@@ -3,19 +3,26 @@
 
 namespace dc {
 int cacheWeight(Item k) {
-    if(k>=surfaceItems)return 0;
+    if(!isItem(k) || raidOnly(k) || scrap(k))return 0;
     // Relative weight per draw. The three unique mission pickups only count
     // at their named source and aren't another copy of a quest in a dead drop.
     switch (k) {
     case Recording: case Sample: case BlackBox: return 0;
     case Pearl: case NerveWhorl: return 1;
     case SplitJaw: case GallBladder: case HaloEye: case SumpMucus: return 3;
-    case LumenCinder: case VesperLace: case KiteWisp: return 12;
+    case LumenCinder: case VesperLace: case KiteWisp: case Slug: return 12;
+    case Dross: case Fray: case Damp: case SaltShot: return 28;
+    case Aurora: case Razor: case Needle: case Furnace: return 3;
     case Idol: case Carapace: case NightGlass: return 2;
-    case Hauler: case Amber: case Oracle: return 4;
+    case Hauler: case Amber: case Oracle: case Keel: case Breaker:
+    case Horizon: case Veil: case Drum: case Cascade: case SpineMag: return 4;
+    case Pinpoint: case Flywheel: case Choke: case Gyro: case Laser:
+    case Spur: case Walnut: case Rake: case Post: case Cradle: case Strut:
+    case Lance: case Stub: case WellMag: case HeelMag: return 10;
+    case Shrike: case Morrow: case Toll: return 7;
     case Lumen: case Vesper: case Visor: case Weave: case Survey: return 9;
     case Motor: case Flux: case Hush: case Reservoir: case Echo: case Surge:
-    case Glass: case Prism: case Kite: case Coil: case Liner: return 17;
+    case Glass: case Prism: case Kite: case Coil: case Liner: case QuickMag: return 17;
     case Shell: case Webbing: case Antiserum: case Trauma: case TanglePad:
     case FlareBulb: case Satchel: case Courier: case FogCapsule: return 32;
     case Water: case Ration: case Tape: case Cell: case Bandage: return 81;
@@ -37,20 +44,35 @@ void Game::placePatrols() {
     const auto &d=world(bits);
     // Keep a recognisable garrison at each flag. One of the two high-value
     // locations has the extra shift on duty. The rest are small watches.
-    const Vec posts[]={mapSize::full ? Vec(d.doors[0]) : bits.district ? Vec{0,32} : Vec{-10,30},d.rooms[1],d.doors[4],d.rooms[3]};
-    const Vec look[]={d.doors[0],d.doors[3],passages(bits)[bits.district?2:1],d.doors[7]};
-    array<int,4> count{1,1,1,1};
-    int remaining=0;
-    for (int id=clients;id<firstScav;id++) remaining+=a[id].faction==1;
+    array<Vec,watchPosts> posts{mapSize::full ? Vec(d.doors[0]) : bits.district ? Vec{0,32} : Vec{-10,30},d.rooms[1],d.doors[4],d.rooms[3]};
+    array<Vec,watchPosts> look{d.doors[0],d.doors[3],passages(bits)[bits.district?2:1],d.doors[7]};
+#ifdef DC_FULL_DISTRICTS
+    const auto &beats=trial::layout(bits.district).watches;
+    for(int i=4;i<watchPosts;i++) {
+        posts[i]=beats[i-4].a;
+        look[i]=beats[i-4].b;
+    }
+#endif
+    array<int,watchPosts> count{},later{};
+    count.fill(1);
+    int remaining=firstShift;
     count[conditions.surge]=3+int(rng()%3);
-    remaining-=count[conditions.surge]+3;
+    remaining-=count[conditions.surge]+watchPosts-1;
     while (remaining>0) {
         int site=rng()%count.size();
         if (count[site]<3) {++count[site];--remaining;}
     }
+    // Allocate the watch sheet at raid start. Never use player movement
+    // or the number of kills as a trigger for the second shift.
+    for(int n=0;n<secondShift;n++) {
+        int site=rng()%count.size();
+        while(count[site]>=3 || later[site]) site=(site+1)%watchPosts;
+        later[site]=(35+55*n+int(rng()%21))*60;
+        relief.musterAt=std::min(relief.musterAt,later[site]);
+    }
     auto safe=[&](int id,Vec point,float spacing,float beastGap){
         if (blocked(point,bits,.57f)) return false;
-        for (Vec start:d.spawns) if (dist(point,start)<23) return false;
+        for (Vec start:d.spawns) if (dist(point,start)<(mapSize::full ? 46.f : 23.f)) return false;
         for (int j=clients;j<actors;j++) {
             if (j==id || (a[j].faction==1 && bots[j].post<0)) continue;
             if (dist(point,a[j].pos)<(j>=firstScav ? 24.1f : a[j].faction==2 ? beastGap : spacing)) return false;
@@ -59,23 +81,33 @@ void Game::placePatrols() {
         return true;
     };
     int id=clients;
-    for (int site=0;site<4;site++) for (int member=0;member<count[site];member++) {
+    for (int site=0;site<watchPosts;site++) for (int member=0;member<count[site]+(later[site]>0);member++) {
         while (id<firstScav && a[id].faction!=1) ++id;
         if (id>=firstScav) return;
         auto &v=a[id];
         auto &b=bots[id];
         b.station=posts[site];
-        b.sentry=member==0;
+        const bool street=site>=4;
+        b.sentry=member==0 && (!street || count[site]>1);
+        if (member==count[site]) {
+            b.dutyAt=later[site];
+            v.hp=0;
+        }
         // One scoped sentry at the heavy post, one at a rotating second post.
         const bool scope=b.sentry && (site==conditions.surge ||
             site==int((conditions.surge+1+raidSeed%3)%4));
-        b.issued.frame=scope || ((id+raidSeed)&1) ? Lumen : Vesper;
+        // A rotation within each post keeps the watch's original patrol
+        // stream intact. Rifles cover long approaches, compact arms patrol.
+        const unsigned order=(unsigned(id)*13+raidSeed)%12;
+        b.issued.frame=scope ? (order<3 ? Keel : Lumen) :
+                         order<2 ? Shrike : order==2 ? Morrow : order%2 ? Lumen : Vesper;
         if (scope) {
             b.issued.parts[0]=Prism;
             v.look|=1;
         }
         b.cd=0;
         float best=-1e9f;
+        Vec shortBeat{};
         // Pick the best of several valid clear stretches. The first guard
         // watches a threshold. The others get different short loops, with
         // at least one on the opposite side of a major building.
@@ -83,16 +115,29 @@ void Game::placePatrols() {
         Vec prefer=major && member==1 ? Vec(d.doors[2*site]) :
                    major && member==2 ? look[site] : posts[site];
         float phase=roll()*pi*2;
+        const float beastGap=street ? 18.f : 11.1f;
         for (int trial=0;trial<400;++trial) {
             if ((trial==42 || trial==140) && best>-1e8f) break;
             float r=trial<42 ? 2+roll()*5 : trial<140 ? 2+roll()*10 : 2+roll()*15;
             Vec p=prefer+front(phase+2.39996f*trial)*r;
-            if (dist(p,posts[site])>18 || !safe(id,p,trial<140?4.f:2.7f,11.1f)) continue;
-            Vec view=b.sentry ? look[site] : prefer;
+            if (dist(p,posts[site])>18 || !safe(id,p,trial<140?4.f:2.7f,beastGap)) continue;
+            Vec view=(b.sentry || street) ? look[site] : prefer;
             float score=(clear(p,view,bits)?5.f:0.f)-.26f*dist(p,prefer)+roll()*2.4f;
+            if (street && room(p,bits)<0) score+=3;
             if (member==0 && major && room(p,bits)==site) score+=2;
             if (member==2 && major && room(p,bits)==-1) score+=3;
             if (score>best) {
+                // A free patch behind a counter can be too small to leave.
+                // A roving guard needs a usable first leg as well as a start.
+                if (!b.sentry) {
+                    int k=0;
+                    for (;k<20;++k) {
+                        auto to=p+front(phase+float(k)*2.39996f)*2.58f;
+                        if (dist(to,b.station)<17 && safe(id,to,2.2f,beastGap) &&
+                            nav::walkable(p,to,bits,.44f)) {shortBeat=to;break;}
+                    }
+                    if (k==20) continue;
+                }
                 best=score;
                 v.pos=b.home=p;
             }
@@ -104,13 +149,13 @@ void Game::placePatrols() {
         b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
         if (!b.sentry) {
             for (int trial=0;trial<160;trial++) {
-                Vec p=v.pos+front(phase+trial*2.39996f)*((trial<80?4.5f:2.5f)+roll()*4.5f);
-                if (dist(p,b.station)>17 || !safe(id,p,2.2f,11.1f) || !nav::walkable(v.pos,p,bits,.44f)) continue;
+                Vec p=v.pos+front(phase+trial*2.39996f)*((street && trial<60 ? 10.f : trial<80?4.5f:2.5f)+roll()*4.5f);
+                if (dist(p,b.station)>17 || !safe(id,p,2.2f,beastGap) || !nav::walkable(v.pos,p,bits,.44f)) continue;
                 b.patrol=b.goal=p;
                 b.dwell=0;
                 break;
             }
-            if (dist(b.patrol,b.home)<.1f) b.sentry=true;
+            if (dist(b.patrol,b.home)<.1f) b.patrol=b.goal=shortBeat;
         }
         ++id;
     }
@@ -172,7 +217,7 @@ void Game::routes() {
         // An intact light over the opening and a quiet relay click betray the
         // live post. Slow, low crossings don't wake the entire neighbourhood.
         if (player.pose!=0 && player.speed<2.3f && !(player.look&8)) continue;
-        r.sounded=uint16_t(time);
+        r.sounded=time;
         emit(Sound::Alarm,-1,crossing,1.19f);
         hear(crossing,42,-1);
         break;

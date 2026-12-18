@@ -2,6 +2,11 @@
 #include "game.hpp"
 
 namespace dc {
+namespace acoustic {
+// Includes street premises and ungated landmark halls in both districts.
+// Gameplay's room() indexes only the seven buildings with moving gates.
+int roomAt(Vec position,WorldState bits);
+}
 // Low-order image sources precede an inexpensive diffuse field. Reflections
 // are resolved at event onset. The callback only reads prepared coefficients.
 struct Reflection {

@@ -180,7 +180,7 @@ bool Game::touch(int id,int site) {
     if(site<0 || site>2 || rite.owner>=0 || !carries(id,invocation.item) || station(id)!=site)return false;
     rite.owner=int8_t(id);
     rite.station=int8_t(site);
-    rite.started=uint16_t(time);
+    rite.started=time;
     emit(Sound::Clink,id,a[id].pos,.86f);
     hear(a[id].pos,13.f,id,false,Noise::Gear);
     return true;

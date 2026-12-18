@@ -583,16 +583,26 @@ static void freshProfile() {
         // A solo death stops the game clock. The view has its own clock.
         app.event(leaveReport);
         REQUIRE(app.dispatch({Op::Deploy}));
+        // A delayed presentation frame cannot mask a new spawn or swallow input.
+        app.v.descent=30;
+        app.v.gripAtDeath=11;
+        REQUIRE(!app.v.finalBite(g,0));
         app.update(0);
-        REQUIRE(app.alive && app.page==Raid);
+        REQUIRE(app.alive && app.page==Raid && app.v.descent<0 && app.v.gripAtDeath==0);
         auto &h=g.haunt;
+        h.captive=0;
+        REQUIRE(!app.v.liveBite(g,0));
         h.breachAt=g.time;h.leapAt=Haunting::commit;h.captive=0;
         h.breach=app.me().pos;h.aimZ=420;
         g.time+=h.leapAt+Haunting::bite+11;
-        REQUIRE(h.inMouth(0,g.time));
+        REQUIRE(h.inMouth(0,g.time) && app.v.liveBite(g,0));
+        const int started=g.reports[0].started;
+        g.reports[0].started=g.time;
+        REQUIRE(!app.v.liveBite(g,0));
+        g.reports[0].started=started;
         g.damage(0,2000,tideSource,Zone::Chest,Impact::Standard,Harm::Lash);
         app.update(tick);
-        REQUIRE(!app.alive && app.page==Debrief && app.v.descent==0);
+        REQUIRE(!app.alive && app.page==Debrief && app.v.descent==0 && app.v.finalBite(g,0));
         REQUIRE(g.reports[0].outcome==End::Consumed && disk().gear.contents().slots()==0);
         REQUIRE(save(p)==read(file) && app.v.gripAtDeath==11);
         const int death=g.time;
@@ -606,7 +616,7 @@ static void freshProfile() {
             REQUIRE(app.v.descent>=Haunting::swallow-1 && g.time==death);
             app.update(tick);
         }
-        REQUIRE(app.page==Debrief && app.v.descent<0 && g.time==death);
+        REQUIRE(app.page==Debrief && app.v.descent<0 && !app.v.gripAtDeath && g.time==death);
     }
 
     REQUIRE(read(preferences)=="effects=61\n");
@@ -1332,7 +1342,7 @@ static void limitedStock() {
         const int vendor=stockist(k);
         REQUIRE(vendor>=-1 && vendor<3);
         if (vendor>=0) shelves[vendor]++;
-        if (specimen(k) || cacheWeight(Item(k))<=4 || (isAmmo(k) && k>KiteSpark)) {
+        if (specimen(k) || cacheWeight(Item(k))<=4 || (isAmmo(k) && k>=LumenCinder && k<=KiteWisp) || k==Slug) {
             REQUIRE(!sold(k) && !fresh.stash[k] && !fresh.gear.count(k));
         }
         for(int from=-1;from<=3;from++) {
@@ -1345,7 +1355,7 @@ static void limitedStock() {
         REQUIRE(g.command(0,{Op::Buy,k,vendor}));
         REQUIRE(u.stash[k]==stockLot(k) && u.cash==cash-cost);
     }
-    REQUIRE(shelves[0]==12 && shelves[1]==10 && shelves[2]==13);
+    REQUIRE(shelves[0]==12 && shelves[1]==19 && shelves[2]==22);
     // Selling an organ to a trader never unlocks it on that counter.
     u.stash={};
     REQUIRE(u.stash.add(HaloEye));
@@ -1457,7 +1467,10 @@ static void conservation(){
     Game g;
     auto &u=g.user[0];
     // Carry every permanent kind without exceeding the 256-square stash.
-    for(int i=0;i<permanentItems;i++)u.stash[i]=isStackable(i) ? 4 : scrap(i) || isPack(i) ? 1 : 2;
+    for(int i=0;i<permanentItems;i++){
+        const Item k=permanentItem(i);
+        u.stash[k]=isStackable(k) ? 4 : isArmour(k) ? 2 : 1;
+    }
     REQUIRE(u.stash.arrange(true));
     auto totals=[&]{
         Bag counts=u.gear.contents();

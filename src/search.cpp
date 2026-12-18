@@ -71,6 +71,18 @@ const Pockets &Game::visiblePacks(int id) const {
     const int n=p[id].opened;
     return views[id].site==n ? views[id].packs : loot[n].packs;
 }
+void Game::openContainer(int id,int index) {
+    auto &container=loot[index];
+    if(container.searched)return;
+    container.searched=true;
+    auto &sites=world(bits).sites;
+    if(index>=int(sites.size()))return;
+    const auto &site=sites[index];
+    if(site.pool==Pool::Duffel || site.pool==Pool::Field || site.pool==Pool::Suitcase) {
+        emit(Sound::Zip,id,site.display(),site.pool==Pool::Suitcase?.86f:1.f);
+        events.back().tone=site.pool==Pool::Duffel ? 0 : 1;
+    }
+}
 void Game::rummage(int id,float volume) {
     // The noise follows the hands at the container, including NPC searches.
     // The gear and search samples share a family but have different textures.
@@ -225,7 +237,7 @@ bool Game::startCarried(int id,Command c) {
         b.searchPaused=1;
     }
     b.searchTag=tag;
-    b.carryUntil=uint16_t(time+searchTicks(b.xp[3]));
+    b.carryUntil=time+searchTicks(b.xp[3]);
     rummage(id,.85f);
     return true;
 }
@@ -244,7 +256,7 @@ void Game::searchCarried(int id) {
                 b.xp[3]=std::min(float(searchMastery),b.xp[3]+1);
             rummage(id,.78f);
             if(stock.hidden.count(b.searchTag)) {
-                b.carryUntil=uint16_t(time+searchTicks(b.xp[3]));
+                b.carryUntil=time+searchTicks(b.xp[3]);
                 return;
             }
         }
@@ -328,7 +340,7 @@ void Game::updateSearch(int id) {
             view.focus=raw;
             b.searchPocket=shown;
             if (!b.searchPaused && (!b.searchUntil || due))
-                b.searchUntil=uint16_t(time+searchTicks(b.xp[3]));
+                b.searchUntil=time+searchTicks(b.xp[3]);
             return;
         }
         if(extra) raw=previous && outer>=0 ? 0 : otherRaw;

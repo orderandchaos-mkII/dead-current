@@ -113,7 +113,7 @@ void Mixer::line(const Event &e,const Actor &ear,int id,WorldState bits) {
     };
     // Short fade if an attack breaks off an unfinished sentence.
     for(auto &v:voices)if(v.data && v.performer==e.who && !v.fade)v.fade=1440;
-    insideRoom=shelterRoom(ear.pos,bits)>=0;
+    insideRoom=acoustic::roomAt(ear.pos,bits)>=0;
     reverb.select(ear.pos,bits);
     ++currentCall;
     auto paths=acoustics(ear.pos,ear.yaw,own?ear.pos:e.pos,bits);

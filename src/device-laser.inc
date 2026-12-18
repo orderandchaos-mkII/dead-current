@@ -1,0 +1,164 @@
+// Opaque geometry and the glass in a closed gate stop a powered sight.
+// Keep this pass in the world's depth-tested additive batch so the beam
+// can never reveal a silhouette through a wall.
+namespace {
+float scalar(V3 a,V3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;}
+float norm(V3 a) {return std::sqrt(scalar(a,a));}
+}
+
+LaserHit traceLaser(const Renderer &r,const Game &g,int owner,V3 start,V3 end) {
+    Ray ray{{start.x,start.z},{end.x,end.z},start.y,end.y};
+    const auto hit=g.sweep(owner,ray,{},g.bits).trail;
+    const V3 axis=V3::unit(end-start);
+    LaserHit result{{hit.to.x,hit.h,hit.to.z},hit.kind==Fx::Surface ?
+                    V3{hit.normal.x,hit.ny,hit.normal.z}:axis*-1,hit.kind!=Fx::Flight};
+    if(r.cover.empty())return result;
+
+    // The detailed opaque mesh includes signs, window ledges and small
+    // fittings outside the walkable collision boxes. Visit only intersected
+    // four-metre cells, stopping when the nearest triangle is known.
+    Renderer::LootFocus probe{start,axis,norm(result.end-start)};
+    constexpr int side=mapSize::half/2;
+    constexpr float q=mapSize::units;
+    struct Crossing {
+        int cell,step;
+        float next,interval;
+        Crossing(float p,float d) {
+            p+=mapSize::half;
+            cell=int(std::floor(p*.25f));
+            step=d>=0 ? 1 : -1;
+            interval=std::abs(d)<1.e-6f ? 1.e8f : 4/std::abs(d);
+            next=interval>1.e7f ? interval : (4*(cell+(step>0))-p)/d;
+        }
+    };
+    Crossing x(start.x,axis.x),z(start.z,axis.z);
+    const float bottom=q*std::min(start.y,result.end.y),topY=q*std::max(start.y,result.end.y);
+    while(x.cell>=0 && x.cell<side && z.cell>=0 && z.cell<side) {
+        const auto &cell=r.cover[x.cell+z.cell*side];
+        for(unsigned i=cell.begin;i<cell.begin+cell.count;++i) {
+            auto &p=r.coverData[i].p;
+            if((p[1]<bottom && p[4]<bottom && p[7]<bottom) ||
+               (p[1]>topY && p[4]>topY && p[7]>topY))continue;
+            auto at=[&](int n){return V3{p[n]/q,p[n+1]/q,p[n+2]/q};};
+            V3 a=at(0),b=at(3),c=at(6);
+            if(probe.hit(a,b,c)) {
+                V3 n=V3::unit(V3::cross(b-a,c-a));
+                result={start+axis*probe.depth,scalar(n,axis)>0?n*-1:n,true};
+            }
+        }
+        auto &edge=x.next<z.next ? x : z;
+        if(edge.next>=probe.depth)break;
+        edge.cell+=edge.step;
+        edge.next+=edge.interval;
+    }
+    return result;
+}
+
+namespace {
+constexpr float beamReach=46;
+constexpr Color diode{1,.038f,.097f};
+void laserSpot(Renderer &r,V3 p,V3 normal,float radius,Color tint) {
+    const auto tangent=V3::unit(V3::cross(std::abs(normal.y)<.92f ? V3{0,1,0}:V3{1,0,0},normal));
+    const auto up=V3::cross(tangent,normal);
+    auto corner=[&](float u,float v) {
+        r.data.push_back({p+(tangent*u+up*v)*radius,tint,{u,v,0},7});
+    };
+    corner(-1,-1);corner(1,-1);corner(1,1);
+    corner(1,1);corner(-1,1);corner(-1,-1);
+}
+
+void laserLight(Renderer &r,V3 eye,float focal,V3 start,const LaserHit &hit) {
+    const V3 axis=V3::unit(hit.end-start);
+    const float span=norm(hit.end-start);
+    if(span<.038f)return;
+    const V3 across=V3::unit(V3::cross(axis,start-eye));
+    // Two soft strips in the existing haze material. Apparent width falls
+    // towards one pixel as the shaft recedes, with a faint scattering skirt.
+    struct Edge {V3 p; float size,light;};
+    auto at=[&](float t) {
+        const V3 p=start+axis*t;
+        const float d=norm(p-eye);
+        return Edge{p,.00135f+.0034f*d/focal,(1-DevicePose::ease(31,beamReach,t))*
+                    DevicePose::ease(.075f,.49f,d)*(1.f-.54f*std::min(1.f,t/25))};
+    };
+    auto a=at(0);
+    for(float t:{.84f,2.6f,6.f,13.f,23.f,31.f,39.f,beamReach}) {
+        const auto b=at(std::min(t,span));
+        for(float width:{1.f,3.61f}) {
+            auto end=[&](const Edge &e,float sign) {
+                const float light=(width>1?.146f:1.23f)*e.light;
+                r.data.push_back({e.p+across*(e.size*width*sign),diode*light,{sign,.12f,0},7});
+            };
+            end(a,-1);end(b,-1);end(b,1);
+            end(a,-1);end(b,1);end(a,1);
+        }
+        if(t>=span)break;
+        a=b;
+    }
+    if(hit.contact && scalar(eye-hit.end,hit.normal)>0) {
+        const float d=norm(eye-hit.end);
+        const float light=(1-DevicePose::ease(31,beamReach,span))*DevicePose::ease(.18f,.58f,d);
+        const float radius=std::min(.086f,.016f+.0064f*d/focal);
+        const V3 p=hit.end+hit.normal*.006f;
+        laserSpot(r,p,hit.normal,radius*3.66f,diode*(light*.69f));
+        laserSpot(r,p,hit.normal,radius,Color{1,.268f,.205f}*(light*2.9f));
+    }
+}
+
+WeaponJoint viewAxes(float yaw,float pitch) {
+    const auto s=std::sin(yaw),c=std::cos(yaw),a=std::sin(pitch),b=std::cos(pitch);
+    return {{c,0,s},{-a*s,b,a*c},{s*b,a,-c*b}};
+}
+} // namespace
+
+void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal) {
+    for(int i=0;i<clients;i++) {
+        const auto &a=g.a[i];
+        const bool local=i==id;
+        if(a.hp<=0 || !(local?g.p[i].laserOn():a.laser) || a.swing.frame ||
+           a.fall.active() || g.haunt.holds(i) || g.choir.holds(i) ||
+           g.switchboard.carried(i,g.time))continue;
+        V3 base=eye,start;
+        float yaw=v.yaw,pitch=v.pitch;
+        if(local) {
+            const auto &p=g.p[i];
+            const auto port=weaponPoint(p,v,a.swing,true);
+            // Convert the fixed-lens first-person model back into scene
+            // coordinates, even while zooming through an optic.
+            const float ratio=1.28f/focal;
+            start=base+viewAxes(yaw,pitch).turn({port.x*ratio,port.y*ratio,port.z});
+            const DevicePose pose(p);
+            pitch+=pose.rise*(.41f-.16f*v.ads);
+            yaw+=pose.twist*.18f;
+        } else {
+            const float distance=dist({eye.x,eye.z},a.pos);
+            if(distance>74 || a.swing.grip==Grip::Fists)continue;
+            const auto cue=handling[i].forGrip(a.swing.grip==Grip::Short);
+            Kit kit{cue.frame};
+            DevicePose action(kit,cue.age,0,0,0);
+            const auto &f=flinches[i];
+            const float recoil=f.elapsed<.31f ?
+                std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f : 0;
+            HumanPose pose(a,g.time*tick,distance<10,0,f.kick*recoil);
+            const auto grip=shoulderFrame(pose,kit,action,cue.age,true);
+            auto lens=grip.at(laserLens(cue.frame)*humanScale(cue.frame));
+            lens.x+=a.lean*pose.bend(lens);
+            const auto at=a.view();
+            base={at.x,a.eye(g.bits),at.z};
+            start=V3{a.pos.x,elevation(a.pos,g.bits)+a.jump,a.pos.z}+viewAxes(a.yaw,0).turn(lens);
+            yaw=a.yaw+action.twist*.18f;
+            pitch=a.pitch+action.rise*.41f;
+        }
+        // A muzzle pushed through a nearby partition cannot illuminate the
+        // room beyond it. A clear emitter converges on the sights at 14 m.
+        if(traceLaser(*this,g,i,base,start).contact)continue;
+        const V3 line=V3::unit(base+viewAxes(yaw,pitch).z*14-start);
+        const auto hit=traceLaser(*this,g,i,start,start+line*beamReach);
+        laserLight(*this,eye,focal,start,hit);
+        if(!local && norm(eye-start)>.44f) {
+            const auto toward=V3::unit(eye-start);
+            const float face=clamp(scalar(toward,line),0.f,1.f);
+            laserSpot(*this,start+line*.012f,toward,.089f,diode*(.37f+1.61f*face));
+        }
+    }
+}

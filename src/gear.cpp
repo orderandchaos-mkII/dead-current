@@ -18,6 +18,22 @@ const char *explain(Problem error) {
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
 }
+float Kit::kickDegrees() const {
+    constexpr float rise[]{2.3f,1.38f,1.84f,4.12f,1.35f,3.72f,6.9f,8.7f};
+    static_assert(std::size(rise)==frameCount);
+    if(!isFrame(frame))return 0;
+    const auto round=ammo();
+    const float push=round>=Dross && round<=SaltShot ? .72f :
+        round>=Aurora && round<=Furnace ? 1.22f :
+        round==LumenCinder || round==Slug ? 1.1f : 1;
+    return rise[frameIndex(frame)]*recoilScale()*push;
+}
+float Kit::scatterRadius(float range) const {
+    if(!scatterLoad(ammo()))return 0;
+    const float slope=frame==Toll?.061f:.038f;
+    return range*slope*(ammo()==SaltShot?1.39f:1)*(has(Choke)?.56f:1)*
+           (has(Stub)?1.15f:has(Lance)?.92f:1);
+}
 PulseProfile Kit::pulse() const {
     // Profiles belong to the charge. The frame contributes its own field
     // strength. The two optic sockets have no effect on the flight itself.
@@ -29,28 +45,51 @@ PulseProfile Kit::pulse() const {
     case VesperLace:   p={17,111,.25f};break;
     case KiteSpark:    p={17,65,.42f};break;
     case KiteWisp:     p={14,93,.29f};break;
+    // Power is the whole shell. Buck distributes it over eight traces.
+    case Buck:         p={96,26,.15f};break;
+    case Slug:         p={71,68,.38f};break;
+    case Dross:        p={18,63,.47f};break;
+    case Fray:         p={13,48,.48f};break;
+    case Damp:         p={11,36,.52f};break;
+    case SaltShot:     p={54,19,.18f};break;
+    case Aurora:       p={54,128,.22f};break;
+    case Razor:        p={32,105,.23f};break;
+    case Needle:       p={29,100,.21f};break;
+    case Furnace:      p={107,91,.30f};break;
     default: return p;
     }
     if(frame==Lumen) {p.power+=4;p.range*=1.125f;}
     if(frame==Vesper) p.power+=2;
+    if(frame==Keel) {p.power+=31;p.range*=1.68f;p.arc*=.74f;}
+    if(frame==Shrike) {p.power-=3;p.range*=.79f;}
+    if(frame==Morrow) {p.power+=16;p.range*=1.29f;}
+    if(frame==Toll) {p.power-=11;p.range*=.76f;}
     if(has(Surge)){p.power+=10;p.range*=1.14f;}
     if(has(Hush)){p.power-=5;p.range*=.89f;}
+    if(has(Veil)){p.power-=8;p.range*=.84f;}
     if(has(Flux))p.range*=.93f;
     if(has(Echo)){p.power+=5;p.range*=1.08f;}
+    if(has(Gyro))p.arc*=.60f;
+    if(has(Cascade))p.power*=.82f;
+    if(has(Lance))p.range*=1.26f;
+    if(has(Stub))p.range*=.82f;
+    if(mode==1){p.power*=.76f;p.range*=.81f;p.arc*=1.16f;}
+    if(mode==2){p.power*=1.28f;p.range*=1.15f;p.arc*=.86f;}
+    // Even the weakest combination must carry a measurable pulse.
+    p.power=std::max(3.f,p.power);
     return p;
 }
 bool Kit::valid() const {
-    if ((frame != None && !isFrame(frame)) || charge>capacity() ||
-        (payload!=None && payload!=rareAmmo(frame)))
+    if ((frame != None && !isFrame(frame)) || mode>(hasCoil(frame)?2:0) || charge>capacity() ||
+        (payload!=None && (payload==ammoFor(frame) || !compatibleCharge(frame,payload))))
         return false;
     for (int i = 0; i < partCount; i++) {
         auto k = parts[i];
-        if (k != None && (frame == None || !isItem(k) || items[k].slot != i ||
-                          (frame == Kite && k != Torch)))
+        if (k != None && (!frameAccepts(frame,k) || items[k].slot != i))
             return false;
     }
-    return !(frame == Vesper && has(Oracle)) && (!has(Echo) || has(Flux)) &&
-           !(has(Flux) && has(Hush)) && (!has(Glass) || parts[0] != None);
+    return (!has(Echo) || has(Flux)) && !(has(Flux) && (has(Hush) || has(Veil))) &&
+           (!has(Glass) || has(Prism) || has(Oracle));
 }
 float Kit::extraWeight() const {
     float kg=isFrame(frame) ? charge*items[ammo()].kg : 0;
@@ -186,7 +225,7 @@ bool Profile::valid() const {
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
         for(auto &[key,pocket]:tree->nodes)if(pocket.partial || pocket.searchTag)return false;
-    for(int k=permanentItems;k<Count;k++)
+    for(Item k:{RedReel,DiverBell})
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
     if (raider>=raiderCount || cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
@@ -241,6 +280,7 @@ void Game::appearance(int id) {
     auto &l = player.gear;
     if (!isFrame(player.kit().frame)) player.holstered=0;
     a[id].swing.grip=player.grip();
+    a[id].laser=a[id].hp>0 && player.laserOn();
     if (!l.lamp() || (player.holstered && l.helmetMod!=Torch)) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
     a[id].look = (l.wear(Head) != None ? 1 : 0) | (l.wear(Body) != None ? 2 : 0) |
@@ -289,8 +329,10 @@ bool Game::transfer(int id, Command c, bool preview) {
                 store = loot[i].bag;
                 break;
             }
-        // Leave room in the snapshot for every actor to drop its inventory.
-        if (pile < 0 && loot.size() >= lootCeiling() - actors)
+        // Reserve every living actor's inventory. The incoming watch and
+        // any luggage still held by the Porter are in lootCeiling already.
+        const auto living=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+        if (pile < 0 && loot.size() + living >= lootCeiling())
             return fail(Problem::Limit);
     }
     const bool fitting=c.target!=None;
@@ -495,6 +537,17 @@ bool Game::transfer(int id, Command c, bool preview) {
 
     const bool swapArms = from.place == P::Wear && to.place == P::Wear &&
                           from.index < Head && to.index < Head;
+    // Stage displaced rounds with the rest of the transaction. A smaller
+    // magazine on a stowed frame follows the same rule as an equipped one.
+    auto returnExcess=[&](Kit &arm) {
+        const int excess=arm.charge-arm.capacity();
+        if(excess<=0)return true;
+        Item fuel=arm.ammo();
+        if((external || ground) ? !store.add(fuel,excess) : next.addStack(fuel,excess)!=excess)
+            return false;
+        arm.charge=uint8_t(arm.capacity());
+        return true;
+    };
     if (fitting && to.place!=P::Mount) {
         // Use the selected physical copy, even in an open child grid. Work on
         // the staged trees so a dependency or weight failure rolls back both.
@@ -520,11 +573,13 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (kit.frame==None) kit.frame=c.target;
         const int socket=items[k].slot;
         if (kit.parts[socket]!=None) return fail(Problem::SocketFull);
+        if (kit.frame!=c.target || !frameAccepts(kit.frame,k))return fail(Problem::Incompatible);
         kit.parts[socket]=k;
-        if (kit.frame!=c.target || !kit.valid()) return fail(Problem::Incompatible);
-        records->setKit(key,kit);
         if (from.place==P::Cell) next.set(from.index,None);
         else if (from.place==P::Mount) next.socket(from.index)=None;
+        if (!returnExcess(kit))return fail(Problem::NoRoom);
+        if (!kit.valid()) return fail(Problem::Incompatible);
+        records->setKit(key,kit);
     } else if (swapArms) {
         std::swap(next.arms[from.index], next.arms[to.index]);
         if (next.active == from.index) next.active = uint8_t(to.index);
@@ -648,13 +703,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         } else if (!set(from,old,displaced,oldLoss,oldKit) || !set(to,k,moving,movingLoss,movingKit))
             return fail(insideBag(to.place) ? Problem::NoRoom : Problem::WrongSlot);
     }
-    for(auto &arm:next.arms) if(arm.charge>arm.capacity()) {
-        int n=arm.charge-arm.capacity();
-        Item fuel=arm.ammo();
-        if((external || ground) ? !store.add(fuel,n) : next.addStack(fuel,n)!=n)
-            return fail(Problem::NoRoom);
-        arm.charge=uint8_t(arm.capacity());
-    }
+    for(auto &arm:next.arms) if(!returnExcess(arm))return fail(Problem::NoRoom);
     next.selectAvailable();
     if ((external || ground) && !store.arrange())
         return fail(Problem::Limit);
@@ -686,7 +735,12 @@ bool Game::transfer(int id, Command c, bool preview) {
     // its first charge. Re-equipping a saved build preserves even zero.
     if (!raid && from.place==P::Store && to.place==P::Wear && isFrame(k) && movingKit.frame==None) {
         auto &arm=next.arms[to.index];
-        const Item fuel=store[ammoFor(k)] ? ammoFor(k) : rareAmmo(k);
+        const auto family=ammoTypes(k);
+        Item fuel=family[1];
+        for (auto tier:{1,0,2,3}) if (store[family[tier]]) {
+            fuel=family[tier];
+            break;
+        }
         const float room=std::max(0.f,maxLoad+.0001f-next.weight());
         int n=std::min({int(store[fuel]),arm.capacity(),int(room/items[fuel].kg)});
         if (n && store.pullStack(fuel,n)) {arm.choose(fuel);arm.charge=uint8_t(n);}

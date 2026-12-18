@@ -1,8 +1,8 @@
 # Dead Current · Stash illustration studio
 
-[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 71 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
+[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 107 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
 
-[![Eight builds made from the same three frames and their shared modules](../../captures/ui/modular-icons.png)](../../captures/ui/fitted-stash.png)
+[![Eight weapon frames with five modules each](../../captures/ui/modular-icons.png)](../../captures/ui/fitted-stash.png)
 
 ## Render just what changed
 
@@ -19,15 +19,16 @@ python3 tools/render-icons.py --check
 
 | Selection | What renders |
 |---|---|
-| `--items Torch` | The loose Torch and the Kite, Lumen and Vesper layers. Four images. |
-| `--items Lumen Torch` | The Lumen, its alternate body, its fitted views and the other Torch views. Fifteen images including the loose Torch. |
-| `--items Glass` | The loose Glass and the three combined window variants. |
-| `--group medical ammo` | Six medical items and all six energy stacks. |
+| `--items Torch` | One loose Torch and a fitted view for each of the eight frames. |
+| `--items Lumen Torch` | The Lumen, its alternate body, its fitted views and the other Torch views. 41 images including the loose Torch. |
+| `--items QuickMag` | The Pull tab magazine and its six fitted views. The two shotguns have no magazine socket. |
+| `--items Glass` | The loose Glass and eight combined window variants. |
+| `--group medical ammo` | Six medical items and all sixteen ammunition stacks. |
 | `--group papers` | Eight folded, illustrated scraps from the two districts. |
 | `--group research` | Five specimens from the Throughborn. |
-| `--group weapons mods` | Three frames, eleven loose gear modules and all 21 fitted layers. |
+| `--group weapons mods` | Eight frames, 32 loose modules and all 196 fitted layers. |
 | `--group packs --changed` | Only missing, changed or damaged pack icons. |
-| `--all` | All 92 images, even when the cache is current. |
+| `--all` | All 303 images, even when the cache is current. |
 
 Names are case insensitive. Catalogue keys, quoted display names, numeric IDs and comma-separated lists work. Multiple selectors form a union. With no filters the default is `--changed`. Explicit selections force those renders unless you add `--changed`. A normal batch then repacks all cached images into [the runtime atlas](../../assets/items.bin.gz). Unchanged PNGs retain their original bytes and timestamps.
 
@@ -40,7 +41,7 @@ cmake --build build --target mac-app
 
 ## Edit a model
 
-1. Open [Dead Current - Stash.blend](../models/Dead%20Current%20-%20Stash.blend) and save a working copy. Choose a named item in the Outliner. Use **Frame Selected** to focus on it. The shelf contains one master per item and two separate stock details.
+1. Open [Dead Current - Stash.blend](../models/Dead%20Current%20-%20Stash.blend) and save a working copy. Choose a named item in the Outliner. Use **Frame Selected** to focus on it. The shelf contains one master per item and separate iron sights for each weapon.
 2. Edit the mesh in place. Keep the object name, `dc_item` and `dc_origin`. Preserve the placement of fitted parts relative to the shelf origin. Transforms, evaluated mesh modifiers, material viewport colours and the material property `dc_glow` feed the renderer. A shared material can change multiple items. Duplicate a material before making a local colour edit.
 3. Save the file and pass its path to `--blend`. Use `--changed` to check each evaluated mesh, the palette slots it uses and the objects under its contact shadow. A save or camera move in the Blender editor alone does not invalidate other items.
 
@@ -54,7 +55,7 @@ python3 tools/render-icons.py --blend "$shelf" --check
 
 Use the same `--blend` when re-rendering your edits. Omitting it builds the selected images from the project recipes and the exported native geometry. The icon shelf affects inventory illustrations. Edits there do not change gameplay or the live 3D workbench meshes.
 
-Each Lumen and Vesper uses its own body mesh for both bare and fitted drawings. The two `.stock` objects add detail to the bare silhouette. The Prism, Oracle and Glass masters are combined at bake time when silhouettes overlap. All fitted views are registered to the host camera. A single edited Torch therefore updates its loose illustration and every compatible view.
+Each weapon uses its own body mesh for bare and fitted drawings. The `.irons` objects appear on the bare silhouette. The Prism, Oracle and Glass masters are combined at bake time when silhouettes overlap. Lance moves the mounted muzzle forward, so those variants have their own placements. All fitted views are registered to the host camera. A single edited Torch therefore updates its loose illustration and every compatible view.
 
 ## Light and ink
 
@@ -91,7 +92,7 @@ sh tools/capture.sh --tour --supplies
 
 ## How the pipeline works
 
-[The native exporter](../../tools/export-icons.cpp) writes [the catalogue](catalogue.json) and [device geometry](devices.json.gz) from the same item data and mesh builder as the workbench. The [Blender entry point](../../tools/stash/bake.py) also builds [supplies](../../tools/blender-supplies.py), [gear](../../tools/stash/wearables.py) and [other items](../../tools/stash/objects.py). After changing native art, refresh the source extracts. To generate a new editable shelf, give `--library` a new filename. It stages the file alongside the render and refuses to overwrite an existing project.
+[The native exporter](../../tools/export-icons.cpp) writes [the catalogue](catalogue.json) and [device geometry](devices.json.gz) from the same item data and mesh builder as the workbench. The [Blender entry point](../../tools/stash/bake.py) also builds [supplies](../../tools/blender-supplies.py), [ammunition](../../tools/stash/loads.py), [gear](../../tools/stash/wearables.py) and [other items](../../tools/stash/objects.py). After changing native art, refresh the source extracts. To generate a new editable shelf, give `--library` a new filename. It stages the file alongside the render and refuses to overwrite an existing project.
 
 ```sh
 cmake --build build --target export-icons
@@ -100,9 +101,35 @@ python3 tools/render-icons.py --changed
 python3 tools/render-icons.py --library captures/local/blender/new-shelf.blend --cache captures/local/blender/new-plates --no-pack
 ```
 
-[The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 1024 RGBA sheet with four pixels of padding on each edge.
+[The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 2048 RGBA sheet with four pixels of padding on each edge.
 
-[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime needs 70 standalone images and 21 fitted layers for 150 assemblies. Each assembly holds either charge type for 300 valid combinations. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
+[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime combines 107 standalone images and 196 fitted layers into 757,512 valid weapon assemblies. Each accepts four ammunition types. Selector settings share the same inventory silhouette. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
+
+## Print the field catalogue
+
+The [nine field plates](../armoury) include one profile for each weapon and an
+[index of the modules](../armoury/modules.webp). Each WebP is 2400 × 3000 pixels.
+The press renders the editable meshes again at print scale. It uses the game’s
+fonts, the site’s local Chromium installation and `cwebp`.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/stash/press.py -- build/press
+node tools/stash/armoury.cjs build/press
+```
+
+Append frame names such as `Keel Morrow` to the second command to print just
+those pages. `Modules` selects the index. To update the homepage workbench,
+build the native simulation and run the following commands. The sampler
+exports three sockets and four loads per frame. Its full-size preview layers
+use three times the resolution of the in-game cutouts.
+
+```sh
+cmake --build build --target sim
+node tools/site/media.cjs --gear --press
+```
+
+Set `DC_BUILD_DIR` for a separate CMake build or `BLENDER` for a custom
+Blender executable. The `--gear` switch leaves other marketing media alone.
 
 ## Verify or recover
 
@@ -113,4 +140,4 @@ python3 -B tests/icon_batch.py build/export-icons --blender
 ctest --test-dir build -R 'icon-batch|inventory-art|stowed|gear-and-ui' --output-on-failure
 ```
 
-`--check` verifies the recipe fingerprints, PNG hashes and decompressed runtime bytes. Add `--blend` to verify a saved artist file too. `--pack-only` can rebuild the atlas from a complete cache without starting Blender. Re-render damaged PNGs by item name. The optional Blender test edits a temporary Torch, checks that only four files change and restores the original result in a temporary cache. Native tests exercise every valid build in both orientations.
+`--check` verifies the recipe fingerprints, PNG hashes and decompressed runtime bytes. Add `--blend` to verify a saved artist file too. `--pack-only` can rebuild the atlas from a complete cache without starting Blender. Re-render damaged PNGs by item name. The optional Blender test edits a temporary Torch, checks that only nine plates change and restores the original result in a temporary cache. Native tests check the registration of every valid build and render each solo and pair, plus a sample of larger builds, in both orientations.

@@ -3,6 +3,7 @@
 #include "weather.hpp"
 #include "dialogue.hpp"
 #include "rooms.hpp"
+#include "report-audio.hpp"
 #include <SDL3/SDL.h>
 #include <opus.h>
 namespace dc {
@@ -36,6 +37,7 @@ struct Mixer {
         bool chorister=false;
         int rail=-1; // Start sample on the carriage track, or -1 for other voices.
         float reach=0;
+        ShotColour shot;
         float shadow=0;
         bool background = false, presence = false, reflection = false;
         // Calls and attack wind-ups follow the listener through a turn.
@@ -50,7 +52,7 @@ struct Mixer {
     std::shared_ptr<const foley::Bank> originals;
     static constexpr int firstStep = int(Sound::LastSound) + 1;
     array<vector<float>, firstStep + int(Timber) + 1> bank;
-    vector<float> phoneRing, coatDrop;
+    vector<float> phoneRing, coatDrop, valveBank;
     array<vector<float>,2> receiverClicks;
     array<vector<uint8_t>,handset::Count> phoneBank;
     array<int,3> listening{{-1,-1,-1}};
@@ -91,7 +93,8 @@ struct Mixer {
     Voice *play(const vector<float> &sample, Path path, float volume, float speed = 1,
               int owner = -1, int route = -1, Vec source = {}, bool presence = false, bool reflection = false,
               const Event *spoken = nullptr, int rail = -1);
-    void sound(Event e, const Actor &ear, int id, WorldState bits);
+    void sound(Event e, const Actor &ear, int id, WorldState bits,int time=0);
+    void spent(const Event &e,const Actor &ear,WorldState bits,int time);
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board={});
     void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={});

@@ -2,6 +2,7 @@
 // geometry used by the native offline build, with a raider's footprint.
 #include "game.hpp"
 #include "navigation.hpp"
+#include "audio.hpp"
 #include "district-fog.hpp"
 #include <cstdio>
 using namespace dc;
@@ -14,11 +15,12 @@ void check(bool pass,const char *name,int index,Vec where={}) {
     ++errors;
     if(errors<=48)std::fprintf(stderr,"%s %d failed near (%.3f, %.3f)\n",name,index,where.x,where.z);
 }
-bool run(Vec from,Vec to,WorldState bits) {
+bool run(Vec from,Vec to,WorldState bits,const trial::Interior *room=nullptr) {
     vector<Vec> path;
     ++journeys;
-    if(!nav::path(from,to,bits,path))return false;
+    if(!(room?nav::floorPath(from,to,bits,path,*room):nav::path(from,to,bits,path)))return false;
     for(auto v=path.rbegin();v!=path.rend();++v) {
+        if(room && !room->contains(*v))return false;
         float len=dist(from,*v);
         metres+=len;
         const int count=int(len/.053f)+14;
@@ -29,6 +31,63 @@ bool run(Vec from,Vec to,WorldState bits) {
         if(dist(from,*v)>.07f)return false;
     }
     return dist(from,to)<.09f;
+}
+void auditFloors(const trial::Layout &m,WorldState bits){
+    // Walk the actual assault routes. A walk from the street to each
+    // entrance alone would miss a partition stranding half the shop.
+    int doors=0,work=0,n=0;
+    for(const auto &h:m.interiors){
+        check(h.first==doors && h.doors>=2 && h.job==work,"Floor record",n,h.centre);
+        auto entry=[&](int d) {
+            auto &s=m.thresholds.at(h.first+d);
+            return s.at-s.out*.86f;
+        };
+        for(int i=0;i<h.doors;i++){
+            Vec p=entry(i);
+            check(h.contains(p),"Sill inside footprint",n,p);
+            for(int k=i+1;k<h.doors;k++)
+                check(run(p,entry(k),bits,&h),"Interior escape",n,p);
+            for(int k=0;k<h.jobs;k++){
+                Vec q=m.workplaces.at(h.job+k);
+                check(h.contains(q)&&run(p,q,bits,&h),"Reach work from door",doors+i,q);
+            }
+        }
+        doors+=h.doors;
+        work+=h.jobs;
+        ++n;
+    }
+    check(size_t(doors)==m.thresholds.size() && size_t(work)==m.workplaces.size(),"Floor total",n);
+    std::printf("Walked %d buildings, %d sills and %d work areas\n",n,doors,work);
+}
+void auditShopSound(const trial::Layout &m,WorldState bits){
+    check(m.receivers.size()==size_t(!bits.district),"Television showroom",bits.district);
+    if(m.receivers.empty())return;
+    const auto rack=m.receivers.front();
+    Mixer mixer;
+    Actor ear{};
+    ear.pos=rack.pos+rack.facing*.52f;
+    ear.yaw=0;
+    check(!blocked(ear.pos,bits),"Room to browse the sets",0,ear.pos);
+    auto receiver=[&]() -> Mixer::Voice* {
+        for(auto &v:mixer.voices)if(v.data==&mixer.valveBank)return &v;
+        return nullptr;
+    };
+    mixer.districtSounds(ear,0,bits);
+    auto v=receiver();
+    check(v && v->background && v->route>=0,"Spatial snow",0,rack.pos);
+    if(!v)return;
+    float firstPan=v->toR-v->toL;
+    // Two loops and a turn. The source must stay put with no retrigger.
+    vector<float> samples(2*800);
+    for(int i=1;i<=254;++i){
+        if(i==100)ear.yaw=3.14159f;
+        mixer.ambience(ear,Player{},i,0,bits,{});
+        mixer.mix(samples.data(),800);
+    }
+    check(receiver()==v && v->cursor<2*Mixer::hz && firstPan*(v->toR-v->toL)<0,"Pan after a turn",0);
+    ear.pos=rack.pos+Vec{18,0};
+    mixer.districtSounds(ear,255,bits);
+    check(!receiver(),"TV stays in shop",0);
 }
 void auditEdge(const trial::Layout &m,WorldState bits){
     // Test physical cover every 18 cm. Calling blocked() alone would let
@@ -75,6 +134,23 @@ void auditStreets(const trial::Layout &m,WorldState bits){
     }
     std::printf("  %zu street segments  %.1f km in both directions\n",m.routes.size(),length/1000);
 }
+// Replays from navbench seed 1986. These walkable approaches lie wholly
+// between lattice rows, beside long workshop walls or between bridge rails.
+void narrowRoutes(WorldState bits){
+    auto approach=[&](Vec at,int door){
+        check(run(at,world(bits).doors.at(door),bits),"Alley approach",door,at);
+    };
+    if(!bits.district){
+        approach({-64.2476f,122.4770f},3);
+        approach({-36.6726f,120.9166f},2);
+        approach({-45.0446f,123.1178f},2);
+        approach({-64.6905f,117.8575f},3);
+    }else{
+        approach({92.1172f,141.7639f},0);
+        Vec walk{166.44f,138.9242f},road{153.5048f,174.3524f};
+        check(run(walk,road,bits)&&run(road,walk,bits),"Walkway between rails",0,walk);
+    }
+}
 // Check the broad phase against an independent, unindexed floor scan
 // and the old obstruction test. Include cell boundaries, dense yards,
 // diagonal rays, doors, steep banks and shots from the upper floors.
@@ -106,6 +182,21 @@ float scan(Ray ray,WorldState bits,bool sound){
     if(!sound)for(const auto &w:d.trunks)if(ray.intersectWorld(w,bits,a,b))return 1;
     return std::min(1.f,loss);
 }
+// Clip independently against every enlarged footprint, including water.
+// Ignore the real height so even the shallowest curb participates.
+bool sweep(Vec a,Vec b,WorldState bits,float r){
+    if(!inDistrict(a)||!inDistrict(b)||(a.x>mapSize::across)!=(b.x>mapSize::across))return false;
+    auto hit=[&](const Block &w){
+        float lo,hi;
+        return Ray{a,b,1,1}.intersect({w,w.w+2*r,w.d+2*r,2},lo,hi);
+    };
+    if(bits.shutter().y<1.88f&&hit(bits.shutter()))return false;
+    const auto &d=world(bits);
+    for(int i=0;i<int(d.doors.size());++i)if(gateContact(bits,i,d.doors[i],hit))return false;
+    for(auto &w:d.blocks)if(!w.y&&hit(w))return false;
+    for(auto &w:d.trunks)if(!w.y&&hit(w))return false;
+    return true;
+}
 void auditCells(const trial::Layout &m,WorldState bits){
     uint32_t seed=761303;
     auto roll=[&](){seed=1664525u*seed+1013904223u;return float(seed>>8)*(1.f/16777216);};
@@ -122,6 +213,9 @@ void auditCells(const trial::Layout &m,WorldState bits){
         for(bool sound:{true,false})
             check(std::abs(r.loss(bits,sound)-scan(r,bits,sound))<.0001f,
                   sound?"Acoustic index":"Sight index",j,p);
+        const float radius=j%4<2?.36f:.88f;
+        bool clear=nav::walkable(p,dest,bits,radius);
+        check(sweep(p,dest,bits,radius+(clear?-.0001f:.0001f))==clear,"Footprint index",j,p);
     }
 }
 void auditFog(){
@@ -164,10 +258,14 @@ void auditStations(Game &g,const trial::Layout &m){
     const Vec line=lift.pos+lift.facing*1.437f,door=lift.pos+lift.facing*2.25f;
     check(run(start,door,g.bits),"Reach lift",area,door);
     check(blocked(line,g.bits)&&!clear(lift.pos,door,g.bits),"Closed lift",area,line);
+    vector<Vec> route;
+    check(!nav::walkable(lift.pos,door,g.bits)&&!nav::path(start,lift.pos,g.bits,route),
+          "Closed lift blocks patrol",area,line);
     v.pos=door;
     g.switchboard.liftUntil=g.time+Exchange::liftTicks;
     for(int j=0;j<44;j++){g.time++;g.phones();}
     check(clear(lift.pos,door,g.bits)&&!blocked(line,g.bits),"Open lift",area,line);
+    check(run(start,lift.pos,g.bits),"Open lift route",area,line);
     Vec p=door;
     for(int j=0;j<45;j++)move(p,lift.facing*(-.05f),g.bits);
     check(dist(p,lift.pos)<.05f&&g.switchboard.platform(p,g.time,g.bits),"Board lift",area,p);
@@ -210,6 +308,9 @@ void audit(int area){
         check(std::abs(elevation(p,g.bits))<.02f,"Deck level",j,p);
     }
     auditCells(m,openGates);
+    auditFloors(m,openGates);
+    narrowRoutes(openGates);
+    auditShopSound(m,openGates);
     auditEdge(m,openGates);
     auditStreets(m,openGates);
     int wet=0,stashes=0,cars=0;

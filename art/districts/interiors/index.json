@@ -1,0 +1,4824 @@
+{
+  "K-012": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-013": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-014": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-015": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-016": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-017": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-018": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-019": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-020": {
+    "paintover": {
+      "file": "K-012-K-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-021": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    }
+  },
+  "K-022": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-023": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-024": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-025": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-026": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-027": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-028": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-029": {
+    "paintover": {
+      "file": "K-021-K-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-030": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-031": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-032": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-033": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-034": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-035": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-036": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-037": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-038": {
+    "paintover": {
+      "file": "K-030-K-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-039": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-040": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-041": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-042": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-043": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-044": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-045": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-046": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-047": {
+    "paintover": {
+      "file": "K-039-K-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-048": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-049": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-050": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-051": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-052": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-053": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-054": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-055": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-056": {
+    "paintover": {
+      "file": "K-048-K-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-057": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-058": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-059": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-060": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-061": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-062": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-063": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-064": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-065": {
+    "paintover": {
+      "file": "K-057-K-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-066": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-067": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-068": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-069": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-070": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-071": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-072": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-073": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-074": {
+    "paintover": {
+      "file": "K-066-K-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-075": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-076": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-077": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-078": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-079": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-080": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-081": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-082": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-083": {
+    "paintover": {
+      "file": "K-075-K-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-084": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-085": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-086": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-087": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-088": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-089": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-090": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-091": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-092": {
+    "paintover": {
+      "file": "K-084-K-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-093": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-094": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-095": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-096": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-097": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-098": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-099": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-100": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-101": {
+    "paintover": {
+      "file": "K-093-K-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-102": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-103": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-104": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-105": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "K-106": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-107": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-108": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-109": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    }
+  },
+  "K-110": {
+    "paintover": {
+      "file": "K-102-K-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-111": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-112": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-113": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-114": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-115": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-116": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-117": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-118": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-119": {
+    "paintover": {
+      "file": "K-111-K-119.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-120": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-121": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-122": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-123": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-124": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-125": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-126": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-127": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-128": {
+    "paintover": {
+      "file": "K-120-K-128.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-129": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-130": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-131": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-132": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-133": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-134": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-E01": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-E02": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-E03": {
+    "paintover": {
+      "file": "K-129-K-E03.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-E04": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-E05": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-E06": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-E07": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    }
+  },
+  "K-E08": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-E09": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-E10": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-E11": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-E12": {
+    "paintover": {
+      "file": "K-E04-K-E12.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-E13": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-E14": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-E15": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-E16": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-E17": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-E18": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-E19": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-E20": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-E21": {
+    "paintover": {
+      "file": "K-E13-K-E21.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-E22": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-E23": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-E24": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-E25": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-E26": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-E27": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-E28": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-E29": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-E30": {
+    "paintover": {
+      "file": "K-E22-K-E30.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K-E31": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-E32": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "K-E33": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "K-E34": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "K-E35": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-E36": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-E37": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-E38": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-E39": {
+    "paintover": {
+      "file": "K-E31-K-E39.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K-E40": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-E41": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-E42": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "K-E43": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "K-E44": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "K-E45": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K-E46": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "K-E47": {
+    "paintover": {
+      "file": "K-E40-K-E47.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K-E48": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-E49": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K-E50": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "K-E51": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K-E52": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K-E53": {
+    "paintover": {
+      "file": "K-E48-K-E53.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K01": {
+    "concept": {
+      "file": "K01-K04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "K01-K04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "K01-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "K02": {
+    "concept": {
+      "file": "K01-K04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "K01-K04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "K03": {
+    "concept": {
+      "file": "K01-K04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "K01-K04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "K04": {
+    "concept": {
+      "file": "K01-K04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "K01-K04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  },
+  "K04-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "K05": {
+    "concept": {
+      "file": "K05-K08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "K05-K08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "K05-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "K06": {
+    "concept": {
+      "file": "K05-K08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "K05-K08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "K06-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "K07": {
+    "concept": {
+      "file": "K05-K08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "K05-K08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "K08": {
+    "concept": {
+      "file": "K05-K08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "K05-K08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  },
+  "K09": {
+    "concept": {
+      "file": "K09-K12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "K09-K12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "K09-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "K10": {
+    "concept": {
+      "file": "K09-K12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "K09-K12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "K10-upper": {
+    "concept": {
+      "file": "service-1.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    },
+    "paintover": {
+      "file": "service-1-study.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "K11": {
+    "concept": {
+      "file": "K09-K12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "K09-K12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "K11-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "K12": {
+    "concept": {
+      "file": "K09-K12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "K09-K12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  },
+  "K12-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-012": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-013": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-014": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-015": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-016": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-017": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-018": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-019": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-020": {
+    "paintover": {
+      "file": "S-012-S-020.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-021": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-022": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-023": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-024": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-025": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-026": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-027": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-028": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-029": {
+    "paintover": {
+      "file": "S-021-S-029.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-030": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-031": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-032": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-033": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-034": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-035": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-036": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-037": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "S-038": {
+    "paintover": {
+      "file": "S-030-S-038.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-039": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-040": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S-041": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-042": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-043": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-044": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-045": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-046": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-047": {
+    "paintover": {
+      "file": "S-039-S-047.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S-048": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-049": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-050": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-051": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-052": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-053": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-054": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-055": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-056": {
+    "paintover": {
+      "file": "S-048-S-056.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-057": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-058": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-059": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-060": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-061": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-062": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-063": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-064": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-065": {
+    "paintover": {
+      "file": "S-057-S-065.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "S-066": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-067": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-068": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-069": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-070": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-071": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-072": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-073": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-074": {
+    "paintover": {
+      "file": "S-066-S-074.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-075": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-076": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-077": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-078": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-079": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-080": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-081": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-082": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-083": {
+    "paintover": {
+      "file": "S-075-S-083.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "S-084": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-085": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-086": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-087": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-088": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-089": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-090": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-091": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-092": {
+    "paintover": {
+      "file": "S-084-S-092.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S-093": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-094": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-095": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S-096": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-097": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-098": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-099": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-100": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-101": {
+    "paintover": {
+      "file": "S-093-S-101.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "S-102": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-103": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-104": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    },
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-105": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-106": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    },
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-107": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-108": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-109": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 7
+    },
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-110": {
+    "paintover": {
+      "file": "S-102-S-110.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    },
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-111": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "S-112": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-E01": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-E02": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-E03": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-E04": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-E05": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-E06": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-E07": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E08": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-E09": {
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-E10": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-E11": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-E12": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-E13": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-E14": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-E15": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-E16": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-E17": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S-E18": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E19": {
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-E20": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-E21": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 4
+    }
+  },
+  "S-E22": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-E23": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-E24": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E25": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-E26": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "S-E27": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-E28": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E29": {
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-E30": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-E31": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-E32": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-E33": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-E34": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 2
+    }
+  },
+  "S-E35": {
+    "concept": {
+      "file": "occupations-4.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E36": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 8
+    }
+  },
+  "S-E37": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-E38": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-E39": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S-E40": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S-E41": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E42": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-E43": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 0
+    }
+  },
+  "S-E44": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 1
+    }
+  },
+  "S-E45": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S-E46": {
+    "concept": {
+      "file": "occupations-3.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S-E47": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S-E48": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 1
+    }
+  },
+  "S-E49": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 3
+    }
+  },
+  "S-E50": {
+    "concept": {
+      "file": "occupations-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S-E51": {
+    "concept": {
+      "file": "occupations-5.webp",
+      "cols": 2,
+      "rows": 3,
+      "index": 0
+    }
+  },
+  "S-E52": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 6
+    }
+  },
+  "S-E53": {
+    "concept": {
+      "file": "occupations-1.webp",
+      "cols": 3,
+      "rows": 3,
+      "index": 5
+    }
+  },
+  "S01": {
+    "concept": {
+      "file": "S01-S04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "S01-S04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "S02": {
+    "concept": {
+      "file": "S01-S04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "S01-S04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "S03": {
+    "concept": {
+      "file": "S01-S04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "S01-S04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "S03-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 2
+    }
+  },
+  "S04": {
+    "concept": {
+      "file": "S01-S04.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "S01-S04-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  },
+  "S04-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 3
+    }
+  },
+  "S05": {
+    "concept": {
+      "file": "S05-S08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "S05-S08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "S05-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 4
+    }
+  },
+  "S06": {
+    "concept": {
+      "file": "S05-S08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "S05-S08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "S07": {
+    "concept": {
+      "file": "S05-S08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "S05-S08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "S07-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 5
+    }
+  },
+  "S08": {
+    "concept": {
+      "file": "S05-S08.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "S05-S08-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  },
+  "S09": {
+    "concept": {
+      "file": "S09-S12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    },
+    "paintover": {
+      "file": "S09-S12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 0
+    }
+  },
+  "S09-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 6
+    }
+  },
+  "S10": {
+    "concept": {
+      "file": "S09-S12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    },
+    "paintover": {
+      "file": "S09-S12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 1
+    }
+  },
+  "S11": {
+    "concept": {
+      "file": "S09-S12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    },
+    "paintover": {
+      "file": "S09-S12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 2
+    }
+  },
+  "S11-upper": {
+    "concept": {
+      "file": "service-2.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    },
+    "paintover": {
+      "file": "service-2-study.webp",
+      "cols": 2,
+      "rows": 4,
+      "index": 7
+    }
+  },
+  "S12": {
+    "concept": {
+      "file": "S09-S12.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    },
+    "paintover": {
+      "file": "S09-S12-study.webp",
+      "cols": 2,
+      "rows": 2,
+      "index": 3
+    }
+  }
+}

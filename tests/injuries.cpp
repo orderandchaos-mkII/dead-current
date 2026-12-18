@@ -39,7 +39,9 @@ void gaitAndTreatment(){
         CHECK(shooterAngles(b,37).len()>.0001f && b.health.pace()<1);
         g.pulse(0);
         CHECK(g.command(0,{Action::Reload}) && b.reload>1.5f);
-        CHECK(b.health.treat(Trauma,hand) && near(shooterAngles(b,37).len(),0));
+        // Treatment removes injury sway. The weapon is still recoiling.
+        auto recoil=b.kick.shift;
+        CHECK(b.health.treat(Trauma,hand) && near((shooterAngles(b,37)-recoil).len(),0));
     }
     auto g=enter();auto &b=g.p[0];
     g.landing(0,6.1f);

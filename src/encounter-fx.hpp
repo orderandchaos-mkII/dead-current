@@ -123,7 +123,7 @@ struct EncounterFx {
             }
             return;
         }
-        if (a.look&1) {
+        if (kind==Rasp && (a.look&1)) {
             for (int j=0; j<8; ++j) {
                 V3 start=polar(j*pi*.25f,.652f,.02f);
                 r.beam(start,start+f*(-.67f-.25f*std::sin(j+t*9)),.015f,pink,1);
@@ -143,17 +143,31 @@ struct EncounterFx {
                                   .032f,.004f,1,pink,4,0,1);
             }
         } else if (kind==Venin) {
+            // When the sacs split the player can see daylight between
+            // the teeth. Bit zero is replicated for the whole wind-up.
+            const bool split=a.look&1;
+            const float spread=split ? .21f+.37f*rise(u*1.52f) : 0;
             for (float sign : {-1.f,1.f}) {
                 V3 prev=here(.61f*sign,-.323f,.163f);
                 for (int i=1;i<=5;++i) {
                     float k=i*.2f;
-                    V3 next=here((1-k)*.61f*sign,-.323f*(1-k)+.086f*std::sin(k*pi),.243f);
+                    V3 next=here(((1-k)*.61f+spread*k)*sign,-.323f*(1-k)+.086f*std::sin(k*pi),.243f);
                     r.beam(prev,next,.014f+.014f*u,acid,1);
                     prev=next;
                 }
                 float drip=cycle(t*1.6f+.32f*sign);
-                r.organ(here(.14f*sign,-drip*.44f,.24f),{.021f,.044f,.021f},acid,1,4);
+                r.organ(here((.14f+spread)*sign,-drip*.44f,.24f),{.021f,.044f,.021f},acid,1,4);
+                if (split) {
+                    const V3 sac=here(spread*sign,0,.34f);
+                    const V3 tip=here((spread+.078f)*sign,-.255f,.55f+.14f*u);
+                    const float size=.077f+.118f*u;
+                    Sculpt{r}.section(sac,tip,.091f,.005f,1,acid,6,0,1);
+                    r.organ(sac,{size,size,size},acid,1,near?7:5);
+                    r.organ(sac+f*(.8f*size),{size*.58f,size*.58f,size*.55f},white,1,4);
+                    light(sac+base,.65f,acid*.27f);
+                }
             }
+            if (split) return;
         } else if (kind==Halo) {
             for (float sign : {-1.f,1.f}) {
                 V3 tip=here(.119f*sign,1.414f,.055f);

@@ -13,7 +13,6 @@ inline void itemSheet(Ui &ui, const string &folder) {
     constexpr Item rows[][2] = {
         {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, HaloEye}, {RelaySlip, None}
     };
-    constexpr int height = 220+244*int(std::size(rows));
     array<vector<Item>, groupCount> groups;
     for (int n = 0; n < Count; n++) {
         Item k = Item(n);
@@ -21,6 +20,19 @@ inline void itemSheet(Ui &ui, const string &folder) {
         if (group < 0 || group >= groupCount) throw std::runtime_error(items[k].name);
         groups[group].push_back(k);
     }
+    // Preserve the category headings on each line. A full row of more
+    // than twelve cards would collide with the physical stack labels.
+    auto &weapons=groups[itemGroup(Lumen)];
+    weapons.assign(frames.begin(),frames.end());
+    for (Item family:{Lumen,Vesper,Kite,Breaker})
+        for (auto ammo:ammoTypes(family)) weapons.push_back(ammo);
+    auto bands=[&](int group) {
+        const int page=group==itemGroup(Lumen) ? frameCount : 12;
+        return (int(groups[group].size())+page-1)/page;
+    };
+    int lines=0;
+    for (auto &row:rows) lines+=bands(itemGroup(row[0]));
+    const int height=220+244*lines;
 
     GLuint framebuffer, target;
     glGenFramebuffers(1, &framebuffer);
@@ -108,26 +120,32 @@ inline void itemSheet(Ui &ui, const string &folder) {
     float y = 148;
     for (auto &row : rows) {
         int a = itemGroup(row[0]), b = itemGroup(row[1]);
-        float n = float(groups[a].size() + (b < 0 ? 0 : groups[b].size()));
-        float space = right-left-(n-1)*gap-(b < 0 ? 0 : gutter-gap);
-        float w = space / n;
-        float x = left;
-        for (int group : {a,b}) {
-            if (group < 0) continue;
-            auto colour = groupColour(group);
-            float end = x+(w+gap)*groups[group].size()-gap;
-            ui.rect(x, y+2, 5, 18, colour);
-            ui.text(x+14, y, groupName[group], 21, colour);
-            float rule = x+30+ui.measure(groupName[group], 21);
-            ui.rect(rule, y+10, end-rule, 2, colour, .34f);
-            for (Item k : groups[group]) {
-                float start = std::round(x);
-                card(k, start, y+31, std::round(x+w)-start);
-                x += w+gap;
+        int count=bands(a);
+        int perLine=(int(groups[a].size())+count-1)/count;
+        for (int line=0;line<count;line++) {
+            int first=line*perLine,last=std::min(first+perLine,int(groups[a].size()));
+            float n = float(last-first + (b < 0 ? 0 : groups[b].size()));
+            float space = right-left-(n-1)*gap-(b < 0 ? 0 : gutter-gap);
+            float w = space / n;
+            float x = left;
+            for (int group : {a,b}) {
+                if (group < 0) continue;
+                auto colour = groupColour(group);
+                const int begin=group==a ? first : 0, endIndex=group==a ? last : int(groups[group].size());
+                float end = x+(w+gap)*(endIndex-begin)-gap;
+                ui.rect(x, y+2, 5, 18, colour);
+                ui.text(x+14, y, groupName[group], 21, colour);
+                float rule = x+30+ui.measure(groupName[group], 21);
+                ui.rect(rule, y+10, end-rule, 2, colour, .34f);
+                for (int i=begin;i<endIndex;i++) {
+                    float start = std::round(x);
+                    card(groups[group][i], start, y+31, std::round(x+w)-start);
+                    x += w+gap;
+                }
+                x += gutter-gap;
             }
-            x += gutter-gap;
+            y += 244;
         }
-        y += 244;
     }
     if (std::find(drawn.begin(), drawn.end(), false) != drawn.end())
         throw std::runtime_error("Incomplete inventory sheet");

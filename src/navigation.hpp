@@ -17,6 +17,11 @@ Vec nextCorner(Vec from,WorldState bits,float radius,vector<Vec> &path);
 // Avoidance uses fixed nest and post locations, never a hidden actor's position.
 bool path(Vec from,Vec goal,WorldState state,vector<Vec> &out,
           const Game *avoid=nullptr,float postMargin=0,bool avoidNests=true);
+#ifdef DC_FULL_DISTRICTS
+// Keep an indoor search party in its own building, even when an
+// external shortcut would be cheaper.
+bool floorPath(Vec from,Vec goal,WorldState state,vector<Vec> &out,const trial::Interior &room);
+#endif
 struct Stats {
     size_t nodes, links, bytes;
 };

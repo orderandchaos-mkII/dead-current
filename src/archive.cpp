@@ -139,7 +139,7 @@ constexpr File files[] = {
      "Seven faces, eyes shut. I thought they were asleep. "
      "I could feel the first note in my fillings. Then I heard the others running."},
     {"The Undertide", "Water breach", "CONFIRMED", "Flood channels",
-     "Watch for green eyes under the surface. A heavy splash draws the Undertide. "
+     "Watch for green eyes under the surface. Running through water can wake the Undertide. "
      "The first rings close on the splash. The next ones can find you on the bank."},
     {"The Listener", "Signal mimic", "CONFIRMED", "Ferry shed",
      "A public address horn grows through the collar of a patrol coat. The shed log "

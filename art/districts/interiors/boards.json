@@ -1,0 +1,1789 @@
+[
+  {
+    "name": "K01-K04",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K01",
+      "K02",
+      "K03",
+      "K04"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: fish cold store. Frosted pipe evaporator overhead, stacked blue fish crates with rope net, boots, metal scale and half-raised freezer shutter, tiny supervisor's window. Cold cyan cut with one amber bulb.\nTop right: bonded customs cage in warehouses. A circular desk lamp on a document inspection table with manifests, rubber stamp carousel, split wire mesh cages full of tied goods, swinging cage door. Harsh green and rusty coral.\nBottom left: abandoned coin laundry where someone sleeps. Chunky circular machine doors in a row left, laundry basket, folded blanket, plastic orange seats, coin hopper, half-lit rose tube and blue rain outside.\nBottom right: relay signal hall with 80s switchgear, small active phosphor CRTs reflected on green linoleum, headsets, cable harness fastened to ceiling trays, distant blast door ajar, 3/4 view."
+  },
+  {
+    "name": "K01-K04-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K01",
+      "K02",
+      "K03",
+      "K04"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, never sterile or futuristic furniture. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Cold room\n2. Bond cage\n3. Wash house\n4. Signal room\n1: Ice crystallizing on the intake fins, fish trays draped in net, boot prints past a hanging cold-room curtain. 2: A customs stamp pad, wire and numbered checks on fanned manifests. 3: Interrupted towels on washing line and a cracked cupboard of powders reflected on wet checker floor. 4: A nest of numbered leads plugged into a bank of tiny meters, earphones and a shift log left open at a green cathode ray screen."
+  },
+  {
+    "name": "K05-K08",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K05",
+      "K06",
+      "K07",
+      "K08"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: cavernous tithe barn. Timber hay loft over worn feed sacks, old pulley tackle, tarpaulin, open gaps in the boards to pink daylight, left a boot rack.\nTop right: spindle press workshop. Brutalist green flywheel and idle red stamping press, bolted safety guard, oily workbench, tools on a board, chains from beams, worn yellow caution line, amber work lamps.\nBottom left: freight weigh station toll office. Large analog industrial scale dial and broad window on the rainy truck queue, tiny coffee pot, time clock punch cards, tickets, cracked vinyl chairs, metal locker and open staff exit. \nBottom right: water pump hall at night. Huge blue butterfly valves and elevated manifold, rain stripes on a high louvre, jade sump glimmer, ladder to platform, cut open toolbox and standing lamp."
+  },
+  {
+    "name": "K05-K08-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K05",
+      "K06",
+      "K07",
+      "K08"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, never sterile or futuristic furniture. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Hay floor\n2. Press hall\n3. Scale booth\n4. Pressure bay\n1: Tarp over hay store, dark rope tackle and bits of chaff on the floor, tangled work gloves. 2: Warning hatch paint and wire guards on the flywheel, bench tools, an oily rag, traces of a press job set down midstream. 3: Cast iron dial, queue of dockets clipped onto a string, chipped kettle and tea and toll ledgers on weighing desk. 4: Draw clear flanges, enamel dials and cylinder legs, scattered rubber washers at bench, caged amber work light over the isolate wheel."
+  },
+  {
+    "name": "K09-K12",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K09",
+      "K10",
+      "K11",
+      "K12"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: ferry terminal after evacuation. Unused ticket windows, glowing analog clock, benches with a single case, ticket stubs, barrier to sea door flooded with mist. Dim pink and ice colours.\nTop right: television exchange and projection booth. One red VU meter cuts through the glow of a sliding bank of blue CRTs, reels and bulky VHS recorders, cans of film, cable trunking and tatty office chair.\nBottom left: bunker decontamination ward, hanging strip curtains, yellow rubber aprons on hooks, green trauma cot and IV tripod, evacuation pack half unpacked. Clear pressure hatch at rear.\nBottom right: dock crane motor shed with glass control cab. Huge ochre motor and cable drums on plinth, worn brake levers, oil can, maintenance schematic pinned over bench, blue light from doors."
+  },
+  {
+    "name": "K09-K12-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "K09",
+      "K10",
+      "K11",
+      "K12"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, never sterile or futuristic furniture. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ticket hall\n2. Projection counter\n3. Air lock\n4. Crane cab\n1: Ferry ticket hall beneath immense analogue clock. Suspended lane lights above the turnstiles. Shabby lost luggage and wet umbrellas by seats, wall of advertising. 2: cinema in ruins, projector counter with film canisters, loose torn tickets and curling 1980s film posters, haunted blue CRT stack. 3: Hospital quarantine airlock, wall hooks with rubber coats, stainless basins for boots, disinfection trolley full of bottles. 4: A weather-struck gantry control house, crane levers per station, looped black phones, dust, a kettle sitting cold, abandoned dog-eared crossword."
+  },
+  {
+    "name": "S01-S04",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S01",
+      "S02",
+      "S03",
+      "S04"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: ramshackle charcoal weigh shed. A cast iron hanging balance, half filled sacks, knocked over shovel, timber walls, soot stains, one low amber work light, bog reeds through the gate.\nTop right: threshing shed. Faded red agricultural belt thresher, rope sack hoist, grain-choked wooden bins, golden husks under pale raking strip light, empty chair.\nBottom left: rural parish hall turned meeting point. Peeling pastel walls, long trestles with chipped tin cups, mismatched folding chairs, bell ropes in wall recess, faded bunting, open vestry under olive-green light, an 80s notice board.\nBottom right: orchard lodge, cosy but abandoned. Stove in tiled nook, check curtains, forester's cot and boots, enamel coffee pot, stacks of fruit trays leading to walk-in cool store in watery light."
+  },
+  {
+    "name": "S01-S04-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S01",
+      "S02",
+      "S03",
+      "S04"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, never sterile or futuristic furniture. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Weigh shed\n2. Threshing floor\n3. Parish hall\n4. Loft room\n1: Enormous hanging weighing basket, charcoal dust and tracks against the iron scales, blackened bagging bay. 2: tied sacks on bare boards, stooks of rye at threshing floor, fresh spilled grain under hopper. 3: chapel requisitioned as parish shelter, striped woollen blankets around evacuation kits at pew ends, choral hymn boards, one bent wet umbrella and a candle. 4: A hideaway deep in an old cheesemonger's loft. Cloth on sagging sofa, trail of firewood from fireplace and abandoned hot tea, dirty amber light and cold blue TV snow."
+  },
+  {
+    "name": "S05-S08",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S05",
+      "S06",
+      "S07",
+      "S08"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: swamp pumping intake gallery. Massive bolted sea-green pipe elbows over water, broken hand wheel, pressure dials, wet grating, black pump housing, maintenance station. Ice and pink light.\nTop right: chain lift shed for a canal bridge. Coils of heavy chain, chain wheels and riveted cable drum, single red-painted gear and brake lever, spare links in tins, warm slant light.\nBottom left: flooded chapel nave at midnight. Floating votive candles, displaced pews, hanging rushes, dusty old pipe organ on low gallery, marsh light through cracked rose window, reveal dry routes around the water.\nBottom right: sawmill floor, obsolete roller line beside a sunken saw pit, striped guard, timber stacks tied with wire, teeth of circular saw in housing under cyan industrial strips, amber sawdust underfoot."
+  },
+  {
+    "name": "S05-S08-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S05",
+      "S06",
+      "S07",
+      "S08"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, never sterile or futuristic furniture. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Intake gallery\n2. Chain house\n3. Flooded nave\n4. Saw pit\n1: hazard stripes, green wet tile receipts. 2: tackle, copper chain coils, lamp sockets. 3: cable-tied prayer tags above a very low tide mark. 4: uncut wood, stained ledger, machine guards. Fold in analog 80s techno noir with glowing indicator lights on weathered consoles, and colonising ferns where damp meets sunlight."
+  },
+  {
+    "name": "S09-S12",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S09",
+      "S10",
+      "S11",
+      "S12"
+    ],
+    "layer": "concept",
+    "prompt": "Use case: stylized-concept. Asset type: internal Dead Current environment art direction sheet. Exactly FOUR equally sized edge-to-edge wide landscape paintings arranged in TWO COLUMNS by TWO ROWS across a landscape canvas. The cross at exactly 50% width and 50% height is a hard cut; no frames, gutters, captions, lettering, logos, borders, characters, UI, weapons or watermarks. All four are independent first-person street-level videogame interior scenes. Camera at eye level, 24mm lens. Make four highly specific, art-directed, abandoned but still human places. Each includes an unmistakable piece of equipment at human scale and a clear walk route with a second believable doorway, sightline and space for a tactical retreat. Be precise about how props sit on furniture and are wired to the building. Stylised gritty graphic novel in bold simplified brushed black outlines on blocky appealing 3D volumes, broken crosshatching and worn edges, 1980s industrial coastal Britain after a dimensional storm. Tactile silkscreen texture and analogue film grain. Inky blue-black shadows with detailed values you can see into, weathered enamel paint, muted ochres and salt green, selective acid mint industrial lamp pools, sodium amber and restrained hot pink alarm glow, mist outside the doors. No glossy modern props, no ultra dense clutter. Each panel has a distinct palette and silhouette. Each room has traces that someone worked there, stopped work abruptly and never came back. Read left to right then top to bottom.\nTop left: dim weir control room. Analogue indicator rack and monster wheel pit with circular railing, first aid wall box and cot, area under red alarm lights cut by cold martime dawn.\nTop right: cooper and chandler's shop. Half built cask, barrel hoops and quoits, curved blades hanging on a tool board, coil of green rope, dusty till counter and small brass bells.\nBottom left: boat slip winch room built on old timber pier. Wound cable around yellow winch drum, two orange lifebuoys and rain slicker, greasy lamp, out to violet marsh.\nBottom right: fish packing floor with hanging hooks over long stained teal conveyor, ice boxes, rubber boots and aprons, old desk scale with paper roll, open delivery door in salty blue mist."
+  },
+  {
+    "name": "S09-S12-study",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S09",
+      "S10",
+      "S11",
+      "S12"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 4 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 2 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:18. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Weir controls\n2. Cooper's shop\n3. Winch room\n4. Packing line\n1: row of period water meters and teletypes trailing paper, emergency chalk notation. 2: unassembled staves, hoop press and foot vise. 3: corroded winch and a lifering. 4: stained wax packing, roll of order slips caught in conveyor and blue weighing scales."
+  },
+  {
+    "name": "service-1",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "K01-upper",
+      "K04-upper",
+      "K05-upper",
+      "K06-upper",
+      "K09-upper",
+      "K10-upper"
+    ],
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 6 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. Shift office\n2. Cable exchange\n3. Tackle loft\n4. Drive shaft\n5. Departure lounge\n6. Projection room\nRain-slick harbour service floors with loose ends of a human life. Payroll and yellow punchclock in the shift office, bakelite handsets and plugged cord pairs in the exchange, rope netting in the tackle loft, gears and railings by the drive shaft, vinyl benches with a suitcase left at the departure lounge, 35mm film, reels and a film burn at the projection booth."
+  },
+  {
+    "name": "service-1-study",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "K01-upper",
+      "K04-upper",
+      "K05-upper",
+      "K06-upper",
+      "K09-upper",
+      "K10-upper"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 6 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Shift office\n2. Cable exchange\n3. Tackle loft\n4. Drive shaft\n5. Departure lounge\n6. Projection room\nConvert these service floors into lived-in stations. Retain the rails and fixed stair access in every panel. 1 damp shift notes curling by the desk. 2 jack plugs and a Bakelite headset. 3 rope coils and a hanging coat. 4 greasy tools and machine guards. 5 rows of luggage trolleys, dead tube lights and an old destination board. 6 damaged film tin, full projector lens, a spool on a hook."
+  },
+  {
+    "name": "service-2",
+    "cols": 2,
+    "rows": 4,
+    "ids": [
+      "K11-upper",
+      "K12-upper",
+      "S03-upper",
+      "S04-upper",
+      "S05-upper",
+      "S07-upper",
+      "S09-upper",
+      "S11-upper"
+    ],
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 8 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 4 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:36. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. Ward tunnel\n2. Motor shed\n3. Bell gallery\n4. Cool store\n5. Below the elbows\n6. Organ loft\n7. Wheel pit\n8. Under the pier\nSecondary levels in the same world. Mobile surgery trolley and a lost cardigan, shelves of fuses and a stripped motor, bell ropes and pigeon feathers, frost on the chiller, dripping forearm-sized pipe elbows in the works, a mass of long organ pipes, turbine control handles, and the damp underpinnings of a fishing pier."
+  },
+  {
+    "name": "service-2-study",
+    "cols": 2,
+    "rows": 4,
+    "ids": [
+      "K11-upper",
+      "K12-upper",
+      "S03-upper",
+      "S04-upper",
+      "S05-upper",
+      "S07-upper",
+      "S09-upper",
+      "S11-upper"
+    ],
+    "layer": "paintover",
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 8 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 4 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:36. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ward tunnel\n2. Motor shed\n3. Bell gallery\n4. Cool store\n5. Below the elbows\n6. Organ loft\n7. Wheel pit\n8. Under the pier\nPreserve eight scenes 2 columns x 4 rows exactly. For each of these enclosed undercrofts retain the access hatches clear. Build up practical details on their walls: (1) emergency oxygen and hospital cart (2) motor testing bench and cloths (3) dangling bellpulls and brass gears (4) refrigeration units with dripping coolant (5) leaking elbows and wet boots (6) organ pipes, music and flowers (7) iron valve wheels and an old workbench (8) water-stained posts, rope and fenders."
+  },
+  {
+    "name": "K-012-K-020",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-012",
+      "K-013",
+      "K-014",
+      "K-015",
+      "K-016",
+      "K-017",
+      "K-018",
+      "K-019",
+      "K-020"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-012-trade",
+      "K-013-trade",
+      "K-014-trade",
+      "K-015-trade",
+      "K-016-trade",
+      "K-017-trade",
+      "K-018-trade",
+      "K-019-trade",
+      "K-020-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Fish grading and cold storage\n2. Inshore net loft\n3. Herring smoke ovens\n4. Ice dock weigh house\n5. Float and lamp repair\n6. Haddock curing room\n7. Bait freezer depot\n8. Creel and tackle store\n9. Customs vehicle workshop\nFish dock trades. Each visible operation should leave a different physical trace. Ice shavings, inventory stamps, hooks, hemp, tar, industrial rubber, loose screw trays. Aim for chunky silhouettes. Every space remains distinct from its neighbours."
+  },
+  {
+    "name": "K-021-K-029",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-021",
+      "K-022",
+      "K-023",
+      "K-024",
+      "K-025",
+      "K-026",
+      "K-027",
+      "K-028",
+      "K-029"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-021-trade",
+      "K-022-trade",
+      "K-023-trade",
+      "K-024-trade",
+      "K-025-trade",
+      "K-026-trade",
+      "K-027-trade",
+      "K-028-trade",
+      "K-029-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Shore leave amusements\n2. Bonded ice store\n3. Importers' sample room\n4. Panel beating bay\n5. Customs claims counter\n6. Quarantine cold store\n7. Chandlery and provisions\n8. Seal press workshop\n9. Customs tea room\nWorking-person stores, neon entertainment next to pragmatic garages. A previous client, a former owner, a visitor. Tell different stories in each place by lighting and leaving little bits of ephemera. Keep a strong simple period ink aesthetic and let alternating frames have an undercurrent of horror."
+  },
+  {
+    "name": "K-030-K-038",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-030",
+      "K-031",
+      "K-032",
+      "K-033",
+      "K-034",
+      "K-035",
+      "K-036",
+      "K-037",
+      "K-038"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-030-trade",
+      "K-031-trade",
+      "K-032-trade",
+      "K-033-trade",
+      "K-034-trade",
+      "K-035-trade",
+      "K-036-trade",
+      "K-037-trade",
+      "K-038-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Seized catch inspection\n2. Secondhand television shop\n3. Tenants' social room\n4. Market traders' hotel\n5. Shared drying room\n6. Guest breakfast kitchen\n7. Stallholder's flat\n8. Porters' quarters\n9. Residents' post room\nCentre of the top row is Venn Television & Radio: an especially haunting CRT showroom, various blues and static, some damaged playback. A strip of dated appliance price tags and a red rosette, into the blue-purple screens. Contrast with warm colourful upholstery worn on the armrests in the social room. Focus here on workbenches, small domestic details, woodgrain and store signage."
+  },
+  {
+    "name": "K-039-K-047",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-039",
+      "K-040",
+      "K-041",
+      "K-042",
+      "K-043",
+      "K-044",
+      "K-045",
+      "K-046",
+      "K-047"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-039-trade",
+      "K-040-trade",
+      "K-041-trade",
+      "K-042-trade",
+      "K-043-trade",
+      "K-044-trade",
+      "K-045-trade",
+      "K-046-trade",
+      "K-047-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Dispatcher's kitchen\n2. Amateur wireless room\n3. Platform newsagent\n4. Van driver's cottage\n5. Shunter's sitting room\n6. Dispatch road corner shop\n7. Night sorter's lodgings\n8. Parcel clerk's study\n9. Dish telemetry workshop\nHand-ink weathered human-scale detail. Give each family and worker different walls, lamps, shelves, unfinished tasks, old memories left on the tables. Luminous 1980s techno-noir touches grounded in a domestic setting."
+  },
+  {
+    "name": "K-048-K-056",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-048",
+      "K-049",
+      "K-050",
+      "K-051",
+      "K-052",
+      "K-053",
+      "K-054",
+      "K-055",
+      "K-056"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-048-trade",
+      "K-049-trade",
+      "K-050-trade",
+      "K-051-trade",
+      "K-052-trade",
+      "K-053-trade",
+      "K-054-trade",
+      "K-055-trade",
+      "K-056-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Frequency logging booth\n2. Aerial crew garage\n3. Standby generator hall\n4. Ridge night watch\n5. Monitors and valve testing\n6. Cooling water station\n7. Telephone trunk room\n8. Spindle heat treatment hall\n9. Shaft machining line\nShow how the windows frame misty apartment towers. A couple of rooms have long hanging fronds growing through a crack. Keep different working surfaces distinct."
+  },
+  {
+    "name": "K-057-K-065",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-057",
+      "K-058",
+      "K-059",
+      "K-060",
+      "K-061",
+      "K-062",
+      "K-063",
+      "K-064",
+      "K-065"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-057-trade",
+      "K-058-trade",
+      "K-059-trade",
+      "K-060-trade",
+      "K-061-trade",
+      "K-062-trade",
+      "K-063-trade",
+      "K-064-trade",
+      "K-065-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Tool works boiler house\n2. Patternmakers' cutting shop\n3. Furnace repair bay\n4. Cutter sharpening room\n5. Hydraulic test shop\n6. Precision tool room\n7. Casting bake ovens\n8. Crating shop\n9. Motor control room\nFor the works use cast iron housings with striped industrial markings. Keep well-used greasy surface differences and lovingly maintained tools."
+  },
+  {
+    "name": "K-066-K-074",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-066",
+      "K-067",
+      "K-068",
+      "K-069",
+      "K-070",
+      "K-071",
+      "K-072",
+      "K-073",
+      "K-074"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-066-trade",
+      "K-067-trade",
+      "K-068-trade",
+      "K-069-trade",
+      "K-070-trade",
+      "K-071-trade",
+      "K-072-trade",
+      "K-073-trade",
+      "K-074-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Filling station night cashier\n2. Motor spares and oil shop\n3. Drivers' snack bar\n4. Roadside recovery garage\n5. Late shift mini-market\n6. Orchard twine loft\n7. Milk weighing room\n8. Tithe seed store\n9. Harness repairs\nBlue shadows, small pool of warm yellow or vermilion light on the task in each. Iconic big silhouettes with a few small props on lower shelves, hanging uniforms and notice boards."
+  },
+  {
+    "name": "K-075-K-083",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-075",
+      "K-076",
+      "K-077",
+      "K-078",
+      "K-079",
+      "K-080",
+      "K-081",
+      "K-082",
+      "K-083"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-075-trade",
+      "K-076-trade",
+      "K-077-trade",
+      "K-078-trade",
+      "K-079-trade",
+      "K-080-trade",
+      "K-081-trade",
+      "K-082-trade",
+      "K-083-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Apple packing room\n2. Fruit crate joinery\n3. Orchard tool store\n4. Settling bed valve room\n5. Float switch cabinet room\n6. Screen mesh workshop\n7. Water treatment engine house\n8. Water board control desk\n9. Filter gate fabrication\nUse believable repeated details for light industrial work, old canteen utensils, piled invoices and oily work gloves. Preserve desk and machinery clearances."
+  },
+  {
+    "name": "K-084-K-092",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-084",
+      "K-085",
+      "K-086",
+      "K-087",
+      "K-088",
+      "K-089",
+      "K-090",
+      "K-091",
+      "K-092"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-084-trade",
+      "K-085-trade",
+      "K-086-trade",
+      "K-087-trade",
+      "K-088-trade",
+      "K-089-trade",
+      "K-090-trade",
+      "K-091-trade",
+      "K-092-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Sludge return pumps\n2. Reservoir keeper's station\n3. Impeller workshop\n4. Boarding rope loft\n5. Ferry provisions lockup\n6. Ramp mechanics' garage\n7. Lifejacket issue room\n8. Ferry fish stall\n9. Sorting office annex\n"
+  },
+  {
+    "name": "K-093-K-101",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-093",
+      "K-094",
+      "K-095",
+      "K-096",
+      "K-097",
+      "K-098",
+      "K-099",
+      "K-100",
+      "K-101"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-093-trade",
+      "K-094-trade",
+      "K-095-trade",
+      "K-096-trade",
+      "K-097-trade",
+      "K-098-trade",
+      "K-099-trade",
+      "K-100-trade",
+      "K-101-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Telephone travellers' hotel\n2. Linen collection room\n3. Operator's family flat\n4. Exchange night dormitory\n5. Boarding house dining room\n6. Tenants' lending library\n7. Telegraphist's kitchen\n8. Cablemen's club\n9. Hotel luggage lounge\nDistinguish the small businesses along the street by the tools of each trade, paper stock labels and a different saturated practical light in each."
+  },
+  {
+    "name": "K-102-K-110",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-102",
+      "K-103",
+      "K-104",
+      "K-105",
+      "K-106",
+      "K-107",
+      "K-108",
+      "K-109",
+      "K-110"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-102-trade",
+      "K-103-trade",
+      "K-104-trade",
+      "K-105-trade",
+      "K-106-trade",
+      "K-107-trade",
+      "K-108-trade",
+      "K-109-trade",
+      "K-110-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Telephone billing office\n2. Spare room listening post\n3. Postman's flat\n4. Exchange hotel desk\n5. Dead letter room\n6. Home tape library\n7. Residents' television room\n8. Platform pinball hall\n9. Left luggage office\nPush irregularity in the groupings. Leave a suggestion that the previous owners stepped out 20 minutes ago, pay special attention to floor runners and the little marks left on counters."
+  },
+  {
+    "name": "K-111-K-119",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-111",
+      "K-112",
+      "K-113",
+      "K-114",
+      "K-115",
+      "K-116",
+      "K-117",
+      "K-118",
+      "K-119"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-111-trade",
+      "K-112-trade",
+      "K-113-trade",
+      "K-114-trade",
+      "K-115-trade",
+      "K-116-trade",
+      "K-117-trade",
+      "K-118-trade",
+      "K-119-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Station bookstall\n2. Video hire arcade\n3. Railway parcels office\n4. Platform buffet\n5. Railway tobacconist\n6. Station inspector's office\n7. Watch repair shop\n8. Orderlies' night quarters\n9. Outpatient dressing room\nAvoid repetitious stock layouts. Weatherproof waxed paper or corrugated file slips in discrete piles, actual wall switches and legible product silhouettes."
+  },
+  {
+    "name": "K-120-K-128",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-120",
+      "K-121",
+      "K-122",
+      "K-123",
+      "K-124",
+      "K-125",
+      "K-126",
+      "K-127",
+      "K-128"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-120-trade",
+      "K-121-trade",
+      "K-122-trade",
+      "K-123-trade",
+      "K-124-trade",
+      "K-125-trade",
+      "K-126-trade",
+      "K-127-trade",
+      "K-128-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ward dispensary\n2. Relatives' waiting room\n3. Splint and cast room\n4. Clinic records office\n5. Nurses' linen room\n6. Convalescent ward\n7. Ship engine overhaul\n8. Keel and rib cutting hall\n9. Hull plate heating bay\nSelectively add mint rim lighting reflecting off equipment. Keep details broad and iconic, saturated teal shadow and inky edges."
+  },
+  {
+    "name": "K-129-K-E03",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-129",
+      "K-130",
+      "K-131",
+      "K-132",
+      "K-133",
+      "K-134",
+      "K-E01",
+      "K-E02",
+      "K-E03"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-129-trade",
+      "K-130-trade",
+      "K-131-trade",
+      "K-132-trade",
+      "K-133-trade",
+      "K-134-trade",
+      "K-E01-trade",
+      "K-E02-trade",
+      "K-E03-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Marine winch workshop\n2. Propeller turning room\n3. Tar heating room\n4. Pilot boat garage\n5. Shipwright's bench\n6. Rivet furnace house\n7. Auction fish stalls\n8. Basket and line loft\n9. Kipper drying shed\nAim for strongly motivated light and shadow and simple punchy silhouettes, include wiring connecting electrical devices and local tool storage."
+  },
+  {
+    "name": "K-E04-K-E12",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-E04",
+      "K-E05",
+      "K-E06",
+      "K-E07",
+      "K-E08",
+      "K-E09",
+      "K-E10",
+      "K-E11",
+      "K-E12"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E04-trade",
+      "K-E05-trade",
+      "K-E06-trade",
+      "K-E07-trade",
+      "K-E08-trade",
+      "K-E09-trade",
+      "K-E10-trade",
+      "K-E11-trade",
+      "K-E12-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Carters' mission chapel\n2. Cart drivers' cafe\n3. West customs desk\n4. Market penny arcade\n5. Market day grocer\n6. Kiln keeper's kitchen\n7. Charcoal bag store\n8. Bricklayer's cottage\n9. Cutting gang bunkhouse\nMake each room feel distinct through an unfinished task and the silhouette of its signature machinery or furniture. Keep each route readable and uncluttered."
+  },
+  {
+    "name": "K-E13-K-E21",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-E13",
+      "K-E14",
+      "K-E15",
+      "K-E16",
+      "K-E17",
+      "K-E18",
+      "K-E19",
+      "K-E20",
+      "K-E21"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E13-trade",
+      "K-E14-trade",
+      "K-E15-trade",
+      "K-E16-trade",
+      "K-E17-trade",
+      "K-E18-trade",
+      "K-E19-trade",
+      "K-E20-trade",
+      "K-E21-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ridge tender's parlour\n2. Receiver repair shop\n3. Cable drum workshop\n4. Insulator firing shed\n5. Line truck service bay\n6. Cable yard washroom\n7. Lamp oil merchant\n8. Tanker repair bay\n9. Fuel transfer room\nAdd an interesting high level wall function to each underdetailed space. Keep lighting chunky graphic and grounded, a distinctive pool of fluorescent colour at each task area."
+  },
+  {
+    "name": "K-E22-K-E30",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-E22",
+      "K-E23",
+      "K-E24",
+      "K-E25",
+      "K-E26",
+      "K-E27",
+      "K-E28",
+      "K-E29",
+      "K-E30"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E22-trade",
+      "K-E23-trade",
+      "K-E24-trade",
+      "K-E25-trade",
+      "K-E26-trade",
+      "K-E27-trade",
+      "K-E28-trade",
+      "K-E29-trade",
+      "K-E30-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Oil depot gatehouse\n2. Orchard feed barn\n3. Crofter's preserving kitchen\n4. Fruit netting loft\n5. Orchard foreman's lodge\n6. Valve seat machine hall\n7. Intake screen stores\n8. Settling works heaters\n9. Dredge motor workshop\nShow telltale human activity and clear negative space, bring out a striking true-blue and rose palette for the machine shops. Big floor silhouettes of equipment, shadowy back walls."
+  },
+  {
+    "name": "K-E31-K-E39",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "K-E31",
+      "K-E32",
+      "K-E33",
+      "K-E34",
+      "K-E35",
+      "K-E36",
+      "K-E37",
+      "K-E38",
+      "K-E39"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E31-trade",
+      "K-E32-trade",
+      "K-E33-trade",
+      "K-E34-trade",
+      "K-E35-trade",
+      "K-E36-trade",
+      "K-E37-trade",
+      "K-E38-trade",
+      "K-E39-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Seasonal workers' dormitory\n2. Lodgers' shared kitchen\n3. Boarding house supper club\n4. Seamen's reading room\n5. Coach service shed\n6. Boarding house meat store\n7. Night mail sorting room\n8. Cable splicer's flat\n9. Letterpress print shop\nMaintain strong edge separation, pops of a complementary bright colour and contextual counter height stock and deposits. Stage for play at readable eye height."
+  },
+  {
+    "name": "K-E40-K-E47",
+    "cols": 2,
+    "rows": 4,
+    "ids": [
+      "K-E40",
+      "K-E41",
+      "K-E42",
+      "K-E43",
+      "K-E44",
+      "K-E45",
+      "K-E46",
+      "K-E47"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E40-trade",
+      "K-E41-trade",
+      "K-E42-trade",
+      "K-E43-trade",
+      "K-E44-trade",
+      "K-E45-trade",
+      "K-E46-trade",
+      "K-E47-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 8 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 4 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:36. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Compositors' reading room\n2. Station crate works\n3. Station record shop\n4. Railway staff washhouse\n5. Station road provisions\n6. Coach ticket office\n7. Ambulance workshop\n8. Emergency bed annex\nPreserve the supplied 2×4 rectangular grid of EIGHT views. A different object showing a visitor interrupted mid-task in each room, strong lighting contrast."
+  },
+  {
+    "name": "K-E48-K-E53",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "K-E48",
+      "K-E49",
+      "K-E50",
+      "K-E51",
+      "K-E52",
+      "K-E53"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "K-E48-trade",
+      "K-E49-trade",
+      "K-E50-trade",
+      "K-E51-trade",
+      "K-E52-trade",
+      "K-E53-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 6 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ward Cut chemist\n2. Caretaker's apartment\n3. Slipway fitting shop\n4. Fish and ice merchant\n5. Slip road cold store\n6. Pilot's tackle room\nKeep this set of six images visually specific to the Kestrel district. Colour variety between stations, chunky graphic outlines, exact layout."
+  },
+  {
+    "name": "S-012-S-020",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-012",
+      "S-013",
+      "S-014",
+      "S-015",
+      "S-016",
+      "S-017",
+      "S-018",
+      "S-019",
+      "S-020"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-012-trade",
+      "S-013-trade",
+      "S-014-trade",
+      "S-015-trade",
+      "S-016-trade",
+      "S-017-trade",
+      "S-018-trade",
+      "S-019-trade",
+      "S-020-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Charcoal kiln house\n2. Kiln workers' co-op\n3. Edge tool repairs\n4. Kiln fan engine room\n5. Charcoal merchant\n6. Kindling splitter's shed\n7. Briquette drying house\n8. Croft packing room\n9. Limeman's kitchen\nSilt Marsh is a flooded port of eel boats and tidal interference. Make salt and brackish water seepage visible, peeling rain jackets and battered storm shutters. Leave the floor walkable."
+  },
+  {
+    "name": "S-021-S-029",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-021",
+      "S-022",
+      "S-023",
+      "S-024",
+      "S-025",
+      "S-026",
+      "S-027",
+      "S-028",
+      "S-029"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-021-trade",
+      "S-022-trade",
+      "S-023-trade",
+      "S-024-trade",
+      "S-025-trade",
+      "S-026-trade",
+      "S-027-trade",
+      "S-028-trade",
+      "S-029-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Milk collection shed\n2. Lime bank parlour\n3. Feed weighing barn\n4. Shepherd's cottage\n5. Farm implement store\n6. Grain sack repair loft\n7. Threshing floor\n8. Seed grading room\n9. Twine and tool lockup\nTidal industrial town services outside a shuttered port, muted worn enamel, icy windows, acid bright neon sources, graphic strong silhouettes like storm posters, use the occupations as your priority."
+  },
+  {
+    "name": "S-030-S-038",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-030",
+      "S-031",
+      "S-032",
+      "S-033",
+      "S-034",
+      "S-035",
+      "S-036",
+      "S-037",
+      "S-038"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-030-trade",
+      "S-031-trade",
+      "S-032-trade",
+      "S-033-trade",
+      "S-034-trade",
+      "S-035-trade",
+      "S-036-trade",
+      "S-037-trade",
+      "S-038-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Sickle sharpening shop\n2. Creamery packing room\n3. Straw binding shed\n4. Parish meeting chapel\n5. Parish infirmary\n6. Sexton's office\n7. Boatman's sitting room\n8. Quayside fishmonger\n9. Ferryhand's cottage\nKeep wet teal spill in the doorways. Strong composition with a single silhouette at head height in each shot such as a welder's visor on a hook, a slip of torn fabric or a small dangling service light."
+  },
+  {
+    "name": "S-039-S-047",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-039",
+      "S-040",
+      "S-041",
+      "S-042",
+      "S-043",
+      "S-044",
+      "S-045",
+      "S-046",
+      "S-047"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-039-trade",
+      "S-040-trade",
+      "S-041-trade",
+      "S-042-trade",
+      "S-043-trade",
+      "S-044-trade",
+      "S-045-trade",
+      "S-046-trade",
+      "S-047-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Net mender's kitchen\n2. Quay reading room\n3. Old quay tea shop\n4. Coxswain's wireless room\n5. Boat crew lodgings\n6. Quay washhouse\n7. Quayside provisions\n8. Fishmonger's cottage\n9. Parlour cinema\nEach room has recently been vacated. Anchor the eye to an ordinary task interrupted, tell a story with one off-kilter object in context. Keep geometry to the reference sheet."
+  },
+  {
+    "name": "S-048-S-056",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-048",
+      "S-049",
+      "S-050",
+      "S-051",
+      "S-052",
+      "S-053",
+      "S-054",
+      "S-055",
+      "S-056"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-048-trade",
+      "S-049-trade",
+      "S-050-trade",
+      "S-051-trade",
+      "S-052-trade",
+      "S-053-trade",
+      "S-054-trade",
+      "S-055-trade",
+      "S-056-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Harbour cook's kitchen\n2. Sailcloth merchant\n3. Dock pensioner's parlour\n4. Harbourmaster's post room\n5. Quay night watch\n6. Woodcutter's cottage\n7. Pine cutters' bunk room\n8. Lodge breakfast kitchen\n9. Line tender's house\nWet winter evening. Use small clusters of items, empty areas of floor. Show coiled cords, fastenings, fabrics and the suggestion of abandoned orders. High quality retro futuristic print colour and inking."
+  },
+  {
+    "name": "S-057-S-065",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-057",
+      "S-058",
+      "S-059",
+      "S-060",
+      "S-061",
+      "S-062",
+      "S-063",
+      "S-064",
+      "S-065"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-057-trade",
+      "S-058-trade",
+      "S-059-trade",
+      "S-060-trade",
+      "S-061-trade",
+      "S-062-trade",
+      "S-063-trade",
+      "S-064-trade",
+      "S-065-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ranger's sitting room\n2. Woodland guest lodge\n3. Lodge linen cottage\n4. Drain screen pumps\n5. Culvert relay room\n6. Drainage truck workshop\n7. Water board engine room\n8. Drain works dispatch\n9. Grating repair bay\nRetain the cinematic tonality and rough ink of the series. Notice how the light from outside catches edges of discarded paperwork, and strong violet, blue and pink from overcast street neon around aged industrial metal."
+  },
+  {
+    "name": "S-066-S-074",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-066",
+      "S-067",
+      "S-068",
+      "S-069",
+      "S-070",
+      "S-071",
+      "S-072",
+      "S-073",
+      "S-074"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-066-trade",
+      "S-067-trade",
+      "S-068-trade",
+      "S-069-trade",
+      "S-070-trade",
+      "S-071-trade",
+      "S-072-trade",
+      "S-073-trade",
+      "S-074-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Screen washdown pumps\n2. Weir night watch\n3. Pump motor repairs\n4. Bridge rope store\n5. Bridge approach kiosk\n6. Intake bus waiting room\n7. Tow chain stores\n8. Bridge crew lunch room\n9. Toll collector's booth\nLate December, remnants of interrupted work. Preserve the work surface of each room. Dull enamel cyan, glossy black plastic, yellowed card, a single lurid ink colour in each view. Tell a different interrupted story in every room."
+  },
+  {
+    "name": "S-075-S-083",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-075",
+      "S-076",
+      "S-077",
+      "S-078",
+      "S-079",
+      "S-080",
+      "S-081",
+      "S-082",
+      "S-083"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-075-trade",
+      "S-076-trade",
+      "S-077-trade",
+      "S-078-trade",
+      "S-079-trade",
+      "S-080-trade",
+      "S-081-trade",
+      "S-082-trade",
+      "S-083-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Mill power house\n2. Pine saw hall\n3. Sawdust bagging shed\n4. Blade arbor machine room\n5. Mill pond pump house\n6. Joiner's cutting room\n7. Timber merchant's shed\n8. Saw service shop\n9. Sluice gate repair shed\nWorkshops built around the equipment shown, grease-stained service tickets, parts trays, wet tools, trailing vines where appropriate. Subtle crisscross ink and confident silhouettes against pools of pink and acid cyan. Maintain the floor and vanishing points of the inputs."
+  },
+  {
+    "name": "S-084-S-092",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-084",
+      "S-085",
+      "S-086",
+      "S-087",
+      "S-088",
+      "S-089",
+      "S-090",
+      "S-091",
+      "S-092"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-084-trade",
+      "S-085-trade",
+      "S-086-trade",
+      "S-087-trade",
+      "S-088-trade",
+      "S-089-trade",
+      "S-090-trade",
+      "S-091-trade",
+      "S-092-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Gate hydraulic pumps\n2. Hoist control station\n3. Tow motor shed\n4. High Street hotel office\n5. High Street social club\n6. Tenement drying room\n7. Hotel staff dormitory\n8. Draper's apartment\n9. Tape collector's bedsit\nSpecific world of a coastal industrial port in decay. Distinct working light in each room. Give the electronics the slightly obsessive focus of their former owners. Retain strongly silhouetted objects and safety stripes on thresholds, no words."
+  },
+  {
+    "name": "S-093-S-101",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-093",
+      "S-094",
+      "S-095",
+      "S-096",
+      "S-097",
+      "S-098",
+      "S-099",
+      "S-100",
+      "S-101"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-093-trade",
+      "S-094-trade",
+      "S-095-trade",
+      "S-096-trade",
+      "S-097-trade",
+      "S-098-trade",
+      "S-099-trade",
+      "S-100-trade",
+      "S-101-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Hotel breakfast room\n2. Village postal hall\n3. High Street lending room\n4. Travellers' lounge\n5. Communal supper kitchen\n6. Rates office\n7. Marsh guesthouse desk\n8. Ferry waiting shelter\n9. Ferry landing fish shop\nRespect each workplace. Use tiny utilitarian hardware and worn paper to populate appropriate supporting surfaces without making a jumble. Keep geometry and doorway openings from the input in their exact locations. Maintain limited ink palette."
+  },
+  {
+    "name": "S-102-S-110",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-102",
+      "S-103",
+      "S-104",
+      "S-105",
+      "S-106",
+      "S-107",
+      "S-108",
+      "S-109",
+      "S-110"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-102-trade",
+      "S-103-trade",
+      "S-104-trade",
+      "S-105-trade",
+      "S-106-trade",
+      "S-107-trade",
+      "S-108-trade",
+      "S-109-trade",
+      "S-110-trade"
+    ],
+    "prompt": "Edit the supplied in-game screenshot contact sheet into a matching sheet of environmental concept paintovers for Dead Current. KEEP THE GRID, each separate panel's EXACT geometry, perspective, door clearances, dimensions, recognizable workstations and lights where they are. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Remove the foreground player gun/hands in every panel and paint the continuation of the room. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter. Enrich plain walls, equipment, counters and shelf stock with 2-3 very specific details connected to the use below. Add a subtle sign of unfinished human activity per room.\nReading across each row from top left, in order.\n1. Ferry line workshop\n2. Ferry booking office\n3. Landing provisions shop\n4. Pontoon gear store\n5. Landing master's booth\n6. Can seamer repairs\n7. Cannery chilling room\n8. Eel smoking shed\n9. Tin label print room\n"
+  },
+  {
+    "name": "S-111-S-E07",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-111",
+      "S-112",
+      "S-E01",
+      "S-E02",
+      "S-E03",
+      "S-E04",
+      "S-E05",
+      "S-E06",
+      "S-E07"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-111-trade",
+      "S-112-trade",
+      "S-E01-trade",
+      "S-E02-trade",
+      "S-E03-trade",
+      "S-E04-trade",
+      "S-E05-trade",
+      "S-E06-trade",
+      "S-E07-trade"
+    ]
+  },
+  {
+    "name": "S-E08-S-E16",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-E08",
+      "S-E09",
+      "S-E10",
+      "S-E11",
+      "S-E12",
+      "S-E13",
+      "S-E14",
+      "S-E15",
+      "S-E16"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E08-trade",
+      "S-E09-trade",
+      "S-E10-trade",
+      "S-E11-trade",
+      "S-E12-trade",
+      "S-E13-trade",
+      "S-E14-trade",
+      "S-E15-trade",
+      "S-E16-trade"
+    ]
+  },
+  {
+    "name": "S-E17-S-E25",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-E17",
+      "S-E18",
+      "S-E19",
+      "S-E20",
+      "S-E21",
+      "S-E22",
+      "S-E23",
+      "S-E24",
+      "S-E25"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E17-trade",
+      "S-E18-trade",
+      "S-E19-trade",
+      "S-E20-trade",
+      "S-E21-trade",
+      "S-E22-trade",
+      "S-E23-trade",
+      "S-E24-trade",
+      "S-E25-trade"
+    ]
+  },
+  {
+    "name": "S-E26-S-E34",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-E26",
+      "S-E27",
+      "S-E28",
+      "S-E29",
+      "S-E30",
+      "S-E31",
+      "S-E32",
+      "S-E33",
+      "S-E34"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E26-trade",
+      "S-E27-trade",
+      "S-E28-trade",
+      "S-E29-trade",
+      "S-E30-trade",
+      "S-E31-trade",
+      "S-E32-trade",
+      "S-E33-trade",
+      "S-E34-trade"
+    ]
+  },
+  {
+    "name": "S-E35-S-E43",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "S-E35",
+      "S-E36",
+      "S-E37",
+      "S-E38",
+      "S-E39",
+      "S-E40",
+      "S-E41",
+      "S-E42",
+      "S-E43"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E35-trade",
+      "S-E36-trade",
+      "S-E37-trade",
+      "S-E38-trade",
+      "S-E39-trade",
+      "S-E40-trade",
+      "S-E41-trade",
+      "S-E42-trade",
+      "S-E43-trade"
+    ]
+  },
+  {
+    "name": "S-E44-S-E49",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "S-E44",
+      "S-E45",
+      "S-E46",
+      "S-E47",
+      "S-E48",
+      "S-E49"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E44-trade",
+      "S-E45-trade",
+      "S-E46-trade",
+      "S-E47-trade",
+      "S-E48-trade",
+      "S-E49-trade"
+    ]
+  },
+  {
+    "name": "S-E50-S-E53",
+    "cols": 2,
+    "rows": 2,
+    "ids": [
+      "S-E50",
+      "S-E51",
+      "S-E52",
+      "S-E53"
+    ],
+    "layer": "paintover",
+    "shots": [
+      "S-E50-trade",
+      "S-E51-trade",
+      "S-E52-trade",
+      "S-E53-trade"
+    ]
+  },
+  {
+    "name": "occupations-1",
+    "cols": 3,
+    "rows": 3,
+    "ids": [
+      "cold",
+      "net",
+      "smoke",
+      "fish",
+      "repair",
+      "stores",
+      "motor",
+      "arcade",
+      "weld"
+    ],
+    "forRoles": {
+      "cold": [
+        "K-012",
+        "K-018",
+        "K-022",
+        "K-026",
+        "K-030",
+        "K-088",
+        "K-E36",
+        "K-E52",
+        "S-108"
+      ],
+      "net": [
+        "K-013",
+        "K-071",
+        "K-087",
+        "K-E02",
+        "K-E25",
+        "K-E53",
+        "S-026",
+        "S-032",
+        "S-069",
+        "S-102",
+        "S-E07",
+        "S-E18",
+        "S-E28",
+        "S-E41",
+        "S-E48"
+      ],
+      "smoke": [
+        "K-014",
+        "K-017",
+        "K-055",
+        "K-063",
+        "K-131",
+        "K-E03",
+        "K-E16",
+        "S-012",
+        "S-018",
+        "S-109"
+      ],
+      "fish": [
+        "K-015",
+        "K-091",
+        "K-E01",
+        "K-E51",
+        "S-037",
+        "S-101",
+        "S-111",
+        "S-E49"
+      ],
+      "repair": [
+        "K-016",
+        "K-028",
+        "K-052",
+        "K-060",
+        "K-074",
+        "K-080",
+        "K-117",
+        "K-129",
+        "K-E14",
+        "K-E30",
+        "S-014",
+        "S-030",
+        "S-068",
+        "S-082",
+        "S-107",
+        "S-E21"
+      ],
+      "stores": [
+        "K-019",
+        "K-023",
+        "K-067",
+        "K-077",
+        "K-090",
+        "K-E10",
+        "K-E19",
+        "K-E28",
+        "S-016",
+        "S-025",
+        "S-029",
+        "S-049",
+        "S-072",
+        "S-081",
+        "S-105",
+        "S-E02",
+        "S-E16",
+        "S-E30",
+        "S-E39",
+        "S-E53"
+      ],
+      "motor": [
+        "K-020",
+        "K-049",
+        "K-069",
+        "K-089",
+        "K-126",
+        "K-132",
+        "K-E17",
+        "K-E20",
+        "K-E35",
+        "K-E46",
+        "S-062",
+        "S-086",
+        "S-E12",
+        "S-E23",
+        "S-E32",
+        "S-E52"
+      ],
+      "arcade": [
+        "K-021",
+        "K-109",
+        "K-E07"
+      ],
+      "weld": [
+        "K-024",
+        "K-059",
+        "K-083",
+        "K-128",
+        "K-E15",
+        "K-E50",
+        "S-065",
+        "S-083",
+        "S-E26",
+        "S-E36"
+      ]
+    },
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 9 equally sized landscape paintings arranged edge-to-edge in 3 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 48:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. cold\n2. net\n3. smoke\n4. fish\n5. repair\n6. stores\n7. motor\n8. arcade\n9. weld\nNine trade interiors for an oceanfront working street. Clock keys, hooks, ledgers, flaking commercial graphics, backlit analogue signage. 1 chilled fish locker. 2 knotting net loft. 3 wood smokehouse, racks of silver fish. 4 grading counter with weigh scale. 5 lantern repair. 6 stores of tackle. 7 greasy motor repair. 8 1980s arcade game cabinets, cyan and pink, one dead screen. 9 welding plant."
+  },
+  {
+    "name": "occupations-2",
+    "cols": 2,
+    "rows": 4,
+    "ids": [
+      "parcel",
+      "grocer",
+      "canteen",
+      "video",
+      "lounge",
+      "reception",
+      "laundry",
+      "kitchen"
+    ],
+    "forRoles": {
+      "parcel": [
+        "K-025",
+        "K-038",
+        "K-092",
+        "K-106",
+        "K-113",
+        "K-E37",
+        "S-051",
+        "S-094",
+        "S-103"
+      ],
+      "grocer": [
+        "K-027",
+        "K-044",
+        "K-070",
+        "K-115",
+        "K-E08",
+        "K-E44",
+        "S-013",
+        "S-045",
+        "S-070",
+        "S-104",
+        "S-E11"
+      ],
+      "canteen": [
+        "K-029",
+        "K-068",
+        "K-097",
+        "K-114",
+        "K-E05",
+        "K-E33",
+        "S-041",
+        "S-073",
+        "S-093",
+        "S-E37"
+      ],
+      "video": [
+        "K-031",
+        "K-107",
+        "K-112",
+        "K-E42",
+        "S-047",
+        "S-092"
+      ],
+      "lounge": [
+        "K-032",
+        "K-043",
+        "K-100",
+        "K-108",
+        "K-E34",
+        "S-022",
+        "S-036",
+        "S-050",
+        "S-057",
+        "S-088",
+        "S-E05",
+        "S-E22",
+        "S-E50"
+      ],
+      "reception": [
+        "K-033",
+        "K-093",
+        "K-105",
+        "S-058",
+        "S-087",
+        "S-099",
+        "S-E14"
+      ],
+      "laundry": [
+        "K-034",
+        "K-094",
+        "K-124",
+        "K-E18",
+        "K-E43",
+        "S-044",
+        "S-059",
+        "S-089",
+        "S-E40"
+      ],
+      "kitchen": [
+        "K-035",
+        "K-039",
+        "K-099",
+        "K-E09",
+        "K-E24",
+        "K-E32",
+        "S-020",
+        "S-039",
+        "S-048",
+        "S-055",
+        "S-097",
+        "S-E01",
+        "S-E10",
+        "S-E47"
+      ]
+    },
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 8 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 4 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:36. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. parcel\n2. grocer\n3. canteen\n4. video\n5. lounge\n6. reception\n7. laundry\n8. kitchen\n1980s techno noir small businesses. 1 parcel post counter, 2 grocer in shade, 3 empty canteen, 4 main focal interior — television shop with a wall of powered CRTs in blue pink test pattern static to the right, old console TVs on the left, lit via green fluorescents, 5 dark lounge, 6 retro vinyl reception desk and potted ferns. 7 laundry with washer drums, 8 kitchen steel worktop and pans."
+  },
+  {
+    "name": "occupations-3",
+    "cols": 2,
+    "rows": 4,
+    "ids": [
+      "family",
+      "bunk",
+      "radio",
+      "books",
+      "records",
+      "relay",
+      "boiler",
+      "watch"
+    ],
+    "forRoles": {
+      "family": [
+        "K-036",
+        "K-042",
+        "K-095",
+        "K-104",
+        "K-E11",
+        "K-E26",
+        "K-E38",
+        "K-E49",
+        "S-024",
+        "S-038",
+        "S-046",
+        "S-053",
+        "S-091",
+        "S-E03",
+        "S-E15",
+        "S-E43"
+      ],
+      "bunk": [
+        "K-037",
+        "K-045",
+        "K-096",
+        "K-118",
+        "K-E12",
+        "K-E31",
+        "S-043",
+        "S-054",
+        "S-090",
+        "S-E04",
+        "S-E44"
+      ],
+      "radio": [
+        "K-040",
+        "K-048",
+        "K-082",
+        "K-103",
+        "K-E13",
+        "S-042",
+        "S-056",
+        "S-064",
+        "S-E31",
+        "S-E45"
+      ],
+      "books": [
+        "K-041",
+        "K-098",
+        "K-111",
+        "K-E40",
+        "S-040",
+        "S-095",
+        "S-E17"
+      ],
+      "records": [
+        "K-046",
+        "K-102",
+        "K-123",
+        "K-E06",
+        "S-035",
+        "S-074",
+        "S-098",
+        "S-E06",
+        "S-E38"
+      ],
+      "relay": [
+        "K-047",
+        "K-054",
+        "K-065",
+        "K-079",
+        "S-061",
+        "S-085",
+        "S-E27",
+        "S-E46"
+      ],
+      "boiler": [
+        "K-050",
+        "K-057",
+        "K-081",
+        "K-134",
+        "K-E29",
+        "S-015",
+        "S-063",
+        "S-075",
+        "S-112",
+        "S-E25"
+      ],
+      "watch": [
+        "K-051",
+        "K-085",
+        "K-116",
+        "K-E22",
+        "S-052",
+        "S-067",
+        "S-106",
+        "S-E20",
+        "S-E42"
+      ]
+    },
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 8 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 4 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:36. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. family\n2. bunk\n3. radio\n4. books\n5. records\n6. relay\n7. boiler\n8. watch\nVery different human lives interrupted. A cramped family home with faded wallpaper, utility dorm with iron bunks, radio shack with instruments, book lending shop, clerk’s ledgers office, relay panels of a government telecom station, heat exchanger boiler room, armed watch post with nobody in it. Add a hint of warm recent life in every one."
+  },
+  {
+    "name": "occupations-4",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "pump",
+      "lathe",
+      "timber",
+      "fuel",
+      "dairy",
+      "grain"
+    ],
+    "forRoles": {
+      "pump": [
+        "K-053",
+        "K-061",
+        "K-078",
+        "K-084",
+        "K-E21",
+        "S-060",
+        "S-066",
+        "S-079",
+        "S-084"
+      ],
+      "lathe": [
+        "K-056",
+        "K-062",
+        "K-086",
+        "K-130",
+        "K-E27",
+        "S-078",
+        "S-E24",
+        "S-E35"
+      ],
+      "timber": [
+        "K-058",
+        "K-064",
+        "K-076",
+        "K-127",
+        "K-133",
+        "K-E41",
+        "S-017",
+        "S-076",
+        "S-080",
+        "S-E33",
+        "S-E34"
+      ],
+      "fuel": [
+        "K-066"
+      ],
+      "dairy": [
+        "K-072",
+        "S-021",
+        "S-031",
+        "S-E13"
+      ],
+      "grain": [
+        "K-073",
+        "K-E23",
+        "S-023",
+        "S-027",
+        "S-077",
+        "S-E08"
+      ]
+    },
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 6 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. pump\n2. lathe\n3. timber\n4. fuel\n5. dairy\n6. grain\nSix interiors with distinct purpose, heavy-duty plant. One open walking aisle and 2 contrasting sources of dim light. Worn dials, safety screens, paper work orders, brands on boxes illegible. 1 pump office and valves, 2 machine shop lathe, 3 timber sorting house, 4 forecourt attendant's desk, 5 farm dairy and bottle crates, 6 grain hoppers and vintage scales."
+  },
+  {
+    "name": "occupations-5",
+    "cols": 2,
+    "rows": 3,
+    "ids": [
+      "farm",
+      "waiting",
+      "care",
+      "pharmacy",
+      "chapel",
+      "press"
+    ],
+    "forRoles": {
+      "farm": [
+        "K-075",
+        "S-019",
+        "S-028",
+        "S-E09",
+        "S-E29",
+        "S-E51"
+      ],
+      "waiting": [
+        "K-101",
+        "K-110",
+        "K-121",
+        "K-E45",
+        "S-071",
+        "S-096",
+        "S-100"
+      ],
+      "care": [
+        "K-119",
+        "K-122",
+        "K-125",
+        "K-E47",
+        "S-034",
+        "S-E19"
+      ],
+      "pharmacy": [
+        "K-120",
+        "K-E48"
+      ],
+      "chapel": [
+        "K-E04",
+        "S-033"
+      ],
+      "press": [
+        "K-E39",
+        "S-110"
+      ]
+    },
+    "layer": "concept",
+    "prompt": "Original game level colour studies for our Dead Current first-person videogame. EXACTLY 6 equally sized landscape paintings arranged edge-to-edge in 2 COLUMNS stacked in 3 ROWS, in order. Each panel is a wide 16:9 eye level interior. The overall canvas ratio is 32:27. No gutters, frames, captions, readable text, logos, HUD, game reticle, characters, weapons or watermarks. Each is independent. No combining adjacent scenes. Art direction: original Dead Current. Chunky inky 1980s British industrial coastal town warped by a storm. Artful broad simplified graphic shapes, confident dry brushed dark contours and pools of blue-black shadow, crosshatched worn enamel edges, slightly gritty analog silkscreen grain, bright silhouettes. Pink emergency beacons, amber job lights and acid mint fluorescents, selectively, analog techno noir, real 1980s hardware pushed to eerie futuristic purposes. Blue and violet haze in the distance, wet green foliage growing near cracks and drains where appropriate, cold cathode light. Every area came from someone with a life. Distinct props at waist and eye height with credible supports, contact shadows, wiring anchored to walls. Keep the room legible, floor routes clear, tactical cover clear, play space believable. Never add junk as a uniform scatter.\nReading across each row from top left, in order.\n1. farm\n2. waiting\n3. care\n4. pharmacy\n5. chapel\n6. press\nBeautifully observed rural and parish lived-in locations. 1 old farmhouse workshop, 2 harbour waiting room with dead departure display, 3 emergency treatment room, 4 modernist old neon chemist shop, 5 humble local chapel of the lost, 6 manual print shop with ink roller. Vary the light setting, tell a story through the tools of each work, doorway silhouettes with wet green overgrowth outside."
+  }
+]

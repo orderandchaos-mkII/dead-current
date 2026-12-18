@@ -94,7 +94,7 @@ static void trips(int district, unsigned seed) {
     setup(g, district, scavCount);
     // Distance alone no longer hides a spectator on a clear road. Use the
     // same off-map observation point as the garrison simulation.
-    g.a[0].pos={-125,125};
+    g.a[0].pos={-440,-450};
     const auto before = g.loot;
     const auto total = inventory(g);
     array<int, scavCount> held{};
@@ -134,27 +134,31 @@ static void trips(int district, unsigned seed) {
 
 static void livePacing(int district) {
     // Leave all patrols and monsters active. Some rivals should finish early,
-    // while others should still be competing for containers at the midpoint.
+    // while others should still be competing for containers at four minutes.
+    // Keep both sampling points independent of the extraction deadline.
+    constexpr int observation = 240 * 60;
     int early = 0, midway = 0;
     for (int seed : {0, 7, 17, 1986}) {
         Game g(seed);
         g.night = seed % 2;
         CHECK(g.selectDistrict(district) && g.command(0, {Op::Deploy}));
-        for (int t = 1; t <= limit / 2; t++) {
+        for (int t = 1; t <= observation; t++) {
             g.step();
+            if (!g.live()) std::cerr << "district " << district << " seed " << seed << " tick " << t << '\n';
             CHECK(g.live());
             if (t == 15 * 60) {
                 CHECK(g.a[0].hp == 100);
                 // Do not end the observation early by leaving a stationary
-                // player in a firing lane for the remaining four minutes.
-                g.a[0].pos={-125,125};
+                // player in a firing lane for the rest of the observation.
+                g.a[0].pos={-440,-450};
             }
             if (t == 120 * 60)
                 early += std::any_of(g.scavs.begin(), g.scavs.end(), [](auto &s) { return s.escaped; });
         }
-        if (g.time == limit / 2)
+        if (g.time == observation)
             midway += std::any_of(g.a.begin() + firstScav, g.a.end(), [](auto &v) { return v.hp > 0; });
     }
+    std::cout << "District " << district << " with exits at 120s " << early << ", active at 240s " << midway << '\n';
     CHECK(early >= 2 && midway >= 2);
 }
 

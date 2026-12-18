@@ -14,13 +14,16 @@ ART = ROOT/'art/icons'
 SRC = ROOT/'tools/stash'
 CATALOGUE = json.loads((ART/'catalogue.json').read_text())
 ITEMS = {r['key']: r for r in CATALOGUE}
-FRAMES = ('Lumen', 'Vesper', 'Kite')
-MODULES = ('Prism','Oracle','Reservoir','Flux','Hush','Surge','Echo','Glass','Torch')
+FRAMES = ('Lumen','Vesper','Kite','Keel','Shrike','Morrow','Breaker','Toll')
+SIDEARMS = ('Kite','Morrow')
+MODULES = ('Prism','Oracle','Reservoir','Flux','Hush','Surge','Echo','Glass','Torch',*tuple(ITEMS)[78:95],
+           'QuickMag','WellMag','SpineMag','HeelMag')
+AMMO = (*tuple(ITEMS)[50:56],*tuple(ITEMS)[76:78],*tuple(ITEMS)[95:103])
 SUPPLIES = tuple(ITEMS)[45:53]
-EXTRAS = tuple(ITEMS)[53:]
+EXTRAS = tuple(ITEMS)[53:71]
 WEARABLES = tuple(ITEMS)[28:39]
 RUNTIME = ROOT/'assets/items.bin.gz'
-WIDTH, HEIGHT, PAD = 1024, 1024, 4
+WIDTH, HEIGHT, PAD = 1024, 2048, 4
 HEADER = struct.Struct('<4sHHHH')
 RECORD = struct.Struct('<4B6H')
 PNG = b'\x89PNG\r\n\x1a\n'
@@ -42,7 +45,7 @@ def job_keys():
 
 def groups():
     result = {
-        'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': tuple(ITEMS)[50:56],
+        'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': AMMO,
         'research': tuple(ITEMS)[56:61], 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel','DiverBell'),
         'equipment': WEARABLES, 'evasion': SUPPLIES[:5],
         'food': ('Water','Ration'), 'electronics': ('Circuit','Recording','Cassette','Cell','Coil'),
@@ -79,12 +82,39 @@ def dependencies(key):
     # participate in every mounted layer and its contact shadow.
     parts = key.split('.')
     if parts[0] in FRAMES:
-        return [key] if len(parts)==1 or parts[1]=='body' else [key, parts[0]+'.body' if parts[0]!='Kite' else 'Kite']
+        return [key] if len(parts)==1 or parts[1]=='body' else [key, parts[0]+'.body']
     if key=='Glass':
         return ['Lumen.Prism','Lumen.Prism.Glass']
     if key in MODULES:
-        return ['Lumen.'+key]
+        return [module_mesh(key)]
     return []
+
+def module_mesh(key):
+    # Use an appropriate host for each ammunition family. The fitted
+    # versions use the same source mesh with a different translation.
+    host={'Choke':'Breaker','WellMag':'Keel','SpineMag':'Shrike','HeelMag':'Morrow'}.get(key,'Lumen')
+    return host+'.'+key
+
+def frame_cameras(native):
+    """Fit a single camera to the full set of silhouettes, including
+    extended barrels. Keep the camera fixed while editing the Blender shelf."""
+    limits={k:[[math.inf]*3,[-math.inf]*3] for k in FRAMES}
+    for key,triangles in native.items():
+        low,high=limits[key.split('.')[0]]
+        for t in triangles:
+            for i in range(3):
+                low[i]=min(low[i],t[i],t[i+3],t[i+6])
+                high[i]=max(high[i],t[i],t[i+3],t[i+6])
+    cameras={}
+    for frame,(low,high) in limits.items():
+        centre=[(l+h)*.000005 for l,h in zip(low,high)]
+        # A compact pistol with an optic and a magazine can be taller
+        # than the original width-based crop. Leave extra vertical space
+        # for the slight tilt of the shared camera.
+        w,h=(228,176) if frame in SIDEARMS else (292,216)
+        span=max((high[0]-low[0])*.0000107,(high[2]-low[2])*.0000115*w/h)
+        cameras[frame]=centre,span
+    return cameras
 
 def read_lighting(path):
     rig=json.loads(path.read_text())
@@ -113,6 +143,7 @@ def read_lighting(path):
 
 def fingerprints(rig):
     native = mesh_source()
+    cameras = frame_cameras(native)
     geom = {k:digest(json.dumps(v).encode()) for k,v in native.items()}
     shared = [SRC/'bake.py', SRC/'studio.py', ROOT/'tools/blender-supplies.py']
     # A change to a CLI example in a module docstring cannot change a
@@ -132,9 +163,13 @@ def fingerprints(rig):
         h = hashlib.sha256(session+key.encode())
         for mesh in deps:
             h.update(geom[mesh].encode())
+        frame=key.split('.')[0]
+        if frame in cameras:
+            h.update(json.dumps(cameras[frame]).encode())
         if not deps and key not in SUPPLIES:
             h.update((SRC/'primitives.py').read_bytes())
-            h.update((SRC/('specimens.py' if key in EXTRAS else 'wearables.py' if key in WEARABLES else 'objects.py')).read_bytes())
+            module='specimens' if key in EXTRAS else 'wearables' if key in WEARABLES else 'loads' if key in AMMO else 'objects'
+            h.update((SRC/(module+'.py')).read_bytes())
         h.update(json.dumps(ITEMS[key.split('.')[0]]).encode())
         out[key]=h.hexdigest()
     return out

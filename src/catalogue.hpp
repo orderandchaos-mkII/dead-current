@@ -6,7 +6,7 @@
 #include <zlib.h>
 
 namespace dc {
-constexpr int iconSide=1024, iconTop=512, folioTop=iconTop+iconSide, uiAtlasHeight=folioTop+704;
+constexpr int iconSide=1024, iconHeight=2048, iconTop=512, folioTop=iconTop+iconHeight, uiAtlasHeight=folioTop+704;
 struct IconSprite {
     uint16_t u=0,v=0,w=0,h=0,x=0,y=0;
 };
@@ -26,9 +26,14 @@ struct IconStack {
 };
 struct IconAtlas {
     std::array<IconSprite,Count> items{};
-    // Two extra variants hold the distinct silhouettes of the two windows
-    // with Glass fitted. The frame's own index stores its unmarked body.
-    std::array<std::array<IconSprite,Count+2>,3> mounted{};
+    // The first bank holds loose attachments fitted to this frame, plus
+    // the frame without its iron sights. The second bank holds the optics
+    // with Glass fitted and the muzzle pieces moved by the long barrel.
+    std::array<std::array<IconSprite,2*Count>,frameCount> mounted{};
+    static Item paired(int part) {
+        if (part==Prism || part==Oracle) return Glass;
+        return isItem(part) && dc::items[part].slot==2 ? Lance : None;
+    }
     IconStack stack(Item k,const Kit &kit={}) const {
         IconStack result;
         if (!isItem(k)) return result;
@@ -36,22 +41,24 @@ struct IconAtlas {
             result.add(items[k]);
             return result;
         }
-        const auto &parts=mounted[k-Lumen];
+        const auto &parts=mounted[frameIndex(k)];
         const Item sight=kit.parts[0];
         result.add(sight==None ? items[k] : parts[k]);
-        if (sight!=None) result.add(parts[kit.has(Glass) ? Count+sight-Prism : int(sight)]);
-        for (int i : {2,1,3,4}) {
+        constexpr int order[]={7,8,2,5,6,9,1,0,3,4};
+        static_assert(std::size(order)==partCount);
+        for (int i : order) {
             Item m=kit.parts[i];
-            if (m!=None && m!=Glass) result.add(parts[m]);
+            if (m==None || m==Glass) continue;
+            auto enhancement=paired(m);
+            result.add(parts[m+(enhancement!=None && kit.has(enhancement) ? Count : 0)]);
         }
         return result;
     }
     static bool allowed(Item host,int slot) {
-        if (!isFrame(host)) return false;
-        if (host==Kite) return slot==Torch;
-        if (slot==host || slot==Torch || slot==Count) return true;
-        if (slot==Oracle || slot==Count+1) return host==Lumen;
-        return slot==Prism || (slot>=Reservoir && slot<=Echo);
+        if (!isFrame(host) || slot<0 || slot>=2*Count) return false;
+        if (slot==host) return true;
+        int m=slot%Count;
+        return m!=Glass && frameAccepts(host,m) && (slot<Count || frameAccepts(host,paired(m)));
     }
 };
 // DCI3 contains ordinary cutouts, followed by sparse frame-specific overlays.
@@ -65,30 +72,30 @@ inline IconAtlas inventoryArt(const std::string &dir,uint8_t *pixels) {
         uint8_t header[12],r[16];
         auto word=[](const uint8_t *ptr) {return uint16_t(ptr[0]|(ptr[1]<<8));};
         if (gzread(file,header,12)!=12 || std::memcmp(header,"DCI3",4) ||
-            word(header+4)!=Count || word(header+8)!=iconSide || word(header+10)!=iconSide) return false;
+            word(header+4)!=Count || word(header+8)!=iconSide || word(header+10)!=iconHeight) return false;
         int count=word(header+6);
-        if (count<Count || count>Count+3*(Count+2)) return false;
+        if (count<Count || count>Count+frameCount*2*Count) return false;
         for (int i=0;i<count;++i) {
             if (gzread(file,r,16)!=16 || !isItem(r[1]) || r[3]) return false;
             Item host=Item(r[0]),part=Item(r[1]),enhancement=Item(r[2]);
             IconSprite sprite{word(r+4),word(r+6),word(r+8),word(r+10),word(r+12),word(r+14)};
             if (sprite.u<4 || sprite.v<4 || !sprite.w || !sprite.h ||
-                sprite.u+sprite.w+4>iconSide || sprite.v+sprite.h+4>iconSide ||
+                sprite.u+sprite.w+4>iconSide || sprite.v+sprite.h+4>iconHeight ||
                 sprite.x+sprite.w>512 || sprite.y+sprite.h>512) return false;
             if (i<Count) {
                 if (host!=None || part!=i || enhancement!=None) return false;
                 atlas.items[part]=sprite;
             } else {
-                if (enhancement!=None && (enhancement!=Glass || (part!=Prism && part!=Oracle))) return false;
-                int slot=enhancement==Glass ? Count+part-Prism : int(part);
-                if (!IconAtlas::allowed(host,slot) || atlas.mounted[host-Lumen][slot].w) return false;
-                atlas.mounted[host-Lumen][slot]=sprite;
+                if (enhancement!=None && enhancement!=IconAtlas::paired(part)) return false;
+                int slot=part+(enhancement!=None ? Count : 0);
+                if (!IconAtlas::allowed(host,slot) || atlas.mounted[frameIndex(host)][slot].w) return false;
+                atlas.mounted[frameIndex(host)][slot]=sprite;
             }
         }
-        for (Item k:{Lumen,Vesper,Kite})
-            for (int j=0;j<Count+2;++j)
-                if (IconAtlas::allowed(k,j) != bool(atlas.mounted[k-Lumen][j].w)) return false;
-        constexpr int bytes=iconSide*iconSide*4;
+        for (Item k:frames)
+            for (int j=0;j<2*Count;++j)
+                if (IconAtlas::allowed(k,j) != bool(atlas.mounted[frameIndex(k)][j].w)) return false;
+        constexpr int bytes=iconSide*iconHeight*4;
         return gzread(file,pixels,bytes)==bytes && gzgetc(file)==-1 && gzeof(file);
     };
     const bool ok=valid();

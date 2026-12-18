@@ -41,10 +41,15 @@ inline void occupiedSurvey(App &app,const string &folder){
             const auto &a=g.a[id];
             if(id>=firstScav)return 10+nearest(a.pos,m.rivals);
             if(id>=firstVisitor)return 14+nearest(a.pos,m.visits);
-            if(a.faction==1)return g.bots[id].post;
+            if(a.faction==1){
+                const int post=g.bots[id].post;
+                // Preserve the 22 published IDs. Street beats follow the haunts.
+                return post<4?post:post+18;
+            }
             return 4+nearest(a.pos,m.nests);
         };
-        array<vector<Angle>,22> sites;
+        array<vector<Angle>,18+watchPosts> sites;
+        auto patrol=[](int k){return k<4 || k>=22;};
         for(int run=0;run<96;++run){
             const auto game=begin(district,run);
             auto &g=*game;
@@ -73,11 +78,11 @@ inline void occupiedSurvey(App &app,const string &folder){
                     if(travel<.5f || travel>12.f)continue;
                     // Repeated subjects can share the exact same beat across
                     // seeds. Keep a range of angles without recording duplicates.
-                    if(k>=4 && sites[k].size()>6500)continue;
+                    if(!patrol(k) && sites[k].size()>6500)continue;
                     const bool human=a.faction!=2;
                     const float tall=human?1.83f:a.named()?profile(a.visitor()).height:2.35f;
                     const float target=elevation(a.pos,g.bits)+tall*(human?.56f:.53f);
-                    const float range=std::max(3.7f,tall*1.55f)+(k<4?.89f:0.f)+(a.visitor()==Visitor::Moth?1.55f:0.f);
+                    const float range=std::max(3.7f,tall*1.55f)+(patrol(k)?.89f:0.f)+(a.visitor()==Visitor::Moth?1.55f:0.f);
                     for(int i=0;i<16;i++){
                         const float angle=a.yaw+(i%2?1:-1)*(.18f+.198f*(i/2));
                         for(float offset:{1.f,1.42f,.84f,1.94f}){
@@ -106,7 +111,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                                 auto p=g.a[q].pos;
                                 float depth=dist(from,p);
                                 if(depth<2.3f)score-=7.f;
-                                if(k>=4||home[q]!=k||depth>16)continue;
+                                if(!patrol(k)||home[q]!=k||depth>16)continue;
                                 float u=std::atan2(p.x-from.x,from.z-p.z);
                                 const float difference=std::abs(std::remainder(u-yaw,2*pi));
                                 if(difference<.13f&&depth<dist(from,a.pos))score-=4;
@@ -121,7 +126,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                 }
             }
         }
-        for(int k=0;k<22;++k){
+        for(int k=0;k<int(sites.size());++k){
             auto &list=sites[k];
             std::sort(list.begin(),list.end(),[](const Angle &a,const Angle &b){return a.score>b.score;});
             vector<Angle> exposed;

@@ -206,6 +206,7 @@ int protection(Item piece,int loss,bool lined,Impact impact) {
     const bool heavy=piece==Visor || piece==Carapace;
     int rating=low ? (heavy ? 91 : 82) : guard(piece);
     if (lined && fits(piece)==Body) rating+=guard(Liner);
+    if(impact==Impact::Piercing)rating=(rating*2+2)/5;
     // A sound vest can stop a weak pulse consistently. As it wears, the
     // remaining protection drops rapidly and predictably to zero.
     const int threshold=low ? (heavy ? 25 : 42) : 0;

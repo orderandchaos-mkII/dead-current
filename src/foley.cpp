@@ -18,14 +18,16 @@ array<Cue,programs> catalog() {
     array<Cue,programs> entries;
     constexpr const char *surfacesName[]={"road","metal","water","earth","timber"};
     constexpr const char *motion[]={"walk","quiet","run","crawl","land"};
-    constexpr const char *voice[]={"lumen","vesper","kite","watch"};
+    constexpr const char *voice[]={"lumen","vesper","kite","watch","keel","shrike","morrow","breaker","toll"};
+    static_assert(std::size(voice)==calls-reports);
     constexpr const char *personae[]={"rasp","venin","halo","canker"};
     for(int gait=0;gait<gaits;gait++)
         for(int s=0;s<surfaces;s++)
             entries[gait*surfaces+s]={string("boots-")+surfacesName[s]+"-"+motion[gait],
                                        {"boot","ground","fabric"},Sound::Step,gait,Floor(s)};
-    for(int i=0;i<forms;i++) {
+    for(int i=0;i<calls-reports;i++)
         entries[reports+i]={string("pulse-")+voice[i],{"attack","body","release"},Sound::Pulse,i};
+    for(int i=0;i<forms;i++) {
         string name=string("hollow-")+personae[i];
         entries[calls+i]={name+"-call",{"body","contact","uncanny"},Sound(int(Sound::BreathRasp)+i),0};
         entries[warnings+i]={name+"-warning",{"body","contact","uncanny"},Sound(int(Sound::RushTell)+i),0};
@@ -38,8 +40,27 @@ array<Cue,programs> catalog() {
     static_assert(std::size(material)==unsigned(ContactSound::Count));
     for(int i=0;i<3;++i)
         entries[swipe+i]={string("swipe-")+material[i],{"air","cuff","gear"},Sound::Swipe,i};
-    for(int i=0;i<programs-contact;++i)
+    for(int i=0;i<int(ContactSound::Count);++i)
         entries[contact+i]={string("contact-")+material[i],{"attack","weight","texture"},Sound::Contact,i};
+    // Only bake actions a given frame can perform. Long guns and pistols
+    // share three phases. The pump and the hinge use their own sequences.
+    constexpr const char *verb[]{"release","seat","rack","feed","hinge","lock"};
+    static_assert(std::size(verb)==int(Handle::Count));
+    for(Item f:frames) {
+        int i=frameIndex(f);
+        string name=string("load-")+voice[i+(i>=3)];
+        entries[magDraw+i]={name+"-draw",{"fabric","body","catch"},Sound::Mag,i};
+        for(int a=0;a<int(Handle::Count);++a) {
+            int tone=handlingTone(f,Handle(a));
+            int patch=program(Sound::Handling,tone);
+            if(patch>=0)entries[patch]={name+"-"+verb[a],{"stroke","body","steel"},Sound::Handling,tone};
+        }
+    }
+    entries[zip]={"bag-zip",{"runner","teeth","canvas"},Sound::Zip,0};
+    for(int i=0;i<3;++i)
+        entries[selector+i]={string("dial-")+coilNames[i],{"knurl","detent","coil"},Sound::Selector,i};
+    for(int i=0;i<surfaces;++i)
+        entries[casing+i]={string("case-")+surfacesName[i],{"brass","floor","skip"},Sound::Casing,i,Floor(i)};
     entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
     entries[latch]={"relay-door",{"latch","hinge","frame"},Sound::Door,0};
     entries[fatigue]={"breath",{"inhale","exhale","mask"},Sound::Breath,0};
@@ -83,10 +104,22 @@ const Cue &describe(int patch) {
     return entries.at(patch);
 }
 int program(Sound kind,int tone,Floor surface) {
+    if(kind==Sound::Mag)return magDraw+clamp(tone,0,frameCount-1);
+    if(kind==Sound::Zip)return zip;
+    if(kind==Sound::Selector)return selector+clamp(tone,0,2);
+    if(kind==Sound::Casing)return casing+clamp(int(surface),0,surfaces-1);
+    if(kind==Sound::Handling) {
+        if(tone<0 || tone>=frameCount*int(Handle::Count))return -1;
+        int frame=tone/int(Handle::Count),a=tone%int(Handle::Count);
+        if(frames[frame]==Breaker) return a==int(Handle::Feed) ? mechanisms+18 :
+                                             a==int(Handle::Lock) ? mechanisms+19 : -1;
+        if(frames[frame]==Toll)return a>=3 ? mechanisms+20+a-3 : -1;
+        return a<3 ? mechanisms+3*frame+a : -1;
+    }
     if(kind==Sound::Swipe)return swipe+clamp(tone,0,2);
-    if(kind==Sound::Contact)return contact+clamp(tone,0,programs-contact-1);
+    if(kind==Sound::Contact)return contact+clamp(tone,0,int(ContactSound::Count)-1);
     if(kind==Sound::Step && surface<=Timber) return clamp(tone,0,gaits-1)*surfaces+int(surface);
-    if(kind==Sound::Pulse) return reports+clamp(tone,0,3);
+    if(kind==Sound::Pulse) return reports+clamp(tone,0,calls-reports-1);
     if(kind==Sound::Scrape) return tone>=4 && tone<=16 ? challenge+tone-4 : claws+clamp(tone,0,forms-1);
     if(kind==Sound::Choir) return tone==1 ? sob : chorus;
     if(kind==Sound::Undertide) return tide+clamp(tone,0,4);

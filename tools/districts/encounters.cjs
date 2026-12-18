@@ -21,7 +21,9 @@ function encounters(ctx){
   // point on the accessible floor. Do not encroach on any doorway.
   const extra=['Recorder','WeaponCrate','Locker','WeaponCase','Pod','Service','Files']
   for(const [i,p] of d.places.entries()){
-    const [x,z]=near(p.x+2.13,p.y-2.7,.88,13)
+    // The pump technician's drawers belong at the end of the service
+    // bench. Keep the route between both sets of stairs open.
+    const [x,z]=p.id==='K6'?near(p.x+3.14,p.y-3.42,.49,1):near(p.x+2.13,p.y-2.7,.88,13)
     const f=mesh.frame(x,z)
     ctx.site(f,[0,0],[0,0,.03125],extra[i])
   }
@@ -32,6 +34,14 @@ function encounters(ctx){
     [[151,103],[223,466],[768,322],[868,117]])
   rows.visits=at(ctx.key==='K'?[[325,124],[415,312],[639,114],[673,412],[167,242],[292,420],[545,190],[823,320]]:
     [[276,93],[382,318],[642,152],[705,412],[179,190],[346,463],[546,282],[810,356]])
+  // Final street coordinates, after district compaction. A pair marks a beat
+  // centre and the sightline it guards, from the outlying streets to the cuts.
+  const beats=ctx.key==='K'?
+    [[223,131,236,137],[247,369,252,354],[717,128,699,136],[747,262,730,263],
+     [684,354,700,345],[411,377,425,378],[536,135,542,153],[610,266,629,269]]:
+    [[287,137,276,144],[245,385,261,377],[704,126,719,134],[749,249,731,246],
+     [670,410,681,397],[465,384,483,380],[542,125,553,140],[365,253,381,257]]
+  rows.watches=beats.map(([x,y,u,v])=>[convert(...near(x,y,1.04,18)),convert(u,v)])
   for(let i=0;i<16;i++){
     const t=d.places[i%4]
     rows.homes.push(convert(...near(t.x+i%3*2-3,t.y+Math.floor(i/4)*2,.72,12)))

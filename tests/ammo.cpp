@@ -106,7 +106,9 @@ void stock() {
             g.damage(guard,5000,0,Zone::Chest);
             auto &drop=g.loot.back().bag;
             CHECK(g.loot.size()==sites.size()+1 && drop.validLayout());
-            CHECK(drop[drop[Lumen]?LumenShard:drop[Vesper]?VesperRibbon:KiteSpark]>0);
+            Item fuel=KiteSpark;
+            for (Item frame:frames) if (drop[frame]) fuel=ammoFor(frame);
+            CHECK(drop[fuel]>0);
         }
         for(int n:supply) CHECK(n>=60);
     }

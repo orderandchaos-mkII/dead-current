@@ -114,8 +114,8 @@ void regions(int district) {
             ++hidden;
             auto &site=g.loot[i];
             int parcels=site.bag.slots();
-            for (auto k:{LumenShard,VesperRibbon,KiteSpark,LumenCinder,VesperLace,KiteWisp}) if (site.bag[k])
-                parcels+=site.bag.stackCount(k)-site.bag[k];
+            for (int k=0;k<Count;k++) if (isAmmo(k) && site.bag[k])
+                parcels+=site.bag.stackCount(Item(k))-site.bag[k];
             CHECK(site.bag.validLayout() && parcels>=1 && parcels<=3);
             full+=parcels>1;
             total+=parcels;
@@ -178,7 +178,7 @@ void weights() {
         CHECK((tally[i]>0)==(cacheWeight(Item(i))>0));
         if (tally[i]) ++kinds;
     }
-    CHECK(kinds==surfaceItems-3 && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
+    CHECK(kinds==permanentItems-(FerrySlip-RelaySlip+1)-3 && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
     CHECK(tally[Pearl]>=60 && tally[Pearl]<375 && tally[Pearl]*40<tally[Water]);
     std::cout<<kinds<<" possible finds / "<<tally[Pearl]<<" pearls in 250000 cache draws\n";
 }

@@ -32,6 +32,8 @@ Field.map=function(params){
   const sets={},counts={},paths={}
   for(const [layer,[,glyph]] of Object.entries(types))paths[layer]=new Path2D(Field.codes[glyph])
   for(const v of views)(sets[v.group]??=[]).push(v)
+  // Paired street and indoor cameras can belong to a shop rather than a landmark.
+  for(const p of blocks.plots)if(sets[p.id])p.shot=sets[p.id].find(v=>v.kind==='hall')?.tag
   for(const p of markers){
     counts[p.layer]=(counts[p.layer]||0)+1
     const v=images[p.shot]
@@ -41,7 +43,7 @@ Field.map=function(params){
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     p.query=[p.name,p.id,p.type,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
   }
-  const home={K:['K06-skyline','K03-street','KB04A','K04-skyline','K09-front','KF01A','K06-inside','KJ04A','K05-skyline','K12-front','K01-inside','K10-front','K02-front','K07-skyline','K08-front','K11-front'],
+  const home={K:['K06-skyline','K-031-front','K03-street','KB04A','K04-skyline','K09-front','KF01A','K06-inside','KJ04A','K05-skyline','K12-front','K01-inside','K10-front','K02-front','K07-skyline','K08-front','K11-front'],
               S:['S07-front','S04-front','S03-inside','S10-front','S09-front','S11-front','S01-skyline','S05-front','S02-front','SB04A','S06-front','S12-front','S08-skyline','S07-inside','SD01A']}
   const names={K:'Kestrel',S:'Silt Marsh'}
   const publicMap=!window.FieldHistory
@@ -511,6 +513,7 @@ Field.map=function(params){
     (p.cast||[]).map(id=>`<button class="go-detail" data-actor="${id}">${icon('turn')} ${variants[id]} ${icon('arrow')}</button>`).join('')
   function angleName(v){
     const end=v.tag.split('-').at(-1)
+    if(points[v.group]?.layer==='building')return v.name.split(' / ').at(-1)
     if(end==='reverse'||end==='upperback')return v.kind==='hall'?'Inside / reverse':'Upstairs / reverse'
     if(v.kind==='floor')return 'Upstairs'
     if(v.kind==='hall')return 'Inside'

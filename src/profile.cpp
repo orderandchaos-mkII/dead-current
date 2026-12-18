@@ -12,19 +12,20 @@ namespace dc {
 namespace {
 // Development saves are disposable. Change the tag when the data layout
 // changes. The local loader creates a new runner if this tag doesn't match.
-constexpr char format[]="DC15";
+constexpr char format[]="DC17";
 
 template<class T,class F> bool fields(T &profile,F bytes) {
     auto &l=profile.gear;
     auto &stash=profile.stash;
     if (!bytes(profile.cash) || !bytes(profile.runs) || !bytes(profile.done) ||
         !bytes(profile.xp)) return false;
-    // DC15 stores only permanent items. A live curse never crosses an exit.
-    for(int i=0;i<permanentItems;++i)if(!bytes(stash[i]))return false;
-    for(int i=0;i<permanentItems;++i)if(!bytes(stash.places[i]))return false;
+    // Leave the two raid-only IDs out of the persistent item tables.
+    for(int i=0;i<permanentItems;++i)if(!bytes(stash[permanentItem(i)]))return false;
+    for(int i=0;i<permanentItems;++i)if(!bytes(stash.places[permanentItem(i)]))return false;
     if(!bytes(stash.stacks))return false;
     for (auto &arm:l.arms)
-        if (!bytes(arm.frame) || !bytes(arm.parts) || !bytes(arm.charge) || !bytes(arm.payload)) return false;
+        if (!bytes(arm.frame) || !bytes(arm.parts) || !bytes(arm.charge) ||
+            !bytes(arm.payload) || !bytes(arm.mode)) return false;
     return bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
            bytes(l.quick) && bytes(l.active) && bytes(l.turns) &&
            bytes(profile.accepted) && bytes(profile.secured) && bytes(profile.raider) &&

@@ -51,14 +51,26 @@ bool Loadout::hasAmmo(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
     return arms[slot].charge || count(reserveType(slot));
 }
+Item Loadout::nextCharge(int slot) const {
+    if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return None;
+    const auto &arm=arms[slot];
+    auto choices=ammoTypes(arm.frame);
+    for(int i=0;i<4;i++) if(choices[i]==arm.ammo()) {
+        for(int j=1;j<4;j++) {
+            const auto k=choices[(i+j)%4];
+            if(count(k))return k;
+        }
+    }
+    return None;
+}
 Item Loadout::reserveType(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return None;
     const auto &arm=arms[slot];
     if(arm.charge || count(arm.ammo()))return arm.ammo();
-    const Item other=arm.alternate();
-    return count(other) ? other : arm.ammo();
+    const Item other=nextCharge(slot);
+    return other!=None ? other : arm.ammo();
 }
-// Swap two complete charge types, never mix their statistics or lose a
+// Swap complete charge types, never mix their statistics or lose a
 // partial stack. Use any cells the incoming load just vacated.
 bool Loadout::changeCharge(int slot) {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return false;
@@ -66,8 +78,8 @@ bool Loadout::changeCharge(int slot) {
     auto &arm=trial.arms[slot];
     const Item prior=arm.ammo();
     const int remainder=arm.charge;
-    const Item next=arm.alternate();
-    if(!count(next))return false;
+    const Item next=nextCharge(slot);
+    if(next==None)return false;
     arm.charge=0;
     arm.choose(next);
     if(!trial.fill(slot) || (remainder && trial.addStack(prior,remainder)!=remainder) ||

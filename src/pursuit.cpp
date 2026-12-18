@@ -279,8 +279,9 @@ void Game::perceive(int id) {
     // Territorial Horrors can notice a far silhouette without leaving the
     // whole nest empty. A prior chase, injury or a loud disturbance changes
     // their willingness to cross open ground. They still need actual sight.
+    const float territory=beast && !q.pose?std::max(31.f,attackReach[hollow(v)]):31.f;
     if (beast && b.target<0 && time>=b.pursuitUntil && time>=b.clashUntil &&
-        time>=b.rattled && d>31.f+(q.pose?-9.f:0.f)+(q.speed>4?8.f:0.f)+(q.look&8?7.f:0.f)+(time-b.heard<150?12.f:0.f)) {
+        time>=b.rattled && d>territory+(q.pose?-9.f:0.f)+(q.speed>4?8.f:0.f)+(q.look&8?7.f:0.f)+(time-b.heard<150?12.f:0.f)) {
         if (time-b.noticed>300) {b.noticed=time;creatureCue(id,8,.52f);}
         return;
     }
@@ -319,6 +320,7 @@ void Game::perceive(int id) {
             creatureCue(id,4,1.14f);
         }
     }
+    if (beast) b.track.observe(time,candidate,q.pos);
     b.sightHeight=q.eye(bits);
     b.target=candidate;
     b.investigating=false;
@@ -336,7 +338,7 @@ void Game::perceive(int id) {
 }
 bool Game::fireGuard(int id,int n,float power) {
     auto &b=bots[id];
-    if (n<0 || b.cd>0 || b.dazed>time || b.trapped>time) return false;
+    if (n<0 || b.cd>0 || b.magAt>=0 || b.dazed>time || b.trapped>time) return false;
     float clarity=exposure(id,n);
     if (clarity<=0) return false;
     const auto &v=a[id], &q=a[n];
@@ -366,7 +368,8 @@ bool Game::fireGuard(int id,int n,float power) {
     bool hit=roll()<std::min(.91f,chance) || (d<1.65f && n>=clients);
     bool precise=hit && (againstWatch && !green ? roll()<(b.shots?.38f:.19f) :
                           time>=b.rattled && hold>.78f && b.shots>=2 && roll()<.084f);
-    emit(Sound::Pulse,id,v.pos,.87f);
+    emit(Sound::Pulse,id,v.pos,.87f,v.pose);
+    b.firedRounds++;
     hear(v.pos,32.f,id);
     b.shots++;
     // A close pair, then space to break contact. A post doesn't fire in

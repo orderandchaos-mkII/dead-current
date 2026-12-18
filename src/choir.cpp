@@ -23,7 +23,7 @@ void call(Game &g,int take,int key,float volume,int singer=0) {
     g.emit(Sound::Choir,-1,clear(c.pos,mouth,g.bits)?mouth:c.pos,volume,float(key));
     g.events.back().take=uint8_t(take);
     c.solo=int8_t(singer);
-    c.callAt=uint16_t(g.time);
+    c.callAt=g.time;
 }
 void sob(Game &g,int take,float gain) {
     const float sign=(g.time/7)%2 ? -.34f : .36f;
@@ -160,7 +160,7 @@ void song(Game &g) {
     h.singAt=g.time+gaps[n];
     if(n%3==1)sob(g,n%2?2:3,.93f);
     if(!gripping && g.time>=h.pulseAt && (!c.waveAt || g.time-c.waveAt>=60)) {
-        c.waveAt=uint16_t(g.time);
+        c.waveAt=g.time;
         c.origin=c.pos;
         h.struck.reset();
     }
@@ -218,7 +218,8 @@ bool snatch(Game &g) {
         auto &p=g.p[id];
         v.swing={p.grip()};
         p.vy=p.walk=p.reload=p.progress=0;
-        p.changeLoad=0;
+        p.reloadSpan=0;
+        p.reloadCount=p.changeLoad=0;
         g.input[id]={};
         g.closeSearch(id);
     } else g.bots[id].standDown();
@@ -380,7 +381,8 @@ void roam(Game &g) {
 
 bool Choir::valid(int now,int start) const {
     auto point=[](Vec p){return inDistrict(p,.01f);};
-    if(stage<=Quiet || stage>Gone || prior>Gone || lostAt>now || severed< -3 || severed>4 || !point(pos) || !point(origin) || std::abs(bearing)>31417 ||
+    if(stage<=Quiet || stage>Gone || prior>Gone || lostAt<0 || hitAt<0 || waveAt<0 || callAt<0 ||
+       lostAt>now || severed< -3 || severed>4 || !point(pos) || !point(origin) || std::abs(bearing)>31417 ||
        start<0 || start>now+1 || since<start || since>now+1 || hitAt>now || callAt>now ||
        waveAt>now || health>strength || solo< -3 || solo>3 || captive< -1 || captive>=actors ||
        ((stage==Hold || stage==Toss)!=(captive>=0)))return false;
@@ -429,7 +431,7 @@ void Game::summon(int id,bool phone) {
     c.bearing=yaw(a[id].pos-c.pos);
     c.stage=phone?C::Waiting:C::Rising;
     haunt.choirAt=time+1;
-    c.since=uint16_t(haunt.choirAt);
+    c.since=haunt.choirAt;
     haunt.voices={};
     h.goal=a[id].pos;
     h.quarry=id;
@@ -494,11 +496,11 @@ void Game::hurtChoir(int id,float amount) {
     auto &c=choir;
     if(!c.alive() || c.age(time)<0 || id<0 || id>=actors || !std::isfinite(amount) || amount<=0)return;
     const int mouths=c.mouths();
-    c.hitAt=uint16_t(time);
+    c.hitAt=time;
     c.health=uint16_t(std::max(0.f,c.health-std::round(amount)));
     if(c.health) {
         if(mouths>c.mouths()) {
-            c.lostAt=uint16_t(time);
+            c.lostAt=time;
             c.severed=int16_t((mouths%2 ? 1 : -1)*(mouths/2));
             if(c.stage==C::Gather || c.stage==C::Rush)winded(*this);
             else sob(*this,2,.96f);

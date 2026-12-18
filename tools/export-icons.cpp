@@ -19,16 +19,20 @@ constexpr const char *keys[] = {
     "Carapace","Lumen","Vesper","Kite","Cassette","Coil","Idol","Antiserum","FogCapsule","EchoLure","FlareBulb",
     "TanglePad","LumenShard","VesperRibbon","KiteSpark","LumenCinder","VesperLace","KiteWisp",
     "SplitJaw","GallBladder","HaloEye","SumpMucus","NerveWhorl",
-    "RelaySlip","SpindleSlip","ColdSlip","RailSlip","ChapelSlip","DrainSlip","DredgeSlip","FerrySlip","RedReel","DiverBell"
+    "RelaySlip","SpindleSlip","ColdSlip","RailSlip","ChapelSlip","DrainSlip","DredgeSlip","FerrySlip","RedReel","DiverBell",
+    "Keel","Shrike","Morrow","Breaker","Toll","Buck","Slug",
+    "Pinpoint","Horizon","Drum","Flywheel","Choke","Veil","Gyro","Cascade","Laser","Spur","Walnut","Rake","Post",
+    "Cradle","Strut","Lance","Stub","Dross","Fray","Damp","SaltShot","Aurora","Razor","Needle","Furnace",
+    "QuickMag","WellMag","SpineMag","HeelMag"
 };
 static_assert(std::size(keys)==Count);
 using Triangle=std::array<int,13>;
 using Mesh=std::vector<Triangle>;
 
-Mesh scene(Renderer &renderer, Item frame, Item part=None, bool glass=false) {
+Mesh scene(Renderer &renderer, Item frame, Item part=None, Item paired=None) {
     Kit kit{frame};
     if (part!=None) kit.parts.at(items[part].slot)=part;
-    if (glass) kit.parts[3]=Glass;
+    if (paired!=None) kit.parts.at(items[paired].slot)=paired;
     // Echo is a separate drawing layer. Its Flux prerequisite is applied
     // by the loadout validator before a player can ever see that pairing.
     renderer.data.clear();
@@ -93,26 +97,30 @@ int main(int argc,char **argv) {
     if (!manifest) return 1;
     Renderer renderer;
     std::map<string,Mesh> pieces;
-    for (Item frame:{Lumen,Vesper,Kite}) {
+    for (Item frame:frames) {
         const string key=keys[frame];
         const auto normal=scene(renderer,frame);
         pieces[key]=normal;
-        if (frame!=Kite) {
-            const auto optics=scene(renderer,frame,Prism);
-            pieces[key+".body"]=difference(normal,difference(normal,optics));
-        }
-        for (Item item:{Prism,Oracle,Reservoir,Flux,Hush,Surge,Echo,Torch}) {
-            if ((frame==Kite && item!=Torch) || (frame==Vesper && item==Oracle)) continue;
+        const auto optics=scene(renderer,frame,Pinpoint);
+        pieces[key+".body"]=difference(normal,difference(normal,optics));
+        for (int i=0;i<Count;++i) {
+            Item item=Item(i);
+            if (item==Glass || !frameAccepts(frame,item)) continue;
             string part=key+"."+keys[item];
             pieces[part]=difference(scene(renderer,frame,item),normal);
             if (item==Prism || item==Oracle)
-                pieces[part+".Glass"]=difference(scene(renderer,frame,item,true),normal);
+                pieces[part+".Glass"]=difference(scene(renderer,frame,item,Glass),normal);
+            // An extended barrel moves the muzzle attachment. Keep that
+            // shifted attachment independent from the barrel itself.
+            if (items[item].slot==2 && frameAccepts(frame,Lance))
+                pieces[part+".Lance"]=difference(scene(renderer,frame,item,Lance),scene(renderer,frame,Lance));
         }
     }
     std::ostringstream file;
     file<<'{';
     size_t n=0;
     for (const auto &[key,mesh]:pieces) {
+        if (mesh.empty()) {std::cerr<<"Missing icon mesh for "<<key<<"\n";return 1;}
         if (n++) file<<',';
         file<<std::quoted(key)<<':';
         writeMesh(file,mesh);

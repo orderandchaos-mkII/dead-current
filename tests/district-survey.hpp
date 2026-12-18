@@ -1,14 +1,67 @@
 #pragma once
 #include "district-fog.hpp"
 #include "district-occupied.hpp"
+#ifdef DC_DISTRICT_TRIAL
+#include "interior-survey.hpp"
+#include "district-utilities.hpp"
+#include "storm-survey.hpp"
+#endif
 // Run against the desktop GL frontend or the software fallback. No profile
 // path, network client, game window or asset substitution is involved.
 namespace dc {
 inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
-    constexpr int w=1280,h=720;
+    const int w=which=="interiors"?960:1280,h=w*9/16;
     if(which=="occupied"){occupiedSurvey(app,folder);return;}
+    if(which=="redeploy"){
+        auto &game=app.game;
+        app.ui.w=w;
+        Sheet frame(w,h);
+        auto snap=[&](string name){
+            app.scene.render(game,0,app.v,w,h);
+            app.draw();
+            frame.take(0,0,w,h);
+            frame.save(folder+name);
+            std::cout<<name<<"  hp "<<app.me().hp<<" captive "<<int(game.haunt.captive)
+                     <<" descent "<<app.v.descent<<" draw "<<app.scene.draws<<std::endl;
+        };
+        app.update(0);
+        snap("base");
+        for(int i=0;i<3;++i){
+            if(i)app.show(Base);
+            if(!game.selectDistrict(i%2)||!app.dispatch({Action::Deploy}))
+                throw std::runtime_error("Failed to deploy in capture");
+            // Replay a late animation sample before the first frame, then
+            // exercise the ordinary completion and skip paths.
+            if(i){app.v.descent=31;app.v.gripAtDeath=29;}
+            app.update(0);
+            if(!app.alive || app.v.descent>=0 || app.v.gripAtDeath!=0 ||
+               app.v.liveBite(game,0))throw std::runtime_error("Mouth visible at deployment");
+            snap("entry-"+std::to_string(i));
+            for(int j=0;j<15;++j)app.update(tick);
+            snap("running-"+std::to_string(i));
+            if(i==2)break;
+            auto &h=game.haunt;
+            h.breachAt=game.time;h.leapAt=Haunting::commit;h.captive=0;
+            h.breach=app.me().pos;h.aimZ=420;
+            game.time+=h.leapAt+Haunting::bite+29;
+            snap("held-"+std::to_string(i));
+            game.damage(0,2000,tideSource,Zone::Chest,Impact::Standard,Harm::Lash);
+            app.update(tick);
+            snap("consumed-"+std::to_string(i));
+            if(i){
+                SDL_Event esc{};
+                esc.type=SDL_EVENT_KEY_DOWN;esc.key.scancode=SDL_SCANCODE_ESCAPE;
+                app.event(esc);
+            }else for(int j=0;j<Haunting::swallow;++j)app.update(tick);
+            snap("report-"+std::to_string(i));
+        }
+        return;
+    }
+#ifndef DC_DISTRICT_TRIAL
+    throw std::runtime_error("This camera requires the district trial build");
+#else
     app.ui.w=w;
     auto &g=app.game;
     app.v.quality=2;
@@ -40,7 +93,15 @@ inline void survey(App &app,int argc,char **argv){
         app.v.time=7.05f;
         const auto &m=trial::layout(i);
         auto serial=[](int n){return (n<9?"0":string())+std::to_string(n+1);};
-        if(which=="fog"){
+        if(which=="interiors"){
+            interiors::survey(app,folder,key,photograph);
+        }else if(which=="utilities"){
+            inspectUtilities(app,key,photograph,match);
+        }else if(which=="faults"){
+            inspectFaults(app,key,photograph,match);
+        }else if(which=="storm"){
+            stormSurvey(app,key,photograph);
+        }else if(which=="fog"){
             // Find a real straight, level, unoccluded stretch in the baked
             // layout. Use exactly the same time and camera for each range.
             Actor &target=g.a[clients];
@@ -129,5 +190,6 @@ inline void survey(App &app,int argc,char **argv){
         if(g.walking || app.alive || app.page!=Briefing)throw std::runtime_error("Walk did not end");
     }
     if(!photos)throw std::runtime_error("No matching cameras");
+#endif
 }
 }

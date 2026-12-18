@@ -32,7 +32,7 @@ void seize() {
     until(g,H::commit+H::bite-1);
     CHECK(!g.haunt.holds(0) && p.hp==75);
     g.step();
-    CHECK(g.haunt.holds(0) && p.hp==48);
+    CHECK(g.haunt.holds(0) && p.hp==75-H::biteDamage);
     int screams=0;
     for (auto &e:g.events)
         if (e.swallowed) {CHECK(e.who==0 && dialogue::valid(e)); ++screams;}
@@ -111,7 +111,7 @@ void thrownOnShore() {
     setup(g,{0,76});
     g.a[0].pos.z-=6;
     until(g,H::commit+H::bite+H::draw);
-    CHECK(g.haunt.holds(0) && g.a[0].hp==73);
+    CHECK(g.haunt.holds(0) && g.a[0].hp==100-H::biteDamage);
     auto before=g.a[0].pos;
     until(g,H::commit+H::landing);
     CHECK(before.z-g.a[0].pos.z>3 && !g.haunt.holds(0));
@@ -183,7 +183,12 @@ void jumpBudget() {
                 p.pos=h.jaws()+Vec{f.z,-f.x}*.92f;
             }
             g.step();
-            CHECK(p.hp>0);
+            if (p.hp<=0) {
+                // Three unopposed bites now finish a healthy player.
+                CHECK(pattern==7 && launches==3 && hits==2 && h.swallowAt && !h.holds(0));
+                ++hits;
+                break;
+            }
             if(h.leapAt && h.phase(g.time-h.breachAt)==0) {
                 CHECK(g.time>=landed+H::reprieve);
                 ++launches;
@@ -201,7 +206,8 @@ void jumpBudget() {
         }
         if(launches!=count || hits!=int(std::bitset<3>(pattern).count()))
             std::cerr<<"Pattern "<<pattern<<" of "<<count<<", got "<<launches<<" launches and "<<hits<<" catches\n";
-        CHECK(h.retreatAt && launches==count && hits==int(std::bitset<3>(pattern).count()));
+        CHECK(launches==count && hits==int(std::bitset<3>(pattern).count()));
+        CHECK(pattern==7 ? p.hp==0 && h.swallowAt : p.hp>0 && h.retreatAt);
     }
 }
 void fatalCatch() {

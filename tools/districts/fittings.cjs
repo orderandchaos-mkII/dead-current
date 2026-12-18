@@ -16,6 +16,7 @@ function wallPanel(ctx,id,name,f,L,y,glow,number,innerOnly=false){
         for(let i=0;i<n;i++){
           const u=(i+.5-n*.5)*L/n
           pointArch(f,u,1.187,.247,1.246,3.1,slate,C.rose)
+          if(id==='S07'&&name==='N'&&Math.abs(u)<2.7)continue
           pointArch(rear,-u,1.187,.01,1.216,3.061,C.wood,number%3?C.rose:C.mint)
           if(i%2===0)ctx.lamp(rear,-u,.61,2.815,number%3?1:2)
         }
@@ -83,7 +84,7 @@ function wallPanel(ctx,id,name,f,L,y,glow,number,innerOnly=false){
   }
   if(L<2.136)return
   if(church(id)){
-    if(name==='N'&&L>6.42){
+    if(name==='N'&&L>6.42&&id!=='S07'){
       const centre=-(L-4.22)*.194
       for(let i=0;i<11;i++){
         const x=.308*(i-5),h=3.664-Math.abs(i-5)*.336
@@ -95,6 +96,7 @@ function wallPanel(ctx,id,name,f,L,y,glow,number,innerOnly=false){
     }
     return
   }
+  if(name==='N'||id==='K07'||id==='K03'&&name==='E'||id==='S10'&&name==='W')return
   const power=['K04','K08','S05','S06','S09','K06','K12','S12'].includes(id)
   if(L>3.92){
     if(power){
@@ -181,14 +183,14 @@ function fittings(ctx,id,f,p,peak,upper){
   }
   if(!upper&&church(id)){
     for(const u of [-1,1]){
-      for(let j=0;j<4;j++){
+      if(id==='S03')for(let j=0;j<4;j++){
         const x=w/2+u*1.192,z=d-2.005-j*2.479
         f.box(x,.035,z,.053,.008,2.023,C.gold,13)
       }
       f.prop('candles',w/2+u*2.215,.036,2.684)
       ctx.lamp(f,w/2+u*2.215,2.714,.629,3)
     }
-    f.box(w/2,.034,d*.593,1.956,.011,d*.651,C.rust,13)
+    if(id==='S03')f.box(w/2,.034,d*.593,1.956,.011,d*.651,C.rust,13)
   }
   if(upper&&id==='S07'){
     // Fit within the plan's rear bench. Keep both staircase landings free.

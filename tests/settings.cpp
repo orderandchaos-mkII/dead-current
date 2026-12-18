@@ -110,6 +110,8 @@ void noWindow() {
     click(app, 902, 231);
     click(app, 1155, 452);
     click(app, 1190, 501);
+    click(app, 298, 549);
+    click(app, 1029, 549);
     key(app, SDL_SCANCODE_RETURN);
     CHECK(app.page == Base && app.showPerf && !app.v.film && !app.v.lightning && !app.v.flash);
     CHECK(app.v.ink == 2 && app.v.quality == 2 && settings.frameLimit == 30);
@@ -123,6 +125,7 @@ void noWindow() {
     CHECK(second.audio.muteChat && second.audio.mixer.environment == 0);
     CHECK(second.settings.invertY && second.settings.sensitivity == settings.sensitivity);
     CHECK(second.settings.frameLimit == 30);
+    CHECK(second.v.gait.camera == 0 && second.v.gait.scale == .5f);
     second.show(Raid);
     SDL_Event motion{};
     motion.type = SDL_EVENT_MOUSE_MOTION;
@@ -151,6 +154,7 @@ void noWindow() {
     second.show(Options);
     key(second, SDL_SCANCODE_R);
     key(second, SDL_SCANCODE_RETURN);
+    CHECK(second.v.gait.camera == .35f && second.v.gait.scale == 1);
     CHECK(second.page == Help && !second.settings.invertY && second.settings.sensitivity == 1);
     CHECK(second.v.film && second.v.ink == 1 && second.v.lightning && second.v.quality == 1 &&
           !second.showPerf);

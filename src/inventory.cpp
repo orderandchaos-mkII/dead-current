@@ -247,6 +247,7 @@ Kit App::itemKit(Slot source) {
 string kitLabel(const Kit &kit) {
     if (kit.frame==None) return "Stock";
     string label=to_string(kit.charge)+"/"+to_string(kit.capacity());
+    if(hasCoil(kit.frame))label+="  /  "+string(coilNames[kit.mode]);
     for (Item part:kit.parts)
         if (part!=None) label+="  /  "+string(items[part].name);
     if (!kit.fitted()) label+="  /  No mods";
@@ -725,7 +726,10 @@ string decimal(float v) {
 }
 string reserveName(Item k) {
     return k==LumenShard ? "SHARDS" : k==VesperRibbon ? "RIBBONS" : k==KiteSpark ? "SPARKS" :
-           k==LumenCinder ? "CINDERS" : k==VesperLace ? "LACE" : k==KiteWisp ? "WISPS" : "";
+           k==LumenCinder ? "CINDERS" : k==VesperLace ? "LACE" : k==KiteWisp ? "WISPS" :
+           k==Buck ? "BUCK" : k==Slug ? "SLUGS" : k==Dross ? "DROSS" : k==Fray ? "FRAY" :
+           k==Damp ? "DAMP" : k==SaltShot ? "SALT" : k==Aurora ? "AURORA" : k==Razor ? "RAZOR" :
+           k==Needle ? "NEEDLE" : k==Furnace ? "FURNACE" : "";
 }
 int occupiedCells(const Bag &bag) {
     int cells=0;
@@ -746,7 +750,6 @@ string uppercase(string str) {
     return str;
 }
 const char *wearNames[] = {"HOLSTER", "ON SLING", "ON BACK", "HELMET", "BODY ARMOUR", "CHEST RIG", "BACKPACK"};
-const char *partNames[] = {"SIGHT", "CORE", "WAVE", "CHIP", "LIGHT"};
 constexpr Item ghosts[] = {Kite,Lumen,Vesper,Shell,Weave,Webbing,Courier};
 
 void drawSplit(App &app) {
@@ -931,7 +934,7 @@ void App::inventory() {
                             "  +  "+to_string(spare)+" "+reserveName(fuel);
                 caption(ui,tx,b.y+40,load,b.x+b.w-tx-8,12,spare ? mint : orange);
                 for (int j=0; j<partCount; j++)
-                    ui.rect(b.x+b.w-48+j*8,b.y+27,5,4,g.arms[i].parts[j] == None ? edge : mint);
+                    ui.rect(b.x+b.w-10-(partCount-j)*5,b.y+27,3,4,g.arms[i].parts[j] == None ? edge : mint);
             }
         } else if (k != None) {
             if (isArmour(k)) {
@@ -1074,7 +1077,9 @@ void App::inventory() {
         ui.text(mid+6*l.cell,143,"EMPTY",13,gray,1);
     }
     auto active = g.wear(g.active);
-    section(mid,mid+6*l.cell,486,"MODULES",active == None ? "UNARMED" : uppercase(items[active].name),orange);
+    auto weapon=active==None?string("UNARMED"):uppercase(items[active].name);
+    if(hasCoil(active))weapon+="   /   "+string(coilNames[g.arms[g.active].mode]);
+    section(mid,mid+6*l.cell,486,"MODULES",weapon,orange);
     for (int n=0;n<partCount;n++) {
         int m = mount(g.active,n);
         Slot s{P::Mount,m};
@@ -1082,10 +1087,10 @@ void App::inventory() {
         Item k=g.at(s);
         if (k!=None) tile(s,r,k,1,false);
         else {
-            bool available = active != None && (active != Kite || n == 4);
+            bool available = frameSlot(active,n);
             cell(r,available);
             ui.text(r.x+r.w/2,r.y+4,available ? "+" : "-",20,available ? gray : edge,.5f);
-            ui.text(r.x+r.w/2,r.y+32,partNames[n],10,available ? gray : ash,.5f);
+            caption(ui,r.x+r.w/2,r.y+32,socketNames[n],r.w-2,10,available ? gray : ash,.5f);
         }
     }
     auto stockGrid=[&](const Bag &shelf,P place,int offset,int rows,float top,float bottom,auto square) {

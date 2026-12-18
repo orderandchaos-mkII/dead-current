@@ -56,33 +56,67 @@ Vec survey(WorldState bits) {
     for(auto start:world(bits).spawns)CHECK(surface(start,bits,peak)==ground(start,bits));
     return test;
 }
-void steps(int area,Vec at,int now,bool creep,bool jump=false) {
+void steps(int area,Vec at) {
     Game g(1986);
     CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
-    for (int i=clients;i<actors;++i) g.a[i]={};
-    g.events.clear();
-    g.time=now-1;g.nextRival=10000;
+    for (int i=clients;i<actors;++i) {g.a[i]={};g.bots[i]={};}
+    g.nextRival=g.relief.checkAt=limit+1;
+    g.raidSeed+=area;
     auto &actor=g.a[0];auto &p=g.p[0];
-    actor.pos=at;actor.pose=creep?1:0;
-    if(jump){actor.jump=.01f;p.vy=-1;}
-    g.input[0].sprint=!creep;
-    g.input[0].z=1;
-    p.walk=2;
-    g.step();
-    const bool wet=now==peak;
-    bool heard=false;
-    for(auto &e:g.events)if(e.who==0 && e.kind==Sound::Step) {
-        CHECK(e.floor==(wet?Waterway:Road));
-        heard=true;
+    auto step=[&](int now,bool sprint,int pose=0,bool jump=false,bool tired=false,bool ads=false) {
+        g.events.clear();
+        g.effects.clear();
+        g.time=now-1;
+        actor.pos=at;actor.pose=pose;
+        actor.jump=jump?.01f:0.f;
+        p.vy=jump?-1.f:0.f;
+        // The sampled road can be inside an extraction zone. Do not
+        // finish a raid or consume rations while looping identical steps.
+        p.progress=0;p.food=p.water=100;
+        p.walk=2;p.stam=tired?0.f:100.f;p.tired=tired;
+        g.input[0].sprint=sprint;
+        g.input[0].ads=ads;
+        g.input[0].z=1;
+        g.step();
+        bool heard=false;
+        for(auto &e:g.events)if(e.who==0 && e.kind==Sound::Step) {
+            CHECK(e.floor==(now==peak?Waterway:Road));
+            heard=true;
+        }
+        CHECK(heard);
+    };
+    step(peak,false);
+    step(peak,true,1);
+    step(peak,true,2);
+    step(peak,true,0,true);
+    step(peak,true,0,false,true);
+    step(peak,true,0,false,false,true);
+    step(lull,true);
+    CHECK(!g.wetRun[0].count && g.haunt.breachAt<0);
+    // Freeze the rainfall while repeatedly crossing the exact same surface.
+    // Clear the hunt between trials to measure odds independently of cooldown.
+    int raised=0;
+    constexpr int trials=10000;
+    for(int i=0;i<trials;i++) {
+        step(peak,true);
+        CHECK(g.wetRun[0].count==i+1 && g.wetRun[0].spent);
+        if (g.haunt.breachAt>=0) {
+            CHECK(g.haunt.breachAt==peak && dist(g.haunt.breach,actor.pos)<.01f);
+            if (!raised) {
+                Snapshot s;
+                CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+                CHECK(s.haunt.breachAt==peak);
+            }
+            ++raised;
+            g.haunt={};g.tideHunt={};
+        }
+        step(peak,true);
+        CHECK(g.haunt.breachAt<0 && g.wetRun[0].count==i+1);
+        step(lull,true);
+        CHECK(!g.wetRun[0].spent);
     }
-    CHECK(heard);
-    CHECK(g.haunt.present(now-g.haunt.breachAt)==(wet&&!creep));
-    if(wet&&!creep) {
-        CHECK(g.haunt.breachAt==now && dist(g.haunt.breach,actor.pos)<.01f);
-        Snapshot s;
-        CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
-        CHECK(s.haunt.breachAt==now);
-    }
+    std::cout<<raised<<" summons in "<<trials<<" wet sprints\n";
+    CHECK(raised>=68 && raised<=136);
 }
 }
 int main() {
@@ -90,8 +124,7 @@ int main() {
         weather();
         for(int i=0;i<districtCount;++i) {
             auto p=survey({0,uint8_t(i)});
-            steps(i,p,lull,false);steps(i,p,peak,true);
-            steps(i,p,peak,false);steps(i,p,peak,false,true);
+            steps(i,p);
         }
     }catch(const std::exception &e) {std::cerr<<e.what()<<'\n';return 1;}
 }

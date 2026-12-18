@@ -105,6 +105,7 @@
         gl.uniform4fv(location(i),m.f32().subarray(ptr>>>2,(ptr>>>2)+4*count));
       },
       glClearBufferfv: (which,attachment,data)=>gl.clearBufferfv(which,attachment,m.f32().subarray(data>>>2,(data>>>2)+4)),
+      glBufferSubData: (target,offset,size,ptr)=>gl.bufferSubData(target,offset,m.u8().subarray(ptr,ptr+size)),
       glBufferData: (target,size,ptr,usage)=>gl.bufferData(target,ptr ? m.u8().subarray(ptr,ptr+size) : size,usage),
       glTexImage2D: (t,l,i,w,h,b,f,ty,p)=>gl.texImage2D(t,l,i,w,h,b,f,ty,pixels(p,w,h,1,f)),
       glTexImage3D: (t,l,i,w,h,d,b,f,ty,p)=>gl.texImage3D(t,l,i,w,h,d,b,f,ty,pixels(p,w,h,d,f)),

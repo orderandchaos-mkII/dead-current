@@ -29,7 +29,7 @@ bool Game::unseenEntry(Vec entry) const {
 }
 
 namespace {
-struct Post {
+struct WatchPost {
     int alive=0, fallen=0;
     array<int,2> slots{};
 };
@@ -72,9 +72,53 @@ void assign(Game &g,Arrival &arrival,unsigned roll) {
 }
 }
 
+void Game::musterWatch() {
+    relief.musterAt=limit+1;
+#ifdef DC_FULL_DISTRICTS
+    const auto &d=trial::layout(bits.district);
+    for (int id=clients;id<firstVisitor;id++) {
+        auto &b=bots[id];
+        if (!b.dutyAt) continue;
+        if (time>=b.dutyAt) {
+            // An empty doorway on a nearby side street is a plausible way
+            // in. The roster, destination and candidate order are fixed.
+            // An observer can veto an entry, never cause an arrival.
+            const unsigned roll=decision(raidSeed,id,83);
+            vector<std::pair<float,Vec>> options;
+            for (int i=0;i<int(d.thresholds.size());i++) {
+                const auto &door=d.thresholds[i];
+                if (door.gate>=0) continue;
+                const Vec at=door.at+door.out*1.15f;
+                const float gap=dist(at,b.home);
+                if (gap<36 || gap>115) continue;
+                options.emplace_back(gap+float(decision(roll,i,92)%36),at);
+            }
+            for (auto at:d.spawns)
+                if (dist(at,b.home)>36) options.emplace_back(120+dist(at,b.home),at);
+            std::stable_sort(options.begin(),options.end(),[](auto &x,auto &y){return x.first<y.first;});
+            Arrival member;
+            member.slot=id;
+            int routes=0;
+            for (const auto &option:options) {
+                member.entry=option.second;
+                if (!unseenEntry(member.entry) || nestDistance(member.entry)<21) continue;
+                if (dutyRoute(member.entry,b.home,member.route,true) && !member.route.empty()) {
+                    assign(*this,member,roll);
+                    ++relief.arrived;
+                    break;
+                }
+                if (++routes==3) break; // bound work on a single simulation tick
+            }
+            if (b.dutyAt) b.dutyAt=time+(7+int(roll%5))*60;
+        }
+        if (b.dutyAt) relief.musterAt=std::min(relief.musterAt,b.dutyAt);
+    }
+#endif
+}
+
 void Game::relieveWatch() {
     if (time<relief.checkAt) return;
-    // Two possible relief patrols per eight-minute raid, three people in
+    // Two possible relief patrols per raid, three people in
     // all. No late arrivals in the last minute and a half.
     if (relief.patrols>=2 || relief.sent>=3 || time>=limit-90*60) {
         relief.checkAt=limit+1;
@@ -82,21 +126,22 @@ void Game::relieveWatch() {
     }
     const unsigned roll=decision(raidSeed,relief.patrols,77);
     relief.checkAt=time+(9+int(roll%6))*60;
-    array<Post,4> posts{};
+    if (relief.musterAt<=limit) return;
+    array<WatchPost,watchPosts> posts{};
     int remaining=0;
     for (int id=clients;id<firstScav;id++) {
         const auto &b=bots[id];
-        if (a[id].faction!=1 || b.post<0 || b.post>=int(posts.size())) continue;
+        if (a[id].faction!=1 || b.dutyAt || b.post<0 || b.post>=int(posts.size())) continue;
         auto &post=posts[b.post];
         if (a[id].hp>0) {++post.alive;++remaining;}
         else if (post.fallen<2) post.slots[post.fallen++]=id;
     }
-    if (remaining>8) return;
+    if (remaining>militia-2) return;
     int best=-1;
     for (int i=0;i<int(posts.size());++i) {
         const auto &post=posts[i];
         if (!post.fallen || (relief.served & (1<<i)) || !relief.lastLoss[i]) continue;
-        if (post.alive>0 && (remaining>5 || post.alive>1)) continue;
+        if (post.alive>0 && (remaining>militia/2 || post.alive>1)) continue;
         // The last casualty restarts the quiet period. Do not chase a
         // player, refill a post mid-fight or send two patrols to one site.
         const int delay=70+int(decision(raidSeed,i,48)%26);
@@ -107,7 +152,7 @@ void Game::relieveWatch() {
     if (best<0) return;
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
     const int free=int(lootCeiling())-int(loot.size())-int(occupied);
-    const int desired=std::min({free,posts[best].fallen,3-relief.sent,remaining<=6 ? 2 : 1});
+    const int desired=std::min({free,posts[best].fallen,3-relief.sent,remaining<=militia*3/5 ? 2 : 1});
     if (desired<=0) return;
 
     const auto &d=world(bits);
@@ -136,7 +181,7 @@ void Game::relieveWatch() {
         for (int i=0;i<size;i++) assign(*this,group[i],decision(roll,group[i].slot,best));
         ++relief.patrols;
         relief.sent+=size;
-        relief.served|=uint8_t(1<<best);
+        relief.served|=uint16_t(1<<best);
         relief.checkAt=time+(103+int((roll>>8)%33))*60;
         return;
     }

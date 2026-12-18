@@ -1,5 +1,6 @@
 'use strict'
 const {test,expect,base,serve,shot}=require('./serve-pages.cjs')
+const encounters=require('../../design/maps/archive/occupied.json')
 serve()
 const atlas=base+'atlas/index.html'
 test('both district links, matching plates and live camera positions',async({page})=>{
@@ -13,7 +14,7 @@ test('both district links, matching plates and live camera positions',async({pag
   await page.click('.scatter')
   await expect(page.locator('.scatter')).toHaveAttribute('aria-pressed','true')
   await page.click('.open-shot')
-  await expect(page.locator('#walk small').first()).toContainText('+2s')
+  await expect(page.locator('#walk small').first()).toContainText('+'+encounters.SN001.seconds+'s')
   await page.locator('#walk .angles [data-move]').first().click()
   await expect(page.locator('#walk .plate')).not.toHaveAttribute('src','views/SN001.webp')
   await page.click('#to-map')
@@ -32,7 +33,7 @@ test('both district links, matching plates and live camera positions',async({pag
   await page.click('[data-skin="plan"]')
   await page.fill('#look','K-012')
   await page.locator('#answers [data-pin="K-012"]').click()
-  await expect(page.locator('#readout')).toContainText('1 entrance')
+  await expect(page.locator('#readout')).toContainText('2 entrances')
   await page.click('#bookmark')
   await page.reload()
   await expect(page.locator('#bookmark')).toHaveAttribute('aria-pressed','true')
@@ -40,7 +41,7 @@ test('both district links, matching plates and live camera positions',async({pag
   await page.click('[data-only="loot"]')
   await expect(page.locator('[data-filter="boot"]')).toHaveAttribute('aria-pressed','true')
   await page.click('[data-only="threats"]')
-  await expect(page.locator('#reel button')).toHaveCount(22)
+  await expect(page.locator('#reel button')).toHaveCount(30)
   await page.click('#activity')
   await page.click('[data-band="1"]')
   await expect(page).toHaveURL(/activity=1/)
@@ -48,20 +49,40 @@ test('both district links, matching plates and live camera positions',async({pag
 test('open every moving shot in its own district with no private media',async({page})=>{
   for(const k of ['K','S']){
     await page.goto(atlas+'#map?district='+k)
+    await expect(page.locator('[data-filter="patrol"] b')).toHaveText('12')
     await page.selectOption('#film-type','occupied')
     const entries=page.locator('#reel button')
-    await expect(entries).toHaveCount(22)
-    for(let i=0;i<22;i++){
+    await expect(entries).toHaveCount(30)
+    for(let i=0;i<30;i++){
       await entries.nth(i).click()
       await page.locator('.open-shot img').evaluate(img=>img.decode())
       const id=await entries.nth(i).getAttribute('data-pin')
       await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+id+'.webp')
-      await expect(page.locator('#readout .caption')).toHaveText(/In motion/)
+      await expect(page.locator('#readout .caption')).toContainText('In motion · +'+encounters[id].seconds+'s')
       await expect(page.locator('.field-key')).toBeVisible()
       await expect(page.locator('[data-actor]').first()).toBeVisible()
     }
     expect(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/archive\/data|captures\/local/.test(n)))).toEqual([])
   }
+})
+test('Venn storefront and playable showroom are a paired walk from the map or the shop',async({page})=>{
+  await page.goto(atlas+'#map?district=K')
+  await page.locator('#reel [data-pin="K-031-front"]').click()
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/K-031-front.webp')
+  await page.click('.open-shot')
+  await page.locator('#walk [data-angle="K-031-inside"]').click()
+  await expect(page.locator('#walk .plate')).toHaveAttribute('src','views/K-031-inside.webp')
+  await page.locator('#walk .plate').evaluate(img=>img.decode())
+  await expect(page).toHaveURL(/pin=K-031-inside/)
+  await page.click('#close-walk')
+  await page.fill('#look','K-031')
+  await page.locator('#answers [data-pin="K-031"]').click()
+  await expect(page.locator('#readout h2')).toHaveText('Venn Television & Radio')
+  await expect(page.locator('#readout')).toContainText('2 entrances')
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/K-031-inside.webp')
+  await page.locator('#readout [data-angle="K-031-front"]').click()
+  await page.reload()
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/K-031-front.webp')
 })
 test('inspect models and jump to their placement or animation',async({page})=>{
   await page.goto(atlas+'#props?id=saloon-86')
@@ -88,7 +109,7 @@ test('small phones can move from patrol to street to district',async({page})=>{
   await page.goto(atlas+'#map?district=K&pin=KN019')
   await expect(page.locator('#readout h2')).toHaveText('Kiln Ox')
   await page.click('.open-shot')
-  await expect(page.locator('.walk-header small')).toContainText('+18s')
+  await expect(page.locator('.walk-header small')).toContainText('+'+encounters.KN019.seconds+'s')
   await expect(page.locator('#walk .plate')).toBeInViewport({ratio:.99})
   await expect(page.locator('#close-walk')).toBeInViewport({ratio:.99})
   await page.click('#close-walk')

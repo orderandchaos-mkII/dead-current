@@ -744,10 +744,10 @@ void chargeUI() {
     CHECK(u.stash.add(LumenCinder,15));
     arm.charge=5;
     app.show(Bench);
-    app.mx=550;app.my=333;
+    app.mx=457;app.my=333;
     app.bench();
     CHECK(arm.ammo()==LumenShard && u.stash[LumenCinder]==15);
-    d.click({550,333,1,1});
+    d.click({457,333,1,1});
     app.bench();
     CHECK(!app.click && arm.ammo()==LumenCinder && arm.charge==12 && u.stash[LumenShard]==5);
     CHECK(app.moveItem(LumenShard,{P::Store,LumenShard},{P::Cell,readyCount}));
@@ -765,6 +765,61 @@ void chargeUI() {
           app.pack().gear.count(LumenCinder)==12);
 }
 
+void workshopSockets() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u.gear={};
+    u.gear.active=Sling;
+    auto &arm=u.gear.arms[Sling];
+    arm.frame=Keel;
+    arm.charge=uint8_t(arm.capacity());
+    CHECK(u.stash.add(Lance) && u.stash.add(Stub) && u.stash.add(Flywheel));
+    CHECK(u.stash.add(QuickMag) && u.stash.add(WellMag));
+    app.show(Bench);
+    auto choose=[&](float x,float y) {
+        d.click({x,y,1,1});
+        app.bench();
+        app.ui.data.clear();
+        CHECK(!app.click && u.valid());
+    };
+    const float edge=app.ui.w*.56f-16, rightColumn=(edge+52)/2+19;
+    const float fit=app.ui.w-100;
+    choose(rightColumn,570);
+    CHECK(app.benchSlot==8);
+    choose(fit,149);
+    CHECK(arm.has(Lance) && !u.stash[Lance]);
+    choose(fit,191);
+    CHECK(arm.has(Stub) && u.stash[Lance]==1 && !u.stash[Stub]);
+    choose(edge-32,570);
+    CHECK(!arm.has(Stub) && u.stash[Stub]==1);
+    choose(80,502);
+    CHECK(app.benchSlot==1);
+    choose(fit,275); // A smaller core leaves two live rounds.
+    CHECK(arm.has(Flywheel) && arm.charge==4 && u.stash[LumenShard]==2);
+    choose(rightColumn,605);
+    CHECK(app.benchSlot==9);
+    choose(fit,149); // Magazine and core changes accumulate.
+    CHECK(arm.has(QuickMag) && arm.has(Flywheel) && arm.charge==2 && u.stash[LumenShard]==4);
+    choose(fit,191);
+    CHECK(arm.has(WellMag) && arm.capacity()==10 && arm.charge==2 && u.stash[QuickMag]==1);
+    choose(edge-32,605);
+    CHECK(!arm.has(WellMag) && arm.capacity()==4 && arm.charge==2 && u.stash[WellMag]==1);
+    const float selector=app.ui.w*.56f+139;
+    choose(selector,106);
+    CHECK(arm.mode==1 && kitLabel(arm).find("DUSK")!=string::npos);
+    choose(selector,106);
+    CHECK(arm.mode==2 && kitLabel(arm).find("REDLINE")!=string::npos);
+    choose(selector,106);
+    CHECK(!arm.mode && app.benchSlot==9);
+    choose(fit,106);
+    CHECK(app.benchSlot==-1 && app.scroll==0);
+    choose(app.ui.w-72,106);
+    CHECK(app.scroll==9);
+    choose(app.ui.w-210,106);
+    CHECK(app.scroll==0);
+}
+
 void field() {
     Desk d;
     auto &app=d.app;
@@ -773,6 +828,10 @@ void field() {
     d.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     CHECK(app.alive && app.pack().energy()==12 && app.pack().reserve()==12);
+    CHECK(app.pack().kit().frame==Lumen && app.pack().kit().mode==0);
+    d.key(SDL_SCANCODE_U);
+    d.key(SDL_SCANCODE_U,SDL_KMOD_NONE,false);
+    CHECK(app.pack().kit().mode==1 && app.pack().energy()==12);
     d.key(SDL_SCANCODE_TAB);
     CHECK(app.page==Pack && !app.store());
     auto &g=app.pack().gear;
@@ -828,6 +887,7 @@ int main() {
         refusedLot();
         saleAndPrime();
         chargeUI();
+        workshopSockets();
         field();
         std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";
     } catch (const std::exception &e) {

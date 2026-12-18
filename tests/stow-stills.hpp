@@ -3,11 +3,11 @@
 #include "equipped.hpp"
 #include "item_art.hpp"
 namespace dc {
+inline void modularStills(Ui &ui,const string &out);
 // Demonstration inventory. All pictures, paper, rotation, tags and clipping
 // are drawn through Ui::icon using the same atlas as live raids.
 inline void stowStills(App &app,const string &out) {
     using P=Place;
-    const Kit stock{Lumen}, prism{Lumen,{Prism,None,None,None,None},8};
     const Kit night{Lumen,{Oracle,Reservoir,Hush,Glass,Torch},13};
     const Kit flash{Lumen,{Prism,Flux,Surge,Echo,Torch},7};
     const Kit ember{Vesper,{Prism,Flux,None,Echo,Torch},14};
@@ -124,8 +124,12 @@ inline void stowStills(App &app,const string &out) {
     verify(field.packs.valid(field.bag));
     screen("fitted-raid",first);
 
-    // Side-by-side proof of individual layers and a shared camera.
+    modularStills(ui,out);
+}
+// Side-by-side proof of individual layers and a shared camera.
+inline void modularStills(Ui &ui,const string &out) {
     glViewport(0,0,1600,900);
+    glDisable(GL_DEPTH_TEST);
     glClearColor(.029f,.042f,.068f,1);
     glClear(GL_COLOR_BUFFER_BIT);
     glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
@@ -138,25 +142,38 @@ inline void stowStills(App &app,const string &out) {
     ui.text(1548,38,"DISTRICT 09    /    1986 + 41",21,mint,1);
     ui.text(48,79,"FITTED GEAR",50,{.95f,.93f,.84f});
     ui.text(1548,101,"BASE FRAME    +    FITTED MODULES",18,gray,1);
-    const Kit kits[]={stock,prism,flash,night,Kit{Vesper},ember,coil,light};
-    for(int i=0;i<8;++i) {
+    const Kit kits[]={
+        {Lumen,  {Oracle,Reservoir,Surge,Glass,None,None,Rake}},
+        {Vesper, {Prism,Flux,None,Echo,Torch,None,None,Strut}},
+        {Kite,   {Pinpoint,None,Hush,Gyro,Laser,Spur}},
+        {Keel,   {Horizon,Flywheel,None,Gyro,None,None,None,Cradle,Lance}},
+        {Shrike, {Pinpoint,Drum,None,Cascade,None,None,Post,None,Stub}},
+        {Morrow, {Pinpoint,None,Veil,Gyro,Torch,Walnut}},
+        {Breaker,{Prism,None,Choke,None,Torch,None,Rake,Cradle}},
+        {Toll,   {Pinpoint,None,Surge,None,Laser,Spur,None,Strut}}
+    };
+    static_assert(std::size(kits)==frameCount);
+    for(int i=0;i<frameCount;++i) {
         const auto &kit=kits[i];
-        verify(kit.valid());
+        if(!kit.valid() || kit.frame!=frames[i])throw std::runtime_error("Invalid fitted icon fixture");
         const float x=50+378*(i%4), y=164+328*(i/4);
         ui.rect(x,y,364,308,{.068f,.096f,.132f});
         ui.icon(kit.frame,x,y,364,193,false,1,kit);
         ui.text(x+14,y+207,items[kit.frame].name,23,white);
         ui.text(x+350,y+211,kit.fitted() ? std::to_string(kit.fitted())+(kit.fitted()==1?" MOD":" MODS") : "STOCK",17,mint,1);
         int n=0;
+        const int step=336/std::max(1,kit.fitted());
         for (Item part:kit.parts) if (part!=None)
-            ui.icon(part,x+14+61*n++,y+245,55,51);
+            ui.icon(part,x+14+step*n++,y+245,step-5,51);
         if (!n) ui.text(x+14,y+261,"No modules fitted",17,gray);
     }
     ui.rect(50,837,1498,1,gray,.56f);
     ui.text(50,854,"WORKBENCH    /    STASH    /    FIELD LOOT",17,mint);
-    ui.text(1548,854,"03   FRAMES      09   MODULES",17,white,1);
+    ui.text(1548,854,"08   FRAMES      26   MODULES",17,white,1);
     ui.flush();
-    save("modular-icons");
+    Sheet shot(1600,900);
+    shot.take(0,0,1600,900);
+    shot.save(out+"modular-icons");
     glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
 }
 // One frame per studio preset. Only the atlas changes between rows.
@@ -183,11 +200,11 @@ inline void lightStills(Ui &ui,const string &out,const string &studies) {
     const char *rims[]={"Cyan rim","Teal rim","Magenta rim"};
     for(int i=0;i<3;++i) {
         if (i) {
-            vector<uint8_t> pixels(iconSide*iconSide*4);
+            vector<uint8_t> pixels(iconSide*iconHeight*4);
             ui.icons=inventoryArt(studies+(i==1?"/sodium/":"/ultraviolet/"),pixels.data());
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D,ui.atlas);
-            glTexSubImage2D(GL_TEXTURE_2D,0,0,iconTop,iconSide,iconSide,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+            glTexSubImage2D(GL_TEXTURE_2D,0,0,iconTop,iconSide,iconHeight,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
             glGenerateMipmap(GL_TEXTURE_2D);
         }
         float y=160+i*221;

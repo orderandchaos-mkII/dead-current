@@ -7,9 +7,9 @@ in vec3 P,inkRGB,N;
   uniform vec4 rot;
   uniform vec2 cant;
   uniform vec2 lens,res;
-  uniform sampler2D tex,shade,lodgeSignal,basins;
+  uniform sampler2D tex,shade,lodgeSignal,basins,silhouettes;
   uniform vec2 rainfall; // shared waterline, nearby rain strength (zero on Eco)
-  uniform vec4 lodgeLive, floorScar;
+  uniform vec4 lodgeLive, floorScar, showroom;
   uniform float coordScale;
   uniform vec4 blackoutField;
 #ifdef GL_ES
@@ -18,6 +18,9 @@ in vec3 P,inkRGB,N;
   uniform sampler2DArray prints,lootPaint,spatter,wallInk;
   uniform float time,flash,torch,flare;
   uniform vec4 lights[4],portable[2],cones[2];
+#ifdef DISTRICT_TRIAL
+  uniform vec4 tubeLevels[32],cableArc;
+#endif
   uniform vec4 aperture,fall;
   uniform vec3 shaftHue;
   uniform float night,vision,interior;
@@ -79,6 +82,49 @@ in vec3 P,inkRGB,N;
     dye+=vec3(.036,.063,.05)*smoothstep(.57,.72,f);
     dye*=1.-.78*night*(1.-vision)+.35*flash+.083*torch;
     return 1.-exp(-extinction);
+  }
+  // Venn's off-air demonstration loop. Each receiver drifts on its own
+  // timebase. Only the tube faces pay for the interference and scan lines.
+  vec3 shopCRT(vec3 address, vec3 phosphor) {
+    vec2 p=address.xy*(2./255.)-1.;
+    vec2 q=p*(1.+.066*p.yx*p.yx);
+    float glass=1.-smoothstep(.96,1.005,max(abs(q.x),abs(q.y)));
+    float setID=floor(address.z+.5), channel=mod(setID,5.);
+    float drift=fract(setID*.62171);
+    float field=floor(time*19.+drift);
+    float snow=textureLod(tex,(floor(q*vec2(108.,81.))+vec2(19.,41.)*field+setID)/128.,0.).r-.5;
+    float bar=abs(fract(.5*q.y+time*(.09+.045*drift)+drift)-.5);
+    float bend=1.-smoothstep(.003,.078,bar);
+    q.x+=bend*(.085+.06*snow)+.007*snow;
+    float raster=1.-smoothstep(.006,.026,fwidth(q.y));
+    float scan=1.+.124*raster*cos(q.y*293.);
+    float image=.43+.34*snow;
+    vec3 light=phosphor;
+    if(channel<1.) {
+      // The shore camera still has sync, but the horizon is wrong.
+      float horizon=.21+q.x*.067;
+      image+=.36*smoothstep(horizon-.03,horizon,q.y)+.079*sin(q.y*55.+snow);
+      vec2 post=q-vec2(.24+.17*sin(time*.43),.055);
+      float shadow=1.-smoothstep(.04,.061,abs(post.x)+.039*abs(post.y));
+      image*=1.-.844*shadow*(1.-smoothstep(.26,.31,abs(post.y)));
+    } else if(channel<2.) {
+      float k=floor((q.x+1.)*3.5);
+      light=mix(light,vec3(.53)+.47*cos(k*1.64+vec3(.4,2.6,4.1)),.63);
+      image+=.27-.51*step(.4,q.y);
+    } else if(channel<3.) {
+      vec2 ring=q*vec2(1.333,1.);
+      float t=abs(length(ring)-.61);
+      image=.136+.12*snow+.66*(1.-smoothstep(.018,.055,t));
+      image+=.34*(1.-smoothstep(.009,.026,min(abs(q.x),abs(q.y))));
+    } else if(channel<4.) {
+      image+=.32*snow+.11;
+    } else {
+      image=.085+.07*snow+.29*(1.-smoothstep(.035,.054,abs(q.y+.56)));
+    }
+    vec3 signal=light*image*scan+vec3(.72,.205,.37)*bend*(.75+snow*.44);
+    // A dull reflected highlight remains on the curved face of the glass.
+    return vec3(.012,.019,.04)+glass*(signal*(1.-.19*dot(p,p))+
+      vec3(.07,.092,.11)*(1.-smoothstep(.001,.13,abs(q.y+.76+.09*q.x))));
   }
   vec3 lodgeCRT(vec2 uv) {
     vec2 glass=uv*2.-1.;
@@ -233,6 +279,40 @@ in vec3 P,inkRGB,N;
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
     }
+    if(M==78){
+      // A posed silhouette on a small bank of airborne moisture. Two
+      // layers share an origin. Only their penumbra and density change.
+      vec2 q=N.xy;
+      vec2 stepUV=1./vec2(textureSize(silhouettes,0));
+      vec2 uv=(clamp(q,-.93,.93)*.5+.5+vec2(0.,Fibre.x))*vec2(1.,.25);
+      vec2 w=stepUV*Fibre.z;
+      float shadow=.25*(texture(silhouettes,uv+w).r+texture(silhouettes,uv-w).r+
+                        texture(silhouettes,uv+vec2(w.x,-w.y)).r+
+                        texture(silhouettes,uv+vec2(-w.x,w.y)).r);
+      vec2 gust=vec2(P.x*.56+P.z*.33-time*.38,P.y*1.41+P.z*.18+time*.091);
+      float wind=noise(gust)+.37*noise(gust*2.14+time*.32);
+      float mist=.52+.49*wind;
+      float fringe=1.-smoothstep(.44,1.02,length(q)+.183*(wind-.71));
+      float form=smoothstep(.56,1.,N.z)*Fibre.y*(1.-smoke);
+      vec3 scatter=C*(.81+.22*wind);
+      vec3 dark=vec3(.036,.043,.099)*(1.-night*.64)+.023*C*wind;
+      float strength=mix(.233,.589,shadow)*mist;
+      color=vec4(mix(scatter,dark,smoothstep(.04,.81,shadow)),form*strength*fringe);
+      return;
+    }
+    if(M==79 || M==80){
+      float d=length(N.xy);
+      float corona=max(0.,1.-d);
+      float hot=M==80?1.13*exp(-14.*d):.45*exp(-9.*d);
+      float halo=(.34+hot)*corona*corona+hot;
+      color=vec4(C,halo*(1.-smoke));
+      return;
+    }
+    if(M==81){
+      float u=abs(N.x);
+      color=vec4(C,(.81*exp(-10.*u)+.21*exp(-2.61*u))*(1.-smoke));
+      return;
+    }
     if(M==66){
       // Project a shaft behind the broken lip. The inset walls shift under
       // the raider's feet. No reflection pass or change of depth buffer.
@@ -368,7 +448,26 @@ in vec3 P,inkRGB,N;
       C=mix(C,vec3(.99,.671,.372),.68*border);
       pigmentPos=vec3(uv*.64,Fibre.z);
     }
-    bool radiant=M==1 || M==70;
+    bool radiant=M==1 || M==70 || M==73 || M==74 || M==75;
+#ifdef DISTRICT_TRIAL
+    if(M==77){
+      // Both strips on one failing ballast carry its high-bit seed.
+      // Read the same 60 Hz value as the projected pool and the mixer.
+      int seed=int(Fibre.x+.5)&127;
+      C*=tubeLevels[seed>>2][seed&3];
+      radiant=true;
+    }
+#endif
+    if(M==74)C*=1.38;
+    if(M==75){
+      // Backlit acrylic. A slightly darker rolled channel sits behind the metal frame.
+      vec2 uv=Fibre.xy/255.;
+      vec2 rim=min(uv,1.-uv);
+      float opal=smoothstep(.001,.092,min(rim.x,rim.y));
+      float dirt=noise(uv*vec2(34.,61.)+floor(P.y));
+      C*=(.57+.36*opal)*(.94+.12*dirt);
+    }
+    if(M==73)C=shopCRT(Fibre,C);
     if(M==70) {
       // Thin incandescent seams break through a cooled layer of slag.
       // A fibril moves with the grate. Heat travels up through it.
@@ -528,7 +627,16 @@ in vec3 P,inkRGB,N;
       wet+=vec3(.684,.614,.362)*min(1.,foam+.43*pulse+.38*step(.8,grit));
       color=vec4(wet*(1.-.41*blackout),(.73+.22*lump)*N.z*(1.-smoothstep(.964,1.003,edge))*(1.-smoke));
       return;
-    }else if(M==8){color=vec4(C*(1.-.77*blackout+.24*torch),.52*(1.-smoke));return;}
+    }else if(M==8){
+      vec3 streak=C*(1.-.77*blackout+.24*torch);
+#ifdef DISTRICT_TRIAL
+      if(cableArc.w>0.){
+        vec3 gap=cableArc.xyz-P;
+        streak+=vec3(.31,.63,.9)*cableArc.w*(1.-smoothstep(.05,7.,dot(gap,gap)));
+      }
+#endif
+      color=vec4(streak,.52*(1.-smoke));return;
+    }
     else{
       vec3 d=P-eye;
       float l=max(.001,length(d));
@@ -788,6 +896,19 @@ in vec3 P,inkRGB,N;
       if(M==3)col*=.6+.4*smoothstep(0.,1.7,P.y);
       col*=1.-.935*blackout*(1.-flash);
       vec3 scatter=vec3(0.);
+#ifdef DISTRICT_TRIAL
+      // One short-range source per district. A gentle common light pulse
+      // carries the separate pin sparks onto the pole and the wet ground.
+      if(cableArc.w>0.){
+        vec3 gap=cableArc.xyz-P;
+        float r2=dot(gap,gap);
+        float envelope=max(0.,1./(.84+r2)-.042)*cableArc.w;
+        vec3 toward=gap*inversesqrt(max(.001,r2));
+        float gloss=sq(sq(sat(dot(toward,reflect(ray,n)))));
+        float light=.14+.62*max(0.,dot(n,toward))+.72*gloss*wet;
+        col+=vec3(.36,.694,1.)*light*envelope;
+      }
+#endif
       for(int i=0;i<4;i++){
         vec3 a=lights[i].xyz-eye;
         float gel=lights[i].w;
@@ -840,6 +961,21 @@ in vec3 P,inkRGB,N;
         float halfLen=sqrt(max(0.,17.-rr));
         float chord=max(0.,min(l,along+halfLen)-max(0.,along-halfLen));
         scatter+=gain*tint*chord*.067/(1.+rr*.84);
+      }
+      if(M==76) {
+        // An entire bank of CRTs acts as one long soft source, reflected
+        // by the Bakelite edges. Keep it off the actors and the outdoor walls.
+        vec2 offset=P.xz-showroom.xy;
+        float across=dot(offset,showroom.zw)+.32;
+        float along=dot(offset,vec2(-showroom.w,showroom.z));
+        float screen=max(.0,-dot(n.xz,showroom.zw))+.34*abs(n.y);
+        float glowWeight=(.32+screen)*(.89+.11*sin(2.1*along+time*.82));
+        float focus=1./(1.+.79*sq(across)+sq(max(0.,abs(along)-4.8)));
+        float gloss=sq(1.-abs(dot(ray,n)));
+        vec3 reception=mix(vec3(.082,.345,.78),vec3(.74,.072,.39),
+                          .5+.5*sin(along*2.138+sin(along*1.2)));
+        col=col*vec3(.54,.46,.63)+reception*glowWeight*focus*(.41+gloss*.56);
+        scatter*=.64;
       }
       for(int j=0;j<2;j++){
         float strength=portable[j].w;

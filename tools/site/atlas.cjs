@@ -183,7 +183,7 @@ function plate(key){
   }
   const posts=[]
   for(const [i,v] of views.filter(t=>t.kind==='camp').entries()){
-    const family=i<4?0:i<10?1:i<14?3:2
+    const family=i<4||i>=22?0:i<10?1:i<14?3:2
     posts.push(put(v.tag,titles[family],actors[family],...native.posts[i],v.tag))
   }
   const {activity:heat,leaders}=activity(key,posts,views)
@@ -216,7 +216,7 @@ function plate(key){
   assert.equal(set(markers,'shot').length,views.length)
   assert.equal(markers.filter(m=>m.layer==='boot').length,17)
   assert.equal(markers.filter(m=>m.layer==='cache').length,key==='K'?10:12)
-  assert.equal(posts.length,22)
+  assert.equal(posts.length,30)
   const artwork=fs.readdirSync(path.resolve(__dirname,'../../art/streets/studies')).filter(p=>p.startsWith(key)&&p.endsWith('.png')).map(p=>p.slice(0,-4)).sort()
   for(const tag of artwork)assert(lookup[tag])
   const index={key,name:d.name,heading:d.strap,bounds:f.bounds,views,markers,sites,roads,heat,artwork,

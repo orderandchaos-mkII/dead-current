@@ -4,11 +4,12 @@ const fs=require('node:fs'), path=require('node:path'), {execFileSync:exec}=requ
 process.chdir(path.join(__dirname,'../..'));
 const root='docs/media/';
 for(const d of ['heads','figures','audio','items','models','stills']) fs.mkdirSync(root+d,{recursive:true});
-fs.mkdirSync('build/web',{recursive:true});
+const build=process.env.DC_BUILD_DIR||'build',exporter=path.join(build,'web/site-export');
+fs.mkdirSync(path.dirname(exporter),{recursive:true});
 const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
 const deps=lines(['pkg-config','--cflags','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
-exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp','build/libsim.a',...deps,'-o','build/web/site-export']);
-let data=JSON.parse(lines(['build/web/site-export']));
+exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp',path.join(build,'libsim.a'),...deps,'-o',exporter]);
+let data=JSON.parse(lines([exporter]));
 const [programs,takeCount,calls,forms,sob,chorus,tide,breach]=data.audio;
 delete data.audio;
 // Intern identical traces. A lamp or a new sight never needs its own curve.
@@ -32,6 +33,7 @@ function webp(src,dest,width,q=85){
 }
 const cat=JSON.parse(fs.readFileSync('art/icons/catalogue.json'));
 const index=JSON.parse(fs.readFileSync('art/icons/plates/index.json'));
+if(cat.length!==data.catalogue.length)throw Error('Rebuild the icon catalogue for '+data.catalogue.length+' items');
 data.items=cat.map((it,i)=>{
   const [name,kg,description,stack]=data.catalogue[i];
   if(i!==it.id||it.name!==name) throw Error('Rebuild the icon catalogue for '+name);
@@ -39,12 +41,43 @@ data.items=cat.map((it,i)=>{
 });
 delete data.catalogue;
 data.sprites={};
+// Only export mounted plates the preview can display. All loose items are
+// available in the catalogue. The 3D page manages its own independent data.
+const preview=new Set(cat.map(v=>v.key));
+for(const [frame,...fields] of data.fits){
+  const parts=fields.slice(0,data.partCount).map(id=>cat[id]?.key),host=cat[frame].key;
+  if(parts[0])preview.add(host+'.body');
+  parts.forEach((m,i)=>{
+    if(!m||m==='Glass')return;
+    const suffix=i===0&&parts[3]==='Glass'?'.Glass':i===2&&parts[8]==='Lance'?'.Lance':'';
+    preview.add(host+'.'+m+suffix);
+  });
+}
+const detail=process.argv.includes('--press'),studio=path.join(build,'web/preview');
+const fitted=new Set([...preview].filter(k=>k.includes('.')||data.fits.some(row=>k===cat[row[0]].key)));
+if(detail){
+  const app='/Applications/Blender.app/Contents/MacOS/Blender';
+  const blender=process.env.BLENDER||(fs.existsSync(app)?app:'blender');
+  exec(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+      '--python','tools/stash/press.py','--',studio,'--preview',...fitted],{stdio:'inherit'});
+}
 for(const [key,meta] of Object.entries(index)){
+  if(!preview.has(key))continue;
   const stem=key.toLowerCase().replaceAll('.','--');
   const source='art/icons/plates/'+stem+'.png';
   const bytes=fs.readFileSync(source);
   data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
-  webp(source,'items/'+stem,0,93);
+  webp(detail&&fitted.has(key)?path.join(studio,stem+'.png'):source,'items/'+stem,0,93);
+}
+if(preview.size!==Object.keys(data.sprites).length)throw Error('Missing preview plate');
+if(process.argv.includes('--gear')){
+  // Rebuild equipment without re-encoding unrelated audio, video or stills.
+  const script='docs/catalogue.js';
+  const previous=JSON.parse(fs.readFileSync(script,'utf8').split('window.DCData=')[1].trim().replace(/;$/,''));
+  const {partCount,fits,traces,items,sprites}=data;
+  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify({...previous,partCount,fits,traces,items,sprites})+';\n');
+  console.log(items.length,'items,',fits.length,'preview builds,',preview.size,'plates');
+  process.exit(0);
 }
 // Export only the three player cues for each playable raider. No vendor
 // identifiers, tags, staging paths or other casting metadata on the site.
@@ -123,7 +156,7 @@ for (let take=0;take<takes;take++){
     writeCue(['rasp','venin','halo','canker'][form%forms]+(form<forms?'-presence':'-warning'),clip);
 }
 if (pos+4!==bank.length) throw Error('Truncated sound bank');
-const raw=exec('build/web/site-export',['--calls'],{maxBuffer:8*1024*1024});
+const raw=exec(exporter,['--calls'],{maxBuffer:8*1024*1024});
 let offset=0;
 for(const stem of visitors)for(const cue of ['presence','warning']) {
   const n=raw.readUInt32LE(offset); offset+=4;

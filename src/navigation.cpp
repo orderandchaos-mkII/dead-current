@@ -5,8 +5,10 @@
 
 namespace dc::nav {
 namespace {
-constexpr float linkRange=10.f, padding=.388f, broad=.56f;
-constexpr uint16_t none=65535;
+constexpr float linkRange=10.f, padding=.388f, cornerOffset=.47f, broad=.56f;
+// A furnished district can have more than 65,535 corners.
+using NodeId=uint32_t;
+constexpr NodeId none=UINT32_MAX;
 float square(Vec a) {return a.x*a.x+a.z*a.z;}
 float length(Vec a) {return std::sqrt(square(a));}
 bool onMap(Vec a) {return inDistrict(a);}
@@ -26,7 +28,45 @@ struct Sweep {
         if (std::abs(z)>=d+extent.z) return false;
         return std::abs(x*half.z-z*half.x)<=w*extent.z+d*extent.x;
     }
+    // Index stores every solid in all cells within a metre of its bounds.
+    // Walk just the cells crossed by the centre line. A cell's first hit
+    // can stop a visibility query, including on a long diagonal across town.
+    template<class F> bool visit(WorldState bits,F stop) const {
+        const auto &index=spatial(bits);
+        const Vec a=mid-half,b=mid+half;
+        int x=Index::at(a.x),z=Index::at(a.z);
+        const int lastX=Index::at(b.x),lastZ=Index::at(b.z);
+        const int sx=half.x<0?-1:1,sz=half.z<0?-1:1;
+        for(;;) {
+            for(auto wall:index.cells[x+z*Index::side].solid)
+                if(!wall->y && stop(*wall))return true;
+            if(x==lastX && z==lastZ)return false;
+            // Compare parameters at the next vertical and horizontal edge
+            // without dividing by zero on an axis-aligned leg.
+            constexpr int pitch=mapSize::half*2/Index::side;
+            const float dx=((x+(sx>0))*pitch-mapSize::half-a.x)*sx;
+            const float dz=((z+(sz>0))*pitch-mapSize::half-a.z)*sz;
+            if(z==lastZ || (x!=lastX && dx*extent.z<dz*extent.x))x+=sx;
+            else z+=sz;
+        }
+    }
+    // A construction pass tests every outgoing chord against up to four
+    // body widths. Visit the spatial index once for the widest case and
+    // tighten the surviving band as each obstruction is encountered.
+    int fit(WorldState bits,const array<float,4> &widths) {
+        int band=3;
+        radius=widths[band];
+        visit(bits,[&](const Block &wall){
+            while(touches(wall)){
+                if(--band<0)return true;
+                radius=widths[band];
+            }
+            return false;
+        });
+        return band;
+    }
     bool fixed(WorldState bits) const {
+        if(radius<=1) return visit(bits,[&](const Block &wall){return touches(wall);});
         bool hit=false;
         Vec reach=extent+Vec{radius,radius};
         spatial(bits).visitSolids(mid-reach,mid+reach,[&](const Block &wall){
@@ -56,33 +96,37 @@ struct Sweep {
 // fourteen gate flags. Keep the graph at eight bytes per directed link.
 static_assert(WorldState::gates==14);
 struct Link {
-    float cost;
-    uint16_t to,flags;
+    NodeId to;
+    // Edges span at most 10 m in plan and follow the terrain. Round up
+    // by <1 mm, keeping the straight-line heuristic a lower bound.
+    uint16_t millimetres,flags;
     uint16_t gates() const { return flags&0x3fff; }
+    float cost() const { return float(millimetres)*.001f; }
     int band() const { return flags>>14; }
 };
 static_assert(sizeof(Link)==8);
-struct Node {Vec at;float height;uint32_t start;};
+struct Node {Vec at;uint32_t start;array<uint8_t,4> component{};};
 struct Graph {
     const float clearance;
     const array<float,4> widths;
     vector<Node> nodes;
     vector<Link> links;
-    std::array<vector<uint16_t>,Index::side*Index::side> cells;
+    std::array<vector<NodeId>,Index::side*Index::side> cells;
     template<class F> void near(Vec p,float r,F visit) const {
         for(int z=Index::at(p.z-r);z<=Index::at(p.z+r);++z)
             for(int x=Index::at(p.x-r);x<=Index::at(p.x+r);++x)
-                for(uint16_t id:cells[z*Index::side+x])
+                for(NodeId id:cells[z*Index::side+x])
                     if (square(nodes[id].at-p)<=r*r) visit(id);
     }
     explicit Graph(WorldState bits,float radius=padding):clearance(radius),
         widths(radius==broad?array<float,4>{broad,.59f,.71f,.88f}:array<float,4>{padding,.40f,.46f,.5f}) {
         bits.doors=0x3fff;
         const auto &map=world(bits);
+        vector<float> heights;
         auto add=[&](Vec p,float spacing=.12f) {
             if (!onMap(p) || blocked(p,bits,clearance)) return;
             bool close=false;
-            near(p,spacing,[&](uint16_t){close=true;});
+            near(p,spacing,[&](NodeId){close=true;});
             if (close) return;
             if (nodes.size()>=none) {
 #ifdef __cpp_exceptions
@@ -92,8 +136,9 @@ struct Graph {
                 std::abort();
 #endif
             }
-            cells[Index::at(p.z)*Index::side+Index::at(p.x)].push_back(uint16_t(nodes.size()));
-            nodes.push_back({p,elevation(p,bits),0});
+            cells[Index::at(p.z)*Index::side+Index::at(p.x)].push_back(NodeId(nodes.size()));
+            nodes.push_back({p,0});
+            heights.push_back(elevation(p,bits));
         };
         // Keep the two sides distinct. Losing sight through a closing
         // threshold leaves a reachable point on the listener's side.
@@ -104,7 +149,9 @@ struct Graph {
             for (float s:{-1.f,1.f}) add(p+Vec{0,s*1.35f});
         }
 #ifdef DC_FULL_DISTRICTS
-        for(Vec p:trial::layout(bits.district).aisles)add(p,.29f);
+        const auto &layout=trial::layout(bits.district);
+        for(Vec p:layout.aisles)add(p,.29f);
+        for(Vec p:layout.workplaces)add(p,.42f);
 #endif
         for (Vec p:map.spawns) add(p);
         for (Vec p:map.approaches) add(p);
@@ -121,11 +168,21 @@ struct Graph {
                         return Vec{b.x+sx*(b.w*.5f+offset),b.z+sz*(b.d*.5f+offset)};
                     };
                     Vec far=corner(.966f);
-                    if(!blocked(far,bits,clearance))add(far,.26f);
-                    if(blocked(far,bits,.88f))add(corner(.671f),.17f);
+                    // Do not build a row of invisible turns in a continuous
+                    // wall. Probe either leg of the turn at the widest band
+                    // that can actually reach this point.
+                    auto turn=[&](Vec p,float r,float spacing) {
+                        if(!blocked(p-Vec{sx*.145f,0},bits,r) &&
+                           !blocked(p-Vec{0,sz*.145f},bits,r))add(p,spacing);
+                    };
+                    if(!blocked(far,bits,.88f))turn(far,.88f,.26f);
+                    else {
+                        turn(far,clearance,.26f);
+                        turn(corner(.671f),clearance,.17f);
+                    }
                     continue;
                 }
-                Vec p{b.x+sx*(b.w*.5f+.47f),b.z+sz*(b.d*.5f+.47f)};
+                Vec p{b.x+sx*(b.w*.5f+cornerOffset),b.z+sz*(b.d*.5f+cornerOffset)};
                 // A few service alleys have just 80 cm between the backs
                 // of props. Retain a way out for someone pressed into one.
                 if (blocked(p,bits,padding)) p=p-Vec{sx*.075f,sz*.075f};
@@ -145,24 +202,71 @@ struct Graph {
         constexpr int east=mapSize::full?int(mapSize::across)-1:84,north=mapSize::full?int(mapSize::edge)-1:84;
         for (int x=-east;x<=east;x+=6)
             for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f);
+#ifdef DC_FULL_DISTRICTS
+        // A narrow walk between a pair of long walls or bridge rails can
+        // fall entirely between grid lines. Only fill the gaps where an
+        // existing corner on the same side cannot cover the next section.
+        for(const auto &b:map.blocks) {
+            const float span=std::max(b.w,b.d);
+            if(b.y || b.sheet==-1 || span<8.f)continue;
+            const int sections=int(std::ceil(span/7.f));
+            for(int n=1;n<sections;n++)for(float side:{-1.f,1.f}) {
+                const float off=side*(.5f*std::min(b.w,b.d)+(clearance==broad?.966f:cornerOffset));
+                const float along=span*(float(n)/sections-.5f);
+                const Vec p=b+(b.d>b.w?Vec{off,along}:Vec{along,off});
+                if(blocked(p,bits,clearance))continue;
+                bool covered=false;
+                near(p,3.45f,[&](NodeId i){
+                    if(!covered&&!Sweep(p,nodes[i].at,clearance).fixed(bits))covered=true;
+                });
+                if(!covered)add(p);
+            }
+        }
+#endif
         vector<vector<Link>> adjacent(nodes.size());
-        for (uint16_t i=0;i<nodes.size();++i) {
+        for (NodeId i=0;i<nodes.size();++i) {
             const Node &a=nodes[i];
-            near(a.at,linkRange,[&](uint16_t j) {
+            near(a.at,linkRange,[&](NodeId j) {
                 if (j>=i) return;
                 const Node &b=nodes[j];
                 Sweep leg(a.at,b.at,clearance);
-                if (leg.fixed(bits)) return;
-                int band=3;
-                while(band && Sweep(a.at,b.at,widths[band]).fixed(bits))--band;
-                const auto gates=Sweep(a.at,b.at,widths[band]).crossings(bits);
+                const int band=leg.fit(bits,widths);
+                if(band<0)return;
+                const auto gates=leg.crossings(bits);
                 const uint16_t mask=uint16_t(gates|(band<<14));
-                const float dy=b.height-a.height;
+                const float dy=heights[j]-heights[i];
                 const float cost=std::sqrt(square(b.at-a.at)+dy*dy);
-                adjacent[i].push_back({cost,j,mask});
-                adjacent[j].push_back({cost,i,mask});
+                if (cost>65.f) return;
+                const auto mm=uint16_t(std::ceil(cost*1000.f));
+                adjacent[i].push_back({j,mm,mask});
+                adjacent[j].push_back({i,mm,mask});
             });
         }
+        // Floors, courtyards and narrow walks can be separate islands,
+        // especially for larger actors. Tag each clearance independently.
+        // Extra islands share the last tag; that only costs a search.
+        // Moving gates and hazards stay out of this permanent partition.
+        vector<NodeId> pending;
+        for(int band=0;band<4;++band) {
+            int count=0;
+            for(NodeId start=0;start<nodes.size();++start) {
+                if(nodes[start].component[band])continue;
+                const uint8_t tag=uint8_t(std::min(++count,255));
+                nodes[start].component[band]=tag;
+                pending.push_back(start);
+                while(!pending.empty()) {
+                    const NodeId current=pending.back();pending.pop_back();
+                    for(const auto &link:adjacent[current]) {
+                        if(link.band()<band || nodes[link.to].component[band])continue;
+                        nodes[link.to].component[band]=tag;
+                        pending.push_back(link.to);
+                    }
+                }
+            }
+        }
+        size_t edgeCount=0;
+        for(const auto &list:adjacent)edgeCount+=list.size();
+        links.reserve(edgeCount);
         for (size_t i=0;i<nodes.size();++i) {
             nodes[i].start=uint32_t(links.size());
             links.insert(links.end(),adjacent[i].begin(),adjacent[i].end());
@@ -171,12 +275,14 @@ struct Graph {
     }
     size_t bytes() const {
         size_t used=sizeof(Graph)+sizeof(Node)*nodes.capacity()+sizeof(Link)*links.capacity();
-        for (auto &c:cells) used+=sizeof(uint16_t)*c.capacity();
+        for (auto &c:cells) used+=sizeof(NodeId)*c.capacity();
         return used;
     }
 };
 const Graph &graph(WorldState bits,float radius=padding) {
-    if (radius>=broad) {
+    // Once the footprint extends beyond a human turn its wall corners
+    // cannot be used. Start on the wide graph even for intermediate sizes.
+    if (radius>cornerOffset) {
         if (bits.district==1) {
             static const Graph marsh({0x3fff,1},broad);
             return marsh;
@@ -198,6 +304,9 @@ struct Hazards {
     struct Circle {Vec at;float r;};
     array<Circle,firstScav-clients+1> data;
     int count=0;
+#ifdef DC_FULL_DISTRICTS
+    const trial::Interior *room=nullptr;
+#endif
     Hazards(const Game *game,Vec from,float buffer,bool avoidNests) {
         if (!game) return;
         int posts=0;
@@ -205,7 +314,7 @@ struct Hazards {
         for (int id=clients;id<firstScav;++id) {
             const auto &b=game->bots[id];
             if (id<firstVisitor && game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
-            else if (buffer>0 && b.post>=0 && b.post<4 && !(posts&(1<<b.post))) {
+            else if (buffer>0 && b.post>=0 && b.post<watchPosts && game->a[id].hp>0 && !(posts&(1<<b.post))) {
                 posts|=1<<b.post;
                 const float r=std::min(buffer,length(from-b.station))-.16f;
                 if (r>0) data[count++]={b.station,r};
@@ -213,6 +322,9 @@ struct Hazards {
         }
     }
     bool crosses(Vec a,Vec b) const {
+#ifdef DC_FULL_DISTRICTS
+        if(room && (!room->contains(b) || !room->contains(a)))return true;
+#endif
         Vec d=b-a;
         for (int i=0;i<count;++i) {
             const auto &c=data[i];
@@ -229,6 +341,11 @@ struct Hazards {
 bool walkable(Vec a,Vec b,WorldState bits,float radius) {
     if (!onMap(a) || !onMap(b)) return false;
     const Sweep leg(a,b,radius);
+#ifdef DC_FULL_DISTRICTS
+    if((a.x>mapSize::across)!=(b.x>mapSize::across))return false;
+    const auto lift=bits.shutter();
+    if(lift.y<1.88f && leg.touches(lift))return false;
+#endif
     return !leg.fixed(bits) && !leg.gates(bits);
 }
 
@@ -256,42 +373,76 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
     };
     if (straight(from,goal)) {out.push_back(goal);return true;}
     const Graph &mesh=graph(bits,pad);
-    const bool measured=pad<=mesh.clearance ||
-        std::find(mesh.widths.begin(),mesh.widths.end(),pad)!=mesh.widths.end();
+    int band=0;
+    while(band<3 && mesh.widths[band+1]<=pad)++band;
+    const bool measured=pad<=mesh.widths[band];
 
-    struct Record {float cost=1e10f;uint16_t parent=none;bool finish=false;};
+    // A small goal bias on cross-town journeys avoids expanding most of
+    // both river banks before choosing a bridge. Keep exact A* in close
+    // encounters. All paths still obey the same sweeps and exclusions.
+    const float weight=mapSize::full && square(goal-from)>64*64 ? 1.08f : 1.f;
+    struct Record {float cost=1e10f;NodeId parent=none;bool finish=false,closed=false;};
     struct Step {
         float distance,estimate;
-        uint16_t id;
+        NodeId id;
         bool operator<(const Step &other) const {
             if (estimate!=other.estimate) return estimate>other.estimate;
             if (distance!=other.distance) return distance<other.distance;
             return id>other.id;
         }
     };
-    vector<Record> state(mesh.nodes.size());
+    // Most pursuits visit a few dozen nodes out of tens of thousands.
+    // Reset only the entries reached by the previous search on this thread.
+    struct Scratch {
+        vector<Record> table;
+        vector<NodeId> dirty;
+        void begin(size_t size){
+            for(auto id:dirty)table[id]={};
+            dirty.clear();
+            if(table.size()<size)table.resize(size);
+        }
+        Record &operator[](NodeId id){
+            Record &v=table[id];
+            if(v.cost==1e10f && !v.finish)dirty.push_back(id);
+            return v;
+        }
+    };
+#ifdef __EMSCRIPTEN__
+    static Scratch state;
+#else
+    static thread_local Scratch state;
+#endif
+    state.begin(mesh.nodes.size());
     std::priority_queue<Step> queue;
-    bool reachable=false;
-    mesh.near(goal,linkRange,[&](uint16_t i){
-        if (straight(mesh.nodes[i].at,goal)) state[i].finish=reachable=true;
+    std::bitset<256> finishes;
+    mesh.near(goal,linkRange,[&](NodeId i){
+        const auto &node=mesh.nodes[i];
+        if(!straight(node.at,goal))return;
+        finishes.set(node.component[band]);
+        state[i].finish=true;
     });
-    if (!reachable) return false;
-    mesh.near(from,linkRange,[&](uint16_t i){
+    if (finishes.none()) return false;
+    mesh.near(from,linkRange,[&](NodeId i){
+        if(!finishes.test(mesh.nodes[i].component[band]))return;
         const Vec p=mesh.nodes[i].at;
         if (!straight(from,p)) return;
         state[i].cost=length(p-from);
-        queue.push({state[i].cost,state[i].cost+length(p-goal),i});
+        queue.push({state[i].cost,state[i].cost+weight*length(p-goal),i});
     });
+#ifdef DC_FULL_DISTRICTS
+    const auto lift=bits.shutter();
+#endif
     while (!queue.empty()) {
         auto top=queue.top();queue.pop();
-        const int i=top.id;
-        if (top.distance>state[i].cost) continue;
+        const NodeId i=top.id;
+        if (state.table[i].closed || top.distance>state.table[i].cost)continue;
+        state.table[i].closed=true;
         if (state[i].finish) {
             // Pull the route taut in reverse, retaining only corners that
             // cannot be skipped with the same clearance and hazard rules.
             out.push_back(goal);
             Vec last=mesh.nodes[i].at;
-            for (int n=state[i].parent;n!=none;n=state[n].parent) {
+            for (NodeId n=state[i].parent;n!=none;n=state[n].parent) {
                 const Vec p=mesh.nodes[n].at;
                 if (!straight(p,out.back())) out.push_back(last);
                 last=p;
@@ -300,20 +451,27 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
             return true;
         }
         size_t end=size_t(i+1)<mesh.nodes.size() ? mesh.nodes[i+1].start : mesh.links.size();
+#ifdef DC_FULL_DISTRICTS
+        const bool nearLift=lift.y<1.88f && inside(mesh.nodes[i].at,lift,linkRange+pad);
+#endif
         for (size_t k=mesh.nodes[i].start;k<end;++k) {
             const auto &link=mesh.links[k];
-            const float next=top.distance+link.cost;
-            Record &to=state[link.to];
-            if (next>=to.cost) continue;
+            const float next=top.distance+link.cost();
+            Record &to=state.table[link.to];
+            if (to.closed || next>=to.cost) continue;
             Vec p=mesh.nodes[link.to].at;
             if(measured) {
                 if(mesh.widths[link.band()]<pad)continue;
+#ifdef DC_FULL_DISTRICTS
+                if(nearLift && Sweep(mesh.nodes[i].at,p,pad).touches(lift))continue;
+#endif
                 if(link.gates() && Sweep(mesh.nodes[i].at,p,pad).gates(bits,link.gates()))continue;
             } else if(!walkable(mesh.nodes[i].at,p,bits,pad))continue;
             if (avoidances.crosses(mesh.nodes[i].at,p)) continue;
+            if(to.cost==1e10f && !to.finish)state.dirty.push_back(link.to);
             to.cost=next;
-            to.parent=uint16_t(i);
-            queue.push({next,next+length(p-goal),link.to});
+            to.parent=i;
+            queue.push({next,next+weight*length(p-goal),link.to});
         }
     }
     return false;
@@ -366,6 +524,13 @@ Vec stalk(Game &g,int id,float radius) {
 bool broadPath(Vec from,Vec goal,WorldState bits,float radius,vector<Vec> &out) {
     return solve(from,goal,bits,out,Hazards(nullptr,from,0,false),radius);
 }
+#ifdef DC_FULL_DISTRICTS
+bool floorPath(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const trial::Interior &room) {
+    Hazards bounds(nullptr,from,0,false);
+    bounds.room=&room;
+    return solve(from,goal,bits,out,bounds);
+}
+#endif
 bool path(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Game *avoid,float postMargin,bool avoidNests) {
     return solve(from,goal,bits,out,Hazards(avoid,from,postMargin,avoidNests));
 }

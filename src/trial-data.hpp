@@ -7,6 +7,16 @@ struct Camera {Vec street, inside; float heading, facing; const char *place,*roo
 struct Station {Vec point; float yaw,pitch; const char *tag,*name;};
 struct Edge {Vec a,b;};
 struct Threshold {Vec at,out;float width;int gate;};
+struct Interior {
+    int first,doors,job,jobs;
+    Vec centre;
+    float w,d,s,c,ceiling;
+    bool contains(Vec p) const {
+        const Vec delta=p-centre;
+        return std::abs(delta.x*s-delta.z*c)<=w && std::abs(delta.x*c+delta.z*s)<=d;
+    }
+};
+struct Source {Vec pos;float height;uint8_t kind,seed;};
 struct Fixture {Vec pos,facing;float height;};
 struct Link {Vec at,to; const char *name; float reach;};
 struct Prize {int site; Item item; int perTenThousand;};
@@ -17,6 +27,7 @@ struct Layout {
     vector<Room> rooms;
     vector<Door> doors;
     vector<Vec> spawns,approaches,homes,nests,rivals,visits;
+    vector<Edge> watches; // station and street sightline in district coordinates
     vector<Exit> exits;
     vector<Light> lamps;
     vector<Site> sites;
@@ -28,7 +39,10 @@ struct Layout {
     vector<Station> views;
     vector<Edge> perimeter, routes;
     vector<Threshold> thresholds;
-    vector<Fixture> phones,mounts,pilots,breakers,lifts,drips,screens;
+    vector<Interior> interiors;
+    vector<Vec> workplaces;
+    vector<Source> sources;
+    vector<Fixture> phones,mounts,pilots,breakers,lifts,drips,screens,receivers;
     vector<Link> links;
     vector<Prize> prizes;
 };

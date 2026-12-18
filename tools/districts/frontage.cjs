@@ -1,9 +1,12 @@
-// Fronts follow the service path to each survey lot. Keep the building
-// silhouettes useful across the water, and put doors on the street side.
+// The front still follows the surveyed path. Service entrances are measured
+// from the same frame as the exterior windows, shutters and interior walls.
 'use strict'
 const O=require('../../design/maps/structures.cjs')
 const {C,tint}=require('./mesh.cjs')
 const E=require('./elevations.cjs')
+const {passage}=require('./passages.cjs')
+const {rooms}=require('./shop-rooms.cjs')
+const signwork=require('./shop-signs.cjs')
 const PI=Math.PI
 function frontage(ctx,h,i){
   const {b,mesh,hull,world,rows}=ctx
@@ -26,71 +29,83 @@ function frontage(ctx,h,i){
   const industrial=['plant','relay','saw','barn','shed','farm','net','garage','smokehouse','freezer'].includes(form)
   const H=industrial?(form==='net'?4.2:5.1+(i%4)*.96):3.6*floors+.54
   const petrol=h.id==='K-066'
-  const open=h.counter??(petrol||i%3===0||i%13===4)
+  // This flag allocates a search site. The other addresses provide shelter
+  // and alternate routes without changing the order of the raid inventory.
+  const loot=h.counter??(petrol||i%3===0||i%13===4)
+  const {role,use,exits}=passage(h)
+  const doors=[{face:0,pos:a,width:2.2},...exits.map(e=>({...e,width:2.08}))]
+  const windows=[],shutters=[]
+  const top=industrial?Math.min(H-.22,5.8):form==='chapel'?Math.min(H-.22,5.2):3.43
   mesh.begin(0,'street blocks')
   const front=f.local(0,d/2)
-  ctx.footprint(h,open?'foyer':'sealed',0)
-  if(open)ctx.threshold(front,a,2.2)
-  const left=a-1.1,right=a+1.1
-  const mass=(x,z,w,d,ht,base=0)=>{
-    f.box(x,base,z,w,ht,d,col,paint[h.kind])
-    hull(f,x,z,w,d,ht,base)
+  ctx.footprint(h,'foyer',1,top)
+  Object.assign(ctx.plots.at(-1),{use,form,role})
+  const elevation=face=>f.local(0,0,face*PI/2).local(0,(face%2?w:d)*.5)
+  for(const {face,pos,width} of doors){
+    const g=elevation(face)
+    ctx.threshold(g,pos,width)
+    rows.aisles.push(world(g,pos,-1.06),world(g,pos,1.06))
   }
-  if(!open){
-    mass(0,0,w,d,H)
-    front.box(a,.018,.04,2.12,2.84,.14,C.ink,13)
-    front.box(a,.028,.13,1.91,2.63,.1,C.iron,3)
-    front.box(a,1.39,.19,1.2,.32,.055,C.glass,0)
-    front.box(a+.69,.97,.25,.119,.39,.12,C.gold,13)
-  }else{
-    // Walk-in shops and service foyers, with a counter and a second aisle.
-    const depth=Math.min(d-.29,7.8)
-    mass(0,-depth/2,w,d-depth,H)
-    mass(-(w-.29)/2,(d-depth)/2,.29,depth,H)
-    if(petrol)require('./forecourt.cjs').cashier(ctx,f,w,d,H,mass)
-    else mass((w-.29)/2,(d-depth)/2,.29,depth,H)
-    mass((left-w*.5)/2,d/2-.14,w*.5+left,.28,H)
-    mass((right+w*.5)/2,d/2-.14,w*.5-right,.28,H)
-    mass(a,d/2-.14,2.2,.28,H-2.88,2.88)
-    f.box(0,-.07,(d-depth)/2,w,.10125,depth,C.iron,11)
-    f.box(0,3.35,(d-depth)/2,w,.17,depth,C.tar,0)
-    rows.cover.push([...world(f,0,0),w,d,Math.sin(f.theta),Math.cos(f.theta)])
-    front.box(a,3.26,-depth*.5,1.94,.11,.17,light,1)
-    ctx.lamp(front,a,-depth*.5,2.8,tintIndex)
-    const u=(a>0?-1:1)*Math.min(w*.18,w*.5-2.02)
-    const counter=front.local(u,-depth+.98)
-    counter.box(0,.03,0,2.96,.766,.98,C.iron,3)
-    counter.box(0,.797,0,3,.093625,1,C.wood,13)
-    hull(counter,0,0,3,1,.890625)
-    counter.prop(industrial?'toolbox':i%4===1?'television':'till',-.96,.890625,0)
-    front.poster(u,1.35,-depth+.038,1.26,1.72,i%24)
-    const selection=industrial?['Service','WeaponCase','Works','Tackle','Freight','Works','Utility']:
-      ['Effects','Suitcase','Rations','Signal','Duffel','Cash','Medic']
-    ctx.site(counter,[.74,1.09],[.74,.06,.890625],selection[i%selection.length],
-      industrial?'Tool counter':'Front counter')
-    if(w>=11){
-      const u2=u<0?w/2-1.05:-w/2+1.05
-      front.prop(industrial?'drum':i%2?'chair':'bin',u2,.03125,-depth+1.12)
-      hull(front,u2,-depth+1.12,.72,.69,1)
-    }
-  }
+  f.box(0,-.07,0,w,.10125,d,C.iron,11)
+  f.box(0,top,0,w-.4,.17,d-.4,C.tar,0)
+  hull(f,0,0,w-.58,d-.58,H-top,top)
+  rows.cover.push([...world(f,0,0),w,d,Math.sin(f.theta),Math.cos(f.theta)])
   f.box(0,H,0,w+.58,.34,d+.58,C.tar,13)
   E.roof(ctx,h,i,f,w,d,H,form,col)
+  // Reuse the exact roof deck for later skyline and planting passes.
+  ctx.roofs??=new Map()
+  ctx.roofs.set(h.id,{f,w,d,H,form,i,doors,deck:f.local(0,0,0,H+.34)})
   const shops=['arcade','shop','booth','hotel'].includes(form)
+  const shopSign=signwork.shops[h.id]
   const panel=industrial||form==='booth'
   const stripe=['clinic','flats','hotel'].includes(form)
   const faceTint=i%2?E.brine:E.oxide
   const apartments=form==='flats'||form==='hotel'
-  for(const [angle,W,D] of [[0,w,d],[PI,w,d],[PI/2,d,w],[-PI/2,d,w]]){
-    const g=f.local(0,0,angle).local(0,D/2),street=angle===0
-    if(petrol&&angle===-PI/2)continue
-    if(!street)g.box(0,.02,.04,W,.52,.15,C.iron,3)
+  for(const face of [0,2,1,-1]){
+    const angle=face*PI/2,W=face%2?d:w
+    const g=elevation(face),street=face===0
+    if(petrol&&face===-1){
+      require('./forecourt.cjs').cashier(ctx,f,w,d,H,(x,z,w,d,ht,base=0)=>{
+        f.box(x,base,z,w,ht,d,col,paint[h.kind])
+        hull(f,x,z,w,d,ht,base)
+      })
+      continue
+    }
+    const door=doors.find(e=>e.face===face)
+    const clear=(u,r)=>!door||Math.abs(u-door.pos)>r+door.width*.5+.19
+    const wall=(l,r,y=0)=>{
+      const u=(l+r)/2
+      g.box(u,y,-.145,r-l,H-y,.29,col,paint[h.kind])
+      hull(g,u,-.145,r-l,.29,H-y,y)
+      if(!street&&!y)g.box(u,.02,.04,r-l,.52,.15,C.iron,3)
+    }
+    const edgeX=W*.5-(face%2?.29:0)
+    if(!door)wall(-edgeX,edgeX)
+    else{
+      const {pos:u,width:span}=door,half=span/2
+      if(Math.abs(u)+half>=edgeX)throw Error('Entrance past corner '+h.id)
+      wall(-edgeX,u-half)
+      wall(u-half,u+half,2.88)
+      wall(u+half,edgeX)
+      // Personnel doors have a double-sided reveal, weather hood and an
+      // illuminated lintel visible from the dark end of the building.
+      g.box(u,2.88,-.138,span+.36,.211,.571,C.tar,13)
+      g.box(u,2.932,-.433,span-.28,.069,.034,face?C.mint:light,1)
+      if(!street){
+        for(const sign of [-1,1]){
+          g.box(u+sign*(half+.116),.022,-.128,.15,2.86,.54,faceTint,13)
+          g.box(u+sign*(half+.116),.645,.151,.102,.28,.032,industrial?C.gold:C.cream)
+        }
+        g.box(u,2.91,.374,span+.56,.147,.78,C.tar,3)
+        g.box(u,2.894,.746,span*.54,.098,.096,C.mint,1)
+      }
+    }
     const edge=industrial?.383:.237
     for(const s of [-1,1]){
       g.box(s*(W*.5-edge),.01,.052,edge,H,.164,C.tar,3)
       if(industrial)g.box(s*(W*.5-edge),.112,.115,edge*.59,H-.13,.126,E.slate,13)
     }
-    if(!street||Math.abs(a)<W*.5-2.39){
+    if(!door||Math.abs(door.pos)<W*.5-2.39){
       const u=(W*.5-.411)*(i%2?1:-1)
       g.pipe([u,.25,.272],[u,H-.41,.272],.095,C.iron,3,6)
       g.pipe([u,H-.51,.272],[u,H+.041,.147],.109,E.slate,3,5)
@@ -106,6 +121,7 @@ function frontage(ctx,h,i){
       const u=relay?4.09:-W*.162,bay=relay?6.88:Math.min(5.41,W*.45)
       const lit=relay||form==='freezer'
       E.shutters(g,u,bay,H,relay?E.oxide:E.brine,lit)
+      shutters.push({face,u,bay})
       if(lit)ctx.lamp(g,u,1.136,3.74,1)
       for(const s of [-1,1]){
         const v=u+s*(bay*.5-.13)
@@ -125,7 +141,9 @@ function frontage(ctx,h,i){
       const bays=Math.max(1,Math.floor((W-1.29)/4.8))
       for(let j=0;j<bays;j++){
         const u=(j+.5)*(W-1.29)/bays-(W-1.29)*.5
-        E.shutters(g,u,Math.min(5.8,(W-1.29)/bays-.46),H,faceTint,i%3===0&&!j)
+        const bay=Math.min(5.8,(W-1.29)/bays-.46)
+        E.shutters(g,u,bay,H,faceTint,i%3===0&&!j)
+        shutters.push({face,u,bay})
       }
       continue
     }
@@ -135,13 +153,13 @@ function frontage(ctx,h,i){
       const u=(j+.5-n/2)*span
       // Between support columns only. Do not put a second pane over a
       // steel shutter, blocked door or projecting upper window.
-      if(industrial&&j)g.box(u-span/2,.047,.144,.206,H-.04,.259,E.slate,13)
+      if(industrial&&j&&clear(u-span/2,.126))g.box(u-span/2,.047,.144,.206,H-.04,.259,E.slate,13)
       const ww=Math.min(industrial?3.85:shops?3.021:2.188,span-.584)
       for(let floor=0;floor<floors;floor++){
-        if(street&&!floor&&Math.abs(u-a)<ww/2+1.36)continue
+        if(!floor&&!clear(u,ww/2+.09))continue
         const y=industrial?H-1.83:shops&&!floor?.863:1.154+floor*3.6
         const hh=industrial?.861:shops&&!floor?1.711:1.446
-        if(industrial&&street&&Math.abs(u-a)<ww/2+1.81&&y<3.32)continue
+        if(industrial&&!clear(u,ww/2+.57)&&y<3.32)continue
         if(loading&&y<4.28)continue
         const service=(j+3*floor+i*13)%7===1
         if(!street&&angle===PI&&service&&ww>=1.54&&y+hh>2.58){
@@ -164,6 +182,7 @@ function frontage(ctx,h,i){
         if(lamplit)ctx.lamp(g,u,1.06,1.84,2)
         const live=lamplit||(j*13+floor*7+i*19+Math.round(2*angle))%9===2||form==='lodge'&&street
         const base=lamplit?C.mint:live?tint(light,.676):C.glass
+        if(!floor&&y+hh<top-.12)windows.push({face,u,y,ww,hh,base,live,boarded})
         g.rect([u-ww*.46,y+.08,.122],[u+ww*.46,y+.08,.122],[u+ww*.46,y+hh-.08,.122],
           [u-ww*.46,y+hh-.08,.122],base,live?1:59,[0,0,1])
         if(boarded){
@@ -174,7 +193,8 @@ function frontage(ctx,h,i){
           if(!industrial)g.box(u,y+hh*.737,.15,ww,.06,.065,C.iron)
         }
         g.box(u,y-.041,.081,ww+.13,.083,.29,C.smoke)
-        if(street&&apartments&&floor>0&&j%2===i%2&&span>2.4){
+        const besideBlade=shopSign&&Math.abs(u-signwork.position(w,a,shopSign[2]))<1.968
+        if(street&&apartments&&floor>0&&j%2===i%2&&span>2.4&&!besideBlade){
           const size=Math.min(.95,span/3.484)
           E.fitting(ctx,g,'balcony',u,floor*3.6-.381,.117,0,{width:size,paint:{red:faceTint}})
         }
@@ -183,32 +203,36 @@ function frontage(ctx,h,i){
         }
       }
     }
-    if(!street&&angle===PI&&industrial&&W>=7.35&&H>=4.818)
-      E.shutters(g,0,Math.min(W*.54,5.06),Math.min(H-1.63,4.52),faceTint,true)
+    if(!loading&&angle===PI&&industrial&&W>=7.35&&H>=4.818){
+      const bay=Math.min(W*.54,5.06)
+      E.shutters(g,0,bay,Math.min(H-1.63,4.52),faceTint,true)
+      shutters.push({face,u:0,bay})
+    }
     if(form==='terrace'){
       g.box(0,3.013,.068,W,.294,.38,faceTint,3)
       g.box(0,3.272,.062,W,.12,.47,C.tar,3)
     }
     // Back of house drop wire and switch. Keep all fittings within the
     // solid outline except for their visible hardware.
-    if(angle===PI&&i%4===0&&W>6){
+    if(angle===PI&&i%4===0&&W>6&&clear(W*.5-.831,.6)){
       g.pipe([W*.5-.831,1.4,.14],[W*.5-.831,H+.02,.14],.051,C.ink,3,4)
       E.fitting(ctx,g,'knife-box',W*.5-.831,1.104,.168)
     }
   }
   const shade=shops?C.cream:form==='lodge'?C.wood:C.tar
   front.box(a,2.93,.57,3.35,.25,1.46,shade,3)
-  front.box(a,3.0,1.31,2.94,.07,.08,open?light:C.rust,open?1:0)
-  if(open)ctx.lamp(front,a,1.5,2.66,tintIndex)
+  front.box(a,3.0,1.31,2.94,.07,.08,light,1)
+  ctx.lamp(front,a,1.5,2.66,tintIndex)
   for(const sign of [-1,1]){
     front.pipe([a+sign*1.426,3.792,.128],[a+sign*1.426,3.174,1.119],.046,C.iron,13,4)
     front.box(a+sign*1.186,.031,.146,.129,2.913,.264,faceTint,13)
   }
-  if(shops){
+  if(shopSign)signwork.signs(ctx,h.id,front,w,a,H)
+  else if(shops){
     front.box(a,3.21,.167,2.889,.517,.264,C.tar,13)
     for(let j=0;j<5;j++){
       const u=a-.883+j*.429
-      front.box(u,3.313,.337,.263,j===1?.158:.281,.13,open?light:faceTint,open?1:0)
+      front.box(u,3.313,.337,.263,j===1?.158:.281,.13,light,1)
     }
   }
   if(form==='plant'||form==='smokehouse'){
@@ -217,5 +241,6 @@ function frontage(ctx,h,i){
     f.pipe([u,h0-.68,v],[u,hi,v],.62,C.rust,13,9,.51,true)
     for(let j=0;j<2;j++)f.pipe([u,hi-.62-j*.859,v],[u,hi-.22-j*.859,v],.546,C.chalk,0,9)
   }
+  rooms(ctx,{h,i,f,w,d,doors,windows,shutters,role,loot,industrial,top,form,tintIndex})
 }
 module.exports={frontage}

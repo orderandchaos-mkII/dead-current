@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 6608216,
-    "sha256": "3820c1b956dde18a032e68b64c4d4cf43c82400c36a2214f3d5d2da0f01b6f94"
+    "bytes": 8205214,
+    "sha256": "bbf3206271feb2d6a23b0ee7f34d03f0dcdf843934303a5c062d2c4866af3fbf"
   },
   {
     "path": "data/type.bin.gz",
@@ -11,8 +11,8 @@
   },
   {
     "path": "data/soundbank.dcb",
-    "bytes": 19771276,
-    "sha256": "6a10e534f44a23c12de9608b62e3e5da2787c40994a18bfe6de6ef2cbc616f4f"
+    "bytes": 24142684,
+    "sha256": "b4f1f727f3cab345873c46912cea4f6a7fce5dee63fe6d743d5c665f65b7579c"
   },
   {
     "path": "data/dialogue.dcv",
@@ -36,8 +36,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 45194,
-    "sha256": "6a3f1159584849e364739cf98566ed0f280397a802a5d9bf90e96ba007e78357"
+    "bytes": 51118,
+    "sha256": "833683879cbb333ea36508b69760839fedf2fb7c99093810481e151b53e3c9f6"
   },
   {
     "path": "data/paint.glsl",
@@ -51,13 +51,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 38928720,
-    "sha256": "288065da072f8f4c71b15232386af98f35433cddead4773d4e6bff6e8a4c0e8c"
+    "bytes": 57808054,
+    "sha256": "3ba5174c8800f60aa6d5460eb7d3f79d78c69432d7d4171c353bb1ed56209a84"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 41915317,
-    "sha256": "fd70d52e66dfee7c5cc94b788f352982288ab46240e19b62f629aa294f62da0c"
+    "bytes": 54055394,
+    "sha256": "f420e64a91b62385f0647a362c64eb31b432543d7985db4ba8c7e560c41a215d"
   },
   {
     "path": "data/brush.bin.gz",
@@ -76,8 +76,8 @@
   },
   {
     "path": "data/items.bin.gz",
-    "bytes": 1617324,
-    "sha256": "22ff11b673e8884709428ef69f4fbcc182a1059be58b262b31fd0e36a38e5ea2"
+    "bytes": 2675765,
+    "sha256": "0db8399b2ee6c345761c377c39dc7363184378c85b754a49cd2d210b10ba87cc"
   },
   {
     "path": "data/motions.bin.gz",

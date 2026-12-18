@@ -31,7 +31,7 @@ void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
         report.add(zone,cause,std::min(amount,actor.hp));
         if (cause==Harm::Venom) report.venom=zone;
         if (amount>=3 || time+1-p[id].hitTick>22) {
-            p[id].hitTick=uint16_t(time+1);
+            p[id].hitTick=time+1;
             p[id].impact=uint8_t(clamp(std::round(amount),1.f,48.f));
             p[id].lastZone=zone;
         }
@@ -98,7 +98,7 @@ void Game::impactVoice(int id,Zone zone,float amount,bool broke) {
             // Beat zero is neutral. Body-specific takes require a match.
             if (line.beat && line.beat!=(zone>=Zone::LeftLeg?3:zone>=Zone::LeftArm?2:1)) continue;
             if (!deliver(id,line.tone,&line)) break;
-            s.after[int(cue)]=uint16_t(time+16*60);
+            s.after[int(cue)]=time+16*60;
             return;
         }
     }

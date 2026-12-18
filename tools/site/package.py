@@ -17,6 +17,7 @@ DOCS=ROOT/'docs'
 BUILD=ROOT/'build'
 VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js'},
+  'armoury': {'index.html','armoury.css','database.js','solver.js','model.js','bench.js','counter.jpg'},
   'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
             'turntables.js','shelf.js','cast.js','data-K.js','data-S.js','placements.js',
             'model.js','library.js','atlas.jpg'},
@@ -24,7 +25,8 @@ VALID={
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
-TYPES={'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
+TYPES={'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
+       'armoury/audio':{'.mp3'},'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
        'atlas/turns':{'.mp4','.webp'},'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
        'media/stills':{'.webp'},'media/audio':{'.wav','.mp3'},'media/models':{'.js'},
        'fonts':{'.woff2','.ttf','.txt'}}

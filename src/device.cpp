@@ -1,4 +1,6 @@
 #include "receiver.hpp"
+#include "device-pose.hpp"
+#include "human-pose.hpp"
 
 namespace dc {
 namespace {
@@ -8,15 +10,22 @@ constexpr Color oil{.026f, .024f, .049f}, lead{.115f, .108f, .153f}, slate{.237f
     nickel{.53f, .51f, .508f}, brass{.76f, .449f, .176f}, edge{.974f, .775f, .484f},
     bone{.819f, .717f, .543f}, coral{.77f, .194f, .097f}, lagoon{.069f, .512f, .487f},
     ice{.093f, 1.f, .818f}, flame{1.f, .379f, .058f}, neon{1.f, .052f, .405f};
+constexpr Color indigo{.048f,.087f,.191f}, lime{.739f,.852f,.143f}, burgundy{.418f,.057f,.118f},
+    walnut{.356f,.136f,.067f}, warning{1,.644f,.056f}, pewter{.413f,.516f,.583f};
+constexpr Color dusk{.074f,.47f,1.f}, redline{1.f,.043f,.055f};
 constexpr V3 back{0, 0, -1}, top{0, 1, 0};
 
 // Contoured ceramic shells, flat enamel lettering and luminous instrument glass.
 // Hidden joins share an edge rather than closing each section with a solid disc.
 struct Prop : Sculpt {
     const Kit &kit;
-    const bool small = kit.frame == Kite, ember = kit.frame == Vesper;
-    const Color enamel = small ? lagoon : ember ? coral : bone;
-    const Color glow = ember || small ? flame : ice;
+    const bool small = isSidearm(kit.frame), ember = kit.frame == Vesper;
+    const Color enamel = kit.frame==Morrow ? burgundy : kit.frame==Keel ? indigo :
+                         kit.frame==Shrike ? lime : kit.frame==Breaker ? steel :
+                         kit.frame==Toll ? walnut : small ? lagoon : ember ? coral : bone;
+    const Color glow = kit.mode==1 ? dusk : kit.mode==2 ? redline :
+                       kit.frame==Morrow ? neon : kit.frame==Breaker ? warning :
+                       kit.frame==Toll ? edge : (ember || small || kit.frame==Shrike) ? flame : ice;
 
     void panel(float x, float y, float z, float w, float h, Color c, float lit = 0) {
         strip({x, y, z}, {x + w, y, z}, {x + w, y + h, z}, {x, y + h, z}, back, c, lit);
@@ -115,8 +124,23 @@ struct Prop : Sculpt {
             bool on = count * 8 > i * kit.capacity();
             panel(-30 + i * 7.75f, -10, z - .7f, 5.8f, 8, on ? glow : slate, on ? 1 : 0);
         }
-        panel(-23, -18, z - .6f, 46, 2, nickel);
-        panel(-23, -18, z - .9f, 8, 2, neon, 1);
+        if(hasCoil(kit.frame)) {
+            // Thumb selector on the back of the coil. Left/centre/right
+            // detents use both colour and a countable set of light bars.
+            const int notch=kit.mode==1 ? -1 : kit.mode==2 ? 1 : 0;
+            const Color light=notch ? glow : edge;
+            shell(0,-23,z-5,z+1,33,8,4,brass,2);
+            panel(-30,-28,z-5.3f,60,10,lead);
+            for(int i=-1;i<=1;i++)panel(i*19-6,-25,z-5.6f,12,4,oil);
+            const float x=notch*19;
+            shell(x,-23,z-12,z-5,10,9,4,pewter,2);
+            panel(x-8,-30,z-12.3f,16,14,oil);
+            for(int j=0;j<2+notch;j++)
+                panel(x-1.7f+5*(j-.5f*(1+notch)),-28,z-12.6f,3.4f,10,light,1);
+        } else {
+            panel(-23, -18, z - .6f, 46, 2, nickel);
+            panel(-23, -18, z - .9f, 8, 2, neon, 1);
+        }
         for (float d : {-1.f, 1.f}) {
             float x = small ? 25 : 31;
             for (int i = 0; i < 3; i++)
@@ -141,14 +165,12 @@ struct Prop : Sculpt {
             V3 v = at(131);
             section(v + V3{side * 35, 0, 0}, v + V3{side * 39, 0, 0}, 7, 6, 1, brass, 6, 2);
         }
-        if (!small) {
-            constexpr V3 conduit[] = {
-                {0, -45, 114}, {0, -92, 127}, {0, -100, 185}, {0, -99, 254}, {0, -70, 287}};
-            for (int i = 1; i < 5; i++)
-                section(conduit[i - 1], conduit[i], 11, 11, 1, slate, 6);
-            for (int i = 0; i < 4; i++)
-                band(0, -99, 192 + 13 * i, 197 + 13 * i, 13, 13, brass, 6);
-        }
+        // A continuous trigger bow leaves the slot ahead of it free for
+        // the removable power pack or the shell elevator.
+        constexpr V3 bow[] = {{0,-39,94}, {0,-87,106}, {0,-96,91}, {0,-96,33}};
+        for (int i=1;i<4;i++)
+            section(bow[i-1],bow[i],8,8,1.21f,steel,6);
+        section({0,-43,73},{0,-82,67},8,6,1,brass,7,2);
     }
     void lumen() {
         // Ivory shoulders, split lacquer spine, exposed blue-green resonator.
@@ -332,14 +354,19 @@ struct Prop : Sculpt {
                 band(d * 72, 111, start - 17, start + 16, 10, 12, brass, 8, 1);
         }
     }
-    void markings() {
-        float tip = small ? 221 : 418;
+    void markings(float tip, const WeaponJoint &joint) {
         for (float d : {-1.f, 1.f}) {
             shell(d * 27, 68, 39, 72, 8, 19, 4, lead);
             panel(d * 27 - 4, 80, 38, 8, 7, ice, 1);
         }
-        r.box(0, 52, tip, 13, 40, 16, lead);
+        const size_t post=r.data.size();
+        r.box(0, 32, tip, 13, 60, 16, lead);
         panel(-4, 92, tip - 9, 8, 8, flame, 1);
+        for(size_t i=post;i<r.data.size();i++) {
+            auto &v=r.data[i];
+            v.p=joint.at(v.p);
+            v.n=joint.turn(v.n);
+        }
         if (ember) {
             section({0, 50, 12}, {0, 69, 12}, 30, 25, 1, slate, 10, 2);
             section({0, 69, 12}, {0, 78, 12}, 22, 17, 1, brass, 10, 2);
@@ -416,8 +443,7 @@ struct Prop : Sculpt {
             v.n = rotate(v.n);
         }
     }
-    void wave(bool surge) {
-        float start = ember ? 471 : 474;
+    void wave(bool surge, float start) {
         float end = start + (surge ? 91 : 118);
         band(0, 0, start, end, 53, 53, lead, 12);
         for (int i = 0; i < 10; i++) {
@@ -455,39 +481,15 @@ struct Prop : Sculpt {
         band(x, y, z + 140, z + 141, 25, 23, on ? Color{1, .9f, .6f} : brass, 8, 2, on ? 1 : 0);
     }
 };
+
+#include "device-frames.inc"
 } // namespace
 
 void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light) {
-    if (!isFrame(kit.frame))
-        return;
-    size_t first = r.data.size();
-    Prop model{{r}, kit};
-    model.handle();
-    if (model.small)
-        model.kite();
-    else if (model.ember)
-        model.vesper();
-    else
-        model.lumen();
-    model.meter(energy);
-    if (optic && kit.zoom())
-        model.window(kit.has(Oracle));
-    else
-        model.markings();
-    if (kit.has(Reservoir))
-        model.reservoir();
-    if (kit.has(Flux))
-        model.flux();
-    if (kit.has(Echo))
-        model.echo();
-    if (kit.has(Hush) || kit.has(Surge))
-        model.wave(kit.has(Surge));
-    if (kit.has(Torch))
-        model.lantern(light);
-    for (size_t i = first; i < r.data.size(); i++) {
-        auto &v = r.data[i];
-        v.paint = v.p = v.p * .001f;
-    }
+    if(!isFrame(kit.frame))return;
+    const DevicePose idle;
+    Assembly model{{{r},kit},idle};
+    model.assemble(energy,optic,light,kit.ammo());
 }
 
 namespace {
@@ -516,24 +518,29 @@ void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size) {
 void fists(Renderer &r,const Swing::Pose &p,const View &v) {
     Sculpt s{r};
     constexpr Color leather{.258f,.152f,.152f};
+    const HandTravel step(v.gait,1-DevicePose::ease(0,.46f,p.prepare+p.drive+p.follow));
     for(float d:{-1.f,1.f}) {
         const float wind=p.prepare,go=p.drive,over=p.follow;
-        const float bob=.009f*std::sin(v.bob+d)+.005f*std::sin(v.time*2.94f+d);
+        const float bob=.005f*std::sin(v.time*2.94f+d)*v.gait.scale;
         V3 palm=d>0 ? V3{.253f+.094f*wind-.208f*go-.14f*over,
                         -.197f+bob+.042f*wind+.153f*go-.046f*over,
                          .382f-.088f*wind+.354f*go+.052f*over}
                     : V3{-.278f-.048f*go+.064f*wind,
                         -.194f-bob+.067f*wind-.037f*go,
                          .461f+.022f*wind-.069f*go};
+        const float pump=d*(step.move+.91f*step.run);
+        palm=palm+V3{.034f*step.move*step.swing-.036f*step.side-.041f*step.turn-.046f*d*step.run,
+                     .032f*step.move+.026f*step.run+.030f*pump*step.swing-.023f*step.move*step.dip-.063f*step.land,
+                     .052f*pump*step.sway+.013f*step.move*step.push};
         const V3 axis=Sculpt::unit({-d*(.37f+.13f*go),.74f-.5f*(d>0?go:0),.85f});
         const V3 u=Sculpt::unit(Sculpt::cross({0,1,0},axis));
         const V3 up=Sculpt::cross(axis,u);
-        const float angle=d*(.65f-.51f*go+.21f*wind);
+        const float angle=d*(.65f-.51f*go+.21f*wind)+.164f*pump*step.swing;
         V3 x=(u*std::cos(angle)+up*std::sin(angle))*d;
         V3 y=up*std::cos(angle)-u*std::sin(angle);
         auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
         V3 wrist=at(0,-.012f,-.062f);
-        sleeve(s,{d*(.38f+.065f*wind),-.439f,.091f},wrist,.85f);
+        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f);
         closedSection(s,wrist,at(0,0,.043f),.055f,.063f,.94f,leather,9);
         closedSection(s,at(0,.002f,-.04f),at(0,.002f,.034f),.062f,.071f,.93f,lead,9);
         for(int n=0;n<4;++n) {
@@ -554,7 +561,8 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v) {
 void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 eye,float focal) {
     Sculpt s{*this};
     const float u=Haunting::curve((lift-.15f)/.85f);
-    const float tilt=std::sin(u*pi),bob=.004f*std::sin(v.time*3.42f);
+    const float tilt=std::sin(u*pi),bob=.004f*std::sin(v.time*3.42f)*v.gait.scale;
+    const HandTravel step(v.gait,.087f*u);
     const float aspect=float(width)/std::max(1,height);
     // Match the world projection at the instant the receiver comes off
     // the hook. A look away during hang-up takes the arm below the lens.
@@ -572,7 +580,8 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     start=start*reach;
     initial=initial*reach;
     // Roll the cups inwards and tuck the speaker just out of view.
-    const V3 grip=start*(1-u)+V3{.225f*aspect,-.086f+bob,.257f}*u+V3{-.06f,.091f,-.089f}*tilt;
+    const V3 grip=start*(1-u)+V3{.225f*aspect,-.086f+bob,.257f}*u+
+                  V3{-.06f,.091f,-.089f}*tilt+step.shoulder(true);
     V3 stem=Sculpt::unit(initial*(1-u)+V3{.061f,.126f,-.097f}*u);
     float radius=std::sqrt(initial.x*initial.x+initial.y*initial.y+initial.z*initial.z);
     radius+=(.154f-radius)*u;
@@ -584,7 +593,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     constexpr Color glove{.242f,.156f,.147f};
     const V3 palm=grip+V3{.11f,-.58f,-.15f}*(1-Haunting::curve(lift/.19f));
     const V3 wrist=palm+V3{.112f,-.111f,-.046f};
-    sleeve(s,{.452f,-.472f,.041f},wrist,.86f);
+    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f);
     closedSection(s,wrist,palm+V3{.057f,.019f,-.001f},.059f,.078f,1.02f,glove,9);
     for(int i=0;i<4;i++) {
         V3 base=palm+stem*((i-1.5f)*.029f);
@@ -594,94 +603,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     }
     closedSection(s,palm+V3{.072f,.053f,.034f},palm+V3{-.014f,.055f,.025f},.026f,.02f,1,glove,7);
 }
-void Renderer::device(const Player &p, const View &v,const Swing &motion) {
-    const auto strike=motion.pose();
-    if(p.grip()==Grip::Fists) { fists(*this,strike,v);return; }
-    const auto &kit = p.kit();
-    if (!isFrame(kit.frame))
-        return;
-    const bool compact = kit.frame == Kite;
-    const bool scope = v.optic && kit.zoom();
-    const float scale = compact ? .77f : 1.f, height = scope ? .128f : .096f;
-    const float loose = 1 - v.ads, swing = std::sin(p.reload / (kit.has(Reservoir) ? 2.f : 1.35f) * pi);
-    const float set=strike.prepare,drive=strike.drive,over=strike.follow;
-    const float roll=compact ? -.36f*set+1.06f*drive+.61f*over :
-                               .23f*set-.44f*drive-.43f*over;
-    const float yaw=compact ? .35f*set-.49f*drive-.57f*over :
-                              -.67f*set-1.96f*drive-.53f*over;
-    const float pitch=compact ? -.45f*set-1.32f*drive-.41f*over :
-                                .16f*set-.24f*drive+.19f*over;
-    const float rv = -.108f * loose - .37f * swing + roll, cr = std::cos(rv), sr = std::sin(rv);
-    const float cy=std::cos(yaw),sy=std::sin(yaw),cp=std::cos(pitch),sp=std::sin(pitch);
-    auto rotate=[&](V3 q){
-        const float u=q.x*cr-q.y*sr, w=q.x*sr+q.y*cr;
-        const float z=w*sp+q.z*cp;
-        return V3{u*cy+z*sy,w*cp-q.z*sp,z*cy-u*sy};
-    };
-    const float x = loose * ((compact ? .207f : .287f) + .009f * std::sin(v.bob)) + .045f * swing;
-    const float y =
-        loose * (-.259f + .005f * std::sin(2 * v.bob)) - .127f * swing - height * v.ads + .012f * v.flare;
-    const float z = .452f - v.flare * .036f;
-    const V3 anchor=V3{x,y,z}+(compact ?
-        V3{.116f*set-.265f*drive-.205f*over,.151f*set+.186f*drive-.09f*over,
-            -.067f*set+.142f*drive+.06f*over} :
-        V3{-.04f*set-.505f*drive-.19f*over,.102f*set+.17f*drive-.079f*over,
-            .099f*set+.274f*drive+.061f*over});
-    auto project=[&](V3 q) {
-        float run=q.z*scale;
-        return anchor+rotate({q.x*scale,q.y+run*.071f*loose,run})-V3{run*.084f*loose,0,0};
-    };
-    size_t start = data.size();
-    deviceModel(*this, kit, p.energy(), v.optic, p.torch);
-    Prop s{{*this}, kit};
-    if (scope && v.ads > .14f) {
-        // The illuminated marks sit on one plane inside the glass.
-        float glass = kit.has(Oracle) ? .191f : .104f;
-        s.panel(-.0026f, height - .0026f, glass, .0052f, .0052f, pink * .69f, 1);
-        for (float d : {-1.f, 1.f})
-            s.panel(.022f * d - .006f, height - .0007f, glass, .012f, .0014f, mint * (.78f * .69f), 1);
-    }
-    // A continuous glove and cuff anchor the prop to the player even when
-    // the camera is centred and the full rear instrument panel is visible.
-    constexpr Color leather{.232f, .131f, .121f};
-    constexpr V3 wrist{.039f, -.153f, -.055f},left{-.128f, -.126f, .243f};
-    V3 palm{.027f, -.104f, -.046f};
-    s.section(wrist, palm, .058f, .06f, 1.13f, leather, 8, 1);
-    s.section(palm, {.015f, -.055f, -.037f}, .06f, .045f, 1.13f, lead, 8, 2);
-    s.section({.062f, -.129f, -.077f}, {.001f, -.091f, -.085f}, .024f, .019f, .78f, lead, 7, 3);
-    s.section({.013f, -.098f, -.084f}, {.003f, -.092f, -.085f}, .021f, .02f, .78f, leather, 7);
-    for (int i = 0; i < 3; i++) {
-        float y = -.083f - i * .026f;
-        V3 knuckle{-.037f, y, -.017f};
-        s.section({.001f, y - .007f, -.064f}, knuckle, .016f, .018f, .82f, leather, 6);
-        s.section(knuckle, {-.035f, y - .008f, .069f}, .019f, .02f, .8f, lead, 6, 2);
-    }
-    if (!compact) {
-        s.section(left, {-.037f, -.096f, .309f}, .072f, .062f, 1.18f, leather, 8, 2);
-        s.section({-.125f, -.087f, .26f}, {-.094f, -.023f, .272f}, .038f, .031f, 1, lead, 7, 1);
-        s.section({-.094f, -.023f, .272f}, {-.07f, .002f, .287f}, .031f, .019f, 1.2f, leather, 7, 2);
-        s.section({-.103f, -.038f, .269f}, {-.099f, -.03f, .271f}, .035f, .034f, 1, slate, 7);
-        for (int j = 0; j < 4; j++) {
-            float u = .244f + j * .035f;
-            s.section({-.089f, -.078f, u}, {-.008f, -.074f, u}, .023f, .022f, .83f, j % 2 ? lead : leather,
-                      6, 2);
-        }
-    }
-    for (size_t i = start; i < data.size(); i++) {
-        auto &a = data[i];
-        V3 q = a.p;
-        a.paint = q;
-        a.p=project(q);
-        a.n=rotate(a.n);
-    }
-    // Never swap the entire forearm for a single frame. Ease the elbow
-    // away from its rest position as the wrist crosses the camera.
-    const float reach=clamp(set+drive+over,0.f,1.f);
-    auto elbow=[&](V3 rest,V3 extended) {
-        return project(rest)*(1-reach)+extended*reach;
-    };
-    sleeve(s,elbow({.174f,-.267f,-.257f},{.415f,-.507f,.10f}),project(wrist),1);
-    if(!compact)
-        sleeve(s,elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f}),project(left),1.16f);
-}
+#include "device-handling.inc"
+#include "device-brass.inc"
+#include "device-laser.inc"
 } // namespace dc

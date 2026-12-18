@@ -7,6 +7,9 @@ const {frontage}=require('./frontage.cjs')
 const {church:chapel,yard,farm,store,landmark}=require('./landmarks.cjs')
 const {fitting}=require('./elevations.cjs')
 const {press,wallPanel,fittings}=require('./fittings.cjs')
+const {fixture,deck,shelves}=require('./room-furniture.cjs')
+const {kestrel}=require('./kestrel-rooms.cjs')
+const {silt}=require('./silt-rooms.cjs')
 const PI=Math.PI,rad=PI/180
 const pools={K01:'Cooler',K02:'Duffel',K03:'Utility',K04:'Freight',K05:'Service',K06:'Vault',
   K07:'Cash',K08:'Drum',K09:'Duffel',K10:'Suitcase',K11:'Medic',K12:'Utility',
@@ -18,7 +21,6 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
   const {hull}=ctx
   const church=pin.id==='S07'||pin.id==='S03'
   let washLight=false
-  const factory=['K06','S05','S08','S09'].includes(pin.id)
   for(const [i,[k,x,z,w,d]] of plan.objects.entries()){
     const X=x+w*.5,Z=z+d*.5
     const flat=w>=d,L=Math.max(w,d),D=Math.min(w,d)
@@ -41,7 +43,7 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
         g.pipe([-.45*L,.7,v],[.45*L,1.05,v],.049,C.gold)
         for(let j=-1;j<=1;j++)g.pipe([j*.45*L,0,v],[j*.45*L,.875+j*.175,v],.05,C.iron)
       }
-      ctx.lamp(g,0,0,1.14,2)
+      ctx.lamp(g,0,0,2.381,2)
       continue
     }
     if(k==='wall'){
@@ -83,22 +85,10 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
       }
       continue
     }
-    if(k==='drum'){
-      const r=.47*D,t=Math.max(1.3,Math.min(top-.4,D*1.24))
-      const n=Math.max(1,Math.floor(L/D))
-      for(let j=0;j<n;j++){
-        const u=L*((j+.5)/n-.5)
-        g.pipe([u,.025,0],[u,t,0],r,i%2?C.smoke:C.iron,13,12,r,true)
-        for(const y of [.16,.79,.95])g.pipe([u,y*t-.05,0],[u,y*t+.05,0],r+.05,y>.9?C.gold:C.tar,0,12)
-        g.pipe([u,t,0],[u,t+.28,.03],r*.35,C.rust,0,8,.18,true)
-      }
-      hull(f,X,Z,w,d,t)
-      continue
-    }
     const list=contents.filter(({xyz:[u,v]})=>u>=x&&v>=z&&u<=x+w&&v<=z+d)
     const level=val=>Math.round(val*64)/64
     const t=list.length?Math.min(...list.map(a=>level(a.xyz[2]))):church&&k==='work'?.47:k==='rack'?1.25:.86
-    const board=church?C.wood:factory?C.iron:C.smoke
+    if(fixture(ctx,pin.id,upper,f,plan.objects[i],i,list,t,top))continue
     if(k==='work'&&church&&pin.id==='S07'&&upper){
       hull(f,X,Z,3.261,1.013,3.79)
       continue
@@ -120,11 +110,6 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
       hull(f,X,Z,3.102,.941,1.046)
       continue
     }
-    if(k==='work'&&!list.length&&factory&&L>2.74&&D>.962){
-      g.prop(pin.id==='S08'?'lathe':'workbench',0,.031,0)
-      hull(f,X,Z,flat?2.54:.862,flat?.862:2.54,1.53)
-      continue
-    }
     if(k==='rack'&&!list.length&&L>3.62&&D>2.817&&pin.id==='K05'){
       fitting(ctx,g,'rolls',0,.031,0)
       hull(f,X,Z,flat?3.39:2.56,flat?2.56:3.39,1.682)
@@ -132,35 +117,17 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
     }
     // One sill at the height of the lower find. A second high find has a
     // separate plinth. Wall-adjacent slots are reachable from the open side.
-    g.box(0,t-.09,0,L,.09,D,board,13)
-    g.box(0,.05,0,L-.15,.13,D-.105,C.ink,3)
-    for(const s of [-1,1])for(const u of [-1,1])
-      g.box(s*(L-.16)*.5,.025,u*(D-.16)*.5,.105,t-.055,.105,C.iron)
-    if(D>.63){
-      g.box(0,.16,0,L-.2,t-.26,D-.21,church?C.wood:C.tar,3)
-      g.box(0,t*.57,0,L-.15,.067,D-.1,i%2?C.smoke:C.rust)
-    }
+    deck(g,pin.id,L,D,t,k,upper)
     for(const {xyz:[u,v,y]} of list)if(level(y)>t+.012)
       f.box(u,t,v,.51,level(y)-t,.52,C.wood,13)
     let high=t
     if(church&&k==='work'&&z<5){
       g.prop('candles',L*.302,t,0)
-      g.prop('hymnal',0,t,0)
+      g.prop('hymnal',pin.id==='S07'?-.693:0,t,0)
       for(const u of [-.42,.42])g.box(u*L,.059,.5*D-.031,.091,t-.052,.162,C.gold,13)
     }
     if(k==='rack'&&!list.length){
-      high=Math.min(3.4,top-.4)
-      for(const y of [high-.85,high])g.box(0,y-.09,0,L,.09,D,C.iron,13)
-      for(const y of [t,high-.85]){
-        const n=Math.max(1,Math.floor(L/1.11))
-        for(let j=0;j<n;j++)if((i+j*3+Math.round(5*y))%4!==3){
-          const a=L*((j+.5)/n-.5)
-          g.box(a,y,0,L/n*.78,.46,D*.81,j%2?C.wood:C.clay,3)
-          g.box(a,y+.32,0,L/n*.5,.056,D*.82,j%4?C.chalk:C.gold)
-        }
-      }
-      for(const s of [-1,1])for(const u of [-1,1])
-        g.box(s*(L-.13)*.5,t,u*(D-.13)*.5,.1,high-t,.1,C.rust)
+      high=shelves(g,pin.id,L,D,t,top,i)
     }else if(church&&z>=5&&k==='work'){
       // A snapped backrest leaves a clear reach to the bag. The satchel
       // in the parish is halfway along a double pew. The two usher seats
@@ -174,14 +141,6 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
         g.box(s*(L/2-.071),t,0,.135,.398,D,C.wood,13)
         hull(g,u,D*.44,r-l+.067,.128,.596,t)
         hull(g,s*(L/2-.071),0,.135,D,.398,t)
-      }
-    }else if(!list.length){
-      if(!church){
-        const object=factory?(i%2?'gearbox':'motor'):
-          ({K03:'till',K04:'terminal',K09:'suitcase',K10:'television',K11:'sentry-radio',S04:'boombox',S10:'market-scale'})[pin.id]||
-          (i%3===0?'terminal':i%3===1?'radio':'toolbox')
-        g.prop(object,0,t,0,Math.min(1.2,D,L))
-        if(L>2.8)g.prop(i%2?'bottle':'vhs',L*.31,t,0)
       }
     }
     hull(f,X,Z,w,d,high)
@@ -199,7 +158,7 @@ function building(ctx,pin,index){
   const floor=walk.plans.map((p,i)=>mesh.frame(i?110+index*100:h.x,i?675:h.y,theta).local(-p.w/2,-p.h/2))
   ;(ctx.roomsForView??=[]).push({walk,floor})
   const f=floor[0]
-  ctx.footprint(h,'interior',walk.plans.length,id)
+  ctx.footprint(h,'interior',walk.plans.length,top,id)
   if(id==='S11'){
     mesh.begin(0,'ferry coats')
     require('./switchboard.cjs').live(ctx,f.local(3.055,13.161,PI,.03125),'oilskins')
@@ -214,15 +173,19 @@ function building(ctx,pin,index){
     for(const way of [...walk.links,...walk.ways,...walk.pickups]){
       for(const pt of way.path[i])rows.aisles.push(world(g,...pt))
     }
-    g.box(w/2,-.09,d/2,w,.12125,d,C.smoke,11)
+    const flooded=!i&&id==='S07'
+    const iron=!i&&['K02','K06','K08','K12','S05','S06','S08','S09','S11','S12'].includes(id)
+    const timber=id==='K05'||!i&&['S01','S02','S04','S10','S11'].includes(id)
+    g.box(w/2,-.09,d/2,w,timber?.105625:.12125,d,flooded?C.water:iron?[.262,.291,.337]:C.smoke,flooded?6:iron?72:11)
     g.box(w/2,peak,d/2,w+.5,.32,d+.5,C.tar,3)
     for(let u=1;u<w;u+=4.4){
-      if(!i&&chapel(id))continue
+      if(!i&&(chapel(id)||farm(id)||id==='S01'||id==='S10'))continue
       g.box(u,peak-.22,d/2,.15,.25,d,C.iron,3)
       if(u+1.6<w)for(let v=2;v<d;v+=5.6){
         g.box(u+.55,peak-.16,v,.34,.17,2.27,C.tar,13)
         g.box(u+.55,peak-.19,v,.195,.04,2.12,(Math.floor(v+u)%4)?glow:C.smoke,1)
-        if(Math.round(u/4.4)%2===0)lamp(g,u+.55,v,Math.min(peak-.32,3.8),tone)
+        if(id!=='K07'&&Math.round(u/4.4)%2===0&&Math.floor(v+u)%4)
+          lamp(g,u+.55,v,Math.min(peak-.32,3.8),tone)
       }
     }
     const sides={S:[w/2,d,0,w],E:[w,d/2,-PI/2,d],N:[w/2,0,PI,w],W:[0,d/2,PI/2,d]}
@@ -275,6 +238,8 @@ function building(ctx,pin,index){
     }
     furniture(ctx,pin,g,plan,i,i?[]:walk.pickups,peak)
     fittings(ctx,id,g,plan,peak,i)
+    if(ctx.key==='K')kestrel(ctx,id,g,peak,i)
+    else silt(ctx,id,g,peak,i)
     if(!i)landmark(ctx,pin,f,plan,peak,glow)
   }
   for(const {pt} of walk.links)for(const i of [0,1])
@@ -292,9 +257,9 @@ function buildings(ctx){
   // plan tint and entrance overlay all use these exact local frames.
   ctx.plots=[]
   ctx.rows.thresholds=[]
-  ctx.footprint=(h,access,floors,pin)=>{
+  ctx.footprint=(h,access,floors,ceiling,pin)=>{
     const {x,y:z,w,h:d,angle,id,kind}=h
-    ctx.plots.push({id,x,z,w,d,angle,kind,access,floors,pin,doors:[],start:ctx.mesh.offset()})
+    ctx.plots.push({id,x,z,w,d,angle,kind,access,floors,ceiling,pin,doors:[],start:ctx.mesh.offset()})
   }
   ctx.threshold=(f,u,width,gate=-1)=>{
     const [x,,z]=f.pt(u,0,0)

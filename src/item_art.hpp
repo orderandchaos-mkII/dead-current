@@ -19,7 +19,7 @@ inline constexpr int itemGroup(Item k) {
         return 4;
     if (isFrame(k) || isAmmo(k))
         return 5;
-    if (k == Cell || (k >= Prism && k <= Glass) || (k>=FogCapsule && k<=TanglePad))
+    if (k == Cell || isModule(k) || (k>=FogCapsule && k<=TanglePad))
         return 6;
     if ((k >= Cable && k <= Pearl) || k == Cassette)
         return 7;

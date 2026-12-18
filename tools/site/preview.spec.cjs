@@ -91,20 +91,29 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#reading')).toContainText('156 cm drop');
   await page.locator('#sockets [data-part="18"]').click();
   await expect(page.locator('#stats')).toContainText('91 m');
+  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.39.53.14.0.18.20.0.0.0.0.0.0');
   await expect(page.locator('#sockets [data-part="53"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#reading')).toContainText('120 cm drop');
-  await page.locator('#gear').evaluate(el=>el.scrollIntoView());
-  await shot(page,'bench');
+  await page.locator('#gear').evaluate(async el=>{
+    el.scrollIntoView({behavior:'instant'});
+    await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
+  });
+  await page.locator('#gear .inner').screenshot({path:path.join(results,'bench.png'),animations:'disabled',
+    style:'header,.skip{visibility:hidden}'});
   await page.locator('#frames button').last().click();
-  await expect(page.locator('.socket')).toHaveCount(2);
+  await expect(page.locator('.socket')).toHaveCount(4);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(71);
+  await expect(page.locator('#items button')).toHaveCount(107);
   expect(await page.evaluate(()=>DCData.items.some(item=>
     ['price','value','tier','rarity','offer'].some(key=>key in item) ||
     /\brare\b/i.test(item.description)))).toBe(false);
   await expect(page.locator('#detail')).not.toContainText('CR');
   await page.locator('#category').selectOption('SPECIMENS');
   await expect(page.locator('#items button')).toHaveCount(5);
+  await page.locator('#category').selectOption('WEAPONS + AMMO');
+  await expect(page.locator('#items button')).toHaveCount(24);
+  await page.locator('#query').fill('Furnace');
+  await expect(page.locator('#detail h3')).toHaveText('Furnace');
   await page.locator('#category').selectOption('');
   await page.locator('#query').fill('flare bulb');
   await expect(page.locator('#detail h3')).toHaveText('Flare bulb');
@@ -114,33 +123,50 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#shot-caption')).toHaveText('Flood Authority');
   await page.keyboard.press('Escape');
 });
-test('workbench previews the complete native catalogue on keyboard and mobile',async({page})=>{
+test('workbench sampler carries eight frames and all four loads into the 3D armoury',async({page})=>{
   await page.goto(base+'index.html#gear');
+  await expect(page.locator('#nav .to-armoury')).toHaveAttribute('href','armoury/index.html');
   const catalogue=await page.evaluate(()=>{
-    const {items,fits,traces}=DCData;
+    const {items,fits,traces,partCount}=DCData;
+    const ammo=1+partCount;
     return {
-      items:items.length,
-      combinations:new Set(fits.map(row=>row.slice(0,7).join('/'))).size,
-      fits:fits.length, charges:new Set(fits.map(row=>row[6])).size,
+      items:items.length,partCount,
+      combinations:new Set(fits.map(row=>row.slice(0,ammo+1).join('/'))).size,
+      fits:fits.length, charges:new Set(fits.map(row=>row[ammo])).size,
       valid:fits.every(row=>{
-        const trace=traces[row[12]];
-        return items[row[6]].name.startsWith(items[row[0]].name+' ') &&
-          trace.length===34 && trace[0]===row[7]*10 && trace[1]===0 &&
+        const trace=traces[row.at(-1)];
+        return row.slice(1,ammo).every((part,i)=>part===-1||items[part].slot===i) &&
+          trace.length===34 && trace[0]===Math.round(row[ammo+1]*10) && trace[1]===0 &&
           trace.slice(2).every((n,i)=>i%2 ? n>=trace[i] : n<=trace[i]);
       })
     };
   });
-  expect(catalogue).toEqual({items:71,combinations:300,fits:300,charges:6,valid:true});
+  expect(catalogue).toEqual({items:107,partCount:10,combinations:792,fits:792,charges:16,valid:true});
   const select=page.locator('#frames button');
-  for(let i=0;i<3;i++) {
+  await expect(select).toHaveCount(8);
+  for(let i=0;i<8;i++) {
     await select.nth(i).click();
-    const buttons=page.locator('[data-slot="6"]');
-    await expect(buttons).toHaveCount(2);
+    const buttons=page.locator('[data-slot="11"]');
+    await expect(buttons).toHaveCount(4);
     const first=await page.locator('#reading').textContent();
     await buttons.last().click();
     await expect(page.locator('#reading')).not.toHaveText(first);
     await page.locator('#reset').click();
     await expect(page.locator('#reading')).toHaveText(first);
+  }
+  await select.nth(6).click();
+  for(const part of [82,90,93,102])await page.locator('#sockets [data-part="'+part+'"]').click();
+  await expect(page.locator('#layers img').last()).toHaveAttribute('src','media/items/breaker--post.webp');
+  await expect(page.locator('#layers img').nth(2)).toHaveAttribute('src','media/items/breaker--choke--lance.webp');
+  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.74.102.0.0.82.0.0.0.90.0.93.0');
+  for(const [i,frame,ammo,mag,capacity] of [[2,41,52,106,12],[3,71,50,104,12],[4,72,51,105,34],[4,72,51,103,22]]) {
+    await select.nth(i).click();
+    await page.locator('#sockets [data-part="'+mag+'"]').click();
+    await expect(page.locator('#stats')).toContainText('Capacity'+capacity);
+    await expect(page.locator('#build-3d')).toHaveAttribute('href',
+      'armoury/index.html#v1.'+frame+'.'+ammo+'.0.0.0.0.0.0.0.0.0.'+mag);
+    await expect(page.locator('#layers img')).toHaveCount(2);
+    await page.locator('#layers img').last().evaluate(img=>img.decode());
   }
   await select.first().click();
   await page.locator('[data-part="53"]').click();
@@ -151,13 +177,15 @@ test('workbench previews the complete native catalogue on keyboard and mobile',a
     await page.setViewportSize({width,height});
     const section=page.locator('#gear');
     await section.evaluate(async el=>{
-      await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
       el.scrollIntoView({behavior:'instant'});
       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
     });
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(await page.locator('.assembly').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
-    await page.locator('.workbench').screenshot({path:path.join(results,'workbench-'+width+'.png'),animations:'disabled'});
+    expect(await page.locator('#frames button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1))).toBeTruthy();
+    await page.locator('.workbench').screenshot({path:path.join(results,'workbench-'+width+'.png'),animations:'disabled',
+      style:'header,.skip{visibility:hidden}'});
   }
 });
 test('all field recordings decode and each new Throughborn uses its own turntable',async({page})=>{
@@ -197,13 +225,14 @@ test('all field recordings decode and each new Throughborn uses its own turntabl
 
 test('responsive covers and mobile menu',async({page})=>{
   await page.goto(base+'index.html');
-  for (const [width,height] of [[1440,745],[1024,768],[921,700],[820,1180],[390,844],[320,630]]) {
+  for (const [width,height] of [[1481,780],[1440,745],[1281,800],[1061,790],[1024,768],[921,700],[820,1180],[390,844],[320,630]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>document.fonts.ready);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if(width===390||width===1024||width===320) await shot(page,'width-'+width);
   }
   await page.locator('#menu').click();
+  await expect(page.locator('#nav .to-armoury')).toBeVisible();
   await page.locator('nav a[href="#archive"]').click();
   await expect(page.locator('#nav')).toBeHidden();
   await page.locator('#groups button').last().click();
@@ -382,6 +411,8 @@ test('ending a raid renders the report and allows another deployment',async({pag
   await page.keyboard.press('Enter'); await at(0);
   await page.keyboard.press('Enter'); await at(2);
   await page.keyboard.press('Enter'); await at(1);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await shot(page,'redeployed');
 });
 
 test('local preview opens offline and accepts a click after resize',async({page})=>{

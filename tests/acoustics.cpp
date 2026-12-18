@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "acoustic-space.hpp"
 #include "impacts_audio.hpp"
 #include <chrono>
 #include <iostream>
@@ -8,6 +9,125 @@ using namespace dc;
 using Kind=impacts::Kind;
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" "+#expr); } while (false)
 namespace {
+#ifdef DC_FULL_DISTRICTS
+Paths reciprocal(Vec a,Vec b,WorldState bits) {
+    auto f=acoustics(a,0,b,bits),r=acoustics(b,pi,a,bits);
+    CHECK(f.count==r.count && f.count>=1 && f.count<=2);
+    for(int i=0;i<f.count;i++) {
+        CHECK(f.route[i].gain==r.route[i].gain && f.route[i].delay==r.route[i].delay);
+        CHECK(f.route[i].gain>0 && std::isfinite(f.route[i].pan));
+        CHECK(f.route[i].delay>=f.route[0].delay-.00001f);
+    }
+    return f;
+}
+void districtPortals(int district) {
+    const WorldState closed{0,uint8_t(district)},open{0x3fff,uint8_t(district)};
+    auto &m=trial::layout(district);
+    int gates=0,around=0,rooms=0,alternate=0,returns=0;
+    RoomTail rt;
+    for(int id=0;id<int(m.interiors.size());id++) {
+        auto &r=m.interiors[id];
+        bool routed=false;
+        for(int i=0;i<r.doors;i++) {
+            auto &door=m.thresholds[r.first+i];
+            auto ear=door.at-door.out*.86f, street=door.at+door.out*.86f;
+            CHECK(acoustic::roomAt(ear,open)==id && acoustic::roomAt(street,open)!=id);
+            rt.select(ear,closed);float rt60=rt.rt60;
+            rt.select(ear,open);CHECK(rt.rt60>=.48f && rt.rt60<=rt60 && rt60<=1.75f);
+            auto echoes=earlyReturns(ear,0,ear,open,Sound::Pulse);
+            bool ceiling=false;
+            for(int j=0;j<echoes.count;j++) {
+                auto &e=echoes.echo[j];
+                CHECK(e.gain>0 && e.delay>0 && e.delay<.2f);
+                if(e.ceiling) {
+                    CHECK(std::abs(e.delay*343-(2*r.ceiling-2.93f))<.0001f);
+                    ceiling=true;
+                } else ++returns;
+            }
+            CHECK(ceiling && !earlyReturns(ear,0,street,open,Sound::Pulse).count);
+            auto direct=reciprocal(ear,street,open);
+            auto shut=reciprocal(ear,street,closed);
+            CHECK(direct.count==1 && direct.route[0].gain>.8f);
+            if(door.gate>=0) {
+                WorldState moving=open;
+                moving.position(door.gate,15);
+                auto half=reciprocal(ear,street,moving);
+                CHECK(shut.route[0].gain<half.route[0].gain && half.route[0].gain<direct.route[0].gain);
+                ++gates;
+            } else CHECK(shut.route[0].gain==direct.route[0].gain);
+            // Move across the street until the direct ray hits the jamb.
+            // A diffracted return must come from the physical threshold.
+            Vec tangent{door.out.z,-door.out.x};
+            for(float scale:{1.5f,-1.5f,1.9f,-1.9f}) {
+                Vec source=street+tangent*(door.width*scale);
+                auto indirect=reciprocal(ear,source,open);
+                if(indirect.count!=2 || dist(indirect.route[1].apparent,door.at)>.002f)continue;
+                CHECK(indirect.route[1].gain>indirect.route[0].gain);
+                auto rev=acoustics(source,0,ear,open);
+                CHECK(dist(rev.route[1].apparent,door.at)<.002f);
+                auto other=reciprocal(ear,source,closed);
+                if(door.gate>=0)CHECK(other.count==1 || dist(other.route[1].apparent,door.at)>.002f);
+                else CHECK(other.count==2);
+                ++around;
+                alternate+=i>=2;
+                routed=true;
+                break;
+            }
+        }
+        rooms+=routed;
+    }
+    std::cout<<world(open).name<<": "<<rooms<<"/"<<m.interiors.size()<<" spaces, "<<around
+             <<"/"<<m.thresholds.size()<<" indirect routes ("<<alternate<<" third doors), "
+             <<gates<<" sliding gates, "<<returns<<" wall returns\n";
+    CHECK(gates==WorldState::gates && alternate>0 && returns>int(m.interiors.size()));
+    CHECK(rooms==int(m.interiors.size()) && around==int(m.thresholds.size()));
+}
+void indexedWalls(int district) {
+    WorldState bits{0,uint8_t(district)};
+    std::mt19937 random(307);
+    auto sample=[&] {return float(int(random()%1025)-512);};
+    auto &m=trial::layout(district);
+    for(int i=0;i<1024;i++) {
+        auto &t=m.thresholds[i%m.thresholds.size()];
+        Vec a=i%4==0 ? Vec{sample(),sample()} : t.at-t.out*.7f;
+        Vec b{sample(),sample()};
+        if(i%4==1)b.z=a.z;
+        if(i%4==2)b.x=a.x;
+        if(i%4==3)b=a+front(sample())*float(i%86);
+        auto ray=acoustic::segment(a,b,bits);
+        int walls=0;
+        float lo,hi;
+        for(auto &block:m.blocks)if(ray.intersectWorld(block,bits,lo,hi))++walls;
+        if(ray.intersectWorld(bits.shutter(),bits,lo,hi))++walls;
+        CHECK(acoustic::structures(ray,bits)==walls);
+        CHECK(bool(acoustic::structures(ray,bits,true))==bool(walls));
+        reciprocal(a,b,bits);
+    }
+}
+void neighbouringRooms(int district) {
+    WorldState bits{0x3fff,uint8_t(district)};
+    auto &m=trial::layout(district);
+    auto via=[&](int room,Vec apparent) {
+        auto &r=m.interiors[room];
+        for(int i=0;i<r.doors;i++)if(dist(m.thresholds[r.first+i].at,apparent)<.002f)return true;
+        return false;
+    };
+    int pairs=0;
+    for(auto &a:m.thresholds)for(auto &b:m.thresholds) {
+        if(a.at.x>=b.at.x || dist(a.at,b.at)>45)continue;
+        auto ear=a.at-a.out*.86f,source=b.at-b.out*.86f;
+        auto left=acoustic::roomAt(ear,bits),right=acoustic::roomAt(source,bits);
+        if(left==right)continue;
+        auto paths=reciprocal(ear,source,bits);
+        if(paths.count<2)continue;
+        CHECK(via(left,paths.route[1].apparent));
+        CHECK(via(right,acoustics(source,0,ear,bits).route[1].apparent));
+        ++pairs;
+    }
+    CHECK(pairs>0);
+    std::cout<<pairs<<" neighbouring room paths with distinct apparent origins\n";
+}
+#else
 void reflections() {
     int arrivals=0;
     for (int area=0;area<districtCount;area++) {
@@ -194,9 +314,18 @@ void stress(Mixer &m) {
     m.mix(data,480);
     for (auto v:data) CHECK(v==0);
 }
+#endif
 }
 int main() try {
+#ifdef DC_FULL_DISTRICTS
+    for(int area=0;area<districtCount;area++) {
+        districtPortals(area);
+        indexedWalls(area);
+        neighbouringRooms(area);
+    }
+#else
     reflections();feedback();
     Mixer mixer;
     movingPortal(mixer);hits(mixer);stress(mixer);
+#endif
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

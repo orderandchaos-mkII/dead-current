@@ -145,6 +145,11 @@ struct Prediction {
         if(held<=s.frame)return s;
         return {drawing,uint8_t(held)};
     }
+    void predictMotion(Input in,WorldState bits) {
+        const bool landing=actor.jump>0;
+        movement(actor,player,in,bits);
+        player.footfall(actor,landing);
+    }
     void advance(Input in, WorldState bits) {
         if (!valid)
             return;
@@ -152,7 +157,7 @@ struct Prediction {
         pending.push_back({++serial, in});
         if (pending.size() > 32)
             pending.pop_front();
-        movement(actor, player, in, bits);
+        predictMotion(in,bits);
     }
     // One input sample per rendered frame at most. The fractional
     // remainder belongs to the next tick, including on 75/90/144 Hz screens.
@@ -178,7 +183,7 @@ struct Prediction {
         while (!pending.empty() && pending.front().number <= s.ack)
             pending.pop_front();
         for (auto &m : pending)
-            movement(actor, player, m.input, s.bits);
+            predictMotion(m.input,s.bits);
     }
 };
 struct Client {

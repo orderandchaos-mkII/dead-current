@@ -13,6 +13,9 @@ struct HumanPose {
     float eye, width, walk, run, swing, lift, breath, tucked, pitch;
     float struggle=0, kick=0,phone=-1;
     bool ready=false;
+    // Optional presentation target for a remote player's support hand.
+    bool handling=false;
+    V3 guide{};
     float lateral=0,advance=1,duck=0;
     float leftPain=0,rightPain=0,phase01=0,limpWalk=0;
     static float load(int level) {
@@ -199,13 +202,14 @@ struct HumanPose {
         }
         if (ready) elbow=neck+V3{side*(width+.055f),-.285f-.049f*run,side>0?.036f:.218f};
         V3 glove=hand+aim*(side>0?-.035f:.274f)+across*.037f;
-        if(phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow) {
+        if(handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow) {
             const float turn=melee.drive-.52f*melee.prepare;
             shoulder.z+=side*.079f*turn;
             if(grip!=Grip::Long) {
                 glove=side>0 ? hand : neck+V3{-.236f,-.045f+.082f*melee.prepare,
                                               .341f+.065f*melee.prepare-.142f*melee.drive};
             }
+            if(handling)glove=side>0 ? hand : guide;
             if(phone>=0) {
                 const V3 ear=head+V3{.212f,-.112f,.055f};
                 const V3 reach=shoulder+V3{-.058f,-.088f,.559f};

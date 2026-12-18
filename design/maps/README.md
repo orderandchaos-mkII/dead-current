@@ -4,6 +4,8 @@ Open [Street views](index.html) directly from disk. Choose **Kestrel** or **Silt
 
 [Field atlas](../../docs/atlas/index.html) is the published edition. [Camera review](field.html) uses the full local capture set in `captures/local/streets/edition`. Both show the same plan and aerial tiles, rendered directly from the game mesh. The planning board and print sheets reuse the plan. Neither viewer is available in a raid.
 
+The [telegraph line](../../docs/atlas/index.html#map?district=K&pin=K-031-front) and [CRT showroom](../../docs/atlas/index.html#map?district=K&pin=K-031-inside) share a location at K-031. The public roll includes a moving subject from each of 30 encounter sites per district. See the [release workflow](../../SITE.md#field-atlas) for camera selection and checks against the compiled maps.
+
 These are level design materials. The paintings establish landmarks, colour, sightlines and the feel of each place. Geometry takes its dimensions from the survey. The images are discrete views, with no generated angles between them.
 
 | District | Street | Interior | Room plans | Other work |
@@ -28,6 +30,10 @@ The origin is the northwest corner. X points east, Y points south, bearings cloc
 | Measured from the compiled layout and route graph | Kestrel | Silt Marsh |
 |---|---:|---:|
 | Building footprints, including outbuildings | 188 | 166 |
+| Playable floors | 196 | 172 |
+| Street buildings outside the 12 landmarks | 176 | 154 |
+| Ground-level doorways | 401 | 346 |
+| Native camera positions | 914 | 890 |
 | Roof area in square metres | 37,497 | 24,097 |
 | Fewest buildings in a 76 m strip | 13 | 9 |
 | Closest special fixture to any regular exit in metres | 214.9 | 214.0 |
@@ -37,7 +43,7 @@ The origin is the northwest corner. X points east, Y points south, bearings cloc
 | Last visible portion of an exit hold in the horizontal test, metres | 13.8 | 12.8 |
 
 * [Road graph](routes.js) measures the actual curves. Every one of 84 start and premium room pairs has an alternative way to a different regular exit that shares no route edge with the preferred way out. Having a route on paper cannot prove how a fight on that route will turn out.
-* [Parcels](structures.cjs) use separating axes for rotated footprints. The building count includes 224 secondary frontages with a reachable approach. Only the 24 camera buildings have detailed plans. Deliberately open ground survives on canal banks, settling ponds, orchards, fields and working yards. The same terrain budget is inappropriate on both banks.
+* [Parcels](structures.cjs) use separating axes for rotated footprints. All 354 buildings have at least two entrances. The planning board diagrams the 24 landmarks. The separate [interior survey](../../tools/interiors/README.md) photographs every floor, including the 330 street buildings. Deliberately open ground survives on canal banks, settling ponds, orchards, fields and working yards.
 * [Street clearance](access.cjs) uses a 0.5 m lattice, expanded walls and the real bearing of each door. It checks 70 ground openings to lanes and 24 approaches to A. A [separate search](walk.js) on 0.125 m cells tests a 0.35 m radius, 38 floor plates, 83 openings, 15 paired stairs and 62 search positions. A free cell must be within arm’s reach of the object on a counter or rack. In these drawings upper and lower stairs are paired links. Headroom, stair pitches, exact prop collisions and moving leaves need the native test.
 * [Sightline audit](eyes.cjs) tests the centre and four corners of the final 1.8 m hold, at 2 m intervals outdoors and 0.25 m intervals near each exit. In this horizontal sample no point sees both the final hold and a special fixture. Elevation, leaning, individual windows and a sniper on a roof can change that result.
 * [Traffic](study.cjs) assigns six human-like plans and four staggered rival plans to each of 1,200 trials per district. The comparison counts two people passing the same crossing within an 18 second window. No kills or player behaviour were measured. The mixture and arrival offsets are assumptions.

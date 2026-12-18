@@ -13,7 +13,8 @@ void placement(int district,int rounds) {
     for (int seed=0;seed<rounds;++seed) {
         Game g(seed);
         CHECK(g.selectDistrict(district));
-        array<int,4> count{},watch{},patrol{};
+        array<int,watchPosts> count{},watch{},patrol{},pending{};
+        int guards=0,scheduled=0;
         int beasts=0,kinds=0;
         for (int j=clients;j<firstVisitor;++j) {
             const auto &v=g.a[j];
@@ -23,24 +24,32 @@ void placement(int district,int rounds) {
             for (int i=firstScav;i<actors;i++) CHECK(dist(v.pos,g.a[i].pos)>24);
             for (int i=clients;i<j;++i) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
             if (v.faction==2) { ++beasts; kinds|=1<<hollow(v); continue; }
-            CHECK(v.faction==1 && v.hp>0 && bot.post>=0 && bot.post<4);
+            CHECK(v.faction==1 && bot.post>=0 && bot.post<watchPosts);
+            CHECK((v.hp>0)==(bot.dutyAt==0));
+            if (bot.dutyAt) {
+                CHECK(bot.dutyAt>=35*60 && bot.dutyAt<8*3600);
+                CHECK(++pending[bot.post]==1);
+                ++scheduled;
+            } else ++guards;
             CHECK(dist(v.pos,bot.station)<=18 && dist(v.pos,bot.home)<.01f);
-            ++count[bot.post];
+            if (!bot.dutyAt) ++count[bot.post];
             if (bot.sentry) ++watch[bot.post];
             else {
-                ++roving; ++patrol[bot.post];
+                ++roving; if (!bot.dutyAt) ++patrol[bot.post];
                 CHECK(dist(bot.home,bot.patrol)>2.4f && !blocked(bot.patrol,g.bits));
             }
         }
         CHECK(beasts==6 && kinds==15);
-        for (int i=0;i<4;++i) {
-            CHECK(watch[i]>=1);
+        CHECK(guards==firstShift && scheduled==secondShift);
+        for (int i=0;i<watchPosts;++i) {
+            if (i<4 || count[i]>1) CHECK(watch[i]>=1);
+            else CHECK(patrol[i]>0);
             CHECK(count[i]==1 || patrol[i]>0);
             if (i==g.conditions.surge) {
                 CHECK(count[i]>=3 && count[i]<=5);
                 big|=1<<count[i];
             } else {
-                CHECK(count[i]>=1 && count[i]<=3);
+                CHECK(count[i]>=1 && count[i]+pending[i]<=3);
                 small|=1<<count[i];
             }
         }
@@ -51,8 +60,8 @@ void placement(int district,int rounds) {
 struct Sample {
     int militia=0,atPost=0,groups=0,complete=0,scavs=0,beasts=0;
     int sent=0,enRoute=0,waves=0,relieved=0;
-    int none=0,thinnest=actors,escaped=0,posts=0,fewestPosts=4,thin=0;
-    array<int,4> occupied{};
+    int none=0,thinnest=actors,escaped=0,posts=0,fewestPosts=watchPosts,thin=0,arrived=0;
+    array<int,watchPosts> occupied{};
 };
 void pacing(int district,int runs,bool full) {
     constexpr int seconds[]={0,15,60,120,180,300,465};
@@ -66,7 +75,7 @@ void pacing(int district,int runs,bool full) {
         g.cast=cast;
         if (!relief) g.relief.checkAt=limit+1;
         // An out-of-play observer cannot change a patrol by being seen or heard.
-        g.a[0].pos={-125,125};
+        g.a[0].pos={-440,-450};
         for (int i=0;i<samples;i++) {
             while (g.time<seconds[i]*60 && g.live()) {
                 g.step();
@@ -76,11 +85,14 @@ void pacing(int district,int runs,bool full) {
             auto &sample=data[i];
             int present=0;
             sample.sent+=g.relief.sent;
+            sample.arrived+=g.relief.arrived;
+            if (i==0) CHECK(!g.relief.arrived);
+            if (seconds[i]>=465) CHECK(g.relief.arrived==secondShift);
             sample.waves+=g.relief.patrols;
             sample.relieved+=g.relief.sent>0;
             CHECK(g.relief.sent<=3 && g.relief.patrols<=2);
             for(auto &s:g.scavs)sample.escaped+=s.escaped;
-            array<int,4> groups{};
+            array<int,watchPosts> groups{};
             for (int j=clients;j<actors;++j) {
                 auto &b=g.bots[j];
                 auto &v=g.a[j];
@@ -94,7 +106,7 @@ void pacing(int district,int runs,bool full) {
                 if (dist(v.pos,b.station)<19) {++sample.atPost;++groups[b.post];}
             }
             int staffed=0;
-            for (int k=0;k<4;k++) {
+            for (int k=0;k<watchPosts;k++) {
                 staffed+=groups[k]>0;
                 sample.groups+=groups[k]>=2;
                 sample.posts+=groups[k]>0;
@@ -112,20 +124,20 @@ void pacing(int district,int runs,bool full) {
         std::cout<<districts[district].name<<" / "<<seconds[i]<<"s / "<<runs<<" seeds / "
                  <<float(s.militia)/runs<<" militia, "<<float(s.atPost)/runs<<" near post, "
                  <<float(s.groups)/runs<<" groups of 2+, "<<float(s.complete)*100/runs
-                 <<"% all four occupied, "<<float(s.beasts)/runs<<" horrors, "<<float(s.scavs)/runs<<" rivals"
+                 <<"% all posts occupied, "<<float(s.beasts)/runs<<" horrors, "<<float(s.scavs)/runs<<" rivals"
                  <<", "<<float(s.escaped)/runs<<" escaped"
                  <<", minimum "<<s.thinnest<<" guards, "<<s.none<<" empty maps, "<<float(s.posts)/runs
                  <<" occupied, minimum "<<s.fewestPosts<<" posts, "<<s.thin<<" with <2, by post";
         for(int n:s.occupied)std::cout<<" "<<n;
-        std::cout<<" / "<<s.waves<<" patrols, "<<s.sent<<" dispatched in "<<s.relieved
+        std::cout<<" / "<<float(s.arrived)/runs<<" second shift, "<<s.waves<<" patrols, "<<s.sent<<" dispatched in "<<s.relieved
                  <<" raids, "<<s.enRoute<<" en route"<<std::endl;
     }
     // Protect early encounters without requiring every individual outpost
     // to survive every raid. A raider can still win the fight on arrival.
-    if (data[1].atPost<7*runs || data[2].atPost<6*runs || data[4].groups<runs ||
-        data[2].posts<3*runs || data[4].none || (runs>=32 && data[4].posts<3*runs))
+    if (data[1].atPost<15*runs || data[2].atPost<12*runs || data[4].groups<2*runs ||
+        data[2].posts<8*runs || data[4].none || (runs>=32 && data[4].posts<7*runs))
         throw std::runtime_error("Patrol depletion");
-    if (full && runs>=32 && (data.back().posts<2*runs || data.back().thin*10>runs))
+    if (full && runs>=32 && (data.back().posts<6*runs || data.back().thin*10>runs))
         throw std::runtime_error("Late patrol depletion");
 }
 }

@@ -109,25 +109,35 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const bool large=s.pool==Pool::WeaponCrate, pod=s.pool==Pool::Pod;
         // Each family carries its own energy even if the frame is absent.
         // A compact case can never produce a long frame.
-        const Item frame=large ? (draw.percent(62) ? Lumen : Vesper) : pod ? Vesper : Kite;
+        const Item frame=large ? draw.choose({Lumen,Lumen,Vesper,Keel,Breaker,Breaker}) :
+                         pod ? draw.choose({Vesper,Shrike,Toll}) : draw.percent(53) ? Kite : Morrow;
         energy(ammoFor(frame));
-        const Item module=large ? draw.choose({Prism,Reservoir,Flux,Hush,Surge,Torch}) :
-                          pod ? draw.choose({Prism,Flux,Torch}) : Torch;
+        const Item extended=isSidearm(frame)?HeelMag:ammoFor(frame)==VesperRibbon?SpineMag:WellMag;
+        const Item module=isSidearm(frame) ? draw.choose({Torch,Laser,Pinpoint,Spur,Walnut,Hush,Gyro,QuickMag,extended}) :
+            isShotgun(frame) ? draw.choose({Choke,Choke,Stub,Post,Cradle,Pinpoint,Hush,Torch,Laser}) :
+            draw.choose({Prism,Reservoir,Flux,Hush,Surge,Torch,Strut,Rake,Lance,Drum,Flywheel,QuickMag,extended});
         if (large || pod || draw.percent(43)) bag[module]++;
         const int odds[]={14,22,30}, transit[]={25,32,41}, heavy[]={32,41,56};
         if (draw.percent(large ? heavy[risk] : pod ? transit[risk] : odds[risk])) {
             bag[frame]++;
-            if (large && draw.percent(25)) {
+            if (draw.percent(large ? 25 : 16)) {
                 Kit fitted{frame};
-                const Item installed=module==Prism ? Torch : Prism;
+                const Item installed=module==Torch ? Laser : Torch;
                 fitted.parts[items[installed].slot]=installed;
+                if (large && draw.percent(31)) {
+                    const Item bonus=isShotgun(frame) ? Choke : frame==Vesper ? Gyro : Horizon;
+                    fitted.parts[items[bonus].slot]=bonus;
+                }
                 box.packs.setKit(Pockets::storeKey(frame),fitted);
             }
         }
         bag[draw.choose({Bandage,FogCapsule,FlareBulb,TanglePad,Cell,Glowstick,EchoLure})]++;
         if (large && draw.percent(risk==2?41:25))
             bag[draw.choose({Weave,Shell,Visor,Webbing,NightGlass})]++;
-        if (draw.percent(14)) energy(rareAmmo(frame));
+        const auto tiers=ammoTypes(frame);
+        if (draw.percent(14)) energy(tiers[2]);
+        else if (draw.percent(large ? 9 : 4)) energy(tiers[3]);
+        else if (draw.percent(22)) energy(tiers[0]);
         return;
     }
     if (s.pool==Pool::Field) {
@@ -181,8 +191,10 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         break;
     case Pool::Locker:
         add({Shell,Webbing,Weave,Courier,Torch});
-        bonus(63,{KiteSpark,LumenShard,VesperRibbon,Flare});
+        bonus(63,{KiteSpark,LumenShard,VesperRibbon,Buck,Flare});
+        bonus(28,{Dross,Fray,Damp,SaltShot});
         bonus(17,{Visor,Survey,Liner});
+        bonus(27,{Laser,Spur,Walnut,Post,Rake,Cradle,Strut,Stub});
         break;
     case Pool::Reliquary:
         add({Cassette,Salts,Glowstick,Amber});
@@ -210,21 +222,27 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         if (bulk || draw.percent(48))
             bag[draw.choose({Water,Cell,Bandage,Patch,Flare,Glowstick,Ration})]++;
         if (draw.percent(vault?90:bulk?38:16))
-            bag[draw.choose({Prism,Oracle,Reservoir,Flux,Hush,Surge,Echo,Glass})]++;
-        if (vault) bag[draw.choose({NightGlass,Carapace,Visor,Hauler,Vesper})]++;
-        else if (bulk && draw.percent(32)) bag[draw.choose({Weave,Shell,Webbing,Courier,Survey,Lumen})]++;
+            bag[draw.choose({Prism,Oracle,Reservoir,Flux,Hush,Surge,Echo,Glass,Pinpoint,Horizon,
+                             Drum,Flywheel,Choke,Veil,Gyro,Cascade,Laser,Spur,Walnut,Rake,
+                             Post,Cradle,Strut,Lance,Stub,QuickMag,WellMag,SpineMag,HeelMag})]++;
+        if (vault) bag[draw.choose({NightGlass,Carapace,Visor,Hauler,Vesper,Keel,Breaker})]++;
+        else if (bulk && draw.percent(32)) bag[draw.choose({Weave,Shell,Webbing,Courier,Survey,Lumen,Shrike,Toll})]++;
         else if (!bulk && draw.percent(7)) bag[draw.choose({Liner,Webbing,Torch})]++;
     }
     if (risk==2 && draw.percent(36)) bag[draw.choose({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
+    if (vault) bonus(32,{Aurora,Razor,Needle,Furnace});
     if (risk && draw.percent(42)) bag[draw.choose({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
     if (bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service)
         bonus(bulk?23:12,{EchoLure,TanglePad,FogCapsule,FlareBulb});
     if (draw.below(1000)<(vault?260u:risk?80u:s.pool==Pool::Cash?64u:bulk?22u:soft?12u:6u))
         bag[draw.choose({Amber,Amber,Idol,Pearl})]++;
-    if (bag[Vesper]) energy(VesperRibbon);
-    else if (bag[Lumen]) energy(LumenShard);
-    else if ((bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service) &&
+    bool supplied=false;
+    for (Item frame:frames) if (bag[frame]) {
+        energy(ammoFor(frame));
+        supplied=true;
+    }
+    if (!supplied && (bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service) &&
              draw.percent(vault?80:bulk?52:soft?29:26))
-        energy(draw.choose({LumenShard,VesperRibbon,KiteSpark}));
+        energy(draw.choose({LumenShard,VesperRibbon,KiteSpark,Buck}));
 }
 } // namespace dc

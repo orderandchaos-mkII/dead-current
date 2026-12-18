@@ -69,7 +69,7 @@ bool sameOffer(App &app) {
     if (!saleable(app,v.chosen,k)) return false;
     const Kit kit=app.itemKit(v.chosen);
     const auto &was=v.quoteKit;
-    return kit.frame==was.frame && kit.charge==was.charge && kit.payload==was.payload && kit.parts==was.parts &&
+    return kit.frame==was.frame && kit.charge==was.charge && kit.payload==was.payload && kit.mode==was.mode && kit.parts==was.parts &&
         v.quoteWear==armourLoss(app,v.chosen) &&
         v.quote==app.game.traderOffer(v.buyer,k,v.quoteWear,v.panelUnits,kit);
 }
@@ -245,6 +245,7 @@ void drawPopup(App &app) {
         if (kit.frame!=None) {
             auto pulse=kit.pulse();
             stats=to_string(kit.charge)+" / "+to_string(kit.capacity())+"   "+uppercase(items[kit.ammo()].name);
+            if(hasCoil(kit.frame)) stats+="   /   "+string(coilNames[kit.mode]);
             second=to_string(int(pulse.range))+" M     /     "+decimal(pulse.arc)+" M DROP     /     "+to_string(kit.fitted())+" MODS";
         } else if (holdsItems(k)) {
             int occupied=0;

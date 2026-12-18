@@ -63,7 +63,7 @@ bool Game::speakCue(int id,Cue cue,int beat) {
     s.played[int(cue)]++;
     int repeat=cue==Cue::Terror?712 : cue==Cue::Idle?2160 : cue==Cue::Hurt?636 :
                cue==Cue::Answer?485 : cue==Cue::Signal?528 : 1197;
-    s.after[int(cue)]=uint16_t(time+repeat);
+    s.after[int(cue)]=time+repeat;
     return true;
 }
 bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed) {

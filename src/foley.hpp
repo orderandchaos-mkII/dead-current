@@ -16,13 +16,15 @@ Layers storm(int variation);
 Layers texture(Sound kind, int tone, int variation);
 
 constexpr int surfaces = int(Timber)+1, gaits = 5, forms = 4;
-constexpr int reports = gaits*surfaces, calls = reports+4, warnings = calls+forms,
+constexpr int reports = gaits*surfaces, calls = reports+frameCount+1, warnings = calls+forms,
               claws = warnings+forms, gear = claws+forms, latch = gear+1, fatigue = latch+1,
               stormCloud = fatigue+1, search = stormCloud+1, challenge = search+1,
               listen=challenge+forms, launch=listen+forms, landing=launch+forms,
               chorus=landing+1, tide=chorus+1, breach=tide+1, lash=breach+1, bite=lash+1,
               expel=bite+1, sob=expel+1, pain=sob+1, fracture=pain+1,
-              swipe=fracture+1, contact=swipe+3, programs=contact+int(ContactSound::Count);
+              swipe=fracture+1, contact=swipe+3, magDraw=contact+int(ContactSound::Count),
+              mechanisms=magDraw+frameCount, zip=mechanisms+23, selector=zip+1,
+              casing=selector+3, programs=casing+surfaces;
 struct Cue {
     string name;
     array<const char *,3> stems;

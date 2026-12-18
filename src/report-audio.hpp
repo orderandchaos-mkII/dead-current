@@ -1,0 +1,101 @@
+#pragma once
+#include "game.hpp"
+
+namespace dc {
+// A remote listener hears several irregular pressure returns instead of
+// the shooter's relays. These are short, independent renderings of each
+// frame. Both perspectives start together at the first arrival. The room
+// solver owns the travel delay. One shared set costs under 1.3 MiB.
+struct ReportLibrary {
+    static constexpr int rate=48000;
+    using Clip=vector<float>;
+    array<array<Clip,2>,frameCount+1> remote;
+    array<array<Clip,2>,4> coil;
+    ReportLibrary() {
+        constexpr float low[]{62,97,119,78,59,137,84,64,93};
+        constexpr float body[]{205,460,775,321,288,582,388,241,307};
+        static_assert(std::size(low)==frameCount+1 && std::size(body)==frameCount+1);
+        for(int f=0;f<=frameCount;++f)for(int n=0;n<2;++n) {
+            auto &v=remote[f][n];
+            v.resize(rate*31/100);
+            uint32_t seed=12345+937*f+31249*n;
+            auto noise=[&](){
+                seed=seed*1664525u+1013904223u;
+                return (seed>>8)/8388608.f-1;
+            };
+            float floor=0,shortWave=0,air=0,edge=0,peak=.001f;
+            const float pitch=1+.032f*noise();
+            const float length=clamp(88/low[f],.69f,1.34f);
+            // A low pressure front, a characteristic body and the much
+            // softer, scattered return. No specific room is baked in.
+            for(int i=0;i<int(v.size());++i) {
+                float t=float(i)/rate,u=t/length;
+                float r=noise();
+                floor+=.006f*(r-floor);
+                shortWave+=.056f*(r-shortWave);
+                air+=.22f*(r-air);
+                edge+=.69f*(r-edge);
+                const float pop=(edge-air)*1.25f*std::exp(-103*u);
+                const float hiss=(air-shortWave)*.55f*std::exp(-31*u);
+                const float boom=std::sin(2*pi*pitch*(low[f]*t+.22f*(1-std::exp(-96*t))));
+                const float ring=std::sin(2*pi*pitch*body[f]*t+3*shortWave);
+                float x=pop+hiss+(.36f*boom+.23f*ring)*std::exp(-48*u);
+                x+=(2.6f*shortWave-2.2f*floor)*std::exp(-21*u);
+                v[i]=x*std::min({1.f,t*1950,(v.size()-i)*.0009f});
+                peak=std::max(peak,std::abs(v[i]));
+            }
+            for(float &x:v)x*=.84f/peak;
+        }
+        constexpr int tones[]{0,1,4,5};
+        for(int j=0;j<4;++j)for(int n=0;n<2;++n) {
+            auto &v=coil[j][n];
+            int f=tones[j];
+            v.resize(rate*(n?158:112)/1000);
+            const float hz=body[f]*(n?1.21f:.66f);
+            // A soft falling field in Dusk. A split, beating overtone
+            // breaks through the pressure wave in Redline.
+            for(int i=0;i<int(v.size());++i) {
+                float t=float(i)/rate;
+                float a=2*pi*hz*(t+.0044f*(1-std::exp(-157*t)));
+                float field=std::sin(a)+.39f*std::sin(a*2.013f);
+                if(n)field+=.58f*std::sin(a*1.037f)+.43f*std::sin(a*3.12f);
+                v[i]=(n?.122f:.09f)*field*std::exp(-(n?23:31)*t)*
+                     std::min({1.f,t*143,(v.size()-i)*.0016f});
+            }
+        }
+    }
+    static const ReportLibrary &get() {
+        static const ReportLibrary library;
+        return library;
+    }
+};
+
+struct ShotColour {
+    const vector<float> *field=nullptr, *coil=nullptr;
+    float dry=1, outside=0, damper=0, filter=1, weight=0, stress=0, hot=0;
+    void set(const Event &e,float metres) {
+        const auto &library=ReportLibrary::get();
+        int tone=clamp(int(e.tone),0,frameCount);
+        field=&library.remote[tone][e.take&1];
+        const int mode=e.timbre&3;
+        if((mode==1 || mode==2) && (tone<2 || tone==4 || tone==5))
+            coil=&library.coil[tone>=4?tone-2:tone][mode-1];
+        // A suppressed report sheds the blast sooner but leaves a small
+        // local mechanism. Avoid moving the pump, bolt or terminal seat.
+        float s=clamp((metres-5.f)/57.f,0.f,1.f);
+        outside=s*s*(3-2*s);
+        dry=std::sqrt(1-.966f*outside);
+        outside=std::sqrt(outside);
+        filter=(e.timbre&4 ? .22f : mode==1?.36f:.98f)*(e.timbre&64?.64f:1);
+        weight=(e.timbre&16?.31f:e.timbre&8?-.19f:0)+(e.timbre&32?.22f:0);
+        stress=(mode==2?.17f:0)+(e.timbre&8?.13f:0)+(e.timbre&32?.09f:0);
+    }
+    float sample(float x,int i) {
+        damper+=filter*(x-damper);
+        hot+=.041f*(damper-hot);
+        float a=damper+weight*hot+stress*(damper-hot);
+        if(coil && i<int(coil->size()))a+=(*coil)[i];
+        return a*dry+(i<int(field->size())?outside*(*field)[i]:0);
+    }
+};
+} // namespace dc

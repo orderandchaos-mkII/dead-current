@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "raid-clock.hpp"
 #include "archive.hpp"
 #include <cstdio>
 #include <cctype>
@@ -71,7 +72,7 @@ void App::footer() {
     if(page==Briefing && !alive) {
         if(button(236,646,162,"GEAR + STASH",false,40)) show(Pack);
         if(button(408,646,134,"TRADERS",false,40)) visit(recommended());
-        if(button(r-243,642,243,"ENTER RAID    /    08:00",true,49)) deploy();
+        if(button(r-243,642,243,"ENTER RAID    /    "+RaidClock(0).text(),true,49)) deploy();
     } else {
         if(button(r-158,646,158,"SETTINGS",false,40)) show(Options);
         if(!alive) {
@@ -219,7 +220,7 @@ void App::briefing() {
     ui.rect(x,436,w,83,slate,.69f);
     tag(ui,x+14,450,game.night?orange:mint);
     ui.text(x+46,453,game.night?"BLACKOUT":"DUSK",14,white);
-    ui.text(r-15,453,"08:00",15,mint,1);
+    ui.text(r-15,453,RaidClock(0).text(),15,mint,1);
 #ifdef DC_DISTRICT_TRIAL
     if(button(x+12,477,w-24,"WALK DISTRICT    /    F5    +    NO HOSTILES",false,34)) walkTrial();
 #else

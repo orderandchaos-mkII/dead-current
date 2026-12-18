@@ -684,12 +684,13 @@
             float fade=1-rise((age-275)/25.f);
             float pulse=cycle(age/15.f);
             V3 surface=floor(loc,.018f);
-            // A physical outside edge from the first damage tick, then
-            // a smaller ripple breaking over it at each slick tick.
-            crest(loc,poolRadius,pearl,.41f*fade,.076f,0,pi,true);
+            // The rim swells just before a burn. The smaller ripple
+            // still breaks over the surface on every slick tick.
+            float burn=rise((cycle(float(age)/bilePulse)-.72f)/.28f);
+            crest(loc,poolRadius,pearl,(.41f+.29f*burn)*fade,.076f+.032f*burn,0,pi,true);
             if(near || age<23)
                 crest(loc,poolRadius*(.22f+.78f*pulse),acid,.36f*fade*(1-pulse),.109f,0,pi,true);
-            light(surface,.897f,pearl*(.131f*fade));
+            light(surface,.897f+.54f*burn,pearl*((.131f+.24f*burn)*fade));
             for(int i=0;i<(near?15:6);i++) {
                 float a=cycle(t*1.14f+hash(377+i));
                 Vec p=loc+flat(radial(i*2.4f))*(.35f+1.99f*hash(i*51));

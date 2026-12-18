@@ -3,14 +3,14 @@
 // and draw each doorway in the same local frame that made the game wall.
 Field.blocks=function(d,landmarks){
   const keys={
-    interior:['Interior','#ff937d'],foyer:['Front room','#97dfbe'],sealed:['Sealed','#d3baa0']
+    interior:['Interior','#ff937d'],foyer:['Street interior','#97dfbe'],sealed:['Sealed','#d3baa0']
   }
   const title={flats:'Apartments',store:'Shop',room:'Works',house:'House',shed:'Storehouse',farm:'Farm building',plant:'Plant',civic:'Civic building'}
   const near=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
   const plots=d.footprints.map(h=>{
     const r=h.angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
     const place=landmarks[h.pin]||d.sites.reduce((a,b)=>near(a,h)<near(b,h)?a:b)
-    const name=h.pin?place.name:title[h.kind]||'Building'
+    const name=h.pin?place.name:h.use||title[h.kind]||'Building'
     const doors=h.doors.map(([x,z,nx,nz,width,gate])=>({
       x:(x-h.x)*c+(z-h.z)*s,z:-(x-h.x)*s+(z-h.z)*c,
       angle:Math.atan2(nz,nx)-r,width,gate
@@ -19,7 +19,7 @@ Field.blocks=function(d,landmarks){
       type:keys[h.access][0],colour:keys[h.access][1]}
   })
   const homes=Object.fromEntries(plots.filter(h=>h.pin).map(h=>[h.pin,h]))
-  const labels=Object.entries(keys).map(([kind,[k,c]])=>
+  const labels=Object.entries(keys).filter(([kind])=>plots.some(h=>h.access===kind)).map(([kind,[k,c]])=>
     `<span style="--wash:${c}">${k} <b>${plots.filter(h=>h.access===kind).length}</b></span>`).join('')
   const key=`<div class="roof-key">${labels}</div>`
   function at(x,z,allowed){

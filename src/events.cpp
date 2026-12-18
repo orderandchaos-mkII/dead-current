@@ -24,18 +24,29 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
         if (kind==Sound::Scrape) event.tone=hollow(actor);
         if (kind==Sound::Step)
             event.tone=landing?4 : actor.pose==2?3 : (actor.pose==1 || actor.creeping())?1 : actor.speed>4?2 : 0;
+        if (kind==Sound::Pulse || kind==Sound::Mag)
+            event.bearing=uint8_t(std::lround(std::remainder(actor.yaw,2*pi)*(128/pi)));
+        if (kind==Sound::Mag) event.timbre=actor.pose;
         if (kind==Sound::Pulse) {
             const Loadout *gear=id<clients ? &p[id].gear : id>=firstScav ? &scavs[id-firstScav].gear : nullptr;
             auto frame=gear ? gear->wear(gear->active) : None;
-            event.tone=actor.faction==1 ? 3 : isFrame(frame) ? int(frame)-int(Lumen) : id>=firstScav ? 2 : 0;
+            if (gear && isFrame(frame)) {
+                const auto &kit=gear->arms[gear->active];
+                Item load=kit.ammo();
+                event.timbre=uint8_t(kit.mode | (kit.has(Hush)||kit.has(Veil) ? 4:0) |
+                    (kit.has(Stub) ? 8:kit.has(Lance) ? 16:0) |
+                    (load>=Aurora && load<=Furnace ? 32 : load>=Dross && load<=SaltShot ? 64:0));
+            }
+            int index=frameIndex(frame);
+            event.tone=actor.faction==1 ? 3 : index>=0 ? index+(index>=3) : id>=firstScav ? 2 : 0;
         }
         if (actor.faction==2 && (kind==Sound::Scrape || kind==Sound::DoorBatter || tell || presence))
             warnPatrol(id,pos,kind,volume);
     }
     if (kind==Sound::PlateHit || kind==Sound::PlateBreak)
         event.take=uint8_t((time+id+round+1)%3);
-    if (kind==Sound::Thunder) event.take=uint8_t((time/1620+round)%4);
-    if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath)
+    if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath ||
+        kind==Sound::Mag || kind==Sound::Handling || kind==Sound::Zip || kind==Sound::Selector)
         event.take=uint8_t((time/7+id+1)%4);
     events.push_back(event);
 }

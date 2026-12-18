@@ -41,7 +41,7 @@ struct App {
     vector<float> timings;
     explicit App(unsigned seed,const string &assets={}) : game(seed),audio(assets) {game.cast=audio.mixer.cast;}
     InventoryInput inv{};
-    array<uint16_t,Kite-Shell+1> listingCopy{};
+    array<uint16_t,Count-Shell> listingCopy{};
     array<uint16_t,Count> listingStack{};
     int marketScroll=0;
     vector<OpenBag> bagTrail;

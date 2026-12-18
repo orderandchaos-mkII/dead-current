@@ -17,25 +17,80 @@ enum Item : uint8_t {
     LumenShard, VesperRibbon, KiteSpark, LumenCinder, VesperLace, KiteWisp,
     SplitJaw, GallBladder, HaloEye, SumpMucus, NerveWhorl,
     RelaySlip, SpindleSlip, ColdSlip, RailSlip, ChapelSlip, DrainSlip, DredgeSlip, FerrySlip,
-    RedReel, DiverBell, Count, None = 255
+    RedReel, DiverBell, Keel, Shrike, Morrow, Breaker, Toll, Buck, Slug,
+    Pinpoint, Horizon, Drum, Flywheel, Choke, Veil, Gyro, Cascade, Laser, Spur, Walnut,
+    Rake, Post, Cradle, Strut, Lance, Stub,
+    Dross, Fray, Damp, SaltShot, Aurora, Razor, Needle, Furnace, QuickMag, WellMag, SpineMag, HeelMag, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 // Raid-only relics have no loose-prop or safehouse index. Keep both
 // persistent tables independent of future additions to the encounter deck.
-constexpr int permanentItems=RedReel;
+constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell; }
+constexpr int permanentItems=Count-2;
+constexpr Item permanentItem(int n) { return Item(n<RedReel ? n : n+2); }
 constexpr int surfaceItems=RelaySlip; // Paper travels inside a container. It has no loose mesh.
 constexpr bool scrap(int k) {return k>=RelaySlip && k<=FerrySlip;}
 constexpr int clients = 6;
 constexpr int pocketCount = 4, rigCount = 6, readyCount = pocketCount + rigCount;
 constexpr int maxCargo = 24, cellCount = readyCount + maxCargo, keyCount = 7;
-constexpr int partCount = 5, headMount = 3 * partCount, chestMount = headMount + 1;
+constexpr int partCount = 10, headMount = 3 * partCount, chestMount = headMount + 1;
+inline constexpr const char *socketNames[partCount]{
+    "SIGHT","CORE","WAVE","CHIP","RAIL","GRIP","FRONT","STOCK","BARREL","MAG"
+};
 constexpr float maxLoad = 36.f;
 constexpr int mount(int weapon, int part) { return weapon * partCount + part; }
 constexpr bool isItem(int k) { return k >= 0 && k < Count; }
-constexpr bool isAmmo(int k) { return k>=LumenShard && k<=KiteWisp; }
-constexpr Item ammoFor(int frame) { return frame>=Lumen && frame<=Kite ? Item(LumenShard+frame-Lumen) : None; }
-constexpr Item rareAmmo(int frame) { return frame>=Lumen && frame<=Kite ? Item(LumenCinder+frame-Lumen) : None; }
-constexpr bool compatibleCharge(int frame,int k) { return isAmmo(k) && (k==ammoFor(frame) || k==rareAmmo(frame)); }
+// The inventory, rig and sound bank share this dense order. The catalogue
+// keeps its original, non-contiguous IDs across the two weapon sets.
+constexpr int frameCount=8;
+inline constexpr std::array<Item,frameCount> frames{Lumen,Vesper,Kite,Keel,Shrike,Morrow,Breaker,Toll};
+constexpr int frameIndex(int k) {
+    return k>=Lumen && k<=Kite ? k-Lumen : k>=Keel && k<=Toll ? k-Keel+3 : -1;
+}
+constexpr bool isFrame(int k) { return frameIndex(k)>=0; }
+constexpr bool isSidearm(int k) { return k==Kite || k==Morrow; }
+constexpr bool isShotgun(int k) { return k==Breaker || k==Toll; }
+constexpr bool hasCoil(int k) {return k==Lumen || k==Vesper || k==Keel || k==Shrike;}
+inline constexpr const char *coilNames[]{"SERVICE","DUSK","REDLINE"};
+constexpr bool isMagazine(int k) { return k>=QuickMag && k<=HeelMag; }
+constexpr bool isAmmo(int k) { return (k>=LumenShard && k<=KiteWisp) || k==Buck || k==Slug ||
+                                          (k>=Dross && k<=Furnace); }
+struct FrameProfile {
+    Item standard=None, alternate=None;
+    int capacity=0;
+    float cooldown=0, reload=0;
+};
+inline constexpr FrameProfile frameProfiles[frameCount]{
+    {LumenShard,   LumenCinder,12,.29f, 1.35f},
+    {VesperRibbon, VesperLace, 18,.17f, 1.35f},
+    {KiteSpark,    KiteWisp,    8,.34f, 1.35f},
+    {LumenShard,   LumenCinder, 6,.73f, 1.88f},
+    {VesperRibbon, VesperLace, 24,.118f,1.21f},
+    {KiteSpark,    KiteWisp,    7,.47f, 1.49f},
+    {Buck,         Slug,        5,.84f, 2.26f},
+    {Buck,         Slug,        2,.36f, 1.11f}
+};
+constexpr FrameProfile frameProfile(int k) {
+    return isFrame(k) ? frameProfiles[frameIndex(k)] : FrameProfile{};
+}
+constexpr Item ammoFor(int frame) { return frameProfile(frame).standard; }
+constexpr Item rareAmmo(int frame) { return frameProfile(frame).alternate; }
+// The order is also the direction of Shift+R. Never silently mix payloads.
+constexpr std::array<Item,4> ammoTypes(int frame) {
+    switch(ammoFor(frame)) {
+        case LumenShard: return {Dross,LumenShard,LumenCinder,Aurora};
+        case VesperRibbon: return {Fray,VesperRibbon,VesperLace,Razor};
+        case KiteSpark: return {Damp,KiteSpark,KiteWisp,Needle};
+        case Buck: return {SaltShot,Buck,Slug,Furnace};
+        default: return {None,None,None,None};
+    }
+}
+constexpr bool compatibleCharge(int frame,int k) {
+    if(!isAmmo(k))return false;
+    for(auto option:ammoTypes(frame))if(k==option)return true;
+    return false;
+}
+constexpr bool scatterLoad(int k) {return k==SaltShot || k==Buck;}
 constexpr bool specimen(int k) { return k>=SplitJaw && k<=NerveWhorl; }
 // Limits apply to one physical stack in any grid, including pockets and loot.
 // Equipment, sealed cells and task parcels are handled individually.
@@ -52,6 +107,16 @@ constexpr int maxStack(int k) {
     case LumenCinder: return 18;
     case VesperLace: return 36;
     case KiteWisp: return 24;
+    case Buck: return 16;
+    case Slug: return 10;
+    case Dross: return 32;
+    case Fray: return 54;
+    case Damp: return 40;
+    case SaltShot: return 20;
+    case Aurora: return 12;
+    case Razor: return 24;
+    case Needle: return 14;
+    case Furnace: return 6;
     case HaloEye: case SumpMucus: return 3;
     case NerveWhorl: return 2;
     default: return 1;
@@ -60,16 +125,38 @@ constexpr int maxStack(int k) {
 constexpr bool isStackable(int k) { return maxStack(k)>1; }
 constexpr int stockLot(int k) {
     return k==LumenShard ? 12 : k==VesperRibbon ? 18 : k==KiteSpark ? 8 :
-           k==LumenCinder ? 6 : k==VesperLace ? 9 : k==KiteWisp ? 8 : 1;
+           k==LumenCinder ? 6 : k==VesperLace ? 9 : k==KiteWisp ? 8 :
+           k==Buck ? 8 : k==Slug ? 5 : k==Dross ? 16 : k==Fray ? 24 :
+           k==Damp ? 12 : k==SaltShot ? 10 : k==Aurora ? 3 : k==Razor ? 6 :
+           k==Needle ? 4 : k==Furnace ? 2 : 1;
 }
 constexpr bool usable(int k) { return (k >= Water && k <= Cell) || (k >= Bandage && k <= Glowstick) || (k >= Antiserum && k <= TanglePad); }
 constexpr bool medical(int k) { return k == Patch || k == Antiserum || (k >= Bandage && k <= Salts); }
-constexpr bool isFrame(int k) { return k >= Lumen && k <= Kite; }
 constexpr bool isArmour(int k) { return k >= Shell && k <= Carapace; }
 constexpr bool isPack(int k) { return k >= Satchel && k <= Hauler; }
 constexpr bool holdsItems(int k) { return isPack(k) || k == Webbing; }
-constexpr bool isModule(int k) { return (k >= Prism && k <= Glass) || (k >= Torch && k <= Liner); }
-constexpr bool isGear(int k) { return k >= Satchel && k <= Kite; }
+constexpr bool isModule(int k) {
+    return (k>=Prism && k<=Glass) || (k>=Torch && k<=Liner) || (k>=Pinpoint && k<=Stub) || isMagazine(k);
+}
+constexpr bool isGear(int k) { return (k >= Satchel && k <= Carapace) || isFrame(k); }
+constexpr bool frameAccepts(int frame,int part) {
+    if (!isFrame(frame)) return false;
+    switch (part) {
+    case Torch: case Hush: case Surge: case Pinpoint: case Veil: case Gyro:
+    case Cascade: case Laser: case Spur: case Walnut: return true;
+    case Prism: case Glass: case Rake: case Post: case Cradle: case Strut:
+    case Lance: case Stub: return !isSidearm(frame);
+    case Oracle: case Horizon: return frame==Lumen || frame==Keel;
+    case Choke: return isShotgun(frame);
+    case QuickMag: return !isShotgun(frame);
+    case WellMag: return frame==Lumen || frame==Keel;
+    case SpineMag: return frame==Vesper || frame==Shrike;
+    case HeelMag: return isSidearm(frame);
+    case Reservoir: case Flux: case Echo: case Drum: case Flywheel:
+        return !isSidearm(frame) && !isShotgun(frame);
+    default: return false;
+    }
+}
 // The rig is a single six-wide strip. Flat salvage and modules can be
 // packed manually. Only supplies and energy go there on quick transfer.
 constexpr bool fitsRig(int k) { return isItem(k) && !isGear(k); }
@@ -81,10 +168,13 @@ constexpr int stockist(int k) {
     case Stim: case Salts: case Flare: case Glowstick: case Antiserum: case FlareBulb:
         return 0;
     case Courier: case Survey: case Webbing: case Shell: case Visor: case Weave:
-    case Lumen: case Vesper: case FogCapsule: case TanglePad:
+    case Lumen: case Vesper: case Shrike: case Morrow: case Toll: case FogCapsule: case TanglePad:
+    case Spur: case Rake: case Strut: case Stub: case QuickMag: case HeelMag:
         return 1;
     case Prism: case Reservoir: case Flux: case Hush: case Surge: case Echo: case Glass:
-    case Torch: case Liner: case EchoLure: case LumenShard: case VesperRibbon: case KiteSpark:
+    case Torch: case Liner: case EchoLure: case LumenShard: case VesperRibbon: case KiteSpark: case Buck:
+    case Dross: case Fray: case Damp: case SaltShot:
+    case Pinpoint: case Laser: case Choke: case WellMag:
         return 2;
     default: return -1;
     }
@@ -97,7 +187,7 @@ constexpr int guard(Item k) {
     return k == Shell ? 37 : k == Visor ? 59 : k == Weave ? 18 : k == Carapace ? 28 : k == Liner ? 6 : 0;
 }
 constexpr int fits(int k) {
-    return k == Kite ? Holster : k == Lumen || k == Vesper ? Sling : isPack(k) ? Backpack :
+    return isSidearm(k) ? Holster : isFrame(k) ? Sling : isPack(k) ? Backpack :
            k == Webbing ? Rig : k == Shell || k == Visor ? Head : k == Weave || k == Carapace ? Body : -1;
 }
 struct Definition {
@@ -121,7 +211,7 @@ inline constexpr Definition items[] = {
     {"Sample", 3, 220, -1, "Milk teeth / extract to deliver"},
     {"Black box", 5, 300, -1, "Night shift / extract to deliver"},
     {"Prism", .6f, 75, 0, "1.5-4x optic"},
-    {"Oracle", .8f, 160, 0, "2-6x / Lumen only"},
+    {"Oracle", .8f, 160, 0, "2-6x / Lumen and Keel"},
     {"Reservoir", 2, 90, 1, "+8 energy / slow refresh"},
     {"Flux", 1, 120, 1, "Faster / excludes Hush"},
     {"Hush", 1, 85, 2, "Quiet / -5 power"},
@@ -157,12 +247,12 @@ inline constexpr Definition items[] = {
     {"Echo lure", .24f, 29, -1, "Repeats a stolen voice"},
     {"Flare bulb", .22f, 53, -1, "Briefly dazzles nearby pursuers"},
     {"Tangle pad", .56f, 61, -1, "Holds the first pursuer to cross it"},
-    {"Lumen shard", .024f, 3, -1, "Lumen / 24 per stack"},
-    {"Vesper ribbon", .018f, 2, -1, "Vesper / 54 per stack"},
-    {"Kite spark", .014f, 1, -1, "Kite / 32 per stack"},
-    {"Lumen cinder", .036f, 7, -1, "Lumen / heavy pulse, steeper arc"},
-    {"Vesper lace", .016f, 5, -1, "Vesper / lower power, flatter arc"},
-    {"Kite wisp", .011f, 4, -1, "Kite / long reach, lighter hit"},
+    {"Lumen shard", .024f, 3, -1, "Lumen and Keel / 24 per stack"},
+    {"Vesper ribbon", .018f, 2, -1, "Vesper and Shrike / 54 per stack"},
+    {"Kite spark", .014f, 1, -1, "Kite and Morrow / 32 per stack"},
+    {"Lumen cinder", .036f, 7, -1, "Lumen and Keel / heavy pulse, steeper arc"},
+    {"Vesper lace", .016f, 5, -1, "Vesper and Shrike / flatter arc"},
+    {"Kite wisp", .011f, 4, -1, "Kite and Morrow / long reach, lighter hit"},
     {"Split jaw", .64f, 143, -1, "Rasp / still snaps in a sealed jar"},
     {"Venin gall", .37f, 182, -1, "Venin / blue sac with a second pulse"},
     {"Halo eye", .17f, 167, -1, "Halo / follows a light in another room"},
@@ -177,9 +267,51 @@ inline constexpr Definition items[] = {
     {"Pay envelope", .01f, 0, -1, "Right-click to unfold"},
     {"Ferry ticket", .01f, 0, -1, "Right-click to unfold"},
     {"Red reel", .2f, 0, -1, "CURSED"},
-    {"Diver's bell", .4f, 0, -1, "CURSED"}
+    {"Diver's bell", .4f, 0, -1, "CURSED"},
+    {"Keel", 6.3f, 286, -1, "Precision rifle / shards or cinders"},
+    {"Shrike", 3.2f, 188, -1, "Compact SMG / ribbons or lace"},
+    {"Morrow", 1.7f, 115, -1, "Semi-auto longslide / sparks or wisps"},
+    {"Breaker", 5.6f, 243, -1, "Pump shotgun / buck or slugs"},
+    {"Toll", 3.4f, 169, -1, "Twin shotgun / one barrel per press"},
+    {"Buck", .053f, 5, -1, "Breaker and Toll / eight shards"},
+    {"Slug", .069f, 11, -1, "Breaker and Toll / single heavy shot"},
+    {"Pinpoint", .24f, 72, 0, "1.25-2x reflex sight"},
+    {"Horizon", 1.13f, 238, 0, "4-8x / Lumen and Keel"},
+    {"Drum", 2.7f, 183, 1, "+14 capacity / slow reload"},
+    {"Flywheel", .56f, 133, 1, "30% faster reload / -2 capacity"},
+    {"Choke", .37f, 88, 2, "Tight spread / shotguns"},
+    {"Veil", .74f, 176, 2, "Extra quiet / -8 power"},
+    {"Gyro", .23f, 105, 3, "40% less drop"},
+    {"Cascade", .27f, 148, 3, "30% faster fire / -18% power"},
+    {"Laser", .18f, 81, 4, "Visible aiming beam"},
+    {"Spur", .28f, 59, 5, "Quick grip / 22% faster reload"},
+    {"Walnut", .41f, 69, 5, "Heavy grip / -12% recoil"},
+    {"Rake", .33f, 81, 6, "Angled grip / faster follow-up"},
+    {"Post", .45f, 96, 6, "Vertical grip / -18% recoil"},
+    {"Cradle", .94f, 124, 7, "Padded stock / -24% recoil"},
+    {"Strut", .53f, 87, 7, "Wire stock / quicker reload"},
+    {"Lance", 1.22f, 138, 8, "Long barrel / +26% range"},
+    {"Stub", .61f, 93, 8, "Short barrel / faster, less reach"},
+    {"Dross", .026f, 1, -1, "Reclaimed shards / early drop"},
+    {"Fray", .015f, 1, -1, "Spliced ribbon / weak pulse"},
+    {"Damp", .013f, 1, -1, "Waterlogged sparks / low yield"},
+    {"Salt shot", .034f, 1, -1, "Eight weathered shards / wide pattern"},
+    {"Aurora", .041f, 21, -1, "Storm shards / violent recoil"},
+    {"Razor", .022f, 14, -1, "Braided ribbon / cuts through plates"},
+    {"Needle", .019f, 12, -1, "Piercing spark / flat flight"},
+    {"Furnace", .061f, 29, -1, "Single hot slug / brutal kick"},
+    {"Pull tab", .18f, 54, 9, "Quick magazine / -2 rounds, 22% faster reload"},
+    {"Deep well", .55f, 122, 9, "Shard magazine / +6 rounds, slower reload"},
+    {"Spine", .48f, 139, 9, "Ribbon magazine / +10 rounds, slower reload"},
+    {"Heel", .23f, 71, 9, "Spark magazine / +4 rounds, slower reload"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
+constexpr bool frameSlot(int frame,int slot) {
+    if (slot<0 || slot>=partCount) return false;
+    for (int part=0;part<Count;++part)
+        if (items[part].slot==slot && frameAccepts(frame,part)) return true;
+    return false;
+}
 struct Size {
     int w, h;
     int area() const { return w * h; }
@@ -187,15 +319,18 @@ struct Size {
 constexpr Size footprint(Item k, bool rotate = false) {
     Size s{1, 1};
     switch (k) {
-    case Trauma: case Cable: case Coil: case Reservoir: case Oracle: case Kite: case Satchel:
+    case Trauma: case Cable: case Coil: case Reservoir: case Oracle: case Kite: case Morrow: case Satchel:
+    case Drum: case Horizon: case Cradle: case Strut: case Stub: case SpineMag: case WellMag:
         s = {2, 1}; break;
+    case Lance: s = {3, 1}; break;
     case Sample: case Liner: case Idol: case SplitJaw: s = {1, 2}; break;
     case Shell: case Visor: case Motor: case Courier: case Webbing: case NightGlass:
         s = {2, 2}; break;
     case Survey: case Weave: case Carapace: s = {2, 3}; break;
-    case BlackBox: s = {3, 2}; break;
+    case BlackBox: case Shrike: case Toll: s = {3, 2}; break;
     case Hauler: s = {3, 3}; break;
-    case Lumen: case Vesper: s = {4, 2}; break;
+    case Lumen: case Vesper: case Breaker: s = {4, 2}; break;
+    case Keel: s = {5, 2}; break;
     default: break;
     }
     return rotate ? Size{s.h, s.w} : s;
@@ -249,11 +384,19 @@ struct PulseProfile {
 };
 struct Kit {
     Item frame = None;
-    std::array<Item, partCount> parts{None, None, None, None, None};
+    // Short loadout literals and old authored fixtures leave the remaining
+    // sockets vacant. Value-initialising an Item alone would produce Water.
+    struct Sockets : std::array<Item,partCount> {
+        constexpr Sockets(Item sight=None,Item core=None,Item wave=None,Item chip=None,Item rail=None,
+                          Item grip=None,Item front=None,Item stock=None,Item barrel=None,Item magazine=None)
+            : std::array<Item,partCount>{sight,core,wave,chip,rail,grip,front,stock,barrel,magazine} {}
+    } parts{};
     uint8_t charge = 0;
     // None denotes the standard load. An empty frame remembers the last
     // payload so the next reload prefers matching reserve stacks.
     Item payload=None;
+    // The selector belongs to this frame, including while stowed or traded.
+    uint8_t mode=0;
     Item ammo() const {return payload==None ? ammoFor(frame) : payload;}
     Item alternate() const {return payload==None ? rareAmmo(frame) : ammoFor(frame);}
     bool accepts(Item k) const {
@@ -262,15 +405,41 @@ struct Kit {
     void choose(Item k) {payload=k==ammoFor(frame) ? None : k;}
     bool has(Item k) const { return std::find(parts.begin(), parts.end(), k) != parts.end(); }
     int capacity() const {
-        return frame == None ? 0 : (frame == Kite ? 8 : frame == Vesper ? 18 : 12) + (has(Reservoir) ? 8 : 0);
+        return isFrame(frame) ? frameProfile(frame).capacity +
+            (has(Drum) ? 14 : has(Reservoir) ? 8 : has(Flywheel) ? -2 : 0) +
+            (has(QuickMag) ? -2 : has(WellMag) ? 6 : has(SpineMag) ? 10 : has(HeelMag) ? 4 : 0) : 0;
     }
+    float cycleEnd() const {return frame==Breaker ? .485f : frame==Keel ? .43f : 0.f;}
     float cooldown() const {
-        return (frame == Kite ? .34f : frame == Vesper ? .17f : .29f) *
-               (has(Flux) ? .75f : 1) * (has(Surge) ? 1.25f : 1);
+        return std::max(cycleEnd(),frameProfile(frame).cooldown * (mode==1 ? .87f : mode==2 ? 1.35f : 1) *
+               (has(Flux) ? .75f : 1) * (has(Surge) ? 1.25f : 1) *
+               (has(Cascade) ? 1.f/1.3f : 1) * (has(Rake) ? .91f : 1) *
+               (has(Stub) ? .88f : has(Lance) ? 1.08f : 1));
+    }
+    bool semiAuto() const {return frame==Morrow || frame==Toll;}
+    float reloadSeconds(int rounds=-1) const {
+        const float base=frame==Breaker ?
+            .56f+.34f*std::clamp(rounds<0 ? capacity()-charge : rounds,0,capacity()) :
+            frameProfile(frame).reload;
+        const float draw=has(WellMag) ? .24f : has(SpineMag) ? .29f : has(HeelMag) ? .16f : 0;
+        return (base+draw+(has(Reservoir) ? .65f : has(Drum) ? .94f : 0)) * (has(QuickMag) ? .78f : 1) *
+               (has(Flywheel) ? .7f : 1) * (has(Spur) ? .78f : 1) * (has(Strut) ? .89f : 1);
+    }
+    bool laser() const {return has(Laser);}
+    float reportGain() const {return (has(Veil) ? .22f : has(Hush) ? .38f : 1)*(mode==1 ? .58f : mode==2 ? 1.21f : 1);}
+    float recoilScale() const {
+        return (mode==1 ? .61f : mode==2 ? 1.58f : 1)*(has(Walnut) ? .88f : 1)*(has(Post) ? .82f : 1)*(has(Cradle) ? .76f : 1)*
+               (has(Surge) ? 1.17f : 1)*(has(Stub) ? 1.09f : 1);
     }
     PulseProfile pulse() const;
     float power() const {return pulse().power;}
-    float zoom() const { return (has(Oracle) ? 6 : has(Prism) ? 4 : 0) + (has(Glass) ? 2 : 0); }
+    float kickDegrees() const;
+    float scatterRadius(float range) const;
+    float minZoom() const {return has(Horizon) ? 4.f : has(Oracle) ? 2.f : has(Pinpoint) ? 1.25f : 1.5f;}
+    float zoom() const {
+        return (has(Horizon) ? 8 : has(Oracle) ? 6 : has(Prism) ? 4 : has(Pinpoint) ? 2 : 0) +
+               (has(Glass) ? 2 : 0);
+    }
     bool valid() const;
     int fitted() const { return partCount - int(std::count(parts.begin(),parts.end(),None)); }
     float extraWeight() const;
@@ -363,6 +532,14 @@ struct Loadout {
     int count(int k) const;
     int addStack(Item kind,int quantity,int index=-1);
     Item reserveType(int slot) const;
+    Item nextCharge(int slot) const;
+    int reloadAmount(bool change=false) const {
+        if (active>=arms.size() || !isFrame(arms[active].frame)) return 0;
+        const auto &kit=arms[active];
+        const Item fuel=change ? nextCharge(active) : reserveType(active);
+        const int space=kit.capacity()-(change ? 0 : kit.charge);
+        return fuel==None ? 0 : std::min(space,count(fuel));
+    }
     bool changeCharge(int slot);
     int fill(int slot);
     bool hasAmmo(int slot) const;
@@ -498,16 +675,23 @@ constexpr PurchaseRates purchaseRates(int k) {
     case Motor: return {9,64,22};
     case Courier: case Survey: case Hauler: case Webbing: return {38,64,17};
     case Shell: case Visor: case Weave: case Carapace: case Liner: return {17,59,31};
-    case Lumen: case Vesper: return {11,64,42};
+    case Lumen: case Vesper: case Keel: case Shrike: case Morrow: case Breaker: case Toll: return {11,64,42};
     case TanglePad: case FogCapsule: return {26,54,21};
     case Flare: case Glowstick: case FlareBulb: return {43,22,53};
     case Recording: case BlackBox: case Cassette: return {29,8,64};
     case Coil: case Circuit: case Cell: return {11,34,64};
     case Torch: case NightGlass: case EchoLure: return {22,35,61};
     case Prism: case Oracle: case Reservoir: case Flux:
-    case Hush: case Surge: case Echo: case Glass: return {8,41,64};
-    case LumenShard: case VesperRibbon: case KiteSpark: return {12,36,64};
-    case LumenCinder: case VesperLace: case KiteWisp: return {9,48,57};
+    case Hush: case Surge: case Echo: case Glass:
+    case Pinpoint: case Horizon: case Drum: case Flywheel: case Choke: case Veil:
+    case Gyro: case Cascade: case Laser: return {8,41,64};
+    case QuickMag: case WellMag: case SpineMag: case HeelMag:
+    case Spur: case Walnut: case Rake: case Post: case Cradle: case Strut: case Lance: case Stub:
+        return {8,64,41};
+    case Dross: case Fray: case Damp: case SaltShot: return {7,42,55};
+    case Aurora: case Razor: case Needle: case Furnace: return {11,38,64};
+    case LumenShard: case VesperRibbon: case KiteSpark: case Buck: return {12,36,64};
+    case LumenCinder: case VesperLace: case KiteWisp: case Slug: return {9,48,57};
     default: return {0,0,0};
     }
 }

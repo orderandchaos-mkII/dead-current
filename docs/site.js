@@ -458,16 +458,24 @@
 
   // Compose the same tight atlas rectangles in the same order as IconAtlas::stack.
   const {items,fits,sprites}=data;
-  const sprite=key=>picture('items/'+key.toLowerCase().replaceAll('.','--'));
+  const sprite=(key,lazy=true)=>{
+    const img=node('img');
+    if(lazy)img.loading='lazy';
+    img.alt='';
+    img.src='media/items/'+key.toLowerCase().replaceAll('.','--')+'.webp';
+    return img;
+  };
   const frames=Array.from(new Set(fits.map(row=>row[0])));
-  const slots=['Optic','Core','Wave','Chip','Light','Charge'];
+  const slots=['Optic','Core','Wave','Chip','Rail','Grip','Front','Stock','Barrel','Mag','Ammo'];
+  // The native rows start with a frame ID, all sockets and the current load.
+  const ammo=data.partCount+1, fields=ammo+1;
   all('[data-count]').forEach(el=>el.textContent=items.length);
   let kit;
   const dial=$('#distance');
   function readTrace(){
-    const row=data.traces[kit[12]], value=Number(dial.value), tick=value/10;
+    const row=data.traces[kit.at(-1)], value=Number(dial.value), tick=value/10;
     const power=row[2*tick]/10, drop=row[2*tick+1];
-    const left=(100*power/kit[7]).toFixed(0);
+    const left=(100*power/kit[fields]).toFixed(0);
     $('#metres').textContent=value+' m';
     $('#reading').textContent=power.toFixed(1)+' power  /  '+drop+' cm drop';
     dial.setAttribute('aria-valuetext',value+' metres, '+left+' percent power remaining');
@@ -475,12 +483,17 @@
   }
   dial.oninput=readTrace;
   function drawKit() {
-    const [frame,sight,core,wave,chip,light,charge,power,capacity,zoom,mass,range,trace]=kit;
-    const base=items[frame].key, glass=items[chip]?.key==='Glass';
-    const keys=[base+(sight<0?'':'.body')];
-    if (sight>=0) keys.push(base+'.'+items[sight].key+(glass?'.Glass':''));
-    for(const module of [wave,core,chip,light])
-      if (module>=0 && items[module].key!=='Glass') keys.push(base+'.'+items[module].key);
+    const frame=kit[0], parts=kit.slice(1,ammo);
+    const [charge,power,capacity,zoom,mass,range,trace]=kit.slice(ammo);
+    const base=items[frame].key, glass=items[parts[3]]?.key==='Glass',lance=items[parts[8]]?.key==='Lance';
+    const keys=[base+(parts[0]<0?'':'.body')];
+    for(const socket of [7,8,2,5,6,9,1,0,3,4]){
+      const mod=items[parts[socket]]?.key;
+      if(mod && mod!=='Glass')
+        keys.push(base+'.'+mod+(socket===0&&glass?'.Glass':socket===2&&lance?'.Lance':''));
+    }
+    const payload=['v1',frame,charge,...parts.map(id=>Math.max(0,id))];
+    $('#build-3d').href='armoury/index.html#'+payload.join('.');
     const cuts=keys.map(k=>sprites[k]);
     const left=Math.min(...cuts.map(c=>c[0])), top=Math.min(...cuts.map(c=>c[1]));
     const width=Math.max(...cuts.map(c=>c[0]+c[2]))-left;
@@ -489,7 +502,7 @@
     stack.style.aspectRatio=width+' / '+height;
     stack.style.width='min(85%, '+width*2.65+'px, '+(width/height*76)+'cqh)';
     keys.forEach((key,i)=>{
-      const [x,y,w,h]=cuts[i], layer=sprite(key);
+      const [x,y,w,h]=cuts[i], layer=sprite(key,false);
       layer.style.left=(x-left)*100/width+'%';
       layer.style.top=(y-top)*100/height+'%';
       layer.style.width=w*100/width+'%';
@@ -498,9 +511,9 @@
       stack.append(layer);
     });
     $('#layers').replaceChildren(stack);
-    $('#layers').setAttribute('aria-label',kit.slice(0,7).filter(x=>x>=0).map(id=>items[id].name).join(', '));
+    $('#layers').setAttribute('aria-label',kit.slice(0,fields).filter(x=>x>=0).map(id=>items[id].name).join(', '));
     $('#retained').setAttribute('d',data.traces[trace].filter((_,i)=>i%2===0)
-      .map((sample,i)=>(i?'L':'M')+(32*i)+' '+(5+180*(1-sample/(10*power))).toFixed(2)).join(' '));
+      .map((sample,i)=>(i?'L':'M')+(32*i)+' '+(4+88*(1-sample/(10*power))).toFixed(2)).join(' '));
     readTrace();
     $('#stats').replaceChildren(...[['Power',power],['Capacity',capacity],['Zoom',zoom?zoom+'×':'1×'],
       ['Loaded',mass.toFixed(2)+' kg'],['90% range',range+' m']].map(([label,value])=>{
@@ -510,14 +523,13 @@
     }));
   }
   function candidate(slot,id) {
-    return fits.find(row=>row.slice(0,7).every((part,i)=>part===(i===slot?id:kit[i])));
+    return fits.find(row=>row.slice(0,fields).every((part,i)=>part===(i===slot?id:kit[i])));
   }
   function reason(slot,id) {
     const option=items[id]?.key;
-    if (option==='Oracle') return 'Only the Lumen accepts Oracle.';
     if (option==='Glass' || (slot===1 && items[kit[4]]?.key==='Glass')) return 'Glass requires an optic. Remove Glass before clearing the optic slot.';
     if (option==='Echo' || (slot===2 && items[kit[4]]?.key==='Echo')) return 'Echo requires Flux. Remove Echo before changing the core.';
-    return 'Hush and Flux cannot run together. Remove one to fit the other.';
+    return 'This combination is unavailable.';
   }
   function refresh(message) {
     drawKit();
@@ -532,11 +544,11 @@
   }
   function chooseFrame(i) {
     const rows=fits.filter(row=>row[0]===frames[i]);
-    kit=rows.find(row=>row.slice(1,6).every(id=>id===-1));
+    kit=rows.find(row=>row.slice(1,ammo).every(id=>id===-1));
     $('#sockets').replaceChildren();
     slots.forEach((label,index)=>{
       const slot=index+1;
-      const charge=slot===6;
+      const charge=slot===ammo;
       const parts=items.filter(part=>(charge || part.slot===index) && rows.some(row=>row[slot]===part.id));
       if (!parts.length) return;
       const socket=node('div',null,'socket');
@@ -545,7 +557,7 @@
       if (!charge) options.unshift(-1);
       for (const id of options) {
         const name=items[id]?.name||'None';
-        const button=control(charge?name.split(' ').slice(1).join(' '):name,()=>{
+        const button=control(charge?name.replace(/^(Lumen|Vesper|Kite) /,''):name,()=>{
           const match=candidate(slot,id);
           if (!match) { $('#constraint').textContent=reason(slot,id); return; }
           kit=match;
@@ -558,10 +570,13 @@
       }
       $('#sockets').append(socket);
     });
-    refresh(rows.length>4?'Change the charge or a module. The range mark shows where the pulse keeps 90% of its power.':
-      'The Kite fits a holster. Try both charges and slide the pulse test to compare them.');
+    refresh('The range mark shows where the shot keeps 90% of its power. Move the slider to test a different distance.');
   }
-  frames.forEach(id=>$('#frames').append(node('button',items[id].name)));
+  frames.forEach(id=>{
+    const frame=node('button');
+    frame.append(sprite(items[id].key),items[id].name);
+    $('#frames').append(frame);
+  });
   tabs('#frames',chooseFrame);
   select('#frames',0);
   chooseFrame(0);

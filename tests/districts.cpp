@@ -108,7 +108,7 @@ static void snapshot(const Game &g, int id) {
 static void reload(Profile &u) {
     std::ostringstream out(std::ios::binary);
     CHECK(writeProfile(out, u));
-    CHECK(out.str().substr(0, 4) == "DC15");
+    CHECK(out.str().substr(0, 4) == "DC17");
     std::istringstream in(out.str());
     Profile restored;
     CHECK(readProfile(in, restored));

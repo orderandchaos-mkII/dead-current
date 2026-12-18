@@ -199,6 +199,7 @@ void exclusion(int area) {
     }
     CHECK(dist(a,b)>35);
     const Vec centre=(a+b)*.5f;
+    g.a[two].hp=100;
     g.a[two].faction=2;g.bots[two].home=centre;
     vector<Vec> route;
     CHECK(nav::path(a,b,g.bits,route,nullptr) && route.size()==1);
@@ -218,6 +219,9 @@ void exclusion(int area) {
         CHECK(!nav::path(a,centre,g.bits,route,&g,12));
         CHECK(nav::path(centre,b,g.bits,route,&g,12));
     }
+    // An unstaffed watch post does not warrant a diversion.
+    g.a[two].hp=0;
+    CHECK(nav::path(a,b,g.bits,route,&g,12) && route.size()==1);
 }
 void crossing(int area) {
     auto g=empty(area);
