@@ -30,11 +30,13 @@ struct Library;
 struct Reading;
 }
 constexpr float tick = 1.f / 60, pi = 3.14159265f;
-// The compact scenario map retains its four watches. The two live
-// districts add eight street beats and a staggered second shift.
-constexpr int watchPosts=mapSize::full?12:4;
+// The outer inspections have their own walkers. They never borrow the
+// guards at the landmarks or change the second shift's timetable.
+constexpr int fixedPosts=mapSize::full?12:4;
+constexpr int inspections=mapSize::full?6:0;
+constexpr int watchPosts=fixedPosts+inspections;
 constexpr int secondShift=mapSize::full?8:0;
-constexpr int firstShift=mapSize::full?20:10;
+constexpr int firstShift=(mapSize::full?20:10)+inspections;
 constexpr int militia=firstShift+secondShift;
 constexpr int actors=clients+6+militia+visitors+4;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
@@ -1366,7 +1368,7 @@ struct WatchReserve {
     array<int,watchPosts> lastLoss{};
     int checkAt=0, patrols=0, sent=0;
     int musterAt=limit+1, arrived=0;
-    uint16_t served=0;
+    std::bitset<watchPosts> served{};
 };
 // Host-only perception and attack state. Aim and velocity are committed
 // before contact. Replicas only need the actor pose, distance and phase.

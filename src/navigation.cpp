@@ -309,13 +309,13 @@ struct Hazards {
 #endif
     Hazards(const Game *game,Vec from,float buffer,bool avoidNests) {
         if (!game) return;
-        int posts=0;
+        std::bitset<watchPosts> posts;
         float nest=avoidNests?std::min(11.f,game->nestDistance(from))-.035f:0;
         for (int id=clients;id<firstScav;++id) {
             const auto &b=game->bots[id];
             if (id<firstVisitor && game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
-            else if (buffer>0 && b.post>=0 && b.post<watchPosts && game->a[id].hp>0 && !(posts&(1<<b.post))) {
-                posts|=1<<b.post;
+            else if (buffer>0 && b.post>=0 && b.post<watchPosts && game->a[id].hp>0 && !posts[b.post]) {
+                posts.set(b.post);
                 const float r=std::min(buffer,length(from-b.station))-.16f;
                 if (r>0) data[count++]={b.station,r};
             }

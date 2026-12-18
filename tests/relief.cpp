@@ -72,7 +72,7 @@ void grace() {
     g.relieveWatch();
     CHECK(!g.relief.sent);
     g.reset();
-    CHECK(!g.relief.sent && !g.relief.patrols && !g.relief.served && g.relief.checkAt>=132*60);
+    CHECK(!g.relief.sent && !g.relief.patrols && g.relief.served.none() && g.relief.checkAt>=132*60);
     for(int t:g.relief.lastLoss) CHECK(!t);
 }
 
@@ -107,7 +107,7 @@ void sweep(int rounds) {
         CHECK(g.rng==rng);
         for(int j=clients;j<firstScav;j++) CHECK(role[j]==g.speaker(j));
         CHECK(g.relief.sent>0 && g.relief.sent<=2 && g.relief.patrols==1);
-        CHECK(g.relief.served==(1<<station));
+        CHECK(g.relief.served.count()==1 && g.relief.served[station]);
         CHECK(g.relief.sent==1 || losses>=4);
         CHECK(g.relief.checkAt-first>=103*60);
         total+=g.relief.sent;

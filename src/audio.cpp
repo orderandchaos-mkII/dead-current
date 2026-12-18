@@ -101,6 +101,35 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
              std::max(850.f,through*std::max(1250.f,8700 / (1 + .25f * (best - direct)))));
     return res;
 }
+Paths gunshotPaths(Vec listener,float yaw,const Event &shot,WorldState bits) {
+    const float metres=dist(listener,shot.pos), reach=reportReach(shot);
+    if (metres>=reach) return {};
+    Paths paths=acoustics(listener,yaw,shot.pos,bits);
+    if (metres<=20) return paths;
+    auto smooth=[](float x) {
+        x=clamp(x,0.f,1.f);
+        return x*x*(3-2*x);
+    };
+    // Beyond the neighbouring rooms the broad, low report can reach the
+    // street over roofs. Blend it into the direct arrival only. Keep the
+    // distinct path through an open door and its real travel time.
+    if (!(shot.timbre&4)) {
+        auto &p=paths.route[0];
+        const float d=p.delay*343;
+        const float direct=clamp(p.gain*(1+.13f*d),0.f,1.f);
+        float exterior=1;
+        if (acoustic::roomAt(listener,bits)>=0) exterior*=.46f;
+        if (acoustic::roomAt(shot.pos,bits)>=0) exterior*=.46f;
+        const float mix=smooth((metres-20)/44);
+        const float carry=(direct+.58f*exterior*(1-direct))/(3.6f+.042f*(d-20));
+        p.gain+=mix*std::max(0.f,carry-p.gain);
+        p.cutoff+=mix*std::max(0.f,360.f+630.f*exterior-p.cutoff);
+        p.delay+=.016f*mix*(1-direct);
+    }
+    const float fade=smooth((reach-metres)/(.28f*reach));
+    for (int i=0;i<paths.count;++i) paths.route[i].gain*=fade;
+    return paths;
+}
 namespace {
 // Secondary gameplay cues are short enough to synthesize at startup.
 // Their private seed is independent of the weather and the gameplay RNG.
@@ -473,7 +502,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     const bool melee=e.kind==Sound::Swipe || e.kind==Sound::Contact;
     const float reach = rustle ? (e.kind==Sound::Zip?15.f:e.kind==Sound::Selector?6.f:12.f) :
         special && e.take==int(Call::Foot)?18.f:e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
-        (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? 143.f : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
+        (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? reportReach(e) : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even
     // for its owner. A plate on the listener stays centred through prediction.
     const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate || gearCue || e.kind==Sound::Swipe);
@@ -492,7 +521,8 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             else v.fade=1440;
         }
     }
-    auto routes = acoustics(ear.pos, ear.yaw, personal || e.kind==Sound::Thunder ? ear.pos : e.pos, bits);
+    auto routes = e.kind==Sound::Pulse && !personal ? gunshotPaths(ear.pos,ear.yaw,e,bits) :
+        acoustics(ear.pos, ear.yaw, personal || e.kind==Sound::Thunder ? ear.pos : e.pos, bits);
     if (e.kind == Sound::Thunder) {
         routes.count = 1;
         auto delta=e.pos-ear.pos;
@@ -546,7 +576,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             path.pan=e.kind==Sound::Mag?-.19f:.057f;
         }
         auto *voice=play(sample,path,gain,speed,-1,warning||presence||e.kind==Sound::Choir?i:-1,e.pos,presence,false,nullptr,rail);
-        if (voice && e.kind==Sound::Pulse)voice->shot.set(e,path.delay*343);
+        if (voice && e.kind==Sound::Pulse) {
+            voice->shot.set(e,path.delay*343);
+            voice->source=path.apparent;
+        }
         if (voice && e.kind==Sound::Choir) voice->chorister=true;
         if (e.kind == Sound::Step && e.mass > 8) {
             path.delay+=.043f+.009f*(e.take%4);
@@ -648,9 +681,22 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
     if (time < lastWarningTick || time-lastWarningTick >= 2) {
         lastWarningTick = time;
         for (auto &v : voices) {
-            if (!v.data || v.route<0) continue;
+            if (!v.data || (v.route<0 && !v.shot.field)) continue;
             if ((lastDistrict>=0 && lastDistrict!=bits.district) || time<lastDistrictTick-60) {
                 v={};
+                continue;
+            }
+            if (v.shot.field) {
+                // A distant shot may spend a second in flight. Turn the
+                // stereo image with the ear until it arrives. No new rays.
+                if (v.cursor<0 && v.initialDelay>.10f && !v.reflection) {
+                    const Vec delta=v.source-ear.pos;
+                    const float pan=std::sin(std::atan2(delta.x,-delta.z)-ear.yaw);
+                    const float level=std::hypot(v.l,v.r);
+                    v.l=level*std::sqrt(.5f-.43f*pan);
+                    v.r=level*std::sqrt(.5f+.43f*pan);
+                    v.earDelay=float(int(27*pan));
+                }
                 continue;
             }
             auto paths = acoustics(ear.pos,ear.yaw,v.source,bits);

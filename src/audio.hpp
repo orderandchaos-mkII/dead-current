@@ -19,6 +19,15 @@ struct Paths {
     int count = 0;
 };
 Paths acoustics(Vec listener, float yaw, Vec source, WorldState bits);
+// The server and the local mixer must agree on which distant reports
+// travel to a listener. AI investigation uses its own much shorter radii.
+constexpr float reportReach(const Event &e) {
+    return e.timbre&4 ? 143.f : (e.timbre&3)==1 ? 245.f : 380.f;
+}
+inline bool relaySound(const Event &e,Vec ear) {
+    return e.kind==Sound::Thunder || dist(ear,e.pos)<(e.kind==Sound::Pulse ? reportReach(e) : 65.f);
+}
+Paths gunshotPaths(Vec listener,float yaw,const Event &shot,WorldState bits);
 struct Mixer {
     static constexpr int hz = 48000;
     struct Voice {

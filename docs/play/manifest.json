@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 8205214,
-    "sha256": "bbf3206271feb2d6a23b0ee7f34d03f0dcdf843934303a5c062d2c4866af3fbf"
+    "bytes": 8208775,
+    "sha256": "c27233ae202c46f9381433bbb86c6341d91fb45c771b614128b4c1a1d9505e50"
   },
   {
     "path": "data/type.bin.gz",
@@ -51,13 +51,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 57808054,
-    "sha256": "3ba5174c8800f60aa6d5460eb7d3f79d78c69432d7d4171c353bb1ed56209a84"
+    "bytes": 57800338,
+    "sha256": "ee131323cd95be64af33f8ec2b56423718ac9fbd70c956454d430a7b16aef336"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 54055394,
-    "sha256": "f420e64a91b62385f0647a362c64eb31b432543d7985db4ba8c7e560c41a215d"
+    "bytes": 54142954,
+    "sha256": "9a3073ebc1f6929b1e3ab1413aa47dbd7d1acc3508a764a832b7b1c703fb12f4"
   },
   {
     "path": "data/brush.bin.gz",

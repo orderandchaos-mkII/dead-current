@@ -158,7 +158,7 @@ function layout(key){
     assert.ok((i-u)*(x-u)+(j-v)*(z-v)>.08,'Wrong side of counter')
     row[0]=i;row[1]=j
   }
-  for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:6,visits:8,rivals:4,homes:16,watches:8}))
+  for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:6,visits:8,rivals:4,homes:16,watches:14}))
     assert.equal(rows[k].filter(Boolean).length,n,k)
   assert.ok(rows.sites.length<=127)
   for(let i=0;i<rows.sites.length;i++)assert.ok(rows.sites[i],'Missing site '+i)

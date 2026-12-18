@@ -59,14 +59,14 @@ void Game::placePatrols() {
     count[conditions.surge]=3+int(rng()%3);
     remaining-=count[conditions.surge]+watchPosts-1;
     while (remaining>0) {
-        int site=rng()%count.size();
+        int site=rng()%fixedPosts;
         if (count[site]<3) {++count[site];--remaining;}
     }
     // Allocate the watch sheet at raid start. Never use player movement
     // or the number of kills as a trigger for the second shift.
     for(int n=0;n<secondShift;n++) {
-        int site=rng()%count.size();
-        while(count[site]>=3 || later[site]) site=(site+1)%watchPosts;
+        int site=rng()%fixedPosts;
+        while(count[site]>=3 || later[site]) site=(site+1)%fixedPosts;
         later[site]=(35+55*n+int(rng()%21))*60;
         relief.musterAt=std::min(relief.musterAt,later[site]);
     }
@@ -106,6 +106,22 @@ void Game::placePatrols() {
             v.look|=1;
         }
         b.cd=0;
+#ifdef DC_FULL_DISTRICTS
+        if(site>=fixedPosts) {
+            // Both ends are authored on the same walkable stretch. Vary
+            // the starting end and how far along the verge they turn back.
+            Vec start=posts[site],end=look[site];
+            if(rng()&1)std::swap(start,end);
+            Vec span=end-start;
+            v.pos=b.home=start+span*(.23f*roll());
+            b.goal=b.patrol=end-span*(.15f*roll());
+            b.watchYaw=v.yaw=std::atan2(b.goal.x-v.pos.x,v.pos.z-b.goal.z);
+            b.post=site;
+            b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
+            ++id;
+            continue;
+        }
+#endif
         float best=-1e9f;
         Vec shortBeat{};
         // Pick the best of several valid clear stretches. The first guard

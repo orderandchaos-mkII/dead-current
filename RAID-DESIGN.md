@@ -42,7 +42,10 @@ A runner who makes for the first busy landmark should normally meet guards. Some
 
 The [community Scav reference](https://escapefromtarkov.fandom.com/wiki/Scavs) describes AI already present at the start and further arrivals in waves. [Battlestate changed the minimum entry delay for player Scavs](https://t.me/s/escapefromtarkovEN/3972) and [temporarily brought them in earlier on Woods](https://t.me/s/escapefromtarkovEN?before=6643). Those changes concern players joining late. I found no reliable public rule that a particular AI death guarantees a replacement, or a fixed timetable that applies to every location. The following rules belong to Dead Current.
 
-* Ten militia start on duty across four posts. After 132–162 seconds the host starts checking for losses. With eight or fewer left, a vacant post can request relief. With five or fewer, a post down to its last guard can also qualify. A new casualty resets that post's 70–95 second wait.
+* Each full district starts with 26 militia. Twenty cover four landmark posts and eight side streets, and six walk the supply lanes. Eight more are rostered at 55-second intervals from 35–55 seconds to 420–440 seconds. They enter from unobserved doors or the map edge. An exposed entrance delays that arrival.
+* Once the second shift is in, two or more losses can open a relief request from a vacant post. At half strength a post down to its last guard can also qualify. A new casualty restarts that post's 70–95 second wait.
+* One rival on each side takes a risk for guarded supplies while unhurt, unaware and empty-handed. The decision uses the locations of posts. The player and the moving patrols remain hidden until normal perception picks them up.
+* Gunfire travels at 343 m/s in the mix. A full report fades out by 380 m, Dusk by 245 m and suppressed shots by 143 m. Doorways, rooms, terrain and rooftops colour the report. These ranges also control delivery of shot events online. A distant gunfight does not alert every guard across the district.
 * A relief patrol has to find a hidden approach and a route back. Its entry has to be at least 40 m from every living player and 25 m from other living actors. Sight checks span the arriving body's width and height, independent of which way a player faces. A blocked entrance can cost the post its relief. The new guards walk from the boundary and inherit no knowledge of the attacker.
 * Each post gets one chance to receive a patrol. The entire district can receive at most two patrols and three guards. No relief starts in the final 90 seconds. A cleared map can stay quiet.
 * The four rival raiders have a separate rule. From 140–169 seconds onward, fewer than two survivors can trigger a new entrant. Up to two replacements can use slots vacated by deaths. Escaping never creates a vacancy. The old bodies and their loot stay behind.
@@ -78,7 +81,7 @@ Kestrel prepares 2,519 nodes and 18,423 links in 9.6 ms, using 347 KiB. Silt Mar
 
 ## Pressure tests
 
-These are repeatable simulation results for this build. The local cast has 1,200 takes. The public pilots have different durations and can change who hears a line. None of these percentages is a promised outcome for a live match.
+Run `ctest --test-dir build -R 'street-contact|garrison|portals'` to check the full districts. The opening test drives a new raider along the navigation graph, checks contacts from their view, counts real militia–rival shots and renders a delayed shot after a turn. The historical figures below are from the earlier compact districts. The local cast has 1,200 takes. The public pilots have different durations and can change who hears a line. None of these percentages is a promised outcome for a live match.
 
 **Opening view.** All [twelve starts](captures/First-Steps.png) face a walkable approach with at least 5 m of clearance from walls and trunks, 12 m clear straight ahead and 9 m across a fan of eleven rays. Across 4,802 idle deployments alternating dusk and blackout, one runner took damage at 13.57 seconds and none died within 15 seconds. The test grants no protection.
 

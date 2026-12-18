@@ -9,13 +9,13 @@ const watch=require('./watch.cjs')
 const root=path.resolve(__dirname,'../..')
 const folder=path.join(root,'captures/local/streets/moving')
 const picks={
-  K:[4,1,4,1,3,4,2,2,1,4,4,3,2,1,1,3,4,1,1,3,2,1,1,1,1,1,1,1,1,1],
-  S:[3,2,3,5,4,3,1,3,2,3,2,3,4,2,1,1,4,2,1,4,2,2,1,1,1,1,1,1,1,1]
+  K:[4,1,4,1,3,4,2,2,1,4,4,3,2,1,1,3,4,1,1,3,2,1,1,1,1,1,1,1,1,1,2,5,1,1,3,2],
+  S:[3,2,3,5,4,3,1,2,2,3,2,3,4,2,1,1,4,2,1,4,2,2,1,1,1,1,1,1,1,1,4,1,4,5,3,1]
 }
 const check=process.argv.includes('--check')
 const data={}
 for(const key of ['K','S']){
-  assert.equal(picks[key].length,30)
+  assert.equal(picks[key].length,36)
   const cast=watch.samples(key).filter(p=>p.t<=24)
   const lines=fs.readFileSync(path.join(folder,key+'-points.tsv'),'utf8').trim().split('\n')
   for(const [index,pick] of picks[key].entries()){

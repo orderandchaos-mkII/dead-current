@@ -32,6 +32,13 @@ function encounters(ctx){
     [[197,167],[224,348],[404,254],[567,201],[691,359],[786,444]])
   rows.rivals=at(ctx.key==='K'?[[122,185],[272,472],[762,237],[873,402]]:
     [[151,103],[223,466],[768,322],[868,117]])
+  // The back of the workshops and the two mill yards put the runners
+  // across the street from supplies, out of the human insertion lanes.
+  if(ctx.key==='K')rows.rivals[3]=convert(712,317)
+  else{
+    rows.rivals[0]=convert(234,213)
+    rows.rivals[3]=convert(735,183)
+  }
   rows.visits=at(ctx.key==='K'?[[325,124],[415,312],[639,114],[673,412],[167,242],[292,420],[545,190],[823,320]]:
     [[276,93],[382,318],[642,152],[705,412],[179,190],[346,463],[546,282],[810,356]])
   // Final street coordinates, after district compaction. A pair marks a beat
@@ -42,6 +49,25 @@ function encounters(ctx){
     [[287,137,276,144],[245,385,261,377],[704,126,719,134],[749,249,731,246],
      [670,410,681,397],[465,384,483,380],[542,125,553,140],[365,253,381,257]]
   rows.watches=beats.map(([x,y,u,v])=>[convert(...near(x,y,1.04,18)),convert(u,v)])
+  // Street inspections on the outside of each district. The endpoints are
+  // surveyed walking positions, in order from the west end to the east end.
+  // Keep the path across the approach, leaving the back streets passable.
+  const inspections=ctx.key==='K'?[
+    [236,162,223,168], // service yard between K-018 and K-017
+    [232,262,218,262], // loading side of K-029
+    [229,364,238,353], // shops below K-034
+    [749,159,762,153], // K-091 freight road
+    [755,283,764,272], // forecourt between K-114 and K-113
+    [737,339,746,350]  // workshops at K-126
+  ]:[
+    [229,172,220,183], // alley at the S-016 shops
+    [239,284,226,278], // field gate at S-027
+    [235,368,232,354], // houses above S-E17
+    [749,140,752,154], // gap between the two plants
+    [753,268,766,262], // lane behind the S-096 flats
+    [744,420,758,420]  // south side of S-011
+  ]
+  for(const [x,y,u,v] of inspections)rows.watches.push([convert(x,y),convert(u,v)])
   for(let i=0;i<16;i++){
     const t=d.places[i%4]
     rows.homes.push(convert(...near(t.x+i%3*2-3,t.y+Math.floor(i/4)*2,.72,12)))

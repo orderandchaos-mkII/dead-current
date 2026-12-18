@@ -140,7 +140,7 @@ void Game::relieveWatch() {
     int best=-1;
     for (int i=0;i<int(posts.size());++i) {
         const auto &post=posts[i];
-        if (!post.fallen || (relief.served & (1<<i)) || !relief.lastLoss[i]) continue;
+        if (!post.fallen || relief.served[i] || !relief.lastLoss[i]) continue;
         if (post.alive>0 && (remaining>militia/2 || post.alive>1)) continue;
         // The last casualty restarts the quiet period. Do not chase a
         // player, refill a post mid-fight or send two patrols to one site.
@@ -181,7 +181,7 @@ void Game::relieveWatch() {
         for (int i=0;i<size;i++) assign(*this,group[i],decision(roll,group[i].slot,best));
         ++relief.patrols;
         relief.sent+=size;
-        relief.served|=uint16_t(1<<best);
+        relief.served.set(best);
         relief.checkAt=time+(103+int((roll>>8)%33))*60;
         return;
     }

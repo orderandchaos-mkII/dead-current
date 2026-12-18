@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x44430039 : 0x44430038;
+static constexpr uint32_t version = mapSize::full ? 0x4443003a : 0x44430038;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -977,7 +977,7 @@ void serve(uint16_t port, bool night, int area) {
                         tx.market.send(peer,0,true);
                     if (g.a[j].hp > 0)
                         for (auto &e : g.events)
-                            if (e.kind == Sound::Thunder || dist(g.a[j].pos, e.pos) < 65) {
+                            if (relaySound(e,g.a[j].pos)) {
                                 Packet m(Type::Event);
                                 m.put(e);
                                 m.send(peer, 2, true);

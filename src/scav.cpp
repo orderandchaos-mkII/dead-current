@@ -58,14 +58,26 @@ int passage(const Game &g, int id, Vec goal) {
     return best;
 }
 
+// One rival on each side takes a chance on watched supplies while their
+// pack is empty. They know the landmarks, not who is guarding them today.
+// Once loaded, wounded or warned by a contact, they take the longer way.
+bool riskRun(const Game &g,int id) {
+    if (!mapSize::full) return false;
+    const int runner=id-firstScav;
+    const auto &s=g.scavs[runner];
+    const uint32_t draw=g.raidSeed*2654435761u;
+    return ((draw>>(runner<2?29:25))&1u)==unsigned(runner%2) &&
+           !s.taken && s.exit<0 && g.a[id].hp>=60 && g.bots[id].seen<0;
+}
+
 bool itinerary(const Game &g, int id, Vec goal, vector<Vec> &path) {
     const Vec from = g.a[id].pos;
     const auto &s=g.scavs[id-firstScav];
-    const float buffer=s.taken || s.exit>=0 ? 18.f : 14.f;
+    const float buffer=riskRun(g,id) ? 0.f : s.taken || s.exit>=0 ? 18.f : 14.f;
     // Only insist on a detour when the destination itself is outside
     // a post. An unsafe fallback is a real choice on a blocked route.
     auto route=[&](Vec point){
-        return nav::path(from,point,g.bits,path,&g,buffer) ||
+        return (buffer>0 && nav::path(from,point,g.bits,path,&g,buffer)) ||
                nav::path(from,point,g.bits,path,&g) || nav::path(from,point,g.bits,path);
     };
     int cut = passage(g, id, goal);
@@ -92,6 +104,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
     const bool home = south(g.bots[id].home, g.bits);
     const bool side = south(g.a[id].pos, g.bits);
     const bool touring = s.taken >= 2 && spacing > 0;
+    const bool risk=riskRun(g,id);
     int best = -1;
     float nearest = 1e6f;
     for (int i = 0; i < int(sites.size()); i++) {
@@ -125,7 +138,17 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         for (int room : {1, 3})
             if (inside(sites[i], district.rooms[room], 2))
                 score += g.conditions.surge == room ? 26 : 13;
+        if (risk) {
+            float distance=32;
+            // A fixed patrol beat is a useful clue to where supplies are
+            // worth stealing. Don't inspect bag values or live AI positions.
+            for (int j=clients;j<firstVisitor;++j)
+                if (g.a[j].faction==1)
+                    distance=std::min(distance,dist(g.bots[j].station,sites[i]));
+            score-=1.65f*(32-distance)+(sites[i].weapon()?10.f:0.f);
+        }
         for (int j=clients;j<firstScav;++j) {
+            if (risk && g.a[j].faction==1) continue;
             if (g.a[j].hp<=0 || (g.a[j].faction==1 && !g.bots[j].sentry)) continue;
             Vec anchor=g.a[j].faction==1 ? g.bots[j].station : g.bots[j].home;
             float margin=g.a[j].faction==2 ? 27.f:23.f;

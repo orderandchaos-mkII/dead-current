@@ -14,7 +14,7 @@ The [4 August 2016 technical alpha list](https://chernobyl-zone.ru/news/escape_f
 | Equipment | 12 firearms and three other weapons, modding | Three fictional frames, different energy types, seven wear slots, nested bags |
 | Survival | Damage, treatment, food, water, XP and levelling. Skills disabled | Seven injury regions, bleeding, venom, armour wear, provisions and bounded training |
 | Weather | Rain, wind, fog and time of day on Customs | Dusk or blackout, weather, indoor transitions and spatial storm cues |
-| Session | Extraction, reconnect and searchable objects | Six players, four AI rivals, ten militia, six Hollows and proximity voice. A connection owns one temporary profile. |
+| Session | Extraction, reconnect and searchable objects | Six players, four AI rivals, 26 opening militia, six Hollows and proximity voice. A connection owns one temporary profile. |
 
 [Community control notes](https://escapefromtarkov.fandom.com/wiki/Controls) and [GameSpot's guide](https://www.gamespot.com/articles/escape-from-tarkov-controls-guide-hotkeys-and-keybindings/1100-6472601/) informed Ctrl-click, Alt-click, Ctrl-drag and rotation. Our [inventory](LOOT.md) adds a live capacity check, a quantity slider and a Shift-drag shortcut. The 61 illustrations, grid footprints, energy types, weight budget and per-stack limits are specific to Dead Current. The [map and AI study](RAID-DESIGN.md) tracks the source of each design observation and separates community accounts from verified behaviour.
 

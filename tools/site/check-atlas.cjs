@@ -35,8 +35,8 @@ for(const key of 'KS'){
   assert.equal(d.footprints.length,proof[key].roofs)
   assert.equal(new Set(d.footprints.map(p=>p.id)).size,d.buildings)
   assert.equal(d.sites.length,12)
-  assert.equal(d.markers.filter(p=>p.layer==='patrol'&&p.trials===96&&p.size[0]>0).length,12)
-  assert.equal(d.views.filter(v=>v.occupied).length,30)
+  assert.equal(d.markers.filter(p=>p.layer==='patrol'&&p.trials===96&&p.size[0]>0).length,18)
+  assert.equal(d.views.filter(v=>v.occupied).length,36)
   assert.equal(d.footprints.filter(f=>f.doors.length>=2).length,d.buildings)
   if(key==='K'){
     const shop=d.footprints.find(h=>h.id==='K-031')
@@ -77,12 +77,12 @@ for(const key of 'KS'){
     assert.equal(createHash('sha256').update(bytes('views/'+file)).digest('hex'),row.digest,id)
   }
 }
-assert.equal(views.length,143)
-assert.equal(occupied.length,60)
+assert.equal(views.length,155)
+assert.equal(occupied.length,72)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)
 for(const [id,list] of Object.entries(places.cast))for(const pin of list)assert.ok(markers[pin]?.cast.includes(id))
 verify('views',views)
 verify('ink',art)
 verify('turns',Object.keys(cast).flatMap(id=>[id+'.mp4',id+'.webp']))
-console.log('Field atlas verified:',Object.keys(markers).length,'markers, 354 roofs, 143 photographs, 60 moving subjects, 115 props and 23 turntables')
+console.log('Field atlas verified:',Object.keys(markers).length,'markers, 354 roofs, 155 photographs, 72 moving subjects, 115 props and 23 turntables')

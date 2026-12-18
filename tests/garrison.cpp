@@ -1,4 +1,5 @@
 #include "dialogue.hpp"
+#include "navigation.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -32,6 +33,12 @@ void placement(int district,int rounds) {
                 ++scheduled;
             } else ++guards;
             CHECK(dist(v.pos,bot.station)<=18 && dist(v.pos,bot.home)<.01f);
+            if (bot.post>=fixedPosts) {
+                CHECK(!bot.sentry && !bot.dutyAt);
+                CHECK(nav::walkable(bot.home,bot.patrol,g.bits,.45f));
+                for (Vec p:world(g.bits).spawns)
+                    CHECK(dist(bot.home,p)>60 && dist(bot.patrol,p)>60);
+            }
             if (!bot.dutyAt) ++count[bot.post];
             if (bot.sentry) ++watch[bot.post];
             else {

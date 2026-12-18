@@ -41,7 +41,7 @@ test('both district links, matching plates and live camera positions',async({pag
   await page.click('[data-only="loot"]')
   await expect(page.locator('[data-filter="boot"]')).toHaveAttribute('aria-pressed','true')
   await page.click('[data-only="threats"]')
-  await expect(page.locator('#reel button')).toHaveCount(30)
+  await expect(page.locator('#reel button')).toHaveCount(36)
   await page.click('#activity')
   await page.click('[data-band="1"]')
   await expect(page).toHaveURL(/activity=1/)
@@ -49,11 +49,11 @@ test('both district links, matching plates and live camera positions',async({pag
 test('open every moving shot in its own district with no private media',async({page})=>{
   for(const k of ['K','S']){
     await page.goto(atlas+'#map?district='+k)
-    await expect(page.locator('[data-filter="patrol"] b')).toHaveText('12')
+    await expect(page.locator('[data-filter="patrol"] b')).toHaveText('18')
     await page.selectOption('#film-type','occupied')
     const entries=page.locator('#reel button')
-    await expect(entries).toHaveCount(30)
-    for(let i=0;i<30;i++){
+    await expect(entries).toHaveCount(36)
+    for(let i=0;i<36;i++){
       await entries.nth(i).click()
       await page.locator('.open-shot img').evaluate(img=>img.decode())
       const id=await entries.nth(i).getAttribute('data-pin')

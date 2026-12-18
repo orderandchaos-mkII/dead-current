@@ -26,7 +26,7 @@ function photographs(key){
 function release(survey){
   const allowed=new Set(photographs(survey.key))
   for(const v of survey.views)if(v.kind==='camp'&&v.occupied)allowed.add(v.tag)
-  assert.equal(allowed.size,survey.key==='K'?73:70)
+  assert.equal(allowed.size,survey.key==='K'?79:76)
   const views=survey.views.filter(v=>allowed.has(v.tag)).map(v=>{
     assert(['start','exit','span','site','front','skyline','petrol','camp'].includes(v.kind)||v.tag==='K-031-inside'&&v.kind==='hall')
     const item={...v}
