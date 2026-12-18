@@ -7,7 +7,7 @@ inline void ferryDrips(Renderer &r, Vec camera, float seconds, int quality) {
     const Vec delta = camera - ferryDrops[1];
     if (delta.x * delta.x + delta.z * delta.z > 256.f || !std::isfinite(seconds)) return;
     constexpr float floor = .035f, gravity = 9.81f;
-#ifndef DC_DISTRICT_TRIAL
+#ifndef DC_FULL_DISTRICTS
     constexpr float hem = 1.1065f;
     constexpr float air = .462f; // One metre of free fall after leaving the hem.
     constexpr float launch = floor + gravity * .5f * air * air;
@@ -23,7 +23,7 @@ inline void ferryDrips(Renderer &r, Vec camera, float seconds, int quality) {
     // growing and stretched into a short bright thread during the fall.
     for (int i=0; i<int(std::size(ferryDrops)); ++i) {
         const Vec at = ferryDrops[i];
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         const float hem=trial::layout(1).drips[i].height;
         const float launch=hem-.022f;
         const float air=std::sqrt(2*(launch-floor)/gravity);

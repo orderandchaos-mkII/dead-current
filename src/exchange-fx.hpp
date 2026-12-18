@@ -20,7 +20,7 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
         const int step=k==board.callback ? 46 : phone.second-phone.first;
         const int count=k==board.callback ? 3 : 2;
         const bool lit=active || (beat<count*step && beat%step<26);
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         const auto &lamp=trial::layout(area).pilots[k];
         const Vec p=lamp.pos;
         r.box(p.x,lamp.height+elevation(p,g.bits)-.045f,p.z,.15f,.068f,.15f,
@@ -35,7 +35,7 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
         // The slats feed into the roller at the lintel. The service clock
         // is absolute, including for a client arriving mid-cycle.
         const int left=board.liftUntil-g.time;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         const float opening=g.bits.liftOpening();
 #else
         const float u=clamp(std::min(left,Exchange::liftTicks-left)/44.f,0.f,1.f);
@@ -55,7 +55,7 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
             }
         }
         if (left>0 && (left>6*60 || left%42<26)) {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
             box(.858f,3.053f,-1.549f,.551f,.157f,.024f,mint,1);
             box(0,2.879f,-1.524f,2.327f,.066f,.057f,mint*.69f,1);
 #else

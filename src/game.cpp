@@ -138,7 +138,7 @@ void Game::reset() {
     spawnScavs();
     // The nests face the approaches, outside the occupied guard stations.
     const auto &district=world(bits);
-#ifndef DC_DISTRICT_TRIAL
+#ifndef DC_FULL_DISTRICTS
     constexpr Vec nests[2][6]={
         {{19,12},{14,-44},{51,0},{66,-23},{-66,18},{-52,-43}},
         {{-17,4},{5,-38},{57,-11},{63,38},{-40,-7},{-49,-38}}
@@ -147,7 +147,7 @@ void Game::reset() {
     int nest=0;
     for (int id=clients;id<firstVisitor;id++) {
         if (a[id].faction!=2) continue;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         Vec home=trial::layout(bits.district).nests[nest++];
 #else
         Vec home=nests[bits.district][nest++];
@@ -607,6 +607,26 @@ bool Game::command(int id, Command c) {
         emit(Sound::Clink, id, pos);
         hear(pos,7.f,id,false,Noise::Gear);
         return true;
+#ifdef DC_FULL_DISTRICTS
+    case Op::Landing: {
+        // The host selects the other end. Do not accept a position or a
+        // stale transition from the client, including after a round reset.
+        const auto &links=trial::layout(bits.district).links;
+        if(!raid || c.value!=round || unsigned(k)>=links.size() || actor.fall.active() ||
+           actor.jump>0 || trial::link(pos,bits.district)!=&links[k])
+            return fail(Problem::OutOfReach);
+        const auto to=links[k].to;
+        if(blocked(to,bits))return fail(Problem::Busy);
+        for(const auto &other:a)
+            if(&other!=&actor && other.hp>0 && dist(other.pos,to)<.68f)
+                return fail(Problem::Busy);
+        closeSearch(id);
+        actor.pos=to;
+        actor.jump=actor.speed=actor.lean=b.vy=b.progress=0;
+        actor.pose=0;
+        return true;
+    }
+#endif
     case Op::Door:
         if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
             return false;

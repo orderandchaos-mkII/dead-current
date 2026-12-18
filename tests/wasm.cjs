@@ -133,6 +133,18 @@ async function run() {
   key(40); check(0);
   key(40); check(2);
   key(40); check(1);
+  // Repeatedly replace both full-size meshes in the same 512 MiB instance.
+  for (let turn=0;turn<4;turn++) {
+    game.dcResize(1280,720);
+    key(11); check(3);
+    click(145,605); check(8);
+    click(145,309); frame(); check(15);
+    key(40); check(0);
+    key(40); check(2);
+    key(turn%2===0?80:79); check(2);
+    key(40); check(1);
+    assert.ok(game.memory.buffer.byteLength<=512*1048576);
+  }
   // Reset in a second tab, then simulate the first two tabs closing.
   // Neither pagehide save may recreate the deleted runner.
   assert.equal(saves.delete(runtime.profileKey),true);

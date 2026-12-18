@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 2548426,
-    "sha256": "7acfbc173e0e3df2e3f13bbba8d1a30865cb070a226a176393dd08465023401e"
+    "bytes": 6608216,
+    "sha256": "3820c1b956dde18a032e68b64c4d4cf43c82400c36a2214f3d5d2da0f01b6f94"
   },
   {
     "path": "data/type.bin.gz",
@@ -36,8 +36,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 39270,
-    "sha256": "b279417575122036dcfd73554757db0718b307bbbdd3233df80118f957d03781"
+    "bytes": 45194,
+    "sha256": "6a3f1159584849e364739cf98566ed0f280397a802a5d9bf90e96ba007e78357"
   },
   {
     "path": "data/paint.glsl",
@@ -51,13 +51,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 4615444,
-    "sha256": "623da61fa25856075408970124fbe478e74e67f58951ff5ffc8b67d0e107e5b5"
+    "bytes": 38928720,
+    "sha256": "288065da072f8f4c71b15232386af98f35433cddead4773d4e6bff6e8a4c0e8c"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 4916341,
-    "sha256": "fe52fc7387467dcf011667ddcd425ca0092ef1a16645894165bece2f37e25740"
+    "bytes": 41915317,
+    "sha256": "fd70d52e66dfee7c5cc94b788f352982288ab46240e19b62f629aa294f62da0c"
   },
   {
     "path": "data/brush.bin.gz",

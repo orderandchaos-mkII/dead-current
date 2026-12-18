@@ -17,9 +17,10 @@ int main(int argc, char **argv) {
     auto mix = std::make_unique<Mixer>(argv[1],false);
     mix->environment = 0;
     Actor ear{};
-    // A metre and a half closer to the wall than the pilot comparison.
-    // The first wall return is then also audible at the quiet voice radius.
-    ear.pos = {1,47.5f};
+    // Monitor just inside Relay 09, within the first wall return for
+    // quiet voices as well as shouts. Keep both ends relative to the gate.
+    const Vec gate=world({}).doors[0];
+    ear.pos = gate+Vec{-4,1};
     ear.yaw = 0;
     for (;;) {
         uint16_t header[2];
@@ -32,7 +33,7 @@ int main(int argc, char **argv) {
         Event e{};
         e.kind = Sound::Dialogue;
         e.who = 1;
-        e.pos = {3,45.5f};
+        e.pos = gate+Vec{-2,-1};
         if (inside || outside) {
             e.swallowed=1;
             e.pos={58.7f,47.16f};

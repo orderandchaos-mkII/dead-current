@@ -181,7 +181,7 @@ float Game::exposure(int id,int n) const {
     if (d>1.6f && facing(v,q.pos)<(b.target==n ? -.16f : b.alert ? .08f : beast ? .26f : .46f))
         return 0;
     float air=1;
-    if(mapSize::trial){
+    if(mapSize::full){
         if(d>fog::horizon+1.f)return 0;
         air=fog::recognition(v.view(),q.view(),v.eye(bits),q.eye(bits),time*tick);
         if(air<=0)return 0;

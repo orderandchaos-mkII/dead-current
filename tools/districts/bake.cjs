@@ -1,4 +1,4 @@
-// Compile the survey and the building plans into a standalone native trial.
+// Compile the survey and the building plans for the native game, web preview and atlas.
 // Coordinates are metres. Never read or replace the original two raid files.
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
@@ -144,6 +144,18 @@ function cpp(row){
 }
 function exportLayout(ctx,filename){
   ctx.mesh.write(filename,ctx.surface)
+  const {key,plots,rows,bounds,mesh}=ctx
+  const ids=plots.map(r=>r.id)
+  assert.equal(ids.length,new Set(ids).size)
+  assert.deepEqual(ids.sort(),ctx.b.plan.houses.map(h=>h.id).sort())
+  const {spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,crossings,phones,breakers,lifts,views}=rows
+  const groups=mesh.groups
+  const sha256=require('node:crypto').createHash('sha256').update(fs.readFileSync(filename)).digest('hex')
+  // The private geometry index sits beside layout.cpp. Only public positions
+  // and access classes are distilled from it for the site.
+  fs.writeFileSync(path.join(path.dirname(filename),key+'.json'),JSON.stringify({
+    key,sha256,bounds,plots,groups,spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,crossings,phones,breakers,lifts,views
+  },(k,v)=>typeof v==='number'?round(v):v)+'\n')
   const lines=['static Layout make'+ctx.key+'(){','    Layout m;']
   for(const [k,values] of Object.entries(ctx.rows)){
     const array=k.startsWith('crossing')
@@ -158,13 +170,13 @@ function exportLayout(ctx,filename){
 }
 function bake(dir){
   fs.mkdirSync(dir,{recursive:true})
-  const K=exportLayout(layout('K'),path.join(dir,'trial-kestrel.bin.gz'))
-  const S=exportLayout(layout('S'),path.join(dir,'trial-silt.bin.gz'))
+  const K=exportLayout(layout('K'),path.join(dir,'kestrel.bin.gz'))
+  const S=exportLayout(layout('S'),path.join(dir,'silt.bin.gz'))
   const content=['#include "game.hpp"','namespace dc::terrain {',
     'const int16_t samples[2][side*side]={',K.terrain+',',S.terrain,'};','}',
     'namespace dc::trial {',K.source,S.source,
     'const Layout &layout(int area){static const Layout k=makeK(),s=makeS();return area?s:k;}','}']
   fs.writeFileSync(path.join(dir,'layout.cpp'),content.join('\n')+'\n')
 }
-if(require.main===module)bake(process.argv[2]||'build/field/trial')
+if(require.main===module)bake(process.argv[2]||'build/districts')
 module.exports={layout,bake}

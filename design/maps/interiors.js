@@ -36,7 +36,7 @@ const Interiors=(()=>{
     ],
     K04:[
       base('Signal room',[door('W',4,1.8,'Cable run'),door('E',8,1.8,'Mesh wicket')],[
-        bench(12,2,1.5,10),...rows(stack,4,0,2.6,15,1,2,2),wall(5,0,.35,6),wall(5,8,.35,2),
+        bench(12,2,1.5,10),...rows(stack,2,0,2.6,15,1,2,2),stack(15,5.85,2,1.08),stack(15,9.13,2,2),wall(5,0,.35,6),wall(5,8,.35,2),
         stack(1,1,3,2),stair(1,10,3,1.5)
       ]),
       down('Cable exchange',[door('W',6,2,'Under the fence')],[

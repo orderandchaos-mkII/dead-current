@@ -132,7 +132,7 @@ void Game::placeVisitors() {
         unsigned pick=raidSeed^(unsigned(i+1)*0x91cd2f3bu);
         pick^=pick>>15;pick*=0x7feb352du;pick^=pick>>16;
         auto post=beats[bits.district][i][pick&3];
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         const auto &at=trial::layout(bits.district).visits;
         post.at=at[i*4+(pick&3)];
 #endif
@@ -141,7 +141,7 @@ void Game::placeVisitors() {
         if(!placeVisitor(firstVisitor+i,post.kind,post.at)) {
             Vec second=post.kind==V::Listener?Vec{34,28}:post.kind==V::Kiln?Vec{21,-27}:
                        post.kind==V::Collector?Vec{57,27}:Vec{0,0};
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
             second=at[i*4+((pick+1)&3)];
 #endif
             placeVisitor(firstVisitor+i,post.kind,second);

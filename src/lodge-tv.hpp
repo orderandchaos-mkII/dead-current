@@ -9,7 +9,7 @@ inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float s
     if (r.lodgeTick >= 0 && frame >= r.lodgeTick && frame - r.lodgeTick < 12) return;
     r.lodgeTick = frame;
     // Front glass centre of the west cargo-top set in interiors.cjs.
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     const auto &set=trial::layout(1).screens.front();
     const Vec glass=set.pos;
 #else
@@ -18,7 +18,7 @@ inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float s
     const Vec back = player.pos - glass;
     const Vec away = back * (1.f / std::max(.01f, back.len()));
     Vec camera = player.pos + away * 1.75f + Vec{away.z,-away.x} * 1.16f;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     const auto &lodge=trial::layout(1).rooms[4];
     camera.x=clamp(camera.x,lodge.x-lodge.w*.5f+.43f,lodge.x+lodge.w*.5f-.43f);
     camera.z=clamp(camera.z,lodge.z-lodge.d*.5f+.43f,lodge.z+lodge.d*.5f-.43f);
@@ -72,7 +72,7 @@ inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float s
     }
     glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
     glActiveTexture(GL_TEXTURE0);
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     glUniform4f(r.u.lodgeLive,glass.x+.174f*set.facing.x,set.height,glass.z+.174f*set.facing.z,.32f);
 #else
     glUniform4f(r.u.lodgeLive, glass.x+.034f, 1.473f, glass.z+.161f, .32f);

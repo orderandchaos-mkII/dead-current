@@ -134,15 +134,18 @@ void multiplayer() {
     CHECK(move(g,Survey,store,hold(),true));
     float kg = u.gear.weight();
     restore(u);
+    // Put a second Survey in a searchable container, independent of the loot roll.
+    g.loot[1].bag={};
+    CHECK(g.loot[1].bag.add(Survey));
     for (int i=0;i<2;++i) {
         CHECK(g.command(i,{Op::Deploy}));
-        g.a[i].pos=sites[28];
-        CHECK(g.command(i,{Op::Inspect,28}));
+        g.a[i].pos=sites[1];
+        CHECK(g.command(i,{Op::Inspect,1}));
         finishSearch(g,i);
     }
     CHECK(!g.carried[0].empty() && u.packed.empty() && std::abs(kg-g.p[0].gear.weight())<.001f);
     CHECK(move(g,Survey,hold(),store));
-    CHECK(g.loot[28].bag[Survey]==2 && g.carried[0].empty());
+    CHECK(g.loot[1].bag[Survey]==2 && g.carried[0].empty());
     CHECK(g.p[1].searchUntil && g.visiblePacks(1).empty());
     finishSearch(g,1);
     Snapshot s;
@@ -150,9 +153,9 @@ void multiplayer() {
     CHECK(decodeSnapshot(wire,s));
     Game client;
     applySnapshot(s,client,1);
-    CHECK(!client.loot[28].packs.empty());
-    Slot child=below(client.loot[28].packs,inStore(Survey,0,1),0);
-    CHECK(client.loot[28].packs.get(child.bag)->cells[0]==Bandage);
+    CHECK(!client.loot[1].packs.empty());
+    Slot child=below(client.loot[1].packs,inStore(Survey,0,1),0);
+    CHECK(client.loot[1].packs.get(child.bag)->cells[0]==Bandage);
     CHECK(!g.command(0,{Op::Move,Bandage,27,child,hold()}));
     CHECK(move(g,Survey,copyOf(Survey,1),hold(0),true,1));
     CHECK(!move(g,Bandage,child,hold()));

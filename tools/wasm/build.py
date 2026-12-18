@@ -51,7 +51,7 @@ def configure():
              "-D_LIBCPP_HAS_NO_THREADS", "-D_LIBCPP_HAS_NO_VENDOR_AVAILABILITY_ANNOTATIONS",
              "-D_LIBCPP_HAS_NO_WIDE_CHARACTERS", "-D_LIBCPP_HAS_NO_LOCALIZATION", "-D_LIBCPP_HAS_NO_FILESYSTEM",
              "-D_LIBCPP_HAS_NO_RANDOM_DEVICE", "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_NONE",
-             "-DNDEBUG", "-DDC_WEB", "-DDC_OFFSCREEN", "-Wno-deprecated", "-ferror-limit=8"]
+             "-DNDEBUG", "-DDC_FULL_DISTRICTS", "-DDC_WEB", "-DDC_OFFSCREEN", "-Wno-deprecated", "-ferror-limit=8"]
     return flags, lld
 
 def compile_cpp(path):
@@ -76,6 +76,7 @@ def source_files():
         for name in SOURCES.split(marker,1)[1].split(")",1)[0].split():
             if Path(name).stem not in EXCLUDE:
                 yield Path(name)
+    yield Path("build/districts/layout.cpp")
     yield HOST / "runtime.cpp"
     yield HOST / "bridge.cpp"
 
@@ -104,7 +105,7 @@ def link(jobs):
         sys.exit("See build/web/*.log for compiler diagnostics")
     lib=BUILD/"rust"/TARGET/"release/libdc_host.a"
     run(LLD, "--no-entry", "--export-memory", "--export=__wasm_call_ctors",
-        "-z", "stack-size=8388608", "--initial-memory=33554432", "--max-memory=536870912",
+        "-z", "stack-size=8388608", "--initial-memory=50331648", "--max-memory=536870912",
         "--lto-O2", "--allow-undefined", "--strip-all", *objs, lib, "-o", BUILD/"dead-current.wasm")
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
@@ -120,7 +121,10 @@ def package():
     names=["type.bin.gz","soundbank.dcb","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
            *[n+".bin.gz" for n in ("kestrel","silt","brush","finds","horrors","items","motions","prints","walls","traders")]]
     for name in names[1:]:
-        base = "build/assets" if name=="soundbank.dcb" else "assets"
+        if name in ("kestrel.bin.gz","silt.bin.gz"):
+            base = "build/districts"
+        else:
+            base = "build/assets" if name=="soundbank.dcb" else "assets"
         shutil.copyfile(Path(base)/name,data/name)
     files=[DEST/"dead-current.wasm",*[data/name for name in names]]
     manifest=[dict(path=str(p.relative_to(DEST)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
@@ -138,6 +142,7 @@ if __name__=="__main__":
     parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
     parser.add_argument("--code-only",action="store_true")
     args=parser.parse_args()
+    run("cmake","--build","build","--target","district-layout")
     FLAGS,LLD=configure()
     link(args.jobs)
     if not args.code_only:

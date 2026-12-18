@@ -103,7 +103,7 @@ struct Graph {
             add(p);
             for (float s:{-1.f,1.f}) add(p+Vec{0,s*1.35f});
         }
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         for(Vec p:trial::layout(bits.district).aisles)add(p,.29f);
 #endif
         for (Vec p:map.spawns) add(p);
@@ -142,7 +142,7 @@ struct Graph {
         for (auto &r:map.paths) {
             add(r,1.87f);add({r.endX,r.endZ},1.87f);
         }
-        constexpr int east=mapSize::trial?int(mapSize::across)-1:84,north=mapSize::trial?int(mapSize::edge)-1:84;
+        constexpr int east=mapSize::full?int(mapSize::across)-1:84,north=mapSize::full?int(mapSize::edge)-1:84;
         for (int x=-east;x<=east;x+=6)
             for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f);
         vector<vector<Link>> adjacent(nodes.size());

@@ -87,7 +87,7 @@ struct Site : Vec {
     int axis = 0;
     Pool pool = Pool::Search;
     int first=0, vertices=0; // Static lid in the packed district mesh.
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     int moving=0; // trailing vertices rotate about the rear window hinge
     Vec pivot{};
     float hinge=0;
@@ -96,8 +96,8 @@ struct Site : Vec {
     bool loose() const { return pool>=Pool::Clinic && pool<=Pool::Votive; }
     bool luggage() const { return pool==Pool::Duffel || pool==Pool::Field || pool==Pool::Suitcase; }
     bool weapon() const { return pool==Pool::WeaponCase || pool==Pool::WeaponCrate || pool==Pool::Pod; }
-    Vec display() const { return (loose() || mapSize::trial) ? Vec{sx,sz} : Vec{x,z}; }
-    bool shelf() const { return (loose() || mapSize::trial) && (x!=sx || z!=sz); }
+    Vec display() const { return (loose() || mapSize::full) ? Vec{sx,sz} : Vec{x,z}; }
+    bool shelf() const { return (loose() || mapSize::full) && (x!=sx || z!=sz); }
     bool hidden() const { return std::strcmp(name,"Dead drop")==0; }
 };
 struct RouteSegment : Vec {
@@ -111,7 +111,7 @@ struct Exit : Vec {
     // Skirting the outer wall must not start an extraction.
     bool contains(Vec p) const {return dist(*this,p)<1.72f;}
 };
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 #include "trial-data.hpp"
 #else
 #include "world.inc"
@@ -149,7 +149,7 @@ struct WorldState {
     // its real clearance. Five bits per pair of leaves at 60 Hz. At rest the
     // ordinary open/closed mask is sufficient, even for a new observer.
     static constexpr int gates=14, travel=31;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     uint8_t liftTravel=0;
     float liftOpening() const {
         float f=liftTravel/44.f;
@@ -201,7 +201,7 @@ inline int shelterRoom(Vec p, WorldState bits) {
     return !bits.district && inside(p, kioskArea) ? int(rooms.size()) : room(p, bits);
 }
 inline bool underCanopy(Vec p, WorldState bits) {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     return trial::roof(p,bits.district);
 #else
     return !bits.district && inside(p, canopy);
@@ -258,7 +258,7 @@ struct Index {
     template<class F> void visitSolids(Vec a,Vec b,F &&hit,bool trees=true) const {
         const int x0=at(std::min(a.x,b.x)),x1=at(std::max(a.x,b.x));
         const int z0=at(std::min(a.z,b.z)),z1=at(std::max(a.z,b.z));
-        if ((x1-x0+1)*(z1-z0+1)>(mapSize::trial?1024:48)) {
+        if ((x1-x0+1)*(z1-z0+1)>(mapSize::full?1024:48)) {
             for (auto &block:district.blocks) hit(block);
             if(trees)for (auto &block:district.trunks) hit(block);
             return;
@@ -306,7 +306,7 @@ inline const Index &spatial(WorldState bits) {
 inline Floor ground(Vec p, WorldState bits = {}) {
     if (!bits.district && inside(p, apron)) return Road;
     if (room(p,bits) >= 0) return Metal;
-    Floor hit = !mapSize::trial && p.x > 30 && p.z > 0 ? Waterway : Earth;
+    Floor hit = !mapSize::full && p.x > 30 && p.z > 0 ? Waterway : Earth;
     for(const auto *seg:spatial(bits).get(p).paths){
         const auto &s=*seg;
         const Vec v=Vec{s.endX,s.endZ}-s, off=p-s;
@@ -321,7 +321,7 @@ inline Floor ground(Vec p, WorldState bits = {}) {
 }
 inline bool inDistrict(Vec p,float extra=0.f) {
     if(std::abs(p.x)<=mapSize::across+extra && std::abs(p.z)<=mapSize::edge+extra)return true;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     // The closed upper/lower floors live in a separate, unreachable strip.
     return p.x>350 && p.x<466 && std::abs(p.z)<486;
 #else
@@ -331,7 +331,7 @@ inline bool inDistrict(Vec p,float extra=0.f) {
 inline bool blocked(Vec p, WorldState bits, float r = .36f) {
     if (!inDistrict(p))
         return true;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     if (bits.liftTravel<44) {
         const auto door=bits.shutter();
         if(door.y<1.88f && inside(p,door,r))return true;
@@ -412,7 +412,7 @@ struct Ray {
         const auto &d = world(bits);
         const auto &doors = d.doors;
         float lo, hi, total = 0;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         if(bits.liftTravel<44 && intersect(bits.shutter(),lo,hi))return 1;
 #endif
         for (int i = 0; i < int(doors.size()); i++)
@@ -454,7 +454,7 @@ inline bool visitorPath(Vec from,Vec to,WorldState bits) {
     auto clipped=[&](const Block &b){return ray.intersectWorld(b,bits,lo,hi);};
     spatial(bits).visitSolids(from,to,[&](const Block &b){hit=hit || clipped(b);});
     if(hit || ray.terrainHit(bits)<1)return false;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44 && clipped(bits.shutter()))return false;
 #endif
     const auto &doors=world(bits).doors;
@@ -496,7 +496,7 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee, Landing
 };
 struct Command {
     Action op;
@@ -1070,7 +1070,7 @@ inline constexpr Telephone compactPhones[2][3]{
     {{{19.47f,-48.47f},{0,-1},1.66f,1231,272,328},
      {{38.896f,48.13f},{0,1},1.176f,1783,553,609},{}}
 };
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 inline const auto exchanges=[]{
     std::array<std::array<Telephone,3>,2> sets{};
     for(int area:{0,1}) {
@@ -1261,7 +1261,7 @@ struct Cabinet {
     Vec lens() const {return centre+facing*.282f;}
     Vec approach() const {return centre+facing*1.42f;}
 };
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 inline const auto cabinets=[]{
     std::array<std::array<Cabinet,2>,2> sets{};
     for(int area:{0,1})for(int k:{0,1}){

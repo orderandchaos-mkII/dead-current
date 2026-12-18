@@ -180,7 +180,9 @@ void audition(Mixer &m,const string &folder,const string &dest) {
         m.voices={};
         m.reverb={};
         Actor ear{};
-        ear.pos=i==1?Vec{0,77}:i==2?Vec{1,49}:Vec{4,41.3f};
+        // Air, the signal room and opposite sides of its moving shutter.
+        const Vec gate=world({}).doors[0];
+        ear.pos=i==1?Vec{0,77}:i==2?gate+Vec{-4,1}:gate+Vec{1.5f,0};
         WorldState bits(i==3?1:0);
         Event e{};
         e.kind=Sound::Dialogue;
@@ -189,8 +191,8 @@ void audition(Mixer &m,const string &folder,const string &dest) {
         e.take=Lamp;
         e.mass=int(covers[Lamp]);
         e.tone=Challenge;
-        e.pos=i==1?Vec{2,75}:i==2?Vec{3,47}:Vec{4,44.3f};
-        ear.yaw=i>=3?pi:0;
+        e.pos=i==1?Vec{2,75}:i==2?gate+Vec{-2,-1}:gate-Vec{1.5f,0};
+        ear.yaw=i>=3?-pi*.5f:0;
         auto &samples=m.sampleFor(e);
         CHECK(!samples.empty());
         if(i==0)m.play(samples,{0,.88f,17000,0},1,.5f);

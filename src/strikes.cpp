@@ -6,7 +6,11 @@ float dot(Vec a, Vec b) { return a.x * b.x + a.z * b.z; }
 unsigned strokeSeed(int frame, int actor, int salt) {
     return (unsigned(frame) * 2654435761u) ^ (unsigned(actor+1) * 19349663u) ^ (1237u * unsigned(salt+1));
 }
-bool bounded(Vec v) { return std::abs(v.x) < 180 && std::abs(v.z) < 180; }
+bool bounded(Vec v) {
+    // A miss can end beyond a perimeter wall.
+    constexpr int reach=mapSize::full ? mapSize::half+160 : 180;
+    return std::abs(v.x)<reach && std::abs(v.z)<reach;
+}
 } // namespace
 
 Zone region(const Actor &actor, Vec at, float y) {
@@ -124,7 +128,7 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             else surface(lo,{0,p.z>0?1.f:-1.f},0);
         };
         spatial(state).visitSolids(r.a,r.b,hit);
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         if(state.liftTravel<44)hit(state.shutter());
 #endif
         for (int k=0;k<int(d.doors.size());k++)

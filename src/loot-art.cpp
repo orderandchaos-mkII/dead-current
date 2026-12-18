@@ -24,10 +24,10 @@ V3 normal(V3 u,V3 v) {
     return n*(1/l);
 }
 float floorHeight(Vec p,WorldState bits) {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     if (trial::roof(p,bits.district)) return 2.f/64;
 #endif
-    if (room(p,bits)>=0) return mapSize::trial?2.f/64:7.f/256;
+    if (room(p,bits)>=0) return mapSize::full?2.f/64:7.f/256;
     if (!bits.district && inside(p,apron)) return 1.f/256;
     return elevation(p,bits);
 }
@@ -173,7 +173,7 @@ void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
         for(const auto &b:batches) {
             // Level 3 contains the permanent road courses and kerbs.
             // Exclude only the distant detail substitute, not the road.
-            if(b.level==2 || (mapSize::trial && b.level==4))continue;
+            if(b.level==2 || (mapSize::full && b.level==4))continue;
             if(!(b.start>=0 && b.count>=0 && b.start+b.count<=vertices.size()/16))
                 assetError("Invalid district surface range");
             const size_t end=size_t(b.start+b.count)*16;
@@ -238,7 +238,7 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
     const auto &sites=districts[area].sites;
     lids.clear();
     lids.resize(sites.size());
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     boots.clear();
     boots.resize(sites.size());
 #endif
@@ -247,7 +247,7 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
         if(!s.hidden() && !s.boot())continue;
         if(s.first<0 || s.vertices<=0 || s.vertices%3 || size_t(s.first+s.vertices)>vertices.size()/16)
             assetError("Invalid cache surface");
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         if(s.boot()) {
             if(s.moving<=0 || s.moving>=s.vertices || s.moving%3)assetError("Invalid boot hinge");
             auto &faces=boots[i].faces;
@@ -318,7 +318,7 @@ int Renderer::LootFocus::target(const Game &g) const {
         return index-carriedBags+piece;
     return index;
 }
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 void Renderer::drawBoot(const Game &g,int i,const Site &s,const View &v,float distance) {
     auto &boot=boots[i];
     const bool open=g.loot[i].searched;
@@ -369,7 +369,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             continue;
         }
         const bool loose=s && s->loose();
-        Vec at=s && (loose||mapSize::trial) ? s->display() : box.pos;
+        Vec at=s && (loose||mapSize::full) ? s->display() : box.pos;
         const auto d=at-q;
         const float distance=d.len();
         if (distance>(loose ? 17.f : s && s->boot() ? 91.f : 42.f)) continue;
@@ -378,7 +378,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             const float side=std::abs(d.x*axis.z-d.z*axis.x);
             if (ahead < -2.5f || side>std::max(0.f,ahead)*slope+2.7f+tilt*5.f) continue;
         }
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
         if(s && s->boot()){
             drawBoot(g,i,*s,v,distance);
             continue;

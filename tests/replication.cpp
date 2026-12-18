@@ -39,8 +39,8 @@ void itemDelay(int district) {
     Snapshot sample;
     CHECK(g.selectDistrict(district));
     CHECK(g.command(0,{A::Deploy}));
-    g.a[0].pos=world(g.bits).sites[28];
-    CHECK(g.command(0,{A::Inspect,28}));
+    g.a[0].pos=world(g.bits).sites[1];
+    CHECK(g.command(0,{A::Inspect,1}));
     finishSearch(g);
     CHECK(host.refresh(g,0));
     auto initial=host.contents;
@@ -63,18 +63,18 @@ void itemDelay(int district) {
     CHECK(remote.receive(initial,replica,0) && remote.ready());
     matches(g,replica,0);
     CHECK(!remote.receive(initial,replica,0));
-    CHECK(g.command(0,{A::Move,LumenShard,28,{P::Cell,9},{P::Store,205},0,5}));
+    CHECK(g.command(0,{A::Move,LumenShard,1,{P::Cell,9},{P::Store,205},0,5}));
     CHECK(host.refresh(g,0));
     auto changed=host.contents;
     Packet changedMotion=host.motion(g,0);
     // Reliable contents arrived first. Never splice them onto an old frame.
     CHECK(remote.receive(changed,replica,0));
-    CHECK(!replica.loot[28].bag[LumenShard]);
+    CHECK(!replica.loot[1].bag[LumenShard]);
     CHECK(remote.observe(changedMotion,sample,replica,0) && remote.ready());
     matches(g,replica,0);
     CHECK(!remote.receive(initial,replica,0));
-    CHECK(replica.loot[28].bag.unitsAt(205)==5);
-    CHECK(g.command(0,{A::Move,LumenShard,28,{P::Store,LumenShard,206},{P::Cell,8},0,2}));
+    CHECK(replica.loot[1].bag.unitsAt(205)==5);
+    CHECK(g.command(0,{A::Move,LumenShard,1,{P::Store,LumenShard,206},{P::Cell,8},0,2}));
     CHECK(host.refresh(g,0));
     auto intermediate=host.contents;
     CHECK(g.command(0,{A::Close}));

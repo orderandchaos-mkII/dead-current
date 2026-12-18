@@ -17,6 +17,7 @@ const supplies=['Works','Works','Effects','Signal','Works','Works','Signal','Wor
 function furniture(ctx,pin,f,plan,upper,contents,top){
   const {hull}=ctx
   const church=pin.id==='S07'||pin.id==='S03'
+  let washLight=false
   const factory=['K06','S05','S08','S09'].includes(pin.id)
   for(const [i,[k,x,z,w,d]] of plan.objects.entries()){
     const X=x+w*.5,Z=z+d*.5
@@ -74,7 +75,12 @@ function furniture(ctx,pin,f,plan,upper,contents,top){
         base.box(0,1.29*j,-.611,1.812,1.31,.418,C.tar,3)
       }
       hull(f,X,Z,1.53,1.946,2.599)
-      ctx.lamp(base,0,.914,1.371,2)
+      // One ceiling tube for the whole row. A lamp in the glass of
+      // each machine burned out both the doors and the wet floor.
+      if(!washLight){
+        ctx.lamp(base,0,1.648,3.027,2)
+        washLight=true
+      }
       continue
     }
     if(k==='drum'){
@@ -193,6 +199,7 @@ function building(ctx,pin,index){
   const floor=walk.plans.map((p,i)=>mesh.frame(i?110+index*100:h.x,i?675:h.y,theta).local(-p.w/2,-p.h/2))
   ;(ctx.roomsForView??=[]).push({walk,floor})
   const f=floor[0]
+  ctx.footprint(h,'interior',walk.plans.length,id)
   if(id==='S11'){
     mesh.begin(0,'ferry coats')
     require('./switchboard.cjs').live(ctx,f.local(3.055,13.161,PI,.03125),'oilskins')
@@ -238,6 +245,7 @@ function building(ctx,pin,index){
       for(const o of openings){
         const {u,width,j}=o
         wall(last,u-width/2);last=u+width/2
+        if(!i)ctx.threshold(a,u,width,num>=0&&j<2?num*2+j:-1)
         const z0=i?0:2.91
         a.box(u,z0,0,width,peak-z0,.30,i?C.iron:C.smoke,3)
         hull(a,u,0,width,.30,peak-z0,z0)
@@ -280,11 +288,31 @@ function building(ctx,pin,index){
   }
 }
 function buildings(ctx){
+  // Register a footprint while emitting its geometry. The collision audit,
+  // plan tint and entrance overlay all use these exact local frames.
+  ctx.plots=[]
+  ctx.rows.thresholds=[]
+  ctx.footprint=(h,access,floors,pin)=>{
+    const {x,y:z,w,h:d,angle,id,kind}=h
+    ctx.plots.push({id,x,z,w,d,angle,kind,access,floors,pin,doors:[],start:ctx.mesh.offset()})
+  }
+  ctx.threshold=(f,u,width,gate=-1)=>{
+    const [x,,z]=f.pt(u,0,0)
+    const [nx,,nz]=f.normal([0,0,1])
+    const lot=ctx.plots.at(-1)
+    lot.doors.push([x,z,nx,nz,width,gate])
+    ctx.rows.thresholds.push([convert(x,z),[nz,-nx],width,gate])
+  }
+  function end(){ctx.plots.at(-1).end=ctx.mesh.offset()}
   let n=0
   for(const p of ctx.pins){
     building(ctx,p,n)
+    end()
     if(W.trace(p).plans.length>1)n++
   }
-  for(const [i,h] of ctx.b.plan.houses.filter(h=>!h.camera).entries())frontage(ctx,h,i)
+  for(const [i,h] of ctx.b.plan.houses.filter(h=>!h.camera).entries()){
+    frontage(ctx,h,i)
+    end()
+  }
 }
 module.exports={buildings}

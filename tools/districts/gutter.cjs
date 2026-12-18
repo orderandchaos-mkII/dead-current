@@ -17,6 +17,19 @@ function gutter(ctx){
     if(!l.paved||l.deck)continue
     const {theta,a,length,w,id}=l
     const frame=mesh.frame(a.x,a.y,theta)
+    // Paired wheel marks converge on the travelled lanes. Fade the
+    // ends before junctions, keeping the pedestrian cut-through clean.
+    if(w>3.7&&length>11){
+      const middle=w>=6.1?[-w*.239,w*.239]:[0]
+      for(const lane of middle)for(let t=1;t<length-1;t+=.329){
+        const curve=.194*Math.sin(id+lane+t*.127)+.102*Math.sin(3.1+lane+t*.24)
+        const wear=(.246+.113*Math.sin(t*.35+id*7.4))*Math.min(1,(t-1)*.268,(length-t-1)*.268)
+        for(const s of [-1,1]){
+          const [x,,z]=frame.pt(t,0,lane+curve+s*.821)
+          ctx.shadow(x,z,.121,.121,.555,1-wear)
+        }
+      }
+    }
     let batch=false
     const add=(f,id,style)=>{
       if(!batch){mesh.begin(0,'municipal');batch=true}

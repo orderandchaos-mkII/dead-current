@@ -25,7 +25,7 @@ const byte=v=>Math.max(0,Math.min(255,Math.round(v)))
 const fs32=n=>Buffer.from(Float32Array.from(n).buffer)
 function mesh(){
   let cursor=0,span,store=Buffer.alloc(1024*1024)
-  const ranges=[],counts={}
+  const ranges=[],counts={},groups=[]
   function vertex(p,c,n,m,meta){
     const a=cursor*16
     cursor++
@@ -50,6 +50,7 @@ function mesh(){
     const [x,z]=convert(.5*(x0+x1),.5*(z0+z1))
     const count=cursor-first
     ranges.push([first,count,x,z,Math.hypot(x1-x0,z1-z0)*.5+.25,level])
+    groups.push(kind)
     counts[kind]=(counts[kind]||0)+count/3
     span=null
   }
@@ -132,6 +133,27 @@ function mesh(){
     fs.writeFileSync(file,zlib.gzipSync(Buffer.concat([header,store.subarray(0,cursor*16),surface]),{level:3}))
     console.log(file,Math.round(cursor/3)+' triangles',ranges.length+' batches',counts)
   }
-  return {begin,finish,tri,quad,frame,write,offset:()=>cursor}
+  // A small offline height field from the upward faces catches an
+  // overhanging roof which the walkability grid correctly ignores.
+  function overhead(){
+    const cells=new Uint16Array(2048*1200)
+    const index=(x,z)=>Math.floor(z*2)*2048+Math.floor(x*2)
+    for(let i=48;i<cursor*16;i+=48){
+      if(store.readInt8(i+10)<8)continue
+      const h=Math.max(store.readInt16LE(i+2),store.readInt16LE(i+18),store.readInt16LE(i+34))
+      if(h<145)continue
+      const x=500-store.readInt16LE(i+4)/64,y=275+store.readInt16LE(i)/64
+      if(x<110||x>890||y<64||y>490)continue
+      const u=500-store.readInt16LE(i+20)/64,v=275+store.readInt16LE(i+16)/64
+      const a=500-store.readInt16LE(i+36)/64,b=275+store.readInt16LE(i+32)/64
+      for(let r=Math.floor(2*Math.min(y,v,b));r<=2*Math.max(y,v,b);r++)
+        for(let k=Math.floor(2*Math.min(x,u,a));k<=2*Math.max(x,u,a);k++){
+          const z=r*2048+k
+          cells[z]=Math.max(cells[z],h)
+        }
+    }
+    return (x,z)=>cells[index(x,z)]/64
+  }
+  return {begin,finish,tri,quad,frame,write,groups,overhead,offset:()=>cursor}
 }
 module.exports={C,mesh,rot,convert,sub,tint,unit,cross,mix,q}

@@ -219,6 +219,16 @@ void audit(int area){
         check(w.h<.1f,"Water height",wet,w);
     }
     check(wet>10,"Channel survey",area);
+    for(int j=0;j<int(m.thresholds.size());++j){
+        const auto &l=m.thresholds[j];
+        check(l.width>.8f && std::abs(l.out.len()-1.f)<.001f,"Sill dimensions",j,l.at);
+        const auto inside=l.at-l.out*.86f, outside=l.at+l.out*.86f;
+        check(nav::walkable(outside,inside,openGates),"Entry from street",j,l.at);
+        check(sheltered(inside,openGates),"Inside sill covered",j,inside);
+        check(run(d.spawns[j%clients],inside,openGates),"Entrance route",j,inside);
+        if(l.gate>=0)check(dist(l.at,d.doors.at(l.gate))<.002f,"Door location",j,l.at);
+    }
+    std::printf("Tested %zu exterior thresholds\n",m.thresholds.size());
     for(int j=0;j<int(m.cameras.size());++j){
         auto c=m.cameras[j];
         check(!blocked(c.street,g.bits),"Street camera",j,c.street);

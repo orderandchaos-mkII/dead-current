@@ -1,0 +1,173 @@
+#pragma once
+#include <fstream>
+// Observe real movement in the same raids as watch.cpp. Resolve each home
+// BEFORE simulation and keep the camera out of the AI's world until the
+// shutter tick. A second pass omitting the subject tests visibility only.
+namespace dc {
+inline void occupiedSurvey(App &app,const string &folder){
+    struct Angle {
+        int run,id,count,seconds;
+        Vec eye,target,spawn;
+        float yaw,pitch,score;
+    };
+    constexpr int w=1280,h=720;
+    Sheet photo(w,h),control(w,h);
+    auto begin=[](int k,int run){
+        auto game=std::make_unique<Game>(144451u+unsigned(run)*0x9e3779b9u);
+        if(!game->selectDistrict(k)||!game->command(0,{Action::Deploy})||game->time!=0)
+            throw std::runtime_error("Could not recreate raid");
+        return game;
+    };
+    auto advance=[](Game &g,int seconds){
+        while(g.time<60*seconds && g.live()){
+            if(g.time%60==0){g.events.clear();g.effects.clear();}
+            g.step();
+        }
+    };
+    for(int district=0;district<2;++district){
+        const string key=district?"S":"K";
+        std::ofstream out(folder+key+"-points.tsv");
+        if(!out)throw std::runtime_error("Missing survey folder");
+        out.precision(9);
+        const auto &m=trial::layout(district);
+        auto nearest=[](Vec q,const vector<Vec> &homes){
+            int j=-1;
+            for(int k=0;k<int(homes.size());++k)
+                if(j<0||dist(q,homes[k])<dist(q,homes[j]))j=k;
+            if(j<0||dist(q,homes[j])>=14)throw std::runtime_error("No post");
+            return j;
+        };
+        auto zone=[&](const Game &g,int id){
+            const auto &a=g.a[id];
+            if(id>=firstScav)return 10+nearest(a.pos,m.rivals);
+            if(id>=firstVisitor)return 14+nearest(a.pos,m.visits);
+            if(a.faction==1)return g.bots[id].post;
+            return 4+nearest(a.pos,m.nests);
+        };
+        array<vector<Angle>,22> sites;
+        for(int run=0;run<96;++run){
+            const auto game=begin(district,run);
+            auto &g=*game;
+            array<int,actors> home{};
+            array<Vec,actors> start{};
+            for(int j=clients;j<actors;++j){
+                start[j]=g.a[j].pos;
+                home[j]=g.a[j].hp>0?zone(g,j):-1;
+            }
+            // Some ambush creatures wait for a clear route out of cover.
+            // Prefer early frames and only wait longer for a vacant roll.
+            for(int seconds=2;seconds<=24;seconds+=2){
+                if(seconds>8){
+                    bool need=false;
+                    for(int k:home)if(k>=0 && sites[k].empty())need=true;
+                    if(!need)break;
+                }
+                advance(g,seconds);
+                if(!g.live())break;
+                for(int j=clients;j<actors;j++){
+                    const auto &a=g.a[j];
+                    int k=home[j];
+                    if(k<0 || a.hp<=0 || a.speed<.28f)continue;
+                    if(seconds>8 && !sites[k].empty())continue;
+                    float travel=dist(a.pos,start[j]);
+                    if(travel<.5f || travel>12.f)continue;
+                    // Repeated subjects can share the exact same beat across
+                    // seeds. Keep a range of angles without recording duplicates.
+                    if(k>=4 && sites[k].size()>6500)continue;
+                    const bool human=a.faction!=2;
+                    const float tall=human?1.83f:a.named()?profile(a.visitor()).height:2.35f;
+                    const float target=elevation(a.pos,g.bits)+tall*(human?.56f:.53f);
+                    const float range=std::max(3.7f,tall*1.55f)+(k<4?.89f:0.f)+(a.visitor()==Visitor::Moth?1.55f:0.f);
+                    for(int i=0;i<16;i++){
+                        const float angle=a.yaw+(i%2?1:-1)*(.18f+.198f*(i/2));
+                        for(float offset:{1.f,1.42f,.84f,1.94f}){
+                            const Vec from=a.pos+front(angle)*(range*offset);
+                            if(blocked(from,g.bits,.45f))continue;
+                            const float eye=elevation(from,g.bits)+1.62f;
+                            if(Ray{from,a.pos,eye,target}.loss(g.bits))continue;
+                            const float yaw=std::atan2(a.pos.x-from.x,from.z-a.pos.z);
+                            const float pitch=std::atan2(target-eye,dist(from,a.pos));
+                            // Favour three-quarter steps, leaving space ahead of
+                            // the moving figure. At a post, favour a patrol that
+                            // can be read as separate silhouettes.
+                            float stride=std::abs(std::sin(2*pi*a.stride/64.f));
+                            float score=3.7f-2.47f*std::abs(std::abs(angle-a.yaw)-(human?.98f:.71f))
+                                       -1.54f*std::abs(offset-1)+.24f*std::min(a.speed,2.5f)
+                                       +.34f*std::min(travel,2.f)+.4f*stride-.024f*seconds;
+                            const float ahead=human?.103f:.072f;
+                            const float lens=yaw+(angle<a.yaw?ahead:-ahead);
+                            int count=1;
+                            for(float d:{-.5f,.5f}){
+                                if(Ray{from,a.pos+right(yaw)*d,eye,target}.loss(g.bits))score-=1.4f;
+                                if(Ray{from,a.pos,eye,target+d*tall*.86f}.loss(g.bits))score-=1.f;
+                            }
+                            for(int q=clients;q<actors;q++){
+                                if(q==j||g.a[q].hp<=0)continue;
+                                auto p=g.a[q].pos;
+                                float depth=dist(from,p);
+                                if(depth<2.3f)score-=7.f;
+                                if(k>=4||home[q]!=k||depth>16)continue;
+                                float u=std::atan2(p.x-from.x,from.z-p.z);
+                                const float difference=std::abs(std::remainder(u-yaw,2*pi));
+                                if(difference<.13f&&depth<dist(from,a.pos))score-=4;
+                                if(difference>.17f&&difference<.72f&&visitorPath(from,p,g.bits)){
+                                    score+=1.91f-.05f*depth+(g.a[q].speed>.25f?.69f:0.f);
+                                    ++count;
+                                }
+                            }
+                            sites.at(k).push_back({run,j,count,seconds,from,a.pos,start[j],lens,pitch,score});
+                        }
+                    }
+                }
+            }
+        }
+        for(int k=0;k<22;++k){
+            auto &list=sites[k];
+            std::sort(list.begin(),list.end(),[](const Angle &a,const Angle &b){return a.score>b.score;});
+            vector<Angle> exposed;
+            const string id=key+"N0"+(k<9?"0":"")+std::to_string(k+1);
+            std::printf("%s   %zu angles\n",id.c_str(),list.size());
+            std::fflush(stdout);
+            for(const auto &c:list){
+                bool repeat=false;
+                for(const auto &q:exposed)if(dist(c.eye,q.eye)<2.75f&&dist(c.target,q.target)<1.9f)repeat=true;
+                if(repeat)continue;
+                auto game=begin(district,c.run);
+                auto &g=*game;
+                if(zone(g,c.id)!=k||dist(c.spawn,g.a[c.id].pos)>.001f)
+                    throw std::runtime_error("Wrong home "+id);
+                advance(g,c.seconds);
+                Actor &player=g.a[0],&subject=g.a[c.id];
+                if(subject.hp<=0||dist(c.target,subject.pos)>.001f||subject.speed<.28f||blocked(c.eye,g.bits))
+                    throw std::runtime_error("Patrol diverged "+id);
+                View v;
+                v.time=g.time*tick;v.quality=2;v.menu=false;
+                player.pos=c.eye;
+                player.yaw=v.yaw=c.yaw;player.pitch=v.pitch=c.pitch;
+                app.scene.render(g,0,v,w,h);
+                photo.take(0,0,w,h);
+                subject.hp=0;
+                app.scene.render(g,0,v,w,h);
+                control.take(0,0,w,h);
+                int pixels=0;
+                for(int y=44;y<h-55;++y)for(int x=w/2-285;x<w/2+285;++x){
+                    const int i=4*(y*w+x);
+                    int delta=0;
+                    for(int b=0;b<3;b++)delta+=std::abs(int(photo.pixels[i+b])-int(control.pixels[i+b]));
+                    if(delta>33)++pixels;
+                }
+                if(pixels<3500)continue;
+                exposed.push_back(c);
+                const string file=id+"-"+std::to_string(exposed.size());
+                photo.save(folder+file);
+                out<<file<<'\t'<<c.run<<'\t'<<c.id<<'\t'<<500-c.eye.z<<'\t'<<275+c.eye.x
+                   <<'\t'<<v.yaw<<'\t'<<v.pitch<<'\t'<<500-c.target.z<<'\t'<<275+c.target.x
+                   <<'\t'<<pixels<<'\t'<<c.count<<'\t'<<c.seconds<<'\t'<<subject.speed
+                   <<'\t'<<500-c.spawn.z<<'\t'<<275+c.spawn.x<<'\n';
+                if(exposed.size()==5)break;
+            }
+            if(exposed.empty())throw std::runtime_error("No visible angle "+id);
+        }
+    }
+}
+}

@@ -673,7 +673,17 @@ in vec3 P,inkRGB,N;
 #else
         base=mix(base,vec3(.22,.236,.256)*gravel,weight.z);
 #endif
+#ifdef DISTRICT_TRIAL
+        // Reuse the three ground noise bands. Show the aggregate on
+        // exposed edges and the darker wheel paths through the middle.
+        float wear=smoothstep(.54,.83,grit*.48+coarse*.38+detail*.31);
+        float chip=wear*(.5+.5*grazing)*(1.-smoothstep(7.,27.,l));
+        vec3 tar=mix(vec3(.081,.095,.152),vec3(.176,.178,.197),chip);
+        tar*=.731+.224*coarse+.179*grit+.128*detail;
+        base=mix(base,tar,weight.x);
+#else
         base=mix(base,vec3(.086,.101,.156)*(.89+.23*coarse),weight.x);
+#endif
         base+=.022*sin(P.x*1.8+coarse)*grit;
       }
 #ifdef DISTRICT_TRIAL

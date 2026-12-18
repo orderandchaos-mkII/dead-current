@@ -92,7 +92,7 @@ void Renderer::init(const string &dir) {
     printStyle = glGetUniformLocation(film, "printStyle");
     glUniform1i(glGetUniformLocation(film, "dust"), 1);
     string constants="#define GROUND_SPAN "+std::to_string(2*mapSize::half)+".0\n";
-    if(mapSize::trial){
+    if(mapSize::full){
         constants+="#define DISTRICT_TRIAL\n";
         constants+="#define FOG_REACH "+std::to_string(fog::horizon)+".0\n";
         constants+="#define FOG_SHOULDER "+std::to_string(fog::shoulder)+".0\n";
@@ -221,7 +221,7 @@ void Renderer::init(const string &dir) {
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
 void Renderer::loadDistrict(int area) {
-    auto file = gzopen((assetDir + (mapSize::trial?"trial-":"") +
+    auto file = gzopen((assetDir +
                         (area ? "silt.bin.gz" : "kestrel.bin.gz")).c_str(), "rb");
     if (!file)
         assetError("Missing district mesh in " + assetDir);
@@ -506,7 +506,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                     std::min(2.7f,cut.nearest+.4f)*opening);
     } else glUniform4f(riftRoots,0,0,0,0);
     glUniform1f(u.time, t);
-    if(mapSize::trial)glUniform1f(fogClock,g.time*tick);
+    if(mapSize::full)glUniform1f(fogClock,g.time*tick);
     glUniform1f(u.interior, float(here+1));
     // A single slanted light volume for the visible hall, clipped against
     // actual scene depth. Its footprint also lights the wet floor. Window
@@ -537,7 +537,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         }
     }
     glUniform1f(u.flash, v.flash * (here >= 0 ? .24f : 1));
-    constexpr float throwDistance=mapSize::trial?53.f:36.f;
+    constexpr float throwDistance=mapSize::full?53.f:36.f;
     array<float, 4> near{throwDistance,throwDistance,throwDistance,throwDistance};
     auto order=near;
     array<const Light *, 4> selected{};
@@ -547,7 +547,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // favour the street the player sees over lamps behind the camera.
         const float along=sy*(l.x-q.x)-cy*(l.z-q.z);
         float priority=d;
-        if(mapSize::trial&&d>5.f)
+        if(mapSize::full&&d>5.f)
             priority+=std::min(1.f,(d-5.f)*.18f)*std::min(27.f,(d-along)*.92f);
         if (priority >= order[3] || (here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
             continue;
@@ -570,7 +570,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             ls[i * 4 + 2] = l->z;
             // Each colour occupies a disjoint interval. Keep the fade in
             // the same slot so four lamps still fit in four vec4 uniforms.
-            float fade = std::min(1.f, (throwDistance - near[i]) / (mapSize::trial?13.f:8.f));
+            float fade = std::min(1.f, (throwDistance - near[i]) / (mapSize::full?13.f:8.f));
             ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
         }
     const auto &cantor=g.choir;
@@ -673,7 +673,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     array<std::pair<float, const Batch *>, mapSize::batches> visible{};
     int count = 0;
     for (const auto &b : batches) {
-        if (mapSize::trial && b.level==4) continue; // articulated boot surfaces
+        if (mapSize::full && b.level==4) continue; // articulated boot surfaces
         float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
         const float slope = width / (height * focal);
         // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
@@ -683,7 +683,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                                                                 b.r * std::sqrt(1 + slope * slope) +
                                                                 std::abs(sp) * 25)))
             continue;
-        if ((b.level == 1 || b.level == 2) && (d > (mapSize::trial?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
+        if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
             continue;
         if (b.count)
             visible[count++] = {b.r > 100 ? 1000.f : d, &b};
@@ -732,13 +732,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto watch=g.conditions.watch;
     const Vec check=passages(g.bits)[watch];
     if (dist(q,check)<53) {
-#ifndef DC_DISTRICT_TRIAL
+#ifndef DC_FULL_DISTRICTS
         float width=(g.bits.district ? silt::crossingWidths : crossingWidths)[watch];
         const bool road=g.bits.district ? watch==3 : watch>=2 && watch<=4;
 #endif
         const bool alarm=g.conditions.sounded && g.time-g.conditions.sounded<210;
         for (int side:{-1,1}) {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
             Vec post=trial::layout(g.bits.district).crossingPosts[watch*2+(side>0)];
             float y=2.77f;
 #else
@@ -768,7 +768,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             // across the full length of an open causeway.
             float f = sy * d.x - cy * d.z;
             float radius = a.faction == 2 ? (a.visitor()==Visitor::Moth?3.67f:2.9f) : 1.8f;
-            if (mapSize::trial && d.len()>fog::draw+radius)continue;
+            if (mapSize::full && d.len()>fog::draw+radius)continue;
             if (std::abs(sp)<.7f && (f < -radius - 2.f ||
                 std::abs(cy*d.x + sy*d.z) > std::max(0.f,f)*slope +
                 radius*std::sqrt(1+slope*slope) + std::abs(sp)*4.f*slope)) continue;

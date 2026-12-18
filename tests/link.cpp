@@ -91,7 +91,7 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
     vector<Link> peer(count);
     for(int i=0;i<count;i++) CHECK(host.command(i,{A::Deploy}));
     for(int i=clients;i<actors;i++) host.a[i].hp=0;
-    auto &site=host.loot[28];
+    auto &site=host.loot[1];
     site.bag={};
     CHECK(site.bag.putStack(LumenShard,11,storeSize-1));
     host.a[1].pos=site.pos;
@@ -142,11 +142,11 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
             host.acknowledged[i]=c.stream.newest;
         }
         if(frame==60) {
-            CHECK(host.command(1,{A::Inspect,28}));
-            if(count>2) CHECK(host.command(2,{A::Inspect,28}));
+            CHECK(host.command(1,{A::Inspect,1}));
+            if(count>2) CHECK(host.command(2,{A::Inspect,1}));
         }
         if(frame==linkDown+2) {
-            Command take{A::Move,LumenShard,28,{P::Store,LumenShard,storeSize},{P::Auto},0,7};
+            Command take{A::Move,LumenShard,1,{P::Store,LumenShard,storeSize},{P::Auto},0,7};
             CHECK(host.command(1,take));
             if(count>2) CHECK(!host.command(2,take));
         }
@@ -188,9 +188,12 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
     for(int i=0;i<count;i++) {
         auto &c=peer[i];
         CHECK(c.rx.ready() && c.replica.time>=end-10);
-        CHECK(dist(c.prediction.actor.pos,host.a[i].pos)<.008f);
+        // Both axes must settle within the nearest packed coordinate.
+        const Vec delta=c.prediction.actor.pos-host.a[i].pos;
+        constexpr float halfUnit=.5f/mapSize::units;
+        CHECK(std::abs(delta.x)<=halfUnit && std::abs(delta.z)<=halfUnit);
         CHECK(c.replica.p[i].opened==host.p[i].opened);
-        CHECK(!c.replica.loot[28].stocked() && !c.replica.loot[28].bag.slots());
+        CHECK(!c.replica.loot[1].stocked() && !c.replica.loot[1].bag.slots());
         CHECK(c.replica.p[i].gear.count(LumenShard)==(i==1?23:12));
         stats.links++;
     }

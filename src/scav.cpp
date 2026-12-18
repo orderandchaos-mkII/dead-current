@@ -269,7 +269,7 @@ bool Game::postRoute(int id,Vec destination,bool avoidNests) {
 }
 
 void Game::spawnScavs() {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     const auto &origins=trial::layout(bits.district).rivals;
 #else
     static constexpr Vec starts[districtCount][scavCount] = {

@@ -1,5 +1,6 @@
 #pragma once
 #include "district-fog.hpp"
+#include "district-occupied.hpp"
 // Run against the desktop GL frontend or the software fallback. No profile
 // path, network client, game window or asset substitution is involved.
 namespace dc {
@@ -7,6 +8,7 @@ inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
     constexpr int w=1280,h=720;
+    if(which=="occupied"){occupiedSurvey(app,folder);return;}
     app.ui.w=w;
     auto &g=app.game;
     app.v.quality=2;

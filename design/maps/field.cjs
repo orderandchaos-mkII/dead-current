@@ -79,7 +79,12 @@ function book(key,simulateTraffic=true){
     const [x,u]=span(0),[z,v]=span(2)
     shapes[id]=[u-x,v-z,(x+u)*.5,(z+v)*.5,m.group,m.title]
   }
-  b.field={shapes,bounds:ctx.bounds,relief:relief(ctx),ridges:ctx.ridges,program:plan(key),transit:transit[key],
+  // Keep the photographic reference separate from the pin. A raider
+  // stands beside a boot or counter. The find is on the surface itself.
+  const sites=rows.sites.map(([a,b,label,x,y,z,,type])=>[JSON.parse(label),type.slice(6),500-z,275+x,500-b,275+a])
+  const controls=Object.fromEntries(['phones','breakers','lifts'].map(k=>
+    [k,rows[k].map(([[u,v]])=>[500-v,275+u])]))
+  b.field={sites,controls,shapes,bounds:ctx.bounds,relief:relief(ctx),ridges:ctx.ridges,program:plan(key),transit:transit[key],
     trunks:rows.trunks.map(at),bushes:rows.bushes.map(at),
     items:ctx.installations.filter(r=>!r.style.join&&!r.style.root).map(r=>[r.id,r.x,r.z,r.f.theta,r.style.width||1,r.style.depth||1]),
     crosswalks:ctx.crosswalks,power:ctx.power,spurs:ctx.spurs.map(a=>a.pts.map(p=>[p.x,p.y])),

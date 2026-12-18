@@ -351,7 +351,7 @@ function survey(ctx){
   // Resolve pairs in decreasing order of new route length. Counting
   // distinct azimuths prevents a reverse frame being a near-duplicate.
   let lines=0
-  for(;lines<176;lines++){
+  for(;lines<219;lines++){
     let best=-1,max=0
     for(let j=0;j<candidates.length;j++){
       const c=candidates[j]
@@ -374,6 +374,7 @@ function survey(ctx){
     const track=a.name||b.name||nearest(toward(a.pt,b.pt,.5))+' / '+(a.type==='path'?'Footpath':'Approach')
     pair(key+'R'+serial(lines,3),track,a.pt,b.pt,'line',first,second)
   }
+  require('./streetview.cjs').captures(ctx,{add,free,visible,portrait})
   const summary=o=>{
     const sum=o.reduce((n,q)=>n+q.w,0)
     const share=n=>tidy(o.reduce((s,q)=>s+(counts[q.index]>=n?q.w:0),0)/sum)

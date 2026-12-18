@@ -1,18 +1,23 @@
 #pragma once
 
 namespace dc::mapSize {
-// The workshop build is deliberately separate. Its larger vertex packing,
-// spatial index and local-only profiles must agree in all translation units.
+// All playable targets share the district stream. The short geometry
+// is only used in unit tests that rely on the old fixed coordinates.
+#ifdef DC_FULL_DISTRICTS
+inline constexpr bool full=true;
+#else
+inline constexpr bool full=false;
+#endif
 #ifdef DC_DISTRICT_TRIAL
 inline constexpr bool trial=true;
 #else
 inline constexpr bool trial=false;
 #endif
-inline constexpr int half=trial?512:96;
-inline constexpr int units=trial?64:256;
-inline constexpr int surface=trial?2048:512;
-inline constexpr int batches=trial?4096:512;
-inline constexpr float edge=trial?380.f:85.65f;
-inline constexpr float across=trial?209.f:edge;
+inline constexpr int half=full?512:96;
+inline constexpr int units=full?64:256;
+inline constexpr int surface=full?2048:512;
+inline constexpr int batches=full?4096:512;
+inline constexpr float edge=full?380.f:85.65f;
+inline constexpr float across=full?209.f:edge;
 inline constexpr const char *profile=trial?"DistrictTrial":"DeadCurrent";
 }

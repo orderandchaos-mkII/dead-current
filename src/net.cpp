@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = 0x44430030;
+static constexpr uint32_t version = mapSize::full ? 0x44430031 : 0x44430030;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -109,8 +109,12 @@ static bool readLook(Actor &a) {
     a.braced=true;
     return true;
 }
-static int16_t cm(float f) {
-    return int16_t(std::round(f * 100));
+// Use the same 1/64 m grid as the packed world, including the disconnected
+// stair landings. Centimetres overflow int16 at the east and west approaches.
+static constexpr int resolution = mapSize::full ? mapSize::units : 100;
+static constexpr float unit = 1.f/resolution;
+static int16_t coordinate(float f) {
+    return int16_t(clamp(std::round(f*resolution),-32768.f,32767.f));
 }
 Packet encodeStrike(const Strike &s) {
     Packet m(Type::Strike);
@@ -227,8 +231,8 @@ static void writeContents(Packet &m,const Game &g,int id) {
         m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (costume << 3) | (c.searched ? 128 : 0)));
         if(costume==13)m.put(c.outfit);
         if (i >= int(sites.size())) {
-            m.put(cm(c.pos.x));
-            m.put(cm(c.pos.z));
+            m.put(coordinate(c.pos.x));
+            m.put(coordinate(c.pos.z));
         }
     }
 }
@@ -275,7 +279,7 @@ static bool readContents(Packet &m, Snapshot &s) {
             int16_t x, z;
             if (!m.read(x) || !m.read(z))
                 return false;
-            s.pos[i] = {x * .01f, z * .01f};
+            s.pos[i] = {x * unit, z * unit};
         }
     }
     // A lone tag must never be able to redirect search onto another drop.
@@ -332,7 +336,11 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         m.put(g.bags.opener);m.put(g.bags.began);
         m.put(g.bags.dx);m.put(g.bags.dz);
     }
+#ifdef DC_FULL_DISTRICTS
+    m.put(uint8_t((g.bits.liftTravel<<1) | int(g.bits.moving())));
+#else
     m.put(uint8_t(g.bits.moving()));
+#endif
     if (g.bits.moving()) m.put(g.bits.rails);
     const auto &r=g.conditions;
     m.put(r.watch); m.put(r.breakers); m.put(r.onCall); m.put(r.surge);
@@ -365,8 +373,8 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put(active);
     for (auto &s : g.beacons)
         if (s.until > g.time) {
-            m.put(cm(s.pos.x));
-            m.put(cm(s.pos.z));
+            m.put(coordinate(s.pos.x));
+            m.put(coordinate(s.pos.z));
             m.put(uint16_t(s.until - g.time));
             m.put(s.kind);
         }
@@ -393,8 +401,8 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             const int angle=int(std::round(q.bearing*(4.f/127)))&7;
             pitch=int8_t(angle*32+16+clamp(int(std::round(q.pitch*24)),-15,15));
         }
-        Packed a{cm(q.pos.x),
-                 cm(q.pos.z),
+        Packed a{coordinate(q.pos.x),
+                 coordinate(q.pos.z),
                  int16_t(std::remainder(q.yaw, 2 * pi) * 10000),
                  uint8_t(std::ceil(std::max(0.f, q.hp))),
                  // Six unused pose bits carry the foot phase without
@@ -426,8 +434,8 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         m.put(moving);
         for (auto &q:g.bolts) if (q.live(g.time)) {
             m.put(uint8_t(q.owner*4+q.kind));
-            m.put(cm(q.start.x)); m.put(cm(q.start.z)); m.put(cm(q.y));
-            m.put(cm(q.end.x)); m.put(cm(q.end.z)); m.put(cm(q.h));
+            m.put(coordinate(q.start.x)); m.put(coordinate(q.start.z)); m.put(coordinate(q.y));
+            m.put(coordinate(q.end.x)); m.put(coordinate(q.end.z)); m.put(coordinate(q.h));
             m.put(uint16_t(q.fired)); m.put(uint8_t(q.arrival-q.fired)); m.put(uint16_t(q.impact));
         }
     }
@@ -444,7 +452,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if (!m.read(type) || type!=(split?Type::Motion:Type::Snapshot)) return false;
     if (split && (!m.read(sequence) || !sequence || !m.read(revision) || !revision)) return false;
     uint8_t sliding=0;
-    if (!m.read(s.haunt) || !(std::abs(s.haunt.breach.x)<=180 && std::abs(s.haunt.breach.z)<=180) ||
+    constexpr int maxBreach=mapSize::full?mapSize::half:180;
+    if (!m.read(s.haunt) || !(std::abs(s.haunt.breach.x)<=maxBreach && std::abs(s.haunt.breach.z)<=maxBreach) ||
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
         !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
         !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
@@ -454,8 +463,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
            !m.read(s.bags.opener) || s.bags.opener>=actors || (s.bags.opener>=clients && s.bags.opener<firstScav) ||
            !m.read(s.bags.began) || s.bags.began>s.tick ||
            !m.read(s.bags.dx) || !m.read(s.bags.dz) || s.bags.dx*s.bags.dx+s.bags.dz*s.bags.dz>10609)) ||
-        !m.read(sliding) || sliding>1 ||
-        (sliding && (!m.read(s.bits.rails) || !s.bits.moving() ||
+        !m.read(sliding) || (sliding>>1)>(mapSize::full?44:0) ||
+        ((sliding&1) && (!m.read(s.bits.rails) || !s.bits.moving() ||
             ((s.bits.rails[0]|s.bits.rails[1])&0xc0000000u) || (s.bits.rails[2]&~1023u))) ||
         !m.read(r.watch) || r.watch>=6 || !m.read(r.breakers) || r.breakers>3 ||
         !m.read(r.onCall) || r.onCall>8 || (r.onCall&(r.onCall-1)) || (r.onCall&(1<<serviceExit(s.bits))) ||
@@ -482,6 +491,9 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         (s.player.result && !getReport(m,s.report,s.player.result))) return false;
     uint8_t night, count;
     if (!m.read(night) || (split && (night&6)))return false;
+#ifdef DC_FULL_DISTRICTS
+    s.bits.liftTravel=sliding>>1;
+#endif
     if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt)))return false;
     if ((night&32) && (!m.read(s.switchboard) || !s.switchboard.valid(s.tick,s.bits)))return false;
     if (night&64) {
@@ -501,7 +513,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         Item k;
         if (!m.read(x) || !m.read(z) || !m.read(left) || !m.read(k) || !left || left > 7200 ||
             (k != Flare && k != Glowstick && !(k>=FogCapsule && k<=TanglePad))) return false;
-        s.beacons[i] = {{x * .01f, z * .01f}, s.tick + left, k};
+        s.beacons[i] = {{x * unit, z * unit}, s.tick + left, k};
     }
     uint32_t mask,motion;
     if(!m.read(mask) || (mask>>actors) || !m.read(motion) || (motion&~mask))return false;
@@ -514,7 +526,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
            !m.read(a.lean) || !m.read(a.pitch)))return false;
         if ((a.pose&3) > 2 || ((a.faction>>2)&3)>unsigned(Bleed::Heavy))
             return false;
-        q = {{a.x * .01f, a.z * .01f}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
+        q = {{a.x * unit, a.z * unit}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
              a.speed * .05f, uint8_t(a.pose&3), uint8_t(a.faction&3), a.look, a.pitch / 80.f, uint8_t(a.pose>>2)};
         if(!q.faction && (q.look>>4)>=raiderCount)return false;
         q.wound=Bleed((a.faction>>2)&3);
@@ -579,9 +591,9 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
                 source/4<clients || source/4>=actors || !(source%4) || duration<9 || duration>150 ||
                 fired>s.tick || impact>s.tick || (impact && (impact<fired || impact>fired+duration)) ||
                 (!impact && s.tick>=fired+duration)) return false;
-            for (int value:{x,z,u,v}) if (std::abs(value)>9000) return false;
-            if (std::abs(y)>6000 || std::abs(h)>6000) return false;
-            s.bolts[i]={{x*.01f,z*.01f},{u*.01f,v*.01f},y*.01f,h*.01f,fired,fired+duration,
+            for (int value:{x,z,u,v}) if (std::abs(value)>(mapSize::full?mapSize::half:90)*resolution) return false;
+            if (std::abs(y)>60*resolution || std::abs(h)>60*resolution) return false;
+            s.bolts[i]={{x*unit,z*unit},{u*unit,v*unit},y*unit,h*unit,fired,fired+duration,
                         impact,int8_t(source/4),Hollow(source%4)};
             if (!s.bolts[i].live(s.tick)) return false;
         }
@@ -901,7 +913,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::Melee)
+                    if (!m.read(c) || m.left() || c.op>Action::Landing)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);

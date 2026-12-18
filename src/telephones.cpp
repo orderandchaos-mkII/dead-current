@@ -82,7 +82,7 @@ int CallDeck::next(unsigned seed,WorldState state) {
 }
 
 Vec Exchange::cage(WorldState state) {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     return trial::layout(state.district).lifts.front().pos;
 #else
     return state.district ? Vec{18,-3.82f} : Vec{0,-11.18f};
@@ -191,7 +191,7 @@ void Game::hangup(int k,bool complete) {
 }
 void Game::phones() {
     auto &s=switchboard;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     // The safety edge holds the shutter up until the last body is out.
     // It never extends the extraction deadline.
     const int left=int(s.liftUntil)-time;

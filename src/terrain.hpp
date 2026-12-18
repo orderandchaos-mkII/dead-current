@@ -2,7 +2,7 @@
 // Included inside namespace dc. Indexed by district like world(bits).
 // The 2 m grid is shared by all clients and the server, including rewind.
 namespace terrain {
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 inline constexpr int side=mapSize::half+1;
 extern const int16_t samples[2][side*side];
 #else

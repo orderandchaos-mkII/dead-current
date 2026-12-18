@@ -233,6 +233,10 @@ Command App::nearby() const {
     for (int i=0;i<4;++i)
         if ((game.bonuses()&(1<<i)) && !((player.exits|player.calling)&(1<<i)) &&
             world(game.bits).exits[i].contains(pos)) return {Op::Call,i};
+#ifdef DC_FULL_DISTRICTS
+    if(const auto *link=trial::link(pos,game.bits.district))
+        return {Op::Landing,int(link-trial::layout(game.bits.district).links.data()),game.round};
+#endif
     for (int i = 0; i < int(doors.size()); i++) {
         float n = dist(pos, doors[i]);
         if (n < 3.5f && n < d) {
@@ -505,15 +509,16 @@ void App::event(const SDL_Event &e) {
         break;
     case SDL_SCANCODE_F: {
         auto pick = nearby();
-#ifdef DC_DISTRICT_TRIAL
-        if(pick.op==Op::Close || pick.op==Op::Door){
-            if(const auto *link=trial::link(me().pos,game.bits.district)){
-                if(!game.held(id)&&!me().fall.active() && me().jump<=0){
-                    goTo(link->to,v.yaw,v.pitch,link->name);
-                    chime();
-                }
-                break;
+#ifdef DC_FULL_DISTRICTS
+        if(pick.op==Op::Landing){
+            if(dispatch(pick)){
+                v.bob=v.ads=0;
+                fire=fired=ads=false;
+                scene.lootFocus.index=-1;
+                if(!online)notify(trial::layout(game.bits.district).links[pick.k].name);
+                chime();
             }
+            break;
         }
 #endif
         if (pick.op != Op::Close) {
@@ -957,7 +962,7 @@ void App::hud() {
     auto &b = pack();
     auto &a = me();
     auto angle = [](float r) { return (int(std::round(r * 180 / pi)) % 360 + 360) % 360; };
-    int deg = angle(v.yaw+(mapSize::trial?pi*.5f:0));
+    int deg = angle(v.yaw+(mapSize::full?pi*.5f:0));
     const char *dirs[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     if (audio.mic)
         ui.text(34, 32, "LIVE MIC", 16, mint);
@@ -997,11 +1002,10 @@ void App::hud() {
     }
     else if (n.op == Op::Inspect)
         prompt = "F    " + label(n.k, game.loot[n.k],game.bits) + (game.loot[n.k].stocked() ? "" : "   (empty)");
+#ifdef DC_FULL_DISTRICTS
+    else if(n.op==Op::Landing)prompt=string("F    ")+trial::layout(game.bits.district).links[n.k].name;
+#endif
 #ifdef DC_DISTRICT_TRIAL
-    if(!b.progress && (n.op==Op::Door || n.op==Op::Close)){
-        if(const auto *link=trial::link(me().pos,game.bits.district))
-            prompt=string("F    ")+link->name;
-    }
     if(game.walking){
         ui.rect(w-262,24,230,79,ink,.75f);
         ui.rect(w-262,24,3,79,mint);

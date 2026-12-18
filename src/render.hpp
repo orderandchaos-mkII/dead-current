@@ -92,7 +92,7 @@ struct Renderer {
         int target(const Game &g) const;
     } lootFocus;
     vector<vector<V3>> lids;
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
     struct BootMesh {
         vector<Vertex> faces;
         float closed=-1.f;

@@ -224,7 +224,7 @@ void field() {
     CHECK(g.command(0,{A::Close}));
     CHECK(move(g,Vesper,cell(12),back) && same(b.gear.arms[Back],ember));
     CHECK(sync()==motionBytes && !replica.loot.at(groundId).bag.slots());
-    const int site=28;
+    const int site=1;
     g.a[0].pos=world(g.bits).sites[site];
     CHECK(g.command(0,{A::Inspect,site}));
     finishSearch(g,0);

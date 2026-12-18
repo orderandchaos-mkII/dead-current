@@ -5,7 +5,7 @@ namespace dc {
 // One clock for the impact sound and the visible ripple. The thresholds are
 // simulation ticks. Positions follow the three hems on the western wall in
 // tools/interiors.cjs: x=42-7+.228+.199, z=51-1.667*j plus a small seam offset.
-#ifdef DC_DISTRICT_TRIAL
+#ifdef DC_FULL_DISTRICTS
 inline const auto ferryDrops=[]{
     std::array<Vec,3> drops;
     for(int j=0;j<3;j++)drops[j]=trial::layout(1).drips[j].pos;

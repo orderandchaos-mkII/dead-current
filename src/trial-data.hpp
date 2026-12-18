@@ -1,11 +1,12 @@
 #pragma once
 // Included inside dc after the native site and door types.
-// Only linked into the offline district playtest.
+// The simulation, solo web build and survey use the same packed district.
 namespace trial {
 struct Roof : Vec {float w,d,s,c;};
 struct Camera {Vec street, inside; float heading, facing; const char *place,*room;};
 struct Station {Vec point; float yaw,pitch; const char *tag,*name;};
 struct Edge {Vec a,b;};
+struct Threshold {Vec at,out;float width;int gate;};
 struct Fixture {Vec pos,facing;float height;};
 struct Link {Vec at,to; const char *name; float reach;};
 struct Prize {int site; Item item; int perTenThousand;};
@@ -26,6 +27,7 @@ struct Layout {
     vector<Camera> cameras;
     vector<Station> views;
     vector<Edge> perimeter, routes;
+    vector<Threshold> thresholds;
     vector<Fixture> phones,mounts,pilots,breakers,lifts,drips,screens;
     vector<Link> links;
     vector<Prize> prizes;

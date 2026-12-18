@@ -1,8 +1,9 @@
 //! Read the desktop gzip/zlib packs and supply a growing wasm heap. No
 //! gameplay code lives here. Desktop builds don't link this crate.
-use flate2::read::{GzDecoder, ZlibDecoder};
+use flate2::{bufread::GzDecoder, read::ZlibDecoder};
 use std::alloc::{alloc, dealloc, Layout};
-use std::io::{Cursor, Read};
+use std::ffi::{CStr, CString};
+use std::io::{self, BufReader, Read};
 use std::{ptr, slice};
 
 extern "C" {
@@ -33,8 +34,29 @@ pub unsafe extern "C" fn dc_free(p: *mut u8) {
     dealloc(head, layout);
 }
 
+// Compressed packs already live in the browser's asset map. Copying a
+// whole second pack here can leave a very large hole in the linear heap
+// after a level change. Read only the chunk the inflater needs.
+struct Asset {
+    name: CString,
+    offset: usize,
+    size: usize,
+}
+impl Read for Asset {
+    fn read(&mut self, dst: &mut [u8]) -> io::Result<usize> {
+        let count = dst.len().min(self.size - self.offset);
+        if count == 0 { return Ok(0); }
+        let n = unsafe {
+            webRead(self.name.as_ptr().cast(), dst.as_mut_ptr(), self.offset, count)
+        };
+        if n != count as i32 { return Err(io::ErrorKind::UnexpectedEof.into()); }
+        self.offset += count;
+        Ok(count)
+    }
+}
+
 pub struct Reader {
-    stream: GzDecoder<Cursor<Vec<u8>>>,
+    stream: GzDecoder<BufReader<Asset>>,
     end: bool,
     failed: bool,
 }
@@ -43,10 +65,14 @@ pub struct Reader {
 pub unsafe extern "C" fn gzopen(path: *const u8, _: *const u8) -> *mut Reader {
     let len = webSize(path);
     if !(1..=64*1024*1024).contains(&len) { return ptr::null_mut(); }
-    let mut buf = vec![0;len as usize];
-    if webRead(path, buf.as_mut_ptr(), 0, buf.len()) != len { return ptr::null_mut(); }
+    let file = Asset {
+        name: CStr::from_ptr(path.cast()).to_owned(),
+        offset: 0,
+        size: len as usize,
+    };
     Box::into_raw(Box::new(Reader {
-        stream: GzDecoder::new(Cursor::new(buf)), end: false, failed: false,
+        stream: GzDecoder::new(BufReader::with_capacity(64 * 1024, file)),
+        end: false, failed: false,
     }))
 }
 

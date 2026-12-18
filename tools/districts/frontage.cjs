@@ -29,6 +29,8 @@ function frontage(ctx,h,i){
   const open=h.counter??(petrol||i%3===0||i%13===4)
   mesh.begin(0,'street blocks')
   const front=f.local(0,d/2)
+  ctx.footprint(h,open?'foyer':'sealed',0)
+  if(open)ctx.threshold(front,a,2.2)
   const left=a-1.1,right=a+1.1
   const mass=(x,z,w,d,ht,base=0)=>{
     f.box(x,base,z,w,ht,d,col,paint[h.kind])
@@ -96,6 +98,29 @@ function frontage(ctx,h,i){
       for(let m=.74;m<H-.4;m+=3.12)g.box(u,m,.195,.214,.079,.314,E.zinc,13)
     }
     if(stripe)for(let m=1;m<floors;m++)g.box(0,3.6*m,.033,W,.277,.336,C.iron,3)
+    // Oversize freight moves through the long flank. The personnel
+    // entrance has its own footpath around the short end of the block.
+    const relay=h.id==='K-047'&&Math.cos(g.theta)>.99
+    const loading=relay||(!street&&angle===PI&&['freezer','plant','saw'].includes(form)&&W>=10.8)
+    if(loading){
+      const u=relay?4.09:-W*.162,bay=relay?6.88:Math.min(5.41,W*.45)
+      const lit=relay||form==='freezer'
+      E.shutters(g,u,bay,H,relay?E.oxide:E.brine,lit)
+      if(lit)ctx.lamp(g,u,1.136,3.74,1)
+      for(const s of [-1,1]){
+        const v=u+s*(bay*.5-.13)
+        for(let k=0;k<6;k++)g.box(v,.22+k*.288,.36,.178,.135,.052,C.gold,13)
+      }
+      const point=relay?u-bay*.5-1.028:u+bay*.5+.88
+      E.fitting(ctx,g,'knife-box',point,1.07,.248)
+      const rim=relay?-W*.5+.684:W*.5-.712
+      g.pipe([point,1.45,.376],[point,3.848,.376],.058,C.tar,3,5)
+      g.pipe([point,3.848,.376],[rim,3.848,.376],.058,C.tar,3,5)
+      if(relay){
+        g.poster(-4.21,.895,.234,1.853,2.42,15)
+        g.poster(-6.08,1.165,.234,1.249,1.62,6)
+      }
+    }
     if(form==='garage'&&angle===PI){
       const bays=Math.max(1,Math.floor((W-1.29)/4.8))
       for(let j=0;j<bays;j++){
@@ -117,6 +142,7 @@ function frontage(ctx,h,i){
         const y=industrial?H-1.83:shops&&!floor?.863:1.154+floor*3.6
         const hh=industrial?.861:shops&&!floor?1.711:1.446
         if(industrial&&street&&Math.abs(u-a)<ww/2+1.81&&y<3.32)continue
+        if(loading&&y<4.28)continue
         const service=(j+3*floor+i*13)%7===1
         if(!street&&angle===PI&&service&&ww>=1.54&&y+hh>2.58){
           E.fitting(ctx,g,'condenser',u,Math.max(2.34,y),.226)
@@ -132,8 +158,12 @@ function frontage(ctx,h,i){
         }
         const boarded=!industrial&&!floor&&j%3===1&&i%3===1&&form!=='lodge'
         g.box(u,y,.045,ww,hh,.105,C.ink,3)
-        const live=(j*13+floor*7+i*19+Math.round(2*angle))%9===2||form==='lodge'&&street
-        const base=live?tint(light,.676):C.glass
+        // The west window of the line tender's house is still on a
+        // battery. Its light catches the last bend before Pine Lodge.
+        const lamplit=h.id==='S-056'&&!street&&angle===PI&&j===0
+        if(lamplit)ctx.lamp(g,u,1.06,1.84,2)
+        const live=lamplit||(j*13+floor*7+i*19+Math.round(2*angle))%9===2||form==='lodge'&&street
+        const base=lamplit?C.mint:live?tint(light,.676):C.glass
         g.rect([u-ww*.46,y+.08,.122],[u+ww*.46,y+.08,.122],[u+ww*.46,y+hh-.08,.122],
           [u-ww*.46,y+hh-.08,.122],base,live?1:59,[0,0,1])
         if(boarded){
