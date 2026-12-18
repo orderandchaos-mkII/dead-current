@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "field-lanes.hpp"
 #include "dialogue.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -108,11 +109,12 @@ void warning() {
 }
 void squad() {
     auto g=testRaid();
-    g.a[0].pos={0,61};
+    g.a[0].pos=field::yard-Vec{0,9};
+    CHECK(clear(g.a[0].pos,field::yard+Vec{0,7},g.bits));
     int rush=0,apart=0,holds=0;
     for (int seed=0;seed<128;seed++) {
         g.raidSeed=seed;
-        for(int j=0;j<3;j++) facePlayer(g,lead+j,{2.f*(j-1),77});
+        for(int j=0;j<3;j++) facePlayer(g,lead+j,field::yard+Vec{2.f*(j-1),7});
         vector<Vec> spots;
         int runners=0;
         for (int j=lead;j<lead+3;j++) {
@@ -132,7 +134,7 @@ void squad() {
     // No observation through the cloud. Moving the hidden player cannot
     // steer an enemy to their fresh position.
     auto &b=g.bots[lead];
-    g.beacons[0]={{0,69},g.time+556,FogCapsule};
+    g.beacons[0]={field::yard-Vec{0,1},g.time+556,FogCapsule};
     const Vec last=b.goal;
     g.a[0].pos.x+=1.9f;b.cd=0;
     CHECK(!g.fireGuard(lead,0,14));
@@ -142,9 +144,9 @@ void squad() {
 void partners() {
     using namespace dialogue;
     auto g=testRaid();
-    g.a[0].pos={0,58.5f};
+    g.a[0].pos=field::yard-Vec{0,11.5f};
     for (int j=0;j<3;j++) {
-        facePlayer(g,lead+j,{0,72.f+j});
+        facePlayer(g,lead+j,field::yard+Vec{0,2.f+j});
         g.bots[lead+j].target=-1;
     }
     auto cast=std::make_shared<Library>();

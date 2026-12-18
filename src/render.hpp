@@ -74,7 +74,9 @@ struct FindArt {
     array<array<Model,2>,findCount> models;
     vector<uint8_t> pixels;
     void read(const string &path,bool comparisons=false);
-    void place(vector<Vertex> &out,int index,bool searched,bool far,V3 base,int axis) const;
+    array<vector<Vertex>,frameCount> framesOnDisplay;
+    void place(vector<Vertex> &out,int index,bool searched,bool far,V3 base,int axis,
+               const Site *site=nullptr) const;
 };
 // Reusable closed shells sculpted in Blender. No skinning matrices are
 // allocated for a dead animal, the joint palette is its physical pose.
@@ -135,6 +137,7 @@ struct Renderer {
     Anatomy anatomy;
     FindArt finds;
     GLuint findMap=0;
+    void placeFind(const Site &site,Find find,bool far);
     void drawLoot(const Game &g,Vec q,const View &v,float focal);
     MotionBank motions;
     Impacts marks;

@@ -20,7 +20,7 @@ const write=(stem,name,data,dir=dst)=>{
 }
 const id3=i=>String(i+1).padStart(3,'0')
 const controls=['phones','breakers','lifts']
-const types={Search:'cache',WeaponCase:'weapons',WeaponCrate:'weapons',Pod:'weapons',
+const types={RackGun:'weapons',BenchGun:'weapons',WallGun:'weapons',Rounds:'loose',Search:'cache',WeaponCase:'weapons',WeaponCrate:'weapons',Pod:'weapons',
   Duffel:'bags',Suitcase:'bags',Field:'bags',Boot:'boot',Medic:'medicine',Vault:'weapons',
   Clinic:'loose',Signal:'loose',Rations:'loose',Works:'loose',Watch:'loose',Effects:'loose',Votive:'loose'}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

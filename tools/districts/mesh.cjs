@@ -162,6 +162,8 @@ function mesh(){
     }
     return (x,z)=>cells[index(x,z)]/64
   }
-  return {begin,finish,tri,quad,frame,write,groups,fixtures,overhead,offset:()=>cursor}
+  // Sample packed triangles before emitting another batch.
+  const packed=(first,end)=>store.subarray(first*16,end*16)
+  return {begin,finish,tri,quad,frame,write,groups,fixtures,overhead,packed,offset:()=>cursor}
 }
 module.exports={C,mesh,rot,convert,sub,tint,unit,cross,mix,q}

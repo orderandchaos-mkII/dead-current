@@ -90,7 +90,13 @@ void stock() {
                 CHECK(bag.validLayout());
                 for (auto frame:families) {
                     Item k=ammoFor(frame);
-                    if (!sites[n].hidden() && bag[frame]) {
+                    if (sites[n].displayFrame() && bag[frame]) {
+                        CHECK(bag[frame]==1 && bag.slots()==1);
+                        if(n+1<int(sites.size()) && sites[n+1].pool==Pool::Rounds) {
+                            const auto &carton=g.loot[n+1].bag;
+                            CHECK(carton[k]>=2 && carton[k]<=6 && carton.slots()==carton[k]);
+                        }
+                    } else if (!sites[n].hidden() && bag[frame]) {
                         CHECK(bag[k]>=stockLot(k)/2);
                         ++paired;
                     }

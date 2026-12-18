@@ -49,6 +49,16 @@ constexpr bool validTables() {
     return next==int(Pool::Votive)+1;
 }
 static_assert(validTables());
+// Rounds are a second pick-up beside the gun. Both derive the same roll
+// from the bench ID, so taking either one first leaves its partner untouched.
+Find displayedWeapon(uint32_t seed,int district,int index,Pool pool,bool rounds) {
+    Draws draw(seed,district,index);
+    const bool bench=pool==Pool::BenchGun;
+    if (!draw.percent(bench ? 29 : pool==Pool::RackGun ? 34 : 21)) return {};
+    const Item frame=bench && draw.percent(48) ? draw.choose({Kite,Kite,Morrow}) :
+        draw.choose({Lumen,Lumen,Vesper,Vesper,Breaker,Toll,Shrike,Keel});
+    return rounds ? Find{ammoFor(frame),uint8_t(2+draw.below(5))} : Find{frame,1};
+}
 int hazard(const Site &site,WorldState bits,int surge) {
     for (int i:{1,3}) if (inside(site.display(),world(bits).rooms[i],3)) return i==surge ? 2 : 1;
     return 0;
@@ -63,6 +73,11 @@ bool isSurfaceItem(Item k) {
 Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
     const auto &s=world(bits).sites[index];
     if (!s.loose()) return {};
+    if (s.displayFrame()) return displayedWeapon(seed,bits.district,index,s.pool,false);
+    if (s.pool==Pool::Rounds) {
+        if (!index || world(bits).sites[index-1].pool!=Pool::BenchGun) return {};
+        return displayedWeapon(seed,bits.district,index-1,Pool::BenchGun,true);
+    }
     const Table &table=tables[int(s.pool)-int(Pool::Clinic)];
     const int risk=hazard(s,bits,surge);
     Draws draw(seed,bits.district,index);

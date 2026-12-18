@@ -31,13 +31,13 @@ The frames from the native film already have WebP copies. To refresh them, make 
 
 ## Field atlas
 
-Open [Kestrel](docs/atlas/index.html#map?district=K) or [Silt Marsh](docs/atlas/index.html#map?district=S). **Compare** reveals two treatments of the same geometry. The plan and aerial share a depth test and world coordinates, with an overview and sixteen detail tiles each. They show the first visible surfaces from above, including tree crowns and roof overhangs. The building overlay shows 747 doorways across 354 playable buildings. Each has at least two ways in.
+Open [Kestrel](docs/atlas/index.html#map?district=K) or [Silt Marsh](docs/atlas/index.html#map?district=S). **Compare** reveals two treatments of the same geometry. The plan and aerial share a depth test and world coordinates, with an overview and sixteen detail tiles each. They show the first visible surfaces from above, including tree crowns and roof overhangs. The overlay distinguishes 260 shuttered buildings from 354 playable ones. The latter have 747 doorways in all, with at least two ways into each building.
 
 The public roll has 155 photographs. There are 12 player starts, 69 approaches, crossings and street angles, a paired visit to [Venn Television & Radio](docs/atlas/index.html#map?district=K&pin=K-031-front), and 72 encounters. Select **CRT showroom** to step inside Venn from the telegraph line. Searching for `K-031` also brings up the building and its entrances.
 
 **Enemy spawns** shows a moving subject at each of 18 militia posts, six nests, eight haunts and four rival entries per district. The ring marks the post, the green cone marks the camera and the pink dot marks the enemy at exposure. Pale dots show earlier positions every two seconds. **All starting positions** and **Activity** use 96 simulated raids per district. They describe this sample of the first two minutes. Spawns, patrols and loot can vary in play. **Nearby** uses camera distance. Direction arrows require a clear sightline.
 
-The [local review](design/maps/field.html) uses the same UI with 1,814 viewpoints, previous versions, paintovers and prop close-ups. The [interior survey](tools/interiors/README.md) covers every playable floor and street chamber. A clean checkout has the full public viewer. The additional photos require the local capture archive. Never publish it.
+The [local review](design/maps/field.html) uses the same UI with 3,301 viewpoints, previous versions, paintovers and prop close-ups. The [interior survey](tools/interiors/README.md) covers every playable floor and street chamber. A clean checkout has the full public viewer. The additional photos require the local capture archive. Never publish it.
 
 To check a release from the checkout, run `python3 tools/site/package.py --check`. For changes to playable geometry, rebuild both clients first, then regenerate the atlas and verify the native packs.
 

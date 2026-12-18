@@ -129,6 +129,7 @@ function layout(key){
   require('./rim.cjs').rim(ctx)
   rows.perimeter=ctx.boundary.map(([,x,z,u,v])=>[convert(x,z),convert(u,v)])
   encounters(ctx)
+  require('./streetscape.cjs').streetscape(ctx)
   plots(ctx)
   require('./services.cjs').reserve(ctx)
   require('./addresses.cjs').schedule(ctx)
@@ -148,6 +149,11 @@ function layout(key){
   rows.sources=require('./acoustics.cjs').acoustics(ctx).map(([x,y,z,kind,seed])=>[convert(x,z),y,kind,seed])
   require('./switchboard.cjs').complete(ctx)
   boots(ctx)
+  // The Porter carries a compact signed index in its emergence pose.
+  // Keep those bag sites in the original prefix, separate from the
+  // 16-bit store register used by pickups, containers and remains.
+  ctx.stockStart=rows.sites.length
+  require('./stores.cjs').stockRooms(ctx)
   // The drawing uses a circular pack. The native player carries a square
   // clearance. Back off at oblique surfaces without moving any finds.
   for(const row of rows.sites){
@@ -160,7 +166,8 @@ function layout(key){
   }
   for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:6,visits:8,rivals:4,homes:16,watches:14}))
     assert.equal(rows[k].filter(Boolean).length,n,k)
-  assert.ok(rows.sites.length<=127)
+  assert.ok(rows.sites.length<=992,'Increase the full district site budget')
+  for(const site of rows.sites.slice(128))assert.ok(!['Pool::Duffel','Pool::Field','Pool::Suitcase'].includes(site[7]))
   for(let i=0;i<rows.sites.length;i++)assert.ok(rows.sites[i],'Missing site '+i)
   require('./views.cjs').survey(ctx)
   console.log(key,Object.fromEntries(Object.entries(rows).map(([k,a])=>[k,a.length])))
@@ -185,7 +192,7 @@ function exportLayout(ctx,filename){
   // The private geometry index sits beside layout.cpp. Only public positions
   // and access classes are distilled from it for the site.
   fs.writeFileSync(path.join(path.dirname(filename),key+'.json'),JSON.stringify({
-    key,sha256,bounds,plots,groups,spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,watches,crossings,phones,breakers,lifts,views
+    key,sha256,bounds,plots,frontages:ctx.frontages,groups,spawns,approaches,exits,sites,doors,rooms,nests,rivals,visits,watches,crossings,phones,breakers,lifts,views
   },(k,v)=>typeof v==='number'?round(v):v)+'\n')
   const lines=['static Layout make'+ctx.key+'(){','    Layout m;']
   for(const [k,values] of Object.entries(ctx.rows)){

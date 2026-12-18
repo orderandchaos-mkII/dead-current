@@ -94,12 +94,32 @@ function riser(f,heads,bank){
   for(const y of [.234,1.836,3.267,5.332])f.box(0,y,-.193,.297,.074,.318,slate,13)
   if(bank)transformer(f)
 }
+// Keep the returning centre phase clear of the end grain on a turn.
+function crown([x,y,z]){return [x,y+.238,z]}
+function raisedCup(f,head){
+  f.pipe(head,crown(head),.049,C.iron,13,5)
+  porcelain(f,...crown(head))
+}
+// Bring the middle lead clear of the pole cap before it drops steeply
+// to the transformer. A short stiff jumper connects both insulators.
+function bankEnd(f){return f.pt(0,7.366,.664)}
+function standOff(f,head){
+  f.box(0,6.911,.418,.126,.139,.661,zinc,13)
+  f.pipe([0,6.577,.116],[0,6.968,.635],.047,slate,13,4)
+  f.pipe([0,6.954,.664],[0,7.197,.664],.056,slate,13,6)
+  porcelain(f,0,7.366,.664)
+  f.pipe(head,[0,7.366,.664],.033,C.tar,13,5)
+  return bankEnd(f)
+}
+function stationArm(p,q){
+  return p.f.local(0,0,Math.atan2(p.x-q.x,q.y-p.y)-p.f.theta)
+}
+function stationEnd(p,q){return stationArm(p,q).pt(0,6.454,.694)}
 function stationTap(p,q,heads){
   // At a tee the outgoing phases travel in a single insulated bundle.
   // The lower strain bracket points directly at the other pole so the
   // three primary wires do not cross one another at crossarm height.
-  const {f}=p,turn=Math.atan2(p.x-q.x,q.y-p.y)-f.theta
-  const a=f.local(0,0,turn)
+  const {f}=p,a=stationArm(p,q),turn=a.theta-f.theta
   a.box(0,5.942,.377,.173,.151,.88,zinc,13)
   a.box(0,6.069,.692,.448,.149,.287,brine,13)
   porcelain(a,0,6.454,.694)
@@ -108,7 +128,7 @@ function stationTap(p,q,heads){
     const u=Math.cos(turn)*x-Math.sin(turn)*z,v=Math.sin(turn)*x+Math.cos(turn)*z
     wire(f,h,[u,6.211,v],.119,.041,i===1?oxide:C.tar,4)
   }
-  return a.pt(0,6.454,.694)
+  return stationEnd(p,q)
 }
 // Service ties are insulated bundles attached below the primary arm.
 // The short jumper ends on the pole fuse, not in mid-air on a span.
@@ -165,4 +185,4 @@ function severed(f,heads,side){
   // Keep local light and sound at the visible copper, even on a slope.
   return {tails,cabinet:serviceFoot(f,true)}
 }
-module.exports={building,feederHouse,riser,stationTap,tap,serviceFoot,workLight,severed}
+module.exports={crown,raisedCup,standOff,bankEnd,building,feederHouse,riser,stationTap,stationEnd,tap,serviceFoot,workLight,severed}

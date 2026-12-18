@@ -30,14 +30,14 @@ function encounters(ctx){
   const at=points=>points.map(([x,z])=>convert(...near(...ctx.point([x,z]),1.2,24)))
   rows.nests=at(ctx.key==='K'?[[181,110],[267,392],[456,204],[563,308],[757,153],[808,411]]:
     [[197,167],[224,348],[404,254],[567,201],[691,359],[786,444]])
-  rows.rivals=at(ctx.key==='K'?[[122,185],[272,472],[762,237],[873,402]]:
-    [[151,103],[223,466],[768,322],[868,117]])
-  // The back of the workshops and the two mill yards put the runners
-  // across the street from supplies, out of the human insertion lanes.
-  if(ctx.key==='K')rows.rivals[3]=convert(712,317)
+  // Kestrel arrivals approach the lower shops, service sheds, freight
+  // road and workshops from outside their patrols. Silt has two open
+  // mill yards and two starts on the far side of the levee.
+  if(ctx.key==='K')
+    rows.rivals=[[217,226],[229,403],[736,189],[712,317]].map(p=>convert(...p))
   else{
-    rows.rivals[0]=convert(234,213)
-    rows.rivals[3]=convert(735,183)
+    const [south,east]=at([[223,466],[768,322]])
+    rows.rivals=[convert(234,213),south,east,convert(735,183)]
   }
   rows.visits=at(ctx.key==='K'?[[325,124],[415,312],[639,114],[673,412],[167,242],[292,420],[545,190],[823,320]]:
     [[276,93],[382,318],[642,152],[705,412],[179,190],[346,463],[546,282],[810,356]])
@@ -62,7 +62,7 @@ function encounters(ctx){
   ]:[
     [229,172,220,183], // alley at the S-016 shops
     [239,284,226,278], // field gate at S-027
-    [235,368,232,354], // houses above S-E17
+    [234,368,231,354], // houses above S-E17
     [749,140,752,154], // gap between the two plants
     [753,268,766,262], // lane behind the S-096 flats
     [744,420,758,420]  // south side of S-011

@@ -141,19 +141,77 @@ void FindArt::read(const string &path,bool comparisons) {
     }
     if (gzgetc(f.f)!=-1 || !gzeof(f.f)) assetError("Invalid trailing loot art");
 }
-void FindArt::place(vector<Vertex> &out,int id,bool searched,bool far,V3 base,int axis) const {
-    auto &mesh=models[id][searched].detail[far];
-    auto rotate=[axis](V3 v) {
-        switch (axis) {
-        case 1:return V3{v.z,v.y,-v.x};
-        case 2:return V3{-v.x,v.y,-v.z};
-        case 3:return V3{-v.z,v.y,v.x};
-        default:return v;
-        }
-    };
-    for (const auto &v:mesh)
-        out.push_back({rotate(v.p)+base,v.c,rotate(v.n),v.material,v.paint});
+static V3 turnTo(V3 v,Vec f) {
+    return {v.x*f.z+v.z*f.x,v.y,v.z*f.z-v.x*f.x};
 }
+void FindArt::place(vector<Vertex> &out,int id,bool searched,bool far,V3 base,int axis,const Site *site) const {
+    auto &mesh=models[id][searched].detail[far];
+    const Vec f=site ? site->facing() : Site::cardinal(axis);
+    for (const auto &v:mesh)
+        out.push_back({turnTo(v.p,f)+base,v.c,turnTo(v.n,f),v.material,v.paint});
+}
+// Mount the same unmodified weapon the player can pick up. Its origin is
+// the grip, so measure the posed solid before settling it onto the fixture.
+// Cache the eight source meshes lazily, shared between all districts.
+void Renderer::placeFind(const Site &site,Find find,bool far) {
+    if (!find.units) return;
+    const V3 base{site.sx,site.sy,site.sz};
+    if (!site.displayFrame() && find.item!=Buck) {
+        if (find.item<surfaceItems)
+            finds.place(data,find.item,false,far,base,site.axis,&site);
+        return;
+    }
+    const size_t start=data.size();
+    if (find.item==Buck && site.pool==Pool::Rounds) {
+        // Red paper shells in a shallow open carton.
+        box(0,0,0,.147f,.024f,.091f,rust,13);
+        box(0,.008f,.046f,.12f,.012f,.004f,white,13);
+        for(int j=0;j<std::min(6,int(find.units));j++){
+            const float x=(j%3-1)*.042f,z=j<3?-.021f:.021f;
+            box(x,.024f,z,.032f,.061f,.032f,{.72f,.086f,.059f},13);
+            box(x,.085f,z,.034f,.013f,.034f,gold,13);
+            box(x,.098f,z,.012f,.002f,.012f,ink,13);
+        }
+    } else if (isFrame(find.item) && site.displayFrame()) {
+        auto &mesh=finds.framesOnDisplay[frameIndex(find.item)];
+        if (mesh.empty()) {
+            deviceModel(*this,Kit{find.item},0,false,false);
+            mesh.assign(data.begin()+start,data.end());
+            data.resize(start);
+        }
+        if (mesh.empty()) return;
+        const bool flat=site.pool==Pool::BenchGun;
+        const bool lean=site.pool==Pool::WallGun;
+        const float sn=lean?.269f:.039f,cs=std::sqrt(1-sn*sn);
+        auto pose=[&](V3 v) {
+            if (flat) return V3{v.z,v.x,v.y};
+            return V3{v.y,v.z*cs+v.x*sn,v.x*cs-v.z*sn};
+        };
+        V3 low{10,10,10},high{-10,-10,-10};
+        for(const auto &v:mesh) {
+            V3 p=pose(v.p);
+            low={std::min(low.x,p.x),std::min(low.y,p.y),std::min(low.z,p.z)};
+            high={std::max(high.x,p.x),std::max(high.y,p.y),std::max(high.z,p.z)};
+            data.push_back({p,v.c,pose(v.n),v.material,v.paint});
+        }
+        const V3 size=high-low;
+        const float length=flat ? size.x : size.y;
+        // Authored in metres. Keep the frame life size and reserve a
+        // finger's clearance at the hinges, rails and edge of the bench.
+        const float scale=std::min({1.f,1.11f/length,.308f/(flat?size.z:size.x)});
+        V3 origin{(low.x+high.x)*.5f,low.y,flat ? (low.z+high.z)*.5f : low.z};
+        V3 stop{0,0,flat ? 0.f : lean ? -.1875f : -.125f};
+        for(size_t i=start;i<data.size();++i)
+            data[i].p=(data[i].p-origin)*scale+stop;
+    }
+    const Vec f=site.facing();
+    for(size_t i=start;i<data.size();++i){
+        auto &v=data[i];
+        v.p=turnTo(v.p,f)+base;
+        v.n=turnTo(v.n,f);
+    }
+}
+
 namespace {
 constexpr int span=mapSize::half/2; // four-metre square cells
 constexpr int quant=mapSize::units,maxCoord=mapSize::half*quant;
@@ -410,9 +468,9 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
 #endif
         if (loose) {
             auto find=box.find();
-            if (find.units && find.item<surfaceItems) {
+            if (find.units) {
                 const size_t start=data.size();
-                finds.place(data,find.item,false,distance>3.7f*range,{at.x,s->sy,at.z},s->axis);
+                placeFind(*s,find,distance>3.7f*range);
                 if(lootFocus.depth>0 && distance<3.f)lootFocus.test(i,data,start);
             }
             continue;
@@ -426,7 +484,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
         const float y=s ? s->sy : floorHeight(at,g.bits);
         const int index=surfaceItems+int(kind==Pool::Body ? Pool::Field : kind);
         const size_t start=data.size();
-        finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0);
+        finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0,s);
         if (!s) {
             // Settle an ad-hoc drop onto the grade of the shared terrain
             // planes. Static cases and shelf finds use exact baked heights.

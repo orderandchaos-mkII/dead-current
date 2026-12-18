@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x4443003a : 0x44430038;
+static constexpr uint32_t version = mapSize::full ? 0x4443003b : 0x44430038;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -210,30 +210,43 @@ static void writeContents(Packet &m,const Game &g,int id) {
     const int opened=g.p[id].opened;
     if (opened >= 0)
         m.put(g.visibleBag(id));
-    const auto count = uint8_t(std::min<size_t>(g.loot.size(), lootLimit));
+    const auto count = static_cast<decltype(Snapshot::count)>(std::min<size_t>(g.loot.size(), lootLimit));
     m.put(count);
-    for (int i = 0; i < count; i++) {
-        const auto &c = g.loot[i];
-        if (i<int(sites.size()) && sites[i].loose()) {
-            // 0 is clear, 255 is stocked but outside the visibility budget.
-            // Nearby models cost one extra byte on the reliable stream only.
-            if (!c.stocked()) m.put(uint8_t(0));
-            else if (g.a[id].hp<=0 || dist(sites[i].display(),g.a[id].pos)>18.f) m.put(uint8_t(255));
-            else {
-                auto find=c.find();
-                m.put(uint8_t(find.item+1));
-                m.put(find.units);
-            }
-            continue;
+    // A shared map already identifies each fixed object. Send a byte of
+    // occupancy per eight sites. Most groups have no searches or visible
+    // items, so a directory bit records which groups need a second mask.
+    const size_t directory=m.size;
+    m.size+=(sites.size()+63)/64;
+    m.data.resize(m.size);
+    for(int first=0;first<int(sites.size());first+=8) {
+        uint8_t occupied=0,detail=0;
+        const int end=std::min(first+8,int(std::min<size_t>(count,sites.size())));
+        for(int i=first;i<end;++i) {
+            const bool stocked=g.loot[i].stocked();
+            if(stocked)occupied|=1<<(i%8);
+            if(sites[i].loose() ? stocked && g.a[id].hp>0 &&
+                  dist(sites[i].display(),g.a[id].pos)<=18.f : g.loot[i].searched)
+                detail|=1<<(i%8);
         }
+        m.put(occupied);
+        if(!detail)continue;
+        m.data[directory+first/64]|=1<<((first/8)%8);
+        m.put(detail);
+        for(int i=first;i<end;++i)if((detail&(1<<(i%8))) && sites[i].loose()) {
+            const auto find=g.loot[i].find();
+            m.put(find.item);
+            m.put(find.units);
+        }
+    }
+    // Raider drops and bodies have no fixed map position.
+    for(int i=int(sites.size());i<count;++i) {
+        const auto &c=g.loot[i];
         // The four clothes tags use the costume bits of a non-body.
         const uint8_t costume=c.parcel()?c.pouch:c.outfit>12?13:c.outfit;
         m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (costume << 3) | (c.searched ? 128 : 0)));
         if(costume==13)m.put(c.outfit);
-        if (i >= int(sites.size())) {
-            m.put(coordinate(c.pos.x));
-            m.put(coordinate(c.pos.z));
-        }
+        m.put(coordinate(c.pos.x));
+        m.put(coordinate(c.pos.z));
     }
 }
 static bool readContents(Packet &m, Snapshot &s) {
@@ -242,22 +255,43 @@ static bool readContents(Packet &m, Snapshot &s) {
         return false;
     if (!m.read(s.count) || s.count < sites.size() || s.count > s.pos.size() || s.player.opened >= s.count)
         return false;
-    for (int i = 0; i < s.count; i++) {
-        uint8_t flags;
-        if (!m.read(flags))
-            return false;
-        if (i<int(sites.size()) && sites[i].loose()) {
-            if (s.player.opened==i) return false;
-            if (flags && flags!=255) {
-                auto &find=s.shown[i];
-                find.item=Item(flags-1);
-                if (!isSurfaceItem(find.item) || !m.read(find.units) || !find.units ||
-                    find.units>maxStack(find.item)) return false;
-            }
-            if (flags) s.occupied[i/8]|=1<<(i%8);
+    const size_t directory=m.offset,bytes=(sites.size()+63)/64;
+    if(bytes>m.left())return false;
+    m.offset+=bytes;
+    for(int first=0;first<int(sites.size());first+=8) {
+        auto &occupied=s.occupied[first/8];
+        uint8_t detail=0;
+        if(!m.read(occupied))return false;
+        if(m.data[directory+first/64]&(1<<((first/8)%8)))
+            if(!m.read(detail) || !detail)return false;
+        const int end=std::min(first+8,int(sites.size()));
+        // Dynamic drops share the last byte. Reject non-zero padding.
+        if((occupied|detail)>>(end-first))return false;
+        for(int i=first;i<end;++i) {
+            const uint8_t bit=1<<(i%8);
             s.pos[i]=sites[i];
-            continue;
+            if(!sites[i].loose()) {
+                if(detail&bit)s.searched[i/8]|=bit;
+                if(i==s.player.opened && !(occupied&bit) && s.inspected.slots())return false;
+                continue;
+            }
+            if(s.player.opened==i)return false;
+            if(!(detail&bit))continue;
+            auto &find=s.shown[i];
+            if (!(occupied&bit) || !m.read(find.item) || !m.read(find.units) || !find.units ||
+                !isItem(find.item) || find.units>maxStack(find.item))return false;
+            if (sites[i].displayFrame()) {
+                if (!isFrame(find.item) || find.units!=1 ||
+                    (sites[i].pool!=Pool::BenchGun && isSidearm(find.item))) return false;
+            } else if (sites[i].pool==Pool::Rounds) {
+                if ((find.item!=Buck && find.item!=LumenShard && find.item!=VesperRibbon &&
+                     find.item!=KiteSpark) || find.units>6) return false;
+            } else if (!isSurfaceItem(find.item)) return false;
         }
+    }
+    for(int i=int(sites.size());i<s.count;++i) {
+        uint8_t flags;
+        if(!m.read(flags))return false;
         s.kind[i] = flags & 3;
         s.outfit[i] = (flags >> 3) & 15;
         if(s.kind[i]==3) {
@@ -273,14 +307,9 @@ static bool readContents(Packet &m, Snapshot &s) {
         if (i==s.player.opened && !(flags & 4) && s.inspected.slots()) return false;
         if (flags & 4)
             s.occupied[i / 8] |= 1 << (i % 8);
-        if (i < int(sites.size()))
-            s.pos[i] = sites[i];
-        else {
-            int16_t x, z;
-            if (!m.read(x) || !m.read(z))
-                return false;
-            s.pos[i] = {x * unit, z * unit};
-        }
+        int16_t x,z;
+        if (!m.read(x) || !m.read(z))return false;
+        s.pos[i]={x*unit,z*unit};
     }
     // A lone tag must never be able to redirect search onto another drop.
     for(int i=int(sites.size());i<s.count;i++) {

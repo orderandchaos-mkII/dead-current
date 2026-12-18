@@ -90,6 +90,7 @@ function land(ctx){
       clearAround(i,(edge-(h.camera?5:2.7))/6)
     })
   }
+  require('./streetscape.cjs').grade(ctx,band,clearAround)
   // Only level the plot itself and the two-metre terrain vertices
   // touching its footprint. Retain slopes between neighbours.
   for(const {x,z:v,w,d,theta} of ctx.pads){

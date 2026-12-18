@@ -270,4 +270,4 @@ function signs(ctx,id,front,w,a,H){
   front.box(a,3.184,.478,width-.067,.04,.036,accent,74)
 }
 
-module.exports={shops,position,signs,letter,word}
+module.exports={shops,position,signs,letter,word,paths}

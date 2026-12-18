@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "field-lanes.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -111,8 +112,9 @@ void pulseCases() {
         auto g=raid(Shell,Weave);
         CHECK(g.command(1,{Action::Deploy}));
         auto &v=g.a[0];
-        v.pos={0,70};v.yaw=0;
-        auto &other=g.a[1];other.pos={x,74};other.yaw=0;
+        v.pos=field::yard;v.yaw=0;
+        auto &other=g.a[1];other.pos=field::yard+Vec{x,4};other.yaw=0;
+        CHECK(clear(v.pos,other.pos,g.bits));
         g.input[1].pitch=std::atan2(elevation(v.pos,g.bits)+1.26f-other.eye(g.bits),4.f);
         g.pulse(1);
         auto &b=g.p[0];
@@ -126,7 +128,7 @@ void pulseCases() {
 void headgear() {
     for (int pose=0;pose<3;pose++) for (float yaw:{0.f,.81f,-2.57f}) {
         Actor a;
-        a.pos={0,70};a.yaw=yaw;a.lean=.25f;a.pose=pose;
+        a.pos=field::yard;a.yaw=yaw;a.lean=.25f;a.pose=pose;
         auto loc=bodyPoint(a,Zone::Head);
         const float y=loc.y+elevation(a.pos,{});
         for(int side:{-1,1}) {
@@ -143,7 +145,7 @@ void headgear() {
         if(hat==None && loss)continue;
         auto g=raid(hat,Weave);
         CHECK(g.command(1,{Action::Deploy}));
-        g.a[0].pos={0,70};g.a[0].yaw=pi;
+        g.a[0].pos=field::yard;g.a[0].yaw=pi;
         g.p[0].gear.wornLoss[0]=uint8_t(loss);
         g.a[1].pos=g.a[0].pos+front(pi+direction*pi/2)*3.2f;
         const float y=g.a[0].eye(g.bits);
@@ -161,10 +163,10 @@ void headgear() {
     }
     for (int id:{clients,firstScav}) {
         auto g=raid(None,None);
-        g.enterScav(0,{0,70});
+        g.enterScav(0,field::yard);
         if(id==clients){g.a[clients]=g.a[firstScav];g.a[clients].faction=1;g.a[firstScav].hp=0;}
-        g.a[0].pos={0,74};
-        auto &v=g.a[id];v.pos={0,70};v.yaw=0;
+        g.a[0].pos=field::yard+Vec{0,4};
+        auto &v=g.a[id];v.pos=field::yard;v.yaw=0;
         History old;old.pose=g.a;old.pose[id].yaw=pi;
         const float y=v.eye(g.bits);
         Ray line{g.a[0].pos,v.pos,y,y};
@@ -182,9 +184,9 @@ void headgear() {
 }
 void guards() {
     auto g=raid(Shell,Weave);
-    auto &v=g.a[clients];v.pos={0,74};v.yaw=0;v.hp=65;v.faction=1;
+    auto &v=g.a[clients];v.pos=field::yard+Vec{0,4};v.yaw=0;v.hp=65;v.faction=1;
     auto &b=g.bots[clients];b={};
-    auto &q=g.a[0]; q.pos={0,70};
+    auto &q=g.a[0]; q.pos=field::yard;
     int misses=0,heads=0,chest=0,limbs=0;
     for (int n=0;n<300;n++) {
         g.events.clear();g.effects.clear();

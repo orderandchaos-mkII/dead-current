@@ -7,6 +7,7 @@ const {asset}=require('./catalogue.cjs')
 const {C}=require('./mesh.cjs')
 const {wire}=require('./spans.cjs')
 const gear=require('./pole-gear.cjs')
+const {separated}=require('./cable-clearance.cjs')
 const PI=Math.PI
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const plan=([x,,y])=>({x,y})
@@ -22,7 +23,8 @@ const sign=(a,b)=>{
 // both sets of insulators on the normal to the line before matching them.
 function phases(a,b){
   const reverse=sign(a,b)*sign(b,a)>0
-  return heads.map((h,i)=>[a.f.point(h),head(b,reverse?2-i:i)])
+  return heads.map((h,i)=>i===1 ? [a.f.point(gear.crown(h)),b.f.point(gear.crown(h))] :
+    [a.f.point(h),head(b,reverse?2-i:i)])
 }
 function crosses(a,b,p,q){
   const side=(u,v,w)=>(w.x-u.x)*(v.y-u.y)-(w.y-u.y)*(v.x-u.x)
@@ -99,10 +101,19 @@ function supplies(ctx,trunk,yards,main,clear){
   }
   // Insulated bundled runs on a lower arm can turn off a main or
   // skirt the corner of a tall steam installation on South Causeway.
+  const bundleSag=(a,b)=>Math.min(1.71,gap(a,b)*.041)
+  // A shorter tie can still catch a jumper on the way down to the
+  // transformer. Try the next pole, then the existing trench fallback.
+  const uprights=poles.map(({f})=>({p:f.pt(0,0,0),q:f.pt(0,7.193,0),r:.139,n:1,sag:0}))
+  function freeSpan(p,q,sag,r){
+    const span={p,q,sag,r}
+    return spans.every(s=>separated(s,span))&&uprights.every(post=>separated(post,span,.031))
+  }
+  const freeTie=(a,b)=>freeSpan(gear.stationEnd(a,b),gear.stationEnd(b,a),bundleSag(a,b),.059)
   const bundle=(a,b,name)=>{
     mesh.begin(0,'line equipment')
     const from=gear.stationTap(a,b,heads),to=gear.stationTap(b,a,heads)
-    join(a,b,'bundle',name,[[from,to]],Math.min(1.71,gap(a,b)*.041),.059)
+    join(a,b,'bundle',name,[[from,to]],bundleSag(a,b),.059)
   }
   const buried=(p,q)=>{
     join(p,q,'duct','Buried feeder')
@@ -110,9 +121,11 @@ function supplies(ctx,trunk,yards,main,clear){
   }
   const primary=(a,b,name)=>{
     if(!clear(a,b,.098))return buried(a,b)
-    if(!phases(a,b).every(([p,q])=>clear(plan(p),plan(q),.757)))return bundle(a,b,name)
-    const sag=[.051,.048,.045].map(m=>Math.min(1.89,gap(a,b)*m))
-    join(a,b,'line',name,phases(a,b),sag)
+    const cables=phases(a,b),sag=[.051,.048,.045].map(m=>Math.min(1.89,gap(a,b)*m))
+    if(!cables.every(([p,q],i)=>clear(plan(p),plan(q),.757)&&freeSpan(p,q,sag[i],.034)))
+      return freeTie(a,b)?bundle(a,b,name):buried(a,b)
+    a.raised=b.raised=true
+    join(a,b,'line',name,cables,sag)
   }
   const unobstructed=(a,b,m=.43)=>clear(a,b,m)&&
     phases(a,b).every(([p,q])=>clear(plan(p),plan(q),.101))
@@ -133,7 +146,9 @@ function supplies(ctx,trunk,yards,main,clear){
     for(const pad of ctx.pads)if(['sub','circuit','line'].includes(pad.id)&&gap(p,{x:pad.x,y:pad.z})<4.12){
       nodes[b.index].label=pad.area;break
     }
-    join(p,b,'bank','Transformer',pots.map((t,j)=>[head(p,j),bank.f.point(t)]),.44,.028)
+    mesh.begin(0,'line equipment')
+    const middle=gear.standOff(p.f,heads[1])
+    join(p,b,'bank','Transformer',pots.map((t,j)=>[j===1?middle:head(p,j),bank.f.point(t)]),.44,.028)
     // The incoming high line owns the rear port of a substation house.
     // A cable trench already joins that yard to its low-side switchgear.
     const hut=huts.find(v=>matches(p,v)<5.35)
@@ -141,7 +156,7 @@ function supplies(ctx,trunk,yards,main,clear){
       huts.splice(huts.indexOf(hut),1)
       join(b,node({x:hut.x,y:hut.z},'hut'),'duct','Station trench')
     }
-    const q=trunk.filter(t=>t.neighbours.length<4&&gap(t,p)<49&&unobstructed(t,p,.67)&&!crossesLine(t,p))
+    const q=trunk.filter(t=>t.neighbours.length<4&&gap(t,p)<49&&unobstructed(t,p,.67)&&!crossesLine(t,p)&&freeTie(p,t))
       .sort((a,b)=>gap(a,p)-gap(b,p))[0]
     if(q)bundle(p,q,'Substation')
   }
@@ -193,7 +208,10 @@ function supplies(ctx,trunk,yards,main,clear){
   for(const v of huts){
     const b=node({x:v.x,y:v.z},'hut')
     const choices=poles.filter(p=>!p.hut&&p.neighbours.length<4).sort((a,c)=>gap(a,b)-gap(c,b))
-    const p=choices.find(q=>gap(b,q)<34&&clear(q,b,.543))
+    const port=ports('switch-hut')[0].position
+    const socket=v.f.pt(port[0],port[1]+1.033,port[2])
+    const p=choices.find(q=>gap(b,q)<34&&clear(q,b,.543)&&
+      freeSpan(q.f.pt(0,5.574,.524),socket,Math.min(.73,.041*gap(q,b)),.043))
     if(p){
       p.hut={f:v.f,b}
     }else{
@@ -228,7 +246,10 @@ function supplies(ctx,trunk,yards,main,clear){
       const score=d-facing*4+(v.y<4?2:0)+(['house','farm'].includes(v.h.kind)?3:0)
       if(score>=best)continue
       if(!buried&&(!clear(p,v.q,.57,v.h)||crossesLine(p,v.q)))continue
-      if(!buried&&!overGround(p.f.pt(0,5.574,.524),v.f.pt(0,v.y,.516),Math.min(.496,.031*d)))continue
+      if(!buried){
+        const a=p.f.pt(0,5.574,.524),b=v.f.pt(0,v.y,.516),sag=Math.min(.496,.031*d)
+        if(!overGround(a,b,sag)||!freeSpan(a,b,sag,.036))continue
+      }
       choice=v;best=score
     }
     if(choice)used.add(choice.h)
@@ -257,6 +278,7 @@ function supplies(ctx,trunk,yards,main,clear){
     const down=p.riser||terminal||p.below
     nodes[p.index].can=terminal
     nodes[p.index].cabinet=terminal||p===fault
+    if(p.raised)gear.raisedCup(p.f,heads[1])
     if(down)gear.riser(p.f,heads,terminal)
     if(terminal&&!workLights.some(([x,,z])=>Math.hypot(x-p.x,z-p.y)<34)){
       const [x,,z]=p.f.pt(0,0,1.481)
@@ -296,7 +318,7 @@ function supplies(ctx,trunk,yards,main,clear){
     mesh.begin(0,'overhead lines')
     for(const [a,b,sag,r] of bin)wire(local,a,b,sag,r,C.tar)
   }
-  ctx.distribution={nodes,links,spans,damage}
+  ctx.distribution={nodes,links,spans,damage,poles:uprights}
   require('./check-supplies.cjs').audit(ctx,clear)
 }
 module.exports={supplies}

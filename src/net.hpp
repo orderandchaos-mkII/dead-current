@@ -1,6 +1,7 @@
 #pragma once
 #include <stdexcept>
 #include <deque>
+#include <type_traits>
 #include "game.hpp"
 #include <enet/enet.h>
 namespace dc {
@@ -84,8 +85,8 @@ struct Snapshot {
     array<Actor, actors> a{};
     Bag inspected{};
     Pockets carried, inspectedPacks;
-    array<uint8_t, 24> occupied{}, searched{};
-    uint8_t count = 0;
+    array<uint8_t,(lootLimit+7)/8> occupied{}, searched{};
+    std::conditional_t<mapSize::full,uint16_t,uint8_t> count = 0;
     array<Vec, lootLimit> pos{};
     array<uint8_t, lootLimit> kind{}, outfit{}, pouch{};
     array<Find, lootLimit> shown{};

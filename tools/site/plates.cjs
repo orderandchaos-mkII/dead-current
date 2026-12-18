@@ -21,7 +21,8 @@ function index(k){
   assert.equal(meta.key,k)
   assert.deepEqual(meta.bounds,[120,66,880,484])
   assert.equal(meta.sha256,sha(path.join(source,mesh(k))),'Stale metadata for '+k)
-  assert.equal(new Set(meta.plots.map(p=>p.id)).size,meta.plots.length)
+  const roofs=[...meta.plots,...meta.frontages]
+  assert.equal(new Set(roofs.map(p=>p.id)).size,roofs.length)
   return meta
 }
 function names(k){
@@ -35,13 +36,14 @@ function names(k){
 }
 function bake(k){
   const info=index(k)
-  const data=[info.groups.length+' '+info.plots.length,
+  const lots=[...info.plots,...info.frontages].sort((a,b)=>a.start-b.start)
+  const data=[info.groups.length+' '+lots.length,
     ...info.groups.map(g=>g.replaceAll(' ','_')),
-    ...info.plots.map(({id,start,end,x,z,w,d,angle,access})=>[id,start,end,x,z,w,d,angle,access].join(' '))]
+    ...lots.map(({id,start,end,x,z,w,d,angle,access})=>[id,start,end,x,z,w,d,angle,access].join(' '))]
   const res=execFileSync(program,[path.join(source,mesh(k)),folder,k],
     {input:data.join('\n')+'\n',encoding:'utf8'})
   const {roofs,samples,cornerErrorMm}=JSON.parse(res)
-  assert.equal(roofs,info.plots.length)
+  assert.equal(roofs,lots.length)
   console.log(k,roofs,'roofs /',samples,'samples /',cornerErrorMm,'mm maximum eave error')
   return {source:info.sha256,roofs,samples,cornerErrorMm,
     files:Object.fromEntries(names(k).map(n=>[n,sha(path.join(folder,n))]))}
@@ -57,7 +59,7 @@ function check(native=false){
       const meta=index(k)
       assert.equal(meta.sha256,stats.source,'Compiled pack and plate differ in '+k)
       assert.equal(stats.source,sha(path.join(build,'assets',mesh(k))),'Native pack and plate differ in '+k)
-      assert.equal(stats.roofs,meta.plots.length)
+      assert.equal(stats.roofs,meta.plots.length+meta.frontages.length)
     }
     assert.equal(stats.samples,289*stats.roofs)
     assert.ok(stats.cornerErrorMm<=11.2)

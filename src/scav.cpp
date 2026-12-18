@@ -145,7 +145,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
             for (int j=clients;j<firstVisitor;++j)
                 if (g.a[j].faction==1)
                     distance=std::min(distance,dist(g.bots[j].station,sites[i]));
-            score-=1.65f*(32-distance)+(sites[i].weapon()?10.f:0.f);
+            score-=2.35f*(32-distance)+(sites[i].weapon()?16.f:0.f);
         }
         for (int j=clients;j<firstScav;++j) {
             if (risk && g.a[j].faction==1) continue;

@@ -37,7 +37,12 @@ for(const key of 'KS'){
   assert.equal(d.sites.length,12)
   assert.equal(d.markers.filter(p=>p.layer==='patrol'&&p.trials===96&&p.size[0]>0).length,18)
   assert.equal(d.views.filter(v=>v.occupied).length,36)
-  assert.equal(d.footprints.filter(f=>f.doors.length>=2).length,d.buildings)
+  const open=d.footprints.filter(f=>f.access!=='sealed')
+  assert.equal(open.length,key==='K'?188:166)
+  assert.ok(open.every(f=>f.doors.length>=2))
+  const backs=d.footprints.filter(f=>f.access==='sealed')
+  assert.equal(backs.length,require('../districts/street-plan.cjs').schedule[key].flatMap(a=>a[1]).length)
+  assert.ok(backs.every(f=>f.doors.length===0))
   if(key==='K'){
     const shop=d.footprints.find(h=>h.id==='K-031')
     const pair=d.views.filter(v=>v.group===shop.id)
@@ -85,4 +90,6 @@ for(const [id,list] of Object.entries(places.cast))for(const pin of list)assert.
 verify('views',views)
 verify('ink',art)
 verify('turns',Object.keys(cast).flatMap(id=>[id+'.mp4',id+'.webp']))
-console.log('Field atlas verified:',Object.keys(markers).length,'markers, 354 roofs, 155 photographs, 72 moving subjects, 115 props and 23 turntables')
+console.log('Field atlas verified:',Object.keys(markers).length,'markers,',proof.K.roofs+proof.S.roofs,'roofs,',
+  views.length,'photographs,',occupied.length,'moving subjects,',Object.keys(models).length,
+  'props and',Object.keys(cast).length,'turntables')

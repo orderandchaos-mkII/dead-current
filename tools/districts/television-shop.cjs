@@ -196,10 +196,7 @@ function repair(g,crts){
   g.prop('cassette-deck',.155,.943,-.774,1.226)
   mug(g,.971,.943,-.319,C.cream)
   flat(g,.344,-.313,.618,.369,C.moss,.962)
-  for(let j=0;j<5;j++){
-    g.box(.166+.089*j,.969,-.316,.041,.058,.172,nickel,13)
-    g.pipe([.163+.089*j,1.019,-.423],[.153+.089*j,1.031,-.557],.014,oxide,13,4)
-  }
+  // The green mat is reserved for a loose repair part.
   for(let j=0;j<5;j++)g.box(-.565+.311*j,1.809,-.948,.064,.219,.063,j%2?nickel:oxide,13)
 }
 
@@ -250,12 +247,17 @@ function showroom(ctx,shop,plot,cell){
   rack(g.local(1.225,1.433,half),crts,10.684,11,16,1.735)
   rack(g.local(1.129,-6.214),crts,2.692,2,56,1.025)
   rack(g.local(-.268,6.148,PI),crts,2.633,2,64,1.089)
-  repair(g.local(-1.609,-6.148),crts)
+  const service=g.local(-1.609,-6.148)
+  repair(service,crts)
   const tapes=g.local(-2.277,6.24,PI)
   tapes.box(0,.037,-.472,1.174,2.171,.94,plastic,13)
+  ctx.vennStock=[[service,.344,-.313,.962,'Signal']]
   for(let r=0;r<6;r++){
-    tapes.box(0,.153+r*.316,-.036,1.164,.048,.156,teak,13)
+    const open=r===1||r===3||r===4
+    tapes.box(0,.153+r*.316,open?.071:-.036,1.164,.048,open?.39:.156,teak,13)
+    if(open)ctx.vennStock.push([tapes,r===3?.24:-.24,.122,.201+r*.316,r===3?'Signal':'Effects'])
     for(let j=0;j<12;j++){
+      if(open&&(r===3?j>5:j<6))continue
       const x=(j-5.5)*.086,y=.201+r*.316
       tapes.box(x,y,.014,.068,.209+.023*(j%2),.138,j%3?coal:felt,13)
       panel(tapes,x,y+.089,.098,.051,.097,[nickel,C.cream,oxide][(r+j)%3])

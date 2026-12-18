@@ -21,6 +21,7 @@ const toSite=f=>{const [x,,y]=f.pt(0,0,0);return {f,x,y,n:0}}
 function circuit(ctx){
   const {mesh,b}=ctx
   const boxes=b.plan.houses.slice()
+  for(const {x,z,w,d,angle} of ctx.frontages)boxes.push({x,y:z,w,h:d,angle})
   for(const {id,x,z,w,d,theta} of ctx.pads)
     if(['tower','steam','gantry','shell','factory','mill','silo','grain','windpump','hoist','inspection-post','lit-bay'].includes(id))
       boxes.push({x,y:z,w,h:d,angle:theta*180/PI})

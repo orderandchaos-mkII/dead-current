@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "field-lanes.hpp"
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -87,14 +88,17 @@ vector<Strike> fire(Game &g,bool hit) {
 void distances(int district) {
     // Both ends of each street lane are beyond the old ±88 m bounds.
     // The tackle loft and the organ loft are in the isolated floor strip.
-    const Vec start=district ? Vec{-91,-331}:Vec{-91,-303};
+    const Vec start=field::range[district];
     const Vec upstairs=district ? Vec{405.9f,85.5f}:Vec{405,184.5f};
     for(bool high:{false,true}) {
         auto game=range(district);
         auto &g=*game;
         const auto &k=equip(g,high?Vesper:Keel);
         if(high)aim(g,upstairs,upstairs+(district?Vec{0,11}:Vec{-11,0}));
-        else aim(g,start,start+Vec{0,127});
+        else {
+            CHECK(clear(start,start+Vec{0,127},g.bits));
+            aim(g,start,start+Vec{0,127});
+        }
         const auto trail=fire(g,true).front();
         const float d=dist(trail.from,trail.to);
         CHECK(trail.kind==Fx::Contact && d>(high ? 10.5f:126.5f));

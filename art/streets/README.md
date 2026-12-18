@@ -2,6 +2,19 @@
 
 Open [the offline catalogue](index.html) in a desktop browser. Pick a model and drag it, or focus it and use the arrow keys. R resets the view. Open the [works saloon](index.html#saloon-86) to check both boot positions. The inspection camera uses the Blender geometry with neutral lighting. District lighting, wind, wear and distance detail run in the native game.
 
+## Changing a street front
+
+Choose a lot in [street-plan.cjs](../../tools/districts/street-plan.cjs). Its first six fields set the building form, east and south coordinates in metres, width, depth and bearing. Local +Z faces the street. The seventh field names the tenant and the eighth accepts individual overrides. This example changes the Silt market sign while keeping the same address and collision.
+
+```js
+['parade',685.41,242.02,12.9,5,-81.35,'MARKET',{mount:'blade',tube:'blue',canopy:'rail'}]
+```
+
+* Pick a tenant from [street-kit.cjs](../../tools/districts/street-kit.cjs) for a tenement or parade. Each comes with a bracket, pictogram, tube colour, contrasting trim and canopy. Swap any one of those in the last field. [Neon](../../tools/districts/neon.cjs) draws the tubes.
+* Use `null` for the tenant on a workshop or other closed building. The same last field controls windows, cabinet, cable feed, gate, paint and left or right mounting. Defaults derive from the address and the fitting. A new meter leaves the windows alone.
+* Keep the cable connected to a termination. [Service fittings](../../tools/districts/street-fittings.cjs) handle the wall runs. The [clearance check](../../tools/districts/cable-clearance.cjs) measures outdoor spans in three dimensions, so lines can pass over each other at different heights.
+* Run `node tests/street-kit.cjs`, rebuild the district and use the [capture instructions](../../SITE.md) to update the survey. Inspect both approaches at player height. Sealed buildings stay out of the interior and loot registers.
+
 ## Art and source
 
 The nineteen original sheets in [concepts](concepts) cover [public transport](concepts/transit.png), [yard perimeters](concepts/boundaries.png), [vehicles](concepts/fleet.png), [roadworks](concepts/works.png), [vegetation](concepts/green.png), [joining pieces](concepts/links.png), [utilities](concepts/utilities.png), [power distribution](concepts/grid.png), [flood defences](concepts/flood.png), [shopfronts](concepts/alley.png), [freight](concepts/freight.png), [smallholdings](concepts/holdings.png), [façade details](concepts/elevation.png), [quay equipment](concepts/harbour.png), [the rail spur](concepts/siding.png), [the parish](concepts/parish.png), [live equipment](concepts/signal.png), [street cleaning](concepts/kerb.png) and [curfew posts](concepts/check.png). Developed for the coastal industrial districts of Dead Current with the built-in image generator. No third-party models or paid conversion service are needed.

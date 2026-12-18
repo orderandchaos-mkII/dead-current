@@ -3,6 +3,7 @@
 'use strict'
 const {C,unit,sub,cross,tint}=require('./mesh.cjs')
 const {install}=require('./catalogue.cjs')
+const {sample}=require('./cable-clearance.cjs')
 const PI=Math.PI
 function beam(f,a,b,w,d,paint,mat=13){
   const u=unit(sub(b,a)),v=unit(cross(u,Math.abs(u[2])<.9?[0,0,1]:[1,0,0])),n=cross(u,v)
@@ -19,7 +20,7 @@ function beam(f,a,b,w,d,paint,mat=13){
 function wire(f,a,b,sag,r,paint=C.tar,steps=6){
   let prev=a
   for(let i=1;i<=steps;i++){
-    const t=i/steps,next=a.map((v,k)=>v+(b[k]-v)*t-(k===1?sag*4*t*(1-t):0))
+    const next=sample(a,b,sag,i/steps)
     f.pipe(prev,next,r,paint,13,4)
     prev=next
   }

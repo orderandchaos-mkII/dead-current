@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "field-lanes.hpp"
 #include "net.hpp"
 #include "foley.hpp"
 #include <stdexcept>
@@ -93,8 +94,9 @@ void gestures(int form) {
     auto &v=g.a[clients];
     auto &b=g.bots[clients];
     v.hp=100; v.faction=2; v.look=uint8_t(form<<4);
-    v.pos=b.home=b.goal={0,74}; v.yaw=pi*.64f;
-    g.a[0].pos={0,68.8f};
+    v.pos=b.home=b.goal=field::yard+Vec{0,4}; v.yaw=pi*.64f;
+    g.a[0].pos=field::yard-Vec{0,1.2f};
+    REQUIRE(clear(v.pos,g.a[0].pos,g.bits));
     g.rummage(0,1);
     g.a[0].pos={-70,80};
     Vec goal=b.goal;
@@ -104,7 +106,7 @@ void gestures(int form) {
     REQUIRE(std::abs(v.yaw-pi*.64f)<=.16f && v.speed>0);
     for(int i=0;i<13;i++) g.step();
     REQUIRE(dist(before,v.pos)>.32f && dist(goal,b.goal)<.001f);
-    g.a[0].pos={1,68.56f}; g.a[0].pose=1;
+    g.a[0].pos=field::yard+Vec{1,-1.44f}; g.a[0].pose=1;
     float maxHeight=0;
     bool locked=false,charge=false,released=false,landed=false;
     int signal[17]{};

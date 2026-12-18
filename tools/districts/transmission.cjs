@@ -128,7 +128,7 @@ function transmission(ctx){
   const {mesh}=ctx
   const plant=ctx.pads.filter(v=>v.id==='sub')
   const top=mesh.overhead()
-  const f=mesh.frame(0,0),report=ctx.transmission={towers:[],yards:[],links:[]}
+  const f=mesh.frame(0,0),report=ctx.transmission={towers:[],yards:[],links:[],spans:[]}
   for(const route of routes[ctx.key]){
     const path=route.map(loc=>{
       if(typeof loc==='string'){
@@ -168,7 +168,9 @@ function transmission(ctx){
           closest=Math.min(closest,free)
           assert.ok(free>1.13,'Transmission clash '+[route[0],i,j,x,z,y,free])
         }
-        wire(f,from,to,sag,j===3?.043:.064,C.tar,Math.ceil(d/6))
+        const r=j===3?.043:.064,n=Math.ceil(d/6)
+        report.spans.push({p:from,q:to,sag,r,n})
+        wire(f,from,to,sag,r,C.tar,n)
       }
       report.links.push([a.x,a.z,b.x,b.z,route[0],closest])
     }

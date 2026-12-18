@@ -34,7 +34,7 @@ Field.blocks=function(d,landmarks){
     const count=h.doors.length,n=h.doors.filter(a=>a.gate>=0).length
     const desc=h.access==='sealed'?'No entry':count+' entrance'+(count===1?'':'s')+(n?' · '+n+' sliding':'')
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${h.floors>1?'Two levels':title[h.kind]}</span></div></div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${h.access==='sealed'&&h.floors>1?h.floors+' storeys':h.floors>1?'Two levels':title[h.kind]}</span></div></div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()

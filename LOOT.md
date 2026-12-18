@@ -37,6 +37,8 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
 
+**Loose weapons.** Check the rack, the work surface and the wall beside it. Aim at the weapon itself and press **F**. A handful of rounds on the bench is a separate pickup. An empty rack can turn up stocked on another raid. Small cases turn up across the district. Look for the larger crates near guarded yards and Horror territory.
+
 The lid stays open after the first search, even if everything is still inside. Each raider discovers the contents separately. You can take a revealed stack while you listen to the next one being uncovered. Your hands make noise. Raiders, the Watch and nearby Horrors can come to investigate. Loose items on shelves can be picked up without searching.
 
 On a body, equipment is visible immediately. Search the pockets, rig and backpack separately. Double-click the bag you want to search first. **Stop** pauses a search and **Resume** starts it again. Items already found stay visible. Carry an unsearched bag to cover if you like. The hidden contents still weigh you down. Open it again to rummage, or press **Search** above a worn bag or rig.

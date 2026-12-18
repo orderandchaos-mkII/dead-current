@@ -1,0 +1,271 @@
+#include "app.hpp"
+#include "net.hpp"
+#include <iostream>
+#include <stdexcept>
+#include <zlib.h>
+
+using namespace dc;
+#define CHECK(x) do { if (!(x)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" "+#x); } while (false)
+
+namespace {
+// Load the same packed scene used by a raid, without requiring a display.
+void load(Renderer &r,const string &dir,int area) {
+    r.width=960;
+    r.height=540;
+    r.finds.read(dir+"finds.bin.gz");
+    auto f=gzopen((dir+(area?"silt.bin.gz":"kestrel.bin.gz")).c_str(),"rb");
+    CHECK(f);
+    float header[2];
+    CHECK(gzread(f,header,sizeof header)==sizeof header);
+    CHECK(header[0]>0 && header[0]<=mapSize::batches && header[1]>0 && header[1]<20000000);
+    r.batches.resize(int(header[0]));
+    int bytes=int(r.batches.size()*sizeof(Batch));
+    CHECK(gzread(f,r.batches.data(),bytes)==bytes);
+    Renderer::SurfaceStrips strips;
+    vector<uint8_t> vertices;
+    constexpr size_t block=65536*3;
+    for(size_t first=0,count=size_t(header[1]);first<count;first+=block) {
+        vertices.resize(std::min(block,count-first)*16);
+        CHECK(gzread(f,vertices.data(),vertices.size())==int(vertices.size()));
+        r.readLids(area,vertices,first,count);
+        r.collectCover(strips,vertices,first,count);
+    }
+    CHECK(gzclose(f)==Z_OK);
+    r.indexCover(strips,area);
+    r.loaded=area;
+}
+Command pointAt(App &app,V3 target) {
+    auto &r=app.scene;
+    const Vec q=app.me().view();
+    const V3 eye{q.x,app.me().eye(app.game.bits),q.z};
+    auto line=V3::unit(target-eye);
+    app.v.yaw=std::atan2(line.x,-line.z);
+    app.v.pitch=std::asin(line.y);
+    r.data.clear();
+    r.lootFocus.begin(app.game,eye,line);
+    r.drawLoot(app.game,q,app.v,1.47f);
+    r.blockOccluded();
+    return app.nearby();
+}
+void pose(Renderer &r,const Site &s,Find find,bool far) {
+    r.data.clear();
+    r.placeFind(s,find,far);
+    CHECK(!r.data.empty() && r.data.size()%3==0);
+    float floor=1000,back=1000;
+    const auto f=s.facing();
+    for (const auto &v:r.data) {
+        floor=std::min(floor,v.p.y);
+        back=std::min(back,(v.p.x-s.sx)*f.x+(v.p.z-s.sz)*f.z);
+    }
+    CHECK(std::abs(floor-s.sy)<.01f);
+    if(s.pool==Pool::WallGun) CHECK(std::abs(back+.1875f)<.002f);
+    if(s.pool==Pool::RackGun) CHECK(std::abs(back+.125f)<.002f);
+}
+void sights(App &app) {
+    auto &g=app.game;
+    auto &r=app.scene;
+    const auto &sites=world(g.bits).sites;
+    int examined=0,missed=0,offset=0;
+    // Also test the worst case for accidental occlusion. Fill every socket.
+    for(int i=0;i<int(sites.size());++i) {
+        const Site &s=sites[i];
+        if(!s.loose() || !s.shelf())continue;
+        if(!g.loot[i].stocked()) {
+            Find f{};
+            for(unsigned k=0;k<10000 && !f.units;++k) f=rollFind(k,g.bits,i,0);
+            CHECK(f.units);
+            CHECK(g.loot[i].bag.add(f.item,f.units));
+        }
+    }
+    for(int i=0;i<int(sites.size());++i) {
+        const Site &s=sites[i];
+        if(!s.shelf() || s.boot() || s.pool==Pool::Body) continue;
+        for(int state=0;state<(s.loose()?1:2);++state) {
+            bool found=false,canReach=false;
+            vector<Vertex> target;
+            g.loot[i].searched=state!=0;
+            if(s.loose()) {
+                const auto find=g.loot[i].find();
+                if(s.displayFrame() || s.pool==Pool::Rounds) pose(r,s,find,true);
+                pose(r,s,find,false);
+                target.swap(r.data);
+            } else {
+                r.finds.place(target,surfaceItems+int(s.pool),state,false,{s.sx,s.sy,s.sz},s.axis,&s);
+            }
+            CHECK(!target.empty());
+            for(int j=0;j<=16 && !found;j++) {
+                app.me().pos=s+front(j*pi/8)*(.39f*(j!=0));
+                if(blocked(app.me().pos,g.bits) || !g.reachable(0,i)) continue;
+                canReach=true;
+                for(int facet=0;facet<12;facet++) {
+                    size_t n=3*((facet*317+1)%(target.size()/3));
+                    const auto use=pointAt(app,(target[n].p+target[n+1].p+target[n+2].p)*(1.f/3));
+                    if(use.k==i && use.op==(s.loose()?Action::Pickup:Action::Inspect)) {
+                        found=true;
+                        offset+=(j!=0);
+                        break;
+                    }
+                }
+            }
+            if(!found) {
+                std::cout<<"Miss "<<i<<" "<<s.name<<" ("<<s.sx<<","<<s.sy<<","<<s.sz<<") state "<<state
+                         <<" reachable "<<canReach<<"\n";
+                ++missed;
+            }
+            ++examined;
+        }
+    }
+    std::cout<<"District "<<int(g.bits.district)<<" surface aims "<<examined-missed<<"/"<<examined
+             <<", needed a step "<<offset<<std::endl;
+    CHECK(examined>700 && !missed);
+}
+void inventory(Game &g,Renderer &r) {
+    const auto &sites=world(g.bits).sites;
+    int counter=-1,crate=-1;
+    int large=0,small=0,pods=0,caches=0,draws=0;
+    std::array<bool,frameCount> seen{};
+    // Verify the bench and adjacent carton share a roll but do not share
+    // their inventory. Test the actual surface pose of every possible frame.
+    for(int i=0;i<int(sites.size());++i) {
+        const Site &s=sites[i];
+        if(s.pool==Pool::WeaponCrate) ++large;
+        if(s.pool==Pool::WeaponCase) { ++small; crate=i; }
+        if(s.pool==Pool::Pod) ++pods;
+        if(s.hidden()) { ++caches; CHECK(g.loot[i].stocked()); }
+        if(!s.displayFrame())continue;
+        CHECK(g.loot[i].bag.validLayout());
+        bool paired=i+1<int(sites.size()) && sites[i+1].pool==Pool::Rounds;
+        if(paired)counter=i;
+        int stocked=0;
+        for(unsigned seed=0;seed<512;++seed) {
+            auto f=rollFind(seed,g.bits,i,1);
+            if(paired) {
+                auto a=rollFind(seed,g.bits,i+1,1);
+                CHECK(bool(f.units)==bool(a.units));
+                if(a.units)CHECK(a.item==ammoFor(f.item) && a.units>=2 && a.units<=6);
+            }
+            if(!f.units) continue;
+            ++stocked;
+            CHECK(f.units==1 && isFrame(f.item));
+            CHECK(s.pool==Pool::BenchGun || !isSidearm(f.item));
+            seen[frameIndex(f.item)]=true;
+        }
+        for(auto k:frames) {
+            if(s.pool!=Pool::BenchGun && isSidearm(k)) continue;
+            for(bool far:{false,true}) {
+                pose(r,s,{k,1},far);
+                if(paired) pose(r,sites[i+1],{ammoFor(k),6},far);
+            }
+        }
+        CHECK(stocked>55 && stocked<246);
+        draws+=stocked;
+    }
+    CHECK(large>=8 && small>=24 && pods>=5 && caches>=10 && caches<=12);
+    CHECK(crate>512 && counter>255);
+    for(bool value:seen)CHECK(value);
+    std::cout<<large<<" large, "<<small<<" small, "<<pods<<" pods, "<<caches
+             <<" caches, "<<draws/512.f<<" loose weapons per raid"<<std::endl;
+
+    // Sites beyond a single byte must survive both replication paths.
+    // Move out of range and ensure a cached weapon vanishes at the peer.
+    Replication host;
+    Snapshot sample;
+    StorageSync remote;
+    Game replica(377);
+    auto sync=[&] {
+        CHECK(host.refresh(g,0));
+        CHECK(remote.observe(host.motion(g,0),sample,replica,0));
+        CHECK(remote.receive(host.contents,replica,0) && remote.ready());
+        CHECK(!host.refresh(g,0));
+        CHECK(replica.loot.size()==g.loot.size());
+        CHECK(decodeSnapshot(encodeSnapshot(g,0),sample));
+        CHECK(sample.count==g.loot.size());
+        for(int i=0;i<int(sites.size());i++) {
+            CHECK(replica.loot[i].stocked()==g.loot[i].stocked());
+            CHECK(replica.loot[i].searched==g.loot[i].searched);
+            CHECK(replica.loot[i].find().item==sample.shown[i].item);
+        }
+    };
+    auto &gun=g.loot[counter];
+    auto &rounds=g.loot[counter+1];
+    gun.bag={}; rounds.bag={};
+    CHECK(gun.bag.add(Toll) && rounds.bag.add(Buck,5));
+    g.a[0].pos=sites[counter];
+    sync();
+    CHECK(host.contents.size<300);
+    // Neither a non-weapon on the bench nor a whole stack in a
+    // loose cartridge slot can be displayed by the remote renderer.
+    gun.bag={};
+    CHECK(gun.bag.add(Buck));
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0), sample));
+    gun.bag={};
+    CHECK(gun.bag.add(Toll));
+    rounds.bag={};
+    CHECK(rounds.bag.add(Buck,7));
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0), sample));
+    rounds.bag={};
+    CHECK(rounds.bag.add(Buck,5));
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),sample));
+    std::cout<<"Reliable storage "<<host.contents.size<<" bytes"<<std::endl;
+    CHECK(sample.shown[counter].item==Toll && sample.shown[counter+1].units==5);
+    g.a[0].pos=sites[counter]+Vec{24,0};
+    sync();
+    CHECK(!sample.shown[counter].units && !replica.loot[counter+1].find().units);
+    CHECK(!g.command(0,{Action::Pickup,counter,g.round,{},{},0,1,Toll}));
+    g.a[0].pos=sites[counter];
+    CHECK(!g.command(0,{Action::Inspect,counter}));
+    CHECK(!g.command(0,{Action::Pickup,counter,g.round,{},{},0,1,Breaker}));
+    CHECK(g.command(0,{Action::Pickup,counter,g.round,{},{},0,1,Toll}));
+    CHECK(!g.command(0,{Action::Pickup,counter,g.round,{},{},0,1,Toll}));
+    sync();
+    CHECK(!sample.shown[counter].units && sample.shown[counter+1].units==5);
+    g.a[0].pos=sites[counter+1];
+    CHECK(g.command(0,{Action::Pickup,counter+1,g.round,{},{},0,5,Buck}));
+    sync();
+    CHECK(!sample.shown[counter+1].units);
+    g.a[0].pos=sites[crate];
+    CHECK(g.command(0,{Action::Inspect,crate}));
+    sync();
+    CHECK(sample.player.opened==crate && sample.inspected.slots()==0);
+    CHECK(replica.loot[crate].searched && replica.loot[crate].stocked());
+
+    // The first dynamic body shares the last partial occupancy byte
+    // with the permanent sites on both maps.
+    Loot body;
+    body.pos=g.a[0].pos+Vec{1,1};
+    body.type=1;
+    body.outfit=2;
+    CHECK(body.bag.add(Toll));
+    g.loot.push_back(std::move(body));
+    sync();
+    CHECK(replica.loot.back().stocked() && replica.loot.back().outfit==2);
+    CHECK(dist(replica.loot.back().pos,g.loot.back().pos)<.1f);
+    g.loot.back().bag={};
+    g.loot.back().searched=true;
+    sync();
+    CHECK(!replica.loot.back().stocked() && replica.loot.back().searched);
+}
+void checkDistrict(int area,const string &dir) {
+    App app(1986);
+    auto &g=app.game;
+    CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
+    app.alive=true;
+    app.show(Raid);
+    load(app.scene,dir,area);
+    sights(app);
+    Game play(949);
+    CHECK(play.selectDistrict(area) && play.command(0,{Action::Deploy}));
+    inventory(play,app.scene);
+}
+}
+int main(int argc,char **argv) {
+    bool ok=true;
+    for(int area=0;area<2;area++) try {
+        CHECK(argc==2);
+        checkDistrict(area,argv[1]);
+    } catch(const std::exception &e) {
+        std::cerr<<e.what()<<"\n";
+        ok=false;
+    }
+    return !ok;
+}

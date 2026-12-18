@@ -89,7 +89,7 @@ struct Light : Vec {
 enum class Pool : uint8_t {
     Search, WeaponCase, WeaponCrate, Utility, Freight, Duffel, Service, Field, Vault,
     Medic, Cooler, Suitcase, Cash, Files, Tackle, Recorder, Locker, Reliquary, Produce, Drum, Pod, Body,
-    Clinic, Works, Signal, Rations, Watch, Effects, Votive, Boot
+    Clinic, Works, Signal, Rations, Watch, Effects, Votive, Boot, BenchGun, RackGun, WallGun, Rounds
 };
 struct Site : Vec {
     const char *name;
@@ -105,11 +105,25 @@ struct Site : Vec {
     float hinge=0;
 #endif
     bool boot() const { return pool==Pool::Boot; }
-    bool loose() const { return pool>=Pool::Clinic && pool<=Pool::Votive; }
+    bool displayFrame() const { return pool==Pool::BenchGun || pool==Pool::RackGun || pool==Pool::WallGun; }
+    bool loose() const { return (pool>=Pool::Clinic && pool<=Pool::Votive) || displayFrame() || pool==Pool::Rounds; }
     bool luggage() const { return pool==Pool::Duffel || pool==Pool::Field || pool==Pool::Suitcase; }
     bool weapon() const { return pool==Pool::WeaponCase || pool==Pool::WeaponCrate || pool==Pool::Pod; }
     Vec display() const { return (loose() || mapSize::full) ? Vec{sx,sz} : Vec{x,z}; }
     bool shelf() const { return (loose() || mapSize::full) && (x!=sx || z!=sz); }
+    static Vec cardinal(int axis) {
+        constexpr Vec axes[]={{0,1},{1,0},{0,-1},{-1,0}};
+        return axes[axis&3];
+    }
+    Vec facing() const {
+        // Countertops follow their building, including oblique streets.
+        // Luggage shares a quarter-turn hinge with the creature beneath.
+        if (mapSize::full && shelf() && !luggage()) {
+            const Vec f=*this-display();
+            return f*(1.f/f.len());
+        }
+        return cardinal(axis);
+    }
     bool hidden() const { return std::strcmp(name,"Dead drop")==0; }
 };
 struct RouteSegment : Vec {
@@ -132,7 +146,12 @@ namespace silt {
 }
 #endif
 constexpr int carriedBags=4;
-constexpr int lootLimit = 159 + visitors + carriedBags + (militia-10);
+// Full districts retain separate capacity for fallen actors and dropped
+// equipment even when every fixed point is occupied. Storage travels on
+// the reliable contents stream, independently of movement snapshots.
+constexpr int siteLimit=992;
+constexpr int lootLimit = mapSize::full ? siteLimit+actors+carriedBags+16 : 159+visitors+carriedBags+(militia-10);
+static_assert(lootLimit<=32767);
 constexpr int porterRemains=13+int(Visitor::Porter);
 struct District {
     const char *name;

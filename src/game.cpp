@@ -50,6 +50,7 @@ void Game::reset() {
     events.clear();
     effects.clear();
     loot.clear();
+    loot.reserve(sites.size()+actors+carriedBags);
     views={};unseen={};
     // The exchange can release the north works shutter, the bonded store
     // and the pump house. Each building retains its other entrance.

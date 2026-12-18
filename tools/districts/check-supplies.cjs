@@ -3,6 +3,7 @@
 'use strict'
 const assert=require('node:assert/strict')
 const {asset}=require('./catalogue.cjs')
+const gear=require('./pole-gear.cjs')
 const O=require('../../design/maps/structures.cjs')
 const xy=([x,,y])=>({x,y})
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -14,14 +15,6 @@ function height(s,t){
   // The visible cable in spans.cjs consists of six straight pieces.
   const i=Math.floor(t*6),u=t*6-i
   return (1-u)*sample(i/6)+u*sample((i+1)/6)
-}
-function crossing(a,b){
-  const side=(p,q,r)=>(q[0]-p[0])*(r[2]-p[2])-(q[2]-p[2])*(r[0]-p[0])
-  const c=side(a.p,a.q,b.p),d=side(a.p,a.q,b.q)
-  if(c*d>=0)return
-  const u=side(b.p,b.q,a.p),v=side(b.p,b.q,a.q)
-  if(u*v>=0)return
-  return Math.abs(height(a,u/(u-v))-height(b,c/(c-d)))
 }
 function audit(ctx,clear){
   const {nodes,links,spans,damage}=ctx.distribution
@@ -60,6 +53,8 @@ function audit(ctx,clear){
     if(kind==='bundle')
       return Math.abs(distance(n,xy(point))-.694)<.001&&Math.abs(point[1]-f.pt(0,6.454,0)[1])<.001
     if(kind==='service')return near(point,f.pt(0,5.574,.524))
+    if(kind==='bank'&&near(point,gear.bankEnd(f)))return true
+    if(kind==='line'&&pins('line-pole').some(port=>port[0]===0&&near(point,f.point(gear.crown(port)))))return true
     return pins('line-pole').some(port=>near(point,f.point(port)))
   }
   const claimed=new Set()
@@ -85,10 +80,7 @@ function audit(ctx,clear){
     }
   }
   assert.equal(claimed.size,spans.length,'Unassigned conductor')
-  for(let i=0;i<spans.length;i++)for(let j=0;j<i;j++){
-    const gap=crossing(spans[i],spans[j])
-    if(gap!=null)assert(gap>spans[i].r+spans[j].r+.061,'Contact between lines '+[i,j])
-  }
+  require('./cable-clearance.cjs').audit(spans,ctx.distribution.poles)
   // Follow each circuit from its supply. A two-pole island can have
   // plausible looking end equipment and still lack an incoming feed.
   const seen=new Set()

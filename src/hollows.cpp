@@ -181,7 +181,13 @@ void Game::releaseBolt(int id) {
         auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
         if (slot==bolts.end()) return;
         Vec end=point;
+        // Each fang was aimed at the same body height above its own
+        // patch of street. Using the centre elevation sends one through
+        // the kerb and the other overhead on a cross slope. Neither
+        // position follows a target once the tell has started.
         float h=b.aimHeight;
+        if(kind==Venin && b.fork.len()>.01f)
+            h+=elevation(point,bits)-elevation(b.aim,bits);
         // Pass through the aim point, preserving its height on slopes.
         // Only a lob should burst at the mark.
         const Vec gap=point-v.pos;
@@ -190,7 +196,7 @@ void Game::releaseBolt(int id) {
             const float follow=kind==Venin?7.f:9.f;
             end=withinEdge(v.pos,gap*(1+std::min(1.5f,follow/d)));
             const float t=d/std::max(d,dist(end,v.pos));
-            h=y+(b.aimHeight-y-Bolt::arc(kind,t))/t;
+            h=y+(h-y-Bolt::arc(kind,t))/t;
         }
         const int duration=clamp(int(std::ceil(dist(v.pos,end)/(tick*boltSpeed[kind]))),9,150);
         *slot={v.pos,end,y,h,time,time+duration,0,int8_t(id),kind};

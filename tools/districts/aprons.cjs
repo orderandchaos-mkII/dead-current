@@ -40,6 +40,13 @@ function aprons(ctx){
     const r=l.type==='road'?1.96:1.49
     strip(a,b,w*.5+r)
   }
+  for(const {x,z,angle,w,d,form} of ctx.frontages){
+    const f=mesh.frame(x,z,angle*Math.PI/180)
+    // Pave up to the roller doors. Behind the salting sheds and net
+    // lofts the cart track is still beaten earth.
+    apron(f.local(0,d*.5+.7),w+1.6,4.2,true)
+    apron(f.local(0,-d*.5),w+.8,1.9,!['net','salt','barn'].includes(form))
+  }
   for(const h of b.plan.houses){
     if(['S06','S07','S11'].includes(h.camera)||ctx.water(h.x,h.y))continue
     const farm=h.kind==='farm'||h.kind==='house'

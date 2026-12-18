@@ -2,6 +2,7 @@
 'use strict'
 const {C,PI,pair,tint,flat,panel,slate,zinc,oxide}=require('./room-kit.cjs')
 const {wire}=require('./spans.cjs')
+const {sample,separated,audit}=require('./cable-clearance.cjs')
 const O=require('../../design/maps/structures.cjs')
 const tar=[.044,.043,.065],creosote=[.186,.125,.124],copper=[.657,.301,.122]
 // Pole centres in surveyed street coordinates. Branches share a pole at
@@ -48,6 +49,26 @@ function tail(f){
   for(const s of pair)f.pipe([.913,3.799,.829],[.913+.127*s,3.566,.878],.026,copper,13,5)
   return f.pt(.913,3.566,.878)
 }
+function bearer(f){
+  f.box(0,8.633,0,1.349,.164,.14,tar,13)
+  for(const s of pair){
+    f.pipe([0,8.182,0],[s*.549,8.662,0],.041,zinc,13,4)
+    f.pipe([s*.51,8.741,0],[s*.51,9.153,0],.054,slate,13,6,.062,true)
+    for(const y of [8.854,9.09])f.pipe([s*.51,y,0],[s*.51,y+.061,0],.096,zinc,13,6)
+  }
+}
+// Bisect the turn. The cables stay on their respective sides of the
+// pole instead of running through it when a road turns a right angle.
+function bearing(points,i){
+  let dx=0,dz=0
+  for(const s of pair){
+    if(!points[i+s])continue
+    const x=points[i+s][0]-points[i][0],z=points[i+s][1]-points[i][1]
+    const scale=s/Math.hypot(x,z)
+    dx+=scale*x;dz+=scale*z
+  }
+  return Math.atan2(dz,dx)-PI/2
+}
 function timber(f,n,feed){
   f.pipe([0,-.22,0],[0,9.452,0],.194,creosote,13,8,.126,true)
   f.pipe([0,9.392,0],[0,9.51,0],.168,tar,13,8,.149,true)
@@ -60,13 +81,7 @@ function timber(f,n,feed){
     f.pipe([.182,2.402,.081],[.151,7.429,.1],.052,tar,13,5)
     for(const y of [.165,1.286,2.232,3.742,5.701,6.981])f.box(.143,y,.066,.261,.069,.244,zinc,13)
   }
-  // Bearer arm, clamps and a weatherproof number plate.
-  f.box(0,8.633,0,1.349,.164,.14,tar,13)
-  for(const s of pair){
-    f.pipe([0,8.182,0],[s*.549,8.662,0],.041,zinc,13,4)
-    f.pipe([s*.51,8.741,0],[s*.51,9.153,0],.054,slate,13,6,.062,true)
-    for(const y of [8.854,9.09])f.pipe([s*.51,y,0],[s*.51,y+.061,0],.096,zinc,13,6)
-  }
+  bearer(f)
   f.box(0,1.641,.187,.258,.376,.055,tar,13)
   panel(f,0,1.677,.234,.211,.308,C.gold)
   for(let j=0;j<4;j++)panel(f,-.06+j*.036,1.742,.251,.019,j===n%4?.171:.108,tar)
@@ -112,15 +127,17 @@ function bracket(f){
   f.pipe([0,3.728,1.076],[0,5.949,1.076],.059,C.iron,13,6,.053,true)
   f.pipe([0,5.706,1.076],[0,5.871,1.076],.097,C.cream,13,6,.099,true)
   f.box(0,3.123,.134,.359,.408,.191,tar,13)
-  wire(f,[0,5.824,1.076],[.137,3.464,.14],1.01,.029,tar,7)
+  wire(f,[0,5.806,1.076],[.137,3.464,.14],1.01,.029,tar,7)
 }
 
 function telegraph(ctx){
   const {key,mesh}=ctx,local=mesh.frame(0,0)
   const bill=ctx.telegraph={poles:[],links:[],drops:[],ducts:[],snapped:[]}
   const start=mesh.offset(),posts=[],poles=new Map(),spans=[]
-  const buildings=ctx.plots.map(h=>({id:h.id,x:h.x,y:h.z,w:h.w,h:h.d,angle:h.angle,doors:h.doors}))
+  const buildings=[...ctx.plots,...ctx.frontages].map(h=>({id:h.id,x:h.x,y:h.z,w:h.w,h:h.d,angle:h.angle,doors:h.doors}))
   const roof=mesh.overhead()
+  const conductors=[...ctx.distribution.spans,...ctx.transmission.spans]
+  const uprights=ctx.distribution.poles.slice()
   function clear(p,q,r,skip){
     return !buildings.some(h=>h.id!==skip&&O.obstruct(h,p,q,r))
   }
@@ -139,8 +156,7 @@ function telegraph(ctx){
     for(const [i,[x,y]] of points.entries()){
       let pole=poles.get(x+','+y)
       if(!pole){
-        const [u,v]=points[i+1]||points[i-1]
-        const theta=Math.atan2(v-y,u-x)+(i+1===points.length?1:-1)*PI/2
+        const theta=bearing(points,i)
         const f=mesh.frame(x,y,theta,ctx.height(x,y))
         if(!ctx.footprint(f,.684,.684)||!ctx.clear(x,y,.556)||roof(x,y)>2.4){
           previous=null
@@ -153,18 +169,30 @@ function telegraph(ctx){
       if(previous&&clear(previous,pole,.97)){
         const a=previous,b=pole,d=gap(a,b)
         const sag=Math.min(.744,d*.028)
-        const eye=(p,x,z=0)=>p.f.pt(x,9.121-z,0)
-        const flip=Math.cos(a.f.theta-b.f.theta)<0?-1:1
+        // At a three-way junction the spur needs a separate crossarm.
+        // Order the pins by projection on this span's normal, even if
+        // the next pole faces the opposite way.
+        const normal=Math.atan2(b.y-a.y,b.x-a.x)-PI/2
+        const head=p=>{
+          const turn=normal-p.f.theta
+          return Math.abs(Math.cos(turn))<.52 || p.n>=2 ?
+            p.f.local(0,0,turn,1.094) : p.f
+        }
+        const left=head(a),right=head(b)
+        const eye=(f,x,fall)=>f.pt(Math.sign(Math.cos(f.theta-normal))*x,9.121-fall,0)
         const route=[]
         // The insulated bundle hangs beneath a messenger at the end
         // clamps. An extra circuit on the town trunk uses the other pin.
         for(const [side,fall,diameter] of [[-1,0,.028],[-1,.23,.047],[1,.175,.027]]){
           if(side===1&&['Clinic','Tide','Ferry','Relay','Quay'].includes(name))continue
-          const p=eye(a,side*.51,fall),q=eye(b,side*.51*flip,fall)
+          const p=eye(left,side*.51,fall),q=eye(right,side*.51,fall)
           const dip=fall===.23?sag:sag*.843
-          if(passage(p,q,dip,.18))route.push([p,q,dip,diameter])
+          if(passage(p,q,dip,.18))route.push({p,q,sag:dip,r:diameter,n:8})
         }
-        if(route.length>=2){
+        if(route.length>=2&&route[0].r===.028&&route[1].r===.047){
+          if(left!==a.f)a.spur=left
+          if(right!==b.f)b.spur=right
+          conductors.push(...route)
           a.n++;b.n++
           spans.push({a,b,route,name})
           bill.links.push([a.x,a.y,b.x,b.y,name,route.length])
@@ -180,19 +208,24 @@ function telegraph(ctx){
     const {f,x,y,feed,index}=p
     mesh.begin(0,'telephone poles')
     timber(f,index,feed)
-    if(p.n===1&&((key==='K'&&x===367)||(key==='S'&&x===181.5)))bill.snapped.push(tail(f))
+    if(p.spur){
+      f.pipe([0,9.388,0],[0,10.463,0],.125,creosote,13,7,.106,true)
+      f.pipe([0,9.464,0],[0,9.588,0],.147,slate,13,7)
+      bearer(p.spur)
+    }
+    uprights.push({p:f.pt(0,0,0),q:f.pt(0,p.spur?10.463:9.51,0),r:.156,n:1,sag:0})
+    if(p.n===1&&((key==='K'&&x===367)||(key==='S'&&x===200&&y===379.5)))bill.snapped.push(tail(f))
     ctx.block(x,y,.416,.416,9.4+ctx.height(x,y))
     ctx.claim(f,.988,.988)
     bill.poles.push([x,y,f.pt(0,9.452,0)[1],p.n,+feed])
   }
   for(const {route} of spans){
     mesh.begin(0,'telephone cables')
-    for(const [a,b,sag,r] of route)wire(local,a,b,sag,r,tar,8)
-    const [a,b,sag]=route[0]
+    for(const {p,q,sag,r,n} of route)wire(local,p,q,sag,r,tar,n)
+    const [upper,lower]=route
     for(const t of [.25,.5,.75]){
-      const point=a.map((v,i)=>v+(b[i]-v)*t-(i===1?4*t*(1-t)*sag:0))
-      const [x,y,z]=point
-      local.pipe(point,[x,y-.369,z],.034,slate,13,4)
+      const pin=w=>sample(w.p,w.q,w.sag,t)
+      local.pipe(pin(upper),pin(lower),.034,slate,13,4)
     }
   }
 
@@ -213,23 +246,29 @@ function telegraph(ctx){
           const length=gap(pole,q)
           if(length<4.5||length>27.2||!clear(pole,q,.394,id))continue
           if(h.doors.some(([a,b])=>Math.hypot(x-a,y-b)<2.301))continue
-          const a=pole.f.pt(.326*s,8.431,.21),b=f.pt(0,5.806,1.076)
-          const sag=Math.min(.792,length*.035)
-          if(!passage(a,b,sag,.237))continue
-          const score=length+Math.abs(w/2-.881-u)*2.236+2.54*(pole.served||0)
-          options.push({score,f,pole,a,b,sag,x,y})
+          const b=f.pt(0,5.806,1.076),sag=Math.min(.792,length*.035)
+          for(const pin of pair){
+            const a=pole.f.pt(.326*pin,8.431,.21)
+            const drop={p:a,q:b,sag,r:.032,n:8}
+            if(!passage(a,b,sag,.237)||!uprights.every(v=>separated(drop,v,.055))||
+               !conductors.every(v=>separated(drop,v)))continue
+            const score=Math.hypot(x-a[0],y-a[2])+Math.abs(w/2-.881-u)*2.236+2.54*(pole.served||0)
+            options.push({score,f,pole,drop,x,y})
+          }
         }
       }
     }
     if(!options.length)continue
-    const {f,pole,a,b,sag,x,y}=options.sort((a,b)=>a.score-b.score)[0]
+    const {f,pole,drop,x,y}=options.sort((a,b)=>a.score-b.score)[0]
     mesh.begin(0,'telephone drops')
     bracket(f)
-    wire(local,a,b,sag,.032,tar,8)
+    wire(local,drop.p,drop.q,drop.sag,drop.r,tar,drop.n)
+    conductors.push(drop)
     pole.served=1+(pole.served||0)
     bill.drops.push([pole.x,pole.y,x,y,id])
     bill.links.push([pole.x,pole.y,x,y,id,1])
   }
+  audit(conductors,uprights)
   bill.triangles=(mesh.offset()-start)/3
 }
 module.exports={telegraph}

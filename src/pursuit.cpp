@@ -312,8 +312,11 @@ void Game::perceive(int id) {
             if (d<1.6f && candidate>=clients) delay=.055f;
             if (bluff && challenge) delay=std::max(.72f,delay);
             b.cd=std::max(b.cd,delay);
+            // A long sidestep out from a deep doorway can outlast the
+            // fast reacquisition window. Keep the normal reaction delay
+            // but finish this peek instead of ducking back on first sight.
+            if (!b.usingCover() || b.lastContact!=candidate) b.standDown();
             b.lastContact=candidate;
-            if (!b.usingCover() || !again) b.standDown();
             if (watch) b.leader=-1;
         } else if (time-b.challenge>121 && !b.release && time>=b.rushing) {
             b.challenge=time;

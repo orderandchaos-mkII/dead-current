@@ -136,6 +136,30 @@ void auditStreets(const trial::Layout &m,WorldState bits){
 }
 // Replays from navbench seed 1986. These walkable approaches lie wholly
 // between lattice rows, beside long workshop walls or between bridge rails.
+// These used to be straight runs between independently placed shells.
+// Walk both directions around a west, centre and east block. The barrier
+// should break line of sight and leave a useful way around it.
+void auditBlocks(WorldState bits){
+    struct Cut { float x,z,u,v; };
+    constexpr Cut cuts[2][4]={
+        {{209.74f,185.70f,208.82f,202.68f},{426.28f,211.10f,438.56f,211.10f},
+         {231.72f,149.74f,231.72f,153.34f},{723.68f,120.27f,720.95f,122.61f}},
+        {{414.23f,157.15f,426.95f,158.13f},{753.50f,369.56f,752.96f,361.82f},
+         {198.71f,432.21f,195.11f,432.21f},{602.88f,404.88f,604.16f,401.51f}}
+    };
+    int index=0;
+    for(auto [x,z,u,v]:cuts[bits.district]){
+        Vec a{z-275,500-x},b{v-275,500-u};
+        check(!nav::walkable(a,b,bits)&&!clear(a,b,bits),"Street wall",index,a);
+        for(int i=0;i<2;++i){
+            const double start=metres;
+            check(run(a,b,bits),"Way around block",index,a);
+            check(metres-start>dist(a,b)+14 && metres-start<120,"Detour length",index,a);
+            std::swap(a,b);
+        }
+        ++index;
+    }
+}
 void narrowRoutes(WorldState bits){
     auto approach=[&](Vec at,int door){
         check(run(at,world(bits).doors.at(door),bits),"Alley approach",door,at);
@@ -313,6 +337,7 @@ void audit(int area){
     auditShopSound(m,openGates);
     auditEdge(m,openGates);
     auditStreets(m,openGates);
+    auditBlocks(openGates);
     int wet=0,stashes=0,cars=0;
     for(auto &w:d.blocks)if(w.sheet==-1){
         ++wet;
@@ -378,7 +403,12 @@ void audit(int area){
             g.a[0].pos=s.display()+(s.display()-s);
             check(!g.reachable(0,j),"Wrong side of car",j,s);
         }
-        if(s.shelf())check(s.sy>.25f && dist(s,s.display())<2.43f,"Counter",j,s);
+        if(s.shelf()){
+            check(dist(s,s.display())<2.43f,"Counter reach",j,s);
+            if(s.sy>.25f)check(s.sy<2.01f,"Shelf height",j,s);
+            else check((!s.loose()||s.pool==Pool::WallGun||s.pool==Pool::RackGun) &&
+                       std::abs(s.sy-elevation(s.display(),g.bits))<=.25f,"Floor support",j,s);
+        }
     }
     auditStations(g,m);
     check(cars==17,"Boot count",area);

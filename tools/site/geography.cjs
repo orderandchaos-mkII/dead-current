@@ -38,6 +38,17 @@ function geography(key,b){
     }
     return {id,x,z,w,d,kind,access,floors,pin,angle,doors,use}
   })
+  // Back rows have solid collision, no landings, and no in-game loot.
+  // Check their registration independently of the accessible properties.
+  const sealed=require('../districts/street-plan.cjs').schedule[key].flatMap(a=>a[1])
+  assert.equal(m.frontages.length,sealed.length)
+  for(const [i,{id,x,z,w,d,kind,access,floors,angle,doors,use,form}] of m.frontages.entries()){
+    assert.equal(form,sealed[i][0])
+    same(id,[x,z,w,d,angle],sealed[i].slice(1,6))
+    assert.equal(access,'sealed')
+    assert.deepEqual(doors,[])
+    footprints.push({id,x,z,w,d,kind,access,floors,angle,doors,use})
+  }
   assert.equal(gates.size,m.doors.length)
   assert.equal(field.views.length,m.views.length)
   const views=field.views.map(({n,...v},i)=>{

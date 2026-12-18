@@ -14,7 +14,9 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 [Campaign source](docs/index.html) · [3D armoury](https://orderandchaos-mkii.github.io/dead-current/armoury/) · [Local field atlas](docs/atlas/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
 
-Both 760 × 418 m districts share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas stays outside the game.
+Both 760 × 418 m districts share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
+
+The canal road now runs between ice stores and shuttered shops. A service cut can get you behind the patrol, but the next yard may have its own guard. Look inside for weapon racks, loose rounds and field cases. Larger crates draw you deeper into contested ground.
 
 The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 

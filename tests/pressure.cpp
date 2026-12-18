@@ -1,4 +1,5 @@
 #include "navigation.hpp"
+#include "field-lanes.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -20,7 +21,7 @@ void prepare(Game &g,int area) {
     g.nextRival=g.relief.checkAt=limit;
     g.a[0].yaw=g.input[0].yaw=-pi*.5f;
 }
-Vec street(int area) {return area?Vec{-150,1}:Vec{90,-182};}
+Vec street(int area) {return field::chase[area];}
 void spawn(Game &g,int id,int kind,Vec base) {
     auto &v=g.a[id];
     v.faction=2;v.hp=255;v.pos=base;v.yaw=pi*.5f;

@@ -153,6 +153,17 @@ function hoist(g,w,d,h,c){
   g.prop('chain-hoist',v,h-5.33,0)
 }
 
+// The library clock has its wall foot at -729mm along X. A positive
+// quarter-turn takes its dial from local +X out along the facade normal.
+// Place the mounting plate on the wall instead of guessing the dial pivot.
+function hangingClock(ctx,wall,x,y,size){
+  const mount=wall.local(x,0,0,y)
+  mount.box(0,0,.037,.224*size,1.335*size,.101,C.tar,13)
+  for(const side of [-1,1])for(const h of [.139,1.226])
+    mount.pipe([side*.091*size,h*size,.08],[side*.091*size,h*size,.124],.036,zinc,13,6,.035,true)
+  fitting(ctx,mount,'clock',0,0,.078+.729*size,PI/2,{width:size,height:size,depth:size})
+}
+
 function landmark(ctx,pin,f,plan,H,light){
   const {w,h:d}=plan,{id}=pin,root=f.local(w/2,d/2),g=root.local(0,0,0,H+.316)
   const face=root.local(0,d/2)
@@ -202,7 +213,7 @@ function landmark(ctx,pin,f,plan,H,light){
       g.box(u,1.267,d*.424,w*.135,1.643,.141,C.tar,13)
       g.box(u,1.368,d*.433,w*.121,1.412,.075,j===1?C.mint:C.glass,j===1?1:59)
     }
-    fitting(ctx,g,'clock',.721,.86,d*.45,-PI/2,{width:2.127,height:2.127,depth:2.127})
+    hangingClock(ctx,g.local(0,d*.4235),0,.86,2.127)
   }else if(['K01','K06','S12','S08','S01','K08','S05'].includes(id)){
     const n=Math.max(2,Math.floor(w/7)),q=Math.max(1,Math.floor(d/6.6))
     for(let j=0;j<n;j++)for(let k=0;k<q-1;k++)
@@ -275,7 +286,10 @@ function landmark(ctx,pin,f,plan,H,light){
       face.box(-1.556,H+.174,.476,.309,.408,1.311,C.tar,13)
     }else{
       fitting(ctx,g,'roof-tank',0,.863,-d*.219)
-      fitting(ctx,face,'clock',-w/2+.712,H-.743,1.741,-PI/2,{width:1.868,height:1.868,depth:1.868})
+      // The plate bridges the parapet and the illuminated cornice.
+      const u=-w/2+.712
+      face.box(u,H-.452,.139,.522,2.563,.377,C.iron,13)
+      hangingClock(ctx,face.local(0,.321),u,H-.423,1.868)
     }
   }
 }

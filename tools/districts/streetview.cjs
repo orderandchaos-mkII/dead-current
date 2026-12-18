@@ -63,7 +63,13 @@ function captures(ctx,{add,free,visible,portrait}) {
     const focus=plot([u,v]),stand=plot([a,b]),near=hypot(a-u,b-v)
     const bearing=near>.01?atan2(stand[1]-focus[1],stand[0]-focus[0]):PI*.61
     const car=pool==='Pool::Boot',level=y+(car?.06:near?.16:.26)
-    const choice=choose(focus,level,bearing+(car?.23:0),car?3.18:near?2.19:2.71,car?.2:near?.537:.38,near>.01)
+    // The new floor survey supplies a tested, walkable vantage for
+    // each item. A radial camera can easily end up behind a partition.
+    const lift=pool==='Pool::WallGun'||pool==='Pool::RackGun'?.48:.092
+    const choice=i>=ctx.stockStart ? {
+      point:stand,angle:atan2(focus[1]-stand[1],focus[0]-stand[0]),
+      pitch:atan2(y+lift-height(...stand)-1.62,near)
+    } : choose(focus,level,bearing+(car?.23:0),car?3.18:near?2.19:2.71,car?.2:near?.537:.38,near>.01)
     if(!choice)throw Error('No view of '+key+' loot '+i)
     take(key+'L'+serial(i),JSON.parse(name),'loot',focus,choice)
   }
