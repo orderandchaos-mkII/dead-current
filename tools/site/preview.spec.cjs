@@ -1,40 +1,5 @@
-// Serve read-only game files on a project subpath. No live website, login or port required.
-const {test,expect}=require('@playwright/test');
-const path=require('node:path');
-const fs=require('node:fs');
-const root=path.resolve(__dirname,'../../docs');
-const results=path.resolve(__dirname,'../../captures/local/site');
-const base='https://preview.test/dead-current/';
-const problems=new WeakMap();
-test.beforeEach(async ({page})=>{
-  const errors=[];
-  problems.set(page,errors);
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{
-    if(m.type()==='error' || /GL_INVALID_|WebGL: INVALID_/.test(m.text())) errors.push(m.text());
-  });
-  await page.route('**/*',async route=>{
-    const url=route.request().url();
-    if(url.startsWith('file:')) {
-      const file=require('node:url').fileURLToPath(url);
-      if(file.startsWith(root+path.sep)||file===path.resolve(__dirname,'../../build/web/offline.js')) return route.continue();
-    }
-    if(!url.startsWith(base)) {errors.push('Unexpected URL '+url);return route.abort();}
-    const name=path.resolve(root,decodeURIComponent(url.slice(base.length).split('?')[0]));
-    if(!name.startsWith(root+path.sep) || !fs.existsSync(name)) {
-      errors.push('Missing '+name);
-      return route.fulfill({status:404,body:''});
-    }
-    const contentType={'.wasm':'application/wasm','.vtt':'text/vtt','.mp4':'video/mp4','.wav':'audio/wav',
-      '.woff2':'font/woff2','.webp':'image/webp','.mp3':'audio/mpeg'}[path.extname(name)];
-    return route.fulfill({path:name,contentType});
-  });
-});
-test.afterEach(({page})=>{expect(problems.get(page)).toEqual([]);});
-async function shot(page,name){
-  await page.evaluate(()=>document.fonts.ready);
-  await page.screenshot({path:path.join(results,name+'.png'),animations:'disabled'});
-}
+const {test,expect,path,fs,root,results,base,serve,shot}=require('./serve-pages.cjs');
+serve();
 test('campaign site, characters and equipment',async({page})=>{
   await page.goto(base+'index.html');
   await expect(page.locator('#person h3')).toHaveText('Ion');
@@ -246,6 +211,9 @@ test('responsive covers and mobile menu',async({page})=>{
 });
 
 test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
+  // SwiftShader compiles the complete district shaders on first draw.
+  page.setDefaultTimeout(40000);
+  test.setTimeout(240000);
   await page.setViewportSize({width:1088,height:670});
   const messages=[];
   page.on('console',m=>{ if(/webgl|error|warning/i.test(m.text()))messages.push(m.text()); });
@@ -374,6 +342,9 @@ test('reset requires confirmation and only removes this browser profile',async({
 });
 
 test('ending a raid renders the report and allows another deployment',async({page})=>{
+  // SwiftShader compiles the complete district shaders on first draw.
+  page.setDefaultTimeout(40000);
+  test.setTimeout(240000);
   await page.setViewportSize({width:1024,height:680});
   await page.goto(base+'play/index.html');
   // Observe the real page enum without adding any test hooks to the game.
@@ -414,6 +385,9 @@ test('ending a raid renders the report and allows another deployment',async({pag
 });
 
 test('local preview opens offline and accepts a click after resize',async({page})=>{
+  // SwiftShader compiles the complete district shaders on first draw.
+  page.setDefaultTimeout(40000);
+  test.setTimeout(240000);
   const url=require('node:url').pathToFileURL(path.join(root,'play/index.html')).href;
   test.skip(!fs.existsSync(path.resolve(root,'../build/web/offline.js')),'Create offline archive using tools/site/package.py');
   await page.setViewportSize({width:980,height:613});

@@ -1,6 +1,6 @@
 # Dead Current on GitHub Pages
 
-The [live campaign](https://orderandchaos-mkii.github.io/dead-current/) and [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) are published from `main` under `/docs`. The complete static site lives in [docs](docs). The public root contains a campaign page and [play](docs/play), a separate keyboard-and-mouse solo preview. Both use relative paths, including the nested game resources, so a repository project URL works without a custom domain. The .nojekyll marker is part of the published tree.
+The [campaign](https://orderandchaos-mkii.github.io/dead-current/), [field atlas](docs/atlas/index.html) and [solo preview](docs/play/index.html) live under `docs/` on main. Keep the project-relative links and `.nojekyll` file when deploying.
 
 ## Preview or publish
 
@@ -28,6 +28,43 @@ python3 tools/site/package.py
 ```
 
 The frames from the native film already have WebP copies. To refresh them, make the staged camera stills available under `captures/local/showreel/proofs` using the named frame numbers in the media exporter. The exporter preserves existing copies when these production inputs are absent. Edit `docs/profiles.js` for the extended dossier text and `src/relay.hpp` or `src/field-guide.hpp` for the common game text. Re-export both builds after a shared change.
+
+## Field atlas
+
+Open [Kestrel](docs/atlas/index.html#map?district=K) or [Silt Marsh](docs/atlas/index.html#map?district=S). **Compare** reveals two treatments of the same geometry. The plan and aerial share a depth test and world coordinates, with an overview and sixteen detail tiles each. They show the first visible surfaces from above, including tree crowns and roof overhangs. The door overlay shows the compiled entrance positions. Sealed buildings have no arrows.
+
+The public photo selection includes 12 player starts, 69 approaches, crossings and street angles, and 44 enemy encounters. **Enemy spawns** shows a real moving subject at each post. The ring marks its post, the green cone marks the camera and the pink dot marks the enemy at exposure. Pale dots show earlier positions every two seconds. **All starting positions** and **Activity** use 96 simulated raids per district. They describe this sample of the first two minutes. Spawns, patrols and loot can vary in play. **Nearby** uses camera distance. Direction arrows require a clear sightline.
+
+The [local review](design/maps/field.html) uses the same UI with local-only access to interiors, previous versions, paintovers and prop close-ups. A clean checkout has the full public viewer. The additional photos require the local capture archive. Never publish it.
+
+To check a release from the checkout, run `python3 tools/site/package.py --check`. For changes to playable geometry, rebuild both clients first, then regenerate the atlas and verify the native packs.
+
+```sh
+cmake --build build -j 8
+python3 tools/wasm/build.py
+node design/maps/field.cjs --write
+node tools/site/plates.cjs
+cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON
+cmake --build build/streets --target district-watch district-survey -j 8
+node tools/site/watch.cjs
+build/streets/district-survey build/streets/assets/ captures/local/streets/after/ --survey angles
+build/streets/district-survey build/streets/assets/ captures/local/streets/moving/ --survey occupied
+```
+
+The plate exporter needs libwebp and pkg-config. The survey needs libpng and a working GL display. Keep the previous camera data and captures alongside the new ones for local comparisons. Review the new occupied takes and update the selections in `tools/site/occupied.cjs` before exporting.
+
+```sh
+node design/maps/encode.cjs
+node tools/site/occupied.cjs
+node tools/site/atlas.cjs
+node tools/site/plates-media.cjs
+node tools/site/review-board.cjs
+node tools/site/atlas-card.cjs
+node tools/site/plates.cjs --check --native
+python3 tools/site/package.py
+```
+
+The link card uses the site's Playwright installation. Rebuild the films with `python3 tools/site/turns.py` only when their source reels change. The release check rejects extra photos, missing casts, mismatched map digests and stale camera records.
 
 ## Game architecture
 

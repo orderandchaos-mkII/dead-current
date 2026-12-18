@@ -1,6 +1,6 @@
 # Dead Current
 
-[**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-current/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-current/play/)
+[**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-current/) · [**Explore the field atlas**](https://orderandchaos-mkii.github.io/dead-current/atlas/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-current/play/)
 
 Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
@@ -12,7 +12,9 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 ## Website and solo preview
 
-[Campaign source](docs/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
+[Campaign source](docs/index.html) · [Local field atlas](docs/atlas/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
+
+Both 760 × 418 m districts share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas stays outside the game.
 
 The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
@@ -106,11 +108,11 @@ This is a native C++17 game using SDL3 3.2+, OpenGL 3.3 core on Linux, FreeType,
 On Linux, use a fresh build folder. The Debian-family packages below depend on distribution availability. See the [SDL Linux build guide](https://wiki.libsdl.org/SDL3/README-linux) if SDL3 is unavailable.
 
 ```sh
-sudo apt install build-essential cmake pkg-config libsdl3-dev libgl-dev libfreetype-dev zlib1g-dev libenet-dev libopus-dev
+sudo apt install build-essential cmake nodejs pkg-config libsdl3-dev libgl-dev libfreetype-dev zlib1g-dev libenet-dev libopus-dev
 ./play --eco
 ```
 
-For a manual release build, keep the copied assets beside the executable. The build generates the audio bank. Node and Python enable additional asset tests. Runtime play requires neither tool.
+For a manual release build, keep the copied assets beside the executable. The build uses Node.js to compile both districts and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

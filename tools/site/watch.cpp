@@ -1,0 +1,31 @@
+// Survey the native simulation. No actors are moved or forced into a
+// pursuit. A silent player stays where they deploy, with the usual kit.
+// Run one district per process. Each line is a full actor observation.
+#include "game.hpp"
+#include <cstdio>
+#include <cstdlib>
+using namespace dc;
+int main(int argc,char** argv) {
+    if(argc!=5)return 1;
+    int area=std::atoi(argv[1]),start=std::atoi(argv[2]),count=std::atoi(argv[3]),duration=std::atoi(argv[4]);
+    if(area<0||area>1||start<0||count<=0||duration<0||duration>480)return 1;
+    for(int raid=start;raid<start+count;++raid){
+        auto game=std::make_unique<Game>(144451u+unsigned(raid)*0x9e3779b9u);
+        auto &g=*game;
+        if(!g.selectDistrict(area)||!g.command(0,{Action::Deploy}))return 2;
+        for(int t=0;t<=duration&&g.live();++t){
+            if(t)for(int k=0;k<60&&g.live();k++)g.step();
+            if(t%2==0)for(int id=clients;id<actors;++id){
+                const auto &v=g.a[id];
+                if(v.hp<=0)continue;
+                const auto &b=g.bots[id];
+                int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:1;
+                int form=type==0?int(v.look>>4):type==1?int(hollow(v)):
+                         type==2?int(v.visitor()):id-firstScav;
+                std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
+                            int(b.post),500-v.pos.z,275+v.pos.x);
+            }
+            g.events.clear();g.effects.clear();
+        }
+    }
+}

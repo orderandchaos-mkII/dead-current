@@ -1,6 +1,6 @@
 # Dead Current district trial
 
-The offline native trial runs Kestrel and Silt Marsh at 760 × 418 m. It keeps its own profile and uses the same game renderer as the main build. A normal build still uses the original raids.
+Kestrel and Silt Marsh measure 760 × 418 m each. The normal game, server, WASM preview, offline trial and [atlas](../../docs/atlas/index.html) share the compiled districts. The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
 
 ```sh
 cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON
@@ -26,9 +26,9 @@ On macOS open `build/streets/Dead Current Districts.app`. The last command packa
 
 ```sh
 cmake --build build/streets --target district-survey -j 8
-build/streets/district-survey build/streets/assets/ captures/local/streets/check/ cars
-build/streets/district-survey build/streets/assets/ captures/local/streets/check/ fog
-build/streets/district-survey build/streets/assets/ captures/local/streets/check/ angles K03 S07
+build/streets/district-survey build/streets/assets/ captures/local/streets/check/ --survey cars
+build/streets/district-survey build/streets/assets/ captures/local/streets/check/ --survey fog
+build/streets/district-survey build/streets/assets/ captures/local/streets/check/ --survey angles K03 S07
 ```
 
 For the full camera roll omit the angle prefixes. These commands require an OpenGL display. Preserve the original capture sets when updating the camera roll.

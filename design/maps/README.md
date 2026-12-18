@@ -2,7 +2,9 @@
 
 Open [Street views](index.html) directly from disk. Choose **Kestrel** or **Silt Marsh**. Drag a point on the survey to the place you want to visit or click a numbered circle. The viewer snaps to the nearest painted camera. Tap its painting to enlarge it. The arrow keys step between pins. **Inside** walks the dotted line to entrance A. Under the painting choose **Exits** to inspect ways through the building or **Search spots** to see the last few steps to a support.
 
-These are level design materials. The game HUD, stash, traders and public site never load this atlas. The paintings establish landmarks, colour, sightlines and the feel of each place. Geometry takes its dimensions from the survey. The images are discrete views, with no generated angles between them.
+[Field atlas](../../docs/atlas/index.html) is the published edition. [Camera review](field.html) uses the full local capture set in `captures/local/streets/edition`. Both show the same plan and aerial tiles, rendered directly from the game mesh. The planning board and print sheets reuse the plan. Neither viewer is available in a raid.
+
+These are level design materials. The paintings establish landmarks, colour, sightlines and the feel of each place. Geometry takes its dimensions from the survey. The images are discrete views, with no generated angles between them.
 
 | District | Street | Interior | Room plans | Other work |
 |---|---|---|---|---|
@@ -21,18 +23,18 @@ The paired [approach studies](../../art/districts/approaches/PROMPTS.md) cover a
 
 ## How the survey works
 
-The origin is the northwest corner. X points east, Y points south, bearings clockwise from north. Both studies occupy 1,000 by 550 metres. The grid uses 2 m intervals in building plans. The interior is rotated to face the camera. Use the small north needle to relate it back to the street. The player stands one metre inside A at an eye height of 1.64 m. The sight fan is 90 degrees. Camera IDs such as K04 remain independent from simulation sites such as K0. A camera at a bridge can face along the deck with its attached building to one side.
+The origin is the northwest corner. X points east, Y points south, bearings clockwise from north. Both districts occupy 760 × 418 metres. The 1,000 × 550 drawing uses 0.76 metres per unit. The native survey runs from (120, 66) to (880, 484). The grid uses 2 m intervals in building plans. The interior is rotated to face the camera. Use the small north needle to relate it back to the street. The player stands one metre inside A at an eye height of 1.64 m. The sight fan is 90 degrees. Camera IDs such as K04 remain independent from simulation sites such as K0. A camera at a bridge can face along the deck with its attached building to one side.
 
-| Measured from the proposed layouts | Kestrel | Silt Marsh |
+| Measured from the compiled layout and route graph | Kestrel | Silt Marsh |
 |---|---:|---:|
-| Building footprints, including outbuildings | 135 | 113 |
-| Roof area in square metres | 43,275 | 23,568 |
-| Narrowest 100 m strip by building count | 8 | 7 |
-| Closest special fixture to any regular exit in metres | 277.3 | 280.8 |
-| Conservative route length to any regular exit in metres | 348.9 | 342.5 |
-| Median direct spawn to regular exit by network in metres | 1,120.5 | 1,101.7 |
-| Closest special room approach from a start in metres | 253.8 | 253.7 |
-| Last visible portion of an exit hold in the horizontal test, metres | 18.1 | 16.7 |
+| Building footprints, including outbuildings | 188 | 166 |
+| Roof area in square metres | 37,497 | 24,097 |
+| Fewest buildings in a 76 m strip | 13 | 9 |
+| Closest special fixture to any regular exit in metres | 214.9 | 214.0 |
+| Conservative route length to any regular exit in metres | 269.8 | 286.3 |
+| Median direct spawn to regular exit by network in metres | 851.6 | 837.3 |
+| Closest special room approach from a start in metres | 190.8 | 193.3 |
+| Last visible portion of an exit hold in the horizontal test, metres | 13.8 | 12.8 |
 
 * [Road graph](routes.js) measures the actual curves. Every one of 84 start and premium room pairs has an alternative way to a different regular exit that shares no route edge with the preferred way out. Having a route on paper cannot prove how a fight on that route will turn out.
 * [Parcels](structures.cjs) use separating axes for rotated footprints. The building count includes 224 secondary frontages with a reachable approach. Only the 24 camera buildings have detailed plans. Deliberately open ground survives on canal banks, settling ponds, orchards, fields and working yards. The same terrain budget is inappropriate on both banks.
@@ -52,6 +54,7 @@ Sidharth Nair’s [first](https://medium.com/@sidharthnairprd/critical-design-is
 ## Rebuild locally
 
 ```sh
+node design/maps/field.cjs
 cmake --build build --target route-study
 node design/maps/baseline.cjs
 node design/maps/study.cjs
@@ -60,4 +63,4 @@ node design/maps/access.cjs
 node design/maps/export.cjs
 ```
 
-The first four commands work without a browser. Pass `--write` to a generator after reviewing an intentional change. The optional export uses the local Playwright setup in `tools/site`. PNGs go to `captures/local/atlas`. For example `node design/maps/export.cjs S inside plans` limits a review to two sheets. Feed an external, privately held map response to `dimensions.cjs` or `density.cjs` only to repeat the comparative analysis. No reference files are required to build Dead Current.
+The field check covers the playable districts. The older baseline and study commands reproduce the original comparison. Only the optional export requires a browser. Pass `--write` to a generator after reviewing an intentional change. The optional export uses the local Playwright setup in `tools/site`. PNGs go to `captures/local/atlas`. For example `node design/maps/export.cjs S inside plans` limits a review to two sheets. Feed an external, privately held map response to `dimensions.cjs` or `density.cjs` only to repeat the comparative analysis. No reference files are required to build Dead Current.

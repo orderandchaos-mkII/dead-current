@@ -50,7 +50,7 @@ const Atlas=(()=>{
     root.innerHTML=`<div id="atlas">
       <div class="atlas-map panel">
         <div class="split atlas-toolbar"><span class="cap"><b class="mint">12 pins</b> / Select or drag to a view</span>
-        <div class="line"><a class="cap mint" id="whole" href="sheets.html?district=${k}">Overview ↗</a><button id="photos">Art pins</button></div></div>
+        <div class="line"><a class="cap mint" href="field.html#map?district=${k}">Field atlas ↗</a><a class="cap mint" id="whole" href="sheets.html?district=${k}">Overview ↗</a><button id="photos">Art pins</button></div></div>
         <div id="ground">
           <canvas width="3000" height="1650" id="town" aria-label="${d.name}. North at top. Every numbered pin is a street view."></canvas>
           <svg viewBox="0 0 1000 550" aria-hidden="true" class="over-base" id="cone"></svg>
@@ -95,6 +95,7 @@ const Atlas=(()=>{
     const link=aim&&g.nodes[aim].type==='place'?`<button data-room="${aim}" class="inline">Plan a run ↗</button>`:''
     $('pin-copy').innerHTML=`<div class="split"><span class="cap mint">${p.id} &nbsp;/&nbsp; ${inside?p.name:p.position}</span><span class="mono">${Cameras.bearing(cam.direction)}</span></div>
       <h2>${name(p,inside)}</h2>
+      <a class="cap mint" href="field.html#map?district=${g.d.key}&pin=${p.id}-${inside?'inside':'street'}">View in game ↗</a>
       <p>${inside?p.insideSignal:p.signal}</p><p>${inside?p.insideDecision:p.decision}</p>
       <div class="split"><span class="cap">${Math.round(cam.x-b.field.bounds[0])} E &nbsp; ${Math.round(cam.y-b.field.bounds[1])} S &nbsp;·&nbsp; ${inside?p.entry:Cameras.height+' m eye'}</span>${link}</div>`
     if($('local-plan').dataset.pin!==p.id){

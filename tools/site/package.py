@@ -17,11 +17,15 @@ DOCS=ROOT/'docs'
 BUILD=ROOT/'build'
 VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js'},
+  'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
+            'turntables.js','shelf.js','cast.js','data-K.js','data-S.js','placements.js',
+            'model.js','library.js','atlas.jpg'},
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
-TYPES={'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
+TYPES={'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
+       'atlas/turns':{'.mp4','.webp'},'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
        'media/stills':{'.webp'},'media/audio':{'.wav','.mp3'},'media/models':{'.js'},
        'fonts':{'.woff2','.ttf','.txt'}}
 
@@ -158,6 +162,7 @@ if __name__=='__main__':
     options=parser.parse_args()
     os.chdir(ROOT)
     subprocess.run(['python3','tools/site/privacy.py'],check=True)
+    subprocess.run(['node','tools/site/check-atlas.cjs'],check=True)
     files,manifest=verify()
     if options.check:
         print(len(files),'published files verified')

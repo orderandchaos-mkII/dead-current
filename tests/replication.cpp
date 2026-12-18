@@ -31,6 +31,40 @@ void matches(const Game &g,const Game &replica,int id) {
         } else CHECK(b.packs.empty() && !b.bag.slots() && b.bag.validLayout());
     }
 }
+void districtExtent(int district) {
+    Game g(1986);
+    CHECK(g.selectDistrict(district));
+    CHECK(g.command(0,{A::Deploy}));
+    g.time=100;
+    const Vec west{-378.793f,-202.8f},east{379.57f,201.63f};
+    g.a[0].pos=west;
+    g.a[1].pos=east;
+    g.bits.liftTravel=37;
+    g.beacons[0]={east,150,Flare};
+    g.bolts[0]={west,east,1,1,90,125,0,7,Halo};
+    Snapshot s;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    auto near=[](Vec a,Vec b){return std::abs(a.x-b.x)<=.00782f && std::abs(a.z-b.z)<=.00782f;};
+    CHECK(s.bits.liftTravel==37 && near(s.a[0].pos,west) && near(s.a[1].pos,east));
+    CHECK(near(s.beacons[0].pos,east) && near(s.bolts[0].start,west) && near(s.bolts[0].end,east));
+    const auto &links=trial::layout(district).links;
+    CHECK(!links.empty());
+    for(int k=0;k<int(links.size());++k) {
+        const auto &link=links[k];
+        CHECK(!g.command(0,{A::Landing,k,g.round}));
+        g.a[0].pos=link.at;
+        CHECK(!g.command(0,{A::Landing,k,g.round-1}));
+        g.a[1].pos=link.to;
+        g.a[1].hp=90;
+        CHECK(!g.command(0,{A::Landing,k,g.round}));
+        g.a[1].pos=east;
+        CHECK(g.command(0,{A::Landing,k,g.round}));
+        CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+        CHECK(near(s.a[0].pos,link.to));
+        g.a[0].pos=west;
+    }
+}
+
 void itemDelay(int district) {
     Game g(272),replica(1412);
     equipWorkshopTest(g.user[0]);
@@ -188,6 +222,6 @@ void storageAndEscrow() {
 }
 }
 int main() try {
-    for(int d=0;d<districtCount;d++) itemDelay(d);
+    for(int d=0;d<districtCount;d++) {districtExtent(d);itemDelay(d);}
     fullRaid();storageAndEscrow();
 } catch (const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

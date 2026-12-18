@@ -75,7 +75,7 @@
     else return;
     e.preventDefault();
   });
-  const menuLinks=all('#nav a');
+  const menuLinks=all('#nav a[href^="#"]');
   const sections=menuLinks.map(a=>$(a.hash));
   let active=-1,scrollFrame=0;
   function highlight(){
@@ -240,13 +240,18 @@
   });
 
   const districtInfo=[
-    ['kestrel','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
-    ['silt','Tide Chapel beyond the marsh at dusk','Silt Marsh','Dusk  /  19:40',
+    ['K04-skyline','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
+    ['S07-front','The Drowned Chapel in Silt Marsh at dusk','Silt Marsh','Dusk  /  19:40',
      'Reed Ferry used to carry a hundred people across the cut. Now it takes six. The skipper leaves the front bench empty for the people she can hear under the hull.','silt-briefing']
   ];
   tabs('#district-tabs',i=>{
     const [art,alt,title,time,description,briefing]=districtInfo[i];
-    $('#district-image').src='media/stills/'+art+'.webp';
+    const district=art.charAt(0);
+    $('#district-image').src='atlas/views/'+art+'.webp';
+    $('#district-plan').src='atlas/tiles/'+district+'-plan.webp';
+    $('#open-district').href='atlas/index.html#map?district='+district;
+    $('#plan-title').textContent=title+'  /  Street views';
+    $('#watch-post').href='atlas/index.html#map?district='+district+'&pin='+district+'N001';
     $('#district-image').alt=alt;
     $('#district-time').textContent=time;
     $('#district-name').textContent=title;
@@ -309,6 +314,14 @@
       status.textContent='3D view unavailable. Showing the illustration.';
     }
   }
+  function turntable(where,id) {
+    if (id==='hollow') id='rasp';
+    if (!Object.hasOwn(window.CastTable,id)) return;
+    const link=node('a','Watch the turntable','text-link cast-link');
+    link.href='atlas/index.html#turntables?id='+id;
+    link.append(icon('up-right'));
+    $(where).append(link);
+  }
   function showPerson(group,index) {
     select('#roster',index);
     current=archive.groups[group][index];
@@ -330,6 +343,7 @@
       });
       $('#person').append(row,node('p','Pick a raider with R at the safehouse. Hold T to speak during a raid.','fine'));
     }
+    turntable('#person',current);
     view(viewIndex);
   }
   function roster(group) {
@@ -353,6 +367,7 @@
     const [subject,title,source,first,second,third,hint]=data.reports[i];
     $('#transcript').replaceChildren(node('span',source,'field-label'),node('h3',title),
       node('p',first),node('p',second),node('p',third),node('div',hint,'note'));
+    turntable('#transcript',plates[i]);
     $('#drawing').dataset.shot='art'+i;
     $('#drawing img').src='media/figures/'+plates[i]+'.webp';
     $('#drawing img').alt=subject+' concept art';

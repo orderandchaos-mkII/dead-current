@@ -337,5 +337,6 @@
   window.addEventListener('resize',()=>{if(!['art','atlas'].includes(tab)&&zoom>0)zoomBy()})
   district(state.key,true)
   render()
+  document.addEventListener('district-loaded',draw)
   document.fonts.ready.then(draw)
 })()

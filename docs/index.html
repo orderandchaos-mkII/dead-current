@@ -30,6 +30,7 @@
   <script defer src="catalogue.js"></script>
   <script defer src="profiles.js"></script>
   <script defer src="models.js"></script>
+  <script defer src="atlas/cast.js"></script>
   <script defer src="site.js"></script>
 </head>
 <body>
@@ -53,6 +54,7 @@
       <a href="#horrors">Horrors</a>
       <a href="#gear">Equipment</a>
       <a href="#media">Media</a>
+      <a class="to-atlas" href="atlas/index.html">Atlas <svg><use href="#up-right"/></svg></a>
     </nav>
     <div class="actions">
       <button id="sound" aria-label="Play the soundtrack" aria-pressed="false" title="Play the soundtrack"><span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span></button>
@@ -127,12 +129,30 @@
       <div class="districts">
         <div class="switch" id="district-tabs" role="group" aria-label="Select district"><button aria-pressed="true">Kestrel</button><button aria-pressed="false">Silt Marsh</button></div>
         <figure class="district">
-          <img loading="lazy" id="district-image" src="media/stills/kestrel.webp" alt="Relay 09 at dusk in Kestrel">
+          <img loading="lazy" id="district-image" src="atlas/views/K04-skyline.webp" alt="Relay 09 at dusk in Kestrel">
           <figcaption><span class="tag" id="district-time">Dusk &nbsp; / &nbsp; 19:40</span><h3 id="district-name">Kestrel</h3>
             <p id="district-note">A relay station above a drowned tramline. The factory still runs a night shift. Nobody on the payroll has drawn a wage since the flood.</p>
+            <a class="text-link" id="watch-post" href="atlas/index.html#map?district=K&amp;pin=KN001">See the patrol <svg><use href="#up-right"/></svg></a>
             <button class="text-link" data-shot="briefing" id="briefing">View deployment sheet <svg><use href="#expand"/></svg></button>
           </figcaption>
         </figure>
+        <div role="navigation" id="field-links" aria-label="Explore the field atlas">
+          <a href="atlas/index.html#map?district=K" id="open-district">
+            <img loading="lazy" id="district-plan" alt="" src="atlas/tiles/K-plan.webp">
+            <span><small id="plan-title">Kestrel &nbsp; / &nbsp; Street views</small>Field atlas</span>
+            <svg><use href="#up-right"/></svg>
+          </a>
+          <a href="atlas/index.html#props?id=saloon-86">
+            <img loading="lazy" alt="" src="atlas/ink/fleet.webp">
+            <span><small>115 models</small>Prop viewer</span>
+            <svg><use href="#up-right"/></svg>
+          </a>
+          <a href="atlas/index.html#turntables?id=moth">
+            <img loading="lazy" alt="" src="atlas/turns/moth.webp">
+            <span><small>23 characters</small>Turntables</span>
+            <svg><use href="#up-right"/></svg>
+          </a>
+        </div>
       </div>
     </div>
   </section>

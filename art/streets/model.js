@@ -27,11 +27,11 @@ const Model=(()=>{
     cache.set(m,data)
     return data
   }
-  function paint(canvas,m,yaw=m.view[0],pitch=m.view[1],open=0,small=false){
-    const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height
+  function paint(canvas,m,yaw=m.view[0],pitch=m.view[1],open=0,small=false,scale=1){
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}),W=canvas.width,H=canvas.height
     const {xyz,faces,mid,dims,span}=model(m)
     const sn=Math.sin(yaw*D),cs=Math.cos(yaw*D),st=Math.sin(pitch*D),ct=Math.cos(pitch*D)
-    const zoom=Math.min(W*.844/(2*span),H*(small?.76:.69)/(dims[1]+.33*span))
+    const zoom=scale*Math.min(W*.844/(2*span),H*(small?.76:.69)/(dims[1]+.33*span))
     const transform=([x,y,z])=>{
       const u=cs*(x-mid[0])-sn*(z-mid[2]),v=sn*(x-mid[0])+cs*(z-mid[2]),t=y-mid[1]
       return [W*.5+u*zoom,H*.493+(v*st-t*ct)*zoom,t*st+v*ct]
