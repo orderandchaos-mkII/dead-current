@@ -10,6 +10,17 @@ enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Option
 struct App {
     SDL_Window *window = nullptr;
     Game game;
+#ifdef DC_DISTRICT_TRIAL
+    std::unique_ptr<Game> liveRaid;
+    int walkPin=-1,walkCar=-1,walkView=-1;
+    bool indoors=false;
+    void walkTrial();
+    void leaveTrial();
+    void goTo(Vec pos,float yaw,float pitch,const string &where);
+    void visitPin(int n,bool inside);
+    int visitCar(int n);
+    void visitView(int n);
+#endif
     Renderer scene;
     Ui ui;
     View v;

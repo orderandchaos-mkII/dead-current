@@ -92,7 +92,7 @@ const Locations=(()=>{
     <p>Kerbs run only along paved frontages. Drop them at each driveway. Let gravel sort into wheel tracks on unpaved roads. Follow the ruts with drains, culverts at the low points and short plank runs on the wet approaches. A footpath needs a reason to turn.</p></div></article>
     <div class="gates">${f.routes.map(r=>`<section><div class="cap">${r.kind} / ${f.widths[r.kind]} m</div><h3>${r.name}</h3><p>${r.purpose}</p></section>`).join('')}</div>
     <div class="lochead" id="loc-Walls">${head('Property lines','05   /   '+sum('metres')+' m of boundaries   /   '+sum('bays')+' bays')}</div>
-    <p>Use full spans between posts. Turn the last panel into a return or brace. Stop the footing at the threshold. Keep enough clearance for a player to round each corner. The tightest modelled gap outside the lane is ${r.wall} m before material thickness.</p>
+    <p>Use full spans between posts. Turn the last panel into a return or brace. Stop the footing at the threshold. Keep enough clearance for a player to round each corner. Watch the approach through a mesh gate. At a solid return, check both sides before committing.</p>
     <div class="gates">${names.map(name=>{
       const v=Survey.profiles[name],n=f.counts[name]
       return `<section style="border-color:${v.colour}"><div class="cap">${v.h} m tall / ${Math.round(v.thick*1000)} mm / ${n.metres} m run</div><h3>${name}</h3><p>${v.form}</p><p><strong>Cover.</strong> ${v.cover}</p><p><strong>Sound.</strong> ${v.sound}</p></section>`

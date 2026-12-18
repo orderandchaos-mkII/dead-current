@@ -49,7 +49,7 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
-    auto window = SDL_CreateWindow("Dead Current", 1280, 720,
+    auto window = SDL_CreateWindow(mapSize::trial?"Dead Current  /  District Playtest":"Dead Current", 1280, 720,
                                    SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
     if (!window)
         throw std::runtime_error(SDL_GetError());
@@ -82,6 +82,9 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                 app.net.join(host, uint16_t(port),app.game.cast.get());
             else
                 app.load();
+#ifdef DC_DISTRICT_TRIAL
+            app.show(Briefing);
+#endif
             uint64_t before = SDL_GetTicksNS();
             while (app.running) {
                 uint64_t now = SDL_GetTicksNS();
@@ -220,6 +223,8 @@ int main(int argc, char **argv) {
             throw std::runtime_error("Choose one launch mode");
         if (port < 1 || port > 65535)
             throw std::runtime_error("Port out of range");
+        if(dc::mapSize::trial && (server || !solo))
+            throw std::runtime_error("District playtests use a private offline profile.");
         if (server || !solo) {
             if (enet_initialize())
                 throw std::runtime_error("ENet unavailable");

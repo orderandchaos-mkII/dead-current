@@ -36,7 +36,11 @@ const Cameras = (()=>{
   const angle=(a,b)=>(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI+360)%360
   const compass=deg=>['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]
   const bearing=deg=>String(Math.round(deg)%360).padStart(3,'0')+'° '+compass(deg)
-  const to=(g,aim)=>Array.isArray(aim)?{x:aim[0],y:aim[1]}:g.nodes[aim]
+  const to=(g,aim)=>{
+    if(!Array.isArray(aim))return g.nodes[aim]
+    const [x,y,scale]=g.d.frame||[0,0,1]
+    return {x:x+aim[0]*scale,y:y+aim[1]*scale}
+  }
   function list(g){
     const k=g.d.key
     return set[k].map(([slug,name,source,aim,position,signal,decision],i)=>{

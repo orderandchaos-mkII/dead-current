@@ -290,7 +290,7 @@ void Game::hazards() {
         const float vertical=(path.h-path.y)/tick;
         path.b=next=path.a+(path.b-path.a)*fraction;
         path.h=h=path.y+(h-path.y)*fraction;
-        bool stop=path.loss(bits)>0 || std::max(std::abs(next.x),std::abs(next.z))>85.6f;
+        bool stop=path.loss(bits)>0 || !inDistrict(next,-.05f);
         if (stop) target=-1;
         if (!stop && target<0 && time<shot.arrival) continue;
         shot.impact=time;

@@ -123,7 +123,8 @@ const Routes=(()=>{
     // Leave by a different door and take the other guaranteed exit.
     // If still on the entry bank, change crossings before commitment.
     const span=gate(g,primary)
-    const costs=Object.fromEntries(primary.edges.map((j,i)=>[j,i===0||g.edges[j].gate===span?.gate&&span?10000:g.edges[j].m*2.3]))
+    const costs=Object.fromEntries(primary.edges.map((j,i)=>
+      [j,g.d.frame||i===0||g.edges[j].gate===span?.gate&&span?10000:g.edges[j].m*2.3]))
     if(span)for(const e of g.edges)if(e.gate===span.gate)costs[e.id]=10000
     const target=exits(spawn).find(x=>x!==primary.to)
     return leg(g,primary.from,target,{aversion:3.6,watch,edgeCost:costs,closed})

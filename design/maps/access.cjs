@@ -48,6 +48,8 @@ function ground(g,book){
       box(h.x-h.w/2-r,h.y-h.h/2-r,h.x+h.w/2+r,h.y+h.h/2+r,i=>{walk[i]=1})
     }
   }
+  for(const a of d.aprons||[])
+    box(a.x-a.w/2,a.y-a.h/2,a.x+a.w/2,a.y+a.h/2,i=>{walk[i]=1})
   const lanes=O.lanes(g,book.fabric)
   for(const {a,b,id} of lanes){
     const type=g.edges[id].kind

@@ -12,6 +12,26 @@ add_library(sim STATIC src/game.cpp src/tumble.cpp src/visitors.cpp src/visitor-
 target_link_libraries(sim PUBLIC PkgConfig::runtime ZLIB::ZLIB)
 target_include_directories(sim PUBLIC src)
 target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
+
+option(DC_DISTRICT_TRIAL "Build the standalone offline district playtest" OFF)
+if(DC_DISTRICT_TRIAL)
+ find_program(DC_NODE NAMES node nodejs REQUIRED)
+ set(TRIAL_DIR "${CMAKE_CURRENT_BINARY_DIR}/trial")
+ set(TRIAL_CONTENT "${TRIAL_DIR}/layout.cpp" "${TRIAL_DIR}/trial-kestrel.bin.gz" "${TRIAL_DIR}/trial-silt.bin.gz")
+ file(GLOB TRIAL_INPUTS CONFIGURE_DEPENDS
+    "${PROJECT_SOURCE_DIR}/tools/districts/*.cjs"
+    "${PROJECT_SOURCE_DIR}/art/streets/library.js"
+    "${PROJECT_SOURCE_DIR}/design/maps/*.js"
+    "${PROJECT_SOURCE_DIR}/design/maps/*.cjs"
+    "${PROJECT_SOURCE_DIR}/tools/*.cjs"
+    "${PROJECT_SOURCE_DIR}/art/models/props/*")
+ add_custom_command(OUTPUT ${TRIAL_CONTENT}
+    COMMAND "${DC_NODE}" tools/districts/bake.cjs "${TRIAL_DIR}"
+    DEPENDS ${TRIAL_INPUTS} design/progression/balance.js
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+ target_sources(sim PRIVATE "${TRIAL_DIR}/layout.cpp")
+ target_compile_definitions(sim PUBLIC DC_DISTRICT_TRIAL)
+endif()
 set(FRONTEND_SOURCES src/render.cpp src/raid-clock.cpp src/loot-art.cpp src/breach.cpp src/effects.cpp src/medical.cpp src/debrief.cpp src/impacts.cpp src/ragdoll.cpp src/creature-motion.cpp src/anatomy.cpp src/horror-studies.cpp src/apparitions.cpp src/device.cpp src/motion.cpp src/figures.cpp src/app.cpp src/raiders.cpp src/inventory.cpp src/workshop.cpp src/settings.cpp src/safehouse.cpp src/archive.cpp src/relay.cpp)
 add_library(frontend STATIC ${FRONTEND_SOURCES})
 target_link_libraries(frontend PUBLIC sim OpenGL::GL ZLIB::ZLIB)
@@ -48,23 +68,47 @@ add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/assets/soundbank.dcb"
     DEPENDS dc-audio VERBATIM)
 add_custom_target(sound-bank ALL DEPENDS "${CMAKE_BINARY_DIR}/assets/soundbank.dcb")
 add_dependencies(dead-current district sound-bank)
+if(DC_DISTRICT_TRIAL)
+ add_custom_target(trial-assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${TRIAL_DIR}/trial-kestrel.bin.gz"
+            "${TRIAL_DIR}/trial-silt.bin.gz" "${CMAKE_BINARY_DIR}/assets"
+    DEPENDS sim district VERBATIM)
+ add_dependencies(dead-current trial-assets)
+endif()
 add_dependencies(voice-room sound-bank)
 set(DC_ANGLE_DIR "" CACHE PATH "Optional ANGLE EGL, GLESv2 and SwiftShader runtime for headless capture")
 if(DC_ANGLE_DIR)
  find_package(PNG REQUIRED)
  add_executable(dead-current-capture EXCLUDE_FROM_ALL tests/offscreen.cpp ${FRONTEND_SOURCES})
+ add_dependencies(dead-current-capture district sound-bank)
+ if(DC_DISTRICT_TRIAL)
+  # A survey must use the same collision data and mesh, even after rebuilding only the capture target.
+  add_dependencies(dead-current-capture trial-assets)
+ endif()
  target_compile_definitions(dead-current-capture PRIVATE DC_OFFSCREEN DC_STILLS)
  target_compile_options(dead-current-capture PRIVATE -Wall -Wextra -Wno-missing-braces)
  target_link_directories(dead-current-capture PRIVATE "${DC_ANGLE_DIR}")
  target_link_libraries(dead-current-capture PRIVATE sim GLESv2 EGL PNG::PNG ZLIB::ZLIB)
 endif()
 include(CTest)
-if(BUILD_TESTING)
+if(BUILD_TESTING AND DC_DISTRICT_TRIAL)
+ add_executable(district-trial-check tests/district-trial.cpp)
+ target_link_libraries(district-trial-check PRIVATE sim)
+ add_test(NAME field-routes COMMAND district-trial-check)
+ add_test(NAME street-library COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tests/street-library.cjs")
+ find_package(PNG QUIET)
+ if(PNG_FOUND)
+  add_executable(district-survey EXCLUDE_FROM_ALL tests/desktop-survey.cpp)
+  target_link_libraries(district-survey PRIVATE frontend PNG::PNG)
+  add_dependencies(district-survey trial-assets sound-bank)
+ endif()
+endif()
+if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  add_test(NAME runtime-assets COMMAND "${CMAKE_COMMAND}" "-DRUNTIME=${CMAKE_BINARY_DIR}/assets"
     -P "${PROJECT_SOURCE_DIR}/tools/runtime-assets.cmake")
  find_program(DC_NODE NAMES node nodejs)
  if(DC_NODE)
-  foreach(check IN ITEMS roads crossings pipe-network blender-props facades)
+  foreach(check IN ITEMS roads crossings pipe-network blender-props facades street-library)
    add_test(NAME ${check} COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tests/${check}.cjs")
    set_tests_properties(${check} PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   endforeach()
@@ -154,8 +198,12 @@ if(BUILD_TESTING)
  add_test(NAME horror-render COMMAND sound-check "${DC_CAPTURE_ROOT}/audio/horrors.wav" horrors)
 endif()
 if(APPLE)
+ set(DC_INFO "${PROJECT_SOURCE_DIR}/assets/Info.plist")
+ if(DC_DISTRICT_TRIAL)
+    set(DC_INFO "${PROJECT_SOURCE_DIR}/tools/districts/Info.plist")
+ endif()
  add_custom_target(mac-app
-     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}"
+     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}" "${DC_DISTRICT_TRIAL}"
      DEPENDS dead-current district VERBATIM)
- target_link_options(dead-current PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${PROJECT_SOURCE_DIR}/assets/Info.plist")
+ target_link_options(dead-current PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${DC_INFO}")
 endif()

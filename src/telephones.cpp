@@ -82,7 +82,11 @@ int CallDeck::next(unsigned seed,WorldState state) {
 }
 
 Vec Exchange::cage(WorldState state) {
+#ifdef DC_DISTRICT_TRIAL
+    return trial::layout(state.district).lifts.front().pos;
+#else
     return state.district ? Vec{18,-3.82f} : Vec{0,-11.18f};
+#endif
 }
 bool Exchange::platform(Vec p,int time,WorldState state) const {
     const Vec d=p-cage(state);
@@ -187,6 +191,21 @@ void Game::hangup(int k,bool complete) {
 }
 void Game::phones() {
     auto &s=switchboard;
+#ifdef DC_DISTRICT_TRIAL
+    // The safety edge holds the shutter up until the last body is out.
+    // It never extends the extraction deadline.
+    const int left=int(s.liftUntil)-time;
+    if(left>44)bits.liftTravel=uint8_t(std::min(44,int(bits.liftTravel)+1));
+    else if(bits.liftTravel) {
+        const auto &pad=trial::layout(bits.district).lifts.front();
+        bool occupied=false;
+        for(const auto &v:a)if(v.hp>0&&inside(v.pos,Block{pad.pos,3.31f,3.81f,3.f},.48f)){
+            occupied=true;
+            break;
+        }
+        if(!occupied)--bits.liftTravel;
+    }
+#endif
     if(s.liftUntil && s.liftUntil<=time) {
         s.liftUntil=0;
         emit(Sound::Door,-1,s.cage(bits),.56f);

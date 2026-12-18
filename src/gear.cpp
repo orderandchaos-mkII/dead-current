@@ -224,7 +224,7 @@ bool Game::reachable(int id, int index) const {
     const auto &sites=world(bits).sites;
     if (index<int(sites.size()) && sites[index].hidden() && dist(pos,loot[index].pos)>1.46f)
         return false;
-    if (index<int(sites.size()) && sites[index].loose()) {
+    if (index<int(sites.size()) && (sites[index].loose() || (mapSize::trial && sites[index].shelf()))) {
         const Site &s=sites[index];
         const Vec toUser=pos-s.display(), outward=Vec{s.x,s.z}-s.display();
         if (toUser.len()>2.48f || dist(pos,s)>2.3f || s.sy>a[id].eye(bits)+.81f) return false;

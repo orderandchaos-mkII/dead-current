@@ -53,6 +53,9 @@ function lanes(g,f){
   const segments=[]
   for(const e of g.edges){
     for(let i=1;i<e.path.length;i++){
+      // Traffic costs continue to the room. Kerbs and tracks stop at
+      // the actual door, leaving the interior to its own floor plan.
+      if(e.threshold==='start'&&i===1||e.threshold==='end'&&i===e.path.length-1)continue
       const a=xy(e.path[i-1]),b=xy(e.path[i])
       const k=f.kind[e.id]
       segments.push({a,b,r:f.widths[k]/2+(k==='path'||k==='board'?.85:k==='rail'?3:1.7),id:e.id})

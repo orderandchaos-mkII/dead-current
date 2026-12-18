@@ -21,7 +21,87 @@ static string label(int i, const Loot &c, WorldState bits) {
     if(auto name=c.luggageName())return name;
     return c.type == 1 ? "Body" : "Bag";
 }
+#ifdef DC_DISTRICT_TRIAL
+// A walk has its own copy of the whole simulation, including all nested
+// pockets, random streams and the old raid's dialogue state. Never autosave it.
+void App::walkTrial(){
+    if(page!=Briefing || alive || online || liveRaid)return;
+    liveRaid=std::make_unique<Game>(game);
+    if(!game.command(id,{Action::Deploy})){
+        game=std::move(*liveRaid);
+        liveRaid.reset();
+        notify("Could not start walk");
+        return;
+    }
+    game.walking=true;
+    for(int j=clients;j<actors;j++)game.a[j].hp=0;
+    game.invocation={};
+    game.switchboard={};
+    walkCar=walkView=walkPin=-1;indoors=false;
+    game.bits.doors=0x3fff;
+    debt=0;
+}
+void App::leaveTrial(){
+    if(!liveRaid)return;
+    alive=false;
+    game=std::move(*liveRaid);
+    liveRaid.reset();
+    message=0;debt=0;
+    v.descent=-1;
+    show(Briefing);
+}
+void App::goTo(Vec pos,float yaw,float pitch,const string &where){
+    if(blocked(pos,game.bits)){notify("Landing blocked");return;}
+    auto &actor=me();
+    actor.pos=pos;
+    actor.jump=actor.speed=actor.lean=pack().vy=pack().progress=0;
+    actor.pose=0;
+    v.yaw=actor.yaw=game.input[id].yaw=yaw;
+    v.pitch=actor.pitch=game.input[id].pitch=pitch;
+    v.bob=v.ads=0;
+    fire=fired=ads=false;
+    scene.lootFocus.index=-1;
+    notify(where);
+}
+void App::visitPin(int n,bool inside){
+    if(!game.walking || !alive || page!=Raid)return;
+    const auto &stops=trial::layout(game.bits.district).cameras;
+    walkPin=(n+int(stops.size()))%int(stops.size());
+    const auto &camera=stops[walkPin];
+    indoors=inside;
+    string label=string(game.bits.district?"S":"K")+(walkPin<9?"0":"")+to_string(walkPin+1);
+    goTo(inside?camera.inside:camera.street,inside?camera.facing:camera.heading,inside?-.061f:.049f,
+        label+"    /    "+(inside?camera.room:camera.place));
+}
+// A physical standing position and the renderer's ordinary triangle pick.
+// Jumping here has no effect on loot state or the player's real profile.
+int App::visitCar(int n){
+    if(!game.walking || !alive || page!=Raid)return -1;
+    const auto &sites=world(game.bits).sites;
+    vector<int> cars;
+    for(int j=0;j<int(sites.size());++j)if(sites[j].boot())cars.push_back(j);
+    int count=int(cars.size());
+    if(!count)return -1;
+    walkCar=(n%count+count)%count;
+    const Site &s=sites[cars[walkCar]];
+    Vec dir=s.display()-s;
+    float yaw=std::atan2(dir.x,-dir.z);
+    float pitch=std::atan2(s.sy+.067f-1.62f-elevation(s,game.bits),dir.len());
+    goTo(s,yaw,pitch,string(s.name)+"    /    "+to_string(walkCar+1)+" of "+to_string(count));
+    return cars[walkCar];
+}
+void App::visitView(int n){
+    if(!game.walking || !alive || page!=Raid)return;
+    const auto &views=trial::layout(game.bits.district).views;
+    int count=int(views.size());
+    if(!count)return;
+    walkView=(n%count+count)%count;
+    const auto &s=views[walkView];
+    goTo(s.point,s.yaw,s.pitch,string(s.tag)+"    /    "+s.name);
+}
+#endif
 void App::save() {
+    if(game.walking)return;
     if (online || savePath.empty())
         return;
     Profile profile = user();
@@ -39,7 +119,7 @@ void App::save() {
 void App::load() {
     if (online)
         return;
-    char *dir = SDL_GetPrefPath("Kestrel", "DeadCurrent");
+    char *dir = SDL_GetPrefPath("Kestrel", mapSize::profile);
     if (!dir) {
         notify("Local storage unavailable");
         return;
@@ -305,6 +385,20 @@ void App::event(const SDL_Event &e) {
     if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat)
         return;
     auto c = e.key.scancode;
+#ifdef DC_DISTRICT_TRIAL
+    if(c==SDL_SCANCODE_F5 && (page==Briefing || game.walking)){
+        if(game.walking)leaveTrial();else walkTrial();
+        return;
+    }
+    if(game.walking && page==Raid && c>=SDL_SCANCODE_F6 && c<=SDL_SCANCODE_F9){
+        bool prev=e.key.mod&SDL_KMOD_SHIFT;
+        if(c==SDL_SCANCODE_F6)visitPin((prev&&walkPin<0?0:walkPin)+(prev?-1:1),false);
+        else if(c==SDL_SCANCODE_F7)visitPin(std::max(0,walkPin),!indoors);
+        else if(c==SDL_SCANCODE_F8)visitCar(prev?std::max(walkCar,0)-1:walkCar+1);
+        else visitView(prev?std::max(walkView,0)-1:walkView+1);
+        return;
+    }
+#endif
     if (c == SDL_SCANCODE_F11 && window) {
         SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
         return;
@@ -411,6 +505,17 @@ void App::event(const SDL_Event &e) {
         break;
     case SDL_SCANCODE_F: {
         auto pick = nearby();
+#ifdef DC_DISTRICT_TRIAL
+        if(pick.op==Op::Close || pick.op==Op::Door){
+            if(const auto *link=trial::link(me().pos,game.bits.district)){
+                if(!game.held(id)&&!me().fall.active() && me().jump<=0){
+                    goTo(link->to,v.yaw,v.pitch,link->name);
+                    chime();
+                }
+                break;
+            }
+        }
+#endif
         if (pick.op != Op::Close) {
             if (dispatch(pick) && pick.op == Op::Inspect && !game.bags.claimed(pick.k)) {
                 // Let the host confirm a placed bag before covering the reveal
@@ -545,9 +650,12 @@ void App::update(float dt) {
             v.hurt=std::max(v.hurt,flash);
         }
     }
-    if (alive && me().hp>0 && RaidClock(game.time).crossed(previousTime)) chime(true);
+    if (alive && !game.walking && me().hp>0 && RaidClock(game.time).crossed(previousTime)) chime(true);
     if ((me().hp > 0) != alive) {
         alive = me().hp > 0;
+#ifdef DC_DISTRICT_TRIAL
+        if(!alive && game.walking){leaveTrial();return;}
+#endif
         if (alive) {
             v.descent=-1;
             v.yaw = me().yaw;
@@ -849,7 +957,7 @@ void App::hud() {
     auto &b = pack();
     auto &a = me();
     auto angle = [](float r) { return (int(std::round(r * 180 / pi)) % 360 + 360) % 360; };
-    int deg = angle(v.yaw);
+    int deg = angle(v.yaw+(mapSize::trial?pi*.5f:0));
     const char *dirs[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     if (audio.mic)
         ui.text(34, 32, "LIVE MIC", 16, mint);
@@ -889,6 +997,19 @@ void App::hud() {
     }
     else if (n.op == Op::Inspect)
         prompt = "F    " + label(n.k, game.loot[n.k],game.bits) + (game.loot[n.k].stocked() ? "" : "   (empty)");
+#ifdef DC_DISTRICT_TRIAL
+    if(!b.progress && (n.op==Op::Door || n.op==Op::Close)){
+        if(const auto *link=trial::link(me().pos,game.bits.district))
+            prompt=string("F    ")+link->name;
+    }
+    if(game.walking){
+        ui.rect(w-262,24,230,79,ink,.75f);
+        ui.rect(w-262,24,3,79,mint);
+        ui.text(w-248,33,"WALK    /    F5   RETURN",14,mint);
+        ui.text(w-248,56,"F6   NEXT     F7   IN / OUT",13,white);
+        ui.text(w-248,76,"F8   BOOT     F9   SIGHTLINE",13,white);
+    }
+#endif
     if (!prompt.empty()) {
         ui.rect(c - 135, 435, 270, 40, ink, .9f);
         ui.text(c, 447, prompt, 16, mint, .5f);
@@ -970,7 +1091,7 @@ void App::draw() {
         panel();
         if (previous == page) footer();
     }
-    if (alive && (watchHold>0 || RaidClock(game.time).urgent())) raidClock();
+    if (alive && !game.walking && (watchHold>0 || RaidClock(game.time).urgent())) raidClock();
     if (message > 0 && !speaking) {
         float y = page == Raid ? 125 : page == Pack ? 579 : 5, width = ui.measure(msg, 15) + 32;
         ui.rect((ui.w - width) * .5f, y, width, 32, ink, .94f);

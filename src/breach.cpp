@@ -2,11 +2,11 @@
 
 namespace dc {
 namespace {
-constexpr float unit=1.f/256;
+constexpr float unit=1.f/mapSize::units;
 constexpr int obstruction=-1;
 // Use the same four-metre cell boundaries as the opaque scenery index.
-constexpr int coverSide=48;
-int bucket(float u) {return clamp(int((u+96)*.25f),0,coverSide-1);}
+constexpr int coverSide=mapSize::half/2;
+int bucket(float u) {return clamp(int((u+mapSize::half)*.25f),0,coverSide-1);}
 }
 
 int BreachSurface::cell(Vec p) const {
@@ -142,7 +142,7 @@ void BreachSurface::fit(Vec origin,WorldState bits) {
         for(float t=.03125f;t<edge;t+=.03125f) {
             const Vec q=origin+d*t;
             const int j=cell(q);
-            if(j<0 || std::max(std::abs(q.x),std::abs(q.z))>85.62f ||
+            if(j<0 || !inDistrict(q,-.03f) ||
                course[j]==obstruction || std::abs(course[j]-prev)>16) {
                 edge=std::max(.0f,t-.056f);
                 break;

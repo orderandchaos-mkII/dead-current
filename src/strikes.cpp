@@ -124,6 +124,9 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             else surface(lo,{0,p.z>0?1.f:-1.f},0);
         };
         spatial(state).visitSolids(r.a,r.b,hit);
+#ifdef DC_DISTRICT_TRIAL
+        if(state.liftTravel<44)hit(state.shutter());
+#endif
         for (int k=0;k<int(d.doors.size());k++)
             gateContact(state,k,d.doors[k],[&](const Block &leaf){ hit(leaf); return false; });
         const float terrain=r.terrainHit(state);

@@ -7,6 +7,9 @@
 #include <stdexcept>
 #ifdef DC_STILLS
 #include "stills.hpp"
+#ifdef DC_DISTRICT_TRIAL
+#include "district-survey.hpp"
+#endif
 #include "item_sheet.hpp"
 #include "prop_sheet.hpp"
 #include "loot-stills.hpp"
@@ -81,6 +84,12 @@ int main(int argc, char **argv) {
         app.scene.init(argv[1]);
         app.ui.init(argv[1]);
 #ifdef DC_STILLS
+#ifdef DC_DISTRICT_TRIAL
+        if(argc>3 && std::string(argv[3])=="--survey"){
+            dc::survey(app,argc,argv);
+            return 0;
+        }
+#endif
         if(studio) { dc::turntable::capture(app,argc,argv,target); return 0; }
         if(seven) { dc::seven::capture(app,argc,argv,target); return 0; }
         if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }

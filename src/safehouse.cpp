@@ -220,8 +220,12 @@ void App::briefing() {
     tag(ui,x+14,450,game.night?orange:mint);
     ui.text(x+46,453,game.night?"BLACKOUT":"DUSK",14,white);
     ui.text(r-15,453,"08:00",15,mint,1);
+#ifdef DC_DISTRICT_TRIAL
+    if(button(x+12,477,w-24,"WALK DISTRICT    /    F5    +    NO HOSTILES",false,34)) walkTrial();
+#else
     const char *report=marsh?"Heavy mist. Rising water in the cut.":"Thunder over the works. Rain after dark.";
     ui.text(x+14,484,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
+#endif
     const auto &g=equipment();
     ui.rect(x,533,w,78,panelInk,.78f);
     bool light = g.lamp() || g.helmetMod==NightGlass || g.count(Glowstick) || g.count(Flare);

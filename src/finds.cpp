@@ -66,11 +66,16 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
     const Table &table=tables[int(s.pool)-int(Pool::Clinic)];
     const int risk=hazard(s,bits,surge);
     Draws draw(seed,bits.district,index);
+#ifdef DC_DISTRICT_TRIAL
+    for(const auto &prize:trial::layout(bits.district).prizes)
+        if(prize.site==index)
+            return draw.below(10000)<unsigned(prize.perTenThousand)?Find{prize.item,1}:Find{};
+#endif
     const int occupancy=table.occupancy-(s.shelf()?0:12)+(risk==2?15:risk==1?8:0);
     if (!draw.percent(occupancy)) return {};
     // A relic replaces the ordinary find. There is only one visible
     // object or stack per point, even on the night's active surge.
-    if (draw.below(10000)<(risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u)) {
+    if (!mapSize::trial && draw.below(10000)<(risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u)) {
         const int n=draw.below(100);
         return {n<65 ? Amber : n<95 ? Idol : Pearl,1};
     }
@@ -91,6 +96,15 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const int lot=stockLot(type);
         bag[type]+=lot/2+draw.below(lot+1);
     };
+    if (s.boot()) {
+        // Commuters, first aid and roadside repair. This is a low-stakes
+        // search, even beside an extraction or a military compound.
+        if (draw.percent(14)) return;
+        bag[draw.choose({Water,Tape,Bandage,Glowstick,Ration,Cassette,Cable})]++;
+        if (draw.percent(46)) bag[draw.choose({Tape,Cell,Water,Patch,Cable,Torch})]++;
+        if (draw.percent(8)) bag[draw.choose({Flare,Salts,Coil,Circuit})]++;
+        return;
+    }
     if (s.weapon()) {
         const bool large=s.pool==Pool::WeaponCrate, pod=s.pool==Pool::Pod;
         // Each family carries its own energy even if the frame is absent.

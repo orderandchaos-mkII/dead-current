@@ -165,16 +165,16 @@
   function scales(){
     $('tag').textContent='Approximate spans   /   shared scale'
     Plot.scale(Survey)
-    $('legend').innerHTML=guide([['■','Dead Current · proposed','#76f2c3'],['■','Start and exit coordinates · Tarkov','#ff618c'],['■','Oriented boundary · ARC Raiders','#91cfff'],['+','Grid step 100 m','#fff']])
+    $('legend').innerHTML=guide([['■','Dead Current · trial','#76f2c3'],['■','Start and exit coordinates · Tarkov','#ff618c'],['■','Oriented boundary · ARC Raiders','#91cfff'],['+','Grid step 100 m','#fff']])
     const agg=(a,k)=>a.map(q=>q[k]).sort((p,q)=>p-q)
     const middle=a=>time(.5*(a[5]+a[6]))
     $('under').innerHTML=`<section class="section"><h2>What changes on foot</h2>
-    <p>A 1,000 × 550 m working rectangle gives both districts about 18.6 times the existing area. The extra distance belongs in the approaches and the trip out. Keep doors, crates and the reach of a hand at the original scale.</p>
+    <p>The districts occupy a 760 × 418 m window. The survey keeps the original lane widths and room dimensions. The shorter walk between sites gives each crossing a larger share of the journey.</p>
     <div class="two">${Survey.baseline.map(t=>{
       const b=Survey.results[t.key],s=b.result
       return `<section class="panel pad stack"><h3>${b.d.name}</h3><p>On the existing map a ${t.kg} kg starter load reaches the nearest guaranteed exit in ${time(agg(t.exits,'t')[0])} at a sprint. Across all 12 routes the medians are ${middle(agg(t.exits,'t'))} sprinting and ${middle(agg(t.exits,'w'))} walking.</p>
       <p>${t.seen.length} of 15 spawn pairs have a clear standing sightline in the baseline. The closest loose-loot socket is ${metre(Math.min(...t.gaps))} from a regular exit.</p>
-      <p class="note">The long plan has a median direct route of ${metre(s.dash[1])}. Every premium fixture is at least ${metre(s.nearest)} straight from any regular gate. The shortest planned carry is at least ${metre(Math.floor(s.minWalk))}.</p></section>`
+      <p class="note">The district trial has a median direct route of ${metre(s.dash[1])}. Every premium fixture is at least ${metre(s.nearest)} straight from any regular gate. The shortest planned carry is at least ${metre(Math.floor(s.minWalk))}.</p></section>`
     }).join('')}</div></section>`
     $('wide').innerHTML=`<div class="section"><h2>Distance evidence</h2>
     <p>Coordinates from <a href="https://json.tarkov.dev/regular/maps">Tarkov.dev’s regular maps feed</a> and Dead Current’s native district definitions. Bounds cover the starts and the exits together. Rotation, outliers, multiple floors and inaccessible ground all matter.</p>
@@ -228,7 +228,7 @@
     const scale=tab==='scale',art=tab==='art',busy=tab==='pressure',atlas=tab==='atlas'
     document.body.className=tab
     $('study').hidden=art||atlas;$('toggle').hidden=scale;$('replay').hidden=tab!=='routes'
-    $('sector').textContent=scale?'Scale study   /   metres':(d.key==='K'?'01':'02')+'   /   '+d.terrain+'   /   proposed 1,000 × 550 m'
+    $('sector').textContent=scale?'Scale study   /   metres':(d.key==='K'?'01':'02')+'   /   '+d.terrain+'   /   760 × 418 m'
     $('title').textContent=(scale?'How far is far enough?':d.name+(busy?' · Traffic':art?' · Locations':''))
     for(const item of document.querySelectorAll('nav a')){
       if(item.hash==='#'+tab)item.setAttribute('aria-current','page')
@@ -316,15 +316,15 @@
   })
   canvas.addEventListener('click',evt=>{
     if(tab==='scale')return
-    const r=canvas.getBoundingClientRect(),p={x:1000*(evt.clientX-r.left)/r.width,y:550*(evt.clientY-r.top)/r.height}
-    const i=g.forks.findIndex(f=>Routes.gap(p,f)<19)
+    const r=canvas.getBoundingClientRect(),p=Paper.metres({x:1000*(evt.clientX-r.left)/r.width,y:550*(evt.clientY-r.top)/r.height})
+    const i=g.forks.findIndex(f=>Routes.gap(p,f)<19*Paper.s)
     if(i>=0)return chooseSpan(i)
     if(tab==='pressure')return
-    const a=d.places.find(a=>Routes.gap(p,a)<21||Math.abs(p.x-a.x)<52&&Math.abs(p.y-a.y-(a.y>472||a.id==='K2'?-29:29))<11)
+    const a=d.places.find(a=>Routes.gap(p,a)<21*Paper.s||Math.abs(p.x-a.x)<52*Paper.s&&Math.abs(p.y-a.y-(Paper.y(a.y)>472||a.id==='K2'?-29:29)*Paper.s)<11*Paper.s)
     if(a)return chooseRoom(a.id)
-    const start=d.starts.findIndex(([x,y])=>Routes.gap(p,{x,y})<22)
+    const start=d.starts.findIndex(([x,y])=>Routes.gap(p,{x,y})<22*Paper.s)
     if(start>=0)selectStart('P'+start)
-    const exit=d.exits.findIndex(a=>Math.abs(a.y-p.y)<14&&Math.abs(a.x-p.x)<110)
+    const exit=d.exits.findIndex(a=>Math.abs(a.y-p.y)<14*Paper.s&&Math.abs(a.x-p.x)<110*Paper.s)
     if(exit>=0&&Routes.exits(state.spawn).includes('X'+exit))state.leaveBy='X'+exit
     if(exit!==-1||start!==-1)render()
   })

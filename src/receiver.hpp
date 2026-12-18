@@ -9,6 +9,18 @@ struct Receiver {
     static Receiver cradle(int area,int k,WorldState bits) {
         // Socket positions are in local space on the three housings.
         const bool rotary=k==(area?1:2),booth=!area && k==1;
+#ifdef DC_DISTRICT_TRIAL
+        const auto &point=trial::layout(area).mounts[k];
+        const Vec n=point.facing,p=point.pos;
+        const V3 home{p.x,point.height+elevation(p,bits),p.z};
+        const V3 x{n.z,0,-n.x},front{n.x,0,n.z},up{0,1,0};
+        if(rotary)return {home,x,up*-1,home-x*.143f-up*.188f+front*.169f,
+                          {.351f,.109f,.153f},.34f};
+        if(booth)return {home,up,front*-1,home+x*.16f-up*.342f,
+                         {.094f,.077f,.164f},.443f};
+        return {home,up,front*-1,home+x*.291f-up*.368f-front*.082f,
+                {.739f,.069f,.113f},.406f};
+#else
         const auto &phone=exchanges[area][k];
         float yaw=rotary?(area?.11f:pi+.22f):booth?pi/2:area?pi:0;
         float y=rotary?(area?1.035f:.811f):booth?0:1.096f;
@@ -23,6 +35,7 @@ struct Receiver {
                          {.094f,.077f,.164f},.443f};
         return {at(-.148f,.477f,.135f),up,z*-1,at(.057f,.121f,.081f),
                 {.649f,.039f,.101f},.386f};
+#endif
     }
     void display(Renderer &r,const Game &g,const Connection &line,int viewer,bool detail) const {
         int owner=line.holder(g.time);

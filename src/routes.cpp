@@ -37,7 +37,7 @@ void Game::placePatrols() {
     const auto &d=world(bits);
     // Keep a recognisable garrison at each flag. One of the two high-value
     // locations has the extra shift on duty. The rest are small watches.
-    const Vec posts[]={bits.district ? Vec{0,32} : Vec{-10,30},d.rooms[1],d.doors[4],d.rooms[3]};
+    const Vec posts[]={mapSize::trial ? Vec(d.doors[0]) : bits.district ? Vec{0,32} : Vec{-10,30},d.rooms[1],d.doors[4],d.rooms[3]};
     const Vec look[]={d.doors[0],d.doors[3],passages(bits)[bits.district?2:1],d.doors[7]};
     array<int,4> count{1,1,1,1};
     int remaining=0;

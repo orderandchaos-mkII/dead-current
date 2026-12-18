@@ -16,7 +16,7 @@ const Atlas=(()=>{
     S:[[68,-62],[-80,2],[89,-14],[-24,70],[-80,-26],[-24,82],[23,86],[88,-6],[-48,-78],[-80,14],[80,-22],[-80,6]]
   }
   function cone(p,inside,walk){
-    const eye=inside?point(p):p
+    const eye=inside?p.inRoom:p
     const {x,y,direction}=eye
     const radius=inside?32:Math.max(62,Math.min(126,Routes.gap(p,p.target)+10))
     const w=radius*Math.sin(Cameras.fov*Math.PI/360),h=radius*Math.cos(Cameras.fov*Math.PI/360)
@@ -40,12 +40,13 @@ const Atlas=(()=>{
     }
     active={m,pins,g,b}
     const align=offsets[k]
-    const gallery=pins.map(p=>{
+    const paper=pins.map(Paper.pin)
+    const gallery=paper.map(p=>{
       const [u,v]=align[p.i]
       return `<button data-pick="${p.i}" class="atlas-tag" style="left:${(p.x+u)*.1}%;top:${(p.y+v)/5.5}%" aria-label="View ${p.name}">${artwork(p,m.inside)}<span>${p.name}</span></button>`
     }).join('')
-    const leader=pins.map((p,i)=>`<path data-lead="${i}" d="M${p.x} ${p.y}l${align[i].join(' ')}" stroke="#f5dfb2" stroke-width="1.3"/>`).join('')
-    const buttons=pins.map(p=>`<button data-pick="${p.i}" aria-label="${p.id} · ${p.name}" class="pin" style="left:${p.x*.1}%;top:${p.y/5.5}%;--heading:${p.direction}deg"><b>${numbers(p.i+1)}</b><span>${p.name}</span></button>`).join('')
+    const leader=paper.map((p,i)=>`<path data-lead="${i}" d="M${p.x} ${p.y}l${align[i].join(' ')}" stroke="#f5dfb2" stroke-width="1.3"/>`).join('')
+    const buttons=paper.map(p=>`<button data-pick="${p.i}" aria-label="${p.id} · ${p.name}" class="pin" style="left:${p.x*.1}%;top:${p.y/5.5}%;--heading:${p.direction}deg"><b>${numbers(p.i+1)}</b><span>${p.name}</span></button>`).join('')
     root.innerHTML=`<div id="atlas">
       <div class="atlas-map panel">
         <div class="split atlas-toolbar"><span class="cap"><b class="mint">12 pins</b> / Select or drag to a view</span>
@@ -78,13 +79,13 @@ const Atlas=(()=>{
     </dialog>`
     Ground.draw($('town'),g,b)
     document.fonts.ready.then(()=>{if($('town')&&g===active.g)Ground.draw($('town'),g,b)})
-    drag($('ground'),pins)
+    drag($('ground'),paper)
     refresh()
   }
   function refresh(){
     const {m,pins,g,b}=active,p=pins[m.i]
     const inside=m.inside,cam=inside?point(p):p
-    $('cone').innerHTML=cone(p,inside,b.access.arrivals[p.id].path)
+    $('cone').innerHTML=cone(Paper.pin(p),inside,Paper.path(b.access.arrivals[p.id].path))
     $('whole').href='sheets.html?district='+g.d.key+'&side='+(inside?'inside':'street')
     $('photos').setAttribute('aria-pressed',m.pictures)
     $('ground').classList.toggle('photographic',m.pictures)
@@ -95,7 +96,7 @@ const Atlas=(()=>{
     $('pin-copy').innerHTML=`<div class="split"><span class="cap mint">${p.id} &nbsp;/&nbsp; ${inside?p.name:p.position}</span><span class="mono">${Cameras.bearing(cam.direction)}</span></div>
       <h2>${name(p,inside)}</h2>
       <p>${inside?p.insideSignal:p.signal}</p><p>${inside?p.insideDecision:p.decision}</p>
-      <div class="split"><span class="cap">${Math.round(cam.x)} E &nbsp; ${Math.round(cam.y)} S &nbsp;·&nbsp; ${inside?p.entry:Cameras.height+' m eye'}</span>${link}</div>`
+      <div class="split"><span class="cap">${Math.round(cam.x-b.field.bounds[0])} E &nbsp; ${Math.round(cam.y-b.field.bounds[1])} S &nbsp;·&nbsp; ${inside?p.entry:Cameras.height+' m eye'}</span>${link}</div>`
     if($('local-plan').dataset.pin!==p.id){
       Floor.render($('local-plan'),p)
       $('local-plan').dataset.pin=p.id

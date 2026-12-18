@@ -15,7 +15,7 @@ async function run(){
   const errors=[]
   try{
     const page=await browser.newPage({deviceScaleFactor:2,viewport:{width:1800,height:2080}})
-    page.on('pageerror',error=>errors.push(error.message))
+    page.on('pageerror',error=>{console.error(error);errors.push(error.message)})
     page.on('requestfailed',req=>errors.push(req.url()))
     for(const district of choose(['K','S'])){
       const name=district==='K'?'Kestrel':'Silt-Marsh'

@@ -12,15 +12,22 @@ if printf '%s\n' "$links" | grep -Eq '^[[:space:]]+(\./|.*lib(GLES[^/]*|EGL)\.dy
     echo "Expected the native OpenGL game. The offscreen capture executable cannot be packaged." >&2
     exit 1
 fi
-bundle="$build/Dead Current.app"
+name='Dead Current'
+info="$build/assets/Info.plist"
+trial=${2:-OFF}
+if [ "$trial" = ON ]; then
+    name='Dead Current Districts'
+    info="$(dirname "$0")/districts/Info.plist"
+fi
+bundle="$build/$name.app"
 contents="$bundle/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources/assets"
 cp "$build/dead-current" "$contents/MacOS/dead-current"
-cmake -DRUNTIME="$build/assets" -DSTAGE="$contents/Resources/assets" -P "$(dirname "$0")/runtime-assets.cmake"
+cmake -DTRIAL="$trial" -DRUNTIME="$build/assets" -DSTAGE="$contents/Resources/assets" -P "$(dirname "$0")/runtime-assets.cmake"
 plist="$contents/Info.plist"
-cp "$build/assets/Info.plist" "$plist"
+cp "$info" "$plist"
 plutil -insert CFBundleExecutable -string dead-current "$plist"
-plutil -insert CFBundleDisplayName -string 'Dead Current' "$plist"
+plutil -insert CFBundleDisplayName -string "$name" "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"
 plutil -insert CFBundleShortVersionString -string 0.4.0 "$plist"
 plutil -insert CFBundleVersion -string 4 "$plist"

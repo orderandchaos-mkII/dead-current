@@ -138,16 +138,22 @@ void Game::reset() {
     spawnScavs();
     // The nests face the approaches, outside the occupied guard stations.
     const auto &district=world(bits);
+#ifndef DC_DISTRICT_TRIAL
     constexpr Vec nests[2][6]={
         {{19,12},{14,-44},{51,0},{66,-23},{-66,18},{-52,-43}},
         {{-17,4},{5,-38},{57,-11},{63,38},{-40,-7},{-49,-38}}
     };
+#endif
     int nest=0;
     for (int id=clients;id<firstVisitor;id++) {
         if (a[id].faction!=2) continue;
+#ifdef DC_DISTRICT_TRIAL
+        Vec home=trial::layout(bits.district).nests[nest++];
+#else
         Vec home=nests[bits.district][nest++];
         if (hollow(a[id])==Canker && raidSeed%3==0)
             home=bits.district ? Vec{55,-15} : Vec{69,-17};
+#endif
         float phase=roll()*2*pi;
         for (int n=0;n<160;n++) {
             float radius=1+float(n%16)*.32f+(n>=80 ? 4.f : 0.f);
@@ -634,7 +640,7 @@ bool Game::command(int id, Command c) {
             return false;
         if (b.opened!=k) closeSearch(id);
         if(b.xp[3]<searchMastery)b.searchTag=b.carryUntil=0;
-        if (snareBag(id,k)) return true;
+        if (!walking && snareBag(id,k)) return true;
         b.opened = k;
         loot[k].searched = true;
         updateSearch(id);
@@ -978,13 +984,15 @@ void Game::step() {
         frame.life[i] = user[i].runs;
     time++;
     if(bits.moving()) slideDoors();
-    phones();
-    relic();
-    horrors();
-    hazards();
-    routes();
-    if (time>=nextRival && arrivals<2) lateScavs();
-    if (time>=relief.checkAt) relieveWatch();
+    if(!walking){
+        phones();
+        relic();
+        horrors();
+        hazards();
+        routes();
+        if (time>=nextRival && arrivals<2) lateScavs();
+        if (time>=relief.checkAt) relieveWatch();
+    }
     if (time % 1620 == 300)
         emit(Sound::Thunder, -1, {roll() * 130 - 65, roll() * 130 - 65});
     for (int id = 0; id < clients; id++) {
@@ -1020,7 +1028,7 @@ void Game::step() {
             float v = airborne ? 1.5f : loud(b, q);
             emit(Sound::Step, id, q.pos, v, b.load(), false, airborne);
             const auto underfoot=events.back().floor;
-            if (underfoot==Waterway && v>.84f) openBreach(id);
+            if (!walking && underfoot==Waterway && v>.84f) openBreach(id);
             const int interval = time - lastFoot[id];
             lastFoot[id] = time;
             float reach = v*(underfoot==Timber ? 14.2f : underfoot==Waterway ? 16.f : 12.f);
@@ -1059,7 +1067,8 @@ void Game::step() {
             b.stam=std::max(0.f,b.stam-2.6f*tick);
             if (--b.venom && b.venom%360==0) emit(Sound::Poisoned,id,q.pos,.66f);
         }
-        if (q.hp <= 0 || time >= limit) {
+        if(walking){ b.food=b.water=100; b.stam=b.maxStam(); }
+        if (q.hp <= 0 || (!walking && time >= limit)) {
             const bool expired = q.hp <= 0;
             const Actor before=impactPose(id);
             int firstDrop=int(loot.size());
@@ -1078,7 +1087,7 @@ void Game::step() {
         for (int j = 0; j < 4; j++)
             if (((b.exits|b.calling) & (1 << j)) && exits[j].contains(q.pos))
                 leaving = true;
-        b.progress = leaving ? b.progress + tick : 0;
+        b.progress = leaving && !walking ? b.progress + tick : 0;
         if (b.progress >= 4)
             settle(id, true);
         if (b.carryUntil)searchCarried(id);
@@ -1090,6 +1099,7 @@ void Game::step() {
             }
         }
     }
+    if(walking)return;
     wildCalls();
     for (int j = clients; j < actors; j++)
         if (a[j].hp > 0 && !held(j)) {

@@ -2,10 +2,10 @@
 #include "game.hpp"
 
 namespace dc::rainfall {
-// One channel, sampled in the same 192 m square as the baked ground shading.
+// One channel, sampled in the same square as the baked ground shading.
 // texel centres and bilinear interpolation match the GPU's linear sampler.
-constexpr int side=512;
-constexpr float cell=192.f/side;
+constexpr int side=mapSize::surface;
+constexpr float cell=(2.f*mapSize::half)/side;
 const vector<uint8_t> &basins(int district);
 float depth(Vec p,int district);
 struct Storm {float rain,level;};

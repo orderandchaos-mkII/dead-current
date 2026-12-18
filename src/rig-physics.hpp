@@ -236,8 +236,9 @@ struct Contacts {
                 normal.z=side;
             }
         }
-        p.x = clamp(p.x, -85.85f+r, 85.85f-r);
-        p.z = clamp(p.z, -85.85f+r, 85.85f-r);
+        const float across=mapSize::trial&&p.x>350 ? 466.f:mapSize::across+.2f;
+        p.x = clamp(p.x, -across+r, across-r);
+        p.z = clamp(p.z, -mapSize::edge-.2f+r, mapSize::edge+.2f-r);
         const float ground = elevation(xz(p),bits)+r;
         if (p.y <= ground) {
             p.y = ground;

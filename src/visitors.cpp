@@ -132,11 +132,18 @@ void Game::placeVisitors() {
         unsigned pick=raidSeed^(unsigned(i+1)*0x91cd2f3bu);
         pick^=pick>>15;pick*=0x7feb352du;pick^=pick>>16;
         auto post=beats[bits.district][i][pick&3];
+#ifdef DC_DISTRICT_TRIAL
+        const auto &at=trial::layout(bits.district).visits;
+        post.at=at[i*4+(pick&3)];
+#endif
         // Several starting routes end in the same building. If a rival
         // is already there, choose a second haunt on the same road.
         if(!placeVisitor(firstVisitor+i,post.kind,post.at)) {
             Vec second=post.kind==V::Listener?Vec{34,28}:post.kind==V::Kiln?Vec{21,-27}:
                        post.kind==V::Collector?Vec{57,27}:Vec{0,0};
+#ifdef DC_DISTRICT_TRIAL
+            second=at[i*4+((pick+1)&3)];
+#endif
             placeVisitor(firstVisitor+i,post.kind,second);
         }
     }

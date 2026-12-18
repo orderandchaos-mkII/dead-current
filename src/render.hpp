@@ -92,6 +92,15 @@ struct Renderer {
         int target(const Game &g) const;
     } lootFocus;
     vector<vector<V3>> lids;
+#ifdef DC_DISTRICT_TRIAL
+    struct BootMesh {
+        vector<Vertex> faces;
+        float closed=-1.f;
+        int round=-1;
+    };
+    vector<BootMesh> boots;
+    void drawBoot(const Game &game, int index, const Site &site, const View &v, float distance);
+#endif
     struct CoverTriangle {int16_t p[9];};
     struct CoverCell {unsigned begin=0,count=0;};
     vector<CoverCell> cover;
@@ -144,7 +153,7 @@ struct Renderer {
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
-    GLint fogCount = -1, fogVolumes = -1, blackoutField = -1;
+    GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
     struct SlickMask {
         Vec end;
         WorldState bits;

@@ -5,11 +5,11 @@
 
 namespace dc::nav {
 namespace {
-constexpr float edge=85.65f, linkRange=10.f, padding=.388f, broad=.56f;
+constexpr float linkRange=10.f, padding=.388f, broad=.56f;
 constexpr uint16_t none=65535;
 float square(Vec a) {return a.x*a.x+a.z*a.z;}
 float length(Vec a) {return std::sqrt(square(a));}
-bool onMap(Vec a) {return std::abs(a.x)<=edge && std::abs(a.z)<=edge;}
+bool onMap(Vec a) {return inDistrict(a);}
 
 // Segment vs. a box expanded by the walker's half-width. Check X, Z
 // and the normal to the segment. This also catches a thin obstacle cut
@@ -37,7 +37,7 @@ struct Sweep {
     bool gates(WorldState bits,uint16_t mask=0x3fff) const {
         const auto &doors=world(bits).doors;
         for (int i=0;i<int(doors.size());i++) {
-            if (!(mask&(1<<i)) || std::abs(doors[i].z-mid.z)>extent.z+radius+.13f) continue;
+            if (!(mask&(1<<i)) || std::abs(doors[i].z-mid.z)>extent.z+radius+doors[i].shape().d*.5f) continue;
             if (gateContact(bits,i,doors[i],[&](const Block &leaf){return touches(leaf);})) return true;
         }
         return false;
@@ -97,12 +97,15 @@ struct Graph {
         };
         // Keep the two sides distinct. Losing sight through a closing
         // threshold leaves a reachable point on the listener's side.
-        for (Vec p:map.doors)
-            for (float s:{-1.f,1.f}) add(p+Vec{0,s*.89f});
+        for (const auto &p:map.doors)
+            for (float s:{-1.f,1.f}) add(p+(p.crosswise?Vec{s*.89f,0}:Vec{0,s*.89f}));
         for (Vec p:passages(bits)) {
             add(p);
             for (float s:{-1.f,1.f}) add(p+Vec{0,s*1.35f});
         }
+#ifdef DC_DISTRICT_TRIAL
+        for(Vec p:trial::layout(bits.district).aisles)add(p,.29f);
+#endif
         for (Vec p:map.spawns) add(p);
         for (Vec p:map.approaches) add(p);
         for (Vec p:map.exits) add(p);
@@ -139,8 +142,9 @@ struct Graph {
         for (auto &r:map.paths) {
             add(r,1.87f);add({r.endX,r.endZ},1.87f);
         }
-        for (int x=-84;x<=84;x+=6)
-            for (int z=-84;z<=84;z+=6) add({float(x),float(z)},2.9f);
+        constexpr int east=mapSize::trial?int(mapSize::across)-1:84,north=mapSize::trial?int(mapSize::edge)-1:84;
+        for (int x=-east;x<=east;x+=6)
+            for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f);
         vector<vector<Link>> adjacent(nodes.size());
         for (uint16_t i=0;i<nodes.size();++i) {
             const Node &a=nodes[i];

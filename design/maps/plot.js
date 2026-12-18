@@ -50,8 +50,9 @@ const Plot=(()=>{
     return e.a===trace.at(-1).via?e.path.at(-1):e.path[0]
   }
   function draw({g,book,busy,route:run,minute,colour,alternate,chosen,closed,watch,special}){
+    if(loaded!==g.d.key)geography(g,book)
+    ;[g,book]=Paper.project(g,book)
     const d=g.d
-    if(loaded!==d.key)geography(g,book)
     t.setTransform(1,0,0,1,0,0)
     t.drawImage(texture,0,0);t.setTransform(2,0,0,2,0,0)
     t.lineCap='round';t.lineJoin='round'
@@ -120,16 +121,17 @@ const Plot=(()=>{
       const [x,y]=position(g,run.trace,minute)
       dot(x,y,10.5,'#090916ea',text,1.4);dot(x,y,5.6,colour)
     }
-    fill(418,2,165,21,'#131221dc');line(431,12,531,12,text,1.4)
-    for(const u of [431,481,531])line(u,9,u,15,text,1.5)
-    label('100 m',541,12,text,11,'left')
-    label('↑ N',605,12,text,12,'center',true)
+    const bar=100/Paper.s
+    fill(418,2,bar+65,21,'#131221dc');line(431,12,431+bar,12,text,1.4)
+    for(const u of [431,431+bar*.5,431+bar])line(u,9,u,15,text,1.5)
+    label('100 m',441+bar,12,text,11,'left')
+    label('↑ N',505+bar,12,text,12,'center',true)
   }
   function scale(all){
     t.setTransform(2,0,0,2,0,0)
     fill(0,0,1000,550,'#191923')
     const sets=[
-      ['Current districts',172,172,text],['Proposed districts',1000,550,mint],['Customs',985,544,rose],
+      ['Current districts',172,172,text],['District trial',760,418,mint],['Customs',985,544,rose],
       ['Factory',138,143,rose],['Woods',1304,1292,rose],['Shoreline',1481,950,rose],
       ...[0,1,5].map(j=>[...all.arc[j].slice(0,3),ice])
     ]

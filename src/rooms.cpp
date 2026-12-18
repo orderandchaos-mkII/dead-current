@@ -63,9 +63,13 @@ Echoes earlyReturns(Vec ear,float yaw,Vec source,WorldState bits,Sound sound) {
             if(x) bounce.x=plane; else bounce.z=plane;
             if(std::abs(x?bounce.z-r.z:bounce.x-r.x)>(x?r.d:r.w)*.5f-.17f) continue;
             bool hole=false;
-            for(int j:{2*index,2*index+1})
-                if(bits.aperture(j)>.03f && std::abs(bounce.x-map.doors[j].x)<1.6f*bits.aperture(j) &&
-                   std::abs(bounce.z-map.doors[j].z)<.65f) hole=true;
+            for(int j:{2*index,2*index+1}){
+                const auto &door=map.doors[j];
+                auto delta=bounce-door;
+                if(door.crosswise)std::swap(delta.x,delta.z);
+                if(bits.aperture(j)>.03f && std::abs(delta.x)<.5f*door.width*bits.aperture(j) &&
+                   std::abs(delta.z)<.65f) hole=true;
+            }
             if(hole) continue;
             consider(bounce,dist(ear,bounce)+dist(source,bounce),gain,cutoff);
         }

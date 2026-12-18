@@ -12,6 +12,7 @@ inline void gateLeaves(Renderer &r,WorldState bits,int i,Vec camera) {
     const bool wood=district.rooms[door.room].name==string("Tithe barn") ||
         (bits.district && (door.room==0 || door.room==4));
     const bool near=dist(camera,door)<25;
+    const auto first=r.data.size();
     const float at=door.z;
     const Color panel=wood?Color{.438f,.247f,.148f}:
         door.room==3?Color{.224f,.352f,.316f}:Color{.292f,.345f,.411f};
@@ -56,6 +57,16 @@ inline void gateLeaves(Renderer &r,WorldState bits,int i,Vec camera) {
                     r.beam({u,.137f,z},{u+.119f*side,.332f,z},.037f,Color{.802f,.514f,.25f});
                 }
         }
+    }
+    // Build the mechanism in its reference frame and turn both leaves
+    // together. The aperture and collision share this exact opening width.
+    if(door.crosswise || door.width!=3.2f)for(size_t i=first;i<r.data.size();++i){
+        auto &v=r.data[i];
+        const float along=(v.p.x-door.x)*(door.width/3.2f),deep=v.p.z-door.z;
+        if(door.crosswise){
+            v.p.x=door.x-deep;v.p.z=door.z+along;
+            v.n={-v.n.z,v.n.y,v.n.x};
+        }else v.p.x=door.x+along;
     }
 }
 } // namespace dc

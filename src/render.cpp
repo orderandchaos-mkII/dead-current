@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "district-fog.hpp"
 #include "puddles.hpp"
 #include "gates.hpp"
 #include "exchange-fx.hpp"
@@ -52,7 +53,7 @@ GLuint shaders(string vert, string frag) {
 }
 void Renderer::bind(GLuint id) {
     glBindBuffer(GL_ARRAY_BUFFER, id);
-    glUniform1f(u.coordScale, id == mesh ? 1.f / 256 : 1.f);
+    glUniform1f(u.coordScale, id == mesh ? 1.f / mapSize::units : 1.f);
     for (int i = 0; i < 4; i++)
         glEnableVertexAttribArray(i);
     if (id == mesh) {
@@ -90,7 +91,13 @@ void Renderer::init(const string &dir) {
     filmWound = glGetUniformLocation(film,"wound");
     printStyle = glGetUniformLocation(film, "printStyle");
     glUniform1i(glGetUniformLocation(film, "dust"), 1);
-    program = shaders(read("scene.vert"), read("paint.glsl")+"\n"+read("scene.frag"));
+    string constants="#define GROUND_SPAN "+std::to_string(2*mapSize::half)+".0\n";
+    if(mapSize::trial){
+        constants+="#define DISTRICT_TRIAL\n";
+        constants+="#define FOG_REACH "+std::to_string(fog::horizon)+".0\n";
+        constants+="#define FOG_SHOULDER "+std::to_string(fog::shoulder)+".0\n";
+    }
+    program=shaders(read("scene.vert"),constants+read("paint.glsl")+"\n"+read("scene.frag"));
     glUseProgram(program);
     auto uniform = [&](const char *key) {  return glGetUniformLocation(program,  key); };
     u = {uniform("eye"),   uniform("rot"),    uniform("cant"), uniform("res"),       uniform("lens"),
@@ -99,6 +106,7 @@ void Renderer::init(const string &dir) {
          uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
          uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive")};
     blackoutField = uniform("blackoutField");
+    fogClock = uniform("fogClock");
     fogCount = uniform("fogCount");
     fogVolumes = uniform("fogVolumes");
     assetDir = dir;
@@ -109,9 +117,8 @@ void Renderer::init(const string &dir) {
     glGenBuffers(1, &mesh);
     glGenBuffers(1, &stream);
     std::mt19937 rng(1986);
-    vector<uint8_t> noise(128 * 128);
-    for (auto &k : noise)
-        k = uint8_t(rng());
+    const auto &noise=fog::field();
+    rng.discard(noise.size()); // preserve the sequence used for rain
     for (auto &v : rain)
         v = {float(rng() % 2600) / 100, float(rng() % 1100) / 100, float(rng() % 2600) / 100};
     glGenTextures(2, textures);
@@ -214,7 +221,8 @@ void Renderer::init(const string &dir) {
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
 void Renderer::loadDistrict(int area) {
-    auto file = gzopen((assetDir + (area ? "silt.bin.gz" : "kestrel.bin.gz")).c_str(), "rb");
+    auto file = gzopen((assetDir + (mapSize::trial?"trial-":"") +
+                        (area ? "silt.bin.gz" : "kestrel.bin.gz")).c_str(), "rb");
     if (!file)
         assetError("Missing district mesh in " + assetDir);
     auto bytes = [&](void *to, int n) {
@@ -223,7 +231,7 @@ void Renderer::loadDistrict(int area) {
     };
     float header[2];
     bytes(header, 8);
-    if (!(header[0] > 0 && header[0] <= 512 && header[1] > 0 && header[1] < 20000000))
+    if (!(header[0] > 0 && header[0] <= mapSize::batches && header[1] > 0 && header[1] < 20000000))
         assetError("Invalid district mesh");
     batches.resize(int(header[0]));
     bytes(batches.data(), int(batches.size() * sizeof(Batch)));
@@ -231,14 +239,14 @@ void Renderer::loadDistrict(int area) {
     bytes(vertices.data(), int(vertices.size()));
     readLids(area,vertices);
     buildCover(vertices,area);
-    vector<uint8_t> shadow(512 * 512 * 4);
+    vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
     gzclose(file);
     glBindBuffer(GL_ARRAY_BUFFER, mesh);
     glBufferData(GL_ARRAY_BUFFER,vertices.size(),vertices.data(),GL_STATIC_DRAW);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[1]);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,512,512,0,GL_RGBA,GL_UNSIGNED_BYTE,shadow.data());
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,mapSize::surface,mapSize::surface,0,GL_RGBA,GL_UNSIGNED_BYTE,shadow.data());
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glActiveTexture(GL_TEXTURE0+8);
@@ -498,6 +506,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                     std::min(2.7f,cut.nearest+.4f)*opening);
     } else glUniform4f(riftRoots,0,0,0,0);
     glUniform1f(u.time, t);
+    if(mapSize::trial)glUniform1f(fogClock,g.time*tick);
     glUniform1f(u.interior, float(here+1));
     // A single slanted light volume for the visible hall, clipped against
     // actual scene depth. Its footprint also lights the wet floor. Window
@@ -528,18 +537,28 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         }
     }
     glUniform1f(u.flash, v.flash * (here >= 0 ? .24f : 1));
-    array<float, 4> near{36, 36, 36, 36};
+    constexpr float throwDistance=mapSize::trial?53.f:36.f;
+    array<float, 4> near{throwDistance,throwDistance,throwDistance,throwDistance};
+    auto order=near;
     array<const Light *, 4> selected{};
     for (auto &l : lamps) {
         float d = dist(q, l);
-        if (d >= near[3] || (here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
+        // Reserve the same four shader slots. Past the immediate pool,
+        // favour the street the player sees over lamps behind the camera.
+        const float along=sy*(l.x-q.x)-cy*(l.z-q.z);
+        float priority=d;
+        if(mapSize::trial&&d>5.f)
+            priority+=std::min(1.f,(d-5.f)*.18f)*std::min(27.f,(d-along)*.92f);
+        if (priority >= order[3] || (here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
             continue;
         int n = 3;
-        while (n > 0 && d < near[n - 1]) {
+        while (n > 0 && priority < order[n - 1]) {
+            order[n] = order[n - 1];
             near[n] = near[n - 1];
             selected[n] = selected[n - 1];
             --n;
         }
+        order[n] = priority;
         near[n] = d;
         selected[n] = &l;
     }
@@ -551,7 +570,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             ls[i * 4 + 2] = l->z;
             // Each colour occupies a disjoint interval. Keep the fade in
             // the same slot so four lamps still fit in four vec4 uniforms.
-            float fade = std::min(1.f, (36 - near[i]) / 8);
+            float fade = std::min(1.f, (throwDistance - near[i]) / (mapSize::trial?13.f:8.f));
             ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
         }
     const auto &cantor=g.choir;
@@ -651,19 +670,20 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glEnable(GL_DEPTH_TEST);
     glUniform1i(u.mode, 0);
     // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
-    array<std::pair<float, const Batch *>, 512> visible{};
+    array<std::pair<float, const Batch *>, mapSize::batches> visible{};
     int count = 0;
     for (const auto &b : batches) {
+        if (mapSize::trial && b.level==4) continue; // articulated boot surfaces
         float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
         const float slope = width / (height * focal);
         // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
-        if ((b.level != 3 && d > b.r + 87) ||
+        if ((b.level != 3 && d > b.r + fog::draw) ||
             (std::abs(sp) < .65f &&
              (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
                                                                 b.r * std::sqrt(1 + slope * slope) +
                                                                 std::abs(sp) * 25)))
             continue;
-        if ((b.level == 1 || b.level == 2) && (d > 79 || b.level != (d < 39 ? 1 : 2)))
+        if ((b.level == 1 || b.level == 2) && (d > (mapSize::trial?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
             continue;
         if (b.count)
             visible[count++] = {b.r > 100 ? 1000.f : d, &b};
@@ -712,12 +732,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto watch=g.conditions.watch;
     const Vec check=passages(g.bits)[watch];
     if (dist(q,check)<53) {
+#ifndef DC_DISTRICT_TRIAL
         float width=(g.bits.district ? silt::crossingWidths : crossingWidths)[watch];
         const bool road=g.bits.district ? watch==3 : watch>=2 && watch<=4;
+#endif
         const bool alarm=g.conditions.sounded && g.time-g.conditions.sounded<210;
         for (int side:{-1,1}) {
+#ifdef DC_DISTRICT_TRIAL
+            Vec post=trial::layout(g.bits.district).crossingPosts[watch*2+(side>0)];
+            float y=2.77f;
+#else
             Vec post={check.x+side*width*.5f,check.z};
             float y=road ? elevation(check,g.bits)+3.83f : elevation(post,g.bits)+2.66f;
+#endif
             box(post.x,y+.026f,post.z,.29f,.14f,.29f,ink);
             box(post.x,y+.155f,post.z,.203f,.19f,.21f,alarm ? pink:gold,alarm ? (g.time%36<22) : 1);
         }
@@ -741,6 +768,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             // across the full length of an open causeway.
             float f = sy * d.x - cy * d.z;
             float radius = a.faction == 2 ? (a.visitor()==Visitor::Moth?3.67f:2.9f) : 1.8f;
+            if (mapSize::trial && d.len()>fog::draw+radius)continue;
             if (std::abs(sp)<.7f && (f < -radius - 2.f ||
                 std::abs(cy*d.x + sy*d.z) > std::max(0.f,f)*slope +
                 radius*std::sqrt(1+slope*slope) + std::abs(sp)*4.f*slope)) continue;

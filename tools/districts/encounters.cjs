@@ -1,0 +1,40 @@
+'use strict'
+const {C,convert}=require('./mesh.cjs')
+function encounters(ctx){
+  const {rows,d,g,mesh,near}=ctx
+  for(const [i,p] of d.starts.entries()){
+    const n=g.nodes['P'+i],edges=n.edges.map(k=>g.edges[k])
+    const line=edges[0],aim=line.a===n.id?line.path[1]:line.path.at(-2)
+    rows.spawns.push(convert(...p))
+    rows.approaches.push(convert(...aim))
+  }
+  for(const {x,y} of g.cache){
+    mesh.begin(0,'dead drops')
+    const start=mesh.offset(),f=mesh.frame(x,y)
+    f.box(0,-.08,0,.97,.16,.68,C.tar,3)
+    f.box(0,.075,0,.93,.045,.63,C.moss,13)
+    for(const s of [-1,1])f.box(s*.27,.12,0,.06,.017,.63,C.iron)
+    f.box(0,.12,.17,.19,.06,.06,C.rust)
+    ctx.put([...convert(x,y),'"Dead drop"',y-275,0,500-x,0,'Pool::Search',start,mesh.offset()-start])
+  }
+  // Small military stores near the contested buildings. Set the standing
+  // point on the accessible floor. Do not encroach on any doorway.
+  const extra=['Recorder','WeaponCrate','Locker','WeaponCase','Pod','Service','Files']
+  for(const [i,p] of d.places.entries()){
+    const [x,z]=near(p.x+2.13,p.y-2.7,.88,13)
+    const f=mesh.frame(x,z)
+    ctx.site(f,[0,0],[0,0,.03125],extra[i])
+  }
+  const at=points=>points.map(([x,z])=>convert(...near(...ctx.point([x,z]),1.2,24)))
+  rows.nests=at(ctx.key==='K'?[[181,110],[267,392],[456,204],[563,308],[757,153],[808,411]]:
+    [[197,167],[224,348],[404,254],[567,201],[691,359],[786,444]])
+  rows.rivals=at(ctx.key==='K'?[[122,185],[272,472],[762,237],[873,402]]:
+    [[151,103],[223,466],[768,322],[868,117]])
+  rows.visits=at(ctx.key==='K'?[[325,124],[415,312],[639,114],[673,412],[167,242],[292,420],[545,190],[823,320]]:
+    [[276,93],[382,318],[642,152],[705,412],[179,190],[346,463],[546,282],[810,356]])
+  for(let i=0;i<16;i++){
+    const t=d.places[i%4]
+    rows.homes.push(convert(...near(t.x+i%3*2-3,t.y+Math.floor(i/4)*2,.72,12)))
+  }
+}
+module.exports={encounters}

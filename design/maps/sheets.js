@@ -25,11 +25,11 @@
     <div><div class="cap red">${district} &nbsp;/&nbsp; ${d.terrain}</div><h1>${d.name} <span> / ${panes[side]}</span></h1></div>
     <div class="line imprint"><img src="../../docs/media/mark.svg" alt=""><img src="../../docs/media/wordmark.svg" alt="Dead Current"><b class="mono">FIELD STUDIES <br>${key} &nbsp;/&nbsp; 0${plate}</b></div>
   </header>`
-  const bottom=`<footer class="split"><b class="cap">${tag} &nbsp; / &nbsp; Design study</b><span class="cap">${plans?'Dimensions in metres &nbsp; · &nbsp; Each section uses its own scale':'1,000 × 550 m &nbsp; · &nbsp; North up &nbsp; · &nbsp; 1.64 m eye'}</span></footer>`
+  const bottom=`<footer class="split"><b class="cap">${tag} &nbsp; / &nbsp; Design study</b><span class="cap">${plans?'Dimensions in metres &nbsp; · &nbsp; Each section uses its own scale':'760 × 418 m &nbsp; · &nbsp; North up &nbsp; · &nbsp; 1.64 m eye'}</span></footer>`
   const seq=key==='K'?[0,3,5,7,9,8,1,2,4,6,10,11]:[0,3,4,5,7,9,2,1,6,10,8,11]
-  const eye=q=>inside?Frames.point(q):q
+  const eye=q=>inside?q.inRoom:q
   const picture=q=>{
-    const a=eye(q)
+    const a=inside?Frames.point(q):q
     return `<a class="stop" href="${link(q,inside)}">
       ${Frames.artwork(q,inside)}
       <div class="title"><span class="mono stamp">${q.id}</span><b>${Frames.name(q,inside)}</b></div>
@@ -74,7 +74,7 @@
       <canvas id="plan" width="4000" height="2200"></canvas>
       <svg viewBox="0 0 1000 550" aria-label="District plan and viewing directions">
         <defs><linearGradient id="cone" x1="0" x2="0" y1="1" y2="0"><stop stop-color="${colour}" stop-opacity=".82"/><stop offset="1" stop-color="${colour}" stop-opacity=".08"/></linearGradient></defs>
-        ${pins.map(marker).join('')}${pins.map(label).join('')}
+        ${pins.map(Paper.pin).map(marker).join('')}${pins.map(Paper.pin).map(label).join('')}
       </svg></div>`
   }
   function room(q){

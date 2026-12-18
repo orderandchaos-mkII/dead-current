@@ -247,7 +247,7 @@ SDL_Rect Settings::displaySizes(App &app) {
 bool Settings::load(App &app, const string &file) {
     path = file;
     if (path.empty()) {
-        char *dir = SDL_GetPrefPath("Kestrel", "DeadCurrent");
+        char *dir = SDL_GetPrefPath("Kestrel", mapSize::profile);
         if (!dir) {
             app.notify("Preferences storage unavailable");
             return false;

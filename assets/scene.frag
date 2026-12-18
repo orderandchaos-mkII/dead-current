@@ -1,3 +1,6 @@
+#ifndef GROUND_SPAN
+#define GROUND_SPAN 192.0
+#endif
 in vec3 P,inkRGB,N;
   flat in int M;
   uniform vec3 eye;
@@ -143,6 +146,66 @@ in vec3 P,inkRGB,N;
     float pen=1.-smoothstep(.09,.251,abs(fract(nib)-.5));
     return colour*(1.-.643*fade*pen*bundle*direction);
   }
+  // Evaluate the upper sky identically on sky pixels and on surfaces
+  // that have completely disappeared into the air.
+  vec3 cloudDeck(vec3 ray,float blackout){
+      vec3 col;
+      vec2 a=ray.xz/(max(0.,ray.y)+.12)*3.+vec2(time*.065,0.);
+      float cloud=noise(a)*.5+noise(a*2.5)*.32+noise(a*6.)*.18;
+      float moon=length(ray-normalize(vec3(.37,.29,-1.)));
+      vec3 dusk=mix(vec3(.569,.498,.766),vec3(.224,.205,.407),smoothstep(.06,.86,ray.y));
+      col=dusk+flash*.44+(cloud-.5)*.13;
+      col+=vec3(.67,.12,.34)*(.056/(moon+.08))*(.32+cloud);
+      col=mix(col,vec3(.129,.099,.25)+.16*cloud,1.-smoothstep(.101,.105,moon));
+      col+=vec3(1.,.28,.62)*exp(-abs(moon-.105)*245.);
+      col=mix(col,col*vec3(.045,.082,.156)+vec3(.005,.009,.014),blackout);
+      col+=vec3(.14,.13,.12)*flash;
+      return col;
+  }
+#ifdef FOG_REACH
+  uniform float fogClock;
+  // Three samples along the ray, using the tiny existing noise texture.
+  // Level zero matches the linear CPU sample for a bot's sight test.
+  float fogDensity(vec3 p){
+    vec2 uv=mat2(.039,-.027,.027,.039)*p.xz+fogClock*vec2(-.063,.018);
+    float n=textureLod(tex,uv/128.,0.).r;
+    float bank=smoothstep(.25,.75,n);
+    float low=1.-smoothstep(0.,3.56,p.y+.37-2.1*bank);
+    return .018+.016*bank+low*(.005+.025*bank);
+  }
+  float fogRange(float d){
+    return 1.-smoothstep(FOG_SHOULDER,FOG_REACH,d);
+  }
+  float transmission(vec3 delta,float d){
+    float density=fogDensity(eye+delta*(1./6.))+fogDensity(eye+delta*.5)+fogDensity(eye+delta*(5./6.));
+    return exp(-max(0.,d-3.)*density*(1./3.))*fogRange(d);
+  }
+  // A streaked layer down in the cut and a warmer high bank. Sample on
+  // a common sphere, so roofs, lights and the last bit of road blend into
+  // the same horizon before the next cell is culled. No screen-space mask.
+  vec3 fogBank(vec3 ray,float blackout){
+    vec3 p=eye+ray*64.;
+    vec2 drift=fogClock*vec2(-.083,.022);
+    vec2 cut=vec2(.066*p.x+.042*p.z,.58*p.y+.027*p.z-.023*p.x);
+    float wisps=textureLod(tex,(cut+drift)/128.,0.).r;
+    float broad=textureLod(tex,(p.xz*.044+drift+vec2(16.3,7.2))/128.,0.).r;
+    float rise=smoothstep(-.052,.19,ray.y+.031*(wisps-.5)+.044*(broad-.5));
+    vec3 air=mix(vec3(.227,.333,.563),vec3(.508,.45,.72),rise);
+    air+=vec3(.136,.093,.084)*(broad-.5);
+    air+=vec3(.057,.064,.077)*(wisps-.5)*(1.-rise);
+    air=air*(1.-.974*blackout)+vec3(.48,.59,.88)*flash;
+    return air;
+  }
+  vec3 fogSky(vec3 ray,float blackout,vec3 air){
+    return mix(air,cloudDeck(ray,blackout),smoothstep(.046,.365,ray.y));
+  }
+  float effectFog(){
+    float d=length(P-eye);
+    return exp(-max(0.,d-3.)*.035)*fogRange(d);
+  }
+#else
+  float effectFog(){return 1.;}
+#endif
   void main(){
     // Only the five reconstructed shells use a UV atlas. Keep their
     // paint under the same ink, fog, local lights and night exposure.
@@ -194,6 +257,11 @@ in vec3 P,inkRGB,N;
         float catchLight=4.*seal*(1.-seal);
         col+=vec3(.553,.914,.28)*catchLight*(.36+chalk)*exp(-zip*20.);
       }
+#ifdef FOG_REACH
+      vec3 toCut=P-eye;
+      float span=max(.001,length(toCut));
+      col=mix(fogBank(toCut/span,night*(1.-vision)),col,transmission(toCut,span));
+#endif
       color=vec4(mix(col,dye,smoke),1.);
       return;
     }
@@ -217,6 +285,11 @@ in vec3 P,inkRGB,N;
       vec3 stripe=mix(vec3(.98,.04,.37),vec3(.133,1.,.906),smoothstep(-.43,.81,swirl.x+wet-.48));
       vec3 col=vec3(.009,.002,.026)+(.04+seam+soft+.45*tendril)*stripe*pow(radius,1.72);
       col+=vec3(.115,.46,.53)*pow(radius,9.)*(.62+.38*grit);
+#ifdef FOG_REACH
+      vec3 toCut=P-eye;
+      float span=max(.001,length(toCut));
+      col=mix(fogBank(toCut/span,night*(1.-vision)),col,transmission(toCut,span));
+#endif
       color=vec4(mix(col,dye,smoke),1.);
       return;
     }
@@ -245,14 +318,14 @@ in vec3 P,inkRGB,N;
       float density=noise(p)*.691+noise(p*3.34)*.309;
       float edge=1.-dot(N.xy,N.xy)+.876*(density-.658);
       float alpha=smoothstep(.018,.92,edge)*N.z;
-      color=vec4(C*(.717+.458*density),alpha*(1.-smoke));
+      color=vec4(C*(.717+.458*density),alpha*(1.-smoke)*effectFog());
       return;
     }
     if(M==61 || M==62 || M==63) {
       // Existing additive batch. Signed distance across a ribbon, the
       // square around a mote, or the body of an eddy in the hot plume.
       // Neither the strength nor the colour depends on the camera angle.
-      float fade=clamp(N.z,0.,1.)*(1.-smoke);
+      float fade=clamp(N.z,0.,1.)*(1.-smoke)*effectFog();
       float range2=dot(P-eye,P-eye);
       fade*=1.-smoothstep(841.,2304.,range2);
       float gain=0.;
@@ -395,16 +468,11 @@ in vec3 P,inkRGB,N;
       xy+=mat2(cant.x,-cant.y,cant.y,cant.x)*xy;
       float f=rot.w-xy.y*rot.z;
       vec3 ray=normalize(vec3(f*rot.x+xy.x*rot.y,xy.y*rot.w+rot.z,-f*rot.y+xy.x*rot.x));
-      vec2 a=ray.xz/(max(0.,ray.y)+.12)*3.+vec2(time*.065,0.);
-      float cloud=noise(a)*.5+noise(a*2.5)*.32+noise(a*6.)*.18;
-      float moon=length(ray-normalize(vec3(.37,.29,-1.)));
-      vec3 dusk=mix(vec3(.569,.498,.766),vec3(.224,.205,.407),smoothstep(.06,.86,ray.y));
-      col=dusk+flash*.44+(cloud-.5)*.13;
-      col+=vec3(.67,.12,.34)*(.056/(moon+.08))*(.32+cloud);
-      col=mix(col,vec3(.129,.099,.25)+.16*cloud,1.-smoothstep(.101,.105,moon));
-      col+=vec3(1.,.28,.62)*exp(-abs(moon-.105)*245.);
-      col=mix(col,col*vec3(.045,.082,.156)+vec3(.005,.009,.014),blackout);
-      col+=vec3(.14,.13,.12)*flash;
+#ifdef FOG_REACH
+      col=fogSky(ray,blackout,fogBank(ray,blackout));
+#else
+      col=cloudDeck(ray,blackout);
+#endif
     }else if(mode==2){
       vec3 v=normalize(-P);
       vec4 mask=fibres(Fibre,2.51);
@@ -421,7 +489,11 @@ in vec3 P,inkRGB,N;
       // surface lighting, bristle lookups or local light volume tests.
       float alpha=max(0.,1.-dot(N.xy,N.xy));
       float star=exp(-abs(N.y)*64.)*alpha*.28+exp(-abs(N.x)*67.)*alpha*.11;
+#ifdef FOG_REACH
+      float visible=transmission(P-eye,length(P-eye));
+#else
       float visible=exp(-max(0.,length(P-eye)-2.)*mix(.035,.029,insideRoom));
+#endif
       color=vec4(C,(alpha*alpha+star)*visible*(1.-smoke));
       return;
     }else if(M==15){
@@ -431,10 +503,10 @@ in vec3 P,inkRGB,N;
     }else if(M==17){
       // An impact is clipped to the surface on which it was heard.
       float r=length(N.xy);
-      float side=texture(basins,P.xz/192.+.5).r-rainfall.x;
+      float side=texture(basins,P.xz/GROUND_SPAN+.5).r-rainfall.x;
       float water=Fibre.y;
       if(water>0.){
-        vec4 lane=texture(shade,P.xz/192.+.5);
+        vec4 lane=texture(shade,P.xz/GROUND_SPAN+.5);
         water=step(30.,P.x)*step(0.,P.z)*(1.-step(.5,max(lane.g,lane.a)));
       }
       float contact=max(water,smoothstep(-.013,.032,side));
@@ -467,6 +539,10 @@ in vec3 P,inkRGB,N;
       float detail=noise(coord*36.);
       float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
       bool groundSurface=M==2||M==6||M==11;
+#ifdef DISTRICT_TRIAL
+      bool decking=(M==71||M==72)&&N.y>.7;
+      groundSurface=groundSurface||decking;
+#endif
       bool actor=mode==3||M==13||printedCase;
       bool wall=!groundSurface&&!actor&&M!=4&&M!=1&&M!=10;
       float nearPaint=1.-smoothstep(12.,42.,l);
@@ -577,16 +653,45 @@ in vec3 P,inkRGB,N;
       // Single RGBA lookup for soft occlusion, tarmac, footpath and pavement.
       // The same surveyed centre lines drive footfalls and the paper map.
       vec4 surface=vec4(1.,0.,0.,0.);
-      if(M==2||M==6) surface=texture(shade,P.xz/192.+.5);
+      if(M==2||M==6) surface=texture(shade,P.xz/GROUND_SPAN+.5);
       if(M==2) {
         vec3 weight=smoothstep(vec3(.085),vec3(.93),surface.gba+(coarse-.5)*.14);
         float gravel=.77+.31*grit+.13*detail;
         vec3 dirt=vec3(.236,.195,.166)*gravel;
         base=mix(base,dirt,weight.y);
+#ifdef DISTRICT_TRIAL
+        // Saw cuts on the loading aprons. Fade the joints before the
+        // projected groove becomes smaller than a pixel in the distance.
+        vec2 tile=P.xz*.541;
+        vec2 ft=abs(fract(tile+.0025*grit)-.5);
+        float border=max(ft.x,ft.y);
+        float grazing=smoothstep(.0,.082,abs(ray.y));
+        float joint=smoothstep(.484,.499,border)*grazing*(1.-smoothstep(6.,22.,l));
+        float aggregate=.8+.14*detail+.19*grit-.45*joint;
+        vec3 slab=vec3(.243,.238,.257)*aggregate;
+        base=mix(base,slab,weight.z);
+#else
         base=mix(base,vec3(.22,.236,.256)*gravel,weight.z);
+#endif
         base=mix(base,vec3(.086,.101,.156)*(.89+.23*coarse),weight.x);
         base+=.022*sin(P.x*1.8+coarse)*grit;
       }
+#ifdef DISTRICT_TRIAL
+      if(M==71) {
+        // A 26 mm gap projects below one pixel very quickly. Fade the
+        // ink into the average timber tone before it aliases on the walk.
+        vec2 plank=Fibre.xy/255.;
+        float edge=min(plank.x,1.-plank.x);
+        float pin=min(plank.y,1.-plank.y)-.091;
+        float span=min(.48,l*.0031/max(.08,abs(ray.y)));
+        float visibility=1.-smoothstep(.042,.31,span);
+        float joint=1.-smoothstep(.018,.031+span*.34,edge);
+        vec2 boss=vec2((plank.x-.5)*.29,pin);
+        float nail=1.-smoothstep(.011,.022+.22*span,length(boss));
+        float grain=noise(plank*vec2(22.,1.6)+coarse*.43);
+        base*=.87+visibility*((grain-.39)*.31-.562*joint-.43*nail);
+      }
+#endif
       if(M==3){
         float rib=smoothstep(.57,.83,fract(coord.x*3.6));
         base*=.94+.064*rib;
@@ -611,6 +716,15 @@ in vec3 P,inkRGB,N;
         wet=smoothstep(.35,.63,coarse+grit*.19);
         ripple=noise(vec2(P.x*3.,P.z*16.+time*2.));
         float grazing=1.-abs(ray.y);
+#ifdef DISTRICT_TRIAL
+        if(decking){
+          float iron=step(71.5,float(M));
+          float scratch=.36*grit+.53*coarse+.11*detail;
+          wet=(.38+.65*smoothstep(.29,.61,scratch))*(.56+.71*iron);
+          col*=.95-.28*wet;
+          col+=vec3(.086,.109,.19)*sq(grazing)*wet*(.47+.51*ripple);
+        }else
+#endif
         if(M==11){
           vec2 tile=abs(fract(P.xz*.94)-.5);
           col*=.82+.18*smoothstep(.01,.024,.50-max(tile.x,tile.y));
@@ -619,7 +733,7 @@ in vec3 P,inkRGB,N;
         }else{
           // A shared R8 height field makes the edge of the ink coincide
           // with where boots splash. Paved lanes can cross the floodplain.
-          float fill=texture(basins,P.xz/192.+.5).r-rainfall.x;
+          float fill=texture(basins,P.xz/GROUND_SPAN+.5).r-rainfall.x;
           if(M==6&&max(surface.g,surface.a)<.5)fill=.37;
           float line=fill+.041*(grit-.5)+.028*(detail-.5);
           float pool=smoothstep(-.023,.021,line);
@@ -698,7 +812,16 @@ in vec3 P,inkRGB,N;
           float side=abs(a.x*ray.z-a.z*ray.x+(ripple-.5)*.94);
           float streak=1./(1.+side*side*5.1);
           float glaze=sq(sq(fourth)*fourth)*(.29+grit);
+#ifdef DISTRICT_TRIAL
+          // Moisture forms broken bands under the fluorescents. Broaden
+          // the footprint along the wet road, leave the verge matte.
+          float paving=max(surface.g,surface.a);
+          float sheen=wet+.43*paving*(.24+grit);
+          float line=streak*fourth*shine*(.53+1.93*ripple);
+          col+=tint*gain*sheen*(glaze+line)*132./(124.+r2);
+#else
           col+=tint*gain*wet*(glaze+streak*fourth*shine*(.57+1.54*ripple))*76./(76.+r2);
+#endif
         }
         // Soft, finite light volume. Clip the chord at visible geometry.
         float along=dot(ray,a);
@@ -778,6 +901,16 @@ in vec3 P,inkRGB,N;
         float scan=.65+.35*smoothstep(.03,.18,fract(P.y*48.));
         col=C*glow*scan+vec3(.01,.024,.052);
       }
+#ifdef FOG_REACH
+      float visible=transmission(d,l);
+      vec3 air=fogBank(ray,blackout);
+      if(l>FOG_SHOULDER && ray.y>.046)
+        air=mix(air,fogSky(ray,blackout,air),1.-fogRange(l));
+      fog=mix(air,vec3(.108,.175,.228)*(1.-.964*blackout)+flash*.47,insideRoom*(1.-smoothstep(10.,30.,l)));
+      if(aperture.w>0.)col+=shaft(ray,l,1.-blackout*.94,noise(P.xz*.155+vec2(time*.29,0.)));
+      plate=mix(1.,plate,smoothstep(.145,.61,visible));
+      scatter*=fogRange(l);
+#else
       float low=clamp(1.-(P.y+eye.y)*.19,0.,1.);
       float mist=noise(P.xz*.155+vec2(time*.29,0.));
       // The ray portion below the moving mist ceiling, clipped by surface depth.
@@ -797,6 +930,7 @@ in vec3 P,inkRGB,N;
       vec3 horizon=mix(skyline,vec3(.208,.203,.317),insideRoom*(1.-smoothstep(12.,31.,l)));
       fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
       float visible=exp(-max(0.,l-2.)*density);
+#endif
       if(printedCase||M==13){
         vec3 shoulder=max(col-.496,vec3(0.));
         col=col-shoulder+shoulder/(1.+2.37*shoulder);
@@ -810,6 +944,9 @@ in vec3 P,inkRGB,N;
         float radius2=dot(delta,delta);
         float field=1.-smoothstep(blackoutField.z*.83,blackoutField.z,radius2);
         float lost=radiant || M==59 ? .934 : .35;
+        #ifdef FOG_REACH
+        lost*=smoothstep(.0,.17,visible);
+#endif
         col*=1.-field*blackoutField.w*lost;
       }
     }

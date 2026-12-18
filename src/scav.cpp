@@ -269,13 +269,18 @@ bool Game::postRoute(int id,Vec destination,bool avoidNests) {
 }
 
 void Game::spawnScavs() {
+#ifdef DC_DISTRICT_TRIAL
+    const auto &origins=trial::layout(bits.district).rivals;
+#else
     static constexpr Vec starts[districtCount][scavCount] = {
         {{57, 37}, {-40, 54}, {-21, -34}, {26, 61}},
         {{-26, 61}, {39, 59}, {28, -61}, {-20, -40}}
     };
+    const auto &origins=starts[bits.district];
+#endif
     arrivals=0;
     nextRival=(140+int(raidSeed%30))*60;
-    for (int i=0;i<scavCount;++i) enterScav(i,starts[bits.district][i]);
+    for (int i=0;i<scavCount;++i) enterScav(i,origins[i]);
 }
 
 void Game::enterScav(int i,Vec at) {

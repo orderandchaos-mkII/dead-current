@@ -15,11 +15,11 @@ vector<uint8_t> makeBasins(int district) {
     auto random=[&](){return (hash(++key)&65535u)/65536.f;};
     auto stain=[&](Vec p,Vec along,float length,float width,float high) {
         for (auto start:d.spawns)if(dist(p,start)<5.3f)return;
-        const int cx=int((p.x+96)/cell), cz=int((p.z+96)/cell);
+        const int cx=int((p.x+mapSize::half)/cell), cz=int((p.z+mapSize::half)/cell);
         const int extent=int(std::max(length,width)/cell)+2;
         for(int z=cz-extent;z<=cz+extent;++z)for(int x=cx-extent;x<=cx+extent;++x) {
             if (x<1 || x>=side-1 || z<1 || z>=side-1)continue;
-            const Vec sample{(x+.5f)*cell-96,(z+.5f)*cell-96};
+            const Vec sample{(x+.5f)*cell-mapSize::half,(z+.5f)*cell-mapSize::half};
             const Vec delta=sample-p;
             const float u=(delta.x*along.x+delta.z*along.z)/length;
             const float v=(delta.x*along.z-delta.z*along.x)/width;
@@ -32,7 +32,8 @@ vector<uint8_t> makeBasins(int district) {
     };
     // Shallow hollows and their smaller, connected lobes. No random draws
     // from the raid stream, no per-frame generation and no extra geometry.
-    for(int j=-14;j<=14;++j)for(int i=-14;i<=14;++i) {
+    constexpr int east=int(mapSize::across/6),north=int(mapSize::edge/6);
+    for(int j=-north;j<=north;++j)for(int i=-east;i<=east;++i) {
         const float px=(random()-.5f)*4, pz=(random()-.5f)*4;
         const Vec p{i*6.f+px,j*6.f+pz};
         const Vec f=front(random()*pi);
@@ -59,8 +60,8 @@ vector<uint8_t> makeBasins(int district) {
     // Exclude roofs and timber, and keep puddles off steep slopes. Shrink
     // against edges before filtering to avoid a wet seam indoors.
     for(int i=0;i<side*side;++i)if(mask[i]) {
-        const Vec p{(i%side+.5f)*cell-96,(i/side+.5f)*cell-96};
-        if (std::abs(p.x)>86 || std::abs(p.z)>86 || sheltered(p,bits) || ground(p,bits)==Timber) {
+        const Vec p{(i%side+.5f)*cell-mapSize::half,(i/side+.5f)*cell-mapSize::half};
+        if (!inDistrict(p,.35f) || sheltered(p,bits) || ground(p,bits)==Timber) {
             mask[i]=0;
             continue;
         }
@@ -76,7 +77,7 @@ const vector<uint8_t> &basins(int district) {
     static const auto town=makeBasins(0);return town;
 }
 float depth(Vec p,int district) {
-    if(!(std::abs(p.x)<95 && std::abs(p.z)<95))return 0;
+    if(!(std::abs(p.x)<mapSize::half-1 && std::abs(p.z)<mapSize::half-1))return 0;
     const auto &mask=basins(district);
     const float x=p.x/cell+side*.5f-.5f,z=p.z/cell+side*.5f-.5f;
     const int u=int(x), v=int(z), i=u+v*side;

@@ -24,7 +24,10 @@ V3 normal(V3 u,V3 v) {
     return n*(1/l);
 }
 float floorHeight(Vec p,WorldState bits) {
-    if (room(p,bits)>=0) return 7.f/256;
+#ifdef DC_DISTRICT_TRIAL
+    if (trial::roof(p,bits.district)) return 2.f/64;
+#endif
+    if (room(p,bits)>=0) return mapSize::trial?2.f/64:7.f/256;
     if (!bits.district && inside(p,apron)) return 1.f/256;
     return elevation(p,bits);
 }
@@ -152,8 +155,9 @@ void FindArt::place(vector<Vertex> &out,int id,bool searched,bool far,V3 base,in
         out.push_back({rotate(v.p)+base,v.c,rotate(v.n),v.material,v.paint});
 }
 namespace {
-constexpr int span=48; // 4 m cells across the playable 192 m square
-int cell(int coordinate) {return clamp((coordinate+96*256)/(4*256),0,span-1);}
+constexpr int span=mapSize::half/2; // four-metre square cells
+constexpr int quant=mapSize::units,maxCoord=mapSize::half*quant;
+int cell(int coordinate) {return clamp((coordinate+maxCoord)/(4*quant),0,span-1);}
 template<class Callback> void cells(int x1,int z1,int x2,int z2,Callback visit) {
     for(int x=cell(x1);x<=cell(x2);x++)for(int z=cell(z1);z<=cell(z2);z++)
         visit(z*span+x);
@@ -169,7 +173,7 @@ void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
         for(const auto &b:batches) {
             // Level 3 contains the permanent road courses and kerbs.
             // Exclude only the distant detail substitute, not the road.
-            if(b.level==2)continue;
+            if(b.level==2 || (mapSize::trial && b.level==4))continue;
             if(!(b.start>=0 && b.count>=0 && b.start+b.count<=vertices.size()/16))
                 assetError("Invalid district surface range");
             const size_t end=size_t(b.start+b.count)*16;
@@ -178,10 +182,10 @@ void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
                 if(material==4 || material==2 || material==6)continue; // blades or the exact terrain planes
                 CoverTriangle t;
                 for(int k=0;k<3;k++)std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
-                auto bound=[&](int k) {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
-                auto high=[&](int k) {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
-                if(bound(1)>10*256 || high(0)<-96*256 || high(2)<-96*256 ||
-                   bound(0)>96*256 || bound(2)>96*256)continue;
+                auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
+                auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
+                if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
+                   bound(0)>maxCoord || bound(2)>maxCoord)continue;
                 cells(bound(0),bound(2),high(0),high(2),[&](int k){
                     if(!pass)cover[k].count++;
                     else coverData[cover[k].begin+cover[k].count++]=t;
@@ -214,15 +218,15 @@ void Renderer::blockOccluded() {
     V3 a=ray.eye,b=a+ray.line*ray.depth;
     if(a.x>b.x)std::swap(a.x,b.x);
     if(a.z>b.z)std::swap(a.z,b.z);
-    const int minY=int(256*std::min(a.y,b.y))-1,maxY=int(256*std::max(a.y,b.y))+1;
-    cells(int(a.x*256)-1,int(a.z*256)-1,int(b.x*256)+1,int(b.z*256)+1,[&](int k){
+    const int minY=int(quant*std::min(a.y,b.y))-1,maxY=int(quant*std::max(a.y,b.y))+1;
+    cells(int(a.x*quant)-1,int(a.z*quant)-1,int(b.x*quant)+1,int(b.z*quant)+1,[&](int k){
         if(lootFocus.index<0)return;
         const auto &bucket=cover[k];
         for(unsigned i=bucket.begin;i<bucket.begin+bucket.count;i++) {
             const auto &p=coverData[i].p;
             if((p[1]<minY && p[4]<minY && p[7]<minY) ||
                (p[1]>maxY && p[4]>maxY && p[7]>maxY))continue;
-            auto at=[&](int n){return V3{p[n]/256.f,p[n+1]/256.f,p[n+2]/256.f};};
+            auto at=[&](int n){return V3{p[n]/float(quant),p[n+1]/float(quant),p[n+2]/float(quant)};};
             if(ray.hit(at(0),at(3),at(6))) {
                 lootFocus.index=lootFocus.piece=-1;
                 break;
@@ -234,17 +238,39 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices) {
     const auto &sites=districts[area].sites;
     lids.clear();
     lids.resize(sites.size());
+#ifdef DC_DISTRICT_TRIAL
+    boots.clear();
+    boots.resize(sites.size());
+#endif
     for(size_t i=0;i<sites.size();++i) {
         const auto &s=sites[i];
-        if(!s.hidden())continue;
+        if(!s.hidden() && !s.boot())continue;
         if(s.first<0 || s.vertices<=0 || s.vertices%3 || size_t(s.first+s.vertices)>vertices.size()/16)
             assetError("Invalid cache surface");
+#ifdef DC_DISTRICT_TRIAL
+        if(s.boot()) {
+            if(s.moving<=0 || s.moving>=s.vertices || s.moving%3)assetError("Invalid boot hinge");
+            auto &faces=boots[i].faces;
+            faces.reserve(s.vertices);
+            for(int j=0;j<s.vertices;++j){
+                auto src=vertices.data()+16*(s.first+j);
+                int16_t v[3];
+                int8_t n[3];
+                std::memcpy(v,src,6);
+                std::memcpy(n,src+9,3);
+                faces.push_back({{v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)},
+                    {src[6]/255.f,src[7]/255.f,src[8]/255.f},
+                    {n[0]/127.f,n[1]/127.f,n[2]/127.f},float(src[12])});
+            }
+            continue;
+        }
+#endif
         auto &out=lids[i];
         out.reserve(s.vertices);
         for(int j=0;j<s.vertices;j++) {
             int16_t v[3];
             std::memcpy(v,vertices.data()+16*(s.first+j),sizeof(v));
-            out.push_back({v[0]/256.f,v[1]/256.f,v[2]/256.f});
+            out.push_back({v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)});
         }
     }
 }
@@ -292,6 +318,41 @@ int Renderer::LootFocus::target(const Game &g) const {
         return index-carriedBags+piece;
     return index;
 }
+#ifdef DC_DISTRICT_TRIAL
+void Renderer::drawBoot(const Game &g,int i,const Site &s,const View &v,float distance) {
+    auto &boot=boots[i];
+    const bool open=g.loot[i].searched;
+    if (!open) boot.closed=v.time;
+    else if (boot.round!=g.round) boot.closed=-1.f;
+    boot.round=g.round;
+    const auto first=data.size();
+    const float t=open ? clamp((v.time-boot.closed)*2.7f,0.f,1.f) : 0.f;
+    if (!t) data.insert(data.end(),boot.faces.begin(),boot.faces.end());
+    else {
+        const Vec out=Vec{s.x,s.z}-s.display();
+        const Vec axis=out*(1.f/out.len());
+        const V3 pivot{s.pivot.x,s.hinge,s.pivot.z};
+        const float angle=1.31f*t*t*(3-2*t);
+        const float c=std::cos(angle),sn=std::sin(angle);
+        auto lift=[&](V3 p){
+            const float along=p.x*axis.x+p.z*axis.z;
+            const float delta=(c-1.f)*along-sn*p.y;
+            return V3{p.x+axis.x*delta,c*p.y+along*sn,p.z+axis.z*delta};
+        };
+        auto hinge=boot.faces.end()-s.moving;
+        data.insert(data.end(),boot.faces.begin(),hinge);
+        for(auto j=hinge;j!=boot.faces.end();++j){
+            auto vertex=*j;
+            vertex.p=lift(vertex.p-pivot)+pivot;
+            vertex.n=lift(vertex.n);
+            data.push_back(vertex);
+        }
+    }
+    // The lining, spare, latch and moving lid are valid targets. The
+    // opaque bodywork stays in buildCover and wins nearer intersections.
+    if(lootFocus.depth>0 && distance<5.f)lootFocus.test(i,data,first);
+}
+#endif
 void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
     const auto &sites=world(g.bits).sites;
     const Vec axis=front(v.yaw);
@@ -308,15 +369,21 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             continue;
         }
         const bool loose=s && s->loose();
-        Vec at=loose ? s->display() : box.pos;
+        Vec at=s && (loose||mapSize::trial) ? s->display() : box.pos;
         const auto d=at-q;
         const float distance=d.len();
-        if (distance>(loose ? 17.f : 42.f)) continue;
+        if (distance>(loose ? 17.f : s && s->boot() ? 91.f : 42.f)) continue;
         if (tilt<.65f) {
             const float ahead=d.x*axis.x+d.z*axis.z;
             const float side=std::abs(d.x*axis.z-d.z*axis.x);
             if (ahead < -2.5f || side>std::max(0.f,ahead)*slope+2.7f+tilt*5.f) continue;
         }
+#ifdef DC_DISTRICT_TRIAL
+        if(s && s->boot()){
+            drawBoot(g,i,*s,v,distance);
+            continue;
+        }
+#endif
         if (loose) {
             auto find=box.find();
             if (find.units && find.item<surfaceItems) {

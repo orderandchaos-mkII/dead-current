@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "dialogue.hpp"
+#include "district-fog.hpp"
 #include "audio.hpp"
 #include "navigation.hpp"
 
@@ -169,17 +170,22 @@ float Game::magnification(int id) const {
     }
     return bots[id].issued.zoom();
 }
-// No distance gate. A silhouette at the opposite end of the map is evidence,
-// but a closed door, terrain or a dense hedge cuts that evidence off entirely.
+// Evaluate the light path before recognition and before any optics bonus.
 float Game::exposure(int id,int n) const {
     const auto &v=a[id], &q=a[n];
     if (q.hp<=0 || v.faction==q.faction ||
-        std::max(std::abs(q.pos.x),std::abs(q.pos.z))>85.66f) return 0;
+        !inDistrict(q.pos,.01f)) return 0;
     const float d=dist(v.pos,q.pos);
     const auto &b=bots[id];
     const bool beast=v.faction==2;
     if (d>1.6f && facing(v,q.pos)<(b.target==n ? -.16f : b.alert ? .08f : beast ? .26f : .46f))
         return 0;
+    float air=1;
+    if(mapSize::trial){
+        if(d>fog::horizon+1.f)return 0;
+        air=fog::recognition(v.view(),q.view(),v.eye(bits),q.eye(bits),time*tick);
+        if(air<=0)return 0;
+    }
     if (smoke(v.pos,q.pos) || Ray{v.view(),q.view(),v.eye(bits),q.eye(bits)}.loss(bits)>0) return 0;
     if (d<=2.5f) return 1;
     const float depth=foliage(v,q,bits);
@@ -189,7 +195,7 @@ float Game::exposure(int id,int n) const {
         float darkness=clamp((d-4.f)/9.f,0.f,1.f);
         clarity*=1-darkness*(beast ? .36f : .90f);
     }
-    return clarity;
+    return clarity*air;
 }
 bool Game::sight(int id,int n) const {return exposure(id,n)>0;}
 void Game::perceive(int id) {
@@ -405,8 +411,10 @@ bool Game::breach(int id) {
         if (open(bits,i)) continue;
         const auto &door=doors[i];
         float distance=dist(v.pos,door);
-        if (distance>best || (b.goal.z-door.z)*(v.pos.z-door.z)>.01f) continue;
-        if (std::abs(door.x-v.pos.x)>1.8f) continue;
+        auto side=[&](Vec p){return door.crosswise?p.x-door.x:p.z-door.z;};
+        const float along=door.crosswise?door.z-v.pos.z:door.x-v.pos.x;
+        if (distance>best || side(b.goal)*side(v.pos)>.01f) continue;
+        if (std::abs(along)>door.width*.5f+.2f) continue;
         chosen=i; best=distance;
     }
     if (chosen<0) { b.door=-1;return false; }
