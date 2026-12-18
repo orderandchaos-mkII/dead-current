@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street Works · Dead Current</title>
+<link rel="icon" href="../../docs/media/mark.svg">
+<link rel="stylesheet" href="../../design/survey.css"><link rel="stylesheet" href="street.css">
+</head>
+<body><div class="wrap">
+<header class="mast">
+  <a class="brand" href="index.html"><img alt="" src="../../docs/media/mark.svg"><img alt="Dead Current" src="../../docs/media/wordmark.svg"></a>
+  <nav aria-label="Studies"><a href="../../design/maps/index.html">District atlas ↗</a><a href="README.md">Blender notes ↗</a></nav>
+</header>
+<main>
+  <div class="heading"><div><div class="cap red">Kestrel &nbsp; / &nbsp; Silt Marsh</div><h1>Street works</h1></div>
+    <div class="groups" aria-label="Collection" id="groups"></div>
+  </div>
+  <div class="spread">
+    <article class="plate">
+      <div class="paper">
+        <div class="stamp"><span class="serial" id="number"></span><span id="family"></span></div>
+        <canvas id="stage" width="900" height="544" role="img" tabindex="0" aria-label="Drag the model to turn it. Use the arrow keys to rotate or R to reset."></canvas>
+        <button id="lid" hidden>Open boot</button>
+        <div id="turn"><button id="back" aria-label="Turn left">↶</button><button id="reset">Reset view</button><button id="next" aria-label="Turn right">↷</button></div>
+      </div>
+      <div class="tape"><h2 id="title"></h2><div class="counters"><button id="prev" aria-label="Previous model">←</button><span id="index"></span><button id="forward" aria-label="Next model">→</button></div></div>
+      <div class="annotation"><p id="note"></p><div id="numbers"></div></div>
+    </article>
+    <aside class="side">
+      <div class="sub"><span class="cap">Original inks</span><button id="enlarge" aria-label="Enlarge concept sheet">Enlarge ↗</button></div>
+      <button id="drawing" aria-label="Open full concept sheet"><img id="concept" alt=""></button>
+      <div class="sub"><span class="cap" id="set"></span><span id="count"></span></div>
+      <div id="picks"></div>
+    </aside>
+  </div>
+  <section id="all"><div class="sub"><h2>Model index</h2><span class="cap" id="total"></span></div><div id="grid"></div></section>
+  <footer class="sub"><span class="cap">Dead Current &nbsp; / &nbsp; Environment art</span><a href="#">Back to top ↑</a></footer>
+</main>
+<dialog id="zoom"><button id="close">Close ×</button><img alt="" id="folio"></dialog>
+</div><script src="library.js"></script><script src="model.js"></script><script src="shelf.js"></script>
+</body></html>
