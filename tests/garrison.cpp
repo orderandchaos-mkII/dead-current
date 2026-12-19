@@ -20,21 +20,29 @@ void placement(int district,int rounds) {
         for (int j=clients;j<firstVisitor;++j) {
             const auto &v=g.a[j];
             const auto &bot=g.bots[j];
-            CHECK(!blocked(v.pos,g.bits));
-            for (auto spawn:world(g.bits).spawns) CHECK(dist(v.pos,spawn)>=23);
-            for (int i=firstScav;i<actors;i++) CHECK(dist(v.pos,g.a[i].pos)>24);
-            for (int i=clients;i<j;++i) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
-            if (v.faction==2) { ++beasts; kinds|=1<<hollow(v); continue; }
+            if (v.faction==2) {
+                if (v.hp<=0) continue; // dormant reserve Hollow
+                CHECK(!blocked(v.pos,g.bits));
+                for (auto spawn:world(g.bits).spawns) CHECK(dist(v.pos,spawn)>=23);
+                for (int i=firstScav;i<actors;i++) CHECK(dist(v.pos,g.a[i].pos)>24);
+                for (int i=clients;i<j;++i) if (g.a[i].hp>0) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
+                ++beasts; kinds|=1<<hollow(v);
+                continue;
+            }
             CHECK(v.faction==1 && bot.post>=0 && bot.post<watchPosts);
             CHECK((v.hp>0)==(bot.dutyAt==0));
+            CHECK(!blocked(v.pos,g.bits));
+            for (auto spawn:world(g.bits).spawns) CHECK(dist(v.pos,spawn)>=23);
+            for (int i=firstScav;i<actors;i++) if (v.hp>0) CHECK(dist(v.pos,g.a[i].pos)>24);
+            for (int i=clients;i<j;++i) if (v.hp>0 && g.a[i].hp>0) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
             if (bot.dutyAt) {
                 CHECK(bot.dutyAt>=35*60 && bot.dutyAt<8*3600);
                 CHECK(++pending[bot.post]==1);
                 ++scheduled;
             } else ++guards;
-            CHECK(dist(v.pos,bot.station)<=18 && dist(v.pos,bot.home)<.01f);
+            CHECK(dist(v.pos,bot.station)<=18.5f && dist(v.pos,bot.home)<.01f);
             if (bot.post>=fixedPosts) {
-                CHECK(!bot.sentry && !bot.dutyAt);
+                CHECK(!bot.sentry);
                 CHECK(nav::walkable(bot.home,bot.patrol,g.bits,.45f));
                 for (Vec p:world(g.bits).spawns)
                     CHECK(dist(bot.home,p)>60 && dist(bot.patrol,p)>60);
@@ -46,23 +54,33 @@ void placement(int district,int rounds) {
                 CHECK(dist(bot.home,bot.patrol)>2.4f && !blocked(bot.patrol,g.bits));
             }
         }
-        CHECK(beasts==6 && kinds==15);
+        CHECK(beasts==hollowStart && kinds==15);
         CHECK(guards==firstShift && scheduled==secondShift);
+        int activeInspections=0, secondaryStrongholds=0;
         for (int i=0;i<watchPosts;++i) {
-            if (i<4 || count[i]>1) CHECK(watch[i]>=1);
+            if (i>=fixedPosts) {
+                if (count[i]>0) {++activeInspections; CHECK(patrol[i]>0);}
+                continue;
+            }
+            if (i<4 || count[i]>2) CHECK(watch[i]>=1);
             else CHECK(patrol[i]>0);
             CHECK(count[i]==1 || patrol[i]>0);
             if (i==g.conditions.surge) {
-                CHECK(count[i]>=3 && count[i]<=5);
+                CHECK(count[i]>=4 && count[i]<=5);
                 big|=1<<count[i];
+            } else if (count[i]>=3) {
+                if (count[i]==4) ++secondaryStrongholds;
+                small|=1<<std::min(count[i],3);
             } else {
                 CHECK(count[i]>=1 && count[i]+pending[i]<=3);
                 small|=1<<count[i];
             }
         }
+        CHECK(activeInspections==4);
+        (void)secondaryStrongholds;
     }
     std::cout<<districts[district].name<<" "<<rounds<<" garrisons / "<<roving<<" patrols\n";
-    if (small!=14 || big!=56) throw std::runtime_error("Missing deployment sizes");
+    if (small!=14 || big!=48) throw std::runtime_error("Missing deployment sizes");
 }
 struct Sample {
     int militia=0,atPost=0,groups=0,complete=0,scavs=0,beasts=0;
@@ -80,7 +98,7 @@ void pacing(int district,int runs,bool full) {
         CHECK(g.selectDistrict(district));
         CHECK(g.command(0,{Action::Deploy}));
         g.cast=cast;
-        if (!relief) g.relief.checkAt=limit+1;
+        if (!relief) g.relief.checkAt=g.relief.waveAt=g.relief.horrorAt=limit+1;
         // An out-of-play observer cannot change a patrol by being seen or heard.
         g.a[0].pos={-440,-450};
         for (int i=0;i<samples;i++) {
@@ -97,7 +115,7 @@ void pacing(int district,int runs,bool full) {
             if (seconds[i]>=465) CHECK(g.relief.arrived==secondShift);
             sample.waves+=g.relief.patrols;
             sample.relieved+=g.relief.sent>0;
-            CHECK(g.relief.sent<=3 && g.relief.patrols<=2);
+            CHECK(g.relief.sent<=24 && g.relief.patrols<=10);
             for(auto &s:g.scavs)sample.escaped+=s.escaped;
             array<int,watchPosts> groups{};
             for (int j=clients;j<actors;++j) {

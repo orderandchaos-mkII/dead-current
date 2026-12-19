@@ -27,8 +27,8 @@ struct Creep {
         float t=u+(side<0 ? .5f : 0);
         if (t>=1) t-=1;
         const float f=clamp((t-.56f)/.44f,0.f,1.f);
-        const float lift=4*f*(1-f);
-        return {-.069f+length*(.28f-t+f*f*(3-2*f)),moving ? .063f*lift*lift : 0.f};
+        const float lift=std::pow(f,.55f)*std::pow(1-f,2.2f)*4.2f;
+        return {-.115f+length*(.28f-t+f*f*(3-2*f)),moving ? .034f*lift : 0.f};
     }
 };
 } // namespace dc

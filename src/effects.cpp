@@ -49,6 +49,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
         fallen = {};
         marks.reset();
         flinches={};
+        rigs={};
         handling={};
         casings={};
         wakes={};
@@ -60,6 +61,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     // The contact event gives the same visual beat to a witness and the
     // attacker. The cosmetic bend cannot displace the actor or its hit test.
     weaponEffects(g,dt,id);
+    for(int j=0;j<actors;++j) rigs[j].update(g.a[j],g.bits,dt);
     for(auto &f:flinches)f.elapsed+=dt;
     for(auto &w:wakes)w.elapsed+=dt;
     for(const auto &e:g.events) {

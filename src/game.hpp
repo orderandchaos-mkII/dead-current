@@ -30,15 +30,18 @@ struct Library;
 struct Reading;
 }
 constexpr float tick = 1.f / 60, pi = 3.14159265f;
-// The outer inspections have their own walkers. They never borrow the
-// guards at the landmarks or change the second shift's timetable.
-constexpr int fixedPosts=mapSize::full?12:4;
+// Full districts use a Customs-style tiered garrison (strongholds of 4-5,
+// compounds of 2-3, roadblocks and crossing patrols of 1-2) plus 12 Hollow
+// slots and 3 resident Visitors, fitting cleanly under the 64-actor wire cap.
+constexpr int hollowCount=mapSize::full?12:6;
+constexpr int hollowStart=mapSize::full?10:6;
+constexpr int fixedPosts=mapSize::full?14:4;
 constexpr int inspections=mapSize::full?6:0;
 constexpr int watchPosts=fixedPosts+inspections;
-constexpr int secondShift=mapSize::full?8:0;
-constexpr int firstShift=(mapSize::full?20:10)+inspections;
+constexpr int secondShift=mapSize::full?4:0;
+constexpr int firstShift=mapSize::full?32:10;
 constexpr int militia=firstShift+secondShift;
-constexpr int actors=clients+6+militia+visitors+4;
+constexpr int actors=clients+hollowCount+militia+visitors+4;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
 // Absolute raid ticks exceed 16 bits at 18:12. Keep counters, short
 // durations and wrapping gait phases separate from timestamps.
@@ -150,7 +153,7 @@ constexpr int carriedBags=4;
 // equipment even when every fixed point is occupied. Storage travels on
 // the reliable contents stream, independently of movement snapshots.
 constexpr int siteLimit=992;
-constexpr int lootLimit = mapSize::full ? siteLimit+actors+carriedBags+16 : 159+visitors+carriedBags+(militia-10);
+constexpr int lootLimit = mapSize::full ? siteLimit+actors+carriedBags+64 : 159+visitors+carriedBags+(militia-10);
 static_assert(lootLimit<=32767);
 constexpr int porterRemains=13+int(Visitor::Porter);
 struct District {
@@ -803,8 +806,12 @@ struct Player {
     int completed = 0;
     uint8_t exits = 0, tired = 0, found = 0, calling = 0;
     uint8_t torch = 0, vision = 0, leadFoot = 0;
+    int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel
     static float stepLength(const Actor &a) {
-        return a.pose==2 ? .58f : a.speed>4 ? 1.68f : 1.22f;
+        if (a.pose == 2) return .62f;
+        if (a.pose == 1) return .96f;
+        const float s = clamp((a.speed - 3.6f) / 2.2f, 0.f, 1.f);
+        return 1.22f + .46f * s * s * (3.f - 2.f * s);
     }
     bool footfall(const Actor &a,bool landing) {
         if(a.jump || (!landing && walk<=stepLength(a)))return false;
@@ -815,7 +822,9 @@ struct Player {
     uint16_t venom = 0, slick = 0;
     const Kit &kit() const { return gear.arms[gear.active]; }
     int energy() const { return kit().charge; }
-    bool laserOn() const {return !holstered && !reload && energy() && kit().laser();}
+    // The rail has its own power. An empty chamber or a removed magazine
+    // does not cut the light during a reload or a butt strike.
+    bool laserOn() const {return grip()!=Grip::Fists && kit().laser();}
     int reserve() const { return gear.count(gear.reserveType(gear.active)); }
     float load() const { return gear.weight(); }
     float maxStam() const { return 100 + xp[0] / 50; }
@@ -851,29 +860,101 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
     const float mag = std::hypot(float(i.x), float(i.z)), mass = p.load();
     bool run = !a.swing.frame && !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
-    float speed = (run           ? 6.4f
-                   : a.pose == 2 ? 1.18f
-                   : a.pose == 1 ? 2.15f
-                                 : 3.85f) *
-                  (1 + p.xp[1] / 24000) * std::max(.67f, 1 - (mass - 5) * .008f) * (i.ads ? .64f : 1);
-    speed *= (a.swing.frame ? .76f : 1.f) * p.health.pace() * (p.slick ? .62f : 1.f);
+    float maxSpeed = (run           ? 6.4f
+                      : a.pose == 2 ? 1.48f
+                      : a.pose == 1 ? 2.15f
+                                    : 3.85f) *
+                     (1 + p.xp[1] / 24000) * std::max(.67f, 1 - (mass - 5) * .008f) * (i.ads ? .64f : 1);
+    maxSpeed *= (a.swing.frame ? .76f : 1.f) * p.health.pace() * (p.slick ? .62f : 1.f);
+    // Quake / GoldSrc player move (PM_Friction + PM_Accelerate / PM_AirAccelerate).
+    Vec vel{p.velX * .001f, p.velZ * .001f};
+    const Vec wishdir = mag > 0 ? (front(a.yaw) * i.z + right(a.yaw) * i.x) * (1.f / mag) : Vec{};
+    const float wishspeed = mag > 0 ? maxSpeed : 0.f;
+    const bool grounded = a.jump <= 0 && p.vy <= 0;
+    if (grounded) {
+        // PM_Friction: scale stopSpeed with maxSpeed so slow stances (crawl / ADS)
+        // never get choked by friction exceeding acceleration while holding WASD.
+        const float cur = vel.len();
+        if (cur > 0) {
+            const float stopSpeed = std::min(1.45f, std::max(.35f, maxSpeed * .55f));
+            const float friction = p.slick ? 5.2f : a.pose == 2 ? 7.6f : 8.0f;
+            const float control = cur < stopSpeed ? stopSpeed : cur;
+            const float drop = control * friction * tick;
+            const float next = std::max(0.f, cur - drop);
+            vel = vel * (next / cur);
+        }
+        // PM_Accelerate projects current velocity onto wishdir for snappy direction changes.
+        const float weightScale = clamp(1.06f - (mass - 5.f) * .009f, .78f, 1.06f);
+        const float accel = (a.pose == 2 ? 14.5f : a.pose == 1 ? 13.5f : 13.2f) * weightScale * (p.slick ? .72f : 1.f);
+        if (wishspeed > 0) {
+            const float current = vel.x * wishdir.x + vel.z * wishdir.z;
+            const float add = wishspeed - current;
+            if (add > 0) {
+                float stepAccel = accel * tick * wishspeed;
+                // Crisp Quake/GoldSrc first-step footwork from standstill (jiggle-peek & dodge
+                // responsiveness), while still ramping smoothly up to full walk/sprint speed.
+                if (cur < .25f && a.pose == 0 && !p.slick)
+                    stepAccel = std::max(stepAccel, std::min(wishspeed, 3.15f * weightScale));
+                vel = vel + wishdir * std::min(add, stepAccel);
+            }
+        }
+        const float postSpeed = vel.len();
+        if (postSpeed > maxSpeed && maxSpeed > 0) {
+            // Bleed excess speed smoothly when dropping from sprint into walk/crouch/ADS.
+            const float bleed = std::max(maxSpeed, postSpeed - 14.f * tick);
+            vel = vel * (bleed / postSpeed);
+        }
+    } else if (wishspeed > 0) {
+        // Modest Quake III air control without allowing bunny-hop speed exploits.
+        const float airWish = std::min(wishspeed, 1.45f);
+        const float current = vel.x * wishdir.x + vel.z * wishdir.z;
+        const float add = airWish - current;
+        if (add > 0) {
+            vel = vel + wishdir * std::min(add, 2.4f * tick * wishspeed);
+            const float cur = vel.len();
+            const float airCap = std::max(maxSpeed, 6.8f);
+            if (cur > airCap) vel = vel * (airCap / cur);
+        }
+    }
     Vec before = a.pos;
-    Vec step = (front(a.yaw) * i.z + right(a.yaw) * i.x) * (speed * tick / std::max(1.f, mag));
+    Vec step = vel * tick;
     const float base = elevation(before, bits);
-    if (mag > 0 && a.jump == 0) {
+    if (step.len() > 1e-5f && a.jump == 0) {
         const float grade = (elevation(before + step, bits) - base) / std::max(.001f, step.len());
         // The simulation, local prediction and replay all use the same grade.
         step = step * (1.f / (std::sqrt(1.f + grade*grade) + .39f * std::max(0.f, grade)));
     }
     move(a.pos, step, bits);
+    const Vec moved = a.pos - before;
+    const float horiz = moved.len();
+    // Clip stored velocity against blocking walls (PM_ClipVelocity style) so
+    // pushing into geometry never accumulates phantom sideways momentum.
+    if (step.len() > 1e-5f) {
+        if (horiz < 1e-5f) vel = {};
+        else if (horiz < step.len() * .96f) {
+            const Vec slide = moved * (1.f / horiz);
+            const float along = std::max(0.f, vel.x * slide.x + vel.z * slide.z);
+            vel = slide * std::min(along, horiz / tick);
+        }
+    }
+    p.velX = int16_t(clamp(std::round(vel.x * 1000.f), -12000.f, 12000.f));
+    p.velZ = int16_t(clamp(std::round(vel.z * 1000.f), -12000.f, 12000.f));
     float rise = elevation(a.pos, bits) - base;
-    float travel = std::hypot(dist(before, a.pos), rise);
+    float travel = std::hypot(horiz, rise);
     a.speed = travel / tick;
     p.walk += travel;
     a.limp=p.health.gait();
     gaitPhase(a,travel);
-    a.lean = .29f * i.lean;
-    if (blocked(a.view(), bits, .12f))
+    // Smooth Arma/Tarkov tactical lean (~0.14s out, ~0.11s return), clipped against cover.
+    const float leanGoal = .29f * i.lean;
+    const float leanRate = std::abs(leanGoal) > std::abs(a.lean) ? 2.15f : 2.65f;
+    const float leanStep = leanRate * tick;
+    const float nextLean = std::abs(leanGoal - a.lean) <= leanStep
+                               ? leanGoal
+                               : a.lean + (leanGoal > a.lean ? leanStep : -leanStep);
+    if (!blocked(a.pos + right(a.yaw) * nextLean, bits, .12f))
+        a.lean = nextLean;
+    else if (blocked(a.view(), bits, .12f))
         a.lean = 0;
     if (a.jump > 0 || p.vy > 0) {
         p.vy -= 13 * tick;
@@ -1387,6 +1468,8 @@ struct WatchReserve {
     array<int,watchPosts> lastLoss{};
     int checkAt=0, patrols=0, sent=0;
     int musterAt=limit+1, arrived=0;
+    int waveAt=limit+1, waves=0;
+    int horrorAt=limit+1, horrorsSent=0, visitorLate=0;
     std::bitset<watchPosts> served{};
 };
 // Host-only perception and attack state. Aim and velocity are committed
@@ -1447,7 +1530,7 @@ struct Game {
     int luggageBody(int box) const;
     size_t lootCeiling() const {
         // Reserve space for bodies of the uniforms still due on duty.
-        size_t slots=lootLimit-(secondShift-relief.arrived);
+        size_t slots=lootLimit-std::max(0,secondShift-relief.arrived);
         for(int i=firstVisitor;i<firstScav;++i)
             if(a[i].hp>0 && a[i].visitor()==Visitor::Porter)slots-=carriedBags;
         return slots;
@@ -1608,6 +1691,7 @@ struct Game {
     bool joinPost(int id);
     void musterWatch();
     void relieveWatch();
+    void relieveHorrors();
     bool unseenEntry(Vec entry) const;
     bool dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const;
     bool postRoute(int id,Vec destination,bool avoidNests);

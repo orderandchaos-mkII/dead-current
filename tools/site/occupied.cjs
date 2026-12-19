@@ -9,13 +9,13 @@ const watch=require('./watch.cjs')
 const root=path.resolve(__dirname,'../..')
 const folder=path.join(root,'captures/local/streets/moving')
 const picks={
-  K:[2,1,4,2,3,5,2,2,1,4,4,3,1,1,2,3,4,1,2,3,2,1,4,1,1,1,3,1,3,4,2,5,5,2,3,2],
-  S:[3,4,3,5,4,3,1,5,2,3,2,3,4,2,1,1,4,2,1,4,2,2,1,1,1,1,1,1,2,1,2,1,2,5,3,1]
+  K:Array(48).fill(1),
+  S:Array(48).fill(1)
 }
 const check=process.argv.includes('--check')
 const data={}
 for(const key of ['K','S']){
-  assert.equal(picks[key].length,36)
+  assert.equal(picks[key].length,48)
   const cast=watch.samples(key).filter(p=>p.t<=24)
   const lines=fs.readFileSync(path.join(folder,key+'-points.tsv'),'utf8').trim().split('\n')
   for(const [index,pick] of picks[key].entries()){
@@ -35,8 +35,8 @@ for(const key of ['K','S']){
     assert.equal(initial.form,row.form)
     assert(Math.hypot(initial.x-startX,initial.z-startZ)<.002,prefix)
     assert(row&&Math.hypot(row.x-atX,row.z-atZ)<.01,prefix)
-    assert.equal(row.kind,index<4||index>=22?'patrol':index<10?'nest':index<14?'rival':'haunt')
-    if(index<4||index>=22)assert.equal(row.post,index<4?index:index-18)
+    assert.equal(row.kind,index<4||index>=32?'patrol':index<16?'nest':index<20?'rival':'haunt')
+    if(index<4||index>=32)assert.equal(row.post,index<4?index:index-28)
     const src=path.join(folder,prefix+'.png')
     const shot=path.join(root,'docs/atlas/views',id+'.webp')
     if(!check)execFileSync('cwebp',['-quiet','-m','5','-q','85','-sharp_yuv',src,'-o',shot])

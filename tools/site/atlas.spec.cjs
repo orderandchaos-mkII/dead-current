@@ -41,7 +41,7 @@ test('both district links, matching plates and live camera positions',async({pag
   await page.click('[data-only="loot"]')
   await expect(page.locator('[data-filter="boot"]')).toHaveAttribute('aria-pressed','true')
   await page.click('[data-only="threats"]')
-  await expect(page.locator('#reel button')).toHaveCount(36)
+  await expect(page.locator('#reel button')).toHaveCount(48)
   await page.click('#activity')
   await page.click('[data-band="1"]')
   await expect(page).toHaveURL(/activity=1/)
@@ -49,11 +49,11 @@ test('both district links, matching plates and live camera positions',async({pag
 test('open every moving shot in its own district with no private media',async({page})=>{
   for(const k of ['K','S']){
     await page.goto(atlas+'#map?district='+k)
-    await expect(page.locator('[data-filter="patrol"] b')).toHaveText('18')
+    await expect(page.locator('[data-filter="patrol"] b')).toHaveText('20')
     await page.selectOption('#film-type','occupied')
     const entries=page.locator('#reel button')
-    await expect(entries).toHaveCount(36)
-    for(let i=0;i<36;i++){
+    await expect(entries).toHaveCount(48)
+    for(let i=0;i<48;i++){
       await entries.nth(i).click()
       await page.locator('.open-shot img').evaluate(img=>img.decode())
       const id=await entries.nth(i).getAttribute('data-pin')
@@ -106,10 +106,10 @@ test('inspect models and jump to their placement or animation',async({page})=>{
 })
 test('small phones can move from patrol to street to district',async({page})=>{
   await page.setViewportSize({width:320,height:650})
-  await page.goto(atlas+'#map?district=K&pin=KN019')
+  await page.goto(atlas+'#map?district=K&pin=KN025')
   await expect(page.locator('#readout h2')).toHaveText('Kiln Ox')
   await page.click('.open-shot')
-  await expect(page.locator('.walk-header small')).toContainText('+'+encounters.KN019.seconds+'s')
+  await expect(page.locator('.walk-header small')).toContainText('+'+encounters.KN025.seconds+'s')
   await expect(page.locator('#walk .plate')).toBeInViewport({ratio:.99})
   await expect(page.locator('#close-walk')).toBeInViewport({ratio:.99})
   await page.click('#close-walk')

@@ -32,7 +32,7 @@ function samples(key){
       const [raid,t,id,family,form,post,x,z]=v
       assert(raid>=i&&raid<i+chunk&&t>=0&&t<=duration&&groups[family]&&x>=120&&x<=880&&z>=66&&z<=484,line)
       assert(Number.isInteger(id)&&id>=0&&id<100&&t%2===0,line)
-      if(family===0)assert(post>=0&&post<18&&form>=0&&form<3,line)
+      if(family===0)assert(post>=0&&post<20&&form>=0&&form<3,line)
       rows.push({raid,t,id,kind:groups[family],form,post,x,z})
     }
   }

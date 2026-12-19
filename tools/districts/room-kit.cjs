@@ -143,8 +143,8 @@ function drain(f,x,z,d,w=.32){
 function runner(f,x,z,w,d,c=C.plum){
   flat(f,x,z,w,d,c,paint,13)
   for(const s of pair){
-    flat(f,x+s*(w/2-.125),z,.051,d-.15,C.clay,.065,13)
-    flat(f,x,z+s*(d/2-.125),w-.35,.051,C.clay,.065,13)
+    flat(f,x+s*(w/2-.125),z,.051,d-.15,C.clay,paint+.004,13)
+    flat(f,x,z+s*(d/2-.125),w-.35,.051,C.clay,paint+.004,13)
   }
 }
 function pendant(ctx,f,x,z,ceiling,y,colour=2,r=.365){

@@ -79,7 +79,7 @@ function validate(name,data,palette){
     const raw=normal(points),len=Math.hypot(...raw)
     if(!(len>1e-9&&Number.isFinite(len)))bad('is degenerate')
     const n=raw.map(v=>v/len)
-    const packed=points.map(p=>p.map(x=>Math.round(x*256)))
+    const packed=points.map(p=>p.map(x=>Math.round(x*512)))
     if(packed.some(p=>p.some(x=>x< -32768||x>32767)))bad('is outside the world grid')
     if(dot(n,normal(packed))<=0)bad('collapses or reverses on the packed world grid')
     return {points,n,key}

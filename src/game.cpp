@@ -130,9 +130,10 @@ void Game::reset() {
     }
     for (int i = clients; i < firstVisitor; i++) {
         const int slot=i-clients;
-        // The original mixed roster identifies the six Hollow nests.
-        // Additional uniforms are assigned directly to their posts below.
-        const bool beast=slot<16 && (0x0c9a & (1u<<slot));
+        // The original mixed roster identifies the first six Hollow nests.
+        // Full districts add six more Hollow slots right after slot 15.
+        const bool beast=(slot<16 && (0x0c9a & (1u<<slot))) ||
+                         (mapSize::full && slot>=16 && slot<16+(hollowCount-6));
         auto pos=slot<16 ? (bits.district?silt::homes[slot]:homes[slot]) : Vec{};
         a[i] = {};
         a[i].pos = pos;
@@ -150,7 +151,11 @@ void Game::reset() {
     spawnScavs();
     // The nests face the approaches, outside the occupied guard stations.
     const auto &district=world(bits);
-#ifndef DC_FULL_DISTRICTS
+#ifdef DC_FULL_DISTRICTS
+    array<int,hollowCount> nestOrder{};
+    for (int k=0;k<hollowCount;++k) nestOrder[k]=k;
+    for (int k=hollowCount-1;k>0;--k) std::swap(nestOrder[k],nestOrder[rng()%(k+1)]);
+#else
     constexpr Vec nests[2][6]={
         {{19,12},{14,-44},{51,0},{66,-23},{-66,18},{-52,-43}},
         {{-17,4},{5,-38},{57,-11},{63,38},{-40,-7},{-49,-38}}
@@ -160,9 +165,12 @@ void Game::reset() {
     for (int id=clients;id<firstVisitor;id++) {
         if (a[id].faction!=2) continue;
 #ifdef DC_FULL_DISTRICTS
-        Vec home=trial::layout(bits.district).nests[nest++];
+        const int orderIdx=nest++;
+        Vec home=trial::layout(bits.district).nests[nestOrder[orderIdx]];
+        const bool dormant=orderIdx>=hollowStart;
 #else
         Vec home=nests[bits.district][nest++];
+        const bool dormant=false;
         if (hollow(a[id])==Canker && raidSeed%3==0)
             home=bits.district ? Vec{55,-15} : Vec{69,-17};
 #endif
@@ -172,19 +180,24 @@ void Game::reset() {
             Vec alt=home+front(phase+n*2.39996f)*radius;
             if (blocked(alt,bits,.6f) || room(home,bits)!=room(alt,bits)) continue;
             bool clearStart=true;
-            for (auto start:district.spawns) if (dist(alt,start)<26) clearStart=false;
+            for (auto start:district.spawns) if (dist(alt,start)<(mapSize::full ? 42.f : 26.f)) clearStart=false;
             for (int j=clients;j<actors;j++)
-                if ((j<id || j>=firstScav) && a[j].faction!=1 &&
+                if ((j<id || j>=firstScav) && a[j].faction!=1 && a[j].hp>0 &&
                     dist(alt,a[j].pos)<(j>=firstScav ? 24.1f : 4.2f)) clearStart=false;
             if (!clearStart) continue;
             a[id].pos=bots[id].goal=bots[id].home=alt;
             break;
         }
+        if (dormant) a[id].hp=0;
     }
     relief={};
     placePatrols();
     placeVisitors();
     relief.checkAt=(132+int(raidSeed%31))*60;
+    if constexpr (mapSize::full) {
+        relief.waveAt=(150+int((raidSeed>>3)%45))*60;
+        relief.horrorAt=(210+int((raidSeed>>6)%60))*60;
+    }
 }
 namespace {
 // Move one outer bag as one item. Its grid and every deeper layer follow it.
@@ -647,7 +660,7 @@ bool Game::command(int id, Command c) {
         // Queue a reload on the trigger frame, but let the hand finish
         // the pump or straight pull before it reaches for ammunition.
         b.reload=b.reloadSpan+std::max(0.f,b.kit().cycleEnd()-b.shotAge);
-        a[id].laser=false;
+        a[id].laser=b.laserOn();
         if(b.reload==b.reloadSpan)magazine(id,b.kit().frame,b.reloadSpan,b.reloadCount);
         return true;
 #ifdef DC_FULL_DISTRICTS
@@ -1021,9 +1034,12 @@ void Game::step() {
         horrors();
         hazards();
         routes();
-        if (time>=nextRival && arrivals<2) lateScavs();
+        if (time>=nextRival && arrivals<(mapSize::full?4:2)) lateScavs();
         if (time>=relief.musterAt) musterWatch();
-        if (time>=relief.checkAt) relieveWatch();
+        if (time>=relief.checkAt || (mapSize::full && time>=relief.waveAt)) relieveWatch();
+        if constexpr (mapSize::full) {
+            if (time>=relief.horrorAt) relieveHorrors();
+        }
     }
     const auto strike=storm::latest(round,bits.district,time);
     if(time==strike.frame) {
@@ -1127,7 +1143,7 @@ void Game::step() {
             if (expired) spill(id, id, before, Zone::Chest, firstDrop, !consumed);
             continue;
         }
-        q.laser=!caught && !q.fall.active() && !q.swing.frame && b.laserOn();
+        q.laser=!caught && !q.fall.active() && b.laserOn();
         if (caught) continue;
         bool leaving = switchboard.platform(q.pos,time,bits);
         if (b.calling) {

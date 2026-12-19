@@ -521,7 +521,8 @@ void Game::think(int id) {
             b.dwell=b.until=0;
         }
     } else if (b.target<0 && !b.alert && (time+id)%24==0 && (dist(v.pos,b.goal)<1 || roll()<.045f)) {
-        Vec candidate=b.home+Vec{roll()*16-8,roll()*16-8};
+        const float span=mapSize::full && beast ? 22.f : 8.f;
+        Vec candidate=b.home+Vec{(roll()*2.f-1.f)*span,(roll()*2.f-1.f)*span};
         if (!blocked(candidate,bits,.5f) && (!beast || !guarded(candidate,17))) b.goal=candidate;
     }
     const Vec dest=nav::steer(*this,id);

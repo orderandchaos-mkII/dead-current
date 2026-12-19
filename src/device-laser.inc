@@ -111,48 +111,48 @@ WeaponJoint viewAxes(float yaw,float pitch) {
 }
 } // namespace
 
-void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal) {
+void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant) {
     for(int i=0;i<clients;i++) {
         const auto &a=g.a[i];
         const bool local=i==id;
-        if(a.hp<=0 || !(local?g.p[i].laserOn():a.laser) || a.swing.frame ||
+        if(a.hp<=0 || !(local?g.p[i].laserOn():a.laser) ||
            a.fall.active() || g.haunt.holds(i) || g.choir.holds(i) ||
            g.switchboard.carried(i,g.time))continue;
-        V3 base=eye,start;
-        float yaw=v.yaw,pitch=v.pitch;
+        V3 base=eye,start,line;
         if(local) {
             const auto &p=g.p[i];
-            const auto port=weaponPoint(p,v,a.swing,true);
-            // Convert the fixed-lens first-person model back into scene
-            // coordinates, even while zooming through an optic.
-            const float ratio=1.28f/focal;
-            start=base+viewAxes(yaw,pitch).turn({port.x*ratio,port.y*ratio,port.z});
-            const DevicePose pose(p);
-            pitch+=pose.rise*(.41f-.16f*v.ads);
-            yaw+=pose.twist*.18f;
+            const DevicePose action(p);
+            const Shoulder aim(p,v,a.swing.pose(),action);
+            const auto rail=mountedLaser(p.kit().frame,action,aim.frame,aim.scale);
+            // The hands render at a fixed focal length without camera roll.
+            // Undo that projection for both the glass and its forward axis.
+            const float ratio=View::deviceFocal/focal,c=std::cos(cant),s=std::sin(cant);
+            const auto axes=viewAxes(v.yaw,v.pitch);
+            const auto world=[&](V3 q) {
+                return axes.turn({(q.x*c+q.y*s)*ratio,(q.y*c-q.x*s)*ratio,q.z});
+            };
+            start=eye+world(rail.lens);
+            line=V3::unit(world(rail.forward));
         } else {
             const float distance=dist({eye.x,eye.z},a.pos);
-            if(distance>74 || a.swing.grip==Grip::Fists)continue;
+            if(distance>74 || a.swing.grip==Grip::Fists || a.faction)continue;
             const auto cue=handling[i].forGrip(a.swing.grip==Grip::Short);
-            Kit kit{cue.frame};
-            DevicePose action(kit,cue.age,0,0,0);
             const auto &f=flinches[i];
             const float recoil=f.elapsed<.31f ?
                 std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f : 0;
             HumanPose pose(a,g.time*tick,distance<10,0,f.kick*recoil);
-            const auto grip=shoulderFrame(pose,kit,action,cue.age,true);
-            auto lens=grip.at(laserLens(cue.frame)*humanScale(cue.frame));
-            lens.x+=a.lean*pose.bend(lens);
+            const auto field=fieldPose(pose,cue,true);
+            const auto rail=mountedLaser(cue.frame,field.action,field.joint,humanScale(cue.frame));
+            const auto lens=pose.leanPoint(rail.lens, pose.hand, pose.bodyLean);
+            const auto dir=pose.leanNormal(rail.forward, pose.hand, pose.bodyLean);
             const auto at=a.view();
             base={at.x,a.eye(g.bits),at.z};
-            start=V3{a.pos.x,elevation(a.pos,g.bits)+a.jump,a.pos.z}+viewAxes(a.yaw,0).turn(lens);
-            yaw=a.yaw+action.twist*.18f;
-            pitch=a.pitch+action.rise*.41f;
+            const auto axes=viewAxes(a.yaw,0);
+            start=V3{a.pos.x,elevation(a.pos,g.bits)+a.jump,a.pos.z}+axes.turn(lens);
+            line=V3::unit(axes.turn(dir));
         }
-        // A muzzle pushed through a nearby partition cannot illuminate the
-        // room beyond it. A clear emitter converges on the sights at 14 m.
+        // Do not cast through a partition when the emitter clips it.
         if(traceLaser(*this,g,i,base,start).contact)continue;
-        const V3 line=V3::unit(base+viewAxes(yaw,pitch).z*14-start);
         const auto hit=traceLaser(*this,g,i,start,start+line*beamReach);
         laserLight(*this,eye,focal,start,hit);
         if(!local && norm(eye-start)>.44f) {

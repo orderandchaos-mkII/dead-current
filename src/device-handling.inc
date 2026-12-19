@@ -2,6 +2,27 @@ namespace {
 void brassModel(Renderer &r,const SpentCase &h,V3 p,bool inHand);
 V3 blend(V3 a,V3 b,float t) {return a+(b-a)*t;}
 
+// A stock swing turns the muzzle out to the side, a pistol strike lifts
+// it overhead. Both cameras must carry the rail through the same arc.
+struct GripAngles { float roll,pitch,yaw; };
+GripAngles handlingAngles(const Kit &kit,const DevicePose &pose,Swing::Pose hit,float snap=1) {
+    const bool compact=isSidearm(kit.frame),tube=kit.frame==Breaker,twin=kit.frame==Toll;
+    const float set=hit.prepare,drive=hit.drive,over=hit.follow;
+    const float roll=compact ? -.36f*set+1.06f*drive+.61f*over :
+                               .23f*set-.44f*drive-.43f*over;
+    const float yaw=compact ? .35f*set-.49f*drive-.57f*over :
+                              -.67f*set-1.96f*drive-.53f*over;
+    const float pitch=compact ? -.45f*set-1.32f*drive-.41f*over :
+                                .16f*set-.24f*drive+.19f*over;
+    const float cant=tube?-1.345f:twin?.281f:compact?(isMagazine(kit.parts[9])?-.57f:-.454f):-.391f;
+    const float swivel=twin?-.437f:tube?-.922f:compact?-1.146f:-1.053f;
+    const float raise=twin?.159f:tube?-.158f:compact?-.346f:-.212f;
+    const float shake=pose.rack+pose.pump,tilt=pose.press*(twin?.074f:.028f);
+    return {roll+pose.lift*cant+snap*pose.twist+.046f*shake-tilt,
+            pitch+pose.lift*raise-snap*pose.rise+.049f*shake,
+            yaw+pose.lift*swivel+snap*pose.twist*.36f};
+}
+
 // Work the entire receiver from one transform. The muzzle flash, beam,
 // irons, stock, two hand contacts and casing port all share this basis.
 struct Shoulder {
@@ -17,21 +38,22 @@ struct Shoulder {
         const bool extended=isMagazine(kit.parts[9]);
         const float loose=1-v.ads, load=pose.lift, set=hit.prepare, drive=hit.drive, over=hit.follow;
         const float rest=loose*(1-load);
-        const float snap=1-.33f*v.ads;
-        const float shake=pose.rack + pose.pump;
-        const float tilt=pose.press*(twin?.074f:.028f);
-        const float roll=compact ? -.36f*set+1.06f*drive+.61f*over :
-                                   .23f*set-.44f*drive-.43f*over;
-        const float yaw=compact ? .35f*set-.49f*drive-.57f*over :
-                                  -.67f*set-1.96f*drive-.53f*over;
-        const float pitch=compact ? -.45f*set-1.32f*drive-.41f*over :
-                                    .16f*set-.24f*drive+.19f*over;
+        const float shake=pose.rack+pose.pump;
         scale=compact?.828f:kit.frame==Shrike?.915f:1;
         const float eye=(v.optic && kit.zoom() ? .128f : .096f)*scale;
-        const V3 restAt{
-            loose*(compact?.20f:.282f),
-            loose*(compact?-.224f:hasCoil(kit.frame)?-.222f:-.252f)-v.ads*eye,
-            compact?.461f:.452f};
+        const V3 hip{compact?.20f:.282f,compact?-.224f:hasCoil(kit.frame)?-.222f:-.252f,
+                     compact?.461f:.452f};
+        const V3 restAt{loose*hip.x,loose*hip.y-v.ads*eye,hip.z};
+        constexpr float hipRoll=-.108f;
+        float hipPitch=-.07f,hipYaw=-.084f;
+        if(kit.laser()) {
+            // Keep the existing 14 m hip-fire zero by adjusting the resting
+            // grip. The beam itself stays rigid through every animation.
+            const V3 mount=WeaponJoint::pose(hip,hipRoll).at(laserMount(kit.frame)*(.001f*scale));
+            const float reach=14.f-hip.z;
+            hipPitch=mount.y/reach;
+            hipYaw=-mount.x/reach;
+        }
         const V3 feedAt=compact ? V3{.131f,extended?.052f:.004f,.488f} :
                           tube ? V3{.191f,-.092f,.562f} :
                           twin ? V3{.122f,-.126f,.56f} : V3{.185f,extended?.012f:-.017f,.559f};
@@ -43,13 +65,11 @@ struct Shoulder {
                -.067f*set+.142f*drive+.06f*over} :
             V3{-.04f*set-.505f*drive-.19f*over,.102f*set+.17f*drive-.079f*over,
                .099f*set+.274f*drive+.061f*over});
-        const float cant=tube?-1.345f:twin?.281f:compact?(extended?-.57f:-.454f):-.391f;
-        const float swivel=twin?-.437f:tube?-.922f:compact?-1.146f:-1.053f;
-        const float raise=twin?.159f:tube?-.158f:compact?-.346f:-.212f;
+        const auto angles=handlingAngles(kit,pose,hit,1-.33f*v.ads);
         const V3 carry=travel.angles(compact);
-        frame=WeaponJoint::pose(shoulder,roll-.108f*rest+load*cant+snap*pose.twist+.046f*shake-tilt+carry.x,
-                                pitch-.07f*rest+raise*load-snap*pose.rise+.049f*shake+carry.y,
-                                yaw-.084f*rest+swivel*load+snap*pose.twist*.36f+carry.z);
+        frame=WeaponJoint::pose(shoulder,angles.roll+hipRoll*rest+carry.x,
+                                angles.pitch+hipPitch*rest+carry.y,
+                                angles.yaw+hipYaw*rest+carry.z);
     }
     V3 at(V3 q) const {return frame.at(q*scale);}
 };
@@ -178,18 +198,21 @@ Grasp support(const Kit &kit,const DevicePose &pose,const FrameMount &mount) {
     hand=hand.reach(charge,DevicePose::ease(.681f,.755f,pose.time),{-86,0,-16});
     return hand.reach(hold,DevicePose::ease(.869f,.981f,pose.time),{-59,-27,0});
 }
-} // namespace
-
-static V3 laserLens(Item frame) {
-    return isSidearm(frame)?V3{-.065f,-.006f,.215f}:V3{-.089f,.009f,.282f};
+struct LaserRay {
+    V3 lens,forward;
+};
+LaserRay mountedLaser(Item frame,const DevicePose &pose,const WeaponJoint &joint,float scale) {
+    const V3 glass=laserMount(frame)+V3{0,0,laserGlass};
+    return {joint.at(pose.hinge.at(glass)*(.001f*scale)),joint.turn(pose.hinge.z)};
 }
+} // namespace
 
 V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     const auto &k=p.kit();
     if(p.grip()==Grip::Fists)return {};
     const DevicePose pose(p);
     const Shoulder aim(p,v,motion.pose(),pose);
-    if(laser)return aim.at(laserLens(k.frame));
+    if(laser)return mountedLaser(k.frame,pose,aim.frame,aim.scale).lens;
     const auto &m=mounts[frameIndex(k.frame)];
     const float thread=m.thread+(k.has(Lance)?134:0);
     const float end=k.has(Hush)?thread+133:k.has(Surge)?thread+116:k.has(Veil)?thread+202:

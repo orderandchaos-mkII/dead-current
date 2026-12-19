@@ -93,7 +93,8 @@ def build():
     for stem in OUTFITS:
         doc,arrays=rig.unpack((SRC/(stem+'.glb')).read_bytes())
         # Source files must genuinely use the same binds and animation keys.
-        signature=(doc['nodes'][:26], doc['skins'], doc['animations'], arrays[:109])
+        shared = 1 + len(rig.CLIPS) * 27
+        signature=(doc['nodes'][:26], doc['skins'], doc['animations'], arrays[:shared])
         if reference is None:
             reference = signature
             data.extend(bake(doc,arrays))
@@ -113,4 +114,4 @@ if __name__=='__main__':
         packed=gzip.compress(raw,compresslevel=9,mtime=0)
         require(gzip.decompress(packed)==raw,'Compression failure')
         DEST.write_bytes(packed)
-    print(f'Eight skins, four shared actions. {DEST.stat().st_size:,} bytes on disk, {len(raw):,} bytes decoded.')
+    print(f'Eight skins, {len(rig.CLIPS)} shared actions. {DEST.stat().st_size:,} bytes on disk, {len(raw):,} bytes decoded.')

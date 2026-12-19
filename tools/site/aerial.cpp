@@ -37,7 +37,7 @@ struct Vertex {
 static_assert(sizeof(Vertex)==16);
 struct P {
     float x,y,h;
-    explicit P(Vertex a):x((380-a.z/64.f)*scale),y((209+a.x/64.f)*scale),h(a.y/64.f){}
+    P(Vertex a,float ox,float oz):x((380-(oz+a.z/512.f))*scale),y((209+(ox+a.x/512.f))*scale),h(a.y/512.f){}
 };
 // The compiler emits vertex intervals as it builds the blocks. Confirm
 // each roof against the packed triangles before publishing any plates.
@@ -66,17 +66,17 @@ struct Roof {
     float high=0,error=0;
     // An upper deck or an annex can overlap a roof. Test the roof
     // slab itself, independent of any geometry above it.
-    bool roof(Vertex a,Vertex b,Vertex e) {
-        if(a.ny<125 || a.y<3*64 || a.y!=b.y || a.y!=e.y)return false;
+    bool roof(Vertex a,Vertex b,Vertex e,float ox,float oz) {
+        if(a.ny<125 || a.y<3*512 || a.y!=b.y || a.y!=e.y)return false;
         const float pad=access==Access::interior?.25f:.29f;
         const float u=w*.5f+pad, v=d*.5f+pad;
         int bits=0;
         float delta=0;
         for(auto q:{a,b,e}){
-            const float dx=(500-q.z/64.f)-x,dz=(275+q.x/64.f)-z;
+            const float dx=(500-(oz+q.z/512.f))-x,dz=(275+(ox+q.x/512.f))-z;
             const float X=dx*c+dz*s,Z=-dx*s+dz*c;
             float er=hypotf(abs(X)-u,abs(Z)-v);
-            if(er>.0112f)return false; // half a 1/64 m unit per axis
+            if(er>.0112f)return false;
             delta=max(delta,er);
             bits|=1<<((X>=0)+2*(Z>=0));
         }
@@ -129,15 +129,15 @@ void audit(){
 vector<Pixel> world(W*H);
 vector<RGB> photo(W*H),plan(W*H);
 vector<array<Byte,4>> mask(2048*2048);
-void triangle(Vertex v,Vertex b,Vertex c,Family family,size_t plot){
-    P a(v),p(b),q(c);
+void triangle(Vertex v,Vertex b,Vertex c,Family family,size_t plot,float ox,float oz){
+    P a(v,ox,oz),p(b,ox,oz),q(c,ox,oz);
     const float ux=p.x-a.x,uy=p.y-a.y,vx=q.x-a.x,vy=q.y-a.y,det=ux*vy-vx*uy;
     if(fabs(det)<.001f)return;
     const int l=max(0,int(floor(min({a.x,p.x,q.x})))),r=min(W-1,int(max({a.x,p.x,q.x})));
     const int t=max(0,int(floor(min({a.y,p.y,q.y})))),d=min(H-1,int(max({a.y,p.y,q.y})));
     const float light=clamp(.72f+(.34f*v.ny+.29f*v.nz-.23f*v.nx)/127,.52f,1.22f);
     RGB rgb=pack(unpack(v.colour)*light);
-    const uint16_t mark=plot && roofs[plot-1].roof(v,b,c)?plot:0;
+    const uint16_t mark=plot && roofs[plot-1].roof(v,b,c,ox,oz)?plot:0;
     auto access=plot?roofs[plot-1].access:Access::none;
     for(int y=t;y<=d;y++)for(int x=l;x<=r;x++){
         float dx=x+.5f-a.x,dy=y+.5f-a.y;
@@ -178,7 +178,7 @@ void readMesh(const string &path){
             // a second low-detail tree or the clip-space sky triangle.
             if(batches[6*range+5]==2)continue;
             const auto lot=(plot<roofs.size() && roofs[plot].first<=i+j)?plot+1:0;
-            triangle(block[j],block[j+1],block[j+2],groups[range],lot);
+            triangle(block[j],block[j+1],block[j+2],groups[range],lot,batches[6*range+2],batches[6*range+3]);
         }
         i+=n;
     }

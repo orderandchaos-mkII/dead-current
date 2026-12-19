@@ -15,6 +15,7 @@ inline constexpr bool trial=false;
 #endif
 inline constexpr int half=full?512:96;
 inline constexpr int units=full?64:256;
+inline constexpr int localUnits=full?512:units;
 inline constexpr int surface=full?2048:512;
 inline constexpr int batches=full?4096:512;
 inline constexpr float edge=full?380.f:85.65f;

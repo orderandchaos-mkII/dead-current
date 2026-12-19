@@ -98,7 +98,7 @@ function survey(mesh,p,clear){
       const a=x+u*j,b=z+v*j
       if(a<1||a>=nx-1||b<1||b>=nz-1)return null
       const t=top[k+j*step]
-      if(t>h+1)return null
+      if(t>(wall?Math.max(h+1,5):h+1))return null
       if(t<13&&!distance)distance=j
       if(distance&&t>=13)return null
     }

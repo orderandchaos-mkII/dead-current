@@ -137,11 +137,93 @@ def loose_geometry(obj,key,budget):
     return [(tuple(a[j] for j in tri),colours[s],1 if lit[s] else 13,((0,0),)*3)
             for tri,s in zip(faces,slots)]
 
+def _tri_overlap_2d(t1,t2,eps=1e-4):
+    for t in (t1,t2):
+        for i in range(3):
+            ax0,ay0=t[i]; bx0,by0=t[(i+1)%3]
+            ex,ey=bx0-ax0,by0-ay0
+            ln=(ex*ex+ey*ey)**.5
+            if ln<1e-9:continue
+            nx,ny=-ey/ln,ex/ln
+            p1=(t1[0][0]*nx+t1[0][1]*ny,t1[1][0]*nx+t1[1][1]*ny,t1[2][0]*nx+t1[2][1]*ny)
+            p2=(t2[0][0]*nx+t2[0][1]*ny,t2[1][0]*nx+t2[1][1]*ny,t2[2][0]*nx+t2[2][1]*ny)
+            if max(p1)<=min(p2)+eps or max(p2)<=min(p1)+eps:return False
+    return True
+
+def _separate_coplanar(points,keys,min_gap=.0014):
+    # Separate same-facing coplanar / sub-millimetre overlapping decal layers
+    # (including layers folded together by decimation) without shifting floor bases.
+    n_tris=len(points)
+    if n_tris<2:return
+    for _ in range(5):
+        e1=points[:,1]-points[:,0]
+        e2=points[:,2]-points[:,0]
+        cr=np.cross(e1,e2)
+        ln=np.linalg.norm(cr,axis=1)
+        valid=ln>1e-10
+        norms=np.zeros_like(cr)
+        norms[valid]=cr[valid]/ln[valid,None]
+        ds=np.einsum('ij,ij->i',norms,points[:,0])
+        buckets={}
+        for i in np.nonzero(valid)[0]:
+            nx,ny,nz=norms[i]
+            bkey=(round(nx*12),round(ny*12),round(nz*12))
+            buckets.setdefault(bkey,[]).append(int(i))
+        shifts={}
+        for idxs in buckets.values():
+            if len(idxs)<2:continue
+            nx,ny,nz=norms[idxs[0]]
+            if abs(ny)<.9:
+                ux,uy,uz=nz,0.,-nx
+            else:
+                ux,uy,uz=0.,-nz,nx
+            ul=(ux*ux+uy*uy+uz*uz)**.5
+            if ul<1e-9:continue
+            ux/=ul; uy/=ul; uz/=ul
+            vx,vy,vz=ny*uz-nz*uy,nz*ux-nx*uz,nx*uy-ny*ux
+            proj=[]
+            for idx in idxs:
+                p=points[idx]
+                t2=((p[0,0]*ux+p[0,1]*uy+p[0,2]*uz,p[0,0]*vx+p[0,1]*vy+p[0,2]*vz),
+                    (p[1,0]*ux+p[1,1]*uy+p[1,2]*uz,p[1,0]*vx+p[1,1]*vy+p[1,2]*vz),
+                    (p[2,0]*ux+p[2,1]*uy+p[2,2]*uz,p[2,0]*vx+p[2,1]*vy+p[2,2]*vz))
+                xs=(t2[0][0],t2[1][0],t2[2][0]); ys=(t2[0][1],t2[1][1],t2[2][1])
+                proj.append((idx,t2,min(xs),max(xs),min(ys),max(ys),ds[idx],keys[idx]))
+            for a_i in range(len(proj)):
+                ia,t2a,ax0,ax1,ay0,ay1,da,ka=proj[a_i]
+                na=norms[ia]
+                for b_i in range(a_i+1,len(proj)):
+                    ib,t2b,bx0,bx1,by0,by1,db,kb=proj[b_i]
+                    if ka==kb:continue
+                    if ax1<=bx0+1e-4 or bx1<=ax0+1e-4 or ay1<=by0+1e-4 or by1<=ay0+1e-4:continue
+                    if na[0]*norms[ib,0]+na[1]*norms[ib,1]+na[2]*norms[ib,2]<.995:continue
+                    gap=abs(db-da)
+                    if gap>=min_gap-1e-5:continue
+                    if not _tri_overlap_2d(t2a,t2b):continue
+                    upper,lower=(ib,ia) if (abs(db-da)<=1e-4 or db>da) else (ia,ib)
+                    nu=norms[upper]
+                    if nu[1]<-.99 and points[upper,:,1].max()<1e-4:continue
+                    need=min_gap-(ds[upper]-ds[lower])
+                    if need<=1e-5:continue
+                    pkey=(keys[upper],round(nu[0]*20),round(nu[1]*20),round(nu[2]*20),round(ds[upper]*2000))
+                    cur=shifts.get(pkey)
+                    if cur is None or need>cur[2]:
+                        shifts[pkey]=(nu,ds[upper],need,keys[upper])
+        if not shifts:break
+        for nu,du,need,kmatch in shifts.values():
+            for i in np.nonzero(valid)[0]:
+                if keys[i]!=kmatch:continue
+                if norms[i,0]*nu[0]+norms[i,1]*nu[1]+norms[i,2]*nu[2]<.995:continue
+                if abs(ds[i]-du)<4e-4:
+                    points[i]+=nu*need
+                    points[i,:,1]=np.maximum(0.,points[i,:,1])
+
 def encode(faces):
     # Ground again after decimation. Discard triangles that collapse on
     # the final 1/4096 m lattice, and reject a floating surviving layer.
     points=np.array([tri for tri,*_ in faces],np.float64)
     points[:,:,1]-=points[:,:,1].min()
+    _separate_coplanar(points,[(rgb,mat) for _,rgb,mat,_ in faces])
     p=np.rint(points*UNIT).astype(np.int64)
     valid=np.any(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
     p=p[valid]

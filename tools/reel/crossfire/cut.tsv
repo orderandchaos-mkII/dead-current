@@ -1,0 +1,38 @@
+# First    Roll          In     Treatment    | cue
+0         hook          119    live         | Undertide wakes, fast fade to black
+57        black         0      black        | Beat of black before the drop
+60        moon          8      opener       | Crossfire glitch-in from black
+144       atlas         0      atlas        | Kestrel on the Field Atlas
+264       approach      0      sweep        | Ice Docks flyover into Lamplighter
+384       lamp          0      portrait     | Lamplighter
+432       bench         0      bench        | Shrike, five sockets
+504       bench         72     assembly     | Exploded view
+576       breaker       72     load         | Breaker
+600       vesper        56     load         | Vesper
+624       lumen         67     load         | Lumen
+648       shrike        75     load         | Shrike
+672       ice-wide      1      sweep        | Fire across the street
+708       intercept     14     field        | Same-side guard returns fire
+744       loot          46     live         | Aim, crouch, reload and clear to the body
+960       loot          400    search       | Drag the Vesper into On Back
+1056      runline       0      sweep        | Spindle Works chase over shoulder to FP
+1236      flight        360    live         | Kiln Ox bursts around the corner
+1248      kiln          0      portrait     | Kiln Ox
+1344      runline       186    field        | Beat-cut montage: sprint, low-angle Ox brawl, over-fence flank, 1x shoulder swoop
+1656      runline       498    live         | Unbroken 1x FP militia cleanup, reload under fire and Kiln Ox duel
+1938      flight        1560   live         | 0.5x slow-mo point-blank Kiln Ox kill shot and collapse
+2016      halo          20     live         | Violet arc
+2052      sky           38     field        | Break the ring
+2088      venin         18     live         | Incoming venom
+2136      rush          40     live         | Rasp
+2208      exit          36     live         | East Ferry
+2256      ferry         81     field        | Between the panels
+2280      exit          123    live         | Reach the marker
+2328      exit          216    live         | Watch the last fraction
+2376      leap          136    field        | Back to the cold open
+2400      hook          174    live         | Inside
+2442      black         0      black        | Knockout
+2448      title         12     end          | Dead Current
+2568      moon          0      play         | Play the demo
+2682      black         0      black        | Out
+2688      stop          0      black        | End of print

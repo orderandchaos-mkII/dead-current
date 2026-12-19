@@ -587,24 +587,32 @@ struct Figure {
         patch(pocket + outer * .021f + up * .001f, tangent * .009f, up * .007f, canvas);
     }
 
-    void boot(V3 foot, float side, bool pale, bool guard) {
-        // The sole is flat on the floor. The vamp rolls into the ankle,
-        // and the forefeet point slightly away from the centre line.
+    void boot(V3 foot, float side, bool pale, bool guard, float pitch = 0.f, float yaw = 0.f) {
+        // The sole rolls heel-to-toe around the ankle pitch and follows legsYawDelta.
 #ifdef DC_BIND_OUTFITS
         const V3 right = X;
+        const V3 up = Y;
         (void)side;
+        (void)pitch;
+        (void)yaw;
 #else
-        const V3 right = unit(X + Z * (-.157f * side));
+        V3 right = unit(X + Z * (-.157f * side));
+        if (std::abs(yaw) > 1e-4f) {
+            const float cy = std::cos(yaw), sy = std::sin(yaw);
+            right = unit({right.x * cy + right.z * sy, 0.f, right.z * cy - right.x * sy});
+        }
+        const V3 fwd = unit(cross(right, Y));
+        const V3 up = std::abs(pitch) > 1e-4f ? unit(Y * std::cos(pitch) + fwd * std::sin(pitch)) : Y;
 #endif
         const float floor = -.104f;
-        const V3 start = foot + Y * floor;
+        const V3 start = foot + up * floor;
         // Match the two welt rings exactly, including when the toes flex.
         // Only the floor and ankle need end caps.
         Band welt{.036f, .081f, .146f, .056f};
-        cloth(start, right, Y, tar, {{0, .076f, .14f, .055f}, {.013f, .082f, .148f, .056f}, welt},
+        cloth(start, right, up, tar, {{0, .076f, .14f, .055f}, {.013f, .082f, .148f, .056f}, welt},
               true, false, 1);
         welt.tone = .53f;
-        cloth(start, right, Y, pale ? canvas * .88f : rubber * 1.21f,
+        cloth(start, right, up, pale ? canvas * .88f : rubber * 1.21f,
               {welt,
                {.064f, .078f, .141f, .056f},
                {.083f, .073f, .132f, .049f, 0, 0, 1.09f},
@@ -1136,7 +1144,7 @@ struct Figure {
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon,const ActorRig *rig) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1149,8 +1157,8 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const bool warden = patrol && !constable && !marsh;
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = a.look & 8;
-    const bool low = a.pose == 1, crawl = a.pose == 2, cautious=a.creeping();
-    HumanPose pose(a,time,near,struggle*kicking,flinch);
+    HumanPose pose(a,time,near,struggle*kicking,flinch,rig);
+    const bool low = pose.low, crawl = pose.crawl, cautious = pose.cautious;
     pose.phone=phone;
     const Creep &creep=pose.creep;
     const Color coat = climber       ? Color{.34f, .318f, .734f}
@@ -1189,13 +1197,25 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                                  : mire        ? rubber
                                                : navy * .57f;
             DC_ZONE(Boot, side);
+#ifdef DC_BIND_OUTFITS
             g.boot(foot, side, climber, patrol);
+#else
+            g.boot(foot, side, climber, patrol, pose.bootPitch(side), pose.bootYaw(side));
+#endif
             g.gaiter(foot, knee, patrol ? steel * .66f : rubber * 1.38f, climber, side);
             DC_ZONE(Thigh, side);
             g.trousers(knee, socket, fabric, side, (scav && !mire) || marsh);
             g.kneecap(knee, foot, socket, electrician ? canvas : steel, !scav && !marsh, side);
         } else {
+#ifdef DC_BIND_OUTFITS
             const V3 boot = crawl ? Z * -1 : Z, sole = Y;
+#else
+            const float bp = crawl ? 0.f : pose.bootPitch(side);
+            const float by = crawl ? 0.f : pose.bootYaw(side);
+            const V3 flatFwd = crawl ? Z * -1 : V3{std::sin(by), 0.f, std::cos(by)};
+            const V3 sole = std::abs(bp) > 1e-4f ? unit(Y * std::cos(bp) + flatFwd * std::sin(bp)) : Y;
+            const V3 boot = std::abs(bp) > 1e-4f ? unit(flatFwd * std::cos(bp) - Y * std::sin(bp)) : flatFwd;
+#endif
             DC_ZONE(Boot, side);
 #ifdef DC_BIND_OUTFITS
             // The clip pivots 92 mm behind the ankle and 204 mm in front.
@@ -1510,14 +1530,16 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     if (low && !pose.ready && !pose.struggle && !scav && !marsh && phone < 0 &&
         pose.grip == Grip::Long && !a.swing.frame)
         pose.hand.y += .125f;
-    if(a.laser && !a.faction && detail && phone<0 && !struggle && !a.swing.frame && pose.grip!=Grip::Fists) {
+    const auto weaponStart=data.size();
+    if(a.laser && !a.faction && phone<0 && !struggle && pose.grip!=Grip::Fists) {
         const auto cue=weapon?*weapon:WeaponCue{};
-        fieldDevice(pose,cue.forGrip(pose.grip==Grip::Short),true);
+        fieldDevice(pose,cue.forGrip(pose.grip==Grip::Short),true,detail);
     } else if(weapon && detail && phone<0 && !struggle && !a.swing.frame && isFrame(weapon->frame)) {
         const Grip required=isSidearm(weapon->frame)?Grip::Short:Grip::Long;
         if(a.faction)pose.grip=required;
         if(pose.grip==required)fieldDevice(pose,*weapon);
     }
+    const auto weaponEnd=data.size();
     const V3 aim=pose.aim, hand=pose.hand;
 #else
     (void)weapon;
@@ -1654,7 +1676,9 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                                    : coat * .72f,
                detail, 2);
     const size_t headBegin=data.size();
-    const float cs=std::cos(creep.scan), sn=std::sin(creep.scan);
+    const float headYaw=(cautious ? creep.scan : 0.f) + pose.headYawDelta;
+    const bool swivelHead=std::abs(headYaw)>1e-4f;
+    const float cs=std::cos(headYaw), sn=std::sin(headYaw);
     auto swivel=[&](V3 v) {return V3{cs*v.x+sn*v.z,v.y,cs*v.z-sn*v.x};};
     auto turnHead=[&](V3 v) {return head+swivel(sub(v,head));};
     DC_ZONE(Head, 0);
@@ -1743,7 +1767,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         }
         hoseBegin=data.size();
         V3 outlet = warden ? head + X * .138f : valve + sight * .028f;
-        if (cautious) outlet=turnHead(outlet);
+        if (swivelHead) outlet=turnHead(outlet);
         const V3 plug = warden ? neck + X * .213f + front * .103f : radio + front * .022f;
         const V3 loop = warden ? head + X * .415f + sight * .132f : neck + X * -.094f + Z * .386f;
         V3 point = outlet;
@@ -1767,10 +1791,23 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         g.block(lamp, X * .036f, crown * .036f, sight * .044f, tar);
         g.patch(lamp + sight * .046f, X * .027f, crown * .026f, white, 1);
     }
-    const Vec rightAxis = right(a.yaw), forward = dc::front(a.yaw);
+    const float bodyYaw = (pose.hasRig && rig) ? rig->torsoYaw : a.yaw;
+    const Vec rightAxis = right(bodyYaw), forward = dc::front(bodyYaw);
     const V3 origin{a.pos.x, a.jump, a.pos.z};
     const float flip=struggle*(1.29f+.078f*std::sin(time*13));
     const float ca=std::cos(flip),sa=std::sin(flip);
+    const bool tiltProne = pose.hasRig && pose.proneFrac>.02f &&
+                           (std::abs(pose.slopePitch)>1e-4f || std::abs(pose.slopeRoll)>1e-4f);
+    const float spx=std::sin(pose.slopePitch*pose.proneFrac), cpx=std::cos(pose.slopePitch*pose.proneFrac);
+    const float srz=std::sin(pose.slopeRoll*pose.proneFrac), crz=std::cos(pose.slopeRoll*pose.proneFrac);
+    auto tiltSlope = [&](V3 v, bool point) {
+        if (!tiltProne) return v;
+        const V3 pivot{0,.14f,-.28f};
+        V3 r = point ? sub(v, pivot) : v;
+        V3 p{r.x, cpx*r.y+spx*r.z, -spx*r.y+cpx*r.z};
+        V3 q{crz*p.x-srz*p.y, srz*p.x+crz*p.y, p.z};
+        return point ? q+pivot : q;
+    };
     auto rotate = [&](V3 v) {
         if (struggle>0) v=V3{v.x,ca*v.y-sa*v.z,sa*v.y+ca*v.z};
         return V3{v.x * rightAxis.x + v.z * forward.x, v.y, v.x * rightAxis.z + v.z * forward.z};
@@ -1778,13 +1815,26 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     for (auto i = start; i < data.size(); ++i) {
         auto &v = data[i];
         v.paint = v.p;
-        if (cautious && i>=headBegin && (i<hoseBegin || i>=hoseEnd)) {
+        if (swivelHead && i>=headBegin && (i<hoseBegin || i>=hoseEnd)) {
             // Rotate the entire mask as a rigid object. The hose was
             // rebuilt between its moving socket and fixed chest joint.
             v.p=turnHead(v.p);
             v.n=swivel(v.n);
         }
-        v.p.x += a.lean * pose.bend(v.p);
+        // The body bends around the pelvis along a circular spine arc (or rolls onto an
+        // elbow when prone). The held weapon rotates rigidly with the upper chest.
+#ifndef DC_BIND_OUTFITS
+        const auto &anchor=i>=weaponStart && i<weaponEnd ? hand : v.p;
+#else
+        const auto &anchor=v.p;
+#endif
+        const float activeLean = pose.bodyLean;
+        if (std::abs(activeLean) > 1e-4f) {
+            v.p = pose.leanPoint(v.p, anchor, activeLean);
+            v.n = pose.leanNormal(v.n, anchor, activeLean);
+        }
+        v.p = tiltSlope(v.p, true);
+        v.n = tiltSlope(v.n, false);
         v.p = struggle>0 ? origin+rotate(v.p-hip)+V3{0,.91f+.163f*struggle,0}
               - V3{forward.x,0,forward.z}*(.32f*struggle) : origin + rotate(v.p);
         v.n = rotate(v.n);

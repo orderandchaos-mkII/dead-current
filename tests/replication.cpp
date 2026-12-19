@@ -97,13 +97,14 @@ void itemDelay(int district) {
     CHECK(remote.receive(initial,replica,0) && remote.ready());
     matches(g,replica,0);
     CHECK(!remote.receive(initial,replica,0));
+    const int priorShard=replica.loot[1].bag[LumenShard];
     CHECK(g.command(0,{A::Move,LumenShard,1,{P::Cell,9},{P::Store,205},0,5}));
     CHECK(host.refresh(g,0));
     auto changed=host.contents;
     Packet changedMotion=host.motion(g,0);
     // Reliable contents arrived first. Never splice them onto an old frame.
     CHECK(remote.receive(changed,replica,0));
-    CHECK(!replica.loot[1].bag[LumenShard]);
+    CHECK(replica.loot[1].bag[LumenShard]==priorShard);
     CHECK(remote.observe(changedMotion,sample,replica,0) && remote.ready());
     matches(g,replica,0);
     CHECK(!remote.receive(initial,replica,0));

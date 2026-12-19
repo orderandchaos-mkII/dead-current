@@ -56,6 +56,7 @@ GLuint shaders(string vert, string frag) {
 void Renderer::bind(GLuint id) {
     glBindBuffer(GL_ARRAY_BUFFER, id);
     glUniform1f(u.coordScale, id == mesh ? 1.f / mapSize::units : 1.f);
+    glUniform3f(u.coordOrigin, 0.f, 0.f, 0.f);
     for (int i = 0; i < 4; i++)
         glEnableVertexAttribArray(i);
     if (id == mesh) {
@@ -104,7 +105,7 @@ void Renderer::init(const string &dir) {
     auto uniform = [&](const char *key) {  return glGetUniformLocation(program,  key); };
     u = {uniform("eye"),   uniform("rot"),    uniform("cant"), uniform("res"),       uniform("lens"),
          uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
-         uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("night"),
+         uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("coordOrigin"), uniform("night"),
          uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
          uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom")};
     blackoutField = uniform("blackoutField");
@@ -399,7 +400,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         if(v.descent<101) {
             bind(stream);
             glUniform1i(u.mode,2);
-            glUniform2f(u.lens,1.28f*height/width,1.28f);
+            glUniform2f(u.lens,View::deviceFocal*height/width,View::deviceFocal);
             glUniform1f(u.time,v.time);
             tide::swallowed(*this,v.gripAtDeath+v.descent,v.descent);
             flush();
@@ -497,6 +498,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         v.pitch+=amp*(.053f*std::cos(.912f*beat)-.014f*std::sin(1.86f*beat));
         v.yaw+=amp*.018f*std::sin(1.27f*beat);
         cant+=amp*.026f*std::sin(.818f*beat);
+    }
+    if (!v.menu && !held && !down) {
+        cant += v.gait.roll(v.ads);
+        v.pitch = clamp(v.pitch + v.gait.pitch(v.ads), -1.48f, 1.48f);
     }
     float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + lurch + (held?0.f:v.gait.eye(v.ads));
     const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
@@ -730,8 +735,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             visible[count++] = {b.r > 100 ? 1000.f : d, &b};
     }
     std::sort(visible.begin(), visible.begin() + count);
+    if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
     for (int i = 0; i < count; i++) {
         auto b = visible[i].second;
+        if constexpr (mapSize::full) glUniform3f(u.coordOrigin, b->x, 0.f, b->z);
         draw(int(b->start), int(b->count));
     }
     bind(stream);
@@ -832,19 +839,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else if (g.choir.holds(j)) {
                 const int age=g.choir.age(g.time);
                 float tilt=.28f*Haunting::curve(age/18.f);
-                human(a,g.time*tick,q,tilt);
+                human(a,g.time*tick,q,tilt,{},1,-1,nullptr,&rigs[j]);
             } else if (g.haunt.holds(j)) {
                 float tilt=Haunting::curve(heldAge/float(Haunting::draw));
-                human(a,g.time*tick,q,tilt);
+                human(a,g.time*tick,q,tilt,{},1,-1,nullptr,&rigs[j]);
             } else if(const auto *phone=g.switchboard.carried(j,g.time)) {
-                human(a,g.time*tick,q,0,{},1,Haunting::curve(phone->raised(g.time)));
+                human(a,g.time*tick,q,0,{},1,Haunting::curve(phone->raised(g.time)),nullptr,&rigs[j]);
             } else if(a.faction!=2 && flinches[j].elapsed<.31f) {
                 const auto &f=flinches[j];
                 const float response=std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f;
-                human(a,g.time*tick,q,0,f.kick*response,1,-1,&handling[j]);
+                human(a,g.time*tick,q,0,f.kick*response,1,-1,&handling[j],&rigs[j]);
             } else if(handling[j].frame!=None && a.faction!=2) {
-                human(a,g.time*tick,q,0,{},1,-1,&handling[j]);
-            } else actor(a,g.time*tick,q,&g.bits);
+                human(a,g.time*tick,q,0,{},1,-1,&handling[j],&rigs[j]);
+            } else actor(a,g.time*tick,q,&g.bits,&rigs[j]);
             if (a.faction==2 && !a.named() && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
             vapour.record(j,start);
@@ -866,7 +873,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     if(!v.menu)vapour.glow();
-    if(!v.menu)drawLasers(g,id,v,{q.x,eye,q.z},focal);
+    if(!v.menu)drawLasers(g,id,v,{q.x,eye,q.z},focal,cant);
     auto haze = [&](float x, float y, float z, float radius, Color c) {
         auto point = [&](float a, float b) {
             data.push_back({{x + cy * a * radius, y + b * radius, z + sy * a * radius}, c, {a, b, 0}, 7});
@@ -1017,7 +1024,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (!v.menu) {
         glClear(GL_DEPTH_BUFFER_BIT);
         glUniform1i(u.mode, 2);
-        glUniform2f(u.lens, 1.28f * height / width, 1.28f);
+        glUniform2f(u.lens, View::deviceFocal * height / width, View::deviceFocal);
         if (held) {
             if (tideHeld && heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge),v.descent);
         } else if(const auto *phone=g.switchboard.carried(id,g.time)) {

@@ -39,17 +39,20 @@ inline void occupiedSurvey(App &app,const string &folder){
         };
         auto zone=[&](const Game &g,int id){
             const auto &a=g.a[id];
-            if(id>=firstScav)return 10+nearest(a.pos,m.rivals);
-            if(id>=firstVisitor)return 14+nearest(a.pos,m.visits);
+            const int nestsEnd=4+int(m.nests.size());
+            const int rivalsEnd=nestsEnd+int(m.rivals.size());
+            const int visitsEnd=rivalsEnd+int(m.visits.size());
+            if(id>=firstScav)return nestsEnd+nearest(a.pos,m.rivals);
+            if(id>=firstVisitor)return rivalsEnd+nearest(a.pos,m.visits);
             if(a.faction==1){
                 const int post=g.bots[id].post;
-                // Preserve the 22 published IDs. Street beats follow the haunts.
-                return post<4?post:post+18;
+                return post<4?post:visitsEnd+(post-4);
             }
             return 4+nearest(a.pos,m.nests);
         };
-        array<vector<Angle>,18+watchPosts> sites;
-        auto patrol=[](int k){return k<4 || k>=22;};
+        const int visitsEnd=4+int(m.nests.size()+m.rivals.size()+m.visits.size());
+        vector<vector<Angle>> sites(visitsEnd+int(m.watches.size()));
+        auto patrol=[&](int k){return k<4 || k>=visitsEnd;};
         for(int run=0;run<96;++run){
             const auto game=begin(district,run);
             auto &g=*game;

@@ -4,34 +4,55 @@ namespace {
 float humanScale(Item frame) {return isSidearm(frame)?.705f:.803f;}
 WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,float age,bool laser) {
     const auto &mount=mounts[frameIndex(k.frame)];
-    // Bring the grip back from the extended stance to reach the magazine.
-    const float brace=laser ? 1.f : 1-DevicePose::ease(.241f,.565f,age);
-    if(!person.crawl) {
-        person.hand=blend(person.hand,person.neck+V3{.133f,-.083f,.291f},brace);
-        person.aim=V3::unit(blend(person.aim,{-.109f,std::sin(person.pitch),1},brace));
-    }
-    if(laser)person.aim={0,std::sin(person.pitch),std::cos(person.pitch)};
     const V3 chest=person.neck+V3{.158f,person.crawl?-.036f:-.181f,.257f};
-    person.hand=blend(person.hand,chest,act.lift)-person.aim*(act.setback*.00068f);
-    person.aim=V3::unit(blend(person.aim,{-.64f,.147f,.707f},act.lift)+V3{0,act.rise,0});
-    auto x=V3::unit(V3::cross({0,1,0},person.aim));
-    auto up=V3::cross(person.aim,x);
-    const float turn=act.twist-act.lift*(k.frame==Breaker?1.36f:.37f);
-    const float c=std::cos(turn),s=std::sin(turn);
-    WeaponJoint frame{x*c+up*s,up*c-x*s,person.aim};
+    const V3 ready=person.neck+V3{.133f,-.083f,.291f};
+    WeaponJoint frame;
+    if(laser) {
+        const auto &hit=person.melee;
+        const float swing=clamp(hit.prepare+hit.drive+hit.follow,0.f,1.f);
+        if(!person.crawl)person.hand=blend(ready,person.hand,swing);
+        const auto tilt=handlingAngles(k,act,hit);
+        const auto grip=WeaponJoint::pose({},tilt.roll,tilt.pitch,tilt.yaw);
+        const auto look=WeaponJoint::pose({},0,-person.pitch);
+        frame={look.turn(grip.x),look.turn(grip.y),look.turn(grip.z)};
+        person.aim=frame.z;
+        person.hand=blend(person.hand,chest,act.lift)-person.aim*(act.setback*.00068f);
+    } else {
+        if(!person.crawl) {
+            const float brace=1-DevicePose::ease(.241f,.565f,age);
+            person.hand=blend(person.hand,ready,brace);
+            person.aim=V3::unit(blend(person.aim,{-.109f,std::sin(person.pitch),1},brace));
+        }
+        person.hand=blend(person.hand,chest,act.lift)-person.aim*(act.setback*.00068f);
+        person.aim=V3::unit(blend(person.aim,{-.64f,.147f,.707f},act.lift)+V3{0,act.rise,0});
+        auto x=V3::unit(V3::cross({0,1,0},person.aim));
+        auto up=V3::cross(person.aim,x);
+        const float turn=act.twist-act.lift*(k.frame==Breaker?1.36f:.37f);
+        const float c=std::cos(turn),s=std::sin(turn);
+        frame={x*c+up*s,up*c-x*s,person.aim};
+    }
     const float scale=humanScale(k.frame);
     frame.origin=person.hand-frame.turn({0,-.097f*scale,(.024f+mount.trigger*.001f)*scale});
     return frame;
 }
-} // namespace
 
-void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser) {
+struct FieldPose {
+    Kit kit;
+    DevicePose action;
+    WeaponJoint joint;
+};
+FieldPose fieldPose(HumanPose &person,const WeaponCue &cue,bool laser) {
     Kit k{cue.frame};
     if(laser)k.parts[4]=Laser;
     k.charge=std::max(0,k.capacity()-std::max(1,cue.rounds));
     DevicePose act(k,cue.age,cue.remain,cue.span,cue.rounds);
+    return {k,act,shoulderFrame(person,k,act,cue.age,laser)};
+}
+} // namespace
+
+void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,bool detail) {
+    auto [k,act,frame]=fieldPose(person,cue,laser);
     const auto &mount=mounts[frameIndex(k.frame)];
-    const auto frame=shoulderFrame(person,k,act,cue.age,laser);
     const float scale=humanScale(k.frame);
     if(act.draw>0) {
         // In third person the belt remains in view, just above the hip.
@@ -43,7 +64,20 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser) {
     person.guide=frame.at(left.palm*(scale*.001f));
     const auto start=data.size();
     Assembly weapon{{{*this},k},act};
-    weapon.assemble(k.charge,false,false,k.ammo());
+    if(detail)weapon.assemble(k.charge,false,false,k.ammo());
+    else {
+        // At distance keep the barrel hinge and lens, without paying for
+        // a full assembly or leaving the beam beside a generic weapon.
+        const bool pistol=isSidearm(k.frame);
+        weapon.band(0,0,pistol?-49:-240,pistol?140:221,58,53,lead,6,3);
+        weapon.move(act.hinge,[&]{
+            weapon.band(0,0,pistol?135:211,mount.muzzle,42,28,oil,6,2);
+            const auto [x,y,z]=laserMount(weapon.kit.frame);
+            weapon.band(x,y,z,z+laserGlass-3,21,21,brass,4,3);
+            weapon.band(x,y,z+laserGlass-3,z+laserGlass,12,12,pink,4,2,1);
+        });
+        for(size_t i=start;i<data.size();++i)data[i].p=data[i].p*.001f;
+    }
     for(size_t i=start;i<data.size();++i) {
         auto &v=data[i];
         v.p=frame.at(v.p*scale);

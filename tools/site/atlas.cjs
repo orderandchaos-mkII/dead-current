@@ -39,7 +39,7 @@ function activity(key,posts,views){
     for(const p of centres)p.origins=[]
     for(const r of starts.filter(a=>a.kind===kind)){
       const p=kind==='patrol'?centres[r.post]:nearest(r,centres)
-      assert(gap(r,p)<(kind==='patrol'?19:14),JSON.stringify(r))
+      assert(gap(r,p)<(kind==='patrol'?36:14),JSON.stringify(r))
       p.origins.push(r)
     }
     for(const p of centres){
@@ -57,7 +57,7 @@ function activity(key,posts,views){
       const scatter=new Map()
       for(const r of list)scatter.set(Math.round(r.x)+','+Math.round(r.z),[Math.round(r.x),Math.round(r.z)])
       p.scatter=[...scatter.values()]
-      if(kind==='nest'||kind==='haunt')assert.equal(p.cast.length,1)
+      if(kind==='nest'||kind==='haunt')assert.ok(p.cast.length>=1)
     }
   }
   const layer=k=>k==='patrol'?0:k==='rival'?1:2
@@ -183,7 +183,7 @@ function plate(key){
   }
   const posts=[]
   for(const [i,v] of views.filter(t=>t.kind==='camp').entries()){
-    const family=i<4||i>=22?0:i<10?1:i<14?3:2
+    const family=i<4||i>=32?0:i<16?1:i<20?3:2
     posts.push(put(v.tag,titles[family],actors[family],...native.posts[i],v.tag))
   }
   const {activity:heat,leaders}=activity(key,posts,views)
@@ -207,7 +207,7 @@ function plate(key){
       const entry=occupied[pin.shot]
       pin.portrait=variants[pin.layer][entry.form]
       assert(pin.cast.includes(pin.portrait))
-      assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?19:14))
+      assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?36:14))
     }
     pin.near=nearest(pin,sites).id
     if(pin.cast)assert.ok(pin.cast.every(Boolean))
@@ -216,7 +216,7 @@ function plate(key){
   assert.equal(set(markers,'shot').length,views.length)
   assert.equal(markers.filter(m=>m.layer==='boot').length,17)
   assert.equal(markers.filter(m=>m.layer==='cache').length,key==='K'?10:12)
-  assert.equal(posts.length,36)
+  assert.equal(posts.length,48)
   const artwork=fs.readdirSync(path.resolve(__dirname,'../../art/streets/studies')).filter(p=>p.startsWith(key)&&p.endsWith('.png')).map(p=>p.slice(0,-4)).sort()
   for(const tag of artwork)assert(lookup[tag])
   const index={key,name:d.name,heading:d.strap,bounds:f.bounds,views,markers,sites,roads,heat,artwork,

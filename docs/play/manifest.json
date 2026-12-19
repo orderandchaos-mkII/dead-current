@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 8893849,
-    "sha256": "e1c730f47e6df7226645e337d6b3423055cbd5c61735e3eb3f2195c357055c7c"
+    "bytes": 8922958,
+    "sha256": "23543dfeb76affee989dd3d28f13c77fe556a36630985429b45023bf3fb01287"
   },
   {
     "path": "data/type.bin.gz",
@@ -31,8 +31,8 @@
   },
   {
     "path": "data/scene.vert",
-    "bytes": 1701,
-    "sha256": "2068869288560711f539232956c81b1b3906eea7aa576a7ed91fe036a7398c68"
+    "bytes": 1741,
+    "sha256": "bfb43723efe79d41287de940169792b5a400ab896ed4068f2b70ddd7ce175ef5"
   },
   {
     "path": "data/scene.frag",
@@ -51,13 +51,13 @@
   },
   {
     "path": "data/kestrel.bin.gz",
-    "bytes": 56800764,
-    "sha256": "6ed6176d8bf3f9d058e5921318a7d34ec52234228ed9b28b1b059b93e1a0f4cc"
+    "bytes": 60108298,
+    "sha256": "755e249b126e0854c5574be3d31737494794ff2064dee6fd55c1a53f450a22c9"
   },
   {
     "path": "data/silt.bin.gz",
-    "bytes": 53214627,
-    "sha256": "a2c814f4dbe67ef6be29ad05f5c457c10ebe320443c5f74b7b67691942bcc397"
+    "bytes": 57180979,
+    "sha256": "958a11faf5621dc38c85f90b6b279f914cf9ab0ad8888a3277ba1c74dc2c76b2"
   },
   {
     "path": "data/brush.bin.gz",
@@ -66,8 +66,8 @@
   },
   {
     "path": "data/finds.bin.gz",
-    "bytes": 1299614,
-    "sha256": "ff6efcecf57a24680c4256b24252d8e224d24ba1c9320ff427da65eab70439fb"
+    "bytes": 1303346,
+    "sha256": "c2bc0504f120fc7039af834363c56b30551e13c0668a8cfb0d8a8a2e87a6295b"
   },
   {
     "path": "data/horrors.bin.gz",
@@ -81,8 +81,8 @@
   },
   {
     "path": "data/motions.bin.gz",
-    "bytes": 438889,
-    "sha256": "f944fd49a8dd36e637e86f60fa5e9142288113633efede2691a4706826c45b48"
+    "bytes": 478223,
+    "sha256": "adcfa26d95cb99dd48e18c3c3297657a9916f6b9b64653249cdfd064422044f5"
   },
   {
     "path": "data/prints.bin.gz",

@@ -362,6 +362,47 @@ void brass() {
     e.kind=Sound::Handling;
     check(shellContact(e,bits,100).frame==None,"casing from handling cue");
 }
+// Compare the beam strip to the actual diameter and normal of the pink
+// glass in the drawn triangles. This catches errors in either transform,
+// including a barrel that moves separately from the stock.
+void checkRail(Renderer &r,Game &g,const View &v,float distance,float focal,float cant) {
+    const auto &a=g.a[0];
+    const auto at=a.view();
+    const bool observer=distance>0;
+    const auto eye=V3{at.x+distance,a.eye(g.bits),at.z};
+    r.data.clear();
+    r.drawLasers(g,observer?1:0,v,eye,focal,cant);
+    check(r.data.size()>=12,"missing shaft in motion");
+    auto centreAt=[&](int i,int j) {
+        V3 p=(r.data[i].p+r.data[j].p)*.5f;
+        if(observer)return p-V3{0,elevation(a.pos,g.bits),0};
+        p=p-eye;
+        const float f=p.x*std::sin(v.yaw)-p.z*std::cos(v.yaw);
+        const float x=p.x*std::cos(v.yaw)+p.z*std::sin(v.yaw);
+        const float y=p.y*std::cos(v.pitch)-f*std::sin(v.pitch);
+        const float c=std::cos(cant),s=std::sin(cant),k=focal/View::deviceFocal;
+        return V3{(x*c-y*s)*k,(x*s+y*c)*k,f*std::cos(v.pitch)+p.y*std::sin(v.pitch)};
+    };
+    const auto lens=centreAt(0,5);
+    const auto forward=V3::unit(centreAt(1,2)-lens);
+    if(!observer && !a.swing.frame && !v.ads && !v.gait.move && !g.p[0].reload) {
+        const auto zero=lens+forward*((14-lens.z)/forward.z);
+        check(zero.x*zero.x+zero.y*zero.y<.000004f,"hip fire laser lost its zero");
+    }
+    r.data.clear();
+    if(observer)r.human(a,g.time*tick,{eye.x,eye.z},0,{},1,-1,&r.handling[0]);
+    else r.device(g.p[0],v,a.swing);
+    for(size_t i=0;i<r.data.size();i+=3) {
+        const auto &t=r.data[i];
+        if(t.material!=1 || lengthSq(t.c-pink)>1.e-8f)continue;
+        for(int j=0;j<3;++j) {
+            const V3 mid=(r.data[i+j].p+r.data[i+(j+1)%3].p)*.5f;
+            if(lengthSq(mid-lens)<1.e-7f && lengthSq(t.n-forward)<1.e-6f)return;
+        }
+    }
+    check(false,observer?"remote beam missed lens or axis":"local beam missed lens or axis");
+}
+
 void lasers(Renderer &r,Game &g) {
     // The aisle at Venn has a long sightline, a repair counter and back wall.
     g.bits={0,0};
@@ -426,17 +467,63 @@ void lasers(Renderer &r,Game &g) {
     check(!draw(1),"beam leaked from local gear");
     a.laser=true;
     check(draw(1),"missing remote beam");
-    p.reload=.15f;
-    check(!draw(0),"laser during reload");
-    p.reload=0;
     p.holstered=1;
     check(!draw(0),"laser during holster");
     p.holstered=0;
-    a.swing.frame=1;
-    check(!draw(0) && !draw(1),"laser during strike");
-    a.swing.frame=0;
+    a.swing.grip=Grip::Fists;
+    check(!draw(1),"beam on empty hands");
+    a.swing.grip=Grip::Long;
     setPanel(293.375f);
     check(!draw(0) && !draw(1),"emitter crossed thin cover");
+    r.cover.clear();
+    r.coverData.clear();
+    v.yaw=a.yaw=.28f;
+    v.pitch=a.pitch=.105f;
+    a.lean=.13f;
+    for(Item frame:frames) {
+        subject=frame;
+        p={};
+        auto &k=equip(p,frame);
+        k.parts[4]=Laser;
+        a.pose=0;
+        a.swing={p.grip()};
+        auto sample=[&](float focal=1.47f) {
+            r.handling[0]={frame,p.shotAge,p.reload,p.reloadSpan,p.reloadCount};
+            for(float d:{0.f,2.f,29.f})checkRail(r,g,v,d,focal,.12f);
+        };
+        sample();
+        v.gait.move=.86f;
+        v.gait.phase=1.1f;
+        v.gait.run=.74f;
+        sample();
+        v.gait={};
+        v.ads=1;
+        p.shotAge=.047f;
+        sample(3.61f);
+        p.shotAge=2;
+        v.ads=0;
+        k.charge=0;
+        p.reloadCount=k.capacity();
+        p.reloadSpan=k.reloadSeconds(p.reloadCount);
+        for(int i=0;i<=30;++i) {
+            p.reload=p.reloadSpan*(1-i/30.f);
+            sample();
+        }
+        p.reload=p.reloadSpan=p.reloadCount=0;
+        k.charge=k.capacity();
+        const auto &s=a.swing.rule();
+        // A miss follows through. A hit holds briefly and springs back.
+        for(bool contact:{false,true})for(int t=1;t<s.finish;++t) {
+            a.swing.frame=t;
+            a.swing.contact=contact && t>=s.strike?s.strike:0;
+            sample();
+        }
+        a.swing={p.grip()};
+        for(int stance:{1,2}) {
+            a.pose=stance;
+            sample();
+        }
+    }
     check(g.effects.empty() && g.events.empty() && target.hp==100,"aim altered raid");
 }
 } // namespace

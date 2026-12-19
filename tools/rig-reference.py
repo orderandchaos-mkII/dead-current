@@ -12,7 +12,8 @@ DEFAULT = Path(__file__).resolve().parents[1] / "art/models/rig/courier-rig.glb"
 ZERO, X, Y, Z = (0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.)
 IDENTITY = (0., 0., 0., 1.)
 SIDES = ((1, ".L"), (-1, ".R"))
-CLIPS = {"Idle": 96, "Walk": 30, "Crouch": 60, "Search": 84}
+CLIPS = {"Idle": 96, "Walk": 30, "Crouch": 60, "Search": 84,
+         "Run": 24, "Prone": 60, "Crawl": 36, "TurnL": 24, "TurnR": 24}
 RATE = 30
 HIP = (0., .900, -.068)
 SPAN = .186
@@ -108,12 +109,12 @@ def inverse_bind(p, q):
     return transform(rotate(r, scale(p, -1)), r)
 
 
-def bent_leg(hip, foot, side, spread=.13):
+def bent_leg(hip, foot, side, spread=.13, pole_hint=None):
     d = sub(foot, hip)
     height = LEG**2 - dot(d, d)*.25
     if height < 0:
         raise ValueError("Foot target exceeds leg length")
-    pole = plane((side*spread, 0., 1.), unit(d))
+    pole = plane(pole_hint if pole_hint is not None else (side*spread, 0., 1.), unit(d))
     return add(mix(hip, foot, .5), scale(pole, sqrt(height)))
 
 
@@ -204,27 +205,108 @@ def walk_foot(side, phase):
     return ankle, angle, axis(X, pitch - 4*lift/.102)
 
 
+def run_foot(side, phase):
+    # 54% support, 46% swing so one boot always maintains ground contact while
+    # delivering deep knee drive, heel strike and strong toe push-off.
+    u = max(0., (phase-.54)/.46)
+    lift = .158 * 16*u*u*(1-u)*(1-u)
+    stride = .24 - .96*phase + .96*smooth(u)
+    pitch = (-11*(1-smooth(phase/.11)) + 26*smooth((phase-.38)/.16)
+             - 37*smooth(u))
+    angle = axis(X, pitch)
+    pivot = (0., -ANKLE, .204 if pitch >= 0 else -.092)
+    contact = (side*SPAN*.70, ANKLE+lift, stride)
+    ankle = add(contact, sub(pivot, rotate(angle, pivot)))
+    return ankle, angle, axis(X, pitch - 6*lift/.158)
+
+
+def turn_foot(side, phase, turn_dir):
+    # Arma-style turn-in-place step: alternate planting one boot while lifting
+    # and pivoting the other foot cleanly in the turn direction.
+    u = max(0., (phase-.54)/.46)
+    lift = .074 * 16*u*u*(1-u)*(1-u)
+    yaw_deg = turn_dir * (10. * sin(2*pi*phase))
+    pitch = 10. * smooth((phase-.42)/.12) - 10. * smooth(u)
+    angle = compose(axis(Y, yaw_deg), axis(X, pitch))
+    pivot = (0., -ANKLE, .204 if pitch >= 0 else -.092)
+    z_step = side * turn_dir * .055 * sin(2*pi*phase)
+    x_step = side * (SPAN*.76 + .022 * lift / .074)
+    contact = (x_step, ANKLE+lift, z_step)
+    ankle = add(contact, sub(pivot, rotate(angle, pivot)))
+    return ankle, angle, compose(axis(Y, yaw_deg), axis(X, pitch - 3*lift/.074))
+
+
+def prone_foot(side, prone, crawl_phase=None):
+    # Toe-planted military prone boot: pivots around the sole tip so the toe
+    # remains cleanly grounded while legs extend backward and splay outward.
+    lift = 0.
+    z_crawl = 0.
+    x_splay = 0.
+    if crawl_phase is not None:
+        u = max(0., (crawl_phase-.56)/.44)
+        lift = .042 * 16*u*u*(1-u)*(1-u)
+        z_crawl = .14 * (.28 - crawl_phase + smooth(u))
+        x_splay = .045 * 16*u*u*(1-u)*(1-u)
+    pitch = 58. * prone
+    yaw_deg = -side * 16. * prone
+    angle = compose(axis(Y, yaw_deg), axis(X, pitch))
+    pivot = (0., -ANKLE, .204)
+    x = side * (SPAN*.74*(1.-prone) + (.175 + x_splay)*prone)
+    z = (-1.18 + z_crawl) * prone
+    contact = (x, ANKLE + lift, z)
+    ankle = add(contact, sub(pivot, rotate(angle, pivot)))
+    return ankle, angle, compose(axis(Y, yaw_deg), axis(X, pitch * .88))
+
+
 def pose(clip, t):
     """Bake world-space motion, then return joint-local channels for glTF."""
     phase = 2*pi*t
     idle = float(clip == "Idle")
     walk = float(clip == "Walk")
-    crouch = smooth(t/.36)*smooth((1-t)/.36) if clip == "Crouch" else 0.
+    run = float(clip == "Run")
+    turn_l = float(clip == "TurnL")
+    turn_r = float(clip == "TurnR")
+    turning = turn_l + turn_r
+    turn_dir = 1. if turn_l else (-1. if turn_r else 0.)
+    crawl = float(clip == "Crawl")
+    # Arma-style staged Stand -> Crouch -> Prone -> Crouch -> Stand curve.
+    if clip == "Prone":
+        prone_stage = smooth((t-.14)/.22) * smooth(((1.-t)-.14)/.22)
+        crouch_stage = smooth(t/.18) * smooth((1.-t)/.18) * (1. - prone_stage)
+    else:
+        prone_stage = crawl
+        crouch_stage = smooth(t/.36)*smooth((1-t)/.36) if clip == "Crouch" else 0.
+    crouch = crouch_stage
+    prone = prone_stage
     search = smooth(t/.28)*smooth((1-t)/.26) if clip == "Search" else 0.
     sweep = search*sin(phase*2)
     wind = idle*sin(phase)
-    sway = walk*sin(phase)
-    twist = walk*cos(phase)
+    sway = (walk + 1.35*run)*sin(phase)
+    twist = (walk + 1.65*run)*cos(phase)
+    crawl_sway = crawl*sin(phase)
+    crawl_surge = crawl*cos(phase)
+    turn_twist = turn_dir * (18. * sin(phase))
     p, delta = {"Root": ZERO}, {"Root": IDENTITY}
-    p["Hips"] = (.013*wind + .024*sway + .02*sweep,
-                 .900 + .004*wind - walk*(.018 + .012*cos(2*phase)) - .447*crouch - .209*search,
-                 -.068 - .227*crouch - .131*search)
-    delta["Hips"] = angles(24*crouch + 17*search, -5*twist, 1.8*sway + .7*wind)
-    delta["Spine"] = angles(1.2*wind + 4*walk + 36*crouch + 34*search, 2*twist+4*sweep)
-    delta["Chest"] = angles(1.7*wind + 5*walk + 42*crouch + 48*search,
-                            7*twist + 1.4*wind + 11*sweep, -2*sway)
-    delta["Neck"] = angles(18*crouch + 39*search + .7*wind, 5*sweep)
-    delta["Head"] = angles(-.7*wind + 8*crouch + 31*search, 4*wind + 15*sweep, -.7*wind)
+    hip_x = .013*wind + .024*sway + .02*sweep - .038*crawl_sway + .018*turning*sin(phase)
+    hip_y = (.900 + .004*wind - walk*(.018 + .012*cos(2*phase))
+             - run*(.048 + .026*cos(2*phase)) - .447*crouch - .209*search
+             - .636*prone + .014*crawl*abs(sin(phase)) - .032*turning)
+    hip_z = (-.068 - .227*crouch - .131*search - .046*run
+             - .562*prone + .028*crawl_surge)
+    p["Hips"] = (hip_x, hip_y, hip_z)
+    delta["Hips"] = angles(24*crouch + 17*search + 8*run + 72*prone,
+                           -5*twist + 8*crawl_sway + .35*turn_twist,
+                           1.8*sway + .7*wind - 5*crawl_sway)
+    delta["Spine"] = angles(1.2*wind + 4*walk + 15*run + 36*crouch + 34*search + 74*prone,
+                            2*twist + 4*sweep - 6*crawl_sway + .72*turn_twist,
+                            -1.5*run*sin(phase) + 4*crawl_sway)
+    delta["Chest"] = angles(1.7*wind + 5*walk + 18*run + 42*crouch + 48*search + 64*prone,
+                            7*twist + 1.4*wind + 11*sweep - 9*crawl_sway + 1.15*turn_twist,
+                            -2*sway + 5*crawl_sway)
+    delta["Neck"] = angles(18*crouch + 39*search + .7*wind + 8*run + 34*prone,
+                           5*sweep + 1.35*turn_twist)
+    delta["Head"] = angles(-.7*wind + 8*crouch + 31*search + 2*run + 8*prone,
+                           4*wind + 15*sweep + 1.55*turn_twist, -.7*wind)
 
     def place(name):
         parent = PARENT[name]
@@ -235,30 +317,47 @@ def pose(clip, t):
     for side, suffix in SIDES:
         thigh, shin, foot, toe = (k+suffix for k in ("Thigh", "Shin", "Foot", "Toe"))
         p[thigh] = place(thigh)
+        foot_phase = (t + (0 if side==1 else .5)) % 1
         if walk:
-            p[foot], delta[foot], delta[toe] = walk_foot(side, (t + (0 if side==1 else .5)) % 1)
+            p[foot], delta[foot], delta[toe] = walk_foot(side, foot_phase)
+        elif run:
+            p[foot], delta[foot], delta[toe] = run_foot(side, foot_phase)
+        elif turning:
+            p[foot], delta[foot], delta[toe] = turn_foot(side, foot_phase, turn_dir)
+        elif prone > .001:
+            p[foot], delta[foot], delta[toe] = prone_foot(side, prone, foot_phase if crawl else None)
         else:
             p[foot], delta[foot], delta[toe] = BIND[foot], IDENTITY, IDENTITY
-        p[shin] = bent_leg(p[thigh], p[foot], side, .13 + .33*crouch + .13*search)
+        if prone > .05:
+            # Blend knee pole smoothly from forward (+Z) when upright to outward (+X) when prone.
+            c_lift = .10*max(0., sin(2*pi*foot_phase)) if crawl else 0.
+            pole_hint = (side*(.13 + .33*crouch + .98*prone), (.12 + c_lift)*prone, 1. - .82*prone)
+            p[shin] = bent_leg(p[thigh], p[foot], side, pole_hint=pole_hint)
+        else:
+            p[shin] = bent_leg(p[thigh], p[foot], side, .13 + .33*crouch + .13*search + .05*turning)
         for k, child in ((thigh, shin), (shin, foot)):
             delta[k] = turn(sub(BIND[child], BIND[k]), sub(p[child], p[k]))
         p[toe] = place(toe)
 
         clav, upper, fore, hand, fingers, thumb = (k+suffix for k in
             ("Clavicle", "UpperArm", "Forearm", "Hand", "Fingers", "Thumb"))
-        delta[clav] = compose(delta["Chest"], angles(yaw=-side*6*search, roll=side*(wind+.8*sway)))
-        swing = -side*walk*cos(phase-.25)
+        crawl_arm = side*crawl*cos(phase)
+        delta[clav] = compose(delta["Chest"], angles(yaw=-side*6*search + 12*crawl_arm, roll=side*(wind+.8*sway)))
+        swing = -side*(walk + 2.15*run)*cos(phase-.25)
         reach = search*(1 + side*.36*sin(phase*3))
-        pitch = -5 + 19*swing + 1.8*wind + 27*crouch + 34*reach
-        flex = 16 + 18*swing + 2.2*wind + 64*crouch + 48*search - side*10*sweep
-        spread = 13 + 1.5*wind + 8*crouch + 6*search
+        prone_brace = 4.*prone*(1.-prone) if side == 1 else 0.
+        pitch = (-5 + 19*swing - 8*run + 1.8*wind + 27*crouch + 34*reach
+                 + 76*prone + 16*crawl_arm + 14*prone_brace)
+        flex = (16 + 18*swing + 34*run + 2.2*wind + 64*crouch + 48*search - side*10*sweep
+                + 96*prone + 12*crawl_arm - 10*prone_brace + 14*turning)
+        spread = 13 + 1.5*wind + 8*crouch + 6*search + 4*run + 42*prone - 26*crawl_arm
         # Arms swing opposite the leading leg. Search alternates two reaches.
         delta[upper] = compose(arm_frame(side, spread, pitch), inverse(arm_frame(side,35,0)))
         rest_fore = inverse(arm_frame(side,28,12))
-        delta[fore] = compose(arm_frame(side, 2-9*crouch-18*search, flex), rest_fore)
-        palm = arm_frame(side, -2-8*crouch-12*search, flex-10-15*search)
+        delta[fore] = compose(arm_frame(side, 2-9*crouch-18*search-18*prone, flex), rest_fore)
+        palm = arm_frame(side, -2-8*crouch-12*search-12*prone, flex-10-15*search-6*prone)
         delta[hand] = compose(palm, rest_fore)
-        curl = 14 + 5*walk + 7*crouch + search*(9+side*9*cos(phase*3))
+        curl = 14 + 5*walk + 16*run + 7*crouch + search*(9+side*9*cos(phase*3)) + 8*prone
         delta[fingers] = compose(compose(palm,axis(Z,-side*curl)),rest_fore)
         delta[thumb] = compose(compose(palm,axis(Z,-side*curl*.4)),rest_fore)
         for name in (clav, upper, fore, hand, fingers, thumb):
@@ -785,15 +884,16 @@ def check(data):
             wrist_reach.append([matrices[INDEX["Hand"+s]][14] for _,s in SIDES])
             contact_error = max(contact_error, abs(min(soles_y)))
             for side,(_,s) in enumerate(SIDES):
-                if clip!="Walk":
+                if clip in ("Idle", "Crouch", "Search"):
                     ankle = matrices[INDEX["Foot"+s]][12:15]
                     require(length(sub(ankle,BIND["Foot"+s]))<.001, f"{clip} foot moved")
-                else:
+                elif clip=="Walk":
                     phase = (step/(2*frames)+side*.5)%1.
                     if .12 <= phase <= .45:
                         z = matrices[INDEX["Foot"+s]][14]
                         require(abs(z-(.19-.8*phase))<.001, "Unexpected stance speed")
-        require(contact_error < .002, f"{clip} ground contact error {contact_error:.6f} m")
+        contact_limit = .012 if clip in ("Prone", "Crawl") else .002
+        require(contact_error < contact_limit, f"{clip} ground contact error {contact_error:.6f} m")
         if clip=="Walk":
             for foot in zip(*heights):
                 require(.08 < max(foot) < .14 and min(foot)>-.002, "Walk clearance")
@@ -801,8 +901,22 @@ def check(data):
             for leading, step in enumerate((0,frames)):
                 require(wrist_reach[step][leading] < -.1 and wrist_reach[step][1-leading] > .15,
                         "Arms must swing opposite the leading leg")
+        elif clip=="Run":
+            for foot in zip(*heights):
+                require(.13 < max(foot) < .21 and min(foot)>-.003, "Run clearance")
+            for leading, step in enumerate((0,frames)):
+                require(wrist_reach[step][leading] < -.05 and wrist_reach[step][1-leading] > .20,
+                        "Run arms must swing opposite the leading leg")
         elif clip=="Crouch":
             require(abs(min(eyes)-1.04)<.015, "Crouched gaze too high or low")
+        elif clip=="Prone":
+            require(min(eyes)<.62 and max(eyes)>1.58, "Prone transition range")
+        elif clip=="Crawl":
+            require(max(eyes)<.68 and min(eyes)>.25, "Crawl eye height")
+            require(all(max(w)-min(w)>.14 for w in zip(*wrist_reach)), "Crawl arms must alternate")
+        elif clip in ("TurnL", "TurnR"):
+            for foot in zip(*heights):
+                require(.05 < max(foot) < .12 and min(foot)>-.003, f"{clip} step clearance")
         elif clip=="Idle":
             require(.003 < max(eyes)-min(eyes) < .02 and abs(eyes[0]-1.62)<.001, "Idle pose")
         elif clip=="Search":

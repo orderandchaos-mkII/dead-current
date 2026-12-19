@@ -117,6 +117,160 @@ void Game::musterWatch() {
 }
 
 void Game::relieveWatch() {
+#ifdef DC_FULL_DISTRICTS
+    const bool waveDue=time>=relief.waveAt;
+    const bool checkDue=time>=relief.checkAt;
+    if (!waveDue && !checkDue) return;
+    // Sustain pressure across the full 20-minute raid (up to 18:30): up to 10
+    // reinforcement patrols and 24 militia total, strictly unseen and delayed
+    // after local casualties so clearing a post still buys time to loot.
+    if (relief.patrols>=10 || relief.sent>=24 || time>=limit-90*60) {
+        relief.checkAt=relief.waveAt=limit+1;
+        return;
+    }
+    const unsigned roll=decision(raidSeed,relief.patrols+relief.waves*7,77);
+    if (checkDue) relief.checkAt=time+(14+int(roll%7))*60;
+    if (waveDue) {
+        relief.waveAt=time+(145+int((roll>>5)%56))*60;
+        ++relief.waves;
+    }
+    array<WatchPost,watchPosts> posts{};
+    array<Vec,watchPosts> postStation{};
+    array<Vec,watchPosts> postHome{};
+    array<Vec,watchPosts> postPatrol{};
+    array<bool,watchPosts> postKnown{};
+    vector<int> fallenSlots;
+    int remaining=0;
+    for (int id=clients;id<firstVisitor;++id) {
+        const auto &b=bots[id];
+        if (a[id].faction!=1 || b.dutyAt || b.post<0 || b.post>=watchPosts) continue;
+        auto &post=posts[b.post];
+        if (!postKnown[b.post]) {
+            postStation[b.post]=b.station;
+            postHome[b.post]=b.home;
+            postPatrol[b.post]=b.patrol;
+            postKnown[b.post]=true;
+        }
+        if (a[id].hp>0) {
+            ++post.alive;
+            ++remaining;
+        } else {
+            if (post.fallen<2) post.slots[post.fallen++]=id;
+            fallenSlots.push_back(id);
+        }
+    }
+    if (fallenSlots.empty()) return;
+    if (!waveDue && remaining>20) return;
+    if (waveDue && remaining>=28) return;
+
+    // Pick a vacant or depleted post that has completed its 75-95 s quiet
+    // window since the last casualty so cleared areas are never refilled mid-loot.
+    const auto &d=world(bits);
+    const auto &layout=trial::layout(bits.district);
+    int best=-1;
+    float bestScore=-1e9f;
+    for (int i=0;i<watchPosts;++i) {
+        const auto &post=posts[i];
+        const int cap=i>=fixedPosts ? 1 : (i==conditions.surge ? 4 : 2);
+        if (post.alive>=cap) continue;
+        if (relief.lastLoss[i]) {
+            const int delay=75+int(decision(raidSeed,i,48)%21);
+            if (time-relief.lastLoss[i]<delay*60) continue;
+        }
+        float score=(post.alive==0 ? 40.f : 12.f);
+        if (i==conditions.surge || i<4) score+=14.f;
+        else if (i>=fixedPosts) score+=8.f;
+        if (!relief.served[i]) score+=10.f;
+        score+=float(decision(roll,i,relief.patrols)%19);
+        if (score>bestScore) {bestScore=score;best=i;}
+    }
+    if (best<0) return;
+
+    const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+    const int free=int(lootCeiling())-int(loot.size())-int(occupied);
+    const int postNeed=std::max(1,(best>=fixedPosts ? 1 : (best==conditions.surge ? 3 : 2))-posts[best].alive);
+    const int desired=std::min({free,int(fallenSlots.size()),24-relief.sent,
+                                std::max(postNeed,remaining<=18 ? 3 : 2),3});
+    if (desired<=0) return;
+
+    // Resolve target station & patrol beat even for a crossing that started quiet.
+    Vec station=postKnown[best] ? postStation[best] :
+                (best>=fixedPosts ? (layout.watches[best-4].a+layout.watches[best-4].b)*.5f :
+                 best>=4 ? layout.watches[best-4].a : Vec(d.rooms[best]));
+    Vec destHome=postKnown[best] ? postHome[best] :
+                 (best>=fixedPosts ? layout.watches[best-4].a : station);
+    Vec destPatrol=postKnown[best] ? postPatrol[best] :
+                   (best>=fixedPosts ? layout.watches[best-4].b :
+                    best>=4 ? layout.watches[best-4].b : destHome);
+    if (blocked(destHome,bits,.54f)) {
+        for (int k=0;k<24;++k) {
+            Vec alt=station+front(k*2.39996f)*(1.5f+(k%6)*1.2f);
+            if (!blocked(alt,bits,.54f)) {destHome=alt;break;}
+        }
+    }
+
+    // Prefer slots originally belonging to this post, then recycle any fallen slot.
+    vector<int> chosen;
+    for (int i=0;i<posts[best].fallen && int(chosen.size())<desired;++i)
+        chosen.push_back(posts[best].slots[i]);
+    for (int id:fallenSlots) {
+        if (int(chosen.size())>=desired) break;
+        if (std::find(chosen.begin(),chosen.end(),id)==chosen.end())
+            chosen.push_back(id);
+    }
+
+    // Enter from an unseen nearby street doorway or map edge (never <40 m or
+    // visible to any living player).
+    vector<std::pair<float,Vec>> options;
+    for (int i=0;i<int(layout.thresholds.size());++i) {
+        const auto &door=layout.thresholds[i];
+        if (door.gate>=0) continue;
+        const Vec at=door.at+door.out*1.15f;
+        const float gap=dist(at,station);
+        if (gap<38 || gap>140) continue;
+        options.emplace_back(gap+float(decision(roll,i,best+19)%40),at);
+    }
+    for (int i=0;i<int(d.spawns.size());++i) {
+        const Vec edge=d.spawns[i];
+        if (dist(edge,station)<30) continue;
+        options.emplace_back(130+dist(edge,station)+float(decision(roll,i,best)%24),edge);
+    }
+    std::stable_sort(options.begin(),options.end(),[](auto &x,auto &y){return x.first<y.first;});
+
+    array<Arrival,3> group{};
+    int size=0, tried=0;
+    for (const auto &opt:options) {
+        const Vec entry=opt.second;
+        if (nestDistance(entry)<18 || !unseenEntry(entry)) continue;
+        bool overlap=false;
+        for (int k=0;k<size;++k) if (dist(group[k].entry,entry)<3.2f) overlap=true;
+        if (overlap) continue;
+        Arrival member;
+        member.slot=chosen[size];
+        member.entry=entry;
+        Vec target=bots[member.slot].post==best ? bots[member.slot].home : destHome;
+        if (dutyRoute(member.entry,target,member.route,true) && !member.route.empty()) {
+            // Reassign recycled slot cleanly to the target post if borrowed.
+            if (bots[member.slot].post!=best) {
+                bots[member.slot].post=best;
+                bots[member.slot].station=station;
+                bots[member.slot].home=destHome;
+                bots[member.slot].patrol=destPatrol;
+                bots[member.slot].sentry=false;
+            }
+            group[size++]=std::move(member);
+            if (size>=int(chosen.size())) break;
+        }
+        if (++tried>=12) break;
+    }
+    if (!size) return;
+    for (int i=0;i<size;++i) assign(*this,group[i],decision(roll,group[i].slot,best));
+    ++relief.patrols;
+    relief.sent+=size;
+    relief.served.set(best);
+    relief.lastLoss[best]=0;
+    relief.checkAt=time+(65+int((roll>>8)%26))*60;
+#else
     if (time<relief.checkAt) return;
     // Two possible relief patrols per raid, three people in
     // all. No late arrivals in the last minute and a half.
@@ -185,6 +339,118 @@ void Game::relieveWatch() {
         relief.checkAt=time+(103+int((roll>>8)%33))*60;
         return;
     }
+#endif
+}
+
+void Game::relieveHorrors() {
+#ifdef DC_FULL_DISTRICTS
+    if (time<relief.horrorAt) return;
+    if (time>=limit-90*60) {
+        relief.horrorAt=limit+1;
+        return;
+    }
+    const unsigned roll=decision(raidSeed,relief.horrorsSent+time/3600,91);
+    relief.horrorAt=time+(155+int(roll%61))*60;
+
+    const auto &layout=trial::layout(bits.district);
+    const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+    int free=int(lootCeiling())-int(loot.size())-int(occupied);
+    if (free<=0) return;
+
+    // 1. Replenish Hollows into vacant nests from unseen cover (never <45 m or
+    // in sight of any player) so the horror threat never dries up mid-to-late raid.
+    int livingHollows=0;
+    vector<int> deadHollows;
+    for (int id=clients;id<firstVisitor;++id) {
+        if (a[id].faction!=2) continue;
+        if (a[id].hp>0) ++livingHollows;
+        else deadHollows.push_back(id);
+    }
+    const int target=livingHollows<=6 ? 3 : 2;
+    const int desired=std::min({free,int(deadHollows.size()),12-relief.horrorsSent,target});
+    if (desired>0 && livingHollows<hollowCount) {
+        constexpr int bulk[]={240,210,255,250};
+        // Rank nests by vacancy first, then deterministic variation.
+        vector<std::pair<float,int>> nests;
+        for (int i=0;i<int(layout.nests.size());++i) {
+            const Vec pt=layout.nests[i];
+            float nearestBeast=999.f;
+            for (int j=clients;j<firstVisitor;++j)
+                if (a[j].hp>0 && a[j].faction==2)
+                    nearestBeast=std::min(nearestBeast,dist(pt,a[j].pos));
+            float score=(nearestBeast>24.f ? 50.f : 0.f)+float(decision(roll,i,relief.horrorsSent)%23);
+            nests.emplace_back(score,i);
+        }
+        std::stable_sort(nests.begin(),nests.end(),[](auto &x,auto &y){return x.first>y.first;});
+        int spawned=0;
+        for (const auto &entry:nests) {
+            if (spawned>=desired) break;
+            const Vec nest=layout.nests[entry.second];
+            bool playerNear=false;
+            for (int pId=0;pId<clients;++pId)
+                if (a[pId].hp>0 && dist(a[pId].pos,nest)<45.f) playerNear=true;
+            if (playerNear) continue;
+            const int id=deadHollows[spawned];
+            const float phase=float(decision(roll,id,entry.second)%360)*(pi/180.f);
+            for (int n=0;n<36;++n) {
+                Vec alt=nest+front(phase+n*2.39996f)*(1.5f+float(n%9)*.75f);
+                if (!unseenEntry(alt) || guarded(alt,18.f)) continue;
+                const int type=int(hollow(a[id]));
+                a[id]={};
+                a[id].pos=alt;
+                a[id].hp=bulk[type&3];
+                a[id].faction=2;
+                a[id].look=uint8_t((type&3)<<4);
+                a[id].yaw=phase;
+                bots[id]={};
+                bots[id].home=bots[id].goal=alt;
+                bots[id].cd=.25f;
+                chatter[id]={};
+                variations[id]={};
+                ++spawned;
+                ++relief.horrorsSent;
+                --free;
+                break;
+            }
+        }
+    }
+
+    // 2. Between 10:00 and 16:30, if a resident Throughborn Visitor was killed,
+    // allow one fresh unseen Visitor to stalk into a distant unoccupied haunt.
+    if (free>0 && !relief.visitorLate && time>=600*60 && time<=990*60) {
+        int deadSlot=-1;
+        unsigned aliveKinds=0;
+        for (int i=0;i<residents;++i) {
+            const int id=firstVisitor+i;
+            if (a[id].hp>0 && a[id].named()) aliveKinds|=1u<<int(a[id].visitor());
+            else if (deadSlot<0) deadSlot=id;
+        }
+        if (deadSlot>=0) {
+            static constexpr Visitor pool[]={
+                Visitor::Listener,Visitor::Hart,Visitor::Porter,Visitor::Bell,
+                Visitor::Moth,Visitor::Collector,Visitor::Negative,Visitor::Kiln
+            };
+            Visitor kind=Visitor::None;
+            for (int t=0;t<8;++t) {
+                Visitor cand=pool[(roll+unsigned(t))&7];
+                if (!(aliveKinds&(1u<<int(cand)))) {kind=cand;break;}
+            }
+            if (kind!=Visitor::None) {
+                for (size_t i=0;i<layout.visits.size();++i) {
+                    const Vec haunt=layout.visits[(roll+i)%layout.visits.size()];
+                    bool farEnough=true;
+                    for (int pId=0;pId<clients;++pId)
+                        if (a[pId].hp>0 && dist(a[pId].pos,haunt)<55.f) farEnough=false;
+                    if (!farEnough || !unseenEntry(haunt)) continue;
+                    if (placeVisitor(deadSlot,kind,haunt)) {
+                        relief.visitorLate=1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+#endif
 }
 
 bool Game::joinPost(int id) {

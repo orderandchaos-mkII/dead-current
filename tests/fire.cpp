@@ -311,7 +311,7 @@ int cadence(Item gun,bool modified) {
         const bool shot=count(g,Sound::Pulse)>0;
         if(shot)report(g,false);
         CHECK(g.p[0].triggerHeld==trigger);
-        CHECK(g.a[0].laser==(modified && k.charge>0));
+        CHECK(g.a[0].laser==modified);
         return shot;
     };
     CHECK(step(true) && k.charge==full-1);
@@ -374,7 +374,7 @@ void load(Game &g,bool change) {
             }
         }
         if(!b.reload)break;
-        CHECK(!g.a[0].laser && k.charge==before && k.ammo()==previous);
+        CHECK(g.a[0].laser==k.laser() && k.charge==before && k.ammo()==previous);
         g.events.clear();
         g.effects.clear();
         g.pulse(0);
@@ -428,7 +428,10 @@ void empty() {
     auto game=range();
     auto &g=*game;
     auto &k=equip(g,Breaker);
+    k.parts[4]=Laser;
     k.charge=0;
+    g.appearance(0);
+    CHECK(g.a[0].laser);
     g.a[0].pos=aisle;
     g.a[1].hp=0;
     g.pulse(0);

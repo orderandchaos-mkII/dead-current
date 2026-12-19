@@ -39,6 +39,8 @@ void test(Grip grip,float gap,bool connects) {
     auto &body=g.a[0];
     auto &p=g.p[0];
     auto &victim=g.a[1];
+    if(grip!=Grip::Fists)p.gear.arms[p.gear.active].parts[4]=Laser;
+    g.appearance(0);
     const auto rule=body.swing.rule();
     int charge=p.energy();
     auto pos=body.pos;
@@ -50,6 +52,7 @@ void test(Grip grip,float gap,bool connects) {
     g.input[0].fire=1;
     for(int i=1;i<rule.finish;++i) {
         CHECK(body.swing.frame==i);
+        CHECK(body.laser==(grip!=Grip::Fists));
         CHECK(body.swing.valid());
         if(i<rule.strike)CHECK(victim.hp==100 && !body.swing.contact);
         if(i==rule.strike+2) {
@@ -57,6 +60,7 @@ void test(Grip grip,float gap,bool connects) {
             CHECK(decodeSnapshot(encodeSnapshot(g,1),s));
             CHECK(s.a[0].swing.frame==i && s.a[0].swing.grip==grip);
             CHECK(s.a[0].swing.contact==body.swing.contact);
+            CHECK(s.a[0].laser==body.laser);
             if(connects) {
                 CHECK(body.swing.contact);
                 CHECK(std::abs(body.swing.pose().drive-1)<.001f);

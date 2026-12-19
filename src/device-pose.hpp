@@ -136,48 +136,57 @@ struct DevicePose {
 
 // Hands lag the planted foot. The shoulder crosses the centre line once
 // per stride, the arms compress twice, and the wrists catch up on each
-// push-off. The fingers on a grip never inherit elbow displacement.
+// push-off. Quake III 25% step/stance secondary lag and crawl elbow tuck.
+// The fingers on a grip never inherit elbow displacement.
 struct HandTravel {
-    float sway, swing, dip, push, move, run, side, land, turn, weight;
+    float sway, swing, dip, push, move, run, side, land, turn, crawl, step, stance, lean, leanLag, weight;
     HandTravel(const Gait &g,float free) {
         float s=std::sin(g.phase),c=std::cos(g.phase);
-        const float step=c*c-s*s,through=2*s*c;
+        const float step2=c*c-s*s,through=2*s*c;
         sway=.91f*c+.41f*s;
         swing=.91f*s-.41f*c;
-        dip=.75f*step+.66f*through;
-        push=.75f*through-.66f*step;
-        move=g.move*free;
+        dip=.75f*step2+.66f*through;
+        push=.75f*through-.66f*step2;
+        const float steady=1.f-.32f*g.crouch;
+        move=g.move*free*steady;
         run=g.run*move;
         side=g.side*move;
         land=g.impact*free;
         turn=g.turn*free;
-        weight=std::min(1.f,move+land+std::abs(turn));
+        crawl=g.crawl*g.move*free;
+        step=g.stepLag*free;
+        stance=g.stanceLag*free;
+        lean=g.lean*free;
+        leanLag=clamp(g.leanVel*.14f,-1.f,1.f)*free;
+        weight=std::min(1.f,move+land+std::abs(turn)+crawl+std::abs(lean));
     }
 
     V3 shoulder(bool shortArm) const {
         // Lift the wrists to carry the gun across the chest when running.
-        // The muzzle points down and across, clear of the centre of view.
-        return {(.033f*move+.025f*run)*sway-.009f*move*push-.031f*side-.047f*turn
-                     -(shortArm?.038f:.075f)*run,
-                .024f*move+.054f*run-(.021f*move+.015f*run)*dip+.008f*move*swing-.059f*land,
-                .017f*move-.044f*run+.021f*move*push+.022f*run*swing-.029f*land};
+        // Transfer 25% of step/stance deltas (Q3) + Arma/Tarkov lean shoulder shift & lag.
+        return {(.033f*move+.025f*run+.018f*crawl)*sway-.009f*move*push-.031f*side-.047f*turn
+                     -(shortArm?.038f:.075f)*run+.020f*lean-.016f*leanLag,
+                .024f*move+.054f*run-(.021f*move+.015f*run)*dip+.008f*move*swing-.059f*land
+                     +.25f*step+.14f*stance-.018f*crawl-.012f*std::abs(lean),
+                .017f*move-.044f*run+.021f*move*push+.022f*run*swing-.029f*land+.026f*crawl*swing-.010f*std::abs(lean)};
     }
     V3 angles(bool shortArm) const {
-        return {-.051f*move-.257f*run+(.072f*move+.062f*run)*swing+.121f*side+.101f*turn+.089f*land,
-                .032f*move+.171f*run-(.032f*move+.026f*run)*push+.014f*move*sway+.119f*land,
-                -.034f*move-(shortArm?.311f:.504f)*run-.045f*move*sway+.036f*run*dip
-                       -.093f*turn+.052f*side};
+        return {-.051f*move-.257f*run+(.072f*move+.062f*run+.055f*crawl)*swing+.121f*side+.101f*turn+.089f*land
+                     +.135f*lean+.055f*leanLag,
+                .032f*move+.171f*run-(.032f*move+.026f*run)*push+.014f*move*sway+.119f*land-.28f*stance,
+                -.034f*move-(shortArm?.311f:.504f)*run-(.045f*move+.038f*crawl)*sway+.036f*run*dip
+                       -.093f*turn+.052f*side-.032f*lean};
     }
     V3 elbow(float hand) const {
-        return {(.064f*move+.054f*run)*swing+.044f*side-.061f*turn+hand*.026f*land,
-                (.024f*move+.021f*run)*(hand*sway-dip)-.046f*land,
-                hand*(.054f*move+.065f*run)*sway+.035f*move*push-.023f*land};
+        return {(.064f*move+.054f*run)*swing+.044f*side-.061f*turn+hand*(.026f*land+.035f*crawl),
+                (.024f*move+.021f*run)*(hand*sway-dip)-.046f*land+.18f*step-.022f*crawl,
+                hand*(.054f*move+.065f*run+.045f*crawl)*sway+.035f*move*push-.023f*land};
     }
     V3 wrist(float hand) const {
         // In weapon space (millimetres), behind the knuckles.
-        return {move*(17*swing-9*hand*dip)+12*side-18*turn,
-                (13*move+13*run)*(push+hand*.49f*sway)-21*land,
-                hand*(16*move+14*run)*sway+7*move*dip};
+        return {move*(17*swing-9*hand*dip)+12*side-18*turn+14*crawl*sway,
+                (13*move+13*run)*(push+hand*.49f*sway)-21*land+42*step,
+                hand*(16*move+14*run+18*crawl)*sway+7*move*dip};
     }
 };
 } // namespace dc

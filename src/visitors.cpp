@@ -66,17 +66,18 @@ void oxStride(Game &g,int id,float travel,float arc,bool seeking) {
 int mindSpan(V kind) {return kind==V::Operator?480:kind==V::Kiln?380:251;}
 bool responds(V k,const Actor &q,Vec here,float d,bool night,bool bright) {
     const bool noisy=q.speed>3.73f;
+    const bool striding=mapSize::full && !q.pose && q.speed>1.75f;
     if (d<1.24f && k!=V::Porter && k!=V::Collector)return true;
     switch(k) {
         case V::Operator:return face(q,here)>.57f || d<4.f;
-        case V::Hart:return noisy || (d<4.5f && !q.pose);
+        case V::Hart:return noisy || (d<(mapSize::full?12.f:4.5f) && !q.pose);
         case V::Listener:return false; // follows the arrival of real sounds
-        case V::Porter:return q.look&scavSearch && q.faction==scavFaction;
-        case V::Moth:return bright && (night || d<9.f);
-        case V::Collector:return noisy && d<10;
-        case V::Bell:return d<5.3f && (!q.pose || q.speed>1.9f);
-        case V::Negative:return bright;
-        case V::Kiln:return q.wound!=Bleed::None || (noisy && d<4);
+        case V::Porter:return (q.look&scavSearch && q.faction==scavFaction) || (striding && d<9.f);
+        case V::Moth:return (bright && (night || d<(mapSize::full?16.f:9.f))) || (striding && d<8.5f);
+        case V::Collector:return (noisy && d<(mapSize::full?16.f:10.f)) || (striding && d<9.f);
+        case V::Bell:return d<(mapSize::full?11.f:5.3f) && (!q.pose || q.speed>1.9f);
+        case V::Negative:return bright || (striding && d<9.5f);
+        case V::Kiln:return q.wound!=Bleed::None || (noisy && d<(mapSize::full?12.f:4.f)) || (striding && d<8.f);
         default:return false;
     }
 }
@@ -129,24 +130,42 @@ void alert(Game &g,int id,int who,Vec point) {
 
 void Game::placeVisitors() {
     encounter={};
+    unsigned usedMask=0;
     for(int i=0;i<residents;++i) {
         unsigned pick=raidSeed^(unsigned(i+1)*0x91cd2f3bu);
         pick^=pick>>15;pick*=0x7feb352du;pick^=pick>>16;
-        auto post=beats[bits.district][i][pick&3];
+        V kind=V::None;
+        Vec spot{};
 #ifdef DC_FULL_DISTRICTS
+        // Three bands (West, Center, East) of 4 haunts each; guarantee three
+        // distinct species spread across the full district every raid.
         const auto &at=trial::layout(bits.district).visits;
-        post.at=at[i*4+(pick&3)];
-#endif
+        if (i<2) {
+            kind=beats[bits.district][i][pick&3].kind;
+        } else {
+            static constexpr V pool[]={V::Listener,V::Hart,V::Porter,V::Bell,V::Moth,V::Collector,V::Negative,V::Kiln};
+            for (int t=0;t<8;++t) {
+                V cand=pool[(pick+unsigned(t))&7];
+                if (!(usedMask&(1u<<int(cand)))) {kind=cand;break;}
+            }
+        }
+        spot=at[i*4+(pick&3)];
+        bool placed=placeVisitor(firstVisitor+i,kind,spot);
+        for (int alt=1;alt<4 && !placed;++alt)
+            placed=placeVisitor(firstVisitor+i,kind,at[i*4+((pick+alt)&3)]);
+        if (placed) usedMask|=1u<<int(kind);
+#else
+        auto post=beats[bits.district][i][pick&3];
+        kind=post.kind; spot=post.at;
         // Several starting routes end in the same building. If a rival
         // is already there, choose a second haunt on the same road.
-        if(!placeVisitor(firstVisitor+i,post.kind,post.at)) {
-            Vec second=post.kind==V::Listener?Vec{34,28}:post.kind==V::Kiln?Vec{21,-27}:
-                       post.kind==V::Collector?Vec{57,27}:Vec{0,0};
-#ifdef DC_FULL_DISTRICTS
-            second=at[i*4+((pick+1)&3)];
-#endif
-            placeVisitor(firstVisitor+i,post.kind,second);
+        if(!placeVisitor(firstVisitor+i,kind,spot)) {
+            Vec second=kind==V::Listener?Vec{34,28}:kind==V::Kiln?Vec{21,-27}:
+                       kind==V::Collector?Vec{57,27}:Vec{0,0};
+            placeVisitor(firstVisitor+i,kind,second);
         }
+        (void)usedMask;
+#endif
     }
 }
 bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
@@ -827,7 +846,8 @@ void Game::visitorTurn(int id) {
         if(time>=b.until) {
             b.until=time+175+(id*53+time/11)%155;
             const float theta=(++e.turns*2.39996f+id*1.81f);
-            Vec goal=b.home+front(theta)*(k==V::Porter?1.98f:5.28f);
+            const float radius=mapSize::full ? (k==V::Porter?9.f:15.f) : (k==V::Porter?1.98f:5.28f);
+            Vec goal=b.home+front(theta)*radius;
             b.goal=blocked(goal,bits,f.radius) || room(goal,bits)!=room(b.home,bits) ||
                 guarded(goal,5.6f)?b.home:goal;
             b.pauseUntil=time+42+(id*3+e.turns*17)%52;

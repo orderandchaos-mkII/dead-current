@@ -318,7 +318,9 @@ struct Assembly : Prop {
         core();
         move(pose.hinge,[&]{muzzle();});
         chip();
-        rail(light);
+        // The Toll's side rail opens with the paired barrels.
+        if(f==Toll)move(pose.hinge,[&]{rail(light);});
+        else rail(light);
         move(gripMount,[&]{grip();});
         move(f==Breaker ? pumpTravel : pose.hinge,[&]{foregrip();});
         stock();

@@ -7,7 +7,7 @@ namespace dc {
 // territories. Keep separate slots for the exchange and a luggage ambush.
 enum class Visitor : uint8_t { Operator, Listener, Hart, Porter, Bell, Moth, Collector, Negative, Kiln, None };
 enum class Call : uint8_t { Idle, Search, Alert, Wind, Strike, Land, Pain, Death, Foot, Count };
-constexpr int visitorCount=int(Visitor::None), residents=2, visitors=residents+2;
+constexpr int visitorCount=int(Visitor::None), residents=mapSize::full?3:2, visitors=residents+2;
 struct Species {
     const char *name;
     int folio;

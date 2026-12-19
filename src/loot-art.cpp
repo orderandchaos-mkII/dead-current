@@ -241,7 +241,18 @@ void Renderer::collectCover(SurfaceStrips &strips,const vector<uint8_t> &vertice
             int material=vertices[j+12];
             if(material==4 || material==2 || material==6)continue; // blades or terrain planes
             CoverTriangle t;
-            for(int k=0;k<3;k++)std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
+            for(int k=0;k<3;k++) {
+                if constexpr (mapSize::full) {
+                    int16_t raw[3];
+                    std::memcpy(raw,vertices.data()+j+k*16,6);
+                    constexpr float ratio=float(mapSize::units)/float(mapSize::localUnits);
+                    t.p[3*k+0]=int16_t(std::lround(b.x*quant+raw[0]*ratio));
+                    t.p[3*k+1]=int16_t(std::lround(raw[1]*ratio));
+                    t.p[3*k+2]=int16_t(std::lround(b.z*quant+raw[2]*ratio));
+                } else {
+                    std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
+                }
+            }
             auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
             auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
             if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
@@ -321,6 +332,19 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices,size_t first,si
         boots.resize(sites.size());
 #endif
     }
+    auto worldPos=[&](size_t j,const uint8_t *src) -> V3 {
+        int16_t v[3];
+        std::memcpy(v,src,6);
+        if constexpr (mapSize::full) {
+            auto it=std::upper_bound(batches.begin(),batches.end(),float(j),
+                [](float idx,const Batch &b){return idx<b.start;});
+            const Batch *owner=it!=batches.begin()?&*std::prev(it):nullptr;
+            const float ox=owner?owner->x:0.f,oz=owner?owner->z:0.f;
+            constexpr float inv=1.f/float(mapSize::localUnits);
+            return {ox+v[0]*inv,v[1]*inv,oz+v[2]*inv};
+        }
+        return {v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)};
+    };
     for(size_t i=0;i<sites.size();++i) {
         const auto &s=sites[i];
         if(!s.hidden() && !s.boot())continue;
@@ -336,11 +360,9 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices,size_t first,si
             faces.reserve(s.vertices);
             for(size_t j=a;j<b;++j){
                 auto src=vertices.data()+16*(j-first);
-                int16_t v[3];
                 int8_t n[3];
-                std::memcpy(v,src,6);
                 std::memcpy(n,src+9,3);
-                faces.push_back({{v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)},
+                faces.push_back({worldPos(j,src),
                     {src[6]/255.f,src[7]/255.f,src[8]/255.f},
                     {n[0]/127.f,n[1]/127.f,n[2]/127.f},float(src[12])});
             }
@@ -350,9 +372,7 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices,size_t first,si
         auto &out=lids[i];
         out.reserve(s.vertices);
         for(size_t j=a;j<b;j++) {
-            int16_t v[3];
-            std::memcpy(v,vertices.data()+16*(j-first),sizeof(v));
-            out.push_back({v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)});
+            out.push_back(worldPos(j,vertices.data()+16*(j-first)));
         }
     }
 }

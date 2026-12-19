@@ -19,20 +19,47 @@ const unit=v=>{const n=len(v);return n?v.map(x=>x/n):[0,1,0]}
 const rot=(a,x,z)=>[Math.cos(a)*x-Math.sin(a)*z,Math.sin(a)*x+Math.cos(a)*z]
 const convert=(x,z)=>[z-275,500-x]
 const toVertex=([x,h,z])=>[z-275,h,500-x]
-const space=64
+const space=64,localSpace=512
 const q=v=>Math.round(v*space)
 const byte=v=>Math.max(0,Math.min(255,Math.round(v)))
 const fs32=n=>Buffer.from(Float32Array.from(n).buffer)
 function mesh(){
   let cursor=0,span,store=Buffer.alloc(1024*1024)
+  let batchPos=new Float32Array(3*4096)
   const ranges=[],counts={},groups=[]
   const fixtures={fans:[],beacons:[]}
+  function ensureStore(endByte){
+    if(endByte<=store.length)return
+    let size=store.length
+    while(size<endByte)size*=2
+    const next=Buffer.alloc(size);store.copy(next);store=next
+  }
   function vertex(p,c,n,m,meta){
     const a=cursor*16
     cursor++
-    if(a+16>store.length){const next=Buffer.alloc(store.length*2);store.copy(next);store=next}
+    ensureStore(a+16)
     for(let i=0;i<3;i++){
       store.writeInt16LE(p[i],a+i*2)
+      store[a+6+i]=byte(c[i]*255)
+      store.writeInt8(Math.round(n[i]*127),a+9+i)
+      store[a+13+i]=byte(meta?.[i]||0)
+    }
+    store[a+12]=m
+  }
+  function batchVertex(worldP,c,n,m,meta){
+    const idx=cursor-span.first
+    if((idx+1)*3>batchPos.length){
+      const next=new Float32Array(batchPos.length*2)
+      next.set(batchPos)
+      batchPos=next
+    }
+    batchPos[idx*3]=worldP[0]
+    batchPos[idx*3+1]=worldP[1]
+    batchPos[idx*3+2]=worldP[2]
+    const a=cursor*16
+    cursor++
+    ensureStore(a+16)
+    for(let i=0;i<3;i++){
       store[a+6+i]=byte(c[i]*255)
       store.writeInt8(Math.round(n[i]*127),a+9+i)
       store[a+13+i]=byte(meta?.[i]||0)
@@ -48,18 +75,32 @@ function mesh(){
   function finish(){
     if(!span||span.first===cursor)return
     const {first,level,x0,z0,x1,z1,kind}=span
-    const [x,z]=convert(.5*(x0+x1),.5*(z0+z1))
+    const rawC=convert(.5*(x0+x1),.5*(z0+z1))
+    const x=Math.round(rawC[0]*space)/space,z=Math.round(rawC[1]*space)/space
     const count=cursor-first
+    for(let i=0;i<count;i++){
+      const px=Math.round((batchPos[i*3]-x)*localSpace)
+      const py=Math.round(batchPos[i*3+1]*localSpace)
+      const pz=Math.round((batchPos[i*3+2]-z)*localSpace)
+      assert.ok(px>=-32768&&px<=32767&&py>=-32768&&py<=32767&&pz>=-32768&&pz<=32767,
+        `Batch ${kind} (lvl ${level}) exceeded 1/${localSpace}m int16 range: (${px},${py},${pz})`)
+      const a=(first+i)*16
+      store.writeInt16LE(px,a)
+      store.writeInt16LE(py,a+2)
+      store.writeInt16LE(pz,a+4)
+    }
     ranges.push([first,count,x,z,Math.hypot(x1-x0,z1-z0)*.5+.25+span.margin,level])
     groups.push(kind)
     counts[kind]=(counts[kind]||0)+count/3
     span=null
   }
   function tri(a,b,c,colour,normal,m=0,uv){
-    const v=[a,b,c],p=v.map(pt=>toVertex(pt).map(q))
+    const v=[a,b,c],w=v.map(toVertex)
+    const e1=sub(w[1],w[0]),e2=sub(w[2],w[0])
+    const cr=cross(e1,e2)
+    if(Math.hypot(...cr)*localSpace*localSpace<.25)return
     const n=normal||unit(cross(sub(b,a),sub(c,a)))
     const f=[n[2],n[1],-n[0]]
-    if(!cross(sub(p[1],p[0]),sub(p[2],p[0])).some(Boolean))return
     if(!span)throw Error('Start a batch first')
     if((m===12||m>=54&&m<=59)&&Math.abs(n[1])<.2){
       // Project onto the wall tangent, also for shops set at an angle.
@@ -70,7 +111,7 @@ function mesh(){
       const [x,,z]=v[i]
       span.x0=Math.min(span.x0,x);span.z0=Math.min(span.z0,z)
       span.x1=Math.max(span.x1,x);span.z1=Math.max(span.z1,z)
-      vertex(p[i],colour,f,m,uv?.[i])
+      batchVertex(w[i],colour,f,m,uv?.[i])
     }
   }
   function quad(a,b,c,d,hue,m=0,n,uv){
@@ -144,26 +185,58 @@ function mesh(){
   // A small offline height field from the upward faces catches an
   // overhanging roof which the walkability grid correctly ignores.
   function overhead(){
+    finish()
     const cells=new Uint16Array(2048*1200)
     const index=(x,z)=>Math.floor(z*2)*2048+Math.floor(x*2)
-    for(let i=48;i<cursor*16;i+=48){
-      if(store.readInt8(i+10)<8)continue
-      const h=Math.max(store.readInt16LE(i+2),store.readInt16LE(i+18),store.readInt16LE(i+34))
-      if(h<145)continue
-      const x=500-store.readInt16LE(i+4)/64,y=275+store.readInt16LE(i)/64
-      if(x<110||x>890||y<64||y>490)continue
-      const u=500-store.readInt16LE(i+20)/64,v=275+store.readInt16LE(i+16)/64
-      const a=500-store.readInt16LE(i+36)/64,b=275+store.readInt16LE(i+32)/64
-      for(let r=Math.floor(2*Math.min(y,v,b));r<=2*Math.max(y,v,b);r++)
-        for(let k=Math.floor(2*Math.min(x,u,a));k<=2*Math.max(x,u,a);k++){
-          const z=r*2048+k
-          cells[z]=Math.max(cells[z],h)
-        }
+    for(const [first,count,cx,cz] of ranges){
+      for(let i=first*16,end=(first+count)*16;i<end;i+=48){
+        if(store.readInt8(i+10)<8)continue
+        const h=Math.round(Math.max(store.readInt16LE(i+2),store.readInt16LE(i+18),store.readInt16LE(i+34))/8)
+        if(h<145)continue
+        const x=500-(cz+store.readInt16LE(i+4)/localSpace),y=275+(cx+store.readInt16LE(i)/localSpace)
+        if(x<110||x>890||y<64||y>490)continue
+        const u=500-(cz+store.readInt16LE(i+20)/localSpace),v=275+(cx+store.readInt16LE(i+16)/localSpace)
+        const a=500-(cz+store.readInt16LE(i+36)/localSpace),b=275+(cx+store.readInt16LE(i+32)/localSpace)
+        for(let r=Math.floor(2*Math.min(y,v,b));r<=2*Math.max(y,v,b);r++)
+          for(let k=Math.floor(2*Math.min(x,u,a));k<=2*Math.max(x,u,a);k++){
+            const z=r*2048+k
+            cells[z]=Math.max(cells[z],h)
+          }
+      }
     }
     return (x,z)=>cells[index(x,z)]/64
   }
-  // Sample packed triangles before emitting another batch.
-  const packed=(first,end)=>store.subarray(first*16,end*16)
+  // Sample packed triangles in legacy global 1/64 m units for offline shelf survey.
+  function packed(first,end){
+    finish()
+    const out=Buffer.alloc((end-first)*16)
+    let w=0
+    for(const [bFirst,bCount,cx,cz] of ranges){
+      const a=Math.max(first,bFirst),b=Math.min(end,bFirst+bCount)
+      if(a>=b)continue
+      for(let v=a;v+3<=b;v+=3){
+        const pts=[]
+        for(let k=0;k<3;k++){
+          const o=(v+k)*16
+          pts.push([
+            Math.round((cx+store.readInt16LE(o)/localSpace)*space),
+            Math.floor((store.readInt16LE(o+2)+3.5)/8),
+            Math.round((cz+store.readInt16LE(o+4)/localSpace)*space),
+          ])
+        }
+        if(!cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])).some(Boolean))continue
+        for(let k=0;k<3;k++){
+          const src=(v+k)*16
+          store.copy(out,w,src,src+16)
+          out.writeInt16LE(pts[k][0],w)
+          out.writeInt16LE(pts[k][1],w+2)
+          out.writeInt16LE(pts[k][2],w+4)
+          w+=16
+        }
+      }
+    }
+    return out.subarray(0,w)
+  }
   return {begin,finish,tri,quad,frame,write,groups,fixtures,overhead,packed,offset:()=>cursor}
 }
 module.exports={C,mesh,rot,convert,sub,tint,unit,cross,mix,q}

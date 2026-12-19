@@ -45,7 +45,7 @@ inline Take direction(Item weapon,Study study=Handling) {
         default: throw std::runtime_error("No weapon study");
     }
 }
-template<class Frame> void play(Item frame,Frame output,Study study=Handling) {
+template<class Frame> void play(Item frame,Frame output,Study study=Handling,const Kit::Sockets *fit=nullptr) {
     const auto take=direction(frame,study);
     const bool partner=study==Handling && isShotgun(frame);
     const int index=frameIndex(frame);
@@ -56,7 +56,7 @@ template<class Frame> void play(Item frame,Frame output,Study study=Handling) {
     gear={};
     gear.active=isSidearm(frame)?Holster:Sling;
     auto &arm=gear.arms[gear.active];
-    arm={frame,take.parts};
+    arm={frame,fit?*fit:take.parts};
     arm.mode=take.mode;
     arm.charge=take.start?take.start:arm.capacity();
     gear.set(0,arm.ammo(),false,0,std::min(arm.capacity(),maxStack(arm.ammo())));

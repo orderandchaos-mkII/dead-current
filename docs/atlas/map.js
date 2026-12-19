@@ -38,7 +38,8 @@ Field.map=function(params){
     counts[p.layer]=(counts[p.layer]||0)+1
     const v=images[p.shot]
     if(p.layer==='rival')p.name=variants[p.cast[0]]+' arrival'
-    if(p.layer==='haunt'||p.layer==='nest')p.name=variants[p.cast[0]]+(p.layer==='nest'?' nest':'')
+    if(p.layer==='nest')p.name=p.cast.length>1?landmarks[p.near].name+' nest':variants[p.cast[0]]+' nest'
+    if(p.layer==='haunt')p.name=variants[p.portrait||p.cast[0]]
     if(p.layer==='patrol')p.name=landmarks[p.near].name+' watch'
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     p.query=[p.name,p.id,p.type,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()

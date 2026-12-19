@@ -654,8 +654,9 @@ void App::update(float dt) {
             }
         }
         if(online && net.prediction.valid)
-            v.gait.update(net.prediction.actor,net.prediction.player,in,v.yaw,dt,game.held(id));
-        else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id));
+            v.gait.update(net.prediction.actor,net.prediction.player,in,v.yaw,dt,game.held(id),
+                          elevation(net.prediction.actor.pos,game.bits));
+        else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id),elevation(me().pos,game.bits));
         v.ads += (float(ads) - v.ads) * (1 - std::exp(-dt * 19));
         if (pack().hitTick && game.time+1>=pack().hitTick) {
             const float since=(game.time+1-pack().hitTick)*tick;

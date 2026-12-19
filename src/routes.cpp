@@ -54,21 +54,55 @@ void Game::placePatrols() {
     }
 #endif
     array<int,watchPosts> count{},later{};
-    count.fill(1);
     int remaining=firstShift;
-    count[conditions.surge]=3+int(rng()%3);
-    remaining-=count[conditions.surge]+watchPosts-1;
-    while (remaining>0) {
-        int site=rng()%fixedPosts;
-        if (count[site]<3) {++count[site];--remaining;}
-    }
-    // Allocate the watch sheet at raid start. Never use player movement
-    // or the number of kills as a trigger for the second shift.
-    for(int n=0;n<secondShift;n++) {
-        int site=rng()%fixedPosts;
-        while(count[site]>=3 || later[site]) site=(site+1)%fixedPosts;
-        later[site]=(35+55*n+int(rng()%21))*60;
-        relief.musterAt=std::min(relief.musterAt,later[site]);
+    if constexpr (mapSize::full) {
+        // Customs-style tiered garrison: 1 primary stronghold (4-5) and 1
+        // opposite-bank secondary stronghold (3-4), 1-3 at compounds/landmarks,
+        // and 4 of 6 arterial/crossing patrols active at start (leaving 2 quiet).
+        count.fill(0);
+        for (int i=0;i<fixedPosts;++i) count[i]=1;
+        const int secondary=conditions.surge==1 ? (rng()&1 ? 5 : 3) : (rng()&1 ? 1 : 2);
+        count[conditions.surge]=4+int(rng()%2);
+        count[secondary]=3+int(rng()%2);
+        // Man 4 of the 6 crossing / arterial patrols; 2 stay quiet at raid start.
+        array<int,inspections> order{};
+        for (int i=0;i<inspections;++i) order[i]=fixedPosts+i;
+        for (int i=inspections-1;i>0;--i) std::swap(order[i],order[rng()%(i+1)]);
+        for (int i=0;i<4 && i<inspections;++i) count[order[i]]=1;
+        int used=0;
+        for (int n:count) used+=n;
+        remaining=std::max(0,firstShift-used);
+        while (remaining>0) {
+            int site=int(rng()%fixedPosts);
+            if (site==conditions.surge || site==secondary) continue;
+            if (count[site]<3) {++count[site];--remaining;}
+        }
+        // Stagger the 4 early-to-mid reserve slots across quiet crossings and
+        // lighter compounds; ongoing 20-minute waves take over in relieveWatch().
+        for (int n=0;n<secondShift;++n) {
+            int site=n<2 && inspections>=6 ? order[4+n] : int(rng()%fixedPosts);
+            int tries=0;
+            while ((site==conditions.surge || site==secondary || count[site]>=3 || later[site]) && tries++<watchPosts)
+                site=(site+1)%fixedPosts;
+            later[site]=(65+110*n+int(rng()%26))*60;
+            relief.musterAt=std::min(relief.musterAt,later[site]);
+        }
+    } else {
+        count.fill(1);
+        count[conditions.surge]=3+int(rng()%3);
+        remaining-=count[conditions.surge]+watchPosts-1;
+        while (remaining>0) {
+            int site=rng()%fixedPosts;
+            if (count[site]<3) {++count[site];--remaining;}
+        }
+        // Allocate the watch sheet at raid start. Never use player movement
+        // or the number of kills as a trigger for the second shift.
+        for(int n=0;n<secondShift;n++) {
+            int site=rng()%fixedPosts;
+            while(count[site]>=3 || later[site]) site=(site+1)%fixedPosts;
+            later[site]=(35+55*n+int(rng()%21))*60;
+            relief.musterAt=std::min(relief.musterAt,later[site]);
+        }
     }
     auto safe=[&](int id,Vec point,float spacing,float beastGap){
         if (blocked(point,bits,.57f)) return false;
@@ -88,7 +122,7 @@ void Game::placePatrols() {
         auto &b=bots[id];
         b.station=posts[site];
         const bool street=site>=4;
-        b.sentry=member==0 && (!street || count[site]>1);
+        b.sentry=member==0 && (!street || count[site]>(mapSize::full ? 2 : 1));
         if (member==count[site]) {
             b.dutyAt=later[site];
             v.hp=0;
@@ -113,8 +147,10 @@ void Game::placePatrols() {
             Vec start=posts[site],end=look[site];
             if(rng()&1)std::swap(start,end);
             Vec span=end-start;
-            v.pos=b.home=start+span*(.23f*roll());
-            b.goal=b.patrol=end-span*(.15f*roll());
+            b.station=(posts[site]+look[site])*.5f;
+            b.sentry=false;
+            v.pos=b.home=start+span*(.14f*roll());
+            b.goal=b.patrol=end-span*(.10f*roll());
             b.watchYaw=v.yaw=std::atan2(b.goal.x-v.pos.x,v.pos.z-b.goal.z);
             b.post=site;
             b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
@@ -124,14 +160,14 @@ void Game::placePatrols() {
 #endif
         float best=-1e9f;
         Vec shortBeat{};
-        // Pick the best of several valid clear stretches. The first guard
-        // watches a threshold. The others get different short loops, with
-        // at least one on the opposite side of a major building.
+        // Pick the best of several valid clear stretches. In full districts
+        // keep the outer watch outdoors so closed shutters don't hide the
+        // garrison, reserving interior spots for extra stronghold members.
         const bool major=site==1 || site==3;
         Vec prefer=major && member==1 ? Vec(d.doors[2*site]) :
                    major && member==2 ? look[site] : posts[site];
         float phase=roll()*pi*2;
-        const float beastGap=street ? 18.f : 11.1f;
+        const float beastGap=street ? (mapSize::full ? 16.f : 18.f) : 11.1f;
         for (int trial=0;trial<400;++trial) {
             if ((trial==42 || trial==140) && best>-1e8f) break;
             float r=trial<42 ? 2+roll()*5 : trial<140 ? 2+roll()*10 : 2+roll()*15;
@@ -139,9 +175,15 @@ void Game::placePatrols() {
             if (dist(p,posts[site])>18 || !safe(id,p,trial<140?4.f:2.7f,beastGap)) continue;
             Vec view=(b.sentry || street) ? look[site] : prefer;
             float score=(clear(p,view,bits)?5.f:0.f)-.26f*dist(p,prefer)+roll()*2.4f;
-            if (street && room(p,bits)<0) score+=3;
-            if (member==0 && major && room(p,bits)==site) score+=2;
-            if (member==2 && major && room(p,bits)==-1) score+=3;
+            if constexpr (mapSize::full) {
+                if (street && room(p,bits)<0) score+=4;
+                if (major && member<3 && room(p,bits)==-1) score+=5;
+                if (major && member>=3 && room(p,bits)==site) score+=3;
+            } else {
+                if (street && room(p,bits)<0) score+=3;
+                if (member==0 && major && room(p,bits)==site) score+=2;
+                if (member==2 && major && room(p,bits)==-1) score+=3;
+            }
             if (score>best) {
                 // A free patch behind a counter can be too small to leave.
                 // A roving guard needs a usable first leg as well as a start.
@@ -164,12 +206,47 @@ void Game::placePatrols() {
         b.dwell=1+int(rng()%90);
         b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
         if (!b.sentry) {
-            for (int trial=0;trial<160;trial++) {
-                Vec p=v.pos+front(phase+trial*2.39996f)*((street && trial<60 ? 10.f : trial<80?4.5f:2.5f)+roll()*4.5f);
-                if (dist(p,b.station)>17 || !safe(id,p,2.2f,beastGap) || !nav::walkable(v.pos,p,bits,.44f)) continue;
-                b.patrol=b.goal=p;
-                b.dwell=0;
-                break;
+            // In full districts, give roving guards real 18-32 m street/yard
+            // patrols (including multi-waypoint routes around corners) instead
+            // of pacing a tiny 10 m dot.
+            if constexpr (mapSize::full) {
+                bool found=false;
+                // First try the authored street sightline if far enough and reachable.
+                if (street && dist(v.pos,look[site])>=12.f && safe(id,look[site],2.2f,beastGap)) {
+                    vector<Vec> route;
+                    if (nav::walkable(v.pos,look[site],bits,.44f) ||
+                        (nav::path(v.pos,look[site],bits,route) && route.size()<=8)) {
+                        b.patrol=b.goal=look[site];
+                        b.dwell=0;
+                        found=true;
+                    }
+                }
+                for (int trial=0;trial<140 && !found;trial++) {
+                    const float len=(trial<60 ? 16.f : trial<100 ? 10.f : 4.f)+roll()*14.f;
+                    Vec p=v.pos+front(phase+trial*2.39996f)*len;
+                    if (dist(p,b.station)>30.f || !safe(id,p,2.2f,beastGap)) continue;
+                    if (room(p,bits)>=0 && trial<90) continue; // keep patrols outdoors
+                    if (nav::walkable(v.pos,p,bits,.44f)) {
+                        b.patrol=b.goal=p;
+                        b.dwell=0;
+                        found=true;
+                    } else if (trial>=20 && trial<70 && dist(v.pos,p)>=15.f) {
+                        vector<Vec> route;
+                        if (nav::path(v.pos,p,bits,route) && route.size()<=7) {
+                            b.patrol=b.goal=p;
+                            b.dwell=0;
+                            found=true;
+                        }
+                    }
+                }
+            } else {
+                for (int trial=0;trial<160;trial++) {
+                    Vec p=v.pos+front(phase+trial*2.39996f)*((street && trial<60 ? 10.f : trial<80?4.5f:2.5f)+roll()*4.5f);
+                    if (dist(p,b.station)>17 || !safe(id,p,2.2f,beastGap) || !nav::walkable(v.pos,p,bits,.44f)) continue;
+                    b.patrol=b.goal=p;
+                    b.dwell=0;
+                    break;
+                }
             }
             if (dist(b.patrol,b.home)<.1f) b.patrol=b.goal=shortBeat;
         }

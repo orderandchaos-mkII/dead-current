@@ -50,9 +50,12 @@ inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float s
     glUniform4f(r.u.rot, std::sin(yaw),std::cos(yaw),std::sin(pitch),std::cos(pitch));
     glUniform2f(r.u.res, w, h);
     glUniform2f(r.u.lens, 2.04f * h / w, 2.04f);
+    if constexpr (mapSize::full) glUniform1f(r.u.coordScale, 1.f / mapSize::localUnits);
     for (const auto &b : r.batches) {
-        if (b.count && b.level != 2 && b.r < 32 && dist(glass,{b.x,b.z}) < b.r + 2)
+        if (b.count && b.level != 2 && b.r < 32 && dist(glass,{b.x,b.z}) < b.r + 2) {
+            if constexpr (mapSize::full) glUniform3f(r.u.coordOrigin, b.x, 0.f, b.z);
             r.draw(int(b.start), int(b.count));
+        }
     }
     r.bind(r.stream);
     glUniform1i(r.u.mode, 3);

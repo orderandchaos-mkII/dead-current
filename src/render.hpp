@@ -3,6 +3,7 @@
 #include "vec3.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
+#include "actor-rig.hpp"
 #include "breach.hpp"
 #include "catalogue.hpp"
 #include "motion.hpp"
@@ -24,6 +25,7 @@ constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .1
     gold{1, .47f, .13f}, blue{.15f, .95f, 1}, mint{.42f, .97f, .75f}, pink{1, .1f, .23f},
     white{.9f, .93f, .89f}, gray{.61f, .72f, .73f}, orange{1, .34f, .53f};
 struct View {
+    static constexpr float deviceFocal=1.28f;
     Gait gait{};
     float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = 1, ink = 1;
@@ -143,12 +145,13 @@ struct Renderer {
     Impacts marks;
     struct Flinch { Vec kick{}; float elapsed=1; };
     array<Flinch,actors> flinches{};
+    array<ActorRig,actors> rigs{};
     array<WeaponCue,actors> handling{};
     array<SpentCase,40> casings{};
     void weaponEffects(const Game &g,float dt,int id);
     void drawCases(Vec eye);
-    void fieldDevice(struct HumanPose &pose,const WeaponCue &cue,bool laser=false);
-    void drawLasers(const Game &g,int id,const View &v,V3 eye,float focal);
+    void fieldDevice(struct HumanPose &pose,const WeaponCue &cue,bool laser=false,bool detail=true);
+    void drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant=0);
     struct Wake { Vec at{}; float elapsed=1, volume=0; bool flood=false; };
     array<Wake,8> wakes{};
     void waterSteps(WorldState bits);
@@ -203,7 +206,7 @@ struct Renderer {
     vector<Vertex> data;
     array<V3, 850> rain;
     struct {
-        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
+        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
     } u{};
     void init(const string &dir);
     void devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h, int selected = -1);
@@ -227,8 +230,8 @@ struct Renderer {
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q,bool inside=false);
     void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1,
-               const WeaponCue *weapon=nullptr);
-    void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr);
+               const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr);
+    void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr,const ActorRig *rig=nullptr);
     void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal);
     void device(const Player &p, const View &v,const Swing &swing);
     void render(const Game &g, int id, View v, int w, int h);

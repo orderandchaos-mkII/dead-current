@@ -102,6 +102,84 @@ bool MotionBank::sample(Motion clip,float seconds,float yaw,V3 *matrices) const 
     }
     return true;
 }
+namespace {
+void orthonormalize(V3 *m) {
+    V3 x = V3::unit(m[0]);
+    V3 z = V3::unit(V3::cross(x, m[1]));
+    V3 y = V3::unit(V3::cross(z, x));
+    m[0] = x;
+    m[1] = y;
+    m[2] = z;
+}
+V3 applyAffine(const V3 *m, V3 p) {
+    return m[0] * p.x + m[1] * p.y + m[2] * p.z + m[3];
+}
+void blendJoint(const V3 *a, const V3 *b, float w, V3 *out) {
+    for (int col = 0; col < 4; ++col)
+        out[col] = a[col] * (1.f - w) + b[col] * w;
+    orthonormalize(out);
+}
+} // namespace
+
+bool MotionBank::blend(Motion a, float tA, Motion b, float tB, float alpha, float yaw, V3 *matrices) const {
+    if (!ready || !matrices || !std::isfinite(alpha)) return false;
+    const float w = clamp(alpha, 0.f, 1.f);
+    if (w <= 0.f) return sample(a, tA, yaw, matrices);
+    if (w >= 1.f) return sample(b, tB, yaw, matrices);
+    V3 ma[26 * 4], mb[26 * 4];
+    if (!sample(a, tA, yaw, ma) || !sample(b, tB, yaw, mb)) return false;
+    for (int i = 0; i < 26; ++i)
+        blendJoint(ma + 4 * i, mb + 4 * i, w, matrices + 4 * i);
+    return true;
+}
+
+bool MotionBank::layer(Motion lower, float tLower, float legsYaw, Motion upper, float tUpper,
+                       float torsoYaw, float headYaw, V3 *matrices) const {
+    if (!ready || !matrices || !std::isfinite(legsYaw) || !std::isfinite(torsoYaw) || !std::isfinite(headYaw))
+        return false;
+    V3 lo[26 * 4], up[26 * 4], hd[26 * 4];
+    if (!sample(lower, tLower, legsYaw, lo) || !sample(upper, tUpper, torsoYaw, up) ||
+        !sample(upper, tUpper, headYaw, hd))
+        return false;
+    // Anchor upper body onto the lower clip's pelvis so waist/arms never detach.
+    const V3 bindHip{0, .900f, -.068f};
+    const V3 hipShift = applyAffine(lo + 4 * 1, bindHip) - applyAffine(up + 4 * 1, bindHip);
+    const V3 bindHead{0, 1.531f, -.012f};
+    const V3 headAnchor = applyAffine(up + 4 * 5, bindHead) + hipShift;
+    const V3 headShift = headAnchor - applyAffine(hd + 4 * 5, bindHead);
+
+    auto isUpper = [](int i) { return i == 3 || (i >= 10 && i <= 15) || (i >= 20 && i <= 25); };
+    for (int i = 0; i < 26; ++i) {
+        V3 *dst = matrices + 4 * i;
+        if (i == 2) {
+            // Spine bridges legsYaw and torsoYaw smoothly.
+            V3 shifted[4]{up[4*i], up[4*i+1], up[4*i+2], up[4*i+3] + hipShift};
+            blendJoint(lo + 4 * i, shifted, .5f, dst);
+        } else if (i == 4) {
+            // Neck bridges torsoYaw and headYaw smoothly.
+            V3 tJoint[4]{up[4*i], up[4*i+1], up[4*i+2], up[4*i+3] + hipShift};
+            V3 hJoint[4]{hd[4*i], hd[4*i+1], hd[4*i+2], hd[4*i+3] + headShift};
+            blendJoint(tJoint, hJoint, .5f, dst);
+        } else if (i == 5) {
+            for (int col = 0; col < 3; ++col) dst[col] = hd[4*i+col];
+            dst[3] = hd[4*i+3] + headShift;
+        } else if (isUpper(i)) {
+            for (int col = 0; col < 3; ++col) dst[col] = up[4*i+col];
+            dst[3] = up[4*i+3] + hipShift;
+        } else {
+            for (int col = 0; col < 4; ++col) dst[col] = lo[4*i+col];
+        }
+    }
+    return true;
+}
+
+V3 MotionBank::cameraAnchor(const V3 *matrices) {
+    // Pelvis-stabilized eye anchor (Arma OFP2_ManSkeleton camera bone pattern):
+    // vertical eye tracks Head height, horizontal sway damps toward Pelvis.
+    const V3 headEye = applyAffine(matrices + 4 * 5, {0, 1.62f, 0});
+    const V3 pelvis = applyAffine(matrices + 4 * 1, {0, .900f, -.068f});
+    return {pelvis.x * .65f + headEye.x * .35f, headEye.y, pelvis.z * .65f + headEye.z * .35f};
+}
 bool MotionBank::skin(std::vector<Vertex> &out,int outfit,const V3 *matrices,V3 base){
     if(!ready || unsigned(outfit)>=outfits || !matrices || !std::isfinite(base.x) || !std::isfinite(base.y) || !std::isfinite(base.z))
         return false;

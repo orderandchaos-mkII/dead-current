@@ -513,6 +513,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         (s.player.changeLoad && !s.player.reload) || s.player.holstered>1 ||
         !s.player.gear.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
         !s.player.health.valid() || s.player.opened < -1 ||
+        std::abs(s.player.velX) > 12000 || std::abs(s.player.velZ) > 12000 ||
         !std::isfinite(s.player.xp[3]) || s.player.xp[3]<0 || s.player.xp[3]>searchMastery ||
         (s.player.searching() && (s.player.opened<0 || s.player.searchUntil>s.tick+132)) ||
         s.player.searchPaused>1 || (s.player.searchPaused && s.player.searchUntil) ||

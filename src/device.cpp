@@ -4,6 +4,13 @@
 
 namespace dc {
 namespace {
+// In model millimetres. Both the rail mesh and the light use this mount
+// and the same positive-Z face of the front glass.
+constexpr V3 laserMount(Item frame) {
+    return isSidearm(frame)?V3{-65,-6,74}:V3{-89,9,141};
+}
+constexpr float laserGlass=141;
+
 // Prop colours are shared with the ink plates. Use drawing-space coordinates
 // here and normalise once at the end so the same mesh fits the workbench.
 constexpr Color oil{.026f, .024f, .049f}, lead{.115f, .108f, .153f}, slate{.237f, .233f, .29f},
@@ -569,7 +576,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     const float sy=std::sin(v.yaw),cy=std::cos(v.yaw),sp=std::sin(v.pitch),cp=std::cos(v.pitch);
     auto project=[&](V3 d) {
         float f=d.x*sy-d.z*cy;
-        return V3{(d.x*cy+d.z*sy)*focal/1.28f,(d.y*cp-f*sp)*focal/1.28f,f*cp+d.y*sp};
+        return V3{(d.x*cy+d.z*sy)*focal/View::deviceFocal,(d.y*cp-f*sp)*focal/View::deviceFocal,f*cp+d.y*sp};
     };
     V3 start=project(cradle.centre-eye),jack=project(cradle.jack-eye);
     bool visible=start.z>.17f && std::abs(start.x)<start.z*aspect && std::abs(start.y)<start.z;

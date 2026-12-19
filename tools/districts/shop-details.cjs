@@ -292,9 +292,10 @@ function ice(g){
   // Chips of ice dislodged from the rim of the bin.
   for(let j=0;j<16;j++){
     const x=.987*Math.sin(j*28),z=.543+.094*Math.sin(j*127),u=.038+.017*(j%3)
-    g.rect([x-u,.067,z],[x,.115+.031*(j%2),z-.073],[x+u,.069,z+.013],[x+.013,.069,z+.071],
+    const ridgeA=[x-u*.7,.086+.02*(j%2),z-.01],ridgeB=[x+u*.7,.082+.018*(j%2),z+.005]
+    g.rect([x-u,.064,z+.045],[x+u,.064,z+.052],ridgeB,ridgeA,
       j%3?C.chalk:zinc,13,[0,.781,.624])
-    g.rect([x-u,.067,z],[x,.115+.031*(j%2),z-.073],[x+u,.069,z+.013],[x,.058,z-.074],brine,13,[0,.72,-.694])
+    g.rect(ridgeA,ridgeB,[x+u*.9,.064,z-.052],[x-u*.9,.064,z-.048],brine,13,[0,.72,-.694])
   }
 }
 

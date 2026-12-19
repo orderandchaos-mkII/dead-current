@@ -87,13 +87,13 @@
     void rail(bool light) {
         if(kit.has(Torch))lantern(light);
         if(kit.has(Laser)) {
-            float x=small ? -65 : -89, y=small ? -6 : 9, z=small ? 74 : 141;
+            const auto [x,y,z]=laserMount(kit.frame);
             shell(x+14,y,z,z+123,25,17,7,lead,4);
             band(x,y,z-6,z+132,16,16,brass,8,3);
             band(x,y,z-7,z-6,11,11,oil,8,1);
             band(x,y,z-8,z-7,6,6,pink,8,1,1);
             band(x,y,z+123,z+140,20,20,oil,10,3);
-            band(x,y,z+140,z+141,12,12,pink,8,2,1);
+            band(x,y,z+140,z+laserGlass,12,12,pink,8,2,1);
             for(int i=0;i<4;++i)band(x,y,z+12+i*21,z+19+i*21,19,19,burgundy,8,3);
         }
     }

@@ -96,8 +96,8 @@ function install(ctx,f,id,style={}){
 // bodywork is still opaque and blocks the cursor from the wrong side.
 function boots(ctx){
   const {mesh,rows}=ctx
-  mesh.begin(4,'boot interiors and lids')
   for(const {id,f,style} of ctx.cars){
+    mesh.begin(4,'boot interiors and lids')
     const {m}=asset(id)
     const [a,,b]=m.stand,[u,h,v]=m.search
     const slot=ctx.site(f,[a,b],[u,v,f.pt(0,h,0)[1]],'Boot','Car boot')

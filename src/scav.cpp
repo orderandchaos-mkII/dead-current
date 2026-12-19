@@ -336,9 +336,10 @@ void Game::enterScav(int i,Vec at) {
 // Only replace a vacancy left by a death. The previous kit stays on its
 // own loot record, and a successful runner is gone for good.
 void Game::lateScavs() {
-    if (arrivals>=2 || time<nextRival) return;
+    const int cap=mapSize::full ? 4 : 2;
+    if (arrivals>=cap || time<nextRival) return;
     nextRival=time+6*60;
-    if (time>limit-150*60) {nextRival=limit+1;return;}
+    if (time>limit-(mapSize::full?120:150)*60) {nextRival=limit+1;return;}
     int living=0, slot=-1;
     for (int i:{1,3,2,0}) {
         if (a[firstScav+i].hp>0) ++living;

@@ -28,8 +28,10 @@ constexpr Outfit cast[] = {{"Lamplighter", 5, scavFaction, 5},
                            {"Warden", 4, 1, 0},
                            {"Constable", 21, 1, 16},
                            {"Marsh patrol", 25, 1, 32}};
-constexpr const char *actions[] = {"Idle", "Walk", "Crouch", "Search"};
+constexpr const char *actions[] = {"Idle", "Walk", "Crouch", "Search",
+                                   "Run", "Prone", "Crawl", "TurnL", "TurnR"};
 static_assert(std::size(cast) == MotionBank::outfits);
+static_assert(std::size(actions) == MotionBank::clipCount);
 string context;
 int frame = 0;
 
@@ -112,26 +114,39 @@ Shape inspect(const Stream &mesh, const Stream *reference, bool prone = false, b
             }
 
             float start = prone ? a.p.z : a.p.y, end = prone ? b.p.z : b.p.y;
-            for (int k = 0; k < 2; ++k) {
-                float plane = prone ? 1.22f + k * .12f : .25f + k * .10f;
-                if ((start < plane) == (end < plane))
-                    continue;
-                V3 p = a.p + sub(b.p, a.p) * ((plane - start) / (end - start));
-                auto &cut = cuts[k][p.x > 0];
-                cut.across.add(std::abs(p.x));
-                cut.depth.add(prone ? p.y : p.z);
+            if (!reference) {
+                for (int k = 0; k < 2; ++k) {
+                    float plane = prone ? 1.22f + k * .12f : .25f + k * .10f;
+                    if ((start < plane) == (end < plane))
+                        continue;
+                    V3 p = a.p + sub(b.p, a.p) * ((plane - start) / (end - start));
+                    auto &cut = cuts[k][p.x > 0];
+                    cut.across.add(std::abs(p.x));
+                    cut.depth.add(prone ? p.y : p.z);
+                }
+            } else if (!prone) {
+                for (int k = 0; k < 2; ++k) {
+                    float plane = .25f + k * .10f;
+                    if ((start < plane) == (end < plane))
+                        continue;
+                    V3 p = a.p + sub(b.p, a.p) * ((plane - start) / (end - start));
+                    auto &cut = cuts[k][p.x > 0];
+                    cut.across.add(std::abs(p.x));
+                    cut.depth.add(p.z);
+                }
             }
         }
     }
-    for (const auto &plane : cuts)
-        for (const Cut &cut : plane)
-            check(cut.across.width() > .09f && cut.across.high > .15f && cut.depth.width() > .09f,
-                  "missing or pinched leg");
+    if (!(reference && prone))
+        for (const auto &plane : cuts)
+            for (const Cut &cut : plane)
+                check(cut.across.width() > .09f && cut.across.high > .15f && cut.depth.width() > .09f,
+                      "missing or pinched leg");
     if (reference) {
         shape.inverted = inverted / area;
         check(shape.inverted < .05f, "widespread face inversion");
     }
-    float ground = reference ? .005f : .025f;
+    float ground = reference ? (prone ? .015f : .005f) : .025f;
     check(shape.height.low > -ground && std::abs(std::min(shape.boots[0].low, shape.boots[1].low)) < ground,
           "lost ground contact");
     check(std::max(shape.boots[0].low, shape.boots[1].low) < .24f, "missing or floating boot");
@@ -164,23 +179,31 @@ void animate(MotionBank &bank, int id, Motion motion) {
         bool ok = bank.append(mesh, id, motion, frame / 60.f, 0, {});
         cpu += Clock::now() - start;
         check(ok && mesh.size() == first.size(), "missing sample");
-        Shape s = inspect(mesh, &first, false, motion == Motion::Walk);
+        const bool stationary = motion == Motion::Idle || motion == Motion::Crouch || motion == Motion::Search;
+        const bool proneClip = motion == Motion::Prone || motion == Motion::Crawl;
+        Shape s = inspect(mesh, &first, proneClip, !stationary);
         height.add(s.height.high);
         flip = std::max(flip, s.inverted);
         for (int side = 0; side < 2; ++side) {
             lift[side].add(s.boots[side].low);
-            if (motion != Motion::Walk)
+            if (stationary)
                 check(std::abs(s.boots[side].low) < .005f, "stationary foot moved");
         }
     }
-    if (motion == Motion::Walk)
+    if (motion == Motion::Walk || motion == Motion::Run)
         for (const Range &boot : lift)
-            check(boot.width() > .05f && boot.width() < .2f, "boot does not swing");
-    check(height.high > 1.6f && height.high < 2.5f, "unexpected standing height");
+            check(boot.width() > .05f && boot.width() < .24f, "boot does not swing");
+    if (motion == Motion::TurnL || motion == Motion::TurnR)
+        for (const Range &boot : lift)
+            check(boot.width() > .04f && boot.width() < .15f, "turn boot does not step");
+    if (motion == Motion::Crawl)
+        check(height.high < .95f && height.low > .50f, "unexpected crawl height");
+    else
+        check(height.high > 1.6f && height.high < 2.5f, "unexpected standing height");
     if (motion == Motion::Idle)
         check(height.width() > .001f && height.width() < .1f, "idle clip frozen or unstable");
-    if (motion == Motion::Crouch || motion == Motion::Search)
-        check(height.width() > (motion == Motion::Crouch ? .35f : .15f) && height.low > .95f,
+    if (motion == Motion::Crouch || motion == Motion::Search || motion == Motion::Prone)
+        check(height.width() > (motion == Motion::Prone ? .85f : motion == Motion::Crouch ? .35f : .15f),
               "missing downward motion");
 
     // The last half-frame interpolates back into the first key.
@@ -260,10 +283,10 @@ void loading(MotionBank &bank, const string &path) {
     unavailable();
     check(bank.load(path) && bank.available(), "cannot load motion bank");
     constexpr float bad = std::numeric_limits<float>::quiet_NaN();
-    check(MotionBank::outfit(-1) < 0 && MotionBank::duration(Motion(4)) == 0 &&
+    check(MotionBank::outfit(-1) < 0 && MotionBank::duration(Motion(MotionBank::clipCount)) == 0 &&
               !bank.append(out, -1, Motion::Idle, 0, 0, {}) &&
               !bank.append(out, MotionBank::outfits, Motion::Idle, 0, 0, {}) &&
-              !bank.append(out, 0, Motion(4), 0, 0, {}) && !bank.append(out, 0, Motion::Idle, bad, 0, {}) &&
+              !bank.append(out, 0, Motion(MotionBank::clipCount), 0, 0, {}) && !bank.append(out, 0, Motion::Idle, bad, 0, {}) &&
               !bank.append(out, 0, Motion::Idle, 0, bad, {}) && out.empty(),
           "invalid sample accepted");
 
@@ -307,6 +330,53 @@ void loading(MotionBank &bank, const string &path) {
     context = "motion reload";
     check(bank.load(path), "cannot reload after malformed input");
 }
+void liveRigs(MotionBank &bank) {
+    context = "MotionBank blend/layer/camera";
+    V3 mBlend[26 * 4], mLayer[26 * 4];
+    Stream blended, layered;
+    check(bank.blend(Motion::Walk, .25f, Motion::Run, .25f, .5f, .4f, mBlend) &&
+              bank.skin(blended, 4, mBlend, {}) && !blended.empty(),
+          "blend skinning failed");
+    check(bank.layer(Motion::Run, .2f, .0f, Motion::Idle, .5f, .35f, .65f, mLayer) &&
+              bank.skin(layered, 4, mLayer, {}) && layered.size() == blended.size(),
+          "layered skinning failed");
+    V3 eyeStand = MotionBank::cameraAnchor(mLayer);
+    check(eyeStand.y > 1.45f && eyeStand.y < 1.70f, "standing cameraAnchor height");
+    check(bank.sample(Motion::Crawl, .3f, 0, mBlend), "crawl sample failed");
+    V3 eyeCrawl = MotionBank::cameraAnchor(mBlend);
+    check(eyeCrawl.y > .35f && eyeCrawl.y < .70f, "crawl cameraAnchor height");
+
+    // Exercise live ActorRig transitions, 3-tier yaw split, turn-in-place and prone crawling
+    // across both a player (faction 0) and AI enemies (militia faction 1, scav faction 3).
+    Renderer r;
+    for (uint8_t faction : {uint8_t(0), uint8_t(1), uint8_t(scavFaction)}) {
+        context = "ActorRig faction " + std::to_string(faction);
+        Actor a{};
+        a.hp = 100;
+        a.faction = faction;
+        a.pos = {0, 0};
+        ActorRig rig{};
+        rig.update(a, {}, tick);
+        // Turn head 50 deg while stationary -> torso lags, legs trigger turn-in-place.
+        a.yaw = .88f;
+        for (int i = 0; i < 8; ++i) rig.update(a, {}, tick);
+        check(std::abs(rig.headYawDelta()) > .01f || std::abs(rig.legsYawDelta()) > .01f, "3-tier yaw split inactive");
+        check(rig.turnAmp > .05f, "turn-in-place did not trigger");
+        // Stand -> Prone stages smoothly through Crouch instead of snapping in 1 frame.
+        a.pose = 2;
+        rig.update(a, {}, tick);
+        check(rig.prone < .5f && rig.crouch > .05f, "prone transition skipped crouch staging");
+        for (int i = 0; i < 45; ++i) {
+            a.pos.z -= 1.1f * tick;
+            a.speed = 1.1f;
+            rig.update(a, {}, tick);
+            r.data.clear();
+            r.human(a, i * tick, {0, 3.f}, 0, {}, 1, -1, nullptr, &rig);
+            check(!r.data.empty(), "empty live rig mesh");
+        }
+        check(rig.prone > .85f && rig.stridePhase > 0.f, "prone crawl did not settle/advance");
+    }
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -317,11 +387,12 @@ int main(int argc, char **argv) {
         loading(bank, argv[1]);
         for (int i = 0; i < MotionBank::outfits; ++i) {
             check(MotionBank::outfit(cast[i].file) == i, "archive outfit mismatch");
-            for (Motion m : {Motion::Idle, Motion::Walk, Motion::Crouch, Motion::Search})
-                animate(bank, i, m);
+            for (int c = 0; c < MotionBank::clipCount; ++c)
+                animate(bank, i, Motion(c));
         }
         native();
-        std::cout << "Eight skins, four clips, three native stances and three detail levels passed\n";
+        liveRigs(bank);
+        std::cout << "Eight skins, nine clips, blending/layering, live rigs and three native stances passed\n";
     } catch (const std::exception &e) {
         std::cerr << "Motion test failed: " << e.what() << '\n';
         return 1;

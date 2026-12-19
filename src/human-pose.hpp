@@ -1,6 +1,7 @@
 #pragma once
 #include "vec3.hpp"
 #include "creep.hpp"
+#include "actor-rig.hpp"
 
 namespace dc {
 // Joint centres shared by the drawn actor and the first frame of a fall.
@@ -11,13 +12,21 @@ struct HumanPose {
     Creep creep;
     bool near, crawl, low, cautious, patrol;
     float eye, width, walk, run, swing, lift, breath, tucked, pitch;
-    float struggle=0, kick=0,phone=-1;
+    float struggle=0, kick=0, phone=-1;
     bool ready=false;
     // Optional presentation target for a remote player's support hand.
     bool handling=false;
     V3 guide{};
-    float lateral=0,advance=1,duck=0;
-    float leftPain=0,rightPain=0,phase01=0,limpWalk=0;
+    float lateral=0, advance=1, duck=0;
+    float leftPain=0, rightPain=0, phase01=0, limpWalk=0;
+    // Continuous third-person locomotion state (populated from ActorRig when live,
+    // or synthesized cleanly from Actor when stateless for ragdolls/stills/tests).
+    float crouchFrac=0, proneFrac=0, dropPulse=0;
+    float legsYawDelta=0, headYawDelta=0;
+    float turnPhase=0, turnSide=1, turnAmp=0;
+    float leanFwd=0, leanBank=0, slopePitch=0, slopeRoll=0, bodyLean=0;
+    float gaitPhase01=0;
+    bool hasRig=false;
     static float load(int level) {
         constexpr float severity[]={0,.32f,.54f,1.f};
         return severity[level&3];
@@ -35,45 +44,114 @@ struct HumanPose {
     V3 hip, neck, up, front, head, aim, hand;
     Grip grip=Grip::Long;
     Swing::Pose melee{};
-    HumanPose(const Actor &a, float time, bool close,float held=0,Vec flinch={})
-        : creep(a.creeping() ? Creep(a,time) : Creep{}), near(close), crawl(a.pose==2),
-          low(a.pose==1), cautious(a.creeping()), patrol(a.faction==1) {
+    HumanPose(const Actor &a, float time, bool close, float held=0, Vec flinch={}, const ActorRig *rig=nullptr)
+        : creep(a.creeping() ? Creep(a,time) : Creep{}), near(close),
+          crawl(rig && rig->active ? rig->prone>.5f : a.pose==2),
+          low(rig && rig->active ? (rig->prone<=.5f && rig->crouch>.5f) : a.pose==1),
+          cautious(a.creeping()), patrol(a.faction==1) {
         struggle=held;
-        ready=a.braced && !crawl && !cautious && !held;
-        duck=a.crouch();
+        hasRig=rig && rig->active && held<=0;
+        crouchFrac=hasRig ? rig->crouch : (a.pose==2 ? 0.f : a.crouch());
+        proneFrac=hasRig ? rig->prone : (a.pose==2 ? 1.f : 0.f);
+        dropPulse=hasRig ? rig->dropPulse : 0.f;
+        legsYawDelta=hasRig ? rig->legsYawDelta() : 0.f;
+        headYawDelta=hasRig ? rig->headYawDelta() : 0.f;
+        turnPhase=hasRig ? rig->turnPhase : 0.f;
+        turnSide=hasRig ? rig->turnSide : 1.f;
+        turnAmp=hasRig ? rig->turnAmp : 0.f;
+        leanFwd=hasRig ? rig->leanForward : clamp((a.speed-2.6f)/3.4f,0.f,1.f)*(1.f-proneFrac);
+        leanBank=hasRig ? rig->leanBank : 0.f;
+        slopePitch=hasRig ? rig->slopePitch : 0.f;
+        slopeRoll=hasRig ? rig->slopeRoll : 0.f;
+        bodyLean=hasRig ? rig->lean : a.lean;
+
+        ready=a.braced && proneFrac<.2f && !cautious && !held;
+        duck=crouchFrac;
         if (ready) {
             lateral=std::sin(a.bearing*pi/127);
             advance=std::cos(a.bearing*pi/127);
+        } else if (hasRig) {
+            lateral=rig->moveRight;
+            advance=rig->moveForward;
         }
         if (held>0) kick=time*14.1f+std::sin(time*6.47f)*.94f;
         const unsigned variant=(a.look>>4)&3;
         const bool warden=patrol && (variant==0 || variant==3), marsh=patrol && variant==2;
         const bool electrician=a.faction==scavFaction && variant==0, mire=a.faction==scavFaction && variant==1;
-        eye=a.eye()-a.jump;
+
+        // Smooth eye height across staged Stand <-> Crouch <-> Prone transitions.
+        const float standEye=cautious ? 1.39f : 1.62f;
+        const float crouchEye=1.04f;
+        const float proneEye=.39f;
+        const float uprightEye=standEye*(1.f-crouchFrac)+crouchEye*crouchFrac;
+        eye=hasRig ? (uprightEye*(1.f-proneFrac)+proneEye*proneFrac) : (a.eye()-a.jump);
+
         width=warden?.235f:marsh?.216f:mire?.191f:.186f;
-        walk=std::min(1.f,a.speed*.48f);
-        run=clamp((a.speed-3.6f)*.38f,0.f,1.f);
-        const float phase=ready ? a.stride*(2*pi/64) : time*(crawl?5.f:low?7.f:9.f)+(patrol?1.6f:0);
+        const float effSpeed=hasRig ? rig->speed : a.speed;
+        const float walkRef=proneFrac>.5f ? 1.05f : crouchFrac>.5f ? 1.8f : 2.1f;
+        walk=clamp(effSpeed/walkRef,0.f,1.f);
+        run=clamp((effSpeed-3.5f)*.38f,0.f,1.f)*(1.f-proneFrac)*(1.f-crouchFrac*.7f);
+
+        // Distance-locked cycle phase [0, 1) when live; clean fallback for stateless previews.
+        if (hasRig) {
+            gaitPhase01=rig->stridePhase;
+        } else if (ready) {
+            gaitPhase01=a.stride/64.f;
+        } else {
+            const float freq=proneFrac>.5f ? .82f : crouchFrac>.5f ? 1.12f : 1.25f+.45f*run;
+            const float offset=patrol ? .25f : 0.f;
+            gaitPhase01=std::fmod(std::max(0.f,time*freq+offset),1.f);
+        }
+        const float phase=gaitPhase01*2*pi;
         swing=cautious ? creep.swing*.47f : std::sin(phase)*walk;
         lift=std::cos(phase)*walk;
-        breath=.009f*std::sin(time*2.8f)+.015f*std::abs(swing);
+        breath=.009f*std::sin(time*2.8f)+.013f*std::abs(swing);
         tucked=std::min(1.f,a.jump*3.f);
-        hip=cautious ? V3{creep.shift,.722f-creep.sink,-.186f} : crawl ? V3{0,.224f,-.766f}
-                     : V3{0,(low?.453f:.9f)-.03f*std::abs(swing),low?-.295f:-.068f-.05f*run};
-        neck=cautious ? V3{creep.shift*.58f,eye-.184f+breath-.61f*creep.sink,-.065f}
-                      : crawl ? V3{0,.305f+breath,-.202f} : V3{0,eye-.204f+breath,low?-.105f:-.034f};
-        if (ready) {
-            hip.y=.858f-.405f*duck-.026f*std::abs(swing);
-            hip.x=-lateral*.043f*walk-.023f*swing;
-            hip.z=-.077f-.218f*duck-.051f*advance*run;
-            neck.z=-.026f-.079f*duck+.032f*advance*run;
-            neck.x=hip.x*.34f;
+
+        // Inverted-pendulum hip vault: lowest at heel-strike / double-support (t=0, 0.5),
+        // rising smoothly over the planted leg at mid-stance (t=0.25, 0.75).
+        // Athletic forward trunk lean during walking (11 deg) and sprinting (21 deg) so backs
+        // never look ramrod-upright.
+        const float vault=(.015f+.018f*run)*(.5f+.5f*std::cos(2*phase))*walk;
+        const float hipShift=(.020f+.010f*run)*std::sin(phase)*walk*(1.f-proneFrac);
+        const float walkLean=walk*(1.f-proneFrac)*(1.f-crouchFrac);
+        const V3 standHip{hipShift, .900f+.014f*walkLean-vault-.024f*run, -.068f-.040f*walkLean-.050f*run};
+        const V3 crouchHip{hipShift*.65f, .475f-.012f*(.5f+.5f*std::cos(2*phase))*walk, -.305f};
+        const V3 uprightHip=standHip*(1.f-crouchFrac)+crouchHip*crouchFrac;
+        const float crawlSway=.036f*std::sin(phase)*walk;
+        const V3 proneHip{-crawlSway, .224f+.011f*std::abs(swing), -.766f+.024f*std::cos(2*phase)*walk};
+
+        const V3 standNeck{hipShift*.30f+leanBank*.044f, standEye-.204f+breath-vault*.85f-.014f*walkLean-.042f*run,
+                           -.034f+.046f*walkLean+.056f*run+.035f*leanFwd};
+        const V3 crouchNeck{hipShift*.24f+leanBank*.030f, crouchEye-.204f+breath-.010f*(.5f+.5f*std::cos(2*phase))*walk, -.075f+.032f*walk};
+        const V3 uprightNeck=standNeck*(1.f-crouchFrac)+crouchNeck*crouchFrac;
+        const V3 proneNeck{crawlSway*.85f, .305f+breath+.018f*std::abs(swing), -.202f+.022f*std::cos(phase)*walk};
+        const float bounce=vault;
+
+        // Mid-transition crouch/prone dive dips hip slightly back over knees for realistic weight.
+        const V3 transitionHip{0, -.045f*dropPulse*(1.f-proneFrac), -.065f*dropPulse*(1.f-proneFrac)};
+        const V3 transitionNeck{0, -.035f*dropPulse*(1.f-proneFrac), .055f*dropPulse*(1.f-proneFrac)};
+
+        if (cautious && proneFrac<.05f) {
+            hip=V3{creep.shift,.815f-creep.sink,-.195f};
+            neck=V3{creep.shift*.58f,eye-.184f+breath-.61f*creep.sink,.035f};
+        } else {
+            hip=uprightHip*(1.f-proneFrac)+proneHip*proneFrac+transitionHip;
+            neck=uprightNeck*(1.f-proneFrac)+proneNeck*proneFrac+transitionNeck;
         }
-        if (a.limp && !crawl && held<=0 && a.jump<=0) {
+        if (ready) {
+            hip.y=.892f-.405f*duck-vault;
+            hip.x=-lateral*.036f*walk-.018f*swing;
+            hip.z=-.105f-.205f*duck-.048f*walk-.058f*std::max(0.f,advance)*run;
+            neck.y=(standEye*(1.f-duck)+crouchEye*duck)-.204f+breath-vault*.85f-.018f*walk-.042f*run;
+            neck.z=.012f-.075f*duck+.058f*walk+.082f*std::max(0.f,advance)*run;
+            neck.x=hip.x*.32f+leanBank*.035f;
+        }
+        if (a.limp && proneFrac<.5f && held<=0 && a.jump<=0) {
             phase01=a.stride/64.f;
             leftPain=load(a.limp);
             rightPain=load(a.limp>>2);
-            limpWalk=clamp(a.speed*1.8f,0.f,1.f);
+            limpWalk=clamp(effSpeed*1.8f,0.f,1.f);
             const float stress=std::max(leftPain,rightPain);
             auto loadAt=[&](float side) {
                 return std::sin(pi*std::min(1.f,legTime(side)/stance(side)));
@@ -101,21 +179,27 @@ struct HumanPose {
         }
         neck=neck+V3{flinch.x,0,flinch.z}*(crawl?.27f:1.f);
         up=V3::unit(neck-hip);
-        front=V3::cross({1,0,0},up);
-        head=cautious ? V3{neck.x+.024f*creep.scan,eye+breath-.61f*creep.sink,.017f}
-             : near ? V3{electrician?-.013f:mire?.011f:0,eye+breath-(warden?.013f:.007f),crawl?0:.018f}
-             : V3{0,eye+breath,0};
+        front=V3::unit(V3::cross({1,0,0},up));
+        const float headZ=cautious ? .055f : (near && !crawl ? .018f : 0.f) + .048f*walkLean + .075f*run + .035f*leanFwd;
+        head=cautious ? V3{neck.x+.024f*creep.scan,eye+breath-.61f*creep.sink,headZ}
+             : near ? V3{neck.x+(electrician?-.013f:mire?.011f:0),eye+breath-(warden?.013f:.007f)-bounce*.7f-.012f*walkLean-.035f*run,headZ}
+             : V3{neck.x,eye+breath-bounce*.7f-.012f*walkLean-.035f*run,headZ};
         if (leftPain || rightPain) {
-            head.x+=neck.x- (cautious ? creep.shift*.58f:0);
+            head.x+=neck.x-(cautious ? creep.shift*.58f:0);
             head.y=neck.y+.197f;
             head.z+=.037f*std::max(leftPain,rightPain);
         }
         head=head+V3{flinch.x,0,flinch.z}*(crawl?.4f:1.4f);
         pitch=cautious ? creep.nod : clamp(a.pitch-flinch.z*1.59f,-.62f,.64f);
+        // Sprinting lowers the muzzle slightly across the chest; prone keeps aim level forward.
+        const V3 uprightAim=V3::unit({-.74f-.08f*run,std::sin(pitch)-.29f-.11f*run,.56f});
+        const V3 proneAim=V3::unit({-.14f,.34f*std::sin(pitch),1.f});
         aim=cautious ? V3::unit({-.58f+.25f*creep.scan,std::sin(pitch)-(patrol?.10f:.27f),.72f})
-           : crawl ? V3::unit({-.14f,.34f*std::sin(pitch),1}) : V3::unit({-.74f,std::sin(pitch)-.29f,.56f});
-        hand=neck+(cautious ? V3{.116f+.048f*creep.scan,(patrol?-.201f:-.263f)+.009f*creep.swing,.338f}
-                    : V3{.121f,crawl?-.093f:near?(warden?-.279f:-.253f):-.228f,crawl?.294f:.311f});
+           : V3::unit(uprightAim*(1.f-proneFrac)+proneAim*proneFrac);
+        const V3 uprightHand=neck+V3{.121f-.025f*run, (near?(warden?-.279f:-.253f):-.228f)-.04f*run, .311f-.03f*run};
+        const V3 proneHand=neck+V3{.121f, -.093f, .294f};
+        hand=cautious ? neck+V3{.116f+.048f*creep.scan,(patrol?-.201f:-.263f)+.009f*creep.swing,.338f}
+            : uprightHand*(1.f-proneFrac)+proneHand*proneFrac;
         if (ready) {
             aim=V3::unit({-.134f,std::sin(pitch)-.089f*run,1});
             hand=neck+V3{.112f,-.071f-.074f*run+.11f*aim.y,.274f};
@@ -136,8 +220,56 @@ struct HumanPose {
             if(grip==Grip::Short)aim=V3::unit(aim+V3{-.44f*hit,1.52f*hit+.43f*load,-1.04f*hit});
         }
     }
+    static float smoothstep01(float x) {
+        const float t = clamp(x, 0.f, 1.f);
+        return t * t * (3.f - 2.f * t);
+    }
+    // Heel-strike (negative = toe up) -> flat mid-stance -> toe push-off (positive = heel up)
+    // -> relaxed swing. Eliminates flat-boot stomping on players and humanoid AI.
+    float bootPitch(float side) const {
+        if (struggle > 0 || proneFrac > .5f || tucked > .15f || (leftPain || rightPain)) return 0.f;
+        if (cautious) {
+            const float t = std::fmod(creep.u + (side < 0 ? .5f : 0.f), 1.f);
+            const float u = clamp((t - .56f) / .44f, 0.f, 1.f);
+            const float deg = -7.f * (1.f - smoothstep01(t / .14f))
+                            + 16.f * smoothstep01((t - .44f) / .14f)
+                            - 23.f * smoothstep01(u);
+            return deg * (pi / 180.f) * clamp(walk * 2.5f, 0.f, 1.f);
+        }
+        if (walk < .04f) {
+            if (turnAmp > .02f) {
+                const float tt = std::fmod(turnPhase + (side * turnSide > 0 ? 0.f : .5f), 1.f);
+                const float tu = clamp((tt - .48f) / .52f, 0.f, 1.f);
+                return (10.f * smoothstep01((tt - .38f) / .12f) - 10.f * smoothstep01(tu)) * (pi / 180.f) * turnAmp;
+            }
+            return 0.f;
+        }
+        const float t = std::fmod(gaitPhase01 + (side < 0 ? .5f : 0.f), 1.f);
+        const float u = clamp((t - .58f) / .42f, 0.f, 1.f);
+        const float strike = 12.f + 6.f * run - 4.f * crouchFrac;
+        const float push = 22.f + 11.f * run - 7.f * crouchFrac;
+        const float deg = -strike * (1.f - smoothstep01(t / .13f))
+                        + push * smoothstep01((t - .42f) / .16f)
+                        - (strike + push) * smoothstep01(u);
+        return deg * (pi / 180.f) * walk * (1.f - proneFrac);
+    }
+    float bootYaw(float side) const {
+        (void)side;
+        if (struggle > 0 || proneFrac > .5f) return 0.f;
+        return hasRig ? legsYawDelta : 0.f;
+    }
+    static float pivotLift(float pitch) {
+        if (std::abs(pitch) < 1e-4f) return 0.f;
+        const float pivotZ = pitch >= 0.f ? .168f : .085f;
+        return .104f * (std::cos(pitch) - 1.f) + pivotZ * std::abs(std::sin(pitch));
+    }
+    static V3 twistAround(V3 p, V3 pivot, float yaw) {
+        if (std::abs(yaw) < 1e-4f) return p;
+        const float c = std::cos(yaw), s = std::sin(yaw);
+        const V3 r = p - pivot;
+        return pivot + V3{r.x * c + r.z * s, r.y, r.z * c - r.x * s};
+    }
     Leg leg(float side) const {
-        const float step=side*swing, height=std::max(0.f,side*lift);
         V3 socket=hip+V3{side*(near&&!crawl?.111f:width*.53f),0,0};
         if (struggle>0) {
             // Swing each thigh from its socket and kick from the knee.
@@ -150,51 +282,125 @@ struct HumanPose {
             V3 ankle=knee+V3::unit({apart*.43f,-std::cos(shin),std::sin(shin)})*.414f;
             return {socket,knee,ankle};
         }
-        if (crawl) return {socket,{side*(.219f+.14f*height),.126f+.079f*height,-1.142f+.14f*step},
-                           {side*(.19f+.054f*step),.104f,-1.55f+.153f*step}};
-        V3 foot{side*(width*.74f+.036f*walk+(near?.018f:0.f)),
-                .104f+height*(low?.078f:.16f)+tucked*(side>0?.19f:.06f),
-                side*.053f+step*(low?.14f:.237f+.074f*run)-tucked*.116f};
+        // Contralateral infantry crawl target (opposite knee + elbow pull, ground-locked push).
+        const float ct=std::fmod(gaitPhase01+(side<0?.5f:0.f),1.f);
+        const float cu=clamp((ct-.55f)/.45f,0.f,1.f);
+        const float cLift=16.f*cu*cu*(1.f-cu)*(1.f-cu);
+        const float cTravel=(.275f-ct+cu*cu*(3.f-2.f*cu))*walk;
+        // Prone turn-in-place alternating knee/boot scoot.
+        const float pt=std::fmod(turnPhase+(side*turnSide>0?0.f:.5f),1.f);
+        const float pu=clamp((pt-.45f)/.55f,0.f,1.f);
+        const float pScoot=4.f*pu*(1.f-pu)*turnAmp;
+        V3 proneKnee{side*(.225f+.115f*cLift*walk+.055f*pScoot),
+                     .126f+.058f*cLift*walk+.042f*pScoot,
+                     -1.138f+.145f*cTravel+.06f*pScoot};
+        V3 proneFoot{side*(.195f+.055f*cTravel+.045f*pScoot),
+                     .104f+.024f*pScoot,
+                     -1.545f+.155f*cTravel+.04f*pScoot};
+        if (hasRig && proneFrac>.02f) {
+            // Chest-anchored prone pivot so legs sweep behind the sternum instead of spinning around origin.
+            const V3 chestPivot{0, 0, -.24f};
+            proneKnee=twistAround(proneKnee, chestPivot, legsYawDelta);
+            proneFoot=twistAround(proneFoot, chestPivot, legsYawDelta);
+        }
+        if (proneFrac>.98f) return {socket, proneKnee, proneFoot};
+
+        // Distance-locked 58% stance / 42% swing foot curve.
+        // Trailing heel-fold peak occurs EARLY in swing (u ~ 0.22, BEHIND the hip), then the
+        // foot skims low forward into an almost-straight heel strike — prevents 90-deg marching knees!
+        const float t=std::fmod(gaitPhase01+(side<0?.5f:0.f),1.f);
+        const float u=clamp((t-.58f)/.42f,0.f,1.f);
+        // Strongly rear-skewed lift bell: peaks at u=0.22 (behind hip), near zero by u=0.75 (in front).
+        const float backLift=std::pow(u, .55f) * std::pow(1.f - u, 2.35f) * 4.35f;
+        const float strideSpan=(.48f+.26f*run-.16f*crouchFrac);
+        // Bias stride rearward (-0.06 m) so push-off extends behind hips rather than kicking high in front.
+        const float strideBias=(-.055f-.055f*run)*walk*(1.f-crouchFrac);
+        float zTravel=strideBias+(.29f-t+u*u*(3.f-2.f*u))*strideSpan*walk;
+        const float liftScale=walk*(.4f+.6f*walk);
+        float footLift=backLift*(.032f+.078f*run-.012f*crouchFrac)*liftScale;
+
+        // Arma-style turn-in-place step pivot when stationary and rotating past deadzone.
+        if (turnAmp>.01f && walk<.2f) {
+            const float tt=std::fmod(turnPhase+(side*turnSide>0?0.f:.5f),1.f);
+            const float tu=clamp((tt-.48f)/.52f,0.f,1.f);
+            const float tArc=4.f*tu*(1.f-tu)*turnAmp;
+            footLift=std::max(footLift, tArc*(.042f-.014f*crouchFrac));
+            zTravel+=side*turnSide*(.055f*(2.f*tu-1.f))*turnAmp;
+        }
+
+        // Exact heel/toe pivot lift keeps the rolling sole kissing y=0 instead of clipping.
+        const float rollLift=pivotLift(bootPitch(side));
+
+        // Supporting stance weight shift when leaning (Arma/Tarkov outer-foot brace).
+        const float leanNorm=clamp(bodyLean/.29f,-1.f,1.f)*(1.f-proneFrac);
+        const float leanSpread=std::abs(leanNorm)*.038f;
+        const float stagger=side*(.045f+.055f*crouchFrac+.045f*dropPulse);
+        V3 foot{side*(width*.72f+.018f*walk+(near?.018f:0.f)+.028f*crouchFrac+leanSpread)+bodyLean*.08f*(1.f-proneFrac),
+                .104f+footLift+rollLift+tucked*(side>0?.19f:.06f),
+                stagger+zTravel-tucked*.116f};
         if (cautious) {
             const auto contact=creep.boot(side,walk>.035f*.48f);
-            foot={side*(width*.55f+.025f),.104f+contact.lift,contact.z};
+            foot={side*(width*.55f+.025f),.104f+contact.lift+rollLift,contact.z};
         }
         if (leftPain || rightPain) {
             const float pain=side>0 ? rightPain:leftPain;
-            const float t=legTime(side), plant=stance(side);
-            const float u=clamp((t-plant)/(1-plant),0.f,1.f);
-            const float swingArc=4*u*(1-u);
+            const float lt=legTime(side), plant=stance(side);
+            const float lu=clamp((lt-plant)/(1-plant),0.f,1.f);
+            const float swingArc=4*lu*(1-lu);
             const float length=low?.78f:cautious?creep.length:1.16f;
             // The planted foot recedes by actual distance travelled. A
             // broken leg skims the ground and arcs out from the hip.
-            foot.z=(low?-.13f:-.065f)+length*(plant*.5f-t+u*u*(3-2*u))*limpWalk;
+            foot.z=(low?-.13f:-.065f)+length*(plant*.5f-lt+lu*lu*(3-2*lu))*limpWalk;
             foot.y=.104f+swingArc*swingArc*((low?.059f:.106f)*(1-.78f*pain))*limpWalk;
             foot.x+=side*pain*(.021f+.047f*swingArc*limpWalk);
         }
-        if (ready) {
-            // Shorten the inward half of a side step to keep the boots
-            // apart. The pelvis follows the planted leg while the head
-            // stays oriented towards the contact.
-            float travel=leftPain || rightPain ? foot.z+(low?.13f:.065f) :
-                         step*(.257f+.064f*run-.097f*duck);
+        if (ready && !(leftPain || rightPain)) {
+            // Project the same smooth distance-locked stride along combat strafe/advance bearing.
+            foot.x+=side*std::max(-.085f,lateral*zTravel*side*.73f);
+            foot.z=side*.055f-.11f*duck+advance*zTravel;
+        } else if (ready) {
+            float travel=foot.z+(low?.13f:.065f);
             foot.x+=side*std::max(-.085f,lateral*travel*side*.73f);
-            foot.z=side*.061f-.11f*duck+advance*travel;
+            foot.z=side*.055f-.11f*duck+advance*travel;
+        }
+        // Apply Quake III lower-body yaw offset relative to torso around hip pivot.
+        if (hasRig && std::abs(legsYawDelta)>.005f) {
+            foot=twistAround(foot, {hip.x, foot.y, hip.z}, legsYawDelta);
+            socket=twistAround(socket, hip, legsYawDelta*.55f);
         }
         const V3 d=socket-foot;
-        const float flex=std::sqrt(std::max(.0025f,.418f*.418f-.25f*(d.z*d.z+d.y*d.y+(ready?d.x*d.x:0))));
-        V3 knee=socket+d*(-.5f)+V3::unit({0,-d.z,d.y})*flex+V3{side*(low?.086f:cautious?.047f:.018f),0,0};
+        const float flex=std::sqrt(std::max(.0025f,.418f*.418f-.25f*(d.z*d.z+d.y*d.y+d.x*d.x)));
+        const V3 kneePole=twistAround(V3::unit({0,-d.z,d.y}), {}, hasRig ? legsYawDelta*.35f : 0.f);
+        const float outFlare=cautious ? .047f : .018f+.068f*crouchFrac+.032f*dropPulse;
+        V3 knee=socket+d*(-.5f)+kneePole*flex+V3{side*outFlare, -(.045f*dropPulse*(side>0?1.f:.25f)), 0};
         if (ready) {
             knee.x+=lateral*.042f*walk;
-            knee.x+=side*((.018f+.068f*duck)-(low?.086f:.018f));
+        }
+        if (proneFrac>.02f) {
+            // Blend smoothly across Crouch <-> Prone transition with grounded knee sweep.
+            const float p=proneFrac*proneFrac*(3.f-2.f*proneFrac);
+            knee=knee*(1.f-p)+proneKnee*p;
+            foot=foot*(1.f-p)+proneFoot*p;
         }
         return {socket,knee,foot};
     }
     Arm arm(float side) const {
         const V3 across{side,0,0};
-        V3 shoulder=neck+up*-.051f+across*width;
+        // Subtle shoulder counter-rotation opposite leg swing during walk/run.
+        const float counter=side*swing*(.028f+.032f*run)*(1.f-proneFrac);
+        V3 shoulder=neck+up*-.051f+across*width+V3{0,0,-counter};
         if (near && !crawl) shoulder=shoulder+up*(side*.018f)+front*(side*-.014f);
-        V3 elbow=crawl ? V3{side*.33f,.132f,-.052f+side*.049f*swing}
-                       : V3{side*(width+.101f),neck.y-.338f+side*swing*.035f,neck.z+.094f};
+
+        // Contralateral crawl elbow drive: opposite phase to same-side knee.
+        const float et=std::fmod(gaitPhase01+(side>0?.5f:0.f),1.f);
+        const float eu=clamp((et-.55f)/.45f,0.f,1.f);
+        const float eLift=16.f*eu*eu*(1.f-eu)*(1.f-eu)*walk;
+        const float eTravel=(.275f-et+eu*eu*(3.f-2.f*eu))*walk;
+        const V3 crawlElbow{side*(.325f+.055f*eLift), .132f+.048f*eLift, -.052f+.145f*eTravel};
+        V3 uprightElbow{side*(width+.101f), neck.y-.338f+side*swing*(.035f+.032f*run),
+                        neck.z+.094f-counter*1.6f};
+        V3 elbow=uprightElbow*(1.f-proneFrac)+crawlElbow*proneFrac;
+
         if (cautious) {
             shoulder.z-=side*(.026f*creep.swing+.049f*creep.scan);
             elbow.x+=neck.x-side*.027f;
@@ -202,7 +408,13 @@ struct HumanPose {
         }
         if (ready) elbow=neck+V3{side*(width+.055f),-.285f-.049f*run,side>0?.036f:.218f};
         V3 glove=hand+aim*(side>0?-.035f:.274f)+across*.037f;
-        if(handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow) {
+        // Support hand reaches downward toward floor mid prone-transition (Arma knee/hand brace).
+        const float brace=4.f*proneFrac*(1.f-proneFrac);
+        if (side<0 && brace>.08f && !handling && phone<0 && !melee.prepare && !melee.drive) {
+            const V3 floorBrace{neck.x-.24f, std::max(.09f, neck.y-.34f), neck.z+.22f};
+            glove=glove*(1.f-brace*.75f)+floorBrace*(brace*.75f);
+        }
+        if(handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow || (side<0 && brace>.08f)) {
             const float turn=melee.drive-.52f*melee.prepare;
             shoulder.z+=side*.079f*turn;
             if(grip!=Grip::Long) {
@@ -231,6 +443,41 @@ struct HumanPose {
     }
     float bend(V3 p) const {
         return clamp(crawl ? (p.z-hip.z)/-hip.z : (p.y-hip.y)/(eye-hip.y),0.f,1.f);
+    }
+    // Arma/Tarkov circular spine arc (upright/crouch) and elbow-roll (prone),
+    // replacing flat horizontal X-shear.
+    float leanAngle(V3 anchor, float lean) const {
+        if (std::abs(lean) < 1e-4f) return 0.f;
+        const float t = bend(anchor);
+        if (crawl) return clamp(lean * 1.45f, -.48f, .48f) * t;
+        const float span = std::max(.32f, eye - hip.y);
+        const float full = std::asin(clamp(lean / span, -.58f, .58f));
+        return full * t;
+    }
+    V3 leanPoint(V3 p, V3 anchor, float lean) const {
+        if (std::abs(lean) < 1e-4f) return p;
+        const float t = bend(anchor);
+        if (t <= 1e-4f) return p;
+        const float a = leanAngle(anchor, lean);
+        const float c = std::cos(a), s = std::sin(a);
+        if (crawl) {
+            const V3 pivot{0, .15f, hip.z};
+            const V3 r = p - pivot;
+            // Roll up onto the opposite elbow with slight shoulder lift.
+            return pivot + V3{r.x * c + r.y * s + lean * .52f * t,
+                              r.y * c - r.x * s + std::abs(lean) * .16f * t, r.z};
+        }
+        // Circular rotation around pelvis + tiny hip weight transfer so eye shifts by ~lean
+        // while shoulders, chest, weapon and head arc naturally downward and tilt.
+        const V3 r = p - hip;
+        return hip + V3{r.x * c + r.y * s + lean * .10f * t, r.y * c - r.x * s, r.z};
+    }
+    V3 leanNormal(V3 n, V3 anchor, float lean) const {
+        if (std::abs(lean) < 1e-4f) return n;
+        const float a = leanAngle(anchor, lean);
+        if (std::abs(a) < 1e-4f) return n;
+        const float c = std::cos(a), s = std::sin(a);
+        return {n.x * c + n.y * s, n.y * c - n.x * s, n.z};
     }
     static float searchTime(int frame,int id) { return 1.4f+.55f*std::sin(frame*.077f+id*1.73f); }
 };

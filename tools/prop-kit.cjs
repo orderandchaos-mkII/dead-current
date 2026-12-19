@@ -25,6 +25,8 @@ function polygon(w,h,k){
 const ellipse=(w,h,n)=>Array.from({length:n},(_,i)=>[w*.5*cos(tau*i/n),h*.5*sin(tau*i/n)])
 function build(name) {
   const faces=[],solids=[]
+  let part=0,inPrim=0
+  const nextPart=()=>{if(!inPrim)part++}
   // Only closed, convex stock made here is allowed to hide a triangle.
   // A clearance wider than a district quantisation step keeps the test
   // conservative after rotation. Never close the gap behind a moving phone.
@@ -47,27 +49,36 @@ function build(name) {
     return Math.min(n,r<.14?8:r<.30?12:16)
   }
   function tri(a,b,c,key){
+    nextPart();inPrim++
     if(!palette[key])throw Error('No colour '+key)
     const n=unit(cross(sub(b,a),sub(c,a)))
-    faces.push({points:[a,b,c],key,n})
+    faces.push({points:[a,b,c],key,n,part})
+    inPrim--
   }
-  const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(c,d,a,k)}
+  const quad=(a,b,c,d,k)=>{nextPart();inPrim++;tri(a,b,c,k);tri(c,d,a,k);inPrim--}
   function fill(section,c,reverse=false){
+    nextPart();inPrim++
     const p=reverse?[...section].reverse():section
     for(let i=2;i<p.length;i++)tri(p[0],p[i-1],p[i],c)
+    inPrim--
   }
   function bridge(a,b,c) {
+    nextPart();inPrim++
     for(let i=0;i<a.length;i++){
       const j=(i+1)%a.length
       quad(a[i],a[j],b[j],b[i],typeof c==='function'?c(i):c)
     }
+    inPrim--
   }
   function extrude(a,b,c,front=c,back=c) {
+    nextPart();inPrim++
     if(back)fill(a,back,true)
     bridge(a,b,c)
     if(front)fill(b,front)
+    inPrim--
   }
   function block(x,y,z,w,h,d,c,k=0,f=orient,face=c) {
+    nextPart();inPrim++
     const start=faces.length
     // Keep the broad chamfers that define the profile. Sub-centimetre
     // cuts on narrow strips often collapse in the district vertex format.
@@ -76,31 +87,41 @@ function build(name) {
     const loop=a=>shape.map(([u,v])=>at(u,v,a*d/2))
     extrude(loop(-1),loop(1),c,face)
     if(face && Math.min(w,h,d)>.022)solid(start)
+    inPrim--
   }
   function cylinder(x,y,z,r,depth,c,n=10,f=orient,face=c,R=r){
+    nextPart();inPrim++
     const start=faces.length
     n=radial(Math.max(r,R),n)
     const at=offset(x,y,z,f)
     const loop=(a,t)=>ellipse(t*2,t*2,n).map(([u,v])=>at(u,v,a*depth/2))
     extrude(loop(-1,r),loop(1,R),c,face)
     if(face && Math.min(r,R,depth)>.022)solid(start)
+    inPrim--
   }
   function pad(x,y,z,w,h,c,k=0,f=orient){
+    nextPart();inPrim++
     const at=offset(x,y,z,f)
     fill(polygon(w,h,k).map(([u,v])=>at(u,v,0)),c)
+    inPrim--
   }
   function disc(x,y,z,r,c,n=12,f=orient){
+    nextPart();inPrim++
     const at=offset(x,y,z,f)
     fill(ellipse(2*r,2*r,radial(r,n)).map(([u,v])=>at(u,v,0)),c)
+    inPrim--
   }
   function stroke(a,b,w,c,f=orient){
+    nextPart();inPrim++
     const [x,y,z]=a,[u,v,t]=b
     const s=w*.5/Math.hypot(u-x,v-y),dx=(v-y)*s,dy=(x-u)*s
     quad(f(x+dx,y+dy,z),f(u+dx,v+dy,t),f(u-dx,v-dy,t),f(x-dx,y-dy,z),c)
+    inPrim--
   }
   // A tube following a planar path, with each section perpendicular to its
   // tangent. Coordinate bases are right handed for both bends.
   function tube(path,side,r,n,c,caps=true){
+    nextPart();inPrim++
     if(n>8)n=radial(r,n)
     let prev
     for(let j=0;j<path.length;j++){
@@ -112,6 +133,7 @@ function build(name) {
       if(caps&&j===path.length-1)fill(loop,'rubber')
       prev=loop
     }
+    inPrim--
   }
   function feet(w,d,h=.072) {
     for(let s of [-1,1])block(s*w*.37,h*.5,0,w*.217,h,d*.93,'rubber',.017)
@@ -369,7 +391,117 @@ function build(name) {
   const bottom=Math.min(...faces.flatMap(face=>face.points.map(p=>p[1])))
   const exposed=faces.filter(visible)
   for(const face of exposed)face.points=face.points.map(([x,y,z])=>[x,y-bottom,z])
+  separateCoplanar(exposed)
   return exposed
+}
+// Keep coplanar and sub-grid overlapping surface layers cleanly separated
+// (>= 3.6 mm, safely above 1/512 m * sqrt(2) = 2.76 mm even when rotated).
+// Moving all vertices of an upper primitive lying on the colliding plane
+// keeps extruded blocks and cylinders watertight with zero side cracks.
+function separateCoplanar(exposed){
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  const overlap2=(t1,t2)=>{
+    for(const t of [t1,t2]){
+      for(let i=0;i<3;i++){
+        const a=t[i],b=t[(i+1)%3],ex=b[0]-a[0],ey=b[1]-a[1],l=Math.hypot(ex,ey)
+        if(l<1e-9)continue
+        const ax=-ey/l,ay=ex/l
+        let m1=Infinity,M1=-Infinity,m2=Infinity,M2=-Infinity
+        for(const [x,y] of t1){const p=x*ax+y*ay;if(p<m1)m1=p;if(p>M1)M1=p}
+        for(const [x,y] of t2){const p=x*ax+y*ay;if(p<m2)m2=p;if(p>M2)M2=p}
+        if(M1<=m2+1e-4||M2<=m1+1e-4)return false
+      }
+    }
+    return true
+  }
+  const minGap=.0036
+  const origLo=[Infinity,Infinity,Infinity],origHi=[-Infinity,-Infinity,-Infinity]
+  for(const f of exposed)if(!f.receiver)for(const p of f.points)for(let k=0;k<3;k++){
+    if(p[k]<origLo[k])origLo[k]=p[k];if(p[k]>origHi[k])origHi[k]=p[k]
+  }
+  const byPart=new Map()
+  for(const f of exposed){
+    if(f.receiver)continue
+    let list=byPart.get(f.part)
+    if(!list){list=[];byPart.set(f.part,list)}
+    list.push(f)
+  }
+  const exceeds=(f,n,delta)=>f.points.some(p=>{
+    for(let k=0;k<3;k++){
+      const v=p[k]+n[k]*delta
+      if(v<origLo[k]-1e-5||v>origHi[k]+1e-5)return true
+    }
+    return false
+  })
+  for(let pass=0;pass<6;pass++){
+    const pre=[]
+    for(let idx=0;idx<exposed.length;idx++){
+      const f=exposed[idx]
+      if(f.receiver)continue
+      const n=f.n,d=dot(n,f.points[0])
+      const up=Math.abs(n[1])<.9?[0,1,0]:[1,0,0]
+      const u=unit(cross(n,up)),v=cross(n,u)
+      const pts2=f.points.map(p=>[dot(p,u),dot(p,v)])
+      let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity
+      for(const [x,y] of pts2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+      pre.push({idx,f,n,d,u,v,pts2,bb:[x0,y0,x1,y1]})
+    }
+    const shifts=new Map()
+    for(let i=0;i<pre.length;i++){
+      const a=pre[i]
+      for(let j=i+1;j<pre.length;j++){
+        const b=pre[j]
+        if(a.f.key===b.f.key||a.f.part===b.f.part)continue
+        if(dot(a.n,b.n)<.995)continue
+        const gap=Math.abs(b.d-a.d)
+        if(gap>=minGap-1e-5)continue
+        const bpts=b.f.points.map(p=>[dot(p,a.u),dot(p,a.v)])
+        let bx0=Infinity,bx1=-Infinity,by0=Infinity,by1=-Infinity
+        for(const [x,y] of bpts){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
+        if(a.bb[2]<=bx0+1e-4||bx1<=a.bb[0]+1e-4||a.bb[3]<=by0+1e-4||by1<=a.bb[1]+1e-4)continue
+        if(!overlap2(a.pts2,bpts))continue
+        const upper=(Math.abs(b.d-a.d)>2e-4)?(b.d>a.d?b:a):b
+        const lower=(upper===b)?a:b
+        // Never push a floor-contact bottom plane below y=0.
+        if(upper.n[1]<-.99&&upper.f.points.every(p=>p[1]<1e-4))continue
+        const need=minGap-(dot(upper.n,upper.f.points[0])-dot(upper.n,lower.f.points[0]))
+        if(need<=1e-5)continue
+        // Keep the prop's outer bounding box unchanged so room furniture layout
+        // and collision hulls never shift: recess lower inward if moving upper expands the box.
+        let target=upper,dir=1
+        if(exceeds(upper.f,upper.n,need)&&!exceeds(lower.f,lower.n,-need)){
+          target=lower;dir=-1
+        }
+        const pkey=`${target.f.part}:${dir}:${Math.round(target.n[0]*20)},${Math.round(target.n[1]*20)},${Math.round(target.n[2]*20)},${Math.round(target.d*2000)}`
+        const cur=shifts.get(pkey)
+        if(!cur||need>cur.need)shifts.set(pkey,{part:target.f.part,n:target.n,d:target.d,need,dir})
+      }
+    }
+    if(!shifts.size)break
+    for(const {part:pid,n,d,need,dir} of shifts.values()){
+      const list=byPart.get(pid)
+      if(!list)continue
+      const delta=need*dir
+      for(const f of list){
+        let moved=false
+        for(let k=0;k<3;k++){
+          const p=f.points[k]
+          if(Math.abs(dot(p,n)-d)<5e-4){
+            f.points[k]=[
+              Math.max(origLo[0],Math.min(origHi[0],p[0]+n[0]*delta)),
+              Math.max(origLo[1],Math.min(origHi[1],p[1]+n[1]*delta)),
+              Math.max(origLo[2],Math.min(origHi[2],p[2]+n[2]*delta)),
+            ]
+            moved=true
+          }
+        }
+        if(moved){
+          const cr=cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0]))
+          if(Math.hypot(...cr)>1e-9)f.n=unit(cr)
+        }
+      }
+    }
+  }
 }
 const limits={terminal:900,television:700,'fuel-pump':900,generator:1100,'vent-box':600,mains:450,
               drum:320,'pipe-elbow':500,'service-lamp':560,'parts-rack':1500,'relay-shell':1200}
