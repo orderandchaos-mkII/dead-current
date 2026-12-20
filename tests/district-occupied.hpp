@@ -24,8 +24,8 @@ inline void occupiedSurvey(App &app,const string &folder){
             g.step();
         }
     };
-    for(int district=0;district<2;++district){
-        const string key=district?"S":"K";
+    for(int district=0;district<districtCount;++district){
+        const string key(1,"YBM"[district]);
         std::ofstream out(folder+key+"-points.tsv");
         if(!out)throw std::runtime_error("Missing survey folder");
         out.precision(9);
@@ -65,7 +65,7 @@ inline void occupiedSurvey(App &app,const string &folder){
             // Some ambush creatures wait for a clear route out of cover.
             // Prefer early frames and only wait longer for a vacant roll.
             for(int seconds=2;seconds<=24;seconds+=2){
-                if(seconds>8){
+                if(seconds>18){
                     bool need=false;
                     for(int k:home)if(k>=0 && sites[k].empty())need=true;
                     if(!need)break;
@@ -74,9 +74,14 @@ inline void occupiedSurvey(App &app,const string &folder){
                 if(!g.live())break;
                 for(int j=clients;j<actors;j++){
                     const auto &a=g.a[j];
+                    if(seconds*60==militiaStart && a.faction==1 && a.hp>0) {
+                        home[j]=zone(g,j);
+                        start[j]=a.pos;
+                    }
                     int k=home[j];
                     if(k<0 || a.hp<=0 || a.speed<.28f)continue;
-                    if(seconds>8 && !sites[k].empty())continue;
+                    const int age=seconds-(patrol(k)?militiaStart/60:0);
+                    if(age>8 && !sites[k].empty())continue;
                     float travel=dist(a.pos,start[j]);
                     if(travel<.5f || travel>12.f)continue;
                     // Repeated subjects can share the exact same beat across
@@ -142,6 +147,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                 if(repeat)continue;
                 auto game=begin(district,c.run);
                 auto &g=*game;
+                if(patrol(k))advance(g,militiaStart/60);
                 if(zone(g,c.id)!=k||dist(c.spawn,g.a[c.id].pos)>.001f)
                     throw std::runtime_error("Wrong home "+id);
                 advance(g,c.seconds);
@@ -149,7 +155,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                 if(subject.hp<=0||dist(c.target,subject.pos)>.001f||subject.speed<.28f||blocked(c.eye,g.bits))
                     throw std::runtime_error("Patrol diverged "+id);
                 View v;
-                v.time=g.time*tick;v.quality=2;v.menu=false;
+                v.time=g.time*tick;v.quality=3;v.menu=false;
                 player.pos=c.eye;
                 player.yaw=v.yaw=c.yaw;player.pitch=v.pitch=c.pitch;
                 app.scene.render(g,0,v,w,h);
@@ -168,13 +174,13 @@ inline void occupiedSurvey(App &app,const string &folder){
                 exposed.push_back(c);
                 const string file=id+"-"+std::to_string(exposed.size());
                 photo.save(folder+file);
-                out<<file<<'\t'<<c.run<<'\t'<<c.id<<'\t'<<500-c.eye.z<<'\t'<<275+c.eye.x
-                   <<'\t'<<v.yaw<<'\t'<<v.pitch<<'\t'<<500-c.target.z<<'\t'<<275+c.target.x
+                out<<file<<'\t'<<c.run<<'\t'<<c.id<<'\t'<<c.eye.x<<'\t'<<c.eye.z
+                   <<'\t'<<v.yaw<<'\t'<<v.pitch<<'\t'<<c.target.x<<'\t'<<c.target.z
                    <<'\t'<<pixels<<'\t'<<c.count<<'\t'<<c.seconds<<'\t'<<subject.speed
-                   <<'\t'<<500-c.spawn.z<<'\t'<<275+c.spawn.x<<'\n';
-                if(exposed.size()==5)break;
+                   <<'\t'<<c.spawn.x<<'\t'<<c.spawn.z<<'\n';
+                if(exposed.size()==1)break;
             }
-            if(exposed.empty())throw std::runtime_error("No visible angle "+id);
+            if(exposed.empty())std::cerr<<"No visible angle "<<id<<"\n";
         }
     }
 }

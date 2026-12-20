@@ -43,6 +43,7 @@ async function run() {
   assert.ok(shaders.length>=6 && shaders.every(s=>s.startsWith('#version 300 es')));
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
+  assert.ok(data.get('assets/ambience.dca').length>1000000);
   assert.ok(data.get('assets/dialogue.dcv').length>1000000);
   assert.ok(data.get('assets/telephone.dcl').length>1000000);
   key(21); check(14); // Roster
@@ -65,7 +66,7 @@ async function run() {
   key(16); check(0); // M stays unbound
   key(40); check(2);
   key(16); check(2);
-  key(79); check(2); // Silt Marsh
+  key(79); check(2); // Breakwater
   key(40); check(1);
   key(16); check(1);
   key(18); check(1);
@@ -108,7 +109,7 @@ async function run() {
   const again=await boot();
   again.dcSave();
   assert.equal(saves.get('dead-current:solo:profile.bin')===before,true,'saved profile should round-trip');
-  // The default district is Kestrel. Go straight into a blackout on the second boot.
+  // The default district is Switchyard. Go straight into a blackout on the second boot.
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),2);
@@ -118,7 +119,7 @@ async function run() {
   assert.equal(again.dcPage(),1);
   // Keep running past deployment. The time on the report is the first
   // zero-padded integer pair the freestanding HUD formatter encounters.
-  for (let i=0; i<2410 && again.dcPage()===1; ++i) again.dcStep(.2);
+  for (let i=0; i<6010 && again.dcPage()===1; ++i) again.dcStep(.2);
   assert.equal(again.dcPage(),15,'death or time limit must display the raid report');
   again.dcStep(1/30);
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
@@ -133,7 +134,7 @@ async function run() {
   key(40); check(0);
   key(40); check(2);
   key(40); check(1);
-  // Repeatedly replace both full-size meshes in the same 512 MiB instance.
+  // Repeatedly replace all three full-size meshes in the same 512 MiB instance.
   for (let turn=0;turn<4;turn++) {
     game.dcResize(1280,720);
     key(11); check(3);
@@ -141,7 +142,7 @@ async function run() {
     click(145,309); frame(); check(15);
     key(40); check(0);
     key(40); check(2);
-    key(turn%2===0?80:79); check(2);
+    key(79); check(2);
     key(40); check(1);
     assert.ok(game.memory.buffer.byteLength<=512*1048576);
   }
@@ -152,6 +153,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified both districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified three districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

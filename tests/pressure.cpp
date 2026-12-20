@@ -10,7 +10,7 @@ using V=Visitor;
 const char *common[]={"Rasp","Venin","Halo","Canker"};
 #define CHECK(test) do { if(!(test)) throw std::runtime_error(std::to_string(__LINE__)+" " #test); }while(false)
 
-// Two long stretches of street on the production districts. Remove
+// A long stretch of street in each production district. Remove
 // bystanders before the trial, then drive the actual simulation with input.
 void prepare(Game &g,int area) {
     CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));

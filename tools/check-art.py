@@ -44,8 +44,26 @@ def icons():
     rebuilt, _ = cat.pack(files, manifest)
     require(gzip.decompress(rebuilt) == gzip.decompress(cat.RUNTIME.read_bytes()), 'Stale inventory atlas')
     unique_files((files[k] for k in cat.ITEMS), cat.PNG)
-    unique_files((WEB / 'items' / files[k].with_suffix('.webp').name for k in keys), b'RIFF')
-    print(f'{len(cat.ITEMS)} distinct item plates + {len(keys)-len(cat.ITEMS)} overlays match native and web catalogues')
+    # The browser preview exports the combinations in its fits table. The
+    # independent 3D armoury reads the complete set from the device meshes.
+    script = (ROOT / 'docs/catalogue.js').read_text()
+    web = json.loads(script.split('window.DCData=')[1].strip().rstrip(';'))
+    items = [item['key'] for item in web['items']]
+    require(items == list(cat.ITEMS), 'Browser item catalogue order')
+    preview = set(items)
+    for frame, *fields in web['fits']:
+        parts = [items[i] if i >= 0 else None for i in fields[:web['partCount']]]
+        if parts[0]:
+            preview.add(items[frame] + '.body')
+        for slot, part in enumerate(parts):
+            if part and part != 'Glass':
+                suffix = ('.Glass' if slot == 0 and parts[3] == 'Glass' else
+                          '.Lance' if slot == 2 and parts[8] == 'Lance' else '')
+                preview.add(f'{items[frame]}.{part}{suffix}')
+    require(preview == web['sprites'].keys() and preview <= files.keys(), 'Browser fitted layers')
+    unique_files((WEB / 'items' / files[k].with_suffix('.webp').name for k in preview), b'RIFF')
+    print(f'{len(cat.ITEMS)} distinct items and {len(keys)-len(cat.ITEMS)} native overlays. '
+          f'All {len(preview)} browser plates present.')
 
 
 def loot():
@@ -94,10 +112,10 @@ def cast():
         unique_files(plates, cat.PNG)
         unique_files((WEB / category / (s+'.webp') for s in subjects), b'RIFF')
     data = (ASSETS / 'folio.bin').read_bytes()
-    require(data[:4] == b'DCF5', 'Recheck directory layout')
+    require(data[:4] == b'DCF6', 'Recheck directory layout')
     # Each entry is a compressed palette and independent pixel array.
     pages = [(len(names), 672), (len(names), 448), (len(names), 672), (len(forms), 672),
-             (len(forms), 448), (2, 448), (8, 448)]
+             (len(forms), 448), (6, 448), (8, 448)]
     start = 4 + 4*sum(n for n, h in pages)
     offset = 4
     for view, (n, height) in enumerate(pages):

@@ -10,13 +10,18 @@ import bpy
 from mathutils import Vector, Euler
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import retopology
+from blender_shelf import save_library
+
 MODELS = ROOT / 'art/models'
 RIVALS = ['lamplighter', 'mire-runner', 'switchback', 'linekeeper']
 OTHERS = ['courier', 'warden', 'constable', 'marsh-patrol']
 ORDER = RIVALS + OTHERS
 TITLE = dict(zip(ORDER,['Lamplighter','Mire Runner','Switchback','Linekeeper','Wire Runner',
                        'Flood Warden','Canal Constable','Marsh Patrol']))
-CLIPS = [('Idle', 1, 1), ('Walk', 97, 2), ('Crouch', 157, 1), ('Search', 217, 1)]
+CLIPS = [('Idle', 1, 1), ('Walk', 97, 2), ('Crouch', 157, 1), ('Search', 217, 1),
+         ('Run', 301, 2), ('Prone', 349, 1), ('Crawl', 409, 2), ('TurnL', 481, 1), ('TurnR', 505, 1)]
 FPS = 30
 ROOT_NAME = 'DC  /  Deform'
 parser = argparse.ArgumentParser(description=__doc__)
@@ -36,7 +41,7 @@ def setup(scene):
     scene.render.fps = FPS
     scene.render.fps_base = 1
     scene.frame_start = 1
-    scene.frame_end = 300
+    scene.frame_end = 528
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
     scene.cycles.samples = 12 if not args.preview else 3
@@ -88,6 +93,10 @@ def get_glb(path):
                     bone.custom_shape=None
             bpy.data.objects.remove(ob,do_unlink=True)
     require(len(meshes)==1,f'Expected a single mesh in {path}')
+    retopology.rebuild(meshes[0])
+    meshes[0]['Source'] = path.relative_to(ROOT).as_posix()
+    meshes[0].asset_mark()
+    meshes[0].asset_data.tags.new('Fitted' if arm else 'Native LOD')
     return meshes[0],arm,list(set(bpy.data.actions)-before)
 
 def schedule(arm, actions):
@@ -111,7 +120,7 @@ def schedule(arm, actions):
     arm.show_in_front=False
     arm.data.show_names=False
     arm.data.show_axes=False
-    arm['Guide']='1   idle     97   walk     157   crouch     217   search'
+    arm['Guide']='     '.join(f'{start}   {name}' for name, start, _ in CLIPS)
     arm['Rig']='25 weighted joints and a ground root. Add a separate control rig before editing animation.'
     require(len(arm.data.bones)==26,'Unexpected skeleton')
     for bone in arm.pose.bones:
@@ -273,6 +282,7 @@ def scene_for_cast(name,stems,arm,templates,actions):
         target.animation_data_clear()
         schedule(target,actions)
         ob=templates[stem].copy()
+        ob.asset_clear()
         ob.name=TITLE[stem]+'  /  Preview'
         col.objects.link(ob)
         rebind(ob,arm,target)
@@ -291,7 +301,7 @@ def scene_lods():
             require(arm is None,'Native reference should have no skeleton')
             ob.name=TITLE[stem]+'  /  LOD '+str(level)
             ob.location=((i-3.5)*1.18,0,(2-level)*2.24)
-            ob['Triangles']=len(ob.data.polygons)
+            ob['Triangles']=len(ob.data.loop_triangles)
             move(ob,row)
     return scene
 
@@ -328,7 +338,6 @@ def build():
     require(bpy.app.background,'Run only in background mode. Open files are never changed.')
     require(not bpy.data.filepath,'Run only with an empty factory startup.')
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.preferences.filepaths.save_version=0
     lab=setup(bpy.context.scene)
     lab.name='01  /  Motion Lab'
     skeleton=folder(lab.collection,'01  /  Deform rig')
@@ -357,7 +366,6 @@ def build():
         ob,arm,fresh=get_glb(MODELS/'skinned'/(stem+'.glb'))
         rebind(ob,arm,master)
         ob.name=TITLE[stem]+'  /  Fitted'
-        ob['Source']='art/models/skinned/'+stem+'.glb'
         coll=folder(closet,'%02d  /  '%(i+1)+TITLE[stem])
         move(ob,coll)
         coll.hide_viewport=coll.hide_render=i!=0
@@ -376,6 +384,7 @@ def build():
     guide_text.write("""DEAD CURRENT    /    Animation library
 This project opens on the 26-bone human deformation rig at one Blender unit per metre.
 Play the timeline or jump to a marker. Idle begins at 1, Walk at 97, Crouch at 157 and Search at 217.
+Run starts at 301, Prone at 349, Crawl at 409, TurnL at 481 and TurnR at 505.
 Keep one collection in Skins visible. Use the monitor and camera columns to switch both viewport and render.
 Open Ink references to toggle the corresponding full-length drawing and portrait.
 The drawing is a packed image empty. It remains invisible in a render.
@@ -391,8 +400,7 @@ All scenes use original local assets.
     bpy.context.view_layer.objects.active=master
     master.select_set(True)
     bpy.data.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
-    args.output.parent.mkdir(parents=True,exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(args.output),compress=True,relative_remap=True)
+    save_library(args.output)
     print('Saved',args.output,args.output.stat().st_size)
 
 def verify():
@@ -401,7 +409,7 @@ def verify():
     scenes=sorted(bpy.data.scenes,key=lambda s:s.name)
     require(len(scenes)==4,'Scene count')
     lab=scenes[0]
-    require(len(bpy.data.actions)==4,'Unexpected actions')
+    require(set(bpy.data.actions.keys())=={name for name, _, _ in CLIPS},'Unexpected actions')
     require(len([im for im in bpy.data.images if im.packed_file])==16,'Missing packed art')
     require(len([o for o in scenes[-1].objects if o.type=='MESH'])==24,'LOD count')
     for scene in scenes[:3]:
@@ -412,10 +420,14 @@ def verify():
         require(len(bound)==(9 if scene==lab and not args.preview else 1 if scene==lab else 4),'Skin count')
         for a in armatures:
             require(len(a.data.bones)==26,'Incomplete armature')
-            require(len(a.animation_data.nla_tracks[0].strips)==4,'Missing actions')
+            strips=a.animation_data.nla_tracks[0].strips
+            require([(s.action.name,round(s.frame_start),s.repeat) for s in strips]==CLIPS,'Missing actions')
         for ob in bound:
             require(ob.find_armature() in armatures,'Wrong armature')
-        for frame in [1, 50, 97, 104, 122, 157, 187, 217, 258, 300]:
+            retopology.check(ob.data)
+            require(all(abs(sum(g.weight for g in v.groups)-1) < .0001 for v in ob.data.vertices),
+                    'Unweighted vertex on '+ob.name)
+        for frame in [1, 50, 97, 104, 122, 157, 187, 217, 258, 300, 305, 349, 379, 418, 471, 493, 517]:
             scene.frame_set(frame)
             deps=bpy.context.evaluated_depsgraph_get()
             for ob in bound:
@@ -423,7 +435,7 @@ def verify():
                     continue
                 evaluated=ob.evaluated_get(deps)
                 z=[v.co.z for v in evaluated.data.vertices]
-                require(abs(min(z))<.079 and 1.<max(z)<2.75,
+                require(abs(min(z))<.079 and (.25 if 349<=frame<481 else 1.)<max(z)<2.75,
                         f'{ob.name} frame {frame} height {min(z):.4f} to {max(z):.4f}')
         print('Verified',scene.name,len(armatures),'armatures,',len(bound),'skins')
     bpy.context.window.scene=lab

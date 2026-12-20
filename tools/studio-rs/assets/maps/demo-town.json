@@ -1,0 +1,1590 @@
+{
+  "name": "high-street-demo",
+  "cells": {
+    "-9,-5": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-9,-4": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-9,-3": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-8,-5": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-8,-4": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-8,-3": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-7,-5": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-7,-4": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-7,-3": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-6,-5": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-6,-4": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-6,-3": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-9,-7": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "roomOverride": "storeroom"
+    },
+    "-9,-6": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "roomOverride": "storeroom"
+    },
+    "-8,-7": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "roomOverride": "storeroom"
+    },
+    "-8,-6": {
+      "buildingId": "b_video",
+      "type": "video_store",
+      "floors": 1,
+      "roomOverride": "storeroom"
+    },
+    "-5,-5": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-5,-4": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-5,-3": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-4,-5": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-4,-4": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-4,-3": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-3,-5": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-3,-4": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-3,-3": {
+      "buildingId": "b_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-1,-5": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "-1,-4": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "-1,-3": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "0,-5": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "0,-4": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "0,-3": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "1,-5": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "1,-4": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "1,-3": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "2,-5": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "2,-4": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "2,-3": {
+      "buildingId": "b_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "DINER",
+      "signTone": "gold"
+    },
+    "4,-5": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "4,-4": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "4,-3": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "5,-5": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "5,-4": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "5,-3": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "6,-5": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "6,-4": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "6,-3": {
+      "buildingId": "b_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "7,-5": {
+      "buildingId": "b_arcade_wing",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "7,-4": {
+      "buildingId": "b_arcade_wing",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "7,-3": {
+      "buildingId": "b_arcade_wing",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "9,-6": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "9,-5": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "10,-6": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "10,-5": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "11,-6": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "11,-5": {
+      "buildingId": "b_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "FUEL",
+      "signTone": "rose"
+    },
+    "-9,2": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-9,3": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-9,4": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-9,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-9,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-8,2": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-8,3": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-8,4": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-8,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-8,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-7,2": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-7,3": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-7,4": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-7,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-7,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-6,2": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-6,3": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-6,4": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-6,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-6,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1
+    },
+    "-5,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "-5,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "-4,5": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "-4,6": {
+      "buildingId": "b_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "-2,2": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-2,3": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-2,4": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-1,2": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-1,3": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-1,4": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "0,2": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "0,3": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "0,4": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "1,2": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "1,3": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "1,4": {
+      "buildingId": "b_house",
+      "type": "house",
+      "floors": 2
+    },
+    "-2,5": {
+      "buildingId": "b_garden_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "-1,5": {
+      "buildingId": "b_garden_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "0,5": {
+      "buildingId": "b_garden_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "1,6": {
+      "buildingId": "b_garden_shed",
+      "type": "garden_shed",
+      "floors": 1
+    },
+    "4,2": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "4,3": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "4,4": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "4,5": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "5,2": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "5,3": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "5,4": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "5,5": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "6,2": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "6,3": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "6,4": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "6,5": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "7,2": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "7,3": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "7,4": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "7,5": {
+      "buildingId": "b_garage",
+      "type": "garage",
+      "floors": 1,
+      "signText": "MOTORS",
+      "signTone": "blue"
+    },
+    "8,3": {
+      "buildingId": "b_skybridge",
+      "type": "gangway",
+      "floors": 2
+    },
+    "9,3": {
+      "buildingId": "b_skybridge",
+      "type": "gangway",
+      "floors": 2
+    },
+    "9,4": {
+      "buildingId": "b_skybridge",
+      "type": "gangway",
+      "floors": 2
+    },
+    "9,5": {
+      "buildingId": "b_skybridge",
+      "type": "gangway",
+      "floors": 2
+    },
+    "10,2": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,3": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,4": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,5": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,2": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,3": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,4": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,5": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,2": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,3": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,4": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,5": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "13,2": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "13,3": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "13,4": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "13,5": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "14,2": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "14,3": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "14,4": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "14,5": {
+      "buildingId": "b_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    }
+  },
+  "strokes": [
+    {
+      "uid": "st_carpark",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "carpark",
+      "width": 12,
+      "points": [
+        {
+          "x": -43,
+          "z": -20
+        },
+        {
+          "x": -29,
+          "z": -20
+        },
+        {
+          "x": -29,
+          "z": -9.5
+        },
+        {
+          "x": -43,
+          "z": -10.3
+        }
+      ]
+    },
+    {
+      "uid": "st_plaza",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "common_plaza",
+      "width": 8,
+      "points": [
+        {
+          "x": -14.5,
+          "z": 7
+        },
+        {
+          "x": -7,
+          "z": 7
+        },
+        {
+          "x": -7,
+          "z": 16.5
+        },
+        {
+          "x": -14.5,
+          "z": 16.5
+        }
+      ]
+    },
+    {
+      "uid": "st_garden",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 4,
+      "points": [
+        {
+          "x": -6,
+          "z": 15
+        },
+        {
+          "x": 6,
+          "z": 15
+        },
+        {
+          "x": 6,
+          "z": 24
+        },
+        {
+          "x": -6,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "st_mill_yard",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": 6,
+      "points": [
+        {
+          "x": 11,
+          "z": 18
+        },
+        {
+          "x": 48,
+          "z": 18
+        },
+        {
+          "x": 48,
+          "z": 30
+        },
+        {
+          "x": 11,
+          "z": 30
+        }
+      ]
+    },
+    {
+      "uid": "st_gas_apron",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": 6,
+      "points": [
+        {
+          "x": 25,
+          "z": -20
+        },
+        {
+          "x": 42,
+          "z": -20
+        },
+        {
+          "x": 42,
+          "z": -7.8
+        },
+        {
+          "x": 25,
+          "z": -7.8
+        }
+      ]
+    },
+    {
+      "uid": "st_canal",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "water_canal",
+      "width": 10.5,
+      "nodes": [
+        {
+          "x": -45,
+          "z": 34,
+          "in": {
+            "x": -55,
+            "z": 36
+          },
+          "out": {
+            "x": -28,
+            "z": 31
+          }
+        },
+        {
+          "x": 4,
+          "z": 35,
+          "in": {
+            "x": -12,
+            "z": 39
+          },
+          "out": {
+            "x": 20,
+            "z": 31
+          }
+        },
+        {
+          "x": 56,
+          "z": 34,
+          "in": {
+            "x": 38,
+            "z": 37
+          },
+          "out": {
+            "x": 66,
+            "z": 32
+          }
+        }
+      ]
+    },
+    {
+      "uid": "st_highstreet",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 9,
+      "nodes": [
+        {
+          "x": -44,
+          "z": -3,
+          "in": {
+            "x": -54,
+            "z": -4
+          },
+          "out": {
+            "x": -28,
+            "z": -2
+          }
+        },
+        {
+          "x": 2,
+          "z": -0.5,
+          "in": {
+            "x": -14,
+            "z": -1.5
+          },
+          "out": {
+            "x": 18,
+            "z": 0.5
+          }
+        },
+        {
+          "x": 54,
+          "z": -2.5,
+          "in": {
+            "x": 36,
+            "z": -0.5
+          },
+          "out": {
+            "x": 64,
+            "z": -4
+          }
+        }
+      ]
+    },
+    {
+      "uid": "st_alley",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "alley_lane",
+      "width": 4.8,
+      "points": [
+        {
+          "x": 9.5,
+          "z": 0
+        },
+        {
+          "x": 9.5,
+          "z": 26
+        },
+        {
+          "x": 28,
+          "z": 26
+        }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "uid": "w_garden_w",
+      "kind": "poly",
+      "wallType": "timber_fence",
+      "points": [
+        {
+          "x": -6,
+          "z": 15
+        },
+        {
+          "x": -6,
+          "z": 24
+        },
+        {
+          "x": -3.5,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "w_garden_gate",
+      "kind": "poly",
+      "wallType": "garden_gate",
+      "points": [
+        {
+          "x": -3.5,
+          "z": 24
+        },
+        {
+          "x": -1.5,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "w_garden_e",
+      "kind": "poly",
+      "wallType": "timber_fence",
+      "points": [
+        {
+          "x": -1.5,
+          "z": 24
+        },
+        {
+          "x": 6,
+          "z": 24
+        },
+        {
+          "x": 6,
+          "z": 15
+        }
+      ]
+    },
+    {
+      "uid": "w_church_wall",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -29,
+          "z": 6
+        },
+        {
+          "x": -29,
+          "z": 24
+        },
+        {
+          "x": -22,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "w_church_gate",
+      "kind": "poly",
+      "wallType": "iron_gate",
+      "points": [
+        {
+          "x": -22,
+          "z": 24
+        },
+        {
+          "x": -19,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "w_church_wall_e",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -19,
+          "z": 24
+        },
+        {
+          "x": -14,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "w_mill_fence",
+      "kind": "poly",
+      "wallType": "corrugated_fence",
+      "points": [
+        {
+          "x": 13.6,
+          "z": 29.9
+        },
+        {
+          "x": 32,
+          "z": 29.9
+        }
+      ]
+    },
+    {
+      "uid": "w_mill_gate",
+      "kind": "poly",
+      "wallType": "yard_gate",
+      "points": [
+        {
+          "x": 32,
+          "z": 29.9
+        },
+        {
+          "x": 38,
+          "z": 29.9
+        }
+      ]
+    },
+    {
+      "uid": "w_mill_mesh",
+      "kind": "poly",
+      "wallType": "mesh_fence",
+      "points": [
+        {
+          "x": 38,
+          "z": 29.9
+        },
+        {
+          "x": 47,
+          "z": 29.9
+        },
+        {
+          "x": 47,
+          "z": 12
+        }
+      ]
+    },
+    {
+      "uid": "w_canal_rail",
+      "kind": "poly",
+      "wallType": "guard_rail",
+      "points": [
+        {
+          "x": -32,
+          "z": 28.5
+        },
+        {
+          "x": -8,
+          "z": 28.5
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "uid": "p_bus",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Night shift shelter",
+      "x": -33.42369,
+      "y": 0,
+      "z": -10.6178,
+      "angle": -0.0541,
+      "scale": 1,
+      "bounds": [
+        4.4,
+        2.6,
+        2
+      ]
+    },
+    {
+      "uid": "p_saloon",
+      "source": "prop",
+      "assetId": "saloon",
+      "title": "Saloon",
+      "x": 21.85333,
+      "y": 0,
+      "z": 20.9835,
+      "angle": 1.5708,
+      "scale": 1,
+      "bounds": [
+        2,
+        1.5,
+        4.6
+      ]
+    },
+    {
+      "uid": "p_van",
+      "source": "prop",
+      "assetId": "van",
+      "title": "Van",
+      "x": -11.56459,
+      "y": 0,
+      "z": 6.93628,
+      "angle": 1.51804,
+      "scale": 1,
+      "bounds": [
+        2.15,
+        2.36,
+        4.9
+      ]
+    },
+    {
+      "uid": "p_truck",
+      "source": "prop",
+      "assetId": "truck",
+      "title": "Truck",
+      "x": 40.52934,
+      "y": 0,
+      "z": 21.80456,
+      "angle": 0.0,
+      "scale": 1,
+      "bounds": [
+        2.48,
+        2.9,
+        6.02
+      ]
+    },
+    {
+      "uid": "p_booth",
+      "source": "prop",
+      "assetId": "phone-booth",
+      "title": "Phone Booth",
+      "x": -3.8,
+      "y": 0,
+      "z": -6.8,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        1.2,
+        2.4,
+        1.23
+      ]
+    },
+    {
+      "uid": "p_pine1",
+      "source": "street",
+      "assetId": "wind-pine",
+      "title": "Salt pine",
+      "x": -31.8706,
+      "y": 0,
+      "z": 14.3059,
+      "angle": -1.5708,
+      "scale": 1.1,
+      "bounds": [
+        5.5,
+        9,
+        5.5
+      ]
+    },
+    {
+      "uid": "p_pine2",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Wayside ash",
+      "x": 8.52617,
+      "y": 0,
+      "z": -20.17174,
+      "angle": 3.14159,
+      "scale": 0.85,
+      "bounds": [
+        4.6,
+        7.6,
+        4.6
+      ]
+    },
+    {
+      "uid": "p_lamp1",
+      "source": "street",
+      "assetId": "swan-lamp",
+      "title": "Knee lamp",
+      "x": -27.78127,
+      "y": 0,
+      "z": -11.66739,
+      "angle": -0.05121,
+      "scale": 1,
+      "bounds": [
+        1.5,
+        6,
+        1.5
+      ]
+    },
+    {
+      "uid": "p_lamp2",
+      "source": "street",
+      "assetId": "swan-lamp",
+      "title": "Knee lamp",
+      "x": 10.66512,
+      "y": 0,
+      "z": -9.71716,
+      "angle": -0.02089,
+      "scale": 1,
+      "bounds": [
+        1.5,
+        6,
+        1.5
+      ]
+    },
+    {
+      "uid": "p_lamp3",
+      "source": "street",
+      "assetId": "swan-lamp",
+      "title": "Knee lamp",
+      "x": 29.58734,
+      "y": 0,
+      "z": 8.02556,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        1.5,
+        6,
+        1.5
+      ]
+    },
+    {
+      "uid": "p_graves",
+      "source": "street",
+      "assetId": "graves",
+      "title": "Family plot",
+      "x": -10.5,
+      "y": 0,
+      "z": 22.505,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        3.2,
+        1.4,
+        2.4
+      ]
+    },
+    {
+      "uid": "p_skip",
+      "source": "street",
+      "assetId": "skip",
+      "title": "Demolition skip",
+      "x": 31.52933,
+      "y": 0,
+      "z": 20.83756,
+      "angle": 0.0,
+      "scale": 1,
+      "bounds": [
+        3.6,
+        1.6,
+        2
+      ]
+    },
+    {
+      "uid": "p_loot1",
+      "source": "container",
+      "assetId": "WeaponCrate",
+      "title": "Large weapon crate",
+      "x": 20.9396,
+      "y": 0,
+      "z": 19.43346,
+      "angle": 0.0,
+      "scale": 1,
+      "bounds": [
+        1.3,
+        0.37,
+        0.51
+      ]
+    },
+    {
+      "uid": "p_new_vhs",
+      "source": "review",
+      "assetId": "vhs-drop-box",
+      "title": "Night VHS Return Bin",
+      "x": -27.98166,
+      "y": 0,
+      "z": -13.6206,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        0.82,
+        1.38,
+        0.88
+      ]
+    },
+    {
+      "uid": "p_new_phone",
+      "source": "review",
+      "assetId": "retro-payphone-kiosk",
+      "title": "CRT Video-Payphone Booth",
+      "x": -7.36479,
+      "y": 0,
+      "z": -7.63071,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        1.32,
+        2.6,
+        1.36
+      ]
+    },
+    {
+      "uid": "p_new_sign",
+      "source": "review",
+      "assetId": "diner-neon-signpost",
+      "title": "Arrowhead Diner Pylon",
+      "x": 9.68669,
+      "y": 0,
+      "z": -9.30449,
+      "angle": 1.5708,
+      "scale": 1,
+      "bounds": [
+        2.38,
+        4.12,
+        0.68
+      ]
+    },
+    {
+      "uid": "p_new_totem",
+      "source": "review",
+      "assetId": "neon-totem-sign",
+      "title": "Forecourt Neon Totem",
+      "x": 41.13,
+      "y": 0,
+      "z": -9.77045,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        1.62,
+        4.64,
+        0.72
+      ]
+    },
+    {
+      "uid": "p_new_term",
+      "source": "review",
+      "assetId": "cyber-terminal-kiosk",
+      "title": "Dead-Drop Data Terminal",
+      "x": 12.7596,
+      "y": 0,
+      "z": 8.4208,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        0.92,
+        2.78,
+        0.89
+      ]
+    },
+    {
+      "uid": "p_new_press",
+      "source": "review",
+      "assetId": "curb-newspaper-boxes",
+      "title": "Noir Street Press Rack",
+      "x": 4.01529,
+      "y": 0,
+      "z": 6.23984,
+      "angle": 3.14159,
+      "scale": 1,
+      "bounds": [
+        1.88,
+        1.37,
+        0.55
+      ]
+    },
+    {
+      "uid": "p_new_grill",
+      "source": "review",
+      "assetId": "backyard-barbecue",
+      "title": "Suburban Oil-Drum Grill",
+      "x": 0.0948,
+      "y": 0,
+      "z": 19.29284,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        1.44,
+        1.67,
+        0.54
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "uid": "m_spawn1",
+      "kind": "player_spawn",
+      "x": -36,
+      "z": -3,
+      "label": "West Road Spawn"
+    },
+    {
+      "uid": "m_mil1",
+      "kind": "militia_zone",
+      "x": 34,
+      "z": 22,
+      "label": "Mill Yard Patrol"
+    },
+    {
+      "uid": "m_hor1",
+      "kind": "horror_zone",
+      "x": -22,
+      "z": 16,
+      "label": "Parish Haunt"
+    },
+    {
+      "uid": "m_ext1",
+      "kind": "extract",
+      "x": 49,
+      "z": -2,
+      "label": "East Highway Extract"
+    },
+    {
+      "uid": "m_rb1",
+      "kind": "roadblock",
+      "x": 41,
+      "z": -1.8,
+      "label": "East High St Roadblock"
+    }
+  ]
+}

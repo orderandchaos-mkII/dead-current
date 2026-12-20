@@ -8,7 +8,7 @@ import tempfile
 
 root=Path(__file__).resolve().parents[2]
 os.chdir(root)
-private=[Path('art/reference'),Path('art/references'),Path('references')]
+private=[Path('art/reference'),Path('art/references'),Path('references'), Path('tools/studio-rs/assets/refs'), Path('captures/world-studio-demo')]
 
 def restricted(name):
     p=Path(name)

@@ -49,6 +49,8 @@ struct Mixer {
         ShotColour shot;
         float shadow=0;
         bool background = false, presence = false, reflection = false;
+        bool texture = false, looping = false;
+        int sourceIndex = -1;
         // Calls and attack wind-ups follow the listener through a turn.
         int route = -1;
         uint32_t call=0;
@@ -58,6 +60,15 @@ struct Mixer {
         void aim(Path path);
     };
     array<Voice, 48> voices{};
+    // A separate bounded pool keeps the combat and dialogue budget intact.
+    static constexpr int localLoops=8;
+    array<Voice, localLoops+5> local{};
+    array<vector<float>,localLoops+2> textures;
+    bool hasFieldBank=false;
+    int fieldTick=-1,fieldMap=-1;
+    void loadAmbience(const string &directory);
+    void localSounds(const Actor &,int time,WorldState,const Game *game=nullptr);
+    void stopLocal();
     std::shared_ptr<const foley::Bank> originals;
     static constexpr int firstStep = int(Sound::LastSound) + 1;
     array<vector<float>, firstStep + int(Timber) + 1> bank;
@@ -106,7 +117,7 @@ struct Mixer {
     void spent(const Event &e,const Actor &ear,WorldState bits,int time);
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board={});
-    void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={});
+    void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={},const Game *game=nullptr);
     void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover=Cover::Open);
     void mix(float *dst, int frames);
 };

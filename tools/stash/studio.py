@@ -7,6 +7,8 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import retopology
+
 def srgb(value):
     return 12.92*value if value<.0031308 else 1.055*value**(1/2.4)-.055
 
@@ -45,8 +47,11 @@ def geometry(obj):
         mesh.calc_loop_triangles()
         xf=evaluated.matrix_world
         points=[xf@v.co for v in mesh.vertices]
-        faces=[t.vertices[:] for t in mesh.loop_triangles]
-        slots=[t.material_index for t in mesh.loop_triangles]
+        faces,slots=[],[]
+        for tri,turn in retopology.draw_order(mesh):
+            ids=tri.vertices[:]
+            faces.append(ids[turn:]+ids[:turn])
+            slots.append(tri.material_index)
         if not faces or not mesh.materials or any(m is None for m in mesh.materials) or max(slots)>=len(mesh.materials):
             raise ValueError('Missing faces or materials on '+obj.name)
         inks=[[srgb(max(0,v))*255 for v in m.diffuse_color[:3]] for m in mesh.materials]
@@ -61,7 +66,8 @@ def signature(geometry,view,roll):
     used=sorted(set(slots))
     # Changes to unused palette entries must not invalidate other items.
     h=hashlib.sha256()
-    for buffer,fmt in ((points,'<f4'),(faces,'<i4'),(slots,'<i4'),
+    # Hash the triangle stream rather than storage indices or unreferenced points.
+    for buffer,fmt in ((np.asarray(points,dtype='<f4')[faces],'<f4'),(slots,'<i4'),
                        ([inks[i] for i in used],'<f4'),([lit[i] for i in used],'<f4'),
                        ([*view,roll],'<f4')):
         h.update(np.asarray(buffer,dtype=fmt).tobytes())

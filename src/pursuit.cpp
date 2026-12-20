@@ -347,6 +347,10 @@ bool Game::fireGuard(int id,int n,float power) {
     const auto &v=a[id], &q=a[n];
     float d=dist(v.pos,q.pos);
     if (d>1.6f && facing(v,q.pos)<.964f) return false;
+    // A guard can see over a parapet before the muzzle clears it. Test the
+    // current pose, including lean and floor height, on every round of a pair.
+    const float muzzle=v.eye(bits)-.14f;
+    if (Ray{v.view(),q.view(),muzzle,q.eye(bits)}.loss(bits)>0) return false;
     const bool watch=v.faction==1;
     // The rival advantage is restricted to uniforms in NPC encounters.
     // Visibility, turn, reaction, cover, damage and wear use the usual rules.
@@ -383,7 +387,7 @@ bool Game::fireGuard(int id,int n,float power) {
                             Zone::RightLeg,Zone::LeftArm,Zone::Chest,Zone::Chest};
     const Zone aim=precise ? Zone::Head : hit ? zones[rng()%8] : Zone::Chest;
     const auto point=bodyPoint(q,aim,time);
-    Ray ray{v.view(),point.pos,v.eye(bits)-.14f,elevation(q.pos,bits)+point.y};
+    Ray ray{v.view(),point.pos,muzzle,elevation(q.pos,bits)+point.y};
     const Kit &issued=id<firstScav ? b.issued : scavs[id-firstScav].gear.arms[scavs[id-firstScav].gear.active];
     const Kit arm=isFrame(issued.frame) ? issued : Kit{watch?Vesper:Kite};
     const auto profile=arm.pulse();

@@ -1,6 +1,6 @@
 # Editing district props in Blender
 
-Open `captures/local/blender/Dead Current - District Props.blend`. **Save As** a working copy such as `art/my-workshop.blend` before editing. The shelf, exported GLBs and packed districts are generated files. Keep the working copy and its imported overrides under version control.
+Open [Dead Current - District Props](models/Dead%20Current%20-%20District%20Props.blend). **Save As** a working copy such as `art/my-workshop.blend` before editing. The shelf, exported GLBs and packed districts are generated files. Keep the working copy and its imported overrides under version control.
 
 Blender and Node run locally. The game loads the baked districts without either authoring tool. The reader uses Blender in background mode with automatic script execution disabled. It only reads the saved file, so save your changes before importing.
 
@@ -44,7 +44,7 @@ The command prints the new `backup-…` folder under the override directory. To 
 ## Mesh requirements
 
 - Use metres with unit scale 1. The floor is local Blender Z = 0 and the front points along −Y. The importer converts local `(x, y, z)` to game `(x, z, −y)`. Object location arranges the workshop and is ignored. Keep the origin fixed. Apply rotation and scale before saving.
-- The reader takes the evaluated mesh with viewport modifiers and triangulates in memory. Each prop is one mesh object. Join extra geometry into that object. Keep faces large enough to survive the 1/256 m district grid and stay within the per-prop triangle ceiling in the library.
+- The reader takes the evaluated mesh with viewport modifiers and triangulates in memory. Each prop is one mesh object. Join extra geometry into that object. Count two render triangles per quad. Check the 1/512 m local district grid and the coarser 1/256 m grid used by the scenario tests. Stay within the per-prop triangle ceiling in the library.
 - Assign existing named materials. Valid pigments are `amber`, `ink`, `rubber`, `slate`, `blue`, `tide`, `bone`, `brass`, `berry`, `wine`, `glass`, `mint` and `phosphor`. The last two glow. Blender numeric suffixes such as `.001` are stripped. The game uses pigment names and flat face normals. Custom shader graphs, textures and smooth shading stay in Blender.
 - Preserve [pipe sockets](PIPEWORK.md), their eight rim edges, their arrows and their custom properties. Preserve loot markers, the support directly below each one and the indicated clearance. The checker verifies marker data and centre support. Inspect the full usable shelf area and nearby collision in game after reshaping the mesh.
 

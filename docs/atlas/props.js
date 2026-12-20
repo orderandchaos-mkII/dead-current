@@ -2,7 +2,7 @@
 Field.props=function(params){
   const {$,$$,icon,square,clamp,show}=Field
   const models=StreetKit.models
-  const groups={transit:'Transit',boundaries:'Boundaries',fleet:'Motor pool',works:'Civil works',
+  const groups={retro_review:'New · Retro-Noir Review',transit:'Transit',boundaries:'Boundaries',fleet:'Motor pool',works:'Civil works',
     green:'Vegetation',links:'Wall & fence fittings',utilities:'Utilities',grid:'Power grid',
     flood:'Flood control',alley:'High Street',freight:'Freight',holdings:'Smallholdings',elevation:'Façades',
     harbour:'Harbour',siding:'Railway',parish:'Parish',signal:'Signal',kerb:'Street cleaning',check:'Curfew'}
@@ -28,6 +28,7 @@ Field.props=function(params){
     </div>
     </div>
     <aside class="support">
+      <button class="go-detail" id="prop-topology">${icon('mesh')} Compare topology ${icon('next')}</button>
       <section><h3 class="tag">${icon('map')} In the districts</h3><div id="prop-places" class="stations"></div></section>
       <section class="concept"><h3 class="tag">${icon('layers')} Concept sheet</h3>
         <button id="sheet"><img alt=""><span>${icon('full')}</span></button>
@@ -80,15 +81,17 @@ Field.props=function(params){
     $('.object-copy h2').textContent=m.title
     $('#family').textContent=groups[m.group]
     $('#prop-note').textContent=m.note
+    $('#prop-topology').onclick=()=>Field.go('topology',{id:'street-works-'+id})
     $('.print-no').textContent='SW / '+Field.pad(Object.keys(models).indexOf(id)+1,3)
     canvas.setAttribute('aria-label',m.title+' in 3D. Drag or use the arrow keys to rotate. R resets the view.')
     const {dims,faces}=Model.model(m)
     $('#size').textContent=[dims[0],dims[2],dims[1]].map(n=>n.toFixed(2)).join(' × ')+' m'
     $('.measure small').textContent=faces.length.toLocaleString('en-GB')+' triangles'
     const plate=$('#sheet img')
-    plate.src='ink/'+m.group+'.webp'
+    plate.src=m.group==='retro_review'?'ink/retro_review.svg':'ink/'+m.group+'.webp'
     plate.alt=groups[m.group]+' concept sheet'
     $('#prop-places').innerHTML=deck.stations(Placements.props[id])
+    $('#prop-places').closest('section').hidden=!Placements.props[id]?.length
     boot.hidden=!m.hinge
     lift=goal=0
     boot.setAttribute('aria-pressed','false')

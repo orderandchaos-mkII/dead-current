@@ -187,6 +187,9 @@ void guards() {
     auto &v=g.a[clients];v.pos=field::yard+Vec{0,4};v.yaw=0;v.hp=65;v.faction=1;
     auto &b=g.bots[clients];b={};
     auto &q=g.a[0]; q.pos=field::yard;
+    // Back to the sentry so Shell covers head hits. Initial insertion
+    // azimuth may expose an unprotected face or put an arm over the vest.
+    q.yaw=0;
     int misses=0,heads=0,chest=0,limbs=0;
     for (int n=0;n<300;n++) {
         g.events.clear();g.effects.clear();
@@ -203,6 +206,7 @@ void guards() {
         auto &s=g.effects[0];
         CHECK(s.kind==Fx::Contact);
     }
+    std::cout<<"Guard results  "<<misses<<" missed, "<<heads<<" head, "<<chest<<" chest, "<<limbs<<" limbs"<<std::endl;
     CHECK(misses>=20 && heads>=3 && chest>=30 && limbs>=30);
 }
 }

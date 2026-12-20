@@ -106,8 +106,10 @@ void stock() {
                     }
                 }
             }
+            g.time=militiaStart;
+            g.musterWatch();
             int guard=clients;
-            while(guard<firstScav && g.a[guard].faction!=1) ++guard;
+            while(guard<firstScav && (g.a[guard].faction!=1 || g.a[guard].hp<=0)) ++guard;
             CHECK(guard<firstScav);
             g.damage(guard,5000,0,Zone::Chest);
             auto &drop=g.loot.back().bag;

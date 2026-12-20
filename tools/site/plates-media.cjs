@@ -1,13 +1,11 @@
 // Only first-party concept art, model code and published catalogue data.
-// Street photographs are written by design/maps/encode.cjs.
+// Street photographs are written by tools/site/photographs.cjs.
 'use strict'
 const fs=require('node:fs'),path=require('node:path')
 const assert=require('node:assert/strict')
 const execute=require('node:util').promisify(require('node:child_process').execFile)
 const fsRoot=path.resolve(__dirname,'../..'),out=path.join(fsRoot,'docs/atlas')
 const art=path.join(fsRoot,'art/streets')
-const routes=require('../../design/maps/routes.js'),frames=require('../../design/maps/frames.js')
-const {results}=require('../../design/maps/field.js')
 const {models}=require('../../art/streets/library.js')
 const queue=[]
 const check=process.argv.includes('--check')
@@ -37,10 +35,6 @@ async function prepare(){
   for(const key of groups)plate(path.join(art,'concepts',key+'.png'),key)
   for(const filename of fs.readdirSync(path.join(art,'studies')).sort())if(/^[KS][A-Za-z0-9-]+\.png$/.test(filename))
     plate(path.join(art,'studies',filename),filename.slice(0,-4),true)
-  for(const b of Object.values(results))for(const pin of frames.nodes(routes.map(b.d),b)){
-    for(const [input,stamp] of [[pin.image,'out'],[pin.interior,'in']])
-      plate(path.resolve(fsRoot,'design/maps',input),pin.id+'-'+stamp,stamp==='in')
-  }
   console.log(groups.size,'families,',Object.keys(models).length,'props,',queue.length,'new plates')
   await Promise.all(Array.from({length:4},async()=>{
     while(queue.length){

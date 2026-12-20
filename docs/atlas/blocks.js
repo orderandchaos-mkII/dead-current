@@ -15,7 +15,18 @@ Field.blocks=function(d,landmarks){
       x:(x-h.x)*c+(z-h.z)*s,z:-(x-h.x)*s+(z-h.z)*c,
       angle:Math.atan2(nz,nx)-r,width,gate
     }))
-    return {...h,name,near:place.id,layer:'building',c,s,r,doors,reach:Math.hypot(h.w,h.d)/2,
+    const solids=h.solids.map(([x,z,w,d])=>[(x-h.x)*c+(z-h.z)*s,(z-h.z)*c-(x-h.x)*s,w,d])
+    // Adjacent bays share an edge. Cancel both copies to draw just the
+    // outside perimeter, including the recessed yard at Breakwater.
+    const border=new Map()
+    for(const [x,z,w,d] of solids){
+      const u=x-w/2,v=z-d/2,a=u+w,b=v+d
+      for(const [x1,y1,x2,y2] of [[u,v,a,v],[a,v,a,b],[a,b,u,b],[u,b,u,v]]){
+        const id=[x1+x2,y1+y2].map(n=>Math.round(n*100)).join(',')
+        if(!border.delete(id))border.set(id,[x1,y1,x2,y2])
+      }
+    }
+    return {...h,solids,edges:[...border.values()],name,near:place.id,layer:'building',c,s,r,doors,reach:Math.hypot(h.w,h.d)/2,
       type:keys[h.access][0],colour:keys[h.access][1]}
   })
   const homes=Object.fromEntries(plots.filter(h=>h.pin).map(h=>[h.pin,h]))
@@ -25,7 +36,8 @@ Field.blocks=function(d,landmarks){
   function at(x,z,allowed){
     return plots.find(h=>{
       const u=x-h.x,v=z-h.z
-      return Math.abs(h.c*u+h.s*v)<=h.w/2 && Math.abs(h.c*v-h.s*u)<=h.d/2 && (!allowed||allowed.includes(h))
+      return (!allowed||allowed.includes(h)) && h.solids.some(([x,z,w,d])=>
+        Math.abs(h.c*u+h.s*v-x)<=w/2 && Math.abs(h.c*v-h.s*u-z)<=d/2)
     })
   }
   function details(p){
@@ -34,17 +46,19 @@ Field.blocks=function(d,landmarks){
     const count=h.doors.length,n=h.doors.filter(a=>a.gate>=0).length
     const desc=h.access==='sealed'?'No entry':count+' entrance'+(count===1?'':'s')+(n?' · '+n+' sliding':'')
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${h.access==='sealed'&&h.floors>1?h.floors+' storeys':h.floors>1?'Two levels':title[h.kind]}</span></div></div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${h.access==='sealed'?h.floors+' storey'+(h.floors===1?'':'s'):'Ground floor'}</span></div></div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()
     t.translate(X,Y);t.rotate(h.r)
-    const w=h.w*scale,l=h.d*scale
-    t.beginPath();t.rect(-w/2,-l/2,w,l)
     if(on){
+      t.beginPath()
+      for(const [x,z,w,d] of h.solids)t.rect((x-w/2)*scale,(z-d/2)*scale,w*scale,d*scale)
       t.fillStyle=h.colour+'40';t.fill()
-      t.strokeStyle='#101418';t.lineWidth=4.4;t.stroke()
     }
+    t.beginPath()
+    for(const [x,z,u,v] of h.edges){t.moveTo(x*scale,z*scale);t.lineTo(u*scale,v*scale)}
+    if(on){t.strokeStyle='#101418';t.lineWidth=4.4;t.stroke()}
     t.strokeStyle=on?'#fff6df':h.colour+'da';t.lineWidth=on?2:.95;t.stroke()
     if(on||scale>1.95)for(const q of h.doors){
       t.save();t.translate(q.x*scale,q.z*scale);t.rotate(q.angle)

@@ -7,6 +7,10 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root/'tools'))
+import retopology
+from blender_shelf import arrange, save_library
+
 library = root / "art/models/Dead Current - Frontages.blend"
 export = root / "art/models/native/frontages.json.gz"
 args = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
@@ -100,17 +104,18 @@ def lettering(word,x,y,d,w,h,col,skew=0):
     bpy.data.curves.remove(font)
 
 def finish(name):
+    panels = retopology.exposed_faces(name, ((p, m, 0) for p, m in zip(polygons, names)))
     mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(vertices,[],polygons)
+    mesh.from_pydata(vertices,[],[p for p, _, _ in panels])
     mesh.update()
     materials = list(dict.fromkeys(names))
     for m in materials:mesh.materials.append(paint(m))
-    for f, m in zip(mesh.polygons,names):f.material_index=materials.index(m)
+    for f, (_, m, _) in zip(mesh.polygons,panels):f.material_index=materials.index(m)
     obj = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
-    k=len(bpy.context.scene.objects)-1
-    obj.location=(k%4*12,0,-(k//4)*7)
     obj["dc_facade"]=True
+    retopology.rebuild(obj)
+    obj.asset_mark()
 
 def make_kit():
     global letters
@@ -275,6 +280,11 @@ def make_kit():
         cast(0,y+.132,.195,.378,.056,.217,iron2,.022)
     finish("rail-lamp")
     salt_growths()
+    scene=bpy.context.scene
+    scene.name="Frontages"
+    for obj in scene.objects:
+        obj.asset_data.tags.new(scene.name)
+    arrange([[obj] for obj in scene.objects],direction=(-.1,1,-.12),wall=True)
 
 
 def salt_growths():
@@ -427,8 +437,7 @@ def save_data(path,extra=None):
 if __name__ == "__main__" and "--create" in args:
     if library.exists() and "--replace" not in args:raise FileExistsError(library)
     make_kit()
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(library),compress=True)
+    save_library(library)
 if __name__ == "__main__" and "--export" in args:
     if "--create" not in args and not bpy.data.filepath:raise ValueError("Open the library to export")
     save_data(export)

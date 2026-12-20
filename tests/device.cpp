@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "field-lanes.hpp"
 #include "device-pose.hpp"
 #include "human-pose.hpp"
 #include <iostream>
@@ -294,7 +295,7 @@ void brass() {
         WorldState bits(0,area);
         for(auto f:frames) {
             subject=f;
-            e.pos={-91,area?-331.f:-303.f};
+            e.pos=field::level[area];
             e.bearing=0;
             e.tone=frameIndex(f)+(frameIndex(f)>=3);
             for(int pose=0;pose<3;pose++) {
@@ -327,7 +328,8 @@ void brass() {
 
         // Stand on dry ground near a wet road edge. Use the surface at
         // the point of impact, with the storm level at the future tick.
-        e.pos={area?-195.f:-163.f,-335};
+        constexpr Vec dry[]={{-1,-.5f},{-.5f,-1.5f},{1.5f,0}};
+        e.pos=dry[area];
         e.bearing=0;
         auto splash=shellContact(e,bits,2200);
         impact(splash);
@@ -337,15 +339,15 @@ void brass() {
         check(lengthSq(splash.position()-splash.stop)<.00001f,"bounce on water");
     }
 
-    // The display at Venn catches a spent cell before it reaches the carpet.
+    // The counter in Switchyard catches a spent cell above the shop floor.
     WorldState bits(0,0);
-    e.pos={21.4f,290.4f};
+    e.pos={-34.5f,-31};
     e.bearing=128;
     auto ledge=shellContact(e,bits,100);
     impact(ledge);
-    check(ledge.height>1.2f && ledge.flight<.30f,"missed counter");
+    check(ledge.height-elevation(ledge.contact,bits)>.88f && ledge.flight<.30f,"missed counter");
     subject=Toll;
-    e.pos={-91,-303};
+    e.pos=field::level[0];
     e.kind=Sound::Mag;
     e.tone=frameIndex(Toll);
     e.mass=28;
@@ -404,7 +406,7 @@ void checkRail(Renderer &r,Game &g,const View &v,float distance,float focal,floa
 }
 
 void lasers(Renderer &r,Game &g) {
-    // The aisle at Venn has a long sightline, a repair counter and back wall.
+    // Look north at the closed south shutter from the Switchyard forecourt.
     g.bits={0,0};
     g.a={};
     g.p={};
@@ -414,14 +416,16 @@ void lasers(Renderer &r,Game &g) {
     g.haunt={};
     g.choir={};
     auto &a=g.a[0];
-    a.pos={21.95f,293.6f};
+    const auto &shutter=world(g.bits).doors.at(1);
+    a.pos=shutter+Vec{0,4};
+    check(!blocked(a.pos,g.bits) && !shutter.crosswise,"laser lane occupied");
     a.hp=100;
     a.swing={Grip::Long};
     const V3 eye{a.pos.x,a.eye(g.bits),a.pos.z};
     const V3 origin=eye+V3{0,-.23f,0};
     const V3 end=origin-V3{0,0,20};
     auto wall=traceLaser(r,g,0,origin,end);
-    check(wall.contact && wall.end.z>274 && wall.end.z<290,"missed showroom wall");
+    check(wall.contact && std::abs(wall.end.z-shutter.z)<.2f,"missed shutter");
     auto clear=traceLaser(r,g,0,origin,origin-V3{0,0,1});
     check(!clear.contact && lengthSq(clear.end-origin)>.99f,"air received a dot");
     auto &target=g.a[1];
@@ -438,16 +442,17 @@ void lasers(Renderer &r,Game &g) {
         r.cover.assign(side*side,{});
         r.cover[int((origin.x+mapSize::half)/4)+side*int((z+mapSize::half)/4)]={0,1};
         auto &p=r.coverData.front().p;
-        const V3 tri[3]{{20,-1,z},{24,-1,z},{22,4,z}};
+        const V3 tri[3]{{origin.x-2,eye.y-3,z},{origin.x+2,eye.y-3,z},{origin.x,eye.y+2,z}};
         for(int i=0;i<3;i++) {
             p[3*i]=int16_t(tri[i].x*mapSize::units);
             p[3*i+1]=int16_t(tri[i].y*mapSize::units);
             p[3*i+2]=int16_t(tri[i].z*mapSize::units);
         }
     };
-    setPanel(292);
+    const float panel=std::round((origin.z-1.6f)*mapSize::units)/mapSize::units;
+    setPanel(panel);
     auto face=traceLaser(r,g,0,origin,end);
-    check(face.contact && std::abs(face.end.z-292)<.001f && face.normal.z>.99f,"missed near mesh");
+    check(face.contact && std::abs(face.end.z-panel)<.001f && face.normal.z>.99f,"missed near mesh");
 
     auto &p=g.p[0];
     auto &kit=equip(p,Lumen);
@@ -458,7 +463,7 @@ void lasers(Renderer &r,Game &g) {
         V3 camera=viewer ? eye+V3{1,0,-2}:eye;
         r.drawLasers(g,viewer,v,camera,1.47f);
         check(r.data.size()<=144 && r.data.size()%6==0,"beam budget");
-        for(auto &b:r.data)check(b.material==7 && b.p.z>=291.999f,"beam crossed panel");
+        for(auto &b:r.data)check(b.material==7 && b.p.z>=panel-.001f,"beam crossed panel");
         return !r.data.empty();
     };
     check(!draw(0),"laser shown without attachment");
@@ -473,7 +478,7 @@ void lasers(Renderer &r,Game &g) {
     a.swing.grip=Grip::Fists;
     check(!draw(1),"beam on empty hands");
     a.swing.grip=Grip::Long;
-    setPanel(293.375f);
+    setPanel(origin.z-.225f);
     check(!draw(0) && !draw(1),"emitter crossed thin cover");
     r.cover.clear();
     r.coverData.clear();

@@ -64,7 +64,7 @@ void App::relayLog() {
             click=false;
             if (open) { if (leaf!=i) chime(); leaf=i; }
             else if (i!=last) { visit(i-openLeaves); return; }
-            else notify("Deliver all five contracts to recover the outgoing call");
+            else notify("Deliver all "+std::to_string(jobCount)+" contracts to recover the outgoing call");
         }
         bool current=leaf==i;
         ui.rect(52,y,list,32,current ? steel : hover ? Color{.1f,.21f,.2f} : ink,current || hover ? 1 : .82f);
@@ -72,7 +72,7 @@ void App::relayLog() {
         ui.text(64,y+9,entryNo(i),13,current ? mint : gray);
         string label=open ? records[i].title : i==last ? "Sealed" : jobs[i-openLeaves].name;
         ui.text(97,y+8,label,std::min(15.f,(list-54)/std::max(.01f,ui.measure(label,1))),open ? white : gray);
-        if (!open) ui.text(52+list-11,y+10,i==last ? std::to_string(accessed-openLeaves)+"/5" : "JOB",11,orange,1);
+        if (!open) ui.text(52+list-11,y+10,i==last ? std::to_string(accessed-openLeaves)+"/"+std::to_string(jobCount) : "JOB",11,orange,1);
     }
     auto &entry=records[leaf];
     float x=52+list+30;

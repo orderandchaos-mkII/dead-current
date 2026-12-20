@@ -58,8 +58,17 @@ inline constexpr Leaf records[] = {
      "Your coil was wound in 1985. They put it under the marsh to warn the city if the tide got too high. Strictly one way.",
      "Plugged it into my desk and spoke the date. The answer was on a tape I made last week. Just my own voice reading out today's date.",
      "I've unplugged the desk. I'm writing this at the kitchen table. Would you mind coming over?"},
+#ifdef DC_FULL_DISTRICTS
+    {1, "Corrections", "VALE   /   EARLY EDITION",
+     "The voice on the cassette gives my name twice. First time it's an obituary. Second time it's a correction.",
+     "There's a long silence where the date ought to be. In the background you can hear me counting change for you at the counter.",
+     "I put the coins back in the drawer one at a time. On the tape you can hear them going in backwards."},
+    {18, "One minute left", "NORTH RELAY   /   OUTGOING",
+     "Ion lined the six records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1986.",
+#else
     {18, "One minute left", "NORTH RELAY   /   OUTGOING",
      "Ion lined the five records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1986.",
+#endif
      "Eli's last minute is still running. You can hear him dial the relay. Then a chair scrapes across the floor of Mara's surgery, here, tonight.",
      "The warning at the start of the tape is in his voice. The breath he takes before it is yours."}
 };

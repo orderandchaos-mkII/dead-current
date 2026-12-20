@@ -1,0 +1,16 @@
+Dead Current · Switchyard, Breakwater and Meridian Ward
+
+Street and parcel data adapted from © OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+
+The adapted map databases are available under the Open Database License 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Download the editable district plans at
+https://orderandchaos-mkii.github.io/dead-current/atlas/plans/switchyard.json
+https://orderandchaos-mkii.github.io/dead-current/atlas/plans/breakwater-docks.json
+https://orderandchaos-mkii.github.io/dead-current/atlas/plans/meridian-ward.json
+
+The districts are fictional. Street alignments, structures, names and
+routes have been edited for gameplay. The database license does not
+extend to the game's code, original art or sound.

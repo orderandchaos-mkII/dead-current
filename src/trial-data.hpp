@@ -11,9 +11,18 @@ struct Interior {
     int first,doors,job,jobs;
     Vec centre;
     float w,d,s,c,ceiling;
+    struct Slab { Vec centre; float w,d; };
+    vector<Slab> slabs{};
     bool contains(Vec p) const {
-        const Vec delta=p-centre;
-        return std::abs(delta.x*s-delta.z*c)<=w && std::abs(delta.x*c+delta.z*s)<=d;
+        auto inside=[&](Vec delta,float x,float z) {
+            return std::abs(delta.x*s-delta.z*c)<=x && std::abs(delta.x*c+delta.z*s)<=z;
+        };
+        if(!inside(p-centre,w,d))return false;
+        if(slabs.empty())return true;
+        // A millimetre of tolerance at seams between rotated cells.
+        for(const auto &r:slabs)
+            if(inside(p-r.centre,r.w+.001f,r.d+.001f))return true;
+        return false;
     }
 };
 struct Source {Vec pos;float height;uint8_t kind,seed;};
@@ -46,7 +55,10 @@ struct Layout {
     vector<Link> links;
     vector<Prize> prizes;
 };
+Layout &mutableLayout(int area);
 const Layout &layout(int area);
+bool loadLiveLayout(int area, const string &path);
+bool loadLiveLayout(int area, const vector<uint8_t> &data);
 inline bool roof(Vec p,int area){
     for(const auto &b:layout(area).cover){
         Vec delta=p-b;
@@ -75,6 +87,7 @@ inline const Link *link(Vec p,int area){
     inline const auto &crossingWidths=trial::layout(k).crossingWidths;
 DC_TRIAL_LIST(0)
 namespace silt { DC_TRIAL_LIST(1) }
+namespace kestrel2 { DC_TRIAL_LIST(2) }
 #undef DC_TRIAL_LIST
 // The old roadside kiosk is a separate space in the short map only.
 inline constexpr Block kioskArea={},canopy={},apron={};

@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x4443003b : 0x44430038;
+static constexpr uint32_t version = mapSize::full ? 0x4443003c : 0x44430038;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -283,7 +283,7 @@ static bool readContents(Packet &m, Snapshot &s) {
             if (sites[i].displayFrame()) {
                 if (!isFrame(find.item) || find.units!=1 ||
                     (sites[i].pool!=Pool::BenchGun && isSidearm(find.item))) return false;
-            } else if (sites[i].pool==Pool::Rounds) {
+            } else if (sites[i].pool==Pool::Rounds || sites[i].pool==Pool::LooseAmmo) {
                 if ((find.item!=Buck && find.item!=LumenShard && find.item!=VesperRibbon &&
                      find.item!=KiteSpark) || find.units>6) return false;
             } else if (!isSurfaceItem(find.item)) return false;

@@ -141,7 +141,7 @@ void Game::placeVisitors() {
         // distinct species spread across the full district every raid.
         const auto &at=trial::layout(bits.district).visits;
         if (i<2) {
-            kind=beats[bits.district][i][pick&3].kind;
+            kind=beats[bits.district==1?1:0][i][pick&3].kind;
         } else {
             static constexpr V pool[]={V::Listener,V::Hart,V::Porter,V::Bell,V::Moth,V::Collector,V::Negative,V::Kiln};
             for (int t=0;t<8;++t) {

@@ -6,7 +6,7 @@ const {pads}=require('./pads.cjs')
 const {verges,frontage}=require('./verges.cjs')
 const {furnish}=require('./curbs.cjs')
 const {C}=require('./mesh.cjs')
-const {legacy,work,bounds}=require('./work.cjs')
+const {legacy,work,bounds,yardBox}=require('./work.cjs')
 const {install}=require('./catalogue.cjs')
 const {chain,joinery}=require('./series.cjs')
 const PI=Math.PI
@@ -81,7 +81,7 @@ function stage(ctx,fences,f,id,index){
     case 'monitor':
       part('street-fuse',-.649,-.28)
       old('service-lamp',.811,.278)
-      old('toolbox',1.011,-.432)
+      yardBox(ctx,f,1.011,-.432,0,'Service')
       break
     case 'plant':
       part('tide-house',-.95)
@@ -89,13 +89,13 @@ function stage(ctx,fences,f,id,index){
       break
     case 'rack':
       part('flood-rack',-.538,-.176)
-      old('drum',1.308,.198)
+      yardBox(ctx,f,1.308,.198,0,'Drum')
       break
     case 'racks':
       old('parts-rack',-1.086,-.322)
       old('parts-rack',.405,-.322)
       old('hand-truck',1.471,.181,0,-.311)
-      old('toolbox',-.338,.531)
+      yardBox(ctx,f,-.338,.531,0,'Service')
       break
     case 'rings':
       part('ring-stand',-.372,-.263)
@@ -109,7 +109,7 @@ function stage(ctx,fences,f,id,index){
       break
     case 'tow':
       part('tow-pump',.69,-.241)
-      old('drum',-1.064,-.446)
+      yardBox(ctx,f,-1.064,-.446,0,'Drum')
       old('fuel-can',-1.026,.52)
       break
     case 'gate':case 'gatefarm':case 'low':{
@@ -139,7 +139,8 @@ function stage(ctx,fences,f,id,index){
       else if(id==='freight'){
         part('freight-box',-.924,-.185,0,0,paint(0))
         old('pallet-jack',1.347,1.765)
-        for(let j=-1;j<=0;j++)old('crate',1.339,j*1.464-.54)
+        old('crate',1.339,-2.004)
+        yardBox(ctx,f,1.339,-.54,0,'Freight')
       }else{
         part('freight-box',-1.399,-.16,0,0,paint(0))
         part('freight-box',1.399,-.091,PI,0,paint(1))
@@ -177,8 +178,8 @@ function stage(ctx,fences,f,id,index){
     }
     case 'silo':case 'grain':
       part('hopper',id==='grain'?-1.449:-.532,-.091)
-      if(id==='grain')old('crate',1.752,.19,old('pallet',1.752,.19))
-      else old('drum',1.808,.42)
+      if(id==='grain')yardBox(ctx,f,1.752,.19,old('pallet',1.752,.19),'Produce')
+      else yardBox(ctx,f,1.808,.42,0,'Drum')
       break
     case 'foundry':
       part('spall',-1.014,-1.718)
@@ -251,7 +252,7 @@ function stage(ctx,fences,f,id,index){
     case 'cooler':
       old('chest-freezer',-.734,-.482)
       old('chest-freezer',.973,-.482)
-      old('milk-crate',-.108,.617)
+      yardBox(ctx,f,-.108,.617,0,'Cooler')
       break
     case 'call-post':case 'dispatch':case 'trip-post':case 'hoist':
       require('./switchboard.cjs').live(ctx,f.local(0,id==='hoist'?-.991:-.553),id)

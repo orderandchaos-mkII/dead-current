@@ -1,5 +1,7 @@
 # Dead Current · Feature audit
 
+> Historical playtest notes. See the [current three-district release and measurements](WORLD-BUILD.md) for the playable maps.
+
 **0.4.0 · 17 December 2026** · [30-second reel](captures/Dead-Current-Share.mp4) · [Mac development build](build/Dead%20Current.app) · [Controls](README.md) · [In-game gallery](captures/README.md)
 
 **The solo raid loop is playable end to end.** A fresh runner [starts equipped](captures/ui/first-raid.png) and can accept Mara’s first job, enter either district, search, avoid or engage enemies, extract and hand in a recovered item. The game saves solo progress locally. Shared raids currently run as private playtests with temporary profiles.

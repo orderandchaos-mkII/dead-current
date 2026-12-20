@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 8922958,
-    "sha256": "23543dfeb76affee989dd3d28f13c77fe556a36630985429b45023bf3fb01287"
+    "bytes": 9697108,
+    "sha256": "1faf4ba6dd9feb5ea3dd96573fcc38746ec7483f893b5f27035798d6b20669bf"
   },
   {
     "path": "data/type.bin.gz",
@@ -13,6 +13,11 @@
     "path": "data/soundbank.dcb",
     "bytes": 24142684,
     "sha256": "b4f1f727f3cab345873c46912cea4f6a7fce5dee63fe6d743d5c665f65b7579c"
+  },
+  {
+    "path": "data/ambience.dca",
+    "bytes": 1545008,
+    "sha256": "02c934f1d9cda80e6ae4425c91e0d178f51dd22a75fb8d37d5f635f98202e09c"
   },
   {
     "path": "data/dialogue.dcv",
@@ -26,8 +31,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13162877,
-    "sha256": "1b7fcd3e6504c0ff875d5561e8c988899f6c5ef14dc16d00e4524e52bfa69621"
+    "bytes": 13461998,
+    "sha256": "51fdf9f0f5c182fbc6355884d7c9c8eb594dcd49254b9b5142414441b9e1e1d4"
   },
   {
     "path": "data/scene.vert",
@@ -36,8 +41,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 51118,
-    "sha256": "833683879cbb333ea36508b69760839fedf2fb7c99093810481e151b53e3c9f6"
+    "bytes": 55003,
+    "sha256": "23e37a6cc925cd883e4f1513560440df69141364c7c4d1a54d19cbace6d3840a"
   },
   {
     "path": "data/paint.glsl",
@@ -50,14 +55,19 @@
     "sha256": "06c078d9a5deaa63519dfa2af2b388af50b857dfaa95996e756f6c3872da7af9"
   },
   {
-    "path": "data/kestrel.bin.gz",
-    "bytes": 60108298,
-    "sha256": "755e249b126e0854c5574be3d31737494794ff2064dee6fd55c1a53f450a22c9"
+    "path": "data/switchyard.bin.gz",
+    "bytes": 11534703,
+    "sha256": "0642c9ac7636cd0e73656d116ee493d3b25a100a04fd85d070dfbb0027a9d223"
   },
   {
-    "path": "data/silt.bin.gz",
-    "bytes": 57180979,
-    "sha256": "958a11faf5621dc38c85f90b6b279f914cf9ab0ad8888a3277ba1c74dc2c76b2"
+    "path": "data/breakwater.bin.gz",
+    "bytes": 9533332,
+    "sha256": "83f13331d0d2aa75072f48b559882f25cd624aa8a3bed0c0e1115d20c9134997"
+  },
+  {
+    "path": "data/meridian.bin.gz",
+    "bytes": 12114280,
+    "sha256": "aa112accda70f4601fcd1e6a4ae4ba307415e9288a99e103cd8a9025ac44a462"
   },
   {
     "path": "data/brush.bin.gz",

@@ -1,0 +1,271 @@
+//! Ground floor circulation. Rasterise in building space so a rotated terrace
+//! has exactly the same door clearance as a north-facing one. The audit tests
+//! the finished obstacles, independently of the furniture proposal heuristics.
+use crate::catalogue::CELL_SIZE;
+use crate::footprint::{Rect, FLOOR, PLAYER_WIDTH, SHELL};
+use crate::model::Scene;
+use crate::wfc_solver::{world_to_local_xf, SolvedBuilding};
+use glam::{vec2,Vec2};
+
+const SAMPLES: usize = 20;
+const STEP:f32 = CELL_SIZE / SAMPLES as f32;
+const RADIUS:f32 = PLAYER_WIDTH*0.5;
+const WALL: u8=0;
+const FREE: u8=1;
+const REACHED: u8=2;
+
+struct Floor {
+    origin:Vec2,
+    stride:usize,
+    mask:Vec<u8>,
+}
+
+impl Floor {
+    fn new(b:&SolvedBuilding) -> Self {
+        // A one-sample blocked border keeps flood neighbours in bounds.
+        let stride=(b.bounds.w/CELL_SIZE).round() as usize*SAMPLES+2;
+        let height=(b.bounds.d/CELL_SIZE).round() as usize*SAMPLES+2;
+        let mut grid=Self{origin:vec2(b.bounds.x0,b.bounds.z0)-Vec2::splat(STEP),
+            stride,mask:vec![WALL;stride*height]};
+        for c in &b.cells {
+            let start=grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5));
+            for i in 0..SAMPLES {
+                let row=start+i*stride;
+                grid.mask[row..row+SAMPLES].fill(FREE);
+            }
+        }
+        grid
+    }
+    fn coords(&self, point:Vec2) -> [usize;2] {
+        let p=(point-self.origin)/STEP;
+        [(p.x as usize).min(self.stride-1),(p.y as usize).min(self.mask.len()/self.stride-1)]
+    }
+    fn index(&self,p:Vec2)->usize{
+        let [x,z]=self.coords(p);
+        z*self.stride+x
+    }
+    fn block(&mut self,r:Rect) {
+        // Use round corners for the Minkowski sum with the actual player disc.
+        let pad=vec2(r.radius(Vec2::X),r.radius(Vec2::Y))+Vec2::splat(RADIUS);
+        let [x0,z0]=self.coords(r.c-pad);
+        let [x1,z1]=self.coords(r.c+pad);
+        for z in z0..=z1{
+            for x in x0..=x1{
+                let p=self.origin+vec2(x as f32+0.5,z as f32+0.5)*STEP;
+                if r.point_gap(p)<RADIUS {self.mask[z*self.stride+x]=WALL}
+            }
+        }
+    }
+    fn wall(&mut self,center:Vec2,n:Vec2,thick:f32,opening:f32){
+        if opening<=0.0 {
+            self.block(Rect::aligned(center,n,vec2(CELL_SIZE,thick)*0.5));
+        } else {
+            let half=(CELL_SIZE-opening)*0.25;
+            for sign in [-1.,1.] {
+                let c=center+n.perp()*sign*(opening*0.5+half);
+                self.block(Rect::aligned(c,n,vec2(half,thick*0.5)));
+            }
+        }
+    }
+    fn flood(&mut self,start:usize) {
+        let mut stack=vec![start];
+        self.mask[start]=REACHED;
+        while let Some(idx)=stack.pop(){
+            for q in [idx-1,idx+1,idx-self.stride,idx+self.stride]{
+                if self.mask[q]==FREE {
+                    self.mask[q]=REACHED;
+                    stack.push(q);
+                }
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Check {
+    pub cells:usize,
+    pub thresholds:usize,
+    pub blocked:Vec<(&'static str,Vec2)>,
+}
+
+pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
+    if b.spec.non_accessible || b.structure.is_some() || b.cells.is_empty(){return Check::default()}
+    let mut grid=Floor::new(b);
+    let mut portals=vec![];
+    for e in &b.edges{
+        let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
+        let c=vec2(e.wx,e.wz);
+        let width=if e.module=="roller_shutter"{CELL_SIZE-0.72}else if e.has_door {e.door_width}else{0.};
+        grid.wall(c-n*(SHELL*0.5),n,SHELL,width);
+        if width>0.0 {portals.push(("blocked entrance",c-n*0.17))}
+    }
+    if portals.is_empty(){return Check::default()}
+    for p in &b.partitions{
+        let n=vec2(p.dir.dx as f32,p.dir.dz as f32);
+        let c=vec2(p.wx,p.wz);
+        grid.wall(c,n,0.18,if p.has_door{p.door_width}else{0.});
+        if p.has_door{
+            portals.push(("blocked partition",c));
+            grid.block(crate::footprint::open_leaf(p));
+        }
+    }
+    if let Some(r)=b.stairs {
+        grid.block(r);
+        portals.push(("stair approach",r.c-r.front*(r.half.y+0.66)+r.side*0.56));
+    }
+    for p in &b.interior_props{
+        let m=crate::assets::size(p.source,p.asset_id,p.bounds);
+        if p.y+(m.center[1]-m.bounds[1]*0.5)*p.scale>FLOOR+0.02 {continue}
+        let org=Vec2::from_array(world_to_local_xf(&b.xform,p.wx,p.wz));
+        grid.block(m.rect(org,p.angle-b.xform.angle,p.scale));
+    }
+    for p in &scene.props {
+        if p.y>1.85 {continue}
+        let org=Vec2::from_array(world_to_local_xf(&b.xform,p.x,p.z));
+        grid.block(crate::assets::size(&p.source,&p.asset_id,p.bounds)
+            .rect(org,p.angle-b.xform.angle,p.scale));
+    }
+    let mut check=Check{cells:b.cells.len(),thresholds:portals.len(),..Default::default()};
+    let start=grid.index(portals[0].1);
+    if grid.mask[start]==FREE{grid.flood(start)}
+    for (name,c) in portals{
+        if grid.mask[grid.index(c)]!=REACHED {check.blocked.push((name,c));}
+    }
+    for c in &b.cells {
+        if stair_cell(b)==Some((c.gx,c.gz)){check.cells-=1; continue}
+        let corner=vec2(c.gx as f32,c.gz as f32)*CELL_SIZE;
+        let start=grid.index(corner+Vec2::splat(STEP*0.5));
+        let reachable=(0..SAMPLES).any(|i| {
+            let row=start+i*grid.stride;
+            grid.mask[row..row+SAMPLES].contains(&REACHED)
+        });
+        if !reachable {check.blocked.push(("unreachable cell",corner+Vec2::splat(CELL_SIZE*0.5)))}
+    }
+    check
+}
+
+type Cell = (i32,i32);
+fn midpoint(cell:Cell)->Vec2{
+    vec2(cell.0 as f32+0.5,cell.1 as f32+0.5)*CELL_SIZE
+}
+
+fn adjacent(a:Cell,b:Cell)->bool{(a.0-b.0).abs()+(a.1-b.1).abs()==1}
+fn linked(b:&SolvedBuilding,a:Cell,c:Cell)->bool{
+    let p=(midpoint(a)+midpoint(c))*0.5;
+    adjacent(a,c) && !b.partitions.iter().any(|q| !q.has_door && vec2(q.wx,q.wz).distance_squared(p)<0.01)
+}
+
+/// A two-flight stair opens onto a full landing in the next bay. It cannot
+/// point at a party wall, occupy a portal or cut off the rest of an L-shaped room.
+pub fn choose_stairs(b:&SolvedBuilding)->Option<Rect>{
+    use std::collections::HashSet;
+    if b.spec.non_accessible || b.structure.is_some() || b.style.max_floors<2 || b.cells.len()<4{return None}
+    let coords:HashSet<_>=b.cells.iter().map(|c|(c.gx,c.gz)).collect();
+    let mut best=None;
+    let mut score=i32::MIN;
+    for c in &b.cells{
+        let key=(c.gx,c.gz);
+        if c.floors<2 || b.edges.iter().any(|e| (e.gx,e.gz)==key && (e.has_door || e.module=="roller_shutter")){continue}
+        let at=midpoint(key);
+        if b.partitions.iter().any(|p|p.has_door && vec2(p.wx,p.wz).distance(at)<1.51){continue}
+        let mut options=vec![];
+        for dir in crate::wfc_solver::DIRS{
+            let entry=(c.gx+dir.dx,c.gz+dir.dz);
+            if !b.cells.iter().any(|other|(other.gx,other.gz)==entry && other.floors>=2 && other.room_type==c.room_type){continue}
+            let axis=-vec2(dir.dx as f32,dir.dz as f32);
+            let stair=Rect::aligned(at,axis,vec2(1.09,1.18));
+            // Keep the stair well away from doors and reserve both the first
+            // tread and the return, including a player on the landing.
+            let landing=Rect::aligned(at-axis*1.86,axis,vec2(1.09,0.66));
+            if b.partitions.iter().any(|p|landing.point_gap(vec2(p.wx,p.wz))<0.28){continue}
+            let corner=b.edges.iter().filter(|e|(e.gx,e.gz)==key).count() as i32;
+            let aligned=dir.name==b.street_dir.name;
+            let closed_end=!coords.contains(&(c.gx-dir.dx,c.gz-dir.dz));
+            // A stair belongs in a shared hall before it eats the entire
+            // private sleeping bay or the working end of a kitchen.
+            let private=matches!(c.room_type.as_str(),"bedroom"|"suite_west"|"suite_east"|"back_suite"|"kitchen");
+            let hall=b.edges.iter().any(|e|e.has_door && (e.gx,e.gz)==entry);
+            let value=corner*3+aligned as i32+2*closed_end as i32+4*hall as i32-16*private as i32;
+            if value>score {options.push((value,stair,entry))}
+        }
+        if options.is_empty(){continue}
+        let mut pending=vec![options[0].2];
+        let mut seen=HashSet::from([key,options[0].2]);
+        while let Some(q)=pending.pop(){
+            for d in crate::wfc_solver::DIRS{
+                let t=(q.0+d.dx,q.1+d.dz);
+                if coords.contains(&t) && !seen.contains(&t) && linked(b,q,t) {
+                    seen.insert(t);pending.push(t);
+                }
+            }
+        }
+        if seen.len()!=coords.len(){continue}
+        for (value,stair,_) in options{
+            if value>score {score=value;best=Some(stair)}
+        }
+    }
+    best
+}
+
+pub fn stair_cell(b:&SolvedBuilding)->Option<Cell>{
+    b.stairs.map(|r|((r.c.x/CELL_SIZE).floor() as i32,(r.c.y/CELL_SIZE).floor() as i32))
+}
+
+/// A sparse tree links real openings, following cells instead of crossing
+/// a wall on an imaginary direct line to the centroid of a concave building.
+pub fn aisles(b:&SolvedBuilding,full:bool)->Vec<([f32;2],[f32;2])>{
+    use std::collections::{HashSet,HashMap,VecDeque};
+    let mut segments=vec![];
+    let mut targets=vec![];
+    let cells:HashSet<_>=b.cells.iter().map(|c|(c.gx,c.gz)).filter(|&key|Some(key)!=stair_cell(b)).collect();
+    for e in &b.edges{
+        if e.has_door || e.module=="roller_shutter" {
+            let key=(e.gx,e.gz);
+            targets.push(key);
+            segments.push(([e.wx,e.wz],midpoint(key).to_array()));
+        }
+    }
+    if targets.is_empty(){return segments}
+    for p in b.partitions.iter().filter(|p|p.has_door){
+        let normal=vec2(p.dir.dx as f32,p.dir.dz as f32);
+        let m=vec2(p.wx,p.wz);
+        for sign in [-1.,1.]{
+            let q=m+normal*sign*(CELL_SIZE*0.5);
+            targets.push(((q.x/CELL_SIZE).floor() as i32,(q.y/CELL_SIZE).floor() as i32));
+            segments.push((m.to_array(),q.to_array()));
+        }
+    }
+    if let Some(stair)=b.stairs{
+        let q=stair.c-stair.front*CELL_SIZE;
+        targets.push(((q.x/CELL_SIZE).floor() as i32,(q.y/CELL_SIZE).floor() as i32));
+        segments.push(((stair.c-stair.front*1.2).to_array(),q.to_array()));
+    }
+    if full {
+        targets.extend(b.cells.iter().map(|c|(c.gx,c.gz)).filter(|q|cells.contains(q)));
+    }
+    let root=targets[0];
+    let mut parent=HashMap::from([(root,root)]);
+    let mut queue=VecDeque::from([root]);
+    while let Some(q)=queue.pop_front(){
+        // Prefer a straight run past a door when a choice of shortest paths exists.
+        let mut dirs=crate::wfc_solver::DIRS;
+        let prev=parent[&q];
+        dirs.sort_by_key(|d|-(d.dx*(q.0-prev.0)+d.dz*(q.1-prev.1)));
+        for d in dirs{
+            let next=(q.0+d.dx,q.1+d.dz);
+            if cells.contains(&next) && !parent.contains_key(&next) && linked(b,q,next){
+                parent.insert(next,q);
+                queue.push_back(next);
+            }
+        }
+    }
+    let mut linked_cells=HashSet::from([root]);
+    for mut q in targets{
+        while linked_cells.insert(q) {
+            let Some(&from)=parent.get(&q) else{break};
+            segments.push((midpoint(q).to_array(),midpoint(from).to_array()));
+            q=from;
+        }
+    }
+    segments
+}

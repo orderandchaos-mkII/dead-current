@@ -39,7 +39,7 @@ struct Sweep {
         const int sx=half.x<0?-1:1,sz=half.z<0?-1:1;
         for(;;) {
             for(auto wall:index.cells[x+z*Index::side].solid)
-                if(!wall->y && stop(*wall))return true;
+                if(wall->stopsWalk() && stop(*wall))return true;
             if(x==lastX && z==lastZ)return false;
             // Compare parameters at the next vertical and horizontal edge
             // without dividing by zero on an axis-aligned leg.
@@ -70,7 +70,7 @@ struct Sweep {
         bool hit=false;
         Vec reach=extent+Vec{radius,radius};
         spatial(bits).visitSolids(mid-reach,mid+reach,[&](const Block &wall){
-            if (!hit && !wall.y && touches(wall)) hit=true;
+            if (!hit && wall.stopsWalk() && touches(wall)) hit=true;
         });
         return hit;
     }
@@ -150,6 +150,11 @@ struct Graph {
         }
 #ifdef DC_FULL_DISTRICTS
         const auto &layout=trial::layout(bits.district);
+        for(const auto &lift:layout.lifts){
+            add(lift.pos);
+            add(lift.pos+lift.facing*2.25f);
+            add(lift.pos+lift.facing*3.8f);
+        }
         for(Vec p:layout.aisles)add(p,.29f);
         for(Vec p:layout.workplaces)add(p,.42f);
 #endif
@@ -158,7 +163,7 @@ struct Graph {
         for (Vec p:map.exits) add(p);
         for (Vec p:map.sites) add(p,.75f);
         auto corners=[&](const Block &b) {
-            if (b.y) return;
+            if (!b.stopsWalk()) return;
             for (float sx:{-1.f,1.f}) for (float sz:{-1.f,1.f}) {
                 // A human waypoint 47 cm off the wall is inside a broad
                 // shoulder. Preserve the far corner as well as a closer
@@ -208,7 +213,7 @@ struct Graph {
         // existing corner on the same side cannot cover the next section.
         for(const auto &b:map.blocks) {
             const float span=std::max(b.w,b.d);
-            if(b.y || b.sheet==-1 || span<8.f)continue;
+            if(!b.stopsWalk() || b.sheet==-1 || span<8.f)continue;
             const int sections=int(std::ceil(span/7.f));
             for(int n=1;n<sections;n++)for(float side:{-1.f,1.f}) {
                 const float off=side*(.5f*std::min(b.w,b.d)+(clearance==broad?.966f:cornerOffset));
@@ -279,10 +284,19 @@ struct Graph {
         return used;
     }
 };
+#ifdef DC_FULL_DISTRICTS
+std::unique_ptr<Graph> liveK2Graph, liveK2BroadGraph;
+#endif
 const Graph &graph(WorldState bits,float radius=padding) {
     // Once the footprint extends beyond a human turn its wall corners
     // cannot be used. Start on the wide graph even for intermediate sizes.
     if (radius>cornerOffset) {
+#ifdef DC_FULL_DISTRICTS
+        if (bits.district==2) {
+            if (!liveK2BroadGraph) liveK2BroadGraph = std::make_unique<Graph>(WorldState{0x3fff,2},broad);
+            return *liveK2BroadGraph;
+        }
+#endif
         if (bits.district==1) {
             static const Graph marsh({0x3fff,1},broad);
             return marsh;
@@ -290,6 +304,12 @@ const Graph &graph(WorldState bits,float radius=padding) {
         static const Graph town({0x3fff,0},broad);
         return town;
     }
+#ifdef DC_FULL_DISTRICTS
+    if (bits.district==2) {
+        if (!liveK2Graph) liveK2Graph = std::make_unique<Graph>(WorldState{0x3fff,2});
+        return *liveK2Graph;
+    }
+#endif
     if (bits.district==1) {
         static const Graph marsh({0x3fff,1});
         return marsh;
@@ -704,5 +724,15 @@ Vec pass(Game &g,int id,Vec step) {
     }
     b.route.yielded=g.time;
     return {};
+}
+void reset(int area) {
+#ifdef DC_FULL_DISTRICTS
+    if (area==2) {
+        liveK2Graph.reset();
+        liveK2BroadGraph.reset();
+    }
+#else
+    (void)area;
+#endif
 }
 } // namespace dc::nav

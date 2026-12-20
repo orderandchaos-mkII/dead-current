@@ -13,7 +13,7 @@ void load(Renderer &r,const string &dir,int area) {
     r.width=960;
     r.height=540;
     r.finds.read(dir+"finds.bin.gz");
-    auto f=gzopen((dir+(area?"silt.bin.gz":"kestrel.bin.gz")).c_str(),"rb");
+    auto f=gzopen((dir+(area==2?"meridian.bin.gz":area?"breakwater.bin.gz":"switchyard.bin.gz")).c_str(),"rb");
     CHECK(f);
     float header[2];
     CHECK(gzread(f,header,sizeof header)==sizeof header);
@@ -90,7 +90,14 @@ void sights(App &app) {
                 pose(r,s,find,false);
                 target.swap(r.data);
             } else {
-                r.finds.place(target,surfaceItems+int(s.pool),state,false,{s.sx,s.sy,s.sz},s.axis,&s);
+                if(s.pool==Pool::AmmoBox) {
+                    r.data.clear();
+                    r.placeTin(s,state,true,false);
+                    target.swap(r.data);
+                } else {
+                    CHECK(surfaceItems+int(s.pool)<findCount);
+                    r.finds.place(target,surfaceItems+int(s.pool),state,false,{s.sx,s.sy,s.sz},s.axis,&s);
+                }
             }
             CHECK(!target.empty());
             for(int j=0;j<=16 && !found;j++) {
@@ -117,17 +124,22 @@ void sights(App &app) {
     }
     std::cout<<"District "<<int(g.bits.district)<<" surface aims "<<examined-missed<<"/"<<examined
              <<", needed a step "<<offset<<std::endl;
-    CHECK(examined>700 && !missed);
+    CHECK(examined>(mapSize::full?150:700) && !missed);
 }
 void inventory(Game &g,Renderer &r) {
     const auto &sites=world(g.bits).sites;
     int counter=-1,crate=-1;
-    int large=0,small=0,pods=0,caches=0,draws=0;
+    int large=0,small=0,pods=0,caches=0,draws=0,tins=0;
     std::array<bool,frameCount> seen{};
     // Verify the bench and adjacent carton share a roll but do not share
     // their inventory. Test the actual surface pose of every possible frame.
     for(int i=0;i<int(sites.size());++i) {
         const Site &s=sites[i];
+        if(s.pool==Pool::AmmoBox) {
+            CHECK(g.loot[i].stocked());
+            for(int k=0;k<Count;k++)if(g.loot[i].bag[k]) CHECK(isAmmo(k));
+            tins++; if(mapSize::full)crate=i;
+        }
         if(s.pool==Pool::WeaponCrate) ++large;
         if(s.pool==Pool::WeaponCase) { ++small; crate=i; }
         if(s.pool==Pool::Pod) ++pods;
@@ -160,8 +172,12 @@ void inventory(Game &g,Renderer &r) {
         CHECK(stocked>55 && stocked<246);
         draws+=stocked;
     }
-    CHECK(large>=8 && small>=24 && pods>=5 && caches>=10 && caches<=12);
-    CHECK(crate>512 && counter>255);
+    if(mapSize::full) {
+        CHECK(tins>=2 && caches==12 && counter>0 && crate>0);
+    } else {
+        CHECK(large>=8 && small>=24 && pods>=5 && caches>=10 && caches<=12);
+        CHECK(crate>512 && counter>255);
+    }
     for(bool value:seen)CHECK(value);
     std::cout<<large<<" large, "<<small<<" small, "<<pods<<" pods, "<<caches
              <<" caches, "<<draws/512.f<<" loose weapons per raid"<<std::endl;
@@ -260,7 +276,7 @@ void checkDistrict(int area,const string &dir) {
 }
 int main(int argc,char **argv) {
     bool ok=true;
-    for(int area=0;area<2;area++) try {
+    for(int area=0;area<(mapSize::full?districtCount:2);area++) try {
         CHECK(argc==2);
         checkDistrict(area,argv[1]);
     } catch(const std::exception &e) {

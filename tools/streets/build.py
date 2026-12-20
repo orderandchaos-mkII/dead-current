@@ -12,8 +12,11 @@ from mathutils import Vector
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
+sys.path.insert(0,str(HERE.parent))
+import retopology
+from blender_shelf import arrange, save_library
 sys.path.insert(0,str(HERE))
-from form import inks, sections, registry
+from form import Form, inks, sections, registry
 from transit import transit
 from perimeter import perimeter
 from works import works
@@ -38,28 +41,27 @@ parser.add_argument('--import-file',type=Path)
 parser.add_argument('--shelf',type=Path,default=ROOT/'captures/local/blender/Street Works.blend')
 parser.add_argument('--output',type=Path,default=ROOT/'art/streets/library.js')
 parser.add_argument('--glb',type=Path)
+parser.add_argument('--review',type=Path,help='Include the separate review models in the Blender shelf only')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 if not bpy.app.background or bpy.data.is_dirty:
     raise ValueError('Run in a fresh background Blender process')
 
 
-def exposed_faces(model):
-    """Remove both internal caps where two solid pieces mate exactly."""
-    seen={}
-    for poly,c,section in model.polys:
-        key=tuple(sorted(poly))
-        if key in seen:
-            other=seen[key]
-            if other is None or section!=other[2]:
-                raise ValueError(model.ident+' ambiguous seam')
-            winding=other[0]
-            j=winding.index(poly[0])
-            if not all(winding[(j-i)%len(poly)]==a for i,a in enumerate(poly)):
-                raise ValueError(model.ident+' duplicate surface')
-            seen[key]=None
-        else:
-            seen[key]=(poly,c,section)
-    return [face for face in seen.values() if face]
+def review(path):
+    # The optional review pack stores plain JSON in a JS wrapper. Read only
+    # that object, without running scripts or adding review stock to a raid.
+    payload=path.read_text().split('const models = ',1)[1].lstrip()
+    models,_=json.JSONDecoder().raw_decode(payload)
+    for name,info in models.items():
+        form=Form(name,info['title'],info['group'],info['note'])
+        vertices=info.pop('verts')
+        form.points=[tuple(v*.001 for v in vertices[i:i+3]) for i in range(0,len(vertices),3)]
+        for section,packed in info.pop('parts').items():
+            for j in range(0,len(packed),4):
+                a,b,c,index=packed[j:j+4]
+                form.polys.append(([a,b,c],list(inks)[index],sections.index(section)))
+        form.info=info
+    return set(models)
 
 
 def draw():
@@ -89,17 +91,17 @@ def draw():
     contacts()
     kerb()
     curfew()
+    extras=review(args.review) if args.review else set()
     group=None
-    z=0
+    rows=[]
     for k,(ident,s) in enumerate(registry.items()):
         info=s.info
-        s.polys=exposed_faces(s)
+        s.polys=retopology.exposed_faces(ident, s.polys)
         if info['group']!=group:
             group=info['group']
             col=bpy.data.collections.new(group.title())
             scene.collection.children.link(col)
-            x=0
-            z+=12
+            rows.append([])
         mesh=bpy.data.meshes.new(ident)
         mesh.from_pydata([(x,-v,h) for x,h,v in s.points],[],[p for p,c,i in s.polys])
         if mesh.validate(verbose=True):
@@ -114,10 +116,13 @@ def draw():
         mesh.update()
         obj=bpy.data.objects.new(ident,mesh)
         col.objects.link(obj)
-        obj['dc_street']=json.dumps(info,ensure_ascii=False)
+        obj['dc_review' if ident in extras else 'dc_street']=json.dumps(info,ensure_ascii=False)
         obj['dc_order']=k
-        w=obj.dimensions.x
-        obj.location=(x+w*.5,z,0)
+        retopology.rebuild(obj)
+        obj.asset_mark()
+        obj.asset_data.description=info['title']
+        obj.asset_data.tags.new(group)
+        rows[-1].append(obj)
         for port in info.get('ports',[]):
             marker=bpy.data.objects.new(ident+'.'+port['name'],None)
             marker.parent=obj
@@ -129,20 +134,9 @@ def draw():
             marker.location=xyz(port['position'])
             marker.rotation_euler=xyz(port['direction']).to_track_quat('Z','Y').to_euler()
             col.objects.link(marker)
-        x+=w+2.35
-    for screen in bpy.data.screens:
-        for a in screen.areas:
-            if a.type=='VIEW_3D':
-                view=a.spaces.active
-                view.clip_end=500
-                view.shading.color_type='MATERIAL'
-                view.overlay.show_floor=False
-                view.region_3d.view_location=(13,z/2+5,1)
-                view.region_3d.view_distance=81
-    bpy.context.preferences.filepaths.save_version=0
-    path=args.shelf.resolve()
-    path.parent.mkdir(exist_ok=True,parents=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+    scene.name='Street Works'
+    arrange(rows,gap=.68)
+    save_library(args.shelf)
 
 
 def pack(obj, graph):

@@ -9,7 +9,7 @@ if(DEFINED STAGE)
 endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
-    soundbank.dcb telephone.dcl kestrel.bin.gz silt.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
+    NOTICE.txt soundbank.dcb ambience.dca telephone.dcl switchyard.bin.gz breakwater.bin.gz meridian.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
     motions.bin.gz brush.bin.gz prints.bin.gz walls.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)
 # Include newly authored atlases, shaders, fonts and optional audio automatically.
@@ -18,7 +18,7 @@ file(GLOB extra RELATIVE "${source}"
     "${source}/*.bin.gz" "${source}/*.bin" "${source}/*.glsl" "${source}/*.vert"
     "${source}/*.frag" "${source}/fonts/*.ttf" "${source}/fonts/*.otf"
     "${source}/fonts/*.txt" "${source}/audio/*.wav")
-list(REMOVE_ITEM extra escape-items.bin.gz)
+list(REMOVE_ITEM extra escape-items.bin.gz kestrel.bin.gz silt.bin.gz)
 if(EXISTS "${RUNTIME}/cast.dcv")
     list(APPEND required cast.dcv)
     set(unused dialogue.dcv)
@@ -27,7 +27,7 @@ else()
     set(unused cast.dcv)
 endif()
 if(DEFINED STAGE)
-    file(REMOVE "${STAGE}/${unused}")
+    file(REMOVE "${STAGE}/${unused}" "${STAGE}/kestrel.bin.gz" "${STAGE}/silt.bin.gz")
 endif()
 list(APPEND required ${extra})
 list(REMOVE_DUPLICATES required)
@@ -42,7 +42,7 @@ foreach(asset IN LISTS required)
     endif()
     file(SHA256 "${input}" digest)
     if(NOT asset STREQUAL "soundbank.dcb" AND NOT asset STREQUAL "cast.dcv")
-        if(asset MATCHES "^(silt|kestrel)[.]bin[.]gz$")
+        if(asset MATCHES "^(switchyard|breakwater|meridian)[.]bin[.]gz$")
             file(SHA256 "${RUNTIME}/../districts/${asset}" original)
         else()
             file(SHA256 "${source}/${asset}" original)

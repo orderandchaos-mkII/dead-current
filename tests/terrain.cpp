@@ -95,7 +95,10 @@ static void surface(WorldState bits) {
     CHECK(drop.terrainHit(bits) == .5f);
     float lo, hi;
     CHECK(drop.intersectWorld({point, 1, 1, 1}, bits, lo, hi));
-    CHECK(lo == .25f && hi == .5f);
+    // A solid foundation is buried to the lower ray endpoint.
+    CHECK(lo == .25f && hi == 1.f);
+    CHECK(drop.intersectWorld({point, 1, 1, 1, .5f},bits,lo,hi));
+    CHECK(lo == .125f && hi == .375f);
     std::cout << world(bits).name << " summit " << summit << " m, rim " << rim << " m, "
               << steep << " / " << sampled << " grades above 0.55\n";
 }

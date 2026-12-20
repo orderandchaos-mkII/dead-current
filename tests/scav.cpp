@@ -216,6 +216,8 @@ static void sharedLoot(int district, bool playerFirst) {
     CHECK(g.loot.size() == prior + 1 && g.p[0].kills == 1);
     g.a[0].pos = g.loot.back().pos;
     CHECK(g.command(0, {Op::Inspect, int(prior)}));
+    CHECK(g.p[0].searching() && g.visibleBag(0)[Kite]);
+    for(int k=0;k<Count;k++)if(!isGear(k))CHECK(!g.visibleBag(0)[k]);
     finishSearch(g);
     Snapshot snap;
     CHECK(decodeSnapshot(encodeSnapshot(g, 0), snap) && withBuilds(snap.inspected,snap.inspectedPacks)==carried);

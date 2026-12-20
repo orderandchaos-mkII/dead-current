@@ -1,31 +1,34 @@
 'use strict'
 Field.map=function(params){
   const {$,$$,stage,icon,square,pad,clamp,store,go,still,mobile}=Field
-  const K=params.get('district')==='S'?'S':'K'
-  const d=window['Plates'+K],other=K==='K'?'S':'K'
+  const names=Field.districts,zones=Object.keys(names)
+  const K=zones.includes(params.get('district'))?params.get('district'):'Y'
+  const d=window['Plates'+K]
   const {heat,views,sites,bounds}=d
   const [x0,z0,x1,z1]=bounds,w=x1-x0,h=z1-z0
   const hot='#ff507e',mint='#7bffda',gold='#ffd283',blue='#80ccff',pale='#fff6de'
   const types={
     building:['Buildings','door','#ffae92'],place:['Landmarks','pin',pale],camera:['Street views','camera',mint],room:['Interiors','door','#bba4ff'],
     exit:['Extractions','exit','#beff73'],start:['Player spawns','start',blue],span:['Crossings','span','#8cdbef'],
+    job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],
+    ammo:['Ammo boxes','case','#ffbe63'],rounds:['Loose ammo','loose','#ffdf83'],
     weapons:['Weapons','case',gold],stores:['Containers','chest',gold],bags:['Bags','bag',gold],boot:['Car boots','car',gold],
     medicine:['Medical cases','med','#ff9790'],loose:['Loose loot','loose',gold],cache:['Hidden caches','cache','#fcc579'],
     patrol:['Militia posts','patrol',hot],nest:['Hollow nests','nest','#ff896b'],haunt:['Horror haunts','haunt','#eaa0ff'],
     rival:['Raider spawns','skull','#ffbd76'],dwell:['Hangouts','heat','#ff657e'],
     phone:['Telephones','phone',mint],switch:['Power & lifts','switch',mint],prop:['Street props','cube','#8fd6fe']
   }
-  const sections=[['Explore',['place','camera','room','span','start','exit','building']],['Loot',['weapons','stores','bags','boot','medicine','loose','cache']],
+  const sections=[['Explore',['place','camera','room','span','start','exit','job','gate','building']],['Loot',['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']],
     ['Enemies',['patrol','nest','haunt','rival','dwell']],['Street details',['phone','switch','prop']]]
   const variants={lamplighter:'Lamplighter','mire-runner':'Mire Runner',switchback:'Switchback',linekeeper:'Linekeeper',caller:'Night Operator',rasp:'Rasp',venin:'Venin',halo:'Halo',canker:'Canker',hart:'Relay Hart',bell:'Night Bell',
     porter:'Lost Property Man',toll:'Toll Collector',listener:'The Listener',kiln:'Kiln Ox',negative:'The Negative',moth:'Transformer Moth',
     warden:'Warden',constable:'Constable','marsh-patrol':'Marsh Patrol'}
-  const aliases={boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
+  const aliases={job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
     nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc',dwell:'patrol activity hotspot',exit:'extract gate'}
   const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'Other floor',
     line:'Street view',span:'Crossing',start:'Player spawn',exit:'Extraction',yard:'Courtyard',contact:'Detail',check:'Checkpoint',
     quay:'Waterside',detail:'Street detail',transit:'Bus stop',petrol:'Forecourt',camp:'Territory',loot:'Loot site',object:'Street prop'}
-  const defaults=['place','camera','exit','start','patrol','nest','weapons',...(!window.FieldHistory?['haunt','rival']:[])]
+  const defaults=['place','exit','start','gate','job']
   const landmarks=Object.fromEntries(sites.map(p=>[p.id,p]))
   const blocks=Field.blocks(d,landmarks), markers=[...d.markers,...blocks.plots]
   const images=Object.fromEntries(views.map(p=>[p.tag,p])),points=Object.fromEntries(markers.map(p=>[p.id,p]))
@@ -42,22 +45,20 @@ Field.map=function(params){
     if(p.layer==='haunt')p.name=variants[p.portrait||p.cast[0]]
     if(p.layer==='patrol')p.name=landmarks[p.near].name+' watch'
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
-    p.query=[p.name,p.id,p.type,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
+    p.query=[p.name,p.id,p.item,p.type,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
   }
-  const home={K:['K06-skyline','K-031-front','K03-street','KB04A','K04-skyline','K09-front','KF01A','K06-inside','KJ04A','K05-skyline','K12-front','K01-inside','K10-front','K02-front','K07-skyline','K08-front','K11-front'],
-              S:['S07-front','S04-front','S03-inside','S10-front','S09-front','S11-front','S01-skyline','S05-front','S02-front','SB04A','S06-front','S12-front','S08-skyline','S07-inside','SD01A']}
-  const names={K:'Kestrel',S:'Silt Marsh'}
+  const home={Y:['Y-track','Y-front0','Y-cross1','Y-works','Y-yard'],B:['B-pier','B-front2','B-quay','B-inside5','B-cold'],M:['M-reverse','M-nightbus','M-inside6','M-arcade','M-front1']}
   const publicMap=!window.FieldHistory
-  const hero={K:'K03-street',S:'S07-front'}
+  const hero={Y:'Y-track',B:'B-front2',M:'M-reverse'}
   const presets={
-    survey:['place','camera','room','span','start','exit'],
+    survey:['place','camera','room','span','start','exit','gate'],
     loot:sections[1][1],
     threats:sections[2][1]
   }
   const enabled=new Set((params.has('layers')?params.get('layers').split(','):defaults).filter(k=>counts[k]))
   const seen=new Set()
   try{for(const p of JSON.parse(localStorage.getItem('dc-atlas-marks-'+K)||'[]'))if(points[p])seen.add(p)}catch{}
-  const framing=['K','S'].map(k=>`<button data-zone="${k}" aria-pressed="${k===K}">${names[k]}</button>`).join('')
+  const framing=zones.map(k=>`<button data-zone="${k}" aria-label="${names[k]}" aria-pressed="${k===K}">${k==='M'?'Meridian':names[k]}</button>`).join('')
   for(const [,items] of sections)for(let i=items.length-1;i>=0;i--)if(!counts[items[i]])items.splice(i,1)
   const rows=sections.map(([name,items],i)=>`<section class="bucket"><div class="bucket-label">
     <button class="tag collapse" aria-expanded="true">${icon('down')}${name}</button>
@@ -65,7 +66,7 @@ Field.map=function(params){
     <div class="rows">${items.map(t=>`<button data-filter="${t}" style="--c:${types[t][2]}">
       ${icon(types[t][1])}<span>${types[t][0]}</span><b>${counts[t]||0}</b><i>${icon('check')}</i></button>${t==='building'?blocks.key:''}`).join('')}</div></section>`).join('')
   const heading=`<div class="district" style="--photo:url(${still(hero[K])})">
-    <div><span class="tag">District &nbsp; ${K==='K'?'01':'02'} / 02</span><h1>${d.name}</h1></div>
+    <div><span class="tag">District &nbsp; 0${zones.indexOf(K)+1} / 03</span><h1>${d.name}</h1></div>
     <div class="tabs" aria-label="District">${framing}</div></div>`
   stage.innerHTML=`<div class="map-work">
     <button class="shade" aria-label="Close layers" hidden></button>
@@ -100,11 +101,12 @@ Field.map=function(params){
           <div class="ligne"><h2>Enemy activity</h2><div class="actions"><button id="heat-off" class="mini">Turn off</button>${square('heat-fold','x','Close activity controls')}</div></div>
           <div class="tabs" aria-label="Enemy type">${['All','Militia','Raiders','Horrors'].map((v,i)=>`<button data-band="${i}">${v}</button>`).join('')}</div>
           <div class="gradient"><span>Less time</span><i></i><span>More time</span></div>
-          <p>First two minutes of ${heat.runs} simulated raids with a stationary player. Sampled every two seconds. Brighter areas held more enemies for longer.</p>
+          <p>First two minutes of ${heat.runs} simulated raids with a stationary player. Sampled every two seconds. Militia enter from 0:10, when out of sight. Brighter areas show more time spent here.</p>
         </section>
         <div class="north" aria-hidden="true"><b>N</b><svg viewBox="0 0 28 36"><path d="M14 1L2 32l12-7z" fill="#fff3de"/><path d="M14 1l12 31-12-7z" fill="#ff4276"/></svg></div>
         <div class="map-buttons raised">${square('more','plus','Zoom in')}${square('less','minus','Zoom out')}${square('fit','focus','Fit district')}${square('widen','expand','Expand map')}</div>
         <div id="scale"><span></span><i></i></div>
+        <div class="map-source"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="plans/${d.slug}.json" download>Plan</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a></div>
         <div id="tip" hidden></div>
         <aside id="readout" class="raised" hidden aria-label="Selected place"></aside>
       </div>
@@ -139,10 +141,10 @@ Field.map=function(params){
   const direction=a=>['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing(a)/45)%8]
   function keep(){
     const normal=enabled.size===defaults.length&&defaults.every(v=>enabled.has(v))
-    store({district:K,pin:last?.id,shot:shot&&last?.shot!==shot.tag?shot.tag:null,
+    store({district:K,light:mode==='night'?'night':null,pin:last?.id,shot:shot&&last?.shot!==shot.tag?shot.tag:null,
       base:layer==='plan'?null:layer,blend:layer==='compare'?mix:null,
       split:layer==='compare'&&curtain?1:null,markers:layer==='compare'&&withPins?1:null,activity:heatVisible?heatType:null,layers:normal?null:[...enabled].join(',')||'off',
-      view:zoom!==1||Math.abs(cx-500)>.5||Math.abs(cz-275)>.5?[cx,cz,zoom].map(q=>q.toFixed(2)).join(','):null})
+      view:zoom!==1||Math.abs(cx)>.5||Math.abs(cz)>.5?[cx,cz,zoom].map(q=>q.toFixed(2)).join(','):null})
   }
   function render(){if(!frame&&!stop.signal.aborted)frame=requestAnimationFrame(draw)}
   function sync(){
@@ -158,7 +160,7 @@ Field.map=function(params){
     px=zoom*fit
     cx=clamp(cx,x0+Math.min(w/2,sw*.25/px),x1-Math.min(w/2,sw*.25/px))
     cz=clamp(cz,z0+Math.min(h/2,sh*.25/px),z1-Math.min(h/2,sh*.25/px))
-    if(zoom===1){cx=500;cz=275}
+    if(zoom===1){cx=(x0+x1)/2;cz=(z0+z1)/2}
   }
   function zoomAt(x,z,k){
     const a=world([x,z])
@@ -270,7 +272,7 @@ Field.map=function(params){
 
   // Keep every point anchored to its world coordinate. At low zoom use
   // one photo dot for nearby angles and expose the stack in the inspector.
-  const rank={place:0,exit:1,start:2,patrol:3,nest:4,haunt:4,rival:5,dwell:5,room:7,prop:8,camera:9}
+  const rank={place:0,exit:1,start:2,job:2,gate:6,ammo:1,rounds:6,patrol:3,nest:4,haunt:4,rival:5,dwell:5,room:7,prop:8,camera:9}
   function rankOf(p){
     if(p===last)return -2
     if(seen.has(p.id))return -1
@@ -292,8 +294,10 @@ Field.map=function(params){
     const ordered=filtered||visible
     for(const p of (last?[last,...ordered.filter(q=>q!==last)]:ordered)){
       if(p.layer==='building')continue
-      if(publicMap&&p!==last&&p.layer==='camera'&&!filtered&&['start','exit','span'].includes(images[p.shot].kind)
-         &&enabled.has(points[images[p.shot].group].layer))continue
+      if(publicMap&&p!==last&&['camera','room'].includes(p.layer)&&!filtered){
+        const owner=points[images[p.shot].group]
+        if(owner!==p&&owner&&enabled.has(owner.layer)&&['start','exit','span','detail','loot'].includes(images[p.shot].kind))continue
+      }
       const x=sx(p.x),y=sy(p.z)
       if(x<-20||x>sw+20||y<-20||y>sh+20)continue
       const dot=!publicMap&&p.layer==='camera'&&p!==last&&px<4.5&&!seen.has(p.id)&&ordered.length>80
@@ -480,9 +484,8 @@ Field.map=function(params){
   const viewName=v=>v.kind==='camp'?points[v.tag].name:v.kind==='start'?points[v.group].name:v.name
   const cameraData=v=>`${direction(v.yaw)} ${pad(bearing(v.yaw),3)}°`
   function viewTypes(v){
-    const options={game:['In game',still(v.tag)]}
-    if(landmarks[v.group])options.ink=['Concept',isRoom(v)?local.inside(v.group):'ink/'+v.group+'-out.webp']
-    if(d.artwork.includes(v.tag))options.study=['Paintover',local.study(v.tag)]
+    const options={game:[v.night?'Dusk':'In game',still(v.tag)]}
+    if(v.night)options.night=['Blackout',still(v.tag+'-night')]
     if(local)Object.assign(options,local.frames(v.tag))
     return options
   }
@@ -499,22 +502,29 @@ Field.map=function(params){
   const extras=p=>{
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
     if(p.trials)return `${shot?.occupied?`<div class="field-key">
-        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}Occupied at the start of <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
+        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'On post at <strong>0:10</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
+    if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Hold inside either gate for four seconds.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
+    if(p.layer==='job')return `<p>Recover the <strong>${p.item.toLowerCase()}</strong> at this marked container. Return alive to deliver it.</p>`
+    if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
+    if(p.layer==='ammo')return '<p>Search the ammunition tin. These boxes contain cartridges only.</p>'
+    if(p.layer==='rounds')return '<p>Loose cartridges on a work surface. Check the calibre before packing.</p>'
+    if(p.openGun)return '<p>Possible loose weapon. Look for matching cartridges nearby.</p>'
     if(shot&&landmarks[shot.group])return `<p>${landmarks[shot.group][isRoom(shot)?'inside':'signal']}</p>`
     if(p.layer==='building'&&p.doors.length)return '<p>Arrows show the way in. Gold marks a sliding door.</p>'
     if(p.layer==='loose')return '<p>Possible loose item. Check the surface when you pass through.</p>'
     if(p.layer==='cache')return '<p>A buried dead drop. Its contents change each raid.</p>'
     if(p.layer==='boot')return '<p>Search the boot from the rear of the vehicle.</p>'
     if(p.layer==='bags'||p.layer==='medicine'||p.layer==='stores'||p.layer==='weapons')return '<p>Search this container in the field. Contents vary by raid.</p>'
-    if(p.layer==='exit')return '<p>Extraction depends on your entry point and the state of the district.</p>'
-    if(p.layer==='switch')return '<p>Part of the district’s machinery.</p>'
+    if(p.layer==='exit')return `<p>Guaranteed from the ${p.z>0?'north':'south'} entries. Hold for four seconds.${p.service?' The breakers can also open this route for 90 seconds.':''}</p>`
+    if(p.layer==='switch')return p.id.endsWith('03')?'<p>Call the freight lift at its control panel.</p>':'<p>Read the pulses. Operate both breakers in order to open the service exit for 90 seconds.</p>'
     return ''
   }
-  const related=p=>p.model?`<button class="go-detail" data-model="${p.model}">${icon('cube')} Inspect 3D model ${icon('arrow')}</button>`:
+  const related=p=>p.mesh?`<button class="go-detail" data-mesh="${p.mesh}">${icon('mesh')} Inspect mesh ${icon('arrow')}</button>`:p.model?`<button class="go-detail" data-model="${p.model}">${icon('cube')} Inspect 3D model ${icon('arrow')}</button>`:
     (p.cast||[]).map(id=>`<button class="go-detail" data-actor="${id}">${icon('turn')} ${variants[id]} ${icon('arrow')}</button>`).join('')
   function angleName(v){
     const end=v.tag.split('-').at(-1)
     if(points[v.group]?.layer==='building')return v.name.split(' / ').at(-1)
+    if(end==='arcade')return 'Concourse'
     if(end==='reverse'||end==='upperback')return v.kind==='hall'?'Inside / reverse':'Upstairs / reverse'
     if(v.kind==='floor')return 'Upstairs'
     if(v.kind==='hall')return 'Inside'
@@ -631,7 +641,7 @@ Field.map=function(params){
   function choose(p,stack=[],focus=true,v=images[p?.shot]){
     if(!p)return
     panel(false);hideTip();heatFolded=true
-    last=p;shot=v;mode='game'
+    last=p;shot=v;if(!v?.night||mode!=='night')mode='game'
     if(layer==='compare')withPins=true
     neighbours=stack
     setVisible()
@@ -645,7 +655,7 @@ Field.map=function(params){
   function angle(v){
     if(!v||!last)return
     if(['camera','room'].includes(last.layer))last=points[v.tag]
-    shot=v;mode='game'
+    shot=v;if(!v.night||mode!=='night')mode='game'
     if(sx(v.x)<28||sy(v.z)<28||sx(v.x)>sw-(mobile()?28:400)||sy(v.z)>sh-(mobile()?sh*.48:28))centre(v,false)
     inspect();setVisible();keep()
   }
@@ -661,12 +671,13 @@ Field.map=function(params){
   function action(e){
     const button=e.target.closest('button')
     if(!button)return
-    const {mode:m,move:moved,angle:a,pin,model,actor}=button.dataset
-    if(m){mode=m;inspect()}
+    const {mode:m,move:moved,angle:a,pin,model,mesh,actor}=button.dataset
+    if(m){mode=m;inspect();keep()}
     else if(moved)choose(points[moved])
     else if(a)angle(images[a])
     else if(pin)choose(points[pin],neighbours.includes(points[pin])?[...neighbours,last]:[])
     else if(actor)go('turntables',{id:actor})
+    else if(mesh)go('topology',{id:mesh})
     else if(model)go('props',{id:model})
     else if(button.classList.contains('open-shot'))showWalk()
     else if(['close-walk','to-map'].includes(button.id)||button.classList.contains('locator'))walk.close()
@@ -775,7 +786,7 @@ Field.map=function(params){
     list.hidden=!list.hidden;b.setAttribute('aria-expanded',!list.hidden)
   }
   for(const b of $$('[data-zone]'))b.onclick=()=>{
-    if(b.dataset.zone!==K)go('map',{district:other,base:layer,blend:layer==='compare'?mix:null,split:curtain?1:null,markers:withPins?1:null,activity:heatVisible?heatType:null,layers:[...enabled].join(',')||'off'})
+    if(b.dataset.zone!==K)go('map',{district:b.dataset.zone,base:layer,blend:layer==='compare'?mix:null,split:curtain?1:null,markers:withPins?1:null,activity:heatVisible?heatType:null,layers:[...enabled].join(',')||'off'})
   }
   for(const b of $$('[data-only]'))b.onclick=()=>{
     const group=b.dataset.only,back=b.getAttribute('aria-pressed')==='true'
@@ -841,7 +852,7 @@ Field.map=function(params){
   const strip=$('#reel')
   const collections={
     places:[...new Set([...home[K].filter(id=>images[id]),...sites.map(s=>points[s.id].shot),
-      ...views.filter(v=>['span','exit','petrol'].includes(v.kind)&&v.tag.endsWith('A')).map(v=>v.tag)])],
+      ...views.filter(v=>['span','exit','hall'].includes(v.kind)).map(v=>v.tag)])],
     starts:markers.filter(p=>p.layer==='start').map(p=>p.id),
     occupied:markers.filter(p=>p.portrait).map(p=>p.id)
   }
@@ -959,6 +970,7 @@ Field.map=function(params){
   if(last){
     const candidate=images[params.get('shot')]
     if(shot&&sets[shot.group].includes(candidate))shot=candidate
+    if(shot?.night&&params.get('light')==='night')mode='night'
     inspect()
     if(mobile()&&!view){sync();centre(last,true)}
   }

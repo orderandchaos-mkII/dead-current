@@ -7,7 +7,7 @@ Field.shelf=function({name,type,items,params,groups,first,thumb,content,selected
   const abort=new AbortController()
   let id=ids.includes(params.get('id'))?params.get('id'):first
   let shown=ids,active=Object.hasOwn(groups,params.get('group'))?params.get('group'):''
-  const hero=type==='props'?'KP03A':'S07-front'
+  const hero=type==='props'?'Y-track':'M-reverse'
   const label=key=>items[key].name||items[key].title
   const suffix=type==='props'?'models':'characters'
   stage.innerHTML=`<section class="viewer ${type}">
@@ -134,7 +134,7 @@ Field.shelf=function({name,type,items,params,groups,first,thumb,content,selected
     if(!keys?.length)return ''
     return keys.map(key=>`<button data-station="${key}" title="Open on map · ${key}">
         ${type==='props'&&!window.FieldHistory?icon('pin'):`<img src="${still(key)}" alt="" loading="lazy">`}
-        <span><small class="tag">${key[0]==='K'?'Kestrel':'Silt Marsh'}</small>${Placements.places[key]}</span>${icon('arrow')}</button>`).join('')
+        <span><small class="tag">${Field.districts[key[0]]}</small>${Placements.places[key]}</span>${icon('arrow')}</button>`).join('')
   }
   filter()
   return {choose,advance,save,on,stations,get id(){return id},start(){choose(id)},stop(){abort.abort()}}

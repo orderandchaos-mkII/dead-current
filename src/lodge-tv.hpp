@@ -5,6 +5,9 @@ namespace dc {
 // behind them. Use the lower left of the scene target before drawing the sky.
 // No second depth buffer, readback, other players or recursive scene traversal.
 inline void lodgeTelevision(Renderer &r, const Actor &player, int frame, float seconds) {
+    #ifdef DC_FULL_DISTRICTS
+    if(trial::layout(1).screens.empty())return;
+    #endif
     constexpr int w = 192, h = 144;
     if (r.lodgeTick >= 0 && frame >= r.lodgeTick && frame - r.lodgeTick < 12) return;
     r.lodgeTick = frame;

@@ -257,6 +257,45 @@ function stockRooms(ctx){
     return furnish(ctx,p,clear,special,anchors,exits,n)
   })
   assert.equal(schedule.size,0,'Unknown weapons station '+[...schedule.keys()])
+  // Register outdoor yard crates, mechanic's boxes, coolers, produce crates
+  // and watertight drums at the tail so existing job, luggage and boot slots stay fixed.
+  const placed=rows.sites.map(([,,,a,,b])=>({x:500-b,z:275+a}))
+  const offsets=[[0,1.05],[0,-1.05],[1.05,0],[-1.05,0],[.85,.85],[-.85,.85],[.85,-.85],[-.85,-.85],[0,1.4],[1.4,0],[-1.4,0],[0,-1.4]]
+  const rayClear=(ax,az,ay,bx,bz,by)=>{
+    const minX=Math.min(ax,bx)-.05,maxX=Math.max(ax,bx)+.05
+    const minZ=Math.min(az,bz)-.05,maxZ=Math.max(az,bz)+.05
+    const minY=Math.min(ay,by),maxY=Math.max(ay,by)
+    for(const [ra,rb,rw,rd,rh,ry] of rows.blocks){
+      const x=500-rb,z=275+ra
+      if(x+rd/2<minX||x-rd/2>maxX||z+rw/2<minZ||z-rw/2>maxZ)continue
+      if(ry+rh<minY||ry>maxY)continue
+      for(let s=1;s<8;s++){
+        const t=s/8,px=ax+(bx-ax)*t,pz=az+(bz-az)*t,py=ay+(by-ay)*t
+        if(Math.abs(px-x)<=rd/2+.04&&Math.abs(pz-z)<=rw/2+.04&&py>=ry&&py<=ry+rh)return false
+      }
+    }
+    return true
+  }
+  for(const {f,yOffset,pool} of ctx.yardContainers||[]){
+    const [wx,,wz]=f.pt(0,0,0)
+    if(!ctx.inBounds(wx,wz,2)||ctx.water(wx,wz))continue
+    if(placed.some(p=>Math.hypot(p.x-wx,p.z-wz)<1.4))continue
+    const ground=ctx.height(wx,wz)
+    let chosen=null
+    for(const [u,v] of offsets){
+      const [ax,,az]=f.pt(u,0,v)
+      if(!ctx.inBounds(ax,az,1.5)||ctx.water(ax,az))continue
+      if(!clear(ax,az,.5)||Math.abs(ctx.height(ax,az)-ground)>.22)continue
+      if(!clear(wx+(ax-wx)*.5,wz+(az-wz)*.5,.18)||!clear(wx+(ax-wx)*.75,wz+(az-wz)*.75,.28))continue
+      if(!rayClear(ax,az,ground+1.52,wx+(ax-wx)*.49,wz+(az-wz)*.49,ground+yOffset+.12))continue
+      if(!rayClear(ax,az,ground+1.52,wx,wz,ground+yOffset+.16))continue
+      chosen=[u,v]
+      break
+    }
+    if(!chosen)continue
+    ctx.site(f,chosen,[0,0,ground+yOffset],pool,labels[pool]||pool)
+    placed.push({x:wx,z:wz})
+  }
   // Include the original authored armouries as well as the new schedule.
   for(const [,,,a,,b,,type] of rows.sites)if(type==='Pool::WeaponCrate'){
     const q={x:500-b,z:275+a}

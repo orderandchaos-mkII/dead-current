@@ -1,7 +1,7 @@
 'use strict'
 ;(()=>{
   const $=id=>document.getElementById(id)
-  const groups={transit:'Transit',boundaries:'Boundaries',fleet:'Motor pool',works:'Civil works',green:'Vegetation',links:'Joints',utilities:'Utilities',grid:'Power grid',flood:'Flood control',alley:'High Street',freight:'Freight',holdings:'Smallholdings',elevation:'Façades',harbour:'Harbour',siding:'Railway',parish:'Parish',signal:'Signal',kerb:'Street cleaning',check:'Curfew'}
+  const groups={retro_review:'New · Retro-Noir Review',transit:'Transit',boundaries:'Boundaries',fleet:'Motor pool',works:'Civil works',green:'Vegetation',links:'Joints',utilities:'Utilities',grid:'Power grid',flood:'Flood control',alley:'High Street',freight:'Freight',holdings:'Smallholdings',elevation:'Façades',harbour:'Harbour',siding:'Railway',parish:'Parish',signal:'Signal',kerb:'Street cleaning',check:'Curfew'}
   const list=Object.keys(StreetKit.models),items=Object.values(StreetKit.models)
   const serial=i=>String(i+1).padStart(2,'0')
   const stage=$('stage'),boot=$('lid')
@@ -34,7 +34,7 @@
     $('index').textContent=serial(id)+' / '+items.length
     $('numbers').innerHTML=`${faces.length.toLocaleString('en-GB')} triangles<br>${[dims[0],dims[2],dims[1]].map(n=>n.toFixed(2)).join(' × ')} m`
     for(const image of [$('concept'),$('folio')]){
-      image.src='concepts/'+group+'.png'
+      image.src=group==='retro_review'?'concepts/retro_review.svg':'concepts/'+group+'.png'
       image.alt=groups[group]+' concept sheet'
     }
     $('set').textContent=groups[group]

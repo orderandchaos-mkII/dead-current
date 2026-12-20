@@ -3,6 +3,7 @@ blender -b --factory-startup -P tools/horror-meshes.py -- --studio
 X across, Y up, Z out of the face. Limb pieces run up their Y axis, 0 to 1.
 The runtime fits each piece between a pair of animated joints.
 """
+import argparse
 import bpy
 import bmesh
 import gzip
@@ -13,15 +14,51 @@ import sys
 from mathutils import Vector
 
 root = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(root/'tools'))
+import retopology
+from blender_shelf import save_library
+
 pi, sin, cos = math.pi, math.sin, math.cos
 palette = dict(ink='211626', skin='723448', blood='963040', chord='c07c72',
                ivory='e0bb91', bone='a37d63', dark='391b2b', rose='a8525c',
                rind='45314b', coat='393958', metal='ab754e', patina='426360')
-materials = []
-for name, value in palette.items():
-    mat = bpy.data.materials.new(name)
-    mat.diffuse_color = [int(value[i:i+2],16)/255 for i in (0,2,4)] + [1]
-    materials.append(mat)
+
+
+def pack_piece(mesh,out,slots=None):
+    """Both the recipe and the editable mesh use the engine's DCA1 packing."""
+    mesh.calc_loop_triangles()
+    count=len(mesh.loop_triangles)
+    if not 0<len(mesh.vertices)<=2048 or not 0<count<=4096:
+        raise ValueError('Invalid anatomy budget on '+mesh.name)
+    out.extend(struct.pack('<HH',len(mesh.vertices),count))
+    def quantize(v,scale):
+        return tuple(round(k*scale) for k in (v.x,v.z,-v.y))
+    points=[]
+    for v in mesh.vertices:
+        p=quantize(v.co,12000)
+        n=quantize(v.normal,127)
+        if any(not -32768<=x<=32767 for x in p) or abs(sum(x*x for x in n)/127**2-1)>.02:
+            raise ValueError('Invalid anatomy point on '+mesh.name)
+        points.append(p)
+        out.extend(struct.pack('<hhhbbb',*p,*n))
+    seen=set()
+    for t in mesh.loop_triangles:
+        # Check again on the packed lattice. Two distinct vertices can round
+        # to the same point, or an entire sliver can round to a straight line.
+        face=tuple(sorted(points[i] for i in t.vertices))
+        a,b,c=face
+        ab=[y-x for x,y in zip(a,b)]
+        ac=[z-x for x,z in zip(a,c)]
+        if face in seen or all(ab[i]*ac[i-1]==ab[i-1]*ac[i] for i in range(3)):
+            raise ValueError('Collapsed or duplicate packed triangle on '+mesh.name)
+        seen.add(face)
+        # Bake a little facet shading over the smooth skin.
+        n=t.normal
+        shade=round(180+25*n.z-12*n.x-13*n.y-6*sin(t.index*2.6))
+        slot=t.material_index if slots is None else slots[t.index]
+        out.extend(struct.pack('<HHHBB',*t.vertices,slot,shade))
+    return count
+
 
 class Piece:
     def __init__(self, title, fine):
@@ -69,7 +106,7 @@ class Piece:
             rows.append([p+widths[i]*(axis*cos(j*2*pi/sides)+other*sin(j*2*pi/sides)) for j in range(sides)])
         self.bridge(rows,colors)
 
-    def save(self, out, loc):
+    def save(self, out, loc, part, materials, args):
         mesh=bpy.data.meshes.new(self.title)
         mesh.from_pydata([(v[0],-v[2],v[1]) for v in self.points],[],self.faces)
         for mat in materials:
@@ -80,6 +117,11 @@ class Piece:
         bm=bmesh.new()
         bm.from_mesh(mesh)
         bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+        # Remember which facets belong to the same sculpted ring. BEAUTY
+        # can choose either diagonal, affecting normals and the baked patina.
+        if args.studio:
+            bm.verts.index_update()
+            rings={frozenset(v.index for v in f.verts) for f in bm.faces if len(f.verts)==4}
         bmesh.ops.triangulate(bm,faces=list(bm.faces),quad_method='BEAUTY',ngon_method='BEAUTY')
         assert all(e.is_manifold for e in bm.edges), self.title
         assert all(f.calc_area()>1e-9 for f in bm.faces)
@@ -90,19 +132,20 @@ class Piece:
         bpy.context.collection.objects.link(obj)
         obj.location=loc
         obj['anatomy']=self.title
-        mesh.calc_loop_triangles()
-        out.extend(struct.pack('<HH',len(mesh.vertices),len(mesh.loop_triangles)))
-        def q(v):
-            return (v.x,v.z,-v.y)
-        for v in mesh.vertices:
-            out.extend(struct.pack('<hhhbbb',*[round(k*12000) for k in q(v.co)],
-                                   *[round(127*k) for k in q(v.normal)]))
-        for t in mesh.loop_triangles:
-            # Bake a little facet shading over the smooth skin.
-            n=t.normal
-            shade=round(180+25*n.z-12*n.x-13*n.y-6*sin(t.index*2.6))
-            out.extend(struct.pack('<HHHBB',*t.vertices,t.material_index,shade))
-        print(self.title,len(mesh.vertices),'points',len(mesh.loop_triangles),'triangles')
+        count=pack_piece(mesh,out)
+        print(self.title,len(mesh.vertices),'points',count,'triangles')
+        if args.studio:
+            obj['dc_part'],obj['dc_lod']=part,int(self.fine)
+            if args.studies:
+                # The viewport uses vertex colour for the native figures.
+                # Use the same display mode for the anatomy library.
+                colours=mesh.color_attributes.new('Color','BYTE_COLOR','CORNER')
+                for poly in mesh.polygons:
+                    for j in poly.loop_indices:
+                        colours.data[j].color=mesh.materials[poly.material_index].diffuse_color
+            retopology.rebuild(obj,keep_order=True,authored_quads=rings)
+            obj.asset_mark()
+            obj.asset_data.tags.new('Anatomy')
 
 def mantle(m):
     # A continuous corrugated lip surrounds a real opening, with a thick
@@ -684,19 +727,140 @@ def knuckle(m):
     sole = min(h for x,h,z in m.points)-.003
     m.points = [(x, (.081*(h-sole)/(.081-sole) if h<.081 else h), z) for x,h,z in m.points]
 
-for obj in list(bpy.context.scene.objects):
-    bpy.data.objects.remove(obj,do_unlink=True)
+def studies(name,folder):
+    """Place the native snapshots on shelves, preserving the local pose origin."""
+    scene=bpy.data.scenes.new(name)
+    scene.unit_settings.system='METRIC'
+    bpy.context.window.scene=scene
+    paths=sorted(folder.glob('*-lod*.glb'))
+    columns=sorted({path.stem.rsplit('-lod',1)[0] for path in paths})
+    levels=sorted({path.stem.rsplit('-lod',1)[1] for path in paths})
+    rows={}
+    for path in paths:
+        stem,level=path.stem.rsplit('-lod',1)
+        if level not in rows:
+            rows[level]=bpy.data.collections.new(name+' / LOD '+level)
+            scene.collection.children.link(rows[level])
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.ops.import_scene.gltf(filepath=str(path.resolve()),import_shading='NORMALS')
+        obj,=[o for o in bpy.context.selected_objects if o.type=='MESH']
+        for col in list(obj.users_collection):
+            col.objects.unlink(obj)
+        rows[level].objects.link(obj)
+        obj.name=obj.data.name=path.stem
+        obj.location=((columns.index(stem)-(len(columns)-1)*.5)*5.4,0,-5.7*levels.index(level))
+        obj['Source']=path.name
+        retopology.rebuild(obj)
+        obj.asset_mark()
+        obj.asset_data.tags.new(name)
+    if not rows:
+        raise ValueError('Missing exported poses in '+str(folder))
+    return scene
+
+
 parts=[mantle,thigh,tibia,claw,skull,lower,mitt,pressure,sac,bonnet,baggage,deer,cassock,collector,boot,
        cathode,iris,blade,kiln,ox,knuckle,ermine,cocoon,reliquary,clapper]
-packed=bytearray(b'DCA1'+struct.pack('<HH',len(parts),2))
-for i,make in enumerate(parts):
-    for fine in [False,True]:
-        m=Piece(make.__name__+(' • close' if fine else ' • mid'),fine)
-        make(m)
-        m.save(packed,(i*2.72,0,4.2*int(fine)))
-file=root/'assets/horrors.bin.gz'
-file.write_bytes(gzip.compress(bytes(packed),mtime=0))
-print(file,len(packed),'raw',file.stat().st_size,'compressed')
-if '--studio' in sys.argv:
-    (root/'captures/local/blender').mkdir(parents=True,exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(root/'captures/local/blender/Dead Current - Throughborn.blend'),compress=True)
+
+
+def header():
+    return bytearray(b'DCA1'+struct.pack('<HH',len(parts),2))
+
+
+def export_library(path):
+    """Rebuild the indexed game triangles from the open Anatomy collection."""
+    meshes={}
+    for obj in bpy.data.objects:
+        if 'anatomy' not in obj:
+            continue
+        key=obj['dc_part'],obj['dc_lod']
+        if key in meshes or obj.modifiers or not obj.matrix_local.to_3x3().is_identity:
+            raise ValueError('Duplicate part or unapplied modifiers or transforms on '+obj.name)
+        meshes[key]=obj.data
+    if set(meshes)!={(i,lod) for i in range(len(parts)) for lod in range(2)}:
+        raise ValueError('Missing or unexpected anatomy parts')
+    packed=header()
+    total=0
+    for key,mesh in sorted(meshes.items()):
+        retopology.check(mesh,closed=True)
+        triangles,slots=[],[]
+        for tri,turn in retopology.draw_order(mesh):
+            ids=tri.vertices[:]
+            triangles.append(ids[turn:]+ids[:turn])
+            slots.append(list(palette).index(mesh.materials[tri.material_index].name))
+        # Recompute the smooth normals on the original triangles. Blender's
+        # split normals on editable quads use a different rounding convention.
+        temp=bpy.data.meshes.new(mesh.name+' / triangles')
+        try:
+            temp.from_pydata([v.co for v in mesh.vertices],[],triangles)
+            temp.update()
+            total+=pack_piece(temp,packed,slots)
+        finally:
+            bpy.data.meshes.remove(temp)
+    if total>26000:
+        raise ValueError('Anatomy bank exceeds 26000 triangles')
+    path.parent.mkdir(exist_ok=True,parents=True)
+    path.write_bytes(gzip.compress(bytes(packed),mtime=0))
+    print(path,len(meshes),'anatomy meshes',total,'triangles')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--studio',type=pathlib.Path,nargs='?',
+                        const=root/'captures/local/blender/Dead Current - Throughborn.blend')
+    parser.add_argument('--studies',type=pathlib.Path,help='Directory made by export-figures --horrors')
+    parser.add_argument('--check',action='store_true',help='Compare with the game bank without replacing it')
+    parser.add_argument('--export-bank',type=pathlib.Path,help='Repack the open Creatures anatomy into a .bin.gz file')
+    args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    if not bpy.app.background:
+        raise RuntimeError('Run in a background Blender process')
+    if args.export_bank:
+        if args.studio or args.studies or args.check or not bpy.data.filepath or not args.export_bank.name.endswith('.bin.gz'):
+            parser.error('Open the Creatures project and pass --export-bank path/to/horrors.bin.gz')
+        export_library(args.export_bank)
+        return
+    if args.studies and not args.studio:
+        parser.error('--studies requires --studio')
+    if bpy.data.filepath or bpy.data.is_dirty:
+        raise RuntimeError('Run with --factory-startup')
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    materials = []
+    for name, value in palette.items():
+        mat = bpy.data.materials.new(name)
+        mat.diffuse_color = [int(value[i:i+2],16)/255 for i in (0,2,4)] + [1]
+        materials.append(mat)
+
+    anatomy=bpy.context.scene
+    anatomy.name='03  /  Anatomy'
+    anatomy.unit_settings.system='METRIC'
+    packed=header()
+    for i,make in enumerate(parts):
+        for fine in [False,True]:
+            m=Piece(make.__name__+(' • close' if fine else ' • mid'),fine)
+            make(m)
+            m.save(packed,((i%9-4)*3.25,0,3.8*(int(fine)-2*(i//9))),i,materials,args)
+    file=root/'assets/horrors.bin.gz'
+    if args.check:
+        if gzip.decompress(file.read_bytes())!=packed:
+            raise ValueError('Anatomy differs from '+str(file))
+    else:
+        file.write_bytes(gzip.compress(bytes(packed),mtime=0))
+    print(file,len(packed),'raw',file.stat().st_size,'compressed')
+    if args.studio:
+        if args.studies:
+            studies('02  /  Throughborn',root/'art/models/throughborn')
+            studies('01  /  Horrors',args.studies)
+        for screen in bpy.data.screens:
+            for area in screen.areas:
+                if area.type=='VIEW_3D':
+                    view=area.spaces.active
+                    view.shading.color_type='VERTEX' if args.studies else 'MATERIAL'
+                    view.overlay.show_floor=False
+                    view.region_3d.view_rotation=Vector((0,1,-.12)).to_track_quat('-Z','Y')
+                    view.region_3d.view_perspective='ORTHO'
+                    view.region_3d.view_location=(0,0,-3.5)
+                    view.region_3d.view_distance=29
+        save_library(args.studio)
+
+
+if __name__=='__main__':
+    main()

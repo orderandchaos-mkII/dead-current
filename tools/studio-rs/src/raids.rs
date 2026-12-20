@@ -1,0 +1,479 @@
+//! Original raid plans built around snapshots of Studio's street imports.
+//! Street / lot alignments © OpenStreetMap contributors (ODbL 1.0).
+//! See assets/raids/README.md. These recipes are also editable Studio presets.
+use crate::{examples::Plan, model::{Marker, Scene, Pt2}};
+use std::f32::consts::{FRAC_PI_2 as E, PI as S};
+
+pub const ROTATION:[(&str,&str);3]=[
+    ("switchyard","Switchyard"),
+    ("breakwater-docks","Breakwater"),
+    ("meridian-ward","Meridian Ward"),
+];
+
+pub fn is_raid(name:&str)->bool {ROTATION.iter().any(|r|r.0==name)}
+
+pub fn make(name:&str)->Scene {
+    let (json,build):(&str,fn(&mut Plan))=match name {
+        "switchyard"=>(include_str!("../assets/raids/switchyard.json"),switchyard),
+        "breakwater-docks"=>(include_str!("../assets/raids/breakwater-docks.json"),breakwater),
+        "meridian-ward"=>(include_str!("../assets/raids/meridian-ward.json"),meridian),
+        _=>panic!("Unknown raid {name}"),
+    };
+    let mut p=Plan(serde_json::from_str(json).expect("Invalid raid base plan"));
+    build(&mut p);
+    // Retain the explicit trees as editable props, with their final offset
+    // measured against the generated furniture, walls and planted borders.
+    let preview=crate::wfc_solver::solve_scene(&p.0);
+    crate::dressing::fit_placed(&mut p.0,&preview);
+    p.0
+}
+
+type Point=[f32;2];
+impl Plan {
+    fn mark(&mut self,kind:&str,[x,z]:Point,label:&str){
+        self.0.markers.push(Marker{
+            uid:format!("{}_{}_{}",self.0.name,kind,self.0.markers.len()),
+            kind:kind.into(),label:label.into(),x,z,
+        });
+    }
+    fn marks(&mut self,kind:&str,points:&[Point]){
+        for &point in points {self.mark(kind,point,"")}
+    }
+    fn exits(&mut self,points:[(Point,&str);4]){
+        for (at,name) in points {self.mark("extract",at,name)}
+    }
+    fn street(&mut self,width:f32,points:&[Point]){
+        self.ground("road_tarmac",width,points);
+    }
+    fn alley(&mut self,width:f32,points:&[Point]){
+        self.ground("alley_lane",width,points);
+    }
+    fn premises(&mut self,shops:&[(&str,Point,[i32;3],f32,&str,&str)]){
+        for &(shop,centre,size,turn,sign,tone) in shops {
+            self.shop(shop,centre,size,turn,sign,tone);
+        }
+    }
+    // Gate posts coincide with both wall ends. A stopped motor always
+    // leaves the outer flanks usable, independent of the building doors.
+    fn checkpoint(&mut self,x:f32,z:f32,west:f32,east:f32){
+        self.wall("precast_wall",[west,z],[x-2.,z]);
+        self.wall("checkpoint",[x-2.,z],[x+2.,z]);
+        self.wall("precast_wall",[x+2.,z],[east,z]);
+    }
+    // A line of sight from outside an insertion court hits a service wall
+    // or the back of the depot. Lateral openings lead to two different streets.
+    fn court(&mut self,x:f32,z:f32,flip:f32){
+        let inward= -z.signum();
+        let a=[x-flip*5.,z+inward*4.];
+        self.wall("precast_wall",a,[x+flip*6.5,a[1]]);
+        self.wall("precast_wall",a,[a[0],z-inward*4.]);
+        self.wall("brick_wall",[x+flip*4.,z-inward*5.5],[x+flip*4.,z+inward*0.5]);
+        self.lot("concrete_yard",[x-6.,z-6.,x+6.,z+6.]);
+        self.0.strokes.last_mut().unwrap().no_auto_wfc=true;
+        self.mark("player_spawn",[x,z],if flip>0.{"East"}else{"West"});
+    }
+    fn hedge(&mut self,from:Point,to:Point,count:i32) {
+        for i in 0..count {
+            let t=i as f32/(count-1) as f32;
+            self.tree(from[0]+t*(to[0]-from[0]),from[1]+t*(to[1]-from[1]),
+                if i%3==1{"apple"}else{"ash"},0.66+0.06*(i%3) as f32,i as f32*2.4);
+        }
+    }
+}
+
+// An old rail town divided along its length by the cut. Four crossings
+// link the workers' terraces to the industrial bank. The railyard cuts
+// across the southern approach, so either side can change banks late.
+fn switchyard(p:&mut Plan){
+    let water=p.0.strokes.iter_mut().find(|s|s.uid=="tr_water_1").unwrap().points.as_mut().unwrap();
+    let pt=|x,z|Pt2{x,z};
+    water.splice(5..5,[pt(40.6,225.),pt(25.6,225.)]);
+    water.splice(1..1,[pt(-19.4,-225.),pt(-3.1,-225.)]);
+    p.street(8.2,&[[-95.2,-97.5],[-92.,-135.],[-103.,-185.]]);
+    p.street(8.2,&[[47.3,-97.5],[48.,-139.],[89.,-183.]]);
+    p.street(7.,&[[-92.,-135.],[-43.,-135.],[8.,-135.],[48.,-139.],[122.,-139.]]);
+    p.alley(5.2,&[[-68.,-136.],[-68.,-180.]]);
+    p.alley(5.4,&[[9.,-136.],[9.,-188.]]);
+    p.alley(4.4,&[[7.,32.],[52.,32.]]);
+    p.street(8.,&[[-67.1,97.5],[-58.,114.],[-58.,148.],[-42.,187.]]);
+    p.street(8.,&[[10.6,97.5],[10.,126.],[6.,150.],[-5.,187.]]);
+    p.alley(6.,&[[-118.,148.],[-58.,148.],[6.,150.],[83.,150.],[124.,164.]]);
+    p.alley(5.,&[[108.,92.],[109.,128.],[83.,150.],[84.,186.]]);
+    p.lot("concrete_yard",[-83.,-126.,-29.,-102.]);
+    p.lot("carpark",[60.,-130.,115.,-104.]);
+    p.lot("cobble",[-110.,-174.,-72.,-143.]);
+    p.lot("grass_garden",[-57.,-184.,-27.,-143.]);
+    p.lot("concrete_yard",[18.,-174.,46.,-144.]);
+    p.lot("dock_apron",[-46.,104.,20.,140.]);
+    p.lot("concrete_yard",[50.,104.,101.,142.]);
+    p.lot("gravel_dirt",[-117.,155.,23.,171.]);
+    p.lot("dock_apron",[44.,154.,73.,180.]);
+    p.premises(&[
+        ("garage",[-113.,-115.],[4,5,1],-E,"BAY 3","gold"),
+        ("workshop",[-71.,-114.],[7,5,2],S,"REWIND","mint"),
+        ("warehouse",[-40.,-113.],[6,5,1],S,"CABLE 6","gold"),
+        ("diner",[-81.,-154.],[4,4,1],0.,"MILE 9","rose"),
+        ("hotel",[-45.,-152.],[7,4,4],0.,"ORBIT","rose"),
+        ("studio_apartment",[-28.,-164.],[5,3,3],E,"BIRO","blue"),
+        ("warehouse",[21.,-117.],[7,6,2],S,"SWITCH","blue"),
+        ("pharmacy",[27.,-154.],[4,4,2],0.,"EAST AID","mint"),
+        ("workshop",[64.,-115.],[5,4,1],-E,"WAVE","gold"),
+        ("post_office",[105.,-117.],[6,5,2],S,"TELEX","rose"),
+        ("garage",[95.,-155.],[6,4,1],0.,"COACH","gold"),
+        ("warehouse",[-102.,119.],[9,6,2],0.,"TRANSIT","blue"),
+        ("bookshop",[-77.,125.],[3,4,2],-E,"MOSS","mint"),
+        ("workshop",[-36.,115.],[6,6,1],0.,"BRAKES","gold"),
+        ("garage",[-10.,114.],[6,4,1],0.,"FUEL 90","rose"),
+        ("warehouse",[72.,118.],[10,6,2],0.,"PARCELS","mint"),
+        ("workshop",[116.,110.],[4,4,1],E,"MOTORS","blue"),
+        ("post_office",[56.,167.],[5,4,2],S,"DUTY","gold"),
+        ("diner",[105.,178.],[5,3,1],S,"RUBY","rose"),
+        ("workshop",[-65.,180.],[4,3,1],S,"SIGNAL","mint"),
+    ]);
+    p.checkpoint(-17.,130.,-44.,1.);
+    p.checkpoint(74.,-101.,58.,117.);
+    p.wall("precast_wall",[50.,136.],[86.,136.]);
+    p.wall("brick_wall",[-83.,139.],[-66.,139.]);
+    p.wall("mesh_fence",[-115.,155.],[-67.,155.]);
+    p.hedge([-58.,-165.],[-58.,-182.],4);
+    p.hedge([-121.,-121.],[-121.,-152.],5);
+    // Track centres. Rails, ties, brake vans and buffers share this datum.
+    p.mark("siding",[-91.,163.],"West freight siding");
+    p.mark("siding",[-22.,163.],"East freight siding");
+    p.court(-81.,-177.,1.);
+    p.court(27.,-177.,-1.);
+    p.court(112.,-173.,1.);
+    p.court(-103.,181.,-1.);
+    p.court(-23.,181.,1.);
+    p.court(70.,188.,-1.);
+    p.exits([([-47.,-176.],"Orbit Coach Stop"),([118.,-122.],"Telex Yard"),
+        ([-114.,137.],"Transit Ramp"),([45.,173.],"Duty Wharf")]);
+    p.marks("crossing",&[[-11.,-135.],[10.,-42.],[28.,32.],[33.,150.],[-60.,6.],[-57.,149.]]);
+    p.marks("rival_spawn",&[[-107.,-61.],[109.,-48.],[-110.,79.],[104.,61.]]);
+    p.marks("militia_zone",&[[-77.,-116.],[25.,-102.],[57.,-36.],[-46.,-51.],[-54.,12.],
+        [-9.,-28.],[44.,26.],[78.,40.],[-14.,69.],[-78.,40.],[-75.,130.],[-17.,130.],
+        [85.,127.],[53.,154.],[83.,-117.],[-33.,-115.]]);
+    p.marks("horror_zone",&[[-33.,77.],[-98.,43.],[4.,47.],[68.,86.],[-78.,-75.],[22.,-68.],
+        [-112.,-8.],[-67.,-34.],[86.,31.],[59.,-6.],[-4.,-60.],[-13.,6.],[92.,-76.],[108.,16.]]);
+}
+
+// The original dock leaves an open-water shortcut around the quay. Extend
+// the channel through the cordon and cut back two basins around a working
+// repair pier. The causeway has two short spans and a warehouse in between.
+fn breakwater(p:&mut Plan){
+    for stroke in p.0.strokes.iter_mut().filter(|s|s.ground_type=="water_canal") {
+        let pts=stroke.points.as_mut().unwrap();
+        for pt in pts.iter_mut() {
+            if pt.x.abs()>119. {pt.x=pt.x.signum()*156.}
+        }
+        if stroke.uid=="tr_water_1" {
+            pts.splice(3..3,[Pt2{x:88.,z:-2.7},Pt2{x:88.,z:-46.},
+                Pt2{x:44.,z:-46.},Pt2{x:44.,z:-6.7}]);
+        } else {
+            // South edge runs from the sea to the inland basin.
+            // Leave a dry loading apron between the service doors and the
+            // cut. A two metre heightfield cell samples both sides of a bank.
+            // Move the cold store's quay out, and straighten the old inlet
+            // behind the workshop, keeping the bridge across it intact.
+            let west=pts.iter().position(|p|p.x < -150. && p.z>30.).unwrap();
+            pts.insert(west,Pt2{x:-88.,z:29.});
+            pts[west+1].z=29.;
+            let east=pts.iter().position(|p|p.z>46. && p.z<47. && p.x<2.).unwrap();
+            pts.splice(3..east,[Pt2{x:81.,z:96.9},Pt2{x:81.,z:68.},
+                Pt2{x:41.,z:68.},Pt2{x:41.,z:96.9},Pt2{x:4.4,z:96.9},Pt2{x:2.6,z:83.}]);
+        }
+    }
+    p.street(8.,&[[5.3,-97.5],[6.,-139.],[-23.,-185.]]);
+    p.street(8.,&[[-122.,-134.],[-72.,-134.],[6.,-139.],[91.,-130.],[115.,-164.]]);
+    p.street(6.,&[[-48.,-135.],[-48.,-181.]]);
+    p.alley(5.6,&[[-94.,-99.],[-94.,-134.]]);
+    p.alley(6.,&[[71.,-179.],[71.,-133.],[71.,-96.]]);
+    // Customs shed at the end of the main quay. The gap alongside the
+    // south fish market uses a narrower footbridge.
+    p.alley(4.8,&[[-31.,-3.],[-32.,39.]]);
+    p.alley(6.,&[[65.,-72.],[65.,-28.],[65.,-2.],[65.,46.],[65.,78.],[65.,115.]]);
+    p.alley(4.4,&[[13.,-6.],[65.,-2.],[110.,3.]]);
+    p.alley(4.8,&[[0.,43.],[65.,46.],[109.,51.]]);
+    p.street(9.,&[[-106.5,96.7],[-114.,112.],[-60.,114.],[-19.,114.],[65.,115.],[124.,115.]]);
+    p.street(7.,&[[-64.3,96.4],[-60.,114.],[-60.,151.],[-82.,185.]]);
+    p.alley(6.,&[[-60.,151.],[28.,151.],[87.,141.],[121.,152.]]);
+    p.alley(5.4,&[[28.,115.],[28.,151.],[27.,182.]]);
+    p.alley(5.4,&[[87.,115.],[87.,141.],[76.,182.]]);
+    p.lot("dock_apron",[-117.,-126.,-59.,-100.]);
+    p.lot("carpark",[-40.,-130.,0.,-101.]);
+    p.lot("common_plaza",[-86.,-157.,-58.,-141.]);
+    p.lot("grass_garden",[-39.,-182.,-26.,-148.]);
+    p.lot("concrete_yard",[20.,-128.,114.,-104.]);
+    p.lot("concrete_yard",[3.,-184.,59.,-148.]);
+    p.lot("dock_apron",[44.,-45.,87.,-8.]);
+    p.lot("dock_apron",[41.,69.,80.,106.]);
+    p.lot("dock_apron",[-120.,29.,-88.,44.]);
+    p.lot("dock_apron",[-19.,68.,1.8,83.]);
+    p.lot("dock_apron",[-48.,97.,16.,108.]);
+    p.lot("dock_apron",[-119.,123.,-71.,171.]);
+    p.lot("concrete_yard",[-54.,122.,19.,145.]);
+    p.lot("carpark",[36.,124.,82.,138.]);
+    p.lot("common_plaza",[-48.,158.,11.,184.]);
+    p.lot("concrete_yard",[85.,159.,121.,184.]);
+    p.premises(&[
+        ("garage",[-110.,-113.],[4,4,2],0.,"NIGHT VAN","gold"),
+        ("warehouse",[-71.,-113.],[7,5,1],S,"MACKEREL","blue"),
+        ("diner",[-68.,-150.],[4,4,1],0.,"DORY","rose"),
+        ("hotel",[-97.,-157.],[5,5,4],0.,"FLUKE","blue"),
+        ("video_store",[-33.,-115.],[4,3,1],S,"PLAYBACK","rose"),
+        ("pharmacy",[-13.,-116.],[4,3,2],S,"INLET","mint"),
+        ("warehouse",[32.,-116.],[10,5,2],0.,"NORTH ICE","mint"),
+        ("workshop",[95.,-114.],[7,4,1],0.,"BOAT 5","gold"),
+        ("post_office",[15.,-156.],[5,4,2],0.,"PILOT","rose"),
+        ("garage",[50.,-154.],[5,4,1],0.,"CABS","blue"),
+        ("lumber_mill",[90.,-166.],[6,5,1],E,"WINCH","gold"),
+        ("workshop",[78.,-31.],[5,4,2],E,"SOUND","mint"),
+        ("garage",[56.,-19.],[4,3,1],-E,"SLIP","gold"),
+        ("post_office",[54.,83.],[4,4,2],-E,"TIDE","rose"),
+        ("warehouse",[-96.,136.],[10,6,1],S,"NET SHED","gold"),
+        ("garage",[-79.,162.],[4,4,1],E,"TRAWL","mint"),
+        ("warehouse",[-30.,132.],[8,6,2],0.,"COLD 7","blue"),
+        ("workshop",[9.,134.],[5,4,1],0.,"VALVE","gold"),
+        ("grocer",[-37.,170.],[4,3,1],S,"FISH 24","mint"),
+        ("restaurant",[-14.,170.],[5,4,2],S,"NAUTILUS","rose"),
+        ("launderette",[47.,132.],[4,3,2],S,"WASH","mint"),
+        ("bookshop",[48.,166.],[4,3,1],S,"LIGHT","gold"),
+        ("garage",[107.,130.],[6,4,1],S,"LORRY","blue"),
+        ("warehouse",[111.,168.],[6,6,2],S,"SALT","rose"),
+    ]);
+    p.checkpoint(-22.,-101.,-59.,-8.);
+    p.checkpoint(107.,105.,88.,122.);
+    p.wall("precast_wall",[36.,141.],[63.,141.]);
+    p.wall("brick_wall",[-49.,181.],[-20.,181.]);
+    p.wall("precast_wall",[50.,-36.],[59.,-36.]);
+    p.wall("precast_wall",[70.,-18.],[87.,-18.]);
+    p.wall("brick_wall",[71.,79.],[81.,79.]);
+    p.hedge([-36.,-154.],[-36.,-179.],5);
+    p.hedge([-116.,-153.],[-116.,-178.],4);
+    p.court(-83.,-179.,-1.);
+    // Clear the diagonal port road. Otherwise the road cut removes the
+    // return wall and opens a direct fire lane to North Ice.
+    p.court(-5.,-184.,1.);
+    p.court(59.,-176.,-1.);
+    p.court(-110.,166.,-1.);
+    p.court(9.,179.,1.);
+    p.court(91.,182.,1.);
+    p.exits([([-113.,-130.],"Night Van"),([32.,-168.],"Pilot Dispatch"),
+        ([-42.,190.],"Fish Steps"),([122.,140.],"Salt Lorry")]);
+    p.marks("crossing",&[[-54.,21.],[-32.,17.],[65.,21.],[65.,57.],[-48.,-134.],[28.,115.]]);
+    p.marks("rival_spawn",&[[-99.,-26.],[104.,-85.],[-84.,81.],[110.,58.]]);
+    p.marks("militia_zone",&[[-60.,-40.],[-80.,-100.],[-23.,-95.],[14.,-75.],[33.,-104.],
+        [-41.,-17.],[-11.,-7.],[59.,-32.],[75.,-68.],[-80.,40.],[-37.,53.],[-2.,67.],
+        [65.,82.],[91.,106.],[-67.,110.],[-30.,115.]]);
+    p.marks("horror_zone",&[[-95.,-47.],[-30.,-30.],[19.,-103.],[-18.,-120.],[75.,-42.],
+        [-86.,74.],[-10.,74.],[58.,101.],[114.,112.],[-101.,117.],[-11.,147.],[-69.,-82.]]);
+}
+
+// The old telephone exchange forms a public cut-through off the shopping
+// spine. Quieter planted lanes connect to a covered night market to the south.
+fn meridian(p:&mut Plan){
+    p.0.cells.retain(|_,c|c.building_id!="tr_b_11");
+    p.0.transforms.remove("tr_b_11");
+    p.lot("grass_garden",[1.,-50.,28.,-42.5]);
+    p.shop("relay_hall",[13.,-36.],[3,9,1],E,"MERIDIAN","mint");
+    p.hedge([4.,-46.],[23.,-46.],4);
+    p.street(6.,&[[-72.4,-97.5],[-76.,-130.],[-91.,-180.]]);
+    p.street(7.,&[[-9.4,-97.5],[-10.,-139.],[0.,-182.]]);
+    p.street(7.,&[[-119.,-131.],[-76.,-130.],[-10.,-139.],[52.,-139.],[119.,-125.]]);
+    p.alley(5.,&[[52.,-139.],[53.,-181.]]);
+    p.alley(5.,&[[78.,-83.],[79.,-133.]]);
+    p.alley(4.6,&[[-42.,-135.],[-42.,-181.]]);
+    p.street(6.,&[[-51.7,97.5],[-48.,127.],[-50.,161.],[-46.,188.]]);
+    p.street(7.,&[[13.2,97.5],[18.,127.],[29.,163.],[29.,186.]]);
+    p.street(8.,&[[86.3,97.5],[85.,127.],[102.,171.]]);
+    p.street(6.,&[[-110.,127.],[-48.,127.],[18.,127.],[85.,127.],[118.,122.]]);
+    p.alley(4.,&[[-50.,161.],[29.,163.],[90.,163.]]);
+    p.alley(5.,&[[-107.8,97.5],[-110.,127.],[-100.,176.]]);
+    p.lot("common_plaza",[-67.,-124.,-18.,-104.]);
+    p.lot("carpark",[-112.,-163.,-92.,-140.]);
+    p.lot("cobble",[-68.,-178.,-19.,-145.]);
+    p.lot("grass_garden",[0.,-133.,31.,-102.]);
+    p.lot("concrete_yard",[38.,-133.,68.,-100.]);
+    p.lot("concrete_yard",[86.,-119.,119.,-90.]);
+    p.lot("carpark",[12.,-159.,47.,-145.]);
+    p.lot("common_plaza",[-100.,101.,-56.,120.]);
+    p.lot("common_plaza",[-39.,102.,5.,121.]);
+    p.lot("grass_garden",[-89.,134.,-58.,179.]);
+    p.lot("cobble",[-38.,135.,16.,156.]);
+    p.lot("common_plaza",[32.,133.,78.,156.]);
+    p.lot("concrete_yard",[93.,132.,122.,167.]);
+    p.premises(&[
+        ("bookshop",[-98.,-113.],[5,4,2],0.,"DUST","rose"),
+        ("pharmacy",[-58.,-114.],[4,4,1],0.,"BLUE AID","mint"),
+        ("arcade",[-34.,-115.],[6,5,2],0.,"TOKYO","blue"),
+        ("hotel",[-103.,-151.],[5,5,4],0.,"FAR STAR","rose"),
+        ("terrace",[-59.,-151.],[6,3,3],0.,"","gold"),
+        ("terrace",[-25.,-154.],[6,4,3],0.,"","mint"),
+        ("library",[15.,-116.],[6,5,2],S,"ARCHIVE","gold"),
+        ("post_office",[52.,-115.],[7,4,1],S,"RELAY 6","mint"),
+        ("warehouse",[101.,-105.],[7,5,2],0.,"PRESS","rose"),
+        ("diner",[30.,-150.],[4,3,1],0.,"KISS","rose"),
+        ("studio_apartment",[80.,-157.],[6,4,4],0.,"LUNA","mint"),
+        ("garage",[113.,-149.],[4,4,1],E,"METER","gold"),
+        ("restaurant",[-92.,111.],[4,4,1],0.,"PLUM","rose"),
+        ("grocer",[-70.,110.],[5,4,2],0.,"NEON","mint"),
+        ("pharmacy",[-26.,111.],[5,4,2],0.,"REMEDY","mint"),
+        ("video_store",[-4.,111.],[4,3,1],0.,"VHS 5","blue"),
+        ("workshop",[54.,112.],[6,4,1],0.,"HI FI","gold"),
+        ("hotel",[107.,107.],[5,4,3],0.,"AIR","rose"),
+        ("church",[-74.,151.],[5,7,2],E,"","gold"),
+        ("post_office",[-23.,145.],[7,4,2],S,"DESPATCH","mint"),
+        ("restaurant",[5.,146.],[4,4,2],S,"PLAZA","rose"),
+        ("diner",[47.,143.],[4,4,1],S,"OWL","gold"),
+        ("arcade",[69.,144.],[5,5,2],S,"AFTER","rose"),
+        ("workshop",[110.,141.],[4,4,1],E,"RADIO","gold"),
+        ("garage",[-26.,179.],[4,4,1],S,"TRANSIT","blue"),
+        ("studio_apartment",[71.,177.],[5,3,4],S,"FAR B","blue"),
+    ]);
+    p.hedge([-60.,140.],[-60.,167.],5);
+    p.hedge([1.,-108.],[1.,-131.],4);
+    p.hedge([-121.,-149.],[-121.,-179.],5);
+    p.checkpoint(61.,-102.,36.,72.);
+    p.checkpoint(-6.,136.,-36.,13.);
+    p.wall("brick_pier_railings",[-93.,136.],[-71.,136.]);
+    p.wall("brick_wall",[41.,156.],[75.,156.]);
+    p.wall("brick_wall",[-114.,-165.],[-97.,-165.]);
+    p.wall("precast_wall",[34.,-165.],[46.,-165.]);
+    p.court(-65.,-176.,-1.);
+    p.court(17.,-177.,1.);
+    p.court(104.,-169.,-1.);
+    p.court(-83.,179.,1.);
+    p.court(3.,182.,1.);
+    p.court(115.,166.,1.);
+    p.exits([([-119.,-114.],"Dust Lane"),([63.,-176.],"Luna Car Lift"),
+        ([-60.,181.],"Chapel Stairs"),([119.,128.],"Radio Cabs")]);
+    p.marks("crossing",&[[-9.,-58.],[-66.,-10.],[3.,28.],[87.,27.],[-48.,127.],[79.,-133.]]);
+    p.marks("rival_spawn",&[[-106.,-62.],[110.,-30.],[-109.,67.],[67.,89.]]);
+    p.marks("militia_zone",&[[-15.,-101.],[77.,-94.],[-82.,-83.],[5.,-61.],[46.,-59.],
+        [-62.,-34.],[13.,-29.],[44.,11.],[-30.,10.],[-68.,52.],[-9.,51.],[82.,63.],
+        [22.,94.],[-55.,117.],[56.,126.],[-75.,140.]]);
+    p.marks("horror_zone",&[[-108.,-74.],[-27.,-52.],[-48.,-18.],[69.,-79.],[-107.,12.],
+        [-63.,81.],[13.,-84.],[47.,46.],[95.,66.],[-42.,77.],[10.,106.],[83.,113.]]);
+}
+
+// Room order is used by job pickups and garrison code. Use a stable parcel
+// key for imported rooms and the unique fascia text on new premises.
+pub fn landmarks(name:&str)->Option<&'static [(&'static str,&'static str)]>{
+    Some(match name {
+        "switchyard"=>&[
+            ("SWITCH","Switch House"),("PARCELS","Parcel Depot"),
+            ("tr_b_33","Canal Warehouse"),("REWIND","Rewind Works"),
+            ("BRAKES","Brake Shop"),("tr_b_46","East Fitting"),
+            ("tr_b_5","Spur Garage")],
+        "breakwater-docks"=>&[
+            ("COLD 7","Cold Store 7"),("SOUND","Sounding Pier"),
+            ("tr_b_23","Bonded Stores"),("NORTH ICE","North Ice"),
+            ("NET SHED","Net Shed"),("tr_b_3","Quay Pharmacy"),
+            ("tr_b_31","Fish Dock")],
+        "meridian-ward"=>&[
+            ("MERIDIAN","Meridian Exchange"),("PRESS","Night Press"),
+            ("tr_b_26","East Arcade"),("HI FI","Hi Fi Service"),
+            ("tr_b_45","Parade Pharmacy"),("tr_b_22","Spin Laundry"),
+            ("tr_b_21","Union Diner")],
+        _=>return None,
+    })
+}
+
+/// Replace only fittings that fit inside the reserved envelope. An industrial
+/// floor can have dozens of crates, but at most one dedicated inspection bench.
+pub fn dress(scene:&Scene,b:&mut crate::wfc_solver::SolvedBuilding){
+    let sign=b.style.sign_text.as_str();
+    let duty=scene.markers.iter().any(|m|m.kind=="militia_zone" &&
+        (m.x-b.world_bounds.cx).hypot(m.z-b.world_bounds.cz)<18.);
+    let armed=duty || matches!(sign,"SWITCH"|"PRESS"|"SOUND"|"HI FI"|"COLD 7"|"RADIO");
+    let mut bench=false;
+    let mut tin=false;
+    let mut record=false;
+    for p in &mut b.interior_props {
+        let choice=match p.asset_id{
+            "lobby-fig" if !record && sign=="MERIDIAN"=>{
+                record=true;
+                Some(("container","Files",true))
+            }
+            "workbench"|"warehouse-rack" if !bench && armed=>{
+                bench=true;
+                Some(("review","dispatch-bench",false))
+            }
+            "Pod"|"WeaponCase" if !tin && (armed || b.seed%4==0)=>{
+                tin=true;
+                Some(("review","ammo-tin",true))
+            }
+            "Pod" if !armed=>Some(("container","Duffel",true)),
+            "WeaponCase" if !armed=>Some(("container","Service",true)),
+            "WeaponCrate" if !armed || b.seed%2==1=>Some(("container","Service",true)),
+            _=>None,
+        };
+        if let Some((source,id,loot))=choice {
+            let Some(size)=crate::assets::measured(source,id) else{continue};
+            let scale=if id=="dispatch-bench"{0.9}else{1.};
+            if size.bounds[0]*scale>p.bounds[0]*p.scale || size.bounds[2]*scale>p.bounds[2]*p.scale {continue}
+            let prev=crate::assets::size(p.source,p.asset_id,p.bounds);
+            let origin=glam::Vec2::ZERO;
+            let off=prev.rect(origin,p.angle,p.scale).c-size.rect(origin,p.angle,scale).c;
+            p.wx+=off.x;p.wz+=off.y;
+            p.y+=(prev.center[1]-prev.bounds[1]*0.5)*p.scale-(size.center[1]-size.bounds[1]*0.5)*scale;
+            p.scale=scale;p.source=source;p.asset_id=id;p.bounds=size.bounds;p.is_loot=loot;
+            p.loot_tier=if loot{2}else{0};
+        }
+    }
+}
+
+pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver::SolvedScene,x:f32,z:f32) {
+    use crate::mesh_builder::Frame;
+    let floor=|x|solved.terrain.surface(&solved.road_network,x,z);
+    let iron=[0.105,0.119,0.156];
+    let steel=[0.41,0.45,0.47];
+    let orange=[0.95,0.38,0.07];
+    let enamel=if x< -55.{[0.13,0.35,0.38]}else{[0.59,0.18,0.12]};
+    // Short rail joints follow the freight apron. Keep the flanges low
+    // enough to walk across, with a dead end at each stop.
+    for k in 0..18{
+        let cx=x-17.+k as f32*2.;
+        let t=Frame::new(cx,floor(cx),z,0.,1.);
+        for j in [-0.67,0.,0.67]{
+            t.box3(s,j,-0.034,0.,0.25,0.097,2.45,[0.23,0.16,0.143],0.);
+        }
+        for q in [-0.72,0.72] {
+            t.box3(s,0.,0.056,q,2.,0.075,0.092,steel,0.);
+        }
+    }
+    let f=Frame::new(x,floor(x),z,0.,1.);
+    f.box3(s,0.,0.61,0.,10.56,0.39,2.82,iron,0.);
+    f.box3(s,0.,1.,0.,10.29,2.61,2.68,enamel,0.);
+    f.box3(s,0.,3.61,0.,10.54,0.16,2.81,steel,0.);
+    for a in [-1.,1.]{
+        let cx=x+17.4*a;
+        let end=Frame::new(cx,floor(cx),z,0.,1.);
+        end.box3(s,0.,0.80,0.,0.36,0.28,2.28,orange,0.);
+        for q in [-0.72,0.72]{
+            end.box3(s,0.,0.,q,0.33,0.80,0.21,iron,0.);
+            end.box3(s,0.,0.81,q,0.38,0.26,0.38,iron,0.);
+        }
+        let side=f.local(0.,0.,0.,if a<0.{S}else{0.},1.);
+        side.box3(s,3.46,0.115,0.,2.32,0.62,2.25,iron,0.);
+        side.box3(s,-3.46,0.32,1.132,1.86,0.21,0.065,steel,0.);
+        side.box3(s,3.46,0.32,1.132,1.86,0.21,0.065,steel,0.);
+        side.box3(s,0.,1.12,1.35,10.27,0.15,0.031,orange,0.);
+        for k in -5..=5 {
+            side.box3(s,k as f32,1.,1.37,0.059,2.61,0.082,iron,0.);
+        }
+        side.box3(s,0.,1.,1.41,3.73,2.47,0.083,iron,0.);
+        for k in [-1.,1.] {
+            side.box3(s,k*0.925,1.06,1.46,1.80,2.36,0.056,steel,0.);
+            side.box3(s,k*0.11,1.34,1.51,0.032,0.89,0.074,iron,0.);
+            side.box3(s,k*4.92,0.75,1.43,0.24,0.08,0.055,orange,0.);
+        }
+        // Reflective freight labels and two shielded red tail lights.
+        side.box3(s,-3.52,2.56,1.37,0.72,0.48,0.032,[0.88,0.82,0.71],0.);
+        for k in 0..3 {
+            side.box3(s,-3.6,2.65+0.09*k as f32,1.4,0.45,0.037,0.024,iron,0.);
+        }
+        side.box3(s,5.16,1.81,-1.07,0.14,0.26,0.28,iron,0.);
+        side.box3(s,5.25,1.84,-1.07,0.059,0.18,0.18,[1.,0.041,0.14],74.);
+    }
+}

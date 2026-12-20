@@ -1,5 +1,7 @@
 # Dead Current | Routes, sound and pursuit
 
+> Historical playtest notes. See the [current three-district release and measurements](WORLD-BUILD.md) for the playable maps.
+
 Design study, 16 December 2026. This is the rationale for our two districts. The map sources below describe other games. Their geometry, names, loot tables, images and character designs stay outside the game. These are route-reading guides, not telemetry. An often-recommended crossing is evidence of a choice a player can learn, not a measured probability of contact.
 
 ## What the maps teach

@@ -19,15 +19,17 @@ VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js'},
   'armoury': {'index.html','armoury.css','database.js','solver.js','model.js','bench.js','counter.jpg'},
   'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
-            'turntables.js','shelf.js','cast.js','data-K.js','data-S.js','placements.js',
-            'model.js','library.js','atlas.jpg'},
+            'turntables.js','shelf.js','cast.js','data-Y.js','data-B.js','data-M.js','placements.js',
+            'model.js','library.js','new-props.js','atlas.jpg','topology.webp',
+            'topology.css','topology.js','topology-render.js'},
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
 TYPES={'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
        'armoury/audio':{'.mp3'},'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
-       'atlas/turns':{'.mp4','.webp'},'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
+       'atlas/plans':{'.json'},'atlas/turns':{'.mp4','.webp'},'atlas/topology':{'.js'},
+       'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
        'media/stills':{'.webp'},'media/audio':{'.wav','.mp3'},'media/models':{'.js'},
        'fonts':{'.woff2','.ttf','.txt'}}
 
@@ -48,8 +50,9 @@ def verify():
         data=path.read_bytes()
         require(len(data)==record['bytes'] and hashlib.sha256(data).hexdigest()==record['sha256'],
                 'Rebuild the solo preview for '+name)
-    require('dead-current.wasm' in assets and 'data/kestrel.bin.gz' in assets and
-            'data/silt.bin.gz' in assets,'Missing game files')
+    require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
+             'data/meridian.bin.gz','data/ambience.dca'} <= set(assets),'Missing game files')
+    require(not {'data/kestrel.bin.gz','data/silt.bin.gz'}.intersection(assets),'Retired district in manifest')
     files=[]
     for p in sorted(DOCS.rglob('*')):
         require(not p.is_symlink(),'Links cannot be deployed '+str(p))
@@ -58,6 +61,8 @@ def verify():
         parent=rel.rpartition('/')[0]
         if parent in VALID: require(p.name in VALID[parent],rel)
         elif parent=='play/data': require('data/'+p.name in assets,rel)
+        elif rel=='atlas/ink/retro_review.svg':
+            require(p.read_bytes()==(ROOT/'art/streets/concepts/retro_review.svg').read_bytes(),rel)
         else:
             require(p.suffix in TYPES.get(parent,set()) and
                     re.fullmatch(r'[A-Za-z0-9][a-zA-Z0-9_.-]*',p.name),rel)

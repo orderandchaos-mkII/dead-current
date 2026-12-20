@@ -74,10 +74,12 @@ void characters() {
 void responses() {
     Game g(1986);
     CHECK(g.command(0,{Action::Deploy}));
+    g.time=militiaStart;
+    g.musterWatch();
     int monster=-1,guard=-1;
     for(int i=clients;i<firstScav;i++) {
         if(g.a[i].faction==2)monster=i;
-        else if(g.a[i].faction==1)guard=i;
+        else if(g.a[i].faction==1 && g.a[i].hp>0)guard=i;
     }
     CHECK(monster>0 && guard>0 && !g.say(monster,Quiet));
     auto yelled=[&](int id) {
@@ -96,7 +98,7 @@ void responses() {
     g.a[listener].pos={0,50};
     g.bots[listener]={};
     g.bots[listener].investigating=true;
-    g.time=500;
+    g.time+=500;
     g.heardBy(listener,0,Game::Noise::Step,true);
     CHECK(g.chatter[listener].request>g.time);
     g.time=g.chatter[listener].request;
@@ -175,15 +177,20 @@ void audition(Mixer &m,const string &folder,const string &dest) {
     std::ofstream file;
     if(!dest.empty())file.open(dest,std::ios::binary);
     m.environment=0;
-    double energy[5]{};
-    for(int i=0;i<5;++i) {
+    double energy[7]{};
+    for(int i=0;i<7;++i) {
         m.voices={};
         m.reverb={};
         Actor ear{};
-        // Air, the signal room and opposite sides of its moving shutter.
-        const Vec gate=world({}).doors[0];
-        ear.pos=i==1?Vec{0,77}:i==2?gate+Vec{-4,1}:gate+Vec{1.5f,0};
-        WorldState bits(i==3?1:0);
+        // Compare both shutters at Switch House. The north door shares
+        // a loading bay with another open threshold, the south is isolated.
+        const int gate=i>=5?0:1;
+        const auto &portals=trial::layout(0).thresholds;
+        auto t=std::find_if(portals.begin(),portals.end(),[gate](auto &door){return door.gate==gate;});
+        CHECK(t!=portals.end());
+        auto inside=t->at-t->out*1.2f;
+        ear.pos=i==1?world({}).spawns[0]:i==2?inside:t->at+t->out*1.2f;
+        WorldState bits((i==3 || i==5)?1<<gate:0);
         Event e{};
         e.kind=Sound::Dialogue;
         e.who=1;
@@ -191,8 +198,9 @@ void audition(Mixer &m,const string &folder,const string &dest) {
         e.take=Lamp;
         e.mass=int(covers[Lamp]);
         e.tone=Challenge;
-        e.pos=i==1?Vec{2,75}:i==2?gate+Vec{-2,-1}:gate-Vec{1.5f,0};
-        ear.yaw=i>=3?-pi*.5f:0;
+        e.pos=i==1?ear.pos+Vec{2,-2}:i==2?inside+Vec{.53f,.34f}:inside;
+        ear.yaw=i>=3?std::atan2(-t->out.x,t->out.z):0;
+        if(i>=3)CHECK(acoustics(ear.pos,ear.yaw,e.pos,bits).count==(i==6?2:1));
         auto &samples=m.sampleFor(e);
         CHECK(!samples.empty());
         if(i==0)m.play(samples,{0,.88f,17000,0},1,.5f);
@@ -222,6 +230,7 @@ void audition(Mixer &m,const string &folder,const string &dest) {
         std::cout<<i<<" reflections "<<early<<" energy "<<energy[i]<<"\n";
     }
     CHECK(energy[3]>4*energy[4]);
+    CHECK(energy[5]>energy[6] && energy[6]>energy[4]);
     CHECK(dest.empty() || file.good());
 }
 }

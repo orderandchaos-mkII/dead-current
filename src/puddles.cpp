@@ -72,9 +72,28 @@ vector<uint8_t> makeBasins(int district) {
     return mask;
 }
 }
+#ifdef DC_FULL_DISTRICTS
+namespace {
+vector<uint8_t> k2Basins;
+bool k2BasinsReady=false;
+}
+#endif
 const vector<uint8_t> &basins(int district) {
+#ifdef DC_FULL_DISTRICTS
+    if (district==2) {
+        if (!k2BasinsReady) { k2Basins=makeBasins(2); k2BasinsReady=true; }
+        return k2Basins;
+    }
+#endif
     if (district==1) {static const auto marsh=makeBasins(1);return marsh;}
     static const auto town=makeBasins(0);return town;
+}
+void reset(int district) {
+#ifdef DC_FULL_DISTRICTS
+    if (district==2) { k2Basins.clear(); k2BasinsReady=false; }
+#else
+    (void)district;
+#endif
 }
 float depth(Vec p,int district) {
     if(!(std::abs(p.x)<mapSize::half-1 && std::abs(p.z)<mapSize::half-1))return 0;

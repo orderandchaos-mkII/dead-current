@@ -35,11 +35,13 @@ void corners() {
         int covered=0,peeked=0,returned=0,solid=0;
         for (int i=0;i<WorldState::gates;i++) {
             g.raidSeed=128+i;
-            const Vec door=world(g.bits).doors[i];
-            const float side=i%2?1.f:-1.f;
+            const auto &door=world(g.bits).doors[i];
+            const Vec axis=door.crosswise ? Vec{1,0} : Vec{0,1};
             auto &player=g.a[0];
-            Vec from=door+Vec{0,-side*1.36f};
-            player.pos=door+Vec{0,side*6.5f};
+            Vec normal=axis*(i%2?1.f:-1.f);
+            for(auto &t:trial::layout(district).thresholds)if(t.gate==i)normal=t.out;
+            Vec from=door-normal*1.36f;
+            player.pos=door+normal*6.5f;
             if (blocked(player.pos,g.bits) || blocked(from,g.bits)) continue;
             facePlayer(g,lead,from);
             if (!g.sight(lead,0)) continue;
@@ -70,8 +72,12 @@ void corners() {
             // projectile. A solid jamb must be usable as cover. Sheet
             // buildings may still have an independent crate or partition.
             const bool reinforced=std::any_of(world(g.bits).blocks.begin(),world(g.bits).blocks.end(),
-                [&](const Block &w){return !w.sheet && !w.y && w.h>=2.9f && inside(door+Vec{1.91f,0},w);});
-            if (reinforced) {++solid;CHECK(hidden && peek);}
+                [&](const Block &w){return !w.sheet && !w.y && w.h>=2.9f && inside(door+Vec{axis.z,axis.x}*(door.width*.5f+.54f),w);});
+            if (reinforced) {
+                ++solid;
+                if(!hidden || !peek)std::cerr<<districts[district].name<<" door "<<i<<" "<<hidden<<" "<<peek<<std::endl;
+                CHECK(hidden && peek);
+            }
             covered+=hidden;peeked+=peek;returned+=replied;
         }
         std::cout<<districts[district].name<<" / "<<covered<<" sheltered, "<<peeked<<" peeked, "
@@ -82,12 +88,12 @@ void corners() {
 void warning() {
     auto g=testRaid();
     auto &b=g.bots[lead];
-    g.a[0].pos={0,78};
-    facePlayer(g,lead,{0,69});
+    g.a[0].pos=field::yard+Vec{0,8};
+    facePlayer(g,lead,field::yard-Vec{0,1});
     b.target=-1;b.seen=-600;
     Flight shot;
     auto &s=shot.trail;
-    s.from={.8f,78};s.to={.8f,65};s.y=s.h=1.25f;
+    s.from=field::yard+Vec{.8f,8};s.to=field::yard+Vec{.8f,-5};s.y=s.h=elevation(field::yard,g.bits)+1.25f;
     g.flyby(0,shot);
     CHECK(b.underFire>g.time && b.target==-1 && b.seen==-600);
     const Vec reported=b.goal;
@@ -100,7 +106,7 @@ void warning() {
     wall.bits.doors^=2;
     wall.a[0].pos=door+Vec{0,6};
     facePlayer(wall,lead,door-Vec{0,.63f});
-    s.from=wall.a[0].pos;s.to=door+Vec{0,.24f};
+    s.from=wall.a[0].pos;s.to=door+Vec{0,.24f};s.y=s.h=elevation(door,wall.bits)+1.25f;
     wall.flyby(0,shot);
     CHECK(!wall.bots[lead].underFire);
     wall.bits.doors|=2;

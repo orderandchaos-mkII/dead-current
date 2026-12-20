@@ -31,6 +31,8 @@ void districtPortals(int district) {
         for(int i=0;i<r.doors;i++) {
             auto &door=m.thresholds[r.first+i];
             auto ear=door.at-door.out*.86f, street=door.at+door.out*.86f;
+            if(acoustic::roomAt(ear,open)!=id||acoustic::roomAt(street,open)==id)
+                std::cerr<<"Mismatch "<<id<<" "<<i<<" at "<<door.at.x<<" "<<door.at.z<<" in/out "<<acoustic::roomAt(ear,open)<<" "<<acoustic::roomAt(street,open)<<"\n";
             CHECK(acoustic::roomAt(ear,open)==id && acoustic::roomAt(street,open)!=id);
             rt.select(ear,closed);float rt60=rt.rt60;
             rt.select(ear,open);CHECK(rt.rt60>=.48f && rt.rt60<=rt60 && rt60<=1.75f);
@@ -47,6 +49,9 @@ void districtPortals(int district) {
             CHECK(ceiling && !earlyReturns(ear,0,street,open,Sound::Pulse).count);
             auto direct=reciprocal(ear,street,open);
             auto shut=reciprocal(ear,street,closed);
+            if(direct.count!=1 || direct.route[0].gain<=.8f)
+                std::cout<<"Portal "<<id<<" "<<i<<" at "<<door.at.x<<" "<<door.at.z
+                         <<" x"<<direct.count<<" gain "<<direct.route[0].gain<<" height "<<elevation(ear,open)<<"-"<<elevation(street,open)<<std::endl;
             CHECK(direct.count==1 && direct.route[0].gain>.8f);
             if(door.gate>=0) {
                 WorldState moving=open;
@@ -58,8 +63,11 @@ void districtPortals(int district) {
             // Move across the street until the direct ray hits the jamb.
             // A diffracted return must come from the physical threshold.
             Vec tangent{door.out.z,-door.out.x};
-            for(float scale:{1.5f,-1.5f,1.9f,-1.9f}) {
-                Vec source=street+tangent*(door.width*scale);
+            bool found=false;
+            for(float depth:{.86f,.61f,.47f,1.03f,1.4f}) {
+              for(float scale:{1.5f,-1.5f,1.9f,-1.9f,1.22f,-1.22f,2.41f,-2.41f,1.02f,-1.02f}) {
+                Vec source=door.at+door.out*depth+tangent*(door.width*scale);
+                if(blocked(source,open,.3f))continue;
                 auto indirect=reciprocal(ear,source,open);
                 if(indirect.count!=2 || dist(indirect.route[1].apparent,door.at)>.002f)continue;
                 CHECK(indirect.route[1].gain>indirect.route[0].gain);
@@ -70,16 +78,22 @@ void districtPortals(int district) {
                 else CHECK(other.count==2);
                 ++around;
                 alternate+=i>=2;
-                routed=true;
+                found=routed=true;
                 break;
+              }
+              if(found)break;
             }
+            if(!found)std::cout<<"No open corner at "<<id<<" / "<<door.at.x<<","<<door.at.z<<"\n";
         }
         rooms+=routed;
     }
     std::cout<<world(open).name<<": "<<rooms<<"/"<<m.interiors.size()<<" spaces, "<<around
              <<"/"<<m.thresholds.size()<<" indirect routes ("<<alternate<<" third doors), "
              <<gates<<" sliding gates, "<<returns<<" wall returns\n";
-    CHECK(gates==WorldState::gates && alternate>0 && returns>int(m.interiors.size()));
+    // A pair of outdoor checkpoints shares the shutter controller.
+    int checkpoints=0;
+    for(const auto &door:m.doors)checkpoints+=door.width>3.6f;
+    CHECK(checkpoints==2 && gates+checkpoints==WorldState::gates && alternate>0 && returns>int(m.interiors.size()));
     CHECK(rooms==int(m.interiors.size()) && around==int(m.thresholds.size()));
 }
 void indexedWalls(int district) {

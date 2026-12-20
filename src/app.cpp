@@ -3,6 +3,8 @@
 #include "item_art.hpp"
 #include "archive.hpp"
 #include "field-guide.hpp"
+#include "utility-fx.hpp"
+#include <chrono>
 #include <fstream>
 #include <cstdio>
 #include <iostream>
@@ -69,7 +71,7 @@ void App::visitPin(int n,bool inside){
     walkPin=(n+int(stops.size()))%int(stops.size());
     const auto &camera=stops[walkPin];
     indoors=inside;
-    string label=string(game.bits.district?"S":"K")+(walkPin<9?"0":"")+to_string(walkPin+1);
+    string label=string(game.bits.district==2?"K2-":game.bits.district==1?"S":"K")+(walkPin<9?"0":"")+to_string(walkPin+1);
     goTo(inside?camera.inside:camera.street,inside?camera.facing:camera.heading,inside?-.061f:.049f,
         label+"    /    "+(inside?camera.room:camera.place));
 }
@@ -454,8 +456,10 @@ void App::event(const SDL_Event &e) {
             return;
         }
         if (page == Briefing && !online) {
-            if (c == SDL_SCANCODE_LEFT || c == SDL_SCANCODE_RIGHT)
-                chooseDistrict(1 - game.bits.district);
+            if (c == SDL_SCANCODE_LEFT)
+                chooseDistrict((game.bits.district + districtCount - 1) % districtCount);
+            if (c == SDL_SCANCODE_RIGHT)
+                chooseDistrict((game.bits.district + 1) % districtCount);
             if (c == SDL_SCANCODE_N) game.night = !game.night;
         }
     }
@@ -568,6 +572,45 @@ void App::event(const SDL_Event &e) {
         audio.muteChat = !audio.muteChat;
         notify(audio.muteChat ? "Voice muted" : "Voice enabled");
         break;
+    case SDL_SCANCODE_F10:
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+        if (!online) {
+            if (hotReloadDistrict("Manual F10"))
+                chime(true);
+            else
+                notify("No live Studio export found in assets/");
+        }
+#endif
+        break;
+    case SDL_SCANCODE_F11:
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+        if (!online && alive && !liveAssetsDir.empty()) {
+            if (game.walking) {
+                // Switch from peaceful Walk Mode -> Live Combat Raid!
+                Vec savedPos = me().pos;
+                float savedYaw = v.yaw, savedPitch = v.pitch;
+                game.walking = false;
+                if (game.command(id, {Action::Deploy})) {
+                    me().pos = savedPos;
+                    v.yaw = me().yaw = savedYaw;
+                    v.pitch = me().pitch = savedPitch;
+                    show(Raid);
+                    notify("LIVE COMBAT RAID  (AI ACTIVE)");
+                    chime(true);
+                }
+            } else {
+                // Switch from Combat Raid -> Peaceful Level Walk Mode!
+                game.walking = true;
+                for (int j = clients; j < actors; ++j) game.a[j].hp = 0;
+                game.invocation = {};
+                game.switchboard = {};
+                game.bits.doors = 0x3fff;
+                notify("PEACEFUL WALK MODE  (NO AI  ·  ALL DOORS OPEN)");
+                chime(true);
+            }
+        }
+#endif
+        break;
     case SDL_SCANCODE_V:
         if (!online)
             notify("Proximity voice is available in shared raids");
@@ -581,6 +624,9 @@ void App::event(const SDL_Event &e) {
     }
 }
 void App::update(float dt) {
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+    if (!online) pollLiveReload(dt);
+#endif
     // The final slide must still run after the last living player dies
     // and the simulation has stopped advancing its raid clock.
     if(v.descent>=0 && (page!=Debrief || !v.finalBite(game,id)))v.clearMouth();
@@ -725,7 +771,7 @@ void App::update(float dt) {
         }
         audio.lock();
         audio.mixer.followCast(game,true);
-        audio.mixer.ambience(listener, pack(), game.time, id, game.bits, game.switchboard);
+        audio.mixer.ambience(listener, pack(), game.time, id, game.bits, game.switchboard,&game);
         for (auto e : game.events) {
             if (e.who==id && dialogue::valid(e)) {
                 auto clip=game.cast ? game.cast->find(e.recording) : nullptr;
@@ -747,6 +793,7 @@ void App::update(float dt) {
         // of the receiver in the foreground, independent of the last raid.
         audio.lock();
         audio.mixer.followCast(game,false);
+        audio.mixer.stopLocal();
         audio.mixer.insideRoom = true;
         audio.mixer.targetGust = .35f + .09f * std::sin(v.time * .33f);
         audio.mixer.targetHum = .014f;
@@ -1022,6 +1069,14 @@ void App::hud() {
         ui.text(w-248,76,"F8   BOOT     F9   SIGHTLINE",13,white);
     }
 #endif
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+    if (game.walking) {
+        ui.rect(w - 318, 24, 286, 56, ink, .76f);
+        ui.rect(w - 318, 24, 3, 56, mint);
+        ui.text(w - 304, 32, "LIVE STUDIO WALK   ·   NO AI", 13, mint);
+        ui.text(w - 304, 54, "F10 RELOAD    ·    F11 TOGGLE AI", 12, white);
+    }
+#endif
     if (!prompt.empty()) {
         ui.rect(c - 135, 435, 270, 40, ink, .9f);
         ui.text(c, 447, prompt, 16, mint, .5f);
@@ -1129,4 +1184,154 @@ void App::draw() {
     click = false;
     ui.flush();
 }
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+namespace {
+bool readRevFile(const string &path, uint64_t &revOut, string &mapOut) {
+    std::ifstream in(path);
+    if (!in) return false;
+    string line;
+    if (!std::getline(in, line)) return false;
+    unsigned long long rev = 0;
+    if (std::sscanf(line.c_str(), "rev=%llu", &rev) != 1 || rev == 0) return false;
+    revOut = uint64_t(rev);
+    auto mp = line.find("map=");
+    mapOut = mp != string::npos ? line.substr(mp + 4) : "Kestrel II";
+    while (!mapOut.empty() && (mapOut.back() == '\r' || mapOut.back() == '\n' || mapOut.back() == ' '))
+        mapOut.pop_back();
+    return true;
+}
+bool readTeleportFile(const string &path, uint64_t &revOut, Vec &posOut, float &yawOut, float &pitchOut) {
+    std::ifstream in(path);
+    if (!in) return false;
+    string line;
+    if (!std::getline(in, line)) return false;
+    unsigned long long rev = 0;
+    float x = 0, z = 0, yaw = 0, pitch = 0;
+    if (std::sscanf(line.c_str(), "rev=%llu x=%f z=%f yaw=%f pitch=%f", &rev, &x, &z, &yaw, &pitch) != 5 || rev == 0)
+        return false;
+    revOut = uint64_t(rev);
+    posOut = {x, z};
+    yawOut = yaw;
+    pitchOut = pitch;
+    return true;
+}
+Vec nearestWalkableSpot(Vec target, WorldState bits, float maxRad = 14.f) {
+    if (!blocked(target, bits, .42f)) return target;
+    constexpr float step = .45f;
+    const int rings = int(maxRad / step);
+    for (int r = 1; r <= rings; ++r) {
+        const float rad = r * step;
+        const int steps = std::max(12, r * 12);
+        for (int k = 0; k < steps; ++k) {
+            const float ang = k * (2.f * pi / steps);
+            Vec cand{target.x + std::cos(ang) * rad, target.z + std::sin(ang) * rad};
+            if (!blocked(cand, bits, .42f)) return cand;
+        }
+    }
+    return target;
+}
+} // namespace
+
+void App::initLiveHotReload(const string &assets) {
+    // Network matches use the same baked layout on every machine.
+    if (online) return;
+    liveAssetsDir = assets;
+    string mapName;
+    readRevFile(liveAssetsDir + "kestrel2.rev", liveRev, mapName);
+    Vec tp{};
+    float ty = 0, tpitch = 0;
+    readTeleportFile(liveAssetsDir + "kestrel2.teleport", liveTeleportRev, tp, ty, tpitch);
+    studio::Bundle next;
+    if (next.load(assets,liveRev) && trial::loadLiveLayout(2,next.layout)) {
+        scene.studioMesh=std::move(next.mesh);
+        utility::reset(2);
+    } else liveRev=0;
+}
+
+void App::enterLivePlay(bool walkOnly, bool useTeleport) {
+    game.selectDistrict(2);
+    if (game.command(id, {Action::Deploy})) {
+        alive = true;
+        show(Raid);
+        if (walkOnly) {
+            game.walking = true;
+            for (int j = clients; j < actors; ++j) game.a[j].hp = 0;
+            game.invocation = {};
+            game.switchboard = {};
+            game.bits.doors = 0x3fff;
+        }
+        if (useTeleport && !liveAssetsDir.empty()) {
+            uint64_t tpRev = 0;
+            Vec tpPos{};
+            float tpYaw = 0, tpPitch = 0;
+            if (readTeleportFile(liveAssetsDir + "kestrel2.teleport", tpRev, tpPos, tpYaw, tpPitch)) {
+                liveTeleportRev = tpRev;
+                me().pos = nearestWalkableSpot(tpPos, game.bits, 14.f);
+                v.yaw = me().yaw = game.input[id].yaw = tpYaw;
+                v.pitch = me().pitch = game.input[id].pitch = clamp(tpPitch, -1.35f, 1.35f);
+            }
+        }
+        notify(walkOnly ? "LIVE WALK MODE  ·  F10 RELOAD  ·  F11 AI" : "LIVE PLAY MODE  ·  F10 RELOAD  ·  F11 WALK");
+    }
+}
+
+bool App::hotReloadDistrict(const string &label) {
+    if (liveAssetsDir.empty()) return false;
+    const auto t0 = std::chrono::steady_clock::now();
+    uint64_t nextRev=0;
+    string mapName;
+    readRevFile(liveAssetsDir+"kestrel2.rev",nextRev,mapName);
+    studio::Bundle next;
+    if (!next.load(liveAssetsDir,nextRev) || !trial::loadLiveLayout(2,next.layout)) return false;
+    scene.studioMesh=std::move(next.mesh);
+    utility::reset(2);
+    if (scene.loaded == 2 || game.bits.district == 2) {
+        try {
+            scene.loadDistrict(2);
+        } catch (const std::exception &e) {
+            notify(string("Live reload mesh error: ") + e.what());
+            return false;
+        }
+    }
+    if (alive && game.bits.district == 2) {
+        if (page == Pack) show(Raid);
+        waitingForBag = -1;
+        game.refreshLiveDistrict();
+    }
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now() - t0)
+                        .count();
+    liveRev=nextRev;
+    notify("LIVE RELOAD  ·  " + label + " (" + to_string(ms) + " ms)");
+    return true;
+}
+
+void App::pollLiveReload(float dt) {
+    if (liveAssetsDir.empty()) return;
+    livePollAccum += dt;
+    if (livePollAccum < .22f) return;
+    livePollAccum = 0;
+
+    uint64_t rev = 0;
+    string mapName;
+    if (readRevFile(liveAssetsDir + "kestrel2.rev", rev, mapName) && rev != liveRev) {
+        if (hotReloadDistrict(mapName)) chime(true);
+    }
+
+    uint64_t tpRev = 0;
+    Vec tpPos{};
+    float tpYaw = 0, tpPitch = 0;
+    if (readTeleportFile(liveAssetsDir + "kestrel2.teleport", tpRev, tpPos, tpYaw, tpPitch) &&
+        tpRev != liveTeleportRev) {
+        liveTeleportRev = tpRev;
+        if (alive && game.bits.district == 2) {
+            me().pos = nearestWalkableSpot(tpPos, game.bits, 14.f);
+            v.yaw = tpYaw;
+            v.pitch = clamp(tpPitch, -1.35f, 1.35f);
+            notify("TELEPORTED FROM STUDIO");
+            chime(true);
+        }
+    }
+}
+#endif
 } // namespace dc

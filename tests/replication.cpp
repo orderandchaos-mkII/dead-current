@@ -48,7 +48,15 @@ void districtExtent(int district) {
     CHECK(s.bits.liftTravel==37 && near(s.a[0].pos,west) && near(s.a[1].pos,east));
     CHECK(near(s.beacons[0].pos,east) && near(s.bolts[0].start,west) && near(s.bolts[0].end,east));
     const auto &links=trial::layout(district).links;
-    CHECK(!links.empty());
+    // These are ground-floor districts. A fabricated landing cannot
+    // teleport a peer. Test every real gate at a partially-open pose.
+    if(links.empty())CHECK(!g.command(0,{A::Landing,0,g.round}));
+    for(int i=0;i<WorldState::gates;i++){
+        g.bits.position(i,13);
+        CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+        CHECK(s.bits.aperture(i)==g.bits.aperture(i));
+        g.bits.position(i,0);
+    }
     for(int k=0;k<int(links.size());++k) {
         const auto &link=links[k];
         CHECK(!g.command(0,{A::Landing,k,g.round}));
@@ -120,7 +128,7 @@ void itemDelay(int district) {
     matches(g,replica,0);
     // A frame from the preceding raid must never undo a new deployment.
     g.settle(0,true);
-    CHECK(g.selectDistrict(1-district) && g.command(0,{A::Deploy}));
+    CHECK(g.selectDistrict((district+1)%districtCount) && g.command(0,{A::Deploy}));
     CHECK(host.refresh(g,0) && remote.receive(host.contents,replica,0));
     CHECK(remote.observe(host.motion(g,0),sample,replica,0) && remote.ready());
     CHECK(!remote.observe(changedMotion,sample,replica,0));

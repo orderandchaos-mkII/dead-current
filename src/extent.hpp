@@ -20,5 +20,9 @@ inline constexpr int surface=full?2048:512;
 inline constexpr int batches=full?4096:512;
 inline constexpr float edge=full?380.f:85.65f;
 inline constexpr float across=full?209.f:edge;
+#ifdef DC_FULL_DISTRICTS
+inline constexpr const char *profile=trial?"AfterDarkTrial":"DeadCurrentAfterDark";
+#else
 inline constexpr const char *profile=trial?"DistrictTrial":"DeadCurrent";
+#endif
 }

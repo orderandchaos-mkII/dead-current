@@ -148,5 +148,14 @@ struct App {
     void footer();
     void debrief();
     float injuryHud();
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
+    string liveAssetsDir;
+    uint64_t liveRev = 0, liveTeleportRev = 0;
+    float livePollAccum = 0;
+    void initLiveHotReload(const string &assets);
+    void enterLivePlay(bool walkOnly, bool useTeleport);
+    bool hotReloadDistrict(const string &label);
+    void pollLiveReload(float dt);
+#endif
 };
 } // namespace dc

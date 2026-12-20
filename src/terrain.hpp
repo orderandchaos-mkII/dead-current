@@ -4,7 +4,7 @@
 namespace terrain {
 #ifdef DC_FULL_DISTRICTS
 inline constexpr int side=mapSize::half+1;
-extern const int16_t samples[2][side*side];
+extern int16_t samples[3][side*side];
 #else
 inline constexpr int side=101;
 inline constexpr int16_t samples[][side*side]={
@@ -22,7 +22,7 @@ inline bool levelPatch(Vec centre,WorldState bits,float radius) {
     auto cell=[](float v){return clamp(int((v+(side-1))*.5f),0,side-2);};
     int x0=cell(centre.x-radius),x1=cell(centre.x+radius)+1;
     int z0=cell(centre.z-radius),z1=cell(centre.z+radius)+1;
-    const auto &field=samples[bits.district==1];
+    const auto &field=samples[bits.district<districtCount?bits.district:0];
     auto h=field[z0*side+x0];
     for(int j=z0;j<=z1;j++)for(int i=x0;i<=x1;i++)
         if(field[j*side+i]!=h)return false;
@@ -38,7 +38,7 @@ inline float elevation(Vec p, WorldState bits) {
     const float v=clamp((p.z+last)*.5f,0.f,float(last));
     const int i=std::min(int(u),last-1),j=std::min(int(v),last-1);
     const float dx=u-i,dz=v-j;
-    const auto *cell=&terrain::samples[bits.district==1][j*terrain::side+i];
+    const auto *cell=&terrain::samples[bits.district<districtCount?bits.district:0][j*terrain::side+i];
     const int a=cell[0],d=cell[terrain::side+1];
     if(dx>=dz){
         const int b=cell[1];

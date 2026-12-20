@@ -19,7 +19,7 @@ in vec3 P,inkRGB,N;
   uniform float time,flash,torch,flare;
   uniform vec4 lights[4],portable[2],cones[2];
 #ifdef DISTRICT_TRIAL
-  uniform vec4 tubeLevels[32],cableArc;
+  uniform vec4 tubeLevels[32],cableArc,mirrorLights[16],garden[4];
 #endif
   uniform vec4 aperture,fall;
   uniform vec3 shaftHue;
@@ -448,7 +448,7 @@ in vec3 P,inkRGB,N;
       C=mix(C,vec3(.99,.671,.372),.68*border);
       pigmentPos=vec3(uv*.64,Fibre.z);
     }
-    bool radiant=M==1 || M==70 || M==73 || M==74 || M==75;
+    bool radiant=M==1 || M==70 || M==73 || M==74 || M==75 || M==83;
 #ifdef DISTRICT_TRIAL
     if(M==77){
       // Both strips on one failing ballast carry its high-bit seed.
@@ -458,7 +458,7 @@ in vec3 P,inkRGB,N;
       radiant=true;
     }
 #endif
-    if(M==74)C*=1.38;
+    if(M==74||M==77||M==83)C*=1.38;
     if(M==75){
       // Backlit acrylic. A slightly darker rolled channel sits behind the metal frame.
       vec2 uv=Fibre.xy/255.;
@@ -646,7 +646,7 @@ in vec3 P,inkRGB,N;
       float grit=noise(coord*8.);
       float detail=noise(coord*36.);
       float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
-      bool groundSurface=M==2||M==6||M==11;
+      bool groundSurface=M==2||M==6||M==11||M==84;
 #ifdef DISTRICT_TRIAL
       bool decking=(M==71||M==72)&&N.y>.7;
       groundSurface=groundSurface||decking;
@@ -682,6 +682,14 @@ in vec3 P,inkRGB,N;
           float plane=dot(n,vec3(.071,.024,-.037));
           plate=mix(1.,clamp(.701+plane+.166*valueOf(C),.631,.867),1.-smoothstep(16.,55.,l));
         }
+      }
+      float enamel=0.;
+      if(M==82){
+        vec2 face=vec2(dot(P.xz,vec2(n.z,-n.x)),P.y)*5.5;
+        vec2 edge=.5-abs(fract(face)-.5);
+        float aa=min(.09,.28*max(fwidth(face.x),fwidth(face.y)));
+        enamel=smoothstep(.012-aa,.043+aa,min(edge.x,edge.y));
+        base*=mix(.45,1.05,enamel)+noise(floor(face))*.08;
       }
       // Tile, cast slabs, folded steel, planks, brick and wired glass.
       // Sample in metres so corners, split walls and lintels stay in register.
@@ -843,7 +851,15 @@ in vec3 P,inkRGB,N;
           col+=vec3(.086,.109,.19)*sq(grazing)*wet*(.47+.51*ripple);
         }else
 #endif
-        if(M==11){
+        if(M==84){
+          // Porcelain in the concourse, with recessed grout and a waxed finish.
+          vec2 edge=abs(fract(P.xz*1.86)-.5);
+          float tile=smoothstep(.005,.019+min(.055,fwidth(edge.x)+fwidth(edge.y)),.5-max(edge.x,edge.y));
+          col*=.67+.31*tile+.10*noise(floor(P.xz*1.86));
+          wet=mix(.19,1.05,tile);
+          ripple=.17*detail;
+          col+=vec3(.084,.17,.24)*wet*sq(grazing);
+        }else if(M==11){
           vec2 tile=abs(fract(P.xz*.94)-.5);
           col*=.82+.18*smoothstep(.01,.024,.50-max(tile.x,tile.y));
           wet=.56+.44*wet;
@@ -894,9 +910,24 @@ in vec3 P,inkRGB,N;
         }
       }
       if(M==3)col*=.6+.4*smoothstep(0.,1.7,P.y);
-      col*=1.-.935*blackout*(1.-flash);
+      col*=1.-.876*blackout*(1.-flash);
       vec3 scatter=vec3(0.);
 #ifdef DISTRICT_TRIAL
+      // Recessed garden spots. The cutoff stays inside the planted bed.
+      if(garden[0].w>0. && l<39.) {
+        for(int i=0;i<4;i++) {
+          vec4 source=garden[i];
+          if(source.w==0.)break;
+          vec3 d=P-source.xyz;
+          float r2=dot(d.xz,d.xz);
+          if(r2>10.2 || d.y>8. || d.y<-.28)continue;
+          float shade=1.-smoothstep(.6,3.2,sqrt(r2));
+          float falloff=shade*shade/(.8+.09*d.y*d.y+.36*r2);
+          float diffuse=.43+.57*sat(dot(n,-d)*inversesqrt(max(.04,dot(d,d))));
+          float strength=falloff*diffuse*(1.-smoothstep(24.,39.,l));
+          col+=(.37+C)*vec3(.20,.97,1.34)*strength;
+        }
+      }
       // One short-range source per district. A gentle common light pulse
       // carries the separate pin sparks onto the pole and the wet ground.
       if(cableArc.w>0.){
@@ -960,8 +991,53 @@ in vec3 P,inkRGB,N;
         float rr=dot(perp,perp);
         float halfLen=sqrt(max(0.,17.-rr));
         float chord=max(0.,min(l,along+halfLen)-max(0.,along-halfLen));
-        scatter+=gain*tint*chord*.067/(1.+rr*.84);
+        scatter+=gain*tint*chord*.041/(1.+rr*.84);
       }
+#ifdef DISTRICT_TRIAL
+      if(M==82 && l<24.){
+        // Grazing light on the enamel faces. Only visible, powered fittings
+        // contribute, leaving the joints dull and the shadowed returns dark.
+        for(int i=0;i<16;i++){
+          vec4 source=mirrorLights[i];
+          if(source.w==0.)break;
+          vec3 delta=source.xyz-P;
+          float d2=dot(delta,delta);
+          if(d2>49.)continue;
+          vec3 toward=delta*inversesqrt(max(.05,d2));
+          float incidence=max(0.,dot(n,toward));
+          float shine=sat(dot(reflect(ray,n),toward));
+          vec3 pigment=source.w>2.5 ? vec3(1.,.065,.258):vec3(.147,.592,1.);
+          float strength=(.081+.27*incidence+.31*sq(sq(shine)))/(.85+.34*d2);
+          col+=pigment*(.12+.88*enamel)*strength*(1.-smoothstep(16.,24.,l));
+        }
+      }
+      if(M==84 && n.y>.8 && ray.y<-.041) {
+        // Trace the reflected sightline up to each real panel. The louvres,
+        // grout and shallow film break the reflection as the eye moves.
+        vec2 across=ray.xz/max(.041,-ray.y);
+        float polish=clamp(wet*(.91+.21*detail),0.,1.);
+        for(int i=0;i<16;i++){
+          vec4 source=mirrorLights[i];
+          if(source.w==0.)break;
+          vec2 delta=P.xz+across*(source.y-P.y)-source.xz;
+          delta+=vec2(grit-.5,detail-.5)*.093;
+          float fade=1.-smoothstep(9.,22.,l);
+          if(source.w>2.5){
+            float side=abs(dot(delta,normalize(ray.xz+vec2(.0001))));
+            float offset=length(delta);
+            col+=rose*(.45*exp(-1.49*offset)+.53*exp(-5.*offset+2.2*side))*polish*fade;
+          }else{
+            vec2 p=source.w>1.5?delta.yx:delta;
+            vec2 edge=abs(p)/vec2(.74,.525);
+            float panel=1.-smoothstep(.88,1.12,max(edge.x,edge.y));
+            float rails=smoothstep(.035,.13,abs(fract(p.x/.377+.5)-.5))*
+                        smoothstep(.038,.17,abs(fract(p.y/.171+.5)-.5));
+            float glow=exp(-.88*dot(p,p));
+            col+=vec3(.18,.69,1.)*(.31*glow+1.12*panel*(.59+.41*rails))*polish*fade;
+          }
+        }
+      }
+#endif
       if(M==76) {
         // An entire bank of CRTs acts as one long soft source, reflected
         // by the Bakelite edges. Keep it off the actors and the outdoor walls.
@@ -1077,6 +1153,13 @@ in vec3 P,inkRGB,N;
       fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
       float visible=exp(-max(0.,l-2.)*density);
 #endif
+      if(!radiant && !actor){
+        // Soft shoulder so warm fittings retain paint detail and the blue
+        // channel can roll off gradually in fluorescent pools.
+        float peak=max(col.r,max(col.g,col.b));
+        float over=max(0.,peak-.56);
+        col*= (peak-over+over/(1.+2.59*over))/max(.0001,peak);
+      }
       if(printedCase||M==13){
         vec3 shoulder=max(col-.496,vec3(0.));
         col=col-shoulder+shoulder/(1.+2.37*shoulder);

@@ -10,6 +10,7 @@ import json
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from blender_shelf import arrange, save_library
 from frontages import (root, args, start, polygon, shape, panel, disc, stripe,
                        finish, save_data, ink, lip, iron, iron2, dust, oxide,
                        chalk, teal, jade, rose, blue, bone)
@@ -75,7 +76,7 @@ def end(name,bounds=None,light=None):
     if light:signal(*light)
     finish(name)
     o=bpy.data.objects[name]
-    o.location=(len(bpy.context.scene.objects)%4*17,0,-(len(bpy.context.scene.objects)//4)*14)
+    o.asset_data.tags.new('Crossings')
     o["dc_details"]=json.dumps(dict(floor=bounds or [],lamp=light))
 
 
@@ -608,8 +609,10 @@ def create():
     for recipe in (rail,flood,ferry,road,dredge,skiff,culvert,pyre,
                    rail_bed,flood_sills,sluice_banks,ballast,mooring,landing,floor_seal,shrine):
         recipe()
-    bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(library),compress=True)
+    scene=bpy.context.scene
+    scene.name="Crossings"
+    arrange([[obj] for obj in scene.objects],gap=1,direction=(-.24,1,-.43),wall=True)
+    save_library(library)
 
 
 if __name__=="__main__":

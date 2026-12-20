@@ -6,9 +6,25 @@
 #include <cstdlib>
 using namespace dc;
 int main(int argc,char** argv) {
+    // Link cameras only when the live collision and terrain allow a
+    // direct eye-level view with the district in its initial state.
+    if(argc==3 && string(argv[1])=="--visible"){
+        const int area=std::atoi(argv[2]);
+        if(area<0 || area>=districtCount)return 1;
+        Game g(1986);
+        if(!g.selectDistrict(area))return 2;
+        Vec p;
+        vector<Vec> eyes;
+        while(std::scanf("%f %f",&p.x,&p.z)==2)eyes.push_back(p);
+        for(auto a:eyes){
+            for(auto b:eyes)std::putchar(dist(a,b)<=67 && clear(a,b,g.bits)?'1':'0');
+            std::putchar('\n');
+        }
+        return 0;
+    }
     if(argc!=5)return 1;
     int area=std::atoi(argv[1]),start=std::atoi(argv[2]),count=std::atoi(argv[3]),duration=std::atoi(argv[4]);
-    if(area<0||area>1||start<0||count<=0||duration<0||duration>480)return 1;
+    if(area<0||area>=districtCount||start<0||count<=0||duration<0||duration>480)return 1;
     for(int raid=start;raid<start+count;++raid){
         auto game=std::make_unique<Game>(144451u+unsigned(raid)*0x9e3779b9u);
         auto &g=*game;
@@ -25,7 +41,7 @@ int main(int argc,char** argv) {
                 int form=type==0?int((v.look>>4)&3):type==1?int(hollow(v)):
                          type==2?int(v.visitor()):id-firstScav;
                 std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
-                            int(b.post),500-v.pos.z,275+v.pos.x);
+                            int(b.post),v.pos.x,v.pos.z);
             }
             g.events.clear();g.effects.clear();
         }

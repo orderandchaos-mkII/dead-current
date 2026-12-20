@@ -1,6 +1,7 @@
 """Bake the two raid states and two distances per prop. Offline, no requests.
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/loot-meshes.py
 """
+import argparse
 import gzip
 import json
 import struct
@@ -20,6 +21,8 @@ import forms
 import pickups
 import reconstruct
 import distant
+import retopology
+from blender_shelf import save_library
 
 TYPES=json.loads((ROOT/'art/containers/catalogue.json').read_text())
 ITEMS=json.loads((ROOT/'art/icons/catalogue.json').read_text())
@@ -44,11 +47,11 @@ PAINT={}
 def ink(rgb,mat):
     key=tuple(rgb)+(mat,)
     if key not in PAINT:
-        name='DC '+'%02x%02x%02x'%tuple(rgb)
+        name=('Glow ' if mat==1 else 'DC ')+'%02x%02x%02x'%tuple(rgb)
         PAINT[key]=studio.pigment(name,rgb,mat==1)
     return PAINT[key]
 
-def make_object(name,faces,prints):
+def make_object(name,faces,prints,packed=False):
     # Weld the generated shell's corners in Blender, leaving UV seams on
     # loops. A seam or a bevel cannot introduce an extra draw call.
     verts,polys,indices,uvs=[],[],{},[]
@@ -56,7 +59,7 @@ def make_object(name,faces,prints):
     for points,rgb,mat,uv in faces:
         ids=[]
         for x,y,z in points:
-            key=(round(x,6),round(-z,6),round(y,6))
+            key=(x,-z,y) if packed else (round(x,6),round(-z,6),round(y,6))
             if key not in indices:
                 indices[key]=len(verts)
                 verts.append(key)
@@ -90,7 +93,7 @@ def texture(img):
 def read_object(obj,limit=None):
     if limit:
         mod=obj.modifiers.new('Silhouette','DECIMATE')
-        mod.ratio=min(1.,limit/max(1,len(obj.data.polygons)))
+        mod.ratio=min(1.,limit/max(1,len(obj.data.loop_triangles)))
         mod.use_collapse_triangulate=True
     ev=obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh=ev.to_mesh()
@@ -106,10 +109,12 @@ def read_object(obj,limit=None):
         layer=mesh.uv_layers.active
         pts=[(v.co.x,v.co.z,-v.co.y) for v in mesh.vertices]
         result=[]
-        for t in mesh.loop_triangles:
+        for t,turn in retopology.draw_order(mesh):
             rgb,mat=materials[t.material_index]
-            uv=[layer.data[j].uv[:] for j in t.loops] if mat>=45 else ((0,0),)*3
-            result.append((tuple(pts[j] for j in t.vertices),rgb,mat,uv))
+            loops=t.loops[:]
+            loops=loops[turn:]+loops[:turn]
+            uv=[layer.data[j].uv[:] for j in loops] if mat>=45 else ((0,0),)*3
+            result.append((tuple(pts[mesh.loops[j].vertex_index] for j in loops),rgb,mat,uv))
         return result
     finally:
         ev.to_mesh_clear()
@@ -218,14 +223,18 @@ def _separate_coplanar(points,keys,min_gap=.0014):
                     points[i]+=nu*need
                     points[i,:,1]=np.maximum(0.,points[i,:,1])
 
-def encode(faces):
+def encode(faces,*,finished=False):
     # Ground again after decimation. Discard triangles that collapse on
     # the final 1/4096 m lattice, and reject a floating surviving layer.
     points=np.array([tri for tri,*_ in faces],np.float64)
-    points[:,:,1]-=points[:,:,1].min()
-    _separate_coplanar(points,[(rgb,mat) for _,rgb,mat,_ in faces])
+    if not finished:
+        points[:,:,1]-=points[:,:,1].min()
+        _separate_coplanar(points,[(rgb,mat) for _,rgb,mat,_ in faces])
     p=np.rint(points*UNIT).astype(np.int64)
     valid=np.any(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)
+    if finished:
+        if not valid.all() or p[:,:,1].min()!=0 or np.abs(p[:,:,(0,2)]).max()>2*UNIT:
+            raise ValueError('Collapsed triangle, bad bounds or missing floor contact')
     p=p[valid]
     p[:,:,1]-=p[:,:,1].min()
     if not len(p) or np.abs(p).max()>=4096*3:raise ValueError('Invalid mesh extents')
@@ -236,15 +245,17 @@ def encode(faces):
     seen=set()
     for coords,i in zip(p,np.nonzero(valid)[0]):
         key=tuple(sorted(map(tuple,coords)))
-        if key in seen:continue
+        if key in seen:
+            if finished:raise ValueError('Duplicate triangle in finished mesh')
+            continue
         seen.add(key)
         _,rgb,mat,uv=faces[i]
         tex=[min(65535,max(0,round(65535*a))) for pair in uv for a in pair]
         data.extend(TRI.pack(*coords.ravel(),*tex,*rgb,mat))
     return data
 
-def record(index,state,near,far):
-    a,b=encode(near),encode(far)
+def record(index,state,near,far,*,finished=False):
+    a,b=encode(near,finished=finished),encode(far,finished=finished)
     count=len(a)//TRI.size,len(b)//TRI.size
     print('  mesh %2d.%d   %4d / %4d'%(index,state,*count))
     return struct.pack('<4H',index,state,*count)+a+b
@@ -256,12 +267,133 @@ def save(path,rows,texture_layers):
     path.write_bytes(gzip.compress(payload,compresslevel=9,mtime=0))
     print(path.name,len(rows),'meshes,',path.stat().st_size,'bytes')
 
+def build_library(path,prints):
+    """Retain the fitted source shells and both shipped detail levels."""
+    source=bpy.context.scene
+    source.name='01  /  Workshop'
+    source.unit_settings.system='METRIC'
+    for obj in source.objects:
+        if obj.type=='MESH':
+            retopology.rebuild(obj)
+            obj.asset_mark()
+            obj.asset_data.tags.new('Workshop')
+    data=gzip.decompress((ROOT/'assets/finds.bin.gz').read_bytes())
+    magic,limit,count,side,layers=struct.unpack_from('<4s4H',data)
+    if magic!=b'DCF1' or limit!=SURFACE_ITEMS or layers!=len(prints):
+        raise ValueError('Incompatible pickup bank')
+    pos=12+layers*side*side*3
+    scenes=[]
+    for title in ('02  /  Containers','03  /  Pickups'):
+        scene=bpy.data.scenes.new(title)
+        scene.unit_settings.system='METRIC'
+        groups=[]
+        for level in ('Near','Far'):
+            col=bpy.data.collections.new(title+' / '+level)
+            scene.collection.children.link(col)
+            groups.append(col)
+        scenes.append(groups)
+    serial=0
+    for _ in range(count):
+        index,opened,near,far=struct.unpack_from('<4H',data,pos)
+        pos+=8
+        loose=index<limit
+        if loose:
+            name=ITEMS[index]['key']
+            location=((serial%8-3.5)*.43,(serial//8-1.5)*.52,0)
+            serial+=1
+        else:
+            k=index-limit-1
+            entry=TYPES[k]
+            name=entry['name']+(' / Open' if opened else ' / Closed')
+            location=((k%5-2)*1.74,(k//5*2+opened-3.5)*1.63,0)
+        for level,n in enumerate((near,far)):
+            faces=[]
+            for _ in range(n):
+                tri=TRI.unpack_from(data,pos)
+                pos+=TRI.size
+                xyz=[tuple(x/UNIT for x in tri[i:i+3]) for i in (0,3,6)]
+                uv=[tuple(x/65535 for x in tri[i:i+2]) for i in (9,11,13)]
+                faces.append((xyz,tri[15:18],tri[18],uv))
+            obj=make_object(name+(' / Far' if level else ' / Near'),faces,prints,packed=True)
+            scenes[int(loose)][level].objects.link(obj)
+            obj.location=Vector(location)+Vector(((4.2 if loose else 10)*(level-.5),0,0))
+            obj['dc_index'],obj['dc_searched'],obj['dc_lod']=index,bool(opened),level
+            obj['dc_item' if loose else 'dc_pool']=name if loose else entry['pool']
+            retopology.rebuild(obj,keep_order=True)
+            if len(obj.data.loop_triangles)!=n:
+                raise ValueError('Lost packed faces on '+obj.name)
+            obj.asset_mark()
+            obj.asset_data.tags.new('Far' if level else 'Near')
+    if pos!=len(data) or serial!=len(LOOSE) or count!=serial+2*len(TYPES):
+        raise ValueError('Incomplete pickup library')
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type=='VIEW_3D':
+                view=area.spaces.active
+                view.shading.color_type='TEXTURE'
+                view.overlay.show_floor=False
+                view.region_3d.view_rotation=Vector((-.28,1,-.93)).to_track_quat('-Z','Y')
+                view.region_3d.view_perspective='ORTHO'
+                view.region_3d.view_location=(0,0,0)
+                view.region_3d.view_distance=19
+                view.overlay.show_cursor=False
+                view.overlay.show_axis_x=view.overlay.show_axis_y=False
+    save_library(path)
+
+
+def export_library(path):
+    """Pack the edited detail meshes directly, without reapplying decimation."""
+    layers=[None]*sum('source' in entry for entry in TYPES)
+    for mat in bpy.data.materials:
+        if 'dc_layer' in mat:
+            index=mat['dc_layer']
+            if not 0<=index<len(layers) or layers[index] is not None:
+                raise ValueError('Unexpected paint layer on '+mat.name)
+            img,=[node.image for node in mat.node_tree.nodes if node.type=='TEX_IMAGE']
+            layers[index]=texture(img)
+    if None in layers:raise ValueError('Missing container paint')
+    meshes={}
+    total=0
+    for scene in bpy.data.scenes:
+        bpy.context.window.scene=scene
+        for obj in scene.objects:
+            if 'dc_index' not in obj:continue
+            key=obj['dc_index'],obj['dc_searched'],obj['dc_lod']
+            if key in meshes or tuple(obj.scale)!=(1.,1.,1.) or any(obj.rotation_euler):
+                raise ValueError('Duplicate mesh or unapplied transforms on '+obj.name)
+            faces=read_object(obj)
+            total+=len(faces)
+            if not 0<len(faces)<=4608 or total>150000:
+                raise ValueError('Invalid loot mesh budget on '+obj.name)
+            if any(mat not in (1,13) and not 45<=mat<45+len(layers) for _,_,mat,_ in faces):
+                raise ValueError('Invalid paint layer on '+obj.name)
+            meshes[key]=faces
+    records=[(SURFACE_ITEMS+t['id'],state) for t in TYPES for state in (0,1)]
+    records.extend((item['id'],0) for item in ITEMS if item['key'] in LOOSE)
+    if meshes.keys()!={(k,s,lod) for k,s in records for lod in (0,1)}:
+        raise ValueError('Missing or unexpected raid models')
+    rows=[record(k,s,meshes[k,s,0],meshes[k,s,1],finished=True) for k,s in records]
+    save(path,rows,layers)
+
+
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--studio',type=Path,nargs='?',const=ROOT/'captures/local/blender/Dead Current - Containers.blend')
+    parser.add_argument('--from-bank',action='store_true',help='Make the studio without replacing raid assets')
+    parser.add_argument('--export-bank',type=Path,help='Repack the open Finds library into a .bin.gz file')
+    args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    if args.export_bank:
+        if args.studio or args.from_bank or not bpy.data.filepath or not args.export_bank.name.endswith('.bin.gz'):
+            parser.error('Open the Finds project and pass --export-bank path/to/finds.bin.gz')
+        export_library(args.export_bank)
+        return
+    if args.from_bank and not args.studio:
+        parser.error('--from-bank requires --studio')
     if bpy.data.filepath or bpy.data.is_dirty:raise RuntimeError('Run with --factory-startup')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rows,compare,images,prints=[],[],[],[]
     groups={}
-    for group in ('Sealed','Searched','Local comparison'):
+    for group in ('Sealed','Searched','Local comparison','Textured sources'):
         collection=bpy.data.collections.new(group)
         bpy.context.scene.collection.children.link(collection)
         groups[group]=collection
@@ -270,7 +402,7 @@ def main():
         assert entry['id']==i+1
         source=None
         if 'source' in entry:
-            source,mat,img=reconstruct.source(ROOT,entry)
+            source,mat,img=reconstruct.source(ROOT,entry,groups['Textured sources'] if args.studio else None)
             assert len(images)==i
             prints.append(mat)
             images.append(texture(img))
@@ -282,6 +414,11 @@ def main():
                 name=entry['name']+(' / Open' if opened else ' / Closed')+(' / Local' if alternate else '')
                 obj=make_object(name,mesh,prints)
                 groups[label].objects.link(obj)
+                obj['dc_pool']=entry['pool']
+                obj['dc_searched']=bool(opened)
+                obj.location=((i%5-2)*1.74,((i//5)*2+opened+8*alternate-4)*1.63,0)
+                if args.from_bank:
+                    continue
                 # Preserve textured lip seams and legible painted labels.
                 # The three wearable types also supply animated body panels.
                 wearable=entry['pool'] in {'Duffel','Field','Suitcase'}
@@ -306,15 +443,9 @@ def main():
                     far=design or read_object(obj,225 if opened else 160)
                 table=compare if alternate else rows
                 table.append(record(SURFACE_ITEMS+entry['id'],opened,near,far))
-                obj['dc_pool']=entry['pool']
-                obj['dc_searched']=bool(opened)
-                obj.location=((i%5)*1.74,((i//5)*2+opened+8*alternate)*1.63,0)
-    # Save the studio on request. It is never needed by a build or a raid.
-    if '--studio' in sys.argv:
-        path=ROOT/'captures/local/blender'/'Dead Current - Containers.blend'
-        path.parent.mkdir(parents=True,exist_ok=True)
-        bpy.context.preferences.filepaths.save_version=0
-        bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+    if args.from_bank:
+        build_library(args.studio,prints)
+        return
     scene=str(ROOT/'art/models/Dead Current - Stash.blend')
     with bpy.data.libraries.load(scene,link=False) as (src,dst):
         dst.objects=[name for name in src.objects if name in LOOSE]
@@ -340,5 +471,9 @@ def main():
     assert len(rows)==2*len(TYPES)+len(LOOSE)
     save(ROOT/'assets/finds.bin.gz',rows,images)
     save(ROOT/'captures/local/containers-local.bin.gz',compare,[])
+    if args.studio:
+        for obj in objects.values():
+            bpy.data.objects.remove(obj,do_unlink=True)
+        build_library(args.studio,prints)
 
 if __name__=='__main__':main()

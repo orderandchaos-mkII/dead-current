@@ -1,6 +1,6 @@
 # Throughborn geometry
 
-The [field photographs](../../../captures/Throughborn.png) show these builds in the game. Each export is a snapshot of the live mesh in a neutral pose. Open the GLB in Blender to inspect the materials and silhouettes. The game poses its joints, pieces of luggage and appendages at runtime. The exports contain no baked animation.
+The [field photographs](../../../captures/Throughborn.png) show these builds in the game. Each export is a snapshot of the live mesh in a neutral pose. Open the [Creatures library](../Dead%20Current%20-%20Creatures.blend) for editable versions of both detail levels and the 50 anatomy parts. The GLBs contain the render triangles. The game poses its joints, pieces of luggage and appendages at runtime. The exports contain no baked animation.
 
 | Creature | Near triangles | Distant triangles |
 | --- | ---: | ---: |

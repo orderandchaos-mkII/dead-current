@@ -1,6 +1,6 @@
 # Eight fitted outfits
 
-Each glTF 2.0 file includes a dressed, empty-handed human in a relaxed A-pose, the [shared 26-joint rig](../rig/README.md), and four actions named Idle, Walk, Crouch and Search. The meshes come from the native character generator. The [static LOD fixtures](../native/README.md) separately show the original standing poses and held equipment.
+Each glTF 2.0 file includes a dressed, empty-handed human in a relaxed A-pose, the [shared 26-joint rig](../rig/README.md), and nine actions named Idle, Walk, Crouch, Search, Run, Prone, Crawl, TurnL and TurnR. The meshes come from the native character generator. The [static LOD fixtures](../native/README.md) separately show the original standing poses and held equipment.
 
 | Outfit | Role | Vertices | Triangles |
 | --- | --- | ---: | ---: |
@@ -15,7 +15,7 @@ Each glTF 2.0 file includes a dressed, empty-handed human in a relaxed A-pose, t
 
 ## Fit and playback
 
-The [character workspace](../../../MODELS.md) combines all eight outfits, the shared mannequin and the packed concept art.
+The [character workspace](../Dead%20Current%20-%20Characters.blend) combines the retopologized outfits, the shared mannequin and the packed concept art. The [mesh report](../topology.csv) lists the editable counts. Each fitted outfit and its preview share the same mesh.
 
 Import a GLB and choose **Rest Position** on the armature for fitting. Use **Pose Position** for playback at 30 fps. The raw GLB uses metres, +Y up and +Z forward. The character's left side is +X and uses the `.L` suffix.
 

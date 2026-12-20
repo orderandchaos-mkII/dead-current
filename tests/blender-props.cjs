@@ -40,7 +40,9 @@ function check(){
   assert.throws(()=>test({triangles:[[0,1,3,'mint']]}),/index/)
   assert.throws(()=>test({triangles:[[0,1,2,'neon']]}),/pigment/)
   assert.throws(()=>test({vertices:[[0,0,0],[1,0,0],[0,0,0]]}),/degenerate/)
-  assert.throws(()=>test({vertices:[[0,0,0],[.001,0,0],[0,1,0]]}),/packed/)
+  // The local district grid rounds to 1/512 m. Straddle the half-step.
+  assert.throws(()=>test({vertices:[[0,0,0],[.0009,0,0],[0,1,0]]}),/packed/)
+  assert.equal(test({vertices:[[0,0,0],[.001,0,0],[0,1,0]]}).length,1)
   assert.throws(()=>test({triangles:Array(parts.limits.terminal+1).fill(simple.triangles[0])}),/triangles/)
   assert.throws(()=>load('../terminal',palette),/name/)
   assert.equal(load('terminal',palette,dir),null)

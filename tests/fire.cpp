@@ -86,23 +86,19 @@ vector<Strike> fire(Game &g,bool hit) {
 }
 
 void distances(int district) {
-    // Both ends of each street lane are beyond the old ±88 m bounds.
-    // The tackle loft and the organ loft are in the isolated floor strip.
     const Vec start=field::range[district];
-    const Vec upstairs=district ? Vec{405.9f,85.5f}:Vec{405,184.5f};
-    for(bool high:{false,true}) {
+    for(bool shortRange:{false,true}) {
         auto game=range(district);
         auto &g=*game;
-        const auto &k=equip(g,high?Vesper:Keel);
-        if(high)aim(g,upstairs,upstairs+(district?Vec{0,11}:Vec{-11,0}));
-        else {
-            CHECK(clear(start,start+Vec{0,127},g.bits));
-            aim(g,start,start+Vec{0,127});
-        }
+        const auto &k=equip(g,shortRange?Vesper:Keel);
+        const Vec from=shortRange?field::chase[district]:start;
+        const Vec to=shortRange?from+Vec{11,0}:field::target[district];
+        CHECK(clear(from,to,g.bits));
+        aim(g,from,to);
         const auto trail=fire(g,true).front();
         const float d=dist(trail.from,trail.to);
-        CHECK(trail.kind==Fx::Contact && d>(high ? 10.5f:126.5f));
-        CHECK((trail.to.x>350)==high && trail.lift>0);
+        CHECK(trail.kind==Fx::Contact && d>(shortRange ? 10.5f:126.5f));
+        CHECK(trail.lift>0);
         CHECK(near(100-g.a[1].hp,k.power()*k.pulse().retained(d),.02f));
         CHECK(near(g.reports[1].total(),100-g.a[1].hp));
         CHECK(near(trail.lift,k.pulse().drop(d)*.25f,.002f));
@@ -114,7 +110,7 @@ void cover(int district) {
     equip(g,Lumen);
     const auto &door=world(g.bits).doors.front();
     const Vec axis=door.crosswise?Vec{1,0}:Vec{0,1};
-    const Vec offset=axis*3+Vec{axis.z,axis.x}*.63f;
+    const Vec offset=axis*.84f+Vec{axis.z,axis.x}*.12f;
     g.bits.doors=0;
     aim(g,door+offset,door-offset);
     auto &past=g.history[(g.time-3)%g.history.size()];
@@ -139,18 +135,24 @@ void cover(int district) {
     fire(*replaced,false);
     CHECK(replaced->a[1].hp==100 && fire(g,true).front().kind==Fx::Contact);
 
-    // A thin display sheet keeps a surface mark but admits an attenuated hit.
+    // Add one measured sheet in the clear lane and test its surface,
+    // attenuation and penetration independently of the district walls.
     auto glass=range(district);
     auto &k=equip(*glass,Lumen);
-    const Vec origin=district?Vec{-5.908f,233.135f}:Vec{145.332f,154.28f};
+    const Vec origin=field::chase[district]+Vec{6,0};
+    auto &solids=trial::mutableLayout(district).blocks;
+    solids.push_back({origin-Vec{2.4f,0},.10f,1.6f,2.7f,0,1});
+    resetSpatial(district);
     aim(*glass,origin,origin-Vec{4.8f,0});
     const auto mark=fire(*glass,true).front();
     CHECK(mark.kind==Fx::Surface && mark.normal.x>.99f && count(*glass,Fx::Blood)==1);
     const float passed=(100-glass->a[1].hp)/k.power();
     CHECK(passed>.82f && passed<.91f);
+    solids.pop_back();
+    resetSpatial(district);
 }
 
-constexpr Vec aisle{21.95f,293.6f};
+constexpr Vec aisle=field::yard;
 float pattern(Item gun,Item load,Item wave=None) {
     auto game=range();
     auto &g=*game;

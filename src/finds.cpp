@@ -7,7 +7,7 @@ namespace {
 struct Draws {
     uint32_t state;
     Draws(uint32_t seed,int district,int index) :
-        state(seed ^ (district ? 0x53fb61c5u : 0xeb54d4e9u) ^ (uint32_t(index+1)*0x85ebca6bu)) {}
+        state(seed ^ (district==2 ? 0xad657aebu : district ? 0x53fb61c5u : 0xeb54d4e9u) ^ (uint32_t(index+1)*0x85ebca6bu)) {}
     unsigned below(unsigned limit) {
         uint32_t x=(state+=0x9e3779b9u);
         x^=x>>16; x*=0x7feb352du;
@@ -78,9 +78,14 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
         if (!index || world(bits).sites[index-1].pool!=Pool::BenchGun) return {};
         return displayedWeapon(seed,bits.district,index-1,Pool::BenchGun,true);
     }
-    const Table &table=tables[int(s.pool)-int(Pool::Clinic)];
     const int risk=hazard(s,bits,surge);
     Draws draw(seed,bits.district,index);
+    if (s.pool==Pool::LooseAmmo) {
+        if (!draw.percent(71+7*risk)) return {};
+        return {draw.choose({KiteSpark,KiteSpark,LumenShard,LumenShard,VesperRibbon,Buck}),
+                uint8_t(2+draw.below(5))};
+    }
+    const Table &table=tables[int(s.pool)-int(Pool::Clinic)];
 #ifdef DC_FULL_DISTRICTS
     for(const auto &prize:trial::layout(bits.district).prizes)
         if(prize.site==index)
@@ -90,7 +95,12 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
     if (!draw.percent(occupancy)) return {};
     // A relic replaces the ordinary find. There is only one visible
     // object or stack per point, even on the night's active surge.
-    if (!mapSize::full && draw.below(10000)<(risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u)) {
+    // Prized pieces survive in the till office and on private shelves.
+    // A kitchen or medical worktop always keeps its own supply table.
+    const bool personal=s.pool==Pool::Votive || s.pool==Pool::Effects || s.pool==Pool::Signal;
+    const unsigned rarity=mapSize::full ? (risk==2 ? 525u : risk==1 ? 280u : 120u)
+        : (risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u);
+    if ((!mapSize::full || personal) && draw.below(10000)<rarity) {
         const int n=draw.below(100);
         return {n<65 ? Amber : n<95 ? Idol : Pearl,1};
     }
@@ -111,6 +121,16 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const int lot=stockLot(type);
         bag[type]+=lot/2+draw.below(lot+1);
     };
+    if (s.pool==Pool::AmmoBox) {
+        // Sealed issue. A useful standard lot and occasionally another
+        // grade of the same cartridge. Never roll equipment or papers here.
+        const Item frame=draw.choose({Kite,Lumen,Lumen,Vesper,Breaker});
+        energy(ammoFor(frame));
+        const auto tiers=ammoTypes(frame);
+        if(draw.percent(12+7*risk)) energy(tiers[2]);
+        else if(draw.percent(38)) energy(tiers[0]);
+        return;
+    }
     if (s.boot()) {
         // Commuters, first aid and roadside repair. This is a low-stakes
         // search, even beside an extraction or a military compound.
@@ -163,6 +183,14 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         for (Item k : {Shell,Torch,Kite,Bandage}) bag[k]++;
         energy(KiteSpark);
         return;
+    }
+    // A missed delivery leaves an empty container. Keep the searchable
+    // prop, the sealed tins and the separate job records in every raid.
+    if (mapSize::full && index>=2 && s.pool!=Pool::Vault && s.pool!=Pool::Locker &&
+        s.pool!=Pool::Medic && s.pool!=Pool::Recorder) {
+        const unsigned dry=(s.pool==Pool::Drum || s.pool==Pool::Suitcase || s.pool==Pool::Files)
+            ? 26 : (s.pool==Pool::Service || s.pool==Pool::Cooler) ? 20 : 14;
+        if (draw.percent(dry-5*risk)) return;
     }
     const bool vault=s.pool==Pool::Vault;
     const bool bulk=s.pool==Pool::Freight || vault;

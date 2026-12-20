@@ -1,6 +1,7 @@
 #pragma once
 #include "district-fog.hpp"
 #include "district-occupied.hpp"
+#include "raid-survey.hpp"
 #ifdef DC_DISTRICT_TRIAL
 #include "interior-survey.hpp"
 #include "district-utilities.hpp"
@@ -12,6 +13,7 @@ namespace dc {
 inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
+    if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
     const int w=which=="interiors"?960:1280,h=w*9/16;
     if(which=="occupied"){occupiedSurvey(app,folder);return;}
     if(which=="redeploy"){

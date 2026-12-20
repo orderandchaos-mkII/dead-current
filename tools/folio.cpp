@@ -20,7 +20,10 @@ using std::string;
 
 fs::path source(const fs::path &art, int id, int view) {
     if (view==paper) return art / "scraps" / (id<4 ? "kestrel.png" : "silt-marsh.png");
-    if (view==district) return art / "districts" / (id ? "silt-marsh/tide-chapel.png" : "kestrel/relay-09-approach.png");
+    if (view==district) {
+        constexpr const char *shots[places]={"Y-track","B-front2","M-reverse","Y-track-night","B-front2-night","M-reverse-night"};
+        return art / "districts" / "raids" / (string(shots[id])+".png");
+    }
     if (view==formHead) return art / "headshots" / (string(formName[id])+".png");
     if (view==study) return art / "horrors" / (string(formName[id])+".png");
     if (view == 2)
@@ -46,6 +49,10 @@ Bytes sample(const fs::path &file, int id, int view) {
     int left = view == 2 ? id * w / 3 + 3 : 0;
     int right = view == 2 ? (id + 1) * w / 3 - 3 : w;
     int top=0;
+    if(view==district && w>=h) {
+        left=(w-h)/2;
+        right=left+h;
+    }
     if(view==paper) {
         if(w!=h || w%2 || w<40)throw std::runtime_error("Invalid sheet "+file.string());
         // Retain the full row stride. The margins belong to the printer.
@@ -148,7 +155,7 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
     auto temporary = output.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    std::array<uint8_t, header> directory{'D', 'C', 'F', '5'};
+    std::array<uint8_t, header> directory{'D', 'C', 'F', '6'};
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());
     for (int view = 0; view <= paper; ++view) {
         int n = 0;

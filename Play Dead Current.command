@@ -1,8 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-if [ ! -x ./build/dead-current ]; then
-    export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-    exec ./play "$@"
+if [ -x ./build/raids/dead-current ]; then
+    exec ./build/raids/dead-current "$@"
 fi
-exec ./build/dead-current "$@"
+exec ./play "$@"

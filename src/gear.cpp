@@ -266,12 +266,26 @@ bool Game::reachable(int id, int index) const {
     if (index<int(sites.size()) && (sites[index].loose() || (mapSize::full && sites[index].shelf()))) {
         const Site &s=sites[index];
         const Vec toUser=pos-s.display(), outward=Vec{s.x,s.z}-s.display();
-        if (toUser.len()>2.48f || dist(pos,s)>2.3f || s.sy>a[id].eye(bits)+.81f) return false;
-        if (s.shelf() && toUser.x*outward.x+toUser.z*outward.z<=.08f) return false;
-        // The fixture itself has a solid navigation hull, even around
-        // open tiers. Trace to its front and to the walkable approach.
-        const auto end=s.display()+outward*.49f;
-        return clear(pos,s,bits) && Ray{pos,end,a[id].eye(bits),s.sy+.12f}.loss(bits,true)==0;
+        const float d=toUser.len();
+        if (d>2.55f || s.sy>a[id].eye(bits)+.81f) return false;
+        const bool oneSided=s.boot() || s.displayFrame();
+        if (oneSided) {
+            if (d>2.48f || dist(pos,s)>2.3f) return false;
+            if (s.shelf() && toUser.x*outward.x+toUser.z*outward.z<=.08f) return false;
+            const auto end=s.display()+outward*.49f;
+            return clear(pos,s,bits) && Ray{pos,end,a[id].eye(bits),s.sy+.12f}.loss(bits,true)==0;
+        }
+        // Standard baked front approach stays valid for counters and recessed shelves.
+        if (d<=2.48f && dist(pos,s)<=2.3f && (!s.shelf() || toUser.x*outward.x+toUser.z*outward.z>.08f)) {
+            const auto end=s.display()+outward*.49f;
+            if (clear(pos,s,bits) && Ray{pos,end,a[id].eye(bits),s.sy+.12f}.loss(bits,true)==0)
+                return true;
+        }
+        // Allow approaching freestanding or tabletop crates/cases from any unobstructed side.
+        const Vec dir=d>.01f ? toUser*(1.f/d) : Vec{0,0};
+        const Vec nearFace=s.display()+dir*std::min(.38f,d*.45f);
+        return Ray{pos,nearFace,a[id].eye(bits),s.sy+.16f}.loss(bits,true)==0 &&
+               Ray{pos,s.display(),a[id].eye(bits),s.sy+.16f}.loss(bits,true)==0;
     }
     return dist(pos, loot[index].pos)<3.3f && clear(pos,loot[index].pos,bits);
 }
@@ -348,7 +362,21 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (to.place==P::Wear && (to.index==Backpack || to.index==Rig) &&
             fits(k)!=to.index && next.unsearched[to.index-Rig])return fail(Problem::Searching);
     }
-    if (isStackable(k)) return transferStack(id,c,preview,pile);
+    // Contract credit belongs to a completed transfer out of the named
+    // site. Both stack merges and individual items must pass this point.
+    auto registerFind=[&] {
+        if (!raid || preview || !externalSlot(from.place) || externalSlot(to.place)) return;
+        for(int j=0;j<jobCount;j++){
+            const auto &job=jobs[j];
+            if(job.district==bits.district && job.site==b.opened && job.item==k)
+                b.found|=user[id].accepted & (1<<j);
+        }
+    };
+    if (isStackable(k)) {
+        if(!transferStack(id,c,preview,pile))return false;
+        registerFind();
+        return true;
+    }
     if (c.quantity>1) return fail(Problem::WrongSlot);
     // An unrelated object cannot displace a whole stack by swapping
     // only its type. Explicit stack transfers are handled above.
@@ -771,15 +799,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (b.opened==pile) loot[pile].searched=true;
         stockChanged(pile,store,id);
     }
-    if (raid) {
-        if (externalSlot(from.place) && !externalSlot(to.place)) {
-            for (int j = 0; j < jobCount; j++) {
-                const auto &job = jobs[j];
-                if (job.district != bits.district || job.site != b.opened || k != job.item) continue;
-                if (user[id].accepted & (1 << j)) b.found |= 1 << j;
-            }
-        }
-    }
+    registerFind();
     liveGear = next;
     if (raid) {
         appearance(id);

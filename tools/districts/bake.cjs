@@ -166,7 +166,7 @@ function layout(key){
   }
   for(const [k,n] of Object.entries({rooms:7,doors:14,cameras:12,prizes:7,crossings:6,spawns:6,approaches:6,exits:4,nests:12,visits:12,rivals:4,homes:16,watches:16}))
     assert.equal(rows[k].filter(Boolean).length,n,k)
-  assert.ok(rows.sites.length<=992,'Increase the full district site budget')
+  assert.ok(rows.sites.length<=1280,'Increase the full district site budget')
   for(const site of rows.sites.slice(128))assert.ok(!['Pool::Duffel','Pool::Field','Pool::Suitcase'].includes(site[7]))
   for(let i=0;i<rows.sites.length;i++)assert.ok(rows.sites[i],'Missing site '+i)
   require('./views.cjs').survey(ctx)
@@ -210,10 +210,38 @@ function bake(dir){
   fs.mkdirSync(dir,{recursive:true})
   const K=exportLayout(layout('K'),path.join(dir,'kestrel.bin.gz'))
   const S=exportLayout(layout('S'),path.join(dir,'silt.bin.gz'))
+  // Export Kestrel II directly from the Native Rust World Studio binary!
+  const k2Inc=path.join(dir,'kestrel2_layout.inc')
+  const k2Gz=path.join(dir,'kestrel2.bin.gz')
+  const studioBin=path.join(__dirname,'..','studio-rs','target','release','dead-current-studio')
+  if(fs.existsSync(studioBin)){
+    const {execFileSync}=require('node:child_process')
+    execFileSync(studioBin,['--export-game',dir],{stdio:'inherit'})
+    const rawBin=path.join(dir,'kestrel2.bin')
+    if(fs.existsSync(rawBin)){
+      fs.writeFileSync(k2Gz,require('node:zlib').gzipSync(fs.readFileSync(rawBin),{level:3}))
+      fs.unlinkSync(rawBin)
+    }
+  }
+  const hasK2=fs.existsSync(k2Inc)&&fs.existsSync(k2Gz)
+  assert.ok(hasK2,'Missing Kestrel II export ('+k2Inc+' / '+k2Gz+') — run dead-current-studio --export-game')
   const content=['#include "game.hpp"','namespace dc::terrain {',
-    'const int16_t samples[2][side*side]={',K.terrain+',',S.terrain,'};','}',
-    'namespace dc::trial {',K.source,S.source,
-    'const Layout &layout(int area){static const Layout k=makeK(),s=makeS();return area?s:k;}','}']
+    'int16_t samples[3][side*side]={',
+    K.terrain+',',
+    S.terrain+',',
+    '#define DC_K2_EMIT_HEIGHTS',
+    '#include "kestrel2_layout.inc"',
+    '#undef DC_K2_EMIT_HEIGHTS',
+    '};','}',
+    'namespace dc::trial {',
+    K.source,
+    S.source,
+    '#define DC_K2_EMIT_LAYOUT',
+    '#include "kestrel2_layout.inc"',
+    '#undef DC_K2_EMIT_LAYOUT',
+    'Layout &mutableLayout(int area){static Layout k=makeK(),s=makeS(),k2=makeK2();return area==2?k2:area==1?s:k;}',
+    'const Layout &layout(int area){return mutableLayout(area);}',
+    '}']
   fs.writeFileSync(path.join(dir,'layout.cpp'),content.join('\n')+'\n')
 }
 if(require.main===module)bake(process.argv[2]||'build/districts')

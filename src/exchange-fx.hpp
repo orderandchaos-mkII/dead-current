@@ -13,7 +13,7 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
         if(range<32)
             Receiver::cradle(area,k,g.bits).display(r,g,board.lines[k],viewer,range<8);
         // Only the wall sets have a line lamp. The rotary receivers use the bell.
-        if (k==(area?1:2) || dist(camera,phone.pos)>14)continue;
+        if (k==(!mapSize::full && area==1?1:2) || dist(camera,phone.pos)>14)continue;
         const bool active=board.lines[k].connected();
         if (!active && !board.ringing(k,g.time,g.bits))continue;
         const int beat=k==board.callback ? (g.time-board.returnAt)%431 : phone.beat(g.time);
@@ -41,9 +41,17 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
         const float u=clamp(std::min(left,Exchange::liftTicks-left)/44.f,0.f,1.f);
         const float opening=u*u*(3-2*u);
 #endif
-        const int side=area ? -1:1;
+#ifdef DC_FULL_DISTRICTS
+        // The third district faces the other way to the original Kestrel.
+        const auto shutter=g.bits.shutter();
+        const float side=shutter.z>pad.z ? -1.f : 1.f;
+        const float baseY=elevation(shutter,g.bits);
+#else
+        const float side=area==1 ? -1.f:1.f;
+        const float baseY=0;
+#endif
         auto box=[&](float x,float y,float d,float w,float h,float t,Color color,float mat=0) {
-            r.box(pad.x+x*side,y,pad.z+side*d,w,h,t,color,mat);
+            r.box(pad.x+x*side,baseY+y,pad.z+side*d,w,h,t,color,mat);
         };
         if(opening<1.f) {
             for(int i=0;i<12;i++){

@@ -111,6 +111,8 @@ void Renderer::init(const string &dir) {
     blackoutField = uniform("blackoutField");
     tubeLevels = uniform("tubeLevels[0]");
     cableArc = uniform("cableArc");
+    mirrorLights=uniform("mirrorLights[0]");
+    garden=uniform("garden[0]");
     fogClock = uniform("fogClock");
     fogCount = uniform("fogCount");
     fogVolumes = uniform("fogVolumes");
@@ -227,12 +229,24 @@ void Renderer::init(const string &dir) {
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
 void Renderer::loadDistrict(int area) {
-    auto file = gzopen((assetDir +
-                        (area ? "silt.bin.gz" : "kestrel.bin.gz")).c_str(), "rb");
-    if (!file)
+    // Never switch to an arbitrary live mesh when a matching layout was
+    // not installed, e.g. a benchmark or an interrupted editor update.
+#ifdef DC_WEB
+    constexpr bool live=false;
+#else
+    auto live=area==2 ? studioMesh.get() : nullptr;
+    if(live)std::rewind(live);
+#endif
+    const auto meshPath=assetDir+(area==2?"meridian.bin.gz":area==1?"breakwater.bin.gz":"switchyard.bin.gz");
+    auto file=live?nullptr:gzopen(meshPath.c_str(),"rb");
+    if (!file && !live)
         assetError("Missing district mesh in " + assetDir);
     auto bytes = [&](void *to, int n) {
-        if (gzread(file, to, n) != n)
+#ifdef DC_WEB
+        if (gzread(file,to,n)!=n)
+#else
+        if ((live ? int(std::fread(to,1,n,live)) : gzread(file,to,n)) != n)
+#endif
             assetError("Incomplete district mesh");
     };
     float header[2];
@@ -262,7 +276,7 @@ void Renderer::loadDistrict(int area) {
     }
     vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
-    if(gzclose(file)!=Z_OK)assetError("Corrupt district mesh");
+    if(file && gzclose(file)!=Z_OK)assetError("Corrupt district mesh");
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[1]);
     glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,mapSize::surface,mapSize::surface,0,GL_RGBA,GL_UNSIGNED_BYTE,shadow.data());
@@ -373,9 +387,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
     int rw = std::min(w, v.quality == 2 ? 1600 : v.quality ? 960 : 768);
-#ifdef DC_STILLS
     if(v.quality>=3)rw=w;
-#endif
     resize(rw, std::max(1, rw * h / w));
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, width, height);
@@ -534,7 +546,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     } else glUniform4f(riftRoots,0,0,0,0);
     glUniform1f(u.time, t);
     if(mapSize::full)glUniform1f(fogClock,g.time*tick);
-    glUniform1f(u.interior, float(here+1));
+    glUniform1f(u.interior, here<0 && underCanopy(q,g.bits) ? 1.f : float(here+1));
 #ifdef DC_FULL_DISTRICTS
     const auto &banks=trial::layout(g.bits.district).receivers;
     if(!banks.empty()){
@@ -547,23 +559,22 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     // actual scene depth. Its footprint also lights the wet floor. Window
     // rows share one interval test. The low profile skips the volume.
     glUniform4f(u.aperture, 0, 0, 0, 0);
-    if (here >= 0 && here < int(world(g.bits).rooms.size()) && v.quality) {
+    if (!mapSize::full && here >= 0 && here < int(world(g.bits).rooms.size()) && v.quality) {
         const auto &hall = world(g.bits).rooms[here];
         auto shaft = [&](float x,float y,float z,float w,float d,float dx,float dz,Color hue,float pitch=0) {
             glUniform4f(u.aperture, hall.x+x, y, hall.z+z, w);
             glUniform4f(u.fall, dx, dz, d, pitch);
             glUniform3f(u.shaftHue, hue.x, hue.y, hue.z);
         };
-        const bool marsh = g.bits.district == 1;
         const Color glass{.43f,.84f,.614f}, pinkGlass{.95f,.18f,.426f};
-        if (marsh) {
+        if (g.bits.district == 1) {
             if (here == 0) shaft(-.55f,3.3f,-7.26f,1.41f,.635f,0,1.85f,pinkGlass);
             if (here == 1) shaft(0,9.4f,-3.2f,3.82f,1.605f,-.197f,.61f,glass,1.548f);
             if (here == 2) shaft(0,5.4f,-.16f,1.04f,.89f,.36f,.31f,glass);
             if (here == 4) shaft(1.1f,2.95f,6.52f,1.1f,.594f,-.45f,-1.35f,glass);
             if (here == 5) shaft(-3.1f,4.23f,7.47f,4.07f,.7f,.47f,-1.63f,glass,2.02f);
             if (here == 6) shaft(3.18f,3.36f,6.5f,1.563f,.699f,-.63f,-1.21f,glass);
-        } else {
+        } else if (g.bits.district == 0) {
             if (here == 0) shaft(.19f,2.83f,6.5f,1.38f,.68f,-.72f,-1.6f,glass);
             if (here == 1) shaft(0,7.6f,12.48f,12.23f,1.43f,-.34f,-1.48f,glass,5.2f);
             if (here == 2) shaft(.41f,6.41f,3,5.037f,1.91f,-.21f,-.424f,glass,1.26f);
@@ -579,15 +590,55 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     array<float, 4> near{throwDistance,throwDistance,throwDistance,throwDistance};
     auto order=near;
     array<const Light *, 4> selected{};
+    auto visibleLight=[&](Vec pos,float height) {
+        // Probe from the eye to the lamp, ending just before its shade.
+        // Handles internal partitions and the current door aperture too.
+        Vec delta=pos-q;
+        float t=1-std::min(.48f,.27f/std::max(.01f,delta.len()));
+        return Ray{q,q+delta*t,eye,eye+(height-eye)*t}.loss(g.bits)<.48f;
+    };
+#ifdef DC_FULL_DISTRICTS
+    array<float,4*16> mirrors{};
+    array<float,16> planting{};
+    int reflecting=0,bed=0;
+    if(v.quality && !v.menu){
+        for(const auto &s:trial::layout(g.bits.district).sources) {
+            // Ground lenses are tightly masked in the shader and can be
+            // seen through the Exchange glazing, even from inside.
+            if(s.kind==16 && bed<16 && dist(s.pos,q)<45.f && !g.outage(s.pos)){
+                planting[bed++]=s.pos.x;
+                planting[bed++]=s.height;
+                planting[bed++]=s.pos.z;
+                planting[bed++]=1.f;
+            }
+            if(s.kind!=15 || reflecting==int(mirrors.size()) || dist(s.pos,q)>30.f || g.outage(s.pos))continue;
+            if(sy*(s.pos.x-q.x)-cy*(s.pos.z-q.z)<-1.1f || !visibleLight(s.pos,s.height))continue;
+            mirrors[reflecting++]=s.pos.x;
+            mirrors[reflecting++]=s.height;
+            mirrors[reflecting++]=s.pos.z;
+            mirrors[reflecting++]=float(s.seed);
+        }
+    }
+    glUniform4fv(mirrorLights,16,mirrors.data());
+    glUniform4fv(garden,4,planting.data());
+#endif
     for (auto &l : lamps) {
+        if(std::abs(l.x-q.x)>order[3] || std::abs(l.z-q.z)>order[3])continue;
         float d = dist(q, l);
         // Reserve the same four shader slots. Past the immediate pool,
         // favour the street the player sees over lamps behind the camera.
         const float along=sy*(l.x-q.x)-cy*(l.z-q.z);
         float priority=d;
+        if(mapSize::full) {
+            float dy=l.y-eye;
+            priority=std::sqrt(d*d+dy*dy);
+            // Favour at least one visible light down the room.
+            priority+=std::min(4.f,std::max(0.f,d-along)*.62f);
+        }
         if(mapSize::full&&d>5.f)
             priority+=std::min(1.f,(d-5.f)*.18f)*std::min(27.f,(d-along)*.92f);
-        if (priority >= order[3] || (here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
+        if (priority >= order[3] || (mapSize::full ? !visibleLight(l,l.y) :
+                                      here != shelterRoom(l, g.bits) && !clear(l, q, g.bits)))
             continue;
         int n = 3;
         while (n > 0 && priority < order[n - 1]) {
@@ -688,7 +739,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         std::copy_n(sources[j].cone.data(), 4, cones + 4 * j);
     }
     // A single sky flash is followed by thunder at the listener, never several full-screen strobes.
-    float gust = .69f + .22f * std::sin(t * .54f) + .09f * std::sin(t * 1.56f);
+    float gust = rainfall::gust(g.time);
     draws = tris = 0;
     bind(mesh);
     glDisable(GL_BLEND);
@@ -774,8 +825,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         const int beat=g.time%164;
         if (!active && beat>=21 && (k==g.conditions.first || beat<40 || beat>=61)) continue;
         Vec lens=cab.lens();
-        box(lens.x,elevation(cab.centre,g.bits)+1.374f,lens.z,g.bits.district?.016f:.414f,
-            .092f,g.bits.district?.414f:.016f,active?mint:gold,1);
+        box(lens.x,elevation(cab.centre,g.bits)+1.374f,lens.z,std::abs(cab.facing.x)>.5f?.016f:.414f,
+            .092f,std::abs(cab.facing.x)>.5f?.414f:.016f,active?mint:gold,1);
     }
     exchangeDetails(*this,g,q,id);
     const auto watch=g.conditions.watch;
@@ -789,7 +840,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         for (int side:{-1,1}) {
 #ifdef DC_FULL_DISTRICTS
             Vec post=trial::layout(g.bits.district).crossingPosts[watch*2+(side>0)];
-            float y=2.77f;
+            float y=elevation(post,g.bits)+2.77f;
 #else
             Vec post={check.x+side*width*.5f,check.z};
             float y=road ? elevation(check,g.bits)+3.83f : elevation(post,g.bits)+2.66f;
@@ -916,21 +967,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if(!v.menu)encounters.radiance();
     encounters.halos(haze);
     if(!v.menu)marks.halos(*this,q,v.yaw,g.bits,v.quality);
-    if(!g.bits.district&&q.x<-3.4f&&q.x>-13&&q.z<-5.8f&&q.z>-13){
-        for(int i=0;i<(v.quality?12:4);++i){
-            float age=std::fmod(t*.43f+i*.253f,1.f);
-            haze(-9.43f+age*.55f,1.61f+age*2.55f,-11.27f+.21f*std::sin(t+age*7.f),
-                 .113f+.86f*age,Color{.12f,.097f,.067f}*((1-age)*.66f));
-        }
-    }
     const Color gels[]{Color{.24f,.47f,1}, Color{1,.19f,.53f}, Color{.46f,.95f,.695f}, gold};
     for (auto &l : lamps)
-        if (dist(q, l) < 62 && !g.outage(l))
-            haze(l.x, l.y, l.z, 3.12f, gels[l.tint] * (supply.gain(l)*(here < 0 ? .204f : .104f)));
-    for (int j = 0; j < 18; j++) {
-        float f = std::fmod(j / 18.f + t * .084f, 1.f);
-        haze((g.bits.district ? 9.f : 7.3f) + f * 12, (g.bits.district ? 27.f : 33.f) + f * 12, g.bits.district ? -16 : -7, 2 + f * 7, {.044f, .051f, .054f});
-    }
+        if (std::abs(l.x-q.x)<42 && std::abs(l.z-q.z)<42 &&
+            sy*(l.x-q.x)-cy*(l.z-q.z)>-.15f && dist(q,l)<42 && !g.outage(l) && visibleLight(l,l.y))
+            haze(l.x, l.y, l.z, 1.94f, gels[l.tint] * (supply.gain(l)*(here < 0 ? .138f : .085f)));
     // Small, depth-tested particulate highlights in the nearest pools of light.
     for (int k = 0; k < 3; k++)
         if (auto l = selected[k]; l && near[k] < 13 && !g.outage(*l)) {
@@ -1032,10 +1073,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             auto cradle=Receiver::cradle(g.bits.district,k,g.bits);
             receiveCall(v,phone->raised(g.time),cradle,{q.x,eye,q.z},focal);
         } else {
-#ifdef DC_STILLS
-            if(v.quality!=3)
-#endif
-                device(p,v,player.swing);
+            // Quality 3 is the full-resolution, unobstructed survey camera.
+            if (v.quality!=3) device(p,v,player.swing);
         }
         flush();
     }

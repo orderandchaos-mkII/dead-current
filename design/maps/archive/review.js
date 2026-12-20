@@ -4,12 +4,12 @@
 window.FieldHistory=(()=>{
   const folder='../../captures/local/streets/edition/'
   const path=(part,id)=>folder+part+'/'+id+'.webp'
-  const current=tag=>/^[KS]N\d{3}$/.test(tag)?'views/'+tag+'.webp':path('current',tag)
+  const current=tag=>/^(?:[KSYBM]N\d{3}|[YBM]-[a-z]+\d*(?:-night)?)$/.test(tag)?'views/'+tag+'.webp':path('current',tag)
   const old=new Set(Takes.old),before=new Set(Takes.before)
   const figure=(label,url)=>`<figure><img alt="${label}" src="${url}"><figcaption>${label}</figcaption></figure>`
   return {
     still:current,inside:id=>path('ink',id+'-in'),study:id=>path('ink',id),
-    data:name=>'../../design/maps/archive/'+name,
+    data:name=>/^data-[YBM]\.js$/.test(name)?name:'../../design/maps/archive/'+name,
     frames(tag){
       const list={}
       if(before.has(tag))list.first=['Before detail',path('first',tag)]

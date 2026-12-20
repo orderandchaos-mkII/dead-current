@@ -1,5 +1,8 @@
 #pragma once
 #include "game.hpp"
+#ifndef DC_WEB
+#include "studio-bundle.hpp"
+#endif
 #include "vec3.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
@@ -140,6 +143,7 @@ struct Renderer {
     FindArt finds;
     GLuint findMap=0;
     void placeFind(const Site &site,Find find,bool far);
+    void placeTin(const Site &site,bool open,bool stocked,bool far);
     void drawLoot(const Game &g,Vec q,const View &v,float focal);
     MotionBank motions;
     Impacts marks;
@@ -187,7 +191,7 @@ struct Renderer {
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
-    GLint tubeLevels = -1, cableArc = -1;
+    GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
     struct SlickMask {
         Vec end;
         WorldState bits;
@@ -200,6 +204,9 @@ struct Renderer {
     GLuint program = 0, vao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
     int width = 0, height = 0, draws = 0, tris = 0;
     string assetDir;
+#ifndef DC_WEB
+    studio::File studioMesh;
+#endif
     int loaded = -1;
     void loadDistrict(int area);
     vector<Batch> batches;

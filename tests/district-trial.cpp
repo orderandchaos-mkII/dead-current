@@ -60,16 +60,20 @@ void auditFloors(const trial::Layout &m,WorldState bits){
     std::printf("Walked %d buildings, %d sills and %d work areas\n",n,doors,work);
 }
 void auditShopSound(const trial::Layout &m,WorldState bits){
-    check(m.receivers.size()==size_t(!bits.district),"Television showroom",bits.district);
+    check(!m.receivers.empty(),"Television on a counter",bits.district);
     if(m.receivers.empty())return;
     const auto rack=m.receivers.front();
     Mixer mixer;
     Actor ear{};
-    ear.pos=rack.pos+rack.facing*.52f;
-    ear.yaw=0;
+    for(float reach : {.72f,1.1f,1.45f,1.9f,2.35f}){
+        ear.pos=rack.pos+rack.facing*reach;
+        if(!blocked(ear.pos,bits))break;
+    }
+    const float bearing=std::atan2(-rack.facing.x,rack.facing.z);
+    ear.yaw=bearing+1.5707963f;
     check(!blocked(ear.pos,bits),"Room to browse the sets",0,ear.pos);
     auto receiver=[&]() -> Mixer::Voice* {
-        for(auto &v:mixer.voices)if(v.data==&mixer.valveBank)return &v;
+        for(auto &v:mixer.voices)if(v.data==&mixer.valveBank && dist(v.source,rack.pos)<.01f)return &v;
         return nullptr;
     };
     mixer.districtSounds(ear,0,bits);
@@ -80,7 +84,7 @@ void auditShopSound(const trial::Layout &m,WorldState bits){
     // Two loops and a turn. The source must stay put with no retrigger.
     vector<float> samples(2*800);
     for(int i=1;i<=254;++i){
-        if(i==100)ear.yaw=3.14159f;
+        if(i==100)ear.yaw=bearing-1.5707963f;
         mixer.ambience(ear,Player{},i,0,bits,{});
         mixer.mix(samples.data(),800);
     }
@@ -145,6 +149,7 @@ void auditBlocks(WorldState bits){
         {{414.23f,157.15f,426.95f,158.13f},{753.50f,369.56f,752.96f,361.82f},
          {198.71f,432.21f,195.11f,432.21f},{602.88f,404.88f,604.16f,401.51f}}
     };
+    if(mapSize::full || bits.district>=2) return;
     int index=0;
     for(auto [x,z,u,v]:cuts[bits.district]){
         Vec a{z-275,500-x},b{v-275,500-u};
@@ -160,6 +165,7 @@ void auditBlocks(WorldState bits){
 }
 // Replay tight turns between workshop walls, fixtures and bridge rails.
 void narrowRoutes(WorldState bits){
+    if(mapSize::full || bits.district>=2) return;
     auto approach=[&](Vec at,int door){
         check(run(at,world(bits).doors.at(door),bits),"Alley approach",door,at);
     };
@@ -201,9 +207,9 @@ float scan(Ray ray,WorldState bits,bool sound){
     const auto &d=world(bits);
     if(ray.terrainHit(bits)<1)return 1;
     float a,b,loss=0;
-    if(bits.liftTravel<44 && ray.intersect(bits.shutter(),a,b))return 1;
+    if(bits.liftTravel<44 && ray.intersectWorld(bits.shutter(),bits,a,b))return 1;
     for(int i=0;i<int(d.doors.size());i++)
-        if(gateContact(bits,i,d.doors[i],[&](const Block &leaf){return ray.intersect(leaf,a,b);}))
+        if(gateContact(bits,i,d.doors[i],[&](const Block &leaf){return ray.intersectWorld(leaf,bits,a,b);}))
             return 1;
     for(const auto &w:d.blocks)if(ray.intersectWorld(w,bits,a,b)){
         if(sound||!w.sheet)return 1;
@@ -223,8 +229,8 @@ bool sweep(Vec a,Vec b,WorldState bits,float r){
     if(bits.shutter().y<1.88f&&hit(bits.shutter()))return false;
     const auto &d=world(bits);
     for(int i=0;i<int(d.doors.size());++i)if(gateContact(bits,i,d.doors[i],hit))return false;
-    for(auto &w:d.blocks)if(!w.y&&hit(w))return false;
-    for(auto &w:d.trunks)if(!w.y&&hit(w))return false;
+    for(auto &w:d.blocks)if(w.stopsWalk()&&hit(w))return false;
+    for(auto &w:d.trunks)if(w.stopsWalk()&&hit(w))return false;
     return true;
 }
 void auditCells(const trial::Layout &m,WorldState bits){
@@ -306,7 +312,7 @@ void auditStations(Game &g,const trial::Layout &m){
     v.pos=start;
     for(int j=0;j<46;j++){g.time++;g.phones();}
     check(blocked(line,g.bits),"Lift closes again",area,p);
-    if(area){
+    if(area==1 && !mapSize::full){
         check(m.screens.size()==1&&room(m.screens[0].pos,g.bits)==4,"Pine Lodge picture tube",area);
         check(m.drips.size()==3,"Ferry oilskins",area);
         for(const auto &drop:m.drips)check(room(drop.pos,g.bits)==6&&drop.height>.25,"Ferry coat hem",area,drop.pos);
@@ -329,13 +335,18 @@ void audit(int area){
         check(delta.len()>1.5f && nav::walkable(start,start+delta*(1.5f/delta.len()),g.bits),"Spawn view",i,start);
         for(int j=0;j<4;++j)if((start.z>0)!=(d.exits[j].z>0)){
             check(run(start,d.exits[j],g.bits),"Extract",i*4+j,d.exits[j]);
+            if(mapSize::full) {
+                check(run(start,d.exits[j],{0,uint8_t(area)}),"Unpowered escape",i*4+j,d.exits[j]);
+                check(dist(start,d.exits[j])>215.f,"Cross district",i*4+j,d.exits[j]);
+            }
         }
         for(int j=0;j<6;++j)check(run(start,m.crossings[j],g.bits),"Span",i*6+j,m.crossings[j]);
     }
     for(int j=0;j<6;++j){
         Vec p=m.crossings[j];
         check(!blocked(p,g.bits,.55f),"Deck",j,p);
-        check(std::abs(elevation(p,g.bits))<.02f,"Deck level",j,p);
+        if(!mapSize::full && area<2) check(std::abs(elevation(p,g.bits))<.02f,"Deck level",j,p);
+        else check(elevation(p,g.bits)>-.5f && elevation(p,g.bits)<6.f,"Deck level",j,p);
     }
     auditCells(m,openGates);
     auditFloors(m,openGates);
@@ -350,12 +361,19 @@ void audit(int area){
         check(blocked(w,g.bits,.01f),"Channel",wet,w);
         check(w.h<.1f,"Water height",wet,w);
     }
-    check(wet>10,"Channel survey",area);
+    check((mapSize::full && area==2)?wet==0:wet>10,"Channel survey",area);
     for(int j=0;j<int(m.thresholds.size());++j){
         const auto &l=m.thresholds[j];
         check(l.width>.8f && std::abs(l.out.len()-1.f)<.001f,"Sill dimensions",j,l.at);
         const auto inside=l.at-l.out*.86f, outside=l.at+l.out*.86f;
         check(nav::walkable(outside,inside,openGates),"Entry from street",j,l.at);
+        // A walkable plan can still put a doorstep on the descending
+        // edge of a canal. Sample both sides of the baked terrain at 25 cm.
+        for(int k=-6;k<=6;++k) {
+            Vec p=l.at+l.out*(k*.25f);
+            check(std::abs(elevation(p,openGates)-elevation(p+l.out*.25f,openGates))<.11f,
+                  "Steep doorstep",j,p);
+        }
         check(sheltered(inside,openGates),"Inside sill covered",j,inside);
         check(run(d.spawns[j%clients],inside,openGates),"Entrance route",j,inside);
         if(l.gate>=0)check(dist(l.at,d.doors.at(l.gate))<.002f,"Door location",j,l.at);
@@ -392,6 +410,15 @@ void audit(int area){
         check(nav::walkable(door-n*.72f,door+n*.72f,openGates),"Threshold",j,door);
         check(!nav::walkable(door-n*.72f,door+n*.72f,closed),"Seal",j,door);
         check(run(door-n*.72f,door+n*.72f,closed),"Alternate door",j,door);
+        if(mapSize::full) {
+            for(float y:{.64f,1.18f,1.57f}) for(float sign:{-1.f,1.f}) {
+                Vec a=door+n*(sign*.72f),b=door-n*(sign*.72f);
+                Ray ray{a,b,elevation(a,closed)+y,elevation(b,closed)+y};
+                check(ray.loss(closed)>0 && ray.loss(openGates)==0,"Door line of sight",j,door);
+                check(g.sweep(clients,ray,{},closed,Game::NoTarget).loss>0 &&
+                      g.sweep(clients,ray,{},openGates,Game::NoTarget).loss==0,"Door stops shots",j,door);
+            }
+        }
     }
     g.bits=openGates;
     for(int j=0;j<int(m.sites.size());++j){
@@ -411,14 +438,24 @@ void audit(int area){
         }
         if(s.shelf()){
             check(dist(s,s.display())<2.43f,"Counter reach",j,s);
-            if(s.sy>.25f)check(s.sy<2.01f,"Shelf height",j,s);
+            if(mapSize::full)check(s.sy-elevation(s,g.bits)<=1.86f && s.sy-elevation(s,g.bits)>-.21f,"Reach height",j,s);
+            else if(s.sy>.25f)check(s.sy<2.01f,"Shelf height",j,s);
             else check((!s.loose()||s.pool==Pool::WallGun||s.pool==Pool::RackGun) &&
                        std::abs(s.sy-elevation(s.display(),g.bits))<=.25f,"Floor support",j,s);
         }
     }
+    if(mapSize::full){
+        for(int i=0;i<clients;i++){
+            for(int j=0;j<i;j++) {
+                check(dist(d.spawns[i],d.spawns[j])>=28 && !clear(d.spawns[i],d.spawns[j],g.bits),
+                    "Insertion cover",i,d.spawns[i]);
+            }
+        }
+        for(int e:{0,2})check(dist(d.exits[e],d.exits[e+1])>90.f,"Split exits",e,d.exits[e]);
+    }
     auditStations(g,m);
-    check(cars==17,"Boot count",area);
-    check(stashes==(area?12:10),"Caches",area);
+    if(!mapSize::full && area<2) check(cars==17,"Boot count",area);
+    check(stashes==((mapSize::full || area)?12:10),"Caches",area);
     for(const auto &job:jobs)if(job.district==area){
         auto &s=m.sites[job.site];
         check(room(s,g.bits)==job.building && !s.loose() && g.loot[job.site].bag[job.item]>0,"Job",job.site,s);

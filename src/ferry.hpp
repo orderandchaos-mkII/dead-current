@@ -4,6 +4,7 @@
 
 namespace dc {
 inline void ferryDrips(Renderer &r, Vec camera, float seconds, int quality) {
+    if(!ferryHasDrips) return;
     const Vec delta = camera - ferryDrops[1];
     if (delta.x * delta.x + delta.z * delta.z > 256.f || !std::isfinite(seconds)) return;
     constexpr float floor = .035f, gravity = 9.81f;

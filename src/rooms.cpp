@@ -6,14 +6,16 @@ namespace acoustic {
 Plan::Plan(WorldState bits) {
 #ifdef DC_FULL_DISTRICTS
     auto &m=trial::layout(bits.district);
-    for(auto &t:m.thresholds)portals.push_back({t.at,t.width,t.gate});
+    for(auto &t:m.thresholds)portals.push_back({t.at,t.width,t.gate,t.out});
     for(auto &h:m.interiors) {
         int paired=-1;
         for(int i=0;i<h.doors;i++) {
             int gate=portals[h.first+i].gate;
             if(gate>=0)paired=gate/2;
         }
-        spaces.push_back({h.centre,{{h.s,-h.c},{h.c,h.s}},{h.w,h.d},h.ceiling,h.first,h.doors,paired});
+        // Shelter rectangles include a 35 cm transition at the entrance.
+        // Reflect from the physical shell, clear of its inner lining.
+        spaces.push_back({h.centre,{{h.s,-h.c},{h.c,h.s}},{h.w-.35f,h.d-.35f},h.ceiling,h.first,h.doors,paired});
     }
 #else
     const auto &d=world(bits);
@@ -36,15 +38,32 @@ Plan::Plan(WorldState bits) {
                 nearby[z*side+x].push_back(i);
     }
 }
+#ifdef DC_FULL_DISTRICTS
+namespace { std::array<std::unique_ptr<Plan>, districtCount> planPool; }
+const Plan &plan(WorldState bits) {
+    const int area = bits.district < districtCount ? bits.district : 0;
+    if (!planPool[area]) planPool[area] = std::make_unique<Plan>(WorldState{0, uint8_t(area)});
+    return *planPool[area];
+}
+void reset(int area) {
+    if (area >= 0 && area < districtCount) planPool[area].reset();
+}
+#else
 const Plan &plan(WorldState bits) {
     static const Plan maps[]{Plan({0,0}),Plan({0,1})};
     return maps[bits.district==1];
 }
+void reset(int) {}
+#endif
 int roomAt(Vec p,WorldState bits) {
     auto &m=plan(bits);
     for(int i:m.nearby[Plan::cell(p.z)*Plan::side+Plan::cell(p.x)]) {
         auto &r=m.spaces[i];
-        if(std::abs(r.local(p,0))<r.radius[0] && std::abs(r.local(p,1))<r.radius[1])return i;
+        if(std::abs(r.local(p,0))>=r.radius[0] || std::abs(r.local(p,1))>=r.radius[1])continue;
+#ifdef DC_FULL_DISTRICTS
+        if(!trial::layout(bits.district).interiors[i].contains(p))continue;
+#endif
+        return i;
     }
     return -1;
 }
@@ -52,11 +71,16 @@ int roomAt(Vec p,WorldState bits) {
 namespace {
 constexpr float speedOfSound=343.f;
 float absorption(const acoustic::Space &r,WorldState bits) {
-    // Approximate effective broadband absorption including props. The wood
-    // and canvas in a barn eat more of the return than the tiled sluice.
+    // Effective broadband absorption. The Exchange tile and cold stores
+    // keep more of the early return than soft goods and stocked shelves.
     constexpr float alpha[][7]={{.29f,.30f,.36f,.27f,.44f,.34f,.31f},
                                 {.177f,.26f,.41f,.24f,.484f,.38f,.44f}};
-    float a=r.paired>=0 ? alpha[bits.district==1][r.paired] : .33f;
+    constexpr float material[3][7]={
+        {.31f,.22f,.25f,.35f,.34f,.32f,.29f},
+        {.19f,.27f,.25f,.22f,.41f,.38f,.32f},
+        {.16f,.28f,.39f,.34f,.31f,.21f,.37f},
+    };
+    float a=r.paired>=0 ? (mapSize::full ? material[bits.district][r.paired] : alpha[bits.district==1][r.paired]) : .33f;
     for(int j=0;j<r.count;j++)
         a+=.022f*acoustic::plan(bits).portals[r.first+j].opening(bits);
     return a;

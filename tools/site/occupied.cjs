@@ -7,14 +7,12 @@ const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const watch=require('./watch.cjs')
 const root=path.resolve(__dirname,'../..')
-const folder=path.join(root,'captures/local/streets/moving')
-const picks={
-  K:Array(48).fill(1),
-  S:Array(48).fill(1)
-}
+const folder=path.resolve(root,process.env.DC_ATLAS_ACTORS||'captures/local/streets/moving')
+const keys=['Y','B','M']
+const picks=Object.fromEntries(keys.map(key=>[key,Array(48).fill(1)]))
 const check=process.argv.includes('--check')
 const data={}
-for(const key of ['K','S']){
+for(const key of keys){
   assert.equal(picks[key].length,48)
   const cast=watch.samples(key).filter(p=>p.t<=24)
   const lines=fs.readFileSync(path.join(folder,key+'-points.tsv'),'utf8').trim().split('\n')
@@ -27,11 +25,12 @@ for(const key of ['K','S']){
     assert(seconds>=2 && seconds<=24 && speed>=.28,prefix)
     const travel=Math.hypot(startX-atX,startZ-atZ)
     assert(travel>=.499 && travel<=12.001,prefix)
-    const trail=cast.filter(p=>p.raid===raid&&p.id===actor&&p.t<=seconds)
-    assert.equal(trail.length,seconds/2+1,prefix)
+    const began=index<4||index>=32?10:0
+    const trail=cast.filter(p=>p.raid===raid&&p.id===actor&&p.t<=seconds&&p.t>=began)
+    assert.equal(trail.length,(seconds-began)/2+1,prefix)
     const row=trail.at(-1),initial=trail[0]
     assert.equal(row.t,seconds)
-    assert.equal(initial.t,0)
+    assert.equal(initial.t,began)
     assert.equal(initial.form,row.form)
     assert(Math.hypot(initial.x-startX,initial.z-startZ)<.002,prefix)
     assert(row&&Math.hypot(row.x-atX,row.z-atZ)<.01,prefix)
@@ -42,7 +41,7 @@ for(const key of ['K','S']){
     if(!check)execFileSync('cwebp',['-quiet','-m','5','-q','85','-sharp_yuv',src,'-o',shot])
     assert(fs.statSync(shot).size>8000)
     const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(shot)).digest('hex')
-    data[id]={raid,actor,form:row.form,x,z,yaw,pitch,atX,atZ,seconds,speed,startX,startZ,
+    data[id]={raid,actor,form:row.form,x,z,yaw:yaw-Math.PI/2,pitch,atX,atZ,began,seconds,speed,startX,startZ,
       path:trail.map(p=>[p.x,p.z]),digest}
   }
 }

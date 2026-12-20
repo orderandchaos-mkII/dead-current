@@ -26,10 +26,18 @@ struct Wiring {
         }
     }
 };
+inline std::array<std::unique_ptr<Wiring>, districtCount> &wiringPool() {
+    static std::array<std::unique_ptr<Wiring>, districtCount> pool{};
+    return pool;
+}
 inline const Wiring &wiring(int area) {
-    static const Wiring network[]{Wiring(trial::layout(0)),Wiring(trial::layout(1))};
-    static_assert(std::size(network)==districtCount);
-    return network[area];
+    const int idx = area < districtCount ? area : 0;
+    auto &slot = wiringPool()[idx];
+    if (!slot) slot = std::make_unique<Wiring>(trial::layout(idx));
+    return *slot;
+}
+inline void reset(int area) {
+    if (area >= 0 && area < districtCount) wiringPool()[area].reset();
 }
 #endif
 struct Supply {

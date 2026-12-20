@@ -9,8 +9,10 @@ import zlib
 import bpy
 from mathutils import Vector
 sys.dont_write_bytecode=True
-sys.path.insert(0,str(Path(__file__).resolve().parent))
+sys.path[:0]=[str(p) for p in Path(__file__).resolve().parents[:2]]
 import catalog as cat
+import retopology
+from blender_shelf import save_library
 import studio
 
 spec=importlib.util.spec_from_file_location('supplies',cat.ROOT/'tools/blender-supplies.py')
@@ -128,6 +130,9 @@ def library(objects,filename):
     for key in sorted(objects):
         i=cat.ITEMS[key.split('.')[0]]['id']
         obj,view,roll=objects[key]
+        # The ray caster resolves coplanar ink in submission order. Keep just
+        # the old triangle ordering and starting corners, never a second mesh.
+        retopology.rebuild(obj,keep_order=True)
         title=cat.ITEMS[key.split('.')[0]]['group'].title()
         if title not in groups:
             groups[title]=bpy.data.collections.new(title)
@@ -142,17 +147,21 @@ def library(objects,filename):
         obj['dc_camera']=list(view)
         obj['dc_roll']=float(roll)
         obj['dc_item']=key
+        obj.asset_mark()
+        obj.asset_data.tags.new(title)
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':
                 area.spaces.active.shading.color_type='MATERIAL'
+                area.spaces.active.overlay.show_floor=False
+                area.spaces.active.overlay.show_axis_x=False
+                area.spaces.active.overlay.show_cursor=False
                 area.spaces.active.region_3d.view_rotation=(.70710678,.70710678,0,0)
                 area.spaces.active.region_3d.view_distance=25
                 area.spaces.active.region_3d.view_perspective='ORTHO'
     bpy.context.scene['instructions']='Edit named meshes in place. Keep dc_origin and dc_item. Each loose part also drives every fitted view. Use tools/render-icons.py --blend.'
-    Path(filename).parent.mkdir(exist_ok=True,parents=True)
     bpy.context.view_layer.update()
-    bpy.ops.wm.save_as_mainfile(filepath=filename,compress=True,check_existing=False)
+    save_library(filename)
 
 def load_edits(path,needed):
     if not path:

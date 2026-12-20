@@ -55,21 +55,24 @@ bool surface(const Ray &r,WorldState bits,float radius,ContactSound &material,Ve
         static_assert(std::size(byFloor)==int(Timber)+1);
         material=byFloor[ground(r.a+(r.b-r.a)*nearest,bits)];
     }
-    auto test=[&](Block b,ContactSound kind,bool world) {
+    auto test=[&](Block b,ContactSound kind) {
         float lo=0,hi=1;
         // Expand physical surfaces by the hand radius. A nearly shut
         // door may admit a centre ray but cannot admit the striking hand.
         b.w+=2*radius;b.d+=2*radius;
         b.y-=radius;b.h+=2*radius;
-        if((world?r.intersectWorld(b,bits,lo,hi):r.intersect(b,lo,hi)) && lo<nearest) {
+        if(r.intersectWorld(b,bits,lo,hi) && lo<nearest) {
             nearest=lo;material=kind;
         }
         return false; // visit both travelling leaves
     };
-    for(const auto &b:d.blocks)test(b,b.sheet?ContactSound::Metal:ContactSound::Hard,true);
-    for(const auto &b:d.trunks)test(b,ContactSound::Wood,true);
+    for(const auto &b:d.blocks)test(b,b.sheet?ContactSound::Metal:ContactSound::Hard);
+    for(const auto &b:d.trunks)test(b,ContactSound::Wood);
+#ifdef DC_FULL_DISTRICTS
+    if(bits.liftTravel<44)test(bits.shutter(),ContactSound::Metal);
+#endif
     for(int k=0;k<int(d.doors.size());k++)
-        gateContact(bits,k,d.doors[k],[&](Block b){return test(b,ContactSound::Metal,false);});
+        gateContact(bits,k,d.doors[k],[&](Block b){return test(b,ContactSound::Metal);});
     point=r.a+(r.b-r.a)*nearest;
     return nearest<1;
 }

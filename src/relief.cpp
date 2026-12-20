@@ -5,14 +5,17 @@ using orders::decision;
 
 // An arrival needs actual cover from every living human. Looking away,
 // foliage, smoke, darkness and a temporarily blinded camera don't count.
-bool Game::unseenEntry(Vec entry) const {
-    if (blocked(entry,bits,.54f) || room(entry,bits)>=0) return false;
+bool Game::unseenEntry(Vec entry,bool firstWatch) const {
+    // The initial shift can take up assigned indoor stations. A later
+    // reinforcement must walk in from a separate, empty street.
+    if (blocked(entry,bits,.54f) || (!firstWatch && room(entry,bits)>=0)) return false;
     const float floor=elevation(entry,bits);
     for (int j=0;j<actors;++j) {
         const auto &other=a[j];
         if (other.hp<=0) continue;
         const float range=dist(entry,other.pos);
-        if (range<(j<clients ? 40.f : 25.f)) return false;
+        const float gap=firstWatch ? (other.faction==1 ? 2.6f : 12.f) : 25.f;
+        if (range<(j<clients ? 40.f : gap)) return false;
         if (j>=clients) continue;
         const Vec off=(entry-other.pos)*(1.f/range);
         const Vec across={-off.z*.4f,off.x*.4f};
@@ -79,7 +82,20 @@ void Game::musterWatch() {
     for (int id=clients;id<firstVisitor;id++) {
         auto &b=bots[id];
         if (!b.dutyAt) continue;
-        if (time>=b.dutyAt) {
+        if (relief.opening[id]) {
+            // Recheck the actual raid, including every live player's
+            // viewpoint and the current shutter positions. A watched post
+            // stays empty. It cannot summon a patrol behind the observer.
+            if (time>=militiaStart && time>=b.dutyAt) {
+                if (unseenEntry(b.home,true)) {
+                    auto &v=a[id];
+                    v.pos=b.home;
+                    v.hp=65;
+                    b.dutyAt=0;
+                    relief.opening.reset(id);
+                } else b.dutyAt=time+2*60;
+            }
+        } else if (time>=b.dutyAt) {
             // An empty doorway on a nearby side street is a plausible way
             // in. The roster, destination and candidate order are fixed.
             // An observer can veto an entry, never cause an arrival.

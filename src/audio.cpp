@@ -83,12 +83,19 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
             if(fraction<=0)continue;
             Vec start=first.at,end=last.at;
             auto leg = [&](Vec x, Vec y) { return distance3(x, y, elevation(x, bits) - elevation(y, bits)); };
-            float route=leg(ray.a,start)+leg(start,end)+leg(end,ray.b);
+            // A reveal has depth. A tight turn around the outside jamb
+            // leaves at the outer lip instead of clipping the wall halfway
+            // through the doorway. Check both legs and the opening itself.
+            Vec outerA=start+first.outward*.26f,outerB=end+last.outward*.26f;
+            float route=leg(ray.a,start)+leg(start,outerA)+leg(outerA,outerB)+leg(outerB,end)+leg(end,ray.b);
             // Prefer a wider indirect opening when it is only a little
             // farther away. Keep the delay tied to the actual route.
             const float score=route+7.f*(1.f-fraction);
             if (score<cost && (a<0 || acoustic::audible(ray.a,start,bits)) &&
-                (b<0 || acoustic::audible(end,ray.b,bits)) && acoustic::audible(start,end,bits)) {
+                (b<0 || acoustic::audible(end,ray.b,bits)) &&
+                (a<0 || acoustic::audible(start,outerA,bits)) &&
+                (b<0 || acoustic::audible(outerB,end,bits)) &&
+                acoustic::audible(outerA,outerB,bits)) {
                 cost=score;
                 through=fraction;
                 best = route;
@@ -259,6 +266,7 @@ Path presencePath(Path p) {
 Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(assets)) {
     static_assert(hz==foley::rate && hz==impacts::rate);
     impacts::prepare();
+    loadAmbience(assets);
     (void)ReportLibrary::get();
     if (extended && !assets.empty()) cast=dialogue::readLibrary(assets+"cast.dcv");
     if (!cast) readLines(assets+"dialogue.dcv");
@@ -665,14 +673,16 @@ void Mixer::districtSounds(const Actor &ear, int time, WorldState bits,const Exc
             (crossed(t.period,t.first) || crossed(t.period,t.second));
         if(ringing)emit(t.pos,phoneRing,k==2 ? 19.f : 29.f,.34f-.03f*k,1.f-.066f*k);
     }
-    if (bits.district) {
+    if (bits.district==1 && ferryHasDrips) {
         for (int i = 0; i < int(std::size(ferryDrops)); ++i)
             if (crossed(ferryPeriod[i], ferryImpact[i]))
                 emit(ferryDrops[i], coatDrop, 12, .13f, .84f + .18f * i);
     }
 }
-void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board) {
+void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board,const Game *game) {
+#ifndef DC_FULL_DISTRICTS
     const auto &rooms = world(bits).rooms;
+#endif
     insideRoom = acoustic::roomAt(ear.pos,bits)>=0;
     reverb.select(ear.pos,bits);
     underCover = underCanopy(ear.pos, bits);
@@ -729,6 +739,12 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
             free->alpha=free->toAlpha;
         }
     }
+#ifdef DC_FULL_DISTRICTS
+    targetGust = .20f + .42f*rainfall::storm(time).rain + .38f*rainfall::gust(time);
+    targetHum = 0;
+    localSounds(ear,time,bits,game);
+#else
+    (void)game;
     targetGust = .32f + .45f * rainfall::storm(time).rain + .16f * std::sin(time * .009f) + .07f * std::sin(time * .026f);
     targetHum =
         .032f / (1.f + .09f * dist(ear.pos, rooms[1])) + .026f / (1.f + .14f * dist(ear.pos, rooms[6]));
@@ -739,14 +755,17 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
         if (d < 15)
             targetHum += .019f * (1 - d / 15) * (insideRoom ? 1.f : .48f);
     }
+#endif
     districtSounds(ear, time, bits,board);
     handsets(ear,time,id,bits,board);
+#ifndef DC_FULL_DISTRICTS
     int beat = time / 38;
     if (beat != lastBeat) {
         lastBeat = beat;
         if (beat % 15 < 4 && dist(ear.pos, rooms[0]) < 37)
             sound({{rooms[0].x + 5, rooms[0].z}, 1, Sound::Note, -1, Metal, uint8_t(beat % 15), 0}, ear, id, bits);
     }
+#endif
     if (time < lastBreath)
         lastBreath = -100;
     if (p.stam < 28 && time - lastBreath >= 57) {
@@ -775,9 +794,10 @@ void Mixer::mix(float *dst, int frames) {
     const array<float,RoomTail::Buses> volume={effects,environment,chat};
     // Most blocks have only a few voices. Walk the occupied slots once
     // per callback instead of testing all 48 for each output sample.
-    array<Voice*,std::tuple_size_v<decltype(voices)>> active;
+    array<Voice*,std::tuple_size_v<decltype(voices)>+std::tuple_size_v<decltype(local)>> active;
     int count=0;
     for (auto &v:voices) if (v.data) active[count++]=&v;
+    for (auto &v:local) if (v.data) active[count++]=&v;
     for (int i = 0; i < frames; i++) {
         float l=0, r=0;
         array<float,RoomTail::Buses> send{};
@@ -788,22 +808,28 @@ void Mixer::mix(float *dst, int frames) {
                 v.cursor++;
                 continue;
             }
-            if(v.data==&valveBank && v.cursor>=float(valveBank.size()))
-                v.cursor-=float(valveBank.size());
+            if((v.data==&valveBank || v.looping) && v.cursor>=float(v.data->size()))
+                v.cursor-=float(v.data->size());
             const int base=int(v.cursor), n=base+std::max(0,v.rail);
             if (n >= int(v.data->size()) ||
                 (v.rail>=0 && v.fade && n>=WorldState::travel*(hz/60))) {
                 v.data = nullptr;
                 continue;
             }
-            if (v.route>=0) {
-                v.l += .005f * (v.toL-v.l);
-                v.r += .005f * (v.toR-v.r);
+            if (v.route>=0 || v.texture) {
+                float follow=v.looping?.00051f:.005f;
+                v.l += follow * (v.toL-v.l);
+                v.r += follow * (v.toR-v.r);
+                if (v.looping && v.toL+v.toR==0 && v.l+v.r<.00012f) {
+                    v.data=nullptr;
+                    continue;
+                }
                 v.alpha += .005f * (v.toAlpha-v.alpha);
                 v.earDelay += .005f * (v.lag-v.earDelay);
             }
             float x=(*v.data)[n];
             if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-base);
+            else if(v.looping)x+=((*v.data)[0]-x)*(v.cursor-base);
             if (v.shot.field)x=v.shot.sample(x,n);
             if (v.rail>0 && base<192) x*=base/192.f;
             if(v.performer!=-1) {

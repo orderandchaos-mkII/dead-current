@@ -9,6 +9,42 @@ using namespace dc;
 namespace {
 // A full district, a normal deployment and no return fire. An observer outside
 // the map can't tell us what actually crossed a player's line of sight.
+void opening(int area) {
+    static_assert(militiaStart==600);
+    auto game=std::make_unique<Game>(789);
+    auto &g=*game;
+    CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
+    int id=clients;
+    while(id<firstVisitor && !g.relief.opening[id])++id;
+    CHECK(id<firstVisitor);
+    const auto post=g.bots[id].home;
+    while(g.time<militiaStart-1){
+        g.step();
+        CHECK(g.live());
+        for(int j=clients;j<firstVisitor;j++)CHECK(g.a[j].faction!=1 || g.a[j].hp<=0);
+    }
+    // The last client can keep a post empty even if the host cannot see it.
+    auto &observer=g.a[clients-1];
+    observer.hp=100;
+    observer.pos=post;
+    g.step();
+    CHECK(g.time==600 && !g.a[id].hp && g.relief.opening[id]);
+    int stationed=0;
+    for(int j=clients;j<firstVisitor;j++)if(g.a[j].hp>0 && g.a[j].faction==1){
+        ++stationed;
+        CHECK(dist(g.a[j].pos,post)>=40);
+        CHECK(dist(g.a[j].pos,g.a[0].pos)>=40);
+        CHECK(!g.relief.opening[j]);
+    }
+    CHECK(stationed>0 && !g.relief.arrived);
+    observer.hp=0;
+    for(int i=0;i<actors;i++)g.a[i].hp=0;
+    g.time=g.bots[id].dutyAt;
+    g.musterWatch();
+    CHECK(g.a[id].hp==65 && !g.relief.opening[id] && g.bots[id].dutyAt==0);
+    g.reset();
+    CHECK(g.relief.opening.count()==firstShift && g.relief.musterAt==militiaStart);
+}
 void checkApproaches(int area) {
     int runs=0,saw=0,heard=0,exchanges=0;
     std::bitset<clients> starts;
@@ -25,7 +61,7 @@ void checkApproaches(int area) {
         vector<Vec> path;
         CHECK(nav::path(ear.pos,world(g.bits).spawns[(slot+3)%clients],g.bits,path));
         bool seen=false,fight=false,audible=false;
-        for (int t=0;t<45*60 && g.live();t++) {
+        for (int t=0;t<militiaStart+45*60 && g.live();t++) {
             while (!path.empty() && dist(path.back(),ear.pos)<.09f) path.pop_back();
             if (!path.empty()) {
                 const Vec delta=path.back()-ear.pos;
@@ -34,13 +70,20 @@ void checkApproaches(int area) {
             } else g.input[0].z=0;
             g.step();
             if (t<3*60) CHECK(ear.hp==100);
+            if(g.time<militiaStart)
+                for(int j=clients;j<firstVisitor;++j)CHECK(g.a[j].faction!=1 || g.a[j].hp<=0);
             if (!seen && t%6==0) {
+                // Check the forward view and glance down side streets while
+                // crossing. Restore the heading before movement and AI run.
+                const float heading=ear.yaw;
+                g.a[0].yaw=heading+.91f*std::sin(t*(pi/120));
                 for (int j=clients;j<firstVisitor;j++) {
                     const auto &guard=g.a[j];
                     if (guard.faction!=1 || guard.hp<=0 || dist(ear.pos,guard.pos)>=60) continue;
                     if (g.exposure(0,j)>.1f) seen=true;
                 }
-                if (!t) CHECK(!seen);
+                g.a[0].yaw=heading;
+                if (g.time<militiaStart) CHECK(!seen);
             }
             for (auto &e:g.events) {
                 if (e.kind!=Sound::Pulse || e.who<clients) continue;
@@ -115,5 +158,5 @@ void reports() {
 
 int main() try {
     reports();
-    for (int k=0;k<districtCount;k++) checkApproaches(k);
+    for (int k=0;k<districtCount;k++) {opening(k);checkApproaches(k);}
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

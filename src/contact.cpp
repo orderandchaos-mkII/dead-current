@@ -44,16 +44,26 @@ struct Choices {
         return room;
     }
     bool screened(Vec p,float height) const {
-        Ray view{p,b.goal,elevation(p,g.bits)+height,eye};
         const float reach=dist(p,b.goal);
         if (reach<1.f) return false;
-        bool safe=false;
-        spatial(g.bits).visitSolids(p,p+normal(b.goal-p)*std::min(4.2f,reach),[&](const Block &r) {
-            if (safe || r.y || r.sheet || r.h<1 || std::max(r.w,r.d)<.48f) return;
-            float near,far;
-            safe=view.intersectWorld(r,g.bits,near,far) && near*reach<4.2f;
-        });
-        return safe;
+        const float y=elevation(p,g.bits)+height;
+        auto covered=[&](Vec from) {
+            const Ray view{from,b.goal,y,eye};
+            bool safe=false;
+            spatial(g.bits).visitSolids(from,from+normal(b.goal-from)*std::min(4.2f,reach),[&](const Block &r) {
+                if (safe || r.y || r.sheet || r.h<1) return;
+                float near,far;
+                safe=view.intersectWorld(r,g.bits,near,far) && near*reach<4.2f;
+            });
+            return safe;
+        };
+        if(!covered(p))return false;
+        // A masonry pier may be split into two jambs or thin collision
+        // slices. Check the silhouette against their union. This also
+        // rules out a single post that only covers the centre ray.
+        Vec across=normal(b.goal-p);
+        Vec shoulder=Vec{-across.z,across.x}*.225f;
+        return covered(p+shoulder) && covered(p-shoulder);
     }
     bool view(Vec p) const {
         return !Ray{p,b.goal,elevation(p,g.bits)+1.6f,eye}.loss(g.bits);

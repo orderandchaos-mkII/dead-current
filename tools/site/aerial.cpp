@@ -17,7 +17,7 @@ namespace fs=std::filesystem;
 namespace {
 using namespace std;
 using Byte=unsigned char;
-constexpr int scale=8, W=760*scale,H=418*scale;
+constexpr int scale=12, W=288*scale,H=416*scale;
 struct Colour {
     float r,g,b;
     Colour operator*(float v)const{return {r*v,g*v,b*v};}
@@ -37,71 +37,43 @@ struct Vertex {
 static_assert(sizeof(Vertex)==16);
 struct P {
     float x,y,h;
-    P(Vertex a,float ox,float oz):x((380-(oz+a.z/512.f))*scale),y((209+(ox+a.x/512.f))*scale),h(a.y/512.f){}
+    P(Vertex a,float ox,float oz):x((144+ox+a.x/512.f)*scale),y((208+oz+a.z/512.f)*scale),h(a.y/512.f){}
 };
-// The compiler emits vertex intervals as it builds the blocks. Confirm
-// each roof against the packed triangles before publishing any plates.
-// This makes a shifted, missing or re-angled building a build error.
+// The Studio batcher spatially sorts the mesh. Recover roofs from the
+// packed horizontal tar faces independently of the grouping and colours.
 enum class Family : uint8_t { other, road, fence, crossing, crown, verge, poles, boundary, line, van, field };
 enum class Access : uint8_t { none, interior, foyer, sealed };
-Family family(string s) {
-    if (s=="roads") return Family::road;
-    if (s=="canopies") return Family::crown;
-    if (s=="grass_and_fronds") return Family::verge;
-    if (s=="crossings" || s=="quays" || s=="landings") return Family::crossing;
-    if (s=="overhead_lines" || s=="feeder_brackets") return Family::line;
-    if (s=="line_poles") return Family::poles;
-    if (s=="outer_works" || s=="boundary_returns") return Family::boundary;
-    if (s=="fence_runs") return Family::fence;
-    if (s=="boot_interiors_and_lids") return Family::van;
-    if (s=="relief") return Family::field;
-    return Family::other;
-}
 struct Roof {
     string id;
-    int first,end;
     Access access;
     float x,z,w,d,c,s;
-    int corners=0;
-    float high=0,error=0;
-    // An upper deck or an annex can overlap a roof. Test the roof
-    // slab itself, independent of any geometry above it.
-    bool roof(Vertex a,Vertex b,Vertex e,float ox,float oz) {
-        if(a.ny<125 || a.y<3*512 || a.y!=b.y || a.y!=e.y)return false;
-        const float pad=access==Access::interior?.25f:.29f;
-        const float u=w*.5f+pad, v=d*.5f+pad;
-        int bits=0;
-        float delta=0;
-        for(auto q:{a,b,e}){
-            const float dx=(500-(oz+q.z/512.f))-x,dz=(275+(ox+q.x/512.f))-z;
-            const float X=dx*c+dz*s,Z=-dx*s+dz*c;
-            float er=hypotf(abs(X)-u,abs(Z)-v);
-            if(er>.0112f)return false;
-            delta=max(delta,er);
-            bits|=1<<((X>=0)+2*(Z>=0));
+    int corners=0,group=0;
+    float error=0;
+    bool matches(float wx,float wz) const {
+        const float dx=wx-x,dz=wz-z;
+        return abs(c*dx+s*dz)<=w/2+.01f && abs(-s*dx+c*dz)<=d/2+.01f;
+    }
+    void vertex(float wx,float wz){
+        const float dx=wx-x,dz=wz-z;
+        const float u=c*dx+s*dz, v=-s*dx+c*dz;
+        // Slabs overhang the outside grid by ten centimetres on each side.
+        const float e=hypot(abs(u)-.1f-w/2,abs(v)-.1f-d/2);
+        if(e<.012f){
+            corners|=1<<((u>0?1:0)+(v>0?2:0));
+            error=max(error,e);
         }
-        if(bits!=7 && bits!=11 && bits!=13 && bits!=14)return false;
-        if(corners && a.y!=high)return false;
-        high=a.y;
-        error=max(error,delta);
-        corners|=bits;
-        return true;
     }
 };
 vector<Roof> roofs;
-vector<Family> groups;
 void readIndex(){
-    int batches,plots;
-    if(!(cin>>batches>>plots) || batches<=0 || plots<=0 || plots>4096)throw runtime_error("Missing mesh index");
-    for(int i=0;i<batches;i++){string name;cin>>name;groups.push_back(family(name));}
+    int plots;
+    if(!(cin>>plots) || plots<=0 || plots>4096)throw runtime_error("Missing mesh index");
     for(int i=0;i<plots;i++){
-        Roof r{};
-        float bearing;string access;
-        if(!(cin>>r.id>>r.first>>r.end>>r.x>>r.z>>r.w>>r.d>>bearing>>access)
-            || r.first<3 || r.end<=r.first || r.first%3 || r.end%3 || (!roofs.empty() && r.first<roofs.back().end))
-            throw runtime_error("Bad plot "+r.id);
+        Roof r; string access; float theta;
+        if(!(cin>>r.group>>r.id>>r.x>>r.z>>r.w>>r.d>>theta>>access) || r.w<2 || r.d<2)
+            throw runtime_error("Invalid survey");
+        r.c=cos(theta);r.s=sin(theta);
         r.access=access=="interior"?Access::interior:access=="foyer"?Access::foyer:Access::sealed;
-        r.c=cos(bearing*.017453292519943295);r.s=sin(bearing*.017453292519943295);
         roofs.push_back(r);
     }
 }
@@ -118,8 +90,8 @@ void audit(){
         error=max(error,r.error);
         for(int i=-8;i<=8;i++)for(int j=-8;j<=8;j++){
             float u=r.w*i/16.f,v=r.d*j/16.f;
-            int x=int((r.x+r.c*u-r.s*v-120)*scale),y=int((r.z+r.s*u+r.c*v-66)*scale);
-            if(x<0 || x>=W || y<0 || y>=H || roofPixels[y*W+x]!=n)
+            int x=int((r.x+r.c*u-r.s*v+144)*scale),y=int((r.z+r.s*u+r.c*v+208)*scale);
+            if(x<0 || x>=W || y<0 || y>=H || !roofPixels[y*W+x] || roofs[roofPixels[y*W+x]-1].group!=r.group)
                 throw runtime_error("Missing roof surface inside "+r.id);
             samples++;
         }
@@ -129,7 +101,7 @@ void audit(){
 vector<Pixel> world(W*H);
 vector<RGB> photo(W*H),plan(W*H);
 vector<array<Byte,4>> mask(2048*2048);
-void triangle(Vertex v,Vertex b,Vertex c,Family family,size_t plot,float ox,float oz){
+void triangle(Vertex v,Vertex b,Vertex c,float ox,float oz){
     P a(v,ox,oz),p(b,ox,oz),q(c,ox,oz);
     const float ux=p.x-a.x,uy=p.y-a.y,vx=q.x-a.x,vy=q.y-a.y,det=ux*vy-vx*uy;
     if(fabs(det)<.001f)return;
@@ -137,8 +109,16 @@ void triangle(Vertex v,Vertex b,Vertex c,Family family,size_t plot,float ox,floa
     const int t=max(0,int(floor(min({a.y,p.y,q.y})))),d=min(H-1,int(max({a.y,p.y,q.y})));
     const float light=clamp(.72f+(.34f*v.ny+.29f*v.nz-.23f*v.nx)/127,.52f,1.22f);
     RGB rgb=pack(unpack(v.colour)*light);
-    const uint16_t mark=plot && roofs[plot-1].roof(v,b,c,ox,oz)?plot:0;
-    auto access=plot?roofs[plot-1].access:Access::none;
+    uint16_t mark=0;
+    if(v.material==13 && v.ny>125 && v.y==b.y && v.y==c.y) {
+        const float midX=ox+(v.x+b.x+c.x)/1536.f, midZ=oz+(v.z+b.z+c.z)/1536.f;
+        for(auto &roof:roofs)if(roof.matches(midX,midZ)){
+            for(auto u:{v,b,c})roof.vertex(ox+u.x/512.f,oz+u.z/512.f);
+            mark=uint16_t(&roof-roofs.data()+1);
+            break;
+        }
+    }
+    auto family=v.material==4?Family::crown:v.material==3?Family::road:Family::other;
     for(int y=t;y<=d;y++)for(int x=l;x<=r;x++){
         float dx=x+.5f-a.x,dy=y+.5f-a.y;
         float u=(dx*vy-dy*vx)/det,w=(ux*dy-uy*dx)/det;
@@ -146,7 +126,7 @@ void triangle(Vertex v,Vertex b,Vertex c,Family family,size_t plot,float ox,floa
         auto &s=world[x+y*W];
         float z=a.h+u*(p.h-a.h)+w*(q.h-a.h);
         if(mark)roofPixels[x+y*W]=mark;
-        if(z>=s.h)s={z,rgb,v.material,family,access};
+        if(z>=s.h)s={z,rgb,v.material,family,Access::none};
     }
 }
 void readMesh(const string &path){
@@ -157,10 +137,9 @@ void readMesh(const string &path){
     if(!(header[0]>0&&header[0]<=4096&&header[1]>3&&header[1]<16777216))throw runtime_error("Invalid header");
     vector<float> batches(int(header[0])*6);
     load(batches.data(),batches.size()*4);
-    if(groups.size()!=size_t(header[0]))throw runtime_error("Stale mesh index");
-    size_t range=0,plot=0;
+    size_t range=0;
     int head=3;
-    for(size_t j=0;j<groups.size();j++){
+    for(size_t j=0;j<batches.size()/6;j++){
         const float *b=batches.data()+j*6;
         if(b[0]!=head || !(b[1]>0) || int(b[1])%3)throw runtime_error("Incomplete draw list");
         head+=int(b[1]);
@@ -172,13 +151,9 @@ void readMesh(const string &path){
         if(n%3)throw runtime_error("Incomplete faces");
         load(block.data(),n*sizeof(Vertex));
         for(int j=i?0:3;j<n;j+=3){
-            while(range+1<groups.size() && batches[6*(range+1)]<=i+j)range++;
-            while(plot<roofs.size() && roofs[plot].end<=i+j)plot++;
-            // Use the actual near-detail meshes. Never superimpose
-            // a second low-detail tree or the clip-space sky triangle.
+            while(range+1<batches.size()/6 && batches[6*(range+1)]<=i+j)range++;
             if(batches[6*range+5]==2)continue;
-            const auto lot=(plot<roofs.size() && roofs[plot].first<=i+j)?plot+1:0;
-            triangle(block[j],block[j+1],block[j+2],groups[range],lot,batches[6*range+2],batches[6*range+3]);
+            triangle(block[j],block[j+1],block[j+2],batches[6*range+2],batches[6*range+3]);
         }
         i+=n;
     }
@@ -195,8 +170,8 @@ float height(int x,int y){return world[clamp(y,0,H-1)*W+clamp(x,0,W-1)].h;}
 // sample centre. The ground lookup uses the gameplay UV transform
 // and bilinear filtering of the actual 2048² RGBA survey texture.
 array<float,4> pavement(int x,int y){
-    float tx=(.5f*(x*2+1)/scale-209)*2+1023.5f;
-    float ty=(380-.5f*(y*2+1)/scale)*2+1023.5f;
+    float tx=(.5f*(x*2+1)/scale-144)*2+1023.5f;
+    float ty=(.5f*(y*2+1)/scale-208)*2+1023.5f;
     int u=int(tx),v=int(ty);
     float dx=tx-u,dy=ty-v;
     int i=v*2048+u;
@@ -276,12 +251,12 @@ void print(){
             int pos=y*W+x;
             const auto &p=world[pos];
             if(p.h<-30)throw runtime_error("Empty pixels");
-            float shadow=max(prev[x]-.174f,prev[x+1]-.232f);
+            float shadow=max(prev[x]-1.39f/scale,prev[x+1]-1.85f/scale);
             skyline[x+1]=max(p.h,shadow);
             const float sun=1.f-.49f*clamp((shadow-p.h)*1.8f,0.f,1.f);
             const float grain=noise(x,y)-.5f,fine=noise(x/3,y/3)-.5f;
             Colour col=unpack(p.c);
-            const auto m=pavement(y,x);
+            const auto m=pavement(x,y);
             float ao=.71f+.29f*m[0];
             if(p.m==2){
                 const float slope=height(x-4,y-4)-height(x+4,y+4);
@@ -341,6 +316,7 @@ int main(int argc,char **argv){
     readIndex();
     readMesh(argv[1]);
     audit();
+    for(int j=0;j<W*H;++j)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
     print();
     for(bool paper:{false,true}){
         const std::string name=std::string(argv[3])+(paper?"-plan":"-air");

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 os.chdir(ROOT)
 HOST = Path("tools/wasm")
 BUILD = Path("build/web")
+RAIDS = Path("build/raids")
 DEST = Path("docs/play")
 BUILD.mkdir(parents=True, exist_ok=True)
 DEST.mkdir(parents=True, exist_ok=True)
@@ -76,7 +77,7 @@ def source_files():
         for name in SOURCES.split(marker,1)[1].split(")",1)[0].split():
             if Path(name).stem not in EXCLUDE:
                 yield Path(name)
-    yield Path("build/districts/layout.cpp")
+    yield RAIDS/"districts/layout.cpp"
     yield HOST / "runtime.cpp"
     yield HOST / "bridge.cpp"
 
@@ -111,20 +112,20 @@ def link(jobs):
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
 def package():
-    run("cmake","--build","build","--target","sound-bank")
+    run("cmake","--build",RAIDS,"--target","sound-bank")
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
     run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
-    names=["type.bin.gz","soundbank.dcb","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
-           *[n+".bin.gz" for n in ("kestrel","silt","brush","finds","horrors","items","motions","prints","walls","traders")]]
+    names=["type.bin.gz","soundbank.dcb","ambience.dca","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+           *[n+".bin.gz" for n in ("switchyard","breakwater","meridian","brush","finds","horrors","items","motions","prints","walls","traders")]]
     for name in names[1:]:
-        if name in ("kestrel.bin.gz","silt.bin.gz"):
-            base = "build/districts"
+        if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz"):
+            base = RAIDS/"districts"
         else:
-            base = "build/assets" if name=="soundbank.dcb" else "assets"
+            base = RAIDS/"assets" if name=="soundbank.dcb" else "assets"
         shutil.copyfile(Path(base)/name,data/name)
     files=[DEST/"dead-current.wasm",*[data/name for name in names]]
     manifest=[dict(path=str(p.relative_to(DEST)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
@@ -142,7 +143,8 @@ if __name__=="__main__":
     parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
     parser.add_argument("--code-only",action="store_true")
     args=parser.parse_args()
-    run("cmake","--build","build","--target","district-layout")
+    run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release")
+    run("cmake","--build",RAIDS,"--target","district-layout")
     FLAGS,LLD=configure()
     link(args.jobs)
     if not args.code_only:

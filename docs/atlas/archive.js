@@ -1,10 +1,11 @@
-// The three tabs work over HTTPS or from the unzipped archive. Only load
-// the selected plate, model library or cast chapter when it is requested.
+// Load only the selected tab, over HTTPS or from the unzipped archive.
 'use strict'
 ;(()=>{
   const $=(selector,root=document)=>root.querySelector(selector)
   const $$=(selector,root=document)=>[...root.querySelectorAll(selector)]
   const codes={
+    mesh:'M3 4h18v16H3zM12 4v16M3 12h18M3 4l9 8-9 8',
+    download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
     split:'M3 4h18v16H3zM12 2v20M8 8l-3 3m3 2-3 3m3 1-2 2',
     map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16',
     cube:'M12 2L3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7 5l9 5',
@@ -64,10 +65,12 @@
     }
     return cache.get(path)
   }
+  const districts={Y:'Switchyard',B:'Breakwater',M:'Meridian Ward'}
   const config={
     map:['Maps',['blocks.js','map.js']],
-    props:['Prop viewer',['shelf.js','placements.js','library.js','model.js','props.js']],
-    turntables:['Turntables',['shelf.js','placements.js','../profiles.js','cast.js','turntables.js']]
+    props:['Prop viewer',['shelf.js','placements.js','library.js','new-props.js','model.js','props.js']],
+    turntables:['Turntables',['shelf.js','placements.js','../profiles.js','cast.js','turntables.js']],
+    topology:['Topology',['topology/index.js','topology-render.js','topology.js']]
   }
   const url=(tab,values={})=>{
     const param=new URLSearchParams()
@@ -101,7 +104,8 @@
     const params=new URLSearchParams(query)
     const sources=config[tab][1].slice()
     if(tab==='map'){
-      const data=params.get('district')==='S'?'data-S.js':'data-K.js'
+      const k=params.get('district')
+      const data='data-'+(Object.hasOwn(districts,k)?k:'Y')+'.js'
       sources.push(window.FieldHistory?.data(data)||data)
     }
     stage.innerHTML='<div class="loading">Opening '+config[tab][0].toLowerCase()+'…</div>'
@@ -116,7 +120,7 @@
       $('#again').onclick=open
     }
   }
-  window.Field={$, $$, icon, square, codes, pad, clamp, stage, script, store, go,
+  window.Field={districts,$, $$, icon, square, codes, pad, clamp, stage, script, store, go,
     show(src,title){const img=$('#lightbox img');img.alt=title;img.src=src;$('#lightbox').showModal()},
     still:window.FieldHistory?.still||(tag=>'views/'+tag+'.webp'),
     mobile:()=>matchMedia('(max-width:760px)').matches}

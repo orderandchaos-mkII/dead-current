@@ -4,7 +4,9 @@
 
 Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
-![The Kestrel floodplain at dusk](captures/raid.png)
+![Meridian Ward at dusk](docs/atlas/views/M-reverse.webp)
+
+[World Studio and raid audit](WORLD-BUILD.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -14,26 +16,28 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 [Campaign source](docs/index.html) · [3D armoury](https://orderandchaos-mkii.github.io/dead-current/armoury/) · [Local field atlas](docs/atlas/index.html) · [Preview source](docs/play/index.html) · [World and characters](LORE.md) · [Publishing and tests](SITE.md)
 
-Both 760 × 418 m districts share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
+Switchyard, Breakwater and Meridian Ward share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
+
+Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 750 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
 
 The canal road now runs between ice stores and shuttered shops. A service cut can get you behind the patrol, but the next yard may have its own guard. Look inside for weapon racks, loose rounds and field cases. Larger crates draw you deeper into contested ground.
 
-The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and both districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
+The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and all three districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Five contract recordings unlock in the order you complete the jobs. Hand in all five to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
+From the safehouse, open **Relay Log** for the recovered tapes. Six contract recordings unlock in the order you complete the jobs. Hand in all six to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
 
 ## First raid
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
 2. Choose **Meet Mara** and accept *Dead air*. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.png) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** to change the kit.
-3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Kestrel at dusk for Mara’s first job. Press **Enter** again to deploy.
-4. Search Relay 09 for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
+3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Meridian Ward at dusk for Mara’s first job. Press **Enter** again to deploy.
+4. Search Meridian Exchange for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
 An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** Solo uses SDL’s Kestrel/DeadCurrent preference folder. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC15` for raider selection, search experience, fitted frames and the charge type in each copy. Earlier development saves reset on launch. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+**Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
 
 ## Controls
 
@@ -77,15 +81,13 @@ Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a h
 
 ## Districts and contracts
 
-| Trader | Kestrel | Silt Marsh |
+| District | Contracts | Exit landmarks |
 |---|---|---|
-| Mara · supplies | Dead air · 140 CR | Salt hymn · 340 CR |
-| Vale · gear | Milk teeth · 240 CR | — |
-| Ion · modules and energy | Night shift · 320 CR | Undercurrent · 225 CR |
+| [Switchyard](docs/atlas/index.html#map?district=Y) | Ion · Night shift at Switch House · 320 CR<br>Mara · Salt hymn at Parcel Depot · 340 CR | Orbit Coach Stop, Telex Yard, Transit Ramp, Duty Wharf |
+| [Breakwater](docs/atlas/index.html#map?district=B) | Vale · Milk teeth at Cold Store 7 · 240 CR<br>Ion · Undercurrent at Sounding Pier · 225 CR | Night Van, Pilot Dispatch, Fish Steps, Salt Lorry |
+| [Meridian Ward](docs/atlas/index.html#map?district=M) | Mara · Dead air at Meridian Exchange · 140 CR<br>Vale · Early edition at Night Press · 265 CR | Dust Lane, Luna Car Lift, Chapel Stairs, Radio Cabs |
 
-Each district has six spawns and four exit sites. Watch for intermittent lights and listen for machinery. The easy crossing may already have company. Four rival scavengers search, carry loot and leave. Twenty-six militia start across eighteen posts, including six street patrols. The busiest post draws three to five guards. Eight more are due on the second shift. Shots carry across the district, so a distant exchange can give away a rival's route. Six Hollows roam beyond the posts. Patrols avoid the creatures until a chase brings them together. Guards can fall back, peek out, spread around a position or commit to a rush. A post that has fallen silent can receive a relief patrol on foot. Listen for voices on the approaches.
-
-[Landmarks at all eight exits](captures/Thresholds.png) · [Recovered sketches](captures/Papers.png) · [Clock study](captures/Raid-Clock.png) · [All twelve opening views](captures/First-Steps.png) · [Floodwall growths](captures/Floodwall.png) · [Sliding doors](captures/gates.png) · [Door audio](captures/audio/gates.wav) · [Impact study](captures/Impacts.png) · [Raid measurements](RAID-DESIGN.md#pressure-tests)
+Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for switches, intermittent lights and machinery. Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
 
 Six Hollows roam each raid. Two more Horrors hold separate territories. A phone can bring a third. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings. Learn what changes just before a strike. Most attacks commit to a line or a patch of ground. Smoke, a shut door or a sidestep can buy time.
 
@@ -96,7 +98,7 @@ The Choir and Undertide can throw a raider into a wall. The body takes the impac
 Use matching builds on a trusted private network. The default is UDP 29786. The server chooses the district and light. Each player launches a client using the server’s address.
 
 ```sh
-./build/dead-current --server --map silt --night
+./build/dead-current --server --map breakwater --night
 ./build/dead-current --connect 127.0.0.1
 ```
 
@@ -115,10 +117,10 @@ sudo apt install build-essential cmake nodejs pkg-config libsdl3-dev libgl-dev l
 ./play --eco
 ```
 
-For a manual release build, keep the copied assets beside the executable. The build uses Node.js to compile both districts and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
+For a manual release build, keep the copied assets beside the executable. The build uses Node.js and Rust with Cargo to compile the three Studio plans and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ./build/link-tests --matrix
@@ -129,7 +131,7 @@ Use `--high` for the larger scene buffer or `--no-flash` to disable lightning fl
 
 ## Stash artwork
 
-The [Blender project](art/models/Dead%20Current%20-%20Stash.blend) and the scripted Blender additions supply 71 item illustrations and 21 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 107 item illustrations and 196 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"
@@ -143,7 +145,7 @@ cmake --build build --target dead-current
 - [Feature audit and remaining work](STATUS.md)
 - [Horror attacks, enemy AI reading guide and encounter tests](HORROR-COMBAT.md)
 - [Engineering notes, measurements and limits](RESEARCH.md)
-- [Blender projects, mesh checks and prop workflow](MODELS.md)
+- [Eight Blender libraries, mesh checks and prop workflow](MODELS.md) · [Before and after retopology](captures/Retopology.png)
 - [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.wav)
 - [Environmental puzzles, wayfinding and scares](SECRETS-RESEARCH.md)
 - [Sound bank, stereo comparisons and source layers](art/audio/README.md)

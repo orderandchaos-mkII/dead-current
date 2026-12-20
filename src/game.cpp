@@ -55,11 +55,11 @@ void Game::reset() {
     // The exchange can release the north works shutter, the bonded store
     // and the pump house. Each building retains its other entrance.
     constexpr int shut=(1<<1)|(1<<2)|(1<<6);
-    const int closed=shut | (bits.district ? 0 : (1<<4)|(1<<12));
+    const int closed=shut | (mapSize::full ? (1<<4)|(1<<(12+int(bits.district==1))) : bits.district==1 ? 0 : (1<<4)|(1<<12));
     bits = {uint16_t(0x3fff & ~closed),bits.district};
     // Isolate loot draws from AI placement and combat. Adding a searchable
     // surface must not move a patrol or alter the next raid's seed.
-    std::mt19937 simulation(raidSeed ^ (bits.district ? 0xe6343dc9u : 0x4187cc21u));
+    std::mt19937 simulation(raidSeed ^ (bits.district==2 ? 0x9b52a741u : bits.district ? 0xe6343dc9u : 0x4187cc21u));
     // The raid gets one draw. Discovery order, rather than a fixed location,
     // selects the item. This stream cannot reroll supplies or patrols.
     invocation.remaining=Invocation::roll(raidSeed,bits.district);
@@ -79,7 +79,7 @@ void Game::reset() {
         loot.push_back(std::move(c));
     }
     for (auto j : jobs)
-        if (j.district == bits.district)
+        if (j.district == bits.district && size_t(j.site)<loot.size())
             loot[j.site].bag[j.item]++;
     // Supply quantities use an independent stream. Changing the size of
     // a find cannot shift mission items, patrol placement or encounter rolls.
@@ -107,7 +107,7 @@ void Game::reset() {
     vector<int> papers;
     for(int n=0;n<int(sites.size());++n) {
         const auto &s=sites[n];
-        if(s.loose() || s.hidden() || s.weapon() || n==0 || n==3 || n==28 || n==30 || n==31)continue;
+        if(s.loose() || s.hidden() || s.weapon() || (mapSize::full && n==1) || n==0 || n==3 || n==28 || n==30 || n==31)continue;
         switch(s.pool) {
         case Pool::Files: case Pool::Service: case Pool::Locker: case Pool::Duffel:
         case Pool::Tackle: case Pool::Suitcase: case Pool::Cash: case Pool::Utility:
@@ -118,7 +118,7 @@ void Game::reset() {
     }
     for(int i=0;i<4 && !papers.empty();++i) {
         const size_t pick=press()%papers.size();
-        loot[papers[pick]].bag.add((bits.district?ChapelSlip:RelaySlip)+i);
+        loot[papers[pick]].bag.add((bits.district==1?ChapelSlip:RelaySlip)+i);
         papers[pick]=papers.back();
         papers.pop_back();
     }
@@ -134,7 +134,11 @@ void Game::reset() {
         // Full districts add six more Hollow slots right after slot 15.
         const bool beast=(slot<16 && (0x0c9a & (1u<<slot))) ||
                          (mapSize::full && slot>=16 && slot<16+(hollowCount-6));
+#ifdef DC_FULL_DISTRICTS
+        auto pos=slot<16 ? trial::layout(bits.district).homes[slot] : Vec{};
+#else
         auto pos=slot<16 ? (bits.district?silt::homes[slot]:homes[slot]) : Vec{};
+#endif
         a[i] = {};
         a[i].pos = pos;
         int type = beast ? (variant++ % 4) : 0;
@@ -193,6 +197,17 @@ void Game::reset() {
     relief={};
     placePatrols();
     placeVisitors();
+    // Keep the seed, patrol routes and territorial spacing independent of
+    // timing. A reservation has no body, vision, voice or collision.
+    if constexpr (mapSize::full) {
+        for (int id=clients;id<firstVisitor;++id) {
+            if (a[id].faction!=1 || bots[id].dutyAt) continue;
+            relief.opening.set(id);
+            bots[id].dutyAt=militiaStart;
+            a[id].hp=0;
+        }
+        relief.musterAt=militiaStart;
+    }
     relief.checkAt=(132+int(raidSeed%31))*60;
     if constexpr (mapSize::full) {
         relief.waveAt=(150+int((raidSeed>>3)%45))*60;
@@ -273,9 +288,11 @@ void Game::settle(int id, bool success,bool consumed) {
             int mask = 1 << j;
             if (jobs[j].district != bits.district || !(b.found & u.accepted & mask)) continue;
             auto it = std::find(b.gear.cells.begin(), b.gear.cells.end(), jobs[j].item);
-            if (it != b.gear.cells.end())
-                b.gear.set(int(it - b.gear.cells.begin()), None);
-            else if (!carried[id].consume(jobs[j].item)) continue;
+            if (it != b.gear.cells.end()) {
+                const int cell=int(it-b.gear.cells.begin());
+                if (b.gear.extra[cell]) --b.gear.extra[cell];
+                else b.gear.set(cell,None);
+            } else if (!carried[id].consume(jobs[j].item)) continue;
             u.accepted &= ~mask;
             u.secured |= mask;
             b.completed |= mask;
@@ -456,9 +473,22 @@ bool Game::command(int id, Command c) {
                 for (int n = 0; n < clients; n++)
                     if (a[n].hp > 0)
                         score = std::min(score, p[n].spawn == i ? -1.f : dist(spawns[i], a[n].pos));
-                // A late player can share an approach with a relief patrol
-                // or a rival. Prefer a screened opening and never overlap.
-                if (time>0 && score>=0) {
+                if (time>0 && mapSize::full && score>=0) {
+                    // Keep a late entry out of every player's view, with
+                    // room to leave cover before the nearest patrol fires.
+                    const Vec at=spawns[i];
+                    if (!unseenEntry(at)) continue;
+                    const float eye=elevation(at,bits)+1.55f;
+                    for (int n=clients;n<actors;++n) {
+                        const auto &guard=a[n];
+                        if (guard.hp<=0)continue;
+                        const float gap=dist(at,guard.pos);
+                        if (Ray{guard.view(),at,guard.eye(bits),eye}.loss(bits)==0) {
+                            score=-1;break;
+                        }
+                        score=std::min(score,gap);
+                    }
+                } else if (time>0 && score>=0) {
                     if (score<1.5f) continue;
                     for (int n=clients;n<actors;++n) {
                         if (a[n].hp<=0) continue;
@@ -474,7 +504,7 @@ bool Game::command(int id, Command c) {
                 }
             }
             if (spawn < 0)
-                return false;
+                return fail(Problem::Busy);
             // A reused client slot must never inherit an earlier captive.
             if(haunt.holds(id))haunt.captive=-1;
             actor = {};
@@ -1000,9 +1030,9 @@ void Game::slideDoors() {
         for (int n=clients;n<actors;++n) {
             auto &b=bots[n];
             if (a[n].hp<=0 || b.target<0 || dist(a[n].pos,door)>=12) continue;
-            Ray path{a[n].pos,a[b.target].pos,1.1f,1.1f};
+            Ray path{a[n].view(),a[b.target].view(),a[n].eye(bits),a[b.target].eye(bits)};
             float lo,hi;
-            if (path.intersect(door.shape(),lo,hi) && !sight(n,b.target)) {
+            if (path.intersectWorld(door.shape(),bits,lo,hi) && !sight(n,b.target)) {
                 b.target=-1;
                 b.standDown();
                 b.recognition=0;

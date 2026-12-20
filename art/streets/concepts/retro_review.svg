@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620">
+  <rect width="900" height="620" fill="#0d131c"/>
+  <g stroke="#1e2d3f" stroke-width="1">
+    <line x1="0" y1="0" x2="0" y2="620"/><line x1="50" y1="0" x2="50" y2="620"/><line x1="100" y1="0" x2="100" y2="620"/><line x1="150" y1="0" x2="150" y2="620"/><line x1="200" y1="0" x2="200" y2="620"/><line x1="250" y1="0" x2="250" y2="620"/><line x1="300" y1="0" x2="300" y2="620"/><line x1="350" y1="0" x2="350" y2="620"/><line x1="400" y1="0" x2="400" y2="620"/><line x1="450" y1="0" x2="450" y2="620"/><line x1="500" y1="0" x2="500" y2="620"/><line x1="550" y1="0" x2="550" y2="620"/><line x1="600" y1="0" x2="600" y2="620"/><line x1="650" y1="0" x2="650" y2="620"/><line x1="700" y1="0" x2="700" y2="620"/><line x1="750" y1="0" x2="750" y2="620"/><line x1="800" y1="0" x2="800" y2="620"/><line x1="850" y1="0" x2="850" y2="620"/>
+    <line x1="0" y1="0" x2="900" y2="0"/><line x1="0" y1="50" x2="900" y2="50"/><line x1="0" y1="100" x2="900" y2="100"/><line x1="0" y1="150" x2="900" y2="150"/><line x1="0" y1="200" x2="900" y2="200"/><line x1="0" y1="250" x2="900" y2="250"/><line x1="0" y1="300" x2="900" y2="300"/><line x1="0" y1="350" x2="900" y2="350"/><line x1="0" y1="400" x2="900" y2="400"/><line x1="0" y1="450" x2="900" y2="450"/><line x1="0" y1="500" x2="900" y2="500"/><line x1="0" y1="550" x2="900" y2="550"/><line x1="0" y1="600" x2="900" y2="600"/>
+  </g>
+  <rect x="24" y="24" width="852" height="572" fill="none" stroke="#7fffc3" stroke-width="2" stroke-opacity="0.5"/>
+  <rect x="36" y="36" width="828" height="70" fill="#131e2b" stroke="#ff417c" stroke-width="1.5"/>
+  <text x="58" y="72" fill="#7fffc3" font-family="ui-monospace,monospace" font-size="24" font-weight="700">DEAD CURRENT // NEW RETRO-NOIR PROP REVIEW PACK</text>
+  <text x="58" y="96" fill="#ddbb97" font-family="ui-monospace,monospace" font-size="13">SEPARATED REVIEW CATALOGUE (art/streets/new-props.js) · 12 PROCEDURAL 80s CYBERPUNK-NOIR MESHES</text>
+  <g font-family="ui-monospace,monospace" font-size="14" fill="#f3daba">
+    <rect x="44" y="124" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="144" r="5" fill="#7fffc3"/>
+        <text x="76" y="148" fill="#f3daba" font-weight="700">01 · CRT Video-Payphone Booth</text>
+        <text x="76" y="168" fill="#738294" font-size="11">retro-payphone-kiosk</text>
+    <rect x="459" y="124" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="144" r="5" fill="#ff417c"/>
+        <text x="491" y="148" fill="#f3daba" font-weight="700">02 · Neon 1984 Jukebox</text>
+        <text x="491" y="168" fill="#738294" font-size="11">synth-jukebox</text>
+    <rect x="44" y="196" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="216" r="5" fill="#7fffc3"/>
+        <text x="76" y="220" fill="#f3daba" font-weight="700">03 · Cyber-Soda Dispenser</text>
+        <text x="76" y="240" fill="#738294" font-size="11">crt-vending-bank</text>
+    <rect x="459" y="196" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="216" r="5" fill="#ff417c"/>
+        <text x="491" y="220" fill="#f3daba" font-weight="700">04 · Forecourt Neon Totem</text>
+        <text x="491" y="240" fill="#738294" font-size="11">neon-totem-sign</text>
+    <rect x="44" y="268" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="288" r="5" fill="#7fffc3"/>
+        <text x="76" y="292" fill="#f3daba" font-weight="700">05 · Dead-Drop Data Terminal</text>
+        <text x="76" y="312" fill="#738294" font-size="11">cyber-terminal-kiosk</text>
+    <rect x="459" y="268" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="288" r="5" fill="#ff417c"/>
+        <text x="491" y="292" fill="#f3daba" font-weight="700">06 · Microwave Relay Dish</text>
+        <text x="491" y="312" fill="#738294" font-size="11">rooftop-dish-array</text>
+    <rect x="44" y="340" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="360" r="5" fill="#7fffc3"/>
+        <text x="76" y="364" fill="#f3daba" font-weight="700">07 · Twin-Stick Vector Arcade</text>
+        <text x="76" y="384" fill="#738294" font-size="11">retro-arcade-twin</text>
+    <rect x="459" y="340" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="360" r="5" fill="#ff417c"/>
+        <text x="491" y="364" fill="#f3daba" font-weight="700">08 · Night VHS Return Bin</text>
+        <text x="491" y="384" fill="#738294" font-size="11">vhs-drop-box</text>
+    <rect x="44" y="412" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="432" r="5" fill="#7fffc3"/>
+        <text x="76" y="436" fill="#f3daba" font-weight="700">09 · Arrowhead Diner Pylon</text>
+        <text x="76" y="456" fill="#738294" font-size="11">diner-neon-signpost</text>
+    <rect x="459" y="412" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="432" r="5" fill="#ff417c"/>
+        <text x="491" y="436" fill="#f3daba" font-weight="700">10 · Backyard Potting Bench</text>
+        <text x="491" y="456" fill="#738294" font-size="11">garden-potting-bench</text>
+    <rect x="44" y="484" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="62" cy="504" r="5" fill="#7fffc3"/>
+        <text x="76" y="508" fill="#f3daba" font-weight="700">11 · Suburban Oil-Drum Grill</text>
+        <text x="76" y="528" fill="#738294" font-size="11">backyard-barbecue</text>
+    <rect x="459" y="484" width="390" height="58" rx="4" fill="#15202e" stroke="#335977"/>
+        <circle cx="477" cy="504" r="5" fill="#ff417c"/>
+        <text x="491" y="508" fill="#f3daba" font-weight="700">12 · Noir Street Press Rack</text>
+        <text x="491" y="528" fill="#738294" font-size="11">curb-newspaper-boxes</text>
+  </g>
+</svg>

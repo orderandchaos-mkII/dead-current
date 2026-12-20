@@ -5,16 +5,16 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#person h3')).toHaveText('Ion');
   await shot(page,'desktop');
   await page.locator('[data-cover="1"]').click();
-  await expect(page.locator('#location')).toHaveText('Spindle Works');
+  await expect(page.locator('#location')).toHaveText('Breakwater');
   await page.locator('[data-cover="-1"]').click();
   await page.locator('[data-trailer]').first().click();
   await expect(page.locator('#trailer')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('#district-tabs button').last().click();
   await page.locator('#briefing').click();
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/silt-briefing.webp');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/M-reverse-night.webp');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','media/stills/briefing.webp');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/B-front2-night.webp');
   await page.keyboard.press('Escape');
   await page.locator('#read-log').click();
   await page.keyboard.press('ArrowLeft');
@@ -280,12 +280,12 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(420);
-  await shot(page,'silt-briefing');
+  await shot(page,'breakwater-briefing');
   await shape(922,580);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(750);
   await expect(page.locator('#game')).toBeVisible();
-  await shot(page,'silt-raid');
+  await shot(page,'breakwater-raid');
   await page.keyboard.press('m');
   await page.keyboard.press('o');
   await shot(page,'timer');
@@ -413,6 +413,23 @@ test('ending a raid renders the report and allows another deployment',async({pag
   await page.keyboard.press('Enter'); await at(1);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await shot(page,'redeployed');
+  // Visit Breakwater and Meridian in the same WebGL context, checking
+  // the actual briefing and first-person draw at each mesh change.
+  for(const district of ['breakwater','meridian']){
+    await page.keyboard.press('h'); await at(3);
+    await page.waitForFunction(()=>!document.pointerLockElement);
+    await click(145,605); await at(8);
+    await click(145,309); await at(15);
+    await page.keyboard.press('Enter'); await at(0);
+    await page.keyboard.press('Enter'); await at(2);
+    await page.keyboard.press('ArrowRight'); await at(2);
+    await page.waitForTimeout(600);
+    await shot(page,'selector-'+district);
+    await page.keyboard.press('Enter'); await at(1);
+    await page.waitForTimeout(800);
+    await shot(page,'raid-'+district);
+    expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toEqual(0);
+  }
 });
 
 test('local preview opens offline and accepts a click after resize',async({page})=>{

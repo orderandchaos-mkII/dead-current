@@ -22,6 +22,7 @@ using Key = std::array<float, 9>;
 struct Outfit {
     const char *name;
     uint8_t faction, look;
+    int manifestation = 0;
 };
 constexpr Outfit outfits[] = {{"courier", 0, 7},
                               {"warden", 1, 0},
@@ -145,7 +146,7 @@ struct Mesh {
         std::copy_n(file.begin() + start, binary.size(), binary.begin());
     }
 
-    Bytes write(const Outfit &style, int lod) {
+    Bytes write(const Outfit &style, int lod, const char *method, float range) {
         const size_t vertexBytes = binary.size();
         for (auto &[emission, surface] : surfaces) {
             surface.offset = binary.size();
@@ -157,11 +158,12 @@ struct Mesh {
         json.imbue(std::locale::classic());
         json << std::setprecision(std::numeric_limits<float>::max_digits10);
         json << R"({"asset":{"version":"2.0","generator":"Dead Current native Renderer::)"
-             << (style.faction==2 ? "visitor" : "human") << R"("},)"
+             << method << R"("},)"
              << R"("scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":")" << style.name << " LOD "
-             << lod << R"(","extras":{"source":"native-procedural","pose":"standing","faction":)"
+             << lod << R"(","extras":{"source":"native-procedural","pose":")"
+             << (style.manifestation ? "archive" : "standing") << R"(","faction":)"
              << int(style.faction) << R"(,"look":)" << int(style.look) << R"(,"lod":)" << lod
-             << R"(,"cameraMetres":)" << distances[lod] << R"(}}],"meshes":[{"primitives":[)";
+             << R"(,"cameraMetres":)" << range << R"(}}],"meshes":[{"primitives":[)";
         size_t n = 0;
         for (; n < surfaces.size(); ++n) {
             if (n)
@@ -220,7 +222,7 @@ struct Mesh {
 
 int main(int argc, char **argv) {
     try {
-        constexpr auto usage = "Usage: export-figures [--check] [--throughborn] [directory]";
+        constexpr auto usage = "Usage: export-figures [--check] [--throughborn|--horrors] [directory]";
         if (argc == 2 && std::string(argv[1]) == "--help") {
             std::cout << usage << '\n';
             return 0;
@@ -228,17 +230,25 @@ int main(int argc, char **argv) {
         const bool check = argc > 1 && std::string(argv[1]) == "--check";
         int pathArg = check ? 2 : 1;
         const bool beasts = argc > pathArg && std::string(argv[pathArg]) == "--throughborn";
-        if (beasts) ++pathArg;
+        const bool horrors = argc > pathArg && std::string(argv[pathArg]) == "--horrors";
+        if (beasts || horrors) ++pathArg;
         if (argc > pathArg + 1 || (argc > pathArg && argv[pathArg][0] == '-'))
             throw std::runtime_error(usage);
         const fs::path directory = argc > pathArg ? argv[pathArg] :
+                                   horrors ? "captures/local/blender/horrors" :
                                    beasts ? "art/models/throughborn" : "art/models/native";
         if (!check)
             fs::create_directories(directory);
         dc::Renderer renderer;
         std::vector<Outfit> subjects;
-        if (beasts) {
+        if (beasts || horrors)
             renderer.anatomy.read("assets/horrors.bin.gz");
+        if (horrors) {
+            for (int i = 0; i < dc::folio::forms; ++i)
+                subjects.push_back({i ? dc::folio::formName[i] : "rasp", 2, uint8_t(i << 4)});
+            for (int id : {9, 10})
+                subjects.push_back({dc::folio::stems[id], 2, 0, id});
+        } else if (beasts) {
             renderer.finds.read("assets/finds.bin.gz");
             for (int i=0; i<dc::visitorCount; ++i) {
                 const auto &profile=dc::species[i];
@@ -247,13 +257,26 @@ int main(int argc, char **argv) {
         } else subjects.assign(std::begin(outfits),std::end(outfits));
         for (const auto &style : subjects) {
             size_t lastCount = std::numeric_limits<size_t>::max();
-            for (int lod = 0; lod < int(std::size(distances)); lod += beasts ? 2 : 1) {
+            const int levels = style.manifestation ? 1 : int(std::size(distances));
+            for (int lod = 0; lod < levels; lod += beasts ? 2 : 1) {
                 dc::Actor actor;
                 actor.faction = style.faction;
                 actor.look = style.look;
                 auto &points = renderer.data;
                 points.clear();
-                if (beasts) {
+                // Hollow detail changes at 17 and 28 m. The two archive
+                // manifestations have a single close study, independent of LOD.
+                const float range = horrors && lod == 1 ? 20.f : distances[lod];
+                if (horrors) {
+                    actor.hp = 255;
+                    if (style.manifestation)
+                        renderer.manifestation(style.manifestation, 3, 1.73f);
+                    else
+                        renderer.hollow(actor, 1.73f, {0, range}, nullptr);
+                    for (auto &v : points)
+                        if (v.material == 13)
+                            v.material = 0;
+                } else if (beasts) {
                     actor.hp=255;
                     renderer.visitor(actor,1.73f,{0,distances[lod]},nullptr,{});
                     // Turntables use vertex colour only. Sample the paint at
@@ -294,7 +317,9 @@ int main(int argc, char **argv) {
                     stored.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
                     mesh.checkVertices(stored);
                 }
-                const auto bytes = mesh.write(style, lod);
+                const char *method = style.manifestation ? "manifestation" :
+                                     horrors ? "hollow" : beasts ? "visitor" : "human";
+                const auto bytes = mesh.write(style, lod, method, range);
                 if (check) {
                     if (stored != bytes)
                         throw std::runtime_error("Stale model " + path.string());

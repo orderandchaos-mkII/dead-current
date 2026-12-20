@@ -46,3 +46,10 @@ preferences.ini
 
 # Unrelated local Live set. The game's editable takes live under art/audio/.
 /ableton/Untitled Project/
+# World Studio local compilation and autosaves
+/tools/studio-rs/target/
+/tools/editor/saves/
+# Local references, source imports and raw desktop video are not runtime assets.
+/tools/studio-rs/assets/refs/
+/tools/studio-rs/assets/osm-cache/
+/captures/world-studio-demo/

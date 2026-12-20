@@ -1,0 +1,751 @@
+project,asset,input_vertices,vertices,input_faces,faces,input_quads,quads,triangle_faces,render_triangles
+Characters,Canal Constable  /  Fitted,4775,2216,3094,1611,0,1483,128,3094
+Characters,Canal Constable  /  LOD 0,3471,1784,2414,1261,0,1153,108,2414
+Characters,Canal Constable  /  LOD 1,658,296,338,172,0,166,6,338
+Characters,Canal Constable  /  LOD 2,414,180,206,104,0,102,2,206
+Characters,Fitting mannequin,2718,2062,3736,1940,0,1796,144,3736
+Characters,Flood Warden  /  Fitted,4949,2314,3138,1631,0,1507,124,3138
+Characters,Flood Warden  /  LOD 0,3489,1844,2378,1242,0,1136,106,2378
+Characters,Flood Warden  /  LOD 1,526,226,268,136,0,132,4,268
+Characters,Flood Warden  /  LOD 2,346,142,172,87,0,85,2,172
+Characters,Lamplighter  /  Fitted,5774,2380,3402,1893,0,1509,384,3402
+Characters,Lamplighter  /  LOD 0,4470,1932,2722,1542,0,1180,362,2722
+Characters,Lamplighter  /  LOD 1,1074,377,502,297,0,205,92,502
+Characters,Lamplighter  /  LOD 2,730,221,318,202,0,116,86,318
+Characters,Linekeeper  /  Fitted,5558,2522,3412,1779,0,1633,146,3412
+Characters,Linekeeper  /  LOD 0,4086,2024,2648,1385,0,1263,122,2648
+Characters,Linekeeper  /  LOD 1,1072,470,540,281,0,259,22,540
+Characters,Linekeeper  /  LOD 2,592,244,296,148,0,148,0,296
+Characters,Marsh Patrol  /  Fitted,5119,2327,3221,1679,0,1542,137,3221
+Characters,Marsh Patrol  /  LOD 0,3723,1857,2493,1302,0,1191,111,2493
+Characters,Marsh Patrol  /  LOD 1,780,334,400,202,0,198,4,400
+Characters,Marsh Patrol  /  LOD 2,480,194,240,120,0,120,0,240
+Characters,Mire Runner  /  Fitted,5601,2417,3353,1750,0,1603,147,3353
+Characters,Mire Runner  /  LOD 0,4139,1941,2593,1360,0,1233,127,2593
+Characters,Mire Runner  /  LOD 1,957,465,485,253,0,232,21,485
+Characters,Mire Runner  /  LOD 2,448,176,224,112,0,112,0,224
+Characters,Switchback  /  Fitted,5576,2530,3432,1790,0,1642,148,3432
+Characters,Switchback  /  LOD 0,3986,2012,2608,1366,0,1242,124,2608
+Characters,Switchback  /  LOD 1,1116,512,564,297,0,267,30,564
+Characters,Switchback  /  LOD 2,548,222,274,141,0,133,8,274
+Characters,Wire Runner  /  Fitted,5035,2342,3222,1677,0,1545,132,3222
+Characters,Wire Runner  /  LOD 0,3643,1917,2498,1305,0,1193,112,2498
+Characters,Wire Runner  /  LOD 1,646,296,330,169,0,161,8,330
+Characters,Wire Runner  /  LOD 2,446,204,222,112,0,110,2,222
+Creatures,baggage • close,160,160,280,140,0,140,0,280
+Creatures,baggage • mid,32,32,52,26,0,26,0,52
+Creatures,bell-lod0,11346,3335,5112,3616,0,1496,2120,5112
+Creatures,bell-lod2,6230,1859,2797,1924,0,873,1051,2797
+Creatures,blade • close,20,20,36,18,0,18,0,36
+Creatures,blade • mid,16,16,28,14,0,14,0,28
+Creatures,bonnet • close,248,248,464,240,0,224,16,464
+Creatures,bonnet • mid,80,80,160,80,0,80,0,160
+Creatures,boot • close,74,74,136,70,0,66,4,136
+Creatures,boot • mid,28,28,52,26,0,26,0,52
+Creatures,caller-lod0,6373,2033,2890,1980,0,910,1070,2890
+Creatures,caller-lod2,2924,864,1252,911,0,341,570,1252
+Creatures,canker-lod0,12274,3625,4981,4041,0,940,3101,4981
+Creatures,canker-lod1,5520,1391,2186,1795,0,391,1404,2186
+Creatures,canker-lod2,466,389,256,162,0,94,68,256
+Creatures,cassock • close,176,176,308,165,0,143,22,308
+Creatures,cassock • mid,66,66,120,62,0,58,4,120
+Creatures,cathode • close,316,316,536,296,0,240,56,536
+Creatures,cathode • mid,222,222,392,212,0,180,32,392
+Creatures,choir-lod0,8965,5121,5808,3395,0,2413,982,5808
+Creatures,clapper • close,228,228,440,224,0,216,8,440
+Creatures,clapper • mid,120,120,224,115,0,109,6,224
+Creatures,claw • close,34,34,60,32,0,28,4,60
+Creatures,claw • mid,20,20,36,18,0,18,0,36
+Creatures,cocoon • close,160,160,284,150,0,134,16,284
+Creatures,cocoon • mid,80,80,140,74,0,66,8,140
+Creatures,collector • close,128,128,240,127,0,113,14,240
+Creatures,collector • mid,51,51,94,50,0,44,6,94
+Creatures,deer • close,162,162,296,155,0,141,14,296
+Creatures,deer • mid,80,80,148,77,0,71,6,148
+Creatures,ermine • close,586,586,996,560,0,436,124,996
+Creatures,ermine • mid,202,202,340,186,0,154,32,340
+Creatures,halo-lod0,11843,3525,4795,3867,0,928,2939,4795
+Creatures,halo-lod1,5353,1364,2132,1709,0,423,1286,2132
+Creatures,halo-lod2,446,398,256,158,0,98,60,256
+Creatures,hart-lod0,8998,2693,3761,2835,0,926,1909,3761
+Creatures,hart-lod2,5719,1923,2488,1730,0,758,972,2488
+Creatures,iris • close,198,198,360,193,0,167,26,360
+Creatures,iris • mid,106,106,192,104,0,88,16,192
+Creatures,kiln • close,560,560,1040,527,0,513,14,1040
+Creatures,kiln • mid,280,280,496,253,0,243,10,496
+Creatures,kiln-lod0,12755,3494,5324,3854,0,1470,2384,5324
+Creatures,kiln-lod2,5229,1438,2206,1601,0,605,996,2206
+Creatures,knuckle • close,187,187,334,179,0,155,24,334
+Creatures,knuckle • mid,64,64,112,60,0,52,8,112
+Creatures,listener-lod0,6882,1727,2539,2213,0,326,1887,2539
+Creatures,listener-lod2,3788,1029,1437,1205,0,232,973,1437
+Creatures,lower • close,98,98,164,85,0,79,6,164
+Creatures,lower • mid,46,46,80,42,0,38,4,80
+Creatures,mantle • close,608,608,1116,583,0,533,50,1116
+Creatures,mantle • mid,136,136,268,134,0,134,0,268
+Creatures,mitt • close,78,78,136,73,0,63,10,136
+Creatures,mitt • mid,20,20,36,18,0,18,0,36
+Creatures,moth-lod0,14973,5833,6543,4591,0,1952,2639,6543
+Creatures,moth-lod2,6888,2840,3029,2130,0,899,1231,3029
+Creatures,negative-lod0,13554,4122,5963,4215,0,1748,2467,5963
+Creatures,negative-lod2,7567,2249,3256,2323,0,933,1390,3256
+Creatures,ox • close,430,430,804,416,0,388,28,804
+Creatures,ox • mid,176,176,316,164,0,152,12,316
+Creatures,porter-lod0,22029,8597,9765,6596,0,3169,3427,9765
+Creatures,porter-lod2,6756,2292,2828,2062,0,766,1296,2828
+Creatures,pressure • close,680,680,1232,616,0,616,0,1232
+Creatures,pressure • mid,312,312,560,296,0,264,32,560
+Creatures,rasp-lod0,11373,3329,4539,3721,0,818,2903,4539
+Creatures,rasp-lod1,4883,1168,1876,1561,0,315,1246,1876
+Creatures,rasp-lod2,388,338,200,129,0,71,58,200
+Creatures,reliquary • close,644,644,1232,628,0,604,24,1232
+Creatures,reliquary • mid,264,264,520,264,0,256,8,520
+Creatures,sac • close,146,146,264,138,0,126,12,264
+Creatures,sac • mid,28,28,52,26,0,26,0,52
+Creatures,skull • close,236,236,432,223,0,209,14,432
+Creatures,skull • mid,136,136,248,127,0,121,6,248
+Creatures,thigh • close,59,59,106,56,0,50,6,106
+Creatures,thigh • mid,20,20,36,18,0,18,0,36
+Creatures,tibia • close,42,42,76,40,0,36,4,76
+Creatures,tibia • mid,24,24,44,22,0,22,0,44
+Creatures,toll-lod0,6242,1841,2401,1942,0,459,1483,2401
+Creatures,toll-lod2,2897,1028,1161,874,0,287,587,1161
+Creatures,undertide-lod0,15637,4775,6937,4868,0,2069,2799,6937
+Creatures,venin-lod0,12929,3623,5089,4219,0,870,3349,5089
+Creatures,venin-lod1,5249,1262,2014,1678,0,336,1342,2014
+Creatures,venin-lod2,492,368,248,176,0,72,104,248
+Crossings,dredge,369,369,255,259,254,256,3,515
+Crossings,dredge-base,332,332,172,200,158,172,28,372
+Crossings,east-davit,468,468,372,372,372,372,0,744
+Crossings,east-sluice,596,596,398,398,398,398,0,796
+Crossings,farm-crossing,507,507,363,372,361,365,7,737
+Crossings,flood-sills,296,304,188,188,188,188,0,376
+Crossings,flood-wheel,424,424,272,280,270,272,8,552
+Crossings,night-cage,429,429,224,234,222,227,7,461
+Crossings,pine-rail,436,436,266,292,260,268,24,560
+Crossings,pyre-gap,629,629,378,414,348,379,35,793
+Crossings,rail-bed,160,160,116,116,116,116,0,232
+Crossings,reed-mooring,176,176,101,101,101,101,0,202
+Crossings,reed-punt,415,415,302,310,299,301,9,611
+Crossings,sluice-banks,344,352,232,232,232,232,0,464
+Crossings,tape-offering,304,304,94,164,74,112,52,276
+Crossings,wax-circle,368,368,163,233,149,177,56,410
+District Props,altar,421,213,233,123,0,110,13,233
+District Props,ashtray,256,70,128,67,0,61,6,128
+District Props,authority-flag,1416,284,536,450,0,86,364,536
+District Props,bin,384,156,224,119,0,105,14,224
+District Props,boiler,2507,1038,1418,800,0,618,182,1418
+District Props,boombox,1017,328,520,288,0,232,56,520
+District Props,bottle,360,100,184,93,0,91,2,184
+District Props,bottle-crate,1206,360,616,313,0,303,10,616
+District Props,brick-wall,712,664,360,182,0,178,4,360
+District Props,broken-wall,792,600,428,221,0,207,14,428
+District Props,bus-shelter,928,434,496,263,0,233,30,496
+District Props,cable-reel,840,368,520,281,0,239,42,520
+District Props,candles,691,254,369,211,0,158,53,369
+District Props,canteen-chair,470,168,262,144,0,118,26,262
+District Props,carton,134,70,66,34,0,32,2,66
+District Props,cassette-deck,396,196,220,115,0,105,10,220
+District Props,cellar-doors,1372,514,678,392,0,286,106,678
+District Props,chain-hoist,1101,562,691,394,0,297,97,691
+District Props,chair,744,204,334,194,0,140,54,334
+District Props,changing-bench,936,320,436,269,0,167,102,436
+District Props,chest-freezer,332,192,198,109,0,89,20,198
+District Props,cigarette-machine,602,332,346,190,0,156,34,346
+District Props,circuit-badge,192,64,104,60,0,44,16,104
+District Props,compressor,1270,473,734,415,0,319,96,734
+District Props,concrete-wall,424,272,252,138,0,114,24,252
+District Props,conduit,1104,272,476,295,0,181,114,476
+District Props,corner-post,216,104,128,72,0,56,16,128
+District Props,courier-knot,256,97,120,62,0,58,4,120
+District Props,crate,463,247,263,139,0,124,15,263
+District Props,cupboard,400,188,228,125,0,103,22,228
+District Props,desk,536,196,296,157,0,139,18,296
+District Props,desk-fan,657,247,358,197,0,161,36,358
+District Props,drain-grate,432,160,224,113,0,111,2,224
+District Props,drill-press,625,284,359,196,0,163,33,359
+District Props,drum,530,196,294,170,0,124,46,294
+District Props,floodlight,702,274,368,207,0,161,46,368
+District Props,flywheel,1010,340,516,280,0,236,44,516
+District Props,folding-chair,443,142,217,133,0,84,49,217
+District Props,font,524,150,288,146,0,142,4,288
+District Props,fuel-can,341,108,158,95,0,63,32,158
+District Props,fuel-pump,417,265,267,154,0,113,41,267
+District Props,fuse-box,522,250,304,166,0,138,28,304
+District Props,garbage-truck,3283,1276,1833,971,0,862,109,1833
+District Props,gas-bottle,550,168,296,153,0,143,10,296
+District Props,gas-canister,556,168,296,152,0,144,8,296
+District Props,gate,866,394,452,230,0,222,8,452
+District Props,gearbox,480,212,278,150,0,128,22,278
+District Props,generator,696,264,406,221,0,185,36,406
+District Props,hand-truck,710,238,350,205,0,145,60,350
+District Props,hatch,611,247,333,191,0,142,49,333
+District Props,hymnal,127,63,65,34,0,31,3,65
+District Props,kettle,844,211,395,236,0,159,77,395
+District Props,lathe,1163,501,687,366,0,321,45,687
+District Props,laundry-rack,956,340,464,236,0,228,8,464
+District Props,lectern,356,191,200,108,0,92,16,200
+District Props,letterboxes,768,256,384,192,0,192,0,384
+District Props,locker,352,220,218,127,0,91,36,218
+District Props,locker-bank,636,352,350,183,0,167,16,350
+District Props,lost-pram,1991,593,1020,556,0,464,92,1020
+District Props,mains,391,177,227,121,0,106,15,227
+District Props,manifold,1796,702,1074,559,0,515,44,1074
+District Props,market-scale,353,169,209,111,0,98,13,209
+District Props,medical-cart,868,328,450,270,0,180,90,450
+District Props,mesh-fence,807,367,407,205,0,202,3,407
+District Props,milk-crate,956,332,478,239,0,239,0,478
+District Props,motor,735,281,405,212,0,193,19,405
+District Props,motorbike,1790,633,963,515,0,448,67,963
+District Props,neon-sign,1370,358,618,378,0,240,138,618
+District Props,newsstand,1052,576,564,288,0,276,12,564
+District Props,office-chair,817,338,467,251,0,216,35,467
+District Props,oil-pan,188,68,106,54,0,52,2,106
+District Props,open-locker,524,280,274,141,0,133,8,274
+District Props,organ,1464,809,810,439,0,371,68,810
+District Props,pallet,528,208,264,132,0,132,0,264
+District Props,pallet-jack,740,238,374,225,0,149,76,374
+District Props,park-bench,1088,310,510,317,0,193,124,510
+District Props,parking-meter,478,181,264,148,0,116,32,264
+District Props,parts-rack,1633,486,810,526,0,284,242,810
+District Props,payphone,577,210,263,175,0,88,87,263
+District Props,pew,811,333,445,237,0,208,29,445
+District Props,phone-booth,1028,454,508,316,0,192,124,508
+District Props,pipe-bend,480,128,240,120,0,120,0,240
+District Props,pipe-cap,206,62,106,53,0,53,0,106
+District Props,pipe-cross,738,230,410,206,0,204,2,410
+District Props,pipe-double,416,112,208,104,0,104,0,208
+District Props,pipe-drop,480,128,240,120,0,120,0,240
+District Props,pipe-elbow,924,292,480,261,0,219,42,480
+District Props,pipe-gauge,622,199,328,170,0,158,12,328
+District Props,pipe-half,288,80,144,72,0,72,0,144
+District Props,pipe-long,544,144,272,136,0,136,0,272
+District Props,pipe-offset,704,152,288,148,0,140,8,288
+District Props,pipe-return,640,168,320,160,0,160,0,320
+District Props,pipe-riser,544,144,272,136,0,136,0,272
+District Props,pipe-straight,288,80,144,72,0,72,0,144
+District Props,pipe-tee,567,179,320,161,0,159,2,320
+District Props,pipe-valve,696,218,372,190,0,182,8,372
+District Props,pressure-gauge,376,176,222,118,0,104,14,222
+District Props,punch-clock,316,176,174,91,0,83,8,174
+District Props,radio,354,132,178,110,0,68,42,178
+District Props,ration-tin,300,128,156,84,0,72,12,156
+District Props,receipt-roll,168,66,108,54,0,54,0,108
+District Props,relay-shell,532,216,306,168,0,138,30,306
+District Props,reservoir,1268,452,722,380,0,342,38,722
+District Props,returned-mail,168,72,84,42,0,42,0,84
+District Props,road-lantern,537,177,280,152,0,128,24,280
+District Props,rolling-cabinet,640,280,362,195,0,167,28,362
+District Props,rotary-phone,701,261,337,205,0,132,73,337
+District Props,saloon,1546,638,860,453,0,407,46,860
+District Props,sentry-radio,816,306,416,229,0,187,42,416
+District Props,service-cover,576,200,324,182,0,142,40,324
+District Props,service-lamp,652,142,272,207,0,65,142,272
+District Props,service-panel,1686,587,912,527,0,385,142,912
+District Props,sheet-fence,874,374,440,223,0,217,6,440
+District Props,shelves,1050,466,560,293,0,267,26,560
+District Props,shop-shelves,520,276,280,147,0,133,14,280
+District Props,shopping-basket,1122,340,528,314,0,214,100,528
+District Props,short-wall,176,124,100,52,0,48,4,100
+District Props,shutter-chain,2070,494,860,685,0,175,510,860
+District Props,silt-grate,432,148,220,114,0,106,8,220
+District Props,soda-can,255,89,137,71,0,66,5,137
+District Props,sofa,693,301,391,210,0,181,29,391
+District Props,steam-pipes,1863,658,1055,562,0,493,69,1055
+District Props,stitched-rabbit,1324,285,480,440,0,40,400,480
+District Props,suitcase,389,138,192,115,0,77,38,192
+District Props,television,516,200,270,156,0,114,42,270
+District Props,terminal,366,228,202,107,0,95,12,202
+District Props,till,498,348,278,145,0,133,12,278
+District Props,timber-fence,495,267,265,150,0,115,35,265
+District Props,timecards,748,348,378,190,0,188,2,378
+District Props,toolbox,364,132,176,106,0,70,36,176
+District Props,toy-tug,716,235,396,226,0,170,56,396
+District Props,tractor,2578,1024,1365,773,0,592,181,1365
+District Props,trash,697,147,267,219,0,48,171,267
+District Props,truck,2388,912,1274,694,0,580,114,1274
+District Props,tube-flex,1088,216,416,320,0,96,224,416
+District Props,tube-loop,1440,280,544,448,0,96,352,544
+District Props,umbrella,876,198,330,243,0,87,156,330
+District Props,van,1749,730,979,515,0,464,51,979
+District Props,vending-machine,498,370,320,179,0,141,38,320
+District Props,vent-box,306,144,176,97,0,79,18,176
+District Props,vhs,82,66,52,29,0,23,6,52
+District Props,wall-shelf,160,64,82,44,0,38,6,82
+District Props,warehouse-rack,960,440,480,240,0,240,0,480
+District Props,watch-log,400,142,200,104,0,96,8,200
+District Props,water-pump,962,376,570,304,0,266,38,570
+District Props,welder,985,320,469,316,0,153,163,469
+District Props,welding-curtain,975,403,541,277,0,264,13,541
+District Props,welding-mask,494,146,228,150,0,78,72,228
+District Props,wheelchair,1856,558,884,493,0,391,102,884
+District Props,wire-bundle,1447,338,589,314,0,275,39,589
+District Props,workbench,1022,515,538,275,0,263,12,538
+Finds,Amber / Far,107,107,186,125,0,61,64,186
+Finds,Amber / Near,192,192,356,198,0,158,40,356
+Finds,Antiserum / Far,104,104,186,94,0,92,2,186
+Finds,Antiserum / Near,361,361,620,365,0,255,110,620
+Finds,Authority vault / Closed,350,350,608,327,0,281,46,608
+Finds,Authority vault / Closed / Far,129,129,158,117,0,41,76,158
+Finds,Authority vault / Closed / Near,350,350,608,327,0,281,46,608
+Finds,Authority vault / Open,398,398,680,364,0,316,48,680
+Finds,Authority vault / Open / Far,184,184,221,142,0,79,63,221
+Finds,Authority vault / Open / Near,434,434,680,363,0,317,46,680
+Finds,Bandage / Far,110,110,170,89,0,81,8,170
+Finds,Bandage / Near,260,260,374,193,0,181,12,374
+Finds,Cable / Far,80,80,152,76,0,76,0,152
+Finds,Cable / Near,330,342,600,307,0,293,14,600
+Finds,Cash box / Closed,208,208,350,188,0,162,26,350
+Finds,Cash box / Closed / Far,90,90,130,69,0,61,8,130
+Finds,Cash box / Closed / Near,240,240,350,187,0,163,24,350
+Finds,Cash box / Open,288,288,484,257,0,227,30,484
+Finds,Cash box / Open / Far,130,130,192,100,0,92,8,192
+Finds,Cash box / Open / Near,332,332,484,257,0,227,30,484
+Finds,Cassette / Far,156,164,170,87,0,83,4,170
+Finds,Cassette / Near,384,392,410,215,0,195,20,410
+Finds,Cell / Far,78,102,152,84,0,68,16,152
+Finds,Cell / Near,228,268,440,222,0,218,4,440
+Finds,Circuit / Far,134,134,142,76,0,66,10,142
+Finds,Circuit / Near,476,476,526,268,0,258,10,526
+Finds,Coil / Far,88,88,172,87,0,85,2,172
+Finds,Coil / Near,314,314,616,312,0,304,8,616
+Finds,EchoLure / Far,158,174,185,94,0,91,3,185
+Finds,EchoLure / Near,340,340,620,366,0,254,112,620
+Finds,Field satchel / Closed,344,344,606,319,0,287,32,606
+Finds,Field satchel / Closed / Far,119,119,158,100,0,58,42,158
+Finds,Field satchel / Closed / Near,360,360,606,319,0,287,32,606
+Finds,Field satchel / Open,320,344,584,307,0,277,30,584
+Finds,Field satchel / Open / Far,146,170,222,148,0,74,74,222
+Finds,Field satchel / Open / Near,336,360,584,307,0,277,30,584
+Finds,Filing cabinet / Closed,388,388,652,350,0,302,48,652
+Finds,Filing cabinet / Closed / Far,147,148,148,105,0,43,62,148
+Finds,Filing cabinet / Closed / Near,388,388,652,349,0,303,46,652
+Finds,Filing cabinet / Open,500,500,844,448,0,396,52,844
+Finds,Filing cabinet / Open / Far,195,196,212,149,0,63,86,212
+Finds,Filing cabinet / Open / Near,556,556,844,447,0,397,50,844
+Finds,First-aid case / Closed,260,260,422,226,0,196,30,422
+Finds,First-aid case / Closed / Far,112,112,134,70,0,64,6,134
+Finds,First-aid case / Closed / Near,300,300,422,225,0,197,28,422
+Finds,First-aid case / Open,356,356,580,307,0,273,34,580
+Finds,First-aid case / Open / Far,152,152,196,102,0,94,8,196
+Finds,First-aid case / Open / Near,404,404,580,307,0,273,34,580
+Finds,Flare / Far,108,108,186,95,0,91,4,186
+Finds,Flare / Near,320,320,620,342,0,278,64,620
+Finds,FlareBulb / Far,104,125,181,96,0,85,11,181
+Finds,FlareBulb / Near,299,341,517,273,0,244,29,517
+Finds,FogCapsule / Far,141,150,230,118,0,112,6,230
+Finds,FogCapsule / Near,425,434,602,305,0,297,8,602
+Finds,Freight crate / Closed,634,634,1208,683,0,525,158,1208
+Finds,Freight crate / Closed / Far,110,110,156,128,0,28,100,156
+Finds,Freight crate / Closed / Local,432,432,762,409,0,353,56,762
+Finds,Freight crate / Closed / Near,510,510,960,575,0,385,190,960
+Finds,Freight crate / Open,924,932,1768,1051,0,717,334,1768
+Finds,Freight crate / Open / Far,156,164,216,168,0,48,120,216
+Finds,Freight crate / Open / Local,504,504,880,467,0,413,54,880
+Finds,Freight crate / Open / Near,806,814,1500,863,0,637,226,1500
+Finds,freight-bin-1200,1292,634,1208,674,0,534,140,1208
+Finds,Glowstick / Far,99,99,186,123,0,63,60,186
+Finds,Glowstick / Near,222,222,432,228,0,204,24,432
+Finds,Idol / Far,169,189,219,123,0,96,27,219
+Finds,Idol / Near,363,363,615,461,0,154,307,615
+Finds,KiteSpark / Far,129,145,181,92,0,89,3,181
+Finds,KiteSpark / Near,245,261,293,150,0,143,7,293
+Finds,KiteWisp / Far,146,146,186,95,0,91,4,186
+Finds,KiteWisp / Near,338,338,620,386,0,234,152,620
+Finds,Large weapon crate / Closed,839,840,1588,918,0,670,248,1588
+Finds,Large weapon crate / Closed / Far,125,126,144,119,0,25,94,144
+Finds,Large weapon crate / Closed / Local,422,422,688,362,0,326,36,688
+Finds,Large weapon crate / Closed / Near,525,526,960,602,0,358,244,960
+Finds,Large weapon crate / Open,1552,1569,2969,1866,0,1103,763,2969
+Finds,Large weapon crate / Open / Far,196,213,203,171,0,32,139,203
+Finds,Large weapon crate / Open / Local,580,580,948,505,0,443,62,948
+Finds,Large weapon crate / Open / Near,854,882,1498,908,0,590,318,1498
+Finds,LumenCinder / Far,173,176,176,96,0,80,16,176
+Finds,LumenCinder / Near,397,400,604,312,0,292,20,604
+Finds,LumenShard / Far,113,113,186,98,0,88,10,186
+Finds,LumenShard / Near,353,357,518,295,0,223,72,518
+Finds,Mechanic's box / Closed,396,396,630,345,0,285,60,630
+Finds,Mechanic's box / Closed / Far,157,157,148,111,0,37,74,148
+Finds,Mechanic's box / Closed / Near,412,412,630,346,0,284,62,630
+Finds,Mechanic's box / Open,420,420,684,372,0,312,60,684
+Finds,Mechanic's box / Open / Far,176,176,220,154,0,66,88,220
+Finds,Mechanic's box / Open / Near,452,452,684,372,0,312,60,684
+Finds,Motor / Far,112,112,178,90,0,88,2,178
+Finds,Motor / Near,375,375,620,395,0,225,170,620
+Finds,Patch / Far,74,74,96,53,0,43,10,96
+Finds,Patch / Near,208,208,202,111,0,91,20,202
+Finds,Pearl / Far,75,75,129,95,0,34,61,129
+Finds,Pearl / Near,320,320,620,385,0,235,150,620
+Finds,Picnic cooler / Closed,228,228,398,215,0,183,32,398
+Finds,Picnic cooler / Closed / Far,82,82,106,56,0,50,6,106
+Finds,Picnic cooler / Closed / Near,244,244,398,214,0,184,30,398
+Finds,Picnic cooler / Open,284,284,496,267,0,229,38,496
+Finds,Picnic cooler / Open / Far,98,98,132,70,0,62,8,132
+Finds,Picnic cooler / Open / Near,300,300,496,266,0,230,36,496
+Finds,Prism / Far,73,94,130,90,0,40,50,130
+Finds,Prism / Near,160,190,284,154,0,130,24,284
+Finds,Produce crate / Closed,416,416,644,348,0,296,52,644
+Finds,Produce crate / Closed / Far,92,92,104,54,0,50,4,104
+Finds,Produce crate / Closed / Near,456,456,644,348,0,296,52,644
+Finds,Produce crate / Open,472,472,742,399,0,343,56,742
+Finds,Produce crate / Open / Far,108,108,130,68,0,62,6,130
+Finds,Produce crate / Open / Near,512,512,742,399,0,343,56,742
+Finds,pump-case-950,975,511,944,561,0,383,178,944
+Finds,Ration / Far,93,97,112,62,0,50,12,112
+Finds,Ration / Near,239,243,228,125,0,103,22,228
+Finds,Reliquary / Closed,365,469,581,314,0,267,47,581
+Finds,Reliquary / Closed / Far,148,156,168,87,0,81,6,168
+Finds,Reliquary / Closed / Near,365,469,581,313,0,268,45,581
+Finds,Reliquary / Open,413,517,663,356,0,307,49,663
+Finds,Reliquary / Open / Far,160,168,192,100,0,92,8,192
+Finds,Reliquary / Open / Near,413,517,663,356,0,307,49,663
+Finds,runner-duffel-1400,1366,729,1442,837,0,605,232,1442
+Finds,Salts / Far,82,82,102,57,0,45,12,102
+Finds,Salts / Near,232,232,230,127,0,103,24,230
+Finds,Shift locker / Closed,328,328,564,305,0,259,46,564
+Finds,Shift locker / Closed / Far,144,145,159,109,0,50,59,159
+Finds,Shift locker / Closed / Near,328,328,564,304,0,260,44,564
+Finds,Shift locker / Open,386,386,652,350,0,302,48,652
+Finds,Shift locker / Open / Far,184,184,221,143,0,78,65,221
+Finds,Shift locker / Open / Near,422,422,652,349,0,303,46,652
+Finds,Small weapon case / Closed,574,579,984,581,0,403,178,984
+Finds,Small weapon case / Closed / Far,152,157,142,108,0,34,74,142
+Finds,Small weapon case / Closed / Local,264,264,418,223,0,195,28,418
+Finds,Small weapon case / Closed / Near,562,567,960,569,0,391,178,960
+Finds,Small weapon case / Open,1250,1285,2270,1462,0,808,654,2270
+Finds,Small weapon case / Open / Far,213,248,206,173,0,33,140,206
+Finds,Small weapon case / Open / Local,406,406,654,353,0,301,52,654
+Finds,Small weapon case / Open / Near,898,936,1499,888,0,611,277,1499
+Finds,Sports duffel / Closed,726,728,1436,861,0,575,286,1436
+Finds,Sports duffel / Closed / Far,88,90,158,140,0,18,122,158
+Finds,Sports duffel / Closed / Local,382,382,552,284,0,268,16,552
+Finds,Sports duffel / Closed / Near,726,728,1436,868,0,568,300,1436
+Finds,Sports duffel / Open,919,928,1796,1105,0,691,414,1796
+Finds,Sports duffel / Open / Far,133,142,223,167,0,56,111,223
+Finds,Sports duffel / Open / Local,463,477,656,349,0,307,42,656
+Finds,Sports duffel / Open / Near,917,926,1792,1116,0,676,440,1792
+Finds,Stim / Far,120,120,177,92,0,85,7,177
+Finds,Stim / Near,183,183,303,156,0,147,9,303
+Finds,Tackle box / Closed,280,280,494,263,0,231,32,494
+Finds,Tackle box / Closed / Far,92,92,116,61,0,55,6,116
+Finds,Tackle box / Closed / Near,316,316,494,263,0,231,32,494
+Finds,Tackle box / Open,368,368,640,339,0,301,38,640
+Finds,Tackle box / Open / Far,132,132,178,93,0,85,8,178
+Finds,Tackle box / Open / Near,388,388,640,338,0,302,36,640
+Finds,TanglePad / Far,214,214,214,115,0,99,16,214
+Finds,TanglePad / Near,372,372,620,402,0,218,184,620
+Finds,Tape / Far,73,77,135,69,0,66,3,135
+Finds,Tape / Near,281,285,551,277,0,274,3,551
+Finds,Tape recorder / Closed,564,564,962,507,0,455,52,962
+Finds,Tape recorder / Closed / Far,167,167,142,118,0,24,94,142
+Finds,Tape recorder / Closed / Near,636,636,962,508,0,454,54,962
+Finds,Tape recorder / Open,668,668,1124,590,0,534,56,1124
+Finds,Tape recorder / Open / Far,216,216,206,157,0,49,108,206
+Finds,Tape recorder / Open / Near,776,776,1124,588,0,536,52,1124
+Finds,Torch / Far,66,66,128,65,0,63,2,128
+Finds,Torch / Near,110,110,216,109,0,107,2,216
+Finds,Trauma / Far,116,140,172,86,0,86,0,172
+Finds,Trauma / Near,196,228,246,123,0,123,0,246
+Finds,Travel suitcase / Closed,350,350,618,330,0,288,42,618
+Finds,Travel suitcase / Closed / Far,157,164,158,116,0,42,74,158
+Finds,Travel suitcase / Closed / Near,386,386,618,330,0,288,42,618
+Finds,Travel suitcase / Open,438,438,764,405,0,359,46,764
+Finds,Travel suitcase / Open / Far,179,179,222,156,0,66,90,222
+Finds,Travel suitcase / Open / Near,446,446,764,405,0,359,46,764
+Finds,Utility case / Closed,511,511,944,566,0,378,188,944
+Finds,Utility case / Closed / Far,114,114,150,99,0,51,48,150
+Finds,Utility case / Closed / Local,264,264,436,234,0,202,32,436
+Finds,Utility case / Closed / Near,511,511,944,569,0,375,194,944
+Finds,Utility case / Open,958,966,1808,1132,0,676,456,1808
+Finds,Utility case / Open / Far,170,178,214,154,0,60,94,214
+Finds,Utility case / Open / Local,328,328,546,291,0,255,36,546
+Finds,Utility case / Open / Near,844,852,1482,913,0,569,344,1482
+Finds,VesperLace / Far,164,164,178,89,0,89,0,178
+Finds,VesperLace / Near,459,463,620,394,0,226,168,620
+Finds,VesperRibbon / Far,152,152,236,120,0,116,4,236
+Finds,VesperRibbon / Near,412,412,694,354,0,340,14,694
+Finds,watch-case-1100,1124,579,984,555,0,429,126,984
+Finds,watch-coffer-1600,1575,840,1588,900,0,688,212,1588
+Finds,Water / Far,92,92,168,85,0,83,2,168
+Finds,Water / Near,367,367,620,375,0,245,130,620
+Finds,Watertight drum / Closed,528,528,920,466,0,454,12,920
+Finds,Watertight drum / Closed / Far,81,81,143,75,0,68,7,143
+Finds,Watertight drum / Closed / Near,592,592,920,466,0,454,12,920
+Finds,Watertight drum / Open,552,552,978,495,0,483,12,978
+Finds,Watertight drum / Open / Far,99,117,190,98,0,92,6,190
+Finds,Watertight drum / Open / Near,552,552,978,497,0,481,16,978
+Finds,Weapon pod / Closed,312,312,490,259,0,231,28,490
+Finds,Weapon pod / Closed / Far,149,150,155,111,0,44,67,155
+Finds,Weapon pod / Closed / Near,320,320,490,261,0,229,32,490
+Finds,Weapon pod / Open,454,454,726,390,0,336,54,726
+Finds,Weapon pod / Open / Far,216,217,219,157,0,62,95,219
+Finds,Weapon pod / Open / Near,470,470,726,391,0,335,56,726
+Frontages,brace,60,60,31,39,29,31,8,70
+Frontages,cold,117,117,86,62,17,46,16,108
+Frontages,drain,106,106,109,61,1,49,12,110
+Frontages,exchange,213,213,198,121,8,90,31,211
+Frontages,feeder,140,140,61,97,53,65,32,162
+Frontages,ferry,136,136,129,88,10,56,32,144
+Frontages,gauge,84,84,26,30,25,26,4,56
+Frontages,guide,124,124,56,76,51,56,20,132
+Frontages,mast,88,88,80,57,11,39,18,96
+Frontages,motor,96,96,44,60,40,44,16,104
+Frontages,rail-lamp,88,88,31,63,24,35,28,98
+Frontages,relay,128,128,104,73,15,51,22,124
+Frontages,signal-mast,266,290,217,219,215,217,2,436
+Frontages,slab-comb,390,390,319,385,281,319,66,704
+Frontages,slab-jaw,297,297,249,289,221,249,40,538
+Frontages,slab-roots,442,442,386,438,334,346,92,784
+Frontages,spindle,206,206,179,108,12,88,20,196
+Frontages,stop-09,164,164,135,90,12,68,22,158
+Frontages,stop-lift,72,72,35,35,12,23,12,58
+Frontages,stop-pine,106,106,73,53,12,43,10,96
+Frontages,stop-quay,160,160,138,93,12,68,25,161
+Frontages,stop-yard,140,140,119,81,12,61,20,142
+Frontages,tower,98,98,76,49,11,43,6,92
+Frontages,vent,52,52,23,31,21,23,8,54
+Frontages,vigil,133,133,23,71,16,40,31,111
+Frontages,visor,52,52,23,31,21,23,8,54
+Frontages,volt,86,86,73,46,8,40,6,86
+Stash,Amber,192,192,176,200,144,156,44,356
+Stash,Antiserum,976,976,956,1024,798,832,192,1856
+Stash,Aurora,392,392,342,414,262,286,128,700
+Stash,Bandage,1430,1430,1287,1471,1265,1341,130,2812
+Stash,BlackBox,564,564,514,586,396,422,164,1008
+Stash,Breaker,1320,1420,1845,975,0,870,105,1845
+Stash,Breaker.irons,116,130,146,77,0,69,8,146
+Stash,Buck,1098,1098,912,1104,882,960,144,2064
+Stash,Cable,1364,1364,1300,1400,1230,1260,140,2660
+Stash,Carapace,1026,1026,1017,1060,801,832,228,1892
+Stash,Cascade,64,64,76,40,0,36,4,76
+Stash,Cassette,496,496,374,530,294,354,176,884
+Stash,Cell,600,600,624,634,470,474,160,1108
+Stash,ChapelSlip,248,248,212,260,164,180,80,440
+Stash,Choke,144,144,244,134,0,110,24,244
+Stash,Circuit,924,924,674,902,594,706,196,1608
+Stash,Coil,2972,2972,2776,3028,2726,2816,212,5844
+Stash,ColdSlip,224,224,188,236,140,156,80,392
+Stash,Courier,1112,1112,1064,1120,826,840,280,1960
+Stash,Cradle,132,132,188,96,0,92,4,188
+Stash,Damp,352,352,288,356,266,292,64,648
+Stash,DiverBell,2740,2740,2716,3012,2228,2320,692,5332
+Stash,DrainSlip,248,248,216,256,178,192,64,448
+Stash,DredgeSlip,256,256,226,267,180,193,74,460
+Stash,Dross,416,416,328,440,264,296,144,736
+Stash,Drum,368,368,600,328,0,272,56,600
+Stash,Echo,120,120,104,52,0,52,0,104
+Stash,EchoLure,576,576,574,610,466,482,128,1092
+Stash,FerrySlip,224,224,192,232,154,168,64,400
+Stash,Flare,380,380,360,390,338,350,40,740
+Stash,FlareBulb,536,536,521,557,436,449,108,1006
+Stash,Flux,92,92,164,83,0,81,2,164
+Stash,Flywheel,144,144,198,103,0,95,8,198
+Stash,FogCapsule,1096,1096,1028,1136,948,992,144,2128
+Stash,Fray,352,352,274,378,224,274,104,652
+Stash,Furnace,832,832,670,858,646,742,116,1600
+Stash,GallBladder,618,618,1020,1052,112,120,932,1172
+Stash,Glass,112,112,172,86,0,86,0,172
+Stash,Glowstick,222,222,210,228,198,204,24,432
+Stash,Gyro,88,88,106,55,0,51,4,106
+Stash,HaloEye,994,994,1382,1438,488,502,936,1940
+Stash,Hauler,1804,1804,1582,1846,1334,1442,404,3288
+Stash,HeelMag,144,144,220,120,0,100,20,220
+Stash,Horizon,632,824,1122,567,0,555,12,1122
+Stash,Hush,196,196,246,132,0,114,18,246
+Stash,Idol,982,982,1082,1297,484,563,734,1860
+Stash,Keel,1648,1664,2159,1134,0,1025,109,2159
+Stash,Keel.irons,116,130,146,77,0,69,8,146
+Stash,Kite,982,986,1175,613,0,562,51,1175
+Stash,Kite.irons,116,130,146,77,0,69,8,146
+Stash,KiteSpark,342,342,306,366,218,236,130,602
+Stash,KiteWisp,728,728,660,736,632,664,72,1400
+Stash,Lance,192,192,322,184,0,138,46,322
+Stash,Laser,180,180,302,161,0,141,20,302
+Stash,Liner,758,758,539,762,435,546,216,1308
+Stash,Lumen,1508,1536,1827,951,0,876,75,1827
+Stash,Lumen.irons,116,130,146,77,0,69,8,146
+Stash,LumenCinder,476,476,488,496,352,360,136,856
+Stash,LumenShard,277,277,277,295,218,223,72,518
+Stash,Morrow,954,958,1033,536,0,497,39,1033
+Stash,Morrow.irons,116,130,146,77,0,69,8,146
+Stash,Motor,764,764,762,806,586,610,196,1416
+Stash,Needle,280,280,252,292,218,236,56,528
+Stash,NerveWhorl,1642,1642,2413,2499,631,653,1846,3152
+Stash,NightGlass,1188,1188,1158,1294,946,1006,288,2300
+Stash,Oracle,312,356,400,200,0,200,0,400
+Stash,Patch,452,452,392,400,310,316,84,716
+Stash,Pearl,810,810,1600,944,0,656,288,1600
+Stash,Pinpoint,184,280,376,192,0,184,8,376
+Stash,Post,144,144,244,134,0,110,24,244
+Stash,Prism,152,184,284,153,0,131,22,284
+Stash,QuickMag,244,244,390,201,0,189,12,390
+Stash,RailSlip,216,216,172,228,130,148,80,376
+Stash,Rake,144,144,244,134,0,110,24,244
+Stash,Ration,460,460,390,402,316,318,84,720
+Stash,Razor,616,616,526,638,466,518,120,1156
+Stash,Recording,656,656,538,710,408,462,248,1172
+Stash,RedReel,780,780,480,826,410,594,232,1420
+Stash,RelaySlip,232,232,202,242,156,170,72,412
+Stash,Reservoir,288,288,368,188,0,180,8,368
+Stash,Salts,480,480,431,459,289,305,154,764
+Stash,SaltShot,1098,1098,912,1104,882,960,144,2064
+Stash,Sample,630,630,630,712,464,504,208,1216
+Stash,Satchel,540,540,480,540,384,400,140,940
+Stash,Shell,736,736,582,762,514,582,180,1344
+Stash,Shrike,1454,1458,1901,987,0,914,73,1901
+Stash,Shrike.irons,116,130,146,77,0,69,8,146
+Stash,Slug,656,656,566,674,550,606,68,1280
+Stash,SpindleSlip,216,216,190,222,154,166,56,388
+Stash,SpineMag,240,240,444,224,0,220,4,444
+Stash,SplitJaw,934,934,944,1120,574,632,488,1752
+Stash,Spur,68,68,98,54,0,44,10,98
+Stash,Stim,212,212,198,210,180,186,24,396
+Stash,Strut,120,120,186,94,0,92,2,186
+Stash,Stub,168,168,288,150,0,138,12,288
+Stash,SumpMucus,800,800,1296,1342,166,182,1160,1524
+Stash,Surge,208,228,250,134,0,116,18,250
+Stash,Survey,1932,1932,1732,1960,1418,1500,460,3460
+Stash,TanglePad,888,888,880,920,782,792,128,1712
+Stash,Tape,4014,4014,3911,4044,3877,3912,132,7956
+Stash,Toll,1197,1214,1639,875,0,764,111,1639
+Stash,Toll.irons,116,130,146,77,0,69,8,146
+Stash,Torch,136,136,174,89,0,85,4,174
+Stash,Trauma,384,384,370,378,288,290,88,668
+Stash,Veil,184,184,302,154,0,148,6,302
+Stash,Vesper,1552,1584,2039,1058,0,981,77,2039
+Stash,Vesper.irons,92,98,130,71,0,59,12,130
+Stash,VesperLace,536,536,452,572,368,420,152,992
+Stash,VesperRibbon,800,800,539,867,499,651,216,1518
+Stash,Visor,1134,1134,933,1166,845,934,232,2100
+Stash,Walnut,128,128,152,82,0,70,12,152
+Stash,Water,744,744,736,782,580,602,180,1384
+Stash,Weave,1334,1334,1305,1376,993,1016,360,2392
+Stash,Webbing,1024,1024,976,1040,736,752,288,1792
+Stash,WellMag,192,192,272,138,0,134,4,272
+Street Works,access-plate,176,176,74,110,59,78,32,188
+Street Works,apple,1029,1274,849,849,408,408,441,1257
+Street Works,ash,537,782,531,530,90,91,439,621
+Street Works,awning,360,360,256,376,222,256,120,632
+Street Works,backyard-barbecue,244,244,392,206,0,186,20,392
+Street Works,balcony,344,344,232,236,228,236,0,472
+Street Works,bay-window,164,164,114,126,108,118,8,244
+Street Works,beam-stand,634,634,399,447,391,417,30,864
+Street Works,bitt,128,128,84,132,68,84,48,216
+Street Works,boom,182,184,136,172,124,136,36,308
+Street Works,boxcar,1174,1174,831,993,797,867,126,1860
+Street Works,breach,244,252,147,167,113,133,34,300
+Street Works,brick,480,480,128,128,128,128,0,256
+Street Works,cable-duct,100,100,72,84,68,72,12,156
+Street Works,call-post,370,370,255,313,229,257,56,570
+Street Works,cast-post,100,100,64,76,52,64,12,140
+Street Works,chain-winch,668,668,442,634,404,486,148,1120
+Street Works,channel-light,228,228,145,225,129,161,64,386
+Street Works,clock,428,428,288,384,278,324,60,708
+Street Works,condenser,368,368,283,325,277,301,24,626
+Street Works,coop,286,286,179,181,177,179,2,360
+Street Works,crt-vending-bank,312,312,452,226,0,226,0,452
+Street Works,curb-newspaper-boxes,188,188,246,123,0,123,0,246
+Street Works,cyber-terminal-kiosk,156,156,224,116,0,108,8,224
+Street Works,danger-post,135,135,89,121,65,88,33,209
+Street Works,diner-neon-signpost,86,100,108,57,0,51,6,108
+Street Works,dinghy,88,114,74,86,72,78,8,164
+Street Works,dispatch,712,712,531,605,511,539,66,1144
+Street Works,distribution,695,695,467,587,427,474,113,1061
+Street Works,divider,144,144,70,76,68,72,4,148
+Street Works,dormer,232,232,184,206,178,190,16,396
+Street Works,drain-straight,128,128,120,120,120,120,0,240
+Street Works,dustcart-bin,332,332,235,277,213,229,48,506
+Street Works,field-gate,72,72,54,54,54,54,0,108
+Street Works,field-pier,48,48,36,36,36,36,0,72
+Street Works,field-stone,312,312,202,330,170,202,128,532
+Street Works,fingerpost,120,120,58,86,42,62,24,148
+Street Works,flatbed,1124,1124,771,867,743,787,80,1654
+Street Works,flood,172,172,52,54,50,54,0,108
+Street Works,flood-rack,192,192,124,124,124,124,0,248
+Street Works,flood-tripod,230,230,157,179,143,157,22,336
+Street Works,freight-box,1096,1096,690,706,682,690,16,1396
+Street Works,garden-potting-bench,252,252,408,213,0,195,18,408
+Street Works,gen-trailer,566,568,362,512,324,394,118,906
+Street Works,grate,216,216,180,204,172,180,24,384
+Street Works,graves,390,494,254,274,172,184,90,458
+Street Works,guard-rail,122,122,78,108,60,78,30,186
+Street Works,gully,56,56,18,18,18,18,0,36
+Street Works,handbills,154,154,55,69,45,55,14,124
+Street Works,haycart,784,784,530,686,502,578,108,1264
+Street Works,hoist,780,780,521,725,479,565,160,1290
+Street Works,home-signal,396,396,272,320,264,288,32,608
+Street Works,hopper,732,732,470,600,436,512,88,1112
+Street Works,hydrant,306,306,229,282,208,230,52,512
+Street Works,implement-shed,896,896,672,676,668,672,4,1348
+Street Works,inspection-bay,384,384,288,292,284,288,4,580
+Street Works,kiln,2186,2186,1008,1068,998,1022,46,2090
+Street Works,knife-box,74,74,50,64,46,50,14,114
+Street Works,landing,232,232,168,192,160,168,24,360
+Street Works,line-pole,254,254,162,236,136,162,74,398
+Street Works,line-van,920,920,614,753,586,631,122,1384
+Street Works,log-crib,120,120,54,78,24,30,48,108
+Street Works,main-bore,286,286,254,266,250,254,12,520
+Street Works,neon-totem-sign,168,168,188,94,0,94,0,188
+Street Works,news,260,260,165,165,165,165,0,330
+Street Works,northlight,90,90,59,61,57,59,2,120
+Street Works,oilskins,890,890,552,790,472,566,224,1356
+Street Works,park-seat,140,140,96,124,84,104,20,228
+Street Works,parlour,204,204,131,159,119,135,24,294
+Street Works,pile,424,424,224,272,212,224,48,496
+Street Works,pillar,56,56,32,40,28,32,8,72
+Street Works,pipe-pair,360,360,336,336,336,336,0,672
+Street Works,pollard,572,752,481,501,121,141,360,642
+Street Works,porcelain,230,230,153,231,123,153,78,384
+Street Works,precast,144,144,103,103,23,23,80,126
+Street Works,rail-post,24,24,10,10,10,10,0,20
+Street Works,rail-stop,80,80,48,48,48,48,0,96
+Street Works,redemption,482,482,323,463,283,339,124,802
+Street Works,retro-arcade-twin,186,194,286,155,0,131,24,286
+Street Works,retro-payphone-kiosk,210,212,316,160,0,156,4,316
+Street Works,ring-stand,264,264,246,246,246,246,0,492
+Street Works,roll-cage,496,496,358,390,350,366,24,756
+Street Works,rolls,770,770,430,794,364,572,222,1366
+Street Works,roof-tank,505,508,324,432,306,360,72,792
+Street Works,rooftop-dish-array,242,286,416,213,0,203,10,416
+Street Works,rubble,354,354,253,253,193,193,60,446
+Street Works,rushes,96,96,35,35,15,15,20,50
+Street Works,sacks,222,222,183,213,171,183,30,396
+Street Works,saloon-86,1318,1318,904,1085,864,925,160,2010
+Street Works,sandbank,478,478,460,502,348,362,140,864
+Street Works,service-gate,400,400,323,323,323,323,0,646
+Street Works,shell,329,329,197,211,184,188,23,399
+Street Works,shelter,504,504,331,372,309,342,30,714
+Street Works,shunter,1166,1166,801,1031,751,849,182,1880
+Street Works,skip,226,226,161,195,127,161,34,356
+Street Works,sleepers,168,168,126,126,126,126,0,252
+Street Works,snag,216,216,123,123,123,123,0,246
+Street Works,spall,324,324,189,232,160,171,61,403
+Street Works,steam-rack,380,380,252,366,222,270,96,636
+Street Works,steel-post,56,56,22,22,22,22,0,44
+Street Works,stop-07,328,328,150,166,144,150,16,316
+Street Works,street-fuse,173,173,123,125,121,122,3,247
+Street Works,swan-lamp,74,74,53,59,49,57,2,116
+Street Works,switch-hut,365,365,239,257,233,238,19,495
+Street Works,synth-jukebox,262,274,410,212,0,198,14,410
+Street Works,thorn,308,408,244,243,64,65,178,308
+Street Works,tide-gauge,116,116,55,63,51,55,8,118
+Street Works,tide-house,792,792,514,606,494,538,68,1144
+Street Works,tin,234,234,114,114,114,114,0,228
+Street Works,tow-pump,390,390,251,365,231,287,78,652
+Street Works,trawler,1514,1534,992,1065,974,1007,58,2072
+Street Works,trip-post,333,336,205,275,179,205,70,480
+Street Works,trough,452,452,292,400,242,292,108,692
+Street Works,twin-seat,124,124,82,104,70,88,16,192
+Street Works,tyre,80,80,74,74,74,74,0,148
+Street Works,tyre-pile,312,312,294,294,294,294,0,588
+Street Works,vhs-drop-box,68,68,90,45,0,45,0,90
+Street Works,viaduct,578,578,333,357,291,305,52,662
+Street Works,votive,490,490,336,428,300,346,82,774
+Street Works,washers,368,368,212,340,196,276,64,616
+Street Works,weigh-office,456,456,341,341,341,341,0,682
+Street Works,weldmesh,228,228,73,73,73,73,0,146
+Street Works,wind-pine,306,882,336,336,42,42,294,378
+Street Works,windfalls,1008,1248,758,806,710,758,48,1564
+Street Works,windpump,892,892,631,659,625,635,24,1294
+Street Works,wood-post,50,50,22,22,16,16,6,38
+Street Works,yard-gate,269,270,129,153,121,129,24,282

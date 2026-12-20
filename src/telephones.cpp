@@ -8,7 +8,7 @@ bool atReceiver(const Actor &person,const Telephone &phone,WorldState bits) {
     Vec offset=person.pos-phone.pos;
     return offset.len()<=1.9f &&
            offset.x*phone.facing.x+offset.z*phone.facing.z>.12f &&
-           clear(person.pos,phone.pos+phone.facing*.32f,bits);
+           clear(person.pos,phone.pos+phone.facing*(mapSize::full?.46f:.32f),bits);
 }
 void leaveParcel(Game &g,int site,Item item) {
     // A delivery joins the unseen contents. Someone watching an open case

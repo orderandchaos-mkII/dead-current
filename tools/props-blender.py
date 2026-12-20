@@ -5,7 +5,6 @@ blender -b --factory-startup --python-exit-code 1 -P tools/props-blender.py -- -
 import argparse
 from collections import Counter
 import json
-from math import sqrt
 from pathlib import Path
 import struct
 import sys
@@ -14,11 +13,14 @@ import bpy
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / 'tools'))
+import retopology
+from blender_shelf import arrange, save_library
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, default=root / 'captures/local/blender/Dead Current - District Props.blend')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 out = args.output.resolve()
-out.parent.mkdir(exist_ok=True, parents=True)
 
 # Display groups, not a file manifest. Fresh exports are included even before
 # assigning them a family here. Port and surface metadata are sufficient for
@@ -104,7 +106,6 @@ def attach(obj, shelf, extras):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
 scene.name = 'District workshop'
 scene.unit_settings.system = 'METRIC'
@@ -133,8 +134,8 @@ for family, paths in shelves.items():
         for slot in obj.material_slots:
             key = slot.material.name.split('.')[0]
             slot.material = pigments.setdefault(key, slot.material)
+        retopology.rebuild(obj)
         obj.asset_mark()
-        obj.asset_data.author = 'Dead Current'
         obj.asset_data.description = f"{family} / {extras['triangles']} triangles / local GLB"
         for tag in [family, 'Kestrel', 'Silt Marsh']:
             obj.asset_data.tags.new(tag)
@@ -144,77 +145,8 @@ for material in list(bpy.data.materials):
     if not material.users:
         bpy.data.materials.remove(material)
 
-# Lay out in camera space at true scale. The projected depth includes the
-# entire height, so a tall cabinet never covers the following row of props.
-view_rotation = Vector((-.28, 1, -.88)).to_track_quat('-Z', 'Y')
-project = view_rotation.inverted()
-ex = project @ Vector((1, 0, 0))
-ey = project @ Vector((0, 1, 0))
-
-
-def ground(u, v):
-    # Undo the two-dimensional projection while keeping every pivot at Z=0.
-    det = ex.x * ey.y - ex.y * ey.x
-    return ((u*ey.y - v*ey.x)/det, (v*ex.x - u*ex.y)/det, 0.)
-
-
-gap = .4
-lines = []
-for row in rows:
-    row.sort(key=lambda obj: (obj.dimensions.z, obj.name))
-    line, x, height = [], 0., 0.
-    for obj in row:
-        corners = [project @ Vector(corner) for corner in obj.bound_box]
-        left, right = min(p.x for p in corners), max(p.x for p in corners)
-        bottom, top = min(p.y for p in corners), max(p.y for p in corners)
-        line.append((obj, x-left, -bottom))
-        x += right - left + gap
-        height = max(height, top - bottom)
-    lines.append((x-gap, height, line))
-
-
-def layout(width):
-    # Place families side by side, tallest at the rear. Try several widths
-    # so a new family does not leave the shelf in a tall, narrow column.
-    remaining = sorted(lines, key=lambda l: (l[1], l[0]), reverse=True)
-    positions = []
-    y = 0.
-    while remaining:
-        band, used, height = [], 0., remaining[0][1]
-        for line in remaining[:]:
-            w, h, contents = line
-            if band and used + w > width:
-                continue
-            band.extend((obj, used + u, v) for obj, u, v in contents)
-            used += w + 2*gap
-            remaining.remove(line)
-        y += height
-        positions.extend((obj, u-(used-2*gap)*.5, v-y) for obj, u, v in band)
-        y += 2*gap
-    return max(width, (y-2*gap)*1.8), y-2*gap, positions
-
-
-width = max(max(w for w, _, _ in lines), sqrt(sum(w*h for w, h, _ in lines)))
-extent, depth, positions = min((layout(width*(1 + i*.025)) for i in range(65)), key=lambda p: p[0])
-for obj, u, v in positions:
-    obj.location = ground(u, v+depth*.5)
-
-bpy.ops.object.select_all(action='DESELECT')
-bpy.context.view_layer.objects.active = None
-for screen in bpy.data.screens:
-    for area in screen.areas:
-        if area.type == 'VIEW_3D':
-            view = area.spaces.active
-            view.overlay.show_overlays = False
-            view.shading.light = 'STUDIO'
-            view.shading.color_type = 'MATERIAL'
-            view.shading.show_cavity = True
-            view.shading.show_object_outline = True
-            view.region_3d.view_location = (0, 0, 0)
-            view.region_3d.view_distance = extent*.82
-            view.region_3d.view_rotation = view_rotation
-            view.region_3d.view_perspective = 'ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True)
+arrange(rows)
+save_library(out)
 bpy.ops.wm.open_mainfile(filepath=str(out), load_ui=False)
 
 # Verify after serialization, including material assignment and axis mapping.
@@ -224,17 +156,20 @@ total = Counter()
 for name, obj in meshes.items():
     doc = documents[name]
     extras = doc['nodes'][0]['extras']
-    assert obj.asset_data and len(obj.data.polygons) == extras['triangles'], name
-    assert all(len(p.vertices) == 3 and p.area > 1e-9 for p in obj.data.polygons), name
+    retopology.check(obj.data)
+    triangles = obj.data.loop_triangles
+    assert obj.asset_data and len(triangles) == extras['triangles'], name
+    assert all(t.area > 1e-9 for t in triangles), name
     assert abs(min(v.co.z for v in obj.data.vertices)) < .00001, name
     normals = obj.data.corner_normals
-    assert all(p.normal.dot(normals[i].vector) > .999 for p in obj.data.polygons for i in p.loop_indices), name
+    assert all(t.normal.dot(normals[i].vector) > .999 for t in triangles for i in t.loops), name
     expected = Counter()
     for prim in doc['meshes'][0]['primitives']:
         material = doc['materials'][prim['material']]['name']
         expected[material] += doc['accessors'][prim['indices']]['count'] // 3
-    assert expected == Counter(obj.material_slots[p.material_index].material.name for p in obj.data.polygons), name
-    total['triangles'] += len(obj.data.polygons)
+    assert expected == Counter(obj.material_slots[t.material_index].material.name for t in triangles), name
+    total['triangles'] += len(triangles)
+    total['quads'] += sum(p.loop_total == 4 for p in obj.data.polygons)
     for key, position, direction, radius in anchors(extras):
         marker = bpy.data.objects[f'{name}.{key}']
         assert marker.parent == obj and (marker.location-position).length < 1e-5, marker.name
@@ -244,4 +179,5 @@ for name, obj in meshes.items():
             assert abs(marker['radius_m'] - radius) < 1e-6, marker.name
         total['ports' if radius else 'surfaces'] += 1
 print(f"Reopened {len(meshes)} editable district assets in {len(rows)} groups, "
-      f"{total['triangles']} triangles, {total['ports']} pipe sockets, {total['surfaces']} loot surfaces")
+      f"{total['quads']} quads, {total['triangles']} render triangles, "
+      f"{total['ports']} pipe sockets, {total['surfaces']} loot surfaces")

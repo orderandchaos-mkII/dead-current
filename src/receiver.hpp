@@ -8,7 +8,7 @@ struct Receiver {
     float span;
     static Receiver cradle(int area,int k,WorldState bits) {
         // Socket positions are in local space on the three housings.
-        const bool rotary=k==(area?1:2),booth=!area && k==1;
+        const bool rotary=k==(!mapSize::full && area==1?1:2),booth=(mapSize::full || area!=1) && k==1;
 #ifdef DC_FULL_DISTRICTS
         const auto &point=trial::layout(area).mounts[k];
         const Vec n=point.facing,p=point.pos;

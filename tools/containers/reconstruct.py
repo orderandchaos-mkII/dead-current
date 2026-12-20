@@ -8,7 +8,7 @@ from mathutils import Vector
 from forms import Shape, ink, slate, cream, mint, night, tan, black, limp_straps
 from models import audit_glb
 
-def source(root,entry):
+def source(root,entry,originals=None):
     path=root/'art/models/fal'/(entry['source']+'.glb')
     audit_glb(path.read_bytes())
     bpy.ops.import_scene.gltf(filepath=str(path))
@@ -32,8 +32,16 @@ def source(root,entry):
     material['dc_layer']=entry['id']-1
     img,=[n.image for n in material.node_tree.nodes if n.type=='TEX_IMAGE']
     img.name=entry['pool']+'.basecolour'
-    bpy.data.objects.remove(obj,do_unlink=True)
-    bpy.data.meshes.remove(mesh)
+    if originals is None:
+        bpy.data.objects.remove(obj,do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+    else:
+        for col in list(obj.users_collection):
+            col.objects.unlink(obj)
+        originals.objects.link(obj)
+        obj.name=mesh.name=path.stem
+        obj['Source']=path.name
+        obj.location=((entry['id']-3)*2.5,-9,0)
     return faces,material,img
 
 def clip(face,cut,upper):

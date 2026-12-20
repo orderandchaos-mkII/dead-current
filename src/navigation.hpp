@@ -3,6 +3,7 @@
 
 namespace dc::nav {
 void prepare(WorldState state);
+void reset(int area);
 // A door command can invalidate a planned turn before the actor reaches it.
 bool interrupted(Vec from,const vector<Vec> &route,WorldState state,uint16_t &known);
 Vec steer(Game &g,int id);

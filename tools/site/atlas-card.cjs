@@ -22,10 +22,10 @@ const folder=path.resolve(__dirname,'../../docs/atlas')
       h1{font:400 163px/.98 Anton;margin:38px 0 36px;letter-spacing:-2px}
       footer{font:700 23px Mono;letter-spacing:1px;color:#8cffe0} footer b{color:#ff4275}
       </style>
-      <img id="behind" src="tiles/K-plan.webp"><img id="picture" src="views/KN003.webp">
+      <img id="behind" src="tiles/M-plan.webp"><img id="picture" src="views/M-reverse.webp">
       <div id="shade"></div><div id="line"></div>
       <section><header><img src="../media/mark.svg"><img src="../media/wordmark.svg"></header>
-      <h1>FIELD<br>ATLAS</h1><footer>KESTREL <b>/</b> SILT MARSH</footer></section>`
+      <h1>FIELD<br>ATLAS</h1><footer>THREE DISTRICTS <b>/</b> 1986</footer></section>`
     })
     await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>img.decode()));await document.fonts.ready})
     await page.screenshot({type:'jpeg',path:path.join(folder,'atlas.jpg'),quality:94})

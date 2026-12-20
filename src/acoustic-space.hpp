@@ -6,6 +6,7 @@ struct Portal {
     Vec at;
     float width;
     int gate;
+    Vec outward{};
     float opening(WorldState bits) const {return gate<0 ? 1.f : bits.aperture(gate);}
 };
 struct Space {
@@ -28,6 +29,7 @@ struct Plan {
     explicit Plan(WorldState bits);
 };
 const Plan &plan(WorldState bits);
+void reset(int area);
 
 // Always traverse in the same direction. Both endpoints then agree even
 // when the ray grazes a thin wall or coincides with a terrain grid edge.

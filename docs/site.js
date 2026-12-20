@@ -95,9 +95,9 @@
   highlight();
 
   const covers=[
-    ['Kestrel floodplain','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
-    ['Spindle Works','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],
-    ['Tide Chapel','02:10','The choir quit singing forty years ago.','You can hear them from the ferry.']
+    ['Switchyard','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
+    ['Breakwater','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],
+    ['Meridian Ward','02:10','The exchange is taking calls again.','Some of them are coming from tomorrow.']
   ];
   let coverIndex=0;
   function cover(dir){
@@ -240,9 +240,11 @@
   });
 
   const districtInfo=[
-    ['K04-skyline','Relay 09 at dusk in Kestrel','Kestrel','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
-    ['S07-front','The Drowned Chapel in Silt Marsh at dusk','Silt Marsh','Dusk  /  19:40',
-     'Reed Ferry used to carry a hundred people across the cut. Now it takes six. The skipper leaves the front bench empty for the people she can hear under the hull.','silt-briefing']
+    ['Y-track','A freight siding in the rain','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
+    ['B-front2','Light from Bonded Stores across the quay','Breakwater','Dusk  /  19:40',
+      'The freezers at Cold Store 7 are still running. Follow the compressor noise in from the quay. Vale wants a sample of what’s growing on the coils.','dock-night'],
+    ['M-reverse','The blue tiled concourse of Meridian Exchange','Meridian Ward','Dusk  /  19:40',
+      'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night']
   ];
   tabs('#district-tabs',i=>{
     const [art,alt,title,time,description,briefing]=districtInfo[i];
@@ -408,15 +410,15 @@
   account(0);
 
   const gallery=[
-    ['forecourt','Service forecourt','A deserted service station beneath hot pink tubes and heavy rain'],
-    ['watch','Flood Authority','Two guards moving out of a warehouse in blue light'],
-    ['raid-ferry','Reed Ferry','A black sun over the wooden landing shed'],
+    ['Y-track','Freight siding','Signal light reflected in wet ballast'],
+    ['YN001','Flood Authority','A militia watch near Switch House'],
+    ['B-pier','Outer pier','The black sun over Breakwater'],
     ['choir','The Choir','Seven pale masks rise over the raider'],
-    ['raid-rose-window','Tide Chapel','A pink rose window and an empty pulpit'],
+    ['M-reverse-night','Meridian Exchange','The neon ring at the end of the concourse'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
-    ['raid','North floodplain','The flooded approach to Relay 09 through the pines'],
+    ['Y-cross1','Across the cut','The canal crossing at dusk'],
     ['undertide','The Undertide','The Undertide rises from a ring of light on rain-slick concrete'],
-    ['receiver','North Relay','Flickering green television set showing the outlines of people'],
+    ['Y-screen','Dead channel','A lit CRT beside the loading bay'],
     ['roster','Choose a raider','The five playable raiders in the safehouse'],
     ['voice-wheel','Speak in a raid','Lamplighter choosing a voice line in the rain'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
@@ -425,14 +427,17 @@
     ['extracted','End of raid','The debrief after getting out alive']
   ];
   const shots=gallery.concat([
-    ['street','Kestrel','A blue-lit street beneath neon signs'],['briefing','Kestrel  /  Deployment','The Relay 09 diptych and Kestrel contracts'],
-    ['silt-briefing','Silt Marsh  /  Deployment','Tide Chapel above the Silt Marsh contracts'],
+    ['street','Meridian Ward','Meridian Exchange at dusk','M-reverse'],
+    ...districtInfo.map(([art,alt,name,,,id])=>[id,name+'  /  Blackout',name+' after dark',art+'-night']),
     ...encounters.map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build'])
       .filter(([slug])=>!gallery.some(row=>row[0]===slug)),
     ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
+  const shotURL=slug=>/^[YBM](?:-|N\d)/.test(slug)?'atlas/views/'+slug+'.webp':'media/stills/'+slug+'.webp';
   for(const [slug,title,alt] of gallery) {
-    const frame=node('figure'), button=node('button',null,'enlarge'), img=picture('stills/'+slug,alt);
+    const frame=node('figure'), button=node('button',null,'enlarge'), img=node('img');
+    img.alt=alt;
+    img.src=shotURL(slug);
     button.dataset.shot=slug;
     button.setAttribute('aria-label','Enlarge '+title);
     img.loading='lazy';
@@ -444,7 +449,7 @@
   function slide(dir) {
     shotIndex=wrap(shotIndex+dir,shots.length);
     const [slug,title,alt,art]=shots[shotIndex];
-    $('#large-shot').src='media/'+(art || 'stills/'+slug)+'.webp';
+    $('#large-shot').src=art?.startsWith('figures/')?'media/'+art+'.webp':shotURL(art||slug);
     $('#large-shot').alt=alt;
     $('#shot-caption').textContent=title;
     $('#shot-no').textContent=num(shotIndex+1)+' / '+num(shots.length);

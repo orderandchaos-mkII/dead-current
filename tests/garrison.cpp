@@ -30,12 +30,13 @@ void placement(int district,int rounds) {
                 continue;
             }
             CHECK(v.faction==1 && bot.post>=0 && bot.post<watchPosts);
-            CHECK((v.hp>0)==(bot.dutyAt==0));
+            CHECK(v.hp==0 && bot.dutyAt>=militiaStart);
+            CHECK(g.relief.opening[j]==(bot.dutyAt==militiaStart));
             CHECK(!blocked(v.pos,g.bits));
             for (auto spawn:world(g.bits).spawns) CHECK(dist(v.pos,spawn)>=23);
-            for (int i=firstScav;i<actors;i++) if (v.hp>0) CHECK(dist(v.pos,g.a[i].pos)>24);
-            for (int i=clients;i<j;++i) if (v.hp>0 && g.a[i].hp>0) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
-            if (bot.dutyAt) {
+            for (int i=firstScav;i<actors;i++) if (g.relief.opening[j]) CHECK(dist(v.pos,g.a[i].pos)>24);
+            for (int i=clients;i<j;++i) if (g.relief.opening[j] && (g.a[i].hp>0 || g.relief.opening[i])) CHECK(dist(v.pos,g.a[i].pos)>=2.69f);
+            if (!g.relief.opening[j]) {
                 CHECK(bot.dutyAt>=35*60 && bot.dutyAt<8*3600);
                 CHECK(++pending[bot.post]==1);
                 ++scheduled;
@@ -47,15 +48,16 @@ void placement(int district,int rounds) {
                 for (Vec p:world(g.bits).spawns)
                     CHECK(dist(bot.home,p)>60 && dist(bot.patrol,p)>60);
             }
-            if (!bot.dutyAt) ++count[bot.post];
+            if (g.relief.opening[j]) ++count[bot.post];
             if (bot.sentry) ++watch[bot.post];
             else {
-                ++roving; if (!bot.dutyAt) ++patrol[bot.post];
+                ++roving; if (g.relief.opening[j]) ++patrol[bot.post];
                 CHECK(dist(bot.home,bot.patrol)>2.4f && !blocked(bot.patrol,g.bits));
             }
         }
         CHECK(beasts==hollowStart && kinds==15);
         CHECK(guards==firstShift && scheduled==secondShift);
+        CHECK(g.relief.musterAt==militiaStart && g.relief.opening.count()==firstShift);
         int activeInspections=0, secondaryStrongholds=0;
         for (int i=0;i<watchPosts;++i) {
             if (i>=fixedPosts) {
@@ -130,6 +132,7 @@ void pacing(int district,int runs,bool full) {
                 sample.enRoute+=b.joining;
                 if (dist(v.pos,b.station)<19) {++sample.atPost;++groups[b.post];}
             }
+            if (!i) CHECK(present==0);
             int staffed=0;
             for (int k=0;k<watchPosts;k++) {
                 staffed+=groups[k]>0;

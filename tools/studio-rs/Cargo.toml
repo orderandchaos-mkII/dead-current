@@ -1,0 +1,17 @@
+[package]
+name = "dead-current-studio"
+version = "0.1.0"
+edition = "2021"
+description = "Dead Current — Native Rust Modular 2D Vector + Live 3D Metal Flyover World Studio"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "wgpu", "wayland", "x11"] }
+glam = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bytemuck = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

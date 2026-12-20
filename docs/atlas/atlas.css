@@ -74,7 +74,12 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .district h1,h1.display{font:400 42px/1.14 Anton,Impact,sans-serif;letter-spacing:.015em;text-transform:uppercase}
 .district h1{margin:4px 0 18px;text-shadow:0 2px 15px #080b12b0}
 .district .tag{color:var(--green);font-size:10px;letter-spacing:.13em}
-.district .tabs button{flex:1;padding:5px}
+.district .tabs button{flex:1;padding:8px 2px;font-size:clamp(11px,.88vw,13px)}
+.filters .district h1{font-size:clamp(32px,2.5vw,40px)}
+.map-source{position:absolute;z-index:1;bottom:0;left:0;background:#071014de;color:#c1d5d6;padding:2px 7px;font:10px/1.35 Space,sans-serif}
+.map-source a:hover,.map-source a:focus{color:var(--green);text-decoration:underline}
+.map-clip #scale{bottom:25px}
+@media(max-width:760px){.map-clip:has(#readout:not([hidden])) .map-source{bottom:52%;font-size:9px}}
 .finder{padding:13px 16px 11px}
 .simple{display:flex;align-items:center;gap:16px;padding-top:12px}
 .simple button{font-size:12px;color:#c2d1d0}
@@ -206,7 +211,7 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .panorama>.square{position:absolute;background:#070f14bf;top:calc(50% - 23px);height:46px;width:46px}
 #angle-prev{left:18px}
 #angle-next{right:18px}
-.locator{position:absolute;bottom:14px;left:16px;width:clamp(126px,14vw,240px);aspect-ratio:760/418;border-radius:4px;border:1px solid #8faca9;
+.locator{position:absolute;bottom:14px;left:16px;width:clamp(68px,10vh,126px);aspect-ratio:288/416;border-radius:4px;border:1px solid #8faca9;
   box-shadow:0 1px 21px #0006;background-size:cover}
 .locator:hover{outline:2px solid var(--green)}
 .locator i{position:absolute;width:12px;height:12px;background:var(--bone);margin:-6px 0 0 -6px;border-radius:50%;box-shadow:0 0 0 3px #04221f}
@@ -306,7 +311,7 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
   .walk-header h2{font-size:19px}
   .sources:not(:empty){padding-bottom:7px}
   .sources .tabs button{padding:5px 8px}
-  .locator{bottom:8px;left:10px;width:116px}
+  .locator{bottom:6px;left:6px;width:min(12vw,68px)}
   .panorama>.square{width:33px;height:42px}
   #angle-prev{left:3px}#angle-next{right:3px}
   .walk-links{padding-inline:7px}

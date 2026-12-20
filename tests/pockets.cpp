@@ -305,12 +305,13 @@ void grabAndRun() {
 }
 void contractsAndBadGrids() {
     Game g;
+    CHECK(g.selectDistrict(jobs[0].district));
     auto &u=g.user[0];
     u.stash.add(Satchel);
     CHECK(move(g,Satchel,store,hold()));
     CHECK(g.command(0,{Op::Accept,0,0}) && g.command(0,{Op::Deploy}));
-    g.a[0].pos=sites[0];
-    CHECK(g.command(0,{Op::Inspect,0}));
+    g.a[0].pos=world(g.bits).sites[jobs[0].site];
+    CHECK(g.command(0,{Op::Inspect,jobs[0].site}));
     finishSearch(g,0);
     CHECK(move(g,Recording,store,inCarry(0,1)));
     CHECK(!move(g,Recording,inCarry(0,2),store));
@@ -340,6 +341,79 @@ void contractsAndBadGrids() {
     c.set(5,None);
     CHECK(!bad.valid(u.stash));
 }
+void bodySearch() {
+    Game g;
+    equipWorkshopTest(g.user[0]);
+    equipWorkshopTest(g.user[1]);
+    g.user[1].gear.worn[Head-Head]=Shell;
+    g.user[1].gear.worn[Body-Head]=Weave;
+    g.user[1].gear.worn[Rig-Head]=Webbing;
+    g.user[1].gear.worn[Backpack-Head]=Courier;
+    g.user[1].gear.set(pocketCount,Salts);
+    g.user[1].gear.set(readyCount,Bandage);
+    const Item gun=g.user[1].gear.arms[Sling].frame;
+    CHECK(isFrame(gun));
+    CHECK(g.command(0,{Op::Deploy}) && g.command(1,{Op::Deploy}));
+    g.a[1].pos=g.a[0].pos;
+    CHECK(g.command(1,{Op::Abandon}));
+    const int raiderBody=int(g.loot.size())-1;
+    CHECK(g.loot[raiderBody].type==1);
+    CHECK(g.loot[raiderBody].bag[Shell] && g.loot[raiderBody].bag[Weave]);
+    CHECK(g.loot[raiderBody].bag[Webbing] && g.loot[raiderBody].bag[Courier] && g.loot[raiderBody].bag[gun]);
+    CHECK(g.command(0,{Op::Inspect,raiderBody}));
+    CHECK(g.p[0].searching());
+    // Worn equipment is visible on the body. The personal items inside
+    // the rig and backpack stay hidden until the search discovers them.
+    CHECK(g.visibleBag(0)[Shell] && g.visibleBag(0)[Weave] && g.visibleBag(0)[gun]);
+    CHECK(g.visiblePacks(0).get(inStore(Webbing).bag)->cells[0]==None);
+    CHECK(g.visiblePacks(0).get(inStore(Courier).bag)->cells[0]==None);
+    Snapshot s;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    CHECK(s.inspected[Shell] && s.inspected[Weave] && s.inspected[gun]);
+    CHECK(s.inspectedPacks.get(inStore(Webbing).bag)->cells[0]==None);
+    CHECK(s.inspectedPacks.get(inStore(Courier).bag)->cells[0]==None);
+    g.time=g.p[0].searchUntil;
+    g.updateSearch(0);
+    CHECK(g.visibleBag(0).slots()>0 && g.p[0].searching());
+    finishSearch(g,0);
+    CHECK(!g.p[0].searching());
+    CHECK(g.visibleBag(0)[Shell]==1 && g.visibleBag(0)[Weave]==1);
+    CHECK(g.visibleBag(0)[Webbing]==1 && g.visibleBag(0)[Courier]==1 && g.visibleBag(0)[gun]==1);
+    CHECK(g.visiblePacks(0).get(inStore(Webbing).bag)->cells[0]==Salts);
+    CHECK(g.visiblePacks(0).get(inStore(Courier).bag)->cells[0]==Bandage);
+    CHECK(g.command(0,{Op::Close}));
+
+    // A militia helmet is visible immediately. Supplies remain hidden.
+    g.time=std::max(g.time,militiaStart);
+    g.musterWatch();
+    int militia=-1;
+    for (int i=clients;i<actors;++i) if (g.a[i].hp>0 && g.a[i].faction==1) {militia=i;break;}
+    CHECK(militia>=0);
+    const size_t before=g.loot.size();
+    g.damage(militia,500,0);
+    CHECK(g.loot.size()==before+1 && g.loot.back().type==1);
+    const int militiaBody=int(before);
+    CHECK(g.loot[militiaBody].bag[Shell]>0);
+    g.a[0].pos=g.loot[militiaBody].pos;
+    CHECK(g.command(0,{Op::Inspect,militiaBody}));
+    CHECK(g.p[0].searching());
+    CHECK(g.visibleBag(0)[Shell]);
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+    CHECK(s.inspected[Shell]);
+    for(int k=0;k<Count;k++) if(!isGear(k))
+        CHECK(!g.visibleBag(0)[k] && !s.inspected[k]);
+    finishSearch(g,0);
+    CHECK(!g.p[0].searching() && g.visibleBag(0)[Shell]>0);
+    CHECK(g.command(0,{Op::Close}));
+
+    // Player-dropped ground bags remain immediately visible to the dropper.
+    CHECK(g.p[0].gear.wear(Backpack)==Courier);
+    CHECK(move(g,Courier,backpack,groundBag));
+    const int dropped=int(g.loot.size())-1;
+    CHECK(g.loot[dropped].type==2);
+    CHECK(g.command(0,{Op::Inspect,dropped}));
+    CHECK(!g.p[0].searching() && g.visibleBag(0)[Courier]==1);
+}
 int main() {
     try {
         recursiveBags();
@@ -348,6 +422,7 @@ int main() {
         prioritiseSearch();
         grabAndRun();
         contractsAndBadGrids();
+        bodySearch();
         std::cout<<"512 layers, rotations, stack identity, mass, contracts, network, death and recovery passed\n";
     } catch(const std::exception &e) {std::cerr<<e.what()<<'\n';return 1;}
 }

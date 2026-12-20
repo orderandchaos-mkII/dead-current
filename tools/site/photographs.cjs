@@ -1,56 +1,47 @@
-// The release roll is deliberately small. Each spawn has the actual
-// initial POV. Each landmark gets the approach and one hand-picked
-// street angle. Crossings and exits face down the route. Additional
-// survey and object cameras stay on the local board. One additional
-// shop pairs the view under the overhead wires with its showroom floor.
+// Both passes come from the native raid cameras. Never substitute a
+// concept painting or an old district when a camera is missing.
 'use strict'
+const fs=require('node:fs'),path=require('node:path')
+const {createHash}=require('node:crypto')
 const assert=require('node:assert/strict')
-const facades={
-  K:'front skyline skyline skyline front front skyline skyline front front skyline front',
-  S:'skyline front front front skyline skyline front skyline front front front skyline'
-}
-function photographs(key){
-  assert.ok(Object.hasOwn(facades,key))
-  const list=[]
-  for(const [index,angle] of facades[key].split(' ').entries()){
-    const mark=key+String(index+1).padStart(2,'0')
-    list.push(mark+'-street',mark+'-'+angle)
-  }
-  for(const category of ['P','B','X']){
-    for(let i=1;i<=(category==='X'?4:6);i++)list.push(key+category+'0'+i+'A')
-  }
-  if(key==='K')list.push('KF01A','K-031-front','K-031-inside')
-  assert.equal(new Set(list).size,key==='K'?43:40)
-  return list
-}
-function release(survey){
-  const allowed=new Set(photographs(survey.key))
-  for(const v of survey.views)if(v.kind==='camp'&&v.occupied)allowed.add(v.tag)
-  assert.equal(allowed.size,survey.key==='K'?91:88)
-  const views=survey.views.filter(v=>allowed.has(v.tag)).map(v=>{
-    assert(['start','exit','span','site','front','skyline','petrol','camp'].includes(v.kind)||v.tag==='K-031-inside'&&v.kind==='hall')
-    const item={...v}
-    if(item.links){
-      const kept=item.links.map(q=>allowed.has(q)?q:null)
-      if(kept.some(Boolean))item.links=kept
-      else delete item.links
-    }
-    return item
+const execute=require('node:util').promisify(require('node:child_process').execFile)
+const root=path.resolve(__dirname,'../..'),dir=path.join(root,'docs/atlas/views')
+const record=path.join(root,'design/maps/archive/photographs.json')
+const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
+// Keep matched visits to a few readable secondary shop locations. Other
+// interiors are included as floor plans but do not get a camera pin.
+const shops={Y:[0,2,4,6,10],B:[1,2,3,6,8],M:[0,1,6,7,10]}
+function parse(folder){
+  return fs.readFileSync(path.join(folder,'cameras.tsv'),'utf8').trim().split('\n').map(row=>{
+    const [tag,...coords]=row.split('\t')
+    assert(/^[YBM]-[a-z]+\d*$/.test(tag),tag)
+    const [x,z,yaw,pitch]=coords.map(Number)
+    assert(coords.length===4&&[x,z,yaw,pitch].every(Number.isFinite))
+    return {tag,x,z,yaw:yaw-Math.PI/2,pitch}
+  }).filter(({tag})=>{
+    const shop=tag.match(/-(room|street)(\d+)$/)
+    return !shop||shops[tag[0]].includes(+shop[2])
   })
-  assert.equal(views.length,allowed.size)
-  const markers=[]
-  for(const p of survey.markers){
-    if(['room','camera'].includes(p.layer)&&!allowed.has(p.shot))continue
-    const pin={...p}
-    if(pin.layer==='place')pin.shot=views.find(v=>v.group===pin.id&&v.kind!=='site').tag
-    if(!allowed.has(pin.shot)||pin.layer==='dwell'){
-      delete pin.shot
-      delete pin.distance
-    }
-    assert.equal(!!pin.shot,['place','start','exit','camera','room','span','nest','haunt','patrol','rival'].includes(pin.layer))
-    markers.push(pin)
-  }
-  const sites=survey.sites.map(({id,x,z,name,signal})=>({id,x,z,name,signal}))
-  return {...survey,views,sites,markers,artwork:[]}
 }
-module.exports={photographs,release}
+async function encode(){
+  const inputs=process.argv.slice(2)
+  assert.equal(inputs.length,2,'Supply the folders from --survey raids and --survey night')
+  const frames=parse(inputs[0])
+  assert.deepEqual(frames,parse(inputs[1]),'Incompatible camera rolls')
+  assert.equal(frames.length,new Set(frames.map(f=>f.tag)).size)
+  const queue=frames.flatMap(f=>[0,1].map(n=>({f,n})))
+  fs.mkdirSync(dir,{recursive:true})
+  await Promise.all(Array.from({length:4},async()=>{
+    while(queue.length){
+      const {f,n}=queue.shift()
+      const dest=path.join(dir,f.tag+(n?'-night':'')+'.webp')
+      await execute('cwebp',['-quiet','-m','4','-q','84','-sharp_yuv',path.join(inputs[n],f.tag+'.png'),'-o',dest])
+      assert(fs.statSync(dest).size>2500,dest)
+    }
+  }))
+  for(const f of frames)f.digests=['','-night'].map(t=>sha(path.join(dir,f.tag+t+'.webp')))
+  fs.writeFileSync(record,JSON.stringify(frames,null,2)+'\n')
+  console.log(frames.length,'paired in-game locations')
+}
+if(require.main===module)encode().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={shops}

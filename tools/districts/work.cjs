@@ -25,6 +25,9 @@ function legacy(ctx,f,id,x=0,z=0,y=0,turn=0,size=1,solid=true){
     ctx.hull(g,w.c*size,d.c*size,w.d*size*.9,d.d*size*.91,h.d*size*.96,y)
   return y+h.d*size
 }
+function yardBox(ctx,f,x,z,yOffset,pool){
+  ;(ctx.yardContainers??=[]).push({f:f.local(x,z),yOffset,pool})
+}
 const bounds={car:[6.72,2.41],van:[6.49,2.91],truck:[7.71,3.29],seat:[2.44,1.03],sign:[2.44,.52],
   lamp:[.62,.72],divider:[6.28,1.11],tractor:[4.35,2.47],cab:[2.48,1.57],drum:[3.8,1.83],
   welder:[3.71,1.99],repair:[4.31,2.14],bin:[2.18,1.32],pallet:[4.59,2.31],tyres:[2.13,1.18],
@@ -107,7 +110,7 @@ function work(ctx,f,id,index=0){
       old('gas-bottle',1.28,-.18)
       old('gas-bottle',.846,-.27)
       const y=old('rolling-cabinet',-1.183,-.35)
-      old('toolbox',-1.165,-.323,y)
+      yardBox(ctx,f,-1.165,-.323,y,'Service')
       break
     }
     case 'drum':
@@ -115,7 +118,8 @@ function work(ctx,f,id,index=0){
       // across this axis. Four on a single pallet would hang in the air.
       for(const x of [-1.25,0,1.25]){
         const y=old('pallet',x,-.318)
-        old('drum',x,-.318,y,x*.53)
+        if(x===0)yardBox(ctx,f,x,-.318,y,'Drum')
+        else old('drum',x,-.318,y,x*.53)
       }
       old('fuel-can',-.664,.54,0,.34)
       old('fuel-can',.124,.54,0,-.18)
@@ -124,8 +128,12 @@ function work(ctx,f,id,index=0){
       for(const x of [-1.045,.267]){
         let y=old('pallet',x,-.29)
         if(id==='pallet')for(let n=0;n<2;n++)y=old('pallet',x,-.29,y)
-        y=old('crate',x,-.29,y)
-        if(x<0)old('crate',x,-.29,y)
+        if(x>0&&id!=='pallet'){
+          yardBox(ctx,f,x,-.29,y,'Freight')
+        }else{
+          y=old('crate',x,-.29,y)
+          if(x<0)old('crate',x,-.29,y)
+        }
       }
       old('hand-truck',1.385,.234,0,-.25)
       old('bottle-crate',-.517,.452)
@@ -139,7 +147,7 @@ function work(ctx,f,id,index=0){
       old('cable-reel',-1.17,-.449)
       old('cable-reel',.147,-.36)
       old('service-lamp',1.143,.2)
-      old('toolbox',-.515,.526)
+      yardBox(ctx,f,-.515,.526,0,'Service')
       break
     case 'pipes':
       part('pipe-pair',0,-.727,PI/2)
@@ -177,4 +185,4 @@ function work(ctx,f,id,index=0){
     default:throw Error('Unknown job '+id)
   }
 }
-module.exports={bounds,legacy,work}
+module.exports={bounds,legacy,work,yardBox}

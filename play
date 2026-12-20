@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target dead-current --parallel 2
-exec ./build/dead-current "$@"
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+output=build/raids
+cmake -S . -B "$output" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$output" --target dead-current --parallel 4
+exec "$output/dead-current" "$@"

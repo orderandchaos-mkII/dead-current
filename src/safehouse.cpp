@@ -170,23 +170,25 @@ void App::briefing() {
     const auto &d=world(game.bits);
     const float left=52, r=ui.w-52, size=std::min(494.f,(r-left)*.467f);
     const float x=left+size+32, w=r-x;
-    const bool marsh=game.bits.district!=0;
-    // Two screen prints from the district artists take the place of the
-    // survey chart. The play space and all assignments remain unseen.
+    const bool marsh=game.bits.district==1;
+    const bool meridian=game.bits.district==2;
+    // Each district has a matched pair of in-engine exposures.
     ui.rect(left,95,size,516,panelInk,.93f);
-    ui.plate(game.bits.district,folio::district,left,95,size,size);
+    ui.plate(game.bits.district + (game.night ? 3 : 0),folio::district,left,95,size,size);
     for(int j=0;j<40;j++)ui.rect(left,95+size-91+j*2.3f,size,2.34f,panelInk,j/47.f);
     ui.rect(left,95+size-2,size,2,panelInk);
     const float ty=95+size-49;
-    ui.rect(left+16,ty,4,30,marsh?mint:orange);
+    ui.rect(left+16,ty,4,30,meridian?blue:marsh?mint:orange);
     wordmark(ui,left+31,ty-4,caps(d.name),31);
-    ui.text(left+size-14,ty+10,marsh?"SM   /   02":"KE   /   01",13,white,1);
-    ui.text(left+2,596,marsh?"TIDE CHAPEL":"RELAY 09",13,gray);
+    ui.text(left+size-14,ty+10,meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
+    ui.text(left+2,596,meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
     ui.text(left+size-2,596,d.region,13,gray,1);
     if(size<445)ui.text(left+10,95+size+14,"DISTRICT ARCHIVE",12,mint);
     if(!online) {
+        const float gap=8.f;
+        const float bw=(w-gap*(districtCount-1))/float(districtCount);
         for(int i=0;i<districtCount;i++)
-            if(button(x+i*(w+8)*.5f,95,(w-8)*.5f,caps(districts[i].name),i==game.bits.district,44))
+            if(button(x+i*(bw+gap),95,bw,caps(districts[i].name),i==game.bits.district,44))
                 chooseDistrict(i);
     } else {
         ui.text(x,103,caps(world(game.bits).name),22);
@@ -224,7 +226,8 @@ void App::briefing() {
 #ifdef DC_DISTRICT_TRIAL
     if(button(x+12,477,w-24,"WALK DISTRICT    /    F5    +    NO HOSTILES",false,34)) walkTrial();
 #else
-    const char *report=marsh?"Heavy mist. Rising water in the cut.":"Thunder over the works. Rain after dark.";
+    const char *report=meridian?"Showers on the market awnings. The exchange has power.":
+            marsh?"Wind off the locks. Watch the open spans.":"Storm over the cut. Freight line on emergency power.";
     ui.text(x+14,484,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
 #endif
     const auto &g=equipment();

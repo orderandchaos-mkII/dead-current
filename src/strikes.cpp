@@ -226,9 +226,16 @@ void Game::npcAttack(int source, int victim, int amount, bool distant) {
     Zone zone = zones[(roll >> 11) & 7];
     FallImpulse impulse{};
     if (distant) {
+        if (smoke(one.pos,two.pos) ||
+            Ray{one.view(),two.view(),one.eye(bits),two.eye(bits)}.loss(bits)>0) return;
         auto point=bodyPoint(two,zone,time);
         const Ray ray{one.view(),point.pos,one.eye(bits)-.12f,elevation(two.pos,bits)+point.y};
-        trace(source,ray,true,bits);
+        // A visual surface strike must not also wound a hidden actor.
+        // Use the same world geometry as the regular guard firing path.
+        auto result=sweep(source,ray,{},bits,NoTarget);
+        if (result.trail.kind==Fx::Flight) result.trail.kind=Fx::Contact;
+        effect(result.trail);
+        if (result.loss>0) return;
         impulse=FallImpulse::contact(ray.b-ray.a,ray.h-ray.y,.067f*amount,zone,point.pos-two.pos,point.y);
     }
     damage(victim,float(amount),source,zone,one.faction==1 && distant ? Impact::Militia : Impact::Standard,

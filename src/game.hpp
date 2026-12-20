@@ -40,6 +40,7 @@ constexpr int inspections=mapSize::full?6:0;
 constexpr int watchPosts=fixedPosts+inspections;
 constexpr int secondShift=mapSize::full?4:0;
 constexpr int firstShift=mapSize::full?32:10;
+constexpr int militiaStart=10*60; // host simulation ticks since the first deployment
 constexpr int militia=firstShift+secondShift;
 constexpr int actors=clients+hollowCount+militia+visitors+4;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
@@ -74,6 +75,9 @@ inline Vec right(float yaw) {
 struct Block : Vec {
     float w, d, h, y = 0;
     int sheet = 0;
+    // A raised freight bed can be shot under, but a raider cannot walk
+    // through it. Higher jambs leave the walking volume unobstructed.
+    bool stopsWalk() const { return y==0 || (mapSize::full && y<1.88f && y+h>0); }
 };
 struct Room : Vec {
     float w, d, h;
@@ -92,7 +96,7 @@ struct Light : Vec {
 enum class Pool : uint8_t {
     Search, WeaponCase, WeaponCrate, Utility, Freight, Duffel, Service, Field, Vault,
     Medic, Cooler, Suitcase, Cash, Files, Tackle, Recorder, Locker, Reliquary, Produce, Drum, Pod, Body,
-    Clinic, Works, Signal, Rations, Watch, Effects, Votive, Boot, BenchGun, RackGun, WallGun, Rounds
+    Clinic, Works, Signal, Rations, Watch, Effects, Votive, Boot, BenchGun, RackGun, WallGun, Rounds, AmmoBox, LooseAmmo
 };
 struct Site : Vec {
     const char *name;
@@ -109,7 +113,7 @@ struct Site : Vec {
 #endif
     bool boot() const { return pool==Pool::Boot; }
     bool displayFrame() const { return pool==Pool::BenchGun || pool==Pool::RackGun || pool==Pool::WallGun; }
-    bool loose() const { return (pool>=Pool::Clinic && pool<=Pool::Votive) || displayFrame() || pool==Pool::Rounds; }
+    bool loose() const { return (pool>=Pool::Clinic && pool<=Pool::Votive) || displayFrame() || pool==Pool::Rounds || pool==Pool::LooseAmmo; }
     bool luggage() const { return pool==Pool::Duffel || pool==Pool::Field || pool==Pool::Suitcase; }
     bool weapon() const { return pool==Pool::WeaponCase || pool==Pool::WeaponCrate || pool==Pool::Pod; }
     Vec display() const { return (loose() || mapSize::full) ? Vec{sx,sz} : Vec{x,z}; }
@@ -152,7 +156,7 @@ constexpr int carriedBags=4;
 // Full districts retain separate capacity for fallen actors and dropped
 // equipment even when every fixed point is occupied. Storage travels on
 // the reliable contents stream, independently of movement snapshots.
-constexpr int siteLimit=992;
+constexpr int siteLimit=1280;
 constexpr int lootLimit = mapSize::full ? siteLimit+actors+carriedBags+64 : 159+visitors+carriedBags+(militia-10);
 static_assert(lootLimit<=32767);
 constexpr int porterRemains=13+int(Visitor::Porter);
@@ -169,9 +173,13 @@ struct District {
     const std::vector<RouteSegment> &paths;
 };
 inline const District districts[] = {
-   {"Kestrel", "NORTH FLOODPLAIN", blocks, trunks, bushes, rooms, doors, spawns, approaches, exits, lamps, sites, pathSegments},
-   {"Silt Marsh", "SOUTH REEDBEDS", silt::blocks, silt::trunks, silt::bushes, silt::rooms, silt::doors,
+   {"Switchyard", "NORTH CUT", blocks, trunks, bushes, rooms, doors, spawns, approaches, exits, lamps, sites, pathSegments},
+   {"Breakwater", "OUTER HARBOUR", silt::blocks, silt::trunks, silt::bushes, silt::rooms, silt::doors,
      silt::spawns, silt::approaches, silt::exits, silt::lamps, silt::sites, silt::pathSegments}
+#ifdef DC_FULL_DISTRICTS
+   ,{"Meridian Ward", "NIGHT MARKET", kestrel2::blocks, kestrel2::trunks, kestrel2::bushes, kestrel2::rooms, kestrel2::doors,
+     kestrel2::spawns, kestrel2::approaches, kestrel2::exits, kestrel2::lamps, kestrel2::sites, kestrel2::pathSegments}
+#endif
 };
 constexpr int districtCount = int(std::size(districts));
 // Carry the district with the doors, including through prediction and rewind. Two
@@ -218,7 +226,7 @@ struct WorldState {
     WorldState &operator^=(int mask) { doors ^= mask; return *this; }
     WorldState &operator|=(int mask) { doors |= mask; return *this; }
 };
-inline const District &world(WorldState bits) { return districts[bits.district == 1]; }
+inline const District &world(WorldState bits) { return districts[bits.district < districtCount ? bits.district : 0]; }
 template <class T> bool inside(Vec p, const T &b, float pad = 0) {
     return std::abs(p.x - b.x) < b.w * .5f + pad && std::abs(p.z - b.z) < b.d * .5f + pad;
 }
@@ -333,10 +341,27 @@ struct Index {
             add(b, true);
     }
 };
+#ifdef DC_FULL_DISTRICTS
+inline std::array<std::unique_ptr<Index>, districtCount> &spatialPool() {
+    static std::array<std::unique_ptr<Index>, districtCount> pool{};
+    return pool;
+}
+inline const Index &spatial(WorldState bits) {
+    const int area = bits.district < districtCount ? bits.district : 0;
+    auto &slot = spatialPool()[area];
+    if (!slot) slot = std::make_unique<Index>(districts[area]);
+    return *slot;
+}
+inline void resetSpatial(int area) {
+    if (area >= 0 && area < districtCount)
+        spatialPool()[area] = std::make_unique<Index>(districts[area]);
+}
+#else
 inline const Index &spatial(WorldState bits) {
     static const Index indices[]{Index(districts[0]), Index(districts[1])};
     return indices[bits.district == 1];
 }
+#endif
 inline Floor ground(Vec p, WorldState bits = {}) {
     if (!bits.district && inside(p, apron)) return Road;
     if (room(p,bits) >= 0) return Metal;
@@ -373,7 +398,7 @@ inline bool blocked(Vec p, WorldState bits, float r = .36f) {
 #endif
     const auto &doors = world(bits).doors;
     for (auto b : spatial(bits).get(p).solid)
-        if (!b->y && inside(p, *b, r))
+        if (b->stopsWalk() && inside(p, *b, r))
             return true;
     for (int i = 0; i < int(doors.size()); i++)
         if (gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(p,leaf,r);}))
@@ -438,7 +463,13 @@ struct Ray {
         if (std::min(a.x,b.x) > block.x + block.w*.5f || std::max(a.x,b.x) < block.x - block.w*.5f ||
             std::min(a.z,b.z) > block.z + block.d*.5f || std::max(a.z,b.z) < block.z - block.d*.5f)
             return false;
-        block.y += elevation(block,bits);
+        const float foundation=elevation(block,bits);
+        if (!block.y && !block.sheet) {
+            // A wall buried in a slope has no gap underneath it. Keep its
+            // real top while extending down to the lower ray endpoint.
+            block.y=std::min(foundation,std::min(y,h));
+            block.h+=foundation-block.y;
+        } else block.y+=foundation;
         return intersect(block,lo,hi);
     }
     float loss(WorldState bits, bool sound = false) const {
@@ -447,10 +478,10 @@ struct Ray {
         const auto &doors = d.doors;
         float lo, hi, total = 0;
 #ifdef DC_FULL_DISTRICTS
-        if(bits.liftTravel<44 && intersect(bits.shutter(),lo,hi))return 1;
+        if(bits.liftTravel<44 && intersectWorld(bits.shutter(),bits,lo,hi))return 1;
 #endif
         for (int i = 0; i < int(doors.size()); i++)
-            if (gateContact(bits,i,doors[i],[&](const Block &leaf){return intersect(leaf,lo,hi);}))
+            if (gateContact(bits,i,doors[i],[&](const Block &leaf){return intersectWorld(leaf,bits,lo,hi);}))
                 return 1;
         spatial(bits).visitSolids(a,b,[&](const Block &r){
             if (total>=1 || !intersectWorld(r, bits, lo, hi))return;
@@ -1254,13 +1285,14 @@ inline constexpr Telephone compactPhones[2][3]{
      {{38.896f,48.13f},{0,1},1.176f,1783,553,609},{}}
 };
 #ifdef DC_FULL_DISTRICTS
-inline const auto exchanges=[]{
-    std::array<std::array<Telephone,3>,2> sets{};
-    for(int area:{0,1}) {
+inline auto exchanges=[]{
+    std::array<std::array<Telephone,3>,districtCount> sets{};
+    for(int area=0;area<districtCount;++area) {
         const auto &points=trial::layout(area).phones;
-        for(int k=0;k<int(points.size());++k){
+        const int base = area == 1 ? 1 : 0;
+        for(int k=0;k<int(points.size()) && k<3;++k){
             auto &p=sets[area][k];
-            p=compactPhones[area][k];
+            p=compactPhones[k==2?0:base][k];
             p.pos=points[k].pos;
             p.facing=points[k].facing;
             p.height=points[k].height;
@@ -1268,10 +1300,22 @@ inline const auto exchanges=[]{
     }
     return sets;
 }();
+inline void refreshExchanges(int area) {
+    if (area < 0 || area >= districtCount) return;
+    const auto &points = trial::layout(area).phones;
+    const int base = area == 1 ? 1 : 0;
+    for (int k = 0; k < int(points.size()) && k < 3; ++k) {
+        auto &p = exchanges[area][k];
+        p = compactPhones[k==2?0:base][k];
+        p.pos = points[k].pos;
+        p.facing = points[k].facing;
+        p.height = points[k].height;
+    }
+}
 #else
 inline constexpr auto &exchanges=compactPhones;
 #endif
-constexpr int telephoneCount(WorldState state){return state.district?2:3;}
+constexpr int telephoneCount(WorldState state){return mapSize::full || state.district!=1 ? 3 : 2;}
 struct Connection {
     RaidTick began=0, quietUntil=0;
     int8_t listener=-1;
@@ -1440,34 +1484,49 @@ struct RaidConditions {
     uint8_t first=0;
     RaidTick sounded=0;
 };
-inline const auto &passages(WorldState bits) { return bits.district==1 ? silt::crossings : crossings; }
+inline const auto &passages(WorldState bits) {
+#ifdef DC_FULL_DISTRICTS
+    return bits.district==2 ? kestrel2::crossings : bits.district==1 ? silt::crossings : crossings;
+#else
+    return bits.district==1 ? silt::crossings : crossings;
+#endif
+}
 struct Cabinet {
     Vec centre, facing;
     Vec lens() const {return centre+facing*.282f;}
     Vec approach() const {return centre+facing*1.42f;}
 };
 #ifdef DC_FULL_DISTRICTS
-inline const auto cabinets=[]{
-    std::array<std::array<Cabinet,2>,2> sets{};
-    for(int area:{0,1})for(int k:{0,1}){
+inline auto cabinets=[]{
+    std::array<std::array<Cabinet,2>,districtCount> sets{};
+    for(int area=0;area<districtCount;++area)for(int k:{0,1}){
         const auto &p=trial::layout(area).breakers[k];
         sets[area][k]={p.pos,p.facing};
     }
     return sets;
 }();
+inline void refreshCabinets(int area) {
+    if (area < 0 || area >= districtCount) return;
+    const auto &br = trial::layout(area).breakers;
+    for (int k : {0, 1}) {
+        if (k < int(br.size()))
+            cabinets[area][k] = {br[k].pos, br[k].facing};
+    }
+}
 #else
 inline constexpr Cabinet cabinets[2][2]={
     {{{-41.5f,54},{0,1}},{{-57.8f,59},{0,-1}}},
     {{{68.55f,44},{-1,0}},{{56.12f,60},{-1,0}}}
 };
 #endif
-inline int serviceExit(WorldState bits) { return bits.district ? 1 : 3; }
+inline int serviceExit(WorldState bits) { return bits.district==1 ? 1 : 3; }
 int cacheWeight(Item k);
 // Authority-only. A vacancy belongs to a shift, never to a player or a kill count.
 struct WatchReserve {
     array<int,watchPosts> lastLoss{};
     int checkAt=0, patrols=0, sent=0;
     int musterAt=limit+1, arrived=0;
+    std::bitset<firstVisitor> opening{}; // OFF the map until a screened post is clear
     int waveAt=limit+1, waves=0;
     int horrorAt=limit+1, horrorsSent=0, visitorLate=0;
     std::bitset<watchPosts> served{};
@@ -1505,7 +1564,7 @@ struct Encounter {
     std::bitset<actors> struck{};
 };
 struct Game {
-#ifdef DC_DISTRICT_TRIAL
+#if defined(DC_DISTRICT_TRIAL) || defined(DC_FULL_DISTRICTS)
     bool walking=false;
 #else
     static constexpr bool walking=false;
@@ -1530,7 +1589,7 @@ struct Game {
     int luggageBody(int box) const;
     size_t lootCeiling() const {
         // Reserve space for bodies of the uniforms still due on duty.
-        size_t slots=lootLimit-std::max(0,secondShift-relief.arrived);
+        size_t slots=lootLimit-std::max(0,secondShift-relief.arrived)-relief.opening.count();
         for(int i=firstVisitor;i<firstScav;++i)
             if(a[i].hp>0 && a[i].visitor()==Visitor::Porter)slots-=carriedBags;
         return slots;
@@ -1656,6 +1715,9 @@ struct Game {
     bool operate(int id,Action op,int k);
     void routes();
     void placePatrols();
+#ifdef DC_FULL_DISTRICTS
+    void refreshLiveDistrict();
+#endif
     Item cacheRoll();
     uint8_t bonuses() const {
         return conditions.onCall | (conditions.serviceUntil>time ? 1<<serviceExit(bits) : 0);
@@ -1692,7 +1754,7 @@ struct Game {
     void musterWatch();
     void relieveWatch();
     void relieveHorrors();
-    bool unseenEntry(Vec entry) const;
+    bool unseenEntry(Vec entry,bool firstWatch=false) const;
     bool dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const;
     bool postRoute(int id,Vec destination,bool avoidNests);
     float nestDistance(Vec at) const;

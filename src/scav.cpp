@@ -151,9 +151,11 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
             if (risk && g.a[j].faction==1) continue;
             if (g.a[j].hp<=0 || (g.a[j].faction==1 && !g.bots[j].sentry)) continue;
             Vec anchor=g.a[j].faction==1 ? g.bots[j].station : g.bots[j].home;
-            float margin=g.a[j].faction==2 ? 27.f:23.f;
+            const bool horror = g.a[j].faction==2;
+            float margin=horror ? (mapSize::full ? 34.f : 27.f) : 23.f;
             float gap=approachDistance(g.a[id].pos, sites[i],anchor);
-            score+=(spacing>0?3.6f:2.7f)*std::max(0.f,margin-gap);
+            float weight=horror && mapSize::full ? 4.4f : (spacing>0?3.6f:2.7f);
+            score+=weight*std::max(0.f,margin-gap);
         }
         const auto &memory = g.bots[id];
         if (g.time - memory.seen < 24 * 60) {
@@ -490,6 +492,10 @@ void Game::scavenge(int id) {
             s.listenUntil=time+88;
             if (fight(id)) return;
         }
+        // Against Horrors, abandon the current loot stop if one blocks the
+        // approach — rivals actively route around Horrors, though an ambush
+        // or corner can still catch them.
+        if (mapSize::full && beast && s.site>=0 && range<22.f) s.site=-1;
         if (b.target>=0 && warning<0 && b.cd<=0 && !conceal && (!beast || range<3.8f))
             fireGuard(id,b.target,17);
         v.yaw=std::atan2(delta.x,-delta.z);

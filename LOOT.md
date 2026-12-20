@@ -49,7 +49,7 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Sorting table.** Open **Table** beside the stash. Shift-click an item to send it to the table or return it, or drag to a particular square. Closing the table puts the items back if they fit. A full stash leaves the table open. Its contents survive a restart.
 
-**Development saves.** Only the current `DC15` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+**Development saves.** Only the current `DC17` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
 
@@ -183,20 +183,23 @@ The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap *
 | Papers | Ferry ticket | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
 | Contracts | Red reel | 1 × 1 | 0.20 | 1 | CURSED |
 | Contracts | Diver's bell | 1 × 1 | 0.40 | 1 | CURSED |
-| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Kestrel · Mara · 140 CR |
-| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Kestrel · Vale · 240 CR |
-| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Kestrel · Ion · 320 CR |
-| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Silt Marsh · Ion · 225 CR |
-| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Silt Marsh · Mara · 340 CR |
+| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Meridian Exchange · Meridian Ward · Mara · 140 CR |
+| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Cold Store 7 · Breakwater · Vale · 240 CR |
+| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Switch House · Switchyard · Ion · 320 CR |
+| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Sounding Pier · Breakwater · Ion · 225 CR |
+| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Parcel Depot · Switchyard · Mara · 340 CR |
+| Contracts | Cassette | 1 × 1 | 0.20 | 3 | Early edition · Night Press · Meridian Ward · Vale · 265 CR |
+
+The marked contract search matters. A spare cassette found elsewhere will not secure *Early edition*. The place names on papers describe their origins.
 
 ## Spoilers · Hidden loot and bonus exits
 
 <details>
 <summary>Reveal the district clues</summary>
 
-- **Dead drops.** Look for a low service cover or grate beside a knotted marker, often off a crossing or tree-lined path. Get within about 1.5 metres and press **F**. Kestrel has ten and Silt Marsh twelve. Each starts with one to three finds, including possible energy bundles. Rival NPCs leave them alone, but other players can empty them.
-- **Cellars.** Check the double hatches outside Kestrel’s Cold bunker and Tithe barn, and near Tide chapel, Tithe barn and Pine lodge in Silt Marsh. These searches can come up empty.
-- **Extra pickups.** Twin amber bars at an exit mean you can call it with **F**. Stay inside for the same four-second hold. Double-tap **O** for your guaranteed pair and available calls. An optional pickup can coincide with an assigned exit.
-- **Service route.** Find the two switch cabinets near Farm road in Kestrel or Reed ferry in Silt Marsh. Use **F** on the single-flash cabinet first, then the double-flash one. The service runs for 90 seconds. Amber lamps blink during its final 15 seconds.
+- Each district has **12 dead drops**. Look for a low service cover or grate beside a knotted marker. Move close and press **F**.
+- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has six, Breakwater seven and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
+- Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** to call it. Stay inside the exit for four seconds.
+- For **service power**, use the single-flash cabinet first, then the double-flash one. Check Duty Wharf in Switchyard, Pilot Dispatch in Breakwater or Radio Cabs in Meridian Ward. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
 
 </details>

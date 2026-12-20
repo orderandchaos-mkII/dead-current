@@ -1,0 +1,299 @@
+@font-face{font-family:Plate;src:url(../fonts/Inter-SemiBold.ttf);font-display:swap;font-weight:600}
+/* Give all four atlas destinations room on compact screens. */
+@media(min-width:761px) and (max-width:1050px){
+  #mast nav{gap:9px}#mast nav a{padding-inline:3px}
+  #mast .right{gap:10px}
+}
+@media(min-width:571px) and (max-width:670px), (max-width:450px){
+  #mast nav a svg{display:none}
+  #mast nav a{font-size:13px}
+}
+@media(max-width:350px){
+  #mast nav{gap:2px}
+  #mast nav a{font-size:12px;padding-inline:2px}
+}
+.support>.go-detail{margin:0;grid-column:1/-1}
+.topology{
+  --paper:#edf0ea;--warm:#ff966e;--cool:#71efc9;--quiet:#9aafb7;--rule:#2c3e49;
+  --back:#0e171e;--info:19%;--side:clamp(24px,3.6vw,80px);--width:1570px;
+  --type:700 12px/1.3 Mono,monospace;
+  height:100%;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--back);color:var(--paper);position:relative;scrollbar-gutter:stable;
+  font:600 15px/1.4 Plate,Space,sans-serif;font-synthesis:none;font-variant-numeric:tabular-nums
+}
+.topology .before,.mesh-info dl div:first-child dd{color:var(--warm)}
+.topology .after,.mesh-info dl div:nth-child(2) dd{color:var(--cool)}
+.mesh-page{max-width:var(--width);margin:auto;padding:0 var(--side)}
+.mesh-page dl,.mesh-page dd{padding:0;margin:0}
+.mesh-head{display:flex;gap:28px;justify-content:space-between;align-items:flex-end;padding:30px 0 25px}
+.mesh-kicker,.mesh-legend,.mesh-head dt,.mesh-page footer span{
+  font:var(--type);letter-spacing:.12em;color:var(--quiet);text-transform:uppercase
+}
+.mesh-kicker{display:flex;align-items:center;gap:12px}
+.mesh-kicker i{font-style:normal;color:#687f89}
+.mesh-kicker.mast-label{font-size:13px;color:var(--cool);margin-bottom:10px;letter-spacing:.14em}
+.mast-label b{color:var(--quiet);margin-inline:3px}
+.mast-label i{
+  width:4px;height:15px;background:var(--cool);box-shadow:7px 0 var(--cool),14px 0 var(--warm);
+  margin-right:15px;transform:translateY(-1px)
+}
+.mesh-head h1{font:600 clamp(36px,3.6vw,55px)/1.05 Plate,Space,sans-serif;letter-spacing:-.04em}
+.mesh-head .mesh-totals{display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(26px,5.2vw,86px);padding-bottom:1px}
+.mesh-head dt{margin-bottom:8px}
+.mesh-head dd{font-size:clamp(26px,2.55vw,42px);font-weight:700;line-height:1.05;letter-spacing:-.03em}
+.mesh-tools{position:sticky;top:0;z-index:2;background:var(--back)}
+.mesh-controls{display:flex;align-items:center;gap:10px;padding:13px 0;border-block:1px solid var(--rule)}
+.topology .lookup,.mesh-select{
+  background:#101e27;border:1px solid #354753;color:#b6c8ce;
+  border-radius:5px;height:39px;display:flex;align-items:center
+}
+.topology .lookup{width:clamp(235px,23vw,325px);padding-inline:13px 7px}
+.topology .lookup input{font-size:14px;height:100%;padding:0 2px}
+.topology .lookup input::-webkit-search-cancel-button{display:none}
+.topology .lookup input::placeholder{color:#adbcc4}
+.mesh-controls svg{width:17px;height:17px;color:#afc1c8}
+.mesh-controls button{width:27px;height:100%}
+.mesh-select{position:relative;font-size:14px}
+.mesh-select select{
+  cursor:pointer;appearance:none;color:var(--paper);border:0;background:none;
+  padding:0 36px;width:100%;height:100%;font-size:14px
+}
+.mesh-select option{background:#101e27}
+.mesh-select svg{pointer-events:none;position:absolute;left:11px}
+.mesh-select svg:last-child{right:10px;left:auto;width:15px}
+.topology .lookup:focus-within,.mesh-select:focus-within,.mesh-select:hover{border-color:var(--cool)}
+.mesh-controls button:hover svg,.mesh-select:hover svg{color:var(--cool)}
+.mesh-help{display:flex;align-items:center;gap:9px;margin-left:auto;font-size:13px;color:#a9bcc3}
+.mesh-help svg{color:var(--cool)}
+.mesh-help i{width:3px;height:3px;border-radius:50%;background:var(--quiet)}
+.mesh-legend,.mesh-row{
+  display:grid;grid-template-columns:var(--info) repeat(3,minmax(0,1fr));align-items:center
+}
+.mesh-legend{
+  background:var(--back);height:49px;letter-spacing:.115em;color:var(--paper);
+  text-align:center
+}
+.mesh-legend b{font-weight:inherit}
+.mesh-legend>div{display:flex;gap:12px;font-size:11px;color:var(--quiet);text-align:left}
+.mesh-legend button{color:var(--cool);font:inherit}
+.mesh-row{
+  border-bottom:1px solid var(--rule);padding:clamp(15px,1.42vw,24px) 0;
+  scroll-margin-top:122px
+}
+.mesh-info{padding-right:clamp(12px,2vw,34px)}
+.mesh-info h2{margin-top:10px;line-height:1.1}
+.mesh-info h2 button{
+  position:relative;justify-content:flex-start;text-align:left;gap:12px;
+  font-size:clamp(21px,2.02vw,30px);line-height:1.08;letter-spacing:-.035em
+}
+.mesh-info h2 button{align-items:flex-start}
+.mesh-info h2 svg{margin-top:.32em;width:16px;height:16px;color:#829ba6;stroke-width:1.9}
+.mesh-info h2 button:hover svg{color:var(--cool)}
+.mesh-info strong,.mesh-focus h1 strong{display:block;font-weight:700;overflow-wrap:anywhere}
+.mesh-info small,.mesh-focus h1 small{
+  color:#b6c7cf;display:block;margin-top:7px;font:var(--type);letter-spacing:.01em
+}
+.mesh-info dl{
+  margin-top:19px;border-top:1px solid var(--rule);padding-top:12px;
+  display:grid;gap:7px;max-width:221px;color:#c0cdd1;font-size:14px;font-weight:700;line-height:1.25
+}
+.mesh-info dl div{display:flex;justify-content:space-between;gap:6px}
+.mesh-info dd{font:700 15px/1.25 Mono,monospace;color:var(--paper)}
+.mesh-picture{position:relative;grid-column:2/-1;height:clamp(222px,20.5vw,325px);min-width:0}
+.mesh-picture canvas{width:100%;height:100%;user-select:none;touch-action:pan-y pinch-zoom;cursor:grab}
+.mesh-picture canvas:active{cursor:grabbing}
+.mesh-picture[aria-busy=true]:not(:has(button:not([hidden]))):before{
+  content:"";position:absolute;left:50%;top:50%;margin:-10px;
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--rule);border-top-color:var(--cool);
+  pointer-events:none;animation:mesh-loading 1s linear infinite
+}
+@keyframes mesh-loading{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mesh-picture:before{animation:none!important}}
+.mesh-retry{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--warm)}
+.mesh-page footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:27px 0 32px;color:#bdced3;font-size:14px}
+.mesh-page footer span{white-space:nowrap}
+#mesh-empty{text-align:center;padding-block:clamp(50px,14vh,150px)}
+#mesh-empty p{color:var(--quiet);margin:9px 0 16px}
+#mesh-empty button{color:var(--cool);padding:8px}
+
+/* Inspection keeps all three cameras coupled, including when a single
+   column is enlarged to fill a phone screen. */
+.mesh-focus .mesh-page{height:100%;min-height:540px;display:flex;flex-direction:column}
+.mesh-actions{display:flex;justify-content:space-between;align-items:center;padding:13px 0;gap:12px}
+.mesh-actions>div{display:flex;align-items:center;gap:9px;font:var(--type);letter-spacing:.04em}
+.mesh-actions>div span{min-width:87px;text-align:center}
+.mesh-actions>button{font-size:14px;min-height:35px;min-width:101px;justify-content:flex-start;color:var(--cool)}
+.mesh-actions>button:last-child{justify-content:flex-end}
+.mesh-actions>button:hover{color:white}
+.mesh-actions>button svg{width:17px;height:17px}
+.mesh-focus .mesh-head{padding:15px 0 23px;border-bottom:1px solid var(--rule)}
+.mesh-focus h1{font-size:clamp(32px,3.1vw,47px);margin-top:9px}
+.mesh-focus h1 small{font-size:14px}
+.mesh-focus .mesh-totals{gap:clamp(24px,3.5vw,70px)}
+.mesh-focus .mesh-totals dd{display:flex;align-items:center;gap:9px;font-size:clamp(20px,1.78vw,29px)}
+.mesh-totals dd svg{width:16px;height:16px;stroke-width:1.7;color:#8096a1}
+.mesh-focus .mesh-legend{display:flex;flex:none;height:56px}
+.mesh-focus .mesh-legend span{flex:1}
+.mesh-focus .mesh-picture{flex:1;height:auto;min-height:195px}
+.mesh-focus .mesh-picture canvas{touch-action:none}
+.mesh-orbit{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:14px 24px;padding-block:19px}
+.mesh-orbit .tabs{background:#0b131a}
+.mesh-orbit .tabs button{min-height:33px}
+.mesh-orbit .actions{color:var(--paper)}
+.mesh-orbit .actions i{height:21px;width:1px;background:#3b505c;margin-inline:4px}
+.mesh-orbit output{font:700 13px/1 Mono,monospace;min-width:46px;text-align:center}
+.mesh-focus footer{border-top:1px solid var(--rule);padding-block:15px 20px}
+
+@media(max-width:1100px){
+  .topology{--info:21%;--side:30px}
+  .mesh-head .mesh-totals{gap:28px}
+  .mesh-head .mast-label{font-size:11px}
+  .mesh-kicker{font-size:10px;gap:8px}
+  .mesh-controls{gap:8px}
+  .mesh-help{font-size:12px;gap:6px}
+  .mesh-help svg{display:none}
+  .mesh-info dl{font-size:13px}
+  .mesh-legend{font-size:11px}
+  .mesh-focus .mesh-totals dd{font-size:20px}
+}
+@media(max-width:950px){
+  .topology{--info:23.5%;--side:24px}
+  .mesh-help{display:none}
+  .mesh-controls .lookup{width:auto;flex:1;min-width:0}
+  .mesh-head{gap:15px}
+  .mesh-head .mesh-totals{gap:20px}
+  .mesh-head .mesh-totals dd{font-size:23px}
+  .mesh-info h2 button{gap:6px;font-size:21px}
+  .mesh-info dl{font-size:12px}
+  .mesh-info dd{font-size:13px}
+  .mesh-info{padding-right:12px}
+  .mesh-legend{font-size:10px;letter-spacing:.08em}
+  .mesh-focus .mesh-head .mesh-totals dd{font-size:18px;gap:5px}
+  .mesh-focus .mesh-head .mesh-totals{gap:17px}
+  .mesh-focus h1{font-size:29px}
+  .mesh-page footer{font-size:13px}
+}
+@media(max-width:760px){
+  .topology{--type:700 10px/1.3 Mono,monospace;--side:18px}
+  .mesh-page{overflow-wrap:break-word}
+  .mesh-head{padding:21px 0 17px;align-items:center;gap:14px}
+  .mesh-head .mast-label{font-size:10px;letter-spacing:.105em;gap:8px;margin-bottom:7px}
+  .mast-label i{height:12px;width:3px;box-shadow:6px 0 var(--cool),12px 0 var(--warm);margin-right:12px}
+  .mesh-head h1{font-size:28px}
+  .mesh-head dt{margin-bottom:4px}
+  .mesh-head .mesh-totals dd{font-size:20px}
+  .mesh-legend{font-size:11px;height:40px}
+  .mesh-legend b{display:none}
+  .mesh-controls{padding:10px 0}
+  .mesh-controls .lookup{height:38px}
+  .topology .lookup input{font-size:16px}
+  .mesh-select{height:38px;min-width:0}
+  .mesh-select select{font-size:13px;min-width:0;padding-inline:31px 26px}
+  .mesh-select svg{width:15px;left:9px}
+  .mesh-select svg:last-child{right:8px}
+  .mesh-info h2{margin-top:6px}
+  .mesh-info h2 button{font-size:19px}
+  .mesh-info dl{margin-top:12px;padding-top:9px;gap:4px}
+  .mesh-focus .mesh-page{min-height:478px}
+  .mesh-focus .mesh-head{display:grid;gap:17px;grid-template-columns:100%;padding:8px 0 15px}
+  .mesh-focus .mesh-head .mesh-totals{justify-content:space-between;gap:10px}
+  .mesh-focus .mesh-head h1{font-size:28px;margin-top:5px}
+  .mesh-focus h1 small{display:inline-block;font-size:12px;margin:0 0 0 12px;vertical-align:middle}
+  .mesh-focus h1 strong{display:inline}
+  .mesh-actions{padding:7px 0}
+  .mesh-actions>div{gap:0}
+  .mesh-actions>button{font-size:13px;min-width:0;gap:4px}
+  .mesh-actions>div span{min-width:65px;font-size:11px}
+  .mesh-actions>button svg{width:16px;height:16px}
+  .mesh-focus .mesh-legend{height:42px}
+  .mesh-orbit{gap:6px 20px;padding:12px 0}
+  .mesh-orbit .tabs button{font-size:12px;padding:6px 9px;min-height:32px}
+  .mesh-page footer{padding:13px 0 17px;gap:4px;font-size:12px;display:grid}
+  .mesh-focus .mesh-picture{min-height:150px}
+  .mesh-page footer span{font-size:10px}
+}
+@media(max-width:720px){
+  .mesh-scroll .mesh-head{display:grid;grid-template-columns:100%}
+  .mesh-scroll .mesh-head h1{font-size:clamp(29px,7.95vw,38px)}
+  .mesh-head .mesh-totals{justify-content:space-between}
+  .mesh-scroll .mesh-legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mesh-legend>div{display:none}
+  .mesh-row{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding-block:17px}
+  .mesh-info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding-right:0}
+  .mesh-info h2{margin:0;align-self:start}
+  .mesh-info h2 button{font-size:clamp(19px,4.8vw,25px);gap:8px}
+  .mesh-info h2 svg{width:15px;height:15px}
+  .mesh-info .mesh-kicker{align-self:end;gap:7px;font-size:10px;letter-spacing:.1em}
+  .mesh-info small{font-size:11px;margin-top:4px}
+  .mesh-info dl{grid-area:1/2/3/3;border:0;padding:0;margin:0;min-width:145px;gap:4px}
+  .mesh-picture{height:clamp(160px,45vw,246px)}
+  .mesh-focus .mesh-picture{height:auto}
+  .mesh-orbit .actions{gap:7px}
+  .mesh-orbit .actions button{height:40px;width:40px}
+}
+@media(max-width:600px){
+  .mesh-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .topology .mesh-controls .lookup{grid-column:1/-1}
+  .mesh-select{height:35px}
+  .mesh-legend{height:35px;font-size:10px}
+  .mesh-focus .mesh-head .mesh-totals dd{font-size:clamp(14px,4vw,18px);gap:4px}
+  .mesh-totals dd svg{width:12px;height:12px}
+  .mesh-focus .mesh-head dt{font-size:9px;letter-spacing:.09em}
+  .mesh-actions>div span{min-width:54px}
+  .mesh-actions>button{font-size:12px}
+  .mesh-orbit .tabs{width:100%;max-width:370px;justify-content:space-evenly}
+  .mesh-orbit .tabs button{flex-grow:1;padding-inline:5px}
+  .mesh-focus footer{text-align:center;justify-content:center}
+}
+@media(max-width:420px){
+  .topology{--side:14px}
+  .mesh-info dl{min-width:137px;font-size:12px}
+  .mesh-select select{font-size:12px}
+  .mesh-focus .mesh-head .mesh-totals{gap:5px}
+  .mesh-focus .mesh-head .mesh-totals dd{gap:3px}
+  .mesh-actions>button{gap:3px}
+  .mesh-info h2 button{font-size:19px}
+}
+@media(max-width:365px){
+  .topology{--side:11px}
+  .mesh-info dl{min-width:121px;font-size:11px}
+  .mesh-info dd{font-size:12px}
+  .mesh-info .mesh-kicker{letter-spacing:.07em;font-size:9px;gap:4px}
+  .mesh-info h2 button{font-size:17px;gap:5px}
+  .mesh-head .mesh-totals{gap:8px}
+  .mesh-select svg:first-child{display:none}
+  .mesh-select select{padding-left:8px}
+  .mesh-actions>div span{font-size:10px;min-width:46px}
+  .mesh-totals dd svg{width:10px;height:10px}
+  .mesh-orbit .tabs button{font-size:11px;padding-inline:4px}
+  .mesh-focus .mesh-head .mesh-totals dd{font-size:13px;gap:2px}
+  .mesh-orbit .actions{gap:2px}
+}
+@media(max-height:530px){
+  .mesh-focus .mesh-page{min-height:0}
+  .mesh-focus .mesh-actions{padding-block:2px}
+  .mesh-focus .mesh-head{display:flex;align-items:center;padding-block:3px 6px;gap:10px}
+  .mesh-focus .mesh-head h1{font-size:21px;margin-top:3px}
+  .mesh-focus h1 small{display:block;font-size:10px;margin:3px 0 0}
+  .mesh-focus .mesh-head .mesh-totals{gap:12px;flex:none}
+  .mesh-focus .mesh-head .mesh-totals dd{font-size:15px;gap:3px}
+  .mesh-focus .mesh-totals dt{font-size:10px;margin-bottom:4px}
+  .mesh-focus .mesh-totals svg{width:12px;height:12px}
+  .mesh-focus .mesh-legend{height:24px}
+  .mesh-focus .mesh-picture{min-height:104px}
+  .mesh-orbit{padding-block:5px;gap:12px}
+  .mesh-orbit .actions{gap:2px}
+  .mesh-orbit .actions button{width:33px;height:33px}
+  .mesh-orbit .tabs{width:auto}
+  .mesh-orbit .tabs button{padding-inline:7px;min-height:30px;font-size:12px}
+  .mesh-focus footer{display:none}
+}
+@media(max-height:530px) and (max-width:640px){
+  .mesh-focus .mesh-kicker{display:none}
+  .mesh-focus .mesh-head h1{font-size:18px}
+  .mesh-focus .mesh-head .mesh-totals dd{font-size:13px}
+  .mesh-orbit .tabs button{padding-inline:5px;font-size:11px}
+}
+@media(max-height:530px) and (max-width:550px){
+  .mesh-focus .mesh-head{display:grid}
+}

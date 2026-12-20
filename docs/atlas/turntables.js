@@ -33,6 +33,7 @@ Field.turntables=function(params){
     <div class="station-set"><h3 class="tag"></h3><div class="stations" id="habitats"></div></div>
     </div>
     <aside class="support">
+      <button class="go-detail" id="cast-topology">${icon('mesh')} Compare topology ${icon('next')}</button>
       <section><div class="ligne"><h3 class="tag">${icon('turn')} Animations</h3><span id="fps" class="tag"></span></div>
         <div id="sequences"></div>
       </section>
@@ -117,6 +118,9 @@ Field.turntables=function(params){
     $('#unavailable').hidden=true
     $('#role').textContent=hollow[id]?'Throughborn / Hollow':groups[item.group]
     $('.film-info h2').textContent=item.name
+    const alias={courier:'wire-runner',warden:'flood-warden',constable:'canal-constable'}
+    const mesh=item.group==='Horrors'?'creatures-'+id+'-lod0':'characters-'+(alias[id]||id)+'-fitted'
+    $('#cast-topology').onclick=()=>Field.go('topology',{id:mesh})
     $('#bio').textContent=hollow[id]||DCArchive.files[id]?.[2]||''
     $('.score span').textContent=item.song
     $('#fps').textContent=item.fps+' FPS'

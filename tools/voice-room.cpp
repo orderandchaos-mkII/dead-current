@@ -17,10 +17,11 @@ int main(int argc, char **argv) {
     auto mix = std::make_unique<Mixer>(argv[1],false);
     mix->environment = 0;
     Actor ear{};
-    // Monitor just inside Relay 09, within the first wall return for
-    // quiet voices as well as shouts. Keep both ends relative to the gate.
-    const Vec gate=world({}).doors[0];
-    ear.pos = gate+Vec{-4,1};
+    // Monitor inside the Switch House from the first street shutter.
+    const auto &portals=trial::layout(0).thresholds;
+    auto t=std::find_if(portals.begin(),portals.end(),[](auto &door){return door.gate==0;});
+    if(t==portals.end())return 4;
+    ear.pos=t->at-t->out*1.20f;
     ear.yaw = 0;
     for (;;) {
         uint16_t header[2];
@@ -33,7 +34,7 @@ int main(int argc, char **argv) {
         Event e{};
         e.kind = Sound::Dialogue;
         e.who = 1;
-        e.pos = gate+Vec{-2,-1};
+        e.pos = ear.pos+Vec{.53f,.34f};
         if (inside || outside) {
             e.swallowed=1;
             e.pos={58.7f,47.16f};

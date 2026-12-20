@@ -162,7 +162,7 @@ void Renderer::placeFind(const Site &site,Find find,bool far) {
         return;
     }
     const size_t start=data.size();
-    if (find.item==Buck && site.pool==Pool::Rounds) {
+    if (find.item==Buck && (site.pool==Pool::Rounds || site.pool==Pool::LooseAmmo)) {
         // Red paper shells in a shallow open carton.
         box(0,0,0,.147f,.024f,.091f,rust,13);
         box(0,.008f,.046f,.12f,.012f,.004f,white,13);
@@ -455,6 +455,37 @@ void Renderer::drawBoot(const Game &g,int i,const Site &s,const View &v,float di
     if(lootFocus.depth>0 && distance<5.f)lootFocus.test(i,data,first);
 }
 #endif
+// Reuse the surface transform for both lid states. Dimensions and livery
+// agree with the Studio preview, without reindexing the packed finds bank.
+void Renderer::placeTin(const Site &site,bool open,bool stocked,bool far) {
+    auto &r=*this;
+    const auto first=r.data.size();
+    const Color olive{.19f,.25f,.16f};
+    const V3 base{site.sx,site.sy,site.sz};
+    const Vec f=site.facing();
+    r.box(0,0,0,.44f,.25f,.24f,olive,13);
+    if(open) {
+        r.box(0,.25f,0,.402f,.006f,.21f,ink,13);
+        r.box(0,.25f,-.112f,.45f,.256f,.044f,steel,13);
+        r.box(0,.265f,-.085f,.402f,.22f,.014f,olive,13);
+        if(stocked) for(int j=-1;j<=1;j++) {
+            r.box(j*.125f,.255f,.009f,.112f,.047f,.166f,gold,13);
+            if(!far)r.box(j*.125f,.301f,.009f,.041f,.002f,.166f,white,13);
+        }
+    } else {
+        r.box(0,.25f,0,.45f,.044f,.256f,steel,13);
+        if(!far)r.box(0,.294f,0,.18f,.021f,.05f,ink,13);
+    }
+    for(float x:{-.17f,.17f}) r.box(x,.155f,.124f,.04f,.108f,.017f,steel,13);
+    r.box(0,.085f,.122f,.31f,.022f,.008f,gold,13);
+    if(!far)for(int j=-1;j<=1;j++)r.box(j*.05f,.135f,.122f,.022f,.072f,.008f,white,13);
+    for(size_t n=first;n<r.data.size();n++) {
+        auto &v=r.data[n];
+        v.p=turnTo(v.p,f)+base;
+        v.n=turnTo(v.n,f);
+    }
+}
+
 void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
     const auto &sites=world(g.bits).sites;
     const Vec axis=front(v.yaw);
@@ -504,7 +535,9 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
         const float y=s ? s->sy : floorHeight(at,g.bits);
         const int index=surfaceItems+int(kind==Pool::Body ? Pool::Field : kind);
         const size_t start=data.size();
-        finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0,s);
+        if (kind==Pool::AmmoBox) placeTin(*s,box.searched,
+            std::any_of(box.bag.begin(),box.bag.end(),[](int quantity){return quantity>0;}),distance>7.5f*range);
+        else finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0,s);
         if (!s) {
             // Settle an ad-hoc drop onto the grade of the shared terrain
             // planes. Static cases and shelf finds use exact baked heights.

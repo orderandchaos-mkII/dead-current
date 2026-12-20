@@ -1,0 +1,5074 @@
+{
+  "name": "map-1-wherry-quay",
+  "cells": {
+    "-32,-26": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-32,-25": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-32,-24": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-31,-26": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-31,-25": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-31,-24": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-30,-26": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-30,-25": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-30,-24": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-29,-26": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-29,-25": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-29,-24": {
+      "buildingId": "wq_video",
+      "type": "video_store",
+      "floors": 1,
+      "signText": "VIDEO",
+      "signTone": "rose"
+    },
+    "-27,-26": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-27,-25": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-27,-24": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-26,-26": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-26,-25": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-26,-24": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-25,-26": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-25,-25": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-25,-24": {
+      "buildingId": "wq_laundry",
+      "type": "launderette",
+      "floors": 2,
+      "signText": "WASH",
+      "signTone": "mint"
+    },
+    "-21,-26": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-21,-25": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-21,-24": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-20,-26": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-20,-25": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-20,-24": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-19,-26": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-19,-25": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-19,-24": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-18,-26": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-18,-25": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-18,-24": {
+      "buildingId": "wq_grocer",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "ORWELL",
+      "signTone": "mint"
+    },
+    "-16,-26": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-16,-25": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-16,-24": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-15,-26": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-15,-25": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-15,-24": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-14,-26": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-14,-25": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-14,-24": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-13,-26": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-13,-25": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-13,-24": {
+      "buildingId": "wq_terrace1",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-33,-16": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,-15": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,-14": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-16": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-15": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-14": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-16": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-15": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-14": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-16": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-15": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-14": {
+      "buildingId": "wq_house1",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,-13": {
+      "buildingId": "wq_porch1",
+      "type": "porch",
+      "floors": 1
+    },
+    "-32,-13": {
+      "buildingId": "wq_porch1",
+      "type": "porch",
+      "floors": 1
+    },
+    "-31,-13": {
+      "buildingId": "wq_porch1",
+      "type": "porch",
+      "floors": 1
+    },
+    "-31,-11": {
+      "buildingId": "wq_shed1",
+      "type": "garden_shed",
+      "floors": 1
+    },
+    "-27,-16": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-27,-15": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-27,-14": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-26,-16": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-26,-15": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-26,-14": {
+      "buildingId": "wq_hgarage1",
+      "type": "home_garage",
+      "floors": 1
+    },
+    "-22,-7": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-22,-6": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-22,-5": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-22,-4": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-21,-7": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-21,-6": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-21,-5": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-21,-4": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-20,-7": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-20,-6": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-20,-5": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-20,-4": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-19,-7": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-19,-6": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-19,-5": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-19,-4": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-18,-7": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-18,-6": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-18,-5": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-18,-4": {
+      "buildingId": "wq_snooker",
+      "type": "arcade",
+      "floors": 1,
+      "signText": "SNOOKER",
+      "signTone": "rose"
+    },
+    "-33,-4": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,-3": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,-2": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-4": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-3": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-32,-2": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-4": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-3": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-31,-2": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-4": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-3": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-30,-2": {
+      "buildingId": "wq_smart_h",
+      "type": "house",
+      "floors": 2
+    },
+    "-33,3": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-33,4": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-33,5": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-32,3": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-32,4": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-32,5": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-31,3": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-31,4": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-31,5": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-30,3": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-30,4": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-30,5": {
+      "buildingId": "wq_smart_s",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "11,-12": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "11,-11": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "11,-10": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "11,-9": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "12,-12": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "12,-11": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "12,-10": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "12,-9": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "13,-12": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "13,-11": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "13,-10": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "13,-9": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "14,-12": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "14,-11": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "14,-10": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "14,-9": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "15,-12": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "15,-11": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "15,-10": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "15,-9": {
+      "buildingId": "wq_viotech",
+      "type": "garage",
+      "floors": 1,
+      "signText": "VIOTECH",
+      "signTone": "blue"
+    },
+    "18,-12": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "18,-11": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "18,-10": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "18,-9": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "19,-12": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "19,-11": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "19,-10": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "19,-9": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "20,-12": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "20,-11": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "20,-10": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "20,-9": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "21,-12": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "21,-11": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "21,-10": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "21,-9": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "22,-12": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "22,-11": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "22,-10": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "22,-9": {
+      "buildingId": "wq_works",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "WORKS",
+      "signTone": "gold"
+    },
+    "16,-11": {
+      "buildingId": "wq_sky1",
+      "type": "gangway",
+      "floors": 2
+    },
+    "17,-11": {
+      "buildingId": "wq_sky1",
+      "type": "gangway",
+      "floors": 2
+    },
+    "17,-10": {
+      "buildingId": "wq_sky1",
+      "type": "gangway",
+      "floors": 2
+    },
+    "17,-9": {
+      "buildingId": "wq_sky1",
+      "type": "gangway",
+      "floors": 2
+    },
+    "8,-22": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "8,-21": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "8,-20": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "8,-19": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "9,-22": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "9,-21": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "9,-20": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "9,-19": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,-22": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,-21": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,-20": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "10,-19": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,-22": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,-21": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,-20": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "11,-19": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,-22": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,-21": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,-20": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "12,-19": {
+      "buildingId": "wq_mill",
+      "type": "lumber_mill",
+      "floors": 1
+    },
+    "16,-22": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "16,-21": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "16,-20": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "16,-19": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "17,-22": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "17,-21": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "17,-20": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "17,-19": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "18,-22": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "18,-21": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "18,-20": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "18,-19": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "19,-22": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "19,-21": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "19,-20": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "19,-19": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "20,-22": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "20,-21": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "20,-20": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "20,-19": {
+      "buildingId": "wq_cold",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "22,-22": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "22,-21": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "22,-20": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "23,-22": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "23,-21": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "23,-20": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "24,-22": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "24,-21": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "24,-20": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "25,-22": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "25,-21": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "25,-20": {
+      "buildingId": "wq_rope_ws",
+      "type": "workshop",
+      "floors": 1
+    },
+    "8,-13": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "8,-12": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "8,-11": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "9,-13": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "9,-12": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "9,-11": {
+      "buildingId": "wq_gas",
+      "type": "gas_station",
+      "floors": 1,
+      "signText": "STARFUEL",
+      "signTone": "rose"
+    },
+    "-6,-21": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-6,-20": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-6,-19": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-5,-21": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-5,-20": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-5,-19": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-4,-21": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-4,-20": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-4,-19": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-3,-21": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-3,-20": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-3,-19": {
+      "buildingId": "wq_office_n",
+      "type": "post_office",
+      "floors": 2,
+      "signText": "WATER",
+      "signTone": "blue"
+    },
+    "-2,-15": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-2,-14": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-2,-13": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-2,-12": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-1,-15": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-1,-14": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-1,-13": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-1,-12": {
+      "buildingId": "wq_fill_ww1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-1,-22": {
+      "buildingId": "wq_fill_ww2",
+      "type": "filler_annex",
+      "floors": 1
+    },
+    "-1,-21": {
+      "buildingId": "wq_fill_ww2",
+      "type": "filler_annex",
+      "floors": 1
+    },
+    "0,-22": {
+      "buildingId": "wq_fill_ww2",
+      "type": "filler_annex",
+      "floors": 1
+    },
+    "0,-21": {
+      "buildingId": "wq_fill_ww2",
+      "type": "filler_annex",
+      "floors": 1
+    },
+    "-13,-15": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-13,-14": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-13,-13": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-12,-15": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-12,-14": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-12,-13": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-11,-15": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-11,-14": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-11,-13": {
+      "buildingId": "wq_books",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "BOOKS",
+      "signTone": "mint"
+    },
+    "-10,-15": {
+      "buildingId": "wq_arcade_c",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "-10,-14": {
+      "buildingId": "wq_arcade_c",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "-10,-13": {
+      "buildingId": "wq_arcade_c",
+      "type": "overhang",
+      "floors": 2,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": "wood"
+    },
+    "-15,-7": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-15,-6": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-15,-5": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-14,-7": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-14,-6": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-14,-5": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-13,-7": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-13,-6": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-13,-5": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-12,-7": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-12,-6": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-12,-5": {
+      "buildingId": "wq_diner",
+      "type": "diner",
+      "floors": 1,
+      "signText": "STAR",
+      "signTone": "gold"
+    },
+    "-7,-12": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-7,-11": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-7,-10": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-6,-12": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-6,-11": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-6,-10": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-5,-12": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-5,-11": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-5,-10": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-4,-12": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-4,-11": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-4,-10": {
+      "buildingId": "wq_pharm",
+      "type": "pharmacy",
+      "floors": 2,
+      "signText": "CLINIC",
+      "signTone": "mint"
+    },
+    "-6,1": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-6,2": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-6,3": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-5,1": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-5,2": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-5,3": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-4,1": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-4,2": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-4,3": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-3,1": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-3,2": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-3,3": {
+      "buildingId": "wq_fore_fl",
+      "type": "studio_apartment",
+      "floors": 2
+    },
+    "-3,5": {
+      "buildingId": "wq_fill_fore1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-3,6": {
+      "buildingId": "wq_fill_fore1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-2,5": {
+      "buildingId": "wq_fill_fore1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "-2,6": {
+      "buildingId": "wq_fill_fore1",
+      "type": "filler_shop",
+      "floors": 2
+    },
+    "0,7": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "0,8": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "0,9": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "1,7": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "1,8": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "1,9": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "2,7": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "2,8": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "2,9": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "3,7": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "3,8": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "3,9": {
+      "buildingId": "wq_fore_sh",
+      "type": "grocer",
+      "floors": 2,
+      "signText": "FORE",
+      "signTone": "gold"
+    },
+    "-11,6": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-11,7": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-10,6": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-10,7": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-9,6": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-9,7": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-8,6": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-8,7": {
+      "buildingId": "wq_fill_star1",
+      "type": "filler_terrace",
+      "floors": 2
+    },
+    "-13,1": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-13,2": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-13,3": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-12,1": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-12,2": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-12,3": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-11,1": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-11,2": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-11,3": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-10,1": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-10,2": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "-10,3": {
+      "buildingId": "wq_fore_bar",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "TAVERN",
+      "signTone": "rose"
+    },
+    "13,-1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "13,0": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "13,1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "13,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "13,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "14,-1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "14,0": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "14,1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "14,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "14,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "15,-1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "15,0": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "15,1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "15,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "15,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "16,-1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "16,0": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "16,1": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "16,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "16,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1
+    },
+    "17,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "17,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "18,2": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "18,3": {
+      "buildingId": "wq_church",
+      "type": "church",
+      "floors": 1,
+      "roomOverride": "vestry"
+    },
+    "21,0": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "21,1": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "21,2": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "22,0": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "22,1": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "22,2": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "23,0": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "23,1": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "23,2": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "24,0": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "24,1": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "24,2": {
+      "buildingId": "wq_vicarage",
+      "type": "house",
+      "floors": 2
+    },
+    "21,3": {
+      "buildingId": "wq_v_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "22,3": {
+      "buildingId": "wq_v_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "23,3": {
+      "buildingId": "wq_v_porch",
+      "type": "porch",
+      "floors": 1
+    },
+    "13,8": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "13,9": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "13,10": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "14,8": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "14,9": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "14,10": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "15,8": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "15,9": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "15,10": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "16,8": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "16,9": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "16,10": {
+      "buildingId": "wq_parish_t",
+      "type": "terrace",
+      "floors": 2
+    },
+    "19,8": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "19,9": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "19,10": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "20,8": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "20,9": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "20,10": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "21,8": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "21,9": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "21,10": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "22,8": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "22,9": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "22,10": {
+      "buildingId": "wq_parish_s",
+      "type": "bookshop",
+      "floors": 2,
+      "signText": "RELICS",
+      "signTone": "gold"
+    },
+    "-19,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-19,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-19,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-18,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-18,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-18,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-17,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-17,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-17,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-16,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-16,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-16,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-15,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-15,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-15,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-14,10": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-14,11": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-14,12": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "QUAYSIDE",
+      "signTone": "blue"
+    },
+    "-15,13": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3
+    },
+    "-14,13": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3
+    },
+    "-13,13": {
+      "buildingId": "wq_hotel_q",
+      "type": "hotel",
+      "floors": 3
+    },
+    "-30,19": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-30,20": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-30,21": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-29,19": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-29,20": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-29,21": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-28,19": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-28,20": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-28,21": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-27,19": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-27,20": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-27,21": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-26,19": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-26,20": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-26,21": {
+      "buildingId": "wq_pizza",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "PIZZA",
+      "signTone": "gold"
+    },
+    "-34,11": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-34,12": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-34,13": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-33,11": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-33,12": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-33,13": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-32,11": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-32,12": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-32,13": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-31,11": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-31,12": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "-31,13": {
+      "buildingId": "wq_key_fl",
+      "type": "terrace",
+      "floors": 3
+    },
+    "1,16": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "1,17": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "1,18": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "2,16": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "2,17": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "2,18": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "3,16": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "3,17": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "3,18": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "4,16": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "4,17": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "4,18": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "5,16": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "5,17": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "5,18": {
+      "buildingId": "wq_isaacs",
+      "type": "restaurant",
+      "floors": 2,
+      "signText": "ISAACS",
+      "signTone": "gold"
+    },
+    "1,19": {
+      "buildingId": "wq_isaac_p",
+      "type": "porch",
+      "floors": 1
+    },
+    "2,19": {
+      "buildingId": "wq_isaac_p",
+      "type": "porch",
+      "floors": 1
+    },
+    "3,19": {
+      "buildingId": "wq_isaac_p",
+      "type": "porch",
+      "floors": 1
+    },
+    "4,19": {
+      "buildingId": "wq_isaac_p",
+      "type": "porch",
+      "floors": 1
+    },
+    "-7,17": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-7,18": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-7,19": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-6,17": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-6,18": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-6,19": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-5,17": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-5,18": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-5,19": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-4,17": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-4,18": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-4,19": {
+      "buildingId": "wq_maltings",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "-3,18": {
+      "buildingId": "wq_quay_gw",
+      "type": "gangway",
+      "floors": 2
+    },
+    "-2,18": {
+      "buildingId": "wq_quay_gw",
+      "type": "gangway",
+      "floors": 2
+    },
+    "14,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "14,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "14,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "14,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "15,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "15,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "15,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "15,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "16,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "16,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "16,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "16,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "17,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "17,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "17,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "17,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "18,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "18,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "18,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "18,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "19,16": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "19,17": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "19,18": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "19,19": {
+      "buildingId": "wq_salthouse",
+      "type": "hotel",
+      "floors": 3,
+      "signText": "HARBOUR",
+      "signTone": "rose"
+    },
+    "22,16": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "22,17": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "22,18": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "22,19": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "23,16": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "23,17": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "23,18": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "23,19": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "24,16": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "24,17": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "24,18": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "24,19": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "25,16": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "25,17": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "25,18": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "25,19": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "26,16": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "26,17": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "26,18": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "26,19": {
+      "buildingId": "wq_dock_wh",
+      "type": "warehouse",
+      "floors": 1
+    },
+    "30,2": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "30,3": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "30,4": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "30,5": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "30,6": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "31,2": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "31,3": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "31,4": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "31,5": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "31,6": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "32,2": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "32,3": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "32,4": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "32,5": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "32,6": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "33,2": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "33,3": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "33,4": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "33,5": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "33,6": {
+      "buildingId": "wq_boatworks",
+      "type": "workshop",
+      "floors": 1,
+      "signText": "DOCKS",
+      "signTone": "blue"
+    },
+    "30,-10": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "30,-9": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "30,-8": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "30,-7": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "31,-10": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "31,-9": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "31,-8": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "31,-7": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "32,-10": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "32,-9": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "32,-8": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "32,-7": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "33,-10": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "33,-9": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "33,-8": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    },
+    "33,-7": {
+      "buildingId": "wq_grim_h",
+      "type": "terrace",
+      "floors": 3
+    }
+  },
+  "strokes": [
+    {
+      "uid": "wq_marina",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "water_canal",
+      "width": 20,
+      "points": [
+        {
+          "x": -118,
+          "z": 98
+        },
+        {
+          "x": -75,
+          "z": 83
+        },
+        {
+          "x": -20,
+          "z": 77
+        },
+        {
+          "x": 35,
+          "z": 78
+        },
+        {
+          "x": 85,
+          "z": 86
+        },
+        {
+          "x": 118,
+          "z": 102
+        },
+        {
+          "x": 118,
+          "z": 126
+        },
+        {
+          "x": -118,
+          "z": 126
+        }
+      ]
+    },
+    {
+      "uid": "wq_quay_prom",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "cobble",
+      "width": 8.2,
+      "nodes": [
+        {
+          "x": -102,
+          "z": 84,
+          "in": {
+            "x": -112,
+            "z": 88
+          },
+          "out": {
+            "x": -65,
+            "z": 76
+          }
+        },
+        {
+          "x": -5,
+          "z": 72,
+          "in": {
+            "x": -35,
+            "z": 72
+          },
+          "out": {
+            "x": 32,
+            "z": 72
+          }
+        },
+        {
+          "x": 105,
+          "z": 88,
+          "in": {
+            "x": 75,
+            "z": 78
+          },
+          "out": {
+            "x": 116,
+            "z": 94
+          }
+        }
+      ]
+    },
+    {
+      "uid": "wq_yard_ne",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": 8,
+      "points": [
+        {
+          "x": 18,
+          "z": -72
+        },
+        {
+          "x": 76.8,
+          "z": -72
+        },
+        {
+          "x": 76.8,
+          "z": -23.6
+        },
+        {
+          "x": 18,
+          "z": -23.6
+        }
+      ]
+    },
+    {
+      "uid": "wq_yard_se",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": 8,
+      "points": [
+        {
+          "x": 64,
+          "z": 45
+        },
+        {
+          "x": 96,
+          "z": 45
+        },
+        {
+          "x": 96,
+          "z": 70
+        },
+        {
+          "x": 64,
+          "z": 70
+        }
+      ]
+    },
+    {
+      "uid": "wq_carpark_orwell",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "carpark",
+      "width": 14,
+      "points": [
+        {
+          "x": -66,
+          "z": -64
+        },
+        {
+          "x": -42,
+          "z": -64
+        },
+        {
+          "x": -42,
+          "z": -46
+        },
+        {
+          "x": -66,
+          "z": -46
+        }
+      ]
+    },
+    {
+      "uid": "wq_carpark_star",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "carpark",
+      "width": 14,
+      "points": [
+        {
+          "x": 0.4,
+          "z": -3.2
+        },
+        {
+          "x": 11.2,
+          "z": -8.1
+        },
+        {
+          "x": 35.4,
+          "z": -8.4
+        },
+        {
+          "x": 35.4,
+          "z": 16.5
+        },
+        {
+          "x": 17.6,
+          "z": 17.5
+        }
+      ]
+    },
+    {
+      "uid": "wq_carpark_water",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "carpark",
+      "width": 12,
+      "points": [
+        {
+          "x": -19,
+          "z": -52
+        },
+        {
+          "x": -7.5,
+          "z": -52
+        },
+        {
+          "x": -7.5,
+          "z": -40.5
+        },
+        {
+          "x": -19,
+          "z": -40.5
+        }
+      ]
+    },
+    {
+      "uid": "wq_court_fore",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "carpark",
+      "width": 12,
+      "points": [
+        {
+          "x": -31.5,
+          "z": 27.5
+        },
+        {
+          "x": -16,
+          "z": 21.5
+        },
+        {
+          "x": -6.5,
+          "z": 33.5
+        },
+        {
+          "x": -15.5,
+          "z": 42
+        },
+        {
+          "x": -31.5,
+          "z": 42
+        }
+      ]
+    },
+    {
+      "uid": "wq_plaza_quay",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "common_plaza",
+      "width": 12,
+      "points": [
+        {
+          "x": 20,
+          "z": 45
+        },
+        {
+          "x": 38,
+          "z": 45
+        },
+        {
+          "x": 38,
+          "z": 61
+        },
+        {
+          "x": 20,
+          "z": 61
+        }
+      ]
+    },
+    {
+      "uid": "wq_plaza_key",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "common_plaza",
+      "width": 10,
+      "points": [
+        {
+          "x": -68,
+          "z": 55
+        },
+        {
+          "x": -44,
+          "z": 55
+        },
+        {
+          "x": -44,
+          "z": 64
+        },
+        {
+          "x": -68,
+          "z": 64
+        }
+      ]
+    },
+    {
+      "uid": "wq_plaza_water",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "common_plaza",
+      "width": 8,
+      "points": [
+        {
+          "x": -18.5,
+          "z": -72
+        },
+        {
+          "x": 2.5,
+          "z": -72
+        },
+        {
+          "x": 2.5,
+          "z": -65
+        },
+        {
+          "x": -18.5,
+          "z": -65
+        }
+      ]
+    },
+    {
+      "uid": "wq_garden_nw",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 6,
+      "points": [
+        {
+          "x": -101,
+          "z": -39
+        },
+        {
+          "x": -88.4,
+          "z": -39
+        },
+        {
+          "x": -92.2,
+          "z": -27
+        },
+        {
+          "x": -101,
+          "z": -27
+        }
+      ]
+    },
+    {
+      "uid": "wq_garden_fore",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 6,
+      "points": [
+        {
+          "x": -24,
+          "z": 12
+        },
+        {
+          "x": -16.5,
+          "z": 12
+        },
+        {
+          "x": -16.5,
+          "z": 19.5
+        },
+        {
+          "x": -24,
+          "z": 19.5
+        }
+      ]
+    },
+    {
+      "uid": "wq_garden_pharm",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 6,
+      "points": [
+        {
+          "x": -5.5,
+          "z": -53
+        },
+        {
+          "x": 2.5,
+          "z": -53
+        },
+        {
+          "x": 2.5,
+          "z": -46
+        },
+        {
+          "x": -5.5,
+          "z": -46
+        }
+      ]
+    },
+    {
+      "uid": "wq_garden_vic",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 6,
+      "points": [
+        {
+          "x": 63,
+          "z": 10
+        },
+        {
+          "x": 75.5,
+          "z": 10
+        },
+        {
+          "x": 75.5,
+          "z": 16.2
+        },
+        {
+          "x": 63,
+          "z": 16.2
+        }
+      ]
+    },
+    {
+      "uid": "wq_churchyard",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": 6,
+      "points": [
+        {
+          "x": 36,
+          "z": -6
+        },
+        {
+          "x": 59,
+          "z": -6
+        },
+        {
+          "x": 59,
+          "z": 16.8
+        },
+        {
+          "x": 36,
+          "z": 16.8
+        }
+      ]
+    },
+    {
+      "uid": "wq_key_st",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 9,
+      "nodes": [
+        {
+          "x": -115,
+          "z": 64,
+          "in": {
+            "x": -120,
+            "z": 66
+          },
+          "out": {
+            "x": -85,
+            "z": 54
+          }
+        },
+        {
+          "x": -30,
+          "z": 50,
+          "in": {
+            "x": -58,
+            "z": 50
+          },
+          "out": {
+            "x": -8,
+            "z": 50
+          }
+        },
+        {
+          "x": 2,
+          "z": 46,
+          "in": {
+            "x": -4,
+            "z": 49
+          },
+          "out": {
+            "x": 14,
+            "z": 36
+          }
+        }
+      ]
+    },
+    {
+      "uid": "wq_star_ln",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 9.5,
+      "nodes": [
+        {
+          "x": -112,
+          "z": 48,
+          "in": {
+            "x": -120,
+            "z": 50
+          },
+          "out": {
+            "x": -72,
+            "z": 44
+          }
+        },
+        {
+          "x": -42,
+          "z": 18,
+          "in": {
+            "x": -56,
+            "z": 30
+          },
+          "out": {
+            "x": -26,
+            "z": 4
+          }
+        },
+        {
+          "x": 10,
+          "z": -16,
+          "in": {
+            "x": -6,
+            "z": -12
+          },
+          "out": {
+            "x": 36,
+            "z": -16
+          }
+        },
+        {
+          "x": 86,
+          "z": -16,
+          "in": {
+            "x": 64,
+            "z": -16
+          },
+          "out": {
+            "x": 112,
+            "z": -16
+          }
+        }
+      ]
+    },
+    {
+      "uid": "wq_north_st",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 7.5,
+      "nodes": [
+        {
+          "x": -112,
+          "z": -90,
+          "in": {
+            "x": -118,
+            "z": -92
+          },
+          "out": {
+            "x": -78,
+            "z": -82
+          }
+        },
+        {
+          "x": -24,
+          "z": -80,
+          "in": {
+            "x": -50,
+            "z": -80
+          },
+          "out": {
+            "x": -2,
+            "z": -79
+          }
+        },
+        {
+          "x": 10,
+          "z": -78,
+          "in": {
+            "x": 4,
+            "z": -78
+          },
+          "out": {
+            "x": 36,
+            "z": -78
+          }
+        },
+        {
+          "x": 86,
+          "z": -82,
+          "in": {
+            "x": 62,
+            "z": -80
+          },
+          "out": {
+            "x": 112,
+            "z": -84
+          }
+        }
+      ]
+    },
+    {
+      "uid": "wq_foundation",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 6.5,
+      "points": [
+        {
+          "x": -62,
+          "z": -94
+        },
+        {
+          "x": -78,
+          "z": -50
+        },
+        {
+          "x": -96,
+          "z": 6
+        },
+        {
+          "x": -108,
+          "z": 52
+        }
+      ]
+    },
+    {
+      "uid": "wq_orwell_fore",
+      "kind": "bezier",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 6.8,
+      "nodes": [
+        {
+          "x": -24,
+          "z": -96,
+          "in": {
+            "x": -24,
+            "z": -100
+          },
+          "out": {
+            "x": -25,
+            "z": -60
+          }
+        },
+        {
+          "x": -26,
+          "z": -36,
+          "in": {
+            "x": -25,
+            "z": -48
+          },
+          "out": {
+            "x": -20,
+            "z": -20
+          }
+        },
+        {
+          "x": -4,
+          "z": 2,
+          "in": {
+            "x": -12,
+            "z": -8
+          },
+          "out": {
+            "x": 8,
+            "z": 16
+          }
+        },
+        {
+          "x": 24,
+          "z": 34,
+          "in": {
+            "x": 16,
+            "z": 26
+          },
+          "out": {
+            "x": 46,
+            "z": 42
+          }
+        },
+        {
+          "x": 86,
+          "z": 48,
+          "in": {
+            "x": 66,
+            "z": 45
+          },
+          "out": {
+            "x": 108,
+            "z": 52
+          }
+        }
+      ]
+    },
+    {
+      "uid": "wq_lower_orwell",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "alley_lane",
+      "width": 5.5,
+      "points": [
+        {
+          "x": -26,
+          "z": -36
+        },
+        {
+          "x": -44,
+          "z": -8
+        },
+        {
+          "x": -58,
+          "z": 28
+        }
+      ]
+    },
+    {
+      "uid": "wq_waterworks",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 8.5,
+      "points": [
+        {
+          "x": 10,
+          "z": -96
+        },
+        {
+          "x": 10,
+          "z": -16
+        }
+      ]
+    },
+    {
+      "uid": "wq_salthouse_st",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 7,
+      "points": [
+        {
+          "x": 2,
+          "z": 48
+        },
+        {
+          "x": 20,
+          "z": 32
+        }
+      ]
+    },
+    {
+      "uid": "wq_church_ln",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "alley_lane",
+      "width": 4.4,
+      "points": [
+        {
+          "x": 16,
+          "z": 22
+        },
+        {
+          "x": 46,
+          "z": 20
+        },
+        {
+          "x": 84,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "uid": "wq_grimwade",
+      "kind": "poly",
+      "closed": false,
+      "groundType": "road_tarmac",
+      "width": 8.5,
+      "points": [
+        {
+          "x": 84,
+          "z": -96
+        },
+        {
+          "x": 84,
+          "z": 50
+        },
+        {
+          "x": 96,
+          "z": 76
+        }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "uid": "wqw_g1",
+      "kind": "poly",
+      "wallType": "timber_fence",
+      "points": [
+        {
+          "x": -101,
+          "z": -39
+        },
+        {
+          "x": -101,
+          "z": -27
+        },
+        {
+          "x": -97.6,
+          "z": -27
+        }
+      ]
+    },
+    {
+      "uid": "wqw_gg",
+      "kind": "poly",
+      "wallType": "garden_gate",
+      "points": [
+        {
+          "x": -97.6,
+          "z": -27
+        },
+        {
+          "x": -95.5,
+          "z": -27
+        }
+      ]
+    },
+    {
+      "uid": "wqw_g2",
+      "kind": "poly",
+      "wallType": "timber_fence",
+      "points": [
+        {
+          "x": -95.5,
+          "z": -27
+        },
+        {
+          "x": -92.2,
+          "z": -27
+        },
+        {
+          "x": -88.4,
+          "z": -39
+        }
+      ]
+    },
+    {
+      "uid": "wqw_ch1",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 36,
+          "z": -5
+        },
+        {
+          "x": 36,
+          "z": 16.8
+        },
+        {
+          "x": 44.2,
+          "z": 16.8
+        }
+      ]
+    },
+    {
+      "uid": "wqw_chg",
+      "kind": "poly",
+      "wallType": "iron_gate",
+      "points": [
+        {
+          "x": 44.2,
+          "z": 16.8
+        },
+        {
+          "x": 48.8,
+          "z": 16.8
+        }
+      ]
+    },
+    {
+      "uid": "wqw_ch2",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 48.8,
+          "z": 16.8
+        },
+        {
+          "x": 58.5,
+          "z": 16.8
+        }
+      ]
+    },
+    {
+      "uid": "wqw_ind1",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": 24,
+          "z": -70
+        },
+        {
+          "x": 64,
+          "z": -70
+        }
+      ]
+    },
+    {
+      "uid": "wqw_indg",
+      "kind": "poly",
+      "wallType": "yard_gate",
+      "points": [
+        {
+          "x": 64,
+          "z": -70
+        },
+        {
+          "x": 70,
+          "z": -70
+        }
+      ]
+    },
+    {
+      "uid": "wqw_ind2",
+      "kind": "poly",
+      "wallType": "mesh_fence",
+      "points": [
+        {
+          "x": 70,
+          "z": -70
+        },
+        {
+          "x": 77.2,
+          "z": -70
+        },
+        {
+          "x": 77.2,
+          "z": -23
+        }
+      ]
+    },
+    {
+      "uid": "wqw_quay1",
+      "kind": "poly",
+      "wallType": "steel_railing",
+      "points": [
+        {
+          "x": -75,
+          "z": 72
+        },
+        {
+          "x": -24,
+          "z": 68
+        }
+      ]
+    },
+    {
+      "uid": "wqw_quay2",
+      "kind": "poly",
+      "wallType": "steel_railing",
+      "points": [
+        {
+          "x": -12,
+          "z": 68
+        },
+        {
+          "x": 38,
+          "z": 69
+        }
+      ]
+    },
+    {
+      "uid": "wqw_quay3",
+      "kind": "poly",
+      "wallType": "steel_railing",
+      "points": [
+        {
+          "x": 52,
+          "z": 71
+        },
+        {
+          "x": 86,
+          "z": 78
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "uid": "wqp_totem",
+      "source": "review",
+      "assetId": "neon-totem-sign",
+      "title": "Forecourt Neon Totem",
+      "x": 25.5,
+      "y": 0,
+      "z": -28.89,
+      "angle": 0.0,
+      "scale": 1,
+      "bounds": [
+        1.62,
+        4.64,
+        0.72
+      ]
+    },
+    {
+      "uid": "wqp_vhs",
+      "source": "review",
+      "assetId": "vhs-drop-box",
+      "title": "Night VHS Return Bin",
+      "x": -94.46459,
+      "y": 0,
+      "z": -68.05813,
+      "angle": -0.192,
+      "scale": 1,
+      "bounds": [
+        0.82,
+        1.38,
+        0.88
+      ]
+    },
+    {
+      "uid": "wqp_phone",
+      "source": "review",
+      "assetId": "retro-payphone-kiosk",
+      "title": "CRT Video-Payphone Booth",
+      "x": -29.01504,
+      "y": 0,
+      "z": -11.26876,
+      "angle": 2.70529,
+      "scale": 1,
+      "bounds": [
+        1.32,
+        2.6,
+        1.36
+      ]
+    },
+    {
+      "uid": "wqp_diner",
+      "source": "review",
+      "assetId": "diner-neon-signpost",
+      "title": "Arrowhead Diner Pylon",
+      "x": -42.31317,
+      "y": 0,
+      "z": -18.05259,
+      "angle": 1.1345,
+      "scale": 1,
+      "bounds": [
+        2.38,
+        4.12,
+        0.68
+      ]
+    },
+    {
+      "uid": "wqp_term",
+      "source": "review",
+      "assetId": "cyber-terminal-kiosk",
+      "title": "Dead-Drop Data Terminal",
+      "x": 5.30208,
+      "y": 0,
+      "z": 33.82549,
+      "angle": 0.6981,
+      "scale": 1,
+      "bounds": [
+        0.92,
+        2.78,
+        0.89
+      ]
+    },
+    {
+      "uid": "wqp_dish",
+      "source": "review",
+      "assetId": "rooftop-dish-array",
+      "title": "Microwave Relay Dish",
+      "x": 28.5,
+      "y": 4.01129,
+      "z": -34.5,
+      "angle": -0.8,
+      "scale": 1,
+      "bounds": [
+        1.56,
+        2.82,
+        1.4
+      ]
+    },
+    {
+      "uid": "wqp_press",
+      "source": "review",
+      "assetId": "curb-newspaper-boxes",
+      "title": "Noir Street Press Rack",
+      "x": -43.43349,
+      "y": 0,
+      "z": 40.47371,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        1.88,
+        1.37,
+        0.55
+      ]
+    },
+    {
+      "uid": "wqp_grill",
+      "source": "review",
+      "assetId": "backyard-barbecue",
+      "title": "Suburban Oil-Drum Grill",
+      "x": -95.92355,
+      "y": 0,
+      "z": -31.85565,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        1.44,
+        1.67,
+        0.54
+      ]
+    },
+    {
+      "uid": "wqp_bus1",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Night shift shelter",
+      "x": -30.1278,
+      "y": 0,
+      "z": -48.1106,
+      "angle": 1.49735,
+      "scale": 1,
+      "bounds": [
+        4.4,
+        2.6,
+        2
+      ]
+    },
+    {
+      "uid": "wqp_bus2",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Night shift shelter",
+      "x": 75.702,
+      "y": 0,
+      "z": -46.79628,
+      "angle": -1.5708,
+      "scale": 1,
+      "bounds": [
+        4.4,
+        2.6,
+        2
+      ]
+    },
+    {
+      "uid": "wqp_truck1",
+      "source": "prop",
+      "assetId": "truck",
+      "title": "Truck",
+      "x": 58.5,
+      "y": 0,
+      "z": -50.721,
+      "angle": 0.0,
+      "scale": 1,
+      "bounds": [
+        2.48,
+        2.9,
+        6.02
+      ]
+    },
+    {
+      "uid": "wqp_van1",
+      "source": "prop",
+      "assetId": "van",
+      "title": "Van",
+      "x": -20.59296,
+      "y": 0,
+      "z": 41.71815,
+      "angle": 1.5957,
+      "scale": 1,
+      "bounds": [
+        2.15,
+        2.36,
+        4.9
+      ]
+    },
+    {
+      "uid": "wqp_saloon",
+      "source": "prop",
+      "assetId": "saloon",
+      "title": "Saloon",
+      "x": 50.587,
+      "y": 0,
+      "z": -25.5,
+      "angle": 1.5708,
+      "scale": 1,
+      "bounds": [
+        2,
+        1.5,
+        4.6
+      ]
+    },
+    {
+      "uid": "wqp_graves",
+      "source": "street",
+      "assetId": "graves",
+      "title": "Family plot",
+      "x": 40.5,
+      "y": 0,
+      "z": 14.005,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        3.2,
+        1.4,
+        2.4
+      ]
+    },
+    {
+      "uid": "wqp_pine1",
+      "source": "street",
+      "assetId": "wind-pine",
+      "title": "Salt pine",
+      "x": 54.96365,
+      "y": 0,
+      "z": 14.0741,
+      "angle": 0.0,
+      "scale": 0.85,
+      "bounds": [
+        5.5,
+        9,
+        5.5
+      ]
+    },
+    {
+      "uid": "wqp_ash1",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Wayside ash",
+      "x": -96.79893,
+      "y": 0,
+      "z": -20.05607,
+      "angle": 1.2598,
+      "scale": 0.8,
+      "bounds": [
+        4.5,
+        7.2,
+        4.5
+      ]
+    },
+    {
+      "uid": "wqp_skip",
+      "source": "street",
+      "assetId": "skip",
+      "title": "Demolition skip",
+      "x": 72,
+      "y": 0,
+      "z": -32,
+      "angle": 0.2,
+      "scale": 1,
+      "bounds": [
+        3.6,
+        1.6,
+        2
+      ]
+    },
+    {
+      "uid": "wqp_wc1",
+      "source": "container",
+      "assetId": "WeaponCrate",
+      "title": "Large weapon crate",
+      "x": 49.5,
+      "y": 0,
+      "z": -53.48735,
+      "angle": 0,
+      "scale": 1,
+      "bounds": [
+        1.3,
+        0.37,
+        0.51
+      ]
+    },
+    {
+      "uid": "wqp_wc2",
+      "source": "container",
+      "assetId": "Vault",
+      "title": "Authority vault",
+      "x": 77.22138,
+      "y": 0,
+      "z": 64.69813,
+      "angle": 1.3963,
+      "scale": 1,
+      "bounds": [
+        0.8,
+        0.6,
+        0.6
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "uid": "wqm_p1",
+      "kind": "player_spawn",
+      "x": -104,
+      "z": -84,
+      "label": "Spawn 01 · Tacket St"
+    },
+    {
+      "uid": "wqm_p2",
+      "kind": "player_spawn",
+      "x": -96,
+      "z": -16,
+      "label": "Spawn 02 · Foundation St"
+    },
+    {
+      "uid": "wqm_p3",
+      "kind": "player_spawn",
+      "x": -102,
+      "z": 42,
+      "label": "Spawn 03 · Smart St Cut"
+    },
+    {
+      "uid": "wqm_p4",
+      "kind": "player_spawn",
+      "x": -98,
+      "z": 66,
+      "label": "Spawn 04 · Key St West"
+    },
+    {
+      "uid": "wqm_p5",
+      "kind": "player_spawn",
+      "x": -24,
+      "z": -88,
+      "label": "Spawn 05 · Upper Orwell"
+    },
+    {
+      "uid": "wqm_p6",
+      "kind": "player_spawn",
+      "x": 10,
+      "z": -88,
+      "label": "Spawn 06 · Waterworks N"
+    },
+    {
+      "uid": "wqm_p7",
+      "kind": "player_spawn",
+      "x": 76,
+      "z": -80,
+      "label": "Spawn 07 · Rope Walk E"
+    },
+    {
+      "uid": "wqm_p8",
+      "kind": "player_spawn",
+      "x": 96,
+      "z": -48,
+      "label": "Spawn 08 · Grimwade N"
+    },
+    {
+      "uid": "wqm_p9",
+      "kind": "player_spawn",
+      "x": 96,
+      "z": -6,
+      "label": "Spawn 09 · Star Ln East"
+    },
+    {
+      "uid": "wqm_p10",
+      "kind": "player_spawn",
+      "x": 96,
+      "z": 46,
+      "label": "Spawn 10 · Fore St East"
+    },
+    {
+      "uid": "wqm_p11",
+      "kind": "player_spawn",
+      "x": 86,
+      "z": 70,
+      "label": "Spawn 11 · Neptune Pier"
+    },
+    {
+      "uid": "wqm_p12",
+      "kind": "player_spawn",
+      "x": -34,
+      "z": 64,
+      "label": "Spawn 12 · Wherry West"
+    },
+    {
+      "uid": "wqm_m1",
+      "kind": "militia_zone",
+      "x": 20,
+      "z": -24,
+      "label": "Waterworks Gas Patrol (3-4)"
+    },
+    {
+      "uid": "wqm_m2",
+      "kind": "militia_zone",
+      "x": 56,
+      "z": -42,
+      "label": "VioTech Auto Yard (3-4)"
+    },
+    {
+      "uid": "wqm_m3",
+      "kind": "militia_zone",
+      "x": -48,
+      "z": 46,
+      "label": "Quayside Hotel Guard (2-3)"
+    },
+    {
+      "uid": "wqm_m4",
+      "kind": "militia_zone",
+      "x": 10,
+      "z": 58,
+      "label": "Wherry Quay Watch (2-3)"
+    },
+    {
+      "uid": "wqm_m5",
+      "kind": "militia_zone",
+      "x": -16,
+      "z": -6,
+      "label": "Fore St Crossing (1-2)"
+    },
+    {
+      "uid": "wqm_h1",
+      "kind": "horror_zone",
+      "x": 45,
+      "z": 3,
+      "label": "St Clements Parish Haunt"
+    },
+    {
+      "uid": "wqm_h2",
+      "kind": "horror_zone",
+      "x": -80,
+      "z": -16,
+      "label": "Foundation St Stalker"
+    },
+    {
+      "uid": "wqm_h3",
+      "kind": "horror_zone",
+      "x": 72,
+      "z": 56,
+      "label": "Neptune Cold-Store Lair"
+    },
+    {
+      "uid": "wqm_e1",
+      "kind": "extract",
+      "x": -108,
+      "z": -88,
+      "label": "Extract · Tacket Barricade"
+    },
+    {
+      "uid": "wqm_e2",
+      "kind": "extract",
+      "x": -104,
+      "z": 72,
+      "label": "Extract · Key St Ferry Slip"
+    },
+    {
+      "uid": "wqm_e3",
+      "kind": "extract",
+      "x": 10,
+      "z": -94,
+      "label": "Extract · Waterworks Sluice"
+    },
+    {
+      "uid": "wqm_e4",
+      "kind": "extract",
+      "x": 96,
+      "z": -78,
+      "label": "Extract · Rope Walk Gate"
+    },
+    {
+      "uid": "wqm_e5",
+      "kind": "extract",
+      "x": 98,
+      "z": 76,
+      "label": "Extract · Neptune Marina Pier"
+    },
+    {
+      "uid": "wqm_rb1",
+      "kind": "roadblock",
+      "x": 56,
+      "z": -16,
+      "label": "Star Ln Checkpoint"
+    },
+    {
+      "uid": "wqm_rb2",
+      "kind": "roadblock",
+      "x": -64,
+      "z": 53,
+      "label": "Key St Barricade"
+    },
+    {
+      "uid": "wqm_rb3",
+      "kind": "roadblock",
+      "x": 54,
+      "z": 41,
+      "label": "Fore St Barricade"
+    },
+    {
+      "uid": "wqm_rb4",
+      "kind": "roadblock",
+      "x": 10,
+      "z": -58,
+      "label": "Waterworks Checkpoint"
+    }
+  ],
+  "districts": [
+    {
+      "id": "d1",
+      "code": "01",
+      "name": "ORWELL QUARTER",
+      "sub": "Retail · Gardens · Snooker Hall",
+      "color": "#9c64f0",
+      "points": [
+        {
+          "x": -106,
+          "z": -84
+        },
+        {
+          "x": -34,
+          "z": -84
+        },
+        {
+          "x": -34,
+          "z": -26
+        },
+        {
+          "x": -46,
+          "z": 22
+        },
+        {
+          "x": -106,
+          "z": 22
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "code": "02",
+      "name": "ROPE WALK WORKS",
+      "sub": "Clerestory Workshops · Auto · Gas",
+      "color": "#f08b46",
+      "points": [
+        {
+          "x": 14,
+          "z": -76
+        },
+        {
+          "x": 82,
+          "z": -76
+        },
+        {
+          "x": 82,
+          "z": -18
+        },
+        {
+          "x": 14,
+          "z": -18
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "code": "03",
+      "name": "FORE ST HIGH ST",
+      "sub": "Shops · Diner · Colonnades",
+      "color": "#45d1c6",
+      "points": [
+        {
+          "x": -45,
+          "z": -50
+        },
+        {
+          "x": 8,
+          "z": -50
+        },
+        {
+          "x": 16,
+          "z": 24
+        },
+        {
+          "x": -45,
+          "z": 24
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "code": "04",
+      "name": "ST CLEMENTS PARISH",
+      "sub": "Churchyard · Horror Shortcut",
+      "color": "#b47aff",
+      "points": [
+        {
+          "x": 34,
+          "z": -8
+        },
+        {
+          "x": 80,
+          "z": -8
+        },
+        {
+          "x": 80,
+          "z": 38
+        },
+        {
+          "x": 34,
+          "z": 38
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "code": "05",
+      "name": "KEY ST & QUAYSIDE",
+      "sub": "3F Hotel · Corner Restaurant",
+      "color": "#589cf0",
+      "points": [
+        {
+          "x": -106,
+          "z": 26
+        },
+        {
+          "x": -34,
+          "z": 26
+        },
+        {
+          "x": -34,
+          "z": 72
+        },
+        {
+          "x": -106,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "d6",
+      "code": "06",
+      "name": "WHERRY QUAY",
+      "sub": "Old Maltings · Isaacs Courtyard",
+      "color": "#e6b84c",
+      "points": [
+        {
+          "x": -26,
+          "z": 42
+        },
+        {
+          "x": 26,
+          "z": 42
+        },
+        {
+          "x": 26,
+          "z": 68
+        },
+        {
+          "x": -26,
+          "z": 68
+        }
+      ]
+    },
+    {
+      "id": "d7",
+      "code": "07",
+      "name": "NEPTUNE HARBOUR",
+      "sub": "Salthouse Hotel · Dock Yards",
+      "color": "#ff5d8f",
+      "points": [
+        {
+          "x": 38,
+          "z": 42
+        },
+        {
+          "x": 108,
+          "z": 42
+        },
+        {
+          "x": 108,
+          "z": 78
+        },
+        {
+          "x": 38,
+          "z": 78
+        }
+      ]
+    }
+  ],
+  "transforms": {
+    "wq_video": {
+      "angle": -0.192,
+      "ox": -4.4,
+      "oz": -2.8
+    },
+    "wq_laundry": {
+      "angle": -0.1571,
+      "ox": 0.2,
+      "oz": -0.6
+    },
+    "wq_grocer": {
+      "angle": -0.0873,
+      "ox": 0,
+      "oz": -0.4
+    },
+    "wq_diner": {
+      "angle": -0.4363,
+      "ox": -1.2,
+      "oz": 0.4
+    },
+    "wq_pharm": {
+      "angle": -0.9599,
+      "ox": -0.4,
+      "oz": 0.2
+    },
+    "wq_fore_fl": {
+      "angle": -0.8901,
+      "ox": -2,
+      "oz": 1.6
+    },
+    "wq_fill_fore1": {
+      "angle": -0.8727,
+      "ox": -0.7000000000000002,
+      "oz": 2.3
+    },
+    "wq_fore_sh": {
+      "angle": -0.8727,
+      "ox": -2.6,
+      "oz": 1.2
+    },
+    "wq_fill_star1": {
+      "angle": 0.6632,
+      "ox": 0.4,
+      "oz": 0.6
+    },
+    "wq_fore_bar": {
+      "angle": -0.4363,
+      "ox": -2,
+      "oz": -1.4
+    },
+    "wq_snooker": {
+      "angle": -0.4363,
+      "ox": -0.8,
+      "oz": 3.0
+    },
+    "wq_smart_h": {
+      "angle": -0.2967,
+      "ox": 1.2,
+      "oz": 0
+    },
+    "wq_smart_s": {
+      "angle": -0.2967,
+      "ox": -1.2,
+      "oz": 0
+    },
+    "wq_key_fl": {
+      "angle": 0.2618,
+      "ox": 0.8,
+      "oz": 0.6
+    },
+    "wq_pizza": {
+      "angle": 0.2618,
+      "ox": 0,
+      "oz": 0.8
+    },
+    "wq_parish_t": {
+      "angle": -0.0698,
+      "ox": 0,
+      "oz": 0.6
+    },
+    "wq_parish_s": {
+      "angle": -0.1047,
+      "ox": 0,
+      "oz": 0.6
+    },
+    "wq_salthouse": {
+      "angle": -0.192,
+      "ox": 0,
+      "oz": 0.4
+    },
+    "wq_dock_wh": {
+      "angle": -0.1745,
+      "ox": 0.4,
+      "oz": 0.6
+    },
+    "wq_fill_ww1": {
+      "ox": 1.9,
+      "oz": 0.0
+    }
+  }
+}

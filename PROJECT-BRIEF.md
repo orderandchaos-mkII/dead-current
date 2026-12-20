@@ -20,9 +20,9 @@ The tear opened in the eighties. People advanced technology with the salvage and
 - Use rain and neglect as a planting plan. Climbers and trailing broad leaves on leaking eaves, tubs by shop doors, moss where pipes sweat, bracken and rooted weeds at cracks and drains. Maintain foot clearance, sight through service doors and believable cover. Let lamps catch the edges and wind travel between plants.
 - Use Blender for reusable authored meshes. Review triangle budgets, side and rear views, shoulders, legs, hood seams, bending and layer order. Keep private reference files and local captures out of version control. Keep render output outside the build tree when retained for review.
 
-## Two districts worth learning
+## Three districts worth learning
 
-Kestrel and Silt should have different jobs, landmarks, weather reads and approaches. A district should cross in a few minutes when the way is clear. Give every road a destination and workplaces at both ends. Give yards a purpose, interiors a job and an abandoned task. A box with different paint does not make another building. Warehouse goods come in by shutter and staff leave by the yard. Let a pharmacy open onto the shopfront and a dispensary passage. Limit shelters to credible bus routes. Turn open space into decisions with cars, boots to search, skips, culverts, benches, fences, equipment huts and vegetation. Preserve long views interrupted by cover and fog.
+Switchyard, Breakwater and Meridian Ward should have different jobs, landmarks, weather reads and approaches. A district should cross in a few minutes when the way is clear. Give every road a destination and workplaces at both ends. Give yards a purpose, interiors a job and an abandoned task. A box with different paint does not make another building. Warehouse goods come in by shutter and staff leave by the yard. Let a pharmacy open onto the shopfront and a dispensary passage. Limit shelters to credible bus routes. Turn open space into decisions with cars, boots to search, skips, culverts, benches, fences, equipment huts and vegetation. Preserve long views interrupted by cover and fog.
 
 | Run | Promise | Pressure |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Kestrel and Silt should have different jobs, landmarks, weather reads and approa
 | Escape | Two or more valid regular exits, distinct physical signatures and a choice around hot ground | Conditional nearer exits can change with calls or power |
 | Secret | Separate fragments of evidence hint at an interaction or ritual | Revealing a curse can bring a very different kind of attention |
 
-Cover both approaches and the working side of every building with repeatable eye-level views. Build concepts, compare the in-engine shot, paint over weak areas, implement useful details and take the same shot again. Venn Television & Radio is a reference interior. It needs a wall of live and dead sets, multiple bad programmes, counter stock, a mint ceiling grid, cables, a back way out and an identifiable electrical sound. Keep the atlas public and separate from the game. Its streets, footprints, markers and camera pins must derive from the same bake. Use live, moving enemies for occupied stills. Avoid publishing the whole private review roll.
+Cover both approaches and the working side of every building with repeatable eye-level views. Build concepts, compare the in-engine shot, paint over weak areas, implement useful details and take the same shot again. Use Meridian Exchange as a reference interior. Check its switchboard, lit screens, counter, circulation, second way out and identifiable electrical sound. Keep the atlas public and separate from the game. Its streets, footprints, markers and camera pins must derive from the same bake. Use live, moving enemies for occupied stills. Avoid publishing the whole private review roll.
 
 ## A threat you can read and still fear
 

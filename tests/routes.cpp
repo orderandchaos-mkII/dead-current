@@ -85,7 +85,7 @@ void switches(int district) {
 }
 void regions(int district) {
     Game g;
-    const int drops=district ? 12 : 10;
+    const int drops=mapSize::full || district ? 12 : 10;
     int all=0,watch=0,randomExit=0,onCall=0,surge=0,full=0,total=0;
     for(int seed=0;seed<144;++seed) {
         quiet(g,district,seed);

@@ -640,6 +640,19 @@ struct Mission {
     int site, building, reward, district, vendor;
     const char *brief;
 };
+#ifdef DC_FULL_DISTRICTS
+// The first two containers in each raid belong to the two named premises.
+// Picking up a substitute elsewhere cannot mark a contract as recovered.
+inline constexpr Mission jobs[] = {
+    {"Dead air", Recording, 0, 0, 140, 2, 0, "The exchange dialled my flat at 02:10. I heard my brother on the line. Bring me the tape."},
+    {"Milk teeth", Sample, 0, 0, 240, 1, 1, "Cold Store 7 shut down in '86. Something is still growing on the coils. I need a sample."},
+    {"Night shift", BlackBox, 0, 0, 320, 0, 2, "The rail clock started punching names again. The shift log is in the switch house."},
+    {"Salt hymn", Idol, 1, 1, 340, 0, 0, "A parcel from the flooded chapel is singing in the depot. Bring me the idol inside."},
+    {"Undercurrent", Coil, 1, 1, 225, 1, 2, "The pier gauge keeps sending a tide warning from below the seabed. Bring me its coil."},
+    {"Early edition", Cassette, 1, 1, 265, 2, 1, "The night desk is taking dictation for tomorrow's obituaries. Get me their cassette."}
+};
+inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip};
+#else
 inline constexpr Mission jobs[] = {
     {"Dead air", Recording, 0, 0, 140, 0, 0, "My brother went off air in 1986. Last night his voice came back."},
     {"Milk teeth", Sample, 31, 3, 240, 0, 1, "Something has been growing in the cold store. I need a sample."},
@@ -648,6 +661,7 @@ inline constexpr Mission jobs[] = {
     {"Undercurrent", Coil, 30, 1, 225, 1, 2, "The pumps are picking up a signal from below. I need the old coil."}
 };
 inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,ChapelSlip,DrainSlip};
+#endif
 static_assert(std::size(jobs)==std::size(enclosure));
 inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
 static_assert(jobCount <= 8);

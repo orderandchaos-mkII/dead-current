@@ -60,8 +60,10 @@ inline void gateLeaves(Renderer &r,WorldState bits,int i,Vec camera) {
     }
     // Build the mechanism in its reference frame and turn both leaves
     // together. The aperture and collision share this exact opening width.
-    if(door.crosswise || door.width!=3.2f)for(size_t i=first;i<r.data.size();++i){
+    const float ground=elevation(door,bits);
+    for(size_t i=first;i<r.data.size();++i){
         auto &v=r.data[i];
+        v.p.y+=ground;
         const float along=(v.p.x-door.x)*(door.width/3.2f),deep=v.p.z-door.z;
         if(door.crosswise){
             v.p.x=door.x-deep;v.p.z=door.z+along;

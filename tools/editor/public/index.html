@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dead Current — Modular 2D/3D World Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23121722'/><rect x='3' y='3' width='10' height='10' rx='2' fill='%2338e89e'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <strong>DEAD CURRENT</strong>
+      <span class="brand-sub">Modular WFC World Studio</span>
+      <a class="tb-btn" href="/docs/atlas/index.html#topology" target="_blank" rel="noopener" title="Compare original and rebuilt meshes for all 750 models" style="text-decoration:none">Topology ↗</a>
+    </div>
+
+    <div class="top-group">
+      <button class="tb-btn" id="btn-undo" title="Undo (Cmd+Z)" disabled>↶ Undo</button>
+      <button class="tb-btn" id="btn-redo" title="Redo (Cmd+Shift+Z / Cmd+Y)" disabled>↷ Redo</button>
+      <button class="tb-btn active" id="btn-history" title="Toggle Chain of Command History Panel (H)">History <span class="hist-pill" id="hist-badge">1</span></button>
+    </div>
+
+    <div class="top-group">
+      <button class="tb-btn active" id="btn-pathways" title="Toggle Interior Pathway & Clearance Heatmap (C)">Pathways</button>
+      <button class="tb-btn active" id="btn-districts" title="Toggle Named District Boundary Zones on 2D Plan">Districts</button>
+      <button class="tb-btn" id="btn-roofs" title="Toggle Roof Cutaway in 3D (X)">Roofs: ON</button>
+      <label class="cut-ctl" title="Slice 3D buildings horizontally to inspect interiors">
+        <span>Cut</span>
+        <input type="range" id="rng-cut" min="1.2" max="16" step="0.2" value="16">
+        <b id="lbl-cut">Full</b>
+      </label>
+      <select id="sel-light" class="tb-select" title="3D Flyover Lighting Preset">
+        <option value="0">Daylight</option>
+        <option value="1" selected>Dusk (Dead Current)</option>
+        <option value="2">Midnight Neon</option>
+      </select>
+    </div>
+
+    <div class="top-group">
+      <button class="tb-btn active" data-layout="split">Split</button>
+      <button class="tb-btn" data-layout="2d">2D Only</button>
+      <button class="tb-btn" data-layout="3d">3D Only</button>
+      <button class="tb-btn primary" id="btn-centre" title="Centre both 2D & 3D Views on selection or town (0 / Home)">⌖ Centre View</button>
+    </div>
+
+    <div class="top-group">
+      <a class="tb-btn" href="/docs/atlas/index.html#props?id=retro-payphone-kiosk" target="_blank" rel="noopener" title="Inspect separated 80s Retro-Noir props in the Dead Current Prop Viewer" style="text-decoration:none;display:inline-flex;align-items:center">Prop Viewer ↗</a>
+      <select id="sel-preset" class="tb-select" title="Load District Map Preset">
+        <option value="wherry">Map 1: Wherry Quay</option>
+        <option value="ramparts">Map 2: Tower Ramparts</option>
+        <option value="demo" selected>Demo Town (Sandbox)</option>
+        <option value="blank">Blank District</option>
+      </select>
+      <button class="tb-btn primary" id="btn-save">Save</button>
+      <button class="tb-btn" id="btn-load">Load</button>
+    </div>
+  </header>
+
+  <main class="studio">
+    <!-- Tool Rail -->
+    <nav class="tool-rail">
+      <button class="tool-btn active" data-tool="select" title="Select / Transform / Edit Bezier Handles (V)">
+        <span class="ico">↖</span><span class="lbl">Select</span>
+      </button>
+      <button class="tool-btn" data-tool="building" title="Paint Modular Buildings (Townscaper WFC) (B)">
+        <span class="ico">▦</span><span class="lbl">Build</span>
+      </button>
+      <button class="tool-btn" data-tool="room" title="Paint Room Types Inside Buildings (R)">
+        <span class="ico">◫</span><span class="lbl">Rooms</span>
+      </button>
+      <button class="tool-btn" data-tool="wall" title="Paint Walls & Fences with Magnetic Edge Snap (W)">
+        <span class="ico">╬</span><span class="lbl">Walls</span>
+      </button>
+      <button class="tool-btn" data-tool="door" title="Place / Seal Building Doorways & Entrances (D)">
+        <span class="ico">🚪</span><span class="lbl">Doors</span>
+      </button>
+      <button class="tool-btn" data-tool="pen" title="Illustrator Bezier Pen (Roads / Canals / Zones / Curved Walls) (P)">
+        <span class="ico">✒</span><span class="lbl">Pen</span>
+      </button>
+      <button class="tool-btn" data-tool="freehand" title="Freehand Brush (Roads / Yards / Gardens) (F)">
+        <span class="ico">〰</span><span class="lbl">Brush</span>
+      </button>
+      <button class="tool-btn" data-tool="asset" title="Drag & Drop 286 Existing 3D Props, StreetKit, Loot & Spawns (A)">
+        <span class="ico">⬡</span><span class="lbl">Assets</span>
+      </button>
+      <button class="tool-btn" data-tool="erase" title="Erase Buildings, Walls, Props or Roads">
+        <span class="ico">⌫</span><span class="lbl">Erase</span>
+      </button>
+    </nav>
+
+    <!-- Left Palette / Asset Browser -->
+    <aside class="panel panel-left">
+      <div class="panel-header" id="palette-title">Building Brush</div>
+      <div class="panel-body" id="palette-body"></div>
+    </aside>
+
+    <!-- Split 2D Vector + Live 3D Flyover Workspace -->
+    <section class="workspace" id="workspace" data-layout="split">
+      <!-- Floating In-Viewport Map Picker Dock (visible in Split, 2D & 3D modes!) -->
+      <div class="map-picker" id="map-picker" role="tablist" aria-label="Switch district map">
+        <span class="mp-label">MAP</span>
+        <button class="mp-btn" data-map="wherry" title="Ipswich Waterfront — Star Lane / Fore St / Wherry Quay">1 · Wherry Quay</button>
+        <button class="mp-btn" data-map="ramparts" title="Ipswich Town Centre — Sailmakers / Buttermarket / Dial Ln">2 · Tower Ramparts</button>
+        <button class="mp-btn active" data-map="demo" title="Compact Modular Feature Sandbox">Demo Town</button>
+        <button class="mp-btn" data-map="blank" title="Start a Blank Custom District">Blank</button>
+      </div>
+      <div class="pane pane-2d">
+        <div class="pane-tag">2D VECTOR &amp; TOWNSCAPER PLAN · Space/Mid-Drag Pan · Wheel Zoom</div>
+        <div class="pane-actions">
+          <button class="pane-btn" id="btn-centre-2d" title="Centre 2D map (0)">⌖ Centre 2D</button>
+        </div>
+        <canvas id="canvas-2d"></canvas>
+      </div>
+      <div class="pane pane-3d">
+        <div class="pane-tag">LIVE 3D FLYOVER · Drag Look · WASD/QE Fly · Shift Fast · X Cut Roofs</div>
+        <div class="pane-actions">
+          <button class="pane-btn" id="btn-centre-3d" title="Centre 3D flyover camera">⌖ Centre 3D</button>
+          <button class="pane-btn" id="btn-topdown-3d" title="Overhead 3D architectural view">Top-Down</button>
+        </div>
+        <canvas id="canvas-3d"></canvas>
+      </div>
+    </section>
+
+    <!-- Right Inspector + Command History Panel -->
+    <aside class="panel panel-right">
+      <div class="panel-header">Inspector</div>
+      <div class="panel-body" id="inspector-body"></div>
+      <section class="history-drawer" id="history-drawer" aria-label="Command History">
+        <div class="history-head">
+          <span class="history-title">Command History</span>
+          <span class="history-meta" id="history-meta">1 / 1</span>
+          <button class="mini-btn" id="btn-hist-clear" title="Collapse history to current state">Clear</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <div id="stat-summary">Loading...</div>
+    <div id="stat-coords">X 0.0m · Z 0.0m</div>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

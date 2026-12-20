@@ -15,7 +15,13 @@ fi
 case "${1:-props}" in
     props) file="art/models/Dead Current - District Props.blend" ;;
     characters) file="art/models/Dead Current - Characters.blend" ;;
-    *) printf '%s\n' 'Choose props or characters.' >&2; exit 2 ;;
+    creatures) file="art/models/Dead Current - Creatures.blend" ;;
+    streets) file="art/models/Dead Current - Street Works.blend" ;;
+    stash) file="art/models/Dead Current - Stash.blend" ;;
+    finds) file="art/models/Dead Current - Finds.blend" ;;
+    frontages) file="art/models/Dead Current - Frontages.blend" ;;
+    crossings) file="art/models/Dead Current - Crossings.blend" ;;
+    *) printf '%s\n' 'Choose props, characters, creatures, streets, stash, finds, frontages or crossings.' >&2; exit 2 ;;
 esac
 if [ ! -f "$file" ]; then
     printf 'Missing local asset library %s\n' "$file" >&2

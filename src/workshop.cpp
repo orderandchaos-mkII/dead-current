@@ -98,7 +98,12 @@ void App::trade() {
              {"I saw my brother's mark in the reeds.","Seven dots on a switch box."}},
             {{"That bell at Drain Works is dead.","Green glass still lights, some nights."},
              {"Three rings. Then the line goes dead.","A minute later the mill starts up."},
-             {"A woman called from the mill.","She could hear the ferry phone."}}
+             {"A woman called from the mill.","She could hear the ferry phone."}},
+#ifdef DC_FULL_DISTRICTS
+            {{"Look for PRESS in red above the road.","It used to print the morning edition."},
+             {"If it rings while you're there,","let the machine pick up."},
+             {"They paid by the word at Night Press.","My notice came to three credits."}}
+#endif
         };
         static_assert(std::size(memories)==jobCount);
         const auto &line=memories[contract][user().runs%3];

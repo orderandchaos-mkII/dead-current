@@ -87,7 +87,7 @@ ContactSound material(Vec p,WorldState bits) {
         if(gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(p,leaf,.39f);}))
             return ContactSound::Metal;
     for(auto b:spatial(bits).get(p).solid)
-        if(!b->y && inside(p,*b,.39f))return b->sheet?ContactSound::Metal:ContactSound::Hard;
+        if(b->stopsWalk() && inside(p,*b,.39f))return b->sheet?ContactSound::Metal:ContactSound::Hard;
     return ContactSound::Dirt;
 }
 void impact(Game &g,int id,Vec p,ContactSound kind,float volume) {

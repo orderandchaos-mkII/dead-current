@@ -8,7 +8,7 @@ pkg_check_modules(runtime REQUIRED IMPORTED_TARGET sdl3>=3.2 libenet opus freety
 find_package(OpenGL REQUIRED)
 find_package(ZLIB REQUIRED)
 add_library(sim STATIC src/game.cpp src/fire.cpp src/tumble.cpp src/visitors.cpp src/visitor-audio.cpp src/puddles.cpp src/melee.cpp src/undertide.cpp src/choir.cpp src/omens.cpp src/telephones.cpp src/injuries.cpp src/finds.cpp src/search.cpp src/ammo.cpp src/events.cpp src/dialogue.cpp src/cast.cpp src/armour.cpp src/strikes.cpp src/scav.cpp src/gear.cpp src/sorting.cpp src/grid.cpp src/pockets.cpp src/field.cpp src/pursuit.cpp src/watch.cpp src/relief.cpp src/navigation.cpp src/contact.cpp src/avoidance.cpp src/hollows.cpp src/routes.cpp src/lines.cpp src/profile.cpp src/audio.cpp src/net.cpp
-    src/foley.cpp src/footsteps.cpp src/pulses.cpp src/voices.cpp src/textures.cpp src/wave.cpp src/weather.cpp src/rooms.cpp src/impacts_audio.cpp src/impact_mix.cpp)
+    src/ambience.cpp src/foley.cpp src/footsteps.cpp src/pulses.cpp src/voices.cpp src/textures.cpp src/wave.cpp src/weather.cpp src/rooms.cpp src/impacts_audio.cpp src/impact_mix.cpp)
 target_link_libraries(sim PUBLIC PkgConfig::runtime ZLIB::ZLIB)
 target_include_directories(sim PUBLIC src)
 target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
@@ -16,24 +16,24 @@ target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
 option(DC_DISTRICT_TRIAL "Build the standalone offline district playtest" OFF)
 find_program(DC_NODE NAMES node nodejs REQUIRED)
 set(DISTRICT_DIR "${CMAKE_CURRENT_BINARY_DIR}/districts")
-set(DISTRICT_CONTENT "${DISTRICT_DIR}/layout.cpp" "${DISTRICT_DIR}/kestrel.bin.gz" "${DISTRICT_DIR}/silt.bin.gz" "${DISTRICT_DIR}/K.json" "${DISTRICT_DIR}/S.json")
-file(GLOB DISTRICT_INPUTS CONFIGURE_DEPENDS
-   "${PROJECT_SOURCE_DIR}/tools/districts/*.cjs"
-   "${PROJECT_SOURCE_DIR}/art/streets/library.js"
-   "${PROJECT_SOURCE_DIR}/design/maps/*.js"
-   "${PROJECT_SOURCE_DIR}/design/maps/*.cjs"
-   "${PROJECT_SOURCE_DIR}/tools/*.cjs"
-   "${PROJECT_SOURCE_DIR}/art/models/props/*")
-# Viewer scripts and generated photographic indices cannot change the bake.
-list(FILTER DISTRICT_INPUTS EXCLUDE REGEX "/design/maps/(field|encode|takes|board|atlas|projection|plot|export|sheets)[.](c?js)$")
+set(DISTRICT_CONTENT "${DISTRICT_DIR}/layout.cpp" "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz")
+file(GLOB_RECURSE RAID_INPUTS CONFIGURE_DEPENDS
+    tools/studio-rs/src/*.rs tools/studio-rs/src/*.wgsl tools/studio-rs/assets/raids/*.json)
+foreach(d IN ITEMS Y B M)
+  list(APPEND DISTRICT_CONTENT "${DISTRICT_DIR}/${d}.json")
+endforeach()
+foreach(d IN ITEMS switchyard breakwater meridian)
+  list(APPEND DISTRICT_CONTENT "${DISTRICT_DIR}/${d}_layout.inc" "${DISTRICT_DIR}/${d}.layout.bin")
+endforeach()
 add_custom_command(OUTPUT ${DISTRICT_CONTENT}
-   COMMAND "${DC_NODE}" tools/districts/bake.cjs "${DISTRICT_DIR}"
-   DEPENDS ${DISTRICT_INPUTS} design/progression/balance.js
-   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}"
+  DEPENDS ${RAID_INPUTS} tools/districts/raids.cjs tools/studio-rs/Cargo.toml
+          tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
 # Fixed-coordinate tests stage specific shots, reflections and patrols in
 # the old two small maps. Only those tests link the scenario libraries.
 get_target_property(SCENARIO_SOURCES sim SOURCES)
-target_sources(sim PRIVATE "${DISTRICT_DIR}/layout.cpp")
+target_sources(sim PRIVATE "${DISTRICT_DIR}/layout.cpp" src/live-reload.cpp)
 target_compile_definitions(sim PUBLIC DC_FULL_DISTRICTS)
 if(DC_DISTRICT_TRIAL)
  target_compile_definitions(sim PUBLIC DC_DISTRICT_TRIAL)
@@ -58,16 +58,20 @@ target_link_libraries(export-figures PRIVATE frontend)
 add_executable(dead-current src/main.cpp)
 target_link_libraries(dead-current PRIVATE frontend)
 target_compile_options(dead-current PRIVATE -Wall -Wextra -Wno-missing-braces)
+# Decoupled lightweight Map Previewer (zero Game/sim/audio/AI/HUD dependencies!)
+add_executable(dead-current-preview tools/map-preview.cpp)
+target_link_libraries(dead-current-preview PRIVATE PkgConfig::runtime OpenGL::GL ZLIB::ZLIB)
+target_compile_options(dead-current-preview PRIVATE -Wall -Wextra -Wno-missing-braces)
 option(DC_PRIVATE_VOICES "Include the local reviewed dialogue bank if available" ON)
 set(DC_CAST_BANK "${PROJECT_SOURCE_DIR}/captures/local/audio/dialogue/bank/cast.dcv" CACHE FILEPATH "DCV2 voice bank")
 # Keep old coordinate fixtures in the source tree for tests only. A directory
-# copy must never temporarily replace either live mesh with an old one.
+# copy must never temporarily replace a live mesh with an old one.
 file(GLOB BASE_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE "${PROJECT_SOURCE_DIR}/assets/*")
 list(FILTER BASE_FILES EXCLUDE REGEX "/(silt|kestrel)[.]bin[.]gz$")
 add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES}
-    "${DISTRICT_DIR}/kestrel.bin.gz" "${DISTRICT_DIR}/silt.bin.gz" "${CMAKE_BINARY_DIR}/assets"
+    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
   COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_CAST_BANK}"
@@ -108,9 +112,19 @@ if(BUILD_TESTING)
  target_link_libraries(armoury-reloads PRIVATE frontend)
  add_executable(district-watch EXCLUDE_FROM_ALL tools/site/watch.cpp)
  target_link_libraries(district-watch PRIVATE sim)
+ add_executable(world-cover-tests tests/world-cover.cpp)
+ target_link_libraries(world-cover-tests PRIVATE sim)
+ add_test(NAME world-cover COMMAND world-cover-tests)
+ add_executable(field-geometry-tests tests/field-geometry.cpp)
+ target_link_libraries(field-geometry-tests PRIVATE sim)
+ add_dependencies(field-geometry-tests district)
+ add_test(NAME field-geometry COMMAND field-geometry-tests "${CMAKE_BINARY_DIR}/assets/")
  add_executable(district-trial-check tests/district-trial.cpp)
  target_link_libraries(district-trial-check PRIVATE sim)
  add_test(NAME field-routes COMMAND district-trial-check)
+ add_executable(raid-audit tests/raid-audit.cpp)
+ target_link_libraries(raid-audit PRIVATE sim)
+ add_test(NAME raid-lifecycle COMMAND raid-audit)
  add_executable(field-stock-tests tests/field-stock.cpp)
  target_link_libraries(field-stock-tests PRIVATE frontend)
  add_dependencies(field-stock-tests district)
