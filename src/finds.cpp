@@ -140,6 +140,15 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         if (draw.percent(8)) bag[draw.choose({Flare,Salts,Coil,Circuit})]++;
         return;
     }
+    if (mapSize::full && s.pool==Pool::Freight) {
+        // Always worth opening. A loading bay full of matching cases
+        // supplies the local trade without becoming an armoury.
+        bag[draw.choose({Cable,Tape,Motor,Circuit,Tape,Cell,Bandage})]++;
+        if (draw.percent(18+5*risk)) bag[draw.choose({Patch,Water,Coil,Flare,Glowstick,Salts})]++;
+        if (draw.percent(9+6*risk)) energy(draw.choose({LumenShard,VesperRibbon,KiteSpark,Buck}));
+        if (draw.percent(3+2*risk)) bag[draw.choose({Trauma,Antiserum,Torch,Webbing})]++;
+        return;
+    }
     if (s.weapon()) {
         const bool large=s.pool==Pool::WeaponCrate, pod=s.pool==Pool::Pod;
         // Each family carries its own energy even if the frame is absent.
@@ -201,6 +210,14 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
     // be recognised across districts even where the room bonus differs.
     switch (s.pool) {
     case Pool::Medic:
+        if (s.level) {
+            // The marked dry-floor station always offers a way to stop
+            // a severe bleed. Either two dressings or one trauma kit.
+            if(draw.percent(30))bag[Trauma]++;
+            else bag[Bandage]+=2;
+            bonus(44,{Patch,Water,Salts});
+            break;
+        }
         add({Bandage,Patch,Trauma});
         add({Bandage,Trauma,Stim,Salts,Antiserum});
         bonus(24,{Antiserum,Patch});

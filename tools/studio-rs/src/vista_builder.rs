@@ -740,7 +740,19 @@ fn build_waterfront_quays_and_docks(
     };
 
     // Helper verifying an oriented boat hull rectangle lies 100% inside open water and clear of bridges/quays
+    // A long hull's bow, centre and stern can all miss a bridge even
+    // when a whole row of containers crosses its deck. Test continuous
+    // oriented footprints against every road and footway segment first.
     let hull_clear_in_water = |cx: f32, cz: f32, yaw: f32, half_w: f32, half_l: f32| -> bool {
+        use crate::footprint::{Line,Rect};
+        use glam::{vec2,Vec2};
+        let boat=Rect::new(vec2(cx,cz),yaw,vec2(half_w,half_l));
+        for r in &solved.road_network.roads {
+            for span in r.pts.windows(2) {
+                let road=Line::new(Vec2::from_array(span[0]),Vec2::from_array(span[1]));
+                if boat.overlaps(road.rect(r.half_w),3.) {return false}
+            }
+        }
         let cs = yaw.cos();
         let sn = yaw.sin();
         for &sx in &[-1.0f32, 0.0, 1.0] {
@@ -749,7 +761,7 @@ fn build_waterfront_quays_and_docks(
                 let lz = sz * half_l;
                 let wx = cx + lx * cs + lz * sn;
                 let wz = cz - lx * sn + lz * cs;
-                if !in_any_water(wx, wz) || near_any_road(wx, wz, 3.0) {
+                if !in_any_water(wx, wz) {
                     return false;
                 }
             }
@@ -1109,7 +1121,7 @@ fn build_waterfront_quays_and_docks(
                                 yaw_out + PI - 0.04 * side
                             };
                             let kind = if (h_seed + side_i as u32) % 3 == 0 { 0 } else { 2 };
-                            let (hw, hl) = if kind == 0 { (2.6, 7.6) } else { (1.8, 5.4) };
+                            let (hw, hl) = if kind == 0 { (2.6, 8.5) } else { (1.8, 5.4) };
                             let boat_clear = placed_boats
                                 .iter()
                                 .all(|b| (b[0] - bx_w).hypot(b[1] - bz_w) >= 10.5);
@@ -1151,11 +1163,11 @@ fn build_waterfront_quays_and_docks(
                     let boat_yaw = if h % 2 == 0 { yaw_edge } else { yaw_edge + PI };
                     // Try a 36m coastal cargo freighter on long industrial quays (>= 46m), else a 14m fishing trawler!
                     if len >= 46.0
-                        && hull_clear_in_water(mx - nx * 7.8, mz - nz * 7.8, boat_yaw, 5.4, 19.5)
+                        && hull_clear_in_water(mx - nx * 7.8, mz - nz * 7.8, boat_yaw, 5.4, 21.4)
                     {
                         draw_boat(s, mx - nx * 7.8, mz - nz * 7.8, boat_yaw, 1);
                         placed_boats.push([mx - nx * 7.8, mz - nz * 7.8]);
-                    } else if hull_clear_in_water(bx_w, bz_w, boat_yaw, 2.8, 7.8) {
+                    } else if hull_clear_in_water(bx_w, bz_w, boat_yaw, 2.8, 8.5) {
                         draw_boat(s, bx_w, bz_w, boat_yaw, 0);
                         placed_boats.push([bx_w, bz_w]);
                     }

@@ -668,6 +668,18 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             fade*=supply.gain(*l);
             ls[i * 4 + 3] = l->tint == 0 ? -fade : 2.f * (l->tint - 1) + fade;
         }
+#ifdef DC_FULL_DISTRICTS
+    // This fitting has its own service relay. It does not belong to the
+    // static fluorescent starter table. Use the last local-light slot.
+    const LiftSignal lift(g);
+    const float range=dist(q,lift.bulb);
+    if(!v.menu && lift.lit && range<27 && range<near[3] && visibleLight(lift.bulb,lift.bulb.y)) {
+        const float gain=(lift.service?.9f:.56f)*clamp((27-range)*.1f,0.f,1.f);
+        ls[12]=lift.bulb.x;ls[13]=lift.bulb.y;ls[14]=lift.bulb.z;
+        ls[15]=2.f*(lift.bulb.tint-1)+gain;
+        near[3]=range;
+    }
+#endif
     mist::Pass vapour{*this,g,v,{q.x,eye,q.z},strike};
     if(!v.menu)vapour.collect(ls,near[3]);
     const auto &cantor=g.choir;
@@ -709,7 +721,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform4fv(u.lights, 4, ls);
     auto offer = [&](Vec pos, float y, float gain, array<float, 4> cone) {
         float d = dist(pos, q);
-        if (d >= sources[1].distance || !clear(q, pos, g.bits)) return;
+        if (d >= sources[1].distance || Ray{q,pos,eye,y+elevation(pos,g.bits)}.loss(g.bits,true)) return;
         sources[1] = {d, {pos.x, y + elevation(pos,g.bits), pos.z, gain}, cone};
         if (sources[1].distance < sources[0].distance) std::swap(sources[0], sources[1]);
     };
@@ -718,19 +730,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             int left = s.until - g.time;
             if (left <= 0) continue;
             if (s.kind == FlareBulb) {
-                offer(s.pos,.34f,encounters.flash(left)*1.76f,{0,0,0,-1});
+                offer(s.pos,s.deck+.34f,encounters.flash(left)*1.76f,{0,0,0,-1});
                 continue;
             }
             if (s.kind != Flare && s.kind != Glowstick) continue;
             bool red = s.kind == Flare;
             float shimmer = v.lightning ? .06f * std::sin(g.time * .47f) : 0;
-            offer(s.pos, red ? .52f : .27f, (red ? 1.15f + shimmer : -.73f) * std::min(1.f, left / 180.f), {});
+            offer(s.pos, s.deck+(red ? .52f : .27f), (red ? 1.15f + shimmer : -.73f) * std::min(1.f, left / 180.f), {});
         }
         for (int j = 0; j < actors; j++) {
             auto &other = g.a[j];
             if (j == id || other.hp <= 0 || other.faction==2 || g.outage(other.pos) || !(other.look & 8)) continue;
             Vec dir = front(other.yaw) * std::cos(other.pitch);
-            offer(other.view(), other.eye(), 1, {dir.x, std::sin(other.pitch), dir.z, 1});
+            offer(other.view(), other.eye(g.bits)-elevation(other.view(),g.bits), 1, {dir.x, std::sin(other.pitch), dir.z, 1});
         }
     }
     float positions[8], cones[8];
@@ -802,7 +814,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (!v.menu) {
         for (auto &s : g.beacons)
             if (s.until > g.time && (s.kind == Flare || s.kind == Glowstick))
-                box(s.pos.x, elevation(s.pos,g.bits) + .065f, s.pos.z, .36f, .07f, .08f, s.kind == Flare ? pink : mint, 1);
+                box(s.pos.x, s.floor(g.bits) + .065f, s.pos.z, .36f, .07f, .08f, s.kind == Flare ? pink : mint, 1);
         encounters.worldObjects();
     }
     drawLoot(g,q,v,focal);
@@ -872,7 +884,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             if (std::abs(sp)<.7f && (f < -radius - 2.f ||
                 std::abs(cy*d.x + sy*d.z) > std::max(0.f,f)*slope +
                 radius*std::sqrt(1+slope*slope) + std::abs(sp)*4.f*slope)) continue;
-            const float base=elevation(a.pos,g.bits);
+            const float base=a.floor(g.bits);
             const size_t start=data.size();
             if(a.faction==scavFaction && (a.look & scavSearch) && d.x*d.x+d.z*d.z<144) {
                 // Keep the short discovery loop at the bottom of the reach.
@@ -941,7 +953,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         for (auto &s : g.beacons) {
             if (s.until <= g.time || (s.kind != Glowstick && s.kind != Flare) || dist(q, s.pos) > 42) continue;
             float f = std::min(1.f, (s.until - g.time) / 180.f);
-            float base=elevation(s.pos,g.bits);
+            float base=s.floor(g.bits);
             haze(s.pos.x, base+.15f, s.pos.z, s.kind == Flare ? 1.8f : .65f, (s.kind == Flare ? pink : mint) * (.65f * f));
             if (s.kind == Flare)
                 for (int j = 0; j < 7; j++) {
@@ -1028,7 +1040,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 const HollowRagdoll::Gait stance(a,g.time*tick);
                 for (int leg=0;leg<HollowRagdoll::legs;leg++) {
                     auto pt=stance.frame.place(stance.plant(leg,&g.bits)[4]);
-                    float air=pt.y+elevation(a.pos,g.bits)-elevation({pt.x,pt.z},g.bits);
+                    float air=pt.y+a.floor(g.bits)-elevation({pt.x,pt.z},g.bits);
                     if (air<.19f)
                         shadow({pt.x,pt.z},a.yaw,.139f,.207f,fade*.88f*(1-std::max(0.f,air)*5));
                 }

@@ -202,9 +202,11 @@ function build(name,kit){
         rail([-1.137,1.106-s*.931,-.413],[1.137,1.106+s*.931,-.413],.025,'slate')
       }
       for(const [,y] of tiers){
-        deck(y,2.253,.772,.061,'slate',0,0,'brass')
+        // Flush rail and deck. A recessed lip revealed an 8.5 mm dark
+        // strip that broke into dashes as the player moved past a rack.
+        deck(y,2.253,.768,.061,'slate',0,0,'brass')
         for(const s of pair){
-          block(0,y-.074,s*.414,2.311,.131,.066,'wine')
+          block(0,y-.066,s*.416,2.311,.132,.064,'wine')
           for(const t of pair)
             block(s*1.104,y-.112,t*.414,.134,.167,.076,'berry')
         }

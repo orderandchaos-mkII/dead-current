@@ -892,12 +892,13 @@ void App::inventory() {
         if (online && button(x+472,19,114,"EXCHANGE",false,38)) show(Market);
     }
     if (page != Pack) return;
-    float kg = g.weight();
-    caption(ui,barX,20,decimal(kg)+" / 36 KG",111,14,kg > 30 ? orange : white);
+    const float kg = g.weight();
+    const bool heavy = kg >= loadWarning;
+    caption(ui,barX,20,decimal(kg)+" / "+to_string(int(maxLoad))+" KG",111,14,heavy ? orange : white);
     ui.rect(barX,45,105,5,edge);
-    ui.rect(barX,45,105*kg/maxLoad,5,kg > 30 ? orange : mint);
+    ui.rect(barX,45,105*kg/maxLoad,5,heavy ? orange : mint);
     if (alive)
-        ui.text(end-(compact ? 173 : 186),28,to_string(int(std::ceil(me().hp)))+" HP",17,me().hp<30?orange:mint,1);
+        ui.text(end-(compact ? 173 : 186),28,to_string(int(std::ceil(me().hp)))+" HP",17,pack().health.danger()?orange:mint,1);
     else
         ui.text(end-186,28,to_string(user().cash)+" CR",17,mint,1);
     if (button(end-163,17,163,alive ? "RESUME RAID" : "DEPLOYMENT",true,42)) {
@@ -1034,7 +1035,7 @@ void App::inventory() {
             ui.text(r.x+r.w/2,r.y+30,m==headMount?"MOUNT":"LINER",10,gray,.5f);
         }
     }
-    section(mid,mid+6*l.cell,92,"POCKETS","QUICK USE");
+    section(mid,mid+6*l.cell,92,"POCKETS","ANY 1x1 ITEM");
     for(int slot:{Rig,Backpack}) {
         const bool rig=slot==Rig;
         float y=rig?176:258;
@@ -1270,7 +1271,7 @@ void App::inventory() {
                     "Aim at a container or body and press F to search.",infoW-30,13,gray);
         }
     }
-    section(x,end,584,"QUICK ACCESS","HOVER OVER A POCKET OR RIG ITEM + PRESS 4-0     /     CLICK A SHORTCUT TO CLEAR");
+    section(x,end,584,"QUICK ACCESS","HOVER OVER A SUPPLY IN POCKETS OR RIG + PRESS 4-0     /     CLICK A SHORTCUT TO CLEAR");
     hotbar(false);
     ui.rect(x,677,width,1,edge);
     string hint="CTRL + CLICK   Transfer     ALT + CLICK   Equip     CTRL + DRAG   Split     R   Rotate     DOUBLE-CLICK   Open bag or rig";

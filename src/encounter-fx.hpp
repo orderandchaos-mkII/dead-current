@@ -66,9 +66,10 @@ struct EncounterFx {
             int left=s.until-g.time;
             if (left<=0 || s.kind!=FogCapsule) continue;
             fields[n++]=s.pos.x;
-            fields[n++]=elevation(s.pos,g.bits)+1.245f;
+            fields[n++]=s.floor(g.bits)+1.245f;
             fields[n++]=s.pos.z;
-            fields[n++]=4.5f*clamp(std::min(600-left,left)/30.f,.08f,1.f);
+            // A signed radius carries the ceiling flag without another uniform.
+            fields[n++]=(s.confined(g.bits)?-4.5f:4.5f)*clamp(std::min(600-left,left)/30.f,.08f,1.f);
         }
         glUniform1i(r.fogCount,n/4);
         if (n) glUniform4fv(r.fogVolumes,n/4,fields.data());
@@ -100,7 +101,7 @@ struct EncounterFx {
         auto cast=[](Ragdoll::Point v) {return V3{v.x,v.y,v.z};};
         const V3 side=cast(rig.side), f=cast(rig.facing), center=cast(rig.center);
         const bool near=view.quality && dist(eye,p)<20;
-        const V3 base=up*elevation(a.pos,g.bits);
+        const V3 base=up*a.floor(g.bits);
         auto here=[&](float x,float y,float z){return center+side*x+cast(rig.up)*y+f*z;};
         auto polar=[&](float a,float length,float depth){
             return here(length*std::cos(a),length*std::sin(a),depth);
@@ -196,7 +197,7 @@ struct EncounterFx {
     void equipment(const Beacon &s) {
         const int left=s.until-g.time;
         if (left<=0 || dist(s.pos,eye)>42) return;
-        const V3 c=floor(s.pos);
+        const V3 c=floor(s.pos)+V3{0,s.deck,0};
         const bool near=view.quality && dist(eye,s.pos)<13;
         Sculpt cast{r};
         auto box=[&](float x,float y,float z,float w,float h,float d,Color tint,float m=13) {

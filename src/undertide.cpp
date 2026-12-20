@@ -20,7 +20,7 @@ bool roomForShell(Vec at,WorldState bits,Vec &out) {
 bool canSee(const Game &g,Vec from,int id,float range) {
     if(id<0 || id>=actors || g.held(id))return false;
     const auto &v=g.a[id];
-    return v.hp>0 && v.faction!=2 && dist(v.pos,from)<=range && !g.smoke(from,v.view()) &&
+    return v.hp>0 && v.faction!=2 && dist(v.pos,from)<=range && !g.smoke({from,v.view(),2.72f+elevation(from,g.bits),v.eye(g.bits)}) &&
         !Ray{from,v.view(),2.72f+elevation(from,g.bits),v.eye(g.bits)}.loss(g.bits);
 }
 void scan(Game &g,int age) {
@@ -305,7 +305,7 @@ void Game::undertideBite() {
         const auto &v=a[j];
         if (v.hp<=0 || v.faction==2 || held(j)) continue;
         const float score=h.contactScore(v.pos);
-        if (score>best || elevation(v.pos,bits)+v.jump>height+.48f || v.eye(bits)+.68f<height ||
+        if (score>best || v.floor(bits)+v.jump>height+.48f || v.eye(bits)+.68f<height ||
             Ray{mouth,v.pos,height,std::min(height,v.eye(bits))}.loss(bits)>0 ||
             !clear(mouth,v.pos,bits)) continue;
         grabbed=j;

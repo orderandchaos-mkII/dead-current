@@ -88,6 +88,7 @@ struct Snapshot {
     array<uint8_t,(lootLimit+7)/8> occupied{}, searched{};
     std::conditional_t<mapSize::full,uint16_t,uint8_t> count = 0;
     array<Vec, lootLimit> pos{};
+    array<float, lootLimit> deck{};
     array<uint8_t, lootLimit> kind{}, outfit{}, pouch{};
     array<Find, lootLimit> shown{};
 };

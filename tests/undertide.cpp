@@ -25,14 +25,14 @@ void seize() {
     Game g(808);
     setup(g);
     auto &p=g.a[0];
-    until(g,179);CHECK(p.hp==100);
-    g.step();CHECK(p.hp==76);
+    until(g,179);CHECK(p.hp==maxHealth);
+    g.step();CHECK(p.hp==maxHealth-24);
     until(g,H::commit);
     CHECK(g.haunt.leapAt && dist(g.haunt.jaws(),p.pos)<.01f);
     until(g,H::commit+H::bite-1);
-    CHECK(!g.haunt.holds(0) && p.hp==75);
+    CHECK(!g.haunt.holds(0) && p.hp==maxHealth-25);
     g.step();
-    CHECK(g.haunt.holds(0) && p.hp==75-H::biteDamage);
+    CHECK(g.haunt.holds(0) && p.hp==maxHealth-25-H::biteDamage);
     int screams=0;
     for (auto &e:g.events)
         if (e.swallowed) {CHECK(e.who==0 && dialogue::valid(e)); ++screams;}
@@ -86,17 +86,17 @@ void sidestep() {
     until(g,H::commit);
     auto locked=g.haunt.jaws();
     CHECK(g.haunt.leapAt && dist(locked,g.a[0].pos)<.01f);
-    CHECK(g.a[0].hp==100);
+    CHECK(g.a[0].hp==maxHealth);
     g.a[0].pos.x+=.73f;
     until(g,H::commit+H::touch);
     CHECK(dist(locked,g.haunt.jaws())<.001f && !g.held(0));
     const auto landing=g.haunt.shell(H::commit+H::touch);
     CHECK(dist(landing,g.haunt.breach)>5.f);
     until(g,H::commit+H::bite);
-    CHECK(g.a[0].hp==100 && !g.haunt.holds(0));
+    CHECK(g.a[0].hp==maxHealth && !g.haunt.holds(0));
     g.a[0].pos=locked;
     until(g,H::commit+H::bite+H::recover-1);
-    CHECK(g.a[0].hp==100 && !g.haunt.holds(0));
+    CHECK(g.a[0].hp==maxHealth && !g.haunt.holds(0));
     CHECK(dist(landing,g.haunt.shell(H::commit+H::bite+H::recover-1))<.001f);
     for (const auto &e:g.events) CHECK(!e.swallowed && e.kind!=Sound::HollowHit);
     Game hidden;
@@ -104,14 +104,14 @@ void sidestep() {
     hidden.a[0].pos.z-=7;
     hidden.beacons[0]={{0,72},600,FogCapsule};
     until(hidden,H::commit+H::bite);
-    CHECK(!hidden.haunt.leapAt && hidden.a[0].hp==100);
+    CHECK(!hidden.haunt.leapAt && hidden.a[0].hp==maxHealth);
 }
 void thrownOnShore() {
     Game g;
     setup(g,{0,76});
     g.a[0].pos.z-=6;
     until(g,H::commit+H::bite+H::draw);
-    CHECK(g.haunt.holds(0) && g.a[0].hp==100-H::biteDamage);
+    CHECK(g.haunt.holds(0) && g.a[0].hp==maxHealth-H::biteDamage);
     auto before=g.a[0].pos;
     until(g,H::commit+H::landing);
     CHECK(before.z-g.a[0].pos.z>3 && !g.haunt.holds(0));
@@ -149,7 +149,7 @@ void longJump() {
                 g.input[0]={};
                 p.pos=h.jaws();
             } else g.step();
-            CHECK(!h.holds(0) && p.hp==100);
+            CHECK(!h.holds(0) && p.hp==maxHealth);
             if(i%7==0 || h.retreatAt) {
                 Snapshot s;
                 CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
@@ -183,12 +183,7 @@ void jumpBudget() {
                 p.pos=h.jaws()+Vec{f.z,-f.x}*.92f;
             }
             g.step();
-            if (p.hp<=0) {
-                // Three unopposed bites now finish a healthy player.
-                CHECK(pattern==7 && launches==3 && hits==2 && h.swallowAt && !h.holds(0));
-                ++hits;
-                break;
-            }
+            CHECK(p.hp>0);
             if(h.leapAt && h.phase(g.time-h.breachAt)==0) {
                 CHECK(g.time>=landed+H::reprieve);
                 ++launches;
@@ -207,7 +202,8 @@ void jumpBudget() {
         if(launches!=count || hits!=int(std::bitset<3>(pattern).count()))
             std::cerr<<"Pattern "<<pattern<<" of "<<count<<", got "<<launches<<" launches and "<<hits<<" catches\n";
         CHECK(launches==count && hits==int(std::bitset<3>(pattern).count()));
-        CHECK(pattern==7 ? p.hp==0 && h.swallowAt : p.hp>0 && h.retreatAt);
+        CHECK(p.hp>0 && h.retreatAt && !h.swallowAt);
+        if(pattern==7) CHECK(!g.p[0].health.hp[zoneIndex(Zone::RightArm)] && g.p[0].health.arms());
     }
 }
 void fatalCatch() {
@@ -232,10 +228,15 @@ void fatalCatch() {
         const auto look=p.look;
         until(g,H::commit+H::bite+when-1);
         g.events.clear();g.effects.clear();
-        if(!when)p.hp=8;
+        auto &health=g.p[0].health;
+        if(!when) {
+            health.drain(health.total()-8);
+            p.hp=health.vitality();
+        }
         else {
             CHECK(h.holds(0));
-            p.hp=1;
+            health.drain(health.total()-2);
+            p.hp=health.vitality();
             g.p[0].health.bleed[3]=Bleed::Heavy;
             g.p[0].health.clock[3]=1;
         }
@@ -293,7 +294,7 @@ void shakeTrail() {
     CHECK(!h.retreatAt && dist(goal,g.tideHunt.last)<.005f);
     g.step();
     CHECK(h.retreatAt && !h.leapAt && !g.openBreach(0));
-    CHECK(!g.held(0) && g.a[0].hp==100);
+    CHECK(!g.held(0) && g.a[0].hp==maxHealth);
 }
 void interrupt() {
     for (bool abandon:{false,true}) {
@@ -302,7 +303,7 @@ void interrupt() {
         until(g,H::commit+H::bite+15);
         CHECK(g.haunt.holds(0));
         if (abandon) CHECK(g.command(0,{Action::Abandon}));
-        else g.damage(0,102,1);
+        else g.damage(0,2*zoneMax[1],1);
         CHECK(!g.haunt.holds(0) && g.a[0].hp==0);
     }
 }

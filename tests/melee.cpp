@@ -54,7 +54,7 @@ void test(Grip grip,float gap,bool connects) {
         CHECK(body.swing.frame==i);
         CHECK(body.laser==(grip!=Grip::Fists));
         CHECK(body.swing.valid());
-        if(i<rule.strike)CHECK(victim.hp==100 && !body.swing.contact);
+        if(i<rule.strike)CHECK(victim.hp==maxHealth && !body.swing.contact);
         if(i==rule.strike+2) {
             Snapshot s;
             CHECK(decodeSnapshot(encodeSnapshot(g,1),s));
@@ -73,7 +73,7 @@ void test(Grip grip,float gap,bool connects) {
     CHECK(heard(g,Sound::Swipe)==1 && heard(g,Sound::Contact)==int(connects));
     const auto &report=g.reports[1];
     CHECK(std::abs(report.loss[0][int(rule.cause)]-(connects?rule.power:0.f))<.001f);
-    CHECK(victim.hp>0 && std::abs(100-victim.hp-report.total())<.001f);
+    CHECK(victim.hp>0 && std::abs(maxHealth-victim.hp-report.total())<.001f);
     CHECK(g.command(0,{Op::Melee}));
 }
 void swingPoses() {
@@ -97,7 +97,7 @@ void moves() {
     CHECK(g.command(0,{Op::Melee}));
     g.input[1].x=1;
     for(int i=0;i<25;++i)g.step();
-    CHECK(g.a[1].hp==100 && heard(g,Sound::Contact)==0);
+    CHECK(g.a[1].hp==maxHealth && heard(g,Sound::Contact)==0);
     g.p[0].stam=1;
     for(int i=0;i<25;++i)g.step();
     CHECK(!g.command(0,{Op::Melee}) && g.problem==Problem::Winded);
@@ -127,8 +127,8 @@ void gates() {
             }
             g.advanceMelee(0);
         }
-        if((g.a[1].hp==100)!=bool(pass))std::cerr<<area<<" "<<pass<<" aperture "<<g.bits.aperture(0)<<" hp "<<g.a[1].hp<<"\n";
-        CHECK((g.a[1].hp==100)==bool(pass));
+        if((g.a[1].hp==maxHealth)!=bool(pass))std::cerr<<area<<" "<<pass<<" aperture "<<g.bits.aperture(0)<<" hp "<<g.a[1].hp<<"\n";
+        CHECK((g.a[1].hp==maxHealth)==bool(pass));
         CHECK(heard(g,Sound::Contact)==1);
         for(auto &e:g.events) if(e.kind==Sound::Contact) {
             CHECK(e.hit==!pass);
@@ -144,29 +144,30 @@ void hit() {
             g.p[1].gear.worn[0]=type?Shell:Visor;
             g.appearance(1);
         } else if(type==2) {
-            g.a[1].hp=15;
+            g.p[1].health.hp[0]=15;
+            g.a[1].hp=g.p[1].health.vitality();
         } else if(type==3) {
             g.a[2]=g.a[1];g.a[2].pos.z-=.18f;
             g.a[0].pitch=-.36f;
         } else if(type==4) {
-            g.a[clients]=g.a[1];g.a[clients].faction=2;
+            g.a[clients]=g.a[1];g.a[clients].faction=2;g.a[clients].hp=100;
             g.a[1].hp=0;
         } else {
             g.a[1].pos=groundZero+Vec{0,.82f};
         }
         CHECK(g.command(0,{Op::Melee}));
         while(g.a[0].swing.frame)g.advanceMelee(0);
-        if(type==0)CHECK(enemy.hp>74 && g.p[1].gear.wornLoss[0]);
-        if(type==1)CHECK(enemy.hp==74 && !g.p[1].gear.wornLoss[0]);
+        if(type==0)CHECK(enemy.hp>maxHealth-26 && g.p[1].gear.wornLoss[0]);
+        if(type==1)CHECK(enemy.hp==maxHealth-26 && !g.p[1].gear.wornLoss[0]);
         if(type==2) {
             CHECK(!enemy.hp && g.p[0].kills==1 && g.reports[1].outcome==End::Killed);
             CHECK(g.effects.size()==1 && g.effects[0].kind==Fx::Fall && g.effects[0].impulse.active());
             Snapshot s;
             CHECK(decodeSnapshot(encodeSnapshot(g,1),s) && s.report.loss[0][int(Harm::Stock)]==15);
         }
-        if(type==3)CHECK(g.a[2].hp==100 && g.reports[1].loss[1][int(Harm::Stock)]==26);
+        if(type==3)CHECK(g.a[2].hp==maxHealth && g.reports[1].loss[1][int(Harm::Stock)]==26);
         if(type==4)CHECK(g.a[clients].hp==74);
-        if(type==5)CHECK(enemy.hp==100 && !heard(g,Sound::Contact));
+        if(type==5)CHECK(enemy.hp==maxHealth && !heard(g,Sound::Contact));
     }
 }
 void crossing() {
@@ -184,7 +185,7 @@ void crossing() {
         while(s.frame<swings[j].strike-1) g.step();
         g.input[1-who].z=-back;
         g.step();
-        CHECK((g.a[1-who].hp==100)==bool(back));
+        CHECK((g.a[1-who].hp==maxHealth)==bool(back));
         CHECK(heard(g,Sound::Contact)==1-back);
         CHECK(heard(g,Sound::Swipe)==1);
     }
@@ -193,7 +194,7 @@ void windup() {
     for(int i=0;i<3;++i)for(int latency:{2,8,14}) {
         Prediction prediction;
         Snapshot s{};
-        s.a[0].pos=groundZero;s.a[0].hp=100;
+        s.a[0].pos=groundZero;s.a[0].hp=maxHealth;
         s.a[0].swing={Grip(i)};
         prediction.reconcile(s,0);
         prediction.anticipate(Grip(i));

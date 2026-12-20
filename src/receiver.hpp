@@ -50,7 +50,7 @@ struct Receiver {
             const auto hand=pose.arm(1).glove;
             auto rightVec=right(v.yaw),ahead=front(v.yaw);
             V3 x{rightVec.x,0,rightVec.z},z{ahead.x,0,ahead.z};
-            V3 wrist=V3{v.pos.x,elevation(v.pos,g.bits)+v.jump,v.pos.z}+
+            V3 wrist=V3{v.pos.x,v.floor(g.bits)+v.jump,v.pos.z}+
                 x*(hand.x-.023f)+V3{0,hand.y,0}+z*hand.z;
             p=centre+(wrist-centre)*raise;
             dir=Sculpt::unit(axis*(1-raise)+V3{0,.84f*raise,0}-z*(.51f*raise));

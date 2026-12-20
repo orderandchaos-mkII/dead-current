@@ -135,13 +135,13 @@ BodyPoint bodyPoint(const Actor &actor,Zone zone,int frame) {
 }
 HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
     if(actor.fall.active())return FallenTarget{actor.fall}.helmet(
-        {hit.x-actor.pos.x,height-elevation(actor.pos,state),hit.z-actor.pos.z});
+        {hit.x-actor.pos.x,height-actor.floor(state),hit.z-actor.pos.z});
     const Volume p=part(actor,0);
     const Vec delta=hit-actor.pos;
     const Vec forward=front(actor.yaw),side=right(actor.yaw);
     const float across=std::abs(delta.x*side.x+delta.z*side.z-p.x)/p.width;
     const float depth=(delta.x*forward.x+delta.z*forward.z-p.z)/p.depth;
-    const float rise=(height-elevation(actor.pos,state)-p.y)/p.height;
+    const float rise=(height-actor.floor(state)-p.y)/p.height;
     // Resolve the actual first contact, including angled hits on the rim.
     // The brow and cheek rails leave a window in the front of the Shell.
     if (depth>.495f && across<.389f && rise<.196f && rise>-.474f) return HeadPart::Face;
@@ -150,7 +150,7 @@ HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
 }
 Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest,int frame) {
     float lo,hi;
-    const float base=elevation(actor.pos,state);
+    const float base=actor.floor(state);
     if(actor.named()) {
         // Reject distant arc segments before evaluating any joint angles.
         const bool wings=actor.visitor()==Visitor::Moth;

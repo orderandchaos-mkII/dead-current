@@ -75,9 +75,14 @@ inline Vec right(float yaw) {
 struct Block : Vec {
     float w, d, h, y = 0;
     int sheet = 0;
+    // Studio tags the physical treads and the floors separately. Both
+    // types are hard cover, including in an otherwise empty stairwell.
+    bool stair() const { return sheet==-2; }
+    bool deck() const { return sheet==-3; }
+    bool penetrable() const { return sheet!=0 && !stair() && !deck(); }
     // A raised freight bed can be shot under, but a raider cannot walk
     // through it. Higher jambs leave the walking volume unobstructed.
-    bool stopsWalk() const { return y==0 || (mapSize::full && y<1.88f && y+h>0); }
+    bool stopsWalk() const { return stair() || y==0 || (mapSize::full && y<1.88f && y+h>0); }
 };
 struct Room : Vec {
     float w, d, h;
@@ -106,6 +111,8 @@ struct Site : Vec {
     int axis = 0;
     Pool pool = Pool::Search;
     int first=0, vertices=0; // Static lid in the packed district mesh.
+    int level=0; // Ground is zero. The first dry floor has aid on a 78 cm counter.
+    float standY() const {return sy-.78f;}
 #ifdef DC_FULL_DISTRICTS
     int moving=0; // trailing vertices rotate about the rear window hinge
     Vec pivot{};
@@ -123,6 +130,12 @@ struct Site : Vec {
         return axes[axis&3];
     }
     Vec facing() const {
+        // 0..3 are legacy cardinal directions. A freight case may be
+        // reached obliquely. Its hull and lid use the original Studio yaw.
+        if (mapSize::full && pool==Pool::Freight && axis>=4) {
+            float yaw=(axis-4)*.0001f;
+            return {std::sin(yaw),std::cos(yaw)};
+        }
         // Countertops follow their building, including oblique streets.
         // Luggage shares a quarter-turn hinge with the creature beneath.
         if (mapSize::full && shelf() && !luggage()) {
@@ -199,8 +212,8 @@ struct WorldState {
     }
     Block shutter() const {
         const auto &c=trial::layout(district).lifts.front();
-        const float raised=liftOpening()*2.836f;
-        return {c.pos+c.facing*1.437f,2.483f,.067f,2.836f-raised,.074f+raised};
+        const float raised=liftOpening()*2.91f;
+        return {c.pos+c.facing*1.437f,2.52f,.067f,2.91f-raised,raised};
     }
 #endif
     std::array<uint32_t,3> rails{};
@@ -288,6 +301,9 @@ struct Index {
         vector<const Block *> solid, brush;
         size_t structures=0;
         vector<const RouteSegment *> paths;
+#ifdef DC_FULL_DISTRICTS
+        vector<const trial::Stair *> stairs;
+#endif
     };
     static constexpr int side=mapSize::half/4;
     array<Cell, side*side> cells;
@@ -317,6 +333,13 @@ struct Index {
         }
     }
     explicit Index(const District &d) : district(d) {
+#ifdef DC_FULL_DISTRICTS
+        for (int area=0;area<districtCount;++area) if (&districts[area]==&d)
+            for(const auto &s:trial::layout(area).stairs)
+                for(int j=at(s.at.z-3);j<=at(s.at.z+3);++j)
+                    for(int i=at(s.at.x-3);i<=at(s.at.x+3);++i)
+                        cells[i+side*j].stairs.push_back(&s);
+#endif
         auto add = [&](const Block &b, bool bush) {
             for (int j = at(b.z - b.d / 2 - 1); j <= at(b.z + b.d / 2 + 1); j++)
                 for (int i = at(b.x - b.w / 2 - 1); i <= at(b.x + b.w / 2 + 1); i++) {
@@ -485,7 +508,7 @@ struct Ray {
                 return 1;
         spatial(bits).visitSolids(a,b,[&](const Block &r){
             if (total>=1 || !intersectWorld(r, bits, lo, hi))return;
-            if (!r.sheet || sound)total=1;
+            if (!r.penetrable() || sound)total=1;
             else total += (hi - lo) * std::hypot(dist(a, b), h - y) * 1.42f;
         },!sound);
         return std::min(1.f, total);
@@ -690,7 +713,10 @@ struct Actor {
     float eye() const {
         if(fall.active())return fall.point(rig::Skull).y;
         return (pose==2 ? .39f : creeping() ? 1.39f : 1.62f-.58f*crouch())+jump; }
-    float eye(WorldState bits) const { return eye() + elevation(pos,bits); }
+    // Height of the supporting floor above terrain, independent of jumping.
+    float deck=0;
+    float floor(WorldState bits) const {return elevation(pos,bits)+deck;}
+    float eye(WorldState bits) const { return eye() + floor(bits); }
     // Use the same quantized distance for the warning and the damage test.
     Vec exposureMark() const {return pos+front(yaw)*(focusHeight/6.f);}
     Vec view() const {
@@ -851,6 +877,7 @@ struct Player {
         return true;
     }
     uint16_t venom = 0, slick = 0;
+    uint16_t poisonLoss = 0, depletionLoss = 0;
     const Kit &kit() const { return gear.arms[gear.active]; }
     int energy() const { return kit().charge; }
     // The rail has its own power. An empty chamber or a removed magazine
@@ -885,11 +912,18 @@ inline float loud(const Player &p, const Actor &a) {
                               (a.pose == 2   ? .42f
                                : a.pose == 1 ? .67f
                                              : 1) *
-                              (.7f + p.load() / 34));
+                              (.7f + encumbrance(p.load()) / 34));
 }
+#ifdef DC_FULL_DISTRICTS
+void walkPlayer(Actor &a,Vec &step,WorldState bits);
+bool leanClear(const Actor &a,Vec to,WorldState bits);
+#else
+inline void walkPlayer(Actor &a,Vec &step,WorldState bits){move(a.pos,step,bits);}
+inline bool leanClear(const Actor &,Vec to,WorldState bits){return !blocked(to,bits,.12f);}
+#endif
 inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
-    const float mag = std::hypot(float(i.x), float(i.z)), mass = p.load();
+    const float mag = std::hypot(float(i.x), float(i.z)), mass = encumbrance(p.load());
     bool run = !a.swing.frame && !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
     float maxSpeed = (run           ? 6.4f
                       : a.pose == 2 ? 1.48f
@@ -949,13 +983,13 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     }
     Vec before = a.pos;
     Vec step = vel * tick;
-    const float base = elevation(before, bits);
+    const float base = a.floor(bits);
     if (step.len() > 1e-5f && a.jump == 0) {
-        const float grade = (elevation(before + step, bits) - base) / std::max(.001f, step.len());
+        const float grade = (elevation(before + step, bits) - elevation(before,bits)) / std::max(.001f, step.len());
         // The simulation, local prediction and replay all use the same grade.
         step = step * (1.f / (std::sqrt(1.f + grade*grade) + .39f * std::max(0.f, grade)));
     }
-    move(a.pos, step, bits);
+    walkPlayer(a,step,bits);
     const Vec moved = a.pos - before;
     const float horiz = moved.len();
     // Clip stored velocity against blocking walls (PM_ClipVelocity style) so
@@ -970,7 +1004,7 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     }
     p.velX = int16_t(clamp(std::round(vel.x * 1000.f), -12000.f, 12000.f));
     p.velZ = int16_t(clamp(std::round(vel.z * 1000.f), -12000.f, 12000.f));
-    float rise = elevation(a.pos, bits) - base;
+    float rise = a.floor(bits) - base;
     float travel = std::hypot(horiz, rise);
     a.speed = travel / tick;
     p.walk += travel;
@@ -983,9 +1017,9 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     const float nextLean = std::abs(leanGoal - a.lean) <= leanStep
                                ? leanGoal
                                : a.lean + (leanGoal > a.lean ? leanStep : -leanStep);
-    if (!blocked(a.pos + right(a.yaw) * nextLean, bits, .12f))
+    if (leanClear(a,a.pos+right(a.yaw)*nextLean,bits))
         a.lean = nextLean;
-    else if (blocked(a.view(), bits, .12f))
+    else if (!leanClear(a,a.view(),bits))
         a.lean = 0;
     if (a.jump > 0 || p.vy > 0) {
         p.vy -= 13 * tick;
@@ -1016,6 +1050,7 @@ struct Loot {
     Bag bag{};
     uint8_t outfit = 0;
     uint8_t pouch = 0;
+    float deck=0;
     bool parcel() const { return type==3; }
     const char *luggageName() const {
         constexpr const char *labels[]={"Waist duffel","Shoulder case","Left satchel","Right satchel"};
@@ -1474,6 +1509,12 @@ struct Beacon {
     Vec pos{};
     int until = 0;
     Item kind = None;
+    float deck = 0;
+    float floor(WorldState bits) const {return elevation(pos,bits)+deck;}
+    bool confined(WorldState bits) const {return deck>0 || sheltered(pos,bits);}
+    Ray to(const Actor &actor,WorldState bits,float rise) const {
+        return {pos,actor.view(),floor(bits)+rise,actor.eye(bits)};
+    }
 };
 struct RaidConditions {
     uint8_t watch=0;           // Exterior passage with a live alarm
@@ -1808,7 +1849,11 @@ struct Game {
     bool breach(int id);
     void releaseBolt(int id);
     bool fieldItem(int id,Item item);
-    bool smoke(Vec from,Vec to) const;
+    Beacon placeBeacon(int id,Item kind,int steps,int life) const;
+    bool smoke(const Ray &ray) const;
+    bool smoke(Vec from,Vec to) const {
+        return smoke({from,to,elevation(from,bits)+1.55f,elevation(to,bits)+1.55f});
+    }
     bool exposureClear(const Actor &v) const {
         const auto mark=v.exposureMark();
         return visitorPath(v.pos,mark,bits) && !smoke(v.pos,mark);

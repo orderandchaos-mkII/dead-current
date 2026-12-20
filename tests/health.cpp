@@ -34,18 +34,52 @@ void parts() {
     CHECK(region(a,{.5f,0},.8f)==Zone::Head);
     CHECK(region(a,{-.51f,-.15f},.8f)==Zone::LeftLeg);
     CHECK(region(a,{-.5f,.13f},.8f)==Zone::RightLeg);
+    for(int amount:{17,18,37,38,54,55}) {
+        Health sample;
+        sample.injure(Zone::Chest,amount);
+        CHECK(sample.worst()==(amount>=55 ? Bleed::Heavy : amount>=18 ? Bleed::Light : Bleed::None));
+        Health repeat;
+        repeat.injure(Zone::LeftArm,33);
+        repeat.injure(Zone::LeftArm,amount);
+        CHECK(repeat.worst()==(amount>=38?Bleed::Heavy:Bleed::Light));
+    }
     Health h{};
     CHECK(h.valid() && !h.critical() && !h.bleeding());
     h.injure(Zone::LeftLeg,21);
     for(int i=0;i<115;i++) CHECK(!h.tick());
     h.injure(Zone::LeftLeg,12);
-    CHECK(h.worst()==Bleed::Heavy && h.clock[5]==5);
+    CHECK(h.worst()==Bleed::Light && h.clock[5]==5);
     for(int i=0;i<4;i++) CHECK(!h.tick());
-    CHECK(h.tick()==1 && h.clock[5]==30);
-    CHECK(!h.treat(Bandage,Zone::LeftLeg));
-    CHECK(h.treat(Patch,Zone::LeftLeg) && h.bleeding());
-    CHECK(h.treat(Trauma,Zone::LeftLeg) && !h.bleeding());
+    CHECK(h.tick()==1 && h.clock[5]==120 && h.total()==maxHealth-34);
+    h.injure(Zone::LeftLeg,55);
+    CHECK(h.worst()==Bleed::Heavy && h.clock[5]==20 && !h.hp[5]);
+    CHECK(!h.treat(Patch,Zone::LeftLeg));
+    CHECK(h.treat(Bandage,Zone::LeftLeg) && h.worst()==Bleed::Light && !h.hp[5]);
+    CHECK(h.treat(Bandage,Zone::LeftLeg) && !h.bleeding() && !h.hp[5]);
+    CHECK(h.treat(Trauma,Zone::LeftLeg) && h.hp[5]==15 && h.impaired(Zone::LeftLeg));
+    CHECK(h.treat(Patch,Zone::LeftLeg) && h.hp[5]==55 && !h.impaired(Zone::LeftLeg));
     CHECK(h.valid() && !h.treat(Patch,Zone::Auto));
+}
+void retreatWindow() {
+    // No attacker, starvation or armour. Lock down the actual time bought by
+    // pressure at full and critical health, independent of the render clock.
+    for (int start:{545,10}) for (int wraps:{0,1,2}) {
+        Health h;
+        h.injure(Zone::RightLeg,55);
+        CHECK(h.vitality()==545 && h.worst()==Bleed::Heavy);
+        h.drain(545-start);
+        for(int k=0;k<wraps;++k)CHECK(h.treat(Bandage,Zone::RightLeg));
+        if(wraps==2) {
+            const int stable=h.vitality();
+            for (int t=0;t<limit;++t) CHECK(!h.tick());
+            CHECK(h.vitality()==stable && !h.bleeding());
+            continue;
+        }
+        const int due=(start-1)*(wraps?120:20);
+        for(int t=1;t<due;++t)h.tick();
+        CHECK(h.vitality()==2 && h.hp[0]==1 && h.hp[1]==1 && !h.critical());
+        CHECK(h.tick()==1 && !h.vitality() && h.critical());
+    }
 }
 void treat() {
     Game g;
@@ -56,11 +90,10 @@ void treat() {
     p.gear.set(7,Trauma);
     CHECK(p.gear.valid());
     g.damage(0,23,6,Zone::RightArm);
-    g.damage(0,49,6,Zone::LeftLeg);
+    g.damage(0,58,6,Zone::LeftLeg);
     CHECK(h.wounds(Bleed::Heavy)==1 && h.wounds(Bleed::Light)==1 && h.valid());
-    CHECK(h.choose(Trauma)==Zone::LeftLeg && h.choose(Bandage)==Zone::RightArm);
-    CHECK(h.legs()==1 && !g.command(0,{Op::Jump}));
-    CHECK(!g.command(0,{Op::Use,Bandage,int(Zone::LeftLeg)}) && g.problem==Problem::HeavyBleed);
+    CHECK(h.choose(Trauma)==Zone::LeftLeg && h.choose(Bandage)==Zone::LeftLeg);
+    CHECK(h.legs()==1 && h.jumpScale()<1);
     CHECK(!g.command(0,{Op::Use,Patch,int(Zone::Head)}) && p.gear.count(Patch)==1);
     CHECK(!g.command(0,{Op::Use,Trauma,257}));
     CHECK(!g.command(0,{Op::Quick,0,8}));
@@ -68,16 +101,16 @@ void treat() {
     CHECK(!g.command(0,{Op::Use,Water,int(Zone::RightArm)}));
     CHECK(p.gear.count(Trauma)==1 && p.gear.count(Bandage)==1);
     advance(g,120);
-    CHECK(g.a[0].hp==23);
-    CHECK(g.command(0,{Op::Quick,0}));
+    CHECK(g.a[0].hp==maxHealth-81-7);
+    CHECK(g.command(0,{Op::Quick,0,int(Zone::RightArm)}));
     CHECK(h.bleed[4]==Bleed::None && h.bleed[5]==Bleed::Heavy);
-    advance(g,30);
-    CHECK(g.a[0].hp==34);
+    advance(g,20);
+    CHECK(g.a[0].hp==maxHealth-81-8+12);
     CHECK(g.command(0,{Op::Use,Trauma,int(Zone::LeftLeg)}));
-    CHECK(h.valid() && !h.bleeding() && !h.legs() && g.a[0].hp==100);
+    CHECK(h.valid() && !h.bleeding() && !h.legs() && g.a[0].hp==maxHealth-19);
     CHECK(g.command(0,{Op::Jump}));
     advance(g,180);
-    CHECK(g.a[0].hp==100);
+    CHECK(g.a[0].hp==maxHealth-19);
     CHECK(g.command(0,{Op::Use,Patch,int(Zone::RightArm)}));
     CHECK(h.hp[4]==zoneMax[4] && h.valid());
 }
@@ -91,9 +124,12 @@ void fatal() {
         g.damage(0,instant?zoneMax[zoneIndex(zone)]:zone==Zone::Abdomen?20:46,6,zone);
         if (!instant) {
             CHECK(g.a[0].hp>0);
-            int ticks=int(g.a[0].hp)*bleedPeriod(g.p[0].health.worst());
+            auto &h=g.p[0].health;
+            CHECK(h.drain(h.total()-5)>0);
+            g.a[0].hp=h.vitality();
+            int ticks=4*bleedPeriod(h.worst());
             advance(g,ticks-1);
-            CHECK(g.a[0].hp==1 && !g.p[0].result);
+            CHECK(g.a[0].hp==2 && !g.p[0].result);
             g.step();
         }
         CHECK(g.a[0].hp==0 && g.p[0].result==-1);
@@ -112,10 +148,12 @@ void throughput() {
     enter(g);
     auto &p=g.p[0];
     p.health.injure(Zone::LeftArm,19);
-    p.health.injure(Zone::RightLeg,49);
+    p.health.injure(Zone::RightLeg,59);
+    g.a[0].hp=p.health.vitality();
     Snapshot snap{};
     p.opened=0;
     CHECK(decodeSnapshot(encodeSnapshot(g,0),snap));
+    CHECK(snap.a[0].hp==maxHealth-78 && snap.a[0].hp==snap.player.health.total());
     CHECK(snap.player.health.wounds(Bleed::Light)==1 && snap.player.health.wounds(Bleed::Heavy)==1);
     auto saved=p.health;
     p.health.clock[0]=1;
@@ -233,7 +271,7 @@ void input() {
 }
 }
 int main() {
-    try { parts(); treat(); fatal(); throughput(); input(); }
+    try { parts(); retreatWindow(); treat(); fatal(); throughput(); input(); }
     catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; }
     std::cout<<"Injuries, independent bleeding, treatment, authority, effects and late join passed.\n";
 }

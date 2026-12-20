@@ -130,7 +130,7 @@ template<size_t N> void transfer(const Actor &a,const FallImpulse &hit,WorldStat
     if(!hit.active() || !hit.valid()) return;
     constexpr bool beast=N!=Ragdoll::count;
     const Vec at=a.pos+hit.offset(),v=hit.velocity();
-    const P point{at.x,elevation(a.pos,bits)+hit.height(),at.z};
+    const P point{at.x,a.floor(bits)+hit.height(),at.z};
     const P incoming{v.x,hit.vertical(),v.z};
     array<float,N> weight{};
     P center{};
@@ -209,7 +209,7 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     }
     const P drift=momentum(a);
     float kick=noise()*.37f;
-    const float base = elevation(a.pos, bits) + a.jump;
+    const float base = a.floor(bits) + a.jump;
     for (int i = 0; i < count; i++) {
         P t = rest[i];
         float upper = clamp((bindPose[i].y - .37f) * 1.02f, 0.f, 1.f);
@@ -448,7 +448,7 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
     const auto first=data.size();
     Pose p{};
     for(int i=0;i<CountNodes;i++)
-        p[i]=V3{a.pos.x,elevation(a.pos,bits),a.pos.z}+a.fall.point(i);
+        p[i]=V3{a.pos.x,a.floor(bits),a.pos.z}+a.fall.point(i);
     if(!firstPerson) {
         if(distance<18 && motions.available()) {
             V3 matrices[26*4];
@@ -638,7 +638,7 @@ void HollowRagdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bi
     Gait gait(a, phase);
     Vec f = front(a.yaw);
     Frame base=gait.frame;
-    base.center.y+=elevation(a.pos,bits);
+    base.center.y+=a.floor(bits);
     for (int j = 0; j < rim; ++j) rest[j] = gait.socket(j);
     for (int j = 0; j < legs; ++j) {
         auto limb = gait.plant(j,&bits);

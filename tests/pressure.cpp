@@ -78,7 +78,7 @@ Result attempt(const Game &seed,int kind,float range,Run how) {
             }
         }
         if (!r.strike && v.action()==Gesture::Strike) r.strike=g.time;
-        if (q.hp<100) { r.hit=g.time; break; }
+        if (q.hp<maxHealth) { r.hit=g.time; break; }
         if (r.strike) {
             if (kind>=4 || kind==Rasp) {
                 if (v.action()==Gesture::Land) break;
@@ -119,19 +119,19 @@ void puddle(Game &g) {
     for (int i=0;i<2;i++)
         g.bolts[i]={q.pos,q.pos,1,.035f,60,80,80,int8_t(clients+i),Canker};
     g.hazards();
-    CHECK(q.hp==100 && g.p[0].slick);
+    CHECK(q.hp==maxHealth && g.p[0].slick);
     g.time+=bilePulse;
     q.jump=.32f;
     g.hazards();
-    CHECK(q.hp==100);
+    CHECK(q.hp==maxHealth);
     q.jump=0;
     g.time+=15;
     g.hazards();
-    CHECK(q.hp==95);
+    CHECK(q.hp==maxHealth-5);
     g.time+=bilePulse;
     q.pos.x+=poolRadius+.1f;
     g.hazards();
-    CHECK(q.hp==95);
+    CHECK(q.hp==maxHealth-5);
 }
 void tide(Game &g,bool dodge) {
     using H=Haunting;

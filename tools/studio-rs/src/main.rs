@@ -1,5 +1,8 @@
 mod app;
 mod assets;
+mod bridges;
+mod stairs;
+mod upper;
 mod canvas_2d;
 mod catalogue;
 mod connections;

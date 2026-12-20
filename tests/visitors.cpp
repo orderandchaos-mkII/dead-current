@@ -104,8 +104,8 @@ void phones() {
             CHECK(v.visitor()==V::Operator && cue(g,Call::Alert));
             CHECK(dist(v.pos,start)>3.f && !blocked(v.pos,g.bits));
             snapshot(g,operatorSlot);
-            for(int j=0;j<400 && g.a[0].hp>=100;j++)g.step();
-            if(g.a[0].hp<100)++contacts;
+            for(int j=0;j<400 && g.a[0].hp>=maxHealth;j++)g.step();
+            if(g.a[0].hp<maxHealth)++contacts;
         }
         std::cout<<context<<" attacks "<<contacts<<"/12\n";
         CHECK(contacts>=7);
@@ -457,7 +457,7 @@ void harmAndEscape(V k) {
         CHECK(cue(g,Call::Alert));
         CHECK(until(g,Gesture::Coil));
         const Vec locked=g.encounter[0].mark;
-        CHECK(cue(g,Call::Wind) && q.hp==100);
+        CHECK(cue(g,Call::Wind) && q.hp==maxHealth);
         if(dodge) {
             if(k==V::Operator)q.yaw=pi;
             if(k==V::Bell)q.jump=.6f;
@@ -465,7 +465,7 @@ void harmAndEscape(V k) {
         }
         int at=g.time;
         CHECK(until(g,Gesture::Strike));
-        CHECK(g.time-at==profile(k).wind && q.hp==100 && cue(g,Call::Strike));
+        CHECK(g.time-at==profile(k).wind && q.hp==maxHealth && cue(g,Call::Strike));
         CHECK(dist(locked,g.encounter[0].mark)==0);
         for(int i=0;i<profile(k).rush;i++) {
             if(i==8)snapshot(g,id);
@@ -474,10 +474,10 @@ void harmAndEscape(V k) {
             CHECK(v.jump>=0 && v.jump<1.35f);
         }
         CHECK(v.action()==Gesture::Land && v.jump==0);
-        if(dodge)CHECK(q.hp==100);
+        if(dodge)CHECK(q.hp==maxHealth);
         else {
-            std::cout<<profile(k).name<<" damage "<<100-q.hp<<" hp\n";
-            CHECK(q.hp<=80 && q.hp>0);
+            std::cout<<profile(k).name<<" damage "<<maxHealth-q.hp<<" hp\n";
+            CHECK(q.hp<=maxHealth-20 && q.hp>0);
         }
         g.damage(id,1200,0);
         if(k==V::Porter) {
@@ -518,12 +518,12 @@ void triggers(V k) {
     advance(g,10);CHECK(cue(g,Call::Alert));
     if(k==V::Collector) {
         q.speed=0;advance(g,110);
-        CHECK(!cue(g,Call::Wind) && q.hp==100);
+        CHECK(!cue(g,Call::Wind) && q.hp==maxHealth);
     } else {
         CHECK(until(g,Gesture::Coil));
         g.disturb(id,75,false);
         advance(g,69);
-        CHECK(q.hp==100 && !cue(g,Call::Strike) && g.a[id].action()==Gesture::Ram);
+        CHECK(q.hp==maxHealth && !cue(g,Call::Strike) && g.a[id].action()==Gesture::Ram);
     }
 }
 // No direct pose or position edits after the warning. These timings
@@ -546,7 +546,7 @@ void movementEscape(V k) {
             if(k==V::Operator){in.yaw=pi;in.x=-1;}
         }
         g.step();
-        CHECK(q.hp==100);
+        CHECK(q.hp==maxHealth);
     }
     CHECK(cue(g,Call::Strike) && v.action()==Gesture::Land);
     CHECK(!blocked(q.pos,g.bits) && g.p[0].stam<100);
@@ -574,7 +574,7 @@ void shutter(V k) {
         for(int n=0;n<WorldState::travel;++n) {g.slideDoors();advance(g,1);}
         CHECK(!open(g.bits,gate) && !visitorPath(v.pos,q.pos,g.bits));
         advance(g,f.wind+f.rush+25-WorldState::travel);
-        CHECK(cue(g,Call::Strike) && q.hp==100 && v.pos.z<d.z);
+        CHECK(cue(g,Call::Strike) && q.hp==maxHealth && v.pos.z<d.z);
         CHECK(!blocked(v.pos,g.bits,f.radius));
         break;
     }
@@ -589,7 +589,7 @@ void otherRaiders(V k) {
         g.a[0].pos={0,5};
         g.provoke(id,victim,enemy.pos);
         CHECK(until(g,Gesture::Land));
-        CHECK(enemy.hp<100 && g.a[0].hp==100);
+        CHECK(enemy.hp<100 && g.a[0].hp==maxHealth);
         if(k==V::Moth)CHECK(!(enemy.look&8));
     }
 }
@@ -603,7 +603,7 @@ void killerDetails() {
             if(!wet) {q.pos={0,5};v.pos={0,-.5f};g.bots[id].home=v.pos;}
             g.provoke(id,0,q.pos);
             CHECK(until(g,Gesture::Land));
-            damage[wet]=100-q.hp;
+            damage[wet]=maxHealth-q.hp;
             CHECK(g.encounter[0].cooled==bool(wet));
             auto variant=[&](Call call,int value) {
                 return std::any_of(g.events.begin(),g.events.end(),[&](const Event &e){
@@ -634,16 +634,16 @@ void killerDetails() {
             CHECK(std::abs(threat::toll(v.focusHeight)-age*.325f)<.001f);
             if(age%13==0)snapshot(g,id);
         }
-        CHECK(q.hp==74);
+        CHECK(q.hp==maxHealth-26);
         q.pos.z+=.36f;
         advance(g,1);
-        CHECK(q.hp==74);
+        CHECK(q.hp==maxHealth-26);
         CHECK(v.focusHeight==40 && threat::toll(v.focusHeight)==13);
         advance(g,1);
         CHECK(v.focusHeight==41 && threat::toll(v.focusHeight)==.325f);
         snapshot(g,id);
         advance(g,39);
-        CHECK(q.hp==48 && v.action()==Gesture::Land && v.focusHeight==80);
+        CHECK(q.hp==maxHealth-52 && v.action()==Gesture::Land && v.focusHeight==80);
     }
     // Pick a range between network increments. The two players straddle
     // the *displayed* perimeter and still agree with the shot on the host.
@@ -658,7 +658,7 @@ void killerDetails() {
         CHECK(dist(mark,s.a[id].exposureMark())<.012f);
         q.pos=mark+front(v.yaw)*(threat::negative+(inside?-.024f:.024f));
         CHECK(until(g,Gesture::Land));
-        CHECK((q.hp<100)==inside);
+        CHECK((q.hp<maxHealth)==inside);
     }
 }
 void attention() {
@@ -669,14 +669,14 @@ void attention() {
         g.a[0].look|=8;
         CHECK(until(g,Gesture::Coil));
         CHECK(dist(g.encounter[0].mark,lure)<.02f && g.bots[id].target==-1);
-        CHECK(until(g,Gesture::Land) && g.a[0].hp==100);
+        CHECK(until(g,Gesture::Land) && g.a[0].hp==maxHealth);
     }
     for(V k:{V::Operator,V::Negative}) {
         Game g;seed(g,k,9.f);
         auto &q=g.a[0];q.look|=8;g.provoke(id,0,q.pos);
         CHECK(until(g,Gesture::Coil));
         g.beacons[0]={(q.pos+g.a[id].pos)*.5f,g.time+400,FogCapsule};
-        CHECK(until(g,Gesture::Land) && q.hp==100);
+        CHECK(until(g,Gesture::Land) && q.hp==maxHealth);
     }
     {
         Game g;seed(g,V::Listener);
@@ -688,7 +688,7 @@ void attention() {
         Vec lure=g.a[0].pos+Vec{4.6f,-1.04f};
         g.hear(lure,25,0,true);
         advance(g,104);
-        CHECK(g.bots[id].target==-1 && g.a[0].hp==100 && !cue(g,Call::Strike));
+        CHECK(g.bots[id].target==-1 && g.a[0].hp==maxHealth && !cue(g,Call::Strike));
     }
     {
         Game g;seed(g,V::Collector);
@@ -762,13 +762,13 @@ void ambush() {
                         CHECK(s.bags.claimed(k) && s.bags.began==g.bags.began &&
                               s.a[slot].glance==k && s.a[slot].focusHeight==v.focusHeight);
                     }
-                    CHECK(g.a[0].hp==100);
+                    CHECK(g.a[0].hp==maxHealth);
                     ++g.time;g.visitorTurn(slot);
                 }
                 CHECK(v.action()==Gesture::Challenge && !v.emerging() && cue(g,Call::Alert));
                 if(mode) {
-                    for(int j=0;j<300 && g.a[0].hp==100;j++) {++g.time;g.visitorTurn(slot);}
-                    if(g.a[0].hp<100)threats++;
+                    for(int j=0;j<300 && g.a[0].hp==maxHealth;j++) {++g.time;g.visitorTurn(slot);}
+                    if(g.a[0].hp<maxHealth)threats++;
                 }
                 g.damage(slot,5000,0);
                 CHECK(g.a[slot].hp<=0 && g.bags.claimed(k) && !g.reachable(0,k));
@@ -779,7 +779,7 @@ void ambush() {
                 const int bait=first+(s.pool==Pool::Duffel?0:s.pool==Pool::Suitcase?1:2);
                 CHECK(g.loot[bait].bag==root.loot[k].bag && !g.bait.stocked());
                 CHECK(g.loot[first+3].packs.kitAt(Pockets::storeKey(Vesper)).has(Prism));
-                g.a[0].hp=100;g.a[0].pos=v.pos;
+                g.a[0].hp=maxHealth;g.a[0].pos=v.pos;
                 if(g.p[0].result)g.p[0].result=0;
                 for(int n=first;n<=body;++n) {
                     auto &item=g.loot[n];
@@ -876,7 +876,7 @@ void closeFight() {
                 low=std::min(low,angle);high=std::max(high,angle);
                 if(age%12==0)snapshot(g,id);
             }
-            if(prone && age<timing::impact)CHECK(q.hp==100);
+            if(prone && age<timing::impact)CHECK(q.hp==maxHealth);
             if(q.hp<previous) {
                 std::cout<<"Porter "<<(prone?"prone":"standing")<<" contact "<<age<<" / "<<q.hp<<" hp\n";
                 if(prone)CHECK(age>=timing::impact);

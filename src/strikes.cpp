@@ -53,7 +53,7 @@ bool Strike::valid() const {
     if(body.fall.active() && (body.faction==2 || !body.fall.valid()))return false;
     return body.pose <= 2 && body.stride < 64 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
            std::abs(body.yaw) < 4096 && std::abs(body.lean) <= .31f && std::abs(body.pitch) < 2 &&
-           body.jump >= 0 && body.jump <= 3 && body.speed >= 0 && body.speed < 30;
+           body.deck>=0 && body.deck<=64 && body.jump >= 0 && body.jump <= 3 && body.speed >= 0 && body.speed < 30;
 }
 
 // Split only as far as the curvature requires. No per-tick projectile list,
@@ -117,7 +117,7 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
         auto hit=[&](const Block &block) {
             float lo,hi;
             if (!r.intersectWorld(block,state,lo,hi)) return;
-            if (!block.sheet) out.loss=1;
+            if (!block.penetrable()) out.loss=1;
             else out.loss=std::min(1.f,out.loss+(hi-lo)*std::hypot(dist(r.a,r.b),r.h-r.y)*1.42f);
             if (lo>nearest) return;
             Vec p=r.a+(r.b-r.a)*lo-Vec{block.x,block.z};
@@ -161,7 +161,7 @@ Flight Game::sweep(int id,Ray line,PulseProfile profile,WorldState state,int tar
             // earlier on glass and the shooter can move after a rewind.
             const float dy=(line.h-line.y)-2*fall*(i-1+closest)/steps;
             const float transfer=profile.transfer(out.distance)*(1-out.loss);
-            out.impulse=FallImpulse::contact(axis,dy,transfer,part,r.b-body.pos,r.h-elevation(body.pos,state));
+            out.impulse=FallImpulse::contact(axis,dy,transfer,part,r.b-body.pos,r.h-body.floor(state));
             break;
         }
     }
@@ -177,7 +177,8 @@ void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Ha
         return;
     }
     if (hit.target<0 || hit.target>=actors || hit.loss>=1 || power<=0) return;
-    // A clean direct contact can deplete Head even on the weakest charge.
+    // A weak direct head hit is critical to an unprotected runner. Stronger
+    // rounds can empty the full head region, even before a second hit.
     // A grazing hit through a sheet still loses its energy first.
     if (hit.zone==Zone::Head) power=std::max(power,53.f+.23f*(power-14.f));
     damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse,hit.visitorScale);
@@ -225,11 +226,13 @@ void Game::npcAttack(int source, int victim, int amount, bool distant) {
                               Zone::Head,Zone::RightLeg,Zone::LeftArm,Zone::Chest};
     Zone zone = zones[(roll >> 11) & 7];
     FallImpulse impulse{};
+    if (!distant && (std::abs(one.floor(bits)-two.floor(bits))>1.8f ||
+        Ray{one.view(),two.view(),one.eye(bits),two.eye(bits)}.loss(bits,true)))return;
     if (distant) {
-        if (smoke(one.pos,two.pos) ||
-            Ray{one.view(),two.view(),one.eye(bits),two.eye(bits)}.loss(bits)>0) return;
+        const Ray sight{one.view(),two.view(),one.eye(bits),two.eye(bits)};
+        if (smoke(sight) || sight.loss(bits)>0) return;
         auto point=bodyPoint(two,zone,time);
-        const Ray ray{one.view(),point.pos,one.eye(bits)-.12f,elevation(two.pos,bits)+point.y};
+        const Ray ray{one.view(),point.pos,one.eye(bits)-.12f,two.floor(bits)+point.y};
         // A visual surface strike must not also wound a hidden actor.
         // Use the same world geometry as the regular guard firing path.
         auto result=sweep(source,ray,{},bits,NoTarget);

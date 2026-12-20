@@ -457,6 +457,55 @@ void Renderer::drawBoot(const Game &g,int i,const Site &s,const View &v,float di
 #endif
 // Reuse the surface transform for both lid states. Dimensions and livery
 // agree with the Studio preview, without reindexing the packed finds bank.
+// The teal freight cases use a retracting lid. The visual silhouette and
+// the solid rim stay at the same height in either state, including at LOD.
+void Renderer::placeFreight(const Site &site,bool open,bool stocked,bool far) {
+    const auto first=data.size();
+    const Color body{.19f,.38f,.4f}, frame{.09f,.12f,.18f}, recess{.05f,.05f,.09f},
+        brass{.67f,.5f,.39f}, strap{.91f,.18f,.38f}, locator{.47f,.95f,.71f};
+    const V3 base{site.sx,site.sy,site.sz};
+    const Vec f=site.facing();
+    box(0,0,0,.943f,.074f,.616f,frame,13);
+    box(0,.073f,0,.925f,.47f,.592f,body,13);
+    for (float x:{-.433f,.433f}) {
+        box(x,.065f,0,.051f,.492f,.602f,frame,13);
+        if(!far) for(float y:{.052f,.489f})box(x,y,0,.067f,.064f,.619f,brass,13);
+    }
+    // Front and back retaining lips, handle and seal.
+    for(float side:{-1.f,1.f}) {
+        box(0,.54f,side*.28f,.945f,.105f,.064f,frame,13);
+        if (!far) {
+            box(0,.345f,side*.3f,.262f,.099f,.022f,recess,13);
+            box(0,.398f,side*.313f,.188f,.029f,.019f,frame,13);
+        }
+    }
+    for(float x:{-.45f,.45f})box(x,.54f,0,.045f,.105f,.495f,frame,13);
+    for(float x:{-.308f,.308f}) {
+        box(x,open?.402f:.464f,.313f,.072f,.145f,.034f,strap,13);
+        if(!far)box(x,open?.414f:.476f,.333f,.052f,.041f,.009f,brass,13);
+    }
+    box(-.243f,.233f,.301f,.225f,.064f,.018f,frame,13);
+    box(-.243f,.248f,.314f,.19f,.035f,.012f,stocked?locator:brass,stocked?1:13);
+    if (open) {
+        box(0,.541f,0,.856f,.012f,.498f,recess,13);
+        box(0,.554f,-.208f,.85f,.085f,.079f,frame,13);
+        if(stocked) {
+            box(-.181f,.553f,.027f,.32f,.075f,.304f,brass,13);
+            box(.169f,.553f,-.04f,.271f,.062f,.201f,steel,13);
+            if(!far)box(-.181f,.628f,.03f,.044f,.003f,.299f,frame,13);
+        }
+    } else {
+        box(0,.54f,0,.86f,.108f,.5f,frame,13);
+        for(float x:{-.308f,.308f})box(x,.647f,0,.052f,.009f,.616f,strap,13);
+        if(!far)for(int j=-2;j<=2;j++)box(0,.648f,j*.078f,.453f,.006f,.021f,recess,13);
+    }
+    for(size_t n=first;n<data.size();n++) {
+        auto &v=data[n];
+        v.p=turnTo(v.p,f)+base;
+        v.n=turnTo(v.n,f);
+    }
+}
+
 void Renderer::placeTin(const Site &site,bool open,bool stocked,bool far) {
     auto &r=*this;
     const auto first=r.data.size();
@@ -532,10 +581,11 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             // The loose field satchel also marks unrigged remains.
             if (box.outfit || s || hasBody(i)) continue;
         }
-        const float y=s ? s->sy : floorHeight(at,g.bits);
+        const float y=s ? s->sy : floorHeight(at,g.bits)+box.deck;
         const int index=surfaceItems+int(kind==Pool::Body ? Pool::Field : kind);
         const size_t start=data.size();
-        if (kind==Pool::AmmoBox) placeTin(*s,box.searched,
+        if (kind==Pool::Freight && mapSize::full) placeFreight(*s,box.searched,box.stocked(),distance>7.5f*range);
+        else if (kind==Pool::AmmoBox) placeTin(*s,box.searched,
             std::any_of(box.bag.begin(),box.bag.end(),[](int quantity){return quantity>0;}),distance>7.5f*range);
         else finds.place(data,index,box.searched,distance>7.5f*range,{at.x,y,at.z},s ? s->axis : 0,s);
         if (!s) {
@@ -543,7 +593,7 @@ void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
             // planes. Static cases and shelf finds use exact baked heights.
             for (size_t n=start;n<data.size();++n) {
                 auto &p=data[n].p;
-                p.y+=floorHeight({p.x,p.z},g.bits)-y;
+                if(!box.deck)p.y+=floorHeight({p.x,p.z},g.bits)-y;
             }
         }
         if(lootFocus.depth>0 && distance<4.5f)lootFocus.test(i,data,start);

@@ -1,8 +1,10 @@
 // Check the final, compressed game meshes. Walkability alone cannot catch
 // a visual barrier contributed after collision and navigation were baked.
 #include "game.hpp"
+#include "screen-lens.hpp"
 #include <cmath>
 #include <iostream>
+#include <fstream>
 #include <stdexcept>
 #include <zlib.h>
 
@@ -20,8 +22,12 @@ struct Sight {
     string name;
     P at,dir;
     float depth=1;
-    int material=0;
-    void test(P a,P ab,P ac,int mat){
+    int material=0,faces=0,lastTriangle=-1;
+    void test(P a,P ab,P ac,int mat,int index){
+        // A triangle and a ray can straddle the same 4 m bin boundary.
+        // Count that triangle once, even when both bins reference it.
+        if(index==lastTriangle)return;
+        lastTriangle=index;
         P h=dir.cross(ac);
         float det=ab.dot(h);
         if(std::abs(det)<1e-7f)return;
@@ -32,6 +38,7 @@ struct Sight {
         float v=dir.dot(q)/det;
         if(v<0 || u+v>1)return;
         float t=ac.dot(q)/det;
+        if(t>0 && t<1)++faces;
         if(t>0 && t<depth){depth=t;material=mat;}
     }
 };
@@ -64,9 +71,134 @@ struct MeshInspection {
         }
         for(int i=0;i<clients;i++)
             lane("entry "+std::to_string(i),m.spawns.at(i),m.approaches.at(i),.26f);
+        for(const auto &screen:m.receivers) {
+            const Ray lens=screenLens(screen,bits);
+            const P a{lens.a.x,lens.y,lens.a.z},b{lens.b.x,lens.h,lens.b.z};
+            visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+            rays.push_back({"television",a,b-a});
+        }
+        // The deck perimeter and the cheeks of the staircase used to
+        // put two triangles of different colours at the very same depth.
+        // Check both sides and the back just below each upstairs floor.
+        for(const auto &s:m.stairs)for(int level=1;level<s.levels;++level) {
+            auto seam=[&](Vec center,Vec axis) {
+                P a{center.x-axis.x*.011f,s.height(level)-.057f,center.z-axis.z*.011f};
+                P b{center.x+axis.x*.011f,a.y,center.z+axis.z*.011f};
+                visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+                rays.push_back({"stair seam",a,b-a});
+            };
+            for(float side:{-1.f,1.f})seam(s.point(side*1.08f,.618f),s.side()*side);
+            seam(s.point(.411f,1.18f),s.axis);
+        }
+        // Fire from a high window and back into it. The front panel
+        // retracts, while the lintel, jamb and roof always provide cover.
+        bits.liftTravel=44;
+        const auto door=bits.shutter();
+        const float floor=elevation(door,bits);
+        auto liftRay=[&](P a,P b,bool cover){
+            visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+            rays.push_back({cover?"cover":"lift opening",a,b-a});
+            for(int pass=0;pass<2;++pass) {
+                Ray ray{{a.x,a.z},{b.x,b.z},a.y,b.y};
+                if((ray.loss(bits)>=1)!=cover) {
+                    std::cerr<<area<<" lift "<<a.x<<", "<<a.y<<", "<<a.z<<" to "<<b.x<<", "<<b.y<<", "<<b.z<<" expected "<<cover<<"\n";
+                    throw std::runtime_error("Lift cover mismatch");
+                }
+                std::swap(a,b);
+            }
+        };
+        const auto pad=Exchange::cage(bits);
+        for(float x:{-1.25f,0.f,1.25f}) {
+            liftRay({pad.x+x,floor+5.f,pad.z+.12f},{pad.x+x,floor+1.6f,pad.z-.18f},true);
+            for(float y:{1.56f,2.89f,2.97f,3.16f}) {
+                const P a{pad.x+x,floor+y,door.z+.7f},b{pad.x+x,floor+y,door.z-.7f};
+                liftRay(a,b,y>=2.91f);
+                for(int travel=0;travel<=44;travel++) {
+                    bits.liftTravel=uint8_t(travel);
+                    Ray r{{a.x,a.z},{b.x,b.z},a.y,b.y};
+                    if((r.loss(bits)>=1)!=(y>=2.91f || y>bits.shutter().y))
+                        throw std::runtime_error("Lift shutter travel mismatch");
+                }
+            }
+        }
         int n=0;
         for(const auto&t:m.thresholds)
             lane("door "+std::to_string(n++),t.at+t.out*.86f,t.at-t.out*.86f,.28f);
+    }
+    int placements(int area,const string &path) {
+        WorldState bits(0x3fff,area);
+        bits.liftTravel=44;
+        std::ifstream rows(path);
+        if(!rows)throw std::runtime_error("Missing geometry checks "+path);
+        int failed=0,cases=0,walks=0,solid=0,gaps=0,racks=0,points=0;
+        auto check=[&](bool pass,const string &kind,P a){
+            if (!pass && ++failed<=10)
+                std::cerr<<path<<" / "<<kind<<" at "<<a.x<<", "<<a.y<<", "<<a.z<<"\n";
+        };
+        string kind;
+        P a,b;
+        const auto &sites=world(bits).sites;
+        while(rows>>kind>>a.x>>a.y>>a.z>>b.x>>b.y>>b.z) {
+            Vec u{a.x,a.z},v{b.x,b.z};
+            if(kind=="case") {
+                ++cases;
+                // Check the game location and orientation, even when the
+                // only usable approach was off to one side of the handle.
+                check(std::count_if(sites.begin(),sites.end(),[&](auto &s){
+                    return s.pool==Pool::Freight && dist(s.display(),u)<.005f &&
+                           dist(s.facing(),v)<.001f && !blocked(s,bits);
+                })==1,kind,a);
+            } else if(kind=="rack") {
+                ++racks;
+                const float scale=b.y;
+                int hits=0;
+                for (const auto &s:sites) {
+                    if (string(s.name).find("Rack ")!=0) continue;
+                    Vec q=(s.display()-u)*(1.f/scale);
+                    if(q.len()>1)continue;
+                    float deck=(s.sy-a.y)/scale;
+                    check(s.loose() && s.shelf() && dist(s.facing(),v)<.001f &&
+                          !blocked(s,bits) && std::abs(q.x*v.x+q.z*v.z-.16f)<.005f &&
+                          std::abs(q.x*v.z-q.z*v.x)<.72f &&
+                          std::min({std::abs(deck-.23f),std::abs(deck-.95f),std::abs(deck-1.67f)})<.005f,kind,a);
+                    // A very short vertical probe through the feet of the find
+                    // must meet a real deck in the packed, post-export mesh.
+                    P top{s.sx,s.sy+.005f,s.sz},bottom{s.sx,s.sy-.005f,s.sz};
+                    visit(top,bottom,top,[&](auto &group){group.push_back(int(rays.size()));});
+                    rays.push_back({"rack support",top,bottom-top});
+                    ++hits;
+                }
+                check(hits==1 || hits==2,"rack stock",a);
+                points+=hits;
+            } else if(kind.find("walk-")==0) {
+                ++walks;
+                for(int pass=0;pass<2;++pass) {
+                    Vec at=u;
+                    for(int j=0;j<24;++j)move(at,(v-u)*(1.f/24),bits);
+                    check(!blocked(u,bits) && dist(at,v)<.002f,kind,a);
+                    std::swap(u,v);
+                }
+            } else {
+                bool cover=kind=="cover";
+                if(cover)++solid;
+                else if(kind=="gap")++gaps;
+                else throw std::runtime_error("Unknown test "+kind);
+                visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+                rays.push_back({kind,a,b-a});
+                for(int pass=0;pass<2;++pass) {
+                    check((Ray{u,v,a.y,b.y}.loss(bits)>=1)==cover,"collision "+kind,a);
+                    std::swap(u,v);
+                }
+            }
+        }
+        const int expected=std::count_if(sites.begin(),sites.end(),[](auto &s){
+            return string(s.name).find("Rack ")==0;
+        });
+        if(!rows.eof() || !cases || !walks || !racks || points!=expected || (area==1 && !(solid && gaps)))
+            throw std::runtime_error("Incomplete geometry checks "+path);
+        std::cout<<area<<" / "<<cases<<" freight cases, "<<walks<<" working aisles, "
+                 <<points<<" shelf points on "<<racks<<" racks, "<<solid<<" bridge members, "<<gaps<<" openings\n";
+        return failed;
     }
     void scan(const string &path) {
         std::unique_ptr<gzFile_s,decltype(&gzclose)> data(gzopen(path.c_str(),"rb"),gzclose);
@@ -98,7 +230,7 @@ struct MeshInspection {
                     P a=point(part[i]),u=point(part[i+1]),v=point(part[i+2]);
                     P ab=u-a,ac=v-a;
                     visit(a,u,v,[&](auto &group){
-                        for(int k:group)rays[k].test(a,ab,ac,part[i].material);
+                        for(int k:group)rays[k].test(a,ab,ac,part[i].material,cursor-count+i);
                     });
                 }
             }
@@ -107,8 +239,8 @@ struct MeshInspection {
     }
     int report(const string &map) const {
         int bad=0;
-        for(const auto &r:rays)if(r.depth<1 && ++bad<=10)
-            std::cerr<<map<<" / "<<r.name<<" obstructed by material "<<r.material
+        for(const auto &r:rays)if((r.name=="stair seam"?r.faces!=1:(r.depth<1)!=(r.name=="cover" || r.name=="rack support")) && ++bad<=10)
+            std::cerr<<map<<" / "<<r.name<<" hit "<<r.faces<<" faces, material "<<r.material
                      <<" at "<<r.at.x+r.depth*r.dir.x<<", "<<r.at.z+r.depth*r.dir.z<<"\n";
         std::cout<<map<<" / "<<rays.size()<<" rendered sightlines, "<<bad<<" obstructions\n";
         return bad;
@@ -116,10 +248,11 @@ struct MeshInspection {
 };
 }
 int main(int argc,char **argv)try {
-    if(argc!=2)return 1;
+    if(argc!=3)return 1;
     int errors=0,i=0;
     for(std::string name:{"switchyard","breakwater","meridian"}){
-        MeshInspection s(i++);
+        MeshInspection s(i);
+        errors+=s.placements(i++,argv[2]+name+".checks");
         s.scan(argv[1]+name+".bin.gz");
         errors+=s.report(name);
     }

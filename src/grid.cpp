@@ -369,7 +369,7 @@ int Loadout::cargo() const {
 uint64_t Loadout::mask(int i, Item k, bool rotate) const {
     if (!accepts(i, k)) return 0;
     Size s = footprint(k, rotate);
-    if (i < pocketCount) return s.area() == 1 ? uint64_t(1) << i : 0;
+    if (i < pocketCount) return uint64_t(1) << i;
     if (i < readyCount) {
         if (!within(i - pocketCount, s, rigCount, 1)) return 0;
     } else if (!within(i - readyCount, s, packWidth, capacity() / packWidth))
@@ -400,17 +400,16 @@ bool Loadout::fitsAt(int index, Item k, bool rotate) const {
 }
 int Loadout::space(Item k, bool &rotate) const {
     uint64_t taken = occupied();
-    for (int i = (usable(k)||isAmmo(k)) ? 0 : readyCount; i < readyCount + capacity(); i++) {
-        if(pending(i))continue;
+    return findPickupCell(k, [&](int i) {
         for (bool turn : {rotate, !rotate}) {
             auto bits = mask(i, k, turn);
             if (bits && !(bits & taken)) {
                 rotate = turn;
-                return i;
+                return true;
             }
         }
-    }
-    return -1;
+        return false;
+    });
 }
 bool Loadout::compact(std::array<int,cellCount> *moved) {
     if (moved) for (int i=0;i<cellCount;++i) (*moved)[i] = i;

@@ -68,7 +68,7 @@ test('open every moving shot in its own district with no private media',async({p
   }
 })
 test('every district has an accurate paired roll, shutter pins and conditional extractions',async({page})=>{
-  for(const [key,name,tins] of [['Y','Switch House',6],['B','Cold Store 7',7],['M','Meridian Exchange',3]]){
+  for(const [key,name,tins] of [['Y','Switch House',7],['B','Cold Store 7',9],['M','Meridian Exchange',3]]){
     await page.goto(atlas+'#map?district='+key+'&pin='+key+'01')
     await expect(page.locator('#readout h2')).toHaveText(name)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-front0.webp')
@@ -89,6 +89,57 @@ test('every district has an accurate paired roll, shutter pins and conditional e
     await page.locator('#readout .result').first().click()
     await expect(page.locator('#readout')).toContainText('Guaranteed from the north')
     await shot(page,'atlas-'+key)
+  }
+})
+test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
+  for(const key of 'YBM'){
+    await page.goto(atlas+'#map?district='+key)
+    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:24,B:16,M:43}[key]))
+    const pins=await page.evaluate(k=>window['Plates'+k].markers,key)
+    await page.click('[data-only="loot"]')
+    await expect(page.locator('#film-type')).toHaveValue('supplies')
+    await expect(page.locator('#reel button')).toHaveCount(5)
+    const rack=pins.find(p=>p.shelf&&p.shot)
+    await page.locator('#reel [data-pin="'+rack.id+'"]').click()
+    await expect(page.locator('#readout .under')).toContainText('middle shelf')
+    await page.fill('#look','top shelf')
+    await expect(page.locator('#answers .result').first()).toContainText('Rack')
+    await page.fill('#look','')
+    const inspect=async p=>{
+      await page.goto(atlas+'#map?district='+key+'&pin='+p.id)
+      await expect(page.locator('#readout h2')).toHaveText(p.name)
+    }
+    for(const tier of [1,2,3]){
+      await inspect(pins.find(p=>p.shelf===tier))
+      await expect(page.locator('#readout .under')).toContainText(['','bottom','middle','top'][tier]+' shelf')
+    }
+    await inspect(rack)
+    await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+rack.shot+'.webp')
+    await page.locator('.open-shot img').evaluate(img=>img.decode())
+    // A same-page deep link may finish before the plan image paints.
+    // Check a patch on the map itself before keeping the screenshot.
+    await page.waitForFunction(()=>{
+      const el=document.querySelector('#district')
+      const ctx=el.getContext('2d'),x=Math.floor(el.width*.4),y=Math.floor(el.height*.5)
+      const pixels=ctx.getImageData(x-80,y-80,160,160).data
+      let drawn=0
+      for(let i=0;i<pixels.length;i+=4)if(pixels[i]+pixels[i+1]+pixels[i+2]>135)drawn++
+      return drawn>2000
+    })
+    await shot(page,'atlas-rack-'+key)
+    await inspect(pins.find(p=>p.name==='Freight case'))
+    await expect(page.locator('#readout')).toContainText('pink straps')
+    const kit=pins.find(p=>p.stair)
+    await inspect(kit)
+    await expect(page.locator('#readout')).toContainText('two bandages')
+    await page.locator('#readout .under > [data-pin="'+kit.stair+'"]').click()
+    await expect(page.locator('#readout')).toContainText('turn at the landing')
+    await page.locator('#readout .under > [data-pin="'+kit.id+'"]').click()
+    await expect(page.locator('#readout h2')).toHaveText(kit.name)
+    await inspect(pins.find(p=>p.layer==='phone'))
+    await page.locator('#readout .under > [data-pin="'+key+'F03"]').click()
+    await expect(page.locator('#readout')).toContainText('82 seconds')
+    await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-lift.webp')
   }
 })
 test('a secondary shop selects its own interior and exterior',async({page})=>{

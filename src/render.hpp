@@ -143,6 +143,7 @@ struct Renderer {
     FindArt finds;
     GLuint findMap=0;
     void placeFind(const Site &site,Find find,bool far);
+    void placeFreight(const Site &site,bool open,bool stocked,bool far);
     void placeTin(const Site &site,bool open,bool stocked,bool far);
     void drawLoot(const Game &g,Vec q,const View &v,float focal);
     MotionBank motions;

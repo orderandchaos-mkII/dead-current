@@ -343,7 +343,7 @@ pub fn run(args:&[String])->Result<(),String>{
                 let seed=(42+j as u32*13).wrapping_add(i.wrapping_mul(131));
                 let mut scene=crate::inspect_3d::zone_scene(t,seed);
                 if i>0 {scene.seed=seed}
-                check(&format!("{}-{seed}",t.to_id()),scene,i==0)?;
+                check(&format!("{}-{seed}",t.to_id()),scene,i==0 || flags("--game"))?;
             }
         }
         if !flags("--zones-only") {

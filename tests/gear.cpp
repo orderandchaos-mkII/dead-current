@@ -56,6 +56,64 @@ static void catalogue() {
     REQUIRE(stash.take(Cable) && stash.turned(Cable));
     REQUIRE(stash.take(Cable) && stash.take(Cable) && !stash.places[Cable]);
 }
+static void pocketItems() {
+    Game g;
+    auto &u=g.user[0];
+    auto &l=u.gear;
+    u.stash={};
+    l={};
+    for (int k=0;k<Count;++k) {
+        const Item item=Item(k);
+        const bool single=footprint(item).area()==1;
+        for (int i=0;i<pocketCount;++i) {
+            REQUIRE(l.accepts(i,item)==single);
+            REQUIRE(l.fitsAt(i,item,false)==single && l.fitsAt(i,item,true)==single);
+        }
+        if (!single || raidOnly(item)) continue;
+        REQUIRE(u.stash.add(item,maxStack(item)));
+        REQUIRE(move(g,item,store,cell(0)) && l.units(0)==maxStack(item) && u.valid());
+        REQUIRE(move(g,item,cell(0),store) && u.stash[item]==maxStack(item));
+        u.stash={};
+    }
+    // No bag or rig. A manual drop and a quick transfer can both use a
+    // pocket, but storing an item never grants it a quick-use action.
+    REQUIRE(u.stash.add(Prism) && u.stash.add(Tape,2) && u.stash.add(Cable));
+    REQUIRE(move(g,Prism,store,cell(0)));
+    REQUIRE(!g.command(0,{Op::Bind,Prism,0,cell(0)}));
+    REQUIRE(!move(g,Cable,store,cell(1)) && !move(g,Cable,store,cell(1),true));
+    REQUIRE(move(g,Tape,store,autoPack) && l.cells[1]==Tape && l.units(1)==2);
+    REQUIRE(u.stash.add(Satchel) && move(g,Satchel,store,equip));
+    REQUIRE(u.stash.add(Tape,4) && move(g,Tape,store,autoPack));
+    REQUIRE(l.units(1)==4 && l.cells[readyCount]==Tape && l.units(readyCount)==2);
+    REQUIRE(u.stash.add(Recording) && move(g,Recording,store,autoPack));
+    REQUIRE(l.cells[readyCount+1]==Recording && l.cells[2]==None);
+    for (int i=2;i<6;++i) l.set(readyCount+i,Amber);
+    REQUIRE(u.stash.add(Torch) && !move(g,Torch,store,worn(Backpack)));
+    REQUIRE(move(g,Torch,store,autoPack) && l.cells[2]==Torch);
+    REQUIRE(u.stash.add(Circuit,2) && !move(g,Circuit,store,worn(Backpack)));
+    REQUIRE(move(g,Circuit,store,autoPack) && l.cells[3]==Circuit && l.units(3)==2);
+    REQUIRE(l.cargo()==6 && u.valid());
+    auto data=save(u);
+    std::istringstream input(data);
+    Profile restored;
+    REQUIRE(readProfile(input,restored) && data==save(restored));
+    REQUIRE(g.command(0,{Op::Deploy}));
+    // Picking a loose mod back up in the field also uses the open pocket
+    // when every cargo square is occupied.
+    REQUIRE(move(g,Prism,cell(0),groundBag));
+    REQUIRE(g.command(0,{Op::Inspect,int(g.loot.size())-1}));
+    finishSearch(g);
+    REQUIRE(g.command(0,{Op::Take,Prism}) && g.p[0].gear.cells[0]==Prism);
+    Snapshot snapshot;
+    REQUIRE(decodeSnapshot(encodeSnapshot(g,0),snapshot));
+    Game copy;
+    applySnapshot(snapshot,copy,0);
+    const auto &remote=copy.p[0].gear;
+    REQUIRE(remote.cells[0]==Prism && remote.units(1)==4 && remote.cells[2]==Torch && remote.units(3)==2);
+    g.settle(0,true);
+    REQUIRE(l.cells[0]==Prism && l.units(1)==4 && l.cells[2]==Torch && l.units(3)==2);
+    REQUIRE(!l.cargo() && u.stash[Recording]==1 && u.stash[Tape]==2 && u.valid());
+}
 static void backpacks() {
     Game g;
     equipWorkshopTest(g.user[0]);
@@ -155,13 +213,13 @@ static void issueWeight() {
     auto &l=u.gear;
     u.stash={};
     l={};
-    l.arms[Sling]=l.arms[Back]={Lumen,{Oracle,Reservoir,Surge,Glass,Torch}};
+    l.arms[Sling]=l.arms[Back]={Keel,{Horizon,Drum,Surge,Gyro,Torch,Walnut,Post,Cradle,Lance,WellMag}};
     l.arms[Holster]={Kite,{None,None,None,None,Torch}};
     l.worn={Visor,Carapace,Webbing,None};
     l.helmetMod=NightGlass;
     l.armourMod=Liner;
-    std::fill_n(l.cells.begin(),4,Water);
-    l.cells[4]=Ration;
+    for(int i=0;i<8;++i) l.set(i,Ration,false,0,maxStack(Ration));
+    l.set(8,Flare);
     REQUIRE(u.valid() && l.weight()+items[Satchel].kg>maxLoad);
     string before=save(u);
     REQUIRE(!u.canIssue(Satchel) && !g.command(0,{Op::Issue,Satchel}));
@@ -173,12 +231,13 @@ static void limitAndFallback() {
     Game g;
     equipWorkshopTest(g.user[0]);
     auto &u=g.user[0];
-    u.stash.add(Motor,5);
-    REQUIRE(move(g,Survey,store,equip));
+    REQUIRE(u.stash.add(Motor,6) && u.stash.add(Hauler));
+    REQUIRE(move(g,Hauler,store,equip));
+    REQUIRE(move(g,Vesper,store,equip));
     REQUIRE(move(g,Carapace,store,equip)==false);
     REQUIRE(move(g,Weave,store,equip));
-    for(int i=0;i<3;i++) REQUIRE(move(g,Motor,store,autoPack));
-    REQUIRE(u.gear.weight()>32 && u.gear.valid());
+    for(int i=0;i<6;i++) REQUIRE(move(g,Motor,store,autoPack));
+    REQUIRE(u.gear.weight()>56 && u.gear.valid());
     REQUIRE(u.stash.add(Carapace));
     REQUIRE(move(g,Carapace,store,equip));
     REQUIRE(!move(g,Shell,store,equip) && g.problem==Problem::Overweight && u.stash[Shell]==1);
@@ -186,8 +245,8 @@ static void limitAndFallback() {
     REQUIRE(g.command(0,{Op::Abandon}));
     REQUIRE(u.gear.contents().slots()==0);
     REQUIRE(g.loot.back().bag[Carapace] && !g.loot.back().bag[Motor]);
-    auto survey=g.loot.back().packs.get(Pockets::storeKey(Survey));
-    REQUIRE(survey && std::count(survey->cells.begin(),survey->cells.end(),Motor)==3);
+    auto hauler=g.loot.back().packs.get(Pockets::storeKey(Hauler));
+    REQUIRE(hauler && std::count(hauler->cells.begin(),hauler->cells.end(),Motor)==6);
     u.stash={};
     REQUIRE(g.command(0,{Op::Issue,Kite}));
     REQUIRE(g.command(0,{Op::Issue,Satchel}));
@@ -229,7 +288,7 @@ static void attachments() {
     REQUIRE(move(g,Torch,socket(headMount),autoPack));
     REQUIRE(!b.torch && !g.command(0,{Op::Light}));
     g.damage(0,50,6);
-    REQUIRE(std::abs(g.a[0].hp-62)<.01f); // Chest + insert only. Helmet has no contribution.
+    REQUIRE(g.a[0].hp==maxHealth-38); // Chest + insert only. Helmet has no contribution.
     REQUIRE(b.gear.condition(Head)==100 && b.gear.condition(Body)<100);
     REQUIRE(move(g,Weave,worn(Body),groundBag));
     REQUIRE(g.loot.back().bag[Liner] && g.loot.back().bag[Weave] && b.gear.condition(Head)==100 && !b.gear.condition(Body));
@@ -304,14 +363,14 @@ static void supplies() {
     g.damage(0,42,6);
     REQUIRE(b.health.worst()==Bleed::Light && b.health.clock[1]==120);
     for(int j=0;j<120;j++) g.step();
-    REQUIRE(g.a[0].hp==57);
-    REQUIRE(g.command(0,{Op::Quick,0}) && !b.health.bleeding() && g.a[0].hp==69);
-    REQUIRE(g.command(0,{Op::Quick,2}) && g.a[0].hp==100 && b.gear.owner(8)==-1);
+    REQUIRE(g.a[0].hp==maxHealth-43);
+    REQUIRE(g.command(0,{Op::Quick,0}) && !b.health.bleeding() && g.a[0].hp==maxHealth-31);
+    REQUIRE(g.command(0,{Op::Quick,2}) && g.a[0].hp==maxHealth-1 && b.gear.owner(8)==-1);
     REQUIRE(!g.command(0,{Op::Quick,2}));
     b.gear.set(readyCount,Bandage);
     g.damage(0,18,6);
     REQUIRE(!g.command(0,{Op::Quick,0}) && b.gear.count(Bandage)==1);
-    REQUIRE(g.command(0,{Op::Use,Bandage,0,cell(readyCount)}) && g.a[0].hp==94);
+    REQUIRE(g.command(0,{Op::Use,Bandage,0,cell(readyCount)}) && g.a[0].hp==maxHealth-7);
     b.stam=1; b.water=30;
     b.gear.set(7,Stim);
     b.gear.set(8,Salts);
@@ -1542,7 +1601,7 @@ static void invalidInput(){
 int main() {
     try {
         int n=0;
-        for(auto f : {catalogue,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
+        for(auto f : {catalogue,pocketItems,backpacks,rotation,packChanges,issueWeight,limitAndFallback,attachments,
                       armSlots,supplies,nightRaid,sharedLoot,delayedLoot,corpseBudget,chosenLoot,profiles,freshProfile,
                       papers,quickDrop,cursorLoot,porterInput,inputPath,bagModal,fittedControls,firstRaid,limitedStock,privateOffers,tradingControls,conservation,invalidInput}) {
             f();

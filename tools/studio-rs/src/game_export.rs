@@ -94,6 +94,8 @@ struct ExportSite {
     sz: f32,
     axis: i32,
     pool: &'static str,
+    level: u8,
+    shelf: u8, // Atlas only. Warehouse decks numbered from the ground up.
     first: i32,
     vertices: i32,
 }
@@ -203,6 +205,7 @@ struct ExportedLayout {
     perimeter: Vec<ExportEdge>,
     routes: Vec<ExportEdge>,
     thresholds: Vec<ExportThreshold>,
+    stairs: Vec<([f32;2],[f32;2],f32,f32,u32)>,
     interiors: Vec<ExportInterior>,
     workplaces: Vec<[f32; 2]>,
     phones: Vec<ExportFixture>,
@@ -352,7 +355,7 @@ pub fn export_live_bundle_from_memory(
 
     let mut layout = build_exported_layout(scene, solved);
     let mut verts = base_verts.to_vec();
-    append_service_lift_mesh(&mut verts, layout.lift_anchor, &solved.terrain);
+    append_service_lift_mesh(&mut verts, &layout);
     practicals::install(scene, &solved, &mut verts, &mut layout);
 
     let mesh_path = assets_dir.join("kestrel2.live.bin");
@@ -468,7 +471,7 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
 
     // Header
     out.extend_from_slice(b"DCLY");
-    push_u32(&mut out, 3);
+    push_u32(&mut out, 4);
 
     // 513 x 513 int16 heightfield
     for &h in &l.heights {
@@ -555,7 +558,7 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_f32(&mut out, s.sz);
         push_i32(&mut out, s.axis);
         out.push(pool_to_u8(s.pool));
-        out.extend_from_slice(&[0u8; 3]);
+        out.extend_from_slice(&[s.level,0,0]);
         push_i32(&mut out, s.first);
         push_i32(&mut out, s.vertices);
     }
@@ -647,6 +650,14 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_f32(&mut out, s.y);
         out.push(s.kind);
         out.push(s.seed);
+    }
+    push_u32(&mut out,l.stairs.len() as u32);
+    for &(at,axis,y,h,n) in &l.stairs {
+        push_vec2(&mut out,at);
+        push_vec2(&mut out,axis);
+        push_f32(&mut out,y);
+        push_f32(&mut out,h);
+        push_u32(&mut out,n);
     }
     out
 }
@@ -780,37 +791,10 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
 
     writeln!(src, "    m.sites = {{").unwrap();
     for s in &l.sites {
-        if s.vertices > 0 {
-            writeln!(
-                src,
-                "        {{{{{},{}}},{},{},{},{},{},Pool::{},{},{}}},",
-                cf(s.ax),
-                cf(s.az),
-                escape_cpp_str(&s.name),
-                cf(s.sx),
-                cf(s.sy),
-                cf(s.sz),
-                s.axis,
-                s.pool,
-                s.first,
-                s.vertices
-            )
-            .unwrap();
-        } else {
-            writeln!(
-                src,
-                "        {{{{{},{}}},{},{},{},{},{},Pool::{}}},",
-                cf(s.ax),
-                cf(s.az),
-                escape_cpp_str(&s.name),
-                cf(s.sx),
-                cf(s.sy),
-                cf(s.sz),
-                s.axis,
-                s.pool
-            )
-            .unwrap();
-        }
+        writeln!(src,
+            "        {{{{{},{}}},{},{},{},{},{},Pool::{},{},{},{}}},",
+            cf(s.ax),cf(s.az),escape_cpp_str(&s.name),cf(s.sx),cf(s.sy),cf(s.sz),
+            s.axis,s.pool,s.first,s.vertices,s.level).unwrap();
     }
     writeln!(src, "    }};").unwrap();
 
@@ -871,6 +855,11 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     emit_edges(&mut src, "routes", &l.routes);
     emit_edges(&mut src, "perimeter", &l.perimeter);
 
+    writeln!(src,"    m.stairs = {{").unwrap();
+    for &([x,z],[dx,dz],y,h,n) in &l.stairs {
+        writeln!(src,"        {{{{{},{}}},{{{},{}}},{},{},{}}},",cf(x),cf(z),cf(dx),cf(dz),cf(y),cf(h),n).unwrap();
+    }
+    writeln!(src,"    }};").unwrap();
     writeln!(src, "    m.thresholds = {{").unwrap();
     for t in &l.thresholds {
         writeln!(
@@ -1025,6 +1014,10 @@ fn subdivide_tri(t: Tri3, max_edge: f32, out: &mut Vec<Tri3>, depth: u8) {
 /// Exact oriented-box staircase decomposition matching `tools/districts/bake.cjs` `hull()`!
 /// Keeps thin rotated walls & vehicles razor-accurate without sealing nearby doorways!
 fn emit_hull(blocks: &mut Vec<CollBlock>, cx: f32, cz: f32, angle: f32, w: f32, d: f32, h: f32, y: f32, sheet: i32) {
+    emit_slices(blocks,cx,cz,angle,w,d,h,y,sheet,0.16)
+}
+
+fn emit_slices(blocks:&mut Vec<CollBlock>,cx:f32,cz:f32,angle:f32,w:f32,d:f32,h:f32,y:f32,sheet:i32,limit:f32) {
     let s = angle.sin().abs();
     let c = angle.cos().abs();
     if s * c < 0.00001 {
@@ -1048,7 +1041,7 @@ fn emit_hull(blocks: &mut Vec<CollBlock>, cx: f32, cz: f32, angle: f32, w: f32, 
     let mut cuts = [poly[0][0], poly[1][0], poly[2][0], poly[3][0]];
     cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let min_dim = w.min(d);
-    let precision = if min_dim > 2.0 {0.16} else { (min_dim*0.18).clamp(0.044,0.09) };
+    let precision = limit.min(if min_dim > 2.0 {0.16} else { (min_dim*0.18).clamp(0.044,0.09) });
     for k in 1..4 {
         let l = cuts[k - 1];
         let r = cuts[k];
@@ -1093,7 +1086,7 @@ fn emit_hull(blocks: &mut Vec<CollBlock>, cx: f32, cz: f32, angle: f32, w: f32, 
     }
 }
 
-fn emit_wall_segment(blocks: &mut Vec<CollBlock>, ax: f32, az: f32, bx: f32, bz: f32, thick: f32, h: f32, sheet: i32) {
+fn emit_wall_segment(blocks: &mut Vec<CollBlock>, ax: f32, az: f32, bx: f32, bz: f32, thick: f32, h: f32, sheet: i32, bridges:&[crate::bridges::Member]) {
     let dx = bx - ax;
     let dz = bz - az;
     let len = dx.hypot(dz);
@@ -1103,7 +1096,12 @@ fn emit_wall_segment(blocks: &mut Vec<CollBlock>, ax: f32, az: f32, bx: f32, bz:
     let cx = 0.5 * (ax + bx);
     let cz = 0.5 * (az + bz);
     let angle = dx.atan2(dz);
-    emit_hull(blocks, cx, cz, angle, thick, len, h, 0.0, sheet);
+    // A 5 cm overhang sealed the last visible gap on a skew footbridge.
+    let close=bridges.iter().any(|q|{
+        let r=(len+q.a.distance(q.b))*0.5+1.;
+        ((q.a+q.b)*0.5).distance_squared(glam::vec2(cx,cz))<=r*r
+    });
+    emit_slices(blocks, cx, cz, angle, thick, len, h, 0.0, sheet, if close{0.014}else{0.16});
 }
 
 fn point_inside_building(b: &SolvedBuilding, wx: f32, wz: f32, pad: f32) -> bool {
@@ -1167,7 +1165,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     let mut layout = build_exported_layout(&scene, &solved);
 
     // Append matching 3D concrete Service Lift Bay directly into the exported static mesh!
-    append_service_lift_mesh(&mut verts, layout.lift_anchor, &solved.terrain);
+    append_service_lift_mesh(&mut verts, &layout);
     practicals::install(scene, &solved, &mut verts, &mut layout);
 
     // -------------------------------------------------------------------------
@@ -1190,6 +1188,8 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     if let Some(i)=index {
         inc_src=inc_src.replace("makeK2()",["makeK()","makeS()","makeK2()"][i]);
         write_atlas(out_dir,scene,&solved,&layout,i)?;
+        std::fs::write(out_dir.join(format!("{stem}.checks")),crate::cover::checks(scene,&solved))
+            .map_err(|e|e.to_string())?;
     }
     std::fs::write(&inc_path, &inc_src).map_err(|e| format!("write {}: {}", inc_path.display(), e))?;
 
@@ -1262,26 +1262,36 @@ fn push_axis_box(
     }
 }
 
-/// Physical 3-sided brutalist concrete service lift enclosure matching `WorldState::shutter()`!
-fn append_service_lift_mesh(
-    verts: &mut Vec<Vertex>,
-    lift: [f32; 2],
-    terrain: &crate::terrain::TerrainField,
-) {
-    let by = terrain.height(lift[0], lift[1]);
-    let concrete = [0.42, 0.44, 0.43];
-    let roof_col = [0.28, 0.30, 0.31];
-    let floor_col = [0.25, 0.27, 0.28];
-    let hazard = [0.76, 0.58, 0.18];
-    // Back wall (-Z), Left wall (-X), Right wall (+X) — exact match to collision blocks!
-    push_axis_box(verts, lift[0], by + 1.65, lift[1] - 1.50, 3.08, 3.30, 0.28, concrete, 55.0);
-    push_axis_box(verts, lift[0] - 1.40, by + 1.65, lift[1], 0.28, 3.30, 3.04, concrete, 55.0);
-    push_axis_box(verts, lift[0] + 1.40, by + 1.65, lift[1], 0.28, 3.30, 3.04, concrete, 55.0);
-    // Concrete roof slab & front steel lintel above the animated shutter (y = 2.95..3.42)
-    push_axis_box(verts, lift[0], by + 3.35, lift[1], 3.24, 0.30, 3.24, roof_col, 55.0);
-    push_axis_box(verts, lift[0], by + 3.06, lift[1] + 1.44, 2.54, 0.26, 0.22, hazard, 58.0);
-    // Steel chequer floor pad inside shaft
-    push_axis_box(verts, lift[0], by + 0.06, lift[1], 2.52, 0.12, 2.84, floor_col, 58.0);
+// Aiming down from an upper floor must hit the exact roof and lintel
+// visible above the moving slats. Use the same five boxes for both exports.
+// Coordinates are relative to the bottom of WorldState::shutter().
+fn lift_shell([x,z]: [f32;2])->[CollBlock;5] {
+    [
+        CollBlock {x,z:z-1.50,w:3.08,d:0.28,h:3.20,y:0.,sheet:0},
+        CollBlock {x:x-1.40,z,w:0.28,d:3.04,h:3.20,y:0.,sheet:0},
+        CollBlock {x:x+1.40,z,w:0.28,d:3.04,h:3.20,y:0.,sheet:0},
+        CollBlock {x,z,w:3.24,d:3.24,h:0.30,y:3.20,sheet:0},
+        CollBlock {x,z:z+1.44,w:2.52,d:0.22,h:0.29,y:2.91,sheet:0},
+    ]
+}
+
+fn lift_datum(anchor:[f32;2],heights:&[i16])->f32{
+    game_floor(heights,anchor[0],anchor[1]+1.437)
+}
+
+fn append_service_lift_mesh(verts:&mut Vec<Vertex>,layout:&ExportedLayout){
+    let [x,z]=layout.lift_anchor;
+    let base=lift_datum([x,z],&layout.heights);
+    for (i,b) in lift_shell([x,z]).into_iter().enumerate() {
+        let (color,mat)=match i{
+            3=>([0.28,0.30,0.31],55.),
+            4=>([0.76,0.58,0.18],58.),
+            _=>([0.42,0.44,0.43],55.),
+        };
+        push_axis_box(verts,b.x,base+b.y+b.h*0.5,b.z,b.w,b.h,b.d,color,mat);
+    }
+    // Thin tread plate over the walkable ground, just shy of the guides.
+    push_axis_box(verts,x,base-0.006,z,2.51,0.08,2.82,[0.25,0.27,0.28],58.);
 }
 
 fn write_native_bin_mesh(
@@ -1718,6 +1728,8 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
 
+    let mut stairs=Vec::new();
+    let mut case_hulls=Vec::new();
     // B1. Building Exterior Walls & Interior Partitions (with crisp walkable doorways!)
     for b in &solved.buildings {
         if b.structure.is_some() {
@@ -1810,13 +1822,32 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             }
         }
 
-        // The game navigates ground floors. Keep the stairwell solid, with
-        // the same clear lower landing as the editor.
-        if let Some(stair)=b.stairs{
-            let [x,z]=local_to_world_xf(&b.xform,stair.c.x,stair.c.y);
+        // DCLY v4. Negative tags distinguish hard stair parts and walkable
+        // suspended slabs from terrain. All of them stop line of sight.
+        use crate::stairs::{levels,parts,Part};
+        if let Some(stair)=b.stairs {
+            let at=local_to_world_xf(&b.xform,stair.c.x,stair.c.y);
             let yaw=b.xform.angle+stair.front.x.atan2(stair.front.y);
-            emit_hull(&mut blocks,x,z,yaw,stair.half.x*2.,stair.half.y*2.,story_h,0.,0);
+            let (sn,cs)=yaw.sin_cos();
+            stairs.push((at,[sn,cs],b.base_y,story_h,levels(b)));
+            parts(b,|kind,[x,y,z],[w,h,d]|{
+                let tag=if kind==Part::Deck {-3} else {-2};
+                emit_hull(&mut blocks,at[0]+x*cs+z*sn,at[1]+z*cs-x*sn,yaw,w,d,h,y,tag);
+            });
         }
+        for bay in crate::upper::plan(b) {
+            let [w,h,d]=bay.dims();
+            emit_hull(&mut blocks,bay.point.x,bay.point.y,bay.yaw,w,d,h,bay.floor,0);
+        }
+        let well=crate::circulation::stair_cell(b);
+        for c in &b.cells {
+            if Some((c.gx,c.gz))==well {continue}
+            let [x,z]=local_to_world_xf(&b.xform,(c.gx as f32+0.5)*CELL_SIZE,(c.gz as f32+0.5)*CELL_SIZE);
+            for fl in 1..c.floors {
+                emit_hull(&mut blocks,x,z,b.xform.angle,CELL_SIZE,CELL_SIZE,0.14,fl as f32*story_h-0.14,-3);
+            }
+        }
+        use crate::footprint::{freight,CASE_WIDTH,CASE_HEIGHT,CASE_DEPTH};
         // Tall ground-standing furniture is solid. Leave pickups, tabletop
         // objects and small stools out of the collision graph.
         for p in &b.interior_props{
@@ -1824,6 +1855,12 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             let bottom=p.y+(m.center[1]-m.bounds[1]*0.5)*p.scale;
             let r=m.rect(glam::vec2(p.wx,p.wz),p.angle,p.scale);
             let h=m.bounds[1]*p.scale;
+            if freight(p.asset_id) {
+                let first=blocks.len();
+                emit_hull(&mut blocks,p.wx,p.wz,p.angle,CASE_WIDTH,CASE_DEPTH,CASE_HEIGHT,bottom.max(0.),0);
+                case_hulls.push((first..blocks.len(),p.wx,p.wz));
+                continue;
+            }
             if p.is_loot || bottom>crate::footprint::FLOOR+0.02 || h<0.45 || r.half.max_element()<0.27{continue}
             emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,h+bottom,0.,0);
         }
@@ -1844,6 +1881,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
 
+    let bridges=crate::bridges::members(solved,None);
     // Export the same solved obstacles as the editor. No second midpoint
     // filter that makes a visible fence intangible or blocks the open throat.
     for w in &urban.resolved_walls {
@@ -1860,7 +1898,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         } else {
             for part in crate::footprint::wall_spans([w.ax,w.az],[w.bx,w.bz],false,terrain) {
                 let first=blocks.len();
-                emit_wall_segment(&mut blocks,part.a[0],part.a[1],part.b[0],part.b[1],spec.thickness,spec.height,0);
+                emit_wall_segment(&mut blocks,part.a[0],part.a[1],part.b[0],part.b[1],spec.thickness,spec.height,0,&bridges);
                 set_datum(&mut blocks[first..],&heights,part.base);
             }
         }
@@ -1870,7 +1908,28 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         let fm = [0.5 * (pw.quad[0][0] + pw.quad[1][0]), 0.5 * (pw.quad[0][1] + pw.quad[1][1])];
         let rm = [0.5 * (pw.quad[2][0] + pw.quad[3][0]), 0.5 * (pw.quad[2][1] + pw.quad[3][1])];
         let avg_w = (0.5 * (pw.front_gap + pw.rear_gap)).clamp(0.24, 1.80);
-        emit_wall_segment(&mut blocks, fm[0], fm[1], rm[0], rm[1], avg_w, pw.wall_height, 0);
+        emit_wall_segment(&mut blocks, fm[0], fm[1], rm[0], rm[1], avg_w, pw.wall_height, 0,&[]);
+    }
+
+    // A wet bank prevents walking into the canal. Only the solid parts
+    // above it intercept sight and gunfire. Approximate a sloping cap by
+    // slices rising at most 12 mm, enclosing both ends of each slice.
+    for q in bridges {
+        let n=((q.bottom[0]-q.bottom[1]).abs()/0.012).ceil().max(1.) as usize;
+        let d=q.b-q.a;
+        let yaw=d.x.atan2(d.y);
+        for j in 0..n {
+            let t=j as f32/n as f32;
+            let u=(j+1) as f32/n as f32;
+            let p=q.a.lerp(q.b,(t+u)*0.5);
+            let base=q.base(t).min(q.base(u));
+            let top=q.base(t).max(q.base(u))+q.height;
+            let start=blocks.len();
+            emit_hull(&mut blocks,p.x,p.y,yaw,q.width+0.002,d.length()/n as f32+0.003,top-base,0.,0);
+            for b in &mut blocks[start..] {
+                b.y=base-game_floor(&heights,b.x,b.z);
+            }
+        }
     }
 
     // B3. Tactical Roadblocks (staggered jersey blocks — players can still flank around them!)
@@ -1891,7 +1950,12 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     // Ground-bearing props. Use the mesh pivot, including asymmetrical
     // models. Small collectibles and soft foliage remain non-blocking.
     let mut add_prop=|id:&str,r:crate::footprint::Rect,h:f32,scale:f32,x:f32,z:f32| {
-        if matches!(id,"ash"|"wind-pine"|"pollard"|"apple"|"snag") {
+        use crate::footprint::{freight,CASE_WIDTH,CASE_HEIGHT,CASE_DEPTH};
+        if freight(id) {
+            let first=blocks.len();
+            emit_hull(&mut blocks,x,z,r.front.x.atan2(r.front.y),CASE_WIDTH,CASE_DEPTH,CASE_HEIGHT,0.,0);
+            case_hulls.push((first..blocks.len(),x,z));
+        } else if matches!(id,"ash"|"wind-pine"|"pollard"|"apple"|"snag") {
             trunks.push(CollBlock{x,z,w:0.52*scale,d:0.52*scale,h:4.5*scale,y:0.,sheet:0});
         } else if matches!(id,"thorn"|"rushes"){
             bushes.push(CollBlock{x,z,w:1.5*scale,d:1.5*scale,h:1.4*scale,y:0.,sheet:0});
@@ -1905,7 +1969,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         add_prop(p.asset_id,crate::dressing::prop_box(p),p.bounds[1]*p.scale,p.scale,p.x,p.z);
     }
     for p in &scene.props {
-        if p.y.abs()>0.2 || p.source=="container" {continue}
+        if p.y.abs()>0.2 || (p.source=="container" && !crate::footprint::freight(&p.asset_id)) {continue}
         let m=crate::assets::size(&p.source,&p.asset_id,p.bounds);
         add_prop(&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z);
     }
@@ -2009,7 +2073,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                     {
                         continue;
                     }
-                    emit_wall_segment(&mut blocks, ax, az, bx, bz, 0.45, 0.05, -1);
+                    emit_wall_segment(&mut blocks, ax, az, bx, bz, 0.45, 0.05, -1,&[]);
                 }
             }
         }
@@ -2046,7 +2110,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 if in_any_water(mx + nx * 1.8, mz + nz * 1.8) || on_any_road_lane(mx, mz, 1.8) {
                     continue;
                 }
-                emit_wall_segment(&mut blocks, ax, az, bx, bz, 0.45, 0.05, -1);
+                emit_wall_segment(&mut blocks, ax, az, bx, bz, 0.45, 0.05, -1,&[]);
             }
         }
     }
@@ -2073,10 +2137,10 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
     // B7. Outer Playable Perimeter Containment Wall (matching vista_builder Ring 1 cordon)
-    emit_wall_segment(&mut blocks, bx0, bz0, bx1, bz0, 0.7, 3.2, 0);
-    emit_wall_segment(&mut blocks, bx0, bz1, bx1, bz1, 0.7, 3.2, 0);
-    emit_wall_segment(&mut blocks, bx0, bz0, bx0, bz1, 0.7, 3.2, 0);
-    emit_wall_segment(&mut blocks, bx1, bz0, bx1, bz1, 0.7, 3.2, 0);
+    emit_wall_segment(&mut blocks, bx0, bz0, bx1, bz0, 0.7, 3.2, 0,&[]);
+    emit_wall_segment(&mut blocks, bx0, bz1, bx1, bz1, 0.7, 3.2, 0,&[]);
+    emit_wall_segment(&mut blocks, bx0, bz0, bx0, bz1, 0.7, 3.2, 0,&[]);
+    emit_wall_segment(&mut blocks, bx1, bz0, bx1, bz1, 0.7, 3.2, 0,&[]);
 
     // -------------------------------------------------------------------------
     // B8. Place Enclosed 3-Sided Service Lift Bay on an Open Reachable Yard Pad
@@ -2090,7 +2154,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     let bucket=|u:f32|(((u+512.)/8.) as usize).min(BUCKETS-1);
     let fixed_count=blocks.len();
     let mut bins=vec![Vec::new();BUCKETS*BUCKETS];
-    for b in blocks.iter().chain(&trunks).filter(|b|b.y<1.88 && b.y+b.h>0.) {
+    for b in blocks.iter().chain(&trunks).filter(|b|b.sheet == -2 || (b.y<1.88 && b.y+b.h>0.)) {
         for z in bucket(b.z-b.d*0.5-PAD)..=bucket(b.z+b.d*0.5+PAD){
             for x in bucket(b.x-b.w*0.5-PAD)..=bucket(b.x+b.w*0.5+PAD){
                 bins[z*BUCKETS+x].push(*b);
@@ -2104,7 +2168,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         if in_any_water(wx, wz) && !on_any_road_lane(wx, wz, 0.2) {
             return false;
         }
-        let blocks_walk=|b:&CollBlock| b.y<1.88 && b.y+b.h>0. && (wx-b.x).abs()<b.w*0.5+r && (wz-b.z).abs()<b.d*0.5+r;
+        let blocks_walk=|b:&CollBlock| (b.sheet == -2 || (b.y<1.88 && b.y+b.h>0.)) && (wx-b.x).abs()<b.w*0.5+r && (wz-b.z).abs()<b.d*0.5+r;
         if r>PAD { return !blks.iter().chain(&trunks).any(blocks_walk) }
         let local=&bins[bucket(wz)*BUCKETS+bucket(wx)];
         !local.iter().chain(&blks[fixed_count..]).any(blocks_walk)
@@ -2251,10 +2315,9 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
 
-    // Emit the 3 solid enclosing shaft walls around `lift_anchor` (open ONLY on +Z front shutter!)
-    blocks.push(CollBlock { x: lift_anchor[0], z: lift_anchor[1] - 1.50, w: 3.08, d: 0.28, h: 3.2, y: 0.0, sheet: 0 });
-    blocks.push(CollBlock { x: lift_anchor[0] - 1.40, z: lift_anchor[1], w: 0.28, d: 3.04, h: 3.2, y: 0.0, sheet: 0 });
-    blocks.push(CollBlock { x: lift_anchor[0] + 1.40, z: lift_anchor[1], w: 0.28, d: 3.04, h: 3.2, y: 0.0, sheet: 0 });
+    let mut shell=lift_shell(lift_anchor);
+    set_datum(&mut shell,&heights,lift_datum(lift_anchor,&heights));
+    blocks.extend(shell);
 
     // Rebuild final global reachability grid EXCLUDING the closed lift shaft interior so nothing spawns trapped inside!
     let lift_excl = Some([
@@ -2966,7 +3029,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             dead_drop_site_indices.push(all_sites.len());
             dead_drop_coords.push([p[0], y, p[1]]);
             all_sites.push(ExportSite{ax:p[0],az:p[1],sx:p[0],sz:p[1],sy:y,name:"Dead drop".into(),
-                pool:"Search",axis:0,first:0,vertices:0});
+                pool:"Search",axis:0,level:0,shelf:0,first:0,vertices:0});
         }
     }
 
@@ -3345,6 +3408,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         crossing_posts_arr[i] = crossing_posts[i];
     }
 
+    // The game draws freight from the searchable stock. If a hand-edited
+    // scene buries a case inside masonry, omit its obstruction too. The raid
+    // bake independently requires a usable stand for every authored case.
+    for (range,x,z) in case_hulls.into_iter().rev() {
+        if !all_sites.iter().any(|p|p.pool=="Freight" && (p.sx-x).hypot(p.sz-z)<0.005) {
+            blocks.drain(range);
+        }
+    }
     ExportedLayout {
         heights,
         blocks,
@@ -3374,6 +3445,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         perimeter,
         routes,
         thresholds,
+        stairs,
         interiors,
         workplaces,
         phones,
@@ -3428,6 +3500,16 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
     if l.visits==l.nests || l.watches.len()!=16 {
         return Err(format!("{} lacks separated patrols, nests and haunts",scene.name));
     }
+    use crate::footprint::freight;
+    let cases=s.buildings.iter().flat_map(|b|&b.interior_props)
+        .filter(|p|freight(p.asset_id)).map(|p|(p.wx,p.wz))
+        .chain(s.urban.auto_props.iter().filter(|p|freight(p.asset_id)).map(|p|(p.x,p.z)))
+        .chain(scene.props.iter().filter(|p|freight(&p.asset_id)).map(|p|(p.x,p.z)));
+    for (x,z) in cases {
+        if l.sites.iter().filter(|p|p.pool=="Freight" && (p.sx-x).hypot(p.sz-z)<0.005).count()!=1 {
+            return Err(format!("{} needs a single searchable case at ({x:.2}, {z:.2})",scene.name))
+        }
+    }
     let binary_doors=l.doors.iter().filter(|d|d.width>3.6).count();
     if l.rooms.iter().any(|r| r.x.abs()>210.) || binary_doors!=2 ||
             l.spawns.len()!=6 || l.exits.len()!=4 || l.doors.len()!=14 {
@@ -3475,7 +3557,8 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         "tvs":fixtures(&l.receivers),"lift":l.lift_anchor,"liftButtons":fixtures(&l.lifts),
         "sidings":scene.markers.iter().filter(|m|m.kind=="siding").map(|m|[m.x,m.z]).collect::<Vec<_>>(),
         "doors":l.doors.iter().map(|d|json!([d.x,d.z,d.width,d.crosswise])).collect::<Vec<_>>(),
-        "stock":l.sites.iter().map(|a|json!([a.sx,a.sz,a.pool,a.name,a.ax,a.az,a.sy])).collect::<Vec<_>>(),
+        "stairs":l.stairs.iter().map(|&([x,z],dir,_,_,n)|json!([x,z,n,dir])).collect::<Vec<_>>(),
+        "stock":l.sites.iter().map(|a|json!([a.sx,a.sz,a.pool,a.name,a.ax,a.az,a.sy,a.level,a.shelf])).collect::<Vec<_>>(),
         "posts":l.watches.iter().map(|w|[w.ax,w.az,w.bx,w.bz]).collect::<Vec<_>>(),
         "routes":l.routes.iter().map(|r|[r.ax,r.az,r.bx,r.bz]).collect::<Vec<_>>(),
         "views":l.views.iter().map(|v|json!([v.x,v.z,v.yaw,v.pitch,v.tag,v.name])).collect::<Vec<_>>()

@@ -163,12 +163,26 @@ function plate(key){
   }
   // Pin the actual display position. The second pair is where the player
   // can stand to search it. These are not interchangeable in narrow rooms.
+  const stationShots=new Map(views.filter(v=>/-(rack|freight|aid|stairs)\d+$/.test(v.tag)).map(v=>[v.group,v.tag]))
+  assert.equal(stationShots.size,4)
+  const stairs=d.stairs.map(([x,z,levels,axis],i)=>
+    put(key+'S'+id3(i),'Stairs '+num(i),'stair',x,z,stationShots.get(key+'S'+id3(i)),{levels,axis}))
   const tin=d.stock.findIndex(p=>p[2]==='AmmoBox')
-  for(const [i,[x,z,pool,name,ax,az]] of d.stock.entries()){
+  for(const [i,[x,z,pool,name,ax,az,,level,shelf]] of d.stock.entries()){
     const job=jobs[i],layer=job?'job':types[pool]||'stores'
-    const shot=job?tag('job'+i):i===tin?tag('ammo'):undefined
-    put(key+'L'+id3(i),job?job[0]+' / '+name:name,layer,x,z,shot,
-      {approach:[ax,az],item:job?.[1],openGun:pool.endsWith('Gun')||undefined})
+    const shot=job?tag('job'+i):i===tin?tag('ammo'):stationShots.get(key+'L'+id3(i))
+    const pin=put(key+'L'+id3(i),job?job[0]+' / '+name:name,layer,x,z,shot,
+      {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.[1],openGun:pool.endsWith('Gun')||undefined})
+    if(level) {
+      // Upstairs treatment is one 3 m cell from the lobby, which is one
+      // cell back from the well. Keep the link in both directions.
+      const owners=stairs.filter(p=>Math.abs(Math.hypot(ax-p.x+3*p.axis[0],az-p.z+3*p.axis[1])-3)<.01)
+      assert.equal(owners.length,1,pin.id+' staircase')
+      const stair=owners[0]
+      assert(!stair.aid)
+      stair.aid=pin.id
+      pin.stair=stair.id
+    }
   }
   for(const [i,[x,z,,model]] of d.props.entries()){
     const mesh='district-props-'+model
@@ -176,7 +190,7 @@ function plate(key){
     else put(key+'D'+id3(i),meshes.get(mesh),'prop',x,z,undefined,{mesh})
   }
   for(const v of views){
-    const inside=v.kind==='hall'||v.kind==='loot'
+    const inside=v.kind==='hall'||v.kind==='loot'||v.kind==='floor'
     put(v.tag,v.name,inside?'room':'camera',v.x,v.z,v.tag)
   }
   const posts=origins.map(([x,z],i)=>{

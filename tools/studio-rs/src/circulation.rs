@@ -2,7 +2,7 @@
 //! has exactly the same door clearance as a north-facing one. The audit tests
 //! the finished obstacles, independently of the furniture proposal heuristics.
 use crate::catalogue::CELL_SIZE;
-use crate::footprint::{Rect, FLOOR, PLAYER_WIDTH, SHELL};
+use crate::footprint::{Rect, FLOOR, PLAYER_WIDTH, SHELL, MIN_GAP};
 use crate::model::Scene;
 use crate::wfc_solver::{world_to_local_xf, SolvedBuilding};
 use glam::{vec2,Vec2};
@@ -13,6 +13,35 @@ const RADIUS:f32 = PLAYER_WIDTH*0.5;
 const WALL: u8=0;
 const FREE: u8=1;
 const REACHED: u8=2;
+
+/// Reserve working space in front of machinery, storage and shop fixtures.
+/// Work faces may share the same aisle. A desk can have its own tucked
+/// chair, but facing the backs of a bank of shelves is never useful.
+pub fn working_space(id:&str,r:Rect)->Option<Rect> {
+    if !matches!(id,"workbench"|"lathe"|"parts-rack"|"drill-press"|"compressor"|
+        "rolling-cabinet"|"locker-bank"|"warehouse-rack"|"dispatch-bench"|
+        "shop-shelves"|"shelves"|"chest-freezer"|"cupboard"|"desk") { return None }
+    let half=MIN_GAP*0.5+0.015;
+    Some(Rect::aligned(r.c+r.front*(r.half.y+half),r.front,vec2(r.half.x,half)))
+}
+
+pub const CHAIR_OFFSET:f32=0.96;
+
+pub fn paired_seat(desk:Rect,id:&str,seat:Rect)->bool {
+    matches!(id,"chair"|"canteen-chair"|"office-chair") &&
+        seat.front.dot(desk.front) < -0.99 &&
+        seat.c.distance(desk.c+desk.front*CHAIR_OFFSET)<0.01
+}
+
+/// A paired workstation is occupied on purpose. Standing inspections are
+/// for unseated counters and free work surfaces, in the world frame.
+pub fn seated(b:&SolvedBuilding,p:&crate::wfc_solver::InteriorProp)->bool {
+    if p.asset_id!="desk"{return false}
+    let rect=|q:&crate::wfc_solver::InteriorProp|crate::assets::size(q.source,q.asset_id,q.bounds)
+        .rect(vec2(q.wx,q.wz),q.angle,q.scale);
+    let desk=rect(p);
+    b.interior_props.iter().any(|q|paired_seat(desk,q.asset_id,rect(q)))
+}
 
 struct Floor {
     origin:Vec2,
@@ -45,14 +74,14 @@ impl Floor {
         z*self.stride+x
     }
     fn block(&mut self,r:Rect) {
-        // Use round corners for the Minkowski sum with the actual player disc.
+        // blocked() expands both extents independently, including corners.
         let pad=vec2(r.radius(Vec2::X),r.radius(Vec2::Y))+Vec2::splat(RADIUS);
         let [x0,z0]=self.coords(r.c-pad);
         let [x1,z1]=self.coords(r.c+pad);
         for z in z0..=z1{
             for x in x0..=x1{
                 let p=self.origin+vec2(x as f32+0.5,z as f32+0.5)*STEP;
-                if r.point_gap(p)<RADIUS {self.mask[z*self.stride+x]=WALL}
+                if (r.to_local(p).abs()-r.half).max_element()<RADIUS {self.mask[z*self.stride+x]=WALL}
             }
         }
     }
@@ -117,7 +146,12 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
         let m=crate::assets::size(p.source,p.asset_id,p.bounds);
         if p.y+(m.center[1]-m.bounds[1]*0.5)*p.scale>FLOOR+0.02 {continue}
         let org=Vec2::from_array(world_to_local_xf(&b.xform,p.wx,p.wz));
-        grid.block(m.rect(org,p.angle-b.xform.angle,p.scale));
+        let r=m.rect(org,p.angle-b.xform.angle,p.scale);
+        grid.block(r);
+        if seated(b,p){continue}
+        if let Some(space)=working_space(p.asset_id,r){
+            portals.push(("blocked work surface",space.c));
+        }
     }
     for p in &scene.props {
         if p.y>1.85 {continue}
@@ -135,9 +169,12 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
         if stair_cell(b)==Some((c.gx,c.gz)){check.cells-=1; continue}
         let corner=vec2(c.gx as f32,c.gz as f32)*CELL_SIZE;
         let start=grid.index(corner+Vec2::splat(STEP*0.5));
-        let reachable=(0..SAMPLES).any(|i| {
+        // Reaching a sliver at an entrance is insufficient. Require an
+        // interior landing at least half a player width inside each bay.
+        let inset=(RADIUS/STEP).ceil() as usize;
+        let reachable=(inset..SAMPLES-inset).any(|i| {
             let row=start+i*grid.stride;
-            grid.mask[row..row+SAMPLES].contains(&REACHED)
+            grid.mask[row+inset..row+SAMPLES-inset].contains(&REACHED)
         });
         if !reachable {check.blocked.push(("unreachable cell",corner+Vec2::splat(CELL_SIZE*0.5)))}
     }
@@ -171,7 +208,7 @@ pub fn choose_stairs(b:&SolvedBuilding)->Option<Rect>{
         let mut options=vec![];
         for dir in crate::wfc_solver::DIRS{
             let entry=(c.gx+dir.dx,c.gz+dir.dz);
-            if !b.cells.iter().any(|other|(other.gx,other.gz)==entry && other.floors>=2 && other.room_type==c.room_type){continue}
+            if !b.cells.iter().any(|other|(other.gx,other.gz)==entry && other.floors>=c.floors && other.room_type==c.room_type){continue}
             let axis=-vec2(dir.dx as f32,dir.dz as f32);
             let stair=Rect::aligned(at,axis,vec2(1.09,1.18));
             // Keep the stair well away from doors and reserve both the first

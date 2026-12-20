@@ -212,7 +212,7 @@ float scan(Ray ray,WorldState bits,bool sound){
         if(gateContact(bits,i,d.doors[i],[&](const Block &leaf){return ray.intersectWorld(leaf,bits,a,b);}))
             return 1;
     for(const auto &w:d.blocks)if(ray.intersectWorld(w,bits,a,b)){
-        if(sound||!w.sheet)return 1;
+        if(sound||w.sheet==0||w.sheet==-2||w.sheet==-3)return 1;
         loss+=(b-a)*std::hypot(dist(ray.a,ray.b),ray.h-ray.y)*1.42f;
     }
     if(!sound)for(const auto &w:d.trunks)if(ray.intersectWorld(w,bits,a,b))return 1;
@@ -425,6 +425,21 @@ void audit(int area){
         const auto &s=m.sites[j];
         stashes+=s.hidden();
         g.a[0].pos=s;
+        if(s.level) {
+            // Ground navigation terminates at the correct stair. The player
+            // movement test walks both flights, then this last upstairs leg.
+            check(!g.reachable(0,j),"Search through floor",j,s);
+            const auto stair=std::find_if(m.stairs.begin(),m.stairs.end(),[&](const auto &q){
+                return std::abs(s.standY()-q.height(1))<.01f && std::abs(dist(s,q.point(0,-3))-3)<.01f;
+            });
+            check(stair!=m.stairs.end(),"Missing aid route",j,s);
+            if(stair!=m.stairs.end())
+                check(run(d.spawns[j%clients],stair->point(.55f,-1.98f),g.bits),"Route to aid stair",j,s);
+            g.a[0].deck=s.standY()-elevation(s,g.bits);
+            check(g.a[0].deck>2 && g.reachable(0,j),"Upstairs search",j,s);
+            g.a[0].deck=0;
+            continue;
+        }
         check(!blocked(s,g.bits),"Search position",j,s);
         check(g.reachable(0,j),"Reach loot",j,s);
         check(run(d.spawns[j%clients],s,g.bits),"Route to loot",j,s);

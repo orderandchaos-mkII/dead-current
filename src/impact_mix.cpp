@@ -15,7 +15,7 @@ Kind material(const Strike &s, WorldState bits) {
     for (const auto &trunk:d.trunks)
         if (inside(s.to,trunk,.023f)) return Kind::Wood;
     for (const auto &wall:d.blocks)
-        if (wall.sheet && inside(s.to,wall,.023f)) return Kind::Sheet;
+        if (wall.penetrable() && inside(s.to,wall,.023f)) return Kind::Sheet;
     return Kind::Stone;
 }
 }

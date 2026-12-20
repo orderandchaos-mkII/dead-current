@@ -93,7 +93,7 @@ void tell(Game &g,Hollow kind) {
     CHECK(b.target==0 && g.hunt(enemy) && b.release==g.time+tellTicks[kind]);
     CHECK(heard(g,Sound(int(Sound::RushTell)+kind)));
     step(g,tellTicks[kind]-1);
-    CHECK(!b.rushing && b.release && g.a[0].hp==100 && (g.a[enemy].look&4));
+    CHECK(!b.rushing && b.release && g.a[0].hp==maxHealth && (g.a[enemy].look&4));
     g.step();
     CHECK(!b.release);
 }
@@ -108,7 +108,7 @@ void escape(Hollow kind) {
     CHECK(!blocked(q.pos,g.bits));
     int wait=kind==Rasp ? 62 : 72;
     step(g,wait);
-    CHECK(q.hp==100 && !g.p[0].venom && !g.p[0].slick);
+    CHECK(q.hp==maxHealth && !g.p[0].venom && !g.p[0].slick);
     CHECK(dist(b.aim,old)<.01f);
 }
 void hit(Hollow kind) {
@@ -129,13 +129,13 @@ void hit(Hollow kind) {
         bolt.arrival=arrival;
         v.hp=0;
     }
-    for(int i=0;i<110 && q.hp==100;i++) g.step();
-    CHECK(q.hp<100 && heard(g,Sound::HollowHit));
+    for(int i=0;i<110 && q.hp==maxHealth;i++) g.step();
+    CHECK(q.hp<maxHealth && heard(g,Sound::HollowHit));
     CHECK(decodeSnapshot(encodeSnapshot(g,0),snap));
-    if (kind==Rasp) CHECK(q.hp==56 && !g.bots[enemy].rushing);
-    if (kind==Halo) CHECK(q.hp==53 && p.stam<65);
+    if (kind==Rasp) CHECK(q.hp==maxHealth-44 && !g.bots[enemy].rushing);
+    if (kind==Halo) CHECK(q.hp==maxHealth-47 && p.stam<65);
     if (kind==Canker) {
-        CHECK(q.hp==72 && p.slick && !p.venom && snap.player.slick==p.slick);
+        CHECK(q.hp==maxHealth-28 && p.slick && !p.venom && snap.player.slick==p.slick);
         Input in{}; in.x=1;
         auto a=q;
         auto b=p;
@@ -145,10 +145,16 @@ void hit(Hollow kind) {
         CHECK(!p.slick);
     }
     if (kind==Venin) {
-        CHECK(q.hp<=81 && p.venom && snap.player.venom==p.venom);
+        CHECK(q.hp<=maxHealth-19 && p.venom && snap.player.venom==p.venom);
         Game untreated=g;
         step(untreated,3300);
-        CHECK(!untreated.live() && untreated.p[0].result==-1);
+        CHECK(untreated.live() && !untreated.p[0].venom && untreated.a[0].hp<=q.hp-87);
+        Game critical=g;
+        auto &wound=critical.p[0].health;
+        wound.drain(wound.total()-60);
+        critical.a[0].hp=wound.vitality();
+        step(critical,3300);
+        CHECK(!critical.live() && critical.p[0].result==-1);
         step(g,100);
         p.gear.set(7,Antiserum);
         CHECK(g.command(0,{Op::Use,Antiserum}) && !p.venom && !p.gear.count(Antiserum));
@@ -179,7 +185,7 @@ void door() {
     g.step();
     CHECK(b.door==1 && heard(g,Sound::DoorBatter) && dist(b.goal,doors[1])<.01f);
     step(g,145);
-    CHECK(!open(g.bits,1) && q.hp==100);
+    CHECK(!open(g.bits,1) && q.hp==maxHealth);
     step(g,15);
     CHECK(open(g.bits,1) && heard(g,Sound::Door));
     CHECK(g.command(0,{Op::Pose,1}));
@@ -205,7 +211,7 @@ void blockProjectiles() {
         v.hp=0;
         step(g,80);
         CHECK(g.bolts[0].impact>0 && g.bolts[0].end.z>57);
-        CHECK(q.hp==100 && !g.p[0].venom && !g.p[0].slick);
+        CHECK(q.hp==maxHealth && !g.p[0].venom && !g.p[0].slick);
     }
 }
 void tools() {
@@ -229,13 +235,13 @@ void tools() {
         if (k==FlareBulb) {
             CHECK(b.dazed>0 && b.target<0);
             auto old=v.pos;step(g,120);
-            CHECK(!v.speed && dist(v.pos,old)<.01f && q.hp==100);
+            CHECK(!v.speed && dist(v.pos,old)<.01f && q.hp==maxHealth);
         }
         if (k==TanglePad) {
             v.pos=g.beacons[0].pos;
             g.step();
             CHECK(b.trapped>g.time && g.beacons[0].until==g.time);
-            step(g,100);CHECK(q.hp==100 && !v.speed);
+            step(g,100);CHECK(q.hp==maxHealth && !v.speed);
         }
         if (k==FogCapsule) {
             step(g,20);CHECK(!g.sight(enemy,0));
@@ -263,7 +269,7 @@ void diversion() {
     for(int i=0;i<5;i++) g.perceive(enemy);
     CHECK(b.target==enemy+1 && !g.sight(enemy,0));
     step(g,175);
-    CHECK(guard.hp<65 && g.a[0].hp==100 && g.a[enemy].hp<100);
+    CHECK(guard.hp<65 && g.a[0].hp==maxHealth && g.a[enemy].hp<100);
 }
 }
 int main() try {

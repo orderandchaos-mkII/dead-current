@@ -180,6 +180,36 @@ void supplies() {
     CHECK(app.user().valid());
 }
 
+void fullPackPockets() {
+    Desk d;
+    auto &u=d.app.user();
+    auto &g=u.gear;
+    auto &s=u.stash;
+    g={};
+    g.worn[Backpack-Head]=Hauler;
+    equipHeavyTest(g);
+    for (int i=0;i<pocketCount;++i) g.set(i,None);
+    for (int i:{0,2,4,12,14,16}) g.set(readyCount+i,Motor);
+    CHECK(g.cargo()==maxCargo && g.weight()>loadWarning && u.valid());
+    CHECK(s.add(Prism) && s.putStack(Amber,3,1) && s.putStack(Circuit,2,2) && s.putStack(Tape,4,3));
+    CHECK(s.add(Cable) && s.putStack(Pearl,1,6));
+    d.drag(d.shelf(s.anchor(Cable)),d.grid.carried(0));
+    CHECK(g.cells[0]==None && s[Cable]==1);
+    d.drag(d.shelf(s.anchor(Prism)),d.grid.carried(0));
+    d.click(d.shelf(1),SDL_KMOD_LCTRL);
+    d.drag(d.shelf(2),d.grid.carried(2));
+    d.click(d.shelf(3),SDL_KMOD_LCTRL);
+    CHECK(g.cells[0]==Prism && g.cells[1]==Amber && g.units(1)==3);
+    CHECK(g.cells[2]==Circuit && g.units(2)==2 && g.cells[3]==Tape && g.units(3)==4);
+    CHECK(std::abs(g.weight()-60.f)<.0001f && u.valid());
+    d.click(d.shelf(6),SDL_KMOD_LCTRL);
+    CHECK(s[Pearl]==1 && !g.count(Pearl) && u.valid());
+    d.click(d.grid.carried(0),SDL_KMOD_LCTRL);
+    CHECK(s[Prism]==1 && g.cells[0]==None);
+    d.click(d.shelf(6),SDL_KMOD_LCTRL);
+    CHECK(g.cells[0]==Pearl && !s[Pearl] && u.valid());
+}
+
 void tradeStacks() {
     Desk d;
     auto &app=d.app;
@@ -765,6 +795,68 @@ void chargeUI() {
           app.pack().gear.count(LumenCinder)==12);
 }
 
+void workshopOwnership() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u=Profile{};
+    auto &arm=u.gear.arms[Sling];
+    app.show(Bench);
+
+    // Tag glyphs so the headless UI can check the labels actually drawn,
+    // including the comparison above the weapon and the socket names.
+    for(auto *font:{&app.ui.body,&app.ui.display})
+        for(int c=32;c<127;c++)font->glyph[c]={float(c),0,1,1,0,0,1};
+    auto hover=[&](float y) {
+        d.mouse({app.ui.w-100,y,1,1});
+        app.ui.data.clear();
+        app.bench();
+        string text;
+        for(size_t i=0;i<app.ui.data.size();i+=6) {
+            const float u=app.ui.data[i].u;
+            if(u>=32 && u<127)text+=char(u);
+        }
+        return text;
+    };
+    auto contains=[](const string &text,const string &name) {
+        return text.find(name)!=string::npos;
+    };
+    // On a fresh profile, the old first and last visible catalogue rows
+    // must not contribute a model, a hover comparison or a locked part.
+    app.scroll=100;
+    auto empty=hover(149);
+    CHECK(app.scroll==0 && contains(empty,"NO MODULES IN STASH"));
+    CHECK(!contains(empty,"PREVIEW") && !contains(empty,"Prism"));
+    CHECK(hover(485)==empty);
+    app.benchSlot=0;
+    auto filtered=hover(149);
+    CHECK(contains(filtered,"NO MODULES FOR THIS SOCKET") && !contains(filtered,"Oracle"));
+    CHECK(u.stash.add(Oracle));
+    auto owned=hover(149);
+    CHECK(contains(owned,"Oracle") && contains(owned,"PREVIEW") && !contains(owned,"Prism"));
+    CHECK(arm.parts[0]==None && u.stash[Oracle]==1);
+    d.click({app.ui.w-100,149,1,1});
+    app.bench();
+    CHECK(!app.click && arm.has(Oracle) && !u.stash[Oracle]);
+    auto fitted=hover(149);
+    CHECK(contains(fitted,"Oracle") && contains(fitted,"FITTED") && !contains(fitted,"PREVIEW"));
+    CHECK(u.stash.add(Prism));
+    CHECK(contains(hover(149),"SWAP"));
+    CHECK(u.stash.take(Prism));
+    auto removed=hover(149);
+    CHECK(!contains(removed,"Prism") && !contains(removed,"PREVIEW"));
+    // A part fitted to the sling is not a loose part for another weapon.
+    d.click({100,104,1,1});
+    app.bench();
+    CHECK(u.gear.active==Holster && app.benchSlot==-1);
+    auto other=hover(149);
+    CHECK(!contains(other,"Oracle") && contains(other,"NO MODULES IN STASH"));
+    CHECK(u.stash.add(Choke));
+    auto locked=hover(149);
+    CHECK(contains(locked,"Choke") && contains(locked,"LOCKED") && !contains(locked,"PREVIEW"));
+    CHECK(arm.has(Oracle) && u.valid());
+}
+
 void workshopSockets() {
     Desk d;
     auto &app=d.app;
@@ -795,7 +887,7 @@ void workshopSockets() {
     CHECK(!arm.has(Stub) && u.stash[Stub]==1);
     choose(80,502);
     CHECK(app.benchSlot==1);
-    choose(fit,275); // A smaller core leaves two live rounds.
+    choose(fit,149); // Flywheel is the only owned core.
     CHECK(arm.has(Flywheel) && arm.charge==4 && u.stash[LumenShard]==2);
     choose(rightColumn,605);
     CHECK(app.benchSlot==9);
@@ -814,6 +906,9 @@ void workshopSockets() {
     CHECK(!arm.mode && app.benchSlot==9);
     choose(fit,106);
     CHECK(app.benchSlot==-1 && app.scroll==0);
+    // Paging is based on owned parts, including the fitted Flywheel.
+    for(Item k:{Prism,Oracle,Pinpoint,Horizon,Reservoir,Flux,Drum,Hush,Surge,Choke,Veil,Echo,Glass})
+        CHECK(u.stash.add(k));
     choose(app.ui.w-72,106);
     CHECK(app.scroll==9);
     choose(app.ui.w-210,106);
@@ -873,6 +968,7 @@ int main() {
     try {
         promptInput();
         supplies();
+        fullPackPockets();
         tradeStacks();
         equipmentCopies();
         armourCopies();
@@ -887,6 +983,7 @@ int main() {
         refusedLot();
         saleAndPrime();
         chargeUI();
+        workshopOwnership();
         workshopSockets();
         field();
         std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";

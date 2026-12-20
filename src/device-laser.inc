@@ -148,7 +148,7 @@ void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,
             const auto at=a.view();
             base={at.x,a.eye(g.bits),at.z};
             const auto axes=viewAxes(a.yaw,0);
-            start=V3{a.pos.x,elevation(a.pos,g.bits)+a.jump,a.pos.z}+axes.turn(lens);
+            start=V3{a.pos.x,a.floor(g.bits)+a.jump,a.pos.z}+axes.turn(lens);
             line=V3::unit(axes.turn(dir));
         }
         // Do not cast through a partition when the emitter clips it.

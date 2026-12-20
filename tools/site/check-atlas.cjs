@@ -106,16 +106,38 @@ for(const key of 'YBM'){
     same(p,[roofs[0].x,roofs[0].z])
   }
   const stock=d.markers.filter(p=>p.approach)
-  assert.equal(stock.length,{Y:232,B:235,M:217}[key])
-  assert.equal(layer('ammo').length,{Y:6,B:7,M:3}[key])
+  // Each searchable case has an approach pin. With --native, the
+  // comparison below also checks the exact count and every coordinate.
+  assert.equal(stock.length,{Y:432,B:432,M:273}[key])
+  assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
+  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:92,B:84,M:31}[key])
+  assert.equal(stock.filter(p=>p.level).length,{Y:6,B:2,M:10}[key])
+  assert.equal(layer('ammo').length,{Y:7,B:9,M:3}[key])
+  assert.equal(layer('stair').length,{Y:24,B:16,M:43}[key])
+  assert.equal(stock.filter(p=>p.shelf).length,{Y:132,B:144,M:15}[key])
+  for(const pin of stock.filter(p=>p.level)) {
+    const stair=layer('stair').find(p=>p.id===pin.stair)
+    assert(stair&&stair.aid===pin.id&&pin.level<stair.levels,pin.id)
+  }
   if(native){
     const r=require('./plates.cjs').index(key)
-    for(const [pins,coords] of [[layer('start'),r.spawns],[layer('exit'),r.exits],[layer('span'),r.crossings],
+    for(const [pins,coords] of [[layer('start'),r.spawns],[layer('exit'),r.exits],[layer('span'),r.crossings],[layer('stair'),r.stairs],
       [layer('phone'),r.phones],[layer('switch'),[...r.breakers,r.lift]],[gates,r.doors],[stock,r.stock],
       [layer('prop'),r.props],[layer('rival'),r.rivals],[layer('haunt'),r.visits],[layer('nest'),r.nests]]){
       assert.equal(pins.length,coords.length)
       pins.forEach((pin,i)=>same(pin,coords[i]))
     }
+    // Atlas files use four decimal places for positions and directions.
+    const published=x=>Math.round(x*10000)/10000||0
+    layer('stair').forEach((pin,i)=>{
+      assert.equal(pin.levels,r.stairs[i][2])
+      assert.deepEqual(pin.axis,r.stairs[i][3].map(published),pin.id)
+    })
+    stock.forEach((pin,i)=>{
+      assert.deepEqual(pin.approach,r.stock[i].slice(4,6).map(published),pin.id)
+      assert.equal(pin.level||0,r.stock[i][7]||0)
+      assert.equal(pin.shelf||0,r.stock[i][8]||0)
+    })
     layer('exit').forEach((pin,i)=>assert.equal(pin.name,r.exits[i][2]))
     for(const [i,h] of r.lots.entries()){
       const p=d.footprints[i]
@@ -141,6 +163,15 @@ for(const key of 'YBM'){
     views.push(file)
     assert.ok(markers[id]&&ids.has(v.group),id)
     assert.ok((v.links||[]).every(tag=>!tag||d.views.some(f=>f.tag===tag)))
+    if(/-(rack|freight|aid|stairs)\d+$/.test(id)){
+      const owner=markers[v.group]
+      assert(owner&&owner.shot===id)
+      // Native layout literals are rounded to whole millimetres. Pins retain
+      // the original Studio floats. Bound each camera axis to half a step.
+      if(owner.approach)assert([v.x,v.z].every((x,j)=>Math.abs(x-owner.approach[j])<.00052),id)
+      if(id.includes('-aid'))assert(owner.stair)
+      if(id.includes('-rack'))assert(owner.shelf)
+    }
     const row=v.occupied?shots[id]:photos.find(f=>f.tag===id)
     assert.ok(row,id)
     for(const axis of ['x','z','yaw','pitch'])assert(close(v[axis],row[axis]),id)
@@ -162,7 +193,7 @@ for(const key of 'YBM'){
   }
 }
 verify('plans',plans)
-assert.equal(views.length,486)
+assert.equal(views.length,510)
 assert.equal(occupied.length,144)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)

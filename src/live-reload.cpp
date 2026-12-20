@@ -87,7 +87,7 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
     char magic[4]{};
     for (char &ch : magic) ch = char(rd.u8());
     const uint32_t version = rd.u32();
-    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || (version < 1 || version > 3)) return false;
+    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || (version < 1 || version > 4)) return false;
 
     // 1. Heightfield (513 x 513 int16)
     constexpr size_t heightCount = size_t(terrain::side) * size_t(terrain::side);
@@ -226,9 +226,11 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             int32_t axis = rd.i32();
             Pool pool = Pool(rd.u8());
             if (pool>Pool::LooseAmmo) return false;
-            rd.skip(3);
+            const int level=rd.u8();
+            if(version>=4 && (level>1 || (level && pool!=Pool::Medic)))return false;
+            rd.skip(2);
             int32_t first = rd.i32(), verts = rd.i32();
-            tmp.sites[i] = {{ax, az}, "", sx, sy, sz, axis, pool, first, verts};
+            tmp.sites[i] = {{ax, az}, "", sx, sy, sz, axis, pool, first, verts, version>=4?level:0};
         }
     }
     {
@@ -326,6 +328,22 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             s.seed = rd.u8();
             if (!rd.ok || s.kind > 16 || !std::isfinite(s.pos.x) ||
                 !std::isfinite(s.pos.z) || !std::isfinite(s.height)) return false;
+        }
+    }
+
+    if (version >= 4) {
+        const auto n = rd.u32();
+        if (!rd.ok || n > 8192) return false;
+        tmp.stairs.resize(n);
+        for(auto &s:tmp.stairs) {
+            s.at=rd.vec2();
+            s.axis=rd.vec2();
+            s.base=rd.f32();
+            s.storey=rd.f32();
+            s.levels=rd.i32();
+            if(!rd.ok || !(std::abs(s.at.x)<=512 && std::abs(s.at.z)<=512 &&
+                std::abs(s.axis.len()-1.f)<.001f && std::abs(s.base)<64.f &&
+                s.storey>=2.f && s.storey<=12.f && s.levels>=2 && s.levels<=32))return false;
         }
     }
 

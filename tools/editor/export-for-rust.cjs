@@ -188,6 +188,8 @@ async function main() {
   fs.writeFileSync(outBin, full)
   console.log(`Exported ${assets.length} 3D assets (${totalVerts} verts, ${(full.length / 1024 / 1024).toFixed(2)} MB) -> ${outBin}`)
 
+  if (process.argv.includes("--assets-only")) return
+
   // Export the 3 preset maps directly from ES modules as clean JSON
   const { createWherryQuayMap } = await import(pathToFileURL(path.join(__dirname, 'public/js/map-wherry-quay.js')).href)
   const { createTowerRampartsMap } = await import(pathToFileURL(path.join(__dirname, 'public/js/map-tower-ramparts.js')).href)

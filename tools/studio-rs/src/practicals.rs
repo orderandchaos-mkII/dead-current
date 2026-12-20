@@ -92,7 +92,15 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
         // Upper-storey windows and the distant skyline are self-lit. Don't let
         // a fitting on a different floor steal a pool or buzz through a slab.
         let lift=y-game_floor(&l.heights,x,z);
-        if lift > 6.4 || (mat == 77 && lift > 4.95) {continue}
+        if lift>6.4 || (mat==77 && lift>4.95) {
+            let fitting=l.stairs.iter().any(|&([cx,cz],[fx,fz],_,_,_)|{
+                let a=(x-cx)*fx+(z-cz)*fz;
+                let across=(x-cx)*fz-(z-cz)*fx;
+                across.abs()<0.04 && ((mat==77 && (a+3.).abs()<0.04) ||
+                    (mat==74 && (a-1.09).abs()<0.04))
+            });
+            if !fitting{continue}
+        }
         let is_tube = mat == 77;
         if is_tube {
             let n = hash([x, y, z]);

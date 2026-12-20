@@ -99,8 +99,8 @@ void distances(int district) {
         const float d=dist(trail.from,trail.to);
         CHECK(trail.kind==Fx::Contact && d>(shortRange ? 10.5f:126.5f));
         CHECK(trail.lift>0);
-        CHECK(near(100-g.a[1].hp,k.power()*k.pulse().retained(d),.02f));
-        CHECK(near(g.reports[1].total(),100-g.a[1].hp));
+        CHECK(near(maxHealth-g.a[1].hp,std::round(k.power()*k.pulse().retained(d))));
+        CHECK(near(g.reports[1].total(),maxHealth-g.a[1].hp));
         CHECK(near(trail.lift,k.pulse().drop(d)*.25f,.002f));
     }
 }
@@ -122,7 +122,7 @@ void cover(int district) {
     g.bits.doors=1; // open now, closed when the shot happened
     auto closed=std::make_unique<Game>(g);
     const auto stop=fire(*closed,false).front();
-    CHECK(stop.kind==Fx::Surface && closed->a[1].hp==100);
+    CHECK(stop.kind==Fx::Surface && closed->a[1].hp==maxHealth);
     CHECK(dot(stop.normal,axis)>.999f && near(stop.ny,0));
     const Vec line=stop.to-stop.from;
     const Vec reflected=line-stop.normal*(2*dot(line,stop.normal));
@@ -133,7 +133,7 @@ void cover(int district) {
     auto replaced=std::make_unique<Game>(g);
     replaced->history[(g.time-3)%g.history.size()].life[1]++;
     fire(*replaced,false);
-    CHECK(replaced->a[1].hp==100 && fire(g,true).front().kind==Fx::Contact);
+    CHECK(replaced->a[1].hp==maxHealth && fire(g,true).front().kind==Fx::Contact);
 
     // Add one measured sheet in the clear lane and test its surface,
     // attenuation and penetration independently of the district walls.
@@ -146,7 +146,7 @@ void cover(int district) {
     aim(*glass,origin,origin-Vec{4.8f,0});
     const auto mark=fire(*glass,true).front();
     CHECK(mark.kind==Fx::Surface && mark.normal.x>.99f && count(*glass,Fx::Blood)==1);
-    const float passed=(100-glass->a[1].hp)/k.power();
+    const float passed=(maxHealth-glass->a[1].hp)/k.power();
     CHECK(passed>.82f && passed<.91f);
     solids.pop_back();
     resetSpatial(district);
@@ -187,7 +187,7 @@ void pellets(Item gun) {
     const auto full=k.power();
     const auto rays=fire(g,true);
     CHECK(count(g,Fx::Contact)==8 && count(g,Fx::Blood)==1);
-    CHECK(near(g.a[1].hp,100-full) && near(g.reports[1].total(),full));
+    CHECK(near(g.a[1].hp,maxHealth-std::round(full)) && near(g.reports[1].total(),std::round(full)));
     for(auto &r:rays)CHECK(r.strength==std::round(full/8*.067f*32));
     const Vec before=g.a[1].pos;
     CHECK(g.knock[1].z<-2 && near(g.knock[1].x,0));
@@ -206,7 +206,7 @@ void pellets(Item gun) {
         shot->pulse(0);
         if(count(*shot,Fx::Contact)!=1)continue;
         report(*shot,true);
-        CHECK(shot->p[1].lastZone==Zone::Head && near(100-shot->a[1].hp,full/8));
+        CHECK(shot->p[1].lastZone==Zone::Head && near(maxHealth-shot->a[1].hp,std::round(full/8)));
         grazed=true;
     }
     CHECK(grazed);
@@ -235,8 +235,10 @@ void blast() {
     // Resolve the whole pattern before the first death can expose a bystander.
     g.a[2]=g.a[1];
     g.a[2].pos.z-=1;
+    g.p[1].health.hp[1]=85;
+    g.a[1].hp=g.p[1].health.vitality();
     fire(g,true);
-    CHECK(g.a[1].hp<=0 && g.a[2].hp==100 && count(g,Fx::Fall)==1 && count(g,Fx::Contact)==8);
+    CHECK(g.a[1].hp<=0 && g.a[2].hp==maxHealth && count(g,Fx::Fall)==1 && count(g,Fx::Contact)==8);
     for(auto &s:g.effects)if(s.kind==Fx::Fall)CHECK(s.impulse.active());
 
     // A blocked axis loses its impulse. Opening the gate later cannot

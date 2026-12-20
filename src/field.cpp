@@ -16,15 +16,13 @@ bool Game::use(int id, int cell, int zone) {
     case Ration: food += 42; break;
     case Patch: case Bandage: case Trauma: {
         Zone selected = zone ? Zone(zone) : next.choose(item);
-        if ((zone || selected != Zone::Auto) && !next.treat(item, selected)) {
-            if (item == Bandage && next.bleed[zoneIndex(selected)] == Bleed::Heavy)
-                return fail(Problem::HeavyBleed);
-            return fail(Problem::AlreadyFull);
+        if (!next.treat(item,selected)) {
+            const bool disabled=zone ? next.hp[zone-1]==0 :
+                std::find(next.hp.begin(),next.hp.end(),0)!=next.hp.end();
+            return fail(item==Patch && disabled ? Problem::Disabled : Problem::AlreadyFull);
         }
-        if (item == Bandage && selected == Zone::Auto && next.worst() == Bleed::Heavy)
-            return fail(Problem::HeavyBleed);
-        treated = selected != Zone::Auto;
-        hp += Health::restore(item);
+        treated=true;
+        hp=float(next.vitality());
         break;
     }
     case Stim: stamina += 55; break;
@@ -37,7 +35,7 @@ bool Game::use(int id, int cell, int zone) {
         return true;
     case Antiserum:
         if (!b.venom) return fail(Problem::AlreadyFull);
-        b.venom=0;
+        b.venom=b.poisonLoss=0;
         treated=true;
         break;
     case FogCapsule: case EchoLure: case FlareBulb: case TanglePad:
@@ -51,20 +49,12 @@ bool Game::use(int id, int cell, int zone) {
         });
         if (slot == beacons.end())
             return fail(Problem::Limit);
-        // Step the short placement arc along the ground to stop at shut doors and cover.
-        Vec end = actor.pos;
-        for (int j = 1; j <= (item == Flare ? 30 : 12); j++) {
-            Vec point = actor.pos + front(actor.yaw) * (j * .2f);
-            if (blocked(point, bits, .08f)) break;
-            end = point;
-        }
-        *slot = {end, time + 60 * (item == Flare ? 45 : 120), item};
-        emit(Sound::Note, -1, end, item == Flare ? .95f : .35f);
+        *slot=placeBeacon(id,item,item==Flare?30:12,60*(item==Flare?45:120));
+        emit(Sound::Note, -1, slot->pos, item == Flare ? .95f : .35f);
         break;
     }
     default: return false;
     }
-    hp = std::min(100.f, hp);
     food = std::min(100.f, food);
     water = std::min(100.f, water);
     stamina = std::min(b.maxStam(), stamina);
@@ -93,10 +83,12 @@ bool Game::lit(int id) const {
     Vec at = a[id].pos;
     for (auto &s : beacons)
         if (s.until > time && (s.kind==Glowstick || s.kind==Flare || s.kind==FlareBulb) &&
-            dist(s.pos, at) < (s.kind == Flare ? 10 : 5) && clear(at, s.pos, bits))
+            dist(s.pos, at) < (s.kind == Flare ? 10 : 5) &&
+            s.to(a[id],bits,s.kind==Flare?.52f:.27f).loss(bits,true)==0)
             return true;
     for (auto &l : world(bits).lamps)
-        if (dist(l, at) < 4 && clear(at, l, bits))
+        if (dist(l, at) < 4 && std::abs(l.y-a[id].eye(bits))<4 &&
+            Ray{a[id].view(),l,a[id].eye(bits),l.y-.12f}.loss(bits,true)==0)
             return true;
     return false;
 }

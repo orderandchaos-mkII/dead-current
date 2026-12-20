@@ -30,9 +30,20 @@ template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-
         }
     };
     if(at>=0) place(at);
-    else {
-        for(int i=first;i<limit && n;i++) if(g.cells[i]==k) place(i);
-        for(int i=first;i<limit && n;i++) if(g.cells[i]==None) place(i);
+    else for (Item target : {k,None}) {
+        if (!n) break;
+        auto fill = [&](int i) {
+            if (g.cells[i]==target) place(i);
+            return !n;
+        };
+        if constexpr (std::is_same_v<Grid,Loadout>) {
+            // A drop on the worn rig or backpack stays within that grid.
+            if (!first) {
+                g.findPickupCell(k,fill);
+                continue;
+            }
+        }
+        for (int i=first; i<limit && n; ++i) fill(i);
     }
     return initial-n;
 }
@@ -45,7 +56,7 @@ int Pocket::addStack(Item k,int count,int index) {
     return insert(*this,k,count,index,capacity());
 }
 int Loadout::addStack(Item k,int n,int index) {
-    return insert(*this,k,n,index,readyCount+capacity(),-1,usable(k)||isAmmo(k) ? 0 : readyCount);
+    return insert(*this,k,n,index,readyCount+capacity());
 }
 bool Loadout::hasAmmo(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
@@ -191,8 +202,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     } else if(to.place==P::Auto || to.place==P::Cell) {
         if(to.place==P::Cell && to.index<0) return fail(Problem::WrongSlot);
         moved=insert(next,k,request,to.place==P::Auto?-1:to.index,
-                     readyCount+next.capacity(),from.place==P::Cell?origin:-1,
-                     usable(k)||isAmmo(k) ? 0 : readyCount);
+                     readyCount+next.capacity(),from.place==P::Cell?origin:-1);
     } else if(to.place==P::Wear && (to.index==Backpack || to.index==Rig)) {
         if (!holdsItems(next.wear(to.index))) return fail(Problem::NoMount);
         const int first=to.index==Rig ? pocketCount : readyCount;

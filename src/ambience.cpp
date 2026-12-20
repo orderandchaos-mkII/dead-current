@@ -91,7 +91,7 @@ void Mixer::localSounds(const Actor &ear,int now,WorldState bits,const Game *gam
     struct Pick {int index=-1;float weight=0;};
     array<Pick,localLoops> nearest{};
     const auto &sources=trial::layout(fieldMap).sources;
-    const float y=elevation(ear.pos,bits)+1.45f;
+    const float y=ear.floor(bits)+1.45f;
     const float rain=rainfall::storm(now).rain,wind=rainfall::gust(now);
     auto route=[&](Vec pos){
         const auto paths=acoustics(ear.pos,ear.yaw,pos,bits);

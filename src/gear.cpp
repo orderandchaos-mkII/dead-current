@@ -2,15 +2,16 @@
 
 namespace dc {
 const char *explain(Problem error) {
-    static constexpr const char *messages[] = {
+    static const string overweight = "Too heavy / " + std::to_string(int(maxLoad)) + " kg limit";
+    static const char *const messages[] = {
         "Action unavailable", "Equip a backpack for cargo", "No free slot / move an item first",
-        "Too heavy / 36 kg limit", "Unload items before removing or downsizing this gear",
+        overweight.c_str(), "Unload items before removing or downsizing this gear",
         "That item does not fit here", "Incompatible modules / check dependencies",
         "Item no longer available", "Put a supply in a pocket or rig slot first",
         "Already full / item kept", "Equip compatible gear first", "Fit a torch to your helmet or active frame",
         "Fit night vision to a helmet first", "No frame in that slot", "Hands busy",
         "Storage limit reached", "Container out of reach", "Insufficient credits",
-        "Heavy bleed / trauma kit required", "A bag cannot contain itself", "Empty this container before trading it",
+        "Disabled region / use a trauma kit first", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
         "Offer changed / ask the trader again"
@@ -113,7 +114,7 @@ Item Loadout::at(Slot s) const {
 bool Loadout::accepts(int index, Item k) const {
     if (index < 0 || index >= cellCount || !isItem(k))
         return false;
-    if (index < pocketCount) return usable(k) || isAmmo(k);
+    if (index < pocketCount) return footprint(k).area() == 1;
     if (index < readyCount) return wear(Rig) == Webbing && fitsRig(k);
     return index < readyCount + capacity();
 }
@@ -261,6 +262,20 @@ bool Game::reachable(int id, int index) const {
     if (id<0 || id>=actors || index<0 || index>=int(loot.size()) || bags.claimed(index)) return false;
     const Vec pos=a[id].pos;
     const auto &sites=world(bits).sites;
+    if (index<int(sites.size()) && sites[index].level) {
+        const auto &s=sites[index];
+        // The aid station is on its own floor. A ground-level search cannot
+        // reach through the slab even if both positions coincide on the map.
+        return std::abs(a[id].floor(bits)-s.standY())<.22f && dist(pos,s.display())<2.48f &&
+            Ray{pos,s.display(),a[id].eye(bits),s.sy+.2f}.loss(bits,true)==0;
+    }
+    if (loot[index].deck || a[id].deck) {
+        const auto &drop=loot[index];
+        const float y=elevation(drop.pos,bits)+drop.deck;
+        if(std::abs(a[id].floor(bits)-y)>1.15f)return false;
+        if (index>=int(sites.size()))
+            return dist(pos,drop.pos)<3.3f && Ray{pos,drop.pos,a[id].eye(bits),y+.39f}.loss(bits,true)==0;
+    }
     if (index<int(sites.size()) && sites[index].hidden() && dist(pos,loot[index].pos)>1.46f)
         return false;
     if (index<int(sites.size()) && (sites[index].loose() || (mapSize::full && sites[index].shelf()))) {
@@ -268,6 +283,17 @@ bool Game::reachable(int id, int index) const {
         const Vec toUser=pos-s.display(), outward=Vec{s.x,s.z}-s.display();
         const float d=toUser.len();
         if (d>2.55f || s.sy>a[id].eye(bits)+.81f) return false;
+        if (mapSize::full && s.pool==Pool::Freight) {
+            // The shell is solid cover. Reach its rim instead of tracing
+            // through the lid to a point inside the box. Test the near face
+            // from prone too, without accepting a point beyond a wall.
+            const float eye=a[id].eye(bits);
+            if (Ray{pos,s.display(),eye,s.sy+.68f}.loss(bits,true)==0) return true;
+            const Vec f=s.facing();
+            float scale=std::max(std::abs(f.x*toUser.x+f.z*toUser.z)/.337f,
+                                 std::abs(f.x*toUser.z-f.z*toUser.x)/.492f);
+            return scale>1 && Ray{pos,s.display()+toUser*(1/scale),eye,s.sy+.46f}.loss(bits,true)==0;
+        }
         const bool oneSided=s.boot() || s.displayFrame();
         if (oneSided) {
             if (d>2.48f || dist(pos,s)>2.3f) return false;
@@ -793,6 +819,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (pile < 0) {
             pile = int(loot.size());
             loot.push_back({a[id].pos, 2});
+            loot.back().deck=a[id].deck;
         }
         std::swap(loot[pile].bag,store);
         loot[pile].packs = std::move(stock);

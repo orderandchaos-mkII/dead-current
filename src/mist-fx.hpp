@@ -50,7 +50,7 @@ struct Pass {
         for(auto &s:g.beacons)if(s.until>g.time && (s.kind==Flare || s.kind==Glowstick) &&
                                  dist(xz(eye),s.pos)<39 && count<int(sources.size())) {
             bool red=s.kind==Flare;
-            float h=elevation(s.pos,g.bits)+(red?.52f:.27f);
+            float h=s.floor(g.bits)+(red?.52f:.27f);
             sources[count++]={point(s.pos,h),red?pink:mint,(red?1.12f:.71f)*std::min(1.f,(s.until-g.time)/180.f)};
         }
     }
@@ -119,7 +119,7 @@ struct Pass {
         Vec d=strike.origin-a.pos;
         d=d*(1/std::max(1.f,d.len()));
         V3 sky=point(a.pos+d*25,chest.y+15);
-        V3 scatter=point(a.pos+d*5.2f,elevation(a.pos,g.bits)+.84f);
+        V3 scatter=point(a.pos+d*5.2f,a.floor(g.bits)+.84f);
         if(!exposed(chest,sky,g.bits) || !exposed(chest,scatter,g.bits))return false;
         light={scatter,{.49f,.83f,1},v.flash};
         return true;
@@ -204,7 +204,7 @@ struct Pass {
             int j=order[k].second;
             const auto &a=g.a[j];
             const bool creature=a.faction==2;
-            float base=elevation(a.pos,g.bits)+a.jump;
+            float base=a.floor(g.bits)+a.jump;
             float tall=creature?(a.named()?profile(a.visitor()).height:1.44f):a.eye()-a.jump+.18f;
             V3 chest=point(a.pos,base+tall*.57f);
             Light lamp{};

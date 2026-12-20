@@ -2,6 +2,7 @@
 #include "district-fog.hpp"
 #include "district-occupied.hpp"
 #include "raid-survey.hpp"
+#include "health-stills.hpp"
 #ifdef DC_DISTRICT_TRIAL
 #include "interior-survey.hpp"
 #include "district-utilities.hpp"
@@ -15,6 +16,103 @@ inline void survey(App &app,int argc,char **argv){
     const string folder=argv[2];
     if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
     const int w=which=="interiors"?960:1280,h=w*9/16;
+    if(which=="injuries")return healthStills(app,folder);
+    if(which=="fixtures" && argc>=6) {
+        // Inspect solved furniture and two states of the actual raid stock.
+        // This mode consumes the same placement checks as field-geometry.
+        auto &g=app.game;
+        Sheet frame(w,h);
+        app.ui.w=w;
+        for(int area=0;area<districtCount;++area){
+            string name=std::array<string,3>{"switchyard","breakwater","meridian"}[area];
+            std::ifstream in(argv[5]+name+".checks");
+            if(!in)throw std::runtime_error("Missing placement checks");
+            g.bits.district=area;
+            g.reset();g.time=593;g.night=false;
+            g.a={};app.me().hp=maxHealth;
+            auto shot=[&](Vec at,Vec aim,float pitch,string tag) {
+                View v{};
+                v.menu=false;v.quality=3;v.time=g.time*tick;
+                app.me().pos=at;v.pitch=app.me().pitch=pitch;
+                v.yaw=app.me().yaw=std::atan2(aim.x-at.x,at.z-aim.z);
+                app.scene.updateEffects(g,tick,0);
+                app.scene.render(g,0,v,w,h);
+                frame.take(0,0,w,h);
+                frame.save(folder+name+"-"+tag);
+            };
+            const auto &map=trial::layout(area);
+            const auto &lift=map.lifts.front();
+            g.night=true;
+            shot(lift.pos+lift.facing*6.f,lift.pos,.033f,"lift-off");
+            g.switchboard.liftUntil=g.time+600;
+            g.bits.liftTravel=44;
+            shot(lift.pos+lift.facing*6.f,lift.pos,.033f,"lift-on");
+            g.switchboard.liftUntil=0;
+            g.bits.liftTravel=0;
+            g.night=false;
+            if (map.stairs.empty())throw std::runtime_error("Missing stairs");
+            const auto &s=map.stairs.front();
+            auto stairShot=[&](float x,float z,float y,Vec aim,float pitch,const char *tag){
+                const Vec at=s.point(x,z);
+                app.me().deck=std::max(0.f,y-elevation(at,g.bits));
+                shot(at,aim,pitch,tag);
+            };
+            stairShot(.55f,-2.16f,s.height(0),s.at,.06f,"stair-entry");
+            stairShot(.55f,.73f,(s.height(0)+s.height(1))*.5f,s.point(-.55f,-.36f),-.19f,"stair-turn");
+            stairShot(-.55f,-1.98f,s.height(1),s.point(-.55f,0.f),-.69f,"stair-return");
+            stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.26f,"upper");
+            for (const auto &site:map.sites)if(site.level) {
+                stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.08f,"landing");
+                app.me().deck=site.standY()-elevation(site,g.bits);
+                shot(site,site.display(),-.71f,"upper-kit");
+                if(app.nearby().k!=int(&site-map.sites.data()) || app.nearby().op!=Action::Inspect)
+                    throw std::runtime_error("Aid kit did not focus");
+                break;
+            }
+            app.me().deck=0;
+            for(const auto &t:map.thresholds)if(t.width>2.26f && t.width<2.35f) {
+                Vec from=t.at-t.out*2.8f;
+                if (blocked(from,g.bits))continue;
+                shot(from,t.at,.14f,"shutter");
+                break;
+            }
+            int racks=0,lathes=0;
+            Vec a,b;
+            float y;
+            string kind;
+            while(in>>kind>>a.x>>y>>a.z>>b.x>>y>>b.z){
+                bool rack=kind=="walk-warehouse-rack",lathe=kind=="walk-lathe";
+                if(!(rack || lathe) || (rack?racks:lathes)>=2)continue;
+                Vec center=(a+b)*.5f,side=(b-a)*(1/dist(a,b)),normal{-side.z,side.x};
+                Vec from=center+normal*.45f-side*.34f;
+                if(blocked(from,g.bits))from=center;
+                shot(from,center-normal*.78f,rack?-.36f:-.46f,kind+std::to_string(rack?racks++:lathes++));
+            }
+            const auto &sites=world(g.bits).sites;
+            bool seen[3]={};
+            for(int j=0;j<int(sites.size());++j) {
+                const auto &s=sites[j];
+                if(string(s.name).find("Rack ")!=0 || !g.loot[j].stocked())continue;
+                float rise=s.sy-elevation(s,g.bits);
+                int tier=rise<.55f?0:rise<1.1f?1:2;
+                if(seen[tier])continue;
+                float pitch=std::atan2(rise+.055f-1.62f,dist(s,s.display()));
+                shot(s,s.display(),pitch,"shelf-"+std::to_string(tier));
+                seen[tier]=true;
+            }
+            for(int j=0;j<int(sites.size());++j)if(sites[j].pool==Pool::Freight) {
+                const auto &s=sites[j];
+                for(bool open:{false,true}){
+                    g.loot[j].searched=open;
+                    shot(s,s.display(),-.73f,open?"open":"closed");
+                    if(app.nearby().k!=j || app.nearby().op!=Action::Inspect)
+                        throw std::runtime_error("Case did not focus");
+                }
+                break;
+            }
+        }
+        return;
+    }
     if(which=="occupied"){occupiedSurvey(app,folder);return;}
     if(which=="redeploy"){
         auto &game=app.game;

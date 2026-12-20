@@ -10,7 +10,7 @@ Field.map=function(params){
   const types={
     building:['Buildings','door','#ffae92'],place:['Landmarks','pin',pale],camera:['Street views','camera',mint],room:['Interiors','door','#bba4ff'],
     exit:['Extractions','exit','#beff73'],start:['Player spawns','start',blue],span:['Crossings','span','#8cdbef'],
-    job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],
+    job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],stair:['Staircases','stair','#bba4ff'],
     ammo:['Ammo boxes','case','#ffbe63'],rounds:['Loose ammo','loose','#ffdf83'],
     weapons:['Weapons','case',gold],stores:['Containers','chest',gold],bags:['Bags','bag',gold],boot:['Car boots','car',gold],
     medicine:['Medical cases','med','#ff9790'],loose:['Loose loot','loose',gold],cache:['Hidden caches','cache','#fcc579'],
@@ -18,20 +18,22 @@ Field.map=function(params){
     rival:['Raider spawns','skull','#ffbd76'],dwell:['Hangouts','heat','#ff657e'],
     phone:['Telephones','phone',mint],switch:['Power & lifts','switch',mint],prop:['Street props','cube','#8fd6fe']
   }
-  const sections=[['Explore',['place','camera','room','span','start','exit','job','gate','building']],['Loot',['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']],
+  const sections=[['Explore',['place','camera','room','span','start','exit','job','gate','stair','building']],['Loot',['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']],
     ['Enemies',['patrol','nest','haunt','rival','dwell']],['Street details',['phone','switch','prop']]]
   const variants={lamplighter:'Lamplighter','mire-runner':'Mire Runner',switchback:'Switchback',linekeeper:'Linekeeper',caller:'Night Operator',rasp:'Rasp',venin:'Venin',halo:'Halo',canker:'Canker',hart:'Relay Hart',bell:'Night Bell',
     porter:'Lost Property Man',toll:'Toll Collector',listener:'The Listener',kiln:'Kiln Ox',negative:'The Negative',moth:'Transformer Moth',
     warden:'Warden',constable:'Constable','marsh-patrol':'Marsh Patrol'}
-  const aliases={job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
+  const aliases={stair:'staircase steps upstairs floors',job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
     nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc',dwell:'patrol activity hotspot',exit:'extract gate'}
-  const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'Other floor',
+  const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'First floor',
     line:'Street view',span:'Crossing',start:'Player spawn',exit:'Extraction',yard:'Courtyard',contact:'Detail',check:'Checkpoint',
     quay:'Waterside',detail:'Street detail',transit:'Bus stop',petrol:'Forecourt',camp:'Territory',loot:'Loot site',object:'Street prop'}
   const defaults=['place','exit','start','gate','job']
   const landmarks=Object.fromEntries(sites.map(p=>[p.id,p]))
   const blocks=Field.blocks(d,landmarks), markers=[...d.markers,...blocks.plots]
   const images=Object.fromEntries(views.map(p=>[p.tag,p])),points=Object.fromEntries(markers.map(p=>[p.id,p]))
+  const tiers=['','bottom','middle','top']
+  const supplies=markers.filter(p=>p.shot&&(p.shelf||p.stair||p.layer==='stair'||p.layer==='ammo'||p.layer==='stores')).map(p=>p.id)
   const sets={},counts={},paths={}
   for(const [layer,[,glyph]] of Object.entries(types))paths[layer]=new Path2D(Field.codes[glyph])
   for(const v of views)(sets[v.group]??=[]).push(v)
@@ -45,7 +47,8 @@ Field.map=function(params){
     if(p.layer==='haunt')p.name=variants[p.portrait||p.cast[0]]
     if(p.layer==='patrol')p.name=landmarks[p.near].name+' watch'
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
-    p.query=[p.name,p.id,p.item,p.type,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
+    const hints=p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
+    p.query=[p.name,p.id,p.item,p.type,hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
   }
   const home={Y:['Y-track','Y-front0','Y-cross1','Y-works','Y-yard'],B:['B-pier','B-front2','B-quay','B-inside5','B-cold'],M:['M-reverse','M-nightbus','M-inside6','M-arcade','M-front1']}
   const publicMap=!window.FieldHistory
@@ -112,7 +115,7 @@ Field.map=function(params){
       </div>
       <div id="rail">
         <div class="flag"><div class="tag">${icon('camera')} Street view</div>
-          <label><select id="film-type" aria-label="Street view collection"><option value="places">Locations</option><option value="starts">Player spawns</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
+          <label><select id="film-type" aria-label="Street view collection"><option value="places">Locations</option><option value="supplies">Supplies</option><option value="starts">Player spawns</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
         ${square('prev-rail','prev','Previous places')}
         <div id="reel" aria-label="Featured street views"></div>
         ${square('next-rail','next','More places')}
@@ -500,12 +503,20 @@ Field.map=function(params){
     return `<img class="plate" src="${src}" alt="${label} · ${viewName(v)} · ${cameraData(v)}" width="1280" height="720">`
   }
   const extras=p=>{
+    if(shot&&p.id===shot.tag&&supplies.includes(shot.group))p=points[shot.group]
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
     if(p.trials)return `${shot?.occupied?`<div class="field-key">
         <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'On post at <strong>0:10</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
     if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Hold inside either gate for four seconds.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
     if(p.layer==='job')return `<p>Recover the <strong>${p.item.toLowerCase()}</strong> at this marked container. Return alive to deliver it.</p>`
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
+    if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.aid?resultButton(points[p.aid]):'')
+    if(p.stair)return '<p>One floor up. Look for a cross on the counter near the landing. The kit starts with two bandages or a trauma kit.</p>'+resultButton(points[p.stair])
+    if(p.shelf){
+      const side=direction(Math.atan2(p.approach[1]-p.z,p.approach[0]-p.x))
+      return '<p>Check the <strong>'+tiers[p.shelf]+' shelf</strong> of the red rack from the '+side+' aisle. Aim at the item and press F. The shelf can be empty.</p>'
+    }
+    if(p.name==='Freight case')return '<p>Look for two pink straps. Aim at the case and press F to search.</p>'
     if(p.layer==='ammo')return '<p>Search the ammunition tin. These boxes contain cartridges only.</p>'
     if(p.layer==='rounds')return '<p>Loose cartridges on a work surface. Check the calibre before packing.</p>'
     if(p.openGun)return '<p>Possible loose weapon. Look for matching cartridges nearby.</p>'
@@ -516,7 +527,8 @@ Field.map=function(params){
     if(p.layer==='boot')return '<p>Search the boot from the rear of the vehicle.</p>'
     if(p.layer==='bags'||p.layer==='medicine'||p.layer==='stores'||p.layer==='weapons')return '<p>Search this container in the field. Contents vary by raid.</p>'
     if(p.layer==='exit')return `<p>Guaranteed from the ${p.z>0?'north':'south'} entries. Hold for four seconds.${p.service?' The breakers can also open this route for 90 seconds.':''}</p>`
-    if(p.layer==='switch')return p.id.endsWith('03')?'<p>Call the freight lift at its control panel.</p>':'<p>Read the pulses. Operate both breakers in order to open the service exit for 90 seconds.</p>'
+    if(p.layer==='switch')return p.id.endsWith('03')?'<p>Some telephone calls open the freight lift for 82 seconds. Amber means standby. When the lamp turns mint, stand inside for four seconds. It flashes in the final six.</p>':'<p>Read the pulses. Operate both breakers in order to open the service exit for 90 seconds.</p>'
+    if(p.layer==='phone')return '<p>When it rings, press F and listen to the end. Some calls activate the freight lift.</p>'+resultButton(points[K+'F03'])
     return ''
   }
   const related=p=>p.mesh?`<button class="go-detail" data-mesh="${p.mesh}">${icon('mesh')} Inspect mesh ${icon('arrow')}</button>`:p.model?`<button class="go-detail" data-model="${p.model}">${icon('cube')} Inspect 3D model ${icon('arrow')}</button>`:
@@ -799,7 +811,7 @@ Field.map=function(params){
     isSaved=false;search.value=''
     heatFolded=true
     closePlace()
-    filmstrip(back?'places':group==='threats'?'occupied':'places')
+    filmstrip(back?'places':group==='threats'?'occupied':group==='loot'?'supplies':'places')
   }
   $('#all').onclick=()=>filter(Object.keys(counts),true)
   $('#none').onclick=()=>filter(Object.keys(types),false)
@@ -851,6 +863,7 @@ Field.map=function(params){
   }
   const strip=$('#reel')
   const collections={
+    supplies,
     places:[...new Set([...home[K].filter(id=>images[id]),...sites.map(s=>points[s.id].shot),
       ...views.filter(v=>['span','exit','hall'].includes(v.kind)).map(v=>v.tag)])],
     starts:markers.filter(p=>p.layer==='start').map(p=>p.id),
@@ -865,7 +878,7 @@ Field.map=function(params){
     }).join('')
     strip.scrollLeft=0
   }
-  filmstrip(last?.portrait?'occupied':last?.layer==='start'?'starts':'places')
+  filmstrip(last?.portrait?'occupied':last?.layer==='start'?'starts':supplies.includes(last?.id)||supplies.includes(shot?.group)?'supplies':'places')
   $('#film-type').onchange=e=>filmstrip(e.target.value)
   strip.onclick=action
   const slide=n=>strip.scrollBy({left:n*Math.max(154,strip.clientWidth*.78),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})

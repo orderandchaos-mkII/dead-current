@@ -26,6 +26,7 @@
     bag:'M7 7V5c0-4 10-4 10 0v2M5 21c-2 0-2-15 2-15h10c4 0 4 15 2 15ZM8 20v-6h8v6M9 10h6',
     chest:'M3 20V8l2-4h14l2 4v12ZM3 9h18M8 4v16m8 0V4M8 13h8',
     case:'M2 7h20v12H2zM9 7V4h6v3M6 7v12m12 0V7M9 12h6',
+    stair:'M2 20h5v-5h5v-5h5V5h5M3 11l7-7m-6 0h6v6',
     med:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
     car:'M3 19v-7l3-7h12l3 7v7zM3 11h18M6 15h2m8 0h2M5 19v2m14-2v2',
     cache:'M3 9h18M5 9V5h14v4M4 12l2 8h12l2-8M10 14h4',

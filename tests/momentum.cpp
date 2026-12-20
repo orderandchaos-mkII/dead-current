@@ -131,7 +131,9 @@ void bolts() {
         auto &v=g.a[clients];
         v.hp=55;v.pos={0,68};v.faction=2;v.look=uint8_t(kind<<4);
         auto &b=g.bots[clients];b.aim=g.a[0].pos;b.aimHeight=1.24f;
-        g.a[0].hp=1;
+        auto &health=g.p[0].health;
+        health.drain(health.total()-2);
+        g.a[0].hp=health.vitality();
         g.releaseBolt(clients);
         v.pos={0,79}; // Move behind the victim while the bolt is in flight.
         for(int j=0;j<100 && g.a[0].hp>0;++j) {++g.time;g.hazards();}

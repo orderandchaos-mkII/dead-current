@@ -83,7 +83,7 @@ void pursuit() {
         Game g;pair(g);
         int other=hunter==watch?wild:watch;
         auto &q=g.a[target];
-        q.hp=100;q.faction=target==0 ? 0 : scavFaction;
+        q.hp=maxHealth;q.faction=target==0 ? 0 : scavFaction;
         q.pos={0,71};
         auto &b=g.bots[hunter];
         g.hear(q.pos,16,target);
@@ -116,7 +116,7 @@ void earlyWarning() {
             if(heard(g,Sound(int(Sound::BreathRasp)+form))) first=g.time;
             if(heard(g,Sound(int(Sound::RushTell)+form))) warning=g.time;
         }
-        CHECK(first==1 && warning>first && g.bots[wild].release>warning && g.a[0].hp==100);
+        CHECK(first==1 && warning>first && g.bots[wild].release>warning && g.a[0].hp==maxHealth);
         CHECK(g.bots[wild].release-warning==tellTicks[form]);
     }
     Game g;pair(g);

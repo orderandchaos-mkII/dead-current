@@ -230,7 +230,7 @@ void Game::flyby(int source,const Flight &shot) {
         Vec delta=v.view()-p;
         if (dot(delta,delta)>1.46f) continue;
         const float y=s.height(t);
-        if (y>v.eye(bits)+.84f || y<elevation(v.pos,bits)-.08f)continue;
+        if (y>v.eye(bits)+.84f || y<v.floor(bits)-.08f)continue;
         // A strike on the other side of a wall only produces ordinary sound.
         if (Ray{p-axis*(.015f/std::sqrt(length2)),v.view(),y,v.eye(bits)}.loss(bits)>0)continue;
         react(id,s.from,false);

@@ -115,7 +115,7 @@ void Game::launch(int id,Vec direction,bool cantor) {
     b={};
     b.actor=id;
     b.started=time;
-    b.root=at(v.pos,elevation(v.pos,bits));
+    b.root=at(v.pos,v.floor(bits));
     b.direction=at(direction);
     b.turn=(unsigned(id+time+raidSeed)&1)?-1.f:1.f;
     v.braced=false;v.duck=v.speed=v.lean=0;
@@ -197,7 +197,7 @@ void Game::advanceThrow(bool cantor) {
         int n=1+int(travel/.05f);
         for(int j=0;j<n;j++) {
             Vec next=v.pos+dir*(travel/n);
-            if(blocked(next,bits) || std::abs(elevation(next,bits)-elevation(v.pos,bits))>.225f) {
+            if(blocked(next,bits) || std::abs(elevation(next,bits)-v.floor(bits))>.225f) {
                 v.fall.wall=uint8_t(age);
                 impact(*this,id,v.pos,material(next,bits),clamp(.54f+travel*4.2f,.68f,1.39f));
                 break;
@@ -209,7 +209,7 @@ void Game::advanceThrow(bool cantor) {
     if(wallAge>=1 && wallAge<9) {
         const float speed=std::min(.073f,.39f*travel)*(1-wallAge/9.f);
         Vec rebound=v.pos-dir*speed;
-        if(!blocked(rebound,bits) && std::abs(elevation(rebound,bits)-elevation(v.pos,bits))<.16f)
+        if(!blocked(rebound,bits) && std::abs(elevation(rebound,bits)-v.floor(bits))<.16f)
             v.pos=rebound;
     }
     v.jump=(cantor?1.22f:.8f)*(1-u)+(cantor?1.86f:1.64f)*u*(1-u);
@@ -225,7 +225,7 @@ void Game::advanceThrow(bool cantor) {
     }
     auto &joints=b.joints;
     const V3 slide=at(v.pos-start);
-    b.root=at(v.pos,elevation(v.pos,bits));
+    b.root=at(v.pos,v.floor(bits));
     Contacts solids(bits,v.pos,2.81f,0);
     int rest=age-T::flight;
     if(rest==T::ground) {

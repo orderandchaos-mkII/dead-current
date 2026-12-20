@@ -20,9 +20,9 @@ void gaitAndTreatment(){
     for(auto leg:{Zone::LeftLeg,Zone::RightLeg}){
         int side=leg==Zone::LeftLeg?0:2;
         auto h=clean;
-        h.injure(leg,50);
+        h.injure(leg,58);
         CHECK(h.severity(leg)==2 && h.gait()==(2<<side));
-        CHECK(!h.treat(Bandage,leg) && h.valid());
+        CHECK(h.canTreat(Bandage,leg) && h.valid());
         float heavy=h.pace();
         h.fracture(leg);
         CHECK(h.gait()==(3<<side) && h.pace()<heavy && h.instability()>0);
@@ -45,7 +45,7 @@ void gaitAndTreatment(){
     }
     auto g=enter();auto &b=g.p[0];
     g.landing(0,6.1f);
-    CHECK(g.a[0].hp==100 && !b.health.gait());
+    CHECK(g.a[0].hp==maxHealth && !b.health.gait());
     g.landing(0,10.5f);
     CHECK(g.live() && (b.health.fractured(Zone::LeftLeg)||b.health.fractured(Zone::RightLeg)));
     CHECK(b.health.legs()>=1 && b.stam<80 && g.reports[0].total(5)>0 && g.reports[0].total(6)>0);
@@ -64,7 +64,7 @@ void fractures(){
         int broken=0;
         for(unsigned seed=0;seed<4096;seed++) {
             g.raidSeed=seed;
-            g.p[0].health={};g.a[0].hp=100;
+            g.p[0].health={};g.a[0].hp=maxHealth;
             g.injure(0,Zone::LeftArm,20,type);
             broken+=g.p[0].health.fractured(Zone::LeftArm);
         }
@@ -79,8 +79,8 @@ void humanoids(){
         auto g=enter();
         auto &v=g.a[j];
         auto &h=g.bots[j].injury;
-        v.hp=100;v.pos={0,71};v.faction=j==clients?1:scavFaction;
-        g.damage(j,48,0,Zone::LeftLeg,Impact::Standard,Harm::Bile);
+        v.hp=110;v.pos={0,71};v.faction=j==clients?1:scavFaction;
+        g.damage(j,56,0,Zone::LeftLeg,Impact::Standard,Harm::Bile);
         g.damage(j,10,0,Zone::RightArm,Impact::Standard,Harm::Bile);
         CHECK(v.limp==2 && h.valid());
         auto before=v.pos;
@@ -97,20 +97,91 @@ void humanoids(){
         CHECK(copy.a[j].limp==v.limp && copy.a[j].stride==v.stride);
     }
 }
+void mobility() {
+    for (auto side:{Zone::LeftLeg,Zone::RightLeg}) {
+        auto g=enter();
+        auto &b=g.p[0];
+        auto &h=b.health;
+        g.damage(0,85,clients,side,Impact::Standard,Harm::Bile);
+        CHECK(!h.hp[zoneIndex(side)] && h.severity(side)==3);
+        CHECK(h.treat(Bandage,side) && h.treat(Bandage,side) && !h.bleeding());
+        CHECK(!h.canTreat(Patch,side) && h.pace()<.6f && g.a[0].hp==maxHealth-85);
+        CHECK(g.command(0,{Action::Jump}));
+        CHECK(b.vy>0 && b.vy<3.f && g.a[0].hp==maxHealth-91);
+        CHECK(!h.bleeding() && g.reports[0].loss[zoneIndex(side)][int(Harm::Strain)]==6);
+        CHECK(!g.command(0,{Action::Jump}) && g.a[0].hp==maxHealth-91);
+        auto intact=enter();
+        intact.landing(0,8.f);
+        float before=g.a[0].hp;
+        g.landing(0,8.f);
+        CHECK(before-g.a[0].hp>1.3f*(maxHealth-intact.a[0].hp));
+        CHECK(!h.bleeding() && g.a[0].hp==h.total());
+    }
+    Health arm;
+    arm.injure(Zone::RightArm,70);
+    CHECK(arm.instability()>.4f && arm.canTreat(Trauma,Zone::RightArm));
+    CHECK(!arm.canTreat(Patch,Zone::RightArm));
+    CHECK(arm.injure(Zone::RightArm,20)==14);
+    CHECK(arm.treat(Trauma,Zone::RightArm) && arm.instability()>0);
+    CHECK(arm.treat(Patch,Zone::RightArm) && arm.instability()==0);
+    auto g=enter();
+    g.p[0].venom=600;
+    g.p[0].water=0;
+    for(int j=0;j<600;++j)g.advanceWounds(0);
+    CHECK(g.a[0].hp==maxHealth-30 && g.p[0].health.total()==g.a[0].hp);
+    CHECK(g.reports[0].total()==30);
+}
+void retreat() {
+    for(int district=0;district<3;district++) for(bool treat:{false,true}) {
+        Game g(1517);
+        CHECK(g.selectDistrict(district) && g.command(0,{Action::Deploy}));
+        for(int n=clients;n<actors;n++)g.a[n].hp=0;
+        auto &b=g.p[0];
+        auto &h=b.health;
+        auto &v=g.a[0];
+        int exit=0;
+        while(exit<4 && !(b.exits&(1<<exit)))++exit;
+        CHECK(exit<4);
+        const auto &destination=world(g.bits).exits[exit];
+        const Vec start=destination+Vec{0,destination.z>0 ? -1.65f:1.65f};
+        v.pos=start;
+        g.damage(0,85,clients,Zone::RightLeg,Impact::Standard,Harm::Bite);
+        g.reports[0].add(Zone::Auto,Harm::Exhaustion,h.drain(h.total()-10));
+        v.hp=h.vitality();
+        CHECK(h.danger() && h.worst()==Bleed::Heavy && v.hp==10 && h.hp[0]==1);
+        if(treat) {
+            CHECK(g.command(0,{Action::Quick,0}) && h.worst()==Bleed::Light);
+            CHECK(g.command(0,{Action::Quick,0}) && !h.bleeding());
+            CHECK(h.legs() && v.hp==10);
+        }
+        g.input[0].yaw=destination.z>0 ? pi : 0;
+        g.input[0].z=1;
+        for(int i=0;i<70 && v.hp>0;i++)g.step();
+        CHECK(dist(start,v.pos)>.5f && dist(v.pos,destination)<dist(start,destination));
+        g.input[0].z=0;
+        for(int i=0;i<300 && v.hp>0;i++)g.step();
+        CHECK(g.reports[0].outcome==(treat ? End::Extracted : End::Killed));
+        CHECK(b.result==(treat ? 1 : -1) && g.reports[0].bleeds()==(treat ? 0 : 9));
+    }
+}
 void reports(){
     auto g=enter();
     auto &r=g.reports[0];
     g.damage(0,19,clients,Zone::LeftArm,Impact::Standard,Harm::Lace);
-    g.damage(0,46,clients,Zone::RightLeg,Impact::Standard,Harm::Cinder);
+    g.damage(0,56,clients,Zone::RightLeg,Impact::Standard,Harm::Cinder);
     for(int j=0;j<120;j++) {++g.time;g.advanceWounds(0);}
-    CHECK(near(r.bleeds(),5) && near(r.total(),70) && near(g.a[0].hp,30));
-    CHECK(near(r.loss[3][int(Harm::Light)],1) && near(r.loss[6][int(Harm::Heavy)],4));
+    CHECK(near(r.bleeds(),7) && near(r.total(),82) && near(g.a[0].hp,maxHealth-82));
+    CHECK(near(r.loss[3][int(Harm::Light)],1) && near(r.loss[6][int(Harm::Heavy)],6));
     Snapshot copy;
     CHECK(decodeSnapshot(encodeSnapshot(g,0),copy) && copy.report.total()==0);
     g.p[0].gear.set(0,Trauma);
-    CHECK(g.use(0,0,int(Zone::RightLeg)) && near(g.a[0].hp,100));
+    CHECK(g.use(0,0,int(Zone::RightLeg)) && near(g.a[0].hp,maxHealth-26));
     g.damage(0,135,clients,Zone::Abdomen,Impact::Standard,Harm::Bite);
-    CHECK(r.outcome==End::Killed && near(r.total(),170) && near(r.total(2),100));
+    CHECK(g.live() && !g.p[0].health.hp[2]);
+    CHECK(near(r.total(2),90+45*1.2f) && near(r.total(),maxHealth-g.a[0].hp+56));
+    g.p[0].gear.worn[Head-Head]=None;
+    g.damage(0,60,clients,Zone::Head,Impact::Standard,Harm::Bite);
+    CHECK(r.outcome==End::Killed && !g.p[0].health.hp[0]);
     CHECK(decodeSnapshot(encodeSnapshot(g,0),copy) && copy.report.loss==r.loss);
     CHECK(decodeSnapshot(encodeSnapshot(g,1),copy) && copy.report.total()==0);
     r.loss[0][0]=std::numeric_limits<float>::infinity();
@@ -127,12 +198,15 @@ void reports(){
     auto b=enter();
     b.damage(0,55,clients,Zone::LeftLeg,Impact::Standard,Harm::Bile);
     b.damage(0,44,clients,Zone::RightArm,Impact::Standard,Harm::Bile);
+    auto &h=b.p[0].health;
+    b.reports[0].add(Zone::Auto,Harm::Exhaustion,h.drain(h.total()-2));
+    b.a[0].hp=h.vitality();
     for(int i=0;i<31 && b.live();i++) b.step();
     CHECK(!b.live() && b.reports[0].outcome==End::Killed && near(b.reports[0].bleeds(),1));
-    CHECK(near(b.reports[0].total(),100) && b.effects.back().kind==Fx::Fall);
+    CHECK(near(b.reports[0].total(),maxHealth-1) && b.effects.back().kind==Fx::Fall);
 }
 }
 int main() try {
-    gaitAndTreatment();fractures();humanoids();reports();
+    gaitAndTreatment();fractures();humanoids();reports();mobility();retreat();
     std::cout<<"Fractures, gait, falls, care, bleed out and private after-action records passed\n";
 } catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}

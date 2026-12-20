@@ -254,7 +254,7 @@ void Game::placePatrols() {
     }
 }
 bool Game::canSwitch(int id,int k) const {
-    if (id<0 || id>=clients || a[id].hp<=0 || k<0 || k>=2) return false;
+    if (id<0 || id>=clients || a[id].hp<=0 || a[id].deck>1.2f || k<0 || k>=2) return false;
     const auto &p=cabinets[bits.district][k];
     Vec offset=a[id].pos-p.centre;
     if (offset.len()>2.3f || offset.x*p.facing.x+offset.z*p.facing.z<.38f) return false;

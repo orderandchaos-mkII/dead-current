@@ -74,10 +74,10 @@ void hits() {
         g.pulse(0);
         const auto &trail=g.effects.back();
         CHECK(trail.valid() && trail.kind==Fx::Contact && arm.charge==2);
-        CHECK(near(100-g.a[1].hp,p.power*p.retained(s.distance),.01f));
+        CHECK(near(maxHealth-g.a[1].hp,std::round(p.power*p.retained(s.distance))));
         const auto &record=g.reports[1];
         CHECK(near(record.total(),record.loss[zoneIndex(s.zone)][int(chargeHarm(arm.ammo()))]));
-        CHECK(near(record.total(),100-g.a[1].hp));
+        CHECK(near(record.total(),maxHealth-g.a[1].hp));
         for (float t:{0.f,.25f,.5f,.77f,1.f}) {
             float d=t*dist(trail.to,trail.from);
             CHECK(near(trail.height(t),r.y+(r.h-r.y)*d/100-p.drop(d),.005f));
@@ -135,7 +135,7 @@ void coverAndRewind() {
     past.life[1]=g.user[1].runs;
     g.a[1].pos.x+=7;
     g.pulse(0);
-    CHECK(g.a[1].hp<100 && g.effects.back().kind==Fx::Contact);
+    CHECK(g.a[1].hp<maxHealth && g.effects.back().kind==Fx::Contact);
     past.life[1]++;
     g.p[0].cd=0;
     g.pulse(0);

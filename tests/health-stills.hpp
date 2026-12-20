@@ -67,7 +67,7 @@ inline void healthStills(App &app,const string &folder) {
     enter();
     app.pack().gear.set(7,Trauma);
     g.damage(0,19,clients,Zone::LeftArm,Impact::Standard,Harm::Spark);
-    g.damage(0,46,clients,Zone::RightLeg,Impact::Standard,Harm::Shard);
+    g.damage(0,85,clients,Zone::RightLeg,Impact::Standard,Harm::Shard);
     app.pack().health.fracture(Zone::RightLeg);
     app.update(.04f);
     shot("wounds");
@@ -79,13 +79,17 @@ inline void healthStills(App &app,const string &folder) {
     app.show(Pack);
     for(int i=0;i<241;i++) { ++g.time;g.advanceWounds(0); }
     g.damage(0,93,clients,Zone::LeftLeg,Impact::Standard,Harm::Bite);
+    g.damage(0,2*zoneMax[1],clients,Zone::Chest,Impact::Standard,Harm::Bite);
     check(End::Killed);
     shot("killed");
     shot("killed-small",960);
     app.show(Base);
     shot("post-raid");
     enter();
-    g.damage(0,18,clients,Zone::LeftLeg,Impact::Standard,Harm::Fall);
+    g.damage(0,85,clients,Zone::LeftLeg,Impact::Standard,Harm::Fall);
+    g.damage(0,68,clients,Zone::LeftArm,Impact::Standard,Harm::Bite);
+    g.command(0,{Action::Quick,0});
+    g.command(0,{Action::Quick,0});
     g.settle(0,true);
     check(End::Extracted);
     shot("extracted");

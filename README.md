@@ -35,7 +35,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Six contract rec
 3. Press **Enter** to open [deployment](captures/briefing.png). Use the arrow keys to switch districts and **N** to toggle dusk or blackout in solo play. Choose Meridian Ward at dusk for Mara’s first job. Press **Enter** again to deploy.
 4. Search Meridian Exchange for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
-An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
+You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
 **Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
 
@@ -77,7 +77,9 @@ An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo mov
 
 The [workbench](captures/bench-preview.png) compares two charge types per frame and updates the readings as you change modules. **90% range** is where a pulse still carries nine tenths of its initial power. The simulation follows the arc to its first contact. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or see [the six profiles](LOOT.md#frame-energy).
 
-Open **X** to [inspect injuries](captures/ui/triage.png). A fractured leg or a heavy bleed changes your stride. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
+Walk onto the first flight of a stairwell and turn at the landing. You can still climb with a disabled leg. Check the [red warehouse racks](captures/ui/rack.png) for loose gear on all three levels. Aim at the item and press **F**. Use **F** on the [striped freight cases](captures/ui/freight.png) to search them.
+
+Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES.md) are spread across seven regions. A zero head or chest ends the raid. Use two bandages or one trauma kit to stop a heavy bleed. Jumping while limping costs HP. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
 
 ## Districts and contracts
 

@@ -128,7 +128,7 @@ bool Exchange::valid(int now,WorldState state) const {
 }
 
 bool Game::canAnswer(int id,int k) const {
-    if(k<0 || k>=telephoneCount(bits) || id<0 || id>=clients || a[id].hp<=0 || held(id))return false;
+    if(k<0 || k>=telephoneCount(bits) || id<0 || id>=clients || a[id].hp<=0 || a[id].deck>1.2f || held(id))return false;
     auto &line=switchboard.lines[k];
     if(line.connected())return line.listener==id;
     if(switchboard.carried(id,time) || p[id].reload>0 || a[id].swing.frame || a[id].pose==2)return false;

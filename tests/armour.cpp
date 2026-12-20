@@ -28,26 +28,26 @@ void isolatedDamage() {
             bool covered=(z==Zone::Chest && vest!=None) || (z==Zone::Abdomen && vest==Carapace);
             CHECK((p.gear.wornLoss[0]>0)==head);
             CHECK((p.gear.wornLoss[1]>0)==covered);
-            CHECK(g.a[0].hp>=80 && g.a[0].hp<100);
-            CHECK(near(g.a[0].hp,80)==(!head && !covered));
+            CHECK(g.a[0].hp>=maxHealth-20 && g.a[0].hp<maxHealth);
+            CHECK(near(g.a[0].hp,maxHealth-20)==(!head && !covered));
             for (int j=0;j<zoneCount;++j) CHECK((p.health.hp[j]<zoneMax[j])==(i==j));
             bool noise=std::any_of(g.events.begin(),g.events.end(),[](auto &e){return e.kind==Sound::PlateHit;});
             CHECK(noise==(head||covered));
             if (type==Impact::Militia && (head||covered)) {
-                CHECK(g.a[0].hp>95 && !p.health.bleeding() && g.effects.empty());
+                CHECK(g.a[0].hp>maxHealth-5 && !p.health.bleeding() && g.effects.empty());
             }
         }
     }
     auto h=raid(None,Carapace,true);
-    h.damage(0,51,clients,Zone::Head,Impact::Militia);
+    h.damage(0,65,clients,Zone::Head,Impact::Militia);
     CHECK(h.p[0].result==-1 && !h.a[0].hp);
     CHECK(h.loot.back().bag[Carapace] && h.loot.back().packs.damage.empty());
     for (auto k:{Shell,Visor}) {
         auto g=raid(k,None);
-        g.damage(0,51,clients,Zone::Head,Impact::Militia);
-        CHECK(g.p[0].gear.condition(Head)<100 && g.a[0].hp>90 && !g.p[0].result);
+        g.damage(0,65,clients,Zone::Head,Impact::Militia);
+        CHECK(g.p[0].gear.condition(Head)<100 && g.a[0].hp==maxHealth-(k==Shell ? 12 : 6) && !g.p[0].result);
         g.p[0].gear.wornLoss[0]=94;
-        g.damage(0,51,clients,Zone::Head,Impact::Militia);
+        g.damage(0,65,clients,Zone::Head,Impact::Militia);
         CHECK(g.p[0].result==-1 && g.loot.back().packs.lossAt(Pockets::storeKey(k))==100);
     }
 }
@@ -61,13 +61,13 @@ void wear() {
             ++impacts;
             CHECK(impacts<22);
             int before=b.gear.condition(Body);
-            g.a[0].hp=100;
+            g.a[0].hp=maxHealth;
             b.health={};
             g.damage(0,14,clients,Zone::Chest,Impact::Militia);
-            float loss=100-g.a[0].hp;
+            float loss=maxHealth-g.a[0].hp;
             CHECK(loss>=previous-.001f && loss>0);
             CHECK(b.gear.condition(Body)<before && b.gear.condition(Head)==100);
-            if (impacts==1) CHECK(loss<2);
+            if (impacts==1) CHECK(loss==(vest==Weave ? 2 : 1));
             previous=loss;
         }
         CHECK(previous>10);
@@ -152,7 +152,13 @@ void headgear() {
         auto hit=g.sweep(1,{g.a[1].pos,g.a[0].pos,y,y},Kit{Kite}.pulse(),g.bits);
         CHECK(hit.target==0 && hit.zone==Zone::Head);
         CHECK(hit.part==(direction==0?HeadPart::Face:direction==2?HeadPart::Crown:HeadPart::Ear));
-        g.pulseDamage(1,hit,17,Impact::Standard,Harm::Spark);
+        if(hat==None) {
+            g.pulseDamage(1,hit,17,Impact::Standard,Harm::Spark);
+            const auto &h=g.p[0].health;
+            CHECK(h.hp[0]==6 && h.worst()==Bleed::Light);
+            CHECK(g.a[0].hp==546 && !g.p[0].result);
+        }
+        g.pulseDamage(1,hit,65,Impact::Standard,Harm::Spark);
         const bool protectedHit=!loss && (hat==Visor || (hat==Shell && direction!=0));
         CHECK((g.a[0].hp>0)==protectedHit);
         bool plate=false;
@@ -193,16 +199,16 @@ void guards() {
     int misses=0,heads=0,chest=0,limbs=0;
     for (int n=0;n<300;n++) {
         g.events.clear();g.effects.clear();
-        q.hp=100;g.p[0].health={};g.p[0].gear.wornLoss={};
+        q.hp=maxHealth;g.p[0].health={};g.p[0].gear.wornLoss={};
         b.cd=0; b.target=0;
         g.time=n<60?1:300;
         CHECK(g.fireGuard(clients,0,14));
         CHECK(g.p[0].result==0);
-        if (q.hp==100) {++misses;continue;}
+        if (q.hp==maxHealth) {++misses;continue;}
         auto &l=g.p[0].gear;
-        if (l.wornLoss[0]) {++heads;CHECK(n>=60 && q.hp>90);}
-        else if (l.wornLoss[1]) {++chest;CHECK(q.hp>97);}
-        else {++limbs;CHECK(near(q.hp,86));}
+        if (l.wornLoss[0]) {++heads;CHECK(n>=60 && q.hp==maxHealth-10);}
+        else if (l.wornLoss[1]) {++chest;CHECK(q.hp==maxHealth-3);}
+        else {++limbs;CHECK(near(q.hp,maxHealth-14));}
         auto &s=g.effects[0];
         CHECK(s.kind==Fx::Contact);
     }

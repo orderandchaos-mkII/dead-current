@@ -2,6 +2,22 @@
 #include "receiver.hpp"
 
 namespace dc {
+#ifdef DC_FULL_DISTRICTS
+// The lamp is wired to the extraction timer. The safety edge can hold
+// an expired lift open, so door position alone cannot mean "in service".
+struct LiftSignal {
+    Light bulb;
+    bool service,lit;
+    explicit LiftSignal(const Game &g) {
+        const auto &pad=trial::layout(g.bits.district).lifts.front();
+        int left=int(g.switchboard.liftUntil)-g.time;
+        service=left>0;
+        bulb={pad.pos+pad.facing*1.752f,elevation(g.bits.shutter(),g.bits)+3.047f,service?2:3};
+        lit=(!service || left>6*60 || left%42<26) && !g.outage(bulb);
+    }
+};
+#endif
+
 // The glass on each receiver follows exactly the same two and three
 // bell patterns as the audio. No position is sent to the HUD.
 inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
@@ -34,25 +50,43 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
     if (dist(camera,pad)<38) {
         // The slats feed into the roller at the lintel. The service clock
         // is absolute, including for a client arriving mid-cycle.
-        const int left=board.liftUntil-g.time;
 #ifdef DC_FULL_DISTRICTS
         const float opening=g.bits.liftOpening();
-#else
-        const float u=clamp(std::min(left,Exchange::liftTicks-left)/44.f,0.f,1.f);
-        const float opening=u*u*(3-2*u);
-#endif
-#ifdef DC_FULL_DISTRICTS
-        // The third district faces the other way to the original Kestrel.
         const auto shutter=g.bits.shutter();
         const float side=shutter.z>pad.z ? -1.f : 1.f;
         const float baseY=elevation(shutter,g.bits);
 #else
+        const int left=board.liftUntil-g.time;
+        const float u=clamp(std::min(left,Exchange::liftTicks-left)/44.f,0.f,1.f);
+        const float opening=u*u*(3-2*u);
         const float side=area==1 ? -1.f:1.f;
         const float baseY=0;
 #endif
         auto box=[&](float x,float y,float d,float w,float h,float t,Color color,float mat=0) {
             r.box(pad.x+x*side,baseY+y,pad.z+side*d,w,h,t,color,mat);
         };
+#ifdef DC_FULL_DISTRICTS
+        // Keep all slats inside the collision volume through the whole
+        // cycle. A steel backing closes the rebates between the slats.
+        if(opening<1.f) {
+            box(0,shutter.y,-1.437f,shutter.w,shutter.h,.034f,ink);
+            const float rise=(shutter.y+shutter.h)/12.f;
+            for(int i=0;i<12;i++) {
+                float h=std::min(rise-.014f,shutter.h-i*rise);
+                if(h<=0)break;
+                box(0,shutter.y+i*rise,-1.462f,shutter.w,h,.017f,
+                    i==0?ink:i%4==2?steel*.78f:steel*.57f);
+            }
+        }
+        const LiftSignal signal(g);
+        box(0,2.951f,-1.63f,1.08f,.208f,.17f,ink);
+        box(0,3.156f,-1.673f,1.15f,.034f,.253f,steel*.6f);
+        const auto lens=signal.lit?(signal.service?mint:gold):steel*.36f;
+        box(0,signal.bulb.y-baseY-.052f,-dist(signal.bulb,pad),.908f,.104f,.081f,lens,signal.lit?1:0);
+        for(float x:{-.31f,.31f})box(x,2.981f,-1.796f,.024f,.144f,.018f,ink);
+        if(signal.lit && signal.service)
+            box(0,2.906f,-1.559f,2.327f,.045f,.039f,mint*.69f,1);
+#else
         if(opening<1.f) {
             for(int i=0;i<12;i++){
                 const float base=.074f+opening*2.836f+.236f*i;
@@ -63,15 +97,11 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
             }
         }
         if (left>0 && (left>6*60 || left%42<26)) {
-#ifdef DC_FULL_DISTRICTS
-            box(.858f,3.053f,-1.549f,.551f,.157f,.024f,mint,1);
-            box(0,2.879f,-1.524f,2.327f,.066f,.057f,mint*.69f,1);
-#else
             box(.858f,3.118f,-1.202f,.533f,.211f,.02f,mint,1);
             box(.858f,3.116f,-1.181f,.045f,.216f,.023f,ink);
             box(0,2.901f,-1.232f,1.884f,.041f,.043f,mint*.69f,1);
-#endif
         }
+#endif
     }
     // Seven holes in a spool, seven wax stubs set into the same pattern.
     const auto &rite=g.rite;

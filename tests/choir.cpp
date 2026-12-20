@@ -259,7 +259,7 @@ void closedThreshold(int area) {
     const int opens=g.pursuit.batterUntil;
     CHECK(opens==g.time+144);
     while(g.time<opens) {
-        CHECK(!open(g.bits,0) && dist(g.choir.pos,pos)==0 && g.a[0].hp==100);
+        CHECK(!open(g.bits,0) && dist(g.choir.pos,pos)==0 && g.a[0].hp==maxHealth);
         ++g.time;g.updateChoir();
     }
     CHECK(open(g.bits,0) && !g.bits.aperture(0));

@@ -51,7 +51,7 @@ bool sees(const Game &g,int id,float range) {
     if(id<0 || id>=actors || g.held(id))return false;
     const auto &v=g.a[id];
     const auto p=g.choir.pos;
-    return v.hp>0 && v.faction!=2 && dist(p,v.pos)<=range && !g.smoke(p,v.view()) &&
+    return v.hp>0 && v.faction!=2 && dist(p,v.pos)<=range && !g.smoke({p,v.view(),elevation(p,g.bits)+2.12f,v.eye(g.bits)}) &&
            Ray{p,v.view(),elevation(p,g.bits)+2.12f,v.eye(g.bits)}.loss(g.bits,true)==0;
 }
 void look(Game &g) {
@@ -176,7 +176,7 @@ void frontHit(Game &g) {
         if(v.hp<=0 || v.faction==2 || h.struck[j] || g.held(j))continue;
         const float d=dist(v.pos,c.origin);
         if(d>ring+.29f || d<ring-.60f || d>C::radius)continue;
-        if(!clear(c.origin,v.pos,g.bits))continue;
+        if(Ray{c.origin,v.pos,elevation(c.origin,g.bits)+1.55f,v.eye(g.bits)}.loss(g.bits)>0)continue;
         h.struck.set(j);
         const float factor=1-d/C::radius;
         if(j<clients)g.p[j].stam=std::max(0.f,g.p[j].stam-(5+5*factor));
@@ -193,7 +193,7 @@ bool snatch(Game &g) {
     for(int j=0;j<actors;++j) {
         const auto &v=g.a[j];
         Vec d=v.pos-c.pos;
-        if(d.len()>best || d.x*h.aim.x+d.z*h.aim.z<.54f*d.len() ||
+        if(v.deck>1.f || d.len()>best || d.x*h.aim.x+d.z*h.aim.z<.54f*d.len() ||
            !sees(g,j,best) || !clear(c.pos,v.pos,g.bits))continue;
         id=j;
         best=d.len();

@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
@@ -175,6 +176,8 @@ void limits() {
     reset(u);
     u.gear.arms[Sling]=night;
     CHECK(move(g,Lumen,sling,store));
+    equipHeavyTest(u.gear);
+    const float equipped=u.gear.weight();
     for (int i:{0,2,4,12}) u.gear.set(readyCount+i,Motor);
     CHECK(u.gear.weight()+items[Lumen].kg<maxLoad);
     CHECK(!move(g,Lumen,store,cell(14)) && g.problem==Problem::Overweight);
@@ -182,7 +185,7 @@ void limits() {
     CHECK(same(stored(u.stored,Lumen),night));
     u.gear.set(readyCount,None);
     CHECK(move(g,Lumen,store,cell(14)) && same(packed(u.packed,14),night));
-    CHECK(close(u.gear.weight(),3*items[Motor].kg+items[Hauler].kg+items[Lumen].kg+night.extraWeight()));
+    CHECK(close(u.gear.weight(),equipped+3*items[Motor].kg+items[Lumen].kg+night.extraWeight()));
 }
 void field() {
     Game g,replica;

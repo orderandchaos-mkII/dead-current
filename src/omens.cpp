@@ -164,7 +164,7 @@ void Game::quietRelics(int id) {
     }
 }
 int Game::station(int id) const {
-    if(id<0 || id>=clients || !choir.alive())return -1;
+    if(id<0 || id>=clients || a[id].deck>1.2f || !choir.alive())return -1;
     // A remote client can recognise the marks from its own inventory.
     // Where the item is elsewhere in the raid stays server-only.
     bool marked=false;

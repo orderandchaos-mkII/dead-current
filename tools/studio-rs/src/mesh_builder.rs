@@ -920,7 +920,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let (fl_col, fl_mat) = room_floor_color(&c.room_type);
             let f = Frame::new(wx, 0.0, wz, 0.0, 1.0);
             f.box3(s, 0.0, 0.0, 0.0, CELL_SIZE, crate::footprint::FLOOR, CELL_SIZE, fl_col, fl_mat);
-            let ceil_slab_col = if is_ind {
+            let ceil_slab_col = if b.stairs.is_some() { [0.30,0.32,0.37] } else if is_ind {
                 [0.58, 0.62, 0.66]
             } else if is_church {
                 [0.44, 0.34, 0.25]
@@ -943,18 +943,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let coz = (cz0 + cz1) * 0.5;
 
             for fl in 1..c.floors {
-                if let Some(stair)=b.stairs.filter(|_|is_stair_cell) {
-                    // The landing returns to the adjacent bay. Frame the hole on
-                    // four sides with a continuous lip, leaving both flights open.
-                    let yaw=stair.front.x.atan2(stair.front.y);
-                    let sf=Frame::new(wx,fl as f32*story_h-0.14,wz,yaw,2.);
-                    let trim=if is_ind {palette::IRON}else{palette::WOOD};
-                    for side in [-1.,1.] {
-                        sf.box3(s,side*1.29,0.,0.,0.42,0.14,3.,ceil_slab_col,55.);
-                        sf.box3(s,0.,0.,side*1.34,2.16,0.14,0.32,ceil_slab_col,55.);
-                        sf.box3(s,side*1.105,-0.05,0.,0.05,0.18,2.36,trim,57.);
-                    }
-                } else {
+                if !is_stair_cell {
                     f.box3_l(s, cox, fl as f32 * story_h - 0.14, coz, cw, 0.14, cd, ceil_slab_col, 55.0, 2.0);
                 }
             }
@@ -1106,7 +1095,6 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
     let plinth_col = if b.spec.industrial { palette::SMOKE } else { tint(palette::SMOKE, 0.88) };
     let plinth_depth = ((b.base_y - b.min_ground_y) + 1.05).max(0.85);
     for e in &b.edges {
-        let h_tot = e.floors as f32 * story_h;
         let theta = (e.dir.dx as f32).atan2(e.dir.dz as f32);
         let f = Frame::new(e.wx, 0.0, e.wz, theta, 1.0);
         // Rusticated stone/concrete foundation underbuild wall extending deeply into the hillside!
@@ -1204,7 +1192,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         };
 
         if e.module == "party_wall" {
-            solid(s, 0.0, 0.0, CELL_SIZE, h_tot, tint(wall_rgb, 0.85), wall_mat);
+            solid(s, 0.0, 0.0, CELL_SIZE, story_h, tint(wall_rgb, 0.85), wall_mat);
         } else if e.has_door {
             let dw = e.door_width;
             // Calibrated to 5'6"-6'0" (1.68-1.83m) character height: 2.14m residential, 2.28m shopfront, 2.65m industrial!
@@ -1214,7 +1202,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             solid(s, dw * 0.5 + side * 0.5, 0.0, side, story_h, wall_rgb, wall_mat);
             solid(s, 0.0, dh, dw, story_h - dh, wall_rgb, wall_mat);
             for sx in [-1.0f32, 1.0f32] {
-                f.box3(s, sx * (dw * 0.5 + 0.06), 0.0, 0.0, 0.12, dh, 0.36, trim_rgb, 13.0);
+                f.box3(s, sx * (dw * 0.5 + 0.085), 0.0, 0.07, 0.12, dh, 0.19, trim_rgb, 13.0);
             }
             f.box3(s, 0.0, dh, 0.12, dw + 0.38, 0.18, 0.55, palette::TAR, 13.0);
             let glow = paint_rgb(&b.style.sign_tone);
@@ -1266,7 +1254,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 }
             }
         } else if e.module=="concourse_tile" {
-            solid(s,0.,0.,CELL_SIZE,h_tot,[0.38,0.41,0.52],82.);
+            solid(s,0.,0.,CELL_SIZE,story_h,[0.38,0.41,0.52],82.);
             f.box3(s,0.,0.06,-0.298,3.,0.15,0.052,palette::SLATE,3.);
             // Narrow service raceway on the rear of the tiled arcade. Use
             // the same head height and an unbroken run through each bay.
@@ -1316,27 +1304,31 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 }
             }
         } else if e.module == "roller_shutter" {
+            // Draw the lintel between the jambs. The former full-width
+            // crosspiece doubled both faces above the door. Leave a reveal
+            // between the guides and the masonry on each side.
+            let clear=CELL_SIZE-0.72;
             solid(s, -CELL_SIZE * 0.44, 0.0, 0.36, story_h, wall_rgb, wall_mat);
             solid(s, CELL_SIZE * 0.44, 0.0, 0.36, story_h, wall_rgb, wall_mat);
             if b.spec.industrial && story_h >= 4.4 {
                 let ch = 0.92;
                 let cy = story_h - ch - 0.24;
-                solid(s, 0.0, 3.05, CELL_SIZE, (cy - 3.05).max(0.05), wall_rgb, wall_mat);
-                solid(s, 0.0, cy + ch, CELL_SIZE, story_h - (cy + ch), wall_rgb, wall_mat);
+                solid(s, 0.0, 3.05, clear, (cy - 3.05).max(0.05), wall_rgb, wall_mat);
+                solid(s, 0.0, cy + ch, clear, story_h - (cy + ch), wall_rgb, wall_mat);
                 let lit = ((e.gx * 5 + e.gz * 11).abs() % 3) != 0;
-                f.box3(s, 0.0, cy + 0.04, -0.04, CELL_SIZE - 0.14, ch - 0.08, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
-                f.box3(s, 0.0, cy - 0.04, 0.05, CELL_SIZE, 0.08, 0.20, palette::IRON, 3.0);
+                f.box3(s, 0.0, cy, -0.08, clear, ch, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+                f.box3(s, 0.0, cy - 0.04, 0.05, clear, 0.08, 0.20, palette::IRON, 3.0);
             } else {
-                solid(s, 0.0, 3.05, CELL_SIZE, story_h - 3.05, wall_rgb, wall_mat);
+                solid(s, 0.0, 3.05, clear, story_h - 3.05, wall_rgb, wall_mat);
             }
             // The shutter is open in both navigation and the room graph. Keep
             // the slats above head height and the rails on the outside jambs.
             f.box3(s, 0.0, 2.66, -0.04, CELL_SIZE - 0.70, 0.39, 0.14, trim_rgb, 56.0);
             f.box3(s, 0.0, 2.62, -0.04, CELL_SIZE - 0.72, 0.05, 0.17, palette::IRON, 3.0);
             for side in [-1.0,1.0] {
-                f.box3(s, side*1.20, 0.05, 0.04, 0.11, 2.9, 0.12, palette::SLATE, 3.0);
+                f.box3(s, side*1.24, 0.05, 0.052, 0.11, 2.9, 0.12, palette::SLATE, 3.0);
                 for k in [0.,1.,2.] {
-                    f.box3(s,side*1.20,0.18+k*0.24,0.11,0.11,0.10,0.03,palette::GOLD,13.0);
+                    f.box3(s,side*1.24,0.18+k*0.24,0.128,0.085,0.10,0.032,palette::GOLD,13.0);
                 }
             }
             f.box3(s, 0.0, 2.95, 0.16, CELL_SIZE - 0.52, 0.24, 0.38, palette::SLATE, 13.0);
@@ -1384,8 +1376,8 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         } else if e.module == "sealed_shutter" {
             solid(s, -CELL_SIZE * 0.44, 0.0, 0.36, story_h, wall_rgb, wall_mat);
             solid(s, CELL_SIZE * 0.44, 0.0, 0.36, story_h, wall_rgb, wall_mat);
-            solid(s, 0.0, 2.75, CELL_SIZE, story_h - 2.75, wall_rgb, wall_mat);
-            solid(s, 0.0, 0.0, CELL_SIZE, 0.20, palette::SMOKE, 55.0);
+            solid(s, 0.0, 2.75, CELL_SIZE - 0.72, story_h - 2.75, wall_rgb, wall_mat);
+            solid(s, 0.0, 0.0, CELL_SIZE - 0.72, 0.20, palette::SMOKE, 55.0);
             f.box3(s, 0.0, 0.20, -0.04, CELL_SIZE - 0.68, 2.55, 0.14, tint(palette::SLATE, 0.92), 56.0);
             f.box3(s, 0.0, 2.75, 0.14, CELL_SIZE - 0.14, 0.46, 0.24, tint(trim_rgb, 0.78), 13.0);
         } else if e.module == "sealed_door" {
@@ -1437,7 +1429,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 solid(s, dw * 0.5 + side * 0.5, by, side, story_h, wall_rgb, wall_mat);
                 solid(s, 0.0, by + dh, dw, story_h - dh, wall_rgb, wall_mat);
                 for sx in [-1.0f32, 1.0f32] {
-                    f.box3(s, sx * (dw * 0.5 + 0.05), by, 0.0, 0.10, dh, 0.34, palette::IRON, 3.0);
+                    f.box3(s, sx * (dw * 0.5 + 0.075), by, 0.07, 0.10, dh, 0.19, palette::IRON, 3.0);
                 }
                 f.box3(s, 0.0, by + dh, 0.06, dw + 0.24, 0.14, 0.36, palette::TAR, 3.0);
                 f.box3(s, 0.0, by + dh + 0.04, 0.24, 0.72, 0.07, 0.05, palette::GOLD, 74.0);
@@ -1453,6 +1445,14 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 solid(s, ww * 0.5 + side * 0.5, wy, side, wh, wall_rgb, wall_mat);
                 let lit = ((e.gx * 11 + e.gz * 17 + fl as i32 * 5).abs() % 5) == 0;
                 f.box3(s, 0.0, wy + 0.05, -0.04, ww - 0.10, wh - 0.10, 0.08, if lit { palette::CREAM } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+                // A wired inner pane prevents luminous street windows from
+                // turning into white rectangles inside an occupied storey.
+                if b.stairs.is_some() {
+                    f.box3(s,0.,wy,-0.132,ww,wh,0.044,if lit{[0.59,0.49,0.38]}else{[0.25,0.48,0.57]},59.);
+                    f.box3(s,0.,wy,-0.177,0.045,wh,0.062,palette::IRON,3.);
+                    f.box3(s,0.,wy+wh*0.7,-0.194,ww,0.051,0.03,palette::IRON,3.);
+                    f.box3(s,0.,wy-0.06,-0.23,ww+0.12,0.062,0.185,palette::ZINC,3.);
+                }
                 f.box3(s, 0.0, wy - 0.05, 0.06, ww + 0.12, 0.08, 0.18, palette::SMOKE, 13.0);
                 if e.has_balcony {
                     // French doors, cantilever with a cast-in edge and steel
@@ -1536,34 +1536,32 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
     // and floor opening use the dimensions checked by circulation::check.
     if let Some(stair)=b.stairs {
         let yaw=stair.front.x.atan2(stair.front.y);
-        let steps=((story_h/0.43).ceil() as usize).clamp(7,11);
+        use crate::stairs::{self, Part::*};
         let (wood,mat)=if b.spec.industrial {(palette::SLATE,3.)}else{(tint(palette::WOOD,0.92),57.)};
         let rail=tint(palette::IRON,0.74);
-        let floors=b.cells.iter().find(|c|Some((c.gx,c.gz))==crate::circulation::stair_cell(b)).map_or(1,|c|c.floors);
-        for fl in 0..floors.saturating_sub(1) {
-            let base=if fl==0{crate::footprint::FLOOR}else{fl as f32*story_h};
-            let height=(fl+1) as f32*story_h-base;
-            let rise=height/(2*steps) as f32;
-            let tread=1.48/steps as f32;
-            let sf=Frame::new(stair.c.x,base,stair.c.y,yaw,if fl==0{1.}else{2.});
-            sf.box3(s,0.,height*0.5-0.16,0.74,2.16,0.16,0.88,wood,mat);
-            for flight in 0..2{
-                let dir=if flight==0{1.}else{-1.};
-                let y_offset=flight as f32*height*0.5;
-                for i in 0..steps {
-                    let z=-0.44+dir*((i as f32+0.5)*tread-0.74);
-                    let top=y_offset+(i+1) as f32*rise;
-                    sf.box3(s,dir*0.55,top-rise-0.075,z,1.03,rise+0.075,tread+0.01,wood,mat);
-                    if i==0 || i==steps/2 || i==steps-1{
-                        sf.box3(s,dir*0.065,top,z,0.045,0.87,0.045,rail,3.);
-                    }
-                }
-                let a=sf.pt(dir*0.065,y_offset+0.86+rise*0.5,-0.44-dir*0.74);
-                let c=sf.pt(dir*0.065,y_offset+0.86+height*0.5,-0.44+dir*0.74);
-                let offset=|v:[f32;3],h:f32|[v[0],v[1]+h,v[2]];
-                s.quad(a,c,offset(c,0.07),offset(a,0.07),rail,3.,sf.layer,None);
+        let sf=Frame::new(stair.c.x,0.,stair.c.y,yaw,1.);
+        stairs::parts(b,|part,[x,y,z],[w,h,d]|{
+            let (ink,surface)=match part {
+                Tread=>(wood,mat),
+                Guard=>(tint(palette::SLATE,1.35),55.),
+                Post=>(rail,3.),
+                Deck=>(palette::ZINC,55.),
+                Rail=>return,
+            };
+            sf.box3_l(s,x,y,z,w,h,d,ink,surface,if y<story_h-0.15{1.}else{2.});
+        });
+        stairs::handrails(b,|a,c|{
+            let layer=if a[1]<story_h {1.}else{2.};
+            let end=|v:[f32;3]|[(-0.0225,0.),(-0.0225,0.07),(0.0225,0.07),(0.0225,0.)]
+                .map(|(dx,dy)|sf.pt(v[0]+dx,v[1]+dy,v[2]));
+            let (p,q)=(end(a),end(c));
+            for j in 0..4 {
+                let k=(j+1)%4;
+                s.quad(p[j],p[k],q[k],q[j],rail,3.,layer,None);
             }
-        }
+            s.quad(p[0],p[3],p[2],p[1],rail,3.,layer,None);
+            s.quad(q[0],q[1],q[2],q[3],rail,3.,layer,None);
+        });
     }
 
     // 4. M7/M11/M12 Flush Painted Plaster Interior Ceiling Soffits (zero 6cm cracks, open stairwell cutout!) + Roofs
@@ -1580,7 +1578,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         let wx = (c.gx as f32 + 0.5) * CELL_SIZE;
         let wz = (c.gz as f32 + 0.5) * CELL_SIZE;
         let ch = c.floors as f32 * story_h;
-        if !b.spec.non_accessible && b.structure.is_none() && crate::circulation::stair_cell(b) != Some((c.gx, c.gz)) {
+        if c.floors==1 && !b.spec.non_accessible && b.structure.is_none() && crate::circulation::stair_cell(b) != Some((c.gx, c.gz)) {
             // M12: Flush interior ceiling seams (`CELL_SIZE` on interior edges, inset `0.12m` only on exterior edges -> ZERO red hairline cracks!)
             let ext_w = !b.cell_keys.contains(&format!("{},{}", c.gx - 1, c.gz));
             let ext_e = !b.cell_keys.contains(&format!("{},{}", c.gx + 1, c.gz));
@@ -1882,132 +1880,12 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     // Silky-smooth C-infinity road & bridge deck elevation (zero cliffs, zero sawtooth steps, unified across roads/bridges/kerbs/crossings!)
     let road_macro_y = |x: f32, z: f32| -> f32 { terrain.road_height(x, z) };
 
-    // 3. Raised two-tone sidewalks & granite kerbstones draped cleanly over smooth road_height (and solid 3D canal bridge parapets!)
+    // The same kerb and bridge cuts supply the collision export.
     let flag_col = [0.43, 0.45, 0.49];
     let path_col = [0.46, 0.45, 0.43];
     let gran_col = [0.58, 0.60, 0.64];
     let face_col = [0.44, 0.46, 0.50];
-    for kr in &net.kerb_runs {
-        let h = kr.height;
-        let kh = h + 0.008;
-        let top_col = if kr.is_tarmac { flag_col } else { path_col };
-        let mut prev_on_bridge = false;
-        let mut last_bridge_pt: Option<([f32; 2], f32)> = None;
-        for i in 0..(kr.inner.len().saturating_sub(1)) {
-            if !kr.flags[i] {
-                if prev_on_bridge {
-                    if let Some((bp, by)) = last_bridge_pt.take() {
-                        let pf = Frame::new(bp[0], by + h, bp[1], 0.0, 0.0);
-                        pf.box3(&mut s, 0.0, 0.0, 0.0, 0.42, 1.16, 0.42, palette::ZINC, 55.0);
-                    }
-                    prev_on_bridge = false;
-                }
-                continue;
-            }
-            let (ai0, bi0) = (kr.inner[i], kr.inner[i + 1]);
-            let (ak0, bk0) = (kr.kerb[i], kr.kerb[i + 1]);
-            let (ao0, bo0) = (kr.outer[i], kr.outer[i + 1]);
-            let klen = (bi0[0] - ai0[0]).hypot(bi0[1] - ai0[1]);
-            let sub_n = ((klen / 2.0).ceil() as usize).clamp(1, 8);
-            let lerp2 = |a: [f32; 2], b: [f32; 2], t: f32| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            for si in 0..sub_n {
-                let t0 = si as f32 / sub_n as f32;
-                let t1 = (si + 1) as f32 / sub_n as f32;
-                let ai = lerp2(ai0, bi0, t0);
-                let bi = lerp2(ai0, bi0, t1);
-                let ak = lerp2(ak0, bk0, t0);
-                let bk = lerp2(ak0, bk0, t1);
-                let ao = lerp2(ao0, bo0, t0);
-                let bo = lerp2(ao0, bo0, t1);
-                // M4: Drop small-road (`!kr.is_tarmac`) sidewalks cleanly around gate piers & DrivewayCrossovers
-                // so white sidewalk strips NEVER run underneath concrete yard-gate piers!
-                if !kr.is_tarmac {
-                    let kmx = 0.25 * (ai[0] + bi[0] + ao[0] + bo[0]);
-                    let kmz = 0.25 * (ai[1] + bi[1] + ao[1] + bo[1]);
-                    let near_gate_pier = solved.urban.resolved_walls.iter().any(|w| {
-                        matches!(w.wall_type.as_str(), "checkpoint" | "yard_gate" | "brick_arch_entry" | "iron_gate")
-                            && ((kmx - w.ax).hypot(kmz - w.az) < 2.25
-                                || (kmx - w.bx).hypot(kmz - w.bz) < 2.25)
-                    });
-                    let near_xover = net.join_assets.iter().any(|ja| {
-                        ja.kind == crate::road_solver::JoinAssetKind::DrivewayCrossover
-                            && (kmx - ja.cx).hypot(kmz - ja.cz) < ja.half_w + 1.8
-                    });
-                    if near_gate_pier || near_xover {
-                        continue;
-                    }
-                }
-                let raw_on_bridge = terrain.is_underwater((ai[0] + bi[0]) * 0.5, (ai[1] + bi[1]) * 0.5)
-                    || terrain.is_underwater((ao[0] + bo[0]) * 0.5, (ao[1] + bo[1]) * 0.5);
-                // M25: NEVER build a solid concrete bridge parapet wall across a footbridge / alley entrance!
-                let pmx = 0.5 * (ao[0] + bo[0]);
-                let pmz = 0.5 * (ao[1] + bo[1]);
-                let blocks_ped_path = raw_on_bridge
-                    && (net.join_assets.iter().any(|ja| {
-                        ja.kind == crate::road_solver::JoinAssetKind::AlleySidewalkMouth
-                            && (pmx - ja.cx).hypot(pmz - ja.cz) < ja.miter_half_w.max(ja.half_w) + 0.95
-                    }) || net.roads.iter().any(|pr| {
-                        pr.is_pavement_band
-                            && (1..pr.pts.len()).any(|k| {
-                                crate::road_solver::pt_seg_dist(pmx, pmz, pr.pts[k - 1][0], pr.pts[k - 1][1], pr.pts[k][0], pr.pts[k][1])
-                                    < pr.half_w + 0.75
-                            })
-                    }));
-                let on_bridge = raw_on_bridge && !blocks_ped_path;
-                let hai = road_macro_y(ai[0], ai[1]);
-                let hbi = road_macro_y(bi[0], bi[1]);
-                let hak = road_macro_y(ak[0], ak[1]);
-                let hbk = road_macro_y(bk[0], bk[1]);
-                let hao = road_macro_y(ao[0], ao[1]);
-                let hbo = road_macro_y(bo[0], bo[1]);
-                s.quad([ai[0], hai + kh, ai[1]], [bi[0], hbi + kh, bi[1]], [bk[0], hbk + kh, bk[1]], [ak[0], hak + kh, ak[1]], gran_col, 13.0, 0.0, Some([0.0, 1.0, 0.0]));
-                s.quad([ak[0], hak + h, ak[1]], [bk[0], hbk + h, bk[1]], [bo[0], hbo + h, bo[1]], [ao[0], hao + h, ao[1]], top_col, 13.0, 0.0, Some([0.0, 1.0, 0.0]));
-                s.quad([ai[0], hai + 0.015, ai[1]], [bi[0], hbi + 0.015, bi[1]], [bi[0], hbi + kh, bi[1]], [ai[0], hai + kh, ai[1]], face_col, 13.0, 0.0, None);
-                if on_bridge {
-                    // Solid 3D concrete bridge parapet wall (0.28m thick, ZERO coplanar Z-fighting!) + coping cap + steel girder!
-                    let ph = 1.02;
-                    let mut nx = ao[0] - ak[0];
-                    let mut nz = ao[1] - ak[1];
-                    let nl = nx.hypot(nz).max(1e-4);
-                    nx = nx / nl * 0.28;
-                    nz = nz / nl * 0.28;
-                    let a_in = [ao[0] - nx, ao[1] - nz];
-                    let b_in = [bo[0] - nx, bo[1] - nz];
-                    let mid_a = [(ao[0] + a_in[0]) * 0.5, (ao[1] + a_in[1]) * 0.5];
-                    let mid_b = [(bo[0] + b_in[0]) * 0.5, (bo[1] + b_in[1]) * 0.5];
-                    if !prev_on_bridge {
-                        // Crisp stone abutment end-pier at bridge entry
-                        let pf = Frame::new(mid_a[0], hao + h, mid_a[1], 0.0, 0.0);
-                        pf.box3(&mut s, 0.0, 0.0, 0.0, 0.42, 1.16, 0.42, palette::ZINC, 55.0);
-                    }
-                    prev_on_bridge = true;
-                    last_bridge_pt = Some((mid_b, hbo));
-                    s.quad([a_in[0], hao + h, a_in[1]], [b_in[0], hbo + h, b_in[1]], [b_in[0], hbo + h + ph, b_in[1]], [a_in[0], hao + h + ph, a_in[1]], palette::CHALK, 55.0, 0.0, None);
-                    s.quad([bo[0], hbo + h, bo[1]], [ao[0], hao + h, ao[1]], [ao[0], hao + h + ph, ao[1]], [bo[0], hbo + h + ph, bo[1]], palette::SMOKE, 55.0, 0.0, None);
-                    s.quad([a_in[0], hao + h + ph, a_in[1]], [b_in[0], hbo + h + ph, b_in[1]], [bo[0], hbo + h + ph, bo[1]], [ao[0], hao + h + ph, ao[1]], palette::ZINC, 55.0, 0.0, Some([0.0, 1.0, 0.0]));
-                    // Recessed steel I-girder skirt strictly below parapet bottom
-                    s.quad([ao[0], hao - 0.58, ao[1]], [bo[0], hbo - 0.58, bo[1]], [bo[0], hbo + h - 0.01, bo[1]], [ao[0], hao + h - 0.01, ao[1]], palette::SLATE, 3.0, 0.0, None);
-                } else {
-                    if prev_on_bridge {
-                        if let Some((bp, by)) = last_bridge_pt.take() {
-                            let pf = Frame::new(bp[0], by + h, bp[1], 0.0, 0.0);
-                            pf.box3(&mut s, 0.0, 0.0, 0.0, 0.42, 1.16, 0.42, palette::ZINC, 55.0);
-                        }
-                        prev_on_bridge = false;
-                    }
-                    let bot_a = hao.min(terrain.height(ao[0], ao[1])) - 0.55;
-                    let bot_b = hbo.min(terrain.height(bo[0], bo[1])) - 0.55;
-                    s.quad([ao[0], bot_a, ao[1]], [bo[0], bot_b, bo[1]], [bo[0], hbo + h, bo[1]], [ao[0], hao + h, ao[1]], face_col, 13.0, 0.0, None);
-                }
-            }
-        }
-        if prev_on_bridge {
-            if let Some((bp, by)) = last_bridge_pt.take() {
-                let pf = Frame::new(bp[0], by + h, bp[1], 0.0, 0.0);
-                pf.box3(&mut s, 0.0, 0.0, 0.0, 0.42, 1.16, 0.42, palette::ZINC, 55.0);
-            }
-        }
-    }
+    crate::bridges::members(solved,Some(&mut s));
 
     // 3A-Drains (M21): Authentic 1980s British Kerb-Gutter Cast-Iron Storm Drains, Sidewalk Telecom/Water Covers & Road Sewer Manholes!
     {
@@ -2862,39 +2740,6 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
                     for (a, b, ya, yb) in [(al, bl, yal, ybl), (br, ar, ybr, yar)] {
                         s.quad([a[0], ya - 0.45, a[1]], [b[0], yb - 0.45, b[1]], [b[0], yb, b[1]], [a[0], ya, a[1]], face_col, 13.0, 0.0, None);
                     }
-                    // M14: Per-2m subdivided footbridge girder + continuous safety railings spanning BOTH water AND full sloped embankments!
-                    let smx = 0.25 * (al[0] + bl[0] + ar[0] + br[0]);
-                    let smz = 0.25 * (al[1] + bl[1] + ar[1] + br[1]);
-                    let dirx = bl[0] - al[0];
-                    let dirz = bl[1] - al[1];
-                    let dl = dirx.hypot(dirz).max(1e-4);
-                    let ux = dirx / dl;
-                    let uz = dirz / dl;
-                    let deck_y = 0.25 * (yal + ybl + yar + ybr);
-                    let elevated_over_bank = (deck_y - terrain.height(smx, smz)) >= 0.36;
-                    let over_water_or_bank = elevated_over_bank
-                        || terrain.is_underwater(smx, smz)
-                        || terrain.is_underwater(smx + ux * 3.8, smz + uz * 3.8)
-                        || terrain.is_underwater(smx - ux * 3.8, smz - uz * 3.8)
-                        || terrain.is_underwater(smx + ux * 1.8, smz + uz * 1.8)
-                        || terrain.is_underwater(smx - ux * 1.8, smz - uz * 1.8);
-                    if over_water_or_bank {
-                        for (a, b, ya, yb) in [(al, bl, yal, ybl), (ar, br, yar, ybr)] {
-                            let dx = b[0] - a[0];
-                            let dz = b[1] - a[1];
-                            let slen = dx.hypot(dz).max(1e-4);
-                            let yaw = dx.atan2(dz);
-                            let mx = (a[0] + b[0]) * 0.5;
-                            let mz = (a[1] + b[1]) * 0.5;
-                            let ym = (ya + yb) * 0.5;
-                            let f = Frame::new(mx, ym, mz, yaw, 0.0);
-                            f.box3(&mut s, 0.0, -0.36, 0.0, 0.20, 0.42, slen + 0.04, palette::SLATE, 3.0);
-                            f.box3(&mut s, 0.0, 0.98, 0.0, 0.08, 0.07, slen + 0.04, palette::IRON, 3.0);
-                            f.box3(&mut s, 0.0, 0.52, 0.0, 0.06, 0.05, slen + 0.04, palette::IRON, 3.0);
-                            f.box3(&mut s, 0.0, 0.04, -slen * 0.46, 0.08, 0.96, 0.08, palette::TAR, 3.0);
-                            f.box3(&mut s, 0.0, 0.04, slen * 0.46, 0.08, 0.96, 0.08, palette::TAR, 3.0);
-                        }
-                    }
                 }
             }
             if r.gt.markings && i % 2 == 0 {
@@ -3082,6 +2927,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     // 7. Buildings (Modular WFC + Sloped Plinth Foundations, Basement Vents, Entrance Steps & 3D Furnished Interiors + Loot!)
     for b in &solved.buildings {
         build_building(&mut s, b, terrain);
+        crate::upper::furnish(&mut s,b,assets);
         for ip in &b.interior_props {
             s.add_asset(
                 assets,
@@ -3093,7 +2939,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
                 ip.angle,
                 ip.scale,
                 // Preview only. Native pickup meshes carry live open/empty states.
-                if ip.is_loot {4.0} else {1.0},
+                if ip.is_loot || crate::footprint::freight(ip.asset_id) {4.0} else {1.0},
                 ip.bounds,
             );
         }
@@ -3342,7 +3188,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     let ground=|x,z|terrain.surface(net,x,z);
     for p in &scene.props {
         let py = if p.y.abs()>0.001 {terrain.height(p.x,p.z)+p.y} else {ground(p.x,p.z)};
-        s.add_asset(assets, &p.source, &p.asset_id, p.x, py, p.z, p.angle, p.scale, 1.0, p.bounds);
+        s.add_asset(assets, &p.source, &p.asset_id, p.x, py, p.z, p.angle, p.scale, if crate::footprint::freight(&p.asset_id){4.}else{1.}, p.bounds);
     }
     for ap in &urban.auto_props {
         let is_vehicle = ap.kind == "street_car" || ap.kind == "carpark_car" || ap.asset_id == "truck" || ap.asset_id == "van";
@@ -3372,7 +3218,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         } else {
             None
         };
-        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y + ap.y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot"){4.}else{1.}, ap.bounds, car_tint);
+        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y + ap.y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, car_tint);
     }
 
     // 10B. 1980s British Swan-Neck Streetlights (grounded on sidewalks, sleek curved outreach arm + glowing sodium/cyan luminaire!)

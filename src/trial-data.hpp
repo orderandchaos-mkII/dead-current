@@ -6,6 +6,19 @@ struct Roof : Vec {float w,d,s,c;};
 struct Camera {Vec street, inside; float heading, facing; const char *place,*room;};
 struct Station {Vec point; float yaw,pitch; const char *tag,*name;};
 struct Edge {Vec a,b;};
+// Local +Z ascends the right-hand flight to a common half landing.
+struct Stair {
+    Vec at,axis;
+    float base,storey;
+    int levels;
+    Vec side() const { return {axis.z,-axis.x}; }
+    Vec point(float x,float z) const { return at+side()*x+axis*z; }
+    Vec local(Vec p) const {
+        const Vec d=p-at;
+        return {d.x*axis.z-d.z*axis.x,d.x*axis.x+d.z*axis.z};
+    }
+    float height(int level) const {return base+(level?storey*level:.06f);}
+};
 struct Threshold {Vec at,out;float width;int gate;};
 struct Interior {
     int first,doors,job,jobs;
@@ -48,6 +61,7 @@ struct Layout {
     vector<Station> views;
     vector<Edge> perimeter, routes;
     vector<Threshold> thresholds;
+    vector<Stair> stairs;
     vector<Interior> interiors;
     vector<Vec> workplaces;
     vector<Source> sources;

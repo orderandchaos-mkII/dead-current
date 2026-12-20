@@ -1,3 +1,4 @@
+#include "equipped.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <random>
@@ -328,13 +329,15 @@ void overweight() {
     Game g;
     empty(g, Hauler);
     auto &u = g.user[0];
+    equipHeavyTest(u.gear);
+    CHECK(u.valid() && std::abs(u.gear.weight()-26.6f)<.0001f);
     for (int cell : {0, 2, 4, 12, 14}) u.gear.set(readyCount + cell, Motor);
     CHECK(u.stash.add(Satchel) && u.stash.add(Water, 4));
     CHECK(move(g, Satchel, store, mainCell(16)));
     CHECK(move(g, Water, store, carried(16, 1)));
     CHECK(!move(g, Water, store, carried(16, 2), 1) && g.problem == Problem::Overweight);
     CHECK(!move(g, Water, store, {P::Auto}) && g.problem == Problem::Overweight);
-    // 35.1 kg plus the shards leaves exactly 324 g for 18 ribbons.
+    // 59.1 kg plus the shards leaves exactly 324 g for 18 ribbons.
     CHECK(u.stash.add(LumenShard,24) && u.stash.add(VesperRibbon,54));
     CHECK(move(g,LumenShard,store,{P::Auto}));
     auto before=save(u);

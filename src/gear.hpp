@@ -37,7 +37,14 @@ constexpr int partCount = 10, headMount = 3 * partCount, chestMount = headMount 
 inline constexpr const char *socketNames[partCount]{
     "SIGHT","CORE","WAVE","CHIP","RAIL","GRIP","FRONT","STOCK","BARREL","MAG"
 };
-constexpr float maxLoad = 36.f;
+constexpr float maxLoad = 60.f;
+constexpr float loadWarning = maxLoad * 5 / 6;
+// Keep the starting kit's handling. Each extra kilogram of loot has
+// half the effect on movement, sprint stamina and footstep volume.
+constexpr float encumbrance(float kg) {
+    constexpr float lightKit = 15.f;
+    return kg <= lightKit ? kg : lightKit + (kg - lightKit) * .5f;
+}
 constexpr int mount(int weapon, int part) { return weapon * partCount + part; }
 constexpr bool isItem(int k) { return k >= 0 && k < Count; }
 // The inventory, rig and sound bank share this dense order. The catalogue
@@ -199,7 +206,7 @@ struct Definition {
 inline constexpr Definition items[] = {
     {"Water", 1, 18, -1, "+44 hydration"},
     {"Ration", .7f, 22, -1, "+42 food"},
-    {"Patch", .3f, 30, -1, "+40 health"},
+    {"Patch", .3f, 30, -1, "+40 HP on a working region"},
     {"Cell", .6f, 45, -1, "Opens into 18 Lumen shards"},
     {"Cable", 2, 40, -1, "Insulated copper spool"},
     {"Motor", 6, 130, -1, "Heavy pump salvage"},
@@ -218,8 +225,8 @@ inline constexpr Definition items[] = {
     {"Surge", 1.4f, 130, 2, "+10 power / slower"},
     {"Echo", .3f, 60, 3, "+5 power / needs Flux"},
     {"Glass", .4f, 55, 3, "+2x / needs optic"},
-    {"Bandage", .1f, 12, -1, "Stops a light bleed / +12"},
-    {"Trauma kit", .95f, 98, -1, "Bleeding and fractures / +70"},
+    {"Bandage", .1f, 12, -1, "Heavy to light or stop light / +12"},
+    {"Trauma kit", .95f, 98, -1, "Stop bleed, splint, restore disabled part"},
     {"Stimulant", .15f, 46, -1, "+55 stamina"},
     {"Salts", .12f, 27, -1, "+25 water / +25 stamina"},
     {"Flare", .45f, 32, -1, "Bright red light / 45 sec"},
@@ -547,6 +554,17 @@ struct Loadout {
         return (slot==Head || slot==Body) && isArmour(wear(slot)) ? 100 - wornLoss[slot-Head] : 0;
     }
     bool accepts(int index, Item k) const;
+    // Supplies and ammo go to ready slots first. Other loot prefers
+    // cargo, then a free pocket, leaving the rig for manual placement.
+    template<class F> int findPickupCell(Item k, F match) const {
+        const bool readyItem = usable(k) || isAmmo(k);
+        for (int i = readyItem ? 0 : readyCount; i < readyCount + capacity(); ++i)
+            if (!pending(i) && match(i)) return i;
+        if (!readyItem && accepts(0,k))
+            for (int i = 0; i < pocketCount; ++i)
+                if (match(i)) return i;
+        return -1;
+    }
     int space(Item k, bool &rotate) const;
     bool compact(std::array<int, cellCount> *moved = nullptr);
     bool lamp() const { return helmetMod == Torch || arms[active].has(Torch); }
@@ -736,7 +754,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, HeavyBleed, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, Count
 };
 const char *explain(Problem error);
 } // namespace dc

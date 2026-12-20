@@ -78,6 +78,10 @@ function geography(key){
       case 'power':return camera('Breaker '+num(i),'detail',key+'F'+num(i))
       case 'lift':return camera('Freight lift','detail',key+'F03')
       case 'job':return camera(missions[key][i][0]+' / '+d.stock[i][3],'loot',key+'L'+id3(i))
+      case 'rack':case 'freight':case 'aid':
+        assert(d.stock[i]&&(type!=='rack'||d.stock[i][8])&&(type!=='aid'||d.stock[i][7]))
+        return camera(d.stock[i][3],type==='aid'?'floor':'loot',key+'L'+id3(i))
+      case 'stairs':return camera('Stairs '+num(i),'hall',key+'S'+id3(i))
       case 'ammo':return camera('Ammunition tin','loot',key+'L'+id3(d.stock.findIndex(p=>p[2]==='AmmoBox')))
       case 'screen':return camera('Television receiver','detail')
       case 'arcade':case 'reverse':return camera(labels[key][type],'hall',sites[0].id)

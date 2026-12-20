@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "net.hpp"
+#include "exchange-fx.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <zlib.h>
@@ -61,11 +62,43 @@ void pose(Renderer &r,const Site &s,Find find,bool far) {
     if(s.pool==Pool::WallGun) CHECK(std::abs(back+.1875f)<.002f);
     if(s.pool==Pool::RackGun) CHECK(std::abs(back+.125f)<.002f);
 }
+#ifdef DC_FULL_DISTRICTS
+void liftService(App &app) {
+    auto &g=app.game;
+    auto &r=app.scene;
+    const Vec pad=Exchange::cage(g.bits);
+    auto check=[&](int left,bool lit,bool ready) {
+        g.switchboard.liftUntil=left ? g.time+left : 0;
+        const LiftSignal signal(g);
+        CHECK(signal.lit==lit && signal.service==ready);
+        CHECK(signal.bulb.tint==(ready?2:3));
+        r.data.clear();
+        exchangeDetails(r,g,pad+Vec{0,6},0);
+        int face=0;
+        for(const auto &v:r.data) {
+            if(std::abs(v.p.x-signal.bulb.x)>.46f || std::abs(v.p.y-signal.bulb.y)>.06f ||
+               std::abs(v.p.z-signal.bulb.z)>.045f || v.material!=1)continue;
+            CHECK((v.c.y>v.c.x)==ready);
+            ++face;
+        }
+        CHECK(face==(lit?36:0));
+    };
+    check(0,true,false);
+    g.bits.liftTravel=44;
+    check(750,true,true);
+    check(40,false,true);
+    check(20,true,true);
+    check(0,true,false); // occupied after the extraction timer expired
+    g.bits.liftTravel=0;
+    r.data.clear();
+}
+#endif
+
 void sights(App &app) {
     auto &g=app.game;
     auto &r=app.scene;
     const auto &sites=world(g.bits).sites;
-    int examined=0,missed=0,offset=0;
+    int examined=0,missed=0,offset=0,picks=0;
     // Also test the worst case for accidental occlusion. Fill every socket.
     for(int i=0;i<int(sites.size());++i) {
         const Site &s=sites[i];
@@ -90,7 +123,12 @@ void sights(App &app) {
                 pose(r,s,find,false);
                 target.swap(r.data);
             } else {
-                if(s.pool==Pool::AmmoBox) {
+                if(s.pool==Pool::Freight) {
+                    CHECK(g.loot[i].stocked());
+                    r.data.clear();
+                    r.placeFreight(s,state,true,false);
+                    target.swap(r.data);
+                } else if(s.pool==Pool::AmmoBox) {
                     r.data.clear();
                     r.placeTin(s,state,true,false);
                     target.swap(r.data);
@@ -102,12 +140,26 @@ void sights(App &app) {
             CHECK(!target.empty());
             for(int j=0;j<=16 && !found;j++) {
                 app.me().pos=s+front(j*pi/8)*(.39f*(j!=0));
-                if(blocked(app.me().pos,g.bits) || !g.reachable(0,i)) continue;
+                app.me().deck=s.level ? s.standY()-elevation(app.me().pos,g.bits) : 0;
+                if((!s.level && blocked(app.me().pos,g.bits)) || !g.reachable(0,i)) continue;
                 canReach=true;
                 for(int facet=0;facet<12;facet++) {
                     size_t n=3*((facet*317+1)%(target.size()/3));
-                    const auto use=pointAt(app,(target[n].p+target[n+1].p+target[n+2].p)*(1.f/3));
+                    const auto aim=(target[n].p+target[n+1].p+target[n+2].p)*(1.f/3);
+                    const auto use=pointAt(app,aim);
                     if(use.k==i && use.op==(s.loose()?Action::Pickup:Action::Inspect)) {
+                        if(string(s.name).find("Rack ")==0) {
+                            // Replay the real sight prompt with ordinary storage.
+                            // The item, mesh and prompt all have to go away.
+                            const auto gear=g.p[0].gear;
+                            const auto original=g.loot[i];
+                            CHECK(g.command(0,use));
+                            CHECK(!g.loot[i].stocked() && !g.command(0,use));
+                            CHECK(pointAt(app,aim).k!=i);
+                            g.p[0].gear=gear;
+                            g.loot[i]=original;
+                            ++picks;
+                        }
                         found=true;
                         offset+=(j!=0);
                         break;
@@ -123,7 +175,8 @@ void sights(App &app) {
         }
     }
     std::cout<<"District "<<int(g.bits.district)<<" surface aims "<<examined-missed<<"/"<<examined
-             <<", needed a step "<<offset<<std::endl;
+             <<", needed a step "<<offset<<", rack pickups "<<picks<<std::endl;
+    CHECK(!mapSize::full || picks>0);
     CHECK(examined>(mapSize::full?150:700) && !missed);
 }
 void inventory(Game &g,Renderer &r) {
@@ -131,10 +184,30 @@ void inventory(Game &g,Renderer &r) {
     int counter=-1,crate=-1;
     int large=0,small=0,pods=0,caches=0,draws=0,tins=0;
     std::array<bool,frameCount> seen{};
+    std::array<bool,Count> rackItems{};
     // Verify the bench and adjacent carton share a roll but do not share
     // their inventory. Test the actual surface pose of every possible frame.
     for(int i=0;i<int(sites.size());++i) {
         const Site &s=sites[i];
+        if(string(s.name).find("Rack ")==0) {
+            // Check rare substitutes too. At minimum rack scale the nearest
+            // front edge is 19.26 cm away and the cross brace is at the back.
+            for(unsigned seed=0;seed<256;++seed) {
+                auto f=rollFind(seed,g.bits,i,seed%3);
+                if(!f.units || rackItems[f.item])continue;
+                rackItems[f.item]=true;
+                for(bool far:{false,true}) {
+                    pose(r,s,f,far);
+                    const auto dir=s.facing();
+                    for(const auto &v:r.data) {
+                        const float dx=v.p.x-s.sx,dz=v.p.z-s.sz;
+                        CHECK(std::abs(dx*dir.x+dz*dir.z)<.1926f);
+                        CHECK(std::abs(dx*dir.z-dz*dir.x)<.309f);
+                        CHECK(v.p.y<s.sy+.49f);
+                    }
+                }
+            }
+        }
         if(s.pool==Pool::AmmoBox) {
             CHECK(g.loot[i].stocked());
             for(int k=0;k<Count;k++)if(g.loot[i].bag[k]) CHECK(isAmmo(k));
@@ -174,6 +247,8 @@ void inventory(Game &g,Renderer &r) {
     }
     if(mapSize::full) {
         CHECK(tins>=2 && caches==12 && counter>0 && crate>0);
+        CHECK(rackItems[Cable] && rackItems[Tape] && rackItems[Motor] && rackItems[Cell]);
+        std::cout<<std::count(rackItems.begin(),rackItems.end(),true)<<" shelf item types fit both meshes, ";
     } else {
         CHECK(large>=8 && small>=24 && pods>=5 && caches>=10 && caches<=12);
         CHECK(crate>512 && counter>255);
@@ -268,6 +343,9 @@ void checkDistrict(int area,const string &dir) {
     app.alive=true;
     app.show(Raid);
     load(app.scene,dir,area);
+#ifdef DC_FULL_DISTRICTS
+    liftService(app);
+#endif
     sights(app);
     Game play(949);
     CHECK(play.selectDistrict(area) && play.command(0,{Action::Deploy}));

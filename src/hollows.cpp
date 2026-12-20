@@ -102,22 +102,35 @@ bool circle(Game &g,int id,float distance) {
     v.speed=dist(v.pos,prior)/tick;
     return true;
 }
-float span(Vec a,Vec b,Vec centre,float radius) {
-    Vec line=b-a, off=centre-a;
-    float length=line.len();
-    if (length<.001f) return 0;
-    float mid=(off.x*line.x+off.z*line.z)/length;
-    float chord2=radius*radius-(off.x*off.x+off.z*off.z-mid*mid);
+// Same ellipsoid as capsuleSmoke in scene.frag, clipped to the room
+// height. A smoke capsule upstairs cannot blind the guard beneath it.
+float span(const Ray &ray,Vec centre,float height,float radius,bool confined) {
+    Vec line=ray.b-ray.a, off=centre-ray.a;
+    const float rise=ray.h-ray.y;
+    float scale=std::min(radius*.6f,1.54f);
+    float dy=rise*scale,oy=(height-ray.y)*scale;
+    float length2=line.x*line.x+line.z*line.z+dy*dy;
+    if(length2<1e-6f)return 0;
+    float mid=(off.x*line.x+off.z*line.z+oy*dy)/length2;
+    float chord2=radius*radius-(off.x*off.x+off.z*off.z+oy*oy-mid*mid*length2);
     if (chord2<=0) return 0;
-    float half=std::sqrt(chord2);
-    return std::max(0.f,std::min(length,mid+half)-std::max(0.f,mid-half));
+    float half=std::sqrt(chord2/length2);
+    float lo=std::max(0.f,mid-half),hi=std::min(1.f,mid+half);
+    if (confined && std::abs(rise)<.0001f) {
+        if(std::abs(height-ray.y)>1.245f)return 0;
+    } else if(confined) {
+        float y0=(height-ray.y-1.245f)/rise,y1=(height-ray.y+1.245f)/rise;
+        lo=std::max(lo,std::min(y0,y1));
+        hi=std::min(hi,std::max(y0,y1));
+    }
+    return std::max(0.f,hi-lo)*std::sqrt(length2-dy*dy+rise*rise);
 }
 }
-bool Game::smoke(Vec from, Vec to) const {
+bool Game::smoke(const Ray &ray) const {
     for (auto &s:beacons) {
         if (s.kind!=FogCapsule || s.until<=time) continue;
         float r=hazeRadius*clamp(std::min(600-(s.until-time),s.until-time)/30.f,.08f,1.f);
-        if (span(from,to,s.pos,r)>.85f) return true;
+        if (span(ray,s.pos,s.floor(bits)+1.245f,r,s.confined(bits))>.85f) return true;
     }
     return false;
 }
@@ -140,7 +153,6 @@ void Game::disturb(int id,int duration,bool stuck) {
     emit(Sound::Dazed,id,a[id].pos,.81f);
 }
 bool Game::fieldItem(int id,Item item) {
-    auto &v=a[id];
     auto slot=std::find_if(beacons.begin(),beacons.end(),[&](const Beacon &s){return s.until<=time;});
     if (slot==beacons.end()) return fail(Problem::Limit);
     int steps=0,life=0;
@@ -151,18 +163,14 @@ bool Game::fieldItem(int id,Item item) {
     case FlareBulb: steps=15; life=42; break;
     default: return false;
     }
-    Vec end=v.pos;
-    for (int j=1;j<=steps;++j) {
-        Vec point=v.pos+front(v.yaw)*(j*.2f);
-        if (blocked(point,bits,.08f)) break;
-        end=point;
-    }
-    *slot={end,time+life,item};
+    *slot=placeBeacon(id,item,steps,life);
+    Vec end=slot->pos;
     if (item==FlareBulb) {
         emit(Sound::Dazed,-1,end,1.1f);
         for (int i=clients;i<actors;++i) {
-            if (a[i].hp<=0 || dist(a[i].pos,end)>9 || !clear(end,a[i].pos,bits) ||
-                smoke(end,a[i].pos)) continue;
+            if (a[i].hp<=0 || dist(a[i].pos,end)>9) continue;
+            const auto ray=slot->to(a[i],bits,.34f);
+            if(ray.loss(bits,true) || smoke(ray))continue;
             disturb(i,a[i].faction==2 ? 188 : 143,false);
         }
     } else if (item==FogCapsule) emit(Sound::FogHiss,-1,end,.99f);
@@ -176,7 +184,7 @@ void Game::releaseBolt(int id) {
     auto &v=a[id];
     auto &b=bots[id];
     const Hollow kind=hollow(v);
-    const float y=elevation(v.pos,bits)+1.48f;
+    const float y=v.floor(bits)+1.48f;
     auto launch=[&](Vec point) {
         auto slot=std::find_if(bolts.begin(),bolts.end(),[&](const Bolt &s){return !s.live(time);});
         if (slot==bolts.end()) return;
@@ -225,7 +233,7 @@ bool Game::hunt(int id) {
         for (int n=0;n<actors;n++) {
             const auto &q=a[n];
             if (q.hp<=0 || q.faction==v.faction || dist(q.pos,v.pos)>1.36f ||
-                !clear(q.pos,v.pos,bits)) continue;
+                q.deck>1.f || Ray{q.pos,v.pos,q.eye(bits),v.eye(bits)}.loss(bits,true)>0) continue;
             emit(Sound::HollowHit,id,v.pos,1.1f);
             damage(n,44,id,b.shots%2?Zone::Chest:Zone::Abdomen);
             b.rushing=0;
@@ -335,7 +343,7 @@ void Game::perform(int id,const Actor &prior) {
     const float side=look && delta.len()>.08f ?
         std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi) : 0;
     const float pitch=sighted ?
-        std::atan2(b.sightHeight-elevation(v.pos,bits)-1.48f-v.jump,delta.len()) :
+        std::atan2(b.sightHeight-v.floor(bits)-1.48f-v.jump,delta.len()) :
         searching ? -.19f : 0;
     auto follow=[](int prev,float angle,float gain,int limit) {
         int goal=int(clamp(angle*gain,-127.f,127.f));
@@ -406,7 +414,8 @@ void Game::hazards() {
             hear(s.pos,23,-1,true);
         } else if (s.kind==TanglePad) {
             for (int n=clients;n<actors;n++) {
-                if (a[n].hp<=0 || dist(s.pos,a[n].pos)>1.1f || !clear(s.pos,a[n].pos,bits)) continue;
+                if (a[n].hp<=0 || dist(s.pos,a[n].pos)>1.1f ||
+                    std::abs(s.floor(bits)-a[n].floor(bits))>.5f || !clear(s.pos,a[n].pos,bits)) continue;
                 disturb(n,215,true);
                 s.until=time;
                 break;
@@ -422,7 +431,7 @@ void Game::hazards() {
                 // clears the surface and multiple pools cannot stack ticks.
                 for (int i=0;i<actors;i++) {
                     auto &q=a[i];
-                    if (q.hp<=0 || q.faction==2 || q.jump>.21f || dist(q.pos,shot.end)>=poolRadius ||
+                    if (q.hp<=0 || q.faction==2 || q.deck+q.jump>.21f || dist(q.pos,shot.end)>=poolRadius ||
                         !clear(shot.end,q.pos,bits)) continue;
                     if (i<clients) p[i].slick=std::max<uint16_t>(p[i].slick,66);
                     if (time-shot.impact>=bilePulse && time>=bileDue[i]) {
@@ -465,12 +474,12 @@ void Game::hazards() {
         if (target>=0) {
             const float gain=shot.kind==Halo?.089f:shot.kind==Canker?.073f:.051f;
             impulse=FallImpulse::contact(velocity,vertical,std::hypot(velocity.len(),vertical)*gain,
-                                        contact,next-a[target].pos,h-elevation(a[target].pos,bits));
+                                        contact,next-a[target].pos,h-a[target].floor(bits));
         }
         if (shot.kind==Canker) {
             shot.h=elevation(shot.end,bits)+.035f;
             for (int n=0;n<actors;n++) {
-                if (a[n].hp<=0 || a[n].faction==2 || dist(a[n].pos,shot.end)>poolRadius ||
+                if (a[n].hp<=0 || a[n].faction==2 || (n!=target && a[n].deck>.45f) || dist(a[n].pos,shot.end)>poolRadius ||
                     !clear(shot.end,a[n].pos,bits)) continue;
                 bileDue[n]=time+bilePulse;
                 if (n<clients) p[n].slick=231;

@@ -1,6 +1,7 @@
 #pragma once
 #include <fstream>
 #include <iomanip>
+#include "screen-lens.hpp"
 // Production game camera for the three Studio districts. This renders the
 // baked meshes with player optics, weather and ordinary visibility rules.
 namespace dc {
@@ -23,9 +24,9 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         p.exits=15;p.torch=p.vision=0;
         g.a={};
         Actor &eye=g.a[0];
-        eye.hp=100;
+        eye.hp=maxHealth;
         auto &m=trial::layout(area);
-        auto snap=[&](string name,Vec point,Vec to,float pitch=0.f) {
+        auto snap=[&](string name,Vec point,Vec to,float pitch=0.f,float deck=0.f) {
             string tag=prefix+name;
             bool use=argc<=5;
             for(int i=5;i<argc;++i)use=use||tag.rfind(argv[i],0)==0;
@@ -33,16 +34,16 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             Vec where=point;
             // Pick a clear footing near the specified camera, never a point
             // outside a wall or above the player. Report any displaced frame.
-            for(int r=1;r<=18 && blocked(where,g.bits);++r){
+            for(int r=1;!deck && r<=18 && blocked(where,g.bits);++r){
                 for(int k=0;k<16;k++){
                     where=point+front(k*pi/8)*(.21f*r);
                     if(!blocked(where,g.bits))break;
                 }
             }
-            if(blocked(where,g.bits))throw std::runtime_error("No footing "+tag);
+            if(!deck && blocked(where,g.bits))throw std::runtime_error("No footing "+tag);
             Vec dir=to-where;
             View v{};
-            eye.pos=where;v.menu=false;v.quality=3;v.time=g.time*tick;
+            eye.pos=where;eye.deck=deck;v.menu=false;v.quality=3;v.time=g.time*tick;
             v.pitch=eye.pitch=pitch;
             v.yaw=eye.yaw=std::atan2(dir.x,-dir.z);
             app.scene.updateEffects(g,tick,0);
@@ -140,8 +141,35 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(auto &q:m.sites)if(q.pool==Pool::AmmoBox){
             snap("ammo",q,{q.sx,q.sz},-.54f);break;
         }
+        // Bind every example to an actual site. Dusk and blackout replay
+        // the same raid seed and show the same pickup on the same shelf.
+        int rack=-1,freight=-1,aid=-1;
+        float score=-100;
+        for(int i=0;i<int(m.sites.size());++i){
+            const auto &s=m.sites[i];
+            if(s.pool==Pool::Freight && freight<0)freight=i;
+            if(s.level && aid<0)aid=i;
+            if(string(s.name).find("Rack ")!=0 || !g.loot[i].stocked())continue;
+            const auto k=g.loot[i].find().item;
+            const float value=(k==Cell || k==Motor || k==Coil || k==Torch ? 1.f : 0.f)
+                -std::abs(s.sy-elevation(s,g.bits)-.83f);
+            if(value>score){score=value;rack=i;}
+        }
+        if(rack<0 || freight<0 || aid<0)throw std::runtime_error("Missing example supplies");
+        const auto &r=m.sites[rack], &box=m.sites[freight], &kit=m.sites[aid];
+        snap("rack"+std::to_string(rack),r,r.display(),
+             std::atan2(r.sy+.055f-elevation(r,g.bits)-1.62f,dist(r,r.display())));
+        snap("freight"+std::to_string(freight),box,box.display(),-.73f);
+        const auto stairs=std::find_if(m.stairs.begin(),m.stairs.end(),[&](const trial::Stair &s){
+            return std::abs(s.height(1)-kit.standY())<.01f && std::abs(dist(s.point(0,-3),kit)-3)<.01f;
+        });
+        if(stairs==m.stairs.end())throw std::runtime_error("Missing first aid staircase");
+        snap("stairs"+std::to_string(stairs-m.stairs.begin()),stairs->point(.55f,-2.16f),stairs->at,.06f);
+        snap("aid"+std::to_string(aid),kit,kit.display(),-.71f,kit.standY()-elevation(kit,g.bits));
         for(auto &rack:m.receivers){
-            snap("screen",rack.pos+rack.facing*1.92f,rack.pos,-.265f);break;
+            const auto lens=screenLens(rack,g.bits);
+            snap("screen",lens.a,rack.pos,std::atan2(lens.h-lens.y,dist(lens.a,rack.pos)));
+            break;
         }
         if(area==0){
             snap("works",{-17,126},{-17,99},.032f);

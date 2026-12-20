@@ -66,7 +66,7 @@ bool surface(const Ray &r,WorldState bits,float radius,ContactSound &material,Ve
         }
         return false; // visit both travelling leaves
     };
-    for(const auto &b:d.blocks)test(b,b.sheet?ContactSound::Metal:ContactSound::Hard);
+    for(const auto &b:d.blocks)test(b,b.penetrable()?ContactSound::Metal:ContactSound::Hard);
     for(const auto &b:d.trunks)test(b,ContactSound::Wood);
 #ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44)test(bits.shutter(),ContactSound::Metal);
@@ -128,7 +128,7 @@ void Game::advanceMelee(int id) {
     auto &other=a[c.target];
     const HeadPart part=c.zone==Zone::Head ? headContact(other,c.pos,c.y,bits) : HeadPart::Crown;
     auto impulse=FallImpulse::contact(ahead,0,.41f+.016f*power,c.zone,
-                                       c.pos-other.pos,c.y-elevation(other.pos,bits));
+                                       c.pos-other.pos,c.y-other.floor(bits));
     damage(c.target,power,id,c.zone,Impact::Standard,r.cause,part,impulse);
 }
 } // namespace dc

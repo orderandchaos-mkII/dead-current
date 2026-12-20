@@ -133,6 +133,7 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                             if (prev.hp > 0 && dist(a.pos, prev.pos) < 3) {
                                 if(a.fall.active() && (!prev.fall.active() || a.fall.wall!=prev.fall.wall))continue;
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
+                                a.deck=prev.deck+(a.deck-prev.deck)*t;
                                 if(a.fall.active()) {
                                     a.fall.interpolate(prev.fall,t);
                                     a.yaw=prev.yaw+t*std::remainder(a.yaw-prev.yaw,2*pi);

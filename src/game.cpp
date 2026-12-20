@@ -241,8 +241,9 @@ void exposeEquipment(Loot &body) {
 }
 // On a body, the pack and rig are objects with their original grids. The
 // holster and slings remain immediately identifiable. Pockets still take time.
-void dropInventory(vector<Loot> &loot, Vec pos, Loadout &gear, Pockets &packed) {
-    Loot corpse{pos,1};
+void dropInventory(vector<Loot> &loot, const Actor &actor, Loadout &gear, Pockets &packed) {
+    Loot corpse{actor.pos,1};
+    corpse.deck=actor.deck;
     for (int slot:{Rig,Backpack}) {
         Item k=gear.wear(slot);
         if (!holdsItems(k)) continue;
@@ -307,7 +308,7 @@ void Game::settle(int id, bool success,bool consumed) {
         u.stash.arrange();
         u.gear = b.gear;
     } else if(!consumed) {
-        dropInventory(loot,actor.pos,b.gear,carried[id]);
+        dropInventory(loot,actor,b.gear,carried[id]);
     }
     carried[id] = {};
     b.gear.clearGear();
@@ -509,7 +510,7 @@ bool Game::command(int id, Command c) {
             if(haunt.holds(id))haunt.captive=-1;
             actor = {};
             actor.pos = spawns[spawn];
-            actor.hp = 100;
+            actor.hp = maxHealth;
             seepUntil[id]=0;
             chatter[id]={};
             const Vec approach=world(bits).approaches[spawn]-actor.pos;
@@ -639,13 +640,19 @@ bool Game::command(int id, Command c) {
             return false;
         actor.pose = actor.pose == k ? 0 : k;
         return true;
-    case Op::Jump:
-        if (actor.pose || actor.jump || b.vy > 0 || b.stam < 20 || b.health.legs())
-            return false;
-        b.vy = 3.9f + .0035f * b.xp[2];
-        b.xp[2] = std::min(100.f, b.xp[2] + 1);
-        b.stam -= 20;
+    case Op::Jump: {
+        if (actor.pose || actor.jump || b.vy>0 || b.stam<20) return false;
+        const float scale=b.health.jumpScale();
+        // Commit both leg costs at takeoff, before the first can alter gait.
+        const int left=b.health.strain(Zone::LeftLeg), right=b.health.strain(Zone::RightLeg);
+        if (left) damage(id,left,id,Zone::LeftLeg,Impact::Standard,Harm::Strain);
+        if (right && actor.hp>0) damage(id,right,id,Zone::RightLeg,Impact::Standard,Harm::Strain);
+        if (actor.hp<=0) return true;
+        b.vy=(3.9f+.0035f*b.xp[2])*scale;
+        b.xp[2]=std::min(100.f,b.xp[2]+1);
+        b.stam-=20;
         return true;
+    }
     case Op::Light:
         if(outage(actor.pos))return fail(Problem::Busy);
         if (k == 0) {
@@ -699,7 +706,7 @@ bool Game::command(int id, Command c) {
         // stale transition from the client, including after a round reset.
         const auto &links=trial::layout(bits.district).links;
         if(!raid || c.value!=round || unsigned(k)>=links.size() || actor.fall.active() ||
-           actor.jump>0 || trial::link(pos,bits.district)!=&links[k])
+           actor.jump>0 || actor.deck>0 || trial::link(pos,bits.district)!=&links[k])
             return fail(Problem::OutOfReach);
         const auto to=links[k].to;
         if(blocked(to,bits))return fail(Problem::Busy);
@@ -714,7 +721,7 @@ bool Game::command(int id, Command c) {
     }
 #endif
     case Op::Door:
-        if (k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
+        if (actor.deck>1.2f || k < 0 || k >= int(doors.size()) || dist(pos, doors[k]) > 3.5f)
             return false;
         if (bits.remaining(k)>WorldState::travel-4) return false;
         if (open(bits,k) && choir.alive() && inside(choir.pos,doors[k].shape(),.53f))return false;
@@ -822,7 +829,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     if (victim.hp > 0) {
         // A stopped pulse leaves a contact flash and a plate sound. Reserve
         // the spray for a hit that actually cut through.
-        if (amount>raw*.5f) {
+        if (amount>raw*.5f && kind!=Harm::Strain && kind!=Harm::Fall) {
             spill(target,source,before,zone,firstDrop,false,impulse);
             if(target<clients) {
                 // A shallow cut leaves a few drops even if it causes no
@@ -879,7 +886,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         settle(target, false,consumed);
     else if (scav) {
         auto &s = scavs[target - firstScav];
-        if(!consumed)dropInventory(loot,victim.pos,s.gear,s.packed);
+        if(!consumed)dropInventory(loot,victim,s.gear,s.packed);
         s = {};
         s.lostAt=time;
         victim.look = 0;
@@ -944,7 +951,7 @@ void Game::horrors() {
             const auto &v=a[i];
             if (v.hp<=0 || (i>=clients && v.faction!=scavFaction)) continue;
             const float d=dist(at,v.view());
-            if (d>=range || d<.09f || smoke(at,v.view()) ||
+            if (d>=range || d<.09f || smoke({at,v.view(),eye,v.eye(bits)}) ||
                 Ray{at,v.view(),eye,v.eye(bits)}.loss(bits)>0) continue;
             found=i;
             range=d;
@@ -1153,7 +1160,7 @@ void Game::step() {
         if (q.swing.frame) advanceMelee(id);
         else if (!caught && input[id].fire && (!b.kit().semiAuto() || !b.triggerHeld)) pulse(id);
         b.triggerHeld=input[id].fire;
-        const float drain = b.health.impaired(Zone::Abdomen) ? 2.f : 1.f;
+        const float drain = !b.health.hp[2] ? 2.f : b.health.impaired(Zone::Abdomen) ? 1.5f : 1.f;
         b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
         b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
         advanceWounds(id);

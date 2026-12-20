@@ -267,9 +267,6 @@ void App::bench() {
     // The visual comparison is always a copy. A real fit goes through the
     // usual inventory transaction, including swap space and load checks.
     Kit display = arm;
-    string hint =
-        arm.frame == None ? conflict(arm) : "Choose a socket to filter parts. Hover to preview a build.";
-    Color hintColor = gray;
     ui.rect(rx, 87, right - rx, 39, ink, .93f);
     // Ten physical sockets occupy the two strips. Keep filter and
     // selector controls in the header, outside the drag-to-turn viewport.
@@ -277,6 +274,19 @@ void App::bench() {
         benchSlot=selected=-1;
         scroll=0;
     }
+    // Filter before paging and hit testing. Fitting the last copy keeps
+    // the part visible on this weapon even when its stash count is zero.
+    std::vector<Item> modules;
+    for (int slot=0;slot<partCount;slot++) {
+        if (benchSlot>=0 && benchSlot!=slot) continue;
+        for (int i=0;i<Count;i++)
+            if (isModule(i) && items[i].slot==slot && (u.stash[i]>0 || arm.parts[slot]==i))
+                modules.push_back(Item(i));
+    }
+    string hint = arm.frame == None ? conflict(arm)
+        : modules.empty() ? "Only fitted modules and parts in your stash appear here."
+                          : "Choose a socket to filter parts. Hover to preview a build.";
+    Color hintColor = gray;
     if(hasCoil(arm.frame)) {
         const float x=rx+102,span=std::min(164.f,right-x-179);
         const string label=string("COIL   ")+coilNames[arm.mode]+"  >";
@@ -287,17 +297,17 @@ void App::bench() {
         if(mx>=x && mx<x+span && my>=91 && my<122)
             hint="Cycle the coil. Dusk softens the shot. Redline adds power and kick.";
     }
-    std::vector<Item> modules;
-    for (int slot=0;slot<partCount;slot++) {
-        if (benchSlot>=0 && benchSlot!=slot) continue;
-        for (int i=0;i<Count;i++) if(isModule(i) && items[i].slot==slot)
-            modules.push_back(Item(i));
-    }
     constexpr int visible=9;
     int end=std::max(0,int(modules.size())-visible);
     scroll=clamp(scroll,0,end);
     ui.text(rx + 12, 97, benchSlot<0?"MODULES":socketNames[benchSlot], 17, mint);
-    if (end) {
+    if (modules.empty()) {
+        const float mid=(rx+right)*.5f;
+        ui.rect(rx,129,right-rx,visible*42-2,ink,.76f);
+        ui.text(mid,288,benchSlot<0 ? "NO MODULES IN STASH" : "NO MODULES FOR THIS SOCKET",18,gray,.5f);
+        ui.text(mid,318,benchSlot<0 ? "Find parts in raids or visit the traders."
+                                    : "Choose ALL to check the other sockets.",14,white,.5f);
+    } else if (end) {
         if(button(right-174,91,34,"<",false,31))scroll=scroll ? std::max(0,scroll-visible) : end;
         if(button(right-39,91,34,">",false,31))scroll=scroll==end ? 0 : std::min(end,scroll+visible);
         fitText(ui,right-131,99,to_string(scroll+1)+"-"+to_string(scroll+visible)+" / "+to_string(modules.size()),14,85,mint);
@@ -339,36 +349,26 @@ void App::bench() {
                 display = trial;
                 if (fitted)
                     hint = "Already fitted. Choose OFF to return it to the stash.";
-                else if (!stocked)
-                    hint = stockist(k)<0 ? "Preview only. Find this module in a raid."
-                                         : "Preview only. Find this module in a raid or at the exchange.";
                 else if(enabled && arm.charge>trial.capacity())
                     hint="Fit returns "+to_string(arm.charge-trial.capacity())+" "+items[arm.ammo()].name+" to the stash.";
                 else if (enabled)
                     hint = swap ? "Swap returns the fitted module to the stash."
-                                : "Preview only. Choose FIT to install this module.";
+                                : "Choose FIT to install this module.";
             }
         }
         ui.rect(rx, y, right - rx, 40, over ? steel : ink, over ? .83f : .76f);
         if (over || (!inList && selected == slot))
             ui.rect(rx, y, 3, 40, compatible ? mint : gold);
-        ui.icon(k, rx + 9, y + 4, 42, 32, false, fitted || stocked || over ? 1 : .6f);
+        ui.icon(k, rx + 9, y + 4, 42, 32);
         float space = right - rx - 220;
-        fitText(ui, rx + 60, y + 4, items[k].name, 15, space,
-                fitted            ? mint
-                : stocked || over ? white
-                                  : gray);
+        fitText(ui, rx + 60, y + 4, items[k].name, 15, space, fitted ? mint : white);
         fitText(ui, rx + 60, y + 22, items[k].desc, 12, space + 6, gray);
         ui.text(right - 124, y + 12, to_string(u.stash[k]), 14, stocked ? white : gray, .5f);
         if (enabled) {
             if (button(right - 94, y + 4, 89, swap ? "SWAP" : "FIT", over, 32) && moveItem(k, from, to))
                 benchSlot = slot;
         } else {
-            ui.text(right - 49, y + 13,
-                    fitted                   ? "FITTED"
-                    : !compatible || stocked ? "LOCKED"
-                                             : "PREVIEW",
-                    12, fitted ? mint : gray, .5f);
+            ui.text(right - 49, y + 13, fitted ? "FITTED" : "LOCKED", 12, fitted ? mint : gray, .5f);
         }
     }
 

@@ -48,7 +48,9 @@ void opening(int area) {
 void checkApproaches(int area) {
     int runs=0,saw=0,heard=0,exchanges=0;
     std::bitset<clients> starts;
-    for (int seed=0;seed<42 && (runs<12 || !starts.all());seed++) {
+    // Stock and patrol rolls affect which entry a seed picks. Stop after
+    // every opening has been played, with a bounded search for rare starts.
+    for (int seed=0;seed<128 && (runs<12 || !starts.all());seed++) {
         Game g(seed);
         CHECK(g.selectDistrict(area));
         g.night=seed%3==1;
@@ -69,7 +71,7 @@ void checkApproaches(int area) {
                 g.input[0].z=1;
             } else g.input[0].z=0;
             g.step();
-            if (t<3*60) CHECK(ear.hp==100);
+            if (t<3*60) CHECK(ear.hp==maxHealth);
             if(g.time<militiaStart)
                 for(int j=clients;j<firstVisitor;++j)CHECK(g.a[j].faction!=1 || g.a[j].hp<=0);
             if (!seen && t%6==0) {

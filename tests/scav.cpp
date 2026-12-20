@@ -147,7 +147,7 @@ static void livePacing(int district) {
             if (!g.live()) std::cerr << "district " << district << " seed " << seed << " tick " << t << '\n';
             CHECK(g.live());
             if (t == 15 * 60) {
-                CHECK(g.a[0].hp == 100);
+                CHECK(g.a[0].hp == maxHealth);
                 // Do not end the observation early by leaving a stationary
                 // player in a firing lane for the rest of the observation.
                 g.a[0].pos={-440,-450};
@@ -270,11 +270,11 @@ static void hearingAndRetreat() {
     g.events.clear();
     g.step();
     CHECK(s.exit >= 0 && s.site == -1);
-    for (int t = 0; t < 120 && g.a[0].hp == 100; t++) g.step();
+    for (int t = 0; t < 120 && g.a[0].hp == maxHealth; t++) g.step();
     CHECK(std::any_of(g.events.begin(), g.events.end(), [](auto &event) {
         return event.kind == Sound::Pulse && event.who == firstScav;
     }));
-    CHECK(g.a[0].hp < 100 && s.exit >= 0);
+    CHECK(g.a[0].hp < maxHealth && s.exit >= 0);
 }
 
 static void interruptedRoute(int district) {

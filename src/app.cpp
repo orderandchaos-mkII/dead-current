@@ -56,7 +56,7 @@ void App::goTo(Vec pos,float yaw,float pitch,const string &where){
     if(blocked(pos,game.bits)){notify("Landing blocked");return;}
     auto &actor=me();
     actor.pos=pos;
-    actor.jump=actor.speed=actor.lean=pack().vy=pack().progress=0;
+    actor.deck=actor.jump=actor.speed=actor.lean=pack().vy=pack().progress=0;
     actor.pose=0;
     v.yaw=actor.yaw=game.input[id].yaw=yaw;
     v.pitch=actor.pitch=game.input[id].pitch=pitch;
@@ -225,6 +225,7 @@ Command App::nearby() const {
     }
     const auto &doors = world(game.bits).doors;
     Command best{Op::Close};
+    if(game.a[id].deck>1.2f)return best;
     float d = 99;
     Vec pos = game.a[id].pos;
     const auto &player=game.p[id];
@@ -701,8 +702,8 @@ void App::update(float dt) {
         }
         if(online && net.prediction.valid)
             v.gait.update(net.prediction.actor,net.prediction.player,in,v.yaw,dt,game.held(id),
-                          elevation(net.prediction.actor.pos,game.bits));
-        else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id),elevation(me().pos,game.bits));
+                          net.prediction.actor.floor(game.bits));
+        else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id),me().floor(game.bits));
         v.ads += (float(ads) - v.ads) * (1 - std::exp(-dt * 19));
         if (pack().hitTick && game.time+1>=pack().hitTick) {
             const float since=(game.time+1-pack().hitTick)*tick;
@@ -848,7 +849,7 @@ void App::help() {
         "F   Search     Ctrl-click   Transfer     Ctrl-drag   Split stack     Alt-click   Equip     Drag + R   Rotate",
         16, gray);
     ui.text(55, 526,
-            "4-0 over a pocket or rig item   Bind       Double-click   Open       Right-click   Actions",
+            "4-0 over a pocket or rig supply   Bind       Double-click   Open       Right-click   Actions",
             16, gray);
     ui.text(55, 555, "Aim at loot and press F.    Middle click   Inspect     Shift-click   Sorting table     Z Z   Drop backpack",15,gray);
     ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
@@ -1094,7 +1095,9 @@ void App::hud() {
         float y = 597 + j * 22;
         ui.text(45, y, keys[j], 13);
         ui.rect(119, y + 5, 122, 5, gray, .3f);
-        ui.rect(119, y + 5, 122 * val[j] / (j == 1 ? b.maxStam() : 100), 5, val[j] < 25 ? orange : mint);
+        const float capacity=j==0 ? maxHealth : j==1 ? b.maxStam() : 100;
+        ui.rect(119,y+5,122*clamp(val[j]/capacity,0.f,1.f),5,
+                (j==0 ? b.health.danger() : val[j]<25) ? orange : mint);
         ui.text(282, y, number(val[j], 0), 13, white, 1);
     }
     ui.rect(w - 247, 576, 216, 117, ink, .75f);

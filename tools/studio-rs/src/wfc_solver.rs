@@ -2249,7 +2249,7 @@ fn solve_flush_shop_aprons(
 }
 
 /// Rule-driven 80s retro-cyberpunk interior furnishing + tiered indoor loot solver.
-/// Enforces guaranteed walkable door thresholds (>= 1.45m) and cross-room circulation aisles (>= 1.15m)!
+/// Reserve door thresholds and two player widths across circulation aisles.
 fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access:bool) {
     if b.spec.non_accessible || b.spec.is_structure.is_some() || b.cells.is_empty() {
         return;
@@ -2431,7 +2431,25 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         let hz=footprint.radius(Vec2::Y);
         let c=footprint.c;
         if !is_local_clear(c.x, c.y, hx, hz, bnd[1] * scale, placed) {return false;}
-        if is_loot {
+        // Check both orders. Work spaces may share the clear aisle itself.
+        if let Some(space)=crate::circulation::working_space(aid,footprint) {
+            if placed.iter().any(|&(x,z,a,d)|space.overlaps(Rect::new(vec2(x,z),0.,vec2(a,d)),0.)) ||
+                b.edges.iter().any(|e|{
+                    let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
+                    space.overlaps(Rect::aligned(vec2(e.wx,e.wz)-n*(SHELL*0.5),n,vec2(CELL_SIZE,SHELL)*0.5),0.)
+                }) || part_segs.iter().any(|&(a,d)|space.overlaps(crate::footprint::Line::new(
+                        Vec2::from_array(a),Vec2::from_array(d)).rect(0.09),0.)) {return false}
+        }
+        for other in out.iter(){
+            let m=crate::assets::size(other.source,other.asset_id,other.bounds);
+            let org=Vec2::from_array(world_to_local_xf(&b.xform,other.wx,other.wz));
+            let r=m.rect(org,other.angle-b.xform.angle,other.scale);
+            if other.asset_id=="desk" && crate::circulation::paired_seat(r,aid,footprint){continue}
+            if let Some(space)=crate::circulation::working_space(other.asset_id,r){
+                if space.overlaps(footprint,0.) {return false}
+            }
+        }
+        if is_loot || aid=="crate" {
             // A free patch at the back of a rack is not a searchable slot.
             // Reserve a standing disc at the opening, including clearance for
             // the player's shoulders. An aisle is a valid approach.
@@ -2917,8 +2935,8 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
                             let fx = syaw.sin();
                             let fz = syaw.cos();
                             let _ = try_place_local(
-                                sx + fx * 0.96,
-                                sz + fz * 0.96,
+                                sx + fx * crate::circulation::CHAIR_OFFSET,
+                                sz + fz * crate::circulation::CHAIR_OFFSET,
                                 syaw + std::f32::consts::PI,
                                 "prop",
                                 chair_id,

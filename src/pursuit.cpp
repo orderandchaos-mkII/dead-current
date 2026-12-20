@@ -186,7 +186,8 @@ float Game::exposure(int id,int n) const {
         air=fog::recognition(v.view(),q.view(),v.eye(bits),q.eye(bits),time*tick);
         if(air<=0)return 0;
     }
-    if (smoke(v.pos,q.pos) || Ray{v.view(),q.view(),v.eye(bits),q.eye(bits)}.loss(bits)>0) return 0;
+    const Ray view{v.view(),q.view(),v.eye(bits),q.eye(bits)};
+    if (smoke(view) || view.loss(bits)>0) return 0;
     if (d<=2.5f) return 1;
     const float depth=foliage(v,q,bits);
     if (depth>=(q.pose ? 1.55f : 2.1f)) return 0;
@@ -387,7 +388,7 @@ bool Game::fireGuard(int id,int n,float power) {
                             Zone::RightLeg,Zone::LeftArm,Zone::Chest,Zone::Chest};
     const Zone aim=precise ? Zone::Head : hit ? zones[rng()%8] : Zone::Chest;
     const auto point=bodyPoint(q,aim,time);
-    Ray ray{v.view(),point.pos,muzzle,elevation(q.pos,bits)+point.y};
+    Ray ray{v.view(),point.pos,muzzle,q.floor(bits)+point.y};
     const Kit &issued=id<firstScav ? b.issued : scavs[id-firstScav].gear.arms[scavs[id-firstScav].gear.active];
     const Kit arm=isFrame(issued.frame) ? issued : Kit{watch?Vesper:Kite};
     const auto profile=arm.pulse();

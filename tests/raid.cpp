@@ -226,6 +226,39 @@ static void equipment() {
     CHECK(fit(Oracle));
     CHECK(g.command(0, {Op::Select, Back}));
 }
+static void ladenRunner() {
+    Game g;
+    auto &kit=g.user[0].gear;
+    kit={};
+    kit.worn[Backpack-Head]=Hauler;
+    equipHeavyTest(kit);
+    for(int i:{0,2,4,12,14}) kit.set(readyCount+i,Motor);
+    kit.set(readyCount+16,Water,false,0,2);
+    kit.set(readyCount+17,Ration,false,0,2);
+    CHECK(kit.valid() && std::abs(kit.weight()-maxLoad)<.0001f);
+    deploy(g);
+    Snapshot snapshot;
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),snapshot));
+    Game replica;
+    applySnapshot(snapshot,replica,0);
+    Player &laden=g.p[0], light=laden;
+    light.gear=Profile{}.gear;
+    CHECK(std::abs(replica.p[0].load()-60.f)<.0001f);
+    CHECK(encumbrance(light.load())==light.load());
+    Actor a=g.a[0], b=a;
+    Input run{};
+    run.z=run.sprint=1;
+    for(int i=0;i<12;++i) {
+        CHECK(movement(a,light,run,g.bits));
+        CHECK(movement(b,laden,run,g.bits));
+    }
+    // A full load still costs speed and stamina, but the player can
+    // sprint for at least four seconds and retains most of their pace.
+    CHECK(b.speed<a.speed && b.speed>.75f*a.speed);
+    CHECK(laden.stam<light.stam && laden.stam>95);
+    b.speed=1;
+    CHECK(loud(laden,b)>loud(light,b) && loud(laden,b)<1);
+}
 static void survival() {
     Game g;
     equipWorkshopTest(g.user[0]);
@@ -273,10 +306,10 @@ static void geometry() {
     g.input[0].pitch=std::atan2(g.a[1].eye(g.bits)-.35f-g.a[0].eye(g.bits),6.f);
     g.input[0].fire = 1;
     g.step();
-    CHECK(g.a[1].hp == 100);
+    CHECK(g.a[1].hp == maxHealth);
     CHECK(g.command(0, {Op::Door, 1}));
     advance(g, 19);
-    CHECK(g.a[1].hp == 66);
+    CHECK(g.a[1].hp == maxHealth-34);
     g.a[1].pos = {-4, 57};
     CHECK(!g.command(0, {Op::Door, 1}));
 }
@@ -337,7 +370,7 @@ static void factions() {
     // The two territorial factions now avoid one another unless a raider
     // leads a chase through the post. A peaceful opening is legitimate.
     CHECK(alive >= 10 && alive <= actors-clients);
-    CHECK(g.a[0].hp == 100);
+    CHECK(g.a[0].hp == maxHealth);
 }
 static void packets() {
     Game g;
@@ -441,9 +474,9 @@ static void lagHistory() {
     g.rewindTicks[0] = 3;
     g.input[0].fire = 1;
     g.step();
-    CHECK(g.a[1].hp == 66);
+    CHECK(g.a[1].hp == maxHealth-34);
     advance(g, 24);
-    CHECK(g.a[1].hp == 66);
+    CHECK(g.a[1].hp == maxHealth-34);
     // A new raid cannot reuse a pose from the previous one.
     g.settle(0, false);
     g.settle(1, false);
@@ -470,9 +503,9 @@ static void hauntings() {
     CHECK(f.openBreach(0));
     CHECK(f.haunt.breachAt == f.time);
     advance(f, 179);
-    CHECK(actor.hp == 100);
+    CHECK(actor.hp == maxHealth);
     f.step();
-    CHECK(actor.hp == 76 && f.p[0].stam < 1);
+    CHECK(actor.hp == maxHealth-24 && f.p[0].stam < 1);
     Game escaped;
     deploy(escaped);
     escaped.a[0].pos = {42, 55};
@@ -481,7 +514,7 @@ static void hauntings() {
     escaped.input[0].sprint = 1;
     CHECK(escaped.openBreach(0));
     advance(escaped, 181);
-    CHECK(escaped.a[0].hp == 100);
+    CHECK(escaped.a[0].hp == maxHealth);
     Game mimic;
     deploy(mimic);
     auto &beast = mimic.a[7];
@@ -531,7 +564,7 @@ static void detours() {
         minimum = std::min(minimum, dist(monster.pos, goal));
         CHECK(!blocked(monster.pos, g2.bits));
     }
-    CHECK(minimum < 1.7f && g2.a[0].hp < 100);
+    CHECK(minimum < 1.7f && g2.a[0].hp < maxHealth);
 }
 static void sustainedMix() {
     if (!SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy") || !SDL_Init(SDL_INIT_AUDIO))
@@ -625,7 +658,7 @@ static void budget() {
 int main() {
     try {
         int n = 0;
-        for (auto test : {spawnsAndRoutes, walkAndLoot, settlement, ownership, equipment, survival,
+        for (auto test : {spawnsAndRoutes, walkAndLoot, settlement, ownership, equipment, ladenRunner, survival,
                           geometry, routes, mixing, factions, packets, netConditions, lagHistory, hauntings,
                           detours, sustainedMix, constrainedMotion, budget}) {
             test();

@@ -20,7 +20,7 @@ void stage(Game &g,Vec from,Vec to) {
     v.yaw=std::atan2(to.x-from.x,from.z-to.z);
     g.a[0]={};
     g.a[0].pos=to;
-    g.a[0].hp=100;
+    g.a[0].hp=maxHealth;
     g.a[0].yaw=v.yaw+pi;
     auto &b=g.bots[guard];
     b={};b.target=0;b.goal=to;b.seen=g.time;
@@ -38,10 +38,10 @@ void blockedShot(Game &g){
     const auto shot=g.sweep(guard,line,Kit{Vesper}.pulse(),g.bits,0);
     CHECK(shot.loss==1 && shot.target<0 && shot.trail.kind==Fx::Surface);
     g.pulseDamage(guard,shot,90,Impact::Militia,Harm::Spark);
-    CHECK(g.a[0].hp==100);
+    CHECK(g.a[0].hp==maxHealth);
     g.npcAttack(guard,0,19,true);
-    if(g.a[0].hp!=100)std::cerr<<"Hidden victim hit from "<<v.pos.x<<", "<<v.pos.z<<" to "<<p.pos.x<<", "<<p.pos.z<<" at y "<<p.eye(g.bits)<<"\n";
-    CHECK(g.a[0].hp==100);
+    if(g.a[0].hp!=maxHealth)std::cerr<<"Hidden victim hit from "<<v.pos.x<<", "<<v.pos.z<<" to "<<p.pos.x<<", "<<p.pos.z<<" at y "<<p.eye(g.bits)<<"\n";
+    CHECK(g.a[0].hp==maxHealth);
 }
 
 // Set up a small lane at a deliberately nonzero datum. The spatial index,

@@ -14,6 +14,13 @@ pub const SQUARE_COS: f32 = 0.9781476; // 12 degrees from the outward normal
 pub const SHELL: f32 = 0.28;
 pub const FLOOR: f32 = 0.06;
 
+// The freight prop and the old container socket both open in a raid.
+// Keep the shell in sync with Renderer::placeFreight in loot-art.cpp.
+pub fn freight(id:&str)->bool { matches!(id, "crate" | "Freight") }
+pub const CASE_WIDTH:f32=0.94;
+pub const CASE_DEPTH:f32=0.62;
+pub const CASE_HEIGHT:f32=0.65;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Line {
     pub a: Vec2,

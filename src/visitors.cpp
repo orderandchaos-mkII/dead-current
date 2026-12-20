@@ -21,7 +21,7 @@ bool person(const Game &g,int n) {
     return n>=0 && n<actors && g.a[n].hp>0 && g.a[n].faction!=2 && !g.held(n);
 }
 bool exposed(const Game &g,const Actor &v,const Actor &q) {
-    return !g.smoke(v.pos,q.pos) && !Ray{v.pos,q.view(),elevation(v.pos,g.bits)+1.53f,q.eye(g.bits)}.loss(g.bits);
+    return !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) && !Ray{v.pos,q.view(),v.floor(g.bits)+1.53f,q.eye(g.bits)}.loss(g.bits);
 }
 float turn(Actor &v,Vec point,float rate) {
     if(dist(point,v.pos)<.02f)return 0;
@@ -402,7 +402,8 @@ void push(Game &g,int who,Vec direction,float travel) {
 }
 void contact(Game &g,int id,int victim,float points,Harm type,Zone zone=Zone::Chest) {
     auto &e=g.encounter[id-firstVisitor];
-    if(e.struck.test(victim))return;
+    const auto &v=g.a[id],&q=g.a[victim];
+    if(e.struck.test(victim) || (q.deck && Ray{v.pos,q.view(),v.eye(g.bits),q.eye(g.bits)}.loss(g.bits,true)))return;
     e.struck.set(victim);
     const Vec force=front(g.a[id].yaw);
     auto impulse=FallImpulse::contact(force,.04f,1.2f,zone,force*-.13f,.97f);
@@ -437,7 +438,7 @@ void sweepArm(Game &g,int id,int beat,float sign,Vec previous) {
     for(int j=0;j<actors;++j) {
         if(!person(g,j) || e.struck[j] || dist(g.a[j].pos,v.pos)>2.95f)continue;
         auto &q=g.a[j];
-        const float low=elevation(q.pos,g.bits)+q.jump,high=low+q.eye()-q.jump+.162f;
+        const float low=q.floor(g.bits)+q.jump,high=low+q.eye()-q.jump+.162f;
         auto touches=[&](V3 a,V3 b) {
             float dx=b.x-a.x,dz=b.z-a.z;
             float at=clamp((dx*(q.pos.x-a.x)+dz*(q.pos.z-a.z))/std::max(.00001f,dx*dx+dz*dz),0.f,1.f);
@@ -557,7 +558,7 @@ void attack(Game &g,int id,int age,float u) {
         case V::Operator:
             // The returned image needs a face to lock on. Its lead can
             // still catch somebody backing away along the original line.
-            if(age==2 && depth>0 && d<12.6f && side<1.8f && !g.smoke(v.pos,q.pos) &&
+            if(age==2 && depth>0 && d<12.6f && side<1.8f && !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) &&
                face(q,v.pos)>.55f) {
                 contact(g,id,j,41,Harm::Energy);
                 if(person(g,j))push(g,j,line*-1,std::min(2.5f,std::max(0.f,d-1.1f)));
@@ -590,7 +591,7 @@ void attack(Game &g,int id,int age,float u) {
             break;
         case V::Negative:
             if(age==2 && dist(q.pos,v.exposureMark())<threat::negative && g.exposureClear(v) &&
-               rayFree(g,v.exposureMark(),q.pos) && !g.smoke(v.pos,q.pos))
+               rayFree(g,v.exposureMark(),q.pos) && !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}))
                 contact(g,id,j,56,Harm::Energy);
             break;
         case V::Kiln:
@@ -783,7 +784,7 @@ void Game::visitorTurn(int id) {
         const bool blind=k==V::Listener;
         if(k==V::Negative || k==V::Moth) {
             for(auto &s:beacons) {
-                if(s.kind!=Flare || s.until<=time || dist(s.pos,v.pos)>19 || !clear(s.pos,v.pos,bits))continue;
+                if(s.kind!=Flare || s.until<=time || dist(s.pos,v.pos)>19 || s.to(v,bits,.52f).loss(bits,true))continue;
                 if(e.alarm<s.until) {
                     e.alarm=s.until;
                     e.attention=time+165;e.quarry=b.target=-1;b.goal=s.pos;seeking=true;

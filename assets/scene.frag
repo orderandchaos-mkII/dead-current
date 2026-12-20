@@ -52,7 +52,7 @@ in vec3 P,inkRGB,N;
     float extinction=0.,curl=0.;
     for(int i=0;i<fogCount;++i){
       vec4 cloud=fogVolumes[i];
-      vec3 scale=vec3(1.,min(cloud.w*.60,1.54),1.);
+      vec3 scale=vec3(1.,min(abs(cloud.w)*.60,1.54),1.);
       vec3 axis=ray*scale,off=(cloud.xyz-eye)*scale;
       float inv=1./max(.00001,dot(axis,axis));
       float mid=dot(axis,off)*inv;
@@ -61,6 +61,14 @@ in vec3 P,inkRGB,N;
       if(span<=0.)continue;
       float halfLen=sqrt(span*inv);
       float start=max(0.,mid-halfLen),end=min(reach,mid+halfLen);
+      // A negative radius denotes a room. Leave outdoor smoke free to rise.
+      if(cloud.w<0. && abs(ray.y)<.0001){
+        if(abs(cloud.y-eye.y)>1.245)continue;
+      }else if(cloud.w<0.){
+        vec2 limits=(vec2(cloud.y-eye.y)+vec2(-1.245,1.245))/ray.y;
+        start=max(start,min(limits.x,limits.y));
+        end=min(end,max(limits.x,limits.y));
+      }
       if(end<=start)continue;
       // Anchor texture to the cloud itself. Sampling against the depth of
       // a hidden actor would imprint its silhouette onto opaque smoke.
@@ -186,10 +194,14 @@ in vec3 P,inkRGB,N;
     // not travel when a player walks past a cabinet or the light swings.
     float s=position.x+.73*position.z-.628*position.y;
     float nib=s*34.+.36*marks.x;
-    float fade=1.-smoothstep(.23,.515,fwidth(nib));
+    // Soften fine strokes on fixed furnishings before they reach a
+    // single pixel. Keep the stronger costume and inventory engraving.
+    float footprint=fwidth(nib);
+    float fade=mode==0 ? .49*(1.-smoothstep(.14,.37,footprint))
+                       : 1.-smoothstep(.23,.515,footprint);
     float direction=1.-smoothstep(.19,.53,dot(normal,vec3(-.57,.74,.382)));
     float bundle=smoothstep(.41,.69,marks.x+.151*marks.y);
-    float pen=1.-smoothstep(.09,.251,abs(fract(nib)-.5));
+    float pen=1.-smoothstep(.09,.251+min(.12,footprint*.36),abs(fract(nib)-.5));
     return colour*(1.-.643*fade*pen*bundle*direction);
   }
   // Evaluate the upper sky identically on sky pixels and on surfaces

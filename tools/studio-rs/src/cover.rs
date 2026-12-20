@@ -68,5 +68,75 @@ pub fn probes(s:&SolvedScene)->String{
             }
         }
     }
+    // Oblique and head-on shots through actual bridge members, including
+    // thin metal crossbars and both ends of sloped parapets. A separate
+    // packed-mesh check exercises the open areas above and between rails.
+    for q in crate::bridges::members(s,None) {
+        use crate::bridges::Part;
+        let tag=match q.part{
+            Part::Parapet=>"parapet", Part::Pier=>"abutment",
+            Part::Rail=>"footrail", Part::Post=>"stanchion", Part::Beam=>continue,
+        };
+        let axis=q.along();
+        for t in [0.035,0.5,0.965] {
+            let at=q.a.lerp(q.b,t);
+            let delta=axis.perp()*0.47+axis*if t==0.5{0.}else{0.14};
+            let (a,b)=(at-delta,at+delta);
+            for y in [q.height*0.5,q.height-0.015]{
+                let h=q.base(t)+y;
+                writeln!(&mut data,"{tag} 1 {} {} {h} {} {} {h}",a.x,a.y,b.x,b.y).unwrap();
+            }
+        }
+    }
+    data
+}
+
+/// Sampling manifest for the compressed district test. Expectations come
+/// from the solved placements, before mesh quantisation or hull slicing.
+pub fn checks(scene:&crate::model::Scene,s:&SolvedScene)->String {
+    use crate::bridges::Part;
+    let mut data=String::new();
+    for q in crate::bridges::members(s,None) {
+        if q.a.distance(q.b)<0.48 || q.part==Part::Beam {continue}
+        let at=q.a.lerp(q.b,0.5);
+        // Measure immediately across each face. Probing too far beyond
+        // it also tests adjacent lamp posts and the masonry at a landing.
+        let delta=q.along().perp()*(0.045+q.width*0.5);
+        let (a,b)=(at-delta,at+delta);
+        for (kind,y) in [("cover",q.height*0.5),("gap",q.height+0.13)] {
+            let h=q.base(0.5)+y;
+            writeln!(data,"{kind} {} {h} {} {} {h} {}",a.x,a.y,b.x,b.y).unwrap();
+        }
+    }
+    let mut case=|x:f32,z:f32,yaw:f32|{
+        writeln!(data,"case {x} 0 {z} {} 0 {}",yaw.sin(),yaw.cos()).unwrap();
+    };
+    for p in &s.urban.auto_props {
+        if crate::footprint::freight(p.asset_id){case(p.x,p.z,p.angle);}
+    }
+    for p in &scene.props {
+        if crate::footprint::freight(&p.asset_id){case(p.x,p.z,p.angle);}
+    }
+    for b in &s.buildings {
+        for p in &b.interior_props{
+            if crate::footprint::freight(p.asset_id){case(p.wx,p.wz,p.angle);}
+        }
+    }
+    for b in &s.buildings {
+        for p in &b.interior_props {
+            if p.asset_id=="warehouse-rack" {
+                writeln!(data,"rack {} {} {} {} {} {}",p.wx,b.base_y+p.y,p.wz,
+                         p.angle.sin(),p.scale,p.angle.cos()).unwrap();
+            }
+            let m=crate::assets::size(p.source,p.asset_id,p.bounds);
+            let r=m.rect(vec2(p.wx,p.wz),p.angle,p.scale);
+            if crate::circulation::seated(b,p){continue}
+            if let Some(space)=crate::circulation::working_space(p.asset_id,r) {
+                let d=space.side*(space.half.x-0.21).clamp(0.10,0.72);
+                let (a,b)=(space.c-d,space.c+d);
+                writeln!(data,"walk-{} {} 0 {} {} 0 {}",p.asset_id,a.x,a.y,b.x,b.y).unwrap();
+            }
+        }
+    }
     data
 }

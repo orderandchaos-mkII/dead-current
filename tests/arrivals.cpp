@@ -42,7 +42,7 @@ void openings(int area) {
     for (int k=0;k<47;k++) g.step();
     for (int i=0;i<clients;i++) {
         const Vec start=d.spawns[g.p[i].spawn];
-        CHECK(g.a[i].hp==100 && dist(start,g.a[i].pos)>1.85f);
+        CHECK(g.a[i].hp==maxHealth && dist(start,g.a[i].pos)>1.85f);
     }
     // First-contact regressions at the bus stop, quay, lift house and brick gate.
     for (int number:{0,5,14,16,29,44,155,196,218,257,274,310,311,365,416,522,548,625,642,786,863,1055,1120,1986}) {
@@ -52,7 +52,7 @@ void openings(int area) {
         idle.night=seed&1;
         CHECK(idle.command(0,{Action::Deploy}));
         for(int t=0;t<600;t++) idle.step();
-        CHECK(idle.a[0].hp==100);
+        CHECK(idle.a[0].hp==maxHealth);
     }
 }
 

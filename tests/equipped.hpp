@@ -2,6 +2,16 @@
 #include "gear.hpp"
 
 namespace dc {
+// A 24 kg field kit with an open sling and the whole cargo grid free.
+inline void equipHeavyTest(Loadout &gear) {
+    gear.worn={Visor,Carapace,Webbing,gear.wear(Backpack)};
+    gear.armourMod=Liner;
+    gear.arms[Back]={Keel};
+    gear.arms[Holster]={Morrow};
+    gear.active=Back;
+    for (int i=0;i<pocketCount;++i) gear.set(i,Water,false,0,i==3?1:2);
+}
+
 // A deliberate mid-raid test fixture for transfers, modules, full belts
 // and screenshots. A fresh runner is tested separately in firstRaid().
 inline void equipWorkshopTest(Profile &p) {

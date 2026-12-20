@@ -26,19 +26,24 @@ void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
     auto &actor=a[id];
     const bool player=id<clients;
     auto &h=player ? p[id].health : bots[id].injury;
+    const bool wound=cause!=Harm::Fall && cause!=Harm::Strain && cause!=Harm::Song &&
+                     cause!=Harm::Fist && cause!=Harm::Grip && cause!=Harm::Stock && cause!=Harm::Venom;
+    const int loss=h.injure(zone,amount,wound);
     if (player) {
+        actor.hp=float(h.vitality());
         auto &report=reports[id];
-        report.add(zone,cause,std::min(amount,actor.hp));
+        report.add(zone,cause,float(loss));
         if (cause==Harm::Venom) report.venom=zone;
         if (amount>=3 || time+1-p[id].hitTick>22) {
             p[id].hitTick=time+1;
             p[id].impact=uint8_t(clamp(std::round(amount),1.f,48.f));
             p[id].lastZone=zone;
         }
+    } else {
+        // Guards and scavengers keep their existing endurance and 45 HP head.
+        actor.hp-=amount;
+        if (h.critical() || h.hp[0]<=zoneMax[0]-45) actor.hp=0;
     }
-    actor.hp-=amount;
-    h.injure(zone,amount);
-    if (h.critical()) actor.hp=0;
     bool broken=zone>=Zone::LeftArm && !h.fractured(zone) &&
                 breakRoll(raidSeed,time,id,zone)<fractureChance(cause,amount);
     if (broken) h.fracture(zone);
@@ -53,7 +58,8 @@ void Game::landing(int id,float speed) {
     if (speed<=6.25f || !std::isfinite(speed)) return;
     auto &v=a[id];
     auto &runner=p[id];
-    float loss=std::min(134.f,(speed-6.25f)*(9.5f+speed*.79f));
+    const float vulnerability=1+runner.health.legLoad();
+    float loss=std::min(2.f*maxHealth,(speed-6.25f)*(9.5f+speed*.79f)*vulnerability);
     if (loss<1) return;
     runner.stam=std::max(0.f,runner.stam-std::min(loss+5,60.f));
     const bool left=(id+time+raidSeed)&1;
@@ -67,17 +73,26 @@ void Game::advanceWounds(int id) {
     auto &v=a[id];
     auto &b=p[id];
     auto &log=reports[id];
-    auto drain=[&](Zone zone,Harm kind,float hp) {
-        if (v.hp<=0) return;
-        log.add(zone,kind,std::min(v.hp,hp));
-        v.hp-=hp;
-    };
+    auto &health=b.health;
     uint8_t due=0;
-    b.health.tick(&due);
-    for(int i=0;i<zoneCount;i++) if (due&(1<<i))
-        drain(zoneAt(i),b.health.bleed[i]==Bleed::Heavy ? Harm::Heavy : Harm::Light,1);
-    if (b.venom) drain(log.venom,Harm::Venom,1.6f*tick);
-    if (!b.food || !b.water) drain(Zone::Auto,Harm::Exhaustion,1.4f*tick);
+    health.tick(&due);
+    for (int i=0;i<zoneCount;++i) if (due&(1<<i))
+        log.add(zoneAt(i),health.bleed[i]==Bleed::Heavy ? Harm::Heavy : Harm::Light,1);
+    // Keep sub-point exposure separate from wound clocks. Whole HP are
+    // debited only when earned, independently of the rendering frame rate.
+    auto exposure=[&](uint16_t &fraction,int rate,Zone zone,Harm kind) {
+        fraction+=rate;
+        if (fraction>=600) {
+            fraction-=600;
+            log.add(zone,kind,float(health.drain(1)));
+        }
+    };
+    if (b.venom) exposure(b.poisonLoss,16,log.venom,Harm::Venom);
+    if (!b.food || !b.water) exposure(b.depletionLoss,14,Zone::Auto,Harm::Exhaustion);
+    if (due || b.venom || !b.food || !b.water) {
+        v.hp=float(health.vitality());
+        v.limp=health.gait();
+    }
 }
 
 void Game::impactVoice(int id,Zone zone,float amount,bool broke) {

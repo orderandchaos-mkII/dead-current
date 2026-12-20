@@ -2,7 +2,7 @@
 //! display never moves to the nearest patch of floor if a reach test fails.
 use super::{Scene,SolvedScene,ExportRoom,ExportSite,point_inside_building};
 use glam::{Vec2,vec2};
-use crate::wfc_solver::{InteriorProp,SolvedBuilding};
+use crate::wfc_solver::{hash_int,InteriorProp,SolvedBuilding};
 
 type Pool=(&'static str,&'static str);
 fn container(asset:&str)->Option<Pool>{
@@ -45,7 +45,7 @@ fn loose(b:&SolvedBuilding,p:&InteriorProp)->Pool{
 fn delta(p:&InteriorProp)->Vec2{vec2(p.wx,p.wz)}
 fn front(yaw:f32)->Vec2 {vec2(yaw.sin(),yaw.cos())}
 fn surface(b:&SolvedBuilding,p:&InteriorProp)->bool {
-    if !matches!(p.asset_id,"desk"|"altar"|"crate"|"rolling-cabinet"|"dispatch-bench") {return false}
+    if !matches!(p.asset_id,"desk"|"altar"|"rolling-cabinet"|"dispatch-bench") {return false}
     // Check the projected upper surface, including terminals and already
     // allocated containers. Desks also have a fixed lamp on the left.
     let n=front(p.angle);
@@ -60,7 +60,15 @@ fn surface(b:&SolvedBuilding,p:&InteriorProp)->bool {
 fn make(point:Vec2,y:f32,at:Vec2,(pool,name):Pool)->ExportSite{
     let dir=at-point;
     let axis=((dir.x.atan2(dir.y)/std::f32::consts::FRAC_PI_2).round() as i32).rem_euclid(4);
-    ExportSite{ax:at.x,az:at.y,sx:point.x,sz:point.y,sy:y,axis,pool,name:name.into(),first:0,vertices:0}
+    ExportSite{ax:at.x,az:at.y,sx:point.x,sz:point.y,sy:y,axis,pool,name:name.into(),level:0,shelf:0,first:0,vertices:0}
+}
+
+// The site position is an accessible standing point, which may be off
+// to one side. Keep the original case yaw separately from that direction.
+fn freight(point:Vec2,y:f32,at:Vec2,yaw:f32)->ExportSite {
+    let mut s=make(point,y,at,("Freight","Freight case"));
+    s.axis=4+(yaw.rem_euclid(std::f32::consts::TAU)*10000.).round() as i32;
+    s
 }
 
 fn labels(name:&str)->[&'static str;2]{
@@ -97,16 +105,36 @@ pub(super) fn sites(
         None
     };
 
+    // A real case is solid. Stop the reach check at the visible shell.
+    // Keep the long axis when reversing a case backed against a wall.
+    let freight_stand=|centre:Vec2,n:Vec2,y:f32|->Option<Vec2>{
+        for normal in [n,-n] {
+            if let Some(a)=stand(centre,normal,y,true){return Some(a)}
+        }
+        for turn in [30.,-30.,60.,-60.,90.,-90.,120.,-120.,150.,-150.] {
+            let normal=Vec2::from_angle((turn as f32).to_radians()).rotate(n);
+            for d in [1.25,1.49,1.66,1.12,1.84,1.02] {
+                let a=centre+normal*d;
+                if !clear(a.x,a.y,0.42) || !reachable(a.x,a.y) || (y-floor(a.x,a.y)).abs()>0.44 {continue}
+                // Stop outside the diagonal of the case and its rasterised
+                // collision envelope. The game tests the last span in 3D.
+                if segment(a.to_array(),(centre+normal*0.72).to_array(),0.08){return Some(a)}
+            }
+        }
+        None
+    };
     for b in &solved.buildings {
         let job=rooms.iter().take(2).position(|r|raid &&
             (r.x-b.world_bounds.cx).hypot(r.z-b.world_bounds.cz)<0.2);
         let mut group=Vec::new();
-        for p in b.interior_props.iter().filter(|p|p.is_loot) {
+        for p in b.interior_props.iter().filter(|p|p.is_loot || crate::footprint::freight(p.asset_id)) {
             let Some(pool)=container(p.asset_id) else{continue};
             let y=b.base_y+p.y;
             let point=delta(p);
-            if let Some(a)=stand(point,front(p.angle),y,p.y>0.28){
-                group.push(make(point,y,a,pool));
+            let near=if pool.0=="Freight"{freight_stand(point,front(p.angle),y)}
+                else{stand(point,front(p.angle),y,p.y>0.28)};
+            if let Some(a)=near{
+                group.push(if pool.0=="Freight"{freight(point,y,a,p.angle)}else{make(point,y,a,pool)});
             }
         }
         if let Some(index)=job{
@@ -152,7 +180,7 @@ pub(super) fn sites(
             // Lockable sidearm cases belong in guard workshops. The
             // tabletop must have a flat, clear 62 x 44 cm footprint.
             if guarded && !has_case && b.spec.industrial &&
-                matches!(p.asset_id,"rolling-cabinet"|"crate") && p.scale>=0.86 {
+                p.asset_id=="rolling-cabinet" && p.scale>=0.86 {
                 regular.push(make(point,y,a,("WeaponCase","Patrol sidearm case")));
                 has_case=true;
                 n_supplies+=1;
@@ -171,13 +199,23 @@ pub(super) fn sites(
         }
     }
     for p in &solved.urban.auto_props {
-        if !matches!(p.kind,"yard_loot"|"loot"){continue}
+        if !matches!(p.kind,"yard_loot"|"loot") && !crate::footprint::freight(p.asset_id){continue}
         if let Some(pool)=container(p.asset_id){
             let point=vec2(p.x,p.z);
             let y=floor(p.x,p.z)+p.y;
-            if let Some(a)=stand(point,front(p.angle),y,p.y>0.28){
-                regular.push(make(point,y,a,pool));
+            let near=if pool.0=="Freight"{freight_stand(point,front(p.angle),y)}
+                else{stand(point,front(p.angle),y,p.y>0.28)};
+            if let Some(a)=near{
+                regular.push(if pool.0=="Freight"{freight(point,y,a,p.angle)}else{make(point,y,a,pool)});
             }
+        }
+    }
+    for p in &scene.props {
+        if !crate::footprint::freight(&p.asset_id){continue}
+        let point=vec2(p.x,p.z);
+        let y=floor(p.x,p.z)+p.y;
+        if let Some(a)=freight_stand(point,front(p.angle),y){
+            regular.push(freight(point,y,a,p.angle));
         }
     }
     let mut sites:Vec<_>=missions.into_iter().flatten().collect();
@@ -275,6 +313,54 @@ pub(super) fn sites(
         if buried.len()==12{break}
     }
     sites.extend(loose_sites);
+    // Appended so the field emergency kits never change the order or rolls
+    // of ground supplies, paired ammunition or mission records.
+    for b in &solved.buildings {
+        for bay in crate::upper::plan(b) {
+            if bay.kind!=crate::upper::Kind::Aid {continue}
+            let y=b.base_y+bay.floor+crate::upper::TOP;
+            let mut aid=make(bay.point,y,bay.stand(),("Medic","First aid / upstairs"));
+            aid.level=1;
+            sites.push(aid);
+        }
+    }
+    // These are the three actual load faces of warehouse-rack in
+    // tools/furnishings.cjs. Bias towards the two easy-to-see decks and
+    // keep stock forward of the cross braces. Never move a failed roll
+    // into the aisle. Add these last to preserve the existing raid rolls.
+    let decks=[(2,0.95),(3,1.67),(1,0.23),(2,0.95),(3,1.67)];
+    for b in &solved.buildings {
+        // The building seed already incorporates its unique ID. XORing the
+        // ID a second time would repeat the same bays on zero-seed plans.
+        let seed=b.seed;
+        for (i,p) in b.interior_props.iter().filter(|p|p.asset_id=="warehouse-rack").enumerate() {
+            let roll=hash_int((seed^i as u32) as i32);
+            let n=front(p.angle);
+            let side=-n.perp()*if roll&1==0 {1.} else {-1.};
+            let tier=(roll>>1) as usize%decks.len();
+            for j in 0..=usize::from((roll>>8)%3==0) {
+                let pick=hash_int((roll^j as u32) as i32);
+                let pool=match pick%10 {
+                    0|1=>("Signal","Rack electronics"),
+                    2=>("Watch","Rack supplies"),
+                    _=>("Works","Rack parts"),
+                };
+                let (shelf,height)=decks[(tier+j)%decks.len()];
+                let y=b.base_y+p.y+height*p.scale;
+                let dir=if j==0 {side} else {-side};
+                let offset=0.32+((pick>>8)%40) as f32*0.01;
+                for x in [offset,0.22,0.52] {
+                    let point=delta(p)+(n*0.16+dir*x)*p.scale;
+                    if let Some(at)=stand(point,n,y,true) {
+                        let mut item=make(point,y,at,pool);
+                        item.shelf=shelf;
+                        sites.push(item);
+                        break
+                    }
+                }
+            }
+        }
+    }
     if sites.len()>1150{
         let last=if sites[1149].pool=="BenchGun"{1149}else{1150};
         sites.truncate(last);

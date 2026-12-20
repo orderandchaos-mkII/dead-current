@@ -25,7 +25,7 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 | **F** | Aim at the exact container, stash, body or loose item to search or take it. F also interacts with the displayed door or switch. Approach a shelf from the front. |
 | **Tab** | Open or close your field kit. Close the current search before aiming at another bag. |
 | **Click** · **Drag** · **R** | Inspect an item and its actions, drag to place it, or rotate it under the pointer or while dragging. **Esc** cancels a drag. |
-| **Ctrl + left-click** | Transfer one stack or piece of equipment. A transfer takes the whole units that fit the remaining weight and slots. A requested split is exact. With no container open, move a supply between cargo and ready slots. |
+| **Ctrl + left-click** | Transfer one stack or piece of equipment. A transfer takes the whole units that fit the remaining weight and slots. A requested split is exact. With no container open, move items between cargo and compatible pockets or rig slots. |
 | **Ctrl + drag** | Release over the destination to choose a quantity. Type a number, use the slider, arrows or wheel, then press **Enter**. **Esc** or right-click cancels. |
 | **Shift + drag** | Start with half a stack. Adjust with the wheel before releasing. |
 | **Alt + click** | Equip gear or fit a compatible module. Drag to a specific slot to choose its destination. |
@@ -36,6 +36,8 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 | **Double-tap Z** | Drop your worn backpack in the field. The rig stays on. |
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
+
+**Warehouse racks.** Check the [red shelves](captures/ui/rack.png) from the aisle. Parts, power cells, electronics and occasional ammunition can spawn on any of the three levels. Aim at an individual item and press **F**. Empty bays stay empty until the next raid. Search the [cases with pink straps](captures/ui/freight.png) separately. Upstairs, a first-aid counter marked with a cross starts with two bandages or a trauma kit.
 
 **Loose weapons.** Check the rack, the work surface and the wall beside it. Aim at the weapon itself and press **F**. A handful of rounds on the bench is a separate pickup. An empty rack can turn up stocked on another raid. Small cases turn up across the district. Look for the larger crates near guarded yards and Horror territory.
 
@@ -51,13 +53,13 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Development saves.** Only the current `DC17` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
 
-**Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Every unit counts toward **36 kg**, including frame charge and all nested contents.
+**Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Raiders can carry **60 kg** including worn gear, loaded ammunition and the contents of nested bags. The inventory weight bar changes colour at **50 kg**.
 
 **Bags inside bags.** Drag onto a bag to pack it or double-click to choose a square. With **Priority** on, Ctrl-click sends items to that window. Bags can nest as long as they fit. A bag can’t go inside itself. Press **Esc** to go back one layer. An explicit bag swap keeps each bag’s contents together. Quick-equipping an empty replacement tries to repack your current cargo. **Unload** moves cargo that fits into the stash without removing the worn bag. Move a nested supply into your main grid before using it.
 
-**Quick access.** Four pockets each hold a single-cell supply or energy stack. The Web rig adds six adjacent cells, enough for a two-cell trauma kit. Shortcuts consume one ready supply at a time. The initial layout is **4** Bandage, **5** Patch, **6** Water, **7** Ration, **8** Cell, **9** Glow stick and **0** Flare.
+**Quick access.** Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. Quick transfers top up matching stacks first. Supplies and ammo go to ready slots first. Other loot goes to cargo, then to free pockets. The Web rig adds six adjacent cells, enough for a two-cell trauma kit. Only supplies can be bound to shortcuts. The initial layout is **4** Bandage, **5** Patch, **6** Water, **7** Ration, **8** Cell, **9** Glow stick and **0** Flare.
 
-**Equipment.** **1 / 2 / 3** select holster, sling and back. Compare modules at the **Workbench** or drag them onto gear in the field. **B** switches sight mode and the wheel adjusts zoom while aiming. **L** toggles a fitted torch and **G** toggles helmet night vision. The helmet has one shared mount.
+**Equipment.** **1 / 2 / 3** select holster, sling and back. The **Workbench** shows modules fitted to the selected weapon and loose modules in your stash. Hover over a module to compare it. In the field, drag modules onto gear. **B** switches sight mode and the wheel adjusts zoom while aiming. **L** toggles a fitted torch and **G** toggles helmet night vision. The helmet has one shared mount.
 
 ## Storing a fitted frame
 
@@ -95,9 +97,9 @@ Surge adds power and reach at the cost of a longer pause between pulses. Hush tr
 
 ## Stay alive
 
-- **X** opens Field Health. Select a body region or use **Auto**. Click a treatment or use a bound key. Each light bleed drains 1 vitality every two seconds. Each heavy bleed drains 1 every half-second. A patch restores points but leaves bleeds active. Zero vitality, head health or chest health ends your run.
-- A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting and jumping. A break has the largest effect. Arm injuries disturb aim and slow energy refresh. Hard landings can damage a leg. Use **Trauma** to clear a fracture. An impaired abdomen doubles food and water drain. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
-- **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
+- **X** opens [Field Health](INJURIES.md). Select a body region or use **Auto**. Click a treatment or use a bound key. The seven regions share **600 HP**. A zero head or chest is fatal. Each light bleed costs 1 HP every two seconds. Each heavy bleed costs 3 HP per second. One bandage reduces heavy bleeding to light. A second on that wound stops it.
+- A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting. Jumps are shorter and cost HP. Hard landings hurt more. You can walk up stairs. Arm injuries disturb aim and slow reloading. Use a trauma kit for a fracture or disabled part. An impaired abdomen increases food and water drain by 50%, doubling it at zero. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
+- **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Above 15 kg, each extra kilogram adds half as much to these penalties. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
 
 - At the [end of a raid](captures/ui/killed.png) you can see the total for each type of harm to each body region. Blood lost after the original hit gets its own entry. The [survival screen](captures/ui/extracted.png) uses the same record.
 
@@ -117,9 +119,9 @@ The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap *
 
 | Type | Item | Cells | kg | Max | Use |
 |---|---|---|---:|---:|---|
-| Medical | Patch | 1 × 1 | 0.30 | 2 | +40 health |
-| Medical | Bandage | 1 × 1 | 0.10 | 4 | Stops a light bleed, +12 health |
-| Medical | Trauma kit | 2 × 1 | 0.95 | 1 | Stops either bleed, +70 health |
+| Medical | Patch | 1 × 1 | 0.30 | 2 | +40 on a functioning part, bleeding continues |
+| Medical | Bandage | 1 × 1 | 0.10 | 4 | Heavy to light, or stop light and restore up to 12 |
+| Medical | Trauma kit | 2 × 1 | 0.95 | 1 | Stop bleeding and splint, +70 or restore disabled part to 15 |
 | Medical | Stimulant | 1 × 1 | 0.15 | 3 | +55 stamina |
 | Medical | Salts | 1 × 1 | 0.12 | 5 | +25 hydration and stamina |
 | Medical | Antiserum | 1 × 1 | 0.15 | 3 | Clears Hollow venom |
@@ -198,8 +200,9 @@ The marked contract search matters. A spare cassette found elsewhere will not se
 <summary>Reveal the district clues</summary>
 
 - Each district has **12 dead drops**. Look for a low service cover or grate beside a knotted marker. Move close and press **F**.
-- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has six, Breakwater seven and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
+- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has seven, Breakwater nine and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
 - Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** to call it. Stay inside the exit for four seconds.
+- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=B&pin=BF03) for 82 seconds. [Amber](docs/atlas/views/B-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means you can extract. Stand still inside for four seconds. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
 - For **service power**, use the single-flash cabinet first, then the double-flash one. Check Duty Wharf in Switchyard, Pilot Dispatch in Breakwater or Radio Cabs in Meridian Ward. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
 
 </details>

@@ -108,7 +108,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
     int best = -1;
     float nearest = 1e6f;
     for (int i = 0; i < int(sites.size()); i++) {
-        if (sites[i].pool==Pool::Field || sites[i].pool==Pool::Body || sites[i].hidden() || visited[i] || !g.loot[i].bag.slots()) continue;
+        if (sites[i].level || sites[i].pool==Pool::Field || sites[i].pool==Pool::Body || sites[i].hidden() || visited[i] || !g.loot[i].bag.slots()) continue;
         // Reserve contract sites and starting supplies for players.
         bool reserved = false;
         for (auto &job : jobs) reserved |= i == job.site;
@@ -524,7 +524,7 @@ void Game::scavenge(int id) {
             }
             // A short evasive sprint costs more with a full bag. Once a
             // contact drags on, settle back into a sustainable jog.
-            const float sprint = 5.85f - .045f * s.gear.weight();
+            const float sprint = 5.85f - .045f * encumbrance(s.gear.weight());
             v.pose=conceal ? 1:0;
             v.look&=~8;
             walk(b.waypoint, conceal ? 1.51f : tell || time - b.committed < 5 * 60 ? sprint : beast ? 4.35f : 3.65f);

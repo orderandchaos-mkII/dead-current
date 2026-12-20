@@ -2,6 +2,8 @@
 
 The design question is whether a player in a rainstorm can tell a loaded scavenger inside a shed from a patrol crossing the far road, see a silhouette through wet grass, and get out with something valuable on an older Linux laptop. Judge optimisations against that scene. This is a research and test plan. See README for what the prototype actually implements.
 
+See [the three playable districts](WORLD-BUILD.md) and [the injury research and treatment design](INJURIES.md) for current measurements and sources.
+
 ## Reference scope and original vertical slice
 
 The [4 August 2016 technical alpha list](https://chernobyl-zone.ru/news/escape_from_tarkov_alfa_testirovanie/2016-08-04-609) is a contemporary Russian-language reproduction of the announcement. [Launch reporting](https://www.dsogaming.com/news/escape-from-tarkov-alpha-phase-is-a-go/) corroborates both maps and 15 weapon types. The [version history](https://wiki.biligame.com/eft/Changelog) places the first trader quest batch at v0.2.120.435 on 18 September 2017. These are reported features. I couldn't verify a day-one attachment count or inspect an archived alpha build.

@@ -112,7 +112,7 @@ void distribution(int area,int rounds){
     const auto &d=world(g.bits);
     const auto &sites=d.sites;
     std::cout<<d.name<<"   "<<sites.size()<<" sites, "<<rounds<<" raids\n";
-    Average full,boxes,surface,ammo,roundsTin,tins,frames,caches,openArms;
+    Average full,boxes,surface,racks,ammo,roundsTin,tins,frames,caches,openArms;
     int dangerous=0,nearby=0,seen=0,unsafePairs=0,blockedStart=0,tests=0;
     float minGuard=1e5f,minRival=1e5f,minPair=1e5f;
     int skipped=0;
@@ -122,6 +122,7 @@ void distribution(int area,int rounds){
         VERIFY(g.loot.size()==sites.size());
         for(int k=0;k<int(sites.size());k++){
             const auto &s=sites[k];const auto &bag=g.loot[k].bag;
+            if(s.level)VERIFY(s.pool==Pool::Medic && (bag[Bandage]>=2 || bag[Trauma]));
             if(!bag.slots()){VERIFY(s.pool!=Pool::AmmoBox);continue;}
             bool hasAmmo=false;
             for(int i=0;i<Count;i++)if(bag[i]){
@@ -131,6 +132,10 @@ void distribution(int area,int rounds){
                 if(s.pool==Pool::LooseAmmo){VERIFY(round && bag[i]>=2 && bag[i]<=6);}
             }
             full.add++;
+            if(string(s.name).find("Rack ")==0) {
+                VERIFY(s.loose() && s.shelf());
+                ++racks.add;
+            }
             if(s.loose())surface.add++;
             else if(s.hidden())caches.add++;
             else boxes.add++;
@@ -144,10 +149,10 @@ void distribution(int area,int rounds){
                 for(int i=0;i<Count;i++)if(bag[i])VERIFY(g.loot[k+1].bag[ammoFor(Item(i))]>0);
             }
         }
-        for(auto v:{&full,&boxes,&surface,&ammo,&roundsTin,&tins,&frames,&caches,&openArms})v->tick();
+        for(auto v:{&full,&boxes,&surface,&racks,&ammo,&roundsTin,&tins,&frames,&caches,&openArms})v->tick();
         if(run>=128){skipped++;continue;}
         for(int i=0;i<clients;i++){
-            auto &p=g.a[0];p={};p.pos=d.spawns[i];p.hp=100;
+            auto &p=g.a[0];p={};p.pos=d.spawns[i];p.hp=maxHealth;
             if(blocked(p.pos,g.bits,.47f))blockedStart++;
             tests++;
             for(int j=0;j<i;++j){
@@ -174,7 +179,7 @@ void distribution(int area,int rounds){
         }
     }
     for(auto value:{std::pair<const char*,Average*>{"stocked",&full},{"containers",&boxes},
-                    {"loose",&surface},{"loose guns",&frames},{"loose ammo",&openArms},
+                    {"loose",&surface},{"on racks",&racks},{"loose guns",&frames},{"loose ammo",&openArms},
                     {"any ammo",&ammo},{"tins",&tins},{"rounds in tins",&roundsTin},{"caches",&caches}}){
         std::cout<<value.first<<" ";value.second->print();std::cout<<"   ";
     }

@@ -149,7 +149,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
             if (force.len() > .001f) force = force * (1/force.len());
             const Actor &subject=s.kind==Fx::Fall?s.body:g.a[s.owner];
             const Vec impact=s.to+s.impulse.offset();
-            marks.blood({impact.x,s.h,impact.z},force,s.kind==Fx::Fall,g.bits,s.seed,
+            marks.blood({impact.x,s.h+subject.deck,impact.z},force,s.kind==Fx::Fall,g.bits,s.seed,
                         subject.faction==2 ? 1+int(dc::hollow(subject)) : 0);
             if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false,s.owner,s.impulse);
         } else {
@@ -183,6 +183,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     const int kind=c.outfit ? c.outfit : 3;
     Actor a{};
     a.pos=c.pos;
+    a.deck=c.deck;
     a.yaw=std::remainder(nearest*2.396f,2*pi);
     a.pose=2;
     a.faction=kind>=9 ? 2 : kind<=4 ? scavFaction : kind==5 ? 0 : 1;
