@@ -50,6 +50,14 @@ Two useful comparisons stand on their own. The [Deus Ex manual, Health](https://
 
 ## Regression scenarios
 
-[Health tests](tests/health.cpp) cover thresholds, independent clocks, manual and automatic care, bad commands and wire validation. [Injury tests](tests/injuries.cpp) cover aim, movement, fall vulnerability, poison and the after-action report. The extraction test starts a runner close to a valid exit with 10 HP, a disabled leg, a one-point head and a heavy bleed. It runs each district twice without attackers. Treated runners limp into the exit and finish the hold. Untreated runners bleed out. The [stair tests](tests/field-stairs.cpp) traverse every flight in both directions and check that aid cannot be taken through a ceiling.
+[Health tests](tests/health.cpp) cover thresholds, independent clocks, manual and automatic care, bad commands and wire validation. [Injury tests](tests/injuries.cpp) cover aim, movement, fall vulnerability, poison and the after-action report. The [stair tests](tests/field-stairs.cpp) traverse every flight in both directions and check that aid cannot be taken through a ceiling.
+
+The extraction tests start a runner with **10 HP, a disabled right leg, a one-point head and one heavy bleed**. The short test starts just inside the extraction radius to check the four-second hold. The longer test starts 25 metres away on an open approach to each of the 12 named exits. It assigns the exit being measured and removes attackers to isolate treatment and movement. In each run, the player starts walking immediately.
+
+| Treatment while walking | Result on all 12 approaches |
+|---|---|
+| No treatment | Bled out at 3 seconds. |
+| One bandage at 0.8 seconds | Pressure bought time. The runner bled out at 14.8 seconds, about 8 metres short. |
+| A bandage at 0.8 seconds and another at 1.8 seconds | Bleeding stopped at 8 HP. The leg stayed disabled. The runner reached the exit and finished the hold in about 25 seconds total. |
 
 The next useful human measurement is the time between a serious wound and the choice to treat, fight or retreat. Scripted tests establish which outcomes are possible. They cannot measure how often real players reach that choice under fire.

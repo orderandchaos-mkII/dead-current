@@ -131,8 +131,17 @@ void mobility() {
     CHECK(g.a[0].hp==maxHealth-30 && g.p[0].health.total()==g.a[0].hp);
     CHECK(g.reports[0].total()==30);
 }
+void lastLeg(Game &g,Vec start) {
+    auto &h=g.p[0].health;
+    auto &v=g.a[0];
+    v.pos=start;
+    g.damage(0,85,clients,Zone::RightLeg,Impact::Standard,Harm::Bite);
+    g.reports[0].add(Zone::Auto,Harm::Exhaustion,h.drain(h.total()-10));
+    v.hp=h.vitality();
+    CHECK(h.danger() && h.worst()==Bleed::Heavy && v.hp==10 && h.hp[0]==1 && !h.hp[6]);
+}
 void retreat() {
-    for(int district=0;district<3;district++) for(bool treat:{false,true}) {
+    for(int district=0;district<districtCount;district++) for(bool treat:{false,true}) {
         Game g(1517);
         CHECK(g.selectDistrict(district) && g.command(0,{Action::Deploy}));
         for(int n=clients;n<actors;n++)g.a[n].hp=0;
@@ -144,11 +153,7 @@ void retreat() {
         CHECK(exit<4);
         const auto &destination=world(g.bits).exits[exit];
         const Vec start=destination+Vec{0,destination.z>0 ? -1.65f:1.65f};
-        v.pos=start;
-        g.damage(0,85,clients,Zone::RightLeg,Impact::Standard,Harm::Bite);
-        g.reports[0].add(Zone::Auto,Harm::Exhaustion,h.drain(h.total()-10));
-        v.hp=h.vitality();
-        CHECK(h.danger() && h.worst()==Bleed::Heavy && v.hp==10 && h.hp[0]==1);
+        lastLeg(g,start);
         if(treat) {
             CHECK(g.command(0,{Action::Quick,0}) && h.worst()==Bleed::Light);
             CHECK(g.command(0,{Action::Quick,0}) && !h.bleeding());
@@ -162,6 +167,54 @@ void retreat() {
         for(int i=0;i<300 && v.hp>0;i++)g.step();
         CHECK(g.reports[0].outcome==(treat ? End::Extracted : End::Killed));
         CHECK(b.result==(treat ? 1 : -1) && g.reports[0].bleeds()==(treat ? 0 : 9));
+    }
+}
+// The short case above tests the hold itself. Here the player has to
+// cover 25 metres first. Choose an open approach on each shipped map.
+Vec approach(const Exit &exit,WorldState bits) {
+    for(int angle=0;angle<360;angle+=2) {
+        const auto step=front(angle*pi/180.f)*.1f;
+        int j=1;
+        while(j<=250 && !blocked(exit+step*j,bits,.40f)) ++j;
+        if(j>250) return exit+step*250;
+    }
+    throw std::runtime_error(string("No open retreat sample at ")+exit.name);
+}
+void walkHome() {
+    for(int district=0;district<districtCount;++district) {
+        Game original(1517);
+        CHECK(original.selectDistrict(district) && original.command(0,{Action::Deploy}));
+        const auto &exits=world(original.bits).exits;
+        CHECK(exits.size()==4);
+        for(int k=0;k<4;++k) {
+            const auto &exit=exits[k];
+            const Vec start=approach(exit,original.bits);
+            for(int wraps=0;wraps<=2;++wraps) {
+                Game g=original;
+                auto &b=g.p[0];
+                auto &v=g.a[0];
+                b.exits=1<<k;
+                lastLeg(g,start);
+                int frame=0;
+                for(;frame<40*60 && !b.result && v.hp>0;++frame) {
+                    // Isolate movement and wound clocks, even after the watch starts.
+                    for(int n=clients;n<actors;++n)g.a[n].hp=0;
+                    if(frame==48 && wraps>0)
+                        CHECK(g.command(0,{Action::Quick,0}) && b.health.worst()==Bleed::Light);
+                    if(frame==108 && wraps==2)
+                        CHECK(g.command(0,{Action::Quick,0}) && !b.health.bleeding() && v.hp==8);
+                    auto delta=exit-v.pos;
+                    g.input[0].yaw=std::atan2(delta.x,-delta.z);
+                    g.input[0].z=delta.len()>.3f ? 1 : 0;
+                    g.step();
+                }
+                CHECK(g.reports[0].outcome==(wraps==2 ? End::Extracted : End::Killed));
+                CHECK(g.reports[0].bleeds()==(wraps==2 ? 2 : 9));
+                if(!wraps)CHECK(frame==180);
+                if(wraps==1)CHECK(frame==888);
+                if(wraps==2)CHECK(b.result==1 && exit.contains(v.pos));
+            }
+        }
     }
 }
 void reports(){
@@ -207,6 +260,6 @@ void reports(){
 }
 }
 int main() try {
-    gaitAndTreatment();fractures();humanoids();reports();mobility();retreat();
+    gaitAndTreatment();fractures();humanoids();reports();mobility();retreat();walkHome();
     std::cout<<"Fractures, gait, falls, care, bleed out and private after-action records passed\n";
 } catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}
