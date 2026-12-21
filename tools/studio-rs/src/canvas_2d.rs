@@ -1686,6 +1686,23 @@ impl Canvas2D {
             }
         }
 
+        // Open ground strokes (including canals) are separate from both
+        // closed lots and roads. Keep the road deck above them at crossings.
+        for strip in &net.other_open {
+            if strip.pts.len() < 2 || strip.half_w <= 0.0 {
+                continue;
+            }
+            let points: Vec<_> = strip.pts.iter().map(|p| self.w2s(rect, p[0], p[1])).collect();
+            let width = (2.0 * strip.half_w * self.zoom).max(1.0);
+            let selected = matches!(p.selection, Some(Selection::Stroke { uid }) if uid == &strip.uid);
+            if selected || strip.gt.water {
+                let edge = if selected { Color32::from_rgb(56, 232, 158) } else { Color32::from_rgb(80, 151, 177) };
+                painter.add(egui::Shape::line(points.clone(), EStroke::new(width + if selected { 4.0 } else { 2.0 }, edge)));
+            }
+            let [r, g, b] = strip.gt.color;
+            painter.add(egui::Shape::line(points, EStroke::new(width, Color32::from_rgb(r, g, b))));
+        }
+
         // 3. Roads, Two-Tone Sidewalks & Junctions
         for kr in &net.kerb_runs {
             for i in 0..(kr.inner.len().saturating_sub(1)) {

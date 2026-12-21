@@ -386,9 +386,11 @@ pub fn contour_snap_to_road(b: &SolvedBuilding, net: &RoadNetwork) -> BuildingTr
     }
 }
 
+pub const SIDEWALK_CLEARANCE: f32 = 0.35;
+
 pub fn solve_scene(scene: &Scene) -> SolvedScene {
     let mut road_network = solve_road_network(&scene.strokes);
-    let sw_segs = build_sidewalk_segs(&road_network, 0.35);
+    let sw_segs = build_sidewalk_segs(&road_network, SIDEWALK_CLEARANCE);
 
     // 1. Group cells by buildingId and split into connected components
     let mut by_bid: BTreeMap<String, Vec<(String, i32, i32, CellData)>> = BTreeMap::new();

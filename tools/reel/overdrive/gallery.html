@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead Current — Overdrive</title>
+<link rel="icon" href="Assets/mark.svg">
+<style>
+@font-face{font-family:Anton;src:url('Assets/Anton-Regular.ttf')}
+@font-face{font-family:Space;src:url('Assets/body.woff2')}
+:root{color-scheme:dark;--paper:#fff5df;--hot:#ff3369;--cool:#51fbda;--ink:#0a0812;--edge:#373145;--grey:#bcb6c6}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 9% 17%,#3c1226aa,transparent 36rem),var(--ink);color:var(--paper);font:16px Space,system-ui,sans-serif}
+main,header,footer{width:min(91%,1420px);margin:auto}
+button,a{transition:background .16s,color .16s,border-color .16s;color:inherit;cursor:pointer;text-decoration:none}
+button{border:0;padding:0;font:inherit;background:none}
+:focus-visible{outline:3px solid var(--cool);outline-offset:4px}
+header,nav,.bar,.actions,footer,.sub{display:flex;align-items:center;gap:1.2rem}
+.bar,header,footer{justify-content:space-between}
+header{height:85px;border-bottom:1px solid var(--edge)}
+.word{display:flex;align-items:center;gap:11px}
+.word img{width:147px}.word img:first-child{width:31px}
+nav,.code,.sub,.actions,footer,.take,.stack a,.lookup{font:bold 12px/1.4 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.06em}
+nav a:hover,.actions a:hover,footer a:hover,.stack a:hover{color:var(--cool)}
+.play{color:var(--ink);background:var(--hot);padding:13px 18px;transform:skew(-8deg)}
+.play span{display:block;transform:skew(8deg)}
+a.play:hover{color:var(--ink);background:var(--paper)}
+#feature{display:grid;align-items:center;grid-template-columns:minmax(290px,1fr) 2.35fr;gap:5%;padding:56px 0 49px}
+.copy{position:relative}
+.code{color:var(--cool);display:flex;align-items:center;gap:11px}
+.code:before{content:"";display:inline-block;width:28px;height:16px;background:repeating-linear-gradient(to right,var(--hot) 0 5px,transparent 5px 9px);transform:skew(-20deg)}
+h1,h2,h3{margin:0;text-transform:uppercase;font:normal clamp(60px,6.8vw,108px)/1 Anton,Impact,sans-serif;letter-spacing:-.03em}
+h1{transform:rotate(-4deg) skew(-10deg);margin:1.3rem 0 1.6rem;color:#ffedd4;text-shadow:1px 2px var(--ink),-3px 6px var(--hot)}
+p{color:var(--grey);line-height:1.43;margin:0;max-width:40ch}
+#cuts{display:grid;gap:4px;margin-top:25px}
+.take{padding:13px 15px;border-left:3px solid var(--edge);background:#1c1826;text-align:left;display:flex;align-items:center;gap:15px;letter-spacing:0}
+.take em{margin-left:auto;font-style:normal}
+.take i{width:21px;height:13px;border:1.8px solid;display:inline-block;flex-shrink:0}
+.take i.tall{width:11px;height:17px;margin:0 5px}
+.take:hover{background:#312435}
+.take[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--hot)}
+.viewer{min-width:0}
+.frame{width:100%;background:radial-gradient(#56345b61,transparent 73%),repeating-linear-gradient(120deg,#171424 0 2px,#0e0a18 2px 8px);border:1px solid #574552;box-shadow:0 17px 60px #06041055;display:grid;place-items:center;position:relative;aspect-ratio:16/9}
+video{display:block;max-width:100%;width:100%;background:#08040e;aspect-ratio:16/9}
+#movie{position:absolute;height:100%;inset:0;object-fit:contain;margin:auto}
+.frame.tall #movie{aspect-ratio:9/16;width:auto}
+.frame.tall{aspect-ratio:auto;height:min(76vh,735px)}
+.actions{border-bottom:1px solid var(--edge);padding:15px 0;gap:12px 17px;flex-wrap:wrap}
+.actions .size{color:var(--grey);margin-right:auto}
+.actions a:first-of-type{color:var(--cool)}
+.actions a:first-of-type:hover{color:var(--paper)}
+#builds{border-top:2px solid var(--hot);padding-top:30px}
+h2{font-size:clamp(42px,4.6vw,79px);transform:skew(-8deg)}
+#builds .bar{align-items:flex-end;margin:0 0 26px;flex-wrap:wrap}
+#builds p{max-width:58ch}
+#deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 27px}
+article{min-width:0;--tint:var(--cool)}
+.figure{position:relative;display:block;width:100%;border-bottom:3px solid var(--tint)}
+.figure .code{position:absolute;right:10px;bottom:10px;background:#0b0717eb;padding:9px;font-size:11px;color:var(--paper);letter-spacing:.03em}
+.figure .code:before{display:none}
+.figure:hover .code{background:var(--tint);color:var(--ink)}
+.figure[aria-pressed=true] .code{opacity:0}.figure[aria-pressed=true]:hover .code{opacity:.9}
+.sub{padding:15px 0;gap:10px;flex-wrap:wrap}
+.sub b{font:normal 22px/1.25 Anton,Impact,sans-serif;transform:skew(-7deg);color:var(--tint)}
+.lookup{color:#d6d3de;margin-right:auto}
+.stack{display:flex;gap:7px;align-items:center}
+.stack a{padding:7px 12px;border:1px solid var(--edge);font-size:13px}
+.stack a:first-child,.stack a:hover{background:var(--tint);color:#090915;border-color:var(--tint)}
+.stack a:first-child:hover{background:var(--paper)}
+.stack a:after{content:' ↗';font-size:10px}
+.extras{color:#ada7bb;font-size:13px;display:flex;gap:19px}
+.extras a:hover{color:var(--tint)}
+footer{margin-top:50px;padding:24px 0 35px;color:var(--grey);border-top:1px solid var(--edge)}
+@media(max-width:1020px){
+#feature{gap:3%;grid-template-columns:minmax(250px,1fr) 2fr}h1{font-size:6.8vw}.take{padding:10px 8px;gap:9px;font-size:11px}
+.actions{font-size:11px;gap:9px 13px}.actions .size{width:100%}.sub{gap:12px}.stack{width:100%}.stack a{flex:1;text-align:center}
+}
+@media(max-width:775px){
+#feature{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:28px 0 31px}
+h1{font-size:clamp(50px,15vw,95px);margin:15px 0 18px}header{height:65px}.word img{width:112px}.word img:first-child{width:23px}
+nav a:first-child{display:none}nav{gap:0;font-size:10px}.play{padding:10px 13px}
+#deck{grid-template-columns:1fr;gap:28px}#cuts{grid-template-columns:1fr 1fr;margin-top:16px}.copy p{max-width:60ch;font-size:14px}
+.frame.tall{height:auto;aspect-ratio:9/16;max-height:75vh;width:auto;margin:auto}
+#builds .bar{gap:15px}footer{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:500px){
+.take{display:grid;grid-template-columns:20px 1fr;gap:3px 8px;font-size:10px}.take em{grid-column:2;margin:0}.figure .code{font-size:9px;bottom:5px;right:5px;padding:7px}
+}
+@media(prefers-reduced-motion:reduce){a,button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <a class="word" href="@site@" target="_blank" rel="noopener"><img src="Assets/mark.svg" alt=""><img src="Assets/wordmark.svg" alt="Dead Current"></a>
+ <nav><a href="#builds">The builds</a><a class="play" href="@play@" target="_blank" rel="noopener"><span>Play in browser ↗</span></a></nav>
+</header>
+<main>
+ <section id="feature">
+  <div class="copy">
+   <div class="code">Weapon modding</div>
+   <h1>Overdrive</h1>
+   <p>Watch ten parts turn a stock Lumen into High Beam. Pick a cut or try one of the 32 builds in the 3D Armoury.</p>
+   <div id="cuts" role="group" aria-label="Choose a film"></div>
+  </div>
+  <div class="viewer">
+   <div class="frame"><video id="movie" playsinline controls preload="metadata"></video></div>
+   <div class="actions" aria-live="polite">
+    <span class="size"></span>
+    <a download id="master"></a><a download id="share"></a><a download id="cc">Captions ↓</a>
+   </div>
+  </div>
+ </section>
+ <section id="builds">
+  <div class="bar"><h2>The builds</h2><p>Tap a card to loop all four setups. Open A for the named build, or B, C and D for its variations. The Armoury opens online in a new tab.</p></div>
+  <div id="deck"></div>
+ </section>
+</main>
+<footer><span>Dead Current &nbsp; / &nbsp; Solo demo requires a keyboard and mouse</span><a href="Builds.csv" download>All 32 builds ↓</a></footer>
+<script>
+'use strict';
+const {edits,guns} = @data@;
+const get = id => document.getElementById(id);
+const movie=get('movie');
+function make(tag,attrs={},text=''){
+ const el=document.createElement(tag);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ if(text)el.textContent=text;
+ return el;
+}
+function choose(i){
+ const e=edits[i];
+ document.querySelectorAll('.take').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ movie.pause();
+ movie.parentElement.classList.toggle('tall',e.tall);
+ movie.poster=e.poster;
+ movie.src=e.src;
+ movie.setAttribute('aria-label',e.title);
+ movie.replaceChildren(make('track',{kind:'captions',label:'English',srclang:'en',src:'data:text/vtt;charset=utf-8,'+encodeURIComponent(e.vtt)}));
+ movie.load();
+ get('master').href=e.src; get('master').textContent='HD ↓ '+e.mb+' MB';
+ get('share').href=e.share; get('share').textContent='Share ↓ '+e.small+' MB';
+ get('cc').href=e.cc;
+ document.querySelector('.size').textContent=e.dimensions+'  /  Stereo';
+}
+edits.forEach((e,i)=>{
+ const b=make('button',{'class':'take','aria-controls':'movie'});
+ b.append(make('i',{class:e.tall?'tall':''}),make('span',{},e.title),make('em',{},e.time));
+ b.addEventListener('click',()=>choose(i));
+ get('cuts').append(b);
+});
+choose(0);
+function pauseOthers(except){
+ for(const v of document.querySelectorAll('video'))if(v!==except)v.pause();
+}
+movie.addEventListener('play',()=>pauseOthers(movie));
+guns.forEach(g=>{
+ const a=make('article');a.style.setProperty('--tint','#'+g.ink);
+ const label='Loop '+g.name+' / '+g.title;
+ const btn=make('button',{class:'figure','aria-label':label,'aria-pressed':'false'});
+ const video=make('video',{preload:'none',playsinline:'',loop:'',poster:g.wide,src:g.loop});
+ video.muted=true;
+ const status=make('span',{class:'code'},'▶  Loop');
+ btn.append(video,status);
+ btn.addEventListener('click',()=>{if(video.paused){pauseOthers(video);video.play().catch(()=>{status.textContent='Open MP4 below'});}else video.pause()});
+ video.addEventListener('play',()=>{status.textContent='Ⅱ  Pause';btn.setAttribute('aria-pressed','true')});
+ video.addEventListener('pause',()=>{status.textContent='▶  Loop';btn.setAttribute('aria-pressed','false')});
+ const sub=make('div',{class:'sub'});
+ sub.append(make('b',{},g.name),make('span',{class:'lookup'},g.title));
+ const group=make('div',{class:'stack',role:'group','aria-label':'Edit a '+g.name+' build'});
+ g.links.forEach((link,i)=>{
+   const id='ABCD'[i];
+   group.append(make('a',{href:link.url,target:'_blank',rel:'noopener',title:link.title,
+     'aria-label':g.name+' '+id+' in the Armoury, '+link.title},id));
+ });
+ sub.append(group);
+ const extra=make('div',{class:'extras'});
+ for(const [href,label] of [[g.loop,'Loop MP4'],[g.wide,'Wide PNG'],[g.tall,'Vertical PNG']]){
+  extra.append(make('a',{href,download:''},label+' ↓'));
+ }
+ a.append(btn,sub,extra);get('deck').append(a);
+});
+</script>
+</body>
+</html>

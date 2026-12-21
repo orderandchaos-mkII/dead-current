@@ -686,10 +686,10 @@ impl DemoDirector {
                     source: "review".into(),
                     asset_id: "neon-totem-sign".into(),
                     title: "High St Neon Totem".into(),
-                    x: 45.0,
+                    x: 43.42,
                     y: 0.0,
-                    z: -10.5,
-                    angle: 0.25,
+                    z: -14.1,
+                    angle: -1.55,
                     scale: 1.0,
                     bounds: [1.6, 4.6, 0.7],
                 });
@@ -701,9 +701,11 @@ impl DemoDirector {
             let u = smoothstep((t - 38.9) / 4.0);
             if let Some(uid) = &self.hero_prop_uid {
                 if let Some(pr) = c.scene.props.iter_mut().find(|p| &p.uid == uid) {
-                    pr.x = lerp(45.0, 47.5, u);
-                    pr.z = lerp(-10.5, -12.5, u);
-                    pr.angle = lerp(0.25, 2.2, u);
+                    // Move down the pavement before rounding the end of
+                    // the stone wall. A straight diagonal cuts through it.
+                    pr.x = lerp(43.42, 45.2, u * u * u);
+                    pr.z = lerp(-14.1, -10.42, u * (2.0 - u));
+                    pr.angle = lerp(-1.55, -0.65, u);
                 }
             }
             if t - self.last_flex_rebuild >= 0.09 {
@@ -847,5 +849,62 @@ impl DemoDirector {
             Pos2::new(rect.left() + 4.0 + (rect.width() - 8.0) * prog, rect.bottom() - 1.0),
         );
         painter.rect_filled(bar, 1.5, Color32::from_rgb(66, 245, 195));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{assets, audit, bridges, footprint, wfc_solver};
+
+    #[test]
+    fn canal_demo_has_a_bridge_clear_frontages_and_a_free_sign_path() {
+        let mut scene = Scene::default();
+        let mut solved = SolvedScene::default();
+        let mut director = DemoDirector {
+            active: true,
+            started: true,
+            use_wall_clock: false,
+            ..Default::default()
+        };
+        let mut settings = ZoneFillConfig::default();
+        let mut plan = Canvas2D::default();
+        let mut selection = None;
+        // Sample the actual tool commits, then the whole 3D drag. The sign
+        // isn't a structural edit, so re-use the surrounding street geometry.
+        let commits = [2.6, 4.1, 7.0, 10.6, 13.4, 16.2, 16.7, 21.3, 24.4, 28.3, 33.7, 37.5];
+        for time in commits.into_iter().chain((0..=120).map(|i| 38.9 + i as f32 / 30.0)) {
+            director.t = time - 0.01;
+            let rebuild = director.tick(0.01, &mut DemoTickCtx {
+                scene: &mut scene, solved: &solved, selection: &mut selection,
+                tool: &mut Tool::Select, layout: &mut LayoutMode::Only2D,
+                active_ground_type: &mut String::new(), pen_closed: &mut false,
+                zone_paint_mode: &mut ZonePaintMode::FreehandZone, zone_fill_cfg: &mut settings,
+                show_contours: &mut true, show_districts: &mut true, show_pathways: &mut true,
+                show_roofs: &mut true, lighting: &mut 0, canvas2d: &mut plan,
+                cam3d: &mut FlyCamera::default(), status_msg: &mut String::new(),
+            });
+            if time < 38.4 {
+                if rebuild && time >= 21.0 { solved = wfc_solver::solve_scene(&scene); }
+                continue;
+            }
+            let p = &scene.props[0];
+            let rect = assets::size(&p.source, &p.asset_id, p.bounds)
+                .rect(glam::vec2(p.x, p.z), p.angle, p.scale);
+            for b in footprint::Footprint::all(&solved.buildings) {
+                assert!(b.gap(rect) > 0.1 && b.entrances.iter().all(|r| r.gap(rect) > 0.1),
+                    "sign obstructs building {} at {time}", solved.buildings[b.index].id);
+            }
+            for w in &solved.urban.resolved_walls {
+                assert!(footprint::wall_rect(w).gap(rect) > 0.1, "sign in wall at {time}");
+            }
+        }
+        let solved = wfc_solver::solve_scene(&scene);
+        assert!(solved.road_network.other_open.iter().any(|s| s.gt.water));
+        assert!(!bridges::members(&solved, None).is_empty());
+        let report = audit::inspect(&scene, &solved);
+        assert_eq!(scene.districts.len(), 4);
+        assert!(report.buildings >= 20 && report.entrances > report.buildings);
+        assert!(report.issues.is_empty(), "{:#?}", report.issues);
     }
 }

@@ -1517,16 +1517,16 @@ impl eframe::App for StudioApp {
                 ui.separator();
 
                 let map_lbl = match self.active_map.as_str() {
-                    "meridian"=>"Meridian ▾",
-                    "juniper"=>"Juniper ▾",
-                    "breakwater"=>"Breakwater ▾",
-                    "demo"=>"Demo Town ▾",
-                    "kestrel" => "🗺 Kestrel ▾",
-                    "wherry" => "🗺 Wherry ▾",
-                    "ramparts" => "🗺 Ramparts ▾",
-                    "osm" => "🌍 OSM Map ▾",
-                    "custom" => "🗺 Trace ▾",
-                    _ => "🗺 Blank ▾",
+                    "meridian"=>"Meridian…",
+                    "juniper"=>"Juniper…",
+                    "breakwater"=>"Breakwater…",
+                    "demo"=>"Demo Town…",
+                    "kestrel" => "🗺 Kestrel…",
+                    "wherry" => "🗺 Wherry…",
+                    "ramparts" => "🗺 Ramparts…",
+                    "osm" => "🌍 OSM Map…",
+                    "custom" => "🗺 Trace…",
+                    _ => "🗺 Blank…",
                 };
                 ui.menu_button(map_lbl, |ui| {
                     if ui.button("Check world…").clicked() {
@@ -1588,7 +1588,7 @@ impl eframe::App for StudioApp {
                 }
 
                 if ui
-                    .add_enabled(self.history.can_undo(), egui::Button::new("↶"))
+                    .add_enabled(self.history.can_undo(), egui::Button::new("↺"))
                     .on_hover_text("Undo (⌘Z)")
                     .clicked()
                 {
@@ -1598,7 +1598,7 @@ impl eframe::App for StudioApp {
                     }
                 }
                 if ui
-                    .add_enabled(self.history.can_redo(), egui::Button::new("↷"))
+                    .add_enabled(self.history.can_redo(), egui::Button::new("↻"))
                     .on_hover_text("Redo (⇧⌘Z)")
                     .clicked()
                 {
@@ -1626,7 +1626,7 @@ impl eframe::App for StudioApp {
                     let shift = ui.input(|i| i.modifiers.shift);
                     self.regen_all(shift);
                 }
-                ui.menu_button("▾", |ui| {
+                ui.menu_button("…", |ui| {
                     let n_zones = self.scene.districts.iter().filter(|d| d.zone_meta.is_some()).count();
                     let n_roads = self.scene.strokes.iter().filter(|s| !s.closed).count();
                     if ui.button("↻ Regen All (Keep Seeds)").clicked() {
@@ -1734,7 +1734,7 @@ impl eframe::App for StudioApp {
                 {
                     self.trigger_live_game_sync();
                 }
-                ui.menu_button("⋯", |ui| {
+                ui.menu_button("…", |ui| {
                     if ui
                         .add_enabled(!self.live_sync_busy, egui::Button::new("⚡ Sync Now (⌘R)"))
                         .clicked()
@@ -1755,7 +1755,7 @@ impl eframe::App for StudioApp {
 
                 // RIGHT: Layout Switcher · Centre · Roofs · View Popover
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.menu_button("👁 View ▾", |ui| {
+                    ui.menu_button("👁 View…", |ui| {
                         if ui.button("Check world…").on_hover_text("Inspect joins, clearance, routes and prop placement").clicked() {
                             self.run_checks();
                             ui.close_menu();
@@ -2429,11 +2429,11 @@ impl eframe::App for StudioApp {
                     for (t, lbl) in [
                         (Tool::Select, "Select (V)"),
                         (Tool::Build, "Build (B)"),
-                        (Tool::ZoneFill, "🏙 Auto-Zone (Z)"),
+                        (Tool::ZoneFill, "Auto-Zone (Z)"),
                         (Tool::Rooms, "Rooms"),
                         (Tool::Walls, "Walls (G)"),
                         (Tool::Pen, "Roads/Zones (P)"),
-                        (Tool::Terrain, "⛰ Terrain"),
+                        (Tool::Terrain, "Terrain"),
                         (Tool::Asset, "Assets"),
                         (Tool::Erase, "Erase"),
                     ] {
@@ -2449,8 +2449,8 @@ impl eframe::App for StudioApp {
                     ui.label(RichText::new("PAINT BUILDING SHAPE").strong().size(11.0));
                     ui.horizontal(|ui| {
                         ui.selectable_value(&mut self.build_paint_mode, BuildPaintMode::PaintBrush, "▦ Brush");
-                        ui.selectable_value(&mut self.build_paint_mode, BuildPaintMode::DragBox, "▭ Box");
-                        ui.selectable_value(&mut self.build_paint_mode, BuildPaintMode::FreehandShape, "⬠ Shape");
+                        ui.selectable_value(&mut self.build_paint_mode, BuildPaintMode::DragBox, "Box");
+                        ui.selectable_value(&mut self.build_paint_mode, BuildPaintMode::FreehandShape, "Shape");
                     });
                     if self.build_paint_mode == BuildPaintMode::PaintBrush {
                         ui.horizontal(|ui| {
@@ -2482,9 +2482,9 @@ impl eframe::App for StudioApp {
                 Tool::ZoneFill => {
                     ui.label(RichText::new("AUTO-FILL DISTRICT ZONES").strong().size(11.0));
                     ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::FreehandZone, "⬠ Freehand");
-                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::DragBox, "▭ Box");
-                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::FloodBlock, "🪣 Block");
+                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::FreehandZone, "Freehand");
+                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::DragBox, "Box");
+                        ui.selectable_value(&mut self.zone_paint_mode, ZonePaintMode::FloodBlock, "Block");
                     });
                     let zhint = match self.zone_paint_mode {
                         ZonePaintMode::FreehandZone => "Click-drag ANY zone outline (or tap corners + Enter). Auto-fills with aligned buildings & yards! Alt+Drag = Box.",
@@ -2697,7 +2697,7 @@ impl eframe::App for StudioApp {
                     if ui.small_button("⌖ Frame").on_hover_text("Frame selected in 2D & 3D (F)").clicked() {
                         self.frame_selection();
                     }
-                    if ui.small_button("⧉ Dup").on_hover_text("Duplicate selected (⌘D or Alt+Drag)").clicked() {
+                    if ui.small_button("Dup").on_hover_text("Duplicate selected (⌘D or Alt+Drag)").clicked() {
                         self.duplicate_current_selection();
                     }
                     if ui.small_button("⬇ Ground").on_hover_text("Snap flush to floor / road / terrain (End)").clicked() {
@@ -3302,7 +3302,7 @@ impl eframe::App for StudioApp {
                                         commit_note = Some(("Smooth All Curve Handles", "〰"));
                                     }
                                 }
-                                if ui.button("◿ Sharp Corners").on_hover_text("Retract all Bezier handles to sharp straight corners").clicked() {
+                                if ui.button("Sharp Corners").on_hover_text("Retract all Bezier handles to sharp straight corners").clicked() {
                                     if let Some(nodes) = &mut st.nodes {
                                         for nd in nodes.iter_mut() {
                                             nd.in_h = None;
@@ -3549,10 +3549,10 @@ impl eframe::App for StudioApp {
                         }
                     });
                     ui.horizontal(|ui| {
-                        if ui.button("🏙 Zones").on_hover_text("Regenerate all auto-fill zones").clicked() {
+                        if ui.button("🏢 Zones").on_hover_text("Regenerate all auto-fill zones").clicked() {
                             qa_regen = Some("zones");
                         }
-                        if ui.button("🛣 Roads").on_hover_text("Re-smooth all road curves, junctions, bridges & drains").clicked() {
+                        if ui.button("📐 Roads").on_hover_text("Re-smooth all road curves, junctions, bridges & drains").clicked() {
                             qa_regen = Some("roads");
                         }
                         if ui.button("🌲 Props").on_hover_text("Re-roll street cars, woodland, cover & lot props").clicked() {
@@ -4156,10 +4156,10 @@ impl eframe::App for StudioApp {
                         );
                         let mut bar_ui = ui3d.new_child(egui::UiBuilder::new().max_rect(bar_rect.shrink(3.0)));
                         bar_ui.horizontal(|ui| {
-                            ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::All, "✥ All");
+                            ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::All, "All");
                             ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::Move, "↔ Move");
                             ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::Rotate, "↻ Rot");
-                            ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::Scale, "⤢ Scale")
+                            ui.selectable_value(&mut self.gizmo3d.mode, GizmoMode::Scale, "Scale")
                                 .on_hover_text("Scale Props in 3D (Shift snaps to 0.1×)");
                             ui.separator();
                             let sp_lbl = if self.gizmo3d.local_space { "Local" } else { "World" };

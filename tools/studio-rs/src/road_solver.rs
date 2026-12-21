@@ -2,6 +2,8 @@ use crate::catalogue::{ground_spec, GroundSpec};
 use crate::model::{Stroke, WallStroke};
 use std::f32::consts::PI;
 
+pub const ALLEY_SIDEWALK: f32 = 1.20;
+
 #[derive(Debug, Clone)]
 pub struct RoadRibbon {
     pub uid: String,
@@ -361,7 +363,7 @@ pub fn solve_road_network(strokes: &[Stroke]) -> RoadNetwork {
         } else if is_tarmac {
             2.20
         } else if is_alley {
-            1.20
+            ALLEY_SIDEWALK
         } else {
             0.95
         };

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070e19">
+<link rel="icon" href="Assets/mark.svg">
+<title>World Studio — Dead Current</title>
+<style>
+@font-face{font-family:Anton;src:url('Assets/Anton-Regular.ttf')}
+@font-face{font-family:Space;src:url('Assets/body.woff2')}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#74f9dc;--pink:#ff426e;--white:#fff7e5;--line:#28414c;--quiet:#a7b9c9;--blue:#0d1928}
+html{background:#070e19;color:var(--white);font:16px/1.4 Space,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:linear-gradient(0deg,#070e19,transparent 68%),linear-gradient(#3d86a012 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#3d86a012 1px,transparent 1px) 0 0/48px 48px,radial-gradient(ellipse at 60% 5%,#182c41,transparent 70%)}
+main,header,footer{width:min(92%,1480px);margin:auto}
+header,.control,footer,nav,.links,.choice,.meta{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header{padding:26px 0;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:13px}
+.logo img:first-child{width:38px}.logo img:last-child{width:167px}
+a,button{color:inherit;cursor:pointer;background:none;font:inherit;border:0;text-decoration:none;padding:0}
+:is(a,button):focus-visible,video:focus-visible{outline:3px solid #ffc762;outline-offset:4px}
+a:hover,button:hover{color:var(--cyan)}
+nav, .mono, time, .meta, .links, footer{font:600 13px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.045em;text-transform:uppercase}
+nav a::after{content:" ↗";color:var(--cyan);font-size:1.2em}
+.control{margin:29px 0 25px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(42px,4.1vw,64px)/1 Anton,Impact,sans-serif;text-transform:uppercase}
+h1{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:.23em;transform:skewX(-7deg);padding:0 .06em}
+h1 span{color:var(--cyan)}
+.choice{gap:4px;background:#070e19;padding:4px;border:1px solid var(--line)}
+.choice button{white-space:nowrap;text-align:center;padding:11px 19px;font-weight:650;display:flex;align-items:center;gap:12px}
+.choice button::before{content:"";width:18px;height:11px;display:inline-block;border:1.75px solid currentColor}
+.choice button+button::before{width:10px;height:18px}
+.choice button[aria-pressed=true]{background:var(--cyan);color:#081627}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(303px,24vw,378px);gap:clamp(19px,2.3vw,37px);align-items:start}
+.screen{display:flex;position:relative;align-items:center;justify-content:center;background:#040913;border:1px solid #305568;aspect-ratio:16/9}
+.screen.tall{aspect-ratio:auto;background:radial-gradient(#233e54,#070f1af0 63%),repeating-linear-gradient(135deg,#1d2b36,#1d2b36 1px,#0c1726 1px,#0c1726 6px)}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#030815}
+video::cue{font-size:89%;background:rgba(4,10,18,.92);color:white}
+.tall video{width:auto;max-width:100%;height:min(74vh,830px);aspect-ratio:9/16}
+.meta{padding:17px 0;color:var(--quiet);font-size:12px}
+.meta span:last-child{color:var(--cyan)}
+nav,.meta{flex-wrap:wrap}.resources{min-width:0}
+.eyebrow{margin:3px 0 14px;color:var(--cyan);display:flex;gap:10px;align-items:center}
+.eyebrow::before{content:"";width:25px;height:3px;background:var(--pink)}
+h2{font-size:clamp(34px,2.65vw,44px)}
+p{font-size:16px;color:#c1cfdb;line-height:1.55;margin:13px 0 20px;max-width:51ch}
+#chapters{border-block:1px solid var(--line)}
+.cue{display:flex;align-items:center;gap:15px;position:relative;isolation:isolate;width:100%;text-align:left;padding:12px 11px 12px 8px}
+.cue+.cue{border-top:1px solid #223449}
+.cue::after{content:"";display:block;width:0;height:0;margin-left:auto;border:5px solid transparent;border-left:7px solid currentColor}
+.cue[aria-current=true]{color:var(--cyan);background:#0e292f}
+.cue[aria-current=true]::before{content:"";height:100%;width:3px;background:var(--cyan);position:absolute;left:0;top:0}
+time{font-size:12px;color:var(--quiet);margin-left:5px}
+.links{display:grid;gap:9px;grid-template-columns:1fr 1fr;padding:0 0 12px;font-size:12px}
+.links a{border:1px solid var(--line);display:flex;justify-content:center;gap:4px;text-align:center;align-items:center;min-height:40px;padding:11px 4px}
+.links a:hover{border-color:var(--cyan)}
+#master{grid-column:1/-1;background:var(--white);color:#0a1420;font-size:14px;padding:14px}
+#master:hover{background:var(--cyan)}.files{margin:23px 0 13px}
+footer{flex-wrap:wrap;padding:21px 0 40px;border-top:1px solid var(--line);margin-top:26px;letter-spacing:.02em;color:var(--quiet);font-size:12px;text-transform:none}
+footer a{color:var(--white)}.promo{font:inherit}
+@media(max-width:1060px) and (min-width:841px){
+.layout{grid-template-columns:minmax(0,1fr) 274px}.cue{font-size:15px}.choice button{padding:10px 12px}nav{font-size:12px}.meta{gap:8px;font-size:10px}
+}
+@media(max-width:840px){
+.layout{grid-template-columns:1fr;gap:6px}.control{flex-wrap:wrap;margin:25px 0 16px}.choice{gap:2px}.choice button{font-size:14px;flex:1;justify-content:center;padding:8px 13px;gap:9px}
+header{padding:18px 0;gap:10px}.logo{gap:9px}.logo img:first-child{width:29px}.logo img:last-child{width:133px}nav{font-size:11px;gap:15px}main,header,footer{width:92%}
+.meta{padding:11px 0 18px;font-size:11px;gap:6px;letter-spacing:0}.resources{margin-top:12px}.cue{padding-block:14px}
+}
+@media(max-width:610px){
+.control{gap:17px}h1{font-size:45px}.choice{width:100%}nav a:last-child{display:none}.tall video{height:auto;width:min(100%,40vh)}p{font-size:15px}
+footer{align-items:flex-start;gap:14px}.meta{font-size:10px}
+}
+@media(max-width:360px){.choice button{padding:8px 6px;gap:5px}.meta span:last-child{display:none}.logo img:last-child{width:108px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="Assets/mark.svg" alt=""><img src="Assets/wordmark.svg" alt="Dead Current"></div>
+  <nav aria-label="Game links"><a href="@@ATLAS@@" target="_blank" rel="noopener">Field Atlas</a><a href="@@PLAY@@" target="_blank" rel="noopener">Play the game</a></nav>
+</header>
+<main>
+  <div class="control">
+    <h1>World <span>Studio</span></h1>
+    <div class="choice" role="group" aria-label="Choose a film">
+      <button type="button" aria-pressed="true">Wide · 44s</button>
+      <button type="button" aria-pressed="false">Vertical · 24s</button>
+    </div>
+  </div>
+  <div class="layout">
+    <section aria-label="Watch the promo">
+      <div class="screen"><video id="film" playsinline controls preload="auto"></video></div>
+      <div class="meta"><span id="tech"></span><span>English CC</span></div>
+    </section>
+    <section class="resources">
+      <div class="mono eyebrow">Level editor demo</div>
+      <h2>Canal District</h2>
+      <p>Draw the crossing, fill the blocks and follow the neon back to the same corner after dark.</p>
+      <div id="chapters" aria-label="Jump to a scene" role="group"></div>
+      <div class="mono files">Download this cut</div>
+      <div class="links">
+        <a download id="master"></a><a download id="share"></a><a download id="cover">Cover PNG ↓</a>
+        <a download id="vtt">Captions VTT ↓</a><a download id="srt">Captions SRT ↓</a>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+ <span>Canal District was built for this film. The Field Atlas covers the three playable raid maps.</span>
+ <a download href="Post.txt">Download post copy ↓</a>
+</footer>
+<noscript>Open the MP4 files in the same folder to watch without JavaScript.</noscript>
+<script>
+const edits=@@CUTS@@;
+const get=id=>document.getElementById(id);
+const buttons=document.querySelectorAll('.choice button');
+let movie=get('film');
+let chosen=0, current=-1;
+function showChapter(){
+  const i=edits[chosen].cues.reduce((n,c,j)=>c[0]<=movie.currentTime+.005?j:n,0);
+  if(i===current)return;
+  current=i;
+  document.querySelectorAll('.cue').forEach((el,j)=>el.setAttribute('aria-current',String(i===j)));
+}
+function choose(index){
+  const config=edits[index];
+  chosen=index;
+  current=-1;
+  buttons.forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)));
+  const caption=movie.textTracks[0]?.mode==='showing';
+  movie.pause();
+  // Give the new cut a fresh caption renderer. Chromium otherwise leaves
+  // a paused cue from the old film visible over the next poster.
+  const previous=movie;
+  movie=previous.cloneNode(false);
+  previous.removeEventListener('timeupdate',showChapter);
+  previous.replaceWith(movie);
+  movie.volume=previous.volume;
+  movie.muted=previous.muted;
+  movie.playbackRate=previous.playbackRate;
+  previous.removeAttribute('src');
+  previous.load();
+  movie.addEventListener('timeupdate',showChapter);
+  movie.parentNode.classList.toggle('tall',index===1);
+  movie.poster=config.cover;
+  movie.src=config.master;
+  movie.setAttribute('aria-label','Canal District · '+(index?'Vertical':'Widescreen'));
+  const t=document.createElement('track');
+  t.kind='captions';
+  t.label='English';
+  t.srclang='en';
+  t.src='data:text/vtt;charset=utf-8,'+encodeURIComponent(config.text);
+  movie.replaceChildren(t);
+  movie.load();
+  t.track.mode='hidden';
+  if(caption)movie.addEventListener('play',()=>{t.track.mode='showing'}, {once:true});
+  get('chapters').replaceChildren();
+  for(const [second,label] of config.cues){
+    const b=document.createElement('button'),stamp=document.createElement('time');
+    stamp.textContent='00:'+String(Math.floor(second)).padStart(2,'0');
+    stamp.setAttribute('datetime','PT'+second+'S');
+    b.type='button';b.className='cue';
+    b.append(stamp,label);
+    b.onclick=()=>{
+      const player=movie.getBoundingClientRect();
+      if(player.bottom<0 || player.top<0)movie.scrollIntoView({block:'center'});
+      movie.currentTime=second;
+      showChapter();
+      movie.play().catch(err=>{if(err.name!=='AbortError')console.warn(err.message)});
+    };
+    get('chapters').append(b);
+  }
+  for(const k of ['master','share','cover','srt','vtt'])get(k).href=config[k];
+  get('tech').textContent=config.size+'   /   30 FPS   /   Stereo';
+  get('master').textContent='HD film  ·  '+config.mb+' MB ↓';
+  get('share').textContent='Share '+config.small+' MB ↓';
+  showChapter();
+}
+buttons.forEach((button,i)=>button.onclick=()=>choose(i));
+choose(0);
+</script>
+</body>
+</html>

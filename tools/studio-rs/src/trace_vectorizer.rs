@@ -9478,8 +9478,24 @@ fn populate_commercial_estate(
     let mut cp_boxes: Vec<(f32, f32, f32, f32)> = Vec::new(); // (u0, u1, v0, v1)
     let mut plaza_boxes: Vec<(f32, f32, f32, f32)> = Vec::new();
 
-    let shop_fits_flush = |obb: &Obb2D, placed: &[CommShop], allow_flush_edge: bool| -> bool {
+    let shop_fits_flush = |obb: &Obb2D, placed: &[CommShop], paths: &[CommPath], allow_flush_edge: bool| -> bool {
         let c = obb.corners();
+        // The service lanes belong to this same paint operation. They aren't
+        // in the solved network yet. Reserve their kerbs before accepting a
+        // shop, or the sidewalk solver can push it into the opposite row.
+        let corners = c.map(glam::Vec2::from_array);
+        for path in paths.iter().filter(|p| p.ground_type == "alley_lane") {
+            use crate::footprint::Line;
+            let clearance = path.width * 0.5 + crate::road_solver::ALLEY_SIDEWALK
+                + crate::wfc_solver::SIDEWALK_CLEARANCE + 0.08; // strokes saved to 0.1 m
+            if path.pts.windows(2).any(|w| {
+                let lane = Line::new(w[0].into(), w[1].into());
+                obb.contains_padded(lane.a.x, lane.a.y, 0.0)
+                    || (0..4).any(|i| lane.gap(Line::new(corners[i], corners[(i + 1) % 4])) < clearance)
+            }) {
+                return false;
+            }
+        }
         if !point_in_poly(obb.cx, obb.cz, zone_poly) {
             return false;
         }
@@ -9681,7 +9697,7 @@ fn populate_commercial_estate(
                             let hits_mid_box = cp_boxes.iter().chain(plaza_boxes.iter()).any(|&(bu0, bu1, bv0, bv1)| {
                                 su + bw * 0.5 > bu0 - 0.8 && su - bw * 0.5 < bu1 + 0.8 && sv + bd * 0.5 > bv0 - 0.8 && sv - bd * 0.5 < bv1 + 0.8
                             });
-                            if !hits_access && !hits_ped && !hits_mid_box && shop_fits_flush(&sobb, &shops, is_flush_high_st) {
+                            if !hits_access && !hits_ped && !hits_mid_box && shop_fits_flush(&sobb, &shops, &comm_paths, is_flush_high_st) {
                                 fitted = Some((twc, bw, sobb, sang, sv - bd * 0.5, sv + bd * 0.5, wedged, eff_s));
                                 break;
                             }
@@ -9797,7 +9813,7 @@ fn populate_commercial_estate(
                             let [wx, wz] = to_world(u_mid, loc_vc);
                             let (sobb, sang, wedged) =
                                 snap_flush_building_to_sidewalk(wx, wz, bw, bd, s_angle, prev_ref, solved);
-                            if shop_fits_flush(&sobb, &shops, true) {
+                            if shop_fits_flush(&sobb, &shops, &comm_paths, true) {
                                 fitted = Some((twc, bw, sobb, sang, loc_sv0, loc_sv1, wedged));
                                 break;
                             }
@@ -9807,7 +9823,7 @@ fn populate_commercial_estate(
                         for &v_nudge in &[0.0f32, 1.4 * sgn, 2.8 * sgn] {
                             let [wx, wz] = to_world(u_mid, loc_vc + v_nudge);
                             let obb = Obb2D::from_center_axes(wx, wz, bw, bd, s_ux, s_uz);
-                            if shop_fits_flush(&obb, &shops, is_flush_high_st) {
+                            if shop_fits_flush(&obb, &shops, &comm_paths, is_flush_high_st) {
                                 fitted = Some((twc, bw, obb, s_angle, loc_sv0 + v_nudge, loc_sv1 + v_nudge, true));
                                 break;
                             }
@@ -9967,7 +9983,7 @@ fn populate_commercial_estate(
                                 pt_seg_dist(sobb.cx, sobb.cz, w[0][0], w[0][1], w[1][0], w[1][1]) < cp.width * 0.5 + tbw * 0.42
                             })
                         });
-                        if !hits_cp && !hits_path && shop_fits_flush(&sobb, &shops, is_flush_high_st) {
+                        if !hits_cp && !hits_path && shop_fits_flush(&sobb, &shops, &comm_paths, is_flush_high_st) {
                             fitted = Some((twc, tbw, sobb, sang, sv - bd * 0.5, sv + bd * 0.5, wedged, eff_s));
                             break;
                         }
@@ -10031,11 +10047,11 @@ fn populate_commercial_estate(
             } else {
                 (Obb2D::from_center_axes(wx, wz, bw, bd, s_ux, s_uz), s_angle, true)
             };
-            let (use_obb, use_ang, use_wedged) = if shop_fits_flush(&cand_obb, &shops, is_flush_high_st) {
+            let (use_obb, use_ang, use_wedged) = if shop_fits_flush(&cand_obb, &shops, &comm_paths, is_flush_high_st) {
                 (Some(cand_obb), cand_ang, wedged)
             } else {
                 let nom_obb = Obb2D::from_center_axes(wx, wz, bw, bd, s_ux, s_uz);
-                if shop_fits_flush(&nom_obb, &shops, is_flush_high_st) {
+                if shop_fits_flush(&nom_obb, &shops, &comm_paths, is_flush_high_st) {
                     (Some(nom_obb), s_angle, true)
                 } else {
                     (None, s_angle, false)
