@@ -35,7 +35,7 @@ constexpr int pocketCount = 4, rigCount = 6, readyCount = pocketCount + rigCount
 constexpr int maxCargo = 24, cellCount = readyCount + maxCargo, keyCount = 7;
 constexpr int partCount = 10, headMount = 3 * partCount, chestMount = headMount + 1;
 inline constexpr const char *socketNames[partCount]{
-    "SIGHT","CORE","WAVE","CHIP","RAIL","GRIP","FRONT","STOCK","BARREL","MAG"
+    "SIGHT","CORE","MUZZLE","CHIP","RAIL","GRIP","FOREGRIP","STOCK","BARREL","MAG"
 };
 constexpr float maxLoad = 60.f;
 constexpr float loadWarning = maxLoad * 5 / 6;

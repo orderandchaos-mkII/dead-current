@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "device-inspection.hpp"
 #include "relay.hpp"
 #include <cstdio>
 
@@ -240,6 +241,7 @@ void App::bench() {
             ui.text(x + (step - 6) / 2, 99, name, 14, gray, .5f);
         } else if (button(x, 87, step - 6, name, g.active == i, 39)) {
             command(Action::Select, i);
+            inspection.reset();
             benchSlot = -1;
             scroll=0;
         }
@@ -247,15 +249,30 @@ void App::bench() {
     auto &arm = g.arms[g.active];
     if (benchSlot >= partCount || !frameSlot(arm.frame,benchSlot))
         benchSlot = -1;
+    if(arm.frame==None)benchLarge=false;
+    else {
+        // Use the header for view controls so a click can never also
+        // begin an orbit or install the part currently under comparison.
+        const float x=ui.w*.5f-206;
+        auto mode=[&](int col,const char *label,DeviceInspection::Mode next) {
+            bool active=inspection.mode==next;
+            if(button(x+104*col,20,100,label,active,38))
+                inspection.mode=active?DeviceInspection::Assembled:next;
+        };
+        mode(0,"HANDS",DeviceInspection::Hands);
+        mode(1,"EXPLODE",DeviceInspection::Exploded);
+        if(button(x+208,20,100,benchLarge?"STATS":"ENLARGE",false,38))benchLarge=!benchLarge;
+        if(button(x+312,20,100,"RESET VIEW",false,38))inspection.reset();
+    }
     constexpr int rows=(partCount+1)/2;
-    const float strip=(w-6)*.5f;
-    auto stripX=[&](int i){return left+(strip+6)*(i/rows);};
-    auto stripY=[](int i){return 453.f+(i%rows)*34;};
+    const float strip=benchLarge?(w+4)/rows-4:(w-6)*.5f;
+    auto stripX=[&](int i){return benchLarge?left+(strip+4)*(i%rows):left+(strip+6)*(i/rows);};
+    auto stripY=[&](int i){return benchLarge?550.f+(i/rows)*37:453.f+(i%rows)*34;};
     int selected = benchSlot;
     if (!benchDrag && arm.frame!=None) for(int slot=0;slot<partCount;slot++) {
         const float x=stripX(slot),y=stripY(slot);
         if(mx>=x && mx<x+strip && my>=y && my<y+32 && frameSlot(arm.frame,slot)) {
-            if (click && (arm.parts[slot]==None || mx<x+strip-67)) {
+            if (click && (benchLarge || arm.parts[slot]==None || mx<x+strip-67)) {
                 benchSlot = benchSlot == slot ? -1 : slot;
                 scroll=0;
                 click=false;
@@ -267,6 +284,12 @@ void App::bench() {
     // The visual comparison is always a copy. A real fit goes through the
     // usual inventory transaction, including swap space and load checks.
     Kit display = arm;
+    auto removed=[&](int slot) {
+        Kit copy=arm;
+        copy.parts[slot]=None;
+        copy.charge=uint8_t(std::min<int>(copy.charge,copy.capacity()));
+        return copy;
+    };
     ui.rect(rx, 87, right - rx, 39, ink, .93f);
     // Ten physical sockets occupy the two strips. Keep filter and
     // selector controls in the header, outside the drag-to-turn viewport.
@@ -348,7 +371,7 @@ void App::bench() {
             } else {
                 display = trial;
                 if (fitted)
-                    hint = "Already fitted. Choose OFF to return it to the stash.";
+                    hint = "Choose OFF to return the fitted part to the stash.";
                 else if(enabled && arm.charge>trial.capacity())
                     hint="Fit returns "+to_string(arm.charge-trial.capacity())+" "+items[arm.ammo()].name+" to the stash.";
                 else if (enabled)
@@ -368,30 +391,42 @@ void App::bench() {
             if (button(right - 94, y + 4, 89, swap ? "SWAP" : "FIT", over, 32) && moveItem(k, from, to))
                 benchSlot = slot;
         } else {
+            // In the enlarged view compact socket tabs replace the long
+            // strips. Keep removal available beside the owned module.
+            if(fitted && benchLarge) {
+                const auto without=removed(slot);
+                if(without.valid()) {
+                    if(button(right-94,y+4,89,"OFF",false,32) && moveItem(k,to,{Place::Store}))
+                        benchSlot=slot;
+                    continue;
+                }
+                if(over) {hint=conflict(without);hintColor=gold;}
+            }
             ui.text(right - 49, y + 13, fitted ? "FITTED" : "LOCKED", 12, fitted ? mint : gray, .5f);
         }
     }
 
-    ui.rect(left, 134, w, 172, ink, .92f);
+    const float height=benchHeight(),bottom=134+height;
+    ui.rect(left,134,w,height,ink,.92f);
     if (arm.frame == None) {
         ui.text(left + w / 2, 220, "NO FRAME EQUIPPED", 20, gray, .5f);
         ui.text(left + w / 2, 253, "Equip one in Gear + Stash.", 15, white, .5f);
     } else {
         for (float x = left + w / 2; x < edge; x += 32) {
-            ui.rect(x, 134, 1, 172, steel, .23f);
+            ui.rect(x,134,1,height,steel,.23f);
             if (x > left + w / 2)
-                ui.rect(left + edge - x, 134, 1, 172, steel, .23f);
+                ui.rect(left+edge-x,134,1,height,steel,.23f);
         }
-        for (int i = -2; i <= 2; i++)
-            ui.rect(left, 220 + i * 32, w, 1, steel, .23f);
+        for(int i=-int(height/64);i<=int(height/64);i++)
+            ui.rect(left,134+height*.5f+i*32,w,1,steel,.23f);
         for (float x : {left, edge - 1})
-            for (float y : {134.f, 305.f}) {
+            for (float y : {134.f, bottom-1}) {
                 ui.rect(x == left ? x : x - 13, y, 14, 1, mint, .74f);
                 ui.rect(x, y == 134 ? y : y - 13, 1, 14, mint, .74f);
             }
         // Compare even an undiscovered payload. Only a real stack can load.
         const auto ammo=ammoTypes(arm.frame);
-        for (int n=0;n<int(ammo.size());n++) {
+        for (int n=0;!benchLarge && n<int(ammo.size());n++) {
             const Item fuel=ammo[n];
             const float span=(w+4)/ammo.size()-4,x=left+n*(span+4);
             bool loaded=fuel==arm.ammo();
@@ -416,19 +451,40 @@ void App::bench() {
             if (loaded) stock=to_string(arm.charge)+" in   /   "+stock;
             fitText(ui,x+40,335,stock,12,span-44,gray);
         }
-        bool preview = display.parts != arm.parts || display.payload != arm.payload;
-        ui.text(left + 13, 146, preview ? "PREVIEW" : "FITTED", 13, preview ? gold : gray);
-        if (selected >= 0 && display.parts[selected] != None)
-            ui.text(left + 13, 164, items[display.parts[selected]].name, 15, mint);
-        ui.text(edge - 13, 271, "A / D", 13, mint, 1);
-        ui.text(edge - 13, 287, "DRAG TO TURN", 12, gray, 1);
-        if (scene.program && ui.program && scene.displayWidth > 0 && scene.displayHeight > 0) {
-            ui.flush();
-            scene.devicePreview(display, benchYaw, left, 134, w, 172, selected);
-        } else {
-            ui.icon(arm.frame, left + 80, 152, w - 160, 135,false,1,display);
+        const bool preview=display.parts!=arm.parts || display.payload!=arm.payload;
+        ui.text(left+13,146,preview?"PREVIEW":"FITTED",13,preview?gold:gray);
+        if(selected>=0) {
+            const auto part=display.parts[selected];
+            const auto slot=part==Glass?"Optic lens":fit::seat(display.frame,selected);
+            const auto label=part!=None?items[part].name:fit::standard[selected];
+            if(benchLarge) {
+                ui.text(left+96,145,slot,14,mint);
+                fitText(ui,left+218,145,label,14,w-232);
+            } else {
+                fitText(ui,left+13,167,slot,13,96,mint);
+                fitText(ui,left+13,185,label,13,96,white);
+            }
         }
-        benchStats(ui, left, w, arm, display);
+        ui.text(left+13,bottom-35,"+ / -",13,mint);
+        ui.text(left+13,bottom-19,"WHEEL ZOOM",12,gray);
+        ui.text(edge-13,bottom-35,"W A S D",13,mint,1);
+        ui.text(edge-13,bottom-19,"DRAG TO TURN",12,gray,1);
+        if(benchLarge)
+            ui.text(left+w*.5f,bottom-22,inspection.zoom>1?"SHIFT + DRAG   /   PAN":"ESC   /   STATS",12,gray,.5f);
+        if(inspection.zoom>1) {
+            char zoom[16];
+            std::snprintf(zoom,sizeof(zoom),"%.2fx",inspection.zoom);
+            ui.text(edge-13,146,zoom,13,mint,1);
+            if(!benchLarge)ui.text(edge-13,164,"SHIFT + DRAG",12,gray,1);
+        }
+        if(scene.program && ui.program && scene.displayWidth>0 && scene.displayHeight>0) {
+            ui.flush();
+            const auto area=benchViewport();
+            scene.devicePreview(display,inspection,area.x,area.y,area.w,area.h,selected);
+        } else {
+            ui.icon(arm.frame,left+80,152,w-160,height-37,false,1,display);
+        }
+        if(!benchLarge)benchStats(ui,left,w,arm,display);
         for (int i = 0; i < partCount; i++) {
             const float x=stripX(i),y=stripY(i);
             Item k = arm.parts[i];
@@ -437,20 +493,24 @@ void App::bench() {
             ui.rect(x,y,strip,32,active ? steel : ink,usable?.86f:.56f);
             if (active)
                 ui.rect(x,y,3,32,mint);
-            ui.text(x+8,y+9,socketNames[i],12,active ? mint : gray);
-            Item shown = display.parts[i];
+            Item shown=display.parts[i];
+            if(benchLarge) {
+                if(shown!=None)ui.icon(shown,x+4,y+2,32,28);
+                const float inset=shown==None?9:43;
+                fitText(ui,x+inset,y+9,socketNames[i],13,strip-inset-4,!usable?gray*.52f:active?mint:shown!=None?white:gray);
+                continue;
+            }
+            fitText(ui,x+8,y+9,socketNames[i],12,51,active ? mint : gray);
             if (shown != None)
                 ui.icon(shown,x+61,y+2,32,28);
-            string label=shown!=None ? items[shown].name : usable ? "Empty" : "Unavailable";
+            string label=shown!=None ? items[shown].name : usable ? fit::standard[i] : "Unavailable";
             fitText(ui,x+97,y+8,label,14,strip-(k==None?105:164),
                     shown != k  ? mint
                     : k == None ? gray
                                 : white);
             if (k == None)
                 continue;
-            Kit without = arm;
-            without.parts[i] = None;
-            without.charge=uint8_t(std::min<int>(without.charge,without.capacity()));
+            const auto without=removed(i);
             if (!without.valid()) {
                 ui.text(x+strip-33,y+9,"LOCKED",11,gray,.5f);
                 if (mx>=x && mx<x+strip && my>=y && my<y+32) {

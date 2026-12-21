@@ -1,7 +1,7 @@
     // Both ends of the instrument tube are open, including the centre of
     // the luminous rim. The reticle is projected on the shared optical axis.
-    void rim(float radius, float thick, float z, float end, Color c, bool lit=false) {
-        const int n=16;
+    void rim(float radius, float thick, float z, float end, Color c, bool lit=false,bool sleeve=false) {
+        const int n=12;
         for(int i=0;i<n;++i) {
             auto radial=[](float a){return V3{std::cos(a),std::sin(a),0};};
             V3 a=radial((i+.5f)*2*pi/n), b=radial((i+1.5f)*2*pi/n);
@@ -10,13 +10,13 @@
             V3 normal=unit(a+b);
             strip(point(a,r,z),point(a,radius,z),point(b,radius,z),point(b,r,z),back,c,lit);
             strip(point(a,radius,z),point(b,radius,z),point(b,radius,end),point(a,radius,end),normal,c);
-            strip(point(a,r,end),point(b,r,end),point(b,r,z),point(a,r,z),normal*(-1),lead);
+            if(!sleeve)strip(point(a,r,end),point(b,r,end),point(b,r,z),point(a,r,z),normal*(-1),lead);
             strip(point(a,r,end),point(a,radius,end),point(b,radius,end),point(b,r,end),{0,0,1},c);
         }
     }
     void optics() {
+        const auto begin=r.data.size();
         if(kit.has(Pinpoint)) {
-            shell(0,63,23,96,45,19,10,lead,4);
             rim(58,9,31,55,brass);
             rim(53,4,29,31,neon,true);
             for(float s:{-1.f,1.f}) {
@@ -24,9 +24,8 @@
                 panel(s*49-4,85,38,8,18,ice,1);
             }
         } else if(kit.has(Horizon)) {
-            shell(0,60,0,214,42,17,9,indigo,4);
             rim(67,12,-54,248,lead);
-            for(float z:{-54.f,4.f,194.f,232.f})rim(74,9,z,z+16,brass);
+            for(float z:{-54.f,4.f,194.f,232.f})rim(74,7,z,z+16,brass,false,true);
             rim(63,7,-55,-54,ice,true);
             section({0,181,92},{0,218,92},25,29,1,nickel,12,2);
             for(float s:{-1.f,1.f})
@@ -36,6 +35,20 @@
                 band(68*std::cos(a),128+68*std::sin(a),-35,-5,5,6,oil,6,1);
             }
         } else window(kit.has(Oracle));
+        // Fit the housings above the rail without shifting the reticle.
+        for(size_t i=begin;i<r.data.size();++i){
+            auto &v=r.data[i];
+            v.p.x*=.56f;
+            v.p.y=128+.56f*(v.p.y-128);
+            v.n=unit({v.n.x,v.n.y,.56f*v.n.z});
+        }
+        // The reticle stays at one height. Each housing gets a saddle
+        // carrying its actual lower contour down to the clamping shoe.
+        if(kit.has(Pinpoint))shell(0,92,29,80,20,6,4,indigo,2);
+        else if(kit.has(Horizon)) {
+            for(float z:{32.f,76.f})shell(0,91,z,z+17,21,6,4,steel,2);
+        } else shell(0,88,31,93,22,2,1,steel);
+
     }
     void core() {
         if(kit.has(Reservoir)) reservoir();
@@ -44,12 +57,12 @@
             // Saddle tanks on a common winding spindle.
             for(float s:{-1.f,1.f}) {
                 const float x=s*83;
-                band(x,-48,-43,105,45,45,indigo,12,3);
-                band(x,-48,-56,-43,36,46,brass,12,1);
-                band(x,-48,-58,-56,29,29,oil,12,1);
+                band(x,-48,-43,105,45,45,indigo,10,2);
+                band(x,-48,-56,-43,36,46,brass,10,1);
+                band(x,-48,-58,-56,29,29,oil,10,1);
                 band(x,-48,-60,-58,21,21,neon,10,1,1);
                 band(x,-48,-63,-60,14,14,lead,10,1);
-                for(float z:{-27.f,55.f,94.f})band(x,-48,z,z+9,48,48,pewter,12,3);
+                for(float z:{-27.f,55.f,94.f})band(x,-48,z,z+9,48,48,pewter,10,3);
             }
         }
         if(kit.has(Flywheel)) {
@@ -100,50 +113,52 @@
     void grip() {
         const bool wood=kit.has(Walnut);
         if(!wood && !kit.has(Spur))return;
-        for(float s:{-1.f,1.f}) {
-            V3 a{s*31,-55,26},b{s*34,-149,-8};
-            section(a,b,14,16,2.6f,wood?walnut:indigo,8,3);
-            if(wood) {
-                for(int i=0;i<5;i++)
-                    side(s*50,-128+i*12,-20+i*4,43,4,brass);
-                for(float k:{.15f,.82f}) {
-                    V3 centre=a+(b-a)*k;
-                    section(centre,centre+V3{s*19,0,0},6,6,1,brass,7,2);
-                }
-            } else {
-                section(b,b+V3{s*3,-23,-27},14,9,1.8f,lime,7,2);
-                side(s*50,-134,-16,16,58,lime,0,23);
+        // Reversible grip scales locate on the two moulded bosses.
+        move(handleJoint(),[&]{
+            for(float s:{-1.f,1.f}) {
+                const Color c=wood?walnut:indigo;
+                shell(34*s,-78,-23,23,4,54,3,c,2);
+                for(int i=0;i<4;++i)
+                    side(s*38.6f,-104+i*13,-17,32,5,wood?brass:lagoon,0,4);
+                for(float y:{-113.f,-47.f})
+                    section({s*38,y,0},{s*40,y,0},4,4,1,nickel,6,2);
+                if(!wood)shell(34*s,-119,-33,-16,5,11,4,lime,2);
             }
-        }
+        });
     }
     void foregrip() {
         const bool rake=kit.has(Rake);
         if(!rake && !kit.has(Post))return;
+        shoe(true);
         const float z=mount.fore;
-        shell(0,-70,z-48,z+49,39,18,9,steel,4);
-        const V3 a{0,-77,z+(rake?31:0)}, b{0,rake?-158.f:-192.f,z-(rake?42:0)};
-        section(a,b,32,30,1.13f,lead,8,2);
-        for(int j=0;j<5;++j) {
-            V3 p=a+(b-a)*(.17f*j+.15f);
-            section(p,p+(b-a)*.07f,33,34,1.13f,rake?lagoon:nickel,8,3);
-        }
-        section(b,b+(b-a)*.13f,34,38,1.13f,rake?brass:indigo,8,2);
+        shell(0,-113,z-34,z+39,30,9,6,steel,3);
+        move(foreJoint(kit),[&]{
+            const V3 a{0,-4,0},b{0,-128,0};
+            section(a,b,27,25,1.14f,lead,8,2);
+            for(int i=0;i<6;++i){
+                V3 p{0,-19.f-18*i,0};
+                section(p,p+V3{0,-8,0},28,28,1.14f,rake?lagoon:nickel,8,3);
+            }
+            section(b,b+V3{0,-13,0},29,32,1.12f,rake?brass:indigo,8,3);
+        });
     }
     void stock() {
         const bool pad=kit.has(Cradle);
         if(!pad && !kit.has(Strut))return;
-        for(float x:{-32.f,32.f}) {
-            section({x,-39,-31},{x,-85,-189},10,12,1,pewter,7);
-            if(!pad)section({x,-85,-189},{x,-181,-225},12,10,1,oil,7,2);
+        // Keep a high bridge over the wrist and a rearward shoulder pad.
+        for(float x:{-36.f,36.f}) {
+            section({x,-40,-68},{x,-45,-218},9,10,1,pewter,7);
+            section({x,-40,-72},{x,-43,-103},11,11,1,brass,7,3);
+            if(!pad)section({x,-45,-218},{x,-170,-278},11,10,1,oil,7,2);
         }
         if(pad) {
-            shell(0,-87,-234,-93,45,28,14,walnut,6);
-            shell(0,-127,-251,-214,49,70,18,lead,8);
-            for(int i=0;i<6;++i) panel(-33,-178+i*18,-252,66,6,slate);
-            shell(0,-84,-194,-169,47,28,12,brass);
+            shell(0,-55,-279,-189,43,24,12,walnut,5);
+            shell(0,-104,-303,-257,47,76,16,lead,7);
+            for(int i=0;i<7;++i)panel(-33,-162+i*18,-304,66,6,slate);
+            shell(0,-56,-241,-221,44,25,11,brass);
         } else {
-            shell(0,-85,-202,-179,47,13,8,lead,3);
-            shell(0,-181,-238,-213,46,13,9,lagoon,3);
+            shell(0,-45,-233,-207,47,13,8,lead,3);
+            shell(0,-170,-291,-267,46,13,9,lagoon,3);
         }
     }
     // In heel coordinates, down the negative Y axis. Each piece is an
@@ -224,33 +239,62 @@
     void barrel() {
         const float z=mount.thread;
         if(kit.has(Lance)) {
-            band(0,0,z-12,z+25,57,53,steel,12,3);
+            coupler(z);
+            band(0,0,z+5,z+25,57,53,steel,12,3);
             band(0,0,z+25,z+147,34,33,pewter,12,2);
             for(float u:{26.f,43.f,115.f,128.f})band(0,0,z+u,z+u+8,39,39,brass,12,3);
             bore(0,0,z+156,35,lead);
         } else if(kit.has(Stub)) {
-            // A ported sleeve vents at the shoulder of the shorter bore.
-            band(0,0,z-78,z-2,63,59,indigo,12,3);
-            band(0,0,z-61,z-45,65,65,coral,12,3);
-            for(int i=0;i<10;i++) {
-                const float a=i*pi/5;
-                band(61*std::cos(a),61*std::sin(a),z-42,z-6,8,8,oil,6,3);
+            // The sleeve rides over the casing. Its internal step stops
+            // against the shoulder, with an open channel all the way through.
+            const V3 seat=stubSeat(kit.frame);
+            auto rim=[&](float at,float w,float h,float bevel) {
+                auto loop=profile(at,w,h,bevel);
+                for(auto &p:loop)p=seat+V3{p.x,p.z,p.y};
+                return loop;
+            };
+            auto last=rim(-21,75,62,27);
+            auto next=[&](float at,float w,float h,float bevel,Color colour) {
+                const auto edge=rim(at,w,h,bevel);
+                loft(edge,last,colour);
+                last=edge;
+            };
+            next(-21,78,65,27,nickel);
+            next(-18,80,67,27,brass);
+            next(-7,80,67,27,coral);
+            next(-5,79,65,26,lead);
+            next(13,79,61,24,indigo);
+            next(17,77,57,22,steel);
+            next(17,74.5f,51,22,brass);
+            next(0,74.5f,51,22,slate);
+            next(0,75,62,27,oil);
+            next(-21,75,62,27,lead);
+            for(float d:{-1.f,1.f}) {
+                for(int i=0;i<4;i++)
+                    side(d*79.4f,seat.y-27+i*15,seat.z-2,12,8,oil,0,-2);
+                side(d*80.4f,seat.y+16,seat.z-17,9,7,edge);
             }
         }
     }
+    // All emitters end on the same shoulder, including the extended
+    // barrel. A visible ferrule seats the next module against that face.
+    void coupler(float z) {
+        band(0,0,z+.8f,z+7,39,44,brass,12,3);
+    }
     void muzzle() {
-        const float z=mount.thread+(kit.has(Lance)?134:0);
+        const float z=mount.thread+(kit.has(Lance)?extension:0);
+        if(kit.parts[2]!=None)coupler(z);
         if(kit.has(Hush)||kit.has(Surge))
             wave(kit.has(Surge),z);
         if(kit.has(Veil)) {
-            shell(0,0,z-4,z+189,56,55,20,indigo,8);
+            shell(0,0,z+5,z+189,56,55,20,indigo,8);
             for(int i=0;i<5;++i)shell(0,0,z+18+i*31,z+27+i*31,59,58,20,lead);
             band(0,0,z+188,z+197,47,44,pewter,12,2);
             bore(0,0,z+202,36,lead);
         }
         if(kit.has(Choke)) {
-            band(0,0,z-5,z+79,64,43,brass,12,3);
-            for(float h:{3.f,31.f,64.f})
+            band(0,0,z+5,z+79,64,43,brass,12,3);
+            for(float h:{8.f,31.f,64.f})
                 band(0,0,z+h,z+h+10,65-h/4,63-h/4,slate,12,3);
             bore(0,0,z+86,43,lead);
         }

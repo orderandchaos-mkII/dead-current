@@ -1,6 +1,6 @@
 #include "render.hpp"
 #include "field-lanes.hpp"
-#include "device-pose.hpp"
+#include "device-fit.hpp"
 #include "human-pose.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -165,7 +165,11 @@ void magazines(Renderer &r) {
             deviceModel(r,k,k.capacity(),true,false);
             const int notch=i==0?0:i==1?-1:1;
             int bars=0;
-            for(auto &v:r.data)if(v.material==1 && v.p.z<-.091f && v.p.y<0) {
+            // Only the illuminated bars behind the selector face count.
+            // The bullpup carries the entire rear display farther back.
+            const float selector=-(91+fit::layout(f).tail)*.001f;
+            for(auto &v:r.data)if(v.material==1 && v.p.z<selector && v.p.y<0) {
+                check(v.p.z>selector-.001f,"selector detached from display");
                 check(std::abs(v.p.x-.019f*notch)<.008f,"wrong selector detent");
                 ++bars;
             }

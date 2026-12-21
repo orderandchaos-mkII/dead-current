@@ -29,6 +29,12 @@ struct WeaponJoint {
     }
 };
 
+// Sidearm cells slide on the same inclined axis as the hollow grip.
+inline constexpr float cellPitch=.312f;
+inline V3 feedTravel(Item frame) {
+    return isSidearm(frame)?V3{0,-186*std::cos(cellPitch),-186*std::sin(cellPitch)}:V3{0,-139,0};
+}
+
 struct DevicePose {
     // impulse, recovery time and roll are specific to the balance and mass
     // of each frame. A short return stroke settles the sights at zero.
@@ -38,6 +44,7 @@ struct DevicePose {
         {.168f,76,.464f,-.045f}, {.062f,24,.113f,.048f}, {.291f,72,.372f,.093f},
         {.274f,95,.547f,-.097f}, {.335f,99,.349f,.128f}
     };
+    static constexpr float breech=162;
     static constexpr V3 pin{0,-50,226};
     static float ease(float a,float b,float t) {
         const float u=std::clamp((t-a)/(b-a),0.f,1.f);
@@ -49,7 +56,7 @@ struct DevicePose {
 
     float time=0, lift=0, kick=0, rise=0, setback=0, twist=0;
     float slide=0, pump=0, open=0, draw=0, grasp=0, rack=0;
-    float shell=0, press=0, spent=0;
+    float shell=0, press=0, spent=0, swing=0;
     int count=0, added=0;
     WeaponJoint pack, hinge;
     bool loading=false, fresh=false, pair=false, change=false;
@@ -64,10 +71,12 @@ struct DevicePose {
             const float reach=1-press;
             // The rounds enter from the belt, behind the near cuff.
             const float belt=1-ease(.313f,.403f,time);
-            return V3{-193*reach,29*reach,-202*reach}+V3{-114,-462,258}*belt;
+            const float side=ease(.47f,.92f,reach);
+            return V3{-193*side,29*side,-202*reach}+V3{-114,-462,258}*belt;
         }
         const float belt=1-ease(0,.22f,shell)+ease(.78f,1,shell);
-        return V3{117,-220,22}*(1-press)+V3{0,-51,168}*press+V3{225,-19,-34}*belt;
+        const float line=ease(0,.46f,press),push=ease(.8f,1,press);
+        return {112*(1-line)+197*belt,-215+167*ease(.23f,.79f,press)-23*belt,45+103*line+38*push-28*belt};
     }
 
     DevicePose() = default;
@@ -121,11 +130,11 @@ struct DevicePose {
             draw=arc(time,.216f,.425f,.47f,.67f);
             fresh=time>.448f;
             if(time>=.67f) added=count;
-            const float swing=ease(.35f,1,draw);
             const bool pistol=isSidearm(f);
             // Keep the feed lips on their rails until clear. The spent
             // cell goes down to the belt, a full one returns brass end up.
-            const V3 path=pistol ? V3{0,-157,-69} : V3{0,-139,0};
+            const V3 path=feedTravel(k.frame);
+            swing=ease(pistol?.83f:.36f,1,draw);
             const float swapAt=ease(.412f,.483f,time);
             const V3 belt=V3{-208,-461,-72}+V3{-36,0,126}*swapAt;
             pack=WeaponJoint::pose(path*draw+belt*swing,-.235f*swing,.277f*swing,

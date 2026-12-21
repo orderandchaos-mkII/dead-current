@@ -89,6 +89,10 @@ h3{font-size:29px}
 #stage.clean .sockets,#stage.clean .leads,.drawing+.transport .mesh,#mobileMounts{display:none}
 .transport{padding:10px 15px;gap:5px;flex-wrap:wrap}
 .transport button{padding:8px 10px;min-height:36px}
+.transport :is(#hands,#explode)[aria-pressed=true]{background:#193236}
+@media(max-width:1210px){
+ .transport :is(#hands,#explode) .ico{display:none}
+}
 #rounds{margin-right:auto;font-size:12px;letter-spacing:0;margin-left:6px}
 #fire{min-width:96px}
 .transport #reload{border-color:transparent}
@@ -377,7 +381,7 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  .metrics{gap:10px}
  .transport{padding:7px 6px}
  .transport button,.transport #fire,.transport #reload{padding:7px;min-width:0;gap:3px;font-size:10px;min-height:35px}
- .transport #explode .ico{display:none}
+ .transport #away,.transport #near{display:none}
  .transport #rounds{margin-left:2px;font-size:10px}
  .transport .ico{width:16px;height:16px}
  #frames button{height:61px;font-size:10px}

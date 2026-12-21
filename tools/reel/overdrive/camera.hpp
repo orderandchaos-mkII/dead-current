@@ -34,6 +34,13 @@ struct Bounds{
 struct Face{V a,b,c,n,col;bool light;};
 struct Mesh{
  vector<Face> tris; Bounds volume;
+ V travel{};
+ float release=0,opening=0;
+ V offset(float fraction)const{
+   V d=travel*(max(0.f,fraction-release)/(1-release));
+   if(opening)d.y+=opening*min(1.f,fraction/release);
+   return d;
+ }
  void read(const uint8_t *p,int count){
   tris.reserve(count);
   for(int i=0;i<count;++i,p+=22){
@@ -52,7 +59,7 @@ struct Look{
  int id,mods,capacity;float rpm;string pair;vector<Part> parts;Bounds bounds;
  const Part* part(int slot)const{for(auto &a:parts)if(a.slot==slot)return &a;return nullptr;}
 };
-struct Tick{int frame,socket;string label,part;};
+struct Tick{int frame,socket;string label,part,stem;};
 struct Card{
  string name,title,type;
  int ink,accent,count;
@@ -70,14 +77,18 @@ void catalogue(){
    string name;int first,n;
    stream>>name>>first>>n;
    if(size_t(first)+n*22>binary.size())throw runtime_error("Short pack");
-   meshes[name].read((const uint8_t*)binary.data()+first,n);
+   auto &mesh=meshes[name];auto &v=mesh.travel;
+   if(!(stream>>v.x>>v.y>>v.z>>mesh.release>>mesh.opening)
+       ||mesh.release<0||mesh.release>=1||(!mesh.release&&mesh.opening))
+    throw runtime_error("Invalid mount for "+name);
+   mesh.read((const uint8_t*)binary.data()+first,n);
   }else if(tag=="card"){
    auto &c=cards.emplace_back();
    stream>>c.name>>quoted(c.title)>>quoted(c.type)>>hex>>c.ink>>c.accent>>dec>>c.count;
    c.title=upper(c.title);c.name=upper(c.name);c.type=upper(c.type);
   }else if(tag=="tick"){
    auto &v=cards.back().ticks.emplace_back();
-   stream>>v.frame>>v.socket>>quoted(v.label)>>quoted(v.part);
+   stream>>v.frame>>v.socket>>quoted(v.label)>>quoted(v.part)>>v.stem;
    v.label=upper(v.label);v.part=upper(v.part);
   }else if(tag=="look"){
    int id,count;stream>>id;
@@ -87,23 +98,23 @@ void catalogue(){
    for(int i=0;i<count;i++){
     auto &s=v.parts.emplace_back();stream>>s.slot>>s.name;
     s.mesh=&meshes.at(s.name);
+    // Keep all sections of a module together when comparing builds.
+    s.name=s.name.substr(0,s.name.find(':'));
     v.bounds.push(s.mesh->volume.lo);v.bounds.push(s.mesh->volume.hi);
    }
   }else throw runtime_error("Bad record "+tag);
  }
  if(cards.size()!=8 || cards[0].ticks.size()!=10)throw runtime_error("Missing cards");
 }
-struct Motion{
- V offset={},spin={};float charge=0,reveal=1;
- bool spinOn()const{return spin.dot(spin)>1.e-5f;}
-};
+struct Motion{float slide=0,charge=0,reveal=1;};
 struct Pose{
  Pt pivot{};
  float scale=1300,distance=2,yaw=0,tilt=0,roll=0;
  float punch=0,hit=0,stroke=1,swipe=0;
  int accent=mint;
  V target{};
- array<Motion,11> parts{}; // frame body at 0, mount j at j+1
+ array<Motion,12> parts{}; // body, ten sockets, factory feed
+ V offset(const Part &p)const{return p.mesh->offset(slot(p.slot).slide);}
  Motion& slot(int j){return parts.at(j+1);}
  const Motion& slot(int j)const{return parts.at(j+1);}
 };
@@ -118,28 +129,12 @@ struct Projector{
  }
  Pt xy(V p)const{auto v=project(p);return {v.x,v.y};}
 };
-struct Rigid{
- V at,to;
- float a,b,c,d,e,f;bool spin=false;
- Rigid(const Part &piece,const Motion &motion):at(piece.mesh->volume.mid()),to(at+motion.offset),spin(motion.spinOn()){
-  a=cosf(motion.spin.x*rad);b=sinf(motion.spin.x*rad);
-  c=cosf(motion.spin.y*rad);d=sinf(motion.spin.y*rad);
-  e=cosf(motion.spin.z*rad);f=sinf(motion.spin.z*rad);
- }
- V vector(V p)const{
-  if(!spin)return p;
-  V q{p.x,p.y*a-p.z*b,p.z*a+p.y*b};
-  V r{q.x*c+q.z*d,q.y,q.z*c-q.x*d};
-  return {r.x*e-r.y*f,r.y*e+r.x*f,r.z};
- }
- V point(V p)const{return vector(p-at)+to;}
-};
 Bounds measure(const Look &look,const Pose &pose){
  Bounds bounds;Projector view(pose);
  for(auto &p:look.parts){
-  Rigid r(p,pose.slot(p.slot));
+  V delta=pose.offset(p);
   for(const auto &t:p.mesh->tris){
-   bounds.push(view.project(r.point(t.a)));bounds.push(view.project(r.point(t.b)));bounds.push(view.project(r.point(t.c)));
+   for(auto v:{t.a,t.b,t.c})bounds.push(view.project(v+delta));
   }
  }
  return bounds;
@@ -149,10 +144,5 @@ void fit(const Look &look,Pose &pose,float maxW,float maxH,Pt centre){
  auto b=measure(look,pose);
  pose.scale=min(maxW/b.size().x,maxH/b.size().y);
  pose.pivot=centre-Pt{b.mid().x,b.mid().y}*pose.scale;
-}
-V lift(int s){
- constexpr V axis[]={{.03f,0,.235f},{.01f,-.24f,-.18f},{-.24f,0,0},{.08f,-.275f,.16f},{-.095f,-.21f,.15f},{.15f,-.035f,-.17f},
-                     {-.08f,0,-.21f},{.245f,0,-.035f},{-.16f,0,0},{.01f,0,-.2f}};
- return s<0?V{}:axis[s];
 }
 } // namespace od

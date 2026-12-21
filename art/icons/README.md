@@ -24,9 +24,9 @@ python3 tools/render-icons.py --check
 | `--items QuickMag` | The Pull tab magazine and its six fitted views. The two shotguns have no magazine socket. |
 | `--items Glass` | The loose Glass and eight combined window variants. |
 | `--group medical ammo` | Six medical items and all sixteen ammunition stacks. |
-| `--group papers` | Eight folded, illustrated scraps from the two districts. |
+| `--group paper` | Eight folded, illustrated scraps from the districts. |
 | `--group research` | Five specimens from the Throughborn. |
-| `--group weapons mods` | Eight frames, 32 loose modules and all 196 fitted layers. |
+| `--group weapons mods` | Eight frames, 30 weapon modules, NightGlass, Liner and all 196 fitted layers. |
 | `--group packs --changed` | Only missing, changed or damaged pack icons. |
 | `--all` | All 303 images, even when the cache is current. |
 
@@ -90,9 +90,21 @@ sh tools/capture.sh --tour --kits
 sh tools/capture.sh --tour --supplies
 ```
 
+## Check the fit
+
+[Frame landmarks](../../src/device-fit.hpp) position the hands, the magazine well and the upper and lower rails. Positive Z points toward the emitter. When moving a fitting, update its shared landmark first. The [socket geometry](../../src/device-sockets.inc), reload pose, fitted illustrations and Armoury pins should all line up.
+
+```sh
+cmake --build build --target device-tests device-fit-tests export-icons
+ctest --test-dir build --output-on-failure -R '^device(-fit)?$'
+./build/device-fit-tests 512
+```
+
+The [fit test](../../tests/device-fit.cpp) probes the openings and rail teeth, checks compatible pairs, then samples the actual gloves, sleeves and moving parts during handling. At rest and during movement, leave at least one finger radius between the gloves and adjacent fittings. Intended contact with a held grip or a pack being inserted is checked for intersections. The last command samples reloads and strides more densely. Inspect both sides of the Shrike with Drum, Rake and QuickMag fitted. Its spool should sit under the yellow housing with a visible tail behind it.
+
 ## How the pipeline works
 
-[The native exporter](../../tools/export-icons.cpp) writes [the catalogue](catalogue.json) and [device geometry](devices.json.gz) from the same item data and mesh builder as the workbench. The [Blender entry point](../../tools/stash/bake.py) also builds [supplies](../../tools/blender-supplies.py), [ammunition](../../tools/stash/loads.py), [gear](../../tools/stash/wearables.py) and [other items](../../tools/stash/objects.py). After changing native art, refresh the source extracts. To generate a new editable shelf, give `--library` a new filename. It stages the file alongside the render and refuses to overwrite an existing project.
+[The native exporter](../../tools/export-icons.cpp) writes [the catalogue](catalogue.json), [device geometry](devices.json.gz), [glove poses](hands.json.gz) and [fitting pins, jaw ranges and separation paths](mounts.json) from the same item data and mesh builder as the workbench. The [Blender entry point](../../tools/stash/bake.py) also builds [supplies](../../tools/blender-supplies.py), [ammunition](../../tools/stash/loads.py), [gear](../../tools/stash/wearables.py) and [other items](../../tools/stash/objects.py). After changing native art, refresh the source extracts. To generate a new editable shelf, give `--library` a new filename. It stages the file alongside the render and refuses to overwrite an existing project.
 
 ```sh
 cmake --build build --target export-icons
@@ -104,6 +116,8 @@ python3 tools/render-icons.py --library captures/local/blender/new-shelf.blend -
 [The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 2048 RGBA sheet with four pixels of padding on each edge.
 
 [The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime combines 107 standalone images and 196 fitted layers into 757,512 valid weapon assemblies. Each accepts four ammunition types. Selector settings share the same inventory silhouette. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
+
+The web Armoury uses the same 28 resting glove poses as the game. Each frame has one trigger hand. Each supported foregrip and the bare handguard have their own support hand. The two sidearms use a two-handed brace. The exporter keeps these shapes separate from the icon plates. The fit tests compare both hands across all valid pairs, check the sleeve opening and sample the movement between fitted and exploded views.
 
 ## Print the field catalogue
 
@@ -130,6 +144,14 @@ node tools/site/media.cjs --gear --press
 
 Set `DC_BUILD_DIR` for a separate CMake build or `BLENDER` for a custom
 Blender executable. The `--gear` switch leaves other marketing media alone.
+
+Refresh the interactive Armoury after exporting the models, inventory plates and sampler. Set `DC_ARMOURY_BUILD` if the CMake build is outside `build`.
+
+```sh
+cmake --build build --target armoury-catalogue
+node tools/site/armoury.cjs
+node tools/site/check-armoury.cjs
+```
 
 ## Verify or recover
 

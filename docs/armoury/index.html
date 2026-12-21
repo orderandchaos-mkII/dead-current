@@ -23,15 +23,15 @@
   <meta name="twitter:image" content="https://orderandchaos-mkii.github.io/dead-current/armoury/counter.jpg">
   <meta name="twitter:image:alt" content="A customised Lumen pulse rifle in the Dead Current armoury.">
   <link rel="icon" href="../media/mark.svg">
-  <link rel="stylesheet" href="armoury.css?v=3">
+  <link rel="stylesheet" href="armoury.css?v=4">
   <link rel="stylesheet" href="../navigation.css?v=2">
   <link rel="stylesheet" href="overdrive.css?v=1">
   <script defer src="../navigation.js?v=2"></script>
   <script defer src="overdrive.js?v=1"></script>
-  <script defer src="database.js"></script>
-  <script defer src="solver.js"></script>
-  <script defer src="model.js"></script>
-  <script defer src="bench.js?v=3"></script>
+  <script defer src="database.js?v=2"></script>
+  <script defer src="solver.js?v=2"></script>
+  <script defer src="model.js?v=3"></script>
+  <script defer src="bench.js?v=4"></script>
 </head>
 <body>
 <a href="#bench" class="skip">Skip to the bench</a>
@@ -102,7 +102,7 @@
         </div>
         <div id="stage">
           <div class="still"></div>
-          <canvas tabindex="0" aria-label="3D model. Drag or use arrows to rotate. Shift and drag to pan. Plus and minus zoom. Home resets the view."></canvas>
+          <canvas tabindex="0" aria-label="3D model. Drag or use arrows to rotate. Pan with two fingers or Shift and drag. Pinch or use plus and minus to zoom. Home resets the view."></canvas>
           <svg class="leads" aria-hidden="true"></svg>
           <div id="sockets" class="sockets" role="group" aria-label="Choose a mount"></div>
           <span class="cross tl" aria-hidden="true"></span><span class="cross tr" aria-hidden="true"></span>
@@ -112,7 +112,8 @@
           <button id="fire" class="hot" title="Preview the shot with sound"><i data-icon="fire"></i> Fire</button>
           <button id="reload" aria-label="Reload preview" title="Reload preview"><i data-icon="reload"></i> <span>Reload</span></button>
           <span id="rounds" class="term"></span>
-          <button id="explode" aria-pressed="false" class="mesh"><i data-icon="layers"></i> Explode</button>
+          <button id="hands" aria-pressed="false" class="mesh" title="Show how the raider holds this build"><i data-icon="hand"></i> Hands</button>
+          <button id="explode" aria-pressed="false" class="mesh" title="Separate the fitted parts"><i data-icon="layers"></i> Explode</button>
           <button id="hints" class="mesh" aria-pressed="true" aria-label="Show mounts" title="Mount labels"><i data-icon="tag"></i></button>
           <button id="away" class="mesh" aria-label="Zoom out"><i data-icon="minus"></i></button>
           <button id="near" class="mesh" aria-label="Zoom in"><i data-icon="plus"></i></button>
@@ -158,7 +159,8 @@
     <details id="notes">
       <summary>How to read the bench</summary>
       <div>
-        <p>Drag the model to turn it. Shift and drag to pan. Pinch or use the zoom buttons. Tap a mount to change it. Locks apply to edits, rolls, tuning and frame swaps. Undo also restores locks.</p>
+        <p>Choose Hands to see how the raider holds your build. Switch to Explode and turn the model over to see the magazine well and how the rail clamps open.</p>
+        <p>Drag to turn. Pinch or press + and − to zoom. Pan with two fingers or Shift-drag. Home resets the view. Tap a mount to change it. Locks apply to edits, rolls, tuning and frame swaps. Undo also restores locks.</p>
         <p>Power is the total at the muzzle. A scatter round divides this between eight traces. Actual damage depends on where each trace lands and what it hits. Range marks 90% power. Drop is measured from the aim line.</p>
         <p>Cycle rate assumes the fastest trigger input at 60 ticks per second. Kick is angular rise per shot. Load time starts empty. Report is relative sound gain. Shot and reload previews use an isolated mix.</p>
         <p>Pin a build for a comparison, or load a saved one as a reference. No prices or grades. The bench doesn’t touch your stash. Local saves live in this browser and a shared link opens an editable copy.</p>

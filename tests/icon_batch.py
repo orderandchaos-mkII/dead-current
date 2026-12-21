@@ -45,8 +45,13 @@ def catalogue(exporter,temp):
         return
     subprocess.run([exporter,temp],check=True)
     assert json.loads((temp/'catalogue.json').read_text())==cat.CATALOGUE, 'Re-export the catalogue'
+    assert json.loads((temp/'mounts.json').read_text())==json.loads((cat.ART/'mounts.json').read_text()), 'Re-export device mounts'
     native=json.loads(gzip.decompress((temp/'devices.json.gz').read_bytes()))
-    reference=cat.mesh_source()
+    reference=cat.mesh_source().copy()
+    for folder,meshes in ((temp,native),(cat.ART,reference)):
+        hands=json.loads(gzip.decompress((folder/'hands.json.gz').read_bytes()))
+        assert len(hands)==28 and meshes.keys().isdisjoint(hands)
+        meshes.update(hands)
     assert set(native)==set(reference)
     for k,mesh in reference.items():
         assert len(mesh)==len(native[k]), k

@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "device-inspection.hpp"
 #include "encounter-fx.hpp"
 #include "archive.hpp"
 #include <zlib.h>
@@ -230,89 +231,70 @@ struct DeviceBounds {
 };
 // Device meshes use +Z along the body and +Y up. Orbit the same assembled
 // geometry that is drawn in the field, leaving the pigment in local space.
-DeviceBounds prepareDevice(Renderer &r, const Kit &kit, float yaw, float w, float h, int selected) {
-    auto &data = r.data;
-    deviceModel(r, kit, kit.capacity(), true, kit.has(Torch));
-    if (data.empty())
-        return {};
-    DeviceBounds focus;
-    constexpr float tilt = .125f;
-    const float up = std::sqrt(1 - tilt * tilt), c = std::cos(yaw), s = std::sin(yaw);
-    const auto turn = [&](V3 p) {
-        // The hand model has +Z away from the shooter. Looking at its
-        // back (yaw = pi/2) must leave +X on the right of the readout.
-        float z = p.x * c - p.z * s;
-        return V3{p.z * c + p.x * s, up * p.y - tilt * z, tilt * p.y + up * z};
+DeviceBounds prepareDevice(Renderer &r,const Kit &kit,const DeviceInspection &view,float w,float h,int selected) {
+    auto &data=r.data;
+    const bool held=view.mode==DeviceInspection::Hands && view.spread==0;
+    const auto parts=fit::inspect(r,kit,{},{},held);
+    if(data.empty())return {};
+    fit::separate(data,kit,parts,view.spread);
+
+    // Match the web inspector's left-facing home view, including its
+    // underside rotation. The native depth buffer faces the other way.
+    const float up=std::cos(view.pitch),tilt=std::sin(view.pitch);
+    const float c=std::cos(view.yaw),s=std::sin(view.yaw);
+    const auto turn=[&](V3 p) {
+        float z=p.z*s-p.x*c;
+        return V3{-p.z*c-p.x*s,up*p.y-tilt*z,tilt*p.y+up*z};
     };
-    const size_t count = data.size();
-    if (selected >= 0 && selected < partCount && kit.parts[selected] != None) {
-        // Compare to the ordered triangles without this module. Skip their
-        // common tail first because a fitted sight replaces the bare markings.
-        Kit bare = kit;
-        bare.parts[selected] = None;
-        if (selected == 0 && kit.has(Glass))
-            bare.parts[items[Glass].slot] = None;
-        deviceModel(r, bare, bare.capacity(), true, bare.has(Torch));
-        auto same = [&](size_t a, size_t b) {
-            for (int j = 0; j < 3; j++) {
-                auto x = data[a + j].p, y = data[b + j].p;
-                if (x.x != y.x || x.y != y.y || x.z != y.z)
-                    return false;
-            }
-            return true;
-        };
-        size_t last = count, other = data.size(), next = count;
-        while (last && other > count && same(last - 3, other - 3)) {
-            last -= 3;
-            other -= 3;
+    // A Glass lens is part of its optic. An unmodified magazine is still
+    // a physical part even when the extension socket in the kit is empty.
+    const bool active=selected>=0 && selected<partCount && frameSlot(kit.frame,selected);
+    fit::Range chosen{};
+    if(active) {
+        if(selected==3 && kit.has(Glass))chosen=parts[0];
+        else if(kit.parts[selected]!=None)chosen=parts[selected];
+        else if(selected==9)chosen=parts[fit::Feed];
+    }
+    V3 low=data.front().p,high=low;
+    for(const auto &v:data) {
+        low={std::min(low.x,v.p.x),std::min(low.y,v.p.y),std::min(low.z,v.p.z)};
+        high={std::max(high.x,v.p.x),std::max(high.y,v.p.y),std::max(high.z,v.p.z)};
+    }
+    const V3 shift=(low+high)*-.5f;
+    float radius=.001f,height=.001f,depth=.001f;
+    DeviceBounds focus;
+    for(size_t i=0;i<data.size();i++) {
+        auto &v=data[i];
+        const V3 p=v.p+shift;
+        const float d=std::hypot(p.x,p.z);
+        v.p=turn(p);
+        v.n=turn(v.n);
+        radius=std::max(radius,d);
+        height=std::max({height,std::abs(v.p.y),std::abs(p.y)*.98f+d*.21f});
+        depth=std::max(depth,std::abs(v.p.z));
+        if(chosen.first<chosen.last) {
+            const bool highlight=i>=chosen.first && i<chosen.last;
+            if(highlight)focus.include(v.p);
+            if(v.material!=1)v.c=highlight?v.c*.66f+mint*.47f:v.c*.81f;
         }
-        // Glass interleaves new facets with the existing optic housing.
-        // Matching by whole triangles leaves those housing facets untouched.
-        for (size_t i = 0; i < count; i += 3) {
-            bool added = i < last;
-            if (added && next < other && same(i, next)) {
-                added = false;
-                next += 3;
-            }
-            for (int j = 0; j < 3; j++) {
-                auto &v = data[i + j];
-                if (added)
-                    focus.include(turn(v.p));
-                if (v.material != 1)
-                    v.c = added ? v.c * .66f + mint * .47f : v.c * .76f;
-            }
-        }
-        data.resize(count);
     }
-    V3 low = data.front().p, high = low;
-    for (auto &v : data) {
-        low = {std::min(low.x, v.p.x), std::min(low.y, v.p.y), std::min(low.z, v.p.z)};
-        high = {std::max(high.x, v.p.x), std::max(high.y, v.p.y), std::max(high.z, v.p.z)};
+    // A bare socket gets a small locator on the actual mounting surface.
+    if(active && chosen.first==chosen.last) {
+        V3 anchor=fit::pin(kit.frame,selected);
+        if(selected==2 && kit.has(Lance))anchor.z+=fit::extension;
+        const auto centre=turn(anchor*.001f+shift);
+        constexpr V3 marker{.024f,.024f,0};
+        focus.include(centre-marker);
+        focus.include(centre+marker);
     }
-    // Fit the swept volume, not the current projection. Turning end-on must
-    // never zoom in, cross the depth planes or clip the top of an optic.
-    const V3 shift = (low + high) * -.5f;
-    float radius = .001f, height = .001f, depth = .001f;
-    for (auto &v : data) {
-        v.p = v.p + shift;
-        float d = std::sqrt(v.p.x * v.p.x + v.p.z * v.p.z);
-        radius = std::max(radius, d);
-        height = std::max(height, std::abs(v.p.y) * up + d * tilt);
-        depth = std::max(depth, std::abs(v.p.y) * tilt + d * up);
-    }
-    const float scale = .91f / previewLens * std::min(w / (h * radius), 1.f / height);
-    const float zScale = std::min(scale, 1.93f / depth);
-    for (auto &v : data) {
-        auto p = turn(v.p);
-        v.p = {p.x * scale, p.y * scale + 1.04f + .072f / previewLens, p.z * zScale};
-        v.n = turn(v.n);
-    }
-    if (focus.left > focus.right)
-        return {};
-    auto origin = turn(shift) * scale;
-    origin.y += 1.04f + .072f / previewLens;
-    return {focus.left * scale + origin.x, focus.right * scale + origin.x, focus.top * scale + origin.y,
-            focus.bottom * scale + origin.y};
+    // Keep a fixed yaw envelope and make room for the selection corners.
+    const float scale=view.zoom*std::min((w-18)/radius,(h-18)/height)/(previewLens*h);
+    const float zScale=std::min(scale,1.93f/depth);
+    const float origin=2*view.panX*w/(previewLens*h);
+    const float baseline=1.04f+(.072f-2*view.panY)/previewLens;
+    for(auto &v:data)v.p={v.p.x*scale+origin,v.p.y*scale+baseline,v.p.z*zScale};
+    if(focus.left>focus.right)return {};
+    return {focus.left*scale+origin,focus.right*scale+origin,focus.top*scale+baseline,focus.bottom*scale+baseline};
 }
 
 // Bracket the selected module even while it turns behind the casing.
@@ -336,12 +318,12 @@ void moduleCorners(vector<Vertex> &out, DeviceBounds bounds, float h) {
 }
 } // namespace
 
-void Renderer::devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h,
-                             int selected) {
-    if (!program || displayWidth <= 0 || displayHeight <= 0 || w <= 0 || h <= 0 || !std::isfinite(yaw) ||
-        !isFrame(kit.frame) || !kit.valid() || !data.empty())
+void Renderer::devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected) {
+    if(!program || displayWidth<=0 || displayHeight<=0 || w<=18 || h<=18 ||
+       !std::isfinite(view.yaw+view.pitch+view.spread+view.zoom+view.panX+view.panY) ||
+       !isFrame(kit.frame) || !kit.valid() || !data.empty())
         return;
-    auto focus = prepareDevice(*this, kit, yaw, w, h, selected);
+    auto focus=prepareDevice(*this,kit,view,w,h,selected);
     moduleCorners(data, focus, h);
     previewMesh(left, top, w, h);
 }

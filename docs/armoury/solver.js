@@ -128,6 +128,29 @@ function workbench(db){
     }
     return keys;
   }
+  // Each piece has one straight path out of its seat. The web viewer and
+  // the film renderer split the same faces, including both halves of a clamp.
+  function sections(mount,{s,k}){
+    const path=mount.travel[s]||[0,0,0];
+    const range=([first,n])=>i=>i>=first&&i<first+n;
+    function part(section,include,travel=path,release=0,opening=0){
+      return {s,k,section,include,travel,release,opening};
+    }
+    if(s===-1&&mount.feed){
+      const feed=range(mount.feed);
+      return [part('body',i=>!feed(i)),{...part('feed',feed,mount.feed.slice(2)),s:9}];
+    }
+    if(s===0||s===6){
+      const jaw=range(mount.jaw);
+      return [part('jawL',(i,y)=>jaw(i)&&y<0,path,mount.release,-mount.opening),
+        part('jawR',(i,y)=>jaw(i)&&y>0,path,mount.release,mount.opening),
+        part('seat',i=>!jaw(i),path,mount.release)];
+    }
+    if(s===5||k.endsWith('.Drum')||k.endsWith('.Reservoir')){
+      return [part('right',(_,y)=>y>0,[path[0],-path[1],path[2]]),part('left',(_,y)=>y<0)];
+    }
+    return [part(s===-2?'glove':'')];
+  }
   function limitTitle(t){
     return typeof t==='string'?Array.from(t.normalize('NFC').replace(/[\x00-\x1F\x7F-\x9F\u202A-\u202E\u2066-\u2069]/g,'').trim()).slice(0,48).join(''):'';
   }
@@ -144,7 +167,7 @@ function workbench(db){
     const b={frame,parts:[...parts,ammo]};
     if(valid(b))return {build:b,title:limitTitle(new URLSearchParams(query).get('name'))};
   }
-  return {db,item,host,sockets,name,supported,stock,input,walk,valid,read,at,space,edit,layers,code,parse,limitTitle};
+  return {db,item,host,sockets,name,supported,stock,input,walk,valid,read,at,space,edit,layers,sections,code,parse,limitTitle};
 }
 if(typeof module!=='undefined')module.exports=workbench;
 else global.bench=workbench(global.DCArchive);

@@ -32,7 +32,7 @@ WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,f
         frame={x*c+up*s,up*c-x*s,person.aim};
     }
     const float scale=humanScale(k.frame);
-    frame.origin=person.hand-frame.turn({0,-.097f*scale,(.024f+mount.trigger*.001f)*scale});
+    frame.origin=person.hand-frame.turn({0,-.138f*scale,(.011f+mount.trigger*.001f)*scale});
     return frame;
 }
 
@@ -54,10 +54,11 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     auto [k,act,frame]=fieldPose(person,cue,laser);
     const auto &mount=mounts[frameIndex(k.frame)];
     const float scale=humanScale(k.frame);
-    if(act.draw>0) {
-        // In third person the belt remains in view, just above the hip.
-        act.pack.origin.y*=person.crawl?.22f:.591f;
-        act.pack.origin.x-=65*act.draw;
+    if(act.swing>0) {
+        // Shift the belt for the distant view only after the cell has
+        // cleared its guide. The insertion axis stays exact in both views.
+        act.pack.origin.y*=1-(person.crawl?.78f:.409f)*act.swing;
+        act.pack.origin.x-=65*act.swing;
     }
     const auto left=support(k,act,mount);
     person.handling=true;

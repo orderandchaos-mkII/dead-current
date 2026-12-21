@@ -11,7 +11,9 @@ const json=p=>JSON.parse(fs.readFileSync(p));
 run(build+'/armoury-catalogue',[build+'/armoury.json'],{stdio:'inherit'});
 const data=json(build+'/armoury.json'), items=json('art/icons/catalogue.json');
 const shape=JSON.parse(zlib.gunzipSync(fs.readFileSync('art/icons/devices.json.gz')));
+const hands=JSON.parse(zlib.gunzipSync(fs.readFileSync('art/icons/hands.json.gz')));
 const plates=json('art/icons/plates/index.json');
+const mounts=json('art/icons/mounts.json');
 const preview=JSON.parse(fs.readFileSync('docs/catalogue.js','utf8').split('window.DCData=')[1].trim().replace(/;$/,''));
 const wanted=new Set();
 function need(ok,m){if(!ok)throw new Error(m)}
@@ -49,6 +51,20 @@ for(const f of data.frames){
   const pieces={};
   const chunks=[];
   let t=0;
+  function append(key,triangles){
+    need(triangles?.length,'Missing mesh '+key);
+    // Little-endian 40 micrometre coordinates, then 8-bit RGB and emission.
+    const buf=Buffer.alloc(22*triangles.length);
+    let i=0;
+    for(const tri of triangles){
+      need(tri.length===13&&tri.every(Number.isFinite),key);
+      for(let j=0;j<9;j++)i=buf.writeInt16LE(Math.round(tri[j]/4),i);
+      for(let j=9;j<13;j++)i=buf.writeUInt8(tri[j],i);
+    }
+    const range=[t,triangles.length];
+    t+=triangles.length;chunks.push(buf);
+    return range;
+  }
   for(const [key,triangles] of Object.entries(shape)){
     if(key!==k&&!key.startsWith(k+'.'))continue;
     const stem=key.toLowerCase().replaceAll('.','--');
@@ -59,22 +75,30 @@ for(const f of data.frames){
     if(!shared)convert(src,'plates/'+stem+'.webp');
     else need(String(rect)===String(shared),key+' sprite alignment');
     data.plates[key]=[...rect,shared?1:0];
-    // Little-endian 40 micrometre coordinates, then 8-bit RGB and emission.
-    const buf=Buffer.alloc(22*triangles.length);
-    let i=0;
-    for(const tri of triangles){
-      need(tri.length===13&&tri.every(Number.isFinite),key);
-      for(let j=0;j<9;j++)i=buf.writeInt16LE(Math.round(tri[j]/4),i);
-      for(let j=9;j<13;j++)i=buf.writeUInt8(tri[j],i);
-    }
-    pieces[key]=[t,triangles.length]; t+=triangles.length;
-    chunks.push(buf);
+    pieces[key]=append(key,triangles);
   }
   need(pieces[k]&&pieces[k+'.body'],k+' receiver');
+  const {seats,standard,...mount}=mounts[k];
+  need(mount.pins.length===10&&mount.travel.length===10&&seats.length===10,k+' socket pins');
+  f.seats=seats;
+  // Put labels in physical order for the front wells, sidearms and
+  // rear-feed Shrike. The menu on small screens retains socket order.
+  f.lower=[2,6,1,9,5].sort((a,b)=>mount.pins[a][0]-mount.pins[b][0]);
+  data.standard??=standard;
+  need(String(data.standard)===String(standard),k+' factory fittings');
+  mount.hands={};
+  for(const grip of ['trigger',...f.slots[6]]){
+    const key=k+'.'+grip;
+    mount.hands[grip]=append(key,hands[key]);
+  }
+  if(mount.feed){
+    const [offset,n]=mount.feed;
+    need(offset>0&&n>0&&offset+n===pieces[k+'.body'][1],k+' magazine range');
+  }
   const pack=Buffer.concat(chunks);
-  const digest=require('node:crypto').createHash('sha256').update(JSON.stringify(pieces)).update(pack).digest('hex').slice(0,10);
+  const digest=require('node:crypto').createHash('sha256').update(JSON.stringify([pieces,mount])).update(pack).digest('hex').slice(0,10);
   f.pack=k.toLowerCase()+'-'+digest;
-  publish('rig/'+f.pack+'.js',`window.DCRigs[${f.id}]={parts:${JSON.stringify(pieces)},raw:'${pack.toString('base64')}'};\n`);
+  publish('rig/'+f.pack+'.js',`window.DCRigs[${f.id}]={parts:${JSON.stringify(pieces)},mount:${JSON.stringify(mount)},raw:'${pack.toString('base64')}'};\n`);
   total+=t;bytes+=pack.length;
   convert('art/armoury/'+k.toLowerCase()+'.webp','sheets/'+k.toLowerCase()+'.webp',1600);
 }

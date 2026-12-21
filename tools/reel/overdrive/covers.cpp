@@ -19,16 +19,12 @@ void cover(Canvas &c,bool teaser){
  const auto &l=a.at(0);
  Pose p;p.yaw=t?23:19;p.tilt=t?12:14;p.roll=t?20:(teaser?11:6);
  p.distance=1.76;p.accent=hot;p.swipe=-.012f;
- if(!teaser){
-  for(int j=0;j<10;j++){
-    p.slot(j).offset=lift(j)*(t?.62f:.74f);
-    if(j==2)p.slot(j).offset.x=-.30f;
-  }
- }
+ if(!teaser)for(auto &m:p.parts)m.slide=t?.86f:1.f;
  fit(l,p,t?900:1190,t?810:630,centre);
  Projector v(p);
  if(!teaser)for(auto &part:l.parts){
-    auto delta=p.slot(part.slot).offset;
+    auto delta=p.offset(part);
+    if(part.mesh->opening)continue;
     if(delta.length()<.0001f)continue;
     V m=part.mesh->volume.mid();
     auto x=v.xy(m+delta),y=v.xy(m);

@@ -79,6 +79,29 @@ async function run() {
   assert.ok(data.get('assets/ambience.dca').length>1000000);
   assert.ok(data.get('assets/dialogue.dcv').length>1000000);
   assert.ok(data.get('assets/telephone.dcl').length>1000000);
+  // The same game workbench runs in WebGL. Check that the preview
+  // actually grows and uploads glove geometry, then Escape returns to
+  // the compact editor before leaving. Browsing must not edit the save.
+  const original=saves.get(runtime.profileKey);
+  click(260,533);check(4);
+  const cost=()=>{const start=bytes;check(4);return bytes-start;};
+  const closed=cost();
+  click(483,39);check(4);
+  assert.ok(cost()>closed,'Missing hands');
+  frames.length=0;
+  click(691,39);check(4);
+  assert.ok(frames.some(([x,y,w,h])=>x>0&&y>0&&w>540&&h>290),'Missing enlarged preview');
+  click(590,604);check(4);
+  click(588,39);check(4);
+  game.dcPointer(.2,.4,0,0,1,1,0);
+  game.dcPointer(.3,.2,64,-150,0,0,0);
+  game.dcPointer(.3,.2,0,0,1,0,0);
+  for(let i=0;i<20;i++)frame();
+  key(74);check(4); // Home
+  key(41);check(4);
+  key(41);check(0);
+  game.dcSave();
+  assert.equal(saves.get(runtime.profileKey),original);
   key(21); check(14); // Roster
   key(79); key(31); check(14);
   key(40); check(0);
@@ -195,6 +218,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified three districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified workbench, three districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

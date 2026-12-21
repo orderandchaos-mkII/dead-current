@@ -443,7 +443,8 @@
     return img;
   };
   const frames=Array.from(new Set(fits.map(row=>row[0])));
-  const slots=['Optic','Core','Wave','Chip','Rail','Grip','Front','Stock','Barrel','Mag','Ammo'];
+  const slots=['Sight','Core','Muzzle','Chip','Side rail','Grip','Foregrip','Stock','Barrel','Mag','Ammo'];
+  const issued=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard'];
   // The native rows start with a frame ID, all sockets and the current load.
   const ammo=data.partCount+1, fields=ammo+1;
   all('[data-count]').forEach(el=>el.textContent=items.length);
@@ -515,7 +516,7 @@
       const ok=!!candidate(i,id);
       press(button,kit[i]===id);
       button.setAttribute('aria-disabled',String(!ok));
-      button.title=ok?(items[id]?.description||'Empty slot'):reason(i,id);
+      button.title=ok?(items[id]?.description||'Restore factory fitting · '+slots[i-1]):reason(i,id);
     });
     $('#constraint').textContent=message;
   }
@@ -533,12 +534,12 @@
       const options=parts.map(part=>part.id);
       if (!charge) options.unshift(-1);
       for (const id of options) {
-        const name=items[id]?.name||'None';
+        const name=items[id]?.name||issued[index];
         const button=control(charge?name.replace(/^(Lumen|Vesper|Kite) /,''):name,()=>{
           const match=candidate(slot,id);
           if (!match) { $('#constraint').textContent=reason(slot,id); return; }
           kit=match;
-          refresh(id<0 ? label+' slot cleared.' : charge ? items[id].description : items[id].name+'  /  '+items[id].description);
+          refresh(id<0 ? label+' restored to the factory fitting.' : charge ? items[id].description : items[id].name+'  /  '+items[id].description);
         });
         button.dataset.part=id;
         button.dataset.slot=slot;

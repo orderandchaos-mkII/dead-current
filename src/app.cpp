@@ -157,9 +157,13 @@ void App::show(Page n) {
     if (page != n && n != Raid && v.descent<0) chime();
     if (n == Shop && (contract < 0 || contract >= jobCount || jobs[contract].vendor != vendor))
         contract = recommended(vendor);
-    benchSpin = 0;
+    benchSpin = benchTilt = 0;
     benchDrag = false;
-    if (n == Bench) benchSlot = -1;
+    if (n == Bench) {
+        benchSlot=-1;
+        benchLarge=false;
+        inspection={};
+    }
     if (n == Triage) focusZone = Zone::Auto;
     page = n;
     if(n!=Debrief)v.clearMouth();
@@ -268,7 +272,7 @@ void App::event(const SDL_Event &e) {
         speaking=false;
         quadrant=-1;
         benchDrag = false;
-        benchSpin = 0;
+        benchSpin = benchTilt = 0;
         inv = {};
         modifiers = SDL_KMOD_NONE;
         fire = ads = fired = false;
@@ -294,24 +298,47 @@ void App::event(const SDL_Event &e) {
         my = int(y * ui.h / std::max(1, h));
     }
     if (page == Bench) {
+        const auto area=benchViewport();
+        if(e.type==SDL_EVENT_MOUSE_WHEEL && area.hit(mx,my)) {
+            inspection.magnify(e.wheel.y,(mx-area.x)/area.w-.5f,(my-area.y)/area.h-.5f);
+            return;
+        }
         if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT &&
-            mx >= 52 && mx < ui.w*.56f-16 && my >= 134 && my < 307) {
+            mx >= 52 && mx < ui.w*.56f-16 && my >= 134 && my < 134+benchHeight()) {
             benchDrag = true;
             click = false;
             return;
         }
         if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) benchDrag = false;
         if (e.type == SDL_EVENT_MOUSE_MOTION && benchDrag) {
-            benchYaw = std::remainder(benchYaw + .012f * e.motion.xrel, 2*pi);
+            if((modifiers & SDL_KMOD_SHIFT) && inspection.zoom>1)
+                inspection.pan(e.motion.xrel/area.w,e.motion.yrel/area.h);
+            else inspection.turn(.009f*e.motion.xrel,.007f*e.motion.yrel);
             return;
         }
     }
     if (page == Bench && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
         int turn = (e.key.scancode == SDL_SCANCODE_D || e.key.scancode == SDL_SCANCODE_RIGHT)
                   -(e.key.scancode == SDL_SCANCODE_A || e.key.scancode == SDL_SCANCODE_LEFT);
-        if (turn) {
-            if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) benchSpin = turn;
-            if (e.type == SDL_EVENT_KEY_UP && turn == benchSpin) benchSpin = 0;
+        int tilt = (e.key.scancode == SDL_SCANCODE_S || e.key.scancode == SDL_SCANCODE_DOWN)
+                  -(e.key.scancode == SDL_SCANCODE_W || e.key.scancode == SDL_SCANCODE_UP);
+        if (turn || tilt) {
+            int &speed=turn?benchSpin:benchTilt;
+            const int direction=turn?turn:tilt;
+            if(e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat)speed=direction;
+            if(e.type==SDL_EVENT_KEY_UP && direction==speed)speed=0;
+            return;
+        }
+        if(e.type==SDL_EVENT_KEY_DOWN && e.key.scancode==SDL_SCANCODE_HOME) {
+            inspection.reset();
+            return;
+        }
+        if(e.type==SDL_EVENT_KEY_DOWN && (e.key.scancode==SDL_SCANCODE_EQUALS || e.key.scancode==SDL_SCANCODE_MINUS)) {
+            inspection.magnify(e.key.scancode==SDL_SCANCODE_EQUALS?1:-1);
+            return;
+        }
+        if(e.type==SDL_EVENT_KEY_DOWN && e.key.scancode==SDL_SCANCODE_ESCAPE && benchLarge) {
+            benchDrag=benchLarge=false;
             return;
         }
     }
@@ -643,7 +670,10 @@ void App::update(float dt) {
     watchHold=std::max(0.f,watchHold-dt);
     if(!watchHold)showExits=false;
     const RaidClock previousTime(game.time);
-    if (page == Bench && benchSpin && focused) benchYaw = std::remainder(benchYaw + benchSpin * dt * 2.35f, 2*pi);
+    if(page==Bench && focused) {
+        inspection.turn(benchSpin*dt*2.35f,benchTilt*dt*1.75f);
+        inspection.advance(dt);
+    }
     if (online) {
         net.since += dt;
         const bool ambush=game.bags.active();

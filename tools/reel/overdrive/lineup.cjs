@@ -57,17 +57,41 @@ const table=[
 const classes=['Pulse rifle','Pulse pistol','Compact SMG','Precision rifle','Pump shotgun','Ribbon carbine','Longslide pistol','Twin shotgun'];
 const beats=[36,72,102,126,144,156,166,174,180,185];
 // Adopt the final ammunition at the outset. Every intermediate fit must be legal.
-const sockets=[0,1,2,7,4,6,9,5,8,3];
-const builds=[],pieces={},data=[];
+// Seat Lance before the muzzle so the latter always arrives on an exposed end.
+const sockets=[0,1,8,7,4,6,9,5,2,3];
+const builds=[],pieces=new Map(),sections=new Map(),data=[];
 let byte=0;
 for(const [index,[frame,title,ink,accent,configs]] of table.entries()){
  const host=D.host(frame),name=D.name(frame);
  require('../../../docs/armoury/rig/'+host.pack+'.js');
  const rig=DCRigs[frame],body=Buffer.from(rig.raw,'base64');
- for(const [k,[offset,count]] of Object.entries(rig.parts)){
-   const chunk=body.subarray(offset*22,(offset+count)*22);
-   assert.equal(chunk.length,count*22);
-   pieces[k]=[byte,count];byte+=chunk.length;data.push(chunk);
+ // Store every face once. The film reads the same separations and travel
+ // ranges as the live Armoury. Slot 10 moves the factory feed independently
+ // from the optional magazine base in slot 9.
+ function unpack(layer){
+   const {k}=layer;
+   if(sections.has(k))return;
+   const [offset,count]=rig.parts[k],records=[];
+   assert.ok((offset+count)*22<=body.length,k);
+   const used=new Uint8Array(count);
+   for(const p of D.sections(rig.mount,layer)){
+     const key=k+':'+p.section;
+     const first=byte;
+     for(let i=0;i<count;i++){
+       const at=(offset+i)*22;
+       if(p.include&&!p.include(i,body.readInt16LE(at+2)))continue;
+       assert.equal(used[i]++,0,key);
+       data.push(body.subarray(at,at+22));byte+=22;
+     }
+     assert.ok(byte>first,key);
+     pieces.set(key,[first,(byte-first)/22,...p.travel,p.release,p.opening]);
+     const row=[p.section==='feed'?10:p.s,key];
+     // The reticle follows the shoe, not the leading jaw.
+     if(p.section==='seat')records.unshift(row);
+     else records.push(row);
+   }
+   assert.ok(used.every(Boolean),k);
+   sections.set(k,records);
  }
  function equipment(b,id){
    const {parts}=b;
@@ -75,7 +99,7 @@ for(const [index,[frame,title,ink,accent,configs]] of table.entries()){
    const stats=D.read(b),code=D.code(b,id===0?title:'');
    assert.deepEqual(D.parse(code).build,b);
    const layers=D.layers(b);
-   for(const {s,k} of layers)assert(pieces[k],k);
+   for(const layer of layers)unpack(layer);
    const mods=parts.slice(0,10).filter(Boolean).length;
    const list=parts.map((x,i)=>({socket:D.sockets[i],part:D.name(x),id:x})).filter(p=>p.id);
    return {id,frame,parts,mods,list,layers,stats,code,url:website+'armoury/#'+code};
@@ -103,17 +127,18 @@ fs.writeFileSync(root+'lineup.json',JSON.stringify({website,play,builds,total},n
 fs.writeFileSync(root+'weapons.bin',Buffer.concat(data));
 // Text index is consumed by the small standalone C++ renderer.
 const q=s=>JSON.stringify(s),records=[];
-for(const [k,[offset,count]] of Object.entries(pieces))records.push(['mesh',k,offset,count]);
+for(const [k,row] of pieces)records.push(['mesh',k,...row]);
 function look(b){
  const featured=[0,2,8,1,4,7,9,6,5,3].filter(s=>b.parts[s]).slice(0,2);
  const pair=featured.map(i=>D.name(b.parts[i])).join(' + ');
- records.push(['look',b.id,b.mods,b.stats.capacity,b.stats.rpm,q(pair),b.layers.length,...b.layers.flatMap(({k,s})=>[s,k])]);
+ const parts=b.layers.flatMap(({k})=>sections.get(k));
+ records.push(['look',b.id,b.mods,b.stats.capacity,b.stats.rpm,q(pair),parts.length,...parts.flat()]);
 }
 for(const b of builds){
  records.push(['card',b.name,q(b.title),q(b.kind),b.ink,b.accent,b.count]);
  look(b.stock); for(const v of b.looks)look(v);
  for(const v of b.mounting){
-  records.push(['tick',v.frameAt,v.socket,q(v.socketName),q(v.part)]);
+  records.push(['tick',v.frameAt,v.socket,q(v.socketName),q(v.part),D.item(v.parts[v.socket]).key.toLowerCase()]);
   look(v);
  }
 }

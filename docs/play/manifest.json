@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 12346791,
-    "sha256": "ab6cf4017327eef6dc88d12f9acaec0e7ccb04d5d62e9a7086e1a0d58e660455"
+    "bytes": 12401722,
+    "sha256": "51647b72cd63020a33384ca766696b4a37099dbf701f369d8b8d3386c1821142"
   },
   {
     "path": "data/type.bin.gz",
@@ -86,8 +86,8 @@
   },
   {
     "path": "data/items.bin.gz",
-    "bytes": 2675765,
-    "sha256": "0db8399b2ee6c345761c377c39dc7363184378c85b754a49cd2d210b10ba87cc"
+    "bytes": 2470231,
+    "sha256": "c54e00801e432887aed2150e5610688c3964170174470c0d7873ddd7f1b09a5c"
   },
   {
     "path": "data/motions.bin.gz",

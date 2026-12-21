@@ -101,13 +101,22 @@ struct Grasp {
         }
         return result;
     }
+    // Release the old grip before crossing to the other side of a fitting.
+    // Approach along the new contact normal on the last part of the move.
+    Grasp transfer(const Grasp &to,float t,V3 exit,V3 arc,V3 enter) const {
+        const auto off=placed(WeaponJoint::pose(exit));
+        const auto near=to.placed(WeaponJoint::pose(enter));
+        if(t<.21f)return reach(off,DevicePose::ease(0,.21f,t),{});
+        if(t>.79f)return near.reach(to,DevicePose::ease(.79f,1,t),{});
+        return off.reach(near,DevicePose::ease(.21f,.79f,t),arc);
+    }
     // Cup a horizontal fore-end or the heel of a detachable power pack.
     static Grasp under(V3 base,float radius,float span=1) {
-        Grasp g{{-radius-66,-60,-82},{-radius+4,-23,-12}};
-        g.digits[0]={{-radius-18,-9,-33},{-radius-19,34,-7},{-radius+1,59,31}};
+        Grasp g{{-radius-56,-62,-75},{-radius-9,-28,-12}};
+        g.digits[0]={{-radius-18,-9,-33},{-radius-19,29,-7},{-radius+1,49,31}};
         for(int i=0;i<4;i++) {
             const float z=(1.5f-i)*29*span;
-            g.digits[i+1]={{-radius+4,-18,z},{11,-18,z+2},{radius-1,4,z-2}};
+            g.digits[i+1]={{-radius+4,-18,z},{11,-18,z+2},{radius+4,-9,z-2}};
         }
         g.each([&](V3 q){return q+base;});
         return g;
@@ -115,35 +124,57 @@ struct Grasp {
     // Wrap an upright grip. Index finger lies at the top, little finger
     // curls below. The thumb runs over the near face, clear of the gate.
     static Grasp vertical(V3 base,float radius,float span=1) {
-        Grasp g{{-radius-56,-41,-69},{-radius-12,0,-6}};
-        g.digits[0]={{-radius-17,13,-20},{-radius-7,36,-48},{-1,49,-39}};
+        Grasp g{{-radius-63,-27,-54},{-radius-21,-3,-7}};
+        g.digits[0]={{-radius-18,12,-19},{-radius-10,24,-radius-15},{-3,26,-radius-16}};
         for(int i=0;i<4;++i) {
-            const float y=(1.5f-i)*26*span;
-            g.digits[i+1]={{-radius-9,y,4},{-radius+10,y,radius+12},{21,y-3,radius+6}};
+            const float y=(1.5f-i)*23*span;
+            g.digits[i+1]={{-radius-15,y,4},{-radius-3,y,radius+16},{17,y-3,radius+16}};
         }
         g.each([&](V3 q){return q+base;});
         return g;
     }
-    static Grasp trigger(float z,float fire) {
-        Grasp g{{58,-158,-60},{35,-113,-17}};
-        g.digits[0]={{49,-94,-34},{10,-80,-60},{-33,-72,-36}};
-        g.digits[1]={{45,-74,4},{43,-63,73-10*fire},{1,-73,86-9*fire}};
+    static Grasp trigger(const Kit &kit,float fire) {
+        Grasp g{{102,-166,-79},{78,-139,-17}};
+        g.digits[0]={{55,-111,-29},{21,-101,-53},{-28,-96,-42}};
+        g.digits[1]={{63,-112,10},{51,-95,77-6*fire},{3,-92,89-5*fire}};
         for(int i=0;i<3;i++) {
-            const float y=-90-25*i;
-            const float depth=53-i*8;
-            g.digits[i+2]={{39,y,2},{32,y,depth+15},{-23,y-4,depth}};
+            const float y=-139-21*i;
+            // The knuckles wrap the sloping front strap, with room on
+            // either side for a fitted pair of grip scales.
+            const float depth=58.f-6*i;
+            g.digits[i+2]={{59,y,1},{45,y,depth+4},{-21,y-2,depth}};
         }
-        g.each([&](V3 q){return q+V3{0,0,z};});
+        g.each([&](V3 q){return q+V3{0,0,layout(kit.frame).trigger};});
         return g;
+    }
+    // Sidearms use a two-hand hold. The forward thumb runs beside the
+    // frame and the fingers wrap outside the shooting hand.
+    static Grasp brace() {
+        Grasp g{{-109,-158,-46},{-76,-147,20}};
+        g.digits[0]={{-62,-127,7},{-65,-90,40},{-59,-82,91}};
+        for(int i=0;i<4;++i) {
+            const float y=-142-18*i,z=86-6*i;
+            g.digits[i+1]={{-59,y,24},{-36,y,z-6},{19,y-1,z}};
+        }
+        return g;
+    }
+    static Grasp rack(V3 lever) {
+        Grasp g{{-118,-75,2},{-73,0,0}};
+        g.digits[0]={{-52,16,-13},{-37,22,-31},{-13,12,-31}};
+        for(int i=0;i<4;++i) {
+            const float y=30-20*i;
+            g.digits[i+1]={{-51,y,7},{-36,y,25},{-7,y-1,29}};
+        }
+        return g.placed(WeaponJoint::pose(lever));
     }
     void draw(Sculpt &s) const {
         constexpr Color hide{.26f,.153f,.135f};
         const auto start=s.r.data.size();
-        s.section(wrist,palm,48,52,1.09f,hide,9,3);
-        s.section(blend(wrist,palm,.15f),blend(wrist,palm,.56f),50,54,1.11f,lead,9,3);
+        s.section(wrist,palm,38,32,1.07f,hide,9,3);
+        s.section(blend(wrist,palm,.15f),blend(wrist,palm,.56f),40,38,1.09f,lead,9,3);
         for(int i=0;i<5;i++) {
             auto finger=digits[i];
-            const float rad=i==0?20:i==4?13:15;
+            const float rad=i==0?15:i==4?10:12;
             s.section(blend(palm,finger.root,.33f),finger.root,rad+5,rad+1,1.1f,hide,7);
             s.section(finger.root,finger.joint,rad+2,rad,1.06f,lead,7,3);
             s.section(blend(finger.root,finger.joint,.36f),blend(finger.root,finger.joint,.62f),
@@ -161,42 +192,89 @@ Grasp support(const Kit &kit,const DevicePose &pose,const FrameMount &mount) {
     const Item f=kit.frame;
     const bool compact=isSidearm(f), tube=f==Breaker, twin=f==Toll;
     const float z=mount.fore;
-    Grasp hold=compact ? Grasp::vertical({0,-119,25},61,.79f) :
-               kit.has(Post)||kit.has(Rake) ? Grasp::vertical({0,kit.has(Post)?-139.f:-117.f,z},35) :
-               Grasp::under({0,tube?-84.f:twin?-66.f:-73.f,z},tube?55:61);
+    const float radius=tube?74:(twin||f==Vesper||f==Shrike)?88:80;
+    Grasp hold=compact ? Grasp::brace() :
+               kit.has(Post)||kit.has(Rake) ?
+                   Grasp::vertical({0,-79,0},32).placed(foreJoint(kit)) :
+                   Grasp::under({0,railBottom,z},radius);
+    const V3 away=compact?V3{-60,-49,21}:kit.has(Post)||kit.has(Rake)?
+                  V3{-81,-14,0}:V3{-9,-56,0};
     if(tube) {
         hold=hold.placed(WeaponJoint::pose({0,0,-mount.slide*pose.pump}));
         if(!pose.loading)return hold;
         const V3 rim=pose.carrier();
-        Grasp feed=Grasp::under({0,-22,27},26,.68f)
-                        .placed(WeaponJoint::pose(rim+V3{22,-11,0},1.28f));
-        // Heel of the thumb follows the brass rim through the loading gate.
-        feed.digits[0]={rim+V3{25,-46,8},rim+V3{13,-33,-17},rim+V3{0,0,-16}};
-        return hold.reach(feed,pose.grasp,{17,-73,0});
+        Grasp under{{-95,-89,-53},{-55,-62,9}};
+        under.digits[0]={{-41,-54,4},{-15,-43,-25},{0,-12,-17}};
+        for(int i=0;i<4;++i) {
+            const float d=40-16*i;
+            under.digits[i+1]={{-48,-56,d},{-19,-42,d},{10,-32,d}};
+        }
+        const auto feed=under.placed(WeaponJoint::pose(rim));
+        return hold.transfer(feed,pose.grasp,away,{-53,-73,0},{0,-55,0});
     }
     if(twin) {
         hold=hold.placed(pose.hinge);
         if(!pose.loading)return hold;
         const float x=pose.count>1 ? 0 : kit.charge&&!pose.change?37:-37;
-        const V3 pair{x,6,155};
-        const V3 hand=pose.hinge.at(pair+pose.carrier());
-        Grasp feed=Grasp::under(hand+V3{-33,43,-24},44,.78f);
-        feed.digits[0]={hand+V3{-67,42,-12},hand+V3{-54,28,-19},hand+V3{-18,15,-13}};
-        return hold.reach(feed,pose.grasp,{-157,12,0});
+        const V3 pair{x,6,DevicePose::breech};
+        Grasp push{{-174,-55,-72},{-102,2,-53}};
+        push.digits[0]={{-77,22,-36},{-63,45,-19},{-27,39,-20}};
+        for(int i=0;i<4;++i) {
+            const float y=27-17*i;
+            push.digits[i+1]={{-78,y,-43},{-45,y,-25},{i==0?12.f:-4.f,y,-16}};
+        }
+        const auto feed=push.placed(WeaponJoint::pose(pair+pose.carrier())).placed(pose.hinge);
+        return hold.transfer(feed,pose.grasp,away,{-188,10,0},{-124,43,0});
     }
     if(!pose.loading)return hold;
-    auto cup=Grasp::under({},compact?39:47,.73f);
+    const bool spool=(f==Shrike||f==Vesper) && kit.parts[9]==None;
+    auto cup=Grasp::under({0,kit.has(SpineMag)?-4.f:0.f,0},spool?61:51,.73f);
+    cup.digits[0].tip.x-=11;
     // Reach round the front of the pistol grip. Reaching from behind it
     // crosses the trigger wrist when the heel enters at a steep angle.
     if(compact)cup.wrist={-94,-84,57};
     const auto carry=cup.placed(pull(kit.parts[9])).placed(heel(kit)).placed(pose.pack);
-    const float gripAt=compact?21:f==Keel?181:f==Shrike?174:159;
-    auto charge=Grasp::vertical({compact?-48.f:-101.f,22,gripAt-mount.slide*pose.slide},
-                                compact?23:18,.71f);
-    charge.wrist=charge.palm+V3{-24,-97,59};
-    auto hand=hold.reach(carry,DevicePose::ease(.039f,.197f,pose.time),{-67,-53,0});
-    hand=hand.reach(charge,DevicePose::ease(.681f,.755f,pose.time),{-86,0,-16});
-    return hand.reach(hold,DevicePose::ease(.869f,.981f,pose.time),{-59,-27,0});
+    const auto charge=Grasp::rack({chargerX(f),10,mount.bolt-mount.slide*pose.slide});
+    constexpr V3 below{-16,-54,0},out{-96,0,0};
+    if(pose.time<.681f)
+        return hold.transfer(carry,DevicePose::ease(.039f,.197f,pose.time),away,{-113,-81,0},below);
+    if(pose.time<.869f)
+        return carry.transfer(charge,DevicePose::ease(.681f,.755f,pose.time),below,{-122,0,-16},out);
+    return charge.transfer(hold,DevicePose::ease(.869f,.981f,pose.time),out,{-108,-61,0},away);
+}
+std::pair<V3,V3> gloves(Assembly &model,const HandTravel &step,Sections *sections=nullptr) {
+    const auto &kit=model.kit;
+    const auto &pose=model.pose;
+    const auto &mount=model.mount;
+    Grasp right=Grasp::trigger(kit,pose.kick);
+    Grasp left=support(kit,pose,mount);
+    // Shift the supporting glove on a bare handguard. Both paired hands
+    // and vertical grips stay planted. Only the pump drives a pump hand.
+    if(!isSidearm(kit.frame) && kit.frame!=Breaker && !kit.has(Post) && !kit.has(Rake)) {
+        const float shift=(16*step.move*step.swing-21*step.run)*(1-pose.lift);
+        left.each([&](V3 u){u.z+=shift;return u;});
+    }
+    // Wrist lag tapers at contact. Keep each cuff outside the grip,
+    // including on the inward half of a sprint or when leaning.
+    left.wrist=left.wrist+step.wrist(-1)*.48f;
+    left.wrist.x=std::min(left.wrist.x,-98.f);
+    // Anchor the palm to its backstrap even when the forearm swings.
+    right.wrist=right.wrist+step.wrist(1)*.48f;
+    const auto first=model.r.data.size();
+    if(kit.frame==Shrike) {
+        // The bullpup's wrist exits beside the spool. Keep the hand wrapped
+        // around the backstrap, letting the cuff flex out as the elbow swings.
+        right.wrist.x=std::max(right.wrist.x+26,125.f);
+        right.wrist.z=std::max(right.wrist.z+28,mount.trigger-54);
+    } else right.wrist.x=std::max(right.wrist.x,101.f);
+    right.draw(model);
+    const auto middle=model.r.data.size();
+    left.draw(model);
+    if(sections) {
+        (*sections)[Right]={first,middle};
+        (*sections)[Left]={middle,model.r.data.size()};
+    }
+    return {right.wrist,left.wrist};
 }
 struct LaserRay {
     V3 lens,forward;
@@ -207,6 +285,14 @@ LaserRay mountedLaser(Item frame,const DevicePose &pose,const WeaponJoint &joint
 }
 } // namespace
 
+fit::Sections fit::inspect(Renderer &renderer,const Kit &kit,const DevicePose &pose,const Gait &gait,bool hands) {
+    Sections parts{};
+    Assembly model{{{renderer},kit},pose,&parts};
+    model.assemble(kit.charge,true,true,kit.ammo());
+    if(hands)gloves(model,HandTravel(gait,1-.91f*pose.lift),&parts);
+    return parts;
+}
+
 V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     const auto &k=p.kit();
     if(p.grip()==Grip::Fists)return {};
@@ -214,9 +300,9 @@ V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     const Shoulder aim(p,v,motion.pose(),pose);
     if(laser)return mountedLaser(k.frame,pose,aim.frame,aim.scale).lens;
     const auto &m=mounts[frameIndex(k.frame)];
-    const float thread=m.thread+(k.has(Lance)?134:0);
+    const float thread=m.thread+(k.has(Lance)?extension:0);
     const float end=k.has(Hush)?thread+133:k.has(Surge)?thread+116:k.has(Veil)?thread+202:
-                    k.has(Choke)?thread+86:k.has(Lance)?thread+22:m.muzzle;
+                    k.has(Choke)?thread+86:k.has(Lance)?thread:m.muzzle;
     const float x=k.frame==Toll && end==m.muzzle ? (p.energy()?37.f:-37.f) : 0;
     const float y=k.frame==Breaker?7:k.frame==Morrow?9:k.frame==Toll?6:0;
     return aim.at(pose.hinge.at({x,y,end})*.001f);
@@ -244,19 +330,8 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion) {
         for(float d:{-1.f,1.f})
             model.panel(.022f*d-.006f,.1273f,glass,.012f,.0014f,mint*(.78f*.69f),1);
     }
-    Grasp right=Grasp::trigger(mount.trigger,pose.kick);
-    Grasp left=support(kit,pose,mount);
     const auto &step=aim.travel;
-    // Shift the supporting glove on a bare handguard. Both paired hands
-    // and vertical grips stay planted. Only the pump drives a pump hand.
-    if(!isSidearm(kit.frame) && kit.frame!=Breaker && !kit.has(Post) && !kit.has(Rake)) {
-        const float shift=(16*step.move*step.swing-21*step.run)*(1-pose.lift);
-        left.each([&](V3 u){u.z+=shift;return u;});
-    }
-    left.wrist=left.wrist+step.wrist(-1);
-    right.wrist=right.wrist+step.wrist(1);
-    right.draw(model);
-    left.draw(model);
+    const auto [right,left]=gloves(model,step);
     for(size_t i=start;i<data.size();++i) {
         auto &q=data[i];
         q.p=aim.at(q.p);
@@ -265,7 +340,7 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion) {
     for(const auto &h:casings) {
         if(!h.local || h.frame!=kit.frame || h.elapsed<0 || h.elapsed>=h.handoff())continue;
         const float t=h.elapsed;
-        const V3 port=kit.frame==Toll ? pose.hinge.at({37*h.hand,6,117})*.001f :
+        const V3 port=kit.frame==Toll ? pose.hinge.at({37*h.hand,6,DevicePose::breech-38})*.001f :
                       V3{isSidearm(kit.frame)?.057f:.073f,.029f,isSidearm(kit.frame)?.102f:.138f};
         const V3 drift{h.hand*t*(3.72f+.47f*std::cos(h.spin)),t*(1.75f-8.27f*t),-t*.87f};
         brassModel(*this,h,aim.at(port)+drift,true);
@@ -274,9 +349,19 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion) {
     // the cut ends of the sleeves below the lens throughout that travel.
     const float reach=clamp(strike.prepare+strike.drive+strike.follow,0.f,1.f);
     const float brace=std::max(reach,pose.lift);
-    auto elbow=[&](V3 rest,V3 out,float side) {
-        return blend(aim.at(rest),out,std::max(brace,step.weight))+step.elbow(side);
+    auto elbow=[&](V3 rest,V3 out,V3 wrist,float side) {
+        V3 position=blend(aim.at(rest),out,std::max(brace,step.weight))+step.elbow(side);
+        // Keep the forearms outboard of the stock and rear feed as the
+        // gun turns. At the belt the elbow follows the carrying wrist.
+        const auto axis=aim.frame.x*side;
+        const auto delta=position-aim.frame.origin;
+        const float offset=delta.x*axis.x+delta.y*axis.y+delta.z*axis.z;
+        const float span=std::max(.222f,wrist.x*side*.001f+.064f);
+        // The Breaker rolls its loading gate outwards. In this pose its
+        // local left points almost straight up, so keep that elbow low.
+        const float weight=kit.frame==Breaker&&side<0?1-pose.grasp:1;
+        return position+axis*(weight*std::max(0.f,span*aim.scale-offset));
     };
-    sleeve(model,elbow({.174f,-.267f,-.257f},{.415f,-.507f,.10f},1),aim.at(right.wrist*.001f),1);
-    sleeve(model,elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},-1),aim.at(left.wrist*.001f),1.08f);
+    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,true);
+    sleeve(model,elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},left,-1),aim.at(left*.001f),aim.scale,true);
 }

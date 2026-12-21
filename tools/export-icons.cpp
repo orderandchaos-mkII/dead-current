@@ -1,6 +1,7 @@
 // Offline geometry bridge for the Blender icon studio. Extract the real
 // fictional devices from the same CPU mesh builder as the workbench.
 #include "item_art.hpp"
+#include "device-inspection.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -29,16 +30,9 @@ static_assert(std::size(keys)==Count);
 using Triangle=std::array<int,13>;
 using Mesh=std::vector<Triangle>;
 
-Mesh scene(Renderer &renderer, Item frame, Item part=None, Item paired=None) {
-    Kit kit{frame};
-    if (part!=None) kit.parts.at(items[part].slot)=part;
-    if (paired!=None) kit.parts.at(items[paired].slot)=paired;
-    // Echo is a separate drawing layer. Its Flux prerequisite is applied
-    // by the loadout validator before a player can ever see that pairing.
-    renderer.data.clear();
-    deviceModel(renderer,kit,0,true,true);
+Mesh triangles(const Renderer &renderer,fit::Range range) {
     Mesh result;
-    for (size_t i=0;i<renderer.data.size();i+=3) {
+    for (size_t i=range.first;i<range.last;i+=3) {
         Triangle t{};
         for (int j=0;j<3;++j) {
             V3 v=renderer.data.at(i+j).p;
@@ -53,6 +47,16 @@ Mesh scene(Renderer &renderer, Item frame, Item part=None, Item paired=None) {
         result.push_back(t);
     }
     return result;
+}
+Mesh scene(Renderer &renderer, Item frame, Item part=None, Item paired=None) {
+    Kit kit{frame};
+    if (part!=None) kit.parts.at(items[part].slot)=part;
+    if (paired!=None) kit.parts.at(items[paired].slot)=paired;
+    // Echo is a separate drawing layer. Its Flux prerequisite is applied
+    // by the loadout validator before a player can ever see that pairing.
+    renderer.data.clear();
+    deviceModel(renderer,kit,0,true,true);
+    return triangles(renderer,{0,renderer.data.size()});
 }
 // Multiset subtraction preserves the generator's triangle order. This
 // leaves the live renderer and simulation independent of any baking code.
@@ -77,6 +81,22 @@ void writeMesh(std::ostream &out,const Mesh &mesh) {
     }
     out<<']';
 }
+bool library(const std::filesystem::path &path,const std::map<string,Mesh> &pieces) {
+    std::ostringstream file;
+    file<<'{';
+    size_t n=0;
+    for(const auto &[key,mesh]:pieces) {
+        if(n++)file<<',';
+        file<<std::quoted(key)<<':';
+        writeMesh(file,mesh);
+    }
+    file<<'}';
+    const auto bytes=file.str();
+    auto f=gzopen(path.string().c_str(),"wb9");
+    if(!f)return false;
+    const int written=gzwrite(f,bytes.data(),bytes.size());
+    return gzclose(f)==Z_OK && written==int(bytes.size());
+}
 }
 int main(int argc,char **argv) {
     if (argc!=2) {std::cerr<<"Usage: export-icons <output-directory>\n";return 1;}
@@ -95,14 +115,71 @@ int main(int argc,char **argv) {
     manifest<<"]\n";
     manifest.close();
     if (!manifest) return 1;
+    // Keep the art layers intact. An index into each stock mesh lets the
+    // web inspector draw the removable pack on its native insertion axis.
+    std::ofstream mounts(dst/"mounts.json");
+    mounts<<"{";
     Renderer renderer;
-    std::map<string,Mesh> pieces;
+    std::map<string,Mesh> pieces,hands;
     for (Item frame:frames) {
         const string key=keys[frame];
         const auto normal=scene(renderer,frame);
         pieces[key]=normal;
         const auto optics=scene(renderer,frame,Pinpoint);
         pieces[key+".body"]=difference(normal,difference(normal,optics));
+        // Empty callouts use the same landmarks as the fitted models.
+        mounts<<(frame==frames.front()?"\n":",\n")<<"  "<<std::quoted(key)<<": {";
+        const auto vectors=[&](const char *label,auto points) {
+            mounts<<std::quoted(label)<<":[";
+            for(int i=0;i<partCount;i++) {
+                const V3 p=points(frame,i)*.001f;
+                mounts<<(i?",":"")<<'['<<0-p.z<<','<<p.x<<','<<p.y<<']';
+            }
+            mounts<<"],";
+        };
+        vectors("pins",fit::pin);
+        vectors("travel",fit::travel);
+        mounts<<"\"seats\":[";
+        for(int i=0;i<partCount;i++)mounts<<(i?",":"")<<std::quoted(fit::seat(frame,i));
+        mounts<<"],\"standard\":[";
+        for(int i=0;i<partCount;i++)mounts<<(i?",":"")<<std::quoted(fit::standard[i]);
+        mounts<<"],\"release\":"<<fit::release<<",\"opening\":"<<.001f*fit::jawOpening
+              <<",\"extension\":"<<.001f*fit::extension;
+        renderer.data.clear();
+        Kit sample{frame};
+        sample.parts[0]=Pinpoint;
+        if(!isSidearm(frame))sample.parts[6]=Post;
+        const auto ranges=fit::inspect(renderer,sample,{});
+        // The two rails are mirrored copies. Record the moving cheeks
+        // within the shared shoe, relative to the start of each module.
+        const auto jaw=ranges.jaws[0];
+        const size_t skip=jaw.first-ranges[0].first,count=jaw.last-jaw.first;
+        if(!count || (!isSidearm(frame) && (ranges.jaws[1].first-ranges[6].first!=skip ||
+                                           ranges.jaws[1].last-ranges.jaws[1].first!=count)))
+            throw std::logic_error("Unregistered rail shoe on "+key);
+        mounts<<",\"jaw\":["<<skip/3<<','<<count/3<<']';
+        if(!isShotgun(frame)) {
+            const auto range=ranges[fit::Feed];
+            const auto &body=pieces.at(key+".body");
+            if(range.first>=range.last || range.last!=3*body.size() ||
+               !std::equal(body.begin(),body.end(),normal.begin()))
+                throw std::logic_error("Unregistered feed on "+key);
+            const V3 d=feedTravel(frame)*.001f;
+            mounts<<",\"feed\":["<<range.first/3<<','<<(range.last-range.first)/3
+                  <<','<<0-d.z<<','<<d.x<<','<<d.y<<']';
+        }
+        mounts<<"}";
+        // One trigger hand per frame. Only the foregrip changes the
+        // support pose at rest. These pieces never enter the item atlas.
+        for(Item front:{None,Rake,Post}) {
+            if(front!=None && !frameAccepts(frame,front))continue;
+            renderer.data.clear();
+            Kit hold{frame};
+            hold.parts[6]=front;
+            const auto pose=fit::inspect(renderer,hold,{});
+            if(front==None)hands[key+".trigger"]=triangles(renderer,pose[fit::Right]);
+            hands[key+"."+std::to_string(front==None?0:int(front))]=triangles(renderer,pose[fit::Left]);
+        }
         for (int i=0;i<Count;++i) {
             Item item=Item(i);
             if (item==Glass || !frameAccepts(frame,item)) continue;
@@ -116,18 +193,8 @@ int main(int argc,char **argv) {
                 pieces[part+".Lance"]=difference(scene(renderer,frame,item,Lance),scene(renderer,frame,Lance));
         }
     }
-    std::ostringstream file;
-    file<<'{';
-    size_t n=0;
-    for (const auto &[key,mesh]:pieces) {
-        if (mesh.empty()) {std::cerr<<"Missing icon mesh for "<<key<<"\n";return 1;}
-        if (n++) file<<',';
-        file<<std::quoted(key)<<':';
-        writeMesh(file,mesh);
-    }
-    file<<'}';
-    const auto bytes=file.str();
-    auto f=gzopen((dst/"devices.json.gz").string().c_str(),"wb9");
-    if (!f || gzwrite(f,bytes.data(),bytes.size())!=int(bytes.size()) || gzclose(f)!=Z_OK) return 1;
-    std::cout<<int(Count)<<" catalogue items, "<<n<<" device meshes\n";
+    mounts<<"\n}\n";
+    mounts.close();
+    if(!mounts || !library(dst/"devices.json.gz",pieces) || !library(dst/"hands.json.gz",hands))return 1;
+    std::cout<<int(Count)<<" catalogue items, "<<pieces.size()<<" device meshes, "<<hands.size()<<" glove poses\n";
 }

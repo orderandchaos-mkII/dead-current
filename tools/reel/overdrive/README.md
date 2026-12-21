@@ -11,6 +11,8 @@ Run the renderer below to create the screening room, full kit and smaller share 
 
 Every card shows the actual 3D Armoury rig with the named A configuration, three alternatives and a return to A. The animation and workbench graphics were made for this film. The game supplies its meshes, module icons, wordmark, fonts, Meridian Ward plate, firing sounds and reloads. The instrumental uses the Crossfire synth bank with a new arrangement, effects and edit-specific cues. No character art appears.
 
+[The Armoury solver](../../../docs/armoury/solver.js) splits the rig into the same moving sections for the viewer and the film. The sight and foregrip jaws open before the shoes lift. Reservoir and grip panels slide to opposite sides. The magazine and its detachable base separate on their own tracks. The Lumen takes Lance before Surge so its muzzle always meets the exposed barrel end. Refresh [the model packs](../../../art/icons/README.md#check-the-fit) before rebuilding this film.
+
 The 3,030,048 count is the sum of valid frame, mount and ammunition choices in the Service solver. The QR opens [High Beam](https://orderandchaos-mkii.github.io/dead-current/armoury/#v1.39.50.14.15.18.84.86.88.90.91.93.104?name=High%20Beam) in the mobile-capable Armoury. The printed URL opens the [keyboard-and-mouse solo preview](https://orderandchaos-mkii.github.io/dead-current/play/). Editing a build does not change a player's stash.
 
 ## Direction

@@ -181,10 +181,10 @@ bool different(const Look& other,const Part& part){
 float roomFor(const Look &m,const Pose &p,Pt anchor,bool t){
  Projector projector(p);float factor=1;
  for(auto &part:m.parts){
-   Rigid body(part,p.slot(part.slot));
+   auto delta=p.offset(part);
    for(auto &tri:part.mesh->tris){
     for(auto vertex:{tri.a,tri.b,tri.c}){
-     Pt q=projector.xy(body.point(vertex));
+     Pt q=projector.xy(vertex+delta);
      Pt v=q-anchor;
      auto limit=[](float delta,float dist){return delta>dist?dist/delta:1.f;};
      float fit=min({limit(v.x,(t?982:1858)-anchor.x),limit(-v.x,anchor.x-(t?55:70)),
@@ -226,13 +226,12 @@ Pose cardPose(int i,float f,bool loop,bool t,Change timing){
  if(i==1 || i==6){maxW*=t?.99f:.92f;maxH*=1.035f;}
  float size=1+easeIn*.60f+exit*.36f+.021f*pulse+.041f*kick;
  fit(m,p,maxW*size,maxH*size,{centre+22*sweep+14*kick+easeIn*241-exit*343,y+15*wobble-kick*24+easeIn*41+exit*108});
- for(auto &part:m.parts)if(part.slot>=0){
+ for(auto &part:m.parts)if(part.slot>=0 && part.slot<10){
   auto &motion=p.slot(part.slot);
   float outer=different(a.at(timing.next),part)?1-smooth(0,loop?7.f:3.f,timing.remaining):0;
   float inner=different(a.at(timing.prev),part)?1-fast(-1,loop?8.f:5.f,timing.elapsed):0;
   float spring=max(outer,inner)*.25f+inner*.035f*sinf(timing.elapsed*1.2f);
-  motion.offset=lift(part.slot)*spring;
-  motion.spin={spring*26,0,spring*10};motion.charge=inner*.74f;
+  motion.slide=spring;motion.charge=inner*.74f;
  }
  Pt anchor{centre,y};float limit=roomFor(m,p,anchor,t);
  float ratio=lerp(limit,1,sat(easeIn*1.6f+exit*1.9f));

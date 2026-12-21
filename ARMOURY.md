@@ -4,6 +4,18 @@ The [eight plates](art/armoury) show each assembled frame and its detachable par
 
 A physical build can carry a sight, core, muzzle, circuit, rail device, grip, foregrip, stock, barrel and magazine where the frame supports them. Try the pull tab for a shorter reload at the cost of two shots. Deep well adds six shard rounds, spine adds ten ribbon rounds and heel adds four spark rounds. The two shotguns feed directly. Press U on Lumen, Vesper, Keel or Shrike to cycle Service, Dusk and Redline. Changing the coil setting leaves the installed equipment alone.
 
+## Fitting the models
+
+Use [the Shrike with Drum, Rake and Pull tab](docs/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103) as a clearance check. Its silhouette takes a cue from the [British L85A1](https://collection.nam.ac.uk/detail.php?acc=1990-09-116-1). The spool sits behind the firing hand, under the yellow housing, with a length of body behind it. Check the gloved wrist during a stride and the pulling hand during a reload.
+
+In either workbench, select **Hands** and compare the factory handguard with Rake and Post. Watch the support hand move while the firing hand stays in place. Choose **Explode** and rotate underneath to see the open well and the rail teeth. Fit Prism and Rake to see the upper and lower clamps. Both jaws should clear the rail before the module lifts away. The Stub sleeve slides off the front of the housing. The two shotguns feed directly and have no magazine extension.
+
+Drag or use the arrow keys to turn and tilt. Press **+** or **−** to zoom, hold **Shift** while dragging to pan and press **Home** to centre the view. On a phone, pinch to zoom and slide two fingers to pan. The web Armoury lets you try every compatible part. Camera and hand settings stay out of shared links, saved builds and comparisons.
+
+At the safehouse, the workbench shows your installed modules and parts in your stash. Choose **Enlarge** to inspect the model while switching parts. Use the socket tabs below the model to filter the list. **Off** returns a part to the stash. **Esc** or **Stats** brings back the ammunition and comparison panels. The view controls leave your inventory alone.
+
+The [inspection data](src/device-inspection.hpp) supplies the socket pins, factory labels and separation paths to both renderers. Follow the [fit checks and export steps](art/icons/README.md#check-the-fit) when changing the models.
+
 ## Handling
 
 Each foot contact sets the phase of the arms. A full stride takes two contacts. The smaller vertical pulse follows each foot. A second, slower swing shifts weight from side to side. Turning, strafing and landing move the hands. The camera stays level and the vertical component fades under aim. Settings default to 35% camera bob and 100% arm movement. Both can reach zero. The visual motion never alters the hit ray. Recoil and injury instability still affect aim.

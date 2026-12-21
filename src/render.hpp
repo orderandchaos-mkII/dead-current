@@ -109,6 +109,35 @@ struct Anatomy {
     void limb(vector<Vertex> &out,Part piece,bool close,V3 a,V3 b,V3 pole,float w,float depth,
               Color hide={.43f,.19f,.25f}) const;
 };
+struct DeviceInspection {
+    enum Mode { Assembled, Hands, Exploded };
+    static constexpr float startYaw=pi/12, startPitch=pi/15;
+    float yaw=startYaw,pitch=startPitch,spread=0;
+    float zoom=1,panX=0,panY=0;
+    Mode mode=Assembled;
+    void reset() { yaw=startYaw; pitch=startPitch; zoom=1; panX=panY=0; }
+    // Screen-relative pan keeps the point under the cursor fixed across
+    // wheel steps. Returning to the fitted scale always recentres it.
+    void pan(float x,float y) {
+        const float limit=.5f*(zoom-1);
+        panX=clamp(panX+x,-limit,limit);
+        panY=clamp(panY+y,-limit,limit);
+    }
+    void magnify(float steps,float x=0,float y=0) {
+        const float next=clamp(zoom*std::pow(1.22f,steps),1.f,3.5f);
+        const float delta=next/zoom-1;
+        zoom=next;
+        pan((panX-x)*delta,(panY-y)*delta);
+    }
+    void turn(float x,float y) {
+        yaw=std::remainder(yaw+x,2*pi);
+        pitch=clamp(pitch+y,-1.55f,1.55f);
+    }
+    void advance(float dt) {
+        const float target=mode==Exploded?1.f:0.f;
+        spread+=clamp(target-spread,-dt*3.4f,dt*3.4f);
+    }
+};
 struct Renderer {
     // Offsets into each saved body's triangle stream. A cloth panel, its
     // clasp and its lid are a single target even after the bag has fallen.
@@ -230,7 +259,7 @@ struct Renderer {
         GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
     } u{};
     void init(const string &dir);
-    void devicePreview(const Kit &kit, float yaw, float left, float top, float w, float h, int selected = -1);
+    void devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected=-1);
     static constexpr float previewLens = .849f;
     void previewMesh(float left, float top, float w, float h);
     void manifestation(int id,int clip,float elapsed);

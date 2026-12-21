@@ -48,12 +48,12 @@ struct Raster{
  }
  void draw(const Part &p){
    auto &motion=pose.slot(p.slot);
-   auto axis=Rigid(p,motion);
+   auto delta=pose.offset(p);
    auto accent=pose.accent;
    const float lit=motion.charge;
    for(auto &t:p.mesh->tris){
-    V n=lens.basis.view(axis.vector(t.n));
-    V centre=axis.point((t.a+t.b+t.c)*(1.f/3));
+    V n=lens.basis.view(t.n);
+    V centre=(t.a+t.b+t.c)*(1.f/3)+delta;
     V eye=lens.basis.view(centre-pose.target)+V{0,0,pose.distance};
     if(eye.dot(n)>0)n=n*(-1);
     float key=n.dot({-.37,.74,-.56});
@@ -71,7 +71,7 @@ struct Raster{
     col=col+V{175,132,112}*pose.punch;
     int i=int(surfaces.size());
     surfaces.push_back({n,rgb(col.x,col.y,col.z),t.light,motion.reveal});
-    triangle(project(axis.point(t.a)),project(axis.point(t.b)),project(axis.point(t.c)),i);
+    triangle(project(t.a+delta),project(t.b+delta),project(t.c+delta),i);
    }
  }
  int colour(int x,int y,const Sample &m)const{

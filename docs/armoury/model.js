@@ -12,10 +12,10 @@ function rig(id){
     tag.src='rig/'+D.host(id).pack+'.js';
     tag.onload=()=>{
       try{
-        const {parts,raw}=window.DCRigs[id];
+        const {parts,mount,raw}=window.DCRigs[id];
         const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
         delete window.DCRigs[id];
-        resolve({parts,bytes:new DataView(bytes.buffer)});
+        resolve({parts,mount,bytes:new DataView(bytes.buffer)});
       }catch(e){reject(e);}
     };
     tag.onerror=()=>reject(new Error('Model unavailable'));
@@ -93,12 +93,13 @@ function cube(){
   const add=p=>p.forEach((x,i)=>{min[i]=Math.min(min[i],x);max[i]=Math.max(max[i],x);});
   return {min,max,add,centre:()=>times(plus(min,max),.5),size:()=>minus(max,min)};
 }
-function piece(gl,pack,key){
-  const {bytes,parts}=pack,[start,count]=parts[key];
+function piece(gl,pack,key,include){
+  const {bytes,parts,mount}=pack,[start,count]=parts[key]||mount.hands[key];
   const bounds=cube(),array=[],edges=new Map();
   const point=i=>[0,2,4].map(d=>bytes.getInt16(i+d,true)/25000);
   for(let j=start;j<start+count;j++){
     const t=j*22;
+    if(include&&!include(j-start,bytes.getInt16(t+2,true)))continue;
     const pts=[point(t),point(t+6),point(t+12)];
     const normal=cross(minus(pts[1],pts[0]),minus(pts[2],pts[0]));
     const len=Math.hypot(...normal);
@@ -124,11 +125,6 @@ function piece(gl,pack,key){
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(array),gl.STATIC_DRAW);
   return {buf,faces,lines,bounds};
-}
-const zero=[0,0,0];
-function explode(s){
-  return [[0,0,.165],[.015,-.14,-.22],[-.21,0,0],[.095,-.08,.17],[-.075,-.12,.185],[.09,0,-.15],
-          [-.045,0,-.175],[.165,0,-.04],[-.1,0,0],[.024,.065,-.22]][s]||zero;
 }
 const rad=Math.PI/180;
 function basis(yaw,pitch,roll){
@@ -171,8 +167,9 @@ window.DCModel=function(panel,onSocket){
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   let gl,shader,cache=new Map(),loaded=0,frame=0;
   let spin=15,tilt=12,zoom=1,pan=[0,0],drag=false,socket=0;
-  let split=false,open=0,shown,shot=-Infinity,recoil=0,paint=0;
-  let token=0,assembly=[],width=0,height=0,centres=[],pivot,hub;
+  let split=false,hands=false,open=0,from=0,changed=0;
+  let shown,mount,shot=-Infinity,recoil=0,paint=0;
+  let token=0,assembly=[],gloves=[],width=0,height=0,centres=[],pivot,hub;
   function init(){
     try{
       gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
@@ -183,11 +180,11 @@ window.DCModel=function(panel,onSocket){
   function fallback(b){
     still.replaceChildren(plate(b));
     still.hidden=false;canvas.hidden=true;lines.replaceChildren();
-    panel.dataset.source='plates';
+    panel.dataset.source='plates';panel.classList.add('drawing');
   }
   function clear(){
     if(gl)for(const mesh of cache.values())gl.deleteBuffer(mesh.buf);
-    assembly=[];cache.clear();loaded=0;
+    assembly=[];gloves=[];cache.clear();loaded=0;
   }
   function home(){
     spin=15;tilt=12;zoom=1;pan=[0,0];request();
@@ -207,10 +204,19 @@ window.DCModel=function(panel,onSocket){
       const pack=await rig(b.frame);
       if(run!==token||!gl)return;
       loaded=frame;
-      assembly=D.layers(b).map(({s,k})=>{
-        if(!cache.has(k))cache.set(k,piece(gl,pack,k));
-        return {s,k,...cache.get(k)};
-      });
+      mount=pack.mount;
+      assembly=[];
+      function add(layer){
+        for(const part of D.sections(mount,layer)){
+          const {s,k,section,include}=part,key=k+':'+section;
+          if(!cache.has(key))cache.set(key,piece(gl,pack,k,include));
+          (s===-2?gloves:assembly).push({...part,...cache.get(key)});
+        }
+      }
+      for(const layer of D.layers(b))add(layer);
+      // Gloves are excluded from the equipment layers, pins and pick targets.
+      gloves=[];
+      add({s:-2,k:'trigger'});add({s:-2,k:String(b.parts[6])});
       panel.dataset.source='mesh';
       panel.classList.remove('drawing');
       still.hidden=true;canvas.hidden=false;
@@ -222,32 +228,36 @@ window.DCModel=function(panel,onSocket){
     }
   }
   function request(){if(!paint)paint=requestAnimationFrame(draw);}
-  function pose(value){
+  function pose(value,visible,axes){
     const homeAxes=basis(15,12,0),all=cube(),clip=cube();
-    for(const part of assembly){
-      part.lift=times(explode(part.s),value);
+    for(const part of visible){
+      // Clear both undercuts before lifting the key out of the rail.
+      const {travel,release,opening}=part;
+      part.lift=times(travel,Math.max(0,value-release)/(1-release));
+      if(opening)part.lift[1]+=opening*Math.min(1,value/release);
       all.add(plus(part.bounds.min,part.lift));all.add(plus(part.bounds.max,part.lift));
     }
     pivot=all.centre();
-    const base=assembly[0].bounds;
-    for(const part of assembly){
+    for(const part of visible){
       for(const p of corners(part.bounds)){
         const v=minus(plus(p,part.lift),pivot);
-        clip.add(homeAxes.map(n=>dot(v,n)));
+        // The home framing is a size limit. Also protect the live
+        // silhouette against the label rows when looking underneath.
+        for(const basis of [homeAxes,axes])clip.add(basis.map(n=>Math.abs(dot(v,n))));
       }
     }
-    const [x,y,z]=base.size();
-    const p=base.min;
-    hub=[
-      [-.15,0,base.max[2]],[-.075,base.min[1],-.035],[p[0],0,0],
-      [.022,base.min[1],.02],[p[0]+x*.4,base.min[1],.024],
-      [base.max[0]-.042,0,p[2]+.04],[p[0]+x*.34,0,-.06],
-      [base.max[0],0,-.025],[p[0]+x*.15,0,.015],[p[0]+x*.58,0,p[2]]
-    ];
-    for(const part of assembly)if(part.s>=0)hub[part.s]=plus(part.bounds.centre(),part.lift);
+    hub=mount.pins.slice();
+    for(const part of assembly){
+      if(part.s<0)continue;
+      const point=plus(part.bounds.centre(),part.lift);
+      // A paired tank or grip has one label. Keep it on the visible half.
+      if(part.section==='left'&&dot(point,axes[2])>dot(hub[part.s],axes[2]))continue;
+      hub[part.s]=point;
+    }
+    if(shown.parts[8]===93&&!shown.parts[2])hub[2]=plus(hub[2],[-mount.extension,0,0]);
     if(shown.parts[3]===20)hub[3]=plus(hub[0],[.08,0,0]);
-    const fit=clip.size();
-    const labels=panel.querySelector('.sockets').offsetWidth>0;
+    const fit=times(clip.max,2);
+    const labels=panel.querySelector('.sockets')?.offsetWidth>0;
     const room=labels&&width>645?Math.max(140,height-137):height-34;
     return zoom*Math.min(width*.92/fit[0],room/fit[1]);
   }
@@ -265,9 +275,15 @@ window.DCModel=function(panel,onSocket){
     const pulse=dt<.5&&!reduced.matches?Math.exp(-10*dt)*Math.sin(23*dt):0;
     const bright=dt<.08&&!reduced.matches?1-dt/.08:0;
     const axes=basis(spin,tilt,-recoil*pulse);
-    if(reduced.matches||Math.abs(open-Number(split))<.002)open=Number(split);
-    else open+=(Number(split)-open)*.19;
-    const scale=pose(open);
+    // Base travel on elapsed time. Slow frames and an interrupted opening
+    // must not leave the Hands view waiting for dozens of renders.
+    const target=Number(split),duration=300*Math.abs(target-from);
+    const t=reduced.matches||!duration?1:clamp((now-changed)/duration,0,1);
+    open=t===1?target:from+(target-from)*t*t*(3-2*t);
+    const held=hands&&open===0;
+    const visible=held?assembly.concat(gloves):assembly;
+    panel.dataset.view=held?'hands':open>0?'exploded':'assembled';
+    const scale=pose(open,visible,axes);
     const centre=[width*(.5+pan[0])+pulse*recoil*scale*.007,height*(.5+pan[1])];
     const focus=minus(pivot,plus(times(axes[0],(centre[0]-width*.5)/scale),times(axes[1],(height*.5-centre[1])/scale)));
     const project=p=>[width*.5+dot(minus(p,focus),axes[0])*scale,height*.5-dot(minus(p,focus),axes[1])*scale];
@@ -276,7 +292,7 @@ window.DCModel=function(panel,onSocket){
     gl.uniform1f(shader.flash,bright);
     for(const edge of [0,1]){
       gl.uniform1f(shader.line,edge);
-      for(const part of assembly){
+      for(const part of visible){
         gl.bindBuffer(gl.ARRAY_BUFFER,part.buf);
         gl.vertexAttribPointer(shader.pos,3,gl.FLOAT,false,40,0);
         gl.vertexAttribPointer(shader.face,3,gl.FLOAT,false,40,12);
@@ -329,12 +345,26 @@ window.DCModel=function(panel,onSocket){
   }
   const pointers=new Map();
   let start;
-  function distance(){
+  function pinch(){
+    if(pointers.size!==2)return;
     const [p,q]=pointers.values();
-    return Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY);
+    return {x:(p.clientX+q.clientX)/2,y:(p.clientY+q.clientY)/2,
+      span:Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)};
+  }
+  function scale(factor,from,to=from){
+    const next=clamp(zoom*factor,.55,3.4);
+    if(from){
+      // Keep the model point under the cursor or the midpoint of a pinch.
+      // Moving both fingers together pans without changing the magnification.
+      const r=canvas.getBoundingClientRect();
+      const centre=(i,a,b,origin,extent)=>clamp(
+        pan[i]*next/zoom+((a-origin)/extent-.5)*(1-next/zoom)+(b-a)/extent,-.65,.65);
+      pan=[centre(0,from.x,to.x,r.left,r.width),centre(1,from.y,to.y,r.top,r.height)];
+    }
+    zoom=next;request();
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button>1)return;
+    if(e.button>1||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
     if(pointers.size===1){start=e;drag=false;}
     else drag=true;
@@ -342,12 +372,16 @@ window.DCModel=function(panel,onSocket){
   canvas.addEventListener('pointermove',e=>{
     const p=pointers.get(e.pointerId);if(!p)return;
     const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
-    const before=pointers.size===2?distance():0;
+    const before=pinch();
     pointers.set(e.pointerId,e);
     drag=drag||Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>4;
     if(!drag)return;
-    if(before)zoom=clamp(zoom*distance()/before,.55,3.4);
-    else if(e.shiftKey||e.buttons===4){
+    if(before){
+      const after=pinch();
+      scale(before.span?after.span/before.span:1,before,after);
+      return;
+    }
+    if(e.shiftKey||e.buttons===4){
       pan=[clamp(pan[0]+dx/width,-.65,.65),clamp(pan[1]+dy/height,-.65,.65)];
     }else{spin+=dx*.44;tilt=clamp(tilt+dy*.38,-89,89);}
     request();
@@ -355,10 +389,9 @@ window.DCModel=function(panel,onSocket){
   canvas.addEventListener('pointerup',e=>{if(!drag&&pointers.has(e.pointerId))pick(e);});
   for(const type of ['pointercancel','lostpointercapture','pointerup'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
   canvas.addEventListener('dblclick',home);
-  function scale(k){zoom=clamp(zoom*k,.55,3.4);request();}
   canvas.addEventListener('wheel',e=>{
     if(!e.ctrlKey&&!e.shiftKey&&document.activeElement!==canvas)return;
-    e.preventDefault();scale(Math.exp(-e.deltaY*.0015));
+    e.preventDefault();scale(Math.exp(-e.deltaY*.0015),{x:e.clientX,y:e.clientY});
   },{passive:false});
   canvas.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight')spin+=10;
@@ -380,7 +413,14 @@ window.DCModel=function(panel,onSocket){
   init();new ResizeObserver(request).observe(panel);document.fonts.ready.then(request);
   return {
     display,request,home,scale,turn:n=>{spin+=n;request();},
-    explode:v=>{split=v;request();},
+    view:v=>{
+      from=open;changed=performance.now();
+      split=v==='exploded';hands=v==='hands';
+      if(reduced.matches){
+        if(paint)cancelAnimationFrame(paint);
+        draw(changed);
+      }else request();
+    },
     fire:k=>{shot=performance.now();recoil=k;request();}
   };
 };

@@ -125,9 +125,15 @@ struct App {
     void inventory();
     void triage();
     Zone focusZone=Zone::Auto;
-    float benchYaw=.24f;
-    int benchSpin=0, benchSlot=-1;
-    bool benchDrag=false;
+    DeviceInspection inspection;
+    int benchSpin=0, benchTilt=0, benchSlot=-1;
+    bool benchDrag=false, benchLarge=false;
+    float benchHeight() const { return benchLarge?409.f:172.f; }
+    Bounds benchViewport() const {
+        const float w=ui.w*.56f-68;
+        const float side=benchLarge?10:std::min(112.f,w*.2f),inset=benchLarge?36:0;
+        return {52+side,134+inset,w-2*side,benchHeight()-inset*2};
+    }
     void trade();
     void bench();
     void market();

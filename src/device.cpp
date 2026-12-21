@@ -1,15 +1,10 @@
 #include "receiver.hpp"
-#include "device-pose.hpp"
+#include "device-fit.hpp"
 #include "human-pose.hpp"
 
 namespace dc {
 namespace {
-// In model millimetres. Both the rail mesh and the light use this mount
-// and the same positive-Z face of the front glass.
-constexpr V3 laserMount(Item frame) {
-    return isSidearm(frame)?V3{-65,-6,74}:V3{-89,9,141};
-}
-constexpr float laserGlass=141;
+using namespace fit;
 
 // Prop colours are shared with the ink plates. Use drawing-space coordinates
 // here and normalise once at the end so the same mesh fits the workbench.
@@ -26,6 +21,7 @@ constexpr V3 back{0, 0, -1}, top{0, 1, 0};
 // Hidden joins share an edge rather than closing each section with a solid disc.
 struct Prop : Sculpt {
     const Kit &kit;
+    const FrameMount &mount=layout(kit.frame);
     const bool small = isSidearm(kit.frame), ember = kit.frame == Vesper;
     const Color enamel = kit.frame==Morrow ? burgundy : kit.frame==Keel ? indigo :
                          kit.frame==Shrike ? lime : kit.frame==Breaker ? steel :
@@ -113,7 +109,7 @@ struct Prop : Sculpt {
     void meter(int energy) {
         // This painted dial sits on the rear of the model, so the readout
         // follows the hand animation and is visible even with the HUD off.
-        float z = small ? -58.f : -79.f;
+        const float z = small ? -58.f : -79.f-mount.tail;
         Color trim = small ? brass : ember ? nickel : brass;
         if (ember) {
             band(0, 0, -67, -54, 64, 65, oil, 14, 1);
@@ -157,27 +153,6 @@ struct Prop : Sculpt {
                     band(d * (ember ? 42 : 54), y, z - 1, z + 9, 3, 4, nickel, 6, 1);
             }
         }
-    }
-    void handle() {
-        float angle = small ? -.37f : -.32f;
-        auto at = [&](float t) { return V3{0, -24 - t * (small ? .84f : 1.f), 35 + angle * t}; };
-        section(at(0), at(154), 33, 38, 1.26f, lead, 8);
-        section(at(143), at(156), 39, 41, 1.27f, enamel, 8);
-        section(at(156), at(163), 41, 37, 1.27f, nickel, 8, 2);
-        for (int i = 0; i < 5; i++) {
-            float a = 56 + 14 * i;
-            section(at(a), at(a + 5), 36, 37, 1.26f, i == 1 && small ? brass : oil, 8);
-        }
-        for (float side : {-1.f, 1.f}) {
-            V3 v = at(131);
-            section(v + V3{side * 35, 0, 0}, v + V3{side * 39, 0, 0}, 7, 6, 1, brass, 6, 2);
-        }
-        // A continuous trigger bow leaves the slot ahead of it free for
-        // the removable power pack or the shell elevator.
-        constexpr V3 bow[] = {{0,-39,94}, {0,-87,106}, {0,-96,91}, {0,-96,33}};
-        for (int i=1;i<4;i++)
-            section(bow[i-1],bow[i],8,8,1.21f,steel,6);
-        section({0,-43,73},{0,-82,67},8,6,1,brass,7,2);
     }
     void lumen() {
         // Ivory shoulders, split lacquer spine, exposed blue-green resonator.
@@ -223,7 +198,7 @@ struct Prop : Sculpt {
         band(0, 0, 444, 453, 79, 69, brass, 12, 2);
         band(0, 0, 451, 477, 61, 53, lead, 12, 2);
         band(0, 0, 476, 494, 44, 26, nickel, 10, 2);
-        band(0, 0, 493, 502, 25, 19, ice, 10, 2, 1);
+        band(0, 0, 493, 502.8f, 25, 19, ice, 10, 2, 1);
     }
     void vesper() {
         // A continuous copper arch around a shorter amber display, with
@@ -254,7 +229,7 @@ struct Prop : Sculpt {
         band(0, 0, 411, 461, 68, 50, coral, 12);
         band(0, 0, 452, 469, 57, 57, oil, 12, 2);
         band(0, 0, 466, 478, 50, 44, brass, 10, 2);
-        band(0, 0, 476, 490, 32, 28, flame, 10, 2, 1);
+        band(0, 0, 476, 490.8f, 32, 28, flame, 10, 2, 1);
     }
     void kite() {
         // A smaller sea-green pod with a rounded back, amber pips and
@@ -278,9 +253,16 @@ struct Prop : Sculpt {
         crown(-27, 52, 31, 54, 6, coral, 21);
         band(0, 0, 218, 251, 61, 59, lead, 12, 3);
         band(0, 0, 226, 242, 65, 63, lagoon, 12, 3);
+    }
+    // The tip stays with the fixed inner barrel while the upper case
+    // recoils, keeping a fitted emitter seated throughout the stroke.
+    void kiteTip() {
         band(0, 0, 250, 267, 49, 42, nickel, 10, 2);
         band(0, 0, 264, 279, 35, 31, flame, 8, 2, 1);
-        band(0, 0, 275, 309, 25, 3, brass, 8, 2);
+        band(0, 0, 275, 294, 25, 19, brass, 8, 2);
+        band(0, 0, 292, 309, 20, 21, lead, 10, 2);
+        band(0, 0, 305, 309, 22, 22, brass, 10);
+        band(0, 0, 308, 309.8f, 13, 13, flame, 10, 2, 1);
     }
     // The viewing window stays hollow. Different exterior contours and glass
     // colours can surround the same clear centre without moving the camera.
@@ -337,7 +319,6 @@ struct Prop : Sculpt {
                       lead);
             }
         }
-        shell(0, 50, 12, 119, 53, 15, 8, lead);
         if (oracle) {
             for (float d : {-1.f, 1.f}) {
                 side(d * 78, 103, 43, 121, 48, oil);
@@ -362,29 +343,18 @@ struct Prop : Sculpt {
         }
     }
     void markings(float tip, const WeaponJoint &joint) {
-        for (float d : {-1.f, 1.f}) {
-            shell(d * 27, 68, 39, 72, 8, 19, 4, lead);
-            panel(d * 27 - 4, 80, 38, 8, 7, ice, 1);
+        r.box(0,81,40,45,4,20,steel);
+        for(float s:{-1.f,1.f}) {
+            shell(s*18,88,31,49,6,7,3,lead,2);
+            panel(s*18-3,88,30,6,5,ice,1);
         }
         const size_t post=r.data.size();
-        r.box(0, 32, tip, 13, 60, 16, lead);
-        panel(-4, 92, tip - 9, 8, 8, flame, 1);
-        for(size_t i=post;i<r.data.size();i++) {
+        r.box(0,32,tip,13,60,16,lead);
+        panel(-4,92,tip-9,8,8,flame,1);
+        for(size_t i=post;i<r.data.size();++i) {
             auto &v=r.data[i];
             v.p=joint.at(v.p);
             v.n=joint.turn(v.n);
-        }
-        if (ember) {
-            section({0, 50, 12}, {0, 69, 12}, 30, 25, 1, slate, 10, 2);
-            section({0, 69, 12}, {0, 78, 12}, 22, 17, 1, brass, 10, 2);
-        } else {
-            for (float d : {-1.f, 1.f}) {
-                float z = small ? 130 : 112;
-                V3 a{d * 27, 54, -34}, b{d * 27, 79, -12}, c{d * 27, 79, z - 26}, e{d * 27, 56, z};
-                section(a, b, 10, 9, 1, lead, 6);
-                section(b, c, 9, 9, 1, small ? lagoon : lead, 6);
-                section(c, e, 9, 10, 1, lead, 6);
-            }
         }
     }
     void reservoir() {
@@ -452,6 +422,7 @@ struct Prop : Sculpt {
     }
     void wave(bool surge, float start) {
         float end = start + (surge ? 91 : 118);
+        start+=5;
         band(0, 0, start, end, 53, 53, lead, 12);
         for (int i = 0; i < 10; i++) {
             V3 offset{54 * std::cos(i * pi / 5), 54 * std::sin(i * pi / 5), 0};
@@ -468,7 +439,7 @@ struct Prop : Sculpt {
                 band(offset.x, offset.y, start, end, 12, 12, lead, 5);
         }
         Color banding = surge ? coral : nickel;
-        band(0, 0, start - 6, start + 13, 65, 67, banding, 12, 3);
+        band(0, 0, start, start + 11, 65, 67, banding, 12, 3);
         band(0, 0, end - 9, end + 10, 67, 65, banding, 12, 3);
         band(0, 0, end + 10, end + 15, 56, 53, oil, 12, 2);
         if (surge)
@@ -476,7 +447,8 @@ struct Prop : Sculpt {
                 band(0, d * 19, end + 14, end + 25, 10, 9, bone, 8, 2);
     }
     void lantern(bool on) {
-        float x = small ? -65 : -89, y = small ? -6 : 9, z = small ? 74 : 141;
+        const auto [x,y,z]=laserMount(kit.frame);
+        shell(x+24,y,z+22,z+96,7,13,4,steel,2);
         band(x, y, z, z + 121, 23, 24, lead, 8);
         for (float start : {z + 18, z + 81})
             band(x, y, start, start + 13, 25, 25, gold, 8);
@@ -511,12 +483,12 @@ void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int
 }
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
-void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size) {
+void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,bool fitted=false) {
     auto at=[&](float t){return wrist+(elbow-wrist)*t;};
     constexpr Color cloth{.084f,.317f,.317f};
-    s.section(wrist,elbow,.055f*size,.104f*size,1,cloth,9,1);
+    s.section(wrist,elbow,(fitted?.043f:.055f)*size,(fitted?.096f:.104f)*size,1,cloth,9,1);
     for(int i=0;i<4;i++) {
-        float t=.019f+i*.078f,rad=size*(.069f+i*.004f);
+        float t=.019f+i*.078f,rad=size*((fitted?.055f:.069f)+i*.004f);
         closedSection(s,at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:lead,9);
     }
     closedSection(s,at(.326f),at(.348f),size*.085f,size*.086f,1,neon,9);

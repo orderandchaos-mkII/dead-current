@@ -63,10 +63,10 @@ struct Edit{
    auto p=cardPose(i,f,loop(),tall,tm);
    auto v=Projector(p);
    for(const auto &k:cards[i].at(tm.look).parts){
-    Rigid pack(k,p.slot(k.slot));
+    auto delta=p.offset(k);
     for(const auto &tri:k.mesh->tris){
      for(auto u:{tri.a,tri.b,tri.c}){
-      auto a=v.xy(pack.point(u));float x=a.x,y=a.y;
+      auto a=v.xy(u+delta);float x=a.x,y=a.y;
       bool pass=tall?(x>=45&&x<=1015&&y>=705&&y+.096f*(x-490)<=1385):
          (x>=45&&x<=1875&&y>=180&&y<1005&&(x>=1090||y+.12f*x>=515)
           &&(x>=840||y+.08f*(x-440)<=892));

@@ -857,6 +857,91 @@ void workshopOwnership() {
     CHECK(arm.has(Oracle) && u.valid());
 }
 
+void workshopInspection() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u.gear={};
+    u.gear.active=Sling;
+    auto &arm=u.gear.arms[Sling];
+    arm.frame=Shrike;
+    arm.parts[1]=Drum;
+    arm.parts[6]=Rake;
+    arm.choose(Fray);
+    arm.charge=uint8_t(arm.capacity());
+    CHECK(u.stash.add(QuickMag));
+    app.show(Bench);
+    auto choose=[&](float x,float y) {
+        d.click({x,y,1,1});
+        app.ui.data.clear();
+        app.bench();
+        CHECK(!app.click && u.valid());
+    };
+    const float mid=app.ui.w/2;
+    const float tab=(app.ui.w*.56f-64)/5;
+    const float fit=app.ui.w-100;
+    const auto before=arm.parts;
+    choose(mid-156,39); // Hands and explode are mutually exclusive.
+    CHECK(app.inspection.mode==DeviceInspection::Hands && !app.benchLarge);
+    choose(mid-53,39);
+    CHECK(app.inspection.mode==DeviceInspection::Exploded);
+    for(int i=0;i<22;i++)app.update(.016f);
+    CHECK(app.inspection.spread==1 && arm.parts==before && u.stash[QuickMag]==1);
+    choose(mid+52,39);
+    CHECK(app.benchLarge);
+    // Drag over the old stats and ammo area. The expanded preview consumes
+    // the gesture, even when the cursor moves over the fit button.
+    d.mouse({300,413,1,1},SDL_EVENT_MOUSE_BUTTON_DOWN);
+    CHECK(app.benchDrag);
+    SDL_Event e{};
+    e.type=SDL_EVENT_MOUSE_MOTION;
+    e.motion.x=fit;e.motion.y=148;e.motion.xrel=80;e.motion.yrel=-180;
+    app.event(e);
+    CHECK(app.inspection.yaw>DeviceInspection::startYaw+.5f && app.inspection.pitch<0);
+    d.mouse({fit,148,1,1},SDL_EVENT_MOUSE_BUTTON_UP);
+    app.bench();
+    CHECK(!app.benchDrag && !app.click && arm.parts==before);
+    choose(mid+155,39);
+    CHECK(app.inspection.yaw==DeviceInspection::startYaw && app.inspection.pitch==DeviceInspection::startPitch);
+    d.key(SDL_SCANCODE_UP);d.key(SDL_SCANCODE_D);app.update(.05f);
+    CHECK(app.inspection.yaw>DeviceInspection::startYaw && app.inspection.pitch<DeviceInspection::startPitch);
+    d.key(SDL_SCANCODE_UP,SDL_KMOD_NONE,false);
+    d.key(SDL_SCANCODE_D,SDL_KMOD_NONE,false);
+    CHECK(!app.benchSpin && !app.benchTilt);
+    d.key(SDL_SCANCODE_HOME);
+    CHECK(app.inspection.pitch==DeviceInspection::startPitch);
+    d.mouse({238,240,1,1});
+    d.wheel(1);
+    CHECK(app.inspection.zoom>1 && app.inspection.panX>0 && app.inspection.panY>0 && !app.scroll);
+    d.wheel(-1);
+    CHECK(app.inspection.zoom==1 && app.inspection.panX==0 && app.inspection.panY==0);
+    d.key(SDL_SCANCODE_EQUALS);
+    CHECK(app.inspection.zoom>1 && !app.inspection.panX);
+    d.key(SDL_SCANCODE_LSHIFT,SDL_KMOD_LSHIFT);
+    d.mouse({228,314,1,1},SDL_EVENT_MOUSE_BUTTON_DOWN);
+    app.event(e);
+    d.mouse({fit,148,1,1},SDL_EVENT_MOUSE_BUTTON_UP);
+    d.key(SDL_SCANCODE_LSHIFT,SDL_KMOD_NONE,false);
+    CHECK(app.inspection.panX>0 && app.inspection.panY<0 && app.inspection.pitch==DeviceInspection::startPitch);
+    d.key(SDL_SCANCODE_HOME);
+    CHECK(app.inspection.zoom==1 && app.inspection.panX==0 && app.inspection.panY==0);
+    choose(52+4.5f*tab,603);
+    CHECK(app.benchSlot==9 && !arm.has(QuickMag));
+    choose(fit,149);
+    CHECK(arm.has(QuickMag) && arm.capacity()==36 && !u.stash[QuickMag] && u.stash[Fray]==2);
+    choose(mid-156,39);
+    for(int i=0;i<22;i++)app.update(.016f);
+    CHECK(app.inspection.mode==DeviceInspection::Hands && app.inspection.spread==0);
+    choose(fit,149);
+    CHECK(!arm.has(QuickMag) && u.stash[QuickMag]==1 && arm.parts==before);
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.page==Bench && !app.benchLarge && app.benchSlot==9);
+    d.key(SDL_SCANCODE_ESCAPE);
+    CHECK(app.page==Base);
+    app.show(Bench);
+    CHECK(app.inspection.mode==DeviceInspection::Assembled && app.benchSlot==-1);
+}
+
 void workshopSockets() {
     Desk d;
     auto &app=d.app;
@@ -984,6 +1069,7 @@ int main() {
         saleAndPrime();
         chargeUI();
         workshopOwnership();
+        workshopInspection();
         workshopSockets();
         field();
         std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";

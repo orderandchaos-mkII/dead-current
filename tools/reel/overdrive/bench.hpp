@@ -36,8 +36,8 @@ void background(Canvas &c){
 void setupBench(bool t){
  art("corridor","art/districts/raids/M-reverse-night.png");
  int i=0;
- for(auto stem:{"oracle","reservoir","surge","cradle","laser","post","wellmag","walnut","lance","gyro"})
-   art("mod"+to_string(i++),"docs/media/items/"+string(stem)+".webp");
+ for(const auto &tick:cards[0].ticks)
+   art("mod"+to_string(i++),"docs/media/items/"+tick.stem+".webp");
  studio=make_unique<Canvas>(t?1080:1920,t?1920:1080);background(*studio);blockCamera(t);
 }
 struct Move{
@@ -115,21 +115,13 @@ Pose choreograph(float f,const BenchTime &time,bool t){
  p.distance=frame.distance;
  p.punch=hit*.076f;p.accent=mint;p.swipe=.62f-1.6f*frac(f/75);
  auto &tick=a.ticks[time.active];
- for(int i=0;i<10;i++){
-   auto &motion=p.slot(i);
-   V delta=lift(i);
-   if(i==2)delta.x=-.42f; // Keep a running muzzle outside the detached barrel.
-   motion.offset=delta*opening;
-   motion.spin={0,opening*((i%3-1)*6.f),0};
-   if(tick.socket==i){
-    float v=time.drop;
-    motion.offset=motion.offset+lift(i)*v;
-    if(i==1)motion.offset=motion.offset+V{-.027f,-.04f,-.028f}*v;
-    motion.spin=motion.spin+V{16*v,7*v,-13*v};
-    motion.charge=(time.lock>=0?hit:(1-time.appear))*.82f;
-    motion.reveal=time.appear;
-   }
- }
+ // Motion is along the actual registration axis. A feed only separates
+ // during the exploded reveal. Its detachable base gets its own fit beat.
+ for(auto &m:p.parts)m.slide=opening;
+ auto &m=p.slot(tick.socket);
+ m.slide+=time.drop;
+ m.charge=(time.lock>=0?hit:(1-time.appear))*.82f;
+ m.reveal=time.appear;
  return p;
 }
 // A look-ahead rig avoids a lens jump on the first frame of a new part.
@@ -246,8 +238,8 @@ void reticle(Canvas &c,const Pose &p,const Look &l,float f,const BenchTime &bt){
  auto *k=l.part(tick.socket);
  if(!k||f>=191)return;
  Projector proj(p);auto mid=k->mesh->volume.mid();
- Pt centre=proj.xy(mid+p.slot(k->slot).offset);
- auto axis=lift(k->slot);
+ Pt centre=proj.xy(mid+p.offset(*k));
+ auto axis=k->mesh->travel;
  float strength=bt.drop>0?smooth(0,.31f,bt.drop):1-smooth(0,8,bt.lock);
  if(strength<.01f)return;
  float size=37+54*strength;
@@ -346,10 +338,10 @@ void bench(Canvas &c,float f){
  viewfinder(c,f,b);
  Projector lens(p);
  for(auto &piece:l.parts){
-  auto &m=p.slot(piece.slot);
-  if(m.offset.length()>.004f){
-    V centre=piece.mesh->volume.mid();leader(c,lens.xy(centre+m.offset),lens.xy(centre),mint,b.open?.74f:.92f);
-    Pt mid=lens.xy(centre+m.offset);
+  auto delta=p.offset(piece);
+  if(!piece.mesh->opening&&delta.length()>.004f){
+    V centre=piece.mesh->volume.mid();leader(c,lens.xy(centre+delta),lens.xy(centre),mint,b.open?.74f:.92f);
+    Pt mid=lens.xy(centre+delta);
     c.glow(mid.x,mid.y,233,mint,b.open?.12f:.21f);
   }
  }

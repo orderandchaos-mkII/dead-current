@@ -20,6 +20,7 @@ const paths={
   save:'M5 3H19V21L12 16 5 21Z',
   fire:'M3 12H9M15 12H21M12 3V9M12 15V21M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z',
   reload:'M4 4V10H10M20 20V14H14M4 10A8 8 0 0 1 19 7M20 14A8 8 0 0 1 5 17',
+  hand:'M5 11V6a1.7 1.7 0 0 1 3.4 0v5-7a1.7 1.7 0 0 1 3.4 0v7-6a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v6c0 5-2.6 8-7 8-3 0-4.6-1.4-6.1-3.6L2 13a1.6 1.6 0 0 1 2.5-2l2.5 3',
   layers:'M2 7 12 2 22 7 12 12ZM2 12 12 17 22 12M2 17 12 22 22 17',
   tag:'M3 3H12L22 13 13 22 3 12ZM8 8H8.5',
   plus:'M5 12H19M12 5V19',minus:'M5 12H19',
@@ -128,7 +129,8 @@ document.addEventListener('keydown',e=>{
 });
 
 
-const none=['Iron sights','Integral core','Bare muzzle','No chip','Clear rail','Factory grip','Handguard','No stock','Standard','Standard mag'];
+const stockLabel=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard'];
+const seat=(frame,parts,s)=>s===3&&parts[3]===20?'Optic lens':host(frame).seats[s];
 const description={
   13:'Variable optic, 1.5–4×',14:'Long eye relief, 2–6×',15:'8 more rounds, slower reload',
   16:'Faster cycle. No suppressors',17:'Quiet report, lower power',18:'10 more power, slower cycle',
@@ -139,7 +141,7 @@ const description={
   86:'Visible aiming beam',87:'22% faster reload',88:'12% less kick',89:'9% shorter cycle',90:'18% less kick',
   91:'24% less kick',92:'11% faster reload',93:'26% more reach, slower cycle',94:'Shorter cycle, less reach'
 };
-const partName=(id,s)=>id?name(id):none[s];
+const partName=(id,s)=>id?name(id):db.standard[s];
 const smallName=id=>name(id).replace(/^(Lumen|Vesper|Kite) /,'');
 function info(id){return esc(description[id]||item(id).description);}
 function listFrames(){
@@ -164,11 +166,11 @@ function switchFrame(frame){
   change(next,edits.length?edits.join(' · '):'All fitted parts carried over.');
 }
 const locked=s=>state.locked[s]!==undefined;
-const order=[[8,4,0,3,7],[2,6,1,9,5]];
+const upper=[8,4,0,3,7];
 function mounts(){
   const {frame,parts}=state.build;
-  const button=s=>!B.supported(frame,s)?'':`<button data-slot="${s}" class="${parts[s]?'has':''}" aria-pressed="${s===slot}"><small>${sockets[s]}</small><span>${parts[s]?name(parts[s]):'Stock'}</span>${locked(s)?icon('lock'):''}</button>`;
-  updateList($('sockets'),`<div class="upper">${order[0].map(button).join('')}</div><div class="lowered">${order[1].map(button).join('')}</div>`);
+  const button=s=>!B.supported(frame,s)?'':`<button data-slot="${s}" title="${seat(frame,parts,s)} · ${partName(parts[s],s)}" class="${parts[s]?'has':''}" aria-pressed="${s===slot}"><small>${sockets[s]}</small><span>${parts[s]?name(parts[s]):stockLabel[s]}</span>${locked(s)?icon('lock'):''}</button>`;
+  updateList($('sockets'),`<div class="upper">${upper.map(button).join('')}</div><div class="lowered">${host(frame).lower.map(button).join('')}</div>`);
   updateList($('mobileMounts'),[0,1,2,3,4,5,6,7,8,9].map(button).join(''));
   updateList($('loads'),host(frame).slots[10].map(k=>
     `<button data-load="${k}" title="${esc(item(k).description)}" aria-pressed="${parts[10]===k}">${img(k)}<span><small>${k===parts[10]?(locked(10)?'Locked':'Loaded'):'Ammo'}</small>${smallName(k)}</span></button>`).join(''));
@@ -184,7 +186,6 @@ for(const id of ['sockets','mobileMounts'])$(id).onclick=e=>{
 };
 function options(){
   const {frame,parts}=state.build;
-  $('slotNo').textContent=`Mount ${two(slot+1)} / ${two(sockets.length)}`;
   $('slotName').textContent=sockets[slot];
   $('lock').innerHTML=locked(slot)?icon('lock')+' Locked':icon('unlock')+' Lock';
   $('lock').title=locked(slot)?'Allow edits':'Keep this choice during tuning and rolls';
@@ -241,6 +242,7 @@ function preview(candidate=state.build){
   $('totals').innerHTML=[['Power',short(r.power),''],['Range',Math.round(r.range),'m'],['Capacity',r.capacity,''],['Loaded',r.kg.toFixed(2),'kg']].map(([tag,n,u])=>
     `<span class="metric"><label>${tag}</label><strong>${n}</strong><small>${u}</small></span>`).join('');
   const picked=parts[slot];
+  $('slotNo').textContent=two(slot+1)+' / '+seat(frame,parts,slot);
   const count=space(frame,{...state.locked,[slot]:picked}).size;
   const side=delta(state.build,candidate,slot);
   $('accept').hidden=!temporary;
@@ -337,9 +339,11 @@ $('pin').onclick=()=>{
   refresh();notice(reference?'Pinned. Change a part to compare.':'Comparison cleared.');
 };
 $('distance').oninput=()=>preview(temporary||state.build);
-$('explode').onclick=()=>{
-  const v=$('explode').getAttribute('aria-pressed')!=='true';
-  toggle($('explode'),v);model.explode(v);
+for(const id of ['hands','explode'])$(id).onclick=()=>{
+  const active=$(id).getAttribute('aria-pressed')!=='true';
+  toggle($('hands'),active&&id==='hands');
+  toggle($('explode'),active&&id==='explode');
+  model.view(!active?'assembled':id==='hands'?'hands':'exploded');
 };
 $('hints').onclick=()=>{
   const off=$('stage').classList.toggle('clean');toggle($('hints'),!off);model.request();
