@@ -7,10 +7,11 @@ const ink=require('../tools/wall-ink.cjs')
 const {finish,relief}=require('../tools/facades.cjs')
 const blocks=JSON.parse(read('art/models/native/frontages.json.gz'))
 const atlas=read('assets/walls.bin.gz')
-assert.equal(atlas.length,6*3*ink.size**2)
+assert.equal(ink.layers,8)
+assert.equal(atlas.length,ink.layers*3*ink.size**2)
 assert(atlas.equals(ink.bake()),'stale ink plates, run node tools/wall-ink.cjs')
 const unique=new Set()
-for(let k=0;k<6;k++) {
+for(let k=0;k<ink.layers;k++) {
   const stride=ink.size**2*3,plane=atlas.subarray(stride*k,stride*(k+1))
   unique.add(require('node:crypto').createHash('sha256').update(plane).digest('hex'))
   for(let c=0;c<3;c++) {
@@ -19,7 +20,7 @@ for(let k=0;k<6;k++) {
     assert(values.size>1,'empty ink channel '+c+' in '+k)
   }
 }
-assert.equal(unique.size,6)
+assert.equal(unique.size,ink.layers)
 
 for(const [key,m] of Object.entries(blocks)) {
   let count=0

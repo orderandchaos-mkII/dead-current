@@ -43,7 +43,7 @@
             Vec q=spot(831.81f,75.33f);
             const bool turn=me.pos.x< -275+77.25f;
             float distance=dist(me.pos,end);
-            if(distance>1.02f && p.progress<=0){
+            if(distance>1.02f && !p.portal.ticks){
                 aim(turn?end:q,turn?1.35f:1.71f,.27f,.09f);
                 in.z=!turn || in.yaw>-.75f;
                 in.sprint=distance>2.5f;

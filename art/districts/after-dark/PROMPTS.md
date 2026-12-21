@@ -1,35 +1,39 @@
 # From location studies to playable districts
 
-The left column shows original concept art made with the built-in image generator. Each painting began with text alone. The right column shows the corresponding location rendered by the game at 1920 × 1080 on Ultra. Open an image to see it at full size.
+Compare the first colour keys with the current 1920 × 1080 Ultra captures. The [latest concept art](SHIFT.md) shows how the machinery and architecture developed across all 24 landmarks. Open any image at full size.
 
-| Original concept | In the game |
+| First colour key | Current game view |
 | --- | --- |
 | [![An amber hood lights a municipal telephone switchboard](meridian.png)](meridian.png) | [![The tape machine and switchboard at Meridian Exchange](../../../docs/atlas/views/M-reverse.webp)](../../../docs/atlas/views/M-reverse.webp) |
 | **Meridian Exchange** · An operator could run both the switchboard and the tape machine from the island. | The desk splits the floor into two routes. High windows light the relay bays. [Blackout view](../../../docs/atlas/views/M-reverse-night.webp) |
-| [![A rail hoist and hanging hook above a parcel van](switchyard.png)](switchyard.png) | [![The parcel hoist straddling the brake van at the west siding](../../../docs/atlas/views/Y-track.webp)](../../../docs/atlas/views/Y-track.webp) |
-| **Switchyard** · The van sits under a parcel hoist with four sloping legs. | A stop signal marks the loading side. The legs give the player cover on the approach. [Blackout view](../../../docs/atlas/views/Y-track-night.webp) |
-| [![A tide gauge on a warehouse beside a flooded quay](breakwater.png)](breakwater.png) | [![The dial and striped door shelter above Bonded Stores](../../../docs/atlas/views/B-front2.webp)](../../../docs/atlas/views/B-front2.webp) |
-| **Breakwater** · A high tide dial gives the dock workers a reading from across the quay. | The dial, pipework and striped shelter mark the working door. [Blackout view](../../../docs/atlas/views/B-front2-night.webp) |
+| [![A rail hoist and hanging hook above a parcel van](switchyard.png)](switchyard.png) | [![Gantry and container spreader over a wagon at the west siding](../../../docs/atlas/views/Y-track.webp)](../../../docs/atlas/views/Y-track.webp) |
+| **Switchyard** · The first sketch put a hook above a parcel van. | The gantry now transfers a 20 ft container between the wagon and the adjacent road lane. [Blackout view](../../../docs/atlas/views/Y-track-night.webp) |
+| [![A tide gauge on a warehouse beside a flooded quay](breakwater.png)](breakwater.png) | [![A blue tide gauge and lifebuoy flank the Bonded Stores entrance](../../../docs/atlas/views/B-front2.webp)](../../../docs/atlas/views/B-front2.webp) |
+| **Breakwater** · The first sketch put a giant dial above the door. | The customs entrance now has a vertical gauge. A [chart recorder](../../../docs/atlas/views/B-inside2.webp) traces the tide indoors. [Blackout view](../../../docs/atlas/views/B-front2-night.webp) |
 
-[See all 13 landmarks](WORKS.md) with the exterior and equipment studies and matching views from the atlas.
+[Compare fourteen approaches and interiors](WORKS.md) in the field atlas.
 
-## Shared direction
+## Historical prompts
+
+The original paintings above and the Kestrel studies below began with text alone in the built-in image generator. These briefs preserve the early designs.
+
+### Shared direction
 
 Use case: stylized-concept. Original environment production painting for Dead Current, our first-person extraction horror game. One striking wide 16:9 colour key, full bleed. An English coastal town in an alternate 1986, long after a flood. Desktop game geometry, drawn by hand in the language of an underground horror comic: heavy brush-ink silhouettes, chipped edges, thin groups of hatching, layered blocks of gouache, slight matte print grain. Dramatic shape economy, quiet menace, human scale, strong graphic read at thumbnail size. Deep blue-black shadows, sea-green industrial enamel, smoked violet air, small hot rose and phosphor mint sources, touches of warm amber. Keep the darkness between sources. No people, no weapons, no writing or readable signage, no brands, borders, labels, overlay, watermark or HUD. No photo, no 3D render. Invent the setting entirely.
 
-## Meridian
+### Meridian
 
 MERIDIAN EXCHANGE. Three-quarter, slightly low, eye-height view diagonally across an abandoned municipal long-distance telephone switching room, in a 9 metre wide, 4 metre high hall. The hero, very close and intensely tangible, is a freestanding low chamfered, oxblood red enamel operator island with a thick dirty cream sloping rim, a chunky mint-lit CRT, rotary telephone, punch keys and patch sockets. A pair of giant black tape spools on a vertical recorder rise from the far end of the desk. Above the island on four rods hangs a single wide low polygonal amber work-light hood suspended from a charcoal ribbed ceiling, warm light picking out the keys. Loose loops of coloured cord. Leave broad walkable space to its left AND right with distinct routes. Along back wall one short bank of tall dark teal relay cabinets with lit pins and a square inset of three frosted glass panes high in the wall. Offset doorway spilling a wedge of lavender night. A pink emergency bulb by a service hatch. Scuffed dark green linoleum with a bent butter-yellow wayfinding stripe around the console and subtle damp reflections. Strong diagonal composition with large silhouettes breaking up depth. Avoid corridors, one-point symmetry, rows of ceiling lights, neon rings, picture windows, pot plants, sofas and modern electronics.
 
-## Switchyard
+### Switchyard
 
 SWITCHYARD. Eye level three-quarter view, close beside an abandoned, saturated rail siding in cold lavender fog. A squat teal green goods van with a corrugated sliding door is parked beneath a very distinctive machine built to lift telegram parcels out of trains. Imagine two enormous tilted yellow steel inverted-V frames rising beside the tracks and joined over them by an ochre industrial trolley rail, one thick hook block suspended from an idle motor over the roof of the wagon. A cluster of three round signal lamps vertically stacked on one side, one rose-red glowing against the wet dark. A black and cream chevron end stop in the near ground. Faint low parcels sheds beyond, phone lines. Pink and gold light breaking up wet ballast. Asymmetric side view concentrating on the machinery, wagon and rail junction. A strong readable landmark, no passenger cars, no street with houses, no long view straight down a road or tracks, no modern vehicles, no container cranes or epic fantasy machinery.
 
-## Breakwater
+### Breakwater
 
 BREAKWATER, THE TIDE CLOCK AT BONDED STORES. Street-level view from one corner of a short wet pier, across the water towards a small customs warehouse on a working quay. A single very legible giant round mechanical tide dial with ivory rim, black ticks and an orange needle, mounted high above the central loading door on the offset steeply stepped roof of a low dark corrugated sea-green packing shed, three metres in diameter. No numerals. Two heavy cream pipes bend down from the dial and vanish into the roof. A low worn orange-and-cream striped metal sun hood hangs above a dark open shutter which spills amber light. Weather-beaten teal vertical boards, a wall-mounted steel ladder on the left, a few short black fenders bolted to the jetty, a small faded red and white lifebuoy beside the entry. Black violet water one side, pale dock fog, a single mint-green pilot beacon, distant ghostly cranes. Large expressive shapes, very simple plausible dock building, graphic, asymmetrical, no cities, no power poles, no people, no cars, no numbers.
 
-## Kestrel Ridge
+### Kestrel Ridge
 
 ![The dock sheds, listening garden and timber yard from above](kestrel-ridge.png)
 
@@ -37,36 +41,36 @@ The World Studio Kestrel preset uses this separate aerial study. The listening g
 
 KESTREL RIDGE, WEST BANK. A high oblique aerial view of an abandoned waterworks and radio station in three distinct small yards, seen from the south in the last minutes of dusk. Compose it like an illustrative location study that an environment modeller could build. Top right on a wooded rise, a squat white concrete listening station with a gigantic tipped satellite dish on the flat roof, one narrow service hut at right angles to its left and a separate tiny signal kiosk by its gate to the right; a broad open triangular listening garden between them. Left, two different dock structures either side of a canal: a low blue ice house and a cream corrugated bonded shed with a mint end cap, with a separate weighmaster cabin making an L beside its rear. Foreground, a long low brick timber mill and a compact slate workshop set at right angles around an open arrival yard full of yellow-painted timber carts; a single slender orange exhaust stack, NO footbridge between roofs. Show the wet winding lanes and footpaths that pass between these three distinct yards. The landscape drops down to a dark rippling canal at left and falls away into dense clouds of plum sea fog. Asymmetric and very legible silhouettes. Deep autumn, windblown pines, no vehicles on the roads. No grid, compass, arrows, interface or annotations.
 
-## Kestrel archive
+### Kestrel archive
 
-These replacements serve the [historical district study](../../../design/maps/index.html). The listening pit, reservoir and market each use a different plan and a different focal point. The shared paragraph below went before each individual brief. As with the three live districts, the built-in image generator received text only.
+These replacements serve the [historical district study](../../../design/maps/index.html). The listening pit, reservoir and market each use a different plan and a different focal point. The shared paragraph below went before each individual brief. The built-in image generator received text only for these archive studies.
 
 Use case: stylized-concept. Dead Current, our original extraction horror game in a post-flood alternate 1986 English coastal town. Invent the entire composition. Hand-inked horror comic location colour study. Moody, large silhouette shapes, imperfect brush contours, atmospheric matte gouache on toothy paper, cool flat periwinkle haze and blue-black shadow, thin groups of black hatching. One mint and one pink source, muted industrial colours. Keep tiny details sparse, place all the attention on a single new focal point. No people, no text or lettering, no logos, no labels, no weapons, no watermarks, no HUD. No photographic or 3D render style.
 
-### [relay-09](../kestrel/relay-09.png)
+#### [relay-09](../kestrel/relay-09.png)
 
 Square illustration, a diptych consisting of two equal panoramic 2:1 landscapes stacked vertically. Thin black horizontal divider edge to edge. No other borders. RELAY 09, the wireless listening post. TOP: from an adjoining tall tree in a gale, look DOWN diagonally onto the back corner of a low squat concrete listening post, a massive battered dish mounted on its roof tilting up toward the sky, its curved shadow eclipsing a small open yard, twin windsocks limp, a triangle of violet sea beyond, pale mint light at the gate. BOTTOM: the plunge into the operations pit below that dish: a rust-red arc of horizontal aircraft dials under a giant circular wall map of the tide lines, two bulbous mint display tubes mounted high above at odd angles, a low hanging pink light, a pale stool knocked over. Strong offset composition with the arc entering across the foreground. No corridors, no rows of computers, no racks or pink strip lights, no cars.
 
-### [relay-09-approach](../kestrel/relay-09-approach.png)
+#### [relay-09-approach](../kestrel/relay-09-approach.png)
 
 Square illustration, a diptych consisting of two equal panoramic 2:1 landscapes stacked vertically. Thin black horizontal divider edge to edge. No other borders. RELAY 09, an abandoned cliff listening station in a flooded estuary. TOP panel: approach on foot from beneath close, crooked branches, across a rusted open chainlink gate beside two broken windsocks. A huge satellite dish tips low on top of an unassuming windowless concrete pump house screened by its fence. Trees and misty distant lights on a strip of water. Look diagonally up at the dish with rain blustering in the wind and a tiny red lamp on its mast. BOTTOM panel: seen from behind a red curving desk full of round flight instruments in a sunken listening pit, looking up at a striking enormous round tide chart with branching estuary channels in faded blue. A lone headset lies abandoned at the near corner under a pink bulb. A short flight of stairs goes up at a diagonal to the open door with mint light over it and the antenna seen against lavender sky through the open door. No monitors, racks, seated characters, cars or straight corridors.
 
-### [cold-bunker](../kestrel/cold-bunker.png)
+#### [cold-bunker](../kestrel/cold-bunker.png)
 
 Square illustration, a diptych consisting of two equal panoramic 2:1 landscapes stacked vertically. Thin black horizontal divider edge to edge. No other borders. COLD BUNKER, an emergency water reserve in a bleak reservoir cut. TOP: from the other side of a canal, three-quarter profile of a chalk-white circular prefabricated steel caisson projecting above the earth bank like a section of a submarine. A massive round ribbed pressure door opens outward beside two huge orange gooseneck air intakes. Thin ice floating at the edge of water. Concrete switchback ramp with handrails curves around the caisson. A small rose beacon, a crescent of white light. BOTTOM: kneeling beside a low grating looking up over a sunken tank of cyan water in a circular chamber, big dark steel tank hoop nearly fills the foreground with one large enamel numberless pressure gauge near the edge, cream pipes curve round a far wall with a closed round hatch. Keep the geometry graphic and the emphasis on counterposed circles. No overgrowth, no green door light, no straight path facing an entrance, no rectangular portals or hallways.
 
-### [exchange](../kestrel/exchange.png)
+#### [exchange](../kestrel/exchange.png)
 
 Square illustration, a diptych consisting of two equal panoramic 2:1 landscapes stacked vertically. Thin black horizontal divider edge to edge. No other borders. THE EXCHANGE MARKET. TOP: ground-level view from beneath a dark shell awning across a shallow sunken triangular public plaza. Raised half-moon kiosks closed under a monumental tilted fan of mint-striped market canopies, one isolated orange parasol opening like a mushroom on the steps beside stacked boxes. A paper bag skims the reflecting rain. Weathered tenements form a partial perimeter in lavender mist. BOTTOM: an elevated oblique glimpse into the compact radio repair counter at a corner of the Exchange. Two large damaged cone speaker cabinets propped on a bench beneath a pink bulb and a sideways hanging microphone, deep green back wall and a half-open rolling shutter allowing a slant of cold rain across the vinyl. Silhouette and mood. No visible street, cars, cables overhead, corridors, stacks of TVs, neon signs or towers.
 
-### [k04-relay-in](../street/k04-relay-in.png)
+#### [k04-relay-in](../street/k04-relay-in.png)
 
 Single widescreen 16:9 painting, full bleed. INTERIOR of Relay 09, a 1986 operations pit below a listening dish. Looking from the open gate of a metal stairway down and across an oval pit: a rust-red arc of horizontal aircraft dials under a giant circular wall map of the tide lines with branching estuary channels, two bulbous mint display tubes mounted high at odd angles, a low hanging pink lamp, a pale stool knocked over on its side on cold damp concrete. Main motif the arc sweeping diagonally through the foreground. A narrow stair disappears into green light at the edge of the pit beside a coil of fat red cable. No corridors, no rows of computers, no racks or pink strip lights, no cars.
 
-### [k11-cold-bunker](../street/k11-cold-bunker.png)
+#### [k11-cold-bunker](../street/k11-cold-bunker.png)
 
 Single widescreen 16:9 painting, full bleed. Exterior of Cold Bunker in a flooded winter fen, a round chalk-white metal water caisson built into a grassy embankment with three ribbed rings, like a section of a submarine. Huge round steel pressure door opening on its hinge, two great orange gooseneck vents on the roof and small pink lamp. We look diagonally UP the curving stone stairs from the landing, banister leads the eye in a beautiful sharp bend to the circular door spilling a pale yellow light. Brown winter reeds and silvery water on the right, distant violet ridge crowned by a listening dish on the far horizon. Absolutely no vines, no green lights around doors, no front-on corridors or square entrances.
 
-### [k11-cold-bunker-in](../street/k11-cold-bunker-in.png)
+#### [k11-cold-bunker-in](../street/k11-cold-bunker-in.png)
 
 Single widescreen 16:9 painting, full bleed. Inside Cold Bunker's circular steel water caisson. An elevated oblique view of a dark sunken reservoir inside this compact round room, bright mint water, a catwalk curving over the tank, cream pipes and an oversized battered blue-green mechanical pressure gauge in the foreground. Two rusty orange air ducts rise through the ceiling, a round submarine hatch stands open to the purple sky on the far wall, pink caged safety light. Strong read of large ellipses, textures of wet steel and ribbed concrete, reflected glow. No straight corridor or long sightline, no vines or vegetation.

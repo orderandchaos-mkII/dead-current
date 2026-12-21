@@ -212,8 +212,8 @@
   });
 
   const districtInfo=[
-    ['Y-track','A red signal on the parcel hoist over the west siding','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
-    ['B-front2','A tide dial above the striped shelter at Bonded Stores','Breakwater','Dusk  /  19:40',
+    ['Y-track','A container gantry spans the railway wagon and lorry bay at the west siding','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
+    ['B-front2','The waterfront entrance to Bonded Stores in Breakwater','Breakwater','Dusk  /  19:40',
       'The freezers at Cold Store 7 are still running. Follow the compressor noise in from the quay. Vale wants a sample of what’s growing on the coils.','dock-night'],
     ['M-reverse','Tape reels and a telephone switchboard under the amber hood at Meridian Exchange','Meridian Ward','Dusk  /  19:40',
       'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night']
@@ -382,20 +382,26 @@
   account(0);
 
   const gallery=[
-    ['Y-track','Freight siding','A parcel hoist straddles the brake van beneath the black sun'],
+    ['Y-track','Freight siding','A spreader above a container wagon on the west siding'],
     ['YN001','Flood Authority','A militia watch near Switch House'],
     ['B-pier','Outer pier','The black sun over Breakwater'],
     ['choir','The Choir','Seven pale masks rise over the raider'],
     ['M-reverse-night','Meridian Exchange','The switchboard screen glows under the work light at night'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
-    ['Y-front7','Weighbridge','A suspended beam and counterweights mark the lorry scales'],
-    ['undertide','The Undertide','The Undertide crouches beneath the parcel hoist, its eyes glowing turquoise'],
-    ['B-front8','Red Sluice','The red gate wheel above the lock keeper’s doors'],
+    ['Y-front7','Weighbridge','The steel lorry deck, approach lights and weigh office'],
+    ['undertide','The Undertide','The Undertide crouches in the yard, its eyes glowing turquoise'],
+    ['B-front8','Sluice controls','The control house at the Red Sluice'],
+    ['B-quay','Red Sluice','Hydraulic gates across the outfall beside the control house'],
+    ['Y-inside3','Spindle Works','Rows of spinning frames and bright control screens on the upper floor'],
+    ['B-inside4','Net Shed','Green mesh suspended across two powered winding drums'],
+    ['M-front2','East Arcade','The curved coral and turquoise marquee over the arcade'],
     ['roster','Choose a raider','The five playable raiders in the safehouse'],
     ['voice-wheel','Speak in a raid','Lamplighter selecting Tease on the voice wheel'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
     ['bench','Workbench','Device, fitted modules and performance readouts'],
     ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],
+    ['charging','Portal charging','Duty Wharf. Stay outside the red ring as the field forms'],
+    ['portal','Portal open','At full charge a turquoise tunnel opens between the coils. Jump through to leave'],
     ['extracted','End of raid','The debrief after getting out alive']
   ];
   const shots=gallery.concat([

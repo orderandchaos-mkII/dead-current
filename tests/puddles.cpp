@@ -72,7 +72,7 @@ void steps(int area,Vec at) {
         p.vy=jump?-1.f:0.f;
         // The sampled road can be inside an extraction zone. Do not
         // finish a raid or consume rations while looping identical steps.
-        p.progress=0;p.food=p.water=100;
+        p.portal={};p.food=p.water=100;
         p.walk=2;p.stam=tired?0.f:100.f;p.tired=tired;
         g.input[0].sprint=sprint;
         g.input[0].ads=ads;

@@ -48,15 +48,16 @@ void opening(int area) {
 void checkApproaches(int area) {
     int runs=0,saw=0,heard=0,exchanges=0;
     std::bitset<clients> starts;
-    // Stock and patrol rolls affect which entry a seed picks. Stop after
-    // every opening has been played, with a bounded search for rare starts.
-    for (int seed=0;seed<128 && (runs<12 || !starts.all());seed++) {
+    // A dozen runs made one uncommon opening decide the encounter rate.
+    // Sample eight rolls per spawn on average and cover every entry.
+    constexpr int sampleSize=clients*8;
+    for (int seed=0;seed<128 && (runs<sampleSize || !starts.all());seed++) {
         Game g(seed);
         CHECK(g.selectDistrict(area));
         g.night=seed%3==1;
         CHECK(g.command(0,{Action::Deploy}));
         const int slot=g.p[0].spawn;
-        if (runs>=12 && starts[slot]) continue;
+        if (runs>=sampleSize && starts[slot]) continue;
         ++runs;
         starts.set(slot);
         const Actor &ear=g.a[0];

@@ -622,8 +622,44 @@ pub fn solve_urban_context(
             }
         }
     };
+    // Rails are continuous across adjacent yards and the level crossing.
+    // Apply the same reservations to kerbs, procedural walls and dressing.
+    let mut reserve = |lane: ForecourtCrossover| {
+        clip_kerbs(&mut net.kerb_runs, &lane);
+        ctx.forecourt_crossovers.push(lane);
+    };
+    for m in scene.markers.iter().filter(|m| m.kind == "siding") {
+        let (a,b) = crate::landmarks::freight::limits(&scene.markers, m, f32::NEG_INFINITY);
+        // The line enters the district through the west boundary.
+        let left = if a.is_finite() { a } else { m.x-80. };
+        reserve(ForecourtCrossover {
+            cx:(left+b)*0.5, cz:m.z, angle:0., width:b-left, depth:3.92, is_in:true,
+        });
+        if m.label==crate::landmarks::freight::TRANSFER {
+            // A road haulage vehicle backs onto the apron from the east.
+            reserve(ForecourtCrossover {
+                cx:m.x+12., cz:m.z+4.8, angle:0., width:60., depth:5.8, is_in:false,
+            });
+        }
+    }
+    for b in buildings {
+        if b.spec.landmark!=Some("weighbridge") {continue}
+        let Some(fc) = &b.forecourt else {continue};
+        let [x,z] = local_to_world_xf(&b.xform, fc.cx, fc.cz);
+        let angle=b.xform.angle+fc.theta+PI*0.5;
+        let (sin,cos)=angle.sin_cos();
+        // The lane runs between the two ends of the truck court. Keep
+        // turning space at each end and a return path beside the deck.
+        for (u,v,width,depth) in [(0.,0.,fc.cd+1.,fc.cw+17.),
+            (-7.9,0.,4.7,30.),(-7.45,-12.4,19.2,4.8),(-4.1,13.9,13.6,6.)] {
+            reserve(ForecourtCrossover{
+                cx:x+u*cos+v*sin, cz:z-u*sin+v*cos, angle,width,depth,is_in:true,
+            });
+        }
+    }
     for b in buildings {
         let Some(fc) = &b.forecourt else { continue };
+        if b.spec.landmark==Some("weighbridge") {continue}
         let [fcx, fcz] = local_to_world_xf(&b.xform, fc.cx, fc.cz);
         let mut best_d = f32::INFINITY;
         let mut best_seg_idx: Option<usize> = None;
@@ -1065,6 +1101,9 @@ pub fn solve_urban_context(
                     [bx - tx * ahw + inx * a_far, bz - tz * ahw + inz * a_far],
                 ];
                 if !point_in_poly(bx, bz, &poly) {
+                    return;
+                }
+                if ctx.forecourt_crossovers.iter().any(|co|in_co_obb(co,bx,bz,bay_d*0.48,bay_d*0.48)){
                     return;
                 }
                 for [qx, qz] in stall {
@@ -1597,7 +1636,7 @@ pub fn solve_urban_context(
             let _ = try_yard_prop(u_min + 2.4, v_max - 2.4, fl_src, fl_id, fl_bnd, lot_yaw, 0.3, &ctx.auto_walls, &mut ctx.auto_props);
         } else if kind == "garden" {
             if is_church_garden {
-                // M5: Rich Parish Churchyard (neat rows of gravestones, mature yew/pollard trees, votive shrine, benches & lamps!)
+                // The chapel keeps the original stone plots beneath its recording terminals.
                 let mut grave_pts: Vec<(f32, f32)> = vec![
                     (x0 + 4.5, z1 - 4.5),
                     (cx, z1 - 4.5),

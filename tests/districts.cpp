@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "puddles.hpp"
 #include "audio.hpp"
 #include "net.hpp"
@@ -126,9 +127,10 @@ static void extract(Game &g, int id, int choice) {
     for (int i = 0; i < int(exits.size()); i++)
         if (p.exits & (1 << i)) available.push_back(i);
     CHECK(available.size() == 2);
-    walk(g, id, exits[available[choice]]);
-    CHECK(p.progress > 0 && p.progress < 4 && !p.result);
+    walk(g,id,returnTest::approach(exits[available[choice]],g.bits));
+    CHECK(p.portal.ticks && !p.portal.open() && !p.result);
     for (int i = 0; i < 241 && !p.result; i++) g.step();
+    returnTest::cross(g,id);
     CHECK(p.result == 1 && g.time < limit && !g.live());
 }
 

@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "audio.hpp"
 #include "choir-pose.hpp"
 #include "net.hpp"
@@ -177,8 +178,9 @@ void connection(int area) {
     CHECK(!blocked(at,g.bits));
     CHECK(s.platform(at,g.time,g.bits) && !s.platform(at+Vec{2,0},g.time,g.bits));
     CHECK(!s.platform(at,s.liftUntil,g.bits) && s.platform(at,s.liftUntil-1,g.bits));
-    g.a[0].pos=at;
+    g.a[0].pos=returnTest::approach(at,g.bits,true);
     for(int t=0;t<245 && g.live();++t)g.step();
+    returnTest::cross(g);
     CHECK(g.p[0].result==1);
 }
 void search() {

@@ -165,7 +165,10 @@ constexpr Cue cues[] = {
 static_assert(int(Sound::HollowHit)+std::size(cues)==int(Sound::PlateHit));
 
 void bakeCue(vector<float> &sample, Sound kind) {
-    const Cue cue=cues[int(kind)-int(Sound::HollowHit)];
+    constexpr Cue portal[]={{692,.103f},{1120,.151f},{461,.136f},{255,.173f},{954,.162f}};
+    static_assert(int(Sound::PortalCharge)+std::size(portal)==int(Sound::LastSound)+1);
+    const Cue cue=kind>=Sound::PortalCharge?portal[int(kind)-int(Sound::PortalCharge)]:
+        cues[int(kind)-int(Sound::HollowHit)];
     sample.resize(cue.ms * (Mixer::hz/1000));
     uint32_t state=1471u+unsigned(kind)*1337u;
     Resonance throat(428,4.1f), teeth(1250,6.6f), steam(3160,1.6f), body(145,2.4f);
@@ -239,6 +242,28 @@ void bakeCue(vector<float> &sample, Sound kind) {
                 }
             }
             break;
+        case Sound::PortalCharge: {
+            const float ac=tau*t*(55+38*t);
+            v=(std::sin(ac)+.42f*std::sin(ac*2.03f)+.31f*std::sin(ac*4.01f)+2.1f*rumble)
+                *std::sin(pi*u)+.43f*ring(t,623,34)+.33f*ring(t-.041f,1856,31);
+            break;
+        }
+        case Sound::PortalOpen:
+            v=ring(t,110,3)+.62f*ring(t,166,3)+.51f*ring(t-.071f,330,4)+
+              .48f*ring(t-.114f,659,3)+.44f*ring(t-.187f,989,4)+2*rumble*(1-u);
+            break;
+        case Sound::PortalFade:
+            v=(.72f*std::sin(tau*t*(495-496*t))+2.f*teeth(noise)+5.f*rumble)*(1-u)
+               +.29f*ring(t-.31f,96,26);
+            break;
+        case Sound::PortalArc:
+            v=(.76f*airy+1.11f*teeth(noise)+.63f*std::sin(tau*t*109))*
+               (.49f+.48f*std::sin(tau*t*48))*std::exp(-11*t)+.53f*ring(t,129,31);
+            break;
+        case Sound::PortalJump:
+            v=(4*rumble+teeth(noise))*std::exp(-4*t)+ring(t,72,5,-29)+.57f*ring(t-.063f,330,4,62)
+               +.29f*ring(t-.13f,659,3,122);
+            break;
         default: break;
         }
         dc+=.0031f*(v-dc);
@@ -296,7 +321,7 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
             continue;
         }
         if (kind==Sound::Dialogue) continue;
-        if (kind>=Sound::HollowHit && kind<Sound::PlateHit) {
+        if ((kind>=Sound::HollowHit && kind<Sound::PlateHit) || kind>=Sound::PortalCharge) {
             bakeCue(bank[k],kind);
             continue;
         }
@@ -539,7 +564,8 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
-                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f, 1.08f, 1.12f, .96f, 1.33f, .79f, .94f, .87f, .48f, .39f};
+                                .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f, 1.08f, 1.12f, .96f, 1.33f, .79f, .94f, .87f, .48f, .39f,
+                                .74f,.93f,.78f,.88f,.99f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);

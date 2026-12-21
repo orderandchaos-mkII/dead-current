@@ -3,7 +3,10 @@ serve();
 test('gallery and district photographs open at native resolution',async({page})=>{
   await page.goto(base+'index.html#media');
   const gallery=page.locator('#gallery img');
-  await expect(gallery).toHaveCount(15);
+  await expect(gallery).toHaveCount(21);
+  for(const phase of ['charging','portal']) {
+    await expect(page.locator('#gallery [data-shot="'+phase+'"] img')).toHaveAttribute('src','media/stills/'+phase+'.webp');
+  }
   const check=async images=>images.evaluateAll(async list=>{
     for(const image of list){
       image.loading='eager';
@@ -274,17 +277,18 @@ test('solo graphics start on Low and keep Ultra opt-in through a raid',async({pa
   await page.setViewportSize({width:1220,height:780});
   await page.addInitScript(()=>{
     const gl=WebGL2RenderingContext.prototype;
-    const upload=gl.texImage3D,storage=gl.renderbufferStorage;
-    window.graphicsTest={uploads:0,scene:0};
+    const upload=gl.texImage3D,allocate=gl.texImage2D;
+    window.graphicsTest={uploads:0,walls:0,scene:0};
     gl.texImage3D=function(...args){
       if(args[3]===768 && args[4]===768 && args[5]===2) window.graphicsTest.uploads++;
+      if(args[3]===384 && args[4]===384 && args[5]===8) window.graphicsTest.walls++;
       return upload.apply(this,args);
     };
-    // The safehouse also draws small previews. Inspect the shared scene
-    // target rather than the viewport of the last model drawn.
-    gl.renderbufferStorage=function(...args){
-      if(args[1]===this.DEPTH_COMPONENT24) window.graphicsTest.scene=args[2];
-      return storage.apply(this,args);
+    // The shared depth texture tracks the scene resolution even when
+    // the last viewport belongs to a small safehouse preview.
+    gl.texImage2D=function(...args){
+      if(args[2]===this.DEPTH_COMPONENT24) window.graphicsTest.scene=args[3];
+      return allocate.apply(this,args);
     };
   });
   const start=async()=>{
@@ -299,6 +303,7 @@ test('solo graphics start on Low and keep Ultra opt-in through a raid',async({pa
   const scene=async ultra=>{
     await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
       ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) : 960);
+    expect(await page.evaluate(()=>window.graphicsTest.walls)).toBe(1);
     expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
   };
   await start();

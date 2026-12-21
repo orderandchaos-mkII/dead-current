@@ -64,8 +64,9 @@ void districtPortals(int district) {
             // A diffracted return must come from the physical threshold.
             Vec tangent{door.out.z,-door.out.x};
             bool found=false;
-            for(float depth:{.86f,.61f,.47f,1.03f,1.4f}) {
-              for(float scale:{1.5f,-1.5f,1.9f,-1.9f,1.22f,-1.22f,2.41f,-2.41f,1.02f,-1.02f}) {
+            // Projecting entrances need a second line of samples beyond the reveal.
+            for(float depth:{.86f,.61f,.47f,1.03f,1.4f,2.04f,2.6f}) {
+              for(float scale:{1.5f,-1.5f,1.9f,-1.9f,1.22f,-1.22f,2.41f,-2.41f,1.02f,-1.02f,.88f,-.88f}) {
                 Vec source=door.at+door.out*depth+tangent*(door.width*scale);
                 if(blocked(source,open,.3f))continue;
                 auto indirect=reciprocal(ear,source,open);

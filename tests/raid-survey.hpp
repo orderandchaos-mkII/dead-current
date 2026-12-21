@@ -2,6 +2,7 @@
 #include <fstream>
 #include <iomanip>
 #include "screen-lens.hpp"
+#include "storm.hpp"
 // Production game camera for the three Studio districts. This renders the
 // baked meshes with player optics, weather and ordinary visibility rules.
 namespace dc {
@@ -43,6 +44,12 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             if(!deck && blocked(where,g.bits))throw std::runtime_error("No footing "+tag);
             Vec dir=to-where;
             View v{};
+            // Take the unlit horizons during the first ordinary lightning
+            // pulse of this raid. Other views keep the ambient blackout.
+            const bool horizon=tag=="B-harbour" || tag=="B-cranes" || tag=="B-quay" || tag=="B-pier" ||
+                tag=="M-clock" || tag=="M-skyline" || tag=="M-pines" || tag=="M-luna";
+            const auto savedTime=g.time;
+            if(night && horizon)g.time=storm::latest(g.round,area,35*60).frame+15;
             eye.pos=where;eye.deck=deck;v.menu=false;ultraStill(v);v.time=g.time*tick;
             v.pitch=eye.pitch=pitch;
             v.yaw=eye.yaw=std::atan2(dir.x,-dir.z);
@@ -53,6 +60,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             std::cout<<where.x<<", "<<where.z<<" yaw "<<v.yaw<<" pitch "<<pitch
                      <<" draws "<<app.scene.draws<<" tris "<<app.scene.tris<<" ";
             frame.save(folder+tag);++taken;
+            g.time=savedTime;
         };
         // Look down an open aisle. Include both edges of the image when
         // choosing a bearing so the camera doesn't hug a partition.
@@ -73,69 +81,90 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             }
             return aim;
         };
-        // Close views of the working wall. The three secondary buildings
-        // share the existing shop cameras so both views retain their pin.
-        auto equipment=[&](const string &name){
-            struct Lens { const char *tag; Vec from,aim; };
+        // Keep both lighting passes fixed to the working side of each
+        // building. The three secondary rooms also serve their shop pins.
+        auto picture=[&](const string &name){
+            struct Lens { const char *tag; Vec from,aim; float pitch; };
             static const Lens views[]={
-                {"Y-inside3",{-63.66f,-118.47f},{-60.78f,-120}},
-                {"Y-inside4",{-108.28f,-144.63f},{-109,-143.28f}},
-                {"Y-inside5",{40.017f,37.83f},{42.897f,36.3f}},
-                {"Y-inside6",{10.02f,179.17f},{8.5f,182.22f}},
-                {"Y-room4",{118.74f,-59.72f},{120.72f,-59}},
-                {"B-inside2",{-3.421f,0.642f},{-1.441f,-0.078f}},
-                {"B-inside5",{72.544f,-84.437f},{70.592f,-85.229f}},
-                {"B-inside6",{58.28f,-22.74f},{59,-24.72f}},
-                {"B-room10",{-40.012f,46.771f},{-37.929f,46.454f}},
-                {"B-room8",{-26.361f,-12.657f},{-26.114f,-10.565f}},
-                {"M-inside4",{-73.28f,150.43f},{-74,152.41f}},
-                {"M-inside5",{96.184f,181.913f},{96.904f,183.893f}},
-                {"M-inside6",{-117.97f,164.03f},{-115.09f,162.5f}},
+                {"Y-front0",{33.77f,-133.1f},{24,-126},0.247f},
+                {"Y-front1",{57.7f,135.15f},{62,127},0.169f},
+                {"Y-front2",{8,34},{14.5f,26.8f},0.19f},
+                {"Y-front3",{-76,-135.05f},{-68,-121},0.252f},
+                {"Y-front4",{-98,-144},{-108,-147},0.164f},
+                {"Y-front5",{52,31},{40,40.6f},0.27f},
+                {"Y-front6",{-1,180},{7,176},0.17f},
+                {"Y-front7",{97.15f,-48},{106,-56},0.071f},
+                {"Y-inside0",{24.825f,-119.832f},{21.992f,-121.99f},-0.031f},
+                {"Y-inside1",{71.842f,119.868f},{69.75f,122.825f},-0.113f},
+                {"Y-inside2",{8.855f,20.668f},{10.274f,22.708f},-0.202f},
+                {"Y-inside3",{-64,-115.89f},{-71,-114},-0.092f},
+                {"Y-inside4",{-108.928f,-145.581f},{-109,-143.28f},-0.056f},
+                {"Y-inside5",{41.19f,36.85f},{42.897f,36.3f},-0.083f},
+                {"Y-inside6",{8.4f,180.12f},{8.5f,182.22f},-0.069f},
+                {"Y-room4",{111.537f,-52.302f},{109.785f,-53.15f},-0.183f},
+                {"Y-track",{-102.94f,170.765f},{-91,164.1f},0.298f},
+                {"Y-works",{104.8f,-68.7f},{104.8f,-56},-.046f},
+                {"B-street0",{47.2f,155.39f},{49.5f,161.64f},0.136f},
+                {"B-street2",{-94.68f,-142.1f},{-97,-149.64f},0.245f},
+                {"B-cold",{-35,111},{-36,123},0.342f},
+                {"B-front0",{-45,112},{-36,123},0.284f},
+                {"B-front1",{58.86f,-34.251f},{72,-29},0.32f},
+                {"B-front2",{6,-4.88f},{-1,-3},0.138f},
+                {"B-front3",{14,-132},{22,-123},0.404f},
+                {"B-front4",{-83,120},{-86,127},0.157f},
+                {"B-front5",{81.5f,-95},{75,-86.57f},0.375f},
+                {"B-front6",{67.3f,-24},{59,-18},0.19f},
+                {"B-front7",{-41,-0.36f},{-30,-6},0.325f},
+                {"B-front8",{-58,47},{-49,42},0.16f},
+                {"B-inside0",{-33.67f,129.276f},{-32.25f,127.102f},-0.046f},
+                {"B-inside1",{76.327f,-34.603f},{75,-36.489f},-0.104f},
+                {"B-inside2",{-3.421f,0.642f},{4.097f,-2.092f},-0.074f},
+                {"B-inside3",{28.368f,-117.241f},{29.75f,-119.37f},-0.137f},
+                {"B-inside4",{-83.847f,139.424f},{-85.5f,141.87f},-0.02f},
+                {"B-inside5",{84.018f,-81.787f},{82.284f,-84.251f},-0.116f},
+                {"B-inside6",{58.28f,-22.74f},{59,-24.72f},-0.074f},
+                {"B-quay",{-51.148f,25.148f},{-42.2f,32},0.123f},
+                {"B-room8",{-26.361f,-12.657f},{-26.114f,-10.565f},-0.074f},
+                {"B-room10",{-40.012f,46.771f},{-37.929f,46.454f},-0.06f},
+                {"M-front0",{33,-34},{26,-36},0.142f},
+                {"M-front1",{87.92f,-116.55f},{95,-112},0.215f},
+                {"M-front2",{85.6f,35.21f},{76,31},0.213f},
+                {"M-front3",{49,124},{49,118},0.217f},
+                {"M-front4",{-83,172},{-74,154},0.375f},
+                {"M-front5",{91.47f,166.79f},{95.02f,175.12f},0.145f},
+                {"M-front6",{-98.6f,158},{-109,162},0.23f},
+                {"M-inside0",{21.72f,-33.68f},{13.16f,-36.28f},-0.053f},
+                {"M-inside1",{106.487f,-106.923f},{108.888f,-108.75f},-0.066f},
+                {"M-inside2",{74.01f,25.45f},{74.675f,24.055f},-0.148f},
+                {"M-inside3",{58.659f,110.172f},{57,107.943f},-0.117f},
+                {"M-inside4",{-73.28f,150.43f},{-74,152.41f},-0.074f},
+                {"M-inside5",{97.744f,182.3f},{96.904f,183.893f},-0.072f},
+                {"M-inside6",{-117.97f,164.03f},{-115.09f,162.5f},-0.074f},
             };
             const auto tag=prefix+name;
             for(const Lens &v:views)if(tag==v.tag){
-                snap(name,v.from,v.aim,-.074f);
+                float deck=0;
+                if(tag=="Y-inside3"){
+                    // The spinning floor is reached by the mill staircase.
+                    // Take the same support height as a player upstairs.
+                    const Vec mill=m.rooms.at(3);
+                    auto stairs=std::min_element(m.stairs.begin(),m.stairs.end(),
+                        [&](const auto &a,const auto &b){return dist(a.at,mill)<dist(b.at,mill);});
+                    if(stairs==m.stairs.end())throw std::runtime_error("No mill staircase");
+                    deck=stairs->height(1)-elevation(v.from,g.bits);
+                    Actor runner{};
+                    runner.pos=v.from;
+                    runner.deck=deck;
+                    if(!leanClear(runner,v.from,g.bits))throw std::runtime_error("Obstructed spinning floor");
+                }
+                snap(name,v.from,v.aim,v.pitch,deck);
                 return true;
             }
             return false;
         };
         for(int j=0;j<7;++j){
-            const auto &c=m.views.at(j);
-            // Leave room for the rooftop machinery, above the entrance.
-            Vec toward=c.point+front(c.yaw)*10;
-            if(area==0 && j==0) snap("front0",{34.3f,-133.85f},{29.25f,-125.75f},.162f);
-            else if(area==0 && j==3) snap("front3",{-64,-131},{-71,-114},.42f);
-            else if(area==0 && j==4) snap("front4",{-97,-150},{-111,-149},.23f);
-            else if(area==0 && j==5) snap("front5",{50,30},{40.17f,40.8f},.32f);
-            else if(area==0 && j==6) snap("front6",{23,155},{13,175},.33f);
-            else if(area==1 && j==2) snap("front2",{8.65f,-4.72f},{-1.3f,-3.68f},.218f);
-            else if(area==1 && j==3) snap("front3",c.point+Vec{-1.44f,1.44f},toward,.118f);
-            else if(area==1 && j==5) snap("front5",{68,-65},{78,-79},.354f);
-            else if(area==1 && j==6) snap("front6",{69,-10},{58,-19},.232f);
-            else if(area==2 && j==0) snap("front0",{34,-38},{26.4f,-36},.164f);
-            else if(area==2 && j==3) snap("front3",c.point+front(c.yaw)*3.f,toward,.162f);
-            else if(area==2 && j==4) snap("front4",{-96,143},{-74,151},.36f);
-            else if(area==2 && j==5) snap("front5",{97,192},{94,179},.19f);
-            else if(area==2 && j==6) snap("front6",{-98.6f,158},{-112,161},.256f);
-            else snap("front"+std::to_string(j),c.point,toward,.09f);
-            const auto interior="inside"+std::to_string(j);
-            if(equipment(interior))continue;
-            const trial::Threshold *door=nullptr;
-            float best=1e8f;
-            for(const auto &t:m.thresholds) {
-                float d=dist(m.rooms.at(j),t.at)+.15f*dist(c.point,t.at);
-                if(j<6 && t.gate/2==j && t.gate>=0)d-=100;
-                if(d<best){best=d;door=&t;}
-            }
-            if(door) {
-                Vec from=door->at-door->out*.92f;
-                if(area==2 && j==0)
-                    snap("inside0",{21.72f,-33.68f},{13.16f,-36.28f},-.053f);
-                else if(area==2 && j==2)
-                    snap("inside2",{72.42f,30.51f},{71.55f,36.75f},-.1f);
-                else
-                    snap(interior,from,aisle(from,std::atan2(-door->out.x,door->out.z),false),-.084f);
-            }
+            if(!picture("front"+std::to_string(j)) || !picture("inside"+std::to_string(j)))
+                throw std::runtime_error("Missing building lens "+prefix+std::to_string(j));
         }
         for(int j=0;j<6;++j){
             Vec p=m.crossings[j];
@@ -162,8 +191,13 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(int j=0;j<6;j++)
             snap("spawn"+std::to_string(j),m.spawns[j],m.approaches[j],-.03f);
         for(int j=0;j<4;j++){
-            Vec target=m.exits[j],from=target+Vec{0,target.z>0?-6.f:6.f};
-            snap("exit"+std::to_string(j),from,target,.112f);
+            // Show both banks of coils and the usable perimeter. Keep
+            // the dock gate clear of the fence at the end of the approach.
+            static const float offset[3][4]={{-2.87f,0.f,0.f,0.f},{3.23f,0.f,0.f,0.f},{0.f,0.f,0.f,2.7f}};
+            Vec target=m.exits[j];
+            float aim=offset[area][j];
+            Vec from=target+Vec{aim,(target.z>0?-1.f:1.f)*(aim?6.38f:7.04f)};
+            snap("exit"+std::to_string(j),from,target,.016f);
         }
         for(int j=0;j<2;++j){
             auto f=m.breakers[j];
@@ -185,15 +219,26 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(int j=0;j<int(m.cameras.size());++j){
             auto &c=m.cameras[j];
             const auto room="room"+std::to_string(j);
-            if(!equipment(room))snap(room,c.inside,aisle(c.inside,c.facing,true),-.119f);
-            snap("street"+std::to_string(j),c.street-front(c.heading)*5.f,c.inside,.08f);
+            if(!picture(room))snap(room,c.inside,aisle(c.inside,c.facing,true),-.119f);
+            const auto street="street"+std::to_string(j);
+            if(!picture(street))snap(street,c.street-front(c.heading)*5.f,c.inside,.08f);
         }
-        for(int j=0;j<2;++j){
-            const auto &q=m.sites[j];
-            snap("job"+std::to_string(j),q,q.display(),q.pool==Pool::Files?-.693f:-.813f);
-        }
-        for(auto &q:m.sites)if(q.pool==Pool::AmmoBox){
-            snap("ammo",q,q.display(),-.677f);break;
+        auto caseShot=[&](const string &name,const Site &q,bool right){
+            // Offset from the actual case, even after a new furniture
+            // solve. Keep the wall and at least one side in the frame.
+            const Vec to=q.display(),front=(Vec(q)-to)*(1.f/std::max(.01f,dist(q,to)));
+            for(float side:{right?1.184f:-1.28f,right?-1.28f:1.184f,0.f}){
+                const Vec pos=to+front*(side>0?1.57f:side<0?1.411f:2.19f)+Vec{front.z,-front.x}*side;
+                if(!blocked(pos,g.bits) && clear(pos,q,g.bits)){
+                    snap(name,pos,to,side>0?-.534f:-.484f);
+                    return;
+                }
+            }
+            snap(name,q,to,q.pool==Pool::Files?-.693f:-.813f);
+        };
+        for(int j=0;j<2;++j)caseShot("job"+std::to_string(j),m.sites[j],j||area==1);
+        for(const auto &q:m.sites)if(q.pool==Pool::AmmoBox){
+            caseShot("ammo",q,false);break;
         }
         // Bind every example to an actual site. Dusk and blackout replay
         // the same raid seed and show the same pickup on the same shelf.
@@ -228,29 +273,29 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         // The seven mission slots keep their indices. Secondary landmarks
         // have street pins of their own, followed by views from the edge.
         if(area==0){
-            snap("front7",{97,-61},{112,-56},.23f);
+            picture("front7");
             snap("viaduct",{26,167},{33,210},.16f);
-            snap("orchard",{-92,-135},{-103,-185},.13f);
-            snap("kiln",{56.1f,-162},{53,-160},.03f);
-            snap("works",{95,-50},{112,-56},.21f);
-            snap("track",{-99.36f,172.13f},{-91.f,162.55f},.254f);
+            snap("orchard",{-104,-151},{-108,-165},.013f);
+            snap("kiln",{56.7f,-164.41f},{49.8f,-160},.099f);
+            picture("works");
+            picture("track");
             snap("yard",{-104,148},{-55,127},.021f);
         }else if(area==1){
-            snap("front7",{-37,2},{-28,-8},.26f);
-            snap("front8",{-58,47},{-44,42},.28f);
+            picture("front7");
+            picture("front8");
             snap("harbour",{102,0},{149,-5},.2f);
             snap("cranes",{65,18},{145,23},.21f);
-            snap("quay",{-31,29},{-43,42},.24f);
+            picture("quay");
             snap("pier",{65,45},{86,28},.16f);
-            snap("cold",{-45.26f,119.2f},{-37.12f,123.3f},.143f);
+            picture("cold");
         }else{
             snap("clock",{87,127},{132,124},.23f);
             snap("skyline",{52,-138},{51,-191},.23f);
-            snap("pines",{-46,158},{-44,192},.13f);
+            snap("pines",{-47,170},{-42,188},.038f);
             snap("luna",{52,-158},{62,-176},.15f);
             snap("arcade",{9.35f,-33.47f},{14.3f,-36.25f},-.041f);
             snap("reverse",{16.99f,-38.42f},{13.84f,-35.73f},-.058f);
-            snap("nightbus",{-32,120},{34,117},.014f);
+            snap("nightbus",{-108,-177},{-111,-173},.031f);
         }
     }
     if(!taken) throw std::runtime_error("No matching raid cameras");

@@ -12696,7 +12696,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1304,1": {
@@ -12710,7 +12710,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1304,2": {
@@ -12724,7 +12724,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1305,0": {
@@ -12738,7 +12738,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1305,1": {
@@ -12752,7 +12752,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1305,2": {
@@ -12766,7 +12766,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1306,0": {
@@ -12780,7 +12780,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1306,1": {
@@ -12794,7 +12794,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1306,2": {
@@ -12808,7 +12808,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1307,0": {
@@ -12822,7 +12822,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1307,1": {
@@ -12836,7 +12836,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1307,2": {
@@ -12850,7 +12850,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "rose",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "1320,0": {
@@ -21415,40 +21415,6 @@
       "panelWidth": null
     },
     {
-      "uid": "tr_wall_22",
-      "kind": "poly",
-      "wallType": "knee_rail",
-      "points": [
-        {
-          "x": 89.4,
-          "z": -66.9
-        },
-        {
-          "x": 102.3,
-          "z": -59.8
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "tr_wall_23",
-      "kind": "poly",
-      "wallType": "knee_rail",
-      "points": [
-        {
-          "x": 105.3,
-          "z": -58.1
-        },
-        {
-          "x": 118.1,
-          "z": -51.0
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
       "uid": "tr_wall_24",
       "kind": "poly",
       "wallType": "short_wall",
@@ -21594,8 +21560,8 @@
           "z": -95.6
         },
         {
-          "x": 104.9,
-          "z": -58.3
+          "x": 108.1,
+          "z": -73.5
         }
       ],
       "nodes": null,
@@ -22469,7 +22435,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_83",
+      "uid": "switchyard_panel_81",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22486,7 +22452,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_84",
+      "uid": "switchyard_panel_82",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22503,7 +22469,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_85",
+      "uid": "switchyard_panel_83",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22520,7 +22486,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_86",
+      "uid": "switchyard_panel_84",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22537,7 +22503,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_87",
+      "uid": "switchyard_panel_85",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22554,7 +22520,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_88",
+      "uid": "switchyard_panel_86",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22571,7 +22537,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_89",
+      "uid": "switchyard_panel_87",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22588,7 +22554,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_90",
+      "uid": "switchyard_panel_88",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22605,7 +22571,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_91",
+      "uid": "switchyard_panel_89",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22622,7 +22588,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_92",
+      "uid": "switchyard_panel_90",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22639,7 +22605,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_93",
+      "uid": "switchyard_panel_91",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22656,7 +22622,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_94",
+      "uid": "switchyard_panel_92",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22673,7 +22639,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_95",
+      "uid": "switchyard_panel_93",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22690,7 +22656,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_96",
+      "uid": "switchyard_panel_94",
       "kind": "poly",
       "wallType": "stone_wall",
       "points": [
@@ -22707,7 +22673,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_97",
+      "uid": "switchyard_panel_95",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22724,7 +22690,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_98",
+      "uid": "switchyard_panel_96",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -22741,7 +22707,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_99",
+      "uid": "switchyard_panel_97",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22758,7 +22724,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_100",
+      "uid": "switchyard_panel_98",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22775,7 +22741,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_101",
+      "uid": "switchyard_panel_99",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -22792,7 +22758,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_102",
+      "uid": "switchyard_panel_100",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22809,7 +22775,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_103",
+      "uid": "switchyard_panel_101",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22826,7 +22792,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_104",
+      "uid": "switchyard_panel_102",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22843,7 +22809,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_105",
+      "uid": "switchyard_panel_103",
       "kind": "poly",
       "wallType": "mesh_fence",
       "points": [
@@ -22860,7 +22826,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_106",
+      "uid": "switchyard_panel_104",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22877,7 +22843,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_107",
+      "uid": "switchyard_panel_105",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22894,7 +22860,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_108",
+      "uid": "switchyard_panel_106",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22911,7 +22877,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_109",
+      "uid": "switchyard_panel_107",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22928,7 +22894,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_110",
+      "uid": "switchyard_panel_108",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22945,7 +22911,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_111",
+      "uid": "switchyard_panel_109",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22962,7 +22928,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_112",
+      "uid": "switchyard_panel_110",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22979,7 +22945,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_113",
+      "uid": "switchyard_panel_111",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22996,7 +22962,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_114",
+      "uid": "switchyard_panel_112",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23013,7 +22979,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_115",
+      "uid": "switchyard_panel_113",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23030,7 +22996,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_116",
+      "uid": "switchyard_panel_114",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23047,7 +23013,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_117",
+      "uid": "switchyard_panel_115",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23064,7 +23030,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_118",
+      "uid": "switchyard_panel_116",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23081,7 +23047,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_119",
+      "uid": "switchyard_panel_117",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23098,7 +23064,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_120",
+      "uid": "switchyard_panel_118",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23115,7 +23081,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_121",
+      "uid": "switchyard_panel_119",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23132,7 +23098,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_122",
+      "uid": "switchyard_panel_120",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23149,7 +23115,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_123",
+      "uid": "switchyard_panel_121",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23220,15 +23186,15 @@
       "source": "street",
       "assetId": "kiln",
       "title": "Charcoal kiln",
-      "x": 49.764,
+      "x": 49.731,
       "y": 0.0,
-      "z": -159.89626,
+      "z": -159.52126,
       "angle": 1.5707964,
       "scale": 1.0,
       "bounds": [
-        6.508,
+        6.452,
         4.391,
-        6.748
+        6.578
       ]
     },
     {
@@ -23500,14 +23466,14 @@
     {
       "uid": "switchyard_extract_8",
       "kind": "extract",
-      "x": -47.0,
-      "z": -176.0,
+      "x": -46.5,
+      "z": -178.0,
       "label": "Orbit Coach Stop"
     },
     {
       "uid": "switchyard_extract_9",
       "kind": "extract",
-      "x": 118.0,
+      "x": 119.0,
       "z": -122.0,
       "label": "Telex Yard"
     },
@@ -23521,8 +23487,8 @@
     {
       "uid": "switchyard_extract_11",
       "kind": "extract",
-      "x": 45.0,
-      "z": 179.5,
+      "x": 47.5,
+      "z": 184.5,
       "label": "Duty Wharf"
     },
     {

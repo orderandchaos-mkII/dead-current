@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x4443003f : 0x44430040;
+static constexpr uint32_t version = mapSize::full ? 0x44430041 : 0x44430042;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -391,6 +391,16 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put(r.serviceUntil); m.put(r.first); m.put(r.sounded);
     m.put(g.p[id]);
     if (g.p[id].result)putReport(m,g.reports[id]);
+    // Local state already includes this player's field. Each additional
+    // visible field takes two bytes, including the collapse animation.
+    uint8_t fields=0;
+    for(int i=0;i<clients;++i)if(i!=id && g.p[i].portal.station>=0)fields|=1<<i;
+    m.put(fields);
+    for(int i=0;i<clients;++i)if(fields&(1<<i)){
+        const auto &v=g.p[i].portal;
+        m.put(uint8_t(v.station|(v.collapse?128:0)));
+        m.put(v.ticks?v.ticks:v.collapse);
+    }
     const int opened = g.p[id].opened;
     uint8_t flags = uint8_t(g.night) | (g.carried[id].empty() ? 0 : 2) |
                     ((opened >= 0 && !g.visiblePacks(id).empty()) ? 4 : 0);
@@ -528,7 +538,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         !m.read(r.serviceUntil) || r.serviceUntil<0 || r.serviceUntil>limit+5400 ||
         (bool(r.serviceUntil)!=(r.breakers==3)) || !m.read(r.first) || r.first>1 ||
         (r.breakers && !(r.breakers&(1<<r.first))) || !m.read(r.sounded) || r.sounded<0 || r.sounded>s.tick ||
-        !m.read(s.player) || s.player.hitTick<0 || s.player.hitTick>s.tick+1 ||
+        !m.read(s.player) || !s.player.portal.valid() || s.player.hitTick<0 || s.player.hitTick>s.tick+1 ||
         s.player.searchUntil<0 || s.player.carryUntil<0 || s.player.exits>15 || s.player.calling>8 ||
         (s.player.calling&(s.player.calling-1)) || (s.player.calling&s.player.exits) ||
         !(s.player.reload>=0 && s.player.reload<=8) || s.player.changeLoad>1 ||
@@ -550,6 +560,18 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.player.leadFoot>1 || !(s.player.walk>=0 && s.player.walk<1000) ||
         s.player.impact>48 || s.player.lastZone>Zone::RightLeg ||
         (s.player.result && !getReport(m,s.report,s.player.result))) return false;
+    uint8_t fields=0;
+    if(!m.read(fields) || fields>>clients)return false;
+    s.fields={};
+    for(int i=0;i<clients;++i)if(fields&(1<<i)){
+        uint8_t state=0,age=0;
+        if(!m.read(state)||!m.read(age))return false;
+        auto &v=s.fields[i];
+        v.station=int8_t(state&127);
+        if(state&128)v.collapse=age;
+        else v.ticks=age;
+        if(!v.valid())return false;
+    }
     uint8_t night, count;
     if (!m.read(night) || (split && (night&6)))return false;
 #ifdef DC_FULL_DISTRICTS
@@ -706,6 +728,7 @@ static void applyMotion(const Snapshot &s, Game &g,int id) {
     g.time = s.tick;
     g.round = s.round;
     g.bits = s.bits;
+    for(int i=0;i<clients;++i)if(i!=id)g.p[i].portal=s.fields[i];
     g.p[id] = s.player;
     g.reports[id]=s.report;
     g.a = s.a;

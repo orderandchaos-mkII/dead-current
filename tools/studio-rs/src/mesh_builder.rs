@@ -1,9 +1,17 @@
 #[path = "mesh_builder/heritage.rs"]
 mod heritage;
+#[path = "mesh_builder/production.rs"]
+mod production;
+#[path = "mesh_builder/frontages.rs"]
+mod frontages;
+#[path = "mesh_builder/meridian.rs"]
+mod meridian;
 #[path = "mesh_builder/works.rs"]
 mod works;
 #[path = "mesh_builder/interiors.rs"]
 mod interiors;
+pub(crate) use interiors::solids as equipment_solids;
+pub(crate) use interiors::fit_station;
 #[path = "mesh_builder/hedge.rs"]
 mod hedge;
 use crate::assets::AssetLibrary;
@@ -405,12 +413,12 @@ fn build_terrain_mesh(s: &mut MeshStream, terrain: &TerrainField, net: &crate::r
                 let i10 = i00 + 1;
                 let i01 = i00 + nx;
                 let i11 = i01 + 1;
-                s.verts.push(Vertex { pos: pts[i00], norm: nrms[i00], col: cols[i00], mat: 13.0, layer: 0.0 });
-                s.verts.push(Vertex { pos: pts[i10], norm: nrms[i10], col: cols[i10], mat: 13.0, layer: 0.0 });
-                s.verts.push(Vertex { pos: pts[i11], norm: nrms[i11], col: cols[i11], mat: 13.0, layer: 0.0 });
-                s.verts.push(Vertex { pos: pts[i11], norm: nrms[i11], col: cols[i11], mat: 13.0, layer: 0.0 });
-                s.verts.push(Vertex { pos: pts[i01], norm: nrms[i01], col: cols[i01], mat: 13.0, layer: 0.0 });
-                s.verts.push(Vertex { pos: pts[i00], norm: nrms[i00], col: cols[i00], mat: 13.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i00], norm: nrms[i00], col: cols[i00], mat: 91.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i10], norm: nrms[i10], col: cols[i10], mat: 91.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i11], norm: nrms[i11], col: cols[i11], mat: 91.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i11], norm: nrms[i11], col: cols[i11], mat: 91.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i01], norm: nrms[i01], col: cols[i01], mat: 91.0, layer: 0.0 });
+                s.verts.push(Vertex { pos: pts[i00], norm: nrms[i00], col: cols[i00], mat: 91.0, layer: 0.0 });
             }
         }
     }
@@ -1199,7 +1207,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             f.box3(s, 0.0, dh, 0.12, dw + 0.38, 0.18, 0.55, palette::TAR, 13.0);
             let glow = paint_rgb(&b.style.sign_tone);
             f.box3(s, 0.0, dh + 0.03, 0.39, dw * 0.72, 0.08, 0.06, glow, 74.0);
-            if e.module == "chapel_porch" {
+            if e.module == "chapel_porch" && b.spec.landmark!=Some("tide_chapel") {
                 let pd = 1.48;
                 let pw = 2.75;
                 f.box3(s, 0.0, 0.0, pd * 0.5, pw, 0.24, pd, palette::SMOKE, 55.0);
@@ -1209,14 +1217,16 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                     f.box3(s, sx * (pw * 0.5 - 0.14), 0.24, pd - 0.14, 0.18, 2.62, 0.18, palette::WOOD, 57.0);
                 }
                 f.box3_l(s, 0.0, 2.84, pd * 0.5, pw + 0.20, 0.22, pd + 0.20, palette::SLATE, 13.0, 2.0);
-            } else if e.has_canopy {
+            } else if e.has_canopy && !frontages::marquee(b) {
                 f.box3(s, 0.0, 2.88, 0.62, CELL_SIZE - 0.10, 0.18, 1.24, trim_rgb, 13.0);
             }
-            if e.has_sign {
+            if e.has_sign && !frontages::marquee(b) {
                 // Put the marquee on the canopy fascia so it is legible
                 // from directly below the eaves as well as across the road.
                 let sign_frame=f.local(0.,0.,if e.has_canopy{1.10}else{0.},0.,1.);
-                let by=if e.has_canopy {2.97}else{2.93};
+                // Keep the lower edge above the full projecting lintel.
+                // Industrial openings are taller than domestic doors.
+                let by=if e.has_canopy {2.97}else{(dh+0.484).max(2.93)};
                 let tone=match b.style.sign_tone.as_str() {
                     "rose"=>[1.,0.105,0.365],"mint"=>[0.16,0.99,0.81],
                     "gold"=>[1.,0.605,0.19],"blue"=>[0.19,0.64,1.],_=>glow,
@@ -1225,7 +1235,12 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 // projecting blade on two steel outriggers.
                 sign_frame.box3(s,0.,by-0.286,0.11,2.86,0.572,0.24,palette::INK,3.);
                 sign_frame.box3(s,0.,by-0.284,0.234,2.80,0.023,0.012,tone,74.);
-                lightbox_text(s,sign_frame,&b.style.sign_text,by,0.238,tone);
+                let text=match b.site {
+                    Some("HI FI")=>"REPAIRS",Some("NET SHED")=>"STORES",
+                    Some("PRESS")=>"DISPATCH",Some("SOUND")=>"CHARTS",
+                    _=>&b.style.sign_text,
+                };
+                lightbox_text(s,sign_frame,text,by,0.238,tone);
                 if b.spec.shopfront {
                     for y in [by+0.23,by+0.84] {
                         f.box3(s,1.33,y,0.42,0.085,0.075,0.84,palette::IRON,3.);
@@ -1244,11 +1259,23 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             solid(s, 0.0, 2.75, CELL_SIZE, story_h - 2.75, wall_rgb, wall_mat);
             solid(s, -CELL_SIZE * 0.45, 0.72, 0.30, 2.03, wall_rgb, wall_mat);
             solid(s, CELL_SIZE * 0.45, 0.72, 0.30, 2.03, wall_rgb, wall_mat);
-            f.box3(s, 0.0, 0.72, -0.06, CELL_SIZE - 0.56, 2.03, 0.08, palette::GLASS, 59.0);
+            // Closed blinds carry the spill from a few shop interiors.
+            // These are opaque panes for both the player and line-of-sight.
+            let arcade=b.site==Some("tr_b_26");
+            let open_late=b.spec.shopfront && e.has_awning && b.spec.landmark.is_none()
+                && (e.gx+7*e.gz+b.seed as i32%97).rem_euclid(7)==0;
+            let pane=if arcade{
+                if (e.wx-b.bounds.cx).abs()<4.{[0.705,0.145,0.296]}else{[0.109,0.419,0.549]}
+            }else if open_late{[0.57,0.369,0.199]}else{palette::GLASS};
+            f.box3(s,0.,0.72,-0.06,CELL_SIZE-0.56,2.03,0.08,pane,if arcade||open_late{89.}else{59.});
             f.box3(s, 0.0, 0.72, 0.02, 0.09, 2.03, 0.12, palette::TAR, 13.0);
             // M12: Interior shopfront sill ledge
             f.box3(s, 0.0, 0.68, -wall_t - 0.02, CELL_SIZE - 0.44, 0.07, 0.12, palette::WOOD, 57.0);
-            if e.has_awning {
+            if b.spec.landmark==Some("weighbridge") {
+                // The ticket hatch belongs directly across from the fitted clerk's desk.
+                let hatch=b.workstation.is_some_and(|r|r.c.distance_squared(glam::vec2(e.wx,e.wz))<2.25);
+                works::weigh_window(s,f,!hatch);
+            }else if e.has_awning && !frontages::marquee(b) {
                 let aw_d = if b.spec.verandah { 1.50 } else { 1.02 };
                 let aw_y = (2.78f32).max(2.72 + (local_drop * 0.15).min(0.24));
                 f.box3(s, 0.0, aw_y, aw_d * 0.5, CELL_SIZE - 0.12, 0.14, aw_d, trim_rgb, 13.0);
@@ -1272,7 +1299,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 solid(s, 0.0, 3.05, clear, (cy - 3.05).max(0.05), wall_rgb, wall_mat);
                 solid(s, 0.0, cy + ch, clear, story_h - (cy + ch), wall_rgb, wall_mat);
                 let lit = ((e.gx * 5 + e.gz * 11).abs() % 3) != 0;
-                f.box3(s, 0.0, cy, -0.08, clear, ch, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+                f.box3(s, 0.0, cy, -0.08, clear, ch, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 89.0 } else { 59.0 });
                 f.box3(s, 0.0, cy - 0.04, 0.05, clear, 0.08, 0.20, palette::IRON, 3.0);
             } else {
                 solid(s, 0.0, 3.05, clear, story_h - 3.05, wall_rgb, wall_mat);
@@ -1289,6 +1316,11 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             }
             f.box3(s, 0.0, 2.95, 0.16, CELL_SIZE - 0.52, 0.24, 0.38, palette::SLATE, 13.0);
             f.box3(s, 0.0, 3.02, 0.36, 1.1, 0.09, 0.07, palette::GOLD, 74.0);
+        } else if e.module == "factory_window" && b.spec.landmark==Some("spindle_works") {
+            solid(s,0.,0.,CELL_SIZE,0.84,wall_rgb,wall_mat);
+            solid(s,0.,3.63,CELL_SIZE,story_h-3.63,wall_rgb,wall_mat);
+            for x in [-1.306,1.306]{solid(s,x,0.84,0.388,2.79,wall_rgb,wall_mat);}
+            works::mill_window(s,f,0.,(e.gx+2*e.gz).rem_euclid(4)==0);
         } else if e.module == "factory_window" {
             let wh = (story_h * 0.24).clamp(0.86, 1.16);
             let wy = (story_h - wh - 0.24).max(2.15);
@@ -1299,7 +1331,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             solid(s, -(CELL_SIZE * 0.5 - 0.12), wy, 0.24, wh, wall_rgb, wall_mat);
             solid(s, CELL_SIZE * 0.5 - 0.12, wy, 0.24, wh, wall_rgb, wall_mat);
             let lit = ((e.gx * 7 + e.gz * 13).abs() % 3) != 0;
-            f.box3(s, 0.0, wy + 0.04, -0.04, ww, wh - 0.08, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+            f.box3(s, 0.0, wy + 0.04, -0.04, ww, wh - 0.08, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 89.0 } else { 59.0 });
             f.box3(s, 0.0, wy - 0.05, 0.05, CELL_SIZE - 0.06, 0.09, 0.22, palette::IRON, 3.0);
             f.box3(s, 0.0, wy + wh, 0.05, CELL_SIZE - 0.06, 0.09, 0.22, palette::TAR, 3.0);
             for mx in [-0.88, -0.44, 0.0, 0.44, 0.88] {
@@ -1312,6 +1344,10 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             for sx in [-1.0f32, 1.0f32] {
                 solid(s, sx * 1.05, 1.15, 0.90, 2.30, wall_rgb, wall_mat);
             }
+            if b.spec.landmark==Some("tide_chapel"){
+                f.box3(s,0.,1.15,-0.071,1.2,2.3,0.082,palette::IRON,59.);
+                meridian::playback(s,f.local(0.,1.69,-0.118,PI,1.),1.19,0.871,e.gx+e.gz);
+            }else{
             // Deep moody leaded stained glass (amber/crimson/cobalt alternating by cell, never flat blinding pink!)
             let pane_col = match ((e.gx + e.gz * 3).abs()) % 3 {
                 0 => [0.58, 0.24, 0.38], // deep rose stained glass
@@ -1328,6 +1364,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             }
             for my in [1.92f32, 2.68] {
                 f.box3(s, 0.0, my, 0.01, 1.18, 0.055, 0.10, palette::TAR, 3.0);
+            }
             }
         } else if e.module == "sealed_shutter" {
             solid(s, -CELL_SIZE * 0.44, 0.0, 0.36, story_h, wall_rgb, wall_mat);
@@ -1358,7 +1395,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             solid(s, -(ww * 0.5 + side * 0.5), wy, side, wh, wall_rgb, wall_mat);
             solid(s, ww * 0.5 + side * 0.5, wy, side, wh, wall_rgb, wall_mat);
             let lit = ((e.gx * 7 + e.gz * 13).abs() & 3) == 1;
-            f.box3(s, 0.0, wy + 0.06, -0.03, ww - 0.12, wh - 0.12, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+            f.box3(s, 0.0, wy + 0.06, -0.03, ww - 0.12, wh - 0.12, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 89.0 } else { 59.0 });
             f.box3(s, 0.0, wy - 0.05, 0.06, ww + 0.14, 0.09, 0.20, palette::SMOKE, 13.0);
             // M12: Interior wooden/steel window sill & side jamb casings so interior windows look framed!
             let icase = if b.spec.industrial { palette::SLATE } else { palette::WOOD };
@@ -1389,6 +1426,17 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 }
                 f.box3(s, 0.0, by + dh, 0.06, dw + 0.24, 0.14, 0.36, palette::TAR, 3.0);
                 f.box3(s, 0.0, by + dh + 0.04, 0.24, 0.72, 0.07, 0.05, palette::GOLD, 74.0);
+            } else if b.spec.landmark==Some("spindle_works") && !e.has_balcony {
+                let bay=b.edges.iter().find(|v|v.dir.name==b.street_dir.name && v.module=="roller_shutter");
+                if fl==1 && bay.is_some_and(|v|std::ptr::eq(e,v)){
+                    solid(s,0.,by,CELL_SIZE,story_h,wall_rgb,wall_mat);
+                    works::mill_bay(s,f,by);
+                }else{
+                    solid(s,0.,by,CELL_SIZE,0.84,wall_rgb,wall_mat);
+                    solid(s,0.,by+3.63,CELL_SIZE,story_h-3.63,wall_rgb,wall_mat);
+                    for x in [-1.306,1.306]{solid(s,x,by+0.84,0.388,2.79,wall_rgb,wall_mat);}
+                    works::mill_window(s,f,by,(e.gx+2*e.gz).rem_euclid(3)==0);
+                }
             } else {
                 let ww = 1.48;
                 let sill=if e.has_balcony{0.18}else{1.};
@@ -1400,7 +1448,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 solid(s, -(ww * 0.5 + side * 0.5), wy, side, wh, wall_rgb, wall_mat);
                 solid(s, ww * 0.5 + side * 0.5, wy, side, wh, wall_rgb, wall_mat);
                 let lit = ((e.gx * 11 + e.gz * 17 + fl as i32 * 5).abs() % 5) == 0;
-                f.box3(s, 0.0, wy + 0.05, -0.04, ww - 0.10, wh - 0.10, 0.08, if lit { palette::CREAM } else { palette::GLASS }, if lit { 74.0 } else { 59.0 });
+                f.box3(s, 0.0, wy + 0.05, -0.04, ww - 0.10, wh - 0.10, 0.08, if lit { palette::CREAM } else { palette::GLASS }, if lit { 89.0 } else { 59.0 });
                 // A wired inner pane prevents luminous street windows from
                 // turning into white rectangles inside an occupied storey.
                 if b.stairs.is_some() {
@@ -1564,7 +1612,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 
     let rw = b.bounds.w + 0.46;
     let rd = b.bounds.d + 0.46;
-    // On a square lodge put the timbered gable above the street door.
+    // If an A-frame is selected, put the gable above the street door.
     // Turning the whole floor plan here would also move its entrances.
     let ridge_x = if roof == "aframe" && b.bounds.w == b.bounds.d {
         b.street_dir.dx != 0
@@ -1589,21 +1637,10 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         s.tri(l0, r0, t0, wall_rgb, wall_mat, 2.0, None);
         s.tri(r1, l1, t1, wall_rgb, wall_mat, 2.0, None);
         rf.box3(s, 0.0, rise - 0.06, 0.0, len + 0.10, 0.16, 0.20, palette::TAR, 13.0);
-        if b.spec.is_residential && b.spec.landmark!=Some("pine_lodge") {
+        if b.spec.is_residential {
             rf.box3(s, hw * 0.45, rise * 0.45, -hd * 0.35, 0.72, rise * 0.95 + 1.1, 0.72, palette::CLAY, 58.0);
         }
-        if b.spec.landmark==Some("pine_lodge") && roof=="aframe" {
-            // The chimney pierces the pitch near its low edge.
-            let chimney=rf.local(-hw*0.38,0.,-hd*0.74,0.,2.);
-            chimney.box3(s,0.,0.,0.,1.57,rise+1.41,1.06,palette::SMOKE,56.);
-            chimney.box3(s,0.,rise+1.32,0.,1.73,0.23,1.28,palette::SLATE,3.);
-            for x in [-0.41,0.41] {
-                chimney.cyl(s,x,rise+1.55,0.,0.24,0.66,palette::CLAY,58.,8,0.21,2.);
-            }
-        }
-        if roof=="steeple" && b.spec.landmark==Some("tide_chapel") {
-            works::bell(s,rf,len,span,rise);
-        } else if roof == "steeple" {
+        if roof == "steeple" {
             // Grounded church belfry tower & tall spire!
             let tf = Frame::new(b.bounds.cx, top_y - 0.6, b.bounds.cz - b.bounds.d * 0.24, 0.0, 2.0);
             tf.box3(s, 0.0, 0.0, 0.0, 3.2, 4.4, 3.2, wall_rgb, wall_mat);
@@ -1652,6 +1689,8 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 
     heritage::hardware(s,b,rf,len,span);
     works::entries(s,b);
+    frontages::build(s,b);
+    meridian::build(s,b);
     interiors::equipment(s,b);
 
     // 5. Gas Station Forecourt Canopy, Ground-Hugging Concrete Apron Slab, Retaining Plinth & Twin Pumps!
@@ -1659,13 +1698,13 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         let fc_w = local_to_world_xf(&b.xform, fc.cx, fc.cz);
         let fc_dy = terrain.macro_height(fc_w[0], fc_w[1]) - b.base_y;
         let cf = Frame::new(fc.cx, fc_dy, fc.cz, fc.theta, 1.0);
-        // Solid retaining concrete foundation plinth beneath forecourt apron so it never floats on a slope!
-        cf.box3(s, 0.0, -1.05, -0.75, fc.cw + 1.25, 1.07, fc.cd + 3.05, palette::SMOKE, 55.0);
-        // Paved concrete forecourt apron slab extending back to the kiosk wall!
-        cf.box3(s, 0.0, 0.015, -0.75, fc.cw + 1.2, 0.04, fc.cd + 3.0, [0.34, 0.36, 0.40], 55.0);
         if b.spec.landmark==Some("weighbridge") {
             works::scale(s,cf,fc);
         } else {
+            // Solid retaining concrete foundation plinth beneath forecourt apron so it never floats on a slope!
+            cf.box3(s, 0.0, -1.05, -0.75, fc.cw + 1.25, 1.07, fc.cd + 3.05, palette::SMOKE, 55.0);
+            // Paved concrete forecourt apron slab extending back to the kiosk wall!
+            cf.box3(s, 0.0, 0.015, -0.75, fc.cw + 1.2, 0.04, fc.cd + 3.0, [0.34, 0.36, 0.40], 55.0);
             // Canopy deck + glowing rose/neon fascia strip
             cf.box3_l(s, 0.0, 4.35, 0.0, fc.cw, 0.55, fc.cd, palette::CREAM, 13.0, 2.0);
             cf.box3_l(s, 0.0, 4.44, fc.cd * 0.5 + 0.03, fc.cw + 0.08, 0.14, 0.06, palette::ROSE, 74.0, 2.0);
@@ -1693,6 +1732,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 pub fn scenery_solids(solved:&SolvedScene)->Vec<ScenicSolid> {
     let mut s=MeshStream{verts:Vec::new(),record:Some(Vec::new())};
     crate::vista_builder::build_world_vista(&mut s,solved);
+    crate::landmarks::quay::installations(&mut s,solved);
     // The porch, overhang and steel gangway use building-local frames.
     for b in solved.buildings.iter().filter(|b|b.structure.is_some()) {
         let i=s.record.as_ref().unwrap().len();
@@ -1714,8 +1754,9 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
     // 0. Full 3D Subdivided Terrain Mesh (hills, valleys, bumps, berms, tactical divots & subgrade roadbeds!)
     build_terrain_mesh(&mut s, terrain, net);
+    crate::landmarks::quay::installations(&mut s,solved);
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
-        crate::raids::freight(&mut s,solved,m);
+        crate::landmarks::freight::track(&mut s,solved,&scene.markers,m);
     }
 
     // 1. Closed non-rectangular ground zones (ear-clipped + subdivided for smooth hillside drape!)
@@ -1726,7 +1767,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         }
         let is_water = cz.gt.water;
         let is_garden = cz.gt.lot_kind == Some("garden");
-        let mat = if is_water {6.} else if is_garden {13.} else {2.};
+        let mat = if is_water {6.} else if is_garden {91.} else {2.};
         let dock=cz.gt.id=="dock_apron";
         if !is_water && !is_garden {paved_zone_lifts.push((cz_idx,0.085));}
         let mut sub_tris = Vec::new();
@@ -2912,7 +2953,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         build_building(&mut s, b, terrain);
         if b.spec.landmark==Some("bonded_stores") ||
             (scene.name=="breakwater-docks" && b.base_id=="tr_b_23" && b.spec.id=="warehouse") {
-            crate::landmarks::gauge(&mut s,b);
+            crate::landmarks::quay::customs(&mut s,b);
         }
         crate::upper::furnish(&mut s,b,assets);
         for ip in &b.interior_props {
@@ -3175,6 +3216,12 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     let ground=|x,z|terrain.surface(net,x,z);
     for p in &scene.props {
         let py = if p.y.abs()>0.001 {terrain.height(p.x,p.z)+p.y} else {ground(p.x,p.z)};
+        if p.asset_id=="shelter" && crate::raids::is_raid(&scene.name) && (p.scale-1.).abs()<0.001{
+            crate::landmarks::transit::timetable(&mut s,Frame::new(p.x,py,p.z,p.angle,1.),scene.name=="meridian-ward");
+        }
+        if scene.name=="meridian-ward" && p.asset_id=="votive" && meridian::garden(&mut s,Frame::new(p.x,py,p.z,p.angle,1.),&p.asset_id,p.scale) {
+            continue;
+        }
         s.add_asset(assets, &p.source, &p.asset_id, p.x, py, p.z, p.angle, p.scale, if crate::footprint::freight(&p.asset_id){4.}else{1.}, p.bounds);
     }
     for ap in &urban.auto_props {
@@ -3187,6 +3234,9 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         }else {
             ground(ap.x,ap.z) - if crate::dressing::organic(ap.asset_id) {0.09}else{0.}
         }-(model.center[1]-model.bounds[1]*0.5)*ap.scale;
+        if scene.name=="meridian-ward" && ap.kind=="garden" && meridian::garden(&mut s,Frame::new(ap.x,ground_y + ap.y,ap.z,ap.angle,1.),ap.asset_id,ap.scale) {
+            continue;
+        }
         // M9: Authentic 1980s British vehicle paintwork palette so carparks & streets have rich color variety!
         let body_tint = if is_vehicle || ap.asset_id == "saloon" {
             const CAR_PALETTE: [[f32; 3]; 10] = [
@@ -3362,10 +3412,13 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
 /// Merge runs of the studio's five-by-seven alphabet into thin luminous strips.
 pub(crate) fn lightbox_text(s:&mut MeshStream,frame:Frame,label:&str,y:f32,z:f32,color:[f32;3]){
+    sign_letters(s,frame,label,y,z,color,2.64);
+}
+pub(crate) fn sign_letters(s:&mut MeshStream,frame:Frame,label:&str,y:f32,z:f32,color:[f32;3],span:f32){
     let text=label.trim().to_ascii_uppercase();
     let count=text.chars().take(16).count();
     if count==0{return}
-    let pitch=(2.64/(count*6-1) as f32).min(0.054);
+    let pitch=(span/(count*6-1) as f32).min(span*0.054/2.64);
     let left=-0.5*(count*6-1) as f32*pitch;
     for (i,ch) in text.chars().take(count).enumerate(){
         for (row,bits) in crate::inspect_3d::glyph_5x7(ch).into_iter().enumerate(){

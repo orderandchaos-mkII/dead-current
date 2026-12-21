@@ -6,7 +6,7 @@ Forty-one years after the relay went silent in 1986, Mara hears her missing brot
 
 ![The tape desk under the amber light at Meridian Exchange, captured in game on Ultra](docs/atlas/views/M-reverse.webp)
 
-[World Studio and raid audit](WORLD-BUILD.md) · [Original location studies](art/districts/after-dark/PROMPTS.md) · [13 landmarks in the game](art/districts/after-dark/WORKS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
+[World Studio and raid audit](WORLD-BUILD.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -33,7 +33,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Six contract rec
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
 2. At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.png) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** and scroll below the supplies for [another Courier, four Satchels and five Web rigs](captures/ui/spare-packs.png).
 3. Click **Deployment** on Mara’s card to select Meridian Ward in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.png) and use the arrow keys to choose Meridian Ward. **N** switches between dusk and blackout. Try dusk for your first run. Press **Enter** to deploy.
-4. Search [Meridian Exchange](docs/atlas/index.html#map?district=M&pin=M01) for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Find one by its landmarks and stay there for four seconds. The clock stays visible for the final two minutes. Return to Mara to collect payment.
+4. Search [Meridian Exchange](docs/atlas/index.html#map?district=M&pin=M01) for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Step onto a lit pad and stay outside the [red ring](captures/routes/switchyard-charging.png) for four seconds. When the [portal opens](captures/routes/switchyard-leaving.png), face through it, move forward and press **Space** to jump across. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
 You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
@@ -89,7 +89,9 @@ Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES
 | [Breakwater](docs/atlas/index.html#map?district=B) | Vale · Milk teeth at Cold Store 7 · 240 CR<br>Ion · Undercurrent at Sounding Pier · 225 CR | Night Van, Pilot Dispatch, Fish Steps, Salt Lorry |
 | [Meridian Ward](docs/atlas/index.html#map?district=M) | Mara · Dead air at Meridian Exchange · 140 CR<br>Vale · Early edition at Night Press · 265 CR | Dust Lane, Luna Car Lift, Chapel Stairs, Radio Cabs |
 
-Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for switches, intermittent lights and machinery. Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
+Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for the paired projectors. Each runner charges their own portal. The outdoor pad starts charging within 3.6 m of the centre. The live red core deals repeated damage while it forms. Leaving the pad collapses the field and resets the timer. You can jump through from either side. Walking through, standing still or jumping in place keeps you in the raid.
+
+Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
 
 Six Hollows roam each raid. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
 

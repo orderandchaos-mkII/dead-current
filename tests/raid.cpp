@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "audio.hpp"
@@ -114,7 +115,7 @@ static void walkAndLoot() {
     auto key = [](Vec v) { return int(std::round(v.x)) + 90 + side * (int(std::round(v.z)) + 90); };
     auto point = [](int n) { return Vec{float(n % side - 90), float(n / side - 90)}; };
     vector<int> prev(side * side, -1);
-    int start = key(a.pos), end = key(exits[2]);
+    int start = key(a.pos), end = key(returnTest::approach(exits[2],g.bits));
     prev[start] = start;
     std::queue<int> q;
     q.push(start);
@@ -133,8 +134,9 @@ static void walkAndLoot() {
         route.push_back(point(i));
     for (auto it = route.rbegin(); it != route.rend(); ++it)
         go(*it);
-    CHECK(p.progress > 0 && p.progress < 4);
+    CHECK(p.portal.seconds() > 0 && p.portal.seconds() < 4);
     advance(g, 241);
+    returnTest::cross(g);
     CHECK(p.result == 1 && g.user[0].secured == 1 && g.user[0].cash == 200);
     CHECK(g.command(0, {Op::Deliver,0,0}));
     CHECK(p.result == 1 && g.user[0].done == 1 && g.user[0].cash == 340);
@@ -151,14 +153,15 @@ static void settlement() {
         finishSearch(g,0);
         CHECK(g.command(0, {Op::Take, m.item}));
     }
-    g.a[0].pos = exits[2];
+    g.a[0].pos = returnTest::approach(exits[2],g.bits);
     advance(g, 199);
     CHECK(!g.user[0].done);
     g.a[0].pos.x -= 6;
     g.step();
-    CHECK(g.p[0].progress == 0);
-    g.a[0].pos = exits[2];
+    CHECK(g.p[0].portal.seconds() == 0);
+    g.a[0].pos = returnTest::approach(exits[2],g.bits);
     advance(g, 241);
+    returnTest::cross(g);
     CHECK(g.user[0].secured==7 && g.user[0].cash==200);
     for(int j=0;j<3;j++) {
         CHECK(g.command(0,{Op::Deliver,j,jobs[j].vendor}));

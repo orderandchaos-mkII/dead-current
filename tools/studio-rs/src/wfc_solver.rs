@@ -100,6 +100,15 @@ pub struct ForecourtGeom {
     pub island_d: f32,
 }
 
+impl ForecourtGeom {
+    // Local coordinates along and across the weighbridge.
+    pub fn signals(&self) -> [[f32; 2]; 2] {
+        let end = self.cw * 0.5 + 0.89;
+        let shoulder = self.cd * 0.5 + 0.79;
+        [[-end, -shoulder], [-end, shoulder]]
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct StructurePillar {
     pub wx: f32,
@@ -155,6 +164,8 @@ pub struct RaiderRoute {
 
 #[derive(Debug, Clone)]
 pub struct SolvedBuilding {
+    /// Stable raid premises key shared by the room export and the mesh.
+    pub site: Option<&'static str>,
     pub id: String,
     pub base_id: String,
     pub spec: &'static BuildingSpec,
@@ -176,6 +187,8 @@ pub struct SolvedBuilding {
     pub aisle_segments: Vec<([f32; 2], [f32; 2])>,
     /// Building-local stairwell and its ascent direction.
     pub stairs: Option<Rect>,
+    /// Fitted plant selected once for both geometry and physics.
+    pub workstation: Option<Rect>,
     /// Horizontal datum elevation of building ground floor (above uphill terrain)
     pub base_y: f32,
     /// Lowest surrounding terrain elevation under this building's footprint
@@ -1320,34 +1333,46 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             let dist_out = (if sd.dz != 0 { rb.bounds.d } else { rb.bounds.w }) * 0.5 + 4.2;
             let cx = rb.bounds.cx + sd.dx as f32 * dist_out;
             let cz = rb.bounds.cz + sd.dz as f32 * dist_out;
-            let cw = ((if sd.dz != 0 { rb.bounds.w } else { rb.bounds.d }) * 0.92).max(7.2);
-            let cd = 5.4;
-            let cs2 = theta.cos();
-            let sn2 = theta.sin();
-            let to_w2 = |u: f32, v: f32| [cx + u * cs2 + v * sn2, cz - u * sn2 + v * cs2];
-            let mut columns = Vec::with_capacity(4);
-            for sx in [-cw * 0.36, cw * 0.36] {
-                for sz in [-cd * 0.32, cd * 0.32] {
-                    columns.push(to_w2(sx, sz));
+            if rb.spec.landmark == Some("weighbridge") {
+                // A 15 m flush road deck parallel to the window of the weigh office.
+                Some(ForecourtGeom {
+                    cx, cz, cw: 15., cd: 3.35, theta,
+                    columns: Vec::new(), pumps: Vec::new(), island_w: 0., island_d: 0.,
+                })
+            } else {
+                let cw = ((if sd.dz != 0 { rb.bounds.w } else { rb.bounds.d }) * 0.92).max(7.2);
+                let cd = 5.4;
+                let cs2 = theta.cos();
+                let sn2 = theta.sin();
+                let to_w2 = |u: f32, v: f32| [cx + u * cs2 + v * sn2, cz - u * sn2 + v * cs2];
+                let mut columns = Vec::with_capacity(4);
+                for sx in [-cw * 0.36, cw * 0.36] {
+                    for sz in [-cd * 0.32, cd * 0.32] {
+                        columns.push(to_w2(sx, sz));
+                    }
                 }
+                let pumps = vec![to_w2(-1.7, 0.0), to_w2(1.7, 0.0)];
+                Some(ForecourtGeom {
+                    cx,
+                    cz,
+                    cw,
+                    cd,
+                    theta,
+                    columns,
+                    pumps,
+                    island_w: cw * 0.72,
+                    island_d: 1.35,
+                })
             }
-            let pumps = vec![to_w2(-1.7, 0.0), to_w2(1.7, 0.0)];
-            Some(ForecourtGeom {
-                cx,
-                cz,
-                cw,
-                cd,
-                theta,
-                columns,
-                pumps,
-                island_w: cw * 0.72,
-                island_d: 1.35,
-            })
         } else {
             None
         };
 
+        let site=crate::raids::landmarks(&scene.name).and_then(|rows|{
+            rows.iter().map(|p|p.0).find(|&key|rb.id==key || rb.spec.landmark==Some(key) || style.sign_text==key)
+        });
         let sb = SolvedBuilding {
+            site,
             id: rb.id,
             base_id: rb.base_id,
             spec: rb.spec,
@@ -1366,6 +1391,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             interior_props: Vec::new(),
             aisle_segments: Vec::new(),
             stairs:None,
+            workstation:None,
             base_y: 0.0,
             min_ground_y: 0.0,
         };
@@ -1393,7 +1419,9 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             b.interior_props.clear();
             populate_building_interior(b,scene,true);
         }
-        if crate::raids::is_raid(&scene.name){crate::raids::dress(scene,b)}
+        if crate::raids::is_raid(&scene.name){
+            crate::raids::dress(scene,b);
+        }
     }
     // M22: Detect flush street-front buildings within 2.2m of a road sidewalk -> seal arc-chord crescents with continuous pavement!
     let flush_aprons = solve_flush_shop_aprons(scene, &buildings, &road_network);
@@ -2300,6 +2328,12 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         ));
     }
 
+    // The plant determines the room layout. Reserve its working side
+    // before fitting storage, desks and loot.
+    if !full_access && crate::raids::is_raid(&scene.name) {
+        crate::mesh_builder::fit_station(b,scene);
+    }
+
     // Track occupied local oriented boxes `(lx, lz, hx, hz)` so zero props ever overlap each other, doors, walls, stairs, or aisles!
     let mut placed_local: Vec<(f32, f32, f32, f32)> = Vec::new();
     // Authored pieces are fixed obstacles even when a part of the room is rerolled.
@@ -2334,6 +2368,11 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
     // Exterior masonry projects inward from the cell edge. Keep the full mesh
     // (including backs, knobs and sill trim) out of the shell and door approach.
     let mut forbidden = Vec::new();
+    if let Some(r)=b.workstation {
+        let envelope=Rect::aligned(r.c+r.front*0.41,r.front,r.half+vec2(0.39,0.85));
+        forbidden.push(envelope);
+        placed_local.push((envelope.c.x,envelope.c.y,envelope.radius(Vec2::X),envelope.radius(Vec2::Y)));
+    }
     for e in &b.edges {
         let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
         let c=vec2(e.wx,e.wz);
@@ -2595,6 +2634,11 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
                 ("prop", "shelves", [1.85, 2.08, 0.64], 0.90, false, 0),
                 ("prop", "crate", [1.10, 0.76, 0.71], 0.88, false, 0),
             ],
+            ("weighbridge", _) => &[
+                ("prop", "locker-bank", [1.55, 1.92, 0.66], 0.90, false, 0),
+                ("prop", "cupboard", [1.29, 1.48, 0.56], 0.94, false, 0),
+                ("prop", "desk", [1.61, 0.78, 0.76], 0.92, false, 0),
+            ],
             ("hotel", _) | ("post_office", "entry_hall") => &[
                 ("prop", "sofa", [2.08, 0.91, 0.91], 0.90, false, 0),
                 ("prop", "desk", [1.61, 0.78, 0.76], 0.94, false, 0),
@@ -2676,7 +2720,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
                 ("container", "Service", [0.5, 0.4, 0.3], 1.0, true, 2),
                 ("container", "Drum", [0.5, 0.7, 0.5], 1.0, true, 2),
             ],
-            "garage" | "gas_station" => &[
+            "garage" | "gas_station" | "weighbridge" => &[
                 ("container", "WeaponCase", [0.6, 0.2, 0.4], 1.0, true, 1),
                 ("container", "Service", [0.5, 0.4, 0.3], 1.0, true, 2),
                 ("container", "Cash", [0.4, 0.2, 0.3], 1.0, true, 2),

@@ -914,7 +914,7 @@ fn extract_lamps(verts:&[Vertex])->Vec<Lamp>{
     let mut bins=BTreeMap::new();
     for v in verts.chunks_exact(3){
         let mat=v[0].mat.round() as u32;
-        if !matches!(mat,1|74|77|83) || v[0].layer==3. {continue}
+        if !matches!(mat,1|74|77|83|89) || v[0].layer==3. {continue}
         let a=Vec3::from_array(v[0].pos);
         let b=Vec3::from_array(v[1].pos);
         let c=Vec3::from_array(v[2].pos);
@@ -922,7 +922,7 @@ fn extract_lamps(verts:&[Vertex])->Vec<Lamp>{
         if area<0.00001{continue}
         let mid=(a+b+c)/3.;
         let rgb=Vec3::from_array(v[0].col);
-        let hue=if mat==83 {4}else if mat==74 && rgb.x>0.90 && rgb.y>0.72 && rgb.z<0.5{5}else if rgb.x>rgb.z*1.3 {if rgb.x>rgb.y*2. {0}else{1}}
+        let hue=if mat==83 {4}else if matches!(mat,74|89) && rgb.x>0.90 && rgb.y>0.72 && rgb.z<0.5{5}else if rgb.x>rgb.z*1.3 {if rgb.x>rgb.y*2. {0}else{1}}
             else if rgb.z>rgb.x*1.2 {2}else{3};
         let bin=bins.entry(((mid*0.55).round().as_ivec3().to_array(),hue))
             .or_insert((Vec3::ZERO,Vec3::ZERO,0f32));

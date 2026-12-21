@@ -117,7 +117,7 @@ struct Scene {
         me=initial;
     }
     void audit(){
-        path<<f<<'\t'<<xy(me.pos)<<'\t'<<me.hp<<'\t'<<int(p.kit().charge)<<'\t'<<in.yaw<<'\t'<<in.pitch<<'\t'<<me.speed<<'\t'<<p.progress;
+        path<<f<<'\t'<<xy(me.pos)<<'\t'<<me.hp<<'\t'<<int(p.kit().charge)<<'\t'<<in.yaw<<'\t'<<in.pitch<<'\t'<<me.speed<<'\t'<<p.portal.seconds();
         for(int j:{watch,second,third,ox,beast}){
             auto &a=g.a[j];
             if(a.hp>0)path<<'\t'<<j<<'@'<<xy(a.pos)<<'/'<<int(a.hp)<<':'<<g.bots[j].target<<':'<<int(a.action());

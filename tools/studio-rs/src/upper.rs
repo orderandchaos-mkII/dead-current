@@ -23,6 +23,7 @@ pub enum Kind {
     Aid,
     Radio,
     Writing,
+    Service,
     Kitchen,
     Seat,
 }
@@ -43,7 +44,7 @@ impl Bay {
             Kind::Writing => Some(("desk-fan", 0.93, 0.44, TOP)),
             Kind::Kitchen => Some(("kettle", 0.93, -0.37, TOP)),
             Kind::Seat => Some(("sofa", 0.9, 0., 0.)),
-            Kind::Aid => None,
+            Kind::Aid | Kind::Service => None,
         }
     }
 }
@@ -91,6 +92,8 @@ pub fn plan(b: &SolvedBuilding) -> Vec<Bay> {
                 Kind::Aid
             } else {
                 match (key as usize + fl as usize + cells.len()) % 4 {
+                    _ if b.spec.landmark==Some("spindle_works") => Kind::Service,
+                    0 if b.spec.industrial => Kind::Service,
                     0 => Kind::Seat,
                     1 => Kind::Writing,
                     2 if !b.spec.industrial => Kind::Kitchen,
@@ -166,7 +169,7 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
         if bay.kind != Kind::Seat {
             let tone = match bay.kind {
                 Kind::Aid => palette::CREAM,
-                Kind::Kitchen => palette::BRINE,
+                Kind::Kitchen | Kind::Service => palette::BRINE,
                 Kind::Radio => palette::SLATE,
                 _ => palette::WOOD,
             };
@@ -186,6 +189,20 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
                     palette::INK,
                     3.,
                 );
+            }
+            if bay.kind == Kind::Service {
+                // Spare carriers and tools on a drawer cabinet in the mill.
+                for j in 0..3{
+                    let y=0.185+0.166*j as f32;
+                    f.box3(s,-0.391,y,0.313,0.689,0.147,0.036,palette::IRON,3.);
+                    f.box3(s,-0.391,y+0.042,0.337,0.354,0.027,0.031,palette::ZINC,3.);
+                }
+                f.box3(s,0.261,TOP,0.,0.819,0.081,0.425,palette::TAR,3.);
+                for j in 0..5{
+                    let x=-0.047+j as f32*0.149;
+                    f.cyl(s,x,TOP+0.081,0.,0.036,0.206,palette::OCHRE,3.,7,0.029,2.);
+                    f.cyl(s,x,TOP+0.11,0.,0.062,0.128,palette::ZINC,3.,8,0.063,2.);
+                }
             }
             if bay.kind == Kind::Aid {
                 f.box3(s, 0., 0.14, 0.315, 0.52, 0.35, 0.023, palette::BRINE, 3.);

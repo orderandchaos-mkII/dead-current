@@ -2,9 +2,9 @@
 
 ## Playable districts
 
-[Three original colour keys and their prompts](after-dark/PROMPTS.md) guide the current locations. Compare the painted [mail hoist](after-dark/switchyard.png), [tide gauge](after-dark/breakwater.png) and [recording desk](after-dark/meridian.png) with the [in-game atlas](../../docs/atlas/index.html). Use the lighting studies for palette and atmosphere only. Design the footprint, routes, framing, landmarks and light fixtures from the story of each site.
+The [current concept art and briefs](after-dark/SHIFT.md) cover all 24 landmarks in Switchyard, Breakwater and Meridian Ward. Compare the [west container siding](../../docs/atlas/views/Y-track.webp), [tidal gates](../../docs/atlas/views/B-quay.webp) and [Tide Chapel recorder](../../docs/atlas/views/M-inside4.webp) with the [field atlas](../../docs/atlas/index.html). Use the lighting studies for palette and atmosphere only. Design routes, framing and fittings around the work people do at each site.
 
-The [landmark studies](after-dark/WORKS.md) pair the architecture and equipment designs for 13 sites with street and interior views.
+[Approaches and interiors](after-dark/WORKS.md) pair fourteen buildings with their equipment. [Earlier colour keys](after-dark/PROMPTS.md) show how the three districts evolved.
 
 ## World Studio
 
@@ -34,7 +34,7 @@ Early exterior and interior paintings for the two archived plans. The [new studi
 - [Silt Marsh · Ferry Shed](silt-marsh/ferry-shed.png)
 - [Kestrel · Floodplain Service Station](kestrel/forecourt.png)
 
-## Built-in image generation prompts
+## Historical image generation prompts
 
 The following notes describe the production of the remaining archive paintings. Their historical image inputs are outside the current district workflow.
 

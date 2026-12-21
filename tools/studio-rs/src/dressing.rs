@@ -157,6 +157,9 @@ pub fn exclusion_zones(ctx:&UrbanContext,buildings:&[SolvedBuilding],scene:&Scen
     let mut reserved=Vec::new();
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
         reserved.push(Rect::new(vec2(m.x,m.z),0.,vec2(18.5,3.6)));
+        if m.label==crate::landmarks::freight::TRANSFER {
+            reserved.push(Rect::new(vec2(m.x,m.z+4.8),0.,vec2(18.5,4.25)));
+        }
     }
     for b in buildings {
         let world=|x,z|Vec2::from_array(local_to_world_xf(&b.xform,x,z));

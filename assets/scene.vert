@@ -19,6 +19,7 @@ layout(location=0)in vec3 pos;
   uniform vec3 coordOrigin;
   uniform float time,coordScale;
   out vec3 P,inkRGB,N,Fibre;
+  out float aboveGround;
   flat out int material;
   void main(){
     vec3 v=pos*coordScale+coordOrigin;
@@ -34,7 +35,16 @@ layout(location=0)in vec3 pos;
     P=v;
     // Positions in the undeformed costume keep pigment on the cloth even
     // as a skinned character crosses the scene or rotates on the lightbox.
-    Fibre=(mode==0 && (M==12 || (M>=54 && M<=59))) ? rest*.125 : rest;
+    bool wall=mode==0 && (M==12 || (M>=54 && M<=59) || M==89);
+    Fibre=wall ? rest*.125 : rest;
+    aboveGround=v.y;
+    // See wall_bytes in game_export.rs. Decode before interpolation.
+    if(wall && coordScale<1. && rest.y>=128.){
+      ivec3 data=ivec3(rest);
+      int grade=(data.x>>6)+((data.y>>5)&3)*4+(data.z>>6)*16;
+      aboveGround-=float(grade)*.25-6.;
+      Fibre=vec3(data&ivec3(63,31,63))*.125;
+    }
     if(M>=20 && M<45)Fibre=rest/255.;
     if(mode==4){
       gl_Position=vec4(v.x*lens.x,(v.y-1.04)*lens.y-.072,-v.z*.49,1.);
@@ -47,4 +57,7 @@ layout(location=0)in vec3 pos;
     if(mode==2)q=v;
     else q.xy+=mat2(cant.x,cant.y,-cant.y,cant.x)*q.xy;
     gl_Position=vec4(q.xy*lens,q.z*1.00026-.07001,q.z);
+    // Keep view-model depth for correct self-occlusion without clearing
+    // the world. Contact shading ignores this interval (see tape.frag).
+    if(mode==2)gl_Position.z=mix(-q.z,gl_Position.z,.03125);
   }

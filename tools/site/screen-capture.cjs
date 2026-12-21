@@ -22,7 +22,13 @@ function revision() {
       file+' is stale. Build district-survey before capturing.')
     hash.update(mesh).update(fs.readFileSync(path.join(build,'districts',key+'.layout.bin')))
   }
-  return hash.update(fs.readFileSync(path.join(build,'assets','scene.frag'))).digest('hex')
+  // Projection, post-processing and surface inks change every camera too.
+  for (const file of ['scene.vert','scene.frag','tape.frag','walls.bin.gz']) {
+    const asset=fs.readFileSync(path.join(build,'assets',file))
+    assert(asset.equals(fs.readFileSync(path.join(root,'assets',file))),file+' is stale. Rebuild the game before capture.')
+    hash.update(asset)
+  }
+  return hash.digest('hex')
 }
 function verifyRoll(dir,expected=revision()) {
   const file=path.join(dir,'revision.txt')

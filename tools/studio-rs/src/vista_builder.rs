@@ -340,6 +340,8 @@ fn build_waterfront_quays_and_docks(
     pz1: f32,
 ) -> Vec<[f32; 2]> {
     let mut placed_jetties: Vec<[f32; 2]> = Vec::new();
+    let discharge=crate::landmarks::quay::outflows(solved);
+    let outlet=|x,z,r:f32|discharge.iter().any(|a|a.point_gap(glam::vec2(x,z))<r);
     let water_polys: Vec<&[[f32; 2]]> = solved
         .road_network
         .closed_zones
@@ -642,7 +644,7 @@ fn build_waterfront_quays_and_docks(
                 let bz = a[1] + tz * db;
                 let lx = bx + nx * 0.62;
                 let lz = bz + nz * 0.62;
-                if is_true_shore(bx, bz) && !near_any_road(lx, lz, 2.4) && !near_any_building(lx, lz, 0.8) {
+                if is_true_shore(bx, bz) && !outlet(bx,bz,0.35) && !near_any_road(lx, lz, 2.4) && !near_any_building(lx, lz, 0.8) {
                     let quay_y = quay_height(lx, lz);
                     let bf = Frame::new(lx, quay_y + 0.12, lz, yaw_edge, 1.0);
                     // Cast-iron mooring bollard (plinth + waisted drum + domed crown)
@@ -689,7 +691,7 @@ fn build_waterfront_quays_and_docks(
                 let too_close = placed_jetties
                     .iter()
                     .any(|p| (p[0] - jx).hypot(p[1] - jz) < 28.0);
-                if !too_close && is_true_shore(jx, jz) && !near_any_road(jx, jz, 6.5) {
+                if !too_close && !outlet(jx,jz,4.5) && is_true_shore(jx, jz) && !near_any_road(jx, jz, 6.5) {
                     // Measure clear open water extending out along (-nx, -nz)
                     let mut avail = 0.0f32;
                     let mut probe = 3.0f32;
@@ -704,6 +706,7 @@ fn build_waterfront_quays_and_docks(
                         if !in_any_water(wx, wz)
                             || !side_ok
                             || near_any_road(wx, wz, 5.0)
+                            || outlet(wx,wz,4.5)
                             || !other_jetty_ok
                         {
                             break;

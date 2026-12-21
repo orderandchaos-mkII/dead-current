@@ -34,7 +34,7 @@ take('health','wounds triage killed extracted post-raid','ui/')
 take('recordings','recording-rasp recording-venin recording-halo recording-canker','audio/')
 for(const suffix of words('clear dazzle flight inside-smoke lure-pad pack slick smoke splash tangle warning'))
   take('encounters','encounter-'+suffix,'encounters/')
-for(const district of districts)for(const subject of words('route cabinet circuit call leaving'))
+for(const district of districts)for(const subject of words('route cabinet circuit call charging leaving'))
   take('field',district+'-'+subject,'routes/')
 for(let j=0;j<4;++j){
   singles['hollows/live'+j]='raid/live'+j
@@ -94,6 +94,7 @@ sheet('Floodwall',2,seq(6,i=>'materials/salt-0-'+i),832)
 // Preserve existing public image URLs, even for links into earlier editions.
 const web={
   kestrel:'dusk/Y-track',silt:'dusk/B-front2',street:'dusk/M-reverse',receiver:'dusk/M-phone0',
+  charging:'field/switchyard-charging',portal:'field/switchyard-leaving',
   watch:'raid/watch',chase:'encounters/encounter-flight',pack:'menus/loadout',
   'silt-briefing':singles['breakwater-briefing'],forecourt:singles['raid/weighbridge'],
   'raid-rose-window':singles['raid/raid-chapel']

@@ -316,7 +316,8 @@ void Game::undertideBite() {
     auto &v=a[grabbed];
     if (grabbed<clients) {
         auto &runner=p[grabbed];
-        runner.reload=runner.progress=runner.vy=runner.walk=0;
+        runner.reload=runner.vy=runner.walk=0;
+        runner.portal.cancel();
         v.swing={runner.grip()};
         runner.reloadSpan=0;
         runner.reloadCount=runner.changeLoad=0;

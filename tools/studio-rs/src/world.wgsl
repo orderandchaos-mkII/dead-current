@@ -114,17 +114,17 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let rip = sin(in.pos.x * 2.4 + time * 1.6) * cos(in.pos.z * 2.1 - time * 1.2);
         let fres = pow(1.0 - max(0.0, dot(N, V)), 2.5);
         col = mix(col * (0.9 + 0.15 * rip), vec3<f32>(0.32, 0.55, 0.72), 0.25 + 0.5 * fres);
-    } else if (in.mat == 59) {
+    } else if (in.mat == 59 || in.mat == 89) {
         let fres = pow(1.0 - abs(dot(N, V)), 2.0);
         col = mix(col, vec3<f32>(0.45, 0.68, 0.82), 0.22 + 0.45 * fres);
     }
 
-    if (N.y>0.86 && (in.mat==2 || in.mat==6 || in.mat==11 || in.mat==54 || in.mat==55)){
+    if (N.y>0.86 && (in.mat==2 || in.mat==6 || in.mat==11 || in.mat==54 || in.mat==55 || in.mat==91)){
         let puddle=smoothstep(0.21,0.88,0.7*noise(uv*0.35)+0.18*n1+0.12*n2);
         wet=select(0.18+0.44*puddle,0.69,in.mat==6);
     }
     if (N.y<0.85 || lighting==0){wet=0.0;}
-    let radiant = (in.mat == 1 || in.mat == 74 || in.mat == 77 || in.mat==83);
+    let radiant = (in.mat == 1 || in.mat == 74 || in.mat == 89 || in.mat == 77 || in.mat==83);
     if (radiant) {
         let boost = select(select(1.05, 1.65, lighting == 1), 2.45, lighting == 2);
         col = mix(col,col*col,select(0.5,0.0,lighting==0))*boost;

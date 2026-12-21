@@ -84,11 +84,24 @@ inline void fieldStills(App &app,const string &out) {
             if (i) frame(prefix+"circuit");
         }
         require(!(app.pack().exits&(1<<service)),"service gate already assigned");
-        look(gate+Vec{0,-1.45f},gate,.26f); // Stand within the usable patch to see the call prompt.
+        // Wait just inside the outer light. Capture both states of the
+        // service portal using the live timer and the same camera position.
+        look(gate+Vec{0,gate.z>0?-3.47f:3.47f},gate,-.047f);
+        g.input[0]={app.me().yaw,app.me().pitch};
+        g.nextRival=limit;
+        for(int i=clients;i<actors;++i)g.a[i].hp=0;
         require(app.nearby().op==Action::Call,"pickup");
         frame(prefix+"call");
         require(app.dispatch(app.nearby()),"service exit");
-        g.step();
+        for(int i=0;i<Portal::duration;++i) {
+            g.step();
+            app.v.time+=tick;
+            if(i==161){
+                require(app.pack().portal.ticks==162 && app.me().hp==maxHealth,"unsafe approach");
+                frame(prefix+"charging");
+            }
+        }
+        require(app.pack().portal.open() && !app.pack().result,"jump required");
         frame(prefix+"leaving");
     }
 }

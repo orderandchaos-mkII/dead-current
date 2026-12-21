@@ -4,7 +4,7 @@
 // R is engraved light/dark, G exposes the undercoat, B retains moisture.
 'use strict'
 const fs=require('node:fs'), zlib=require('node:zlib'), path=require('node:path')
-const size=384, pitch=size*3, clamp=x=>Math.min(255,Math.max(0,Math.round(x)))
+const layers=8, size=384, pitch=size*3, clamp=x=>Math.min(255,Math.max(0,Math.round(x)))
 const output=path.resolve(__dirname,'../assets/walls.bin.gz')
 function sheet(mat){
   let seed=123456+mat*7837
@@ -66,25 +66,39 @@ function sheet(mat){
   // joint, short sunward lip and a handful of ragged corners.
   if(mat===0 || mat===1 || mat===4){
     const ceramic=mat===0, cast=mat===1
-    let w=cast?192:ceramic?32:48,h=cast?96:ceramic?24:16
+    let w=cast?192:ceramic?24:24,h=cast?96:ceramic?24:8
     for(let y=0;y<N;y+=h)for(let i=0;i<N;i+=w){
       const x=i+(!ceramic&&!cast&&y/h%2?w/2:0)
-      let light=choose(149,190)
+      let light=choose(160,201)
       if(!cast&&random()<.054)light-=32
+      const brick=mat===4
       for(let v=0;v<h;v++)for(let u=0;u<w;u++){
         const r=w-1-u,t=h-1-v,d=Math.min(u,v,r,t)
-        const bevel=(u===1||v===h-2)?38:(v===1||u===w-2)?-27:0
-        let lit=light+bevel
-        if(cast)lit-=Math.max(0,13-Math.min(u,t))*(1.94+random())
-        if(!d)lit=(cast?41:ceramic?80:68)+random()*16
-        put(x+u,y+v,lit,0,ceramic?116+v:cast?28:46)
+        // One recessed seam shared by successive courses. Preserve the
+        // face of the small units when minified along a long wall.
+        const bevel=u===1||t===0?brick?17:32:v===1||r===0?brick?-14:-24:0
+        let lit=light+bevel,chip=0,wet=ceramic?143:cast?32:48
+        if(cast){
+          lit-=Math.max(0,12-Math.min(u,t))*(1.53+random())
+          if(v%24<2)lit-=16
+          if(u%67===0 && v%24<16)lit-=12
+        }
+        if(brick && random()<.156)lit+=choose(-31,24)
+        if(u===0||v===0){
+          lit=(cast?48:ceramic?84:92)+choose(0,17)
+          wet=cast?98:ceramic?51:119
+        }else if(brick && d<2 && random()<.026){
+          lit=63
+          chip=67
+        }
+        put(x+u,y+v,lit,chip,wet)
       }
       if(cast){
         for(let dx of [14,174])for(let dy of [11,81])bolt(x+dx,y+dy,3)
         hatch(x+3,y+3,choose(12,38),choose(11,21))
         stroke(x+3,y+2,x+w-3,y+2,1,68,59,123,.13)
         for(let j=0;j<6;j++)flake(x+choose(0,w),y+choose(-2,2),choose(3,11),choose(3,8),95)
-      } else if(random()<.19) {
+      } else if(random()<(brick?.031:.145)) {
         hatch(x+2,y+2,choose(5,15),choose(5,11))
       }
       if(ceramic&&random()<.37)stroke(x+4,y+h-4,x+11,y+h-4,1,217,0,216,.25)
@@ -94,13 +108,13 @@ function sheet(mat){
   if(mat===2) {
     // Folds in a painted steel shutter, riveted to two horizontal rails.
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-      const u=i%32,v=j%192
-      let shade=167+Math.floor(i/32)%3*5
-      if(u<7)shade=[52,38,69,92,216,203,137][u]
+      const u=i%24,v=j%192
+      let shade=167+Math.floor(i/24)%4*4
+      if(u<9)shade=[98,69,75,89,134,214,228,204,186][u]
       if(v<5)shade=[45,58,91,225,152][v]
-      put(i,j,shade,0,u<3?162:98)
+      put(i,j,shade,0,u<4?68:u<9?201:105)
     }
-    for(let j=0;j<N;j+=192)for(let i=0;i<N;i+=32){
+    for(let j=0;j<N;j+=192)for(let i=0;i<N;i+=24){
       bolt(i+15,j+10,2)
       hatch(i+6,j+5,choose(6,14),choose(12,35))
       for(let m=0;m<4;m++){
@@ -111,43 +125,95 @@ function sheet(mat){
   }
   if(mat===3){
     // Cut boards. The rings turn the grain around knots.
-    for(let x=0;x<N;x+=24){
-      const light=choose(134,194),knot=choose(0,N),cx=choose(7,17)
-      for(let j=0;j<N;j++)for(let i=0;i<24;i++){
+    for(let x=0;x<N;x+=16){
+      const light=choose(134,194),knot=choose(0,N),cx=choose(5,12)
+      for(let j=0;j<N;j++)for(let i=0;i<16;i++){
         const dy=(j-knot+576)%384-192, dx=i-cx, r=dx*dx+.1*dy*dy
-        let lit=light+(i%5===1?-5:0)
-        if(i<4)lit=[29,52,110,222][i]
-        if(i===23)lit=71
+        const turn=1.65*Math.sin(.85*dx)/(1.+r*.012)
+        const ring=Math.sin(2.43*i+turn+.61*Math.cos(2*Math.PI*j/N))
+        let lit=light+Math.round(ring*3)*4
+        if(i<3)lit=[56,126,207][i]
+        if(i===15)lit=124
         if(r<26)lit=r<7?54:r<13?183:r<20?87:143
         put(x+i,j,lit,0,30)
       }
       for(let k=0;k<16;k++){
-        const cx0=x+choose(4,22),y=choose(0,N)
+        const cx0=x+choose(4,15),y=choose(0,N)
         stroke(cx0,y,cx0+choose(-1,2),y+choose(7,103),1,light*choose(52,84)*.01,13,28,.09)
       }
       for(let j=0;j<N;j+=192){
         bolt(x+10,j+8,2)
         if(random()<.2){
-          stroke(x,j,x+23,j+1,2,42)
+          stroke(x,j,x+15,j+1,2,42)
           hatch(x+3,j+3,14,11)
         }
       }
     }
   }
   if(mat===5){
-    // Wired glass. A diagonal reflected strip, cloudy water trails,
-    // intermittent lead and hairline breaks. No simulated view through cover.
+    // A fine continuous reinforcement grid behind drops. The environment
+    // reflection moves with the viewer and lives in the fragment shader.
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-      let lo=(i*2-j+768)%384
-      const shade=lo<85?198:lo<104?132:lo<119?184:109
-      const wire=(i+j)%23===0||((i-j+384)%23===0)
-      put(i,j,shade-(wire?24:0)+20*Math.cos(j*Math.PI*2/N),0,170)
+      const wire=(i+j)%16===0||((i-j+384)%16===0)
+      const frost=12*Math.cos(j*Math.PI*2/N)+6*Math.cos((i-j)*Math.PI/96)
+      put(i,j,159+(wire?-35:Math.round(frost/4)*4),0,wire?124:170)
     }
-    for(let k=0;k<116;k++){
-      let x=choose(0,N),y=choose(0,N)
-      stroke(x,y,x-1,y-choose(4,69),choose(1,4),choose(107,179),0,190,.12)
+    for(let k=0;k<125;k++){
+      const x=choose(0,N),y=choose(0,N),h=choose(5,71)
+      stroke(x,y,x-1,y-h,choose(1,3),146,7,230,.11)
+      stroke(x+1,y-h,x+1,y-h+choose(1,5),1,224,0,244)
+      put(x,y-h-1,84,3,253)
     }
-    for(let k=0;k<7;k++)crack(choose(0,N),choose(0,N),choose(4,12))
+    for(let i=0;i<340;i++){
+      const x=choose(0,N),y=choose(0,N)
+      put(x,y,105,0,209)
+      put(x+1,y+1,206,2,222)
+    }
+    if(random()<.9)crack(choose(0,N),choose(0,N),7)
+    return pixels
+  }
+  if(mat===6){
+    // Rolled metal, dry brush across the machinery enamel, local bare
+    // steel and staining. The blue channel controls reflected light.
+    for(let j=0;j<N;j++){
+      const shade=choose(157,172)
+      for(let i=0;i<N;i++)put(i,j,shade,0,154)
+      for(let k=0;k<7;k++){
+        const x=choose(0,N)
+        stroke(x,j,x+choose(5,39),j,1,choose(145,189),0,choose(96,167),.18)
+      }
+    }
+    for(let k=0;k<46;k++){
+      const x=choose(0,N),y=choose(0,N)
+      stroke(x,y,x-1,y-choose(3,31),choose(1,4),150,47,182,.14)
+      flake(x,y,choose(1,5),choose(2,7),choose(92,207))
+    }
+    for(let k=0;k<26;k++){
+      const x=choose(0,N),y=choose(0,N)
+      const u=x+choose(3,38),v=y+choose(-7,10)
+      stroke(x,y,u,v,1,112,147,200,.12)
+      stroke(x,y+1,u,v+1,1,232,33,228,.39)
+    }
+    return pixels
+  }
+  if(mat===7){
+    // Broken aggregate, tar-filled cracks, wet seams and pale chippings.
+    // Quantised values keep the repeatable tile cheap to ship to browsers.
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const pebble=random()
+      put(i,j,pebble<.35?137:pebble<.87?158:185,0,pebble<.35?119:63)
+    }
+    for(let k=0;k<1350;k++){
+      const x=choose(0,N),y=choose(0,N)
+      const light=choose(164,217)
+      stroke(x,y,x+choose(1,4),y+choose(0,2),1,light,32,24)
+      put(x,y-1,103,35,138)
+    }
+    for(let i=0;i<5;i++)crack(choose(0,N),choose(0,N),choose(6,17))
+    for(let j=0;j<14;j++){
+      const x=choose(0,N),y=choose(0,N)
+      stroke(x,y,x+choose(1,5),y+choose(5,36),choose(2,5),108,164,208,.12)
+    }
     return pixels
   }
   for(let j=0;j<(mat===0?36:mat===1?61:99);j++){
@@ -166,12 +232,11 @@ function sheet(mat){
   return pixels
 }
 function bake(){
-  const layers=Array.from({length:6},(_,i)=>sheet(i))
-  return Buffer.concat(layers)
+  return Buffer.concat(Array.from({length:layers},(_,i)=>sheet(i)))
 }
 if(require.main===module){
   const blob=zlib.gzipSync(bake(),{level:9})
   fs.writeFileSync(output,blob)
-  console.log('Six wall plates, '+blob.length+' bytes packed')
+  console.log('Eight finish plates, '+blob.length+' bytes packed')
 }
-module.exports={bake,size}
+module.exports={bake,size,layers}

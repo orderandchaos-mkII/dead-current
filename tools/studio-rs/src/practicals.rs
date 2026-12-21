@@ -57,7 +57,7 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
     while first + 3 <= verts.len() {
         let v = verts[first];
         let mat = v.mat.round() as u8;
-        if v.layer > 2.5 || !matches!(mat, 74 | 77 | 83) {
+        if v.layer > 2.5 || !matches!(mat, 74 | 77 | 83 | 89) {
             first += 3;
             continue;
         }
@@ -372,58 +372,120 @@ fn station(f: ExportFixture, l: &ExportedLayout) -> Frame {
     )
 }
 
+// The aperture opens across local Z = 0. Its outer approach crosses
+// the cyan rim at the same radius used by Exit::contains in game.hpp.
+fn return_apron(s: &mut MeshStream, l: &ExportedLayout, f: Frame) {
+    use crate::catalogue::palette::{DINER_RED, IRON, SLATE, TAR, ZINC};
+    use crate::footprint::EXIT_RADIUS;
+    let surface = |a: f32, r: f32, h: f32| {
+        let [x, _, z] = f.pt(a.cos() * r, 0., a.sin() * r);
+        [x, game_floor(&l.heights, x, z) + h, z]
+    };
+    for i in 0..80 {
+        let theta = |u: f32| std::f32::consts::TAU * (u + i as f32) / 80.;
+        let strip = |s: &mut MeshStream, r0, r1, y, a, b, color, mat| {
+            let p = |t, v| surface(theta(t), v, y);
+            s.quad(p(a, r0), p(b, r0), p(b, r1), p(a, r1), color, mat, 1., None);
+        };
+        let p = |j| surface(theta(j), 0.923, 0.051);
+        s.tri(surface(0., 0., 0.051), p(1.), p(0.), SLATE, 3., 1., None);
+        for (a, b, c) in [
+            (0.923, 1.588, IRON),
+            (1.588, 2.281, SLATE),
+            (2.281, 3.251, IRON),
+            (3.251, 3.76, TAR),
+        ] {
+            strip(s, a, b, 0.051, 0., 1., c, 3.);
+        }
+        for r in [1.582, 2.273, 3.223, 3.277, 3.684] {
+            strip(s, r, r + 0.024, 0.069, 0., 1., ZINC, 3.);
+        }
+        if i % 2 == 0 {
+            strip(
+                s,
+                EXIT_RADIUS - 0.141,
+                EXIT_RADIUS + 0.013,
+                0.083,
+                0.063,
+                0.968,
+                [0.188, 0.693, 0.717],
+                74.,
+            );
+            strip(s, 1.177, 1.298, 0.077, 0.026, 1.387, DINER_RED, 3.);
+        } else {
+            strip(s, 3.375, 3.479, 0.077, 0.343, 0.516, ZINC, 3.);
+        }
+        if i % 5 == 0 {
+            strip(s, 1.347, 3.231, 0.066, 0., 0.074, INK, 3.);
+        }
+        {
+            let (r0, r1) = (3.76, 3.78);
+            s.quad(
+                surface(theta(0.), r0, 0.051),
+                surface(theta(1.), r0, 0.051),
+                surface(theta(1.), r1, -0.046),
+                surface(theta(0.), r1, -0.046),
+                IRON,
+                3.,
+                1.,
+                None,
+            );
+        }
+    }
+}
+
 fn exits(s: &mut MeshStream, l: &mut ExportedLayout) {
+    use crate::catalogue::palette::{IRON, SLATE};
+    use crate::footprint::EXIT_POST;
+    use crate::landmarks::{bar, controls::at, transit::projector};
     for e in &l.exits {
-        let y = e.ly - 3.4;
         let yaw = if e.z > 0. { PI } else { 0. };
+        let y = e.ly - 3.4;
         let f = Frame::new(e.x, y, e.z, yaw, 1.);
+        return_apron(s, l, f);
         for side in [-1., 1.] {
-            let x = side * crate::footprint::EXIT_POST;
+            let x = side * EXIT_POST;
             let [px, _, pz] = f.pt(x, 0., 0.);
             let foot = game_floor(&l.heights, px, pz) - y;
-            f.box3(s, x, foot - 0.1, 0., 0.37, 0.69, 0.41, RIM, 0.);
-            f.box3(s, x, foot + 0.59, 0., 0.194, 2.48 - foot, 0.194, INK, 0.);
-            for k in 0..3 {
-                f.box3(
+            projector(s, at(f, x, 0., 0.), foot, side);
+            emit_hull(&mut l.blocks, px, pz, 0., 1.136, 1.474, 1.072 - foot, 0., 0);
+            for z in [-0.83, 0.83] {
+                emit_hull(&mut l.blocks, px, pz + z, 0., 0.701, 0.33, 1.168 - foot, 0., 0);
+            }
+            emit_hull(&mut l.blocks, px, pz, 0., 1.071, 1.113, 2.486, 1.05 - foot, 0);
+        }
+        for h in [2.923, 3.205] {
+            f.box3(s, 0., h, 0., 4.746, 0.069, 0.148, IRON, 3.);
+        }
+        for sign in [-1., 1.] {
+            for i in 0..3 {
+                let x = (1.572 + i as f32 * 0.232) * sign;
+                let dy = if i % 2 == 0 { 0.26 } else { -0.26 };
+                bar(
                     s,
-                    x,
-                    foot + 0.72 + 0.29 * k as f32,
-                    0.,
-                    0.21,
-                    0.145,
-                    0.21,
-                    YELLOW,
-                    0.,
-                )
-            }
-            emit_hull(&mut l.blocks, px, pz, 0., 0.37, 0.41, 0.59, 0., 0);
-            emit_hull(&mut l.blocks, px, pz, 0., 0.21, 0.21, 2.48 - foot, 0.59, 0);
-        }
-        f.box3(s, 0., 2.53, 0., 4.96, 0.62, 0.28, ENAMEL, 0.);
-        emit_hull(&mut l.blocks,e.x,e.z,0.,4.96,0.28,0.62,2.53,0);
-        f.box3(s, 0., 3.15, 0., 0.44, 0.13, 0.38, INK, 0.);
-        f.box3(s, 0., 3.28, 0., 0.268, 0.216, 0.268, [0.12, 0.22, 0.21], 0.);
-        f.box3(s, 0., 3.50, 0., 0.32, 0.059, 0.32, INK, 0.);
-        for tilt in [0., PI] {
-            let g = f.local(0., 0., 0., tilt, 1.);
-            lightbox_text(s, g, &e.name, 2.849, 0.151, CYAN);
-            for side in [-1., 1.] {
-                for k in -2..=2_i32 {
-                    g.box3(
-                        s,
-                        side * (1.74 + 0.061 * k.abs() as f32),
-                        2.793 + 0.077 * k as f32,
-                        0.154,
-                        0.096,
-                        0.082,
-                        0.03,
-                        YELLOW,
-                        74.,
-                    );
-                }
+                    f,
+                    [x, 3.086 - dy * 0.5],
+                    [x + 0.232 * sign, 3.086 + dy * 0.5],
+                    0.056,
+                    0.084,
+                    SLATE,
+                );
             }
         }
-        f.box3(s, 0., 2.487, 0., 1.58, 0.055, 0.19, [0.38, 0.87, 0.88], 74.);
+        f.box3(s, 0., 2.807, 0., 3.256, 0.469, 0.284, SLATE, 3.);
+        emit_hull(&mut l.blocks, e.x, e.z, 0., 3.253, 0.284, 0.469, 2.807, 0);
+        // Live lens in render.cpp reflects assignments and closing time.
+        f.box3(s, 0., 3.264, 0., 0.388, 0.028, 0.298, INK, 3.);
+        f.box3(s, 0., 3.28, 0., 0.268, 0.216, 0.268, [0.12, 0.22, 0.21], 3.);
+        f.box3(s, 0., 3.50, 0., 0.32, 0.059, 0.32, INK, 3.);
+        for turn in [0., PI] {
+            let g = f.local(0., 0., 0., turn, 1.);
+            g.box3(s, 0., 2.837, 0.143, 3.17, 0.409, 0.047, INK, 3.);
+            lightbox_text(s, g, &e.name, 3.047, 0.176, [0.902, 0.749, 0.49]);
+            for d in [-1., 1.] {
+                g.box3(s, 1.494 * d, 2.933, 0.168, 0.033, 0.222, 0.028, CYAN, 74.);
+            }
+        }
     }
 }
 
@@ -587,7 +649,10 @@ pub(super) fn install(
     let mut s = MeshStream::with_capacity(16000);
     street_fittings(&mut s, l);
     if crate::raids::is_raid(&scene.name) {
-        arrivals(&mut s,l,scene);
+        let [x,z]=l.lift_anchor;
+        let district=crate::raids::ROTATION.iter().position(|r|r.0==scene.name).unwrap();
+        crate::landmarks::transit::lift(&mut s,Frame::new(x,lift_datum([x,z],&l.heights),z,0.,1.),district);
+        arrivals(&mut s,l,scene,district);
         // Four recessed uplights in the Exchange's planted strip. Use
         // the final tree positions so an editor adjustment keeps the throw.
         if scene.name=="meridian-ward" {
@@ -626,23 +691,47 @@ pub(super) fn install(
 
 // Shielded service lamps are bolted to the inward wall of each insertion
 // court. The fixture colour and bay number are shared with the wayfinding.
-fn arrivals(s:&mut MeshStream,l:&ExportedLayout,scene:&Scene) {
-    for (k,m) in scene.markers.iter().filter(|m|m.kind=="player_spawn").enumerate(){
+fn arrivals(s: &mut MeshStream, l: &ExportedLayout, scene: &Scene, district: usize) {
+    for (k, m) in scene.markers.iter().filter(|m| m.kind == "player_spawn").enumerate() {
         let inward = -m.z.signum();
-        let z=m.z+inward*4.;
-        let f=Frame::new(m.x,game_floor(&l.heights,m.x,z),z-inward*0.25,if inward>0.{PI}else{0.},1.);
-        let colour=if k>=3 {[1.,0.58,0.24]}else{[0.31,0.78,1.]};
-        f.box3(s,0.,1.79,0.132,1.47,0.51,0.132,ENAMEL,0.);
-        f.box3(s,0.,2.28,0.264,1.62,0.137,0.42,INK,0.);
-        f.box3(s,0.,2.226,0.36,1.27,0.07,0.117,colour,74.);
-        for end in [-1.,1.]{
-            f.box3(s,end*0.724,2.188,0.284,0.09,0.103,0.355,INK,0.);
-            f.box3(s,end*0.698,1.834,0.205,0.036,0.346,0.024,colour,0.);
+        let z = m.z + inward * 4.;
+        let f = Frame::new(
+            m.x,
+            game_floor(&l.heights, m.x, z),
+            z - inward * 0.25,
+            if inward > 0. { PI } else { 0. },
+            1.,
+        );
+        let colour = if k >= 3 { [1., 0.58, 0.24] } else { [0.31, 0.78, 1.] };
+        f.box3(s, 0., 1.79, 0.132, 1.47, 0.51, 0.132, ENAMEL, 0.);
+        f.box3(s, 0., 2.28, 0.264, 1.62, 0.137, 0.42, INK, 0.);
+        f.box3(s, 0., 2.226, 0.36, 1.27, 0.07, 0.117, colour, 74.);
+        for end in [-1., 1.] {
+            f.box3(s, end * 0.724, 2.188, 0.284, 0.09, 0.103, 0.355, INK, 0.);
+            f.box3(s, end * 0.698, 1.834, 0.205, 0.036, 0.346, 0.024, colour, 0.);
         }
-        lightbox_text(s,f,&format!("{} 0{}",if k>=3{"S"}else{"N"},k%3+1),2.005,0.209,colour);
-        for end in [-1.,1.] {
-            f.box3(s,end*0.58,1.85,0.016,0.072,0.49,0.30,RIM,0.);
+        lightbox_text(
+            s,
+            f,
+            &format!("{} 0{}", if k >= 3 { "S" } else { "N" }, k % 3 + 1),
+            2.005,
+            0.209,
+            colour,
+        );
+        for end in [-1., 1.] {
+            f.box3(s, end * 0.58, 1.85, 0.016, 0.072, 0.49, 0.30, RIM, 0.);
         }
-        f.box3(s,-0.67,0.04,-0.10,0.041,1.75,0.047,RIM,0.);
+        f.box3(s, -0.67, 0.04, -0.10, 0.041, 1.75, 0.047, RIM, 0.);
+        // The last solid bay of each court faces the protected approach.
+        let side = if m.label == "East" { 1. } else { -1. };
+        let x = m.x + side * 5.34;
+        let bay = Frame::new(
+            x,
+            game_floor(&l.heights, x, z),
+            z - inward * 0.192,
+            if inward > 0. { PI } else { 0. },
+            1.,
+        );
+        crate::landmarks::transit::mouth(s, bay, k % 3 + 1, inward > 0., district, -side * inward);
     }
 }

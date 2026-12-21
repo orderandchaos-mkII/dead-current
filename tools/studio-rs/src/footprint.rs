@@ -16,12 +16,14 @@ pub const FLOOR: f32 = 0.06;
 
 // The extraction sign spans east/west. The approach faces the centre of
 // the district. Reserve the landing before fitting lot walls and furniture.
-pub const EXIT_POST: f32 = 2.37;
+pub const EXIT_POST: f32 = 2.755;
+pub const EXIT_RADIUS: f32 = 3.6;
+pub const EXIT_SPACE: f32 = EXIT_RADIUS+0.59;
 pub const EXIT_RUN: f32 = 6.8;
 pub fn exit_clearance(x: f32, z: f32) -> [Rect; 2] {
     let p = vec2(x, z);
     [
-        Rect::new(p, 0., vec2(EXIT_POST + 1.66, 2.15)),
+        Rect::new(p, 0., vec2(EXIT_POST + 2., EXIT_SPACE)),
         Line::new(p, p - vec2(0., z.signum() * EXIT_RUN)).rect(1.09),
     ]
 }

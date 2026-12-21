@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -152,7 +153,7 @@ void retreat() {
         while(exit<4 && !(b.exits&(1<<exit)))++exit;
         CHECK(exit<4);
         const auto &destination=world(g.bits).exits[exit];
-        const Vec start=destination+Vec{0,destination.z>0 ? -1.65f:1.65f};
+        const Vec start=destination+Vec{0,destination.z>0 ? -3.26f:3.26f};
         lastLeg(g,start);
         if(treat) {
             CHECK(g.command(0,{Action::Quick,0}) && h.worst()==Bleed::Light);
@@ -165,18 +166,26 @@ void retreat() {
         CHECK(dist(start,v.pos)>.5f && dist(v.pos,destination)<dist(start,destination));
         g.input[0].z=0;
         for(int i=0;i<300 && v.hp>0;i++)g.step();
+        if(treat)returnTest::cross(g);
         CHECK(g.reports[0].outcome==(treat ? End::Extracted : End::Killed));
         CHECK(b.result==(treat ? 1 : -1) && g.reports[0].bleeds()==(treat ? 0 : 9));
     }
 }
 // The short case above tests the hold itself. Here the player has to
 // cover 25 metres first. Choose an open approach on each shipped map.
-Vec approach(const Exit &exit,WorldState bits) {
-    for(int angle=0;angle<360;angle+=2) {
-        const auto step=front(angle*pi/180.f)*.1f;
-        int j=1;
-        while(j<=250 && !blocked(exit+step*j,bits,.40f)) ++j;
-        if(j>250) return exit+step*250;
+// Approach the marked rim first. A runner may need to round a
+// projector instead of cutting across the equipment to reach the lane.
+struct Retreat { Vec start,wait; };
+Retreat approach(const Exit &exit,WorldState bits) {
+    for(float side:{exit.z>0?-1.f:1.f,exit.z>0?1.f:-1.f}) {
+        const Vec wait=exit+Vec{0,2.64f*side};
+        for(int angle=0;angle<360;angle+=2) {
+            const auto step=front(angle*pi/180.f)*.1f;
+            if(step.z*side<0)continue;
+            int j=1;
+            while(j<=250 && !blocked(wait+step*j,bits,.40f)) ++j;
+            if(j>250) return {wait+step*250,wait};
+        }
     }
     throw std::runtime_error(string("No open retreat sample at ")+exit.name);
 }
@@ -188,7 +197,7 @@ void walkHome() {
         CHECK(exits.size()==4);
         for(int k=0;k<4;++k) {
             const auto &exit=exits[k];
-            const Vec start=approach(exit,original.bits);
+            const auto [start,wait]=approach(exit,original.bits);
             for(int wraps=0;wraps<=2;++wraps) {
                 Game g=original;
                 auto &b=g.p[0];
@@ -203,10 +212,15 @@ void walkHome() {
                         CHECK(g.command(0,{Action::Quick,0}) && b.health.worst()==Bleed::Light);
                     if(frame==108 && wraps==2)
                         CHECK(g.command(0,{Action::Quick,0}) && !b.health.bleeding() && v.hp==8);
-                    auto delta=exit-v.pos;
+                    const auto delta=wait-v.pos;
                     g.input[0].yaw=std::atan2(delta.x,-delta.z);
-                    g.input[0].z=delta.len()>.3f ? 1 : 0;
+                    g.input[0].z=delta.len()>.21f ? 1 : 0;
                     g.step();
+                    if(b.portal.open()){
+                        CHECK(wraps==2);
+                        returnTest::cross(g);
+                        break;
+                    }
                 }
                 CHECK(g.reports[0].outcome==(wraps==2 ? End::Extracted : End::Killed));
                 CHECK(g.reports[0].bleeds()==(wraps==2 ? 2 : 9));

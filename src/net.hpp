@@ -81,6 +81,7 @@ struct Snapshot {
     uint32_t ack = 0;
     WorldState bits = 0;
     Player player{};
+    array<Portal,clients> fields{};
     Report report{};
     array<Actor, actors> a{};
     Bag inspected{};

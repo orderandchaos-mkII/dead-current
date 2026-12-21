@@ -296,6 +296,32 @@ impl TerrainField {
             }
         }
 
+        // Set the rails under the wheels, both crane tracks and the loading
+        // lane to one engineering grade. Blend back to the neighbouring road
+        // outside the apron. The same grid drives feet and rendered geometry.
+        let mut pads=Vec::new();
+        // The steel return plates are laid on level pads. Reserve the
+        // full perimeter, then blend the local grade into the approaches.
+        if crate::raids::is_raid(&scene.name){
+            for m in scene.markers.iter().filter(|m|m.kind=="extract"){
+                pads.push((m.x,m.z,0_f32,4.94,4.94,tf.macro_analytic(m.x,m.z)));
+            }
+        }
+        for m in scene.markers.iter().filter(|m| m.kind=="siding") {
+            let (cx,cz,dx,dz)=if m.label==crate::landmarks::freight::TRANSFER {
+                (m.x,m.z+2.,20.,8.5)
+            } else {
+                (m.x,m.z,7.,2.9)
+            };
+            pads.push((cx,cz,0_f32,dx,dz,tf.macro_analytic(m.x,m.z)));
+        }
+        for b in buildings.iter().filter(|b| b.spec.landmark==Some("weighbridge")) {
+            if let Some(fc)=&b.forecourt {
+                let [cx,cz]=local_to_world_xf(&b.xform,fc.cx,fc.cz);
+                pads.push((cx,cz,b.xform.angle+fc.theta,fc.cw*0.5+3.,fc.cd*0.5+2.,
+                    tf.macro_analytic(cx,cz)));
+            }
+        }
         // Compute macro elevation, land mask & raw open-ground micro relief mask
         let mut open_mask = vec![1.0f32; nx * nz];
 
@@ -346,7 +372,17 @@ impl TerrainField {
                 tf.land_mask[idx] = l_mask;
 
                 // Macro hillside elevation (gentle real-world slope + user terrain nodes)
-                let base_macro = tf.macro_analytic(wx, wz);
+                let mut base_macro = tf.macro_analytic(wx, wz);
+                let mut level=0_f32;
+                for &(x,z,heading,dx,dz,grade) in &pads {
+                    if (wx-x).abs().max((wz-z).abs())>dx+dz+6. { continue }
+                    let (sin,cos)=heading.sin_cos();
+                    let u=((wx-x)*cos-(wz-z)*sin).abs()-dx;
+                    let v=((wx-x)*sin+(wz-z)*cos).abs()-dz;
+                    let weight=1.-smoothstep(0.,5.,u.max(v));
+                    base_macro+=(grade-base_macro)*weight;
+                    level=level.max(weight);
+                }
                 tf.macro_grid[idx] = if in_water {
                     -1.45
                 } else {
@@ -441,7 +477,7 @@ impl TerrainField {
                     }
                 }
 
-                open_mask[idx] = om;
+                open_mask[idx] = om*(1.-level);
             }
         }
 

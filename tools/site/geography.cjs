@@ -5,11 +5,11 @@ const assert=require('node:assert/strict')
 const {index}=require('./plates.cjs')
 const photograph=require('../../design/maps/archive/photographs.json')
 const labels={
-  Y:{track:'West parcel hoist',works:'Weighbridge / Apron',yard:'Goods yard',
+  Y:{track:'West container siding',works:'Weighbridge / Lorry deck',yard:'Goods yard',
     viaduct:'Freight viaduct',orchard:'Mile 9 orchard',kiln:'Charcoal kiln'},
-  B:{quay:'Inner quay',pier:'Outer pier',cold:'Cold store apron',
+  B:{quay:'Red Sluice / Tidal gates',pier:'Outer pier',cold:'Cold store apron',
     harbour:'Outer harbour',cranes:'Container cranes'},
-  M:{arcade:'Exchange tape deck',reverse:'Operator’s desk',nightbus:'Night bus route',
+  M:{arcade:'Exchange tape deck',reverse:'Operator’s desk',nightbus:'Far Star taxi rank',
     clock:'Rooftop clock',skyline:'Northern skyline',pines:'Southern treeline',luna:'Luna service road'}
 }
 // Match the extra frontage lenses in raid-survey.hpp. Sorting by lot ID

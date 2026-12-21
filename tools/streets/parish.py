@@ -4,41 +4,95 @@ from form import Form
 
 
 def kiln():
-    m=Form('kiln','Charcoal kiln','parish','A stack for burning alder. The new bricks are pale and the crown has turned black. Some burns have gone on for years.',-29,14)
-    # Stagger the vertical joints and let the upper courses burn away to soot.
-    courses=[(0,3.28),(.55,3.20),(.89,3.14),(1.23,3.05),(1.56,2.93),(1.89,2.76),
-             (2.18,2.56),(2.47,2.31),(2.74,2.02),(2.99,1.68),(3.21,1.23),(3.34,.67)]
-    for i,((h,r),(y,v)) in enumerate(zip(courses,courses[1:])):
-        def p(a,height=0,radius=0):
-            return (radius*sin(a),height,radius*cos(a))
-        m.rod((0,h,0),(0,y,0),r-.044,'bark',28,v-.044,False)
-        for j in range(24):
-            angle=tau*(j+.5*(i%2))/24
-            a=angle-.126
-            b=angle+.126
-            stones=['stone','cast','base','dust'] if i==0 else ['wood','brick','rust','brick','red'] if i<8 else ['basalt','cavity','bark']
-            c=stones[(73*j+3*i+j//5)%len(stones)]
-            t=.01 if i else .04
-            m.face([p(a,h,r),p(b,h,r),p(b,y-.018,v+t),p(a,y-.018,v+t)],c)
-            m.face([p(a,y-.018,v+t),p(b,y-.018,v+t),p(b,y,v-.081),p(a,y,v-.081)],'raw' if i else 'base')
-    m.rod((0,3.29,0),(0,3.52,0),.723,'basalt',12)
-    m.rod((0,3.517,0),(0,4.056,0),.531,'shadow',12)
-    for i in range(6):
-        x=.551*sin(tau*i/6)
-        z=.551*cos(tau*i/6)
-        m.box(x,3.515,z,.15,.52,.15,'cast')
-    m.rod((0,4.027,0),(0,4.391,0),.799,'cab',10,.076)
-    def arch(j,r):
-        return (cos(pi*j/11)*r,.25+sin(pi*j/11)*r)
-    for j in range(11):
-        m.cut([arch(j+.035,.938),arch(j+.035,1.326),arch(j+.965,1.326),arch(j+.965,.938)],2.56,3.49,'dust' if j%3 else 'stone',edge='base')
-    for s in [-1,1]:m.box(s*1.125,0,3.02,.386,.25,.948,'base')
-    m.cut([(.96,0)]+[arch(j,.96) for j in range(12)]+[(-.96,0)],3.035,3.378,'tyre')
-    m.flat([(-.834,.015),(-.676,.472),(-.541,.325),(-.277,.731),(-.152,.563),(.016,.86),(.129,.409),(.316,.603),(.49,.326),(.651,.458),(.803,.048)],3.394,'cab')
-    m.flat([(-.68,.02),(-.425,.308),(-.304,.174),(-.068,.502),(.057,.31),(.212,.437),(.592,.026)],3.409,'led')
-    m.info['light']=[0,.524,3.689,1]
-    for z,w,d,h in [(0,5.967,2.14,2.515),(0,4.802,4.208,2.888),(0,3.128,5.522,2.626),(.17,2.59,6.439,1.636)]:
-        m.hull(0,z,w,d,h)
+    """Two charging doors, a separate hearth, and one flue per cylinder.
+    Design plate in art/districts/after-dark/ember.png. +Z loads the retort.
+    """
+    m=Form('kiln','Charcoal kiln','parish','The alder goes in through the round doors. The line on the control screen matches the rhythm on the dead frequency.',-34,13)
+    # The transport skid carries the drum chassis and the ash drawer.
+    m.box(0,0,.03,5.49,.241,6.318,'shadow')
+    for side in [-1,1]:
+        x=side*2.643
+        m.box(x,.034,.017,.286,.36,6.476,'steel')
+        m.plate(x,.082,3.261,.17,.198,'ink')
+    m.box(0,.051,3.207,5.115,.223,.128,'zinc')
+    m.box(0,.198,-.105,5.146,2.783,5.973,'shadow')
+    for j in range(6):
+        z=2.814-j*.995
+        m.cut([(-2.73,.598),(-2.511,.271),(2.511,.271),(2.73,.598),
+               (2.73,2.653),(2.279,3.107),(-2.279,3.107),(-2.73,2.653)],
+              z-.977,z,'teal',edge='teal' if j%2==0 else 'glass',rear='teal')
+    # Rolled door rings with compression dogs and one hinged locking beam.
+    for side in [-1,1]:
+        x=side*1.293
+        m.sleeve([(2.797,1.188,'ink'),(2.957,1.188,'ink'),(3.019,1.127,'zinc'),
+                  (3.019,1.063,'shadow'),(3.113,1.063,'shadow'),(3.143,.966,'zinc')],
+                 20,lambda z,a,b:(x+a,1.694+b,z))
+        m.flat([(x+.967*cos(tau*i/20),1.694+.967*sin(tau*i/20)) for i in range(20)],3.143,'steel')
+        for i in range(8):
+            a=i*pi/4
+            p,q=x+.899*cos(a),1.694+.899*sin(a)
+            m.plate(p,q-.029,3.15,.058,.058,'base')
+        for sign in [-1,1]:
+            y=1.694+sign*1.044
+            m.box(x-.02,y-.173,3.086,.22,.352,.236,'cab')
+            m.plate(x-.02,y-.041,3.209,.082,.082,'ink')
+        m.box(x,1.544,3.205,2.251,.302,.14,'cab',edge='red')
+        for offset in [-.543,.543]:
+            m.box(x+offset,1.423,3.237,.169,.544,.181,'metal')
+            for y in [1.49,1.908]:
+                m.plate(x+offset,y-.029,3.335,.059,.058,'ink')
+        m.box(x+side*1.152,1.307,3.081,.174,.826,.389,'red')
+        m.rod((x+side*1.147,1.261,3.194),(x+side*1.147,2.172,3.194),.119,'zinc',8)
+        m.rail((side*2.268,.236,3.022),(side*2.271,1.517,2.722),.126,'steel')
+        # Open flue lips, collars and return pipe over the rear chamber.
+        x=side*1.14
+        m.box(x,3.061,-1.892,.766,.145,.842,'steel')
+        m.sleeve([(3.18,.335,'steel'),(3.439,.335,'shadow'),(3.511,.255,'zinc'),
+                  (4.286,.255,'steel'),(4.307,.299,'ink'),(4.391,.299,'zinc'),
+                  (4.391,.22,'zinc'),(4.212,.22,'ink')],10,lambda y,a,b:(x+a,y,-1.891-b))
+        m.face([(x+.221*cos(tau*i/10),4.211,-1.891-.221*sin(tau*i/10)) for i in range(10)],'ink')
+        m.chain([(x,3.201,-1.55),(x,3.291,-1.427),(x,3.291,.89),(x,3.207,1.065),(x,3.,1.065)],.091,'zinc',5)
+    # A sight slot into the bed of coals sits BELOW the log chambers.
+    m.cut([(-.677,.24),(.677,.24),(.677,.651),(.491,.839),(-.491,.839),(-.677,.651)],2.802,3.285,'steel',edge='shadow')
+    m.box(0,.301,3.306,1.126,.309,.063,'ink')
+    m.plate(0,.374,3.344,.978,.15,'red')
+    for j in range(16):
+        x=(j-7.5)*.057
+        y=.441+.032*sin(j*3.7)
+        m.flat([(x-.038,y),(x-.013,y-.035),(x+.027,y-.034),(x+.032,y+.022),(x-.009,y+.049)],3.357,['led','salmon','amber','led','led'][j%5])
+    for x in [-.448,.448]:
+        m.plate(x,.673,3.292,.071,.072,'ink')
+    # Side access, hinged rain hood, cathode ray pyrometer and service loops.
+    for x in [-2.746,2.746]:
+        m.box(x,1.196,-1.914,.083,1.064,1.312,'ink')
+        for j in range(4):
+            m.box(x*1.021,1.263+j*.229,-1.912,.094,.049,1.211,'zinc')
+    m.box(2.812,.645,1.174,.185,1.676,1.736,'steel')
+    m.box(2.958,1.114,1.174,.314,1.116,1.554,'shadow')
+    m.box(3.123,1.492,1.461,.053,.59,.809,'fuel')
+    for i in range(25):
+        y=1.773+.103*sin(i*.827)*sin(i*4.341)
+        u=1.773+.103*sin((i+1)*.827)*sin((i+1)*4.341)
+        z=1.1+i*.028
+        m.face([(3.162,y-.012,z),(3.162,y+.012,z),(3.162,u+.012,z+.028),(3.162,u-.012,z+.028)],'glow')
+    for j in range(3):
+        for i in range(2):
+            y,z=1.522+j*.226,.593+i*.219
+            m.face([(3.13,y-.045,z-.045),(3.13,y+.045,z-.045),(3.13,y+.045,z+.045),(3.13,y-.045,z+.045)],'salmon' if j<2 else 'amber')
+    for j in range(5):
+        m.box(3.132,1.239,.618+j*.262,.102,.112,.153,'cab' if j<2 else 'cast')
+    m.cut([(-.044,2.618),(.0,2.744),(2.342,2.744),(2.402,2.618)],2.691,3.601,'metal',axis=0,edge='steel')
+    m.box(3.303,2.547,1.195,.103,.08,1.66,'led')
+    for z in [.126,2.24]:
+        m.rail((2.697,2.076,z),(3.518,2.654,z),.066,'steel')
+    for i in range(3):
+        z=.78+.328*i
+        m.chain([(3.,1.125,z),(3.084,.591,z),(2.908,.321,z-.081),(2.479,.32,z-.129)],.049,'ink',6)
+    m.info['light']=[3.482,2.44,1.191,1]
+    m.hull(0,.018,5.467,6.325,3.093)
+    m.hull(2.936,1.174,.415,1.72,2.261)
+    for side in [-1,1]:
+        m.hull(1.14*side,-1.891,.588,.588,1.323,3.061)
 
 
 def windpump():

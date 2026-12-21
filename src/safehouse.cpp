@@ -228,7 +228,9 @@ void App::briefing() {
 #else
     const char *report=meridian?"Showers on the market awnings. The exchange has power.":
             marsh?"Wind off the locks. Watch the open spans.":"Storm over the cut. Freight line on emergency power.";
-    ui.text(x+14,484,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
+    ui.text(x+14,475,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
+    const char *exitHint="O O   Find exits. Avoid red. Jump through when open.";
+    ui.text(x+14,496,exitHint,std::min(14.f,(w-28)/ui.measure(exitHint,1)),mint);
 #endif
     const auto &g=equipment();
     ui.rect(x,533,w,78,panelInk,.78f);

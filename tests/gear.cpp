@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "equipped.hpp"
 #include "search-fixture.hpp"
 #include "app.hpp"
@@ -610,8 +611,10 @@ static void freshProfile() {
     REQUIRE(app.pack().xp[3]>inFlight.xp[3]);
     inFlight.xp[3]=app.pack().xp[3];
     REQUIRE(read(file)==save(inFlight));
-    for(int i=0;i<4;i++) if(app.pack().exits&(1<<i)) app.me().pos=world(g.bits).exits[i];
+    for(int i=0;i<4;i++) if(app.pack().exits&(1<<i)) app.me().pos=returnTest::approach(world(g.bits).exits[i],g.bits);
     for(int i=0;i<245 && app.alive;i++) app.update(tick);
+    returnTest::cross(g);
+    app.update(tick);
     REQUIRE(!app.alive && app.page==Debrief && app.pack().result==1);
     REQUIRE(g.reports[0].outcome==End::Extracted);
     SDL_Event leaveReport{};

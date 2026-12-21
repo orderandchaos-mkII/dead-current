@@ -101,14 +101,20 @@ Surge adds power and reach at the cost of a longer pause between pulses. Hush tr
 ## Stay alive
 
 - **X** opens [Field Health](INJURIES.md). Select a body region or use **Auto**. Click a treatment or use a bound key. The seven regions share **600 HP**. A zero head or chest is fatal. Each light bleed costs 1 HP every two seconds. Each heavy bleed costs 3 HP per second. One bandage reduces heavy bleeding to light. A second on that wound stops it.
-- A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting. Jumps are shorter and cost HP. Hard landings hurt more. You can walk up stairs. Arm injuries disturb aim and slow reloading. Use a trauma kit for a fracture or disabled part. An impaired abdomen increases food and water drain by 50%, doubling it at zero. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
+- A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting. Jumps are shorter and cost HP except at the lip of an open portal. Hard landings hurt more. You can walk up stairs. Arm injuries disturb aim and slow reloading. Use a trauma kit for a fracture or disabled part. An impaired abdomen increases food and water drain by 50%, doubling it at zero. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
 - **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Above 15 kg, each extra kilogram adds half as much to these penalties. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
 
 - At the [end of a raid](captures/ui/killed.png) you can see the total for each type of harm to each body region. Blood lost after the original hit gets its own entry. The [survival screen](captures/ui/extracted.png) uses the same record.
 
 ## Get paid
 
-The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.png). The last two minutes stay visible. **M** is unbound. Step into the exit itself and stay there for four uninterrupted seconds. Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
+The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.png). The last two minutes stay visible. **M** is unbound.
+
+1. Step onto the marked pad at either assigned exit. The [portal takes four seconds to form](captures/routes/switchyard-charging.png). Each runner has a separate countdown.
+2. Stay on the pad and **outside the red ring**. The centre shocks anyone who gets too close. Leaving the pad resets your charge, even after the portal opens.
+3. Wait for [**PORTAL OPEN**](captures/routes/switchyard-leaving.png). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
+
+Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
 **Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.png) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
@@ -203,9 +209,9 @@ The marked contract search matters. A spare cassette found elsewhere will not se
 <summary>Reveal the district clues</summary>
 
 - Each district has **12 dead drops**. Look for a low service cover or grate beside a knotted marker. Move close and press **F**.
-- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has seven, Breakwater nine and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
-- Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** to call it. Stay inside the exit for four seconds.
-- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=B&pin=BF03) for 82 seconds. [Amber](docs/atlas/views/B-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means you can extract. Stand still inside for four seconds. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
+- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has eight, Breakwater twelve and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
+- Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** on the pad to start charging. If you leave, call again when you return. Jump through before the pickup expires.
+- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=B&pin=BF03) for 82 seconds. [Amber](docs/atlas/views/B-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means the platform is live. Wait just inside the lift, clear of the red ring, for the four-second charge. Jump through the open portal before time runs out. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
 - For **service power**, use the single-flash cabinet first, then the double-flash one. Check Duty Wharf in Switchyard, Pilot Dispatch in Breakwater or Radio Cabs in Meridian Ward. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
 
 </details>

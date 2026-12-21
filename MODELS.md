@@ -11,11 +11,11 @@ On macOS, double-click [Generate Models.command](Generate%20Models.command) to o
 | [Characters](art/models/Dead%20Current%20-%20Characters.blend) | 33 | 26,397 | Eight fitted outfits, a mannequin and 24 native poses. Nine actions share the 26-joint rig. |
 | [Creatures](art/models/Dead%20Current%20-%20Creatures.blend) | 82 | 35,704 | 18 [Throughborn](art/models/throughborn/README.md) poses, 12 [Hollow](captures/hollows/pack.png) poses, Choir, Undertide and 50 modular anatomy meshes. |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 | 26,715 | Vehicles, equipment, furniture and pipework with pigment names, sockets and loot markers. |
-| [Street Works](art/models/Dead%20Current%20-%20Street%20Works.blend) | 127 | 31,466 | 115 [street models](art/streets/README.md) plus 12 separate review models. Only the first 115 enter the street export. |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 115 | 55,409 | [107 items](captures/stash-items.png) and eight removable iron sights drive 303 [inventory views](art/icons/README.md). |
+| [Street Works](art/models/Dead%20Current%20-%20Street%20Works.blend) | 127 | 31,326 | 115 [street models](art/streets/README.md) plus 12 separate review models. Only the first 115 enter the street export. |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 115 | 60,585 | [107 items](captures/stash-items.png) and eight removable iron sights drive 303 [inventory views](art/icons/README.md). |
 | [Finds](art/models/Dead%20Current%20-%20Finds.blend) | 199 | 47,264 | Five textured originals, 50 workshop models and 144 near and far meshes for pickups and searchable containers. |
 | [Frontages](art/models/Dead%20Current%20-%20Frontages.blend) | 27 | 2,239 | [Walls, doorways, salt growth and a mast](#walls-doors-and-the-floodwall). |
-| [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | 16 | 3,936 | Gates, ferry landings, lift and other parts for the [eight exits](captures/Thresholds.png). |
+| [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | 16 | 3,936 | Gates, landings and lift parts from the original eight exits. See the [12 current outdoor exits](captures/Thresholds.png). |
 
 ## Compare every mesh
 
@@ -29,7 +29,7 @@ Drag any view to turn the whole row. Select a mesh to see both vertex, face and 
 
 The [Blender tools](tools/retopology.py) join matching edges, keep moving sections and incompatible skin weights separate, and preserve colour, UVs and normals at face corners. Quad strips follow the existing surface. Triangles remain at bends, seams and detail where joining would change the surface. Some flat-shaded meshes have a **Render facets** modifier. Leave it off in the viewport to edit the quads and on for the final render.
 
-Across the eight projects, **662,185 input vertices became 376,475 editable vertices**. Face counts went from 467,441 to 330,295, including 229,130 quads. These totals count each mesh once, including separate detail levels, states and studies. They exclude linked previews and the studio scenery. The inputs come from the current generators, GLBs and game data. Counts start after import and removal of hidden mating faces. Splitting surfaces that touch only at a point can increase the vertex count of an individual mesh.
+Across the eight projects, **667,482 input vertices became 383,525 editable vertices**. Face counts went from 477,955 to 335,689, including 234,166 quads. These totals count each mesh once, including separate detail levels, states and studies. They exclude linked previews and the studio scenery. The inputs come from the current generators, GLBs and game data. Counts start after import and removal of hidden mating faces. Splitting surfaces that touch only at a point can increase the vertex count of an individual mesh.
 
 GLBs and the engine still use triangles. The reduction in Blender vertices measures editing complexity. Frame costs depend on the live pose, detail level and visible scenery. The new crossing export removes 52 internal triangles from the windmill and sluice. The other surfaces retain their render triangles through the topology pass.
 
@@ -52,7 +52,7 @@ The [prop catalogue](art/models/props/README.md) lists triangle ceilings, dimens
 
 The two bakes use 147 distinct library meshes. `shelves`, `pipe-offset`, `pipe-return` and `pipe-riser` are available for future placements. The totals include terrain, foliage and architecture. CMake builds the larger live districts separately with [the district baker](tools/districts/bake.cjs). The [district baker](tools/geometry.cjs) builds walkable structures, doors and collision from map data. The shelf's `relay-shell` is a small closed building. Wall art uses 24 prints from [four illustrated sheets](art/prints/) packed in `assets/prints.bin.gz`.
 
-The [crossing kit](tools/thresholds.py) is a separate Blender library. [Placement](tools/thresholds.cjs) uses the same district coordinates as [the exit volumes](src/game.hpp). The native baker reads [the mesh export](art/models/native/crossings.json.gz). After changing it, run both geometry commands below. Keep the generated `src/world.inc` and `src/silt.inc` with their matching packed districts. Hidden cache lids use vertex offsets into those files.
+The current game builds the [Return Array](src/portal-fx.hpp) at each outdoor exit and service lift from the [live portal state](src/game.hpp). The [crossing kit](tools/thresholds.py) is a separate Blender library for the original two layouts. [Placement](tools/thresholds.cjs) uses the same district coordinates as [the exit volumes](src/game.hpp). The native baker reads [the mesh export](art/models/native/crossings.json.gz). After changing it, run both geometry commands below. Keep the generated `src/world.inc` and `src/silt.inc` with their matching packed districts. Hidden cache lids use vertex offsets into those files.
 
 ### Walls, doors and the floodwall
 

@@ -522,7 +522,7 @@ Field.map=function(params){
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
     if(p.trials)return `${shot?.occupied?`<div class="field-key">
         <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'On post at <strong>0:10</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
-    if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Hold inside either gate for four seconds.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
+    if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
     if(p.layer==='job')return `<p>Recover the <strong>${p.item.toLowerCase()}</strong> at this marked container. Return alive to deliver it.</p>`
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.aid?resultButton(points[p.aid]):'')
@@ -541,8 +541,8 @@ Field.map=function(params){
     if(p.layer==='cache')return '<p>A buried dead drop. Its contents change each raid.</p>'
     if(p.layer==='boot')return '<p>Search the boot from the rear of the vehicle.</p>'
     if(p.layer==='bags'||p.layer==='medicine'||p.layer==='stores'||p.layer==='weapons')return '<p>Search this container in the field. Contents vary by raid.</p>'
-    if(p.layer==='exit')return `<p>Guaranteed from the ${p.z>0?'north':'south'} entries. Hold for four seconds.${p.service?' The breakers can also open this route for 90 seconds.':''}</p>`
-    if(p.layer==='switch')return p.id.endsWith('03')?'<p>Some telephone calls open the freight lift for 82 seconds. Amber means standby. When the lamp turns mint, stand inside for four seconds. It flashes in the final six.</p>':'<p>Read the pulses. Operate both breakers in order to open the service exit for 90 seconds.</p>'
+    if(p.layer==='exit')return `<p>Guaranteed from the ${p.z>0?'north':'south'} entries. Enter the lit pad. The centre burns while the portal charges. Stay on the outer band for four seconds, then jump through with Space. Leaving resets the charge.${p.service?' The breakers can also open this route for 90 seconds. Press F at the pad to call it.':''}</p>`
+    if(p.layer==='switch')return p.id.endsWith('03')?'<p>Some telephone calls open the freight lift for 82 seconds. Amber means standby. The lamp flashes in the final six seconds. Wait inside the car, clear of the red ring, for four seconds. Jump through the turquoise portal with Space before the lift closes.</p>':'<p>Read the pulses. Operate both breakers in order to open the service exit for 90 seconds.</p>'
     if(p.layer==='phone')return '<p>When it rings, press F and listen to the end. Some calls activate the freight lift.</p>'+resultButton(points[K+'F03'])
     return ''
   }

@@ -114,13 +114,13 @@ for(const key of 'YBM'){
   const stock=d.markers.filter(p=>p.approach)
   // Each searchable case has an approach pin. With --native, the
   // comparison below also checks the exact count and every coordinate.
-  assert.equal(stock.length,{Y:451,B:463,M:282}[key])
+  assert.equal(stock.length,{Y:436,B:454,M:275}[key])
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
-  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:93,B:90,M:31}[key])
+  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:95,B:91,M:29}[key])
   assert.equal(stock.filter(p=>p.level).length,{Y:5,B:2,M:12}[key])
-  assert.equal(layer('ammo').length,{Y:8,B:11,M:3}[key])
+  assert.equal(layer('ammo').length,{Y:8,B:12,M:3}[key])
   assert.equal(layer('stair').length,{Y:24,B:17,M:45}[key])
-  assert.equal(stock.filter(p=>p.shelf).length,{Y:138,B:154,M:15}[key])
+  assert.equal(stock.filter(p=>p.shelf).length,{Y:119,B:142,M:10}[key])
   for(const pin of stock.filter(p=>p.level)) {
     const stair=layer('stair').find(p=>p.id===pin.stair)
     assert(stair&&stair.aid===pin.id&&pin.level<stair.levels,pin.id)

@@ -28,7 +28,7 @@ The short follows Mire from the approach to Relay 09 into the flood channels. Th
 
 ## Local review files
 
-All new working captures go under `captures/local/`, outside the build tree and ignored by Git. The gallery below contains selected release stills.
+The native 1920 × 1080 Ultra originals for this release are in `captures/local/location-final/` on the capture machine. The shared [Field Atlas](../docs/atlas/views/) and [website](../docs/media/stills/) use WebP copies. The PNGs and contact sheets below come from the same capture runs. [See the concept art separately](../art/districts/after-dark/SHIFT.md).
 
 | Folder under `local/` | Contents |
 | --- | --- |
@@ -83,7 +83,7 @@ Compare [all 24 landmarks from outside and inside](districts.png). The five fiel
 - [Breakwater](breakwater-briefing.png) · [Ferry Shed](raid/raid-ferry.png) · [Freight case](ui/freight.png)
 - [Meridian Ward](meridian-briefing.png) · [Tide Chapel](chapel.png) · [Inside the chapel](raid/raid-chapel.png) · [Pine Lodge](forest.png)
 - [Blackout](night.png) · [Torch](torch.png) · [Flare](flare.png) · [Rival lamps](rival-lights.png)
-- [Switchyard route](routes/switchyard-route.png) · [Breakwater route](routes/breakwater-route.png) · [Meridian route](routes/meridian-route.png) · [Radio pickup](routes/breakwater-call.png) · [Extraction](routes/switchyard-leaving.png)
+- [Switchyard route](routes/switchyard-route.png) · [Breakwater route](routes/breakwater-route.png) · [Meridian route](routes/meridian-route.png) · [Radio pickup](routes/breakwater-call.png) · [Charging the portal](routes/switchyard-charging.png) · [Jump through](routes/switchyard-leaving.png)
 
 ## Movement, clues and encounters
 

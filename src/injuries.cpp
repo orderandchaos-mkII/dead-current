@@ -26,7 +26,7 @@ void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
     auto &actor=a[id];
     const bool player=id<clients;
     auto &h=player ? p[id].health : bots[id].injury;
-    const bool wound=cause!=Harm::Fall && cause!=Harm::Strain && cause!=Harm::Song &&
+    const bool wound=cause!=Harm::Fall && cause!=Harm::Strain && cause!=Harm::Song && cause!=Harm::Portal &&
                      cause!=Harm::Fist && cause!=Harm::Grip && cause!=Harm::Stock && cause!=Harm::Venom;
     const int loss=h.injure(zone,amount,wound);
     if (player) {

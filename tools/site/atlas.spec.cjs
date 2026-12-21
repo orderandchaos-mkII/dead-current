@@ -141,7 +141,7 @@ test('open every moving shot in its own district with no private media',async({p
   }
 })
 test('every district has an accurate paired roll, shutter pins and conditional extractions',async({page})=>{
-  for(const [key,name,tins] of [['Y','Switch House',8],['B','Cold Store 7',11],['M','Meridian Exchange',3]]){
+  for(const [key,name,tins] of [['Y','Switch House',8],['B','Cold Store 7',12],['M','Meridian Exchange',3]]){
     await page.goto(atlas+'#map?district='+key+'&pin='+key+'01')
     await expect(page.locator('#readout h2')).toHaveText(name)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-front0.webp')
@@ -174,7 +174,8 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await expect(page.locator('#reel button')).toHaveCount(5)
     const rack=pins.find(p=>p.shelf&&p.shot)
     await page.locator('#reel [data-pin="'+rack.id+'"]').click()
-    await expect(page.locator('#readout .under')).toContainText('middle shelf')
+    const shelf=['','bottom','middle','top']
+    await expect(page.locator('#readout .under')).toContainText(shelf[rack.shelf]+' shelf')
     await page.fill('#look','top shelf')
     await expect(page.locator('#answers .result').first()).toContainText('Rack')
     await page.fill('#look','')
@@ -184,7 +185,7 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     }
     for(const tier of [1,2,3]){
       await inspect(pins.find(p=>p.shelf===tier))
-      await expect(page.locator('#readout .under')).toContainText(['','bottom','middle','top'][tier]+' shelf')
+      await expect(page.locator('#readout .under')).toContainText(shelf[tier]+' shelf')
     }
     await inspect(rack)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+rack.shot+'.webp')

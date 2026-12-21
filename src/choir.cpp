@@ -217,7 +217,8 @@ bool snatch(Game &g) {
     if(id<clients) {
         auto &p=g.p[id];
         v.swing={p.grip()};
-        p.vy=p.walk=p.reload=p.progress=0;
+        p.vy=p.walk=p.reload=0;
+        p.portal.cancel();
         p.reloadSpan=0;
         p.reloadCount=p.changeLoad=0;
         g.input[id]={};

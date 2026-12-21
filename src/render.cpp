@@ -4,6 +4,7 @@
 #include "puddles.hpp"
 #include "gates.hpp"
 #include "exchange-fx.hpp"
+#include "portal-fx.hpp"
 #include "human-pose.hpp"
 #include "undertide-fx.hpp"
 #include "choir-pose.hpp"
@@ -97,6 +98,9 @@ void Renderer::init(const string &dir) {
     filmWound = glGetUniformLocation(film,"wound");
     printStyle = glGetUniformLocation(film, "printStyle");
     glUniform1i(glGetUniformLocation(film, "dust"), 1);
+    filmFocal = glGetUniformLocation(film,"focalLength");
+    filmUp = glGetUniformLocation(film,"worldUp");
+    glUniform1i(glGetUniformLocation(film,"sceneDepth"),9);
     string constants="#define GROUND_SPAN "+std::to_string(2*mapSize::half)+".0\n";
     if(mapSize::full){
         constants+="#define DISTRICT_TRIAL\n";
@@ -221,7 +225,7 @@ void Renderer::init(const string &dir) {
     }
 #endif
     {
-        constexpr int edge=384,layers=6;
+        constexpr int edge=384,layers=8;
         vector<uint8_t> pixels(edge*edge*layers*3);
         auto f=gzopen((dir+"walls.bin.gz").c_str(),"rb");
         if (!f) assetError("Missing wall ink");
@@ -241,7 +245,7 @@ void Renderer::init(const string &dir) {
     glActiveTexture(GL_TEXTURE0);
     glGenFramebuffers(1, &fbo);
     glGenTextures(1, &frame);
-    glGenRenderbuffers(1, &depth);
+    glGenTextures(1, &depth);
     data.reserve(32768);
 }
 // Called only when crossing the Ultra threshold. The two extra surfaces
@@ -363,11 +367,17 @@ void Renderer::resize(int w, int h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 5);
-    glBindRenderbuffer(GL_RENDERBUFFER, depth);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    // The film pass can read the existing depth surface directly. Keep
+    // the 24-bit format and one allocation per size on both clients.
+    glBindTexture(GL_TEXTURE_2D, depth);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,w,h,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,nullptr);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frame, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         assetError("Incomplete render target");
 }
@@ -742,6 +752,14 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
 #endif
     mist::Lights weatherLights{*this,g,v,{q.x,eye,q.z},strike};
     if(!v.menu)weatherLights.collect(ls,near[3]);
+    const ReturnArrays returns(g,id,q);
+    if(!v.menu)for(const auto &field:returns.fields){
+        if(!field.luminous() || field.range>=22 || !visibleLight(field.centre,field.floor+1.24f))continue;
+        const float gain=(.47f+.89f*std::abs(field.phase()))*clamp((22-field.range)*.13f,0.f,1.f);
+        ls[12]=field.centre.x;ls[13]=field.floor+1.24f;ls[14]=field.centre.z;
+        ls[15]=field.pulse.open()?2.f+gain:gain;
+        break;
+    }
     const auto &cantor=g.choir;
     if (!v.menu && cantor.present() && dist(q,cantor.pos)<24 &&
         (shelterRoom(cantor.pos,g.bits)==here || clear(q,cantor.pos,g.bits))) {
@@ -913,6 +931,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             .092f,std::abs(cab.facing.x)>.5f?.414f:.016f,active?mint:gold,1);
     }
     exchangeDetails(*this,g,q,id);
+    if(!v.menu)returns.fittings(*this,g,id);
     const auto watch=g.conditions.watch;
     const Vec check=passages(g.bits)[watch];
     if (dist(q,check)<53) {
@@ -1128,6 +1147,16 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         else if(cantor.stage==Choir::Quiet && elapsed>=0&&elapsed<600)
             shadow(Haunting::choir(world(g.bits).rooms[0]),0,1.42f,1.1f,.71f);
         flush();
+        // An opaque part of the aperture must also cover the outline
+        // stored in scene alpha. Leave untouched pixels exactly as drawn.
+        returns.draw(*this,g,t,v.quality>=2);
+        if(!data.empty()) {
+            glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+            glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+            flush();
+            glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
+        }
     }
     const int drops=int((v.quality>=2?850:435)*(.4f+.6f*storm.rain));
     for (int i = 0; i < drops; i++) {
@@ -1146,7 +1175,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
     if (!v.menu) {
-        glClear(GL_DEPTH_BUFFER_BIT);
+        // The device occupies its own clip-depth interval in scene.vert.
+        // Preserve world depth through the foreground draw.
         glUniform1i(u.mode, 2);
         glUniform2f(u.lens, View::deviceFocal * height / width, View::deviceFocal);
         if (held) {
@@ -1170,11 +1200,16 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         wound.y=std::min(.52f,(heavy?.26f+.05f*heavy:light?.11f:0.f)*(.83f+.50f*beat*beat*beat));
         wound.z=float((p.hitTick+17*int(p.lastZone))%193);
     }
-    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound);
+    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
+           {-cp*std::sin(cant),cp*std::cos(cant),sp});
 }
-void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury) {
+void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up) {
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glUseProgram(film);
+    glUniform1f(filmFocal,focal);
+    glUniform3f(filmUp,up.x,up.y,up.z);
+    glActiveTexture(GL_TEXTURE0+9);
+    glBindTexture(GL_TEXTURE_2D,depth);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[0]);
     glActiveTexture(GL_TEXTURE0);

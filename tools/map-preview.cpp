@@ -590,7 +590,7 @@ struct MapRenderer {
         glUniform1i(loc("wallInk"), 7);
         glUniform1i(loc("floorFinish"), 7); // The map preview uses the base finishes.
         {
-            constexpr int edge = 384, layers = 6;
+            constexpr int edge = 384, layers = 8;
             vector<uint8_t> px(edge * edge * layers * 3, 180);
             if (auto f = gzopen((dir + "walls.bin.gz").c_str(), "rb")) {
                 gzread(f, px.data(), int(px.size()));

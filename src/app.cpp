@@ -56,7 +56,8 @@ void App::goTo(Vec pos,float yaw,float pitch,const string &where){
     if(blocked(pos,game.bits)){notify("Landing blocked");return;}
     auto &actor=me();
     actor.pos=pos;
-    actor.deck=actor.jump=actor.speed=actor.lean=pack().vy=pack().progress=0;
+    actor.deck=actor.jump=actor.speed=actor.lean=pack().vy=0;
+    pack().portal={};
     actor.pose=0;
     v.yaw=actor.yaw=game.input[id].yaw=yaw;
     v.pitch=actor.pitch=game.input[id].pitch=pitch;
@@ -1073,8 +1074,46 @@ void App::hud() {
         } else ui.rect(c-2,358,4,4,white);
     }
     string prompt;
-    if (b.progress)
-        prompt = "Extracting    /    " + number(4 - b.progress) + " s";
+    // The marked apron is safe to wait on outside the red centre.
+    // Keep a runner's own timer separate from a teammate's visible field.
+    const auto &portal=b.portal;
+    bool otherField=false, lockedGate=false;
+    if(!game.walking && !portal.ticks) {
+        for(int k=0;k<4;k++) {
+            if(!world(game.bits).exits[k].contains(a.pos))continue;
+            const auto visible=game.field(k,id);
+            otherField=visible.ticks && !visible.open() &&
+                dist(game.aperture(k),a.pos)<Portal::danger(k)+.35f;
+            lockedGate=!((b.exits|b.calling|game.bonuses())&(1<<k));
+        }
+    }
+    if(otherField){
+        ui.rect(c-148,435,296,40,ink,.94f);
+        ui.text(c,447,"STEP BACK   /   LIVE CURRENT",16,pink,.5f);
+    }
+    else if (portal.ticks || portal.collapse){
+        const bool open=portal.open(), failed=!portal.ticks;
+        const auto centre=game.aperture(portal.station);
+        const float r=Portal::danger(portal.station);
+        const bool close=!open && !failed && dist(a.pos,centre)<r+.17f;
+        const auto tint=failed?gray:open?mint:close?pink:gold;
+        string action;
+        if(failed)action="FIELD LOST   /   CHARGE RESET";
+        else if(open) {
+            if(a.pose) action="STAND TO JUMP THROUGH";
+            else if(b.stam<20)action="REST BEFORE JUMPING";
+            else action="SPACE    JUMP THROUGH THE PORTAL";
+        } else if(close) action="STEP BACK   /   LIVE CURRENT";
+        else action="HOLD OUTSIDE THE RED RING";
+        ui.rect(c-165,427,330,58,ink,.91f);
+        ui.rect(c-165,427,3,58,tint);
+        const string status=failed?"RETURN ARRAY":open?"PORTAL OPEN":
+            "CHARGING   /   "+number(std::ceil((Portal::duration-portal.ticks)/6.f)/10.f)+" s";
+        ui.text(c,433,status,13,tint,.5f);
+        ui.text(c,452,action,14,white,.5f);
+        ui.rect(c-145,475,290,3,steel);
+        if(portal.ticks)ui.rect(c-145,475,290*portal.fraction(),3,tint);
+    }
     else if (n.op==Op::Answer) prompt=game.switchboard.lines[n.k].connected() ? "F    Hang up" : "F    Answer";
     else if (n.op==Op::Rite) prompt=game.rite.owner==id ? "" : "F    Touch";
     else if (n.op == Op::Switchboard) prompt="F    Throw switch";
@@ -1111,6 +1150,8 @@ void App::hud() {
         ui.text(w - 304, 54, "F10 RELOAD    ·    F11 TOGGLE AI", 12, white);
     }
 #endif
+    if(lockedGate && !otherField && !portal.collapse && prompt.empty() && n.op==Op::Close)
+        prompt="OFFLINE   /   O O    EXITS";
     if (!prompt.empty()) {
         ui.rect(c - 135, 435, 270, 40, ink, .9f);
         ui.text(c, 447, prompt, 16, mint, .5f);

@@ -26,6 +26,7 @@ void Game::reset() {
     invocation={};
     rite={};
     switchboard={};
+    for(auto &runner:p){runner.portal={};runner.calling=0;}
     bags={};bait={};
     callDeck={};
     beacons = {};
@@ -325,6 +326,8 @@ void Game::settle(int id, bool success,bool consumed) {
     actor.hp = 0;
     clearThrow(id);
     b.result = success ? 1 : -1;
+    b.portal.cancel();
+    b.calling=0;
     for(int k=0;k<telephoneCount(bits);++k)
         if(switchboard.lines[k].listener==id)hangup(k,false);
     if(rite.owner==id)rite.owner=rite.station=-1;
@@ -642,13 +645,30 @@ bool Game::command(int id, Command c) {
         return true;
     case Op::Jump: {
         if (actor.pose || actor.jump || b.vy>0 || b.stam<20) return false;
-        const float scale=b.health.jumpScale();
-        // Commit both leg costs at takeoff, before the first can alter gait.
-        const int left=b.health.strain(Zone::LeftLeg), right=b.health.strain(Zone::RightLeg);
+        // The completed field bears weight at the lip. An injured runner
+        // can still take the last step. Keep normal stance and stamina rules.
+        const bool supported=b.portal.open() && dist(actor.pos,aperture(b.portal.station))<1.43f;
+        const float scale=supported?1.f:b.health.jumpScale();
+        const int left=supported?0:b.health.strain(Zone::LeftLeg);
+        const int right=supported?0:b.health.strain(Zone::RightLeg);
         if (left) damage(id,left,id,Zone::LeftLeg,Impact::Standard,Harm::Strain);
         if (right && actor.hp>0) damage(id,right,id,Zone::RightLeg,Impact::Standard,Harm::Strain);
         if (actor.hp<=0) return true;
         b.vy=(3.9f+.0035f*b.xp[2])*scale;
+        if(supported){
+            // A limp can cap speed below one metre per second. Preserve
+            // the chosen heading and help only a jump already in motion
+            // toward the opening. Never pull in someone jumping in place.
+            const Vec toward=aperture(b.portal.station)-actor.pos;
+            const Vec run{b.velX*.001f,b.velZ*.001f};
+            const float speed=run.len(), distance=toward.len();
+            if(speed>.12f && speed<2.31f*distance &&
+               run.x*toward.x+run.z*toward.z>.782f*distance*speed){
+                const float boost=2.31f*distance/speed;
+                b.velX=int16_t(std::round(b.velX*boost));
+                b.velZ=int16_t(std::round(b.velZ*boost));
+            }
+        }
         b.xp[2]=std::min(100.f,b.xp[2]+1);
         b.stam-=20;
         return true;
@@ -715,7 +735,8 @@ bool Game::command(int id, Command c) {
                 return fail(Problem::Busy);
         closeSearch(id);
         actor.pos=to;
-        actor.jump=actor.speed=actor.lean=b.vy=b.progress=0;
+        actor.jump=actor.speed=actor.lean=b.vy=0;
+        b.portal={};
         actor.pose=0;
         return true;
     }
@@ -810,7 +831,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         }
     }
     float raw=amount;
-    if (kind!=Harm::Song && (target < clients || scav || victim.faction==1)) {
+    if (kind!=Harm::Song && kind!=Harm::Portal && (target < clients || scav || victim.faction==1)) {
         auto *kit=target<clients ? &p[target].gear : scav ? &scavs[target-firstScav].gear : nullptr;
         auto &loss=kit ? kit->wornLoss : bots[target].wornLoss;
         const Item headgear=kit ? kit->wear(Head) : Shell;
@@ -829,7 +850,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     if (victim.hp > 0) {
         // A stopped pulse leaves a contact flash and a plate sound. Reserve
         // the spray for a hit that actually cut through.
-        if (amount>raw*.5f && kind!=Harm::Strain && kind!=Harm::Fall) {
+        if (amount>raw*.5f && kind!=Harm::Strain && kind!=Harm::Fall && kind!=Harm::Portal) {
             spill(target,source,before,zone,firstDrop,false,impulse);
             if(target<clients) {
                 // A shallow cut leaves a few drops even if it causes no
@@ -1050,8 +1071,81 @@ void Game::slideDoors() {
     }
 }
 
+Vec Game::aperture(int station) const {
+    if(station==Portal::lift)return Exchange::cage(bits);
+    return world(bits).exits[station];
+}
+
+// The local runner sees their own charge. A bystander sees the most
+// advanced active charge and can still be struck by an unstable field.
+Portal Game::field(int station,int viewer) const {
+    if(viewer>=0 && viewer<clients && p[viewer].portal.station==station && p[viewer].portal.ticks)
+        return p[viewer].portal;
+    Portal best;
+    for(const auto &runner:p) {
+        const auto &v=runner.portal;
+        if(v.station==station && (v.ticks>best.ticks || (!best.ticks && v.collapse>best.collapse))) best=v;
+    }
+    return best;
+}
+
+void Game::passage(const array<Actor,actors> &before) {
+    const auto &exits=world(bits).exits;
+    array<bool,clients> crossed{};
+    // Advance every timer before resolving exposure. Slot order must
+    // not grant a free crossing to another player at the same station.
+    for(int id=0; id<clients; ++id){
+        auto &b=p[id];
+        auto &v=b.portal;
+        const auto &q=a[id];
+        v.advance();
+        if(q.hp<=0 || walking || held(id)){
+            v.cancel();
+            b.calling=0;
+            continue;
+        }
+        int gate=switchboard.platform(q.pos,time,bits)?Portal::lift:-1;
+        b.calling&=bonuses();
+        for(int k=0;k<4;++k){
+            if(!exits[k].contains(q.pos)) b.calling&=~(1<<k);
+            else if((b.exits|b.calling)&(1<<k))gate=k;
+        }
+        if(gate!=v.station && v.ticks){
+            emit(Sound::PortalFade,id,aperture(v.station),.71f);
+            v.cancel();
+        }
+        if(gate<0)continue;
+        v.station=int8_t(gate);
+        v.collapse=0;
+        if(!v.open()){
+            ++v.ticks;
+            if(v.open())emit(Sound::PortalOpen,id,aperture(gate),.92f);
+            else if(v.ticks%60==1)emit(Sound::PortalCharge,id,aperture(gate),.46f+.23f*v.fraction());
+        } else {
+            crossed[id]=!q.fall.active() && Portal::crossed(gate,aperture(gate),before[id].pos,q.pos,q.jump,
+                gate!=Portal::lift && exits[gate].sideways());
+        }
+    }
+    for(int id=0;id<clients;id++){
+        auto &v=p[id].portal;
+        const auto &q=a[id];
+        if(q.hp<=0 || v.shock || held(id) || walking)continue;
+        for(int k=0;k<Portal::count;k++){
+            const auto visible=field(k,id);
+            if(!visible.ticks || visible.open() || dist(q.pos,aperture(k))>=Portal::danger(k))continue;
+            v.shock=27;
+            emit(Sound::PortalArc,id,q.pos,.79f);
+            damage(id,9,id,Zone::Chest,Impact::Standard,Harm::Portal);
+            break;
+        }
+    }
+    for(int id=0;id<clients;id++)if(crossed[id] && a[id].hp>0) {
+        emit(Sound::PortalJump,id,aperture(p[id].portal.station),.94f);
+        settle(id,true);
+    }
+}
+
 void Game::step() {
-    const auto &exits = world(bits).exits;
     if (!live())
         return;
     auto &frame = history[time % history.size()];
@@ -1182,18 +1276,6 @@ void Game::step() {
         }
         q.laser=!caught && !q.fall.active() && b.laserOn();
         if (caught) continue;
-        bool leaving = switchboard.platform(q.pos,time,bits);
-        if (b.calling) {
-            b.calling &= bonuses();
-            for (int j=0;j<4;j++)
-                if ((b.calling & (1<<j)) && !exits[j].contains(q.pos)) b.calling=0;
-        }
-        for (int j = 0; j < 4; j++)
-            if (((b.exits|b.calling) & (1 << j)) && exits[j].contains(q.pos))
-                leaving = true;
-        b.progress = leaving && !walking ? b.progress + tick : 0;
-        if (b.progress >= 4)
-            settle(id, true);
         if (b.carryUntil)searchCarried(id);
         if (b.opened >= 0) {
             if (!reachable(id,b.opened)) closeSearch(id);
@@ -1203,6 +1285,7 @@ void Game::step() {
             }
         }
     }
+    passage(frame.pose);
     if(walking)return;
     wildCalls();
     for (int j = clients; j < actors; j++)

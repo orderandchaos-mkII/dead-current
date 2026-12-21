@@ -19777,10 +19777,10 @@
       "source": "street",
       "assetId": "flood-rack",
       "title": "Storm boards",
-      "x": 116.0,
+      "x": 115.00701,
       "y": 0.0,
-      "z": 143.0,
-      "angle": 1.5707964,
+      "z": 146.06926,
+      "angle": -0.31289777,
       "scale": 1.0,
       "bounds": [
         2.664,
@@ -19889,10 +19889,10 @@
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -120.67829,
+      "x": -122.25504,
       "y": 0.0,
-      "z": -144.8761,
-      "angle": -3.1415925,
+      "z": -139.1239,
+      "angle": 0.0,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -19905,10 +19905,10 @@
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
-      "x": -116.69976,
+      "x": -122.0,
       "y": 0.0,
-      "z": -151.39136,
-      "angle": 3.1415925,
+      "z": -146.66667,
+      "angle": 2.4,
       "scale": 0.72,
       "bounds": [
         6.682,
@@ -19921,10 +19921,10 @@
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -121.85293,
+      "x": -116.14707,
       "y": 0.0,
-      "z": -161.95369,
-      "angle": 4.371139e-8,
+      "z": -152.3063,
+      "angle": 3.1415925,
       "scale": 0.78000003,
       "bounds": [
         8.401,
@@ -19937,10 +19937,10 @@
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -127.0661,
+      "x": -122.0,
       "y": 0.0,
-      "z": -167.22171,
-      "angle": -1.5707963,
+      "z": -158.0,
+      "angle": 7.2000003,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -19995,8 +19995,8 @@
     {
       "uid": "breakwater-docks_extract_6",
       "kind": "extract",
-      "x": -108.5,
-      "z": -130.0,
+      "x": -103.0,
+      "z": -144.25,
       "label": "Night Van"
     },
     {
@@ -20016,8 +20016,8 @@
     {
       "uid": "breakwater-docks_extract_9",
       "kind": "extract",
-      "x": 122.0,
-      "z": 140.0,
+      "x": 121.0,
+      "z": 138.0,
       "label": "Salt Lorry"
     },
     {

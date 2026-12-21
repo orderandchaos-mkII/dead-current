@@ -150,12 +150,54 @@ struct RouteSegment : Vec {
     float endX, endZ, r;
     int kind;
 };
+// Per-runner, host-authoritative. A charge is never transferred between
+// two stations or between two runners sharing the same landing.
+struct Portal {
+    static constexpr int lift=4, count=5, duration=240;
+    static constexpr float reach=3.6f;
+    int8_t station=-1;
+    uint8_t ticks=0, collapse=0, shock=0;
+    bool open() const {return ticks==duration;}
+    float fraction() const {return ticks/float(duration);}
+    float seconds() const {return ticks*tick;}
+    bool valid() const {
+        return station>=-1 && station<count && ticks<=duration && collapse<=duration && shock<=27 &&
+            !(ticks && collapse) && ((station<0)==(!ticks && !collapse));
+    }
+    void cancel() {
+        if(!ticks)return;
+        collapse=std::max<uint8_t>(ticks,84);
+        ticks=0;
+    }
+    void advance() {
+        if(shock)--shock;
+        if(collapse) {
+            collapse=uint8_t(std::max(0,collapse-9));
+            if(!collapse)station=-1;
+        }
+    }
+    static float danger(int k) {return k==lift?.505f:1.24f;}
+    static float width(int k) {return k==lift?.794f:.994f;}
+    // Sweep through the plane between the uprights. Either direction
+    // works. Walking, jumping in place and going round a post all miss.
+    static bool crossed(int k,Vec centre,Vec old,Vec next,float jump,bool sideways=false) {
+        Vec a=old-centre, b=next-centre;
+        if(sideways){std::swap(a.x,a.z);std::swap(b.x,b.z);}
+        if(jump<.023f || a.z*b.z>0 || std::abs(a.z-b.z)<.001f ||
+           dist(old,next)>.23f)return false;
+        const float u=a.z/(a.z-b.z);
+        return std::abs(a.x+(b.x-a.x)*u)<width(k);
+    }
+};
+static_assert(sizeof(Portal)==4);
 struct Exit : Vec {
     float lampX, lampY, lampZ;
     const char *name;
-    // The usable patch fits between the uprights, even at the palisade.
-    // Skirting the outer wall must not start an extraction.
-    bool contains(Vec p) const {return dist(*this,p)<1.72f;}
+    // The steel apron ends at the illuminated ring. The field itself
+    // occupies only the red centre, leaving a safe run-up on both sides.
+    bool contains(Vec p) const {return dist(*this,p)<Portal::reach;}
+    // The legacy ferry used by the scenario tests opens east/west.
+    bool sideways() const {return !mapSize::full && std::abs(lampX-x)<std::abs(lampZ-z);}
 };
 #ifdef DC_FULL_DISTRICTS
 #include "trial-data.hpp"
@@ -628,7 +670,8 @@ enum class Sound : uint8_t {
     Dialogue,
     Hurt,
     Swipe, Contact,
-    Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, Selector, Casing, LastSound = Casing
+    Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, Selector, Casing,
+    PortalCharge, PortalOpen, PortalFade, PortalArc, PortalJump, LastSound = PortalJump
 };
 // The main magazine event carries the duration for a remote pose.
 // Short sounds are emitted at their own tick so interrupted loads stop.
@@ -847,7 +890,8 @@ struct Player {
     uint32_t searchTag = 0;
     RaidTick carryUntil = 0;
     bool searching() const { return searchUntil || searchPaused; }
-    float food = 81, water = 86, stam = 100, vy = 0, walk = 0, cd = 0, reload = 0, progress = 0;
+    float food = 81, water = 86, stam = 100, vy = 0, walk = 0, cd = 0, reload = 0;
+    Portal portal{};
     Health health{};
     RaidTick hitTick=0;
     uint8_t impact=0;
@@ -1897,6 +1941,9 @@ struct Game {
     bool devour(int id);
     void shiftDoor(int i, int source=-1, float volume=1.f);
     void slideDoors();
+    Vec aperture(int station) const;
+    Portal field(int station,int viewer) const;
+    void passage(const array<Actor,actors> &before);
     void step();
 };
 } // namespace dc

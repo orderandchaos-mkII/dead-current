@@ -1,3 +1,4 @@
+#include "return-fixture.hpp"
 #include "net.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -43,7 +44,7 @@ void switches(int district) {
         auto base=b.exits;
         auto &c=cabinets[district];
         auto &exit=world(g.bits).exits[gate];
-        a.pos=exit;
+        a.pos=returnTest::approach(exit,g.bits);
         CHECK(!g.command(0,{Op::Call,gate}) && !g.command(0,{Op::Call,-1}) && !g.command(0,{Op::Call,4}));
         CHECK(!g.command(0,{Op::Switchboard,-1}) && !g.command(0,{Op::Switchboard,2}));
         CHECK(!g.command(0,{Op::Switchboard,0}));
@@ -59,27 +60,28 @@ void switches(int district) {
         a.pos=c[1-first].approach();
         CHECK(g.command(0,{Op::Switchboard,1-first}) && s.breakers==3 && s.serviceUntil==g.time+5400);
         CHECK((g.bonuses()&(1<<gate)) && !g.command(0,{Op::Call,gate}));
-        a.pos=exit+Vec{0,2.19f};
+        a.pos=exit+Vec{0,Portal::reach+.48f};
         CHECK(!g.command(0,{Op::Call,gate}));
-        a.pos=exit;
+        a.pos=returnTest::approach(exit,g.bits);
         step(g,16);
-        CHECK(!b.progress && g.command(0,{Op::Call,gate}));
+        CHECK(!b.portal.seconds() && g.command(0,{Op::Call,gate}));
         step(g,110);
-        CHECK(b.progress>1 && b.calling==(1<<gate));
+        CHECK(b.portal.seconds()>1 && b.calling==(1<<gate));
         checkWire(g);
         a.pos=c[first].approach();
         g.step();
-        CHECK(!b.progress && !b.calling && b.exits==base);
-        a.pos=exit;
+        CHECK(!b.portal.seconds() && !b.calling && b.exits==base);
+        a.pos=returnTest::approach(exit,g.bits);
         CHECK(g.command(0,{Op::Call,gate}));
         if (!first) {
             g.time=s.serviceUntil-2;
             step(g,3);
             CHECK(!s.breakers && !s.serviceUntil && !(g.bonuses()&(1<<gate)));
-            CHECK(!b.progress && !b.calling && b.exits==base && !b.result);
-            for (int k=0;k<4;k++) if (b.exits&(1<<k)) { a.pos=world(g.bits).exits[k];break; }
+            CHECK(!b.portal.seconds() && !b.calling && b.exits==base && !b.result);
+            for (int k=0;k<4;k++) if (b.exits&(1<<k)) { a.pos=returnTest::approach(world(g.bits).exits[k],g.bits);break; }
         }
         step(g,242);
+        returnTest::cross(g);
         CHECK(b.result==1 && !g.live());
     }
 }
@@ -129,10 +131,11 @@ void regions(int district) {
         if (c.onCall && !(c.onCall&g.p[0].exits)) {
             int k=0;
             while ((1<<k)!=c.onCall) ++k;
-            g.a[0].pos=d.exits[k];
+            g.a[0].pos=returnTest::approach(d.exits[k],g.bits);
             step(g,241);
-            CHECK(!g.p[0].progress && g.command(0,{Op::Call,k}));
+            CHECK(!g.p[0].portal.seconds() && g.command(0,{Op::Call,k}));
             step(g,241);
+            returnTest::cross(g);
             CHECK(g.p[0].result==1);
         }
     }

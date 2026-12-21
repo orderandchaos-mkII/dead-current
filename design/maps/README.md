@@ -1,8 +1,8 @@
 # Dead Current · District atlas
 
-The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Switchyard, Breakwater and Meridian Ward. Each district has 61 matched dusk and blackout pairs and 48 live sightings, captured at 1920 × 1080 on Ultra. Both viewers use the same plan and aerial tiles, rendered directly from the game mesh.
+The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Switchyard, Breakwater and Meridian Ward. The 542 game photographs include 65 matched dusk and blackout pairs in Switchyard, 69 in Breakwater and 65 in Meridian Ward, plus 48 live sightings per district. The game renders every view at 1920 × 1080 on Ultra. Both viewers use the same plan and aerial tiles, rendered directly from the game mesh.
 
-Start at the [west parcel hoist](../../docs/atlas/index.html#map?district=Y&pin=Y-track), [Bonded Stores](../../docs/atlas/index.html#map?district=B&pin=B-front2) or [Meridian Exchange](../../docs/atlas/index.html#map?district=M&pin=M-reverse). See the [original studies](../../art/districts/after-dark/PROMPTS.md) for the design briefs and the [release workflow](../../SITE.md#field-atlas) for capture settings and checks.
+Start at the [west container siding](../../docs/atlas/index.html#map?district=Y&pin=Y-track), [Bonded Stores](../../docs/atlas/index.html#map?district=B&pin=B-front2) or [Meridian Exchange](../../docs/atlas/index.html#map?district=M&pin=M-reverse). See the [current landmark studies](../../art/districts/after-dark/SHIFT.md) for the design briefs and the [release workflow](../../SITE.md#field-atlas) for capture settings and checks.
 
 ## Earlier planning studies
 

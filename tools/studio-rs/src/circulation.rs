@@ -143,6 +143,10 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
         grid.block(r);
         portals.push(("stair approach",r.c-r.front*(r.half.y+0.66)+r.side*0.56));
     }
+    if let Some(r)=b.workstation{
+        grid.block(r);
+        portals.push(("blocked operator",r.c+r.front*(r.half.y+0.65)));
+    }
     for p in &b.interior_props{
         let m=crate::assets::size(p.source,p.asset_id,p.bounds);
         if p.y+(m.center[1]-m.bounds[1]*0.5)*p.scale>FLOOR+0.02 {continue}

@@ -1,5 +1,6 @@
 // Measure the shipped generator using actual resets, inventory, assignment,
 // alertness and settlement code. No external network or player profile.
+#include "return-fixture.hpp"
 #include "game.hpp"
 #include "search-fixture.hpp"
 #include <iostream>
@@ -38,13 +39,14 @@ void contracts(int area) {
     int exit=0;
     while(exit<4 && !(g.p[0].exits&(1<<exit)))exit++;
     VERIFY(exit<4);
-    g.a[0].pos=d.exits[exit];
+    g.a[0].pos=returnTest::approach(d.exits[exit],g.bits);
     for(int tick=0;tick<119;tick++)g.step();
-    VERIFY(!g.user[0].secured && g.p[0].progress>0);
+    VERIFY(!g.user[0].secured && g.p[0].portal.ticks>0);
     g.a[0].pos=d.spawns[g.p[0].spawn];g.step();
-    VERIFY(g.p[0].progress==0);
-    g.a[0].pos=d.exits[exit];
+    VERIFY(g.p[0].portal.ticks==0);
+    g.a[0].pos=returnTest::approach(d.exits[exit],g.bits);
     for(int tick=0;tick<245;tick++)g.step();
+    returnTest::cross(g);
     VERIFY(g.p[0].result==1 && (g.user[0].secured&mask)==mask);
     for(int j=0;j<jobCount;j++)if(mask&(1<<j)){
         VERIFY(g.command(0,{Action::Deliver,j,jobs[j].vendor}));

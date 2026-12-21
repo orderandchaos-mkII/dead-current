@@ -2,6 +2,7 @@
 #define GROUND_SPAN 192.0
 #endif
 in vec3 P,inkRGB,N;
+  in float aboveGround;
   flat in int material;
   uniform vec3 eye;
   uniform vec4 rot;
@@ -210,17 +211,31 @@ in vec3 P,inkRGB,N;
   // Evaluate the upper sky identically on sky pixels and on surfaces
   // that have completely disappeared into the air.
   vec3 cloudDeck(vec3 ray,float blackout,float disc){
-      vec3 col;
-      vec2 a=ray.xz/(max(0.,ray.y)+.12)*3.+vec2(time*.065,0.);
-      float cloud=noise(a)*.5+noise(a*2.5)*.32+noise(a*6.)*.18;
-      float moon=length(ray-normalize(vec3(.37,.29,-1.)));
-      vec3 dusk=mix(vec3(.569,.498,.766),vec3(.224,.205,.407),smoothstep(.06,.86,ray.y));
-      col=dusk+flash*.44+(cloud-.5)*.13;
-      col+=vec3(.67,.12,.34)*(.056/(moon+.08))*(.32+cloud);
-      col=mix(col,vec3(.129,.099,.25)+.16*cloud,disc*(1.-smoothstep(.101,.105,moon)));
-      col+=vec3(1.,.28,.62)*disc*exp(-abs(moon-.105)*245.);
-      col=mix(col,col*vec3(.045,.082,.156)+vec3(.005,.009,.014),blackout);
-      col+=vec3(.14,.13,.12)*flash;
+      // Project a broken cloud bank across the whole dome. Shear the
+      // lower edge with the wind. Fine cuts ride with the large blocks.
+      vec2 flow=ray.xz*vec2(3.76,4.54)/(max(.0,ray.y)+.146)+vec2(.069,-.012)*time;
+      float shelf=noise(flow*.697);
+      vec2 uv=flow+.692*vec2(shelf-.5,noise(flow*1.23+7.52)-.5);
+      float rag=noise(uv*7.3+vec2(-.04,.016)*time);
+      float ink=.42*shelf+.29*noise(uv*1.919)+.174*noise(uv*4.07)+.116*rag;
+      float altitude=smoothstep(.09,.89,ray.y);
+      float mass=smoothstep(.381,.603,ink);
+      float rim=smoothstep(.342,.487,ink)*(1.-smoothstep(.49,.544,ink));
+      float drop=length(ray-normalize(vec3(.37,.29,-1.)));
+      float flare=1./(1.+drop*drop*4.14);
+      // Warm light comes through breaks in the cloud. The backs of
+      // the clouds stay blue even directly above the relay.
+      vec3 clear=mix(vec3(.611,.426,.691),vec3(.219,.18,.403),altitude);
+      vec3 storm=mix(vec3(.28,.21,.409),vec3(.062,.057,.196),altitude);
+      vec3 col=mix(clear,storm,mass*.917);
+      col+=vec3(.303,.129,.223)*(rag-.5)*(.41+.81*rim);
+      col+=vec3(.761,.017,.161)*(.043+.704*flare)*(1.-.872*mass)*(.53+.47*rim);
+      col+=vec3(.477,.079,.145)*rim*(.15+.598*flare);
+      col+=vec3(.86,.101,.301)*.054/(drop+.13);
+      col=mix(col,vec3(.048,.027,.087)+.097*(1.-ink),disc*(1.-smoothstep(.101,.105,drop)));
+      col+=vec3(1.,.173,.416)*disc*(exp(-abs(drop-.105)*297.)+.303*exp(-abs(drop-.105)*61.));
+      col=mix(col,col*vec3(.049,.079,.146)+vec3(.005,.008,.013),blackout);
+      col+=vec3(.52,.55,.712)*flash*(.34+.74*(1.-mass));
       return col;
   }
 #ifdef FOG_REACH
@@ -267,6 +282,117 @@ in vec3 P,inkRGB,N;
 #else
   float effectFog(){return 1.;}
 #endif
+  // Return Array. Local coordinates are in aperture radii. One world
+  // plane serves both directions of travel, including an oblique approach.
+  float filament(float d,float radius,float pixel) {
+    return (1.-smoothstep(radius,radius+pixel,abs(d)))*min(1.,(2.*radius+.001)/pixel);
+  }
+  vec4 portalLight(vec2 q,float state,vec3 centre){
+    float t=time;
+    bool opened=state>.999, dying=state<0.;
+    float charge=abs(state);
+    float scale=dying?smoothstep(0.,1.,charge):1.;
+    float energy=smoothstep(0.,.168,charge);
+    float px=max(.0018,.82*length(fwidth(q)));
+    float x=q.x,y=q.y;
+    vec3 hue=opened?vec3(.037,.969,.841):vec3(1.,.094,.034);
+    float apertureWidth=opened?1.:.012+.817*smoothstep(.22,1.,charge);
+    float height=opened?1.:.29+.681*smoothstep(.0,.85,charge);
+    vec2 p=q/vec2(apertureWidth,height);
+    float r=length(p);
+    // Closed and opening fields have ragged, diverging edges. The gap
+    // closes from both ends when the runner steps off the pressure plate.
+    float angle=atan(q.y,q.x+.00001);
+    float grain=noise(q*24.+vec2(t*7.,-t*16.))-.5;
+    float curl=noise(q*9.+vec2(-t*3.8,t*5.7))-.5;
+    float wave=.011*sin(angle*19.+t*9.)+.026*curl+.012*grain;
+    float arc=abs(r-1.)*min(apertureWidth,height);
+    float falloff=1.-smoothstep(.986,1.112,abs(y));
+    float fire=0.,a=0.;
+    vec3 body=vec3(0.);
+    if(opened){
+      // Perspective contour lines sink into a dark horizon. The horizon
+      // shifts with the eye, never when the player merely turns their head.
+      vec2 v=clamp((eye.xy-centre.xy)/(abs(eye.z-centre.z)+.79),vec2(-1.),vec2(1.));
+      vec2 horizon=vec2(-.16*v.x,-.365-.205*v.y);
+      vec2 d=q-horizon;
+      float reach=max(.0002,length(d));
+      vec2 unit=d/reach;
+      float b=dot(horizon,unit);
+      float tmax=sqrt(max(.001,1.-dot(horizon,horizon)+b*b))-b;
+      float k=clamp(reach/tmax,.0001,1.);
+      float phase=log(k)*4.73-t*1.384;
+      float line=abs(fract(phase+.5)-.5)*k;
+      float ring=filament(line,.004+.002*k,px*2.2);
+      float surface=1.-smoothstep(.957,1.003,r);
+      float dl=abs(d.y);
+      float hf=exp(-dl*37.)+.52*exp(-dl*5.);
+      vec3 sea=mix(vec3(.024,.058,.207),vec3(.003,.407,.58),1.-k);
+      sea+=vec3(.02,.43,.51)*pow(k,5.);
+      sea+=vec3(.16,.667,.69)*(ring*smoothstep(.011,.161,k)+hf);
+      sea+=vec3(.48,1.,1.)*exp(-reach*15.);
+      if(d.y<0.){
+        float chop=noise(vec2(d.x*9.,d.y*88.+t*6.));
+        float path=exp(-abs(d.x)*6.)*(.39+chop*.72);
+        sea=sea*(.64+.36*chop)+vec3(.045,.452,.407)*path;
+      }
+      body=sea*surface;
+      a=.986*surface;
+      fire+=pow(max(0.,1.-abs(r-1.)*3.5),3.)*.78;
+      for(int i=0;i<3;i++){
+        float j=float(i);
+        float delta=(r-1.)+wave*(1.+.51*j)+.033*sin(t*4.+angle*(3.+j)+j*8.3);
+        fire+=filament(delta,.005+j*.001,px)*(.99-.135*j);
+      }
+      // Radio sweep with fine radial calibration marks outside the rim.
+      float orbit=length(q*vec2(.722,.989));
+      float k2=abs(fract(angle*19.0986+.5)-.5);
+      float tickMark=(1.-smoothstep(.039,.085+px*12.,k2))*filament(orbit-1.,.026,px);
+      fire+=.43*filament(orbit-.964,.0019,px)+.61*tickMark;
+      float trace=abs(y)-(.077+.068*sin(34.*x+t*8.))*exp(-abs(abs(x)-1.496)*10.);
+      fire+=smoothstep(1.07,1.33,abs(x))*(1.-smoothstep(1.61,1.985,abs(x)))*
+            (.39*filament(y,.002,px)+.83*filament(trace,.004,px));
+    }else{
+      float edge=min(arc,abs(abs(x)-apertureWidth*sqrt(max(0.,1.-p.y*p.y))));
+      float band=1.-smoothstep(.91,1.11,abs(p.y));
+      for(int i=0;i<3;i++){
+        float j=float(i);
+        float split=.056*curl+(.062+j*.051)*grain+.026*sin(y*32.+t*8.+j);
+        fire+=band*filament(edge-abs(split),.005+j*.0015,px)*(.83-.194*j);
+      }
+      fire+=.73*band*exp(-edge*14.);
+      fire+=1.36*band*filament(x+curl*.12+grain*.081,.008,px)*(1.-smoothstep(.21,.93,charge));
+      body=vec3(.237,.021,.031)*smoothstep(.28,.78,charge);
+      a=.526*(1.-smoothstep(.92,1.,r))*charge;
+      float dial=length(q*vec2(.76,1.044));
+      float sweep=abs(atan(q.x,q.y+.0001))/3.141593;
+      float lit=1.-smoothstep(charge,charge+.008,sweep);
+      float marks=1.-smoothstep(.066,.106+px*9.,abs(fract(sweep*47.)-.5));
+      fire+=(.18+.82*lit)*(.69*filament(dial-1.,.005,px)+marks*filament(dial-1.,.049,px));
+      fire+=.41*exp(-abs(dial-1.)*13.)*lit;
+      if(dying)fire*=.65+.35*sin(51.*angle+t*17.);
+    }
+    float outer=energy*falloff*(1.-smoothstep(1.88,2.073,abs(x)));
+    float glow=fire*outer;
+    vec3 colour=mix(body,hue,clamp(glow*1.61,0.,1.))+vec3(.966,.985,.911)*max(0.,glow-.612);
+    return vec4(colour,clamp(a+glow*1.75,0.,1.)*(dying?(.31+.69*scale):1.));
+  }
+  vec4 portalApron(vec2 q,float state,vec3 hue){
+    float r=length(q);
+    float pixel=max(.004,length(fwidth(q)));
+    float angle=atan(q.x,q.y+.0001);
+    float fill=abs(state);
+    float wave=fract(r*2.3+time*1.738);
+    float inner=1.-smoothstep(.0,1.,r);
+    float glare=exp(-abs(q.x)*3.3-abs(q.y)*.94);
+    float edge=filament(r-1.,.049,pixel);
+    float dash=smoothstep(.17,.259,fract(angle*3.82));
+    float glow=(.36*inner+.742*glare+.24*exp(-abs(r-1.)*13.)+.22*inner*wave);
+    float level=(.235+.764*fill);
+    float lip=state>.999?edge*(.5+.47*dash):edge*dash;
+    return vec4(hue+vec3(.86,.92,.918)*glare*fill,
+        min(1.,lip+glow*level)*(state<0.?fill:1.)*(1.-smoothstep(2.,2.23,r)));
+  }
   void main(){
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
@@ -296,6 +422,13 @@ in vec3 P,inkRGB,N;
       }
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
+    }
+    if(M==103 || M==104){
+      float span=length(P-eye);
+      color=M==103?portalLight(N.xy,N.z,Fibre):portalApron(N.xy,N.z,inkRGB);
+      color.a*=(1.-smoke)*(1.-smoothstep(36.,57.,span));
+      if(vision>.5)color.rgb=vec3(.26,1.,.62)*dot(color.rgb,vec3(.46,.66,.29));
+      return;
     }
     if(M==101 || M==102){
       // Exhaust, plasma filaments and dust share the regular depth test
@@ -491,7 +624,12 @@ in vec3 P,inkRGB,N;
       radiant=true;
     }
 #endif
-    if(M==74||M==77||M==83)C*=1.38;
+    if(M==74||M==77||M==83){
+      // Preserve the coloured tubes' hot cores and readable keylines
+      // in the eight-bit scene buffer before the emulsion pass.
+      float peak=max(max(C.r,C.g),C.b);
+      C*=1.29/(1.+.32*smoothstep(.46,.97,peak));
+    }
     if(M==75){
       // Backlit acrylic. A slightly darker rolled channel sits behind the metal frame.
       vec2 uv=Fibre.xy/255.;
@@ -704,7 +842,8 @@ in vec3 P,inkRGB,N;
       float grit=noise(coord*8.);
       float detail=noise(coord*36.);
       float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
-      bool groundSurface=M==2||M==6||M==11||M==84;
+      bool shopSlab=M==55 && n.y>.97;
+      bool groundSurface=M==2||M==6||M==11||M==84||M==90||M==91||shopSlab;
 #ifdef DISTRICT_TRIAL
       bool decking=(M==71||M==72)&&N.y>.7;
       groundSurface=groundSurface||decking;
@@ -732,7 +871,7 @@ in vec3 P,inkRGB,N;
         base+=.13*vec3(.51,.889,.446)*step(.75,marks.x)*N.y;
       }
       if(!groundSurface&&!actor){
-        float lift=.54+.46*smoothstep(.14,1.3,coarse+P.y*.15);
+        float lift=.62+.38*smoothstep(.14,1.3,coarse+aboveGround*.15);
         vec3 key=diffuseRamp(dot(n,vec3(-.49,.79,.365))+.11*(marks.x-.5));
         base=base*lift*mix(vec3(.776,.896,1.045),key,.43)+vec3(.018,.03,.075)*max(N.y,0.);
         if(wall){
@@ -752,13 +891,14 @@ in vec3 P,inkRGB,N;
       // Sample in metres so corners, split walls and lintels stay in register.
       // Everything fine lives in the mip chain. The big two-tone silhouettes
       // and the ink under the roof have to read through the rain at a distance.
-      bool skin=M>=54 && M<=59 && abs(n.y)<.2;
+      bool glass=M==59||M==89;
+      bool skin=((M>=54 && M<=58)||glass) && abs(n.y)<.2;
       float bounce=1.0, glazeWall=0.;
       if(skin){
-        bool glass=M==59,wood=M==57,slab=M==55;
-        vec2 face=vec2(abs(n.x)>.5?P.z:P.x,P.y);
-        vec3 coat=texture(wallInk,vec3(face*.25,float(M-54))).rgb;
-        float relief=coat.r*1.49;
+        bool wood=M==57,slab=M==55;
+        vec2 face=vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+        vec3 coat=texture(wallInk,vec3(face*.25,glass?5.:float(M-54))).rgb;
+        float relief=coat.r*(M==58?1.58:1.51);
         float edge=Fibre.y;
         float water=smoothstep(.545,.79,noise(face*vec2(5.4,.29))+.15*coarse);
         float oxide=max(coat.g,.44*water*(1.-smoothstep(.06,1.36,edge)));
@@ -766,44 +906,68 @@ in vec3 P,inkRGB,N;
         // separate from the ink drawn directly over the moulding.
         float high=slab?.95:M==56?.72:M==58?1.64:1.25;
         float wear=.085*(grit-.5)+.055*(marks.x-.5)+.62*coat.g;
-        float height=P.y-high+wear;
+        float height=aboveGround-high+wear;
         float border=1.-smoothstep(.042,.065,abs(height-.106));
         float lower=(1.-smoothstep(-.016,.018,height));
         vec3 under=slab ? vec3(.39,.50,.62) : M==54?vec3(.28,.70,.68):
-                   M==56?vec3(.4,.46,.64):vec3(.49,.43,.55);
-        float mixPaint=(1.-smoothstep(.4,.79,oxide))*(wood?.25:1.);
+                   M==56?vec3(.4,.46,.64):vec3(.584,.523,.608);
+        float mixPaint=(1.-smoothstep(.4,.79,oxide))*(wood?.20:M==58?.39:1.);
         vec3 rail=M==54||M==58 ? vec3(.76,.228,.283) : vec3(.745,.556,.317);
         base*=mix(vec3(1.),under,lower*mixPaint);
         base=mix(base,rail*(.72+.28*coarse),border*mixPaint*.72);
         vec3 rust=wood?vec3(.254,.153,.118):M==56||M==58?vec3(.333,.126,.081):vec3(.165,.148,.18);
         base=mix(base,rust,oxide*.87);
-        float rising=1.-smoothstep(.12,.73+.67*coarse,P.y+.139*grit-.18*water);
-        base*=1.-rising*vec3(.49,.32,.36);
+        float rising=1.-smoothstep(.12,.73+.67*coarse,aboveGround+.139*grit-.18*water);
+        base*=1.-rising*vec3(.42,.31,.31);
         base*=relief;
-        glazeWall=coat.b*(.35+.65*water);
+        glazeWall=coat.b*(.41+.59*water);
         bounce=clamp((.18+relief*.87)*(1.-rising*.23),.09,1.2);
         dark*=.61;
         if(glass){
+          // Planar environment colour on opaque safety glass. The etched
+          // wire and the water stay fixed as the reflected horizon moves.
           float rim=min(min(Fibre.x,Fibre.z),edge);
+          float seal=smoothstep(.0,.13,rim);
           float shine=sq(1.-sat(abs(dot(n,ray))));
-          float sheen=smoothstep(.1,.72,fract(.25*face.x-.23*face.y+ray.x*.35));
-          vec3 pane=C*relief*(.44+.37*sheen+.2*coarse);
-          base=(pane*(.46+.54*smoothstep(.0,.23,rim))
-              +vec3(.108,.14,.27)*shine)*(1.-.4*water);
-          base*=1.+.36*blackout;
+          vec3 reflected=reflect(ray,n);
+          float highSky=smoothstep(-.16,.36,reflected.y+.048*(coarse-.5));
+          float wetFilm=smoothstep(.68,.94,coat.b);
+          float ripple=(2.*wetFilm+1.)*(grit-.5)*.026;
+          float horizon=reflected.y+ripple;
+          vec3 low=vec3(.042,.067,.104);
+          vec3 sky=mix(low,vec3(.303,.356,.619),highSky);
+          // Broken ribbon of reflected light across the panel and its bevel.
+          float stripe=abs(horizon+.19*dot(reflected.xz,vec2(.563,-.726))-.11);
+          float glint=1.-smoothstep(.006,.038+fwidth(stripe),stripe);
+          sky+=vec3(.14,.168,.236)*glint;
+          sky*=1.-.894*blackout;
+          float panes=relief*(.84+.19*coarse)*(1.-.27*water)*(.42+.58*seal);
+          if(M==89){
+            // Light behind the glass, with a blind just beyond the wire.
+            float along=face.y*8.2+.024*grit;
+            float blind=(1.-smoothstep(.035,.17,abs(fract(along)-.5)))
+                       *(1.-smoothstep(.14,.56,fwidth(along)));
+            base=C*panes*(.79-.205*blind)*(.70+.30*smoothstep(.04,.43,edge));
+          }else{
+            base=C*panes*(.42-.093*blackout);
+          }
+          base+=sky*(.26+.82*shine)*seal;
+          base+=vec3(.093,.135,.179)*wetFilm*(.31+.69*shine);
           plate=.66;
-          glazeWall=1.;
+          dark*=.4;
+          glazeWall=(.73+.25*seal)*(1.-.43*water);
+          bounce=.36+.22*panes;
         }
       }
-      if((M==12 || (skin&&M!=59)) && abs(N.y)<.2) {
+      if((M==12 || (skin&&!glass)) && abs(N.y)<.2) {
         // Distance to each edge was baked into the padding of the mesh.
         // Large wedges of violet shadow, broken with short, dry pen marks.
         float left=Fibre.x,right=Fibre.z,top=Fibre.y;
         float shadeWidth=.136+.083*coarse;
         float shadow=min(min(left-.093,right*.52-.087),top*.57-.057);
         shadow=min(shadow,left*.71+top*.47-.633);
-        shadow=min(shadow,.809*right+.754*P.y-1.52);
-        shadow=min(shadow,.68*P.y+.39*left-.71);
+        shadow=min(shadow,.809*right+.754*aboveGround-1.52);
+        shadow=min(shadow,.68*aboveGround+.39*left-.71);
         float pen=shadow-.104*(marks.x-.54)-.083*(grit-.5);
         float fill=1.-smoothstep(.0,.083,pen);
         float envelope=1.-smoothstep(.048,shadeWidth+.422,pen);
@@ -811,7 +975,7 @@ in vec3 P,inkRGB,N;
         float hatch=1.-smoothstep(.13,.284,abs(fract(line)-.5));
         hatch*=envelope*(1.-smoothstep(.13,.503,fwidth(line)));
         vec3 dusk=mix(vec3(.316,.286,.399),vec3(1.25,1.07,1.),smoothstep(-.32,.34,dot(n,vec3(-.78,.23,.46))));
-        base*=dusk*(1.-.71*fill)*(1.-.71*hatch);
+        base*=dusk*(1.-.57*fill)*(1.-.59*hatch);
         bounce*=1.-.67*fill;
         base*=1.-.182*(1.-smoothstep(.04,1.23,top));
         dark*=.748;
@@ -825,8 +989,37 @@ in vec3 P,inkRGB,N;
       }
       // Single RGBA lookup for soft occlusion, tarmac, footpath and pavement.
       // The same surveyed centre lines drive footfalls and the paper map.
+      float roadFilm=0.;
       vec4 surface=vec4(1.,0.,0.,0.);
-      if(M==2||M==6) surface=texture(shade,P.xz/GROUND_SPAN+.5);
+      if(M==2||M==6||M==90||M==91) surface=texture(shade,P.xz/GROUND_SPAN+.5);
+      // Wide dressed stone around the buildings and pavement ribbons.
+      // They use world metres like the tarmac, independently of the map UVs.
+      if(M==90 || M==91){
+        vec3 chips=texture(wallInk,vec3(P.xz*.251,7.)).rgb;
+        float granite=chips.r-.604;
+        float sheen=smoothstep(.22,.77,.69*coarse+.25*grit+.11*detail);
+        float chipsFade=1.-smoothstep(7.,23.,l);
+        if(M==90){
+          vec2 tile=P.xz*vec2(.873,1.52)+.006*(chips.g-.247);
+          tile.x+=.5*mod(floor(tile.y),2.);
+          vec2 distanceToJoint=.5-abs(fract(tile)-.5);
+          float mortar=min(distanceToJoint.x,distanceToJoint.y*.56);
+          float Joint=1.-smoothstep(.002,.012+.004*detail,mortar);
+          float wear=.24*noise(floor(tile)+13.37)+.351*granite-.278*Joint*chipsFade;
+          base=C*(.407+wear+.091*detail+.052*grit-.112*sheen);
+          base*=1.-(.535+.241*grit)*chips.g;
+          roadFilm=.12+.449*sheen+.25*granite;
+          bounce=.784;
+        }else{
+          vec2 uv=P.xz*.72;
+          float weed=smoothstep(.19,.796,.51*noise(uv*.56)+.339*coarse+.281*marks.b);
+          vec3 silt=vec3(.167,.147,.156)+vec3(.088,.037,.021)*grit;
+          base=mix(C*vec3(.503,.649,.708),silt*.683,weed);
+          base*=.532+.209*detail+.356*grit+.71*granite+.116*coarse;
+          base*=1.-.372*chips.g;
+          bounce=.542;
+        }
+      }
       if(M==2) {
         vec3 weight=smoothstep(vec3(.085),vec3(.93),surface.gba+(coarse-.5)*.14);
         float gravel=.77+.31*grit+.13*detail;
@@ -840,20 +1033,20 @@ in vec3 P,inkRGB,N;
         float border=max(ft.x,ft.y);
         float grazing=smoothstep(.0,.082,abs(ray.y));
         float joint=smoothstep(.484,.499,border)*grazing*(1.-smoothstep(6.,22.,l));
-        float aggregate=.8+.14*detail+.19*grit-.45*joint;
-        vec3 slab=vec3(.243,.238,.257)*aggregate;
+        vec3 aggregateInk=texture(wallInk,vec3(P.xz*.227,7.)).rgb;
+        float flint=aggregateInk.x-.603;
+        float aggregate=.82+.132*detail+.156*grit-.48*joint+.49*flint;
+        vec3 slab=vec3(.224,.232,.256)*aggregate;
         base=mix(base,slab,weight.z);
-#else
-        base=mix(base,vec3(.22,.236,.256)*gravel,weight.z);
-#endif
-#ifdef DISTRICT_TRIAL
-        // Reuse the three ground noise bands. Show the aggregate on
-        // exposed edges and the darker wheel paths through the middle.
+        // Worn aggregate, darker sealed repairs and loose grit. Retain
+        // the baked road boundaries shared with footsteps and the map.
         float wear=smoothstep(.54,.83,grit*.48+coarse*.38+detail*.31);
         float chip=wear*(.5+.5*grazing)*(1.-smoothstep(7.,27.,l));
-        vec3 tar=mix(vec3(.081,.095,.152),vec3(.176,.178,.197),chip);
-        tar*=.731+.224*coarse+.179*grit+.128*detail;
+        vec3 tar=mix(vec3(.078,.091,.134),vec3(.171,.175,.191),chip);
+        tar*=.738+.221*coarse+.175*grit+.129*detail+.942*flint;
+        tar*=1.-.57*aggregateInk.g;
         base=mix(base,tar,weight.x);
+        roadFilm=(aggregateInk.b-.31)*max(weight.x,weight.z);
 #else
         base=mix(base,vec3(.086,.101,.156)*(.89+.23*coarse),weight.x);
 #endif
@@ -876,9 +1069,20 @@ in vec3 P,inkRGB,N;
       }
 #endif
       if(M==3){
-        float rib=smoothstep(.57,.83,fract(coord.x*3.6));
-        base*=.94+.064*rib;
-        base+=vec3(.033,.016,.007)*smoothstep(.50,.80,noise(coord*vec2(3.,.32)));
+        // Rolled and painted steel. Project the roll along the actual face
+        // so rotated buildings and equipment keep the same texture scale.
+        vec2 face=abs(n.y)>.62?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+        vec3 steel=texture(wallInk,vec3(face*.29,6.)).rgb;
+        float bare=smoothstep(.19,.72,steel.g);
+        float stain=smoothstep(.59,.83,noise(face*vec2(4.1,.26))+.12*grit);
+        float rim=sq(1.-sat(abs(dot(ray,n))));
+        enamel=sat(.27+steel.b-.43*stain-.27*bare);
+        base*=.38+.946*steel.r;
+        base=mix(base,vec3(.245,.145,.112),stain*.28);
+        base=mix(base,vec3(.424,.473,.514)*(.3+steel.r),bare*.76);
+        base+=vec3(.07,.125,.20)*rim*enamel;
+        bounce=.29+.74*sat(valueOf(C))+.14*bare;
+        dark*=.61;
       }
       if(actor){
         float side=dot(n,vec3(rot.y,0.,rot.x));
@@ -908,7 +1112,18 @@ in vec3 P,inkRGB,N;
           col+=vec3(.086,.109,.19)*sq(grazing)*wet*(.47+.51*ripple);
         }else
 #endif
-        if(M==84){
+        if(shopSlab){
+          // Sealed factory slabs. Aggregate catches the light between
+          // recessed joints and straight bands of traffic wear.
+          vec3 stone=texture(wallInk,vec3(P.xz*.25,1.)).rgb;
+          float seal=smoothstep(.24,.67,stone.r);
+          col*=.51+.598*stone.r+.083*detail;
+          col=mix(col,vec3(.206,.146,.096),stone.g*.38);
+          ripple=.62*grit+.31*detail;
+          wet=(.09+.25*seal)*(.41+.82*coarse);
+          col+=vec3(.059,.118,.161)*wet*sq(grazing);
+          bounce=.59+.21*seal;
+        }else if(M==84){
           // Wide sheets of linoleum with dull seams and a thin film of water.
           vec2 edge=abs(fract(P.xz*vec2(.5,.25))-.5);
           float wax=smoothstep(.001,.004+min(.018,fwidth(edge.x)+fwidth(edge.y)),.5-max(edge.x,edge.y));
@@ -933,16 +1148,23 @@ in vec3 P,inkRGB,N;
           float ring=0.;
           if(rainfall.y>0.&&l<13.&&pool>0.)
             ring=rainRings(P.xz)*(1.-smoothstep(5.,13.,l))*pool;
-          ripple+=ring*.51;
-          wet=mix(.09+.38*wet+.19*damp,1.06,pool);
-          // Saturate the soil first. Shift towards cool reflected sky at
-          // oblique angles, keeping the painted ground visible under it.
-          col*=1.-.18*damp-.24*pool;
-          vec3 sky=vec3(.214,.424,.652)+vec3(.157,-.014,.198)*coarse;
-          float fresnel=.21+.61*sq(grazing);
-          col=mix(col,sky*(.75+.31*ripple+flash),pool*fresnel);
-          col+=fog*(.34+.16*ripple)*wet*sq(grazing)*.44;
-          col+=vec3(.31,.68,.84)*(.23*rim+.66*ring);
+          ripple+=ring*.51+roadFilm*.52;
+          wet=mix(.11+.35*wet+.23*damp,1.02,pool)+.26*roadFilm;
+          // A thin film still catches the sky between standing pools.
+          // It only darkens the pigment. The height field above controls
+          // where a player actually splashes and leaves ripples.
+          float hard=M==90?1.:M==2?.72:0.;
+          float film=smoothstep(.39,.646,coarse*.63+grit*.23+detail*.14+roadFilm*.23);
+          wet+=hard*film*.368;
+          float darkness=.18*damp+.26*pool+hard*.188*film;
+          col*=1.-darkness;
+          float wash=sq(grazing);
+          vec3 sky=mix(vec3(.144,.207,.344),vec3(.59,.307,.601),
+              .437*coarse+.454*smoothstep(-.44,.88,-ray.z));
+          float fresnel=.176+.632*wash;
+          col=mix(col,sky*(.671+.389*ripple+flash),pool*fresnel);
+          col+=sky*(hard*film*.27+wet*.143)*wash*(.68+.382*ripple);
+          col+=vec3(.31,.68,.84)*(.21*rim+.63*ring);
           col*=surface.r;
         }
         // A shallow, scalloped compression in the material itself. Keep
@@ -966,7 +1188,7 @@ in vec3 P,inkRGB,N;
           }
         }
       }
-      if(M==3)col*=.6+.4*smoothstep(0.,1.7,P.y);
+
       col*=1.-.876*blackout*(1.-flash);
       vec3 scatter=vec3(0.);
 #ifdef DISTRICT_TRIAL
@@ -1020,27 +1242,37 @@ in vec3 P,inkRGB,N;
           // Dark enamel absorbs the direct light from the desk hood.
           if(M==82)wash*=.12+.54*valueOf(C);
 #endif
-          if(skin){
+          // A bright pool tints the paint. Its specular lobe keeps the
+          // colour of the source. Both respond to live lamp state.
+          vec3 albedo=mix(vec3(1.),clamp(.48+1.05*base,vec3(.37),vec3(1.08)),
+                          (skin||M==3||groundSurface)? .86:.35);
+          float reflected=0.;
+          if(skin||M==3){
             float shine=sat(dot(reflect(ray,n),toward));
-            shine=sq(sq(shine));
-            wash+=glazeWall*(.12+.94*sq(shine))*bounce;
+            float broad=sq(sq(shine)),fine=sq(sq(broad));
+            if(M==3){
+              reflected=enamel*(.18*broad+.84*fine+.52*sq(fine));
+            }else{
+              reflected=glazeWall*(.16*broad+.74*fine+1.13*sq(fine));
+            }
+            reflected*=smoothstep(-.075,.19,impact);
           }
-          col+=tint*gain*wash*weight*1.2;
+          col+=tint*gain*weight*(albedo*wash*1.2+vec3(reflected));
         }
         if(groundSurface){
           float shine=sat(dot(ray*vec3(1.,-1.,1.),toward));
           float fourth=sq(sq(shine));
           // Broken streaks under street lamps. Evaluate on the actual floor, using
           // lateral distance to the eye-light axis and the local wetness mask.
-          float side=abs(a.x*ray.z-a.z*ray.x+(ripple-.5)*.94);
-          float streak=1./(1.+side*side*5.1);
+          float side=abs(a.x*ray.z-a.z*ray.x+(ripple-.5)*.66);
+          float streak=1./(1.+side*side*8.4);
           float glaze=sq(sq(fourth)*fourth)*(.29+grit);
 #ifdef DISTRICT_TRIAL
           // Moisture forms broken bands under the fluorescents. Broaden
           // the footprint along the wet road, leave the verge matte.
           float paving=max(surface.g,surface.a);
           float sheen=wet+.43*paving*(.24+grit);
-          float line=streak*fourth*shine*(.53+1.93*ripple);
+          float line=streak*fourth*shine*(.38+1.83*ripple)*(.87+.29*grit);
           col+=tint*gain*sheen*(glaze+line)*132./(124.+r2);
 #else
           col+=tint*gain*wet*(glaze+streak*fourth*shine*(.57+1.54*ripple))*76./(76.+r2);
@@ -1161,7 +1393,7 @@ in vec3 P,inkRGB,N;
         col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
       }
       if(radiant)col=C;
-      if(M==59)col+=base*(.48+.41*blackout);
+      if(glass)col+=base*(M==89?.34+.875*blackout:.22+.38*blackout);
       if(M==19 || M==51){
         float wet=smoothstep(.15,.82,C.r);
         // Dense crimson, black cherry rim and small wet enamel highlights.
@@ -1220,6 +1452,12 @@ in vec3 P,inkRGB,N;
       fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
       float visible=exp(-max(0.,l-2.)*density);
 #endif
+      // The seven ink codes just below neutral carry exterior wetness
+      // to the Ultra pass. Smoke erases the codes before contact shading.
+      if(floorDetail && (M==2||M==6||M==90||M==91) && n.y>.86 && l<33. && smoke<.01 && vision<.5){
+        float gloss=clamp(wet*.746+.381*roadFilm+.27*(ripple-.43),0.,1.);
+        plate=(241.-floor(gloss*6.+.5))/255.;
+      }
       if(floorDetail && (material==85 || material==86)){
         bool shop=material==85;
         vec2 uv=shop ? (P.xz-vec2(0.,7.))/9. : (P.xz-vec2(.2,-.1))/3.6;
@@ -1245,16 +1483,19 @@ in vec3 P,inkRGB,N;
         vec2 delta=P.xz-blackoutField.xy;
         float radius2=dot(delta,delta);
         float field=1.-smoothstep(blackoutField.z*.83,blackoutField.z,radius2);
-        float lost=radiant || M==59 ? .934 : .35;
+        float lost=radiant || glass ? .934 : .35;
         #ifdef FOG_REACH
         lost*=smoothstep(.0,.17,visible);
 #endif
         col*=1.-field*blackoutField.w*lost;
       }
     }
+    // Reserve the top twelve values above the ink range for smoke and
+    // translucent light. Fog can hide the geometry in the depth buffer.
+    plate=min(plate,.949);
     if(smoke>0.){
       col=mix(col,dye,smoke);
-      plate=mix(plate,1.,smoke);
+      plate=mix(plate,1.,smoothstep(0.,.94,smoke));
     }
     if(vision>.5){
       float v=dot(col,vec3(.22,.7,.08));

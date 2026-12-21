@@ -150,7 +150,7 @@ fn switchyard(p:&mut Plan){
         // freight sidings and a weigh station on the eastern approach.
         ("relay_09",[-112.,-149.],[4,3,1],E,"","rose"),
         ("tithe_barn",[13.,175.],[5,4,1],E,"","gold"),
-        ("weighbridge",[115.,-56.],[4,3,1],0.,"","rose"),
+        ("weighbridge",[115.,-56.],[4,3,1],0.,"","gold"),
         ("workshop",[52.,-176.],[5,4,1],0.,"CHARCOAL","gold"),
         ("garage",[118.,-3.],[4,3,1],-E,"AXLE","mint"),
     ]);
@@ -193,8 +193,8 @@ fn switchyard(p:&mut Plan){
     p.wall("mesh_fence",[-115.,155.],[-67.,155.]);
     p.hedge([-58.,-165.],[-58.,-182.],4);
     p.hedge([-121.,-121.],[-121.,-152.],5);
-    // Track centres. Rails, ties, brake vans and buffers share this datum.
-    p.mark("siding",[-91.,163.],crate::landmarks::MAIL_SIDING);
+    // The transfer flat and the covered van share the southern freight line.
+    p.mark("siding",[-91.,163.],crate::landmarks::freight::TRANSFER);
     p.mark("siding",[-22.,163.],"East freight siding");
     p.court(-81.,-177.,1.);
     p.court(27.,-177.,-1.);
@@ -202,8 +202,8 @@ fn switchyard(p:&mut Plan){
     p.court(-103.,181.,-1.);
     p.court(-23.,181.,1.);
     p.court(70.,188.,-1.);
-    p.exits([([-47.,-176.],"Orbit Coach Stop"),([118.,-122.],"Telex Yard"),
-        ([-114.,137.],"Transit Ramp"),([45.,179.5],"Duty Wharf")]);
+    p.exits([([-46.5,-178.],"Orbit Coach Stop"),([119.,-122.],"Telex Yard"),
+        ([-114.,137.],"Transit Ramp"),([47.5,184.5],"Duty Wharf")]);
     p.marks("crossing",&[[-11.,-135.],[10.,-42.],[28.,32.],[33.,150.],[-60.,6.],[-57.,149.]]);
     p.marks("rival_spawn",&[[-107.,-61.],[109.,-48.],[-110.,79.],[104.,61.]]);
     p.marks("militia_zone",&[[-77.,-116.],[25.,-102.],[57.,-36.],[-46.,-51.],[-54.,12.],
@@ -353,8 +353,8 @@ fn breakwater(p:&mut Plan){
     p.court(-110.,166.,-1.);
     p.court(9.,179.,1.);
     p.court(91.,182.,1.);
-    p.exits([([-108.5,-130.],"Night Van"),([32.,-168.],"Pilot Dispatch"),
-        ([-42.,190.],"Fish Steps"),([122.,140.],"Salt Lorry")]);
+    p.exits([([-103.,-144.25],"Night Van"),([32.,-168.],"Pilot Dispatch"),
+        ([-42.,190.],"Fish Steps"),([121.,138.],"Salt Lorry")]);
     p.marks("crossing",&[[-54.,21.],[-32.,17.],[65.,21.],[65.,57.],[-48.,-134.],[28.,115.]]);
     p.marks("rival_spawn",&[[-99.,-26.],[104.,-85.],[-84.,81.],[110.,58.]]);
     p.marks("militia_zone",&[[-60.,-40.],[-80.,-100.],[-23.,-95.],[14.,-75.],[33.,-104.],
@@ -438,7 +438,14 @@ fn meridian(p:&mut Plan){
     p.tree(-118.,148.,"wind-pine",1.08,0.4);
     p.tree(-111.,173.,"wind-pine",0.93,-0.7);
     p.lot("grass_garden",[-122.,145.,-109.,179.]);
-    p.lot("concrete_yard",[84.,172.,119.,185.]);
+    // The clinic opens on the north. Leave a trolley run into the
+    // pressure door and let the pipes clear the rail on the east.
+    p.lot("concrete_yard",[84.,171.5,119.,185.]);
+    p.0.strokes.last_mut().unwrap().no_auto_wfc=true;
+    p.wall("short_wall",[84.,171.5],[91.65,171.5]);
+    p.wall("iron_gate",[91.65,171.5],[96.15,171.5]);
+    p.wall("knee_rail",[96.15,171.5],[101.01,171.5]);
+    p.wall("brick_wall",[119.,185.],[103.8,185.]);
     p.hedge([-60.,140.],[-60.,167.],5);
     p.hedge([1.,-108.],[1.,-131.],4);
     p.hedge([-121.,-149.],[-121.,-179.],5);
@@ -457,7 +464,7 @@ fn meridian(p:&mut Plan){
     p.furnishing("shelter","Far Star taxi rank",[-111.,-173.],S);
     p.wall("stone_wall",[-119.,-178.],[-106.,-178.]);
     p.furnishing("news","Park kiosk",[32.,109.],0.);
-    p.furnishing("votive","Chapel candles",[-63.,166.],E);
+    p.furnishing("votive","Chapel recording terminal",[-63.,166.],E);
     p.furnishing("trough","Lodge well",[-109.,153.],0.);
     p.furnishing("distribution","Cold Bunker supply",[83.,179.],S);
     p.court(-65.,-176.,-1.);
@@ -466,8 +473,8 @@ fn meridian(p:&mut Plan){
     p.court(-83.,179.,1.);
     p.court(3.,182.,1.);
     p.court(115.,166.,1.);
-    p.exits([([-119.,-114.],"Dust Lane"),([63.,-176.],"Luna Car Lift"),
-        ([-60.,181.],"Chapel Stairs"),([119.,128.],"Radio Cabs")]);
+    p.exits([([-118.5,-113.5],"Dust Lane"),([63.,-176.],"Luna Car Lift"),
+        ([-60.,181.],"Chapel Stairs"),([116.,130.48],"Radio Cabs")]);
     p.marks("crossing",&[[-9.,-58.],[-66.,-10.],[3.,28.],[87.,27.],[-48.,127.],[79.,-133.]]);
     p.marks("rival_spawn",&[[-106.,-62.],[110.,-30.],[-109.,67.],[67.,89.]]);
     p.marks("militia_zone",&[[-15.,-101.],[77.,-94.],[-82.,-83.],[5.,-61.],[46.,-59.],
@@ -536,64 +543,6 @@ pub fn dress(scene:&Scene,b:&mut crate::wfc_solver::SolvedBuilding){
             p.scale=scale;p.source=source;p.asset_id=id;p.bounds=size.bounds;p.is_loot=loot;
             p.loot_tier=if loot{2}else{0};
         }
-    }
-}
-
-pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver::SolvedScene,m:&Marker) {
-    let (x,z)=(m.x,m.z);
-    let mail=m.label==crate::landmarks::MAIL_SIDING;
-    use crate::mesh_builder::Frame;
-    let floor=|x|solved.terrain.surface(&solved.road_network,x,z);
-    let iron=[0.105,0.119,0.156];
-    let steel=[0.41,0.45,0.47];
-    let orange=[0.95,0.38,0.07];
-    let enamel=if mail{[0.13,0.35,0.38]}else{[0.59,0.18,0.12]};
-    // Short rail joints follow the freight apron. Keep the flanges low
-    // enough to walk across, with a dead end at each stop.
-    for k in 0..18{
-        let cx=x-17.+k as f32*2.;
-        let t=Frame::new(cx,floor(cx),z,0.,1.);
-        for j in [-0.67,0.,0.67]{
-            t.box3(s,j,-0.034,0.,0.25,0.097,2.45,[0.23,0.16,0.143],0.);
-        }
-        for q in [-0.72,0.72] {
-            t.box3(s,0.,0.056,q,2.,0.075,0.092,steel,0.);
-        }
-    }
-    let f=Frame::new(x,floor(x),z,0.,1.);
-    if mail {crate::landmarks::hoist(s,f);}
-    f.box3(s,0.,0.61,0.,10.56,0.39,2.82,iron,0.);
-    f.box3(s,0.,1.,0.,10.29,2.61,2.68,enamel,0.);
-    f.box3(s,0.,3.61,0.,10.54,0.16,2.81,steel,0.);
-    for a in [-1.,1.]{
-        let cx=x+17.4*a;
-        let end=Frame::new(cx,floor(cx),z,0.,1.);
-        end.box3(s,0.,0.80,0.,0.36,0.28,2.28,orange,0.);
-        for q in [-0.72,0.72]{
-            end.box3(s,0.,0.,q,0.33,0.80,0.21,iron,0.);
-            end.box3(s,0.,0.81,q,0.38,0.26,0.38,iron,0.);
-        }
-        let side=f.local(0.,0.,0.,if a<0.{S}else{0.},1.);
-        side.box3(s,3.46,0.115,0.,2.32,0.62,2.25,iron,0.);
-        side.box3(s,-3.46,0.32,1.132,1.86,0.21,0.065,steel,0.);
-        side.box3(s,3.46,0.32,1.132,1.86,0.21,0.065,steel,0.);
-        side.box3(s,0.,1.12,1.35,10.27,0.15,0.031,orange,0.);
-        for k in -5..=5 {
-            side.box3(s,k as f32,1.,1.37,0.059,2.61,0.082,iron,0.);
-        }
-        side.box3(s,0.,1.,1.41,3.73,2.47,0.083,iron,0.);
-        for k in [-1.,1.] {
-            side.box3(s,k*0.925,1.06,1.46,1.80,2.36,0.056,steel,0.);
-            side.box3(s,k*0.11,1.34,1.51,0.032,0.89,0.074,iron,0.);
-            side.box3(s,k*4.92,0.75,1.43,0.24,0.08,0.055,orange,0.);
-        }
-        // Reflective freight labels and two shielded red tail lights.
-        side.box3(s,-3.52,2.56,1.37,0.72,0.48,0.032,[0.88,0.82,0.71],0.);
-        for k in 0..3 {
-            side.box3(s,-3.6,2.65+0.09*k as f32,1.4,0.45,0.037,0.024,iron,0.);
-        }
-        side.box3(s,5.16,1.81,-1.07,0.14,0.26,0.28,iron,0.);
-        side.box3(s,5.25,1.84,-1.07,0.059,0.18,0.18,[1.,0.041,0.14],74.);
     }
 }
 

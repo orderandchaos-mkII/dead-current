@@ -124,7 +124,9 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
 }
 // Never write trailer frames or private scenario captures over published stills.
 require('./stills.cjs').check()
-for(const art of ['floodline','airwaves','vespers']) webp('art/campaign/'+art+'.png',art,0,87);
+for(const art of ['floodline','airwaves']) webp('art/campaign/'+art+'.png',art,0,87);
+// Retain the public cover URL for the new Tide Chapel painting.
+webp('art/districts/after-dark/carillon.png','vespers',0,87);
 fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
 const bank=fs.readFileSync('build/assets/soundbank.dcb');
 const takes=bank.readUInt32LE(4);

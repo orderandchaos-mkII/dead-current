@@ -18,6 +18,8 @@ Press **X** to see the seven regions, bleeding rates and what each treatment wou
 
 **600 HP** is the sum of those seven regions at full health. One disabled leg alone leaves 55% walking speed and roughly half normal jump height. Walking speed has a 32% floor even when both legs are out. Walking and taking the stairs do not charge jump damage. A player who has just stopped the bleeding can take the long way out.
 
+**Leaving with a bad leg.** Stay on the [extraction pad](captures/routes/switchyard-charging.png) outside the red ring while the portal forms. Stepping off resets your four-second charge. When **PORTAL OPEN** appears, stand up and walk towards the centre. Press **Space** about a step away to jump through. The open portal supports your takeoff even with both legs disabled. You still need 20 stamina.
+
 | Supply | Use it for | What remains |
 |---|---|---|
 | Bandage | Apply pressure to reduce heavy bleeding to light. Use a second on the same part to stop it. A light wound closes in one use and gets up to 12 HP back. | A disabled limb stays at zero. Fractures remain. |
@@ -36,6 +38,7 @@ Look for the cross on a first-floor landing. Each of the 19 marked upstairs stat
 - Direct damage stays local. Excess damage to an arm transfers at 70%, a leg at 100%, the abdomen at 120%. Systemic loss, including bleeding, draws from the highest remaining fraction first. The last point of each vital region is reserved until all other HP are gone. Further loss kills. This keeps a wounded head vulnerable to another hit without turning every cut into an immediate death sentence.
 - With no other losses, a first 55-point leg wound leaves 545 HP. Untreated, the 544th bleed point is fatal after **181⅓ seconds**. At just 10 HP it takes **three seconds**. A direct vital hit, stacked bleeds, venom, hunger, thirst or a bad landing can shorten either window. These are isolated simulation values.
 - Each weak, heavily bleeding or fractured/disabled leg adds 2, 3 or 6 points of jump strain respectively. A [hard landing](src/injuries.cpp) above 6.25 m/s divides its damage across both legs, with a multiplier of 1.45 for one disabled leg or 1.90 for two. [Movement](src/game.hpp), [jump and reload](src/game.cpp), aiming and the networked gait use the same severity.
+- A [forming portal](src/game.cpp) deals **9 chest damage** on contact and every 0.45 seconds while exposed. It bypasses armour and causes no bleeding. Stay at least 1.24 m from the centre outdoors or 0.51 m in a freight lift. Once your portal opens, taking off within 1.43 m of its centre restores normal jump height and prevents jump strain. A slow runner moving towards the opening also gets a boost in the direction of travel.
 - The [server](src/field.cpp) rechecks the selected region and supplies. Auto favours dangerous bleeding, then endangered vitals, then disabled or fractured regions when the treatment can help. A failed treatment leaves the item intact. The [report](src/report.hpp) records the cause of loss even after a player heals. A report can therefore show more damage than the deficit on extraction.
 
 ## Research and design choices
@@ -52,12 +55,14 @@ Two useful comparisons stand on their own. The [Deus Ex manual, Health](https://
 
 [Health tests](tests/health.cpp) cover thresholds, independent clocks, manual and automatic care, bad commands and wire validation. [Injury tests](tests/injuries.cpp) cover aim, movement, fall vulnerability, poison and the after-action report. The [stair tests](tests/field-stairs.cpp) traverse every flight in both directions and check that aid cannot be taken through a ceiling.
 
-The extraction tests start a runner with **10 HP, a disabled right leg, a one-point head and one heavy bleed**. The short test starts just inside the extraction radius to check the four-second hold. The longer test starts 25 metres away on an open approach to each of the 12 named exits. It assigns the exit being measured and removes attackers to isolate treatment and movement. In each run, the player starts walking immediately.
+The [portal tests](tests/return-field.cpp) check the charge, reset and jump at all 12 outdoor exits and three freight lifts. They also check shock timing and separate countdowns for runners sharing a pad.
+
+The injury tests start a runner with **10 HP, a disabled right leg, a one-point head and one heavy bleed**. The short test starts just inside the extraction zone. The longer test starts 25 metres from a safe waiting spot at each of the 12 named exits. It assigns the exit being measured and removes attackers to isolate treatment and movement. In each run, the player starts walking immediately.
 
 | Treatment while walking | Result on all 12 approaches |
 |---|---|
 | No treatment | Bled out at 3 seconds. |
-| One bandage at 0.8 seconds | Pressure bought time. The runner bled out at 14.8 seconds, about 8 metres short. |
-| A bandage at 0.8 seconds and another at 1.8 seconds | Bleeding stopped at 8 HP. The leg stayed disabled. The runner reached the exit and finished the hold in about 25 seconds total. |
+| One bandage at 0.8 seconds | Pressure bought time. The runner bled out at 14.8 seconds. |
+| A bandage at 0.8 seconds and another at 1.8 seconds | Bleeding stopped at 8 HP. The runner reached the pad, waited for the portal to open and jumped through with the leg still disabled. |
 
 The next useful human measurement is the time between a serious wound and the choice to treat, fight or retreat. Scripted tests establish which outcomes are possible. They cannot measure how often real players reach that choice under fire.

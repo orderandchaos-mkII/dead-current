@@ -1302,6 +1302,28 @@ fn append_service_lift_mesh(verts:&mut Vec<Vertex>,layout:&ExportedLayout){
     push_axis_box(verts,x,base-0.006,z,2.51,0.08,2.82,[0.25,0.27,0.28],58.);
 }
 
+// The first 3.875 m under a lintel and 7.875 m along either side
+// cover the entire ink falloff. Reuse the upper bits for the local
+// ground datum. Y bit 7 distinguishes this from the original map format.
+// Keep the sixteen-byte vertex and the checker/editor wall material IDs.
+fn wall_bytes(dist:[f32;3],grade:f32)->[u8;3]{
+    let q=((grade+6.)*4.).round().clamp(0.,63.) as u8;
+    let [left,top,right]=dist.map(|x|(x*8.).round().clamp(0.,63.) as u8);
+    [left | (q&3)<<6, top.min(31) | 128 | ((q>>2)&3)<<5, right | (q>>4)<<6]
+}
+
+#[test]
+fn wall_ink_encodes_the_local_grade(){
+    for i in 0..64{
+        let y=i as f32*0.25-6.;
+        let [a,b,c]=wall_bytes([2.5,1.125,20.],y);
+        assert_eq!([a&63,b&31,c&63],[20,9,63]);
+        assert_eq!(b & 128,128);
+        let q=(a>>6)+((b>>5)&3)*4+(c>>6)*16;
+        assert_eq!(q,i);
+    }
+}
+
 fn write_native_bin_mesh(
     path: &Path,
     verts: &[Vertex],
@@ -1411,6 +1433,9 @@ fn write_native_bin_mesh(
             // Native 81 is a particle streak. Preserve the slab sides and
             // undersides, including their original wall edge coordinates.
             let mat = match clamp_u8(t.v[0].mat) {
+                // Layer zero carries the kerbs and paving around the
+                // road geometry. Keep vertical kerb returns and props dry.
+                13 | 54 if t.v[0].layer==0. && ny>0.86 => 90,
                 81 => 84,
                 85 if ny < 0.97 => 55,
                 86 if ny < 0.97 => 13,
@@ -1419,9 +1444,9 @@ fn write_native_bin_mesh(
             // Two static materials identify silhouettes and their lit
             // windows to the native and WebGL atmospheric pass.
             let mat = if level != 3 || mat == 6 { mat }
-                else if mat == 74 { 88 } else { 87 };
-            // Compute wallInk edge-distance UV bytes for vertical wall materials (12, 54..59)
-            let is_wall_skin = (mat == 12 || (mat >= 54 && mat <= 59)) && ny.abs() < 0.2;
+                else if matches!(mat,74|89) { 88 } else { 87 };
+            // Compute wallInk edge-distance UV bytes for vertical wall materials and windows
+            let is_wall_skin = matches!(mat,12 | 54..=59 | 89) && ny.abs() < 0.2;
             let wall_rest: [[u8; 3]; 3] = if mat == 77 {
                 let seed=((t.v[0].mat - 77.) * 1024.).round() as u8;
                 [[seed, 0, 0]; 3]
@@ -1442,11 +1467,9 @@ fn write_native_bin_mesh(
                 let hmax = t.v[0].pos[1].max(t.v[1].pos[1]).max(t.v[2].pos[1]);
                 let mut r = [[0u8; 3]; 3];
                 for k in 0..3 {
-                    r[k] = [
-                        clamp_u8((edges[k] - emin) * 8.0),
-                        clamp_u8((hmax - t.v[k].pos[1]) * 8.0),
-                        clamp_u8((emax - edges[k]) * 8.0),
-                    ];
+                    let [x,y,z]=t.v[k].pos;
+                    r[k] = wall_bytes([edges[k]-emin, hmax-y, emax-edges[k]],
+                        solved.terrain.macro_height(x,z));
                 }
                 r
             } else {
@@ -1893,11 +1916,30 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,h+bottom,0.,0);
         }
 
+        crate::mesh_builder::equipment_solids(b,|r,y,h|{
+            let [x,z]=local_to_world_xf(&b.xform,r.c.x,r.c.y);
+            emit_hull(&mut blocks,x,z,b.xform.angle+r.front.x.atan2(r.front.y),2.*r.half.x,2.*r.half.y,h,y,0);
+        });
         // Local floors and lintels are level even on sloping terrain. Match
         // the actual C++ interpolated foundation, including the XZ diagonal.
         set_datum(&mut blocks[building_start..],&heights,b.base_y);
         // Forecourt canopy pillars (thin 0.45m steel columns — cars & players weave freely under canopy!)
         if let Some(fc) = &b.forecourt {
+            if b.spec.landmark == Some("weighbridge") {
+                for [u,v] in fc.signals(){
+                    let x=fc.cx+u*fc.theta.cos()+v*fc.theta.sin();
+                    let z=fc.cz-u*fc.theta.sin()+v*fc.theta.cos();
+                    let [px,pz]=local_to_world_xf(&b.xform,x,z);
+                    let yaw=b.xform.angle+fc.theta;
+                    emit_hull(&mut blocks,px,pz,yaw,1.25,0.85,0.45,0.,0);
+                    for j in 0..4{
+                        let inset=0.10*j as f32;
+                        let sign=-v.signum();
+                        let dx=inset*sign*0.5;
+                        emit_hull(&mut blocks,px+dx*yaw.cos(),pz-dx*yaw.sin(),yaw,1.073-inset,0.73,0.505,0.45+j as f32*0.505,0);
+                    }
+                }
+            }
             for &[x, z] in &fc.columns {
                 let [px,pz]=local_to_world_xf(&b.xform,x,z);
                 blocks.push(CollBlock { x: px, z: pz, w: 0.48, d: 0.48, h: 4.5, y: 0.0, sheet: 0 });
@@ -2002,24 +2044,17 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         add_prop(&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z);
     }
 
-    // Freight vans and buffers share their datums with the Studio mesh.
+    // The freight line stays open between wagons, with one buffer at its eastern stop.
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
-        let y=|x| terrain.surface(net,x,m.z)-game_floor(&heights,x,m.z);
-        emit_hull(&mut blocks,m.x,m.z,0.,10.56,2.82,3.16,y(m.x)+0.61,0);
-        if m.label==crate::landmarks::MAIL_SIDING {
-            let datum=terrain.surface(net,m.x,m.z);
-            for leg in crate::landmarks::legs(){
-                for ([dx,dy,dz],[w,h,d]) in leg.solids() {
-                    let (x,z)=(m.x+dx,m.z+dz);
-                    emit_hull(&mut blocks,x,z,0.,w,d,h,datum+dy-game_floor(&heights,x,z),0);
-                }
-            }
-        }
-        for sign in [-1.,1.] {
-            let x=m.x+sign*3.46;
-            emit_hull(&mut blocks,x,m.z,0.,2.32,2.25,0.68,y(m.x)+0.06,0);
-            let end=m.x+sign*17.4;
-            emit_hull(&mut blocks,end,m.z,0.,0.36,2.28,1.08,y(end),0);
+        use crate::landmarks::freight;
+        let datum=terrain.surface(net,m.x,m.z);
+        freight::hulls(m.label==freight::TRANSFER, |([dx,dy,dz],[w,h,d])|{
+            let (x,z)=(m.x+dx,m.z+dz);
+            emit_hull(&mut blocks,x,z,0.,w,d,h,datum+dy-game_floor(&heights,x,z),0);
+        });
+        if freight::next(&scene.markers,m).is_none(){
+            let end=m.x+17.4;
+            emit_hull(&mut blocks,end,m.z,0.,0.36,2.28,1.08,terrain.surface(net,end,m.z)-game_floor(&heights,end,m.z),0);
         }
     }
     // B5. Compute Outer Playable Perimeter Bounds FIRST so water barriers stay strictly inside `inDistrict`!
@@ -2446,7 +2481,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         } else {
             cover.push(ExportRoof{x:b_cx[0],z:b_cx[1],w:bw+1.1,d:bd+1.1,s:s_ang,c:c_ang});
         }
-        if let Some(fc) = &b.forecourt {
+        if let Some(fc) = b.forecourt.as_ref().filter(|fc| !fc.columns.is_empty()) {
             cover.push(ExportRoof {
                 x: fc.cx,
                 z: fc.cz,
@@ -2709,7 +2744,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             .enumerate()
             .find(|(_, vb)| {
                 let b=&solved.buildings[vb.bi];
-                b.id==hid || b.spec.landmark==Some(hid) || b.style.sign_text==hid
+                b.site==Some(hid)
             })
         {
             if let Some(pair) = pick_two_cardinal(vb) {
@@ -2967,7 +3002,19 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 let r=ring as f32*0.5;
                 let u=x+angle.cos()*r;
                 let v=z+angle.sin()*r;
-                if !is_reachable(u,v) || !is_clear(u,v,2.15) ||
+                if !is_reachable(u,v) || !is_clear(u,v,crate::footprint::EXIT_SPACE) ||
+                    // A clear path may still run across a raised pavement.
+                    // Leave the entire luminous edge on its own slab.
+                    net.roads.iter().any(|r|r.pts.windows(2).any(|p|
+                        pt_seg_dist(u,v,p[0][0],p[0][1],p[1][0],p[1][1])
+                            < r.half_w+r.sidewalk_w+crate::footprint::EXIT_RADIUS+0.12
+                    )) ||
+                    (0..16).any(|k|{
+                        let (s,c)=(k as f32*std::f32::consts::TAU/16.).sin_cos();
+                        let (x,z)=(u+c*3.83,v+s*3.83);
+                        in_any_water(x,z) || !is_reachable(x,z) ||
+                            (floor_height_at(x,z)-floor_height_at(u,v)).abs()>0.356
+                    }) ||
                     cover.iter().any(|b| {
                         let (dx,dz)=(u-b.x,v-b.z);
                         (dx*b.s-dz*b.c).abs()<b.w*0.5+1.5 && (dx*b.c+dz*b.s).abs()<b.d*0.5+1.5
@@ -2975,7 +3022,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 let level=floor_height_at(u,v);
                 // The posts are added by practicals after route generation.
                 // Leave a continuous lane between them or beside them.
-                if ![-EXIT_POST,EXIT_POST].iter().all(|dx| is_clear(u+dx,v,1.66) &&
+                if ![-EXIT_POST,EXIT_POST].iter().all(|dx| is_clear(u+dx,v,2.03) &&
                     (floor_height_at(u+dx,v)-level).abs()<0.29 &&
                     !net.roads.iter().any(|r| r.pts.windows(2).any(|p|
                         pt_seg_dist(u+dx,v,p[0][0],p[0][1],p[1][0],p[1][1])<PREFERRED_GAP*0.5+0.28
@@ -3582,7 +3629,12 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         let name=if let Some(slot)=room{&l.rooms[slot].name}
             else if !b.style.sign_text.is_empty(){&b.style.sign_text}
             else{b.spec.label};
-        lots.push(json!({"id":b.id,"name":name,"room":room,"kind":b.spec.id,"landmark":b.spec.landmark,
+        // Camera scouts use the same operator side as the fitted room.
+        let station=b.workstation.map(|m|{
+            let [x,z]=local_to_world_xf(&b.xform,m.c.x,m.c.y);
+            [x,z,m.front.x.atan2(m.front.y)+b.xform.angle,m.half.x,m.half.y]
+        });
+        lots.push(json!({"id":b.id,"name":name,"room":room,"kind":b.spec.id,"landmark":b.spec.landmark,"station":station,
             "x":x,"z":z,"stories":b.style.max_floors,"doors":doors,
             "plan":footprint.outer.corners().map(|p|p.to_array()),
             "solids":footprint.solids.iter().map(|r|[r.c.x,r.c.y,r.half.x*2.,r.half.y*2.]).collect::<Vec<_>>()}));

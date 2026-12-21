@@ -9,6 +9,99 @@ uniform float blackout;
 uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
 float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
 
+// Use the existing scene depth at the same resolution as the ink pass.
+// WebGL's default lowp sampler cannot resolve the final metres of a street.
+#ifdef GL_ES
+uniform highp sampler2D sceneDepth;
+#else
+uniform sampler2D sceneDepth;
+#endif
+uniform float focalLength;
+
+float viewZ(float z) {
+    // Projection pair in scene.vert. The nearest 1/32 is the device.
+    return .035005/(1.00013-z);
+}
+float horizon(vec2 uv, vec2 stepUV, float centre, float span) {
+    float dz=centre-viewZ(textureLod(sceneDepth,uv+stepUV,0.).r);
+    float slope=dz*inversesqrt(span*span+dz*dz);
+    return slope*(1.-smoothstep(.26,.82,abs(dz)));
+}
+float pairShadow(vec2 uv, vec2 stepUV, float centre, float span) {
+    // Opposing slopes cancel on continuous planes. Exclude distant
+    // surfaces so a silhouette cannot tint an unrelated road behind it.
+    float a=horizon(uv,stepUV,centre,span);
+    float b=horizon(uv,-stepUV,centre,span);
+    return clamp(a+b-.092,0.,1.);
+}
+float contact(vec2 uv,float grain) {
+    float z=textureLod(sceneDepth,uv,0.).r;
+    float centre=viewZ(z);
+    if(z<.03125 || centre>27.)return 1.;
+    float scale=settings.y*.5*focalLength/centre;
+    // Rotate and vary the paired samples with the static film grain.
+    // Rounding to texel centres keeps opposite rays symmetric near edges.
+    vec2 turn=normalize(vec2(.5+grain,.5-grain));
+    vec2 axial=round(turn*clamp((.054+.039*grain)*scale,1.,12.));
+    vec2 skew=round(vec2(turn.x-turn.y,turn.x+turn.y)*clamp((.121-.082*grain)*scale,1.,21.));
+    float small=length(axial)/scale, large=length(skew)/scale;
+    float corner=pairShadow(uv,axial/settings.xy,centre,small)
+                 +pairShadow(uv,vec2(-axial.y,axial.x)/settings.xy,centre,small);
+    float fall=pairShadow(uv,skew/settings.xy,centre,large)
+               +pairShadow(uv,vec2(skew.y,-skew.x)/settings.xy,centre,large);
+    return 1.-(.148*corner+.106*fall)*(1.-smoothstep(15.,27.,centre));
+}
+
+uniform vec3 worldUp;
+
+// Reflect the camera ray at the water film, and intersect it with the
+// visible scene only. Work in camera metres and account for both lean
+// and pitch. No sampling of previous frames, the held device or the HUD.
+vec3 roadReflection(vec3 colour,vec2 uv,float wet,float grain){
+    float z=textureLod(sceneDepth,uv,0.).r;
+    float distanceZ=viewZ(z);
+    if(z<.03125 || distanceZ>=28.)return colour;
+    vec2 size=settings.xy*printStyle.zw;
+    vec2 lens=focalLength*vec2(size.y/size.x,1.);
+    vec3 ray=vec3((coord*2.-1.)/lens,1.);
+    vec3 mirror=reflect(ray,worldUp);
+    float angle=-dot(worldUp,ray);
+    if(angle<.035 || mirror.z<.055)return colour;
+    vec2 slope=(mirror.xy/mirror.z-ray.xy)*(.5*lens)*printStyle.zw;
+    // Ripple displacement is in texels, so it cannot move a reflection
+    // across the pavement as resolution or zoom changes.
+    slope+=vec2(2.2*grain,5.2*grain)/settings.xy;
+    float reach=.047;
+    float last=0.;
+    for(int i=0;i<10;++i){
+        vec2 tap=uv+slope*(reach/(1.+reach));
+        vec2 margin=min(tap,printStyle.zw-tap)*settings.xy;
+        if(min(margin.x,margin.y)<1.)break;
+        float sceneZ=textureLod(sceneDepth,tap,0.).r;
+        if(sceneZ<.03125)break;
+        float hit=viewZ(sceneZ)/distanceZ-1.;
+        if(hit < reach){
+            if(hit<last-.033)break;
+            // Refine the crossing on the projected ray. Reject abrupt
+            // depth jumps such as the foreground side of a bollard.
+            tap=uv+slope*(hit/(1.+hit));
+            float target=textureLod(sceneDepth,tap,0.).r;
+            float delta=abs(viewZ(target)-distanceZ*(1.+hit));
+            if(target<.03125 || delta>.694)break;
+            float edge=smoothstep(2.,38.,min(margin.x,margin.y));
+            float feather=smoothstep(.012,.124,hit)*(1.-smoothstep(.18,.694,delta));
+            float fresnel=.42+.53*pow(1.-clamp(angle/length(ray),0.,1.),3.);
+            float blend=.678*wet*fresnel*edge*feather*(1.-smoothstep(15.,28.,distanceZ));
+            vec4 light=textureLod(scene,tap,1.18+(1.-wet)*1.195);
+            vec3 sky=light.rgb*vec3(.83,.906,1.04);
+            return mix(colour,sky+colour*.217,blend);
+        }
+        last=reach;
+        reach=reach*1.564+.018;
+    }
+    return colour;
+}
+
 void main(){
     vec2 texel=1./settings.xy;
     vec2 uv=coord*printStyle.zw;
@@ -30,8 +123,15 @@ void main(){
         rgb.b=textureLod(scene,uv-shift,0.).b;
         vec3 soft=textureLod(scene,uv,2.25).rgb;
         vec3 halo=textureLod(scene,uv,4.7).rgb;
-        rgb+=max(soft-.435,vec3(0.))*.193+max(halo-.365,vec3(0.))*.166;
-        rgb=mix(rgb,soft,.042*(1.-figure));
+        // Keep two bloom scales separate from the midtone contrast.
+        // Mip levels are already available for the viewfinder emulsion.
+        vec3 glow=max(soft-.458,vec3(0.))*.205+max(halo-.392,vec3(0.))*.149;
+        if(ultra){
+            vec3 local=textureLod(scene,uv,1.27).rgb;
+            vec3 sharpen=clamp(rgb-local,vec3(-.092),vec3(.096));
+            rgb+=sharpen*.233*(1.-.69*figure);
+        }else rgb=mix(rgb,soft,.032*(1.-figure));
+        rgb+=glow*(1.-.49*rgb);
     }
     // The existing RGBA8 alpha stores boundaries. One thin, broken contour on
     // the inside of a visible figure, lighter and shorter on a building edge.
@@ -62,6 +162,14 @@ void main(){
         vec3 pigment=rgb*vec3(.121,.085,.165)+vec3(.014,.006,.018)*(1.-blackout);
         rgb=mix(rgb,pigment,density);
     }
+    if(ultra && focalLength>0. && !preview && original.a<.999){
+        // Only real visible surfaces receive contact shading. Opaque
+        // smoke carries no information about the depth of a hidden body.
+        float gloss=(241.-original.a*255.)/6.;
+        if(gloss>.08 && gloss<=1.05)rgb=roadReflection(rgb,uv,min(gloss,1.),fibres);
+        float visibility=mix(contact(uv,fibres),1.,smoothstep(.95,1.,original.a));
+        rgb*=mix(vec3(visibility,visibility,visibility+.16*(1.-visibility)),vec3(1.),.63*figure);
+    }
     if(camera){
         float ink=dot(rgb,vec3(.26,.56,.18));
         rgb=max(vec3(0.),(rgb-.092)*1.076+.074);
@@ -70,8 +178,8 @@ void main(){
         float moving=paper(px+floor(settings.z*12.)*vec2(43.,73.));
         vec2 screen=mat2(.818,.575,-.575,.818)*px;
         float dotInk=sin(screen.x*2.)*sin(screen.y*2.);
-        rgb*=.987+.013*cos(px.y*3.14159265);
-        rgb+=(ultra?.55:1.)*(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
+        rgb*=.992+.008*cos(px.y*3.14159265);
+        rgb+=(ultra?.364:.92)*(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
              (1.-.61*blackout)*(1.-.54*figure);
     }
     // Wet, irregular ink on the glass. HUD text is drawn afterwards.
