@@ -1,3 +1,11 @@
+#[path = "mesh_builder/heritage.rs"]
+mod heritage;
+#[path = "mesh_builder/works.rs"]
+mod works;
+#[path = "mesh_builder/interiors.rs"]
+mod interiors;
+#[path = "mesh_builder/hedge.rs"]
+mod hedge;
 use crate::assets::AssetLibrary;
 use crate::catalogue::{
     cladding_mat, marker_color, paint_rgb, palette, room_floor_color, tint, wall_spec, CELL_SIZE,
@@ -86,8 +94,7 @@ impl MeshStream {
         self.add_asset_tinted(assets, source, id, x, y, z, angle, scale, layer, fallback_bounds, None);
     }
 
-    /// M9: Variant of `add_asset` that recolors neutral cream/white body-panel vertices on vehicles
-    /// into authentic 1980s British car paint colors while leaving tyres, windows, chrome & lights untouched!
+    /// Repaint body panels without changing the lights, trim or warning decals.
     pub fn add_asset_tinted(
         &mut self,
         assets: &AssetLibrary,
@@ -119,8 +126,13 @@ impl MeshStream {
                 let mut g = m.verts[o + 7];
                 let mut b = m.verts[o + 8];
                 if let Some(tc) = body_tint {
-                    // Recolor bright cream/off-white chassis body panels; keep dark tyres, glass & maroon trim!
-                    if r > 0.56 && g > 0.52 && b > 0.40 && (r - b).abs() < 0.30 {
+                    if id == "street-fuse" {
+                        // The cabinet door and casing are two shades of teal.
+                        if r < g*0.42 && b > g*0.89 && g < 0.6 {
+                            let coat = (g*1.9).min(1.);
+                            [r,g,b]=tc.map(|v|v*coat);
+                        }
+                    } else if r > 0.56 && g > 0.52 && b > 0.40 && (r - b).abs() < 0.30 {
                         let lum = (0.30 * r + 0.59 * g + 0.11 * b).clamp(0.45, 1.0);
                         r = (tc[0] * lum * 1.15).clamp(0.05, 0.98);
                         g = (tc[1] * lum * 1.15).clamp(0.05, 0.98);
@@ -587,18 +599,7 @@ fn build_wall_span_single(
                 f.box3(s, 0.0, hv - 0.14, z, wv * 0.88, 0.16, step * 0.94, tint(palette::LEAF, 0.84), 13.0);
             }
         }
-        "tall_hedgerow" => {
-            let chunks = ((len / 1.8).ceil() as usize).max(2);
-            let step = len / chunks as f32;
-            for i in 0..chunks {
-                let z = (i as f32 + 0.5 - chunks as f32 * 0.5) * step;
-                let hv = h * (0.82 + ((i * 11) % 5) as f32 * 0.09);
-                let xo = (((i * 3) % 3) as f32 - 1.0) * 0.12;
-                f.cyl(s, xo, 0.0, z, 0.12, 0.72, palette::WOOD, 57.0, 6, 0.09, 1.0);
-                f.box3(s, xo, 0.42, z, t * (0.92 + (i % 2) as f32 * 0.16), hv - 0.65, step + 0.25, if i % 2 == 0 { palette::MOSS } else { tint(palette::LEAF, 0.66) }, 13.0);
-                f.box3(s, xo * 0.6, hv - 0.45, z, t * 0.78, 0.52, step * 0.82, tint(palette::LEAF, 0.80), 13.0);
-            }
-        }
+        "tall_hedgerow" => hedge::mature(s, f, len, h, t),
         "brick_pier_railings" => {
             let ph = 0.65;
             f.box3(s, 0.0, 0.0, 0.0, t, ph, len, spec.color, spec.mat_id);
@@ -957,22 +958,11 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let ceil_y = story_h - 0.16;
             let rt = c.room_type.as_str();
             if rt=="concourse" {
-                let lengthwise=b.bounds.d>=b.bounds.w;
-                let centre=if lengthwise {wx-b.bounds.cx}else{wz-b.bounds.cz};
-                if centre.abs()<1.51 {
-                    let panel=f.local(0.,ceil_y,0.,if lengthwise{0.}else{PI*0.5},2.);
-                    panel.box3(s,0.,-0.05,0.,1.68,0.14,1.23,palette::INK,3.);
-                    panel.box3(s,0.,-0.066,0.,1.48,0.02,1.05,[0.34,0.78,1.],83.);
-                    for k in -2..=2{
-                        panel.box3(s,0.,-0.071,k as f32*0.171,1.48,0.01,0.018,palette::SLATE,3.);
-                    }
-                    for x in [-0.38,0.,0.38]{
-                        panel.box3(s,x,-0.073,0.,0.018,0.01,1.06,palette::SLATE,3.);
-                    }
-                }
-                for sign in [-1.,1.] {
-                    let strip=f.local(0.,ceil_y,0.,if lengthwise{0.}else{PI*0.5},2.);
-                    strip.box3(s,sign*1.39,-0.014,0.,0.045,0.12,3.,palette::SLATE,3.);
+                let rib=f.local(0.,ceil_y,0.,if b.bounds.d>=b.bounds.w{0.}else{PI*0.5},2.);
+                rib.box3(s,0.,-0.108,0.,3.,0.246,0.155,palette::SLATE,3.);
+                rib.box3(s,0.,-0.13,0.,3.,0.035,0.204,palette::IRON,3.);
+                for i in -3..=3 {
+                    rib.box3(s,0.425*i as f32,-0.021,0.,0.056,0.143,3.,palette::TAR,3.);
                 }
             } else if is_church || rt == "nave" || rt == "sanctuary" {
                 // Hanging wrought-iron 6-lamp ring chandelier on steel suspension rod!
@@ -1038,6 +1028,8 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 f.box3_l(s, 0.0, ceil_y - 0.12, 0.0, 1.36, 0.045, 0.14, [0.94, 0.96, 0.90], 77.0, 2.0);
             }
         }
+
+        if b.spec.id=="relay_hall" {crate::exchange::canopy(s,b);}
 
         // Interior Wall Sconces mounted neatly along solid interior walls (gives rich warm wall-wash lighting!)
         for (ei, e) in b.edges.iter().enumerate() {
@@ -1242,45 +1234,9 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                     f.box3(s,1.33,by+0.11,0.89,0.18,0.90,0.645,tone,74.);
                 }
             }
-            if b.spec.id=="relay_hall" && e.dir.dz<=0 && e.dir.dx<=0 {
-                // The circular neon frame sits on the reveal, outside the
-                // walking envelope of the opening.
-                for k in 0..40{
-                    let point=|i:usize,r:f32| {
-                        let a=i as f32*PI/20.;
-                        f.pt(r*a.cos(),1.62+r*a.sin(),-0.326)
-                    };
-                    s.quad(point(k,1.46),point(k,1.515),point(k+1,1.515),point(k+1,1.46),[0.09,0.92,1.],74.,1.,None);
-                }
-            }
-        } else if e.module=="concourse_tile" {
-            solid(s,0.,0.,CELL_SIZE,story_h,[0.38,0.41,0.52],82.);
-            f.box3(s,0.,0.06,-0.298,3.,0.15,0.052,palette::SLATE,3.);
-            // Narrow service raceway on the rear of the tiled arcade. Use
-            // the same head height and an unbroken run through each bay.
-            if e.dir.dx!=0 && b.bounds.d>=b.bounds.w || e.dir.dz!=0 && b.bounds.w>b.bounds.d {
-                f.box3(s,0.,2.91,0.084,3.,0.20,0.18,palette::SLATE,3.);
-                f.box3(s,0.,2.95,0.19,2.89,0.058,0.054,[0.07,0.83,1.],74.);
-                f.box3(s,0.,0.07,0.036,3.,0.35,0.10,palette::IRON,3.);
-                if (e.gx+e.gz).rem_euclid(4)==1{
-                    f.box3(s,0.,1.79,0.068,2.42,0.59,0.16,palette::INK,3.);
-                    lightbox_text(s,f,&b.style.sign_text,2.08,0.155,[1.,0.11,0.35]);
-                }
-            }
-            if (e.gx+e.gz).rem_euclid(2)==0 {
-                f.box3(s,1.22,1.19,-0.315,0.21,1.88,0.095,palette::INK,3.);
-                f.box3(s,1.22,1.28,-0.377,0.082,1.70,0.04,[1.,0.048,0.24],74.);
-            }
-        } else if e.module=="concourse_glass" {
-            solid(s,0.,0.,CELL_SIZE,0.35,palette::SLATE,82.);
-            solid(s,0.,story_h-0.55,CELL_SIZE,0.55,palette::SLATE,82.);
-            for sign in [-1.,1.] {
-                solid(s,sign*1.43,0.35,0.14,story_h-0.9,palette::INK,3.);
-            }
-            for y in [0.35,story_h-0.65] {
-                f.box3(s,0.,y,-0.16,3.,0.10,0.35,palette::IRON,3.);
-            }
-            f.box3(s,0.,story_h-0.46,-0.302,2.70,0.031,0.032,[0.92,0.064,0.33],74.);
+        } else if b.spec.id=="relay_hall" && !e.is_party {
+            solid(s,0.,0.,CELL_SIZE,story_h,[0.43,0.435,0.456],55.);
+            crate::exchange::wall(s,f,e,story_h);
         } else if e.module == "shopfront_window" {
             // M12: Outer shopfront fascia dado (`0.14m`, corner-trimmed) + clean interior plaster inner wall -> ZERO red interior Z-fighting!
             f.box3(s, 0.0, 0.0, -0.070, CELL_SIZE - 0.08, 0.72, 0.14, tint(trim_rgb, 0.8), 54.0);
@@ -1608,7 +1564,13 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 
     let rw = b.bounds.w + 0.46;
     let rd = b.bounds.d + 0.46;
-    let ridge_x = b.bounds.w >= b.bounds.d;
+    // On a square lodge put the timbered gable above the street door.
+    // Turning the whole floor plan here would also move its entrances.
+    let ridge_x = if roof == "aframe" && b.bounds.w == b.bounds.d {
+        b.street_dir.dx != 0
+    } else {
+        b.bounds.w >= b.bounds.d
+    };
     let (len, span) = if ridge_x { (rw, rd) } else { (rd, rw) };
     let rf = Frame::new(b.bounds.cx, top_y + 0.22, b.bounds.cz, if ridge_x { 0.0 } else { PI * 0.5 }, 2.0);
 
@@ -1627,10 +1589,21 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         s.tri(l0, r0, t0, wall_rgb, wall_mat, 2.0, None);
         s.tri(r1, l1, t1, wall_rgb, wall_mat, 2.0, None);
         rf.box3(s, 0.0, rise - 0.06, 0.0, len + 0.10, 0.16, 0.20, palette::TAR, 13.0);
-        if b.spec.is_residential {
+        if b.spec.is_residential && b.spec.landmark!=Some("pine_lodge") {
             rf.box3(s, hw * 0.45, rise * 0.45, -hd * 0.35, 0.72, rise * 0.95 + 1.1, 0.72, palette::CLAY, 58.0);
         }
-        if roof == "steeple" {
+        if b.spec.landmark==Some("pine_lodge") && roof=="aframe" {
+            // The chimney pierces the pitch near its low edge.
+            let chimney=rf.local(-hw*0.38,0.,-hd*0.74,0.,2.);
+            chimney.box3(s,0.,0.,0.,1.57,rise+1.41,1.06,palette::SMOKE,56.);
+            chimney.box3(s,0.,rise+1.32,0.,1.73,0.23,1.28,palette::SLATE,3.);
+            for x in [-0.41,0.41] {
+                chimney.cyl(s,x,rise+1.55,0.,0.24,0.66,palette::CLAY,58.,8,0.21,2.);
+            }
+        }
+        if roof=="steeple" && b.spec.landmark==Some("tide_chapel") {
+            works::bell(s,rf,len,span,rise);
+        } else if roof == "steeple" {
             // Grounded church belfry tower & tall spire!
             let tf = Frame::new(b.bounds.cx, top_y - 0.6, b.bounds.cz - b.bounds.d * 0.24, 0.0, 2.0);
             tf.box3(s, 0.0, 0.0, 0.0, 3.2, 4.4, 3.2, wall_rgb, wall_mat);
@@ -1671,11 +1644,15 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             rf.cyl(s, -len * 0.36, 0.0, -hd * 0.55, 0.55, 8.8, palette::CLAY, 58.0, 10, 0.38, 2.0);
             rf.cyl(s, -len * 0.36, 8.6, -hd * 0.55, 0.44, 0.45, palette::ROSE, 74.0, 10, 0.44, 2.0);
         }
-    } else {
+    } else if b.spec.landmark.is_none() || roof!=b.spec.roof {
         // Flat parapet rooftop HVAC plant
         rf.box3(s, -len * 0.18, 0.22, 0.0, (len * 0.34).min(3.0), 0.95, (span * 0.36).min(2.4), palette::SMOKE, 55.0);
         rf.cyl(s, len * 0.22, 0.22, 0.0, 0.55, 0.85, palette::ZINC, 13.0, 8, 0.55, 2.0);
     }
+
+    heritage::hardware(s,b,rf,len,span);
+    works::entries(s,b);
+    interiors::equipment(s,b);
 
     // 5. Gas Station Forecourt Canopy, Ground-Hugging Concrete Apron Slab, Retaining Plinth & Twin Pumps!
     if let Some(fc) = &b.forecourt {
@@ -1686,23 +1663,27 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         cf.box3(s, 0.0, -1.05, -0.75, fc.cw + 1.25, 1.07, fc.cd + 3.05, palette::SMOKE, 55.0);
         // Paved concrete forecourt apron slab extending back to the kiosk wall!
         cf.box3(s, 0.0, 0.015, -0.75, fc.cw + 1.2, 0.04, fc.cd + 3.0, [0.34, 0.36, 0.40], 55.0);
-        // Canopy deck + glowing rose/neon fascia strip
-        cf.box3_l(s, 0.0, 4.35, 0.0, fc.cw, 0.55, fc.cd, palette::CREAM, 13.0, 2.0);
-        cf.box3_l(s, 0.0, 4.44, fc.cd * 0.5 + 0.03, fc.cw + 0.08, 0.14, 0.06, palette::ROSE, 74.0, 2.0);
-        cf.box3_l(s, 0.0, 4.44, -fc.cd * 0.5 - 0.03, fc.cw + 0.08, 0.14, 0.06, palette::ROSE, 74.0, 2.0);
-        // 4 Grounded H-columns
-        for sx in [-fc.cw * 0.36, fc.cw * 0.36] {
-            for sz in [-fc.cd * 0.32, fc.cd * 0.32] {
-                cf.box3(s, sx, 0.0, sz, 0.36, 0.35, 0.36, palette::SMOKE, 55.0);
-                cf.box3(s, sx, 0.35, sz, 0.24, 4.05, 0.24, palette::SLATE, 3.0);
+        if b.spec.landmark==Some("weighbridge") {
+            works::scale(s,cf,fc);
+        } else {
+            // Canopy deck + glowing rose/neon fascia strip
+            cf.box3_l(s, 0.0, 4.35, 0.0, fc.cw, 0.55, fc.cd, palette::CREAM, 13.0, 2.0);
+            cf.box3_l(s, 0.0, 4.44, fc.cd * 0.5 + 0.03, fc.cw + 0.08, 0.14, 0.06, palette::ROSE, 74.0, 2.0);
+            cf.box3_l(s, 0.0, 4.44, -fc.cd * 0.5 - 0.03, fc.cw + 0.08, 0.14, 0.06, palette::ROSE, 74.0, 2.0);
+            // 4 Grounded H-columns
+            for sx in [-fc.cw * 0.36, fc.cw * 0.36] {
+                for sz in [-fc.cd * 0.32, fc.cd * 0.32] {
+                    cf.box3(s, sx, 0.0, sz, 0.36, 0.35, 0.36, palette::SMOKE, 55.0);
+                    cf.box3(s, sx, 0.35, sz, 0.24, 4.05, 0.24, palette::SLATE, 3.0);
+                }
             }
-        }
-        // Concrete pump island & twin retro fuel dispensers
-        cf.box3(s, 0.0, 0.05, 0.0, fc.island_w, 0.22, fc.island_d, palette::ZINC, 55.0);
-        for px in [-1.7f32, 1.7f32] {
-            cf.box3(s, px, 0.27, 0.0, 0.72, 1.48, 0.48, palette::SLATE, 13.0);
-            cf.box3(s, px, 1.15, 0.26, 0.50, 0.34, 0.04, palette::MINT, 74.0);
-            cf.box3(s, px, 1.75, 0.0, 0.80, 0.16, 0.56, palette::ROSE, 13.0);
+            // Concrete pump island & twin retro fuel dispensers
+            cf.box3(s, 0.0, 0.05, 0.0, fc.island_w, 0.22, fc.island_d, palette::ZINC, 55.0);
+            for px in [-1.7f32, 1.7f32] {
+                cf.box3(s, px, 0.27, 0.0, 0.72, 1.48, 0.48, palette::SLATE, 13.0);
+                cf.box3(s, px, 1.15, 0.26, 0.50, 0.34, 0.04, palette::MINT, 74.0);
+                cf.box3(s, px, 1.75, 0.0, 0.80, 0.16, 0.56, palette::ROSE, 13.0);
+            }
         }
     }
 
@@ -1734,7 +1715,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     // 0. Full 3D Subdivided Terrain Mesh (hills, valleys, bumps, berms, tactical divots & subgrade roadbeds!)
     build_terrain_mesh(&mut s, terrain, net);
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
-        crate::raids::freight(&mut s,solved,m.x,m.z);
+        crate::raids::freight(&mut s,solved,m);
     }
 
     // 1. Closed non-rectangular ground zones (ear-clipped + subdivided for smooth hillside drape!)
@@ -2368,17 +2349,19 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
                 for &side in &[-1.0f32, 1.0f32] {
                     let sw_edge = if side < 0.0 { ja.left_sw_edge } else { ja.right_sw_edge };
                     let sw_w = sw_edge
-                        .map(|(pi, po)| (po[0] - pi[0]).hypot(po[1] - pi[1]).clamp(1.65, 2.55))
-                        .unwrap_or(1.85);
+                        .map(|(pi, po)| (po[0] - pi[0]).hypot(po[1] - pi[1]))
+                        .unwrap_or(crate::streets::SIDEWALK)
+                        .clamp(crate::streets::ALLEY_SIDEWALK, 2.55);
+                    let ramp = (sw_w * 0.68).min(0.84);
                     let u_in = side * (hw + 0.04);
-                    let u_out = side * (hw + 0.88);
+                    let u_out = side * (hw + 0.04 + ramp);
                     let u_wing = side * (hw + sw_w);
                     let (u_lo, u_hi) = if u_in < u_out { (u_in, u_out) } else { (u_out, u_in) };
                     let (w_lo, w_hi) = if u_out < u_wing { (u_out, u_wing) } else { (u_wing, u_out) };
                     let h_sw = ja.height; // matches parent road sidewalk height `0.12m`!
                     let cheek_y = |u: f32, v: f32| -> f32 {
                         let p = pt_ob(u, v);
-                        let t_ramp = ((u.abs() - (hw + 0.04)) / 0.84).clamp(0.0, 1.0);
+                        let t_ramp = ((u.abs() - (hw + 0.04)) / ramp).clamp(0.0, 1.0);
                         let y_low = apron_y_at(u_in, v) + 0.010;
                         let y_high = (y_of(p) + h_sw + 0.004).max(y_low + 0.020);
                         y_low + (y_high - y_low) * t_ramp
@@ -2927,6 +2910,10 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     // 7. Buildings (Modular WFC + Sloped Plinth Foundations, Basement Vents, Entrance Steps & 3D Furnished Interiors + Loot!)
     for b in &solved.buildings {
         build_building(&mut s, b, terrain);
+        if b.spec.landmark==Some("bonded_stores") ||
+            (scene.name=="breakwater-docks" && b.base_id=="tr_b_23" && b.spec.id=="warehouse") {
+            crate::landmarks::gauge(&mut s,b);
+        }
         crate::upper::furnish(&mut s,b,assets);
         for ip in &b.interior_props {
             s.add_asset(
@@ -3193,13 +3180,15 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     for ap in &urban.auto_props {
         let is_vehicle = ap.kind == "street_car" || ap.kind == "carpark_car" || ap.asset_id == "truck" || ap.asset_id == "van";
         let model=crate::assets::size(ap.source,ap.asset_id,ap.bounds);
-        let ground_y=if ap.kind=="street_car" {
+        let ground_y=if ap.kind=="bridge_box" {
+            terrain.road_height(ap.x,ap.z)+0.06
+        }else if ap.kind=="street_car" {
             terrain.road_height(ap.x, ap.z) + 0.02
         }else {
             ground(ap.x,ap.z) - if crate::dressing::organic(ap.asset_id) {0.09}else{0.}
         }-(model.center[1]-model.bounds[1]*0.5)*ap.scale;
         // M9: Authentic 1980s British vehicle paintwork palette so carparks & streets have rich color variety!
-        let car_tint = if is_vehicle || ap.asset_id == "saloon" {
+        let body_tint = if is_vehicle || ap.asset_id == "saloon" {
             const CAR_PALETTE: [[f32; 3]; 10] = [
                 [0.24, 0.34, 0.48], // 80s Slate Blue
                 [0.32, 0.39, 0.26], // British Olive Drab
@@ -3215,10 +3204,13 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
             let ch = (((ap.x * 7.3).round() as i32).wrapping_mul(374761393)
                 ^ ((ap.z * 7.3).round() as i32).wrapping_mul(668265263)) as u32;
             Some(CAR_PALETTE[(ch as usize) % CAR_PALETTE.len()])
+        } else if ap.asset_id == "street-fuse" && ap.kind=="bridge_box" {
+            let seed=crate::wfc_solver::hash_int((ap.x*31. + ap.z*73.).round() as i32);
+            [Some(palette::OXIDE), Some(palette::OCHRE), Some(palette::OCEAN), None][seed as usize % 4]
         } else {
             None
         };
-        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y + ap.y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, car_tint);
+        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y + ap.y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, body_tint);
     }
 
     // 10B. 1980s British Swan-Neck Streetlights (grounded on sidewalks, sleek curved outreach arm + glowing sodium/cyan luminaire!)
@@ -3251,7 +3243,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         // Ribbed aluminum lantern canopy + glowing warm 80s low-pressure sodium-amber / retro-cyan bowl diffuser (mat 74!)
         f.box3(&mut s, 0.0, 5.36, 1.38, 0.34, 0.13, 0.66, palette::ZINC, 3.0);
         let bulb_col = if sl.warm { [1.0, 0.80, 0.38] } else { [0.56, 0.94, 1.0] };
-        f.box3(&mut s, 0.0, 5.24, 1.40, 0.28, 0.13, 0.54, bulb_col, 74.0);
+        f.box3(&mut s, 0.0, 5.24, crate::urban_wfc::StreetLamp::OUTREACH, 0.28, 0.13, 0.54, bulb_col, 74.0);
     }
 
     // 10C. Creosoted Wooden Telegraph / Utility Poles with Twin Crossarms, Crisp V-Braces & White Porcelain Insulators!
@@ -3348,6 +3340,10 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
     // 11. Diegetic Map Boundaries, Unreachable City Skyline, Waterfront Docks, Boats & Dock Cranes!
     crate::vista_builder::build_world_vista(&mut s, solved);
+
+    // Render the far side of the cordon in Studio and in the game. This
+    // layer is outside the playable space and never adds collision hulls.
+    crate::vista_builder::build_outskirts(&mut s, scene, solved);
 
     // 12. Raid Markers (Layer 3 — glowing beacon cones sitting cleanly on terrain!)
     for m in &scene.markers {

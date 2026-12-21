@@ -432,7 +432,8 @@ impl Canvas2D {
                             tp.roads.push(TraceGuideRoad {
                                 pts: self.draft_pts.iter().map(|q| [q.x, q.z]).collect(),
                                 width_m: p.draft_spline_width,
-                                is_major: p.draft_spline_width >= 8.5,
+                                is_major: p.draft_spline_width >= crate::streets::MAIN,
+                                ground: if p.draft_spline_width <= crate::streets::SERVICE { "alley_lane" } else { "road_tarmac" },
                                 name: String::new(),
                             });
                             res.guide_roads_edited = true;
@@ -977,7 +978,8 @@ impl Canvas2D {
                         tp.roads.push(TraceGuideRoad {
                             pts: self.draft_pts.iter().map(|q| [q.x, q.z]).collect(),
                             width_m: p.draft_spline_width,
-                            is_major: p.draft_spline_width >= 8.5,
+                            is_major: p.draft_spline_width >= crate::streets::MAIN,
+                            ground: if p.draft_spline_width <= crate::streets::SERVICE { "alley_lane" } else { "road_tarmac" },
                             name: String::new(),
                         });
                         res.guide_roads_edited = true;
@@ -1560,7 +1562,8 @@ impl Canvas2D {
                                             tp.roads.push(TraceGuideRoad {
                                                 pts: smooth_pts,
                                                 width_m: p.draft_spline_width,
-                                                is_major: p.draft_spline_width >= 8.5,
+                                                is_major: p.draft_spline_width >= crate::streets::MAIN,
+                                                ground: if p.draft_spline_width <= crate::streets::SERVICE { "alley_lane" } else { "road_tarmac" },
                                                 name: String::new(),
                                             });
                                             res.guide_roads_edited = true;

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 os.chdir(ROOT)
 HOST = Path("tools/wasm")
 BUILD = Path("build/web")
-RAIDS = Path("build/raids")
+RAIDS = Path(os.environ.get("DC_ATLAS_BUILD", "build/raids"))
 DEST = Path("docs/play")
 BUILD.mkdir(parents=True, exist_ok=True)
 DEST.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,9 @@ def compile_cpp(path):
     deps = out.with_suffix(".d")
     if deps.exists() and out.exists():
         inputs = deps.read_text().replace("\\\n", "").split(":", 1)[1].split()
-        if all(Path(f).exists() and Path(f).stat().st_mtime_ns < out.stat().st_mtime_ns for f in inputs):
+        # Two different CMake directories can both provide layout.cpp.
+        # Reusing an object requires the same source as well as fresh headers.
+        if str(path) in inputs and all(Path(f).exists() and Path(f).stat().st_mtime_ns < out.stat().st_mtime_ns for f in inputs):
             return out
     print(path, flush=True)
     with out.with_suffix(".log").open("w") as log:
@@ -71,7 +73,7 @@ def compile_cpp(path):
         return None
     return out
 
-def source_files():
+def source_files(bridge=HOST / "bridge.cpp"):
     # Keep the same simulation, district, AI, UI and renderer as the CMake build.
     for marker in ("add_library(sim STATIC ", "set(FRONTEND_SOURCES "):
         for name in SOURCES.split(marker,1)[1].split(")",1)[0].split():
@@ -79,9 +81,9 @@ def source_files():
                 yield Path(name)
     yield RAIDS/"districts/layout.cpp"
     yield HOST / "runtime.cpp"
-    yield HOST / "bridge.cpp"
+    yield bridge
 
-def link(jobs):
+def link(jobs, bridge=HOST / "bridge.cpp"):
     signature = BUILD / "signature"
     inputs = " ".join(FLAGS) + capture("clang++","--version")
     for f in [Path(__file__), *sorted((HOST/"libc").glob("*"))]:
@@ -101,9 +103,9 @@ def link(jobs):
     subprocess.run(["cargo", "build", "--locked", "--release", "--manifest-path", HOST/"Cargo.toml",
                     "--target-dir", BUILD/"rust", "--target", TARGET],env=env,check=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        objs=list(pool.map(compile_cpp, source_files()))
+        objs=list(pool.map(compile_cpp, source_files(bridge)))
     if None in objs:
-        sys.exit("See build/web/*.log for compiler diagnostics")
+        sys.exit(f"See {BUILD}/*.log for compiler diagnostics")
     lib=BUILD/"rust"/TARGET/"release/libdc_host.a"
     run(LLD, "--no-entry", "--export-memory", "--export=__wasm_call_ctors",
         "-z", "stack-size=8388608", "--initial-memory=50331648", "--max-memory=536870912",
@@ -111,8 +113,7 @@ def link(jobs):
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
-def package():
-    run("cmake","--build",RAIDS,"--target","sound-bank")
+def stage(districts=("switchyard","breakwater","meridian")):
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
@@ -120,7 +121,7 @@ def package():
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
     names=["type.bin.gz","soundbank.dcb","ambience.dca","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
-           *[n+".bin.gz" for n in ("switchyard","breakwater","meridian","brush","finds","horrors","items","motions","prints","walls","floors","traders")]]
+           *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","walls","floors","traders")]]
     for name in names[1:]:
         if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz"):
             base = RAIDS/"districts"
@@ -130,6 +131,11 @@ def package():
     files=[DEST/"dead-current.wasm",*[data/name for name in names]]
     manifest=[dict(path=str(p.relative_to(DEST)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
     (DEST/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    return manifest
+
+def package():
+    run("cmake","--build",RAIDS,"--target","sound-bank")
+    manifest=stage()
     mb = sum(i["bytes"] for i in manifest)/1e6
     home=DEST/"index.html"
     before=home.read_text()

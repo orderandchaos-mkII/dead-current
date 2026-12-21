@@ -27,7 +27,7 @@ Press **X** to see the seven regions, bleeding rates and what each treatment wou
 
 A single heavy bleed drains **3 HP per second**. A light one costs **1 every two seconds**. Each region has its own clock. One heavy plus one light costs seven points in two seconds. If two regions are bleeding heavily, Auto will reduce both before closing a light wound. Select a specific part to override that priority. With a single heavy wound on a disabled leg and just one bandage, pressure buys six times as much time at the same HP.
 
-Look for the cross on a first-floor landing. Each of the 18 marked upstairs stations has a trauma kit or at least two bandages at the start of a raid. Someone else can get there first.
+Look for the cross on a first-floor landing. Each of the 19 marked upstairs stations has a trauma kit or at least two bandages at the start of a raid. Someone else can get there first.
 
 ## Tuning and implementation
 

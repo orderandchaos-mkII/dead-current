@@ -369,6 +369,13 @@ void contacts(V k) {
             auto at=p.posture(joint.c);
             // A short ray normal to the visible screen, skull or opening.
             CHECK(shoot(at,joint.z*.525f)==Zone::Head);
+            if(k==V::Hart) {
+                // The solid nose ends about 20 cm ahead of the face joint.
+                // A round stopping in the air beyond it must keep travelling.
+                auto brow=p.posture(joint.at(0,.154f,0));
+                CHECK(shoot(brow+joint.z*.236f,joint.z*.14f)==Zone::Auto);
+                CHECK(shoot(brow,joint.z*.38f)==Zone::Head);
+            }
         }
         if(k==V::Bell || k==V::Negative) {
             auto c=p.posture(k==V::Bell?p.bellJoints().clapper.c:p.negativeJoints().lens.c);
@@ -499,6 +506,8 @@ void harmAndEscape(V k) {
 void triggers(V k) {
     Game g;seed(g,k,7.2f);
     auto &q=g.a[0];
+    // In daylight the Moth can now spot even a stationary, unlit raider.
+    if(k==V::Moth)g.night=true;
     advance(g,12);
     if(k!=V::Operator)CHECK(!cue(g,Call::Alert));
     switch(k) {
@@ -592,6 +601,57 @@ void otherRaiders(V k) {
         CHECK(enemy.hp<100 && g.a[0].hp==maxHealth);
         if(k==V::Moth)CHECK(!(enemy.look&8));
     }
+}
+void hartStrike() {
+    context="Relay Hart contact and follow-through";
+    for(float range:{1.6f,6.69f,11.7f}) {
+        const bool close=range<2.76f;
+        Game g(5142);
+        seed(g,V::Hart,range);
+        auto &victim=g.a[0],&hart=g.a[id];
+        const Vec start=victim.pos;
+        g.provoke(id,0,start);
+        CHECK(until(g,Gesture::Strike));
+        CHECK(g.encounter[0].close==close);
+        // The lowered rack sweeps the adjacent shoulder on a short strike.
+        // During a leap those same tines pass above the bystander.
+        for(int j=1;j<=3;j++) {
+            g.a[j]=victim;g.p[j]=g.p[0];
+        }
+        g.a[1].pos.x+=.87f;
+        g.a[2].deck=3.8f;
+        g.a[3].pose=2;
+        float largest=0;
+        int hits=0;
+        for(int i=0;i<80;i++) {
+            const Vec before=victim.pos;
+            const float hp=victim.hp;
+            g.displace();
+            advance(g,1);
+            largest=std::max(largest,dist(victim.pos,before));
+            if(victim.hp==hp)continue;
+            CHECK(++hits==1 && hart.action()==Gesture::Strike);
+            CHECK(dist(victim.pos,before)<.0001f);
+            CHECK((g.knock[0].len()>0)==!close);
+            CHECK(dist(victim.pos,hart.pos)<1.75f);
+            CHECK(g.encounter[0].struck[0]);
+            snapshot(g,id);
+        }
+        CHECK(hits==1 && largest<.281f && !g.knock[0].len());
+        const auto travel=dist(start,victim.pos);
+        CHECK(close ? travel==0 : travel>1.73f && travel<1.751f);
+        CHECK((g.a[1].hp<maxHealth)==close);
+        CHECK(g.a[2].hp==maxHealth && g.a[3].hp==maxHealth);
+    }
+    // Crouching delays contact until the skull descends. A crouched raider
+    // in the path can still take the hit.
+    Game g(5142);seed(g,V::Hart,6.69f);
+    g.provoke(id,0,g.a[0].pos);
+    CHECK(until(g,Gesture::Strike));
+    g.a[0].pose=1;
+    advance(g,23);
+    CHECK(g.a[0].hp==maxHealth);
+    CHECK(until(g,Gesture::Land) && g.a[0].hp<maxHealth);
 }
 void killerDetails() {
     {
@@ -929,6 +989,7 @@ int main() {
         }
         context="wingbeats and foot planting";gait();
         context="Ox support and thrust";oxGait();
+        hartStrike();
         context="recovery and shock fronts";killerDetails();
         context="misdirection";attention();
         context="spatial cue bank";audio();

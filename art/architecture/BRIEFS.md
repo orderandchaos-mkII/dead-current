@@ -1,6 +1,6 @@
 # Dead Current environment studies
 
-These paired illustrations explore both districts. Each upper panel shows the approach and each lower panel the interior. They are visual targets for environment production. They differ from photographs captured in the running game.
+These are the original Kestrel and Silt Marsh briefs. The upper panel shows the approach and the lower panel shows the interior. Some links lead to later district studies, including new designs for Cold Bunker and Exchange. For the playable maps, use the [current concepts and in-game comparisons](../districts/after-dark/PROMPTS.md).
 
 ## Shared art direction
 
@@ -32,7 +32,7 @@ A shuttered tall municipal bonded warehouse in an overgrown rail yard. Long numb
 
 A distinct squat brutalist canal spillway control block integrated with a collapsed surge barrier and red painted vertical gates, striated pink hazard beacons, gangway over fast water, wrapped in silver pipes and broken fencing, reeds. Inside a one-storey room with a giant enamel scarlet valve wheel, concrete ceiling with exposed ventilation ducts, corroded valve manifolds, pressure instruments behind fogged glass, moss, grates, intercom, yellow lantern under a red rotating warning beacon. Window slit casts icy teal light through mist.
 
-## Kestrel / [Cold Bunker](kestrel/cold-bunker.png)
+## Kestrel / [Cold Bunker](../districts/kestrel/cold-bunker.png)
 
 The broad low angular exposed concrete mouth of an underground municipal cold store cut into overgrown pine-clad earth, thick insulated blast shutters, blue white vapour leaking from bent ventilation snorkels, one acid green caged pool of light, a little outbuilding wrapped in coaxial cable. Inside a claustrophobic freezer antechamber with ribbed square roof exhaust vents, frost on a wall of mint medical sample coolers, stacked gurneys, cable runs, analog chart recorders. A magenta indicator and shallow water glisten in reflected light.
 
@@ -40,27 +40,27 @@ The broad low angular exposed concrete mouth of an underground municipal cold st
 
 A lonely log forestry mess lodge with a sagging lean-to porch, rain barrels, red ochre tin roof and a tall smoky stone chimney. Outside a forest of giant ink-black conifers, piles of firewood, broken lifted forestry tractor and amber oil lamp on a lantern hook. Inside a 16 by 14 rough timber rest hall taken over by survivors, enamel cups, bunks, tartan blankets, pot stove, deer antlers incoherently interwoven with coax wires, weather radio, small wood veneer CRT television showing snow. Warm amber from a shaded ceramic lamp meets mint window shafts.
 
-## Kestrel / [Tithe Barn](kestrel/tithe-barn.png)
+## Kestrel / [Tithe Barn](../districts/kestrel/tithe-barn.png)
 
 A commandeered splintered high gable timber tax barn at the edge of an old pine farm, crooked lean-to and collapsed silo. A vivid lime green upper feed hatch reflects on tyre tracks and a half-buried harvester. Inside a draftswept hayloft above an old mechanised grain thresher, bales and hanging hooks, floor scale, feed sacks stacked around an enamel 1980s adding machine with paper streamer and carpenter drawers under a dimpled aluminium shade, rays of dusty mauve moonlight through slits in siding.
 
-## Silt Marsh / [Tithe Barn](silt-marsh/tithe-barn.png)
+## Silt Marsh / [Tithe Barn](../districts/silt-marsh/tithe-barn.png)
 
 An isolated stilted marsh tithe barn adapted to salt harvesting, lean plank structure with a weathered red corrugated roof, broken vanes on a wooden wind pump, boat winch, abandoned farm machinery tangled in cattails, pale green gas lamps. Inside a soggy reed-drying and salting shed with huge hanging mats, chain driven pulleys, low rowboats for storage, leaking cider barrels with white crystalline tide marks, coil of marine cable, flood-rusted tools. A luminous pink lamp on an extension cord pools light on a ledger.
 
-## Kestrel / [Exchange](kestrel/exchange.png)
+## Kestrel / [Exchange](../districts/kestrel/exchange.png)
 
 A bomb damaged two-storey telephone exchange and pawn counter, under a brutalist apartment block, shuttered shop fronts, payphones grouped around a monumental lit pink halo sign, upper storey closed off by hanging wires, flat roof covered in turbines and hundreds of thin aerials. Inside a dense narrow 1986 shop with wire mesh service windows, rotary phones, stacked curved glass CRT televisions of many sizes tuned to one broken analogue broadcast, rows of dusty beige desktop computers, green terminals, vent fans and a purple fluorescent sales counter reflected in a wet linoleum floor.
 
-## Silt Marsh / [Saw Mill](silt-marsh/saw-mill.png)
+## Silt Marsh / [Saw Mill](../districts/silt-marsh/saw-mill.png)
 
 A shuttered timber mill in a northern pine clearing, weatherboard frontage spanning long stacks of black timber, angular corrugated sloping roof, high extraction cyclone silos and ducts, broken rail carts, electric pylon and old tracked loader. Sunless lavender fog. Inside a long belt-driven timber line with idle iron flywheels, collapsed roof beam, extractor vents, crooked feed rollers, racks of motors and vanes, half-sawn logs, unlit steel shade lamps, golden suspended sawdust suspended in a ribbon of lime green window light.
 
-## Kestrel / [Pump House](kestrel/pump-house.png)
+## Kestrel / [Pump House](../districts/kestrel/pump-house.png)
 
 A compact rectangular concrete lift station near the reeds in an industrial marsh. Fat aqueduct elbows enter low on the outside edge, mossy roof louvres, a water level ruler and single hot pink bulkhead lamp below the canopy. Inside a narrow chamber full of scuffed turquoise reciprocating pumps with red service wheels, a huge round pipe, dead electrical cabinets, disconnected hoses and a portable diesel generator. A handheld fluorescent work light casts blue-green illumination against a single dangling tungsten bulb in a caged socket.
 
-## Silt Marsh / [Ferry Shed](silt-marsh/ferry-shed.png)
+## Silt Marsh / [Ferry Shed](../districts/silt-marsh/ferry-shed.png)
 
 An atmospheric half-sunken river transport depot with a brutal low corrugated shed on pilings, mouldy ticket booth, black tyres hanging over water, coiled hawser and a crooked ferry ramp leading into lavender fog. A broken strip of mint tube lighting on its flat roof. Inside a winch room acquired by squatters, orange life belts, harpoon-like driftwood, rack of outboard motors, ropes and drying coats, yellow plastic 1980s portable television next to sleeping bags. Rust-red marine lamp casts an oval pool of light against a reflected silver ripple.
 

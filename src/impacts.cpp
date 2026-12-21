@@ -59,6 +59,34 @@ float segmentDistance(Vec camera, V3 from, V3 to) {
     return (p - d * t).len();
 }
 
+// Shared by the solid fragments and the bloom on incandescent tips.
+// Draw-time culling of one fragment cannot change any of its neighbours.
+struct Ejecta {
+    V3 radial,speed;
+    float angle,scale,brightness,spin;
+    bool spark;
+    V3 travel(float t) const {return speed*t-up*(5.1f*t*t);}
+};
+Ejecta fragment(int i,unsigned seed,V3 n,V3 side,V3 vertical,V3 incoming,const StrikePaint &paint) {
+    using K=impacts::Kind;
+    const auto k=paint.kind;
+    const bool water=k==K::Water,soil=k==K::Soil;
+    const bool steel=k==K::Sheet || k==K::Plate || k==K::Break;
+    const bool spark=steel && (k!=K::Break ? i%6!=0 : i%2!=0);
+    Dice rnd{seed^(0x9e3779b9u*unsigned(i+1))};
+    const float a=i*2.4f+rnd()*.78f;
+    const V3 radial=side*std::cos(a)+vertical*std::sin(a);
+    const float spin=rnd.signedUnit()*28;
+    const float scale=(.46f+.74f*rnd())*paint.force;
+    const float push=water?4.89f:soil?1.75f:spark?5.13f:2.82f;
+    const float spread=water?2.08f:soil?1.87f:spark?11.46f:3.17f;
+    const float eject=push*(.38f+.78f*rnd());
+    const V3 along=incoming-n*dot(incoming,n);
+    V3 speed=(n*eject+radial*(spread*(.36f+.77f*rnd()))+
+              along*(spark?9.4f:2.6f)+up*(water?.34f:1.04f))*scale;
+    return {radial,speed,a,scale,.62f+.59f*rnd(),spin,spark};
+}
+
 struct Brush {
     vector<Vertex> &mesh;
     size_t end;
@@ -153,14 +181,17 @@ struct Brush {
             last = edge;
         }
     }
-    void ribbon(V3 from, V3 to, float t, unsigned seed, bool hit, float bend) {
+    void ribbon(V3 from,V3 to,float t,unsigned seed,float bend,const StrikePaint &paint) {
         V3 d = sub(to, from), n = unit(d);
         V3 across = perpendicular(n), lift = cross(n, across);
-        float head = std::min(1.f, .32f + t * 1.81f);
-        float tail = std::max(0.f, t * 1.21f - .21f);
-        float fade = 1 - t * t;
-        float w = (.012f + .00032f * std::min(48.f, std::sqrt(dot(d, d)))) * fade;
-        Color hue = hit ? Color{1, .12f, .33f} : seed & 1 ? Color{1, .39f, .077f} : Color{.086f, .86f, 1};
+        // The solver has already delivered this strike. Show the whole
+        // exposure at ignition, then leave a short fading wake at the tip.
+        const float head=1,tail=smooth(t)*.925f;
+        const float fade=1-smooth(t);
+        const float bore=paint.pellet?.48f:paint.pulse.frame==Keel?.68f:1.f;
+        const float w=(.0081f+.00024f*std::min(50.f,std::sqrt(dot(d,d))))*
+                      (.42f+.58f*paint.force)*bore*fade;
+        const auto hue=paint.pulse.print().dye*(.48f+.64f*paint.pulse.energy());
         auto at=[&](float f) {return from+d*f+up*(4*bend*f*(1-f));};
         const float centre=tail+(head-tail)*.68f;
         // Taper a continuous pair of strips to the ends. Short traces use the
@@ -189,7 +220,7 @@ struct Brush {
         };
         stroke(tail,w,hue*fade);
         stroke(head,w,hue*fade);
-        stroke(head,w*.38f,Color{1,.97f,.73f}*fade);
+        stroke(head,w*.46f,Color{1,.987f,.91f}*fade);
         if (detail) {
             V3 split=(across*(seed&2?1.f:-1.f)+lift*.72f)*w;
             stroke(tail,w*.27f,hue*(fade*.61f),split,false);
@@ -286,31 +317,85 @@ struct Brush {
             }
         }
     }
-    void burst(V3 centre, V3 direction, float age, unsigned seed, bool red) {
+    // Ejecta leave along a mixture of the normal and the incoming tangent.
+    // Each piece follows its own ballistic arc. No bouncing damage rays.
+    void scatter(V3 p,V3 n,V3 incoming,float age,unsigned seed,const StrikePaint &paint) {
+        using K=impacts::Kind;
+        const auto k=paint.kind;
+        const bool plate=k==K::Plate || k==K::Break;
+        const bool steel=k==K::Sheet || plate, water=k==K::Water;
+        const bool wood=k==K::Wood, soil=k==K::Soil;
+        if(k==K::Contact)return;
+        const float life=steel?.32f:water?.38f:soil?.295f:.43f;
+        if(age>=life)return;
+        const float fade=1-smooth(age/life);
+        const V3 side=perpendicular(n),vertical=cross(n,side);
+        const int count=(paint.pellet?4:steel?10:7)+detail*(paint.pellet?1:4);
+        const Color dye=paint.pulse.print().dye;
+        for(int i=0;i<count && !full(4);++i) {
+            const auto chip=fragment(i,seed,n,side,vertical,incoming,paint);
+            const V3 radial=chip.radial;
+            const float scale=chip.scale;
+            const float now=age+(steel?.009f:.017f);
+            auto at=[&](float s){return p+chip.travel(s);};
+            const V3 tip=at(now);
+            const float width=scale*fade;
+            if(tip.y<floorY(flat(tip),bits) || dot(tip-p,n)<-.001f)continue;
+            if(chip.spark || water) {
+                const V3 tail=at(std::max(.001f,now-(water?.024f:.039f)*fade));
+                const Color hot=water?Color{.68f,.927f,1}:plate?Color{.684f,.872f,1}:gold;
+                streak(tip,tail,width*(water?.015f:.011f),hot*fade,true,detail);
+                if(detail)streak(tip,tip+(tail-tip)*.32f,.013f*width,white*1.28f,true,false);
+                if(water && age<.131f) {
+                    // A hollow, serrated crown opens around the entry.
+                    const V3 foot=p+radial*((.047f+age*1.22f)*scale);
+                    const V3 edge=cross(n,radial)*(.041f*scale);
+                    tri(foot-edge,foot+edge,tip+up*(.083f*width),radial,
+                        Color{.33f,.68f,.81f}*(1-smooth(age/.131f)),1);
+                }
+                continue;
+            }
+            // Tumble a splinter, a lump of aggregate or pale plate fragments.
+            const float angle=chip.angle+chip.spin*now;
+            const V3 axis=radial*std::cos(angle)+n*std::sin(angle);
+            const V3 edge=cross(n,radial);
+            const V3 normal=unit(cross(axis,edge));
+            float w=(wood?.009f:soil?.026f:.031f)*width;
+            float len=(wood?.127f:steel?.052f:.043f)*width;
+            Color face=wood?Color{.874f,.492f,.193f}:soil?Color{.272f,.195f,.156f}:
+                       steel?Color{.689f,.789f,.87f}:Color{.701f,.662f,.583f};
+            face=face*chip.brightness+dye*(.23f*(1-smooth(age/.112f)));
+            V3 left=tip-edge*w, right=tip+edge*w, top=tip+axis*len, root=tip-axis*(len*.83f);
+            tri(left,right,top,normal,face);
+            tri(left,root,right,normal,face*.54f);
+            if(detail) {
+                const V3 back=tip-normal*w;
+                tri(back,top,right,edge,face*.37f);
+                tri(back,left,top,edge*-1,face*.74f);
+            }
+        }
+    }
+
+    void spurt(V3 centre,V3 direction,float age,unsigned seed) {
         Dice rng{seed};
-        float life = red ? .43f : .32f;
+        constexpr float life=.43f;
         float t = age / life;
         V3 side = perpendicular(direction), along = cross(side, direction);
-        int count = red ? 15 + detail * 7 : 5 + detail * 3;
+        int count=15+detail*7;
         for (int i = 0; i < count; ++i) {
             float a = i * 2.4f + rng() * 1.43f;
             V3 out = side * std::cos(a) + along * std::sin(a);
-            float carry = .6f + (red?3.6f:1.8f) * rng();
-            if (red && (i % 3) == 0) carry *= -1.46f;
-            V3 speed = direction * carry + out * (.82f + (red ? 4.63f : 3.12f) * rng()) +
-                       up * (red ? .64f : 1.09f);
+            float carry=.6f+3.6f*rng();
+            if ((i % 3) == 0) carry *= -1.46f;
+            V3 speed=direction*carry+out*(.82f+4.63f*rng())+up*.64f;
             float scale = (1 - t) * (.64f + .52f * rng());
-            float now = age + (red ? .049f : .021f);
+            float now=age+.049f;
             auto position = [&](float s) { return centre + speed * s + up * (-5.1f * s * s); };
             V3 tip = position(now), tail = position(std::max(.001f, now - .078f * scale));
-            float width=red ? scale*(.071f+.062f*rng()) : 0;
+            float width=scale*(.071f+.062f*rng());
             if (tip.y < floorY(flat(tip), bits) + .032f || tail.y < floorY(flat(tail), bits) + .032f)
                 continue;
-            Color dye = red ? (i % 3 ? crimson * 1.26f : wine) : (i % 3 ? gold : Color{1, .94f, .74f});
-            if (!red) {
-                streak(tip, tail,.016f*scale,dye*(1-t*t),true,detail>0);
-                continue;
-            }
+            Color dye=i%3?crimson*1.26f:wine;
             V3 axis=unit(tip-tail),right=perpendicular(axis);
             int shape=i%4==0?Spatter::Spray:Spatter::Tear;
             if(shape==Spatter::Spray)width*=2.15f;
@@ -321,11 +406,13 @@ struct Brush {
 };
 } // namespace
 
+#include "pulse-fx.inc"
+
 void Impacts::reset() {
     *this = {};
 }
 
-void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed, float lift, WorldState bits) {
+void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed, float lift, WorldState bits, StrikePaint paint) {
     if (!usable(from) || !usable(to) || !usable(normal) || !(lift>=0 && lift<=8))
         return;
     V3 direction = sub(from, to);
@@ -340,6 +427,10 @@ void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor
                      seed,
                      struckSurface && !hitActor,
                      hitActor,lift};
+    mark.paint=paint;
+    // A pending muzzle cannot yet be drawn safely. It may be at the eye
+    // or on the wrong side of a closing gate. Keep the contact regardless.
+    mark.visible=paint.owner<0;
     if (!mark.surface || std::abs(normal.y)>.2f) return;
     const auto &doors=world(bits).doors;
     for (int i=0;i<int(doors.size());++i) {
@@ -349,6 +440,26 @@ void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor
             mark.travel=bits.aperture(i);
             break;
         }
+    }
+}
+
+// A viewmodel has a different focal length from the world. Attach the
+// outgoing stroke once, when the presentation camera is known. The
+// sampled path stays in the world when the player turns after firing.
+void Impacts::anchor(int owner,V3 muzzle) {
+    if(owner<0 || !usable(muzzle))return;
+    for(auto &e:trails.marks) {
+        if(e.age<0 || e.age>.052f || e.paint.owner!=owner)continue;
+        e.paint.owner=-1;
+        V3 a=unpack(e.from),b=unpack(e.to),axis=b-a;
+        float t=dot(muzzle-a,axis)/std::max(1.e-7f,dot(axis,axis));
+        if(t<0 || t>=1 || dot(muzzle-a,muzzle-a)>4) {
+            e.visible=false;
+            continue;
+        }
+        e.visible=true;
+        e.from={muzzle.x,muzzle.y,muzzle.z};
+        e.lift*=(1-t)*(1-t);
     }
 }
 
@@ -463,9 +574,232 @@ void Impacts::advance(float dt) {
     if (!std::isfinite(dt) || dt <= 0)
         return;
     trails.age(dt, scuffLife);
+    exhaust.age(dt,MuzzleFlash::trailLife);
     strikes.age(dt, stainLife);
     pools.age(dt, poolLife);
     drops.age(dt,56);
+}
+
+void Impacts::phosphor(Renderer &r,V3 eye,V3 right,V3 vertical,int quality,bool flashes) const {
+    const int q=clamp(quality,0,2);
+    Sparks pen{r.data,right,vertical};
+    const auto camera=flat(eye);
+    using K=impacts::Kind;
+    trails.newest(6+4*q,[&](const Trail &e) {
+        if(e.age>.32f)return false;
+        const auto &paint=e.paint;
+        const auto print=paint.pulse.print();
+        const V3 from=unpack(e.from),p=unpack(e.to);
+        if(segmentDistance(camera,from,p)>38+q*9)return false;
+        const V3 delta=p-from;
+        const float age=e.age/print.persistence;
+        const float energy=paint.pulse.energy()*(paint.pellet?.54f:1.f);
+        if(e.visible && age<1 && dot(from-eye,from-eye)>.06f) {
+            const float tail=.92f*smooth(age);
+            const float level=(1-smooth(age))*energy*(flashes?1.f:.61f);
+            const int steps=clamp(1+int(std::sqrt(e.lift*85.f)),1,9);
+            auto at=[&](float t){return from+delta*t+up*(4*e.lift*t*(1-t));};
+            // Only the afterimage separates into filaments. They rejoin
+            // the original curve at the impact even on a steep descent.
+            V3 a=at(tail);
+            float w=.031f*paint.force;
+            const V3 across=unit(cross(unit(delta),unit(from-eye)),right);
+            for(int j=1;j<=steps;++j) {
+                const float t=tail+(1-tail)*j/steps;
+                V3 b=at(t);
+                const float next=(.032f+std::min(.15f,.0031f*std::sqrt(dot(b-eye,b-eye))))*paint.force;
+                pen.ray(a,b,w,next,print.dye*(.59f*level),.25f);
+                a=b;
+                w=next;
+            }
+            if(!paint.pellet) {
+                // The complete exposure and contact are already present.
+                // Concentrate the dying charge toward the end of the arc.
+                const float length=std::sqrt(dot(delta,delta));
+                const float head=1-.57f*(1-smooth(e.age/(.029f+.0007f*std::min(60.f,length))));
+                const V3 tip=at(head);
+                // An incoming near miss can pass straight through the eye.
+                // Let the snap carry it once the glow would fill the view.
+                const float proximity=smooth((std::sqrt(dot(tip-eye,tip-eye))-.11f)*2);
+                const float hot=level*std::min(1.f,length*.4f)*(flashes?1.f:.64f)*proximity;
+                const float size=paint.force*std::min(1.f,length*.38f);
+                pen.ray(tip,at(std::max(tail,head-.23f)),size*.041f,.003f,print.dye*hot,1);
+                pen.glow(tip,size*.146f,(print.dye+white*.47f)*hot);
+                if(q && paint.pulse.frame==Keel) {
+                    // A single helical afterimage unwinds around the rail
+                    // shot. Its radius reaches zero at the surface.
+                    const V3 x=perpendicular(unit(delta)),y=cross(unit(delta),x);
+                    const int count=9*q;
+                    const float turns=std::min(1.44f*q,length*.31f);
+                    V3 last=at(tail);
+                    for(int j=1;j<=count;++j) {
+                        const float t=tail+(1-tail)*j/count;
+                        const float phase=2*pi*(turns*t-1.71f*age)+float(e.seed%7);
+                        const float radius=(.093f+.18f*age)*size*std::sin(pi*t);
+                        const V3 point=at(t)+(x*std::cos(phase)+y*std::sin(phase))*radius;
+                        pen.ray(last,point,.022f,.014f,(print.dye+blue*.32f)*level,.31f);
+                        last=point;
+                    }
+                } else if(q) {
+                    // Uneven breaks and hot flecks distinguish a flying
+                    // round from the steady red sight mounted beside it.
+                    Dice rng{e.seed};
+                    const bool twin=paint.pulse.frame==Vesper;
+                    const int count=twin?6:3;
+                    for(int i=0;i<count;++i) {
+                        const float u=(.14f+i+.41f*rng())/count;
+                        const float t=tail+u*(1-tail);
+                        const float a=(i%2?1.f:-1.f)*(.037f+.19f*age)*(.63f+.72f*rng());
+                        const V3 split=across*(a*size*std::sin(pi*t));
+                        const float end=std::min(1.f,t+(.037f+.46f/count)*(1-tail));
+                        pen.ray(at(t)+split,at(end)+split*.59f,.019f,.002f,print.dye*level,.38f);
+                        if(twin)pen.glow(at(t)+split,.038f*size,print.dye*level);
+                    }
+                }
+            }
+        }
+        if(!e.surface && !e.actor)return true;
+        const auto k=paint.kind;
+        const bool plate=k==K::Plate || k==K::Break;
+        const bool metal=plate || k==K::Sheet;
+        const float d=std::sqrt(dot(p-eye,p-eye));
+        if(d<.26f || d>39+q*8)return true;
+        V3 n=e.surface?unpack(e.normal):unit(from-p);
+        if(dot(n,eye-p)<0)return true;
+        const float gain=(flashes?1.f:.34f)*(paint.pellet?.31f:1.f);
+        const float size=(.73f+.27f*paint.force)*std::min(1.f,d*.43f);
+        const float hot=1-smooth(e.age/(metal?.117f:.085f));
+        const V3 at=p+n*.027f;
+        const Color tint=plate?Color{.53f,.839f,1}:metal?Color{1,.52f,.13f}:print.dye;
+        if(hot>.01f) {
+            pen.glow(at,(metal?.75f:.48f)*size,tint*(gain*hot*.87f));
+            pen.glow(at,.18f*size,(white+tint*.73f)*(gain*hot));
+            if(metal) {
+                pen.quad(at,right*(size*(plate?1.16f:.62f)),vertical*(size*.053f),tint*(gain*hot));
+                const float rim=smooth(e.age/.121f);
+                V3 edge=perpendicular(n),across=cross(n,edge);
+                const float length=(k==K::Break?.53f:.29f)*size*(.37f+rim);
+                const int sparks=plate?9:5;
+                Dice rng{e.seed};
+                for(int i=0;i<sparks;++i) {
+                    const float angle=(i+rng()*.76f)*2*pi/sparks;
+                    V3 dir=(edge*std::cos(angle)+across*std::sin(angle))*length;
+                    V3 start=at+dir*.13f;
+                    V3 arc=at+dir*.48f+n*(.07f*rng());
+                    V3 end=at+dir*(.78f+.46f*rng());
+                    pen.ray(start,arc,.025f,.017f,(tint+white*.68f)*(gain*hot));
+                    pen.ray(arc,end,.016f,.002f,tint*(gain*hot));
+                }
+            }
+        }
+        if(metal || k==K::Water) {
+            const bool water=k==K::Water;
+            const float now=e.age+(water?.017f:.009f);
+            const float fade=1-smooth(e.age/.32f);
+            const V3 side=perpendicular(n),vertical=cross(n,side);
+            const V3 bearing=unit(delta-up*(4*e.lift));
+            const int count=paint.pellet?4:(water?7:10)+4*q;
+            const Color ember=water?Color{.42f,.81f,1.f}:plate?Color{.63f,.91f,1.f}:Color{1.f,.446f,.069f};
+            // Keep the hot centre just over one pixel wide at a distance.
+            // Gravity and deflection match the opaque chip underneath.
+            for(int i=0;i<count;++i) {
+                const auto chip=fragment(i,e.seed,n,side,vertical,bearing,paint);
+                if(!chip.spark && !water)continue;
+                const V3 offset=chip.travel(now);
+                if(dot(offset,n)<0)continue;
+                const V3 origin=p+n*.014f;
+                const V3 tip=origin+offset;
+                const V3 tail=origin+chip.travel(std::max(.001f,now-(water?.03f:.057f)*fade));
+                const float width=(.023f*chip.scale+.0036f*d)*fade;
+                const float intensity=gain*fade*chip.brightness;
+                pen.ray(tip,tail,width,.001f,ember*(1.54f*intensity),.82f);
+                if(q && i%2)pen.glow(tip,width*2.64f,(white+ember)*(.56f*intensity));
+            }
+        }
+        if(metal && e.surface)
+            pen.glow(at,.178f*size,Color{1,.24f,.031f}*((1-smooth(e.age/.32f))*gain*.71f));
+        return true;
+    });
+    // A hit on charged tissue throws a few threads of the victim's own
+    // pigment into the spray. The interval and shape follow its species.
+    auto arc=[&](const Splash &s) {
+        if(!s.pigment || s.age>.156f || dist(s.origin,camera)>23)return false;
+        const float level=(1-smooth(s.age/.156f))*(flashes?1.f:.29f);
+        const V3 base=point(s.origin,s.height);
+        const auto dye=luminous[s.pigment-1]*level;
+        Dice rng{s.seed};
+        for(int j=0;j<2+q;++j) {
+            const float a=rng()*2*pi;
+            const float reach=(.09f+s.age*3.6f)*(.41f+rng());
+            const V3 dir=(right*std::cos(a)+vertical*std::sin(a))*reach;
+            V3 last=base;
+            for(int m=1;m<=4;++m) {
+                V3 next=base+dir*(m*.25f)+vertical*(reach*.18f*rng.signedUnit());
+                pen.ray(last,next,.023f,.009f,dye);
+                last=next;
+            }
+        }
+        return true;
+    };
+    strikes.newest(2,arc);
+    pools.newest(2,arc);
+}
+
+void Impacts::vapour(Renderer &r,V3 eye,V3 right,V3 vertical,int quality) const {
+    using K=impacts::Kind;
+    const int q=clamp(quality,0,2);
+    Sparks pen{r.data,right,vertical};
+    exhaust.newest(2+2*q,[&](const MuzzleFlash &h) {
+        const float t=h.age/MuzzleFlash::trailLife;
+        const float d2=dot(h.at-eye,h.at-eye);
+        if(d2>400 || d2<.024f)return false;
+        const float density=smooth(t*6)*(1-smooth(t))*(1-.76f*h.aim)*
+                            h.style.energy()*smooth((d2-.024f)*2.5f);
+        if(density<.01f)return false;
+        const auto print=h.style.print();
+        const bool heavy=isShotgun(h.style.frame);
+        Dice rnd{h.seed};
+        for(int n=0;n<2+q;n++) {
+            const float u=.24f*n+t;
+            const float dir=rnd.signedUnit();
+            V3 p=h.at+h.axis*(.045f+u*print.length*.51f);
+            p=p+(h.side*((dir-.34f)*.12f*u)+up*(.54f*t*t+.023f*n))*h.scale;
+            const float size=print.width*h.scale*(.51f+.81f*u);
+            const auto dye=Color{.43f,.47f,.57f}+print.dye*(.31f*(1-smooth(t*2)));
+            pen.puff(p,size,dye,density*(heavy?.51f:.38f),dir*2+t,t,61*rnd());
+        }
+        return true;
+    });
+    trails.newest(4+q*3,[&](const Trail &e) {
+        const auto k=e.paint.kind;
+        if(!e.surface && k!=K::Break)return false;
+        const bool dust=k==K::Stone || k==K::Soil;
+        const float t=e.age/(dust?.64f:k==K::Wood?.451f:.32f);
+        if(t>=1)return false;
+        const V3 p=unpack(e.to);
+        if(dot(p-eye,p-eye)>1200)return false;
+        const V3 n=e.surface?unpack(e.normal):unit(unpack(e.from)-p);
+        if(dot(n,eye-p)<0)return false;
+        const V3 side=perpendicular(n),along=cross(n,side);
+        const Color tint=k==K::Soil?Color{.35f,.242f,.173f}:k==K::Wood?Color{.65f,.433f,.242f}:
+                         k==K::Stone?Color{.74f,.698f,.659f}:Color{.53f,.666f,.76f};
+        Dice rng{e.seed};
+        const int count=e.paint.pellet?2:(dust?4:2)+q;
+        const float power=e.paint.force;
+        const float rise=1-(1-t)*(1-t);
+        const float gain=(dust?.67f:.38f)*(1-smooth(t))*(.55f+.45f*power);
+        for(int i=0;i<count;++i) {
+            float angle=i*2.4f+rng();
+            V3 turn=side*std::cos(angle)+along*std::sin(angle);
+            V3 center=p+n*(.053f+rise*power*(.22f+.67f*rng()))+
+                      turn*((.047f+rise*.42f)*power)+up*(t*t*.49f);
+            float radius=(.093f+.135f*rng()+rise*(dust?.51f:.23f))*power;
+            const float spin=angle+t*rng.signedUnit();
+            pen.puff(center,radius,tint+e.paint.pulse.print().dye*(.29f*(1-smooth(t*5))),
+                     gain,spin,t,rng()*58);
+        }
+        return true;
+    });
 }
 
 void Impacts::halos(Renderer &r,Vec camera,float yaw,WorldState bits,int quality) const {
@@ -501,15 +835,17 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
     // budget during a busy frame. No GPU state changes or intermediate buffers.
     size_t first = r.data.size();
     trails.newest(5 + 3 * q, [&](const Trail &e) {
-        if (e.age >= (e.surface ? .32f : .145f) || brush.full())
-            return false;
-        V3 from = unpack(e.from), to = unpack(e.to), n = unpack(e.normal);
-        if (segmentDistance(camera, from, to) > view + 16)
-            return false;
-        if (e.age < .145f)
-            brush.ribbon(from, to, e.age / .145f, e.seed, e.actor,e.lift);
-        if (e.surface && dist(camera, flat(to)) < view)
-            brush.burst(to + n * .012f, n, e.age, e.seed, false);
+        const auto print=e.paint.pulse.print();
+        if(e.age>=(e.surface || e.actor?.43f:print.persistence) || brush.full())return false;
+        V3 from=unpack(e.from),to=unpack(e.to),n=unpack(e.normal);
+        if(segmentDistance(camera,from,to)>view+16)return false;
+        if(e.visible && e.age<print.persistence)
+            brush.ribbon(from,to,e.age/print.persistence,e.seed,e.lift,e.paint);
+        if((e.surface || e.actor) && dist(camera,flat(to))<view) {
+            V3 dir=unit(to-from-up*(4*e.lift));
+            if(e.actor)n=dir*-1;
+            brush.scatter(to+n*.014f,n,dir,e.age,e.seed,e.paint);
+        }
         return true;
     });
     auto mist = [&](const Splash &s,bool lethal) {
@@ -521,7 +857,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         brush.minimum=s.origin+s.low;
         brush.maximum=s.origin+s.high;
         brush.jet(at,direction,s.age,s.seed,lethal);
-        brush.burst(at,direction,s.age,s.seed,true);
+        brush.spurt(at,direction,s.age,s.seed);
         brush.spray=false;
         brush.colour(start,s.pigment,1.07f);
         return true;
@@ -656,7 +992,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
     });
 
     trails.newest(8 + q * 6, [&](const Trail &e) {
-        if (!e.surface || brush.full(11 + 3 * q))
+        if (!e.surface || e.paint.kind==impacts::Kind::Water || brush.full(11 + 3 * q))
             return false;
         V3 p = unpack(e.to), n = unpack(e.normal);
         if (dist(camera, flat(p)) > view)
@@ -669,24 +1005,35 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         if (e.door>=0) {
             const float gap=bits.aperture(e.door);
             if (gap>=1) return false;
-            const auto frame=world(bits).doors[e.door].shape();
-            const float shift=std::copysign(frame.w*.5f,p.x-frame.x);
-            p.x+=shift*(gap-e.travel);
-            edge=frame.x+shift*gap;
-            jamb=frame.x+shift;
-            if ((p.x-jamb)*shift>0) return false;
-            if (std::abs(n.z)>.5f) {
+            const auto &leaf=world(bits).doors[e.door];
+            const auto frame=leaf.shape();
+            float &coordinate=leaf.crosswise?p.z:p.x;
+            const float center=leaf.crosswise?frame.z:frame.x;
+            const float shift=std::copysign(leaf.width*.5f,coordinate-center);
+            coordinate+=shift*(gap-e.travel);
+            edge=center+shift*gap;
+            jamb=center+shift;
+            if ((coordinate-jamb)*shift>0) return false;
+            if (std::abs(leaf.crosswise?n.x:n.z)>.5f) {
                 brush.spray=true;
-                brush.minimum={std::min(edge,jamb),p.z-.2f};
-                brush.maximum={std::max(edge,jamb),p.z+.2f};
+                brush.minimum=leaf.crosswise?Vec{p.x-.2f,std::min(edge,jamb)}:Vec{std::min(edge,jamb),p.z-.2f};
+                brush.maximum=leaf.crosswise?Vec{p.x+.2f,std::max(edge,jamb)}:Vec{std::max(edge,jamb),p.z+.2f};
             }
         }
         p = p + n * .008f;
         V3 side = perpendicular(n), vertical = cross(n, side);
         Dice rng{e.seed};
-        float radius = (.046f + .034f * rng()) * (1 - smooth((e.age - scuffLife + 2) * .5f));
-        brush.blot(p, side * radius, vertical * radius, n, {.44f, .31f, .249f}, 5 + q, e.seed);
-        brush.blot(p, side * (radius * .74f), vertical * (radius * .69f), n, ink, 5 + q, e.seed + 17);
+        using K=impacts::Kind;
+        const auto k=e.paint.kind;
+        const bool wood=k==K::Wood, steel=k==K::Sheet;
+        const float size=steel?.69f:k==K::Soil?1.36f:1.f;
+        const float radius=(.047f+.039f*rng())*size*e.paint.force*
+                           (1-smooth((e.age-scuffLife+2)*.5f));
+        const Color rim=steel?Color{.68f,.629f,.567f}:wood?Color{.749f,.468f,.234f}:
+                        k==K::Soil?Color{.261f,.183f,.122f}:Color{.644f,.606f,.524f};
+        const V3 a=side*radius, b=vertical*((wood?2.f:1.f)*radius);
+        brush.blot(p,a,b,n,rim,5+q,e.seed);
+        brush.blot(p,a*.73f,b*.69f,n,ink,5+q,e.seed+17);
         for (int i = 0; i < 1 + q; ++i) {
             float a = 2 * pi * rng();
             V3 v = (side * std::cos(a) + vertical * std::sin(a)) * radius;

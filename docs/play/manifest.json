@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 12401722,
-    "sha256": "51647b72cd63020a33384ca766696b4a37099dbf701f369d8b8d3386c1821142"
+    "bytes": 12976595,
+    "sha256": "613b12dfd60a2d7f5be4c101d32a05e57a31ab85a820b8e03a1aeb0a483ea2e5"
   },
   {
     "path": "data/type.bin.gz",
@@ -12,7 +12,7 @@
   {
     "path": "data/soundbank.dcb",
     "bytes": 24142684,
-    "sha256": "b4f1f727f3cab345873c46912cea4f6a7fce5dee63fe6d743d5c665f65b7579c"
+    "sha256": "5ba9e91861ebe279711d55ded5265f5a832bc3be32470efba5d7290e2456ce37"
   },
   {
     "path": "data/ambience.dca",
@@ -31,8 +31,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13461998,
-    "sha256": "51fdf9f0f5c182fbc6355884d7c9c8eb594dcd49254b9b5142414441b9e1e1d4"
+    "bytes": 13385184,
+    "sha256": "b77044e9ebcafc805212391bd5734a239407ae37c943115b1f63511a712e3fd3"
   },
   {
     "path": "data/scene.vert",
@@ -41,8 +41,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 56188,
-    "sha256": "5736a4b3e446352ac2f8d1e1db4c329e8092763633d902490a18ad91b100bb22"
+    "bytes": 58286,
+    "sha256": "337f8730fa45d8920d57a9671403e52888ba78d320d9b04b5aa95ddd8e251fcb"
   },
   {
     "path": "data/paint.glsl",
@@ -56,18 +56,18 @@
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 11706221,
-    "sha256": "09cbac2c4990b408e900a2d85ad2a7301eb83198eccb65985bc182fb6e45dda9"
+    "bytes": 13366784,
+    "sha256": "1d06d20da9c89ae4b1a17139b62cfe02c2b7fb35d53e80e5214d492aa5df7770"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 9590544,
-    "sha256": "2dfc40ad0b6c253e56795157078c6305c7bfd30c7b9dc15d0677e7dde51998e9"
+    "bytes": 10932775,
+    "sha256": "21bc78644b8ad1a16f235799cac1f43a0ed456b8e5441d9dccad038d485fe47d"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 12854629,
-    "sha256": "58d7a3c2e518124a0cd85511ef5bebb61d226b8be0a42091e643b26759bf6b9b"
+    "bytes": 14411861,
+    "sha256": "6b569e23fdf5b973f58d67c4581490a78746bb0e730f0983ed9c750fad83f102"
   },
   {
     "path": "data/brush.bin.gz",

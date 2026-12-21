@@ -5,16 +5,11 @@ namespace dc {
 inline void supplyStills(App &app,const string &out) {
     auto frame=[&](const char *name) {
         app.message=0;
-        app.scene.render(app.game,app.id,app.v,1600,900);
-        app.draw();
-        if (glGetError()!=GL_NO_ERROR) throw std::runtime_error(string("Supply screenshot ")+name);
-        Sheet shot(1600,900);
-        shot.take(0,0,1600,900);
-        shot.save(out+name);
+        screenStill(app,out+name);
     };
     auto &g=app.game;
     app.v.time=21.83f;
-    app.v.quality=2;
+    ultraStill(app.v,false);
     app.v.ink=1;
     // Show a new solo profile before equipping the transfer and stack fixture.
     // Restore the profile before the trader, listing and deployment frames.

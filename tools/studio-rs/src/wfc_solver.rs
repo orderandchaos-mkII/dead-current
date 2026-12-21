@@ -862,7 +862,8 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             .map(|c| c.3.floors.unwrap_or(rb.spec.floors))
             .max()
             .unwrap_or(rb.spec.floors);
-        let paint_default = if (scene.seed != 0 || b_seed_off != 0) && first.paint.is_none() && !rb.spec.is_church {
+        let paint_default = if (scene.seed != 0 || b_seed_off != 0) && first.paint.is_none()
+            && !rb.spec.is_church && rb.spec.landmark.is_none() {
             const RES_PAINTS: &[&str] = &["brick", "ochre", "cream", "chalk", "clay", "smoke"];
             const IND_PAINTS: &[&str] = &["slate", "smoke", "iron", "brick", "zinc"];
             const COM_PAINTS: &[&str] = &["cream", "ochre", "brick", "chalk", "brine", "slate", "clay"];
@@ -882,7 +883,9 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             paint: first.paint.clone().unwrap_or(paint_default),
             trim: first.trim.clone().unwrap_or_else(|| rb.spec.trim.to_string()),
             roof: first.roof.clone().unwrap_or_else(|| rb.spec.roof.to_string()),
-            sign_text: first.sign_text.clone().unwrap_or_default(),
+            sign_text: first.sign_text.clone().unwrap_or_else(|| {
+                rb.spec.landmark.map(|_| rb.spec.label.to_owned()).unwrap_or_default()
+            }),
             sign_tone: first
                 .sign_tone
                 .clone()
@@ -1209,8 +1212,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                 }
                 let is_front = e.dir.name == street_dir.name;
                 if rb.spec.id=="relay_hall" {
-                    let glazed=if rb.bounds.d>=rb.bounds.w {e.dir.dx==1}else{e.dir.dz==1};
-                    e.module=if glazed {"concourse_glass"}else{"concourse_tile"};
+                    e.module=crate::exchange::module(e,&rb.bounds);
                 } else if rb.spec.is_church {
                     e.module = "chapel_arch";
                 } else if rb.spec.industrial {
@@ -2277,7 +2279,11 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         }
     }
 
-    let mut local_aisles=crate::circulation::aisles(b,full_access);
+    let switchboard=crate::exchange::island_yaw(b);
+    let mut local_aisles=match switchboard {
+        Some(yaw)=>crate::exchange::aisles(b,yaw),
+        None=>crate::circulation::aisles(b,full_access),
+    };
     if b.spec.is_church {
         let hub=vec2(b.bounds.cx,b.bounds.cz);
         let axis=vec2(b.street_dir.dx as f32,b.street_dir.dz as f32);
@@ -2484,37 +2490,27 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
 
     if b.spec.id=="relay_hall" {
         let mut fixtures=Vec::new();
-        let along_z=b.bounds.d>=b.bounds.w;
+        if let Some(yaw)=switchboard {
+            let id=crate::exchange::DESK;
+            let m=crate::assets::measured("review",id).expect("switchboard");
+            // Straddle two cells so the back of the island can be crossed
+            // from either doorway even in an odd number of bays.
+            let along=b.bounds.w.max(b.bounds.d);
+            let offset=if (along/CELL_SIZE).round() as usize%2==1 {0.75}else{0.};
+            let x=b.bounds.cx+yaw.sin()*offset;
+            let z=b.bounds.cz+yaw.cos()*offset;
+            try_place_local(x,z,yaw,"review",id,m.bounds,1.,false,0,"concourse",&mut placed_local,&mut fixtures);
+        }
         for e in &b.edges {
-            if e.has_door || e.is_party || (if along_z {e.dir.dx==0} else {e.dir.dz==0}) {continue}
-            let n=-vec2(e.dir.dx as f32,e.dir.dz as f32);
-            let bay=if along_z {e.wz-b.bounds.z0} else {e.wx-b.bounds.x0};
-            let i=(bay/CELL_SIZE).floor() as usize;
-            // Continuous views on the garden side. Machines alternate with
-            // shade plants along the solid tiled wall across the aisle.
-            let (src,id,scale)=if e.module=="concourse_glass"{
-                match i%4 {
-                    0=>("review","lobby-fig",0.94),
-                    2=>("prop","sofa",1.08),
-                    _=>continue
-                }
-            }else{
-                match i%6{
-                    0 if i>0=>("review","lobby-fig",0.88),
-                    1 if i>5=>("review","crt-vending-bank",1.0),
-                    2 if i>5=>("review","lobby-fig",1.02),
-                    1|4=>("review","lobby-fig",1.0),
-                    2=>("review","crt-vending-bank",1.0),
-                    3=>("review","cyber-terminal-kiosk",0.91),
-                    5=>("prop","sofa",1.0),
-                    _=>continue,
-                }
-            };
+            let Some((src,id))=crate::exchange::fitting(e,b) else {continue};
             let Some(m)=crate::assets::measured(src,id) else {continue};
+            let n=-vec2(e.dir.dx as f32,e.dir.dz as f32);
             let yaw=n.x.atan2(n.y);
-            let envelope=m.rect(Vec2::ZERO,yaw,scale);
-            let pos=vec2(e.wx,e.wz)+n*(SHELL+0.25+envelope.half.y);
-            try_place_local(pos.x,pos.y,yaw,src,id,m.bounds,scale,false,0,"concourse",&mut placed_local,&mut fixtures);
+            let envelope=m.rect(Vec2::ZERO,yaw,1.);
+            let gap=if id==crate::exchange::BAY {0.105}else{0.25};
+            let pos=vec2(e.wx,e.wz)+n*(SHELL+gap+envelope.half.y);
+            let loot=src=="container";
+            try_place_local(pos.x,pos.y,yaw,src,id,m.bounds,1.,loot,if loot{2}else{0},"concourse",&mut placed_local,&mut fixtures);
         }
         b.interior_props=fixtures;
         return

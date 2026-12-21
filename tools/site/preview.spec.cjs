@@ -1,5 +1,31 @@
 const {test,expect,path,fs,root,results,base,serve,shot}=require('./serve-pages.cjs');
 serve();
+test('gallery and district photographs open at native resolution',async({page})=>{
+  await page.goto(base+'index.html#media');
+  const gallery=page.locator('#gallery img');
+  await expect(gallery).toHaveCount(15);
+  const check=async images=>images.evaluateAll(async list=>{
+    for(const image of list){
+      image.loading='eager';
+      await image.decode();
+      if(image.naturalWidth!==1920 || image.naturalHeight!==1080 || !image.alt)
+        throw new Error('Invalid gameplay image '+image.src);
+    }
+  });
+  await check(gallery);
+  const feature=page.locator('[data-shot="street"] img');
+  await expect(feature).toHaveAttribute('src','atlas/views/M-reverse.webp');
+  await check(feature);
+  for(const [i,tag] of ['Y-track','B-front2','M-reverse'].entries()){
+    await page.locator('#district-tabs button').nth(i).click();
+    await expect(page.locator('#district-image')).toHaveAttribute('src','atlas/views/'+tag+'.webp');
+    await check(page.locator('#district-image'));
+    await page.locator('#briefing').click();
+    await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/'+tag+'-night.webp');
+    await check(page.locator('#large-shot'));
+    await page.keyboard.press('Escape');
+  }
+});
 test('campaign site, characters and equipment',async({page})=>{
   await page.goto(base+'index.html');
   await expect(page.locator('#person h3')).toHaveText('Ion');

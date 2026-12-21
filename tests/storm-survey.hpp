@@ -1,77 +1,81 @@
 #pragma once
 #include "storm.hpp"
-#include "mist.hpp"
 namespace dc {
-// Paired native scene views, including the accessibility setting. Look up
-// the actual emitting vertices in the district instead of adding test lights.
-template<class Shoot> void stormSurvey(App &app,const string &key,Shoot shoot) {
+// Recreate the conditions that produced detached outlines in the fog.
+// Use real street fixtures and standing space on the current raid plans.
+inline void stormSurvey(App &app,const string &folder) {
+    if(glGetUniformLocation(app.scene.program,"silhouettes")!=-1)
+        throw std::runtime_error("Fog silhouette sampler still active");
     auto &g=app.game;
-    auto &v=app.v;
-    const int area=g.bits.district;
-    const auto &sources=trial::layout(area).sources;
-    auto lamp=std::find_if(sources.begin(),sources.end(),[](auto &s){return s.kind==6;});
-    if(lamp==sources.end())throw std::runtime_error("Missing work lamp");
-    const int round=g.round;
-    const bool flashes=v.lightning,night=g.night;
-    g.round=1;g.time=431;g.night=false;
-    v.lightning=true;v.flash=0;
-    auto aim=[&](Vec camera,Vec target,float height){
-        Vec d=target-camera;
-        if(blocked(camera,g.bits))throw std::runtime_error("Storm camera obstructed");
-        app.goTo(camera,std::atan2(d.x,-d.z),std::atan2(height-1.62f-elevation(camera,g.bits),d.len()),"");
-    };
-    auto shadow=[&](const char *label) {
-        shoot(key+label);
-        if(app.scene.veils.empty())throw std::runtime_error(key+label+" missing projected silhouette");
-    };
-    float yaw=(area?1:19)*pi/12;
-    Vec p=lamp->pos,axis=front(yaw),side=right(yaw),subject=p+axis*2.45f;
-    aim(subject,p+axis*9,2.3f);
-    shadow("-lamp-self");
-    Actor &other=g.a[clients];
-    other={};other.hp=100;other.pos=subject;other.look=23;other.yaw=yaw+1.16f;
-    bool found=false;
-    for(float offset:{2.48f,2.14f,3.1f,-2.48f}) {
-        Vec camera=p+side*offset-axis*.5f;
-        if(blocked(camera,g.bits,.43f) || !clear(camera,subject,g.bits))continue;
-        aim(camera,p+axis*4,1.6f);
-        found=true;
-        break;
-    }
-    if(!found)throw std::runtime_error("No clear view of lamp and actor");
-    shadow("-lamp-raider");
-    other.faction=2;other.look=0;other.speed=1;
-    shadow("-lamp-hollow");
-    other.hp=0;
-    Vec from=world(g.bits).spawns[area?2:0];
-    auto strike=storm::latest(g.round,area,35*60);
-    g.time=strike.frame+6;
-    aim(from,strike.origin,0);v.pitch=.265f;
-    shoot(key+"-lightning");
-    g.night=true;
-    shoot(key+"-lightning-night");
-    v.lightning=false;
-    shoot(key+"-lightning-off");
-    float exposure=-1;
-    glGetUniformfv(app.scene.program,app.scene.u.flash,&exposure);
-    if(exposure!=0)throw std::runtime_error("Disabled lightning emitted light");
-    v.lightning=true;
-    aim(from,from+(from-strike.origin),0);v.pitch=.019f;
-    shadow("-lightning-shadow");
-    g.time+=180;
-    found=false;
-    for(auto &s:sources)if(s.kind==7 && s.height>18 && !found) {
-        for(float a=0;a<2*pi;a+=.21f) {
-            Vec camera=s.pos+front(a)*124;
-            if(blocked(camera,g.bits,.55f) || sheltered(camera,g.bits) || std::abs(camera.x)>200)continue;
-            if(!mist::exposed(mist::point(camera,elevation(camera,g.bits)+1.62f),mist::point(s.pos,s.height),g.bits))continue;
-            aim(camera,s.pos,s.height);
-            shoot(key+"-beacon");
-            found=true;
-            break;
+    constexpr int w=1280,h=720;
+    Sheet frame(w,h);
+    app.ui.w=w;
+    for(int area=0;area<districtCount;++area) {
+        const auto &m=trial::layout(area);
+        g.bits.district=area;
+        g.reset();
+        g.round=1;
+        g.a={};g.beacons={};
+        app.pack().torch=app.pack().vision=0;
+        Actor &eye=g.a[0],&other=g.a[clients];
+        eye.hp=maxHealth;
+        Vec camera{},subject{},flare{};
+        bool found=false;
+        for(auto i:m.streetlights) {
+            Vec lamp=m.lamps.at(i);
+            for(int j=0;j<16;j++) {
+                float yaw=j*pi/8;
+                Vec forward=front(yaw);
+                subject=lamp+forward*2.25f;
+                camera=subject+right(yaw)*3.75f-forward*2.2f;
+                flare=subject-forward*1.55f;
+                if(blocked(camera,g.bits,.5f) || blocked(subject,g.bits,.5f) ||
+                   blocked(flare,g.bits,.3f) || sheltered(subject,g.bits) ||
+                   !clear(camera,subject,g.bits) || !clear(camera,flare,g.bits) ||
+                   !clear(flare,subject,g.bits))continue;
+                other.pos=subject;other.yaw=yaw+.85f;
+                found=true;break;
+            }
+            if(found)break;
+        }
+        if(!found)throw std::runtime_error("No clear lamp and actor view");
+        auto strike=storm::latest(g.round,area,35*60);
+        for(int quality:{View::Low,View::Ultra}) {
+            const string key=folder+"YBM"[area]+(quality==View::Low?"-low-":"-ultra-");
+            auto shoot=[&](const char *label,Vec from,Vec aim,float pitch,bool flashes=true){
+                if(blocked(from,g.bits))throw std::runtime_error(key+label+" blocked");
+                View v{};
+                v.menu=false;v.cleanPlate=true;v.quality=quality;
+                v.time=g.time*tick;v.lightning=flashes;
+                eye.pos=from;
+                v.pitch=eye.pitch=pitch;
+                v.yaw=eye.yaw=std::atan2(aim.x-from.x,from.z-aim.z);
+                app.scene.updateEffects(g,tick,0);
+                app.scene.render(g,0,v,w,h);
+                float exposure=-1;
+                glGetUniformfv(app.scene.program,app.scene.u.flash,&exposure);
+                const bool lit=flashes && storm::flash(strike,g.time)>0;
+                if(lit ? !(exposure>0) : exposure!=0)throw std::runtime_error(key+label+" flash intensity");
+                frame.take(0,0,w,h);
+                frame.save(key+label);
+            };
+            g.time=431;g.night=false;
+            other.hp=maxHealth;other.look=23;other.faction=1;
+            shoot("lamp",camera,subject,-.102f);
+            g.beacons[0]={flare,g.time+500,Flare};
+            shoot("flare",camera,subject,-.102f);
+            other.look=0;other.faction=2;
+            g.beacons[0].kind=Glowstick;
+            shoot("glowstick",camera,subject,-.102f);
+            g.beacons={};
+            g.time=strike.frame+6;
+            shoot("street-flash",camera,subject,-.102f);
+            g.night=true;
+            shoot("night-flash",camera,subject,-.102f);
+            shoot("night-off",camera,subject,-.102f,false);
+            other.hp=0;
+            shoot("lightning",camera,strike.origin,.355f);
         }
     }
-    if(!found)throw std::runtime_error("Missing long-range beacon");
-    g.round=round;g.night=night;v.lightning=flashes;
 }
 }

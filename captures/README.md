@@ -1,6 +1,6 @@
 # Dead Current · Native captures
 
-These stills come from the game’s C++ renderer at fixed camera positions and times. The offscreen harness uses ANGLE and SwiftShader. The scenes are staged for repeatability. They do not measure frame rate on an integrated GPU.
+The gameplay and menu stills use the native renderer at **1920 × 1080 on Ultra**. Contact sheets scale complete frames. The [district studies](../art/districts/after-dark/PROMPTS.md) and [landmark comparisons](../art/districts/after-dark/WORKS.md) show the original paintings that informed the locations. The [atlas](../docs/atlas/index.html) pairs dusk and blackout exposures and records moving subjects in seeded raids. Combat, equipment and UI examples are staged for repeatability.
 
 ## Cast studies
 
@@ -46,7 +46,7 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 ## Start here
 
-[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Deployment](briefing.png) · [Silt Marsh](silt-briefing.png) · [Settings](settings.png)
+[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Switchyard](briefing.png) · [Breakwater](breakwater-briefing.png) · [Meridian Ward](meridian-briefing.png) · [Settings](settings.png)
 
 ![Kit for a new runner](loadout.png)
 
@@ -75,14 +75,15 @@ All new working captures go under `captures/local/`, outside the build tree and 
 
 ## Districts
 
-Start with the [twelve views at deployment](First-Steps.png). Compare the [salt formations on the old floodwall](Floodwall.png), the [recessed sliding shutters](gates.png) and the [sound of the motor reversing](audio/gates.wav).
+Start with the [eighteen deployment views](First-Steps.png) and [twelve crossings](Thresholds.png). Compare the [recessed sliding shutters](gates.png) with the [sound of a motor reversing](audio/gates.wav). The [old floodwall](Floodwall.png) and [print room](Print-Room.png) use the archived material test scenes.
 
-The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fourth](field-4.png) and [fifth](field-5.png) contact sheets cover sixty viewpoints across both maps. Each camera position is checked against the district collision geometry before rendering.
+Compare [all 24 landmarks from outside and inside](districts.png). The five field sheets show sixty more frames across the three districts. Explore [Switchyard](field-1.png), [Breakwater](field-2.png), [Meridian Ward](field-3.png), [services and crossings](field-4.png) and [blackout](field-5.png).
 
-- [Kestrel](briefing.png) · [Spindle Works](factory.png) · [Pines](forest.png) · [Service forecourt](raid/forecourt.png) · [Parts rack](raid/raid-parts-rack.png)
-- [Silt Marsh](silt-briefing.png) · [Chapel](chapel.png) · [Rose window](raid/raid-rose-window.png) · [Ferry](raid/raid-ferry.png)
+- [Switchyard](briefing.png) · [Spindle Works](factory.png) · [Weighbridge](raid/weighbridge.png) · [Parts rack](raid/raid-parts-rack.png)
+- [Breakwater](breakwater-briefing.png) · [Ferry Shed](raid/raid-ferry.png) · [Freight case](ui/freight.png)
+- [Meridian Ward](meridian-briefing.png) · [Tide Chapel](chapel.png) · [Inside the chapel](raid/raid-chapel.png) · [Pine Lodge](forest.png)
 - [Blackout](night.png) · [Torch](torch.png) · [Flare](flare.png) · [Rival lamps](rival-lights.png)
-- [Kestrel crossing](routes/kestrel-route.png) · [Marsh crossing](routes/marsh-route.png) · [Radio pickup](routes/marsh-call.png) · [Extraction](routes/kestrel-leaving.png)
+- [Switchyard route](routes/switchyard-route.png) · [Breakwater route](routes/breakwater-route.png) · [Meridian route](routes/meridian-route.png) · [Radio pickup](routes/breakwater-call.png) · [Extraction](routes/switchyard-leaving.png)
 
 ## Movement, clues and encounters
 
@@ -93,6 +94,10 @@ The five [first](field-1.png), [second](field-2.png), [third](field-3.png), [fou
 - [Rasp](audio/recording-rasp.png) · [Venin](audio/recording-venin.png) · [Halo](audio/recording-halo.png) · [Canker](audio/recording-canker.png) · [Stereo listening room](../art/audio/README.md)
 
 ## Reproduce
+
+Follow the [atlas and stills build](../SITE.md#field-atlas) to refresh the published images. Each group runs with a fresh profile. To retake just the equipment and melee examples after building the survey, run `node tools/site/screen-capture.cjs --capture bags melee`. Run `node tools/site/stills.cjs --check` to validate the checked-in gallery without a graphics device.
+
+### Local offscreen studies
 
 The optional capture tool needs the ANGLE EGL, GLESv2 and SwiftShader libraries plus libpng. The helper finds a local installation on the development Mac or uses `ANGLE_DIR`. The resulting files go to `captures/local/native/`. The installed game uses SDL3 and desktop OpenGL.
 

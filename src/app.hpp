@@ -97,7 +97,7 @@ struct App {
     void show(Page n);
     void command(Action op, int k = 0, int value = 0);
     void event(const SDL_Event &e);
-    void update(float dt);
+    void update(float dt, int observer = -1);
     Command nearby() const;
     bool button(float x, float y, float w, const string &s, bool primary = false, float h = 38);
     void draw();

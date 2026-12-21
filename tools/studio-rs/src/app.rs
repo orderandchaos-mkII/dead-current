@@ -211,7 +211,7 @@ impl StudioApp {
             selected_plot_id: None,
             custom_guide_roads: None,
             edit_splines_active: false,
-            draft_spline_width: 7.5,
+            draft_spline_width: crate::streets::STREET,
             draft_plot_mode: false,
             slide_ref_active: false,
             show_level_frame: false,
@@ -342,11 +342,11 @@ impl StudioApp {
         match key {
             "meridian"=>{
                 self.lighting=2;
-                self.cam3d.x=0.;
-                self.cam3d.y=self.solved.buildings.iter().find(|b|b.spec.id=="relay_hall").map_or(0.,|b|b.base_y)+1.55;
-                self.cam3d.z=12.5;
-                self.cam3d.yaw=std::f32::consts::PI;
-                self.cam3d.pitch=-0.016;
+                self.cam3d.x=2.75;
+                self.cam3d.y=self.solved.buildings.iter().find(|b|b.spec.id=="relay_hall").map_or(0.,|b|b.base_y)+1.58;
+                self.cam3d.z=4.;
+                self.cam3d.yaw=(-2.75_f32).atan2(-3.7);
+                self.cam3d.pitch=-0.028;
             }
             "breakwater"=>{
                 self.lighting=1;
@@ -1650,6 +1650,17 @@ impl eframe::App for StudioApp {
                         self.regen_all_roads();
                         ui.close_menu();
                     }
+                    if ui.button("Tighten streets")
+                        .on_hover_text("Narrow old roads, lanes and footpaths to current widths. Keep the street layout, lots and buildings.")
+                        .clicked() {
+                        let count = crate::streets::tighten(&mut self.scene);
+                        if count != 0 {
+                            self.history.commit(&self.scene, "Tighten streets", "🛣");
+                            self.rebuild_all();
+                        }
+                        self.status_msg = format!("Narrowed {count} streets and paths");
+                        ui.close_menu();
+                    }
                     if ui.button("🌲 Re-Roll Street Props & Woodland").clicked() {
                         self.regen_urban_props();
                         ui.close_menu();
@@ -2467,16 +2478,24 @@ impl eframe::App for StudioApp {
                     };
                     ui.label(RichText::new(hint).weak().size(9.5));
                     ui.separator();
-                    ui.label(RichText::new("BUILDING TYPES (incl. Sealed Fillers)").strong().size(11.0));
-                    for sp in all_building_specs() {
-                        let sel = self.active_building_type == sp.id;
+                    let choose_type = |ui: &mut egui::Ui, sp: &crate::catalogue::BuildingSpec, active: &mut String| {
+                        let sel = active == sp.key();
                         let col = Color32::from_rgb(sp.color[0], sp.color[1], sp.color[2]);
                         ui.horizontal(|ui| {
                             ui.colored_label(col, "■");
                             if ui.selectable_label(sel, sp.label).clicked() {
-                                self.active_building_type = sp.id.to_string();
+                                *active = sp.key().to_string();
                             }
                         });
+                    };
+                    ui.collapsing("Landmarks", |ui| {
+                        for sp in all_building_specs().iter().filter(|s| s.landmark.is_some()) {
+                            choose_type(ui, sp, &mut self.active_building_type);
+                        }
+                    });
+                    ui.label(RichText::new("BUILDING TYPES (incl. Sealed Fillers)").strong().size(11.0));
+                    for sp in all_building_specs().iter().filter(|s| s.landmark.is_none()) {
+                        choose_type(ui, sp, &mut self.active_building_type);
                     }
                 }
                 Tool::ZoneFill => {
@@ -2951,12 +2970,12 @@ impl eframe::App for StudioApp {
                             .selected_text(sb.spec.label)
                             .show_ui(ui, |ui| {
                                 for sp in all_building_specs() {
-                                    if ui.selectable_label(sb.spec.id == sp.id, sp.label).clicked() {
-                                        for c in self.scene.cells.values_mut() {
-                                            if c.building_id == building_id {
-                                                c.btype = sp.id.to_string();
-                                            }
-                                        }
+                                    let choice = ui.selectable_label(sb.spec.key() == sp.key(), sp.label);
+                                    if sp.landmark.is_some() {
+                                        choice.clone().on_hover_text("Keep this building in place when regenerating its district.");
+                                    }
+                                    if choice.clicked() {
+                                        crate::trace_vectorizer::change_type(&mut self.scene, &building_id, sp.key());
                                         dirty = true;
                                         commit_note = Some(("Change Building Type", "▦"));
                                     }
@@ -3770,9 +3789,9 @@ impl eframe::App for StudioApp {
                         );
                         ui.horizontal(|ui| {
                             ui.label("New Width:");
-                            ui.selectable_value(&mut self.draft_spline_width, 10.0, "10m Main");
-                            ui.selectable_value(&mut self.draft_spline_width, 7.0, "7m Street");
-                            ui.selectable_value(&mut self.draft_spline_width, 4.5, "4.5m Alley");
+                            ui.selectable_value(&mut self.draft_spline_width, crate::streets::MAIN, "6.2m Main");
+                            ui.selectable_value(&mut self.draft_spline_width, crate::streets::STREET, "5.2m Street");
+                            ui.selectable_value(&mut self.draft_spline_width, crate::streets::LANE, "3.2m Alley");
                         });
                     }
                     // 2-Point 1:1 Scale Ruler

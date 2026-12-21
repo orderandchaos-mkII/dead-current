@@ -293,19 +293,23 @@ fit::Sections fit::inspect(Renderer &renderer,const Kit &kit,const DevicePose &p
     return parts;
 }
 
+static V3 barrelTip(const Kit &k,int remaining) {
+    const auto &m=mounts[frameIndex(k.frame)];
+    const float thread=m.thread+(k.has(Lance)?extension:0);
+    const float end=k.has(Hush)?thread+133:k.has(Surge)?thread+116:k.has(Veil)?thread+202:
+                    k.has(Choke)?thread+86:k.has(Lance)?thread:m.muzzle;
+    const float x=k.frame==Toll && end==m.muzzle ? (remaining?37.f:-37.f) : 0;
+    const float y=k.frame==Breaker?7:k.frame==Morrow?9:k.frame==Toll?6:0;
+    return {x,y,end};
+}
+
 V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     const auto &k=p.kit();
     if(p.grip()==Grip::Fists)return {};
     const DevicePose pose(p);
     const Shoulder aim(p,v,motion.pose(),pose);
     if(laser)return mountedLaser(k.frame,pose,aim.frame,aim.scale).lens;
-    const auto &m=mounts[frameIndex(k.frame)];
-    const float thread=m.thread+(k.has(Lance)?extension:0);
-    const float end=k.has(Hush)?thread+133:k.has(Surge)?thread+116:k.has(Veil)?thread+202:
-                    k.has(Choke)?thread+86:k.has(Lance)?thread:m.muzzle;
-    const float x=k.frame==Toll && end==m.muzzle ? (p.energy()?37.f:-37.f) : 0;
-    const float y=k.frame==Breaker?7:k.frame==Morrow?9:k.frame==Toll?6:0;
-    return aim.at(pose.hinge.at({x,y,end})*.001f);
+    return aim.at(pose.hinge.at(barrelTip(k,p.energy()))*.001f);
 }
 
 void Renderer::device(const Player &p,const View &v,const Swing &motion) {

@@ -11,7 +11,9 @@ const folder=path.resolve(root,process.env.DC_ATLAS_ACTORS||'captures/local/stre
 const keys=['Y','B','M']
 const picks=Object.fromEntries(keys.map(key=>[key,Array(48).fill(1)]))
 const check=process.argv.includes('--check')
+if(!check)require('./screen-capture.cjs').verifyRoll(folder)
 const data={}
+const pending=[]
 for(const key of keys){
   assert.equal(picks[key].length,48)
   const cast=watch.samples(key).filter(p=>p.t<=24)
@@ -36,14 +38,20 @@ for(const key of keys){
     assert(row&&Math.hypot(row.x-atX,row.z-atZ)<.01,prefix)
     assert.equal(row.kind,index<4||index>=32?'patrol':index<16?'nest':index<20?'rival':'haunt')
     if(index<4||index>=32)assert.equal(row.post,index<4?index:index-28)
+    if(row.kind==='haunt')assert.equal(initial.post,index-20,prefix)
     const src=path.join(folder,prefix+'.png')
     const shot=path.join(root,'docs/atlas/views',id+'.webp')
-    if(!check)execFileSync('cwebp',['-quiet','-m','5','-q','85','-sharp_yuv',src,'-o',shot])
+    if(!check)require('./still-image.cjs').source(src)
+    pending.push({id,src,shot})
+    data[id]={raid,actor,form:row.form,territory:row.kind==='haunt'?initial.post:undefined,x,z,yaw:yaw-Math.PI/2,pitch,atX,atZ,began,seconds,speed,startX,startZ,
+      path:trail.map(p=>[p.x,p.z])}
+  }
+}
+for(const {id,src,shot} of pending){
+    if(!check)execFileSync('cwebp',['-quiet','-noalpha','-m','5','-q','85','-sharp_yuv',src,'-o',shot])
     assert(fs.statSync(shot).size>8000)
     const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(shot)).digest('hex')
-    data[id]={raid,actor,form:row.form,x,z,yaw:yaw-Math.PI/2,pitch,atX,atZ,began,seconds,speed,startX,startZ,
-      path:trail.map(p=>[p.x,p.z]),digest}
-  }
+    data[id].digest=digest
 }
 const record=path.join(root,'design/maps/archive/occupied.json')
 const text=JSON.stringify(data,null,2)+'\n'

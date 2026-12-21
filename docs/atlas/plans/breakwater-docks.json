@@ -115,7 +115,7 @@
     },
     "-10,-1": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -129,7 +129,7 @@
     },
     "-10,-2": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -143,7 +143,7 @@
     },
     "-10,-3": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -157,7 +157,7 @@
     },
     "-10,-4": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -213,7 +213,7 @@
     },
     "-10,0": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -227,7 +227,7 @@
     },
     "-11,-1": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -241,7 +241,7 @@
     },
     "-11,-2": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -255,7 +255,7 @@
     },
     "-11,-3": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -269,7 +269,7 @@
     },
     "-11,-4": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -283,7 +283,7 @@
     },
     "-11,0": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -339,7 +339,7 @@
     },
     "-14,12": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -353,7 +353,7 @@
     },
     "-14,13": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -367,7 +367,7 @@
     },
     "-14,14": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -381,7 +381,7 @@
     },
     "-14,15": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -437,7 +437,7 @@
     },
     "-15,12": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -451,7 +451,7 @@
     },
     "-15,13": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -465,7 +465,7 @@
     },
     "-15,14": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -479,7 +479,7 @@
     },
     "-15,15": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -535,7 +535,7 @@
     },
     "-16,12": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -549,7 +549,7 @@
     },
     "-16,13": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -563,7 +563,7 @@
     },
     "-16,14": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -577,7 +577,7 @@
     },
     "-16,15": {
       "buildingId": "tr_b_28",
-      "type": "workshop",
+      "type": "red_sluice",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -1025,7 +1025,7 @@
     },
     "-2,-1": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -1067,7 +1067,7 @@
     },
     "-2,-2": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -1109,7 +1109,7 @@
     },
     "-2,-3": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -1123,7 +1123,7 @@
     },
     "-2,-4": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2425,7 +2425,7 @@
     },
     "-3,-1": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2439,7 +2439,7 @@
     },
     "-3,-2": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2453,7 +2453,7 @@
     },
     "-3,-3": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2467,7 +2467,7 @@
     },
     "-3,-4": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3559,7 +3559,7 @@
     },
     "-4,-1": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3573,7 +3573,7 @@
     },
     "-4,-2": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3587,7 +3587,7 @@
     },
     "-4,-3": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3601,7 +3601,7 @@
     },
     "-4,-4": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3699,7 +3699,7 @@
     },
     "-5,-1": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3713,7 +3713,7 @@
     },
     "-5,-2": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3727,7 +3727,7 @@
     },
     "-5,-3": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3741,7 +3741,7 @@
     },
     "-5,-4": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3783,7 +3783,7 @@
     },
     "-6,-1": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3797,7 +3797,7 @@
     },
     "-6,-2": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3811,7 +3811,7 @@
     },
     "-6,-3": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -3825,7 +3825,7 @@
     },
     "-6,-4": {
       "buildingId": "tr_b_23",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4007,7 +4007,7 @@
     },
     "-9,-1": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4021,7 +4021,7 @@
     },
     "-9,-2": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4035,7 +4035,7 @@
     },
     "-9,-3": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4077,7 +4077,7 @@
     },
     "-9,-4": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4133,7 +4133,7 @@
     },
     "-9,0": {
       "buildingId": "tr_b_19",
-      "type": "warehouse",
+      "type": "drain_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -5825,6 +5825,1350 @@
       "signTone": "rose",
       "doorOverrides": null
     },
+    "1080,0": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1080,1": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1080,2": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1080,3": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1081,0": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1081,1": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1081,2": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1081,3": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1082,0": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1082,1": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1082,2": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1082,3": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1083,0": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1083,1": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1083,2": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1083,3": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1084,0": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1084,1": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1084,2": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1084,3": {
+      "buildingId": "breakwater-docks_warehouse_55",
+      "type": "warehouse",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CANNERY",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1096,0": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1096,1": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1096,2": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1096,3": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1096,4": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1097,0": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1097,1": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1097,2": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1097,3": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1097,4": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1098,0": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1098,1": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1098,2": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1098,3": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1098,4": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1099,0": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1099,1": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1099,2": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1099,3": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1099,4": {
+      "buildingId": "breakwater-docks_post_office_56",
+      "type": "post_office",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EAST FERRY",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1112,0": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1112,1": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1112,2": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1112,3": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1112,4": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1113,0": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1113,1": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1113,2": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1113,3": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1113,4": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1114,0": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1114,1": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1114,2": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1114,3": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1114,4": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1115,0": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1115,1": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1115,2": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1115,3": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1115,4": {
+      "buildingId": "breakwater-docks_restaurant_57",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "EEL PIE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1128,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1128,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1128,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1128,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1129,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1129,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1129,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1129,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1130,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1130,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1130,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1130,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1131,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1131,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1131,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1131,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1132,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1132,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1132,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1132,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1133,0": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1133,1": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1133,2": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1133,3": {
+      "buildingId": "breakwater-docks_workshop_58",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CAPSTAN",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1144,0": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1144,1": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1144,2": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1145,0": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1145,1": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1145,2": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1146,0": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1146,1": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1146,2": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1147,0": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1147,1": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1147,2": {
+      "buildingId": "breakwater-docks_diner_59",
+      "type": "diner",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "FLYER",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
     "13,-27": {
       "buildingId": "tr_b_20",
       "type": "restaurant",
@@ -6331,7 +7675,7 @@
     },
     "23,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6345,7 +7689,7 @@
     },
     "23,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6359,7 +7703,7 @@
     },
     "23,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6373,7 +7717,7 @@
     },
     "23,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6387,7 +7731,7 @@
     },
     "24,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6401,7 +7745,7 @@
     },
     "24,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6415,7 +7759,7 @@
     },
     "24,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6429,7 +7773,7 @@
     },
     "24,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6443,7 +7787,7 @@
     },
     "25,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6457,7 +7801,7 @@
     },
     "25,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6471,7 +7815,7 @@
     },
     "25,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6485,7 +7829,7 @@
     },
     "25,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6499,7 +7843,7 @@
     },
     "26,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6513,7 +7857,7 @@
     },
     "26,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6527,7 +7871,7 @@
     },
     "26,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6541,7 +7885,7 @@
     },
     "26,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6555,7 +7899,7 @@
     },
     "27,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6569,7 +7913,7 @@
     },
     "27,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6583,7 +7927,7 @@
     },
     "27,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6597,7 +7941,7 @@
     },
     "27,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6611,7 +7955,7 @@
     },
     "28,-26": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6625,7 +7969,7 @@
     },
     "28,-27": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6639,7 +7983,7 @@
     },
     "28,-28": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -6653,7 +7997,7 @@
     },
     "28,-29": {
       "buildingId": "tr_b_16",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11188,8 +12532,8 @@
       "doorOverrides": null
     },
     "888,0": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11197,13 +12541,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "888,1": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11211,13 +12555,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "888,2": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11225,13 +12569,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "889,0": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11239,13 +12583,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "889,1": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11253,13 +12597,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "889,2": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11267,13 +12611,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "890,0": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11281,13 +12625,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "890,1": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11295,13 +12639,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "890,2": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11309,13 +12653,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "891,0": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11323,13 +12667,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "891,1": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11337,13 +12681,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "891,2": {
-      "buildingId": "breakwater-docks_garage_43",
-      "type": "garage",
+      "buildingId": "breakwater-docks_ferry_shed_43",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11351,8 +12695,8 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "SLIP",
-      "signTone": "gold",
+      "signText": null,
+      "signTone": "rose",
       "doorOverrides": null
     },
     "904,0": {
@@ -15196,7 +16540,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 13.2,
+      "width": 6.2,
       "points": [
         {
           "x": -45.3,
@@ -15223,7 +16567,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -120.0,
@@ -15242,7 +16586,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -16.3,
@@ -15261,7 +16605,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": -36.0,
@@ -15284,7 +16628,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": -45.3,
@@ -15311,7 +16655,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": -39.8,
@@ -15372,7 +16716,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -36.0,
@@ -15391,7 +16735,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": -40.2,
@@ -15414,7 +16758,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": 44.5,
@@ -15433,7 +16777,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": 5.3,
@@ -15456,7 +16800,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -23.6,
@@ -15479,7 +16823,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -28.8,
@@ -15498,7 +16842,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -45.3,
@@ -15525,7 +16869,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -95.5,
@@ -15552,7 +16896,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -88.6,
@@ -15571,7 +16915,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -45.3,
@@ -15602,7 +16946,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -120.0,
@@ -15629,7 +16973,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.8,
+      "width": 2.2,
       "points": [
         {
           "x": -23.8,
@@ -15648,7 +16992,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.8,
+      "width": 2.2,
       "points": [
         {
           "x": 12.3,
@@ -15667,7 +17011,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.8,
+      "width": 2.2,
       "points": [
         {
           "x": -22.7,
@@ -15686,7 +17030,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.8,
+      "width": 2.2,
       "points": [
         {
           "x": -29.9,
@@ -15705,7 +17049,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.0,
+      "width": 5.2,
       "points": [
         {
           "x": 5.3,
@@ -15728,7 +17072,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.0,
+      "width": 5.2,
       "points": [
         {
           "x": -122.0,
@@ -15759,7 +17103,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -48.0,
@@ -15778,7 +17122,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.6,
+      "width": 3.8,
       "points": [
         {
           "x": -94.0,
@@ -15797,7 +17141,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 6.0,
+      "width": 3.8,
       "points": [
         {
           "x": 71.0,
@@ -15820,7 +17164,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": -31.0,
@@ -15839,7 +17183,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 6.0,
+      "width": 3.8,
       "points": [
         {
           "x": 65.0,
@@ -15874,7 +17218,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 13.0,
@@ -15897,7 +17241,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": 0.0,
@@ -15920,7 +17264,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 9.0,
+      "width": 6.2,
       "points": [
         {
           "x": -106.5,
@@ -15955,7 +17299,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.0,
+      "width": 5.2,
       "points": [
         {
           "x": -64.3,
@@ -15982,7 +17326,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 6.0,
+      "width": 3.8,
       "points": [
         {
           "x": -60.0,
@@ -16009,7 +17353,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.4,
+      "width": 3.8,
       "points": [
         {
           "x": 28.0,
@@ -16032,7 +17376,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.4,
+      "width": 3.8,
       "points": [
         {
           "x": 87.0,
@@ -16486,55 +17830,55 @@
       "uid": "breakwater-docks_surface_91",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "dock_apron",
       "width": null,
       "points": [
         {
-          "x": -89.0,
-          "z": -185.0
+          "x": -96.0,
+          "z": 90.0
         },
         {
-          "x": -77.0,
-          "z": -185.0
+          "x": -70.0,
+          "z": 90.0
         },
         {
-          "x": -77.0,
-          "z": -173.0
+          "x": -70.0,
+          "z": 108.0
         },
         {
-          "x": -89.0,
-          "z": -173.0
+          "x": -96.0,
+          "z": 108.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "breakwater-docks_surface_92",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "cobble",
       "width": null,
       "points": [
         {
-          "x": -11.0,
-          "z": -190.0
+          "x": -123.0,
+          "z": -181.0
         },
         {
-          "x": 1.0,
-          "z": -190.0
+          "x": -107.0,
+          "z": -181.0
         },
         {
-          "x": 1.0,
-          "z": -178.0
+          "x": -107.0,
+          "z": -142.0
         },
         {
-          "x": -11.0,
-          "z": -178.0
+          "x": -123.0,
+          "z": -142.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "breakwater-docks_surface_93",
@@ -16544,51 +17888,51 @@
       "width": null,
       "points": [
         {
-          "x": 53.0,
-          "z": -182.0
+          "x": 101.0,
+          "z": -183.0
         },
         {
-          "x": 65.0,
-          "z": -182.0
+          "x": 123.0,
+          "z": -183.0
         },
         {
-          "x": 65.0,
-          "z": -170.0
+          "x": 123.0,
+          "z": -165.0
         },
         {
-          "x": 53.0,
-          "z": -170.0
+          "x": 101.0,
+          "z": -165.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "breakwater-docks_surface_94",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "grass_garden",
       "width": null,
       "points": [
         {
-          "x": -116.0,
-          "z": 160.0
+          "x": 33.0,
+          "z": 173.0
         },
         {
-          "x": -104.0,
-          "z": 160.0
+          "x": 73.0,
+          "z": 173.0
         },
         {
-          "x": -104.0,
-          "z": 172.0
+          "x": 73.0,
+          "z": 186.0
         },
         {
-          "x": -116.0,
-          "z": 172.0
+          "x": 33.0,
+          "z": 186.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "breakwater-docks_surface_95",
@@ -16598,6 +17942,141 @@
       "width": null,
       "points": [
         {
+          "x": -42.0,
+          "z": -180.0
+        },
+        {
+          "x": -23.0,
+          "z": -180.0
+        },
+        {
+          "x": -23.0,
+          "z": -149.0
+        },
+        {
+          "x": -42.0,
+          "z": -149.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": false
+    },
+    {
+      "uid": "breakwater-docks_surface_96",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -89.0,
+          "z": -185.0
+        },
+        {
+          "x": -77.0,
+          "z": -185.0
+        },
+        {
+          "x": -77.0,
+          "z": -173.0
+        },
+        {
+          "x": -89.0,
+          "z": -173.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "breakwater-docks_surface_97",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -11.0,
+          "z": -190.0
+        },
+        {
+          "x": 1.0,
+          "z": -190.0
+        },
+        {
+          "x": 1.0,
+          "z": -178.0
+        },
+        {
+          "x": -11.0,
+          "z": -178.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "breakwater-docks_surface_98",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": 53.0,
+          "z": -182.0
+        },
+        {
+          "x": 65.0,
+          "z": -182.0
+        },
+        {
+          "x": 65.0,
+          "z": -170.0
+        },
+        {
+          "x": 53.0,
+          "z": -170.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "breakwater-docks_surface_99",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -116.0,
+          "z": 160.0
+        },
+        {
+          "x": -104.0,
+          "z": 160.0
+        },
+        {
+          "x": -104.0,
+          "z": 172.0
+        },
+        {
+          "x": -116.0,
+          "z": 172.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "breakwater-docks_surface_100",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
           "x": 3.0,
           "z": 173.0
         },
@@ -16618,7 +18097,7 @@
       "noAutoWfc": true
     },
     {
-      "uid": "breakwater-docks_surface_96",
+      "uid": "breakwater-docks_surface_101",
       "kind": "poly",
       "closed": true,
       "groundType": "concrete_yard",
@@ -17499,6 +18978,210 @@
     {
       "uid": "breakwater-docks_panel_50",
       "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": -120.0,
+          "z": -149.0
+        },
+        {
+          "x": -108.0,
+          "z": -149.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_51",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": -106.0,
+          "z": -181.0
+        },
+        {
+          "x": -93.0,
+          "z": -181.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_52",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -74.0,
+          "z": -175.0
+        },
+        {
+          "x": -60.0,
+          "z": -175.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_53",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 81.0,
+          "z": -182.0
+        },
+        {
+          "x": 99.0,
+          "z": -182.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_54",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": 120.0,
+          "z": -155.0
+        },
+        {
+          "x": 120.0,
+          "z": -136.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_55",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -121.0,
+          "z": -33.0
+        },
+        {
+          "x": -109.0,
+          "z": -33.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_56",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -68.0,
+          "z": -5.0
+        },
+        {
+          "x": -52.0,
+          "z": -5.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_57",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -120.0,
+          "z": 64.0
+        },
+        {
+          "x": -120.0,
+          "z": 86.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_58",
+      "kind": "poly",
+      "wallType": "concrete_wall",
+      "points": [
+        {
+          "x": -119.0,
+          "z": 119.0
+        },
+        {
+          "x": -119.0,
+          "z": 149.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_59",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -115.0,
+          "z": 179.0
+        },
+        {
+          "x": -100.0,
+          "z": 179.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_60",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 38.0,
+          "z": 177.0
+        },
+        {
+          "x": 55.0,
+          "z": 177.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_61",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 62.0,
+          "z": 179.0
+        },
+        {
+          "x": 69.0,
+          "z": 179.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_62",
+      "kind": "poly",
       "wallType": "precast_wall",
       "points": [
         {
@@ -17514,7 +19197,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_51",
+      "uid": "breakwater-docks_panel_63",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -17531,7 +19214,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_52",
+      "uid": "breakwater-docks_panel_64",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17548,7 +19231,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_53",
+      "uid": "breakwater-docks_panel_65",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17565,7 +19248,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_54",
+      "uid": "breakwater-docks_panel_66",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -17582,7 +19265,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_55",
+      "uid": "breakwater-docks_panel_67",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17599,7 +19282,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_56",
+      "uid": "breakwater-docks_panel_68",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17616,7 +19299,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_57",
+      "uid": "breakwater-docks_panel_69",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17633,7 +19316,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_58",
+      "uid": "breakwater-docks_panel_70",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17650,7 +19333,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_59",
+      "uid": "breakwater-docks_panel_71",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17667,7 +19350,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_60",
+      "uid": "breakwater-docks_panel_72",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17684,7 +19367,41 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_61",
+      "uid": "breakwater-docks_panel_73",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -38.0,
+          "z": -172.0
+        },
+        {
+          "x": -27.0,
+          "z": -172.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_74",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -32.0,
+          "z": -159.0
+        },
+        {
+          "x": -22.0,
+          "z": -159.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "breakwater-docks_panel_75",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17701,7 +19418,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_62",
+      "uid": "breakwater-docks_panel_76",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17718,7 +19435,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_63",
+      "uid": "breakwater-docks_panel_77",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17735,7 +19452,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_64",
+      "uid": "breakwater-docks_panel_78",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17752,7 +19469,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_65",
+      "uid": "breakwater-docks_panel_79",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17769,7 +19486,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_66",
+      "uid": "breakwater-docks_panel_80",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17786,7 +19503,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_67",
+      "uid": "breakwater-docks_panel_81",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17803,7 +19520,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_68",
+      "uid": "breakwater-docks_panel_82",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17820,7 +19537,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_69",
+      "uid": "breakwater-docks_panel_83",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17837,7 +19554,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_70",
+      "uid": "breakwater-docks_panel_84",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17854,7 +19571,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_71",
+      "uid": "breakwater-docks_panel_85",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17871,7 +19588,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_72",
+      "uid": "breakwater-docks_panel_86",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17888,7 +19605,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_73",
+      "uid": "breakwater-docks_panel_87",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17905,7 +19622,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_74",
+      "uid": "breakwater-docks_panel_88",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17922,7 +19639,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_75",
+      "uid": "breakwater-docks_panel_89",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17939,7 +19656,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_76",
+      "uid": "breakwater-docks_panel_90",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17956,7 +19673,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_77",
+      "uid": "breakwater-docks_panel_91",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -17973,7 +19690,7 @@
       "panelWidth": null
     },
     {
-      "uid": "breakwater-docks_panel_78",
+      "uid": "breakwater-docks_panel_92",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -17992,7 +19709,103 @@
   ],
   "props": [
     {
-      "uid": "breakwater-docks_grove_0",
+      "uid": "breakwater-docks_detail_0",
+      "source": "street",
+      "assetId": "gen-trailer",
+      "title": "Ice works generator",
+      "x": -33.0,
+      "y": 0.0,
+      "z": -166.0,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        3.504,
+        2.521,
+        1.756
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_1",
+      "source": "street",
+      "assetId": "oilskins",
+      "title": "Ferry crew lockers",
+      "x": 48.0,
+      "y": 0.0,
+      "z": -15.0,
+      "angle": 0.0,
+      "scale": 1.0,
+      "bounds": [
+        3.542,
+        2.688,
+        0.907
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_2",
+      "source": "street",
+      "assetId": "chain-winch",
+      "title": "Ferry winch",
+      "x": 61.516,
+      "y": 0.0,
+      "z": -14.2405,
+      "angle": 1.5707963,
+      "scale": 1.0,
+      "bounds": [
+        2.449,
+        1.833,
+        1.545
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_3",
+      "source": "street",
+      "assetId": "log-crib",
+      "title": "Blade yard",
+      "x": 71.40672,
+      "y": 0.0,
+      "z": -74.24685,
+      "angle": -0.037,
+      "scale": 1.0,
+      "bounds": [
+        3.9,
+        1.1,
+        0.39
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_4",
+      "source": "street",
+      "assetId": "flood-rack",
+      "title": "Storm boards",
+      "x": 116.0,
+      "y": 0.0,
+      "z": 143.0,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        2.664,
+        1.9,
+        1.256
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_5",
+      "source": "street",
+      "assetId": "ring-stand",
+      "title": "Slip lifebelts",
+      "x": -76.820786,
+      "y": 0.0,
+      "z": -9.9272995,
+      "angle": -0.061147735,
+      "scale": 1.0,
+      "bounds": [
+        3.336,
+        2.3,
+        0.519
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_6",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -18008,115 +19821,19 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_1",
-      "source": "street",
-      "assetId": "apple",
-      "title": "Courtyard tree",
-      "x": -36.48864,
-      "y": 0.0,
-      "z": -159.66225,
-      "angle": 1.5707964,
-      "scale": 0.72,
-      "bounds": [
-        6.682,
-        5.178,
-        5.196
-      ]
-    },
-    {
-      "uid": "breakwater-docks_grove_2",
-      "source": "street",
-      "assetId": "ash",
-      "title": "Courtyard tree",
-      "x": -29.4263,
-      "y": 0.0,
-      "z": -163.6594,
-      "angle": -1.5707964,
-      "scale": 0.78000003,
-      "bounds": [
-        8.401,
-        7.415,
-        7.165
-      ]
-    },
-    {
-      "uid": "breakwater-docks_grove_3",
-      "source": "street",
-      "assetId": "ash",
-      "title": "Courtyard tree",
-      "x": -36.0,
-      "y": 0.0,
-      "z": -172.75,
-      "angle": 7.2000003,
-      "scale": 0.66,
-      "bounds": [
-        8.401,
-        7.415,
-        7.165
-      ]
-    },
-    {
-      "uid": "breakwater-docks_grove_4",
-      "source": "street",
-      "assetId": "apple",
-      "title": "Courtyard tree",
-      "x": -36.0,
-      "y": 0.0,
-      "z": -179.0,
-      "angle": 9.6,
-      "scale": 0.72,
-      "bounds": [
-        6.682,
-        5.178,
-        5.196
-      ]
-    },
-    {
-      "uid": "breakwater-docks_grove_5",
-      "source": "street",
-      "assetId": "ash",
-      "title": "Courtyard tree",
-      "x": -116.0,
-      "y": 0.0,
-      "z": -153.0,
-      "angle": 0.0,
-      "scale": 0.66,
-      "bounds": [
-        8.401,
-        7.415,
-        7.165
-      ]
-    },
-    {
-      "uid": "breakwater-docks_grove_6",
-      "source": "street",
-      "assetId": "apple",
-      "title": "Courtyard tree",
-      "x": -116.0,
-      "y": 0.0,
-      "z": -161.33333,
-      "angle": 2.4,
-      "scale": 0.72,
-      "bounds": [
-        6.682,
-        5.178,
-        5.196
-      ]
-    },
-    {
       "uid": "breakwater-docks_grove_7",
       "source": "street",
-      "assetId": "ash",
+      "assetId": "apple",
       "title": "Courtyard tree",
-      "x": -116.0,
+      "x": -36.003315,
       "y": 0.0,
-      "z": -169.66667,
-      "angle": 4.8,
-      "scale": 0.78000003,
+      "z": -159.59547,
+      "angle": 1.5291537,
+      "scale": 0.72,
       "bounds": [
-        8.401,
-        7.415,
-        7.165
+        6.682,
+        5.178,
+        5.196
       ]
     },
     {
@@ -18124,10 +19841,106 @@
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -116.0,
+      "x": -34.39707,
       "y": 0.0,
-      "z": -178.0,
-      "angle": 7.2000003,
+      "z": -175.29631,
+      "angle": 3.1415925,
+      "scale": 0.78000003,
+      "bounds": [
+        8.401,
+        7.415,
+        7.165
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_9",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Courtyard tree",
+      "x": -25.7861,
+      "y": 0.0,
+      "z": -168.561,
+      "angle": -1.5707964,
+      "scale": 0.66,
+      "bounds": [
+        8.401,
+        7.415,
+        7.165
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_10",
+      "source": "street",
+      "assetId": "apple",
+      "title": "Courtyard tree",
+      "x": -35.44976,
+      "y": 0.0,
+      "z": -184.51137,
+      "angle": 3.1415925,
+      "scale": 0.72,
+      "bounds": [
+        6.682,
+        5.178,
+        5.196
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_11",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Courtyard tree",
+      "x": -120.67829,
+      "y": 0.0,
+      "z": -144.8761,
+      "angle": -3.1415925,
+      "scale": 0.66,
+      "bounds": [
+        8.401,
+        7.415,
+        7.165
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_12",
+      "source": "street",
+      "assetId": "apple",
+      "title": "Courtyard tree",
+      "x": -116.69976,
+      "y": 0.0,
+      "z": -151.39136,
+      "angle": 3.1415925,
+      "scale": 0.72,
+      "bounds": [
+        6.682,
+        5.178,
+        5.196
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_13",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Courtyard tree",
+      "x": -121.85293,
+      "y": 0.0,
+      "z": -161.95369,
+      "angle": 4.371139e-8,
+      "scale": 0.78000003,
+      "bounds": [
+        8.401,
+        7.415,
+        7.165
+      ]
+    },
+    {
+      "uid": "breakwater-docks_grove_14",
+      "source": "street",
+      "assetId": "ash",
+      "title": "Courtyard tree",
+      "x": -127.0661,
+      "y": 0.0,
+      "z": -167.22171,
+      "angle": -1.5707963,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -18182,7 +19995,7 @@
     {
       "uid": "breakwater-docks_extract_6",
       "kind": "extract",
-      "x": -113.0,
+      "x": -108.5,
       "z": -130.0,
       "label": "Night Van"
     },
@@ -18488,6 +20301,18 @@
       "oy": 0.0,
       "oz": -156.0
     },
+    "breakwater-docks_diner_59": {
+      "angle": -1.5707964,
+      "ox": -3550.0,
+      "oy": 0.0,
+      "oz": -69.5
+    },
+    "breakwater-docks_ferry_shed_43": {
+      "angle": -1.5707964,
+      "ox": -2614.0,
+      "oy": 0.0,
+      "oz": -23.5
+    },
     "breakwater-docks_garage_31": {
       "angle": 0.0,
       "ox": -2204.0,
@@ -18499,12 +20324,6 @@
       "ox": -2477.5,
       "oy": 0.0,
       "oz": -160.0
-    },
-    "breakwater-docks_garage_43": {
-      "angle": -1.5707964,
-      "ox": -2614.0,
-      "oy": 0.0,
-      "oz": -23.5
     },
     "breakwater-docks_garage_46": {
       "angle": 1.5707964,
@@ -18560,11 +20379,23 @@
       "oy": 0.0,
       "oz": 77.0
     },
+    "breakwater-docks_post_office_56": {
+      "angle": 3.1415927,
+      "ox": -3177.0,
+      "oy": 0.0,
+      "oz": -126.5
+    },
     "breakwater-docks_restaurant_50": {
       "angle": 3.1415927,
       "ox": -3021.5,
       "oy": 0.0,
       "oz": 164.0
+    },
+    "breakwater-docks_restaurant_57": {
+      "angle": 1.5707964,
+      "ox": -3457.0,
+      "oy": 0.0,
+      "oz": -178.5
     },
     "breakwater-docks_video_store_35": {
       "angle": 3.1415927,
@@ -18602,6 +20433,12 @@
       "oy": 0.0,
       "oz": 159.0
     },
+    "breakwater-docks_warehouse_55": {
+      "angle": 0.0,
+      "ox": -3327.5,
+      "oy": 0.0,
+      "oz": 91.0
+    },
     "breakwater-docks_workshop_38": {
       "angle": 0.0,
       "ox": -2339.5,
@@ -18619,6 +20456,12 @@
       "ox": -2902.5,
       "oy": 0.0,
       "oz": 128.0
+    },
+    "breakwater-docks_workshop_58": {
+      "angle": 0.0,
+      "ox": -3281.0,
+      "oy": 0.0,
+      "oz": -182.0
     },
     "tr_b_1": {
       "angle": -2.3036,

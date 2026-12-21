@@ -1,16 +1,29 @@
 #pragma once
 #include "game.hpp"
+#include "pulse-fx.hpp"
+#include "impacts_audio.hpp"
 
 namespace dc {
 struct Renderer;
-struct V3;
+struct StrikePaint {
+    PulseStyle pulse{};
+    impacts::Kind kind=impacts::Kind::Stone;
+    float force=1;
+    int owner=-1;
+    bool pellet=false;
+};
 
 // Visual history only. A seed reproduces the same brush strokes on every
 // frame without advancing the simulation's random stream.
 struct Impacts {
     void reset();
     // Traces arrive in world coordinates. Blood height is actor-local.
-    void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed, float lift=0, WorldState bits={});
+    void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed,
+               float lift=0, WorldState bits={}, StrikePaint paint={});
+    void anchor(int owner,V3 muzzle);
+    void vent(const MuzzleFlash &h) {exhaust.next()=h;}
+    void phosphor(Renderer &r,V3 eye,V3 right,V3 up,int quality,bool flashes) const;
+    void vapour(Renderer &r,V3 eye,V3 right,V3 up,int quality) const;
     void blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed, int pigment=0);
     void follow(const Game &g);
     void advance(float dt);
@@ -29,6 +42,8 @@ struct Impacts {
         float lift=0;
         int door=-1;
         float travel=0;
+        StrikePaint paint{};
+        bool visible=true;
     };
     struct Print {
         Vec at{},normal{};
@@ -75,6 +90,7 @@ struct Impacts {
     array<Path,actors> wounds{};
     Ring<Drip,256> drops;
     Ring<Trail, 64> trails;
+    Ring<MuzzleFlash, 12> exhaust;
     Ring<Splash, 32> strikes;
     Ring<Splash, 16> pools;
 };

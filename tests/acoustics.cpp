@@ -246,6 +246,57 @@ void movingPortal(Mixer &m) {
     CHECK(!voices(0) && !voices(1));
 }
 
+void automaticFire(Mixer &m) {
+    Actor ear{};
+    ear.pos={0,73};
+    Event shot{ear.pos,1,Sound::Pulse,0,Road,0,0,1};
+    for(int tone:{1,5})for(int mode=0;mode<3;++mode) {
+        shot.tone=tone;
+        shot.timbre=mode;
+        ShotColour direct,indirect;
+        direct.set(shot,0,true);
+        indirect.set(shot,0);
+        CHECK(direct.drive && !indirect.drive && direct.shooter==shot.who);
+        // Listen to the drive in isolation. It bridges the interval between
+        // the first two reports and releases before the sample ends.
+        const auto &motor=*direct.drive;
+        auto power=[&](int from,int to) {
+            double sum=0;
+            for(int i=from*48;i<to*48;++i)sum+=motor.at(i)*motor.at(i);
+            return sum/((to-from)*48);
+        };
+        CHECK(!motor.front() && motor.size()<406*48);
+        CHECK(power(34,95)>.001 && power(360,390)<power(34,95)*.01);
+        CHECK(power(34,95)<.06);
+    }
+    m.voices={};
+    shot.tone=1;
+    shot.timbre=0;
+    m.sound(shot,ear,0,{});
+    shot.who=1;
+    m.sound(shot,ear,0,{});
+    float samples[2*4800];
+    m.mix(samples,4800);
+    shot.who=0;
+    shot.take=1;
+    m.sound(shot,ear,0,{});
+    int first=0,next=0,other=0;
+    for(auto &v:m.voices)if(v.data && v.shot.drive) {
+        if(v.shot.shooter==1) {
+            CHECK(v.shot.cut==Mixer::hz);
+            ++other;
+        } else if(v.cursor>0) {
+            CHECK(std::abs(v.shot.cut-4800)<2);
+            ++first;
+        } else {
+            CHECK(v.shot.cut==Mixer::hz);
+            ++next;
+        }
+    }
+    CHECK(first==1 && next==1 && other==1);
+    m.mix(samples,4800);
+    for(float x:samples)CHECK(std::isfinite(x) && std::abs(x)<=1.f);
+}
 void hits(Mixer &m) {
     Game g;
     g.time=600;
@@ -273,6 +324,14 @@ void hits(Mixer &m) {
     g.effects={s};
     m.impactsFor(g,ear,0);
     CHECK(!has(Kind::Flyby) && has(Kind::Stone));
+    m.voices={};
+    g.effects.assign(8,s);
+    m.impactsFor(g,ear,0);
+    CHECK(has(Kind::Stone)==2);
+    g.effects.front().owner=3;
+    m.voices={};
+    m.impactsFor(g,ear,0);
+    CHECK(has(Kind::Stone)==3);
     m.voices={};
     g.events={{s.to,1,Sound::PlateHit,1,Metal}};
     s.kind=Fx::Contact;g.effects={s};
@@ -340,6 +399,6 @@ int main() try {
 #else
     reflections();feedback();
     Mixer mixer;
-    movingPortal(mixer);hits(mixer);stress(mixer);
+    movingPortal(mixer);automaticFire(mixer);hits(mixer);stress(mixer);
 #endif
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

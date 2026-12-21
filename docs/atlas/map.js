@@ -37,8 +37,8 @@ Field.map=function(params){
   const sets={},counts={},paths={}
   for(const [layer,[,glyph]] of Object.entries(types))paths[layer]=new Path2D(Field.codes[glyph])
   for(const v of views)(sets[v.group]??=[]).push(v)
-  // Paired street and indoor cameras can belong to a shop rather than a landmark.
-  for(const p of blocks.plots)if(sets[p.id])p.shot=sets[p.id].find(v=>v.kind==='hall')?.tag
+  // Open the same interior from a roof or its landmark's set of angles.
+  for(const p of blocks.plots)p.shot=sets[p.pin||p.id]?.find(v=>v.kind==='hall')?.tag
   for(const p of markers){
     counts[p.layer]=(counts[p.layer]||0)+1
     const v=images[p.shot]
@@ -50,7 +50,11 @@ Field.map=function(params){
     const hints=p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
     p.query=[p.name,p.id,p.item,p.type,hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase()
   }
-  const home={Y:['Y-track','Y-front0','Y-cross1','Y-works','Y-yard'],B:['B-pier','B-front2','B-quay','B-inside5','B-cold'],M:['M-reverse','M-nightbus','M-inside6','M-arcade','M-front1']}
+  const home={
+    Y:['Y-track','Y-viaduct','Y-front4','Y-orchard','Y-cross1','Y-kiln','Y-works','Y-yard'],
+    B:['B-pier','B-harbour','B-front8','B-cranes','B-quay','B-inside5','B-cold'],
+    M:['M-reverse','M-clock','M-front4','M-skyline','M-pines','M-luna','M-nightbus','M-arcade']
+  }
   const publicMap=!window.FieldHistory
   const hero={Y:'Y-track',B:'B-front2',M:'M-reverse'}
   const presets={
@@ -158,11 +162,22 @@ Field.map=function(params){
     constrain()
     render()
   }
+  // A full-width card sits below the map on phones. The narrower card
+  // also appears on the right when a phone rotates to landscape.
+  function freeMap(){
+    if(readout.hidden)return [sw,sh]
+    return readout.offsetWidth>=sw-1?[sw,readout.offsetTop]:[readout.offsetLeft,sh]
+  }
   function constrain(){
     zoom=clamp(zoom,1,Math.max(6,24/fit))
     px=zoom*fit
-    cx=clamp(cx,x0+Math.min(w/2,sw*.25/px),x1-Math.min(w/2,sw*.25/px))
-    cz=clamp(cz,z0+Math.min(h/2,sh*.25/px),z1-Math.min(h/2,sh*.25/px))
+    const [width,height]=freeMap()
+    // Constrain the centre of the visible area, so the card cannot
+    // hide a selected location near the east or south edge.
+    const padX=Math.min(w/2,width*.25/px),padZ=Math.min(h/2,height*.25/px)
+    const dx=(sw-width)*.5/px,dz=(sh-height)*.5/px
+    cx=clamp(cx,x0+padX+dx,x1-padX+dx)
+    cz=clamp(cz,z0+padZ+dz,z1-padZ+dz)
     if(zoom===1){cx=(x0+x1)/2;cz=(z0+z1)/2}
   }
   function zoomAt(x,z,k){
@@ -633,21 +648,18 @@ Field.map=function(params){
   function closePlace(){
     if(walk.open)walk.close()
     last=shot=null;neighbours=[]
-    inspect();setVisible();keep()
+    inspect();constrain();setVisible();keep()
   }
   function centre(p,focus){
-    const off=mobile()?0:Math.min(sw*.27,185)
+    const [width,height]=freeMap()
     if(focus){
-      const detail=p.layer==='building'?Math.min(11,Math.min(sw*.72,sh*.55)/(2*p.reach)):
-        shot?.occupied?clamp(Math.min(sw,sh)/43,5,12):3.5
+      const detail=p.layer==='building'?Math.min(11,Math.min(width*.85,height*.8)/(2*p.reach)):
+        shot?.occupied?clamp(Math.min(width,height)/43,5,12):3.5
       zoom=Math.max(zoom,Math.min(p.layer==='building'||shot?.occupied?24:6,detail/fit))
     }
     constrain()
-    if(mobile()&&sh>360){
-      cx=p.x;cz=p.z+Math.min(sh*.235,readout.offsetHeight/2)/px
-    }else{
-      cx=p.x+off/px;cz=p.z
-    }
+    cx=p.x+(sw-width)*.5/px
+    cz=p.z+(sh-height)*.5/px
     constrain()
   }
   function choose(p,stack=[],focus=true,v=images[p?.shot]){
@@ -668,8 +680,10 @@ Field.map=function(params){
     if(!v||!last)return
     if(['camera','room'].includes(last.layer))last=points[v.tag]
     shot=v;if(!v.night||mode!=='night')mode='game'
-    if(sx(v.x)<28||sy(v.z)<28||sx(v.x)>sw-(mobile()?28:400)||sy(v.z)>sh-(mobile()?sh*.48:28))centre(v,false)
-    inspect();setVisible();keep()
+    inspect()
+    const [width,height]=freeMap()
+    if(sx(v.x)<28||sy(v.z)<28||sx(v.x)>width-28||sy(v.z)>height-28)centre(v,false)
+    setVisible();keep()
   }
   function step(j){
     if(!shot)return
@@ -971,6 +985,13 @@ Field.map=function(params){
   listener(window,'resize',()=>{if(!mobile()||!root.classList.contains('show-layers'))panel(false)})
   sync()
   panel(false)
+  if(last){
+    const candidate=images[params.get('shot')]
+    if(shot&&sets[shot.group].includes(candidate))shot=candidate
+    if(shot?.night&&params.get('light')==='night')mode='night'
+    inspect()
+    if(mobile())sync()
+  }
   const view=params.get('view')?.split(',').map(Number)
   if(view?.length===3&&view.every(Number.isFinite)){
     ;[cx,cz,zoom]=view
@@ -979,13 +1000,6 @@ Field.map=function(params){
   else if(mobile()&&sh>sw&&sw<600){
     zoom=Math.min(2.55,(sh-122)/(fit*h))
     constrain()
-  }
-  if(last){
-    const candidate=images[params.get('shot')]
-    if(shot&&sets[shot.group].includes(candidate))shot=candidate
-    if(shot?.night&&params.get('light')==='night')mode='night'
-    inspect()
-    if(mobile()&&!view){sync();centre(last,true)}
   }
   setVisible();keep()
   document.fonts.ready.then(render)

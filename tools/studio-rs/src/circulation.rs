@@ -20,6 +20,7 @@ const REACHED: u8=2;
 pub fn working_space(id:&str,r:Rect)->Option<Rect> {
     if !matches!(id,"workbench"|"lathe"|"parts-rack"|"drill-press"|"compressor"|
         "rolling-cabinet"|"locker-bank"|"warehouse-rack"|"dispatch-bench"|
+        crate::exchange::DESK|crate::exchange::BAY|
         "shop-shelves"|"shelves"|"chest-freezer"|"cupboard"|"desk") { return None }
     let half=MIN_GAP*0.5+0.015;
     Some(Rect::aligned(r.c+r.front*(r.half.y+half),r.front,vec2(r.half.x,half)))

@@ -73,6 +73,10 @@ pub struct StreetLamp {
     /// True = warm 80s sodium-vapor amber, false = cool industrial mercury-cyan
     pub warm: bool,
 }
+impl StreetLamp {
+    // Offset of the glowing bowl over the carriageway, in metres.
+    pub const OUTREACH: f32 = 1.40;
+}
 
 #[derive(Debug, Clone)]
 pub struct TelegraphPole {
@@ -592,7 +596,6 @@ pub fn solve_urban_context(
     }
 
     // 1B. Gas Station Forecourt Entry (IN) & Exit (OUT) Crossovers + Dropped Kerbs!
-    let mut fc_world_centers: Vec<[f32; 2]> = Vec::new();
     let in_co_obb = |co: &ForecourtCrossover, wx: f32, wz: f32, pad_x: f32, pad_z: f32| -> bool {
         let dx = wx - co.cx;
         let dz = wz - co.cz;
@@ -622,7 +625,6 @@ pub fn solve_urban_context(
     for b in buildings {
         let Some(fc) = &b.forecourt else { continue };
         let [fcx, fcz] = local_to_world_xf(&b.xform, fc.cx, fc.cz);
-        fc_world_centers.push([fcx, fcz]);
         let mut best_d = f32::INFINITY;
         let mut best_seg_idx: Option<usize> = None;
         let mut best_proj = [fcx, fcz];
@@ -915,8 +917,12 @@ pub fn solve_urban_context(
                 let p1z = a[1] + (b[1] - a[1]) * t1;
                 let mx = a[0] + (b[0] - a[0]) * tm;
                 let mz = a[1] + (b[1] - a[1]) * tm;
-                let blocked = scene.markers.iter().any(|m|m.kind=="player_spawn"
-                        && (m.x-mx).abs()<8.1 && (m.z-mz).abs()<6.2)
+                let blocked = scene.markers.iter().any(|m| match m.kind.as_str() {
+                        "player_spawn" => (m.x-mx).abs()<8.1 && (m.z-mz).abs()<6.2,
+                        "extract" => crate::footprint::exit_clearance(m.x,m.z).iter()
+                            .any(|r|r.point_gap(glam::vec2(mx,mz))<0.65),
+                        _ => false,
+                    })
                     || near_building(mx, mz, 0.55, true).is_some()
                     || near_road_sw(mx, mz, 0.35)
                     || near_road_sw(p0x, p0z, 0.25)
@@ -946,8 +952,12 @@ pub fn solve_urban_context(
         }
         let mut cp_flank_gates = 0usize;
         for (i, cr) in cands.iter().enumerate() {
-            // Use authentic low front garden wall / hedge / railings on road-facing residential boundaries!
-            let seg_wt = if kind == "garden" && cr.road_dist < 4.5 {
+            // Long strips of gardens along a quay need a raised coping.
+            // Keep the lower boundaries on ordinary residential streets.
+            let seg_wt = if kind=="garden" && cr.len>14. &&
+                near_water((cr.ax+cr.bx)*0.5,(cr.az+cr.bz)*0.5,7.) {
+                "stone_wall"
+            } else if kind == "garden" && cr.road_dist < 4.5 {
                 match seed % 3 {
                     0 => "short_wall",
                     1 => "privet_hedge",
@@ -2243,87 +2253,6 @@ pub fn solve_urban_context(
         ctx.auto_walls = clean_walls;
     }
 
-    // 4. Curbside Street-Parked Cars
-    for r in &net.roads {
-        if !r.is_tarmac || r.half_w < 3.6 || r.total_len < 16.0 || r.pts.len() < 4 {
-            continue;
-        }
-        let mut d = 7.5f32;
-        while d < r.total_len - 7.5 {
-            let mut si = 0usize;
-            while si + 1 < r.dists.len() - 1 && r.dists[si + 1] < d {
-                si += 1;
-            }
-            if si > 0 && si + 2 < r.pts.len() {
-                let p_prev = r.pts[si - 1];
-                let p0 = r.pts[si];
-                let p1 = r.pts[si + 1];
-                let p_next = r.pts[si + 2];
-                let mut dx = p1[0] - p0[0];
-                let mut dz = p1[1] - p0[1];
-                let l = dx.hypot(dz).max(1e-5);
-                dx /= l;
-                dz /= l;
-                let mut dx2 = p_next[0] - p_prev[0];
-                let mut dz2 = p_next[1] - p_prev[1];
-                let l2 = dx2.hypot(dz2).max(1e-5);
-                dx2 /= l2;
-                dz2 /= l2;
-                if dx * dx2 + dz * dz2 >= 0.94 {
-                    let h = hash2(p0[0], p0[1], 97);
-                    if (h % 100) < 48 {
-                        let side = if (h & 1) != 0 { 1.0f32 } else { -1.0f32 };
-                        let nx = -dz * side;
-                        let nz = dx * side;
-                        let off = r.half_w - 1.15;
-                        let cx = (p0[0] + p1[0]) * 0.5 + nx * off;
-                        let cz = (p0[1] + p1[1]) * 0.5 + nz * off;
-                        let near_jc = net
-                            .junctions
-                            .iter()
-                            .any(|jc| jc.arm_count >= 2 && (cx - jc.x).hypot(cz - jc.z) < jc.radius + 5.8);
-                        let near_rb = ctx
-                            .roadblocks
-                            .iter()
-                            .any(|rb| (cx - rb.cx).hypot(cz - rb.cz) < 7.8);
-                        let near_fc = fc_world_centers
-                            .iter()
-                            .any(|fc| (cx - fc[0]).hypot(cz - fc[1]) < 14.0)
-                            || ctx
-                                .forecourt_crossovers
-                                .iter()
-                                .any(|co| (cx - co.cx).hypot(cz - co.cz) < 7.5);
-                        if !near_jc
-                            && !near_rb
-                            && !near_fc
-                            && !near_water(cx, cz, 2.8)
-                            && !near_door(cx, cz, 4.6)
-                            && near_building(cx, cz, 1.3, false).is_none()
-                            && !near_placed_prop(cx, cz, 2.4, &ctx.auto_props)
-                        {
-                            let is_van = (h % 4) == 0;
-                            let yaw = dx.atan2(dz)
-                                + if side < 0.0 { PI } else { 0.0 }
-                                + (((h % 7) as f32 - 3.0) * 0.014);
-                            ctx.auto_props.push(AutoProp {
-                                source: "prop",
-                                asset_id: if is_van { "van" } else { "saloon" },
-                                x: cx,
-                                y: 0.0,
-                                z: cz,
-                                angle: yaw,
-                                scale: 1.0,
-                                bounds: if is_van { [2.15, 2.36, 4.9] } else { [2.0, 1.5, 4.6] },
-                                kind: "street_car",
-                            });
-                        }
-                    }
-                }
-            }
-            d += 10.5;
-        }
-    }
-
     // =========================================================================
     // Understory belongs to a copse. Manufactured props require a specific site.
     if !buildings.is_empty() || !net.roads.is_empty() {
@@ -3051,7 +2980,7 @@ pub fn solve_urban_context(
         }
     }
 
-    crate::dressing::finish(&mut ctx, scene, buildings, &ledger,net);
+    crate::dressing::finish(&mut ctx, scene, buildings, &ledger,net,terrain);
 
     if !scene.suppressed_auto_props.is_empty() {
         ctx.auto_props.retain(|ap| {

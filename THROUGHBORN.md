@@ -1,8 +1,8 @@
 # Throughborn · Encounter notes
 
-**Spoilers for both districts.** The [field guide](captures/horror-guide.png) and [stories](LORE.md#the-things-that-came-through) are the player versions. This page records what the host actually tests.
+**Spoilers for all three districts.** The [field guide](captures/horror-guide.png) and [stories](LORE.md#the-things-that-came-through) are the player versions. This page records what the host actually tests.
 
-![Nine creatures photographed in Kestrel and Silt Marsh](captures/Throughborn.png)
+![Nine Throughborn photographed in game on Ultra](captures/Throughborn.png)
 
 The photographs read across each row. Night Operator, Listener, Relay Hart. Lost Property Man, Night Bell, Transformer Moth. Toll Collector, the Negative, Kiln Ox.
 
@@ -10,7 +10,7 @@ The photographs read across each row. Night Operator, Listener, Relay Hart. Lost
 
 ## Who comes out tonight
 
-Each raid keeps the six ordinary Hollow slots. Two separate draws pick the territorial creatures. Each row of [home positions](src/visitors.cpp) has four choices in each district. The first draw can bring the Listener, Hart, porter or ticket collector. The second can bring the bell, moth, flower or ox. A blocked home gets another placement attempt. Each candidate has to clear the footprint of the creature, the raider entries and other occupants.
+The three districts have a western, central and eastern territory with four [home positions](src/visitors.cpp) each. The first draw can bring the Listener, Hart, porter or ticket collector. The second can bring the bell, moth, flower or ox. The third picks a different species. A blocked home gets another placement attempt. Each candidate has to clear the footprint of the creature, the raider entries and other occupants.
 
 The Night Operator has a separate slot. **Listen all the way through** a test tone, test transmission, static, future, extension, dead line, height or crossed line recording. Hanging up early skips the Operator. A call reserved for the Choir cannot also trigger him. The Operator needs a navigable route of at most 18 m to the caller. Placement rejects exposed positions in sight of a nearby player. Crowding the caller can prevent an arrival. He gets one appearance, including if someone kills him.
 
@@ -24,15 +24,17 @@ The clock runs at 60 ticks a second. In the table, range is the maximum distance
 | --- | --- | --- | --- | --- |
 | Night Operator | Completing a qualifying call, facing the screen or getting close | 12 m · 48 / 19 / 73 | Meeting his gaze on the locked bearing deals 41 and pulls you up to 2.5 m. A missed picture leaves the cord, a later 24 to a leg. | Turn aside and leave the line. A high step over the cable only helps after the picture misses. |
 | The Listener | Speech, a loud report or a second audible noise from the same person 6–112 ticks later | 14 m · 43 / 22 / 75 | A widening pressure front travels 15 m and deals 38. One faint footstep can start a search. | Move across the horn after it sets or lead it to a decoy. Darkness alone affords no protection. |
-| Relay Hart | Running, standing too close or a sharp report | 11.8 m · 34 / 35 / 63 | The first call sends idle Hollows within 32 m to investigate. The antlers deal 57 and shove the target. | Wait for the skull to drop before breaking sideways. Keep a second route out of the trees. |
+| Relay Hart | Running, standing too close or a sharp report | 11.8 m · 34 / 35 / 63 | The first call sends idle Hollows within 32 m to investigate. When the skull or antlers connect with a raider, the leap deals 57. A shove of up to 1.75 m follows the impact. | Break sideways as the skull drops. The wires and electrical trails are harmless. |
 | Lost Property Man | Rummaging within 14 m in the same room or with a clear path | 6.3 m · 36 / 63 or 124 / 79 | At close range he swings his left and right arms across you for 32 and 38. Both versions end in a leaping two-fist slam. The centre deals 62. | Get low under the arms and move sideways as he leaves the ground. Clear the expanding ring beyond the point of impact or get behind a wall. |
 | Night Bell | Footsteps on timber or moving upright nearby | 12.4 m · 51 / 80 / 93 | Two fronts travel 13 m. Each can strike once for 26. The second checks the other leg. | Put a solid wall between you and it or clear each front by at least 31 cm. Aim up underneath the bronze. |
-| Transformer Moth | A lamp in the dark, a light close by in daytime or a flare | 13.3 m · 32 / 39 / 68 | The dive cuts local power in a 12 m radius. Contact deals 47. | Throw a flare away from your escape line. Cut across the dive once it has committed. |
+| Transformer Moth | Sight, a torch in the dark or a flare | 13.3 m · 32 / 39 / 68 | It patrols around one streetlight, climbing when it spots prey. The dive cuts power within 12 m. Contact deals 47. | Lead it under another working streetlight. Dodge a dive that's already in progress. |
 | Toll Collector | Running or gunfire | 8.6 m · 31 / 27 / 62 | Two blows of 27. The second has its own contact window. | If you have yet to shoot or injure him, stop as he presents the ticket. Let him finish looking you over. |
 | The Negative | A light source, including a decoy flare | 18 m · 50 / 15 / 88 | The shutter fixes a circle of radius 1.42 m on the floor. The exposure deals 56. Close up, two razor arms cross in one cut. | Move out of the mark. Smoke can break the exposure. Fire into the open lens before the shutter falls. |
 | Kiln Ox | A bleeding target, a loud report or sprinting close to it | 13.5 m · 45 / 42 / 110 | A dry charge can deal 67. A forward vent reaches 5.1 m for another 29 on recovery tick 23. | Draw it through a puddle. Cooling cuts the charge to 36, cancels the vent and adds 63 ticks of recovery. Turn on the exposed furnace. |
 
-Within 2.76 m the Operator, Listener, Hart, ticket collector and Negative can choose a short lunge instead. There are 21 ticks of warning, then 18 ticks of action. Contact requires the forward arc and less than 1.78 m of separation during the swing. It deals 42. A sidestep can leave the blow in empty air.
+Within 2.76 m the Operator, Listener, Hart, ticket collector and Negative can choose a short lunge instead. There are 21 ticks of warning, then 18 ticks of action. Contact requires the forward arc and less than 1.78 m of separation during the swing. It deals 42. The Hart lowers its rack for this attack. Both its attacks also check the moving skull and antlers against the raider's actual pose, within 1.75 m. The short strike has no shove.
+
+**Losing the Moth.** Draw it into the four-metre pool of a different powered streetlight, or pass under that light yourself with the Moth close behind and in sight. It breaks pursuit and flies to the lamp. You have five seconds to get away before it looks for prey again. Firing on it can interrupt the distraction. Its original lamp, shop signs, indoor lights and lamps inside a blackout cannot distract it. A flare can still draw it off course. [Flight and patrol rules](src/moth-hunt.inc)
 
 Every visitor starts at 255 health. Most hits are reduced by the species multiplier. The Porter takes 0.15 times ordinary damage, increasing to 0.34 at his face during the attack. The Bell's face takes 1.16 times base damage against 0.51 on its shell. The Negative's lens takes 1.62 during preparation against 0.74 at rest. The ox's chest takes 1.43 from 10% to just under 71% of recovery against 0.37 normally. The shot solver samples the pose at the tick of the shot, including which opening was visible.
 

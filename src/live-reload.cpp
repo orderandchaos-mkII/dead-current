@@ -347,6 +347,18 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
         }
     }
 
+    // The optional road fixture index follows v4 stairs. Legacy bundles
+    // have no index. Never interpret an arbitrary light as a streetlight.
+    if (version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"SLMP",4)) {
+        rd.skip(4);
+        const auto count=rd.u32();
+        if(!rd.ok || count>tmp.lamps.size() || !rd.need(count*4))return false;
+        tmp.streetlights.resize(count);
+        for(auto &i:tmp.streetlights) {
+            i=rd.u32();
+            if(i>=tmp.lamps.size())return false;
+        }
+    }
     // Sanity check essential arrays before touching live district memory!
     if (!rd.ok || tmp.spawns.size() < size_t(clients) || tmp.approaches.size() < size_t(clients) ||
         tmp.exits.size() < 4 || tmp.rooms.size() < 7 || tmp.doors.size() < 14 ||
@@ -399,6 +411,15 @@ void Game::refreshLiveDistrict() {
         b.route.corners.clear();
         b.route.last = -2;
         b.route.yielded = -9999;
+    }
+    // A fixture index is local to its export. A road edit can leave the
+    // same number pointing at a different lamp or an interior fitting.
+    for(int i=firstVisitor;i<firstScav;++i)if(a[i].visitor()==Visitor::Moth) {
+        auto &e=encounter[i-firstVisitor];
+        e.streetlight=-1;e.checkLight=e.baskUntil=0;
+        auto &b=bots[i];
+        b.home=a[i].pos;
+        if(e.attention<=time)b.until=0;
     }
     // 3. Close any open container search so no stale site index survives across reload!
     for (int i = 0; i < clients; ++i) closeSearch(i);

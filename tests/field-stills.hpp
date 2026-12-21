@@ -9,18 +9,13 @@ inline void fieldStills(App &app,const string &out) {
     auto require=[](bool ok,string where) { if (!ok) throw std::runtime_error("Field capture "+where); };
     auto frame=[&](const string &name) {
         app.message=0;
-        app.scene.render(app.game,0,app.v,1600,900);
-        app.draw();
-        if (glGetError()!=GL_NO_ERROR) throw std::runtime_error("Rendering "+name);
-        Sheet shot(1600,900);
-        shot.take(0,0,1600,900);
-        shot.save(out+name);
+        screenStill(app,out+name);
     };
     using P=Place;
     auto &g=app.game;
     auto &u=app.user();
     equipWorkshopTest(u);
-    app.v.time=21.83f;app.v.quality=2;app.v.ink=1;
+    app.v.time=21.83f;ultraStill(app.v,false);app.v.ink=1;
     app.show(Pack);
     u.stash.add(Weave,2);
     u.stored.setLoss(Pockets::storeKey(Weave,1),67);
@@ -59,11 +54,17 @@ inline void fieldStills(App &app,const string &out) {
         require(g.selectDistrict(d),"switch district");
         // Pick an arrival on the same side as the service gate so it isn't
         // already one of this runner's normal exits.
-        for (int n=0;n<64 && world(g.bits).spawns[g.raidSeed%clients].z<0;n++) g.reset();
+        const int service=serviceExit(g.bits);
+        const auto &area=world(g.bits);
+        const Vec gate=area.exits[service];
+        for (int n=0;n<64 && (area.spawns[g.raidSeed%clients].z>0)!=(gate.z>0);n++) g.reset();
+        const string prefix=std::array<string,3>{"switchyard-","breakwater-","meridian-"}[d];
+        app.show(Briefing);
+        require(app.page==Briefing,"district briefing");
+        frame(prefix+"route");
         require(app.dispatch({Action::Deploy}),"deploy at service side");
         app.update(.001f);
         g.time=1319;
-        const string prefix=d?"marsh-":"kestrel-";
         auto look=[&](Vec from,Vec to,float pitch) {
             auto &v=app.me();
             v.pos=from;
@@ -71,8 +72,6 @@ inline void fieldStills(App &app,const string &out) {
             v.pitch=app.v.pitch=pitch;
             require(!blocked(from,g.bits),"blocked position");
         };
-        app.show(Briefing);
-        frame(prefix+"route");
         app.show(Raid);
         for (int i=0;i<2;++i) {
             int k=g.conditions.first^i;
@@ -84,7 +83,7 @@ inline void fieldStills(App &app,const string &out) {
             require(app.dispatch(cmd),"breaker");
             if (i) frame(prefix+"circuit");
         }
-        Vec gate=world(g.bits).exits[serviceExit(g.bits)];
+        require(!(app.pack().exits&(1<<service)),"service gate already assigned");
         look(gate+Vec{0,-1.45f},gate,.26f); // Stand within the usable patch to see the call prompt.
         require(app.nearby().op==Action::Call,"pickup");
         frame(prefix+"call");

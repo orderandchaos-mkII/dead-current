@@ -77,12 +77,16 @@ inline void meleeStills(App &app,const string &folder,const string &mode) {
     auto &p=app.pack();
     auto &cam=app.v;
     auto &other=game.a[1];
+#ifdef DC_FULL_DISTRICTS
+    const Vec place{-91.f,168.3f};
+#else
     const Vec place{9.14f,-18.9f};
+#endif
     constexpr float bearing=.63f;
     game.time=526;
-    cam.quality=2;cam.ink=1;cam.menu=false;
+    ultraStill(cam,false);cam.ink=1;cam.menu=false;
     auto shot=[&](const string &name,bool hud=false) {
-        const int w=1280,h=720;
+        const int w=stillWidth,h=stillHeight;
         cam.time=game.time*tick;
         app.scene.updateEffects(game,tick,id);
         app.scene.render(game,id,cam,w,h);
@@ -114,21 +118,21 @@ inline void meleeStills(App &app,const string &folder,const string &mode) {
                 shot(type+"-"+std::to_string(j));
             }
             move={Grip(i)};
-            other.hp=100;other.look=0x23;
+            other.hp=maxHealth;other.look=0x23;
             other.yaw=bearing+pi;
             other.pos=place+front(bearing)*(r.reach+.09f);
             game.input[id].yaw=bearing;
             game.input[id].pitch=cam.pitch;
             if(!game.command(id,{Action::Melee}))throw std::runtime_error("Melee refused");
             for(int tick=0;tick<r.strike+1;++tick) {++game.time;game.advanceMelee(id);}
-            if(other.hp>=100 || !move.contact)throw std::runtime_error("Melee missed at close range");
+            if(other.hp>=maxHealth || !move.contact)throw std::runtime_error("Melee missed at close range");
             app.v.hit=.1f;
             shot(type+"-hit",true);
             move={Grip(i)};
             game.events.clear();game.effects.clear();app.scene.marks.reset();app.scene.flinches={};
         }
         if(mode=="all" || mode=="side") {
-            cam.quality=3;
+            ultraStill(cam);
             cam.pitch=v.pitch=-.091f;
             v.pos=place+front(bearing)*2.26f+right(bearing)*1.94f;
             other.hp=100;other.look=0x22;
@@ -141,7 +145,7 @@ inline void meleeStills(App &app,const string &folder,const string &mode) {
                 other.swing={Grip(i),uint8_t(times[j]),uint8_t(j>=2?r.strike:0)};
                 shot(type+"-side-"+std::to_string(j));
             }
-            cam.quality=2;
+            ultraStill(cam,false);
         }
     }
 }

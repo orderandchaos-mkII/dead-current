@@ -14,6 +14,18 @@ pub const SQUARE_COS: f32 = 0.9781476; // 12 degrees from the outward normal
 pub const SHELL: f32 = 0.28;
 pub const FLOOR: f32 = 0.06;
 
+// The extraction sign spans east/west. The approach faces the centre of
+// the district. Reserve the landing before fitting lot walls and furniture.
+pub const EXIT_POST: f32 = 2.37;
+pub const EXIT_RUN: f32 = 6.8;
+pub fn exit_clearance(x: f32, z: f32) -> [Rect; 2] {
+    let p = vec2(x, z);
+    [
+        Rect::new(p, 0., vec2(EXIT_POST + 1.66, 2.15)),
+        Line::new(p, p - vec2(0., z.signum() * EXIT_RUN)).rect(1.09),
+    ]
+}
+
 // The freight prop and the old container socket both open in a raid.
 // Keep the shell in sync with Renderer::placeFreight in loot-art.cpp.
 pub fn freight(id:&str)->bool { matches!(id, "crate" | "Freight") }

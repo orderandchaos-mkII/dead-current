@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "impact-surface.hpp"
 
 namespace dc {
 bool Renderer::hasBody(int index) const {
@@ -154,17 +155,45 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
             if (s.kind==Fx::Fall) start(s.index,s.body,force,s.seed,s.frame,false,s.owner,s.impulse);
         } else {
             touchFallen(s,g.bits);
-            Vec origin = s.from;
-            float height=s.y;
-            if (s.owner==id) {
-                // Start just below the view near plane so the ribbon reads
-                // as outgoing motion without drawing over the entire scene.
-                float n=std::min(.16f,dist(s.to,origin)*.2f);
-                origin=origin+right(g.a[id].yaw)*n;
-                height-=n*.74f;
+            const auto &cue=handling[s.owner];
+            StrikePaint ink;
+            if(isFrame(cue.frame) && cue.age<.24f) {
+                ink.pulse={cue.frame,cue.timbre};
+                // Beyond the weapon pose cutoff, retain the incoming world trace.
+                if(s.owner==id || dist(listener,s.from)<45)ink.owner=s.owner;
+                ink.pellet=isShotgun(cue.frame) && scatterTrace(g.effects,s);
             }
-            marks.trace({origin.x,height,origin.z},{s.to.x,s.h,s.to.z},
-                        {s.normal.x,s.ny,s.normal.z},s.kind==Fx::Surface,s.kind==Fx::Contact,s.seed,s.lift,g.bits);
+            if(s.strength)ink.force=clamp(std::sqrt(s.strength/64.f),.44f,1.4f);
+            if(s.kind==Fx::Surface) {
+                ink.kind=impacts::Kind(impactSurface(s.to,s.h,s.ny,g.bits,s.frame));
+                if(ink.kind==impacts::Kind::Water && dist(listener,s.to)<26) {
+                    auto w=std::max_element(wakes.begin(),wakes.end(),[](auto &a,auto &b){return a.elapsed<b.elapsed;});
+                    *w={s.to,0,ink.force,ground(s.to,g.bits)==Waterway};
+                }
+            } else if(s.kind==Fx::Contact) {
+                const auto *plate=plateContact(g,s);
+                ink.kind=!plate ? impacts::Kind::Contact : plate->kind==Sound::PlateBreak ?
+                         impacts::Kind::Break : impacts::Kind::Plate;
+                // The wound or plate already identifies the victim. Use a
+                // short cosmetic body response, never a second hit test.
+                int target=plate?plate->who:-1;
+                if(!plate)for(const auto &cut:g.effects) {
+                    if(cut.kind==Fx::Blood && cut.frame==s.frame && cut.round==s.round &&
+                       dist(cut.from,s.from)<.67f && dist(cut.to,s.to)<.75f) {
+                        target=cut.owner;
+                        break;
+                    }
+                }
+                if(target>=0 && target<actors && g.a[target].hp>0 && g.a[target].faction!=2) {
+                    const auto yaw=g.a[target].yaw;
+                    Vec f=s.to-s.from;
+                    f=f*((plate?.089f:.122f)*ink.force/std::max(.05f,f.len()));
+                    const auto local=[&](Vec axis){return f.x*axis.x+f.z*axis.z;};
+                    flinches[target]={{local(right(yaw)),local(front(yaw))},.014f};
+                }
+            }
+            marks.trace({s.from.x,s.y,s.from.z},{s.to.x,s.h,s.to.z},
+                        {s.normal.x,s.ny,s.normal.z},s.kind==Fx::Surface,s.kind==Fx::Contact,s.seed,s.lift,g.bits,ink);
         }
     }
     if (g.a[id].hp <= 0) return;

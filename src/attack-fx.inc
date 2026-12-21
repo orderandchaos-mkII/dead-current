@@ -428,7 +428,7 @@
         V3 tips[2];
         for(int side=0;side<2;side++) {
             const float sign=side?1:-1;
-            V3 last=mounted(a,pose,head.at(sign*.104f,.283f,-.092f));
+            V3 last=mounted(a,pose,pose.hartRoot(head,sign));
             for(int i=1;i<=5;i+=2) {
                 V3 tap=mounted(a,pose,pose.hartTine(head,sign,i));
                 float volts=voltage*rise((voltage-.057f*i)*2.2f);

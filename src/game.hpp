@@ -1600,8 +1600,10 @@ struct BagWake {
 struct Encounter {
     int phase=0, until=0, attention=0, heard=-1000, hurt=-1000, nextCall=0;
     int quarry=-1, alarm=0, gunshot=-1000, turns=0, noise=-1;
+    int streetlight=-1, checkLight=0, baskUntil=0; // Host-only Moth patrol.
     Vec mark{},start{},end{};
     bool close=false, cooled=false, obstructed=false;
+    int8_t territory=-1; // Assigned district haunt, before selecting a perch.
     std::bitset<actors> struck{};
 };
 struct Game {
@@ -1638,6 +1640,7 @@ struct Game {
     bool snareBag(int id,int site);
     array<Encounter,visitors> encounter{};
     void placeVisitors();
+    Vec mothRoost(Vec territory,unsigned seed) const;
     bool placeVisitor(int slot,Visitor kind,Vec home,int caller=-1);
     void tuneIn(int id,int take,Vec phone);
     void provoke(int id,int who,Vec point);
@@ -1777,6 +1780,7 @@ struct Game {
     void handling(int id,Item frame,float before,float after,int count);
     void reloadNPCs();
     void openContainer(int id,int index);
+    static constexpr float knockDecay=.84f;
     array<Vec,actors> knock{};
     void displace();
     void shotgunImpact(const Flight &hit,Vec direction,float power);

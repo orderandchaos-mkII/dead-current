@@ -105,7 +105,7 @@ struct Patch {
             // A flexing panel with a loose edge. The wash of inharmonic
             // modes decays under a short slap as it returns to its frame.
             grain(0,9,4810,1,.85f);
-            weight(0,31,170,.73f);
+            weight(0,35,170,.83f);
             for (float h:{283.f, 494.f, 837.f, 1381.f, 2345.f, 3727.f}) {
                 float t=112/(1+h/2700);
                 ring(0,t,h,.32f,.979f);
@@ -114,6 +114,11 @@ struct Patch {
             grain(53,11,512,2.1f,.48f);
             grain(94,54,259,6.3f,.18f);
             debris(5,68,89,8,2470,3.9f,.23f);
+            // A heated fragment skates away from the contact, then a
+            // second partial catches the vibrating sheet on its return.
+            ring(7,52,3250,.51f,.29f);
+            ring(13,35,2280,.32f,.46f);
+            grain(11,41,3490,13,.32f,4,.35f);
             break;
         case Kind::Water:
             weight(0,29,143,.87f);
@@ -158,6 +163,8 @@ struct Patch {
             grain(18,17,237,2.9f,.67f);
             ring(0,22,174,1.17f,.82f);
             grain(37,13,655,2,.18f);
+            ring(4,16,1434,.38f,.48f);
+            ring(9,19,867,.36f,.76f);
             break;
         case Kind::Break:
             weight(0,37,142,1.08f);
@@ -165,6 +172,10 @@ struct Patch {
             grain(18,13,2130,1.6f,1.18f);
             grain(51,17,622,1.6f,.94f);
             ring(51,22,481,.62f);
+            // The same ceramic note splits as the plate fails.
+            ring(4,32,1434,.59f,.34f);
+            ring(9,46,1476,.43f,1.27f);
+            ring(33,28,2661,.46f,.51f);
             debris(13,72,111,5,2910,3.3f,.41f);
             for (auto [at,level]:{std::pair{267,.21f},std::pair{352,.119f}}) {
                 grain(at,5,3460,2.3f,level);
@@ -178,6 +189,10 @@ struct Patch {
             grain(14,15,5630,1,.55f,5,.56f);
             grain(24,37,243,1.53f,.82f,7,.57f);
             grain(29,33,4170,1.07f,.29f,4,.24f);
+            // A short supersonic crack inside a descending electrical wake.
+            grain(19,2.9f,6110,1.67f,.91f);
+            ring(18,27,1590,.49f,.24f);
+            ring(21,19,3070,.34f,.32f);
             break;
         case Kind::Venin:
             grain(0,43,3660,3.4f,.64f,19,.32f);

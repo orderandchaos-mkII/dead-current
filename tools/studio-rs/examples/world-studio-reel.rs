@@ -23,6 +23,12 @@ mod demo_director;
 mod dressing;
 #[path = "../src/examples.rs"]
 mod examples;
+#[path = "../src/exchange.rs"]
+mod exchange;
+#[path = "../src/landmarks.rs"]
+mod landmarks;
+#[path = "../src/streets.rs"]
+mod streets;
 #[path = "../src/fixtures.rs"]
 mod fixtures;
 #[path = "../src/footprint.rs"]

@@ -6,9 +6,9 @@ namespace dc {
 // Stage a travelling actor, then hand off via the production death event.
 // The camera is never a force source. The render clock can skip frames,
 // but the body always advances at the simulation's fixed rate.
-inline void fallStills(App &app,const string &folder,bool film) {
-    const int w=film ? 1280 : 496,h=w*9/16;
-    Sheet sheet(4*(w+3),8*(h+3));
+inline void fallStills(App &app,const string &folder,bool film,bool publish=false) {
+    const int w=publish ? stillWidth : film ? 1280 : 496,h=w*9/16;
+    Sheet sheet(publish?1:4*(w+3),publish?1:8*(h+3));
     std::ofstream sound;
     if(film)sound.open(folder+"falls.f32",std::ios::binary);
     auto &g=app.game;
@@ -37,7 +37,7 @@ inline void fallStills(App &app,const string &folder,bool film) {
                cut==0 ? 3 : cut==2 ? 4|16|scavSearch : cut==4 ? 19|listeningWalk : 4|32;
         if (cut==6) a.pose=1;
         a.rhythm=uint8_t(clients);
-        const Vec focus=cut==2 ? Vec{-.56f,44.35f} : cut==5 ? Vec{.25f,-11.22f} :
+        const Vec focus=publish ? Vec{-91.f,166.6f} : cut==2 ? Vec{-.56f,44.35f} : cut==5 ? Vec{.25f,-11.22f} :
                         cut==4 ? Vec{3.89f,44.2f}:Vec{0,71.78f};
         const float yaw=array<float,8>{1.87f,2.11f,2.41f,3.38f,2.98f,2.75f,2.14f,3.51f}[cut];
         a.speed=array<float,8>{3.24f,5.74f,0,1.18f,.77f,0,.78f,1.24f}[cut];
@@ -74,7 +74,8 @@ inline void fallStills(App &app,const string &folder,bool film) {
                 const auto zone=cut==2?Zone::LeftArm:cut==6?Zone::RightArm:Zone::Chest;
                 const auto at=bodyPoint(a,zone);
                 const float floor=elevation(a.pos,g.bits);
-                const Vec origin=focus+(cut==4 ? Vec{-.73f,-2.28f} :
+                // At the siding the rear angle shoots through the freight van.
+                const Vec origin=focus+(cut==4 && !publish ? Vec{-.73f,-2.28f} :
                                          cut==2 ? Vec{1.53f,.96f} : Vec{cut%3?-2.f:2.f,3});
                 g.a[source].pos=origin;
                 Kit kit{cut==3 || cut==6 ? Kite : cut==2 ? Vesper : Lumen};
@@ -111,7 +112,9 @@ inline void fallStills(App &app,const string &folder,bool film) {
             ear.pos=centre+Vec{std::sin(bearing),std::cos(bearing)}*range;
             ear.jump=.389f+.77f*ease;
             View v{};
-            v.quality=3;v.time=g.time*tick;v.menu=false;
+            if(publish)ultraStill(v);
+            else v.quality=View::Survey;
+            v.time=g.time*tick;v.menu=false;
             v.ads=1;v.zoom=(beast?1.24f:1.43f)+.221f*ease;
             v.yaw=ear.yaw=-bearing;
             float y=(beast?1.277f:cut==2||cut==6?.68f:.95f)*(1-ease)+.38f*ease;
@@ -137,10 +140,13 @@ inline void fallStills(App &app,const string &folder,bool film) {
                     Sheet shot(w,h);shot.take(0,0,w,h);
                     shot.save(folder+"falls-"+std::to_string(1000+cut*90+f/2));
                 }
-                if(col>=0)sheet.take(col*(w+3),cut*(h+3),w,h);
+                if(publish) {
+                    Sheet shot(w,h);shot.take(0,0,w,h);
+                    shot.save(folder+"fall-"+std::to_string(cut)+"-"+std::to_string(col));
+                } else if(col>=0)sheet.take(col*(w+3),cut*(h+3),w,h);
             }
         }
     }
-    sheet.save(folder+"falls");
+    if(!publish)sheet.save(folder+"falls");
 }
 } // namespace dc

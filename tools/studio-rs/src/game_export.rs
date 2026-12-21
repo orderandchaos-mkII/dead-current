@@ -194,6 +194,7 @@ struct ExportedLayout {
     watches: Vec<ExportEdge>,
     exits: Vec<ExportExit>,
     lamps: Vec<ExportLamp>,
+    streetlights: Vec<u32>,
     sources: Vec<practicals::Source>,
     sites: Vec<ExportSite>,
     path_segments: Vec<ExportPathSeg>,
@@ -659,6 +660,10 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_f32(&mut out,h);
         push_u32(&mut out,n);
     }
+    // Optional v4 tail. Older live preview clients stop after the stairs.
+    out.extend_from_slice(b"SLMP");
+    push_u32(&mut out, l.streetlights.len() as u32);
+    for &i in &l.streetlights { push_u32(&mut out, i); }
     out
 }
 
@@ -781,6 +786,9 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     for lm in &l.lamps {
         writeln!(src, "        {{{{{},{}}},{},{}}},", cf(lm.x), cf(lm.z), cf(lm.y), lm.tint).unwrap();
     }
+    writeln!(src, "    }};").unwrap();
+    writeln!(src, "    m.streetlights = {{").unwrap();
+    for i in &l.streetlights { writeln!(src, "        {i},").unwrap(); }
     writeln!(src, "    }};").unwrap();
 
     writeln!(src, "    m.sources = {{").unwrap();
@@ -1304,7 +1312,7 @@ fn write_native_bin_mesh(
     let mut sub_tris: Vec<Tri3> = Vec::with_capacity(verts.len() / 3 + 4096);
     for tri in verts.chunks_exact(3) {
         // Filter out editor-only raid marker cones (layer == 3.0)
-        if tri[0].layer > 2.5 {
+        if tri[0].layer > 2.5 && tri[0].layer != crate::vista_builder::DISTANT {
             continue;
         }
         // Keep everything safely inside [-495, 495] x [-14, 58] so int16 quant never overflows!
@@ -1332,7 +1340,9 @@ fn write_native_bin_mesh(
     for t in sub_tris {
         let cx = (t.v[0].pos[0] + t.v[1].pos[0] + t.v[2].pos[0]) / 3.0;
         let cz = (t.v[0].pos[2] + t.v[1].pos[2] + t.v[2].pos[2]) / 3.0;
-        let level = if cx.abs() > 170.0 || cz.abs() > 135.0 { 3 } else { 0 };
+        // Only unreachable scenery gets extended draw distance. In a
+        // long district the last two streets can be well past z = 135 m.
+        let level = if t.v[0].layer == crate::vista_builder::DISTANT { 3 } else { 0 };
         let cell_sz = if level == 3 { 48.0 } else { 32.0 };
         let gx = (cx / cell_sz).floor() as i32;
         let gz = (cz / cell_sz).floor() as i32;
@@ -1406,6 +1416,10 @@ fn write_native_bin_mesh(
                 86 if ny < 0.97 => 13,
                 other => other,
             };
+            // Two static materials identify silhouettes and their lit
+            // windows to the native and WebGL atmospheric pass.
+            let mat = if level != 3 || mat == 6 { mat }
+                else if mat == 74 { 88 } else { 87 };
             // Compute wallInk edge-distance UV bytes for vertical wall materials (12, 54..59)
             let is_wall_skin = (mat == 12 || (mat >= 54 && mat <= 59)) && ny.abs() < 0.2;
             let wall_rest: [[u8; 3]; 3] = if mat == 77 {
@@ -1867,6 +1881,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 case_hulls.push((first..blocks.len(),p.wx,p.wz));
                 continue;
             }
+            if p.asset_id==crate::exchange::DESK {
+                let frame=crate::mesh_builder::Frame::new(p.wx,p.y,p.wz,p.angle,1.);
+                for ([x,y,z],[w,h,d]) in crate::exchange::PARTS {
+                    let [x,y,z]=frame.pt(x*p.scale,y*p.scale,z*p.scale);
+                    emit_hull(&mut blocks,x,z,p.angle,w*p.scale,d*p.scale,h*p.scale,y,0);
+                }
+                continue
+            }
             if p.is_loot || bottom>crate::footprint::FLOOR+0.02 || h<0.45 || r.half.max_element()<0.27{continue}
             emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,h+bottom,0.,0);
         }
@@ -1984,6 +2006,15 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
         let y=|x| terrain.surface(net,x,m.z)-game_floor(&heights,x,m.z);
         emit_hull(&mut blocks,m.x,m.z,0.,10.56,2.82,3.16,y(m.x)+0.61,0);
+        if m.label==crate::landmarks::MAIL_SIDING {
+            let datum=terrain.surface(net,m.x,m.z);
+            for leg in crate::landmarks::legs(){
+                for ([dx,dy,dz],[w,h,d]) in leg.solids() {
+                    let (x,z)=(m.x+dx,m.z+dz);
+                    emit_hull(&mut blocks,x,z,0.,w,d,h,datum+dy-game_floor(&heights,x,z),0);
+                }
+            }
+        }
         for sign in [-1.,1.] {
             let x=m.x+sign*3.46;
             emit_hull(&mut blocks,x,m.z,0.,2.32,2.25,0.68,y(m.x)+0.06,0);
@@ -1992,31 +2023,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
     // B5. Compute Outer Playable Perimeter Bounds FIRST so water barriers stay strictly inside `inDistrict`!
-    let (mut px0, mut pz0, mut px1, mut pz1) = (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
-    for b in &solved.buildings {
-        px0 = px0.min(b.world_bounds.x0);
-        pz0 = pz0.min(b.world_bounds.z0);
-        px1 = px1.max(b.world_bounds.x1);
-        pz1 = pz1.max(b.world_bounds.z1);
-    }
-    for r in &net.roads {
-        for p in &r.pts {
-            px0 = px0.min(p[0]);
-            pz0 = pz0.min(p[1]);
-            px1 = px1.max(p[0]);
-            pz1 = pz1.max(p[1]);
-        }
-    }
-    if !px0.is_finite() {
-        px0 = -40.0;
-        pz0 = -40.0;
-        px1 = 40.0;
-        pz1 = 40.0;
-    }
-    let bx0 = (px0 - 11.0).clamp(-195.0, -30.0);
-    let bx1 = (px1 + 11.0).clamp(30.0, 195.0);
-    let bz0 = (pz0 - 11.0).clamp(-350.0, -30.0);
-    let bz1 = (pz1 + 11.0).clamp(30.0, 350.0);
+    let [bx0,bz0,bx1,bz1] = crate::vista_builder::perimeter(solved);
 
     // B6. Low Water-Bank Containment Barriers (h = 0.05m < 0.1m: prevents walking into deep canal/estuary water,
     //     while allowing clear tactical sightlines & rifle fire across the canal and leaving all 4 bridges 100% open!)
@@ -2702,7 +2709,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             .enumerate()
             .find(|(_, vb)| {
                 let b=&solved.buildings[vb.bi];
-                b.id==hid || (landmarks.is_some() && b.style.sign_text==hid)
+                b.id==hid || b.spec.landmark==Some(hid) || b.style.sign_text==hid
             })
         {
             if let Some(pair) = pick_two_cardinal(vb) {
@@ -2951,6 +2958,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     // Keep the activation disc clear, leave room outside each gantry
     // foot, and frame the sign from the last six metres of the run-in.
     // A navigable centre alone can put the sign behind a fence.
+    use crate::footprint::{EXIT_POST, EXIT_RUN, PREFERRED_GAP};
     let landing=|[x,z]:[f32;2]| {
         for ring in 0..=32 {
             let n=if ring==0 {1} else {ring*8};
@@ -2965,9 +2973,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                         (dx*b.s-dz*b.c).abs()<b.w*0.5+1.5 && (dx*b.c+dz*b.s).abs()<b.d*0.5+1.5
                     }) { continue }
                 let level=floor_height_at(u,v);
-                if ![-2.37,2.37].iter().all(|dx| is_clear(u+dx,v,1.66) &&
-                    (floor_height_at(u+dx,v)-level).abs()<0.29) {continue}
-                if is_clear_seg([u,v],[u,v-v.signum()*6.8],1.09) {return Some([u,v])}
+                // The posts are added by practicals after route generation.
+                // Leave a continuous lane between them or beside them.
+                if ![-EXIT_POST,EXIT_POST].iter().all(|dx| is_clear(u+dx,v,1.66) &&
+                    (floor_height_at(u+dx,v)-level).abs()<0.29 &&
+                    !net.roads.iter().any(|r| r.pts.windows(2).any(|p|
+                        pt_seg_dist(u+dx,v,p[0][0],p[0][1],p[1][0],p[1][1])<PREFERRED_GAP*0.5+0.28
+                    ))) {continue}
+                if is_clear_seg([u,v],[u,v-v.signum()*EXIT_RUN],1.09) {return Some([u,v])}
             }
         }
         None
@@ -3120,20 +3133,31 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     let mut crossing_ws = Vec::with_capacity(6);
     let mut crossing_posts = Vec::with_capacity(12);
     for &(cp, cw) in &crossing_raw {
-        let p = find_near(cp[0], cp[1], 0.72, 10.0);
-        crossing_pts.push(p);
+        let mut p = find_near(cp[0], cp[1], 0.72, 10.0);
         // Span the carriageway perpendicular to the nearest lane. A second
         // street may meet this one, so check both verges before planting posts.
         let mut tangent=0.;
         let mut best=f32::INFINITY;
+        let mut centre=p;
+        let mut half=cw*0.5;
         for r in &net.roads{
             for seg in r.pts.windows(2){
                 let ([x,z],[u,v])=(seg[0],seg[1]);
                 let d=pt_seg_dist(p[0],p[1],x,z,u,v);
-                if d<best && (v-z).hypot(u-x)>0.001 {best=d;tangent=(v-z).atan2(u-x)}
+                if d<best && (v-z).hypot(u-x)>0.001 {
+                    best=d;
+                    tangent=(v-z).atan2(u-x);
+                    let line=crate::footprint::Line::new(glam::vec2(x,z),glam::vec2(u,v));
+                    centre=line.closest(glam::Vec2::from_array(p)).to_array();
+                    half=r.half_w;
+                }
             }
         }
-        let mut radius=cw*0.5+0.35;
+        if best<=half && is_clear(centre[0],centre[1],0.72) && is_reachable(centre[0],centre[1]) {
+            p=centre;
+        }
+        crossing_pts.push(p);
+        let mut radius=half+0.35;
         let mut dir=[-tangent.sin(),tangent.cos()];
         let mut optimum=f32::INFINITY;
         for k in 0..13 {
@@ -3141,12 +3165,16 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             let angle=tangent+turn;
             let (dx,dz)=(-angle.sin(),angle.cos());
             for index in 0..7 {
-                let r=cw*0.5+0.35+0.60*index as f32;
-                let mut cost=turn.abs()*4.+(r-cw*0.5)*0.6;
+                let r=half+0.35+0.60*index as f32;
+                let mut cost=turn.abs()*4.+(r-half)*0.6;
                 if cost>=optimum {continue}
                 for side in [-1.,1.]{
                     let (x,z)=(p[0]+side*dx*r,p[1]+side*dz*r);
-                    if !is_clear(x,z,0.79) || in_any_water(x,z) {cost+=100.}
+                    // A bridge has a solid kerb above water. A slim post
+                    // fits here even when the parapet is close behind it.
+                    let deck=on_any_road_lane(x,z,0.48);
+                    if !is_clear(x,z,if deck {0.18} else {0.79}) ||
+                        (in_any_water(x,z) && !deck) {cost+=100.}
                     if on_any_road_lane(x,z,0.08) {cost+=6.}
                     if net.roads.iter().any(|road|road.pts.windows(2).any(|seg|
                         pt_seg_dist(x,z,seg[0][0],seg[0][1],seg[1][0],seg[1][1])<1.16)) {cost+=120.}
@@ -3440,6 +3468,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         watches,
         exits,
         lamps: vec![],
+        streetlights: vec![],
         sources: vec![],
         sites: all_sites,
         path_segments,
@@ -3539,11 +3568,21 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         let inside=l.interiors.iter().find(|r|(r.cx-x).hypot(r.cz-z)<0.5);
         let doors=inside.map(|h|l.thresholds[h.first as usize..(h.first+h.doors) as usize].iter()
             .map(|t|[t.ax,t.az,t.width,t.gate as f32,t.ox,t.oz]).collect::<Vec<_>>()).unwrap_or_default();
+        // A named site can also be a regular, unshuttered interior. Require
+        // the same connected entrances and a reason to visit it in either case.
+        if let Some(key) = b.spec.landmark {
+            if doors.len() < 2 {
+                return Err(format!("{} needs two connected entrances at {key}",scene.name));
+            }
+            if !l.sites.iter().any(|p| footprint.contains(glam::vec2(p.sx,p.sz),0.)) {
+                return Err(format!("{} needs searchable stock at {key}",scene.name));
+            }
+        }
         let room=l.rooms.iter().position(|r|(r.x-x).hypot(r.z-z)<0.5);
         let name=if let Some(slot)=room{&l.rooms[slot].name}
             else if !b.style.sign_text.is_empty(){&b.style.sign_text}
             else{b.spec.label};
-        lots.push(json!({"id":b.id,"name":name,"room":room,"kind":b.spec.id,
+        lots.push(json!({"id":b.id,"name":name,"room":room,"kind":b.spec.id,"landmark":b.spec.landmark,
             "x":x,"z":z,"stories":b.style.max_floors,"doors":doors,
             "plan":footprint.outer.corners().map(|p|p.to_array()),
             "solids":footprint.solids.iter().map(|r|[r.c.x,r.c.y,r.half.x*2.,r.half.y*2.]).collect::<Vec<_>>()}));

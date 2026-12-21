@@ -70,10 +70,10 @@ impl Plan{
 // A covered passage in a dual-frontage high street. The west side is a
 // working service lane, the east side looks onto an enclosed garden.
 fn meridian(p:&mut Plan){
-    for z in [-23.,23.]{p.ground("road_tarmac",8.,&[[-57.,z],[56.,z]])}
-    for x in [-30.,32.]{p.ground("road_tarmac",7.8,&[[x,-50.],[x,50.]])}
-    p.ground("pavement",3.2,&[[-8.,-23.],[-8.,23.]]);
-    p.ground("pavement",3.2,&[[15.,-23.],[15.,23.]]);
+    for z in [-23.,23.]{p.ground("road_tarmac",crate::streets::STREET,&[[-57.,z],[56.,z]])}
+    for x in [-30.,32.]{p.ground("road_tarmac",crate::streets::STREET,&[[x,-50.],[x,50.]])}
+    p.ground("pavement",crate::streets::WALK,&[[-8.,-23.],[-8.,23.]]);
+    p.ground("pavement",crate::streets::WALK,&[[15.,-23.],[15.,23.]]);
     p.lot("common_plaza",[-9.8,15.2,16.5,18.7]);
     p.lot("cobble",[-9.8,-18.7,16.5,-15.2]);
     p.lot("grass_garden",[4.8,-13.6,13.,13.6]);
@@ -89,7 +89,7 @@ fn meridian(p:&mut Plan){
         ("grocer","HOURS",2,"mint"),("restaurant","LOTUS",3,"rose")].into_iter().enumerate(){
         p.shop(kind,[(i as f32-2.)*9.,35.],[3,3,h],PI,sign,tone);
     }
-    p.shop("post_office",[-15.,-35.],[5,3,2],0.,"AIR MAIL","gold");
+    p.shop("relay_09",[-15.,-35.],[5,3,2],0.,"AIR MAIL","gold");
     p.shop("library",[0.,-36.5],[4,4,3],0.,"ARCHIVE","blue");
     p.shop("pharmacy",[15.,-35.],[4,3,1],0.,"APOTHECA","mint");
     p.lot("carpark",[-51.,-15.,-37.,15.]);
@@ -103,14 +103,14 @@ fn meridian(p:&mut Plan){
 // A distribution street and the backs of the same lots facing the water.
 // Warehouses frame paths to the quay. The opposite parade has service yards.
 fn breakwater(p:&mut Plan){
-    p.ground("road_tarmac",8.6,&[[-72.,0.],[0.,0.],[42.,0.],[72.,-4.]]);
-    for x in [-48.,46.]{p.ground("alley_lane",5.6,&[[x,-31.],[x,40.]])}
+    p.ground("road_tarmac",crate::streets::MAIN,&[[-72.,0.],[0.,0.],[42.,0.],[72.,-4.]]);
+    for x in [-48.,46.]{p.ground("alley_lane",crate::streets::SERVICE,&[[x,-31.],[x,40.]])}
     p.ground("water_canal",0.,&[[-87.,-66.],[88.,-66.],[88.,-42.],[8.,-40.],[-6.,-36.],[-87.,-36.]]);
     p.ground("dock_apron",0.,&[[-65.,-36.],[-6.,-36.],[8.,-40.],[68.,-41.5],[68.,-25.],[-65.,-25.]]);
-    p.ground("pavement",3.2,&[[-4.,0.],[-4.,-30.]]);
-    p.shop("warehouse",[-33.,-16.],[6,5,1],0.,"FREEPORT","blue");
-    p.shop("workshop",[-15.,-14.],[4,4,2],0.,"ECHO","gold");
-    p.shop("garage",[8.,-13.],[5,3,1],0.,"FERRY","rose");
+    p.ground("pavement",crate::streets::WALK,&[[-4.,0.],[-4.,-30.]]);
+    p.shop("bonded_stores",[-33.,-16.],[6,5,1],0.,"FREEPORT","blue");
+    p.shop("pump_house",[-15.,-14.],[4,4,2],0.,"ECHO","gold");
+    p.shop("ferry_shed",[8.,-13.],[5,3,1],0.,"FERRY","rose");
     p.shop("warehouse",[29.,-16.],[7,5,2],0.,"COLD STORE","mint");
     p.lot("concrete_yard",[1.,-24.5,16.,-18.]);
     for (i,(kind,sign,h,tone)) in [
@@ -121,7 +121,7 @@ fn breakwater(p:&mut Plan){
     }
     p.lot("concrete_yard",[-38.,17.,-10.,31.]);
     p.lot("carpark",[3.,17.,37.,35.]);
-    p.ground("alley_lane",4.6,&[[-48.,34.],[-4.,34.],[-4.,0.]]);
+    p.ground("alley_lane",crate::streets::LANE,&[[-48.,34.],[-4.,34.],[-4.,0.]]);
     p.shop("post_office",[58.,12.],[4,4,3],-FRAC_PI_2,"HARBOUR","mint");
     p.wall("brick_wall",[8.,-17.5],[8.,-24.5]);
     p.wall("mesh_fence",[8.,-24.5],[12.,-24.5]);
@@ -132,8 +132,8 @@ fn breakwater(p:&mut Plan){
 // Two different generated district types share the same through road.
 // Saved zone metadata lets the editor repaint either side independently.
 fn juniper(p:&mut Plan){
-    for z in [-41.,39.]{p.ground("road_tarmac",7.8,&[[-88.,z],[85.,z-3.]])}
-    for x in [-69.,12.,66.]{p.ground("road_tarmac",7.4,&[[x,-52.],[x-1.,52.]])}
+    for z in [-41.,39.]{p.ground("road_tarmac",crate::streets::STREET,&[[-88.,z],[85.,z-3.]])}
+    for x in [-69.,12.,66.]{p.ground("road_tarmac",crate::streets::STREET,&[[x,-52.],[x-1.,52.]])}
     p.zone(PlotType::ResidentialTerrace,826,&[[-61.,-34.],[4.,-35.],[3.,30.],[-53.,32.],[-62.,23.]]);
     p.zone(PlotType::Commercial,912,&[[19.,-35.],[58.,-36.],[57.,29.],[19.,30.]]);
 }
@@ -158,9 +158,9 @@ pub fn review(root:&std::path::Path,out:&std::path::Path,full:bool)->Result<(),S
         match key{
             "meridian"=>{
                 let floor=solved.buildings.iter().find(|b|b.spec.id=="relay_hall").unwrap().base_y;
-                frame("concourse",[0.,floor+1.58,12.5],[0.,floor+1.7,-13.5],2,64.);
-                frame("seating",[-1.6,floor+1.43,6.],[3.1,floor+1.32,-1.],2,59.);
-                frame("machines",[1.2,floor+1.47,-11.2],[-3.9,floor+1.22,-5.],2,61.);
+                frame("concourse",[2.75,floor+1.58,4.],[0.,floor+1.45,0.3],2,64.);
+                frame("operator",[-1.6,floor+1.74,2.6],[0.4,floor+1.28,0.3],2,59.);
+                frame("machines",[1.2,floor+1.47,-9.2],[-3.9,floor+1.22,-6.],2,61.);
                 frame("high-street",[-23.,road(-23.,21.),21.],[1.,2.5,32.],2,56.);
                 frame("service",[-7.8,road(-7.8,16.),16.],[-7.9,1.46,-8.],1,64.);
                 frame("garden",[14.5,road(14.5,12.),12.],[5.5,2.,-3.],2,62.);

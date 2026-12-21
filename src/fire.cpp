@@ -60,7 +60,7 @@ void Game::displace() {
         // behind the door or throw the body when the door opens.
         if(p.x==past.x)v.x=0;
         if(p.z==past.z)v.z=0;
-        v=v*.84f;
+        v=v*knockDecay;
         if(v.len()<.08f)v={};
     }
 }

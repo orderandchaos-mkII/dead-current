@@ -1,4 +1,8 @@
+#[path = "trace_vectorizer/features.rs"]
+mod features;
+pub(crate) use features::change_type;
 use crate::catalogue::CELL_SIZE;
+use crate::streets;
 use crate::model::{
     key_of, BuildingTransform, CellData, DistrictZoneMeta, Pt2, Scene, Stroke,
     WallStroke,
@@ -27,6 +31,26 @@ pub enum PlotType {
     ForecourtTransit,
     CarPark,
     CommonPark,
+}
+
+fn passage_width(kind: PlotType) -> f32 {
+    match kind {
+        PlotType::Industrial | PlotType::WaterfrontDock | PlotType::ForecourtTransit => 2.6,
+        _ => streets::WALK,
+    }
+}
+
+// Same separation for an imported block and a repainted zone. Service
+// access needs more room than a ginnel, even on the smallest parcels.
+fn building_gap(kind: PlotType, layout: PlotLayout, scale: f32) -> f32 {
+    match (kind, layout) {
+        (PlotType::Industrial | PlotType::ForecourtTransit, _) => (3.6 + 0.8 * scale).clamp(4., 5.5),
+        (PlotType::ResidentialSuburban | PlotType::WaterfrontDock, _) => 3.2 + 0.65 * scale,
+        (_, PlotLayout::PerimeterBlock) => (1.4 + 0.3 * scale).max(crate::footprint::MIN_GAP),
+        (_, PlotLayout::CentralLandmark) => 4. + 0.7 * scale,
+        (_, PlotLayout::Scattered | PlotLayout::DeepInterior) => 3. + 0.7 * scale,
+        _ => (1.8 + 0.5 * scale).max(crate::footprint::PREFERRED_GAP),
+    }
 }
 
 impl PlotType {
@@ -303,12 +327,10 @@ pub struct VectorizeOptions {
     pub road_width_scale: f32,
     /// Global default Building Scale (0.45..=2.2, default 1.0): directly controls building size & how many fit per plot!
     pub building_scale: f32,
-    /// Global default Plot Fill density (0.2..=1.0, default 0.74)
+    /// Global default Plot Fill density (0.2..=1.0, default 0.86)
     pub plot_fill: f32,
     /// Guide map influence (0.0..=1.0, default 0.72): controls how closely buildings/yards follow the map underlay
     pub guide_influence: f32,
-    /// Sidewalk + setback inset between road edge and plot boundary (metres)
-    pub sidewalk_m: f32,
     pub extract_roads: bool,
     pub include_minor_roads: bool,
     pub include_footpaths: bool,
@@ -334,9 +356,8 @@ impl Default for VectorizeOptions {
             leeway_m: 3.5,
             road_width_scale: 1.0,
             building_scale: 1.0,
-            plot_fill: 0.74,
+            plot_fill: 0.86,
             guide_influence: 0.72,
-            sidewalk_m: 2.0,
             extract_roads: true,
             include_minor_roads: true,
             include_footpaths: false,
@@ -356,7 +377,23 @@ pub struct TraceGuideRoad {
     pub pts: Vec<[f32; 2]>,
     pub width_m: f32,
     pub is_major: bool,
+    pub ground: &'static str,
     pub name: String,
+}
+
+impl TraceGuideRoad {
+    fn radius(&self) -> f32 {
+        self.width_m * 0.5 + streets::sidewalk(self.ground, self.width_m)
+    }
+}
+
+// Cluster using source measurements. Only then fit the resulting street
+// into the playable district. Customised guide splines already use metres.
+fn fit_guides(roads: &mut [TraceGuideRoad], scale: f32) {
+    for r in roads {
+        let metres = streets::from_survey(r.ground, r.width_m) * scale.clamp(0.55, 1.75);
+        r.width_m = (metres.max(1.8) * 10.).round() / 10.;
+    }
 }
 
 /// A buildable city-block Plot enclosed by Road Splines (inset back for sidewalks).
@@ -1236,7 +1273,7 @@ fn extract_clean_road_splines(
             measured_w.clamp(7.0, 10.5)
         } else {
             measured_w.clamp(4.8, 7.0)
-        } * opts.road_width_scale.clamp(0.55, 1.75);
+        };
 
         chains.push(RawChain {
             pts: wpts,
@@ -1285,6 +1322,7 @@ fn extract_clean_road_splines(
                     pts: simp,
                     width_m: c.width_m,
                     is_major: c.is_major,
+                    ground: if c.is_major || c.width_m >= 5.2 { "road_tarmac" } else { "alley_lane" },
                     name: String::new(),
                 })
             } else {
@@ -1403,7 +1441,7 @@ fn extract_clean_road_splines(
         merged = false;
         'outer: for i in 0..roads.len() {
             for j in (i + 1)..roads.len() {
-                if roads[i].is_major != roads[j].is_major {
+                if roads[i].is_major != roads[j].is_major || roads[i].ground != roads[j].ground {
                     continue;
                 }
                 let a0 = roads[i].pts[0];
@@ -1806,6 +1844,7 @@ pub fn extract_trace_guides_with_roads(
     } else if img.is_some() {
         let mut r = extract_clean_road_splines(&major_mask, &street_mask, &label_mask, &water_mask, gw, gh, cell_m, opts, &px_to_world);
         merge_parallel_doubled_roads(&mut r, (opts.leeway_m * 0.35).clamp(0.7, 3.0));
+        fit_guides(&mut r, opts.road_width_scale);
         r
     } else {
         Vec::new()
@@ -1944,7 +1983,6 @@ pub fn extract_osm_guides_with_roads(
         cr.to_vec()
     } else if opts.extract_roads {
         let mut raw_roads: Vec<TraceGuideRoad> = Vec::new();
-        let r_scale = opts.road_width_scale.clamp(0.55, 1.75);
         let simp_eps = (opts.leeway_m * 0.35).clamp(0.7, 3.0);
 
         for r in &osm.roads {
@@ -1954,6 +1992,13 @@ pub fn extract_osm_guides_with_roads(
             if r.is_service && !opts.include_minor_roads {
                 continue;
             }
+            let ground = if r.is_footpath || r.highway == "pedestrian" {
+                "pavement"
+            } else if r.is_service {
+                "alley_lane"
+            } else {
+                "road_tarmac"
+            };
             let mut cur_chain: Vec<[f32; 2]> = Vec::new();
             for i in 1..r.pts.len() {
                 let wa = osm.to_world(r.pts[i - 1][0], r.pts[i - 1][1]);
@@ -1970,7 +2015,8 @@ pub fn extract_osm_guides_with_roads(
                             if poly_length(&cur_chain) >= 5.0 {
                                 raw_roads.push(TraceGuideRoad {
                                     pts: rdp_simplify(&cur_chain, simp_eps),
-                                    width_m: (r.width_m * r_scale).clamp(2.4, 16.0),
+                                    ground,
+                                    width_m: r.width_m,
                                     is_major: r.is_major,
                                     name: r.name.clone(),
                                 });
@@ -1984,7 +2030,8 @@ pub fn extract_osm_guides_with_roads(
                     if poly_length(&cur_chain) >= 5.0 {
                         raw_roads.push(TraceGuideRoad {
                             pts: rdp_simplify(&cur_chain, simp_eps),
-                            width_m: (r.width_m * r_scale).clamp(2.4, 16.0),
+                            ground,
+                            width_m: r.width_m,
                             is_major: r.is_major,
                             name: r.name.clone(),
                         });
@@ -1995,7 +2042,8 @@ pub fn extract_osm_guides_with_roads(
             if cur_chain.len() >= 2 && poly_length(&cur_chain) >= 5.0 {
                 raw_roads.push(TraceGuideRoad {
                     pts: rdp_simplify(&cur_chain, simp_eps),
-                    width_m: (r.width_m * r_scale).clamp(2.4, 16.0),
+                    ground,
+                    width_m: r.width_m,
                     is_major: r.is_major,
                     name: r.name.clone(),
                 });
@@ -2006,6 +2054,7 @@ pub fn extract_osm_guides_with_roads(
         chain_degree2_roads(&mut raw_roads, simp_eps);
         merge_parallel_doubled_roads(&mut raw_roads, simp_eps);
         chain_degree2_roads(&mut raw_roads, simp_eps);
+        fit_guides(&mut raw_roads, opts.road_width_scale);
         raw_roads
     } else {
         Vec::new()
@@ -2124,9 +2173,8 @@ fn pack_fields_to_preview(
             }
         }
     }
-    let sw_inset = opts.sidewalk_m.clamp(0.8, 5.0);
     for r in &roads {
-        let rad = r.width_m * 0.5 + sw_inset;
+        let rad = r.radius();
         for i in 1..r.pts.len() {
             let a = r.pts[i - 1];
             let b = r.pts[i];
@@ -2148,7 +2196,7 @@ fn pack_fields_to_preview(
         let mut faces_road = false;
         let mut faces_major = false;
         for r in &roads {
-            let max_d = r.width_m * 0.5 + sw_inset + 6.5;
+            let max_d = r.radius() + 6.5;
             for k in 1..r.pts.len() {
                 if pt_seg_dist(mx, mz, r.pts[k - 1][0], r.pts[k - 1][1], r.pts[k][0], r.pts[k][1]) <= max_d {
                     faces_road = true;
@@ -2495,15 +2543,7 @@ fn pack_fields_to_preview(
         let base_w_cells = (4.0 * eff_s).round().clamp(3.0, 9.0) as i32;
         let base_d_cells = (3.2 * eff_s).round().clamp(3.0, 6.0) as i32;
 
-        let min_gap = match (eff_type, eff_layout) {
-            (PlotType::ResidentialSuburban, _) => (5.2 + 1.2 * eff_s).clamp(4.8, 8.5),
-            (PlotType::Industrial, _) => (5.5 + 1.2 * eff_s).clamp(5.0, 9.0),
-            (_, PlotLayout::PerimeterBlock) => (1.2 + 0.35 * eff_s).clamp(1.2, 2.4),
-            (_, PlotLayout::Scattered) => (4.5 + 1.4 * eff_s).clamp(4.0, 8.0),
-            (_, PlotLayout::DeepInterior) => (4.2 + 1.0 * eff_s).clamp(3.8, 7.2),
-            (_, PlotLayout::CentralLandmark) => (6.0 + 1.5 * eff_s).clamp(5.5, 9.5),
-            _ => (2.4 + 0.8 * eff_s).clamp(2.2, 4.5),
-        };
+        let min_gap = building_gap(eff_type, eff_layout, eff_s);
 
         // Collect & sort Plot edges
         struct PlotEdge {
@@ -2850,7 +2890,7 @@ fn pack_fields_to_preview(
                         for r in &roads {
                             for k in 1..r.pts.len() {
                                 let d = pt_seg_dist(c[0], c[1], r.pts[k - 1][0], r.pts[k - 1][1], r.pts[k][0], r.pts[k][1])
-                                    - (r.width_m * 0.5 + sw_inset);
+                                    - r.radius();
                                 if d < d_road {
                                     d_road = d;
                                 }
@@ -2943,7 +2983,7 @@ fn pack_fields_to_preview(
                             for r in &roads {
                                 for k in 1..r.pts.len() {
                                     let d = pt_seg_dist(cx, cz, r.pts[k - 1][0], r.pts[k - 1][1], r.pts[k][0], r.pts[k][1])
-                                        - (r.width_m * 0.5 + sw_inset);
+                                        - r.radius();
                                     if d < d_road {
                                         d_road = d;
                                     }
@@ -3159,7 +3199,7 @@ fn pack_fields_to_preview(
                         return true;
                     }
                     for r in &roads {
-                        let hw = r.width_m * 0.5 + sw_inset + pad;
+                        let hw = r.radius() + pad;
                         for k in 1..r.pts.len() {
                             if pt_seg_dist(wx, wz, r.pts[k - 1][0], r.pts[k - 1][1], r.pts[k][0], r.pts[k][1]) < hw {
                                 return true;
@@ -3216,6 +3256,7 @@ fn pack_fields_to_preview(
         });
     }
 
+    features::guides(&mut preview);
     preview.roads = roads;
     preview.compute_ms = t0.elapsed().as_secs_f32() * 1000.0;
     preview
@@ -3294,11 +3335,7 @@ pub fn materialize_guides_to_scene(
 
     for r in &preview.roads {
         stats.roads += 1;
-        let gt = if r.is_major || r.width_m >= 5.2 {
-            "road_tarmac"
-        } else {
-            "alley_lane"
-        };
+        let gt = r.ground;
         scene.strokes.push(Stroke {
             uid: format!("tr_road_{}", stats.roads),
             kind: "poly".into(),
@@ -3440,7 +3477,7 @@ pub fn simplify_scene_strokes(scene: &mut Scene, tol_m: f32) -> (usize, usize) {
         if let Some(pts) = &st.points {
             before_pts += pts.len();
         }
-        let is_mergeable_road = !st.closed
+        let is_mergeable_road = !st.closed && !st.no_auto_wfc
             && (st.ground_type == "road_tarmac" || st.ground_type == "alley_lane")
             && st.points.as_ref().map(|p| p.len() >= 2).unwrap_or(false);
         if is_mergeable_road {
@@ -3451,11 +3488,12 @@ pub fn simplify_scene_strokes(scene: &mut Scene, tol_m: f32) -> (usize, usize) {
                 .iter()
                 .map(|p| [p.x, p.z])
                 .collect();
-            let w = st.width.unwrap_or(if st.ground_type == "road_tarmac" { 8.0 } else { 4.2 });
+            let w = st.width.unwrap_or(crate::catalogue::ground_spec(&st.ground_type).width);
             guide_roads.push(TraceGuideRoad {
                 pts: rdp_simplify(&raw, tol_m),
                 width_m: w,
                 is_major: st.ground_type == "road_tarmac",
+                ground: crate::catalogue::ground_spec(&st.ground_type).id,
                 name: String::new(),
             });
             road_meta.push((st.uid, st.ground_type));
@@ -3494,7 +3532,7 @@ pub fn simplify_scene_strokes(scene: &mut Scene, tol_m: f32) -> (usize, usize) {
 
     scene.strokes = non_road_strokes;
     for (idx, gr) in guide_roads.into_iter().enumerate() {
-        let gt = if gr.is_major { "road_tarmac" } else { "alley_lane" };
+        let gt = gr.ground;
         let uid = road_meta
             .get(idx)
             .map(|m| m.0.clone())
@@ -3591,7 +3629,7 @@ fn chain_degree2_roads(raw_roads: &mut Vec<TraceGuideRoad>, simp_eps: f32) {
         merged = false;
         'm_outer: for i in 0..raw_roads.len() {
             for j in (i + 1)..raw_roads.len() {
-                if raw_roads[i].is_major != raw_roads[j].is_major
+                if raw_roads[i].ground != raw_roads[j].ground || raw_roads[i].is_major != raw_roads[j].is_major
                     || (raw_roads[i].width_m - raw_roads[j].width_m).abs() > 2.2
                 {
                     continue;
@@ -3717,7 +3755,7 @@ pub fn merge_parallel_doubled_roads(roads: &mut Vec<TraceGuideRoad>, simp_eps: f
             let len_a = poly_length(&roads[hi].pts);
             for oj in (oi + 1)..order.len() {
                 let di = order[oj];
-                if di >= roads.len() || di == hi {
+                if di >= roads.len() || di == hi || roads[di].ground != roads[hi].ground {
                     continue;
                 }
                 let len_b = poly_length(&roads[di].pts);
@@ -3733,7 +3771,6 @@ pub fn merge_parallel_doubled_roads(roads: &mut Vec<TraceGuideRoad>, simp_eps: f
 
                 let mut flags = vec![false; b_samps.len()];
                 let mut n_par = 0usize;
-                let mut sep_sum = 0.0f32;
                 for (k, &(bp, bt)) in b_samps.iter().enumerate() {
                     let (d, _, at) = closest_on_polyline(bp, &roads[hi].pts);
                     let cos_a = (bt[0] * at[0] + bt[1] * at[1]).abs();
@@ -3742,11 +3779,9 @@ pub fn merge_parallel_doubled_roads(roads: &mut Vec<TraceGuideRoad>, simp_eps: f
                     if d <= max_sep && ang_ok {
                         flags[k] = true;
                         n_par += 1;
-                        sep_sum += d;
                     }
                 }
                 let overlap_frac = n_par as f32 / b_samps.len() as f32;
-                let avg_sep = if n_par > 0 { sep_sum / n_par as f32 } else { 0.0 };
 
                 // Case A: Majority parallel twin (dual carriageway / split lane / parallel service hugger)
                 let is_full_twin = overlap_frac >= 0.50
@@ -3813,15 +3848,8 @@ pub fn merge_parallel_doubled_roads(roads: &mut Vec<TraceGuideRoad>, simp_eps: f
                     if new_a.len() >= 2 {
                         roads[hi].pts = rdp_simplify(&new_a, simp_eps);
                     }
-                    // Widen slightly when collapsing two distinct carriageways into one boulevard
-                    if avg_sep >= 2.2 {
-                        let bonus = if roads[hi].is_major && roads[di].is_major {
-                            (avg_sep * 0.38).min(3.4)
-                        } else {
-                            (avg_sep * 0.22).min(1.8)
-                        };
-                        roads[hi].width_m = (host_w.max(donor_w) + bonus).min(13.2);
-                    }
+                    // A paired carriageway becomes one street with one pair of pavements.
+                    roads[hi].width_m = host_w.max(donor_w);
                     if roads[hi].name.is_empty() && !roads[di].name.is_empty() {
                         roads[hi].name = roads[di].name.clone();
                     }
@@ -4047,7 +4075,7 @@ impl Default for ZoneFillConfig {
             layout: PlotLayout::Auto,
             min_scale,
             max_scale,
-            density: 0.75,
+            density: 0.86,
             setback_m: None,
             target_count: 0,
             carve_yards: true,
@@ -4820,7 +4848,7 @@ pub fn populate_painted_zone(
     }
 
     // Dedicated Coherent Industrial / Forecourt / Dock Estate Planner:
-    // - Small drivable haulage roads (`alley_lane`, 5.6m–5.8m) branching cleanly off external roads via T-junctions
+    // - Small drivable haulage roads (`alley_lane`, 3.8m) branching cleanly off external roads via T-junctions
     // - Dedicated Staff Car Parks with nailed road entrances straight into the 6.0m driving aisle
     // - Wide concrete loading forecourts & outdoor storage yards facing warehouse roller shutters
     // - Rolled-open 6.0m `yard_gate` vehicle entries, 3.4m pedestrian cut-throughs & strict >=3.0m anti-corridor rule!
@@ -4841,7 +4869,7 @@ pub fn populate_painted_zone(
 
     // Dedicated Coherent Commercial / High-Street Planner:
     // - Flush shopfront parades along streets broken by >=3.4m–3.6m paved pedestrian alleys/passages between shops
-    // - Small 5.6m–5.8m access roads (`alley_lane`) turning off the main street straight into Customer Car Parks
+    // - Small 3.8m access roads (`alley_lane`) turning off the main street straight into Customer Car Parks
     // - Rear delivery yards & service lanes behind shops + pocket Market Plazas on larger blocks!
     if eff_type == PlotType::Commercial {
         return populate_commercial_estate(
@@ -4893,19 +4921,7 @@ pub fn populate_painted_zone(
         (wc.clamp(min_w_cells, max_w_cells), dc.clamp(min_d_cells, max_d_cells))
     };
     // Realistic real-world spacing between buildings per zone type (driveways/gardens for suburban, lorry lanes for industrial!)
-    let min_gap = match (eff_type, eff_layout) {
-        (PlotType::ResidentialSuburban, _) => (10.5 + 1.5 * eff_s).clamp(10.0, 13.5),
-        (PlotType::Industrial, _) => (6.0 + 1.2 * eff_s).clamp(5.5, 9.5),
-        (PlotType::Apartments, _) => (5.2 + 1.0 * eff_s).clamp(4.8, 8.5),
-        (PlotType::WaterfrontDock, _) => (4.5 + 0.9 * eff_s).clamp(4.2, 7.5),
-        (PlotType::CivicReligious, _) => (7.5 + 1.2 * eff_s).clamp(7.0, 11.0),
-        (PlotType::ForecourtTransit, _) => (6.5 + 1.0 * eff_s).clamp(6.0, 10.0),
-        (_, PlotLayout::PerimeterBlock) => (1.4 + 0.3 * eff_s).clamp(1.2, 2.5),
-        (_, PlotLayout::Scattered) => (5.2 + 1.4 * eff_s).clamp(4.8, 9.0),
-        (_, PlotLayout::DeepInterior) => (4.8 + 1.0 * eff_s).clamp(4.5, 8.0),
-        (_, PlotLayout::CentralLandmark) => (7.0 + 1.4 * eff_s).clamp(6.5, 10.5),
-        _ => (2.6 + 0.7 * eff_s).clamp(2.4, 4.8),
-    };
+    let min_gap = building_gap(eff_type, eff_layout, eff_s);
 
     let obb_fits = |obb: &Obb2D| -> bool {
         let c = obb.corners();
@@ -5367,7 +5383,7 @@ pub fn populate_painted_zone(
         let bw = c.w_cells as f32 * CELL_SIZE;
         let bd = c.d_cells as f32 * CELL_SIZE;
         let (btype, floors) = pick_building_for_plot(eff_type, bw, bd, c.is_central, c.hash);
-        let bid = format!("az_{}_{}", cfg.seed, scene.transforms.len() + bi + 1);
+        let bid = features::next_id(scene, cfg.seed, bi);
         let gx0 = stage_gx;
         let gz0 = stage_gz;
         stage_gx += c.w_cells + 3;
@@ -5721,16 +5737,7 @@ pub fn populate_painted_zone(
                         let tang = [-n[1], n[0]];
                         if let Some((p0, p1)) = clip_line_to_poly(orig, tang, &zone_poly) {
                             let span_len = (p1[0] - p0[0]).hypot(p1[1] - p0[1]);
-                            let (c_w, c_gt) = match eff_type {
-                                PlotType::Industrial | PlotType::ForecourtTransit => (4.2f32, "pavement"),
-                                PlotType::WaterfrontDock => (3.8f32, "pavement"),
-                                PlotType::Commercial | PlotType::Auto => (3.6f32, "pavement"),
-                                PlotType::ResidentialTerrace
-                                | PlotType::ResidentialSemi
-                                | PlotType::GatedCommunity
-                                | PlotType::Apartments => (3.6f32, "pavement"),
-                                _ => (3.4f32, "pavement"),
-                            };
+                            let c_w = passage_width(eff_type);
                             let w_half = c_w * 0.5;
                             let steps = ((span_len / 2.0).ceil() as usize).max(4);
                             let clear = (1..steps).all(|k| {
@@ -5746,7 +5753,7 @@ pub fn populate_painted_zone(
                                     norm: n,
                                     width: c_w,
                                     half_inset: w_half + 0.28,
-                                    ground_type: c_gt,
+                                    ground_type: "pavement",
                                     p0,
                                     p1,
                                     is_btb: true,
@@ -5819,8 +5826,8 @@ pub fn populate_painted_zone(
                         corridors.push(CorridorSpec {
                             orig,
                             norm,
-                            width: 3.4,
-                            half_inset: 1.95,
+                            width: streets::WALK,
+                            half_inset: streets::WALK * 0.5 + 0.25,
                             ground_type: "pavement",
                             p0,
                             p1,
@@ -6185,6 +6192,7 @@ pub fn populate_painted_zone(
     }
 
     // 7. Save selectable, live-editable District boundary + parametric metadata!
+    features::zone(scene, &generated_bids, eff_type);
     if cfg.save_district {
         let [r, g, b] = eff_type.color_rgb();
         let hex = format!("#{:02x}{:02x}{:02x}", r, g, b);
@@ -6237,9 +6245,9 @@ fn populate_residential_estate(
     use crate::wfc_solver::local_to_world_xf;
 
     const MIN_CORRIDOR_W: f32 = 3.0; // Strictly >= 3x player width for every corridor/gap!
-    const BACK_ALLEY_W: f32 = 3.6;
-    const LANE_W: f32 = 4.0;
-    const GINNEL_W: f32 = 3.4;
+    const BACK_ALLEY_W: f32 = 2.6;
+    const LANE_W: f32 = 2.8;
+    const GINNEL_W: f32 = streets::WALK;
 
     let mut result = ZoneFillResult {
         area_m2,
@@ -7460,7 +7468,7 @@ fn populate_residential_estate(
     let placed_obbs: Vec<Obb2D> = houses.iter().map(|h| h.obb).collect();
 
     for (hi, hh) in houses.iter().enumerate() {
-        let bid = format!("az_{}_{}", cfg.seed, scene.transforms.len() + hi + 1);
+        let bid = features::next_id(scene, cfg.seed, hi);
         let gx0 = stage_gx;
         let gz0 = stage_gz;
         stage_gx += hh.w_cells + 3;
@@ -7986,6 +7994,7 @@ fn populate_residential_estate(
     }
 
     // 12. Save selectable live-editable District boundary + parametric metadata!
+    features::zone(scene, &generated_bids, eff_type);
     if cfg.save_district {
         let [r, g, b] = eff_type.color_rgb();
         let hex = format!("#{:02x}{:02x}{:02x}", r, g, b);
@@ -8014,7 +8023,7 @@ fn populate_residential_estate(
 }
 
 /// Connect any Car Park polygon cleanly to the closest external vehicular road (`road_tarmac` / `alley_lane`)
-/// by emitting a perpendicular `5.6m` wide `alley_lane` access road from the road's centerline straight `2.4m`
+/// by emitting a perpendicular `3.8m` wide `alley_lane` access road from the road's centerline straight `2.4m`
 /// into the carpark's entrance throat (triggering seamless T-junction apron + dropped kerbs + aligned 6.0m aisle!).
 fn emit_carpark_access_road(
     scene: &mut Scene,
@@ -8098,7 +8107,7 @@ fn emit_carpark_access_road(
         kind: "poly".into(),
         closed: false,
         ground_type: "alley_lane".into(),
-        width: Some(5.6),
+        width: Some(streets::SERVICE),
         points: Some(vec![
             Pt2 { x: (road_pt[0] * 10.0).round() / 10.0, z: (road_pt[1] * 10.0).round() / 10.0 },
             Pt2 { x: (edge_mid[0] * 10.0).round() / 10.0, z: (edge_mid[1] * 10.0).round() / 10.0 },
@@ -8153,7 +8162,7 @@ fn snap_endpoint_to_road_cl(
 }
 
 /// Dedicated Coherent Industrial / Forecourt / Dock Estate Planner:
-/// - Small drivable haulage roads (`alley_lane`, 5.8m wide) turning off main roads via T-junctions
+/// - Small drivable haulage roads (`alley_lane`, 3.8m wide) turning off main roads via T-junctions
 /// - Dedicated Staff Car Parks with nailed 5.6m road entrances feeding straight into their 6.0m driving aisles
 /// - Wide concrete loading forecourts & outdoor storage yards (lumber/bricks/steel/containers/plant)
 /// - Mix of flush light-industrial Trade Units (`workshop`/`garage`) & standalone heavy Warehouses/Lumber Mills
@@ -8172,9 +8181,9 @@ fn populate_industrial_estate(
     use crate::wfc_solver::local_to_world_xf;
 
     const MIN_CORRIDOR_W: f32 = 3.0;
-    const SERVICE_RD_W: f32 = 5.8;
-    const CARPARK_RD_W: f32 = 5.6;
-    const PED_PATH_W: f32 = 3.4;
+    const SERVICE_RD_W: f32 = streets::SERVICE;
+    const CARPARK_RD_W: f32 = streets::SERVICE;
+    const PED_PATH_W: f32 = streets::WALK;
 
     let mut result = ZoneFillResult {
         area_m2,
@@ -8392,7 +8401,7 @@ fn populate_industrial_estate(
         a2.abs() * 0.5
     };
 
-    // 2. Plan Internal Estate Road Network (`alley_lane`, 5.8m), Staff Car Park(s), Loading Forecourts & Shed Bands!
+    // 2. Plan Internal Estate Road Network (`alley_lane`, 3.8m), Staff Car Park(s), Loading Forecourts & Shed Bands!
     let min_s = cfg.min_scale.clamp(0.75, 2.25);
     let max_s = cfg.max_scale.clamp(min_s, 2.50);
     let shed_wc = ((4.0 * ((min_s + max_s) * 0.5)).round() as i32).clamp(4, 7); // 12m..21m wide industrial sheds
@@ -8470,9 +8479,9 @@ fn populate_industrial_estate(
     if is_deep_estate {
         // FULL INDUSTRIAL ESTATE WITH CENTRAL HAULAGE SPINE ROAD + ACCESS ROADS TO FORECOURTS & STAFF CAR PARK!
         //   North Wing: [Perimeter / Rear Fire Lane >=3.8m] -> North Warehouses/Trade Units -> [North Loading Forecourt 11m]
-        //   ======== CENTRAL HAULAGE SPINE ROAD (5.8m alley_lane) ========
+        //   ======== CENTRAL HAULAGE SPINE ROAD (3.8m alley_lane) ========
         //   South Wing: [South Loading Forecourt 11m] -> South Warehouses -> [South Rear Fire Lane >=3.8m]
-        //   Plus 1–2 Perpendicular Estate Access Roads (5.8m alley_lane) welded straight into North & South Main Roads!
+        //   Plus 1–2 Perpendicular Estate Access Roads (3.8m alley_lane) welded straight into North & South Main Roads!
         let v_spine = 0.5 * (v_start + v_end);
         let spine_v0 = v_spine - SERVICE_RD_W * 0.5;
         let spine_v1 = v_spine + SERVICE_RD_W * 0.5;
@@ -8819,7 +8828,7 @@ fn populate_industrial_estate(
     let placed_obbs: Vec<Obb2D> = units.iter().map(|u| u.obb).collect();
 
     for (ui, u) in units.iter().enumerate() {
-        let bid = format!("az_{}_{}", cfg.seed, scene.transforms.len() + ui + 1);
+        let bid = features::next_id(scene, cfg.seed, ui);
         let gx0 = stage_gx;
         let gz0 = stage_gz;
         stage_gx += u.w_cells + 3;
@@ -9187,6 +9196,7 @@ fn populate_industrial_estate(
     }
 
     // 7. Save selectable District boundary + parametric metadata!
+    features::zone(scene, &generated_bids, eff_type);
     if cfg.save_district {
         let [r, g, b] = eff_type.color_rgb();
         let hex = format!("#{:02x}{:02x}{:02x}", r, g, b);
@@ -9213,7 +9223,7 @@ fn populate_industrial_estate(
 
 /// Dedicated Coherent Commercial / High-Street Planner:
 /// - Flush High-Street shopfront parades (2–4 contiguous shops) separated by wide `3.6m` paved pedestrian alleys!
-/// - Small `5.6m–5.8m` Carpark Access Roads (`alley_lane`) turning off the main street via T-junctions straight
+/// - Small `3.8m` Carpark Access Roads (`alley_lane`) turning off the main street via T-junctions straight
 ///   into rear/side Customer Car Parks (aligned cleanly with the 6.0m center driving aisle!)
 /// - Rear concrete delivery courts (`concrete_yard`) & service lanes behind shops + pocket Market Plazas (`common_plaza`)!
 /// - Zero grass gardens (100% authentic commercial paving/yards/carparks) and strict `>= 3.0m` anti-corridor guarantee!
@@ -9229,9 +9239,9 @@ fn populate_commercial_estate(
     use crate::wfc_solver::local_to_world_xf;
 
     const MIN_CORRIDOR_W: f32 = 3.0;
-    const SHOP_ALLEY_W: f32 = 3.6;
-    const CARPARK_RD_W: f32 = 5.6;
-    const SERVICE_ALLEY_W: f32 = 4.6;
+    const SHOP_ALLEY_W: f32 = streets::WALK;
+    const CARPARK_RD_W: f32 = streets::SERVICE;
+    const SERVICE_ALLEY_W: f32 = streets::LANE;
 
     let mut result = ZoneFillResult {
         area_m2,
@@ -9486,7 +9496,7 @@ fn populate_commercial_estate(
         let corners = c.map(glam::Vec2::from_array);
         for path in paths.iter().filter(|p| p.ground_type == "alley_lane") {
             use crate::footprint::Line;
-            let clearance = path.width * 0.5 + crate::road_solver::ALLEY_SIDEWALK
+            let clearance = path.width * 0.5 + streets::ALLEY_SIDEWALK
                 + crate::wfc_solver::SIDEWALK_CLEARANCE + 0.08; // strokes saved to 0.1 m
             if path.pts.windows(2).any(|w| {
                 let lane = Line::new(w[0].into(), w[1].into());
@@ -10113,7 +10123,7 @@ fn populate_commercial_estate(
     let placed_obbs: Vec<Obb2D> = shops.iter().map(|s| s.obb).collect();
 
     for (si, sh) in shops.iter().enumerate() {
-        let bid = format!("az_{}_{}", cfg.seed, scene.transforms.len() + si + 1);
+        let bid = features::next_id(scene, cfg.seed, si);
         let gx0 = stage_gx;
         let gz0 = stage_gz;
         stage_gx += sh.w_cells + 3;
@@ -10419,6 +10429,7 @@ fn populate_commercial_estate(
     }
 
     // 7. Save selectable District boundary + parametric metadata!
+    features::zone(scene, &generated_bids, PlotType::Commercial);
     if cfg.save_district {
         let [r, g, b] = PlotType::Commercial.color_rgb();
         let hex = format!("#{:02x}{:02x}{:02x}", r, g, b);
@@ -10571,7 +10582,7 @@ fn populate_common_park(
             kind: "poly".into(),
             closed: false,
             ground_type: "pavement".into(),
-            width: Some(3.8),
+            width: Some(2.6),
             points: Some(vec![
                 Pt2 { x: (p0[0] * 10.0).round() / 10.0, z: (p0[1] * 10.0).round() / 10.0 },
                 Pt2 { x: (p1[0] * 10.0).round() / 10.0, z: (p1[1] * 10.0).round() / 10.0 },
@@ -10591,7 +10602,7 @@ fn populate_common_park(
             kind: "poly".into(),
             closed: false,
             ground_type: "pavement".into(),
-            width: Some(3.8),
+            width: Some(2.6),
             points: Some(vec![
                 Pt2 { x: (p0[0] * 10.0).round() / 10.0, z: (p0[1] * 10.0).round() / 10.0 },
                 Pt2 { x: (p1[0] * 10.0).round() / 10.0, z: (p1[1] * 10.0).round() / 10.0 },
@@ -10625,7 +10636,7 @@ fn populate_common_park(
             }
             let gx0 = max_gx + 6;
             let gz0 = -40i32;
-            let bid = format!("az_{}_{}", cfg.seed, scene.transforms.len() + 1);
+            let bid = features::next_id(scene, cfg.seed, 0);
             for dz in 0..3 {
                 for dx in 0..3 {
                     scene.cells.insert(
@@ -11062,16 +11073,7 @@ fn subdivide_plot_cadastral(
                 let tang = [-n[1], n[0]];
                 if let Some((p0, p1)) = clip_line_to_poly(orig, tang, zone_poly) {
                     let sl = (p1[0] - p0[0]).hypot(p1[1] - p0[1]);
-                    let c_w = match eff_type {
-                        PlotType::Industrial | PlotType::ForecourtTransit => 4.2f32,
-                        PlotType::WaterfrontDock => 3.8f32,
-                        PlotType::Commercial | PlotType::Auto => 3.6f32,
-                        PlotType::ResidentialTerrace
-                        | PlotType::ResidentialSemi
-                        | PlotType::GatedCommunity
-                        | PlotType::Apartments => 3.6f32,
-                        _ => 3.4f32,
-                    };
+                    let c_w = passage_width(eff_type);
                     let wh = c_w * 0.5;
                     let steps = ((sl / 2.2).ceil() as usize).max(4);
                     let clear = (1..steps).all(|k| {

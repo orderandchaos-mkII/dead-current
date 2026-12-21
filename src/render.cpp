@@ -111,6 +111,9 @@ void Renderer::init(const string &dir) {
          uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("coordOrigin"), uniform("night"),
          uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
          uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom")};
+    muzzleLight=uniform("muzzleLight");
+    muzzleAxis=uniform("muzzleAxis");
+    muzzleDye=uniform("muzzleDye");
     blackoutField = uniform("blackoutField");
     tubeLevels = uniform("tubeLevels[0]");
     cableArc = uniform("cableArc");
@@ -138,7 +141,6 @@ void Renderer::init(const string &dir) {
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glUniform1i(uniform("shade"), 1);
-    mist::init(program,mistMap);
     glUniform1i(uniform("basins"),8);
     rainfallState=uniform("rainfall");
     floorScar=uniform("floorScar");
@@ -290,7 +292,11 @@ void Renderer::loadDistrict(int area) {
     auto live=area==2 ? studioMesh.get() : nullptr;
     if(live)std::rewind(live);
 #endif
+#ifdef DC_FULL_DISTRICTS
     const auto meshPath=assetDir+(area==2?"meridian.bin.gz":area==1?"breakwater.bin.gz":"switchyard.bin.gz");
+#else
+    const auto meshPath=assetDir+(area?"silt.bin.gz":"kestrel.bin.gz");
+#endif
     auto file=live?nullptr:gzopen(meshPath.c_str(),"rb");
     if (!file && !live)
         assetError("Missing district mesh in " + assetDir);
@@ -574,7 +580,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     int here = shelterRoom(q, g.bits);
     float t = v.time;
     if (player.swing.frame || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
-    float zoom = v.optic && p.kit().zoom() ? v.zoom : 1.32f, focal = 1.47f * (1 + (zoom - 1) * v.ads);
+    float zoom = v.cleanPlate || (v.optic && p.kit().zoom()) ? v.zoom : 1.32f;
+    float focal = 1.47f * (1 + (zoom - 1) * v.ads);
     const auto storm=rainfall::storm(g.time);
     glUniform2f(rainfallState,rainfall::threshold(storm.level),v.quality>0 ? storm.rain : 0.f);
     if (!v.menu && g.bags.active()) {
@@ -733,8 +740,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         near[3]=range;
     }
 #endif
-    mist::Pass vapour{*this,g,v,{q.x,eye,q.z},strike};
-    if(!v.menu)vapour.collect(ls,near[3]);
+    mist::Lights weatherLights{*this,g,v,{q.x,eye,q.z},strike};
+    if(!v.menu)weatherLights.collect(ls,near[3]);
     const auto &cantor=g.choir;
     if (!v.menu && cantor.present() && dist(q,cantor.pos)<24 &&
         (shelterRoom(cantor.pos,g.bits)==here || clear(q,cantor.pos,g.bits))) {
@@ -822,7 +829,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform1f(u.torch, !v.menu && p.torch && !g.outage(q) ? (p.gear.helmetMod == Torch ? 1.25f : 1.f) : 0);
     glUniform1f(u.night, g.night && !v.menu ? 1 : 0);
     glUniform1f(u.vision, p.vision && !v.menu && !g.outage(q) ? 1 : 0);
-    glUniform1f(u.flare, v.flare);
+    const V3 camera{q.x,eye,q.z}, across{cy,0,sy}, above{-sy*sp,cp,cy*sp};
+    const auto firing=gunfire(g,id,v,camera,focal,cant);
+    if(firing.source>=0) {
+        const auto &f=firing.flashes[firing.source];
+        const V3 c=f.style.print().dye;
+        glUniform4f(muzzleLight,f.at.x,f.at.y,f.at.z,f.light);
+        glUniform3f(muzzleAxis,f.axis.x,f.axis.y,f.axis.z);
+        glUniform3f(muzzleDye,c.x,c.y,c.z);
+        glUniform1f(u.flare,f.local?f.light:0);
+    } else {
+        glUniform4f(muzzleLight,0,0,0,0);
+        glUniform1f(u.flare,0);
+    }
     glUniform4fv(u.portable, 2, positions);
     glUniform4fv(u.cones, 2, cones);
     glDisable(GL_DEPTH_TEST);
@@ -946,7 +965,6 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 if(motions.append(data,(a.look>>4)&3,Motion::Search,phase,pi-a.yaw,
                                   {a.pos.x,base+a.jump,a.pos.z})) {
                     if(d.len()<6.f)lootFocus.test(-1,data,start);
-                    vapour.record(j,start);
                     continue;
                 }
             }
@@ -970,10 +988,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else actor(a,g.time*tick,q,&g.bits,&rigs[j]);
             if (a.faction==2 && !a.named() && (a.look & 7)) encounters.signal(a,j);
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
-            vapour.record(j,start);
             if(d.len()<6.f && lootFocus.depth>0)lootFocus.test(-1,data,start);
         }
-        vapour.project(id,held);
         drawFallen(q);
         blockOccluded();
         horrors(g,q,consumed);
@@ -988,7 +1004,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-    if(!v.menu)vapour.glow();
+    if(!v.menu)weatherLights.glow();
+    firing.glow(*this,camera,across,above,v.quality);
+    if(!v.menu)marks.phosphor(*this,camera,across,above,v.quality,v.lightning);
     if(!v.menu)drawLasers(g,id,v,{q.x,eye,q.z},focal,cant);
     auto haze = [&](float x, float y, float z, float radius, Color c) {
         auto point = [&](float a, float b) {
@@ -1050,10 +1068,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     flush();
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     if(!v.menu) {
-        vapour.draw();
         encounters.pools();
         encounters.kilnSmoke();
         waterSteps(g.bits);
+        marks.vapour(*this,camera,across,above,v.quality);
         // The footprint follows the grade at each corner.
         auto shadow=[&](Vec p,float yaw,float halfW,float halfD,float opacity){
             float y=room(p,g.bits)<0?.011f:.041f;

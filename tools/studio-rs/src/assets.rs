@@ -93,7 +93,7 @@ impl AssetLibrary {
             });
         }
 
-        for model in crate::fixtures::catalogue() {
+        for model in crate::fixtures::catalogue().into_iter().chain(crate::fixtures::machinery()) {
             by_key.insert(format!("{}:{}",model.source,model.id),items.len());
             items.push(model);
         }

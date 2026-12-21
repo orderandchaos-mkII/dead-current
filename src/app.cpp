@@ -651,7 +651,7 @@ void App::event(const SDL_Event &e) {
         break;
     }
 }
-void App::update(float dt) {
+void App::update(float dt, int observer) {
 #if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
     if (!online) pollLiveReload(dt);
 #endif
@@ -784,9 +784,12 @@ void App::update(float dt) {
     v.flare = std::max(0.f, v.flare - dt * 8);
     v.hit -= dt;
     v.hurt = std::max(0.f, v.hurt - dt * 1.8f);
+    // A local firing study may listen from a spare camera while the
+    // operator keeps the same controls, inventory and shot simulation.
+    const int viewer=!online && observer>=0 && observer<clients ? observer : id;
     if (alive || v.descent>=0) {
-        Actor listener = me();
-        listener.yaw = v.yaw;
+        Actor listener = game.a[viewer];
+        if(viewer==id) listener.yaw = v.yaw;
         // Decode on the game thread before excluding the SDL audio callback.
         if (game.cast) for (const auto &e:game.events) {
             if (!game.cast->matches(e))continue;
@@ -802,7 +805,7 @@ void App::update(float dt) {
         }
         audio.lock();
         audio.mixer.followCast(game,true);
-        audio.mixer.ambience(listener, pack(), game.time, id, game.bits, game.switchboard,&game);
+        audio.mixer.ambience(listener, game.p[viewer], game.time, viewer, game.bits, game.switchboard,&game);
         for (auto e : game.events) {
             if (e.who==id && dialogue::valid(e)) {
                 auto clip=game.cast ? game.cast->find(e.recording) : nullptr;
@@ -814,9 +817,9 @@ void App::update(float dt) {
                 if (e.hit)
                     v.hit = .16f;
             }
-            audio.mixer.sound(e, listener, id, game.bits,game.time);
+            audio.mixer.sound(e, listener, viewer, game.bits,game.time);
         }
-        audio.mixer.impactsFor(game,listener,id);
+        audio.mixer.impactsFor(game,listener,viewer);
         audio.unlock();
     }
     if (!alive && v.descent<0 && audio.out) {
@@ -830,7 +833,7 @@ void App::update(float dt) {
         audio.mixer.targetHum = .014f;
         audio.unlock();
     }
-    scene.updateEffects(game, dt, id);
+    scene.updateEffects(game, dt, viewer);
     game.events.clear();
     game.effects.clear();
     message -= dt;

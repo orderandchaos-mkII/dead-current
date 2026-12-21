@@ -114,12 +114,6 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
   const active=visitors.includes(stem);
   const mesh='art/models/'+(active?'throughborn':'native')+'/'+stem+'-lod0.glb';
   if(active && !fs.existsSync(mesh)) throw Error('Run build/export-figures --throughborn');
-  if(active) {
-    const source='captures/local/native/field-'+stem+'.png';
-    const dest='stills/live-'+stem;
-    if(fs.existsSync(source)) webp(source,dest,0,91);
-    else if(!fs.existsSync(root+dest+'.webp')) throw Error('Capture the visitor field plates first');
-  }
   if (fs.existsSync(mesh)){
     // A per-model classic script also works from a local file preview.
     const bin=fs.readFileSync(mesh);
@@ -128,16 +122,8 @@ for(const stem of [...fs.readdirSync('art/headshots').filter(f=>f.endsWith('.png
     data.models.push(stem);
   }
 }
-for (const [src,dest] of Object.entries({ '0090':'kestrel','0367':'silt','0018':'receiver','0232':'watch',
-       '0191':'street','0410':'choir','0516':'undertide','0153':'pack','0322':'chase'})){
-  const source='captures/local/showreel/frames/'+src+'.png';
-  if (fs.existsSync(source)) webp(source,'stills/'+dest,0,92);
-}
-for (const file of ['raid','health','ui/fitted-stash','raid/raid-ferry','flare','raid/forecourt','raid/raid-rose-window',
-     'ui/packed-bag','traders','bench','ui/triage','ui/extracted','raid/raid-television','briefing','silt-briefing','roster','voice-wheel','horror-guide','relay-log','base',
-     'hollows/live0','hollows/live1','hollows/live2','hollows/live3']){
-  webp('captures/'+file+'.png','stills/'+path.basename(file),0,89);
-}
+// Never write trailer frames or private scenario captures over published stills.
+require('./stills.cjs').check()
 for(const art of ['floodline','airwaves','vespers']) webp('art/campaign/'+art+'.png',art,0,87);
 fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
 const bank=fs.readFileSync('build/assets/soundbank.dcb');

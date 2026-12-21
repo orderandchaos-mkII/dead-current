@@ -32,25 +32,6 @@ void schedule(int round,int district) {
     }
     CHECK(total>=18 && total<=35);
 }
-void mask() {
-    using namespace mist;
-    Mask m;
-    m.clear();
-    auto lit=[&]{return std::count(m.pixels.begin(),m.pixels.end(),255);};
-    m.triangle({-30,-100},{-50,153},{123,-5});
-    CHECK(lit()>0 && lit()<Mask::width*Mask::height);
-    m.clear();
-    m.triangle({2,3},{9,11},{9,3});
-    m.triangle({2,11},{2,3},{9,11});
-    CHECK(lit()==7*8);
-    m.triangle({9,3},{2,3},{9,11}); // overlapping armour
-    m.triangle({8,9},{0,9},{9,9}); // edge on
-    CHECK(lit()==7*8);
-    Projector light{{-2,.31f,1},{0,1},1,1,1.5f};
-    for(float z:{0.f,1.f,7.f})
-        CHECK(dist(light.project(light.at(.5f,-.5f,z)),{.75f*Mask::width,.25f*Mask::height})<.001f);
-    CHECK(light.at(1,1,6).z-light.at(-1,1,6).z==8);
-}
 void occlusion(int district) {
     WorldState bits{0,uint8_t(district)};
     int swung=0;
@@ -90,7 +71,6 @@ void authority(int district) {
 }
 }
 int main() {
-    mask();
     for(int d=0;d<districtCount;d++) {
         occlusion(d);
         authority(d);

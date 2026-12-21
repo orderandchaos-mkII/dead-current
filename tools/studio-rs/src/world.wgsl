@@ -60,7 +60,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     if (in.layer == 2 && !show_roofs) { discard; }
     if (in.layer == 3 && !show_markers) { discard; }
-    if ((in.layer == 1 || in.layer == 2 || in.layer == 4) && in.pos.y > cut_y) { discard; }
+    if ((in.layer == 1 || in.layer == 2 || in.layer == 4 || in.layer == 5) && in.pos.y > cut_y) { discard; }
 
     let N = normalize(in.norm);
     let V = normalize(eye - in.pos);

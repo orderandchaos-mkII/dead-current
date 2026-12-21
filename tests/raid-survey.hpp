@@ -7,7 +7,7 @@
 namespace dc {
 inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **argv){
     auto &g=app.game;
-    const int w=1280,h=720;
+    constexpr int w=stillWidth,h=stillHeight;
     Sheet frame(w,h);
     app.ui.w=w;
     std::ofstream log(folder+"cameras.tsv");
@@ -43,7 +43,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             if(!deck && blocked(where,g.bits))throw std::runtime_error("No footing "+tag);
             Vec dir=to-where;
             View v{};
-            eye.pos=where;eye.deck=deck;v.menu=false;v.quality=3;v.time=g.time*tick;
+            eye.pos=where;eye.deck=deck;v.menu=false;ultraStill(v);v.time=g.time*tick;
             v.pitch=eye.pitch=pitch;
             v.yaw=eye.yaw=std::atan2(dir.x,-dir.z);
             app.scene.updateEffects(g,tick,0);
@@ -54,9 +54,72 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                      <<" draws "<<app.scene.draws<<" tris "<<app.scene.tris<<" ";
             frame.save(folder+tag);++taken;
         };
+        // Look down an open aisle. Include both edges of the image when
+        // choosing a bearing so the camera doesn't hug a partition.
+        auto aisle=[&](Vec from,float bearing,bool shop) {
+            Vec aim=from+front(bearing)*5.f;
+            if(shop && clear(from,from+front(bearing)*2.f,g.bits))return aim;
+            const int count=shop?8:6;
+            const float spread=shop?.21f:.24f;
+            float best=-1.f;
+            for(int step=-count;step<=count;++step){
+                const float yaw=bearing+step*(shop?pi/12:.205f);
+                float score=-(shop?.18f:.17f)*std::abs(step);
+                for(float side:{-spread,0.f,spread})for(int r=1;r<=(shop?8:13);++r){
+                    if(!clear(from,from+front(yaw+side)*r,g.bits))break;
+                    score+=side==0.f?(shop?1.f:.8f):(shop?.4f:.36f);
+                }
+                if(score>best){best=score;aim=from+front(yaw)*(shop?5.f:6.f);}
+            }
+            return aim;
+        };
+        // Close views of the working wall. The three secondary buildings
+        // share the existing shop cameras so both views retain their pin.
+        auto equipment=[&](const string &name){
+            struct Lens { const char *tag; Vec from,aim; };
+            static const Lens views[]={
+                {"Y-inside3",{-63.66f,-118.47f},{-60.78f,-120}},
+                {"Y-inside4",{-108.28f,-144.63f},{-109,-143.28f}},
+                {"Y-inside5",{40.017f,37.83f},{42.897f,36.3f}},
+                {"Y-inside6",{10.02f,179.17f},{8.5f,182.22f}},
+                {"Y-room4",{118.74f,-59.72f},{120.72f,-59}},
+                {"B-inside2",{-3.421f,0.642f},{-1.441f,-0.078f}},
+                {"B-inside5",{72.544f,-84.437f},{70.592f,-85.229f}},
+                {"B-inside6",{58.28f,-22.74f},{59,-24.72f}},
+                {"B-room10",{-40.012f,46.771f},{-37.929f,46.454f}},
+                {"B-room8",{-26.361f,-12.657f},{-26.114f,-10.565f}},
+                {"M-inside4",{-73.28f,150.43f},{-74,152.41f}},
+                {"M-inside5",{96.184f,181.913f},{96.904f,183.893f}},
+                {"M-inside6",{-117.97f,164.03f},{-115.09f,162.5f}},
+            };
+            const auto tag=prefix+name;
+            for(const Lens &v:views)if(tag==v.tag){
+                snap(name,v.from,v.aim,-.074f);
+                return true;
+            }
+            return false;
+        };
         for(int j=0;j<7;++j){
             const auto &c=m.views.at(j);
-            snap("front"+std::to_string(j),c.point,c.point+front(c.yaw)*10,.09f);
+            // Leave room for the rooftop machinery, above the entrance.
+            Vec toward=c.point+front(c.yaw)*10;
+            if(area==0 && j==0) snap("front0",{34.3f,-133.85f},{29.25f,-125.75f},.162f);
+            else if(area==0 && j==3) snap("front3",{-64,-131},{-71,-114},.42f);
+            else if(area==0 && j==4) snap("front4",{-97,-150},{-111,-149},.23f);
+            else if(area==0 && j==5) snap("front5",{50,30},{40.17f,40.8f},.32f);
+            else if(area==0 && j==6) snap("front6",{23,155},{13,175},.33f);
+            else if(area==1 && j==2) snap("front2",{8.65f,-4.72f},{-1.3f,-3.68f},.218f);
+            else if(area==1 && j==3) snap("front3",c.point+Vec{-1.44f,1.44f},toward,.118f);
+            else if(area==1 && j==5) snap("front5",{68,-65},{78,-79},.354f);
+            else if(area==1 && j==6) snap("front6",{69,-10},{58,-19},.232f);
+            else if(area==2 && j==0) snap("front0",{34,-38},{26.4f,-36},.164f);
+            else if(area==2 && j==3) snap("front3",c.point+front(c.yaw)*3.f,toward,.162f);
+            else if(area==2 && j==4) snap("front4",{-96,143},{-74,151},.36f);
+            else if(area==2 && j==5) snap("front5",{97,192},{94,179},.19f);
+            else if(area==2 && j==6) snap("front6",{-98.6f,158},{-112,161},.256f);
+            else snap("front"+std::to_string(j),c.point,toward,.09f);
+            const auto interior="inside"+std::to_string(j);
+            if(equipment(interior))continue;
             const trial::Threshold *door=nullptr;
             float best=1e8f;
             for(const auto &t:m.thresholds) {
@@ -66,23 +129,12 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             }
             if(door) {
                 Vec from=door->at-door->out*.92f;
-                // Look along a usable aisle, even when the first thing
-                // opposite a side entrance is the back of a partition.
-                Vec bestAim=from-door->out*6;
-                float bestScore=-1;
-                for(int t=-6;t<=6;t++) {
-                    float angle=std::atan2(-door->out.x,door->out.z)+t*.205f;
-                    float score=-.17f*std::abs(t);
-                    for(float diff:{-.24f,0.f,.24f}){
-                        for(int r=1;r<=13;++r){
-                            Vec to=from+front(angle+diff)*r;
-                            if(!clear(from,to,g.bits))break;
-                            score+=diff==0?.8f:.36f;
-                        }
-                    }
-                    if(score>bestScore){bestScore=score;bestAim=from+front(angle)*6;}
-                }
-                snap("inside"+std::to_string(j),from,bestAim,-.084f);
+                if(area==2 && j==0)
+                    snap("inside0",{21.72f,-33.68f},{13.16f,-36.28f},-.053f);
+                else if(area==2 && j==2)
+                    snap("inside2",{72.42f,30.51f},{71.55f,36.75f},-.1f);
+                else
+                    snap(interior,from,aisle(from,std::atan2(-door->out.x,door->out.z),false),-.084f);
             }
         }
         for(int j=0;j<6;++j){
@@ -119,7 +171,8 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             Vec gate=m.doors[12+j];
             // Both faces are useful when approaching from a different entry.
             snap("gate"+std::to_string(j),gate+Vec{0.f,4.6f},gate,.054f);
-            snap("back"+std::to_string(j),gate-Vec{0.f,4.6f},gate,.054f);
+            float step=area==2 && !j?2.51f:4.6f; // inside the garden wall
+            snap("back"+std::to_string(j),gate-Vec{0.f,step},gate,.054f);
         }
         if(!m.lifts.empty()) {
             auto lift=m.lifts.front();
@@ -131,15 +184,16 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         }
         for(int j=0;j<int(m.cameras.size());++j){
             auto &c=m.cameras[j];
-            snap("room"+std::to_string(j),c.inside,c.inside+front(c.facing)*5.f,-.119f);
+            const auto room="room"+std::to_string(j);
+            if(!equipment(room))snap(room,c.inside,aisle(c.inside,c.facing,true),-.119f);
             snap("street"+std::to_string(j),c.street-front(c.heading)*5.f,c.inside,.08f);
         }
         for(int j=0;j<2;++j){
             const auto &q=m.sites[j];
-            snap("job"+std::to_string(j),q,{q.sx,q.sz},-.47f);
+            snap("job"+std::to_string(j),q,q.display(),q.pool==Pool::Files?-.693f:-.813f);
         }
         for(auto &q:m.sites)if(q.pool==Pool::AmmoBox){
-            snap("ammo",q,{q.sx,q.sz},-.54f);break;
+            snap("ammo",q,q.display(),-.677f);break;
         }
         // Bind every example to an actual site. Dusk and blackout replay
         // the same raid seed and show the same pickup on the same shelf.
@@ -171,17 +225,31 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             snap("screen",lens.a,rack.pos,std::atan2(lens.h-lens.y,dist(lens.a,rack.pos)));
             break;
         }
+        // The seven mission slots keep their indices. Secondary landmarks
+        // have street pins of their own, followed by views from the edge.
         if(area==0){
-            snap("works",{-17,126},{-17,99},.032f);
-            snap("track",{-68,166},{-90,163.2f});
+            snap("front7",{97,-61},{112,-56},.23f);
+            snap("viaduct",{26,167},{33,210},.16f);
+            snap("orchard",{-92,-135},{-103,-185},.13f);
+            snap("kiln",{56.1f,-162},{53,-160},.03f);
+            snap("works",{95,-50},{112,-56},.21f);
+            snap("track",{-99.36f,172.13f},{-91.f,162.55f},.254f);
             snap("yard",{-104,148},{-55,127},.021f);
         }else if(area==1){
-            snap("quay",{-54,12},{-23,29},-.072f);
-            snap("pier",{65,23},{94,2},-.056f);
-            snap("cold",{-20,121},{-30,130},.026f);
+            snap("front7",{-37,2},{-28,-8},.26f);
+            snap("front8",{-58,47},{-44,42},.28f);
+            snap("harbour",{102,0},{149,-5},.2f);
+            snap("cranes",{65,18},{145,23},.21f);
+            snap("quay",{-31,29},{-43,42},.24f);
+            snap("pier",{65,45},{86,28},.16f);
+            snap("cold",{-45.26f,119.2f},{-37.12f,123.3f},.143f);
         }else{
-            snap("arcade",{3,-36},{32,-36},-.045f);
-            snap("reverse",{22,-36},{-10,-36},-.037f);
+            snap("clock",{87,127},{132,124},.23f);
+            snap("skyline",{52,-138},{51,-191},.23f);
+            snap("pines",{-46,158},{-44,192},.13f);
+            snap("luna",{52,-158},{62,-176},.15f);
+            snap("arcade",{9.35f,-33.47f},{14.3f,-36.25f},-.041f);
+            snap("reverse",{16.99f,-38.42f},{13.84f,-35.73f},-.058f);
             snap("nightbus",{-32,120},{34,117},.014f);
         }
     }

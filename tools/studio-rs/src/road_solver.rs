@@ -2,8 +2,6 @@ use crate::catalogue::{ground_spec, GroundSpec};
 use crate::model::{Stroke, WallStroke};
 use std::f32::consts::PI;
 
-pub const ALLEY_SIDEWALK: f32 = 1.20;
-
 #[derive(Debug, Clone)]
 pub struct RoadRibbon {
     pub uid: String,
@@ -358,19 +356,11 @@ pub fn solve_road_network(strokes: &[Stroke]) -> RoadNetwork {
         let is_tarmac = s.ground_type == "road_tarmac";
         let is_alley = s.ground_type == "alley_lane";
         let is_pavement_band = s.ground_type == "pavement" && hw < 2.2;
-        let sidewalk_w = if is_pavement_band {
-            0.0
-        } else if is_tarmac {
-            2.20
-        } else if is_alley {
-            ALLEY_SIDEWALK
-        } else {
-            0.95
-        };
+        let sidewalk_w = crate::streets::sidewalk(&s.ground_type, hw * 2.);
         let kerb_w = if is_tarmac {
-            0.28
+            0.19
         } else if is_alley {
-            0.22
+            0.15
         } else {
             0.20
         };
@@ -872,7 +862,7 @@ pub fn solve_road_network(strokes: &[Stroke]) -> RoadNetwork {
             let (pt, _) = point_at_dist(&net.roads[ri].pts, &net.roads[ri].dists, d_hit);
             spread = spread.max((pt[0] - cx).hypot(pt[1] - cz));
         }
-        let radius = (max_hw + 2.0 + spread * 0.45).min(max_hw + 6.5);
+        let radius = (max_hw + crate::streets::SIDEWALK + spread * 0.45).min(max_hw + 6.5);
         clean_clusters.push(CleanCluster {
             cx,
             cz,
@@ -942,7 +932,7 @@ pub fn solve_road_network(strokes: &[Stroke]) -> RoadNetwork {
                     continue;
                 }
 
-                let init_pull = (cl.radius + 1.4).min(free_len * 0.44).max(cl.radius * 0.55).min(to_end);
+                let init_pull = (cl.radius + 0.9).min(free_len * 0.44).max(cl.radius * 0.55).min(to_end);
                 let d_arm = (d_hit + sign * init_pull).clamp(0.0, r.total_len);
                 let (pt, tang) = point_at_dist(&r.pts, &r.dists, d_arm);
                 let out_dir = [tang[0] * sign, tang[1] * sign];
@@ -1025,7 +1015,9 @@ pub fn solve_road_network(strokes: &[Stroke]) -> RoadNetwork {
                 let oa = [cl.cx + a_ccw[0] * a.half_w, cl.cz + a_ccw[1] * a.half_w];
                 let ob = [cl.cx + b_cw[0] * b.half_w, cl.cz + b_cw[1] * b.half_w];
                 if let Some((s_int, t_int)) = intersect_lines(oa, a.dir, ob, b.dir) {
-                    let fillet_pad = (2.6 / (gap * 0.5).tan().clamp(0.42, 2.2)).clamp(1.6, 4.8);
+                    // The narrower arm determines the turn into a service lane.
+                    let turn = (a.half_w.min(b.half_w)*0.74).clamp(1.2,2.6);
+                    let fillet_pad = (turn / (gap * 0.5).tan().clamp(0.42, 2.2)).clamp(1.1, 4.8);
                     let s_need = (s_int.max(0.0) + fillet_pad).min(cl.radius + 7.5);
                     let t_need = (t_int.max(0.0) + fillet_pad).min(cl.radius + 7.5);
                     let max_a = (a.free_len * 0.46).max(cl.radius * 0.65);

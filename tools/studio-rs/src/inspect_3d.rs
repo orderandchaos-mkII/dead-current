@@ -295,7 +295,7 @@ fn build_36_kestrel_shots(solved: &SolvedScene) -> Vec<ShotSpec> {
     });
     shots.push(ShotSpec {
         name: "hero_relay09_ridge".into(),
-        label: "10 SCENIC HERO: RELAY 09 RIDGE (+4.8M DORMS)".into(),
+        label: "10 SCENIC HERO: RELAY 09 LISTENING GARDEN".into(),
         eye: [-14.0, 19.0, -14.0],
         target: [-48.0, 5.5, -42.0],
         fov_deg: 54.0,
@@ -306,7 +306,7 @@ fn build_36_kestrel_shots(solved: &SolvedScene) -> Vec<ShotSpec> {
     });
     shots.push(ShotSpec {
         name: "hero_spindle_fortress".into(),
-        label: "11 SCENIC HERO: SPINDLE WORKS & 2F GANGWAY".into(),
+        label: "11 SCENIC HERO: SPINDLE TIMBER YARD".into(),
         eye: [-30.0, 14.0, -16.5],
         target: [-52.0, 3.8, -2.5],
         fov_deg: 56.0,
@@ -399,7 +399,7 @@ fn build_36_kestrel_shots(solved: &SolvedScene) -> Vec<ShotSpec> {
     // =========================================================================
     shots.push(ShotSpec {
         name: "detail_gardens_relay".into(),
-        label: "25 DETAIL: RELAY 09 PRIVATE GARDENS & FOOTPATHS".into(),
+        label: "25 DETAIL: RELAY 09 SIGNAL HUT AND REPAIR SHOP".into(),
         eye: [-32.0, 16.0, -18.0],
         target: [-52.0, 3.5, -38.0],
         fov_deg: 54.0,
@@ -457,10 +457,10 @@ fn build_36_kestrel_shots(solved: &SolvedScene) -> Vec<ShotSpec> {
         lighting: 0,
     });
     shots.push(ShotSpec {
-        name: "join_spindle_gangway".into(),
-        label: "30 JOIN AUDIT: SPINDLE MILL + 2F GANGWAY + WORKS 02".into(),
-        eye: [-47.0, 5.2, -16.0],
-        target: [-47.0, 4.4, -2.5],
+        name: "spindle_timber_yard".into(),
+        label: "30 SPINDLE MILL AND SAW SHOP YARD".into(),
+        eye: [-45.0, gnd(-45.0, 6.3) + 1.65, 6.3],
+        target: [-47.0, gnd(-47.0, -3.0) + 2.2, -3.0],
         fov_deg: 54.0,
         show_roofs: true,
         show_markers: false,
@@ -480,7 +480,7 @@ fn build_36_kestrel_shots(solved: &SolvedScene) -> Vec<ShotSpec> {
     });
     shots.push(ShotSpec {
         name: "join_forecourt_kerb".into(),
-        label: "32 JOIN AUDIT: WEIGHBRIDGE K-066 FORECOURT & KERBS".into(),
+        label: "32 WEIGHBRIDGE K-066 FREIGHT APRON".into(),
         eye: [-22.0, 8.5, 20.5],
         target: [-38.0, 2.0, 34.0],
         fov_deg: 54.0,

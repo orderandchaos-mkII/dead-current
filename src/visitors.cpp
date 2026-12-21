@@ -21,7 +21,8 @@ bool person(const Game &g,int n) {
     return n>=0 && n<actors && g.a[n].hp>0 && g.a[n].faction!=2 && !g.held(n);
 }
 bool exposed(const Game &g,const Actor &v,const Actor &q) {
-    return !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) && !Ray{v.pos,q.view(),v.floor(g.bits)+1.53f,q.eye(g.bits)}.loss(g.bits);
+    const float eye=v.visitor()==V::Moth?v.eye(g.bits):v.floor(g.bits)+1.53f;
+    return !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) && !Ray{v.pos,q.view(),eye,q.eye(g.bits)}.loss(g.bits);
 }
 float turn(Actor &v,Vec point,float rate) {
     if(dist(point,v.pos)<.02f)return 0;
@@ -73,7 +74,7 @@ bool responds(V k,const Actor &q,Vec here,float d,bool night,bool bright) {
         case V::Hart:return noisy || (d<(mapSize::full?12.f:4.5f) && !q.pose);
         case V::Listener:return false; // follows the arrival of real sounds
         case V::Porter:return (q.look&scavSearch && q.faction==scavFaction) || (striding && d<9.f);
-        case V::Moth:return (bright && (night || d<(mapSize::full?16.f:9.f))) || (striding && d<8.5f);
+        case V::Moth:return !night || bright || d<4.5f || (striding && d<8.5f);
         case V::Collector:return (noisy && d<(mapSize::full?16.f:10.f)) || (striding && d<9.f);
         case V::Bell:return d<(mapSize::full?11.f:5.3f) && (!q.pose || q.speed>1.9f);
         case V::Negative:return bright || (striding && d<9.5f);
@@ -101,6 +102,7 @@ void begin(Game &g,int id,Gesture state,int duration) {
     if(e.obstructed)v.look|=4;
     v.speed=0;
 }
+#include "moth-hunt.inc"
 void alert(Game &g,int id,int who,Vec point) {
     auto &v=g.a[id];
     auto &e=g.encounter[id-firstVisitor];
@@ -115,6 +117,7 @@ void alert(Game &g,int id,int who,Vec point) {
     if(who>=0 && (who<clients || g.a[who].faction==scavFaction))
         b.pursuitUntil=e.attention;
     if(!fresh)return;
+    if(k==V::Moth)e.baskUntil=0;
     e.close=e.cooled=e.obstructed=false;
     begin(g,id,Gesture::Challenge,k==V::Collector?70:k==V::Operator?45:22);
     g.visitorSound(id,Call::Alert);
@@ -128,6 +131,19 @@ void alert(Game &g,int id,int who,Vec point) {
 }
 } // namespace
 
+Vec Game::mothRoost(Vec territory,unsigned seed) const {
+    const int lamp=perch(*this,territory);
+    if(lamp<0)return territory;
+    const auto &light=world(bits).lamps[lamp];
+    Actor test{};
+    for(int i=0;i<12;i++) {
+        test.pos=light+front(float(seed%64)*pi/32+i*2.39996f)*2.8f;
+        if(!blocked(test.pos,bits,profile(V::Moth).radius+.05f) &&
+           nav::walkable(test.pos,light,bits,profile(V::Moth).radius) &&
+           seesLamp(*this,test,light))return test.pos;
+    }
+    return light;
+}
 void Game::placeVisitors() {
     encounter={};
     unsigned usedMask=0;
@@ -149,10 +165,14 @@ void Game::placeVisitors() {
                 if (!(usedMask&(1u<<int(cand)))) {kind=cand;break;}
             }
         }
-        spot=at[i*4+(pick&3)];
-        bool placed=placeVisitor(firstVisitor+i,kind,spot);
-        for (int alt=1;alt<4 && !placed;++alt)
-            placed=placeVisitor(firstVisitor+i,kind,at[i*4+((pick+alt)&3)]);
+        bool placed=false;
+        for(int alt=0;alt<4 && !placed;++alt) {
+            const int territory=i*4+int((pick+alt)&3);
+            spot=at[territory];
+            if(kind==V::Moth)spot=mothRoost(spot,pick+alt);
+            placed=placeVisitor(firstVisitor+i,kind,spot);
+            if(placed)encounter[i].territory=int8_t(territory);
+        }
         if (placed) usedMask|=1u<<int(kind);
 #else
         auto post=beats[bits.district][i][pick&3];
@@ -501,6 +521,62 @@ void porterAttack(Game &g,int id,int age) {
         if(person(g,j))push(g,j,d<.06f?line:(q.pos-center)*(1.f/d),1.63f-.329f*d);
     }
 }
+// The Hart can cover more than a head's width during a single tick. Trace
+// its actual skull, beams and tines against the same posed volumes as shots.
+// Only the solid rack can land a hit. The trailing wires and arcs are visual.
+bool hartContact(const Game &g,int id,int victim,Vec previous,float lift,int age) {
+    const auto &hart=g.a[id],&target=g.a[victim];
+    const auto &e=g.encounter[id-firstVisitor];
+    const Vec ahead=front(hart.yaw),left=right(hart.yaw)*-1;
+    auto sample=[&](Actor a,int frame) {
+        VisitorPose pose(profile(V::Hart).folio,frame*tick);
+        pose.sample(a);
+        const auto face=pose.hartJoints().face;
+        const float floor=a.floor(g.bits)+a.jump;
+        auto world=[&](V3 vertex) {
+            auto p=pose.posture(vertex);
+            auto at=a.pos+left*p.x+ahead*p.z;
+            return V3{at.x,floor+p.y,at.z};
+        };
+        struct Rack {
+            V3 muzzle,brow,temple[2],beam[2][6],tine[2][3];
+        } r;
+        r.muzzle=world(face.at(0,-.416f,.135f));
+        r.brow=world(face.at(0,.284f,.11f));
+        for(int side=0;side<2;++side) {
+            float sign=side?1.f:-1.f;
+            r.temple[side]=world(face.at(sign*.189f,.126f,.088f));
+            r.beam[side][0]=world(pose.hartRoot(face,sign));
+            for(int i=1;i<=5;++i) {
+                r.beam[side][i]=world(pose.hartBeam(face,sign,i));
+                if(i%2)r.tine[side][i/2]=world(pose.hartTine(face,sign,i));
+            }
+        }
+        return r;
+    };
+    Actor prior=hart;
+    prior.pos=previous;
+    prior.jump=lift;
+    prior.animate(Gesture::Strike,float(age-1)/(e.until-e.phase));
+    const auto from=sample(prior,g.time-1),to=sample(hart,g.time);
+    auto touches=[&](V3 a,V3 b) {
+        float end=1;
+        return bodyHit(target,{{a.x,a.z},{b.x,b.z},a.y,b.y},g.bits,end,g.time)!=Zone::Auto;
+    };
+    auto sweep=[&](V3 a,V3 b,V3 c,V3 d) {
+        return touches(c,d) || touches(a,c) || touches(b,d) || touches((a+b)*.5f,(c+d)*.5f);
+    };
+    if(sweep(from.muzzle,from.brow,to.muzzle,to.brow) ||
+       sweep(from.temple[0],from.temple[1],to.temple[0],to.temple[1]))return true;
+    for(int side=0;side<2;++side) {
+        const auto &a=from.beam[side],&b=to.beam[side];
+        for(int i=1;i<=5;++i) {
+            if(sweep(a[i-1],a[i],b[i-1],b[i]))return true;
+            if(i%2 && sweep(a[i],from.tine[side][i/2],b[i],to.tine[side][i/2]))return true;
+        }
+    }
+    return false;
+}
 void attack(Game &g,int id,int age,float u) {
     auto &v=g.a[id];auto &e=g.encounter[id-firstVisitor];
     auto k=v.visitor();
@@ -509,6 +585,8 @@ void attack(Game &g,int id,int age,float u) {
     if(k==V::Porter){porterAttack(g,id,age);return;}
     const float arc=visitorArc(k,e.close);
     const float h=clamp(u*1.15f,0.f,1.f);
+    const Vec previous=v.pos;
+    const float lift=v.jump;
     if(!e.obstructed && dist(e.start,e.end)>.025f) {
         const auto destination=e.start+(e.end-e.start)*Haunting::curve(h);
         const float step=dist(v.pos,destination);
@@ -522,7 +600,12 @@ void attack(Game &g,int id,int age,float u) {
         }
     }
     v.jump=e.obstructed?std::max(0.f,v.jump-.14f):4*h*(1-h)*arc;
-    if(k==V::Moth)v.jump=std::min(v.jump,std::max(0.f,mothCeiling(v.pos,g.bits)-2.774f));
+    if(k==V::Moth) {
+        // Blend the airborne wind-up into the *descending* half of the
+        // strike instead of resetting the body to ground height on launch.
+        if(!e.obstructed && h<.5f)v.jump=std::max(lift,v.jump);
+        v.jump=std::min(v.jump,mothClearance(v,g.bits));
+    }
     if(k==V::Kiln && !e.cooled && rainfall::surface(v.pos,g.bits,g.time)==Waterway) {
         v.look|=2;e.cooled=true;
         g.emit(Sound::FogHiss,id,v.pos,.9f);
@@ -549,6 +632,19 @@ void attack(Game &g,int id,int age,float u) {
         // initial acquisition range. Its visible disc is the hit test.
         if((d>f.range+2 && k!=V::Negative) || !rayFree(g,v.pos,q.pos))continue;
         const bool frontArc=depth>-.18f && side<1.36f;
+        if(k==V::Hart) {
+            const bool active=e.close ? u>.43f && u<.78f : h>.37f;
+            if(!active || depth<=0 || d>=1.75f || side>=.94f ||
+               !hartContact(g,id,j,previous,lift,age))continue;
+            if(e.close)contact(g,id,j,42,Harm::Lash);
+            else {
+                contact(g,id,j,57,Harm::Blow);
+                // Keep the victim at the impact point for this frame. The
+                // existing wall-aware displacement integrates the 1.75 m shove.
+                if(e.struck[j] && person(g,j))g.knock[j]=line*(1.75f*(1-Game::knockDecay)/tick);
+            }
+            continue;
+        }
         if(e.close) {
             if(u>.43f && u<.78f && d<1.78f && frontArc)
                 contact(g,id,j,42,Harm::Lash);
@@ -570,12 +666,6 @@ void attack(Game &g,int id,int age,float u) {
         case V::Listener:
             if(d<=u*threat::song && depth>=0 && side<threat::songWidth(depth) && d>=u*threat::song-1.6f)
                 contact(g,id,j,38,Harm::Song);
-            break;
-        case V::Hart:
-            if(h>.37f && d<1.75f && frontArc && side<.94f && v.jump<q.eye()+.05f) {
-                contact(g,id,j,57,Harm::Blow);
-                if(person(g,j))push(g,j,line,1.75f);
-            }
             break;
         case V::Bell:{
             const float wave=threat::toll(age);
@@ -746,9 +836,7 @@ void Game::visitorTurn(int id) {
         alert(*this,id,who,e.mark);
         return;
     }
-    // A Moth does not walk. Its replicated gait byte is a short lift
-    // envelope, so a pause at a corner doesn't snap the feet to the floor.
-    if(k==V::Moth)v.stride=uint8_t(clamp(int(v.stride)+(v.speed>.15f?4:-3),0,63));
+    if(k==V::Moth)mothFlight(*this,id);
     // Preserve the Ox's last planted stance as it stops to scent or
     // brace. Its free aim byte ramps between idle, walk and gallop.
     if(k==V::Kiln && v.focusHeight>=0) {
@@ -758,7 +846,8 @@ void Game::visitorTurn(int id) {
     v.speed=0;
     v.glance=int8_t(v.glance*.89f);
     if(busy(*this,id))return;
-    v.jump=0;v.look&=0xf8;
+    if(k!=V::Moth)v.jump=0;
+    v.look&=0xf8;
     b.release=b.rushing=0;
     if(b.answerAt && time>=b.answerAt) {
         b.answerAt=0;
@@ -778,8 +867,11 @@ void Game::visitorTurn(int id) {
         b.goal=b.home;seeking=false;
     }
     bool measuring=false;
-    if(!seeking) {b.target=e.quarry=-1;b.alert=false;}
-    if(b.distracted<=time && (b.target>=0 || (time+id)%5==0 || seeking)) {
+    if(!seeking) {
+        if(k==V::Moth && b.alert)b.until=0;
+        b.target=e.quarry=-1;b.alert=false;
+    }
+    if(b.distracted<=time && time>=e.baskUntil && (b.target>=0 || (time+id)%5==0 || seeking)) {
         int chosen=-1;float best=100.f;
         const bool blind=k==V::Listener;
         if(k==V::Negative || k==V::Moth) {
@@ -804,7 +896,8 @@ void Game::visitorTurn(int id) {
             // A Listener can launch at a remembered noise without seeing
             // its source. A silent crouching witness never draws its gaze.
             if(blind && d>1.25f)continue;
-            if(!remembered && !responds(k,q,v.pos,d,night,litTarget))continue;
+            if(!remembered && !responds(k,q,v.pos,d,night,litTarget) &&
+               !(k==V::Moth && lit(j)))continue;
             if(remembered && k==V::Negative && !litTarget && d>2.8f && time-e.hurt>95)continue;
             if(remembered && k==V::Kiln && q.wound==Bleed::None && time-e.hurt>125 && d>8.f)continue;
             if(d>4.5f && !litTarget && !remembered && face(v,q.pos)<.12f && q.speed<3.6f &&
@@ -843,7 +936,10 @@ void Game::visitorTurn(int id) {
         return;
     }
     const bool searching=seeking || b.distracted>time || b.searchUntil>time;
-    if(!searching && (time>=b.until || range<.46f)) {
+    if(!searching && k==V::Moth) {
+        if(time>=b.until || range<.46f)mothPatrol(*this,id);
+        range=dist(v.pos,b.goal);
+    } else if(!searching && (time>=b.until || range<.46f)) {
         if(time>=b.until) {
             b.until=time+175+(id*53+time/11)%155;
             const float theta=(++e.turns*2.39996f+id*1.81f);
@@ -871,13 +967,15 @@ void Game::visitorTurn(int id) {
     }
     Vec waypoint=nav::stalk(*this,id,f.radius);
     const float arc=turn(v,waypoint,seeking?.162f:.071f);
-    const float stride=seeking?f.charge:searching?f.pace*1.71f:f.pace;
+    float stride=seeking?f.charge:searching?f.pace*1.71f:f.pace;
+    if(k==V::Moth && !searching)stride+=(f.charge-f.pace)*approachLight(*this,id);
     const Vec offset=waypoint-v.pos;
     float step=std::min(offset.len(),stride*tick);
     if(step>=.001f && face(v,waypoint)>=.53f) {
         Vec next=v.pos+offset*(step/offset.len());
         if(nav::walkable(v.pos,next,bits,f.radius)) {
             v.pos=next;v.speed=step/tick;
+            if(k==V::Moth)v.jump=std::min(v.jump,mothClearance(v,bits));
         } else {b.route.corners.clear();b.route.retry=time+3;step=0;}
     } else step=0;
     if(k==V::Kiln) {oxStride(*this,id,step,arc,seeking);return;}

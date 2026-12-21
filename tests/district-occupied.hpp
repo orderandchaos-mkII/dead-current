@@ -10,7 +10,7 @@ inline void occupiedSurvey(App &app,const string &folder){
         Vec eye,target,spawn;
         float yaw,pitch,score;
     };
-    constexpr int w=1280,h=720;
+    constexpr int w=stillWidth,h=stillHeight;
     Sheet photo(w,h),control(w,h);
     auto begin=[](int k,int run){
         auto game=std::make_unique<Game>(144451u+unsigned(run)*0x9e3779b9u);
@@ -43,7 +43,12 @@ inline void occupiedSurvey(App &app,const string &folder){
             const int rivalsEnd=nestsEnd+int(m.rivals.size());
             const int visitsEnd=rivalsEnd+int(m.visits.size());
             if(id>=firstScav)return nestsEnd+nearest(a.pos,m.rivals);
-            if(id>=firstVisitor)return rivalsEnd+nearest(a.pos,m.visits);
+            if(id>=firstVisitor){
+                const int territory=g.encounter[id-firstVisitor].territory;
+                if(territory<0 || territory>=int(m.visits.size()))
+                    throw std::runtime_error("Missing visitor territory");
+                return rivalsEnd+territory;
+            }
             if(a.faction==1){
                 const int post=g.bots[id].post;
                 return post<4?post:visitsEnd+(post-4);
@@ -87,6 +92,14 @@ inline void occupiedSurvey(App &app,const string &folder){
                     // Repeated subjects can share the exact same beat across
                     // seeds. Keep a range of angles without recording duplicates.
                     if(!patrol(k) && sites[k].size()>6500)continue;
+                    // Keep one patrol view in each district inside a
+                    // defended workplace for the guarded interiors sheet.
+                    // Prefer actual indoor sightings even when the group
+                    // is more spread out and easier to frame in the yard.
+                    const auto room= k==(district==1?2:3)
+                        ?std::find_if(m.interiors.begin(),m.interiors.end(),
+                            [&](const auto &b){return b.contains(a.pos);})
+                        :m.interiors.end();
                     const bool human=a.faction!=2;
                     const float tall=human?1.83f:a.named()?profile(a.visitor()).height:2.35f;
                     const float target=elevation(a.pos,g.bits)+tall*(human?.56f:.53f);
@@ -128,6 +141,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                                     ++count;
                                 }
                             }
+                            if(room!=m.interiors.end() && room->contains(from))score+=20.f;
                             sites.at(k).push_back({run,j,count,seconds,from,a.pos,start[j],lens,pitch,score});
                         }
                     }
@@ -155,7 +169,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                 if(subject.hp<=0||dist(c.target,subject.pos)>.001f||subject.speed<.28f||blocked(c.eye,g.bits))
                     throw std::runtime_error("Patrol diverged "+id);
                 View v;
-                v.time=g.time*tick;v.quality=3;v.menu=false;
+                v.time=g.time*tick;ultraStill(v);v.menu=false;
                 player.pos=c.eye;
                 player.yaw=v.yaw=c.yaw;player.pitch=v.pitch=c.pitch;
                 app.scene.render(g,0,v,w,h);
@@ -164,13 +178,15 @@ inline void occupiedSurvey(App &app,const string &folder){
                 app.scene.render(g,0,v,w,h);
                 control.take(0,0,w,h);
                 int pixels=0;
-                for(int y=44;y<h-55;++y)for(int x=w/2-285;x<w/2+285;++x){
+                // Keep the same centre crop and minimum visible fraction at 1080p.
+                constexpr int half=285*w/1280;
+                for(int y=44*h/720;y<h-55*h/720;++y)for(int x=w/2-half;x<w/2+half;++x){
                     const int i=4*(y*w+x);
                     int delta=0;
                     for(int b=0;b<3;b++)delta+=std::abs(int(photo.pixels[i+b])-int(control.pixels[i+b]));
                     if(delta>33)++pixels;
                 }
-                if(pixels<3500)continue;
+                if(pixels<3500*w/1280*h/720)continue;
                 exposed.push_back(c);
                 const string file=id+"-"+std::to_string(exposed.size());
                 photo.save(folder+file);

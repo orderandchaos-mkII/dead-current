@@ -1,4 +1,5 @@
 #include "impacts.hpp"
+#include "impact-surface.hpp"
 #include "render.hpp"
 #include "spatter.hpp"
 #include <iostream>
@@ -277,6 +278,99 @@ void tracks() {
         CHECK(!landed.empty() && landed.size()<spray.size());
     }
 }
+Mesh exposure(const Impacts &fx,int q=2,bool flashes=true) {
+    Renderer r;
+    const V3 camera{0,1,0},right{1,0,0},up{0,1,0};
+    fx.phosphor(r,camera,right,up,q,flashes);
+    fx.vapour(r,camera,right,up,q);
+    CHECK(r.data.size()%6==0);
+    for(const auto &v:r.data) {
+        CHECK(v.material==7 || v.material==101 || v.material==102);
+        for(auto p:{v.p,v.n,v.paint,v.c})CHECK(std::isfinite(p.x+p.y+p.z));
+    }
+    return std::move(r.data);
+}
+void discharge() {
+    using K=impacts::Kind;
+    const V3 a{0,1,0},b{.62f,1.09f,-16},barrel{.16f,.88f,-.8f};
+    Strike slug{Fx::Surface,2};
+    slug.strength=14;
+    Strike other=slug;
+    other.frame++;
+    Strike wound=slug;
+    wound.kind=Fx::Blood;
+    CHECK(!scatterTrace({slug,other,wound},slug));
+    other.frame=slug.frame;
+    other.owner++;
+    CHECK(!scatterTrace({slug,other},slug));
+    CHECK(scatterTrace({slug,slug},slug));
+    auto volley=std::make_unique<Game>();
+    volley->events={{{},1,Sound::PlateHit,1},{{},1,Sound::PlateBreak,1}};
+    CHECK(plateContact(*volley,slug)==&volley->events.back());
+    slug.to={0,.91f};
+    CHECK(!plateContact(*volley,slug));
+    StrikePaint paint{{Keel,0},K::Stone,1,2};
+    Impacts fx;
+    fx.trace(a,b,{},false,false,33,.32f,{},paint);
+    CHECK(exposure(fx).empty() && render(fx).empty());
+    fx.anchor(1,barrel);
+    CHECK(exposure(fx).empty());
+    fx.anchor(2,barrel);
+    auto flight=exposure(fx);
+    CHECK(!flight.empty());
+    auto reduced=exposure(fx,2,false);
+    CHECK(flight.size()==reduced.size() && reduced.front().c.z<flight.front().c.z*.66f);
+    // Centre of the outgoing strip is exactly on the barrel and the
+    // far tip of the core is at the confirmed hit on the very first frame.
+    CHECK(same((flight[0].p+flight[1].p)*.5f,barrel));
+    auto mesh=render(fx);
+    CHECK(std::any_of(mesh.begin(),mesh.end(),[&](auto &v){
+        return std::abs(v.p.z-b.z)<.0001f && std::abs(v.p.y-b.y)<.0001f;
+    }));
+    fx.anchor(2,barrel+V3{.04f,.08f,.17f});
+    CHECK(matches(flight,exposure(fx)));
+    fx.advance(.25f);
+    CHECK(exposure(fx).empty());
+    fx.trace(a,barrel*.5f+a*.5f,{},false,false,77,0,{},paint);
+    fx.anchor(2,barrel);
+    CHECK(exposure(fx).empty() && render(fx).empty());
+
+    paint.owner=-1;
+    Mesh previous;
+    for(auto k:{K::Stone,K::Sheet,K::Soil,K::Water,K::Wood,K::Plate,K::Break}) {
+        fx.reset();
+        paint.kind=k;
+        bool body=k==K::Plate || k==K::Break;
+        fx.trace(a,b,{0,0,1},!body,body,77,.012f,{},paint);
+        CHECK(!matches(exposure(fx),exposure(fx,2,false)));
+        fx.advance(.102f);
+        auto debris=render(fx);
+        CHECK(!debris.empty() && !matches(debris,previous));
+        previous=std::move(debris);
+        CHECK(matches(exposure(fx),exposure(fx)));
+        fx.advance(.63f);
+        CHECK(exposure(fx).empty());
+        CHECK(render(fx).empty()==(body || k==K::Water));
+    }
+    // Budget is per frame, including when an entire magazine lands together.
+    paint.kind=K::Break;
+    fx.reset();
+    for(int i=0;i<200;++i)fx.trace(a,b,{},false,true,i,7,{},paint);
+    for(int q=0;q<3;++q) {
+        auto mesh=exposure(fx,q);
+        CHECK(!mesh.empty() && mesh.size()<=size_t((6+4*q)*6*70));
+        CHECK(matches(mesh,exposure(fx,q)));
+    }
+    WorldState bits{};
+    const auto &w=world(bits);
+    const auto &gate=w.doors.front();
+    CHECK(impactSurface(gate,elevation(gate,bits)+1,0,bits,0)==Metal);
+    for(auto &tree:w.trunks)
+        CHECK(impactSurface(tree,elevation(tree,bits)+tree.y+.1f,0,bits,0)==Timber);
+    for(auto p:w.spawns)for(int time:{0,2137})
+        CHECK(impactSurface(p,elevation(p,bits),1,bits,time)==rainfall::surface(p,bits,time));
+}
+
 void budgets() {
     Impacts a, b;
     for (int i = 0; i < 2000; ++i) {
@@ -310,6 +404,7 @@ void budgets() {
 int main() {
     try {
         tracers();
+        discharge();
         for (int i = 0; i < districtCount; ++i) {
             stains({0, uint8_t(i)});
             hillside({0, uint8_t(i)});

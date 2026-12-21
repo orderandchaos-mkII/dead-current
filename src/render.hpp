@@ -37,11 +37,12 @@ struct View {
         if (quality == Survey || quality == Capture) return output;
         return std::min(output, quality == High ? 1600 : quality == Low ? 960 : 768);
     }
-    bool showDevice() const { return quality != Survey; }
+    bool showDevice() const { return quality != Survey && !cleanPlate; }
     Gait gait{};
     float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = Low, ink = 1;
     bool optic = true, menu = true, lightning = true, film = true;
+    bool cleanPlate = false; // External film camera, independent of the material preset.
     // Local presentation. The host has already settled this raid.
     float descent=-1, gripAtDeath=0;
     void clearMouth() { descent=-1; gripAtDeath=0; }
@@ -193,6 +194,7 @@ struct Renderer {
     array<SpentCase,40> casings{};
     void weaponEffects(const Game &g,float dt,int id);
     void drawCases(Vec eye);
+    Gunfire gunfire(const Game &g,int id,const View &v,V3 eye,float focal,float cant);
     void fieldDevice(struct HumanPose &pose,const WeaponCue &cue,bool laser=false,bool detail=true);
     void drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant=0);
     struct Wake { Vec at{}; float elapsed=1, volume=0; bool flood=false; };
@@ -227,13 +229,13 @@ struct Renderer {
     GLint floorSampler = -1, floorDetail = -1;
     int anisotropy = 1;
     void setUltra(bool enabled);
-    GLuint lodgeMap = 0, basinMap = 0, mistMap = 0;
-    vector<Vertex> veils;
+    GLuint lodgeMap = 0, basinMap = 0;
     GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
+    GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1;
     GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
     struct SlickMask {
         Vec end;

@@ -108,6 +108,30 @@ void synthetic(Game &g) {
     }
 }
 
+// Compiled districts and live edits should use the very same lamps.
+void fixtures(const std::filesystem::path &dir) {
+    const char *names[]={"switchyard","breakwater","meridian"};
+    for(int area=0;area<3;area++){
+        const auto indices=trial::layout(area).streetlights;
+        CHECK(!indices.empty());
+        auto bytes=studio::readLayout((dir/(string(names[area])+".layout.bin")).string());
+        const auto tail=8+4*indices.size();
+        CHECK(bytes.size()>tail);
+        CHECK(trial::loadLiveLayout(area,bytes));
+        CHECK(trial::layout(area).streetlights==indices);
+        auto invalid=bytes;
+        std::fill(invalid.end()-4,invalid.end(),255);
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid.pop_back();
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        CHECK(trial::layout(area).streetlights==indices);
+        // Legacy v4 data ends after stairs. Never reuse the last index.
+        invalid.assign(bytes.begin(),bytes.end()-tail);
+        CHECK(trial::loadLiveLayout(area,invalid));
+        CHECK(trial::layout(area).streetlights.empty());
+        CHECK(trial::loadLiveLayout(area,bytes));
+    }
+}
 // Read optional World Studio audit probes, computed from the rendered plan,
 // and trace them through the actual C++ binary layout after live reload.
 void probes(Game &g,const std::filesystem::path &file) {
@@ -156,7 +180,8 @@ void live(const std::filesystem::path &dir) {
 int main(int argc,char **argv) try {
     auto game=std::make_unique<Game>(1986);
     for(int i=1;i<argc;++i) {
-        if(std::filesystem::is_directory(argv[i]))live(argv[i]);
+        if(string(argv[i])=="--lamps" && i+1<argc)fixtures(argv[++i]);
+        else if(std::filesystem::is_directory(argv[i]))live(argv[i]);
         else probes(*game,argv[i]);
     }
     synthetic(*game);

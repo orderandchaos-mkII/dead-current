@@ -45,7 +45,7 @@ python3 tools/wasm/build.py
 python3 tools/site/package.py
 ```
 
-The frames from the native film already have WebP copies. To refresh them, make the staged camera stills available under `captures/local/showreel/proofs` using the named frame numbers in the media exporter. The exporter preserves existing copies when these production inputs are absent. Edit `docs/profiles.js` for the extended dossier text and `src/relay.hpp` or `src/field-guide.hpp` for the common game text. Re-export both builds after a shared change.
+The web gallery and [documentation stills](captures/README.md) share native Ultra captures. Use the [field atlas build](#field-atlas) to refresh both. The media exporter validates the gallery so a later film edit cannot silently replace a gameplay still. Edit `docs/profiles.js` for the extended dossier text and `src/relay.hpp` or `src/field-guide.hpp` for the common game text. Re-export both builds after a shared change.
 
 ## Topology viewer
 
@@ -66,29 +66,31 @@ The browser check compares counts with the CSV, tests every silhouette across th
 
 ## Field atlas
 
-Open [Switchyard](docs/atlas/index.html#map?district=Y), [Breakwater](docs/atlas/index.html#map?district=B) or [Meridian Ward](docs/atlas/index.html#map?district=M). The plan and aerial use the same world coordinates and depth test. Each has an overview and sixteen detail tiles. **Compare** blends the two or splits them on a slider. Building pins distinguish 174 enterable ground floors from 26 sealed buildings. The 487 mapped entrances belong to the playable layout.
+Open [Switchyard](docs/atlas/index.html#map?district=Y), [Breakwater](docs/atlas/index.html#map?district=B) or [Meridian Ward](docs/atlas/index.html#map?district=M). The plan and aerial use the same world coordinates and depth test. Each has an overview and sixteen detail tiles. **Compare** blends the two or splits them on a slider. Building pins distinguish 187 enterable ground floors from 27 sealed buildings. The 523 mapped entrances belong to the playable layout.
 
-The pins cover the starts, exits, conditional routes, switches, working gates, loot opportunities and observed movement. The 83 staircases show how many floors they connect. Each upstairs medical kit links to the staircase leading to it and back. Choose **Loot** to see the **Supplies** photos, or search for `top shelf`, `middle shelf` or `bottom shelf`. A red rack pin gives the shelf height and the side where you can stand. Each district has 61 paired dusk and blackout viewpoints plus 48 photographs of moving subjects. The camera cone marks the viewpoint, the ring marks the post and the pink dot marks the actor at exposure. **Activity** samples the first two minutes of 96 simulations per district. Militia may first appear at +10 seconds. Rival and creature sightings can occur earlier. Search for `Y-001` to inspect a building or [open an ammunition tin](docs/atlas/index.html#map?district=Y&pin=YL029).
+The pins cover the starts, exits, conditional routes, switches, working gates, loot opportunities and observed movement. The 86 staircases show how many floors they connect. Each upstairs medical kit links to the staircase leading to it and back. Choose **Loot** to see the **Supplies** photos, or search for `top shelf`, `middle shelf` or `bottom shelf`. A red rack pin gives the shelf height and the side where you can stand. The atlas has 542 in-game photographs. Switchyard has 65 paired dusk and blackout viewpoints, Breakwater has 69 and Meridian Ward has 65. Each district also has 48 photographs of moving subjects. The camera cone marks the viewpoint, the ring marks the post and the pink dot marks the actor at exposure. **Activity** samples the first two minutes of 96 simulations per district. Militia may first appear at +10 seconds. Rival and creature sightings can occur earlier. Search for `Y-001` to inspect a building or [open an ammunition tin](docs/atlas/index.html#map?district=Y&pin=YL030).
 
 The plan download beside the OpenStreetMap credit provides [editable data](tools/studio-rs/assets/raids/README.md). The [local review](design/maps/field.html) shares the public views for these three districts. Private takes and review sheets stay outside the published tree.
 
-Rebuild the playable packs and the web client together. Use Cargo on the PATH with Node, libpng, libwebp, pkg-config, a GL display and the site's Playwright dependencies. The default native output is `build/raids`. Set `DC_ATLAS_BUILD` if checking a different native build.
+Rebuild the playable packs and the web client together. Use Cargo on the PATH with Node, libpng, libwebp, FFmpeg, pkg-config, a GL display and the site's Playwright dependencies. The default native output is `build/raids`. Set `DC_ATLAS_BUILD` if checking a different native build.
 
 ```sh
 cmake -S . -B build/raids -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DDC_PRIVATE_VOICES=OFF
-cmake --build build/raids --target dead-current district-watch district-survey world-cover-tests -j 4
+cmake --build build/raids --target dead-current district-watch district-survey material-survey world-cover-tests -j 4
 tools/studio-rs/target/release/dead-current-studio --audit-world build/atlas-plans --raids-only --game --details --strict
 build/raids/world-cover-tests build/atlas-plans/game/*.rays
 cp build/atlas-plans/maps/*.json docs/atlas/plans/
-python3 tools/wasm/build.py
 node tools/site/plates.cjs
 node tools/site/watch.cjs
-mkdir -p captures/local/streets/dusk captures/local/streets/night captures/local/streets/moving
-build/raids/district-survey build/raids/assets/ captures/local/streets/dusk/ --survey raids
-build/raids/district-survey build/raids/assets/ captures/local/streets/night/ --survey night
-build/raids/district-survey build/raids/assets/ captures/local/streets/moving/ --survey occupied
+node tools/site/screen-capture.cjs --capture dusk night moving fixtures starts materials raid cast visitors melee falls encounters bags stow supply clock health recordings
 node tools/site/photographs.cjs captures/local/streets/dusk captures/local/streets/night
 node tools/site/occupied.cjs
+c++ -std=c++17 -O2 tools/folio.cpp $(pkg-config --cflags --libs libpng) -lz -o build/folio
+build/folio
+cmake --build build/raids --target district-survey dead-current -j 4
+node tools/site/screen-capture.cjs --capture menus field
+node tools/site/stills.cjs --publish
+python3 tools/wasm/build.py
 node tools/site/atlas.cjs
 node tools/site/atlas-card.cjs
 node tools/site/review-board.cjs
@@ -96,10 +98,12 @@ node tools/site/plates.cjs --check --native
 node tools/site/occupied.cjs --check
 node tools/site/atlas.cjs --check
 node tools/site/check-atlas.cjs --native
+node tools/site/stills.cjs --check
+node tools/site/review-board.cjs --check
 python3 tools/site/package.py
 ```
 
-For new district art, inspect the framing of each pair before copying the selected native captures to [the selector art folder](art/districts/raids). Run the compiler command in [folio.cpp](tools/folio.cpp) and execute `build/folio` from the root, then rebuild the native and web clients. The release check rejects extra photos, mismatched mesh digests, stale pins and missing subjects. Keep raw audio takes and comparison rolls local.
+Inspect both exposures before publishing. The survey runs each group with a fresh profile at 1920 × 1080 using the Ultra preset. `photographs.cjs` also updates the [six selector prints](art/districts/raids). Rebuilding the image pack before capturing menus keeps the briefing, atlas and README in sync. Set `FFMPEG` to the encoder path if needed. Each completed capture folder records the district meshes, layouts and scene shader in a single digest. If any of them change, recapture the affected groups together before publishing. The release check rejects extra photos, mismatched mesh digests, stale pins and missing subjects. Keep raw audio takes and comparison rolls local.
 
 ## Game architecture
 

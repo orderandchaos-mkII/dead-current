@@ -52,6 +52,7 @@ struct Layout {
     vector<Edge> watches; // station and street sightline in district coordinates
     vector<Exit> exits;
     vector<Light> lamps;
+    vector<uint32_t> streetlights; // indices of swan-neck road fixtures in lamps
     vector<Site> sites;
     vector<RouteSegment> pathSegments;
     array<Vec,6> crossings{};

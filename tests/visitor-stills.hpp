@@ -802,21 +802,28 @@ inline float plateSite(Game &g,int i) {
     static_assert(std::size(frames)==visitorCount);
     const Frame &x=frames[i];const auto &p=species[i];
     g=Game(1986);
-    if(!g.selectDistrict(x.area) || !g.command(0,{Action::Deploy}))
+#ifdef DC_FULL_DISTRICTS
+    int area=i%districtCount;
+    Vec mark=trial::layout(area).visits.at(i);
+#else
+    int area=x.area;
+    Vec mark=x.mark;
+#endif
+    if(!g.selectDistrict(area) || !g.command(0,{Action::Deploy}))
         throw std::runtime_error("Cannot enter visitor territory");
     for(int j=clients;j<actors;++j)g.a[j]={};
     g.night=false;g.loot.clear();
     g.time=x.tick;
     auto &v=g.a[firstVisitor];auto &eye=g.a[0];
-    if(!g.placeVisitor(firstVisitor,Visitor(i),x.mark))
+    if(!g.placeVisitor(firstVisitor,Visitor(i),mark))
         throw std::runtime_error("Cannot stage "+string(p.name));
     v.animate(x.pose,x.phase);v.focusHeight=27;
     for(int j=0;j<80;++j) {
         v.yaw=x.yaw+(.189f*((j+1)/2))*(j%2?-1:1);
         eye.pos=v.pos+front(v.yaw)*x.distance;
-        if(!blocked(eye.pos,g.bits,.14f) && clear(eye.pos,v.pos,g.bits))break;
+        if(!blocked(eye.pos,g.bits,.14f) && clear(eye.pos,v.pos,g.bits))return v.yaw;
     }
-    return v.yaw;
+    throw std::runtime_error("No clear view of "+string(p.name));
 }
 inline void visitorField(App &app,const string &folder) {
     Game &g=app.game;
@@ -824,16 +831,16 @@ inline void visitorField(App &app,const string &folder) {
         plateSite(g,i);
         const float range=dist(g.a[firstVisitor].pos,g.a[0].pos);
         auto &v=g.a[firstVisitor];auto &eye=g.a[0];
-        View cam{};cam.quality=3;cam.menu=false;cam.time=g.time*tick;cam.ads=1;cam.zoom=1.37f;
+        View cam{};ultraStill(cam);cam.menu=false;cam.time=g.time*tick;cam.ads=1;cam.zoom=1.37f;
         const auto &p=species[i];
         eye.pose=i%3==0 || i==8;
         eye.yaw=cam.yaw=v.yaw+pi;
         v.yaw+=i%2?.19f:-.21f;
         cam.pitch=std::atan2(.49f*p.height+elevation(v.pos,g.bits)-eye.eye(g.bits),range);
         std::cout<<p.name<<" "<<v.pos.x<<","<<v.pos.z<<" view "<<eye.pos.x<<","<<eye.pos.z<<'\n';
-        app.scene.render(g,0,cam,1440,810);
-        Sheet frame(1440,810);
-        frame.take(0,0,1440,810);
+        app.scene.render(g,0,cam,stillWidth,stillHeight);
+        Sheet frame(stillWidth,stillHeight);
+        frame.take(0,0,stillWidth,stillHeight);
         frame.save(folder+"field-"+folio::stems[p.folio]);
     }
 }

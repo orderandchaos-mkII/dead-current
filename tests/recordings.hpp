@@ -6,7 +6,8 @@ namespace dc {
 // Advance the ordinary one-shot voice on the silent capture device. Both
 // the warning pose and the trace on the tape use this same playhead.
 inline void recordingStills(App &app, const string &folder) {
-    constexpr int w=1600, h=900;
+    constexpr int w=stillWidth, h=stillHeight;
+    ultraStill(app.v,false);
     auto key=[&](SDL_Scancode code) {
         SDL_Event e{};
         e.type=SDL_EVENT_KEY_DOWN;

@@ -18,6 +18,7 @@ function verify(dir,names){
   for(const file of files){
     const part=bytes(dir+'/'+file)
     assert.ok(part.length>1024,file)
+    if(dir==='views')require('./still-image.cjs').published(part,file)
     if(file.endsWith('.webp'))assert.equal(part.toString('ascii',8,12),'WEBP',file)
     if(file.endsWith('.mp4'))assert.equal(part.toString('ascii',4,8),'ftyp',file)
   }
@@ -76,7 +77,8 @@ for(const key of 'YBM'){
   assert.equal(d.source,proof[key].source)
   assert.equal(d.footprints.length,proof[key].roofs)
   assert.equal(new Set(d.footprints.map(p=>p.id)).size,d.buildings)
-  assert.equal(d.sites.length,7)
+  assert.equal(d.sites.length,{Y:8,B:9,M:7}[key])
+  assert.equal(d.views.filter(v=>!v.occupied).length,key==='B'?69:65)
   assert.equal(d.views.filter(v=>v.occupied).length,48)
   assert.equal(d.heat.runs,96)
   assert.equal(d.heat.militiaStart,10)
@@ -87,7 +89,7 @@ for(const key of 'YBM'){
   const layer=id=>d.markers.filter(p=>p.layer===id)
   const ids=new Set([...d.markers,...d.footprints].map(p=>p.id))
   assert.equal(ids.size,d.markers.length+d.buildings)
-  for(const [id,n] of Object.entries({place:7,start:6,exit:4,job:2,gate:14,phone:3,switch:3,span:6,patrol:20,rival:4,nest:12,haunt:12}))
+  for(const [id,n] of Object.entries({place:d.sites.length,start:6,exit:4,job:2,gate:14,phone:3,switch:3,span:6,patrol:20,rival:4,nest:12,haunt:12}))
     assert.equal(layer(id).length,n,key+' '+id)
   const gates=layer('gate')
   assert.deepEqual(d.footprints.flatMap(h=>h.doors.map(q=>q[5])).filter(i=>i>=0).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
@@ -103,18 +105,22 @@ for(const key of 'YBM'){
     const roofs=d.footprints.filter(f=>f.pin===p.id)
     assert.equal(roofs.length,1,p.id)
     assert.ok(roofs[0].doors.length,p.id)
+    assert.equal(roofs[0].use,p.name,p.id)
+    const pin=layer('place').find(m=>m.id===p.id)
+    assert.ok(pin&&d.views.some(v=>v.tag===pin.shot&&v.kind==='front'&&v.group===pin.id&&v.name===p.name),p.id)
+    assert.ok(d.views.some(v=>v.group===p.id&&v.kind==='hall'&&v.name.split(' / ')[0]===p.name),p.id+' interior')
     same(p,[roofs[0].x,roofs[0].z])
   }
   const stock=d.markers.filter(p=>p.approach)
   // Each searchable case has an approach pin. With --native, the
   // comparison below also checks the exact count and every coordinate.
-  assert.equal(stock.length,{Y:432,B:432,M:273}[key])
+  assert.equal(stock.length,{Y:451,B:463,M:282}[key])
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
-  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:92,B:84,M:31}[key])
-  assert.equal(stock.filter(p=>p.level).length,{Y:6,B:2,M:10}[key])
-  assert.equal(layer('ammo').length,{Y:7,B:9,M:3}[key])
-  assert.equal(layer('stair').length,{Y:24,B:16,M:43}[key])
-  assert.equal(stock.filter(p=>p.shelf).length,{Y:132,B:144,M:15}[key])
+  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:93,B:90,M:31}[key])
+  assert.equal(stock.filter(p=>p.level).length,{Y:5,B:2,M:12}[key])
+  assert.equal(layer('ammo').length,{Y:8,B:11,M:3}[key])
+  assert.equal(layer('stair').length,{Y:24,B:17,M:45}[key])
+  assert.equal(stock.filter(p=>p.shelf).length,{Y:138,B:154,M:15}[key])
   for(const pin of stock.filter(p=>p.level)) {
     const stair=layer('stair').find(p=>p.id===pin.stair)
     assert(stair&&stair.aid===pin.id&&pin.level<stair.levels,pin.id)
@@ -193,7 +199,7 @@ for(const key of 'YBM'){
   }
 }
 verify('plans',plans)
-assert.equal(views.length,510)
+assert.equal(views.length,542)
 assert.equal(occupied.length,144)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)

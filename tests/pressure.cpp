@@ -152,6 +152,106 @@ void tide(Game &g,bool dodge) {
     }
     CHECK(h.holds(0)!=dodge && dist(at,h.jaws())<.01f);
 }
+// Start a chase facing down a real street. The two lights are separate
+// swan-neck fittings, not a bright sign or a fixture inside a shop.
+void moths(const Game &seed) {
+    const auto &lamps=world(seed.bits).lamps;
+    const auto &road=trial::layout(seed.bits.district).streetlights;
+    CHECK(!road.empty() && road.size()<lamps.size());
+    int pairs=0;
+    for(auto a:road)for(auto b:road) {
+        CHECK(a<lamps.size() && b<lamps.size());
+        const Vec from=lamps[a],to=lamps[b];
+        const float d=dist(from,to);
+        if(d<20.6f || d>29.6f)continue;
+        const Vec line=(to-from)*(1/d);
+        if(!nav::walkable(from,to+line*6.f,seed.bits,.4f) || !clear(from,to,seed.bits))continue;
+        auto copy=std::make_unique<Game>(seed);
+        auto &g=*copy;
+        constexpr int id=firstVisitor;
+        auto &v=g.a[id];auto &p=g.a[0];auto &e=g.encounter[0];auto &bot=g.bots[id];
+        g.time=800;
+        g.relief.musterAt=g.relief.horrorAt=g.relief.waveAt=limit;
+        // Spacing varies around corners. Start the runner just outside
+        // the second pool of light, always 14.8 m ahead of the Moth.
+        p.pos=to-line*(threat::moth::pool+.6f);
+        v.pos=p.pos-line*14.8f;v.hp=255;v.faction=2;v.look=8|(int(V::Moth)<<4);
+        v.yaw=std::atan2(line.x,-line.z);
+        e.start=bot.goal=bot.home=v.pos;e.nextCall=g.time+330;
+        p.yaw=g.input[0].yaw=v.yaw;
+        p.look=4<<4;g.p[0].torch=0;
+        // No provocation, noisy step or torch. Sight alone starts flight.
+        if(!pairs){
+            auto hidden=std::make_unique<Game>(g);
+            hidden->beacons[0]={(p.pos+v.pos)*.5f,g.time+120,FogCapsule};
+            for(int i=0;i<28;i++){++hidden->time;hidden->visitorTurn(id);}
+            CHECK(hidden->encounter[0].quarry==-1 && hidden->a[id].jump<.4f);
+            auto home=std::make_unique<Game>(g);
+            home->a[0].pos=from+line*3.6f;
+            for(int i=0;i<40;i++){++home->time;home->visitorTurn(id);}
+            CHECK(home->encounter[0].streetlight==int(a) && home->encounter[0].baskUntil==0);
+            CHECK(home->a[id].action()==Gesture::Coil && home->a[id].jump>1.f);
+            auto dark=std::make_unique<Game>(g);
+            auto &other=dark->a[id+1];
+            other=v;other.pos=to+line*5.f;other.animate(Gesture::Strike,.6f);
+            CHECK(dark->outage(to) && !dark->outage(from));
+            dark->a[0].pos=to;
+            dark->provoke(id,0,to);
+            for(int i=0;i<129;i++){++dark->time;dark->visitorTurn(id);}
+            CHECK(dark->encounter[0].streetlight==int(a) && !dark->encounter[0].baskUntil);
+        }
+        // Alternate a running start with a delayed sprint. If the dive
+        // launches, its own blackout postpones the lure until recovery.
+        const bool delayed=pairs%2;
+        if(!delayed)g.input[0].z=g.input[0].sprint=1;
+        for(int i=0;i<21;i++)g.step();
+        CHECK(bot.target==0 && e.streetlight==int(a) && !e.baskUntil);
+        CHECK(v.jump>1 && v.stride==63 && v.action()==Gesture::Challenge);
+        Snapshot s{};
+        CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
+        CHECK(std::abs(s.a[id].jump-v.jump)<.011f && s.a[id].stride==v.stride);
+        g.input[0].z=1;g.input[0].sprint=1;
+        int bound=0;float travel=0;
+        bool launched=false;
+        for(int i=0;i<500 && (!bound || g.time-bound<threat::moth::bask-1);i++) {
+            if(i==100)g.input[0].z=g.input[0].sprint=0;
+            Vec previous=v.pos;
+            g.step();
+            if(v.action()==Gesture::Strike) {
+                launched=true;
+                CHECK(!e.baskUntil && g.outage(v.pos));
+            }
+            if(!e.baskUntil)continue;
+            if(!bound)bound=g.time;
+            CHECK(e.baskUntil-bound==threat::moth::bask && e.streetlight==int(b));
+            CHECK(bot.target<0 && e.quarry<0 && !bot.alert && !g.huntingRaiders(id));
+            CHECK(dist(bot.home,to)<.01f && dist(bot.goal,to)<threat::moth::pool);
+            if(g.time-bound>183){
+                CHECK(dist(v.pos,to)<threat::moth::pool);
+                travel+=dist(previous,v.pos);
+            }
+        }
+        CHECK(bound && travel>1 && p.hp==maxHealth);
+        CHECK(delayed==launched);
+        if(!pairs){
+            // Direct aggression overrides the distraction. A player who
+            // simply stays under the new lamp gets the full grace period.
+            auto hit=std::make_unique<Game>(g);
+            hit->provoke(id,0,p.pos);
+            CHECK(!hit->encounter[0].baskUntil && hit->encounter[0].quarry==0);
+            CHECK(hit->a[id].action()==Gesture::Challenge);
+            CHECK(g.time==bound+threat::moth::bask-1);
+            p.pos=to;
+            g.night=true;
+            CHECK(!g.outage(to) && !(p.look&8));
+            for(int i=0;i<6;i++)g.step();
+            CHECK(e.quarry==0 && bot.target==0 && bot.alert && e.streetlight==int(b));
+        }
+        ++pairs;
+    }
+    CHECK(pairs>0);
+    std::cout<<pairs<<" streetlight escapes\n";
+}
 void openings(const Game &seed) {
     constexpr float original[]={8,19,29,21};
     for (int k=0;k<4;k++) {
@@ -195,6 +295,7 @@ int main() try {
         prepare(seed,d);
         std::cout<<districts[d].name<<" / "<<seed.p[0].load()<<" kg\n";
         openings(seed);
+        moths(seed);
         auto copy=[&]{return std::make_unique<Game>(seed);};
         pairsAndPools(*copy());
         puddle(*copy());

@@ -108,7 +108,10 @@ void walkPlayer(Actor &a,Vec &step,WorldState bits) {
         return true;
     };
     if(advance(step)) return;
-    const Vec forward=axis*(axis.x*step.x+axis.z*step.z);
+    // Exported stair axes are rounded. Remove the entire forward component
+    // so the lateral slide cannot clip the rail at the landing.
+    const float axis2=axis.x*axis.x+axis.z*axis.z;
+    const Vec forward=axis*((axis.x*step.x+axis.z*step.z)/std::max(axis2,.0001f));
     advance(step-forward);
     advance(forward);
 }

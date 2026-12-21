@@ -1,5 +1,7 @@
 //! Place things against the feature that makes sense of them, then reserve
 //! their transformed mesh footprints. Empty space is a valid result.
+#[path = "dressing/cover.rs"]
+mod cover;
 use crate::assets::{measured,size};
 use crate::catalogue::wall_spec;
 use crate::footprint::*;
@@ -185,6 +187,9 @@ pub fn exclusion_zones(ctx:&UrbanContext,buildings:&[SolvedBuilding],scene:&Scen
         reserved.push(Rect::new(vec2(r.cx,r.cz),r.angle,vec2(r.half_w,1.15)));
     }
     for m in &scene.markers {
+        if m.kind=="extract" {
+            reserved.extend(exit_clearance(m.x,m.z));
+        }
         if m.kind=="player_spawn" && matches!(m.label.as_str(),"East"|"West") {
             // Protect the dogleg all the way to the street.
             let flip=if m.label=="East"{1.}else{-1.};
@@ -220,11 +225,12 @@ impl Sites<'_>{
             .map(|b|b.gap(r)).fold(f32::INFINITY,f32::min);
         if nearest<0.065 || self.reserved.iter().any(|&q|q.overlaps(r,0.09)) ||
             self.occupied.iter().any(|&q|q.overlaps(r,0.22)){return false}
+        let deck=p.kind=="bridge_box";
         if self.roads.iter().any(|&(road,ped)|{
-            (p.kind!="street_car" || ped) && road.overlaps(r,0.03)
+            ((!deck && p.kind!="street_car") || ped) && road.overlaps(r,0.03)
         }){return false}
-        if self.ledger.in_water_or_quay(r.c.x,r.c.y,0.25) ||
-            r.corners().iter().any(|c|self.ledger.in_water_or_quay(c.x,c.y,0.15)){return false}
+        if !deck && (self.ledger.in_water_or_quay(r.c.x,r.c.y,0.25) ||
+            r.corners().iter().any(|c|self.ledger.in_water_or_quay(c.x,c.y,0.15))){return false}
         if matches!(p.kind,"frontage"|"service"|"plaza"|"garden"|"park_bench"|"promenade") && !organic(p.asset_id){
             // You should be able to sit down or operate the machine without
             // stepping into a fence, parked car, wall or other furniture.
@@ -271,7 +277,7 @@ fn fixture(b:&SolvedBuilding,street:bool)->Option<Item>{
     } else {None}
 }
 
-pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],ledger:&SpatialLedger,net:&crate::road_solver::RoadNetwork) {
+pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],ledger:&SpatialLedger,net:&crate::road_solver::RoadNetwork,terrain:&crate::terrain::TerrainField) {
     let bodies=Footprint::all(buildings);
     let mut reserved=exclusion_zones(ctx,buildings,scene);
     reserved.extend(ctx.resolved_walls.iter().map(wall_rect));
@@ -316,6 +322,7 @@ pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],led
             _=>{}
         }
     }
+    cover::fit(&mut sites,&mut out,scene,ctx,buildings,net,terrain);
     for mut p in proposed {
         if p.kind=="open_understory" && !out.iter().any(|q|q.kind=="woodland" && (q.x-p.x).hypot(q.z-p.z)<5.){continue}
         if !sites.place(&mut out,p.clone()) && matches!(p.kind,"garden"|"plaza"|"park_tree"|"lot_tree"){

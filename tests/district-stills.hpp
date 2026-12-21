@@ -33,10 +33,8 @@ inline void arrivalStills(App &app,const string &folder) {
 // Actual deployment, camera and first HUD, one frame from every opening.
 // The wider triptychs above are useful for checking the flanks separately.
 inline void openingStills(App &app,const string &folder) {
-    constexpr int w=1280,h=720,gap=6;
     auto &g=app.game;
     for(int area=0;area<districtCount;++area) {
-        Sheet sheet(2*(w+gap)-gap,3*(h+gap)-gap);
         int covered=0;
         for (unsigned seed=1986;seed<2120 && covered!=63;seed++) {
             app.alive=false;
@@ -50,23 +48,19 @@ inline void openingStills(App &app,const string &folder) {
             if (app.page!=Raid || app.pack().spawn!=slot || app.v.yaw!=app.me().yaw)
                 throw std::runtime_error("Unexpected arrival camera");
             covered|=1<<slot;
-            app.ui.w=w;app.v.quality=3;
             app.scene.updateEffects(g,tick,0);
-            app.scene.render(g,0,app.v,w,h);
-            app.draw();
-            sheet.take((slot%2)*(w+gap),(slot/2)*(h+gap),w,h);
+            screenStill(app,folder+"start-"+std::to_string(area)+"-"+std::to_string(slot));
         }
         if(covered!=63) throw std::runtime_error("Missing start");
-        sheet.save(folder+(area?"marsh":"kestrel")+"-deploy");
     }
 }
 
 // Check all 24 designs on their actual surfaces from standing eye level.
 // Each view uses the same paper shader, props and lights as the live raid.
 inline void printStills(App &app,const string &folder) {
-    constexpr int w=864,h=486,gap=5;
+    constexpr int w=stillWidth,h=stillHeight;
     struct Shot { const char *name; Vec from,wall; float pitch; };
-    Sheet sheet(3*w+2*gap,5*h+4*gap);
+    Sheet sheet(w,h);
     auto &g=app.game;
     int i=0;
     auto district=[&](int area,std::initializer_list<Shot> views) {
@@ -75,7 +69,7 @@ inline void printStills(App &app,const string &folder) {
         if(!g.selectDistrict(area) || !app.dispatch({Action::Deploy}))
             throw std::runtime_error("Cannot load print study");
         app.update(.01f);
-        app.v.time=6.71f;app.v.quality=3;app.v.ink=1;g.time=400;
+        app.v.time=6.71f;ultraStill(app.v);app.v.ink=1;g.time=400;
         app.pack().torch=false;
         for (auto s:views) {
             auto &a=app.me();
@@ -86,8 +80,8 @@ inline void printStills(App &app,const string &folder) {
             app.v.pitch=a.pitch=s.pitch;
             app.scene.updateEffects(g,tick,0);
             app.scene.render(g,0,app.v,w,h);
-            sheet.take((i%3)*(w+gap),(i/3)*(h+gap),w,h);
-            i++;
+            sheet.take(0,0,w,h);
+            sheet.save(folder+"print-"+std::to_string(i++));
         }
     };
     district(0,{
@@ -109,11 +103,10 @@ inline void printStills(App &app,const string &folder) {
         {"The catch",{-51.48f,-40.66f},{-51.43f,-42.73f},.118f},
         {"Willow",{-48.51f,-31.84f},{-48.1f,-29.27f},.187f}
     });
-    sheet.save(folder+"Print-Room");
 }
 
 inline void growthStills(App &app,const string &folder) {
-    constexpr int w=896,h=504,gap=4;
+    constexpr int w=stillWidth,h=stillHeight;
     auto &g=app.game;
     struct Shot {Vec at,toward;float pitch;};
     const Shot views[][6]={
@@ -124,14 +117,14 @@ inline void growthStills(App &app,const string &folder) {
          {{39.7f,36},{36,28},.248f},{{16,-36},{12,-28},.299f},
          {{59,37},{59,28},.14f},{{-10,-39},{-16,-34},.262f}}
     };
-    for(int district=0;district<districtCount;district++) {
+    for(int district=0;district<int(std::size(views));district++) {
         app.alive=false;
         g=Game(1986);
         if (!g.selectDistrict(district) || !app.dispatch({Action::Deploy}))
             throw std::runtime_error("Cannot load scenery");
         app.update(.01f);
-        app.v.time=6.71f;app.v.quality=3;app.v.ink=1;g.time=400;
-        Sheet sheet(2*(w+gap)-gap,3*(h+gap)-gap);
+        app.v.time=6.71f;ultraStill(app.v);app.v.ink=1;g.time=400;
+        Sheet sheet(w,h);
         int i=0;
         for (auto s:views[district]) {
             auto &a=app.me();
@@ -143,10 +136,9 @@ inline void growthStills(App &app,const string &folder) {
             a.pitch=app.v.pitch=s.pitch;
             app.scene.updateEffects(g,tick,0);
             app.scene.render(g,0,app.v,w,h);
-            sheet.take((i%2)*(w+gap),(i/2)*(h+gap),w,h);
-            i++;
+            sheet.take(0,0,w,h);
+            sheet.save(folder+"salt-"+std::to_string(district)+"-"+std::to_string(i++));
         }
-        sheet.save(folder+(district?"marsh":"kestrel")+"-growths");
     }
 }
 // The relay, the bonded store, a timber chapel and the barn. Pause

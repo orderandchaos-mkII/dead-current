@@ -2,11 +2,12 @@
 #include "district-fog.hpp"
 #include "district-occupied.hpp"
 #include "raid-survey.hpp"
+#include "storm-survey.hpp"
 #include "health-stills.hpp"
+#include "publication.hpp"
 #ifdef DC_DISTRICT_TRIAL
 #include "interior-survey.hpp"
 #include "district-utilities.hpp"
-#include "storm-survey.hpp"
 #endif
 // Run against the desktop GL frontend or the software fallback. No profile
 // path, network client, game window or asset substitution is involved.
@@ -15,7 +16,9 @@ inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
     if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
-    const int w=which=="interiors"?960:1280,h=w*9/16;
+    const int w=which=="interiors"?960:which=="fixtures"?stillWidth:1280,h=w*9/16;
+    if(which=="publication" && argc>5)return publication(app,folder,argv[5]);
+    if(which=="storm")return stormSurvey(app,folder);
     if(which=="injuries")return healthStills(app,folder);
     if(which=="fixtures" && argc>=6) {
         // Inspect solved furniture and two states of the actual raid stock.
@@ -32,7 +35,7 @@ inline void survey(App &app,int argc,char **argv){
             g.a={};app.me().hp=maxHealth;
             auto shot=[&](Vec at,Vec aim,float pitch,string tag) {
                 View v{};
-                v.menu=false;v.quality=3;v.time=g.time*tick;
+                v.menu=false;ultraStill(v);v.time=g.time*tick;
                 app.me().pos=at;v.pitch=app.me().pitch=pitch;
                 v.yaw=app.me().yaw=std::atan2(aim.x-at.x,at.z-aim.z);
                 app.scene.updateEffects(g,tick,0);
@@ -76,6 +79,25 @@ inline void survey(App &app,int argc,char **argv){
                 shot(from,t.at,.14f,"shutter");
                 break;
             }
+            // Pick an accessible approach to a working gate. Advance the
+            // same travel clock that controls the player's passage.
+            bool opened=false;
+            for(const auto &t:map.thresholds)if(t.gate>=0) {
+                const Vec from=t.at+t.out*3.6f;
+                if(blocked(from,g.bits))continue;
+                const WorldState saved=g.bits;
+                g.bits=WorldState(uint16_t(0x3fff^(1<<t.gate)),area);
+                g.shiftDoor(t.gate);
+                for(int i=0;i<=WorldState::travel;++i){
+                    if(i)g.slideDoors();
+                    if(i==0 || i==WorldState::travel/2 || i==WorldState::travel)
+                        shot(from,t.at,-.025f,"gate-"+std::to_string(i==0?0:i==WorldState::travel?2:1));
+                }
+                opened=g.bits.aperture(t.gate)>.99f;
+                g.bits=saved;
+                break;
+            }
+            if(!opened)throw std::runtime_error("Missing working gate in "+name);
             int racks=0,lathes=0;
             Vec a,b;
             float y;
@@ -199,8 +221,6 @@ inline void survey(App &app,int argc,char **argv){
             inspectUtilities(app,key,photograph,match);
         }else if(which=="faults"){
             inspectFaults(app,key,photograph,match);
-        }else if(which=="storm"){
-            stormSurvey(app,key,photograph);
         }else if(which=="fog"){
             // Find a real straight, level, unoccluded stretch in the baked
             // layout. Use exactly the same time and camera for each range.

@@ -109,6 +109,13 @@ WeaponJoint viewAxes(float yaw,float pitch) {
     const auto s=std::sin(yaw),c=std::cos(yaw),a=std::sin(pitch),b=std::cos(pitch);
     return {{c,0,s},{-a*s,b,a*c},{s*b,a,-c*b}};
 }
+// The hands render at a fixed focal length without camera roll. Undo
+// that projection for anything leaving the weapon in world space.
+WeaponJoint unprojectDevice(const View &v,float focal,float cant) {
+    const float ratio=View::deviceFocal/focal,c=std::cos(cant),s=std::sin(cant);
+    const auto axes=viewAxes(v.yaw,v.pitch);
+    return {axes.turn({c*ratio,-s*ratio,0}),axes.turn({s*ratio,c*ratio,0}),axes.z};
+}
 } // namespace
 
 void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant) {
@@ -124,15 +131,9 @@ void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,
             const DevicePose action(p);
             const Shoulder aim(p,v,a.swing.pose(),action);
             const auto rail=mountedLaser(p.kit().frame,action,aim.frame,aim.scale);
-            // The hands render at a fixed focal length without camera roll.
-            // Undo that projection for both the glass and its forward axis.
-            const float ratio=View::deviceFocal/focal,c=std::cos(cant),s=std::sin(cant);
-            const auto axes=viewAxes(v.yaw,v.pitch);
-            const auto world=[&](V3 q) {
-                return axes.turn({(q.x*c+q.y*s)*ratio,(q.y*c-q.x*s)*ratio,q.z});
-            };
-            start=eye+world(rail.lens);
-            line=V3::unit(world(rail.forward));
+            const auto world=unprojectDevice(v,focal,cant);
+            start=eye+world.turn(rail.lens);
+            line=V3::unit(world.turn(rail.forward));
         } else {
             const float distance=dist({eye.x,eye.z},a.pos);
             if(distance>74 || a.swing.grip==Grip::Fists || a.faction)continue;

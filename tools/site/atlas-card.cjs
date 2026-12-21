@@ -1,4 +1,4 @@
-// Compose the social card from the same published map and patrol frame.
+// Compose the social card from the published plan and the Exchange desk photograph.
 'use strict'
 const path=require('node:path')
 const {chromium}=require('@playwright/test')

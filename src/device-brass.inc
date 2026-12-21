@@ -43,6 +43,11 @@ struct FieldPose {
 };
 FieldPose fieldPose(HumanPose &person,const WeaponCue &cue,bool laser) {
     Kit k{cue.frame};
+    // Only the barrel class and suppression flag travel with a report.
+    // Use the common sleeve for either suppressor on a remote silhouette.
+    if(cue.timbre&4)k.parts[2]=Hush;
+    if(cue.timbre&8)k.parts[8]=Stub;
+    if(cue.timbre&16)k.parts[8]=Lance;
     if(laser)k.parts[4]=Laser;
     k.charge=std::max(0,k.capacity()-std::max(1,cue.rounds));
     DevicePose act(k,cue.age,cue.remain,cue.span,cue.rounds);
@@ -147,7 +152,13 @@ void Renderer::weaponEffects(const Game &g,float dt,int id) {
             f=isFrame(handling[e.who].frame)?handling[e.who].frame:Vesper;
         if(!isFrame(f))continue;
         const float span=loading ? e.mass*.05f : 0;
-        handling[e.who]={f,loading?2.f:0.f,span,span,loading?int(e.hit):0};
+        auto &last=handling[e.who];
+        const bool same=last.frame==f;
+        const uint8_t tone=loading ? (same?last.timbre:0) : e.timbre;
+        // A twin shotgun alternates barrels until its hinge opens.
+        const int twin=f==Toll && same && !last.span && last.rounds==1 ? 2:1;
+        last={f,loading?2.f:0.f,span,span,loading?int(e.hit):f==Toll?twin:0,tone,
+                         unsigned(e.who+1)*19349663u ^ (e.take+1u)*2654435761u};
         if(dist(g.a[id].pos,e.pos)>22)continue;
         for(int i=0;i<(loading?2:1);i++) {
             auto path=shellContact(e,g.bits,g.time,i);

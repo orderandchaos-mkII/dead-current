@@ -106,7 +106,10 @@ struct VisitorContact {
         }
         case V::Hart: {
             auto j=p.hartJoints();
-            part(Z::Head,j.face,{},{.269f,.401f,.313f});
+            // The brow and the long, tapered muzzle are separate. A single
+            // deep box used to stop rounds in front of the bent skull.
+            part(Z::Head,j.face,{0,.161f,.008f},{.211f,.222f,.172f});
+            part(Z::Head,j.face,{0,-.239f,.094f},{.107f,.197f,.101f});
             part(Z::Chest,j.body,{0,-.058f,.002f},{.371f,.304f,.64f});
             bone(Z::Chest,j.body.at(0,.051f,.515f),j.face.c,.143f);
             for(float s:{-1.f,1.f})for(float fore:{-1.f,1.f}) {

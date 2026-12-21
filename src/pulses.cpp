@@ -49,6 +49,31 @@ struct Band {
 float fall(float t,float life) {
     return t<0 || t>10*life ? 0 : std::exp(-t/life);
 }
+// A travelling pressure wave in a charged bore. The delay grows during
+// discharge, sweeping a row of notches down through the actual crack.
+// The pole and its inharmonic overtone fall together as the field collapses.
+struct Induction {
+    float hz,drop,life,sweep,fold,growl;
+    float pressure(float t,float detune,float noise) const {
+        float bend=life*.29f;
+        float phase=2*pi*detune*(hz*t+drop*bend*(1-fall(t,bend)));
+        float edge=std::sin(phase*2.419f+noise*.53f);
+        return growl*fall(t,life)*std::min(1.f,t*490)*
+               (std::sin(phase+1.06f*edge)+.49f*edge);
+    }
+};
+constexpr Induction bores[]{
+    { 84, 243,.081f, 98,.48f,.64f}, // Low, slow transformer
+    {229,1040,.055f, 86,.88f,1.15f}, // Tearing double edge
+    {523, 531,.027f, 42,.65f,.83f},
+    {102, 119,.039f, 61,.13f,.16f}, // Watch still sounds mechanical
+    {148,1840,.069f,126,.74f,.98f},
+    {349, 773,.033f, 59,.81f,.97f},
+    {127, 513,.052f, 80,.53f,.68f},
+    { 76, 257,.084f,159,.39f,.64f},
+    {185, 369,.047f,107,.58f,.85f}
+};
+static_assert(std::size(bores)==std::size(profiles));
 struct Grain {
     float bass,low,mid,grit,air,metal,skin;
 };
@@ -211,6 +236,8 @@ Layers pulse(int voice,int variation) {
     Band motor(99/tune,.82f),relay(401*tune,1.3f),rub(913*tune,1.15f);
     Band spark(2660/tune,1.4f),edge(5450/tune,.85f);
     Band steel((1500+p.shell*2.36f)*tune,5.3f),skin(p.shell*1.7f/tune,2.55f);
+    const auto bore=bores[voice];
+    float boreWave[256]={};
     float dc[3]={};
     double energy[3]={};
     for (int i=0;i<n;++i) {
@@ -253,7 +280,7 @@ Layers pulse(int voice,int variation) {
             body+=1.7f*thump(t-.018f,.008f);
             break;
         case 6: // A short outward slap and a much lower, slower reversal.
-            attack+=.89f*(mid+.58f*grain)*fall(t-.008f,.014f);
+            attack+=.58f*(hiss+.72f*air)*fall(t,.0024f)+.89f*(mid+.58f*grain)*fall(t-.008f,.014f);
             body+=1.93f*thump(t-.002f,.012f)-1.13f*thump(t-.012f,.017f);
             break;
         case 7: // Air tears around the wad. The stock kicks a little later.
@@ -268,6 +295,13 @@ Layers pulse(int voice,int variation) {
             body+=1.61f*thump(t,.013f)+.93f*(low+mid)*fall(t-.012f,.023f);
             break;
         }
+        float delay=8+bore.sweep*(1-fall(t,bore.life*.68f));
+        int tap=int(delay);
+        boreWave[i&255]=attack;
+        float echo=boreWave[(i-tap)&255],older=boreWave[(i-tap-1)&255];
+        // Keep the initial pressure spike clear of its own reflection.
+        attack+=bore.fold*std::min(1.f,t*243)*(echo+(older-echo)*(delay-tap));
+        body+=bore.pressure(t,tune,mid);
         Grain g{motor(y),relay(z),rub(x),spark(z),edge(y),steel(z),skin(x)};
         // Contact and pressure vary slightly in duration between takes. The
         // mechanical stops stay locked to the on-screen mechanism in seconds.

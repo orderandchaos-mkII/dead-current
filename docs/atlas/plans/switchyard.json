@@ -10979,7 +10979,7 @@
     },
     "12,11": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -10993,7 +10993,7 @@
     },
     "12,12": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11007,7 +11007,7 @@
     },
     "12,13": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -11021,7 +11021,7 @@
     },
     "12,14": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12083,6 +12083,454 @@
       "signTone": "mint",
       "doorOverrides": null
     },
+    "1272,0": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1272,1": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1272,2": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1273,0": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1273,1": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1273,2": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1274,0": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1274,1": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1274,2": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1275,0": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1275,1": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1275,2": {
+      "buildingId": "switchyard_relay_09_67",
+      "type": "relay_09",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1288,0": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1288,1": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1288,2": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1288,3": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1289,0": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1289,1": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1289,2": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1289,3": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1290,0": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1290,1": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1290,2": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1290,3": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1291,0": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1291,1": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1291,2": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1291,3": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1292,0": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1292,1": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1292,2": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1292,3": {
+      "buildingId": "switchyard_tithe_barn_68",
+      "type": "tithe_barn",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
     "13,-1": {
       "buildingId": "tr_b_27",
       "type": "warehouse",
@@ -12141,7 +12589,7 @@
     },
     "13,11": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12155,7 +12603,7 @@
     },
     "13,12": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12169,7 +12617,7 @@
     },
     "13,13": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12183,7 +12631,7 @@
     },
     "13,14": {
       "buildingId": "tr_b_46",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12235,6 +12683,622 @@
       "roof": null,
       "signText": null,
       "signTone": null,
+      "doorOverrides": null
+    },
+    "1304,0": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1304,1": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1304,2": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1305,0": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1305,1": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1305,2": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1306,0": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1306,1": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1306,2": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1307,0": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1307,1": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1307,2": {
+      "buildingId": "switchyard_weighbridge_69",
+      "type": "weighbridge",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1320,0": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1320,1": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1320,2": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1320,3": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1321,0": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1321,1": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1321,2": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1321,3": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1322,0": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1322,1": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1322,2": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1322,3": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1323,0": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1323,1": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1323,2": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1323,3": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1324,0": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1324,1": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1324,2": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1324,3": {
+      "buildingId": "switchyard_workshop_70",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "CHARCOAL",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1336,0": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1336,1": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1336,2": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1337,0": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1337,1": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1337,2": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1338,0": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1338,1": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1338,2": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1339,0": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1339,1": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
+      "doorOverrides": null
+    },
+    "1339,2": {
+      "buildingId": "switchyard_garage_71",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "AXLE",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "14,-1": {
@@ -15878,8 +16942,8 @@
       "doorOverrides": null
     },
     "968,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15887,13 +16951,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "968,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15901,13 +16965,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "968,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15915,13 +16979,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "968,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15929,13 +16993,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "968,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15943,13 +17007,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "969,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15957,13 +17021,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "969,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15971,13 +17035,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "969,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15985,13 +17049,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "969,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -15999,13 +17063,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "969,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16013,13 +17077,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "970,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16027,13 +17091,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "970,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16041,13 +17105,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "970,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16055,13 +17119,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "970,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16069,13 +17133,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "970,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16083,13 +17147,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "971,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16097,13 +17161,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "971,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16111,13 +17175,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "971,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16125,13 +17189,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "971,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16139,13 +17203,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "971,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16153,13 +17217,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "972,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16167,13 +17231,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "972,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16181,13 +17245,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "972,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16195,13 +17259,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "972,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16209,13 +17273,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "972,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16223,13 +17287,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "973,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16237,13 +17301,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "973,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16251,13 +17315,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "973,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16265,13 +17329,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "973,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16279,13 +17343,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "973,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16293,13 +17357,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "974,0": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16307,13 +17371,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "974,1": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16321,13 +17385,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "974,2": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16335,13 +17399,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "974,3": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16349,13 +17413,13 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "974,4": {
-      "buildingId": "switchyard_workshop_48",
-      "type": "workshop",
+      "buildingId": "switchyard_spindle_works_48",
+      "type": "spindle_works",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -16363,8 +17427,8 @@
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": "REWIND",
-      "signTone": "mint",
+      "signText": null,
+      "signTone": "gold",
       "doorOverrides": null
     },
     "984,0": {
@@ -18598,7 +19662,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": -60.9,
@@ -18617,7 +19681,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -120.0,
@@ -18636,7 +19700,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": -60.9,
@@ -18655,7 +19719,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": 43.6,
@@ -18674,7 +19738,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 83.0,
@@ -18701,7 +19765,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -71.0,
@@ -18724,7 +19788,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -120.0,
@@ -18747,7 +19811,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.2,
+      "width": 5.2,
       "points": [
         {
           "x": -95.8,
@@ -18766,7 +19830,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": 10.6,
@@ -18793,7 +19857,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": 43.6,
@@ -18816,7 +19880,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": 55.0,
@@ -18835,7 +19899,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": 43.6,
@@ -18858,7 +19922,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -87.0,
@@ -18889,7 +19953,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -8.3,
@@ -18916,7 +19980,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 8.9,
@@ -18943,7 +20007,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 55.0,
@@ -18962,7 +20026,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 34.6,
@@ -18981,7 +20045,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -102.4,
@@ -19000,7 +20064,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 21.5,
@@ -19019,7 +20083,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 52.5,
@@ -19042,7 +20106,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 82.0,
@@ -19065,7 +20129,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 42.3,
@@ -19084,7 +20148,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 45.8,
@@ -19115,7 +20179,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 35.6,
@@ -19134,7 +20198,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": -104.5,
@@ -19153,7 +20217,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": 92.5,
@@ -19172,7 +20236,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.8,
+      "width": 2.2,
       "points": [
         {
           "x": 43.8,
@@ -19191,7 +20255,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.4,
+      "width": 2.2,
       "points": [
         {
           "x": -84.0,
@@ -19210,7 +20274,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": -95.2,
@@ -19233,7 +20297,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.2,
+      "width": 5.2,
       "points": [
         {
           "x": 47.3,
@@ -19256,7 +20320,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.0,
+      "width": 5.2,
       "points": [
         {
           "x": -92.0,
@@ -19287,7 +20351,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.2,
+      "width": 3.8,
       "points": [
         {
           "x": -68.0,
@@ -19306,7 +20370,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.4,
+      "width": 3.8,
       "points": [
         {
           "x": 9.0,
@@ -19325,7 +20389,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 7.0,
@@ -19344,7 +20408,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.0,
+      "width": 5.2,
       "points": [
         {
           "x": -67.1,
@@ -19371,7 +20435,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.0,
+      "width": 5.2,
       "points": [
         {
           "x": 10.6,
@@ -19398,7 +20462,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 6.0,
+      "width": 3.8,
       "points": [
         {
           "x": -118.0,
@@ -19429,7 +20493,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.0,
+      "width": 3.8,
       "points": [
         {
           "x": 108.0,
@@ -19698,55 +20762,55 @@
       "uid": "switchyard_surface_99",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "grass_garden",
       "width": null,
       "points": [
         {
-          "x": -87.0,
-          "z": -183.0
+          "x": -121.0,
+          "z": -167.0
         },
         {
-          "x": -75.0,
-          "z": -183.0
+          "x": -103.0,
+          "z": -167.0
         },
         {
-          "x": -75.0,
-          "z": -171.0
+          "x": -103.0,
+          "z": -136.0
         },
         {
-          "x": -87.0,
-          "z": -171.0
+          "x": -121.0,
+          "z": -136.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "switchyard_surface_100",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "gravel_dirt",
       "width": null,
       "points": [
         {
-          "x": 21.0,
-          "z": -183.0
+          "x": 2.0,
+          "z": 157.0
         },
         {
-          "x": 33.0,
-          "z": -183.0
+          "x": 22.0,
+          "z": 157.0
         },
         {
-          "x": 33.0,
-          "z": -171.0
+          "x": 22.0,
+          "z": 184.0
         },
         {
-          "x": 21.0,
-          "z": -171.0
+          "x": 2.0,
+          "z": 184.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "switchyard_surface_101",
@@ -19756,51 +20820,51 @@
       "width": null,
       "points": [
         {
-          "x": 106.0,
-          "z": -179.0
+          "x": 104.0,
+          "z": -65.0
         },
         {
-          "x": 118.0,
-          "z": -179.0
+          "x": 122.0,
+          "z": -65.0
         },
         {
-          "x": 118.0,
-          "z": -167.0
+          "x": 122.0,
+          "z": -41.0
         },
         {
-          "x": 106.0,
-          "z": -167.0
+          "x": 104.0,
+          "z": -41.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "switchyard_surface_102",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "gravel_dirt",
       "width": null,
       "points": [
         {
-          "x": -109.0,
-          "z": 175.0
+          "x": 37.0,
+          "z": -184.0
         },
         {
-          "x": -97.0,
-          "z": 175.0
+          "x": 60.0,
+          "z": -184.0
         },
         {
-          "x": -97.0,
-          "z": 187.0
+          "x": 60.0,
+          "z": -155.0
         },
         {
-          "x": -109.0,
-          "z": 187.0
+          "x": 37.0,
+          "z": -155.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "switchyard_surface_103",
@@ -19810,6 +20874,141 @@
       "width": null,
       "points": [
         {
+          "x": 111.0,
+          "z": -28.0
+        },
+        {
+          "x": 123.0,
+          "z": -28.0
+        },
+        {
+          "x": 123.0,
+          "z": 7.0
+        },
+        {
+          "x": 111.0,
+          "z": 7.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": false
+    },
+    {
+      "uid": "switchyard_surface_104",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -87.0,
+          "z": -183.0
+        },
+        {
+          "x": -75.0,
+          "z": -183.0
+        },
+        {
+          "x": -75.0,
+          "z": -171.0
+        },
+        {
+          "x": -87.0,
+          "z": -171.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "switchyard_surface_105",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": 21.0,
+          "z": -183.0
+        },
+        {
+          "x": 33.0,
+          "z": -183.0
+        },
+        {
+          "x": 33.0,
+          "z": -171.0
+        },
+        {
+          "x": 21.0,
+          "z": -171.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "switchyard_surface_106",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": 106.0,
+          "z": -179.0
+        },
+        {
+          "x": 118.0,
+          "z": -179.0
+        },
+        {
+          "x": 118.0,
+          "z": -167.0
+        },
+        {
+          "x": 106.0,
+          "z": -167.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "switchyard_surface_107",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -109.0,
+          "z": 175.0
+        },
+        {
+          "x": -97.0,
+          "z": 175.0
+        },
+        {
+          "x": -97.0,
+          "z": 187.0
+        },
+        {
+          "x": -109.0,
+          "z": 187.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "switchyard_surface_108",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
           "x": -29.0,
           "z": 175.0
         },
@@ -19830,7 +21029,7 @@
       "noAutoWfc": true
     },
     {
-      "uid": "switchyard_surface_104",
+      "uid": "switchyard_surface_109",
       "kind": "poly",
       "closed": true,
       "groundType": "concrete_yard",
@@ -21272,6 +22471,244 @@
     {
       "uid": "switchyard_panel_83",
       "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 36.0,
+          "z": -184.0
+        },
+        {
+          "x": 43.0,
+          "z": -184.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_84",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 60.0,
+          "z": -177.0
+        },
+        {
+          "x": 60.0,
+          "z": -163.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_85",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -68.0,
+          "z": -182.0
+        },
+        {
+          "x": -60.0,
+          "z": -182.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_86",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -119.0,
+          "z": -174.0
+        },
+        {
+          "x": -107.0,
+          "z": -174.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_87",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": 92.0,
+          "z": -183.0
+        },
+        {
+          "x": 104.0,
+          "z": -183.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_88",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": 112.0,
+          "z": -151.0
+        },
+        {
+          "x": 121.0,
+          "z": -151.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_89",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 118.0,
+          "z": -91.0
+        },
+        {
+          "x": 118.0,
+          "z": -72.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_90",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 119.0,
+          "z": -35.0
+        },
+        {
+          "x": 119.0,
+          "z": -19.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_91",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": 122.0,
+          "z": 23.0
+        },
+        {
+          "x": 122.0,
+          "z": 42.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_92",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 113.0,
+          "z": 141.0
+        },
+        {
+          "x": 123.0,
+          "z": 141.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_93",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -91.0,
+          "z": 176.0
+        },
+        {
+          "x": -79.0,
+          "z": 176.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_94",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 116.0,
+          "z": 30.0
+        },
+        {
+          "x": 122.0,
+          "z": 30.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_95",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 1.0,
+          "z": -129.0
+        },
+        {
+          "x": 1.0,
+          "z": -119.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_96",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": 2.0,
+          "z": -112.0
+        },
+        {
+          "x": 2.0,
+          "z": -103.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_97",
+      "kind": "poly",
       "wallType": "precast_wall",
       "points": [
         {
@@ -21287,7 +22724,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_84",
+      "uid": "switchyard_panel_98",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -21304,7 +22741,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_85",
+      "uid": "switchyard_panel_99",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21321,7 +22758,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_86",
+      "uid": "switchyard_panel_100",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21338,7 +22775,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_87",
+      "uid": "switchyard_panel_101",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -21355,7 +22792,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_88",
+      "uid": "switchyard_panel_102",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21372,7 +22809,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_89",
+      "uid": "switchyard_panel_103",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21389,7 +22826,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_90",
+      "uid": "switchyard_panel_104",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21406,7 +22843,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_91",
+      "uid": "switchyard_panel_105",
       "kind": "poly",
       "wallType": "mesh_fence",
       "points": [
@@ -21423,7 +22860,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_92",
+      "uid": "switchyard_panel_106",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21440,7 +22877,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_93",
+      "uid": "switchyard_panel_107",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21457,7 +22894,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_94",
+      "uid": "switchyard_panel_108",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21474,7 +22911,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_95",
+      "uid": "switchyard_panel_109",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21491,7 +22928,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_96",
+      "uid": "switchyard_panel_110",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21508,7 +22945,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_97",
+      "uid": "switchyard_panel_111",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21525,7 +22962,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_98",
+      "uid": "switchyard_panel_112",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21542,7 +22979,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_99",
+      "uid": "switchyard_panel_113",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21559,7 +22996,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_100",
+      "uid": "switchyard_panel_114",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21576,7 +23013,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_101",
+      "uid": "switchyard_panel_115",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21593,7 +23030,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_102",
+      "uid": "switchyard_panel_116",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21610,7 +23047,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_103",
+      "uid": "switchyard_panel_117",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21627,7 +23064,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_104",
+      "uid": "switchyard_panel_118",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21644,7 +23081,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_105",
+      "uid": "switchyard_panel_119",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21661,7 +23098,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_106",
+      "uid": "switchyard_panel_120",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21678,7 +23115,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_107",
+      "uid": "switchyard_panel_121",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21695,7 +23132,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_108",
+      "uid": "switchyard_panel_122",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -21712,7 +23149,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_109",
+      "uid": "switchyard_panel_123",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -21731,7 +23168,135 @@
   ],
   "props": [
     {
-      "uid": "switchyard_grove_0",
+      "uid": "switchyard_detail_0",
+      "source": "street",
+      "assetId": "dispatch",
+      "title": "Switch dispatch",
+      "x": 40.0,
+      "y": 0.0,
+      "z": -103.0,
+      "angle": 0.0,
+      "scale": 1.0,
+      "bounds": [
+        2.794,
+        2.817,
+        1.768
+      ]
+    },
+    {
+      "uid": "switchyard_detail_1",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Orbit waiting shelter",
+      "x": -53.0,
+      "y": 0.0,
+      "z": -170.0,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        4.656,
+        2.999,
+        2.196
+      ]
+    },
+    {
+      "uid": "switchyard_detail_2",
+      "source": "street",
+      "assetId": "stop-07",
+      "title": "Orbit coach stop",
+      "x": -51.0,
+      "y": 0.0,
+      "z": -167.0,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        0.94500005,
+        3.052,
+        0.31
+      ]
+    },
+    {
+      "uid": "switchyard_detail_3",
+      "source": "street",
+      "assetId": "kiln",
+      "title": "Charcoal kiln",
+      "x": 49.764,
+      "y": 0.0,
+      "z": -159.89626,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        6.508,
+        4.391,
+        6.748
+      ]
+    },
+    {
+      "uid": "switchyard_detail_4",
+      "source": "street",
+      "assetId": "haycart",
+      "title": "Tithe Barn cart",
+      "x": 3.2818542,
+      "y": 0.0,
+      "z": 184.62971,
+      "angle": -1.8597695,
+      "scale": 1.0,
+      "bounds": [
+        2.962,
+        2.751,
+        5.447
+      ]
+    },
+    {
+      "uid": "switchyard_detail_5",
+      "source": "street",
+      "assetId": "windfalls",
+      "title": "Orchard crates",
+      "x": -105.0,
+      "y": 0.0,
+      "z": -142.0,
+      "angle": 0.2,
+      "scale": 1.0,
+      "bounds": [
+        1.248,
+        1.022,
+        0.832
+      ]
+    },
+    {
+      "uid": "switchyard_grove_6",
+      "source": "street",
+      "assetId": "apple",
+      "title": "Courtyard tree",
+      "x": -115.90449,
+      "y": 0.0,
+      "z": -163.95538,
+      "angle": -0.0,
+      "scale": 0.97,
+      "bounds": [
+        6.682,
+        5.178,
+        5.196
+      ]
+    },
+    {
+      "uid": "switchyard_grove_7",
+      "source": "street",
+      "assetId": "apple",
+      "title": "Courtyard tree",
+      "x": -107.19056,
+      "y": 0.0,
+      "z": -164.13304,
+      "angle": 1.5707964,
+      "scale": 0.88,
+      "bounds": [
+        6.682,
+        5.178,
+        5.196
+      ]
+    },
+    {
+      "uid": "switchyard_grove_8",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -21747,7 +23312,7 @@
       ]
     },
     {
-      "uid": "switchyard_grove_1",
+      "uid": "switchyard_grove_9",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -21763,13 +23328,13 @@
       ]
     },
     {
-      "uid": "switchyard_grove_2",
+      "uid": "switchyard_grove_10",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -60.9876,
+      "x": -62.037598,
       "y": 0.0,
-      "z": -179.28151,
+      "z": -177.71008,
       "angle": -1.5707964,
       "scale": 0.78000003,
       "bounds": [
@@ -21779,14 +23344,14 @@
       ]
     },
     {
-      "uid": "switchyard_grove_3",
+      "uid": "switchyard_grove_11",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -50.22171,
+      "x": -60.75655,
       "y": 0.0,
-      "z": -181.0039,
-      "angle": -0.0,
+      "z": -184.8761,
+      "angle": 3.1415925,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -21795,7 +23360,7 @@
       ]
     },
     {
-      "uid": "switchyard_grove_4",
+      "uid": "switchyard_grove_12",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -21811,7 +23376,7 @@
       ]
     },
     {
-      "uid": "switchyard_grove_5",
+      "uid": "switchyard_grove_13",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -21827,7 +23392,7 @@
       ]
     },
     {
-      "uid": "switchyard_grove_6",
+      "uid": "switchyard_grove_14",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -21843,14 +23408,14 @@
       ]
     },
     {
-      "uid": "switchyard_grove_7",
+      "uid": "switchyard_grove_15",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": -121.0,
+      "x": -115.72171,
       "y": 0.0,
-      "z": -144.25,
-      "angle": 7.2000003,
+      "z": -140.3839,
+      "angle": 4.371139e-8,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -21859,7 +23424,7 @@
       ]
     },
     {
-      "uid": "switchyard_grove_8",
+      "uid": "switchyard_grove_16",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -21957,7 +23522,7 @@
       "uid": "switchyard_extract_11",
       "kind": "extract",
       "x": 45.0,
-      "z": 173.0,
+      "z": 179.5,
       "label": "Duty Wharf"
     },
     {
@@ -22279,6 +23844,12 @@
       "oy": 0.0,
       "oz": 108.0
     },
+    "switchyard_garage_71": {
+      "angle": -1.5707964,
+      "ox": -3896.0,
+      "oy": 0.0,
+      "oz": -7.5
+    },
     "switchyard_hotel_51": {
       "angle": 0.0,
       "ox": -3103.5,
@@ -22303,11 +23874,29 @@
       "oy": 0.0,
       "oz": 161.0
     },
+    "switchyard_relay_09_67": {
+      "angle": 1.5707964,
+      "ox": -3934.0,
+      "oy": 0.0,
+      "oz": -153.5
+    },
+    "switchyard_spindle_works_48": {
+      "angle": 3.1415927,
+      "ox": -2985.5,
+      "oy": 0.0,
+      "oz": -121.5
+    },
     "switchyard_studio_apartment_52": {
       "angle": 1.5707964,
       "ox": -3131.5,
       "oy": 0.0,
       "oz": -168.5
+    },
+    "switchyard_tithe_barn_68": {
+      "angle": 1.5707964,
+      "ox": -3858.5,
+      "oy": 0.0,
+      "oz": 169.0
     },
     "switchyard_warehouse_49": {
       "angle": 3.1415927,
@@ -22333,11 +23922,11 @@
       "oy": 0.0,
       "oz": 109.0
     },
-    "switchyard_workshop_48": {
-      "angle": 3.1415927,
-      "ox": -2985.5,
+    "switchyard_weighbridge_69": {
+      "angle": 0.0,
+      "ox": -3803.0,
       "oy": 0.0,
-      "oz": -121.5
+      "oz": -60.5
     },
     "switchyard_workshop_55": {
       "angle": -1.5707964,
@@ -22362,6 +23951,12 @@
       "ox": -3839.0,
       "oy": 0.0,
       "oz": 175.5
+    },
+    "switchyard_workshop_70": {
+      "angle": 0.0,
+      "ox": -3915.5,
+      "oy": 0.0,
+      "oz": -182.0
     },
     "tr_b_1": {
       "angle": 2.3562,

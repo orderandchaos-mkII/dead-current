@@ -37,8 +37,12 @@ function activity(key,posts,views){
     const kind=actors[i],centres=posts.filter(t=>t.layer===kind)
     for(const p of centres)p.origins=[]
     for(const r of starts.filter(a=>a.kind===kind)){
-      const p=kind==='patrol'?centres[r.post]:nearest(r,centres)
-      assert(gap(r,p)<(kind==='patrol'?36:14),JSON.stringify(r))
+      const p=kind==='patrol'||kind==='haunt'?centres[r.post]:nearest(r,centres)
+      assert(p,JSON.stringify(r))
+      // A Moth starts near a lamp chosen from its assigned haunt.
+      // Keep the measured position, even if the next haunt is nearer.
+      const moth=kind==='haunt'&&variants.haunt[r.form]==='moth'
+      assert(gap(r,p)<(kind==='patrol'?36:moth?68+2.8+14:14),JSON.stringify(r))
       p.origins.push(r)
     }
     for(const p of centres){
@@ -108,7 +112,7 @@ function neighbours(key,views){
   }).trim().split('\n')
   assert.equal(lines.length,views.length)
   const visible=(a,b)=>lines[views.indexOf(a)][views.indexOf(b)]==='1'
-  const street=views.filter(v=>!['hall','floor','loot','object','camp','skyline'].includes(v.kind))
+  const street=views.filter(v=>!['hall','floor','loot','object','camp'].includes(v.kind))
   const cosine=(x,y)=>Math.cos(x-y)
   const offsets=[0,Math.PI/2,Math.PI,-Math.PI/2]
   let connected=0
@@ -217,7 +221,9 @@ function plate(key){
     if(pin.portrait){
       const entry=occupied[pin.shot]
       assert(pin.cast.includes(pin.portrait),pin.id)
-      assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?36:14),pin.id)
+      if(pin.layer==='haunt')assert.equal(posts.filter(p=>p.layer==='haunt')[entry.territory].id,pin.id)
+      if(pin.portrait!=='moth')
+        assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?36:14),pin.id)
     }
     pin.near=nearest(pin,sites).id
     if(pin.cast)assert.ok(pin.cast.every(Boolean))

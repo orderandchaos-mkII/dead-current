@@ -1,6 +1,7 @@
 #include "render.hpp"
 #include "field-lanes.hpp"
 #include "device-fit.hpp"
+#include "device-pose.hpp"
 #include "human-pose.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -332,7 +333,7 @@ void brass() {
 
         // Stand on dry ground near a wet road edge. Use the surface at
         // the point of impact, with the storm level at the future tick.
-        constexpr Vec dry[]={{-1,-.5f},{-.5f,-1.5f},{1.5f,0}};
+        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0}};
         e.pos=dry[area];
         e.bearing=0;
         auto splash=shellContact(e,bits,2200);
@@ -409,6 +410,89 @@ void checkRail(Renderer &r,Game &g,const View &v,float distance,float focal,floa
     check(false,observer?"remote beam missed lens or axis":"local beam missed lens or axis");
 }
 
+void muzzles(Renderer &r,Game &g) {
+    g.a={};g.p={};g.bits={};
+    g.events.clear();g.effects.clear();g.switchboard={};
+    r.handling={};
+    auto &a=g.a[0];
+    a.pos=world(g.bits).doors.at(1)+Vec{0,4};
+    a.hp=100;
+    auto &p=g.p[0];
+    p.shotAge=.014f;
+    const V3 eye{a.pos.x,a.eye(g.bits),a.pos.z};
+    View view;
+    view.menu=false;
+    constexpr float roll=.16f;
+    for(Item gun:frames) {
+        r.marks.reset();
+        subject=gun;
+        equip(p,gun);
+        a.swing={p.grip()};
+        Event shot{a.pos,1,Sound::Pulse,0,Road};
+        shot.tone=frameIndex(gun)+(frameIndex(gun)>=3);
+        shot.take=3;
+        r.handling={};
+        view.flare=1;
+        auto keyframe=r.gunfire(g,0,view,eye,1.47f,roll);
+        check(keyframe.source==0 && r.handling[0].frame==None,"scripted flare affected raid cues");
+        view.flare=0;
+        g.events={shot};
+        r.weaponEffects(g,0,0);
+        for(float ads:{0.f,1.f}) {
+            view.ads=ads;
+            float focal=1.47f+ads*1.76f;
+            auto fx=r.gunfire(g,0,view,eye,focal,roll);
+            check(fx.count==1 && fx.source==0,"missing muzzle");
+            auto &flash=fx.flashes[0];
+            check(flash.local && flash.style.frame==gun,"wrong emitter");
+            V3 d=flash.at-eye;
+            V3 lens{(d.x*std::cos(roll)-d.y*std::sin(roll))*focal/View::deviceFocal,
+                    (d.x*std::sin(roll)+d.y*std::cos(roll))*focal/View::deviceFocal,-d.z};
+            check(lengthSq(lens-weaponPoint(p,view,a.swing))<1.e-7f,"flash missed barrel");
+            check(std::abs(lengthSq(flash.axis)-1)<.001f,"bad direction");
+            r.data.clear();
+            fx.glow(r,eye,{1,0,0},{0,1,0},2);
+            check(!r.data.empty() && r.data.size()<450,"invalid muzzle budget");
+            view.lightning=false;
+            auto reduced=r.gunfire(g,0,view,eye,focal,roll);
+            check(reduced.flashes[0].light<flash.light*.3f,"flash reduction");
+            view.lightning=true;
+        }
+        view.ads=0;
+        auto remote=r.gunfire(g,1,view,eye+V3{1,0,-2},1.47f,0);
+        check(remote.count==1 && !remote.flashes[0].local,"missing witness flash");
+        if(gun==Toll) {
+            r.weaponEffects(g,0,1);
+            auto second=r.gunfire(g,1,view,eye+V3{1,0,-2},1.47f,0);
+            check(second.count==1 && lengthSq(remote.flashes[0].at-second.flashes[0].at)>.001f,
+                  "second barrel did not fire");
+        }
+        g.events[0].timbre=4;
+        r.weaponEffects(g,0,0);
+        auto sleeve=r.gunfire(g,1,view,eye+V3{1,0,-2},1.47f,0);
+        check(sleeve.count==1 && lengthSq(sleeve.flashes[0].at-remote.flashes[0].at)>.001f,
+              "witness flash missed sleeve");
+        auto quiet=r.gunfire(g,0,view,eye,1.47f,0);
+        check(quiet.source==0 && quiet.flashes[0].light<.25f,"suppressed blast");
+        g.events.clear();
+        r.weaponEffects(g,.14f,0);
+        auto after=r.gunfire(g,0,view,eye,1.47f,0);
+        check(after.source==-1,"light outlived ignition");
+        r.data.clear();
+        r.marks.advance(.14f);
+        r.marks.vapour(r,eye,{1,0,0},{0,1,0},2);
+        // A second ordinary shell was fired from the other barrel on Toll.
+        const size_t shots=gun==Toll?3:2;
+        check(r.data.size()==4*shots*6,"missing or duplicated exhaust");
+        r.marks.advance(.42f);
+        r.data.clear();
+        r.marks.vapour(r,eye,{1,0,0},{0,1,0},2);
+        check(r.data.empty(),"stale exhaust");
+        r.weaponEffects(g,.42f,0);
+        check(!r.gunfire(g,0,view,eye,1.47f,0).count,"stale ignition");
+    }
+    r.handling={};
+}
 void lasers(Renderer &r,Game &g) {
     // Look north at the closed south shutter from the Switchyard forecourt.
     g.bits={0,0};
@@ -484,6 +568,8 @@ void lasers(Renderer &r,Game &g) {
     a.swing.grip=Grip::Long;
     setPanel(origin.z-.225f);
     check(!draw(0) && !draw(1),"emitter crossed thin cover");
+    r.handling[0]={Lumen,0};
+    check(!r.gunfire(g,0,v,eye,1.47f,0).count,"flash crossed thin cover");
     r.cover.clear();
     r.coverData.clear();
     v.yaw=a.yaw=.28f;
@@ -549,6 +635,7 @@ int main() {
     }
     magazines(*renderer);
     brass();
+    muzzles(*renderer,*game);
     subject=Laser;
     lasers(*renderer,*game);
     std::cout<<"Eight frames, sockets, sightlines, cycles, witnesses, lasers and spent cases checked\n";

@@ -212,10 +212,10 @@
   });
 
   const districtInfo=[
-    ['Y-track','A freight siding in the rain','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
-    ['B-front2','Light from Bonded Stores across the quay','Breakwater','Dusk  /  19:40',
+    ['Y-track','A red signal on the parcel hoist over the west siding','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
+    ['B-front2','A tide dial above the striped shelter at Bonded Stores','Breakwater','Dusk  /  19:40',
       'The freezers at Cold Store 7 are still running. Follow the compressor noise in from the quay. Vale wants a sample of what’s growing on the coils.','dock-night'],
-    ['M-reverse','The blue tiled concourse of Meridian Exchange','Meridian Ward','Dusk  /  19:40',
+    ['M-reverse','Tape reels and a telephone switchboard under the amber hood at Meridian Exchange','Meridian Ward','Dusk  /  19:40',
       'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night']
   ];
   tabs('#district-tabs',i=>{
@@ -382,17 +382,17 @@
   account(0);
 
   const gallery=[
-    ['Y-track','Freight siding','Signal light reflected in wet ballast'],
+    ['Y-track','Freight siding','A parcel hoist straddles the brake van beneath the black sun'],
     ['YN001','Flood Authority','A militia watch near Switch House'],
     ['B-pier','Outer pier','The black sun over Breakwater'],
     ['choir','The Choir','Seven pale masks rise over the raider'],
-    ['M-reverse-night','Meridian Exchange','The neon ring at the end of the concourse'],
+    ['M-reverse-night','Meridian Exchange','The switchboard screen glows under the work light at night'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
-    ['Y-cross1','Across the cut','The canal crossing at dusk'],
-    ['undertide','The Undertide','The Undertide rises from a ring of light on rain-slick concrete'],
-    ['Y-screen','Dead channel','A lit CRT beside the loading bay'],
+    ['Y-front7','Weighbridge','A suspended beam and counterweights mark the lorry scales'],
+    ['undertide','The Undertide','The Undertide crouches beneath the parcel hoist, its eyes glowing turquoise'],
+    ['B-front8','Red Sluice','The red gate wheel above the lock keeper’s doors'],
     ['roster','Choose a raider','The five playable raiders in the safehouse'],
-    ['voice-wheel','Speak in a raid','Lamplighter choosing a voice line in the rain'],
+    ['voice-wheel','Speak in a raid','Lamplighter selecting Tease on the voice wheel'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
     ['bench','Workbench','Device, fitted modules and performance readouts'],
     ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],

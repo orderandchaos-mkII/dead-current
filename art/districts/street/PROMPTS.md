@@ -2,7 +2,7 @@
 
 The [district atlas](../../../design/maps/index.html) pairs every approach with a room. [Kestrel](../../../design/maps/sheets.html?district=K&side=street) and [Silt Marsh](../../../design/maps/sheets.html?district=S&side=street) share the same scale. All 48 paintings are original built-in image generations. All conditioning images are earlier Dead Current artwork. The first three characters of each filename match the camera in the atlas. Suffix `-in` means looking into the building from entrance A.
 
-The shared direction below precedes each view. Use the survey for exact metres and the paintings for composition, ink, weather and light. An approach can include an intervening yard or turn before the inside view.
+The shared direction below applies to the original archive views. See the [replacement briefs](../after-dark/PROMPTS.md#kestrel-archive) for the K04 listening pit and both K11 reservoir views. Use the survey for exact metres and the paintings for composition, ink, weather and light. An approach can include an intervening yard or turn before the inside view.
 
 ## Shared direction
 
@@ -56,9 +56,7 @@ KESTREL. From an old orchard turn looking northeast UP slightly. A mud lane bene
 
 ## [K04 · relay · inside](k04-relay-in.png)
 
-Using [k04 relay](../street/k04-relay.png) and [relay 09 approach](../kestrel/relay-09-approach.png).
-
-INTERIOR. We have just stepped inside the building shown in the FIRST reference. Keep the ink finish and level of detail of that first painting. The lower half of the SECOND reference is the early mood study. Develop its landmark into an entirely believable lived-in interior. Keep a single full-bleed scene shot from standing eye level. KESTREL. The single room of a radio station, view from just inside van gate. Very deep perspective. Directly on right a long console of three chunky ivory eighties CRTs with faint jagged acid green oscilloscope waves. A pair of padded headphones and a half-empty teacup, an office chair pushed aside. Black towers of radio equipment and open reels of recording tape behind, lit by tiny panel lights. A narrow aisle over dark glossy square tiles with one red tube overhead. A low mesh wicket to right, little key cabinet. A projecting concrete wall with a rough cable run to the left leading down a few steps towards an ominous cellar hatch where thick black cables hang. Narrow distant pear-green window shows orchard branches in violet fog. No people, no words or icons on the screens, no writing. Visually tense.
+[Original text-only brief](../after-dark/PROMPTS.md#k04-relay-in)
 
 ## [K05 · tithe barn · street](k05-tithe-barn.png)
 
@@ -134,15 +132,11 @@ INTERIOR. We have just stepped inside the building shown in the FIRST reference.
 
 ## [K11 · cold bunker · street](k11-cold-bunker.png)
 
-Using [k04 relay](../street/k04-relay.png) and [cold bunker](../kestrel/cold-bunker.png).
-
-KESTREL. An old ambulance ramp winding into the green side of a hill. At standing eye level on the crest looking south down the cutting, low concrete retaining walls on either side with rectangular weepholes set into them; they draw your eye towards a bunker doorway AHEAD at 35 metres. Second image is the exact doorway at very close range, here the approach is much more distant. Same big blank lintel, black rectangle, offset vertical pale green tube on the left pillar, branches hanging over roof. A thin jagged pink glow is reflected in a puddle on the ramp. To right a slim elevated path branches UPHILL to a decontamination stair concealed behind grass. Abandoned angular white field ambulance with rear doors open in dark foreground on left. A blocky few ward roofs and small pink+mint rooftop lamp projecting above the scrub behind. Heavy trees catch unnatural green glow on one side and a wash of purple mist hangs in sky. Grassy quiet, a black shape suggestive of a tree just beyond. No buildings in foreground.
+[Original text-only brief](../after-dark/PROMPTS.md#k11-cold-bunker)
 
 ## [K11 · cold bunker · inside](k11-cold-bunker-in.png)
 
-Using [k11 cold bunker](../street/k11-cold-bunker.png) and [cold bunker](../kestrel/cold-bunker.png).
-
-INTERIOR. We have just stepped inside the building shown in the FIRST reference. Keep the ink finish and level of detail of that first painting. The lower half of the SECOND reference is the early mood study. Develop its landmark into an entirely believable lived-in interior. Keep a single full-bleed scene shot from standing eye level. KESTREL. Camera just through heavy ambulance ramp in a buried concrete Cold Bunker AIR LOCK. A dark wet antechamber with a sinister low ceiling. Main event is a MASSIVE thick HEAVY OPEN SUBMARINE BULKHEAD, square steel door with oval corners and giant locking wheel. The door leaf is open towards us angled down the left of frame. It masks the view around the next bend. Through it the darkest red-pink luminous aerosol creeps at floor level before a sterile dark junction. Steel conduit over head. The right-hand wall has two big cream pipes, an air grille, a stack of three military medical crates, and a scuffed instrument rack with green activity lights. Streak of bright mint light across wet floor from a narrow decontamination stair off to RIGHT. A little loose wire hangs into the light. The powerful shape of the door should read from a distance.
+[Original text-only brief](../after-dark/PROMPTS.md#k11-cold-bunker-in)
 
 ## [K12 · dry dock · street](k12-dry-dock.png)
 

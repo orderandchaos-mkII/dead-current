@@ -76,6 +76,12 @@ int main(int argc, char **argv) {
         const bool containers=argc>3 && std::string(argv[3])=="--containers";
         if (containers) target=2160;
         int size[] = {0x3057, target, 0x3056, std::max(720,(reel||seven||studio)?target*9/16:tour?900:(props||containers)?target*5/6:target*4/9), 0x3038}, api[] = {0x3098, 3, 0x3038};
+#ifdef DC_STILLS
+        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags"))){
+            size[1]=std::max(size[1],dc::stillWidth);
+            size[3]=std::max(size[3],dc::stillHeight);
+        }
+#endif
         auto surface = eglCreatePbufferSurface(d, cfg, size), ctx = eglCreateContext(d, cfg, nullptr, api);
         if (!eglMakeCurrent(d, surface, surface, ctx))
             throw std::runtime_error("No EGL context");
@@ -98,51 +104,7 @@ int main(int argc, char **argv) {
             return 0;
         }
         if(argc>3 && std::string(argv[3])=="--bags") {
-            using namespace dc;
-            using P = Place;
-            app.show(Pack);
-            equipWorkshopTest(app.user());
-            auto &stash = app.user().stash;
-            stash.add(Hauler,2);
-            stash.add(NightGlass);
-            stash.add(Cassette,2);
-            stash.add(Cable);
-            stash.add(Coil);
-            stash.arrange();
-            auto pack = [&](Item k,Slot target,bool rotate=false) {
-                if (!app.moveItem(k,{P::Store,k},target,rotate,isStackable(k)?1:0))
-                    throw std::runtime_error("Packing "+std::string(items[k].name));
-            };
-            auto store = Slot{P::Store,Hauler};
-            auto hauler = Pockets::storeKey(Hauler);
-            auto in = [=](int i) { return Slot{P::StoredBag,i,hauler}; };
-            pack(Survey,in(0));
-            pack(NightGlass,in(2));
-            pack(Stim,in(4)); pack(Salts,in(5));
-            pack(Flare,in(10)); pack(Cell,in(11));
-            pack(Coil,in(14)); pack(Water,in(16));
-            pack(Torch,in(17)); pack(Trauma,in(18));
-            auto grid = app.bagGrid(in(0));
-            auto child = [&](int i) { return Slot{P::StoredBag,i,grid.bag}; };
-            pack(Weave,child(0)); pack(Cable,child(2),true);
-            pack(Cassette,child(3)); pack(Patch,child(4));
-            pack(Glowstick,child(5)); pack(Ration,child(9));
-            pack(Bandage,child(10)); pack(Glowstick,child(11));
-            pack(Bandage,{P::Cell,readyCount+2});
-            pack(Cassette,{P::Cell,readyCount+3});
-            auto shot=[&](const char *name) {
-                app.scene.render(app.game,0,app.v,1280,720);
-                app.draw();
-                Sheet frame(1280,720);
-                frame.take(0,0,1280,720);
-                frame.save(std::string(argv[2])+name);
-            };
-            app.openBag(store);
-            shot("packed-bag");
-            app.openBag(in(0));
-            app.inv.selected = Cassette;
-            app.inv.chosen = child(3);
-            shot("nested-bag");
+            dc::bagStills(app,argv[2]);
             return 0;
         }
         if(tour && argc>5 && std::string(argv[4])=="--lighting"){dc::lightStills(app.ui,argv[2],argv[5]);return 0;}

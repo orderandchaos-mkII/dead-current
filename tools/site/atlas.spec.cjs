@@ -3,6 +3,18 @@ const {test,expect,base,serve,shot}=require('./serve-pages.cjs')
 const encounters=require('../../design/maps/archive/occupied.json')
 serve()
 const atlas=base+'atlas/index.html'
+async function plateReady(page){
+  // A same-page deep link may finish before the plan image paints.
+  // Check a patch on the map itself before keeping the screenshot.
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('#district')
+    const ctx=el.getContext('2d'),x=Math.floor(el.width*.4),y=Math.floor(el.height*.5)
+    const pixels=ctx.getImageData(x-80,y-80,160,160).data
+    let drawn=0
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i]+pixels[i+1]+pixels[i+2]>135)drawn++
+    return drawn>2000
+  })
+}
 test('all three district links, matching plates and live camera positions',async({page})=>{
   await page.goto(base+'index.html#world')
   await expect(page.locator('#open-district')).toHaveAttribute('href',/district=Y/)
@@ -29,8 +41,8 @@ test('all three district links, matching plates and live camera positions',async
   await expect(page).toHaveURL(/split=1/)
   await page.click('[data-zone="Y"]')
   await expect(page.locator('h1')).toHaveText('Switchyard')
-  await expect(page.locator('[data-filter="building"] b')).toHaveText('67')
-  await page.waitForFunction(()=>document.querySelector('#district')?.width>500)
+  await expect(page.locator('[data-filter="building"] b')).toHaveText('72')
+  await plateReady(page)
   await shot(page,'atlas-plates')
   await page.click('[data-skin="plan"]')
   await page.fill('#look','Y-001')
@@ -47,6 +59,67 @@ test('all three district links, matching plates and live camera positions',async
   await page.click('#activity')
   await page.click('[data-band="1"]')
   await expect(page).toHaveURL(/activity=1/)
+})
+test('the details card leaves eastern and southern pins visible',async({page})=>{
+  for(const [width,height] of [[1440,900],[1030,820],[360,720],[840,390]]){
+    await page.setViewportSize({width,height})
+    for(const id of ['Y08','B09','M06']){
+      await page.goto(atlas+'#map?district='+id[0]+'&pin='+id)
+      await expect(page.locator('#readout')).toBeVisible()
+      await page.locator('.open-shot img').evaluate(img=>img.decode())
+      await expect(page).toHaveURL(/view=/)
+      // Project the saved map view to a screen point. The card must
+      // leave enough space to tap the marker and read its label.
+      const visible=await page.evaluate(id=>{
+        const view=new URLSearchParams(location.hash.split('?')[1]).get('view')
+        const [cx,cz,zoom]=view.split(',').map(Number)
+        const {markers,bounds:[x0,z0,x1,z1]}=window['Plates'+id[0]]
+        const p=markers.find(k=>k.id===id),phone=Field.mobile()
+        const map=document.querySelector('#district').getBoundingClientRect()
+        const card=document.querySelector('#readout').getBoundingClientRect()
+        const scale=zoom*Math.max(.1,Math.min((map.width-(phone?28:64))/(x1-x0),
+          (map.height-(phone?84:80))/(z1-z0)))
+        const x=map.left+map.width/2+(p.x-cx)*scale,y=map.top+map.height/2+(p.z-cz)*scale
+        return x>map.left&&x<map.right&&y>map.top&&y<map.bottom&&Math.max(card.left-x,card.top-y)>48
+      },id)
+      expect(visible,id+' at '+width+'px').toBe(true)
+    }
+  }
+})
+test('secondary landmarks connect the roof, approach and interior in both light settings',async({page})=>{
+  for(const [pin,name,front,room] of [
+    ['Y08','Weighbridge','Y-front7','Y-room4'],
+    ['B08','Drain Works','B-front7','B-room8'],
+    ['B09','Red Sluice','B-front8','B-room10']
+  ]){
+    const district=atlas+'#map?district='+pin[0]
+    await page.goto(district+'&pin='+pin)
+    await expect(page.locator('#readout h2')).toHaveText(name)
+    await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+front+'.webp')
+    await page.click('.open-shot')
+    await page.locator('#walk [data-angle="'+room+'"]').click()
+    await page.locator('#walk [data-mode="night"]').click()
+    await expect(page.locator('#walk .plate')).toHaveAttribute('src','views/'+room+'-night.webp')
+    await page.locator('#walk .plate').evaluate(img=>img.decode())
+    await page.click('#close-walk')
+    const roof=await page.evaluate(id=>window['Plates'+id[0]].footprints.find(b=>b.pin===id).id,pin)
+    await page.goto(district+'&pin='+roof)
+    await expect(page.locator('#readout h2')).toHaveText(name)
+    await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+room+'.webp')
+    await page.fill('#look',name)
+    await page.locator('#answers [data-pin="'+pin+'"]').click()
+    await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+front+'.webp')
+  }
+})
+test('the places reel reaches each district skyline in blackout',async({page})=>{
+  for(const [key,tag] of [['Y','Y-viaduct'],['B','B-harbour'],['M','M-clock']]){
+    await page.goto(atlas+'#map?district='+key)
+    await page.locator('#reel [data-pin="'+tag+'"]').click()
+    await page.click('.open-shot')
+    await page.locator('#walk [data-mode="night"]').click()
+    await expect(page.locator('#walk .plate')).toHaveAttribute('src','views/'+tag+'-night.webp')
+    await page.locator('#walk .plate').evaluate(img=>img.decode())
+  }
 })
 test('open every moving shot in its own district with no private media',async({page})=>{
   for(const k of ['Y','B','M']){
@@ -68,7 +141,7 @@ test('open every moving shot in its own district with no private media',async({p
   }
 })
 test('every district has an accurate paired roll, shutter pins and conditional extractions',async({page})=>{
-  for(const [key,name,tins] of [['Y','Switch House',7],['B','Cold Store 7',9],['M','Meridian Exchange',3]]){
+  for(const [key,name,tins] of [['Y','Switch House',8],['B','Cold Store 7',11],['M','Meridian Exchange',3]]){
     await page.goto(atlas+'#map?district='+key+'&pin='+key+'01')
     await expect(page.locator('#readout h2')).toHaveText(name)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-front0.webp')
@@ -94,7 +167,7 @@ test('every district has an accurate paired roll, shutter pins and conditional e
 test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
   for(const key of 'YBM'){
     await page.goto(atlas+'#map?district='+key)
-    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:24,B:16,M:43}[key]))
+    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:24,B:17,M:45}[key]))
     const pins=await page.evaluate(k=>window['Plates'+k].markers,key)
     await page.click('[data-only="loot"]')
     await expect(page.locator('#film-type')).toHaveValue('supplies')
@@ -116,16 +189,7 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await inspect(rack)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+rack.shot+'.webp')
     await page.locator('.open-shot img').evaluate(img=>img.decode())
-    // A same-page deep link may finish before the plan image paints.
-    // Check a patch on the map itself before keeping the screenshot.
-    await page.waitForFunction(()=>{
-      const el=document.querySelector('#district')
-      const ctx=el.getContext('2d'),x=Math.floor(el.width*.4),y=Math.floor(el.height*.5)
-      const pixels=ctx.getImageData(x-80,y-80,160,160).data
-      let drawn=0
-      for(let i=0;i<pixels.length;i+=4)if(pixels[i]+pixels[i+1]+pixels[i+2]>135)drawn++
-      return drawn>2000
-    })
+    await plateReady(page)
     await shot(page,'atlas-rack-'+key)
     await inspect(pins.find(p=>p.name==='Freight case'))
     await expect(page.locator('#readout')).toContainText('pink straps')
@@ -184,7 +248,7 @@ test('small phones can move from patrol to street to district',async({page})=>{
   await page.click('#dismiss')
   await page.click('#layers')
   await page.click('[data-zone="B"]')
-  await expect(page.locator('[data-filter="building"] b')).toHaveText('55')
+  await expect(page.locator('[data-filter="building"] b')).toHaveText('60')
   await page.setViewportSize({width:872,height:393})
   await expect(page.locator('#district')).toBeVisible()
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(872)

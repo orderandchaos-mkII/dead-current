@@ -6,15 +6,11 @@ inline void clockStills(App &app,const string &folder) {
     app.show(Briefing);app.deploy();app.update(.021f);
     if(app.page!=Raid)throw std::runtime_error("Cannot start deadline study");
     for(int i=clients;i<actors;i++)g.a[i].hp=0;
-    app.message=0;app.v.quality=3;app.v.ink=1;app.v.time=12.81f;
+    app.message=0;ultraStill(app.v,false);app.v.ink=1;app.v.time=12.81f;
     auto shot=[&](const char *name,int remaining,Page page,int w=1280) {
         g.time=limit-remaining;
-        app.show(page);app.ui.w=float(w);
-        app.scene.render(g,app.id,app.v,w,720);
-        app.draw();
-        Sheet image(w,720);
-        image.take(0,0,w,720);
-        image.save(folder+"clock-"+name);
+        app.show(page);
+        screenStill(app,folder+"clock-"+name,w);
     };
     app.watchHold=3;
     shot("normal",120*60+1,Raid);
@@ -34,12 +30,7 @@ inline void clockStills(App &app,const string &folder) {
 inline void healthStills(App &app,const string &folder) {
     auto &g=app.game;
     auto shot=[&](string name,int w=1280) {
-        app.ui.w=float(w);
-        app.scene.render(g,app.id,app.v,w,720);
-        app.draw();
-        Sheet frame(w,720);
-        frame.take(0,0,w,720);
-        frame.save(folder+name);
+        screenStill(app,folder+name,w);
     };
     auto enter=[&]{
         app.show(Briefing);

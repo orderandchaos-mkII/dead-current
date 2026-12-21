@@ -4,9 +4,9 @@
 
 Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
-![Meridian Ward at dusk](docs/atlas/views/M-reverse.webp)
+![The tape desk under the amber light at Meridian Exchange, captured in game on Ultra](docs/atlas/views/M-reverse.webp)
 
-[World Studio and raid audit](WORLD-BUILD.md) · [District sources](tools/studio-rs/assets/raids/README.md)
+[World Studio and raid audit](WORLD-BUILD.md) · [Original location studies](art/districts/after-dark/PROMPTS.md) · [13 landmarks in the game](art/districts/after-dark/WORKS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -91,7 +91,9 @@ Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES
 
 Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for switches, intermittent lights and machinery. Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
 
-Six Hollows roam each raid. Two more Horrors hold separate territories. A phone can bring a third. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings. Learn what changes just before a strike. Most attacks commit to a line or a patch of ground. Smoke, a shut door or a sidestep can buy time.
+Six Hollows roam each raid. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
+
+Watch the Relay Hart's skull. Break sideways as it drops. If the Transformer Moth takes flight, lead it under a different working streetlight. You get five seconds to slip out of sight while it settles at the new lamp. Dodge first if it's already diving.
 
 The Choir and Undertide can throw a raider into a wall. The body takes the impact, falls and pushes back up. Your gun stays down until you're on your feet. Wounds keep bleeding and a shot can still hit you on the ground. See the [route study](RAID-DESIGN.md), [loot guide](LOOT.md) and [encounter notes with spoilers](THROUGHBORN.md).
 

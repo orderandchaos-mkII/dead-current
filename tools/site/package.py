@@ -176,6 +176,7 @@ if __name__=='__main__':
     os.chdir(ROOT)
     subprocess.run(['python3','tools/site/privacy.py'],check=True)
     subprocess.run(['node','tools/site/check-atlas.cjs'],check=True)
+    subprocess.run(['node','tools/site/stills.cjs','--check'],check=True)
     subprocess.run(['node','tools/site/navigation.cjs','--check'],check=True)
     files,manifest=verify()
     if options.check:

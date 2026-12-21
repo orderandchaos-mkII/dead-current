@@ -12700,8 +12700,8 @@
       "doorOverrides": null
     },
     "1320,0": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12710,12 +12710,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,1": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12724,12 +12724,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,2": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12738,12 +12738,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,3": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12752,12 +12752,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,4": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12766,12 +12766,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,5": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12780,12 +12780,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1320,6": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12794,12 +12794,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,0": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12808,12 +12808,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,1": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12822,12 +12822,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,2": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12836,12 +12836,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,3": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12850,12 +12850,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,4": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12864,12 +12864,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,5": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12878,12 +12878,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1321,6": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12892,12 +12892,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,0": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12906,12 +12906,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,1": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12920,12 +12920,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,2": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12934,12 +12934,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,3": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12948,12 +12948,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,4": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12962,12 +12962,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,5": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12976,12 +12976,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1322,6": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -12990,12 +12990,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,0": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13004,12 +13004,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,1": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13018,12 +13018,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,2": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13032,12 +13032,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,3": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13046,12 +13046,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,4": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13060,12 +13060,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,5": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13074,12 +13074,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1323,6": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13088,12 +13088,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,0": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13102,12 +13102,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,1": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13116,12 +13116,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,2": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13130,12 +13130,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,3": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13144,12 +13144,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,4": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13158,12 +13158,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,5": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13172,12 +13172,12 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1324,6": {
-      "buildingId": "meridian-ward_church_70",
-      "type": "church",
+      "buildingId": "meridian-ward_tide_chapel_70",
+      "type": "tide_chapel",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -13186,7 +13186,7 @@
       "trim": null,
       "roof": null,
       "signText": null,
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "1336,0": {
@@ -15090,6 +15090,888 @@
       "trim": null,
       "roof": null,
       "signText": "FAR B",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1448,0": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1448,1": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1448,2": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1448,3": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1449,0": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1449,1": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1449,2": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1449,3": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1450,0": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1450,1": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1450,2": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1450,3": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1451,0": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1451,1": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1451,2": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1451,3": {
+      "buildingId": "meridian-ward_pine_lodge_78",
+      "type": "pine_lodge",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1464,0": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1464,1": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1464,2": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1465,0": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1465,1": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1465,2": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1466,0": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1466,1": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1466,2": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1467,0": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1467,1": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1467,2": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1468,0": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1468,1": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1468,2": {
+      "buildingId": "meridian-ward_cold_bunker_79",
+      "type": "cold_bunker",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "1480,0": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1480,1": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1480,2": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1480,3": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1481,0": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1481,1": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1481,2": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1481,3": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1482,0": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1482,1": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1482,2": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1482,3": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1483,0": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1483,1": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1483,2": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1483,3": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1484,0": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1484,1": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1484,2": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1484,3": {
+      "buildingId": "meridian-ward_arcade_80",
+      "type": "arcade",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "SCALE ROW",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "1496,0": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1496,1": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1496,2": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1497,0": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1497,1": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1497,2": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1498,0": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1498,1": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1498,2": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1499,0": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1499,1": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
+      "signTone": "blue",
+      "doorOverrides": null
+    },
+    "1499,2": {
+      "buildingId": "meridian-ward_launderette_81",
+      "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": "LUNA 2",
       "signTone": "blue",
       "doorOverrides": null
     },
@@ -20263,7 +21145,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 11.6,
+      "width": 6.2,
       "points": [
         {
           "x": 85.4,
@@ -20286,7 +21168,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": 120.0,
@@ -20305,7 +21187,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -9.1,
@@ -20328,7 +21210,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -9.4,
@@ -20347,7 +21229,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -67.0,
@@ -20389,7 +21271,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 64.7,
@@ -20408,7 +21290,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -67.0,
@@ -20431,7 +21313,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -9.1,
@@ -20450,7 +21332,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -56.9,
@@ -20469,7 +21351,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -107.8,
@@ -20492,7 +21374,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -53.2,
@@ -20511,7 +21393,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.2,
+      "width": 5.2,
       "points": [
         {
           "x": 86.3,
@@ -20576,7 +21458,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 58.2,
@@ -20611,7 +21493,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.2,
+      "width": 5.2,
       "points": [
         {
           "x": 84.1,
@@ -20630,7 +21512,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -64.1,
@@ -20649,7 +21531,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -27.1,
@@ -20672,7 +21554,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -62.0,
@@ -20703,7 +21585,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.2,
+      "width": 5.2,
       "points": [
         {
           "x": 90.7,
@@ -20722,7 +21604,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.2,
+      "width": 5.2,
       "points": [
         {
           "x": 86.4,
@@ -20745,7 +21627,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 70.1,
@@ -20799,7 +21681,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": -4.0,
@@ -20818,7 +21700,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 83.2,
@@ -20837,7 +21719,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.4,
+      "width": 3.2,
       "points": [
         {
           "x": 83.7,
@@ -20860,7 +21742,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": -42.1,
@@ -20879,7 +21761,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": 61.7,
@@ -20898,7 +21780,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": 78.9,
@@ -20917,7 +21799,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": -23.5,
@@ -20936,7 +21818,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": -42.4,
@@ -20982,7 +21864,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -72.4,
@@ -21005,7 +21887,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.0,
+      "width": 5.2,
       "points": [
         {
           "x": -9.4,
@@ -21028,7 +21910,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.0,
+      "width": 5.2,
       "points": [
         {
           "x": -119.0,
@@ -21059,7 +21941,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.0,
+      "width": 3.8,
       "points": [
         {
           "x": 52.0,
@@ -21078,7 +21960,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.0,
+      "width": 3.8,
       "points": [
         {
           "x": 78.0,
@@ -21097,7 +21979,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.6,
+      "width": 3.2,
       "points": [
         {
           "x": -42.0,
@@ -21116,7 +21998,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -51.7,
@@ -21143,7 +22025,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.0,
+      "width": 5.2,
       "points": [
         {
           "x": 13.2,
@@ -21170,7 +22052,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 8.0,
+      "width": 5.2,
       "points": [
         {
           "x": 86.3,
@@ -21193,7 +22075,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 6.0,
+      "width": 4.6,
       "points": [
         {
           "x": -110.0,
@@ -21224,7 +22106,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.0,
+      "width": 3.2,
       "points": [
         {
           "x": -50.0,
@@ -21247,7 +22129,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.0,
+      "width": 3.8,
       "points": [
         {
           "x": -107.8,
@@ -21620,82 +22502,82 @@
       "uid": "meridian-ward_surface_113",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "cobble",
       "width": null,
       "points": [
         {
-          "x": -71.0,
-          "z": -182.0
+          "x": -122.0,
+          "z": -30.0
         },
         {
-          "x": -59.0,
-          "z": -182.0
+          "x": -102.0,
+          "z": -30.0
         },
         {
-          "x": -59.0,
-          "z": -170.0
+          "x": -102.0,
+          "z": -7.0
         },
         {
-          "x": -71.0,
-          "z": -170.0
+          "x": -122.0,
+          "z": -7.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "meridian-ward_surface_114",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "carpark",
       "width": null,
       "points": [
         {
-          "x": 11.0,
-          "z": -183.0
+          "x": 71.0,
+          "z": -182.0
         },
         {
-          "x": 23.0,
-          "z": -183.0
+          "x": 94.0,
+          "z": -182.0
         },
         {
-          "x": 23.0,
-          "z": -171.0
+          "x": 94.0,
+          "z": -167.0
         },
         {
-          "x": 11.0,
-          "z": -171.0
+          "x": 71.0,
+          "z": -167.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "meridian-ward_surface_115",
       "kind": "poly",
       "closed": true,
-      "groundType": "concrete_yard",
+      "groundType": "grass_garden",
       "width": null,
       "points": [
         {
-          "x": 98.0,
-          "z": -175.0
+          "x": -122.0,
+          "z": 145.0
         },
         {
-          "x": 110.0,
-          "z": -175.0
+          "x": -109.0,
+          "z": 145.0
         },
         {
-          "x": 110.0,
-          "z": -163.0
+          "x": -109.0,
+          "z": 179.0
         },
         {
-          "x": 98.0,
-          "z": -163.0
+          "x": -122.0,
+          "z": 179.0
         }
       ],
       "nodes": null,
-      "noAutoWfc": true
+      "noAutoWfc": false
     },
     {
       "uid": "meridian-ward_surface_116",
@@ -21705,6 +22587,114 @@
       "width": null,
       "points": [
         {
+          "x": 84.0,
+          "z": 172.0
+        },
+        {
+          "x": 119.0,
+          "z": 172.0
+        },
+        {
+          "x": 119.0,
+          "z": 185.0
+        },
+        {
+          "x": 84.0,
+          "z": 185.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": false
+    },
+    {
+      "uid": "meridian-ward_surface_117",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": -71.0,
+          "z": -182.0
+        },
+        {
+          "x": -59.0,
+          "z": -182.0
+        },
+        {
+          "x": -59.0,
+          "z": -170.0
+        },
+        {
+          "x": -71.0,
+          "z": -170.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "meridian-ward_surface_118",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": 11.0,
+          "z": -183.0
+        },
+        {
+          "x": 23.0,
+          "z": -183.0
+        },
+        {
+          "x": 23.0,
+          "z": -171.0
+        },
+        {
+          "x": 11.0,
+          "z": -171.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "meridian-ward_surface_119",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
+          "x": 98.0,
+          "z": -175.0
+        },
+        {
+          "x": 110.0,
+          "z": -175.0
+        },
+        {
+          "x": 110.0,
+          "z": -163.0
+        },
+        {
+          "x": 98.0,
+          "z": -163.0
+        }
+      ],
+      "nodes": null,
+      "noAutoWfc": true
+    },
+    {
+      "uid": "meridian-ward_surface_120",
+      "kind": "poly",
+      "closed": true,
+      "groundType": "concrete_yard",
+      "width": null,
+      "points": [
+        {
           "x": -89.0,
           "z": 173.0
         },
@@ -21725,7 +22715,7 @@
       "noAutoWfc": true
     },
     {
-      "uid": "meridian-ward_surface_117",
+      "uid": "meridian-ward_surface_121",
       "kind": "poly",
       "closed": true,
       "groundType": "concrete_yard",
@@ -21752,7 +22742,7 @@
       "noAutoWfc": true
     },
     {
-      "uid": "meridian-ward_surface_118",
+      "uid": "meridian-ward_surface_122",
       "kind": "poly",
       "closed": true,
       "groundType": "concrete_yard",
@@ -23415,6 +24405,74 @@
     {
       "uid": "meridian-ward_panel_96",
       "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": -119.0,
+          "z": -2.0
+        },
+        {
+          "x": -119.0,
+          "z": 13.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_97",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 35.0,
+          "z": -179.0
+        },
+        {
+          "x": 49.0,
+          "z": -179.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_98",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 45.0,
+          "z": 181.0
+        },
+        {
+          "x": 55.0,
+          "z": 181.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_99",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -120.0,
+          "z": 182.0
+        },
+        {
+          "x": -105.0,
+          "z": 182.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_100",
+      "kind": "poly",
       "wallType": "precast_wall",
       "points": [
         {
@@ -23430,7 +24488,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_97",
+      "uid": "meridian-ward_panel_101",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -23447,7 +24505,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_98",
+      "uid": "meridian-ward_panel_102",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23464,7 +24522,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_99",
+      "uid": "meridian-ward_panel_103",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23481,7 +24539,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_100",
+      "uid": "meridian-ward_panel_104",
       "kind": "poly",
       "wallType": "checkpoint",
       "points": [
@@ -23498,7 +24556,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_101",
+      "uid": "meridian-ward_panel_105",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23515,7 +24573,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_102",
+      "uid": "meridian-ward_panel_106",
       "kind": "poly",
       "wallType": "brick_pier_railings",
       "points": [
@@ -23532,7 +24590,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_103",
+      "uid": "meridian-ward_panel_107",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23549,7 +24607,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_104",
+      "uid": "meridian-ward_panel_108",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23566,7 +24624,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_105",
+      "uid": "meridian-ward_panel_109",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23583,7 +24641,58 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_106",
+      "uid": "meridian-ward_panel_110",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 58.0,
+          "z": -182.0
+        },
+        {
+          "x": 69.0,
+          "z": -182.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_111",
+      "kind": "poly",
+      "wallType": "brick_wall",
+      "points": [
+        {
+          "x": 65.0,
+          "z": -169.0
+        },
+        {
+          "x": 71.0,
+          "z": -169.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_112",
+      "kind": "poly",
+      "wallType": "stone_wall",
+      "points": [
+        {
+          "x": -119.0,
+          "z": -178.0
+        },
+        {
+          "x": -106.0,
+          "z": -178.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "meridian-ward_panel_113",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23600,7 +24709,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_107",
+      "uid": "meridian-ward_panel_114",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23617,7 +24726,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_108",
+      "uid": "meridian-ward_panel_115",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23634,7 +24743,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_109",
+      "uid": "meridian-ward_panel_116",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23651,7 +24760,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_110",
+      "uid": "meridian-ward_panel_117",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23668,7 +24777,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_111",
+      "uid": "meridian-ward_panel_118",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23685,7 +24794,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_112",
+      "uid": "meridian-ward_panel_119",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23702,7 +24811,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_113",
+      "uid": "meridian-ward_panel_120",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23719,7 +24828,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_114",
+      "uid": "meridian-ward_panel_121",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23736,7 +24845,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_115",
+      "uid": "meridian-ward_panel_122",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23753,7 +24862,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_116",
+      "uid": "meridian-ward_panel_123",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23770,7 +24879,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_117",
+      "uid": "meridian-ward_panel_124",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23787,7 +24896,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_118",
+      "uid": "meridian-ward_panel_125",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23804,7 +24913,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_119",
+      "uid": "meridian-ward_panel_126",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23821,7 +24930,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_120",
+      "uid": "meridian-ward_panel_127",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23838,7 +24947,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_121",
+      "uid": "meridian-ward_panel_128",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23855,7 +24964,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_122",
+      "uid": "meridian-ward_panel_129",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23872,7 +24981,7 @@
       "panelWidth": null
     },
     {
-      "uid": "meridian-ward_panel_123",
+      "uid": "meridian-ward_panel_130",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23957,6 +25066,38 @@
     {
       "uid": "meridian-ward_grove_4",
       "source": "street",
+      "assetId": "wind-pine",
+      "title": "Courtyard tree",
+      "x": -119.70232,
+      "y": 0.0,
+      "z": 147.74768,
+      "angle": -0.0,
+      "scale": 1.08,
+      "bounds": [
+        4.3259997,
+        10.342,
+        4.358
+      ]
+    },
+    {
+      "uid": "meridian-ward_grove_5",
+      "source": "street",
+      "assetId": "wind-pine",
+      "title": "Courtyard tree",
+      "x": -111.42577,
+      "y": 0.0,
+      "z": 172.41318,
+      "angle": -1.5707964,
+      "scale": 0.93,
+      "bounds": [
+        4.3259997,
+        10.342,
+        4.358
+      ]
+    },
+    {
+      "uid": "meridian-ward_grove_6",
+      "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
       "x": -64.27829,
@@ -23971,7 +25112,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_5",
+      "uid": "meridian-ward_grove_7",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -23987,7 +25128,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_6",
+      "uid": "meridian-ward_grove_8",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24003,7 +25144,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_7",
+      "uid": "meridian-ward_grove_9",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24019,13 +25160,13 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_8",
+      "uid": "meridian-ward_grove_10",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
       "x": -60.39136,
       "y": 0.0,
-      "z": 167.44975,
+      "z": 166.62657,
       "angle": -1.5707964,
       "scale": 0.72,
       "bounds": [
@@ -24035,14 +25176,14 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_9",
+      "uid": "meridian-ward_grove_11",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": 3.3839004,
+      "x": 1.0,
       "y": 0.0,
-      "z": -110.72171,
-      "angle": -1.5707963,
+      "z": -108.0,
+      "angle": 0.0,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -24051,14 +25192,14 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_10",
+      "uid": "meridian-ward_grove_12",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
-      "x": 3.8686397,
+      "x": 1.0,
       "y": 0.0,
-      "z": -116.30024,
-      "angle": -1.5707963,
+      "z": -115.666664,
+      "angle": 2.4,
       "scale": 0.72,
       "bounds": [
         6.682,
@@ -24067,7 +25208,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_11",
+      "uid": "meridian-ward_grove_13",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24083,14 +25224,14 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_12",
+      "uid": "meridian-ward_grove_14",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
-      "x": 1.72171,
+      "x": 2.89079,
       "y": 0.0,
-      "z": -130.5172,
-      "angle": 3.1415925,
+      "z": -130.1239,
+      "angle": -0.0,
       "scale": 0.66,
       "bounds": [
         8.401,
@@ -24099,7 +25240,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_13",
+      "uid": "meridian-ward_grove_15",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24115,7 +25256,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_14",
+      "uid": "meridian-ward_grove_16",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -24131,7 +25272,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_15",
+      "uid": "meridian-ward_grove_17",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24147,7 +25288,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_16",
+      "uid": "meridian-ward_grove_18",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -24163,19 +25304,131 @@
       ]
     },
     {
-      "uid": "meridian-ward_grove_17",
+      "uid": "meridian-ward_grove_19",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
-      "x": -121.0,
+      "x": -115.44976,
       "y": 0.0,
-      "z": -179.0,
-      "angle": 9.6,
+      "z": -180.39136,
+      "angle": 3.1415925,
       "scale": 0.72,
       "bounds": [
         6.682,
         5.178,
         5.196
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_20",
+      "source": "street",
+      "assetId": "line-van",
+      "title": "Luna service van",
+      "x": 59.0,
+      "y": 0.0,
+      "z": -163.0,
+      "angle": 0.0,
+      "scale": 1.0,
+      "bounds": [
+        2.566,
+        2.661,
+        4.766
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_21",
+      "source": "street",
+      "assetId": "dispatch",
+      "title": "Lift attendant",
+      "x": 60.0,
+      "y": 0.0,
+      "z": -149.0,
+      "angle": -1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        2.794,
+        2.817,
+        1.768
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_22",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Far Star taxi rank",
+      "x": -111.0,
+      "y": 0.0,
+      "z": -173.0,
+      "angle": 3.1415927,
+      "scale": 1.0,
+      "bounds": [
+        4.656,
+        2.999,
+        2.196
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_23",
+      "source": "street",
+      "assetId": "news",
+      "title": "Park kiosk",
+      "x": 32.0,
+      "y": 0.0,
+      "z": 109.0,
+      "angle": 0.0,
+      "scale": 1.0,
+      "bounds": [
+        2.422,
+        2.874,
+        2.527
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_24",
+      "source": "street",
+      "assetId": "votive",
+      "title": "Chapel candles",
+      "x": -56.959,
+      "y": 0.0,
+      "z": 166.92682,
+      "angle": 1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        1.794,
+        3.155,
+        1.182
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_25",
+      "source": "street",
+      "assetId": "trough",
+      "title": "Lodge well",
+      "x": -109.0,
+      "y": 0.0,
+      "z": 153.0,
+      "angle": 0.0,
+      "scale": 1.0,
+      "bounds": [
+        3.53,
+        1.393,
+        1.522
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_26",
+      "source": "street",
+      "assetId": "distribution",
+      "title": "Cold Bunker supply",
+      "x": 83.0,
+      "y": 0.0,
+      "z": 179.0,
+      "angle": 3.1415927,
+      "scale": 1.0,
+      "bounds": [
+        2.928,
+        3.181,
+        2.038
       ]
     }
   ],
@@ -24531,17 +25784,23 @@
       "oy": 0.0,
       "oz": 136.5
     },
+    "meridian-ward_arcade_80": {
+      "angle": 1.5707964,
+      "ox": -4559.5,
+      "oy": 0.0,
+      "oz": -23.0
+    },
     "meridian-ward_bookshop_52": {
       "angle": 0.0,
       "ox": -3201.5,
       "oy": 0.0,
       "oz": -119.0
     },
-    "meridian-ward_church_70": {
-      "angle": 1.5707964,
-      "ox": -4041.5,
+    "meridian-ward_cold_bunker_79": {
+      "angle": 3.1415927,
+      "ox": -4305.5,
       "oy": 0.0,
-      "oz": 140.5
+      "oz": 174.5
     },
     "meridian-ward_diner_61": {
       "angle": 0.0,
@@ -24585,6 +25844,12 @@
       "oy": 0.0,
       "oz": 101.0
     },
+    "meridian-ward_launderette_81": {
+      "angle": 0.0,
+      "ox": -4410.0,
+      "oy": 0.0,
+      "oz": -180.5
+    },
     "meridian-ward_library_58": {
       "angle": 3.1415927,
       "ox": -3378.0,
@@ -24602,6 +25867,12 @@
       "ox": -3801.5,
       "oy": 0.0,
       "oz": 105.0
+    },
+    "meridian-ward_pine_lodge_78": {
+      "angle": 1.5707964,
+      "ox": -4465.0,
+      "oy": 0.0,
+      "oz": 155.0
     },
     "meridian-ward_post_office_59": {
       "angle": 3.1415927,
@@ -24656,6 +25927,12 @@
       "ox": -3370.0,
       "oy": 0.0,
       "oz": -160.0
+    },
+    "meridian-ward_tide_chapel_70": {
+      "angle": 1.5707964,
+      "ox": -4041.5,
+      "oy": 0.0,
+      "oz": 140.5
     },
     "meridian-ward_video_store_67": {
       "angle": 0.0,

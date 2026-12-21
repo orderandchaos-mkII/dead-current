@@ -1,5 +1,8 @@
 {
   "name": "high-street-demo",
+  "transforms": {
+    "b_laundry": { "ox": 0.1 }
+  },
   "cells": {
     "-9,-5": {
       "buildingId": "b_video",
@@ -387,125 +390,125 @@
     },
     "-9,2": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-9,3": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-9,4": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-9,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-9,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-8,2": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-8,3": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-8,4": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-8,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-8,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-7,2": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-7,3": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-7,4": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-7,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-7,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-6,2": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-6,3": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-6,4": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-6,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-6,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1
     },
     "-5,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": "vestry"
     },
     "-5,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": "vestry"
     },
     "-4,5": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": "vestry"
     },
     "-4,6": {
       "buildingId": "b_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": "vestry"
     },
@@ -723,102 +726,102 @@
     },
     "10,2": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "10,3": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "10,4": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "10,5": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "11,2": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "11,3": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "11,4": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "11,5": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "12,2": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "12,3": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "12,4": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "12,5": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "13,2": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "13,3": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "13,4": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "13,5": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "14,2": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "14,3": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "14,4": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     },
     "14,5": {
       "buildingId": "b_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1
     }
   },
@@ -998,7 +1001,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 9,
+      "width": 6.2,
       "nodes": [
         {
           "x": -44,
@@ -1043,7 +1046,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 4.8,
+      "width": 3.2,
       "points": [
         {
           "x": 9.5,
@@ -1458,10 +1461,10 @@
       "source": "review",
       "assetId": "retro-payphone-kiosk",
       "title": "CRT Video-Payphone Booth",
-      "x": -7.36479,
+      "x": -7.49345,
       "y": 0,
-      "z": -7.63071,
-      "angle": 0,
+      "z": -5.2699,
+      "angle": 0.0,
       "scale": 1,
       "bounds": [
         1.32,
@@ -1506,10 +1509,10 @@
       "source": "review",
       "assetId": "cyber-terminal-kiosk",
       "title": "Dead-Drop Data Terminal",
-      "x": 12.7596,
+      "x": 13.80363,
       "y": 0,
-      "z": 8.4208,
-      "angle": -1.5708,
+      "z": 5.30797,
+      "angle": 3.14159,
       "scale": 1,
       "bounds": [
         0.92,
@@ -1522,9 +1525,9 @@
       "source": "review",
       "assetId": "curb-newspaper-boxes",
       "title": "Noir Street Press Rack",
-      "x": 4.01529,
+      "x": 4.5,
       "y": 0,
-      "z": 6.23984,
+      "z": 5.48,
       "angle": 3.14159,
       "scale": 1,
       "bounds": [

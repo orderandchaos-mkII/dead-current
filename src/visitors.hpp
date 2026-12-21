@@ -3,8 +3,8 @@
 #include <cstdint>
 
 namespace dc {
-// The six Hollow nests keep their own slots. Two visitors occupy separate
-// territories. Keep separate slots for the exchange and a luggage ambush.
+// The six Hollow nests keep their own slots. Each territory, the exchange
+// and the luggage ambush have separate visitor slots.
 enum class Visitor : uint8_t { Operator, Listener, Hart, Porter, Bell, Moth, Collector, Negative, Kiln, None };
 enum class Call : uint8_t { Idle, Search, Alert, Wind, Strike, Land, Pain, Death, Foot, Count };
 constexpr int visitorCount=int(Visitor::None), residents=mapSize::full?3:2, visitors=residents+2;
@@ -32,6 +32,10 @@ constexpr const Species &profile(Visitor kind){return species[int(kind)];}
 // The damaging front and the visible pressure crest must agree, including
 // on a remote client with only the packed attack gesture.
 namespace threat {
+namespace moth {
+constexpr float pool=4.f, altitude=1.14f;
+constexpr int bask=300; // Five seconds to get out of sight under a new lamp.
+}
 constexpr float blackout=12.f, negative=1.42f, song=15.f, ring=13.f;
 constexpr float songWidth(float deep) {return .45f+deep*.19f;}
 constexpr int bellPeriod=profile(Visitor::Bell).rush/2;
@@ -56,7 +60,7 @@ static_assert(finish-crouch==profile(Visitor::Porter).rush && finish<=127);
 }
 constexpr float visitorArc(Visitor k,bool close) {
     switch(k) {
-    case Visitor::Hart:return 1.21f;
+    case Visitor::Hart:return close?.22f:1.21f;
     case Visitor::Kiln:return .39f;
     case Visitor::Moth:return 1.29f;
     case Visitor::Collector:return .44f;

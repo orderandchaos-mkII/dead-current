@@ -11,12 +11,7 @@ inline void castStills(App &app, const string &folder) {
         app.event(e);
     };
     auto shot=[&](string name,int w=1280) {
-        app.ui.w=float(w);
-        app.scene.render(app.game,app.id,app.v,w,720);
-        app.draw();
-        Sheet frame(w,720);
-        frame.take(0,0,w,720);
-        frame.save(folder+name);
+        screenStill(app,folder+name,w);
     };
     app.v.time=2;
     shot("safehouse");

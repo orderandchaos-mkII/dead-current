@@ -2,6 +2,7 @@ mod app;
 mod assets;
 mod bridges;
 mod stairs;
+mod streets;
 mod upper;
 mod canvas_2d;
 mod catalogue;
@@ -9,7 +10,9 @@ mod connections;
 mod demo_director;
 mod dressing;
 mod footprint;
+mod exchange;
 mod fixtures;
+mod landmarks;
 mod examples;
 mod raids;
 mod game_export;
@@ -1145,7 +1148,7 @@ fn run_headless_bench() -> eframe::Result<()> {
 
         assert_eq!(k_nans, 0, "NaNs in Kestrel 3D mesh!");
         assert!(n_furn >= 80, "Expected rich 3D interior furnishing across Kestrel, got {}", n_furn);
-        assert!(n_t1 + n_t2 + n_t3 + n_ext_loot >= 60, "Expected Tarkov-scale loot density on Kestrel");
+        assert!(n_t1 + n_t2 + n_t3 + n_ext_loot >= 60, "Expected at least 60 loot sites on Kestrel");
         assert!(k_solved.raider_routes.len() >= 4, "Expected >= 4 AI Raider routes on Kestrel");
 
         dump_kestrel_inspection_plates("/tmp/kestrel_masterplan.ppm", "/tmp/kestrel_quadrants.ppm", &k_reload, &k_solved);

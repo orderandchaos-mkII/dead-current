@@ -10,7 +10,7 @@ struct StormStrike {
 };
 
 // Use only replicated state. A late join, replay or lost sound event must
-// leave the sky and all of the shadows in the same phase for every viewer.
+// keep the flash and thunder in the same phase for every viewer.
 inline uint32_t mix(uint32_t x) {
     x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;
     return x^(x>>16);

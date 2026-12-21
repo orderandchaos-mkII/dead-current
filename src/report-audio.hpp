@@ -5,12 +5,13 @@ namespace dc {
 // A remote listener hears several irregular pressure returns instead of
 // the shooter's relays. These are short, independent renderings of each
 // frame. Both perspectives start together at the first arrival. The room
-// solver owns the travel delay. One shared set costs under 1.3 MiB.
+// solver owns the travel delay. One shared set costs under 1.8 MiB.
 struct ReportLibrary {
     static constexpr int rate=48000;
     using Clip=vector<float>;
     array<array<Clip,2>,frameCount+1> remote;
     array<array<Clip,2>,4> coil;
+    array<array<Clip,3>,2> drive;
     ReportLibrary() {
         constexpr float low[]{62,97,119,78,59,137,84,64,93};
         constexpr float body[]{205,460,775,321,288,582,388,241,307};
@@ -63,6 +64,33 @@ struct ReportLibrary {
                      std::min({1.f,t*143,(v.size()-i)*.0016f});
             }
         }
+        // Two motor signatures under automatic fire. Each starts under
+        // the crack, holds across the nominal cycle and falls away once
+        // the next round is overdue. Bake at startup, never in the callback.
+        for(int j=0;j<2;++j)for(int mode=0;mode<3;++mode) {
+            auto &v=drive[j][mode];
+            Kit kit{j?Shrike:Vesper};
+            kit.mode=uint8_t(mode);
+            const float hold=kit.cooldown()+.017f;
+            const float base=(j?267.f:149.f)*(mode==2?1.19f:mode==1?.79f:1.f);
+            v.resize(rate*39/100);
+            uint32_t seed=74591+73*j;
+            float phase=0,rasp=0;
+            for(int i=0;i<int(v.size());++i) {
+                seed=seed*1664525u+1013904223u;
+                rasp+=.31f*((seed>>8)/8388608.f-1-rasp);
+                float t=float(i)/rate,off=std::max(0.f,t-hold);
+                float run=1-.33f*std::exp(-t*57)-.75f*(1-std::exp(-off*29));
+                phase+=2*pi*base*run*(1+.061f*rasp)/rate;
+                float tooth=std::sin(phase*(j?2.99f:2.006f)+.44f*rasp);
+                float whine=std::sin(phase*(j?4.23f:5.071f)+1.8f*tooth);
+                float motor=std::sin(phase+1.42f*tooth+.79f*whine)+.49f*whine;
+                float grit=rasp*(.86f+.65f*tooth);
+                float gain=(j?.097f:.14f)*(mode==1?.61f:mode==2?1.14f:1.f);
+                float env=std::min({1.f,t*65,(v.size()-i)*.0015f})*std::exp(-off*24);
+                v[i]=gain*(motor+grit)*env;
+            }
+        }
     }
     static const ReportLibrary &get() {
         static const ReportLibrary library;
@@ -73,11 +101,17 @@ struct ReportLibrary {
 struct ShotColour {
     const vector<float> *field=nullptr, *coil=nullptr;
     float dry=1, outside=0, damper=0, filter=1, weight=0, stress=0, hot=0;
-    void set(const Event &e,float metres) {
+    const vector<float> *drive=nullptr;
+    int shooter=-1, cut=ReportLibrary::rate;
+    void set(const Event &e,float metres,bool direct=false) {
         const auto &library=ReportLibrary::get();
         int tone=clamp(int(e.tone),0,frameCount);
         field=&library.remote[tone][e.take&1];
         const int mode=e.timbre&3;
+        if(direct && (tone==1 || tone==5)) {
+            shooter=e.who;
+            drive=&library.drive[tone==5][mode<3?mode:0];
+        }
         if((mode==1 || mode==2) && (tone<2 || tone==4 || tone==5))
             coil=&library.coil[tone>=4?tone-2:tone][mode-1];
         // A suppressed report sheds the blast sooner but leaves a small
@@ -91,6 +125,11 @@ struct ShotColour {
         stress=(mode==2?.17f:0)+(e.timbre&8?.13f:0)+(e.timbre&32?.09f:0);
     }
     float sample(float x,int i) {
+        if(drive && i<int(drive->size())) {
+            // Crossfade the drive alone. The pressure and case can still ring.
+            float level=clamp(1.f+(cut-i)*(65.f/ReportLibrary::rate),0.f,1.f);
+            x+=level*(*drive)[i];
+        }
         damper+=filter*(x-damper);
         hot+=.041f*(damper-hot);
         float a=damper+weight*hot+stress*(damper-hot);

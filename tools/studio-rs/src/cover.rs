@@ -54,7 +54,12 @@ pub fn probes(s:&SolvedScene)->String{
         for span in wall_spans(l.a.to_array(),l.b.to_array(),w.is_gate,&s.terrain){
             if w.is_gate{
                 let r=gate_opening(wall);
-                ray("open-gate",false,r.c,r.side*0.62,span.base,2.);
+                // Either approach can be raised above the average pier
+                // base by a paved yard, a bank or an uneven street verge.
+                let delta=r.side*0.62;
+                let ground=[r.c-delta,r.c,r.c+delta].into_iter().map(|p|
+                    s.terrain.surface(&s.road_network,p.x,p.y)).fold(span.base,f32::max);
+                ray("open-gate",false,r.c,delta,ground,2.);
                 for post in gate_parts(wall).iter().take(2){
                     ray("pier",true,post.c,r.side*0.49,span.base,w.height);
                 }

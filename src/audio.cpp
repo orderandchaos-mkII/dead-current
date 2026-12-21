@@ -585,7 +585,16 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         }
         auto *voice=play(sample,path,gain,speed,-1,warning||presence||e.kind==Sound::Choir?i:-1,e.pos,presence,false,nullptr,rail);
         if (voice && e.kind==Sound::Pulse) {
-            voice->shot.set(e,path.delay*343);
+            voice->shot.set(e,path.delay*343,i==0);
+            if(voice->shot.drive && e.who>=0) {
+                // At the next arrival, release just this shooter's previous
+                // drive. Preserve room returns and overlapping distant shots.
+                for(auto &old:voices) {
+                    if(&old==voice || !old.data || old.shot.shooter!=e.who)continue;
+                    int next=std::max(0,int(old.cursor-voice->cursor));
+                    old.shot.cut=std::min(old.shot.cut,next);
+                }
+            }
             voice->source=path.apparent;
         }
         if (voice && e.kind==Sound::Choir) voice->chorister=true;

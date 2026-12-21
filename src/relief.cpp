@@ -453,7 +453,8 @@ void Game::relieveHorrors() {
             }
             if (kind!=Visitor::None) {
                 for (size_t i=0;i<layout.visits.size();++i) {
-                    const Vec haunt=layout.visits[(roll+i)%layout.visits.size()];
+                    Vec haunt=layout.visits[(roll+i)%layout.visits.size()];
+                    if(kind==Visitor::Moth)haunt=mothRoost(haunt,roll+i);
                     bool farEnough=true;
                     for (int pId=0;pId<clients;++pId)
                         if (a[pId].hp>0 && dist(a[pId].pos,haunt)<55.f) farEnough=false;

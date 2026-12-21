@@ -41,7 +41,7 @@ int main(int argc,char** argv) {
                 int form=type==0?int((v.look>>4)&3):type==1?int(hollow(v)):
                          type==2?int(v.visitor()):id-firstScav;
                 std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
-                            int(b.post),v.pos.x,v.pos.z);
+                            type==2?int(g.encounter[id-firstVisitor].territory):int(b.post),v.pos.x,v.pos.z);
             }
             g.events.clear();g.effects.clear();
         }

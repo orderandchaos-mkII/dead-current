@@ -21,6 +21,7 @@ pub fn make(name:&str)->Scene {
     };
     let mut p=Plan(serde_json::from_str(json).expect("Invalid raid base plan"));
     build(&mut p);
+    crate::streets::tighten(&mut p.0);
     // Retain the explicit trees as editable props, with their final offset
     // measured against the generated furniture, walls and planted borders.
     let preview=crate::wfc_solver::solve_scene(&p.0);
@@ -52,6 +53,21 @@ impl Plan {
         for &(shop,centre,size,turn,sign,tone) in shops {
             self.shop(shop,centre,size,turn,sign,tone);
         }
+    }
+    fn feature(&mut self,parcel:&str,key:&str){
+        let spec=crate::catalogue::building_spec(key);
+        assert_eq!(spec.landmark,Some(key));
+        for cell in self.0.cells.values_mut().filter(|c|c.building_id==parcel) {
+            cell.btype=key.into();
+        }
+    }
+    fn furnishing(&mut self,id:&str,title:&str,[x,z]:Point,angle:f32) {
+        let model=crate::assets::measured("street",id).expect("furnishing in Studio asset pack");
+        self.0.props.push(crate::model::PlacedProp{
+            uid:format!("{}_detail_{}",self.0.name,self.0.props.len()),
+            source:"street".into(),asset_id:id.into(),title:title.into(),
+            x,y:0.,z,angle,scale:1.,bounds:model.bounds,
+        });
     }
     // Gate posts coincide with both wall ends. A stopped motor always
     // leaves the outer flanks usable, independent of the building doors.
@@ -85,6 +101,7 @@ impl Plan {
 // link the workers' terraces to the industrial bank. The railyard cuts
 // across the southern approach, so either side can change banks late.
 fn switchyard(p:&mut Plan){
+    p.feature("tr_b_46","pump_house");
     let water=p.0.strokes.iter_mut().find(|s|s.uid=="tr_water_1").unwrap().points.as_mut().unwrap();
     let pt=|x,z|Pt2{x,z};
     water.splice(5..5,[pt(40.6,225.),pt(25.6,225.)]);
@@ -110,7 +127,7 @@ fn switchyard(p:&mut Plan){
     p.lot("dock_apron",[44.,154.,73.,180.]);
     p.premises(&[
         ("garage",[-113.,-115.],[4,5,1],-E,"BAY 3","gold"),
-        ("workshop",[-71.,-114.],[7,5,2],S,"REWIND","mint"),
+        ("spindle_works",[-71.,-114.],[7,5,2],S,"","gold"),
         ("warehouse",[-40.,-113.],[6,5,1],S,"CABLE 6","gold"),
         ("diner",[-81.,-154.],[4,4,1],0.,"MILE 9","rose"),
         ("hotel",[-45.,-152.],[7,4,4],0.,"ORBIT","rose"),
@@ -129,7 +146,46 @@ fn switchyard(p:&mut Plan){
         ("post_office",[56.,167.],[5,4,2],S,"DUTY","gold"),
         ("diner",[105.,178.],[5,3,1],S,"RUBY","rose"),
         ("workshop",[-65.,180.],[4,3,1],S,"SIGNAL","mint"),
+        // An orchard transmitter above Mile 9, a threshing floor by the
+        // freight sidings and a weigh station on the eastern approach.
+        ("relay_09",[-112.,-149.],[4,3,1],E,"","rose"),
+        ("tithe_barn",[13.,175.],[5,4,1],E,"","gold"),
+        ("weighbridge",[115.,-56.],[4,3,1],0.,"","rose"),
+        ("workshop",[52.,-176.],[5,4,1],0.,"CHARCOAL","gold"),
+        ("garage",[118.,-3.],[4,3,1],-E,"AXLE","mint"),
     ]);
+    p.lot("grass_garden",[-121.,-167.,-103.,-136.]);
+    p.lot("gravel_dirt",[2.,157.,22.,184.]);
+    p.lot("concrete_yard",[104.,-65.,122.,-41.]);
+    // The old kiln road runs behind the clinic. Its broken field wall
+    // continues around the orchard, with cuts out to the station road.
+    p.lot("gravel_dirt",[37.,-184.,60.,-155.]);
+    p.wall("stone_wall",[36.,-184.],[43.,-184.]);
+    p.wall("brick_wall",[60.,-177.],[60.,-163.]);
+    p.wall("stone_wall",[-68.,-182.],[-60.,-182.]);
+    p.wall("stone_wall",[-119.,-174.],[-107.,-174.]);
+    p.wall("precast_wall",[92.,-183.],[104.,-183.]);
+    p.wall("precast_wall",[112.,-151.],[121.,-151.]);
+    // Service yards back onto the eastern footpath. Leave the path clear.
+    p.lot("concrete_yard",[111.,-28.,123.,7.]);
+    p.wall("stone_wall",[118.,-91.],[118.,-72.]);
+    p.wall("brick_wall",[119.,-35.],[119.,-19.]);
+    p.wall("precast_wall",[122.,23.],[122.,42.]);
+    p.wall("brick_wall",[113.,141.],[123.,141.]);
+    p.wall("stone_wall",[-91.,176.],[-79.,176.]);
+    p.wall("stone_wall",[116.,30.],[122.,30.]);
+    // Short lengths of towpath wall on the exposed bank. Leave both
+    // bridge approaches and a cut to the warehouse loading doors open.
+    p.wall("stone_wall",[1.,-129.],[1.,-119.]);
+    p.wall("stone_wall",[2.,-112.],[2.,-103.]);
+    p.furnishing("dispatch","Switch dispatch",[40.,-103.],0.);
+    p.furnishing("shelter","Orbit waiting shelter",[-53.,-170.],E);
+    p.furnishing("stop-07","Orbit coach stop",[-51.,-167.],E);
+    p.furnishing("kiln","Charcoal kiln",[48.,-161.],0.);
+    p.furnishing("haycart","Tithe Barn cart",[5.,174.],0.24);
+    p.furnishing("windfalls","Orchard crates",[-105.,-142.],0.2);
+    p.tree(-113.,-165.,"apple",0.97,0.86);
+    p.tree(-107.,-165.,"apple",0.88,1.68);
     p.checkpoint(-17.,130.,-44.,1.);
     p.checkpoint(74.,-101.,58.,117.);
     p.wall("precast_wall",[50.,136.],[86.,136.]);
@@ -138,7 +194,7 @@ fn switchyard(p:&mut Plan){
     p.hedge([-58.,-165.],[-58.,-182.],4);
     p.hedge([-121.,-121.],[-121.,-152.],5);
     // Track centres. Rails, ties, brake vans and buffers share this datum.
-    p.mark("siding",[-91.,163.],"West freight siding");
+    p.mark("siding",[-91.,163.],crate::landmarks::MAIL_SIDING);
     p.mark("siding",[-22.,163.],"East freight siding");
     p.court(-81.,-177.,1.);
     p.court(27.,-177.,-1.);
@@ -147,7 +203,7 @@ fn switchyard(p:&mut Plan){
     p.court(-23.,181.,1.);
     p.court(70.,188.,-1.);
     p.exits([([-47.,-176.],"Orbit Coach Stop"),([118.,-122.],"Telex Yard"),
-        ([-114.,137.],"Transit Ramp"),([45.,173.],"Duty Wharf")]);
+        ([-114.,137.],"Transit Ramp"),([45.,179.5],"Duty Wharf")]);
     p.marks("crossing",&[[-11.,-135.],[10.,-42.],[28.,32.],[33.,150.],[-60.,6.],[-57.,149.]]);
     p.marks("rival_spawn",&[[-107.,-61.],[109.,-48.],[-110.,79.],[104.,61.]]);
     p.marks("militia_zone",&[[-77.,-116.],[25.,-102.],[57.,-36.],[-46.,-51.],[-54.,12.],
@@ -161,6 +217,12 @@ fn switchyard(p:&mut Plan){
 // the channel through the cordon and cut back two basins around a working
 // repair pier. The causeway has two short spans and a warehouse in between.
 fn breakwater(p:&mut Plan){
+    // The two banks have different silhouettes. The wheel and intake
+    // pipes face one another across the narrow crossing at Fish Dock.
+    p.feature("tr_b_23","bonded_stores");
+    p.feature("tr_b_16","saw_mill");
+    p.feature("tr_b_19","drain_works");
+    p.feature("tr_b_28","red_sluice");
     for stroke in p.0.strokes.iter_mut().filter(|s|s.ground_type=="water_canal") {
         let pts=stroke.points.as_mut().unwrap();
         for pt in pts.iter_mut() {
@@ -228,7 +290,7 @@ fn breakwater(p:&mut Plan){
         ("garage",[50.,-154.],[5,4,1],0.,"CABS","blue"),
         ("lumber_mill",[90.,-166.],[6,5,1],E,"WINCH","gold"),
         ("workshop",[78.,-31.],[5,4,2],E,"SOUND","mint"),
-        ("garage",[56.,-19.],[4,3,1],-E,"SLIP","gold"),
+        ("ferry_shed",[56.,-19.],[4,3,1],-E,"","rose"),
         ("post_office",[54.,83.],[4,4,2],-E,"TIDE","rose"),
         ("warehouse",[-96.,136.],[10,6,1],S,"NET SHED","gold"),
         ("garage",[-79.,162.],[4,4,1],E,"TRAWL","mint"),
@@ -240,7 +302,30 @@ fn breakwater(p:&mut Plan){
         ("bookshop",[48.,166.],[4,3,1],S,"LIGHT","gold"),
         ("garage",[107.,130.],[6,4,1],S,"LORRY","blue"),
         ("warehouse",[111.,168.],[6,6,2],S,"SALT","rose"),
+        // A fish landing between the slip road and the market. The
+        // terminal faces out to sea on the opposite bank.
+        ("warehouse",[-80.,97.],[5,4,1],0.,"CANNERY","mint"),
+        ("post_office",[117.,-119.],[4,5,1],S,"EAST FERRY","rose"),
+        ("restaurant",[-115.,-171.],[4,5,2],E,"EEL PIE","gold"),
+        ("workshop",[112.,-176.],[6,4,1],0.,"CAPSTAN","mint"),
+        ("diner",[-112.,-65.],[4,3,1],-E,"FLYER","rose"),
     ]);
+    p.lot("dock_apron",[-96.,90.,-70.,108.]);
+    p.lot("cobble",[-123.,-181.,-107.,-142.]);
+    p.lot("concrete_yard",[101.,-183.,123.,-165.]);
+    p.lot("grass_garden",[33.,173.,73.,186.]);
+    p.wall("brick_wall",[-120.,-149.],[-108.,-149.]);
+    p.wall("brick_wall",[-106.,-181.],[-93.,-181.]);
+    p.wall("stone_wall",[-74.,-175.],[-60.,-175.]);
+    p.wall("brick_wall",[81.,-182.],[99.,-182.]);
+    p.wall("precast_wall",[120.,-155.],[120.,-136.]);
+    p.wall("precast_wall",[-121.,-33.],[-109.,-33.]);
+    p.wall("stone_wall",[-68.,-5.],[-52.,-5.]);
+    p.wall("stone_wall",[-120.,64.],[-120.,86.]);
+    p.wall("concrete_wall",[-119.,119.],[-119.,149.]);
+    p.wall("precast_wall",[-115.,179.],[-100.,179.]);
+    p.wall("stone_wall",[38.,177.],[55.,177.]);
+    p.wall("stone_wall",[62.,179.],[69.,179.]);
     p.checkpoint(-22.,-101.,-59.,-8.);
     p.checkpoint(107.,105.,88.,122.);
     p.wall("precast_wall",[36.,141.],[63.,141.]);
@@ -248,8 +333,18 @@ fn breakwater(p:&mut Plan){
     p.wall("precast_wall",[50.,-36.],[59.,-36.]);
     p.wall("precast_wall",[70.,-18.],[87.,-18.]);
     p.wall("brick_wall",[71.,79.],[81.,79.]);
+    // The service lane beside North Ice leads into the tow yard.
+    p.lot("concrete_yard",[-42.,-180.,-23.,-149.]);
+    p.wall("precast_wall",[-38.,-172.],[-27.,-172.]);
+    p.wall("precast_wall",[-32.,-159.],[-22.,-159.]);
+    p.furnishing("gen-trailer","Ice works generator",[-33.,-166.],E);
+    p.furnishing("oilskins","Ferry crew lockers",[48.,-15.],0.);
+    p.furnishing("chain-winch","Ferry winch",[64.,-14.],-E);
+    p.furnishing("log-crib","Blade yard",[71.,-74.],-E);
+    p.furnishing("flood-rack","Storm boards",[116.,143.],E);
+    p.furnishing("ring-stand","Slip lifebelts",[-77.,-7.],S);
     p.hedge([-36.,-154.],[-36.,-179.],5);
-    p.hedge([-116.,-153.],[-116.,-178.],4);
+    p.hedge([-122.,-141.],[-122.,-158.],4);
     p.court(-83.,-179.,-1.);
     // Clear the diagonal port road. Otherwise the road cut removes the
     // return wall and opens a direct fire lane to North Ice.
@@ -258,7 +353,7 @@ fn breakwater(p:&mut Plan){
     p.court(-110.,166.,-1.);
     p.court(9.,179.,1.);
     p.court(91.,182.,1.);
-    p.exits([([-113.,-130.],"Night Van"),([32.,-168.],"Pilot Dispatch"),
+    p.exits([([-108.5,-130.],"Night Van"),([32.,-168.],"Pilot Dispatch"),
         ([-42.,190.],"Fish Steps"),([122.,140.],"Salt Lorry")]);
     p.marks("crossing",&[[-54.,21.],[-32.,17.],[65.,21.],[65.,57.],[-48.,-134.],[28.,115.]]);
     p.marks("rival_spawn",&[[-99.,-26.],[104.,-85.],[-84.,81.],[110.,58.]]);
@@ -321,7 +416,7 @@ fn meridian(p:&mut Plan){
         ("video_store",[-4.,111.],[4,3,1],0.,"VHS 5","blue"),
         ("workshop",[54.,112.],[6,4,1],0.,"HI FI","gold"),
         ("hotel",[107.,107.],[5,4,3],0.,"AIR","rose"),
-        ("church",[-74.,151.],[5,7,2],E,"","gold"),
+        ("tide_chapel",[-74.,151.],[5,7,2],E,"","mint"),
         ("post_office",[-23.,145.],[7,4,2],S,"DESPATCH","mint"),
         ("restaurant",[5.,146.],[4,4,2],S,"PLAZA","rose"),
         ("diner",[47.,143.],[4,4,1],S,"OWL","gold"),
@@ -329,7 +424,21 @@ fn meridian(p:&mut Plan){
         ("workshop",[110.,141.],[4,4,1],E,"RADIO","gold"),
         ("garage",[-26.,179.],[4,4,1],S,"TRANSIT","blue"),
         ("studio_apartment",[71.,177.],[5,3,4],S,"FAR B","blue"),
+        ("pine_lodge",[-115.,161.],[4,4,2],E,"","gold"),
+        ("cold_bunker",[94.,179.],[5,3,1],S,"","rose"),
+        ("arcade",[-112.,-17.],[5,4,2],E,"SCALE ROW","gold"),
+        ("launderette",[84.,-176.],[4,3,1],0.,"LUNA 2","blue"),
     ]);
+    p.lot("cobble",[-122.,-30.,-102.,-7.]);
+    p.lot("carpark",[71.,-182.,94.,-167.]);
+    p.wall("brick_wall",[-119.,-2.],[-119.,13.]);
+    p.wall("brick_wall",[35.,-179.],[49.,-179.]);
+    p.wall("brick_wall",[45.,181.],[55.,181.]);
+    p.wall("stone_wall",[-120.,182.],[-105.,182.]);
+    p.tree(-118.,148.,"wind-pine",1.08,0.4);
+    p.tree(-111.,173.,"wind-pine",0.93,-0.7);
+    p.lot("grass_garden",[-122.,145.,-109.,179.]);
+    p.lot("concrete_yard",[84.,172.,119.,185.]);
     p.hedge([-60.,140.],[-60.,167.],5);
     p.hedge([1.,-108.],[1.,-131.],4);
     p.hedge([-121.,-149.],[-121.,-179.],5);
@@ -339,6 +448,18 @@ fn meridian(p:&mut Plan){
     p.wall("brick_wall",[41.,156.],[75.,156.]);
     p.wall("brick_wall",[-114.,-165.],[-97.,-165.]);
     p.wall("precast_wall",[34.,-165.],[46.,-165.]);
+    // A covered approach and broken return to the car lift. Keep room
+    // for the extraction sign and the cut from the launderette.
+    p.wall("brick_wall",[58.,-182.],[69.,-182.]);
+    p.wall("brick_wall",[65.,-169.],[71.,-169.]);
+    p.furnishing("line-van","Luna service van",[59.,-163.],0.);
+    p.furnishing("dispatch","Lift attendant",[60.,-149.],-E);
+    p.furnishing("shelter","Far Star taxi rank",[-111.,-173.],S);
+    p.wall("stone_wall",[-119.,-178.],[-106.,-178.]);
+    p.furnishing("news","Park kiosk",[32.,109.],0.);
+    p.furnishing("votive","Chapel candles",[-63.,166.],E);
+    p.furnishing("trough","Lodge well",[-109.,153.],0.);
+    p.furnishing("distribution","Cold Bunker supply",[83.,179.],S);
     p.court(-65.,-176.,-1.);
     p.court(17.,-177.,1.);
     p.court(104.,-169.,-1.);
@@ -357,24 +478,24 @@ fn meridian(p:&mut Plan){
 }
 
 // Room order is used by job pickups and garrison code. Use a stable parcel
-// key for imported rooms and the unique fascia text on new premises.
+// key, a landmark brush or unique fascia text on new premises.
 pub fn landmarks(name:&str)->Option<&'static [(&'static str,&'static str)]>{
     Some(match name {
         "switchyard"=>&[
             ("SWITCH","Switch House"),("PARCELS","Parcel Depot"),
-            ("tr_b_33","Canal Warehouse"),("REWIND","Rewind Works"),
-            ("BRAKES","Brake Shop"),("tr_b_46","East Fitting"),
-            ("tr_b_5","Spur Garage")],
+            ("tr_b_33","Canal Warehouse"),("spindle_works","Spindle Works"),
+            ("relay_09","Relay 09"),("pump_house","Pump House"),
+            ("tithe_barn","Tithe Barn")],
         "breakwater-docks"=>&[
             ("COLD 7","Cold Store 7"),("SOUND","Sounding Pier"),
             ("tr_b_23","Bonded Stores"),("NORTH ICE","North Ice"),
-            ("NET SHED","Net Shed"),("tr_b_3","Quay Pharmacy"),
-            ("tr_b_31","Fish Dock")],
+            ("NET SHED","Net Shed"),("saw_mill","Saw Mill"),
+            ("ferry_shed","Ferry Shed")],
         "meridian-ward"=>&[
             ("MERIDIAN","Meridian Exchange"),("PRESS","Night Press"),
             ("tr_b_26","East Arcade"),("HI FI","Hi Fi Service"),
-            ("tr_b_45","Parade Pharmacy"),("tr_b_22","Spin Laundry"),
-            ("tr_b_21","Union Diner")],
+            ("tide_chapel","Tide Chapel"),("cold_bunker","Cold Bunker"),
+            ("pine_lodge","Pine Lodge")],
         _=>return None,
     })
 }
@@ -388,13 +509,8 @@ pub fn dress(scene:&Scene,b:&mut crate::wfc_solver::SolvedBuilding){
     let armed=duty || matches!(sign,"SWITCH"|"PRESS"|"SOUND"|"HI FI"|"COLD 7"|"RADIO");
     let mut bench=false;
     let mut tin=false;
-    let mut record=false;
     for p in &mut b.interior_props {
         let choice=match p.asset_id{
-            "lobby-fig" if !record && sign=="MERIDIAN"=>{
-                record=true;
-                Some(("container","Files",true))
-            }
             "workbench"|"warehouse-rack" if !bench && armed=>{
                 bench=true;
                 Some(("review","dispatch-bench",false))
@@ -423,13 +539,15 @@ pub fn dress(scene:&Scene,b:&mut crate::wfc_solver::SolvedBuilding){
     }
 }
 
-pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver::SolvedScene,x:f32,z:f32) {
+pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver::SolvedScene,m:&Marker) {
+    let (x,z)=(m.x,m.z);
+    let mail=m.label==crate::landmarks::MAIL_SIDING;
     use crate::mesh_builder::Frame;
     let floor=|x|solved.terrain.surface(&solved.road_network,x,z);
     let iron=[0.105,0.119,0.156];
     let steel=[0.41,0.45,0.47];
     let orange=[0.95,0.38,0.07];
-    let enamel=if x< -55.{[0.13,0.35,0.38]}else{[0.59,0.18,0.12]};
+    let enamel=if mail{[0.13,0.35,0.38]}else{[0.59,0.18,0.12]};
     // Short rail joints follow the freight apron. Keep the flanges low
     // enough to walk across, with a dead end at each stop.
     for k in 0..18{
@@ -443,6 +561,7 @@ pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver:
         }
     }
     let f=Frame::new(x,floor(x),z,0.,1.);
+    if mail {crate::landmarks::hoist(s,f);}
     f.box3(s,0.,0.61,0.,10.56,0.39,2.82,iron,0.);
     f.box3(s,0.,1.,0.,10.29,2.61,2.68,enamel,0.);
     f.box3(s,0.,3.61,0.,10.54,0.16,2.81,steel,0.);
@@ -477,3 +596,7 @@ pub fn freight(s:&mut crate::mesh_builder::MeshStream,solved:&crate::wfc_solver:
         side.box3(s,5.25,1.84,-1.07,0.059,0.18,0.18,[1.,0.041,0.14],74.);
     }
 }
+
+#[cfg(test)]
+#[path = "raid_layout_tests.rs"]
+mod layout_tests;

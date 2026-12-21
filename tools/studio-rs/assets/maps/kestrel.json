@@ -1,23 +1,9 @@
 {
   "name": "kestrel-redesigned",
   "cells": {
-    "200,-57": {
-      "buildingId": "k_ice_docks",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "ocean",
-      "trim": null,
-      "roof": null,
-      "signText": "ICE DOCKS",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
     "200,-58": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -31,7 +17,7 @@
     },
     "200,-59": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -45,21 +31,7 @@
     },
     "200,-60": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "ocean",
-      "trim": null,
-      "roof": null,
-      "signText": "ICE DOCKS",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "201,-57": {
-      "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -73,7 +45,7 @@
     },
     "201,-58": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -87,7 +59,7 @@
     },
     "201,-59": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -101,21 +73,7 @@
     },
     "201,-60": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "ocean",
-      "trim": null,
-      "roof": null,
-      "signText": "ICE DOCKS",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "202,-57": {
-      "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -129,7 +87,7 @@
     },
     "202,-58": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -143,7 +101,7 @@
     },
     "202,-59": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -157,21 +115,7 @@
     },
     "202,-60": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "ocean",
-      "trim": null,
-      "roof": null,
-      "signText": "ICE DOCKS",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "203,-57": {
-      "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -185,7 +129,7 @@
     },
     "203,-58": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -199,7 +143,7 @@
     },
     "203,-59": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -213,21 +157,7 @@
     },
     "203,-60": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "ocean",
-      "trim": null,
-      "roof": null,
-      "signText": "ICE DOCKS",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "204,-57": {
-      "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -241,7 +171,7 @@
     },
     "204,-58": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -255,7 +185,7 @@
     },
     "204,-59": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -269,7 +199,7 @@
     },
     "204,-60": {
       "buildingId": "k_ice_docks",
-      "type": "warehouse",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -283,446 +213,404 @@
     },
     "209,-57": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "209,-58": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "209,-59": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "209,-60": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "210,-57": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "210,-58": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "210,-59": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "210,-60": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "211,-57": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "211,-58": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "211,-59": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "211,-60": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "212,-57": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "212,-58": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "212,-59": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "212,-60": {
       "buildingId": "k_bonded_store",
-      "type": "warehouse",
+      "type": "bonded_stores",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "corrugated",
+      "paint": "cream",
       "trim": null,
       "roof": null,
       "signText": "BONDED",
-      "signTone": "gold",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "213,-57": {
-      "buildingId": "k_bonded_store",
-      "type": "warehouse",
+    "217,-59": {
+      "buildingId": "k_weigh_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "brine",
       "trim": null,
       "roof": null,
-      "signText": "BONDED",
+      "signText": "SCALES",
       "signTone": "gold",
       "doorOverrides": null
     },
-    "213,-58": {
-      "buildingId": "k_bonded_store",
-      "type": "warehouse",
+    "217,-60": {
+      "buildingId": "k_weigh_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "brine",
       "trim": null,
       "roof": null,
-      "signText": "BONDED",
+      "signText": "SCALES",
       "signTone": "gold",
-      "doorOverrides": null
-    },
-    "213,-59": {
-      "buildingId": "k_bonded_store",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "BONDED",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "213,-60": {
-      "buildingId": "k_bonded_store",
-      "type": "warehouse",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "BONDED",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "218,-58": {
-      "buildingId": "k_relay_09",
-      "type": "post_office",
-      "floors": 2,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "concrete",
-      "paint": "smoke",
-      "trim": null,
-      "roof": "flat",
-      "signText": "RELAY 09",
-      "signTone": "rose",
       "doorOverrides": null
     },
     "218,-59": {
-      "buildingId": "k_relay_09",
-      "type": "post_office",
-      "floors": 2,
+      "buildingId": "k_weigh_hut",
+      "type": "garden_shed",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "concrete",
-      "paint": "smoke",
+      "cladding": "timber",
+      "paint": "brine",
       "trim": null,
-      "roof": "flat",
-      "signText": "RELAY 09",
-      "signTone": "rose",
+      "roof": null,
+      "signText": "SCALES",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "218,-60": {
+      "buildingId": "k_weigh_hut",
+      "type": "garden_shed",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "timber",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "SCALES",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "223,-58": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "219,-58": {
+    "223,-59": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "219,-59": {
+    "223,-60": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "219,-60": {
+    "224,-58": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "220,-58": {
+    "224,-59": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "220,-59": {
+    "224,-60": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "220,-60": {
+    "225,-58": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "221,-58": {
+    "225,-59": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
       "signTone": "rose",
       "doorOverrides": null
     },
-    "221,-59": {
+    "225,-60": {
       "buildingId": "k_relay_09",
-      "type": "post_office",
+      "type": "relay_09",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": "concrete",
-      "paint": "smoke",
-      "trim": null,
-      "roof": "flat",
-      "signText": "RELAY 09",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "221,-60": {
-      "buildingId": "k_relay_09",
-      "type": "post_office",
-      "floors": 2,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "concrete",
-      "paint": "smoke",
+      "paint": "chalk",
       "trim": null,
       "roof": "flat",
       "signText": "RELAY 09",
@@ -730,506 +618,240 @@
       "doorOverrides": null
     },
     "226,-58": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+      "buildingId": "k_relay_09",
+      "type": "relay_09",
+      "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "chalk",
       "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
+      "roof": "flat",
+      "signText": "RELAY 09",
+      "signTone": "rose",
       "doorOverrides": null
     },
     "226,-59": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+      "buildingId": "k_relay_09",
+      "type": "relay_09",
+      "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "chalk",
       "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
+      "roof": "flat",
+      "signText": "RELAY 09",
+      "signTone": "rose",
       "doorOverrides": null
     },
     "226,-60": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+      "buildingId": "k_relay_09",
+      "type": "relay_09",
+      "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "chalk",
+      "trim": null,
+      "roof": "flat",
+      "signText": "RELAY 09",
+      "signTone": "rose",
+      "doorOverrides": null
+    },
+    "231,-59": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "227,-58": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+    "231,-60": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "227,-59": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+    "232,-59": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "227,-60": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+    "232,-60": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "228,-58": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+    "233,-59": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "228,-59": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
+    "233,-60": {
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "228,-60": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "229,-58": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "229,-59": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "229,-60": {
-      "buildingId": "k_relay_dorms_w",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK A",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "234,-58": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
     "234,-59": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK B",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
     "234,-60": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "235,-58": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
     "235,-59": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK B",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
     "235,-60": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
+      "buildingId": "k_relay_shop",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "smoke",
       "trim": null,
       "roof": null,
-      "signText": "BLOCK B",
+      "signText": "LINE REPAIR",
       "signTone": "mint",
       "doorOverrides": null
     },
-    "236,-58": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "236,-59": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "236,-60": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "237,-58": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "237,-59": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "237,-60": {
-      "buildingId": "k_relay_dorms_e",
-      "type": "terrace",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "BLOCK B",
-      "signTone": "mint",
-      "doorOverrides": null
-    },
-    "242,-58": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
+    "240,-59": {
+      "buildingId": "k_relay_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "cream",
       "trim": null,
       "roof": null,
-      "signText": "SPINDLE",
+      "signText": "SIGNAL",
       "signTone": "gold",
       "doorOverrides": null
     },
-    "242,-59": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
+    "240,-60": {
+      "buildingId": "k_relay_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "cream",
       "trim": null,
       "roof": null,
-      "signText": "SPINDLE",
+      "signText": "SIGNAL",
       "signTone": "gold",
       "doorOverrides": null
     },
-    "242,-60": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
+    "241,-59": {
+      "buildingId": "k_relay_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "cream",
       "trim": null,
       "roof": null,
-      "signText": "SPINDLE",
+      "signText": "SIGNAL",
       "signTone": "gold",
       "doorOverrides": null
     },
-    "243,-58": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
+    "241,-60": {
+      "buildingId": "k_relay_hut",
+      "type": "garden_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
+      "cladding": "timber",
+      "paint": "cream",
       "trim": null,
       "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "243,-59": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "243,-60": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "244,-58": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "244,-59": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "244,-60": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "245,-58": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "245,-59": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
-      "signTone": "gold",
-      "doorOverrides": null
-    },
-    "245,-60": {
-      "buildingId": "k_spindle_mill",
-      "type": "lumber_mill",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "brick",
-      "paint": "clay",
-      "trim": null,
-      "roof": null,
-      "signText": "SPINDLE",
+      "signText": "SIGNAL",
       "signTone": "gold",
       "doorOverrides": null
     },
@@ -1275,214 +897,298 @@
       "signTone": "gold",
       "doorOverrides": null
     },
-    "251,-58": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
+    "247,-58": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
+      "cladding": "brick",
+      "paint": "clay",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "247,-59": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "247,-60": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "248,-58": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "248,-59": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "248,-60": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "249,-58": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "249,-59": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "249,-60": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "250,-58": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "250,-59": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "250,-60": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "251,-58": {
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "brick",
+      "paint": "clay",
+      "trim": null,
+      "roof": null,
+      "signText": "SPINDLE",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "251,-59": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
+      "cladding": "brick",
+      "paint": "clay",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SPINDLE",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "251,-60": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "buildingId": "k_spindle_mill",
+      "type": "lumber_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
+      "cladding": "brick",
+      "paint": "clay",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SPINDLE",
+      "signTone": "gold",
       "doorOverrides": null
     },
-    "252,-58": {
+    "256,-59": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "252,-59": {
+    "256,-60": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "252,-60": {
+    "257,-59": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "253,-58": {
+    "257,-60": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "253,-59": {
+    "258,-59": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
-    "253,-60": {
+    "258,-60": {
       "buildingId": "k_spindle_shop",
-      "type": "workshop",
+      "type": "spindle_works",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": "corrugated",
+      "cladding": "stone",
       "paint": "slate",
       "trim": null,
       "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "254,-58": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
-      "trim": null,
-      "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "254,-59": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
-      "trim": null,
-      "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "254,-60": {
-      "buildingId": "k_spindle_shop",
-      "type": "workshop",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": "corrugated",
-      "paint": "slate",
-      "trim": null,
-      "roof": null,
-      "signText": "WORKS 02",
-      "signTone": "blue",
-      "doorOverrides": null
-    },
-    "259,-60": {
-      "buildingId": "k_spindle_catwalk",
-      "type": "gangway",
-      "floors": 2,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "260,-60": {
-      "buildingId": "k_spindle_catwalk",
-      "type": "gangway",
-      "floors": 2,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "261,-60": {
-      "buildingId": "k_spindle_catwalk",
-      "type": "gangway",
-      "floors": 2,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
+      "signText": "SAWS",
+      "signTone": "mint",
       "doorOverrides": null
     },
     "266,-58": {
@@ -1991,7 +1697,7 @@
     },
     "290,-57": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2005,7 +1711,7 @@
     },
     "290,-58": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2019,7 +1725,7 @@
     },
     "290,-59": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2033,7 +1739,7 @@
     },
     "290,-60": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2047,7 +1753,7 @@
     },
     "291,-57": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2061,7 +1767,7 @@
     },
     "291,-58": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2075,7 +1781,7 @@
     },
     "291,-59": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2089,7 +1795,7 @@
     },
     "291,-60": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2103,7 +1809,7 @@
     },
     "292,-57": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2117,7 +1823,7 @@
     },
     "292,-58": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2131,7 +1837,7 @@
     },
     "292,-59": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2145,7 +1851,7 @@
     },
     "292,-60": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2159,7 +1865,7 @@
     },
     "293,-57": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2173,7 +1879,7 @@
     },
     "293,-58": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2187,7 +1893,7 @@
     },
     "293,-59": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2201,7 +1907,7 @@
     },
     "293,-60": {
       "buildingId": "k_tithe_church",
-      "type": "church",
+      "type": "tide_chapel",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2213,219 +1919,177 @@
       "signTone": "rose",
       "doorOverrides": null
     },
-    "298,-58": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
+    "295,-58": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "brine",
       "trim": null,
       "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "295,-59": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "295,-60": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "296,-58": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "296,-59": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "296,-60": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "297,-58": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "297,-59": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "297,-60": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
+      "doorOverrides": null
+    },
+    "298,-58": {
+      "buildingId": "k_weighbridge",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": "concrete",
+      "paint": "brine",
+      "trim": null,
+      "roof": null,
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "298,-59": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
+      "buildingId": "k_weighbridge",
+      "type": "garage",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "brine",
       "trim": null,
       "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "298,-60": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
+      "buildingId": "k_weighbridge",
+      "type": "garage",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
-      "cladding": null,
-      "paint": null,
+      "cladding": "concrete",
+      "paint": "brine",
       "trim": null,
       "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "299,-58": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "299,-59": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "299,-60": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "300,-58": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "300,-59": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "300,-60": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "301,-58": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "301,-59": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "301,-60": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "302,-58": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "302,-59": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
-      "doorOverrides": null
-    },
-    "302,-60": {
-      "buildingId": "k_weighbridge_gas",
-      "type": "gas_station",
-      "floors": 1,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": "K-066",
-      "signTone": "rose",
+      "signText": "WEIGH K-066",
+      "signTone": "gold",
       "doorOverrides": null
     },
     "307,-58": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2439,7 +2103,7 @@
     },
     "307,-59": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2453,7 +2117,7 @@
     },
     "307,-60": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2467,7 +2131,7 @@
     },
     "308,-58": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2481,7 +2145,7 @@
     },
     "308,-59": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2495,7 +2159,7 @@
     },
     "308,-60": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2509,7 +2173,7 @@
     },
     "309,-58": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2523,7 +2187,7 @@
     },
     "309,-59": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2537,7 +2201,7 @@
     },
     "309,-60": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2551,7 +2215,7 @@
     },
     "310,-58": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2565,7 +2229,7 @@
     },
     "310,-59": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2579,7 +2243,7 @@
     },
     "310,-60": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2593,7 +2257,7 @@
     },
     "311,-58": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2607,7 +2271,7 @@
     },
     "311,-59": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2621,7 +2285,7 @@
     },
     "311,-60": {
       "buildingId": "k_pump_house",
-      "type": "workshop",
+      "type": "pump_house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2635,7 +2299,7 @@
     },
     "316,-58": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2649,7 +2313,7 @@
     },
     "316,-59": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2663,7 +2327,7 @@
     },
     "316,-60": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2677,7 +2341,7 @@
     },
     "317,-58": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2691,7 +2355,7 @@
     },
     "317,-59": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2705,7 +2369,7 @@
     },
     "317,-60": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2719,7 +2383,7 @@
     },
     "318,-58": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2733,7 +2397,7 @@
     },
     "318,-59": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2747,7 +2411,7 @@
     },
     "318,-60": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2761,7 +2425,7 @@
     },
     "319,-58": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2775,7 +2439,7 @@
     },
     "319,-59": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -2789,7 +2453,7 @@
     },
     "319,-60": {
       "buildingId": "k_ferry_shed",
-      "type": "garage",
+      "type": "ferry_shed",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4035,7 +3699,7 @@
     },
     "388,-58": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4049,7 +3713,7 @@
     },
     "388,-59": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4063,7 +3727,7 @@
     },
     "388,-60": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4077,7 +3741,7 @@
     },
     "389,-58": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4091,7 +3755,7 @@
     },
     "389,-59": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4105,7 +3769,7 @@
     },
     "389,-60": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4119,7 +3783,7 @@
     },
     "390,-58": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4133,7 +3797,7 @@
     },
     "390,-59": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4147,7 +3811,7 @@
     },
     "390,-60": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4161,7 +3825,7 @@
     },
     "391,-58": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4175,7 +3839,7 @@
     },
     "391,-59": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4189,7 +3853,7 @@
     },
     "391,-60": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4203,7 +3867,7 @@
     },
     "392,-58": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4217,7 +3881,7 @@
     },
     "392,-59": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4231,7 +3895,7 @@
     },
     "392,-60": {
       "buildingId": "k_cold_bunker",
-      "type": "pharmacy",
+      "type": "cold_bunker",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4245,7 +3909,7 @@
     },
     "397,-58": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4259,7 +3923,7 @@
     },
     "397,-59": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4273,7 +3937,7 @@
     },
     "397,-60": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4287,7 +3951,7 @@
     },
     "398,-58": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4301,7 +3965,7 @@
     },
     "398,-59": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4315,7 +3979,7 @@
     },
     "398,-60": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4329,7 +3993,7 @@
     },
     "399,-58": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4343,7 +4007,7 @@
     },
     "399,-59": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4357,7 +4021,7 @@
     },
     "399,-60": {
       "buildingId": "k_ward_cottage",
-      "type": "house",
+      "type": "pine_lodge",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -4651,7 +4315,7 @@
     },
     "413,-58": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4665,7 +4329,7 @@
     },
     "413,-59": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4679,7 +4343,7 @@
     },
     "413,-60": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4693,7 +4357,7 @@
     },
     "414,-58": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4707,7 +4371,7 @@
     },
     "414,-59": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4721,7 +4385,7 @@
     },
     "414,-60": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4735,7 +4399,7 @@
     },
     "415,-58": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4749,7 +4413,7 @@
     },
     "415,-59": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4763,7 +4427,7 @@
     },
     "415,-60": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4777,7 +4441,7 @@
     },
     "416,-58": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4791,7 +4455,7 @@
     },
     "416,-59": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4805,7 +4469,7 @@
     },
     "416,-60": {
       "buildingId": "k_dry_dock_mill",
-      "type": "lumber_mill",
+      "type": "saw_mill",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -4817,297 +4481,129 @@
       "signTone": "gold",
       "doorOverrides": null
     },
-    "422,-38": {
+    "418,-38": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "422,-39": {
+    "418,-39": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "422,-40": {
+    "418,-40": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "423,-38": {
+    "419,-38": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "423,-39": {
+    "419,-39": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "423,-40": {
+    "419,-40": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "424,-38": {
+    "420,-38": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "424,-39": {
+    "420,-39": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
-    "424,-40": {
+    "420,-40": {
       "buildingId": "az_201_28",
-      "type": "studio_apartment",
-      "floors": 3,
+      "type": "restaurant",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
       "paint": null,
       "trim": null,
       "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "428,-39": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "428,-40": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "429,-39": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "429,-40": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "430,-39": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "430,-40": {
-      "buildingId": "az_201_30",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "434,-39": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "434,-40": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "435,-39": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "435,-40": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "436,-39": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
-      "signTone": null,
-      "doorOverrides": null
-    },
-    "436,-40": {
-      "buildingId": "az_201_32",
-      "type": "studio_apartment",
-      "floors": 3,
-      "roomOverride": null,
-      "floorOverride": null,
-      "cladding": null,
-      "paint": null,
-      "trim": null,
-      "roof": null,
-      "signText": null,
+      "signText": "PARK PAVILION",
       "signTone": null,
       "doorOverrides": null
     },
@@ -5916,7 +5412,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.6,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6000,7 +5496,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.6,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6041,7 +5537,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "pavement",
-      "width": 4.2,
+      "width": 2.2,
       "points": null,
       "nodes": [
         {
@@ -6082,7 +5578,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.8,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6147,7 +5643,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 9.0,
+      "width": 6.2,
       "points": null,
       "nodes": [
         {
@@ -6212,7 +5708,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.4,
+      "width": 3.8,
       "points": null,
       "nodes": [
         {
@@ -6289,7 +5785,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.8,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6342,7 +5838,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.6,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6395,7 +5891,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.2,
+      "width": 3.8,
       "points": null,
       "nodes": [
         {
@@ -6424,7 +5920,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.2,
+      "width": 3.8,
       "points": null,
       "nodes": [
         {
@@ -6453,7 +5949,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.2,
+      "width": 3.8,
       "points": null,
       "nodes": [
         {
@@ -6494,7 +5990,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "road_tarmac",
-      "width": 7.8,
+      "width": 5.2,
       "points": null,
       "nodes": [
         {
@@ -6547,7 +6043,7 @@
       "kind": "bezier",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.6,
+      "width": 3.8,
       "points": null,
       "nodes": [
         {
@@ -6584,227 +6080,11 @@
       "noAutoWfc": false
     },
     {
-      "uid": "az_indrd_101_17_0",
-      "kind": "poly",
-      "closed": false,
-      "groundType": "alley_lane",
-      "width": 5.6,
-      "points": [
-        {
-          "x": -128.6,
-          "z": -31.8
-        },
-        {
-          "x": -118.9,
-          "z": -32.3
-        },
-        {
-          "x": -116.3,
-          "z": -32.3
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": false
-    },
-    {
-      "uid": "az_cp_101_18_0",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "carpark",
-      "width": null,
-      "points": [
-        {
-          "x": -96.8,
-          "z": -25.5
-        },
-        {
-          "x": -100.7,
-          "z": -25.4
-        },
-        {
-          "x": -118.8,
-          "z": -27.4
-        },
-        {
-          "x": -119.1,
-          "z": -39.5
-        },
-        {
-          "x": -97.1,
-          "z": -40.0
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_19",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "grass_garden",
-      "width": null,
-      "points": [
-        {
-          "x": -19.0,
-          "z": -33.8
-        },
-        {
-          "x": -19.1,
-          "z": -19.9
-        },
-        {
-          "x": -39.1,
-          "z": -21.3
-        },
-        {
-          "x": -39.1,
-          "z": -33.8
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_20",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "grass_garden",
-      "width": null,
-      "points": [
-        {
-          "x": -57.3,
-          "z": -57.8
-        },
-        {
-          "x": -41.4,
-          "z": -52.7
-        },
-        {
-          "x": -41.4,
-          "z": -39.0
-        },
-        {
-          "x": -57.3,
-          "z": -39.0
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_21",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "grass_garden",
-      "width": null,
-      "points": [
-        {
-          "x": -39.8,
-          "z": -21.4
-        },
-        {
-          "x": -56.5,
-          "z": -22.5
-        },
-        {
-          "x": -55.5,
-          "z": -34.7
-        },
-        {
-          "x": -38.9,
-          "z": -33.4
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_22",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "common_plaza",
-      "width": null,
-      "points": [
-        {
-          "x": -38.1,
-          "z": -51.7
-        },
-        {
-          "x": -27.9,
-          "z": -48.4
-        },
-        {
-          "x": -33.3,
-          "z": -31.7
-        },
-        {
-          "x": -43.5,
-          "z": -35.0
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_23",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "common_plaza",
-      "width": null,
-      "points": [
-        {
-          "x": -69.8,
-          "z": -61.8
-        },
-        {
-          "x": -56.3,
-          "z": -57.5
-        },
-        {
-          "x": -59.6,
-          "z": -44.1
-        },
-        {
-          "x": -70.1,
-          "z": -46.7
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
-      "uid": "az_lot_201_24",
-      "kind": "poly",
-      "closed": true,
-      "groundType": "common_plaza",
-      "width": null,
-      "points": [
-        {
-          "x": -56.3,
-          "z": -22.5
-        },
-        {
-          "x": -70.6,
-          "z": -23.5
-        },
-        {
-          "x": -70.4,
-          "z": -34.8
-        },
-        {
-          "x": -56.3,
-          "z": -34.8
-        }
-      ],
-      "nodes": null,
-      "noAutoWfc": true
-    },
-    {
       "uid": "az_cmrd_401_25_0",
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": -22.5,
@@ -6877,7 +6157,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.4,
+      "width": 2.2,
       "points": [
         {
           "x": -68.9,
@@ -6931,7 +6211,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.6,
+      "width": 3.8,
       "points": [
         {
           "x": 64.5,
@@ -6989,7 +6269,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "alley_lane",
-      "width": 5.6,
+      "width": 3.8,
       "points": [
         {
           "x": 68.8,
@@ -7012,7 +6292,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.6,
+      "width": 2.2,
       "points": [
         {
           "x": 56.8,
@@ -7058,7 +6338,7 @@
       "kind": "poly",
       "closed": false,
       "groundType": "pavement",
-      "width": 3.4,
+      "width": 2.2,
       "points": [
         {
           "x": 104.2,
@@ -7179,315 +6459,233 @@
       ],
       "nodes": null,
       "noAutoWfc": false
-    }
-  ],
-  "walls": [
+    },
     {
-      "uid": "az_iw_101_1",
+      "uid": "az_indrd_101_17_0",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": false,
+      "groundType": "alley_lane",
+      "width": 3.8,
       "points": [
         {
-          "x": -85.0,
-          "z": -64.1
+          "x": -128.6,
+          "z": -31.4
         },
         {
-          "x": -84.2,
-          "z": -30.6
+          "x": -122.1,
+          "z": -31.7
+        },
+        {
+          "x": -119.5,
+          "z": -31.7
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": false
     },
     {
-      "uid": "az_iw_101_2",
+      "uid": "az_cp_101_18_0",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": true,
+      "groundType": "carpark",
+      "width": null,
       "points": [
         {
-          "x": -84.2,
-          "z": -30.6
+          "x": -100.1,
+          "z": -23.5
         },
         {
-          "x": -89.2,
-          "z": -24.5
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_101_3",
-      "kind": "poly",
-      "wallType": "precast_wall",
-      "points": [
-        {
-          "x": -89.2,
-          "z": -24.5
+          "x": -103.9,
+          "z": -23.5
         },
         {
-          "x": -120.6,
-          "z": -28.2
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_ig_101_4",
-      "kind": "poly",
-      "wallType": "yard_gate",
-      "points": [
-        {
-          "x": -120.6,
-          "z": -29.1
-        },
-        {
-          "x": -120.8,
-          "z": -35.3
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_101_5",
-      "kind": "poly",
-      "wallType": "precast_wall",
-      "points": [
-        {
-          "x": -120.8,
-          "z": -35.3
-        },
-        {
-          "x": -121.4,
-          "z": -65.5
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_101_6",
-      "kind": "poly",
-      "wallType": "precast_wall",
-      "points": [
-        {
-          "x": -121.4,
-          "z": -65.5
-        },
-        {
-          "x": -85.0,
-          "z": -64.1
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_101_7",
-      "kind": "poly",
-      "wallType": "knee_rail",
-      "points": [
-        {
-          "x": -96.8,
+          "x": -121.3,
           "z": -25.5
         },
         {
-          "x": -97.1,
-          "z": -40.0
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_101_8",
-      "kind": "poly",
-      "wallType": "knee_rail",
-      "points": [
-        {
-          "x": -119.1,
-          "z": -39.5
+          "x": -122.1,
+          "z": -26.7
         },
         {
-          "x": -97.1,
-          "z": -40.0
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_102_9",
-      "kind": "poly",
-      "wallType": "precast_wall",
-      "points": [
-        {
-          "x": -86.9,
-          "z": -10.5
+          "x": -122.0,
+          "z": -39.8
         },
         {
-          "x": -88.4,
-          "z": 2.0
+          "x": -100.0,
+          "z": -39.7
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": true
     },
     {
-      "uid": "az_iw_102_10",
+      "uid": "az_park_201_19",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": true,
+      "groundType": "grass_garden",
+      "width": null,
       "points": [
         {
-          "x": -88.4,
-          "z": 2.0
+          "x": -73.5,
+          "z": -62.0
         },
         {
-          "x": -108.9,
-          "z": 3.6
+          "x": -67.2,
+          "z": -63.4
+        },
+        {
+          "x": -21.0,
+          "z": -49.9
+        },
+        {
+          "x": -17.1,
+          "z": -46.0
+        },
+        {
+          "x": -17.1,
+          "z": -21.1
+        },
+        {
+          "x": -20.1,
+          "z": -16.4
+        },
+        {
+          "x": -70.0,
+          "z": -19.9
+        },
+        {
+          "x": -73.5,
+          "z": -22.1
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": true
     },
     {
-      "uid": "az_iw_102_11",
+      "uid": "az_plaza_201_20",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": true,
+      "groundType": "common_plaza",
+      "width": null,
       "points": [
         {
-          "x": -108.9,
-          "z": 3.6
+          "x": -36.5,
+          "z": -31.6
         },
         {
-          "x": -118.5,
-          "z": 1.6
+          "x": -55.4,
+          "z": -32.9
+        },
+        {
+          "x": -54.3,
+          "z": -48.5
+        },
+        {
+          "x": -35.4,
+          "z": -47.2
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": true
     },
     {
-      "uid": "az_iw_102_12",
+      "uid": "az_pkpath_201_21_ew",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": false,
+      "groundType": "pavement",
+      "width": 2.6,
       "points": [
         {
-          "x": -118.5,
-          "z": 1.6
+          "x": -16.5,
+          "z": -38.0
         },
         {
-          "x": -118.5,
-          "z": -13.1
+          "x": -74.1,
+          "z": -42.1
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": false
     },
     {
-      "uid": "az_iw_102_13",
+      "uid": "az_pkpath_201_22_ns",
       "kind": "poly",
-      "wallType": "precast_wall",
+      "closed": false,
+      "groundType": "pavement",
+      "width": 2.6,
       "points": [
         {
-          "x": -118.5,
-          "z": -13.1
+          "x": -47.0,
+          "z": -17.7
         },
         {
-          "x": -86.9,
-          "z": -10.5
+          "x": -44.2,
+          "z": -57.3
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": false
     },
     {
-      "uid": "az_iw_301_14",
+      "uid": "az_cp_601_30",
       "kind": "poly",
-      "wallType": "corrugated_fence",
+      "closed": true,
+      "groundType": "carpark",
+      "width": null,
       "points": [
         {
-          "x": -71.5,
-          "z": -8.9
+          "x": -45.8,
+          "z": 30.3
         },
         {
-          "x": -55.5,
-          "z": -7.9
+          "x": -25.2,
+          "z": 30.2
+        },
+        {
+          "x": -22.2,
+          "z": 34.5
+        },
+        {
+          "x": -24.6,
+          "z": 57.3
+        },
+        {
+          "x": -28.5,
+          "z": 59.8
+        },
+        {
+          "x": -45.8,
+          "z": 63.7
         }
       ],
       "nodes": null,
-      "panelWidth": null
+      "noAutoWfc": false
     },
     {
-      "uid": "az_iw_301_15",
+      "uid": "az_cprd_601_31",
       "kind": "poly",
-      "wallType": "corrugated_fence",
+      "closed": false,
+      "groundType": "alley_lane",
+      "width": 3.8,
       "points": [
         {
-          "x": -24.3,
-          "z": -5.9
+          "x": -36.4,
+          "z": 64.7
         },
         {
-          "x": -11.6,
-          "z": -5.1
+          "x": -37.1,
+          "z": 61.7
+        },
+        {
+          "x": -37.7,
+          "z": 59.3
         }
       ],
       "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_301_16",
-      "kind": "poly",
-      "wallType": "corrugated_fence",
-      "points": [
-        {
-          "x": -11.6,
-          "z": -5.1
-        },
-        {
-          "x": -11.4,
-          "z": 6.5
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_301_17",
-      "kind": "poly",
-      "wallType": "corrugated_fence",
-      "points": [
-        {
-          "x": -11.4,
-          "z": 6.5
-        },
-        {
-          "x": -74.7,
-          "z": 3.1
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_301_18",
-      "kind": "poly",
-      "wallType": "corrugated_fence",
-      "points": [
-        {
-          "x": -74.7,
-          "z": 3.1
-        },
-        {
-          "x": -71.5,
-          "z": -8.9
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
+      "noAutoWfc": false
+    }
+  ],
+  "walls": [
     {
       "uid": "az_g_501_19",
       "kind": "poly",
@@ -7534,108 +6732,6 @@
         {
           "x": -53.9,
           "z": 63.9
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_22",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -25.8,
-          "z": 33.0
-        },
-        {
-          "x": -23.9,
-          "z": 36.9
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_23",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -23.9,
-          "z": 36.9
-        },
-        {
-          "x": -26.1,
-          "z": 56.7
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_24",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -26.1,
-          "z": 56.7
-        },
-        {
-          "x": -45.1,
-          "z": 62.0
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_25",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -45.1,
-          "z": 62.0
-        },
-        {
-          "x": -49.4,
-          "z": 43.3
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_26",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -48.1,
-          "z": 38.6
-        },
-        {
-          "x": -46.5,
-          "z": 33.1
-        }
-      ],
-      "nodes": null,
-      "panelWidth": null
-    },
-    {
-      "uid": "az_iw_601_27",
-      "kind": "poly",
-      "wallType": "short_wall",
-      "points": [
-        {
-          "x": -46.5,
-          "z": 33.1
-        },
-        {
-          "x": -25.8,
-          "z": 33.0
         }
       ],
       "nodes": null,
@@ -8056,6 +7152,533 @@
       ],
       "nodes": null,
       "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_1",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -120.5,
+          "z": -69.1
+        },
+        {
+          "x": -86.3,
+          "z": -66.4
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_2",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -86.3,
+          "z": -66.4
+        },
+        {
+          "x": -82.4,
+          "z": -63.6
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_3",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -82.4,
+          "z": -63.6
+        },
+        {
+          "x": -82.1,
+          "z": -30.5
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_4",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -82.1,
+          "z": -30.5
+        },
+        {
+          "x": -89.5,
+          "z": -22.3
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_5",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -89.5,
+          "z": -22.3
+        },
+        {
+          "x": -120.8,
+          "z": -25.9
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_6",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -120.8,
+          "z": -25.9
+        },
+        {
+          "x": -123.4,
+          "z": -29.7
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_7",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -123.8,
+          "z": -33.7
+        },
+        {
+          "x": -123.7,
+          "z": -65.6
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_8",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -123.7,
+          "z": -65.6
+        },
+        {
+          "x": -120.5,
+          "z": -69.1
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_9",
+      "kind": "poly",
+      "wallType": "knee_rail",
+      "points": [
+        {
+          "x": -100.1,
+          "z": -23.5
+        },
+        {
+          "x": -100.0,
+          "z": -39.7
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_101_10",
+      "kind": "poly",
+      "wallType": "knee_rail",
+      "points": [
+        {
+          "x": -122.0,
+          "z": -39.8
+        },
+        {
+          "x": -100.0,
+          "z": -39.7
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_11",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -120.4,
+          "z": -16.5
+        },
+        {
+          "x": -87.3,
+          "z": -12.8
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_12",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -87.3,
+          "z": -12.8
+        },
+        {
+          "x": -83.6,
+          "z": -9.3
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_13",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -83.6,
+          "z": -9.3
+        },
+        {
+          "x": -86.1,
+          "z": 1.9
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_14",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -86.1,
+          "z": 1.9
+        },
+        {
+          "x": -120.3,
+          "z": 4.1
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_15",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -120.3,
+          "z": 4.1
+        },
+        {
+          "x": -122.5,
+          "z": -12.2
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_102_16",
+      "kind": "poly",
+      "wallType": "palisade_fence",
+      "points": [
+        {
+          "x": -122.5,
+          "z": -12.2
+        },
+        {
+          "x": -120.4,
+          "z": -16.5
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_17_0",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -73.5,
+          "z": -62.0
+        },
+        {
+          "x": -67.2,
+          "z": -63.4
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_18_1",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -67.2,
+          "z": -63.4
+        },
+        {
+          "x": -21.0,
+          "z": -49.9
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_19_2",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -21.0,
+          "z": -49.9
+        },
+        {
+          "x": -17.1,
+          "z": -46.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_20_3",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -17.1,
+          "z": -46.0
+        },
+        {
+          "x": -17.1,
+          "z": -21.1
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_21_4",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -17.1,
+          "z": -21.1
+        },
+        {
+          "x": -20.1,
+          "z": -16.4
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_22_5",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -20.1,
+          "z": -16.4
+        },
+        {
+          "x": -70.0,
+          "z": -19.9
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_23_6",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -70.0,
+          "z": -19.9
+        },
+        {
+          "x": -73.5,
+          "z": -22.1
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_pkw_201_24_7",
+      "kind": "poly",
+      "wallType": "brick_pier_railings",
+      "points": [
+        {
+          "x": -73.5,
+          "z": -22.1
+        },
+        {
+          "x": -73.5,
+          "z": -62.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_25",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -71.3,
+          "z": -11.2
+        },
+        {
+          "x": -55.4,
+          "z": -10.1
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_26",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -24.2,
+          "z": -8.1
+        },
+        {
+          "x": -11.6,
+          "z": -7.3
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_27",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -11.6,
+          "z": -7.3
+        },
+        {
+          "x": -11.4,
+          "z": 6.5
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_28",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -11.4,
+          "z": 6.5
+        },
+        {
+          "x": -67.0,
+          "z": 5.7
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_29",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -67.0,
+          "z": 5.7
+        },
+        {
+          "x": -76.8,
+          "z": 2.6
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_30",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -76.8,
+          "z": 2.6
+        },
+        {
+          "x": -74.6,
+          "z": -6.9
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "az_iw_301_31",
+      "kind": "poly",
+      "wallType": "precast_wall",
+      "points": [
+        {
+          "x": -74.6,
+          "z": -6.9
+        },
+        {
+          "x": -71.3,
+          "z": -11.2
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
     }
   ],
   "props": [
@@ -8096,9 +7719,9 @@
       "source": "review",
       "assetId": "diner-neon-signpost",
       "title": "Scale Row Diner Pylon",
-      "x": -91.87043,
+      "x": -90.82667,
       "y": 0.0,
-      "z": 31.0384,
+      "z": 29.31601,
       "angle": 3.14159,
       "scale": 1.0,
       "bounds": [
@@ -8108,10 +7731,10 @@
       ]
     },
     {
-      "uid": "k_pr_gas_totem",
+      "uid": "k_pr_scale_totem",
       "source": "review",
       "assetId": "neon-totem-sign",
-      "title": "K-066 Forecourt Totem",
+      "title": "K-066 Weighbridge Sign",
       "x": -28.5642,
       "y": 0.0,
       "z": 32.14334,
@@ -8176,10 +7799,10 @@
       "source": "review",
       "assetId": "crt-vending-bank",
       "title": "Station Rd Vending Bank",
-      "x": 92.93327,
+      "x": 93.23832,
       "y": 0.0,
-      "z": 12.05344,
-      "angle": 1e-05,
+      "z": 14.22072,
+      "angle": 0.00001,
       "scale": 1.0,
       "bounds": [
         1.1,
@@ -8210,7 +7833,7 @@
       "title": "Ice Docks Freight Crate",
       "x": -113.0,
       "y": 0.0,
-      "z": -49.3895,
+      "z": -49.8895,
       "angle": 0.0,
       "scale": 1.0,
       "bounds": [
@@ -8223,8 +7846,8 @@
       "uid": "k_loot_bonded_wpn",
       "source": "container",
       "assetId": "WeaponCrate",
-      "title": "Bonded Customs Weapon Crate",
-      "x": -113.0,
+      "title": "Bonded Store Weapon Crate",
+      "x": -114.5,
       "y": 0.0,
       "z": 1.51265,
       "angle": 0.0,
@@ -8256,10 +7879,10 @@
       "source": "container",
       "assetId": "WeaponCrate",
       "title": "Spindle Works Weapon Crate",
-      "x": -46.30831,
+      "x": -40.01266,
       "y": 0.0,
-      "z": -7.82848,
-      "angle": -3.12893,
+      "z": -4.0,
+      "angle": -1.5708,
       "scale": 1.0,
       "bounds": [
         1.3,
@@ -8316,14 +7939,14 @@
       ]
     },
     {
-      "uid": "k_loot_gas_svc",
+      "uid": "k_loot_scale_svc",
       "source": "container",
       "assetId": "Service",
       "title": "Weighbridge Mechanic Box",
-      "x": -45.86819,
+      "x": -46.45163,
       "y": 0.0,
-      "z": 44.06103,
-      "angle": -1.57079,
+      "z": 44.28833,
+      "angle": -1.5708,
       "scale": 1.0,
       "bounds": [
         0.5,
@@ -8485,7 +8108,7 @@
       "kind": "player_spawn",
       "x": -52.0,
       "z": -74.0,
-      "label": "P6 · Relay North Spur (Dorms Rush)"
+      "label": "P6 · Listening Garden Approach"
     },
     {
       "uid": "k_sp_07",
@@ -8520,7 +8143,7 @@
       "kind": "player_spawn",
       "x": 46.0,
       "z": 62.0,
-      "label": "P11 · Ward Cut South (Med Rush)"
+      "label": "P11 · Ward Cut South"
     },
     {
       "uid": "k_sp_12",
@@ -8555,7 +8178,7 @@
       "kind": "extract",
       "x": 128.0,
       "z": -14.0,
-      "label": "X4 · East Freight Bunker ZB-04 (West Spawns)"
+      "label": "X4 · East Freight Hoist (West Spawns)"
     },
     {
       "uid": "k_mil_01",
@@ -8576,7 +8199,7 @@
       "kind": "militia_zone",
       "x": -46.0,
       "z": -12.0,
-      "label": "Militia · Spindle Works Fortress"
+      "label": "Militia · Spindle Timber Yard"
     },
     {
       "uid": "k_mil_04",
@@ -8679,24 +8302,36 @@
       "color": "#7cacd4",
       "points": [
         {
-          "x": -84.6,
-          "z": -64.6
+          "x": -120.9,
+          "z": -69.5
         },
         {
-          "x": -83.8,
+          "x": -85.8,
+          "z": -66.9
+        },
+        {
+          "x": -82.0,
+          "z": -64.1
+        },
+        {
+          "x": -81.6,
           "z": -30.1
         },
         {
-          "x": -88.8,
-          "z": -24.1
+          "x": -89.0,
+          "z": -21.9
         },
         {
-          "x": -121.0,
-          "z": -27.7
+          "x": -121.3,
+          "z": -25.5
         },
         {
-          "x": -121.9,
-          "z": -65.9
+          "x": -124.3,
+          "z": -29.9
+        },
+        {
+          "x": -124.1,
+          "z": -66.0
         }
       ],
       "zone_meta": {
@@ -8719,11 +8354,13 @@
           "az_iw_101_1",
           "az_iw_101_2",
           "az_iw_101_3",
-          "az_ig_101_4",
+          "az_iw_101_4",
           "az_iw_101_5",
           "az_iw_101_6",
           "az_iw_101_7",
-          "az_iw_101_8"
+          "az_iw_101_8",
+          "az_iw_101_9",
+          "az_iw_101_10"
         ]
       }
     },
@@ -8735,24 +8372,28 @@
       "color": "#7cacd4",
       "points": [
         {
-          "x": -86.5,
-          "z": -10.9
+          "x": -120.8,
+          "z": -16.9
         },
         {
-          "x": -88.0,
-          "z": 2.5
+          "x": -86.8,
+          "z": -13.2
         },
         {
-          "x": -109.4,
-          "z": 4.0
+          "x": -83.1,
+          "z": -9.7
         },
         {
-          "x": -118.9,
-          "z": 2.0
+          "x": -85.7,
+          "z": 2.4
         },
         {
-          "x": -118.9,
-          "z": -13.6
+          "x": -120.8,
+          "z": 4.5
+        },
+        {
+          "x": -122.9,
+          "z": -12.7
         }
       ],
       "zone_meta": {
@@ -8769,63 +8410,85 @@
         "generated_bids": [],
         "generated_stroke_uids": [],
         "generated_wall_uids": [
-          "az_iw_102_9",
-          "az_iw_102_10",
           "az_iw_102_11",
           "az_iw_102_12",
-          "az_iw_102_13"
+          "az_iw_102_13",
+          "az_iw_102_14",
+          "az_iw_102_15",
+          "az_iw_102_16"
         ]
       }
     },
     {
       "id": "d_az_201_3",
       "code": "K2",
-      "name": "Relay 09 Ridge",
-      "sub": "3 bldgs",
-      "color": "#c684e8",
+      "name": "Relay 09 Listening Garden",
+      "sub": "1 bldgs",
+      "color": "#52e288",
       "points": [
         {
-          "x": -69.8,
-          "z": -61.8
+          "x": -73.5,
+          "z": -62.0
         },
         {
-          "x": -18.9,
-          "z": -45.5
+          "x": -67.2,
+          "z": -63.4
         },
         {
-          "x": -19.1,
+          "x": -21.0,
+          "z": -49.9
+        },
+        {
+          "x": -17.1,
+          "z": -46.0
+        },
+        {
+          "x": -17.1,
+          "z": -21.1
+        },
+        {
+          "x": -20.1,
+          "z": -16.4
+        },
+        {
+          "x": -70.0,
           "z": -19.9
         },
         {
-          "x": -70.6,
-          "z": -23.5
+          "x": -73.5,
+          "z": -22.1
         }
       ],
       "zone_meta": {
-        "zone_type": "apartments",
+        "zone_type": "common_park",
         "layout": "set_back",
         "min_scale": 0.78,
         "max_scale": 1.12,
         "density": 0.85,
         "setback_m": null,
-        "target_count": 7,
+        "target_count": 3,
         "carve_yards": true,
         "inner_walls": true,
         "seed": 201,
         "generated_bids": [
-          "az_201_28",
-          "az_201_30",
-          "az_201_32"
+          "az_201_28"
         ],
         "generated_stroke_uids": [
-          "az_lot_201_19",
-          "az_lot_201_20",
-          "az_lot_201_21",
-          "az_lot_201_22",
-          "az_lot_201_23",
-          "az_lot_201_24"
+          "az_park_201_19",
+          "az_plaza_201_20",
+          "az_pkpath_201_21_ew",
+          "az_pkpath_201_22_ns"
         ],
-        "generated_wall_uids": []
+        "generated_wall_uids": [
+          "az_pkw_201_17_0",
+          "az_pkw_201_18_1",
+          "az_pkw_201_19_2",
+          "az_pkw_201_20_3",
+          "az_pkw_201_21_4",
+          "az_pkw_201_22_5",
+          "az_pkw_201_23_6",
+          "az_pkw_201_24_7"
+        ]
       }
     },
     {
@@ -8836,20 +8499,28 @@
       "color": "#7cacd4",
       "points": [
         {
-          "x": -72.0,
-          "z": -9.4
+          "x": -71.7,
+          "z": -11.7
         },
         {
           "x": -11.2,
-          "z": -5.5
+          "z": -7.8
         },
         {
           "x": -11.0,
           "z": 7.0
         },
         {
-          "x": -75.2,
-          "z": 3.5
+          "x": -67.5,
+          "z": 6.1
+        },
+        {
+          "x": -77.3,
+          "z": 3.0
+        },
+        {
+          "x": -75.0,
+          "z": -7.4
         }
       ],
       "zone_meta": {
@@ -8866,11 +8537,13 @@
         "generated_bids": [],
         "generated_stroke_uids": [],
         "generated_wall_uids": [
-          "az_iw_301_14",
-          "az_iw_301_15",
-          "az_iw_301_16",
-          "az_iw_301_17",
-          "az_iw_301_18"
+          "az_iw_301_25",
+          "az_iw_301_26",
+          "az_iw_301_27",
+          "az_iw_301_28",
+          "az_iw_301_29",
+          "az_iw_301_30",
+          "az_iw_301_31"
         ]
       }
     },
@@ -9027,35 +8700,35 @@
       "code": "K6",
       "name": "Weighbridge K-066",
       "sub": "0 bldgs",
-      "color": "#f2729e",
+      "color": "#38e8a8",
       "points": [
         {
-          "x": -25.3,
-          "z": 32.5
+          "x": -45.8,
+          "z": 30.3
         },
         {
-          "x": -23.5,
-          "z": 36.4
+          "x": -25.2,
+          "z": 30.2
         },
         {
-          "x": -25.7,
-          "z": 57.1
+          "x": -22.2,
+          "z": 34.5
         },
         {
-          "x": -45.6,
-          "z": 62.5
+          "x": -24.6,
+          "z": 57.3
         },
         {
-          "x": -49.9,
-          "z": 42.9
+          "x": -28.5,
+          "z": 59.8
         },
         {
-          "x": -47.0,
-          "z": 32.7
+          "x": -45.8,
+          "z": 63.7
         }
       ],
       "zone_meta": {
-        "zone_type": "forecourt",
+        "zone_type": "carpark",
         "layout": "set_back",
         "min_scale": 0.78,
         "max_scale": 1.05,
@@ -9066,15 +8739,11 @@
         "inner_walls": true,
         "seed": 601,
         "generated_bids": [],
-        "generated_stroke_uids": [],
-        "generated_wall_uids": [
-          "az_iw_601_22",
-          "az_iw_601_23",
-          "az_iw_601_24",
-          "az_iw_601_25",
-          "az_iw_601_26",
-          "az_iw_601_27"
-        ]
+        "generated_stroke_uids": [
+          "az_cp_601_30",
+          "az_cprd_601_31"
+        ],
+        "generated_wall_uids": []
       }
     },
     {
@@ -9387,22 +9056,10 @@
   ],
   "transforms": {
     "az_201_28": {
-      "angle": 2.8304,
-      "ox": -1305.57,
+      "angle": 2.2126,
+      "ox": -1320.28,
       "oy": 0.0,
-      "oz": 73.71
-    },
-    "az_201_30": {
-      "angle": 2.9014,
-      "ox": -1354.18,
-      "oy": 0.0,
-      "oz": 65.21
-    },
-    "az_201_32": {
-      "angle": -0.0762,
-      "ox": -1356.34,
-      "oy": 0.0,
-      "oz": 88.93
+      "oz": 87.68
     },
     "az_401_31": {
       "angle": 0.0056,
@@ -9436,7 +9093,7 @@
     },
     "k_bonded_store": {
       "angle": 0.0,
-      "ox": -744.5,
+      "ox": -743.0,
       "oy": 0.0,
       "oz": 169.0
     },
@@ -9504,7 +9161,7 @@
       "angle": 0.0,
       "ox": -717.5,
       "oy": 0.0,
-      "oz": 118.0
+      "oz": 120.5
     },
     "k_pump_house": {
       "angle": 0.0,
@@ -9514,21 +9171,21 @@
     },
     "k_relay_09": {
       "angle": 0.0,
-      "ox": -708.0,
+      "ox": -723.0,
       "oy": 0.0,
       "oz": 126.5
     },
-    "k_relay_dorms_e": {
-      "angle": 0.0,
-      "ox": -735.0,
+    "k_relay_hut": {
+      "angle": -0.31,
+      "ox": -750.0,
       "oy": 0.0,
-      "oz": 148.5
+      "oz": 149.0
     },
-    "k_relay_dorms_w": {
-      "angle": 0.0,
-      "ox": -748.0,
+    "k_relay_shop": {
+      "angle": 1.5708,
+      "ox": -763.5,
       "oy": 0.0,
-      "oz": 146.5
+      "oz": 131.3
     },
     "k_scale_books": {
       "angle": 0.0,
@@ -9542,23 +9199,17 @@
       "oy": 0.0,
       "oz": 210.5
     },
-    "k_spindle_catwalk": {
-      "angle": 0.0,
-      "ox": -828.5,
-      "oy": 0.0,
-      "oz": 176.0
-    },
     "k_spindle_mill": {
       "angle": 0.0,
-      "ox": -792.5,
+      "ox": -806.0,
       "oy": 0.0,
       "oz": 173.0
     },
     "k_spindle_shop": {
-      "angle": 0.0,
-      "ox": -795.5,
+      "angle": 1.5708,
+      "ox": -809.0,
       "oy": 0.0,
-      "oz": 173.0
+      "oz": 176.0
     },
     "k_station_arcade": {
       "angle": 3.1416,
@@ -9584,11 +9235,17 @@
       "oy": 0.0,
       "oz": 209.0
     },
-    "k_weighbridge_gas": {
-      "angle": 3.1416,
-      "ox": -939.5,
+    "k_weigh_hut": {
+      "angle": 1.5708,
+      "ox": -751.5,
       "oy": 0.0,
-      "oz": 213.0
+      "oz": 172.0
+    },
+    "k_weighbridge": {
+      "angle": 3.1416,
+      "ox": -929.0,
+      "oy": 0.0,
+      "oz": 215.0
     }
   },
   "terrainNodes": [

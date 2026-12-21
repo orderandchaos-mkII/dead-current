@@ -88,6 +88,9 @@ pub fn parse_hex_color(hex: &str) -> [u8; 3] {
 
 #[derive(Debug, Clone, Copy)]
 pub struct BuildingSpec {
+    /// The solver uses id for room layouts, doors, stock and furniture.
+    /// Landmark brushes keep that floor plan and have their own saved key.
+    pub landmark: Option<&'static str>,
     pub id: &'static str,
     pub label: &'static str,
     pub group: &'static str,
@@ -127,6 +130,7 @@ const fn bspec(
     story_height: f32,
 ) -> BuildingSpec {
     BuildingSpec {
+        landmark: None,
         id,
         label,
         group,
@@ -154,31 +158,71 @@ const fn bspec(
     }
 }
 
+impl BuildingSpec {
+    pub const fn key(&self) -> &'static str {
+        match self.landmark {
+            Some(key) => key,
+            None => self.id,
+        }
+    }
+}
+
+const WORKSHOP: BuildingSpec = BuildingSpec { industrial: true, has_shutters: true, sign_tone: "gold", room_front: "machine_shop", ..bspec("workshop", "Craft Workshop", "Industrial", [91, 130, 153], "brick", "smoke", "oxide", "sawtooth", 1, 4.6) };
+const WAREHOUSE: BuildingSpec = BuildingSpec { industrial: true, has_shutters: true, room_front: "warehouse_bay", ..bspec("warehouse", "Warehouse / Cold", "Industrial", [97, 112, 128], "corrugated", "smoke", "slate", "sawtooth", 1, 5.5) };
+const PHARMACY: BuildingSpec = BuildingSpec { shopfront: true, sign_tone: "mint", room_front: "waiting_room", ..bspec("pharmacy", "Pharmacy / Clinic", "Civic", [63, 191, 140], "concrete", "cream", "brine", "flat", 2, 3.6) };
+const CHURCH: BuildingSpec = BuildingSpec { is_church: true, sign_tone: "rose", room_front: "nave", room_rear: "vestry", ..bspec("church", "Parish Church", "Civic", [158, 122, 179], "stone", "chalk", "slate", "steeple", 1, 4.6) };
+const HOUSE: BuildingSpec = BuildingSpec { is_residential: true, room_front: "living_room", room_rear: "kitchen", ..bspec("house", "Detached House", "Residential", [176, 128, 92], "brick", "clay", "wood", "gable", 2, 3.2) };
+const LUMBER_MILL: BuildingSpec = BuildingSpec { industrial: true, has_shutters: true, has_smokestack: true, room_front: "saw_hall", ..bspec("lumber_mill", "Lumber Mill", "Industrial", [158, 104, 53], "timber", "wood", "oxide", "sawtooth", 1, 5.4) };
+const GARAGE: BuildingSpec = BuildingSpec { industrial: true, has_shutters: true, sign_tone: "blue", room_front: "vehicle_bay", ..bspec("garage", "Mechanic's Garage", "Industrial", [75, 132, 176], "corrugated", "slate", "oxide", "sawtooth", 1, 4.8) };
+const POST_OFFICE: BuildingSpec = BuildingSpec { shopfront: true, sign_tone: "gold", room_front: "entry_hall", ..bspec("post_office", "Post / Print Office", "Civic", [121, 145, 107], "brick", "cream", "oxide", "gable", 2, 3.6) };
+const GAS_STATION: BuildingSpec = BuildingSpec { shopfront: true, has_forecourt: true, sign_tone: "rose", room_front: "forecourt", ..bspec("gas_station", "Gas Station", "Roadside", [224, 136, 56], "concrete", "cream", "oxide", "canopy", 1, 3.6) };
+
+const fn landmark(
+    plan: BuildingSpec,
+    key: &'static str,
+    name: &'static str,
+    paint: &'static str,
+    trim: &'static str,
+    roof: &'static str,
+    sign_tone: &'static str,
+) -> BuildingSpec {
+    BuildingSpec {
+        landmark: Some(key),
+        label: name,
+        group: "Landmarks",
+        paint,
+        trim,
+        roof,
+        sign_tone,
+        ..plan
+    }
+}
+
 pub fn all_building_specs() -> &'static [BuildingSpec] {
     static SPECS: &[BuildingSpec] = &[
-        BuildingSpec { sign_tone:"mint", room_front:"concourse", room_rear:"concourse", ..bspec("relay_hall","Relay Concourse","Civic",[58,162,181],"tile","brine","ocean","flat",1,3.9) },
+        BuildingSpec { sign_tone:"mint", room_front:"concourse", room_rear:"concourse", ..bspec("relay_hall","Telephone exchange","Civic",[58,162,181],"tile","brine","ocean","flat",1,3.9) },
         BuildingSpec { shopfront: true, sign_tone: "rose", room_front: "showroom", ..bspec("video_store", "Video Store", "Commercial", [217, 75, 134], "brick", "clay", "brine", "flat", 1, 3.6) },
         BuildingSpec { shopfront: true, sign_tone: "mint", room_front: "laundry_hall", ..bspec("launderette", "Launderette", "Commercial", [61, 184, 168], "tile", "chalk", "brine", "flat", 1, 3.6) },
         BuildingSpec { shopfront: true, sign_tone: "gold", room_front: "dining_floor", room_rear: "kitchen", ..bspec("diner", "Roadside Diner", "Hospitality", [217, 108, 59], "tile", "cream", "oxide", "flat", 1, 3.5) },
         BuildingSpec { shopfront: true, sign_tone: "rose", room_front: "dining_floor", room_rear: "kitchen", ..bspec("restaurant", "Restaurant / Pub", "Hospitality", [191, 90, 62], "brick", "clay", "wood", "gable", 2, 3.6) },
         BuildingSpec { shopfront: true, sign_tone: "mint", room_front: "reading_room", ..bspec("bookshop", "Book Shop", "Commercial", [145, 102, 74], "brick", "clay", "wood", "gable", 2, 3.5) },
         BuildingSpec { shopfront: true, sign_tone: "blue", room_front: "reading_room", ..bspec("library", "Public Library", "Civic", [95, 132, 168], "stone", "chalk", "slate", "hip", 2, 3.9) },
-        BuildingSpec { is_church: true, sign_tone: "rose", room_front: "nave", room_rear: "vestry", ..bspec("church", "Parish Church", "Civic", [158, 122, 179], "stone", "chalk", "slate", "steeple", 1, 4.6) },
-        BuildingSpec { shopfront: true, has_forecourt: true, sign_tone: "rose", room_front: "forecourt", ..bspec("gas_station", "Gas Station", "Roadside", [224, 136, 56], "concrete", "cream", "oxide", "canopy", 1, 3.6) },
-        BuildingSpec { is_residential: true, room_front: "living_room", room_rear: "kitchen", ..bspec("house", "Detached House", "Residential", [176, 128, 92], "brick", "clay", "wood", "gable", 2, 3.2) },
+        CHURCH,
+        GAS_STATION,
+        HOUSE,
         BuildingSpec { is_residential: true, has_balcony: true, room_front: "living_room", room_rear: "bedroom", ..bspec("terrace", "Terrace / Flats", "Residential", [163, 107, 89], "brick", "clay", "slate", "gable", 3, 3.2) },
         BuildingSpec { is_residential: true, has_balcony: true, room_front: "living_room", room_rear: "kitchen", ..bspec("studio_apartment", "Studio Apartment", "Residential", [138, 146, 179], "concrete", "smoke", "brine", "flat", 2, 3.3) },
         BuildingSpec { is_residential: true, room_front: "storeroom", ..bspec("garden_shed", "Garden Shed", "Residential", [143, 108, 72], "timber", "wood", "ochre", "gable", 1, 2.7) },
         BuildingSpec { is_residential: true, has_shutters: true, room_front: "vehicle_bay", ..bspec("home_garage", "Home Garage", "Residential", [122, 134, 145], "brick", "smoke", "slate", "flat", 1, 3.0) },
-        BuildingSpec { industrial: true, has_shutters: true, sign_tone: "blue", room_front: "vehicle_bay", ..bspec("garage", "Mechanic's Garage", "Industrial", [75, 132, 176], "corrugated", "slate", "oxide", "sawtooth", 1, 4.8) },
-        BuildingSpec { industrial: true, has_shutters: true, sign_tone: "gold", room_front: "machine_shop", ..bspec("workshop", "Craft Workshop", "Industrial", [91, 130, 153], "brick", "smoke", "oxide", "sawtooth", 1, 4.6) },
-        BuildingSpec { industrial: true, has_shutters: true, has_smokestack: true, room_front: "saw_hall", ..bspec("lumber_mill", "Lumber Mill", "Industrial", [158, 104, 53], "timber", "wood", "oxide", "sawtooth", 1, 5.4) },
+        GARAGE,
+        WORKSHOP,
+        LUMBER_MILL,
         BuildingSpec { shopfront: true, sign_tone: "mint", room_front: "retail_aisles", ..bspec("grocer", "Corner Grocer", "Commercial", [76, 168, 108], "tile", "cream", "oxide", "flat", 1, 3.6) },
-        BuildingSpec { shopfront: true, sign_tone: "mint", room_front: "waiting_room", ..bspec("pharmacy", "Pharmacy / Clinic", "Civic", [63, 191, 140], "concrete", "cream", "brine", "flat", 2, 3.6) },
+        PHARMACY,
         BuildingSpec { shopfront: true, sign_tone: "rose", room_front: "arcade_floor", ..bspec("arcade", "Arcade / Bar", "Hospitality", [224, 66, 138], "tile", "plum", "oxide", "flat", 1, 3.7) },
         BuildingSpec { shopfront: true, verandah: true, has_balcony: true, sign_tone: "blue", room_front: "entry_hall", ..bspec("hotel", "Hotel / Motel", "Hospitality", [88, 130, 166], "concrete", "chalk", "brine", "flat", 3, 3.4) },
-        BuildingSpec { industrial: true, has_shutters: true, room_front: "warehouse_bay", ..bspec("warehouse", "Warehouse / Cold", "Industrial", [97, 112, 128], "corrugated", "smoke", "slate", "sawtooth", 1, 5.5) },
-        BuildingSpec { shopfront: true, sign_tone: "gold", room_front: "entry_hall", ..bspec("post_office", "Post / Print Office", "Civic", [121, 145, 107], "brick", "cream", "oxide", "gable", 2, 3.6) },
+        WAREHOUSE,
+        POST_OFFICE,
         // Structures
         BuildingSpec { is_structure: Some("porch"), ..bspec("porch", "Covered Porch", "Structures", [201, 155, 102], "timber", "chalk", "wood", "gable", 1, 3.3) },
         BuildingSpec { is_structure: Some("overhang"), has_balcony: true, ..bspec("overhang", "Overhang / Arcade", "Structures", [127, 163, 191], "brick", "clay", "slate", "flat", 2, 3.6) },
@@ -187,6 +231,20 @@ pub fn all_building_specs() -> &'static [BuildingSpec] {
         BuildingSpec { non_accessible: true, is_residential: true, ..bspec("filler_terrace", "Filler · Brick Terrace", "Sealed Filler Infill", [122, 82, 72], "brick", "clay", "slate", "gable", 2, 3.3) },
         BuildingSpec { non_accessible: true, shopfront: true, ..bspec("filler_shop", "Filler · Shuttered Shop", "Sealed Filler Infill", [92, 102, 117], "brick", "smoke", "brine", "flat", 2, 3.5) },
         BuildingSpec { non_accessible: true, industrial: true, ..bspec("filler_annex", "Filler · Lockup Annex", "Sealed Filler Infill", [99, 93, 82], "concrete", "dust", "tar", "flat", 1, 3.2) },
+        // Original Kestrel and Silt Marsh sights, on editable floor plans.
+        BuildingSpec { cladding:"concrete", floors:1, ..landmark(POST_OFFICE,"relay_09","Relay 09","smoke","brine","flat","rose") },
+        landmark(WORKSHOP,"spindle_works","Spindle Works","clay","oxide","sawtooth","gold"),
+        landmark(WAREHOUSE,"bonded_stores","Bonded Stores","brine","slate","flat","gold"),
+        BuildingSpec { floors:1, ..landmark(PHARMACY,"cold_bunker","Cold Bunker","chalk","oxide","flat","rose") },
+        BuildingSpec { cladding:"timber", ..landmark(WAREHOUSE,"tithe_barn","Tithe Barn","oxide","wood","gable","gold") },
+        landmark(WORKSHOP,"pump_house","Pump House","brine","ocean","flat","mint"),
+        landmark(GAS_STATION,"weighbridge","Weighbridge","cream","oxide","canopy","rose"),
+        landmark(CHURCH,"tide_chapel","Tide Chapel","chalk","brine","steeple","mint"),
+        BuildingSpec { cladding:"concrete", ..landmark(WAREHOUSE,"drain_works","Drain Works","zinc","brine","flat","blue") },
+        landmark(WORKSHOP,"red_sluice","Red Sluice","smoke","oxide","flat","rose"),
+        BuildingSpec { cladding:"timber", ..landmark(HOUSE,"pine_lodge","Pine Lodge","wood","moss","aframe","gold") },
+        landmark(LUMBER_MILL,"saw_mill","Saw Mill","wood","oxide","sawtooth","gold"),
+        landmark(GARAGE,"ferry_shed","Ferry Shed","ocean","cream","gable","rose"),
     ];
     SPECS
 }
@@ -194,7 +252,7 @@ pub fn all_building_specs() -> &'static [BuildingSpec] {
 pub fn building_spec(id: &str) -> &'static BuildingSpec {
     all_building_specs()
         .iter()
-        .find(|s| s.id == id)
+        .find(|s| s.key() == id)
         .unwrap_or(&all_building_specs()[0])
 }
 
@@ -213,9 +271,9 @@ pub struct GroundSpec {
 
 pub fn all_ground_specs() -> &'static [GroundSpec] {
     static SPECS: &[GroundSpec] = &[
-        GroundSpec { id: "road_tarmac", label: "Tarmac Road", color: [38, 43, 56], rgb: [0.14, 0.16, 0.21], width: 8.5, road: true, markings: true, water: false, lot_kind: None },
-        GroundSpec { id: "alley_lane", label: "Alley / Service", color: [50, 54, 65], rgb: [0.19, 0.21, 0.25], width: 4.5, road: true, markings: false, water: false, lot_kind: None },
-        GroundSpec { id: "pavement", label: "Pavement / Walk", color: [88, 92, 102], rgb: [0.35, 0.37, 0.41], width: 3.2, road: false, markings: false, water: false, lot_kind: None },
+        GroundSpec { id: "road_tarmac", label: "Tarmac Road", color: [38, 43, 56], rgb: [0.14, 0.16, 0.21], width: crate::streets::STREET, road: true, markings: true, water: false, lot_kind: None },
+        GroundSpec { id: "alley_lane", label: "Alley / Service", color: [50, 54, 65], rgb: [0.19, 0.21, 0.25], width: crate::streets::LANE, road: true, markings: false, water: false, lot_kind: None },
+        GroundSpec { id: "pavement", label: "Pavement / Walk", color: [88, 92, 102], rgb: [0.35, 0.37, 0.41], width: crate::streets::WALK, road: false, markings: false, water: false, lot_kind: None },
         GroundSpec { id: "cobble", label: "Cobble Square", color: [99, 93, 88], rgb: [0.39, 0.36, 0.34], width: 6.0, road: false, markings: false, water: false, lot_kind: Some("plaza") },
         GroundSpec { id: "common_plaza", label: "Common Plaza", color: [108, 102, 93], rgb: [0.42, 0.39, 0.35], width: 8.0, road: false, markings: false, water: false, lot_kind: Some("plaza") },
         GroundSpec { id: "carpark", label: "Car Park / Lot", color: [46, 52, 66], rgb: [0.18, 0.20, 0.26], width: 10.0, road: false, markings: false, water: false, lot_kind: Some("carpark") },
@@ -312,7 +370,7 @@ pub fn room_color(room: &str) -> [u8; 3] {
 
 pub fn room_floor_color(room: &str) -> ([f32; 3], f32) {
     match room {
-        "concourse" => ([0.085,0.12,0.185], 81.0),
+        "concourse" => ([0.077,0.159,0.129], 81.0),
         "dining_floor" | "laundry_hall" | "dispensary" | "waiting_room" => (palette::CREAM, 11.0),
         "living_room" | "bedroom" | "reading_room" | "nave" => (palette::WOOD, 71.0),
         // Give the two floor finishes their own IDs. A wall or a figure

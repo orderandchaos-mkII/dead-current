@@ -701,10 +701,10 @@ impl DemoDirector {
             let u = smoothstep((t - 38.9) / 4.0);
             if let Some(uid) = &self.hero_prop_uid {
                 if let Some(pr) = c.scene.props.iter_mut().find(|p| &p.uid == uid) {
-                    // Move down the pavement before rounding the end of
-                    // the stone wall. A straight diagonal cuts through it.
-                    pr.x = lerp(43.42, 45.2, u * u * u);
-                    pr.z = lerp(-14.1, -10.42, u * (2.0 - u));
+                    // Turn on the straight pavement before the corner
+                    // shop's entrance, keeping the whole sign clear.
+                    pr.x = lerp(43.42, 43.64, u * u);
+                    pr.z = lerp(-14.1, -12.18, u);
                     pr.angle = lerp(-1.55, -0.65, u);
                 }
             }

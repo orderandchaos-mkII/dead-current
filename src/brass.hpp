@@ -20,6 +20,9 @@ struct WeaponCue {
     Item frame=None;
     float age=2, remain=0, span=0;
     int rounds=0;
+    uint8_t timbre=0;
+    unsigned seed=0;
+    bool vented=false;
     // The grip and powered rail are visible before the first audible shot.
     // Use the base silhouette until the report identifies the frame.
     WeaponCue forGrip(bool compact) const {

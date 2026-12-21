@@ -72,7 +72,7 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
                 break;
             }
             let mid = glam::Vec3::from_array(t[0].pos);
-            if last > first && (mid - (lo + hi) * 0.5).length_squared() > 3.2 {
+            if last > first && mat != 83 && (mid - (lo + hi) * 0.5).length_squared() > 3.2 {
                 break;
             }
             for p in t {
@@ -139,10 +139,10 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
                 continue;
             }
         }
-        // The polished concourse reflects the actual louvres and neon.
-        // Face dimensions are those of the two fixtures in mesh_builder.
+        // The exchange floor reflects the full-width amber lens and the
+        // smaller red inspection lights on the shuttered hatches.
         let [r, g, b] = v.col;
-        if mat == 83 || (mat==74 && r>0.90 && g<0.10 && span.y>1.65) {
+        if mat == 83 || (mat==74 && v.col==crate::exchange::BULB) {
             let seed=if mat!=83 {3} else if span.x>span.z {1} else {2};
             l.sources.push(Source{x,y,z,kind:15,seed});
         }
@@ -378,7 +378,7 @@ fn exits(s: &mut MeshStream, l: &mut ExportedLayout) {
         let yaw = if e.z > 0. { PI } else { 0. };
         let f = Frame::new(e.x, y, e.z, yaw, 1.);
         for side in [-1., 1.] {
-            let x = side * 2.37;
+            let x = side * crate::footprint::EXIT_POST;
             let [px, _, pz] = f.pt(x, 0., 0.);
             let foot = game_floor(&l.heights, px, pz) - y;
             f.box3(s, x, foot - 0.1, 0., 0.37, 0.69, 0.41, RIM, 0.);
@@ -522,6 +522,12 @@ fn machinery(scene: &Scene, solved: &SolvedScene, s: &mut MeshStream, l: &mut Ex
                     let [x, y, z] = f.pt(-0.067 * p.scale, 0.34 * p.scale, 0.343 * p.scale);
                     l.lamps.push(ExportLamp { x, y, z, tint: 0 });
                 }
+                crate::exchange::DESK => {
+                    let f=Frame::new(p.wx,y,p.wz,p.angle,1.);
+                    let [x,y,z]=f.pt(0.,1.34,0.69);
+                    l.lamps.push(ExportLamp{x,y,z,tint:2});
+                    add(l,FAN,pt,6.);
+                }
                 "desk-fan" => add(l, FAN, pt, 5.),
                 "compressor" | "chest-freezer" => add(l, COMPRESSOR, pt, 9.),
                 "lathe" | "drill-press" => add(l, ROLLERS, pt, 15.),
@@ -603,6 +609,19 @@ pub(super) fn install(
     machinery(scene, solved, &mut s, l);
     verts.extend(s.verts);
     fixtures(verts, l);
+    // Link only actual streetlight bowls to the light bank. Neon, floodlights,
+    // windows and the fluorescent strips in the shops don't attract a Moth.
+    for lamp in &solved.urban.street_lamps {
+        let reach = crate::urban_wfc::StreetLamp::OUTREACH;
+        let x = lamp.x + reach * lamp.angle.sin();
+        let z = lamp.z + reach * lamp.angle.cos();
+        let y = solved.terrain.road_height(lamp.x, lamp.z) + 0.14 + 5.24;
+        if let Some(i) = l.lamps.iter().position(|p|
+            (p.x-x).abs()<0.01 && (p.z-z).abs()<0.01 && (p.y-y).abs()<0.15)
+        {
+            l.streetlights.push(i as u32);
+        }
+    }
 }
 
 // Shielded service lamps are bolted to the inward wall of each insertion

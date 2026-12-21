@@ -251,6 +251,9 @@ struct VisitorPose {
         V3 elbow=hinge(root,palm,{-1,0,-.67f},.794f,.873f);
         return {root,elbow,palm};
     }
+    static V3 hartRoot(const Axes &face,float sign) {
+        return face.at(sign*.104f,.283f,-.092f);
+    }
     V3 hartBeam(const Axes &face,float sign,int i) const {
         return face.at(sign*(.085f+i*.181f),.305f+.044f*i+.012f*i*i,
                        -.198f-.048f*i+.012f*i*std::sin(3.66f*t-i*.329f));

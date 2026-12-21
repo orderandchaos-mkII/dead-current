@@ -585,4 +585,5 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
 #include "device-handling.inc"
 #include "device-brass.inc"
 #include "device-laser.inc"
+#include "device-fire.inc"
 } // namespace dc

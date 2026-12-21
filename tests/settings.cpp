@@ -193,6 +193,9 @@ void qualityLevels() {
     CHECK(!camera.showDevice() && camera.sceneWidth(3840) == 3840);
     camera.quality = View::Capture;
     CHECK(camera.showDevice() && camera.sceneWidth(3840) == 3840);
+    camera.quality = View::Ultra;
+    camera.cleanPlate = true;
+    CHECK(!camera.showDevice() && camera.sceneWidth(1920) == 1920);
 }
 void invalidFiles() {
     Temp temp;

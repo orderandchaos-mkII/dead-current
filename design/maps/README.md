@@ -1,10 +1,12 @@
 # Dead Current · District atlas
 
-Open [Street views](index.html) directly from disk. Choose **Kestrel** or **Silt Marsh**. Drag a point on the survey to the place you want to visit or click a numbered circle. The viewer snaps to the nearest painted camera. Tap its painting to enlarge it. The arrow keys step between pins. **Inside** walks the dotted line to entrance A. Under the painting choose **Exits** to inspect ways through the building or **Search spots** to see the last few steps to a support.
+The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Switchyard, Breakwater and Meridian Ward. Each district has 61 matched dusk and blackout pairs and 48 live sightings, captured at 1920 × 1080 on Ultra. Both viewers use the same plan and aerial tiles, rendered directly from the game mesh.
 
-[Field atlas](../../docs/atlas/index.html) is the published edition. [Camera review](field.html) uses the full local capture set in `captures/local/streets/edition`. Both show the same plan and aerial tiles, rendered directly from the game mesh. The planning board and print sheets reuse the plan. Neither viewer is available in a raid.
+Start at the [west parcel hoist](../../docs/atlas/index.html#map?district=Y&pin=Y-track), [Bonded Stores](../../docs/atlas/index.html#map?district=B&pin=B-front2) or [Meridian Exchange](../../docs/atlas/index.html#map?district=M&pin=M-reverse). See the [original studies](../../art/districts/after-dark/PROMPTS.md) for the design briefs and the [release workflow](../../SITE.md#field-atlas) for capture settings and checks.
 
-The [telegraph line](../../docs/atlas/index.html#map?district=K&pin=K-031-front) and [CRT showroom](../../docs/atlas/index.html#map?district=K&pin=K-031-inside) share a location at K-031. The public roll includes a moving subject from each of 30 encounter sites per district. See the [release workflow](../../SITE.md#field-atlas) for camera selection and checks against the compiled maps.
+## Earlier planning studies
+
+Open [Street views](index.html) from disk and choose **Kestrel** or **Silt Marsh**. Select a numbered circle to pair its exterior and interior studies.
 
 These are level design materials. The paintings establish landmarks, colour, sightlines and the feel of each place. Geometry takes its dimensions from the survey. The images are discrete views, with no generated angles between them.
 

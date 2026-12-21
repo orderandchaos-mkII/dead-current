@@ -4,6 +4,46 @@
 #include "item_art.hpp"
 namespace dc {
 inline void modularStills(Ui &ui,const string &out);
+inline void bagStills(App &app,const string &out) {
+    using P = Place;
+    app.show(Pack);
+    equipWorkshopTest(app.user());
+    auto &stash = app.user().stash;
+    stash.add(Hauler,2);
+    stash.add(NightGlass);
+    stash.add(Cassette,2);
+    stash.add(Cable);
+    stash.add(Coil);
+    stash.arrange();
+    auto pack = [&](Item k,Slot target,bool rotate=false) {
+        if (!app.moveItem(k,{P::Store,k},target,rotate,isStackable(k)?1:0))
+            throw std::runtime_error("Packing "+std::string(items[k].name));
+    };
+    auto store = Slot{P::Store,Hauler};
+    auto hauler = Pockets::storeKey(Hauler);
+    auto in = [=](int i) { return Slot{P::StoredBag,i,hauler}; };
+    pack(Survey,in(0));
+    pack(NightGlass,in(2));
+    pack(Stim,in(4)); pack(Salts,in(5));
+    pack(Flare,in(10)); pack(Cell,in(11));
+    pack(Coil,in(14)); pack(Water,in(16));
+    pack(Torch,in(17)); pack(Trauma,in(18));
+    auto grid = app.bagGrid(in(0));
+    auto child = [&](int i) { return Slot{P::StoredBag,i,grid.bag}; };
+    pack(Weave,child(0)); pack(Cable,child(2),true);
+    pack(Cassette,child(3)); pack(Patch,child(4));
+    pack(Glowstick,child(5)); pack(Ration,child(9));
+    pack(Bandage,child(10)); pack(Glowstick,child(11));
+    pack(Bandage,{P::Cell,readyCount+2});
+    pack(Cassette,{P::Cell,readyCount+3});
+    app.openBag(store);
+    screenStill(app,out+"packed-bag");
+    app.openBag(in(0));
+    app.inv.selected = Cassette;
+    app.inv.chosen = child(3);
+    screenStill(app,out+"nested-bag");
+}
+
 // Demonstration inventory. All pictures, paper, rotation, tags and clipping
 // are drawn through Ui::icon using the same atlas as live raids.
 inline void stowStills(App &app,const string &out) {
@@ -21,25 +61,18 @@ inline void stowStills(App &app,const string &out) {
     auto verify=[](bool valid) {
         if (!valid) throw std::runtime_error("Invalid fitted icon fixture");
     };
-    auto save=[&](const char *name) {
-        Sheet shot(1600,900);
-        shot.take(0,0,1600,900);
-        shot.save(out+name);
-    };
     auto screen=[&](const char *name,Slot chosen={}) {
         app.message=0;
         app.mx=app.page==Market ? 180 : 0;
         app.my=app.page==Market ? 177 : 0;
         app.inv.chosen=chosen;
         app.inv.selected=app.itemAt(chosen);
-        app.scene.render(g,app.id,app.v,1600,900);
-        app.draw();
-        save(name);
+        screenStill(app,out+name);
     };
     const Slot sling{P::Wear,Sling}, back{P::Wear,Back}, cargo{P::Cell,readyCount};
     const Slot first{P::Store,Lumen,0},second{P::Store,Lumen,1};
     app.v.time=12.43f;
-    app.v.quality=2;
+    ultraStill(app.v,false);
     app.v.ink=1;
     app.show(Pack);
     user.stash={};

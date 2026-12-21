@@ -210,7 +210,7 @@ struct Study : VisitorPose {
             // The crossbars hang behind the skull. Free ends shake after
             // the main beam has stopped, especially when the hart bows.
             const size_t beam=r.data.size();
-            V3 root=face.at(sign*.104f,.283f,-.092f),last=root;
+            V3 root=hartRoot(face,sign),last=root;
             for (int i=1;i<=5;i++) {
                 V3 tip=hartBeam(face,sign,i);
                 // A broken aerial tapers like a long bone. The very

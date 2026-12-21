@@ -4,6 +4,13 @@
 // work remains in the game shaders. One readback per view, no image filters.
 #include <png.h>
 namespace dc {
+// Published stills use the player preset. Hiding the device must not
+// switch off the Ultra materials or change the first-person field of view.
+constexpr int stillWidth=1920, stillHeight=1080;
+inline void ultraStill(View &v,bool clean=true) {
+    v.quality=View::Ultra;
+    v.cleanPlate=clean;
+}
 struct Sheet {
     int w,h;
     vector<uint8_t> pixels;
@@ -26,6 +33,20 @@ struct Sheet {
     }
 };
 
+// Preserve the game's logical 720-unit UI, including the narrow-window
+// regression shots. Publish the standard 16:9 views at full HD.
+inline void screenStill(App &app,const string &path,int logicalWidth=1280){
+    app.ui.w=float(logicalWidth);
+    int w=logicalWidth==1280?stillWidth:logicalWidth;
+    int h=logicalWidth==1280?stillHeight:720;
+    ultraStill(app.v,false);
+    app.scene.render(app.game,app.id,app.v,w,h);
+    app.draw();
+    Sheet frame(w,h);
+    frame.take(0,0,w,h);
+    frame.save(path);
+}
+
 inline void stills(App& app,const string& folder, int width,const string& set){
     int height=width/3, third=width/3, monsterHeight=width*4/15;
     auto& g=app.game;
@@ -38,7 +59,7 @@ inline void stills(App& app,const string& folder, int width,const string& set){
         g.loot.clear();
         auto& a=app.me();a.pos=location;a.pose=2;a.jump=eye-.39f;a.hp=100;
         auto& p=app.pack();p.exits=0;p.torch=p.vision=0;
-        v={};v.time=12.37f;v.pitch=pitch;v.menu=false;v.quality=3;
+        v={};v.time=12.37f;v.pitch=pitch;v.menu=false;ultraStill(v);
         v.ads=1;v.optic=true;v.zoom=focal/1.47f;
     };
     auto draw=[&](int w,int h){app.scene.render(g,0,v,w,h);};

@@ -17,6 +17,14 @@ pub fn catalogue()->[AssetMesh;6] {
     ]
 }
 
+pub fn machinery()->[AssetMesh;2] {
+    use crate::exchange;
+    [
+        model(exchange::DESK,"Long-distance switchboard","Interior",exchange::island),
+        model(exchange::BAY,"Telephone relays","Interior",exchange::bank),
+    ]
+}
+
 fn model(id:&str,title:&str,group:&str,draw:fn(&mut MeshStream,Frame))->AssetMesh {
     let mut s=MeshStream::with_capacity(900);
     draw(&mut s,Frame::new(0.,0.,0.,0.,1.));
