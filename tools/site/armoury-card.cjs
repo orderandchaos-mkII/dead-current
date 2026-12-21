@@ -73,7 +73,7 @@ async function print(){
   try{
     const page=await browser.newPage({viewport:{width:1200,height:630},deviceScaleFactor:2,reducedMotion:'reduce'})
     // Load the real styles and viewer without the interactive page controller.
-    await page.route('**/bench.js',route=>route.fulfill({contentType:'text/javascript',body:''}))
+    await page.route('**/bench.js*',route=>route.fulfill({contentType:'text/javascript',body:''}))
     await page.goto(pathToFileURL(path.join(folder,'index.html')).href)
     await page.evaluate(compose,values)
     await page.screenshot({type:'jpeg',path:values.out,quality:95,scale:'css'})

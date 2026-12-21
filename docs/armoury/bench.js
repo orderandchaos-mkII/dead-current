@@ -772,7 +772,13 @@ $('reload').onclick=()=>{
   timer=setTimeout(()=>{waiting=false;charge=r.capacity;status();},span);
 };
 loadShelf();
-refresh();
+// Take over from the startup handler once all four views are ready.
+const tabs=$('bench-tabs'),opening=$('opening-tab');
+if(tabs)tabs.onclick=null;
+if(opening&&!opening.hidden){
+  opening.hidden=true;
+  visit(tabs.querySelector('[aria-current]').dataset.page);
+}else refresh();
 if(!initial&&location.hash)notice('That design is invalid. Loaded a workshop build instead.');
 else if(!location.hash)reflect();
 })();

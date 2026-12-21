@@ -29,7 +29,7 @@
   <script defer src="database.js"></script>
   <script defer src="solver.js"></script>
   <script defer src="model.js"></script>
-  <script defer src="bench.js"></script>
+  <script defer src="bench.js?v=2"></script>
 </head>
 <body>
 <a href="#bench" class="skip">Skip to the bench</a>
@@ -50,7 +50,7 @@
   </div>
   <!-- /Site navigation -->
   <div class="subbar">
-    <nav aria-label="Armoury">
+    <nav id="bench-tabs" aria-label="Armoury">
       <button data-page="bench" aria-current="page">Workbench</button>
       <button data-page="wiring">Compatibility</button>
       <button data-page="sheets">Field sheets</button>
@@ -60,7 +60,20 @@
 </header>
 <main class="wrap">
   <noscript>Turn on JavaScript to edit a build. <a href="sheets/modules.webp">View the parts sheet</a></noscript>
+  <p id="opening-tab" role="status" class="toolbar term" hidden>Opening Armoury…</p>
   <section id="bench" class="page">
+    <script>
+      // The tabs can be visible before the deferred solver and workbench
+      // arrive. Keep the latest selection without changing a shared build URL.
+      document.getElementById('bench-tabs').onclick=function(event){
+        const tab=event.target.closest('button[data-page]');
+        if(!tab)return;
+        this.querySelector('[aria-current]').removeAttribute('aria-current');
+        tab.setAttribute('aria-current','page');
+        document.getElementById('bench').hidden=true;
+        document.getElementById('opening-tab').hidden=false;
+      };
+    </script>
     <div class="toolbar">
       <h1><b class="slash">///</b> Armoury</h1>
       <div class="tools">
