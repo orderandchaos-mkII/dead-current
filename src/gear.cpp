@@ -218,6 +218,16 @@ Profile::Profile() {
             b.putStack(Water,1,8*storeWidth+i);
             b.putStack(Ration,1,9*storeWidth+i);
         }
+        // Six pack-and-rig sets including the worn Courier and Web rig.
+        // The spare Courier and rigs fill three columns beside the Satchels.
+        b[Courier]=1;
+        b[Satchel]=4;
+        b[Webbing]=5;
+        b.place(Courier,10*storeWidth,false);
+        for(int i=1;i<=b[Webbing];i++)
+            b.place(Webbing,(10+2*(i/3))*storeWidth+2*(i%3),false,i-1);
+        for(int i=0;i<b[Satchel];i++)
+            b.place(Satchel,(10+i)*storeWidth+6,false,i);
         return b;
     }();
     stash=spares;

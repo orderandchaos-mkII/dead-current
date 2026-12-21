@@ -7,12 +7,15 @@ Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen h
 | Kite pistols | 1 | 5 | 6 |
 | Lumen rifles | 1 | 1 | 2 |
 | Shell helmets and Weave vests | 1 pair | 3 pairs | 4 pairs |
+| Courier backpacks (12 cells) | 1 | 1 | 2 |
+| Satchel backpacks (6 cells) | 0 | 4 | 4 |
+| Web rigs (6 quick-access cells) | 1 | 5 | 6 |
 | Standard sparks, including loaded | 16 | 80 | 96 |
 | Standard shards, including loaded | 24 | 24 | 48 |
 | Bandages | 2 | 10 | 12 |
 | Patches, water and rations | 1 each | 5 each | 6 each |
 
-You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Take the remaining rounds in that stack for a reload. If you have no backpack left, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.png). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
 **First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Press **Enter** at the safehouse or choose **Deployment**. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the district selection screen. Online, the host sets the district and time of day.
 

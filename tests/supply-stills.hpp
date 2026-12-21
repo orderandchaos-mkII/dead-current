@@ -22,6 +22,9 @@ inline void supplyStills(App &app,const string &out) {
     app.show(Pack);
     auto &runner=app.user();
     frame("first-raid");
+    app.scroll=runner.stash.anchor(Water)/storeWidth;
+    frame("spare-packs");
+    app.scroll=0;
     equipWorkshopTest(runner);
     const Profile original=runner;
     auto &stock=runner.stash;

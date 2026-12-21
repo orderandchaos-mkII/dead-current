@@ -94,7 +94,7 @@ inline void expose(App &app,Cut shot,int frame,int w,int h,bool photograph) {
     };
     auto walk=[&](float freq,float amount){
         float phase=freq*t;
-        v.bob=phase;
+        v.gait.phase=phase;
         v.pitch+=amount*std::sin(2*phase+.5f);
         v.yaw+=amount*1.62f*std::sin(phase);
         cam.jump+=amount*1.17f*std::cos(phase*2);

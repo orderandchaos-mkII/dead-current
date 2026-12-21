@@ -1347,8 +1347,9 @@ static void firstRaid() {
     Bag expected{};
     expected[Kite]=expected[Patch]=expected[Water]=expected[Ration]=6;
     expected[Shell]=expected[Weave]=4;
-    expected[Lumen]=2;
-    expected[Webbing]=expected[Courier]=1;
+    expected[Lumen]=expected[Courier]=2;
+    expected[Satchel]=4;
+    expected[Webbing]=6;
     expected[Bandage]=12;
     expected[KiteSpark]=96;
     expected[LumenShard]=48;
@@ -1359,12 +1360,14 @@ static void firstRaid() {
     REQUIRE(u.gear.weight()<maxLoad && u.gear.condition(Head)==100 && u.gear.condition(Body)==100);
     for(Item k:{KiteSpark,Patch,Bandage,Ration,Water}) REQUIRE(u.stash.stackCount(k)==5);
     REQUIRE(u.stash.stackCount(LumenShard)==1);
-    // Play out six total losses using only what is in stock and the free
-    // empty satchel. A new frame charges directly from the first pile.
+    // Refit entirely from the stash after each loss. Free issue should
+    // only become available once all six backpacks have been lost.
     for(int raid=0;raid<6;++raid) {
-        REQUIRE(!u.canIssue(Kite));
+        const Item pack=raid<2?Courier:Satchel;
+        REQUIRE(!u.canIssue(Kite) && !u.canIssue(Satchel));
         if(raid) {
-            REQUIRE(g.command(0,{Op::Issue,Satchel}));
+            REQUIRE(move(g,pack,store,worn(Backpack)));
+            REQUIRE(move(g,Webbing,store,worn(Rig)));
             REQUIRE(move(g,Kite,store,worn(Holster)));
             if(raid==1) REQUIRE(move(g,Lumen,store,worn(Sling)));
             if(raid<4) {
@@ -1372,13 +1375,15 @@ static void firstRaid() {
                 REQUIRE(move(g,Weave,store,worn(Body)));
             }
             for(int i=0;i<pocketCount;++i) REQUIRE(move(g,u.gear.quick[i],store,cell(i)));
-            REQUIRE(move(g,KiteSpark,store,cell(readyCount)));
-            if(raid==1) REQUIRE(move(g,LumenShard,store,cell(readyCount+1)));
+            REQUIRE(move(g,KiteSpark,store,cell(pocketCount+1)));
+            if(raid==1) REQUIRE(move(g,LumenShard,store,cell(pocketCount)));
         }
         REQUIRE(u.gear.arms[Holster].charge==8);
         REQUIRE(u.gear.arms[Sling].charge==(raid<2 ? 12 : 0));
         REQUIRE(g.command(0,{Op::Deploy}));
         auto &kit=g.p[0].gear;
+        REQUIRE(kit.wear(Backpack)==pack && kit.wear(Rig)==Webbing);
+        REQUIRE(kit.capacity()==(raid<2?12:6) && !kit.cargo());
         REQUIRE(kit.wear(Holster)==Kite && kit.arms[Holster].charge==8 && kit.count(KiteSpark)==8);
         REQUIRE(kit.wear(Sling)==(raid<2?Lumen:None) && kit.count(LumenShard)==(raid<2?12:0));
         REQUIRE(kit.wear(Head)==(raid<4?Shell:None) && kit.wear(Body)==(raid<4?Weave:None));
@@ -1387,7 +1392,8 @@ static void firstRaid() {
         REQUIRE(g.command(0,{Op::Abandon}));
         REQUIRE(u.valid() && !u.gear.contents().slots() && u.stash[Kite]==5-raid);
     }
-    REQUIRE(u.runs==6 && !u.stash.slots() && u.canIssue(Kite));
+    REQUIRE(u.runs==6 && !u.stash.slots() && u.canIssue(Kite) && u.canIssue(Satchel));
+    REQUIRE(g.command(0,{Op::Issue,Satchel}) && u.gear.wear(Backpack)==Satchel && u.valid());
     REQUIRE(save(g.user[1])==untouched);
 }
 static void limitedStock() {

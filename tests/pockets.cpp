@@ -307,7 +307,7 @@ void contractsAndBadGrids() {
     Game g;
     CHECK(g.selectDistrict(jobs[0].district));
     auto &u=g.user[0];
-    u.stash.add(Satchel);
+    const auto satchels=u.stash[Satchel];
     CHECK(move(g,Satchel,store,hold()));
     CHECK(g.command(0,{Op::Accept,0,0}) && g.command(0,{Op::Deploy}));
     g.a[0].pos=world(g.bits).sites[jobs[0].site];
@@ -316,7 +316,7 @@ void contractsAndBadGrids() {
     CHECK(move(g,Recording,store,inCarry(0,1)));
     CHECK(!move(g,Recording,inCarry(0,2),store));
     g.settle(0,true);
-    CHECK((u.secured&1) && u.stash[Satchel]==1 && u.stored.empty() && u.valid());
+    CHECK((u.secured&1) && u.stash[Satchel]==satchels && u.stored.empty() && u.valid());
     CHECK(g.command(0,{Op::Deliver,0,0}));
     Pockets bad;
     auto root=Pockets::storeKey(Satchel);
