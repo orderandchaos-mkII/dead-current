@@ -28,6 +28,16 @@ test.beforeEach(async ({page})=>{
     }
     const contentType={'.wasm':'application/wasm','.vtt':'text/vtt','.mp4':'video/mp4','.wav':'audio/wav',
       '.woff2':'font/woff2','.webp':'image/webp','.mp3':'audio/mpeg'}[path.extname(name)];
+    // Chromium exposes only the played interval as seekable when a media
+    // range request receives 200. Match Pages' byte serving for chapter jumps.
+    const range=route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    if(range&&contentType==='video/mp4'){
+      const size=fs.statSync(name).size, start=Number(range[1]);
+      const end=range[2]?Math.min(size-1,Number(range[2])):size-1;
+      if(start>end)return route.fulfill({status:416,headers:{'content-range':'bytes */'+size}});
+      return route.fulfill({status:206,contentType,body:fs.readFileSync(name).subarray(start,end+1),
+        headers:{'accept-ranges':'bytes','content-range':'bytes '+start+'-'+end+'/'+size}});
+    }
     return route.fulfill({path:name,contentType});
   });
 });

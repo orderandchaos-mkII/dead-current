@@ -52,3 +52,11 @@ progress::-moz-progress-bar{background:var(--mint)}
 #back{margin-top:24px}
 @media(pointer:coarse),(max-width:760px){.mobile{display:block;font-size:15px;color:var(--mint)}#signal{display:none}.playbar{gap:10px;height:50px}.play-tools{gap:0}.playbar .brand img+img{width:100px}.opening h1{width:min(450px,80vw)}#start{background-position:72% top;background-image:linear-gradient(90deg,#031013ef,#06101982),url(../media/floodline.webp)}}
 @media(max-height:490px){.playbar{height:42px}.opening{padding-top:16px}.opening h1{width:230px;margin:12px 0}.opening .warning{margin-top:12px}.start-actions{margin-top:14px}}
+
+.playbar{position:relative;z-index:1}
+#player:has(#game:not([hidden])) .destinations{display:none}
+@media(max-width:389px){
+ .playbar .brand img+img{width:88px}
+ .playbar button{padding-inline:6px}
+ .playbar{gap:4px;padding-inline:9px}
+}

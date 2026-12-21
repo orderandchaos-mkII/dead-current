@@ -1,7 +1,7 @@
 const path = require('node:path');
 module.exports = {
   testDir: __dirname,
-  testMatch: /(preview|voices|review|atlas|topology|armoury)\.spec\.cjs$/,
+  testMatch: /(preview|voices|review|atlas|topology|armoury|navigation|world-builder)\.spec\.cjs$/,
   outputDir: path.resolve(__dirname,'../../captures/local/site/results'),
   reporter: 'line', workers: 1, timeout: 110000,
   use: {

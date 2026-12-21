@@ -500,3 +500,34 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
   #walk .angles.large{display:none}
   .locator{width:97px}
 }
+
+/* The global menu shares the Share / Play row so the map keeps its height. */
+@media(min-width:991px) and (max-width:1110px){
+ #mast nav{gap:8px}
+ #mast .right{gap:10px}
+ #share span{display:none}
+}
+@media(min-width:571px) and (max-width:840px){
+ #mast nav{gap:5px}
+ #mast nav a{padding-inline:4px;font-size:13px}
+ #mast .right{gap:5px;margin-right:6px}
+ .logotype{margin-left:9px}
+ .play{padding:9px}
+}
+@media(min-width:571px) and (max-width:740px){
+ #mast nav a svg{display:none}
+}
+@media(max-width:460px){
+ #mast .right{gap:7px;margin-right:6px}
+ #share span{display:none}
+ #share{width:36px}
+ .logotype{margin-left:10px}
+}
+@media(max-width:385px){
+ .logotype img+img{width:108px}
+ .play svg{display:none}
+}
+@media(max-width:340px){
+ #mast .right{gap:3px}
+ .logotype img+img{width:94px}
+}

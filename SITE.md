@@ -1,6 +1,6 @@
 # Dead Current on GitHub Pages
 
-The [campaign](https://orderandchaos-mkii.github.io/dead-current/), [field atlas](docs/atlas/index.html) and [solo preview](docs/play/index.html) live under `docs/` on main. Keep the project-relative links and `.nojekyll` file when deploying.
+The [campaign](https://orderandchaos-mkii.github.io/dead-current/), [Field Atlas](docs/atlas/index.html), [Armoury](docs/armoury/index.html), [World Builder](docs/world-builder/index.html) and [solo preview](docs/play/index.html) live under `docs/` on main. Keep the project-relative links and `.nojekyll` file when deploying.
 
 ## Preview or publish
 
@@ -15,6 +15,20 @@ Visit [the local preview](http://127.0.0.1:8000/). No build tools are required t
 On GitHub select **Settings → Pages → Deploy from a branch → main → /docs** and save. See [GitHub’s publishing source guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). A source push alone does not turn Pages on for a new project.
 
 Before sharing a release, verify `python3 tools/site/privacy.py`, the package check and a real launch. Never serve the whole working directory. The package builder accepts the site files and recognised media directories, checks relative links, validates the client’s file lengths and SHA-256 hashes, and verifies the completed ZIP. The source tree contains much larger authoring files that visitors do not need.
+
+## Navigation and World Builder
+
+Use [the navigation source](tools/site/navigation.cjs) for shared labels and destinations. Run these commands after changing them. The pages contain real links before any scripts run. Packaging also checks that all five copies match.
+
+```sh
+node tools/site/navigation.cjs
+node tools/site/review-board.cjs
+python3 tools/site/package.py --check
+```
+
+The campaign and World Builder show the main destinations directly on wide screens. The workspace menus leave the Atlas and Armoury tabs in place. The game hides the menu during a session. The main Atlas and Armoury links use the last view or build in the current tab when session storage is available. Explicit district, marker and build links always take precedence.
+
+The [World Studio build guide](tools/reel/world-studio/README.md) covers the film, short cut and matched comparison images. Both films use native playback controls and English captions. To check chapter seeking, use a server with byte-range support such as Pages, open the page from disk or run the browser tests. Some versions of Python’s simple HTTP server only serve whole files.
 
 ## Rebuild the campaign
 

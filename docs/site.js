@@ -53,20 +53,7 @@
     timeout=setTimeout(()=>$('#notice').textContent='',5000);
   }
 
-  function navigation(open) {
-    $('#menu').setAttribute('aria-expanded',String(open));
-    $('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation');
-    $('#nav').classList.toggle('open',open);
-  }
-  $('#menu').onclick=()=>navigation(!$('#nav').classList.contains('open'));
-  document.addEventListener('click',e=>{
-    if (!e.target.closest('#menu') && $('#nav').classList.contains('open')) navigation(false);
-  });
   document.addEventListener('keydown',e=>{
-    if (e.key==='Escape' && $('#nav').classList.contains('open')) {
-      navigation(false);
-      $('#menu').focus();
-    }
     if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
     const step=e.key==='ArrowLeft'?-1:1;
     if ($('#book').open) leaf(step);
@@ -75,7 +62,7 @@
     else return;
     e.preventDefault();
   });
-  const menuLinks=all('#nav a[href^="#"]');
+  const menuLinks=all('#game-links div a');
   const sections=menuLinks.map(a=>$(a.hash));
   let active=-1,scrollFrame=0;
   function highlight(){
@@ -151,7 +138,6 @@
   wake();
 
   function show(dialog) {
-    navigation(false);
     dialog.showModal();
     document.documentElement.classList.add('lock');
   }

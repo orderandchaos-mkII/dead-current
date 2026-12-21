@@ -253,6 +253,7 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   expect(await page.locator('#error').textContent(),messages.slice(0,5).join('\n')).toEqual('');
   await expect(page.locator('#game')).toBeVisible();
   await page.waitForTimeout(700);
+  await expect(page.locator('.playbar #menu')).toBeHidden();
   await shot(page,'safehouse');
   const shape=async(w,h)=>{
     await page.setViewportSize({width:w,height:h});

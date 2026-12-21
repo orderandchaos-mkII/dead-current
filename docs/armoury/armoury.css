@@ -28,7 +28,7 @@ button.hot:hover:not(:disabled),.hot:hover,button.mint:hover:not(:disabled),.min
 .skip{position:fixed;top:-100px;background:var(--black);padding:12px}
 .skip:focus{top:8px;left:12px;z-index:100}
 .wrap{width:min(1680px,100% - var(--sx)*2);margin:auto}
-header{border-bottom:1px solid var(--line);background:#0d1319}
+header{position:relative;z-index:8;border-bottom:1px solid var(--line);background:#090e10}
 header .wrap,.brand,nav,.tools,.marquee,.metrics,.rail,.drawer-title,.transport,.toolbar,footer,.actions,.distance,.install,.compare-bar,.row{display:flex;align-items:center}
 header .wrap{height:68px;gap:25px;justify-content:space-between}
 .brand{gap:11px}
@@ -344,7 +344,8 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  .demo{padding:8px 12px;min-height:35px}
  .toolbar{flex-wrap:wrap;gap:13px}
  .toolbar .tools{gap:5px}
- .bench-grid,.lower{grid-template-columns:1fr}
+ .bench-grid,.lower{grid-template-columns:minmax(0,1fr)}
+ .scope .distance{gap:8px}
  .toolbar h1{font-size:32px}
  #frames{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}
  #frames button{height:65px;font-size:11px;gap:1px;padding:5px}
@@ -455,3 +456,20 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  #pin .ico{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Keep the workspace tabs separate from the site switcher. */
+.app-actions{display:flex;align-items:center;gap:clamp(8px,1.5vw,24px)}
+@media(min-width:811px) and (max-width:930px){
+ .brand img:nth-child(2){width:115px}
+ .app-actions{gap:4px}
+ .demo{padding:8px}
+}
+@media(max-width:410px){
+ .app-actions{gap:4px}
+ header .brand img:last-child{width:120px}
+ .demo{padding:8px}
+}
+@media(max-width:360px){
+ header .brand img:last-child{width:100px}
+ .demo .ico{display:none}
+}

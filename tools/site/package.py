@@ -16,7 +16,11 @@ ROOT=Path(__file__).resolve().parents[2]
 DOCS=ROOT/'docs'
 BUILD=ROOT/'build'
 VALID={
-  '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js'},
+  '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js','navigation.css','navigation.js'},
+  'world-builder': {'index.html','studio.css','studio.js','canal.jpg','plan.webp',
+                    'world-studio.mp4','world-studio.vtt','world-studio.webp',
+                    'world-studio-short.mp4','world-studio-short.vtt','world-studio-short.webp',
+                    'roads.webp','buildings.webp','roof.webp','benches.webp','day.webp','night.webp'},
   'armoury': {'index.html','armoury.css','database.js','solver.js','model.js','bench.js','counter.jpg'},
   'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
             'turntables.js','shelf.js','cast.js','data-Y.js','data-B.js','data-M.js','placements.js',
@@ -170,6 +174,7 @@ if __name__=='__main__':
     os.chdir(ROOT)
     subprocess.run(['python3','tools/site/privacy.py'],check=True)
     subprocess.run(['node','tools/site/check-atlas.cjs'],check=True)
+    subprocess.run(['node','tools/site/navigation.cjs','--check'],check=True)
     files,manifest=verify()
     if options.check:
         print(len(files),'published files verified')

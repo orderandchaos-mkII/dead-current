@@ -24,7 +24,6 @@ movie() {
   cp "$W/$name.mp4" "$D/$name.mp4"
   encode -i "$O/$src.png" -vf "scale=$size:flags=lanczos" -frames:v 1 \
     -c:v libwebp -quality 92 "$D/$name.webp"
-  cp "$O/Captions/$src.vtt" "$D/$name.vtt"
 }
 frame() {
   encode -f rawvideo -pixel_format rgba -video_size 1920x1080 -i "$W/web/$1.rgba" \
@@ -34,6 +33,8 @@ if [[ ${1:-} != --stills ]]; then
   movie wide 1280:720 world-studio Dead-Current-World-Studio
   movie tall 720:1280 world-studio-short Dead-Current-World-Studio-Vertical
 fi
+cp "$O/Captions/Dead-Current-World-Studio.vtt" "$D/world-studio.vtt"
+cp "$O/Captions/Dead-Current-World-Studio-Vertical.vtt" "$D/world-studio-short.vtt"
 encode -i "$O/Dead-Current-World-Studio.png" -vf 'scale=1200:-2:flags=lanczos,crop=1200:630' \
   -frames:v 1 -q:v 2 -update 1 "$D/canal.jpg"
 frame 0001 roads

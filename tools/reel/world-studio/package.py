@@ -80,10 +80,10 @@ def row(cut):
     caps.mkdir(exist_ok=True)
     for kind,data in [('vtt',vtt),('srt',subs)]:
         p=caps/(stem+'.'+kind)
-        p.write_text('\n'.join(data)+'\n')
+        p.write_text('\n'.join(data))
         paths.append(p)
     links={k:p.relative_to(OUT).as_posix() for k,p in zip(('master','share','cover','vtt','srt'),paths)}
-    return dict(**links, text='\n'.join(vtt)+'\n', size='1080 × 1920' if cut=='tall' else '1920 × 1080',
+    return dict(**links, text='\n'.join(vtt), size='1080 × 1920' if cut=='tall' else '1920 × 1080',
                 mb=round(main.stat().st_size/1e6,1),small=round(small.stat().st_size/1e6,1),
                 cues=[(a[key]/FPS,value) for key,value in CHAPTERS]),paths
 

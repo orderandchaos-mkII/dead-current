@@ -32,7 +32,7 @@ The build uses Rust, Node with npm’s bundled `qrcode-terminal` or a local inst
 - Add `--web` to capture the comparison views from `web.json` and update the public films, posters, English captions and link preview under `docs/world-builder/`. This only updates local files.
 - Add `--qr` on macOS to decode three frames from each end card using Core Image.
 - Use `--verify` to check a completed build without re-rendering. Add `--web` to include the web deliverables. The canal pixel test runs while the raw sequences are present.
-- To refresh only web encodes and captions from existing intermediates, run `bash tools/reel/world-studio/web.sh`. Add `--stills` for comparison images and the link preview only.
+- To refresh only web encodes and captions from existing intermediates, run `bash tools/reel/world-studio/web.sh`. Add `--stills` to refresh the comparison images, link preview and captions without encoding the films.
 
 The [site instructions](../../../SITE.md) cover Pages packaging and browser tests. Check the local screening room separately after building the films.
 
