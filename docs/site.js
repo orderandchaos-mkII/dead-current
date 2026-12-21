@@ -122,7 +122,7 @@
     dialog.showModal();
     document.documentElement.classList.add('lock');
   }
-  all('dialog').forEach(dialog=>{
+  all('dialog:not(#overdrive)').forEach(dialog=>{
     dialog.querySelector('[data-close]').onclick=()=>dialog.close();
     dialog.addEventListener('click',e=>{
       if (e.target!==dialog) return;
@@ -149,7 +149,7 @@
     syncSound();
   }
   function syncSound() {
-    if (!soundtrack || track || $('#trailer').open || document.hidden) { music.pause(); return; }
+    if (!soundtrack || track || $('#trailer').open || $('#overdrive[open]') || document.hidden) { music.pause(); return; }
     music.play().catch(e=>{
       if (e.name==='AbortError') return;
       setSound(false);
@@ -187,6 +187,11 @@
       stopClip(); syncSound(); notice('This recording could not be played.');
     });
   }
+  document.addEventListener('overdrive-toggle',e=>{
+    if(e.detail)stopClip();
+    else wake();
+    syncSound();
+  });
   sample.addEventListener('ended',()=>{stopClip(); syncSound();});
   $('#sound').onclick=()=>{ stopClip(); setSound(!soundtrack); };
   all('[data-trailer]').forEach(button=>button.onclick=()=>{

@@ -117,7 +117,7 @@ const expanded=()=>$('solo').getAttribute('aria-pressed')==='true';
 $('undo').onclick=()=>previous(undo,redo);
 $('redo').onclick=()=>previous(redo,undo);
 document.addEventListener('keydown',e=>{
-  if($('modal').open)return;
+  if($('modal').open||$('overdrive')?.open)return;
   if(e.key==='Escape'){
     if(expanded())$('solo').click();
     else if(temporary)refresh();
@@ -740,9 +740,12 @@ function cue(key,gain,rate=1){
   sounds.add(player);player.onended=()=>sounds.delete(player);
   player.play().catch(()=>{sounds.delete(player);});
 }
+document.addEventListener('overdrive-toggle',e=>{
+  if(e.detail)hush();
+});
 function hush(){
   for(const player of sounds)player.pause();
-  sounds.clear();clearTimeout(timer);clearTimeout(cycle);cycle=0;waiting=false;
+  sounds.clear();
 }
 function status(){
   const r=B.read(state.build);
@@ -752,7 +755,8 @@ function status(){
 }
 function resetTest(){
   if(lastBuild===code(state.build))return;
-  hush();lastBuild=code(state.build);charge=B.read(state.build).capacity;status();
+  hush();clearTimeout(timer);clearTimeout(cycle);cycle=0;waiting=false;
+  lastBuild=code(state.build);charge=B.read(state.build).capacity;status();
 }
 function trigger(){
   const b=state.build,r=B.read(b);

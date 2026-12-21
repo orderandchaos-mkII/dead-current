@@ -25,11 +25,13 @@
   <link rel="icon" href="../media/mark.svg">
   <link rel="stylesheet" href="armoury.css?v=3">
   <link rel="stylesheet" href="../navigation.css?v=2">
+  <link rel="stylesheet" href="overdrive.css?v=1">
   <script defer src="../navigation.js?v=2"></script>
+  <script defer src="overdrive.js?v=1"></script>
   <script defer src="database.js"></script>
   <script defer src="solver.js"></script>
   <script defer src="model.js"></script>
-  <script defer src="bench.js?v=2"></script>
+  <script defer src="bench.js?v=3"></script>
 </head>
 <body>
 <a href="#bench" class="skip">Skip to the bench</a>
@@ -56,6 +58,7 @@
       <button data-page="sheets">Field sheets</button>
       <button data-page="vault">Saved <span id="savedCount">0</span></button>
     </nav>
+    <a class="od-watch" href="overdrive.mp4" data-overdrive aria-label="Watch Overdrive, the 40-second weapon mods film. Contains flashing lights."><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1 17 9 3 17Z"/></svg>Weapon mods <span>00:40</span></a>
   </div>
 </header>
 <main class="wrap">
@@ -76,6 +79,7 @@
     </script>
     <div class="toolbar">
       <h1><b class="slash">///</b> Armoury</h1>
+      <a class="od-watch" href="overdrive.mp4" data-overdrive aria-label="Watch Overdrive, the 40-second weapon mods film. Contains flashing lights."><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1 17 9 3 17Z"/></svg>Weapon mods <span>00:40</span></a>
       <div class="tools">
         <button id="undo" aria-label="Undo" title="Undo" disabled><i data-icon="undo"></i></button>
         <button id="redo" aria-label="Redo" title="Redo" disabled><i data-icon="redo"></i></button>

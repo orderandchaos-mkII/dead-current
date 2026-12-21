@@ -26,3 +26,9 @@ From the repository root run `bash tools/reel/overdrive/render.sh`. Requirements
 The build writes intermediates to `build/overdrive` and local release files to `captures/local/overdrive`. Open index.html after unzipping. The films and loops play offline. Only the live Armoury and demo links go online.
 
 The renderer tests projected vertices against the print margins during held shots. Verification decodes all 6,792 frames, checks edit events and the stereo waveform against the mix, and tests loop seams. On macOS, `--qr` adds a Core Image scan of 12 compressed frames. In `tools/site`, run `npx playwright test --config ../reel/overdrive/review.config.cjs` for player, caption, layout and public build-link tests. The latter needs a network connection.
+
+## Publish the weapon mods film
+
+After rendering, run `python3 -B tools/reel/overdrive/web.py` at the repository root. This copies the 40-second wide and 24-second vertical share cuts to `docs/armoury`, encodes the title posters and writes the English tracks. It also refreshes the marked data in `overdrive.js` from the same edit timings, captions and A builds used by the film. Offline copies use the embedded caption text.
+
+Open [Equipment](../../../docs/index.html#gear) or [Armoury](../../../docs/armoury/index.html) to try the player. Run `npx playwright test overdrive.spec.cjs` in `tools/site` and `python3 -B tools/site/package.py --check` at the root before publishing.

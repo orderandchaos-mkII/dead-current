@@ -16,7 +16,7 @@ On GitHub select **Settings → Pages → Deploy from a branch → main → /doc
 
 Before sharing a release, verify `python3 tools/site/privacy.py`, the package check and a real launch. Never serve the whole working directory. The package builder accepts the site files and recognised media directories, checks relative links, validates the client’s file lengths and SHA-256 hashes, and verifies the completed ZIP. The source tree contains much larger authoring files that visitors do not need.
 
-## Navigation and World Builder
+## Navigation and films
 
 Use [the navigation source](tools/site/navigation.cjs) for shared labels and destinations. Run these commands after changing them. The pages contain real links before any scripts run. Packaging also checks that all five copies match.
 
@@ -29,6 +29,8 @@ python3 tools/site/package.py --check
 All five pages use the same primary row. It keeps The game, Field Atlas, Armoury, World Builder and Play demo in the same positions. Compact screens group the first four links under Menu. Keep each page’s own sections, tabs and controls in its second row. The campaign and World Builder highlight the section in view. The main Atlas and Armoury links resume the last view or build in the current tab when session storage is available. Explicit district, marker and build links take precedence.
 
 During a solo session, site links open in a separate tab to preserve the raid. Play demo returns focus to the game. Fullscreen leaves only the game toolbar visible. Run `npx playwright test navigation.spec.cjs` from `tools/site` to compare the positions and hit areas of the main links across every page.
+
+The [Overdrive build guide](tools/reel/overdrive/README.md) covers the weapon mods film in Equipment, Media and the Armoury. The player requests video only on activation. It follows the edit through eight named 3D builds. Opening a build from inside the Armoury starts a new tab so work on the bench stays intact. Run `npx playwright test overdrive.spec.cjs` from `tools/site` for playback, layout, captions, audio and build-link checks.
 
 The [World Studio build guide](tools/reel/world-studio/README.md) covers the film, short cut and matched comparison images. Both films use native playback controls and English captions. To check chapter seeking, use a server with byte-range support such as Pages, open the page from disk or run the browser tests. Some versions of Python’s simple HTTP server only serve whole files.
 
