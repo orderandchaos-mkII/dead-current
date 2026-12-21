@@ -28,17 +28,8 @@ button.hot:hover:not(:disabled),.hot:hover,button.mint:hover:not(:disabled),.min
 .skip{position:fixed;top:-100px;background:var(--black);padding:12px}
 .skip:focus{top:8px;left:12px;z-index:100}
 .wrap{width:min(1680px,100% - var(--sx)*2);margin:auto}
-header{position:relative;z-index:8;border-bottom:1px solid var(--line);background:#090e10}
-header .wrap,.brand,nav,.tools,.marquee,.metrics,.rail,.drawer-title,.transport,.toolbar,footer,.actions,.distance,.install,.compare-bar,.row{display:flex;align-items:center}
-header .wrap{height:68px;gap:25px;justify-content:space-between}
-.brand{gap:11px}
-nav{gap:clamp(10px,3vw,53px);height:100%}
-nav button{height:100%;border:none;color:var(--sub);position:relative;padding:0}
-nav button:hover:not(:disabled){background:none}
-nav button[aria-current]{color:var(--text)}
-nav button[aria-current]:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--hot)}
-nav span{padding:4px 6px 2px;color:var(--green);font:700 11px/1 var(--mono);background:#254241}
-.demo{clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);padding-inline:20px}
+.tools,.marquee,.metrics,.rail,.drawer-title,.transport,.toolbar,footer,.actions,.distance,.install,.compare-bar,.row{display:flex;align-items:center}
+#savedCount{padding:4px 6px 2px;color:var(--green);font:700 11px/1 var(--mono);background:#254241}
 h1,h2,h3{font:400 48px/.99 Anton,Impact,sans-serif;letter-spacing:.002em;text-transform:uppercase}
 .slash{font:700 .92em/.86 Grotesk,sans-serif;letter-spacing:-.1em;color:var(--hot);margin-right:.14em;display:inline-block;transform:skew(-6deg)}
 h3{font-size:29px}
@@ -197,7 +188,6 @@ dialog.art .rail,dialog.art .buttons{margin:10px 15px}
 dialog.art h2{font-size:23px}
 dialog.art .buttons{justify-content:space-between}
 
-
 #modelName{min-width:0}
 #modelName i{display:inline-block;max-width:clamp(114px,15vw,248px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #explain [data-cancel]{font-size:11px;min-height:24px;padding:3px 6px;margin-top:6px}
@@ -238,7 +228,7 @@ dialog.art .buttons{justify-content:space-between}
 .hosts .other,.node.other{opacity:.44}
 .hosts .other:hover,.node.other:hover,.node.other[aria-pressed=true]{opacity:1}
 button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#204b53;color:white}
-.readout{position:sticky;top:15px;background:var(--paper);color:var(--ink);padding:20px;--line:#0a151a49}
+.readout{position:sticky;top:calc(var(--bar) + 15px);background:var(--paper);color:var(--ink);padding:20px;--line:#0a151a49}
 .readout .rail{margin:0}
 .readout .term{color:#166966}
 .readout .cut{height:136px;display:grid;place-items:center;margin-bottom:18px}
@@ -273,11 +263,6 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
 }
 @media(max-width:1060px){
   :root{--sx:15px}
-  header .wrap{gap:14px}
-  nav{gap:18px}
-  nav button{font-size:11px;letter-spacing:.01em}
-  .brand img:nth-child(2){width:140px}
-  .demo{padding-inline:12px}
   .toolbar{padding:20px 0 15px}
   h1{font-size:39px}
   .bench-grid{grid-template-columns:minmax(0,1fr) 292px;gap:10px}
@@ -315,7 +300,6 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
   .readout h2{font-size:36px}
 }
 
-
 @media(max-width:996px){
  .sockets,.leads,#hints{display:none}
  #stage{height:310px}
@@ -338,10 +322,6 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  .sockets button{min-width:103px}
 }
 @media(max-width:810px){
- header .wrap{height:auto;flex-wrap:wrap;gap:5px;padding-top:10px}
- nav{width:100%;height:44px;order:3;justify-content:space-between;gap:0}
- nav button{font-size:12px;letter-spacing:.02em}
- .demo{padding:8px 12px;min-height:35px}
  .toolbar{flex-wrap:wrap;gap:13px}
  .toolbar .tools{gap:5px}
  .bench-grid,.lower{grid-template-columns:minmax(0,1fr)}
@@ -381,12 +361,7 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
 @media(max-width:600px){
  :root{--sx:12px}
  body{font-size:14px}
- nav button{font-size:10.5px;gap:4px;letter-spacing:0}
- nav button span{padding:3px 4px}
- .brand{gap:8px}
- .brand img:first-child{width:24px}
- .brand img:last-child{width:142px}
- .demo{font-size:11px}
+ #savedCount{padding:3px 4px}
  .toolbar{padding:15px 0 12px}
  .toolbar .tools{gap:4px;width:100%}
  .tools button,.tools #undo,.tools #redo{padding:7px;min-height:36px;gap:4px;flex-grow:1;font-size:11px}
@@ -442,7 +417,6 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  .tools button,.tools #undo,.tools #redo{padding:6px 5px;font-size:10px}
  .transport button,.transport #fire,.transport #reload{padding:5px}
  .transport #fire .ico{display:none}
- nav button{font-size:9.5px}
  .marquee{padding:11px}
  .metrics{gap:9px}
  .metric strong{font-size:18px}
@@ -456,20 +430,3 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  #pin .ico{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-
-/* Keep the workspace tabs separate from the site switcher. */
-.app-actions{display:flex;align-items:center;gap:clamp(8px,1.5vw,24px)}
-@media(min-width:811px) and (max-width:930px){
- .brand img:nth-child(2){width:115px}
- .app-actions{gap:4px}
- .demo{padding:8px}
-}
-@media(max-width:410px){
- .app-actions{gap:4px}
- header .brand img:last-child{width:120px}
- .demo{padding:8px}
-}
-@media(max-width:360px){
- header .brand img:last-child{width:100px}
- .demo .ico{display:none}
-}

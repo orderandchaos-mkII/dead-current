@@ -1,99 +1,155 @@
-/* Shared destinations sit alongside each workspace's local controls. */
-.destinations{display:flex;align-items:center;flex:none;align-self:stretch;order:1;--accent:#75f9cc;--key:#ff4276;--cream:#f4f0df;--line-nav:#ffffff26;--panel:#0c1417}
-.bar .actions{margin-left:auto}
-.destinations button,#nav a{
-  display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;margin:0;
-  font-family:inherit;font-weight:700;font-size:14px;line-height:1.3;letter-spacing:0;text-align:left;
-  color:var(--cream);background:none;border:0;border-radius:0;padding:0;text-transform:none;
-  white-space:nowrap;text-decoration:none;transition:color .15s,background-color .15s
+/* One shared primary row. A page can change the contents of .subbar
+   without changing the width or position of any site destination. */
+:root{
+  --primary:66px;--secondary:44px;--bar:calc(var(--primary) + var(--secondary));
+  --site-edge:max(3.6vw,50vw - 1000px)
 }
-.destinations :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.destinations #menu{height:42px;min-height:0;min-width:42px;justify-content:center;gap:10px}
-#menu span{display:none;font-size:12px;text-transform:uppercase;letter-spacing:.07em}
-#menu i{position:relative;width:22px;height:12px}
-#menu i:before,#menu i:after{content:"";position:absolute;left:0;width:100%;height:2px;background:currentColor;transition:transform .18s}
-#menu i:before{top:1px}
-#menu i:after{bottom:1px}
-#menu[aria-expanded=true] i:before{transform:translateY(4px) rotate(45deg)}
-#menu[aria-expanded=true] i:after{transform:translateY(-4px) rotate(-45deg)}
-.destinations #menu:hover,#menu[aria-expanded=true],#nav :is(a,button):hover,#nav a[aria-current]{color:var(--accent)}
-#nav svg{display:block;width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-#nav,#game-links{background:var(--panel)}
-#nav{
-  position:absolute;z-index:30;top:100%;right:0;width:min(100%,410px);padding:8px 22px 14px;
-  overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 98px);
-  display:none;box-shadow:0 22px 44px #0009;border:1px solid var(--line-nav)
+html{scroll-padding-top:var(--bar)}
+.site-header{
+  position:sticky;top:0;z-index:15;flex:none;background:#090e10;color:#f4f0df;
+  font:700 14px/1.25 Grotesk,Space,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  --nav-active:#75f9cc;--nav-hot:#ff386f;--nav-line:#ffffff24
 }
-#menu[aria-expanded=true]+#nav{display:block}
-#nav #game-menu{display:none}
-#nav>.to-atlas,#nav>.to-armoury,#nav>.to-world-builder,#nav .to-home{
-  min-height:52px;letter-spacing:.045em;text-transform:uppercase
+.site-header :is(a,button){
+  position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;
+  padding:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;
+  text-decoration:none;letter-spacing:inherit;text-transform:none;white-space:nowrap;min-height:0;
+  transition:color .14s,background-color .14s
 }
-#nav>a{border-top:1px solid var(--line-nav)}
-#nav .to-home{min-height:50px}
-#nav a[aria-current=page]:after{content:"";margin-left:auto;width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
-#game-links>div{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding-bottom:12px}
-#game-links>div a{color:#becbc9}
+.site-header :is(a,button):hover:not(:disabled){background:none;color:var(--nav-active)}
+.site-header :is(a,button):focus-visible{outline:2px solid var(--nav-active);outline-offset:-2px}
+.site-header svg{
+  width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linejoin:round;stroke-linecap:round
+}
+.site-bar,.subbar{
+  position:relative;padding-inline:var(--site-edge);border-bottom:1px solid var(--nav-line)
+}
+.site-bar{
+  height:var(--primary);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:2
+}
+.site-bar .site-brand{order:-1;justify-self:start;height:100%;gap:10px}
+.site-brand img:first-child{width:34px;height:34px}
+.site-brand img+img{width:152px;height:auto}
+.destinations,.site-header nav{display:flex;align-self:stretch;align-items:stretch}
+.site-header #menu,.site-header #sections,#nav svg,.short-name{display:none}
+#nav{gap:clamp(20px,2.65vw,52px)}
+#nav a,.site-bar .to-play,#menu span{
+  font-size:clamp(12px,.94vw,14px);letter-spacing:.055em;text-transform:uppercase
+}
+#nav a{padding:0 5px;margin:0 -5px}
+#nav a:before,.subbar nav :is(a,button):before{
+  content:"";position:absolute;left:4px;right:4px;bottom:-1px;height:3px;
+  background:var(--nav-hot);transform:scaleX(0);transition:transform .16s
+}
+#nav a:is([aria-current],:hover):before,.subbar nav [aria-current]:before{transform:none}
+.site-bar .to-play{
+  order:1;justify-self:end;gap:12px;min-height:40px;padding-inline:20px;
+  background:var(--nav-hot);color:#090d10;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)
+}
+.site-bar .to-play svg{width:16px;height:16px;stroke-width:2.4}
+.site-bar .to-play:is(:focus-visible,:hover):not(:disabled){background:var(--nav-active);color:#090d10}
+.site-bar .to-play:focus-visible{clip-path:none;outline:2px solid #f4f0df;outline-offset:3px}
+
+/* Local navigation and tools stay on their own line. */
+.subbar{
+  height:var(--secondary);background:#10191c;display:flex;align-items:center;justify-content:space-between;
+  color:#b6c5c4;gap:14px
+}
+.subbar nav{gap:clamp(21px,2.1vw,42px)}
+.subbar nav :is(a,button){padding:0 5px;margin:0 -5px}
+.subbar nav :is(a,button):before{height:2px;background:var(--nav-active)}
+.subbar nav [aria-current]{color:var(--nav-active)}
+.subbar :is(#share,#sound){min-width:40px;height:100%;min-height:0}
+.subbar.playbar button{min-width:40px;height:100%}
+.play-tools{height:100%}
 @media(min-width:921px){
-  .bar .actions{margin-left:0}
-  .bar .destinations{position:relative;order:0}
-  .bar #menu{display:none}
-  .bar #nav{
-    display:flex;position:static;width:auto;padding:0;gap:clamp(20px,2.6vw,54px);max-height:none;
-    align-self:stretch;overflow:visible;background:none;box-shadow:none;border:0
-  }
-  .bar #nav>a,.bar #nav #game-menu{
-    display:flex;position:relative;min-height:0;border:0;gap:10px;padding-inline:5px;margin-inline:-5px;
-    text-transform:uppercase;font-size:clamp(12px,.95vw,14px);letter-spacing:.055em
-  }
-  .bar #nav>a:before,.bar #game-menu:before{
-    content:"";position:absolute;bottom:0;left:0;right:0;height:3px;transform:scaleX(0);
-    transform-origin:left;background:var(--key);transition:transform .18s
-  }
-  .bar #nav>a:is(:hover,[aria-current]):before,.bar #game-menu:is(:hover,[aria-expanded=true],.on-game):before{transform:none}
-  .bar #game-menu:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-  .bar #game-menu[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
-  .bar #nav>a[aria-current]:after,.bar #nav svg{display:none}
-  .bar #game-links{
-    position:absolute;left:-20px;top:100%;display:none;width:252px;box-shadow:0 22px 44px #0009;
-    padding:4px 20px 10px;border:1px solid var(--line-nav);max-height:calc(100dvh - var(--bar));overflow:auto;overscroll-behavior:contain
-  }
-  .bar #game-links .to-home{border-bottom:1px solid var(--line-nav);margin-bottom:5px}
-  .bar #game-menu[aria-expanded=true]+#game-links,.bar #game-links>div{display:block}
-  .bar #game-links>div{padding:0}
+  /* Preserve the right edge between scrollable pages and full-viewport tools. */
+  .site-bar,.subbar{padding-right:calc(var(--site-edge) + 100% - 100vw)}
 }
-@media(min-width:1200px){
-  .compact #menu span{display:block}
-  .compact #menu{padding-inline:5px;margin-inline:-5px}
+@media(max-width:1080px){
+  .subbar nav{gap:19px}
+  .site-brand img+img{width:134px}
+  .site-brand img:first-child{width:30px;height:30px}
+  .site-bar .to-play{padding-inline:16px}
+}
+@media(max-width:920px){
+  :root{--primary:60px}
+  .site-bar{grid-template-columns:1fr auto auto;gap:18px}
+  .site-bar .destinations{order:2}
+  .site-header #menu{display:flex;min-width:42px;gap:10px}
+  #menu i{position:relative;width:22px;height:12px}
+  #menu i:before,#menu i:after{
+    content:"";position:absolute;left:0;width:100%;height:2px;background:currentColor;transition:transform .16s
+  }
+  #menu i:before{top:1px}
+  #menu i:after{bottom:1px}
+  #menu[aria-expanded=true] i:before{transform:translateY(4px) rotate(45deg)}
+  #menu[aria-expanded=true] i:after{transform:translateY(-4px) rotate(-45deg)}
+  #nav,#game-links{
+    position:absolute;top:100%;right:0;width:min(100%,390px);padding:8px 20px 14px;
+    display:none;background:#10191c;border:1px solid var(--nav-line);
+    max-height:calc(100dvh - var(--primary));overflow-y:auto;overscroll-behavior:contain;
+    box-shadow:0 22px 44px #0009
+  }
+  #menu[aria-expanded=true]+#nav{display:block}
+  #nav a{justify-content:flex-start;width:100%;gap:14px;height:52px;font-size:14px;margin:0;padding:0}
+  #nav a+a{border-top:1px solid var(--nav-line)}
+  #nav svg{display:block;width:21px;height:21px}
+  #nav a:before{display:none}
+  #nav a[aria-current],.site-header [aria-expanded=true]{color:var(--nav-active)}
+  #nav a[aria-current]:after{content:"";margin-left:auto;width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
+  .site-header #sections{display:flex;align-self:stretch;gap:14px}
+  #sections span{display:flex;align-items:center;gap:14px;color:var(--nav-active)}
+  #sections span:before{content:"";width:1px;height:14px;background:var(--nav-line)}
+  #sections:after{
+    content:"";width:6px;height:6px;transform:translateY(-2px) rotate(45deg);
+    border:solid currentColor;border-width:0 2px 2px 0
+  }
+  #sections[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+  #game-links{left:0;right:auto;max-height:calc(100dvh - var(--bar));grid-template-columns:1fr 1fr;gap:0 12px}
+  #sections[aria-expanded=true]+#game-links{display:grid}
+  #game-links a{height:46px;justify-content:flex-start;margin:0;font-size:14px}
+  #game-links a:before{display:none}
+}
+@media(max-width:620px){
+  :root{--primary:56px;--site-edge:15px}
+  #menu span,#share span,#mast nav svg{display:none}
+  .site-bar{gap:10px}
+  .site-bar .to-play{padding-inline:12px;gap:8px;font-size:11px;min-height:36px}
+  .site-header #menu,.subbar #share{margin-right:-6px}
+  .subbar{font-size:13px;gap:6px}
+  .subbar nav{flex:1;justify-content:space-between;gap:8px}
+  .subbar nav button{gap:5px}
 }
 @media(max-width:430px){
-  #nav{padding-inline:16px}
-  #game-links>div a{font-size:13px}
+  .site-brand img+img{width:118px}
+  .site-brand img:first-child{width:28px;height:28px}
+  .site-bar .site-brand{gap:7px}
+  .subbar nav{font-size:12px}
+  #mast .long-name{display:none}
+  #mast .short-name{display:inline}
+  .subbar nav :is(a,button){padding-inline:3px;margin-inline:-3px}
+  #savedCount{padding:3px 4px;font-size:10px}
+}
+@media(max-width:369px){
+  :root{--site-edge:11px}
+  .site-brand img+img{width:106px}
+  .site-bar .to-play svg{display:none}
+  .site-bar{gap:6px}
+  .site-header #sections,#sections span{gap:9px}
+  .subbar nav{gap:6px;font-size:11px}
+  #savedCount{padding:2px}
+}
+@media(max-height:490px){
+  :root{--primary:48px;--secondary:38px}
+  .site-bar .to-play{min-height:34px}
 }
 @media(prefers-reduced-motion:reduce){
-  .destinations *,.destinations :before,.destinations :after{transition:none!important}
+  .site-header *,.site-header :before,.site-header :after{transition:none!important}
 }
 @media(scripting:none){
-  .destinations #menu:focus+#nav,.destinations #nav:focus-within,.bar #game-menu:focus+#game-links,.bar #game-links:focus-within{display:block}
-}
-
-/* Shared desktop edges and entry controls. Compact canvases keep their
-   shorter header and the second row of tabs on small devices. */
-@media(min-width:1161px){
-  :root{--site-edge:max(3.2vw,50% - 1060px)}
-  #top .bar,.playbar{padding-inline:var(--site-edge);max-width:none}
-  #mast .logotype{margin-left:var(--site-edge)}
-  #mast .right{margin-right:var(--site-edge)}
-  body>header>.wrap{width:calc(100% - 2 * var(--site-edge))}
-  :is(#top,#mast,header>.wrap,.playbar) :is(.logotype,.brand){gap:11px}
-  :is(#top,#mast,header>.wrap,.playbar) :is(.logotype,.brand) img:first-child{width:35px;height:35px}
-  :is(#top,#mast,header>.wrap,.playbar) :is(.logotype,.brand) img+img{width:155px;height:auto}
-  :is(#top,#mast,header>.wrap) a:is(.play,.demo,.btn.small){
-    display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;gap:12px;
-    border:0;border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
-    background:#ff386f;color:#090d10;font-size:13px;font-family:inherit;font-weight:700;line-height:1;letter-spacing:.06em;text-transform:uppercase
-  }
-  :is(#top,#mast,header>.wrap) a:is(.play,.demo,.btn.small) :is(i,svg){display:block;width:17px;height:17px;margin:0}
-  :is(#top,#mast,header>.wrap) a:is(.play,.demo,.btn.small):is(:hover,:focus-visible){background:#75f9cc;transform:none}
-  :is(#top,#mast,header>.wrap) a:is(.play,.demo,.btn.small):focus-visible{outline:2px solid #f4f0df;outline-offset:3px;clip-path:none}
+  #menu:focus+#nav,#nav:focus-within{display:block}
+  #sections:focus+#game-links,#game-links:focus-within{display:grid}
 }

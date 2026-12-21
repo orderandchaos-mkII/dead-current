@@ -26,7 +26,9 @@ node tools/site/review-board.cjs
 python3 tools/site/package.py --check
 ```
 
-The campaign and World Builder show the main destinations directly on wide screens. The workspace menus leave the Atlas and Armoury tabs in place. The game hides the menu during a session. The main Atlas and Armoury links use the last view or build in the current tab when session storage is available. Explicit district, marker and build links always take precedence.
+All five pages use the same primary row. It keeps The game, Field Atlas, Armoury, World Builder and Play demo in the same positions. Compact screens group the first four links under Menu. Keep each page’s own sections, tabs and controls in its second row. The campaign and World Builder highlight the section in view. The main Atlas and Armoury links resume the last view or build in the current tab when session storage is available. Explicit district, marker and build links take precedence.
+
+During a solo session, site links open in a separate tab to preserve the raid. Play demo returns focus to the game. Fullscreen leaves only the game toolbar visible. Run `npx playwright test navigation.spec.cjs` from `tools/site` to compare the positions and hit areas of the main links across every page.
 
 The [World Studio build guide](tools/reel/world-studio/README.md) covers the film, short cut and matched comparison images. Both films use native playback controls and English captions. To check chapter seeking, use a server with byte-range support such as Pages, open the page from disk or run the browser tests. Some versions of Python’s simple HTTP server only serve whole files.
 

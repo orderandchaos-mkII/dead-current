@@ -11,45 +11,38 @@
   <script defer src="../../design/maps/takes.js"></script>
   <script defer src="../../design/maps/archive/review.js"></script>
   <link rel="icon" href="../media/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="atlas.css?v=2">
+  <link rel="stylesheet" href="atlas.css?v=3">
   <link rel="stylesheet" href="viewer.css">
-  <link rel="stylesheet" href="topology.css">
-  <link rel="stylesheet" href="../navigation.css">
-  <script defer src="../navigation.js"></script>
+  <link rel="stylesheet" href="topology.css?v=2">
+  <link rel="stylesheet" href="../navigation.css?v=2">
+  <script defer src="../navigation.js?v=2"></script>
   <script defer src="archive.js"></script>
 </head>
 <body>
-<header id="mast">
-  <a class="logotype" href="../../design/maps/index.html" aria-label="Planning board"><img src="../media/mark.svg" width="39" height="44" alt=""><img src="../media/wordmark.svg" width="145" height="34" alt="Dead Current"></a>
-  <nav aria-label="Field atlas">
-    <a href="../../design/maps/field.html#map" data-page="map"><i data-icon="map"></i><span>Maps</span></a>
-    <a href="../../design/maps/field.html#props" data-page="props"><i data-icon="cube"></i><span>Prop viewer</span></a>
-    <a href="../../design/maps/field.html#turntables" data-page="turntables"><i data-icon="turn"></i><span>Turntables</span></a>
-    <a href="../../design/maps/field.html#topology" data-page="topology"><i data-icon="mesh"></i><span>Topology</span></a>
-  </nav>
-  <div class="right"><button id="share" aria-label="Share this view" title="Share this view"><i data-icon="link"></i><span>Share</span></button><a class="play" href="../../design/maps/index.html">Plans <i data-icon="out"></i></a>
-    <!-- Site navigation -->
-    <div class="destinations compact">
+<header class="site-header" id="top">
+  <!-- Site navigation -->
+  <div class="site-bar">
+    <a class="site-brand" href="../../design/maps/index.html" aria-label="Planning board"><img src="../media/mark.svg" alt=""><img src="../media/wordmark.svg" alt="Dead Current"></a>
+    <div class="destinations">
       <button type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><span>Menu</span><i aria-hidden="true"></i></button>
-      <div id="nav" role="navigation" aria-label="Main">
-        <button type="button" id="game-menu" aria-controls="game-links" aria-expanded="false">The game</button>
-        <div id="game-links">
-          <a class="to-home" href="../index.html#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>Game overview</a>
-          <div>
-            <a href="../index.html#game">How to play</a>
-            <a href="../index.html#world">Story &amp; districts</a>
-            <a href="../index.html#archive">District files</a>
-            <a href="../index.html#horrors">The Horrors</a>
-            <a href="../index.html#gear">Equipment</a>
-            <a href="../index.html#media">Media</a>
-          </div>
-        </div>
+      <nav id="nav" aria-label="Main">
+        <a class="to-home" href="../index.html#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>The game</a>
         <a class="to-atlas" href="../atlas/index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/></svg>Field Atlas</a>
         <a class="to-armoury" href="../armoury/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v13H2zM8 6V3h8v3M2 11h20M7 10v3M17 10v3"/></svg>Armoury</a>
         <a class="to-world-builder" href="../world-builder/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6ZM2 12l10 6 10-6M2 16l10 6 10-6"/></svg>World Builder</a>
-      </div>
+      </nav>
     </div>
-    <!-- /Site navigation -->
+    <a class="to-play" href="../../design/maps/index.html">Plans <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+  <!-- /Site navigation -->
+  <div class="subbar" id="mast">
+    <nav aria-label="Field atlas">
+      <a href="../../design/maps/field.html#map" data-page="map"><i data-icon="map"></i><span>Maps</span></a>
+      <a href="../../design/maps/field.html#props" data-page="props" aria-label="Prop viewer"><i data-icon="cube"></i><span>Prop<span class="long-name"> viewer</span><span class="short-name">s</span></span></a>
+      <a href="../../design/maps/field.html#turntables" data-page="turntables"><i data-icon="turn"></i><span>Turntables</span></a>
+      <a href="../../design/maps/field.html#topology" data-page="topology"><i data-icon="mesh"></i><span>Topology</span></a>
+    </nav>
+    <button id="share" aria-label="Share this view" title="Share this view"><i data-icon="link"></i><span>Share</span></button>
   </div>
 </header>
 <main id="stage"><div class="loading">Opening the archive…</div></main>

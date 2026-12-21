@@ -62,25 +62,6 @@
     else return;
     e.preventDefault();
   });
-  const menuLinks=all('#game-links div a');
-  const sections=menuLinks.map(a=>$(a.hash));
-  let active=-1,scrollFrame=0;
-  function highlight(){
-    scrollFrame=0;
-    let next=-1;
-    for(let i=0;i<sections.length;i++)
-      if (sections[i].getBoundingClientRect().top<=Math.max(100,innerHeight*.25)) next=i;
-    if (next===active) return;
-    active=next;
-    menuLinks.forEach((a,i)=>{
-      if (i===next) a.setAttribute('aria-current','location');
-      else a.removeAttribute('aria-current');
-    });
-  }
-  window.addEventListener('scroll',()=>{scrollFrame ||= requestAnimationFrame(highlight);},{passive:true});
-  window.addEventListener('resize',highlight);
-  highlight();
-
   const covers=[
     ['Switchyard','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
     ['Breakwater','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],

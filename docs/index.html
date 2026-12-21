@@ -26,14 +26,14 @@
   <link rel="icon" type="image/svg+xml" href="media/mark.svg">
   <link rel="preload" href="media/floodline.webp" as="image" fetchpriority="high">
   <link rel="preload" href="fonts/space-grotesk-bold-latin.24928473.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
-  <link rel="stylesheet" href="navigation.css">
-  <script defer src="navigation.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="navigation.css?v=2">
+  <script defer src="navigation.js?v=2"></script>
   <script defer src="catalogue.js"></script>
   <script defer src="profiles.js"></script>
   <script defer src="models.js"></script>
   <script defer src="atlas/cast.js"></script>
-  <script defer src="site.js?v=2"></script>
+  <script defer src="site.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -46,35 +46,35 @@
   <symbol id="list" viewBox="0 0 24 24"><path d="M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13"/></symbol>
 </svg>
 <a class="skip" href="#game">Skip to game details</a>
-<header id="top">
-  <div class="bar">
-    <a class="brand" href="#overview" aria-label="Dead Current home"><img src="media/mark.svg" alt=""><img src="media/wordmark.svg" alt="Dead Current"></a>
-    <!-- Site navigation -->
+<header class="site-header" id="top">
+  <!-- Site navigation -->
+  <div class="site-bar">
+    <a class="site-brand" href="#overview" aria-label="Dead Current home"><img src="media/mark.svg" alt=""><img src="media/wordmark.svg" alt="Dead Current"></a>
     <div class="destinations">
       <button type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><span>Menu</span><i aria-hidden="true"></i></button>
       <nav id="nav" aria-label="Main">
-        <button type="button" id="game-menu" class="on-game" aria-controls="game-links" aria-expanded="false">The game</button>
-        <div id="game-links">
-          <a class="to-home" href="#overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>Game overview</a>
-          <div>
-            <a href="#game">How to play</a>
-            <a href="#world">Story &amp; districts</a>
-            <a href="#archive">District files</a>
-            <a href="#horrors">The Horrors</a>
-            <a href="#gear">Equipment</a>
-            <a href="#media">Media</a>
-          </div>
-        </div>
+        <a class="to-home" href="#overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>The game</a>
         <a class="to-atlas" href="atlas/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/></svg>Field Atlas</a>
         <a class="to-armoury" href="armoury/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v13H2zM8 6V3h8v3M2 11h20M7 10v3M17 10v3"/></svg>Armoury</a>
         <a class="to-world-builder" href="world-builder/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6ZM2 12l10 6 10-6M2 16l10 6 10-6"/></svg>World Builder</a>
       </nav>
     </div>
-    <!-- /Site navigation -->
-    <div class="actions">
-      <button id="sound" aria-label="Play the soundtrack" aria-pressed="false" title="Play the soundtrack"><span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span></button>
-      <a class="btn pink small" href="play/index.html">Play demo <svg><use href="#up-right"/></svg></a>
-    </div>
+    <a class="to-play" href="play/index.html">Play demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+  <!-- /Site navigation -->
+  <div class="subbar">
+    <button type="button" id="sections" aria-controls="game-links" aria-expanded="false">Sections <span>Overview</span></button>
+    <nav id="game-links" aria-label="Game sections" data-sections>
+      <a href="#overview" aria-current="location">Overview</a>
+      <a href="#game">How to play</a>
+      <a href="#world">Districts</a>
+      <a href="#archive">Field archive</a>
+      <a href="#horrors">Horrors</a>
+      <a href="#gear">Equipment</a>
+      <a href="#media">Media</a>
+      <a href="#play">FAQ</a>
+    </nav>
+    <button id="sound" aria-label="Play the soundtrack" aria-pressed="false" title="Play the soundtrack"><span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span></button>
   </div>
 </header>
 <main>
@@ -278,7 +278,11 @@
         </div>
         <div class="faq">
           <details><summary>What’s in the demo?</summary><p>Three districts at dusk or in blackout, six contracts, three traders, a persistent local stash and solo raids against rival scavengers, militia and Horrors. Shared raids, player trading and proximity voice are native features.</p></details>
-          <details><summary>Where do I start?</summary><p>Choose one of five raiders with <em>R</em> at the safehouse. Hold <em>T</em> in a raid to call out. Anyone nearby can hear you. Meet Mara and accept <em>Dead air</em>. Pack your gear at the safehouse, select Meridian Ward and go to Meridian Exchange. Recover the recording, extract and take it back to her.</p></details>
+          <details>
+            <summary>Where do I start?</summary>
+            <p>Your first kit is ready. At the safehouse, press <em>R</em> to choose a raider or <em>T</em> for Traders. Choose <em>Mara / Supplies</em>, select <em>Dead air</em> and click <em>Accept contract</em>.</p>
+            <p>Click <em>Deployment</em> on Mara’s card to select Meridian Ward. Find the recording at <a href="atlas/index.html#map?district=M&amp;pin=M01">Meridian Exchange</a>, extract and return it to Mara.</p>
+          </details>
           <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 103 MB of game data. Use a desktop browser. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
           <details><summary>Where is my progress saved?</summary><p>The solo preview saves to this browser when local storage is available. It’s separate from your native profile. Closing the game during a raid forfeits carried gear. Development saves may reset as the game changes.</p></details>
         </div>

@@ -24,45 +24,39 @@
   <meta name="twitter:image" content="https://orderandchaos-mkii.github.io/dead-current/media/solo-raid.jpg">
   <meta name="twitter:image:alt" content="Dead Current solo preview. A Horror with pale masks stands beside a glowing rose window in the flooded chapel.">
   <link rel="icon" type="image/svg+xml" href="../media/mark.svg">
-  <link rel="stylesheet" href="../style.css?v=2">
-  <link rel="stylesheet" href="play.css?v=3">
-  <link rel="stylesheet" href="../navigation.css">
-  <script defer src="../navigation.js"></script>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <link rel="stylesheet" href="play.css?v=4">
+  <link rel="stylesheet" href="../navigation.css?v=2">
+  <script defer src="../navigation.js?v=2"></script>
   <script defer src="runtime.js?v=3"></script>
-  <script defer src="play.js?v=3"></script>
+  <script defer src="play.js?v=4"></script>
 </head>
 <body>
   <main id="player">
-    <div class="playbar">
-      <a href="../index.html" class="brand" aria-label="Back to Dead Current"><img src="../media/mark.svg" alt=""><img src="../media/wordmark.svg" alt="Dead Current"></a>
-      <p id="signal" aria-live="polite">Solo preview</p>
-      <div class="play-tools">
-        <button id="guide" aria-haspopup="dialog">Controls</button>
-        <button id="full" aria-label="Enter fullscreen" title="Enter fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-        <!-- Site navigation -->
-        <div class="destinations compact">
+    <header class="site-header" id="top">
+      <!-- Site navigation -->
+      <div class="site-bar">
+        <a class="site-brand" href="../index.html" aria-label="Dead Current home"><img src="../media/mark.svg" alt=""><img src="../media/wordmark.svg" alt="Dead Current"></a>
+        <div class="destinations">
           <button type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><span>Menu</span><i aria-hidden="true"></i></button>
-          <div id="nav" role="navigation" aria-label="Main">
-            <button type="button" id="game-menu" aria-controls="game-links" aria-expanded="false">The game</button>
-            <div id="game-links">
-              <a class="to-home" href="../index.html#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>Game overview</a>
-              <div>
-                <a href="../index.html#game">How to play</a>
-                <a href="../index.html#world">Story &amp; districts</a>
-                <a href="../index.html#archive">District files</a>
-                <a href="../index.html#horrors">The Horrors</a>
-                <a href="../index.html#gear">Equipment</a>
-                <a href="../index.html#media">Media</a>
-              </div>
-            </div>
+          <nav id="nav" aria-label="Main">
+            <a class="to-home" href="../index.html#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>The game</a>
             <a class="to-atlas" href="../atlas/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/></svg>Field Atlas</a>
             <a class="to-armoury" href="../armoury/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v13H2zM8 6V3h8v3M2 11h20M7 10v3M17 10v3"/></svg>Armoury</a>
             <a class="to-world-builder" href="../world-builder/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6ZM2 12l10 6 10-6M2 16l10 6 10-6"/></svg>World Builder</a>
-          </div>
+          </nav>
         </div>
-        <!-- /Site navigation -->
+        <a class="to-play" aria-current="page" href="#stage">Play demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
       </div>
-    </div>
+      <!-- /Site navigation -->
+      <div class="subbar playbar">
+        <p id="signal" aria-live="polite">Solo preview</p>
+        <div class="play-tools">
+          <button id="guide" aria-haspopup="dialog">Controls</button>
+          <button id="full" aria-label="Enter fullscreen" title="Enter fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+        </div>
+      </div>
+    </header>
     <div id="stage">
       <canvas id="game" tabindex="0" aria-label="Dead Current, playable solo preview" hidden></canvas>
       <div id="start">
@@ -99,10 +93,11 @@
       <div class="dialog-header"><span>Solo preview &nbsp; / &nbsp; Controls</span><button id="close-guide" aria-label="Close controls">×</button></div>
       <article>
         <h2>First shift</h2>
-        <p>Meet Mara at the safehouse. Accept <em>Dead air</em> and find the recording inside Meridian Exchange in Meridian Ward. Militia arrive after the first ten seconds. Stay at your exit for four seconds before time runs out.</p>
+        <p>At the safehouse, press <em>T</em> for Traders. Choose <em>Mara / Supplies</em>, select <em>Dead air</em> and click <em>Accept contract</em>. Click <em>Deployment</em> on Mara’s card to select Meridian Ward.</p>
+        <p>Press <em>Enter</em> to deploy. Recover the recording at Meridian Exchange. Militia can arrive from ten seconds in. Stay at your exit for four seconds, then return the recording to Mara.</p>
         <dl>
           <dt>R at home</dt><dd>Choose a raider. Use arrows to browse, 1–3 to hear their voice and Enter to select.</dd>
-          <dt>T · Tab</dt><dd>Trader at home, inventory</dd>
+          <dt>T · Tab</dt><dd>Traders at home, inventory</dd>
           <dt>O in a raid</dt><dd>Check the clock. Double-tap O for extract names and closing times.</dd>
           <dt>Hold T in a raid</dt><dd>Point at a line or press 1–3, then release to speak. Return to centre to cancel. Nearby enemies can hear it.</dd>
           <dt>Enter · ← → · N</dt><dd>Open deployment, change district, switch dusk or blackout. Enter again to deploy.</dd>

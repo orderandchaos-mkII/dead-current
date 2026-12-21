@@ -6,13 +6,14 @@ for(const folder of pages){
   test(name+' keeps local controls and all destinations in view',async({page})=>{
     await page.goto(base+folder+'index.html');
     await page.evaluate(()=>document.fonts.ready);
-    const header=page.locator(folder==='play/'?'.playbar':'body > header');
+    const header=page.locator('header.site-header');
     const menu=page.locator('#menu');
     const nav=page.locator('#nav');
     const problems=[];
     for(const width of [2560,1920,1600,1440,1280,1200,1199,1161,1160,1111,1060,1024,991,940,921,920,841,811,810,768,741,690,571,570,460,430,390,375,360,320]){
       const height=width<700?812:width<1024?590:900;
       await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.fonts.ready);
       const failures=await header.evaluate(h=>{
         const controls=[...h.querySelectorAll('a,button')].map(el=>({
           name:el.getAttribute('aria-label')||el.textContent.trim(),rect:el.getBoundingClientRect()
@@ -41,7 +42,7 @@ for(const folder of pages){
           await expect(nav).toBeHidden();
           await menu.click();
           await expect(nav).toBeInViewport({ratio:.99});
-          await expect(nav.getByRole('link')).toHaveCount(10);
+          await expect(nav.getByRole('link')).toHaveCount(4);
           await expect(nav.locator('.to-world-builder')).toBeInViewport({ratio:.99});
           await shot(page,'nav-open-'+name+'-'+width);
           await page.keyboard.press('Tab');
@@ -51,14 +52,9 @@ for(const folder of pages){
           await expect(nav).toBeHidden();
         }else{
           await expect(nav.locator('.to-world-builder')).toBeVisible();
-          const game=page.locator('#game-menu');
-          await game.click();
-          await page.keyboard.press('Tab');
-          await expect(nav.locator('a.to-home')).toBeFocused();
-          await shot(page,'nav-open-'+name+'-'+width);
-          await page.keyboard.press('Escape');
-          await expect(game).toBeFocused();
-          await expect(page.locator('#game-links')).toBeHidden();
+          await expect(nav.getByRole('link')).toHaveCount(4);
+          await expect(page.locator('.site-bar [aria-current=page]')).toHaveCount(1);
+          await expect(page.locator('.subbar')).toBeInViewport({ratio:.99});
         }
       }
     }
@@ -77,20 +73,16 @@ test('the homepage feature, tool menus and three explicit district links form a 
   for(const [i,district] of ['Switchyard','Breakwater','Meridian Ward'].entries()){
     await page.locator('.maps a').nth(i).click();
     await expect(page.locator('h1')).toHaveText(district);
-    await page.click('#menu');
     await page.click('#nav .to-world-builder');
     await expect(page.locator('#headline')).toHaveText('World Builder');
   }
-  await page.click('#game-menu');
-  await page.click('main h1');
-  await expect(page.locator('#game-menu')).toHaveAttribute('aria-expanded','false');
-  await page.click('#game-menu');
-  await page.click('#game-links a[href$="#archive"]');
+  await page.click('#nav .to-home');
+  await expect(page.locator('#game-links')).toBeVisible();
+  await page.click('#game-links a[href="#archive"]');
   await expect(page).toHaveURL(base+'index.html#archive');
   await expect(page.locator('#archive h2')).toBeInViewport();
   await page.locator('header a[href="play/index.html"]').click();
   await expect(page.locator('#launch')).toBeVisible();
-  await page.click('#menu');
   await page.click('#nav .to-home');
   await expect(page).toHaveURL(base+'index.html#overview');
 });
@@ -98,18 +90,15 @@ test('return to a specific atlas pin and an unsaved build within this tab',async
   await page.goto(base+'atlas/index.html#map?district=M&pin=MN001');
   await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
   const pin=page.url();
-  await page.click('#menu');
   await page.click('#nav .to-armoury');
   const kite=page.locator('#frames button[data-frame="41"]');
   await kite.click();
   await expect(kite).toHaveAttribute('aria-pressed','true');
   const build=page.url();
-  await page.click('#menu');
   await page.click('#nav .to-world-builder');
   await page.click('#nav .to-atlas');
   await expect(page).toHaveURL(pin);
   await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
-  await page.click('#menu');
   await page.click('#nav .to-armoury');
   await expect(page).toHaveURL(build);
   await expect(kite).toHaveAttribute('aria-pressed','true');
@@ -122,11 +111,15 @@ test('a small landscape screen can reach the last destination and resize an open
   await page.click('#menu');
   await page.setViewportSize({width:1140,height:680});
   await expect(page.locator('#menu')).toHaveAttribute('aria-expanded','false');
-  await expect(page.locator('#game-links')).toBeHidden();
-  await page.click('#game-menu');
+  await expect(page.locator('#nav .to-home')).toBeVisible();
+  await page.click('#nav .to-home');
+  await expect(page.locator('#game-links')).toBeVisible();
   await page.setViewportSize({width:360,height:680});
   await expect(page.locator('#nav')).toBeHidden();
+  await page.click('#sections');
+  await expect(page.locator('#game-links')).toBeVisible();
   await page.click('#menu');
+  await expect(page.locator('#game-links')).toBeHidden();
   await page.click('#nav .to-atlas');
   await expect(page.locator('#district')).toBeVisible();
 });
@@ -149,4 +142,65 @@ test('the homepage feature is legible on a narrow touch screen',async({browser})
   await mobile.locator('#nav .to-home').tap();
   await expect(mobile.locator('.hero')).toBeInViewport();
   await context.close();
+});
+
+test('switching views never moves or renames a primary destination',async({page})=>{
+  const baseline=new Map();
+  const sizes=[[1920,930],[1440,900],[1024,768],[921,675],[920,675],[820,600],[390,785],[320,586],[680,335]];
+  for(const folder of pages){
+    await page.goto(base+folder+'index.html');
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      const menu=page.locator('#menu');
+      if(width<=920)await menu.click();
+      const layout=await page.locator('.site-bar').evaluate(async bar=>{
+        await document.fonts.ready;
+        return Object.fromEntries(['.site-brand','.to-home','.to-atlas','.to-armoury','.to-world-builder','.to-play','#menu'].map(selector=>{
+          const el=bar.querySelector(selector),r=el.getBoundingClientRect();
+          const {fontSize,letterSpacing}=getComputedStyle(el);
+          const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+          return [selector,[el.textContent.trim(),fontSize,letterSpacing,r.x,r.y,r.width,r.height,!!r.width&&el.contains(hit)]];
+        }));
+      });
+      if(!folder)baseline.set(width,layout);
+      for(const [name,values] of Object.entries(layout)){
+        const target=folder+name+' at '+width;
+        expect(values,target).toEqual(baseline.get(width)[name]);
+        if(name!=='#menu'||width<=920)expect(values.at(-1),target+' clickable').toBe(true);
+      }
+      await expect(page.locator('.site-bar [aria-current=page]')).toHaveClass('to-'+(folder.replace('/','')||'home'));
+      if(width<=920)await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test('the second row follows the page, works from the keyboard and stays below the primary row',async({page})=>{
+  for(const path of ['index.html','world-builder/index.html']){
+    await page.goto(base+path);
+    await page.evaluate(()=>document.fonts.ready);
+    const links=await page.locator('[data-sections] a').all();
+    for(const link of links){
+      await link.press('Enter');
+      const hash=await link.getAttribute('href');
+      await expect(page).toHaveURL(base+path+hash);
+      await expect(link).toHaveAttribute('aria-current','location');
+      await expect(page.locator('[data-sections] [aria-current]')).toHaveCount(1);
+      const top=await page.locator('#top').evaluate(el=>el.getBoundingClientRect().bottom);
+      await expect.poll(()=>page.locator(hash).evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(top-1);
+    }
+    await page.keyboard.press('Home');
+    await expect(links[0]).toHaveAttribute('aria-current','location');
+  }
+});
+
+test('first raid directions open the contract landmark even after viewing a patrol',async({page})=>{
+  await page.goto(base+'atlas/index.html#map?district=M&pin=MN001');
+  await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
+  await page.click('#nav .to-home');
+  await page.click('#game-links a[href="#play"]');
+  await page.getByText('Where do I start?').click();
+  await page.getByRole('link',{name:'Meridian Exchange',exact:true}).click();
+  await expect(page).toHaveURL(/district=M&pin=M01/);
+  await expect(page.locator('#readout h2')).toHaveText('Meridian Exchange');
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/M-front0.webp');
 });

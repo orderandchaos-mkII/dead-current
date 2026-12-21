@@ -52,6 +52,26 @@
     if (running) canvas.focus({preventScroll:true});
   };
 
+  // A trip to the Atlas or Armoury mustn't unload an active raid. The
+  // browser host already suspends the simulation on blur and visibility loss.
+  const playLink=document.querySelector('.to-play');
+  playLink.addEventListener('click',event=>{
+    event.preventDefault();
+    if(running)canvas.focus({preventScroll:true});
+    else if(!loading)button.focus();
+  });
+  function protectSession(on){
+    for(const link of document.querySelectorAll('.site-bar a:not(.to-play)')){
+      if(on){
+        link.target='_blank';
+        link.rel='noopener';
+        link.title='Opens in a new tab to keep your game running';
+      }else{
+        for(const attr of ['target','rel','title'])link.removeAttribute(attr);
+      }
+    }
+  }
+
   // Reset only the stored solo profile, before a game instance is running.
   const reset=$('reset'), confirmReset=$('reset-dialog'), note=$('save-note');
   let pendingProfile=null;
@@ -350,6 +370,7 @@
   function end(message) {
     if (running) try {api.dcSave();} catch {}
     running=false;
+    protectSession(false);
     unlock();
     audio?.close().catch(()=>{});
     audio=null;
@@ -388,6 +409,7 @@
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
       api.dcInit(seed,canvas.width,canvas.height,Number(!!audio));
       running=true;
+      protectSession(true);
       start.hidden=true;
       canvas.hidden=false;
       if (!controls.open) canvas.focus({preventScroll:true});

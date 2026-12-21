@@ -17,9 +17,9 @@ Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen h
 
 You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.png). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
-**First run.** Press **T** at the safehouse, accept Mara’s *Dead air*, then open **Gear + Stash** with **Tab**. Press **Enter** at the safehouse or choose **Deployment**. In solo play, **← / →** changes district and **N** switches between dusk and blackout. **Enter** deploys from the district selection screen. Online, the host sets the district and time of day.
+**First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Meridian Ward. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
-**Local knowledge.** Your first contract comes with an operator’s sketch. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
+**Local knowledge.** Mara encloses the Operator’s paper with *Dead air*. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
 
 ## Pack and search
 

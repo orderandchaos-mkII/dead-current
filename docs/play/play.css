@@ -1,15 +1,11 @@
 html,body,#player{height:100%;overflow:hidden;background:#050809}
 body{height:100dvh}
 #player{display:flex;flex-direction:column}
-.playbar,.play-tools{display:flex;align-items:center;gap:24px}
-.playbar{padding:0 clamp(14px,3vw,50px);height:58px;flex:none;background:var(--night);border-bottom:1px solid var(--rule);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
-.playbar .brand{gap:8px}
-.brand img:first-child{width:28px}
-.brand img+img{width:123px}
-.play-tools{margin-left:auto;gap:14px}
-.playbar button{min-height:42px;padding:6px 10px;text-transform:uppercase}
-.playbar :is(a,button):hover{color:var(--hot)}
-#signal{color:var(--mint);border-left:1px solid var(--rule);padding-left:20px}
+#player:fullscreen .site-bar{display:none}
+.play-tools{display:flex;align-items:center;gap:12px}
+.playbar button{min-height:40px;min-width:40px;font:700 13px var(--body)}
+.playbar button:hover{color:var(--mint)}
+#signal{color:var(--mint);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
 #full{display:grid;place-items:center}
 #full svg{width:20px;height:20px}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate}
@@ -50,13 +46,5 @@ progress::-moz-progress-bar{background:var(--mint)}
 #controls dd{font-size:15px}
 #close-guide{font:400 30px var(--body)}
 #back{margin-top:24px}
-@media(pointer:coarse),(max-width:760px){.mobile{display:block;font-size:15px;color:var(--mint)}#signal{display:none}.playbar{gap:10px;height:50px}.play-tools{gap:0}.playbar .brand img+img{width:100px}.opening h1{width:min(450px,80vw)}#start{background-position:72% top;background-image:linear-gradient(90deg,#031013ef,#06101982),url(../media/floodline.webp)}}
-@media(max-height:490px){.playbar{height:42px}.opening{padding-top:16px}.opening h1{width:230px;margin:12px 0}.opening .warning{margin-top:12px}.start-actions{margin-top:14px}}
-
-.playbar{position:relative;z-index:1}
-#player:has(#game:not([hidden])) .destinations{display:none}
-@media(max-width:389px){
- .playbar .brand img+img{width:88px}
- .playbar button{padding-inline:6px}
- .playbar{gap:4px;padding-inline:9px}
-}
+@media(pointer:coarse),(max-width:760px){.mobile{display:block;font-size:15px;color:var(--mint)}.opening h1{width:min(450px,80vw)}#start{background-position:72% top;background-image:linear-gradient(90deg,#031013ef,#06101982),url(../media/floodline.webp)}}
+@media(max-height:490px){.opening{padding-top:16px}.opening h1{width:230px;margin:12px 0}.opening .warning{margin-top:12px}.start-actions{margin-top:14px}}

@@ -233,8 +233,11 @@ test('responsive covers and mobile menu',async({page})=>{
   }
   await page.locator('#menu').click();
   await expect(page.locator('#nav .to-armoury')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#sections').click();
   await page.locator('nav a[href="#archive"]').click();
-  await expect(page.locator('#nav')).toBeHidden();
+  await expect(page.locator('#game-links')).toBeHidden();
+  await expect(page.locator('#sections span')).toHaveText('Field archive');
   await page.locator('#groups button').last().click();
   await expect(page.locator('#roster button')).toHaveCount(5);
 });
@@ -253,7 +256,10 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   expect(await page.locator('#error').textContent(),messages.slice(0,5).join('\n')).toEqual('');
   await expect(page.locator('#game')).toBeVisible();
   await page.waitForTimeout(700);
-  await expect(page.locator('.playbar #menu')).toBeHidden();
+  await expect(page.locator('#nav')).toBeVisible();
+  await expect(page.locator('#nav .to-atlas')).toHaveAttribute('target','_blank');
+  await page.locator('.to-play').click();
+  await expect(page.locator('#game')).toBeFocused();
   await shot(page,'safehouse');
   const shape=async(w,h)=>{
     await page.setViewportSize({width:w,height:h});
@@ -453,9 +459,30 @@ test('local preview opens offline and accepts a click after resize',async({page}
   await expect(page.locator('#game')).toBeVisible();
   await page.locator('#guide').click();
   await expect(page.locator('#controls')).toBeVisible();
+  await expect(page.locator('#controls')).toContainText('Mara / Supplies');
   await page.keyboard.press('Escape');
   await expect(page.locator('#controls')).toBeHidden();
   await expect(page.locator('#game')).toBeFocused();
+
+  // Keep the live canvas when visiting another tool, including from disk.
+  const session=await page.locator('#game').elementHandle();
+  const tab=page.context().waitForEvent('page');
+  await page.click('#nav .to-atlas');
+  const atlas=await tab;
+  await expect(atlas.locator('#district')).toBeVisible();
+  await atlas.close();
+  await page.bringToFront();
+  await page.click('.to-play');
+  await expect(page).toHaveURL(url);
+  expect(await session.evaluate(el=>el===document.activeElement)).toBe(true);
+  if(await page.locator('#full').isVisible()){
+    await page.click('#full');
+    await expect(page.locator('.site-bar')).toBeHidden();
+    await expect(page.locator('.playbar')).toBeVisible();
+    await page.click('#full');
+    await expect(page.locator('.site-bar')).toBeVisible();
+    await expect(page.locator('#game')).toBeFocused();
+  }
 });
 
 test('Social cards use the site title and original district art', async ({page})=>{

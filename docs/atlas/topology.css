@@ -1,17 +1,4 @@
 @font-face{font-family:Plate;src:url(../fonts/Inter-SemiBold.ttf);font-display:swap;font-weight:600}
-/* Give all four atlas destinations room on compact screens. */
-@media(min-width:761px) and (max-width:1050px){
-  #mast nav{gap:9px}#mast nav a{padding-inline:3px}
-  #mast .right{gap:10px}
-}
-@media(min-width:571px) and (max-width:670px), (max-width:450px){
-  #mast nav a svg{display:none}
-  #mast nav a{font-size:13px}
-}
-@media(max-width:350px){
-  #mast nav{gap:2px}
-  #mast nav a{font-size:12px;padding-inline:2px}
-}
 .support>.go-detail{margin:0;grid-column:1/-1}
 .topology{
   --paper:#edf0ea;--warm:#ff966e;--cool:#71efc9;--quiet:#9aafb7;--rule:#2c3e49;
