@@ -242,6 +242,61 @@ test('responsive covers and mobile menu',async({page})=>{
   await expect(page.locator('#roster button')).toHaveCount(5);
 });
 
+test('solo graphics start on Low and keep Ultra opt-in through a raid',async({page})=>{
+  test.setTimeout(240000);
+  page.setDefaultTimeout(45000);
+  await page.setViewportSize({width:1220,height:780});
+  await page.addInitScript(()=>{
+    const gl=WebGL2RenderingContext.prototype;
+    const upload=gl.texImage3D,storage=gl.renderbufferStorage;
+    window.graphicsTest={uploads:0,scene:0};
+    gl.texImage3D=function(...args){
+      if(args[3]===768 && args[4]===768 && args[5]===2) window.graphicsTest.uploads++;
+      return upload.apply(this,args);
+    };
+    // The safehouse also draws small previews. Inspect the shared scene
+    // target rather than the viewport of the last model drawn.
+    gl.renderbufferStorage=function(...args){
+      if(args[1]===this.DEPTH_COMPONENT24) window.graphicsTest.scene=args[2];
+      return storage.apply(this,args);
+    };
+  });
+  const start=async()=>{
+    await page.goto(base+'play/index.html');
+    await page.locator('#launch').click();
+    await page.waitForFunction(()=>!document.getElementById('game').hidden || document.getElementById('error').textContent);
+    await expect(page.locator('#error')).toHaveText('');
+    await expect(page.locator('#game')).toBeFocused();
+  };
+  const keys=async(...names)=>{for(const k of names) await page.keyboard.press(k);};
+  const setting=()=>page.evaluate(()=>atob(localStorage.getItem('dead-current:solo:preferences.ini')||''));
+  const scene=async ultra=>{
+    await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
+      ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) : 960);
+    expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
+  };
+  await start();
+  await scene(false);
+  expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(0);
+  await keys('o','ArrowRight','ArrowRight');
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
+  await shot(page,'ultra-options');
+  await keys('Enter');
+  await scene(true);
+  expect(await setting()).toMatch(/^quality=3$/m);
+  expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(1);
+  await start();
+  await scene(true);
+  await keys('Enter','Enter');
+  await page.waitForTimeout(900);
+  await shot(page,'ultra-raid');
+  await scene(true);
+  await keys('h','o','r','Enter');
+  await scene(false);
+  expect(await setting()).toMatch(/^quality=1$/m);
+  await expect(page.locator('#error')).toHaveText('');
+});
+
 test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   // SwiftShader compiles the complete district shaders on first draw.
   page.setDefaultTimeout(40000);

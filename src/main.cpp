@@ -225,14 +225,18 @@ int main(int argc, char **argv) {
             } else if (arg == "--port" && i + 1 < argc)
                 port = std::stoi(argv[++i]);
             else if (arg == "--eco")
-                quality = 0;
+                quality = dc::View::Eco;
+            else if (arg == "--low")
+                quality = dc::View::Low;
             else if (arg == "--high")
-                quality = 2;
+                quality = dc::View::High;
+            else if (arg == "--ultra")
+                quality = dc::View::Ultra;
             else if (arg == "--no-flash")
                 noFlash = true;
             else {
                 std::cout << "dead-current [--server | --connect HOST | --benchmark] [--port 29786] [--eco "
-                             "| --high] [--map switchyard|breakwater|meridian] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
+                             "| --low | --high | --ultra] [--map switchyard|breakwater|meridian] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
                 return arg == "--help" ? 0 : 1;
             }
         }

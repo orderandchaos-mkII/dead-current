@@ -48,7 +48,6 @@ WEB(dcInit) void dcInit(unsigned seed,int w,int h,bool sound) {
     dcResize(w,h);
     game->scene.init(assets);
     game->ui.init(assets);
-    game->v.quality=0;
     if (sound) game->audio.out=reinterpret_cast<SDL_AudioStream *>(&game->audio);
     game->settings.load(*game,"preferences.ini");
     game->loadProfile("profile.bin");

@@ -22,6 +22,9 @@
 #include "type_bake.hpp"
 #endif
 namespace dc {
+#ifdef DC_WEB
+extern "C" int webAnisotropy();
+#endif
 #ifdef DC_OFFSCREEN
 constexpr auto prefix = "#version 300 es\nprecision highp float;precision highp int;\n";
 #else
@@ -203,6 +206,18 @@ void Renderer::init(const string &dir) {
     glGenTextures(1,&wallMap);
     glBindTexture(GL_TEXTURE_2D_ARRAY,wallMap);
     glUniform1i(uniform("wallInk"),7);
+    floorSampler=uniform("floorFinish");
+    floorDetail=uniform("floorDetail");
+    // Use an existing complete array until Ultra actually needs its own texture.
+    glUniform1i(floorSampler,7);
+#if defined(DC_WEB)
+    anisotropy=webAnisotropy();
+#elif !defined(DC_OFFSCREEN)
+    if(SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic")){
+        constexpr GLenum maxAnisotropy=0x84ff;
+        glGetIntegerv(maxAnisotropy,&anisotropy);
+    }
+#endif
     {
         constexpr int edge=384,layers=6;
         vector<uint8_t> pixels(edge*edge*layers*3);
@@ -226,6 +241,44 @@ void Renderer::init(const string &dir) {
     glGenTextures(1, &frame);
     glGenRenderbuffers(1, &depth);
     data.reserve(32768);
+}
+// Called only when crossing the Ultra threshold. The two extra surfaces
+// occupy about 4.5 MiB with mipmaps. Release them on a return to Low.
+void Renderer::setUltra(bool enabled) {
+    constexpr int unit = 10;
+    glActiveTexture(GL_TEXTURE0 + unit);
+    if (enabled) {
+        constexpr int edge = 768, layers = 2;
+        vector<uint8_t> rgb(edge * edge * layers * 3);
+        auto f = gzopen((assetDir + "floors.bin.gz").c_str(), "rb");
+        if (!f) assetError("Missing floor textures");
+        const bool ok = gzread(f, rgb.data(), int(rgb.size())) == int(rgb.size()) &&
+                        gzgetc(f) == -1 && gzeof(f);
+        if (gzclose(f) != Z_OK || !ok) assetError("Invalid floor textures");
+        glGenTextures(1, &floorMap);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, floorMap);
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGB8, edge, edge, layers, 0, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    } else {
+        glDeleteTextures(1, &floorMap);
+        floorMap = 0;
+    }
+    glUniform1i(floorSampler, enabled ? unit : 7);
+    glUniform1i(floorDetail, enabled);
+    if (anisotropy > 1) {
+        constexpr GLenum filter = 0x84fe; // GL_TEXTURE_MAX_ANISOTROPY_EXT
+        const int taps = enabled ? std::min(8, anisotropy) : 1;
+        for (GLuint texture : {wallMap, printMap, findMap, floorMap}) {
+            glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+            if (texture) glTexParameteri(GL_TEXTURE_2D_ARRAY, filter, taps);
+        }
+        glBindTexture(GL_TEXTURE_2D, brushMap);
+        glTexParameteri(GL_TEXTURE_2D, filter, taps);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    glActiveTexture(GL_TEXTURE0);
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
 void Renderer::loadDistrict(int area) {
@@ -386,12 +439,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &doors = world(g.bits).doors;
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
-    int rw = std::min(w, v.quality == 2 ? 1600 : v.quality ? 960 : 768);
-    if(v.quality>=3)rw=w;
+    const int rw = v.sceneWidth(w);
     resize(rw, std::max(1, rw * h / w));
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, width, height);
     glUseProgram(program);
+    if ((v.quality == View::Ultra) != bool(floorMap)) setUltra(v.quality == View::Ultra);
     glBindVertexArray(vao);
     for (int i = 1; i >= 0; i--) {
         glActiveTexture(GL_TEXTURE0 + i);
@@ -1085,8 +1138,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             auto cradle=Receiver::cradle(g.bits.district,k,g.bits);
             receiveCall(v,phone->raised(g.time),cradle,{q.x,eye,q.z},focal);
         } else {
-            // Quality 3 is the full-resolution, unobstructed survey camera.
-            if (v.quality!=3) device(p,v,player.swing);
+            if (v.showDevice()) device(p,v,player.swing);
         }
         flush();
     }

@@ -81,6 +81,18 @@
       if (limit) { m.u8().set(data,out); m.u8()[out+data.length]=0; }
     }
     const abi={
+      webAnisotropy() {
+        const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+        return ext ? gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
+      },
+      glDeleteTextures(n,ptr) {
+        for (let i=0;i<n;i++) {
+          const id=m.i32()[(ptr>>>2)+i];
+          if (!objects[id]) continue;
+          gl.deleteTexture(objects[id]);
+          objects[id]=null;
+        }
+      },
       glCreateShader: type=>bind(gl.createShader(type)),
       glCreateProgram: ()=>bind(gl.createProgram()),
       glShaderSource(id,count,strings,lengths) {

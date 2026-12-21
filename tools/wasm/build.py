@@ -120,7 +120,7 @@ def package():
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
     names=["type.bin.gz","soundbank.dcb","ambience.dca","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
-           *[n+".bin.gz" for n in ("switchyard","breakwater","meridian","brush","finds","horrors","items","motions","prints","walls","traders")]]
+           *[n+".bin.gz" for n in ("switchyard","breakwater","meridian","brush","finds","horrors","items","motions","prints","walls","floors","traders")]]
     for name in names[1:]:
         if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz"):
             base = RAIDS/"districts"

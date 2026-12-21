@@ -97,7 +97,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         col *= (0.82 + 0.18 * seam) * (0.9 + 0.18 * n2);
     } else if (in.mat == 56) {
         col *= 0.88 + 0.14 * sin(uv.x * 36.0);
-    } else if (in.mat == 55) {
+    } else if (in.mat == 55 || in.mat == 85) {
         let s = fract(uv * 0.55);
         let seam = smoothstep(0.015, 0.05, min(s.x, s.y));
         col *= (0.84 + 0.16 * seam) * (0.92 + 0.14 * n1);

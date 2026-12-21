@@ -315,8 +315,12 @@ pub fn room_floor_color(room: &str) -> ([f32; 3], f32) {
         "concourse" => ([0.085,0.12,0.185], 81.0),
         "dining_floor" | "laundry_hall" | "dispensary" | "waiting_room" => (palette::CREAM, 11.0),
         "living_room" | "bedroom" | "reading_room" | "nave" => (palette::WOOD, 71.0),
-        "vehicle_bay" | "machine_shop" | "saw_hall" | "warehouse_bay" => (palette::SLATE, 55.0),
-        "arcade_floor" | "entry_hall" => (palette::PLUM, 13.0),
+        // Give the two floor finishes their own IDs. A wall or a figure
+        // can use the same base colour without picking up a floor pattern.
+        "machine_shop" => (palette::SLATE, 85.0),
+        "arcade_floor" => (palette::PLUM, 86.0),
+        "vehicle_bay" | "saw_hall" | "warehouse_bay" => (palette::SLATE, 55.0),
+        "entry_hall" => (palette::PLUM, 13.0),
         _ => (palette::SMOKE, 11.0),
     }
 }

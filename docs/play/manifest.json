@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 12345351,
-    "sha256": "893d60f7f9b8f0f3f0c06ff2c25f3a9081fe0040eec76dcb46d02cf059d8c344"
+    "bytes": 12346791,
+    "sha256": "ab6cf4017327eef6dc88d12f9acaec0e7ccb04d5d62e9a7086e1a0d58e660455"
   },
   {
     "path": "data/type.bin.gz",
@@ -36,13 +36,13 @@
   },
   {
     "path": "data/scene.vert",
-    "bytes": 1741,
-    "sha256": "bfb43723efe79d41287de940169792b5a400ab896ed4068f2b70ddd7ce175ef5"
+    "bytes": 1768,
+    "sha256": "b1f2702ca6db508b853c7a65c60cb71457aa82436c00755542f6b11ff27800f7"
   },
   {
     "path": "data/scene.frag",
-    "bytes": 55639,
-    "sha256": "89195fe1f2e6dc51ee0ba44980346bc1471a5e97dd6853fda88f187a3d703c3c"
+    "bytes": 56188,
+    "sha256": "5736a4b3e446352ac2f8d1e1db4c329e8092763633d902490a18ad91b100bb22"
   },
   {
     "path": "data/paint.glsl",
@@ -51,23 +51,23 @@
   },
   {
     "path": "data/tape.frag",
-    "bytes": 5469,
-    "sha256": "06c078d9a5deaa63519dfa2af2b388af50b857dfaa95996e756f6c3872da7af9"
+    "bytes": 5539,
+    "sha256": "f45dd42730a5484923515507928ef0e255d3010603481d3c10ce22dff3baec60"
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 11706145,
-    "sha256": "5546c019fb3d2b5838ae3ca5be252a33cc58860aa5d595681003bb29e05b985e"
+    "bytes": 11706221,
+    "sha256": "09cbac2c4990b408e900a2d85ad2a7301eb83198eccb65985bc182fb6e45dda9"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 9590547,
-    "sha256": "f0d88e821af97388e681fd3a5b0bf140c2d30c38c3b2d969fffc893d41b45d97"
+    "bytes": 9590544,
+    "sha256": "2dfc40ad0b6c253e56795157078c6305c7bfd30c7b9dc15d0677e7dde51998e9"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 12854580,
-    "sha256": "70b99ca97121f8f3394ddb05ddd21845e6df6c8305a0548ae5e16a592f4f6d2c"
+    "bytes": 12854629,
+    "sha256": "58d7a3c2e518124a0cd85511ef5bebb61d226b8be0a42091e643b26759bf6b9b"
   },
   {
     "path": "data/brush.bin.gz",
@@ -103,6 +103,11 @@
     "path": "data/walls.bin.gz",
     "bytes": 212059,
     "sha256": "4d180e269a650f5212aeb7952b40804b20f9e3f54d490fd14a31ddf78af93786"
+  },
+  {
+    "path": "data/floors.bin.gz",
+    "bytes": 1622790,
+    "sha256": "3c820d50fec0cb703eff877407a5fd5bb49f1f6b454ee00060e4181e289f5fcc"
   },
   {
     "path": "data/traders.bin.gz",

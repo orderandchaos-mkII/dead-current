@@ -9,6 +9,9 @@ namespace {
 using std::to_string;
 using WindowSize = std::pair<int, int>;
 using P = Preferences;
+constexpr int renderLevels[] = {View::Eco, View::Low, View::High, View::Ultra};
+constexpr const char *renderNames[] = {"ECO   /   768", "LOW   /   960", "HIGH   /   1600", "ULTRA   /   1920"};
+static_assert(std::size(renderLevels) == std::size(renderNames));
 enum Row {
     Mode,
     Resolution,
@@ -43,7 +46,8 @@ constexpr Option options[] = {
      "Choose a window size. Display changes revert after 15 seconds unless you confirm.", &P::width, 960,
      16384},
     {"quality", "Render quality",
-     "Eco skips bloom and raindrop rings. Wet patches and foot splashes stay visible.", &P::quality, 0, 2},
+     "Low is the default. Eco saves power. Ultra adds sharper textures and detailed floors.",
+     &P::quality, 0, int(std::size(renderLevels)) - 1},
     {"vsync", "Vertical sync", "Sync frames to your display to reduce tearing. This can add input latency.",
      &P::vsync},
     {"cap", "Raid frame limit", "Cap frames per second to reduce graphics load. The base runs at 30 FPS.",
@@ -200,7 +204,9 @@ void Settings::snapshot(App &app) {
     syncAvailable = app.window && SDL_GL_GetCurrentContext() && SDL_GL_GetSwapInterval(&interval);
     if (syncAvailable)
         applied.vsync = interval != 0;
-    applied.quality = app.v.quality;
+    const auto level = std::find(std::begin(renderLevels), std::end(renderLevels), app.v.quality);
+    if (level != std::end(renderLevels))
+        applied.quality = int(level - std::begin(renderLevels));
     applied.film = app.v.film;
     applied.ink = app.v.ink;
     applied.lightning = app.v.lightning;
@@ -394,7 +400,7 @@ void Settings::commit(App &app) {
     }
     applied = draft;
     mix(app, applied);
-    app.v.quality = applied.quality;
+    app.v.quality = renderLevels[applied.quality];
     app.v.film = applied.film;
     app.v.ink = applied.ink;
     app.v.lightning = applied.lightning;
@@ -637,7 +643,7 @@ void Settings::draw(App &app) {
                 text =
                     draft.fullscreen ? sizeName(desktopW, desktopH) : sizeName(draft.width, draft.height);
             else if (i == Quality)
-                text = v == 2 ? "HIGH   /   1600" : v ? "LOW   /   960" : "ECO   /   768";
+                text = renderNames[v];
             else if (i == Cap)
                 text = v ? to_string(v) + " FPS" : "UNCAPPED";
             else if (i == Outlines)

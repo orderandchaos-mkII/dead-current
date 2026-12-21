@@ -2,7 +2,7 @@
 #define GROUND_SPAN 192.0
 #endif
 in vec3 P,inkRGB,N;
-  flat in int M;
+  flat in int material;
   uniform vec3 eye;
   uniform vec4 rot;
   uniform vec2 cant;
@@ -15,7 +15,8 @@ in vec3 P,inkRGB,N;
 #ifdef GL_ES
   precision highp sampler2DArray;
 #endif
-  uniform sampler2DArray prints,lootPaint,spatter,wallInk;
+  uniform sampler2DArray prints,lootPaint,spatter,wallInk,floorFinish;
+  uniform bool floorDetail;
   uniform float time,flash,torch,flare;
   uniform vec4 lights[4],portable[2],cones[2];
 #ifdef DISTRICT_TRIAL
@@ -265,6 +266,9 @@ in vec3 P,inkRGB,N;
   float effectFog(){return 1.;}
 #endif
   void main(){
+    // The district exporter tags the top faces of workshop and arcade
+    // floors. Keep their original lighting and ink response at every tier.
+    int M=material==85 ? 55 : material==86 ? 13 : material;
     // Only the five reconstructed shells use a UV atlas. Keep their
     // paint under the same ink, fog, local lights and night exposure.
     bool printedCase=M>=45 && M<50;
@@ -1165,6 +1169,12 @@ in vec3 P,inkRGB,N;
       fog=horizon*(1.-.975*blackout)+vec3(.52,.64,.92)*flash;
       float visible=exp(-max(0.,l-2.)*density);
 #endif
+      if(floorDetail && (material==85 || material==86)){
+        bool shop=material==85;
+        vec2 uv=shop ? (P.xz-vec2(0.,7.))/9. : (P.xz-vec2(.2,-.1))/3.6;
+        vec3 pigment=texture(floorFinish,vec3(uv,shop?0.:1.)).rgb*(255./96.);
+        col*=mix(vec3(1.),pigment,shop?1.:.85);
+      }
       if(!radiant && !actor){
         // Soft shoulder so warm fittings retain paint detail and the blue
         // channel can roll off gradually in fluorescent pools.

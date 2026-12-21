@@ -129,7 +129,9 @@ ctest --test-dir build --output-on-failure
 ./build/dead-current --eco
 ```
 
-Use `--high` for the larger scene buffer or `--no-flash` to disable lightning flashes. The in-game **Settings** view includes window size, render quality, frame limits, film grain, outlines, mouse and separate audio levels. Display changes roll back if unconfirmed. For hardware profiling run `./build/dead-current --benchmark --eco` on the target machine.
+New desktop and browser profiles start on **Low**. Press **O** at base, select **Render quality** and press **Enter** to apply. Eco, Low and High cap scene width at 768, 960 and 1600 pixels. **Ultra** renders at up to 1920 pixels wide, sampling slightly above the output resolution on smaller displays. It adds workshop and arcade floor detail, up to 8× anisotropic texture filtering and lighter film grain. Press **P** to see the actual scene size and frame timing. Existing saves keep their selected preset.
+
+Native launch options include `--eco`, `--low`, `--high`, `--ultra` and `--no-flash` to disable lightning flashes. The in-game **Settings** view includes window size, render quality, frame limits, film grain, outlines, mouse and separate audio levels. Display changes roll back if unconfirmed. For hardware profiling run `./build/dead-current --benchmark --eco` on the target machine.
 
 ## Stash artwork
 

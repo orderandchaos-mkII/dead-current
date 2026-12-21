@@ -15,8 +15,14 @@ for (const asset of require(root+'/manifest.json')) {
   assert.equal(createHash('sha256').update(b).digest('hex'),asset.sha256);
   data.set(asset.path.replace('data/','assets/'),b);
 }
-let draws=0,bytes=0;
+let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
+const filters=[];
 const gl=new Proxy({
+  getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
+  getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
+  texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
+  texImage3D:(target,level,format,w,h,layers)=>{if(w===768 && h===768 && layers===2)floorUploads++;},
+  deleteTexture:()=>deleted++,
   viewport:(x,y,w,h)=>frames.push([x,y,w,h]),
   shaderSource:(_,code)=>shaders.push(code),
   getShaderParameter:()=>true, getProgramParameter:()=>true,
@@ -40,6 +46,33 @@ async function run() {
     game.dcPointer(x/1280,y/720,0,0,1,0,0);
   }
   check(0);
+  const preferences='dead-current:solo:preferences.ini';
+  const scene=(w,h)=>assert.ok(frames.some(f=>f[2]===w && f[3]===h),'scene '+w+' x '+h);
+  const apply=(keys,w,h)=>{
+    key(18);check(9);
+    for(const code of keys)key(code);
+    frames.length=0;
+    key(40);check(0);
+    scene(w,h);
+  };
+  scene(960,540);
+  assert.equal(floorUploads,0);
+  assert.deepEqual(filters,[]);
+  game.dcResize(1920,1080);
+  apply([79],1600,900);
+  assert.equal(floorUploads,0);
+  apply([79],1920,1080);
+  assert.equal(floorUploads,1);
+  assert.deepEqual(filters,[4,4,4,4,4]);
+  assert.match(atob(saves.get(preferences)),/^quality=3$/m);
+  apply([79],768,432);
+  assert.equal(deleted,1);
+  assert.deepEqual(filters.slice(5),[1,1,1,1]);
+  apply([80],1920,1080);
+  assert.equal(floorUploads,2);
+  apply([21],960,540); // Reset to Low.
+  assert.equal(deleted,2);
+  game.dcResize(1280,720);
   assert.ok(shaders.length>=6 && shaders.every(s=>s.startsWith('#version 300 es')));
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
@@ -106,9 +139,18 @@ async function run() {
   game.dcSave();
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
   const before=saves.get('dead-current:solo:profile.bin');
+  filterLimit=0; // A fresh context without anisotropic filtering.
+  const filterCalls=filters.length;
   const again=await boot();
   again.dcSave();
   assert.equal(saves.get('dead-current:solo:profile.bin')===before,true,'saved profile should round-trip');
+  for (const n of [18,79,79,40]) {
+    again.dcKey(n,1,0,0);again.dcKey(n,0,0,0);
+  }
+  again.dcStep(1/30);
+  assert.equal(floorUploads,3);
+  assert.equal(filters.length,filterCalls);
+  assert.match(atob(saves.get(preferences)),/^quality=3$/m);
   // The default district is Switchyard. Go straight into a blackout on the second boot.
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);

@@ -19,10 +19,11 @@ layout(location=0)in vec3 pos;
   uniform vec3 coordOrigin;
   uniform float time,coordScale;
   out vec3 P,inkRGB,N,Fibre;
-  flat out int M;
+  flat out int material;
   void main(){
     vec3 v=pos*coordScale+coordOrigin;
-    M=int(mat+.1);N=normal;inkRGB=rgb;
+    int M=int(mat+.1);
+    material=M;N=normal;inkRGB=rgb;
     if(M==4){
       float gust=sin(v.x*.43+v.z*.28+time*2.4)+.5*sin(v.z*.9+time*4.1);
       v.x+=.113*gust*normal.y*min(1.,rest.x/232.);

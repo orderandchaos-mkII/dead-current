@@ -3,7 +3,7 @@
 in vec2 coord;
 out vec4 color;
 uniform sampler2D scene, dust;
-uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1 or 2 film
+uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1–4 film / 5 Ultra
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
 uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
@@ -17,6 +17,7 @@ void main(){
     bool preview=printStyle.y>.5;
     if(preview&&original.a>.919)discard;
     bool camera=settings.w>=0.;
+    bool ultra=settings.w>4.5;
     vec3 rgb=original.rgb;
     vec2 radial=coord*2.-1.;
     float edge=dot(radial,radial);
@@ -24,7 +25,7 @@ void main(){
     float figure=1.-smoothstep(.506,.628,original.a);
     if(settings.w>.5){
         // Mild fringing on the outer lens, never through figures or small goggles.
-        vec2 shift=texel*radial*min(.88,edge*.68)*(1.-.91*figure);
+        vec2 shift=texel*radial*min(.88,edge*.68)*(1.-.91*figure)*(ultra?.30:1.);
         rgb.r=textureLod(scene,uv+shift,0.).r;
         rgb.b=textureLod(scene,uv-shift,0.).b;
         vec3 soft=textureLod(scene,uv,2.25).rgb;
@@ -70,7 +71,7 @@ void main(){
         vec2 screen=mat2(.818,.575,-.575,.818)*px;
         float dotInk=sin(screen.x*2.)*sin(screen.y*2.);
         rgb*=.987+.013*cos(px.y*3.14159265);
-        rgb+=(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
+        rgb+=(ultra?.55:1.)*(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
              (1.-.61*blackout)*(1.-.54*figure);
     }
     // Wet, irregular ink on the glass. HUD text is drawn afterwards.

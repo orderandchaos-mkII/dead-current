@@ -2,7 +2,7 @@
   "renderer": "5818db5c1903feb0b2033f66ad64eea4d9da963d2d8daacea75926ea5e3cf33d",
   "exporter": "a06f1f3c3e10e875d66058442d77c1d17a842582a4a5f0994860616f2e1843f6",
   "Y": {
-    "source": "5546c019fb3d2b5838ae3ca5be252a33cc58860aa5d595681003bb29e05b985e",
+    "source": "09cbac2c4990b408e900a2d85ad2a7301eb83198eccb65985bc182fb6e45dda9",
     "roofs": 67,
     "slabs": 67,
     "samples": 19363,
@@ -45,7 +45,7 @@
     }
   },
   "B": {
-    "source": "f0d88e821af97388e681fd3a5b0bf140c2d30c38c3b2d969fffc893d41b45d97",
+    "source": "2dfc40ad0b6c253e56795157078c6305c7bfd30c7b9dc15d0677e7dde51998e9",
     "roofs": 55,
     "slabs": 71,
     "samples": 20519,
@@ -88,7 +88,7 @@
     }
   },
   "M": {
-    "source": "70b99ca97121f8f3394ddb05ddd21845e6df6c8305a0548ae5e16a592f4f6d2c",
+    "source": "58d7a3c2e518124a0cd85511ef5bebb61d226b8be0a42091e643b26759bf6b9b",
     "roofs": 78,
     "slabs": 78,
     "samples": 22542,

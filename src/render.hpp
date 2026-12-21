@@ -29,9 +29,18 @@ constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .1
     white{.9f, .93f, .89f}, gray{.61f, .72f, .73f}, orange{1, .34f, .53f};
 struct View {
     static constexpr float deviceFocal=1.28f;
+    // Keep the full-resolution cameras used by the stills and film tools
+    // separate from the four player-facing choices in Settings.
+    enum Quality { Eco = 0, Low = 1, High = 2, Survey = 3, Capture = 4, Ultra = 5 };
+    int sceneWidth(int output) const {
+        if (quality == Ultra) return std::min(1920, output * 10 / 9);
+        if (quality == Survey || quality == Capture) return output;
+        return std::min(output, quality == High ? 1600 : quality == Low ? 960 : 768);
+    }
+    bool showDevice() const { return quality != Survey; }
     Gait gait{};
     float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
-    int quality = 1, ink = 1;
+    int quality = Low, ink = 1;
     bool optic = true, menu = true, lightning = true, film = true;
     // Local presentation. The host has already settled this raid.
     float descent=-1, gripAtDeath=0;
@@ -185,6 +194,10 @@ struct Renderer {
     GLuint film = 0;
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1;
     GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
+    GLuint floorMap = 0;
+    GLint floorSampler = -1, floorDetail = -1;
+    int anisotropy = 1;
+    void setUltra(bool enabled);
     GLuint lodgeMap = 0, basinMap = 0, mistMap = 0;
     vector<Vertex> veils;
     GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;

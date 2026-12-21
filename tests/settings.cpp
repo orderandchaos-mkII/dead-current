@@ -160,6 +160,40 @@ void noWindow() {
           !second.showPerf);
     CHECK(!second.audio.muteChat && second.audio.mixer.environment == 1 && second.settings.frameLimit == 0);
 }
+void qualityLevels() {
+    Temp temp;
+    App app(1986);
+    CHECK(app.settings.load(app, temp.path));
+    CHECK(app.v.quality == View::Low && app.v.sceneWidth(1728) == 960);
+    auto step = [&](SDL_Scancode direction, int quality, int width) {
+        app.show(Options);
+        key(app, direction);
+        key(app, SDL_SCANCODE_RETURN);
+        CHECK(app.v.quality == quality && app.v.sceneWidth(1728) == width && app.v.showDevice());
+    };
+    step(SDL_SCANCODE_RIGHT, View::High, 1600);
+    step(SDL_SCANCODE_RIGHT, View::Ultra, 1920);
+    CHECK(app.v.sceneWidth(3840) == 1920 && app.v.sceneWidth(1280) == 1422);
+    CHECK(temp.read().find("quality=3\n") != string::npos);
+    App restored(1987);
+    CHECK(restored.settings.load(restored, temp.path));
+    CHECK(restored.v.quality == View::Ultra && restored.v.showDevice());
+    restored.show(Options);
+    key(restored, SDL_SCANCODE_LEFT);
+    key(restored, SDL_SCANCODE_ESCAPE);
+    CHECK(restored.v.quality == View::Ultra);
+    step(SDL_SCANCODE_RIGHT, View::Eco, 768);
+    step(SDL_SCANCODE_LEFT, View::Ultra, 1920);
+    app.show(Options);
+    key(app, SDL_SCANCODE_R);
+    key(app, SDL_SCANCODE_RETURN);
+    CHECK(app.v.quality == View::Low && temp.read().find("quality=1\n") != string::npos);
+    View camera;
+    camera.quality = View::Survey;
+    CHECK(!camera.showDevice() && camera.sceneWidth(3840) == 3840);
+    camera.quality = View::Capture;
+    CHECK(camera.showDevice() && camera.sceneWidth(3840) == 3840);
+}
 void invalidFiles() {
     Temp temp;
     App app(1986);
@@ -182,6 +216,7 @@ void invalidFiles() {
     CHECK(app.settings.save(app) && temp.read() == replace("effects=100", "effects=57"));
     for (auto bad : {replace("version=1", "version=2"), replace("cap=0", "cap=92"), saved.substr(0, 40),
                      saved + "master=52\n", replace("width=1280", "width=8192"),
+                     replace("quality=1", "quality=4"), replace("quality=1", "quality=-1"),
                      replace("ink=1", "ink=3"), replace("ink=1", "ink=-1"), saved + "ink=0\n",
                      replace("master=76", "master=101"), replace("sensitivity=100", "sensitivity=nan"),
                      replace("film=1", "film=-1"), saved + std::string(5000, 'x')}) {
@@ -290,6 +325,7 @@ void levels() {
 int main() {
     try {
         noWindow();
+        qualityLevels();
         invalidFiles();
         levels();
         CHECK(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));

@@ -1397,9 +1397,15 @@ fn write_native_bin_mesh(
 
         let first = cursor;
         for t in &tris {
-            // Studio uses 81 for polished tiles. Native 81 is a particle streak.
-            let mat = match clamp_u8(t.v[0].mat) {81 => 84, other => other};
             let ny = t.v[0].norm[1];
+            // Native 81 is a particle streak. Preserve the slab sides and
+            // undersides, including their original wall edge coordinates.
+            let mat = match clamp_u8(t.v[0].mat) {
+                81 => 84,
+                85 if ny < 0.97 => 55,
+                86 if ny < 0.97 => 13,
+                other => other,
+            };
             // Compute wallInk edge-distance UV bytes for vertical wall materials (12, 54..59)
             let is_wall_skin = (mat == 12 || (mat >= 54 && mat <= 59)) && ny.abs() < 0.2;
             let wall_rest: [[u8; 3]; 3] = if mat == 77 {

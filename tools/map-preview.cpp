@@ -588,6 +588,7 @@ struct MapRenderer {
         glActiveTexture(GL_TEXTURE7);
         glBindTexture(GL_TEXTURE_2D_ARRAY, wallTex);
         glUniform1i(loc("wallInk"), 7);
+        glUniform1i(loc("floorFinish"), 7); // The map preview uses the base finishes.
         {
             constexpr int edge = 384, layers = 6;
             vector<uint8_t> px(edge * edge * layers * 3, 180);
