@@ -234,6 +234,10 @@ function preview(candidate=state.build){
   const active=code(candidate)===code(state.build);
   const {frame,parts}=candidate,r=B.read(candidate);
   $('modelName').textContent=name(frame);
+  const film=$('night-clip');
+  film.dataset.film=name(frame).toLowerCase();
+  film.href='live-fire/'+film.dataset.film+'.mp4';
+  film.setAttribute('aria-label','Watch '+name(frame)+' at night, 4.8 seconds. Contains flashing lights and blood.');
   const idx=db.frames.indexOf(host(frame));
   $('kind').textContent=(active?'DC '+two(idx+1):'Preview')+'   /   '+type[frame][0];
   if(active&&state.title){

@@ -32,6 +32,8 @@ During a solo session, site links open in a separate tab to preserve the raid. P
 
 The [Overdrive build guide](tools/reel/overdrive/README.md) covers the weapon mods film in Equipment, Media and the Armoury. The player requests video only on activation. It follows the edit through eight named 3D builds. Opening a build from inside the Armoury starts a new tab so work on the bench stays intact. Run `npx playwright test overdrive.spec.cjs` from `tools/site` for playback, layout, captions, audio and build-link checks.
 
+In [Media](docs/index.html#live-fire), open **Live Fire** for the widescreen and vertical edits or **Blackout** for torchlight encounters with game audio only. Both films offer nine short night clips. In the Armoury, **Night clip** opens footage for the selected weapon and leaves the build intact. The clips show preset builds. Run `python3 tools/site/live-fire.py` with FFmpeg and the local exports in `captures/local/weapon-promo/Night-Shift/` to rebuild the web videos, posters and English captions under `docs/armoury/live-fire/`.
+
 The [World Studio build guide](tools/reel/world-studio/README.md) covers the film, short cut and matched comparison images. Both films use native playback controls and English captions. To check chapter seeking, use a server with byte-range support such as Pages, open the page from disk or run the browser tests. Some versions of Python’s simple HTTP server only serve whole files.
 
 ## Rebuild the campaign

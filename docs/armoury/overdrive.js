@@ -18,6 +18,10 @@
   // End film data
 
   if(!window.HTMLDialogElement?.prototype.showModal)return;
+  // Both collections use one player so a new film never plays over the last one.
+  const films=window.weaponFilms||[];
+  const featured=films.filter(cut=>!cut.site);
+  const clips=films.filter(cut=>cut.site);
   const base=new URL('.',document.currentScript.src);
   const asset=path=>new URL(path,base).href;
   const inArmoury=!!document.getElementById('bench-tabs');
@@ -58,11 +62,13 @@
     document.dispatchEvent(new CustomEvent('overdrive-toggle',{detail:dialog.open}));
   }
   function mark(){
-    const closing=movie.currentTime>=selected.closing;
+    if(!movie)return;
+    const closing=Number.isFinite(selected.closing)&&movie.currentTime>=selected.closing;
     if(flashes.hidden!==closing){
       demo.hidden=!closing;
       flashes.hidden=closing;
     }
+    if(!cuts.includes(selected))return;
     const elapsed=movie.currentTime-selected.start;
     // Compare in milliseconds so exact frame boundaries survive floating point subtraction.
     const link=links[Math.floor(Math.round(elapsed*1000)/(selected.hold*1000))];
@@ -84,24 +90,36 @@
   }
   function choose(cut){
     dialog.scrollTop=0;
-    if(movie && cut===selected)return;
+    if(movie && cut===selected){
+      movie.currentTime=0;
+      movie.play().catch(()=>{ /* Native controls remain available. */ });
+      return;
+    }
     const previous=movie;
     const captions=previous?.textTracks[0]?.mode==='showing';
     release();
     selected=cut;
-    const vertical=cut===cuts[1];
+    const combat=films.includes(cut);
+    const vertical=cut===cuts[1]||!!cut.vertical;
+    const title=cut.title||'Overdrive';
+    find('#od-title').textContent=title;
     dialog.classList.toggle('od-vertical',vertical);
     buttons.forEach((b,i)=>press(b,cuts[i]===cut));
+    filmButtons.forEach((b,i)=>press(b,featured[i]===cut));
+    clipLinks.forEach((link,i)=>{
+      if(clips[i]===cut)link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    });
     message.textContent='';
     const video=movie=document.createElement('video');
     video.controls=true;
     video.playsInline=true;
     video.preload='none';
-    video.setAttribute('aria-label','Overdrive · Weapon mods'+(vertical?' · Vertical':''));
+    video.setAttribute('aria-label',title+(cut.site?' · '+cut.site:'')+(combat?'':' · Weapon mods')+(vertical?' · Vertical':''));
     video.poster=asset(cut.file+'.webp');
     video.src=asset(cut.file+'.mp4');
     save.href=video.src;
-    save.download='Dead-Current-Overdrive'+(vertical?'-Vertical':'')+'.mp4';
+    save.download='Dead-Current-'+title.replaceAll(' ','-')+(cut.site?'-Night':'')+(vertical?'-Vertical':'')+'.mp4';
     const track=document.createElement('track');
     track.kind='captions';
     track.srclang='en';
@@ -127,12 +145,31 @@
       message.textContent='Press play in the video controls or download the MP4.';
     });
   }
-  const buttons=cuts.map((cut,i)=>{
+  function cutButton(cut,label,seconds){
     const button=document.createElement('button');
-    button.innerHTML=(i?'Vertical':'Full film')+' <span>00:'+cut.duration+'</span>';
+    button.innerHTML=label+' <span>00:'+seconds+'</span>';
     button.onclick=()=>choose(cut);
-    find('.od-cuts').append(button);
     return button;
+  }
+  const buttons=cuts.map((cut,i)=>cutButton(cut,i?'Vertical':'Full film',cut.duration));
+  const filmButtons=featured.map(cut=>cutButton(cut,cut.vertical?'Vertical':cut.title,cut.duration));
+  const clipLinks=clips.map(cut=>{
+    const link=document.createElement('a');
+    link.href=asset(cut.file+'.mp4');
+    link.setAttribute('aria-label','Watch '+cut.title+' at '+cut.site);
+    const img=document.createElement('img');
+    img.alt='';
+    img.dataset.src=asset(cut.file+'.webp');
+    const text=document.createElement('span'),label=document.createElement('b');
+    label.textContent=cut.title;
+    text.append(label,cut.site);
+    link.append(img,text);
+    link.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      choose(cut);
+    };
+    return link;
   });
   const links=builds.map(({frame,title,hash})=>{
     const a=document.createElement('a');
@@ -145,7 +182,6 @@
     name.textContent=frame;
     label.append(name,title);
     a.append(img,label);
-    find('.od-builds').append(a);
     return a;
   });
   for(const link of [demo,...links]){
@@ -173,18 +209,27 @@
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)movie?.pause();});
   window.addEventListener('pagehide',()=>movie?.pause());
-  for(const link of document.querySelectorAll('[data-overdrive]')){
+  for(const link of document.querySelectorAll('[data-overdrive],[data-film]')){
     link.setAttribute('aria-haspopup','dialog');
     link.addEventListener('click',e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      const combat=link.hasAttribute('data-film');
+      const cut=combat?films.find(f=>f.file==='live-fire/'+link.dataset.film):cuts[0];
+      if(!cut)return; // The anchor is also a direct MP4 fallback.
       e.preventDefault();
-      if(!dialog.isConnected){
-        document.body.append(dialog);
-        for(const img of dialog.querySelectorAll('img'))img.src=img.dataset.src;
+      if(!dialog.isConnected)document.body.append(dialog);
+      dialog.classList.toggle('od-combat',combat);
+      find('.od-cuts').replaceChildren(...(combat?filmButtons:buttons));
+      find('.od-lineup h3').textContent=combat?'Night clips · 4.8 s':'Open in the Armoury';
+      find('.od-builds').replaceChildren(...(combat?clipLinks:links));
+      for(const img of dialog.querySelectorAll('img:not([src])')){
+        img.src=img.dataset.src;
       }
+      find('#od-title').textContent=cut.title||'Overdrive';
+      find('.od-cuts').setAttribute('aria-label',combat?'Weapon films':'Film format');
       dialog.showModal();
       notify();
-      choose(cuts[0]);
+      choose(cut);
     });
   }
 })();

@@ -20,6 +20,96 @@ async function fits(page){
   expect(await dialog.evaluate(d=>[d.scrollWidth-d.clientWidth,document.documentElement.scrollWidth-innerWidth])).toEqual([0,0]);
 }
 
+test('Media plays the night films and all nine clips on demand, sharing a single player',async({page})=>{
+  const requests=new Set();
+  const videos=base+'armoury/live-fire/';
+  page.on('request',r=>{if(r.url().endsWith('.mp4'))requests.add(r.url());});
+  await page.goto(base+'index.html#media');
+  await page.locator('#live-fire img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await shot(page,'lf-media');
+  expect([...requests]).toEqual([]);
+  const dialog=page.locator('#overdrive'),video=dialog.locator('video');
+  const poster=page.locator('[data-film="live-fire"]');
+  await page.click('#sound');
+  await poster.press('Enter');
+  await playing(video,38.4);
+  expect([...requests]).toEqual([videos+'live-fire.mp4']);
+  await expect(page.locator('#music')).toHaveJSProperty('paused',true);
+  await dialog.locator('.od-cc').click();
+  const cues=async n=>expect.poll(()=>video.evaluate(v=>v.textTracks[0].cues?.length)).toBe(n);
+  await cues(15);
+  await cue(video,8.5);
+  await fits(page);
+  await shot(page,'lf-kite');
+  await dialog.getByRole('button',{name:/Vertical/}).click();
+  await playing(video,38.4);
+  await cues(15);
+  await expect(dialog.locator('.od-save')).toHaveAttribute('download','Dead-Current-Live-Fire-Vertical.mp4');
+  await expect.poll(()=>video.evaluate(v=>[v.videoWidth,v.videoHeight])).toEqual([720,1280]);
+  await fits(page);
+  await dialog.getByRole('button',{name:/Blackout/}).click();
+  await playing(video,33.4);
+  await cues(9);
+  const clips=dialog.locator('.od-builds a');
+  await expect(clips).toHaveCount(9);
+  for(const [i,key] of ['vesper','lumen','kite','breaker','keel','morrow','shrike','toll','kiln-ox'].entries()){
+    await clips.nth(i).click();
+    await playing(video,4.8);
+    await cues(1);
+    await expect(dialog.locator('.od-save')).toHaveAttribute('href',videos+key+'.mp4');
+    await expect(clips.nth(i)).toHaveAttribute('aria-current','true');
+    await expect(dialog.locator('[aria-current]')).toHaveCount(1);
+  }
+  expect(requests.size).toBe(12);
+  await page.keyboard.press('Escape');
+  await expect(poster).toBeFocused();
+  await expect(page.locator('#music')).toHaveJSProperty('paused',false);
+  await expect(video).toHaveCount(0);
+  await page.click('#media [data-overdrive]');
+  await playing(video,40);
+  await expect(dialog.locator('.od-builds a')).toHaveCount(8);
+});
+
+test('Blackout and vertical Live Fire fit phones, tablets and landscape screens',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(base+'index.html#live-fire');
+  await page.locator('#live-fire img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await shot(page,'lf-media-phone');
+  await page.click('[data-film="blackout"]');
+  const player=page.locator('#overdrive video');
+  for(const vertical of [false,true]){
+    if(vertical)await page.getByRole('button',{name:/Vertical/}).click();
+    await playing(player,vertical?38.4:33.4);
+    await cue(player,8.45);
+    for(const [width,height] of [[390,844],[320,600],[680,330],[810,640],[950,700],[1100,625],[1440,900]]){
+      await page.setViewportSize({width,height});
+      await page.locator('#overdrive').evaluate(d=>d.scrollTop=0);
+      await fits(page);
+      if(width===390||width===1100)await shot(page,'lf-'+width+(vertical?'-vertical':'-blackout'));
+    }
+  }
+});
+
+test('the Armoury night clip follows the selected frame and keeps the build',async({page})=>{
+  await page.goto(pathToFileURL(path.join(root,'armoury/index.html')).href);
+  const link=page.locator('#night-clip');
+  await expect(link).toHaveAttribute('href','live-fire/lumen.mp4');
+  await page.locator('#frames [data-frame="41"]').click();
+  const saved=page.url();
+  await expect(link).toHaveAttribute('href','live-fire/kite.mp4');
+  await shot(page,'lf-armoury');
+  await link.click();
+  const dialog=page.getByRole('dialog',{name:'Kite'});
+  await playing(dialog.locator('video'),4.8);
+  await expect(dialog.locator('[aria-current]')).toContainText('Switch House');
+  await dialog.locator('.od-cc').click();
+  await expect.poll(()=>dialog.locator('video').evaluate(v=>v.textTracks[0].cues?.[0]?.text)).toContain('pistol');
+  await dialog.locator('.od-close').click();
+  await expect(link).toBeFocused();
+  await expect(page).toHaveURL(saved);
+  await expect(page.locator('#undo')).toBeEnabled();
+});
+
 test('Overdrive is on demand, follows the cut, switches captions and hands audio back',async({page})=>{
   const movies=new Set();
   page.on('request',r=>{if(r.url().endsWith('.mp4'))movies.add(r.url());});

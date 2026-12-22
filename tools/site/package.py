@@ -24,6 +24,10 @@ VALID={
   'armoury': {'index.html','armoury.css','database.js','solver.js','model.js','bench.js','counter.jpg',
               'overdrive.css','overdrive.js','overdrive.mp4','overdrive.vtt','overdrive.webp',
               'overdrive-short.mp4','overdrive-short.vtt','overdrive-short.webp'},
+  'armoury/live-fire': {'films.js'} | {
+      key+ext for key in ('live-fire','live-fire-vertical','blackout','vesper','lumen','kite',
+                          'breaker','keel','morrow','shrike','toll','kiln-ox')
+      for ext in ('.mp4','.webp','.vtt')},
   'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
             'turntables.js','shelf.js','cast.js','data-Y.js','data-B.js','data-M.js','placements.js',
             'model.js','library.js','new-props.js','atlas.jpg','topology.webp',
