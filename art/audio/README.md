@@ -9,6 +9,8 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 | Compare | Listen for |
 |---|---|
 | [Before](../../captures/audio/before.wav) · [After](../../captures/audio/after.wav) | Matched sequence of contact, pulse and creature cues |
+| [Storm comparison](../../captures/audio/weather-comparison.wav) · [Ultra film](../../captures/Dead-Current-Weather.mp4) | The same eight seconds of the storm, matched at −19 LUFS. The new take starts at 8.5 seconds. The film contains three lightning flashes. |
+| [Switchyard gate](../../captures/audio/weather-gate.wav) | Follow the boots out into the rain and back indoors. The first thunder arrives outside at 6.6 seconds. The second hits the closed shutter at 17.4 seconds. |
 | [Relay door](../../captures/audio/gates.wav) · [travel study](../../captures/gates.png) | Listen from inside as the door opens, shuts and reverses partway through its next trip. Footsteps outside reveal the changing gap. |
 | [Threshold](../../captures/audio/threshold.wav) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
 | [Melee comparison](../../captures/audio/swings.wav) | Three miss and contact pairs followed by masonry, metal, timber, earth, water and a Horror in the relay room. |
@@ -39,7 +41,11 @@ The [four motor takes](../../src/textures.cpp) use the same motion curve as the 
 
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 19,771,276 bytes of signed PCM and metadata. The shared float samples use 39,539,968 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 500 dry takes in 24,142,684 bytes of signed PCM and metadata. The shared float samples use 48,281,344 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
+
+The [weather bank](../../assets/weather.dca) holds interleaved stereo PCM at 24 kHz. The [offline editor](../../tools/weather.py) prepares ten generated effects and separates six close droplets from the rainfall. The [48 kHz mixer](../../src/storm-audio.cpp) reads them in memory on desktop and in the browser. It uses the original synthesized weather if this bank is unavailable. A valid desktop override in `assets/audio/` named `thunder-1.wav` through `thunder-4.wav` takes precedence for that variation.
+
+The [weather listening guide](../../WEATHER.md) includes the camera track, source notes and reproduction steps. The original takes and directions stay in local production storage. To rebuild the bank on the editing machine, run `python3 tools/weather.py captures/local/audio/weather/sky-01` with FFmpeg installed.
 
 The following are developer checks. They run from the project root.
 

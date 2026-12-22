@@ -17,13 +17,20 @@ for (const asset of require(root+'/manifest.json')) {
 }
 let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
 const filters=[];
+const weatherUniforms={};
 const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
   getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
+  texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
+    if(layout===0x8227)assert.equal(data.byteLength,w*h*2,'water and shelter channels');
+  },
   texImage3D:(target,level,format,w,h,layers)=>{if(w===768 && h===768 && layers===2)floorUploads++;},
   deleteTexture:()=>deleted++,
   viewport:(x,y,w,h)=>frames.push([x,y,w,h]),
+  getUniformLocation:(_,name)=>name,
+  uniform4f:(name,a,b,c,d)=>{if(name==='squall')weatherUniforms.sky=[a,b,c,d];},
+  uniform2f:(name,x,y)=>{if(name==='rainfall')weatherUniforms.water=[x,y];},
   shaderSource:(_,code)=>shaders.push(code),
   getShaderParameter:()=>true, getProgramParameter:()=>true,
   checkFramebufferStatus:()=>0x8cd5,
@@ -38,6 +45,17 @@ async function boot() {
 }
 async function run() {
   const game=await boot();
+  // Record the sky and the waterline delivered to WebGL at deployment.
+  // The fixed test seed must exercise more than one opening across raids.
+  const openings=new Set();
+  function opening() {
+    const [from,to,glass,aurora]=weatherUniforms.sky;
+    const [threshold,rain]=weatherUniforms.water;
+    assert.equal(from,to);
+    assert.ok([from,glass,aurora,threshold,rain].every(x=>x>=0 && x<=1));
+    assert.equal(rain>0,threshold<.8,'wet starts already have standing water');
+    openings.add([from,glass,aurora].join('/'));
+  }
   const frame=()=>game.dcStep(1/60);
   function check(page) { frame(); assert.equal(game.dcPage(),page); }
   function key(n) { game.dcKey(n,1,0,0); game.dcKey(n,0,0,0); }
@@ -77,6 +95,11 @@ async function run() {
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
   assert.ok(data.get('assets/ambience.dca').length>1000000);
+  const weather=data.get('assets/weather.dca');
+  assert.equal(weather.toString('ascii',0,4),'DCW1');
+  assert.equal(weather.readUInt16LE(4),24000);
+  assert.equal(weather.readUInt16LE(6),11);
+  assert.ok(weather.equals(fs.readFileSync(path.resolve(__dirname,'../assets/weather.dca'))));
   assert.ok(data.get('assets/dialogue.dcv').length>1000000);
   assert.ok(data.get('assets/telephone.dcl').length>1000000);
   // The same game workbench runs in WebGL. Check that the preview
@@ -124,6 +147,7 @@ async function run() {
   key(16); check(2);
   key(79); check(2); // Breakwater
   key(40); check(1);
+  opening();
   key(16); check(1);
   key(18); check(1);
   key(18); check(1);
@@ -182,6 +206,7 @@ async function run() {
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),1);
+  opening();
   // Keep running past deployment. The time on the report is the first
   // zero-padded integer pair the freestanding HUD formatter encounters.
   for (let i=0; i<6010 && again.dcPage()===1; ++i) again.dcStep(.2);
@@ -209,8 +234,10 @@ async function run() {
     key(40); check(2);
     key(79); check(2);
     key(40); check(1);
+    opening();
     assert.ok(game.memory.buffer.byteLength<=512*1048576);
   }
+  assert.ok(openings.size>1,'all deployments used the same opening weather');
   // Reset in a second tab, then simulate the first two tabs closing.
   // Neither pagehide save may recreate the deleted runner.
   assert.equal(saves.delete(runtime.profileKey),true);

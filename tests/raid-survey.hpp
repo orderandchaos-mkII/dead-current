@@ -2,7 +2,7 @@
 #include <fstream>
 #include <iomanip>
 #include "screen-lens.hpp"
-#include "storm.hpp"
+#include "weather-fixture.hpp"
 // Production game camera for the three Studio districts. This renders the
 // baked meshes with player optics, weather and ordinary visibility rules.
 namespace dc {
@@ -49,7 +49,11 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             const bool horizon=tag=="B-harbour" || tag=="B-cranes" || tag=="B-quay" || tag=="B-pier" ||
                 tag=="M-clock" || tag=="M-skyline" || tag=="M-pines" || tag=="M-luna";
             const auto savedTime=g.time;
-            if(night && horizon)g.time=storm::latest(g.round,area,35*60).frame+15;
+            const auto savedWeather=g.bits.weatherSeed;
+            if(night && horizon) {
+                weatherTest::opening(g.bits,storm::Sky::Rubine);
+                g.time=weatherTest::first(g.bits,0).frame+15;
+            }
             eye.pos=where;eye.deck=deck;v.menu=false;ultraStill(v);v.time=g.time*tick;
             v.pitch=eye.pitch=pitch;
             v.yaw=eye.yaw=std::atan2(dir.x,-dir.z);
@@ -61,6 +65,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                      <<" draws "<<app.scene.draws<<" tris "<<app.scene.tris<<" ";
             frame.save(folder+tag);++taken;
             g.time=savedTime;
+            g.bits.weatherSeed=savedWeather;
         };
         // Look down an open aisle. Include both edges of the image when
         // choosing a bearing so the camera doesn't hug a partition.

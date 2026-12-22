@@ -83,6 +83,12 @@ Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES
 
 ## Districts and contracts
 
+[Watch the weather roll in](captures/Dead-Current-Weather.mp4) · [Hear the same strike before and after the remix](captures/audio/weather-comparison.wav) · [Compare the light before and after the storm](WEATHER.md)
+
+Each raid has its own weather. You might arrive in a thunderstorm or see the sky cloud over and clear without rain. Conditions often last five to ten minutes, but a squall can build in seconds, pass in a few minutes or leave steady rain behind.
+
+Watch the road as the clouds swallow the eclipse. The office lights stay warm, wind hits the wires and the first drops follow. Rubine lightning can travel sideways under the cloud. Listen for the delay before the thunder. The film contains three lightning flashes.
+
 | District | Contracts | Exit landmarks |
 |---|---|---|
 | [Switchyard](docs/atlas/index.html#map?district=Y) | Ion · Night shift at Switch House · 320 CR<br>Mara · Salt hymn at Parcel Depot · 340 CR | Orbit Coach Stop, Telex Yard, Transit Ramp, Duty Wharf |

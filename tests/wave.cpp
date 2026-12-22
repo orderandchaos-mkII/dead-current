@@ -185,6 +185,7 @@ void replacements(const fs::path &dir,Bank &bank) {
     write(dir/"unrelated.wav","ignored");
     const auto before=bank.clips;
     CHECK(bank.replace(dir.string(),errors)==5 && errors.size()==8);
+    CHECK(bank.thunderOverride[0] && !bank.thunderOverride[1] && !bank.thunderOverride[2]);
     for(int p=0;p<programs;++p) for(int t=0;t<takes;++t) {
         const auto &clip=bank.clips[p][t];
         if(p==0 && t==0) CHECK(clip.size()==rate/20);

@@ -57,7 +57,9 @@ void Game::reset() {
     // and the pump house. Each building retains its other entrance.
     constexpr int shut=(1<<1)|(1<<2)|(1<<6);
     const int closed=shut | (mapSize::full ? (1<<4)|(1<<(12+int(bits.district==1))) : bits.district==1 ? 0 : (1<<4)|(1<<12));
-    bits = {uint16_t(0x3fff & ~closed),bits.district};
+    // A separate draw keeps rolls for patrols, loot and combat untouched.
+    std::mt19937 forecast(raidSeed ^ 0x5a182aadu ^ uint32_t(round)*0xe17819d7u);
+    bits = {uint16_t(0x3fff & ~closed),bits.district,uint32_t(forecast())};
     // Isolate loot draws from AI placement and combat. Adding a searchable
     // surface must not move a patrol or alter the next raid's seed.
     std::mt19937 simulation(raidSeed ^ (bits.district==2 ? 0x9b52a741u : bits.district ? 0xe6343dc9u : 0x4187cc21u));
@@ -1172,13 +1174,8 @@ void Game::step() {
             if (time>=relief.horrorAt) relieveHorrors();
         }
     }
-    const auto strike=storm::latest(round,bits.district,time);
-    if(time==strike.frame) {
-        // Each listener adds the actual travel time from this strike. Use a
-        // separate seed so lightning cannot disturb enemy or loot decisions.
-        emit(Sound::Thunder,-1,strike.origin,strike.strength);
-        events.back().take=uint8_t((strike.seed>>8)&3);
-    }
+    const auto strike=storm::latest(bits,time);
+    if(time==strike.frame)storm::discharge(*this,strike);
     for (int id = 0; id < clients; id++) {
         auto &q = a[id];
         if (q.hp <= 0)

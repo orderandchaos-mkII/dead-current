@@ -231,6 +231,7 @@ struct Renderer {
     void setUltra(bool enabled);
     GLuint lodgeMap = 0, basinMap = 0;
     GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
+    GLint windFront=-1, squall=-1, strikeGlow=-1;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
@@ -256,7 +257,7 @@ struct Renderer {
     void loadDistrict(int area);
     vector<Batch> batches;
     vector<Vertex> data;
-    array<V3, 850> rain;
+    array<V3, 1560> rain;
     struct {
         GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
     } u{};

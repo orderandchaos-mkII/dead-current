@@ -72,7 +72,8 @@
     const location=i => objects[i] ?? null;
     function pixels(ptr,w,h,d,format) {
       if (!ptr) return null;
-      const channels=format===0x1908 ? 4 : format===0x1907 ? 3 : 1;
+      // RG8 interleaves standing water and roof coverage on the same grid.
+      const channels=format===0x1908 ? 4 : format===0x1907 ? 3 : format===0x8227 ? 2 : 1;
       return m.u8().subarray(ptr,ptr+w*h*d*channels);
     }
     function info(log,limit,used,out) {

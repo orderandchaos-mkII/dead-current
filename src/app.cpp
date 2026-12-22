@@ -829,8 +829,11 @@ void App::update(float dt, int observer) {
         audio.lock();
         audio.mixer.followCast(game,false);
         audio.mixer.stopLocal();
+        audio.mixer.stormAudio.leaveRaid();
         audio.mixer.insideRoom = true;
         audio.mixer.targetGust = .35f + .09f * std::sin(v.time * .33f);
+        audio.mixer.targetRain=audio.mixer.targetGust;
+        audio.mixer.targetCrosswind=audio.mixer.targetAurora=0;
         audio.mixer.targetHum = .014f;
         audio.unlock();
     }

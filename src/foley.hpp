@@ -39,6 +39,7 @@ vector<float> combine(const Layers &parts);
 string filename(int program,int take);
 struct Bank {
     array<array<vector<float>,takes>,programs> clips;
+    array<bool,takes> thunderOverride{};
     size_t bytes() const;
     bool load(const string &path);
     bool save(const string &path) const;

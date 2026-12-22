@@ -95,6 +95,31 @@ void reset(int district) {
     (void)district;
 #endif
 }
+// Interleave the basin field with the shelter footprint once at district load.
+// A room viewed from a doorway stays sheltered even if the camera is outside.
+vector<uint8_t> weatherMap(int district) {
+    const auto &depth=basins(district);
+    vector<uint8_t> out(2*depth.size());
+    for(size_t i=0;i<depth.size();++i)out[i*2]=depth[i];
+    auto roof=[&](Vec center,float w,float d,float s=1.f,float c=0.f) {
+        auto index=[](float x){return clamp(int((x+mapSize::half)/cell),0,side-1);};
+        float dx=(std::abs(s)*w+std::abs(c)*d)*.5f,dz=(std::abs(c)*w+std::abs(s)*d)*.5f;
+        int x0=index(center.x-dx),x1=index(center.x+dx);
+        int z0=index(center.z-dz),z1=index(center.z+dz);
+        for(int z=z0;z<=z1;++z)for(int x=x0;x<=x1;++x){
+            float u=(x+.5f)*cell-mapSize::half-center.x,v=(z+.5f)*cell-mapSize::half-center.z;
+            if(std::abs(u*s-v*c)<w*.5f && std::abs(u*c+v*s)<d*.5f)out[2*(x+side*z)+1]=255;
+        }
+    };
+    for(auto &r:world({0,uint8_t(district)}).rooms)roof(r,r.w,r.d);
+    if(!district)roof(kioskArea,kioskArea.w,kioskArea.d);
+#ifdef DC_FULL_DISTRICTS
+    for(auto &r:trial::layout(district).cover)roof(r,r.w,r.d,r.s,r.c);
+#else
+    if(!district)roof(canopy,canopy.w,canopy.d);
+#endif
+    return out;
+}
 float depth(Vec p,int district) {
     if(!(std::abs(p.x)<mapSize::half-1 && std::abs(p.z)<mapSize::half-1))return 0;
     const auto &mask=basins(district);

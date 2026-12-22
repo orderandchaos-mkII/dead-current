@@ -3,6 +3,8 @@
 #include "district-occupied.hpp"
 #include "raid-survey.hpp"
 #include "storm-survey.hpp"
+#include "weather-film.hpp"
+#include <filesystem>
 #include "health-stills.hpp"
 #include "publication.hpp"
 #ifdef DC_DISTRICT_TRIAL
@@ -19,6 +21,28 @@ inline void survey(App &app,int argc,char **argv){
     const int w=which=="interiors"?960:which=="fixtures"?stillWidth:1280,h=w*9/16;
     if(which=="publication" && argc>5)return publication(app,folder,argv[5]);
     if(which=="storm")return stormSurvey(app,folder);
+    if(which=="weather")return weatherStudy(app,folder);
+    if(which=="weather-film"){
+        // A raw capture would consume 18 GB. Stream straight to the encoder.
+        if(!std::filesystem::is_fifo(folder+"front.rgba"))
+            throw std::runtime_error("Use tools/weather-film.py to start the video pipe");
+        std::ofstream film(folder+"front.rgba",std::ios::binary);
+        std::ofstream audio(folder+"front.f32",std::ios::binary);
+        if(!film || !audio)throw std::runtime_error("Weather capture streams unavailable");
+        vector<unsigned char> pixels(stillWidth*stillHeight*4);
+        weatherFilm(app.game,app.audio.mixer,audio,[&](const Actor &eye,bool record){
+            View v;
+            ultraStill(v);
+            v.menu=false;v.time=app.game.time*tick;v.yaw=eye.yaw;v.pitch=eye.pitch;
+            app.scene.updateEffects(app.game,tick,0);
+            if(!record)return;
+            app.scene.render(app.game,0,v,stillWidth,stillHeight);
+            glReadPixels(0,0,stillWidth,stillHeight,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+            film.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
+            if(glGetError() || !film)throw std::runtime_error("Weather capture failed");
+        });
+        return;
+    }
     if(which=="injuries")return healthStills(app,folder);
     if(which=="fixtures" && argc>=6) {
         // Inspect solved furniture and two states of the actual raid stock.

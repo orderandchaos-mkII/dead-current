@@ -242,6 +242,9 @@ constexpr int districtCount = int(std::size(districts));
 struct WorldState {
     uint16_t doors;
     uint8_t district;
+    // The host shares only the forecast seed. The sky, sound and water
+    // underfoot can all be sampled at any tick, including on a late join.
+    uint32_t weatherSeed;
     // A set door bit requests an open gate. The remaining travel determines
     // its real clearance. Five bits per pair of leaves at 60 Hz. At rest the
     // ordinary open/closed mask is sufficient, even for a new observer.
@@ -277,7 +280,8 @@ struct WorldState {
         const float t=((doors&(1u<<i)) ? travel-left : left)/float(travel);
         return t*t*(3.f-2.f*t);
     }
-    constexpr WorldState(uint16_t mask = 0, uint8_t area = 0) : doors(mask), district(area) {}
+    constexpr WorldState(uint16_t mask = 0, uint8_t area = 0, uint32_t forecast = 0)
+        : doors(mask), district(area), weatherSeed(forecast) {}
     WorldState &operator^=(int mask) { doors ^= mask; return *this; }
     WorldState &operator|=(int mask) { doors |= mask; return *this; }
 };

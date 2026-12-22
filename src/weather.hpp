@@ -5,7 +5,10 @@ namespace dc::foley {
 // A continuous stereo bed. One instance per mixer, advanced exactly once
 // per frame regardless of device buffer size. Inputs are smoothed by Mixer.
 struct Weather {
-    std::array<float,2> tick(float shelter,float gust);
+    std::array<float,2> tick(float shelter,float gust,float rainfall,float crosswind,float aurora);
+    std::array<float,2> tick(float shelter,float gust) {
+        return tick(shelter,gust,gust,0,0);
+    }
 private:
     struct Ring {
         float x=0, y=0;
@@ -18,7 +21,7 @@ private:
     };
     struct Side {
         float spray=0, mist=0, draft=0;
-        Ring fabric,glass;
+        Ring fabric,glass,wire,carrier;
     } side[2];
     uint32_t seed=0x6146a755u;
     float random();

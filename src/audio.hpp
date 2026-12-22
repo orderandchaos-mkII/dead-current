@@ -1,6 +1,7 @@
 #pragma once
 #include "game.hpp"
 #include "weather.hpp"
+#include "storm-audio.hpp"
 #include "dialogue.hpp"
 #include "rooms.hpp"
 #include "report-audio.hpp"
@@ -94,11 +95,13 @@ struct Mixer {
     array<int, clients> nextSpeech{};
     RoomTail reverb;
     foley::Weather weather;
+    foley::StormAudio stormAudio;
     int lastBeat = -1, lastBreath = -100;
     int lastDistrict = -1, lastDistrictTick = -1;
     int lastWarningTick = -1;
     uint32_t seed = 413;
     float shelter = 1, master = .76f, gust = .5f, targetGust = .5f, hum = 0, targetHum = 0;
+    float rain=0,targetRain=0,crosswind=0,targetCrosswind=0,aurora=0,targetAurora=0;
     float effects = 1, environment = 1, chat = 1;
     uint32_t phase = 0, currentCall=0;
     int flybyRound=-1;

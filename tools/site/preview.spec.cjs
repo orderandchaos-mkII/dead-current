@@ -336,6 +336,12 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   const messages=[];
   page.on('console',m=>{ if(/webgl|error|warning/i.test(m.text()))messages.push(m.text()); });
   await page.goto(base+'play/index.html');
+  // Wait for a painted, actionable launch button before the first capture.
+  // The displayed download includes the stereo weather bank.
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'play/manifest.json'),'utf8'));
+  const megabytes=Math.round(manifest.reduce((sum,file)=>sum+file.bytes,0)/1e6);
+  await expect(page.locator('#launch span')).toHaveText(megabytes+' MB');
+  await page.locator('#launch').click({trial:true});
   await shot(page,'start');
   await page.locator('#launch').click();
   await page.waitForFunction(()=>!document.getElementById('game').hidden || document.getElementById('error').textContent.length>0);

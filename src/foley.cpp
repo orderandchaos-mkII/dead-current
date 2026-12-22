@@ -156,6 +156,7 @@ vector<float> combine(const Layers &parts) {
     return mix;
 }
 void Bank::generate() {
+    thunderOverride={};
     for(int patch=0;patch<programs;patch++)
         for(int take=0;take<takes;take++) {
             auto &clip=clips[patch][take];
@@ -208,6 +209,7 @@ bool Bank::load(const string &path) {
     }
     if(!get(in,expected) || crc!=expected || in.peek()!=std::char_traits<char>::eof()) return false;
     std::swap(clips,candidate.clips);
+    thunderOverride={};
     return true;
 }
 #ifdef DC_WEB
@@ -239,6 +241,7 @@ int Bank::replace(const string &folder,vector<string> &errors) {
             continue;
         }
         clips[patch][take]=std::move(mix);
+        if(patch==stormCloud)thunderOverride[take]=true;
         n++;
     }
     return n;

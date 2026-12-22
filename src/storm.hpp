@@ -2,36 +2,57 @@
 #include "game.hpp"
 
 namespace dc::storm {
+// The front and the strikes are functions of replicated state. No incremental
+// simulation, local clock, random draws from the game or join-time history.
+inline uint32_t mix(uint32_t x) {
+    x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;
+    return x^(x>>16);
+}
+inline float ease(float lo,float hi,float x) {return Haunting::curve((x-lo)/(hi-lo));}
+
+enum class Sky { Clear, Overcast, Rain, Rubine, Glass, Aurora };
+enum class Bolt { Fork, Crawler };
 struct StormStrike {
     int frame=-1,thunder=-1;
     uint32_t seed=0;
     Vec origin{};
     float strength=0;
+    Bolt shape=Bolt::Fork;
 };
 
-// Use only replicated state. A late join, replay or lost sound event must
-// keep the flash and thunder in the same phase for every viewer.
-inline uint32_t mix(uint32_t x) {
-    x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;
-    return x^(x>>16);
+// Use the event's existing tone and take fields. Each listener schedules the
+// wave against their own position, even if the snapshot is a few ticks late.
+inline void discharge(Game &game,const StormStrike &strike) {
+    game.emit(Sound::Thunder,-1,strike.origin,strike.strength);
+    game.events.back().tone=uint8_t(strike.shape);
+    game.events.back().take=uint8_t((strike.seed>>8)&3);
 }
-inline StormStrike latest(int round,int district,int now) {
-    uint32_t s=mix(0x5a182aadu ^ uint32_t(round)*0xe17819d7u ^ uint32_t(district));
-    int frame=15*60+int(s%1201);
-    if(now<frame)return {};
-    for(;;) {
-        const uint32_t next=mix(s+0x9e3779b9u);
-        const int gap=35*60+int(next%1801);
-        if(now-frame<gap)break;
-        s=next;
-        frame+=gap;
-    }
-    // Keep the strike beyond the playable shore. Travel time is referenced
-    // to the district centre so there is one shared thunder event.
-    float radius=std::hypot(mapSize::edge,mapSize::across)+45.f+float((s>>16)%244);
-    Vec origin=front((s&65535u)*(2*pi/65536))*radius;
-    return {frame,frame+int(std::round(radius*60/343)),s,origin,.72f+.28f*(s>>24)/255.f};
+
+// Each interval describes a change from the previous sky and the weather
+// that follows. A raid begins in settled conditions (from == sky).
+struct Cell {
+    Sky from,sky;
+    uint32_t route,seed;
+    int start,end;                   // simulation ticks
+    float change;                    // seconds to pass a given street
+    Cell next() const;
+};
+
+struct Weather {
+    Vec wind;                        // downwind unit vector
+    float leading,width;             // cloud edge and depth along the wind, metres
+    float fromCover,toCover,cover;   // endpoints for the shader, local cloud fraction
+    float rain,level,gust;           // local rain, district water, local wind
+    float drift,speed,glass,aurora;  // drop displacement, speed and colour blends
+};
+
+Cell cell(WorldState bits,int now);
+float water(const Cell &c,int now);
+Weather sample(const Cell &c,int now,Vec p);
+inline Weather sample(WorldState bits,int now,Vec p) {
+    return sample(cell(bits,now),now,p);
 }
+StormStrike latest(WorldState bits,int now);
 inline float flash(const StormStrike &strike,int now) {
     if(strike.frame<0 || now<strike.frame || now-strike.frame>=60)return 0;
     float t=float(now-strike.frame);

@@ -18,6 +18,7 @@ bool same(const Pockets &a,const Pockets &b) {
 }
 void matches(const Game &g,const Game &replica,int id) {
     CHECK(replica.time==g.time && replica.round==g.round && replica.bits.district==g.bits.district);
+    CHECK(replica.bits.weatherSeed==g.bits.weatherSeed);
     CHECK(replica.p[id].opened==g.p[id].opened && replica.p[id].energy()==g.p[id].energy());
     CHECK(replica.p[id].gear.extra==g.p[id].gear.extra);
     CHECK(same(g.carried[id],replica.carried[id]));
@@ -45,6 +46,7 @@ void districtExtent(int district) {
     Snapshot s;
     CHECK(decodeSnapshot(encodeSnapshot(g,0),s));
     auto near=[](Vec a,Vec b){return std::abs(a.x-b.x)<=.00782f && std::abs(a.z-b.z)<=.00782f;};
+    CHECK(s.bits.weatherSeed==g.bits.weatherSeed);
     CHECK(s.bits.liftTravel==37 && near(s.a[0].pos,west) && near(s.a[1].pos,east));
     CHECK(near(s.beacons[0].pos,east) && near(s.bolts[0].start,west) && near(s.bolts[0].end,east));
     const auto &links=trial::layout(district).links;
@@ -88,6 +90,7 @@ void itemDelay(int district) {
     auto initial=host.contents;
     auto motion=host.motion(g,0);
     CHECK(motion.size<720 && remote.observe(motion,sample,replica,0));
+    CHECK(replica.bits.weatherSeed==g.bits.weatherSeed);
     CHECK(!remote.ready() && replica.p[0].opened==-1);
     // Missing inventory cannot stall motion, even with a dropped motion
     // packet and a late copy of the packet immediately before it.

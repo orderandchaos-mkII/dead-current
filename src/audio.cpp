@@ -292,6 +292,7 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
     static_assert(hz==foley::rate && hz==impacts::rate);
     impacts::prepare();
     loadAmbience(assets);
+    if(!assets.empty())stormAudio.load(assets+"weather.dca");
     (void)ReportLibrary::get();
     if (extended && !assets.empty()) cast=dialogue::readLibrary(assets+"cast.dcv");
     if (!cast) readLines(assets+"dialogue.dcv");
@@ -523,6 +524,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     if (e.kind > Sound::LastSound || e.floor > Timber || !std::isfinite(e.pos.x+e.pos.z+e.volume) || e.volume<=0)
         return;
     if(e.kind==Sound::Dialogue) {line(e,ear,id,bits);return;}
+    if(e.kind==Sound::Thunder && stormAudio.ready() && !originals->thunderOverride[e.take%foley::takes]){
+        stormAudio.strike(e,ear);
+        return;
+    }
     const bool special=e.kind==Sound::Visitor;
     const bool warning = (e.kind>=Sound::RushTell && e.kind<=Sound::BileTell) ||
                          (special && (e.take==int(Call::Wind) || e.take==int(Call::Alert)));
@@ -560,7 +565,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         routes.count = 1;
         auto delta=e.pos-ear.pos;
         float pan=.64f*std::sin(std::atan2(delta.x,-delta.z)-ear.yaw);
-        routes.route[0]={pan,insideRoom?.65f:1.f,insideRoom?650.f:4200.f,delta.len()/343};
+        float distance=delta.len();
+        float far=storm::ease(350,810,distance);
+        routes.route[0]={pan,(insideRoom?.65f:1.f)*(1-.31f*far),
+                         (insideRoom?650.f:4200.f)*(1-.76f*far),distance/343};
     }
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
@@ -718,7 +726,8 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
 #ifndef DC_FULL_DISTRICTS
     const auto &rooms = world(bits).rooms;
 #endif
-    insideRoom = acoustic::roomAt(ear.pos,bits)>=0;
+    const int room=acoustic::roomAt(ear.pos,bits);
+    insideRoom = room>=0;
     reverb.select(ear.pos,bits);
     underCover = underCanopy(ear.pos, bits);
     // Resolve direction and occlusion on the game thread at most 30 Hz.
@@ -774,13 +783,18 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
             free->alpha=free->toAlpha;
         }
     }
+    const auto air=storm::sample(bits,time,ear.pos);
+    stormAudio.listen(ear,time,bits,air,room);
+    targetGust=air.gust;
+    targetRain=air.rain;
+    const Vec side=right(ear.yaw);
+    targetCrosswind=-(air.wind.x*side.x+air.wind.z*side.z)*air.gust;
+    targetAurora=air.aurora;
 #ifdef DC_FULL_DISTRICTS
-    targetGust = .20f + .42f*rainfall::storm(time).rain + .38f*rainfall::gust(time);
     targetHum = 0;
     localSounds(ear,time,bits,game);
 #else
     (void)game;
-    targetGust = .32f + .45f * rainfall::storm(time).rain + .16f * std::sin(time * .009f) + .07f * std::sin(time * .026f);
     targetHum =
         .032f / (1.f + .09f * dist(ear.pos, rooms[1])) + .026f / (1.f + .14f * dist(ear.pos, rooms[6]));
     if (!bits.district) {
@@ -834,7 +848,7 @@ void Mixer::mix(float *dst, int frames) {
     for (auto &v:voices) if (v.data) active[count++]=&v;
     for (auto &v:local) if (v.data) active[count++]=&v;
     for (int i = 0; i < frames; i++) {
-        float l=0, r=0;
+        float l=0, r=0, foreground=0;
         array<float,RoomTail::Buses> send{};
         for (int j=0;j<count;j++) {
             auto &v=*active[j];
@@ -902,18 +916,24 @@ void Mixer::mix(float *dst, int frames) {
             delayed+=.025f*std::abs(v.earDelay)*(v.shadow-delayed);
             auto bus=v.owner>=0?RoomTail::Speech:v.background?RoomTail::Weather:RoomTail::Effects;
             float gain=volume[bus];
+            if(bus!=RoomTail::Weather)
+                foreground=std::max(foreground,gain*(v.l+v.r)*std::abs(v.lp));
             l += gain * v.l * (v.earDelay > 0 ? delayed : v.lp);
             r += gain * v.r * (v.earDelay < 0 ? delayed : v.lp);
             send[bus]+=v.send*(v.l+v.r)*v.lp;
         }
-        auto wet=reverb.render(send,volume);
         shelter += .00016f * ((insideRoom ? .22f : underCover ? .61f : 1.f) - shelter);
         gust += .00012f * (targetGust - gust);
+        rain += .00012f * (targetRain - rain);
+        crosswind += .00012f * (targetCrosswind - crosswind);
+        aurora += .00012f * (targetAurora - aurora);
         hum += .00012f * (targetHum - hum);
         phase = (phase + 1) % 48000;
         float machine =
             hum * (std::sin(2 * pi * 48 * phase / hz) + .46f * std::sin(2 * pi * 97 * phase / hz));
-        auto bed=weather.tick(shelter,gust);
+        auto bed=weather.tick(shelter,gust,rain,crosswind,aurora);
+        send[RoomTail::Weather]+=stormAudio.mix(bed,shelter,gust,rain,crosswind,aurora,foreground);
+        auto wet=reverb.render(send,volume);
         for (int ch = 0; ch < 2; ch++) {
             float v = (ch?r:l)+wet[ch]+environment*(bed[ch]+machine);
             v *= master;

@@ -1,6 +1,7 @@
 #pragma once
 #include "stills.hpp"
 #include "puddles.hpp"
+#include "weather-fixture.hpp"
 #include <chrono>
 namespace dc {
 // Use fixed viewpoints so water coverage and lighting are repeatable across
@@ -22,6 +23,7 @@ inline void puddleStills(App &app,const string &folder,const string &study) {
         g=Game(1986);
         if(!g.selectDistrict(s.district)||!g.command(0,{Action::Deploy}))
             throw std::runtime_error("Cannot deploy");
+        const int peak=weatherTest::squall(g.bits).start+70*60;
         for(int i=clients;i<actors;++i)g.a[i]={};
         g.events.clear();g.night=false;
         auto &a=g.a[0];a.pos=s.at;
@@ -34,7 +36,7 @@ inline void puddleStills(App &app,const string &folder,const string &study) {
             Clock::time_point start{};
             int draws=0,tris=0;
             for(int i=-6;i<frames;++i) {
-                g.time=2180+i*4;v.time=tick*g.time;
+                g.time=peak-20+i*4;v.time=tick*g.time;
                 v.yaw=s.yaw+.23f*std::sin(i*2*pi/frames);
                 if(!i){glFinish();start=Clock::now();}
                 app.scene.render(g,0,v,768,432);
@@ -51,9 +53,9 @@ inline void puddleStills(App &app,const string &folder,const string &study) {
             Sheet sheet(1280,720);sheet.take(0,0,1280,720);
             sheet.save(folder+"rain-"+s.name+"-"+tag);
         };
-        take(128,2,"drizzle");
-        take(2200,2,"storm");
-        take(2200,0,"eco");
+        take(128,2,"dry");
+        take(peak,2,"storm");
+        take(peak,0,"eco");
     }
 }
 } // namespace dc

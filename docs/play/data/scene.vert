@@ -13,6 +13,7 @@ layout(location=0)in vec3 pos;
     p.xz+=crush*.13*d.xz;
   }
   uniform vec4 rot;
+  uniform vec4 windFront,strikeGlow;
   uniform vec2 cant;
   uniform vec2 lens;
   uniform int mode;
@@ -27,7 +28,8 @@ layout(location=0)in vec3 pos;
     material=M;N=normal;inkRGB=rgb;
     if(M==4){
       float gust=sin(v.x*.43+v.z*.28+time*2.4)+.5*sin(v.z*.9+time*4.1);
-      v.x+=.113*gust*normal.y*min(1.,rest.x/232.);
+      float bend=(.023+.132*strikeGlow.w)*gust+.19*strikeGlow.w;
+      v.xz+=windFront.xy*(bend*normal.y*min(1.,rest.x/232.));
       inkRGB*=.7+.36*min(1.,rest.x/255.);
       if(ruptureRoots.w>0.)flatten(v,ruptureRoots);
       if(riftRoots.w>0.)flatten(v,riftRoots);

@@ -71,6 +71,26 @@ void showers() {
     CHECK(least<-.025 && most>.025);
     CHECK(std::sqrt(power/(2*n))>.005 && std::sqrt(power/(2*n))<.01);
 }
+void passingFront() {
+    Weather wind,downpour,aurora,quiet;
+    double left=0,right=0,highRain=0,highWind=0,wire=0,still=0;
+    float gust=0,rain=0;
+    for(int i=0;i<rate*5;i++){
+        auto w=wind.tick(1,.9f,0,1,0);
+        auto r=downpour.tick(1,.22f,.95f,0,0);
+        auto a=aurora.tick(1,.18f,0,0,1);
+        auto q=quiet.tick(1,.18f,0,0,0);
+        for(auto v:{w,r,a,q})for(auto channel:v)
+            CHECK(std::isfinite(channel) && std::abs(channel)<.24f);
+        left+=w[0]*w[0];right+=w[1]*w[1];
+        highRain+=(r[0]-rain)*(r[0]-rain);
+        highWind+=(w[0]-gust)*(w[0]-gust);
+        gust=w[0];rain=r[0];
+        wire+=a[0]*a[0];still+=q[0]*q[0];
+    }
+    CHECK(right>left*1.35 && highRain>highWind*3);
+    CHECK(wire>still*2);
+}
 void thunder() {
     for (int take=0;take<takes;++take) {
         auto layers=storm(take);
@@ -109,6 +129,7 @@ void thunder() {
 int main() {
     try {
         showers();
+        passingFront();
         thunder();
         std::cout<<"Stereo weather, drop transients, shelter and four thunder takes passed\n";
     } catch (const std::exception &e) {

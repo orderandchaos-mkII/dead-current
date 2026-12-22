@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x44430041 : 0x44430042;
+static constexpr uint32_t version = mapSize::full ? 0x44430043 : 0x44430044;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -375,6 +375,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put(g.acknowledged[id]);
     m.put(g.bits.doors);
     m.put(g.bits.district);
+    m.put(g.bits.weatherSeed);
     m.put(g.bags.site);
     if(g.bags.active()) {
         m.put(g.bags.opener);m.put(g.bags.began);
@@ -523,7 +524,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
         !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
         !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
-        !m.read(s.bits.district) || s.bits.district>=districtCount ||
+        !m.read(s.bits.district) || s.bits.district>=districtCount || !m.read(s.bits.weatherSeed) ||
         !m.read(s.bags.site) || (s.bags.active() &&
           (s.bags.site>=world(s.bits).sites.size() || s.bags.site>127 || !world(s.bits).sites[s.bags.site].luggage() ||
            !m.read(s.bags.opener) || s.bags.opener>=actors || (s.bags.opener>=clients && s.bags.opener<firstScav) ||

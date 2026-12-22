@@ -1,5 +1,4 @@
 #include "audio.hpp"
-#include "puddles.hpp"
 #include "utility-clock.hpp"
 #include <fstream>
 
@@ -92,7 +91,7 @@ void Mixer::localSounds(const Actor &ear,int now,WorldState bits,const Game *gam
     array<Pick,localLoops> nearest{};
     const auto &sources=trial::layout(fieldMap).sources;
     const float y=ear.floor(bits)+1.45f;
-    const float rain=rainfall::storm(now).rain,wind=rainfall::gust(now);
+    const float wind=targetGust;
     auto route=[&](Vec pos){
         const auto paths=acoustics(ear.pos,ear.yaw,pos,bits);
         Path best=paths.route[0];
@@ -163,7 +162,7 @@ void Mixer::localSounds(const Actor &ear,int now,WorldState bits,const Game *gam
         case Leaves: level*=.16f+wind*wind;break;
         case Draft: level*=wind*(.54f+.40f*std::sin(.0061f*now+s.seed));break;
         case Lapping: level*=.57f+.42f*wind;break;
-        case TinRoof: level*=rain;break;
+        case TinRoof: level*=targetRain;break;
         case Idle: level*=.72f+.27f*std::sin(.0021f*now+s.seed);break;
         default:break;
         }

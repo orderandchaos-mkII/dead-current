@@ -147,6 +147,9 @@ void Renderer::init(const string &dir) {
     glUniform1i(uniform("shade"), 1);
     glUniform1i(uniform("basins"),8);
     rainfallState=uniform("rainfall");
+    windFront=uniform("windFront");
+    squall=uniform("squall");
+    strikeGlow=uniform("strikeGlow");
     floorScar=uniform("floorScar");
     ruptureRoots=uniform("ruptureRoots");riftRoots=uniform("riftRoots");
     glGenTextures(1,&basinMap);
@@ -347,8 +350,8 @@ void Renderer::loadDistrict(int area) {
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glActiveTexture(GL_TEXTURE0+8);
     glBindTexture(GL_TEXTURE_2D,basinMap);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_R8,rainfall::side,rainfall::side,0,GL_RED,
-                 GL_UNSIGNED_BYTE,rainfall::basins(area).data());
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,rainfall::side,rainfall::side,0,GL_RG,
+                 GL_UNSIGNED_BYTE,rainfall::weatherMap(area).data());
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
@@ -499,8 +502,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const bool down=!v.menu && player.fall.active();
     const bool held=tideHeld || choirHeld || down;
     const auto strike=v.lightning && !v.menu && !held ?
-        storm::latest(g.round,g.bits.district,g.time) : storm::StormStrike{};
-    v.flash=v.lightning?std::max(v.flash,storm::flash(strike,g.time)):0;
+        storm::latest(g.bits,g.time) : storm::StormStrike{};
+    float pulse=storm::flash(strike,g.time);
+    v.flash=v.lightning?std::max(v.flash,pulse):0;
     if (!v.menu && !held) {
         Vec aim=shooterAngles(g.p[id],g.time);
         v.yaw+=aim.x;
@@ -592,8 +596,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (player.swing.frame || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
     float zoom = v.cleanPlate || (v.optic && p.kit().zoom()) ? v.zoom : 1.32f;
     float focal = 1.47f * (1 + (zoom - 1) * v.ads);
-    const auto storm=rainfall::storm(g.time);
-    glUniform2f(rainfallState,rainfall::threshold(storm.level),v.quality>0 ? storm.rain : 0.f);
+    const auto air=storm::sample(g.bits,g.time,q);
+    Vec bearing=strike.origin-q;
+    bearing=bearing*(1.f/std::max(1.f,bearing.len()));
+    glUniform4f(windFront,air.wind.x,air.wind.z,air.leading,air.width);
+    glUniform4f(squall,air.fromCover,air.toCover,air.glass,air.aurora);
+    glUniform4f(strikeGlow,bearing.x,bearing.z,pulse,air.gust);
+    glUniform2f(rainfallState,rainfall::threshold(air.level),v.quality>0 ? air.rain : 0.f);
     if (!v.menu && g.bags.active()) {
         const auto &site=world(g.bits).sites[g.bags.site];
         const auto &cut=breachSurface(g.bags.center(site),g.bits,g.bags.site);
@@ -615,7 +624,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                     std::min(2.7f,cut.nearest+.4f)*opening);
     } else glUniform4f(riftRoots,0,0,0,0);
     glUniform1f(u.time, t);
-    if(mapSize::full)glUniform1f(fogClock,g.time*tick);
+    glUniform1f(fogClock,g.time*tick);
     glUniform1f(u.interior, here<0 && underCanopy(q,g.bits) ? 1.f : float(here+1));
 #ifdef DC_FULL_DISTRICTS
     const auto &banks=trial::layout(g.bits.district).receivers;
@@ -828,8 +837,6 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         std::copy_n(sources[j].pos.data(), 4, positions + 4 * j);
         std::copy_n(sources[j].cone.data(), 4, cones + 4 * j);
     }
-    // A single sky flash is followed by thunder at the listener, never several full-screen strobes.
-    float gust = rainfall::gust(g.time);
     draws = tris = 0;
     bind(mesh);
     glDisable(GL_BLEND);
@@ -1158,17 +1165,39 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
         }
     }
-    const int drops=int((v.quality>=2?850:435)*(.4f+.6f*storm.rain));
+    const int drops=int((v.quality>=View::High?rain.size():v.quality==View::Low?725:435)*air.rain);
+    const Vec push=air.wind*air.drift;
+    const float trail=(.36f+.13f*air.glass)*(.75f+.36f*air.gust);
+    const Vec velocity=air.wind*air.speed;
+    const Color tint=Color{.408f,.504f,.658f}*(1-air.glass)+Color{.315f,.752f,.81f}*air.glass;
     for (int i = 0; i < drops; i++) {
         auto d = rain[i];
         auto wrap = [](float x, float n) {  return x  -  n  *  std::floor(x  /  n); };
-        float x = wrap(d.x + t * 3 + .61f * std::sin(t * .54f) - q.x, 26) + q.x - 13,
-              z = wrap(d.z - q.z, 26) + q.z - 13, y = wrap(d.y - t * 16, 11) + elevation({x,z},g.bits);
-        if (sheltered({x, z}, g.bits))
-            continue;
-        Color c{.32f, .445f, .48f};
-        data.push_back({{x, y, z}, c, ink, 8});
-        data.push_back({{x - .062f * gust, y + .31f, z}, c, ink, 8});
+        float x=wrap(d.x+push.x-q.x,26)+q.x-13,z=wrap(d.z+push.z-q.z,26)+q.z-13;
+        if(std::abs(sp)<.45f && (x-q.x)*sy-(z-q.z)*cy < -3.f)continue;
+        float speed=14.f+(i%7)*.63f, height=wrap(d.y-g.time*tick*speed,11);
+        Color c=tint*(.64f+.054f*(i%12))+Color{.8f,.09f,.302f}*pulse;
+        if(!sheltered({x,z},g.bits)){
+            float y=height+elevation({x,z},g.bits);
+            auto slant=velocity*(trail/speed);
+            data.push_back({{x,y,z}, c, ink, 8});
+            data.push_back({{x-slant.x,y+trail,z-slant.z}, c*.55f, ink, 8});
+        }
+        // When a streak wraps, its last impact stays on the pavement.
+        // Rewind the horizontal drift before throwing two small beads.
+        float age=(11-height)/speed;
+        if(v.quality<View::High || age>.117f || dist({x,z},q)>10)continue;
+        Vec at=Vec{x,z}-velocity*age;
+        if(sheltered(at,g.bits))continue;
+        float y=elevation(at,g.bits)+.009f;
+        for(float side:{-1.f,1.f}){
+            float u=side*age*(.325f+.09f*(i%5));
+            float h=age*(.78f+.11f*side-6.9f*age);
+            if(h<=0)continue;
+            V3 tip=mist::point(at+Vec{air.wind.z,-air.wind.x}*u+velocity*(age*.035f),y+h);
+            data.push_back({tip,c,ink,8});
+            data.push_back({tip*.66f+mist::point(at,y)*.34f,c*.68f,ink,8});
+        }
     }
     flush(GL_LINES);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

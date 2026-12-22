@@ -1,3 +1,4 @@
+#include "weather-fixture.hpp"
 #include "render.hpp"
 #include "field-lanes.hpp"
 #include "device-fit.hpp"
@@ -336,6 +337,7 @@ void brass() {
         constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0}};
         e.pos=dry[area];
         e.bearing=0;
+        weatherTest::opening(bits,storm::Sky::Rubine);
         auto splash=shellContact(e,bits,2200);
         impact(splash);
         check(rainfall::surface(e.pos,bits,2200)!=Waterway && splash.floor==Waterway,

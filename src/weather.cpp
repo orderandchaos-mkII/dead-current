@@ -9,7 +9,7 @@ float noise(uint32_t &s) {
 } // namespace
 float Weather::random() { return noise(seed); }
 
-std::array<float,2> Weather::tick(float shelter,float gust) {
+std::array<float,2> Weather::tick(float shelter,float gust,float rainfall,float crosswind,float aurora) {
     // Each squall moves the shared pressure wave across the stereo field.
     // Random slopes between sparse control points avoid a cyclic LFO.
     if (change<=0) {
@@ -41,7 +41,7 @@ std::array<float,2> Weather::tick(float shelter,float gust) {
         splash=(.047f+.015f*random())*(doublet?.64f:1.f);
         doublet=!doublet && random()<-.48f;
         untilDrop=doublet ? int(rate*(.113f+.053f*random()))
-                           : int(rate*(1.13f+.76f*random())/(.58f+.55f*gust));
+                           : int(rate*(1.13f+.76f*random())/(.58f+.55f*rainfall));
         drop={0,splash};
         remaining=rate/16;
     }
@@ -62,15 +62,24 @@ std::array<float,2> Weather::tick(float shelter,float gust) {
         s.spray+=(.17f+.39f*shelter)*(n-s.spray);
         s.mist+=.089f*(s.spray-s.mist);
         s.draft+=.021f*(n-s.draft);
-        float patter=random()<(-1+.004f*gust) ? random():0;
+        float patter=random()<(-1+.004f*rainfall) ? random():0;
         float fabric=s.fabric.step(patter,.055f,.995f);
         float glass=s.glass.step(patter,.245f-.071f*indoor,.990f);
         float rain=(s.spray-s.mist)*(.052f-.024f*canopy-.021f*indoor);
         rain+=fabric*(.014f+.061f*canopy)+glass*(.024f+.047f*indoor);
         float breeze=(.18f+.078f*indoor)*(wind-pressure)*(1+across)+.115f*s.draft;
+        float facing=1.f+(ch?crosswind:-crosswind)*.28f;
+        // A narrow pair of resonances in the wind. The rush through the
+        // wire comes ahead of the rain. During a dry aurora a weak higher
+        // partial hangs in the air after the wind passes.
+        float strain=std::max(0.f,gust-rainfall);
+        float whistle=s.wire.step(n,.023f+.008f*gust+.0011f*across,.9986f);
+        float overtone=s.carrier.step(n,.045f+.0013f*across,.9993f);
+        breeze+=.00052f*strain*whistle;
+        float singing=aurora*(.00037f*whistle+.00026f*overtone);
         float close=bead*(ch ? right:left);
-        stereo[ch]=shelter*((rain*density*(1-.56f*across)+breeze)*(1.17f+.19f*indoor)*gust
-                            +close*(.63f+.37f*gust));
+        stereo[ch]=shelter*((rain*density*(1-.56f*across)*rainfall+breeze*gust*facing+singing)
+                            *(1.17f+.19f*indoor)+close*(.63f+.37f*rainfall)*std::min(1.f,rainfall*5));
     }
     return stereo;
 }
