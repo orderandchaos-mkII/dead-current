@@ -58,7 +58,7 @@ uniform vec3 worldUp;
 // Reflect the camera ray at the water film, and intersect it with the
 // visible scene only. Work in camera metres and account for both lean
 // and pitch. No sampling of previous frames, the held device or the HUD.
-vec3 roadReflection(vec3 colour,vec2 uv,float wet,float grain){
+vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
     float z=textureLod(sceneDepth,uv,0.).r;
     float distanceZ=viewZ(z);
     if(z<.03125 || distanceZ>=28.)return colour;
@@ -69,12 +69,14 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,float grain){
     float angle=-dot(worldUp,ray);
     if(angle<.035 || mirror.z<.055)return colour;
     vec2 slope=(mirror.xy/mirror.z-ray.xy)*(.5*lens)*printStyle.zw;
-    // Ripple displacement is in texels, so it cannot move a reflection
-    // across the pavement as resolution or zoom changes.
-    slope+=vec2(2.2*grain,5.2*grain)/settings.xy;
-    float reach=.047;
+    // Reuse the water coverage already read for edge smoothing. Break
+    // reflected edges at ripples and exposed grains, never with film noise.
+    vec2 bend=clamp((neighbours.xz-neighbours.yw)*255.,vec2(-2.),vec2(2.));
+    slope+=vec2(1.71,2.92)*bend/settings.xy;
+    float reach=ultra?.048:.083;
     float last=0.;
     for(int i=0;i<10;++i){
+        if(!ultra && i>=6)break;
         vec2 tap=uv+slope*(reach/(1.+reach));
         vec2 margin=min(tap,printStyle.zw-tap)*settings.xy;
         if(min(margin.x,margin.y)<1.)break;
@@ -91,14 +93,14 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,float grain){
             if(target<.03125 || delta>.694)break;
             float edge=smoothstep(2.,38.,min(margin.x,margin.y));
             float feather=smoothstep(.012,.124,hit)*(1.-smoothstep(.18,.694,delta));
-            float fresnel=.42+.53*pow(1.-clamp(angle/length(ray),0.,1.),3.);
-            float blend=.678*wet*fresnel*edge*feather*(1.-smoothstep(15.,28.,distanceZ));
-            vec4 light=textureLod(scene,tap,1.18+(1.-wet)*1.195);
-            vec3 sky=light.rgb*vec3(.83,.906,1.04);
-            return mix(colour,sky+colour*.217,blend);
+            float grazing=1.-clamp(angle/length(ray),0.,1.);
+            float fresnel=.426+.565*grazing*grazing;
+            float blend=wet*fresnel*edge*feather*(1.-smoothstep(15.,28.,distanceZ));
+            vec3 light=textureLod(scene,tap,.62+(1.-wet)*2.14).rgb;
+            return mix(colour,light*vec3(.85,.924,1.01)+colour*.078,blend);
         }
         last=reach;
-        reach=reach*1.564+.018;
+        reach=ultra?reach*1.627+.019:reach*2.053+.043;
     }
     return colour;
 }
@@ -198,13 +200,16 @@ void main(){
         vec3 pigment=rgb*vec3(.121,.085,.165)+vec3(.014,.006,.018)*(1.-blackout);
         rgb=mix(rgb,pigment,density);
     }
-    if(ultra && focalLength>0. && !preview && original.a<.999){
+    if(smoothEdges && settings.w>1.5 && focalLength>0. && original.a<.999){
         // Only real visible surfaces receive contact shading. Opaque
         // smoke carries no information about the depth of a hidden body.
-        float gloss=(241.-original.a*255.)/6.;
-        if(gloss>.08 && gloss<=1.05)rgb=roadReflection(rgb,uv,min(gloss,1.),fibres);
-        float visibility=mix(contact(uv,fibres),1.,smoothstep(.95,1.,original.a));
-        rgb*=mix(vec3(visibility,visibility,visibility+.16*(1.-visibility)),vec3(1.),.63*figure);
+        float water=(241.-original.a*255.)/6.;
+        if(water>(ultra?.22:.58) && water<=1.05)
+            rgb=roadReflection(rgb,uv,min(water,1.),adjacent,ultra);
+        if(ultra){
+            float visibility=mix(contact(uv,fibres),1.,smoothstep(.95,1.,original.a));
+            rgb*=mix(vec3(visibility,visibility,visibility+.16*(1.-visibility)),vec3(1.),.63*figure);
+        }
     }
     if(camera){
         float ink=dot(rgb,vec3(.26,.56,.18));

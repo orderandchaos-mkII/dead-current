@@ -1140,6 +1140,38 @@ fn point_inside_building(b: &SolvedBuilding, wx: f32, wz: f32, pad: f32) -> bool
     false
 }
 
+// The lighting field is independent of the square clearance tests used by
+// placement and collision. Euclidean distance rounds the falloff at corners,
+// including on rotated or L-shaped premises.
+fn wall_distance_sq(b: &SolvedBuilding, wx: f32, wz: f32) -> f32 {
+    let p = world_to_local_xf(&b.xform, wx, wz);
+    let half = CELL_SIZE * 0.5;
+    let mut nearest = f32::INFINITY;
+    for cell in &b.cells {
+        let dx = ((p[0] - (cell.gx as f32 * CELL_SIZE + half)).abs() - half).max(0.);
+        let dz = ((p[1] - (cell.gz as f32 * CELL_SIZE + half)).abs() - half).max(0.);
+        nearest = nearest.min(dx * dx + dz * dz);
+        if nearest == 0. {
+            break;
+        }
+    }
+    nearest
+}
+
+fn wall_light(distance_sq: f32) -> u8 {
+    let shade = (1. - distance_sq.sqrt() / 1.94).max(0.);
+    clamp_u8(255. - 99. * shade * shade)
+}
+
+#[test]
+fn building_shade_falls_off_without_a_dark_apron() {
+    let levels = [0., 0.25, 0.5, 1., 1.4, 1.8, 2.].map(|d| wall_light(d * d));
+    assert!(levels.windows(2).all(|v| v[0] < v[1]));
+    assert!(levels[4] > 240);
+    assert_eq!(levels[6], 255);
+    assert_eq!(wall_light(20.), 255);
+}
+
 /// Export our Studio Kestrel II directly into Dead Current's native binary mesh (`kestrel2.bin`)
 /// and C++ layout/heightfield/gameplay definition (`kestrel2_layout.inc`)!
 pub fn export_kestrel2_for_game(root: &Path, out_dir: &Path) -> Result<(), String> {
@@ -1459,7 +1491,8 @@ fn write_native_bin_mesh(
             } else if level != 3 && surface_edges::solid(mat) {
                 let [x,_,z]=t.v[0].pos;
                 let grade=clamp_u8((solved.terrain.macro_height(x,z)+6.)*8.);
-                [[128 | folds[id],grade,0];3]
+                let finish=crate::mesh_builder::finishes::packed(t.v[0].mat);
+                [[128 | folds[id],grade,finish];3]
             } else if mat == 77 {
                 let seed=((t.v[0].mat - 77.) * 1024.).round() as u8;
                 [[seed, 0, 0]; 3]
@@ -1636,7 +1669,8 @@ fn write_native_bin_mesh(
             }
         }
     }
-    // Paint crisp soft contact ambient occlusion (R channel) around every building perimeter!
+    // Paint contact occlusion into the existing R channel. Preserve the
+    // separate indoor floor treatment and the road / path / slab masks.
     for b in &solved.buildings {
         if b.structure.is_some() {
             continue;
@@ -1650,13 +1684,14 @@ fn write_native_bin_mesh(
             for ux in u0..=u1 {
                 let wx = (ux as f32 + 0.5) * 0.5 - 512.0;
                 let idx = (vz * SURFACE_SIDE + ux) * 4;
-                if point_inside_building(b, wx, wz, 0.0) {
+                let distance_sq = wall_distance_sq(b, wx, wz);
+                if distance_sq == 0. {
                     // Clean lit indoor floor (keep AO moderate so interiors read clearly!)
                     surface[idx] = surface[idx].min(210);
                     surface[idx + 1] = 0;
                     surface[idx + 2] = 0;
-                } else if point_inside_building(b, wx, wz, 1.4) {
-                    surface[idx] = surface[idx].min(165);
+                } else {
+                    surface[idx] = surface[idx].min(wall_light(distance_sq));
                 }
             }
         }

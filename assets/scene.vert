@@ -22,7 +22,17 @@ layout(location=0)in vec3 pos;
   out vec3 P,inkRGB,N,Fibre;
   out float aboveGround;
   flat out int material;
+  flat out int finishCode;
   void main(){
+    finishCode=0;
+    if(mode==1){
+      // The sky is submitted after the packed streets. Never interpret
+      // whatever material bytes are still bound as a decal or a flag.
+      material=0;P=vec3(0.);inkRGB=vec3(0.);N=vec3(0.,1.,0.);
+      Fibre=vec3(0.);aboveGround=0.;
+      gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,1.,1.);
+      return;
+    }
     vec3 v=pos*coordScale+coordOrigin;
     int M=int(mat+.1);
     material=M;N=normal;inkRGB=rgb;
@@ -67,7 +77,10 @@ layout(location=0)in vec3 pos;
       if((folds&1)!=0)Fibre.x=corner==0?1.:0.;
       if((folds&2)!=0)Fibre.y=corner==1?1.:0.;
       if((folds&4)!=0)Fibre.z=corner==2?1.:0.;
-      if(folds>=128)aboveGround-=rest.y*.125-6.;
+      if(folds>=128){
+        aboveGround-=rest.y*.125-6.;
+        if(M==13)finishCode=int(rest.z);
+      }
     }
     if(M>=20 && M<45)Fibre=rest/255.;
     if(mode==4){
@@ -77,11 +90,6 @@ layout(location=0)in vec3 pos;
     vec3 d=v-eye;
     float f=d.x*rot.x-d.z*rot.y;
     vec3 q=vec3(d.x*rot.y+d.z*rot.x,d.y*rot.w-f*rot.z,f*rot.w+d.y*rot.z);
-    if(mode==1){
-      // The preceding packed batch can have any origin and scale.
-      gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,1.,1.);
-      return;
-    }
     if(mode==2)q=v;
     else q.xy+=mat2(cant.x,cant.y,-cant.y,cant.x)*q.xy;
     gl_Position=vec4(q.xy*lens,q.z*1.00026-.07001,q.z);

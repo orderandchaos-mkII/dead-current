@@ -62,6 +62,148 @@ function sheet(mat){
       stroke(x+k,y,x+k+dy*.45,y+dy,1,77,22,44,.15)
     }
   }
+  // Etch into the existing plate. Leave the main course, grain or folds
+  // underneath the marks. Every helper wraps, including a scar over an edge.
+  function etch(x,y,delta,loss=0,water=0){
+    const k=index(x,y)
+    pixels[k]=clamp(pixels[k]+delta)
+    pixels[k+1]=Math.max(pixels[k+1],loss)
+    pixels[k+2]=Math.max(pixels[k+2],water)
+  }
+  function pit(x,y,radius,loss,water){
+    const flat=choose(1,3)
+    for(let j=-radius;j<=radius;j++){
+      const half=Math.round(Math.sqrt(radius*radius-j*j)*(.62+random()*.47))
+      for(let i=-half;i<=half;i++){
+        if(random()<.083)continue
+        const lip=j===-radius||i===-half
+        etch(x+i,y+j,lip?34:-34-flat*12,lip?0:loss,lip?0:water)
+      }
+    }
+  }
+  function runoff(x,y,len,loss){
+    // One dark channel and a broken, pale ridge of deposits beside it.
+    const side=choose(0,2)?1:-1
+    let u=x
+    for(let j=0;j<len;j++){
+      const head=1-j/len
+      if(random()<.06)u+=choose(-1,2)
+      if(random()<.55+.45*head){
+        etch(u,y-j,-8-24*head,Math.round(loss*head),148)
+        if(j<.44*len)etch(u-side,y-j,-11,Math.round(loss*.36),119)
+        if(random()<.53)etch(u+side,y-j,13,0,172)
+      }
+    }
+  }
+  function wear(){
+    if(mat===0||mat===1||mat===4){
+      const cast=mat===1,brick=mat===4
+      // Small air holes in shuttered concrete. Clusters are large enough
+      // to survive minification. The glazed tile chips at grout crossings.
+      for(let i=0;i<(cast?229:brick?152:40);i++){
+        const x=choose(0,N),y=choose(0,N)
+        if(mat===0){
+          pit(x-x%24+2,y-y%24+2,choose(1,4),121,93)
+          continue
+        }
+        const radius=choose(2,12)
+        for(let j=0;j<choose(4,11);j++){
+          const u=x+choose(-radius,radius),v=y+choose(-radius,radius)
+          etch(u,v,-choose(30,95),25,133)
+          etch(u-1,v-1,35)
+        }
+        if(i%5===0)pit(x,y,choose(1,4),brick?76:41,168)
+      }
+      if(cast){
+        for(let y=0;y<N;y+=96)for(let x=0;x<N;x+=192)
+          for(const dx of [14,174])runoff(x+dx,y+78,choose(11,67),89)
+      }
+    }else if(mat===2||mat===6){
+      // Rivet blooms on folded steel, grazing scrapes across the rolling
+      // direction on machinery. Oxide is duller than the exposed edge.
+      if(mat===2){
+        for(let y=0;y<N;y+=192)for(let x=15;x<N;x+=24){
+          if(random()<.68)runoff(x,y+8,choose(8,89),choose(42,113))
+        }
+      }
+      for(let i=0;i<(mat===2?49:68);i++){
+        const x=choose(0,N),y=choose(0,N),slope=(random()-.5)*.45
+        const span=choose(5,44),coarse=choose(2,7)
+        for(let k=0;k<coarse;k++){
+          const start=choose(0,span),end=choose(start,span+3)
+          const base=y+choose(-3,4)
+          for(let j=start;j<end;j++){
+            if(random()<.26)continue
+            const v=base+Math.round(slope*j)
+            etch(x+j,v,-32,74,86)
+            if(random()<.51)etch(x+j,v-1,43,19,183)
+          }
+        }
+        if(i%3===0){
+          const r=choose(1,4)
+          pit(x,y,r,208,108)
+          runoff(x,y-r,choose(6,38),147)
+        }
+      }
+    }else if(mat===3){
+      // A split follows the grain, then forks. Narrow torn fibres catch
+      // the light on one bank of the crack.
+      for(let x=0;x<N;x+=16){
+        for(let i=0;i<4;i++){
+          const u=x+choose(4,13),y=choose(0,N),len=choose(8,76)
+          for(let j=0;j<len;j++){
+            const offset=Math.round(1.2*Math.sin(j*.062))
+            etch(u+offset,y-j,-47,49,89)
+            if(j%5)etch(u+offset+1,y-j,28)
+            if(j<len*.37)etch(u+offset-1,y-j,-18,21)
+          }
+        }
+      }
+    }else if(mat===5){
+      // Beads and short, slow runs. The blue mask is gated by the rain
+      // and shelter map at render time.
+      for(let i=0;i<217;i++){
+        const x=choose(0,N),y=choose(0,N)
+        put(x,y,119,0,254)
+        put(x-1,y-1,204,0,252)
+        if(i%5===0)stroke(x,y+1,x,y+choose(3,13),1,149,0,217,.14)
+      }
+    }else if(mat===7){
+      // Clusters of crushed flint and torn-out pockets. Most of the tar
+      // stays quiet. Broken-up shoulders retain more water than the crown.
+      for(let i=0;i<159;i++){
+        const x=choose(0,N),y=choose(0,N),span=choose(4,18)
+        for(let j=0;j<12;j++){
+          const u=x+choose(-span,span),v=y+choose(-span,span)
+          const large=j<3,cut=choose(30,83)
+          etch(u,v,-cut,39,153)
+          etch(u,v-1,cut-13)
+          if(large){
+            etch(u+1,v,-cut,18,126)
+            etch(u+1,v-1,cut-17)
+            etch(u,v+1,-19,13,122)
+          }
+        }
+        if(i%4===0)pit(x,y,choose(2,5),64,157)
+      }
+      // Branched fractures and patching compound, with an exposed lip.
+      for(let i=0;i<9;i++){
+        let x=choose(0,N),y=choose(0,N),slope=(random()-.5)*2
+        const len=choose(20,110)
+        for(let j=0;j<len;j++){
+          const v=Math.round(y)
+          if(j%10===0)slope= Math.max(-1,Math.min(1,slope+(random()-.5)))
+          if(j===15 && i%3===0)crack(x,v,4)
+          if(random()<.24)etch(x,v-2,47)
+          etch(x,v-1,-19,38,94)
+          etch(x,v,-76,123,191)
+          if(j<len*.47)etch(x,v+1,-37,86,142)
+          x++;y+=slope+choose(-1,2)*.57
+        }
+      }
+    }
+    return pixels
+  }
   // Three masonry bonds. Each unit gets its own registration, recessed
   // joint, short sunward lip and a handful of ragged corners.
   if(mat===0 || mat===1 || mat===4){
@@ -170,7 +312,7 @@ function sheet(mat){
       put(x+1,y+1,206,2,222)
     }
     if(random()<.9)crack(choose(0,N),choose(0,N),7)
-    return pixels
+    return wear()
   }
   if(mat===6){
     // Rolled metal, dry brush across the machinery enamel, local bare
@@ -194,7 +336,7 @@ function sheet(mat){
       stroke(x,y,u,v,1,112,147,200,.12)
       stroke(x,y+1,u,v+1,1,232,33,228,.39)
     }
-    return pixels
+    return wear()
   }
   if(mat===7){
     // Broken aggregate, tar-filled cracks, wet seams and pale chippings.
@@ -214,7 +356,7 @@ function sheet(mat){
       const x=choose(0,N),y=choose(0,N)
       stroke(x,y,x+choose(1,5),y+choose(5,36),choose(2,5),108,164,208,.12)
     }
-    return pixels
+    return wear()
   }
   for(let j=0;j<(mat===0?36:mat===1?61:99);j++){
     const w=choose(2,mat===0?5:11)
@@ -229,7 +371,7 @@ function sheet(mat){
       pixels[i+2]=Math.max(97,pixels[i+2])
     }
   }
-  return pixels
+  return wear()
 }
 function bake(){
   return Buffer.concat(Array.from({length:layers},(_,i)=>sheet(i)))

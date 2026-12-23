@@ -36,18 +36,18 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13393544,
-    "sha256": "8590e135801f1fc468e970555e8a60786d518f2f4005f8368c7e3c514bcaff57"
+    "bytes": 13395906,
+    "sha256": "d3216b08ff87c4dc0fa0f8ce2a14ae91533c10d918876477868cfad64fafc80e"
   },
   {
     "path": "data/scene.vert",
-    "bytes": 3604,
-    "sha256": "9ef296b0de6766d1ada9fc3ead69645701ec77c2db29cc4c2df2a23e538c5336"
+    "bytes": 3883,
+    "sha256": "7677f1589edfaa73f670505bf9e57809476fbebe283b8162cb13d4b903042f75"
   },
   {
     "path": "data/scene.frag",
-    "bytes": 80213,
-    "sha256": "b5c115b5753d59a61ae482cedd32224a99eba16c5b97eb49215a1d01350527ca"
+    "bytes": 90966,
+    "sha256": "20a842eabfc5d4052abb4df6151faa920ddb057a3b669fd0d3a0df2dbac7e0f1"
   },
   {
     "path": "data/paint.glsl",
@@ -56,23 +56,23 @@
   },
   {
     "path": "data/tape.frag",
-    "bytes": 12503,
-    "sha256": "b413f8e63e42432fbaba3c7275f70977c4d4f43dc64794909a31581365f5e389"
+    "bytes": 12760,
+    "sha256": "17ca932b45345171cc55223ef9bd98051f8dd9400d834b22e95225d88a21bb70"
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 15503761,
-    "sha256": "7561bdfb6fee29e3c8cdd8dfc808f0e375c2e8a330d9de8b53139040f316adab"
+    "bytes": 15554948,
+    "sha256": "477429dec435d85629b862e1e56b64299971dedd1d93a15c4f727fd813866043"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 12527681,
-    "sha256": "1ce86d05f4e17e0b936f89e3ab7ec92ee80c4d0758fa3c127b7f55c01b6c8d87"
+    "bytes": 12561019,
+    "sha256": "0f040629fffd2080cb4e39afbafa6396f8566b039d6247d270b9b2ac0e6375dd"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 16321975,
-    "sha256": "f0f70c809c5aa76b2dde023756ecda66d0250ab98b09d6e157016f2cda75b08e"
+    "bytes": 16379458,
+    "sha256": "d2e75c9536a5e0aba1b2d256d12193de31fba2e61140e92514e14e81c515324a"
   },
   {
     "path": "data/brush.bin.gz",
@@ -106,8 +106,8 @@
   },
   {
     "path": "data/walls.bin.gz",
-    "bytes": 334360,
-    "sha256": "316988ae133727fbecb071aeaf7c38f3d46c6a562f8e4fdcc9860f5122149da4"
+    "bytes": 393957,
+    "sha256": "7981070a0170a784243dcf717e0226786cfb66a0ddbe30f12b14dfb2d1c771ed"
   },
   {
     "path": "data/floors.bin.gz",

@@ -14,6 +14,8 @@ pub(crate) use interiors::solids as equipment_solids;
 pub(crate) use interiors::fit_station;
 #[path = "mesh_builder/hedge.rs"]
 mod hedge;
+#[path = "mesh_builder/finishes.rs"]
+pub(crate) mod finishes;
 use crate::assets::AssetLibrary;
 use crate::catalogue::{
     cladding_mat, marker_color, paint_rgb, palette, room_floor_color, tint, wall_spec, CELL_SIZE,
@@ -127,38 +129,34 @@ impl MeshStream {
             let sn = angle.sin();
             let v_count = m.verts.len() / 10;
             self.verts.reserve(v_count);
-            for i in 0..v_count {
-                let o = i * 10;
-                let px = m.verts[o] * scale;
-                let py = m.verts[o + 1] * scale;
-                let pz = m.verts[o + 2] * scale;
-                let nx = m.verts[o + 3];
-                let ny = m.verts[o + 4];
-                let nz = m.verts[o + 5];
-                let mut r = m.verts[o + 6];
-                let mut g = m.verts[o + 7];
-                let mut b = m.verts[o + 8];
-                if let Some(tc) = body_tint {
-                    if id == "street-fuse" {
-                        // The cabinet door and casing are two shades of teal.
-                        if r < g*0.42 && b > g*0.89 && g < 0.6 {
-                            let coat = (g*1.9).min(1.);
-                            [r,g,b]=tc.map(|v|v*coat);
+            for face in m.verts.chunks_exact(30) {
+                let material = finishes::tagged(source, id, face, angle);
+                for v in face.chunks_exact(10) {
+                    let [px, py, pz] = [v[0], v[1], v[2]].map(|p| p * scale);
+                    let [nx, ny, nz] = [v[3], v[4], v[5]];
+                    let [mut r, mut g, mut b] = [v[6], v[7], v[8]];
+                    if let Some(tc) = body_tint {
+                        if id == "street-fuse" {
+                            // The cabinet door and casing are two shades of teal.
+                            if r < g*0.42 && b > g*0.89 && g < 0.6 {
+                                let coat = (g*1.9).min(1.);
+                                [r,g,b]=tc.map(|v|v*coat);
+                            }
+                        } else if r > 0.56 && g > 0.52 && b > 0.40 && (r - b).abs() < 0.30 {
+                            let lum = (0.30 * r + 0.59 * g + 0.11 * b).clamp(0.45, 1.0);
+                            r = (tc[0] * lum * 1.15).clamp(0.05, 0.98);
+                            g = (tc[1] * lum * 1.15).clamp(0.05, 0.98);
+                            b = (tc[2] * lum * 1.15).clamp(0.05, 0.98);
                         }
-                    } else if r > 0.56 && g > 0.52 && b > 0.40 && (r - b).abs() < 0.30 {
-                        let lum = (0.30 * r + 0.59 * g + 0.11 * b).clamp(0.45, 1.0);
-                        r = (tc[0] * lum * 1.15).clamp(0.05, 0.98);
-                        g = (tc[1] * lum * 1.15).clamp(0.05, 0.98);
-                        b = (tc[2] * lum * 1.15).clamp(0.05, 0.98);
                     }
+                    self.verts.push(Vertex {
+                        pos: [x + px * cs + pz * sn, y + py, z - px * sn + pz * cs],
+                        norm: [nx * cs + nz * sn, ny, -nx * sn + nz * cs],
+                        col: [r, g, b],
+                        mat: material,
+                        layer,
+                    });
                 }
-                self.verts.push(Vertex {
-                    pos: [x + px * cs + pz * sn, y + py, z - px * sn + pz * cs],
-                    norm: [nx * cs + nz * sn, ny, -nx * sn + nz * cs],
-                    col: [r, g, b],
-                    mat: m.verts[o + 9],
-                    layer,
-                });
             }
         } else {
             let f = Frame::new(x, y, z, angle, layer);
