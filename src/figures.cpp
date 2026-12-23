@@ -1156,7 +1156,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const bool constable = patrol && outfit == 1, marsh = patrol && outfit == 2;
     const bool warden = patrol && !constable && !marsh;
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
-               lit = a.look & 8;
+               lit = (a.look & 8) && !(weapon && weapon->railTorch);
     HumanPose pose(a,time,near,struggle*kicking,flinch,rig);
     const bool low = pose.low, crawl = pose.crawl, cautious = pose.cautious;
     pose.phone=phone;

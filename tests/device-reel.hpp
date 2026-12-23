@@ -1,6 +1,7 @@
 #pragma once
 #include "render.hpp"
 #include "device-pose.hpp"
+#include "../tools/weapon-range/lanes.hpp"
 
 // The picture recorder and mixer run the same deterministic input stream.
 // Every impulse, reload cue, case and impact comes from the live raid code.
@@ -16,8 +17,20 @@ struct Take {
     int start=0;
     uint8_t mode=0;
 };
-enum Study { Handling, Anchored, Walking };
+enum Study { Handling, Anchored, Walking, Firing };
 inline Take direction(Item weapon,Study study=Handling) {
+    if(study==Firing) {
+        // Switchyard reference shots on gates, masonry, wet ground and
+        // armour. Use the same trigger timings as the handling study.
+        Take take=direction(weapon);
+        take.district=0;
+        take.mode=0;
+        const auto &lane=range::stations[range::lanes[frameIndex(weapon)]];
+        take.from=lane.from;
+        take.to=lane.to;
+        take.pitch=lane.pitch;
+        return take;
+    }
     if(study!=Handling) {
         // Both passes share one simulated walk past the television shop.
         // Only arm carriage changes. Camera motion and input stay identical.
@@ -47,7 +60,8 @@ inline Take direction(Item weapon,Study study=Handling) {
 }
 template<class Frame> void play(Item frame,Frame output,Study study=Handling,const Kit::Sockets *fit=nullptr) {
     const auto take=direction(frame,study);
-    const bool partner=study==Handling && isShotgun(frame);
+    const bool hollow=study==Firing && frame==Toll;
+    const bool partner=(study==Handling || study==Firing) && isShotgun(frame) && !hollow;
     const int index=frameIndex(frame);
     auto game=std::make_unique<Game>(1986+index);
     auto &g=*game;
@@ -67,7 +81,8 @@ template<class Frame> void play(Item frame,Frame output,Study study=Handling,con
     g.switchboard={};
     g.invocation={};
     g.time=555+index*85;
-    g.night=false;
+    if(study==Firing && frame==Kite)g.time=2074;
+    g.night=study==Firing && (frame==Keel || frame==Shrike);
     auto &a=g.a[0];
     auto &p=g.p[0];
     auto &input=g.input[0];
@@ -80,14 +95,9 @@ template<class Frame> void play(Item frame,Frame output,Study study=Handling,con
     a.pos=take.from;
     if(blocked(a.pos,g.bits))throw std::runtime_error("Blocked camera");
     const float heading=std::atan2(take.to.x-a.pos.x,a.pos.z-take.to.z);
-    if(partner) {
-        auto &other=g.a[1];
-        other.pos=a.pos+front(heading)*6.45f;
-        if(blocked(other.pos,g.bits))throw std::runtime_error("Blocked second player");
-        g.p[1].gear.worn[Body-Head]=Weave;
-        g.p[1].gear.worn[Head-Head]=Visor;
-        g.appearance(1);
-        g.input[1].yaw=heading+pi-.1f;
+    if(partner || hollow) {
+        range::target(g,hollow?range::Venin:range::Plate,heading,g.time+56);
+        if(partner && blocked(g.a[1].pos,g.bits))throw std::runtime_error("Blocked second player");
     }
     View v;
     if(study==Anchored)v.gait.scale=0;
@@ -105,10 +115,10 @@ template<class Frame> void play(Item frame,Frame output,Study study=Handling,con
         const float lower=DevicePose::ease(312,359,i);
         input.fire=std::find(take.shots.begin(),take.shots.end(),i)!=take.shots.end();
         input.ads=i>=take.shoulder && i<320;
-        input.z=i<9 && !isShotgun(frame) ? 1 : 0;
+        input.z=study!=Firing && i<9 && !isShotgun(frame) ? 1 : 0;
         input.yaw=v.yaw=heading+take.sweep*(approach-.61f*turn+.42f*lower);
         input.pitch=v.pitch=take.pitch+.053f*approach+.009f*std::sin(i*.031f)+.047f*lower;
-        if(study!=Handling) {
+        if(study==Walking || study==Anchored) {
             input.z=i>=7 && i<342;
             input.x=i>=208 && i<239 ? -1:0;
             input.sprint=i>=85 && i<207;

@@ -8,14 +8,22 @@ struct Station {Vec point; float yaw,pitch; const char *tag,*name;};
 struct Edge {Vec a,b;};
 // Local +Z ascends the right-hand flight to a common half landing.
 struct Stair {
+    // Footprint shared by the collision solver and the material underfoot.
+    // Includes the half landing, built from the same finish as the flight.
+    static constexpr float start=-1.18f, turn=.30f, back=1.18f, width=1.08f;
     Vec at,axis;
     float base,storey;
     int levels;
+    uint8_t tread=0;
     Vec side() const { return {axis.z,-axis.x}; }
     Vec point(float x,float z) const { return at+side()*x+axis*z; }
     Vec local(Vec p) const {
         const Vec d=p-at;
         return {d.x*axis.z-d.z*axis.x,d.x*axis.x+d.z*axis.z};
+    }
+    bool onTread(Vec at) const {
+        const Vec p=local(at);
+        return std::abs(p.x)<=width && p.z>=start && p.z<=back;
     }
     float height(int level) const {return base+(level?storey*level:.06f);}
 };
@@ -26,6 +34,19 @@ struct Interior {
     float w,d,s,c,ceiling;
     struct Slab { Vec centre; float w,d; };
     vector<Slab> slabs{};
+    uint32_t columns=0;
+    vector<uint8_t> finishes{};
+    // The studio exports 3 m tiles in building space. Stay inside the
+    // occupied cell even when a single rotated room has multiple finishes.
+    uint8_t finish(Vec p) const {
+        if(!columns)return 0;
+        const int rows=int(finishes.size()/columns);
+        const auto v=p-centre;
+        const int col=int(std::floor((v.x*s-v.z*c)/3.f+.5f*columns));
+        const int row=int(std::floor((v.x*c+v.z*s)/3.f+.5f*rows));
+        if(col<0 || col>=int(columns) || row<0 || row>=rows)return 0;
+        return finishes[row*columns+col];
+    }
     bool contains(Vec p) const {
         auto inside=[&](Vec delta,float x,float z) {
             return std::abs(delta.x*s-delta.z*c)<=x && std::abs(delta.x*c+delta.z*s)<=z;

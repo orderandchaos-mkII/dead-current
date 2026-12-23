@@ -23,6 +23,9 @@ struct WeaponCue {
     uint8_t timbre=0;
     unsigned seed=0;
     bool vented=false;
+    // Offline observers can identify the mount from the actual loadout.
+    // A network report alone cannot distinguish it from a helmet lamp.
+    bool railTorch=false;
     // The grip and powered rail are visible before the first audible shot.
     // Use the base silhouette until the report identifies the frame.
     WeaponCue forGrip(bool compact) const {

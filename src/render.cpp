@@ -5,6 +5,7 @@
 #include "gates.hpp"
 #include "exchange-fx.hpp"
 #include "portal-fx.hpp"
+#include "particle-fx.hpp"
 #include "human-pose.hpp"
 #include "undertide-fx.hpp"
 #include "choir-pose.hpp"
@@ -778,6 +779,18 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
 #endif
     mist::Lights weatherLights{*this,g,v,{q.x,eye,q.z},strike};
     if(!v.menu)weatherLights.collect(ls,near[3]);
+    if(!v.menu && g.particle.active(g.time)){
+        const auto site=g.particle.site;
+        const float y=elevation(site,g.bits)+1.3f;
+        const int age=g.particle.age(g.time)-ParticleFall::impact;
+        float gain=storm::ease(-12,1,age)*(1-storm::ease(3,24,age));
+        gain+=.79f*particle_fx::opening(age);
+        gain*=1-storm::ease(18,29,dist(q,site));
+        if(gain>.01f && visibleLight(site,y)){
+            ls[12]=site.x;ls[13]=y;ls[14]=site.z;
+            ls[15]=6.f+gain*(v.lightning?1.12f:.64f);
+        }
+    }
     const ReturnArrays returns(g,id,q);
     if(!v.menu)for(const auto &field:returns.fields){
         if(!field.luminous() || field.range>=22 || !visibleLight(field.centre,field.floor+1.24f))continue;
@@ -817,16 +830,17 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     struct Source {
         float distance = 30;
         array<float, 4> pos{}, cone{};
+        RailLight rail{};
     };
     array<Source, 2> sources;
     EncounterFx encounters{*this,g,v,q};
     encounters.prepare();
     encounters.power(ls);
     glUniform4fv(u.lights, 4, ls);
-    auto offer = [&](Vec pos, float y, float gain, array<float, 4> cone) {
+    auto offer = [&](Vec pos, float y, float gain, array<float, 4> cone, RailLight rail={}) {
         float d = dist(pos, q);
         if (d >= sources[1].distance || Ray{q,pos,eye,y+elevation(pos,g.bits)}.loss(g.bits,true)) return;
-        sources[1] = {d, {pos.x, y + elevation(pos,g.bits), pos.z, gain}, cone};
+        sources[1] = {d, {pos.x, y + elevation(pos,g.bits), pos.z, gain}, cone, rail};
         if (sources[1].distance < sources[0].distance) std::swap(sources[0], sources[1]);
     };
     if (!v.menu) {
@@ -845,6 +859,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         for (int j = 0; j < actors; j++) {
             auto &other = g.a[j];
             if (j == id || other.hp <= 0 || other.faction==2 || g.outage(other.pos) || !(other.look & 8)) continue;
+            if(handling[j].railTorch) {
+                RailLight lamp;
+                if(railLight(g,j,q,lamp)) {
+                    const Vec at{lamp.lens.x,lamp.lens.z};
+                    offer(at,lamp.lens.y-elevation(at,g.bits),1,
+                          {lamp.axis.x,lamp.axis.y,lamp.axis.z,1},lamp);
+                }
+                continue;
+            }
             Vec dir = front(other.yaw) * std::cos(other.pitch);
             offer(other.view(), other.eye(g.bits)-elevation(other.view(),g.bits), 1, {dir.x, std::sin(other.pitch), dir.z, 1});
         }
@@ -1088,9 +1111,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     if(!v.menu)weatherLights.glow();
+    if(!v.menu)particle_fx::drawFall(*this,g,camera,across,above,v);
     firing.glow(*this,camera,across,above,v.quality);
     if(!v.menu)marks.phosphor(*this,camera,across,above,v.quality,v.lightning);
     if(!v.menu)drawLasers(g,id,v,{q.x,eye,q.z},focal,cant);
+    for(const auto &s:sources)if(s.rail.owner>=0)lampHaze(g,camera,s.rail);
     auto haze = [&](float x, float y, float z, float radius, Color c) {
         auto point = [&](float a, float b) {
             data.push_back({{x + cy * a * radius, y + b * radius, z + sy * a * radius}, c, {a, b, 0}, 7});
@@ -1214,6 +1239,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // An opaque part of the aperture must also cover the outline
         // stored in scene alpha. Leave untouched pixels exactly as drawn.
         returns.draw(*this,g,t,v.quality>=2);
+        particle_fx::drawTear(*this,g,camera,across);
         if(!data.empty()) {
             glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
             glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);

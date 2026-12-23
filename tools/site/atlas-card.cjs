@@ -25,7 +25,7 @@ const folder=path.resolve(__dirname,'../../docs/atlas')
       <img id="behind" src="tiles/M-plan.webp"><img id="picture" src="views/M-reverse.webp">
       <div id="shade"></div><div id="line"></div>
       <section><header><img src="../media/mark.svg"><img src="../media/wordmark.svg"></header>
-      <h1>FIELD<br>ATLAS</h1><footer>THREE DISTRICTS <b>/</b> 1986</footer></section>`
+      <h1>FIELD<br>ATLAS</h1><footer>THREE DISTRICTS <b>/</b> 1991</footer></section>`
     })
     await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>img.decode()));await document.fonts.ready})
     await page.screenshot({type:'jpeg',path:path.join(folder,'atlas.jpg'),quality:94})

@@ -5,22 +5,23 @@
 #include "drips.hpp"
 #include "brass.hpp"
 namespace dc {
-Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
+Paths acoustics(Vec l, float yaw, Vec s, WorldState bits,float listenerDeck,float sourceDeck) {
     const auto &doors = world(bits).doors;
     Paths res;
     auto push = [&](Vec v, float length, float gain, float cutoff) {
         Vec d = v - l;
         float angle = std::atan2(d.x, -d.z) - yaw;
         float pan = d.len() < .1f ? 0 : std::sin(angle);
+        const float unshaded=cutoff;
         if (std::cos(angle) < 0 && d.len() > .2f)
             cutoff = std::min(5400.f, cutoff);
-        res.route[res.count++] = {pan, gain / (1 + .13f * length), cutoff, length / 343, v};
+        res.route[res.count++] = {pan, gain / (1 + .13f * length), cutoff, length / 343, v, unshaded};
     };
     auto distance3 = [](Vec a, Vec b, float dy) {
         Vec d = b - a;
         return std::sqrt(d.x * d.x + d.z * d.z + dy * dy);
     };
-    const Ray ray=acoustic::segment(l,s,bits);
+    const Ray ray=acoustic::segment(l,s,bits,listenerDeck,sourceDeck);
     float direct = distance3(l, s, ray.h - ray.y);
     if (direct < .4f) {
         push(s, direct, 1, 17000);
@@ -72,6 +73,10 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
     bool found = false;
     const auto &map=acoustic::plan(bits);
     const bool forward=l.x==ray.a.x && l.z==ray.a.z;
+    const float deckA=forward ? listenerDeck : sourceDeck, deckB=forward ? sourceDeck : listenerDeck;
+    // Entrances are at ground level. Outside a room the path begins
+    // or ends at the actor, with no extra leg down to an imaginary door.
+    const float doorA=a<0 ? deckA : 0, doorB=b<0 ? deckB : 0;
     auto openings=[&](int zone){return zone<0 ? 1 : map.spaces[zone].count;};
     auto portal=[&](int zone,int i,Vec p) {
         return zone<0 ? acoustic::Portal{p,0,-1} : map.portals[map.spaces[zone].first+i];
@@ -82,20 +87,23 @@ Paths acoustics(Vec l, float yaw, Vec s, WorldState bits) {
             float fraction=first.opening(bits)*last.opening(bits);
             if(fraction<=0)continue;
             Vec start=first.at,end=last.at;
-            auto leg = [&](Vec x, Vec y) { return distance3(x, y, elevation(x, bits) - elevation(y, bits)); };
+            auto leg = [&](Vec x, Vec y,float dx,float dy) {
+                return distance3(x,y,(elevation(x,bits)+dx)-(elevation(y,bits)+dy));
+            };
             // A reveal has depth. A tight turn around the outside jamb
             // leaves at the outer lip instead of clipping the wall halfway
             // through the doorway. Check both legs and the opening itself.
             Vec outerA=start+first.outward*.26f,outerB=end+last.outward*.26f;
-            float route=leg(ray.a,start)+leg(start,outerA)+leg(outerA,outerB)+leg(outerB,end)+leg(end,ray.b);
+            float route=leg(ray.a,start,deckA,doorA)+leg(start,outerA,doorA,doorA)+
+                        leg(outerA,outerB,doorA,doorB)+leg(outerB,end,doorB,doorB)+leg(end,ray.b,doorB,deckB);
             // Prefer a wider indirect opening when it is only a little
             // farther away. Keep the delay tied to the actual route.
             const float score=route+7.f*(1.f-fraction);
-            if (score<cost && (a<0 || acoustic::audible(ray.a,start,bits)) &&
-                (b<0 || acoustic::audible(end,ray.b,bits)) &&
+            if (score<cost && (a<0 || acoustic::audible(ray.a,start,bits,deckA,doorA)) &&
+                (b<0 || acoustic::audible(end,ray.b,bits,doorB,deckB)) &&
                 (a<0 || acoustic::audible(start,outerA,bits)) &&
                 (b<0 || acoustic::audible(outerB,end,bits)) &&
-                acoustic::audible(outerA,outerB,bits)) {
+                acoustic::audible(outerA,outerB,bits,doorA,doorB)) {
                 cost=score;
                 through=fraction;
                 best = route;
@@ -428,6 +436,27 @@ void Mixer::Voice::aim(Path path) {
     toR = volume * path.gain * std::sqrt(.5f + .43f * path.pan);
     lag = int(27 * path.pan);
 }
+void Mixer::Voice::plant(Path path,float rise,const Actor &ear) {
+    source=path.apparent;
+    stepCutoff=path.unshaded;
+    stepGain=path.gain;
+    stepRise=rise;
+    faceStep(ear);
+}
+void Mixer::Voice::faceStep(const Actor &ear) {
+    const Vec d=source-ear.pos, side=right(ear.yaw);
+    // A source almost overhead should not jump between ears as it crosses
+    // the listener. Keep both interaural cues on the same 3-D projection.
+    const float length=std::max(.1f,std::sqrt(d.x*d.x+d.z*d.z+stepRise*stepRise));
+    const float pan=clamp((d.x*side.x+d.z*side.z)/length,-1.f,1.f);
+    const float rear=clamp((d.z*side.x-d.x*side.z)*3/length,0.f,1.f);
+    const float low=std::min(stepCutoff,reflection?3080.f:5400.f);
+    aim({pan,stepGain,stepCutoff+(low-stepCutoff)*rear,0});
+    // There is no audible previous position until the wavefront arrives.
+    if(cursor<=0) {
+        l=toL; r=toR; alpha=toAlpha; earDelay=float(lag);
+    }
+}
 Mixer::Voice *Mixer::play(const vector<float> &data, Path path, float volume, float speed, int owner,
                  int route, Vec source, bool presence, bool reflection,const Event *spoken,int rail) {
     float level = volume * path.gain;
@@ -559,8 +588,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             else v.fade=1440;
         }
     }
+    const bool step=e.kind==Sound::Step, remoteStep=step && !personal;
+    // The host uses the original terrain for hearing and water hazards.
+    // Resolve the audible finish on this private copy of the event.
+    if(step)e.floor=acoustic::stepFloor(e.pos,bits,e.floor,e.stepDeck());
+    const float earDeck=remoteStep ? ear.deck : 0, sourceDeck=remoteStep ? e.stepDeck() : 0;
     auto routes = e.kind==Sound::Pulse && !personal ? gunshotPaths(ear.pos,ear.yaw,e,bits) :
-        acoustics(ear.pos, ear.yaw, personal || e.kind==Sound::Thunder ? ear.pos : e.pos, bits);
+        acoustics(ear.pos, ear.yaw, personal || e.kind==Sound::Thunder ? ear.pos : e.pos, bits,earDeck,sourceDeck);
     if (e.kind == Sound::Thunder) {
         routes.count = 1;
         auto delta=e.pos-ear.pos;
@@ -618,6 +652,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             path.pan=e.kind==Sound::Mag?-.19f:.057f;
         }
         auto *voice=play(sample,path,gain,speed,-1,warning||presence||e.kind==Sound::Choir?i:-1,e.pos,presence,false,nullptr,rail);
+        // For a diffracted step the audible origin is the opening, even
+        // after the walker moves away. Never steer it to the new actor pose.
+        const float rise=remoteStep ? elevation(path.apparent,bits)+(i==0?sourceDeck:0)-ear.floor(bits) : 0;
+        if(voice && remoteStep)voice->plant(path,rise,ear);
         if (voice && e.kind==Sound::Pulse) {
             voice->shot.set(e,path.delay*343,i==0);
             if(voice->shot.drive && e.who>=0) {
@@ -632,15 +670,23 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             voice->source=path.apparent;
         }
         if (voice && e.kind==Sound::Choir) voice->chorister=true;
-        if (e.kind == Sound::Step && e.mass > 8) {
+        // A buckle only uses a spare voice. It cannot evict another contact.
+        if (voice && step && e.mass > 8 &&
+            std::any_of(voices.begin(),voices.end(),[](const Voice &v){return !v.data;})) {
             path.delay+=.043f+.009f*(e.take%4);
             Event sway=e;sway.kind=Sound::Clink;sway.tone=0;
-            play(sampleFor(sway),path,.35f*e.volume*std::min(1.f,(e.mass-8)/18.f),speed);
+            // The new boot already carries cloth. Keep a heavy pack's
+            // buckle behind the surface and out of a creeping toe plant.
+            constexpr float rattle[]={.095f,.047f,.127f,.032f,.158f};
+            float level=rattle[std::min(4,int(e.tone))]*e.volume*std::min(1.f,(e.mass-8)/18.f);
+            auto *kit=play(sampleFor(sway),path,level,speed);
+            if(kit && remoteStep)kit->plant(path,rise,ear);
         }
     }
     if(e.kind==Sound::Pulse || e.kind==Sound::Mag)spent(e,ear,bits,time);
-    if(e.kind==Sound::Pulse || e.kind==Sound::Step || e.kind==Sound::Scrape || melee) {
-        auto early=earlyReturns(ear.pos,ear.yaw,personal?ear.pos:e.pos,bits,e.kind);
+    // A ground-floor image source must not bypass a slab between floors.
+    if(e.kind==Sound::Pulse || (step && std::abs(earDeck-sourceDeck)<1.5f) || e.kind==Sound::Scrape || melee) {
+        auto early=earlyReturns(ear.pos,ear.yaw,personal?ear.pos:e.pos,bits,e.kind,step?ear.deck:0);
         float volume=levels[k]*e.volume*(e.kind==Sound::Pulse ? 1.f : .49f);
         for(int i=0;i<early.count;i++) {
             const auto &r=early.echo[i];
@@ -651,7 +697,9 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
                 if(d>=1)continue;
                 gain*=1-d*d;
             }
-            auto *returning=play(sample,{r.pan,gain,r.cutoff,r.delay},volume,speed,-1,-1,r.point,false,true);
+            Path reflected{r.pan,gain,r.cutoff,r.delay,r.point,r.unshaded};
+            auto *returning=play(sample,reflected,volume,speed,-1,-1,r.point,false,true);
+            if(returning && remoteStep)returning->plant(reflected,0,ear);
             if(returning && e.kind==Sound::Pulse)returning->shot.set(e,r.delay*343);
         }
     }
@@ -735,9 +783,13 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
     if (time < lastWarningTick || time-lastWarningTick >= 2) {
         lastWarningTick = time;
         for (auto &v : voices) {
-            if (!v.data || (v.route<0 && !v.shot.field)) continue;
+            if (!v.data || (v.route<0 && !v.shot.field && !v.stepCutoff)) continue;
             if ((lastDistrict>=0 && lastDistrict!=bits.district) || time<lastDistrictTick-60) {
                 v={};
+                continue;
+            }
+            if (v.stepCutoff) {
+                v.faceStep(ear);
                 continue;
             }
             if (v.shot.field) {
@@ -865,7 +917,7 @@ void Mixer::mix(float *dst, int frames) {
                 v.data = nullptr;
                 continue;
             }
-            if (v.route>=0 || v.texture) {
+            if (v.route>=0 || v.texture || v.stepCutoff) {
                 float follow=v.looping?.00051f:.005f;
                 v.l += follow * (v.toL-v.l);
                 v.r += follow * (v.toR-v.r);
@@ -907,7 +959,7 @@ void Mixer::mix(float *dst, int frames) {
             v.history[v.offset] = v.lp;
             int delay = int(std::abs(v.earDelay));
             float delayed = v.history[(v.offset + 32 - delay) & 31];
-            if (v.route>=0)
+            if (v.route>=0 || v.stepCutoff)
                 delayed += (std::abs(v.earDelay)-delay) * (v.history[(v.offset + 31 - delay) & 31]-delayed);
             v.offset = (v.offset + 1) & 31;
             // The head casts a frequency-dependent shadow on the far ear.

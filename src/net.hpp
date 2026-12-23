@@ -72,6 +72,7 @@ struct Snapshot {
     Choir choir{};
     Exchange switchboard{};
     BagWake bags{};
+    ParticleFall particle{};
     Rite rite{};
     RaidConditions conditions{};
     bool night = false;

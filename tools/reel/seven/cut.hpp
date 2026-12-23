@@ -1,44 +1,89 @@
 #pragma once
-#include "image.hpp"
+#include <cmath>
+#include <fstream>
+#include <stdexcept>
+#include <vector>
 
-namespace seven {
-enum Stock {Field,Action,Card,Porter,Wings,Dark,Title};
+namespace warnings {
+// One three-beat attack per creature in the square cast film. Slot and
+// frame address the original 30 Hz animation studies in turntables/.
+struct Study {
+    int slot,start;
+    const char *name;
+    int color;
+};
+constexpr Study lineup[]{
+    {6,341,"NIGHT OPERATOR",0xeaff43},
+    {2,387,"HALO",0x55e4ff},
+    {9,376,"LOST PROPERTY MAN",0xffb53a},
+    {8,339,"RELAY HART",0x53f5d5},
+    {0,378,"RASP",0xff5981},
+    {11,339,"TRANSFORMER MOTH",0x46e0fc},
+    {12,335,"TOLL COLLECTOR",0xebf34b},
+    {1,382,"VENIN",0xff60a9},
+    {7,339,"THE LISTENER",0x5bfad2},
+    {10,350,"NIGHT BELL",0xff5289},
+    {3,384,"CANKER",0xd3fa4d},
+    {13,341,"THE NEGATIVE",0xd081f7},
+    {14,343,"KILN OX",0xffac34},
+    {5,309,"UNDERTIDE",0x51e3ff},
+    {4,236,"THE CHOIR",0xff4666},
+};
+
+// Times are frames at 30 fps. The seven title colours double as the chapter
+// colours on the closing spread. The number is the order in this cut.
+struct Subject {
+    int id;
+    const char *top,*bottom,*warning;
+    int pigment, strike;
+};
+constexpr Subject cast[]{
+    {2,"RELAY","HART","CUT SIDEWAYS",0x46efd7,17},
+    {1,"THE","LISTENER","FIND SOLID COVER",0xff578b,33},
+    {3,"LOST PROPERTY","MAN","DODGE THE SLAM",0xffb235,8},
+    {4,"NIGHT","BELL","JUMP BOTH WAVES",0xff549d,27},
+    {7,"THE","NEGATIVE","LEAVE THE MARK",0xcf8cff,35},
+    {5,"TRANSFORMER","MOTH","LEAD IT TO THE NEXT LAMP",0x50e5fe,16},
+    {9,"THE","CHOIR","DODGE THE RUSH",0xff435b,28}
+};
+struct Chapter {
+    Subject who;
+    int index,start,action,end,trim;
+    int hit() const {return action+36-trim;}
+    int attack() const {return action+who.strike-trim;}
+    int release() const {return who.id==9?end-20:-1;}
+    int roll(int f) const {
+        if(f<action)return int(std::round(47.*(f-start)/(action-1-start)));
+        int n=f-action+trim;
+        // The short cut drops a moment on each side of the POV. The
+        // impact and the throw are still the complete original events.
+        if(trim && who.id==9) {
+            if(n>=61)n+=12;
+            else if(n>=46)n+=4;
+        }
+        return 60+n;
+    }
+};
 struct Cut {
-    int at; Stock roll; int id,first;
-    float advance=1;
-};
-// Contact is the first wound or, for the Choir, the grab at frame 20.
-// The floor and last two metres of the dive use the same native 30 fps
-// studies as animation review. All other cameras shoot at 24 fps.
-constexpr Cut edit[]{
-    {0,Porter,3,18,1.25f}, {12,Porter,3,243,1.25f}, {22,Porter,3,43,1.25f},
-    {40,Field,3,0}, {60,Card,3,0}, {90,Action,3,10}, {115,Field,3,29},
-    {120,Field,2,0}, {140,Card,2,0}, {165,Field,2,24}, {172,Action,2,2},
-    {200,Field,1,0}, {220,Card,1,0}, {247,Field,1,26}, {253,Action,1,3},
-    {280,Field,4,0}, {300,Card,4,0}, {326,Field,4,23}, {334,Action,4,4},
-    {360,Field,7,0}, {380,Card,7,0}, {407,Field,7,23}, {419,Action,7,9},
-    {440,Field,9,0}, {460,Card,9,0}, {484,Action,9,4}, {507,Action,9,29},
-    {520,Field,5,0}, {540,Card,5,0}, {570,Action,5,0},
-    {600,Action,3,51}, {610,Field,2,29}, {616,Action,4,34},
-    {623,Field,7,19}, {631,Action,9,45,1.54f}, {639,Wings,5,291,1.38f},
-    {654,Dark,0,0}, {660,Title,0,0}, {720,Dark,0,0}
-};
-inline constexpr int cuts=std::size(edit)-1;
-inline int cut(int f) {
-    int i=0;
-    while(i<cuts && edit[i+1].at<=f)i++;
-    return i;
-}
-inline fs::path source(const Cut &c,int age){
-    int n=c.first+int(std::round(age*c.advance));
-    switch(c.roll) {
-    case Field:return raw/(std::to_string(c.id)+"-"+std::to_string(n+100)+".png");
-    case Action:return raw/("action-"+std::to_string(c.id)+"-"+std::to_string(n+100)+".png");
-    case Porter: case Wings:{
-        string kind=c.roll==Porter?"porter":"moth";
-        return library/"sequences"/kind/(kind+"-"+std::to_string(n+1000)+".png");
+    bool shortFilm;
+    int intro,frames,title;
+    std::vector<Chapter> chapters;
+    explicit Cut(bool teaser):shortFilm(teaser),intro(teaser?12:36),frames(teaser?450:900){
+        int f=intro;
+        for(auto s:cast) {
+            if(teaser && (s.id==1 || s.id==4 || s.id==5))continue;
+            int end=f+(teaser?90:108);
+            if(s.id==9)end+=teaser?24:36;
+            chapters.push_back({s,int(chapters.size())+1,f,f+(teaser?36:48),end,teaser?6:0});
+            f=end;
+        }
+        title=f;
+        if(frames-title!=(teaser?54:72))throw std::runtime_error("Wrong picture length");
     }
-    default:throw std::runtime_error("Bad picture source");
+    void cues(std::ostream &out) const {
+        out<<frames<<' '<<title<<'\n';
+        for(const auto &c:chapters)out<<c.who.id<<' '<<c.start<<' '<<c.action<<' '<<c.attack()
+            <<' '<<c.hit()<<' '<<c.release()<<' '<<c.end<<'\n';
     }
-}
-} // namespace seven
+};
+} // namespace warnings

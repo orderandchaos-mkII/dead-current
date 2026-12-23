@@ -2,15 +2,19 @@
 
 [**Visit Dead Current on GitHub Pages**](https://orderandchaos-mkii.github.io/dead-current/) · [**Explore the field atlas**](https://orderandchaos-mkii.github.io/dead-current/atlas/) · [**Play the solo preview**](https://orderandchaos-mkii.github.io/dead-current/play/)
 
-Forty-one years after the relay went silent in 1986, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
+Kestrel, 1991. Eleven years after the black sun tore the street open under North Relay, Mara hears her missing brother on a dead frequency. Get into the floodplain, find the recording and bring it back. If you hear your footfalls repeated in the dark, stop and listen.
 
 ![The tape desk under the amber light at Meridian Exchange, captured in game on Ultra](docs/atlas/views/M-reverse.webp)
+
+[Watch the trailer](captures/Dead-Current-Promo.mp4) · [First Light storyboard](design/first-light/README.md) · [The Rip in 30 seconds](captures/Dead-Current-The-Rip-Storyboard.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)
 
 [World Studio and raid audit](WORLD-BUILD.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
-[The Throughborn](THROUGHBORN.md) · [Watch the horror introductions](captures/Dead-Current-Throughborn.mp4) · [All 23 characters](captures/Cast-Studies.jpg) · [Render a character study](tools/reel/turntables/README.md)
+[Watch the horror introductions](captures/Dead-Current-Throughborn.mp4) · [All 15 Horrors](captures/Dead-Current-The-Horrors.mp4) · [Lose the Moth](captures/Dead-Current-Moth-Escape.mp4) · [More cuts and captions](captures/README.md#the-throughborn)
+
+[The Throughborn](THROUGHBORN.md) · [All 23 characters](captures/Cast-Studies.jpg) · [Render a character study](tools/reel/turntables/README.md)
 
 ## Website and solo preview
 
@@ -99,7 +103,9 @@ Each district has six player starts. Your two assigned exits lie on the far side
 
 Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
 
-Six Hollows roam each raid. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
+Ten Hollows start in each full district. Two more nest slots are held in reserve. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
+
+In the current source, a [purple streak](captures/Dead-Current-Particle-Strike.mp4) can cross the sky in any district. Watch where it lands. A Hollow can step through three seconds after the streak begins. A purple tear never extracts a player.
 
 Watch the Relay Hart's skull. Break sideways as it drops. If the Transformer Moth takes flight, lead it under a different working streetlight. You get five seconds to slip out of sight while it settles at the new lamp. Dodge first if it's already diving.
 
@@ -163,5 +169,6 @@ cmake --build build --target dead-current
 - [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.wav)
 - [Environmental puzzles, wayfinding and scares](SECRETS-RESEARCH.md)
 - [Sound bank, stereo comparisons and source layers](art/audio/README.md)
+- [Footsteps on five surfaces](captures/audio/steps.wav) · [Stereo movement and floor separation](captures/audio/footsteps-spatial.wav) · [Listening study](design/audio/footsteps.md)
 - [Character voices, private review and recording selections](VOICES.md)
 - [Native rendering gallery](captures/README.md)

@@ -172,7 +172,7 @@ inline void modularStills(Ui &ui,const string &out) {
     ui.data.clear();
     for(int j=0;j<3;++j)ui.rect(50+11*j,38,7,24,orange);
     ui.text(96,38,"DEAD CURRENT    /    INVENTORY",21,white);
-    ui.text(1548,38,"DISTRICT 09    /    1986 + 41",21,mint,1);
+    ui.text(1548,38,"DISTRICT 09    /    1991",21,mint,1);
     ui.text(48,79,"FITTED GEAR",50,{.95f,.93f,.84f});
     ui.text(1548,101,"BASE FRAME    +    FITTED MODULES",18,gray,1);
     const Kit kits[]={
@@ -223,7 +223,7 @@ inline void lightStills(Ui &ui,const string &out,const string &studies) {
     const Color ivory{.95f,.93f,.84f};
     for(int j=0;j<3;++j) ui.rect(50+11*j,38,7,24,orange);
     ui.text(96,38,"DEAD CURRENT    /    ART DEPARTMENT",21,white);
-    ui.text(1548,38,"DISTRICT 09    /    1986 + 41",21,mint,1);
+    ui.text(1548,38,"DISTRICT 09    /    1991",21,mint,1);
     ui.text(48,79,"STASH LIGHTING",48,ivory);
     ui.text(1548,99,"SAME MESHES    /    SAME CAMERA",18,gray,1);
     const Kit kit{Lumen,{Oracle,Reservoir,Hush,Glass,Torch},13};

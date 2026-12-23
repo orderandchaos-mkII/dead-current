@@ -33,9 +33,12 @@ void reset(int area);
 
 // Always traverse in the same direction. Both endpoints then agree even
 // when the ray grazes a thin wall or coincides with a terrain grid edge.
-inline Ray segment(Vec a,Vec b,WorldState bits) {
-    if(a.z>b.z || (a.z==b.z && a.x>b.x)) std::swap(a,b);
-    return {a,b,elevation(a,bits)+1.55f,elevation(b,bits)+1.55f};
+inline Ray segment(Vec a,Vec b,WorldState bits,float deckA=0,float deckB=0) {
+    if(a.z>b.z || (a.z==b.z && (a.x>b.x || (a.x==b.x && deckA>deckB)))) {
+        std::swap(a,b);
+        std::swap(deckA,deckB);
+    }
+    return {a,b,elevation(a,bits)+deckA+1.55f,elevation(b,bits)+deckB+1.55f};
 }
 // A long diagonal's bounding rectangle can cover an entire district.
 // Visit the short horizontal span crossed in each 8 m row instead. Count
@@ -68,8 +71,8 @@ inline int structures(const Ray &ray,WorldState bits,bool stop=false) {
 #endif
     return walls;
 }
-inline bool audible(Vec a,Vec b,WorldState bits) {
-    Ray ray=segment(a,b,bits);
+inline bool audible(Vec a,Vec b,WorldState bits,float deckA=0,float deckB=0) {
+    Ray ray=segment(a,b,bits,deckA,deckB);
     if(structures(ray,bits,true))return false;
     const auto &doors=world(bits).doors;
     float lo,hi;

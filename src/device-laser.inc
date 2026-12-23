@@ -118,6 +118,66 @@ WeaponJoint unprojectDevice(const View &v,float focal,float cant) {
 }
 } // namespace
 
+// The lamp and the laser share one shoe and glass plane. In an offline
+// replay the camera knows which one the actor actually has installed.
+bool Renderer::railLight(const Game &g,int i,Vec viewer,RailLight &out) const {
+    if(i<0 || i>=clients)return false;
+    const auto &a=g.a[i];
+    const auto &cue=handling[i];
+    const float distance=dist(viewer,a.pos);
+    if(!cue.railTorch || !isFrame(cue.frame) || a.laser || !(a.look&8) || a.hp<=0 ||
+       a.faction || distance>=24 || a.fall.active() || a.swing.frame ||
+       a.swing.grip!=(isSidearm(cue.frame)?Grip::Short:Grip::Long) ||
+       g.held(i) || g.switchboard.carried(i,g.time) || g.outage(a.pos))return false;
+    const auto &f=flinches[i];
+    const float kick=f.elapsed<.31f?std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f:0;
+    HumanPose pose(a,g.time*tick,distance<10,0,f.kick*kick,&rigs[i]);
+    const auto field=fieldPose(pose,cue,false);
+    const auto rail=mountedLaser(cue.frame,field.action,field.joint,humanScale(cue.frame));
+    const auto axes=viewAxes(pose.hasRig?rigs[i].torsoYaw:a.yaw,0);
+    const V3 base{a.pos.x,a.floor(g.bits)+a.jump,a.pos.z};
+    const V3 lens=base+axes.turn(pose.leanPoint(rail.lens,pose.hand,pose.bodyLean));
+    const auto at=a.view();
+    if(traceLaser(*this,g,i,{at.x,a.eye(g.bits),at.z},lens).contact)return false;
+    out={lens,V3::unit(axes.turn(pose.leanNormal(rail.forward,pose.hand,pose.bodyLean))),i};
+    return true;
+}
+
+// Depth-tested light scattered in the rain. Fade out toward the first
+// contact, leaving illumination of the receiving surface to the shader.
+void Renderer::lampHaze(const Game &g,V3 eye,const RailLight &lamp) {
+    const V3 start=lamp.lens,axis=lamp.axis;
+    const float distance=norm(eye-start);
+    if(distance<.16f)return;
+    const V3 view=V3::unit(eye-start);
+    const float face=std::max(0.f,scalar(view,axis));
+    const Color tint{1,.903f,.704f};
+    if(face>.01f) {
+        const auto front=start+axis*.009f;
+        laserSpot(*this,front,view,.083f,tint*(.36f+1.26f*face));
+        laserSpot(*this,front,view,.25f,tint*(.41f*face*face));
+    }
+    const auto hit=traceLaser(*this,g,lamp.owner,start,start+axis*13.f);
+    const float reach=norm(hit.end-start);
+    if(reach<.08f)return;
+    const V3 side=V3::unit(V3::cross(axis,view));
+    float t=0;
+    for(float end:{.15f,.52f,1.12f,2.34f,4.38f,7.43f,10.5f,13.f}) {
+        const float next=std::min(end,reach);
+        auto edge=[&](float u,float sign) {
+            const V3 p=start+axis*u;
+            const float fade=DevicePose::ease(.12f,.58f,norm(p-eye))*
+                (1-DevicePose::ease(reach*.65f,reach,u));
+            const float scatter=(.23f+.15f*face)*fade/(1+.87f*u+.05f*u*u);
+            data.push_back({p+side*(sign*(.025f+.299f*u)),tint*scatter,{sign,.14f,0},7});
+        };
+        edge(t,-1);edge(next,-1);edge(next,1);
+        edge(t,-1);edge(next,1);edge(t,1);
+        if(end>=reach)break;
+        t=next;
+    }
+}
+
 void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant) {
     for(int i=0;i<clients;i++) {
         const auto &a=g.a[i];

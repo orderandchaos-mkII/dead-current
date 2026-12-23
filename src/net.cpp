@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x44430043 : 0x44430044;
+static constexpr uint32_t version = mapSize::full ? 0x44430045 : 0x44430044;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -396,7 +396,13 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     // visible field takes two bytes, including the collapse animation.
     uint8_t fields=0;
     for(int i=0;i<clients;++i)if(i!=id && g.p[i].portal.station>=0)fields|=1<<i;
+    static_assert(clients<=7);
+    if(mapSize::full && g.particle.active(g.time))fields|=128;
     m.put(fields);
+    if(fields&128) {
+        m.put(coordinate(g.particle.site.x));m.put(coordinate(g.particle.site.z));
+        m.put(uint8_t(g.particle.age(g.time)));m.put(g.particle.bearing);
+    }
     for(int i=0;i<clients;++i)if(fields&(1<<i)){
         const auto &v=g.p[i].portal;
         m.put(uint8_t(v.station|(v.collapse?128:0)));
@@ -562,7 +568,17 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.player.impact>48 || s.player.lastZone>Zone::RightLeg ||
         (s.player.result && !getReport(m,s.report,s.player.result))) return false;
     uint8_t fields=0;
-    if(!m.read(fields) || fields>>clients)return false;
+    constexpr unsigned validFields=((1u<<clients)-1u)|(mapSize::full?128u:0u);
+    if(!m.read(fields) || (fields&~validFields))return false;
+    s.particle={};
+    if(fields&128){
+        int16_t x,z;
+        uint8_t age;
+        if(!m.read(x) || !m.read(z) || !m.read(age) || !m.read(s.particle.bearing))return false;
+        s.particle.site={x*unit,z*unit};
+        s.particle.began=s.tick-age;
+        if(!s.particle.active(s.tick) || !ParticleFall::onMap(s.particle.site))return false;
+    }
     s.fields={};
     for(int i=0;i<clients;++i)if(fields&(1<<i)){
         uint8_t state=0,age=0;
@@ -604,7 +620,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.beacons[i] = {{x * unit, z * unit}, s.tick + left, k, up*unit};
     }
     uint64_t mask,motion;
-    if(!m.read(mask) || (mask>>actors) || !m.read(motion) || (motion&~mask))return false;
+    constexpr uint64_t roster=~uint64_t(0)>>(64-actors);
+    if(!m.read(mask) || (mask&~roster) || !m.read(motion) || (motion&~mask))return false;
     for (auto &q : s.a) {
         if(!(mask&(uint64_t(1)<<(&q-s.a.data())))) {q={};continue;}
         Packed a{};
@@ -722,6 +739,7 @@ static void applyMotion(const Snapshot &s, Game &g,int id) {
     g.rite = s.rite;
     g.switchboard = s.switchboard;
     g.bags = s.bags;
+    g.particle = s.particle;
     g.conditions = s.conditions;
     g.night = s.night;
     g.beacons = s.beacons;

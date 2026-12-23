@@ -4,7 +4,8 @@
   const $=id=>document.getElementById(id);
   const stage=$('stage'), canvas=$('game'), controls=$('controls'), host=window.DeadCurrent;
   const start=$('start'), button=$('launch'), full=$('full'), hint=$('lock-hint');
-  let api=null, running=false, audio=null, nextSound=0, gl=null, active=true;
+  let api=null, running=false, audio=null, gl=null, active=true;
+  const scheduleAudio=host.stereoOutput();
   let page=0, lastFrame=0, due=0, dpr=0, loading=false, loadingLock=false, pendingHint=false;
   let storage=null;
   const buttons=new Set(), held=new Set();
@@ -196,25 +197,6 @@
     }
     audio?.resume().catch(()=>{status('Click to enable audio');});
   }
-  function scheduleAudio() {
-    if (!running || !active || audio?.state!=='running') return;
-    const frames=2048;
-    const now=audio.currentTime;
-    if (nextSound<now) nextSound=now+.006;
-    while (nextSound<now+.089) {
-      const ptr=api.dcMix(frames);
-      if (!ptr) break;
-      const samples=new Float32Array(api.memory.buffer,ptr,frames*2);
-      const buffer=audio.createBuffer(2,frames,48000);
-      const l=buffer.getChannelData(0),r=buffer.getChannelData(1);
-      for(let i=0;i<frames;i++) { l[i]=samples[2*i]; r[i]=samples[2*i+1]; }
-      const node=audio.createBufferSource();
-      node.buffer=buffer;
-      node.connect(audio.destination);
-      node.start(nextSound);
-      nextSound+=frames/48000;
-    }
-  }
 
   function showHint() {
     hint.hidden=!(running && active && page===1 && !locked() && !controls.open && !loadingLock);
@@ -362,7 +344,7 @@
           api.dcStep(dt);
           syncPage(false);
         }
-        scheduleAudio();
+        scheduleAudio(audio,api);
       }
     } catch (e) { end('The preview stopped. '+e.message); }
     if (running) requestAnimationFrame(frame);

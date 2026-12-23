@@ -11,7 +11,7 @@ using namespace orders;
 // to guess whether a particular way through the mist is currently safe.
 float Game::nestDistance(Vec at) const {
     float nearest=1e6f;
-    for (int i=clients;i<firstVisitor;++i) if (a[i].faction==2) {
+    for (int i=clients;i<particleSlot;++i) if (a[i].faction==2) {
         const Vec delta=bots[i].home-at;
         nearest=std::min(nearest,delta.x*delta.x+delta.z*delta.z);
     }

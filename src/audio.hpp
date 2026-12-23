@@ -14,12 +14,13 @@ vector<float> porterFoley(bool slam);
 struct Path {
     float pan, gain, cutoff, delay;
     Vec apparent{}; // source or audible opening for this path
+    float unshaded=0; // propagation filter before the listener turns away
 };
 struct Paths {
     array<Path, 2> route{};
     int count = 0;
 };
-Paths acoustics(Vec listener, float yaw, Vec source, WorldState bits);
+Paths acoustics(Vec listener, float yaw, Vec source, WorldState bits,float listenerDeck=0,float sourceDeck=0);
 // The server and the local mixer must agree on which distant reports
 // travel to a listener. AI investigation uses its own much shorter radii.
 constexpr float reportReach(const Event &e) {
@@ -59,6 +60,11 @@ struct Mixer {
         Vec source{};
         float volume = 0, toL = 0, toR = 0, toAlpha = 1, earDelay = 0;
         void aim(Path path);
+        // A short contact stays at its apparent origin. Turning the head
+        // updates just the ear cues, without reopening doors or restarting it.
+        float stepCutoff=0, stepGain=0, stepRise=0;
+        void plant(Path path,float rise,const Actor &ear);
+        void faceStep(const Actor &ear);
     };
     array<Voice, 48> voices{};
     // A separate bounded pool keeps the combat and dialogue budget intact.

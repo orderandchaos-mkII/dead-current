@@ -27,12 +27,22 @@ fi
 lib="$(cd "$lib" && pwd)"
 cmake -S . -B build/capture -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DDC_ANGLE_DIR="$lib"
 cmake --build build/capture --parallel "${JOBS:-5}" --target dead-current-capture
+if [ "${1:-}" = --weapons ]; then
+    if [ "$art" = "$root/assets" ]; then art="$root/build/capture/assets"; fi
+    output="$output/weapons"
+fi
 if [ "${1:-}" = --seven ]; then
     # A lens test must never replace a finished plate in the 1080p rolls.
+    if [ "$art" = "$root/assets" ]; then art="$root/build/capture/assets"; fi
     case "${2:-}:${3:-}" in
-        1920:shoot|1920:rush) output="$root/captures/local/seven/raw" ;;
-        *) output="$root/captures/local/seven/preview" ;;
+        *:angles|*:angle-keys|*:angle-test|*:portrait|*:portrait-keys|*:portrait-test|*:inserts|*:insert-keys) output="$root/captures/local/throughborn/cameras/$3" ;;
+        1920:wide|1920:tall|1920:escape) output="$root/captures/local/throughborn/$3" ;;
+        1080:square) output="$root/captures/local/throughborn/square" ;;
+        *:square*) output="$root/captures/local/throughborn/square-preview" ;;
+        *:tall*) output="$root/captures/local/throughborn/tall-preview" ;;
+        *) output="$root/captures/local/throughborn/wide-preview" ;;
     esac
+    if [ "${6:-}" = night ]; then output="$output/blackout"; fi
 fi
 if [ "${1:-}" = --tour ] && [ "${3:-}" = film ]; then
     case "${2:-}" in

@@ -1,0 +1,10 @@
+beam      36 60
+collision 12 48
+infall    24 48
+sun       12 120
+jet       12 84
+earth      0 120
+road       0 144
+tram       0 24
+passengers 0 24
+sea       24 48

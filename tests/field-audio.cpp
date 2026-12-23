@@ -15,7 +15,9 @@ void encode(const string &path,const vector<int16_t> &out) {
     if (!s) throw std::runtime_error("Cannot write "+path);
 }
 void render(const string &path,const string &reel) {
-    Mixer m;
+    // Run the footstep comparisons from the build directory to use the
+    // exact same quantized bank as desktop and web. No optional cast needed.
+    Mixer m(reel=="steps" || reel=="spatial" ? "assets/" : "",false);
     Game g(839);
     Actor ear{};
     ear.pos={0,73};
@@ -23,10 +25,16 @@ void render(const string &path,const string &reel) {
     listener.stam=100;
     WorldState state=0x3fff;
     // 10 ms blocks, 48 kHz. Use a steady rain bed at the same level across takes.
-    int total=reel=="steps"?1800 : reel=="pulses"?1600 : reel=="calls"?2000 :
+    int total=reel=="spatial"?1260 : reel=="steps"?1800 : reel=="pulses"?1600 : reel=="calls"?2000 :
               reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : reel=="gates"?1050 : reel=="swings"?1250 : 0;
     if (!total) throw std::runtime_error("Unknown listening reel "+reel);
     m.environment=reel=="threshold"?.94f:.49f;
+    array<uint8_t,4> matched{};
+    if(reel=="spatial") {
+        if(!g.selectDistrict(2))throw std::runtime_error("Missing Meridian Ward");
+        g.bits={0x3fff,2};
+        m.environment=.1f;
+    }
     float peak=0;
     double power=0;
     vector<int16_t> output;
@@ -41,7 +49,39 @@ void render(const string &path,const string &reel) {
             if(i>=opens)
                 state.position(1,std::max(0,WorldState::travel-(i-(opening?opens:closes))*60/100));
         };
-        if(reel=="swings") {
+        if(reel=="spatial") {
+            // A walker crosses a timber room in Meridian, doubles back
+            // and passes behind us as we turn. Then the same four takes
+            // at the stair lobby and on the deck above it. No pan automation.
+            g.time=i*60/100;
+            auto &walker=g.a[1];
+            walker.speed=2.72f;
+            bool contact=false;
+            if(i<800) {
+                ear.pos={-99,-113.75f};
+                ear.yaw=pi*clamp((i-425)/52.f,0.f,1.f);
+                const int k=(i-24)/45;
+                contact=i>=24 && (i-24)%45==0 && k<=16;
+                walker.pos={-99.f+(k<=8?k-4:12-k)*1.22f,-116};
+            } else {
+                const auto &s=trial::layout(2).stairs.at(0);
+                ear.pos=s.point(-.55f,-2.18f);
+                ear.yaw=std::atan2(-s.axis.x,s.axis.z);
+                walker.pos=s.point(-.55f,-3.25f);
+                walker.deck=i<1030 ? 0 : s.height(1)-elevation(walker.pos,g.bits);
+                contact=i>=820 && (i-820)%53==0 && (i-820)/53<8;
+            }
+            m.ambience(ear,listener,g.time,0,g.bits);
+            if(contact) {
+                g.emit(Sound::Step,1,walker.pos,1,17);
+                Event e=g.events.back();
+                if(i>=820) {
+                    const int k=(i-820)/53;
+                    if(k<4)matched[k]=e.take;else e.take=matched[k-4];
+                }
+                m.sound(e,ear,0,g.bits,g.time);
+            }
+        } else if(reel=="swings") {
             // Each pair is a miss, then a contact. End in the relay with
             // six material responses heard from alternating sides.
             const int beat=i/100, t=i%100;
@@ -195,7 +235,7 @@ void render(const string &path,const string &reel) {
 }
 }
 int main(int argc,char **argv) try {
-    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|pulses|calls|threshold|contact|gates|swings]");
+    if(argc<2 || argc>3) throw std::runtime_error("field-audio folder [compare|steps|spatial|pulses|calls|threshold|contact|gates|swings]");
     if(argc==3) render(string(argv[1])+"/"+argv[2]+".wav",argv[2]);
-    else for(auto name:{"compare","steps","pulses","calls","threshold","contact","gates","swings"}) render(string(argv[1])+"/"+name+".wav",name);
+    else for(auto name:{"compare","steps","spatial","pulses","calls","threshold","contact","gates","swings"}) render(string(argv[1])+"/"+name+".wav",name);
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

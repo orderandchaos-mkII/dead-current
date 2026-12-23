@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead Current · Horror films</title>
+<style>
+:root{color-scheme:dark;--paper:#fff5e4;--pink:#ff406b;--aqua:#5bf6dc;--muted:#b1adbf;--line:#363147}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(115deg,#181029,#0e0c19 62%);color:var(--paper);font:16px Arial,sans-serif;min-height:100vh}
+main{width:min(94%,1560px);margin:auto;padding-bottom:32px}
+header,.info,nav,button,.brand{display:flex;align-items:center}
+header{padding:29px 0 24px;margin-bottom:26px;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{gap:.65em;text-transform:uppercase;font-weight:1000;letter-spacing:-.04em;font-size:clamp(20px,2.3vw,34px);font-style:italic}
+svg{width:1.28em;fill:var(--pink)}
+header>span,.meta,small,.index{font:bold 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+header>span{color:var(--paper);letter-spacing:.17em}
+.library{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,404px);gap:clamp(18px,2.8vw,46px)}
+video{width:100%;aspect-ratio:16/9;max-height:73vh;display:block;background:#07060b;object-fit:contain;box-shadow:0 12px 32px #05030977}
+.info{margin:26px 0 10px;justify-content:space-between;gap:1em;flex-wrap:wrap}
+h1{font-size:clamp(28px,3vw,47px);letter-spacing:-.055em;line-height:1;margin:0 0 10px}
+.meta{color:var(--aqua)}
+p{margin:13px 0 0;color:#d3d0de;line-height:1.46}
+nav{gap:9px;flex-wrap:wrap}
+a{color:var(--paper);padding:12px 17px;font-weight:bold;text-decoration:none;border:1px solid #655b7b;font-size:14px}
+a:first-child{background:var(--pink);color:#100916;border-color:var(--pink)}
+a:hover{background:var(--paper);color:#0d0c18}
+button{gap:15px;text-align:left;width:100%;padding:13px 9px 13px 10px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;color:var(--paper);font:inherit}
+button>span:last-child{display:grid;gap:7px}
+button b{font-size:clamp(15px,1.22vw,21px);letter-spacing:-.02em}
+button img{display:block;width:29%;aspect-ratio:1.49;object-fit:cover}
+button img.portrait{object-position:50% 21%}
+button img.square{object-position:50% 25%}
+button:first-child{border-top:1px solid var(--line)}
+button:hover{background:#30273c}
+button[aria-pressed=true]{background:#261c32;box-shadow:inset 4px 0 var(--pink)}
+button[aria-pressed=true] small,button[aria-pressed=true] .index{color:var(--aqua)}
+.index{padding-left:4px;font-size:11px}
+small{letter-spacing:.015em}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+@media(max-width:950px){
+  .library{display:flex;flex-direction:column}
+  aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .index{display:none}
+  header{margin-bottom:16px;padding:18px 0}
+  header>span{font-size:10px}
+  .info{margin-top:18px}
+}
+@media(max-width:580px){
+  aside{grid-template-columns:1fr}
+  .index{display:inline}
+  p{font-size:14px}
+  header>span{letter-spacing:.09em}
+  button{gap:12px;padding:9px}
+  small{font-size:11px}
+  video.portrait{aspect-ratio:4/5}
+  video.square{aspect-ratio:1}
+}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M0 49 13 7l11-4-7 24h8l8-24h10l-7 21h7l5-17 8-2-13 42-12 6 6-20h-7l-6 20H13l7-18h-7L9 48z"/></svg>Dead Current</div>
+<span>Horror films</span>
+</header>
+<div class="library">
+<section>
+<video controls playsinline preload="metadata"></video>
+<div class="info"><div><h1></h1><div class="meta"></div></div>
+<nav aria-label="Download this film"><a download>MP4 ↓</a><a download>Captions ↓</a></nav></div>
+<p></p>
+</section>
+<aside aria-label="Choose a film"></aside>
+</div>
+</main>
+<script>
+const films=/* PLAYLIST */[];
+const get=s=>document.querySelector(s);
+const player=get("video"),list=get("aside");
+let subtitles;
+function show(i,play){
+  const f=films[i];
+  for(const [n,btn] of Array.from(list.children).entries())btn.setAttribute("aria-pressed",String(i===n));
+  get("h1").textContent=f.title;
+  get("p").textContent=f.line;
+  get(".meta").textContent=f.length+"s   ·   "+f.size+"   ·   30 fps";
+  get("nav a").href=f.stem+".mp4";
+  get("nav a:last-child").href=f.stem+".vtt";
+  const captions=player.textTracks[0]?.mode==="showing";
+  player.pause();
+  player.replaceChildren();
+  if(subtitles)URL.revokeObjectURL(subtitles);
+  player.className=f.shape;
+  player.src=f.stem+".mp4";
+  player.poster=f.stem+".jpg";
+  player.setAttribute("aria-label",f.title+" "+f.size);
+  const track=document.createElement("track");
+  track.kind="captions";track.srclang="en";track.label="English";
+  subtitles=URL.createObjectURL(new Blob([f.cues],{type:"text/vtt;charset=utf-8"}));
+  track.src=subtitles;
+  player.append(track);
+  player.load();
+  if(captions)track.track.mode="showing";
+  if(play){
+    const box=player.getBoundingClientRect();
+    if(box.top<0 || box.bottom>innerHeight)player.scrollIntoView({block:"start"});
+    player.play().catch(()=>{});
+  }
+}
+films.forEach((f,i)=>{
+  const button=document.createElement("button");
+  button.innerHTML='<span class="index"></span><img alt=""><span><b></b><small></small></span>';
+  button.firstChild.textContent=String(i+1).padStart(2,"0");
+  button.querySelector("img").className=f.shape;
+  button.querySelector("img").src=f.stem+".jpg";
+  button.querySelector("b").textContent=f.title;
+  button.querySelector("small").textContent=f.length+"s · "+f.format;
+  button.onclick=()=>show(i,true);
+  list.append(button);
+});
+show(0,false);
+</script>
+</html>

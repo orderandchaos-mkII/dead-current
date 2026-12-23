@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Live Fire · Dead Current</title>
+<link rel="icon" href="@@MARK@@">
+<style>
+@font-face{font-family:Grotesk;font-weight:700;src:url("@@FONT@@") format("woff2")}
+:root{--ice:#64ffe2;--rose:#ff386e;--milk:#faf5e7;--sub:#b2acbf;--line:#ffffff22}
+*{box-sizing:border-box}
+body{margin:0;background:#0d0a17;color:var(--milk);font:700 16px Grotesk,system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 90% at 0% 0%,#25404b5c,transparent),radial-gradient(ellipse 58% 88% at 96% 75%,#5117325c,transparent)}
+:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+button,a{font:inherit;cursor:pointer;color:inherit;border:0;background:transparent;text-decoration:none;touch-action:manipulation}
+button{padding:0}
+.shell{max-width:min(1472px,calc(138vh + 235px));margin:0 auto;padding:0 clamp(16px,3vw,46px)}
+header,.tools,.actions,.mark,.control,footer{display:flex;align-items:center}
+header{height:82px;justify-content:space-between}
+.mark{gap:11px}
+.mark img:first-child{width:34px}
+.mark img:nth-child(2){width:clamp(135px,17vw,218px)}
+h1{font-size:clamp(16px,1.65vw,23px);font-style:italic;letter-spacing:-.055em;text-transform:uppercase;line-height:1;margin:0;color:var(--ice)}
+h1:before{content:"";display:inline-block;height:.85em;width:3px;box-shadow:5px 0 var(--rose),10px 0 var(--rose);background:var(--rose);transform:skew(-19deg);margin:0 22px 0 8px;vertical-align:-1px}
+.kit{display:flex;align-items:center;gap:8px;color:#0c0a17;background:var(--ice);padding:11px 22px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);font-size:15px}
+.kit:hover{background:white}
+.kit:focus-visible{background:var(--milk)}
+svg{display:block;width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(255px,22vw,320px);gap:clamp(20px,2vw,36px);align-items:start}
+.screen{position:relative;background:#06050a;aspect-ratio:16/9;isolation:isolate;overflow:hidden;box-shadow:0 14px 52px #04020b66}
+video{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.tall .screen{background:radial-gradient(ellipse 50% 150% at 4% 50%,#18434a70,transparent),radial-gradient(ellipse 50% 150% at 98% 50%,#7f153d52,transparent),radial-gradient(#f9f3ff11 1px,transparent 1.4px) 0 0/7px 7px,#090812}
+.tall video{width:auto;aspect-ratio:9/16;margin:auto}
+.tools{gap:10px;flex-wrap:wrap;padding:16px 0 14px}
+.actions{gap:2px;padding:3px;background:#08070e;border:1px solid var(--line);border-radius:6px}
+.control{justify-content:center;gap:7px;border-radius:3px;font-size:14px;height:34px;padding:0 12px;color:var(--sub)}
+.control[aria-pressed=true]{background:#2f293e;color:var(--milk)}
+.control:hover{color:white;background:#ffffff12}
+#mix button[aria-pressed=true]{color:var(--ice);background:#16423d}
+.round{margin-left:auto;border:1px solid var(--line);padding:0 10px;height:40px}
+.round[aria-pressed=true]{color:var(--ice)}
+nav{display:grid;grid-template-rows:repeat(9,1fr);height:100%;max-height:calc(48vw + 38px);border-top:1px solid var(--line);align-self:stretch}
+.chapter{position:relative;text-align:left;display:grid;grid-template-columns:29% minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);line-height:1}
+.chapter:hover{background:#ffffff0b}
+.chapter[aria-current]{color:var(--hue);background:color-mix(in srgb,var(--hue) 9%,transparent);box-shadow:inset 3px 0 var(--hue)}
+.frame{aspect-ratio:15/8;width:100%;background-image:url('@@SHEET@@');background-size:300% 300%;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
+.chapter strong{font-size:clamp(16px,1.23vw,20px);letter-spacing:-.02em}
+.chapter small{display:block;color:var(--sub);margin-top:5px;font:12px/1.15 system-ui,sans-serif}
+time,.credit{font:12px ui-monospace,Menlo,monospace;color:var(--sub)}
+footer{border-top:1px solid var(--line);padding:16px 0 24px;margin-top:23px;justify-content:space-between;gap:20px 12px;flex-wrap:wrap}
+.credit{letter-spacing:.06em;text-transform:uppercase}
+footer a{color:#dfddeb;font-size:14px}
+footer a:hover{color:var(--ice)}
+footer div{display:flex;gap:14px 20px;flex-wrap:wrap}
+#problem{font-family:system-ui,sans-serif;font-size:14px;color:#ffd7d7}
+@media(max-width:1020px){
+  main{grid-template-columns:100%;gap:8px}nav{height:auto;max-height:none;grid-template-columns:repeat(3,1fr);grid-template-rows:auto}
+  .chapter{min-height:68px}.tall .screen{height:min(66svh,755px);width:100%;aspect-ratio:auto}
+  header{height:70px}
+}
+@media(max-width:790px){nav{grid-template-columns:repeat(2,1fr)}.control{padding:0 9px}}
+@media(max-width:570px){
+  .mark{gap:5px}.mark img:first-child{width:23px}.mark img:nth-child(2){width:111px}
+  h1{font-size:14px}h1:before{margin:0 15px 0 3px;width:2px;box-shadow:4px 0 var(--rose),8px 0 var(--rose)}
+  .kit{font-size:13px;gap:5px;padding:10px 14px}.kit svg{width:14px}
+  .tools{gap:5px;padding:10px 0}.control{padding:0 8px;font-size:13px;height:36px}
+  .control svg{display:none}.round{margin-left:auto;height:44px}.round svg{display:block}.round span{display:none}
+  .chapter{min-height:56px;grid-template-columns:32% 1fr;gap:7px;padding:7px 6px}.chapter strong{font-size:15px}.chapter small{font-size:11px}
+  time{display:none}footer{margin-top:16px}.credit{font-size:11px}
+}
+@media(max-width:375px){.shell{padding:0 10px}.control{padding:0 6px}.chapter small{font-size:10px}}
+</style></head>
+<body>
+<div class="shell">
+<header>
+ <div class="mark"><img src="@@MARK@@" alt=""><img src="@@WORDMARK@@" alt="Dead Current"><h1>Live Fire</h1></div>
+ <a class="kit" href="@@STEM@@-Share.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Share kit</a>
+</header>
+<main>
+<section aria-label="Film">
+ <div class="screen">
+  <video id="film" controls playsinline preload="metadata" poster="Share/@@STEM@@.jpg" aria-label="Dead Current Live Fire"></video>
+ </div>
+ <div class="tools">
+  <div class="actions" id="format" role="group" aria-label="Aspect ratio">
+   <button class="control" aria-pressed="true" aria-label="Landscape 16 by 9"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>16:9</button>
+   <button class="control" aria-pressed="false" aria-label="Portrait 9 by 16"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/></svg>9:16</button>
+  </div>
+  <div class="actions" id="mix" role="group" aria-label="Sound">
+   <button class="control" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>Full mix</button>
+   <button class="control" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4M7 5v14M12 2v20M17 8v8M22 10v4"/></svg>FX only</button>
+  </div>
+  <button class="round control" id="loop" type="button" aria-label="Loop chapter" title="Loop chapter" aria-pressed="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4m14-2v2a4 4 0 0 1-4 4H3"/></svg><span>Loop chapter</span>
+  </button>
+ </div>
+ <p hidden id="problem" role="alert">The video could not load. Open the MP4 below in your media player.</p>
+</section>
+<nav id="chapters" aria-label="Weapon chapters"></nav>
+</main>
+<footer>
+ <span class="credit">In-engine footage &nbsp; / &nbsp; 38.4 s &nbsp; / &nbsp; 60 fps</span>
+ <div>@@NIGHT@@<a id="open" href="Masters/@@STEM@@.mp4" download>Master MP4 ↓</a><a id="subs" href="Masters/@@STEM@@.vtt" download>Captions ↓</a><a href="Extras/Contact.wav" download>Score ↓</a></div>
+</footer>
+</div>
+<script>
+'use strict'
+const chapters = @@CHAPTERS@@
+const outro = @@OUTRO@@
+const captions = @@CAPTIONS@@
+const el = id => document.getElementById(id)
+const film = el('film')
+let vertical = false, effects = false, repeat = false, chapter = 0
+let generation = 0, clock = 0, loaded = false
+const cards = chapters.map((cue, i) => {
+  const button = document.createElement('button')
+  button.className = 'chapter'
+  button.style.setProperty('--hue', cue.hue)
+  button.innerHTML = '<span class="frame"></span><span><strong>'+cue.name+
+    '</strong><small>'+cue.kind+'</small></span><time>0:'+cue.at.toFixed(1).padStart(4,'0')+'</time>'
+  button.querySelector('.frame').style.backgroundPosition = (i%3*50)+'% '+(Math.floor(i/3)*50)+'%'
+  button.onclick = () => {
+    select(i)
+    film.currentTime = cue.at
+    play()
+  }
+  el('chapters').append(button)
+  return button
+})
+function select(i) {
+  chapter = i
+  cards.forEach((c, n) => {
+    if (n === i) c.setAttribute('aria-current', 'true')
+    else c.removeAttribute('aria-current')
+  })
+}
+function follow() {
+  const seconds = film.currentTime
+  const next = chapters[chapter+1]?.at ?? outro
+  if (film.seeking || !loaded) return
+  if (repeat && !film.paused && seconds >= next-.006) {
+    film.currentTime = chapters[chapter].at
+    return
+  }
+  let i = 0
+  while (chapters[i+1] && seconds >= chapters[i+1].at) i++
+  if (chapter !== i) select(i)
+}
+function frame() {
+  follow()
+  if (!film.paused && !film.ended) clock = requestAnimationFrame(frame)
+}
+function play() {
+  film.play().catch(e => {
+    if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') el('problem').hidden = false
+  })
+}
+film.addEventListener('play', () => {
+  cancelAnimationFrame(clock)
+  clock = requestAnimationFrame(frame)
+})
+film.addEventListener('pause', () => cancelAnimationFrame(clock))
+film.addEventListener('seeked', follow)
+film.addEventListener('error', () => { el('problem').hidden = false })
+el('loop').onclick = () => {
+  repeat = !repeat
+  el('loop').setAttribute('aria-pressed', String(repeat))
+  if (repeat && film.currentTime >= outro) film.currentTime = chapters[chapter].at
+}
+function load() {
+  const seconds = film.ended ? 0 : film.currentTime
+  const running = !film.paused && !film.ended
+  const rate = film.playbackRate
+  const cc = Array.from(film.textTracks).some(t => t.mode === 'showing')
+  const token = ++generation
+  const name = '@@STEM@@'+(vertical ? '-Vertical' : '')
+  const file = (effects ? 'Extras/'+name+'-Effects' : 'Masters/'+name)
+  document.body.classList.toggle('tall', vertical)
+  loaded = false
+  el('problem').hidden = true
+  el('open').href = file+'.mp4'
+  el('subs').href = file+'.vtt'
+  film.poster = 'Share/'+name+'.jpg'
+  film.replaceChildren()
+  // Use a local caption blob for browsers without native MP4 timed text.
+  film.onloadedmetadata = () => {
+    if (token !== generation) return
+    const existing = Array.from(film.textTracks).find(t => t.kind === 'subtitles' || t.kind === 'captions')
+    if (!existing) {
+      const track = document.createElement('track')
+      track.kind = 'captions'
+      track.srclang = 'en'
+      track.label = 'English'
+      track.src = URL.createObjectURL(new Blob([captions[Number(effects)]], {type:'text/vtt'}))
+      track.onload = () => URL.revokeObjectURL(track.src)
+      film.append(track)
+      track.track.mode = cc ? 'showing' : 'hidden'
+    } else existing.mode = cc ? 'showing' : 'disabled'
+    if (Math.abs(film.currentTime-seconds) > .15 && seconds > 0) film.currentTime = seconds
+    film.playbackRate = rate
+    loaded = true
+    follow()
+  }
+  film.src = file+'.mp4'
+  if (seconds > 0) film.currentTime = seconds
+  if (running) play()
+}
+for (const group of ['format','mix']) {
+  const buttons = [...el(group).children]
+  buttons.forEach((button, i) => button.onclick = () => {
+    if (button.getAttribute('aria-pressed') === 'true') return
+    if (group === 'format') vertical = Boolean(i)
+    else effects = Boolean(i)
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i===j)))
+    load()
+  })
+}
+select(0)
+load()
+</script>
+</body></html>

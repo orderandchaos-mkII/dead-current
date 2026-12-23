@@ -359,6 +359,25 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             if(i>=tmp.lamps.size())return false;
         }
     }
+    // Floor finishes are optional in v4. Validate the entire extension
+    // before swapping a running Studio preview to its new layout.
+    if (version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"FLRS",4)) {
+        rd.skip(4);
+        if (rd.u32()!=tmp.stairs.size()) return false;
+        for(auto &stair:tmp.stairs) {
+            stair.tread=rd.u8();
+            if(stair.tread!=3 && stair.tread!=57)return false;
+        }
+        if(rd.u32()!=tmp.interiors.size())return false;
+        for(auto &room:tmp.interiors) {
+            room.columns=rd.u32();
+            const auto count=rd.u32();
+            if(!room.columns || !count || count>65536 || count%room.columns ||
+               !rd.need(count))return false;
+            room.finishes.resize(count);
+            for(auto &id:room.finishes)id=rd.u8();
+        }
+    }
     // Sanity check essential arrays before touching live district memory!
     if (!rd.ok || tmp.spawns.size() < size_t(clients) || tmp.approaches.size() < size_t(clients) ||
         tmp.exits.size() < 4 || tmp.rooms.size() < 7 || tmp.doors.size() < 14 ||

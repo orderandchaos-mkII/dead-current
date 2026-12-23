@@ -181,6 +181,38 @@
     return api;
   }
 
+  // Keep the scheduling horizon short on steady displays so a turn is
+  // audible quickly. A long frame increases the reserve immediately.
+  // Drain it gradually without cutting a buffer or shifting playback rate.
+  function stereoOutput() {
+    const frames=1024, rate=48000;
+    let next=0, previous=-1, reserve=.080;
+    return (audio,api)=>{
+      if (audio?.state!=='running') return;
+      const now=audio.currentTime;
+      if (previous>=0) {
+        const elapsed=now-previous;
+        reserve=Math.min(.12,Math.max(.037,elapsed*1.45+.006,reserve-elapsed*.032));
+      }
+      previous=now;
+      if (!next || next<now) next=now+.006;
+      while (next<now+reserve) {
+        const ptr=api.dcMix(frames);
+        if (!ptr) break;
+        // Web Audio resamples the stereo pair together at the device rate.
+        const samples=new Float32Array(api.memory.buffer,ptr,frames*2);
+        const buffer=audio.createBuffer(2,frames,rate);
+        const l=buffer.getChannelData(0),r=buffer.getChannelData(1);
+        for(let i=0;i<frames;i++) { l[i]=samples[2*i]; r[i]=samples[2*i+1]; }
+        const node=audio.createBufferSource();
+        node.buffer=buffer;
+        node.connect(audio.destination);
+        node.start(next);
+        next+=frames/rate;
+      }
+    };
+  }
+
   // Match the native range. Letterbox portrait and extremely wide windows,
   // keep the pixel budget bounded independently of browser zoom and HiDPI.
   function fit(w,h,dpr=1) {
@@ -192,7 +224,7 @@
     const width=Math.min(1920,Math.round(height*aspect));
     return {width,height,cssW,cssH};
   }
-  const runtime={create,fit,profileKey:storageKey('profile.bin')};
+  const runtime={create,fit,stereoOutput,profileKey:storageKey('profile.bin')};
   if (typeof module!=='undefined' && module.exports) module.exports=runtime;
   else window.DeadCurrent=runtime;
 })();

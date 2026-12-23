@@ -55,11 +55,13 @@ void App::relayLog() {
     if (button(r-162,646,162,"NEXT   >",false,40)) turnLeaf(1);
     float list=clamp(ui.w*.21f,222.f,300.f);
     ui.text(52,96,"WITNESS STATEMENTS",14,mint);
+    // Fit every record above the bottom rule in both district configurations.
+    constexpr int step=(631-125-36)/total, row=step-3;
     for (int i=0;i<total;i++) {
         bool open=available(i,done);
-        float y=125+i*35+(i>=openLeaves ? 36 : 0);
+        float y=125+i*step+(i>=openLeaves ? 36 : 0);
         if (i==openLeaves) ui.text(52,y-26,"CONTRACT EVIDENCE",14,mint);
-        bool hover=mx>=52 && mx<52+list && my>=y && my<y+32;
+        bool hover=mx>=52 && mx<52+list && my>=y && my<y+row;
         if (hover && click) {
             click=false;
             if (open) { if (leaf!=i) chime(); leaf=i; }
@@ -67,8 +69,8 @@ void App::relayLog() {
             else notify("Deliver all "+std::to_string(jobCount)+" contracts to recover the outgoing call");
         }
         bool current=leaf==i;
-        ui.rect(52,y,list,32,current ? steel : hover ? Color{.1f,.21f,.2f} : ink,current || hover ? 1 : .82f);
-        if (current) ui.rect(52,y,3,32,orange);
+        ui.rect(52,y,list,row,current ? steel : hover ? Color{.1f,.21f,.2f} : ink,current || hover ? 1 : .82f);
+        if (current) ui.rect(52,y,3,row,orange);
         ui.text(64,y+9,entryNo(i),13,current ? mint : gray);
         string label=open ? records[i].title : i==last ? "Sealed" : jobs[i-openLeaves].name;
         ui.text(97,y+8,label,std::min(15.f,(list-54)/std::max(.01f,ui.measure(label,1))),open ? white : gray);

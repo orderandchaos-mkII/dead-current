@@ -167,6 +167,10 @@ struct ExportInterior {
     ceiling: f32,
     // Centre and half extents of occupied slabs for concave interiors.
     slabs: Vec<[f32;4]>,
+    // Same local cell grid and material IDs as the rendered ground floor.
+    // Zero marks the holes in a concave building.
+    columns: usize,
+    finishes: Vec<u8>,
 }
 
 #[derive(Clone, Copy)]
@@ -208,7 +212,7 @@ struct ExportedLayout {
     perimeter: Vec<ExportEdge>,
     routes: Vec<ExportEdge>,
     thresholds: Vec<ExportThreshold>,
-    stairs: Vec<([f32;2],[f32;2],f32,f32,u32)>,
+    stairs: Vec<([f32;2],[f32;2],f32,f32,u32,u8)>,
     interiors: Vec<ExportInterior>,
     workplaces: Vec<[f32; 2]>,
     phones: Vec<ExportFixture>,
@@ -655,7 +659,7 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         out.push(s.seed);
     }
     push_u32(&mut out,l.stairs.len() as u32);
-    for &(at,axis,y,h,n) in &l.stairs {
+    for &(at,axis,y,h,n,_) in &l.stairs {
         push_vec2(&mut out,at);
         push_vec2(&mut out,axis);
         push_f32(&mut out,y);
@@ -666,6 +670,16 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
     out.extend_from_slice(b"SLMP");
     push_u32(&mut out, l.streetlights.len() as u32);
     for &i in &l.streetlights { push_u32(&mut out, i); }
+    // Optional, after SLMP so pre-existing Studio bundles remain readable.
+    out.extend_from_slice(b"FLRS");
+    push_u32(&mut out, l.stairs.len() as u32);
+    for s in &l.stairs { out.push(s.5); }
+    push_u32(&mut out, l.interiors.len() as u32);
+    for room in &l.interiors {
+        push_u32(&mut out,room.columns as u32);
+        push_u32(&mut out,room.finishes.len() as u32);
+        out.extend_from_slice(&room.finishes);
+    }
     out
 }
 
@@ -866,8 +880,8 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     emit_edges(&mut src, "perimeter", &l.perimeter);
 
     writeln!(src,"    m.stairs = {{").unwrap();
-    for &([x,z],[dx,dz],y,h,n) in &l.stairs {
-        writeln!(src,"        {{{{{},{}}},{{{},{}}},{},{},{}}},",cf(x),cf(z),cf(dx),cf(dz),cf(y),cf(h),n).unwrap();
+    for &([x,z],[dx,dz],y,h,n,mat) in &l.stairs {
+        writeln!(src,"        {{{{{},{}}},{{{},{}}},{},{},{},{}}},",cf(x),cf(z),cf(dx),cf(dz),cf(y),cf(h),n,mat).unwrap();
     }
     writeln!(src,"    }};").unwrap();
     writeln!(src, "    m.thresholds = {{").unwrap();
@@ -885,7 +899,7 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     for h in &l.interiors {
         writeln!(
             src,
-            "        {{{},{},{},{},{{{},{}}},{},{},{},{},{},{{{}}}}},",
+            "        {{{},{},{},{},{{{},{}}},{},{},{},{},{},{{{}}},{},{{{}}}}},",
             h.first,
             h.doors,
             h.job,
@@ -897,7 +911,9 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
             cf(h.s),
             cf(h.c),
             cf(h.ceiling),
-            h.slabs.iter().map(|r|format!("{{{{{},{}}},{},{}}}",cf(r[0]),cf(r[1]),cf(r[2]),cf(r[3]))).collect::<Vec<_>>().join(",")
+            h.slabs.iter().map(|r|format!("{{{{{},{}}},{},{}}}",cf(r[0]),cf(r[1]),cf(r[2]),cf(r[3]))).collect::<Vec<_>>().join(","),
+            h.columns,
+            h.finishes.iter().map(u8::to_string).collect::<Vec<_>>().join(",")
         )
         .unwrap();
     }
@@ -1920,7 +1936,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             let at=local_to_world_xf(&b.xform,stair.c.x,stair.c.y);
             let yaw=b.xform.angle+stair.front.x.atan2(stair.front.y);
             let (sn,cs)=yaw.sin_cos();
-            stairs.push((at,[sn,cs],b.base_y,story_h,levels(b)));
+            stairs.push((at,[sn,cs],b.base_y,story_h,levels(b),crate::catalogue::stair_material(b.spec.industrial)));
             parts(b,|kind,[x,y,z],[w,h,d]|{
                 let tag=if kind==Part::Deck {-3} else {-2};
                 emit_hull(&mut blocks,at[0]+x*cs+z*sn,at[1]+z*cs-x*sn,yaw,w,d,h,y,tag);
@@ -2915,7 +2931,18 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         for &wpt in &vb.workplaces {
             workplaces.push(wpt);
         }
+        let b=&solved.buildings[vb.bi];
+        let columns=(b.bounds.w/CELL_SIZE).round() as usize;
+        let rows=(b.bounds.d/CELL_SIZE).round() as usize;
+        let mut finishes=vec![0;columns*rows];
+        for cell in &b.cells {
+            let x=cell.gx-(b.bounds.x0/CELL_SIZE).round() as i32;
+            let z=cell.gz-(b.bounds.z0/CELL_SIZE).round() as i32;
+            finishes[z as usize*columns+x as usize]=crate::catalogue::room_floor_color(&cell.room_type).1 as u8;
+        }
         interiors.push(ExportInterior {
+            columns,
+            finishes,
             first: first_t,
             doors: vb.openings.len() as i32,
             job: first_w,
@@ -3702,7 +3729,7 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         "tvs":fixtures(&l.receivers),"lift":l.lift_anchor,"liftButtons":fixtures(&l.lifts),
         "sidings":scene.markers.iter().filter(|m|m.kind=="siding").map(|m|[m.x,m.z]).collect::<Vec<_>>(),
         "doors":l.doors.iter().map(|d|json!([d.x,d.z,d.width,d.crosswise])).collect::<Vec<_>>(),
-        "stairs":l.stairs.iter().map(|&([x,z],dir,_,_,n)|json!([x,z,n,dir])).collect::<Vec<_>>(),
+        "stairs":l.stairs.iter().map(|&([x,z],dir,_,_,n,_)|json!([x,z,n,dir])).collect::<Vec<_>>(),
         "stock":l.sites.iter().map(|a|json!([a.sx,a.sz,a.pool,a.name,a.ax,a.az,a.sy,a.level,a.shelf])).collect::<Vec<_>>(),
         "posts":l.watches.iter().map(|w|[w.ax,w.az,w.bx,w.bz]).collect::<Vec<_>>(),
         "routes":l.routes.iter().map(|r|[r.ax,r.az,r.bx,r.bz]).collect::<Vec<_>>(),

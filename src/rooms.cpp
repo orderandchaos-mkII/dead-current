@@ -67,6 +67,26 @@ int roomAt(Vec p,WorldState bits) {
     }
     return -1;
 }
+Floor stepFloor(Vec p,WorldState bits,Floor surface,float deck) {
+#ifdef DC_FULL_DISTRICTS
+    for(const auto *s:spatial(bits).get(p).stairs)
+        if(s->tread && s->onTread(p))return s->tread==3 ? Metal : Timber;
+    // Suspended slabs are concrete, even above a wood shop floor or water.
+    if(deck>.2f)return Road;
+    const int room=roomAt(p,bits);
+    if(room>=0) {
+        // Material IDs from the studio's room_floor_color. Zero denotes
+        // an empty grid cell or an older layout with no finish metadata.
+        switch(trial::layout(bits.district).interiors[room].finish(p)) {
+            case 71: return Timber;
+            case 11: case 13: case 55: case 81: case 85: case 86: return Road;
+        }
+    }
+#else
+    (void)p; (void)bits; (void)deck;
+#endif
+    return surface;
+}
 } // namespace acoustic
 namespace {
 constexpr float speedOfSound=343.f;
@@ -86,7 +106,7 @@ float absorption(const acoustic::Space &r,WorldState bits) {
     return a;
 }
 }
-Echoes earlyReturns(Vec ear,float yaw,Vec source,WorldState bits,Sound sound) {
+Echoes earlyReturns(Vec ear,float yaw,Vec source,WorldState bits,Sound sound,float deck) {
     Echoes result;
     const bool loud=sound==Sound::Pulse;
     const float direct=dist(ear,source);
@@ -105,9 +125,10 @@ Echoes earlyReturns(Vec ear,float yaw,Vec source,WorldState bits,Sound sound) {
         int slot=ceiling?2:pan<0?0:1;
         gain/=1+.13f*length;
         if(gain<best[slot].gain || gain<.009f) return;
-        if(!ceiling && (!acoustic::audible(source,at,bits) || !acoustic::audible(at,ear,bits))) return;
+        if(!ceiling && (!acoustic::audible(source,at,bits,deck,deck) || !acoustic::audible(at,ear,bits,deck,deck))) return;
+        const float unshaded=hz;
         if(std::cos(angle)<0) hz=std::min(hz,3080.f);
-        best[slot]={pan,gain,hz,length/speedOfSound,at,ceiling};
+        best[slot]={pan,gain,hz,length/speedOfSound,at,ceiling,unshaded};
     };
     const int end=zone>=0 ? zone+1 : int(map.spaces.size());
     for(int index=std::max(0,zone);index<end;index++) {
@@ -119,7 +140,7 @@ Echoes earlyReturns(Vec ear,float yaw,Vec source,WorldState bits,Sound sound) {
         if(zone>=0) {
             float y=(sound==Sound::Step || sound==Sound::Scrape) ? .13f : 1.38f;
             float path=std::hypot(2*r.height-y-1.55f,direct);
-            if(acoustic::audible(source,ear,bits)) consider(source,path,.64f*gain,cutoff*.81f,true);
+            if(acoustic::audible(source,ear,bits,deck,deck)) consider(source,path,.64f*gain,cutoff*.81f,true);
         }
         // Mirror the source at the four finite planes. Offset to the
         // listener side of the wall thickness before checking the two legs.

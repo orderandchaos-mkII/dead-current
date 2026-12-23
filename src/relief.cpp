@@ -377,7 +377,7 @@ void Game::relieveHorrors() {
     // in sight of any player) so the horror threat never dries up mid-to-late raid.
     int livingHollows=0;
     vector<int> deadHollows;
-    for (int id=clients;id<firstVisitor;++id) {
+    for (int id=clients;id<particleSlot;++id) {
         if (a[id].faction!=2) continue;
         if (a[id].hp>0) ++livingHollows;
         else deadHollows.push_back(id);
@@ -385,7 +385,6 @@ void Game::relieveHorrors() {
     const int target=livingHollows<=6 ? 3 : 2;
     const int desired=std::min({free,int(deadHollows.size()),12-relief.horrorsSent,target});
     if (desired>0 && livingHollows<hollowCount) {
-        constexpr int bulk[]={240,210,255,250};
         // Rank nests by vacancy first, then deterministic variation.
         vector<std::pair<float,int>> nests;
         for (int i=0;i<int(layout.nests.size());++i) {
@@ -414,7 +413,7 @@ void Game::relieveHorrors() {
                 const int type=int(hollow(a[id]));
                 a[id]={};
                 a[id].pos=alt;
-                a[id].hp=bulk[type&3];
+                a[id].hp=hollowHP[type&3];
                 a[id].faction=2;
                 a[id].look=uint8_t((type&3)<<4);
                 a[id].yaw=phase;

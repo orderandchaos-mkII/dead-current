@@ -230,7 +230,7 @@ async function print({frames,loads,captions,slots,index,source,fonts}){
       label(pad(i+1)+' '+k.toUpperCase(),x+61,1411,16,116,ink,'Code',0,'center')
     })
     label('DEAD CURRENT   /   DISTRICT 09',46,1458,17,423)
-    label('1986 + 41',600,1458,17,300,ink,'Code',0,'center')
+    label('1991',600,1458,17,300,ink,'Code',0,'center')
     for(const [i,col] of [ink,spot,red,blue].entries())box(997+i*40,1440,36,20,col)
     c.save();c.setTransform(1,0,0,1,0,0);box(0,0,2400,3000,noise);c.restore()
   }

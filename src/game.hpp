@@ -31,8 +31,8 @@ struct Reading;
 }
 constexpr float tick = 1.f / 60, pi = 3.14159265f;
 // Full districts use a Customs-style tiered garrison (strongholds of 4-5,
-// compounds of 2-3, roadblocks and crossing patrols of 1-2) plus 12 Hollow
-// slots and 3 resident Visitors, fitting cleanly under the 64-actor wire cap.
+// compounds of 2-3, roadblocks and crossing patrols of 1-2). The last
+// Hollow in the full district has its own slot outside the nest roster.
 constexpr int hollowCount=mapSize::full?12:6;
 constexpr int hollowStart=mapSize::full?10:6;
 constexpr int fixedPosts=mapSize::full?14:4;
@@ -42,7 +42,8 @@ constexpr int secondShift=mapSize::full?4:0;
 constexpr int firstShift=mapSize::full?32:10;
 constexpr int militiaStart=10*60; // host simulation ticks since the first deployment
 constexpr int militia=firstShift+secondShift;
-constexpr int actors=clients+hollowCount+militia+visitors+4;
+constexpr int particleSlot=clients+hollowCount+militia;
+constexpr int actors=particleSlot+int(mapSize::full)+visitors+4;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
 // Absolute raid ticks exceed 16 bits at 18:12. Keep counters, short
 // durations and wrapping gait phases separate from timestamps.
@@ -50,7 +51,7 @@ using RaidTick=int32_t;
 constexpr uint8_t scavFaction = 3;
 constexpr uint8_t scavSearch = 0x40, listeningWalk = 0x80;
 constexpr int scavCount = 4, firstScav = actors - scavCount, firstVisitor=firstScav-visitors;
-static_assert(actors<64); // actor masks and the top six bits of a bolt source
+static_assert(actors<=64); // actor masks and the top six bits of a bolt source
 constexpr int operatorSlot=firstVisitor+residents;
 using std::array;
 using std::clamp;
@@ -694,7 +695,10 @@ struct Event {
     uint8_t swallowed=0; // 1 held, 2 terminal. Inside and outside have separate mixes.
     // Pulse and selector cues retain their identity after a weapon swap.
     uint8_t timbre=0; // bits 0-1 coil, 2 suppressor, 3 short, 4 long, 5 hot, 6 tired
-    uint8_t bearing=0; // Shooter yaw at the discharge or opening of the breech.
+    // Shot or breech yaw. Steps use the same wire byte for the height
+    // above terrain at contact, in quarter metres (zero on old hosts).
+    uint8_t bearing=0;
+    float stepDeck() const {return bearing*.25f;}
     uint32_t recording = 0; // Zero selects pilot audio, or terminal breath without a mouth take.
 };
 // A short performance cue and five bits of progress. Only visible motion
@@ -1127,6 +1131,7 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge);
 void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge);
 // Hostile art and remains share the high two variant bits.
 enum Hollow : uint8_t { Rasp, Venin, Halo, Canker };
+constexpr int hollowHP[]={240,210,255,250};
 constexpr int tellTicks[] = {27,36,49,43};
 constexpr float rushStep=.205f; // 12.3 m/s, within the packed motion range.
 constexpr int challengeTicks=12;
@@ -1610,6 +1615,20 @@ inline constexpr Cabinet cabinets[2][2]={
 #endif
 inline int serviceExit(WorldState bits) { return bits.district==1 ? 1 : 3; }
 int cacheWeight(Item k);
+// One shared impact point and one clock for the streak, tear and arrival.
+// The host sends only an active fall. A spectator can join partway through.
+struct ParticleFall {
+    static constexpr int impact=114, emerge=180, end=250;
+    static_assert(end<=255);
+    Vec site{};
+    RaidTick began=0;
+    uint8_t bearing=0;
+    int age(int now) const { return now-began; }
+    bool active(int now) const { return began>0 && age(now)>=0 && age(now)<end; }
+    static bool onMap(Vec p) {
+        return std::abs(p.x)<=mapSize::across-2 && std::abs(p.z)<=mapSize::edge-2;
+    }
+};
 // Authority-only. A vacancy belongs to a shift, never to a player or a kill count.
 struct WatchReserve {
     array<int,watchPosts> lastLoss{};
@@ -1674,6 +1693,9 @@ struct Game {
     Rite rite{};
     Exchange switchboard{};
     BagWake bags{};
+    ParticleFall particle{};
+    RaidTick nextParticle=limit+1;
+    void particleFall();
     // Never replicate the bait contents while the Porter is carrying them.
     Loot bait{};
     void dropLuggage(int id);

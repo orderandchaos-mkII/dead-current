@@ -7,6 +7,7 @@
 #include <stdexcept>
 #ifdef DC_STILLS
 #include "stills.hpp"
+#include "weapon-stills.hpp"
 #ifdef DC_DISTRICT_TRIAL
 #include "district-survey.hpp"
 #endif
@@ -36,6 +37,7 @@
 #include "../tools/reel/camera.hpp"
 #include "../tools/reel/seven/portraits.hpp"
 #include "../tools/reel/turntables/stage.hpp"
+#include "../tools/reel/seven/rollcall.hpp"
 #endif
 extern "C" {
 void *eglGetProcAddress(const char *);
@@ -66,9 +68,11 @@ int main(int argc, char **argv) {
 #endif
         const bool reel=argc>4&&std::string(argv[3])=="--reel";
         const bool seven=argc>5&&std::string(argv[3])=="--seven";
+        const bool portraits=seven && std::string(argv[5]).find("square")==0;
         const bool studio=argc>4&&std::string(argv[3])=="--turntable";
         if(studio)target=std::clamp(std::atoi(argv[4])/32,20,80)*32;
         if(seven)target=std::clamp(std::atoi(argv[4])/32,16,100)*32;
+        if(portraits)target=std::atoi(argv[4])==1080?1080:540;
         if(reel) target=std::clamp(std::atoi(argv[4])/32,16,100)*32;
         const bool tour=argc>3 && std::string(argv[3])=="--tour";
         if(tour)target=1600;
@@ -76,6 +80,11 @@ int main(int argc, char **argv) {
         const bool containers=argc>3 && std::string(argv[3])=="--containers";
         if (containers) target=2160;
         int size[] = {0x3057, target, 0x3056, std::max(720,(reel||seven||studio)?target*9/16:tour?900:(props||containers)?target*5/6:target*4/9), 0x3038}, api[] = {0x3098, 3, 0x3038};
+        if(seven && std::string(argv[5]).find("tall")==0) {
+            size[1]=target*9/16;
+            size[3]=target;
+        }
+        if(portraits)size[3]=target;
 #ifdef DC_STILLS
         if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags"))){
             size[1]=std::max(size[1],dc::stillWidth);
@@ -96,7 +105,12 @@ int main(int argc, char **argv) {
             return 0;
         }
 #endif
+        if(argc>3 && std::string(argv[3])=="--weapons") {
+            dc::weaponStills(app,argv[2],argc>4?argv[4]:"",argc>5?argv[5]:"");
+            return 0;
+        }
         if(studio) { dc::turntable::capture(app,argc,argv,target); return 0; }
+        if(portraits) { dc::seven::rollcall(app,argv[2],target,std::string(argv[5])); return 0; }
         if(seven) { dc::seven::capture(app,argc,argv,target); return 0; }
         if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }
         if(argc>3&&std::string(argv[3])=="--items"){

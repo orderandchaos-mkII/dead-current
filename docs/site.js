@@ -64,7 +64,7 @@
   });
   const covers=[
     ['Switchyard','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
-    ['Breakwater','00:00','Ion went to the gallows in ’09.','He still takes requests at midnight.'],
+    ['Breakwater','00:00','Ion went to the gallows in ’89.','He still takes requests at midnight.'],
     ['Meridian Ward','02:10','The exchange is taking calls again.','Some of them are coming from tomorrow.']
   ];
   let coverIndex=0;

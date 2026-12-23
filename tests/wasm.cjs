@@ -5,8 +5,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
 const assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../docs/play');
-const runtime=require(root+'/runtime.js');
+const range=process.argv.includes('--range');
+const root=path.resolve(__dirname,range?'../build/weapon-range/stage':'../docs/play');
+const runtime=require('../docs/play/runtime.js');
 const data=new Map(), saves=new Map(), frames=[], shaders=[];
 const storage={getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)};
 for (const asset of require(root+'/manifest.json')) {
@@ -58,7 +59,46 @@ async function boot() {
   api.dcInit(1986,1280,720,1);
   return api;
 }
+// Run with --range after tools/weapon-range/make.py. These are the actual
+// Switchyard layouts, magazine counts and target health, read from the game.
+async function checkRange() {
+  const api=await runtime.create(data.get('dead-current.wasm'),data,null,gl);
+  api.dcInit(1986,960,540,1);
+  const step=(dt=1/60,side=false)=>{
+    const state=api.dcRangeStep(dt,0,0,1,side);
+    return new Float32Array(api.memory.buffer,state,8).slice();
+  };
+  const press=()=>api.dcPointer(.5,.5,0,0,1,1,0,1);
+  const release=()=>api.dcPointer(.5,.5,0,0,1,0,0,1);
+  const lanes=[1,0,2,6,7,3,4,5];
+  for(let i=0;i<8;++i) {
+    for(let load=0;load<4;++load) {
+      assert.equal(api.dcRange(i,lanes[i],load,load%2,0),1,`frame ${i}, load ${load}`);
+      const before=step(1/60,load===2);
+      assert.equal(before[0],before[1]);
+      press();
+      const after=step(1/60,load===2);
+      release();
+      assert.equal(after[0],before[0]-1,`shot ${i}, load ${load}`);
+      if(load===1 && i===7)assert.ok(after[7]<before[7],'Venin target took damage');
+      if(load===1 && i===6)assert.ok(after[5]>0,'Armoured operator was hit');
+      assert.equal(api.dcPage(),1);
+    }
+  }
+  assert.equal(api.dcRange(1,0,1,0,0),1);
+  const start=step()[0];
+  press();
+  for (let i=0;i<6;++i)step(.1);
+  release();
+  assert.ok(step()[0]<start-1);
+  api.dcKey(21,1,0,0);
+  api.dcKey(21,0,0,0);
+  for(let i=0;i<19;++i)step(.1);
+  assert.equal(step()[0],start);
+  console.log('Range verified all eight lanes, four loads per gun, live damage, burst and reload.');
+}
 async function run() {
+  if(range)return checkRange();
   const game=await boot();
   // Record the sky and the waterline delivered to WebGL at deployment.
   // The fixed test seed must exercise more than one opening across raids.

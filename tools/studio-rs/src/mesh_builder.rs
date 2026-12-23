@@ -1542,7 +1542,8 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
     if let Some(stair)=b.stairs {
         let yaw=stair.front.x.atan2(stair.front.y);
         use crate::stairs::{self, Part::*};
-        let (wood,mat)=if b.spec.industrial {(palette::SLATE,3.)}else{(tint(palette::WOOD,0.92),57.)};
+        let mat=crate::catalogue::stair_material(b.spec.industrial) as f32;
+        let wood=if b.spec.industrial {palette::SLATE}else{tint(palette::WOOD,0.92)};
         let rail=tint(palette::IRON,0.74);
         let sf=Frame::new(stair.c.x,0.,stair.c.y,yaw,1.);
         stairs::parts(b,|part,[x,y,z],[w,h,d]|{

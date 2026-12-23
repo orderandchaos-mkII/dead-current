@@ -6,6 +6,9 @@ namespace acoustic {
 // Includes street premises and ungated landmark halls in both districts.
 // Gameplay's room() indexes only the seven buildings with moving gates.
 int roomAt(Vec position,WorldState bits);
+// Resolve the rendered finish for playback only. The host still owns
+// the weather, noise radius and terrain for gameplay.
+Floor stepFloor(Vec position,WorldState bits,Floor surface,float deck=0);
 }
 // Low-order image sources precede an inexpensive diffuse field. Reflections
 // are resolved at event onset. The callback only reads prepared coefficients.
@@ -13,12 +16,13 @@ struct Reflection {
     float pan=0, gain=0, cutoff=0, delay=0;
     Vec point{};
     bool ceiling=false;
+    float unshaded=0;
 };
 struct Echoes {
     array<Reflection,3> echo{};
     int count=0;
 };
-Echoes earlyReturns(Vec ear,float yaw,Vec emitter,WorldState bits,Sound kind);
+Echoes earlyReturns(Vec ear,float yaw,Vec emitter,WorldState bits,Sound kind,float deck=0);
 struct RoomTail {
     // Keep effects, ambience and voice separate through the return. A muted
     // bus cannot leak audible speech or thunder through another bus.

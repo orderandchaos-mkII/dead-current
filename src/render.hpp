@@ -197,6 +197,9 @@ struct Renderer {
     void drawCases(Vec eye);
     Gunfire gunfire(const Game &g,int id,const View &v,V3 eye,float focal,float cant);
     void fieldDevice(struct HumanPose &pose,const WeaponCue &cue,bool laser=false,bool detail=true);
+    struct RailLight { V3 lens{},axis{}; int owner=-1; };
+    bool railLight(const Game &g,int owner,Vec viewer,RailLight &out) const;
+    void lampHaze(const Game &g,V3 camera,const RailLight &light);
     void drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,float cant=0);
     struct Wake { Vec at{}; float elapsed=1, volume=0; bool flood=false; };
     array<Wake,8> wakes{};

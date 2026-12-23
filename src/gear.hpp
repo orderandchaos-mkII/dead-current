@@ -662,8 +662,8 @@ struct Mission {
 // The first two containers in each raid belong to the two named premises.
 // Picking up a substitute elsewhere cannot mark a contract as recovered.
 inline constexpr Mission jobs[] = {
-    {"Dead air", Recording, 0, 0, 140, 2, 0, "The exchange dialled my flat at 02:10. I heard my brother on the line. Bring me the tape."},
-    {"Milk teeth", Sample, 0, 0, 240, 1, 1, "Cold Store 7 shut down in '86. Something is still growing on the coils. I need a sample."},
+    {"Dead air", Recording, 0, 0, 140, 2, 0, "My brother went off air in 1980. At 02:10 he rang my surgery. Bring me the tape."},
+    {"Milk teeth", Sample, 0, 0, 240, 1, 1, "Cold Store 7 shut down in '80. Something is still growing on the coils. I need a sample."},
     {"Night shift", BlackBox, 0, 0, 320, 0, 2, "The rail clock started punching names again. The shift log is in the switch house."},
     {"Salt hymn", Idol, 1, 1, 340, 0, 0, "A parcel from the flooded chapel is singing in the depot. Bring me the idol inside."},
     {"Undercurrent", Coil, 1, 1, 225, 1, 2, "The pier gauge keeps sending a tide warning from below the seabed. Bring me its coil."},
@@ -672,7 +672,7 @@ inline constexpr Mission jobs[] = {
 inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip};
 #else
 inline constexpr Mission jobs[] = {
-    {"Dead air", Recording, 0, 0, 140, 0, 0, "My brother went off air in 1986. Last night his voice came back."},
+    {"Dead air", Recording, 0, 0, 140, 0, 0, "My brother went off air in 1980. Last night his voice came back."},
     {"Milk teeth", Sample, 31, 3, 240, 0, 1, "Something has been growing in the cold store. I need a sample."},
     {"Night shift", BlackBox, 30, 1, 320, 0, 2, "The factory fired up on its own. Find out who clocked in."},
     {"Salt hymn", Idol, 0, 0, 340, 1, 0, "They dug a choir out of the mud. Bring me the idol before it sings."},

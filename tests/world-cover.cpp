@@ -108,25 +108,59 @@ void synthetic(Game &g) {
     }
 }
 
-// Compiled districts and live edits should use the very same lamps.
+// Compiled districts and live edits must agree on lights and floor finishes.
 void fixtures(const std::filesystem::path &dir) {
     const char *names[]={"switchyard","breakwater","meridian"};
     for(int area=0;area<3;area++){
-        const auto indices=trial::layout(area).streetlights;
+        const auto &map=trial::layout(area);
+        const auto indices=map.streetlights;
         CHECK(!indices.empty());
+        vector<uint8_t> stairs;
+        vector<std::pair<uint32_t,vector<uint8_t>>> floors;
+        for(auto &s:map.stairs)stairs.push_back(s.tread);
+        size_t floorBytes=12+stairs.size();
+        for(auto &r:map.interiors) {
+            CHECK(r.columns && !r.finishes.empty());
+            floors.emplace_back(r.columns,r.finishes);
+            floorBytes+=8+r.finishes.size();
+        }
         auto bytes=studio::readLayout((dir/(string(names[area])+".layout.bin")).string());
         const auto tail=8+4*indices.size();
-        CHECK(bytes.size()>tail);
+        CHECK(bytes.size()>tail+floorBytes && !floors.empty());
+        const size_t at=bytes.size()-floorBytes;
+        CHECK(std::equal(bytes.begin()+at,bytes.begin()+at+4,"FLRS"));
         CHECK(trial::loadLiveLayout(area,bytes));
-        CHECK(trial::layout(area).streetlights==indices);
+        const auto &live=trial::layout(area);
+        CHECK(live.streetlights==indices);
+        CHECK(live.stairs.size()==stairs.size() && live.interiors.size()==floors.size());
+        for(size_t i=0;i<stairs.size();++i)CHECK(live.stairs[i].tread==stairs[i]);
+        for(size_t i=0;i<floors.size();++i) {
+            CHECK(live.interiors[i].columns==floors[i].first);
+            CHECK(live.interiors[i].finishes==floors[i].second);
+        }
         auto invalid=bytes;
+        invalid.pop_back();
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid=bytes;
+        auto columns=invalid.begin()+at+12+stairs.size();
+        std::fill(columns,columns+4,0);
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid=bytes;
+        invalid[at+8]=255; // bad tread or an inconsistent room count
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        CHECK(trial::layout(area).interiors[0].finishes==floors[0].second);
+        // A v4 bundle with lamps but no floor extension must clear old finishes.
+        invalid.assign(bytes.begin(),bytes.begin()+at);
+        CHECK(trial::loadLiveLayout(area,invalid));
+        CHECK(trial::layout(area).interiors[0].finishes.empty());
+        for(auto &s:trial::layout(area).stairs)CHECK(!s.tread);
         std::fill(invalid.end()-4,invalid.end(),255);
         CHECK(!trial::loadLiveLayout(area,invalid));
         invalid.pop_back();
         CHECK(!trial::loadLiveLayout(area,invalid));
         CHECK(trial::layout(area).streetlights==indices);
         // Legacy v4 data ends after stairs. Never reuse the last index.
-        invalid.assign(bytes.begin(),bytes.end()-tail);
+        invalid.assign(bytes.begin(),bytes.begin()+at-tail);
         CHECK(trial::loadLiveLayout(area,invalid));
         CHECK(trial::layout(area).streetlights.empty());
         CHECK(trial::loadLiveLayout(area,bytes));

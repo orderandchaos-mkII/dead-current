@@ -154,6 +154,13 @@ in vec3 P,inkRGB,N;
   vec3 cold=vec3(.21,.655,.92);
   vec3 rose=vec3(1.,.135,.57);
   vec3 lime=vec3(.404,.848,.594);
+  vec3 violet=vec3(.585,.071,1.);
+  vec3 lampTint(float gel){
+    return gel<0.?cold:gel<1.5?rose:gel<3.5?lime:gel<5.5?amber:violet;
+  }
+  float lampPower(float gel){
+    return gel<1.5?abs(gel):gel<3.5?gel-2.:gel<5.5?gel-4.:gel-6.;
+  }
   // Clip a camera ray to the visible portion of each smoke volume. The
   // chord also works from inside the cloud and stops at nearer geometry.
   // No depth copy or ray march. Only intersected volumes sample the noise.
@@ -597,6 +604,40 @@ in vec3 P,inkRGB,N;
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
     }
+    if(M==105){
+      // The thin centre survives at distance. A turbulent violet sheath
+      // broadens behind the descending head of the particle.
+      float curl=noise(vec2(N.x*3.8,N.y*28.+time*2.7))-.5;
+      float r=abs(N.x+curl*.32*N.y);
+      float aa=min(.24,fwidth(N.x));
+      float core=1.-smoothstep(.032,.082+aa*.66,r);
+      float glow=exp(-3.9*r)*(1.-smoothstep(.72,1.,r));
+      color=vec4(C*(glow*1.32+core)+vec3(.78,.64,1.)*core*N.z,1.-smoke);
+      return;
+    }
+    if(M==106){
+      // A black, tapering split with an irregular hot rim. The shape is
+      // locked to the impact seed. The edge current moves along the cut.
+      float span=length(P-eye);
+      float v=N.y/(.35+.65*N.z);
+      vec2 q=vec2(v*4.7,Fibre.y);
+      float crease=noise(q)-.5+.34*(noise(q*3.5)-.5)+.18*(noise(q*10.)-.5);
+      float x=N.x-.24*v-.31*crease;
+      float halfWidth=.76*N.z*max(0.,1.-abs(v)*.94);
+      float cut=max(abs(x)-halfWidth,abs(v)-.99);
+      float px=clamp(fwidth(cut),.004,.13);
+      float rim=abs(cut);
+      float edge=1.-smoothstep(.012,.034+px,rim);
+      float outer=exp(-10.*rim);
+      float grain=noise(vec2(v*19.-Fibre.x*3.4,abs(x)*8.));
+      float film=1.-smoothstep(.0,px,cut);
+      vec3 dark=vec3(.024,.005,.067)+violet*.23*grain*grain;
+      vec3 ink=dark+violet*(outer*1.51+edge*.9)+vec3(1.,.78,1.)*edge*(.6+grain);
+      float alpha=max(film,smoothstep(.001,.57,outer)+edge);
+      alpha*=smoothstep(0.,.21,N.z)*(1.-smoothstep(69.,111.,span))*smoothstep(.5,2.,span);
+      color=vec4(ink,min(1.,alpha)*(1.-smoke));
+      return;
+    }
     if(M==103 || M==104){
       float span=length(P-eye);
       color=M==103?portalLight(N.xy,N.z,Fibre):portalApron(N.xy,N.z,inkRGB);
@@ -1007,8 +1048,8 @@ in vec3 P,inkRGB,N;
         float gel=lights[i].w;
         if(gel==0.)continue;
         vec3 delta=lights[i].xyz-P;
-        vec3 hue=gel<0.?cold:gel<1.5?rose:gel<3.5?lime:amber;
-        float gain=gel<1.5?abs(gel):gel<3.5?gel-2.:gel-4.;
+        vec3 hue=lampTint(gel);
+        float gain=lampPower(gel);
         streak+=hue*(1.52*gain/(1.+dot(delta,delta)*.322));
       }
       vec3 litDrop=muzzleLight.xyz-P;
@@ -1601,8 +1642,8 @@ in vec3 P,inkRGB,N;
       for(int i=0;i<4;i++){
         vec3 a=lights[i].xyz-eye;
         float gel=lights[i].w;
-        vec3 tint=gel<0.?cold:gel<1.5?rose:gel<3.5?lime:amber;
-        float gain=(gel<1.5?abs(gel):gel<3.5?gel-2.:gel-4.)*mix(.91,.612,insideRoom);
+        vec3 tint=lampTint(gel);
+        float gain=lampPower(gel)*mix(.91,.612,insideRoom);
         if(gain==0.) continue;
         vec3 b=a-d;
         float r2=dot(b,b);

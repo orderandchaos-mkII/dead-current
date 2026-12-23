@@ -22,8 +22,10 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
             event.take=uint8_t(((n+id+family)&1) | (((n>>1)^(word>>(27+(n&1))))&1)<<1);
         }
         if (kind==Sound::Scrape) event.tone=hollow(actor);
-        if (kind==Sound::Step)
+        if (kind==Sound::Step) {
             event.tone=landing?4 : actor.pose==2?3 : (actor.pose==1 || actor.creeping())?1 : actor.speed>4?2 : 0;
+            event.bearing=uint8_t(std::lround(clamp(actor.deck*4.f,0.f,255.f)));
+        }
         if (kind==Sound::Pulse || kind==Sound::Mag)
             event.bearing=uint8_t(std::lround(std::remainder(actor.yaw,2*pi)*(128/pi)));
         if (kind==Sound::Mag) event.timbre=actor.pose;

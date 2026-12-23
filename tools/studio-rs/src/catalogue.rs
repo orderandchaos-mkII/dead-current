@@ -369,6 +369,10 @@ pub fn room_color(room: &str) -> [u8; 3] {
     }
 }
 
+pub fn stair_material(industrial: bool) -> u8 {
+    if industrial { 3 } else { 57 }
+}
+
 pub fn room_floor_color(room: &str) -> ([f32; 3], f32) {
     match room {
         "concourse" => ([0.077,0.159,0.129], 81.0),

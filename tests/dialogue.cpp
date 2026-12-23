@@ -59,8 +59,18 @@ void characters() {
         CHECK(!host.command(0,{Action::ChooseRaider,0}));
         CHECK(host.speaker(0)==role && host.a[0].raider()==role);
         Snapshot view;
-        auto wire=encodeSnapshot(host,0);
-        CHECK(wire.size<1100 && decodeSnapshot(wire,view) && view.a[0].raider()==role);
+        CHECK(decodeSnapshot(encodeSnapshot(host,0),view) && view.a[0].raider()==role);
+        // Only the split, packed motion packet goes on the real-time
+        // channel. Also check that a receiving client hears the same role.
+        Replication sender;
+        CHECK(sender.refresh(host,0));
+        auto wire=sender.motion(host,0);
+        CHECK(wire.size<1100);
+        StorageSync receiver;
+        Game remote;
+        CHECK(receiver.receive(sender.contents,remote,0));
+        CHECK(receiver.observe(wire,view,remote,0) && receiver.ready());
+        CHECK(view.a[0].raider()==role && remote.a[0].raider()==role);
         CHECK(!host.command(0,{Action::Speak,3}) && !host.command(0,{Action::Speak,-1}));
         for(int i=0;i<slots;++i) {
             CHECK(host.command(0,{Action::Speak,i}));

@@ -56,7 +56,7 @@ inline void itemSheet(Ui &ui, const string &folder) {
     // Match the displaced title inks and three-stroke tag on the safehouse menu.
     for (int i = 0; i < 3; i++) ui.rect(left + i*10, 29, 6, 25, orange);
     ui.text(left+45, 31, "DEAD CURRENT     /     SAFEHOUSE", 21, white);
-    ui.text(right, 31, "DISTRICT 09     /     1986 + 41", 21, mint, 1);
+    ui.text(right, 31, "DISTRICT 09     /     1991", 21, mint, 1);
     auto begin = ui.data.size();
     ui.text(left-5, 66, "STASH INDEX", 62, {.04f,.50f,.50f});
     ui.text(left-1, 64, "STASH INDEX", 62, {.86f,.105f,.35f});

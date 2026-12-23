@@ -93,7 +93,7 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
         // a fitting on a different floor steal a pool or buzz through a slab.
         let lift=y-game_floor(&l.heights,x,z);
         if lift>6.4 || (mat==77 && lift>4.95) {
-            let fitting=l.stairs.iter().any(|&([cx,cz],[fx,fz],_,_,_)|{
+            let fitting=l.stairs.iter().any(|&([cx,cz],[fx,fz],..)|{
                 let a=(x-cx)*fx+(z-cz)*fz;
                 let across=(x-cx)*fz-(z-cz)*fx;
                 across.abs()<0.04 && ((mat==77 && (a+3.).abs()<0.04) ||

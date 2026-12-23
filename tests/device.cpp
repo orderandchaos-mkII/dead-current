@@ -572,6 +572,38 @@ void lasers(Renderer &r,Game &g) {
     check(!draw(0) && !draw(1),"emitter crossed thin cover");
     r.handling[0]={Lumen,0};
     check(!r.gunfire(g,0,v,eye,1.47f,0).count,"flash crossed thin cover");
+
+    // A replay may identify the lamp mount from a known inventory. A normal
+    // observer must not infer a rail from the replicated light bit alone.
+    Renderer::RailLight lamp;
+    auto &cue=r.handling[0];
+    auto lit=[&](){return r.railLight(g,0,target.pos,lamp);};
+    a.look|=8;
+    a.laser=false;
+    kit.parts[items[Torch].slot]=Torch;
+    cue={Lumen};
+    setPanel(panel);
+    check(!lit(),"helmet light mistaken for a rail");
+    cue.railTorch=true;
+    check(lit() && lamp.owner==0 && lamp.lens.z<origin.z-.24f &&
+          std::abs(lengthSq(lamp.axis)-1)<.001f,"missing rail light");
+    const auto still=lamp;
+    r.data.clear();
+    r.lampHaze(g,eye+V3{1,0,0},lamp);
+    check(!r.data.empty() && r.data.size()<=60 && r.data.size()%6==0,"torch beam budget");
+    for(auto &b:r.data)
+        check(b.material==7 && std::isfinite(lengthSq(b.p)) && b.p.z>=panel-.001f,
+              "torch scattered through the panel");
+    cue.age=.043f;
+    check(lit() && lengthSq(lamp.lens-still.lens)>.000001f,"rail missed recoil");
+    a.look&=~8;
+    check(!lit(),"torch visible while off");
+    a.look|=8;
+    setPanel(origin.z-.225f);
+    check(!lit(),"torch emitter crossed thin cover");
+    a.look&=~8;
+    a.laser=true;
+    cue={};
     r.cover.clear();
     r.coverData.clear();
     v.yaw=a.yaw=.28f;
@@ -640,5 +672,5 @@ int main() {
     muzzles(*renderer,*game);
     subject=Laser;
     lasers(*renderer,*game);
-    std::cout<<"Eight frames, sockets, sightlines, cycles, witnesses, lasers and spent cases checked\n";
+    std::cout<<"Eight frames, sockets, sightlines, cycles, witnesses, lasers, rail lights and spent cases checked\n";
 }

@@ -99,7 +99,7 @@ void App::base() {
         net.id<0 ? "CONNECTING" : "SHARED RAID    /    "+to_string(id+1) : "SOLO    /    LOCAL";
     ui.text(r,40,connection,15,mint,1);
     ui.rect(left,76,r-left,1,gray,.34f);
-    ui.text(left,125,"NORTH RELAY      /      1986 + 41",15,orange);
+    ui.text(left,125,"NORTH RELAY      /      1991",15,orange);
     float titleSize=std::min(102.f,530.f/std::max(1.f,ui.measure("CURRENT",1)));
     wordmark(ui,left-6,158,"DEAD",titleSize);
     wordmark(ui,left-6,158+titleSize*.83f,"CURRENT",titleSize);

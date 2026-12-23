@@ -1,15 +1,38 @@
-"""Channel Seven. Original score, drum machine and final dub for Throughborn.
-48 kHz stereo. A beat at 144 bpm is exactly ten picture frames at 24 fps.
-No production sound from the raids enters the mix. Every sample is selected
-individually in samples.cpp. The instrumental print is fully synthetic.
+"""Seven Warnings. The Channel Seven instruments, recut for 30 fps.
+The film and the mixer share one cue sheet. All sounds are either generated
+here or isolated 48 kHz mono effects rendered by the game sampler.
 """
+import sys
 import wave
 from pathlib import Path
 import numpy as np
 
-work = Path("captures/local/seven")
-HZ, F, B = 48000, 2000, 20000
-N = F*720
+work = Path("captures/local/throughborn")
+cut = sys.argv[1]
+if cut == "escape":
+    frames, title, lineup = 360, 312, []
+elif cut == "hart":
+    work=work/'cameras'
+    frames, title, lineup = 180, 132, [(2,12,60,73,96,-1,132)]
+elif cut in ("blackout","lights"):
+    from edit_angles import FILMS, markers
+    work=work/'cameras'
+    film="Lights-Out" if cut=="lights" else "Blackout"
+    frames=FILMS[film][0]
+    cues=markers(film)
+    title=cues[8 if cut=="lights" else 6,'title']
+    encounters=([(5,0,22,84),(4,84,116,192)] if cut=="lights" else
+                [(5,0,16,60),(1,60,78,120),(4,120,141,180),(7,180,203,240),(2,240,252,300)])
+    lineup=[(k,start,gate,cues[k,'attack'],cues[k,'hit'],-1,end)
+            for k,start,gate,end in encounters]
+elif cut == "square":
+    frames, title, lineup = 600, 564, []
+else:
+    cues = [list(map(int, row.split())) for row in (work / (cut+".cues")).read_text().splitlines()]
+    (frames, title), *lineup = cues
+
+HZ, F = 48000, 1600
+B, N = 12*F, frames*F
 rng = np.random.default_rng(867144)
 sin, exp, tau = np.sin, np.exp, 2*np.pi
 
@@ -75,7 +98,7 @@ def air(track,seconds,wet,brightness=4600,low=230):
         out[:,ch]=np.fft.irfft(np.fft.rfft(m[:,ch],n)*np.fft.rfft(ir,n),n)[:N]
     return track+out*wet
 
-kick, snare, hats, fill, pads, bass, sub, seq, solo, stamp, fx, cries = [bus() for _ in range(12)]
+kick, snare, hats, fill, pads, bass, sub, seq, solo, stamp, fx = [bus() for _ in range(11)]
 
 def thud():
     t=clock(.385)
@@ -193,272 +216,292 @@ def snap(b,key,level,pan):
 
 bd=thud()
 sd=crack()
-# Four-beat pickup, seven eight-beat portraits, six-beat chase, six for the logo.
-# The kick and saw bass share an envelope so the buckle of each kick clears.
-parts=[3,2,1,4,7,9,5]
-roots=[30,30,26,26,31,31,29,29,30,30,26,26,31,25,30,30]
 squeeze=np.ones(N)
 def beat(n,gain=1.):
-    put(kick,n,bd,.67*gain)
-    t=clock(.185)
+    put(kick,n,bd,.65*gain)
     a=round(n*B)
-    squeeze[a:a+len(t)]*=contour(t,(0,.36),(.042,.40),(.109,.89),(.18,1))
+    t=clock(.18)
+    squeeze[a:a+len(t)]*=contour(t,(0,.34),(.043,.37),(.103,.86),(.178,1))
 
 def back(n,gain=1.):
-    put(snare,n,sd,.36*gain,.04,.0032)
+    put(snare,n,sd,.368*gain,.04,.002)
 
-beat(0,.94)
-reverse(4,.93,.192)
-roll(2)
-for n in range(4,66):
-    if n not in (30,31,50,51,63,65):
-        beat(n)
-    if n in (11,19,26,35,43,54,59,64):
-        beat(n+.5,.66)
-    if n%2==1 and n not in (15,25,31,47,51,65):
-        back(n,.97 if n%4==1 else .847)
-    if n in (14,24,46):
-        back(n+.5,.62)
-        back(n+1.5,.57)
-    if n in (10,14,24,32,39,43,48,56,62):
-        back(n+.75,.16)
-    if n in (16,30,31,46,50,51,65):
-        continue
-    for j in range(4):
-        openhat=(j==2)
-        cymbal(n+j*.25+.004*(j%2),.283 if openhat else .075,
-               [.069,.031,.102,.046][j]*(1+rng.normal()*.05),
-               [.07,.58,-.23,.16][j])
-for n in (4,16,24,32,44,52,60,66):
-    cymbal(n,1.74,.139,-.27)
-    cymbal(n+.018,1.28,.064,.54)
-for n in (18,30,42,50,58,63):
-    roll(n)
-for j in range(4):
-    back(64.75+.25*j,.36+.18*j)
-beat(66,1.23)
-back(66,.85)
-
-# Main figure. The flattened second keeps slipping back into the tonic.
-for bar,root in enumerate(roots):
-    b=4+4*bar
-    for j in range(16):
-        tick=b+j*.25
-        if tick>=65.5 or 30<=tick<32 or 50<=tick<52:
-            continue
-        n=root
-        if (bar%2) and j==15:
-            n=roots[min(bar+1,len(roots)-1)]-1
-        if j==11 and bar in (0,2,4,8,10,12,14):
-            n+=7
-        if j==14 and bar in (1,5,7,11,13):
-            n+=1
-        motor(tick,n,j%4 in (0,2),j in (3,6,9,13))
-    if b<64:
-        shape={30:(0,7,12,15),26:(0,7,12,16),31:(0,7,12,16),29:(0,7,12,16),25:(0,7,12,16)}[root]
-        for voice,offset in enumerate(shape):
-            length=1.95 if bar%2==0 else 1.23
-            brass(b,root+12+offset,length,.143-.009*voice,[-.35,.54,.19,-.7][voice],
-                  drop=.038 if bar%2 else 0,open_ms=86 if bar%2 else 48)
-    for j in range(8):
-        at=b+j*.5
-        if at>64.5 or (30<at<32) or (50<at<52):
-            continue
-        octave=12 if bar>=8 and j in (1,4) else 0
-        # Pendulum figure over the changing bass
-        motif=[66,73,78,79,78,73,69,67] if not bar%2 else [66,73,78,81,79,78,73,67]
-        glass(at,motif[j]+octave,.107 if j%2==0 else .086,(-.34,.38,-.49,.27)[j%4])
-for j,n in enumerate([54,66,67,73,67,66,61,55]):
-    glass(j*.5,n,.11,-.28+.08*j,.782)
-for n in [30,42,49,55,66]:
-    brass(0,n,1.9,.123,-.4 if n%2 else .4,.105)
-for i,root in enumerate(roots[::2][:7]):
-    at=6+i*8
-    reverse(at,.334+.083*(i%3),.192)
-    snap(at,root+12,.292,-.21 if i%2 else .21)
-    brass(at,root+19,.809,.171,.58,.111)
-    glass(at,root+48,.112,-.42,.75)
-
-for b,shift in [(6,0),(22,0),(38,12),(54,12)]:
-    for start,n,length,slide in [(0,66,1.5,-5),(1.5,67,.49,0),(2,66,1,1),(3,61,1.,3),
-                                (4.5,64,.5,0),(5,62,1.,-2),(6,61,1.75,1.5)]:
-        if b+start<61:
-            cry(b+start,n+shift,length,slide,-.1 if start<3 else .14,.145)
-for b in (14,30,46):
-    for d,n,l in [(0,69,1.55),(1.5,67,.55),(2,66,.68),(3,61,1.72),(5,62,.54),(5.5,61,.46),(6,55,1.6)]:
-        if b==46 and d>=3:continue   # Give the held masks the answer.
-        cry(b+d,n,l,1.08,.16,.131)
-for j,n in enumerate([66,67,69,72,73,78,79,81,84,85,90]):
-    cry(60+.5*j,n,.49,-1.1,.18*(-1)**j,.115)
-reverse(66,1.5,.267)
-snap(66,42,.31,.16)
-for j,n in enumerate([30,42,49,54,61,66,67,78]):
-    brass(66,n,2.55,.218 if j<4 else .137,(-.14,.21,-.67,.21,-.59,.46,.71,-.57)[j],
-          drop=.061 if j%2 else -.007)
-    if j>=4:glass(66+.37*(j-4),n,.15,(-1)**j*.26,.956)
-t=clock(2.5)
-put(sub,66,sin(tau*sweep(t,note(30),31,.017,-3.4))*exp(-1.23*t)*env(t,.01,.25),.56)
-
-# Sound edit. A scrape before the cut, a different mechanical animal on it.
-# No continuous gameplay recordings, so off-camera barks cannot bleed in.
-def cue(name,frame,gain,pan=0,speed=1,voice=False,low=57,high=10500):
-    path=work/'samples'/(name+'.f32')
-    if voice and not path.is_file():
-        print('No player take',name)
-        return
-    x=np.fromfile(path,'<f4').astype(float)
-    step=speed*(.5 if voice else 1.)
-    x=np.interp(np.arange(0,len(x)-1,step),np.arange(len(x)),x)
-    x=soften(x,high,low)
+def cue(name, frame, gain, pan=0, speed=1, high=10600):
+    x=np.fromfile(work/'samples'/(name+'.f32'),'<f4').astype(float)
+    x=np.interp(np.arange(0,len(x)-1,speed),np.arange(len(x)),x)
+    x=soften(x,high,48)
     peak=np.quantile(abs(x),.999)
     if peak<1e-6:
         raise ValueError("Silent cue "+name)
-    x=np.tanh(1.33*x/peak)
     t=np.arange(len(x))/HZ
-    x*=env(t,.003,min(.052,.19*t[-1]))
-    put(cries if voice else fx,frame/10,x,gain,pan)
-    if voice:
-        put(cries,frame/10,x,gain*.15,-pan-.18,.078)
+    x=np.tanh(1.33*x/peak)*env(t,.0017,min(.052,.19*t[-1]))
+    put(fx,frame/12,x,gain,pan)
 
-cue("rustle",1,.22,.22,.84)
-cue("hit-7",11,.31,-.14,.68)
-cue("hit-13",18,.33,.35,.81)
-cue("hit-0",17,.28,-.44,.78)
-cue("visitor-3-0",15,.21,.08,.93)
-cue("mire-fight-02",7,.54,.02,1,True)
-for j,k in enumerate(parts):
-    a=40+80*j
-    pan=.22 if j%2==0 else -.23
-    if k==9:
-        # One breath across the empty station, all mouths open together.
-        # The cry resolves the interrupted synth phrase into the drum break.
-        cue("choir-sob-1",a-5,.126,.35,1.09,high=5300)
-        cue("choir-wail-1",a+13,.315,-.22,.982)
-        cue("choir-wail-3",a+31,.181,.29,1.03)
+def chord(b,root,life=1.32,gain=.18):
+    for j,interval in enumerate((0,7,12,15 if root==30 else 16)):
+        brass(b+.007*j,root+12+interval,life,gain*(1-.079*j),[-.24,.56,.17,-.56][j])
+
+def chase(b,steps,root,alter=0):
+    # Alternating octaves run across the cut. Leave the half-beat before
+    # the next impact empty so each call has space to decay.
+    for step in range(steps):
+        t=b+step*.25
+        if step%16 in (7,13) or step==steps-1:
+            continue
+        k=root+([0,7,1,0][alter%4] if step%16==11 else 0)
+        motor(t,k,step%4==0,step%8 in (3,6))
+        if step%2 and step%8!=3:
+            cymbal(t,.186 if step%8==5 else .081,.067 if step%4==1 else .04,.41*(-1)**(step//2))
+
+def motif(b,root,gain,up=False):
+    for j,n in enumerate([12,7,15,7,13,12,7]):
+        glass(b+.25*j,root+24+n+(12 if up else 0),gain*(1-.041*j),.48*(-1)**j,.53)
+
+def rustle(frame,amount):
+    cue("rustle",frame,amount,-.39,.87)
+    cue("hit-8",frame+1,.68*amount,.38,1.16)
+
+# The eye, the shutter, the seven mouths. Each cut gets a physical sound.
+beat(0,.91)
+snap(0,42,.32,-.32)
+glass(0,78,.22,.41,1.01)
+if cut=="long":
+    cue("visitor-2-0",0,.238,-.22,1.08)
+    cue("visitor-7-4",12,.262,.29,1.32)
+    cue("choir-sob-0",21,.27,-.13,1.08)
+    beat(1,.77)
+    tom(2,123,.32,.14)
+    back(2.5,.57)
+    reverse(3,.75,.21)
+elif cut in ("short","hart"):
+    cue("visitor-2-0",0,.18,-.2,1.24)
+    reverse(1,.32,.21)
+elif cut in ("blackout","lights"):
+    cue("visitor-5-0",0,.241,.19,.89)
+    rustle(9,.142)
+    reverse(1.3,.286,-.18)
+    if cut=="lights":
+        for f in (18,24,31,40,53,66):
+            rustle(f,.105)
+        cue("hit-1",40,.22,-.23,1.32)
+        cue("visitor-4-0",78,.23,.29,.83)
+        reverse(7,.52,.22)
+        chord(12,25,1.58,.138)
+        chase(12,14,25,1)
+        beat(13,.68)
+        back(13,.73)
+        beat(cues[4,'second']/12,1.18)
+        back(cues[4,'second']/12,.78)
+        reverse(16,.59,.24)
+elif cut=="square":
+    # Three beats per studio performance. Save a beat in each bar for
+    # the creature's own sound, building to the rush of the seven masks.
+    cast=[int(s.split()[0]) for s in (work/'square.cues').read_text().splitlines()]
+    assert sorted(cast)==list(range(15))
+    reverse(2,.64,.19)
+    cue("choir-sob-3",0,.30,.18,1.22)
+    tom(.75,143,.25,.29)
+    tom(1.5,115,.28,-.27)
+    for j,k in enumerate(cast):
+        b=2+3*j
+        pan=.30*(-1)**j
+        root=[30,30,33,29,30,30,25,26,33,30,33,29,26,25,30][j]
+        if k<4:
+            pair=(f"hollow-{k}-call",f"hollow-{k}-strike")
+        elif k==4:
+            pair=("choir-sob-0","choir-wail-2")
+        elif k==5:
+            pair=("breach","bite")
+        else:
+            pair=(f"visitor-{k-6}-2",f"visitor-{k-6}-4")
+        cue(pair[0],b*12,.33,pan,1.05)
+        cue(pair[1],b*12+17,.39,-pan,.97)
+        chord(b,root,1.03,.173)
+        chase(b,9,root,j)
+        if j%3==0:
+            motif(b,root,.16,j%2)
+            reverse(b+3,.44,.135)
+        beat(b,1.1)
+        beat(b+1.51,.78)
+        snap(b,root+7,.26,pan)
+        back(b+1,.82)
+        back(b+2,.9)
+        tom(b+2.5,106,.22,-pan)
+        if j in (2,6,10,13):
+            cymbal(b+2,.38,.11,pan)
+            cue("hit-5",b*12+24,.22,pan,.94)
+        if k==4:
+            cue("choir-wail-1",b*12+21,.36,pan,.92)
+else:
+    # A more spacious counterpoint for the uncut streetlight escape.
+    cue("visitor-5-0",2,.31,-.27,.88)
+    cue("visitor-5-2",48,.41,-.19,.95)
+    cue("visitor-5-1",108,.43,.26,1)
+    for f in (55,70,86,101,116,131,145,160):
+        rustle(f,.113)
+    for j,b in enumerate((0,4,8,12,16,20,24)):
+        root=[30,30,26,31,26,25,30][j]
+        chord(b,root,1.59,.144)
+        motif(b,root,.16,j%2)
+        if j<6:
+            chase(b,16,root,j)
+            for k in (0,1.5,2,3.5):
+                beat(b+k,.89 if k in (0,2) else .55)
+            back(b+1,.86)
+            back(b+3,.76)
+        else:
+            roll(b)
+    for n in (4,7,9,12,16,19.5):
+        snap(n,42,.208,-.3)
+    reverse(9,.74,.22)
+    glass(9,90,.29,.16,1.72)
+    cue("hit-1",108,.25,-.24,1.36)
+    cue("visitor-5-0",214,.32,.32,.95)
+    cue("visitor-5-1",258,.28,-.22,1.21)
+    reverse(26,1.04,.21)
+
+keys={2:30,1:26,3:31,4:25,7:30,5:26,9:25}
+for j,(k,start,action,attack,hit,release,end) in enumerate(lineup):
+    b=start/12
+    gate=action/12
+    stop=hit/12
+    root=keys[k]
+    pan=.26*(-1)**j
+    tight=cut=="short"
+    chord(b,root,1.19 if tight else 1.57)
+    snap(b,root+12,.35,pan)
+    beat(b)
+    cymbal(b,.74,.101,-pan)
+    if cut=="blackout":
+        # Five beats per encounter. Give each warning the space the
+        # melody would normally occupy, then answer it on the off-beat.
+        glass(b+.5,root+31,.149,-pan,.82)
+        glass(b+1.25,root+24,.128,pan,.68)
     else:
-        cue(f"visitor-{k}-2",a-.8,.298,pan,.95)
-    cue("hit-8",a+17,.22,-pan,.75+.071*j)
-    cue("hit-1",a+20,.315,pan,.63+.103*(j%4))
-    if k==9:
-        cue("hit-7",a+44,.205,.35,.716)
-        cue("hit-1",a+60,.271,-.17,.573)
-        cue("rustle",a+60,.244,-.16,.8)
-        cue("choir-wail-2",a+66,.403,.064,1.023)
-        continue
-    cue(f"visitor-{k}-3",a+39,.248,-pan,.99)
-    cue(f"visitor-{k}-4",a+{3:51,2:52,1:57,4:57,7:56,5:53}[k],.36,pan,.98)
-    at=a+70
-    cue("hit-5",at,.285,-pan,.79+.037*j)
-    cue("hit-14",at+1,.234,-pan,.91)
-    cue(f"visitor-{k}-5",at+.5,.296,-pan,.94)
-cue('wire-terror-01',110,.391,.09,.96,True)
-cue('hit-12',192,.23,.03,.83)
-cue('mire-terror-05',349,.42,.21,1.,True)
-cue('hit-7',424,.23,-.36,1.37)
-cue('wire-fight-04',491,.427,.085,1.,True)
-cue('hit-13',500,.254,-.08,.59)
-cue('switch-terror-04',591,.426,.07,.93,True)
-for f,k,p in [(601,3,.31),(611,2,-.32),(623,7,.41),(645,5,-.08)]:
-    cue(f"visitor-{k}-4",f,.29,p,.87)
-    cue("hit-7" if f<640 else "hit-8",f,.27,-p,.81)
-cue('hit-7',631,.32,.28,.836)
-cue('choir-wail-3',630,.183,.36,1.14)
-cue("hit-13",660,.356,.3,.74)
-cue("hit-1",660,.316,-.32,.57)
-cue("visitor-5-0",664,.137,.55,.77)
-
-# A second sequencer, between sixteenths. Saw through a PWM gate and
-# glassy FM operator. It switches octaves as the doors hit black.
-electric=bus()
-drive=bus()
-def volt(b,key,accent,pan):
-    t=clock(.187)
-    p=note(key)*t
-    m=.25*sin(26*b)+.142*exp(-24*t)
-    x=saw(.997*p)+.46*saw(1.006*p+.21)
-    x+=.54*sin(tau*p+(m+1.9*exp(-t*31))*sin(tau*3.012*p))
-    x+=.115*sin(tau*p*4.006)
-    gate=env(t,.0017,.014)*exp(-(18 if accent else 29)*t)
-    put(electric,b,x*gate,.131 if accent else .093,pan)
-
-def teeth(b,key,d):
-    t=clock(d*.41666)
-    f=note(key)
-    p=f*t+.0026*sin(17*t)
-    mod=.077*sin(20*t+b*tau)+.3
-    bend=tau*(p*2.02+mod)
-    v=sin(p*tau*2+2.02*sin(bend*2+.27*sin(97*t)))
-    osc=.63*saw(p*2.004)+.72*saw(p*1.973+mod)
-    wave=np.tanh((v*.41+osc+.24*saw(p*3.99))*2.67)
-    wave=soften(wave,2190,143)
-    pulse=.39+.52*np.minimum(1.,np.mod(t*4.8+.63,1)*2.2)
-    put(drive,b,wave*env(t,.015,.04)*pulse,.113,.18)
-    put(drive,b,wave*env(t,.015,.04)*pulse,.086,-.39,.008)
-
-for bar,root in enumerate(roots):
-    b=4+4*bar
-    if b>=64:break
-    if b in (28,48):
-        teeth(b,root,2)
+        motif(b+.5,root,.165,j%2)
+    chase(b,int(round(4*(stop-b)))-2,root,j)
+    for t in np.arange(b+1,stop-.48,1.):
+        beat(t,.94)
+        if int(round(t-b))%2:
+            back(t,.94)
+    beat(b+1.75,.54)
+    reverse(gate,.442,.155)
+    beat(gate+.5,.66)
+    if k!=9:
+        cue(f"visitor-{k}-2",start+1,.358,pan,.97)
+        cue(f"visitor-{k}-3",action-4,.295,-pan,.96)
+        cue(f"visitor-{k}-4",attack,.36,pan,.988)
+        cue(f"visitor-{k}-5",hit+2,.221,-pan,1.06)
+        cue("hit-5",hit,.351,-pan,.81+.033*j)
+        cue("hit-14",hit+1,.175,pan,.91)
+        if k==4:
+            encore=cut in ("blackout","lights")
+            cue("visitor-4-4",cues[k,'repeat'] if encore else attack+20,.32,-pan,.91)
+            cue("hit-5",cues[k,'second'] if encore else hit+20,.28,-pan,.87)
+        if k==2:
+            rustle(attack+5,.18)
+            if cut=="hart":
+                cue("hit-0",2,.086,-.27,.71)
+                cue("hit-0",7,.078,.33,.89)
+                cue("thunder",86,.166,-.09,1.19,7240)
+                cue("hit-8",91,.184,.31,.87)
+            elif cut=="blackout":
+                cue("hit-0",start+2,.123,.24,.81)
+                cue("hit-0",start+8,.111,-.31,.76)
+                cue("thunder",hit-10,.254,-.12,1.16,6880)
+                cue("hit-8",hit-5,.19,.29,.91)
+            cue("hit-12",hit+5,.17,.09,.95)
+        if k==3:
+            cue("hit-13",hit,.24,.24,.89)
+        if k==7:
+            cue("hit-1",attack,.25,.24,1.42)
+        if k==5:
+            cue("hit-8",attack+6,.23,-.25,.83)
+        if j%2==0:
+            cry(gate+.01,root+36,.71,3,pan,.162)
+            cry(gate+.74,root+31,.71,-2,-pan,.16)
+        reverse(stop,.357,.23)
+        beat(stop,1.11)
+        back(stop,.99)
+        snap(stop,root+7,.291,-pan)
+        tom(stop+.49,155,.23,-pan)
+        tom(stop+.75,124,.24,pan)
+        if cut!="blackout" or stop+1.5<end/12:
+            beat(stop+1,.81)
+            tom(stop+1.5,96,.281,-pan)
+        reverse(end/12,.243,.17)
     else:
-        teeth(b,root,3.87)
-    for step in range(16):
-        time=b+step*.25
-        if (29.9<time<32) or (49.9<time<52) or time>=64:continue
-        interval=[12,24,19,24,12,19,24,31,12,24,19,24,12,19,27,24][step]
-        if step==14 and root!=30:interval=28
-        if bar%2==0 and step%4==0:continue
-        volt(time,root+interval+12,step in (2,7,10,14),(.45,-.43,.24,-.32)[step%4])
+        cue("choir-sob-2",start,.294,.32,1.07)
+        cue("choir-wail-1",start+11,.361,-.26,.91)
+        cue("choir-wail-3",attack-6,.292,.36,.94)
+        cue("hit-5",hit,.367,-.17,.76)
+        cue("choir-wail-0",hit+4,.481,-.17,.93)
+        cue("choir-wail-2",hit+6,.352,.29,1.04)
+        beat(stop,1.22)
+        snap(stop,30,.33,-.21)
+        t=clock((release-hit)/30)
+        rumble=sin(tau*sweep(t,note(30),26,.059,-7.67))*exp(-1.05*t)
+        put(sub,stop,rumble*env(t,.012,.084),.45)
+        reverse(release/12,.49,.234)
+        beat(release/12,1.06)
+        back(release/12,.87)
+        cue("hit-8",release,.39,.26,.65)
+        cue("hit-12",release+14,.363,-.21,.96)
 
-for j in range(7):
-    # Three falling digital chirps spin down into the print stop.
-    stop=6+8*j
-    for n in range(3):
-        t=clock(.118)
-        hz=1357+142*j
-        p=hz*(1-.14*n)*t*(1-.211*t/.118)
-        y=sin(tau*p+.67*sin(1.5*tau*p))
-        put(electric,stop-.41+n*.168,y*exp(-34*t)*env(t,.0017,.037),.047,.66*(-1)**(j+n))
-delay(electric,.15625,.43)
-delay(electric,.3125,.24)
-delay(seq,.3125,.39)
-delay(seq,.625,.19,False)
-delay(solo,.211,.261)
-delay(solo,.418,.133,False)
-delay(pads,.017,.245)
-pulse=np.minimum(1,squeeze+.144)[:,None]
-synths=air(1.07*pads+1.36*seq+1.55*solo+1.58*electric,1.78,.22)*pulse
-rhythm=kick+air(.684*snare+fill,1.04,.147)+.672*hats+air(.896*stamp,1.33,.15)
-# Pull the pad and lead back under the seven masks. Leave a low analogue
-# pedal under the grab, then let the full sequencer hit with the wings.
-bed=contour(np.arange(N)/F,(0,1),(449,1),(454,.69),(461,.81),(485,.82),
-            (500,.466),(517,.47),(520,1))[:,None]
-instrumental=rhythm+synths*bed+(sub+.95*bass+1.36*drive)*squeeze[:,None]
-fx=air(fx,.79,.245,5140,133)
-cries=air(cries,1.13,.255,5340,190)
-# Short physical tape stop before the end title.
-mute=contour(np.arange(N)/F,(0,1),(653,1),(654,.18),(659.84,.14),(660,1))[:,None]
-instrumental*=mute
-fx*=mute
-mix=instrumental.copy()
-for f in (8,110,349,491,591):
-    duck=contour(np.arange(N)/F,(f-3,1),(f,.67),(f+14,.76),(f+21,1))
-    mix*=duck[:,None]
+# A common two-note sign-off on the actual logo cut. Let the room ring.
+last=title/12
+beat(last,1.23)
+back(last,.88)
+chord(last,30,(frames-title)/30*.91,.214)
+snap(last,42,.37,.18)
+cymbal(last,1.36,.11,.41)
+cue("hit-13",title,.297,-.19,.77)
+cue("hit-1",title,.312,.28,.63)
+glass(last+.02,78,.22,.21,1.39)
+glass(last+.73,73,.21,-.27,1.48)
+t=clock((frames-title)/30)
+put(sub,last,sin(tau*sweep(t,note(30),46,.021,-3.4))*exp(-1.69*t)*env(t,.002,.15),.61)
+
+delay(seq,.30,.33)
+delay(seq,.6,.19,False)
+delay(solo,.21,.25)
+delay(pads,.019,.232)
+synths=air(pads+seq+solo,1.7,.215)
+rhythm=kick+air(.743*snare+fill,1.12,.162)+.732*hats+air(.896*stamp,1.23,.155)
+music=rhythm+(synths+sub+.97*bass)*squeeze[:,None]
+fx=air(fx,.83,.212,5900,168)
+mix=music.copy()
+for _,start,action,attack,hit,release,end in lineup:
+    gain=contour(np.arange(N)/F,(start-2,1),(start+1,.85),(start+15,.93),
+                 (action,.85),(attack,.74),(hit+3,.78),(end-1,1))
+    mix*=gain[:,None]
 
 def finish(x):
-    x=soften(x,16450,25)
-    x*=contour(np.arange(N)/F,(0,0),(.12,1),(696,1),(716,.48),(719.95,0))[:,None]
-    x=np.tanh(1.20*x)*.787
-    return x
+    x=soften(x,16450,27)
+    x*=contour(np.arange(N)/F,(0,0),(.12,1),(frames-21,1),(frames-5,.51),(frames-.1,0))[:,None]
+    # Leave the quiet wing beats alone. Pull the closer, more densely
+    # scored vertical mix down to the same playback level as the long cut.
+    return np.tanh(.91*x)*dict(short=.697,square=.675).get(cut,.751)
 
 def save(name,y):
     assert np.isfinite(y).all() and len(y)==N
-    print(name,'dB peak/rms',np.round(20*np.log10([abs(y).max(),np.sqrt(np.mean(y**2))]),2))
-    with wave.open(str(work/(name+'.wav')),'wb') as w:
+    print(cut,name,'dB peak/rms',np.round(20*np.log10([abs(y).max(),np.sqrt(np.mean(y**2))]),2))
+    with wave.open(str(work/(cut+'-'+name+'.wav')),'wb') as w:
         w.setparams((2,2,HZ,0,'NONE',''))
         w.writeframes(np.rint(np.clip(y,-1,1)*32766).astype('<i2').tobytes())
-    y.astype('<f4').tofile(work/(name+'.f32'))
 
-save('score',finish(instrumental))
-save('players',cries)
-save('master',finish(mix+fx+.987*cries))
+if cut in ('hart','blackout','lights'):
+    # Share the limiter gain so the two timeline tracks sum to the print.
+    work=work/'Edit/Audio'
+    work.mkdir(exist_ok=True,parents=True)
+    bed,sound=soften(mix,16450,27),soften(fx,16450,27)
+    envelope=contour(np.arange(N)/F,(0,0),(.12,1),(frames-21,1),(frames-5,.51),(frames-.1,0))[:,None]
+    x=(bed+sound)*envelope
+    gain=.772*envelope*np.divide(np.tanh(.91*x),x,out=np.full_like(x,.91),where=x!=0)
+    cut='Relay-Hart' if cut=='hart' else film
+    save('Music',bed*gain)
+    save('Effects',sound*gain)
+    save('Mix',(bed+sound)*gain)
+else:
+    save('score',finish(music))
+    save('mix',finish(mix+fx))

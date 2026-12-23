@@ -5,6 +5,9 @@
 namespace dc {
 namespace {
 using V=Visitor;
+// Generation and perception have always used the position on the original
+// duty sheet. Inserting a particle slot must not shift the Moth's dive by a tick.
+constexpr int visitorPhase(int id) {return particleSlot+(id-firstVisitor);}
 struct Haunt {V kind;Vec at;};
 // Each district has two independently shuffled beats. A creature has a
 // territory and evidence that wakes it. Passing through isn't an aggro roll.
@@ -192,7 +195,7 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
     if(slot<firstVisitor || slot>=firstScav || unsigned(kind)>=visitorCount ||
        a[slot].hp>0 || (caller!=-1 && !person(*this,caller)))return false;
     const auto &f=profile(kind);
-    const float initial=pi*float((raidSeed+slot*177u)%250)/125;
+    const float initial=pi*float((raidSeed+visitorPhase(slot)*177u)%250)/125;
     for(int i=0;i<216;++i) {
         float radius=caller>=0 ? (i<141?5.5f+(i%13)*.5f:3.57f+(i%9)*.22f) : std::min(13.f,.063f*i);
         Vec point=home+front(initial+i*2.399963f)*radius;
@@ -226,7 +229,7 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
         b.home=b.goal=point;
         auto &e=encounter[slot-firstVisitor];e={};
         e.start=point;
-        e.nextCall=time+36+slot%9*11;
+        e.nextCall=time+36+visitorPhase(slot)%9*11;
         if(caller>=0) {
             v.yaw=angle(home-point);
             alert(*this,slot,caller,home);
@@ -823,6 +826,7 @@ void Game::visitorTurn(int id) {
     auto &v=a[id];auto &b=bots[id];auto &e=encounter[id-firstVisitor];
     const auto k=v.visitor();
     const auto &f=profile(k);
+    const int beat=visitorPhase(id);
     if(v.emerging()) {
         const int age=time-bags.began;
         if(age<BagWake::duration) {
@@ -871,7 +875,7 @@ void Game::visitorTurn(int id) {
         if(k==V::Moth && b.alert)b.until=0;
         b.target=e.quarry=-1;b.alert=false;
     }
-    if(b.distracted<=time && time>=e.baskUntil && (b.target>=0 || (time+id)%5==0 || seeking)) {
+    if(b.distracted<=time && time>=e.baskUntil && (b.target>=0 || (time+beat)%5==0 || seeking)) {
         int chosen=-1;float best=100.f;
         const bool blind=k==V::Listener;
         if(k==V::Negative || k==V::Moth) {
@@ -941,21 +945,21 @@ void Game::visitorTurn(int id) {
         range=dist(v.pos,b.goal);
     } else if(!searching && (time>=b.until || range<.46f)) {
         if(time>=b.until) {
-            b.until=time+175+(id*53+time/11)%155;
-            const float theta=(++e.turns*2.39996f+id*1.81f);
+            b.until=time+175+(beat*53+time/11)%155;
+            const float theta=(++e.turns*2.39996f+beat*1.81f);
             const float radius=mapSize::full ? (k==V::Porter?9.f:15.f) : (k==V::Porter?1.98f:5.28f);
             Vec goal=b.home+front(theta)*radius;
             b.goal=blocked(goal,bits,f.radius) || room(goal,bits)!=room(b.home,bits) ||
                 guarded(goal,5.6f)?b.home:goal;
-            b.pauseUntil=time+42+(id*3+e.turns*17)%52;
+            b.pauseUntil=time+42+(beat*3+e.turns*17)%52;
         }
         range=dist(v.pos,b.goal);
     }
     if(time>=e.nextCall) {
         visitorSound(id,searching?Call::Search:Call::Idle,searching?.79f:.72f);
-        e.nextCall=time+(searching?136:246)+(31*id+time/3)%118;
+        e.nextCall=time+(searching?136:246)+(31*beat+time/3)%118;
     }
-    v.animate(searching?Gesture::Listen:Gesture::Rest,float((time+id*7)%122)/121);
+    v.animate(searching?Gesture::Listen:Gesture::Rest,float((time+beat*7)%122)/121);
     if(k==V::Kiln && v.focusHeight<0)v.focusHeight=0;
     if(!searching && time<b.pauseUntil)return;
     if(range<.31f) {

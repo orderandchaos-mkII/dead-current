@@ -22,6 +22,16 @@ Each foot contact sets the phase of the arms. A full stride takes two contacts. 
 
 Use the same path, yaw, frame rate and field of view when judging changes. The [device reel](tests/device-reel.hpp) pairs Walking and Anchored takes for this purpose. Run the comparison through the transition to sights and check the support wrist as the player recovers from landing. The separate controls follow [Xbox motion guidance](https://learn.microsoft.com/en-za/gaming/accessibility/xbox-accessibility-guidelines/117). [Project Killhouse](https://www.devunallocated.com/projects/project-killhouse/procedural-weapon-animations) discusses separating the frequencies of procedural movement.
 
+## Firing range
+
+Run `python3 tools/weapon-range/make.py` with the [browser build tools](tools/wasm/build.py) installed. Open `build/weapon-range/index.html` in a WebGL 2 browser. The whole range runs locally from that file. It uses a disposable raid with no profile storage. Run `node tests/wasm.cjs --range` to check the eight lanes, all four loads per frame, hit confirmation and reloads.
+
+Choose a weapon with **1–8**. Click or hold **Space** to fire, hold the right mouse button to aim and drag to turn. **V** puts the camera and listener beside the lane. **R** reloads. **X** resets the target, ammunition and starting position. Set a specific target to keep the same surface when switching guns. Compare a Vesper burst on steel with the Hush suppressor (**H**) and the three coil settings (**U**). Try Keel at night (**N**) to see the induction ring and the reflection on wet ground.
+
+The [barrel effects](src/device-fire.inc) follow the posed muzzle in both views. [Trails and fragments](src/impacts.cpp) use the shot's original hit point, lift and material. The bright front moves along the afterimage without delaying the hit. The [Vesper and Shrike motors](src/report-audio.hpp) release separately for each shooter. **Reduce flashes** dims the effect in the range. In a raid, use **Lightning and muzzle flashes** in Settings.
+
+For a repeatable capture with ANGLE, run `tools/capture.sh --weapons Vesper`. Replace `Vesper` with `all` to cover every frame. The default output is a contact sheet with ignition, the wake, debris and a shot through the sights. Append `side` for the observer. Append `burst` or `side-film` for two seconds of 1280 × 720 footage at 60 fps, or `film` for six seconds including the reload. The matching `.f32le` files in `captures/local/native/weapons` contain interleaved stereo at 48 kHz.
+
 ## Workbench handoff
 
 The [3D builder](docs/armoury/index.html) shares all ten mounts and ammunition with the home sampler. Older nine-mount links open with the standard magazine. The comparison covers 3,030,048 Service builds across eight frames. Switch to Dusk or Redline in a raid with **U** on compatible frames. The builder previews Service only.

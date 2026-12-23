@@ -28,6 +28,8 @@ void Game::reset() {
     switchboard={};
     for(auto &runner:p){runner.portal={};runner.calling=0;}
     bags={};bait={};
+    particle={};
+    nextParticle=limit+1;
     callDeck={};
     beacons = {};
     bolts = {};
@@ -131,7 +133,7 @@ void Game::reset() {
         a[i]={};
         bots[i]={};
     }
-    for (int i = clients; i < firstVisitor; i++) {
+    for (int i = clients; i < particleSlot; i++) {
         const int slot=i-clients;
         // The original mixed roster identifies the first six Hollow nests.
         // Full districts add six more Hollow slots right after slot 15.
@@ -145,8 +147,7 @@ void Game::reset() {
         a[i] = {};
         a[i].pos = pos;
         int type = beast ? (variant++ % 4) : 0;
-        constexpr int bulk[] = {240,210,255,250};
-        a[i].hp = beast ? bulk[type] : 65;
+        a[i].hp = beast ? hollowHP[type] : 65;
         a[i].faction = beast ? 2 : 1;
         a[i].look = uint8_t((beast ? type : (i-clients)%3)<<4);
         a[i].yaw = (roll()*2.f-1.f)*pi;
@@ -169,7 +170,7 @@ void Game::reset() {
     };
 #endif
     int nest=0;
-    for (int id=clients;id<firstVisitor;id++) {
+    for (int id=clients;id<particleSlot;id++) {
         if (a[id].faction!=2) continue;
 #ifdef DC_FULL_DISTRICTS
         const int orderIdx=nest++;
@@ -215,6 +216,8 @@ void Game::reset() {
     if constexpr (mapSize::full) {
         relief.waveAt=(150+int((raidSeed>>3)%45))*60;
         relief.horrorAt=(210+int((raidSeed>>6)%60))*60;
+        a[particleSlot].faction=2;
+        nextParticle=(65+int(orders::decision(bits.weatherSeed,bits.district,109)%41))*60;
     }
 }
 namespace {
@@ -1172,6 +1175,7 @@ void Game::step() {
         if (time>=relief.checkAt || (mapSize::full && time>=relief.waveAt)) relieveWatch();
         if constexpr (mapSize::full) {
             if (time>=relief.horrorAt) relieveHorrors();
+            if (time>=nextParticle || particle.began) particleFall();
         }
     }
     const auto strike=storm::latest(bits,time);

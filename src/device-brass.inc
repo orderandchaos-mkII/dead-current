@@ -49,9 +49,10 @@ FieldPose fieldPose(HumanPose &person,const WeaponCue &cue,bool laser) {
     if(cue.timbre&8)k.parts[8]=Stub;
     if(cue.timbre&16)k.parts[8]=Lance;
     if(laser)k.parts[4]=Laser;
+    else if(cue.railTorch)k.parts[items[Torch].slot]=Torch;
     k.charge=std::max(0,k.capacity()-std::max(1,cue.rounds));
     DevicePose act(k,cue.age,cue.remain,cue.span,cue.rounds);
-    return {k,act,shoulderFrame(person,k,act,cue.age,laser)};
+    return {k,act,shoulderFrame(person,k,act,cue.age,laser || cue.railTorch)};
 }
 } // namespace
 
@@ -70,7 +71,7 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     person.guide=frame.at(left.palm*(scale*.001f));
     const auto start=data.size();
     Assembly weapon{{{*this},k},act};
-    if(detail)weapon.assemble(k.charge,false,false,k.ammo());
+    if(detail)weapon.assemble(k.charge,false,cue.railTorch,k.ammo());
     else {
         // At distance keep the barrel hinge and lens, without paying for
         // a full assembly or leaving the beam beside a generic weapon.

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>First Light · Dead Current</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#efede5;--grey:#a2a3b0;--pink:#fd527f;--teal:#77e6e0;color:var(--ink);background:#090a10;font:600 12px/1.25 ui-monospace,"Courier New",monospace}
+body{margin:0;display:grid;place-items:center;height:100vh;height:100svh;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+main{width:min(100vw,calc((100svh - 124px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.75),1086px);min-width:0}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between}
+header{padding:0 3px 14px;gap:8px}
+h1{font:900 22px/1 Arial,Helvetica,sans-serif;letter-spacing:-1px;margin:0;text-transform:uppercase}
+.brand{color:var(--pink);letter-spacing:2.4px;text-transform:uppercase;font-size:11px;white-space:nowrap}
+#frames{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;aspect-ratio:3/4;scrollbar-width:none;overscroll-behavior-x:contain;background:black;outline-offset:4px}
+#frames::-webkit-scrollbar{display:none}
+img{display:block;flex:0 0 100%;width:100%;height:100%;min-width:0;object-fit:contain;user-select:none;scroll-snap-align:start;scroll-snap-stop:always;-webkit-user-drag:none}
+footer{padding:6px 2px 0;gap:13px;color:var(--grey);letter-spacing:1.2px}
+#part{font-size:11px;text-transform:uppercase;flex:1;white-space:nowrap}
+output{color:var(--teal);font-variant-numeric:tabular-nums;white-space:nowrap}
+nav{gap:2px}
+button{color:var(--ink);cursor:pointer;background:none;padding:0;border:0;display:grid;place-items:center;width:44px;height:44px;touch-action:manipulation}
+button:hover,button:focus-visible{color:var(--pink)}
+button:disabled{color:#4f505b;cursor:default}
+svg{width:25px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none}
+:focus-visible{outline:1px solid var(--teal)}
+#progress{display:flex;height:2px;gap:3px;margin-top:10px}
+#progress i{background:#373743;flex:1}
+#progress i:nth-child(7),#progress i:nth-child(15){margin-left:5px}
+#progress i.seen{background:#afaaaa}
+#progress i.current{background:var(--pink)}
+@media (max-width:560px){header,footer{padding-left:14px;padding-right:14px}#progress{margin-inline:14px}}
+@media (max-height:525px){main{width:min(100vw,calc(75svh - 39px))}header,#part{display:none}footer{padding:0 1px}#progress{margin-top:4px}output{font-size:10px;letter-spacing:0}}
+</style>
+<main aria-label="First Light, a twenty-panel story">
+<header><h1>First Light</h1><span class="brand">Dead Current</span></header>
+<div id="frames" tabindex="0" role="region" aria-label="Illustrations. Swipe horizontally or use left and right arrow keys."></div>
+<div id="progress" aria-hidden="true"></div>
+<footer>
+<span id="part"></span><output id="count" aria-live="polite" aria-atomic="true"></output>
+<nav aria-label="Panel controls">
+<button aria-label="Previous panel" id="prev"><svg viewBox="0 0 25 18" aria-hidden="true"><path d="M24 9H2M10 1L2 9l8 8"/></svg></button>
+<button aria-label="Next panel" id="next"><svg viewBox="0 0 25 18" aria-hidden="true"><path d="M1 9h22M15 1l8 8-8 8"/></svg></button>
+</nav>
+</footer>
+</main>
+<script>
+const pages=/*IMAGES*/[]
+const id=s=>document.getElementById(s)
+const frames=id('frames'), prev=id('prev'), next=id('next'), count=id('count')
+const marks=pages.map(({src,alt},i)=>{
+  const img=new Image(1086,1448)
+  img.alt=(i+1)+'. '+alt
+  img.draggable=false
+  img.src=src
+  frames.append(img)
+  const tick=document.createElement('i')
+  id('progress').append(tick)
+  return tick
+})
+let position=-1
+function show(n){
+  if(n===position)return
+  position=n
+  count.textContent=String(n+1).padStart(2,'0')+' / '+pages.length
+  id('part').textContent=n<6?'I · 1980':n<14?'II · The Rip':n<18?'III · The labs':'III · 1991'
+  marks.forEach((m,i)=>{m.className=i<n?'seen':i===n?'current':''})
+  prev.disabled=n===0
+  next.disabled=n===pages.length-1
+}
+function read(){show(Math.max(0,Math.min(pages.length-1,Math.round(frames.scrollLeft/frames.getBoundingClientRect().width))))}
+function go(n){
+  n=Math.max(0,Math.min(n,pages.length-1))
+  frames.scrollLeft=n*frames.getBoundingClientRect().width
+  show(n)
+}
+prev.onclick=()=>go(position-1)
+next.onclick=()=>go(position+1)
+frames.addEventListener('scroll',read,{passive:true})
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return
+  const k={ArrowLeft:position-1,ArrowRight:position+1,Home:0,End:pages.length-1}
+  if(Object.hasOwn(k,e.key)){e.preventDefault();go(k[e.key])}
+})
+window.addEventListener('resize',()=>go(position))
+go(0)
+</script>
+</html>

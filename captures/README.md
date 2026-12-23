@@ -2,6 +2,14 @@
 
 The gameplay and menu stills use the native renderer at **1920 × 1080 on Ultra**. Contact sheets scale complete frames. The [district studies](../art/districts/after-dark/PROMPTS.md) and [landmark comparisons](../art/districts/after-dark/WORKS.md) show the original paintings that informed the locations. The [atlas](../docs/atlas/index.html) pairs dusk and blackout exposures and records moving subjects in seeded raids. Combat, equipment and UI examples are staged for repeatability.
 
+## First Light
+
+[Trailer · 46 s](Dead-Current-Promo.mp4) · [30 s cut](Dead-Current-Promo-30.mp4) · [15 s vertical](Dead-Current-Promo-Vertical.mp4) · [Covers, captions and masters](../tools/reel/dead-air/README.md)
+
+The [opening storyboard](Dead-Current-First-Light-Storyboard.mp4) runs 1 minute 48 seconds. [The Rip](Dead-Current-The-Rip-Storyboard.mp4) tells the origin in 30 seconds. Both follow the [nine manga pages](../design/first-light/README.md), with instrumental music, printed dialogue and optional sound captions. The original `Dead-Current-First-Light.mp4` and `Dead-Current-The-Rip.mp4` are earlier motion studies.
+
+[Particle strike · 8 s](Dead-Current-Particle-Strike.mp4) shows a Venin crossing during rain and a Rasp crossing at dusk. Two staged cameras use the game simulation and its own sound. [Rebuild the footage](../tools/reel/first-light/README.md).
+
 ## Cast studies
 
 [All 23 characters](Cast-Studies.jpg) · [Recording and viewer guide](../tools/reel/turntables/README.md)
@@ -12,11 +20,31 @@ Open `captures/local/turntables/final/index.html` after recording. The left figu
 
 ## The Throughborn
 
-[Watch the 30-second promo](Dead-Current-Throughborn.mp4) · [English captions](Dead-Current-Throughborn.vtt) · [Channel Seven, music only](audio/Channel-Seven.wav) · [Title art](Throughborn-Title.png) · [Rebuild the cut](../tools/reel/seven/README.md)
+### District recut
 
-Lost Property Man. Relay Hart. The Listener. Night Bell. The Negative. The Choir. Transformer Moth.
+The intro opens with the Lost Property Man’s bag in Switchyard. Night Bell takes over at 0:11.5 outside the video shop. At 0:22 the Transformer Moth dives under a streetlight in Breakwater. These two encounters use Blackout lighting. The other five play at dusk.
 
-The Choir arrives at 18.33 seconds. Watch the seven masks as the station lights change. The last shot of the Choir, just before the wings fill the frame, is the end of the same grab.
+| Film | Running time | English captions |
+| --- | ---: | --- |
+| [The Throughborn recut](Dead-Current-Throughborn-Recut.mp4) · Seven name cards and 48 shots across all three districts | 30 s | [VTT](Dead-Current-Throughborn-Recut.vtt) |
+| [Lights Out](Dead-Current-Lights-Out.mp4) · The Moth’s dive and Night Bell’s double wave | 8 s | [VTT](Dead-Current-Lights-Out.vtt) |
+| [Blackout](Dead-Current-Blackout.mp4) · Five night encounters ending on the Hart’s leap | 12 s | [VTT](Dead-Current-Blackout.vtt) |
+| [Relay Hart](Dead-Current-Relay-Hart.mp4) · One charge outside Meridian Exchange | 6 s | [VTT](Dead-Current-Relay-Hart.vtt) |
+
+The four films are 1920 × 1080 at 30 fps. The [Camera Room guide](../tools/reel/seven/README.md#camera-room) covers the 55 clean takes, the editable timelines and a side-by-side lighting comparison.
+
+### Survival guide and cast films
+
+| Film | Format | English captions |
+| --- | --- | --- |
+| [The Throughborn](Dead-Current-Throughborn.mp4) · Seven attacks and how to dodge them | 30 s · 1920 × 1080 | [VTT](Dead-Current-Throughborn.vtt) |
+| [The Throughborn vertical teaser](Dead-Current-Throughborn-Vertical.mp4) · Four encounters | 15 s · 1080 × 1920 | [VTT](Dead-Current-Throughborn-Vertical.vtt) |
+| [The Horrors](Dead-Current-The-Horrors.mp4) · All 15 creatures in motion | 20 s · 1080 × 1080 | [VTT](Dead-Current-The-Horrors.vtt) |
+| [Lose the Moth](Dead-Current-Moth-Escape.mp4) · One streetlight chase in Breakwater | 12 s · 1920 × 1080 | [VTT](Dead-Current-Moth-Escape.vtt) |
+
+Watch the lightning behind the Hart’s antlers outside Meridian Exchange. The charge connects four seconds into the full trailer. The Choir grabs the raider at 25.60 seconds. The shot between the grab and the throw uses the captive's own view. In *Lose the Moth*, watch the runner pass the second lamp at 3.60 seconds.
+
+[High-bitrate trailer and captions](Dead-Current-Throughborn.mp4.zip) · [Seven Warnings, music only](audio/Seven-Warnings.wav) · [Title art](Throughborn-Title.png) · [Rebuild the films](../tools/reel/seven/README.md)
 
 ## Dead Current in 30 seconds
 
@@ -37,7 +65,8 @@ The native 1920 × 1080 Ultra originals for this release are in `captures/local/
 | `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
 | `turntables/promos/` | The Horrors, Flood Authority and The Raiders with original synth music. Smaller copies are in `share/` |
 | `turntables/final/` | Offline review player, action timings and one movie per Horror, militia uniform and playable raider |
-| `seven/` | The Throughborn master, 720p copy, intro cards, native camera rolls, score and decoded review frames |
+| `throughborn/` | The Throughborn master, alternate cuts, native camera rolls, scores, mixes and playback checks |
+| `throughborn/cameras/` | Open `index.html` for the four district edits, the 60 fps camera switcher and the dusk/night selector |
 | `audio/`, `showreel/` | Stems, mixes, title sequences and showreel proofs |
 | `blender/`, `review/` | Authoring renders and comparisons |
 | `site/` | Browser checks and layouts |

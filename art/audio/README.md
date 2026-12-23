@@ -15,10 +15,21 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 | [Threshold](../../captures/audio/threshold.wav) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
 | [Melee comparison](../../captures/audio/swings.wav) | Three miss and contact pairs followed by masonry, metal, timber, earth, water and a Horror in the relay room. |
 | [Footfalls](../../captures/audio/steps.wav) | Road, metal, water, earth, timber, quiet movement, a loaded run, landing and crawl |
+| [Meridian Ward in stereo](../../captures/audio/footsteps-spatial.wav) | A walker crosses a timber room and doubles back as you turn. At 8.2 seconds you hear four steps at the stair lobby. At 10.32 seconds the same four play on the floor above. |
 | [Pulse frames](../../captures/audio/pulses.wav) | Lumen, Vesper, Kite and Watch, each outside, inside and passing across the room |
 | [Calls](../../captures/audio/calls.wav) | Rasp, Venin, Halo and Canker, five seconds each. Compare their distant presence, approach and warning. |
 | [Impacts](../../captures/audio/impacts.wav) · [armour](../../captures/audio/plates.wav) | Surface contact, near passes, plate contact and failure |
 | [Headphone check](../../captures/audio/headphones.wav) · [Hollows](../../captures/audio/hollows.wav) · [hauntings](../../captures/audio/horrors.wav) | Direction, weight, distance, the Choir and the Undertide |
+
+## Footsteps
+
+The [listening study](../../design/audio/footsteps.md) led to twenty new walks. The editable masters are the three numbered layers in each `Live/boots-*-walk/1..4/` folder. Each layer lasts 365 ms at 48 kHz, mono, 24-bit PCM. The recordings combine newly generated Foley with the game's own boot, ground and cloth sounds. Reference games and field recordings were used for listening and measurement only.
+
+The [build tool](../../tools/boot-masters.cjs) packs the masters for [offline rendering](../../src/footsteps.cpp). Quiet steps move the weight transfer later. Running shortens contact, crawling adds a fabric pull and landing combines two staggered boots. Every player hears the same contact and variation. A heavy pack can add a delayed buckle when a spare voice is available.
+
+The [mixer](../../src/audio.cpp) resolves the surface at contact. It uses each room's tile grid, steel or wood stair treads, and the concrete slab under an upper floor. Outdoor paths retain their terrain and puddle sounds. The host still uses its original terrain for AI hearing and water hazards.
+
+Use stereo headphones for the direction check. Each remote contact, doorway path and reflection stays where it sounded while you turn. The mixer updates ear level, arrival time and filtering. It checks height against roofs and floor slabs and suppresses room reflections across storeys. These are stereo cues with geometric occlusion. The mixer does not use a measured head-related transfer function (HRTF) for elevation.
 
 ## Source material
 
@@ -41,7 +52,7 @@ The [four motor takes](../../src/textures.cpp) use the same motion curve as the 
 
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 500 dry takes in 24,142,684 bytes of signed PCM and metadata. The shared float samples use 48,281,344 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 500 dry takes in 23,870,044 bytes of signed PCM and metadata. The shared float samples use 47,736,064 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
 
 The [weather bank](../../assets/weather.dca) holds interleaved stereo PCM at 24 kHz. The [offline editor](../../tools/weather.py) prepares ten generated effects and separates six close droplets from the rainfall. The [48 kHz mixer](../../src/storm-audio.cpp) reads them in memory on desktop and in the browser. It uses the original synthesized weather if this bank is unavailable. A valid desktop override in `assets/audio/` named `thunder-1.wav` through `thunder-4.wav` takes precedence for that variation.
 
@@ -52,9 +63,9 @@ The following are developer checks. They run from the project root.
 ```sh
 cmake --build build --target sound-bank field-audio impacts-audio-tests
 ./build/dc-audio --stems captures/local/audio/creature-stems
-./build/field-audio captures/local/audio
+(cd build && ./field-audio ../captures/local/audio)
 ./build/impacts-audio-tests captures/local/audio/impacts.wav
-ctest --test-dir build -R 'audio|acoustics|wave|footsteps|pulses|voices|weather' --output-on-failure
+ctest --test-dir build -R 'audio|acoustics|wave|footsteps|spatial|pulses|voices|weather' --output-on-failure
 ```
 
 Optional custom mixes use the reference filename directly in `assets/audio/`. The importer accepts mono or stereo WAV between 32 and 96 kHz and converts to mono at 48 kHz. Keep each warning exactly aligned to its telegraph. Rasp uses 21,600 samples, Venin 28,800, Halo 39,200 and Canker 34,400. The Undertide lash has 38,400. Run `./build/dc-audio --check assets/audio` on a replacement set before packaging. Invalid files leave the original sound intact.

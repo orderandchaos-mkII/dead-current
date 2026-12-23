@@ -66,7 +66,7 @@ void mothPatrol(Game &g,int id) {
     float bearing=angle(at-b.home);
     ++e.turns;
     for(int i=0;i<10;i++) {
-        float theta=bearing+(id%2?1:-1)*(.85f+i*.57f);
+        float theta=bearing+(visitorPhase(id)%2?1:-1)*(.85f+i*.57f);
         float reach=2.34f+.38f*((e.turns+i)%4);
         Vec p=b.home+front(theta)*reach;
         if(g.guarded(p,5.6f) || room(p,g.bits)!=room(b.home,g.bits) ||

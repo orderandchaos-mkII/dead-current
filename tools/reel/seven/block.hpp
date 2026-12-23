@@ -25,6 +25,8 @@ inline Glyph block(char c){
     case 'H':return {75,
         "M0 0L25 0L25 39L50 39L50 0L75 0L75 100L50 100L50 60L25 60L25 100L0 100Z"};
     case 'I':return {25,"M0 0L25 0L25 100L0 100Z"};
+    case 'J':return {71,
+        "M0 54L24 54L24 75L29 80L41 80L46 75L46 0L71 0L71 84L55 100L16 100L0 84Z"};
     case 'K':return {78,
         "M0 0L25 0L25 41L50 0L78 0L47 47L78 100L49 100L25 56L25 100L0 100Z"};
     case 'L':return {64,

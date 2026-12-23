@@ -26,7 +26,7 @@ const Campaign = (() => {
         ['Vesper']
       ]},
     I:{name:'Ion',role:'Pirate broadcaster',portrait:'ion',arc:'The minutes they took',
-      question:'How did a woman stamp two time cards nineteen years apart with one blow?',
+      question:'How did a woman stamp two time cards five years apart with one blow?',
       chapters:['Double shift','A blank on the dial','The scaffold tape','The public record','Station owner'],
       stock:[
         ['KiteSpark','LumenShard','VesperRibbon','Torch'],
@@ -50,7 +50,7 @@ const Campaign = (() => {
   }
 
   job('M1','Dead air',140,{Filter:2,Brine:2},
-    'My brother went off air in 1986. Last night his voice came back.',
+    'My brother went off air in 1980. Last night his voice came back.',
     'Seven knocks. Then a little girl asking him to undo her belt. That’s me on the roof. Keep a thumb on the spool. Feel it pulling?',
     'K0 Recover the recording from the freight crate and deliver it sealed.')
   job('M2','Salt hymn',340,{Filter:2,Tape:1,Cloth:2},
@@ -129,7 +129,7 @@ const Campaign = (() => {
     'S5 Sort the marked bag from the clean stock under the joinery bench.',
     'K2 Swap the dental consignment at dispatch and seal the return sack.')
   job('V5','Dry windings',230,{Motor:1,Tile:1},
-    'My old man kept a record of every motor they bought before the flood. One’s been sitting on a shelf for forty-one years. Find me its number.',
+    'My old man kept a record of every motor they bought before the flood. One’s been sitting on a shelf for eleven years. Find me its number.',
     'That’s our last pump motor. All copper, paper and varnish. Somebody took it down to the bunker and welded the feet to the floor.',
     'K1 Copy Daniel’s stamp from the back of the foundry ledger.',
     'K3 Check the serial through the lower inspection flap. Keep the light on for six seconds.')
@@ -162,7 +162,7 @@ const Campaign = (() => {
     'S1 Press the flattened grip to the vibrating return pipe until it goes quiet.')
   job('V11','Last man below',360,{Rotor:1,Plate:4},
     'Someone’s got to go down to the lower switch. If I do it and this hand closes, you’ll be chiselling me off the contacts.',
-    'When you opened the switch I could move two fingers I haven’t felt in twenty years. Then the hand wrote my dad’s clock number in the dust.',
+    'When you opened the switch I could move two fingers I haven’t felt in nine years. Then the hand wrote my dad’s clock number in the dust.',
     'S3 Set both floats to manual. Verify the red light goes out.',
     'S1 Throw the lower switch from behind the guard. The room goes dark.',
     'K6 Check the mechanical counter with the mains isolated.')
@@ -175,7 +175,7 @@ const Campaign = (() => {
 
   job('I1','Night shift',320,{Cable:2,Tape:2},
     'The factory fired up on its own. Find out who clocked in.',
-    'Sixty cards. Fifty-nine dead men and the Inspector. She clocks out in ’86 and into the precinct in 2005 on the same punch. I’d know that stamp anywhere.',
+    'Sixty cards. Fifty-nine dead men and the Inspector. She clocks out in ’80 and into the precinct in 1985 on the same punch. I’d know that stamp anywhere.',
     'K1 Get the black box out of the Authority vault. Leave six slots clear.')
   job('I2','Undercurrent',225,{Circuit:2,Cable:1},
     'The pumps are picking up a signal from below. I need the old coil.',
@@ -196,8 +196,8 @@ const Campaign = (() => {
     'S4 Play the club pressing on the cabin set. Mark the dropped stick.',
     'K1 Cue the time clock against the record and catch the missing passage.')
   job('I6','Pay envelope',245,{Quartz:1,Circuit:1},
-    'Those men drew a pension until 2005. Ask a filing clerk where you send money when the whole family’s drowned.',
-    'Fifty-nine money orders to the same empty room. Somebody paid the rent on a telephone for nineteen years.',
+    'Those men drew a pension until 1985. Ask a filing clerk where you send money when the whole family’s drowned.',
+    'Fifty-nine money orders to the same empty room. Somebody paid the rent on a telephone for five years.',
     'S5 Lift the carbon roll in the mill filing cabinet.',
     'K2 Compare the account number with the bonded freight receipts.')
   job('I7','Open channel',270,{Slide:1,Cable:3,Plate:2},
@@ -287,7 +287,7 @@ const Campaign = (() => {
   }
   const coda={
     title:'One minute left',requires:Object.keys(original),
-    text:'The five recordings share a hum. Ion lines them up and opens the outgoing side of the call to 17 November 1986. The voice is Eli’s. The breath is yours. The receiver stays on the hook for the next chapter.'
+    text:'The five recordings share a hum. Ion lines them up and opens the outgoing side of the call to 17 November 1980. The voice is Eli’s. The breath is yours. The receiver stays on the hook for the next chapter.'
   }
   return {ranks,level,traders,offers,original,jobs,coda}
 })()

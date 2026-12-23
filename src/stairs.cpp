@@ -6,7 +6,8 @@ namespace {
 // In the local frame of tools/studio-rs/src/stairs.rs. The foot centre
 // follows the pitch line, avoiding a camera kick at every riser. The
 // rendered treads and handrails are still individual ballistic solids.
-constexpr float start=-1.18f, turn=.30f, back=1.18f, width=1.08f;
+constexpr float start=trial::Stair::start, turn=trial::Stair::turn,
+                back=trial::Stair::back, width=trial::Stair::width;
 constexpr float stepLimit=.29f;
 
 bool support(Vec at,float previous,WorldState state,float &next,float radius) {

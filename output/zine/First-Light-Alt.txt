@@ -1,0 +1,59 @@
+01-broadcast.png
+A silver-haired scientist holds up a light bulb on television. Behind him a crewed space station sits beside a blazing Sun.
+
+02-audience.png
+A girl in a red scarf presses her hand to a shop window. Her father smiles at her as a crowd watches the broadcast.
+
+03-station.png
+Two astronauts work the controls. A pencil floats in front of the viewport. Outside, the two arms of an accelerator line up above the Sun.
+
+04-control.png
+On Earth, a green trace steps up and holds. The woman at the microphone smiles as the rest of mission control lean in.
+
+05-transmission.png
+On the television in the rain-streaked window, a grinning astronaut turns towards the camera. Her crewmate is laughing.
+
+06-blackout.png
+Same television. The picture has gone black. The set is still on. The girl can see her own reflection and her father's hand on her shoulder.
+
+07-collision.png
+Two blue beams meet above the Sun. Threads of matter stream out of slits in space towards a tiny black grain at the point of collision.
+
+08-black-sun.png
+The last solar gas spirals around a black hole. Violet particles shoot out of the disc towards the blue curve of Earth.
+
+09-first-light.png
+A motorcyclist has stopped by a petrol station. A purple streak cuts down through the clouds over the industrial skyline.
+
+10-impact.png
+A bright, jagged slit opens between the petrol pumps. A black claw steps out of a sunlit desert into a rain puddle.
+
+11-through.png
+The motorcyclist speeds away from a swarm of spindly creatures with rings of eyes. More tears open across the skyline.
+
+12-refuge.png
+The father carries his daughter past a guard with an orange armband. Trucks block the gate as a welder reinforces it. The lab windows are full of people.
+
+13-trace.png
+The two scientists compare two identical traces at a light table beside a vial of black matter and film of the black sun. She covers her mouth.
+
+14-confession.png
+On a television in the shelter, the man who held up the light bulb now holds up the matching graphs and a photo of the black sun. A woman in a floral scarf turns away in anger.
+
+15-worship.png
+Under a station roof, the woman in the floral scarf kneels with other worshippers before a towering Horror. The desert shines through its mouth. A broken television lies beside a microscope.
+
+16-captives.png
+The guard with the orange armband turns a key on the scientists. The folder under his arm contains the traces and film of the black sun.
+
+17-arms.png
+Chained to a workbench under armed guard, the scientist from the broadcast fits a glowing cell into a weapon. Rows of other scientists are doing the same.
+
+18-null.png
+A cyan pulse pinches a tear shut, restoring a yellow stripe across the wall. The scientist from mission control pulls a graph with two sharp peaks from the printer.
+
+19-raid.png
+Years later, four Raiders wade into the flooded laboratory. One finds the printout with the twin peaks. Another works the shutter controls with a mechanical arm.
+
+20-return.png
+The shutter rolls up. A huge Horror stands between the four Raiders and the city. A violet streak crosses the sky. The climber still grips the printout.

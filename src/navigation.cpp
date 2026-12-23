@@ -333,7 +333,7 @@ struct Hazards {
         float nest=avoidNests?std::min(11.f,game->nestDistance(from))-.035f:0;
         for (int id=clients;id<firstScav;++id) {
             const auto &b=game->bots[id];
-            if (id<firstVisitor && game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
+            if (id<particleSlot && game->a[id].faction==2 && nest>0) data[count++]={b.home,nest};
             else if (buffer>0 && b.post>=0 && b.post<watchPosts && game->a[id].hp>0 && !posts[b.post]) {
                 posts.set(b.post);
                 const float r=std::min(buffer,length(from-b.station))-.16f;

@@ -127,13 +127,18 @@ void boardwalk() {
             sum += board.at(i) * board.at(i);
         return sum;
     };
-    CHECK(energy(75, 90) > energy(55, 70)); // plank rebounds
+    // The timber has a short knock and a quieter grain release. A loud
+    // synthetic second hit at a fixed delay should not be necessary.
+    CHECK(energy(0, 50) > 10 * energy(70, 120));
+    CHECK(energy(70, 120) > 3 * energy(120, 240));
     CHECK(energy(0, 20) > 20 * energy(240, 260));
     for (auto floor : {Road, Metal, Earth, Waterway})
         CHECK(board != m.bank[Mixer::firstStep + floor]);
     m.voices = {};
     m.sound({{43, 32}, 1, Sound::Step, 2, Timber, 17, 0}, ear, 0, {0, 1});
-    CHECK(single(m, m.bank[int(Sound::Clink)]).cursor < single(m, board).cursor);
+    const auto &pack=single(m, m.bank[int(Sound::Clink)]);
+    CHECK(pack.cursor < single(m, board).cursor);
+    CHECK(pack.r < .1f * single(m, board).r && pack.l < .1f * single(m, board).l);
 }
 void ridges() {
     for (int area = 0; area < districtCount; ++area) {

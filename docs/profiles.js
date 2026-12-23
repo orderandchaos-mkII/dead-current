@@ -9,13 +9,13 @@ window.DCArchive = {
   ],
   files: {
     ion: ['Ion','Pirate radio  /  Spindle Works',
-      'The Flood Authority hanged Ion for pirate broadcasting in ’09. At midnight he read the names of the men who’d done it. He’s opened every show with them since.',
+      'The Flood Authority hanged Ion for pirate broadcasting in ’89. At midnight he read the names of the men who’d done it. He’s opened every show with them since.',
       'He sells modules, energy and ten minutes of silence on a crowded frequency. What he wants in return is the signal coming up through the marsh.'],
     mara: ['Mara Venn','Field medic  /  North Relay',
       'Mara learned to stitch a wound in the projection booth of a flooded cinema. Between patients she used the beam to signal boats on the east bank.',
-      'Her brother disappeared on the night of the Rip. Yesterday she nearly took his name off the rota. At ten past two this morning, he called.'],
+      'Mara was nine when her brother disappeared in the Rip. Yesterday she nearly took his name off the rota. At ten past two this morning, he called.'],
     vale: ['Vale','Salvage mechanic  /  Cold bunker',
-      'His father got the lights back on in the maternity ward the night Vale was born. Sixteen years later Vale went down to the factory to strip a lift motor. He came back with a copper arm and his father’s last pay packet.',
+      'At fourteen Vale held the torch while his father wired the maternity ward back up. At sixteen he went down to the factory to strip a lift motor. He came back with a copper arm and his father’s last pay packet.',
       'He’s looking for a way to keep the city running when the tears close. He needs one more motor.'],
     courier: ['Wire Runner','Playable raider  /  Kestrel',
       'You know the floodplain by the sound it makes under your boots. The names on the doors mean less to you than the height of the blue line on the wall.',
@@ -42,7 +42,7 @@ window.DCArchive = {
       'The marsh units took over the fire station after Bell walked out. Their launch leaves at dusk with its lamps on.',
       'When the tide drops, look under the pier. Those same lamps are still burning.'],
     inspector: ['The Inspector','Rumour  /  Canal precinct',
-      'Her first day at the precinct was in 2005. She knew where every pre-flood drain went. Four years later she signed Ion’s death warrant.',
+      'Her first day at the precinct was in 1985. She knew where every pre-flood drain went. Four years later she signed Ion’s death warrant.',
       'Lately she’s been paying a year’s wages for a punch card from the drowned shift at Spindle.'],
     breaker: ['Bulkhead Breaker','Rumour  /  Bonded Store',
       'The dockyard sold its last hulls by the sheet. The heavy patrol wears the scrap.',
@@ -66,7 +66,7 @@ window.DCArchive = {
       'The shed log describes a patrol coat with a public address horn growing through the collar. The horn gave the call sign of a missing launch.',
       'The crew that answered broke radio silence. The last line in the log gives their exact position on the bank.'],
     hart: ['Relay Hart','Confirmed  /  Pine Lodge',
-      'Rangers sketched a stag with aerials growing along both antlers. Sets along the ridge picked up the 1986 flood warning as it passed.',
+      'Rangers sketched a stag with aerials growing along both antlers. Sets along the ridge picked up the 1980 flood warning as it passed.',
       'The signal drowned out the rescue channel for nine minutes. The search party lost contact with the lodge.'],
     porter: ['Lost Property Man','Confirmed  /  Exchange',
       'Left luggage was emptied the year the Exchange flooded. The porters still record a weight on the scales after the last tram.',
@@ -90,7 +90,7 @@ window.DCArchive = {
       'Nell was seventeen when she took a school launch across the flooded rail yard. Six times she brought children back from the rooftops. On the seventh trip she tied up at a landing demolished the summer before.',
       'The Mutual bought that crossing for a share of every fare. Nobody gets to see the names in her green ledger.'],
     hesh: ['Hesh Tan','Trader  /  Spindle Cooperative',
-      'Hesh made a clock with two hands for the seconds and put one on each side of the Rip. It took the other hand nineteen years to come round.',
+      'Hesh made a clock with two hands for the seconds and put one on each side of the Rip. It took the other hand five years to come round.',
       'The woman he was going to marry missed the last train out of Kestrel by one minute. He’s been trying to buy it back ever since.'],
     sable: ['Sister Sable','Trader  /  The Second Voice',
       'Sable calls the Horrors the Throughborn. She used to work the long-distance board. Now she can put you through to the dead. Bring a chair, two names and a wedding ring.',
@@ -106,12 +106,12 @@ window.DCArchive = {
       'Mara stood there for an hour. Then she went inside, turned the last set to the wall and walked home in the rain.']
   },
   factions: [
-    ['warden','Flood Authority','Canal precinct','The first crews painted a line on every stairwell. Sleep above it and the water couldn’t touch you. By the second winter they were charging rent by the stair.','They still keep the pumps running. A warden will pull a drowning man out of the water, check his papers and send him straight back over the line.'],
+    ['warden','Flood Authority','Canal precinct','Dockers, fire crews and tram workers fortified the labs in the first hour. By the second winter the militia was charging rent by the stair.','The Authority seized the research and chained the scientists to their benches. Every lab builds weapons now. The wardens still wear the tram company’s brass buttons.'],
     ['orrin','The Dry Floors','Coming soon  /  Canal Street','Bell’s militia owns the stairwells from the railway to the Exchange. They give a room to anyone who can stand a shift on the barricades.','Once a week they take somebody’s door off its hinges to extend the walkways. A flat without a door is the first one the Hollows enter. Orrin keeps the list of whose turn it is.'],
-    ['sable','The Second Voice','Coming soon  /  Tide Chapel','The bereaved brought chairs down to the chapel. The first voice from the empty chair knew everything they remembered. The second knew where the body was.','In one winter it led them to thirty-six missing children. The families washed the mud out of the pews and built an altar to the things in the water.'],
+    ['sable','The Second Voice','Coming soon  /  Tide Chapel','When the scientists admitted they’d caused the Rip, families smashed the lab windows and carried empty chairs down to Tide Chapel.','The second voice from an empty chair knew where the body lay. In one winter it led them to thirty-six missing children. Today the families worship the Horrors.'],
     ['nell','Reed Ferry Mutual','Coming soon  /  The east bank','Nell broke the siege with a school launch and a book of half fares. She could get food into the city through a quay the militia couldn’t find.','These days the crews keep both halves of the ticket. Too many passengers have handed in the return half while the ferryman could still see them waving from the bank.'],
     ['hesh','Spindle Cooperative','Coming soon  /  Spindle Works','Spindle used to turn out cash registers and vending machines. Eighteen months after the Rip the same crews were building pulse frames and copper hands that could feel heat.','The Cooperative will sell anything it can make twice. Hesh keeps the first one under his bench. When it comes back with ten years of wear on it, he likes to see what went wrong.'],
     ['rue','Black Wax','Coming soon  /  The Exchange','Wire Runners carry water tablets out and last letters home. Pink wax means the sender paid for a reply. Black means there’s nobody left to write to.','A dozen couriers broke away with Rue. They open every black seal. If one of them gets to your door before the letter does, you get one chance to buy it back.'],
-    ['courier','Raiders','Independent  /  District 09','The strips of hot pink came from a roll of film leader tied round a courier’s arm so his sister could pick him out at a distance. Now the stalls sell them by the yard.','Some raiders are saving for a room higher up. A few are hunting for the first tear. One clean trip back to the right night and a man might keep his wife off a tram or be the one to sell the world its power back.']
+    ['courier','Raiders','Independent  /  District 09','The strips of hot pink came from a roll of film leader tied round a courier’s arm so his sister could pick him out at a distance. Now the stalls sell them by the yard.','Some raiders just want a room higher up. Others are hunting for a clear cassette from Spindle. The pulse on it once shut a tear for eight seconds.']
   ]
 };

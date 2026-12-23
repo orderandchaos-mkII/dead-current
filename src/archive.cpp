@@ -110,12 +110,12 @@ struct File {
 constexpr File files[] = {
     {"Mara", "Field medic", "CONTACT", "North relay",
      "Mara still keeps her brother's name on the night rota. He went off air in "
-     "1986. Last night the receiver in her surgery picked up his voice."},
+     "1980. Last night the receiver in her surgery picked up his voice."},
     {"Vale", "Salvage mechanic", "CONTACT", "Cold bunker",
      "Vale can tell a dead motor by the smell. Something in the cold store has been "
      "growing on the copper. He brought me a tooth in a matchbox."},
     {"Ion", "Pirate radio dealer", "CONTACT", "Spindle works",
-     "The Flood Authority hanged Ion for pirate broadcasting in '09. At midnight he read the "
+     "The Flood Authority hanged Ion for pirate broadcasting in '89. At midnight he read the "
      "names of the men who'd done it. He's opened every show with them since."},
     {"Wire Runner", "Playable raider   /   Courier", "SIGHTING", "Kestrel",
      "They carry letters between the dry floors. A pink wax seal means the sender "
@@ -145,7 +145,7 @@ constexpr File files[] = {
      "A public address horn grows through the collar of a patrol coat. The shed log "
      "records the call sign of a missing launch coming from the horn."},
     {"Relay Hart", "Forest apparition", "CONFIRMED", "Pine lodge",
-     "A stag with aerials growing along both antlers. A ranger reported the 1986 "
+     "A stag with aerials growing along both antlers. A ranger reported the 1980 "
      "flood warning drowning out the rescue channel as it passed."},
     {"Lost Property Man", "Porter", "CONFIRMED", "Exchange",
      "On the last reel a satchel blinks. The platform buckles. By the time "
