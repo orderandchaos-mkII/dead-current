@@ -14,21 +14,29 @@ enum Finish {
     Glass,
     Metal,
     Boards,
+    Canopy,
 }
 
 fn classify(source: &str, id: &str, colour: u32) -> Finish {
     use Finish::*;
     if matches!(source, "street" | "review") {
         // tools/streets/form.py and build-new-props.cjs
+        // Grass, reed heads and briars share several tree swatches. Give
+        // only the street tree crowns the deeper light of the outer woods.
+        let foliage = if matches!(id, "wind-pine" | "ash" | "pollard" | "apple") {
+            Canopy
+        } else {
+            Leaf
+        };
         return match colour {
             0x223745 | 0x375462 | 0x477971 => Glass,
             0x553632 | 0x473639 | 0x92543d | 0xc48554 => match id {
                 "log-crib" | "sleepers" | "park-seat" | "flatbed" | "dinghy" => Boards,
                 _ => Timber,
             },
-            0x36605a | 0x699873 | 0x1c4148 | 0x47786f | 0x728558 | 0xb2c573 => Leaf,
+            0x36605a | 0x699873 | 0x1c4148 | 0x47786f | 0x728558 | 0xb2c573 => foliage,
             0x2c5964 | 0xb09051 if matches!(id, "rushes" | "wind-pine" | "thorn" | "haycart") => {
-                Leaf
+                foliage
             }
             0x52535a | 0x87878b | 0xb4a494 | 0x82746d | 0xcfbda5 | 0x383844 => Stone,
             0xb85d3b if id != "freight-box" => Stone,
@@ -195,6 +203,26 @@ mod tests {
     }
 
     #[test]
+    fn only_tree_foliage_gets_the_canopy_finish() {
+        use Finish::*;
+        let mut face = [0.; 30];
+        face[9] = 13.;
+        face[6..9].copy_from_slice(&[28., 65., 72.].map(|v| v / 255.));
+        for id in ["wind-pine", "pollard", "ash", "apple"] {
+            let tag = tagged("street", id, &face, 1.8);
+            assert_eq!(tag.round(), 13.);
+            assert_eq!(packed(tag), 10); // CANOPY in scene.frag
+            assert_eq!(classify("street", id, 0x473639), Timber);
+        }
+        assert_eq!(classify("street", "wind-pine", 0x2c5964), Canopy);
+        assert_eq!(classify("street", "apple", 0xda655d), Paint);
+        assert_eq!(classify("street", "pollard", 0xc48554), Timber);
+        assert_eq!(classify("street", "rushes", 0x699873), Leaf);
+        assert_eq!(classify("street", "thorn", 0x1c4148), Leaf);
+        assert_eq!(classify("street", "haycart", 0xb09051), Leaf);
+    }
+
+    #[test]
     fn vehicle_and_furniture_swatches_are_not_interchangeable() {
         use Finish::*;
         assert_eq!(classify("street", "line-van", 0x252738), Rubber);
@@ -202,7 +230,7 @@ mod tests {
         assert_eq!(classify("prop", "pallet", 0xaa8164), Boards);
         assert_eq!(classify("prop", "drum", 0xaa8164), Metal);
         assert_eq!(classify("street", "ash", 0x473639), Timber);
-        assert_eq!(classify("street", "ash", 0x699873), Leaf);
+        assert_eq!(classify("street", "ash", 0x699873), Canopy);
         assert_eq!(classify("street", "field-stone", 0x87878b), Stone);
     }
 }

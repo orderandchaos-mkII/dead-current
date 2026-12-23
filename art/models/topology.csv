@@ -624,7 +624,7 @@ Stash,Webbing,1024,1024,976,1040,736,752,288,1792
 Stash,WellMag,192,192,272,138,0,134,4,272
 Street Works,access-plate,176,176,74,110,59,78,32,188
 Street Works,apple,1029,1274,849,849,408,408,441,1257
-Street Works,ash,537,782,531,530,90,91,439,621
+Street Works,ash,460,460,531,529,90,92,437,621
 Street Works,awning,360,360,256,376,222,256,120,632
 Street Works,backyard-barbecue,244,244,392,206,0,186,20,392
 Street Works,balcony,344,344,232,236,228,236,0,472
@@ -694,7 +694,7 @@ Street Works,parlour,204,204,131,159,119,135,24,294
 Street Works,pile,424,424,224,272,212,224,48,496
 Street Works,pillar,56,56,32,40,28,32,8,72
 Street Works,pipe-pair,360,360,336,336,336,336,0,672
-Street Works,pollard,572,752,481,501,121,141,360,642
+Street Works,pollard,482,482,481,500,121,142,358,642
 Street Works,porcelain,230,230,153,231,123,153,78,384
 Street Works,precast,144,144,103,103,23,23,80,126
 Street Works,rail-post,24,24,10,10,10,10,0,20
@@ -744,7 +744,7 @@ Street Works,votive,490,490,336,428,300,346,82,774
 Street Works,washers,368,368,212,340,196,276,64,616
 Street Works,weigh-office,456,456,341,341,341,341,0,682
 Street Works,weldmesh,228,228,73,73,73,73,0,146
-Street Works,wind-pine,306,882,336,336,42,42,294,378
+Street Works,wind-pine,360,360,336,336,42,42,294,378
 Street Works,windfalls,1008,1248,758,806,710,758,48,1564
 Street Works,windpump,892,892,631,659,625,635,24,1294
 Street Works,wood-post,50,50,22,22,16,16,6,38

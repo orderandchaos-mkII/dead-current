@@ -32,6 +32,9 @@ int main(int argc,char** argv) {
         for(int t=0;t<=duration&&g.live();++t){
             if(t)for(int k=0;k<60&&g.live();k++)g.step();
             if(t%2==0)for(int id=clients;id<actors;++id){
+                // A particle fall can spawn a roaming Hollow outside the
+                // atlas. It belongs to the event and has no nest to survey.
+                if(mapSize::full && id==particleSlot)continue;
                 const auto &v=g.a[id];
                 if(v.hp<=0)continue;
                 const auto &b=g.bots[id];

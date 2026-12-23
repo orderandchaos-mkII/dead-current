@@ -36,8 +36,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13395906,
-    "sha256": "d3216b08ff87c4dc0fa0f8ce2a14ae91533c10d918876477868cfad64fafc80e"
+    "bytes": 13378354,
+    "sha256": "03887b781ca83747938980cf23530e713570350a84a60798d48ab2949ee5f86d"
   },
   {
     "path": "data/scene.vert",
@@ -46,8 +46,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 99032,
-    "sha256": "991da535a7d533b7197ebc65954c8f89822f3e051332a68c094d1ddaa09f5059"
+    "bytes": 99919,
+    "sha256": "ac7504acd2197f4bdd28f54987a4393e0a78599f23b276fd7d1fb5e44dc0233d"
   },
   {
     "path": "data/paint.glsl",
@@ -61,18 +61,18 @@
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 15554948,
-    "sha256": "477429dec435d85629b862e1e56b64299971dedd1d93a15c4f727fd813866043"
+    "bytes": 15536260,
+    "sha256": "87c16ed2b8bb378fae179126a4936ef3ba246fc409911783281325d76bb43a8b"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 12561019,
-    "sha256": "0f040629fffd2080cb4e39afbafa6396f8566b039d6247d270b9b2ac0e6375dd"
+    "bytes": 12553918,
+    "sha256": "63051d88dec41469d8b56fd8d0809092a20b41b2aaa7d5c00e5289224465473c"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 16379458,
-    "sha256": "d2e75c9536a5e0aba1b2d256d12193de31fba2e61140e92514e14e81c515324a"
+    "bytes": 16360810,
+    "sha256": "fbd6f7f3f92a8e6c1b2c34f9cd34a7b08df5fd37d994cae33da86aacbaba8c2f"
   },
   {
     "path": "data/brush.bin.gz",

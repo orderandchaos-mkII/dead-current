@@ -48,7 +48,36 @@ def cluster(m,rng,x,y,z,w,h,d,shades,n=7):
             m.face([cap,peak,left],shades[2],(0,1,0))
 
 
-def conifer(rng):
+def between(a,b,t):
+    return tuple(x+(y-x)*t for x,y in zip(a,b))
+
+
+class Crown:
+    """The large folds survive at distance. Short shoots only break up the near silhouette."""
+    def __init__(self):
+        self.faces=[]
+
+    def tri(self,a,b,c,tone,part='leaf'):
+        self.faces.append(((a,b,c),tone,part))
+
+    def fit(self,model,x_span,z_span,top):
+        # Studio solves clearance from real vertices. Fit just the crown to the
+        # established footprint, leaving the trunk, ground contact and branches alone.
+        points=[p for face,_,_ in self.faces for p in face]
+        lo=[min(axis) for axis in zip(*points)]
+        hi=[max(axis) for axis in zip(*points)]
+        bounds=(x_span,(lo[1],top),z_span)
+        scale=[(b-a)/(hi[i]-lo[i]) for i,(a,b) in enumerate(bounds)]
+
+        def fitted(p):
+            return tuple(bounds[i][0]+(p[i]-lo[i])*scale[i] for i in range(3))
+
+        for face,tone,part in self.faces:
+            with model.part(part):
+                model.face([fitted(p) for p in face],tone)
+
+
+def conifer():
     m=Form('wind-pine','Salt pine','green',
        'Sparse boughs on the windward side. A long clear trunk leaves sightlines under the canopy.',-9,8)
     m.info['trunk']=[.43,8.7]
@@ -57,29 +86,75 @@ def conifer(rng):
         t=j*tau*.395
         y=1.86+j*.609
         m.rod((.112,y,0),(.113+cos(t)*.975,y+.377,sin(t)*.975),.079,'bark',4,.031,False)
-    with m.part('leaf'):
-        for j in range(6):
-            y=3.48+j*1.017
-            x=.065*max(0,j-1)**2+.113
-            r=2.41-j*.307
-            top=(x+.312,y+1.616,0)
-            bottom=(x,y-.18,0)
-            for i in range(7):
-                t=i*tau/7+j*1.385
-                dx,dz=cos(t),sin(t)
-                u=r*(1+.27*dx)*rng.uniform(.85,1.15)
-                ty=y-rng.uniform(.16,.89)
-                tip=(x+dx*u,ty,dz*u)
-                l=(x+u*(dx*.45-dz*.297),y+.267,u*(dz*.45+dx*.297))
-                b=(x+u*(dx*.45+dz*.297),y+.267,u*(dz*.45-dx*.297))
-                m.face([top,l,tip],('pine','spruce','moss')[i%3],(0,1,0))
-                m.face([b,top,tip],'spruce',(0,1,0))
-                m.face([l,b,bottom],'fir',(0,-1,0))
-                with m.part('shoot'):
-                    for s,p in [(1,l),(-1,b)]:
-                        end=(x+u*(dx*.843-dz*s*.218),ty-.27,u*(dz*.843+dx*s*.218))
-                        m.face([bottom,p,end],'fir' if s==1 else 'spruce',(0,1,0))
-                        m.face([tip,p,end],'pine' if s==1 else 'spruce',(0,1,0))
+    return m
+
+
+def pine_crown(m,rng):
+    # Match the five overlapping tiers beyond the wall. Alternate long and
+    # short boughs, then close the undersides for views from below.
+    crown=Crown()
+    tiers=[(3.37,2.08,3.14),(4.71,1.97,2.85),(6.08,1.56,2.56),
+           (7.26,1.35,2.23),(8.57,.92,1.775)]
+
+    def lean(h):
+        return .075+.031*max(0,h-3.)**1.92
+
+    for j,(h,r,rise) in enumerate(tiers):
+        x,z=lean(h),-.04
+        peak=(lean(h+rise)+.11,h+rise,z+.046)
+        foot=(x,h-.48,z)
+        t=rng.random()*2.6
+        rim=[]
+        for i in range(14):
+            a=t+i*tau/14+rng.uniform(-.065,.065)
+            radius=r*rng.uniform(.83,1.11)*(1.18 if i%2==0 else .787)*(1+.126*cos(a))
+            y=h+.42-radius*.382+rng.uniform(-.305,.292)
+            rim.append((x+cos(a)*radius,y,z+sin(a)*radius))
+        for i,p in enumerate(rim):
+            q=rim[(i+1)%len(rim)]
+            shade='spruce' if (i//2+j)%3==0 else 'moss'
+            crown.tri(p,peak,q,shade if i%5!=3 else 'fir')
+            crown.tri(p,q,foot,'fir')
+            if j==len(tiers)-1 or i%2:
+                continue
+            if (i//2+j)%2==0:
+                tip=(x+(p[0]-x)*1.135,p[1]-.14,z+(p[2]-z)*1.12)
+                left=between(rim[i-1],p,.603)
+                right=between(p,q,.578)
+                spine=between(peak,p,.57)
+                crown.tri(left,spine,tip,'moss','shoot')
+                crown.tri(tip,spine,right,'spruce','shoot')
+                crown.tri(tip,right,left,'fir','shoot')
+            tip=(p[0]+.091,p[1]-.177,p[2]+.051)
+            left=between(rim[i-1],p,.48)
+            right=between(p,q,.52)
+            lip=(p[0]+.096,p[1]+.034,p[2]-.145)
+            spine=between(peak,p,.44)
+            crown.tri(left,lip,tip,'fir','shoot')
+            crown.tri(tip,lip,right,'fir','shoot')
+            crown.tri(lip,left,spine,'moss','shoot')
+            crown.tri(lip,spine,right,'spruce','shoot')
+    crown.fit(m,(-1.532,2.794),(-2.146,2.212),10.181)
+
+
+def tuft(crown,rng,x,y,z,w,h,d,t,shade,part='leaf'):
+    top=(x+.17*w,y+h,z-.052*d)
+    foot=(x+.04*w,y-h*.64,z)
+    rim=[]
+    for i in range(10):
+        a=t+i*tau/10+rng.uniform(-.096,.095)
+        r=rng.uniform(.76,1.12)*(1.19 if i%2 else .90)
+        rim.append((x+w*r*cos(a),y+h*(rng.uniform(-.29,.23)-r*.113),z+d*r*sin(a)))
+    for i,p in enumerate(rim):
+        q=rim[(i+1)%len(rim)]
+        crown.tri(p,top,q,shade if i%4!=1 else 'moss',part)
+        crown.tri(p,q,foot,'fir',part)
+
+
+def broadleaf(crown,rng,x,y,z,r,h,j,angle):
+    tuft(crown,rng,x,y,z,r,h,r*.93,angle,'moss')
+    tuft(crown,rng,x+.39,y+.22,z-.13,r*.78,h*.83,r*.81,angle+.7,
+         'pine' if j%4==2 else 'moss','shoot')
 
 
 def ash(rng):
@@ -87,15 +162,29 @@ def ash(rng):
       'Forked above shoulder height. A broken crown leaves a readable road edge without closing off the sky.',-32,8)
     m.info['trunk']=[.624,3.56]
     limb(m,[(0,-.15,0),(.19,1.72,-.061),(.772,3.17,-.015),(.49,4.72,0)],[.473,.324,.207,.118],6)
-    for i in range(6):
-        a=i*tau/6
-        x=.643+cos(a)*rng.uniform(1.637,2.79)
-        z=sin(a)*2.09
-        y=4.369+rng.uniform(.1,1.796)
+    # Keep the original forks independent of the number of shoots.
+    forks=[(3.1958655,5.2549322,0),(1.8914995,4.855465,1.8099931),
+           (-.4411844,4.7665674,1.8099931),(-1.1345011,5.5236042,0),
+           (-.7073924,4.8605737,-1.8099931),(1.6505437,6.0636876,-1.8099931)]
+    for x,y,z in forks:
         limb(m,[(.216,1.818,0),(x*.46,3.282,z*.492),(x*.851,y-.938,z*.773),(x,y,z)],
              [.189,.143,.087,.036],4)
-        cluster(m,rng,x,y,z,1.619,1.199,1.42,['fir','moss','sage'])
-    cluster(m,rng,.629,5.991,.132,2.105,1.46,2.107,['fir','pine','sage'])
+    crown=Crown()
+    lobes=[(x+.049,y,z+.0145,1.0275) for x,y,z in forks]
+    lobes.append((.692,5.991,.153,1.2505))
+    for i,(x,y,z,h) in enumerate(lobes):
+        angle=tau*i/len(lobes)
+        broadleaf(crown,rng,x,y,z,1.74,h,i,angle)
+        a=angle+.4
+        point=(x+1.79*cos(a),y+.32,z+1.48*sin(a))
+        wing=(x+1.15*cos(a)-.49*sin(a),y+.29,z+1.22*sin(a)+.48*cos(a))
+        tail=(x+1.17*cos(a)+.468*sin(a),y+.14,z+sin(a)-.47*cos(a))
+        tip=(x+.76*cos(a),y+.87,z+.78*sin(a))
+        crown.tri(wing,point,tip,'moss','shoot')
+        crown.tri(point,tail,tip,'pine','shoot')
+        crown.tri(wing,tail,point,'fir','shoot')
+        tuft(crown,rng,x+1.08*cos(a),y-.19,z+.86*sin(a),.97,.89,.93,a+.61,'moss','shoot')
+    crown.fit(m,(-3.107,5.294),(-3.585,3.58),7.217)
 
 
 def willow(rng):
@@ -103,27 +192,38 @@ def willow(rng):
       'A cut crown hangs over the bank. Long fronds move independently from the twisted core.',-21,11)
     m.info['trunk']=[.91,3.81]
     limb(m,[(0,-.134,0),(-.097,1.416,0),(.448,2.384,.092),(.016,3.454,-.096)],[.686,.532,.487,.376],7)
-    for j in range(5):
-        t=j*tau/5
+    crown=Crown()
+    cuts=[4.2385452,3.8174354,4.5893566,4.4979595,3.875628]
+    for j,h in enumerate(cuts):
+        t=j*tau/len(cuts)
         x,z=1.202*cos(t),1.14*sin(t)
         m.rod((0,1.12,0),(x,.019,z),.339,'bark',5,.071)
-        h=rng.uniform(3.812,4.738)
         limb(m,[(.273,2.289,.099),(x*.913,h-.87,z*.899),(x,h,z)],[.318,.201,.181])
         m.rod((x,h-.033,z),(x,h,z),.176,'cut',5)
-        bx,bz=x*1.717,z*1.687
-        cluster(m,rng,bx,h+.384,bz,1.613,.851,1.489,['fir','pine','sage'],6)
-        for i in range(7):
-            a=t+(i-3)*.441
-            u=bx+cos(a)*1.349
-            v=bz+sin(a)*1.362
-            y=h+.522
-            l=rng.uniform(1.229,3.662)
-            with m.part('leaf' if i%2==0 else 'shoot'):
-                left=(u-.231*sin(a),y-.613,v+.231*cos(a))
-                right=(u+.231*sin(a),y-.823,v-.231*cos(a))
-                tip=(u+.203*cos(a),y-l,v+.182*sin(a))
-                m.face([(bx,y+.475,bz),left,right],'sage',(0,1,0))
-                m.face([left,right,tip],'pine' if i%3 else 'grass',(cos(a),.516,sin(a)))
+        x,y,z=x*1.717+.048,h+.384,z*1.687+.015
+        broadleaf(crown,rng,x,y,z,1.55,.729,j,t)
+        # Wide folded curtains leave gaps between the hanging branches.
+        for i in range(4):
+            a=t+(i-1.5)*.56
+            dx,dz=cos(a),sin(a)
+            w=rng.uniform(.351,.585)
+            drop=rng.uniform(.84,1.98)
+            cx,cz=x+1.16*dx,z+1.13*dz
+            left=(cx-w*dz,y-.32,cz+w*dx)
+            right=(cx+w*dz,y-.21,cz-w*dx)
+            tuck=(cx+.357*dx,y-.13,cz+.34*dz)
+            root=(x+.46*dx,y+.412,z+.45*dz)
+            tip=(cx+.23+.145*dx,y-drop,cz+.19*dz)
+            fold=(cx+.38*dx+.23,y-drop*.704,cz+.277*dz)
+            part='leaf' if i%2==0 else 'shoot'
+            crown.tri(left,tuck,root,'moss',part)
+            crown.tri(tuck,right,root,'moss',part)
+            crown.tri(left,fold,tuck,'fir',part)
+            crown.tri(tuck,fold,right,'moss',part)
+            crown.tri(left,tip,fold,'fir',part)
+            crown.tri(fold,tip,right,'moss',part)
+            crown.tri(left,right,tip,'fir',part)
+    crown.fit(m,(-3.690,4.079),(-3.749,3.712),5.688)
 
 
 def snag():
@@ -183,9 +283,15 @@ def undergrowth(rng):
 
 
 def green():
-    rng=random.Random(1979)
-    conifer(rng)
-    ash(rng)
-    willow(rng)
+    crowns=random.Random(2173)
+    pine=conifer()
+    ash(crowns)
+    willow(crowns)
+    pine_crown(pine,crowns)
     snag()
-    undergrowth(rng)
+    # Preserve the 1979 stream at the first thicket, after the original
+    # pine, ash and pollard. New crown edits must not move brush or reeds.
+    brush=random.Random(1979)
+    for _ in range(385):
+        brush.random()
+    undergrowth(brush)

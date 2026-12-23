@@ -7,7 +7,7 @@ in vec3 P,inkRGB,N;
   flat in int finishCode;
   // tools/studio-rs/src/mesh_builder/finishes.rs. Zero keeps the original
   // untagged meshes, dynamic actors and inventory previews on their own path.
-  const int PAINT=1,TIMBER=2,STONE=3,CLOTH=4,RUBBER=5,LEAF=6,GLASS=7,METAL=8,BOARDS=9;
+  const int PAINT=1,TIMBER=2,STONE=3,CLOTH=4,RUBBER=5,LEAF=6,GLASS=7,METAL=8,BOARDS=9,CANOPY=10;
   uniform vec3 eye;
   uniform vec4 rot;
   uniform vec2 cant;
@@ -1473,7 +1473,7 @@ in vec3 P,inkRGB,N;
         }else{
           // Rubber and woven canvas take up road dirt. Leaves darken
           // under rain but keep a small directional glint on their tops.
-          bool leaf=finish==LEAF;
+          bool leaf=finish==LEAF||finish==CANOPY;
           float gritLine=1.-smoothstep(.04,.42,aboveGround+.08*grit);
           float rub=finish==RUBBER?1.:0.;
           base*=1.+fade*(.61*relief+.21*ridges)-water*mix(.29,.117,rub);
@@ -1511,6 +1511,21 @@ in vec3 P,inkRGB,N;
         col+=vec3(.031,.044,.087)*(.48+.45*n.y);
         col+=mix(berry,river,.5+.5*dot(n,vec3(rot.y,0.,rot.x)))*edge*(.057+.21*enamel);
         col=engraving(col,P,n,marks);
+        if(finish==CANOPY){
+          // Group the folds like the far woods. Keep the painted detail in
+          // the light, with a narrow warm edge facing the eclipse.
+          float rim=smoothstep(.42,.74,dot(n,vec3(-.52,.811,.34)));
+          float group=clamp(.04+.53*geometric.y+1.31*(C.g-.246)+.16*(coarse-.46),.04,.986);
+          vec3 canopy=mix(vec3(.034,.077,.103),vec3(.085,.204,.206),group);
+          canopy+=vec3(.084,.093,.076)*rim*smoothstep(.18,.4,C.g);
+          canopy+=vec3(.015,.022,.04)*(marks.y-.42);
+          float crest=smoothstep(.42,.83,dot(n,normalize(eclipse)))*
+                      smoothstep(.45,.84,1.-abs(dot(ray,n)));
+          canopy+=vec3(.194,.074,.045)*crest*(1.-cloud)*(1.-blackout);
+          col=mix(col,canopy*fill,.828)+.022*cloud*group*vec3(.36,.88,1.);
+          enamel*=.19;
+          bounce*=.77;
+        }
       }else if(actor){
         float side=dot(n,vec3(rot.y,0.,rot.x));
         vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);

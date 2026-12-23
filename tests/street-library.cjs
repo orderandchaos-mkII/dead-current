@@ -6,6 +6,13 @@ const root=path.join(__dirname,'../art/streets/concepts')
 const sheets=new Set(fs.readdirSync(root).filter(n=>n.endsWith('.png')).map(n=>n.slice(0,-4)))
 const used=new Set()
 const palette=Object.values(inks)
+// Studio uses the mesh extents (mm) for placement and the trunk (m) for
+// cover. Crown edits must preserve both in the existing districts.
+const trees={
+  'wind-pine':{bounds:[[-1532,2794],[-161,10181],[-2146,2212]],trunk:[.43,8.7],budget:378},
+  ash:{bounds:[[-3107,5294],[-198,7217],[-3585,3580]],trunk:[.624,3.56],budget:621},
+  pollard:{bounds:[[-3690,4079],[-176,5688],[-3749,3712]],trunk:[.91,3.81],budget:642}
+}
 for(const tone of palette)assert.match(tone,/^[a-f0-9]{6}$/i)
 let total=0
 for(const [id,m] of Object.entries(models)){
@@ -29,6 +36,16 @@ for(const [id,m] of Object.entries(models)){
     }
   }
   assert.ok(triangles>0&&triangles<=2100,id+' mesh budget')
+  if(Object.hasOwn(trees,id)){
+    const {bounds,trunk,budget}=trees[id]
+    assert.deepEqual(m.trunk,trunk,id+' trunk collision')
+    assert.ok(m.parts.body?.length&&m.parts.leaf?.length&&m.parts.shoot?.length,id+' crown detail')
+    assert.ok(triangles<=budget,id+' tree budget')
+    for(const [axis,span] of bounds.entries()){
+      const values=m.verts.filter((_,i)=>i%3===axis)
+      assert.deepEqual([Math.min(...values),Math.max(...values)],span,id+' clearance on '+'xyz'[axis])
+    }
+  }
   if(m.hinge)assert.ok(m.parts.lid?.length&&m.parts.boot?.length,id)
   for(const [x,z,w,d,h,y] of m.boxes)
     assert.ok([x,z,w,d,h,y].every(Number.isFinite)&&Math.min(w,d,h)>0,id+' collision volume')
