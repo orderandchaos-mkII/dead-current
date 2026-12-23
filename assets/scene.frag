@@ -402,8 +402,15 @@ in vec3 P,inkRGB,N;
       float roll=clamp(.44+1.36*ripple+.36*(shred-.5)+.37*(rag-.5),0.,1.);
       vec3 tint=mix(vec3(.57,.077,.294),vec3(.074,.63,.592),squall.z);
       vec3 base=mix(vec3(.09,.06,.194),vec3(.025,.152,.205),squall.z);
-      vec3 belly=base*(.64+1.04*roll)+vec3(.199,.178,.328)*(.08+.65*roll*roll);
-      belly+=tint*(.04+.28*pow(roll,3.)+.082*ribs)*(1.-.76*altitude);
+      // Group layers of storm paint. Soft deck plus a broken hard lower lip.
+      float shadow=smoothstep(.332,.378,roll);
+      float back=smoothstep(.583,.608,roll+.03*ribs);
+      float scallop=smoothstep(.61,.65,roll+.096*rag)*(1.-back);
+      vec3 belly=mix(vec3(.031,.069,.159),vec3(.091,.166,.308),shadow);
+      belly+=vec3(.111,.102,.139)*back+vec3(.073,.029,.039)*scallop;
+      belly+=vec3(.103,.056,.095)*roll+vec3(.041,.046,.063)*(rag-.51);
+      belly+=tint*(.026+.121*roll+.036*ribs)*(1.-.76*altitude);
+
       float front=dot(at,windFront.xy)-windFront.z+.5*windFront.w+ripple*87.;
       float lip=exp(-abs(front-31.+shred*14.)*.038)*abs(squall.y-squall.x);
       col=mix(col,belly,bank);
@@ -411,7 +418,19 @@ in vec3 P,inkRGB,N;
       col=mix(col,col*vec3(.049,.079,.146)+vec3(.005,.008,.013),blackout);
       if(squall.w>0.)col=col*(1.-.51*squall.w)+curtains(ray,reflected)*squall.w*(1.-.68*mass);
       float glow=litSky(ray);
-      col+=vec3(.73,.117,.407)*glow*(.45+1.22*roll+.58*shred);
+      vec3 deck=mix(vec3(.016,.047,.109),vec3(.058,.197,.29),shadow);
+      deck+=vec3(.089,.151,.169)*back+vec3(.056,.091,.103)*scallop;
+      deck+=vec3(.039,.104,.105)*roll+vec3(.038,.101,.141)*(rag-.51);
+      vec3 coldSky=mix(vec3(.43,.68,.703),vec3(.07,.16,.257),altitude);
+      coldSky=mix(coldSky,vec3(.064,.163,.24),mass*.87);
+      coldSky+=vec3(.192,.134,.07)*(rim*.47+.51*flare)+vec3(.196,.133,.081)*(rag-.58);
+      vec3 under=mix(coldSky,deck,bank);
+      float low=1.-smoothstep(.035,.412,ray.y);
+      col=mix(col,under,.56*(1.-squall.w)*(1.-blackout));
+      col+=vec3(.862,.332,.294)*glow*(.29+.54*roll+.44*shred)*(1.-.58*altitude);
+      col+=vec3(.496,.179,.102)*glow*smoothstep(.598,.683,roll+.048*rag);
+      col+=vec3(.086,.024,.04)*low*(1.-blackout);
+
       col+=vec3(.41,.24,.434)*flash*(.34+.74*(1.-mass));
       return col;
   }
@@ -449,7 +468,9 @@ in vec3 P,inkRGB,N;
     air*=mix(vec3(1.),overcastLight()*.81,shade);
     air*=1.-.41*squall.w;
     air=air*(1.-.974*blackout)+vec3(.64,.395,.697)*flash;
-    air+=rubine*.35*litSky(ray);
+    vec3 skyMist=vec3(.73*air.r+.14*air.b,.92*air.g+.14*air.b,.968*air.b);
+    air=mix(air,skyMist,.81*(1.-blackout));
+    air+=vec3(.329,.117,.122)*litSky(ray);
     return air;
   }
   float effectFog(){
@@ -942,7 +963,7 @@ in vec3 P,inkRGB,N;
     }
     vec2 uv=gl_FragCoord.xy/res*2.-1.;
     vec2 xy=uv/lens;
-    float grain=(noise(gl_FragCoord.xy)-.5)*.011;
+    float grain=(noise(gl_FragCoord.xy)-.5)*.006;
     float vignette=1.-.16*dot(uv,uv);
     float blackout=night*(1.-vision);
     // Differentiate the green interior pools from the violet fog beyond a doorway.
@@ -981,14 +1002,38 @@ in vec3 P,inkRGB,N;
     }else if(mode==2){
       vec3 v=normalize(-P);
       vec4 mask=fibres(Fibre,2.51);
+      mask.xy=mix(mask.xy,vec2(.5),.73*smoothstep(.316,.69,valueOf(C)));
       float metal=smoothstep(-.164,-.018,Fibre.y);
       float light=1.-.841*blackout*(1.-.31*min(1.,torch));
       col=painted(C,n,v,vec3(-.594,.702,-.394),n.x,mask,metal*.8,light+flash*.57);
       float shade=cloudShade(eye.xz)*(1.-.9*insideRoom);
       col*=mix(vec3(1.),mix(overcastLight(),vec3(1.),.33),shade);
       col+=rubine*strikeGlow.z*(.034+.125*max(n.y,0.))*(1.-.89*insideRoom);
+      // The shell's bevel catches a long porcelain reflection. Its ends
+      // and the split in the blade are drawn in millimetres on the prop.
+      // This selects pale enamel, leaving the grip and diodes alone.
+      vec3 mm=Fibre*1000.;
+      float ivory=smoothstep(.438,.712,C.r)*smoothstep(.391,.62,C.g)
+                 *(1.-smoothstep(.369,.541,C.r-C.b));
+      float bevel=smoothstep(22.,49.,abs(mm.x))*smoothstep(14.,45.,mm.y);
+      float major=mm.y+.21*mm.z-.107*mm.x;
+      float boxSize=max(.57,fwidth(major));
+      float blade=1.-smoothstep(2.7,3.1+boxSize,abs(major-56.));
+      float blade2=1.-smoothstep(.26,.57+boxSize,abs(major-48.8));
+      float scratch=1.-smoothstep(.18,.78+boxSize,abs(mm.y-.044*mm.z+7.));
+      float coat=ivory*metal;
+      float ridge=coat*bevel*(.59+.41*max(n.y,0.));
+      col=mix(col,(col*vec3(.904,1.,1.073))*(.83+.20*smoothstep(.14,.28,n.y)),coat);
+      col*=1.-.124*coat*scratch;
+      col+=vec3(.62,.91,1.)*ridge*(.129+.309*blade+.148*blade2)*light*(1.-.82*mask.z);
+      col+=vec3(.158,.103,.069)*strikeGlow.z*coat*smoothstep(.12,.24,n.y)*light;
+      // Indigo shadow cut into the underside. The mask cannot light a blackout.
+      col*=1.-vec3(.27,.19,.061)*(1.-smoothstep(-.16,.273,n.y))*(.82-.16*coat);
+      col+=vec3(.006,.034,.071)*(.4+.6*coat)*light;
+
       // Roll highlights into ivory so pale enamel keeps its printed texture.
-      col-=.59*max(vec3(0.),col-.694);
+      vec3 enamelOver=max(vec3(0.),col-.624);
+      col-=enamelOver-enamelOver/(1.+3.87*enamelOver);
       // The light rakes backwards across the enamel and fingers.
       float catchLight=.19+.63*max(0.,n.z)+.21*abs(n.x)+.19*blackout;
       col+=flare*(muzzleDye*.67+vec3(.33,.316,.297))*catchLight;
@@ -1070,7 +1115,7 @@ in vec3 P,inkRGB,N;
       float coarse=noise(coord*.62);
       float grit=noise(coord*8.);
       float detail=noise(coord*36.);
-      float dark=(coarse-.5)*.244+(grit-.5)*.131+(detail-.5)*.106;
+      float dark=(coarse-.5)*.29+(grit-.5)*.068+(detail-.5)*.048;
       bool shopSlab=M==55 && n.y>.97;
       bool groundSurface=M==2||M==6||M==11||M==84||M==90||M==91||shopSlab;
 #ifdef DISTRICT_TRIAL
@@ -1136,6 +1181,7 @@ in vec3 P,inkRGB,N;
       bool glass=M==59||M==89;
       bool skin=((M>=54 && M<=58)||glass) && abs(n.y)<.2;
       float bounce=1.0, glazeWall=0.;
+      float edgeWash=0.,wetWall=0.;
       if(skin){
         bool wood=M==57,slab=M==55;
         vec2 face=vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
@@ -1167,6 +1213,7 @@ in vec3 P,inkRGB,N;
         bool porous=wood||slab||M==58;
         float run=exposure*sat(.17+water*.84+coat.b*.33);
         float absorb=max(rising*moisture,run);
+        wetWall=absorb;
         base*=relief*(1.-absorb*(porous?.34:.165));
         float seal=porous?.115:.51;
         glazeWall=(seal*coat.b+run*(porous?.21:.69))*(1.-.72*oxide);
@@ -1223,8 +1270,12 @@ in vec3 P,inkRGB,N;
         float fill=1.-smoothstep(-.068,.138+shadeWidth*.5,pen);
         float envelope=1.-smoothstep(.018,shadeWidth+.467,pen);
         float line=(coord.x-.51*coord.y)*17.17+(grit-.5)*.23;
-        float hatch=1.-smoothstep(.13,.284,abs(fract(line)-.5));
-        hatch*=envelope*(1.-smoothstep(.13,.503,fwidth(line)));
+        float reach=1.-smoothstep(.13,.503,fwidth(line));
+        edgeWash=envelope*reach;
+        // Lower settings keep the single original mark. At higher settings
+        // the mean density of that pen becomes a wash under one line family.
+        float hatch=skyTile.z>0.?.414:1.-smoothstep(.13,.284,abs(fract(line)-.5));
+        hatch*=edgeWash;
         vec3 dusk=mix(vec3(.316,.286,.399),vec3(1.25,1.07,1.),smoothstep(-.32,.34,dot(n,vec3(-.78,.23,.46))));
         dusk=mix(dusk,vec3(.735,.776,.851),cloud*.61);
         base*=dusk*(1.-(.48-.265*cloud)*fill)*(1.-(.45-.283*cloud)*hatch);
@@ -1444,6 +1495,16 @@ in vec3 P,inkRGB,N;
         float foil=.13+.49*smoothstep(1.36,1.62,pigmentPos.y);
         if(M==14 || M==68)foil=.87;
         col=painted(C,n,-ray,key,side,marks,foil,.982+flash*.79);
+        // Light the already visible form from the storm bearing. A broken
+        // edge of backlight gives the dark appendages a readable turn.
+        float shoulder=dot(n,normalize(vec3(strikeGlow.x,.78,strikeGlow.y)));
+        float rake=smoothstep(.06,.27,shoulder+.12*(marks.x-.5));
+        float trim=smoothstep(.51,.65,1.-abs(dot(ray,n)));
+        float glint=rake*(.064+.27*trim)*strikeGlow.z*outside*(1.-blackout);
+        col+=vec3(1.,.469,.241)*glint;
+        float glimmer=smoothstep(.77,.91,shoulder)*.16*outside*strikeGlow.z*(1.-blackout);
+        col+=vec3(1.,.95,.831)*glimmer;
+
         if(M==14) {
           // A thin warm edge at grazing angles on exposed membranes.
           float rim=sq(1.-abs(dot(n,ray)));
@@ -1558,6 +1619,11 @@ in vec3 P,inkRGB,N;
           }
           waterLight=vec4(sky*(.956+.56*ripple),mix(film*(.079+.294*wash),.28+.64*wash,pool));
           vec3 crest=vec3(.531,.741,.834)*(.217*rim+.72*ring);
+          // Small warm slivers restricted to ruffled, lit free water.
+          float sheetLight=smoothstep(.29,.64,valueOf(sky))*(1.-blackout);
+          float skip=smoothstep(.194,.27,ripple+ring*.07);
+          crest+=vec3(.97,.65,.51)*(.22*skip+.178*rim)*pool*sheetLight;
+
           col+=crest;
           waterLight.rgb+=crest;
           col*=mix(surface.r,1.,.224*cloud);
@@ -1876,6 +1942,39 @@ in vec3 P,inkRGB,N;
         vec3 pigment=texture(floorFinish,vec3(uv,shop?0.:1.)).rgb*(255./96.);
         col*=mix(vec3(1.),pigment,shop?1.:.85);
       }
+      // Physical ink for painted solids. Use the face frame already used for
+      // projecting the wall stock. A slow wobble comes from surface pigment.
+      // The shadow tile scale is zero in Eco, Low and the inventory.
+      if(skyTile.z>0.){
+        vec2 wallUV=vec2(dot(P.xz,vec2(geometric.z,-geometric.x)),P.y);
+        vec2 paperUV=groundSurface?P.xz:wallUV;
+        vec2 strokes=vec2(dot(paperUV,vec2(.725,.689)),dot(paperUV,vec2(-.438,.899)));
+        strokes*=groundSurface ? vec2(7.2,9.11) : vec2(12.1,10.73);
+        strokes+=vec2(.171,.103)*coarse+vec2(.033,.052)*marks.x;
+        vec2 grad=max(fwidth(strokes),vec2(.001));
+        float intensity=valueOf(col);
+        float relief=fwidth(intensity);
+        // A rolled steel surface already has its own scratches. Let it
+        // carry that direction, as do sawn timber and glass.
+        bool masonry=skin && (M==54 || M==55 || M==58);
+        float waterResponse=groundSurface ? max(mirror,wet) : max(wetWall,glazeWall);
+        if(!radiant && !actor && !prop && (masonry || groundSurface) && l<35.){
+          float dry=smoothstep(.018,.098,intensity)*(1.-smoothstep(.23,.412,intensity));
+          float shade=1.-smoothstep(.067,.294,intensity);
+          float pen=crossStroke(strokes,grad,shade);
+          float castInk=(.31+1.54*edgeWash)*(M==54?.51:1.);
+          float weight=(1.-smoothstep(16.,35.,l))*(groundSurface?.65:castInk);
+          // Let the same surface carry either ink or a wet highlight.
+          // Strong chips, joints and other high-contrast marks claim space too.
+          float rest=1.-smoothstep(.015,.072,relief);
+          float absorb=1.-smoothstep(.048,.69,waterResponse);
+          float island=smoothstep(.39,.71,.31*marks.x+.51*coarse+.18*grit);
+          if(!groundSurface)island=max(.47*edgeWash,island*(1.-.71*marks.z));
+          float budget=(.022+.281*island)*rest*absorb;
+          col*=max(vec3(.10),1.-pen*dry*budget*weight*vec3(1.12,1.,.73));
+        }
+      }
+
       if(!radiant && !actor){
         // Soft shoulder so warm fittings retain paint detail and the blue
         // channel can roll off gradually in fluorescent pools.
@@ -1887,6 +1986,7 @@ in vec3 P,inkRGB,N;
         vec3 shoulder=max(col-.496,vec3(0.));
         col=col-shoulder+shoulder/(1.+2.37*shoulder);
       }else if(actor)col-=.53*max(vec3(0.),col-.705);
+
       col=mix(fog,col,visible)+scatter*(visible*.75+.25)*(actor?.75:1.);
       if(radiant)col+=C*visible*.29;
       // Only baked strips, signs and room fittings lose mains power.

@@ -46,18 +46,18 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 92673,
-    "sha256": "bb0f98f569f5c8195033ac376408dc45bf33fd6627367aa483ce5e0259651e82"
+    "bytes": 98483,
+    "sha256": "dd558540618c5b87f8071cd1f7ad456904c72a7c6be5377705d42bab8310ca8c"
   },
   {
     "path": "data/paint.glsl",
-    "bytes": 3699,
-    "sha256": "f61e9f0bdd8e3b6b8c2f02d5137b76356f8d8dc85cf7d3dd9e44484ca866c9bd"
+    "bytes": 4928,
+    "sha256": "21c6cea49478f0d9b5c425831087f90e6c4cdaa866fb8e80ec6c6d8e37117991"
   },
   {
     "path": "data/tape.frag",
-    "bytes": 12760,
-    "sha256": "17ca932b45345171cc55223ef9bd98051f8dd9400d834b22e95225d88a21bb70"
+    "bytes": 13677,
+    "sha256": "c0f7924ebebc346ecaa55c84b3774e1dbb6cf549ec5d542dbea0b8f877e231ab"
   },
   {
     "path": "data/switchyard.bin.gz",

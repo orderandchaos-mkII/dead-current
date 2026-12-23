@@ -30,48 +30,71 @@ vec3 diffuseRamp(float d) {
            vec3(.105,.057,.013)*range + vec3(.206,-.033,-.049)*border;
 }
 
-// The colour fields and normals carry most of the form. Pigment varies
-// slowly across large shapes and breaks up around the terminator.
+// Paint colours as clean, broad shapes. A daub can bend the shadow
+// boundary without roughening every square millimetre of enamel.
 vec3 painted(vec3 colour, vec3 normal, vec3 viewDir, vec3 lightDir,
              float across, vec4 mask, float foil, float fill) {
     float nv=sat(abs(dot(normal,viewDir)));
-    float pigment=mask.x-.5;
-    float grain=mask.y-.5;
-    float incidence=dot(normal,lightDir)+pigment*.157+grain*.072;
     float tone=valueOf(colour);
-    float lit=smoothstep(.01,.43,incidence);
-    float upward=smoothstep(-.58,.49,normal.y);
-    float distress=sat(.17+mask.w*1.1+.23*grain);
-    vec3 undercoat=colour*(1.+.363*pigment+.21*grain);
-    undercoat=mix(undercoat,vec3(tone),.093);
-    undercoat*=1.-.122*distress;
-    vec3 col=undercoat*diffuseRamp(incidence);
-    // The reflected fill picks out the right side of a shadowed hood.
-    col+=vec3(.027,.044,.085)*(.63+.67*upward)*(1.-.76*lit);
-    col+=undercoat*vec3(.052,.092,.146)*upward*(1.-lit);
-    float stroke=mask.z*(.38+.62*(1.-lit))*(.63+.37*upward);
-    col*=1.-.67*stroke;
-    // Broad highlights with narrower, patchy lobes on enamel and oiled metal.
+    float enamel=smoothstep(.21,.64,tone)*foil;
+    float wobble=.085*(mask.x-.5)+.018*(mask.y-.5);
+    float facing=dot(normal,lightDir)+wobble;
+    // The lighter paints break into light a little earlier.
+    float cut=mix(.082,-.087,smoothstep(.15,.66,tone))-.067*foil;
+    float feather=clamp(fwidth(facing)*.72,.024,.14);
+    float mainKey=smoothstep(cut-feather,cut+feather,facing);
+    float low=smoothstep(-.42-feather,-.42+feather,facing);
+    float upward=smoothstep(-.4,.6,normal.y);
+    vec3 dye=colour*(1.+.098*(mask.x-.5)+.033*(mask.y-.5)-.044*mask.w);
+    vec3 blue=dye*vec3(.261,.339,.558)+vec3(.009,.017,.048);
+    vec3 indigo=dye*vec3(.516,.552,.729)+vec3(.020,.032,.084);
+    vec3 bright=dye*vec3(1.168,1.057,.977)+vec3(.039,.027,.024);
+    vec3 col=mix(mix(blue,indigo,low),bright,mainKey);
+    float boundary=(1.-smoothstep(.018,.073+feather,abs(facing-cut-.047)))*mainKey;
+    col+=boundary*vec3(.138,.024,.003);
+    col+=upward*(1.-mainKey)*vec3(.022,.063,.099)*(.58+.42*foil);
+    float edge=1.-nv+.72*wobble;
+    float side=smoothstep(-.23,.1,across);
+    // Narrow colour holds at grazing incidence, interrupted on undersides.
+    vec3 reflected=mix(vec3(1.,.322,.238),vec3(.359,.86,.99),side);
+    float rim=smoothstep(.632-.08*foil,.69-.08*foil,edge)*(.2+.8*upward);
+    float trace=smoothstep(.795,.866,edge);
+    col+=reflected*(.179*rim+(.083+.22*foil)*trace)*(.54+.46*low);
     vec3 h=normalize(viewDir+lightDir+vec3(.001));
-    float h2=sq(max(0.,dot(h,normal)));
-    float shine=sq(sq(h2));
-    float spot=smoothstep(.18,.73,shine+grain*.23);
-    float sheen=(.034+.17*foil)*spot+foil*.15*sq(sq(shine));
-    col+=porcelain*sheen*(.815+.38*pigment)*(1.-mask.z*.74);
-    float crescent=sq(1.-nv);
-    float grazing=smoothstep(.12,.91,crescent+.1*grain);
-    float side=smoothstep(-.62,.76,across);
-    vec3 rim=mix(berry,river,side);
-    float crest=(.055+.20*upward)*crescent + (.135+.19*foil)*grazing;
-    col+=rim*crest*(.83+.37*pigment);
-    col+=porcelain*(.102+.22*foil)*mask.w*(.31+.69*lit);
-    col+=vec3(.07,.13,.17)*max(.0,normal.y)*(.32+grazing);
+    float lobe=dot(h,normal)+.68*wobble;
+    float glint=smoothstep(.835,.858,lobe)*(.029+.153*foil);
+    glint+=smoothstep(.942,.962,lobe)*(.04+.203*foil);
+    col+=vec3(1.,.941,.792)*(glint+(.031+.211*enamel)*mask.w)*(.97-.72*mask.z);
+    col*=1.-mask.z*(.41-.16*mainKey);
     return col*fill;
 }
+
 
 // Keep the ink field independent of moving lights. Large differences mark
 // the outside silhouette. Small ones separate adjacent pigments or folds.
 float pigmentID(vec3 base,vec3 n,bool glow) {
     float hue=dot(base,vec3(.14,.122,.056))+.055*(base.r-base.g);
     return glow?.502:clamp(.104+hue+dot(n,vec3(.061,.047,.042)),.034,.441);
+}
+
+// Square ink pulses, analytically box-filtered in phase. Zero mean
+// keeps the average wash steady as a family of lines disappears.
+float threadIntegral(float phase, float duty) {
+    float t=phase+.5*duty;
+    return floor(t)*duty+min(fract(t),duty);
+}
+float scratchBand(float phase,float footprint,float duty){
+    float w=max(footprint,.006);
+    float area=(threadIntegral(phase+.5*w,duty)-threadIntegral(phase-.5*w,duty))/w;
+    return (area-duty)*(1.-smoothstep(.30,.76,w));
+}
+// Interleaved lines share a single phase in object space. Keep the width
+// of a near line close to a nib, then fade it as its footprint grows.
+float crossStroke(vec2 st, vec2 grad, float shade) {
+    float dark=smoothstep(.22,.81,shade);
+    float duty=min(.102,.018+1.19*grad.x);
+    float sparse=scratchBand(st.x,grad.x,duty);
+    float pairs=scratchBand(st.x+.5,grad.x,duty*.72);
+    float second=scratchBand(st.y,grad.y,min(.09,.018+grad.y));
+    return sparse+dark*(.83*pairs+.32*second);
 }

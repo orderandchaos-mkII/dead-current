@@ -167,6 +167,15 @@ void main(){
             vec3 sharpen=clamp(rgb-local,vec3(-.092),vec3(.096));
             rgb+=sharpen*.233*(1.-.69*figure);
         }else rgb=mix(rgb,soft,.032*(1.-figure));
+        // A small amount of warm spill around practical lights. Hold the
+        // emitter's core, then gate the spread by the receiving surface.
+        vec3 bright=max(soft-.46,vec3(0.));
+        vec3 air=max(halo-.314,vec3(0.));
+        float core=smoothstep(.39,.674,dot(original.rgb,vec3(.235,.64,.125)));
+        float hold=(1.-core)*(1.-.72*figure)*(1.-.82*blackout);
+        vec3 bleed=vec3(.73,.49,.31)*(bright*.59+air*.53)*hold;
+        rgb+=bleed;
+
         rgb+=glow*(1.-.49*rgb);
     }
     // The existing RGBA8 alpha stores boundaries. One thin, broken contour on
@@ -187,17 +196,17 @@ void main(){
         if(smoothEdges)discontinuity=mix(discontinuity,dot(gap,vec4(.25)),.16);
         float outer=smoothstep(.548,.693,max(max(stroke.x,stroke.y),max(stroke.z,stroke.w)));
         float interior=smoothstep(.037,.125,discontinuity);
-        float broken=clamp(.805+.345*tooth+.193*fibres,.45,1.);
-        float contour=figure*max(outer*(bold?.954:.858),interior*broken*(bold?.825:.605));
+        float broken=clamp(.945+.073*tooth+.042*fibres,.74,1.);
+        float contour=figure*max(outer*(bold?.976:.962),interior*broken*(bold?.88:.65));
         float architecture=(1.-figure)*smoothstep(.047,.157,discontinuity)
-                        *broken*(bold?.78:.642)*(1.-smoothstep(.795,.929,original.a));
+                        *broken*(bold?.78:.56)*(1.-smoothstep(.795,.929,original.a));
         // The emissive plate has its own ID. Leave a luminous core on
         // thin waveforms while retaining the ink on the surrounding bezel.
         float phosphor=1.-smoothstep(.002,.021,abs(original.a-.502));
         float density=max(architecture,contour)*(1.-.892*phosphor);
         // A deep violet keyline, modulated by available light, without
         // a luminous border around anything that should be invisible at night.
-        vec3 pigment=rgb*vec3(.121,.085,.165)+vec3(.014,.006,.018)*(1.-blackout);
+        vec3 pigment=rgb*vec3(.067,.084,.122)+vec3(.009,.011,.026)*(1.-blackout);
         rgb=mix(rgb,pigment,density);
     }
     if(smoothEdges && settings.w>1.5 && focalLength>0. && original.a<.999){
@@ -213,15 +222,25 @@ void main(){
     }
     if(camera){
         float ink=dot(rgb,vec3(.26,.56,.18));
-        rgb=max(vec3(0.),(rgb-.092)*1.076+.074);
-        rgb+=mix(vec3(.046,.032,.066),vec3(.007,.009,.019),blackout)*(1.-smoothstep(0.,.361,ink));
-        rgb*=1.-.052*edge;
+        float day=1.-blackout;
+        vec3 raw=rgb;
+        // Indigo blacks, petrol bounce. Keep film response continuous.
+        vec3 vivid=max(vec3(0.),(rgb-.169)*1.24+.137);
+        float shadow=1.-smoothstep(.06,.34,ink);
+        vec3 low=vec3(.012,.027,.056)*(.4+.6*day);
+        vec3 shade=mix(vivid,vivid*vec3(.62,1.06,1.23)+low,shadow);
+        float cyan=smoothstep(.035,.194,ink)*(1.-smoothstep(.30,.534,ink))*(1.-figure);
+        shade+=cyan*vec3(-.009,.028,.037)*day;
+        shade+=vec3(.045,.014,-.021)*smoothstep(.43,.86,ink);
+        float phosphor=1.-smoothstep(.002,.02,abs(original.a-.502));
+        vec3 top=max(vec3(.0),shade-.814);
+        shade=shade-top+top/(1.+4.13*top);
+        rgb=mix(shade,raw,max(blackout*.72,phosphor*.85));
+        rgb*=1.-.061*edge;
         float moving=paper(px+floor(settings.z*12.)*vec2(43.,73.));
-        vec2 screen=mat2(.818,.575,-.575,.818)*px;
-        float dotInk=sin(screen.x*2.)*sin(screen.y*2.);
-        rgb*=.992+.008*cos(px.y*3.14159265);
-        rgb+=(ultra?.364:.92)*(fibres*.039+moving*.026+dotInk*.014)*(.60+min(.72,ink*2.))*
-             (1.-.61*blackout)*(1.-.54*figure);
+        rgb+=clamp(.019*fibres+.012*moving,-.015,.015)*(.39+.96*smoothstep(.06,.41,ink))*
+            (1.-.77*blackout)*(1.-.59*figure);
+
     }
     // Wet, irregular ink on the glass. HUD text is drawn afterwards.
     // Keep the sight picture clear and skip all texture work at full health.
