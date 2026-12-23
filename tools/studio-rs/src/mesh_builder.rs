@@ -48,6 +48,11 @@ pub struct MeshStream {
     record: Option<Vec<ScenicSolid>>,
 }
 
+// Studio shows crossed steel ribbons. The game exporter can replace this
+// pair with one camera-facing strand, preserving its radius and catenary.
+pub(crate) const WIRE_FACE: f32 = 3.125;
+pub(crate) const WIRE_SIDE: f32 = 3.25;
+
 impl MeshStream {
     pub fn with_capacity(cap: usize) -> Self {
         Self {
@@ -228,6 +233,33 @@ impl Frame {
         let y1 = y0 + h;
         let z0 = cz - d * 0.5;
         let z1 = cz + d * 0.5;
+        // Fold the corners of steel uprights, long door heads and rails.
+        // No change to footprint, support height or collision. Very small
+        // fixtures get a painted crease in the shared material pass.
+        if layer==1. && matches!(mat as u8,3 | 13 | 56) && d>=0.09 && d<=0.58 {
+            let post=h>=1.03 && (0.09..=0.52).contains(&w) && h>=2.*w.max(d);
+            let beam=w>=1.12 && (0.095..=0.44).contains(&h) && w>=2.*h.max(d);
+            if post || beam {
+                let a=(if post {w} else {h})*0.5;
+                let b=d*0.5;
+                let r=(0.31*a.min(b)).min(0.031);
+                let rim=[[-a+r,b],[a-r,b],[a,b-r],[a,-b+r],[a-r,-b],[-a+r,-b],[-a,-b+r],[-a,b-r]];
+                let end=|high:bool|rim.map(|[u,z]| {
+                    if post { self.pt(cx+u,if high {y1} else {y0},cz+z) }
+                    else { self.pt(if high {x1} else {x0},y0+h*0.5-u,cz+z) }
+                });
+                let (lo,hi)=(end(false),end(true));
+                for i in 0..8 {
+                    let j=(i+1)%8;
+                    s.quad(lo[i],lo[j],hi[j],hi[i],col,mat,layer,None);
+                }
+                for [i,j,k,l] in [[0,1,2,7],[7,2,3,6],[6,3,4,5]] {
+                    s.quad(hi[i],hi[j],hi[k],hi[l],col,mat,layer,None);
+                    s.quad(lo[i],lo[l],lo[k],lo[j],col,mat,layer,None);
+                }
+                return;
+            }
+        }
         let p000 = self.pt(x0, y0, z0);
         let p100 = self.pt(x1, y0, z0);
         let p110 = self.pt(x1, y1, z0);
@@ -1219,35 +1251,6 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                 f.box3_l(s, 0.0, 2.84, pd * 0.5, pw + 0.20, 0.22, pd + 0.20, palette::SLATE, 13.0, 2.0);
             } else if e.has_canopy && !frontages::marquee(b) {
                 f.box3(s, 0.0, 2.88, 0.62, CELL_SIZE - 0.10, 0.18, 1.24, trim_rgb, 13.0);
-            }
-            if e.has_sign && !frontages::marquee(b) {
-                // Put the marquee on the canopy fascia so it is legible
-                // from directly below the eaves as well as across the road.
-                let sign_frame=f.local(0.,0.,if e.has_canopy{1.10}else{0.},0.,1.);
-                // Keep the lower edge above the full projecting lintel.
-                // Industrial openings are taller than domestic doors.
-                let by=if e.has_canopy {2.97}else{(dh+0.484).max(2.93)};
-                let tone=match b.style.sign_tone.as_str() {
-                    "rose"=>[1.,0.105,0.365],"mint"=>[0.16,0.99,0.81],
-                    "gold"=>[1.,0.605,0.19],"blue"=>[0.19,0.64,1.],_=>glow,
-                };
-                // Slim sign tray fastened to the lintel and a double-sided
-                // projecting blade on two steel outriggers.
-                sign_frame.box3(s,0.,by-0.286,0.11,2.86,0.572,0.24,palette::INK,3.);
-                sign_frame.box3(s,0.,by-0.284,0.234,2.80,0.023,0.012,tone,74.);
-                let text=match b.site {
-                    Some("HI FI")=>"REPAIRS",Some("NET SHED")=>"STORES",
-                    Some("PRESS")=>"DISPATCH",Some("SOUND")=>"CHARTS",
-                    _=>&b.style.sign_text,
-                };
-                lightbox_text(s,sign_frame,text,by,0.238,tone);
-                if b.spec.shopfront {
-                    for y in [by+0.23,by+0.84] {
-                        f.box3(s,1.33,y,0.42,0.085,0.075,0.84,palette::IRON,3.);
-                    }
-                    f.box3(s,1.33,by+0.05,0.89,0.16,1.02,0.77,palette::INK,3.);
-                    f.box3(s,1.33,by+0.11,0.89,0.18,0.90,0.645,tone,74.);
-                }
             }
         } else if b.spec.id=="relay_hall" && !e.is_party {
             solid(s,0.,0.,CELL_SIZE,story_h,[0.43,0.435,0.456],55.);
@@ -3364,14 +3367,15 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         for k in 0..segs {
             let a = pt_t(k as f32 / segs as f32);
             let b = pt_t((k + 1) as f32 / segs as f32);
-            // Crossed vertical + horizontal ribbon quads so every thin cable reads cleanly from ANY angle!
+            // Keep the first pair on one side of the centreline. The
+            // exporter packs the signed offset into each vertex.
             s.quad(
                 [a[0], a[1] - py, a[2]],
                 [b[0], b[1] - py, b[2]],
                 [b[0], b[1] + py, b[2]],
                 [a[0], a[1] + py, a[2]],
                 wire_col,
-                3.0,
+                WIRE_FACE,
                 1.0,
                 None,
             );
@@ -3381,7 +3385,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
                 [b[0] + px, b[1], b[2] + pz],
                 [a[0] + px, a[1], a[2] + pz],
                 wire_col,
-                3.0,
+                WIRE_SIDE,
                 1.0,
                 Some([0.0, 1.0, 0.0]),
             );

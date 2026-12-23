@@ -271,7 +271,7 @@ test('responsive covers and mobile menu',async({page})=>{
   await expect(page.locator('#roster button')).toHaveCount(5);
 });
 
-test('solo graphics start on Low and keep Ultra opt-in through a raid',async({page})=>{
+test('solo graphics start on High and keep Ultra opt-in through a raid',async({page})=>{
   test.setTimeout(240000);
   page.setDefaultTimeout(45000);
   await page.setViewportSize({width:1220,height:780});
@@ -302,14 +302,15 @@ test('solo graphics start on Low and keep Ultra opt-in through a raid',async({pa
   const setting=()=>page.evaluate(()=>atob(localStorage.getItem('dead-current:solo:preferences.ini')||''));
   const scene=async ultra=>{
     await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
-      ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) : 960);
+      ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) :
+        Math.min(1600,await page.locator('#game').evaluate(el=>el.width)));
     expect(await page.evaluate(()=>window.graphicsTest.walls)).toBe(1);
     expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
   };
   await start();
   await scene(false);
   expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(0);
-  await keys('o','ArrowRight','ArrowRight');
+  await keys('o','ArrowRight');
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
   await shot(page,'ultra-options');
   await keys('Enter');
@@ -324,7 +325,7 @@ test('solo graphics start on Low and keep Ultra opt-in through a raid',async({pa
   await scene(true);
   await keys('h','o','r','Enter');
   await scene(false);
-  expect(await setting()).toMatch(/^quality=1$/m);
+  expect(await setting()).toMatch(/^quality=2$/m);
   await expect(page.locator('#error')).toHaveText('');
 });
 

@@ -5,7 +5,7 @@ use crate::catalogue::palette::*;
 use crate::mesh_builder::{Frame, MeshStream};
 use crate::wfc_solver::{local_to_world_xf, SolvedBuilding, SolvedScene};
 use glam::Vec2;
-use std::f32::consts::{FRAC_PI_2, PI};
+use std::f32::consts::PI;
 
 const GATE: [f32; 3] = [0.737, 0.087, 0.049];
 const BLUE: [f32; 3] = [0.102, 0.254, 0.362];
@@ -230,15 +230,6 @@ pub fn customs(s: &mut MeshStream, b: &SolvedBuilding) {
     f.box3(s, 0., 3.664, 0.507, 3.83, 0.393, 1.148, BLUE, 3.);
     f.box3(s, 0., 3.617, 1.062, 3.777, 0.109, 0.122, INK, 3.);
     ctl::reader(s, ctl::at(f, 0., 3.838, 1.085), 2.409, ctl::LASER);
-    for sign in [-1., 1.] {
-        let p = f.local(1.486 * sign, 0., 0., -FRAC_PI_2, 1.);
-        bar(s, p, [0., 4.452], [0.987, 4.012], 0.042, 0.055, IRON);
-    }
-    // Clear the compressor below the repeater. Keep the readout visible
-    // from the transfer apron when looking across the scanner.
-    let plaque = ctl::at(f, 0., 4.198, 0.864);
-    ctl::case(s, plaque, 3.835, 0.677, 0.207, SLATE);
-    crate::mesh_builder::sign_letters(s, plaque, "BONDED STORES", 0., 0.215, CREAM, 3.503);
     let repeater = ctl::at(f, -2.587, 2.408, 0.);
     ctl::case(s, repeater, 0.772, 1.913, 0.178, BLUE);
     repeater.box3(s, 0., -0.817, 0.18, 0.56, 1.614, 0.034, INK, 3.);

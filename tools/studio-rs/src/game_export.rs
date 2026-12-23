@@ -15,6 +15,8 @@ mod deployment;
 mod stock;
 #[path = "practicals.rs"]
 mod practicals;
+#[path = "surface_edges.rs"]
+mod surface_edges;
 
 const SPACE: f32 = 64.0;
 const LOCAL_SPACE: f32 = 512.0;
@@ -1333,6 +1335,9 @@ fn write_native_bin_mesh(
     // 1A. Subdivide large triangles and bucket into 32m x 32m spatial cells (level 0 play, level 3 distant vista)
     let mut sub_tris: Vec<Tri3> = Vec::with_capacity(verts.len() / 3 + 4096);
     for tri in verts.chunks_exact(3) {
+        if tri[0].mat == crate::mesh_builder::WIRE_SIDE {
+            continue;
+        }
         // Filter out editor-only raid marker cones (layer == 3.0)
         if tri[0].layer > 2.5 && tri[0].layer != crate::vista_builder::DISTANT {
             continue;
@@ -1428,11 +1433,13 @@ fn write_native_bin_mesh(
         }
 
         let first = cursor;
-        for t in &tris {
+        let folds = if level == 3 { Vec::new() } else { surface_edges::creases(&tris) };
+        for (id, t) in tris.iter().enumerate() {
             let ny = t.v[0].norm[1];
             // Native 81 is a particle streak. Preserve the slab sides and
             // undersides, including their original wall edge coordinates.
             let mat = match clamp_u8(t.v[0].mat) {
+                3 if t.v[0].mat == crate::mesh_builder::WIRE_FACE => 92,
                 // Layer zero carries the kerbs and paving around the
                 // road geometry. Keep vertical kerb returns and props dry.
                 13 | 54 if t.v[0].layer==0. && ny>0.86 => 90,
@@ -1447,7 +1454,13 @@ fn write_native_bin_mesh(
                 else if matches!(mat,74|89) { 88 } else { 87 };
             // Compute wallInk edge-distance UV bytes for vertical wall materials and windows
             let is_wall_skin = matches!(mat,12 | 54..=59 | 89) && ny.abs() < 0.2;
-            let wall_rest: [[u8; 3]; 3] = if mat == 77 {
+            let wall_rest: [[u8; 3]; 3] = if mat == 92 {
+                surface_edges::wire(t)
+            } else if level != 3 && surface_edges::solid(mat) {
+                let [x,_,z]=t.v[0].pos;
+                let grade=clamp_u8((solved.terrain.macro_height(x,z)+6.)*8.);
+                [[128 | folds[id],grade,0];3]
+            } else if mat == 77 {
                 let seed=((t.v[0].mat - 77.) * 1024.).round() as u8;
                 [[seed, 0, 0]; 3]
             } else if mat == 73 {

@@ -4,6 +4,7 @@
 #include "studio-bundle.hpp"
 #endif
 #include "vec3.hpp"
+#include "district-cull.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
 #include "actor-rig.hpp"
@@ -223,7 +224,7 @@ struct Renderer {
                 const WorldState *bits=nullptr);
     int displayWidth=0, displayHeight=0;
     GLuint film = 0;
-    GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1;
+    GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1, filmEdges = -1;
     GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint floorMap = 0;
     GLint floorSampler = -1, floorDetail = -1;
@@ -246,16 +247,28 @@ struct Renderer {
     };
     array<SlickMask,boltCount> slick{};
     int outline=1;
-    void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={},float focal=0,V3 up={});
+    void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={},float focal=0,V3 up={},bool useFilm=true);
     GLuint program = 0, vao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
     int width = 0, height = 0, draws = 0, tris = 0;
     string assetDir;
 #ifndef DC_WEB
     studio::File studioMesh;
 #endif
+    struct Shadows {
+        GLuint program=0, depth=0, target=0;
+        GLint transform=-1, tile=-1, source=-1;
+        GLint sky=-1, live=-1, direction=-1, lamp=-1;
+        int size=0, district=-1;
+        Vec centre{}, slope{};
+        V3 bulb{};
+        bool lit=false;
+    } shadows;
+    void initShadows();
+    void castShadows(const View &v,Vec eye,float elevation,Vec strike,float flash,const float *lights,int vertices);
     int loaded = -1;
     void loadDistrict(int area);
     vector<Batch> batches;
+    DistrictRanges ranges;
     vector<Vertex> data;
     array<V3, 1560> rain;
     struct {

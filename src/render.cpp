@@ -94,6 +94,7 @@ void Renderer::init(const string &dir) {
         })", read("tape.frag"));
     glUseProgram(film);
     filmSettings = glGetUniformLocation(film, "settings");
+    filmEdges = glGetUniformLocation(film, "smoothEdges");
     filmNight = glGetUniformLocation(film, "blackout");
     filmWound = glGetUniformLocation(film,"wound");
     printStyle = glGetUniformLocation(film, "printStyle");
@@ -249,6 +250,7 @@ void Renderer::init(const string &dir) {
     glGenFramebuffers(1, &fbo);
     glGenTextures(1, &frame);
     glGenTextures(1, &depth);
+    initShadows();
     data.reserve(32768);
 }
 // Called only when crossing the Ultra threshold. The two extra surfaces
@@ -291,6 +293,7 @@ void Renderer::setUltra(bool enabled) {
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
 void Renderer::loadDistrict(int area) {
+    shadows.district=-1;
     // Never switch to an arbitrary live mesh when a matching layout was
     // not installed, e.g. a benchmark or an interrupted editor update.
 #ifdef DC_WEB
@@ -325,6 +328,13 @@ void Renderer::loadDistrict(int area) {
     // a contiguous 235 MiB allocation alongside the previous area's cover.
     const size_t count=size_t(header[1]);
     if(count%3 || header[1]!=float(count))assetError("Invalid district triangles");
+    for(const auto &b:batches) {
+        if(!(b.start>=0 && b.count>=0 && b.start+b.count<=count &&
+             b.start==float(int(b.start)) && b.count==float(int(b.count)) &&
+             int(b.start)%3==0 && int(b.count)%3==0))
+            assetError("Invalid district draw range");
+    }
+    ranges.reset(batches.size());
     glBindBuffer(GL_ARRAY_BUFFER,mesh);
     glBufferData(GL_ARRAY_BUFFER,count*16,nullptr,GL_STATIC_DRAW);
     {
@@ -334,6 +344,13 @@ void Renderer::loadDistrict(int area) {
         for(size_t first=0;first<count;first+=block) {
             vertices.resize(std::min(count-first,block)*16);
             bytes(vertices.data(),int(vertices.size()));
+            if constexpr(mapSize::full)for(const auto &b:batches) {
+                const size_t from=std::max(first,size_t(b.start));
+                const size_t to=std::min(first+vertices.size()/16,size_t(b.start+b.count));
+                if(from>=to || b.level==4)continue;
+                ranges.append(&b-batches.data(),int(from),int(to-from),vertices.data()+(from-first)*16,
+                              {b.x,0,b.z},1.f/mapSize::localUnits);
+            }
             glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
             readLids(area,vertices,first,count);
             collectCover(strips,vertices,first,count);
@@ -491,7 +508,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         }
         glDisable(GL_DEPTH_TEST);
         glViewport(0,0,w,h);
-        finish(width,height,v.time,v.film?v.quality:-1,0,false);
+        finish(width,height,v.time,v.quality,0,false,{},0,{},v.film);
         return;
     }
     const auto &p = g.p[id];
@@ -869,39 +886,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     glUniform4fv(u.portable, 2, positions);
     glUniform4fv(u.cones, 2, cones);
-    glDisable(GL_DEPTH_TEST);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glUniform1i(u.mode, 1);
-    draw(0, 3);
-    glEnable(GL_DEPTH_TEST);
-    glUniform1i(u.mode, 0);
-    // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
-    array<std::pair<float, const Batch *>, mapSize::batches> visible{};
-    int count = 0;
-    for (const auto &b : batches) {
-        if (mapSize::full && b.level==4) continue; // articulated boot surfaces
-        float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
-        const float slope = width / (height * focal);
-        // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
-        if ((b.level != 3 && d > b.r + fog::draw) ||
-            (std::abs(sp) < .65f &&
-             (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
-                                                                b.r * std::sqrt(1 + slope * slope) +
-                                                                std::abs(sp) * 25)))
-            continue;
-        if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
-            continue;
-        if (b.count)
-            visible[count++] = {b.r > 100 ? 1000.f : d, &b};
-    }
-    std::sort(visible.begin(), visible.begin() + count);
-    if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
-    for (int i = 0; i < count; i++) {
-        auto b = visible[i].second;
-        if constexpr (mapSize::full) glUniform3f(u.coordOrigin, b->x, 0.f, b->z);
-        draw(int(b->start), int(b->count));
-    }
-    bind(stream);
+    // Build opaque objects and actors once. Both the light and the eye
+    // use these same posed vertices, including animated gates and loot.
     if (g.bits.district == 1) ferryDrips(*this,q,g.time*tick,v.quality);
     for (int j=0;j<int(doors.size());++j) {
         const size_t start=data.size();
@@ -959,11 +945,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             box(post.x,y+.155f,post.z,.203f,.19f,.21f,alarm ? pink:gold,alarm ? (g.time%36<22) : 1);
         }
     }
-    flush();
-    // Use the scene alpha channel for the ink plate. One extra opaque batch,
-    // with no second render target, outline mesh, or CPU readback.
+    const int objects=int(data.size());
     if (!v.menu) {
-        glUniform1i(u.mode, 3);
         const float slope = width / (height * focal);
         for (int j = 0; j < actors; ++j) {
             const auto &a = g.a[j];
@@ -1019,16 +1002,90 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         drawFallen(q);
         blockOccluded();
         horrors(g,q,consumed);
-        flush();
-        glUniform1i(u.mode, 0);
+    }
+    const int opaque=int(data.size());
+    if(opaque) {
+        glBindBuffer(GL_ARRAY_BUFFER,stream);
+        glBufferData(GL_ARRAY_BUFFER,opaque*sizeof(Vertex),data.data(),GL_STREAM_DRAW);
+        data.clear();
+    }
+    glEnable(GL_DEPTH_TEST);
+    castShadows(v,q,eye-1.62f,bearing,pulse,ls,opaque);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glUniform1i(u.mode, 0);
+    // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
+    array<std::pair<float, const Batch *>, mapSize::batches> visible{};
+    int count = 0;
+    for (const auto &b : batches) {
+        if (mapSize::full && b.level==4) continue; // articulated boot surfaces
+        float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
+        const float slope = width / (height * focal);
+        // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
+        if ((b.level != 3 && d > b.r + fog::draw) ||
+            (std::abs(sp) < .65f &&
+             (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
+                                                                b.r * std::sqrt(1 + slope * slope) +
+                                                                std::abs(sp) * 25)))
+            continue;
+        if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
+            continue;
+        if (b.count)
+            visible[count++] = {b.r > 100 ? 1000.f : d, &b};
+    }
+    std::sort(visible.begin(), visible.begin() + count);
+    if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
+    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,focal*height/width,focal);
+    auto district=[&](bool depthOnly) {
+        for (int i = 0; i < count; i++) {
+            if(depthOnly && visible[i].first>40)break;
+            auto b = visible[i].second;
+            if(depthOnly && b->level==3)continue;
+            if constexpr (mapSize::full) {
+                glUniform3f(u.coordOrigin, b->x, 0.f, b->z);
+                ranges.submit(b-batches.data(),frustum,[&](int start,int n){draw(start,n);});
+            } else draw(int(b->start), int(b->count));
+        }
+    };
+    if constexpr(mapSize::full) {
+        // The nearest walls can hide a whole street of expensive lighting.
+        // Bias this depth away so the colour pass keeps its normal LESS
+        // ordering even where two faces are exactly coplanar.
+        glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(1.f,4.f);
+        glUniform1i(u.mode,6);
+        district(true);
+        glDisable(GL_POLYGON_OFFSET_FILL);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+        glUniform1i(u.mode,0);
+    }
+    district(false);
+    // The procedural sky is expensive. Shade only pixels left uncovered
+    // by the opaque district, keeping the clear depth for the film pass.
+    glUniform1i(u.mode, 1);
+    glDepthFunc(GL_LEQUAL);
+    draw(0,3);
+    glDepthFunc(GL_LESS);
+    bind(stream);
+    glUniform1i(u.mode,0);
+    if(objects)draw(0,objects);
+    if(opaque>objects) {
+        glUniform1i(u.mode,3);
+        draw(objects,opaque-objects);
+        glUniform1i(u.mode,0);
     }
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
     glDepthMask(GL_FALSE);
+    glEnable(GL_BLEND);
     if (!v.menu) {
         marks.draw(*this,q,g.bits,v.quality);
-        flush();
+        if(!data.empty()) {
+            glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glUniform1i(u.mode,5);
+            flush();
+            glUniform1i(u.mode,0);
+        }
     }
-    glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     if(!v.menu)weatherLights.glow();
     firing.glow(*this,camera,across,above,v.quality);
@@ -1229,10 +1286,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         wound.y=std::min(.52f,(heavy?.26f+.05f*heavy:light?.11f:0.f)*(.83f+.50f*beat*beat*beat));
         wound.z=float((p.hitTick+17*int(p.lastZone))%193);
     }
-    finish(width,height,t,v.film?v.quality:-1,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
-           {-cp*std::sin(cant),cp*std::cos(cant),sp});
+    // The archive and equipment inspections share the scene program.
+    glUniform4f(shadows.sky,0,0,0,0);
+    glUniform4f(shadows.lamp,0,0,0,-1);
+    finish(width,height,t,v.quality,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
+           {-cp*std::sin(cant),cp*std::cos(cant),sp},v.film);
 }
-void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up) {
+void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up,bool useFilm) {
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glUseProgram(film);
     glUniform1f(filmFocal,focal);
@@ -1243,10 +1303,11 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
     glBindTexture(GL_TEXTURE_2D,textures[0]);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D,frame);
-    bool bloom=quality>0;
+    bool bloom=useFilm && quality>0;
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,bloom?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
     if(bloom)glGenerateMipmap(GL_TEXTURE_2D);
-    glUniform4f(filmSettings,float(width),float(height),time,float(quality));
+    glUniform4f(filmSettings,float(width),float(height),time,useFilm?float(quality):-1.f);
+    glUniform1i(filmEdges,!preview && quality>=View::High);
     glUniform1f(filmNight,blackout);
     glUniform3f(filmWound,injury.x,injury.y,injury.z);
     glUniform4f(printStyle,float(outline),preview?1.f:0.f,float(w)/width,float(h)/height);

@@ -10,7 +10,12 @@ struct App;
 // Display sizes are window coordinates. Fullscreen uses the desktop mode and
 // retains the last window size for the trip back.
 struct Preferences {
-    int fullscreen = 0, width = 1280, height = 720, quality = 1, vsync = 1, cap = 0;
+#ifdef DC_WEB
+    static constexpr int defaultQuality = 2; // High, capped at 1600
+#else
+    static constexpr int defaultQuality = 1; // Low, capped at 960
+#endif
+    int fullscreen = 0, width = 1280, height = 720, quality = defaultQuality, vsync = 1, cap = 0;
     int film = 1, ink = 1, lightning = 1, stats = 0;
     int master = 76, effects = 100, environment = 100, voice = 100, muted = 0, muteChat = 0;
     int sensitivity = 100, invertY = 0, cameraBob = 35, armSway = 100;

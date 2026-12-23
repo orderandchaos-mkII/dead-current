@@ -794,22 +794,19 @@ void drawSplit(App &app) {
 }
 } // namespace
 #include "item-menu.inc"
-void App::hotbar(bool small) {
+void App::hotbar() {
     auto &g = equipment();
-    float step = std::min(54.f, (ui.w - 584) / 10);
     InventoryLayout layout(ui.w);
     for (int i = 0; i < 10; i++) {
         Item k = i < 3 ? g.wear(i) : g.quick[i-3];
         bool active = i == g.active && k != None && (!alive || !pack().holstered);
         bool ready = k != None && (i < 3 || g.ready(k) > 0);
-        Bounds b = small ? Bounds{ui.w * .5f - step * 5 + 22 + i * step, 642, step-3, 51} : layout.key(i);
-        bool hover = !small && b.hit(mx,my);
-        box(ui,b,hover ? selected : ink,small ? .76f : .94f);
+        Bounds b = layout.key(i);
+        bool hover = b.hit(mx,my);
+        box(ui,b,hover ? selected : ink,.94f);
         outline(ui,b,active ? orange : hover ? mint : edge,active ? 2 : 1,.85f);
         if (active) ui.rect(b.x+2,b.y+2,b.w-4,2,orange,.87f);
-        float x = b.x + (small ? 3 : 19);
-        float y = b.y + (small ? 12 : 4);
-        ui.icon(k,x,y,b.w-(small ? 6 : 38),small ? 33 : 45,false,ready ? 1.f : .19f,i<3 ? g.arms[i] : Kit{});
+        ui.icon(k,b.x+19,b.y+4,b.w-38,45,false,ready ? 1.f : .19f,i<3 ? g.arms[i] : Kit{});
         ui.text(b.x+6,b.y+4,to_string((i+1)%10),13,active ? orange : ready ? white : ash);
         if (i >= 3 && k != None) {
             string count = to_string(g.ready(k));
@@ -1272,7 +1269,7 @@ void App::inventory() {
         }
     }
     section(x,end,584,"QUICK ACCESS","HOVER OVER A SUPPLY IN POCKETS OR RIG + PRESS 4-0     /     CLICK A SHORTCUT TO CLEAR");
-    hotbar(false);
+    hotbar();
     ui.rect(x,677,width,1,edge);
     string hint="CTRL + CLICK   Transfer     ALT + CLICK   Equip     CTRL + DRAG   Split     R   Rotate     DOUBLE-CLICK   Open bag or rig";
     if (alive) hint+="       DEL   Drop";

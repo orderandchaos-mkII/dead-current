@@ -26,6 +26,55 @@ in vec3 P,inkRGB,N;
   uniform vec4 muzzleLight;
   uniform vec3 muzzleAxis,muzzleDye;
   uniform vec4 lights[4],portable[2],cones[2];
+#ifdef GL_ES
+  uniform highp sampler2DShadow casterDepth;
+#else
+  uniform sampler2DShadow casterDepth;
+#endif
+  uniform vec4 skyTile,castLamp;
+  uniform vec3 liveTile;
+  uniform vec2 castSlope;
+
+  // Sample a small area of the source, anchored in light space. The
+  // hardware performs a bilinear depth comparison at every tap. Preserve
+  // the core of narrow shadows with the centre sample.
+  float occlusion(vec2 ndc,float depth,vec2 tile,float radius){
+    float rim=max(abs(ndc.x),abs(ndc.y));
+    if(rim>=.985)return 0.;
+    vec3 uv=vec3(ndc*.25+tile,depth);
+    vec3 x=vec3(.89443,.44721,0.)*radius;
+    vec3 y=vec3(-x.y,x.x,0.);
+    float centre=texture(casterDepth,uv);
+    float ring=texture(casterDepth,uv+x)+texture(casterDepth,uv-x)
+              +texture(casterDepth,uv+y)+texture(casterDepth,uv-y);
+    float visible=.28*centre+.18*ring;
+    if(floorDetail) {
+      float corners=texture(casterDepth,uv+x+y)+texture(casterDepth,uv+x-y)
+                   +texture(casterDepth,uv-x+y)+texture(casterDepth,uv-x-y);
+      visible=(4.*centre+2.*ring+corners)*.0625;
+    }
+    return (1.-visible)*(1.-smoothstep(.80,.985,rim));
+  }
+  float skyShade(vec3 p,vec3 n){
+    p+=n*.022;
+    vec2 at=p.xz-p.y*castSlope;
+    float depth=.5-p.y/128.-.00008;
+    // Metres on the ground, independent of the atlas resolution.
+    float shade=occlusion((at-skyTile.xy)*skyTile.z,depth,vec2(.25),.011*skyTile.z);
+    if(skyTile.w>0.)shade=max(shade,occlusion((at-liveTile.xy)*liveTile.z,depth,vec2(.75,.25),.007*liveTile.z));
+    return shade;
+  }
+  float lampShade(vec3 p,vec3 n){
+    vec3 d=p+.019*n-castLamp.xyz;
+    float height=-d.y;
+    if(height<.26 || height>=16.)return 0.;
+    vec2 at=.21875*d.xz/height;
+    float depth=(64.-16./height)/63.-.00008;
+    // The perspective footprint widens as the light gets further away.
+    float shade=occlusion(at,depth,vec2(.25,.75),.00072);
+    if(skyTile.w>0.)shade=max(shade,occlusion(at,depth,vec2(.75),.00072));
+    return shade;
+  }
 #ifdef DISTRICT_TRIAL
   uniform vec4 tubeLevels[32],cableArc,mirrorLights[16],garden[4];
 #endif
@@ -458,6 +507,7 @@ in vec3 P,inkRGB,N;
         min(1.,lip+glow*level)*(state<0.?fill:1.)*(1.-smoothstep(2.,2.23,r)));
   }
   void main(){
+    if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
     int M=material==85 ? 55 : material==86 ? 13 : material;
@@ -471,9 +521,12 @@ in vec3 P,inkRGB,N;
     float thickness=1.;
     if(daub){
       thickness=texture(spatter,Fibre).r;
-      if(thickness<.236)discard;
+      // Impact decals draw with depth writes off. Alpha coverage here
+      // keeps the main world shader eligible for early depth rejection.
+      if(thickness<.236){color=vec4(0.);return;}
     }
-    vec3 pigmentPos=printedCase ? P : Fibre;
+    bool fitted=mode==0 && coordScale<1. && (M==0 || M==3 || M==13 || M==82);
+    vec3 pigmentPos=printedCase || fitted ? P : Fibre;
     float smoke=0.;
     vec3 dye=vec3(0.);
     if(fogCount>0 && mode!=2 && mode!=4){
@@ -1177,8 +1230,31 @@ in vec3 P,inkRGB,N;
           col+=C*vec3(.29,.072,.033)*rim*(.55+marks.g);
         }
         if(M==13||printedCase)col=engraving(col,P,n,marks);
-        col*=.78+.22*smoothstep(.04,.84,printedCase ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
+        col*=.78+.22*smoothstep(.04,.84,printedCase || fitted ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
       }else col=base*(1.+dark+flash*.82);
+      // Light catches the paint around a fold. Break the stripe at
+      // brush marks, narrow it with distance and keep the bevel in the
+      // same light as the face (including blackouts). The local datum
+      // follows the road up a hill and through rotated workshops.
+      if((fitted || skin) && l<32.){
+        vec3 pixels=Fibre/max(fwidth(Fibre),vec3(.00001));
+        float distancePx=min(min(pixels.x,pixels.y),pixels.z);
+        float width=clamp(.009*res.y/max(1.,l),.73,2.18);
+        float bevel=1.-smoothstep(.07,width+.58,distancePx);
+        float reach=1.-smoothstep(10.,32.,l);
+        float scrape=smoothstep(.55,.82,.57*marks.x+.43*grit+.18*marks.w);
+        float bumper=1.-smoothstep(.04,.30,abs(aboveGround-.64+.086*(coarse-.5)));
+        float exposed=outside*(1.-smoothstep(.05,.55,aboveGround+.158*(grit-.5)));
+        float metal=M==3 || M==56 ? 1. : .46;
+        float chip=metal*scrape*max(bevel,.48*bumper)*(1.-abs(n.y));
+        float facing=.57+.43*dot(n,vec3(-.45,.78,.42));
+        vec3 lip=mix(vec3(.118,.203,.252),vec3(.44,.453,.41),scrape);
+        col*=1.-reach*(.22+.26*rainfall.y)*exposed;
+        col=mix(col,vec3(.28,.176,.143)*(.45+coarse),chip*reach*.83);
+        col+=lip*bevel*facing*reach*metal*(.55+.65*grit);
+        enamel=max(enamel,bevel*reach*.88);
+        glazeWall=max(glazeWall,bevel*reach*.54);
+      }
       float wet=0.,ripple=0.;
       if(groundSurface){
         wet=smoothstep(.35,.63,coarse+grit*.19);
@@ -1287,6 +1363,11 @@ in vec3 P,inkRGB,N;
         float facing=max(0.,dot(n,source));
         col+=rubine*strikeGlow.z*outside*(.067+.27*facing)*(.55+valueOf(col));
         col+=vec3(.022,.11,.10)*squall.w*outside*(.23+.54*max(n.y,0.));
+        if(skyTile.z>0. && l<28. && outside>.12) {
+          float blocked=skyShade(P,n)*outside*(1.-smoothstep(17.,28.,l));
+          float weight=mix(.28,.16,cloud)+.34*strikeGlow.z;
+          col*=1.-blocked*weight*vec3(1.01,1.,.81);
+        }
       }
       col*=1.-.876*blackout*(1.-flash);
       vec3 scatter=vec3(0.);
@@ -1329,6 +1410,11 @@ in vec3 P,inkRGB,N;
         vec3 toward=b*inversesqrt(max(.0001,r2));
         float impact=dot(n,toward);
         float weight=max(0.,1./(1.+r2*.32)-.012);
+        if(float(i)==castLamp.w && r2<210. && !radiant) {
+          float blocked=lampShade(P,n)*(1.-smoothstep(110.,210.,r2));
+          gain*=1.-.74*blocked;
+          col*=1.-.15*blocked*smoothstep(-.15,.22,impact);
+        }
         if(actor) {
           float grazing=sq(1.-sat(abs(dot(n,ray))));
           float cut=smoothstep(-.22,.11,impact+(marks.x-.5)*.18);
@@ -1601,5 +1687,5 @@ in vec3 P,inkRGB,N;
       float edge=1.-smoothstep(.76,1.1,length(uv*vec2(.91,.8)));
       col=(vec3(.42,1.,.65)*(.023+gain)+staticGrain*.075)*edge;
     }
-    color=vec4(max(vec3(0.),col*vignette+grain),plate);
+    color=vec4(max(vec3(0.),col*vignette+grain),mode==5 ? 1. : plate);
   }

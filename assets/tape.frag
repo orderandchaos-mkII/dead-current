@@ -6,6 +6,7 @@ uniform sampler2D scene, dust;
 uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1–4 film / 5 Ultra
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
+uniform bool smoothEdges;
 uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
 float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
 
@@ -102,6 +103,28 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,float grain){
     return colour;
 }
 
+// Reconstruct coverage along a high-contrast edge before putting ink or
+// grain on the image. No history to trail a moving sight or lightning bolt.
+float lightness(vec3 c) { return dot(c,vec3(.27,.58,.15)); }
+vec3 resolveEdge(vec2 uv,vec2 texel,vec3 original,vec4 east,vec4 west,vec4 north,vec4 south) {
+    vec4 l=vec4(lightness(east.rgb),lightness(west.rgb),lightness(north.rgb),lightness(south.rgb));
+    float c=lightness(original);
+    float lo=min(c,min(min(l.x,l.y),min(l.z,l.w)));
+    float hi=max(c,max(max(l.x,l.y),max(l.z,l.w)));
+    float contrast=hi-lo;
+    if(contrast<max(.067,.146*hi))return original;
+    vec2 gradient=vec2(l.x-l.y,l.z-l.w);
+    float span=max(abs(gradient.x),abs(gradient.y));
+    vec2 tangent=vec2(gradient.y,-gradient.x)/max(.01,span);
+    vec2 stepUV=.71*texel*tangent;
+    vec3 along=.5*(textureLod(scene,uv+stepUV,0.).rgb+textureLod(scene,uv-stepUV,0.).rgb);
+    float coverage=abs(dot(l,vec4(.25))-c)/contrast;
+    vec3 average=.25*(east.rgb+west.rgb+north.rgb+south.rgb);
+    // Preserve straight strokes. The extra cross-edge contribution is
+    // strongest at stair steps and isolated subpixel highlights.
+    return mix(mix(original,along,.65),average,smoothstep(.18,.88,coverage)*.43);
+}
+
 void main(){
     vec2 texel=1./settings.xy;
     vec2 uv=coord*printStyle.zw;
@@ -116,11 +139,22 @@ void main(){
     float edge=dot(radial,radial);
     float fibres=paper(px);
     float figure=1.-smoothstep(.506,.628,original.a);
+    vec4 adjacent=vec4(0.);
+    if(smoothEdges) {
+        vec4 east=textureLod(scene,uv+vec2(texel.x,0.),0.);
+        vec4 west=textureLod(scene,uv-vec2(texel.x,0.),0.);
+        vec4 north=textureLod(scene,uv+vec2(0.,texel.y),0.);
+        vec4 south=textureLod(scene,uv-vec2(0.,texel.y),0.);
+        adjacent=vec4(east.a,west.a,north.a,south.a);
+        rgb=resolveEdge(uv,texel,rgb,east,west,north,south);
+    }
     if(settings.w>.5){
         // Mild fringing on the outer lens, never through figures or small goggles.
         vec2 shift=texel*radial*min(.88,edge*.68)*(1.-.91*figure)*(ultra?.30:1.);
-        rgb.r=textureLod(scene,uv+shift,0.).r;
-        rgb.b=textureLod(scene,uv-shift,0.).b;
+        if(!smoothEdges) {
+            rgb.r=textureLod(scene,uv+shift,0.).r;
+            rgb.b=textureLod(scene,uv-shift,0.).b;
+        }
         vec3 soft=textureLod(scene,uv,2.25).rgb;
         vec3 halo=textureLod(scene,uv,4.7).rgb;
         // Keep two bloom scales separate from the midtone contrast.
@@ -141,12 +175,14 @@ void main(){
         float tooth=paper(floor(px*.41));
         float width=(bold?1.74:.976)+.29*tooth+.20*fibres;
         vec2 nib=texel*width*clamp(settings.y/610.,1.,2.27);
-        vec4 stroke=vec4(textureLod(scene,uv+vec2(nib.x,0.),0.).a,
+        vec4 stroke=smoothEdges && !bold ? adjacent :
+                    vec4(textureLod(scene,uv+vec2(nib.x,0.),0.).a,
                          textureLod(scene,uv-vec2(nib.x,0.),0.).a,
                          textureLod(scene,uv+vec2(0.,nib.y),0.).a,
                          textureLod(scene,uv-vec2(0.,nib.y),0.).a);
         vec4 gap=abs(stroke-original.a);
         float discontinuity=max(max(gap.x,gap.y),max(gap.z,gap.w));
+        if(smoothEdges)discontinuity=mix(discontinuity,dot(gap,vec4(.25)),.16);
         float outer=smoothstep(.548,.693,max(max(stroke.x,stroke.y),max(stroke.z,stroke.w)));
         float interior=smoothstep(.037,.125,discontinuity);
         float broken=clamp(.805+.345*tooth+.193*fibres,.45,1.);

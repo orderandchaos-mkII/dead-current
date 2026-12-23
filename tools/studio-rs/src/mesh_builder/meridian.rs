@@ -398,9 +398,6 @@ fn wing(s: &mut MeshStream, f: Frame) {
         f.box3(s, x, 0.703, 0.109, 0.621, 0.054, 0.029, ZINC, 3.);
         f.box3(s, x, 2.134, 0.109, 0.621, 0.054, 0.029, ZINC, 3.);
     }
-    let head = at(f, 0., 2.457, 0.39);
-    head.box3(s, 0., -0.14, 0., 2.677, 0.349, 0.104, TAR, 3.);
-    sign_letters(s, head, "PINE LODGE", 0.022, 0.057, WARM, 1.989);
 }
 
 // Double-sided neon tube sign in a rolled stainless channel.
@@ -591,14 +588,6 @@ fn airlock(s: &mut MeshStream, f: Frame) {
             SLATE,
         );
     }
-    super::frontages::board(
-        s,
-        at(bank, -1.015, 0.141, 0.236),
-        "COLD BUNKER",
-        2.259,
-        0.713,
-        CYAN,
-    );
 }
 
 fn dewar(s: &mut MeshStream, f: Frame) {
@@ -774,15 +763,6 @@ pub(super) fn build(s: &mut MeshStream, b: &SolvedBuilding) {
                     entrance(s, f);
                 } else if e.dir.name == b.street_dir.name {
                     wing(s, f);
-                } else {
-                    super::frontages::board(
-                        s,
-                        at(f, 0., 2.564, 0.324),
-                        "PINE LODGE",
-                        2.84,
-                        0.518,
-                        WARM,
-                    );
                 }
             } else if key == "tide_chapel" {
                 memorial(s, f, y, h, index, fl == 0);

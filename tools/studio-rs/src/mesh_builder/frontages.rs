@@ -26,7 +26,9 @@ pub(super) fn marquee(b: &SolvedBuilding) -> bool {
     )
 }
 
-pub(super) fn board(s: &mut MeshStream, f: Frame, label: &str, w: f32, h: f32, col: Colour) {
+// Names identify lots in the editor and in contracts. On the street only
+// wayfinding (bay numbers, intercoms and exits) gets illuminated lettering.
+fn board(s: &mut MeshStream, f: Frame, label: &str, w: f32, h: f32, col: Colour) {
     f.box3(
         s,
         0.,
@@ -102,7 +104,7 @@ pub(super) fn canopy(
 }
 
 // The East Arcade uses the colours of the twin cabinets inside. The
-// stepped blades turn the corner and let the sign read along the street.
+// stepped blades turn the corner and carry the colours along the street.
 fn arcade(s: &mut MeshStream, f: Frame) {
     let bands = [
         (0.100, TEAL, 3.),
@@ -120,7 +122,6 @@ fn arcade(s: &mut MeshStream, f: Frame) {
         f.box3(s, x, 2.683, 0.84, 0.344, 0.087, 1.67, SLATE, 3.);
         f.box3(s, x, 2.676, 0.93, 0.263, 0.023, 1.26, CREAM, 74.);
     }
-    board(s, at(f, 0., 3.31, 1.795), "EAST ARCADE", 7.85, 1.138, ROSE);
     // Two banks of shaped mouldings wrap up to the roofline. The sweep
     // is a continuous extrusion, so the crown also reads from the flank.
     for side in [-1., 1.] {
@@ -346,7 +347,6 @@ fn tackle(s: &mut MeshStream, f: Frame) {
             );
         }
     }
-    board(s, at(f, 0., 3.91, 1.337), "NET SHED", 4.87, 0.917, ICE);
 }
 
 fn bay(s: &mut MeshStream, f: Frame, number: usize, col: Colour, label: &str) {
@@ -448,7 +448,6 @@ fn sound_check(s: &mut MeshStream, f: Frame) {
             );
         }
     }
-    board(s, at(p, 0., 0.047, 0.354), "HI FI", 3.713, 0.927, CREAM);
 }
 
 fn street(s: &mut MeshStream, b: &SolvedBuilding, e: &ExtEdge) {
@@ -545,39 +544,7 @@ fn street(s: &mut MeshStream, b: &SolvedBuilding, e: &ExtEdge) {
                 at_gate.box3(s, side * 1.336, 1.166, 0.191, 0.048, 1.077, 0.029, col, 74.);
             }
         }
-        if !e.has_sign {
-            let label = match kind {
-                "garage" => "SERVICE",
-                "warehouse" => "FREIGHT",
-                "lumber_mill" => "TIMBER",
-                _ => "WORKS",
-            };
-            board(s, at(f, 0., 3.174, 0.188), label, 2.62, 0.595, col);
-        }
         return;
-    }
-    // Fronts with no authored trading name get a trade or service plate.
-    // Storefronts with existing signs keep the name on the street plan.
-    if !e.has_sign {
-        let shop = match kind {
-            "pharmacy" => "RX",
-            "bookshop" => "BOOKS",
-            "grocer" => "FOOD",
-            "restaurant" => "KITCHEN",
-            "video_store" => "VIDEO",
-            "arcade" => "GAMES",
-            "launderette" => "WASH",
-            "diner" => "DINER",
-            "garage" => "MOTORS",
-            "hotel" => "ROOMS",
-            "post_office" => "POST",
-            "library" => "LIBRARY",
-            _ => "",
-        };
-        if !shop.is_empty() {
-            let z = if e.has_canopy { 1.209 } else { 0.038 };
-            board(s, at(f, 0., 2.99, z), shop, 2.928, 0.654, tint);
-        }
     }
     if b.spec.shopfront && e.has_canopy {
         // A single line of light below the shop awning. Pause over party
@@ -651,7 +618,6 @@ pub(super) fn build(s: &mut MeshStream, b: &SolvedBuilding) {
             if let Some(e) = shutters.first() {
                 super::works::monorail(s, frame(e), h)
             }
-            board(s, at(door, 0., 3.361, 0.138), "CANAL", 3.294, 0.779, ICE);
         }
         "SWITCH" => {
             if let Some(q) = pair {
@@ -733,24 +699,10 @@ pub(super) fn build(s: &mut MeshStream, b: &SolvedBuilding) {
                 tackle(s, q)
             }
         }
-        "SOUND" => {
-            scanner(s, door, h);
-            if let Some(q) = pair {
-                board(s, at(q, 0., 3.708, 0.07), "SOUNDING", 5.29, 0.925, CYAN);
-            }
-        }
+        "SOUND" => scanner(s, door, h),
         "HI FI" => {
             if let Some(q) = pair {
                 sound_check(s, q)
-            }
-        }
-        "PRESS" => {
-            if let Some(q) = pair {
-                let p = at(q, 0., 4.088, 0.167);
-                for y in [-0.671, -0.539, 0.51] {
-                    p.box3(s, 0., y, 0.014, 5.939, 0.083, 0.462, ROSE, 74.);
-                }
-                board(s, p, "NIGHT PRESS", 5.9, 0.972, ROSE);
             }
         }
         _ => {}

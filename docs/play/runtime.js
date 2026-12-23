@@ -123,6 +123,7 @@
       glTexImage2D: (t,l,i,w,h,b,f,ty,p)=>gl.texImage2D(t,l,i,w,h,b,f,ty,pixels(p,w,h,1,f)),
       glTexImage3D: (t,l,i,w,h,d,b,f,ty,p)=>gl.texImage3D(t,l,i,w,h,d,b,f,ty,pixels(p,w,h,d,f)),
       glTexSubImage2D: (t,l,x,y,w,h,f,ty,p)=>gl.texSubImage2D(t,l,x,y,w,h,f,ty,pixels(p,w,h,1,f)),
+      glDrawBuffers: (n,ptr)=>gl.drawBuffers(m.i32().subarray(ptr>>>2,(ptr>>>2)+n)),
       glFramebufferTexture2D: (t,a,b,o,l)=>gl.framebufferTexture2D(t,a,b,objects[o],l),
       glFramebufferRenderbuffer: (t,a,b,o)=>gl.framebufferRenderbuffer(t,a,b,objects[o]),
       glBindVertexArray: id=>gl.bindVertexArray(objects[id])
@@ -137,8 +138,8 @@
       abi['glUniform'+type]=(id,...args)=>gl['uniform'+type](location(id),...args);
     }
     for (const op of ['ActiveTexture','BlendFunc','BlendFuncSeparate','CheckFramebufferStatus','Clear','ClearColor',
-        'ColorMask','CopyTexSubImage2D','DepthMask','Disable','DrawArrays','Enable','EnableVertexAttribArray',
-        'GenerateMipmap','RenderbufferStorage','Scissor','TexParameteri','VertexAttribPointer','Viewport']) {
+        'ColorMask','CopyTexSubImage2D','DepthMask','DepthFunc','Disable','DrawArrays','Enable','EnableVertexAttribArray',
+        'GenerateMipmap','PolygonOffset','ReadBuffer','RenderbufferStorage','Scissor','TexParameteri','VertexAttribPointer','Viewport']) {
       const method=op[0].toLowerCase()+op.slice(1);
       abi['gl'+op]=(...args)=>gl[method](...args);
     }

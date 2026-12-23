@@ -15,7 +15,7 @@ layout(location=0)in vec3 pos;
   uniform vec4 rot;
   uniform vec4 windFront,strikeGlow;
   uniform vec2 cant;
-  uniform vec2 lens;
+  uniform vec2 lens,res;
   uniform int mode;
   uniform vec3 coordOrigin;
   uniform float time,coordScale;
@@ -26,6 +26,17 @@ layout(location=0)in vec3 pos;
     vec3 v=pos*coordScale+coordOrigin;
     int M=int(mat+.1);
     material=M;N=normal;inkRGB=rgb;
+    if(M==92){
+      // One camera-facing ribbon per wire. Keep its centre fixed at all
+      // resolutions and only widen spans thinner than a screen pixel.
+      float offset=(rest.x-128.)/2048.;
+      v.y-=offset;
+      vec3 axis=vec3(normal.z,(rest.y-128.)/127.,-normal.x);
+      vec3 side=cross(axis,eye-v);
+      float forward=dot(v-eye,vec3(rot.x*rot.w,rot.z,-rot.y*rot.w));
+      float radius=max(abs(offset),1.34*forward/(res.y*lens.y));
+      v+=side*inversesqrt(max(.00001,dot(side,side)))*sign(offset)*radius;
+    }
     if(M==4){
       float gust=sin(v.x*.43+v.z*.28+time*2.4)+.5*sin(v.z*.9+time*4.1);
       float bend=(.023+.132*strikeGlow.w)*gust+.19*strikeGlow.w;
@@ -47,6 +58,17 @@ layout(location=0)in vec3 pos;
       aboveGround-=float(grade)*.25-6.;
       Fibre=vec3(data&ivec3(63,31,63))*.125;
     }
+    if(mode==0 && coordScale<1. && (M==0 || M==3 || M==13 || M==82)){
+      // Opposite-edge mask from surface_edges.rs. A disabled coordinate
+      // stays one, so it can't light up a triangulation diagonal.
+      int folds=int(rest.x);
+      int corner=gl_VertexID%3;
+      Fibre=vec3(1.);
+      if((folds&1)!=0)Fibre.x=corner==0?1.:0.;
+      if((folds&2)!=0)Fibre.y=corner==1?1.:0.;
+      if((folds&4)!=0)Fibre.z=corner==2?1.:0.;
+      if(folds>=128)aboveGround-=rest.y*.125-6.;
+    }
     if(M>=20 && M<45)Fibre=rest/255.;
     if(mode==4){
       gl_Position=vec4(v.x*lens.x,(v.y-1.04)*lens.y-.072,-v.z*.49,1.);
@@ -55,7 +77,11 @@ layout(location=0)in vec3 pos;
     vec3 d=v-eye;
     float f=d.x*rot.x-d.z*rot.y;
     vec3 q=vec3(d.x*rot.y+d.z*rot.x,d.y*rot.w-f*rot.z,f*rot.w+d.y*rot.z);
-    if(mode==1){gl_Position=vec4(v.xy,.99999,1.);return;}
+    if(mode==1){
+      // The preceding packed batch can have any origin and scale.
+      gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,1.,1.);
+      return;
+    }
     if(mode==2)q=v;
     else q.xy+=mat2(cant.x,cant.y,-cant.y,cant.x)*q.xy;
     gl_Position=vec4(q.xy*lens,q.z*1.00026-.07001,q.z);

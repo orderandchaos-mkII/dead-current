@@ -242,6 +242,66 @@ void throughput() {
     for(int j=0;j<300;j++) g.trace(0,{{0,75},{0,72},1,1},false,g.bits);
     CHECK(g.effects.size()<=128);
 }
+void instruments() {
+    App app(1986);
+    enter(app.game);
+    app.alive=true;
+    app.show(Raid);
+    auto &health=app.pack().health;
+    auto &ui=app.ui;
+    struct Readout {int red=0,amber=0,sight=0; float x=0,y=0;};
+    auto draw=[&](Action action=Op::Close) {
+        ui.data.clear();
+        app.raidInstruments(action);
+        Readout out;
+        for(const auto &v:ui.data) {
+            float x=(v.x+1)*ui.w*.5f,y=(1-v.y)*ui.h*.5f;
+            CHECK(std::isfinite(x) && std::isfinite(y));
+            if(std::abs(x-ui.w*.5f)<16 && std::abs(y-360)<16)++out.sight;
+            if(x>145 || y>192 || v.r<.99f)continue;
+            if(v.g<.4f) {
+                ++out.red;
+                out.x+=x;
+                out.y+=y;
+            } else if(v.g<.8f)++out.amber;
+        }
+        if(out.red){out.x/=out.red;out.y/=out.red;}
+        return out;
+    };
+    const auto normal=draw();
+    CHECK(!normal.red && !normal.amber && normal.sight);
+    CHECK(draw(Op::Pickup).sight>normal.sight);
+    app.v.ads=1;
+    CHECK(!draw().sight);
+    app.v.ads=0;
+    // Positions of the seven regions in a front-facing silhouette.
+    // A player's left arm and leg appear on the viewer's right.
+    constexpr float x[]={93,93,93,119,67,103,83};
+    constexpr float y[]={47,74,100,92,92,144,144};
+    for(int i=0;i<zoneCount;++i) {
+        health={};
+        health.bleed[i]=Bleed::Light;
+        CHECK(draw().amber);
+        health.bleed[i]=Bleed::Heavy;
+        const auto urgent=draw();
+        CHECK(urgent.red && !urgent.amber);
+        CHECK(std::abs(urgent.x-x[i])<7 && std::abs(urgent.y-y[i])<9);
+        health.bleed[i]=Bleed::None;
+        health.hp[i]=zoneMax[i]/2;
+        CHECK(draw().amber);
+        health.hp[i]=zoneMax[i]/4;
+        const auto impaired=draw();
+        CHECK(impaired.red && !impaired.amber);
+        health.hp[i]=0;
+        const auto empty=draw();
+        CHECK(empty.red && empty.red<impaired.red);
+    }
+    health={};
+    health.fracture(Zone::LeftLeg);
+    CHECK(draw().amber);
+    health.bleed.fill(Bleed::Heavy);
+    CHECK(!draw().amber);
+}
 void input() {
     App app(1986);
     enter(app.game);
@@ -271,7 +331,7 @@ void input() {
 }
 }
 int main() {
-    try { parts(); retreatWindow(); treat(); fatal(); throughput(); input(); }
+    try { parts(); retreatWindow(); treat(); fatal(); throughput(); instruments(); input(); }
     catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; }
     std::cout<<"Injuries, independent bleeding, treatment, authority, effects and late join passed.\n";
 }

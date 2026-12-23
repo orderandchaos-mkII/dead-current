@@ -1054,28 +1054,8 @@ void App::hud() {
     float w = ui.w, c = w / 2;
     auto &b = pack();
     auto &a = me();
-    auto angle = [](float r) { return (int(std::round(r * 180 / pi)) % 360 + 360) % 360; };
-    int deg = angle(v.yaw+(mapSize::full?pi*.5f:0));
-    const char *dirs[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-    if (audio.mic)
-        ui.text(34, 32, "LIVE MIC", 16, mint);
-    else if (audio.muteChat)
-        ui.text(34, 32, "VOICE MUTED", 14, gray);
-    ui.rect(c - 65, 24, 130, 36, ink, .61f);
-    ui.text(c, 33, string(dirs[((deg + 22) / 45) % 8]) + "    " + to_string(deg), 16, white, .5f);
-    if (v.hit > 0) {
-        ui.rect(c - 12, 359, 24, 2, orange);
-        ui.rect(c - 1, 348, 2, 24, orange);
-    }
-    auto n = nearby();
-    if(v.hit<=0 && v.ads<.7f) {
-        if(n.op==Op::Inspect || n.op==Op::Pickup) {
-            ui.rect(c-3,357,6,6,ink,.84f);
-            ui.rect(c-2,358,4,4,mint);
-            ui.rect(c-10,359,4,2,mint,.84f);
-            ui.rect(c+6,359,4,2,mint,.84f);
-        } else ui.rect(c-2,358,4,4,white);
-    }
+    const auto n = nearby();
+    raidInstruments(n.op);
     string prompt;
     // The marked apron is safe to wait on outside the red centre.
     // Keep a runner's own timer separate from a teammate's visible field.
@@ -1159,61 +1139,6 @@ void App::hud() {
         ui.rect(c - 135, 435, 270, 40, ink, .9f);
         ui.text(c, 447, prompt, 16, mint, .5f);
     }
-    ui.rect(30, 550, 273, 143, ink, .71f);
-    ui.text(45, 565,
-            string(a.pose == 2 ? "PRONE"
-                   : a.pose    ? "CROUCH"
-                               : "STAND") +
-                "     " + number(b.load()) + " kg     " + to_string(b.gear.cargo()) + "/" + to_string(b.gear.capacity()),
-            15);
-    const char *keys[] = {"Health", "Stamina", "Water", "Food"};
-    float val[] = {a.hp, b.stam, b.water, b.food};
-    for (int j = 0; j < 4; j++) {
-        float y = 597 + j * 22;
-        ui.text(45, y, keys[j], 13);
-        ui.rect(119, y + 5, 122, 5, gray, .3f);
-        const float capacity=j==0 ? maxHealth : j==1 ? b.maxStam() : 100;
-        ui.rect(119,y+5,122*clamp(val[j]/capacity,0.f,1.f),5,
-                (j==0 ? b.health.danger() : val[j]<25) ? orange : mint);
-        ui.text(282, y, number(val[j], 0), 13, white, 1);
-    }
-    ui.rect(w - 247, 576, 216, 117, ink, .75f);
-    const Item ammo=b.gear.reserveType(b.gear.active);
-    if (ammo!=None && !b.holstered) {
-        ui.icon(ammo,w-236,589,44,44);
-        const bool empty=!b.energy() && !b.reserve();
-        ui.text(w-45,589,string(items[b.kit().frame].name)+"   /   "+(v.optic?number(v.zoom)+"x":"IRON"),15,mint,1);
-        ui.text(w-45,610,b.reload ? "RELOADING" : to_string(b.energy())+"  /  "+to_string(b.reserve()),
-            b.reload ? 22 : 28,empty?orange:white,1);
-        if(hasCoil(b.kit().frame)) {
-            const int mode=b.kit().mode;
-            ui.text(w-236,643,string("U   ")+coilNames[mode],12,mode==2?pink:mode==1?mint:gray);
-        }
-        ui.text(w-45,642,items[ammo].name,14,empty?orange:mint,1);
-        ui.text(w-45,666,empty ? "NO AMMO   /   TAB   Gear" :
-            b.gear.nextCharge(b.gear.active)!=None ? string("SHIFT R   Load ")+items[b.gear.nextCharge(b.gear.active)].name :
-            !b.reserve() ? "NO SPARES   /   TAB   Gear" : "B   Sights     R   Reload",13,empty?orange:gray,1);
-    } else {
-        ui.text(w-45,595,"FISTS",18,mint,1);
-        ui.text(w-45,628,"LEFT CLICK   Punch",14,white,1);
-        ui.text(w-45,657,b.holstered?"J   Draw":"TAB   Gear",14,gray,1);
-    }
-    float statusY=injuryHud();
-    if (b.venom || b.slick) {
-        ui.text(34,statusY,b.venom ? "VENOM   /   X   ANTISERUM" : "BILE   /   SLOWED",16,b.venom?pink:orange);
-        statusY-=26;
-    }
-    for (int slot:{Body,Head}) if (b.gear.wear(slot)!=None && b.gear.condition(slot)<=25) {
-        int left=b.gear.condition(slot);
-        ui.text(34,statusY,string(items[b.gear.wear(slot)].name)+(left?"   /   "+to_string(left)+"%":"   /   BROKEN"),
-                15,left?orange:pink);
-        statusY-=23;
-    }
-    string lightStatus = b.vision ? "G  NIGHT VISION    " : "";
-    if (b.torch) lightStatus += "L  TORCH";
-    else if (b.gear.lamp()) lightStatus += "L  Light off";
-    ui.text(w - 35, 550, lightStatus, 14, b.torch || b.vision ? mint : gray, 1);
-    hotbar(true);
 }
 void App::draw() {
     if(v.descent>=0)return;
@@ -1250,13 +1175,14 @@ void App::draw() {
     }
     if (showPerf && (page == Raid || page == Base)) {
         float x = page==Raid ? 32 : ui.w - 328;
-        ui.rect(x, 109, 302, 96, ink, .9f);
-        ui.text(x + 14, 120,
+        float y = page==Raid ? 211 : 109;
+        ui.rect(x, y, 302, 96, ink, .9f);
+        ui.text(x + 14, y + 11,
                 to_string(scene.width) + " x " + to_string(scene.height) + "    /    " + number(fps, 0) +
                     " fps",
                 15, mint);
-        ui.text(x + 14, 147, "p95 " + number(p95) + " ms    /    " + to_string(scene.draws) + " draws", 14);
-        ui.text(x + 14, 172,
+        ui.text(x + 14, y + 38, "p95 " + number(p95) + " ms    /    " + to_string(scene.draws) + " draws", 14);
+        ui.text(x + 14, y + 63,
                 to_string(scene.tris) + " tris   /   " +
                     (online && net.peer ? to_string(net.peer->roundTripTime) + " ms RTT" : "60 Hz local"),
                 14);

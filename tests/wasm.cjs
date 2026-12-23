@@ -18,18 +18,33 @@ for (const asset of require(root+'/manifest.json')) {
 let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
 const filters=[];
 const weatherUniforms={};
+const shadowMaps=[];
+let shadowDraws=0,depthPasses=0,filterEdges=false;
 const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
   getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
+    if(format===0x81a5){ // Depth-only atlas, two tiles per axis.
+      assert.equal(w,h);
+      shadowMaps.push(w);
+    }
     if(layout===0x8227)assert.equal(data.byteLength,w*h*2,'water and shelter channels');
   },
   texImage3D:(target,level,format,w,h,layers)=>{if(w===768 && h===768 && layers===2)floorUploads++;},
   deleteTexture:()=>deleted++,
   viewport:(x,y,w,h)=>frames.push([x,y,w,h]),
   getUniformLocation:(_,name)=>name,
-  uniform4f:(name,a,b,c,d)=>{if(name==='squall')weatherUniforms.sky=[a,b,c,d];},
+  drawBuffers:attachments=>assert.deepEqual([...attachments],[0]),
+  readBuffer:src=>assert.equal(src,0),
+  uniform1i:(name,v)=>{
+    if(name==='mode' && v===6)depthPasses++;
+    if(name==='smoothEdges')filterEdges=!!v;
+  },
+  uniform4f:(name,a,b,c,d)=>{
+    if(name==='squall')weatherUniforms.sky=[a,b,c,d];
+    if(name==='skyTile' && c>0)shadowDraws++;
+  },
   uniform2f:(name,x,y)=>{if(name==='rainfall')weatherUniforms.water=[x,y];},
   shaderSource:(_,code)=>shaders.push(code),
   getShaderParameter:()=>true, getProgramParameter:()=>true,
@@ -73,11 +88,19 @@ async function run() {
     key(40);check(0);
     scene(w,h);
   };
-  scene(960,540);
+  scene(1280,720); // High keeps smaller canvases at their native resolution.
   assert.equal(floorUploads,0);
   assert.deepEqual(filters,[]);
+  assert.deepEqual(shadowMaps,[2],'no full shadow atlas at base');
+  assert.ok(filterEdges);
   game.dcResize(1920,1080);
+  frames.length=0;
+  check(0);
+  scene(1600,900);
+  apply([80],960,540);
+  assert.ok(!filterEdges);
   apply([79],1600,900);
+  assert.ok(filterEdges);
   assert.equal(floorUploads,0);
   apply([79],1920,1080);
   assert.equal(floorUploads,1);
@@ -88,8 +111,10 @@ async function run() {
   assert.deepEqual(filters.slice(5),[1,1,1,1]);
   apply([80],1920,1080);
   assert.equal(floorUploads,2);
-  apply([21],960,540); // Reset to Low.
+  apply([21],1600,900); // Browser reset returns to High.
+  assert.match(atob(saves.get(preferences)),/^quality=2$/m);
   assert.equal(deleted,2);
+  apply([80],960,540); // The next boot must honour an explicit Low choice.
   game.dcResize(1280,720);
   assert.ok(shaders.length>=6 && shaders.every(s=>s.startsWith('#version 300 es')));
   assert.ok(draws>0 && bytes>100000);
@@ -189,6 +214,9 @@ async function run() {
   filterLimit=0; // A fresh context without anisotropic filtering.
   const filterCalls=filters.length;
   const again=await boot();
+  frames.length=0;
+  again.dcStep(1/60);
+  scene(960,540);
   again.dcSave();
   assert.equal(saves.get('dead-current:solo:profile.bin')===before,true,'saved profile should round-trip');
   for (const n of [18,79,79,40]) {
@@ -207,6 +235,8 @@ async function run() {
   again.dcStep(1/30);
   assert.equal(again.dcPage(),1);
   opening();
+  assert.equal(shadowMaps.at(-1),2304);
+  assert.ok(shadowDraws && depthPasses && filterEdges,'Ultra raid rendering');
   // Keep running past deployment. The time on the report is the first
   // zero-padded integer pair the freestanding HUD formatter encounters.
   for (let i=0; i<6010 && again.dcPage()===1; ++i) again.dcStep(.2);

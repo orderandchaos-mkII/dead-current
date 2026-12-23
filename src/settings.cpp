@@ -46,7 +46,7 @@ constexpr Option options[] = {
      "Choose a window size. Display changes revert after 15 seconds unless you confirm.", &P::width, 960,
      16384},
     {"quality", "Render quality",
-     "Low is the default. Eco saves power. Ultra adds sharper textures and detailed floors.",
+     "Eco saves power. High renders up to 1600 pixels wide. Ultra adds sharper textures and detailed floors.",
      &P::quality, 0, int(std::size(renderLevels)) - 1},
     {"vsync", "Vertical sync", "Sync frames to your display to reduce tearing. This can add input latency.",
      &P::vsync},
@@ -258,6 +258,11 @@ SDL_Rect Settings::displaySizes(App &app) {
 }
 
 bool Settings::load(App &app, const string &file) {
+#ifdef DC_WEB
+    // A first launch has no preferences file. Seed the view before taking
+    // its snapshot so first launch and Reset agree. Saved choices win below.
+    app.v.quality = renderLevels[P::defaultQuality];
+#endif
     path = file;
     if (path.empty()) {
         char *dir = SDL_GetPrefPath("Kestrel", mapSize::profile);

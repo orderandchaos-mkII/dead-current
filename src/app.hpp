@@ -83,7 +83,7 @@ struct App {
     void quickMove(Item k, Slot from, bool equip);
     void showItem(Slot source,Item k,ItemPanel panel);
     bool prioritizeBag=false;
-    void hotbar(bool small);
+    void hotbar();
     Actor &me() { return game.a[id]; }
     Player &pack() { return game.p[id]; }
     Profile &user() { return game.user[id]; }
@@ -118,6 +118,7 @@ struct App {
     bool voiceEvent(const SDL_Event &e);
     void audition(int cue);
     void hud();
+    void raidInstruments(Action interaction);
     void raidClock();
     void panel();
     void briefing();
@@ -153,7 +154,6 @@ struct App {
     void turnLeaf(int delta);
     void footer();
     void debrief();
-    float injuryHud();
 #if defined(DC_FULL_DISTRICTS) && !defined(DC_WEB)
     string liveAssetsDir;
     uint64_t liveRev = 0, liveTeleportRev = 0;

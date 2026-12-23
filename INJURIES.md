@@ -6,6 +6,8 @@
 
 ## Field guide
 
+The [raid HUD](design/hud/README.md) shows the runner facing you. Each region fills from the bottom. Cool blue means stable, amber means wounded and red means urgent. A hollow red outline marks a disabled region. The arc beside the runner shows stamina.
+
 Press **X** to see the seven regions, bleeding rates and what each treatment would do. Select a region, or use **Auto**. The raid keeps running. A quick key uses supplies in ready storage. With the starting kit, **4** uses a bandage and **5** uses a patch.
 
 | Region | HP | Consequence |
@@ -33,7 +35,7 @@ Look for the cross on a first-floor landing. Each of the 19 marked upstairs stat
 
 ## Tuning and implementation
 
-- [Health](src/health.hpp) owns the seven values. A living runner's displayed vitality is their sum. The old second 100-point death threshold is gone. A zero head or chest still kills at once, regardless of the sum. Guards and AI scavengers retain their separate endurance and head limits.
+- [Health](src/health.hpp) owns the seven values. A living runner's vitality is their sum. The old second 100-point death threshold is gone. A zero head or chest still kills at once, regardless of the sum. Guards and AI scavengers retain their separate endurance and head limits.
 - Rounded damage after armour determines an open wound. Below 18 causes no new bleed. From 18 to 54 usually causes light bleeding. A hit of 55 or more, or a hit of at least 38 that finishes an already bleeding part, causes heavy bleeding. A small follow-up cannot promote a cut. Falls, jump strain, venom, the song and blunt strikes do not open new cuts.
 - Direct damage stays local. Excess damage to an arm transfers at 70%, a leg at 100%, the abdomen at 120%. Systemic loss, including bleeding, draws from the highest remaining fraction first. The last point of each vital region is reserved until all other HP are gone. Further loss kills. This keeps a wounded head vulnerable to another hit without turning every cut into an immediate death sentence.
 - With no other losses, a first 55-point leg wound leaves 545 HP. Untreated, the 544th bleed point is fatal after **181⅓ seconds**. At just 10 HP it takes **three seconds**. A direct vital hit, stacked bleeds, venom, hunger, thirst or a bad landing can shorten either window. These are isolated simulation values.

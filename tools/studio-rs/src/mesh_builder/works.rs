@@ -459,7 +459,6 @@ fn ceramic(s: &mut MeshStream, f: Frame, c: Colour) {
 fn cables(s: &mut MeshStream, f: Frame, h: f32) {
     f.box3(s, 0., 2.77, 0.3, 4.3, 0.54, 0.69, OXIDE, 3.);
     f.box3(s, 0., 2.65, 0.63, 2.4, 0.09, 0.15, AMBER, 74.);
-    super::frontages::board(s, fitting(f, 0., 3.193, 0.764), "MERIDIAN", 5.71, 0.884, ctl::CYAN);
     let reader = fitting(f, 1.928, 1.461, 0.258);
     ctl::case(s, reader, 0.411, 0.84, 0.096, SLATE);
     reader.box3(s, 0., 0.151, 0.11, 0.316, 0.133, 0.062, ctl::PHOSPHOR, 74.);
