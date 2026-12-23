@@ -46,8 +46,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 98483,
-    "sha256": "dd558540618c5b87f8071cd1f7ad456904c72a7c6be5377705d42bab8310ca8c"
+    "bytes": 99032,
+    "sha256": "991da535a7d533b7197ebc65954c8f89822f3e051332a68c094d1ddaa09f5059"
   },
   {
     "path": "data/paint.glsl",

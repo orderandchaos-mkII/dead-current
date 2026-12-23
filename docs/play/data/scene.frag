@@ -368,70 +368,92 @@ in vec3 P,inkRGB,N;
       // Keep a fine lower edge. Let the cloud detail come through the folds.
       return (.24+.76*thread)*hue*(.55*band+.22*hem+.15*back);
   }
+  // Two broken cloud edges in world bearings. The lower edge of the rain
+  // shelf is lit from below. The upper bank catches the last warm light.
+  // Use the same continuous coordinates for the sky and wet surfaces.
+  float wash(vec2 p) {
+      return textureLod(tex,p/128.,0.).r-.5;
+  }
   vec3 cloudDeck(vec3 ray,float blackout,bool reflected){
       vec2 at=deckPoint(ray);
-      // Low scud rides with the front. The high broken deck moves steadily
-      // behind it, even through the quiet intervals between storms.
       vec2 drift=at-windFront.xy*(fogClock*9.);
-      float ripple=deckNoise(drift*.013,reflected)-.5;
+      float ripple=wash(drift*.013);
       float bank=coverAt(at+windFront.xy*ripple*87.);
-      float edge=dot(at,windFront.xy)-fogClock*9.+ripple*87.;
-      vec2 flow=ray.xz*vec2(3.76,4.54)/(max(.0,ray.y)+.146)+vec2(.069,-.012)*fogClock;
-      float shelf=deckNoise(flow*.697,reflected);
-      vec2 uv=flow+.692*vec2(shelf-.5,deckNoise(flow*1.23+7.52,reflected)-.5);
-      float rag=deckNoise(uv*7.3+vec2(-.04,.016)*fogClock,reflected);
-      float ink=.42*shelf+.29*deckNoise(uv*1.919,reflected)+.174*deckNoise(uv*4.07,reflected)+.116*rag;
-      float altitude=smoothstep(.09,.89,ray.y);
-      float mass=smoothstep(.388,.647,ink);
-      float rim=smoothstep(.342,.487,ink)*(1.-smoothstep(.49,.544,ink));
-      float drop=length(ray-normalize(eclipse));
-      float flare=1./(1.+drop*drop*4.14);
-      vec3 clear=mix(vec3(.674,.453,.676),vec3(.173,.214,.489),altitude);
-      vec3 storm=mix(vec3(.28,.21,.409),vec3(.062,.057,.196),altitude);
-      vec3 col=mix(clear,storm,mass*.9);
-      col+=vec3(.303,.129,.223)*(rag-.5)*(.41+.81*rim);
-      col+=vec3(.761,.057,.161)*(.043+.704*flare)*(1.-.872*mass)*(.53+.47*rim);
-      col+=vec3(.477,.079,.145)*rim*(.15+.598*flare);
-      col+=vec3(.86,.101,.301)*.054/(drop+.13);
-      col=mix(col,vec3(.048,.027,.087)+.097*(1.-ink),1.-smoothstep(.101,.105,drop));
-      col+=vec3(1.,.173,.416)*(exp(-abs(drop-.105)*297.)+.303*exp(-abs(drop-.105)*61.));
-      // A narrow scalloped underside, then a deep ink-blue belly lit by
-      // spill from the industrial shore. The eclipse disappears behind it.
-      float shred=deckNoise(drift*.051+ripple,reflected);
-      float ribs=.5+.5*sin(.099*edge+.82*shred+1.17*rag);
-      float roll=clamp(.44+1.36*ripple+.36*(shred-.5)+.37*(rag-.5),0.,1.);
-      vec3 tint=mix(vec3(.57,.077,.294),vec3(.074,.63,.592),squall.z);
-      vec3 base=mix(vec3(.09,.06,.194),vec3(.025,.152,.205),squall.z);
-      // Group layers of storm paint. Soft deck plus a broken hard lower lip.
-      float shadow=smoothstep(.332,.378,roll);
-      float back=smoothstep(.583,.608,roll+.03*ribs);
-      float scallop=smoothstep(.61,.65,roll+.096*rag)*(1.-back);
-      vec3 belly=mix(vec3(.031,.069,.159),vec3(.091,.166,.308),shadow);
-      belly+=vec3(.111,.102,.139)*back+vec3(.073,.029,.039)*scallop;
-      belly+=vec3(.103,.056,.095)*roll+vec3(.041,.046,.063)*(rag-.51);
-      belly+=tint*(.026+.121*roll+.036*ribs)*(1.-.76*altitude);
+      float y=max(ray.y,0.);
+      float crown=1.-smoothstep(.64,.96,y);
+      vec2 dir=ray.xz/max(.18,length(ray.xz));
+      vec2 high=dir*3.4-windFront.xy*(fogClock*.008)+eye.xz*.00058;
+      vec2 low=dir*5.3-windFront.xy*(fogClock*.024)+eye.xz*.002;
+      float broad=wash(high+2.7);
+      float middle=wash(high*2.97+8.8);
+      float scallop=abs(wash(low*3.54));
+      float tuft=wash(low*9.3);
+      float curl=.025*tuft+.011*wash(low*17.4);
+      float slope=.074*dot(dir,vec2(-.8,.6));
+      float top=.229+.185*broad+.082*middle-.065*scallop+curl;
+      float shelf=.462-.101*bank+slope+.138*wash(low)+.06*scallop+curl*.62;
+      vec2 across=vec2(dot(dir,vec2(-.7,.714)),dot(dir,vec2(.714,.7)));
+      vec2 stroke=vec2(3.3*across.x-1.9*across.y+.018*fogClock,
+                       y*36.+1.7*across.y+2.94*broad+.58*middle);
+      float lines=wash(stroke);
+      float scrub=wash(stroke*vec2(3.3,1.65)+4.);
+      float fleck=wash(stroke*vec2(6.72,3.94)+.74);
+      float gouache=(.64*lines+.24*scrub+.12*fleck)*crown;
+      float breakUp=gouache*.043;
+      float peak=top-y+breakUp;
+      float base=y-shelf+breakUp*.8;
+      float farBank=smoothstep(-.006,.004,peak);
+      float ceiling=mix(smoothstep(-.064,.083,base),smoothstep(-.006,.009,base),.79);
+      float second=smoothstep(.04,.056,base-.091*gouache+.029*middle);
+      float thin=smoothstep(.22,.34,gouache+.068*scrub);
+      float streak=thin*(1.-smoothstep(.013,.15,abs(base+.041)));
+      float under=1.-smoothstep(.16,.66,y);
+      float arc=length(ray-normalize(eclipse));
+      float face=1./(1.+arc*arc*2.75);
+      float clear=(1.-bank)*(1.-squall.w);
+      float soft=exp(-abs(y-.252)*4.58);
+      float fringe=exp(-abs(peak)*114.);
+      float lip=exp(-abs(base-.002)*128.);
+      float light=litSky(ray);
+      float edgeMask=(.24+.74*smoothstep(-.13,.19,gouache+broad*.43));
 
-      float front=dot(at,windFront.xy)-windFront.z+.5*windFront.w+ripple*87.;
-      float lip=exp(-abs(front-31.+shred*14.)*.038)*abs(squall.y-squall.x);
-      col=mix(col,belly,bank);
-      col+=tint*lip*(.347+.55*ribs+.34*shred);
-      col=mix(col,col*vec3(.049,.079,.146)+vec3(.005,.008,.013),blackout);
-      if(squall.w>0.)col=col*(1.-.51*squall.w)+curtains(ray,reflected)*squall.w*(1.-.68*mass);
-      float glow=litSky(ray);
-      vec3 deck=mix(vec3(.016,.047,.109),vec3(.058,.197,.29),shadow);
-      deck+=vec3(.089,.151,.169)*back+vec3(.056,.091,.103)*scallop;
-      deck+=vec3(.039,.104,.105)*roll+vec3(.038,.101,.141)*(rag-.51);
-      vec3 coldSky=mix(vec3(.43,.68,.703),vec3(.07,.16,.257),altitude);
-      coldSky=mix(coldSky,vec3(.064,.163,.24),mass*.87);
-      coldSky+=vec3(.192,.134,.07)*(rim*.47+.51*flare)+vec3(.196,.133,.081)*(rag-.58);
-      vec3 under=mix(coldSky,deck,bank);
-      float low=1.-smoothstep(.035,.412,ray.y);
-      col=mix(col,under,.56*(1.-squall.w)*(1.-blackout));
-      col+=vec3(.862,.332,.294)*glow*(.29+.54*roll+.44*shred)*(1.-.58*altitude);
-      col+=vec3(.496,.179,.102)*glow*smoothstep(.598,.683,roll+.048*rag);
-      col+=vec3(.086,.024,.04)*low*(1.-blackout);
+      float dim=1.-.48*squall.w;
+      vec3 glow;
+      vec3 col;
+      vec3 zenith=mix(vec3(.101,.125,.269),vec3(.045,.082,.179),bank);
+      vec3 horizon=mix(vec3(.495,.386,.529),vec3(.275,.34,.487),bank);
+      col=mix(zenith,horizon,under);
+      vec3 ember=mix(vec3(.263,.096,.032),vec3(.069,.028,.021),bank);
+      col+=ember*(.45+.96*face)*soft;
+      col+=vec3(.072,.062,.076)*gouache;
+      col+=vec3(.328,.101,.032)*face*face*clear;
+      // The rim is behind the far ridge, never painted through the clouds.
+      col=mix(col,vec3(.116,.077,.134),clear*(1.-smoothstep(.095,.099,arc))*.96);
+      col+=vec3(.63,.237,.093)*exp(-abs(arc-.099)*230.)*clear;
+      float strand=smoothstep(.131,.179,lines+.30*scrub)*exp(-abs(y-.331)*9.);
+      col=mix(col,vec3(.169,.156,.303)+.077*scrub,.26*strand);
+      vec3 farColour=mix(vec3(.297,.284,.444),vec3(.173,.242,.388),bank);
+      float edge=1.-smoothstep(.002,.066,peak+.031*gouache);
+      farColour+=vec3(.073,.062,.093)*smoothstep(-.064,.017,peak+.092*gouache);
+      farColour+=mix(vec3(.197,.087,.056),vec3(.088,.041,.046),bank)*edge*(.42+.83*face);
+      col=mix(col,farColour,farBank);
+      col+=vec3(.282,.154,.055)*fringe*edgeMask*(.38+.84*face)*(1.-.67*bank);
+      vec3 steel=mix(vec3(.227,.199,.356),vec3(.09,.135,.249),bank);
+      steel+=vec3(.059,.063,.094)*(1.-second)+vec3(.045,.039,.064)*gouache;
+      steel+=vec3(.13,.056,.051)*exp(-max(base,0.)*14.)*under;
+      steel=mix(steel,zenith,smoothstep(.36,.88,y));
+      float lid=mix(.86,.985,bank)*max(ceiling,.63*streak);
+      col=mix(col,steel,lid);
+      col+=vec3(.233,.136,.079)*lip*edgeMask*under*(.5+.7*face);
+      col+=vec3(.104,.058,.048)*streak*edgeMask;
+      col=mix(col,col*vec3(.46,1.08,1.01)+vec3(.009,.048,.011),squall.z);
+      col*=dim;
+      glow=vec3(.318,.117,.151)*(.18+.28*under+.62*exp(-abs(base)*9.));
+      glow+=vec3(.191,.093,.08)*lip+.012*edgeMask;
 
-      col+=vec3(.41,.24,.434)*flash*(.34+.74*(1.-mass));
+      col=mix(col,col*vec3(.047,.074,.143)+vec3(.004,.007,.014),blackout);
+      if(squall.w>0.)col+=curtains(ray,reflected)*(.65-.18*ceiling)*squall.w;
+      col+=glow*light;
       return col;
   }
 #ifdef FOG_REACH
@@ -467,10 +489,10 @@ in vec3 P,inkRGB,N;
     float shade=coverAt(eye.xz+ray.xz*125.);
     air*=mix(vec3(1.),overcastLight()*.81,shade);
     air*=1.-.41*squall.w;
-    air=air*(1.-.974*blackout)+vec3(.64,.395,.697)*flash;
+    air=air*(1.-.974*blackout)+vec3(.326,.233,.347)*flash;
     vec3 skyMist=vec3(.73*air.r+.14*air.b,.92*air.g+.14*air.b,.968*air.b);
     air=mix(air,skyMist,.81*(1.-blackout));
-    air+=vec3(.329,.117,.122)*litSky(ray);
+    air+=vec3(.192,.085,.081)*litSky(ray);
     return air;
   }
   float effectFog(){
@@ -713,9 +735,9 @@ in vec3 P,inkRGB,N;
     if(M==81){
       float u=abs(N.x);
       float pixel=max(.002,fwidth(N.x));
-      float core=1.-smoothstep(.044,.062+.58*pixel,u);
+      float core=1.-smoothstep(.032,.056+.48*pixel,u);
       float bloom=.96*exp(-7.2*u)+.3*exp(-2.7*u);
-      color=vec4(C*(rubine*bloom+vec3(1.,.647,.821)*core*min(1.,.204/pixel)),(1.-smoke));
+      color=vec4(C*mix(.265,.89,smoothstep(.21,.94,C.r))*(vec3(.33,.089,.157)*bloom+vec3(.79,.556,.567)*core*min(1.,.204/pixel)),(1.-smoke));
       return;
     }
     if(M==66){
