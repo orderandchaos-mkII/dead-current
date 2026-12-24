@@ -5,7 +5,7 @@
 #include "game.hpp"
 #include <enet/enet.h>
 namespace dc {
-enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents, PackedMotion };
+enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents, PackedMotion, VoiceFrame };
 struct Packet {
     vector<uint8_t> data;
     size_t size = 0, offset = 0;
@@ -195,6 +195,9 @@ struct Client {
     Prediction prediction;
     ENetHost *host = nullptr;
     ENetPeer *peer = nullptr;
+    uint32_t lastPoll = 0;
+    bool numberedVoice = false;
+    uint16_t voiceSerial = 0;
     int id = -1;
     bool refused = false, disconnected = false, incompatible=false;
     Problem problem{};

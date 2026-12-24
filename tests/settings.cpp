@@ -133,6 +133,16 @@ void noWindow() {
     second.event(motion);
     CHECK(std::abs(second.v.pitch - .021f * second.settings.sensitivity) < .0001f);
     second.alive = true;
+    key(second, SDL_SCANCODE_N);
+    CHECK(!second.audio.muteChat);
+    auto &m=second.audio.mixer;
+    auto &sample=m.bank[int(Sound::Pulse)];
+    CHECK(sample.size()>=Mixer::speechFrame);
+    m.talk(1,second.me().pos,second.me(),second.game.bits,sample.data());
+    CHECK(std::any_of(m.voices.begin(),m.voices.end(),[](auto &v){return v.data && v.owner==1;}));
+    key(second, SDL_SCANCODE_N);
+    CHECK(second.audio.muteChat);
+    for (const auto &v:m.voices) CHECK(!v.data || v.owner<0);
     key(second, SDL_SCANCODE_ESCAPE);
     CHECK(second.page == Help);
     click(second, 1140, 666);

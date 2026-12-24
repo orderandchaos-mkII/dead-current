@@ -428,8 +428,12 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
         float splash = .33f * std::sin(2 * pi * 3140 * t) * std::exp(-180 * t);
         coatDrop[i] = (plip + splash) * std::min(1.f, t * 900);
     }
-    for (auto &v : speech)
-        v.resize(960);
+#ifndef DC_WEB
+    // At chat range even a detour of 30 m takes less than eight frames.
+    for (auto &speaker : speech)
+        for (auto &path : speaker)
+            path.reserve(speechBacklog + 9*speechFrame);
+#endif
 }
 void Mixer::Voice::aim(Path path) {
     toAlpha = 1 - std::exp(-2 * pi * path.cutoff / Mixer::hz);
@@ -660,6 +664,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         if(voice && remoteStep)voice->plant(path,rise,ear);
         if (voice && e.kind==Sound::Pulse) {
             voice->shot.set(e,path.delay*343,i==0);
+            // Three guards can fire over one order. Track the strongest
+            // nearby report without adding up their levels or muting a gun
+            // when a player holds push-to-talk.
+            if (i==0 && e.who>=0 && !personal && !(e.timbre&4) && path.cutoff>4000) {
+                const float level=clamp((path.gain-.33f)*2.5f*e.volume*effects,0.f,1.f);
+                if (level>0 && level>=nearbyShot.strength()) nearbyShot={hz*2/5,level};
+            }
             // A guard often fires halfway through a one-word warning. Give
             // the consonants space in that shooter's direct muzzle crack.
             // Keep the low report, other shooters and reflected paths intact.
@@ -887,20 +898,50 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
         sound({ear.pos,1,Sound::Breath,int8_t(id),Road,0,0,0,uint8_t((time/57)%4)},ear,id,bits);
     }
 }
-void Mixer::talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover) {
-    auto &data = speech[id * 6 + nextSpeech[id]++ % 6];
+void Mixer::talk(int id,Vec pos,const Actor &ear,WorldState bits,const float *pcm,Cover cover,uint32_t pollMs) {
+    if (id<0 || id>=clients || !pcm) return;
+    ++nextSpeech[id];
+    auto &speaker=speech[id];
+    // Measure time queued at the source, before propagation. The two arrivals
+    // must stay separated even when one render frame delivers several packets.
+    int ahead=-1;
+    array<Voice*,2> playing{};
+    for (auto &v:voices) {
+        if (!v.data || v.owner!=id) continue;
+        const int path=v.data==&speaker[0] ? 0 : 1;
+        playing[path]=&v;
+        ahead=std::max(ahead,int(v.data->size())-int(std::lround(v.cursor+v.initialDelay*hz)));
+    }
+    // Leave one network poll and one frame of look-ahead for Opus repair.
+    // Bound the queue even when gameplay stalls.
+    if (ahead>speechBacklog) return;
+    if (ahead<0) ahead=(hz/1000)*(20+clamp(int(std::min(pollMs,55u)),20,55));
+    array<float,speechFrame> samples;
     auto &filter=microphone[id];
     filter.cover=cover;
-    for(int n=0;n<960;++n)data[n]=filter.filter(pcm[n]);
-    auto routes = acoustics(ear.pos, ear.yaw, pos, bits);
-    float pending = 0;
-    for (auto &v : voices)
-        if (v.data && v.owner == id)
-            pending = std::max(pending, (960 - v.cursor) / hz);
-    for (int i = 0; i < routes.count; i++) {
-        auto r = routes.route[i];
-        r.delay = std::max(r.delay, std::min(.09f, pending));
-        play(data, r, 1.52f, 1, id);
+    for (int n=0;n<speechFrame;++n) samples[n]=filter.filter(pcm[n]);
+    const auto routes=acoustics(ear.pos,ear.yaw,pos,bits);
+    for (int i=0;i<routes.count;++i) {
+        auto &data=speaker[i];
+        const auto path=routes.route[i];
+        auto *v=playing[i];
+        if (!v || v->data!=&data) {
+            data.clear();
+            v=play(data,path,1.52f,1,id);
+            if (!v) continue;
+            v->cursor=std::round(v->cursor)-ahead;
+        } else {
+            // Retain the ear delay, filter history and unread samples. Compact
+            // on the game thread only when the reserved space is exhausted.
+            if (data.size()+speechFrame>data.capacity()) {
+                const int read=clamp(int(v->cursor),0,int(data.size()));
+                data.erase(data.begin(),data.begin()+read);
+                v->cursor-=read;
+            }
+            v->aim(path);
+            v->send=insideRoom ? .24f : .055f;
+        }
+        data.insert(data.end(),samples.begin(),samples.end());
     }
 }
 void Mixer::mix(float *dst, int frames) {
@@ -930,7 +971,7 @@ void Mixer::mix(float *dst, int frames) {
                 v.data = nullptr;
                 continue;
             }
-            if (v.route>=0 || v.texture || v.stepCutoff) {
+            if (v.route>=0 || v.texture || v.stepCutoff || v.owner>=0) {
                 float follow=v.looping?.00051f:.005f;
                 v.l += follow * (v.toL-v.l);
                 v.r += follow * (v.toR-v.r);
@@ -972,7 +1013,7 @@ void Mixer::mix(float *dst, int frames) {
             v.history[v.offset] = v.lp;
             int delay = int(std::abs(v.earDelay));
             float delayed = v.history[(v.offset + 32 - delay) & 31];
-            if (v.route>=0 || v.stepCutoff)
+            if (v.route>=0 || v.stepCutoff || v.owner>=0)
                 delayed += (std::abs(v.earDelay)-delay) * (v.history[(v.offset + 31 - delay) & 31]-delayed);
             v.offset = (v.offset + 1) & 31;
             // The head casts a frequency-dependent shadow on the far ear.
@@ -981,6 +1022,18 @@ void Mixer::mix(float *dst, int frames) {
             delayed+=.025f*std::abs(v.earDelay)*(v.shadow-delayed);
             auto bus=v.owner>=0?RoomTail::Speech:v.background?RoomTail::Weather:RoomTail::Effects;
             float gain=volume[bus];
+            const bool mic=v.owner>=0 && v.owner<clients && v.data==&speech[v.owner][0];
+            const bool call=v.performer>=0 && v.route==0 && !v.reflection && !v.mouth &&
+                            v.reach>dialogue::carry(dialogue::Quiet);
+            if (mic || call) {
+                // Only clear direct speech gets help. Leave whispers, distant
+                // voices, sound coming around a corner and room returns alone.
+                const float power=v.toL*v.toL+v.toR*v.toR;
+                const float close=clamp((power-.035f)*4.f,0.f,1.f);
+                const float target=v.toAlpha>.4f ? nearbyShot.strength(i)*close : 0.f;
+                v.speechLift+=.011f*(target-v.speechLift);
+                gain*=1.f+(mic?1.8f:1.25f)*v.speechLift/(1.f+7.f*v.lp*v.lp);
+            }
             if(bus!=RoomTail::Weather)
                 foreground=std::max(foreground,gain*(v.l+v.r)*std::abs(v.lp));
             l += gain * v.l * (v.earDelay > 0 ? delayed : v.lp);
@@ -1005,6 +1058,21 @@ void Mixer::mix(float *dst, int frames) {
             dst[2 * i + ch] = muted ? 0 : v / (1 + std::abs(v));
         }
     }
+    nearbyShot.remaining=std::max(0,nearbyShot.remaining-frames);
+}
+void Audio::setChatMuted(bool on) {
+    if (on==muteChat) return;
+    muteChat=on;
+    if (!on) return;
+    lock();
+    for (auto &v:mixer.voices) if (v.owner>=0) v={};
+    mixer.microphone={};
+    received={};
+    mixer.reverb.tank[RoomTail::Speech]={};
+    unlock();
+#ifndef DC_WEB
+    for (auto *decoder:decoders) if (decoder) opus_decoder_ctl(decoder,OPUS_RESET_STATE);
+#endif
 }
 #ifndef DC_WEB
 static void SDLCALL fill(void *data, SDL_AudioStream *stream, int bytes, int) {
@@ -1037,6 +1105,8 @@ bool Audio::capture(bool on) {
     if (!encoder)
         return false;
     opus_encoder_ctl(encoder, OPUS_SET_BITRATE(24000));
+    opus_encoder_ctl(encoder, OPUS_SET_INBAND_FEC(1));
+    opus_encoder_ctl(encoder, OPUS_SET_PACKET_LOSS_PERC(8));
     SDL_AudioSpec spec{SDL_AUDIO_F32, 1, 48000};
     mic = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_RECORDING, &spec, nullptr, nullptr);
     return mic && SDL_ResumeAudioStreamDevice(mic);
@@ -1048,16 +1118,31 @@ int Audio::encode(unsigned char *packet) {
         return 0;
     return opus_encode_float(encoder, pcm, 960, packet, 400);
 }
-void Audio::receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size,Cover cover) {
-    if (muteChat || id < 0 || id >= clients || dist(ear.pos, pos) > 23)
+void Audio::receive(int id,Vec pos,const Actor &ear,WorldState bits,const unsigned char *buf,int size,Cover cover,
+                    uint32_t pollMs,int serial) {
+    if (muteChat || id<0 || id>=clients) return;
+    if (dist(ear.pos,pos)>23) {
+        received[id]={};
         return;
+    }
     int err;
-    float pcm[960];
+    if (!buf || size<=0 || size>400 || opus_packet_get_nb_samples(buf,size,48000)!=960 ||
+        opus_packet_get_nb_channels(buf)!=1) return;
+    float pcm[960],prior[960];
     if (!decoders[id])
         decoders[id] = opus_decoder_create(48000, 1, &err);
-    if (decoders[id] && opus_decode_float(decoders[id], buf, size, pcm, 960, 0) == 960) {
+    if (!decoders[id]) return;
+    const auto now=SDL_GetTicks();
+    auto &last=received[id];
+    // Decode at most one missing frame from this packet's in-band redundancy.
+    // Never wait for a retransmission or fill a pause between transmissions.
+    const bool missed=serial>=0 && last.serial>=0 && uint16_t(serial-last.serial)==2 && now-last.at<160;
+    const bool recovered=missed && opus_decode_float(decoders[id],buf,size,prior,960,1)==960;
+    if (opus_decode_float(decoders[id],buf,size,pcm,960,0)==960) {
+        last={serial,now};
         lock();
-        mixer.talk(id, pos, ear, bits, pcm,cover);
+        if (recovered) mixer.talk(id,pos,ear,bits,prior,cover,pollMs);
+        mixer.talk(id,pos,ear,bits,pcm,cover,pollMs);
         unlock();
     }
 }

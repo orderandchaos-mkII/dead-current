@@ -268,6 +268,82 @@ void overlappingSpeech(Mixer &m) {
     m.voices={};
 }
 
+void proximitySpeech(Audio &audio) {
+    auto &m=audio.mixer;
+    const auto &entries=trial::layout(0).thresholds;
+    auto gate=std::find_if(entries.begin(),entries.end(),[](const auto &d){return d.gate==0;});
+    CHECK(gate!=entries.end());
+    Actor ear{};
+    ear.pos=gate->at-gate->out*1.5f;
+    const Vec source=gate->at+gate->out*1.5f;
+    const auto paths=acoustics(ear.pos,ear.yaw,source,{});
+    CHECK(paths.count==2 && paths.route[1].delay>paths.route[0].delay);
+    const auto &pcm=m.lines[0];
+    constexpr int frame=Mixer::speechFrame, packets=20;
+    CHECK(pcm.size()>=packets*frame);
+    const float environment=m.environment;
+    m.environment=0;
+    auto render=[&](int batch) {
+        m.voices={};m.microphone={};m.reverb={};
+        vector<float> stereo(2*(packets+3)*frame);
+        for (int i=0;i<packets;i+=batch) {
+            for (int j=0;j<batch;++j)
+                m.talk(1,source,ear,{},pcm.data()+(i+j)*frame,Cover::Helmet);
+            int active=0;
+            for (const auto &v:m.voices) if (v.data && v.owner==1) {
+                const int path=v.data==&m.speech[1][0] ? 0 : 1;
+                const int delay=int(std::round(paths.route[path].delay*m.hz));
+                CHECK(int(v.data->size())-int(v.cursor)==delay+(batch+2)*frame);
+                ++active;
+            }
+            CHECK(active==2);
+            m.mix(stereo.data()+2*i*frame,batch*frame);
+        }
+        m.mix(stereo.data()+2*packets*frame,3*frame);
+        CHECK(std::any_of(stereo.begin(),stereo.end(),[](float v){return std::abs(v)>.001f;}));
+        return stereo;
+    };
+    // Identical stereo samples across single and batched deliveries, including
+    // filter and interaural history when a queue is compacted mid-word.
+    const auto singles=render(1);
+    CHECK(singles==render(4));
+    for (int i=1;i<clients;++i)
+        for (int j=0;j<4;++j) m.talk(i,source,ear,{},pcm.data()+j*frame,Cover::Cloth);
+    CHECK(std::count_if(m.voices.begin(),m.voices.end(),[](auto &v){return v.data;})==2*(clients-1));
+    const auto saved=m.speech[1][0];
+    for (int j=0;j<30;++j) m.talk(1,source,ear,{},pcm.data());
+    CHECK(m.speech[1][0].size()<=Mixer::speechBacklog+frame);
+    CHECK(std::equal(saved.begin(),saved.end(),m.speech[1][0].begin()));
+    CHECK(m.reverb.tank[RoomTail::Speech].active>0);
+    auto *effect=m.play(pcm,{0,1,17000,0},1);
+    audio.setChatMuted(true);
+    CHECK(effect && effect->data==&pcm);
+    CHECK(!m.reverb.tank[RoomTail::Speech].active);
+    for (const auto &v:m.voices) CHECK(!v.data || v.owner<0);
+    audio.setChatMuted(false);
+    auto lift=[&](bool open,int shooter,bool suppressed) {
+        m.voices={};m.nearbyShot={};
+        WorldState bits{uint16_t(open),0};
+        Event shot{};
+        shot.kind=Sound::Pulse;
+        shot.who=shooter;
+        shot.volume=1;
+        shot.pos=source;
+        shot.timbre=suppressed?4:0;
+        m.sound(shot,ear,0,bits);
+        for (int j=0;j<4;++j) m.talk(1,source,ear,bits,pcm.data()+j*frame);
+        vector<float> output(6*frame);
+        m.mix(output.data(),3*frame);
+        for (const auto &v:m.voices) if(v.data==&m.speech[1][0]) return v.speechLift;
+        throw std::runtime_error("Missing speech path");
+    };
+    CHECK(lift(true,1,false)>.5f);
+    CHECK(lift(false,1,false)==0);
+    CHECK(lift(true,1,true)==0);
+    CHECK(lift(true,0,false)==0);
+    m.voices={};m.reverb={};m.nearbyShot={};m.environment=environment;
+}
+
 void reviewBank(Mixer &m,const string &bank) {
     const auto prior=m.cast;
     m.cast=readLibrary(bank);
@@ -382,6 +458,7 @@ int main(int argc,char **argv)try {
     lostTake(app.audio.mixer);
     patrol(app.audio.mixer,argv[1]);
     overlappingSpeech(app.audio.mixer);
+    proximitySpeech(app.audio);
     const bool review=argc==4 && string(argv[2])=="--compare";
     if(review)reviewBank(app.audio.mixer,argv[3]);
     audition(app.audio.mixer,argv[1],argc>2 && !review?argv[2]:"");

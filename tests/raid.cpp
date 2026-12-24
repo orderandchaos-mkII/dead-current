@@ -361,6 +361,20 @@ static void mixing() {
     CHECK(audio.mixer.nextSpeech[1] == 1);
     audio.receive(1, {0, 10}, ear, 0, packet, bytes);
     CHECK(audio.mixer.nextSpeech[1] == 1);
+    auto voice=[&](int frame,float z=61.f){
+        audio.receive(2,{0,z},ear,{},packet,bytes,Cover::Cloth,17,frame);
+        return audio.mixer.nextSpeech[2];
+    };
+    CHECK(voice(65535)==1);
+    CHECK(voice(1)==3);  // one missing packet across a 16-bit wrap
+    CHECK(voice(4)==4);  // never stretch a larger hole into a sentence
+    CHECK(voice(5,10)==4);
+    CHECK(voice(6)==5);  // no repair across a range boundary
+    audio.setChatMuted(true);
+    CHECK(voice(7)==5);
+    audio.setChatMuted(false);
+    CHECK(voice(8)==6);
+    CHECK(voice(-1)==7 && voice(10)==8); // previous host, no sequence
     opus_encoder_destroy(enc);
 }
 static void factions() {

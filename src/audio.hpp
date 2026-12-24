@@ -42,6 +42,7 @@ struct Mixer {
         int lag = 0, offset = 0;
         array<float, 32> history{};
         int owner = -1;
+        float speechLift = 0;
         Vocal vocal{};
         int performer=-1, fade=0;
         int receiver=-1;
@@ -85,7 +86,16 @@ struct Mixer {
     array<int,3> listening{{-1,-1,-1}};
     bool readTelephones(const string &path);
     void handsets(const Actor &ear,int time,int id,WorldState bits,const Exchange &board);
-    array<vector<float>, 36> speech;
+    // Each talker has a continuous direct path and at most one doorway path.
+    static constexpr int speechFrame=hz/50, speechBacklog=7*speechFrame;
+    array<array<vector<float>,2>,clients> speech;
+    struct NearbyShot {
+        int remaining=0;
+        float level=0;
+        float strength(int frame=0) const {
+            return level*clamp(float(remaining-frame)/(hz*.25f),0.f,1.f);
+        }
+    } nearbyShot;
     array<Vocal,clients> microphone{};
     array<vector<float>,std::size(dialogue::takes)> lines;
     array<vector<uint8_t>,std::size(dialogue::orders)> commands;
@@ -130,7 +140,8 @@ struct Mixer {
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board={});
     void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={},const Game *game=nullptr);
-    void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,Cover cover=Cover::Open);
+    void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,
+              Cover cover=Cover::Open, uint32_t pollMs=0);
     void mix(float *dst, int frames);
 };
 struct Audio {
@@ -139,11 +150,15 @@ struct Audio {
     SDL_AudioStream *out = nullptr, *mic = nullptr;
     OpusEncoder *encoder = nullptr;
     array<OpusDecoder *, clients> decoders{};
+    struct Reception { int serial=-1; uint64_t at=0; };
+    array<Reception,clients> received{};
     bool muteChat = false;
+    void setChatMuted(bool on);
     void start();
     bool capture(bool on);
     int encode(unsigned char *packet);
-    void receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size,Cover cover=Cover::Open);
+    void receive(int id, Vec pos, const Actor &ear, WorldState bits, const unsigned char *buf, int size,
+                 Cover cover=Cover::Open, uint32_t pollMs=0, int serial=-1);
     void lock() {
         if (out)
             SDL_LockAudioStream(out);

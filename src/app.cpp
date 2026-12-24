@@ -614,7 +614,7 @@ void App::event(const SDL_Event &e) {
         zoom(1);
         break;
     case SDL_SCANCODE_N:
-        audio.muteChat = !audio.muteChat;
+        audio.setChatMuted(!audio.muteChat);
         notify(audio.muteChat ? "Voice muted" : "Voice enabled");
         break;
     case SDL_SCANCODE_F10:

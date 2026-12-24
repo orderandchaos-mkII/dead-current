@@ -158,12 +158,8 @@ void mix(App &app, const P &p) {
     a.mixer.environment = p.environment / 100.f;
     a.mixer.chat = p.voice / 100.f;
     a.mixer.muted = p.muted;
-    if (p.muteChat && !a.muteChat)
-        for (auto &v : a.mixer.voices)
-            if (v.owner >= 0)
-                v.data = nullptr;
-    a.muteChat = p.muteChat;
     a.unlock();
+    a.setChatMuted(p.muteChat);
 }
 struct Area {
     float x, y, w;

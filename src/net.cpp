@@ -994,6 +994,8 @@ void serve(uint16_t port, bool night, int area) {
     array<bool, clients> joined{};
     array<Replication,clients> outgoing;
     array<VoiceLevel,clients> speech;
+    array<bool,clients> numberedVoice{};
+    array<std::bitset<clients>,clients> heardLast{};
     std::cout << world(g.bits).name << " / UDP " << port << " / 60 Hz / six slots" << std::endl;
     using Clock = std::chrono::steady_clock;
     auto next = Clock::now();
@@ -1009,6 +1011,9 @@ void serve(uint16_t port, bool night, int area) {
                     continue;
                 }
                 joined[id] = true;
+                numberedVoice[id]=false;
+                heardLast[id].reset();
+                for (auto &audience:heardLast) audience.reset(id);
                 outgoing[id]=Replication{};
                 controls[id].reset(g.input[id]);
                 g.acknowledged[id]=0;
@@ -1049,19 +1054,31 @@ void serve(uint16_t port, bool night, int area) {
                         refused.send(ev.peer, 0, true);
                     }
                     dirty = true;
-                } else if (type==Type::Voice && speech[id].accept(g,id,m.data.data()+m.offset,m.left())) {
-                    Packet msg(Type::Voice);
-                    msg.put(id);
-                    msg.put(g.a[id].pos);
-                    msg.put(dialogue::wearing(g.a[id].raider(),g.p[id].gear.wear(Head)));
-                    while (m.left()) {
-                        uint8_t b = 0;
-                        m.read(b);
-                        msg.put(b);
+                } else if (type==Type::VoiceFrame && ev.channelID==0 && !m.left() && !numberedVoice[id]) {
+                    numberedVoice[id]=true;
+                    Packet(Type::VoiceFrame).send(ev.peer,0,true);
+                } else if (type==Type::Voice || (type==Type::VoiceFrame && numberedVoice[id])) {
+                    uint16_t serial=0;
+                    if (type==Type::VoiceFrame && !m.read(serial)) continue;
+                    if (!speech[id].accept(g,id,m.data.data()+m.offset,m.left())) continue;
+                    const auto cover=dialogue::wearing(g.a[id].raider(),g.p[id].gear.wear(Head));
+                    std::bitset<clients> audience;
+                    for (int k=0;k<clients;++k) {
+                        if (!joined[k] || k==id || g.a[k].hp<=0 || dist(g.a[k].pos,g.a[id].pos)>23) continue;
+                        audience.set(k);
+                        // A listener coming back into range must not repair a
+                        // frame the host intentionally withheld.
+                        const bool numbered=type==Type::VoiceFrame && numberedVoice[k] && heardLast[id][k];
+                        Packet msg(numbered ? Type::VoiceFrame : Type::Voice);
+                        if (numbered) msg.put(serial);
+                        msg.put(id);
+                        msg.put(g.a[id].pos);
+                        msg.put(cover);
+                        msg.data.insert(msg.data.end(),m.data.begin()+m.offset,m.data.end());
+                        msg.size=msg.data.size();
+                        msg.send(&h->peers[k],3);
                     }
-                    for (int k = 0; k < clients; k++)
-                        if (joined[k] && k != id && g.a[k].hp > 0 && dist(g.a[k].pos, g.a[id].pos) <= 23)
-                            msg.send(&h->peers[k], 3);
+                    heardLast[id]=audience;
                 }
             }
         }
@@ -1133,17 +1150,25 @@ void Client::command(Command c) {
     m.send(peer, 0, true);
 }
 void Client::voice(Audio &audio) {
-    for (int j = 0; j < 4; j++) {
-        Packet m(Type::Voice);
-        m.data.resize(401);
-        int n = audio.encode(m.data.data() + 1);
+    int sent=0;
+    for (; sent < 4; ++sent) {
+        Packet m(numberedVoice ? Type::VoiceFrame : Type::Voice);
+        if (numberedVoice) m.put(voiceSerial);
+        m.data.resize(m.size+400);
+        int n = audio.encode(m.data.data()+m.size);
         if (n <= 0)
             break;
         m.size += n;
+        ++voiceSerial;
         m.send(peer, 3);
     }
+    // The next service call can be a whole rendered frame away.
+    if (sent) enet_host_flush(host);
 }
 void Client::poll(Game &g, Audio &audio) {
+    const uint32_t now=enet_time_get();
+    const uint32_t interval=lastPoll ? now-lastPoll : 0;
+    lastPoll=now;
     ENetEvent ev{};
     while (enet_host_service(host, &ev, 0) > 0) {
         if (ev.type == ENET_EVENT_TYPE_DISCONNECT) {
@@ -1161,8 +1186,12 @@ void Client::poll(Game &g, Audio &audio) {
             continue;
         if (type == Type::Hello) {
             int i;
-            if (id<0 && m.read(i) && !m.left() && i >= 0 && i < clients)
+            if (id<0 && m.read(i) && !m.left() && i >= 0 && i < clients) {
                 id = i;
+                // Older hosts ignore this offer. Start with ordinary voice
+                // and use frame numbers only after the host acknowledges.
+                Packet(Type::VoiceFrame).send(peer,0,true);
+            }
             continue;
         }
         if (id < 0)
@@ -1186,13 +1215,20 @@ void Client::poll(Game &g, Audio &audio) {
             prediction.winding=0;
             refused = true;
             break;
+        case Type::VoiceFrame:
         case Type::Voice: {
+            uint16_t serial=0;
+            if (type==Type::VoiceFrame) {
+                if (!m.left() && ev.channelID==0) { numberedVoice=true; break; }
+                if (!numberedVoice || !m.read(serial)) break;
+            }
             int who;
             Vec pos;
             Cover cover;
             if (m.read(who) && m.read(pos) && m.read(cover) && cover<=Cover::Pressure && m.left() && m.left() <= 400 && g.a[id].hp > 0 &&
                 std::isfinite(pos.x) && std::isfinite(pos.z))
-                audio.receive(who, pos, g.a[id], g.bits, m.data.data() + m.offset, int(m.left()),cover);
+                audio.receive(who,pos,g.a[id],g.bits,m.data.data()+m.offset,int(m.left()),cover,interval,
+                              type==Type::VoiceFrame ? int(serial) : -1);
             break;
         }
         case Type::Strike: {
