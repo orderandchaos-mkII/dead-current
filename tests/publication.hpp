@@ -1,5 +1,6 @@
 #pragma once
 #include "search-fixture.hpp"
+#include "raid-clock.hpp"
 #include "cast-stills.hpp"
 #include "encounter-stills.hpp"
 #include "district-stills.hpp"
@@ -53,6 +54,45 @@ inline void publicationMenus(App &app,const string &folder) {
     for(int d=0;d<districtCount;++d){
         app.chooseDistrict(d);
         shot(Briefing,std::array<string,3>{"briefing","breakwater-briefing","meridian-briefing"}[d]);
+    }
+}
+
+// Check the same keyboard entry points at full size, at the narrowest
+// supported aspect ratio, and on approach to a called-out destination.
+inline void mapStills(App &app,const string &folder) {
+    auto key=[&](SDL_Scancode code) {
+        SDL_Event e{};
+        e.type=SDL_EVENT_KEY_DOWN;
+        e.key.scancode=code;
+        app.event(e);
+    };
+    for(int area=0;area<districtCount;area++) {
+        const auto tag=folder+std::array<string,3>{"switchyard","breakwater","meridian"}[area];
+        app.alive=false;
+        auto &g=app.game;
+        g=Game(1986);
+        if(!g.selectDistrict(area))throw std::runtime_error("No district");
+        for(int j=0;j<jobCount;j++)if(jobs[j].district==area) {
+            if(!g.command(app.id,{Action::Accept,j,jobs[j].vendor}))throw std::runtime_error("No contract");
+            break;
+        }
+        app.show(Briefing);app.message=0;
+        key(SDL_SCANCODE_M);
+        if(app.page!=RaidMap)throw std::runtime_error("No planning map");
+        screenStill(app,tag+"-plan");
+        screenStill(app,tag+"-compact",1080);
+        key(SDL_SCANCODE_M);
+        app.deploy();app.update(.021f);
+        if(app.page!=Raid)throw std::runtime_error("Cannot start map study");
+        key(SDL_SCANCODE_M);
+        screenStill(app,tag+"-map");
+        key(SDL_SCANCODE_F);
+        screenStill(app,tag+"-location");
+        key(SDL_SCANCODE_HOME);
+        g.time=limit-119*RaidClock::rate;
+        screenStill(app,tag+"-deadline",1080);
+        key(SDL_SCANCODE_ESCAPE);
+        if(app.page!=Raid)throw std::runtime_error("Cannot resume from map");
     }
 }
 
@@ -199,6 +239,7 @@ inline void publicationRaid(App &app,const string &folder) {
 inline void publication(App &app,const string &folder,const string &group) {
     ultraStill(app.v,false);
     if(group=="menus")return publicationMenus(app,folder);
+    if(group=="maps")return mapStills(app,folder);
     if(group=="raid")return publicationRaid(app,folder);
     if(group=="falls")return fallStills(app,folder,false,true);
     if(group=="melee")return meleeStills(app,folder,"all");

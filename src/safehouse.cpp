@@ -72,9 +72,11 @@ void App::footer() {
     if(page==Briefing && !alive) {
         if(button(236,646,162,"GEAR + STASH",false,40)) show(Pack);
         if(button(408,646,134,"TRADERS",false,40)) visit(recommended());
+        if(button(552,646,175,"DISTRICT MAP   /   M",false,40)) show(RaidMap);
         if(button(r-243,642,243,"ENTER RAID    /    "+RaidClock(0).text(),true,49)) deploy();
     } else {
         if(button(r-158,646,158,"SETTINGS",false,40)) show(Options);
+        if(page==Help && button(421,646,175,"DISTRICT MAP   /   M",false,40)) show(RaidMap);
         if(!alive) {
             if(button(r-346,646,178,"DEPLOYMENT",true,40)) show(Briefing);
             if(button(236,646,175,"GEAR + STASH",false,40)) show(Pack);
@@ -124,6 +126,7 @@ void App::base() {
     if(button(left,516,151,"TRADERS",false,42)) visit(recommended());
     if(button(left+161,516,142,"WORKBENCH",false,42)) show(Bench);
     if(online && button(left+313,516,131,"EXCHANGE",false,42)) show(Market);
+    if(!online && button(left+313,516,131,"MAP   /   M",false,42)) show(RaidMap);
     ui.text(left,586,to_string(u.cash)+" CR",16,mint);
     ui.text(left+122,586,kg(kit.weight())+"     /     "+to_string(kit.cargo())+" OF "+
             to_string(kit.capacity())+" CARGO",15,kit.capacity()?white:orange);
@@ -229,7 +232,7 @@ void App::briefing() {
     const char *report=meridian?"Showers on the market awnings. The exchange has power.":
             marsh?"Wind off the locks. Watch the open spans.":"Storm over the cut. Freight line on emergency power.";
     ui.text(x+14,475,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
-    const char *exitHint="O O   Find exits. Avoid red. Jump through when open.";
+    const char *exitHint="M   District map.   O O   Check your exits. Jump through when open.";
     ui.text(x+14,496,exitHint,std::min(14.f,(w-28)/ui.measure(exitHint,1)),mint);
 #endif
     const auto &g=equipment();

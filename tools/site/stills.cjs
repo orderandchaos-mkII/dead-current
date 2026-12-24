@@ -24,6 +24,7 @@ function take(group,ids,dir=''){
   for(const id of words(ids))singles[dir+id]=group+'/'+id
 }
 take('menus','base relay-log settings archive coming-soon operator-motion traders loadout bench bench-preview briefing breakwater-briefing meridian-briefing')
+for(const district of districts)take('maps',district+'-plan '+district+'-map','ui/')
 take('raid','raid extracts night torch flare choir undertide hollow rival-lights')
 take('cast','horror-guide roster voice-wheel')
 take('bags','packed-bag nested-bag','ui/')

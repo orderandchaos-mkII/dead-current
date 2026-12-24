@@ -16,6 +16,16 @@ struct RaidClock {
     constexpr bool warning() const { return urgent() && left>alert-notice; }
     constexpr bool finalSeconds() const { return left>0 && left<=30*rate; }
     constexpr bool crossed(RaidClock previous) const { return previous.left>alert && warning(); }
+    // The map and watch reveal only assigned exits and the player's own
+    // active calls. Neither a distant switch nor a secret opens a marker.
+    int exitTicks(const Game &game,int id,int exit) const {
+        const auto &player=game.p[id];
+        const int mask=1<<exit;
+        if(player.exits&mask)return left;
+        if(!(player.calling&game.bonuses()&mask))return -1;
+        if(exit==serviceExit(game.bits))return std::min(left,game.conditions.serviceUntil-game.time);
+        return left;
+    }
     static std::string digits(int seconds) {
         seconds=std::clamp(seconds,0,99*60+59);
         std::string value="00:00";

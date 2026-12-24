@@ -61,6 +61,7 @@ def verify():
         require(len(data)==record['bytes'] and hashlib.sha256(data).hexdigest()==record['sha256'],
                 'Rebuild the solo preview for '+name)
     require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
+             'data/switchyard-map.bin.gz','data/breakwater-map.bin.gz','data/meridian-map.bin.gz',
              'data/meridian.bin.gz','data/ambience.dca','data/weather.dca'} <= set(assets),'Missing game files')
     require(not {'data/kestrel.bin.gz','data/silt.bin.gz'}.intersection(assets),'Retired district in manifest')
     files=[]

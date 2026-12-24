@@ -387,6 +387,11 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await expect(page.locator('#game')).toBeVisible();
   await shot(page,'breakwater-raid');
   await page.keyboard.press('m');
+  await page.waitForFunction(()=>!document.pointerLockElement);
+  await shot(page,'breakwater-map');
+  await page.keyboard.press('f');
+  await shot(page,'breakwater-location');
+  await page.keyboard.press('m');
   await page.keyboard.press('o');
   await shot(page,'timer');
   await page.waitForTimeout(520);
@@ -468,6 +473,68 @@ test('reset requires confirmation and only removes this browser profile',async({
   expect(await page.evaluate(()=>({...localStorage}))).toEqual({[settings]:'settings',unrelated:'untouched'});
   await page.reload();
   await expect(reset).toBeHidden();
+});
+
+test('district maps load on demand, follow the selector and resume a live raid',async({page})=>{
+  test.setTimeout(240000);
+  page.setDefaultTimeout(45000);
+  await page.setViewportSize({width:1064,height:808});
+  await page.goto(base+'play/index.html');
+  await page.evaluate(()=>{
+    const create=window.DeadCurrent.create;
+    window.DeadCurrent.create=async(...args)=>{
+      const api=await create(...args);
+      window.currentPage=()=>api.dcPage();
+      return api;
+    };
+    window.prints=[];
+    const gl=WebGL2RenderingContext.prototype,upload=gl.texImage2D;
+    gl.texImage2D=function(...args){
+      if(args[3]===1152 && args[4]===1664) {
+        const data=args[8];
+        window.prints.push(Array.from({length:32},(_,i)=>data[(i+1)*55931*4]));
+      }
+      return upload.apply(this,args);
+    };
+  });
+  const at=async n=>{
+    await page.waitForFunction(k=>window.currentPage?.()===k || document.getElementById('error').textContent,n);
+    await expect(page.locator('#error')).toHaveText('');
+  };
+  const key=async(code,n)=>{await page.keyboard.press(code);await at(n);};
+  await page.locator('#launch').click();
+  await at(0);
+  expect(await page.evaluate(()=>window.prints)).toEqual([]);
+  // Sample the RGB upload against the real indexed sheet, independent of
+  // gamma, interpolation, scene quality and the runner's starting point.
+  const expected=[];
+  for(const area of ['switchyard','breakwater','meridian']){
+    await key(expected.length?'ArrowRight':'m',16);
+    const image=require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'play/data/'+area+'-map.bin.gz')));
+    expected.push(Array.from({length:32},(_,i)=>image[image[768+(i+1)*55931]*3]));
+    await page.waitForFunction(n=>window.prints.length>=n || document.getElementById('error').textContent,expected.length);
+    expect(await page.evaluate(()=>window.prints)).toEqual(expected);
+  }
+  await key('Escape',0);
+  await key('Enter',2);
+  await key('m',16);
+  await key('m',2);
+  await key('Enter',1);
+  await key('m',16);
+  await page.waitForFunction(()=>!document.pointerLockElement);
+  await key('f',16);
+  const box=await page.locator('#game').boundingBox();
+  const move=(x,y)=>page.mouse.move(box.x+x*box.height/720,box.y+y*box.height/720);
+  await move(426,330);await page.mouse.wheel(0,-100);
+  await page.mouse.down();await move(350,210);await page.mouse.up();
+  await shot(page,'meridian-map-detail');
+  await key('Home',16);
+  await move(833,206);await page.mouse.down();await page.mouse.up();
+  await shot(page,'meridian-exit');
+  await move(853,670);await page.mouse.down();await page.mouse.up();
+  await at(1);
+  expect(await page.evaluate(()=>window.prints)).toEqual(expected);
+  expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
 });
 
 test('ending a raid renders the report and allows another deployment',async({page})=>{
@@ -553,6 +620,7 @@ test('local preview opens offline and accepts a click after resize',async({page}
   await page.locator('#guide').click();
   await expect(page.locator('#controls')).toBeVisible();
   await expect(page.locator('#controls')).toContainText('Mara / Supplies');
+  await expect(page.locator('#controls')).toContainText('Open the district map');
   await page.keyboard.press('Escape');
   await expect(page.locator('#controls')).toBeHidden();
   await expect(page.locator('#game')).toBeFocused();

@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 14636808,
-    "sha256": "93b918fdd9263b501a941d39bad75cdb001e1e354eb6a15e1502f73561ea812d"
+    "bytes": 14670126,
+    "sha256": "97718854ee90f84f9e33bc6796e147ac6e7a5cf3e8176283383f202913af2a8d"
   },
   {
     "path": "data/type.bin.gz",
@@ -118,5 +118,20 @@
     "path": "data/traders.bin.gz",
     "bytes": 1031203,
     "sha256": "f7665d9b7b3ea89ce7b13a04b87b16b9944bdebbc55d80c23158ff9393c715f7"
+  },
+  {
+    "path": "data/switchyard-map.bin.gz",
+    "bytes": 223155,
+    "sha256": "b8fd4c331ef91eeb46594f8ede8ba34f658d20a891a507990d28a9e84eb8b5d0"
+  },
+  {
+    "path": "data/breakwater-map.bin.gz",
+    "bytes": 171439,
+    "sha256": "da626921c2a04255905fd61530196fddbc84a8e543f291b7ab165b03369a0e66"
+  },
+  {
+    "path": "data/meridian-map.bin.gz",
+    "bytes": 186126,
+    "sha256": "0dbb03bb67887b6d429dc3c16d1a23b74730e6ffeb0999ec9ef4d69abc78c389"
   }
 ]

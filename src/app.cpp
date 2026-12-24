@@ -141,6 +141,13 @@ void App::loadProfile(const string &file) {
     save();
 }
 void App::show(Page n) {
+    if(n==RaidMap) {
+        if((page!=Base && page!=Briefing && page!=Raid && page!=Help) ||
+           v.descent>=0 || (alive && game.held(id)))return;
+        mapReturn=page;
+        mapView={};
+    }
+    if(page==RaidMap)mapView.dragging=false;
     if((n==Roster || n==Briefing) && alive)return;
     if (page==Pack && n!=Pack && !alive && tableOpen && !closeTable()) return;
     if(page!=n) {dropTap=watchTap=watchHold=0;showExits=false;waitingForBag=-1;}
@@ -273,6 +280,7 @@ void App::event(const SDL_Event &e) {
         speaking=false;
         quadrant=-1;
         benchDrag = false;
+        mapView.dragging=click=false;
         benchSpin = benchTilt = 0;
         inv = {};
         modifiers = SDL_KMOD_NONE;
@@ -297,6 +305,10 @@ void App::event(const SDL_Event &e) {
               y = e.type == SDL_EVENT_MOUSE_MOTION ? e.motion.y : e.button.y;
         mx = int(x * ui.w / std::max(1, w));
         my = int(y * ui.h / std::max(1, h));
+    }
+    if (page==RaidMap) {
+        mapEvent(e);
+        return;
     }
     if (page == Bench) {
         const auto area=benchViewport();
@@ -451,6 +463,10 @@ void App::event(const SDL_Event &e) {
     if (page==Debrief) {
         if (c==SDL_SCANCODE_RETURN || c==SDL_SCANCODE_KP_ENTER || c==SDL_SCANCODE_ESCAPE) show(Base);
         else if (c==SDL_SCANCODE_TAB) show(Pack);
+        return;
+    }
+    if (c == SDL_SCANCODE_M && focused) {
+        show(RaidMap);
         return;
     }
     if (c == SDL_SCANCODE_ESCAPE) {
@@ -702,7 +718,7 @@ void App::update(float dt, int observer) {
             ads=fire=fired=false;
         if (game.held(id)) {
             ads=fire=fired=speaking=false;
-            if (page==Pack || page==Triage) show(Raid);
+            if (page==Pack || page==Triage || page==RaidMap) show(Raid);
         }
         const bool *keys = SDL_GetKeyboardState(nullptr);
         auto key = [&](SDL_Scancode k) { return page == Raid && focused && keys && keys[k]; };
@@ -869,7 +885,7 @@ void App::help() {
                              {"R   /   SHIFT + R", "Reload / switch charge type"},
                              {"F   /   TAB   /   X", "Interact / pack / health"},
                              {"1   2   3   /   4 - 0", "Pistol, sling, back / quick use"},
-                             {"L  /  G  /  H", "Torch / night vision / help"},
+                             {"L  /  G  /  M  /  H", "Torch / night vision / map / help"},
                              {"T   /   V   /   N", "Voice wheel / speak / mute chat"},
                              {"P   /   F11", "Performance / fullscreen"},
                              {"ESC", "Release mouse / return"},
@@ -1146,7 +1162,8 @@ void App::draw() {
         if (game.held(id)) return;
         hud();
         if(speaking)voiceWheel();
-    } else if(page==Debrief) debrief();
+    } else if(page==RaidMap) raidMap();
+    else if(page==Debrief) debrief();
     else if(page==Roster)roster();
     else if (page == Pack)
         inventory();
@@ -1167,7 +1184,7 @@ void App::draw() {
         panel();
         if (previous == page) footer();
     }
-    if (alive && !game.walking && (watchHold>0 || RaidClock(game.time).urgent())) raidClock();
+    if (alive && !game.walking && (page==RaidMap || watchHold>0 || RaidClock(game.time).urgent())) raidClock();
     if (message > 0 && !speaking) {
         float y = page == Raid ? 125 : page == Pack ? 579 : 5, width = ui.measure(msg, 15) + 32;
         ui.rect((ui.w - width) * .5f, y, width, 32, ink, .94f);

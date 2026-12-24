@@ -45,7 +45,15 @@ if(DC_DISTRICT_TRIAL)
  target_compile_definitions(sim PUBLIC DC_DISTRICT_TRIAL)
 endif()
 add_custom_target(district-layout DEPENDS ${DISTRICT_CONTENT})
-set(FRONTEND_SOURCES src/render.cpp src/cast-shadows.cpp src/raid-clock.cpp src/raid-hud.cpp src/loot-art.cpp src/breach.cpp src/effects.cpp src/medical.cpp src/debrief.cpp src/impacts.cpp src/ragdoll.cpp src/creature-motion.cpp src/anatomy.cpp src/horror-studies.cpp src/apparitions.cpp src/device.cpp src/motion.cpp src/figures.cpp src/app.cpp src/raiders.cpp src/inventory.cpp src/workshop.cpp src/settings.cpp src/safehouse.cpp src/archive.cpp src/relay.cpp)
+add_executable(dc-charts tools/districts/chart.cpp)
+target_link_libraries(dc-charts PRIVATE ZLIB::ZLIB)
+set(DISTRICT_MAPS "${DISTRICT_DIR}/switchyard-map.bin.gz" "${DISTRICT_DIR}/breakwater-map.bin.gz" "${DISTRICT_DIR}/meridian-map.bin.gz")
+add_custom_command(OUTPUT ${DISTRICT_MAPS}
+  COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}"
+  DEPENDS dc-charts district-layout ${DISTRICT_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+add_custom_target(district-maps DEPENDS ${DISTRICT_MAPS})
+set(FRONTEND_SOURCES src/render.cpp src/cast-shadows.cpp src/raid-clock.cpp src/raid-map.cpp src/raid-hud.cpp src/loot-art.cpp src/breach.cpp src/effects.cpp src/medical.cpp src/debrief.cpp src/impacts.cpp src/ragdoll.cpp src/creature-motion.cpp src/anatomy.cpp src/horror-studies.cpp src/apparitions.cpp src/device.cpp src/motion.cpp src/figures.cpp src/app.cpp src/raiders.cpp src/inventory.cpp src/workshop.cpp src/settings.cpp src/safehouse.cpp src/archive.cpp src/relay.cpp)
 add_library(frontend STATIC ${FRONTEND_SOURCES})
 target_link_libraries(frontend PUBLIC sim OpenGL::GL ZLIB::ZLIB)
 target_compile_options(frontend PRIVATE -Wall -Wextra -Wno-missing-braces)
@@ -76,7 +84,7 @@ file(GLOB BASE_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE "${PROJECT_SOURCE_
 list(FILTER BASE_FILES EXCLUDE REGEX "/(silt|kestrel)[.]bin[.]gz$")
 add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS}
     "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
@@ -86,7 +94,7 @@ if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/assets/audio")
  add_custom_command(TARGET district POST_BUILD
    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/audio" "${CMAKE_BINARY_DIR}/assets/audio" VERBATIM)
 endif()
-add_dependencies(district district-layout)
+add_dependencies(district district-layout district-maps)
 add_dependencies(sim district-layout)
 add_executable(voice-encode EXCLUDE_FROM_ALL tools/voice-encode.cpp)
 target_link_libraries(voice-encode PRIVATE PkgConfig::runtime)
@@ -215,6 +223,10 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  add_executable(portal-tests tests/acoustics.cpp)
  target_link_libraries(portal-tests PRIVATE sim)
  add_test(NAME portals COMMAND portal-tests)
+ add_executable(raid-map-tests tests/raid-map.cpp)
+ target_link_libraries(raid-map-tests PRIVATE frontend)
+ add_dependencies(raid-map-tests district)
+ add_test(NAME raid-map COMMAND raid-map-tests "${CMAKE_BINARY_DIR}/assets/")
  add_executable(archive-tests tests/archive.cpp)
  target_link_libraries(archive-tests PRIVATE frontend)
  add_test(NAME field-archive COMMAND archive-tests "${PROJECT_SOURCE_DIR}/assets/folio.bin")

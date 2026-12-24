@@ -329,6 +329,12 @@ struct Ui {
     bool plate(int id, int view, float x, float y, float width, float height);
     int plateIndex=-1;
     string platePath;
+    // The full district needs its own mip chain. Only the last sheet viewed
+    // stays resident, and it shares the regular HUD vertex buffer.
+    GLuint mapTexture=0;
+    int mapArea=-1, mapFirst=-1;
+    string mapDir;
+    void mapSheet(int area,float x,float y,float width,float height,float u,float v,float du,float dv);
     void portrait(int id, float x, float y, float width, float height, float alpha = 1);
     void icon(Item k, float x, float y, float width, float height, bool turn = false, float alpha = 1,
               const Kit &kit = {});

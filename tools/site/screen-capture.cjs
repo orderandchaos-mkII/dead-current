@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'../..')
 const build=path.resolve(root,process.env.DC_ATLAS_BUILD||'build/raids')
 const out=path.resolve(root,process.env.DC_STILLS_ROOT||'captures/local/streets')
 const rolls={dusk:['raids'],night:['night'],moving:['occupied'],fixtures:['fixtures',path.join(build,'districts')+path.sep]}
-const groups=['menus','raid','materials','starts','falls','melee','bags','supply','stow','field','health','clock','cast','recordings','encounters','visitors']
+const groups=['menus','maps','raid','materials','starts','falls','melee','bags','supply','stow','field','health','clock','cast','recordings','encounters','visitors']
 const all=[...Object.keys(rolls),...groups]
 
 // A roll may take minutes. Refuse to mix its frames with a newer build,

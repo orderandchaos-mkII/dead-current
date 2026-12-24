@@ -78,14 +78,9 @@ void App::raidClock() {
     if(showExits && watchHold>0) {
         const auto &exits=world(game.bits).exits;
         float row=y+height+4;
-        // Only the two assignments and a pickup this player has called.
-        // An open secret or a distant switch does not broadcast its position.
         for(int j=0;j<4;++j) {
-            bool assigned=pack().exits&(1<<j);
-            if(!assigned && !(pack().calling&game.bonuses()&(1<<j)))continue;
-            int remaining=clock.left;
-            if(!assigned && j==serviceExit(game.bits))
-                remaining=std::min(remaining,game.conditions.serviceUntil-game.time);
+            const int remaining=clock.exitTicks(game,id,j);
+            if(remaining<0)continue;
             const Color tint=remaining<=30*RaidClock::rate ? orange : mint;
             ui.rect(x,row,width,36,ink,.92f);
             ui.rect(x,row,3,36,tint);

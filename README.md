@@ -38,7 +38,7 @@ From the safehouse, open **Relay Log** for the recovered tapes. Six contract rec
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
 2. At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.png) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** and scroll below the supplies for [another Courier, four Satchels and five Web rigs](captures/ui/spare-packs.png).
-3. Click **Deployment** on Mara’s card to select Meridian Ward in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.png) and use the arrow keys to choose Meridian Ward. **N** switches between dusk and blackout. Try dusk for your first run. Press **Enter** to deploy.
+3. Click **Deployment** on Mara’s card to select Meridian Ward in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.png) and use the arrow keys to choose Meridian Ward. **N** switches between dusk and blackout. Try dusk for your first run. Press **M** to plan your route, **M** again to return, then **Enter** to deploy.
 4. Search [Meridian Exchange](docs/atlas/index.html#map?district=M&pin=M01) for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Step onto a lit pad and stay outside the [red ring](captures/routes/switchyard-charging.png) for four seconds. When the [portal opens](captures/routes/switchyard-leaving.png), face through it, move forward and press **Space** to jump across. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
 You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
@@ -71,6 +71,8 @@ You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or st
 | Right-click, middle-click | Item actions, inspect |
 | Double-click | Open a bag or rig, unfold a paper or inspect an item. Esc goes up one layer. |
 | Shift + click with Table open | Move between the sorting table and stash |
+| M | Open the district map from the safehouse, deployment screen, controls or a raid. Press M or Esc to return. |
+| On the map | Scroll or press + / − to zoom, drag or use WASD to pan. Click a contract or exit to locate it. F finds you in a raid. Home fits the district. |
 | O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.png) |
 | H, Esc | Controls, back or resume |
 | R at home or on the deployment screen | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
@@ -100,6 +102,8 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 | [Switchyard](docs/atlas/index.html#map?district=Y) | Ion · Night shift at Switch House · 320 CR<br>Mara · Salt hymn at Parcel Depot · 340 CR | Orbit Coach Stop, Telex Yard, Transit Ramp, Duty Wharf |
 | [Breakwater](docs/atlas/index.html#map?district=B) | Vale · Milk teeth at Cold Store 7 · 240 CR<br>Ion · Undercurrent at Sounding Pier · 225 CR | Night Van, Pilot Dispatch, Fish Steps, Salt Lorry |
 | [Meridian Ward](docs/atlas/index.html#map?district=M) | Mara · Dead air at Meridian Exchange · 140 CR<br>Vale · Early edition at Night Press · 265 CR | Dust Lane, Luna Car Lift, Chapel Stairs, Radio Cabs |
+
+**Press M for the district map.** Preview [Switchyard](captures/ui/switchyard-plan.png), [Breakwater](captures/ui/breakwater-plan.png) and [Meridian Ward](captures/ui/meridian-plan.png) with the left and right arrows in solo planning. This also selects where you'll deploy. In a [live raid](captures/ui/meridian-map.png), the cyan arrow shows your position and facing. Gold diamonds mark your active contracts. Green gates show your assigned exits and any active pickup you've called. The range is a straight-line distance. The clock and enemies keep moving while the map is open.
 
 Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for the paired projectors. Each runner charges their own portal. The outdoor pad starts charging within 3.6 m of the centre. The live red core deals repeated damage while it forms. Leaving the pad collapses the field and resets the timer. You can jump through from either side. Walking through, standing still or jumping in place keeps you in the raid.
 

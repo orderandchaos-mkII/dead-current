@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "map-sheet.hpp"
 #include "district-fog.hpp"
 #include "mist-fx.hpp"
 #include "puddles.hpp"
@@ -1341,6 +1342,7 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
 }
 void Ui::init(const string &dir) {
     platePath = dir + "folio.bin";
+    mapDir = dir;
     program = shaders(R"(
  layout(location=0)in vec2 pos;
  layout(location=1)in vec2 uv;
@@ -1446,6 +1448,37 @@ void Ui::icon(Item k, float x, float y, float width, float height, bool turn, fl
         }
     }
 }
+void Ui::mapSheet(int area,float x,float y,float width,float height,float u,float v,float du,float dv) {
+    if (!atlas || width<=0 || height<=0) return;
+    if (area!=mapArea) {
+        if (area<0 || area>=int(std::size(sheet::files))) assetError("Unknown map sheet");
+        const string path=mapDir+sheet::files[area];
+        auto file=gzopen(path.c_str(),"rb");
+        if (!file) assetError("Missing district map " + path);
+        constexpr int pixels=sheet::cols*sheet::rows;
+        vector<uint8_t> print(sheet::palette+pixels);
+        bool ok=gzread(file,print.data(),print.size())==int(print.size()) && gzgetc(file)==-1 && gzeof(file);
+        if (gzclose(file)!=Z_OK || !ok) assetError("Invalid district map " + path);
+        vector<uint8_t> rgba(4*pixels,255);
+        for(int i=0;i<pixels;++i)
+            std::memcpy(&rgba[i*4],&print[print[sheet::palette+i]*3],3);
+        if(!mapTexture) glGenTextures(1,&mapTexture);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,mapTexture);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,sheet::cols,sheet::rows,0,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        mapArea=area;
+    }
+    // Convert normalized sheet coordinates to the type atlas units used by quad.
+    constexpr float unit=uiAtlasHeight/1024.f;
+    mapFirst=int(data.size());
+    quad(x,y,width,height,{1,1,1},1,u,v*unit,du,dv*unit);
+    if(int(data.size())==mapFirst)mapFirst=-1;
+}
 void Ui::quad(float x, float y, float width, float height, Color c, float alpha, float u, float v, float du,
               float dv, bool turn) {
     if (width <= 0 || height <= 0 || y >= clipBottom || y + height <= clipTop)
@@ -1503,7 +1536,16 @@ void Ui::flush() {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(Flat), data.data(), GL_STREAM_DRAW);
-    glDrawArrays(GL_TRIANGLES, 0, int(data.size()));
+    int start=0;
+    if (mapFirst>=0) {
+        glDrawArrays(GL_TRIANGLES,0,mapFirst);
+        glBindTexture(GL_TEXTURE_2D,mapTexture);
+        glDrawArrays(GL_TRIANGLES,mapFirst,6);
+        glBindTexture(GL_TEXTURE_2D,atlas);
+        start=mapFirst+6;
+        mapFirst=-1;
+    }
+    glDrawArrays(GL_TRIANGLES,start,int(data.size())-start);
     glDisable(GL_BLEND);
     data.clear();
 }

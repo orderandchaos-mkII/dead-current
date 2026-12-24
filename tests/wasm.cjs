@@ -20,12 +20,17 @@ let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
 const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
+let mapUploads=0;
 let shadowDraws=0,depthPasses=0,filterEdges=false;
 const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
   getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
+    if(w===1152 && h===1664){
+      assert.equal(data.byteLength,w*h*4);
+      mapUploads++;
+    }
     if(format===0x81a5){ // Depth-only atlas, two tiles per axis.
       assert.equal(w,h);
       shadowMaps.push(w);
@@ -207,13 +212,23 @@ async function run() {
   key(41); check(0);
   key(18); check(9);
   key(41); check(0);
-  key(16); check(0); // M stays unbound
+  assert.equal(mapUploads,0,'no map texture until requested');
+  key(16); check(16); // M from the safehouse
+  key(16); check(0);
   key(40); check(2);
-  key(16); check(2);
+  key(16); check(16);
+  key(41); check(2);
+  assert.equal(mapUploads,1,'reuse the district texture');
   key(79); check(2); // Breakwater
   key(40); check(1);
   opening();
+  key(16); check(16);
+  key(9); check(16); // Find the runner
+  game.dcPointer(.3,.5,0,0,0,0,0);
+  game.dcWheel(1); check(16);
+  key(74); check(16); // Full district
   key(16); check(1);
+  assert.equal(mapUploads,2,'only one new texture upload on changing district');
   key(18); check(1);
   key(18); check(1);
   game.dcKey(23,1,0,0); key(31); check(1); // T, second line
@@ -305,6 +320,8 @@ async function run() {
     key(79); check(2);
     key(40); check(1);
     opening();
+    key(16); check(16);
+    key(41); check(1);
     assert.ok(game.memory.buffer.byteLength<=512*1048576);
   }
   assert.ok(openings.size>1,'all deployments used the same opening weather');
@@ -315,6 +332,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified workbench, three districts, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified workbench, three district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

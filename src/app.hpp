@@ -4,9 +4,10 @@
 #include "render.hpp"
 #include "inventory.hpp"
 #include "settings.hpp"
+#include "raid-map.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief };
+enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief, RaidMap };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -120,6 +121,11 @@ struct App {
     void hud();
     void raidInstruments(Action interaction);
     void raidClock();
+    Page mapReturn=Base;
+    MapView mapView{};
+    Vec mapPosition() {return online && net.prediction.valid ? net.prediction.actor.pos : me().pos;}
+    void mapEvent(const SDL_Event &e);
+    void raidMap();
     void panel();
     void briefing();
     void help();

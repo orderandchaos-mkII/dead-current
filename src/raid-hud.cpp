@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "ui-ink.hpp"
 #include <cctype>
 #include <cstdio>
 
@@ -8,43 +9,9 @@ using std::to_string;
 constexpr Color dark{.017f,.053f,.086f}, ice{.78f,.975f,1.f}, cyan{.38f,.885f,.993f},
                 amber{1.f,.757f,.354f}, red{1.f,.277f,.359f}, track{.105f,.219f,.263f};
 
-struct Point { float x,y; };
-
-// Use the solid texel of the UI atlas. The figure, gauges and type all
-// go into the normal UI batch, after the camera and weather passes.
-struct Paint {
-    Ui &ui;
-    void quad(Point a,Point b,Point c,Point d,Color ink,float opacity=1) const {
-        auto vertex=[&](Point p) {
-            ui.data.push_back({p.x*2/ui.w-1,1-p.y*2/ui.h,8.f/1024,484.f/uiAtlasHeight,
-                               ink.x,ink.y,ink.z,opacity});
-        };
-        vertex(a);vertex(b);vertex(c);
-        vertex(c);vertex(d);vertex(a);
-    }
-    void stroke(Point a,Point b,float width,Color col,float opacity=1) const {
-        const float dx=b.x-a.x, dy=b.y-a.y;
-        const float length=std::sqrt(dx*dx+dy*dy);
-        if(length<.001f)return;
-        const float x=dx*width/(2*length), y=dy*width/(2*length);
-        // Slightly extend square caps to close the joins at shoulders and knees.
-        a.x-=x*.43f; a.y-=y*.43f; b.x+=x*.43f; b.y+=y*.43f;
-        quad({a.x-y,a.y+x},{a.x+y,a.y-x},{b.x+y,b.y-x},{b.x-y,b.y+x},col,opacity);
-    }
-    void arc(Point p,float r,float start,float span,float width,Color col) const {
-        if(span<=0)return;
-        const int steps=std::max(3,int(std::ceil(span*std::sqrt(r)/30)));
-        auto edge=[&](int step,float size) {
-            float radians=(start+span*step/steps)*(pi/180);
-            return Point{p.x+size*std::sin(radians),p.y-size*std::cos(radians)};
-        };
-        Point a=edge(0,r-width*.5f),b=edge(0,r+width*.5f);
-        for(int i=1;i<=steps;++i) {
-            Point c=edge(i,r+width*.5f),d=edge(i,r-width*.5f);
-            quad(a,b,c,d,col);
-            a=d;b=c;
-        }
-    }
+using drawing::Point;
+struct Paint : drawing::Strokes {
+    using Strokes::Strokes;
     void gauge(Point p,float r,float start,float span,float value,Color col) const {
         arc(p,r,start-1,span+2,7.5f,dark);
         arc(p,r,start,span,4,track);
@@ -204,8 +171,7 @@ void vitals(const Paint &p,const Player &b) {
 }
 
 void compass(const Paint &p,float yaw) {
-    static constexpr const char *dirs[]={"N","NE","E","SE","S","SW","W","NW"};
-    int deg=(int(std::round((yaw+(mapSize::full?pi*.5f:0))*180/pi))%360+360)%360;
+    const Bearing bearing(yaw);
     const float x=p.ui.w*.5f;
     for(float side:{-1.f,1.f}) {
         Point tip{x+side*50,36};
@@ -217,8 +183,8 @@ void compass(const Paint &p,float yaw) {
         Point arrow{x+side*53,36};
         p.quad({x+side*60,31},arrow,arrow,{x+side*60,41},cyan);
     }
-    p.label(x-27,27,dirs[((deg+22)/45)%8],18,cyan,.5f);
-    p.label(x+11,27,to_string(1000+deg).substr(1),18,ice,.5f);
+    p.label(x-27,27,bearing.direction(),18,cyan,.5f);
+    p.label(x+11,27,bearing.digits(),18,ice,.5f);
     p.arc({x+33,31},2.25f,0,360,4,dark);
     p.arc({x+33,31},2.25f,0,360,1.6f,ice);
 }

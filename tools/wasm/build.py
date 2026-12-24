@@ -113,7 +113,7 @@ def link(jobs, bridge=HOST / "bridge.cpp"):
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
-def stage(districts=("switchyard","breakwater","meridian")):
+def stage(districts=("switchyard","breakwater","meridian"), *, maps=False):
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
@@ -122,8 +122,11 @@ def stage(districts=("switchyard","breakwater","meridian")):
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
     names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
            *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","walls","floors","traders")]]
+    # The standalone firing range also calls stage, without a map screen.
+    if maps:
+        names.extend(n+"-map.bin.gz" for n in districts)
     for name in names[1:]:
-        if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz"):
+        if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz") or name.endswith("-map.bin.gz"):
             base = RAIDS/"districts"
         else:
             base = RAIDS/"assets" if name=="soundbank.dcb" else "assets"
@@ -134,8 +137,8 @@ def stage(districts=("switchyard","breakwater","meridian")):
     return manifest
 
 def package():
-    run("cmake","--build",RAIDS,"--target","sound-bank")
-    manifest=stage()
+    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps")
+    manifest=stage(maps=True)
     mb = sum(i["bytes"] for i in manifest)/1e6
     home=DEST/"index.html"
     before=home.read_text()

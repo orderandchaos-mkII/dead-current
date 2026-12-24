@@ -1159,12 +1159,16 @@ static void inputPath(){
     input.key(SDL_SCANCODE_RETURN);
     REQUIRE(!app.alive && app.page==Briefing);
     input.key(SDL_SCANCODE_M);
+    REQUIRE(app.page==RaidMap && app.mapReturn==Briefing);
+    input.key(SDL_SCANCODE_M);
     REQUIRE(app.page==Briefing);
     input.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     REQUIRE(app.alive && app.page==Raid && app.pack().kit().frame==Vesper);
     app.show(Briefing);
     input.key(SDL_SCANCODE_M);
+    REQUIRE(app.page==RaidMap && app.mapReturn==Raid);
+    input.key(SDL_SCANCODE_ESCAPE);
     REQUIRE(app.page==Raid && !app.watchHold);
     input.key(SDL_SCANCODE_O);
     REQUIRE(app.watchHold==3 && !app.showExits);

@@ -92,7 +92,7 @@ node tools/site/occupied.cjs
 c++ -std=c++17 -O2 tools/folio.cpp $(pkg-config --cflags --libs libpng) -lz -o build/folio
 build/folio
 cmake --build build/raids --target district-survey dead-current -j 4
-node tools/site/screen-capture.cjs --capture menus field
+node tools/site/screen-capture.cjs --capture menus maps field
 node tools/site/stills.cjs --publish
 python3 tools/wasm/build.py
 node tools/site/atlas.cjs
@@ -110,6 +110,8 @@ python3 tools/site/package.py
 Inspect both exposures before publishing. Eight horizon views in Breakwater and Meridian Ward use the first in-game lightning pulse to reveal the skyline during blackout. The field group shows the Return Array charging and open in each district. Confirm both states in the gallery and check that the six selector prints match the district views. The survey runs each group with a fresh profile at 1920 × 1080 using the Ultra preset. `photographs.cjs` also updates the [six selector prints](art/districts/raids). Rebuilding the image pack before capturing menus keeps the briefing, atlas and README in sync. Set `FFMPEG` to the encoder path if needed. Each completed capture folder records the district meshes, layouts, shaders and wall textures in a single digest. If any of them change, recapture the affected groups together before publishing. The release check rejects extra photos, mismatched mesh digests, stale pins and missing subjects. Keep raw audio takes and comparison rolls local.
 
 ## Game architecture
+
+The in-game **M** view and the Field Atlas share the [overhead renderer](tools/districts/overhead.hpp). The `district-maps` target projects the three packed meshes and checks their roofs against the building plans. It writes one indexed sheet per district to the build's `districts/` folder. The game uploads a sheet when first opened and reuses the texture until the district changes. Contract, exit and player markers come from the running game. Rebuild the game and the browser package after changing a district. The `maps` capture group includes planning, active raids, zoom and the two-minute warning.
 
 The regular CMake targets use SDL3, native GL, ENet and Opus. The optional browser target reads the simulation and frontend source lists from CMake. Clang compiles the game for wasm32 and [wasm-ld](https://lld.llvm.org/WebAssembly.html) links it with a small Rust allocator and compression adapter. This target needs libc++ headers, SDL3 development headers, clang++ with WebAssembly support, Rust with the wasm32-unknown-unknown target, Cargo, Python 3.10+, pkg-config, FreeType and zlib. Set `LIBCXX_HEADERS` and `WASM_LD` for nonstandard installs. A clean Cargo cache requires a network connection to obtain the locked dependencies.
 

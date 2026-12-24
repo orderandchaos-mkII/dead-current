@@ -9,6 +9,7 @@ if(DEFINED STAGE)
 endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
+    switchyard-map.bin.gz breakwater-map.bin.gz meridian-map.bin.gz
     NOTICE.txt soundbank.dcb ambience.dca weather.dca telephone.dcl switchyard.bin.gz breakwater.bin.gz meridian.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
     motions.bin.gz brush.bin.gz prints.bin.gz walls.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)
@@ -42,7 +43,7 @@ foreach(asset IN LISTS required)
     endif()
     file(SHA256 "${input}" digest)
     if(NOT asset STREQUAL "soundbank.dcb" AND NOT asset STREQUAL "cast.dcv")
-        if(asset MATCHES "^(switchyard|breakwater|meridian)[.]bin[.]gz$")
+        if(asset MATCHES "^(switchyard|breakwater|meridian)(-map)?[.]bin[.]gz$")
             file(SHA256 "${RUNTIME}/../districts/${asset}" original)
         else()
             file(SHA256 "${source}/${asset}" original)

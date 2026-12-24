@@ -14,28 +14,13 @@ const record=path.join(root,'design/maps/archive/plates.json')
 const impl=path.join(__dirname,'aerial.cpp')
 const schema=path.join(__dirname,'plates.cjs')
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
-const mesh=k=>({Y:'switchyard',B:'breakwater',M:'meridian'})[k]+'.bin.gz'
+const projection=require('../districts/overhead.cjs')
+const {mesh}=projection
+const shared=ext=>path.join(__dirname,'../districts/overhead.'+ext)
+const drawingHash=()=>createHash('sha256').update(fs.readFileSync(impl)).update(fs.readFileSync(shared('hpp'))).digest('hex')
+const exportHash=()=>createHash('sha256').update(fs.readFileSync(schema)).update(fs.readFileSync(shared('cjs'))).digest('hex')
 const runtime=(k,folder='docs/play/data')=>path.join(root,folder,mesh(k))
-function index(k){
-  const meta=JSON.parse(fs.readFileSync(path.join(source,k+'.json')))
-  assert.equal(meta.key,k)
-  meta.sha256=sha(path.join(source,mesh(k)))
-  assert(meta.lots.length>48)
-  assert.equal(new Set(meta.lots.map(p=>p.id)).size,meta.lots.length)
-  for(const p of meta.lots){
-    const [a,b,c]=p.plan
-    p.theta=Math.atan2(b[1]-a[1],b[0]-a[0])
-    p.w=Math.hypot(a[0]-b[0],a[1]-b[1])
-    p.d=Math.hypot(b[0]-c[0],b[1]-c[1])
-    p.access=p.doors.length?'interior':'sealed'
-    assert(p.plan.every(([x,z])=>Math.abs(x)<144&&Math.abs(z)<208))
-    // A shop awning can skew the visual bounding box. Roofs, doors
-    // and room picking use the centre of the actual wall rectangle.
-    p.x=(c[0]+a[0])/2
-    p.z=(c[1]+a[1])/2
-  }
-  return meta
-}
+const index=k=>projection.index(source,k)
 function names(k){
   const names=[]
   for(const type of ['plan','air']){
@@ -47,13 +32,9 @@ function names(k){
 }
 function bake(k){
   const info=index(k)
-  // Validate each component of a stepped footprint. A courtyard or
-  // recess can expose a street even when all four outside corners fit.
-  const lots=info.lots.flatMap((p,group)=>p.solids.map(([x,z,w,d],i)=>
-    [group,p.id+'_'+i,x,z,w,d,p.theta,p.access].join(' ')))
-  const data=[lots.length,...lots]
+  const lots=projection.slabs(info)
   const res=execFileSync(program,[path.join(source,mesh(k)),folder,k],
-    {input:data.join('\n')+'\n',encoding:'utf8'})
+    {input:projection.input(lots),encoding:'utf8'})
   const {roofs:slabs,samples,cornerErrorMm}=JSON.parse(res)
   assert.equal(slabs,lots.length)
   const roofs=info.lots.length
@@ -63,8 +44,8 @@ function bake(k){
 }
 function check(native=false){
   const proof=JSON.parse(fs.readFileSync(record))
-  assert.equal(proof.renderer,sha(impl),'Rebuild the plates after editing the renderer')
-  assert.equal(proof.exporter,sha(schema),'Rebuild the plates after editing the exporter')
+  assert.equal(proof.renderer,drawingHash(),'Rebuild the plates after editing the renderer')
+  assert.equal(proof.exporter,exportHash(),'Rebuild the plates after editing the exporter')
   for(const k of 'YBM'){
     const stats=proof[k]
     assert.equal(stats.source,sha(runtime(k)),'Browser pack and plate differ in '+k)
@@ -93,7 +74,7 @@ if(require.main===module){
     const flags=execFileSync('pkg-config',['--cflags','--libs','libwebp'],{encoding:'utf8'}).trim().split(/\s+/)
     execFileSync(process.env.CXX||'c++',['-O3','-std=c++17','-Wall','-Wextra',impl,...flags,'-lz','-o',program],
       {stdio:'inherit'})
-    const out={renderer:sha(impl),exporter:sha(schema),Y:bake('Y'),B:bake('B'),M:bake('M')}
+    const out={renderer:drawingHash(),exporter:exportHash(),Y:bake('Y'),B:bake('B'),M:bake('M')}
     fs.writeFileSync(record,JSON.stringify(out,null,2)+'\n')
   }
 }
