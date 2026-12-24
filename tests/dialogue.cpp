@@ -107,7 +107,7 @@ void responses() {
     const int listener=firstScav+1;
     g.a[listener].pos={0,50};
     g.bots[listener]={};
-    g.bots[listener].investigating=true;
+    g.bots[listener].response=Bot::Response::Check;
     g.time+=500;
     g.heardBy(listener,0,Game::Noise::Step,true);
     CHECK(g.chatter[listener].request>g.time);
@@ -166,6 +166,135 @@ void controls(App &app) {
 }
 // Optionally print a stereo comparison via the production mixer. The first
 // pass is a level-matched studio reference with only resampling and master.
+void patrol(Mixer &m,const string &folder) {
+    CHECK(m.readCommands(folder+"patrol.dcv"));
+    CHECK(!m.readCommands(folder+"telephone.dcl"));
+    Event e{};
+    e.kind=Sound::Dialogue;
+    e.volume=1;
+    int checked=0;
+    for (int role=Runner;role<roles;++role) {
+        e.take=uint8_t(role);
+        e.who=role==Runner?0:role<Veteran?firstScav:clients;
+        e.mass=uint8_t(covers[role]);
+        for (int call=1;call<=limitFor(role);++call) {
+            e.bearing=uint8_t(call);
+            e.tone=toneFor(Bark(call));
+            CHECK(valid(e));
+            auto pcm=m.fieldClip(e);
+            CHECK(pcm && pcm->size()==size_t(dialogue::orders[checked].samples));
+            CHECK(m.fieldClip(e)==pcm && &dialogue::take(e)==&dialogue::orders[checked]);
+            CHECK(orderIndex(role,call)==checked++);
+            float peak=0;
+            for (auto x:*pcm)peak=std::max(peak,std::abs(x));
+            CHECK(peak>.1f && peak<=1.f);
+        }
+        e.bearing=uint8_t(limitFor(role)+1);
+        CHECK(!valid(e) && !m.fieldClip(e));
+    }
+    CHECK(checked==int(m.commands.size()));
+    e.take=Veteran;
+    e.bearing=uint8_t(Bark::Ack);
+    e.tone=toneFor(Bark::Ack);
+    e.who=clients;
+    e.pos={0,76};
+    Actor listener{};
+    listener.pos={0,72};
+    m.voices={};
+    m.line(e,listener,0,{});
+    bool playing=false;
+    for(const auto &v:m.voices)if(v.data && v.performer==clients) {
+        CHECK(v.held && v.held->size()==size_t(dialogue::orders[orderIndex(e.take,e.bearing)].samples));
+        playing=true;
+    }
+    CHECK(playing);
+    m.voices={};
+    e.who=0;
+    CHECK(!valid(e));
+    e.take=Lamp;
+    e.bearing=uint8_t(Bark::Grab);
+    e.tone=Panic;
+    e.swallowed=1;
+    CHECK(valid(e));
+    e.recording=1;
+    CHECK(!valid(e));
+    e.recording=0;
+    e.bearing=255;
+    CHECK(!valid(e));
+}
+
+// Put the listener just inside an actual street shutter. Isolate the
+// direct report from its returns and from a second gun at the same post.
+void overlappingSpeech(Mixer &m) {
+    const auto &entries=trial::layout(0).thresholds;
+    auto it=std::find_if(entries.begin(),entries.end(),[](const auto &d){return d.gate==0;});
+    CHECK(it!=entries.end());
+    Actor ear{};
+    ear.pos=it->at-it->out*.86f;
+    Event call{};
+    call.kind=Sound::Dialogue;
+    call.pos=it->at+it->out*.86f;
+    call.who=clients;
+    call.volume=.87f;
+    call.take=Rookie;
+    call.mass=uint8_t(covers[Rookie]);
+    call.bearing=uint8_t(Bark::Rasp);
+    call.tone=toneFor(Bark::Rasp);
+    CHECK(valid(call));
+    auto listen=[&](int shooter,bool talking,bool open,bool suppressed=false) {
+        WorldState bits{};
+        if(open)bits=WorldState{1,0};
+        m.voices={};
+        if(talking)m.sound(call,ear,0,bits);
+        Event shot{};
+        shot.kind=Sound::Pulse;
+        shot.who=shooter;
+        shot.tone=1;
+        shot.volume=1;
+        shot.pos=call.pos;
+        shot.timbre=suppressed?4:0;
+        m.sound(shot,ear,0,bits);
+        for(const auto &v:m.voices)if(v.data && v.shot.field && v.reflection)
+            CHECK(v.shot.stress==0);
+        for(const auto &v:m.voices)if(v.data && v.shot.shooter==shooter)return v.shot.stress;
+        throw std::runtime_error("Missing direct report");
+    };
+    CHECK(listen(clients,true,true)<-.2f);
+    CHECK(listen(clients,false,true)==0);
+    CHECK(listen(clients,true,false)==0);
+    CHECK(listen(clients,true,true,true)==0);
+    CHECK(listen(clients+1,true,true)==0);
+    CHECK(listen(0,true,true)==0);
+    m.voices={};
+}
+
+void reviewBank(Mixer &m,const string &bank) {
+    const auto prior=m.cast;
+    m.cast=readLibrary(bank);
+    CHECK(m.cast && m.cast->entries.size()==std::size(takes)+std::size(dialogue::orders));
+    for (int role=Runner;role<roles;++role) {
+        for (int tone=Quiet;tone<=Panic;++tone) {
+            CHECK(m.cast->count(role,tone)==1);
+            CHECK(m.cast->wheel(role,tone)->words==take(role,tone).words);
+        }
+        for (int call=1;call<=limitFor(role);++call) {
+            const auto *item=m.cast->action(role,call);
+            const auto &publicTake=dialogue::orders[orderIndex(role,call)];
+            CHECK(item && item->words==publicTake.words && int(item->samples)==publicTake.samples);
+            Event e{};
+            e.kind=Sound::Dialogue;
+            e.volume=1;
+            e.take=uint8_t(role);
+            e.who=role==Runner?0:role<Veteran?firstScav:clients;
+            e.bearing=uint8_t(call);
+            e.tone=toneFor(Bark(call));
+            CHECK(m.cast->accepts(e));
+            auto pcm=m.fieldClip(e);
+            CHECK(pcm && pcm->size()==item->samples);
+        }
+    }
+    m.cast=prior;
+}
 void audition(Mixer &m,const string &folder,const string &dest) {
     CHECK(m.readLines(folder+"dialogue.dcv"));
     CHECK(!m.readLines(folder+"folio.bin"));
@@ -251,7 +380,11 @@ int main(int argc,char **argv)try {
     App app(1986,argv[1]);
     controls(app);
     lostTake(app.audio.mixer);
-    audition(app.audio.mixer,argv[1],argc>2?argv[2]:"");
+    patrol(app.audio.mixer,argv[1]);
+    overlappingSpeech(app.audio.mixer);
+    const bool review=argc==4 && string(argv[2])=="--compare";
+    if(review)reviewBank(app.audio.mixer,argv[3]);
+    audition(app.audio.mixer,argv[1],argc>2 && !review?argv[2]:"");
     return 0;
 } catch(const std::exception &x) {
     std::cerr<<x.what()<<'\n';

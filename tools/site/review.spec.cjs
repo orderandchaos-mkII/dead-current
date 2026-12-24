@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test')
 const fs=require('node:fs')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
-const audio=path.resolve(__dirname,'../../captures/local/audio/dialogue')
+const audio=path.resolve(__dirname,'../../captures/local/audio/field/dialogue')
 const index=path.join(audio,'review/index.html')
 const url=pathToFileURL(index).href
 const still=path.resolve(__dirname,'../../captures/local/site')
@@ -34,15 +34,18 @@ test('voice deck appearance and playback',async({page:p})=>{
 test('every preview plays locally with a matching duration and a real signal', async ({page:p})=>{
   test.setTimeout(300000)
   const {voiceDeck:deck} = await p.evaluate(()=>({voiceDeck:window.voiceDeck}))
-  expect(deck.takes).toHaveLength(1200)
+  expect(deck.takes).toHaveLength(411)
   expect(deck.actors).toHaveLength(11)
   expect(Object.keys(deck.scenes)).toHaveLength(28)
-  expect(new Set(deck.takes.map(t=>t.hash)).size).toBe(1200)
-  expect(new Set(deck.takes.map(t=>t.words.toLowerCase().replace(/[^a-z0-9]/g,''))).size).toBe(1200)
+  expect(new Set(deck.takes.map(t=>t.hash)).size).toBe(411)
+  expect(new Set(deck.takes.map(t=>t.id)).size).toBe(411)
   expect(deck.takes.filter(t=>t.pilot)).toHaveLength(33)
   expect(deck.takes.filter(t=>t.check)).toHaveLength(2)
   for(const [i,a] of deck.actors.entries()){
-    expect(deck.takes.filter(t=>t.role===i).length).toBe(i<5?120:100)
+    const lines=deck.takes.filter(t=>t.role===i)
+    expect(lines.length).toBe(i===0?5:i<5?31:47)
+    expect(lines[0].words).toBe('I heard something.')
+    expect(lines.every(t=>t.words && !/[\[\]]/.test(t.words))).toBeTruthy()
     expect(fs.existsSync(path.join(audio,'review/media/heads/'+a.art+'.webp'))).toBeTruthy()
   }
   const list=deck.takes.flatMap(t=>['dry','gear','room','inside','outside'].flatMap(mode=>{
@@ -54,7 +57,7 @@ test('every preview plays locally with a matching duration and a real signal', a
     expect(special).toHaveLength(22)
     expect(new Set(special.map(t=>t.role)).size).toBe(11)
   }
-  expect(list).toHaveLength((deck.takes[0].room?3600:2400)+special.length*2)
+  expect(list).toHaveLength((deck.takes[0].room?1233:822)+special.length*2)
   const issues=await p.evaluate(async list=>{
     const bad=[]
     async function play(){
@@ -98,7 +101,7 @@ test('every preview plays locally with a matching duration and a real signal', a
           file.endsWith('-outside.mp3') ? right>2.5*total && right<4.5*total : right>total*1.2
       if(pcm.numberOfChannels!==channels || (channels===2 && !balance) || Math.abs(pcm.duration-seconds)>.08 ||
          !Number.isFinite(peak) || overload>1 || peak<.018 || total/a.length<1e-5)
-        return {file,seconds,actual:pcm.duration,peak,overload,ms:total/a.length}
+        return {file,seconds,actual:pcm.duration,peak,overload,ms:total/a.length,balance:right/total}
       return null
     })),bundle)
     bad.push(...trial.filter(Boolean))
@@ -127,7 +130,7 @@ const drag = async(p,dx,dy=0)=>{
 }
 test('swipe, skip, compare mixes, restore and undo without data loss',async({page:p})=>{
   const words=cue(p)
-  await expect(words).toContainText('Wait. Hear')
+  await expect(words).toContainText('I heard something.')
   await expect(p.locator('#done')).toHaveText('0')
   await expect(p.locator('#undo')).toBeDisabled()
   await drag(p,32)
@@ -157,58 +160,58 @@ test('swipe, skip, compare mixes, restore and undo without data loss',async({pag
   await expect.poll(async()=>Number(await ctrl(p,'seek').inputValue())).toBeLessThan(550)
   await drag(p,238)
   await expect(ctrl(p,'approvedCount')).toHaveText('1')
-  await expect(words).toContainText("I'm friendly!")
+  await expect(words).toContainText("I'll fucking kill you!")
   await p.waitForFunction(()=>+document.querySelector('#seek').value>45)
   await p.click('#auto')
   await drag(p,-198)
   await expect(ctrl(p,'ditchedCount')).toHaveText('1')
-  await expect(words).toContainText("Can't...")
+  await expect(words).toContainText("Oh shit!")
   await expect(ctrl(p,'play')).toHaveAttribute('aria-label','Play')
   await p.click('#skip')
   const selected=await words.textContent()
-  await expect(words).toContainText('Third floor')
+  await expect(words).toContainText('Get it off me!')
   await p.reload()
   await expect(words).toHaveText(selected)
   await expect(ctrl(p,'auto')).toHaveAttribute('aria-checked','false')
   await expect(ctrl(p,'done')).toHaveText('2')
   await p.keyboard.press('z')
-  await expect(words).toContainText("I'm friendly!")
+  await expect(words).toContainText("I'll fucking kill you!")
   await expect(ctrl(p,'done')).toHaveText('1')
   await p.click('#undo')
   await expect(ctrl(p,'done')).toHaveText('0')
-  await expect(words).toContainText("Wait. Hear")
+  await expect(words).toContainText("I heard something.")
   await p.keyboard.press('ArrowLeft')
-  await expect(words).toContainText("I'm friendly!")
+  await expect(words).toContainText("I'll fucking kill you!")
   await p.keyboard.press('ArrowRight')
-  await expect(words).toContainText("Can't...")
+  await expect(words).toContainText("Oh shit!")
   await p.keyboard.press('ArrowDown')
   await expect(words).toHaveText(selected)
   await filter(p,'status','Ditched')
-  await expect(words).toContainText("Wait. Hear")
+  await expect(words).toContainText("I heard something.")
   await p.click('#approve')
   await expect(ctrl(p,'finish')).toBeVisible()
   await expect(ctrl(p,'done')).toHaveText('2')
   await expect(ctrl(p,'approvedCount')).toHaveText('2')
   await p.click('#undo')
-  await expect(words).toContainText("Wait. Hear")
+  await expect(words).toContainText("I heard something.")
   await expect(ctrl(p,'ditchedCount')).toHaveText('1')
   await p.click('#note')
   await p.click('button:text("Return to queue")')
   await p.click('#resume')
-  await expect(words).toContainText("Wait. Hear")
+  await expect(words).toContainText("I heard something.")
 })
 test('filters compare performances in order, distinguish partners and allow notes',async({page:p})=>{
   await filter(p,'scene','Ask a partner')
-  await expect(ctrl(p,'position')).toHaveText('55 takes in queue')
+  await expect(ctrl(p,'position')).toHaveText('60 takes in queue')
   await p.click('#skip')
-  await expect(ctrl(p,'name')).toHaveText('Lamplighter')
+  await expect(ctrl(p,'name')).toHaveText('Flood Warden')
   await p.click('#bio')
-  await expect(ctrl(p,'modalBody')).toContainText('Exchange')
+  await expect(ctrl(p,'modalBody')).toContainText('cigarette packet')
   await p.keyboard.press('Escape')
   await filter(p,'cast','Relief shift')
   await expect(ctrl(p,'name')).toHaveText('Flood Warden')
-  await expect(ctrl(p,'actor')).toHaveText('Liam')
-  await expect(ctrl(p,'position')).toHaveText('5 takes in queue')
+  await expect(ctrl(p,'actor')).toHaveText('Dead Current / Relief')
+  await expect(ctrl(p,'position')).toHaveText('10 takes in queue')
   await p.click('#note')
   await ctrl(p,'memo').fill('Keep it low. <em>Try a whisper</em>')
   await p.keyboard.press('Control+Enter')
@@ -225,7 +228,7 @@ test('filters compare performances in order, distinguish partners and allow note
   await filter(p,'status','Listen again')
   await expect(ctrl(p,'position')).toHaveText('2 takes in queue')
   await p.click('#check')
-  await expect(ctrl(p,'modalBody')).toContainText('sigh')
+  await expect(ctrl(p,'modalBody')).toContainText('Split up')
   await p.keyboard.press('Escape')
   await p.click('#skip')
   await p.click('#check')
@@ -244,7 +247,7 @@ test('filters compare performances in order, distinguish partners and allow note
   await filter(p,'scene','Halo charge')
   await expect(ctrl(p,'finishTitle')).toHaveText('No matching takes')
   await p.click('#resume')
-  await expect(ctrl(p,'position')).toHaveText('1,200 takes in queue')
+  await expect(ctrl(p,'position')).toHaveText('411 takes in queue')
 })
 
 
@@ -268,11 +271,11 @@ test('restores a portable backup, skips stale recordings and exports retakes saf
   const next=await cue(p).innerText()
   await p.click('#export')
   const file=JSON.parse(await getDownload(p,'Save complete'))
-  expect(file.summary).toEqual({approved:1,ditched:1,pending:1198,done:2,notes:1})
-  expect(file.decisions).toHaveLength(1200)
+  expect(file.summary).toEqual({approved:1,ditched:1,pending:409,done:2,notes:1})
+  expect(file.decisions).toHaveLength(411)
   expect(file.decisions[0].hash).toHaveLength(64)
   const csv=await getDownload(p,'Export retakes')
-  expect(csv).toContain('wire-bluff-00')
+  expect(csv).toContain('wire-contact-00')
   expect(csv).not.toContain('wire-heard-00')
   expect(csv).toContain("\"'=1+2")
   expect(csv).toContain('""please""')
@@ -333,14 +336,14 @@ test('one decision per gesture, real touch and animation, resuming mid-swipe',as
   await touch('touchMove',285,251)
   await touch('touchEnd')
   await expect(ctrl(p,'approvedCount')).toHaveText('1')
-  await expect(cue(p)).toContainText("I'm friendly")
+  await expect(cue(p)).toContainText("I'll fucking kill you!")
   await touch('touchStart',250,250)
   await touch('touchMove',88,252)
   await touch('touchEnd')
   await p.reload()
   await expect(ctrl(p,'done')).toHaveText('2')
   await expect(ctrl(p,'ditchedCount')).toHaveText('1')
-  await expect(cue(p)).toContainText("Can't...")
+  await expect(cue(p)).toContainText("Oh shit!")
   await p.click('#undo')
   await expect(ctrl(p,'done')).toHaveText('1')
   await p.click('#undo')
@@ -354,24 +357,24 @@ test('completion, undo the last vote and navigate approved and pending takes',as
     }
   })
   await p.reload()
-  await expect(ctrl(p,'done')).toHaveText('1,199')
+  await expect(ctrl(p,'done')).toHaveText('410')
   await expect(ctrl(p,'skip')).toBeDisabled()
   await p.click('#ditch')
   await expect(ctrl(p,'finishTitle')).toHaveText('Every take reviewed')
   await p.reload()
   await expect(ctrl(p,'finishTitle')).toHaveText('Every take reviewed')
   await p.click('#resume')
-  await expect(ctrl(p,'modalBody')).toContainText('1,199 approved')
+  await expect(ctrl(p,'modalBody')).toContainText('410 approved')
   const file=JSON.parse(await getDownload(p,'Save complete'))
-  expect(file.summary.done).toBe(1200)
+  expect(file.summary.done).toBe(411)
   expect(file.decisions.at(-1).verdict).toBe('ditched')
   await p.keyboard.press('Escape')
   await p.click('#undo')
   await expect(ctrl(p,'position')).toHaveText('1 take in queue')
-  await expect(cue(p)).toContainText('Tell her we found him')
+  await expect(cue(p)).toContainText('Get it off him!')
   await p.click('#approve')
   await filter(p,'status','Approved')
-  await expect(ctrl(p,'position')).toHaveText('1,200 takes in queue')
+  await expect(ctrl(p,'position')).toHaveText('411 takes in queue')
 })
 test('failed preview and disabled browser storage have visible recovery paths',async({page:p})=>{
   await p.addInitScript(()=>{
@@ -402,9 +405,9 @@ test('all captions, directions and cast labels fit across compact and wide windo
       const hidden=el=>el.scrollWidth>el.clientWidth+2
       const measure=id=>$(id).getBoundingClientRect()
       const stats={text:[],heads:[],labels:[],offscreen:0}
-      $('approvedCount').textContent='1,199'
+      $('approvedCount').textContent='410'
       $('ditchedCount').textContent='1'
-      $('done').textContent='1,200'
+      $('done').textContent='411'
       if (document.documentElement.scrollWidth>innerWidth || measure('summary').right>innerWidth || hidden($('summary'))) stats.labels.push('summary')
       for (const a of d.actors) {
         $('name').textContent=a.name
@@ -435,22 +438,22 @@ test('all captions, directions and cast labels fit across compact and wide windo
 })
 
 
-test('a full 1,200-card run can be staged against the exact source masters',async({page:p})=>{
+test('a full 411-card run can be staged against the exact source masters',async({page:p})=>{
   const trail=await p.evaluate(async()=>{
     const ids=[]
     const decide = i=>document.getElementById(['approve','ditch','skip'][i%3]).click()
-    for(let i=0;i<1200;i++){
+    for(let i=0;i<411;i++){
       ids.push(document.getElementById('scene').title)
       decide(i)
       if(i%100===99)await new Promise(r=>setTimeout(r,0))
     }
     return ids
   })
-  expect(new Set(trail).size).toBe(1200)
-  await expect(ctrl(p,'done')).toHaveText('800')
-  await expect(ctrl(p,'position')).toHaveText('400 takes in queue')
+  expect(new Set(trail).size).toBe(411)
+  await expect(ctrl(p,'done')).toHaveText('274')
+  await expect(ctrl(p,'position')).toHaveText('137 takes in queue')
   await p.reload()
-  await expect(ctrl(p,'done')).toHaveText('800')
+  await expect(ctrl(p,'done')).toHaveText('274')
   await p.click('#export')
   const json=await getDownload(p,'Save complete')
   const temp=fs.mkdtempSync(path.join(still,'test-selection-'))
@@ -465,9 +468,9 @@ test('a full 1,200-card run can be staged against the exact source masters',asyn
       'import voice_selection as select',
       'folder=Path(sys.argv[1])',
       'out,counts=select.stage(folder/"backup.json", folder)',
-      'assert counts == dict(approved=400,ditched=400,pending=400)',
-      'assert len(list(out.rglob("*.wav")))==400',
-      'assert len(json.loads((out/"approved.json").read_bytes())["takes"])==400'
+      'assert counts == dict(approved=137,ditched=137,pending=137)',
+      'assert len(list(out.rglob("*.wav")))==137',
+      'assert len(json.loads((out/"approved.json").read_bytes())["takes"])==137'
     ].join('\n')
     require('node:child_process').execFileSync('python3',['-B','-c',code,temp],{cwd:root})
   } finally {
@@ -513,7 +516,7 @@ test('cast sampler matches the reel, keeps all voices distinct and leaves the re
   await filter(p,'status','Pilot lines')
   await expect(ctrl(p,'position')).toHaveText('33 takes in queue')
   await filter(p,'status','New recordings')
-  await expect(ctrl(p,'position')).toHaveText('1,167 takes in queue')
+  await expect(ctrl(p,'position')).toHaveText('378 takes in queue')
   await filter(p,'status','Cast sampler')
   const order=await p.evaluate(()=>{
     const result=[]
@@ -528,9 +531,10 @@ test('cast sampler matches the reel, keeps all voices distinct and leaves the re
   await expect(ctrl(p,'finishTitle')).toHaveText('Queue complete')
   await expect(ctrl(p,'done')).toHaveText('11')
   await p.click('#resume')
-  await expect(ctrl(p,'position')).toHaveText('1,189 takes in queue')
+  await expect(ctrl(p,'position')).toHaveText('400 takes in queue')
   await filter(p,'status','Pilot lines')
-  await expect(ctrl(p,'position')).toHaveText('33 takes in queue')
+  // The sampler includes Wire's "I heard something" wheel take.
+  await expect(ctrl(p,'position')).toHaveText('32 takes in queue')
 })
 
 

@@ -808,25 +808,31 @@ void App::update(float dt, int observer) {
         Actor listener = game.a[viewer];
         if(viewer==id) listener.yaw = v.yaw;
         // Decode on the game thread before excluding the SDL audio callback.
-        if (game.cast) for (const auto &e:game.events) {
-            if (!game.cast->matches(e))continue;
+        for (const auto &e:game.events) {
+            if (e.kind!=Sound::Dialogue || !dialogue::valid(e))continue;
+            if (e.recording && (!game.cast || !game.cast->matches(e)))continue;
 #ifndef DC_WEB
             if (logVoices) {
-                const auto *line=game.cast->find(e.recording);
-                std::clog<<"[voice] tick "<<game.time<<" actor "<<int(e.who)<<" "<<line->id
-                    <<" @ "<<e.pos.x<<","<<e.pos.z<<(e.swallowed?" / Undertide":"")<<" / "<<line->words<<"\n";
+                const auto *clip=!game.cast ? nullptr : e.bearing ?
+                    game.cast->action(e.take,e.bearing) : game.cast->find(e.recording);
+                const auto &line=dialogue::take(e);
+                std::clog<<"[voice] tick "<<game.time<<" actor "<<int(e.who)<<" role "<<int(e.take)
+                    <<" "<<(clip ? clip->id.c_str() : line.cue)<<" @ "<<e.pos.x<<","<<e.pos.z
+                    <<(e.swallowed?" / Undertide":"")<<" / "<<(clip ? clip->words.c_str() : line.words)<<"\n";
             }
 #endif
-            if (e.who==id || dist(e.pos,listener.pos)<dialogue::reach(e))
-                audio.mixer.prepare(e.recording);
+            if (e.who!=id && dist(e.pos,listener.pos)>=dialogue::reach(e))continue;
+            if (e.bearing)audio.mixer.fieldClip(e);
+            else if (e.recording)audio.mixer.prepare(e.recording);
         }
         audio.lock();
         audio.mixer.followCast(game,true);
         audio.mixer.ambience(listener, game.p[viewer], game.time, viewer, game.bits, game.switchboard,&game);
         for (auto e : game.events) {
             if (e.who==id && dialogue::valid(e)) {
-                auto clip=game.cast ? game.cast->find(e.recording) : nullptr;
-                voiceRest=game.time+(clip?clip->ticks():dialogue::take(e.take,e.tone).ticks())+26;
+                auto clip=!game.cast ? nullptr : e.bearing ?
+                    game.cast->action(e.take,e.bearing) : game.cast->find(e.recording);
+                voiceRest=game.time+(clip?clip->ticks():dialogue::take(e).ticks())+26;
             }
             if (e.kind==Sound::Contact && e.who==id && e.hit)v.hit=.12f;
             if (e.kind == Sound::Pulse && e.who == id) {

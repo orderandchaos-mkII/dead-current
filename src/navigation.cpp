@@ -514,8 +514,7 @@ Vec stalk(Game &g,int id,float radius) {
     auto &r=b.route;
     const Vec here=g.a[id].pos;
     const auto bits=g.bits;
-    const bool hunt=g.huntingRaiders(id) || g.time<b.clashUntil ||
-        (b.target>=clients && g.a[b.target].faction==1 && g.clash(id,b.target));
+    const bool hunt=g.huntingRaiders(id) || g.time<b.clashUntil || b.investigating();
     const Hazards posts(hunt?nullptr:&g,here,5.6f,false);
     if(!posts.crosses(here,b.goal) && walkable(here,b.goal,bits,radius)) {
         r.corners.clear();r.retry=0;
@@ -616,9 +615,9 @@ Vec steer(Game &g,int id) {
                 if (!blocked(target,bits,padding)) {to=target;break;}
             }
         }
-        const bool free=g.huntingRaiders(id) || g.time<b.clashUntil;
+        const bool free=b.investigating() || g.huntingRaiders(id) || g.time<b.clashUntil;
         const bool beast=v.faction==2;
-        bool ok=path(here,to,bits,r.corners,free?nullptr:&g,beast?16.f:0.f,!beast);
+        bool ok=path(here,to,bits,r.corners,free?nullptr:&g,beast?7.f:0.f,!beast);
         if (!ok && !free && b.alert && !beast) ok=path(here,to,bits,r.corners);
         if (!ok) {
             // With both exits shut a pursuer walks to a real threshold.
@@ -698,8 +697,8 @@ Vec pass(Game &g,int id,Vec step) {
         const Vec centre=g.a[other].pos, goal=waypoints.front();
         if (square(centre-goal)>reach*reach) {
             r.bypassAt=g.time+51+id;
-            const bool free=g.huntingRaiders(id) || g.time<b.clashUntil || b.order==Bot::Order::Creep;
-            Hazards avoid(free?nullptr:&g,v.pos,v.faction==2 ? 16.f:0.f,v.faction!=2);
+            const bool free=b.investigating() || g.huntingRaiders(id) || g.time<b.clashUntil || b.order==Bot::Order::Creep;
+            Hazards avoid(free?nullptr:&g,v.pos,v.faction==2 ? 7.f:0.f,v.faction!=2);
             avoid.data[avoid.count++]={centre,clamp(dist(v.pos,centre)-.015f,.01f,gap+.21f)};
             vector<Vec> detour;
             if (solve(v.pos,goal,g.bits,detour,avoid)) {

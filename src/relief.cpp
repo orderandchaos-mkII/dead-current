@@ -73,12 +73,133 @@ void assign(Game &g,Arrival &arrival,unsigned roll) {
     g.variations[id]={};
     g.chatter[id]={};
 }
+
+// Use the same screened entrances for a shift and a crossfire replacement.
+bool walkIn(Game &g,int id,unsigned roll) {
+    const auto home=g.bots[id].home;
+    vector<std::pair<float,Vec>> options;
+#ifdef DC_FULL_DISTRICTS
+    const auto &d=trial::layout(g.bits.district);
+    for (int i=0;i<int(d.thresholds.size());i++) {
+        const auto &door=d.thresholds[i];
+        if (door.gate>=0)continue;
+        const Vec at=door.at+door.out*1.15f;
+        const float gap=dist(at,home);
+        if (gap>=36 && gap<=115) options.emplace_back(gap+float(decision(roll,i,92)%36),at);
+    }
+#endif
+    for (auto at:world(g.bits).spawns)
+        if (dist(at,home)>36)options.emplace_back(120+dist(at,home),at);
+    std::stable_sort(options.begin(),options.end(),[](auto &x,auto &y){return x.first<y.first;});
+    Arrival member;
+    member.slot=id;
+    int routes=0;
+    for (const auto &option:options) {
+        member.entry=option.second;
+        if (!g.unseenEntry(member.entry) || g.nestDistance(member.entry)<21)continue;
+        if (g.dutyRoute(member.entry,home,member.route,true) && !member.route.empty()) {
+            assign(g,member,roll);
+            return true;
+        }
+        if (++routes==3) break;
+    }
+    return false;
+}
+
+bool nestArrival(Game &g,int id,Vec nest,float phase) {
+    for (int p=0;p<clients;++p)
+        if(g.a[p].hp>0 && dist(g.a[p].pos,nest)<45.f)return false;
+    for (int n=0;n<36;++n) {
+        Vec alt=nest+front(phase+n*2.39996f)*(1.5f+float(n%9)*.75f);
+        if (!g.unseenEntry(alt) || g.guarded(alt,18.f))continue;
+        bool close=false;
+        for(int p=0;p<clients;++p) if(g.a[p].hp>0 && dist(g.a[p].pos,alt)<45.f)close=true;
+        if(close)continue;
+        auto &v=g.a[id];
+        const int type=int(hollow(v));
+        v={};
+        v.pos=alt;
+        v.hp=hollowHP[type];
+        v.faction=2;
+        v.look=uint8_t(type<<4);
+        v.yaw=phase;
+        auto &b=g.bots[id];
+        b={};
+        b.home=b.goal=alt;
+        b.cd=.25f;
+        g.chatter[id]={};
+        g.variations[id]={};
+        return true;
+    }
+    return false;
+}
+} // namespace
+
+void Game::replaceCasualty(int id,int source) {
+    if (id<clients || id>=operatorSlot || (mapSize::full && id==particleSlot) ||
+        source<clients || source>choirSource || a[id].hp>0 || relief.replacementAt[id])return;
+    const int killed=a[id].faction, killer=source>=actors ? 2 : a[source].faction;
+    if (!((killed==1 && killer==2) || (killed==2 && killer==1)))return;
+    const int when=time+60*60+int(decision(raidSeed^0xa7138b5u,id,time)%3601);
+    relief.replacementAt[id]=when;
+    relief.nextReplacement=std::min(relief.nextReplacement,when);
+}
+void Game::relieveCasualties() {
+    if (time<relief.nextReplacement)return;
+    relief.nextReplacement=limit+1;
+    const auto living=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+    int free=int(lootCeiling())-int(loot.size())-int(living);
+    for(int id=clients;id<operatorSlot;++id) {
+        auto &due=relief.replacementAt[id];
+        if(!due)continue;
+        if (a[id].hp>0) {due=0; continue;}
+        if (time>=due && time<limit) {
+            const unsigned roll=decision(raidSeed,id,due);
+            bool arrived=false;
+            const bool guard=a[id].faction==1;
+            const auto kind=a[id].visitor();
+            const int need=kind==Visitor::Porter ? 1+carriedBags : 1;
+            if (free>=need) {
+                if(guard)arrived=walkIn(*this,id,roll);
+                else if(kind==Visitor::None) {
+                    // Try the original territory first, then the vacant nests.
+                    float phase=float(roll%360)*(pi/180.f);
+                    arrived=nestArrival(*this,id,bots[id].home,phase);
+#ifdef DC_FULL_DISTRICTS
+                    const auto &homes=trial::layout(bits.district).nests;
+                    for(size_t n=0;!arrived && n<homes.size();++n)
+                        arrived=nestArrival(*this,id,homes[(roll+n)%homes.size()],phase);
+#endif
+                } else {
+                    arrived=placeVisitor(id,kind,bots[id].home,-1,true);
+#ifdef DC_FULL_DISTRICTS
+                    const auto &homes=trial::layout(bits.district).visits;
+                    for(size_t n=0;!arrived && n<homes.size();++n) {
+                        Vec at=homes[(roll+n)%homes.size()];
+                        if(kind==Visitor::Moth)at=mothRoost(at,roll+n);
+                        if (unseenEntry(at))arrived=placeVisitor(id,kind,at,-1,true);
+                    }
+#endif
+                }
+            }
+            if(arrived) {
+                due=0;
+                free-=need;
+                if(guard)++relief.guardsReplaced;
+                else ++relief.horrorsReplaced;
+                continue;
+            }
+            // Never pop in beside a player or in a watched doorway. A blocked
+            // arrival retries with a different entry order a few seconds later.
+            due=time+121+int(roll%124);
+        }
+        relief.nextReplacement=std::min(relief.nextReplacement,due);
+    }
 }
 
 void Game::musterWatch() {
     relief.musterAt=limit+1;
 #ifdef DC_FULL_DISTRICTS
-    const auto &d=trial::layout(bits.district);
     for (int id=clients;id<firstVisitor;id++) {
         auto &b=bots[id];
         if (!b.dutyAt) continue;
@@ -100,31 +221,7 @@ void Game::musterWatch() {
             // in. The roster, destination and candidate order are fixed.
             // An observer can veto an entry, never cause an arrival.
             const unsigned roll=decision(raidSeed,id,83);
-            vector<std::pair<float,Vec>> options;
-            for (int i=0;i<int(d.thresholds.size());i++) {
-                const auto &door=d.thresholds[i];
-                if (door.gate>=0) continue;
-                const Vec at=door.at+door.out*1.15f;
-                const float gap=dist(at,b.home);
-                if (gap<36 || gap>115) continue;
-                options.emplace_back(gap+float(decision(roll,i,92)%36),at);
-            }
-            for (auto at:d.spawns)
-                if (dist(at,b.home)>36) options.emplace_back(120+dist(at,b.home),at);
-            std::stable_sort(options.begin(),options.end(),[](auto &x,auto &y){return x.first<y.first;});
-            Arrival member;
-            member.slot=id;
-            int routes=0;
-            for (const auto &option:options) {
-                member.entry=option.second;
-                if (!unseenEntry(member.entry) || nestDistance(member.entry)<21) continue;
-                if (dutyRoute(member.entry,b.home,member.route,true) && !member.route.empty()) {
-                    assign(*this,member,roll);
-                    ++relief.arrived;
-                    break;
-                }
-                if (++routes==3) break; // bound work on a single simulation tick
-            }
+            if (walkIn(*this,id,roll))++relief.arrived;
             if (b.dutyAt) b.dutyAt=time+(7+int(roll%5))*60;
         }
         if (b.dutyAt) relief.musterAt=std::min(relief.musterAt,b.dutyAt);
@@ -170,7 +267,7 @@ void Game::relieveWatch() {
         if (a[id].hp>0) {
             ++post.alive;
             ++remaining;
-        } else {
+        } else if(!relief.replacementAt[id]) {
             if (post.fallen<2) post.slots[post.fallen++]=id;
             fallenSlots.push_back(id);
         }
@@ -304,7 +401,7 @@ void Game::relieveWatch() {
         if (a[id].faction!=1 || b.dutyAt || b.post<0 || b.post>=int(posts.size())) continue;
         auto &post=posts[b.post];
         if (a[id].hp>0) {++post.alive;++remaining;}
-        else if (post.fallen<2) post.slots[post.fallen++]=id;
+        else if (!relief.replacementAt[id] && post.fallen<2) post.slots[post.fallen++]=id;
     }
     if (remaining>militia-2) return;
     int best=-1;
@@ -380,7 +477,7 @@ void Game::relieveHorrors() {
     for (int id=clients;id<particleSlot;++id) {
         if (a[id].faction!=2) continue;
         if (a[id].hp>0) ++livingHollows;
-        else deadHollows.push_back(id);
+        else if(!relief.replacementAt[id])deadHollows.push_back(id);
     }
     const int target=livingHollows<=6 ? 3 : 2;
     const int desired=std::min({free,int(deadHollows.size()),12-relief.horrorsSent,target});
@@ -401,31 +498,12 @@ void Game::relieveHorrors() {
         for (const auto &entry:nests) {
             if (spawned>=desired) break;
             const Vec nest=layout.nests[entry.second];
-            bool playerNear=false;
-            for (int pId=0;pId<clients;++pId)
-                if (a[pId].hp>0 && dist(a[pId].pos,nest)<45.f) playerNear=true;
-            if (playerNear) continue;
             const int id=deadHollows[spawned];
             const float phase=float(decision(roll,id,entry.second)%360)*(pi/180.f);
-            for (int n=0;n<36;++n) {
-                Vec alt=nest+front(phase+n*2.39996f)*(1.5f+float(n%9)*.75f);
-                if (!unseenEntry(alt) || guarded(alt,18.f)) continue;
-                const int type=int(hollow(a[id]));
-                a[id]={};
-                a[id].pos=alt;
-                a[id].hp=hollowHP[type&3];
-                a[id].faction=2;
-                a[id].look=uint8_t((type&3)<<4);
-                a[id].yaw=phase;
-                bots[id]={};
-                bots[id].home=bots[id].goal=alt;
-                bots[id].cd=.25f;
-                chatter[id]={};
-                variations[id]={};
+            if (nestArrival(*this,id,nest,phase)) {
                 ++spawned;
                 ++relief.horrorsSent;
                 --free;
-                break;
             }
         }
     }
@@ -438,6 +516,7 @@ void Game::relieveHorrors() {
         for (int i=0;i<residents;++i) {
             const int id=firstVisitor+i;
             if (a[id].hp>0 && a[id].named()) aliveKinds|=1u<<int(a[id].visitor());
+            else if (relief.replacementAt[id])aliveKinds|=1u<<int(a[id].visitor());
             else if (deadSlot<0) deadSlot=id;
         }
         if (deadSlot>=0) {
@@ -458,7 +537,8 @@ void Game::relieveHorrors() {
                     for (int pId=0;pId<clients;++pId)
                         if (a[pId].hp>0 && dist(a[pId].pos,haunt)<55.f) farEnough=false;
                     if (!farEnough || !unseenEntry(haunt)) continue;
-                    if (placeVisitor(deadSlot,kind,haunt)) {
+                    if (kind==Visitor::Porter && free<=carriedBags)continue;
+                    if (placeVisitor(deadSlot,kind,haunt,-1,true)) {
                         relief.visitorLate=1;
                         break;
                     }

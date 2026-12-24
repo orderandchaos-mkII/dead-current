@@ -35,134 +35,6 @@ float foliage(const Actor &a,const Actor &q,WorldState state) {
 }
 }
 
-void Game::respond(int id, Vec where, int duration) {
-    auto &b=bots[id];
-    b.alert=true;
-    b.investigating=false;
-    if (dist(where,b.goal)>2) b.until=0;
-    b.goal=where;
-    b.heard=time;
-    b.searchUntil=time+duration;
-}
-void Game::hear(Vec pos,float range,int who,bool lure,Noise type) {
-    for (int id=clients; id<actors; ++id) {
-        auto &v=a[id];
-        auto &b=bots[id];
-        if (v.hp<=0 || who==id || time<b.dazed ||
-            (!lure && who>=clients && a[who].faction==v.faction)) continue;
-        bool beast=v.faction==2;
-        if (!v.named() && !lure && (b.target>=0 || time<b.distracted || time<b.evadeUntil || b.responding(time))) continue;
-        // The Watch and the Hollows keep their distance from one another.
-        // In particular, patrol fire shouldn't summon every nearby creature.
-        if (!lure && who>=clients && a[who].faction==1 && beast && !clash(id,who)) continue;
-        float d=dist(pos,v.pos), r=range*(beast ? 1.13f : 1.f);
-        if (d>r) continue;
-        // Listen along the same direct and open-door paths as the player.
-        // Compare the obstruction loss and actual path length to the cue's
-        // range, without applying the mixer's distance rolloff twice.
-        const auto paths=acoustics(v.pos,v.yaw,pos,bits);
-        int path=-1;
-        float best=-1;
-        for (int i=0;i<paths.count;i++) {
-            const auto &p=paths.route[i];
-            const float length=p.delay*343.f;
-            if (length>r*p.gain*(1+.13f*length)+.001f || p.gain<=best) continue;
-            best=p.gain;
-            path=i;
-        }
-        if (path<0) continue;
-        const auto &route=paths.route[path];
-        if(v.named()) {
-            disturb(id,who,route.apparent,range,lure,type);
-            continue;
-        }
-        const bool direct=route.gain*(1+.13f*route.delay*343)>.99f;
-        // A decoy steals attention while searching. An obviously visible
-        // target at touching distance remains a more credible stimulus.
-        if (lure) {
-            if (b.target>=0 && dist(v.pos,a[b.target].pos)<3.5f) continue;
-            b.target=b.suspect=-1;
-            b.leader=-1; b.relayAt=0; b.standDown(); b.underFire=0;
-            b.recognition=0;
-            b.distracted=time+(beast ? 148 : 83);
-            b.release=b.rushing=b.answerAt=b.pursuitUntil=0;
-        }
-        Vec apparent=route.apparent;
-        if (path==0 && (!direct || d>11.f)) {
-            float wander=direct ? .95f : 1.8f;
-            float phase=.65f*id+float(time/32);
-            Vec candidate=pos+front(phase)*wander;
-            if (!blocked(candidate,bits)) apparent=candidate;
-        }
-        const bool cautious=!lure && b.pursuitUntil<=time && b.clashUntil<=time;
-        const bool starting=cautious && (!b.investigating || b.searchUntil<=time);
-        const int duration=clamp(80+int((d-1.9f)*(beast?31:70)),80,beast ? 402 : 525);
-        respond(id,apparent,cautious ? duration : beast ? 314 : 228);
-        b.investigating=cautious;
-        if (beast && (starting || lure) && time-b.noticed>48) {
-            b.noticed=time;
-            creatureCue(id,8,.68f);
-        }
-        if(cautious && !beast)heardBy(id,who,type,starting);
-        if (starting) {
-            b.until=b.pauseUntil=0;
-            b.stepDistance=0;
-            if (!beast) v.stride=0;
-        }
-    }
-}
-// Follow a point in the world, never the emitter. A fresh noise can move
-// that point. Only recognition can turn this into a pursuit.
-bool Game::investigate(int id) {
-    auto &b=bots[id];
-    auto &v=a[id];
-    if (!b.investigating) return false;
-    if (b.target>=0 || time>=b.searchUntil) {
-        b.investigating=false;
-        b.until=0;
-        return false;
-    }
-    const bool beast=v.faction==2, raider=v.faction==scavFaction;
-    if (!beast) v.look|=listeningWalk;
-    v.speed=0;
-    const float range=dist(b.goal,v.pos);
-    const bool arrived=range<(beast ? 1.05f : .86f);
-    if (arrived || time<b.pauseUntil) {
-        // Check the edges of the apparent source. Once close, settle for a
-        // short listen even if a longer search was budgeted for a detour.
-        if (arrived) b.searchUntil=std::min(b.searchUntil,time+109);
-        v.yaw+=tick*(beast ? 1.35f : .91f)*std::sin(.052f*time+1.73f*id);
-        return true;
-    }
-    const Vec dest=nav::steer(*this,id);
-    turn(v,dest,beast ? 9.2f : 2.3f);
-    const Vec delta=dest-v.pos;
-    const float d=delta.len();
-    if (d<.01f) return true;
-    // A sharp first bound, then stalk the last few metres. Long searches
-    // still provide a moment to slip away between listening stops.
-    const float stalk=gaitTable[hollow(v)].listen*(time-b.noticed<21 ? 1.17f : range<3.3f ? .54f : .86f);
-    const float speed=beast ? stalk : raider ? .79f : .91f;
-    const float pace=speed*clamp(.63f+.42f*facing(v,dest),.17f,1.f);
-    const Vec before=v.pos;
-    walkNpc(id,delta*(std::min(d,pace*tick)/d));
-    const float step=dist(v.pos,before);
-    v.speed=step/tick;
-    // Both boot contacts fall on the planted part of the pose. Pause at
-    // double support, never halfway through a swing.
-    const float cycle=beast ? gaitTable[hollow(v)].stride : v.strideLength();
-    const int old=int(2*b.stepDistance/cycle);
-    b.stepDistance+=step;
-    const int contacts=int(2*b.stepDistance/cycle);
-    if (!beast) v.stride=uint8_t(int(64*b.stepDistance/cycle)&63);
-    if (contacts>old) {
-        if (contacts%(beast ? 6 : raider ? 3 : 4)==0) b.pauseUntil=time+(beast ? 11 : raider ? 28 : 19);
-        if (!beast) emit(Sound::Step,id,v.pos,.37f,
-             raider ? scavs[id-firstScav].gear.weight() : 14.f);
-    }
-    return true;
-}
-
 float Game::magnification(int id) const {
     if(id>=firstScav && a[id].faction==scavFaction) {
         auto &gear=scavs[id-firstScav].gear;
@@ -173,7 +45,7 @@ float Game::magnification(int id) const {
 // Evaluate the light path before recognition and before any optics bonus.
 float Game::exposure(int id,int n) const {
     const auto &v=a[id], &q=a[n];
-    if (q.hp<=0 || v.faction==q.faction ||
+    if (q.hp<=0 || v.allied(q) ||
         !inDistrict(q.pos,.01f)) return 0;
     const float d=dist(v.pos,q.pos);
     const auto &b=bots[id];
@@ -199,23 +71,44 @@ float Game::exposure(int id,int n) const {
     return clarity*air;
 }
 bool Game::sight(int id,int n) const {return exposure(id,n)>0;}
+// Lower cost wins. Source identity never enters the comparison. A recent
+// hit matters more than a muzzle pointed this way, which matters more than
+// someone walking past. Compare visible candidates on the same scale.
+float Game::threatCost(int id,int n,float distance) const {
+    const auto &b=bots[id];
+    const auto &q=a[n];
+    float cost=distance;
+    if (n==b.target) cost*=time-b.committed<25 ? .62f : .79f;
+    else if (n==b.suspect) cost*=.87f;
+    if (b.attacker==n && time-b.hitAt<119)
+        cost*=.31f+.69f*(time-b.hitAt)/119.f;
+    if (q.faction==2) {
+        const bool attacking=q.named() ? q.action()==Gesture::Coil || q.action()==Gesture::Strike :
+                                         (q.look&5)!=0;
+        if (attacking && facing(q,a[id].pos)>.65f) cost*=.54f;
+    } else if (time-bots[n].firedAt<38 && facing(q,a[id].pos)>.78f) cost*=.66f;
+    return cost;
+}
+
 void Game::perceive(int id) {
     Actor &v=a[id];
     auto &b=bots[id];
     if (b.distracted>time) return;
+    if (v.faction==2 && (b.release || time<b.rushing)) {
+        // A telegraphed strike has an immutable aim. Losing sight during
+        // the wind-up is legal, redirecting it to a bystander is not.
+        if (b.target>=0 && !sight(id,b.target)) b.target=-1;
+        return;
+    }
     // Re-evaluate every nearby faction, retaining the previous target only
     // while there is fresh sensory evidence for it.
     int candidate=-1;
     float score=std::numeric_limits<float>::infinity(), clarity=0;
     for (int n=0;n<actors;n++) {
-        if (n==id || a[n].hp<=0 || v.faction==a[n].faction) continue;
-        const bool opposed=(v.faction==1 && a[n].faction==2) || (v.faction==2 && a[n].faction==1);
-        if (opposed && !clash(id,n)) {
-            if (dist(v.pos,a[n].pos)<(v.faction==1?25.f:18.f) && sight(id,n))
-                recoilFrom(id,n,a[n].pos,162);
-            continue;
-        }
-        float cost=dist(v.pos,a[n].pos)*(b.target==n?(v.faction==scavFaction?.56f:.8f):b.suspect==n?.9f:1.f);
+        if (n==id || a[n].hp<=0 || v.allied(a[n])) continue;
+        const float distance=dist(v.pos,a[n].pos);
+        if (mapSize::full && distance>fog::horizon+1.f) continue;
+        float cost=threatCost(id,n,distance);
         if (cost>=score) continue;
         float visible=exposure(id,n);
         if (visible<=0) continue;
@@ -232,7 +125,9 @@ void Game::perceive(int id) {
             b.shots=0;
             // Losing sight is the point of ducking behind a crate. Keep the
             // return step and the last observation, never the live target.
-            if (!b.usingCover() && time>=b.underFire) b.standDown();
+            const bool continuing=b.responding(time) &&
+                (b.assignment==Directive::Flank || b.assignment==Directive::Rear);
+            if (!continuing && !b.usingCover() && time>=b.underFire) b.standDown();
         }
         b.recognition=std::max(0.f,b.recognition-.16f);
         if (b.recognition<=0) b.suspect=-1;
@@ -240,11 +135,15 @@ void Game::perceive(int id) {
     }
     const auto &q=a[candidate];
     const float d=dist(v.pos,q.pos);
+    const bool moving=!b.approach.empty() &&
+        (b.assignment==Directive::Flank || b.assignment==Directive::Rear);
+    const bool manoeuvre=b.responding(time) && time>=b.underFire && d>6 && dist(q.pos,b.report)<5 &&
+        (moving || (b.assignment==Directive::Cover && bots[b.leader].magAt>=0));
     if (candidate!=b.suspect) {
-        b.recognition=0;
+        b.recognition=b.attacker==candidate && time-b.hitAt<80?.43f:0.f;
         b.target=-1;
         b.shots=0;
-        if (!b.usingCover() || candidate!=b.lastContact) b.standDown();
+        if (!manoeuvre && (!b.usingCover() || candidate!=b.lastContact)) b.standDown();
         b.suspect=candidate;
         b.studying=time;
     }
@@ -269,12 +168,6 @@ void Game::perceive(int id) {
     b.recognition=std::min(1.f,b.recognition+gain);
     if (b.recognition<1) {
         if (b.recognition>.48f) turn(v,q.pos,3.6f);
-        if (v.faction!=2 && q.speed>.13f && d>8 && b.recognition>.18f && b.recognition<.45f) {
-            const int role=speaker(id);
-            if (cast) speakCue(id,dialogue::Cue::Shadow);
-            else if(role==dialogue::Climber || role==dialogue::Rookie || role==dialogue::Boatman)
-                say(id,dialogue::Quiet);
-        }
         return;
     }
     // Territorial Horrors can notice a far silhouette without leaving the
@@ -292,33 +185,34 @@ void Game::perceive(int id) {
         b.until=0;
         if (v.faction!=2) {
             const bool watch=v.faction==1;
-            const bool called=watch && b.post>=0 && q.faction!=2 &&
+            const bool called=watch && b.post>=0 &&
                               time>=b.assistAt && !b.responding(time);
+            const bool warned=q.faction==2 && sighting(id,candidate);
             if (called) callWatch(id,q.pos);
             bool quiet=false;
             if (!watch && id>=firstScav) {
                 auto &runner=scavs[id-firstScav];
-                quiet=q.faction==1 && d>7 && facing(q,v.pos)<.32f &&
+                quiet=q.faction!=2 && d>7 && facing(q,v.pos)<.32f &&
                       time>=b.rattled && time>=b.underFire && !b.usingCover();
                 runner.avoiding=quiet;
             }
-            const bool bluff=cast && !watch && candidate<clients && (raidSeed+id)%3==0;
-            const bool challenge=quiet || chatter[id].until>time || (q.faction==2 ?
-                speakCue(id,dialogue::Cue::Horror) :
-                (watch || d<=12) && (bluff ? speakCue(id,dialogue::Cue::Bluff) : say(id,dialogue::Challenge)));
+            const bool challenge=quiet || warned || chatter[id].until>time ||
+                (q.faction!=2 && (watch || d<=12) && say(id,dialogue::Challenge));
             if (!challenge && time-b.seen>130 && time>=chatter[id].next && d<22)
                 emit(Sound::Alert,id,v.pos,.77f);
             const bool again=b.lastContact==candidate && time-b.seen<114;
             float delay=again ? .09f : (watch?.143f:.193f)+roll()*.118f;
-            if (d<1.6f && candidate>=clients) delay=.055f;
-            if (bluff && challenge) delay=std::max(.72f,delay);
+            if (d<1.6f) delay=.055f;
             b.cd=std::max(b.cd,delay);
             // A long sidestep out from a deep doorway can outlast the
             // fast reacquisition window. Keep the normal reaction delay
             // but finish this peek instead of ducking back on first sight.
-            if (!b.usingCover() || b.lastContact!=candidate) b.standDown();
+            if (!manoeuvre && (!b.usingCover() || b.lastContact!=candidate)) b.standDown();
             b.lastContact=candidate;
-            if (watch) b.leader=-1;
+            if (watch && !manoeuvre) {
+                b.leader=-1;
+                b.assignment=Directive::None;
+            }
         } else if (time-b.challenge>121 && !b.release && time>=b.rushing) {
             b.challenge=time;
             creatureCue(id,4,1.14f);
@@ -327,7 +221,7 @@ void Game::perceive(int id) {
     if (beast) b.track.observe(time,candidate,q.pos);
     b.sightHeight=q.eye(bits);
     b.target=candidate;
-    b.investigating=false;
+    b.response=Bot::Response::None;
     if (candidate<clients || q.faction==scavFaction) {
         b.pursuitUntil=time+161;
         b.evadeUntil=0;
@@ -340,6 +234,20 @@ void Game::perceive(int id) {
     b.searchUntil=time+(v.faction==2 ? 347 : 245);
     b.goal=q.pos;
 }
+// A little reaction time for a player surprised in the open. Count actual
+// shots across the whole squad, never peeks or target reacquisitions. These
+// are live rounds. The normal sweep can still hit an intervening actor.
+float Game::openingAccuracy(int target,float distance) {
+    if(target<0 || target>=clients)return 1.f;
+    auto &player=p[target];
+    if (time-player.lastIncoming>8*60)
+        player.openingRounds=distance>6.f && time-bots[target].firedAt>134 ? 2 : 0;
+    player.lastIncoming=time;
+    if (time-bots[target].firedAt<=134 || distance<=6.f)player.openingRounds=0;
+    if (!player.openingRounds)return 1.f;
+    return --player.openingRounds ? .48f : .82f;
+}
+
 bool Game::fireGuard(int id,int n,float power) {
     auto &b=bots[id];
     if (n<0 || b.cd>0 || b.magAt>=0 || b.dazed>time || b.trapped>time) return false;
@@ -353,9 +261,6 @@ bool Game::fireGuard(int id,int n,float power) {
     const float muzzle=v.eye(bits)-.14f;
     if (Ray{v.view(),q.view(),muzzle,q.eye(bits)}.loss(bits)>0) return false;
     const bool watch=v.faction==1;
-    // The rival advantage is restricted to uniforms in NPC encounters.
-    // Visibility, turn, reaction, cover, damage and wear use the usual rules.
-    const bool againstWatch=v.faction==scavFaction && n>=clients && q.faction==1;
     const float scope=magnification(id);
     const float hold=clamp((time-b.committed)/149.f,0.f,1.f);
     // Smooth falloff even beyond the longest unobstructed street. A magnified
@@ -363,22 +268,20 @@ bool Game::fireGuard(int id,int n,float power) {
     const float range=(watch?32.f:25.f)+10.f*scope;
     const float offset=std::max(0.f,d-3)/range;
     float chance=(.41f+.47f*hold+.16f*(d<5))/(1+offset*offset);
-    // Temperament is consistent for a whole raid. Some scavengers are
-    // experienced at reading patrols and others are out of their depth.
-    const bool green=againstWatch && (raidSeed*17u+unsigned(id)*7u)%5==0;
-    if (againstWatch && !green) chance=(.88f+.12f*hold)/(1+.28f*offset*offset);
     if (q.pose) chance*=q.pose==1?.84f:.62f;
-    if (q.speed>4) chance*=againstWatch && !green?.85f:.63f;
-    else if (q.speed>1.8f) chance*=againstWatch && !green?.94f:.84f;
-    if (b.rattled>time) chance*=againstWatch?.79f:.5f;
-    if (v.speed>2.8f) chance*=againstWatch?.96f:.77f;
+    if (q.speed>4) chance*=.63f;
+    else if (q.speed>1.8f) chance*=.84f;
+    if (b.rattled>time) chance*=.5f;
+    if (v.speed>2.8f) chance*=.77f;
     chance*=(.37f+.63f*clarity)*std::max(.16f,1-.91f*b.injury.instability());
-    bool hit=roll()<std::min(.91f,chance) || (d<1.65f && n>=clients);
-    bool precise=hit && (againstWatch && !green ? roll()<(b.shots?.38f:.19f) :
-                          time>=b.rattled && hold>.78f && b.shots>=2 && roll()<.084f);
-    emit(Sound::Pulse,id,v.pos,.87f,v.pose);
+    const float aimScale=openingAccuracy(n,d);
+    bool hit=roll()<std::min(.91f,chance)*aimScale || d<1.65f;
+    bool precise=hit && time>=b.rattled && hold>.78f && b.shots>=2 && roll()<.084f;
+    const Kit &issued=id<firstScav ? b.issued : scavs[id-firstScav].gear.arms[scavs[id-firstScav].gear.active];
+    const Kit arm=isFrame(issued.frame) ? issued : Kit{watch?Vesper:Kite};
+    emit(Sound::Pulse,id,v.pos,arm.reportGain(),v.pose);
     b.firedRounds++;
-    hear(v.pos,32.f,id);
+    reportShot(id,arm);
     b.shots++;
     // A close pair, then space to break contact. A post doesn't fire in
     // lockstep and a rival on the move waits longer for the follow-up.
@@ -389,8 +292,6 @@ bool Game::fireGuard(int id,int n,float power) {
     const Zone aim=precise ? Zone::Head : hit ? zones[rng()%8] : Zone::Chest;
     const auto point=bodyPoint(q,aim,time);
     Ray ray{v.view(),point.pos,muzzle,q.floor(bits)+point.y};
-    const Kit &issued=id<firstScav ? b.issued : scavs[id-firstScav].gear.arms[scavs[id-firstScav].gear.active];
-    const Kit arm=isFrame(issued.frame) ? issued : Kit{watch?Vesper:Kite};
     const auto profile=arm.pulse();
     ray.h+=profile.drop(d)*(scope ? .93f : .42f+.35f*hold);
     if (!hit) {
@@ -405,6 +306,7 @@ bool Game::fireGuard(int id,int n,float power) {
         pulseDamage(id,shot,power*scale*profile.retained(shot.distance),
                     watch ? Impact::Militia : Impact::Standard,chargeHarm(arm.ammo()));
     }
+    fightVoice(id,n,shot.target==n);
     return true;
 }
 
@@ -414,7 +316,8 @@ bool Game::breach(int id) {
     auto &b=bots[id];
     auto &v=a[id];
     bool beast=v.faction==2;
-    if (!b.alert || b.target>=0 || time>=b.searchUntil) { b.door=-1; return false; }
+    if (!b.alert || b.target>=0 || time>=b.searchUntil || b.response==Bot::Response::Watch ||
+        b.response==Bot::Response::Cover) { b.door=-1; return false; }
     const auto &doors=world(bits).doors;
     float best=2.42f;
     int chosen=-1;
@@ -464,7 +367,11 @@ void Game::think(int id) {
         if (age>=b.interval*2) b.answerAt=0;
     }
     if (b.target>=0 && a[b.target].hp<=0) {b.target=-1;b.recognition=0;b.standDown();}
-    if ((time+id)%(beast ? 3 : 6)==0) perceive(id);
+    if (b.fleeing() && escapeHorror(id))return;
+    if ((time+id)%(beast ? 3 : 6)==0) {
+        perceive(id);
+        if (v.faction==1 && breakContact(id) && escapeHorror(id))return;
+    }
     if (!beast) {
         if (!v.braced) v.duck=v.crouch();
         v.braced=false;
@@ -502,6 +409,8 @@ void Game::think(int id) {
     if (beast && hunt(id)) return;
     if (!beast && (b.usingCover() || time<b.underFire) && fight(id)) return;
     if (!beast) {v.lean=0;v.pose=0;}
+    if (b.leader>=clients && (b.assignment==Directive::Rear || b.assignment==Directive::Flank) &&
+        b.responding(time) && !beast && watchDuty(id)) return;
     if (breach(id)) return;
     if (investigate(id)) return;
     if (b.target<0 && b.alert && time>b.searchUntil) {
@@ -528,7 +437,7 @@ void Game::think(int id) {
     } else if (b.target<0 && !b.alert && (time+id)%24==0 && (dist(v.pos,b.goal)<1 || roll()<.045f)) {
         const float span=mapSize::full && beast ? 22.f : 8.f;
         Vec candidate=b.home+Vec{(roll()*2.f-1.f)*span,(roll()*2.f-1.f)*span};
-        if (!blocked(candidate,bits,.5f) && (!beast || !guarded(candidate,17))) b.goal=candidate;
+        if (!blocked(candidate,bits,.5f) && (!beast || !guarded(candidate,7))) b.goal=candidate;
     }
     const Vec dest=nav::steer(*this,id);
     Vec delta=dest-v.pos;

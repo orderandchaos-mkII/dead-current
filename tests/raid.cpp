@@ -370,8 +370,7 @@ static void factions() {
     int alive = 0;
     for (int i = clients; i < actors; i++)
         alive += g.a[i].hp > 0;
-    // The two territorial factions now avoid one another unless a raider
-    // leads a chase through the post. A peaceful opening is legitimate.
+    // A quiet landing does not require a ceasefire elsewhere in the district.
     CHECK(alive >= 10 && alive <= actors-clients);
     CHECK(g.a[0].hp == maxHealth);
 }

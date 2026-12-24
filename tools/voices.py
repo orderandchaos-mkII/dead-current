@@ -27,7 +27,7 @@ ROOT = d.root
 BASE = d.folder
 BUILD = ROOT / 'build'
 BANK = 'cast.dcv'
-# DCV2 header and fixed-size directory. Integers are little-endian. See src/cast.cpp.
+# DCV3 header and fixed-size directory. Integers are little-endian. See src/cast.cpp.
 HEADER = struct.Struct('<4sIIII')
 RECORD = struct.Struct('<IIIIHHBBBB64s168s')
 TONES = ('whisper', 'call', 'yell')
@@ -35,24 +35,9 @@ SCENES = tuple(book.DIRECTIONS)
 LIMIT = 8192
 swallowed=book.swallowed
 
-# Specific calls for the post to send another patrol. All other fight lines
-# are reserved for general combat, including newly imported untagged takes.
-HELP = {'warden': (2,), 'relief': (2,), 'registry': (3,), 'stairs': (2,4,5),
-        'boat': (5,), 'watch': (2,4)}
-
-
 def beat(t):
     if 'beat' in t:
         return t['beat']
-    key = book.KEYS[t['role']]
-    if t['scene']=='hurt':
-        # 0 any injury, 1 torso/head, 2 arm, 3 leg.
-        return {'wire-hurt-01':2, 'wire-hurt-04':3, 'lamp-hurt-02':1,
-                'lamp-hurt-05':1, 'mire-hurt-03':2, 'switch-hurt-01':2,
-                'switch-hurt-02':2, 'switch-hurt-03':3, 'line-hurt-02':2,
-                'line-hurt-04':3, 'line-hurt-05':1}.get(t['id'],0)
-    if t['scene']=='fight' and key in HELP:
-        return int(t['id'] in {f'{key}-fight-{n:02d}' for n in HELP[key]})
     return int(t['id'].rsplit('-',1)[1])
 
 
@@ -196,7 +181,7 @@ class Library:
             text_file = self.folder/'imports'/(key+'.json')
         return dict(id=key, role=actor['key'], name=actor['name'], character=actor['role'], actor=actor['voice'],
                     scene=scene, beat=beat(t), mouth=swallowed(t),
-                    trigger=('Call for help' if scene=='fight' and actor['key'] in HELP and beat(t)==1
+                    trigger=(book.CALLS[book.command(t)-1] if book.command(t)
                              else TRIGGERS[scene]+(' / Undertide grab' if swallowed(t) else '')),
                     wheel=TONES[tone] if t['role']<5 else '',
                     range=TONES[tone], enabled=not bool(reason), excluded=reason,
@@ -226,13 +211,14 @@ class Library:
                     raise ValueError(f'Invalid or overlong caption for {name}')
                 ordinal = beat(t)
                 tone = review.projection(t)
+                flags = int(t['pilot']) | (2*int(swallowed(t))) | (book.command(t)<<2)
                 index.extend(RECORD.pack(wire_id(t),len(audio),len(block),samples,skip,ordinal,
-                                         t['role'],tone,SCENES.index(t['scene']),int(t['pilot']) | (2*int(swallowed(t))),key,words))
+                                         t['role'],tone,SCENES.index(t['scene']),flags,key,words))
                 details.update(offset=HEADER.size+len(active)*RECORD.size+len(audio),bytes=len(block),samples=samples)
                 audio.extend(block)
                 updated += int(not cached)
         crc = zlib.crc32(audio,zlib.crc32(index))
-        payload = HEADER.pack(b'DCV2',len(active),len(index),len(audio),crc) + index + audio
+        payload = HEADER.pack(b'DCV3',len(active),len(index),len(audio),crc) + index + audio
         if len(payload)>256*1024*1024:
             raise ValueError('Cast bank exceeds the runtime limit')
         sheet = io.StringIO()
@@ -328,7 +314,7 @@ def sync(lib):
     subprocess.run(['cmake','--build',lib.build,'--parallel','5','--target',target],check=True)
     path=lib.build/'assets'/BANK
     if not path.is_file() or digest(path.read_bytes())!=digest((lib.directory/BANK).read_bytes()):
-        raise ValueError('Bank baked locally but not staged. Check DC_PRIVATE_VOICES and DC_CAST_BANK in CMake.')
+        raise ValueError('Bank baked locally but not staged. Check DC_PRIVATE_VOICES and DC_FIELD_CAST_BANK in CMake.')
     subprocess.run([lib.build/'dead-current','--voice-check'],cwd=ROOT,check=True)
 
 

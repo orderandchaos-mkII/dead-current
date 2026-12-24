@@ -191,7 +191,7 @@ void Game::placeVisitors() {
 #endif
     }
 }
-bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
+bool Game::placeVisitor(int slot,V kind,Vec home,int caller,bool screened) {
     if(slot<firstVisitor || slot>=firstScav || unsigned(kind)>=visitorCount ||
        a[slot].hp>0 || (caller!=-1 && !person(*this,caller)))return false;
     const auto &f=profile(kind);
@@ -214,6 +214,17 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
                clear(a[j].pos,point,bits))hidden=false;
         }
         if(!hidden)continue;
+        if (screened) {
+            // Candidate offsets can move the final body around a corner.
+            // Re-check the actual spawn, including the tall silhouette.
+            for (int j=0;j<clients && hidden;++j) {
+                if (a[j].hp<=0)continue;
+                if (dist(point,a[j].pos)<55 ||
+                    !Ray{a[j].view(),point,a[j].eye(bits),elevation(point,bits)+f.height}.loss(bits,true))
+                    hidden=false;
+            }
+            if (!hidden || !unseenEntry(point)) continue;
+        }
         if(caller>=0) {
             vector<Vec> path;
             if(!nav::path(point,a[caller].pos,bits,path))continue;
@@ -226,6 +237,8 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller) {
         v.look=uint8_t((int(kind)<<4)|8);
         v.pos=point;v.hp=255;v.yaw=initial;
         auto &b=bots[slot];b={};
+        variations[slot]={};
+        chatter[slot]={};
         b.home=b.goal=point;
         auto &e=encounter[slot-firstVisitor];e={};
         e.start=point;
@@ -366,8 +379,15 @@ void Game::visitorSound(int id,Call what,float gain) {
 }
 void Game::provoke(int id,int who,Vec point) {
     if(id<firstVisitor || id>=firstScav || !a[id].named() || a[id].emerging() || !person(*this,who))return;
-    if(a[who].faction==1)bots[id].clashUntil=time+280;
-    alert(*this,id,who,point);
+    auto &b=bots[id];
+    if(a[who].faction==1)b.clashUntil=time+280;
+    b.attacker=who;
+    b.hitAt=time;
+    const auto action=a[id].action();
+    if (action==Gesture::Coil || action==Gesture::Strike)return;
+    // A hit can wake the creature. A current quarry remains eligible for
+    // the same threat comparison as the attacker at its next visual scan.
+    if (b.target<0 || !person(*this,b.target))alert(*this,id,who,point);
 }
 void Game::disturb(int id,int who,Vec point,float reach,bool lure,Noise type) {
     if(id<firstVisitor || id>=firstScav || a[id].emerging())return;
@@ -863,13 +883,6 @@ void Game::visitorTurn(int id) {
     // The hunt persists only while there is fresh evidence. Neither a
     // client's hidden position nor their inventory becomes a steering goal.
     bool seeking=e.attention>time;
-    // A guard can draw a beast out of its territory during a clash.
-    // On losing that fight, don't stare at a forbidden patrol route.
-    if(seeking && e.quarry>=clients && a[e.quarry].faction==1 &&
-       !clash(id,e.quarry) && !huntingRaiders(id)) {
-        e.attention=b.searchUntil=b.until=0;
-        b.goal=b.home;seeking=false;
-    }
     bool measuring=false;
     if(!seeking) {
         if(k==V::Moth && b.alert)b.until=0;
@@ -894,7 +907,7 @@ void Game::visitorTurn(int id) {
             if(!person(*this,j))continue;
             const auto &q=a[j];
             const float d=dist(q.pos,v.pos);
-            if(d>(seeking?28.f:19.f) || (q.faction==1 && !clash(id,j)))continue;
+            if(d>(seeking?28.f:19.f))continue;
             const bool remembered=seeking && j==e.quarry;
             const bool litTarget=(q.look&8) && !outage(q.pos);
             // A Listener can launch at a remembered noise without seeing
@@ -907,11 +920,13 @@ void Game::visitorTurn(int id) {
             if(d>4.5f && !litTarget && !remembered && face(v,q.pos)<.12f && q.speed<3.6f &&
                k!=V::Kiln && k!=V::Collector)continue;
             if(!exposed(*this,v,q))continue;
-            float weight=d*(remembered?.62f:1.f);
+            float weight=threatCost(id,j,d);
             if(weight<best){best=weight;chosen=j;}
         }
+        if(chosen>=0 && b.target!=chosen)b.committed=time;
         b.target=chosen;
         if(chosen>=0) {
+            if(a[chosen].faction==1)b.clashUntil=time+218;
             if (!blind) measuring=!b.track.observe(time,chosen,a[chosen].pos);
             alert(*this,id,chosen,a[chosen].pos);
             if(v.action()==Gesture::Challenge && e.phase==time)return;

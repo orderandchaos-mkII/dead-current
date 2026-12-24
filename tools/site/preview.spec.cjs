@@ -75,6 +75,7 @@ test('campaign site, characters and equipment',async({page})=>{
   for(let i=0;i<5;i++) {
     await page.locator('#roster button').nth(i).click();
     await expect(page.locator('.say button')).toHaveCount(3);
+    await expect(page.locator('.say button').first()).toHaveAttribute('title','I heard something.');
     await page.locator('.say button').nth(i%3).click();
     await expect(page.locator('.say button').nth(i%3)).toHaveAttribute('aria-pressed','true');
   }

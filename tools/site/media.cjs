@@ -6,6 +6,37 @@ const root='docs/media/';
 for(const d of ['heads','figures','audio','items','models','stills']) fs.mkdirSync(root+d,{recursive:true});
 const build=process.env.DC_BUILD_DIR||'build',exporter=path.join(build,'web/site-export');
 fs.mkdirSync(path.dirname(exporter),{recursive:true});
+function exportVoices(data) {
+  // Export only the three player cues for each playable raider. No vendor
+  // identifiers, tags, staging paths or other casting metadata on the site.
+  const cast=JSON.parse(fs.readFileSync('art/audio/dialogue/cast.json'));
+  const speech=fs.readFileSync('assets/dialogue.dcv');
+  if (speech.subarray(0,4).toString()!=='DVC1' || speech.readUInt16LE(4)!==cast.length ||
+      speech.readUInt16LE(6)!==3 || speech.readUInt32LE(8)!==24000) throw Error('Unexpected cast layout');
+  exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/voice-monitor.cpp','-o',path.join(build,'web/voice-monitor')]);
+  data.say={};
+  let cursor=12;
+  for(const role of cast.slice(0,5)) {
+    const gear=['Open','Cloth','Helmet','Respirator','Pressure mask'].indexOf(role.filter);
+    data.say[role.art]=role.lines.map(({cue,text},slot)=>{
+      const frames=speech.readUInt32LE(cursor);
+      cursor+=4;
+      const input=speech.subarray(cursor,cursor+frames*2);
+      cursor+=frames*2;
+      const take=exec(path.join(build,'web/voice-monitor'),[String(gear)],{input,maxBuffer:4194304});
+      exec('lame',['--silent','-r','--little-endian','-m','m','-s','48','-b','112','-',root+'audio/'+role.art+'-'+slot+'.mp3'],{input:take});
+      return [cue,text.replace(/\[.*?\] */g,'').trim()];
+    });
+  }
+}
+if(process.argv.includes('--voices-only')){
+  const script='docs/catalogue.js';
+  const previous=JSON.parse(fs.readFileSync(script,'utf8').split('window.DCData=')[1].trim().replace(/;$/,''));
+  exportVoices(previous);
+  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify(previous)+';\n');
+  console.log(Object.keys(previous.say).length,'raider voice sets');
+  process.exit(0);
+}
 const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
 const deps=lines(['pkg-config','--cflags','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
 exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp',path.join(build,'libsim.a'),...deps,'-o',exporter]);
@@ -79,27 +110,7 @@ if(process.argv.includes('--gear')){
   console.log(items.length,'items,',fits.length,'preview builds,',preview.size,'plates');
   process.exit(0);
 }
-// Export only the three player cues for each playable raider. No vendor
-// identifiers, tags, staging paths or other casting metadata on the site.
-const cast=JSON.parse(fs.readFileSync('art/audio/dialogue/cast.json'));
-const speech=fs.readFileSync('assets/dialogue.dcv');
-if (speech.subarray(0,4).toString()!=='DVC1' || speech.readUInt16LE(4)!==cast.length ||
-    speech.readUInt16LE(6)!==3 || speech.readUInt32LE(8)!==24000) throw Error('Unexpected cast layout');
-exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/voice-monitor.cpp','-o','build/web/voice-monitor']);
-data.say={};
-let cursor=12;
-for(const role of cast.slice(0,5)) {
-  const gear=['Open','Cloth','Helmet','Respirator','Pressure mask'].indexOf(role.filter);
-  data.say[role.art]=role.lines.map(({cue,text},slot)=>{
-    const frames=speech.readUInt32LE(cursor);
-    cursor+=4;
-    const input=speech.subarray(cursor,cursor+frames*2);
-    cursor+=frames*2;
-    const take=exec('build/web/voice-monitor',[String(gear)],{input,maxBuffer:4194304});
-    exec('lame',['--silent','-r','--little-endian','-m','m','-s','48','-b','112','-',root+'audio/'+role.art+'-'+slot+'.mp3'],{input:take});
-    return [cue,text.replace(/\[.*?\] */g,'').trim()];
-  });
-}
+exportVoices(data);
 data.models=[];
 const aftershock=fs.readdirSync('art/aftershock/heads').filter(f=>f.endsWith('.png')).map(f=>path.parse(f).name);
 data.coming=aftershock.filter(stem=>stem!=='caller');

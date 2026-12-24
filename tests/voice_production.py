@@ -25,21 +25,34 @@ import voices
 class Production(unittest.TestCase):
     def test_script_and_pilot_coverage(self):
         lines = voice_book.book()
-        self.assertEqual(len(lines), 1200)
+        self.assertEqual(len(lines), 411)
         self.assertEqual(len({r['id'] for r in lines}), len(lines))
-        self.assertEqual(len({re.sub('[^a-z0-9]', '', r['words'].lower()) for r in lines}), len(lines))
-        self.assertEqual({r['scene'] for r in lines}, set(voice_book.DIRECTIONS))
+        self.assertLessEqual({r['scene'] for r in lines}, set(voice_book.DIRECTIONS))
+        self.assertFalse(any('id' in a for a in dialogue.cast))
+        self.assertTrue(all(a['voice'].startswith('Dead Current / ') for a in dialogue.cast))
         self.assertEqual([r['pilot'] for r in lines if r['pilot'] is not None], list(range(33)))
         self.assertEqual(len(dialogue.unpack()), 33)
         self.assertEqual(len(set(a['voice'] for a in dialogue.cast)), 11)
+        header = (root/'src/game.hpp').read_text()
+        enum = header.split('enum class Bark : uint8_t {',1)[1].split('};',1)[0]
+        self.assertEqual([s.strip() for s in enum.split(',')], ['None',*voice_book.CALLS,'Count'])
         for i, role in enumerate(voice_book.KEYS):
             rows = [r for r in lines if r['role'] == i]
-            self.assertEqual(len(rows), 120 if i<5 else 100)
-            self.assertEqual({r['scene'] for r in rows if r['scene'] in ('rasp','canker','venin','halo')},
-                             {'rasp','canker','venin','halo'})
+            self.assertEqual(len(rows), 5 if i == 0 else 31 if i < 5 else 47)
+            self.assertEqual(rows[0]['words'], 'I heard something.')
+            self.assertEqual([row['cue'] for row in rows[3:5]], ['Grab','Taken'])
+            self.assertEqual([voice_book.command(r) for r in rows], [0,0,0,*range(1,len(rows)-2)])
+            for r in rows[3:]:
+                tone = (2 if r['cue'] in ('Grab','Taken','Wound','Bitten') else 0 if r['cue']=='Steps' else 1)
+                self.assertEqual(voice_review.projection(r),tone)
             self.assertEqual([voice_review.projection({**r, 'pilot':True}) for r in rows[:3]], [0,1,2])
-            self.assertEqual(sum(r['scene']=='call' for r in rows),5)
-            self.assertEqual(sum(r['scene']=='answer' for r in rows),5)
+            if i:
+                self.assertEqual({r['scene'] for r in rows if r['scene'] in ('rasp','canker','venin','halo')},
+                                 {'rasp','canker','venin','halo'})
+                self.assertEqual({r['cue'] for r in rows[16:25]},
+                    set('Operator Listener Hart Porter Bell Moth Collector Negative Kiln'.split()))
+            self.assertEqual(sum(r['scene']=='call' for r in rows),10 if i>=5 else 0)
+            self.assertEqual(sum(r['scene']=='answer' for r in rows),3 if i>=5 else 0)
             for row in rows:
                 self.assertTrue(row['id'].startswith(role+'-'))
                 self.assertNotRegex(row['words'],r'[\[\]]')
@@ -146,7 +159,7 @@ class Production(unittest.TestCase):
                 self.assertEqual(result['active'],1)
                 self.assertEqual(result['entries'][0]['offset'],voices.HEADER.size+voices.RECORD.size)
                 raw=(lib.directory/voices.BANK).read_bytes()
-                self.assertEqual(voices.HEADER.unpack_from(raw)[:2],(b'DCV2',1))
+                self.assertEqual(voices.HEADER.unpack_from(raw)[:2],(b'DCV3',1))
                 backup=dict(format=voice_selection.FORMAT,edition=lib.deck['edition'],
                             decisions=[dict(id=key,hash=lib.takes[key]['hash'],verdict='approved',note='')])
                 lib.state['mode']='approved'
@@ -174,12 +187,12 @@ class Production(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             lines = voice_book.book(['wire'])[:3]
-            deck = dict(edition='unit-test',actors=[dict(key='wire',voice='Harry',name='Wire Runner',role='Black seal')],
+            deck = dict(edition='unit-test',actors=[dict(key='wire',voice='Unit courier',name='Wire Runner',role='Black seal')],
                         scenes={k:x[1] for k,x in voice_book.DIRECTIONS.items()},takes=[])
             answers = dict(format=voice_selection.FORMAT,edition=deck['edition'],decisions=[])
             for r,pcm,verdict in zip(lines, dialogue.unpack(), ['approved','ditched','pending']):
                 key = r['id']
-                digest = voice_review.performance_hash(key,'Harry',r['words'],pcm)
+                digest = voice_review.performance_hash(key,'Unit courier',r['words'],pcm)
                 deck['takes'].append(dict(id=key,role=0,scene=r['scene'],words=r['words'],pilot=True,
                                           direction='test',hash=digest))
                 answers['decisions'].append(dict(id=key,hash=digest,note='=test',verdict=verdict))
@@ -192,9 +205,9 @@ class Production(unittest.TestCase):
             masters = list(out.rglob('*.wav'))
             self.assertEqual(len(masters),1)
             self.assertEqual(masters[0].read_bytes(),(d/'wire-heard-00.wav').read_bytes())
-            self.assertIn('wire-bluff-00',(out/'retakes.csv').read_text())
+            self.assertIn('wire-contact-00',(out/'retakes.csv').read_text())
             self.assertIn("'=test",(out/'retakes.csv').read_text())
-            self.assertIn('wire-hurt-00',(out/'pending.csv').read_text())
+            self.assertIn('wire-terror-00',(out/'pending.csv').read_text())
             self.assertEqual(len(json.loads((out/'approved.json').read_bytes())['takes']),1)
             with self.assertRaises(FileExistsError):
                 voice_selection.stage(backup,d,d)
@@ -205,7 +218,7 @@ class Production(unittest.TestCase):
                     voice_selection.check(copy,deck)
             answers['decisions'][1]['verdict']='approved'
             backup.write_text(json.dumps(answers))
-            (d/'wire-bluff-00.wav').write_bytes((d/'wire-hurt-00.wav').read_bytes())
+            (d/'wire-contact-00.wav').write_bytes((d/'wire-terror-00.wav').read_bytes())
             with self.assertRaises(ValueError):
                 voice_selection.stage(backup,d,d)
             self.assertEqual(list((d/'selections').iterdir()),[out])

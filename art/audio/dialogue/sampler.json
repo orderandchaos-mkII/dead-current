@@ -1,13 +1,68 @@
 [
-  {"id":"wire-heard-03","gap":0.54,"left":false,"gain":1.25},
-  {"id":"mire-clear-01","gap":0.69,"left":true,"gain":1.25},
-  {"id":"relief-call-01","gap":0.34,"left":true,"gain":1},
-  {"id":"registry-answer-01","gap":0.72,"left":false,"gain":1},
-  {"id":"lamp-shadow-03","gap":0.55,"left":true,"gain":1.26},
-  {"id":"switch-sweep-03","gap":0.6,"left":false,"gain":1.24},
-  {"id":"boat-hunt-01","gap":0.9,"left":true,"gain":0.85},
-  {"id":"line-horror-01","gap":0.54,"left":false,"gain":1.29},
-  {"id":"warden-contact-05","gap":0.32,"left":false,"gain":0.75},
-  {"id":"stairs-terror-01","gap":0.89,"left":true,"gain":0.84},
-  {"id":"watch-last-03","gap":0,"left":false,"gain":1.45}
+  {
+    "id": "wire-heard-00",
+    "gap": 0.54,
+    "left": false,
+    "gain": 1.25
+  },
+  {
+    "id": "mire-heard-02",
+    "gap": 0.69,
+    "left": true,
+    "gain": 1.25
+  },
+  {
+    "id": "relief-call-03",
+    "gap": 0.34,
+    "left": true,
+    "gain": 1
+  },
+  {
+    "id": "registry-answer-01",
+    "gap": 0.72,
+    "left": false,
+    "gain": 1
+  },
+  {
+    "id": "lamp-horror-01",
+    "gap": 0.55,
+    "left": true,
+    "gain": 1.26
+  },
+  {
+    "id": "switch-rasp-01",
+    "gap": 0.6,
+    "left": false,
+    "gain": 1.24
+  },
+  {
+    "id": "boat-call-01",
+    "gap": 0.9,
+    "left": true,
+    "gain": 0.85
+  },
+  {
+    "id": "line-terror-01",
+    "gap": 0.54,
+    "left": false,
+    "gain": 1.29
+  },
+  {
+    "id": "warden-call-07",
+    "gap": 0.32,
+    "left": false,
+    "gain": 0.75
+  },
+  {
+    "id": "stairs-answer-02",
+    "gap": 0.89,
+    "left": true,
+    "gain": 0.84
+  },
+  {
+    "id": "watch-terror-02",
+    "gap": 0,
+    "left": false,
+    "gain": 1.45
+  }
 ]

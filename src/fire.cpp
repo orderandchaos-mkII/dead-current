@@ -148,6 +148,8 @@ void Game::reloadNPCs() {
         if(b.magAt<0) {
             if(b.cd>0 || b.dazed>time)continue;
             b.magAt=time;
+            if ((b.target>=0 || time-b.seen<105) && !coverReload(i,int(duration*60)))
+                bark(i,dialogue::Bark::Reload);
             magazine(i,kit.frame,duration,kit.capacity());
         } else {
             const float span=60.f*duration;
@@ -192,6 +194,6 @@ void Game::pulse(int id) {
     }
     b.kick.fire(kit,input[id].ads,shooter.pose,shotSeed(time,id,raidSeed));
     emit(Sound::Pulse,id,shooter.pos,kit.reportGain(),shooter.pose,hit);
-    hear(shooter.pos,(isShotgun(kit.frame)?44:30)*kit.reportGain(),id);
+    reportShot(id,kit);
 }
 } // namespace dc

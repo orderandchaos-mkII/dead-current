@@ -2,265 +2,221 @@
   {
     "key": "extension",
     "voice": 2,
-    "direction": "[terrified whisper] Somebody just picked up the other phone. [pause] I live alone.",
-    "seed": 86001
+    "direction": "[terrified whisper] The Operator's listening. Hang up!"
   },
   {
     "key": "rehearsal",
     "voice": 0,
-    "direction": "[sobbing] Please, you've got to let me in. [gasp] Please!",
-    "seed": 86140
+    "direction": "[sobbing, pleading] Please, let me in! It's right behind me!"
   },
   {
     "key": "again",
     "voice": 8,
-    "direction": "[very quietly] Again. [pause] Make her believe you.",
-    "seed": 86279
+    "direction": "[urgent shout] Open the fucking door!"
   },
   {
     "key": "peg",
     "voice": 4,
-    "direction": "[warmly] We left your coat on the peg. You can come back in whenever you're ready.",
-    "seed": 86418
+    "direction": "[anxious] We're still inside. Can you get a crew down here?"
   },
   {
     "key": "congregation",
     "voice": 7,
-    "direction": "[hushed] You can sit at the back. Nobody sings on their first night.",
-    "seed": 86557
+    "direction": "[low, breathless] There's a crowd outside. I can't get past them."
   },
   {
     "key": "choirboy",
     "voice": 6,
-    "direction": "[shaken] I went to listen. [swallows] I woke up singing.",
-    "seed": 86696
+    "direction": "[whispers] I can hear singing. It's getting closer."
   },
   {
     "key": "mercy",
     "voice": 3,
-    "direction": "[sobbing] God, if you're still there, please, please come and get me.",
-    "seed": 86835
+    "direction": "[shaky, tearful] I'm hurt. Please come and get me."
   },
   {
     "key": "bell",
     "voice": 5,
-    "direction": "[broken whisper] I did what you asked. [angry] Now save my fucking soul!",
-    "seed": 86974
+    "direction": "[angry and breathless] We've got casualties here! Where's the ambulance?"
   },
   {
     "key": "ringback",
     "voice": 1,
-    "direction": "[whispers] I can still hear you after you hang up.",
-    "seed": 87113
+    "direction": "[hushed and tense] I had to hang up. They're still searching the house."
   },
   {
     "key": "noises",
     "voice": 9,
-    "direction": "[panicking] Can you hear that? [breathless] That's inside the walls, mate.",
-    "seed": 87252
+    "direction": "[panicking] Can you hear that? It's coming through the wall!"
   },
   {
     "key": "prayer",
     "voice": 10,
-    "direction": "[whispers] I have confessed every night since they sealed the doors.",
-    "seed": 87391
+    "direction": "[low, strained] They sealed the doors. We're still in here!"
   },
   {
     "key": "home",
     "voice": 2,
-    "direction": "[crying] There's no stairs anymore. How am I meant to get my mum out?",
-    "seed": 87530
+    "direction": "[desperate] The stairs are gone. I can't get my mum out!"
   },
   {
     "key": "height",
     "voice": 4,
-    "direction": "[matter of fact] How many of you are still the same height? [long pause] I see.",
-    "seed": 87669
+    "direction": "[urgent] It's the Night Operator! Get off the line!"
   },
   {
     "key": "test",
     "voice": 5,
-    "direction": "[deadpan] District test. Hold the receiver away from your face.",
-    "seed": 87808
+    "direction": "[urgent warning] Get off this line! The Operator can hear you!"
   },
   {
     "key": "warning",
     "voice": 1,
-    "direction": "[urgent whisper] Listen to me. [pause] Don't tell it your real name.",
-    "seed": 87947
+    "direction": "[very quiet, frightened] Keep your voice down. There's one outside."
   },
   {
     "key": "copper",
     "voice": 8,
-    "direction": "[calmly] We strip the copper from the dead lines. Some of them bleed.",
-    "seed": 88086
+    "direction": "[harried] The line's breaking up. I can't hear you."
   },
   {
     "key": "hands",
     "voice": 3,
-    "direction": "[panicked] Can you get an ambulance? [screams] Oh God, she's still moving!",
-    "seed": 88225
+    "direction": "[frantic] I need an ambulance! She's losing blood!"
   },
   {
     "key": "forgive",
     "voice": 0,
-    "direction": "[sobbing] Please tell Dad I'm sorry. I couldn't get the door open.",
-    "seed": 88364
+    "direction": "[tearful] I couldn't get the door open. I'm so sorry."
   },
   {
     "key": "dinner",
     "voice": 10,
-    "direction": "[softly] There's a place at our table for you. [pause] We eat after the hymn.",
-    "seed": 88503
+    "direction": "[struggling for breath] Is anyone there? I can smell smoke."
   },
   {
     "key": "lodge",
     "voice": 7,
-    "direction": "[warmly] Your new brothers and sisters are waiting. Shall I send a car?",
-    "seed": 88642
+    "direction": "[brisk] How many are hurt? Can they walk?"
   },
   {
     "key": "confession",
     "voice": 4,
-    "direction": "[whispering] Give us one memory you can live without. We'll take the rest in the morning.",
-    "seed": 88781
+    "direction": "[near whisper] I saw it take him. I couldn't stop it."
   },
   {
     "key": "thirst",
     "voice": 9,
-    "direction": "[hoarse, exhausted] Don't put the phone down. I just want to hear the rain.",
-    "seed": 88920
+    "direction": "[hoarse, exhausted] We need clean water. We've got sick people here."
   },
   {
     "key": "breathing",
     "voice": 6,
-    "direction": "[whispering] Could you stop breathing for a second? [pause] Yeah. Still two.",
-    "seed": 89059
+    "direction": "[whispering] Don't move. I can hear it breathing."
   },
   {
     "key": "hall",
     "voice": 2,
-    "direction": "[screams] It's in the hall! [sobbing] Oh Jesus, it's in the hall!",
-    "seed": 89198
+    "direction": "[panicked shout] It's in the hall! Get out!"
   },
   {
     "key": "lastcar",
     "voice": 7,
-    "direction": "[over a public address system] Spindle. Last car down. Mind the gap at the back.",
-    "seed": 89337
+    "direction": "[brisk] Spindle lift's running. Get in while you can."
   },
   {
     "key": "freight",
     "voice": 8,
-    "direction": "[hurried] Got a load for the works? [pause] I'll keep the cage up for a minute.",
-    "seed": 89476
+    "direction": "[hurried] The lift's on. Move!"
   },
   {
     "key": "shift",
     "voice": 4,
-    "direction": "[formal] Night shift. The lift bell is out of order. Watch the green glass.",
-    "seed": 89615
+    "direction": "[firm, clear] Lift's working again. Get moving."
   },
   {
     "key": "third",
     "voice": 5,
-    "direction": "[muttering] I've got the motor running at Spindle. There's no one in the cab.",
-    "seed": 89754
+    "direction": "[clipped] Motor's running. Take the lift."
   },
   {
     "key": "flood",
     "voice": 10,
-    "direction": "[quietly] They left the pump running again. Can you hear it from there?",
-    "seed": 89893
+    "direction": "[tired but clear] Gate's open. I left antiserum there."
   },
   {
     "key": "store",
     "voice": 3,
-    "direction": "[hushed] Somebody's gone and left the bonded store wide open.",
-    "seed": 90032
+    "direction": "[quiet, urgent] The bonded store's unlocked. Supplies are inside."
   },
   {
     "key": "switch",
     "voice": 1,
-    "direction": "[amused] Wrong number, darling. Try the other one.",
-    "seed": 90171
+    "direction": "[hurried] I'm trying another phone. Listen for it."
   },
   {
     "key": "dial",
     "voice": 0,
-    "direction": "[whispering] When I was little we'd ring one another from opposite ends of town.",
-    "seed": 90310
+    "direction": "[quiet, direct] I'll call another phone. Pick it up."
   },
   {
     "key": "absence",
     "voice": 6,
-    "direction": "[distant] Three knocks means I'm home. [pause] Two means go away.",
-    "seed": 90449
+    "direction": "[strained] I'm ringing another phone. You need to answer it."
   },
   {
     "key": "answer",
     "voice": 7,
-    "direction": "[hushed] There you are. [smiling] We were beginning to think you'd forgotten the tune.",
-    "seed": 90588
+    "direction": "[relieved] Got you. Opening the gate now."
   },
   {
     "key": "salt",
     "voice": 2,
-    "direction": "[whispering] I can taste the salt on your end of the line.",
-    "seed": 90727
+    "direction": "[exhausted] Water's coming in. We're moving upstairs."
   },
   {
     "key": "priest",
     "voice": 8,
-    "direction": "[low, reverent] There are seven of us in the room. [pause] Eight, counting you.",
-    "seed": 90866
+    "direction": "[quiet, shaking] We've got two wounded. One's stopped breathing."
   },
   {
     "key": "missing",
     "voice": 10,
-    "direction": "[weary] This is the office of missing persons. Can you describe your own face?",
-    "seed": 91005
+    "direction": "[strained, urgent] I'm looking for my son. Has anyone seen him?"
   },
   {
     "key": "terrified",
     "voice": 1,
-    "direction": "[sobbing] I don't want to be forgiven. [shouts] I just want to go home!",
-    "seed": 91144
+    "direction": "[terrified] Oh God, it's getting in! Help!"
   },
   {
     "key": "dispatch",
     "voice": 4,
-    "direction": "[low voice] An operator will stay with you until the sound has stopped.",
-    "seed": 91283
+    "direction": "[firm] Stay on the line. Where are you calling from?"
   },
   {
     "key": "still",
     "voice": 9,
-    "direction": "[strained whisper] I'm under the floorboards. You'll have to keep talking or I'll fall asleep.",
-    "seed": 91422
+    "direction": "[hushed, breathless] I'm under the floorboards. They're still up there."
   },
   {
     "key": "future",
     "voice": 3,
-    "direction": "[hushed] We had your funeral on Tuesday. [voice cracks] You looked so young.",
-    "seed": 91561
+    "direction": "[hushed] Hang up! The Operator's on the line!"
   },
   {
     "key": "crossed",
     "voice": 5,
-    "direction": "[suspicious] Exchange? I've got a crossed line. [quietly] They know my address.",
-    "seed": 91700
+    "direction": "[agitated] The Operator's cut in! Hang up!"
   },
   {
     "key": "protest",
     "voice": 2,
-    "direction": "[crying out] Please! Please help us! [screams] Take me instead!",
-    "seed": 91839
+    "direction": "[crying out] Help! She's trapped under the car!"
   },
   {
     "key": "witness",
     "voice": 0,
-    "direction": "[whispers] That's my voice on the tape. [trembling] I've never been in that room.",
-    "seed": 91978
+    "direction": "[whispers] I saw it go inside. There are kids in there."
   }
 ]

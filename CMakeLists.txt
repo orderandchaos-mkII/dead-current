@@ -7,7 +7,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(runtime REQUIRED IMPORTED_TARGET sdl3>=3.2 libenet opus freetype2)
 find_package(OpenGL REQUIRED)
 find_package(ZLIB REQUIRED)
-add_library(sim STATIC src/game.cpp src/stairs.cpp src/fire.cpp src/tumble.cpp src/visitors.cpp src/visitor-audio.cpp src/puddles.cpp src/melee.cpp src/undertide.cpp src/choir.cpp src/omens.cpp src/telephones.cpp src/injuries.cpp src/finds.cpp src/search.cpp src/ammo.cpp src/events.cpp src/dialogue.cpp src/cast.cpp src/armour.cpp src/strikes.cpp src/scav.cpp src/gear.cpp src/sorting.cpp src/grid.cpp src/pockets.cpp src/field.cpp src/pursuit.cpp src/watch.cpp src/relief.cpp src/particles.cpp src/navigation.cpp src/contact.cpp src/avoidance.cpp src/hollows.cpp src/routes.cpp src/lines.cpp src/profile.cpp src/audio.cpp src/net.cpp
+add_library(sim STATIC src/game.cpp src/stairs.cpp src/fire.cpp src/tumble.cpp src/visitors.cpp src/visitor-audio.cpp src/puddles.cpp src/melee.cpp src/undertide.cpp src/choir.cpp src/omens.cpp src/telephones.cpp src/injuries.cpp src/finds.cpp src/search.cpp src/ammo.cpp src/events.cpp src/dialogue.cpp src/cast.cpp src/armour.cpp src/strikes.cpp src/scav.cpp src/gear.cpp src/sorting.cpp src/grid.cpp src/pockets.cpp src/field.cpp src/pursuit.cpp src/hearing.cpp src/watch.cpp src/squad.cpp src/relief.cpp src/particles.cpp src/navigation.cpp src/contact.cpp src/avoidance.cpp src/hollows.cpp src/routes.cpp src/lines.cpp src/profile.cpp src/audio.cpp src/net.cpp
     src/ambience.cpp src/foley.cpp src/footsteps.cpp src/pulses.cpp src/voices.cpp src/textures.cpp src/wave.cpp src/weather.cpp src/storm.cpp src/storm-audio.cpp src/rooms.cpp src/impacts_audio.cpp src/impact_mix.cpp)
 target_link_libraries(sim PUBLIC PkgConfig::runtime ZLIB::ZLIB)
 target_include_directories(sim PUBLIC src)
@@ -76,8 +76,9 @@ target_compile_options(dead-current PRIVATE -Wall -Wextra -Wno-missing-braces)
 add_executable(dead-current-preview tools/map-preview.cpp)
 target_link_libraries(dead-current-preview PRIVATE PkgConfig::runtime OpenGL::GL ZLIB::ZLIB)
 target_compile_options(dead-current-preview PRIVATE -Wall -Wextra -Wno-missing-braces)
-option(DC_PRIVATE_VOICES "Include the local reviewed dialogue bank if available" ON)
-set(DC_CAST_BANK "${PROJECT_SOURCE_DIR}/captures/local/audio/dialogue/bank/cast.dcv" CACHE FILEPATH "DCV2 voice bank")
+option(DC_PRIVATE_VOICES "Use an explicitly selected review bank" OFF)
+# Never stage the pre-field cast left in an older build cache.
+set(DC_FIELD_CAST_BANK "" CACHE FILEPATH "Optional reviewed field cast")
 # Keep old coordinate fixtures in the source tree for tests only. A directory
 # copy must never temporarily replace a live mesh with an old one.
 file(GLOB BASE_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE "${PROJECT_SOURCE_DIR}/assets/*")
@@ -88,7 +89,7 @@ add_custom_target(district ALL
     "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
-  COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_CAST_BANK}"
+  COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_FIELD_CAST_BANK}"
     "-DPRIVATE_CAST=${DC_PRIVATE_VOICES}" -P "${PROJECT_SOURCE_DIR}/tools/stage-voices.cmake" VERBATIM)
 if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/assets/audio")
  add_custom_command(TARGET district POST_BUILD
@@ -194,7 +195,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
   target_link_libraries(material-survey PRIVATE frontend-scenario PNG::PNG)
  endif()
  set(scenario_tests choir terrain puddles visitors haunt-audio undertide flight watch
-     navigation gates relief arrivals rivals encounters avoidance acoustics)
+     navigation gates relief arrivals rivals encounters avoidance battlefield acoustics)
  add_test(NAME runtime-assets COMMAND "${CMAKE_COMMAND}" "-DRUNTIME=${CMAKE_BINARY_DIR}/assets"
     -P "${PROJECT_SOURCE_DIR}/tools/runtime-assets.cmake")
  find_program(DC_NODE NAMES node nodejs)
@@ -211,7 +212,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/art/models/native/courier-lod0.glb")
   add_test(NAME model-authoring COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/models.py")
  endif()
- foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison street-contact relief arrivals rivals routes encounters avoidance footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
+ foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison crossfire street-contact relief arrivals rivals routes encounters avoidance battlefield footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
   add_executable(${probe}-tests tests/${probe}.cpp)
   if(probe IN_LIST scenario_tests)
    target_link_libraries(${probe}-tests PRIVATE sim-scenario)

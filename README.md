@@ -107,7 +107,9 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 
 Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for the paired projectors. Each runner charges their own portal. The outdoor pad starts charging within 3.6 m of the centre. The live red core deals repeated damage while it forms. Leaving the pad collapses the field and resets the timer. You can jump through from either side. Walking through, standing still or jumping in place keeps you in the raid.
 
-Four rivals compete for loot. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. Second shifts and relief patrols continue after the opening. Rivals and creatures can already be present when you arrive.
+Four rival raiders compete for loot and can fight each other. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. A nearby shot might bring a guard through a door, or leave one waiting on the far side. Wardens can post someone at a second exit, send a patrol around your flank or call for cover while reloading.
+
+Horrors and patrols hunt each other. Lead a Hollow across a checkpoint and a guard might switch targets, keep firing at you or run for cover with a partner. Crossfire casualties can be replaced **60–120 seconds** later once a hidden entry is available. A body and its loot stay where they fell.
 
 Ten Hollows start in each full district. Two more nest slots are held in reserve. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
 
@@ -169,6 +171,7 @@ cmake --build build --target dead-current
 ## Project notes
 
 - [Feature audit and remaining work](STATUS.md)
+- [Target choice, gunfire, squad tactics and field tests](FIELD-AI.md)
 - [Horror attacks, enemy AI reading guide and encounter tests](HORROR-COMBAT.md)
 - [Engineering notes, measurements and limits](RESEARCH.md)
 - [Eight Blender libraries, mesh checks and prop workflow](MODELS.md) · [Before and after retopology](captures/Retopology.png)

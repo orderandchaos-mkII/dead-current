@@ -3,26 +3,22 @@
     "art": "courier",
     "name": "Wire Runner",
     "role": "Black seal",
-    "voice": "Harry",
-    "id": "SOYHLrjzK2X1ezoPC6cr",
+    "voice": "Dead Current / Wire",
     "bio": "A courier who can tell a household by the sound its door makes. Yesterday a woman signed for a letter in his handwriting. He remembers writing it. He left it on a body two winters ago.",
     "style": "Young, rough at the edges. Keep a little air moving even on the quiet lines. His best lie comes out too quickly. Once he runs out of breath, every word costs him.",
     "filter": "Cloth",
     "lines": [
       {
-        "cue": "Heard steps",
-        "text": "[whispering] Wait. Hear those boots?",
-        "seed": 1986
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Friendly",
-        "text": "[panicked] Don't shoot! I'm friendly! I'm friendly!",
-        "seed": 1987
+        "cue": "Threat",
+        "text": "[furious shout] I'll fucking kill you!"
       },
       {
-        "cue": "Help me",
-        "text": "[panting] Can't... [gasps] can't get up. [shouts] Give me a hand!",
-        "seed": 1988
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh shit!"
       }
     ]
   },
@@ -30,26 +26,22 @@
     "art": "lamplighter",
     "name": "Lamplighter",
     "role": "The last booth",
-    "voice": "Laura",
-    "id": "FGY2WhTYpPnrIDTdsKH5",
+    "voice": "Dead Current / Lamp",
     "bio": "She used to listen in on calls at the Exchange. When her brother vanished, she kept the booth lit so he could ring home. Somebody spent the night there last Sunday. The receiver still smelled of his hair oil.",
     "style": "Bright, close and shameless. She knows how to hold a stranger on the line. Let the last word of the taunt drop almost to a whisper. The mask makes panic feel claustrophobic.",
     "filter": "Respirator",
     "lines": [
       {
-        "cue": "Listen",
-        "text": "[whispers] Hear that click? There it is again.",
-        "seed": 2086
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Tease",
-        "text": "[teasing, singsong] Coo-ee, baby girl. [whispers] You left your light on.",
-        "seed": 2087
+        "cue": "Threat",
+        "text": "[furious shout] Back off!"
       },
       {
-        "cue": "Get it off",
-        "text": "[screaming in terror] My face! Get it off my face!",
-        "seed": 2088
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh God!"
       }
     ]
   },
@@ -57,26 +49,22 @@
     "art": "mire-runner",
     "name": "Mire Runner",
     "role": "Two front doors",
-    "voice": "Sarah",
-    "id": "EXAVITQu4vr4xnSDxMaL",
+    "voice": "Dead Current / Mire",
     "bio": "Both families put her supper on the table at nine. On the west bank she eats left-handed, just as her sister did. She keeps two keys on a string. The teeth wore smooth on one years ago.",
     "style": "Fast, persuasive, close to tears on demand. She offers something before anyone asks. Real fear strips the whole performance away and she calls for the one person who might know which house to come to.",
     "filter": "Respirator",
     "lines": [
       {
-        "cue": "Hear that?",
-        "text": "[nervous whisper] Hey... did you hear that?",
-        "seed": 2186
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Plead",
-        "text": "[pleading, breathless] Don't shoot! I'm friendly! Look, I'm backing up!",
-        "seed": 2187
+        "cue": "Threat",
+        "text": "[furious shout] Stay the fuck back!"
       },
       {
-        "cue": "Help me",
-        "text": "[terrified scream] Help! [sobbing] Somebody please help me!",
-        "seed": 2188
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh fuck!"
       }
     ]
   },
@@ -84,26 +72,22 @@
     "art": "switchback",
     "name": "Switchback",
     "role": "Six empty harnesses",
-    "voice": "Lily",
-    "id": "pFZP5JQG7iQjIQuC4Bku",
+    "voice": "Dead Current / Switch",
     "bio": "A mountain rescue lead who brought six empty harnesses down from Pine Lodge. She tied a silver bell to every new line. If one rings twice she still calls out a name and waits for the answering tug.",
     "style": "Low British vowels and the slow, deliberate pace of someone talking a casualty through shock. Exactly the same warmth when hunting somebody. At the first touch of a Horror she goes straight back to the ridge.",
     "filter": "Cloth",
     "lines": [
       {
-        "cue": "Movement",
-        "text": "[whispering] See that shadow? It's moving.",
-        "seed": 2286
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Taunt",
-        "text": "[softly, taunting] Keep talking, sweetheart. I'm nearly there.",
-        "seed": 2287
+        "cue": "Threat",
+        "text": "[furious shout] Back the fuck off!"
       },
       {
-        "cue": "Pull me up",
-        "text": "[screaming in panic] Pull me up! Pull me up! [screams]",
-        "seed": 2288
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh shit!"
       }
     ]
   },
@@ -111,26 +95,22 @@
     "art": "linekeeper",
     "name": "Linekeeper",
     "role": "Four in the morning",
-    "voice": "Alice",
-    "id": "Xb7hH8MSUJpSbSDYk0k2",
+    "voice": "Dead Current / Line",
     "bio": "The tram company pensioned her off the morning the blue tram came through. She still throws the points at four. A whole street knows when she sleeps in. One boy brings her tea at half past three, every morning, rain or shine.",
     "style": "Older, precise, dry. She has made herself heard over machinery for forty years. Never strain for age. Give both feet their own beat in the first line. The moment she calls for help she sounds terribly young.",
     "filter": "Cloth",
     "lines": [
       {
-        "cue": "Two sets",
-        "text": "[low urgent whisper] Two sets of boots. One's stopped.",
-        "seed": 2386
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Warn off",
-        "text": "[stern, quietly] Last chance, love. Get off my line.",
-        "seed": 2387
+        "cue": "Threat",
+        "text": "[furious shout] I'll fucking kill you!"
       },
       {
-        "cue": "Pull me out",
-        "text": "[terrified] It's got me! [screams] Pull me out!",
-        "seed": 2388
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh shit!"
       }
     ]
   },
@@ -138,26 +118,22 @@
     "art": "warden",
     "name": "Flood Warden",
     "role": "Old hand",
-    "voice": "Adam",
-    "id": "pNInz6obpgDQGcFmaJgB",
+    "voice": "Dead Current / Warden",
     "bio": "His number has drawn wages for thirty years. He signs in the same place on the same water-damaged page. The pension goes to an address under the canal. He has never asked who collects it.",
     "style": "Deep, short, almost gentle. A breath between orders tells you he's used to seeing them obeyed. Let the last vowel crack when the gate fails.",
     "filter": "Pressure mask",
     "lines": [
       {
-        "cue": "Sound",
-        "text": "[whispering] Quiet. Heard something.",
-        "seed": 2486
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Authority",
-        "text": "[commanding] Civilian. Face the wall.",
-        "seed": 2487
+        "cue": "Threat",
+        "text": "[furious shout] Back the fuck off!"
       },
       {
-        "cue": "Under attack",
-        "text": "[terrified shout] Shut the gate! [screaming] SHUT IT!",
-        "seed": 2488
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh fuck!"
       }
     ]
   },
@@ -165,26 +141,22 @@
     "art": "warden",
     "name": "Flood Warden",
     "role": "Relief shift",
-    "voice": "Liam",
-    "id": "TX3LPaxmHKxFdv7VOQHJ",
+    "voice": "Dead Current / Relief",
     "bio": "He copies the old hand's orders into a cigarette packet. On his first night a woman recognised the coat and kissed him through the glass. He kept the lipstick mark until inspection.",
     "style": "Young and over-rehearsed. The first command is a borrowed voice. His own slips out as the volume rises. When he calls for his sergeant, he's eighteen all over again.",
     "filter": "Pressure mask",
     "lines": [
       {
-        "cue": "Movement",
-        "text": "[anxious whisper] Sarge? Something moved out there.",
-        "seed": 2586
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Challenge",
-        "text": "[commanding] Back across the line. [shouting] I said BACK!",
-        "seed": 2587
+        "cue": "Threat",
+        "text": "[furious shout] Get back!"
       },
       {
-        "cue": "Under attack",
-        "text": "[terrified] Sarge! [screaming] SARGE, HELP ME!",
-        "seed": 2588
+        "cue": "Panic",
+        "text": "[startled, breath catches] Shit!"
       }
     ]
   },
@@ -192,27 +164,22 @@
     "art": "constable",
     "name": "Canal Constable",
     "role": "Registry",
-    "voice": "George",
-    "id": "JBFqnCBsd6RMkjVDRZzb",
+    "voice": "Dead Current / Registry",
     "bio": "He once spent a whole winter matching death notices to photographs. On a quiet shift he still practises getting a stranger's surname right on the first go. Families appreciate it, he says.",
     "style": "Measured, bored, immaculate consonants. Let the tag line sound like a request at a post office. His voice climbs a full register when the uniform stops protecting him.",
     "filter": "Helmet",
     "lines": [
       {
-        "cue": "False alarm",
-        "text": "[muttering, relieved] Must've been the wind.",
-        "seed": 2686,
-        "end_ms": 1975
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Question",
-        "text": "[calmly] Spell your surname for me. [pause] For the tag.",
-        "seed": 2687
+        "cue": "Threat",
+        "text": "[furious shout] Back the fuck off!"
       },
       {
-        "cue": "Under attack",
-        "text": "[panicking] Oh Christ! [screaming] It's inside my coat!",
-        "seed": 2688
+        "cue": "Panic",
+        "text": "[startled, breath catches] Fuck!"
       }
     ]
   },
@@ -220,26 +187,22 @@
     "art": "constable",
     "name": "Canal Constable",
     "role": "Stairwell",
-    "voice": "Callum",
-    "id": "N2lVS1w4EtoT3dr4eOWO",
+    "voice": "Dead Current / Stairs",
     "bio": "He learned his trade ringing the bells on a condemned staircase. He would let a family carry their furniture to the landing, then paint the blue line one step higher. He likes an audience.",
     "style": "Slight rasp. Smiles into the words, always playing to the other constable. Leave a small gap before the invitation. When attacked, every word fights for space with the next.",
     "filter": "Helmet",
     "lines": [
       {
-        "cue": "Answer",
-        "text": "[quietly, dry] Wind doesn't wear boots.",
-        "seed": 2786
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Taunt",
-        "text": "[taunting] Go on, pretty boy. Take another peek.",
-        "seed": 2787
+        "cue": "Threat",
+        "text": "[furious shout] I'll fucking kill you!"
       },
       {
-        "cue": "Under attack",
-        "text": "[screaming in terror] Get it off! GET IT THE FUCK OFF!",
-        "seed": 2788
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh shit!"
       }
     ]
   },
@@ -247,26 +210,22 @@
     "art": "marsh-patrol",
     "name": "Marsh Patrol",
     "role": "The boatman",
-    "voice": "Charlie",
-    "id": "IKne3meq5aSn9XLyUdCD",
+    "voice": "Dead Current / Boat",
     "bio": "He used to ferry shift workers across to the pumps. He knows where the landing gives under your foot. He will wait until you've committed your weight to it before he offers you his hand.",
     "style": "Easy Australian drawl, as if there's plenty of time and tea on the stove. Offer a stranger the kindest advice in the room. The instant something takes his leg, drop the smile and spend the whole breath.",
     "filter": "Pressure mask",
     "lines": [
       {
-        "cue": "Movement",
-        "text": "[whispers] There's a shadow out there, mate.",
-        "seed": 2886
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Lure",
-        "text": "[warmly, conversational] Mind that glass there, mate. Hate for you to cut yourself.",
-        "seed": 2887
+        "cue": "Threat",
+        "text": "[furious shout] Stay the fuck back!"
       },
       {
-        "cue": "Under attack",
-        "text": "[terrified, screaming] It's got me leg! Get it off!",
-        "seed": 2888
+        "cue": "Panic",
+        "text": "[startled, breath catches] Oh fuck!"
       }
     ]
   },
@@ -274,26 +233,22 @@
     "art": "marsh-patrol",
     "name": "Marsh Patrol",
     "role": "Night watch",
-    "voice": "Bill",
-    "id": "pqHfZKP75CvOlQylNhV4",
+    "voice": "Dead Current / Watch",
     "bio": "His crew left the old fire station on a rescue call and came back one short. At low tide their missing lamp still burns under the pier. He listens for the frogs before he puts a boot in the water.",
     "style": "Grainy and unhurried. He saves his breath on the walk and drops his voice when the marsh goes quiet. The warning is sincere. Under attack he knows exactly where he's going.",
     "filter": "Pressure mask",
     "lines": [
       {
-        "cue": "Silence",
-        "text": "[worried whisper] Listen. All the frogs just quit.",
-        "seed": 2986
+        "cue": "Heard something",
+        "text": "[low and alert] I heard something."
       },
       {
-        "cue": "Warning",
-        "text": "[low, threatening] You're a long way from the lights, son.",
-        "seed": 2987
+        "cue": "Threat",
+        "text": "[furious shout] Get back!"
       },
       {
-        "cue": "Under attack",
-        "text": "[screaming] Don't let it pull me under! [screams in terror]",
-        "seed": 2988
+        "cue": "Panic",
+        "text": "[startled, breath catches] Shit!"
       }
     ]
   }

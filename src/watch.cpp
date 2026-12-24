@@ -47,7 +47,7 @@ void Game::callWatch(int id,Vec point) {
         for (int j=clients;j<firstScav;++j) {
             auto &m=bots[j];
             if (j==id || a[j].hp<=0 || a[j].faction!=1 || m.post<0 || m.target>=0 ||
-                m.joining || m.responding(time) || time<m.dazed || time<m.trapped || time<m.distracted ||
+                m.joining || m.fleeing() || m.responding(time) || m.usingCover() || time<m.underFire || time<m.dazed || time<m.trapped || time<m.distracted ||
                 time<m.evadeUntil || time-m.seen<50 || time-m.lastReport<300 || held(j)) continue;
             const float away=dist(a[id].pos,a[j].pos);
             if (!radio) {
@@ -70,6 +70,12 @@ void Game::callWatch(int id,Vec point) {
         }
         if (choice<0) break;
         auto &m=bots[choice];
+        if (!radio && !spoke && time>=b.nextOrder &&
+            assignSupport(id,choice,point,true)) {
+            ++helping;
+            spoke=true;
+            continue;
+        }
         const int duration=clamp(265+int(dist(a[choice].pos,point)*24),480,22*60);
         respond(choice,point,duration);
         m.reportUntil=m.searchUntil;
@@ -79,12 +85,14 @@ void Game::callWatch(int id,Vec point) {
         m.approach.clear();
         m.assistAt=time+duration+240;
         m.order=Duty::None;
+        m.assignment=Directive::None;
         ++helping;
         if (!radio && !spoke) {helpCall(id);spoke=true;}
         if (radio) break;
     }
     if (!radio) {
-        if (!spoke) helpCall(id);
+        if (!spoke && b.suspect>=clients && a[b.suspect].faction==2) commandVoice(id,Directive::Hollow);
+        else if (!spoke) helpCall(id);
         if (helping<2) b.relayAt=time+64+int(pick%63);
     }
 }
@@ -92,9 +100,25 @@ void Game::callWatch(int id,Vec point) {
 bool Game::watchDuty(int id) {
     auto &v=a[id];
     auto &b=bots[id];
+    if (b.responding(time) && (b.assignment==Directive::Rear || b.assignment==Directive::Flank) &&
+        time>=b.underFire && !b.usingCover()) {
+        v.speed=0;
+        if (nav::interrupted(v.pos,b.approach,bits,b.approachDoors)) {
+            bark(id,dialogue::Bark::Blocked);
+            b.standDown();
+            b.assignment=Directive::None;
+        } else {
+            const bool enRoute=!b.approach.empty();
+            followPost(id,b.postMove);
+            if (enRoute && b.approach.empty() && b.target<0)
+                bark(id,b.order==Duty::Hold ? dialogue::Bark::Blocked : dialogue::Bark::Set);
+            if (b.target>=0) fireGuard(id,b.target,14);
+            return true;
+        }
+    }
     if (b.target>=0 || b.usingCover() || time<b.underFire) return fight(id);
     if (!b.responding(time)) {
-        if (b.leader>=0 || b.order!=Duty::None) {b.standDown();b.leader=-1;}
+        if (b.leader>=0 || b.order!=Duty::None) {b.standDown();b.leader=-1;b.assignment=Directive::None;}
         return b.joining && !b.alert && joinPost(id);
     }
     const Vec point=b.report;

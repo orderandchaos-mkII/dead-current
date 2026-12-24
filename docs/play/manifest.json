@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 14670126,
-    "sha256": "97718854ee90f84f9e33bc6796e147ac6e7a5cf3e8176283383f202913af2a8d"
+    "bytes": 14705203,
+    "sha256": "9f044d9c115ec880858e38888a6d8c33b2ff1b32bcd5d9c618221fa69aada055"
   },
   {
     "path": "data/type.bin.gz",
@@ -26,13 +26,18 @@
   },
   {
     "path": "data/dialogue.dcv",
-    "bytes": 4410864,
-    "sha256": "8f8605b87717229b46f65311b2c54a720bb08ffcf890ed8fb8c4088174caf3ab"
+    "bytes": 2126064,
+    "sha256": "7781b94b37e1cf0e8ac4f6adfc84b1ff06e5c51cb914bb54970c920765e72391"
+  },
+  {
+    "path": "data/patrol.dcv",
+    "bytes": 12428008,
+    "sha256": "6ece99bf8359a8a1c79b9b616c2a7c2a8a25f3fda7b00c539692b78a8ad4b757"
   },
   {
     "path": "data/telephone.dcl",
-    "bytes": 1895596,
-    "sha256": "7cd13bb0744582ec17310e6d6dd1ae937d7aeaeb2cb7fc2735dd3a5047d5514c"
+    "bytes": 1477431,
+    "sha256": "6017b00e5ca04f85b739e2ad2e376c8fdc94b17d28d824c2f13d67cbabfc2488"
   },
   {
     "path": "data/folio.bin",

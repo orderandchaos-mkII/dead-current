@@ -399,7 +399,7 @@ void Game::perform(int id,const Actor &prior) {
         const float advance=std::max(travelled,pivot);
         const float phase=b.gait+advance/gaitTable[form].stride;
         if (int(phase*2)>int(b.gait*2) && time-b.land>9)
-            emit(Sound::Scrape,id,v.pos,travelled<pivot ? .30f : b.investigating ? .46f : b.alert ? .74f : .5f);
+            emit(Sound::Scrape,id,v.pos,travelled<pivot ? .30f : b.investigating() ? .46f : b.alert ? .74f : .5f);
         b.gait=phase-std::floor(phase);
         v.stride=uint8_t(int(b.gait*64)&63);
     }

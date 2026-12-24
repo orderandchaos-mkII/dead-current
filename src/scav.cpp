@@ -392,7 +392,6 @@ void Game::scavenge(int id) {
             b.walk = 0;
             const float volume=v.pose ? .36f : speed > 3 ? .98f : .67f;
             emit(Sound::Step,id,v.pos,volume,s.gear.weight());
-            hear(v.pos,volume*12.f,id,false,Noise::Step);
         }
     };
     auto leave = [&] {
@@ -432,25 +431,21 @@ void Game::scavenge(int id) {
     // Investigate a sound cautiously. Loaded runners keep moving until
     // they see a threat or hear a creature wind up.
     if (b.alert && !b.usingCover() && b.target<0) {
-        b.alert = false;
+        b.alert = b.investigating();
         if (b.target < 0 && s.exit < 0) {
-            s.listenUntil = b.investigating ? b.searchUntil : time + 80;
+            s.listenUntil = b.investigating() ? b.searchUntil : time + 80;
             s.waitUntil = 0;
             s.path.clear();
         }
     }
     const int warning = audibleHorror(*this, id);
     if (warning >= 0) {
-        if (cast && b.heard!=time-1) {
-            speakCue(id,!a[warning].named() && bots[warning].release>time ?
-                     dialogue::Cue(int(dialogue::Cue::Rasp)+int(hollow(a[warning]))) :
-                     dialogue::Cue::Horror);
-        }
         b.goal = a[warning].pos;
         b.heard = time;
         b.until = 0;
     }
-    if (s.exit>=0 || warning>=0) b.investigating=false;
+    if ((s.exit>=0 && b.response!=Bot::Response::Cover && b.response!=Bot::Response::Watch) ||
+        warning>=0) b.response=Bot::Response::None;
     if(warning>=0) {b.standDown();b.underFire=0;}
     if (warning<0 && b.target<0 && (b.usingCover() || time<b.underFire)) {
         s.path.clear();s.waitUntil=0;
@@ -478,7 +473,7 @@ void Game::scavenge(int id) {
         // Spend a real, lootable capsule when cornered. Field placement,
         // lifetime, hiss and occlusion are identical to player use.
         if (range>3 && !conceal && ((beast && (tell || range<14)) ||
-            (enemy.faction==1 && time<b.rattled && (v.hp<27 || (v.hp<=52 && !b.shots && range<10)))) &&
+            (!beast && time<b.rattled && (v.hp<27 || (v.hp<=52 && !b.shots && range<10)))) &&
             s.gear.cells[1]==FogCapsule && !smoke(v.pos,b.goal) &&
             fieldItem(id,FogCapsule)) s.gear.set(1,None);
         // Keep moving if we can slip past a distant patrol, time is short,
@@ -496,7 +491,9 @@ void Game::scavenge(int id) {
         // approach — rivals actively route around Horrors, though an ambush
         // or corner can still catch them.
         if (mapSize::full && beast && s.site>=0 && range<22.f) s.site=-1;
-        if (b.target>=0 && warning<0 && b.cd<=0 && !conceal && (!beast || range<3.8f))
+        // Shoot back while breaking contact. Keep the loot or escape
+        // route beyond the engagement instead of pursuing a retreating foe.
+        if (b.target>=0 && warning<0 && b.cd<=0 && !conceal && !pressOn)
             fireGuard(id,b.target,17);
         v.yaw=std::atan2(delta.x,-delta.z);
         // An exposed distant crossing deserves a shot but not an endless

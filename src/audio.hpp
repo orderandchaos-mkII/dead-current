@@ -88,13 +88,16 @@ struct Mixer {
     array<vector<float>, 36> speech;
     array<Vocal,clients> microphone{};
     array<vector<float>,std::size(dialogue::takes)> lines;
+    array<vector<uint8_t>,std::size(dialogue::orders)> commands;
+    std::shared_ptr<const vector<float>> fieldClip(const Event &e);
     std::shared_ptr<const dialogue::Library> cast;
     using Clip=std::shared_ptr<const vector<float>>;
-    struct Cached {uint32_t key=0;Clip pcm;};
+    struct Cached {uint32_t key=0;Clip pcm;bool field=false;};
     array<Cached,12> cache{};
     unsigned replace=0;
     Clip prepare(uint32_t key);
     bool readLines(const string &path);
+    bool readCommands(const string &path);
     void line(const Event &e,const Actor &ear,int id,WorldState bits);
     void monitor(int role,int cue,Cover cover,uint32_t key=0);
     void followCast(const Game &game,bool inRaid);

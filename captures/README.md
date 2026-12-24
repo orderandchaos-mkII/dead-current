@@ -63,7 +63,7 @@ The short follows Mire from the approach to Relay 09 into the flood channels. Th
 | `street-cover/` | Native views of the crossings, checkpoint and market, model sheets and the 15-second `street-cover.mp4` review with a lightning flash at Red Sluice |
 | `native/`, `packaged/` | Full resolution game frames from the checkout or packaged app |
 | `clips/`, `sequences/` | Review movies and source sequences for investigations, Throughborn, falls, melee and the Choir |
-| `audio/dialogue/` | Open `review/index.html` for 1,200 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
+| `audio/field/dialogue/` | Open `review/index.html` for 411 performances with dry, gear and room previews. The `#undertide` view compares both sides of a grab |
 | `turntables/promos/` | The Horrors, Flood Authority and The Raiders with original synth music. Smaller copies are in `share/` |
 | `turntables/final/` | Offline review player, action timings and one movie per Horror, militia uniform and playable raider |
 | `throughborn/` | The Throughborn master, alternate cuts, native camera rolls, scores, mixes and playback checks |

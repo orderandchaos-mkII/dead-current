@@ -7,6 +7,11 @@
 #endif
 
 namespace dc::dialogue {
+const Reading *Library::action(int role,int call) const {
+    if(role<0 || role>=roles || call<=0 || call>limitFor(role))return nullptr;
+    const auto index=byAction[role][call];
+    return index && index<=entries.size() ? &entries[index-1] : nullptr;
+}
 const Reading *Library::find(uint32_t key) const {
     if (!key) return nullptr;
     auto it = std::lower_bound(sorted.begin(),sorted.end(),key,
@@ -39,6 +44,7 @@ const Reading *Library::select(int role,Cue cue,unsigned sequence,int beat) cons
 // that case only the terminal breath may use a procedurally voiced event.
 // A zero key never selects a removed reading, or a different role's clip.
 bool Library::accepts(const Event &e) const {
+    if(e.bearing)return valid(e) && action(e.take,e.bearing);
     if(e.recording)return matches(e);
     if(!valid(e) || e.swallowed!=2)return false;
     auto &pool=byCue[e.take][int(Cue::Terror)];
@@ -90,7 +96,7 @@ std::shared_ptr<const Library> readLibrary(const string &path,bool server) {
     if (length<std::streamoff(header) || length>256*1024*1024) fail();
     file.seekg(0);
     uint8_t meta[header]{};
-    if (!file.read(reinterpret_cast<char *>(meta),header) || std::memcmp(meta,"DCV2",4)) fail();
+    if (!file.read(reinterpret_cast<char *>(meta),header) || std::memcmp(meta,"DCV3",4)) fail();
     const unsigned n=u32(meta+4), size=u32(meta+8), data=u32(meta+12);
     if (n>8192 || size!=record*n || data!=size_t(length)-header-size || header+size>size_t(length)) fail();
     auto pack=std::make_shared<Library>();
@@ -118,11 +124,20 @@ std::shared_ptr<const Library> readLibrary(const string &path,bool server) {
         t.pilot=(p[23]&1)!=0;
         t.mouth=(p[23]&2)!=0;
         if (!t.key || t.key>0x7fffffff || t.offset!=next || t.samples<2400 || t.samples>8*rate ||
-            t.delay>frame || t.role>=roles || t.tone>=slots || t.cue>=Cue::Count || p[23]>3 || (t.mouth && t.cue!=Cue::Terror) ||
+            t.delay>frame || t.role>=roles || t.tone>=slots || t.cue>=Cue::Count || (t.mouth && t.cue!=Cue::Terror) ||
             !text(p+24,64,t.id,true) || !text(p+88,168,t.words,false) || !check(t,pack->packets)) fail();
         next+=t.bytes;
         ids.push_back(t.id);
         pack->sorted.push_back(uint16_t(i));
+        // An event-specific line must never be drawn as a random variation
+        // from a whole category or assigned to the player's manual wheel.
+        const int command=p[23]>>2;
+        if(command) {
+            if(t.pilot || command>limitFor(t.role) || pack->byAction[t.role][command] ||
+               t.tone!=toneFor(Bark(command)) || t.mouth!=(command<=wheelEnd))fail();
+            pack->byAction[t.role][command]=uint16_t(i+1);
+            continue;
+        }
         pack->byCue[t.role][int(t.cue)].push_back(uint16_t(i));
         pack->byTone[t.role][t.tone].push_back(uint16_t(i));
     }

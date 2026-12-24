@@ -10,24 +10,22 @@ from array import array
 import json
 import math
 from pathlib import Path
-import random
 import struct
 import sys
 import wave
 import zlib
 
 root = Path(__file__).resolve().parents[1]
-folder = root / 'captures/local/audio/choir/telephone'
+folder = root / 'captures/local/audio/field/telephone'
 cast = json.loads((root / 'art/audio/telephone/scripts.json').read_text())
 bank = root / 'assets/telephone.dcl'
 header = root / 'src/calls.hpp'
 hz = 8000
-tau = math.tau
 effects = ['static', 'scream', 'roof', 'breath', 'testtone', 'dead']
 names = [s['key'] for s in cast] + effects
 
-def take(key):
-    pcm = array('h', (folder / (key + '.pcm')).read_bytes())
+def take(key, masters):
+    pcm = array('h', (masters / (key + '.pcm')).read_bytes())
     if sys.byteorder != 'little':
         pcm.byteswap()
     assert hz < len(pcm) < 24_000 * 11
@@ -51,79 +49,33 @@ def take(key):
             audio.append(lag)
     return audio
 
-def ring(t, at, freq, decay):
-    d = t - at
-    return math.sin(tau*freq*d)*math.exp(-decay*d) if 0 <= d < 8/decay else 0.
-
-def mix(key, number):
-    rng = random.Random(198607+number)
-    spoken = key not in effects
-    voice = take(key) if spoken else []
-    if key=='rehearsal':
-        voice += [0.] * 4200 + take('again')
-    if key=='scream':
-        # Use just the wordless cry at the end of Switchback's pilot.
-        sys.path.insert(0, str(root/'tools'))
-        import dialogue
-        y = dialogue.samples(dialogue.unpack()[11])[2180*24:2680*24:3]
-        voice = [0.]*6300 + [x/17000 for x in y] + [0.]*1800
-    lead = rng.randrange(1000,3800)
-    n = lead + len(voice) + rng.randrange(2500,4600) if voice else 28800
-    noise = thin = wobble = acc = 0.
-    pulses = [(rng.uniform(.39, n/hz-.32),rng.uniform(.003,.015)) for _ in range(4)]
-    depth = .086 if key in ('peg','congregation','prayer','lodge','bell','priest','confession','dinner') else .019
-    delay = 870 + 38*number%390
-    out = []
-    for i in range(n):
-        t = i/hz
-        raw = rng.uniform(-1,1)
-        noise += .79*(raw-noise)
-        thin += .21*(noise-thin)
-        fizz = noise-thin
-        static = (.036 if spoken else .064) * fizz
-        if key=='static':
-            static = (.019+.39*math.exp(-19*(t%1.07))+.165*math.sin(9*t)**4)*fizz
-        if key=='dead':
-            static *= .22
-        x = static + .006*math.sin(314.15*t) + .006*math.sin(942.9*t)
-        x += .245*ring(t,.034,1137,91)+.185*ring(t,.048,651,71)
-        x += .16*ring(t,n/hz-.105,703,81)
-        for off, span in pulses:
-            if 0<=t-off<span:
-                x += .143*fizz
-        # Tape wow is less than a sample either way, with occasional bad contact.
-        f = i-lead+1.76*math.sin(17.7*t)+.65*math.sin(32*t)
-        j = int(f)
-        if 0<=j<len(voice)-1:
-            y = voice[j]+(voice[j+1]-voice[j])*(f-j)
-            wobble += .062*(abs(y)-wobble)
-            gate = .51+.49*min(1, wobble*53)
-            if key=='scream':
-                gate *= .72
-            x += .71*y*gate
-            if delay<=j and j < len(voice):
-                x += depth * voice[j-delay]
-                if depth>.05:
-                    x += .077*voice[int(.956*j)]
-        if key=='roof':
-            acc += .095*(raw-acc)
-            x += .22*acc
-            for at in (.31,.91,1.45,1.88,2.19,2.44,2.64,2.82,2.99,3.14,3.27):
-                x += at*.07*(ring(t,at,142,17)+.51*ring(t,at+.037,371,42))
-        if key=='breath':
-            acc += .16*(raw-acc)
-            x += (.1+.76*math.sin(t*5.04)**6)*acc
-        if key=='testtone':
-            x += .104*math.sin(tau*731*t)*min(1,max(0,(.114-t%.46)*126))
-        x += .144*ring(t,.143,353,18)
-        z = i-delay*2
-        if z>=0:
-            x += out[z]*.056
-        out.append(x*min(1,i/133,(n-i-1)/240))
-    # Keep quiet calls quiet. The fall of the line stays below the loudest vowels.
-    active = sorted(x*x for x in out)[len(out)*2//3:]
-    scale = min(1.85,.216/math.sqrt(sum(active)/len(active)))
-    return [.81*math.tanh(scale*y/.81) for y in out]
+def repack(masters, only=None):
+    # Keep the nonverbal switch and line recordings exactly as shipped.
+    # The disconnected line supplies an opening, a quiet bed and the hangup.
+    clips = read(bank.read_bytes())
+    bed = decode(clips['dead'])
+    for key in [r['key'] for r in cast]+['scream']:
+        if only and key not in only:
+            continue
+        voice = take(key, masters)
+        if key == 'rehearsal':
+            voice += [0.] * 3360 + take('again', masters)
+        lead = 1550 if key != 'scream' else 4800
+        tail = 3250
+        length = len(bed)-lead-tail
+        if length <= 0:
+            raise ValueError('Missing line noise')
+        line = bed[:lead] + [bed[lead+i%length] for i in range(len(voice))] + bed[-tail:]
+        line = [.76*x for x in line]
+        for j, x in enumerate(voice, lead):
+            line[j] = max(-.95, min(.95, line[j]+.86*x))
+        clips[key] = encode(line)
+    payload = b''.join(struct.pack('<I', len(clips[k]))+clips[k] for k in names)
+    data = struct.pack('<4sII', b'DCL1', len(clips), zlib.crc32(payload))+payload
+    assert read(data) == clips
+    bank.write_bytes(data)
+    header.write_text(listing(clips))
+    return clips
 
 def encode(clip):
     return bytes(128+round(127*math.copysign(math.sqrt(abs(x)),x)) for x in clip)
@@ -169,20 +121,11 @@ def listing(clips):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--check',action='store_true')
-    p.add_argument('--only', nargs='+', choices=names)
+    p.add_argument('--only', nargs='+', choices=[r['key'] for r in cast]+['scream'])
     p.add_argument('--listen',action='store_true')
     args = p.parse_args()
     assert len(names)==len(set(names))
-    clips = read(bank.read_bytes()) if args.only or args.check else {}
-    if not args.check:
-        for i,key in enumerate(names):
-            if not args.only or key in args.only:
-                clips[key]=encode(mix(key,i))
-        payload = b''.join(struct.pack('<I',len(clips[k]))+clips[k] for k in names)
-        data = struct.pack('<4sII',b'DCL1',len(names),zlib.crc32(payload))+payload
-        assert read(data)==clips
-        bank.write_bytes(data)
-        header.write_text(listing(clips))
+    clips = read(bank.read_bytes()) if args.check else repack(folder, args.only)
     assert header.read_text()==listing(clips)
     print(len(clips),'calls,',round(sum(len(v) for v in clips.values())/hz,1),'seconds on the line')
     if args.listen:

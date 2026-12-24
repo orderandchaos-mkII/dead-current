@@ -15,6 +15,11 @@ int Game::speaker(int id) const {
 void Game::scream(int id,bool enclosed,bool terminal) {
     const int role=speaker(id);
     if (role<0 || (a[id].hp<=0 && !terminal)) return;
+    const auto call=terminal ? Bark::Taken : Bark::Grab;
+    if (!cast || cast->action(role,int(call))) {
+        deliver(id,Panic,nullptr,terminal ? 2 : uint8_t(enclosed),uint8_t(call));
+        return;
+    }
     const Reading *clip=nullptr;
     if (cast) {
         const auto &pool=cast->byCue[role][int(Cue::Terror)];
@@ -43,9 +48,7 @@ bool Game::say(int id,int line,uint32_t key) {
     return deliver(id,line,clip);
 }
 bool Game::helpCall(int id) {
-    // Beat one is explicitly marked as a request for assistance. Cutting
-    // that line in review falls back to an ordinary challenge.
-    return cast ? speakCue(id,Cue::Fight,1) : say(id,Challenge);
+    return commandVoice(id,Directive::Support);
 }
 bool Game::speakCue(int id,Cue cue,int beat) {
     if (!cast || id<clients || id>=actors || cue>=Cue::Count || held(id) ||
@@ -66,16 +69,93 @@ bool Game::speakCue(int id,Cue cue,int beat) {
     s.after[int(cue)]=time+repeat;
     return true;
 }
-bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed) {
+bool Game::bark(int id,Bark call) {
+    if (id<clients || !eligible(id,speaker(id),int(call)) || a[id].hp<=0 || held(id) ||
+        bots[id].dazed>time || bots[id].trapped>time) return false;
+    auto &s=chatter[id];
+    const bool fighting=call==Bark::Fighting || call==Bark::StillUp || call==Bark::Heavy;
+    if (time<s.nextBark[int(call)] || (fighting && time<s.fightAt))return false;
+    if (!deliver(id,toneFor(call),nullptr,0,uint8_t(call)))return false;
+    if(fighting)s.fightAt=time+7*60;
+    s.nextBark[int(call)]=time+(call==Bark::Wound || call==Bark::Bitten ? 11 : 19)*60;
+    ++s.reactions;
+    return true;
+}
+bool Game::sighting(int id,int target) {
+    if (id<clients || id>=actors || a[id].hp<=0 || a[id].faction==2 ||
+        target<clients || target>=firstScav || a[target].hp<=0 || a[target].faction!=2 ||
+        !sight(id,target))return false;
+    auto &s=chatter[id];
+    if (time-s.warnAt<230 || (s.warning==target && time-s.warnAt<720))return false;
+    for(int j=clients;j<actors;++j) {
+        const auto &other=chatter[j];
+        if(other.warning==target && time-other.warnAt<243 && dist(a[id].pos,other.spokenAt)<16)return false;
+    }
+    const auto &q=a[target];
+    const auto call=q.named() ? Bark(int(Bark::Operator)+int(q.visitor())) :
+                                 Bark(int(Bark::Rasp)+int(hollow(q)));
+    // A panicked observer may only manage a generic warning.
+    const bool close=dist(a[id].pos,q.pos)<4;
+    if(!bark(id,close && (raidSeed+id+target)%3==0 ? Bark::Horror : call))return false;
+    s.warnAt=time;
+    s.warning=target;
+    return true;
+}
+void Game::fightVoice(int id,int target,bool hit) {
+    if (id<clients || id>=actors || a[id].hp<=0 || a[id].faction==2 ||
+        target<clients || target>=firstScav) return;
+    const auto &q=a[target];
+    if (q.faction!=2)return;
+    if (q.hp<=0) {
+        if(hit)bark(id,Bark::Down);
+        return;
+    }
+    // The firing solution just confirmed exposure. Only describe a charge
+    // aimed down our line while the creature is actually attacking.
+    const bool charge=q.named() ? q.action()==Gesture::Strike : bots[target].rushing>time;
+    Vec gap=a[id].pos-q.pos, face=front(q.yaw);
+    if(charge && gap.len()<11 && gap.x*face.x+gap.z*face.z>gap.len()*.83f) {
+        bark(id,Bark::Closing);
+        return;
+    }
+    if (bots[id].shots<2 || time<chatter[id].until+29 || time<chatter[id].fightAt)return;
+    if (a[id].costume()==5 && bots[id].shots>=3) {
+        for(int j=clients;j<firstVisitor;++j) {
+            if (j==id || a[j].hp<=0 || a[j].faction!=1 || bots[j].target!=target ||
+                time-bots[j].firedAt>55 || dist(a[j].pos,a[id].pos)>14 ||
+                !clear(a[j].pos,a[id].pos,bits))continue;
+            if (bark(id,Bark::Heavy))return;
+            break;
+        }
+    }
+    if(hit && bots[id].shots>=3)bark(id,Bark::StillUp);
+    else if((raidSeed+id+bots[id].shots)%4==0)bark(id,Bark::Fighting);
+}
+bool Game::commandVoice(int id,Directive order) {
+    if (id<clients || id>=firstVisitor || a[id].faction!=1 || order>=Directive::None)return false;
+    if (order==Directive::Hollow)return sighting(id,bots[id].suspect);
+    return bark(id,order==Directive::Support ? Bark::Support : Bark(int(Bark::Cover)+int(order)));
+}
+bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed,uint8_t command) {
     const int role=speaker(id);
-    if(role<0 || line<Quiet || line>Panic || (cast && !clip && !(swallowed==2 && line==Panic))) return false;
+    if(role<0 || line<Quiet || line>Panic || (cast && !command && !clip && !(swallowed==2 && line==Panic))) return false;
+    if(command && (!eligible(id,role,command) || line!=toneFor(Bark(command)) || clip ||
+                   (swallowed && command>wheelEnd)))return false;
+    const auto *edit=command && cast ? cast->action(role,command) : nullptr;
+    if (command && cast && !edit)return false;
     auto &s=chatter[id];
     const bool npc=id>=clients;
     const auto cue=clip ? clip->cue : Cue::Count;
     const bool urgent=clip ? cue==Cue::Terror || cue==Cue::Last || cue==Cue::Hurt : line==Panic;
     const auto pos=a[id].pos;
-    if(!swallowed && npc) {
-        if ((!clip && time<s.repeat[line]) || (!urgent && time<s.next)) return false;
+    const bool captive=command && command<=wheelEnd;
+    const bool retreat=command>=int(Bark::Together) && command<=int(Bark::Break);
+    if(!swallowed && !captive && npc) {
+        if (command && time<s.until && !urgent)return false;
+        const bool immediate=retreat || (command>=int(Bark::Cover) && command<=int(Bark::Rear)) || (command>=int(Bark::Closing) && command<=int(Bark::Down)) ||
+                             command==int(Bark::Ack) || command==int(Bark::Set) || command==int(Bark::Blocked) ||
+                             (command>=int(Bark::Horror) && command<=int(Bark::Kiln));
+        if ((!command && !clip && time<s.repeat[line]) || (!urgent && !immediate && time<s.next)) return false;
         // A shared patch of street gets quiet time even when the individual
         // speakers are fresh. Never queue a stale warning behind a sentence.
         if (!urgent && clip) {
@@ -90,7 +170,7 @@ bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed) {
             }
         } else if (!urgent) for(int j=clients;j<actors;j++)
             if(j!=id && a[j].hp>0 && chatter[j].until>time && dist(a[j].pos,pos)<13)return false;
-    } else if(!swallowed && time<s.next)return false;
+    } else if(!swallowed && !captive && time<s.next)return false;
     Item head=id<clients ? p[id].gear.wear(Head) :
               id>=firstScav ? scavs[id-firstScav].gear.wear(Head) : Shell;
     emit(Sound::Dialogue,id,pos,swallowed ? 1.15f : line==Quiet?.51f:line==Panic?1.13f:.87f);
@@ -99,12 +179,15 @@ bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed) {
     e.tone=uint8_t(line);
     e.take=uint8_t(role);
     e.recording=clip ? clip->key:0;
+    e.bearing=command;
     e.swallowed=uint8_t(swallowed);
     s.spokenAt=pos;
     s.lastCue=cue;
-    s.until=time+(swallowed==2 ? Haunting::swallow : clip ? clip->ticks() : take(role,line).ticks());
+    s.until=time+(swallowed==2 ? Haunting::swallow : edit ? edit->ticks() :
+                  command ? dialogue::orders[orderIndex(role,command)].ticks() :
+                  clip ? clip->ticks() : take(role,line).ticks());
     s.next=swallowed ? std::max(s.until,time+Haunting::spit+Haunting::flight)+26 : s.until+(npc ? 237 : 26);
-    s.repeat[line]=time+(urgent?712:line==Quiet?2867:2033);
+    if(!command)s.repeat[line]=time+(urgent?712:line==Quiet?2867:2033);
     s.answer=s.request=0;
     // Never retain an event reference across hear(), which may emit more
     // events. Only human player speech can prompt a voiced investigation.
@@ -118,14 +201,10 @@ void Game::heardBy(int id,int who,Noise type,bool fresh) {
     const int role=speaker(id);
     if(role<0)return;
     if(type==Noise::Speech && who>=clients)return;
-    if(type==Noise::Step && who>=0) {
-        if(role==Keeper && who!=s.boot && time-s.bootTick<104)s.request=time+21;
-        s.bootTick=time;
-        s.boot=who;
-    }
     if(!fresh)return;
     s.heardAt=time;
-    if(cast || role==Mire || role==Veteran || (role==Lamp && type==Noise::Gear))s.request=time+13+id%11;
+    s.stimulus=type;
+    s.request=time+13+id%11;
 }
 
 // Pair questions by their script beat. A missing or rejected reply never
@@ -154,124 +233,70 @@ bool Game::exchange(int id,int beat) {
     return false;
 }
 
+// Optional imported question-and-answer pairs have explicit beats. If the
+// partner moved off or a fight started, drop the reply instead of queuing it.
 void Game::catchUp(int id) {
     auto &s=chatter[id];
-    const auto &v=a[id];
+    if (!s.answer)return;
+    const int j=s.partner;
     const auto &b=bots[id];
-    if (held(id) || b.dazed>time || b.trapped>time) {
-        s.request=s.answer=s.running=0;
-        return;
-    }
-    auto close=[&] {
-        for (int j=0;j<clients;++j)
-            if (a[j].hp>0 && dist(a[j].pos,v.pos)<25) return true;
-        return false;
-    };
-    if (v.speed>3.f) ++s.running;
-    else {
-        if (s.running>172) speakCue(id,Cue::Spent);
-        s.running=0;
-    }
-    if ((id>=firstScav && scavs[id-firstScav].avoiding && b.target>=0) ||
-        (b.usingCover() && b.target<0)) {
-        s.request=s.answer=0;
-        return;
-    }
-    if (b.target>=0) {
-        s.request=s.answer=0;
-        s.heardAt=-500;
-        s.lastSeen=b.target;
-        s.lostAt=0;
-        // Keep sentences apart. Panic and death may interrupt a line.
-        if (time>=s.next && (time+id)%57==0 && b.committed>0 && time-b.committed>90) {
-            if (a[b.target].faction==2) speakCue(id,Cue::Horror);
-            else if (v.faction==scavFaction && v.hp<31) speakCue(id,Cue::Mercy);
-            else if (b.shots>=2) speakCue(id,Cue::Fight);
-            else if (v.faction==scavFaction && (raidSeed+id)%2) speakCue(id,Cue::Tease);
-            else speakCue(id,Cue::Hunt);
-        }
-        return;
-    }
-    if (s.lastSeen>=0 && !s.lostAt) s.lostAt=time;
-    if (s.lostAt && time-s.lostAt>45) {
-        if (a[s.lastSeen].hp>0 && time-b.seen<205) {
-            if ((id+raidSeed)%3==0) exchange(id,2);
-            speakCue(id,Cue::Lost);
-        }
-        s.lastSeen=-1;s.lostAt=0;
-    }
-    if (s.answer && s.answer<=time) {
+    if(j<clients || j>=firstVisitor || a[j].hp<=0 || held(j) || held(id) ||
+       b.dazed>time || b.trapped>time || b.target>=0 || b.usingCover() || b.fleeing() ||
+       bots[j].target>=0 || bots[j].fleeing() || dist(a[id].pos,a[j].pos)>=7 ||
+       (s.beat==3 && a[id].wound==Bleed::None)) {
         s.answer=0;
-        const int j=s.partner;
-        if (j>=clients && a[j].hp>0 && !held(j) && dist(v.pos,a[j].pos)<7 &&
-            clear(a[j].pos,v.pos,bits)) speakCue(id,Cue::Answer,s.beat);
-    }
-    if (s.request && s.request<=time) {
-        s.request=0;
-        if (b.investigating && !s.answer) {
-            if ((id+raidSeed)%3==1) exchange(id,1);
-            speakCue(id,(id+time/180)%2?Cue::Heard:Cue::Sweep);
-        }
-    }
-    if (time<s.next || b.investigating || b.suspect>=0 || b.responding(time) || time<b.evadeUntil) return;
-    if (s.heardAt>=0 && time-s.heardAt>=97 && time>=b.searchUntil) {
-        if (time-b.searchUntil<240) speakCue(id,Cue::Clear);
-        s.heardAt=-500;
         return;
     }
-    if (conditions.sounded && time==conditions.sounded+18+id && dist(v.pos,passages(bits)[conditions.watch])<17)
-        speakCue(id,Cue::Signal,3);
-    if (conditions.serviceUntil && time==conditions.serviceUntil-90*60+20+id &&
-        dist(v.pos,world(bits).exits[serviceExit(bits)])<12) {
-        if (v.faction==1 && id%2) exchange(id,5);
-        else speakCue(id,Cue::Signal,4);
-    }
-    if ((time+id*131+int(raidSeed%971))%1069!=0 || !close()) return;
-    for (int i=0;i<int(world(bits).doors.size());i++) {
-        const auto d=world(bits).doors[i];
-        if (open(bits,i) && dist(v.pos,d)<4.7f && clear(v.pos,d,bits)) {
-            speakCue(id,Cue::Signal,1);
-            return;
-        }
-    }
-    if (v.faction==1 && exchange(id,3)) return;
-    if (b.fearing>=0 && b.evadeAt>0 && time-b.evadeAt<300) exchange(id,4);
-    else if (!b.alert && v.speed<1.4f && time>290) speakCue(id,Cue::Idle);
+    if(time<s.answer)return;
+    s.answer=0;
+    if(clear(a[j].pos,a[id].pos,bits))speakCue(id,Cue::Answer,s.beat);
 }
 
 void Game::conversation() {
     for(int id=clients;id<actors;++id) {
         if(a[id].hp<=0 || a[id].faction==2)continue;
-        if(cast) {catchUp(id);continue;}
         auto &s=chatter[id];
         const auto &b=bots[id];
-        if(b.target>=0 || b.dazed>time || b.clashUntil>time || b.evadeUntil>time) {
-            s.request=s.answer=0;
-            s.heardAt=-500;
+        if (held(id) || b.dazed>time || b.trapped>time || b.evadeUntil>time || b.fleeing()) {
+            s.answer=s.request=s.replyAt=s.dispatchAt=0;
+            s.lastSeen=-1;
             continue;
         }
-        if(s.request && s.request<=time) {
+        if(s.dispatchAt && time>=s.dispatchAt)relayOrder(id);
+        if(cast && s.answer)catchUp(id);
+        if(a[id].faction==1 && time>=s.next && (time+id)%23==0) {
+            for (int victim:{int(choir.captive),int(haunt.captive)}) {
+                if (victim<clients || victim>=firstVisitor || a[victim].faction!=1 ||
+                    a[victim].hp<=0 || !held(victim) || dist(a[id].pos,a[victim].pos)>11 ||
+                    !clear(a[id].pos,a[victim].pos,bits))continue;
+                if (bark(id,Bark::Infighting))break;
+            }
+        }
+        if(s.replyAt && time>=s.replyAt) {
+            s.replyAt=0;
+            if (b.responding(time) && b.leader==s.replyTo && a[b.leader].hp>0 && b.target<0 &&
+                b.assignment!=Directive::None && dist(a[id].pos,a[b.leader].pos)<19) {
+                const bool fixed=b.assignment==Directive::Hold || b.assignment==Directive::Cover;
+                if(fixed && !b.usingCover())bark(id,Bark::Set);
+                else if(a[id].speed>.1f)bark(id,Bark::Ack);
+            }
+        }
+        if(b.target>=0) {
             s.request=0;
-            if(b.investigating)say(id,Quiet);
+            s.lastSeen=b.target;
+            continue;
         }
-        if(s.answer && s.answer<=time) {
-            s.answer=0;
-            const int partner=s.partner;
-            if(!b.investigating && partner>=clients && a[partner].hp>0 &&
-               dist(a[partner].pos,a[id].pos)<7 && clear(a[partner].pos,a[id].pos,bits))
-                say(id,Quiet);
+        if (s.lastSeen>=0 && time-b.seen>48) {
+            if (time-b.seen<99 && a[s.lastSeen].hp>0 && !b.usingCover() && !b.investigating() &&
+                !sight(id,s.lastSeen) && (raidSeed+id)%3==0)bark(id,Bark::Lost);
+            s.lastSeen=-1;
         }
-        if(b.investigating || b.suspect>=0 || s.heardAt<0 || time-s.heardAt<97 ||
-           time<b.searchUntil || speaker(id)!=Clerk)continue;
-        // Only a search that genuinely went cold can produce a false alarm.
-        s.heardAt=-500;
-        if(!say(id,Quiet))continue;
-        for(int j=clients;j<firstScav;++j) {
-            if(a[j].hp<=0 || speaker(j)!=Bully || dist(a[id].pos,a[j].pos)>7 ||
-               !clear(a[id].pos,a[j].pos,bits))continue;
-            chatter[j].answer=s.until+21;
-            chatter[j].partner=id;
-            break;
+        if (s.request && s.request<=time) {
+            s.request=0;
+            if(!b.investigating() || b.responding(time) || time-s.heardAt>48)continue;
+            if (s.stimulus==Noise::Gunshot)bark(id,Bark::Shots);
+            else if (s.stimulus==Noise::Step && (raidSeed+id)%2==0)bark(id,Bark::Steps);
+            else say(id,Quiet);
         }
     }
 }

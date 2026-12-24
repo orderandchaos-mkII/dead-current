@@ -222,7 +222,7 @@ void speech(bool noisy) {
             if(noisy && t%330==5)g.hear(g.a[0].pos,14,0,false,Game::Noise::Gear);
             for(int j=clients;j<clients+5;j++) {
                 auto &b=g.bots[j];
-                if(t>b.searchUntil)b.alert=b.investigating=false;
+                if(t>b.searchUntil){b.alert=false;b.response=Bot::Response::None;}
             }
             g.conversation();
             for(const auto &e:g.events)if(e.kind==Sound::Dialogue && dist(e.pos,g.a[0].pos)<dialogue::carry(e.tone)) {

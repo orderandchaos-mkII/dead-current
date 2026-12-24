@@ -304,6 +304,7 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
     (void)ReportLibrary::get();
     if (extended && !assets.empty()) cast=dialogue::readLibrary(assets+"cast.dcv");
     if (!cast) readLines(assets+"dialogue.dcv");
+    if (!assets.empty()) readCommands(assets+"patrol.dcv");
     if (!assets.empty()) readTelephones(assets+"telephone.dcl");
     for (int k = 0; k < int(bank.size()); k++) {
         auto kind = k >= firstStep ? Sound::Step : Sound(k);
@@ -519,7 +520,8 @@ Mixer::Voice *Mixer::play(const vector<float> &data, Path path, float volume, fl
 const vector<float> &Mixer::sampleFor(const Event &e) const {
     if(e.kind==Sound::Clink && (e.tone==2 || e.tone==3))return receiverClicks[e.tone-2];
     if(e.kind==Sound::Visitor)return visitorClip(Visitor(e.tone),Call(e.take),e.mass==1);
-    if(e.kind==Sound::Dialogue && dialogue::valid(e))return lines[dialogue::slots*e.take+e.tone];
+    if(e.kind==Sound::Dialogue && dialogue::valid(e) && !e.bearing)
+        return lines[dialogue::slots*e.take+e.tone];
     if ((e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak) && e.take)
         return impacts::clip(e.kind==Sound::PlateHit ? impacts::Kind::Plate : impacts::Kind::Break,e.take);
     int base=e.kind==Sound::Step ? firstStep+int(e.floor) : int(e.kind);
@@ -658,6 +660,17 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         if(voice && remoteStep)voice->plant(path,rise,ear);
         if (voice && e.kind==Sound::Pulse) {
             voice->shot.set(e,path.delay*343,i==0);
+            // A guard often fires halfway through a one-word warning. Give
+            // the consonants space in that shooter's direct muzzle crack.
+            // Keep the low report, other shooters and reflected paths intact.
+            if (i==0 && e.who>=clients && !personal && !(e.timbre&4) && path.cutoff>4000.f) {
+                for (const auto &v:voices) {
+                    if (!v.data || v.performer!=e.who || v.route!=0 || v.reflection || v.fade || v.toAlpha<.4f) continue;
+                    const float power=v.toL*v.toL+v.toR*v.toR;
+                    voice->shot.stress-=.72f*clamp((power-.09f)*1.15f,0.f,1.f);
+                    break;
+                }
+            }
             if(voice->shot.drive && e.who>=0) {
                 // At the next arrival, release just this shooter's previous
                 // drive. Preserve room returns and overlapping distant shots.

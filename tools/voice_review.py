@@ -114,6 +114,9 @@ def projection(t):
         return t['tone']
     if t['pilot']:
         return next(i for i, scene in enumerate(v.PILOT[t['role']]) if scene == t['scene'])
+    event=v.command(t)
+    if event:
+        return v.field_tone(event)
     if t['scene'] in ('terror','fight','rasp','halo','canker','venin'):
         return 2
     if t['scene'] in ('heard','sweep','shadow','horror','loot','last','idle','clear'):
@@ -245,22 +248,18 @@ def sampler(deck, cuts):
             source.extend(struct.pack('=HHI', t['role'], projection(t), n))
             source.extend(d.samples(f.readframes(n)).tobytes())
     stereo = io.BytesIO(subprocess.check_output([ROOM, str(Path(ROOM).resolve().parent/'assets')+os.sep], input=source))
-    size = 48000*30
-    out = array('f',[0.]) * (size*2)
     at = int(48000*.22)
+    size = at + sum(sizes) + sum(round(c['gap']*48000) for c in cuts) + 21600
+    out = array('f',[0.]) * (size*2)
     cues = []
     for cut, n in zip(cuts,sizes):
         pcm = array('h',stereo.read((n+21600)*4))
         t = takes[cut['id']]
         cast = deck['actors'][t['role']]
         for i, x in enumerate(pcm):
-            if at*2+i >= len(out):
-                break
             out[at*2 + (i ^ int(cut['left']))] += x*cut['gain']
         cues.append(f"{at/48000:05.2f}   {cast['name']} / {cast['role']}    {t['words']}   ({t['id']})")
         at += n + round(cut['gap']*48000)
-    if at > size:
-        raise ValueError('Adjust the sampler timing for changed recordings.')
     scale = 28200/max(map(abs,out))
     base = d.folder / 'Relay 09 - Eleven Voices'
     with wave.open(str(base.with_suffix('.wav')), 'wb') as w:
@@ -336,7 +335,7 @@ if __name__ == '__main__':
     ap.add_argument('--room', action='store_true', help='Render a stereo pass using build/voice-room')
     ap.add_argument('--audio-only', action='store_true', help='Only master and build the catalogue')
     ap.add_argument('--ui-only', action='store_true', help='Reuse an existing catalogue and audio')
-    ap.add_argument('--sampler', action='store_true', help='Cut the 30-second cast preview with the native mixer')
+    ap.add_argument('--sampler', action='store_true', help='Cut the eleven-voice preview with the native mixer')
     ap.add_argument('--zip', action='store_true', help='Also create a portable offline copy')
     args = ap.parse_args()
     if not args.ui_only:

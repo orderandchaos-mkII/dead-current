@@ -35,7 +35,7 @@ struct Choices {
     float space(Vec point) const {
         float room=5.f;
         for (int i=clients;i<actors;++i) {
-            if (i==id || g.a[i].hp<=0 || g.a[i].faction!=v.faction) continue;
+            if (i==id || g.a[i].hp<=0 || !v.allied(g.a[i])) continue;
             const auto &m=g.bots[i];
             room=std::min(room,dist(point,g.a[i].pos));
             if (!m.approach.empty()) room=std::min(room,dist(point,m.approach.back()));
@@ -187,12 +187,34 @@ void plan(Game &g,int id) {
 }
 } // namespace
 
+// The same hard-cover and peek tests used in a firefight also work when
+// watching an approximate sound. No visible target means no return fire.
+void Game::watchFromCover(int id) {
+    auto &b=bots[id];
+    b.sightHeight=elevation(b.goal,bits)+1.55f;
+    Choices options(*this,id);
+    options.scan(Duty::Retreat,true,true,decision(raidSeed,id,time));
+    if (options.cover.value<=-1e4f) return;
+    const auto &p=options.cover;
+    b.shelter=p.dest;
+    b.edge=p.edge;
+    b.lowCover=p.low;
+    b.shoulder=p.low?0:clamp(dot(normal(p.edge-p.dest),options.side)*.275f,-.245f,.245f);
+    b.approach.push_back(p.dest);
+    b.order=Duty::TakeCover;
+    b.planAt=time+36+int(dist(a[id].pos,p.dest)*29/std::max(.35f,b.injury.pace()));
+}
+
 // A near pass is a direction to react to, never a sighting. A second impact
 // can invalidate a peek. Repeated hits cannot restart a retreat every tick.
 void Game::react(int id,Vec origin,bool hit) {
     auto &v=a[id];auto &b=bots[id];
-    if (b.dazed>time || b.trapped>time || b.distracted>time || time<b.breakAt) return;
+    if (b.fleeing() || b.dazed>time || b.trapped>time || b.distracted>time || time<b.breakAt) return;
     b.underFire=time+(hit?52:33);
+    if (b.assignment!=Directive::None) {
+        b.leader=-1;
+        b.assignment=Directive::None;
+    }
     b.breakAt=time+(hit?11:19);
     if (b.target<0) {
         if (time-b.seen>32) {
@@ -202,7 +224,7 @@ void Game::react(int id,Vec origin,bool hit) {
             respond(id,mark,218);
             b.sightHeight=elevation(mark,bits)+1.38f;
         }
-        b.investigating=false;
+        b.response=Bot::Response::None;
         b.alert=true;
         b.searchUntil=std::max(b.searchUntil,time+201);
     }
@@ -223,7 +245,7 @@ void Game::flyby(int source,const Flight &shot) {
     if (length2<.01f) return;
     for (int id=clients;id<actors;id++) {
         auto &v=a[id];
-        if (v.hp<=0 || id==shot.target || v.faction==2 || v.faction==a[source].faction ||
+        if (v.hp<=0 || id==shot.target || v.faction==2 || v.allied(a[source]) ||
             held(id) || bots[id].breakAt>time) continue;
         const float t=clamp(dot(v.view()-s.from,axis)/length2,0.f,1.f);
         const Vec p=s.from+axis*t;
@@ -233,7 +255,9 @@ void Game::flyby(int source,const Flight &shot) {
         if (y>v.eye(bits)+.84f || y<v.floor(bits)-.08f)continue;
         // A strike on the other side of a wall only produces ordinary sound.
         if (Ray{p-axis*(.015f/std::sqrt(length2)),v.view(),y,v.eye(bits)}.loss(bits)>0)continue;
+        const bool pinned=v.faction==1 && bots[id].usingCover() && time<bots[id].underFire;
         react(id,s.from,false);
+        if ((source+id+raidSeed)%3==0 || pinned)bark(id,pinned ? dialogue::Bark::Pinned : dialogue::Bark::Incoming);
     }
 }
 
@@ -302,7 +326,6 @@ bool Game::fight(int id) {
             b.walk=0;
             const float weight=rival ? scavs[id-firstScav].gear.weight() : 14;
             emit(Sound::Step,id,v.pos,pace>4?1.f:.81f,weight);
-            if (rival)hear(v.pos,pace>4?12.f:8.f,id,false,Noise::Step);
         }
         if(dist(v.pos,dest)<.055f) {
             b.approach.clear();

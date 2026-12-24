@@ -50,6 +50,10 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
     if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath ||
         kind==Sound::Mag || kind==Sound::Handling || kind==Sound::Zip || kind==Sound::Selector)
         event.take=uint8_t((time/7+id+1)%4);
+    if (kind==Sound::Step && !landing && id>=clients && id<actors && a[id].hp>0 && a[id].faction!=2) {
+        const float reach=volume*(surface==Timber ? 14.2f : surface==Waterway ? 16.f : 12.f);
+        hear(pos,reach,id,false,Noise::Step);
+    }
     events.push_back(event);
 }
 } // namespace dc

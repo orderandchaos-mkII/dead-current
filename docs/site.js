@@ -308,7 +308,7 @@
     if (lines) {
       const row=node('div',null,'say');
       lines.forEach(([cue,text],i)=>{
-        const button=control('',()=>listen(button,current+'-'+i,'.mp3'));
+        const button=control('',()=>listen(button,current+'-'+i,'.mp3?v=2'));
         button.append(icon('play'),node('span',cue));
         button.title=text;
         button.setAttribute('aria-label',title+' / '+text);

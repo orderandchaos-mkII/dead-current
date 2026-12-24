@@ -1,172 +1,28 @@
-## idle
-[quietly] Half three. He'll be along with the tea.
-Give that handle a little lift. Always sticks in the cold.
-[announcing] Dredge Road. All change for the coast.
-They bring my pension round on a Tuesday. In a boat.
-Once I slept through. Blue paint on every house.
-[yawning] Forty years on earlies. My eyes open by themselves.
-No sugar today, little man. Save it for your mum.
-If you watch under the water, you can see the sparks go by.
-
-## loot
-Look at that. Still got the price on.
-Top shelf first. Then the drawers.
-[disappointed] Damp straight through. Leave it.
-There's a second bottom to this.
-
-## heard
-Leather on concrete.
-One foot's a good bit heavier.
-Quiet, love. Someone's got a hand on a latch.
-That's a bag being opened.
-Someone's walking when we walk.
-
-## sweep
-See if the back's clear.
-Give me a good look down there.
-Keep your voice down till I come back.
-Let's have a look at the floor.
-[calling softly] All right. Who's playing silly buggers?
-
-## shadow
-Saw movement across that strip of light.
-Someone just took a step back.
-There's a head behind that lot.
-Something's gone across the far end.
-
-## clear
-Loose sheet. Wind got under it.
-Nothing I can put a name to.
-We've wasted enough time here.
-[quietly] Gone quiet again. Don't like it.
-
-## contact
-Oi! You're too close to the line!
-Raider coming through!
-Stop that one! In the coat!
-Hands where I can count the fingers!
-I know you! Stay put!
-
-## hunt
-[measured] You've missed the last one, love.
-I walk this stretch every morning. You'll get tired.
-You can come out when I call your stop.
-Keep moving, I'll follow the racket.
-Just one way left to go now.
-
-## lost
-Lost them in the turn.
-They've gone off the line.
-[irritated] Couldn't see through all that muck.
-No sign. Give it another minute.
-
-## fight
-Move! You're in the way!
-Bloody hell! They're right on top of us!
-Get out of the open, you daft sod!
-Hold on! I'm still here!
-Where's the rest of you gone?
-
-## hurt
-[gasps] Opened the old scar!
-Fingers are stiffening up.
-That's going to need a lot of thread.
-My leg's gone under me!
-[through gritted teeth] Christ, it's running down my back.
-
-## spent
-[breathless] Can't keep your pace, love.
-[panting] Give me till the count of five.
-[laboured breathing] Right. Another go.
-[weary] These lungs used to be good.
-
-## horror
-Heavy feet. Far too many of them.
-There's a Hollow on the crossing.
-Stop a minute. Look at those eyes.
-Can you smell that? Like hot pennies.
-[hushed] Saw one like that pull a tram door off.
-
-## rasp
-Folded legs! Stand clear!
-Rasp coming through! Shift it!
-
-## venin
-Watch those green blisters!
-[weakly] I've been dosed. Get my antiserum.
-
-## halo
-Listen to that pitch climbing!
-Get away from the purple light!
-
-## canker
-The throat's going! Last swallow!
-Look where you put your boots, it's spread!
-
-## terror
-[screaming] My back! Oh God, my back!
-[desperate] Somebody stop it dragging me!
-It's taking me under the wheels!
-[weeping] I can't get my foot out!
-[terrified shout] Leave the boy alone! Take me!
-
-## loss
-Get their feet off the track.
-Poor little sod didn't get a chance.
-[quietly] I'll see their mother in the morning.
-Time of death. Anybody got a watch?
-
-## call
-You hear a door just then?
-Which way's our passenger gone?
-How are you holding up, love?
-Can you see past those eyes?
-You staying for the next one?
-
-## answer
-Yes. Metal against metal.
-That way, making good time.
-I can make the next stop.
-I see six legs. Keep away.
-I'm going now, if you're coming.
-
-## signal
-Don't leave that door swinging.
-Place has been turned inside out.
-First siren! Eight minutes go quick!
-Right, signal's green! Move along!
-
-## last
-[weakly] Who's going to throw the points?
-Tell the boy... I had my tea.
-Four o'clock. I'm late.
-
-## bluff
-Only the night crew, love. Passing through.
-I've got clearance for this stretch.
-Didn't touch a thing. Ask the lad.
-I can get you a seat on the last one.
-[soothing] Put your mind at rest. It's only me.
-
-## mercy
-I'd like to see another morning. Please.
-Take it, then. There's nothing else.
-Don't leave me lying on this line!
-[desperate] There's a street full of people needs me!
-
-## tease
-You'd best mind the gap, sweetheart.
-[calmly] You can scream here. The trams are louder.
-Still got that big mouth on you?
-[low, menacing] I've put bigger things than you under the wheels.
-Come on, love. Give the old girl a turn.
-
-## truce
-I'll see you across if you behave.
-No fare today. Get moving.
-I shan't forget this, love.
-You keep that. You've earned it.
-
-## extract
-Last call! Inside the lights!
-Stay there till the bell goes!
+Grab | [terrified] Get it off me!
+Taken | [screaming, desperate] No! Fuck! No!
+Steps | [sharp whisper] I hear footsteps.
+Shots | [alert, terse] Shots!
+Incoming | [urgent shout] They're shooting at me!
+Wound | [pained, gasps] I'm hit!
+Lost | [tense, projecting] Where'd they go?
+Reload | [sharp shout] Reloading!
+Horror | [alarmed shout] Shit! Horror!
+Rasp | [urgent warning] Rasp!
+Venin | [urgent warning] Fuck! Venin!
+Halo | [urgent warning] Halo!
+Canker | [urgent warning] Fuck! A Canker!
+Operator | [tense warning] Night Operator!
+Listener | [tense warning] Shit! The Listener!
+Hart | [sharp shout] It's a Relay Hart!
+Porter | [shocked] It's the Lost Property Man!
+Bell | [sharp shout] Night Bell!
+Moth | [startled shout] Transformer Moth!
+Collector | [urgent] It's the Toll Collector!
+Negative | [alarmed] Oh fuck! The Negative!
+Kiln | [shouted warning] Look out! Kiln Ox!
+Closing | [panic rising] It's coming right at me!
+Fighting | [furious, yelling] Die! Die!
+StillUp | [strained, disbelieving] It won't go down!
+Bitten | [sharp cry of pain] It got me!
+Down | [breathless relief] It's dead!
+Run | [panicking] Fuck this! I'm out!

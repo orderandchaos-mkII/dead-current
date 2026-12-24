@@ -1,142 +1,44 @@
-## idle
-[rehearsing] By order of the... by order of the Flood Authority.
-I need a new packet. Can't fit another word on here.
-[quietly] She kissed the glass right where my mouth was.
-I left the mark there all week.
-Reckon he'd notice if I wore my own boots?
-[firmly rehearsing] All persons above the line by second siren.
-Mum still says I work for the council.
-[softly] You only have to do it once. Then it's just your job.
-
-## loot
-Do we log this bit too?
-Hey, that's still sealed.
-I think they left this one by mistake.
-There's an address in the pocket.
-
-## heard
-Was that you, Sarge?
-[whispering] Hear that zip?
-I thought somebody said my name.
-One step... wait for it.
-Sarge, something rattled the gate.
-
-## sweep
-I'll go first if you want.
-Check down there? Right. Yeah.
-Hello? Anyone who can hear me?
-Look under that for me.
-[trying to sound brave] I'm going in a little further.
-
-## shadow
-I saw the back of somebody.
-[urgent whisper] Something by the light!
-Is that your shadow over there?
-There was a face looking through.
-
-## clear
-Just the chain. Sorry.
-Nothing to report, Sergeant.
-[relieved laugh] Bloody plastic bag.
-I checked right to the end. It's clear.
-
-## contact
-Stop! By order of the Authority!
-Pass! Show me your pass!
-Sarge! We've got one!
-Civilian! You're over the mark!
-Back up! Do it now!
-
-## hunt
-I know you're still in there!
-You're making it worse for yourself!
-[voice cracking] I said stay where you are!
-We can keep this up, you know!
-You heard the man! Come out!
-
-## lost
-Sarge, I think I lost them.
-They were right in front of me!
-I can't see round there!
-Wait, which one was it?
-
-## fight
-Shit! What do I do?
-Sergeant! Over here!
-I'm still outside! Wait!
-I can't see a bloody thing!
-Get down! Oh, fuck!
-
-## hurt
-[gasps] That hit me!
-Is it through? Tell me if it's through!
-I need the medic! Now!
-[shaking] My hand won't close.
-There's red all down my shirt!
-
-## spent
-[panting] I can't... keep up.
-[gasping] Wait for me! Please!
-[breathless] Need to loosen this strap.
-[wheezing] You run like that in this coat?
-
-## horror
-I can see all the way through it.
-Is that one of the things from the film?
-[whispering] Sarge, its eyes just opened.
-Don't let it hear the radio.
-That noise is coming from inside its chest.
-
-## rasp
-It's doing the thing with its legs!
-Rasp! RASP!
-
-## venin
-It's going to spit green!
-[panicked] I got some in my mouth!
-
-## halo
-That purple bit's getting smaller!
-The noise just stopped! DOWN!
-
-## canker
-Canker! Like in the picture!
-Oh, Jesus, that stinks!
-
-## terror
-[screaming] I CAN'T GET AWAY!
-It's on me! Don't go back inside!
-[crying] Please! I want to go home!
-[shriek] That's my arm it's got!
-Sarge, where's the rest of me?
-
-## loss
-Should I get someone? Tell me what to do.
-He was showing me how to sign in.
-[voice trembling] I didn't even know his first name.
-I can't get the badge off.
-
-## call
-Sergeant, did you catch that?
-Which way did they run, sir?
-Are you bleeding under there?
-Can you see the eyes from where you are?
-Is it time to leave yet?
-
-## answer
-Yes, sir. I heard it too.
-That way. I'm sure of it.
-Hurts quite a bit, actually.
-[shaky whisper] I can see it looking back.
-I'm ready. I'm right behind you.
-
-## signal
-I didn't leave that open.
-Sarge, somebody's had a look in here.
-First warning! Do we shut it now?
-We're green! I got it right!
-
-## last
-[whispers] Tell her I kept the mark.
-Did I do it right, Sarge?
-[dying breath] Instructions... in the packet.
+Grab | [terrified] Get it off me!
+Taken | [screaming, desperate] Oh my God! No, no, no!
+Steps | [sharp whisper] I hear footsteps.
+Shots | [alert, terse] Shots!
+Incoming | [urgent shout] They're shooting at me!
+Wound | [pained, gasps] I'm hit!
+Lost | [tense, projecting] Where'd they go?
+Reload | [sharp shout] Reloading!
+Horror | [alarmed shout] Shit! Horror!
+Rasp | [urgent warning] Rasp!
+Venin | [urgent warning] Fuck! Venin!
+Halo | [urgent warning] Halo!
+Canker | [urgent warning] Fuck! A Canker!
+Operator | [tense warning] It's the Night Operator!
+Listener | [tense warning] The Listener!
+Hart | [sharp shout] Relay Hart!
+Porter | [shocked] Lost Property Man!
+Bell | [sharp shout] Fuck! Night Bell!
+Moth | [startled shout] Watch out! Transformer Moth!
+Collector | [urgent] Toll Collector!
+Negative | [alarmed] The Negative!
+Kiln | [shouted warning] Kiln Ox!
+Closing | [panic rising] It's coming right at me!
+Fighting | [furious, yelling] Fucking die!
+StillUp | [strained, disbelieving] It won't go down!
+Bitten | [sharp cry of pain] It got me!
+Down | [breathless relief] It's dead!
+Run | [panicking] Fuck this! I'm out!
+Cover | [firm shout] Give me some cover!
+Hold | [firm order] Stay put!
+Check | [sharp command] Check it out!
+Flank | [shouted order] Flank them!
+Rear | [firm shout] Cover the other way out!
+Support | [strained, urgent] Get over here!
+Ack | [short reply, determined] Moving!
+Set | [short reply] I'm set.
+Blocked | [frustrated shout] It's blocked!
+Ally | [distressed shout] We've lost one!
+Together | [urgent order] Stay with me! Move!
+Split | [shouting in panic] Split up! Run!
+Break | [hard, breathless] Pull back!
+Pinned | [struggling to be heard] Can't move! Taking fire!
+Heavy | [urgent command] Keep shooting!
+Infighting | [urgent warning] Get it off him!

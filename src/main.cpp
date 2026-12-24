@@ -10,11 +10,17 @@ static int voiceCheck() {
     if (!base) throw std::runtime_error(SDL_GetError());
     const string directory=string(base)+"assets/";
     auto cast=dialogue::readLibrary(directory+"cast.dcv");
+    Mixer mixer(directory,false);
+    for (const auto &clip:mixer.commands)
+        if (std::none_of(clip.begin(),clip.end(),[](int x){return std::abs(x-128)>10;}))
+            throw std::runtime_error("Missing or silent patrol performance in "+directory);
+    for (const auto &clip:mixer.phoneBank)
+        if (clip.empty())throw std::runtime_error("Missing telephone audio in "+directory);
+    std::cout<<mixer.commands.size()<<" patrol recordings, "<<mixer.phoneBank.size()<<" telephone clips\n";
     if (!cast) {
-        Mixer mixer(directory,false);
         for (const auto &clip:mixer.lines) if (clip.empty())
-            throw std::runtime_error("Missing pilot performances in "+directory);
-        std::cout<<mixer.lines.size()<<" pilot recordings in "<<directory<<"dialogue.dcv\n";
+            throw std::runtime_error("Missing voice wheel performances in "+directory);
+        std::cout<<mixer.lines.size()<<" voice wheel recordings in "<<directory<<"dialogue.dcv\n";
         return 0;
     }
     size_t frames=0,mouth=0;

@@ -28,7 +28,7 @@ inline void investigationStills(App &app,const string &folder,bool film) {
         g.events.clear();
         g.rummage(0,1.f);
         g.a[0].pos={-80,80};
-        if (!g.bots[id].investigating) throw std::runtime_error("Inaudible search");
+        if (!g.bots[id].investigating()) throw std::runtime_error("Inaudible search");
         for (int frame=0;frame<300;frame++) {
             g.step();
             if (!v.creeping()) throw std::runtime_error("Walk interrupted at "+std::to_string(frame));

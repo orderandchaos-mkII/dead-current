@@ -1,10 +1,10 @@
 {
-  "stairs-signal-01": {
-    "hash": "0f6ad63cbfa4999ff111a9cf7ec2110270d71d5ef8654adbab842df974d509ca",
-    "note": "The opening “Well” comes out as a sigh. Does that sound right for Stairwell?"
+  "stairs-call-08": {
+    "hash": "ce096a1da8295ec2dbe4f73ffcb01d97639533de68dcde87577beed53b778c48",
+    "note": "Check the break between “Split up” and “Run” through the helmet during gunfire."
   },
   "boat-venin-01": {
-    "hash": "b3e233c0fb07b9ed5c909a94bf603e94a55b21d00157ee0c605cd4507eec13ae",
-    "note": "The ferryman says “Venin” differently from the Old Hand. Compare warden-venin-01 before deciding whether to keep the accent."
+    "hash": "ccafb98d48d3ade0da5512d28865106cd05e8182b2c7f79bbb2b47f7011b5154",
+    "note": "Compare the warning with warden-venin-01. Can you distinguish the two speakers when they call out the same creature?"
   }
 }

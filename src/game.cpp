@@ -128,6 +128,7 @@ void Game::reset() {
         papers.pop_back();
     }
     rng=simulation;
+    for(int i=0;i<clients;++i) bots[i].firedAt=-10000;
     int variant = 0;
     for (int i = clients; i < actors; i++) {
         a[i]={};
@@ -526,6 +527,7 @@ bool Game::command(int id, Command c) {
             input[id] = {};
             input[id].yaw = actor.yaw;
             b = {};
+            bots[id]={};
             views[id]={};unseen[id]={};
             for (auto &c:loot) c.known[id].reset();
             reports[id]={};
@@ -816,7 +818,7 @@ bool Game::command(int id, Command c) {
         return false;
     }
 }
-void Game::damage(int target, float amount, int source, Zone zone, Impact impact,Harm kind,HeadPart part,FallImpulse impulse,float visitorScale) {
+void Game::damage(int target, float amount, int source, Zone zone, Impact impact,Harm kind,HeadPart part,FallImpulse impulse,float visitorScale,bool distantNpcPulse) {
     if (target < 0 || target >= actors || source < 0 || source > choirSource ||
         !std::isfinite(amount) || amount <= 0 || zone > Zone::RightLeg) return;
     if (zone == Zone::Auto) zone = Zone::Chest;
@@ -850,6 +852,18 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             emit(broken ? Sound::PlateBreak : Sound::PlateHit,target,victim.pos,broken ? 1.f : .68f);
         }
     }
+    // A single marginal torso hit after armour can leave one chance to
+    // move. No immunity, healing, head-shot protection or PvP adjustment.
+    if (distantNpcPulse && target<clients && source>=clients && source<actors && a[source].faction!=2 &&
+        zone==Zone::Chest && !p[target].grazed) {
+        auto &player=p[target];
+        const int chest=player.health.hp[zoneIndex(Zone::Chest)];
+        const float excess=std::round(amount)-chest;
+        if(chest>=6 && amount<=32 && excess>=0 && excess<=3) {
+            amount=float(chest-3);
+            player.grazed=true;
+        }
+    }
     if (victim.faction!=2) injure(target,zone,amount,kind,target>=clients && (apparition || a[source].faction==2));
     else victim.hp-=amount;
     if (victim.hp > 0) {
@@ -868,8 +882,8 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         }
         if (target >= clients) {
             if (!held(target) && victim.faction!=2 && amount>0) {
-                if (apparition || a[source].faction==2)
-                    say(target,dialogue::Panic);
+                if (apparition || a[source].faction==2)bark(target,dialogue::Bark::Bitten);
+                else if (amount>=12 && source!=target)bark(target,dialogue::Bark::Wound);
             }
             auto &b=bots[target];
             if (victim.faction==2 && (b.target<0 || b.target==source))
@@ -877,8 +891,18 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             b.rattled=time+47;
             if (victim.faction!=2 && !held(target))
                 react(target,origin,true);
-            // A breach has no actor slot or suspicion target.
-            if (apparition) return;
+            // A hit is a short-lived reason to reassess. Keep a direction
+            // from the impact, never a live destination for a hidden shooter.
+            if (apparition || source==target || victim.allied(a[source])) return;
+            b.attacker=source;
+            b.hitAt=time;
+            if (!victim.named() && b.target>=0 && source!=b.target && !b.release && time>=b.rushing &&
+                !held(target) && b.dazed<=time && b.trapped<=time && b.distracted<=time &&
+                dist(origin,victim.pos)<std::max(3.f,1.45f*dist(b.goal,victim.pos)) && !sight(target,source)) {
+                b.target=-1;
+                b.shots=0;
+                respond(target,origin,209);
+            }
             if ((victim.faction==1 && a[source].faction==2) || (victim.faction==2 && a[source].faction==1)) {
                 b.clashUntil=time+280;
                 b.evadeUntil=0;
@@ -895,14 +919,15 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         auto &runner=scavs[source-firstScav];
         if (runner.taken>0) runner.cashOut=true;
     }
-    if (cast && target>=clients && victim.faction!=2 && !held(target)) {
+    if (target>=clients && victim.faction!=2 && !held(target)) {
         speakCue(target,dialogue::Cue::Last);
         if (victim.faction==1) for (int j=clients;j<firstScav;++j) {
             if (j==target || a[j].hp<=0 || a[j].faction!=1 || bots[j].post!=bots[target].post ||
                 dist(a[j].pos,victim.pos)>11 || !clear(a[j].pos,victim.pos,bits)) continue;
-            if (speakCue(j,dialogue::Cue::Loss)) break;
+            if (bark(j,dialogue::Bark::Ally)) break;
         }
     }
+    replaceCasualty(target,source);
     const bool consumed=devour(target);
     if (haunt.holds(target)) haunt.captive=-1;
     if (choir.holds(target)) releaseChoir();
@@ -1172,6 +1197,7 @@ void Game::step() {
         routes();
         if (time>=nextRival && arrivals<(mapSize::full?4:2)) lateScavs();
         if (time>=relief.musterAt) musterWatch();
+        if (time>=relief.nextReplacement) relieveCasualties();
         if (time>=relief.checkAt || (mapSize::full && time>=relief.waveAt)) relieveWatch();
         if constexpr (mapSize::full) {
             if (time>=relief.horrorAt) relieveHorrors();

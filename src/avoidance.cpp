@@ -13,14 +13,6 @@ bool Game::huntingRaiders(int id) const {
     return time<b.pursuitUntil;
 }
 
-bool Game::clash(int id,int other) const {
-    // Guard and Hollow normally give one another space. They can cross
-    // paths in a close chase or respond to an actual injury. A distant
-    // chase is never an invitation for the entire district to pile in.
-    if (time<bots[id].clashUntil && (bots[id].target==other || bots[id].suspect==other)) return true;
-    return dist(a[id].pos,a[other].pos)<12 &&
-           (huntingRaiders(id) || huntingRaiders(other) || time<bots[id].clashUntil);
-}
 bool Game::guarded(Vec point,float radius) const {
     for (int j=clients;j<firstScav;++j) {
         const auto &post=bots[j];
@@ -31,7 +23,8 @@ bool Game::guarded(Vec point,float radius) const {
 }
 void Game::recoilFrom(int id,int other,Vec danger,int duration) {
     auto &b=bots[id];
-    if (huntingRaiders(id) || b.clashUntil>time || b.dazed>time || b.trapped>time) return;
+    if (b.target>=0 || b.investigating() || b.responding(time) || huntingRaiders(id) ||
+        b.clashUntil>time || b.dazed>time || b.trapped>time || b.distracted>time || b.underFire>time) return;
     if (b.evadeUntil>time && b.fearing!=other &&
         dist(a[id].pos,b.danger)<dist(a[id].pos,danger)) return;
     if (b.evadeUntil<=time || dist(danger,b.danger)>2.8f) b.evadeAt=0;
@@ -82,8 +75,10 @@ void Game::warnPatrol(int id,Vec where,Sound sound,float volume) {
     const bool scrape=sound==Sound::Scrape;
     for (int j=clients;j<firstScav;++j) {
         const auto &guard=a[j];
-        if (guard.faction!=1 || guard.hp<=0 || dist(guard.pos,where)>(scrape?10.f:27.f)
-            || clash(j,id) || huntingRaiders(j)) continue;
+        auto &b=bots[j];
+        if (guard.faction!=1 || guard.hp<=0 || dist(guard.pos,where)>(scrape?10.f:27.f) ||
+            b.target>=0 || b.dazed>time || b.trapped>time || b.distracted>time || b.responding(time) ||
+            b.investigating() || b.usingCover() || b.underFire>time || b.fleeing() || held(j)) continue;
         // Use the same apparent opening as the player mixer. There is no
         // secret direct line to a caller behind a concrete wall.
         auto paths=acoustics(guard.pos,guard.yaw,where,bits);
@@ -97,11 +92,15 @@ void Game::warnPatrol(int id,Vec where,Sound sound,float volume) {
             apparent=path.apparent;
         }
         if (loudest<.242f) continue;
-        if (cast && !scrape) {
-            const bool tell=sound>=Sound::RushTell && sound<=Sound::BileTell;
-            if (tell || bots[j].evadeUntil<=time)
-                speakCue(j,tell ? dialogue::Cue(int(dialogue::Cue::Rasp)+int(hollow(a[id]))) : dialogue::Cue::Horror);
-        } else if(!scrape && bots[j].evadeUntil<=time && speaker(j)==dialogue::Night)
+        // Turn into an immediate threat. A muffled call from beyond a
+        // barrier can still make an idle patrol step back from the opening.
+        if (dist(apparent,guard.pos)<15.f && clear(guard.pos,apparent,bits)) {
+            b.evadeUntil=0;
+            respond(j,apparent,114);
+            b.response=Bot::Response::Watch;
+            continue;
+        }
+        if(!scrape && bots[j].evadeUntil<=time && (j+raidSeed)%4==0)
             say(j,dialogue::Quiet);
         recoilFrom(j,id,apparent,scrape ? 118 : 195);
     }
@@ -111,24 +110,16 @@ bool Game::withdraw(int id) {
     auto &b=bots[id];
     auto &v=a[id];
     bool beast=v.faction==2;
-    if (huntingRaiders(id) || b.clashUntil>time || b.release || b.rushing>time ||
-        (b.fearing>=clients && clash(id,b.fearing))) {
+    if (b.target>=0 || b.investigating() || b.responding(time) || huntingRaiders(id) ||
+        b.clashUntil>time || b.release || b.rushing>time || b.underFire>time) {
         b.evadeUntil=0;
         return false;
-    }
-    if (beast && (time+id)%6==0) {
-        for (int j=clients;j<firstScav;++j) {
-            const auto &station=bots[j];
-            if (a[j].hp>0 && a[j].faction==1 && station.post>=0 && dist(v.pos,station.station)<16 &&
-                dist(a[j].pos,station.station)<18 && !clash(id,j))
-                recoilFrom(id,j,station.station,140);
-        }
     }
     if (!b.evadeUntil) return false;
     if (b.evadeUntil<=time) {
         b.evadeUntil=b.evadeAt=b.until=0;
         b.fearing=-1;
-        b.alert=b.investigating=false;
+        b.alert=false;
         b.returning=true; b.dwell=0;
         b.goal=b.home;
         return false;

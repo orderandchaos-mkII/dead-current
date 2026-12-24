@@ -1,142 +1,44 @@
-## idle
-[chuckling] Old girl carried the entire sideboard up herself.
-I let him get the sofa round the bend. Then I told him.
-[lightly singing] Up one more, love. Up one more.
-Always leave the paint wet so they know you're near.
-[calling down] Tell your mum I kept her good chair!
-There was a wedding on the fourth floor once.
-She came down in white. Went back up in blue.
-[smiling] You'll hear 'em curse me all the way to the roof.
-
-## loot
-What have you got tucked down there?
-Look at the price of this little number.
-[amused] A present. For me.
-Some clown's turned it over already.
-
-## heard
-That little squeak. There it goes.
-I heard you, sweetheart.
-[hushed] Someone's having a rummage.
-Big boots. Little steps.
-That's a nervous sort of cough.
-
-## sweep
-Open the door a crack for us.
-Going for a little stroll. Stay close.
-Think there's a shy one hiding here.
-Make a sound if you want me to find you.
-[whispers] Let's go spoil somebody's evening.
-
-## shadow
-Something stuck its head out.
-Little flash of colour there.
-There, behind the bloody thing.
-I see you twitching.
-
-## clear
-Nobody home. Shame.
-Ha! Look at me, jumping at rubbish.
-[relieved] Old building's getting noisy.
-That'll do. Back we go.
-
-## contact
-Oi, gorgeous! Eyes up here!
-Come out and give us a turn!
-We've got a runner, lads!
-You there! Up against the wall!
-[angry] Don't you fucking move!
-
-## hunt
-[sing-song] Coming to get you, baby!
-Two more little steps and I've got you.
-I can smell all that lovely fear.
-[amused] You hear the boys laughing? They can see you.
-How long can you hold that breath, then?
-
-## lost
-Where's my little friend?
-Lost the slippery shit!
-They've vanished on me!
-[irritated] I turn my head for one bloody second.
-
-## fight
-Oi! Who did that?
-Give me a hand, you lazy bastards!
-Fuck! That's my head you're after!
-Somebody get me out of this corner!
-[shouts] Less watching, more helping!
-
-## hurt
-[grunts] You little shit!
-Ah! My bloody teeth!
-Where'd all this come from?
-I'm hit, lads! I mean it!
-[in pain] Put that back where it was!
-
-## spent
-[panting] Stairs used to be shorter.
-[struggling for air] Hang about. Hang about.
-[breathless] Gonna bring up my breakfast.
-[heavy breathing] Don't you start laughing.
-
-## horror
-[whispering] Big ugly bastard over there.
-That's a Hollow, lads. Quiet now.
-Its mouth goes right through.
-There's one moving about without a sound.
-[anxious] How the hell did it get in?
-
-## rasp
-Here comes the fast one!
-Out the bloody way! Rasp!
-
-## venin
-Green cheeks! Duck!
-[wheezing] It's spat down my throat!
-
-## halo
-Purple one's charging!
-Get your head out of that light!
-
-## canker
-Fat throat! Mind the splash!
-[retching] Oh, you filthy fucking thing!
-
-## terror
-[screams] HELP ME, LADS!
-It's climbing up inside my shirt!
-[terrified] I can see my own fucking bone!
-[sobbing] I was joking! I was only joking!
-Don't watch! Do something! DO SOMETHING!
-
-## loss
-All right, joke's over. Get up.
-[shaken] He was laughing a minute ago.
-What do we do with her now?
-Don't tell his brother I was here.
-
-## call
-You hear our guest arriving?
-Which way's the party gone?
-You still in one piece?
-Can you see what I can see?
-Ready to knock off?
-
-## answer
-Heard every bloody step.
-That way. Quick little sod.
-Couple of bits missing. I'll live.
-Yeah. And I think it's seen us.
-Already got my coat on, mate.
-
-## signal
-Well, who left this open?
-Somebody's pinched the lot.
-There goes the siren! All upstairs!
-Green's up! Get a move on!
-
-## last
-[weakly] Don't tell them I cried.
-Can I sit in the chair?
-[breath fading] Just one more step.
+Grab | [terrified] Get it off me!
+Taken | [screaming, desperate] Oh my God! No, no, no!
+Steps | [sharp whisper] I hear footsteps.
+Shots | [alert, terse] Gunfire!
+Incoming | [urgent shout] Fuck! I'm taking fire!
+Wound | [pained, gasps] Fuck! I'm hit!
+Lost | [tense, projecting] Can't see them!
+Reload | [sharp shout] Reloading!
+Horror | [alarmed shout] Fuck! A Horror!
+Rasp | [urgent warning] Rasp! Watch out!
+Venin | [urgent warning] Venin!
+Halo | [urgent warning] Watch out! Halo!
+Canker | [urgent warning] Canker!
+Operator | [tense warning] It's the Night Operator!
+Listener | [tense warning] The Listener!
+Hart | [sharp shout] Relay Hart!
+Porter | [shocked] Lost Property Man!
+Bell | [sharp shout] Fuck! Night Bell!
+Moth | [startled shout] Watch out! Transformer Moth!
+Collector | [urgent] Toll Collector!
+Negative | [alarmed] The Negative!
+Kiln | [shouted warning] Kiln Ox!
+Closing | [panic rising] It's charging!
+Fighting | [furious, yelling] Get the fuck back!
+StillUp | [strained, disbelieving] Fuck! It's still moving!
+Bitten | [sharp cry of pain] Fuck! It got me!
+Down | [breathless relief] Got it!
+Run | [panicking] I'm getting out of here!
+Cover | [firm shout] Give me some cover!
+Hold | [firm order] Stay put!
+Check | [sharp command] Check it out!
+Flank | [shouted order] Flank them!
+Rear | [firm shout] Cover the other way out!
+Support | [strained, urgent] Get over here!
+Ack | [short reply, determined] Moving!
+Set | [short reply] I'm set.
+Blocked | [frustrated shout] It's blocked!
+Ally | [distressed shout] We've lost one!
+Together | [urgent order] Stay with me! Move!
+Split | [shouting in panic] Split up! Run!
+Break | [hard, breathless] Pull back!
+Pinned | [struggling to be heard] Can't move! Taking fire!
+Heavy | [urgent command] Keep shooting!
+Infighting | [urgent warning] Get it off him!

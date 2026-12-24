@@ -31,6 +31,9 @@ struct Library {
     List sorted;
     array<array<List,cues>,roles> byCue;
     array<array<List,slots>,roles> byTone;
+    // One-based private edit indices. Zero means the take was excluded.
+    array<array<uint16_t,int(Bark::Count)>,roles> byAction{};
+    const Reading *action(int role,int call) const;
     const Reading *find(uint32_t key) const;
     const Reading *wheel(int role, int tone, int index=0) const;
     int count(int role,int tone) const;
@@ -49,6 +52,26 @@ inline constexpr Take takes[]={
 #include "performances.inc"
 };
 static_assert(std::size(takes)==roles*slots);
+constexpr int wheelEnd=int(Bark::Taken), rivalEnd=int(Bark::Run), guardEnd=int(Bark::Count)-1;
+inline constexpr Take orders[]={
+#include "patrol-lines.inc"
+};
+constexpr int orderIndex(int role,int command) {
+    return (role==Runner ? 0 : wheelEnd + (std::min(role,int(Veteran))-1)*rivalEnd +
+            std::max(0,role-int(Veteran))*guardEnd) + command-1;
+}
+static_assert(std::size(orders)==orderIndex(roles,1));
+constexpr int limitFor(int role) { return role==Runner ? wheelEnd : role<Veteran ? rivalEnd : guardEnd; }
+inline bool eligible(int who,int role,int command) {
+    if (role<0 || role>=roles || command<=0 || command>limitFor(role) || who<0 || who>=actors) return false;
+    if (who<clients)return role<Veteran && command<=wheelEnd;
+    if (who>=firstScav)return role>=Lamp && role<Veteran;
+    return who<firstVisitor && role>=Veteran;
+}
+constexpr int toneFor(Bark call) {
+    return call==Bark::Steps ? Quiet : call==Bark::Grab || call==Bark::Taken ||
+           call==Bark::Bitten || call==Bark::Wound ? Panic : Challenge;
+}
 inline constexpr const char *names[]={"Wire Runner","Lamplighter","Mire Runner","Switchback","Linekeeper"};
 constexpr int plate(int raider) {return raider>0 && raider<raiderCount ? raider+4 : 3;}
 inline constexpr Cover covers[]={Cover::Cloth,Cover::Respirator,Cover::Respirator,Cover::Cloth,Cover::Cloth,
@@ -60,9 +83,14 @@ inline Cover wearing(int role,Item head) {
     return head==Shell && cover==Cover::Cloth ? Cover::Helmet : cover;
 }
 inline const Take &take(int role,int line) {return takes[role*slots+line];}
+inline const Take &take(const Event &e) {
+    return e.bearing ? orders[orderIndex(e.take,e.bearing)] : take(e.take,e.tone);
+}
 inline float carry(int line) {return line==Quiet ? 7.5f : line==Panic ? 34.f : 20.f;}
 inline float reach(const Event &e) {return e.swallowed ? 19.f : carry(e.tone);}
 inline bool valid(const Event &e) {
+    if(e.bearing && (!eligible(e.who,e.take,e.bearing) || e.tone!=toneFor(Bark(e.bearing)) ||
+       e.recording || (e.swallowed && e.bearing>wheelEnd)))return false;
     return e.kind==Sound::Dialogue && e.who>=0 && e.who<actors && e.take<roles &&
            e.tone<slots && e.swallowed<=2 && (!e.swallowed || e.recording || e.tone==Panic) &&
            e.mass<=int(Cover::Pressure) && e.volume>0 && e.volume<=1.5f;

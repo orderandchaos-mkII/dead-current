@@ -26,6 +26,15 @@ enum class Cue : uint8_t {
     Bluff, Mercy, Tease, Truce, Extract, Count
 };
 constexpr int cues = int(Cue::Count);
+// One wire byte. The two captivity reactions are shared with player
+// raiders, normal combat lines with rivals, orders only with militia.
+enum class Bark : uint8_t {
+    None, Grab, Taken, Steps, Shots, Incoming, Wound, Lost, Reload,
+    Horror, Rasp, Venin, Halo, Canker, Operator, Listener, Hart, Porter,
+    Bell, Moth, Collector, Negative, Kiln, Closing, Fighting, StillUp, Bitten,
+    Down, Run, Cover, Hold, Check, Flank, Rear, Support, Ack, Set, Blocked,
+    Ally, Together, Split, Break, Pinned, Heavy, Infighting, Count
+};
 struct Library;
 struct Reading;
 }
@@ -696,7 +705,7 @@ struct Event {
     // Pulse and selector cues retain their identity after a weapon swap.
     uint8_t timbre=0; // bits 0-1 coil, 2 suppressor, 3 short, 4 long, 5 hot, 6 tired
     // Shot or breech yaw. Steps use the same wire byte for the height
-    // above terrain at contact, in quarter metres (zero on old hosts).
+    // above terrain at contact. Patrol dialogue uses a one-based line index.
     uint8_t bearing=0;
     float stepDeck() const {return bearing*.25f;}
     uint32_t recording = 0; // Zero selects pilot audio, or terminal breath without a mouth take.
@@ -739,6 +748,11 @@ struct Actor {
     // During the lift the gaze bytes carry the anchor and signed age.
     bool emerging() const {return visitor()==Visitor::Porter && focusHeight<0;}
     bool watchScope() const {return faction==1 && (look&1);}
+    // Rival raiders are independent competitors, even if they wear the
+    // same kit. Uniformed guards and creatures recognise their own side.
+    bool allied(const Actor &other) const {
+        return this==&other || (faction==other.faction && faction!=scavFaction);
+    }
     int raider() const {
         if(faction==scavFaction)return 1+((look>>4)&3);
         return !faction && (look>>4)<raiderCount ? look>>4 : 0;
@@ -906,6 +920,9 @@ struct Player {
     Zone lastZone=Zone::Auto;
     uint8_t changeLoad=0, holstered=0, triggerHeld=0, reloadCount=0;
     float shotAge=2, reloadSpan=0;
+    // Authority only. The whole opposing side shares a surprise window.
+    int lastIncoming=-10000, openingRounds=0;
+    bool grazed=false;
     Kick kick{};
     Grip grip() const {
         return holstered || !isFrame(kit().frame) ? Grip::Fists : isSidearm(kit().frame) ? Grip::Short : Grip::Long;
@@ -1187,12 +1204,22 @@ struct SightTrack {
         return std::max(0.f,(pace.x*gap.x+pace.z*gap.z)/std::max(.01f,gap.len()));
     }
 };
+// Only the spoken line is replicated. An assignment never names a quarry.
+enum class Directive : uint8_t { Cover, Hold, Check, Flank, Rear, Hollow, Support, None };
 struct Bot {
     SightTrack track{};
     Vec home{}, goal{};
     float cd = 0, walk = 0;
     int target = -1;
-    bool alert = false, investigating = false;
+    bool alert = false;
+    enum class Response : uint8_t { None, Watch, Check, Rush, Cover };
+    Response response=Response::None;
+    bool investigating() const {return response!=Response::None;}
+    // A burst is one decision. A closer shot can interrupt it.
+    int shotHeard=-10000, firedAt=-10000;
+    float urgency=0;
+    Vec shotMark{};
+    int attacker=-1, hitAt=-10000;
     int pauseUntil = 0;
     // Follow the last perceived position until new evidence or changed
     // geometry invalidates the route. Combat orders have their own steps.
@@ -1235,6 +1262,8 @@ struct Bot {
     }
     Order order=Order::None;
     int leader=-1, reportUntil=0, planAt=0, relayAt=0, choices=0;
+    Directive assignment=Directive::None;
+    int nextOrder=0;
     Vec report{}, postMove{};
     vector<Vec> approach{};
     Kit issued{};
@@ -1250,6 +1279,16 @@ struct Bot {
     // A sighting starts a short pursuit. Hearing a random noise cannot.
     int pursuitUntil=0, clashUntil=0, evadeUntil=0, evadeAt=0, fearing=-1;
     Vec danger{}, retreat{};
+    struct Escape {
+        // The destination and last observed threat are frozen at departure.
+        // A fleeing guard has no access to the creature's current position.
+        int reconsider=0, end=0, partner=-1, stalled=0;
+        bool split=false;
+        uint16_t doors=0;
+        Vec danger{};
+        vector<Vec> path;
+    } escape;
+    bool fleeing() const {return !escape.path.empty();}
     int nextCall=0, lastCall=-1000;
     uint8_t listeners=0;
 };
@@ -1638,6 +1677,10 @@ struct WatchReserve {
     int waveAt=limit+1, waves=0;
     int horrorAt=limit+1, horrorsSent=0, visitorLate=0;
     std::bitset<watchPosts> served{};
+    // Each AI cross-faction loss reserves its own slot. Other waves may
+    // use only unreserved slots, even if they fall due a tick earlier.
+    array<RaidTick,operatorSlot> replacementAt{};
+    int nextReplacement=limit+1, guardsReplaced=0, horrorsReplaced=0;
 };
 // Host-only perception and attack state. Aim and velocity are committed
 // before contact. Replicas only need the actor pose, distance and phase.
@@ -1711,7 +1754,7 @@ struct Game {
     array<Encounter,visitors> encounter{};
     void placeVisitors();
     Vec mothRoost(Vec territory,unsigned seed) const;
-    bool placeVisitor(int slot,Visitor kind,Vec home,int caller=-1);
+    bool placeVisitor(int slot,Visitor kind,Vec home,int caller=-1,bool screened=false);
     void tuneIn(int id,int take,Vec phone);
     void provoke(int id,int who,Vec point);
     void visitorTurn(int id);
@@ -1838,7 +1881,7 @@ struct Game {
     }
     bool lit(int id) const;
     void damage(int target, float amount, int source, Zone zone = Zone::Auto, Impact impact = Impact::Standard,
-                Harm kind=Harm::Blow,HeadPart part=HeadPart::Crown,FallImpulse impulse={},float visitorScale=0);
+                Harm kind=Harm::Blow,HeadPart part=HeadPart::Crown,FallImpulse impulse={},float visitorScale=0,bool distantNpcPulse=false);
     void pulseDamage(int source,const Flight &hit,float power,Impact impact,Harm cause);
     void injure(int id,Zone zone,float amount,Harm cause,bool panic=false);
     void impactVoice(int id,Zone zone,float amount,bool broke);
@@ -1869,26 +1912,41 @@ struct Game {
     void musterWatch();
     void relieveWatch();
     void relieveHorrors();
+    void replaceCasualty(int id,int attacker);
+    void relieveCasualties();
     bool unseenEntry(Vec entry,bool firstWatch=false) const;
     bool dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const;
     bool postRoute(int id,Vec destination,bool avoidNests);
     float nestDistance(Vec at) const;
     bool helpCall(int id);
     void perceive(int id);
+    float threatCost(int id,int other,float distance) const;
     bool huntingRaiders(int id) const;
-    bool clash(int id,int other) const;
     bool guarded(Vec point,float radius) const;
     void recoilFrom(int id,int other,Vec danger,int duration);
     void wildCalls();
     void warnPatrol(int id,Vec where,Sound sound,float volume);
     bool withdraw(int id);
-    enum class Noise : uint8_t { Other, Step, Gear, Speech };
+    bool breakContact(int id);
+    bool escapeHorror(int id);
+    enum class Noise : uint8_t { Other, Step, Gear, Speech, Gunshot };
+    void reportShot(int id,const Kit &kit);
+    void hearShot(int id,Vec apparent,float distance,float strength);
+    void watchFromCover(int id);
+    bool coverReload(int id,int ticks);
+    void coordinate(int id);
+    bool assignSupport(int id,int partner,Vec point,bool confirmed);
+    void relayOrder(int id);
+    bool commandVoice(int id,Directive order);
+    bool bark(int id,dialogue::Bark call);
+    bool sighting(int id,int target);
+    void fightVoice(int id,int target,bool hit);
     void disturb(int id,int who,Vec apparent,float reach,bool lure,Noise type);
     void hear(Vec pos,float range,int who,bool lure=false,Noise type=Noise::Other);
     // Speech is selected once on the authority. Its spatial mix belongs to each ear.
     std::shared_ptr<const dialogue::Library> cast;
     struct Chatter {
-        int until=0, next=0, answer=0, request=0, bootTick=-500, boot=-1;
+        int until=0, next=0, answer=0, request=0;
         int heardAt=-500, partner=-1, gruntAt=-500;
         unsigned reactions=0;
         Vec spokenAt{};
@@ -1896,13 +1954,18 @@ struct Game {
         array<int,3> repeat{};
         array<uint16_t,dialogue::cues> played{};
         array<RaidTick,dialogue::cues> after{};
-        int beat=0, running=0, lastSeen=-1, lostAt=0;
+        int beat=0, lastSeen=-1;
+        int replyAt=0, replyTo=-1, warning=-1, warnAt=-1000;
+        int dispatchAt=0, helper=-1, fightAt=0;
+        Directive pending=Directive::None;
+        Noise stimulus=Noise::Other;
+        array<RaidTick,int(dialogue::Bark::Count)> nextBark{};
     };
     array<Chatter,actors> chatter{};
     int speaker(int id) const;
     bool say(int id,int line,uint32_t key=0);
     bool speakCue(int id,dialogue::Cue cue,int beat=-1);
-    bool deliver(int id,int line,const dialogue::Reading *clip,uint8_t swallowed=0);
+    bool deliver(int id,int line,const dialogue::Reading *clip,uint8_t swallowed=0,uint8_t command=0);
     bool exchange(int id,int beat);
     void catchUp(int id);
     void scream(int id,bool enclosed=true,bool terminal=false);
@@ -1911,6 +1974,7 @@ struct Game {
     void rummage(int id,float volume);
     bool investigate(int id);
     bool fireGuard(int id,int target,float power);
+    float openingAccuracy(int target,float distance);
     void react(int id,Vec origin,bool hit);
     void flyby(int source,const Flight &shot);
     bool fight(int id);

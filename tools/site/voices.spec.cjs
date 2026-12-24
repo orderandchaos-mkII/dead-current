@@ -2,7 +2,7 @@ const {test}=require('@playwright/test'), {strict:assert}=require('node:assert')
 const path=require('node:path'), {pathToFileURL}=require('node:url')
 test('local casting reel, dry and worn, every role and dry captions',async({page:p})=>{
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
- const root=path.resolve(__dirname,'../../captures/local/audio/dialogue')+'/'
+ const root=path.resolve(__dirname,'../../captures/local/audio/field/dialogue')+'/'
  test.skip(!require('node:fs').existsSync(root+'index.html'),'Generate the local voice proofs first')
  await p.goto(pathToFileURL(root+'index.html').href)
  await p.setViewportSize({width:1350,height:894})

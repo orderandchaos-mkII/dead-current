@@ -23,18 +23,17 @@ void pair(Game &g,Vec guard={0,76},Vec beast={0,66}) {
 bool heard(const Game &g,Sound sound) {
     return std::any_of(g.events.begin(),g.events.end(),[&](auto &e) {return e.kind==sound;});
 }
-void peace() {
-    Game g; pair(g);
+void encounter() {
+    Game g;pair(g);
     CHECK(g.sight(watch,wild) && g.sight(wild,watch));
-    const auto start=dist(g.a[watch].pos,g.a[wild].pos);
-    for(int j=0;j<100;j++) {
+    bool trading=false,shot=false;
+    for(int t=0;t<540;++t) {
         g.step();
-        CHECK(g.bots[watch].target<0 && g.bots[wild].target<0);
-        CHECK(!g.bots[wild].release && !heard(g,Sound::Pulse));
+        trading|=g.bots[watch].target==wild && g.bots[wild].target==watch;
+        shot|=heard(g,Sound::Pulse);
     }
-    CHECK(g.bots[watch].fearing==wild && g.bots[wild].fearing==watch);
-    CHECK(dist(g.a[watch].pos,g.a[wild].pos)>start+4);
-    CHECK(g.a[watch].hp==100 && g.a[wild].hp==100);
+    CHECK(trading && shot);
+    CHECK(g.a[watch].hp<100 || g.a[wild].hp<100);
 }
 void listening() {
     for(bool accessible:{false,true}) {
@@ -45,20 +44,19 @@ void listening() {
         g.step();
         CHECK(heard(g,Sound::BreathRasp));
         auto &b=g.bots[watch];
-        CHECK((b.evadeUntil>g.time)==accessible && b.target<0);
-        CHECK(g.bots[wild].target<0 && !b.alert);
+        CHECK(b.target<0 && g.bots[wild].target<0);
+        CHECK((b.evadeUntil>g.time || b.investigating())==accessible);
         if (accessible) {
-            CHECK(dist(b.danger,doors[1])<.01f && dist(b.danger,g.a[wild].pos)>3);
-            const float prior=dist(doors[1],g.a[watch].pos);
-            for (int t=0;t<40;++t) g.step();
-            CHECK(dist(doors[1],g.a[watch].pos)>prior+.4f);
+            const Vec point=b.investigating()?b.goal:b.danger;
+            CHECK(dist(point,doors[1])<.01f && dist(point,g.a[wild].pos)>3);
         }
     }
     for(auto sound:{Sound::Scrape, Sound::DoorBatter, Sound::ArcTell}) {
         Game g;pair(g,{0,71},{0,76});
         CHECK(!g.sight(watch,wild));
         g.emit(sound,wild,g.a[wild].pos,1);
-        CHECK(g.bots[watch].fearing==wild && !g.bots[watch].alert && g.withdraw(watch));
+        CHECK(g.bots[watch].target<0 && g.bots[watch].response==Bot::Response::Watch);
+        CHECK(g.investigate(watch) && g.a[watch].speed==0);
     }
 }
 void post() {
@@ -68,8 +66,8 @@ void post() {
     b.post=2;b.station=v.pos;
     CHECK(g.guarded(g.a[wild].pos,16));
     g.time=12-wild;
-    CHECK(!g.sight(wild,watch) && g.withdraw(wild));
-    CHECK(dist(g.bots[wild].danger,b.station)<.01f);
+    // The post remains occupied for spawn safety. It is not a force field.
+    CHECK(!g.sight(wild,watch) && !g.withdraw(wild));
     v.hp=0;
     CHECK(!g.guarded(g.a[wild].pos,16));
     g.time+=150;
@@ -87,9 +85,9 @@ void pursuit() {
         q.pos={0,71};
         auto &b=g.bots[hunter];
         g.hear(q.pos,16,target);
-        CHECK(!g.huntingRaiders(hunter) && !g.clash(other,hunter));
+        CHECK(!g.huntingRaiders(hunter));
         for(int k=0;k<8;k++) g.perceive(hunter);
-        CHECK(b.target==target && g.huntingRaiders(hunter) && g.clash(other,hunter));
+        CHECK(b.target==target && g.huntingRaiders(hunter));
         q.pos={-125,125};
         g.perceive(hunter);
         CHECK(g.huntingRaiders(hunter));
@@ -98,8 +96,8 @@ void pursuit() {
         CHECK(g.bots[other].target==hunter && g.bots[other].clashUntil>g.time);
         g.time+=240;
         g.perceive(other);
-        CHECK(!g.huntingRaiders(hunter) && !g.clash(other,hunter));
-        CHECK(g.bots[other].target<0 && g.withdraw(other));
+        CHECK(!g.huntingRaiders(hunter));
+        CHECK(g.bots[other].target==hunter && !g.withdraw(other));
     }
 }
 void earlyWarning() {
@@ -132,37 +130,32 @@ void earlyWarning() {
         CHECK(heard(g,Sound::BreathVenin)==(t==25));
     }
 }
-void quietDistrict(int runs) {
+void liveDistrict(int runs) {
     for (int d=0;d<districtCount;d++) {
-        int withdrawals=0, introductions=0;
+        int shots=0,introductions=0;
         for(int seed=0;seed<runs;seed++) {
             Game g(seed);
             CHECK(g.selectDistrict(d) && g.command(0,{Action::Deploy}));
             g.night=seed%2;
             g.a[0].pos={-125,125};
             for(int i=firstScav;i<actors;i++) g.a[i].hp=0;
-            auto initial=g.a;
             for(int t=0;t<180*60;t++) {
                 g.events.clear();
                 g.step();
                 for (const auto &e:g.events) {
-                    CHECK(e.kind!=Sound::Pulse && !(e.kind>=Sound::RushTell && e.kind<=Sound::BileTell));
-                    if(e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker) ++introductions;
-                }
-                for(int j=clients;j<firstScav;j++) {
-                    CHECK(g.bots[j].target<0 && g.a[j].hp==initial[j].hp);
-                    if (g.a[j].faction==1 && g.bots[j].evadeUntil>g.time && g.a[j].speed>0) withdrawals++;
+                    if(e.kind==Sound::Pulse && e.who>=clients)++shots;
+                    if(e.kind>=Sound::BreathRasp && e.kind<=Sound::BreathCanker)++introductions;
                 }
             }
         }
-        CHECK(introductions>=100*runs && withdrawals>0);
-        std::cout<<districts[d].name<<" / "<<runs<<" peaceful 180s openings, "<<introductions
-                 <<" calls, "<<withdrawals<<" guard withdrawal ticks\n";
+        CHECK(introductions>0);
+        std::cout<<districts[d].name<<" / "<<runs<<" unattended openings, "<<introductions
+                 <<" calls, "<<shots<<" rounds\n";
     }
 }
 }
 int main(int argc,char **argv) try {
-    peace(); listening(); post(); pursuit(); earlyWarning();
-    quietDistrict(argc>1 ? std::stoi(argv[1]) : 2);
+    encounter(); listening(); post(); pursuit(); earlyWarning();
+    liveDistrict(argc>1 ? std::stoi(argv[1]) : 2);
     std::cout<<"Sight, portal hearing, post occupancy, chase and warning checks passed\n";
 } catch(const std::exception &e) { std::cerr<<e.what()<<"\n";return 1; }

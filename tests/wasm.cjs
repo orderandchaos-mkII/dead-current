@@ -170,8 +170,12 @@ async function run() {
   assert.equal(weather.readUInt16LE(4),24000);
   assert.equal(weather.readUInt16LE(6),11);
   assert.ok(weather.equals(fs.readFileSync(path.resolve(__dirname,'../assets/weather.dca'))));
-  assert.ok(data.get('assets/dialogue.dcv').length>1000000);
-  assert.ok(data.get('assets/telephone.dcl').length>1000000);
+  for(const file of ['dialogue.dcv','patrol.dcv','telephone.dcl']){
+    const bank=data.get('assets/'+file);
+    assert.ok(bank.length>1000000 && bank.equals(fs.readFileSync(path.resolve(__dirname,'../assets',file))));
+  }
+  assert.equal(data.get('assets/patrol.dcv').toString('ascii',0,4),'DCO2');
+  assert.equal(data.get('assets/patrol.dcv').readUInt32LE(4),378);
   // The same game workbench runs in WebGL. Check that the preview
   // actually grows and uploads glove geometry, then Escape returns to
   // the compact editor before leaving. Browsing must not edit the save.

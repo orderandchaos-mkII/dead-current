@@ -92,6 +92,9 @@ static void placementAndNetwork(int district) {
 static void trips(int district, unsigned seed) {
     Game g(seed);
     setup(g, district, scavCount);
+    // This is a route and stock conservation test. Suppress perception so
+    // the four independent rivals cannot fire on one another or spend fog.
+    for (int j=firstScav;j<actors;++j)g.bots[j].distracted=limit;
     // Distance alone no longer hides a spectator on a clear road. Use the
     // same off-map observation point as the garrison simulation.
     g.a[0].pos={-440,-450};
@@ -248,7 +251,7 @@ static void scavengedBuild(int district) {
     CHECK(found.parts==loaded.parts && found.charge==loaded.charge);
 }
 
-static void hearingAndRetreat() {
+static void hearingAndRetreat(bool fog) {
     Game g;
     setup(g, 0);
     auto &v = g.a[firstScav];
@@ -262,6 +265,7 @@ static void hearingAndRetreat() {
     CHECK(g.bots[firstScav].target < 0 && s.listenUntil > g.time);
     CHECK(dist(g.bots[firstScav].goal, g.a[0].pos) < .01f && v.speed > 0);
     g.input[0] = {};
+    s.gear.set(1,fog?FogCapsule:None);
     g.damage(firstScav, 56, 0);
     CHECK(v.hp > 0 && v.hp <= 26);
     // This isolated encounter should not depend on random numbers used
@@ -270,6 +274,12 @@ static void hearingAndRetreat() {
     g.events.clear();
     g.step();
     CHECK(s.exit >= 0 && s.site == -1);
+    if(fog) {
+        for(int t=0;t<42;++t)g.step();
+        CHECK(s.gear.cells[1]==None && g.smoke(v.pos,g.a[0].pos));
+        CHECK(!g.sight(firstScav,0) && g.bots[firstScav].target<0 && s.exit>=0);
+        return;
+    }
     for (int t = 0; t < 120 && g.a[0].hp == maxHealth; t++) g.step();
     CHECK(std::any_of(g.events.begin(), g.events.end(), [](auto &event) {
         return event.kind == Sound::Pulse && event.who == firstScav;
@@ -309,7 +319,9 @@ static void combat(int opponent) {
     auto &v = g.a[firstScav];
     auto &enemy = g.a[opponent];
     v.pos = {0, 73};
-    g.a[firstScav + 1].pos = {-.5f, 73};
+    // The other runner is an independent combatant. Keep him out of
+    // this line of fire to exercise the intended one-on-one encounter.
+    g.a[firstScav + 1].pos = {-58, -65};
     enemy.pos = {1.2f, 73};
     // Face the encounter. A guard still looking back at its old post can
     // lose sight of a retreating rival before the final perception update.
@@ -319,7 +331,12 @@ static void combat(int opponent) {
     g.bots[opponent].cd = g.bots[firstScav].cd = 0;
     for (int i = 0; i < 25; i++) g.step();
     CHECK(g.bots[firstScav].target == opponent && enemy.hp < 100);
-    CHECK(g.bots[opponent].target == firstScav && v.hp < 72);
+    CHECK(g.bots[opponent].target == firstScav);
+    // A guard can miss the first round against a moving competitor.
+    // Require a prompt attack and an actual hit within the next exchange.
+    CHECK(v.hp<72 || g.bots[opponent].shots>0);
+    for(int i=0;i<125 && v.hp>=72;++i)g.step();
+    CHECK(v.hp<72);
     CHECK(g.a[firstScav + 1].hp == 72);
 }
 
@@ -335,7 +352,8 @@ int main() {
             scavengedBuild(district);
             interruptedRoute(district);
         }
-        hearingAndRetreat();
+        hearingAndRetreat(true);
+        hearingAndRetreat(false);
         combat(clients);
         combat(clients + 1);
         std::cout << "Scavenger routes, contested loot, death, extraction, hearing and combat passed\n";

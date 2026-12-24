@@ -181,7 +181,7 @@ void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Ha
     // rounds can empty the full head region, even before a second hit.
     // A grazing hit through a sheet still loses its energy first.
     if (hit.zone==Zone::Head) power=std::max(power,53.f+.23f*(power-14.f));
-    damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse,hit.visitorScale);
+    damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse,hit.visitorScale,source>=clients && hit.distance>6);
 }
 
 void Game::trace(int id, Ray r, bool contact, WorldState state) {

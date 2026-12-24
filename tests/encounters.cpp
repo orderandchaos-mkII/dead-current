@@ -261,6 +261,8 @@ void diversion() {
     auto &guard=g.a[enemy+1];
     guard.faction=1;guard.hp=65;guard.look=16;guard.yaw=pi;
     guard.pos={.5f,73};
+    // Exercise standing and fighting. The escape path has separate coverage.
+    g.bots[enemy+1].escape.reconsider=g.time+180;
     g.beacons[0]={{0,70},g.time+555,FogCapsule};
     g.perceive(enemy);
     // Place a wall of fog behind the militia, leaving the militia visible.

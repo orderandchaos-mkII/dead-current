@@ -120,7 +120,7 @@ def stage(districts=("switchyard","breakwater","meridian"), *, maps=False):
     run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
-    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","dialogue.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","dialogue.dcv","patrol.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
            *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","walls","floors","traders")]]
     # The standalone firing range also calls stage, without a map screen.
     if maps:
@@ -140,11 +140,14 @@ def package():
     run("cmake","--build",RAIDS,"--target","sound-bank","district-maps")
     manifest=stage(maps=True)
     mb = sum(i["bytes"] for i in manifest)/1e6
-    home=DEST/"index.html"
-    before=home.read_text()
-    after,n=re.subn(r"(?<=Start game <span>)\d+(?= MB</span>)",str(round(mb)),before)
-    if n!=1: raise RuntimeError("Could not update preview download size")
-    if before!=after: home.write_text(after)
+    for home, label in [(DEST/"index.html", "Start game <span>"),
+                        (DEST.parent/"index.html", "WebAssembly and around ")]:
+        before=home.read_text()
+        after,n=re.subn(r"(?<="+re.escape(label)+r")\d+(?= MB)",str(round(mb)),before)
+        if n!=1:
+            raise RuntimeError(f"Could not update preview download size in {home}")
+        if before!=after:
+            home.write_text(after)
     print("Browser download",round(mb,2),"MB")
 
 if __name__=="__main__":
