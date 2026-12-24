@@ -246,7 +246,11 @@ void inventory(Game &g,Renderer &r) {
         draws+=stocked;
     }
     if(mapSize::full) {
-        CHECK(tins>=2 && caches==12 && counter>0 && crate>0);
+        const int guaranteedTins[]={8,12,3}, upstairsKits[]={5,4,10};
+        CHECK(tins==guaranteedTins[g.bits.district] && caches==12 && counter>0 && crate>0);
+        CHECK(std::count_if(sites.begin(),sites.end(),[](const Site &s) {
+            return s.level && s.pool==Pool::Medic;
+        })==upstairsKits[g.bits.district]);
         CHECK(rackItems[Cable] && rackItems[Tape] && rackItems[Motor] && rackItems[Cell]);
         std::cout<<std::count(rackItems.begin(),rackItems.end(),true)<<" shelf item types fit both meshes, ";
     } else {

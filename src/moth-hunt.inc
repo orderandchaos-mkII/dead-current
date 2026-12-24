@@ -14,7 +14,7 @@ template<class Visit> void roadLights(WorldState bits,Visit visit) {
 #endif
 }
 float mothClearance(const Actor &v,WorldState bits) {
-    return std::max(0.f,mothCeiling(v.pos,bits)-2.774f);
+    return nav::safeRise(v,std::max(0.f,mothCeiling(v.pos,bits)-2.774f),bits);
 }
 float approachLight(const Game &g,int id) {
     const auto &e=g.encounter[id-firstVisitor];
@@ -28,6 +28,26 @@ bool seesLamp(const Game &g,const Actor &v,const Light &light) {
     Ray ray{v.pos,v.pos+d*u,eye,eye+(light.y-eye)*u};
     return !g.outage(light) && !ray.loss(g.bits,true) && !g.smoke(ray);
 }
+// The lamp is a visual lure. Its pole, a kerb or a nearby van can make
+// the centre of the pool impossible to occupy. Look for a real wing-width
+// approach into the light, then orbit inside the same pool.
+bool lampArc(const Game &g,Vec lamp,const Actor *v,Vec &point,float bearing,float turn=0) {
+    const auto hull=nav::body(V::Moth);
+    for(int i=0;i<24;++i) {
+        const int n=(i+1)/2;
+        const float theta=bearing+turn+(i%2?1:-1)*n*(pi/12);
+        for(float reach:{2.65f,3.84f,1.58f}) {
+            Vec aim=lamp+front(theta)*reach;
+            if(v && (dist(v->pos,aim)<.83f ||
+               !nav::horrorWalk(v->pos,aim,g.bits,hull.lifted(v->jump))))continue;
+            if(!v && !nav::fits(aim,g.bits,hull))continue;
+            if(g.guarded(aim,5.6f) || !clear(aim,lamp,g.bits))continue;
+            point=aim;
+            return true;
+        }
+    }
+    return false;
+}
 // Prefer the nearest lit road to the assigned territory. The ordinary
 // visitor placement checks still protect entry points and occupied posts.
 int perch(const Game &g,Vec point,const Actor *v=nullptr) {
@@ -35,9 +55,10 @@ int perch(const Game &g,Vec point,const Actor *v=nullptr) {
     float best=v?42.f:68.f;
     roadLights(g.bits,[&](int i,const Light &light){
         float d=dist(point,light);
-        if(d>=best || g.guarded(light,5.6f) || g.outage(light) ||
-           blocked(light,g.bits,profile(V::Moth).radius))return;
-        if(v && (!seesLamp(g,*v,light) || !nav::walkable(point,light,g.bits,profile(V::Moth).radius)))return;
+        if(d>=best || g.guarded(light,5.6f) || g.outage(light))return;
+        if(v && !seesLamp(g,*v,light))return;
+        Vec dest;
+        if(!lampArc(g,light,v,dest,angle(point-light)))return;
         best=d;chosen=i;
     });
     return chosen;
@@ -59,23 +80,14 @@ void settleMoth(Game &g,int id,int index) {
 // parked car blocks an arc, try a different angle before settling in place.
 void mothPatrol(Game &g,int id) {
     auto &b=g.bots[id];auto &e=g.encounter[id-firstVisitor];
-    const Vec at=g.a[id].pos;
-    const float radius=profile(V::Moth).radius;
+    const auto &v=g.a[id];
     b.pauseUntil=0;
     b.until=g.time+137;
-    float bearing=angle(at-b.home);
-    ++e.turns;
-    for(int i=0;i<10;i++) {
-        float theta=bearing+(visitorPhase(id)%2?1:-1)*(.85f+i*.57f);
-        float reach=2.34f+.38f*((e.turns+i)%4);
-        Vec p=b.home+front(theta)*reach;
-        if(g.guarded(p,5.6f) || room(p,g.bits)!=room(b.home,g.bits) ||
-           !nav::walkable(b.home,p,g.bits,radius))continue;
-        if(dist(at,b.home)<6.f && !nav::walkable(at,p,g.bits,radius))continue;
-        b.goal=p;
-        return;
+    const float turn=(visitorPhase(id)%2?1:-1)*(.85f+.24f*(++e.turns%4));
+    if(!lampArc(g,b.home,&v,b.goal,angle(v.pos-b.home),turn)){
+        b.goal=v.pos;
+        b.pauseUntil=g.time+19;
     }
-    b.goal=b.home;
 }
 void mothFlight(Game &g,int id) {
     auto &v=g.a[id];auto &b=g.bots[id];auto &e=g.encounter[id-firstVisitor];
@@ -104,14 +116,15 @@ void mothFlight(Game &g,int id) {
                 if(d>threat::moth::pool && (!person(g,who) ||
                    dist(g.a[who].pos,light)>threat::moth::pool ||
                    !exposed(g,v,g.a[who]) || !visitorPath(g.a[who].pos,light,g.bits)))return;
-                if(!seesLamp(g,v,light) || !nav::walkable(v.pos,light,g.bits,profile(V::Moth).radius))return;
+                Vec aim;
+                if(!seesLamp(g,v,light) || !lampArc(g,light,&v,aim,angle(v.pos-light)))return;
                 settleMoth(g,id,i);
             });
         }
     }
     bool flying=!stunned && phase!=Gesture::Land;
-    // Keep beating the wings while turning and winding up. Sink beneath
-    // doorways on approach. Strike and stun control their own descent.
+    // Keep beating the wings while turning and winding up. Strike and
+    // stun control their own descent, with the whole wingspan reserved.
     const float approach=e.attention>g.time?1.f:approachLight(g,id);
     int stride=flying?32+int(31*approach):0;
     v.stride=uint8_t(v.stride+clamp(stride-int(v.stride),-4,5));

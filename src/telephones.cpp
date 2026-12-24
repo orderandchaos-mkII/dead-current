@@ -1,4 +1,4 @@
-#include "game.hpp"
+#include "horror-space.hpp"
 
 namespace dc {
 namespace {
@@ -200,7 +200,7 @@ void Game::phones() {
     else if(bits.liftTravel) {
         const auto &pad=trial::layout(bits.district).lifts.front();
         bool occupied=false;
-        for(const auto &v:a)if(v.hp>0&&inside(v.pos,Block{pad.pos,3.31f,3.81f,3.f},.48f)){
+        for(const auto &v:a)if(v.hp>0&&inside(v.pos,Block{pad.pos,3.31f,3.81f,3.f},v.faction==2?nav::body(v).radius:.48f)){
             occupied=true;
             break;
         }

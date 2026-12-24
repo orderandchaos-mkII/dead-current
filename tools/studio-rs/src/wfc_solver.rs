@@ -166,6 +166,7 @@ pub struct RaiderRoute {
 pub struct SolvedBuilding {
     /// Stable raid premises key shared by the room export and the mesh.
     pub site: Option<&'static str>,
+    pub occupant: Option<&'static crate::rooms::Occupant>,
     pub id: String,
     pub base_id: String,
     pub spec: &'static BuildingSpec,
@@ -183,6 +184,8 @@ pub struct SolvedBuilding {
     pub structure: Option<StructureInfo>,
     /// Rule-driven 3D interior furniture & tiered indoor loot containers (guaranteed door & aisle clear!)
     pub interior_props: Vec<InteriorProp>,
+    pub upstairs: Vec<crate::upper::Bay>,
+    pub windows: Vec<crate::rooms::windows::Bay>,
     /// Paths reserved for circulation through connected rooms, in world metres.
     pub aisle_segments: Vec<([f32; 2], [f32; 2])>,
     /// Building-local stairwell and its ascent direction.
@@ -1048,12 +1051,17 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             }
         }
 
+        let occupant = crate::rooms::occupant(&scene.name, &rb.id);
         // Assign multi-room interior zones for enterable buildings (M7 Squarified Multi-Room Subdivision!)
         if !rb.spec.non_accessible && rb.spec.is_structure.is_none() && solved_cells.len() >= 4 {
             let f_cx = rb.bounds.cx;
             let f_cz = rb.bounds.cz;
             let lat_dx = -street_dir.dz as f32;
             let lat_dz = street_dir.dx as f32;
+            let ground = occupant.map(|o| o.floors[0])
+                .filter(|_| !rb.spec.is_church && rb.spec.id != "relay_hall");
+            let area = solved_cells.len();
+            let axes = crate::rooms::Axes::new(rb.bounds, street_dir);
             let multi_suite = solved_cells.len() >= 10
                 && matches!(rb.spec.id, "studio_apartment" | "hotel" | "post_office" | "library");
             for c in &mut solved_cells {
@@ -1064,7 +1072,9 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                 let wz = (c.gz as f32 + 0.5) * CELL_SIZE;
                 let proj = (wx - f_cx) * street_dir.dx as f32 + (wz - f_cz) * street_dir.dz as f32;
                 let lat = (wx - f_cx) * lat_dx + (wz - f_cz) * lat_dz;
-                if multi_suite {
+                if let Some(floor) = ground {
+                    c.room_type = floor.zone(axes, vec2(wx,wz), area).to_owned();
+                } else if multi_suite {
                     if proj >= 0.4 {
                         c.room_type = if lat < -1.8 {
                             "suite_west".to_string()
@@ -1176,6 +1186,10 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                     2.25
                 } else if rb.spec.is_church {
                     1.90
+                } else if rb.spec.is_residential && occupant.is_some() {
+                    // Square world collision slices need more of the jamb
+                    // clear on the diagonal terraces.
+                    1.58
                 } else if rb.spec.is_residential {
                     1.18
                 } else {
@@ -1206,6 +1220,8 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                     edges[ri].has_door = true;
                     edges[ri].door_width = if rb.spec.industrial {
                         2.15
+                    } else if occupant.is_some() {
+                        1.53
                     } else if rb.spec.is_residential {
                         1.12
                     } else {
@@ -1312,6 +1328,11 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                                 has_door: has_d,
                                 door_width: if rb.spec.industrial {
                                     1.85
+                                } else if occupant.is_some() {
+                                    // Allow for the open leaf and the radius of a raider
+                                    // at either sample next to the centre of the door.
+                                    let (sn,cs)=rb.xf.angle.sin_cos();
+                                    if (sn*cs).abs()>0.28 {1.87}else{1.62}
                                 } else if rb.spec.is_residential {
                                     1.12
                                 } else {
@@ -1373,6 +1394,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
         });
         let sb = SolvedBuilding {
             site,
+            occupant,
             id: rb.id,
             base_id: rb.base_id,
             spec: rb.spec,
@@ -1389,6 +1411,8 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             forecourt,
             structure,
             interior_props: Vec::new(),
+            upstairs: Vec::new(),
+            windows: Vec::new(),
             aisle_segments: Vec::new(),
             stairs:None,
             workstation:None,
@@ -1412,21 +1436,28 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     for b in &mut buildings {
         b.stairs=crate::circulation::choose_stairs(b);
         populate_building_interior(b, scene, false);
-        if !b.interior_props.is_empty() && !crate::circulation::check(scene,b).blocked.is_empty() {
+        if !b.interior_props.is_empty() && !crate::circulation::check(scene,b).blocked.is_empty()
+            && !crate::rooms::repair(scene,b) {
             // A display or counter has closed an otherwise legal cul-de-sac.
             // Backtrack the layout as a whole to preserve all furniture groups.
             b.aisle_segments.clear();
             b.interior_props.clear();
             populate_building_interior(b,scene,true);
         }
-        if crate::raids::is_raid(&scene.name){
+        if b.occupant.is_none() && crate::raids::is_raid(&scene.name){
             crate::raids::dress(scene,b);
         }
+        b.upstairs = crate::upper::fit(b);
     }
     // M22: Detect flush street-front buildings within 2.2m of a road sidewalk -> seal arc-chord crescents with continuous pavement!
     let flush_aprons = solve_flush_shop_aprons(scene, &buildings, &road_network);
 
     let urban = solve_urban_context(scene, &buildings, &mut road_network, &terrain, &flush_aprons);
+    // Garden walls and fence posts can terminate on the outside of a
+    // building. Fit the glazing after those sightlines are known.
+    for b in &mut buildings {
+        b.windows=crate::rooms::windows::schedule(b,&urban.resolved_walls);
+    }
     let contours = terrain.extract_contours(0.75);
     let raider_routes = solve_raider_routes(scene, &buildings, &road_network, &terrain);
     SolvedScene {
@@ -2348,6 +2379,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
             placed_local.push((r.c.x,r.c.y,extent.x,extent.y));
         }
     }
+    let authored=placed_local.len();
     let stair_cell=crate::circulation::stair_cell(b);
     if let Some(stair)=b.stairs {
         placed_local.push((stair.c.x,stair.c.y,CELL_SIZE*0.5,CELL_SIZE*0.5));
@@ -2373,6 +2405,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         forbidden.push(envelope);
         placed_local.push((envelope.c.x,envelope.c.y,envelope.radius(Vec2::X),envelope.radius(Vec2::Y)));
     }
+    let enclosed=placed_local.len();
     for e in &b.edges {
         let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
         let c=vec2(e.wx,e.wz);
@@ -2380,7 +2413,8 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         let depth=SHELL+sill;
         forbidden.push(Rect::aligned(c - n*depth*0.5, n, vec2(0.5*CELL_SIZE,0.5*depth)));
         if e.has_door || e.module=="roller_shutter" {
-            let half=if e.has_door {vec2(e.door_width*0.5+0.15,0.76)}else{vec2(1.5,1.05)};
+            let extra=if b.occupant.is_some() && (b.xform.angle*2.).sin().abs()>0.86 && b.cells.len()>6{0.16}else{0.};
+            let half=if e.has_door {vec2(e.door_width*0.5+0.15+extra,0.76+extra)}else{vec2(1.5,1.05)};
             forbidden.push(Rect::aligned(c - n*half.y,n,half));
         }
     }
@@ -2419,8 +2453,9 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
                 }
             }
         }
-        // M13: Forbid ANY tall furniture (`h > 1.08m`) from overlapping exterior windows (including from adjacent 90° partition corners!)
-        if h_item > 1.08 {
+        // The raid glass schedule is resolved around the finished layout.
+        // Only generic Studio studies have fixed window positions here.
+        if b.occupant.is_none() && h_item > 1.08 {
             for &(wp, wn, win_hw) in &window_openings {
                 let dx = lx - wp[0];
                 let dz = lz - wp[1];
@@ -2479,7 +2514,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
         let c=footprint.c;
         if !is_local_clear(c.x, c.y, hx, hz, bnd[1] * scale, placed) {return false;}
         // Check both orders. Work spaces may share the clear aisle itself.
-        if let Some(space)=crate::circulation::working_space(aid,footprint) {
+        if let Some(space)=crate::circulation::clear_work(aid,footprint,b.xform.angle+local_yaw) {
             if placed.iter().any(|&(x,z,a,d)|space.overlaps(Rect::new(vec2(x,z),0.,vec2(a,d)),0.)) ||
                 b.edges.iter().any(|e|{
                     let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
@@ -2492,7 +2527,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
             let org=Vec2::from_array(world_to_local_xf(&b.xform,other.wx,other.wz));
             let r=m.rect(org,other.angle-b.xform.angle,other.scale);
             if other.asset_id=="desk" && crate::circulation::paired_seat(r,aid,footprint){continue}
-            if let Some(space)=crate::circulation::working_space(other.asset_id,r){
+            if let Some(space)=crate::circulation::clear_work(other.asset_id,r,other.angle){
                 if space.overlaps(footprint,0.) {return false}
             }
         }
@@ -2846,7 +2881,25 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
             }
             s_along += 1.95;
         }
-    } else if matches!(b.spec.id,"diner"|"restaurant") {
+    }
+    if b.occupant.is_some() {
+        let guarded=scene.markers.iter().any(|m|m.kind=="militia_zone" &&
+            (m.x-b.world_bounds.cx).hypot(m.z-b.world_bounds.cz)<18.) ||
+            matches!(b.style.sign_text.as_str(),"SWITCH"|"PRESS"|"SOUND"|"HI FI"|"COLD 7"|"RADIO");
+        let mut floor=crate::circulation::Landing::ground(b,placed_local[..authored].iter().chain(&placed_local[enclosed..]).copied());
+        crate::rooms::arrange(b,0,guarded,|a|{
+            let c=a.rect.c;
+            if !try_place_local(c.x,c.y,a.yaw(),a.source,a.id,a.size.bounds,a.scale,
+                false,0,a.zone.room(),&mut placed_local,&mut out_props){return false}
+            if floor.fits(a.rect,None){return true}
+            placed_local.pop();
+            out_props.pop();
+            false
+        });
+        b.interior_props=out_props;
+        return;
+    }
+    if matches!(b.spec.id,"diner"|"restaurant") {
         // Keep booths in runs along the outer wall, facing inwards. The bench
         // pair and its dining table are a single indivisible kit.
         let id="diner-booth";

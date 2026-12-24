@@ -15,6 +15,7 @@ mod fixtures;
 mod landmarks;
 mod examples;
 mod raids;
+mod rooms;
 mod game_export;
 mod circulation;
 mod cover;

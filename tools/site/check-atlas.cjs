@@ -114,10 +114,10 @@ for(const key of 'YBM'){
   const stock=d.markers.filter(p=>p.approach)
   // Each searchable case has an approach pin. With --native, the
   // comparison below also checks the exact count and every coordinate.
-  assert.equal(stock.length,{Y:436,B:454,M:275}[key])
+  assert.equal(stock.length,{Y:388,B:332,M:321}[key])
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
-  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:95,B:91,M:29}[key])
-  assert.equal(stock.filter(p=>p.level).length,{Y:5,B:2,M:12}[key])
+  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:40,B:27,M:12}[key])
+  assert.equal(stock.filter(p=>p.level).length,{Y:36,B:25,M:73}[key])
   assert.equal(layer('ammo').length,{Y:8,B:12,M:3}[key])
   assert.equal(layer('stair').length,{Y:26,B:19,M:47}[key])
   const towers=layer('prop').filter(p=>p.model==='watchtower')
@@ -126,13 +126,17 @@ for(const key of 'YBM'){
     const ways=layer('stair').filter(p=>p.tower===tower.id)
     assert.equal(ways.length,2)
     assert.deepEqual(ways.map(p=>p.id).sort(),[...tower.access].sort())
-    assert.ok(ways.every(p=>p.levels===2&&!p.aid))
+    assert.ok(ways.every(p=>p.levels===2&&!p.supplies))
     assert.ok(Math.hypot(ways[0].x+ways[1].x-2*tower.x,ways[0].z+ways[1].z-2*tower.z)<.001)
   }
-  assert.equal(stock.filter(p=>p.shelf).length,{Y:119,B:142,M:10}[key])
+  assert.equal(stock.filter(p=>p.shelf).length,{Y:94,B:79,M:20}[key])
   for(const pin of stock.filter(p=>p.level)) {
     const stair=layer('stair').find(p=>p.id===pin.stair)
-    assert(stair&&stair.aid===pin.id&&pin.level<stair.levels,pin.id)
+    assert(stair&&stair.supplies.includes(pin.id)&&pin.level<stair.levels&&pin.room,pin.id)
+  }
+  for(const p of layer('stair').filter(p=>!p.tower)){
+    assert.deepEqual(p.supplies,stock.filter(q=>q.stair===p.id).map(q=>q.id))
+    for(let level=1;level<p.levels;level++)assert(stock.some(q=>q.stair===p.id&&q.level===level),p.id)
   }
   if(native){
     const r=require('./plates.cjs').index(key)

@@ -76,7 +76,7 @@ bool circle(Game &g,int id,float distance) {
         const float preferred=(id+b.shots)%2?1.f:-1.f;
         for (float sign:{preferred,-preferred}) {
             const Vec pos=v.pos+side*(sign*cross)+line*forward;
-            if (!nav::walkable(v.pos,pos,g.bits,.4f) || !clear(pos,b.goal,g.bits) ||
+            if (!nav::horrorWalk(v.pos,pos,g.bits,nav::body(v)) || !clear(pos,b.goal,g.bits) ||
                 g.smoke(pos,b.goal)) continue;
             float room=6;
             for (int j=clients;j<firstScav;j++) if (j!=id && g.a[j].hp>0 && g.a[j].faction==2)
@@ -91,7 +91,7 @@ bool circle(Game &g,int id,float distance) {
     if (!b.circling) return false;
     const Vec next=b.orbit-v.pos;
     const float remaining=next.len();
-    if (remaining<.12f || remaining>4.6f || !nav::walkable(v.pos,b.orbit,g.bits,.38f)) {
+    if (remaining<.12f || remaining>4.6f || !nav::horrorWalk(v.pos,b.orbit,g.bits,nav::body(v))) {
         b.circling=false;
         return false;
     }
@@ -221,7 +221,7 @@ bool Game::hunt(int id) {
     if (b.rushing>time) {
         v.look|=1;
         const Vec next=v.pos+front(v.yaw)*rushStep;
-        if (blocked(next,bits)) {
+        if (!nav::horrorWalk(v.pos,next,bits,nav::body(v).lifted(v.jump))) {
             emit(Sound::HollowHit,id,v.pos,.75f);
             b.rushing=0;
             b.cd=1.65f;
@@ -360,7 +360,7 @@ void Game::perform(int id,const Actor &prior) {
         // still uses the real swept movement in hunt() on every tick.
         const int flight=std::max(1,b.rushing-b.spent-1);
         const float u=clamp(float(time-b.spent)/flight,0.f,1.f);
-        v.jump=std::min(.64f,flight*.017f)*4*u*(1-u);
+        v.jump=nav::safeRise(v,std::min(.64f,flight*.017f)*4*u*(1-u),bits);
         v.animate(Gesture::Strike,u);
     } else {
         v.jump=std::max(0.f,prior.jump-.116f);

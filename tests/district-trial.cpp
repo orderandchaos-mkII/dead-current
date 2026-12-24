@@ -1,6 +1,7 @@
 // The graph in the atlas is the plan. This walks the actual collision
 // geometry used by the native offline build, with a raider's footprint.
 #include "game.hpp"
+#include "upper-route.hpp"
 #include "navigation.hpp"
 #include "audio.hpp"
 #include "district-fog.hpp"
@@ -429,12 +430,10 @@ void audit(int area){
             // Ground navigation terminates at the correct stair. The player
             // movement test walks both flights, then this last upstairs leg.
             check(!g.reachable(0,j),"Search through floor",j,s);
-            const auto stair=std::find_if(m.stairs.begin(),m.stairs.end(),[&](const auto &q){
-                return std::abs(s.standY()-q.height(1))<.01f && std::abs(dist(s,q.point(0,-3))-3)<.01f;
-            });
-            check(stair!=m.stairs.end(),"Missing aid route",j,s);
-            if(stair!=m.stairs.end())
-                check(run(d.spawns[j%clients],stair->point(.55f,-1.98f),g.bits),"Route to aid stair",j,s);
+            auto route=upperRoute::find(s,g.bits);
+            check(route.stair && route.stops.size()>=2,"Missing upstairs route",j,s);
+            if(route.stair)
+                check(run(d.spawns[j%clients],route.stair->point(.55f,-1.98f),g.bits),"Route to supply stair",j,s);
             g.a[0].deck=s.standY()-elevation(s,g.bits);
             check(g.a[0].deck>2 && g.reachable(0,j),"Upstairs search",j,s);
             g.a[0].deck=0;

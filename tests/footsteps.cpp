@@ -96,7 +96,7 @@ void bank() {
 // Sample the actual oriented grids, including mixed-finish and rotated
 // buildings. Start from the wrong synthetic terrain to catch fallthrough.
 void checkDistrictFloors(Mixer &m) {
-    int wood=0, hard=0, metalStairs=0, woodStairs=0, slabs=0;
+    int wood=0, hard=0, metalStairs=0, woodStairs=0, slabs=0,upperWood=0,upperHard=0;
     for(int area=0;area<3;area++) {
         WorldState bits{0,uint8_t(area)};
         const auto &map=trial::layout(area);
@@ -108,11 +108,23 @@ void checkDistrictFloors(Mixer &m) {
                 Vec at=r.centre+Vec{r.s,-r.c}*((i%r.columns+.5f-.5f*r.columns)*3)
                                 +Vec{r.c,r.s}*((i/r.columns+.5f-.5f*rows)*3);
                 CHECK(r.finish(at)==r.finishes[i]);
+                CHECK(r.story>2 && r.upper.size()%r.finishes.size()==0);
+                for(size_t j=i;j<r.upper.size();j+=r.finishes.size()) {
+                    if(!r.upper[j])continue;
+                    const float deck=(1+j/r.finishes.size())*r.story;
+                    CHECK(r.finish(at,deck)==r.upper[j]);
+                    bool tread=false;
+                    for(auto s:spatial(bits).get(at).stairs)if(s->onTread(at))tread=true;
+                    if(tread)continue;
+                    const bool timber=r.upper[j]==71;
+                    CHECK(acoustic::stepFloor(at,bits,Waterway,deck)==(timber ? Timber : Road));
+                    ++(timber?upperWood:upperHard);
+                }
                 if(blocked(at,bits))continue;
                 const bool timber=r.finishes[i]==71;
                 Floor material=acoustic::stepFloor(at,bits,Waterway);
                 CHECK(material==(timber ? Timber : Road));
-                CHECK(acoustic::stepFloor(at,bits,Waterway,3)==Road);
+                CHECK(acoustic::stepFloor(at,bits,Waterway,3)==(r.finish(at,3)==71?Timber:Road));
                 if(timber && !wood) {
                     Actor ear{}; ear.pos=at;
                     Event step{at,1,Sound::Step,0,Waterway,0,0};
@@ -140,6 +152,8 @@ void checkDistrictFloors(Mixer &m) {
             if(up.route[0].cutoff<=850 && up.route[0].gain<.33f)++slabs;
         }
     }
+    CHECK(upperWood && upperHard);
+    std::cout<<upperWood<<" upstairs timber and "<<upperHard<<" upstairs hard tiles\n";
     std::cout << wood << " timber and " << hard << " hard tiles, " << metalStairs
               << " steel and " << woodStairs << " timber stairwells, " << slabs << " blocked floors\n";
     CHECK(wood && hard && metalStairs && woodStairs && slabs);

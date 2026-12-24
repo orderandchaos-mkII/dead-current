@@ -92,7 +92,7 @@ fn fixtures(verts: &mut [Vertex], l: &mut ExportedLayout) {
         // Upper-storey windows and the distant skyline are self-lit. Don't let
         // a fitting on a different floor steal a pool or buzz through a slab.
         let lift=y-game_floor(&l.heights,x,z);
-        if lift>6.4 || (mat==77 && lift>4.95) {
+        if (lift>6.4 || (mat==77 && lift>4.95)) && v.mat!=74.125 {
             let fitting=l.stairs.iter().any(|&([cx,cz],[fx,fz],..)|{
                 let a=(x-cx)*fx+(z-cz)*fz;
                 let across=(x-cx)*fz-(z-cz)*fx;
@@ -578,6 +578,14 @@ fn machinery(scene: &Scene, solved: &SolvedScene, s: &mut MeshStream, l: &mut Ex
             let y = b.base_y + p.y;
             let pt = [p.wx, y + p.bounds[1] * 0.6 * p.scale, p.wz];
             match p.asset_id {
+                // Leave home televisions quiet. Only the centre tube of
+                // a showroom stack is tuned to the local broadcast.
+                "display-wall" => {
+                    let f=Frame::new(p.wx,y,p.wz,p.angle,1.).local(0.067,0.335,-0.067,0.,1.);
+                    television(s,f,1.,(hash(pt)%25) as u8);
+                    let [x,y,z]=f.pt(-0.067,0.342,0.343);
+                    l.lamps.push(ExportLamp{x,y,z,tint:0});
+                }
                 "television" => {
                     let f = Frame::new(p.wx, y, p.wz, p.angle, 1.);
                     television(s, f, p.scale, (hash(pt) % 25) as u8);
@@ -591,7 +599,7 @@ fn machinery(scene: &Scene, solved: &SolvedScene, s: &mut MeshStream, l: &mut Ex
                     add(l,FAN,pt,6.);
                 }
                 "desk-fan" => add(l, FAN, pt, 5.),
-                "compressor" | "chest-freezer" => add(l, COMPRESSOR, pt, 9.),
+                "compressor" | "chest-freezer" | "brine" | "night-chiller" => add(l, COMPRESSOR, pt, 9.),
                 "lathe" | "drill-press" => add(l, ROLLERS, pt, 15.),
                 _ => {}
             }

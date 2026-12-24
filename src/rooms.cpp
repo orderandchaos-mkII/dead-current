@@ -71,17 +71,17 @@ Floor stepFloor(Vec p,WorldState bits,Floor surface,float deck) {
 #ifdef DC_FULL_DISTRICTS
     for(const auto *s:spatial(bits).get(p).stairs)
         if(s->tread && s->onTread(p))return s->tread==3 ? Metal : Timber;
-    // Suspended slabs are concrete, even above a wood shop floor or water.
-    if(deck>.2f)return Road;
     const int room=roomAt(p,bits);
     if(room>=0) {
         // Material IDs from the studio's room_floor_color. Zero denotes
         // an empty grid cell or an older layout with no finish metadata.
-        switch(trial::layout(bits.district).interiors[room].finish(p)) {
+        switch(trial::layout(bits.district).interiors[room].finish(p,deck)) {
             case 71: return Timber;
             case 11: case 13: case 55: case 81: case 85: case 86: return Road;
         }
     }
+    // Older Studio snapshots carry only the bare upper slab.
+    if(deck>.2f)return Road;
 #else
     (void)p; (void)bits; (void)deck;
 #endif

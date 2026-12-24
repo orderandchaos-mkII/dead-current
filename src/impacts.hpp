@@ -17,6 +17,11 @@ struct StrikePaint {
 // frame without advancing the simulation's random stream.
 struct Impacts {
     void reset();
+    void shatter(const Strike &hit) {
+        Vec d=hit.to-hit.from;
+        glass.next()={hit.to,d*(1/std::max(.001f,d.len())),hit.h,0,hit.seed};
+    }
+    void windows(Renderer &r,const Game &g,V3 eye,Vec look,int quality) const;
     // Traces arrive in world coordinates. Blood height is actor-local.
     void trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor, unsigned seed,
                float lift=0, WorldState bits={}, StrikePaint paint={});
@@ -88,6 +93,12 @@ struct Impacts {
         unsigned key=0;
     };
     array<Path,actors> wounds{};
+    struct Fracture {
+        Vec at{},direction{};
+        float height=0,age=-1;
+        unsigned seed=0;
+    };
+    Ring<Fracture,12> glass;
     Ring<Drip,256> drops;
     Ring<Trail, 64> trails;
     Ring<MuzzleFlash, 12> exhaust;

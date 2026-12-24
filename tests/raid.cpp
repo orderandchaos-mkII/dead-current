@@ -571,6 +571,7 @@ static void detours() {
     monster.hp = 82;
     monster.pos = at;
     monster.faction = 2;
+    monster.look = Rasp << 4;
     g2.bits |= 2;
     g2.bots[7].alert = true;
     g2.bots[7].goal = goal;
@@ -580,7 +581,12 @@ static void detours() {
         minimum = std::min(minimum, dist(monster.pos, goal));
         CHECK(!blocked(monster.pos, g2.bits));
     }
-    CHECK(minimum < 1.7f && g2.a[0].hp < maxHealth);
+    // A human can detour through this gate. The Rasp is wider than
+    // both jambs even with the leaves fully retracted.
+    CHECK(minimum<dist(at,goal)-.5f && minimum>1.7f);
+    CHECK(g2.a[0].hp==maxHealth && monster.pos.z>doors[1].z);
+    CHECK(nav::fits(monster.pos,g2.bits,nav::body(monster)));
+    CHECK(!nav::horrorPath(at,goal,g2.bits,nav::body(monster),course));
 }
 static void sustainedMix() {
     if (!SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy") || !SDL_Init(SDL_INIT_AUDIO))

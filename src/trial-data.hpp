@@ -36,16 +36,23 @@ struct Interior {
     vector<Slab> slabs{};
     uint32_t columns=0;
     vector<uint8_t> finishes{};
+    float story=0;
+    vector<uint8_t> upper{}; // Same local grid, level one then level two, etc.
     // The studio exports 3 m tiles in building space. Stay inside the
     // occupied cell even when a single rotated room has multiple finishes.
-    uint8_t finish(Vec p) const {
+    uint8_t finish(Vec p,float deck=0) const {
         if(!columns)return 0;
         const int rows=int(finishes.size()/columns);
         const auto v=p-centre;
         const int col=int(std::floor((v.x*s-v.z*c)/3.f+.5f*columns));
         const int row=int(std::floor((v.x*c+v.z*s)/3.f+.5f*rows));
         if(col<0 || col>=int(columns) || row<0 || row>=rows)return 0;
-        return finishes[row*columns+col];
+        const size_t tile=row*columns+col;
+        if(deck<=.2f)return finishes[tile];
+        if(story<=0 || upper.empty())return 0;
+        const int level=int(std::round(deck/story));
+        if(level<1 || size_t(level)>upper.size()/finishes.size())return 0;
+        return upper[(level-1)*finishes.size()+tile];
     }
     bool contains(Vec p) const {
         auto inside=[&](Vec delta,float x,float z) {
@@ -63,7 +70,13 @@ struct Source {Vec pos;float height;uint8_t kind,seed;};
 struct Fixture {Vec pos,facing;float height;};
 struct Link {Vec at,to; const char *name; float reach;};
 struct Prize {int site; Item item; int perTenThousand;};
+struct Pane {
+    Vec pos,normal;
+    float sill,width,height; // sill in metres above the world datum
+    Vec axis() const {return {normal.z,-normal.x};}
+};
 struct Layout {
+    vector<Pane> panes;
     vector<Block> blocks,trunks,bushes;
     vector<Roof> cover;
     vector<Vec> aisles;

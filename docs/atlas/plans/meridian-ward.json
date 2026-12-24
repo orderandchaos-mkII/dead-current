@@ -869,6 +869,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "-17,8": {
+      "buildingId": "tr_b_48",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "-18,-11": {
       "buildingId": "tr_b_44",
       "type": "diner",
@@ -1108,6 +1122,20 @@
       "doorOverrides": null
     },
     "-18,7": {
+      "buildingId": "tr_b_48",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "-18,8": {
       "buildingId": "tr_b_48",
       "type": "bookshop",
       "floors": 2,
@@ -8107,6 +8135,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "11,-29": {
+      "buildingId": "tr_b_7",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "11,-30": {
       "buildingId": "tr_b_7",
       "type": "house",
@@ -10529,6 +10571,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "12,-29": {
+      "buildingId": "tr_b_7",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "12,-30": {
       "buildingId": "tr_b_7",
       "type": "house",
@@ -12240,6 +12296,76 @@
     "13,-1": {
       "buildingId": "tr_b_22",
       "type": "launderette",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "13,-24": {
+      "buildingId": "tr_b_10",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "13,-25": {
+      "buildingId": "tr_b_10",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "13,-29": {
+      "buildingId": "tr_b_7",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "13,-30": {
+      "buildingId": "tr_b_7",
+      "type": "house",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "13,-31": {
+      "buildingId": "tr_b_7",
+      "type": "house",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -17081,6 +17207,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "24,-1": {
+      "buildingId": "tr_b_18",
+      "type": "pharmacy",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "24,-16": {
       "buildingId": "tr_b_20",
       "type": "bookshop",
@@ -17112,6 +17252,34 @@
     "24,-18": {
       "buildingId": "tr_b_20",
       "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "24,0": {
+      "buildingId": "tr_b_18",
+      "type": "pharmacy",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "24,1": {
+      "buildingId": "tr_b_18",
+      "type": "pharmacy",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -17291,6 +17459,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "26,-1": {
+      "buildingId": "tr_b_13",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "26,-5": {
       "buildingId": "tr_b_25",
       "type": "bookshop",
@@ -17322,6 +17504,34 @@
     "26,-7": {
       "buildingId": "tr_b_25",
       "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "26,0": {
+      "buildingId": "tr_b_13",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "26,1": {
+      "buildingId": "tr_b_13",
+      "type": "restaurant",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -17378,6 +17588,48 @@
     "27,-1": {
       "buildingId": "tr_b_13",
       "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-5": {
+      "buildingId": "tr_b_25",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-6": {
+      "buildingId": "tr_b_25",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-7": {
+      "buildingId": "tr_b_25",
+      "type": "bookshop",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -17743,6 +17995,48 @@
       "buildingId": "tr_b_19",
       "type": "grocer",
       "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "33,15": {
+      "buildingId": "tr_b_49",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "33,16": {
+      "buildingId": "tr_b_49",
+      "type": "restaurant",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "33,17": {
+      "buildingId": "tr_b_49",
+      "type": "restaurant",
+      "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
@@ -26050,9 +26344,9 @@
     },
     "tr_b_10": {
       "angle": 0.6947,
-      "ox": 0.34,
+      "ox": -0.0076313615,
       "oy": 0.0,
-      "oz": 1.36
+      "oz": 0.39976752
     },
     "tr_b_12": {
       "angle": -2.8049,
@@ -26062,9 +26356,9 @@
     },
     "tr_b_13": {
       "angle": -2.4469,
-      "ox": -1.3,
+      "ox": 1.3523757,
       "oy": 0.0,
-      "oz": 0.99
+      "oz": 0.029775858
     },
     "tr_b_14": {
       "angle": -1.4393,
@@ -26092,9 +26386,9 @@
     },
     "tr_b_18": {
       "angle": 3.0245,
-      "ox": 1.36,
+      "ox": -1.6297287,
       "oy": 0.0,
-      "oz": 0.0
+      "oz": -0.17523806
     },
     "tr_b_19": {
       "angle": -0.0,
@@ -26140,9 +26434,9 @@
     },
     "tr_b_25": {
       "angle": 0.1107,
-      "ox": 0.78,
+      "ox": 0.7708185,
       "oy": 0.0,
-      "oz": 0.72
+      "oz": 0.554289
     },
     "tr_b_26": {
       "angle": -1.5264,
@@ -26290,15 +26584,15 @@
     },
     "tr_b_48": {
       "angle": 1.5708,
-      "ox": -0.72,
+      "ox": 0.78,
       "oy": 0.0,
-      "oz": 0.48
+      "oz": -1.0200053
     },
     "tr_b_49": {
       "angle": 1.6352,
-      "ox": 1.15,
+      "ox": -0.4465388,
       "oy": 0.0,
-      "oz": -0.33
+      "oz": -1.8268902
     },
     "tr_b_5": {
       "angle": -1.5708,
@@ -26332,9 +26626,9 @@
     },
     "tr_b_7": {
       "angle": -2.8966,
-      "ox": 0.72,
+      "ox": -2.5990324,
       "oy": 0.0,
-      "oz": 0.65
+      "oz": -0.75138485
     },
     "tr_b_8": {
       "angle": -3.113,

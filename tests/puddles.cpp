@@ -1,4 +1,5 @@
 #include "puddles.hpp"
+#include "horror-space.hpp"
 #include "weather-fixture.hpp"
 #include "net.hpp"
 #include <chrono>
@@ -46,7 +47,7 @@ Vec survey(WorldState bits) {
         ++samples;lights+=a==Waterway;deep+=b==Waterway;
         if(base==Road) {
             ++lanes;road+=b==Waterway;
-            if (test.len()==0 && raw>.52f && raw<.75f && !blocked(p,bits,1.2f)) test=p;
+            if (test.len()==0 && raw>.52f && raw<.75f && nav::fits(p,bits,nav::tideBody)) test=p;
         }
     }
     std::cout<<world(bits).name<<": "<<samples<<" exposed samples, "

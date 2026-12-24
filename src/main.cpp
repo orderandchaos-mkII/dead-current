@@ -1,4 +1,5 @@
 #include "benchmark.hpp"
+#include "horror-space.hpp"
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -138,6 +139,12 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                             auto &prev = app.net.previous[i];
                             if (prev.hp > 0 && dist(a.pos, prev.pos) < 3) {
                                 if(a.fall.active() && (!prev.fall.active() || a.fall.wall!=prev.fall.wall))continue;
+                                // A dropped snapshot can put the two legal
+                                // endpoints on opposite sides of a corner.
+                                // Never draw a straight shortcut through it.
+                                if(a.faction==2 && (prev.faction!=2 || prev.visitor()!=a.visitor() ||
+                                   !nav::horrorWalk(prev.pos,a.pos,app.game.bits,
+                                       nav::body(a).lifted(std::max(a.jump,prev.jump)))))continue;
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
                                 a.deck=prev.deck+(a.deck-prev.deck)*t;
                                 if(a.fall.active()) {

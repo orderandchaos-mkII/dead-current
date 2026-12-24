@@ -139,10 +139,18 @@ function publish(){
   for(const [id,{cols,frames,width}] of Object.entries(sheets)){
     const tile='scale='+width+':-1:flags=lanczos,tile='+cols+'x'+frames.length/cols+':padding=4:color=0x080d12'
     const file=output(dest(id))
-    execFileSync(ffmpeg,[
-      '-v','error','-xerror','-y','-f','image2pipe','-c:v','png','-i','pipe:0',
-      '-vf',tile,'-frames:v','1','-pix_fmt','rgb24',file
-    ],{input:Buffer.concat(frames.map(key=>fs.readFileSync(raw(key))))})
+    // Pass a list beside the roll. A synchronous pipe can stall when the
+    // PNG decoder waits for EOF, and a large sheet used to buffer every
+    // input twice. Keep the default safe relative paths in concat.
+    const list=file+'.ffconcat'
+    const paths=frames.map(key=>path.relative(out,raw(key)).split(path.sep).join('/'))
+    fs.writeFileSync(list,paths.map(p=>'file '+p+'\n').join(''))
+    try{
+      execFileSync(ffmpeg,[
+        '-v','error','-xerror','-nostdin','-y','-f','concat','-i',list,
+        '-vf',tile,'-frames:v','1','-pix_fmt','rgb24',file
+      ])
+    }finally{fs.unlinkSync(list)}
     checkSheet(file,sheets[id])
   }
   for(const [id,source] of Object.entries(web)){

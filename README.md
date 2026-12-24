@@ -8,7 +8,7 @@ Kestrel, 1991. Eleven years after the black sun tore the street open under North
 
 [Watch the trailer](captures/Dead-Current-Promo.mp4) · [First Light storyboard](design/first-light/README.md) · [The Rip in 30 seconds](captures/Dead-Current-The-Rip-Storyboard.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)
 
-[World Studio and raid audit](WORLD-BUILD.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
+[World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -87,6 +87,8 @@ The [workbench](captures/bench-preview.png) compares four loads per frame and up
 
 Walk onto the first flight of a stairwell and turn at the landing. You can still climb with a disabled leg. Check the [red warehouse racks](captures/ui/rack.png) for loose gear on all three levels. Aim at the item and press **F**. Use **F** on the [striped freight cases](captures/ui/freight.png) to search them.
 
+Check tills, desks, laundry bags and bedside storage as you move through the [316 floors](INTERIORS.md). You can fire through clear panes or break one in melee. The noise carries. The sill still blocks movement. A narrow door can shake a large Horror, but watch the loading bay and other entrances.
+
 Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES.md) are spread across seven regions. A zero head or chest ends the raid. Use two bandages or one trauma kit to stop a heavy bleed. Jumping while limping costs HP. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
 
 ## Districts and contracts
@@ -127,6 +129,8 @@ Use matching builds on a trusted private network. The default is UDP 29786. The 
 ./build/dead-current --server --map breakwater --night
 ./build/dead-current --connect 127.0.0.1
 ```
+
+Keep the host and clients on the same build. The current network format includes broken windows, so players who join mid-raid see which panes have shattered.
 
 The host simulates at 60 Hz for up to six players. Active clients receive 30 movement updates per second, with local prediction and input replay. A separate reliable channel carries inventory changes and the exchange. Other players receive only a container’s occupied flag until they open it. Voice uses 20 ms Opus frames within 23 metres. The exchange lists a particular stack or equipment copy at a total price. Completed trades influence trader prices.
 

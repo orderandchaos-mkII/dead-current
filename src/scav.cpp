@@ -351,17 +351,30 @@ void Game::lateScavs() {
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
     if (living>=2 || slot<0 || loot.size()+occupied>=lootCeiling()) return;
     const auto &starts=world(bits).spawns;
+    Vec selected{};
+    float best=-1;
     for (size_t i=0;i<starts.size();++i) {
         const Vec entry=starts[(raidSeed+time/360+i)%starts.size()];
         if (!unseenEntry(entry) || nestDistance(entry)<30) continue;
-        enterScav(slot,entry);
+        // Prefer an approach where the runner can leave the spawn lane
+        // without walking straight into an open line of fire. Preserve the
+        // seeded order on ties and keep every unseen-entry exclusion.
+        float cover=55;
+        for(int j=clients;j<actors;++j)if(a[j].hp>0) {
+            const float gap=dist(entry,a[j].pos);
+            if(gap<cover && clear(entry,a[j].pos,bits))cover=gap;
+        }
+        if(cover>best){selected=entry;best=cover;}
+        if(best==55)break;
+    }
+    if(best>=0) {
+        enterScav(slot,selected);
         auto &v=a[firstScav+slot];
-        v.yaw=std::atan2(-entry.x,entry.z);
+        v.yaw=std::atan2(-selected.x,selected.z);
         v.pose=1;
         v.look&=~8;
         nextRival=time+(61+int((raidSeed>>8)%19))*60;
         ++arrivals;
-        return;
     }
 }
 

@@ -274,7 +274,7 @@ bool Game::reachable(int id, int index) const {
     const auto &sites=world(bits).sites;
     if (index<int(sites.size()) && sites[index].level) {
         const auto &s=sites[index];
-        // The aid station is on its own floor. A ground-level search cannot
+        // Each upstairs find belongs to its floor. A ground-level search cannot
         // reach through the slab even if both positions coincide on the map.
         return std::abs(a[id].floor(bits)-s.standY())<.22f && dist(pos,s.display())<2.48f &&
             Ray{pos,s.display(),a[id].eye(bits),s.sy+.2f}.loss(bits,true)==0;

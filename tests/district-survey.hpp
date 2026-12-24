@@ -1,5 +1,6 @@
 #pragma once
 #include "district-fog.hpp"
+#include "floor-survey.hpp"
 #include "district-occupied.hpp"
 #include "raid-survey.hpp"
 #include "storm-survey.hpp"
@@ -17,6 +18,7 @@ namespace dc {
 inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
+    if(which=="floor-book" && argc==6)return floorBook(app,folder,argv[5]);
     if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
     const int w=which=="interiors"?960:which=="fixtures"?stillWidth:1280,h=w*9/16;
     if(which=="publication" && argc>5)return publication(app,folder,argv[5]);
@@ -88,10 +90,10 @@ inline void survey(App &app,int argc,char **argv){
             stairShot(.55f,.73f,(s.height(0)+s.height(1))*.5f,s.point(-.55f,-.36f),-.19f,"stair-turn");
             stairShot(-.55f,-1.98f,s.height(1),s.point(-.55f,0.f),-.69f,"stair-return");
             stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.26f,"upper");
-            for (const auto &site:map.sites)if(site.level) {
+            for (const auto &site:map.sites)if(site.level && site.pool==Pool::Medic) {
                 stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.08f,"landing");
                 app.me().deck=site.standY()-elevation(site,g.bits);
-                shot(site,site.display(),-.71f,"upper-kit");
+                shot(site,site.display(),std::atan2(-.73f,dist(site,site.display())),"upper-kit");
                 if(app.nearby().k!=int(&site-map.sites.data()) || app.nearby().op!=Action::Inspect)
                     throw std::runtime_error("Aid kit did not focus");
                 break;

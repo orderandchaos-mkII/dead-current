@@ -73,7 +73,7 @@
         const auto &sites=world(state).sites;
         if(!a.emerging() || unsigned(a.glance)>=sites.size())return;
         const auto &source=sites[a.glance];
-        const auto left=right(a.yaw)*-1,f=front(a.yaw),d=source-a.pos;
+        const auto left=right(a.yaw)*-1,f=front(a.yaw),d=source.display()-a.pos;
         anchor={d.x*left.x+d.z*left.z,source.sy-elevation(a.pos,state),d.x*f.x+d.z*f.z};
         initialYaw=std::atan2(left.z,f.z)+source.axis*.5f*pi;
         bait=source.pool;

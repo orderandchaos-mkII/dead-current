@@ -87,7 +87,7 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
     char magic[4]{};
     for (char &ch : magic) ch = char(rd.u8());
     const uint32_t version = rd.u32();
-    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || (version < 1 || version > 4)) return false;
+    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || (version < 1 || version > 5)) return false;
 
     // 1. Heightfield (513 x 513 int16)
     constexpr size_t heightCount = size_t(terrain::side) * size_t(terrain::side);
@@ -227,7 +227,11 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             Pool pool = Pool(rd.u8());
             if (pool>Pool::LooseAmmo) return false;
             const int level=rd.u8();
-            if(version>=4 && (level>1 || (level && pool!=Pool::Medic)))return false;
+            if(version==4 && (level>1 || (level && pool!=Pool::Medic)))return false;
+            if(version>=5 && (level>31 || (level && !(pool==Pool::Medic || pool==Pool::Cash ||
+                pool==Pool::Service || pool==Pool::Recorder || pool==Pool::Utility || pool==Pool::Tackle ||
+                pool==Pool::AmmoBox || pool==Pool::LooseAmmo || (pool>=Pool::Clinic && pool<=Pool::Votive)))))
+                return false;
             rd.skip(2);
             int32_t first = rd.i32(), verts = rd.i32();
             tmp.sites[i] = {{ax, az}, "", sx, sy, sz, axis, pool, first, verts, version>=4?level:0};
@@ -347,6 +351,13 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
         }
     }
 
+    if(version>=5)for(const auto &site:tmp.sites) {
+        if(!site.level) continue;
+        if(std::none_of(tmp.stairs.begin(),tmp.stairs.end(),[&](const auto &stair){
+            return site.level<stair.levels && std::abs(stair.height(site.level)-site.standY())<.015f;
+        }))return false;
+    }
+
     // The optional road fixture index follows v4 stairs. Legacy bundles
     // have no index. Never interpret an arbitrary light as a streetlight.
     if (version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"SLMP",4)) {
@@ -376,7 +387,28 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
                !rd.need(count))return false;
             room.finishes.resize(count);
             for(auto &id:room.finishes)id=rd.u8();
+            if(version>=5) {
+                room.story=rd.f32();
+                const auto n=rd.u32();
+                if(!(room.story>=2 && room.story<=12) || n>count*30 || n%count || !rd.need(n))return false;
+                room.upper.resize(n);
+                for(auto &id:room.upper)id=rd.u8();
+            }
         }
+    }
+    if(version>=5) {
+        if(!rd.need(8) || std::memcmp(rd.data+rd.pos,"PANE",4))return false;
+        rd.skip(4);
+        const auto count=rd.u32();
+        if(count>Glazing::capacity || !rd.need(count*28))return false;
+        tmp.panes.resize(count);
+        for(auto &p:tmp.panes) {
+            p={rd.vec2(),rd.vec2(),rd.f32(),rd.f32(),rd.f32()};
+            if(!(std::abs(p.pos.x)<=mapSize::half && std::abs(p.pos.z)<=mapSize::half &&
+                std::abs(p.normal.len()-1)<.002f && std::abs(p.sill)<64 &&
+                p.width>.24f && p.width<3 && p.height>.24f && p.height<=4))return false;
+        }
+        if(rd.pos!=rd.size)return false;
     }
     // Sanity check essential arrays before touching live district memory!
     if (!rd.ok || tmp.spawns.size() < size_t(clients) || tmp.approaches.size() < size_t(clients) ||

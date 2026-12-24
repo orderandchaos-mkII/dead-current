@@ -28,6 +28,15 @@ void Mixer::impactsFor(const Game &g,const Actor &ear,int id) {
     for (auto &s:g.effects) {
         if (s.round!=g.round || s.frame+15<g.time) continue;
         const float distance=dist(ear.pos,s.to);
+        if(s.kind==Fx::Glass) {
+            if(distance<39 && !windowBreak.empty()) {
+                const float deck=std::max(0.f,s.h-1.48f-elevation(s.to,bits));
+                const auto paths=acoustics(ear.pos,ear.yaw,s.to,bits,ear.deck,deck);
+                for(int i=0;i<paths.count;++i)
+                    play(windowBreak,paths.route[i],.89f,.965f+float(s.seed%13)*.006f,-1,-1,s.to);
+            }
+            continue;
+        }
         if (s.kind==Fx::Blood || s.kind==Fx::Fall) {
             const bool fall=s.kind==Fx::Fall;
             const bool beast=fall ? s.body.faction==2 :

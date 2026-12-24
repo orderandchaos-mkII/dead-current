@@ -8,7 +8,7 @@ use crate::wfc_solver::{world_to_local_xf, SolvedBuilding};
 use glam::vec2;
 use std::f32::consts::{PI, TAU};
 
-fn mount(b: &SolvedBuilding) -> Option<Frame> {
+pub(crate) fn mount(b: &SolvedBuilding) -> Option<Frame> {
     let mut best = None;
     let mut score = 0.;
     let mut inspect = |x: f32, z: f32, yaw: f32, thickness: f32| {
@@ -734,16 +734,12 @@ fn keys(s: &mut MeshStream, f: Frame) {
 const FRAME_HALF: f32 = 3.537;
 const GAUGE: f32 = 0.08255;
 
-fn spinning_floor(b: &SolvedBuilding) -> Vec<Rect> {
+pub(crate) fn spinning_floor(b: &SolvedBuilding) -> Vec<Rect> {
     if b.spec.landmark != Some("spindle_works") || b.stairs.is_none() {
         return vec![];
     }
     let mut obstacles = Vec::new();
-    for bay in crate::upper::plan(b) {
-        let [x, z] = world_to_local_xf(&b.xform, bay.point.x, bay.point.y);
-        let [w, _, d] = bay.dims();
-        obstacles.push(Rect::new(vec2(x, z), bay.yaw - b.xform.angle, vec2(w, d) * 0.5));
-    }
+    // Fit the three long frames before giving spare space to furniture.
     let stair = b.stairs.unwrap();
     obstacles.push(stair);
     obstacles.push(Rect::aligned(stair.c - stair.front * 3., stair.front, vec2(1.5, 1.5)));
@@ -752,7 +748,9 @@ fn spinning_floor(b: &SolvedBuilding) -> Vec<Rect> {
     let yaw = if b.bounds.d > b.bounds.w { PI / 2. } else { 0. };
     let half = vec2(FRAME_HALF, 0.495);
     let mid = Rect::new(centre, yaw, half);
-    for row in [0., -3.13, 3.13] {
+    // Stagger the machine line off the centre of the three-metre bays.
+    // Each bay then has a walkable strip next to the frame.
+    for row in [0.212, -3.19, 3.39] {
         for shift in [0., 1.5, -1.5, 3., -3.] {
             let r = Rect::new(centre + row * mid.front + shift * mid.side, yaw, half);
             if obstacles.iter().any(|v| v.overlaps(r, 1.4)) {

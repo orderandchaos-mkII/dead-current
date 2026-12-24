@@ -2,6 +2,7 @@
 #include "game.hpp"
 #include "studio-bundle.hpp"
 #include <filesystem>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -118,11 +119,16 @@ void fixtures(const std::filesystem::path &dir) {
         vector<uint8_t> stairs;
         vector<std::pair<uint32_t,vector<uint8_t>>> floors;
         for(auto &s:map.stairs)stairs.push_back(s.tread);
-        size_t floorBytes=12+stairs.size();
+        vector<vector<uint8_t>> upper;
+        const auto panes=map.panes;
+        CHECK(panes.size()>0 && panes.size()<=Glazing::capacity);
+        const size_t windowBytes=8+panes.size()*28;
+        size_t floorBytes=12+stairs.size()+windowBytes;
         for(auto &r:map.interiors) {
             CHECK(r.columns && !r.finishes.empty());
             floors.emplace_back(r.columns,r.finishes);
-            floorBytes+=8+r.finishes.size();
+            upper.push_back(r.upper);
+            floorBytes+=16+r.finishes.size()+r.upper.size();
         }
         auto bytes=studio::readLayout((dir/(string(names[area])+".layout.bin")).string());
         const auto tail=8+4*indices.size();
@@ -132,13 +138,29 @@ void fixtures(const std::filesystem::path &dir) {
         CHECK(trial::loadLiveLayout(area,bytes));
         const auto &live=trial::layout(area);
         CHECK(live.streetlights==indices);
+        CHECK(live.panes.size()==panes.size());
+        const auto pane=bytes.size()-windowBytes;
+        CHECK(std::equal(bytes.begin()+pane,bytes.begin()+pane+4,"PANE"));
+        for(size_t i=0;i<panes.size();++i) {
+            const auto &p=live.panes[i], &q=panes[i];
+            CHECK(dist(p.pos,q.pos)<.001f && dist(p.normal,q.normal)<.001f &&
+                std::abs(p.sill-q.sill)<.001f && std::abs(p.height-q.height)<.001f &&
+                std::abs(p.width-q.width)<.001f);
+        }
         CHECK(live.stairs.size()==stairs.size() && live.interiors.size()==floors.size());
         for(size_t i=0;i<stairs.size();++i)CHECK(live.stairs[i].tread==stairs[i]);
         for(size_t i=0;i<floors.size();++i) {
             CHECK(live.interiors[i].columns==floors[i].first);
             CHECK(live.interiors[i].finishes==floors[i].second);
+            CHECK(live.interiors[i].upper==upper[i]);
         }
         auto invalid=bytes;
+        std::fill(invalid.begin()+pane+16,invalid.begin()+pane+24,0); // first normal
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid=bytes;
+        std::fill(invalid.begin()+pane+4,invalid.begin()+pane+8,255);
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid=bytes;
         invalid.pop_back();
         CHECK(!trial::loadLiveLayout(area,invalid));
         invalid=bytes;
@@ -151,7 +173,32 @@ void fixtures(const std::filesystem::path &dir) {
         CHECK(trial::layout(area).interiors[0].finishes==floors[0].second);
         // A v4 bundle with lamps but no floor extension must clear old finishes.
         invalid.assign(bytes.begin(),bytes.begin()+at);
+        CHECK(!trial::loadLiveLayout(area,invalid)); // v5 always carries a pane table
+        // Reconstruct v4 site rows. It had a single upstairs medical
+        // flag, so an unmodified v5 site table is not a legacy fixture.
+        auto legacy=[](vector<uint8_t> &data,const trial::Layout &l) {
+            data[4]=4;
+            auto word=[&](size_t at){uint32_t n;std::memcpy(&n,data.data()+at,4);return n;};
+            for(size_t i=8;i+4+l.sites.size()*40<=data.size();i++) {
+                if(word(i)!=l.sites.size())continue;
+                const size_t first=i+4;
+                bool ok=true;
+                for(size_t j=0;j<l.sites.size();++j) {
+                    const size_t row=first+40*j;
+                    if(data[row+28]!=unsigned(l.sites[j].pool) || data[row+29]!=l.sites[j].level) {ok=false;break;}
+                }
+                if(!ok)continue;
+                for(size_t j=0;j<l.sites.size();++j) {
+                    auto &flag=data[first+40*j+29];
+                    flag=uint8_t(flag && l.sites[j].pool==Pool::Medic);
+                }
+                return true;
+            }
+            return false;
+        };
+        CHECK(legacy(invalid,live));
         CHECK(trial::loadLiveLayout(area,invalid));
+        CHECK(trial::layout(area).panes.empty());
         CHECK(trial::layout(area).interiors[0].finishes.empty());
         for(auto &s:trial::layout(area).stairs)CHECK(!s.tread);
         std::fill(invalid.end()-4,invalid.end(),255);
@@ -160,7 +207,8 @@ void fixtures(const std::filesystem::path &dir) {
         CHECK(!trial::loadLiveLayout(area,invalid));
         CHECK(trial::layout(area).streetlights==indices);
         // Legacy v4 data ends after stairs. Never reuse the last index.
-        invalid.assign(bytes.begin(),bytes.begin()+at-tail);
+        // Remove the malformed lamp table while retaining the v4 sites.
+        invalid.resize(at-tail);
         CHECK(trial::loadLiveLayout(area,invalid));
         CHECK(trial::layout(area).streetlights.empty());
         CHECK(trial::loadLiveLayout(area,bytes));

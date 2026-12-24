@@ -2,6 +2,7 @@
 #include "dialogue.hpp"
 #include "navigation.hpp"
 #include "orders.hpp"
+#include "rooms.hpp"
 #include "puddles.hpp"
 #include "storm.hpp"
 namespace dc {
@@ -52,6 +53,7 @@ void Game::reset() {
     time = 0;
     events.clear();
     effects.clear();
+    glazing={};
     loot.clear();
     loot.reserve(sites.size()+actors+carriedBags);
     views={};unseen={};
@@ -184,20 +186,39 @@ void Game::reset() {
             home=bits.district ? Vec{55,-15} : Vec{69,-17};
 #endif
         float phase=roll()*2*pi;
-        for (int n=0;n<160;n++) {
-            float radius=1+float(n%16)*.32f+(n>=80 ? 4.f : 0.f);
+        const auto hull=nav::body(a[id]);
+        bool placed=false;
+        for (int n=0;n<480;n++) {
+            float radius=1+float(n%16)*.32f+float(n/80)*4.f;
             Vec alt=home+front(phase+n*2.39996f)*radius;
-            if (blocked(alt,bits,.6f) || room(home,bits)!=room(alt,bits)) continue;
+            if (acoustic::roomAt(alt,bits)>=0 || !nav::roamingStart(alt,bits,hull)) continue;
+#ifdef DC_FULL_DISTRICTS
+            const auto &edges=trial::layout(bits.district).perimeter;
+            if (edges.size()==4 && (alt.x<edges[0].a.x+1 || alt.x>edges[2].a.x-1 ||
+                alt.z<edges[0].a.z+1 || alt.z>edges[2].a.z-1))continue;
+#endif
             bool clearStart=true;
-            for (auto start:district.spawns) if (dist(alt,start)<(mapSize::full ? 42.f : 26.f)) clearStart=false;
+            for (auto start:district.spawns) {
+                const float range=dist(alt,start);
+                // A free landing must not trade a collision for an opening
+                // shot down a player's insertion lane.
+                if(range<(mapSize::full?42.f:26.f) ||
+                   (range<std::max(31.f,attackReach[hollow(a[id])])+6 && clear(alt,start,bits))) {
+                    clearStart=false;
+                    break;
+                }
+            }
             for (int j=clients;j<actors;j++)
                 if ((j<id || j>=firstScav) && a[j].faction!=1 && a[j].hp>0 &&
                     dist(alt,a[j].pos)<(j>=firstScav ? 24.1f : 4.2f)) clearStart=false;
             if (!clearStart) continue;
             a[id].pos=bots[id].goal=bots[id].home=alt;
+            placed=true;
             break;
         }
-        if (dormant) a[id].hp=0;
+        // A reserved slot has no body. Never fall back to a staging
+        // position inside a wall when a district has no free nest.
+        if (dormant || !placed) a[id].hp=0;
     }
     relief={};
     placePatrols();
@@ -1061,8 +1082,17 @@ void Game::slideDoors() {
         if (open(bits,i)) continue;
         // Reverse before a moving edge can overlap a runner or a creature.
         // Check the next pose, including someone entering since the last tick.
-        const bool obstructed=(choir.alive() && inside(choir.pos,door.shape(),.58f) &&
-            gateContact(bits,i,door,[&](const Block &leaf){return inside(choir.pos,leaf,.52f);})) ||
+        auto touches=[&](Vec pos,nav::Hull body) {
+            if(!inside(pos,door.shape(),body.radius))return false;
+            return gateContact(bits,i,door,[&](const Block &leaf) {
+                const float dx=std::max(0.f,std::abs(pos.x-leaf.x)-leaf.w*.5f);
+                const float dz=std::max(0.f,std::abs(pos.z-leaf.z)-leaf.d*.5f);
+                return dx*dx+dz*dz<body.radius*body.radius;
+            });
+        };
+        const int age=time-haunt.breachAt;
+        const bool obstructed=(choir.alive() && touches(choir.pos,nav::choirBody)) ||
+            (haunt.present(age) && touches(haunt.shell(age),nav::tideBody)) ||
             std::any_of(a.begin(),a.end(),[&](const Actor &v) {
             if(v.hp>0 && v.fall.active()) {
                 // Stop the motor on an outstretched limb as well as on
@@ -1073,9 +1103,9 @@ void Game::slideDoors() {
                     if(gateContact(bits,i,door,[&](const Block &leaf){return inside(pt,leaf,.162f);}))return true;
                 }
             }
-            const float pad=v.named()?profile(v.visitor()).radius:.36f;
-            return v.hp>0 && inside(v.pos,door.shape(),pad+.05f) &&
-                gateContact(bits,i,door,[&](const Block &leaf){return inside(v.pos,leaf,pad);});
+            if(v.faction==2)return v.hp>0 && touches(v.pos,nav::body(v));
+            return v.hp>0 && inside(v.pos,door.shape(),.41f) &&
+                gateContact(bits,i,door,[&](const Block &leaf){return inside(v.pos,leaf,.36f);});
         });
         if (obstructed) {
             bits.position(i,left);

@@ -1,4 +1,6 @@
 #include "orders.hpp"
+#include "horror-space.hpp"
+#include "rooms.hpp"
 
 namespace dc {
 using orders::decision;
@@ -8,7 +10,7 @@ using orders::decision;
 bool Game::unseenEntry(Vec entry,bool firstWatch) const {
     // The initial shift can take up assigned indoor stations. A later
     // reinforcement must walk in from a separate, empty street.
-    if (blocked(entry,bits,.54f) || (!firstWatch && room(entry,bits)>=0)) return false;
+    if (blocked(entry,bits,.54f) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
     const float floor=elevation(entry,bits);
     for (int j=0;j<actors;++j) {
         const auto &other=a[j];
@@ -109,9 +111,24 @@ bool walkIn(Game &g,int id,unsigned roll) {
 bool nestArrival(Game &g,int id,Vec nest,float phase) {
     for (int p=0;p<clients;++p)
         if(g.a[p].hp>0 && dist(g.a[p].pos,nest)<45.f)return false;
-    for (int n=0;n<36;++n) {
-        Vec alt=nest+front(phase+n*2.39996f)*(1.5f+float(n%9)*.75f);
-        if (!g.unseenEntry(alt) || g.guarded(alt,18.f))continue;
+    // Crowded streets can leave no unobserved ground in the original
+    // 7.5 m ring. Probe the perimeter of the same block before deferring
+    // the arrival. Keep the visibility, player and patrol exclusions.
+    for (int n=0;n<72;++n) {
+        const float radius=(n<36?1.5f:8.25f)+float(n%9)*.75f;
+        Vec alt=nest+front(phase+n*2.39996f)*radius;
+#ifdef DC_FULL_DISTRICTS
+        // The terrain continues beyond the district into the backdrop.
+        // Keep replacements inside the surveyed streets, including when a
+        // peripheral nest needs the wider set of search positions.
+        const auto &edges=trial::layout(g.bits.district).perimeter;
+        if (edges.size()==4) {
+            const Vec lo=edges[0].a,hi=edges[2].a;
+            if (alt.x<lo.x+1 || alt.x>hi.x-1 || alt.z<lo.z+1 || alt.z>hi.z-1)continue;
+        }
+#endif
+        if (!nav::roamingStart(alt,g.bits,nav::body(g.a[id])) ||
+            !g.unseenEntry(alt) || g.guarded(alt,18.f))continue;
         bool close=false;
         for(int p=0;p<clients;++p) if(g.a[p].hp>0 && dist(g.a[p].pos,alt)<45.f)close=true;
         if(close)continue;

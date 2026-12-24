@@ -282,7 +282,9 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
     window.graphicsTest={uploads:0,walls:0,scene:0};
     gl.texImage3D=function(...args){
       if(args[3]===768 && args[4]===768 && args[5]===2) window.graphicsTest.uploads++;
-      if(args[3]===384 && args[4]===384 && args[5]===8) window.graphicsTest.walls++;
+      // Eight exterior plates and twelve interior print sheets use
+      // a single texture array on both High and Ultra.
+      if(args[3]===384 && args[4]===384 && args[5]===8+12) window.graphicsTest.walls++;
       return upload.apply(this,args);
     };
     // The shared depth texture tracks the scene resolution even when

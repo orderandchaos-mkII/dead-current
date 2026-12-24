@@ -21,7 +21,12 @@ void prepare(Game &g,int area) {
     g.nextRival=g.relief.checkAt=limit;
     g.a[0].yaw=g.input[0].yaw=-pi*.5f;
 }
-Vec street(int area) {return field::chase[area];}
+Vec street(int area) {
+    // The live ballistic lanes pass beside vans and lamp standards.
+    // Use a stretch with room for the Ox, the airborne shell and a dodge.
+    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192}};
+    return lanes[area];
+}
 void spawn(Game &g,int id,int kind,Vec base) {
     auto &v=g.a[id];
     v.faction=2;v.hp=255;v.pos=base;v.yaw=pi*.5f;
@@ -50,7 +55,7 @@ Result attempt(const Game &seed,int kind,float range,Run how) {
     auto &in=g.input[0];
     q.pos=base+Vec{range,0};
     spawn(g,id,kind,base);
-    CHECK(!blocked(q.pos,g.bits) && !blocked(base,g.bits) && clear(base,q.pos,g.bits));
+    CHECK(!blocked(q.pos,g.bits) && nav::fits(base,g.bits,nav::body(v)) && clear(base,q.pos,g.bits));
     if (how==Run::Cross || how==Run::Brake) in.x=1;
     else if (how!=Run::Stand) in.z=-1;
     if (how==Run::Sprint) in.sprint=1;
@@ -166,6 +171,22 @@ void moths(const Game &seed) {
         if(d<20.6f || d>29.6f)continue;
         const Vec line=(to-from)*(1/d);
         if(!nav::walkable(from,to+line*6.f,seed.bits,.4f) || !clear(from,to,seed.bits))continue;
+        // Place the running lane inside both light pools. A clear line
+        // down the centre is sometimes too close to a van for the wings.
+        const auto wings=nav::body(V::Moth).lifted(threat::moth::altitude);
+        Vec start{};
+        bool runway=false;
+        for(float x:{0.f,.75f,-.75f,1.5f,-1.5f,2.25f,-2.25f}) {
+            const Vec side=Vec{-line.z,line.x}*x;
+            const float inside=std::sqrt(threat::moth::pool*threat::moth::pool-x*x);
+            start=to+side-line*(inside+.6f);
+            const Vec launch=start-line*14.8f;
+            if(!nav::walkable(start,to+side+line*6,seed.bits,.4f) ||
+               !nav::horrorWalk(launch,to+side,seed.bits,wings))continue;
+            runway=true;
+            break;
+        }
+        if(!runway)continue;
         auto copy=std::make_unique<Game>(seed);
         auto &g=*copy;
         constexpr int id=firstVisitor;
@@ -174,7 +195,7 @@ void moths(const Game &seed) {
         g.relief.musterAt=g.relief.horrorAt=g.relief.waveAt=limit;
         // Spacing varies around corners. Start the runner just outside
         // the second pool of light, always 14.8 m ahead of the Moth.
-        p.pos=to-line*(threat::moth::pool+.6f);
+        p.pos=start;
         v.pos=p.pos-line*14.8f;v.hp=255;v.faction=2;v.look=8|(int(V::Moth)<<4);
         v.yaw=std::atan2(line.x,-line.z);
         e.start=bot.goal=bot.home=v.pos;e.nextCall=g.time+330;
@@ -217,6 +238,7 @@ void moths(const Game &seed) {
             if(i==100)g.input[0].z=g.input[0].sprint=0;
             Vec previous=v.pos;
             g.step();
+            CHECK(nav::fits(v.pos,g.bits,nav::body(v).lifted(v.jump)));
             if(v.action()==Gesture::Strike) {
                 launched=true;
                 CHECK(!e.baskUntil && g.outage(v.pos));

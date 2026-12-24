@@ -145,6 +145,10 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     };
     for (const Strike &s : g.effects) {
         if (s.round != g.round || !s.valid()) continue;
+        if(s.kind==Fx::Glass) {
+            marks.shatter(s);
+            continue;
+        }
         if (s.kind == Fx::Fall || s.kind == Fx::Blood) {
             Vec force=s.impulse.active()?s.impulse.velocity():s.to-s.from;
             if (force.len() > .001f) force = force * (1/force.len());

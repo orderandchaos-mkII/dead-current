@@ -171,6 +171,22 @@ function plate(key){
   assert.equal(stationShots.size,4)
   const stairs=d.stairs.map(([x,z,levels,axis],i)=>
     put(key+'S'+id3(i),'Stairs '+num(i),'stair',x,z,stationShots.get(key+'S'+id3(i)),{levels,axis}))
+  // Link through the same storey plan that placed the supplies. A stair
+  // can reach several search points, on either upper floor of a hotel.
+  const upstairs=new Map()
+  for(const lot of d.lots)for(const [level,floor] of lot.floors.entries()){
+    if(!level)continue
+    const [a,b,,c]=lot.plan,[u,v]=floor.stair
+    const [x,z]=a.map((p,i)=>p+u*(b[i]-p)/lot.w+v*(c[i]-p)/lot.d)
+    const owners=stairs.filter(p=>Math.hypot(x-p.x,z-p.z)<.01)
+    assert.equal(owners.length,1,lot.address+' staircase')
+    const stair=owners[0]
+    assert.equal(stair.levels,lot.stories)
+    for(const [i] of floor.stock){
+      assert(!upstairs.has(i)&&d.stock[i][7]===level,lot.address+' upper storey')
+      upstairs.set(i,{stair,title:floor.title})
+    }
+  }
   const tin=d.stock.findIndex(p=>p[2]==='AmmoBox')
   for(const [i,[x,z,pool,name,ax,az,,level,shelf]] of d.stock.entries()){
     const job=jobs[i],layer=job?'job':types[pool]||'stores'
@@ -178,14 +194,11 @@ function plate(key){
     const pin=put(key+'L'+id3(i),job?job[0]+' / '+name:name,layer,x,z,shot,
       {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.[1],openGun:pool.endsWith('Gun')||undefined})
     if(level) {
-      // Upstairs treatment is one 3 m cell from the lobby, which is one
-      // cell back from the well. Keep the link in both directions.
-      const owners=stairs.filter(p=>Math.abs(Math.hypot(ax-p.x+3*p.axis[0],az-p.z+3*p.axis[1])-3)<.01)
-      assert.equal(owners.length,1,pin.id+' staircase')
-      const stair=owners[0]
-      assert(!stair.aid)
-      stair.aid=pin.id
+      const {stair,title}=upstairs.get(i)
+      if(!stair.supplies)stair.supplies=[]
+      stair.supplies.push(pin.id)
       pin.stair=stair.id
+      pin.room=title
     }
   }
   for(const [i,[x,z,yaw,model,scale]] of d.props.entries()){
@@ -203,7 +216,7 @@ function plate(key){
     pin.access=models[model].stairs.map(([u,v])=>{
       const dx=c*u+s*v,dz=c*v-s*u
       const stair=stairs.find(p=>Math.hypot(p.x-x-dx,p.z-z-dz)<.01)
-      assert(stair&&!stair.aid&&!stair.tower,id+' entrance')
+      assert(stair&&!stair.supplies&&!stair.tower,id+' entrance')
       const side=Math.abs(dx)>Math.abs(dz)?(dx>0?'east':'west'):(dz>0?'south':'north')
       stair.name='Watchtower · '+side+' stairs'
       stair.tower=id

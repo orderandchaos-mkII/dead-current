@@ -171,6 +171,8 @@ struct ExportInterior {
     // Zero marks the holes in a concave building.
     columns: usize,
     finishes: Vec<u8>,
+    story: f32,
+    upper: Vec<u8>,
 }
 
 #[derive(Clone, Copy)]
@@ -182,7 +184,13 @@ struct ExportFixture {
     h: f32,
 }
 
+/// Centre on the glass plane, outward normal, then absolute sill and clear spans.
+struct ExportPane {
+    centre:[f32;2], normal:[f32;2], sill:f32, width:f32, height:f32,
+}
+
 struct ExportedLayout {
+    panes: Vec<ExportPane>,
     heights: Vec<i16>,
     blocks: Vec<CollBlock>,
     trunks: Vec<CollBlock>,
@@ -478,7 +486,7 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
 
     // Header
     out.extend_from_slice(b"DCLY");
-    push_u32(&mut out, 4);
+    push_u32(&mut out, 5);
 
     // 513 x 513 int16 heightfield
     for &h in &l.heights {
@@ -679,6 +687,16 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_u32(&mut out,room.columns as u32);
         push_u32(&mut out,room.finishes.len() as u32);
         out.extend_from_slice(&room.finishes);
+        push_f32(&mut out,room.story);
+        push_u32(&mut out,room.upper.len() as u32);
+        out.extend_from_slice(&room.upper);
+    }
+    out.extend_from_slice(b"PANE");
+    push_u32(&mut out,l.panes.len() as u32);
+    for p in &l.panes {
+        for x in [p.centre[0],p.centre[1],p.normal[0],p.normal[1],p.sill,p.width,p.height] {
+            push_f32(&mut out,x);
+        }
     }
     out
 }
@@ -899,7 +917,7 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     for h in &l.interiors {
         writeln!(
             src,
-            "        {{{},{},{},{},{{{},{}}},{},{},{},{},{},{{{}}},{},{{{}}}}},",
+            "        {{{},{},{},{},{{{},{}}},{},{},{},{},{},{{{}}},{},{{{}}},{},{{{}}}}},",
             h.first,
             h.doors,
             h.job,
@@ -913,7 +931,9 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
             cf(h.ceiling),
             h.slabs.iter().map(|r|format!("{{{{{},{}}},{},{}}}",cf(r[0]),cf(r[1]),cf(r[2]),cf(r[3]))).collect::<Vec<_>>().join(","),
             h.columns,
-            h.finishes.iter().map(u8::to_string).collect::<Vec<_>>().join(",")
+            h.finishes.iter().map(u8::to_string).collect::<Vec<_>>().join(","),
+            cf(h.story),
+            h.upper.iter().map(u8::to_string).collect::<Vec<_>>().join(",")
         )
         .unwrap();
     }
@@ -940,6 +960,12 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     emit_fixtures(&mut src, "lifts", &l.lifts);
     emit_fixtures(&mut src, "receivers", &l.receivers);
 
+    writeln!(src,"    m.panes = {{").unwrap();
+    for p in &l.panes {
+        writeln!(src,"        {{{{{},{}}},{{{},{}}},{},{},{}}},",
+            cf(p.centre[0]),cf(p.centre[1]),cf(p.normal[0]),cf(p.normal[1]),cf(p.sill),cf(p.width),cf(p.height)).unwrap();
+    }
+    writeln!(src,"    }};").unwrap();
     writeln!(src, "    return m;").unwrap();
     writeln!(src, "}}").unwrap();
     writeln!(src, "#endif").unwrap();
@@ -1034,6 +1060,45 @@ fn subdivide_tri(t: Tri3, max_edge: f32, out: &mut Vec<Tri3>, depth: u8) {
         let m = mid(t.v[2], t.v[0]);
         subdivide_tri(Tri3 { v: [t.v[0], t.v[1], m] }, max_edge, out, depth + 1);
         subdivide_tri(Tri3 { v: [m, t.v[1], t.v[2]] }, max_edge, out, depth + 1);
+    }
+}
+
+/// Keep the clear part of a tabletop free for the search ray. A CRT,
+/// printer, peg board or backrest only stops a round over its own footprint.
+fn fitting(blocks:&mut Vec<CollBlock>,id:&str,origin:glam::Vec2,r:crate::footprint::Rect,
+    angle:f32,scale:f32,y:f32,h:f32){
+    let deck=crate::rooms::counter(id).map_or(h,|pad|(pad.y*scale).min(h));
+    emit_hull(blocks,r.c.x,r.c.y,angle,r.half.x*1.94,r.half.y*1.94,deck,y,0);
+    if h-deck<0.055{return}
+    let mut raised=|x:f32,z:f32,w:f32,d:f32,top:f32|{
+        let c=origin+(r.side*x+r.front*z)*scale;
+        let height=top*scale-deck;
+        if height>0.049{emit_hull(blocks,c.x,c.y,angle,w*scale,d*scale,height,y+deck,0);}
+    };
+    match id {
+        "range"=>{
+            // The gap between worktop and hood remains open. Trace the
+            // splashback, cupboards and cooking hood at their real depths.
+            raised(0.,-0.338,2.012,0.04,2.235);
+            let top=origin-r.front*(0.123*scale);
+            emit_hull(blocks,top.x,top.y,angle,2.018*scale,0.445*scale,0.741*scale,y+1.515*scale,0);
+        }
+        "type-86"=>raised(-0.443,-0.16,0.514,0.412,1.34),
+        "copy-room"=>raised(-0.37,-0.03,0.655,0.412,1.077),
+        "shortwave"=>raised(0.33,-0.09,0.877,0.473,1.291),
+        "scope-bench"=>raised(-0.428,-0.128,0.666,0.419,1.19),
+        "pigeonholes"=>raised(0.,-0.21,1.956,0.333,1.691),
+        "teller"=>{raised(0.,-0.317,2.,0.115,1.19);raised(-0.517,-0.066,0.41,0.327,1.128);}
+        "cash-wrap"=>raised(-0.49,-0.04,0.468,0.47,1.108),
+        "valet"=>raised(-0.404,-0.216,0.34,0.12,1.735),
+        "folding"=>raised(-0.47,0.,0.485,0.429,1.05),
+        "coffee"=>raised(-0.262,-0.06,0.789,0.377,1.35),
+        "chemist"=>raised(0.,-0.258,1.816,0.241,1.966),
+        "tools"=>raised(0.,-0.381,1.816,0.059,1.709),
+        "centrifuge"=>raised(-0.425,0.,0.479,0.451,1.095),
+        "dispatch"=>raised(-0.56,0.,0.578,0.552,1.23),
+        "diner-booth"=>for side in [-1.,1.]{raised(side*1.016,0.,0.18,1.22,1.052)},
+        _=>{}
     }
 }
 
@@ -1512,9 +1577,9 @@ fn write_native_bin_mesh(
             } else if mat == 77 {
                 let seed=((t.v[0].mat - 77.) * 1024.).round() as u8;
                 [[seed, 0, 0]; 3]
-            } else if mat == 73 {
+            } else if mat == 73 || mat == 109 {
                 t.v.map(|v|{
-                    let code=((v.mat-73.)*1024.).round() as u8;
+                    let code=((v.mat-mat as f32)*1024.).round() as u8;
                     [(code&1)*255,((code>>1)&1)*255,code>>2]
                 })
             } else if is_wall_skin {
@@ -1836,6 +1901,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     }
 
     let mut stairs=Vec::new();
+    let mut panes=Vec::new();
     let mut case_hulls=Vec::new();
     // B1. Building Exterior Walls & Interior Partitions (with crisp walkable doorways!)
     for b in &solved.buildings {
@@ -1846,7 +1912,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         let story_h = b.style.story_height;
         let cs = b.xform.angle.cos();
         let sn = b.xform.angle.sin();
-        for e in &b.edges {
+        for (ei,e) in b.edges.iter().enumerate() {
             let h_tot = (e.floors.max(1) as f32 * story_h).min(18.0);
             let wp = local_to_world_xf(&b.xform, e.wx, e.wz);
             // Tangent along wall edge in local frame = (-dir.dz, dir.dx)
@@ -1890,7 +1956,26 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                     emit_hull(&mut blocks, cx, cz, wall_yaw, crate::footprint::SHELL, gap, h_tot-lintel, lintel, 0);
                 }
             } else {
-                emit_hull(&mut blocks, cx, cz, wall_yaw, crate::footprint::SHELL, CELL_SIZE + 0.04, h_tot, 0.0, 0);
+                // Continuous full-width bands below, between and above clear
+                // openings keep the entire footprint solid to pedestrians.
+                let mut from=0.;
+                let thick=crate::footprint::SHELL;
+                for pane in b.windows.iter().filter(|p|p.edge==ei &&
+                    p.treatment==crate::rooms::windows::Treatment::Glass) {
+                    let sill=pane.level as f32 * story_h+pane.sill;
+                    emit_hull(&mut blocks,cx,cz,wall_yaw,thick,CELL_SIZE+0.04,sill-from,from,0);
+                    let stub=(CELL_SIZE-pane.width)*0.5;
+                    for side in [-1.,1.] {
+                        let x=side*(pane.width+stub)*0.5;
+                        emit_hull(&mut blocks,cx+x*wtx,cz+x*wtz,wall_yaw,thick,stub,pane.height,sill,0);
+                    }
+                    panes.push(ExportPane {centre:[cx,cz],normal:[wnx,wnz],
+                        sill:b.base_y+sill, width:pane.width,height:pane.height});
+                    from=sill+pane.height;
+                }
+                if h_tot>from {
+                    emit_hull(&mut blocks,cx,cz,wall_yaw,thick,CELL_SIZE+0.04,h_tot-from,from,0);
+                }
             }
         }
 
@@ -1944,7 +2029,22 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
         for bay in crate::upper::plan(b) {
             let [w,h,d]=bay.dims();
-            emit_hull(&mut blocks,bay.point.x,bay.point.y,bay.yaw,w,d,h,bay.floor,0);
+            if let Some(a)=bay.fixture{
+                if a.partition(){
+                    use crate::rooms::dividers::{HEIGHT,GAP};
+                    emit_hull(&mut blocks,bay.point.x,bay.point.y,bay.yaw,w,d,h,bay.floor,0);
+                    if a.opening().is_some(){
+                        let (sn,cs)=bay.yaw.sin_cos();
+                        let p=bay.point+glam::vec2(cs,-sn)*((w+GAP)*0.5);
+                        emit_hull(&mut blocks,p.x,p.y,bay.yaw,GAP,d,h-HEIGHT,bay.floor+HEIGHT,0);
+                    }
+                    continue
+                }
+                let r=crate::footprint::Rect::new(bay.point,bay.yaw,glam::vec2(w,d)*0.5);
+                fitting(&mut blocks,a.id,bay.origin(),r,bay.yaw,a.scale,bay.floor,h);
+            }else{
+                emit_hull(&mut blocks,bay.point.x,bay.point.y,bay.yaw,w,d,h,bay.floor,0);
+            }
         }
         let well=crate::circulation::stair_cell(b);
         for c in &b.cells {
@@ -1977,7 +2077,15 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 continue
             }
             if p.is_loot || bottom>crate::footprint::FLOOR+0.02 || h<0.45 || r.half.max_element()<0.27{continue}
-            emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,h+bottom,0.,0);
+            if p.asset_id=="display-wall" {
+                // The lower plinth is deeper than the bank of CRTs.
+                emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,0.454+bottom,0.,0);
+                emit_hull(&mut blocks,p.wx,p.wz,p.angle,1.605,0.461,h-0.454,0.454+bottom,0);
+            } else if crate::rooms::counter(p.asset_id).is_some() {
+                fitting(&mut blocks,p.asset_id,glam::vec2(p.wx,p.wz),r,p.angle,p.scale,bottom,h);
+            }else{
+                emit_hull(&mut blocks,r.c.x,r.c.y,p.angle,r.half.x*1.94,r.half.y*1.94,h+bottom,0.,0);
+            }
         }
 
         crate::mesh_builder::equipment_solids(b,|r,y,h|{
@@ -2960,14 +3068,22 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         let columns=(b.bounds.w/CELL_SIZE).round() as usize;
         let rows=(b.bounds.d/CELL_SIZE).round() as usize;
         let mut finishes=vec![0;columns*rows];
+        let levels=crate::stairs::levels(b);
+        let mut upper=vec![0;columns*rows*levels.saturating_sub(1) as usize];
         for cell in &b.cells {
             let x=cell.gx-(b.bounds.x0/CELL_SIZE).round() as i32;
             let z=cell.gz-(b.bounds.z0/CELL_SIZE).round() as i32;
-            finishes[z as usize*columns+x as usize]=crate::catalogue::room_floor_color(&cell.room_type).1 as u8;
+            let index=z as usize*columns+x as usize;
+            finishes[index]=crate::rooms::finishes::surface(b,cell,0).1 as u8;
+            for level in 1..levels.min(cell.floors) {
+                upper[(level-1) as usize*finishes.len()+index]=crate::rooms::finishes::surface(b,cell,level).1 as u8;
+            }
         }
         interiors.push(ExportInterior {
             columns,
             finishes,
+            story:b.style.story_height,
+            upper,
             first: first_t,
             doors: vb.openings.len() as i32,
             job: first_w,
@@ -3377,11 +3493,12 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     let breakers=vec![wall_station([-58.,-12.],1.42,1.4),wall_station([58.,12.],1.42,1.4)];
     let mut receivers=Vec::new();
     for b in &solved.buildings {
-        for p in b.interior_props.iter().filter(|p|p.asset_id=="television") {
+        for p in b.interior_props.iter().filter(|p|matches!(p.asset_id,"television"|"display-wall")) {
             let (fx,fz)=p.angle.sin_cos();
-            let px=p.wx+(0.352*fx-0.067*fz)*p.scale;
-            let pz=p.wz+(0.352*fz+0.067*fx)*p.scale;
-            receivers.push(ExportFixture{px,pz,fx,fz,h:b.base_y+p.y+0.34*p.scale-floor_height_at(px,pz)});
+            let (x,y,z)=if p.asset_id=="display-wall"{(0.,0.677,0.286)}else{(-0.067,0.34,0.352)};
+            let px=p.wx+(z*fx+x*fz)*p.scale;
+            let pz=p.wz+(z*fz-x*fx)*p.scale;
+            receivers.push(ExportFixture{px,pz,fx,fz,h:b.base_y+p.y+y*p.scale-floor_height_at(px,pz)});
         }
     }
     // Keep a clear listening point first for the close-up inspection camera.
@@ -3535,6 +3652,24 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             );
             push_aisle(wp);
         }
+        // The backs of long work benches and island shelves can hide a
+        // return from every cell centre. Seed the approach to each display
+        // and the turns around its ends in the actual local frame.
+        for prop in &b.interior_props {
+            if crate::rooms::counter(prop.asset_id).is_none() &&
+                !matches!(prop.asset_id,"warehouse-rack"|"crate"){continue}
+            let r=crate::assets::size(prop.source,prop.asset_id,prop.bounds)
+                .rect(glam::vec2(prop.wx,prop.wz),prop.angle,prop.scale);
+            for k in [-1.,1.] {
+                let p=r.c+r.front*(r.half.y+0.714)+r.side*k*(r.half.x+0.676);
+                push_aisle(p.to_array());
+            }
+        }
+        for p in b.partitions.iter().filter(|p|p.has_door){
+            for k in [-1.,0.,1.] {
+                push_aisle(local_to_world_xf(&b.xform,p.wx+p.dir.dx as f32*k*1.17,p.wz+p.dir.dz as f32*k*1.17));
+            }
+        }
     }
     for r in &net.roads {
         let mut last = [1e9f32, 1e9f32];
@@ -3634,6 +3769,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         breakers,
         lifts,
         receivers,
+        panes,
         lift_anchor,
         dead_drop_site_indices,
         dead_drop_coords,
@@ -3672,6 +3808,139 @@ pub fn write_probes(scene:&Scene,solved:&SolvedScene,verts:&[Vertex],path:&Path)
     let probes=crate::cover::probes(solved);
     std::fs::write(path.with_extension("rays"),probes.as_bytes()).map_err(|e|e.to_string())?;
     Ok(probes.lines().count()*2)
+}
+
+// Small local-space plans for the interior guide. Metres and yaw follow
+// Studio convention, with the origin at the corner of the ground slab.
+// These records are in the review JSON only, never the runtime map.
+fn room_plan(
+    b: &SolvedBuilding,
+    level: u32,
+    f: crate::rooms::Floor,
+    l: &ExportedLayout,
+) -> serde_json::Value {
+    use crate::rooms::{
+        centre,
+        windows::{face, Treatment},
+        Axes,
+    };
+    use glam::{vec2, Vec2};
+    use serde_json::json;
+    let axes = Axes::new(b.bounds, b.street_dir);
+    let local = |x, z| Vec2::from_array(crate::wfc_solver::world_to_local_xf(&b.xform, x, z));
+    let small = |v: f32| (v * 1000.).round() / 1000.;
+    let point = |p: Vec2| [small(p.x - b.bounds.x0), small(p.y - b.bounds.z0)];
+    let rect = |r: crate::footprint::Rect| {
+        let [x, z] = point(r.c);
+        [
+            x,
+            z,
+            small(r.half.x * 2.),
+            small(r.half.y * 2.),
+            small(r.front.x.atan2(r.front.y)),
+        ]
+    };
+    let mut kit = Vec::new();
+    let mut models = Vec::new();
+    if level == 0 {
+        for a in &b.interior_props {
+            let m = crate::assets::size(a.source, a.asset_id, a.bounds);
+            let r = m.rect(local(a.wx, a.wz), a.angle - b.xform.angle, a.scale);
+            kit.push(rect(r));
+            models.push(a.asset_id);
+        }
+    } else {
+        for a in b
+            .upstairs
+            .iter()
+            .filter(|a| a.level == level)
+            .filter_map(|a| a.fixture)
+        {
+            kit.push(rect(a.rect));
+            models.push(a.id);
+        }
+    }
+    let cells = b
+        .cells
+        .iter()
+        .filter(|c| c.floors > level)
+        .map(|c| {
+            let p = centre(c.gx, c.gz);
+            let [x, z] = point(p);
+            [x, z, if f.rear(axes, p) { 1. } else { 0. }]
+        })
+        .collect::<Vec<_>>();
+    let mut walls = Vec::new();
+    let mut leaves = Vec::new();
+    if level == 0 {
+        for p in &b.partitions {
+            if p.has_door {
+                leaves.push(rect(crate::footprint::open_leaf(p)));
+            }
+            let gap = if p.has_door { p.door_width } else { 0. };
+            walls.push(json!([
+                point(vec2(p.wx, p.wz)),
+                [p.dir.dx, p.dir.dz],
+                small(gap)
+            ]));
+        }
+    }
+    let mut borders = Vec::new();
+    for (i, e) in b.edges.iter().enumerate().filter(|(_, e)| e.floors > level) {
+        let bay = crate::rooms::windows::bay(b, i, level);
+        let (kind, width) = match bay {
+            Some(w) if w.treatment == Treatment::Glass => ("glass", w.width),
+            Some(w) if w.treatment == Treatment::Boards => ("boards", w.width),
+            Some(w) if w.treatment == Treatment::Panel => ("print", 1.),
+            _ if level == 0 && e.module == "roller_shutter" => ("door", 2.28),
+            _ if level == 0 && e.has_door => ("door", e.door_width),
+            _ => ("wall", 0.),
+        };
+        borders.push(json!([
+            point(vec2(e.wx, e.wz)),
+            face(e).to_array(),
+            kind,
+            small(width)
+        ]));
+    }
+    let stock = l
+        .sites
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| {
+            if s.level as u32 != level {
+                return None;
+            }
+            let p = local(s.sx, s.sz);
+            if !b
+                .cells
+                .iter()
+                .any(|c| c.floors > level && (p - centre(c.gx, c.gz)).abs().max_element() < 1.5)
+            {
+                return None;
+            }
+            Some(json!([i, point(p), point(local(s.ax, s.az))]))
+        })
+        .collect::<Vec<_>>();
+    let count = |t| {
+        b.windows
+            .iter()
+            .filter(|w| w.level == level && w.treatment == t)
+            .count()
+    };
+    let equipment = if level == 0 {
+        b.workstation.into_iter().map(rect).collect::<Vec<_>>()
+    } else {
+        crate::mesh_builder::spinning_floor(b)
+            .into_iter()
+            .map(rect)
+            .collect()
+    };
+    json!({"title":f.title,"front":format!("{:?}",f.front),"back":format!("{:?}",f.back),
+        "layout":format!("{:?}",f.plan),"models":models,"glass":count(Treatment::Glass),
+        "boards":count(Treatment::Boards),"prints":count(Treatment::Panel),
+        "size":[b.bounds.w,b.bounds.d],"cells":cells,"kit":kit,"walls":walls,"leaves":leaves,"edges":borders,
+        "stair":b.stairs.map(rect),"stock":stock,"equipment":equipment})
 }
 
 /// One coordinate source for the interactive atlas, native and browser builds.
@@ -3734,7 +4003,10 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
             let [x,z]=local_to_world_xf(&b.xform,m.c.x,m.c.y);
             [x,z,m.front.x.atan2(m.front.y)+b.xform.angle,m.half.x,m.half.y]
         });
-        lots.push(json!({"id":b.id,"name":name,"room":room,"kind":b.spec.id,"landmark":b.spec.landmark,"station":station,
+        let floors=b.occupant.map(|o|o.floors.iter().enumerate().map(|(level,&f)|
+            room_plan(b,level as u32,f,l)
+        ).collect::<Vec<_>>());
+        lots.push(json!({"id":b.id,"address":b.occupant.map(|o|o.address),"floors":floors,"name":name,"room":room,"kind":b.spec.id,"landmark":b.spec.landmark,"station":station,
             "x":x,"z":z,"stories":b.style.max_floors,"doors":doors,
             "plan":footprint.outer.corners().map(|p|p.to_array()),
             "solids":footprint.solids.iter().map(|r|[r.c.x,r.c.y,r.half.x*2.,r.half.y*2.]).collect::<Vec<_>>()}));
@@ -3751,6 +4023,7 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         "walls":s.urban.resolved_walls.iter().map(|w|json!([w.ax,w.az,w.bx,w.bz,w.wall_type])).collect::<Vec<_>>(),
         "ground":scene.strokes,"homes":l.homes,"nests":l.nests,"rivals":l.rivals,"visits":l.visits,
         "props":props,"phones":fixtures(&l.phones),"breakers":fixtures(&l.breakers),
+        "windows":l.panes.iter().map(|p|json!([p.centre,p.normal,p.sill,p.width,p.height])).collect::<Vec<_>>(),
         "tvs":fixtures(&l.receivers),"lift":l.lift_anchor,"liftButtons":fixtures(&l.lifts),
         "sidings":scene.markers.iter().filter(|m|m.kind=="siding").map(|m|[m.x,m.z]).collect::<Vec<_>>(),
         "doors":l.doors.iter().map(|d|json!([d.x,d.z,d.width,d.crosswise])).collect::<Vec<_>>(),

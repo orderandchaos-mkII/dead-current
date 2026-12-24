@@ -23,7 +23,7 @@ function revision() {
     hash.update(mesh).update(fs.readFileSync(path.join(build,'districts',key+'.layout.bin')))
   }
   // Projection, post-processing and surface inks change every camera too.
-  for (const file of ['scene.vert','scene.frag','tape.frag','walls.bin.gz']) {
+  for (const file of ['scene.vert','scene.frag','tape.frag','walls.bin.gz','interiors.bin.gz']) {
     const asset=fs.readFileSync(path.join(build,'assets',file))
     assert(asset.equals(fs.readFileSync(path.join(root,'assets',file))),file+' is stale. Rebuild the game before capture.')
     hash.update(asset)

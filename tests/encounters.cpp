@@ -172,7 +172,8 @@ void door() {
     auto &v=g.a[enemy];
     auto &q=g.a[0];
     auto &b=g.bots[enemy];
-    v.pos={-4,58.96f}; q.pos={-4,55.31f};
+    // Leave the Rasp clear of the closing leaves, within batter range.
+    v.pos={-4,59.22f}; q.pos={-4,55.31f};
     g.bits|=1<<1;
     CHECK(g.sight(enemy,0));
     b.target=0;b.alert=true;b.seen=0;b.goal=q.pos;

@@ -55,6 +55,8 @@ mod raids;
 mod ref_trace;
 #[path = "../src/renderer_3d.rs"]
 mod renderer_3d;
+#[path = "../src/rooms.rs"]
+mod rooms;
 #[path = "../src/road_solver.rs"]
 mod road_solver;
 #[path = "../src/spatial_sdf.rs"]

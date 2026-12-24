@@ -299,7 +299,7 @@ bool Game::fireGuard(int id,int n,float power) {
         ray.h=std::max(.08f,ray.h+.65f*roll()-.37f);
     }
     const auto shot=sweep(id,ray,profile,bits,hit?n:NoTarget);
-    effect(shot.trail);
+    fireTrail(shot.trail);
     flyby(id,shot);
     if (shot.target>=0) {
         const float scale=profile.power/Kit{arm.frame}.pulse().power;
@@ -437,7 +437,14 @@ void Game::think(int id) {
     } else if (b.target<0 && !b.alert && (time+id)%24==0 && (dist(v.pos,b.goal)<1 || roll()<.045f)) {
         const float span=mapSize::full && beast ? 22.f : 8.f;
         Vec candidate=b.home+Vec{(roll()*2.f-1.f)*span,(roll()*2.f-1.f)*span};
-        if (!blocked(candidate,bits,.5f) && (!beast || !guarded(candidate,7))) b.goal=candidate;
+        // Give a foraging Hollow in a narrow yard a local walk if it
+        // still hasn't left its nest after one complete feeding pose.
+        if (beast && time-b.forage>=91 && time-b.forage<156 && dist(v.pos,b.goal)<1 &&
+            dist(v.pos,b.home)<1) {
+            candidate=nav::firstStride(v.pos,bits,nav::body(v),id+time/24);
+        }
+        if (beast ? nav::fits(candidate,bits,nav::body(v)) && !guarded(candidate,7)
+                  : !blocked(candidate,bits,.5f)) b.goal=candidate;
     }
     const Vec dest=nav::steer(*this,id);
     Vec delta=dest-v.pos;

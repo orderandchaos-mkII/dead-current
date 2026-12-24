@@ -54,6 +54,28 @@ impl Plan {
             self.shop(shop,centre,size,turn,sign,tone);
         }
     }
+    /// Extend one local face of a surveyed rectangular parcel. Rotation is
+    /// about its centre, so compensate for the moving pivot and hold the
+    /// opposite wall in place. Keep the lot ID, ground and upper uses intact.
+    fn extend_lot(&mut self, parcel: &str, dx: i32, dz: i32) {
+        use crate::model::{key_of, parse_key};
+        assert_eq!(dx.abs() + dz.abs(), 1);
+        let cells: Vec<_> = self.0.cells.iter().filter(|(_,v)| v.building_id == parcel)
+            .map(|(key, cell)| (parse_key(key).unwrap(), cell.clone())).collect();
+        let side = cells.iter().map(|((x,z),_)| x*dx+z*dz).max().unwrap();
+        for ((x,z),cell) in cells {
+            if x*dx+z*dz != side { continue }
+            let at=key_of(x+dx,z+dz);
+            assert!(!self.0.cells.contains_key(&at), "No spare garden at {parcel}");
+            self.0.cells.insert(at,cell);
+        }
+        let xf=self.0.transforms.entry(parcel.to_owned()).or_default();
+        let (sn,cs)=xf.angle.sin_cos();
+        let (x,z)=(1.5*dx as f32,1.5*dz as f32);
+        xf.ox+=(cs-1.)*x+sn*z;
+        xf.oz+=(cs-1.)*z-sn*x;
+    }
+
     fn feature(&mut self,parcel:&str,key:&str){
         let spec=crate::catalogue::building_spec(key);
         assert_eq!(spec.landmark,Some(key));
@@ -101,6 +123,9 @@ impl Plan {
 // link the workers' terraces to the industrial bank. The railyard cuts
 // across the southern approach, so either side can change banks late.
 fn switchyard(p:&mut Plan){
+    p.extend_lot("tr_b_4",0,1);   // Engraver's print room
+    p.extend_lot("tr_b_17",-1,0); // Paperback exchange and reader's loft
+    p.extend_lot("tr_b_28",0,1);  // Through bay for the scooter hoist
     p.feature("tr_b_46","pump_house");
     let water=p.0.strokes.iter_mut().find(|s|s.uid=="tr_water_1").unwrap().points.as_mut().unwrap();
     let pt=|x,z|Pt2{x,z};
@@ -217,6 +242,7 @@ fn switchyard(p:&mut Plan){
 // the channel through the cordon and cut back two basins around a working
 // repair pier. The causeway has two short spans and a warehouse in between.
 fn breakwater(p:&mut Plan){
+    p.extend_lot("tr_b_6",0,1);   // Chart tables at the marine library
     // The two banks have different silhouettes. The wheel and intake
     // pipes face one another across the narrow crossing at Fish Dock.
     p.feature("tr_b_23","bonded_stores");
@@ -373,6 +399,16 @@ fn breakwater(p:&mut Plan){
 fn meridian(p:&mut Plan){
     p.0.cells.retain(|_,c|c.building_id!="tr_b_11");
     p.0.transforms.remove("tr_b_11");
+    p.extend_lot("tr_b_10",1,0);  // Garden bungalow, new sleeping alcove
+    p.extend_lot("tr_b_7",0,1);   // Retired couple's kitchen and sitting room
+    p.extend_lot("tr_b_7",1,0);   // Extend away from the crossing watchtower
+    // Leave a pedestrian lane past the checkpoint wall and both stairs.
+    p.0.transforms.get_mut("tr_b_7").unwrap().oz+=1.19;
+    p.extend_lot("tr_b_13",-1,0); // Takeaway prep space and cook's flat
+    p.extend_lot("tr_b_18",1,0);  // Pharmacy counter and doctor's quarters
+    p.extend_lot("tr_b_25",1,0);  // Book exchange and upstairs small press
+    p.extend_lot("tr_b_48",0,1);  // Copyist's galley off the print room
+    p.extend_lot("tr_b_49",1,0);  // Long bar and upstairs screening room
     p.lot("grass_garden",[1.,-50.,28.,-42.5]);
     p.shop("relay_hall",[13.,-36.],[3,9,1],E,"MERIDIAN","mint");
     p.hedge([4.,-46.],[23.,-46.],4);

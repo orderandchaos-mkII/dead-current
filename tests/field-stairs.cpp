@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "upper-route.hpp"
 #include <iostream>
 using namespace dc;
 
@@ -71,6 +72,12 @@ int main(){
         int successes=0,legs=0,slabs=0,aid=0;
         WorldState bits(0x3fff,area);
         bits.liftTravel=44;
+        std::vector<upperRoute::Route> routes;
+        for(const auto &site:world(bits).sites)if(site.level){
+            auto route=upperRoute::find(site,bits);
+            if(!route.stair)std::cerr<<"Unrouted "<<site.name<<" at "<<site.x<<","<<site.z<<" floor "<<site.level<<"\n";
+            routes.push_back(std::move(route));
+        }
         for(const auto &s:stairs) {
             for(int f=1;f<s.levels;++f) {
                 const auto at=s.point(-.55f,-1.95f);
@@ -91,7 +98,8 @@ int main(){
                 auto go=[&](float x,float z,float y) {
                     const auto end=s.point(x,z);
                     int rest=0;
-                    for(int frame=0;frame<240;++frame) {
+                    const int limit=240+int(dist(a.pos,end)*54);
+                    for(int frame=0;frame<limit;++frame) {
                         auto d=end-a.pos;
                         if(d.len()<.065f && std::abs(a.floor(bits)-y)<.16f) {
                             ++legs;
@@ -99,6 +107,10 @@ int main(){
                         }
                         Input input{};
                         input.z=1;
+                        // Brake at the end of a long straight before
+                        // steering around a cabinet into the next leg.
+                        input.ads=d.len()<.72f;
+                        if(d.len()<.39f && a.speed>1.06f)input.z=0;
                         input.yaw=std::atan2(d.x,-d.z);
                         const float before=a.floor(bits);
                         movement(a,p,input,bits);
@@ -115,11 +127,14 @@ int main(){
                 for (int f=1;f<s.levels && ok;++f) {
                     const float mid=(s.height(f-1)+s.height(f))*.5f;
                     ok=go(.55f,.74f,mid) && go(-.55f,.74f,mid) && go(-.55f,-1.98f,s.height(f));
-                    for(const auto &site:world(bits).sites) {
-                        if(!ok || site.level!=f || std::abs(site.standY()-s.height(f))>.01f ||
-                            std::abs(dist(s.point(0,-3),site)-3)>.01f)continue;
-                        auto d=s.local(site);
-                        ok=go(0,-3,s.height(f)) && go(d.x,d.z,s.height(f)) && go(0,-3,s.height(f));
+                    for(const auto &route:routes) {
+                        if(!ok || route.stair!=&s || route.level!=f)continue;
+                        auto visit=[&](Vec point) {
+                            auto d=s.local(point);
+                            ok=ok && go(d.x,d.z,s.height(f));
+                        };
+                        for(auto point:route.stops)visit(point);
+                        for(auto it=route.stops.rbegin()+1;it!=route.stops.rend();++it)visit(*it);
                         if(ok)++aid;
                     }
                     ok=ok && go(.55f,-1.98f,s.height(f));
@@ -139,7 +154,7 @@ int main(){
         if(stairs.empty() || aid!=2*std::count_if(world(bits).sites.begin(),world(bits).sites.end(),
             [](const Site &s){return s.level>0;})) ++failures;
         std::cout<<world(bits).name<<" / "<<stairs.size()<<" stairs, "<<successes
-            <<" walks up and back, "<<legs<<" legs, "<<slabs<<" floor stops, "<<aid<<" aid walks\n";
+            <<" walks up and back, "<<legs<<" legs, "<<slabs<<" floor stops, "<<aid<<" upstairs supply walks\n";
     }
     if(failures) std::cerr<<failures<<" failures\n";
     return failures!=0;

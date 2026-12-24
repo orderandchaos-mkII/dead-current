@@ -1,5 +1,6 @@
 #include "navigation.hpp"
 #include "orders.hpp"
+#include "rooms.hpp"
 
 namespace dc {
 namespace {
@@ -11,7 +12,11 @@ bool spaceForHollow(const Game &g) {
 // Exits belong to the extraction system. An arrival never doubles as an
 // exit, lands in a building or materialises on top of a moving character.
 bool validImpactSite(const Game &g,Vec site,bool arriving) {
-    if(!ParticleFall::onMap(site) || blocked(site,g.bits,1.48f) || sheltered(site,g.bits))return false;
+    // Reserve enough room when the streak is announced, before it
+    // chooses which of the four Hollows will emerge.
+    constexpr auto hull=nav::hollowBodies[Halo];
+    if(!ParticleFall::onMap(site) || !nav::fits(site,g.bits,hull) ||
+       sheltered(site,g.bits) || acoustic::roomAt(site,g.bits)>=0)return false;
     for(int i=0;i<Portal::count;++i)if(dist(site,g.aperture(i))<9)return false;
     for(int i=0;i<actors;i++){
         if(g.a[i].hp<=0)continue;
@@ -21,7 +26,7 @@ bool validImpactSite(const Game &g,Vec site,bool arriving) {
     // Ensure the opening is on playable ground with a way out.
     for(int i=0;i<8;i++){
         const Vec edge=site+front(i*pi/4)*4;
-        if(ParticleFall::onMap(edge) && nav::walkable(site,edge,g.bits,.54f))return true;
+        if(ParticleFall::onMap(edge) && nav::horrorWalk(site,edge,g.bits,hull))return true;
     }
     return false;
 }

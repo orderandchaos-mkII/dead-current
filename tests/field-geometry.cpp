@@ -71,6 +71,14 @@ struct MeshInspection {
         }
         for(int i=0;i<clients;i++)
             lane("entry "+std::to_string(i),m.spawns.at(i),m.approaches.at(i),.26f);
+        // A visible opening must be clear of the final packed inner shell,
+        // outer facade, decorations and hardware, including on upper floors.
+        for(const auto &w:m.panes)for(float k:{-.35f,0.f,.35f}) {
+            const Vec p=w.pos+w.axis()*(k*w.width),d=w.normal*.26f;
+            P a{p.x+d.x,w.sill+w.height*.5f,p.z+d.z}, b{p.x-d.x,a.y,p.z-d.z};
+            visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+            rays.push_back({"window",a,b-a});
+        }
         for(const auto &screen:m.receivers) {
             const Ray lens=screenLens(screen,bits);
             const P a{lens.a.x,lens.y,lens.a.z},b{lens.b.x,lens.h,lens.b.z};

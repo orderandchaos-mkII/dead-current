@@ -1,5 +1,5 @@
-//! Upper floors are the dry floors from the relay tapes. One wall bay per
-//! cell, clear of stair lobbies, with a usable standing point at its centre.
+//! Dry floors. The actual fitted solid and clear approach are shared by
+//! collision, stock placement, the Studio viewport and the district mesh.
 use crate::{
     assets::{self, AssetLibrary},
     catalogue::{palette, CELL_SIZE},
@@ -12,14 +12,18 @@ use crate::{
 use glam::{vec2, Vec2};
 
 pub const TOP: f32 = 0.78;
+#[derive(Clone,Debug)]
 pub struct Bay {
+    pub fixture: Option<crate::rooms::Fit>,
+    pub level:u32,
     pub point: Vec2,
     pub yaw: f32,
     pub floor: f32,
     pub kind: Kind,
 }
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
+    Fitted,
     Aid,
     Radio,
     Writing,
@@ -29,10 +33,20 @@ pub enum Kind {
 }
 
 impl Bay {
+    pub fn origin(&self) -> Vec2 {
+        let Some(a)=self.fixture else {return self.point};
+        self.point - a.size.rect(Vec2::ZERO,self.yaw,a.scale).c
+    }
     pub fn stand(&self) -> Vec2 {
+        if let Some(a)=self.fixture {
+            let n=vec2(self.yaw.sin(),self.yaw.cos());
+            let x=crate::rooms::counter(a.id).map_or(0.,|p|p.x);
+            return self.origin()+n*(a.rect.half.y+0.798)-n.perp()*(x*a.scale);
+        }
         self.point + vec2(self.yaw.sin(), self.yaw.cos()) * (CELL_SIZE * 0.5 - SHELL - 0.36)
     }
     pub fn dims(&self) -> [f32; 3] {
+        if let Some(a)=self.fixture{return a.size.bounds.map(|v|v*a.scale)}
         match self.kind {
             Kind::Seat => [1.87, 0.83, 0.82],
             _ => [1.62, TOP, 0.62],
@@ -44,12 +58,54 @@ impl Bay {
             Kind::Writing => Some(("desk-fan", 0.93, 0.44, TOP)),
             Kind::Kitchen => Some(("kettle", 0.93, -0.37, TOP)),
             Kind::Seat => Some(("sofa", 0.9, 0., 0.)),
-            Kind::Aid | Kind::Service => None,
+            Kind::Aid | Kind::Service | Kind::Fitted => None,
         }
     }
 }
 
-pub fn plan(b: &SolvedBuilding) -> Vec<Bay> {
+pub fn plan(b:&SolvedBuilding)->&[Bay]{&b.upstairs}
+
+pub fn fit(b:&SolvedBuilding)->Vec<Bay>{
+    use crate::footprint::Rect;
+    let Some(well)=b.stairs else {return vec![]};
+    if b.occupant.is_none(){return preview(b)}
+    let mut bays=vec![];
+    let lobby=Rect::aligned(well.c-well.front*2.483,well.front,vec2(1.389,1.419));
+    let plant=crate::mesh_builder::spinning_floor(b);
+    for level in 1..stairs::levels(b) {
+        let mut route=crate::circulation::Landing::new(b,level,well,&plant);
+        let mut avoid=vec![well,lobby];
+        for &m in &plant{avoid.push(Rect::aligned(m.c,m.front,m.half+vec2(0.671,1.294)));}
+        let mandatory=avoid.len();
+        for e in b.edges.iter() {
+            let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
+            let space=if e.has_gangway_door || e.has_balcony{0.99}else{SHELL+0.112};
+            avoid.push(Rect::aligned(vec2(e.wx,e.wz)-n*(space*0.5),n,vec2(1.5,space*0.5)));
+        }
+        crate::rooms::arrange(b,level,false,|a|{
+            let r=a.rect;
+            let obstacles=if a.partition(){&avoid[..mandatory]}else{&avoid[..]};
+            if obstacles.iter().any(|p|r.overlaps(*p,0.02)){
+                return false
+            }
+            if !r.corners().iter().all(|p|b.cells.iter().any(|c|
+                c.floors>level && (crate::rooms::centre(c.gx,c.gz)-*p).abs().max_element()<1.501)) {
+                return false
+            }
+            let work=crate::rooms::counter(a.id).map(|p|a.origin()+r.front*(r.half.y+0.798)+r.side*(p.x*a.scale));
+            if !route.fits(r,work) {return false}
+            let point=Vec2::from_array(local_to_world_xf(&b.xform,r.c.x,r.c.y));
+            bays.push(Bay{fixture:Some(a),point,level,yaw:b.xform.angle+a.yaw(),
+                floor:level as f32*b.style.story_height,kind:Kind::Fitted});
+            true
+        });
+    }
+    bays
+}
+
+// Standalone Studio studies have no booked tenants. Preserve their
+// compact sample fittings and the legacy first-aid counter.
+fn preview(b: &SolvedBuilding) -> Vec<Bay> {
     let Some(stair) = b.stairs else { return vec![] };
     let well = stair_cell(b).unwrap();
     let lobby = (well.0 - stair.front.x as i32, well.1 - stair.front.y as i32);
@@ -102,6 +158,8 @@ pub fn plan(b: &SolvedBuilding) -> Vec<Bay> {
             };
             let offset = if kind == Kind::Seat { 0.45 } else { 0.36 };
             bays.push(Bay {
+                fixture:None,
+                level:fl,
                 point: wall + inward * (SHELL + offset),
                 yaw,
                 floor: fl as f32 * b.style.story_height,
@@ -163,8 +221,27 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
             );
         }
     }
+    let mut room_numbers=std::collections::BTreeMap::new();
     for bay in plan(b) {
         let y = b.base_y + bay.floor;
+        if let Some(a)=bay.fixture{
+            if a.partition(){
+                let door=if a.opening().is_some() && b.spec.id=="hotel" {
+                    let i=room_numbers.entry(bay.level).or_insert(0);
+                    *i+=1;
+                    Some((bay.level+1)*100+*i)
+                }else{None};
+                let f=Frame::new(bay.point.x,y,bay.point.y,bay.yaw,2.);
+                crate::rooms::dividers::build(s,f,a,b.seed^bay.level,door);
+                continue
+            }
+            let o=bay.origin();
+            let bottom=(a.size.center[1]-a.size.bounds[1]*0.5)*a.scale;
+            let first=s.verts.len();
+            s.add_asset(library,a.source,a.id,o.x,y-bottom,o.y,bay.yaw,a.scale,2.,a.size.bounds);
+            crate::fixtures::fittings::fabrics(&mut s.verts[first..],a.id,b.seed^(bay.level*881));
+            continue;
+        }
         let f = Frame::new(bay.point.x, y, bay.point.y, bay.yaw, 2.);
         if bay.kind != Kind::Seat {
             let tone = match bay.kind {

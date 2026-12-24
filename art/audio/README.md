@@ -21,6 +21,10 @@ Start with [Contact](../../captures/audio/contact.wav) on headphones. The listen
 | [Impacts](../../captures/audio/impacts.wav) · [armour](../../captures/audio/plates.wav) | Surface contact, near passes, plate contact and failure |
 | [Headphone check](../../captures/audio/headphones.wav) · [Hollows](../../captures/audio/hollows.wav) · [hauntings](../../captures/audio/horrors.wav) | Direction, weight, distance, the Choir and the Undertide |
 
+## Window glass
+
+The [window break](../../assets/window.dca) is an original dry glass take generated with Sound. It ships as 48 kHz mono PCM. The [impact mixer](../../src/impact_mix.cpp) places it at the struck pane, feeds it through the same room and doorway paths as other impacts and varies the speed slightly per strike. A round that crosses several panes can break each one. The host sends one AI hearing event for that shot's glass break. The [window test](../../tests/field-windows.cpp) checks playback, hit position, replication and repeat hits.
+
 ## Footsteps
 
 The [listening study](../../design/audio/footsteps.md) led to twenty new walks. The editable masters are the three numbered layers in each `Live/boots-*-walk/1..4/` folder. Each layer lasts 365 ms at 48 kHz, mono, 24-bit PCM. The recordings combine newly generated Foley with the game's own boot, ground and cloth sounds. Reference games and field recordings were used for listening and measurement only.

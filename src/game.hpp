@@ -121,7 +121,7 @@ struct Site : Vec {
     int axis = 0;
     Pool pool = Pool::Search;
     int first=0, vertices=0; // Static lid in the packed district mesh.
-    int level=0; // Ground is zero. The first dry floor has aid on a 78 cm counter.
+    int level=0; // Ground is zero. Supplies on dry floors rest on 78 cm worktops.
     float standY() const {return sy-.78f;}
 #ifdef DC_FULL_DISTRICTS
     int moving=0; // trailing vertices rotate about the rear window hinge
@@ -208,6 +208,17 @@ struct Exit : Vec {
     bool contains(Vec p) const {return dist(*this,p)<Portal::reach;}
     // The legacy ferry used by the scenario tests opens east/west.
     bool sideways() const {return !mapSize::full && std::abs(lampX-x)<std::abs(lampZ-z);}
+};
+// One bit per pane. Kept out of WorldState, which is copied per ray.
+struct Glazing {
+    static constexpr unsigned capacity=256;
+    array<uint64_t,capacity/64> words{};
+    bool broken(unsigned index) const {
+        return index<capacity && (words[index/64] & (uint64_t(1)<<(index%64)))!=0;
+    }
+    void breakPane(unsigned index) {
+        if(index<capacity) words[index/64]|=uint64_t(1)<<(index%64);
+    }
 };
 #ifdef DC_FULL_DISTRICTS
 #include "trial-data.hpp"
@@ -811,7 +822,7 @@ struct FallImpulse {
 static_assert(sizeof(FallImpulse)==8);
 // Cosmetic effects are downstream of the authoritative simulation. A death
 // can be reconstructed from an occupied or looted body after a late join.
-enum class Fx : uint8_t { Flight, Surface, Contact, Blood, Fall };
+enum class Fx : uint8_t { Flight, Surface, Contact, Blood, Fall, Glass };
 struct Strike {
     Fx kind{};
     int8_t owner = -1;
@@ -1690,7 +1701,14 @@ struct BagWake {
     uint8_t site=none, opener=none;
     RaidTick began=0;
     int8_t dx=0,dz=0; // Freeze the floor mark as the carrier walks away.
-    Vec center(Vec p)const{return p+Vec{.005f*dx,.005f*dz};}
+    // A counter bag is picked up from its visible position. Mark the
+    // floor at the Porter's feet. Older scenarios use bags on the floor
+    // and centre the tear between bag and carrier.
+    static constexpr float unit=.025f;
+    static constexpr int extent=126;
+    Vec center(const Site &s)const {
+        return s.display()+Vec{float(dx),float(dz)}*(mapSize::full?unit:.5f*unit);
+    }
     bool active()const{return site!=none;}
     bool claimed(int k)const{return active() && k==site;}
     // The boots clear the lip at tick 55. Keep the shaft open through
@@ -1820,6 +1838,12 @@ struct Game {
     bool resolveSource(int id,Command &cmd) const;
     vector<Event> events;
     vector<Strike> effects;
+    Glazing glazing{};
+    bool shatter(const Strike &trail,bool melee=false);
+    void fireTrail(const Strike &trail) {
+        shatter(trail);
+        effect(trail);
+    }
     void effect(Strike s) {
         if (effects.size() >= 128) effects.erase(effects.begin(), effects.begin()+32);
         effects.push_back(s);

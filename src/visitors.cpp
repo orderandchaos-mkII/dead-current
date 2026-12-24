@@ -1,5 +1,6 @@
 #include "navigation.hpp"
 #include "visitor-pose.hpp"
+#include "rooms.hpp"
 #include "puddles.hpp"
 
 namespace dc {
@@ -138,14 +139,9 @@ Vec Game::mothRoost(Vec territory,unsigned seed) const {
     const int lamp=perch(*this,territory);
     if(lamp<0)return territory;
     const auto &light=world(bits).lamps[lamp];
-    Actor test{};
-    for(int i=0;i<12;i++) {
-        test.pos=light+front(float(seed%64)*pi/32+i*2.39996f)*2.8f;
-        if(!blocked(test.pos,bits,profile(V::Moth).radius+.05f) &&
-           nav::walkable(test.pos,light,bits,profile(V::Moth).radius) &&
-           seesLamp(*this,test,light))return test.pos;
-    }
-    return light;
+    Vec at;
+    if(lampArc(*this,light,nullptr,at,float(seed%64)*pi/32))return at;
+    return territory;
 }
 void Game::placeVisitors() {
     encounter={};
@@ -199,8 +195,8 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller,bool screened) {
     for(int i=0;i<216;++i) {
         float radius=caller>=0 ? (i<141?5.5f+(i%13)*.5f:3.57f+(i%9)*.22f) : std::min(13.f,.063f*i);
         Vec point=home+front(initial+i*2.399963f)*radius;
-        if(blocked(point,bits,f.radius+.05f))continue;
-        if(caller<0 && i<155 && room(home,bits)!=room(point,bits))continue;
+        if(caller<0 && i<155 && acoustic::roomAt(home,bits)!=acoustic::roomAt(point,bits))continue;
+        if(!nav::roamingStart(point,bits,nav::body(kind)))continue;
         bool hidden=true;
         for(auto start:world(bits).spawns)
             if(dist(start,point)<(caller<0?25.5f:10.f))hidden=false;
@@ -227,7 +223,9 @@ bool Game::placeVisitor(int slot,V kind,Vec home,int caller,bool screened) {
         }
         if(caller>=0) {
             vector<Vec> path;
-            if(!nav::path(point,a[caller].pos,bits,path))continue;
+            if(!nav::approach(point,a[caller].pos,bits,nav::body(kind),path) ||
+               path.empty() || dist(path.front(),a[caller].pos)>2.5f ||
+               !clear(path.front(),a[caller].pos,bits))continue;
             float d=0;Vec p=point;
             for(auto it=path.rbegin();it!=path.rend();++it){d+=dist(p,*it);p=*it;}
             if(d>18)continue;
@@ -268,15 +266,19 @@ bool Game::snareBag(int id,int k) {
     if(loot.size()+living+carriedBags>=lootCeiling())return false;
     // The parcel is the leading edge of the load. Keep the feet a step
     // behind it, turning away from shelving when the obvious spot is blocked.
-    const Vec at=box.pos,towards=a[id].pos-at;
+    const auto &site=sites[k];
+    const Vec at=site.display(),towards=a[id].pos-at;
+    const int roomId=acoustic::roomAt(box.pos,bits);
     const float bearing=towards.len()>.01f?angle(towards):a[id].yaw+pi;
-    constexpr float radius=profile(V::Porter).radius;
-    for(int i=0;i<51;++i) {
-        const int n=i%17;
-        float off=((n+1)/2)*(n%2?1:-1)*(pi/8);
-        Vec point=at-front(bearing+off)*(i<17?.72f:i<34?1.02f:.36f);
-        if(blocked(point,bits,radius+.05f) || room(point,bits)!=room(at,bits) ||
-           std::abs(elevation(point,bits)-sites[k].sy)>.14f ||
+    constexpr float radius=nav::body(V::Porter).radius;
+    constexpr float reach[]={.72f,1.02f,.36f,1.22f,1.68f,1.92f,2.15f,2.39f,2.60f,2.79f,2.96f,3.12f};
+    for(int i=0;i<int(std::size(reach))*32;++i) {
+        const int n=i%32;
+        float off=((n+1)/2)*(n%2?1:-1)*(pi/16);
+        Vec point=at-front(bearing+off)*reach[i/32];
+        if(!nav::fits(point,bits,nav::body(V::Porter)) || acoustic::roomAt(point,bits)!=roomId ||
+           std::abs(elevation(point,bits)-elevation(box.pos,bits))>.14f ||
+           std::abs(elevation(point,bits)-site.sy)>1.35f ||
            !clear(point,at,bits) || !clear(point,a[id].pos,bits))continue;
         bool free=true;
         for(auto &q:a)if(q.hp>0 && dist(q.pos,point)<radius+.37f){free=false;break;}
@@ -284,9 +286,9 @@ bool Game::snareBag(int id,int k) {
         // Replace the container atomically, before any stock can be seen,
         // deposited or transferred. Its physical mesh stays in the scene.
         bait=std::move(box);
-        box={at}; box.searched=true;
+        box={site}; box.searched=true;
         bags={uint8_t(k),uint8_t(id),time,
-              int8_t(std::round(100*(point.x-at.x))),int8_t(std::round(100*(point.z-at.z)))};
+              int8_t(std::round((point.x-at.x)/BagWake::unit)),int8_t(std::round((point.z-at.z)/BagWake::unit))};
         auto &v=a[slot];v={};
         v.faction=2;v.hp=255;v.pos=point;v.yaw=angle(a[id].pos-point);
         v.look=uint8_t((int(V::Porter)<<4)|8);
@@ -508,7 +510,7 @@ void porterAttack(Game &g,int id,int age) {
     const float steps=.51f*Haunting::curve((t-4)/14.f)+.49f*Haunting::curve((t-cross-4)/14.f);
     const Vec to=e.start+line*(drive*steps+(travel-drive)*flight(t));
     if(!e.obstructed && dist(to,v.pos)>.0001f) {
-        if(!nav::walkable(v.pos,to,g.bits,profile(V::Porter).radius)) {
+        if(!nav::horrorWalk(v.pos,to,g.bits,nav::body(v).lifted(std::max(rise(t),v.jump)))) {
             e.obstructed=true;
             v.look|=4;
         } else {
@@ -516,7 +518,7 @@ void porterAttack(Game &g,int id,int age) {
             v.pos=to;
         }
     }
-    v.jump=std::min(rise(t),std::max(0.f,mothCeiling(v.pos,g.bits)-2.739f));
+    v.jump=nav::safeRise(v,rise(t),g.bits);
     if(e.close && t<launch) {
         if(t==cross) { e.struck.reset(); g.visitorSound(id,Call::Strike,1.06f); }
         if(t==4 || t==cross+4)g.emit(Sound::BagSweep,id,v.pos,.92f);
@@ -614,7 +616,7 @@ void attack(Game &g,int id,int age,float u) {
         const auto destination=e.start+(e.end-e.start)*Haunting::curve(h);
         const float step=dist(v.pos,destination);
         // A closing door can stop a charge between any two contact tests.
-        if(!nav::walkable(v.pos,destination,g.bits,f.radius)) {
+        if(!nav::horrorWalk(v.pos,destination,g.bits,nav::body(k).lifted(std::max(lift,4*h*(1-h)*arc)))) {
             e.obstructed=true;v.look|=4;
             g.visitorSound(id,Call::Land,.99f);
         } else {
@@ -622,7 +624,7 @@ void attack(Game &g,int id,int age,float u) {
             v.pos=destination;
         }
     }
-    v.jump=e.obstructed?std::max(0.f,v.jump-.14f):4*h*(1-h)*arc;
+    v.jump=e.obstructed?std::max(0.f,v.jump-.14f):nav::safeRise(v,4*h*(1-h)*arc,g.bits);
     if(k==V::Moth) {
         // Blend the airborne wind-up into the *descending* half of the
         // strike instead of resetting the body to ground height on launch.
@@ -956,16 +958,32 @@ void Game::visitorTurn(int id) {
     }
     const bool searching=seeking || b.distracted>time || b.searchUntil>time;
     if(!searching && k==V::Moth) {
-        if(time>=b.until || range<.46f)mothPatrol(*this,id);
+        if(time>=b.until || (range<.46f && time>=b.pauseUntil))mothPatrol(*this,id);
         range=dist(v.pos,b.goal);
     } else if(!searching && (time>=b.until || range<.46f)) {
         if(time>=b.until) {
             b.until=time+175+(beat*53+time/11)%155;
             const float theta=(++e.turns*2.39996f+beat*1.81f);
             const float radius=mapSize::full ? (k==V::Porter?9.f:15.f) : (k==V::Porter?1.98f:5.28f);
-            Vec goal=b.home+front(theta)*radius;
-            b.goal=blocked(goal,bits,f.radius) || room(goal,bits)!=room(b.home,bits) ||
-                guarded(goal,5.6f)?b.home:goal;
+            // Work down to the space actually available in this room
+            // or street. A long stride outside a sealed room must not
+            // keep an indoor visitor at the same point all raid.
+            const int space=acoustic::roomAt(b.home,bits);
+            b.goal=b.home;
+            for(float span=radius;span>=1.45f;span*=.59f) {
+                for(int turn=0;turn<12;++turn) {
+                    const Vec goal=b.home+front(theta+turn*2.39996f)*span;
+                    if(dist(goal,v.pos)<.9f || acoustic::roomAt(goal,bits)!=space ||
+                       guarded(goal,5.6f) || !nav::horrorWalk(b.home,goal,bits,nav::body(k)))continue;
+                    b.goal=goal;
+                    break;
+                }
+                if(dist(b.goal,b.home)>.1f)break;
+            }
+            if(dist(b.goal,b.home)<.1f && dist(v.pos,b.home)<.9f) {
+                const auto shortWalk=nav::firstStride(b.home,bits,nav::body(k),beat+e.turns);
+                if(!guarded(shortWalk,5.6f))b.goal=shortWalk;
+            }
             b.pauseUntil=time+42+(beat*3+e.turns*17)%52;
         }
         range=dist(v.pos,b.goal);
@@ -984,7 +1002,7 @@ void Game::visitorTurn(int id) {
         } else if(k!=V::Kiln)v.yaw=std::remainder(v.yaw+.012f*std::sin(time*.034f),2*pi);
         return;
     }
-    Vec waypoint=nav::stalk(*this,id,f.radius);
+    Vec waypoint=nav::stalk(*this,id);
     const float arc=turn(v,waypoint,seeking?.162f:.071f);
     float stride=seeking?f.charge:searching?f.pace*1.71f:f.pace;
     if(k==V::Moth && !searching)stride+=(f.charge-f.pace)*approachLight(*this,id);
@@ -992,7 +1010,7 @@ void Game::visitorTurn(int id) {
     float step=std::min(offset.len(),stride*tick);
     if(step>=.001f && face(v,waypoint)>=.53f) {
         Vec next=v.pos+offset*(step/offset.len());
-        if(nav::walkable(v.pos,next,bits,f.radius)) {
+        if(nav::horrorWalk(v.pos,next,bits,nav::body(k).lifted(v.jump))) {
             v.pos=next;v.speed=step/tick;
             if(k==V::Moth)v.jump=std::min(v.jump,mothClearance(v,bits));
         } else {b.route.corners.clear();b.route.retry=time+3;step=0;}

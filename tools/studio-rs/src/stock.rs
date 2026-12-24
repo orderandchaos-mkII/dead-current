@@ -42,6 +42,39 @@ fn loose(b:&SolvedBuilding,p:&InteriorProp)->Pool{
         _=>("Effects","Personal effects")
     }
 }
+// Select supplies for the clear part of a particular fitting. Cases only
+// use pads wide enough for the open mesh. A bag can turn out to be a
+// Porter, which needs a walkable *ground* approach.
+fn contents(id:&str,roll:u32,upper:bool,guarded:bool)->Pool {
+    match id {
+        "aid-trolley" if upper=>("Medic","First aid / upstairs"),
+        "aid-trolley"=>("Medic","First aid kit"),
+        "chemist"|"centrifuge"=>("Clinic","Medical supplies"),
+        "type-86" if guarded=>("LooseAmmo","Watch cartridges"),
+        "type-86"|"copy-room"=>("Signal","Office electronics"),
+        "shortwave" if roll%2==0=>("Recorder","Shift recording"),
+        "shortwave"|"scope-bench"=>("Signal","Receiver parts"),
+        "pigeonholes"=>("Effects","Unclaimed mail"),
+        "teller"=>("Cash","Cash drawer"),
+        "cash-wrap" if roll%3==0=>("Cash","Petty cash"),
+        "cash-wrap"|"coffee"|"snack-bar"|"diner-booth"|"breakfast"|"range"|"galley"|
+            "fish-ice"=>("Rations","Provisions"),
+        "tools" if guarded=>("AmmoBox","Armourer's tin"),
+        "tools" if roll%3==0=>("Tackle","Parts box"),
+        "tools"=>("Works","Workshop parts"),
+        "cart" if guarded && !upper && roll%2==0=>("WeaponCase","Patrol sidearm case"),
+        "cart" if roll%5==0=>("Utility","Tool chest"),
+        "cart"=>("Works","Service parts"),
+        "dispatch" if guarded=>("Watch","Watch supplies"),
+        "dispatch" if !upper && roll%4==0=>("Duffel","Courier duffel"),
+        "dispatch" if roll%2==0=>("Service","Service kit"),
+        "dispatch"=>("Works","Packing supplies"),
+        "valet" if !upper=>("Suitcase","Travel case"),
+        "folding" if !upper=>("Field","Laundry bag"),
+        "sideboard" if !upper && roll%3==0=>("Field","Field satchel"),
+        _=>("Effects","Personal effects"),
+    }
+}
 fn delta(p:&InteriorProp)->Vec2{vec2(p.wx,p.wz)}
 fn front(yaw:f32)->Vec2 {vec2(yaw.sin(),yaw.cos())}
 fn surface(b:&SolvedBuilding,p:&InteriorProp)->bool {
@@ -153,6 +186,75 @@ pub(super) fn sites(
         let guarded=scene.markers.iter().any(|m|m.kind=="militia_zone" &&
             (m.x-b.world_bounds.cx).hypot(m.z-b.world_bounds.cz)<19.);
         let mut has_case=false;
+        if let Some(tenant)=b.occupant {
+            let mut candidates=Vec::new();
+            for (i,p) in b.interior_props.iter().enumerate(){
+                let Some(pad)=crate::rooms::counter(p.asset_id) else{continue};
+                let n=front(p.angle);
+                let point=delta(p)+(n*pad.z-n.perp()*pad.x)*p.scale;
+                let y=b.base_y+p.y+pad.y*p.scale;
+                let Some(a)=stand(point,n,y,true) else {continue};
+                let roll=hash_int((b.seed^i as u32) as i32);
+                // A watch armourer keeps a sidearm on the service trolley.
+                // Smaller districts can have just one such workshop, so its
+                // case cannot depend on a coin flip when the furniture moves.
+                let pool=if guarded && b.spec.id=="workshop" && p.asset_id=="cart" && !has_case {
+                    ("WeaponCase","Patrol sidearm case")
+                } else {contents(p.asset_id,roll,false,guarded)};
+                // Interviews and deliveries use real desk space in the two
+                // advertised rooms, never a second case on the same pad.
+                if let Some(index)=job {
+                    if missions[index].is_none() &&
+                        matches!(p.asset_id,"type-86"|"copy-room"|"dispatch"|"tools"|"cart"|"shortwave"|"scope-bench"){
+                        missions[index]=Some(make(point,y,a,("Service",labels(&scene.name)[index])));
+                        continue;
+                    }
+                }
+                let priority=match pool.0 {
+                    "Medic"|"Cash"|"Duffel"|"Field"|"Suitcase"|"AmmoBox"|"WeaponCase"=>0,
+                    "Rations" if p.asset_id=="range"=>3,
+                    _=>1,
+                };
+                if pool.0=="WeaponCase"{has_case=true}
+                candidates.push((priority,roll,make(point,y,a,pool)));
+            }
+            candidates.sort_by_key(|p|(p.0,p.1));
+            // Do not turn every clear surface into a pickup. Leave runs of
+            // empty tables and at least a metre between independent finds.
+            let limit=(1+b.cells.len()/9).min(4);
+            let mut used:Vec<Vec2>=Vec::new();
+            // The parcel escort and four dock checkpoints issue sealed
+            // rounds from the guarded dispatch desk on each route.
+            let mut issue=matches!(tenant.id,
+                "switchyard_warehouse_62" | "breakwater-docks_post_office_44" |
+                "breakwater-docks_warehouse_47" | "tr_b_14" | "tr_b_23");
+            let mut sidearms=0;
+            for (_,_,mut site) in candidates {
+                let at=vec2(site.sx,site.sz);
+                if used.iter().any(|other|other.distance(at)<1.35){continue}
+                if issue && site.pool=="Watch" {
+                    site.pool="AmmoBox";
+                    site.name="Escort ammunition".to_owned();
+                    issue=false;
+                }
+                // One armourer per workplace. Spare trolleys still hold
+                // the tools and loose components needed by the crew.
+                if site.pool=="WeaponCase" {
+                    if sidearms==1 {
+                        site.pool="Works";
+                        site.name="Service parts".to_owned();
+                    } else if sidearms>1 {
+                        site.pool="Utility";
+                        site.name="Tool chest".to_owned();
+                    }
+                    sidearms+=1;
+                }
+                if matches!(site.pool,"Duffel"|"Field"|"Suitcase"){luggage.push(site)}
+                else{regular.push(site)}
+                used.push(at);
+                if used.len()>=limit{break}
+            }
+        }
         for p in b.interior_props.iter().filter(|p|surface(b,p)){
             let n=front(p.angle);
             let side=-n.perp();
@@ -313,15 +415,46 @@ pub(super) fn sites(
         if buried.len()==12{break}
     }
     sites.extend(loose_sites);
-    // Appended so the field emergency kits never change the order or rolls
-    // of ground supplies, paired ammunition or mission records.
+    // Keep dry-floor searches on a known 78 cm worktop. The landing
+    // grid already checked the actual standing point on this storey.
     for b in &solved.buildings {
-        for bay in crate::upper::plan(b) {
-            if bay.kind!=crate::upper::Kind::Aid {continue}
+        let mut chosen=std::collections::BTreeMap::new();
+        // Both lodging houses keep a marked first-aid kit on the
+        // first-floor sideboard. Personal bags use the luggage stand.
+        let mut hotel_kit=b.occupant.is_some_and(|o|matches!(o.id,
+            "switchyard_hotel_51" | "meridian-ward_hotel_55"));
+        for (i,bay) in crate::upper::plan(b).iter().enumerate() {
             let y=b.base_y+bay.floor+crate::upper::TOP;
-            let mut aid=make(bay.point,y,bay.stand(),("Medic","First aid / upstairs"));
-            aid.level=1;
-            sites.push(aid);
+            if let Some(a)=bay.fixture {
+                let Some(pad)=crate::rooms::counter(a.id) else {continue};
+                if (pad.y*a.scale-crate::upper::TOP).abs()>0.001{continue}
+                let n=front(bay.yaw);
+                let point=bay.origin()+(n*pad.z-n.perp()*pad.x)*a.scale;
+                let roll=hash_int((b.seed^i as u32)as i32);
+                let pool=if hotel_kit && bay.level==1 && a.id=="sideboard" {
+                    hotel_kit=false;
+                    ("Medic","First aid / upstairs")
+                } else { contents(a.id,roll,true,false) };
+                let mut site=make(point,y,bay.stand(),pool);
+                site.level=bay.level as u8;
+                let priority=if pool.0=="Medic"{0}else{1};
+                chosen.entry(bay.level).or_insert_with(Vec::new).push((priority,roll,site));
+            }else if bay.kind==crate::upper::Kind::Aid {
+                let mut aid=make(bay.point,y,bay.stand(),("Medic","First aid / upstairs"));
+                aid.level=1;
+                sites.push(aid);
+            }
+        }
+        for (_,mut options) in chosen {
+            options.sort_by_key(|v|(v.0,v.1));
+            let mut last:Option<Vec2>=None;
+            for (_,_,site) in options {
+                let point=vec2(site.sx,site.sz);
+                if last.is_some_and(|p|p.distance(point)<4.){continue}
+                sites.push(site);
+                if b.cells.len()<23 || last.is_some(){break}
+                last=Some(point);
+            }
         }
     }
     // These are the three actual load faces of warehouse-rack in
@@ -346,16 +479,26 @@ pub(super) fn sites(
                     _=>("Works","Rack parts"),
                 };
                 let (shelf,height)=decks[(tier+j)%decks.len()];
-                let y=b.base_y+p.y+height*p.scale;
+                // Flat components disappear behind the top shelf lip when
+                // the raider's eye is lower than the shelf. Keep them on
+                // the centre deck and leave the high spaces for larger stock.
+                let (shelf,height)=if shelf==3 && pool.0=="Signal"{(2,0.95)}else{(shelf,height)};
                 let dir=if j==0 {side} else {-side};
                 let offset=0.32+((pick>>8)%40) as f32*0.01;
-                for x in [offset,0.22,0.52] {
-                    let point=delta(p)+(n*0.16+dir*x)*p.scale;
-                    if let Some(at)=stand(point,n,y,true) {
-                        let mut item=make(point,y,at,pool);
-                        item.shelf=shelf;
-                        sites.push(item);
-                        break
+                // On a sloping apron the top deck can be above reach.
+                // Try the middle deck, then the other side of this bay.
+                'shelf: for (slot,h) in [(shelf,height),(2,0.95)] {
+                    let y=b.base_y+p.y+h*p.scale;
+                    for x in [offset,0.22,0.52,-0.43] {
+                        let point=delta(p)+(n*0.16+dir*x)*p.scale;
+                        if sites.iter().any(|q|(q.sy-y).abs()<0.30 &&
+                            (point-vec2(q.sx,q.sz)).length_squared()<0.33*0.33){continue}
+                        if let Some(at)=stand(point,n,y,true) {
+                            let mut item=make(point,y,at,pool);
+                            item.shelf=slot;
+                            sites.push(item);
+                            break 'shelf
+                        }
                     }
                 }
             }

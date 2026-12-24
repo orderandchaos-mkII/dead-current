@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "horror-contact.hpp"
 #include "map-sheet.hpp"
 #include "district-fog.hpp"
 #include "mist-fx.hpp"
@@ -231,13 +232,19 @@ void Renderer::init(const string &dir) {
     }
 #endif
     {
-        constexpr int edge=384,layers=8;
-        vector<uint8_t> pixels(edge*edge*layers*3);
-        auto f=gzopen((dir+"walls.bin.gz").c_str(),"rb");
-        if (!f) assetError("Missing wall ink");
-        int count=gzread(f,pixels.data(),int(pixels.size()));
-        const bool valid=count==int(pixels.size()) && gzgetc(f)==-1 && gzeof(f);
-        if (gzclose(f)!=Z_OK || !valid) assetError("Invalid wall ink");
+        // Eight engraved building materials and twelve sheets of posters.
+        // Sharing the array keeps the shader's sampler budget unchanged.
+        constexpr int edge=384,bytes=edge*edge*3,layers=20;
+        vector<uint8_t> pixels(bytes*layers);
+        auto read=[&](const char *name,int start,int length){
+            auto f=gzopen((dir+name).c_str(),"rb");
+            if(!f)assetError("Missing print atlas "+string(name));
+            const auto n=gzread(f,pixels.data()+start*bytes,bytes*length);
+            const bool valid=n==bytes*length && gzgetc(f)==-1;
+            if(gzclose(f)!=Z_OK || !valid)assetError("Invalid print atlas "+string(name));
+        };
+        read("walls.bin.gz",0,8);
+        read("interiors.bin.gz",8,12);
         glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,edge,edge,layers,0,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
     }
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);
@@ -1019,7 +1026,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else if(handling[j].frame!=None && a.faction!=2) {
                 human(a,g.time*tick,q,0,{},1,-1,&handling[j],&rigs[j]);
             } else actor(a,g.time*tick,q,&g.bits,&rigs[j]);
-            if (a.faction==2 && !a.named() && (a.look & 7)) encounters.signal(a,j);
+            if(a.faction==2) {
+                if(!a.named() && (a.look&7))encounters.signal(a,j);
+                containReach(data,start,a.pos,g.bits,nav::body(a).lifted(a.jump));
+            }
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
             if(d.len()<6.f && lootFocus.depth>0)lootFocus.test(-1,data,start);
         }
@@ -1102,6 +1112,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glDepthMask(GL_FALSE);
     glEnable(GL_BLEND);
     if (!v.menu) {
+        marks.windows(*this,g,{q.x,eye,q.z},front(v.yaw),v.quality);
         marks.draw(*this,q,g.bits,v.quality);
         if(!data.empty()) {
             glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);

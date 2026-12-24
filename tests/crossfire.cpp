@@ -50,7 +50,13 @@ void casualty() {
     CHECK(bodies==g.loot.size());
     CHECK(g.relief.guardsReplaced==(kind==0) && g.relief.horrorsReplaced==(kind!=0));
     if(!kind)CHECK(b.post==post && b.joining && !b.approach.empty() && a.costume()==old.costume());
-    if(kind==1)CHECK(hollow(a)==hollow(old));
+    if(kind==1) {
+        CHECK(hollow(a)==hollow(old));
+        const auto &border=trial::layout(g.bits.district).perimeter;
+        CHECK(border.size()==4);
+        CHECK(a.pos.x>border[0].a.x && a.pos.x<border[2].a.x);
+        CHECK(a.pos.z>border[0].a.z && a.pos.z<border[2].a.z);
+    }
     const auto hp=a.hp;
     a.hp=0;
     CHECK(g.unseenEntry(a.pos));

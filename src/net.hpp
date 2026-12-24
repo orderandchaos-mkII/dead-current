@@ -68,6 +68,7 @@ struct ControlStream {
     }
 };
 struct Snapshot {
+    Glazing glazing{};
     Haunting haunt{};
     Choir choir{};
     Exchange switchboard{};

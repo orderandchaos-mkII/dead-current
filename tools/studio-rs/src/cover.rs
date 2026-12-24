@@ -4,6 +4,7 @@ use crate::catalogue::{wall_spec,CELL_SIZE};
 use crate::footprint::{gate_opening,gate_parts,wall_spans,Line,SHELL};
 use crate::wfc_solver::{local_to_world_xf,SolvedScene};
 use glam::{vec2,Vec2};
+use crate::rooms::windows::{bay,Bay,Treatment};
 use std::fmt::Write;
 
 pub fn probes(s:&SolvedScene)->String{
@@ -21,31 +22,48 @@ pub fn probes(s:&SolvedScene)->String{
         if b.structure.is_some(){continue}
         let world=|v:Vec2|Vec2::from_array(local_to_world_xf(&b.xform,v.x,v.y));
         let base=b.base_y;
-        let mut panel=|c:Vec2,n:Vec2,opening:f32,kind:&str| {
+        let mut panel=|c:Vec2,n:Vec2,opening:f32,kind:&str,glass:Option<Bay>| {
             let center=world(c);
             let front=(world(c+n)-center).normalize_or_zero();
-            if opening>0.{
-                ray("threshold",false,center,front*0.48,base,2.);
+            let gap=if let Some(p)=glass {
+                // Glass transmits both sight and projectiles. Test the sill,
+                // the clear span, both jambs and the lintel on every storey.
+                let deck=base+p.level as f32*b.style.story_height;
+                ray("sill",true,center,front*0.36,deck,p.sill);
+                // Cross the whole facade with 10 cm clear of each face.
+                // A car or barricade just beyond it is legitimate cover.
+                ray("pane",false,center,front*(SHELL*0.5+0.10),deck+p.sill,p.height);
+                ray("lintel",true,center,front*0.36,deck+p.sill+p.height-0.26,0.6);
+                p.width
             } else {
-                ray(kind,true,center,front*0.48,base,2.);
-            }
+                if opening>0.{ray("threshold",false,center,front*0.48,base,2.);}
+                else{ray(kind,true,center,front*0.48,base,2.);}
+                opening
+            };
+            let deck=base+glass.map_or(0.,|p|p.level as f32*b.style.story_height);
             for sign in [-1.,1.]{
                 let tangent=front.perp()*sign;
                 // Probe the jamb, a diagonal just inside the far end and the
                 // seam where this panel meets the next one.
-                let jamb=if opening>0. {opening*0.5+0.05}else{CELL_SIZE*0.25};
-                ray(kind,true,center+tangent*jamb,front*0.36,base,2.);
-                ray(kind,true,center+tangent*(CELL_SIZE*0.5-0.02),front*0.54+tangent*0.26,base,2.);
+                let jamb=if gap>0. {gap*0.5+0.05}else{CELL_SIZE*0.25};
+                ray(kind,true,center+tangent*jamb,front*0.36,deck,2.);
+                ray(kind,true,center+tangent*(CELL_SIZE*0.5-0.02),front*0.54+tangent*0.26,deck,2.);
             }
         };
-        for e in &b.edges{
+        for (edge,e) in b.edges.iter().enumerate(){
             let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
             let opening=if e.module=="roller_shutter"{CELL_SIZE-0.72}else if e.has_door{e.door_width}else{0.};
-            panel(vec2(e.wx,e.wz)-n*(SHELL*0.5),n,opening,if e.is_party{"party"}else{"facade"});
+            let center=vec2(e.wx,e.wz)-n*(SHELL*0.5);
+            let window=bay(b,edge,0);
+            let kind=if e.is_party{"party"}else if window.is_some_and(|p|p.treatment==Treatment::Boards){"boards"}else{"facade"};
+            panel(center,n,opening,kind,window.filter(|p|p.treatment==Treatment::Glass));
+            for p in b.windows.iter().filter(|p|p.edge==edge && p.level>0 && p.treatment==Treatment::Glass){
+                panel(center,n,0.,"facade",Some(*p));
+            }
         }
         for p in &b.partitions{
             panel(vec2(p.wx,p.wz),vec2(p.dir.dx as f32,p.dir.dz as f32),
-                if p.has_door{p.door_width}else{0.},"partition");
+                if p.has_door{p.door_width}else{0.},"partition",None);
         }
     }
     for wall in &s.urban.resolved_walls{

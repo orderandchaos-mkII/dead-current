@@ -114,6 +114,15 @@ void Game::advanceMelee(int id) {
         if(c.target>=0 || c.song)break;
     }
     const bool hit=c.target>=0 || c.song;
+#ifdef DC_FULL_DISTRICTS
+    // A swing either hits the glass or reaches the person behind a broken
+    // window. Terminate at the first solid obstruction (including the sill).
+    auto impact=sweep(id,hit?Ray{origin,c.pos,y,c.y}:ray(0,0),{},bits,NoTarget);
+    if(shatter(impact.trail,true)) {
+        s.contact=s.frame;
+        return;
+    }
+#endif
     ContactSound contact=ContactSound(s.grip);
     if(!hit) {
         if(!surface(ray(0,0),bits,r.spread*.6f,contact,c.pos))return;

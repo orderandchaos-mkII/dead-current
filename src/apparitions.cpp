@@ -1,5 +1,6 @@
 #include "undertide-fx.hpp"
 #include "choir-art.hpp"
+#include "horror-contact.hpp"
 namespace dc {
 using namespace tissue;
 namespace {
@@ -282,6 +283,7 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         v.p=rotate(v.p)+V3{c.pos.x,pose.floor,c.pos.z};
         v.n=rotate(v.n);
     }
+    if(live)containReach(r.data,first,c.pos,bits,nav::choirBody,pose.floor);
 }
 
 // A pressure front like the edge of a buckled record. The bright thread
@@ -327,6 +329,7 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         if (world) tide::warning(r,haunt,ticks,*world);
     }
     if (age<2.34f || (!study && !haunt.present(ticks))) return;
+    const size_t shellStart=r.data.size();
     const int elapsed=haunt.phase(ticks);
     const int held=elapsed-H::bite;
     const bool leap=elapsed>=0;
@@ -534,6 +537,7 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         if(near)vessel<5>(s,root,first,second,tip,width,.014f,tint,7,.207f*flail);
         else vessel<4>(s,root,first,second,tip,width,.014f,tint,4,.207f*flail);
     }
+    if(world)containReach(r.data,shellStart,centre,*world,nav::tideBody.lifted(1.66f*jump),water);
 }
 } // namespace
 

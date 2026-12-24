@@ -140,7 +140,8 @@ bool Game::withdraw(int id) {
                 for (float length:{4.4f,2.2f,.86f}) {
                     Vec to=v.pos+direction*length;
                     const float improvement=dist(to,b.danger)-gap;
-                    if (improvement<-.45f || !nav::walkable(v.pos,to,bits,.38f)) continue;
+                    if (improvement<-.45f ||
+                        !(beast?nav::horrorWalk(v.pos,to,bits,nav::body(v)):nav::walkable(v.pos,to,bits,.38f))) continue;
                     float score=improvement+(dist(v.pos,b.home)-dist(to,b.home))*.26f;
                     if (exposed && !clear(to,b.danger,bits)) score+=4.7f;
                     if (beast && guarded(to,15)) score-=.6f;

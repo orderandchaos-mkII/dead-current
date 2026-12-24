@@ -105,7 +105,8 @@ void receivers(int area) {
         auto &c=g.choir;
         Vec to=c.pos-p;
         CHECK(!blocked(c.pos,g.bits,.60f) && clear(p,c.pos,g.bits));
-        CHECK(to.len()>1.6f && to.len()<2.5f);
+        CHECK(nav::fits(c.pos,g.bits,nav::choirBody));
+        CHECK(to.len()>1.6f && to.len()<=C::arm);
         CHECK(to.x*phone.facing.x+to.z*phone.facing.z>.55f);
         snap(g);
         for(int i=0;i<60;i++) {++g.time;g.phones();g.updateChoir();}
@@ -252,7 +253,7 @@ void closedThreshold(int area) {
     const auto &leaf=world(g.bits).doors[0];
     g.bits=WorldState(0,area);
     g.a[0].pos=leaf+Vec{0,2};
-    place(g,leaf+Vec{0,-1.76f},C::Hunt);
+    place(g,leaf+Vec{0,-2.25f},C::Hunt);
     g.pursuit.goal=g.a[0].pos;
     g.events.clear();
     g.updateChoir();

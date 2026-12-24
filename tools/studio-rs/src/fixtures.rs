@@ -6,6 +6,9 @@ use crate::catalogue::{palette::*,tint};
 use crate::mesh_builder::{Frame,MeshStream};
 use glam::Vec3;
 
+#[path = "fixtures/fittings.rs"]
+pub mod fittings;
+
 pub fn catalogue()->[AssetMesh;6] {
     [
         model("lobby-fig","Rubber plant in an enamel tub","Interior",rubber_plant),

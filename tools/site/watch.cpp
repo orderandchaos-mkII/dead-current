@@ -1,7 +1,7 @@
 // Survey the native simulation. No actors are moved or forced into a
 // pursuit. A silent player stays where they deploy, with the usual kit.
 // Run one district per process. Each line is a full actor observation.
-#include "game.hpp"
+#include "horror-space.hpp"
 #include <cstdio>
 #include <cstdlib>
 using namespace dc;
@@ -37,6 +37,11 @@ int main(int argc,char** argv) {
                 if(mapSize::full && id==particleSlot)continue;
                 const auto &v=g.a[id];
                 if(v.hp<=0)continue;
+                if(v.faction==2 && !nav::fits(v.pos,g.bits,nav::body(v).lifted(v.jump))){
+                    std::fprintf(stderr,"Horror in a solid: district %d, raid %d, second %d, actor %d at %.3f %.3f\n",
+                                 area,raid,t,id,v.pos.x,v.pos.z);
+                    return 3;
+                }
                 const auto &b=g.bots[id];
                 int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:1;
                 // Ignore transient poses such as listeningWalk. Match the costume bits

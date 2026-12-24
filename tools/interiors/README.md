@@ -1,12 +1,45 @@
 # Interior survey
 
+## Switchyard, Breakwater and Meridian Ward
+
+The [floor book](../../INTERIORS.md) lists the three playable districts. Build the current district pack and generate the guide from its floor metadata. Run these commands from the project root.
+
+```sh
+cmake -S . -B build/raids -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DDC_PRIVATE_VOICES=OFF
+cmake --build build/raids --target field-clearance-tests field-stairs-tests field-windows-tests horror-clearance-tests dead-current-preview -j 4
+ctest --test-dir build/raids --output-on-failure -R '^(field-clearance|field-stairs|field-windows|horror-clearance|preview-layout)$'
+node tools/interior-prints.cjs --check
+node tools/interiors/guide.cjs build/raids captures/local/room-guide
+```
+
+Open `captures/local/room-guide/index.html` directly. Search by tenant, floor, equipment, purpose or ID. Use the plan to inspect the walking space, doors, fixtures and numbered search points. The three CSV files list every floor, each indoor search with its standing position and the tested entrances. Select a door letter for its width and the Horrors that can follow on a straight approach. Use **Mixed access** for different crossings in one building, or search for a pursuer by name. A floor ID such as `Y01-2` means the first floor above the ground floor at Y01.
+
+The guide runs the native walking survey automatically. Use `--plans-only` to omit that step. To reuse the survey for the same build, save the standard output of `build/raids/field-clearance-tests --walks` and supply its path as the third positional argument. Regenerate the survey when the geometry changes.
+
+To make a new photo roll, install the WebP command line tools and use the desktop build with libpng and a display. The process uses about 1.5 GB of temporary storage and leaves earlier comparison shots intact.
+
+```sh
+cmake --build build/raids --target district-survey field-clearance-tests -j 4
+node tools/interiors/capture.cjs build/raids captures/local/room-guide
+```
+
+The [camera table](views.tsv) holds the floor ID, world X and Z, deck offset, yaw and pitch in radians, and the pane index. A final value of −1 marks a room view. The suffix `b` marks its reverse angle. Each window sequence follows one round through the glass. The capture fails if a camera no longer fits or the shot misses the pane. Reframe any affected rows when a shop moves or a window changes.
+
+If a local `Doorway.mp4` is present, the guide attaches the staged comparison to Y18-1. The clip and earlier views are optional.
+
+With a local photo roll in the output folder, add `--photos` to require media. The guide recognises the camera table in `survey.tsv`, current photos in `now/`, older views in `earlier/`, thumbnails in `thumb/` and break sequences in `glass/`. Older views can have a different camera position. The roll and generated guide stay under the ignored `captures/local/` directory.
+
+The editor writes DCLY v5. Update the host and clients together for the new window state. The game and standalone map preview also read older layouts.
+
+## Earlier Kestrel and Silt trials
+
 The survey walks the native district trial at a fixed time of day. Each playable
 floor has at least two views. Subdivided street buildings have a standing point
 in each chamber. Cameras use player collision, cover, ray tests and opaque mesh
 occlusion to frame the room's fixtures. Captures include the in-game weapon and
 omit HUD overlays.
 
-## Capture
+### Capture
 
 From the repository root, use a separate trial build with desktop GL and PNG
 support. Keep the trailing slashes on both arguments to `district-survey`.
@@ -42,7 +75,7 @@ in a separate build, using `captures/local/interiors/before` for the roll.
 Append `--sealed` to both Node commands to include street views of closed
 doors. Those exteriors stay separate from playable floor counts.
 
-## Compare
+### Compare
 
 The reviewer reads the verified `after` roll and optionally `before`. For
 paintovers, preserve the exact input roll separately under `studies`. Filename

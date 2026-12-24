@@ -11,14 +11,14 @@ mod works;
 #[path = "mesh_builder/interiors.rs"]
 mod interiors;
 pub(crate) use interiors::solids as equipment_solids;
-pub(crate) use interiors::fit_station;
+pub(crate) use interiors::{fit_station, mount as equipment_mount, spinning_floor};
 #[path = "mesh_builder/hedge.rs"]
 mod hedge;
 #[path = "mesh_builder/finishes.rs"]
 pub(crate) mod finishes;
 use crate::assets::AssetLibrary;
 use crate::catalogue::{
-    cladding_mat, marker_color, paint_rgb, palette, room_floor_color, tint, wall_spec, CELL_SIZE,
+    cladding_mat, marker_color, paint_rgb, palette, tint, wall_spec, CELL_SIZE,
 };
 use crate::model::Scene;
 use crate::terrain::TerrainField;
@@ -961,7 +961,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
         for (ci, c) in b.cells.iter().enumerate() {
             let wx = (c.gx as f32 + 0.5) * CELL_SIZE;
             let wz = (c.gz as f32 + 0.5) * CELL_SIZE;
-            let (fl_col, fl_mat) = room_floor_color(&c.room_type);
+            let (fl_col, fl_mat) = crate::rooms::finishes::surface(b,c,0);
             let f = Frame::new(wx, 0.0, wz, 0.0, 1.0);
             f.box3(s, 0.0, 0.0, 0.0, CELL_SIZE, crate::footprint::FLOOR, CELL_SIZE, fl_col, fl_mat);
             let ceil_slab_col = if b.stairs.is_some() { [0.30,0.32,0.37] } else if is_ind {
@@ -988,12 +988,19 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 
             for fl in 1..c.floors {
                 if !is_stair_cell {
+                    let start=s.verts.len();
                     f.box3_l(s, cox, fl as f32 * story_h - 0.14, coz, cw, 0.14, cd, ceil_slab_col, 55.0, 2.0);
+                    if b.occupant.is_some() {
+                        let (col,mat)=crate::rooms::finishes::surface(b,c,fl);
+                        for v in &mut s.verts[start..] {
+                            if v.norm[1]>0.97 {v.col=col;v.mat=mat;}
+                        }
+                    }
                 }
             }
 
             // M11: Never hang a ceiling lamp inside the reserved stairwell opening!
-            if is_stair_cell {
+            if is_stair_cell || (b.occupant.is_some() && !is_church && b.spec.id!="relay_hall") {
                 continue;
             }
 
@@ -1072,12 +1079,13 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             }
         }
 
+        crate::rooms::finishes::dress(s,b);
         if b.spec.id=="relay_hall" {crate::exchange::canopy(s,b);}
 
         // Interior Wall Sconces mounted neatly along solid interior walls (gives rich warm wall-wash lighting!)
         for (ei, e) in b.edges.iter().enumerate() {
             if b.spec.id=="relay_hall" {break}
-            if e.has_door || e.module == "roller_shutter" || matches!(e.module,"wall_window"|"shopfront_window"|"chapel_arch"|"factory_window") || ei % 3 != 0 {
+            if crate::rooms::windows::bay(b,ei,0).is_some() || e.has_door || e.module == "roller_shutter" || matches!(e.module,"wall_window"|"shopfront_window"|"chapel_arch"|"factory_window") || ei % 3 != 0 {
                 continue;
             }
             let theta = (e.dir.dx as f32).atan2(e.dir.dz as f32);
@@ -1129,7 +1137,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
     let wall_t = crate::footprint::SHELL;
     let plinth_col = if b.spec.industrial { palette::SMOKE } else { tint(palette::SMOKE, 0.88) };
     let plinth_depth = ((b.base_y - b.min_ground_y) + 1.05).max(0.85);
-    for e in &b.edges {
+    for (ei,e) in b.edges.iter().enumerate() {
         let theta = (e.dir.dx as f32).atan2(e.dir.dz as f32);
         let f = Frame::new(e.wx, 0.0, e.wz, theta, 1.0);
         // Rusticated stone/concrete foundation underbuild wall extending deeply into the hillside!
@@ -1226,7 +1234,9 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             }
         };
 
-        if e.module == "party_wall" {
+        if let Some(w)=crate::rooms::windows::bay(b,ei,0){
+            crate::rooms::windows::render(s,f,w,story_h,wall_rgb,wall_mat,trim_rgb);
+        } else if e.module == "party_wall" {
             solid(s, 0.0, 0.0, CELL_SIZE, story_h, tint(wall_rgb, 0.85), wall_mat);
         } else if e.has_door {
             let dw = e.door_width;
@@ -1417,7 +1427,9 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let by = fl as f32 * story_h;
             // M17: Trim floor stringcourse slightly inward (`CELL_SIZE - 0.06`) so flush terrace cornices never Z-fight!
             f.box3(s, 0.0, by - 0.08, 0.05, CELL_SIZE - 0.06, 0.16, 0.15, palette::IRON, 3.0);
-            if e.module == "party_wall" {
+            if let Some(w)=crate::rooms::windows::bay(b,ei,fl){
+                crate::rooms::windows::render(s,f.local(0.,by,0.,0.,1.),w,story_h,wall_rgb,wall_mat,trim_rgb);
+            } else if e.module == "party_wall" {
                 solid(s, 0.0, by, CELL_SIZE, story_h, tint(wall_rgb, 0.85), wall_mat);
             } else if fl == 1 && e.has_gangway_door {
                 // M17: Cut real framed upper-floor access doorway wherever an elevated steel gangway meets this facade!
@@ -2964,6 +2976,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         }
         crate::upper::furnish(&mut s,b,assets);
         for ip in &b.interior_props {
+            let first=s.verts.len();
             s.add_asset(
                 assets,
                 ip.source,
@@ -2977,6 +2990,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
                 if ip.is_loot || crate::footprint::freight(ip.asset_id) {4.0} else {1.0},
                 ip.bounds,
             );
+            if b.occupant.is_some(){crate::fixtures::fittings::fabrics(&mut s.verts[first..],ip.asset_id,b.seed);}
         }
     }
 

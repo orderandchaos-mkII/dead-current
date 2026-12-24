@@ -1,4 +1,4 @@
-#include "game.hpp"
+#include "horror-space.hpp"
 
 namespace dc {
 namespace {
@@ -55,7 +55,8 @@ void Game::displace() {
         if(a[id].hp<=0 || held(id) || a[id].fall.active()) {v={};continue;}
         Vec &p=a[id].pos;
         const Vec past=p;
-        move(p,v*tick,bits);
+        if(a[id].faction==2)nav::moveHorror(a[id],v*tick,bits);
+        else move(p,v*tick,bits);
         // A blocked component stops at the wall. It must not build up
         // behind the door or throw the body when the door opens.
         if(p.x==past.x)v.x=0;
@@ -85,7 +86,7 @@ void Game::scatter(int id,Vec start,float y,float yaw,float pitch,const Kit &kit
         auto &f=rays[i];
         f=sweep(id,line,profile,state,AllTargets,past);
         // sweep uses the effect count for visual variation.
-        effect(f.trail);
+        fireTrail(f.trail);
         if(f.target>=0 || f.song) {hit=true;closest=i;}
     }
     flyby(id,rays[closest]);
@@ -190,7 +191,7 @@ void Game::pulse(int id) {
             if(isShotgun(kit.frame))
                 shotgunImpact(result,front(yaw),power*(1-result.loss)*std::max(0.f,std::cos(pitch)));
         }
-        effect(result.trail);
+        fireTrail(result.trail);
     }
     b.kick.fire(kit,input[id].ads,shooter.pose,shotSeed(time,id,raidSeed));
     emit(Sound::Pulse,id,shooter.pos,kit.reportGain(),shooter.pose,hit);

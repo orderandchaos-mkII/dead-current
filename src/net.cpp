@@ -8,7 +8,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x44430047 : 0x44430046;
+static constexpr uint32_t version = mapSize::full ? 0x44430048 : 0x44430046;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -121,7 +121,7 @@ Packet encodeStrike(const Strike &s) {
     Packet m(Type::Strike);
     m.put(s.kind);
     m.put(s.owner);
-    // Only a fall identifies a loot slot. Flight events carry a single
+    // A fall identifies a loot slot and a glass break identifies a pane. Flight events carry a single
     // byte of strength in place of the unused two-byte index.
     if (s.kind<=Fx::Contact) m.put(s.strength);
     else m.put(s.index);
@@ -512,6 +512,14 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             m.put(uint8_t(q.impact?q.impact-q.fired+1:0));
         }
     }
+#ifdef DC_FULL_DISTRICTS
+    // A repeated mask repairs dropped events and gives late arrivals the
+    // same sightlines. No changes costs one byte for the district.
+    uint8_t dirty=0;
+    for(unsigned i=0;i<g.glazing.words.size();++i) if(g.glazing.words[i])dirty|=1u<<i;
+    m.put(dirty);
+    for(auto word:g.glazing.words)if(word)m.put(word);
+#endif
     if (flags&2) m.put(g.carried[id]);
     if (flags&4) m.put(g.visiblePacks(id));
     return m;
@@ -535,7 +543,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
           (s.bags.site>=world(s.bits).sites.size() || s.bags.site>127 || !world(s.bits).sites[s.bags.site].luggage() ||
            !m.read(s.bags.opener) || s.bags.opener>=actors || (s.bags.opener>=clients && s.bags.opener<firstScav) ||
            !m.read(s.bags.began) || s.bags.began<0 || s.bags.began>s.tick ||
-           !m.read(s.bags.dx) || !m.read(s.bags.dz) || s.bags.dx*s.bags.dx+s.bags.dz*s.bags.dz>10609)) ||
+           !m.read(s.bags.dx) || !m.read(s.bags.dz) || s.bags.dx*s.bags.dx+s.bags.dz*s.bags.dz>BagWake::extent*BagWake::extent)) ||
         !m.read(sliding) || (sliding>>1)>(mapSize::full?44:0) ||
         ((sliding&1) && (!m.read(s.bits.rails) || !s.bits.moving() ||
             ((s.bits.rails[0]|s.bits.rails[1])&0xc0000000u) || (s.bits.rails[2]&~1023u))) ||
@@ -723,6 +731,18 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             if (!s.bolts[i].live(s.tick)) return false;
         }
     }
+#ifdef DC_FULL_DISTRICTS
+    uint8_t dirty;
+    if(!m.read(dirty) || (dirty>>s.glazing.words.size()))return false;
+    s.glazing={};
+    const auto panes=trial::layout(s.bits.district).panes.size();
+    for(unsigned i=0;i<s.glazing.words.size();++i)if(dirty&(1u<<i)) {
+        auto &word=s.glazing.words[i];
+        if(!m.read(word) || !word || i*64>=panes)return false;
+        const unsigned available=unsigned(panes)-i*64;
+        if(available<64 && (word>>available))return false;
+    }
+#endif
     if (split) return !m.left();
     if ((night & 2) && !m.read(s.carried)) return false;
     if ((night & 4) && (s.player.opened < 0 || !m.read(s.inspectedPacks))) return false;
@@ -734,6 +754,7 @@ bool decodeSnapshot(Packet m,Snapshot &s) {
 }
 static void applyMotion(const Snapshot &s, Game &g,int id) {
     if (g.round != s.round || g.bits.district != s.bits.district) g.effects.clear();
+    g.glazing = s.glazing;
     g.haunt = s.haunt;
     g.choir = s.choir;
     g.rite = s.rite;

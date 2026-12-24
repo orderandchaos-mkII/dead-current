@@ -35,6 +35,21 @@ void Mixer::loadAmbience(const string &root){
             for(uint32_t j=0;j<n;j++)dest[j]=pcm[j]*(1.f/32768);
         }
     }
+    // One dry, non-looping impact. Keep the crisp splinters at mix rate.
+    if(!root.empty()){
+        std::ifstream file(root+"window.dca",std::ios::binary);
+        uint32_t magic=0,n=0;
+        uint16_t rate=0,count=0;
+        auto read=[&](void *p,size_t size){return bool(file.read(static_cast<char*>(p),size));};
+        if(read(&magic,4) && magic==0x31414344 && read(&rate,2) && rate==hz &&
+           read(&count,2) && count==1 && read(&n,4) && n>=hz/4 && n<=3*hz) {
+            vector<int16_t> pcm(n);
+            if(read(pcm.data(),n*2)) {
+                windowBreak.resize(n);
+                for(uint32_t i=0;i<n;++i)windowBreak[i]=pcm[i]*(1.f/32768);
+            }
+        }
+    }
     // Integer cycles across two seconds. No phase jump on the mains buzz or
     // in the little three-bladed desk fan. Noise uses its own deterministic seed.
     uint32_t seed=92615437;

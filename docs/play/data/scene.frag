@@ -624,6 +624,14 @@ in vec3 P,inkRGB,N;
     vec3 C=inkRGB;
     if(printedCase)C*=texture(lootPaint,vec3(Fibre.xy,float(M-45))).rgb;
     if(M==49)C*=vec3(.645,.686,.846);
+    if(M==109){
+      // Four separate print runs per 384px sheet. Sample away from the
+      // cut line and flip V so a top-to-bottom sheet reads upright.
+      float id=floor(Fibre.z+.5);
+      vec2 offset=vec2(mod(id,2.),mod(floor(id*.5),2.));
+      vec2 uv=(offset+.011+.978*vec2(Fibre.x/255.,1.-Fibre.y/255.))*.5;
+      C*=texture(wallInk,vec3(uv,8.+floor(id*.25))).rgb;
+    }
     bool daub=M==19 || M==50;
     float thickness=1.;
     if(daub){
@@ -646,6 +654,37 @@ in vec3 P,inkRGB,N;
       }
       float reach=max(.001,length(d));
       smoke=capsuleSmoke(d/reach,reach,dye);
+    }
+    // Clear sash. A faint reflected sky, two inked highlights and the
+    // water hanging off the top edge leave the centre easy to aim through.
+    if(M==107){
+      vec2 uv=N.xy;
+      vec3 ray=normalize(P-eye);
+      float grazing=pow(clamp(1.-abs(dot(ray.xz,Fibre.xy)),0.,1.),3.);
+      float border=min(1.-abs(uv.x),1.-abs(uv.y));
+      float rim=1.-smoothstep(.005,.039,border);
+      float sweep=uv.x-.57*uv.y+.44*dot(ray.xz,vec2(Fibre.y,-Fibre.x))+.27*Fibre.z;
+      float reflection=(1.-smoothstep(.133,.157,abs(sweep+.65)))*.069
+                      +(1.-smoothstep(.008,.03,abs(sweep+.894)))*.18;
+      float drops=0.;
+      if(rainfall.y>.02 && distance(P,eye)<16.){
+        vec2 cell=uv*vec2(51.,35.);
+        float seed=noise(vec2(floor(cell.x)*1.19,Fibre.z*31.));
+        cell.y+=time*(.47+seed*1.3)*step(.74,seed);
+        vec2 d=fract(cell)-.5;
+        float dotting=smoothstep(.77,.89,noise(floor(cell)*1.18+Fibre.z));
+        drops=rainfall.y*dotting*(1.-smoothstep(.1,.31,length(d*vec2(1.74,.77))));
+      }
+      vec3 sky=C*(.71+.089*uv.y-.38*night+strikeGlow.z*.42);
+      vec3 sheen=sky+vec3(.36,.38,.33)*(rim+drops+reflection*2.);
+      float veil=.071+grazing*.285+rim*.38+drops*.5+reflection;
+      color=vec4(sheen,min(.745,veil)*effectFog()*(1.-smoke));
+      return;
+    }
+    if(M==108){
+      float edge=1.-smoothstep(.0,.12,min(N.x,min(N.y,N.z)));
+      color=vec4(C*(.82-.245*night+.41*edge+strikeGlow.z*.32),(.62+.33*edge)*effectFog()*(1.-smoke));
+      return;
     }
     if(M==105){
       // The thin centre survives at distance. A turbulent violet sheath

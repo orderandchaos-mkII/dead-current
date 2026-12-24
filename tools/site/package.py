@@ -63,6 +63,7 @@ def verify():
     require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
              'data/switchyard-map.bin.gz','data/breakwater-map.bin.gz','data/meridian-map.bin.gz',
              'data/meridian.bin.gz','data/ambience.dca','data/weather.dca',
+             'data/window.dca','data/interiors.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')
     require(not {'data/kestrel.bin.gz','data/silt.bin.gz'}.intersection(assets),'Retired district in manifest')
     files=[]

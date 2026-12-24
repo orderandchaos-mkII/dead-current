@@ -124,7 +124,10 @@ void distribution(int area,int rounds){
         VERIFY(g.loot.size()==sites.size());
         for(int k=0;k<int(sites.size());k++){
             const auto &s=sites[k];const auto &bag=g.loot[k].bag;
-            if(s.level)VERIFY(s.pool==Pool::Medic && (bag[Bandage]>=2 || bag[Trauma]));
+            if(s.level) {
+                VERIFY(!s.luggage() && s.level>=1 && s.standY()>elevation(s,g.bits)+2.f);
+                if(s.pool==Pool::Medic)VERIFY(bag[Bandage]>=2 || bag[Trauma]);
+            }
             if(!bag.slots()){VERIFY(s.pool!=Pool::AmmoBox);continue;}
             bool hasAmmo=false;
             for(int i=0;i<Count;i++)if(bag[i]){

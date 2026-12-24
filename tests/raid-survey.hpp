@@ -91,6 +91,14 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         auto picture=[&](const string &name){
             struct Lens { const char *tag; Vec from,aim; float pitch; };
             static const Lens views[]={
+                {"Y-room0",{-73.04f,124.54f},{-73.93f,128.44f},-0.129f},
+                {"Y-room11",{48.56f,89.553f},{51.008f,86.389f},-0.129f},
+                {"B-room1",{49.32f,-150.18f},{52.924f,-151.916f},-0.106f},
+                {"B-room3",{118.06f,-121.55f},{114.16f,-120.66f},-0.129f},
+                {"B-room6",{-82.569f,-73.614f},{-78.722f,-72.52f},-0.129f},
+                {"M-room2",{7.06f,-121.55f},{10.96f,-120.66f},-0.106f},
+                {"M-room6",{-100.251f,-82.212f},{-104.097f,-83.311f},-0.129f},
+                {"M-room8",{-78.658f,82.824f},{-74.685f,83.292f},-0.129f},
                 {"Y-front0",{33.77f,-133.1f},{24,-126},0.247f},
                 {"Y-front1",{57.7f,135.15f},{62,127},0.169f},
                 {"Y-front2",{8,34},{14.5f,26.8f},0.19f},
@@ -99,13 +107,13 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                 {"Y-front5",{52,31},{40,40.6f},0.27f},
                 {"Y-front6",{-1,180},{7,176},0.17f},
                 {"Y-front7",{97.15f,-48},{106,-56},0.071f},
-                {"Y-inside0",{24.825f,-119.832f},{21.992f,-121.99f},-0.031f},
-                {"Y-inside1",{71.842f,119.868f},{69.75f,122.825f},-0.113f},
-                {"Y-inside2",{8.855f,20.668f},{10.274f,22.708f},-0.202f},
+                {"Y-inside0",{21.68f,-116.18f},{17.68f,-116.18f},-0.129f},
+                {"Y-inside1",{73.04f,126.04f},{72.15f,122.14f},-0.129f},
+                {"Y-inside2",{11.792f,13.376f},{9.245f,16.461f},-0.106f},
                 {"Y-inside3",{-64,-115.89f},{-71,-114},-0.092f},
                 {"Y-inside4",{-108.928f,-145.581f},{-109,-143.28f},-0.056f},
                 {"Y-inside5",{41.19f,36.85f},{42.897f,36.3f},-0.083f},
-                {"Y-inside6",{8.4f,180.12f},{8.5f,182.22f},-0.069f},
+                {"Y-inside6",{9.18f,175.68f},{10.07f,171.78f},-0.129f},
                 {"Y-room4",{111.537f,-52.302f},{109.785f,-53.15f},-0.183f},
                 {"Y-track",{-102.94f,170.765f},{-91,164.1f},0.298f},
                 {"Y-works",{104.8f,-68.7f},{104.8f,-56},-.046f},
@@ -121,16 +129,16 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                 {"B-front6",{67.3f,-24},{59,-18},0.19f},
                 {"B-front7",{-41,-0.36f},{-30,-6},0.325f},
                 {"B-front8",{-58,47},{-49,42},0.16f},
-                {"B-inside0",{-33.67f,129.276f},{-32.25f,127.102f},-0.046f},
-                {"B-inside1",{76.327f,-34.603f},{75,-36.489f},-0.104f},
-                {"B-inside2",{-3.421f,0.642f},{4.097f,-2.092f},-0.074f},
+                {"B-inside0",{-28.52f,135.89f},{-24.916f,134.154f},-0.106f},
+                {"B-inside1",{74.18f,-30.32f},{75.916f,-33.924f},-0.129f},
+                {"B-inside2",{-6.331f,-3.078f},{-3.837f,-6.205f},-0.129f},
                 {"B-inside3",{28.368f,-117.241f},{29.75f,-119.37f},-0.137f},
                 {"B-inside4",{-83.847f,139.424f},{-85.5f,141.87f},-0.02f},
-                {"B-inside5",{84.018f,-81.787f},{82.284f,-84.251f},-0.116f},
-                {"B-inside6",{58.28f,-22.74f},{59,-24.72f},-0.074f},
+                {"B-inside5",{81.151f,-82.287f},{77.154f,-82.435f},-0.106f},
+                {"B-inside6",{58.32f,-18.18f},{57.43f,-14.28f},-0.106f},
                 {"B-quay",{-51.148f,25.148f},{-42.2f,32},0.123f},
                 {"B-room8",{-26.361f,-12.657f},{-26.114f,-10.565f},-0.074f},
-                {"B-room10",{-40.012f,46.771f},{-37.929f,46.454f},-0.06f},
+                {"B-room10",{-44.384f,44.612f},{-45.379f,40.738f},-0.106f},
                 {"M-front0",{33,-34},{26,-36},0.142f},
                 {"M-front1",{87.92f,-116.55f},{95,-112},0.215f},
                 {"M-front2",{85.6f,35.21f},{76,31},0.213f},
@@ -139,12 +147,12 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                 {"M-front5",{91.47f,166.79f},{95.02f,175.12f},0.145f},
                 {"M-front6",{-98.6f,158},{-109,162},0.23f},
                 {"M-inside0",{21.72f,-33.68f},{13.16f,-36.28f},-0.053f},
-                {"M-inside1",{106.487f,-106.923f},{108.888f,-108.75f},-0.066f},
-                {"M-inside2",{74.01f,25.45f},{74.675f,24.055f},-0.148f},
+                {"M-inside1",{95.68f,-107.32f},{96.57f,-103.42f},-0.106f},
+                {"M-inside2",{69.618f,30.561f},{71.192f,26.884f},-0.129f},
                 {"M-inside3",{58.659f,110.172f},{57,107.943f},-0.117f},
                 {"M-inside4",{-73.28f,150.43f},{-74,152.41f},-0.074f},
-                {"M-inside5",{97.744f,182.3f},{96.904f,183.893f},-0.072f},
-                {"M-inside6",{-117.97f,164.03f},{-115.09f,162.5f},-0.074f},
+                {"M-inside5",{88.444f,183.183f},{92.344f,182.293f},-0.106f},
+                {"M-inside6",{-111.11f,156.52f},{-111.11f,160.52f},-0.106f},
             };
             const auto tag=prefix+name;
             for(const Lens &v:views)if(tag==v.tag){
@@ -252,7 +260,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(int i=0;i<int(m.sites.size());++i){
             const auto &s=m.sites[i];
             if(s.pool==Pool::Freight && freight<0)freight=i;
-            if(s.level && aid<0)aid=i;
+            if(s.level && s.pool==Pool::Medic && aid<0)aid=i;
             if(string(s.name).find("Rack ")!=0 || !g.loot[i].stocked())continue;
             const auto k=g.loot[i].find().item;
             const float value=(k==Cell || k==Motor || k==Coil || k==Torch ? 1.f : 0.f)
@@ -264,12 +272,18 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         snap("rack"+std::to_string(rack),r,r.display(),
              std::atan2(r.sy+.055f-elevation(r,g.bits)-1.62f,dist(r,r.display())));
         snap("freight"+std::to_string(freight),box,box.display(),-.73f);
+        // The clinic can operate anywhere on an upper floor. Match its
+        // actual building and deck, independent of distance to the landing.
+        const auto owner=std::find_if(m.interiors.begin(),m.interiors.end(),
+            [&](const trial::Interior &h){return h.contains(kit);});
         const auto stairs=std::find_if(m.stairs.begin(),m.stairs.end(),[&](const trial::Stair &s){
-            return std::abs(s.height(1)-kit.standY())<.01f && std::abs(dist(s.point(0,-3),kit)-3)<.01f;
+            return owner!=m.interiors.end() && owner->contains(s.at) && kit.level<s.levels &&
+                std::abs(s.height(kit.level)-kit.standY())<.01f;
         });
         if(stairs==m.stairs.end())throw std::runtime_error("Missing first aid staircase");
         snap("stairs"+std::to_string(stairs-m.stairs.begin()),stairs->point(.55f,-2.16f),stairs->at,.06f);
-        snap("aid"+std::to_string(aid),kit,kit.display(),-.71f,kit.standY()-elevation(kit,g.bits));
+        snap("aid"+std::to_string(aid),kit,kit.display(),std::atan2(-.73f,dist(kit,kit.display())),
+             kit.standY()-elevation(kit,g.bits));
         for(auto &rack:m.receivers){
             const auto lens=screenLens(rack,g.bits);
             snap("screen",lens.a,rack.pos,std::atan2(lens.h-lens.y,dist(lens.a,rack.pos)));

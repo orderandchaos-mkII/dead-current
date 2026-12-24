@@ -10,10 +10,19 @@ int16_t yaw(Vec d) {return int16_t(std::round(10000*std::atan2(d.x,d.z)));}
 // The breach needs room for the diving shell. A bell can ring inside a
 // small store. Prefer a nearby free patch on the same side of the wall.
 bool roomForShell(Vec at,WorldState bits,Vec &out) {
-    if(!blocked(at,bits,H::body)){out=at;return true;}
+    if(nav::fits(at,bits,nav::tideBody)){out=at;return true;}
     for(float r:{.61f,1.f,1.6f,2.2f,3.1f,4.2f,5.1f})for(int j=0;j<16;j++) {
         Vec test=at+front(j*(pi/8))*r;
-        if(!blocked(test,bits,H::body) && nav::walkable(at,test,bits)) {out=test;return true;}
+        if(nav::fits(test,bits,nav::tideBody) && nav::walkable(at,test,bits)) {out=test;return true;}
+    }
+    // If a bell is found indoors, open the rift out in the street
+    // near a real exit. Keep the curse viable without spawning the shell
+    // through a roof. The bell carrier can still use the room as cover.
+    for(float radius:{6.f,8.f,11.f,14.f,18.f,22.f})for(int i=0;i<24;i++) {
+        const Vec test=at+front(i*pi/12)*radius;
+        if(!nav::fits(test,bits,nav::tideBody))continue;
+        vector<Vec> route;
+        if(nav::walkable(at,test,bits) || nav::path(at,test,bits,route)){out=test;return true;}
     }
     return false;
 }
@@ -59,7 +68,7 @@ bool pounce(Game &g,int age) {
     h.leapAt=uint16_t(age);
     const Vec dest=h.shell(age+H::touch);
     const float y=elevation(h.breach,g.bits);
-    if (!nav::walkable(h.breach,dest,g.bits,H::body) ||
+    if (!nav::horrorWalk(h.breach,dest,g.bits,nav::tideBody.lifted(1.66f)) ||
         std::abs(elevation(dest,g.bits)-y)>1.2f || !clear(dest,h.jaws(),g.bits)) {
         h.resetLeap();
         t.nextJump=g.time+12;
@@ -84,13 +93,10 @@ void advance(Game &g) {
     if (g.time>=t.pathAt) {
         t.pathAt=g.time+19;
         t.path.clear();
-        Vec goal=t.last;
-        const Vec back=unit(here-goal);
-        for(int i=0;i<7 && blocked(goal,g.bits,H::body);i++)goal=goal+back*.23f;
-        if(!nav::walkable(here,goal,g.bits,H::body))
-            nav::broadPath(here,goal,g.bits,H::body,t.path);
+        if(!nav::horrorWalk(here,t.last,g.bits,nav::tideBody))
+            nav::approach(here,t.last,g.bits,nav::tideBody,t.path);
     }
-    const Vec next=nav::nextCorner(here,g.bits,H::body,t.path);
+    const Vec next=nav::nextCorner(here,g.bits,nav::tideBody,t.path);
     Vec delta=(t.path.empty()?t.last:next)-here;
     float target=yaw(delta)*.0001f;
     if(!t.visible && delta.len()<.42f)target=h.diver.yaw()+.81f*std::sin((g.time-t.seen)*.041f);
@@ -100,7 +106,7 @@ void advance(Game &g) {
     const float stop=t.path.empty()?(t.visible?2.6f:.12f):0.f;
     const float speed=t.visible?8.35f:4.68f;
     const Vec step=unit(delta)*clamp(delta.len()-stop,0.f,speed*tick);
-    if (step.len()>.001f && nav::walkable(here,here+step,g.bits,H::body)) {
+    if (step.len()>.001f && nav::horrorWalk(here,here+step,g.bits,nav::tideBody)) {
         h.breach=here+step;
         const auto prior=h.gait;
         h.gait=uint16_t(prior+int(18300*step.len()));
@@ -228,7 +234,8 @@ void Game::undertide(int elapsed) {
         }
         phase=0;
     }
-    if (phase>H::takeoff && phase<=H::touch && !h.stopped && blocked(h.shell(elapsed),bits,H::body))
+    if (phase>H::takeoff && phase<=H::touch && !h.stopped &&
+        !nav::horrorWalk(h.shell(elapsed-1),h.shell(elapsed),bits,nav::tideBody.lifted(1.66f)))
         h.stopped=uint8_t(phase-H::takeoff);
     if (phase==H::touch) {
         const Vec here=h.shell(elapsed);

@@ -188,7 +188,9 @@ struct PreviewMap {
     void rebuildGrid() {
         for (auto &c : grid) c.clear();
         for (const auto &b : solids) {
-            if (b.y != 0.f) continue;
+            // Mirror the game's ground-level walking clearance. A raised
+            // freight bed blocks a walk. A header above eye level needn't.
+            if (b.sheet != -2 && b.y != 0.f && (b.y >= 1.88f || b.y+b.h <= 0.f)) continue;
             int x0 = cellOf(b.x - b.w * 0.5f - 1.f), x1 = cellOf(b.x + b.w * 0.5f + 1.f);
             int z0 = cellOf(b.z - b.d * 0.5f - 1.f), z1 = cellOf(b.z + b.d * 0.5f + 1.f);
             for (int j = z0; j <= z1; ++j)
@@ -281,7 +283,7 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
     char magic[4]{};
     for (char &ch : magic) ch = char(rd.read<uint8_t>());
     uint32_t ver = rd.u32();
-    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || (ver != 1 && ver != 2)) return false;
+    if (!rd.ok || std::memcmp(magic, "DCLY", 4) != 0 || ver < 1 || ver > 5) return false;
 
     PreviewMap tmp;
     constexpr size_t hcount = size_t(kHeightSide) * size_t(kHeightSide);
@@ -361,7 +363,16 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
     skipEdges();                                         // perimeter
     skipEdges();                                         // routes
     { uint32_t n = rd.u32(); rd.skip(size_t(n) * 24); } // thresholds
-    { uint32_t n = rd.u32(); rd.skip(size_t(n) * 44); } // interiors
+    const uint32_t interiors = rd.u32();
+    if (!rd.ok || interiors > 200000) return false;
+    for (uint32_t i=0; i<interiors && rd.ok; ++i) {
+        rd.skip(44);
+        if (ver >= 3) {
+            const uint32_t slabs = rd.u32();
+            if (slabs > 8192) return false;
+            rd.skip(size_t(slabs)*16);
+        }
+    }
     skipVec2s();                                         // workplaces
     for (int f = 0; f < 5; ++f) {                        // phones, mounts, pilots, breakers, lifts
         uint32_t n = rd.u32();
@@ -370,7 +381,8 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
     // receivers (Venn CRT showroom)
     {
         uint32_t n = rd.u32();
-        if (rd.ok && n > 0 && n < 1000) {
+        if (n > 20000) return false;
+        if (rd.ok && n > 0) {
             tmp.showroomPos = {rd.f32(), rd.f32()};
             tmp.showroomFacing = {rd.f32(), rd.f32()};
             rd.f32();
@@ -378,10 +390,50 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
             if (n > 1) rd.skip(size_t(n - 1) * 20);
         }
     }
-    if (ver == 2) {
+    if (ver >= 2) {
         uint32_t count = rd.u32();
         if (count > 50000) return false;
         rd.skip(size_t(count)*14);
+    }
+    // Hot reload only swaps a complete bundle. Walking and flying need
+    // the solids above, but also check the variable-length floor records
+    // so a truncated export never replaces the previous collision grid.
+    auto tag = [&](const char *name) {
+        if (!rd.ok || rd.size-rd.pos < 4 || std::memcmp(rd.data+rd.pos,name,4)) return false;
+        rd.skip(4);
+        return true;
+    };
+    if (ver >= 4) {
+        const uint32_t stairs=rd.u32();
+        if (stairs > 8192) return false;
+        rd.skip(size_t(stairs)*28);
+        if (tag("SLMP")) {
+            const uint32_t count=rd.u32();
+            if (count > tmp.lamps.size()) return false;
+            rd.skip(size_t(count)*4);
+        }
+        if (tag("FLRS")) {
+            if (rd.u32()!=stairs) return false;
+            rd.skip(stairs);
+            if (rd.u32()!=interiors) return false;
+            for (uint32_t i=0; i<interiors && rd.ok; ++i) {
+                const uint32_t columns=rd.u32(), cells=rd.u32();
+                if (!columns || !cells || cells>65536 || cells%columns) return false;
+                rd.skip(cells);
+                if (ver >= 5) {
+                    rd.skip(4); // storey height
+                    const uint32_t upper=rd.u32();
+                    if (upper>30*cells || upper%cells) return false;
+                    rd.skip(upper);
+                }
+            }
+        }
+        if (ver >= 5) {
+            if (!tag("PANE")) return false;
+            const uint32_t panes=rd.u32();
+            rd.skip(size_t(panes)*28);
+            if (rd.pos!=rd.size) return false;
+        }
     }
     if (!rd.ok) return false;
     tmp.rebuildGrid();
@@ -590,10 +642,14 @@ struct MapRenderer {
         glUniform1i(loc("wallInk"), 7);
         glUniform1i(loc("floorFinish"), 7); // The map preview uses the base finishes.
         {
-            constexpr int edge = 384, layers = 8;
+            constexpr int edge = 384, layers = 20;
             vector<uint8_t> px(edge * edge * layers * 3, 180);
             if (auto f = gzopen((dir + "walls.bin.gz").c_str(), "rb")) {
-                gzread(f, px.data(), int(px.size()));
+                gzread(f, px.data(), edge * edge * 3 * 8);
+                gzclose(f);
+            }
+            if (auto f = gzopen((dir + "interiors.bin.gz").c_str(), "rb")) {
+                gzread(f, px.data() + edge * edge * 3 * 8, edge * edge * 3 * 12);
                 gzclose(f);
             }
             glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGB8, edge, edge, layers, 0, GL_RGB, GL_UNSIGNED_BYTE, px.data());
@@ -908,6 +964,17 @@ struct MapRenderer {
 
 int main(int argc, char **argv) {
     try {
+        if (argc>2 && string(argv[1])=="--check-layout") {
+            for (int i=2; i<argc; ++i) {
+                auto data=dc::studio::readLayout(argv[i]);
+                PreviewMap map;
+                if (!loadDclyLayout(data,map) || map.solids.empty() || map.spawns.empty() || map.lamps.empty())
+                    throw std::runtime_error(string("Incomplete preview layout ")+argv[i]);
+                std::printf("%s / %zu obstacles / %zu lights / %zu starts\n",
+                            argv[i],map.solids.size(),map.lamps.size(),map.spawns.size());
+            }
+            return 0;
+        }
         bool playHere = false, night = false, startFly = false, smokeTest = false;
         string cliShotPath, cliShotsManifest, cliMapDir;
         for (int i = 1; i < argc; ++i) {

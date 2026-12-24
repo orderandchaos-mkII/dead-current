@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10181d">
+<title>Dead Current · Interior survey</title>
+<style>
+:root{--bg:#0c1115;--panel:#121b20;--raised:#1a262d;--rule:#2a393e;--text:#f1ebdb;--dim:#a1b1b7;--mint:#73e4d5;--orange:#ff9c64;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--sans:"Avenir Next",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--bg);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+select,input,button{font:inherit;color:inherit;border-radius:4px;background:var(--panel);border:1px solid var(--rule);padding:8px 12px}
+button,select{cursor:pointer}
+button:hover,select:hover{color:#fff;background:#213239;border-color:#62858c}
+button:disabled{cursor:default;opacity:.4}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+a{color:var(--mint);text-underline-offset:4px}
+button[aria-pressed=true]{background:#203835;color:var(--mint);border-color:#448b81}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+small,.code,.kicker,.tag,nav button,summary{font:600 12px/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase}
+small,.muted{color:var(--dim)}
+.code{color:var(--mint)}
+.layouts{display:grid;grid-template-columns:clamp(282px,24vw,344px) minmax(0,1fr);max-width:1950px;margin:auto}
+aside{background:var(--panel);position:sticky;top:0;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;border-right:1px solid var(--rule);z-index:3}
+.indexHeader{padding:22px 19px 12px;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.brand strong{font:900 19px/1.1 var(--sans);text-transform:uppercase;letter-spacing:-.045em;font-style:italic;display:block}
+.brand small{font-size:10px;letter-spacing:.18em}
+.logo{color:var(--orange);width:40px;height:42px}
+#close{margin-left:auto}
+#search{display:block;background:#0e161a;width:100%;padding:10px 12px;font-size:15px}
+#search::placeholder{color:#91a2a9}
+.pair{display:flex;gap:6px;margin:8px 0}
+.pair select{min-width:0;width:51%;font-size:13px;padding:9px 5px;flex:1.2}
+.pair select+select{flex:1}
+.counts{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+#total{font-size:12px;font-family:var(--mono);color:var(--dim)}
+#reset{border:0;padding:2px 0;background:none;color:var(--mint);font-size:13px}
+#catalog{overflow:auto;min-height:0;flex:1;scrollbar-color:#456169 var(--panel)}
+.entry{display:flex;align-items:center;gap:13px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid #223036;border-left:3px solid transparent;border-radius:0;text-align:left;background:transparent}
+.entry img{width:29%;aspect-ratio:16/10;object-fit:cover;border-radius:2px}
+.entry strong{display:block;font-size:14px;line-height:1.3;letter-spacing:-.025em;font-weight:600}
+.entry small{display:block;font-size:10px;margin-bottom:5px;overflow-wrap:anywhere}
+.entry[aria-current=true]{background:#203338;border-left-color:var(--mint)}
+.entry[aria-current=true] small{color:var(--mint)}
+.empty{color:var(--dim);margin:20px}
+.files{padding:13px 18px;font-size:12px;border-top:1px solid var(--rule);display:flex;justify-content:space-between}
+main{min-width:0;padding:clamp(19px,2.5vw,44px)}
+section{min-width:0}
+.breadcrumb,.pager,.controls,.row,.metrics{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.breadcrumb{justify-content:space-between;margin-bottom:17px}
+.pager{gap:6px}
+.pager button:not(#browse){font:18px var(--mono);padding:6px 13px}
+#position{font:12px var(--mono);color:var(--dim);margin-right:6px}
+#browse,#close{display:none}
+h1{font-size:clamp(28px,3.15vw,56px);font-weight:700;line-height:1.09;letter-spacing:-.042em;margin-bottom:10px;text-wrap:balance}
+#subtitle{color:var(--dim);font-size:15px}
+#subtitle strong{color:var(--text)}
+.controls{margin:23px 0 13px;justify-content:space-between}
+nav,.switch{display:flex;gap:4px;flex-wrap:wrap}
+nav button{font-size:11px;letter-spacing:.04em;padding:9px 13px}
+.switch button{padding:7px 10px;font:13px var(--mono)}
+.stage{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:14px;align-items:stretch}
+.stage.map{display:block}
+#photo,.plan,.plate{background:#10191e;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+#photo{display:flex;flex-direction:column;justify-content:space-between}
+#full{background:#070a0c;width:100%;padding:0;border:0;border-radius:0;cursor:zoom-in;display:grid;place-items:center;flex:1}
+#view{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:contain}
+.caption,.planHead{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.caption{font-size:12px;color:var(--dim);border-top:1px solid var(--rule)}
+.caption small{font-size:10px;color:var(--orange)}
+.planHead{border-bottom:1px solid var(--rule)}
+.planHead label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;margin:0}
+.plan{display:flex;flex-direction:column}
+#drawing{padding:10px;flex:1;display:flex;align-items:center;justify-content:center;background-image:radial-gradient(#2a3b43 1px,transparent 1px);background-size:16px 16px}
+#drawing svg{width:100%;height:100%;min-height:212px;max-height:clamp(236px,19vw,445px);display:block;overflow:visible}
+.map #drawing svg{height:64vh;max-height:860px;min-height:330px}
+.map #drawing{padding:22px}
+.legend{font-size:11px;line-height:1.5;color:#b9c8cc;display:flex;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--rule)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+#readout{font-size:12px;padding:9px 14px;min-height:37px;color:var(--mint);background:#17252a}
+#drawing [data-site],#drawing [data-door]{cursor:pointer}
+#drawing [data-door]:hover rect,#drawing [data-door].focus rect{fill:#fff;stroke:#fff}
+#doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;margin-top:16px}
+#doors button{display:flex;text-align:left;align-items:center;gap:12px;background:var(--panel);line-height:1.5;font-size:13px}
+#doors button:hover,#doors button.focus{border-color:var(--mint)}
+#doors b{background:#adbed1;color:#101d22;padding:4px 8px;border-radius:3px;font:600 15px var(--mono)}
+#doors .clear b{background:var(--mint)}
+#doors strong{display:block;color:#fff}
+#drawing [data-site]:hover circle,#drawing [data-site].focus circle{fill:#fff;stroke:var(--orange)}
+#drawing [data-kit]:hover rect{fill:var(--mint)}
+#drawing.hide .walking{display:none}
+.metrics{gap:0;display:grid;grid-template-columns:1.4fr 1fr 1.2fr 1.5fr;overflow:hidden;border-bottom:1px solid var(--rule);padding:21px 0}
+.metric{padding:0 17px;border-left:1px solid var(--rule);align-self:stretch}
+.metric:first-child{border:0;padding-left:0}
+.metric:last-child{padding-right:0}
+.metric small{font-size:10px;letter-spacing:.08em;display:block;margin-bottom:6px}
+.metric strong{font-weight:600;letter-spacing:-.025em;font-size:16px}
+.metric strong b{color:var(--mint);font-weight:600}
+.details{display:grid;grid-template-columns:1.28fr 1fr;gap:clamp(22px,3.6vw,62px);margin-top:26px}
+h2{font-weight:700;font-size:19px;letter-spacing:-.03em;line-height:1.2}
+h2 small{font-size:11px;white-space:nowrap;vertical-align:2px}
+.roles{margin-top:13px;font-size:14px}
+.roles span{display:inline-flex;align-items:center;gap:7px;margin:0 13px 6px 0}
+.roles i{width:13px;height:13px;border:1px solid #5f767f}
+#kit{margin:7px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px}
+#kit li{font-size:13px;border:1px solid var(--rule);padding:4px 9px;border-radius:3px;color:#c8d1d5}
+#sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:5px;margin-top:14px}
+#sites button{padding:7px 9px;text-align:left;display:flex;gap:9px;align-items:center;background:var(--panel);font-size:13px}
+#sites button:hover,#sites .focus{border-color:var(--orange)}
+#sites b{background:var(--orange);color:#142027;width:20px;line-height:20px;flex-shrink:0;border-radius:50%;text-align:center;font:600 12px/20px var(--mono)}
+.note{color:var(--dim);font-size:13px;margin-top:12px;max-width:68ch}
+#doorway video{display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--rule);border-radius:4px;background:black}
+#entrances,#doorway,#glass{margin-top:30px;border-top:1px solid var(--rule);padding-top:25px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.strip button{text-align:left;padding:0 0 9px;overflow:hidden;cursor:zoom-in}
+.strip img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:8px}
+.strip small{margin-left:9px;font-size:11px}
+footer{padding-top:20px;margin-top:28px;border-top:1px solid var(--rule);font-size:13px;color:var(--dim)}
+summary{cursor:pointer;font-size:11px}
+details p{margin-top:12px;max-width:83ch}
+dialog{padding:0;border:1px solid #3b5057;border-radius:6px;background:#0b1114;max-width:96vw;max-height:96vh;color:inherit}
+dialog::backdrop{background:rgba(0,5,8,.89)}
+dialog img{display:block;max-width:95vw;max-height:calc(95vh - 67px);height:auto;width:min(95vw,1700px);object-fit:contain}
+dialog .caption{padding:8px 14px}
+#dismiss{color:var(--text)}
+@media(max-width:1250px){.stage{grid-template-columns:minmax(0,1.58fr) minmax(250px,1fr)}.metric{padding:0 12px}.metric strong{font-size:14px}.legend{gap:4px 10px;padding:8px 11px}#drawing svg{min-height:191px}.indexHeader{padding:18px 15px 12px}.entry{padding:11px;gap:10px}}
+@media(max-width:1080px){.layouts{display:block}aside{display:none;position:fixed;height:100dvh;left:0;top:0;width:min(90vw,350px);box-shadow:0 0 0 100vw #02070acc}aside.open{display:flex}#browse,#close{display:block}body.menu{overflow:hidden}.kicker{font-size:11px}#position{display:none}.pager{margin-left:auto}.stage{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr)}}
+@media(max-width:790px){main{padding:17px 15px 25px}.stage{display:flex;flex-direction:column}.controls{margin:15px 0 10px}.stage .plan{margin-top:2px}#drawing svg{height:32vh;min-height:244px;max-height:350px}.metrics{grid-template-columns:1fr 1fr;gap:18px 12px}.metric:nth-child(odd){border:none;padding:0}.metric{padding:0 0 0 12px}.details{grid-template-columns:1fr;gap:24px}.strip{grid-template-columns:1fr 1fr}.legend{font-size:12px}nav button{padding:8px 11px}#subtitle{font-size:14px}.caption small{font-size:10px}.breadcrumb{margin-bottom:15px}}
+@media(max-width:520px){.breadcrumb{gap:11px}.breadcrumb .kicker{order:3;flex-basis:100%}h1{font-size:30px}#browse{font-size:14px}.map #drawing{padding:10px}#position{display:block}.strip small{font-size:10px}.controls{gap:7px}.pair select{font-size:15px}#search{font-size:16px}.metric strong{font-size:14px}nav button{padding:8px 10px}.switch button{padding:6px 10px}}
+</style>
+</head>
+<body>
+<div class="layouts">
+<aside id="sidebar" aria-label="Floor index">
+  <div class="indexHeader">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="3" d="M2 29V4h35v20H19v12H3m10-32v12h10m4 20h10v-6"/>
+        <path fill="var(--mint)" d="M6 21h7v7H6zM28 9h4v10h-4z"/>
+      </svg>
+      <div><strong>Dead Current</strong><small>Interior survey</small></div>
+      <button id="close" aria-label="Close floor index">✕</button>
+    </div>
+    <input id="search" type="search" aria-label="Search rooms and equipment" placeholder="Find a room, PC, TV, supplies…" autocomplete="off">
+    <div class="pair">
+      <select id="area" aria-label="District"><option value="">All districts</option></select>
+      <select id="deck" aria-label="Floor"><option value="">All floors</option>
+        <option value="ground">Ground</option><option value="up">Upstairs</option>
+      </select>
+    </div>
+    <div class="pair">
+      <select id="kind" aria-label="Building type"><option value="">All buildings</option></select>
+      <select id="detail" aria-label="Special feature"><option value="">Any feature</option>
+        <option value="boards">Boarded</option><option value="glass">Clear glass</option>
+        <option value="panes">Break test</option><option value="width">Under 1.1 m</option>
+        <option value="mix">Mixed access</option><option value="doorTest">Door test</option>
+      </select>
+    </div>
+    <div class="counts"><span id="total" role="status"></span><button id="reset">Clear filters</button></div>
+  </div>
+  <div id="catalog"></div>
+  <div class="files"><a href="rooms.csv" download>Floors ↓</a><a id="doorList" href="doors.csv" download>Doors ↓</a><a href="sites.csv" download>Searches ↓</a></div>
+</aside>
+<main id="main">
+  <header>
+    <div class="breadcrumb">
+      <button id="browse" aria-controls="sidebar" aria-expanded="false">☰ &nbsp; Floors</button>
+      <div class="kicker" id="place"></div>
+      <div class="pager"><span id="position"></span><button id="previous" aria-label="Previous floor">←</button><button id="next" aria-label="Next floor">→</button></div>
+    </div>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+  </header>
+  <div class="controls">
+    <nav id="tabs" aria-label="Image or floor plan">
+      <button data-tab="0">View A</button>
+      <button data-tab="1">View B</button>
+      <button data-tab="2">Earlier</button>
+      <button data-tab="3">Plan</button>
+    </nav>
+    <div class="switch" id="storeys" aria-label="Floors of this building"></div>
+  </div>
+  <div class="stage" id="stage">
+    <section id="photo">
+      <button id="full" aria-label="Enlarge photograph"><img id="view" alt=""></button>
+      <div class="caption"><span id="caption"></span><small>Enlarge ↗</small></div>
+    </section>
+    <section class="plan">
+      <div class="planHead"><small id="size"></small><label id="showWalk"><input type="checkbox" id="walk" checked>Walking space</label></div>
+      <div id="drawing"></div>
+      <div id="readout" aria-live="polite"></div>
+      <div class="legend">
+        <span><i style="background:#73e4d5"></i>Glass</span><span><i style="background:#de9160"></i>Boards</span>
+        <span><i style="background:#ef84a0"></i>Print</span><span><i style="background:#ff9c64;border-radius:50%"></i>Loot</span>
+        <span><i style="border:2px solid #ffbc8d;border-radius:50%"></i>Stand</span>
+        <span id="legendWalk"><i style="background:#367772"></i>Walk</span>
+      </div>
+    </section>
+  </div>
+  <div id="metrics" class="metrics"></div>
+  <div class="details">
+    <section>
+      <h2>Rooms & fittings</h2><div class="roles" id="roles"></div><ul id="kit"></ul>
+    </section>
+    <section>
+      <h2>Search points <small id="siteCount"></small></h2>
+      <div id="sites"></div>
+      <p class="note">Select a find to locate it. Each ring marks a place to stand. The contents can vary between raids.</p>
+    </section>
+  </div>
+  <section id="entrances" hidden>
+    <h2>Who can follow?</h2>
+    <p class="note">Choose a letter to find the entrance on the plan. Each open doorway was tested with a player and 15 Horror sizes on a straight approach. A clear threshold still needs a route to it.</p>
+    <div id="doors"></div>
+  </section>
+  <section id="doorway" hidden>
+    <h2>One doorway, two pursuers</h2>
+    <p class="note">Staged at entrance C of this warehouse. The Rasp stops outside the 2.15 m opening. A Night Operator can follow you inside.</p>
+    <video id="clip" muted playsinline controls preload="metadata" aria-label="Six-second doorway clearance test"></video>
+  </section>
+  <section id="glass" hidden>
+    <h2>Through the window</h2>
+    <p class="note">Four frames from the same firing position. Select a frame to enlarge it.</p>
+    <div id="frames"></div>
+  </section>
+  <footer><details>
+    <summary>Reading the survey</summary>
+    <p>Each plan uses the building’s own axes. The colours show the two uses assigned to the floor. A white diamond marks the door or landing used to start the walk. The white arrow shows the current camera. The striped area marks the staircase.</p>
+    <p>The shaded area shows reachable player centres on a 15 cm grid with gates open, using the game’s 72 cm player footprint. The narrowest route is the smallest of the measured clearances on the widest approaches to each 3 m section. It is a sampled estimate. Stair flights are tested separately.</p>
+    <p>Door letters mark tested approaches with gates fully open. A mint letter means a Horror can cross directly. A grey letter means none crossed in the straight test. Use Mixed access for buildings where the doors admit different pursuers.</p>
+    <p>The earlier image shows the same floor before the refit, often from a different angle. The plan always shows the current build. Use the left and right arrow keys to change floors, A and B to swap views, and P for the plan.</p>
+  </details></footer>
+</main>
+</div>
+<dialog id="zoom">
+  <img id="large" alt="">
+  <div class="caption"><span id="description"></span><button id="dismiss">Close ✕</button></div>
+</dialog>
+<script>
+'use strict'
+const {floors, labels} = /*__DATA__*/
+const $ = id => document.getElementById(id)
+const escape = v => String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const label = id => labels[id] || id.replaceAll('-',' ').replace(/^./, s => s.toUpperCase())
+const entry = new Map(floors.map(f => [f.key, f]))
+const filters = ['search','area','kind','deck','detail'].map($)
+const names = ['View A','View B','Earlier','Floor plan']
+const phases = ['Intact','Impact','Falling glass','Afterwards']
+const options = (id, values) => { for (const v of new Set(values)) $(id).add(new Option(v,v)) }
+options('area', floors.map(f => f.place))
+options('kind', floors.map(f => f.shell).sort())
+$('doorList').hidden = !floors.some(f => f.doors)
+for (const f of floors) f.mix = new Set(f.doors?.map(d => d.pass.join('/'))).size > 1
+const address = f => f.address + ' · ' + (f.level ? 'Upper ' + f.level : 'Ground')
+const key = f => [f.key, f.name, f.shell, f.place, f.title, f.layout, f.use.join(' '),
+  f.doors?.flatMap(d => d.pass).join(' '), f.items.join(' '), f.models.join(' '), f.stock.map(s => s[0]).join(' ')].join(' ').toLowerCase()
+const index = new Map(floors.map(f => [f.key, key(f)]))
+let current = entry.get(location.hash.slice(1)) || entry.get('M80-1') || floors[0]
+let tab = current.now ? 0 : 3, hits = floors, active = -1
+function menu(open) {
+  $('sidebar').classList.toggle('open', open)
+  $('browse').setAttribute('aria-expanded', open)
+  document.body.classList.toggle('menu', open)
+  if (open) {
+    locate()
+    $('search').focus({preventScroll:true})
+  }
+}
+function locate() {
+  const list = $('catalog')
+  const selected = list.querySelector('[aria-current=true]')
+  if (!selected) return
+  const a = selected.getBoundingClientRect(), b = list.getBoundingClientRect()
+  if (a.top < b.top || a.bottom > b.bottom) list.scrollTop += a.top - b.top - (b.height-a.height)*.4
+}
+function select(f, close = true) {
+  if (!f) return
+  current = f
+  if (close) menu(false)
+  if (!f.now || (tab === 2 && !f.earlier)) tab = f.now ? 0 : 3
+  if (location.hash !== '#' + f.key) history.replaceState(null, '', '#' + f.key)
+  render()
+  window.scrollTo(0,0)
+}
+function filter(auto) {
+  const [text, area, kind, deck, detail] = filters.map(e => e.value)
+  const terms = text.trim().toLowerCase().split(/\s+/)
+  hits = floors.filter(f => (!area || area === f.place) && (!kind || f.shell === kind)
+    && (!deck || (deck === 'up' ? f.level > 0 : !f.level))
+    && (!detail || (detail === 'width' ? f.width < 1.1 : detail === 'panes' ? f.panes.length : f[detail]))
+    && terms.every(t => index.get(f.key).includes(t)))
+  $('total').textContent = hits.length + ' floors · ' + new Set(hits.map(f => f.address)).size + ' buildings'
+  const frag = document.createDocumentFragment()
+  for (const f of hits) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'entry'
+    button.dataset.key = f.key
+    if (f.thumb) {
+      const image = document.createElement('img')
+      image.alt = ''
+      image.loading = 'lazy'
+      image.src = 'thumb/' + f.key + '.webp'
+      button.append(image)
+    }
+    const text = document.createElement('span')
+    text.innerHTML = '<small>' + escape(address(f)) + '</small><strong>' + escape(f.title) + '</strong>'
+    button.append(text)
+    button.onclick = () => select(f)
+    frag.append(button)
+  }
+  $('catalog').replaceChildren(frag)
+  if (!hits.length) $('catalog').innerHTML = '<p class="empty">No rooms match these filters.</p>'
+  if (auto && hits.length && !hits.includes(current)) select(hits[0],false)
+  else nav()
+}
+function nav() {
+  const i = hits.indexOf(current)
+  $('position').textContent = (i < 0 ? '–' : i+1) + ' / ' + hits.length
+  $('previous').disabled = i <= 0
+  $('next').disabled = !hits.length || i === hits.length-1
+  for (const e of $('catalog').querySelectorAll('.entry')) e.setAttribute('aria-current', e.dataset.key === current.key)
+  locate()
+}
+function advance(step) {select(hits[hits.indexOf(current) + step])}
+function openPhoto(source, title) {
+  $('large').src = source
+  $('large').alt = title
+  $('description').textContent = title
+  $('zoom').showModal()
+}
+function tabTo(i) {
+  if ((i < 2 && !current.now) || (i === 2 && !current.earlier)) return
+  tab = i
+  for (const b of $('tabs').children) {
+    const n = Number(b.dataset.tab)
+    b.hidden = (n < 2 && !current.now) || (n === 2 && !current.earlier)
+    b.setAttribute('aria-pressed', n === tab)
+  }
+  $('photo').hidden = i === 3
+  $('stage').classList.toggle('map', i === 3)
+  if (i !== 3) {
+    $('view').src = (i === 2 ? 'earlier/' : 'now/') + current.key + (i === 1 ? 'b' : '') + '.webp'
+    $('view').alt = current.title + ' · ' + names[i]
+    $('caption').textContent = i === 2 ? 'Previous layout · camera angle varies' : 'In game · Ultra · ' + names[i]
+  }
+  draw(current)
+}
+const roomColors = ['#263c49','#443842']
+const follows = d => d.pass.length ? d.pass.join(' · ') : 'No Horror passed'
+const doorInfo = d => d.id+' · '+d.width.toFixed(2)+' m · '+follows(d)
+function report() {
+  const door = current.doors?.find(d => d.id === active)
+  $('readout').textContent = door ? doorInfo(door) : active === -1 ?
+    (current.doors ? 'Letters show entrances · Numbers show search points' : 'Select a fitting or numbered find') :
+    (active+1)+' · '+current.stock[active][0]
+}
+function draw(f) {
+  const [w,d] = f.size, r = Math.max(.25,Math.max(w,d)*.021)
+  const letter = tab === 3 ? r : Math.min(1,Math.max(.35,Math.max(w,d)*.034))
+  const pad = f.doors ? letter*2.42 : .45
+  let svg = '<svg role="img" aria-label="Current floor plan for ' + escape(f.title) + '" viewBox="' + [-pad,-pad,w+2*pad,d+2*pad].join(' ') + '" xmlns="http://www.w3.org/2000/svg">'
+  svg += '<defs><pattern id="treads" patternUnits="userSpaceOnUse" width=".28" height=".28"><rect width=".28" height=".28" fill="#414951"/><path d="M0 .07H.28" stroke="#eadcbc" stroke-width=".065"/></pattern></defs>'
+  const box = (x,z,a,b,c) => '<rect x="'+x+'" y="'+z+'" width="'+a+'" height="'+b+'" fill="'+c+'"/>'
+  const line = (x,y,X,Y,color,width) => '<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="'+color+'" stroke-width="'+width+'"/>'
+  for (const [x,z,rear] of f.cells) svg += box(x-1.502,z-1.502,3.004,3.004,roomColors[rear])
+  if (f.runs) {
+    let path = ''
+    for (const [z,...cuts] of f.runs) for (let i=0; i<cuts.length; i+=2)
+      path += 'M'+cuts[i]+' '+z+'H'+cuts[i+1]+'v1.035H'+cuts[i]+'Z'
+    svg += '<path class="walking" transform="scale(.15)" fill="#367772" d="'+path+'"/>'
+  }
+  function rect([x,z,w,d,t], id) {
+    const wall = ['partition','door-return','Open door'].includes(id)
+    const fill = wall ? '#dfdcca' : id === 'Stairs' ? 'url(#treads)' : id === 'Equipment' ? '#8a6b62' : '#657786'
+    const stroke = wall ? '#dfdcca' : '#162129'
+    return '<g data-kit="'+escape(id)+'" transform="translate('+x+' '+z+') rotate('+(-t*180/Math.PI)+')">'+
+      '<title>'+escape(label(id))+'</title><rect x="'+(-w/2)+'" y="'+(-d/2)+'" width="'+w+'" height="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".043" rx=".024"/></g>'
+  }
+  for (const [i, kit] of f.kit.entries()) svg += rect(kit, f.models[i])
+  for (const kit of f.equipment) svg += rect(kit, 'Equipment')
+  for (const leaf of f.leaves || []) svg += rect(leaf, 'Open door')
+  if (f.stair) svg += rect(f.stair, 'Stairs')
+  function boundary([x,z],[nx,nz],kind,gap) {
+    const stroke = (a,b,color,width,inset=0) =>
+      line(x+a*nz-nx*inset,z-a*nx-nz*inset,x+b*nz-nx*inset,z-b*nx-nz*inset,color,width)
+    const half = gap/2
+    const weight = kind === 'inside' ? .165 : .235
+    if (kind === 'print' || !gap) svg += stroke(-1.54,1.54,'#e1ddce',weight)
+    else {
+      svg += stroke(-1.54,-half,'#e1ddce',weight) + stroke(half,1.54,'#e1ddce',weight)
+      if (kind === 'door') svg += stroke(-half,half,'#98b5bb',.052)
+      if (kind === 'glass') svg += stroke(-half,half,'#73e4d5',.145)
+      if (kind === 'boards') {
+        svg += stroke(-half,half,'#de9160',.2)
+        for (let pos=-half+.15; pos<half; pos+=.26) svg += stroke(pos-.022,pos+.022,'#533b36',.21)
+      }
+    }
+    if (kind === 'print') svg += stroke(-half,half,'#ef84a0',.126,.2)
+  }
+  for (const edge of f.edges) boundary(...edge)
+  for (const [at,n,gap] of f.walls) boundary(at,n,'inside',gap)
+  if (f.start) svg += '<g class="walking" transform="translate('+f.start.join(' ')+') rotate(45)">'+box(-.145,-.145,.29,.29,'#fffdf0')+'</g>'
+  const cam = f.cameras[tab]
+  if (cam) {
+    const [x,z,dx,dz] = cam
+    svg += '<g transform="translate('+x+' '+z+') rotate('+Math.atan2(dz,dx)*180/Math.PI+') scale('+(r/.3)+')">'+
+      '<path fill="#eafaf7" stroke="#121b20" stroke-width=".055" d="M.51 0L-.25 .31L-.11 0L-.25 -.31Z"><title>Camera</title></path></g>'
+  }
+  f.stock.forEach(([name,[x,y],[sx,sy]],i) => {
+    svg += '<g data-site="'+i+'"><title>'+(i+1)+' · '+escape(name)+'</title>'+
+      line(x,y,sx,sy,'#ffbd8e',.046)+'<circle cx="'+sx+'" cy="'+sy+'" r=".155" stroke="#ffbd8e" stroke-width=".058" fill="#1c2c33"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#ff9c64" stroke="#241e19" stroke-width=".055"/>'+
+      '<text x="'+x+'" y="'+(y+.385*r)+'" font-family="monospace" font-size="'+(r*1.16)+'" font-weight="bold" text-anchor="middle" fill="#12181d">'+(i+1)+'</text></g>'
+  })
+  for (const door of f.doors || []) {
+    const {id,at,n,pass} = door, x=at[0]+n[0]*1.21*letter, y=at[1]+n[1]*1.21*letter
+    svg += '<g data-door="'+id+'" transform="translate('+x+' '+y+') scale('+letter+')"><title>'+escape(doorInfo(door))+'</title>'+
+      '<rect x="-1" y="-1" width="2" height="2" rx=".22" stroke="#101d22" stroke-width=".12" fill="'+(pass.length?'#8ce5d4':'#adbed1')+'"/>'+
+      '<text y=".52" font-family="monospace" font-size="1.41" font-weight="bold" text-anchor="middle" fill="#101d22">'+id+'</text></g>'
+  }
+  $('drawing').innerHTML = svg+'</svg>'
+  $('drawing').classList.toggle('hide',!$('walk').checked)
+  $('showWalk').hidden = $('legendWalk').hidden = !f.runs
+  for (const g of $('drawing').querySelectorAll('[data-kit]')) {
+    g.onpointerenter = g.onclick = () => { $('readout').textContent = label(g.dataset.kit) }
+    g.onpointerleave = report
+  }
+  for (const g of $('drawing').querySelectorAll('[data-site]')) g.onclick = () => focusSite(Number(g.dataset.site))
+  for (const g of $('drawing').querySelectorAll('[data-door]')) g.onclick = () => focusSite(g.dataset.door)
+  focusSite(active,false)
+}
+function focusSite(id, change=true) {
+  active = change && active===id ? -1 : id
+  for (const el of document.querySelectorAll('[data-site],[data-door]')) {
+    const selected = (el.dataset.door ?? Number(el.dataset.site)) === active
+    el.classList.toggle('focus',selected)
+    if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed',selected)
+    if (selected && el.tagName === 'g' && change) el.parentNode.append(el)
+  }
+  report()
+}
+function render() {
+  const f = current
+  active = -1
+  nav()
+  document.title = f.key+' · '+f.title+' · Dead Current'
+  $('place').innerHTML = '<span class="code">'+escape(f.place)+'</span> &nbsp; / &nbsp; '+escape(address(f))
+  $('title').textContent = f.title
+  const type = f.name && f.name.toLowerCase().includes(f.shell.toLowerCase()) ? '' : escape(f.shell) + ' · '
+  $('subtitle').innerHTML = (f.name ? '<strong>'+escape(f.name)+'</strong> · ' : '') + type + escape(f.use.join(' & '))
+  $('storeys').replaceChildren()
+  if (f.levels > 1) for (let i=0;i<f.levels;i++) {
+    const b = document.createElement('button')
+    const floor = entry.get(f.address + '-' + (i+1))
+    b.textContent = i ? 'Upper ' + i : 'Ground'
+    b.title = floor.title
+    b.setAttribute('aria-pressed',i===f.level)
+    b.onclick = () => select(floor)
+    $('storeys').append(b)
+  }
+  $('size').textContent = f.size.join(' × ') + ' m'
+  const metrics = [
+    ['Floor area',f.cells.length*9+' m² · '+escape(f.layout)],
+    ['Windows',f.glass+' clear · '+f.boards+' boarded'],
+    ['Wall art',f.prints+' print'+(f.prints===1?'':'s')],
+    f.width ? ['Narrowest route','<b>≈ '+f.width.toFixed(2)+' m</b> · '+f.bays+' sections'] : ['Coverage',f.cells.length+' sections']
+  ]
+  $('metrics').innerHTML = metrics.map(([key,value])=>'<div class="metric"><small>'+key+'</small><strong>'+value+'</strong></div>').join('')
+  $('kit').innerHTML = f.items.map(n=>'<li>'+escape(n)+'</li>').join('')
+  $('roles').innerHTML = f.use.map((n,i)=>'<span><i style="background:'+roomColors[i]+'"></i>'+escape(n)+'</span>').join('')
+  $('siteCount').textContent = ' / ' + f.stock.length
+  $('sites').replaceChildren()
+  f.stock.forEach(([name,,,shelf],i)=>{
+    const b = document.createElement('button')
+    b.dataset.site = i
+    b.innerHTML = '<b>'+(i+1)+'</b>'+escape(name)+(shelf?' · shelf '+shelf:'')
+    b.onclick = () => {
+      focusSite(i)
+      if (window.innerWidth < 790) $('drawing').scrollIntoView({block:'center'})
+    }
+    $('sites').append(b)
+  })
+  $('entrances').hidden = !f.doors
+  $('doors').replaceChildren()
+  for (const d of f.doors || []) {
+    const b = document.createElement('button')
+    b.dataset.door = d.id
+    if (d.pass.length) b.className = 'clear'
+    b.innerHTML = '<b>'+d.id+'</b><span><strong>'+d.width.toFixed(2)+' m'+(d.gate>=0?' · sliding gate':'')+'</strong>'+escape(follows(d))+'</span>'
+    b.onclick = () => {
+      focusSite(d.id)
+      if ($('drawing').getBoundingClientRect().top < 0) $('drawing').scrollIntoView({block:'center'})
+    }
+    $('doors').append(b)
+  }
+  $('doorway').hidden = !f.doorTest
+  if (f.doorTest) $('clip').src = 'Doorway.mp4'
+  else if (!$('clip').paused) $('clip').pause()
+  $('glass').hidden = !f.panes.length
+  $('frames').replaceChildren()
+  for (const base of f.panes) {
+    const strip = document.createElement('div')
+    strip.className = 'strip'
+    phases.forEach((name,n)=>{
+      const b = document.createElement('button')
+      const src = base+'abcd'[n]+'.webp'
+      b.innerHTML = '<img src="'+src+'" alt="" loading="lazy"><small>'+name+'</small>'
+      b.onclick = () => openPhoto(src,f.title+' · '+name)
+      strip.append(b)
+    })
+    $('frames').append(strip)
+  }
+  tabTo(tab)
+}
+for (const b of $('tabs').children) b.onclick = () => tabTo(Number(b.dataset.tab))
+$('walk').onchange = () => $('drawing').classList.toggle('hide',!$('walk').checked)
+$('previous').onclick = () => advance(-1)
+$('next').onclick = () => advance(1)
+$('full').onclick = () => openPhoto($('view').src, $('view').alt)
+$('dismiss').onclick = () => $('zoom').close()
+$('zoom').onclick = e => { if (e.target === $('zoom') || e.target === $('large')) $('zoom').close() }
+$('browse').onclick = () => menu(true)
+$('close').onclick = () => menu(false)
+$('main').addEventListener('click',e => {
+  if (document.body.classList.contains('menu') && !e.target.closest('#browse')) {
+    e.preventDefault()
+    e.stopPropagation()
+    menu(false)
+  }
+},true)
+for (const el of filters) el.oninput = () => filter(true)
+$('reset').onclick = () => { for (const el of filters) el.value = ''; filter(false) }
+window.onhashchange = () => select(entry.get(location.hash.slice(1)))
+window.addEventListener('keydown',e => {
+  if ($('zoom').open) return
+  if (e.key === 'Escape') {menu(false);return}
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input,select,video')) return
+  if (e.key === 'ArrowLeft') advance(-1)
+  if (e.key === 'ArrowRight') advance(1)
+  if (e.key.toLowerCase() === 'p') tabTo(3)
+  if (e.key.toLowerCase() === 'a') tabTo(0)
+  if (e.key.toLowerCase() === 'b') tabTo(1)
+})
+filter(false)
+select(current)
+</script>
+</body>
+</html>

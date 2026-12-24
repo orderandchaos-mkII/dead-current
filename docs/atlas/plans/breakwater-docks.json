@@ -3263,6 +3263,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "-36,-30": {
+      "buildingId": "tr_b_6",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "-36,-31": {
       "buildingId": "tr_b_6",
       "type": "bookshop",
@@ -3361,6 +3375,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "-37,-30": {
+      "buildingId": "tr_b_6",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "-37,-31": {
       "buildingId": "tr_b_6",
       "type": "bookshop",
@@ -3448,6 +3476,20 @@
     "-38,-11": {
       "buildingId": "tr_b_9",
       "type": "pharmacy",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "-38,-30": {
+      "buildingId": "tr_b_6",
+      "type": "bookshop",
       "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
@@ -20691,9 +20733,9 @@
     },
     "tr_b_6": {
       "angle": 3.1104,
-      "ox": -1.31,
+      "ox": -1.2632185,
       "oy": 0.0,
-      "oz": 1.45
+      "oz": -1.5492704
     },
     "tr_b_7": {
       "angle": -1.8925,

@@ -165,6 +165,15 @@ async function run() {
   assert.ok(draws>0 && bytes>100000);
   assert.ok(saves.get('dead-current:solo:profile.bin').length>100);
   assert.ok(data.get('assets/ambience.dca').length>1000000);
+  const windowBreak=data.get('assets/window.dca');
+  assert.equal(windowBreak.toString('ascii',0,4),'DCA1');
+  assert.equal(windowBreak.readUInt16LE(4),48000);
+  assert.equal(windowBreak.readUInt16LE(6),1);
+  assert.equal(windowBreak.length,12+2*windowBreak.readUInt32LE(8));
+  const prints=data.get('assets/interiors.bin.gz');
+  assert.equal(require('node:zlib').gunzipSync(prints).length,12*384*384*3);
+  for(const file of ['window.dca','interiors.bin.gz'])
+    assert.ok(data.get('assets/'+file).equals(fs.readFileSync(path.resolve(__dirname,'../assets',file))));
   const weather=data.get('assets/weather.dca');
   assert.equal(weather.toString('ascii',0,4),'DCW1');
   assert.equal(weather.readUInt16LE(4),24000);

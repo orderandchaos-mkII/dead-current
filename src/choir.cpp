@@ -130,15 +130,17 @@ void pursue(Game &g) {
     if(g.time>=h.pathAt) {
         h.pathAt=g.time+17;
         h.path.clear();
-        if(!nav::walkable(c.pos,h.goal,g.bits))nav::path(c.pos,h.goal,g.bits,h.path);
+        if(!nav::horrorWalk(c.pos,h.goal,g.bits,nav::choirBody))
+            nav::approach(c.pos,h.goal,g.bits,nav::choirBody,h.path);
     }
-    while(!h.path.empty() && dist(c.pos,h.path.back())<.19f)h.path.pop_back();
+    nav::nextCorner(c.pos,g.bits,nav::choirBody,h.path);
     const Vec delta=(h.path.empty()?h.goal:h.path.back())-c.pos;
     const Vec prev=c.pos;
     float speed=h.visible?5.31f+(7-c.mouths())*.11f:3.85f;
     if(c.stage==C::Roam)speed=g.time<h.interestUntil ? 3.65f : 1.74f;
     if(c.stage==C::Rising)speed=3.45f;
-    move(c.pos,unit(delta)*std::min(delta.len(),speed*tick),g.bits);
+    const Vec next=c.pos+unit(delta)*std::min(delta.len(),speed*tick);
+    if(nav::horrorWalk(c.pos,next,g.bits,nav::choirBody))c.pos=next;
     const float travel=dist(prev,c.pos);
     c.gait=uint16_t(c.gait+int(travel*24966));
     c.pace=uint8_t(std::min(255.f,std::round(c.pace*.75f+travel*762)));
@@ -277,7 +279,7 @@ void carry(Game &g) {
 
 namespace {
 bool available(Game &g,Vec p,int except) {
-    if(blocked(p,g.bits,.61f))return false;
+    if(!nav::fits(p,g.bits,nav::choirBody))return false;
     for(int j=0;j<actors;++j) if(j!=except && g.a[j].hp>0 && dist(g.a[j].pos,p)<1.62f)return false;
     return true;
 }
@@ -288,18 +290,21 @@ Vec entrance(Game &g,int id,bool phone) {
     float best=-1e6f;
     Vec selected=actor.pos;
     float offset=.001f*(g.raidSeed%5300);
-    for(int k=0;k<84;++k) {
-        float angle=phone? (k%2?-1:1)*.108f*(k/2) : offset+2.39996f*k;
-        float r=phone? 1.87f+.17f*(k%3) : 7.f+(k*13%18)*.27f;
+    // The mask fan needs clearance on both sides of the receiver.
+    // Try a second ring inside arm's reach before moving down the street.
+    for(int k=0;k<(phone?168:84);++k) {
+        int n=k%84;
+        float angle=phone? (n%2?-1:1)*.038f*(n/2) : offset+2.39996f*k;
+        float r=phone? (k<84?1.87f+.17f*(n%3):C::arm-.005f) : 7.f+(k*13%18)*.27f;
         Vec point=actor.pos-front(actor.yaw+angle)*r;
         if(!available(g,point,id) || !clear(point,actor.pos,g.bits))continue;
         if(phone)return point;
-        float score=1.8f*std::cos(angle)+(nav::walkable(point,actor.pos,g.bits)?3.1f:0.f);
+        float score=1.8f*std::cos(angle)+(nav::horrorWalk(point,actor.pos,g.bits,nav::choirBody)?3.1f:0.f);
         if(score>best) {best=score;selected=point;}
         if(best>4.76f)break;
     }
     if(best>-1e6f)return selected;
-    for(int k=0;k<96;++k) {
+    for(int k=0;k<192;++k) {
         Vec point=actor.pos+front(offset+2.39996f*k)*(2.f+.12f*k);
         if(!available(g,point,id))continue;
         if(nav::walkable(point,actor.pos,g.bits) || nav::path(point,actor.pos,g.bits,g.pursuit.path))
@@ -323,7 +328,7 @@ void rush(Game &g) {
     // a missed target all end in real recovery at the last legal position.
     for(int i=0;i<3;++i) {
         auto next=c.pos+h.aim*(C::dash*tick/3);
-        if(blocked(next,g.bits,.36f) ||
+        if(!nav::horrorWalk(c.pos,next,g.bits,nav::choirBody) ||
            std::abs(elevation(next,g.bits)-elevation(c.pos,g.bits))>.23f) {
             winded(g);
             return;
@@ -355,7 +360,7 @@ void roam(Game &g) {
         for(unsigned j=0;j<7;++j) {
             Vec goal=sites[(first+j*37)%sites.size()];
             if(dist(c.pos,goal)<9 || blocked(goal,g.bits))continue;
-            if(nav::walkable(c.pos,goal,g.bits) || nav::path(c.pos,goal,g.bits,h.path)) {
+            if(nav::horrorWalk(c.pos,goal,g.bits,nav::choirBody) || nav::approach(c.pos,goal,g.bits,nav::choirBody,h.path)) {
                 h.goal=goal;
                 break;
             }
@@ -427,8 +432,9 @@ void Game::summon(int id,bool phone) {
     auto &h=pursuit;
     h={};
     c={};
-    c.health=C::strength;
     c.pos=entrance(*this,id,phone);
+    if(!available(*this,c.pos,id) || dist(c.pos,a[id].pos)<1.5f){c={};return;}
+    c.health=C::strength;
     c.bearing=yaw(a[id].pos-c.pos);
     c.stage=phone?C::Waiting:C::Rising;
     haunt.choirAt=time+1;
@@ -628,7 +634,7 @@ void Game::updateChoir() {
         enter(*this,C::Swipe);
         h.aim=unit(h.goal-c.pos,c.forward());
         c.bearing=yaw(h.aim);
-    } else if(h.visible && d>=4.52f && d<14.4f && time>=h.rushAt && nav::walkable(c.pos,h.goal,bits)) {
+    } else if(h.visible && d>=4.52f && d<14.4f && time>=h.rushAt && nav::horrorWalk(c.pos,h.goal,bits,nav::choirBody)) {
         enter(*this,C::Gather);
         h.aim=unit(h.goal-c.pos,c.forward());
         c.bearing=yaw(h.aim);

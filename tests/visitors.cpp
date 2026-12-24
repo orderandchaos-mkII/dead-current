@@ -571,7 +571,7 @@ void shutter(V k) {
     for(int gate=0;gate<WorldState::gates;++gate) {
         g.bits.doors=1<<gate;
         auto d=world(g.bits).doors[gate];
-        v.pos=Vec{d.x,d.z-3.01f};q.pos={d.x,d.z+2.81f};
+        v.pos=Vec{d.x,d.z-std::max(3.01f,nav::body(k).radius+.42f)};q.pos={d.x,d.z+2.81f};
         if(!nav::walkable(v.pos,q.pos,g.bits,f.radius) || !visitorPath(v.pos,q.pos,g.bits))continue;
         found=true;
         if(k==V::Collector)q.speed=5;

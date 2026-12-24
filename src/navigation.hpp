@@ -1,5 +1,5 @@
 #pragma once
-#include "game.hpp"
+#include "horror-space.hpp"
 
 namespace dc::nav {
 void prepare(WorldState state);
@@ -7,7 +7,10 @@ void reset(int area);
 // A door command can invalidate a planned turn before the actor reaches it.
 bool interrupted(Vec from,const vector<Vec> &route,WorldState state,uint16_t &known);
 Vec steer(Game &g,int id);
-Vec stalk(Game &g,int id,float radius);
+Vec stalk(Game &g,int id);
+bool horrorPath(Vec from,Vec goal,WorldState bits,Hull hull,vector<Vec> &out);
+bool approach(Vec from,Vec goal,WorldState bits,Hull hull,vector<Vec> &out);
+Vec nextCorner(Vec from,WorldState bits,Hull hull,vector<Vec> &path);
 // Local steering for walkers on the same side. Never pushes either body.
 Vec pass(Game &g,int id,Vec step);
 // Same square footprint as move(). No rendering or physics-library dependency.

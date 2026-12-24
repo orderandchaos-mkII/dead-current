@@ -19,11 +19,20 @@ const REACHED: u8=2;
 /// chair, but facing the backs of a bank of shelves is never useful.
 pub fn working_space(id:&str,r:Rect)->Option<Rect> {
     if !matches!(id,"workbench"|"lathe"|"parts-rack"|"drill-press"|"compressor"|
-        "rolling-cabinet"|"locker-bank"|"warehouse-rack"|"dispatch-bench"|
+        "rolling-cabinet"|"locker-bank"|"warehouse-rack"|"display-wall"|"dispatch-bench"|
         crate::exchange::DESK|crate::exchange::BAY|
         "shop-shelves"|"shelves"|"chest-freezer"|"cupboard"|"desk") { return None }
     let half=MIN_GAP*0.5+0.015;
     Some(Rect::aligned(r.c+r.front*(r.half.y+half),r.front,vec2(r.half.x,half)))
+}
+
+/// Keep a raider's whole footprint clear at both ends of a work face.
+/// Movement tests the axis-aligned player square, even in a rotated shop.
+pub fn clear_work(id:&str,r:Rect,yaw:f32)->Option<Rect> {
+    let space=working_space(id,r)?;
+    let width=(space.half.x-0.21).clamp(0.10,0.72);
+    let half=PLAYER_WIDTH*0.5*(yaw.cos().abs()+yaw.sin().abs())+0.075;
+    Some(Rect::aligned(space.c,space.front,vec2(space.half.x.max(width+half),space.half.y)))
 }
 
 pub const CHAIR_OFFSET:f32=0.96;
@@ -44,10 +53,12 @@ pub fn seated(b:&SolvedBuilding,p:&crate::wfc_solver::InteriorProp)->bool {
     b.interior_props.iter().any(|q|paired_seat(desk,q.asset_id,rect(q)))
 }
 
+#[derive(Clone)]
 struct Floor {
     origin:Vec2,
     stride:usize,
     mask:Vec<u8>,
+    radius:f32,
 }
 
 impl Floor {
@@ -56,7 +67,7 @@ impl Floor {
         let stride=(b.bounds.w/CELL_SIZE).round() as usize*SAMPLES+2;
         let height=(b.bounds.d/CELL_SIZE).round() as usize*SAMPLES+2;
         let mut grid=Self{origin:vec2(b.bounds.x0,b.bounds.z0)-Vec2::splat(STEP),
-            stride,mask:vec![WALL;stride*height]};
+            stride,radius:RADIUS,mask:vec![WALL;stride*height]};
         for c in &b.cells {
             let start=grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5));
             for i in 0..SAMPLES {
@@ -65,6 +76,10 @@ impl Floor {
             }
         }
         grid
+    }
+    fn room_for_turns(&mut self,b:&SolvedBuilding) {
+        let (s,c)=b.xform.angle.sin_cos();
+        self.radius=0.514*(c.abs()+s.abs())+0.026*(s*c).abs();
     }
     fn coords(&self, point:Vec2) -> [usize;2] {
         let p=(point-self.origin)/STEP;
@@ -76,13 +91,13 @@ impl Floor {
     }
     fn block(&mut self,r:Rect) {
         // blocked() expands both extents independently, including corners.
-        let pad=vec2(r.radius(Vec2::X),r.radius(Vec2::Y))+Vec2::splat(RADIUS);
+        let pad=vec2(r.radius(Vec2::X),r.radius(Vec2::Y))+Vec2::splat(self.radius);
         let [x0,z0]=self.coords(r.c-pad);
         let [x1,z1]=self.coords(r.c+pad);
         for z in z0..=z1{
             for x in x0..=x1{
                 let p=self.origin+vec2(x as f32+0.5,z as f32+0.5)*STEP;
-                if (r.to_local(p).abs()-r.half).max_element()<RADIUS {self.mask[z*self.stride+x]=WALL}
+                if (r.to_local(p).abs()-r.half).max_element()<self.radius {self.mask[z*self.stride+x]=WALL}
             }
         }
     }
@@ -108,6 +123,96 @@ impl Floor {
                 }
             }
         }
+    }
+}
+
+/// Above the public floor the landing is the only guaranteed entry.
+/// Test each solid against a copy of the walk grid. Reserve enough space
+/// for the conservative hull used by the game on oblique streets.
+pub struct Landing {
+    grid:Floor,
+    start:usize,
+    work:Vec<usize>,
+    bays:Vec<usize>,
+}
+
+impl Landing {
+    // Furniture can be rejected as each work group is assembled. This
+    // allows the next ranked position to be tried without losing the rest
+    // of the group. Include the player's world-aligned shoulders at rotated
+    // addresses, plus room to turn at the ends of long counters.
+    pub fn ground(b:&SolvedBuilding,fixed:impl Iterator<Item=(f32,f32,f32,f32)>)->Self {
+        let mut grid=Floor::new(b);
+        grid.room_for_turns(b);
+        let mut entry=None;
+        for e in &b.edges {
+            let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
+            let c=vec2(e.wx,e.wz);
+            let width=if e.module=="roller_shutter"{CELL_SIZE-0.72}else if e.has_door{e.door_width}else{0.};
+            grid.wall(c-n*(SHELL*0.5),n,SHELL,width);
+            if width>0. && entry.is_none(){entry=Some(c-n*1.317);}
+        }
+        for p in &b.partitions{
+            let n=vec2(p.dir.dx as f32,p.dir.dz as f32);
+            grid.wall(vec2(p.wx,p.wz),n,0.18,if p.has_door{p.door_width}else{0.});
+            if p.has_door{grid.block(crate::footprint::open_leaf(p));}
+        }
+        if let Some(r)=b.stairs{grid.block(r);}
+        if let Some(r)=b.workstation{grid.block(r);}
+        // Stair and plant movement envelopes are deliberately larger than
+        // their solids, so the caller passes only the fixed furniture here.
+        for (x,z,w,d) in fixed {grid.block(Rect::new(vec2(x,z),0.,vec2(w,d)));}
+        let well=stair_cell(b);
+        let bays=b.cells.iter().filter(|c|well!=Some((c.gx,c.gz))).map(|c|
+            grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5))).collect();
+        let start=grid.index(entry.unwrap_or(vec2(b.bounds.cx,b.bounds.cz)));
+        Self{grid,start,work:vec![start],bays}
+    }
+
+
+    pub fn new(b:&SolvedBuilding,level:u32,well:Rect,plant:&[Rect])->Self {
+        let mut grid=Floor::new(b);
+        grid.room_for_turns(b);
+        for e in &b.edges{
+            let n=vec2(e.dir.dx as f32,e.dir.dz as f32);
+            grid.wall(vec2(e.wx,e.wz)-n*(SHELL*0.5),n,SHELL,0.);
+        }
+        let mut bays=Vec::new();
+        for c in &b.cells {
+            if c.floors<=level {
+                grid.block(Rect::new(midpoint((c.gx,c.gz)),0.,Vec2::splat(CELL_SIZE*0.5)));
+                continue
+            }
+            if stair_cell(b)!=Some((c.gx,c.gz)){
+                bays.push(grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5)));
+            }
+        }
+        grid.block(well);
+        for &r in plant{grid.block(r);}
+        let start=grid.index(well.c-well.front*CELL_SIZE);
+        Self{grid,start,work:vec![start],bays}
+    }
+    pub fn fits(&mut self,r:Rect,work:Option<Vec2>)->bool {
+        let mut t=self.grid.clone();
+        t.block(r);
+        if t.mask[self.start]!=FREE{return false}
+        t.flood(self.start);
+        let p=work.map(|at|t.index(at));
+        if p.is_some_and(|i|t.mask[i]!=REACHED) ||
+            self.work.iter().any(|&i|t.mask[i]!=REACHED){return false}
+        let inset=(RADIUS/STEP).ceil()as usize;
+        for &bay in &self.bays {
+            let mut count=0;
+            for i in inset..SAMPLES-inset{
+                let row=bay+i*t.stride;
+                count+=t.mask[row+inset..row+SAMPLES-inset].iter().filter(|&&m|m==REACHED).count();
+                if count>=6{break}
+            }
+            if count<6{return false}
+        }
+        self.grid.block(r);
+        if let Some(i)=p{self.work.push(i);}
+        true
     }
 }
 

@@ -10,8 +10,8 @@ endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
     switchyard-map.bin.gz breakwater-map.bin.gz meridian-map.bin.gz
-    NOTICE.txt soundbank.dcb ambience.dca weather.dca patrol.dcv telephone.dcl switchyard.bin.gz breakwater.bin.gz meridian.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
-    motions.bin.gz brush.bin.gz prints.bin.gz walls.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
+    NOTICE.txt soundbank.dcb ambience.dca weather.dca window.dca patrol.dcv telephone.dcl switchyard.bin.gz breakwater.bin.gz meridian.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
+    motions.bin.gz brush.bin.gz prints.bin.gz walls.bin.gz interiors.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)
 # Include newly authored atlases, shaders, fonts and optional audio automatically.
 # The five escape illustrations are authoring inputs already baked into items.bin.gz.

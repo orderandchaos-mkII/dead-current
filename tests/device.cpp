@@ -346,9 +346,10 @@ void brass() {
         check(lengthSq(splash.position()-splash.stop)<.00001f,"bounce on water");
     }
 
-    // The counter in Switchyard catches a spent cell above the shop floor.
+    // The raised dispatch bench in Switchyard Y43 catches a spent cell.
     WorldState bits(0,0);
-    e.pos={-34.5f,-31};
+    e.pos={26.25f,-35.75f};
+    check(!blocked(e.pos,bits,.45f),"blocked ejection stance");
     e.bearing=128;
     auto ledge=shellContact(e,bits,100);
     impact(ledge);

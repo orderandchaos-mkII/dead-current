@@ -292,7 +292,7 @@ void Renderer::indexCover(const SurfaceStrips &strips,int area) {
     for(int i=0;i<int(sites.size());++i) if(sites[i].luggage()) {
         ruptures.push_back({i,{}});
         auto &surface=ruptures.back().floor;
-        surface.survey(*this,sites[i],area,3.875f);
+        surface.survey(*this,sites[i].display(),area,3.875f);
         surface.prepare(.625f);
     }
 }

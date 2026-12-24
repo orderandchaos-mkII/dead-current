@@ -80,7 +80,7 @@ struct Mixer {
     std::shared_ptr<const foley::Bank> originals;
     static constexpr int firstStep = int(Sound::LastSound) + 1;
     array<vector<float>, firstStep + int(Timber) + 1> bank;
-    vector<float> phoneRing, coatDrop, valveBank;
+    vector<float> phoneRing, coatDrop, valveBank, windowBreak;
     array<vector<float>,2> receiverClicks;
     array<vector<uint8_t>,handset::Count> phoneBank;
     array<int,3> listening{{-1,-1,-1}};

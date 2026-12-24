@@ -527,8 +527,13 @@ Field.map=function(params){
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
-    if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.aid?resultButton(points[p.aid]):'')
-    if(p.stair)return '<p>One floor up. Look for a cross on the counter near the landing. The kit starts with two bandages or a trauma kit.</p>'+resultButton(points[p.stair])
+    if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.supplies||[]).map(id=>resultButton(points[id])).join('')
+    if(p.stair){
+      const where=(p.level===1?'One floor up':p.level===2?'Two floors up':p.level+' floors up')+' · '+p.room
+      const find=p.layer==='medicine'?'Look for the first aid trolley. The kit starts with two bandages or a trauma kit.':
+        p.layer==='loose'?'Look on the work surface. The spot can be empty.':'Search the container with F.'
+      return '<p><strong>'+where+'</strong></p><p>'+find+'</p>'+resultButton(points[p.stair])
+    }
     if(p.shelf){
       const side=direction(Math.atan2(p.approach[1]-p.z,p.approach[0]-p.x))
       return '<p>Check the <strong>'+tiers[p.shelf]+' shelf</strong> of the red rack from the '+side+' aisle. Aim at the item and press F. The shelf can be empty.</p>'

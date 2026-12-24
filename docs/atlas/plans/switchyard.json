@@ -3277,6 +3277,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "-28,-29": {
+      "buildingId": "tr_b_4",
+      "type": "workshop",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "-28,-30": {
       "buildingId": "tr_b_4",
       "type": "workshop",
@@ -3337,6 +3351,20 @@
       "buildingId": "tr_b_44",
       "type": "house",
       "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "-29,-29": {
+      "buildingId": "tr_b_4",
+      "type": "workshop",
+      "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
@@ -3490,6 +3518,20 @@
     "-3,15": {
       "buildingId": "tr_b_35",
       "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "-30,-29": {
+      "buildingId": "tr_b_4",
+      "type": "workshop",
       "floors": 1,
       "roomOverride": null,
       "floorOverride": null,
@@ -12685,6 +12727,20 @@
       "signTone": null,
       "doorOverrides": null
     },
+    "13,7": {
+      "buildingId": "tr_b_28",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
     "1304,0": {
       "buildingId": "switchyard_weighbridge_69",
       "type": "weighbridge",
@@ -13456,6 +13512,20 @@
       "doorOverrides": null
     },
     "14,6": {
+      "buildingId": "tr_b_28",
+      "type": "garage",
+      "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "14,7": {
       "buildingId": "tr_b_28",
       "type": "garage",
       "floors": 1,
@@ -15223,6 +15293,48 @@
       "buildingId": "tr_b_45",
       "type": "warehouse",
       "floors": 1,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-17": {
+      "buildingId": "tr_b_17",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-18": {
+      "buildingId": "tr_b_17",
+      "type": "bookshop",
+      "floors": 2,
+      "roomOverride": null,
+      "floorOverride": null,
+      "cladding": null,
+      "paint": null,
+      "trim": null,
+      "roof": null,
+      "signText": null,
+      "signTone": null,
+      "doorOverrides": null
+    },
+    "27,-19": {
+      "buildingId": "tr_b_17",
+      "type": "bookshop",
+      "floors": 2,
       "roomOverride": null,
       "floorOverride": null,
       "cladding": null,
@@ -23974,9 +24086,9 @@
     },
     "tr_b_17": {
       "angle": 0.3059,
-      "ox": -0.37,
+      "ox": -0.3003645,
       "oy": 0.0,
-      "oz": -0.44
+      "oz": 0.011727273
     },
     "tr_b_18": {
       "angle": 1.938,
@@ -24046,9 +24158,9 @@
     },
     "tr_b_28": {
       "angle": 1.5708,
-      "ox": 0.02,
+      "ox": 1.52,
       "oy": 0.0,
-      "oz": 0.48
+      "oz": -1.0200053
     },
     "tr_b_29": {
       "angle": 0.6571,
@@ -24124,9 +24236,9 @@
     },
     "tr_b_4": {
       "angle": 1.7762,
-      "ox": 1.0,
+      "ox": 2.4684682,
       "oy": 0.0,
-      "oz": -0.14
+      "oz": -1.9459437
     },
     "tr_b_40": {
       "angle": 0.5281,

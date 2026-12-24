@@ -42,13 +42,14 @@ FallImpulse FallImpulse::contact(Vec axis,float slope,float amount,Zone zone,Vec
     return result.valid() ? result : FallImpulse{};
 }
 bool Strike::valid() const {
-    if (kind > Fx::Fall || owner < 0 || owner >= actors || index < -1 || index >= lootLimit ||
+    if (kind > Fx::Glass || owner < 0 || owner >= actors || index < -1 || index >= lootLimit ||
         !(lift>=0 && lift<=8) || (kind>Fx::Contact && lift!=0) ||
         frame < 0 || frame > limit || round < 0 || !bounded(from) || !bounded(to) ||
         !(std::abs(y) < 80 && std::abs(h) < 80 && std::abs(ny) <= 1 && normal.len() <= 1.001f))
         return false;
     if (kind == Fx::Surface && std::abs(dot(normal,normal) + ny*ny - 1) > .02f) return false;
     if (!impulse.valid() || strength>118 || (kind>Fx::Contact && strength)) return false;
+    if (kind == Fx::Glass) return index>=0 && unsigned(index)<Glazing::capacity && !impulse.active();
     if (kind != Fx::Fall) return index == -1 && !impulse.active();
     if(body.fall.active() && (body.faction==2 || !body.fall.valid()))return false;
     return body.pose <= 2 && body.stride < 64 && body.faction <= scavFaction && dist(body.pos,to) < .9f &&
@@ -184,10 +185,59 @@ void Game::pulseDamage(int source,const Flight &hit,float power,Impact impact,Ha
     damage(hit.target,power*(1-hit.loss),source,hit.zone,impact,cause,hit.part,hit.impulse,hit.visitorScale,source>=clients && hit.distance>6);
 }
 
+// Only a committed attack can break a pane. Aim prediction, laser sights
+// and visibility probes also call sweep(), which must stay read-only.
+bool Game::shatter(const Strike &trail,bool melee) {
+#ifdef DC_FULL_DISTRICTS
+    if(trail.kind>Fx::Contact)return false;
+    const auto &panes=trial::layout(bits.district).panes;
+    const Vec path=trail.to-trail.from;
+    float nearest=2;
+    Strike hit{};
+    for(unsigned i=0;i<panes.size() && i<Glazing::capacity;++i) {
+        const auto &w=panes[i];
+        const Vec d=w.pos-trail.from;
+        if(std::abs(d.x)>std::abs(path.x)+w.width*.5f ||
+           std::abs(d.z)>std::abs(path.z)+w.width*.5f || glazing.broken(i))continue;
+        const float speed=dot(path,w.normal);
+        if(std::abs(speed)<1e-5f)continue;
+        const float t=dot(d,w.normal)/speed;
+        if(t<0 || t>1 || (melee && t>=nearest))continue;
+        const float y=trail.height(t);
+        const Vec p=trail.from+path*t;
+        if(y<w.sill || y>w.sill+w.height || std::abs(dot(p-w.pos,w.axis()))>w.width*.5f)continue;
+        hit.kind=Fx::Glass;
+        hit.index=int16_t(i);
+        hit.owner=trail.owner;
+        hit.seed=strokeSeed(time,trail.owner,int(i));
+        hit.round=round;
+        hit.frame=time;
+        hit.from=trail.from; hit.y=trail.y;
+        hit.to=p; hit.h=y;
+        nearest=t;
+        if(!melee) {
+            glazing.breakPane(i);
+            effect(hit);
+        }
+    }
+    if(nearest>1)return false;
+    if(melee) {
+        glazing.breakPane(unsigned(hit.index));
+        effect(hit);
+    }
+    // One noise report even when a shot traverses opposite windows.
+    hear(hit.to,21.f,trail.owner,false,Noise::Gear);
+    return true;
+#else
+    (void)trail;(void)melee;
+    return false;
+#endif
+}
+
 void Game::trace(int id, Ray r, bool contact, WorldState state) {
     auto s=sweep(id,r,{},state,NoTarget).trail;
     if (contact && s.kind==Fx::Flight) s.kind=Fx::Contact;
-    effect(s);
+    fireTrail(s);
 }
 
 void Game::spill(int who, int source, const Actor &before, Zone zone, int firstDrop, bool lethal, FallImpulse impulse) {
@@ -237,7 +287,7 @@ void Game::npcAttack(int source, int victim, int amount, bool distant) {
         // Use the same world geometry as the regular guard firing path.
         auto result=sweep(source,ray,{},bits,NoTarget);
         if (result.trail.kind==Fx::Flight) result.trail.kind=Fx::Contact;
-        effect(result.trail);
+        fireTrail(result.trail);
         if (result.loss>0) return;
         impulse=FallImpulse::contact(ray.b-ray.a,ray.h-ray.y,.067f*amount,zone,point.pos-two.pos,point.y);
     }

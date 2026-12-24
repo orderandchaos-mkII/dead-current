@@ -746,11 +746,7 @@ pub(super) fn build(s: &mut MeshStream, b: &SolvedBuilding) {
     let Some(key @ ("pine_lodge" | "tide_chapel" | "cold_bunker")) = b.spec.landmark else {
         return;
     };
-    for e in b
-        .edges
-        .iter()
-        .filter(|e| !e.is_party && !e.touches_building)
-    {
+    for (ei,e) in b.edges.iter().enumerate().filter(|(_,e)| !e.is_party && !e.touches_building) {
         let f = edge(e);
         let index = e.gx + e.gz;
         if key == "cold_bunker" {
@@ -766,7 +762,8 @@ pub(super) fn build(s: &mut MeshStream, b: &SolvedBuilding) {
                 }
             } else if key == "tide_chapel" {
                 memorial(s, f, y, h, index, fl == 0);
-            } else {
+            } else if !crate::rooms::windows::bay(b,ei,fl).is_some_and(|w|
+                    w.treatment!=crate::rooms::windows::Treatment::Panel) {
                 let lit = (e.gx * 3 + e.gz * 7 + fl as i32 * 5).rem_euclid(4) == 0;
                 pod(s, at(f, 0., y + 1.606, 0.018), lit);
             }

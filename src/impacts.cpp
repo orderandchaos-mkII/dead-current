@@ -578,6 +578,7 @@ void Impacts::advance(float dt) {
     strikes.age(dt, stainLife);
     pools.age(dt, poolLife);
     drops.age(dt,56);
+    glass.age(dt,1.4f);
 }
 
 void Impacts::phosphor(Renderer &r,V3 eye,V3 right,V3 vertical,int quality,bool flashes) const {
@@ -824,6 +825,68 @@ void Impacts::halos(Renderer &r,Vec camera,float yaw,WorldState bits,int quality
     drops.newest(6+4*quality,[&](const Drip &m) {
         return light(m.pos,floorY(m.pos,bits)+.034f,.28f,m.pigment,.133f*(1-smooth(m.age/35)));
     });
+}
+
+// Draw in the existing alpha pass, after opaque geometry and before glow.
+// No depth writes, separate scene copy or per-window draw call.
+void Impacts::windows(Renderer &r,const Game &g,V3 eye,Vec look,int quality) const {
+#ifdef DC_FULL_DISTRICTS
+    const Vec camera{eye.x,eye.z};
+    const auto &panes=trial::layout(g.bits.district).panes;
+    auto shard=[&](V3 a,V3 b,V3 c,float l) {
+        Color colour=Color{.548f,.83f,.914f}*l;
+        r.data.push_back({a,colour,{1,0,0},108});
+        r.data.push_back({b,colour,{0,1,0},108});
+        r.data.push_back({c,colour*1.14f,{0,0,1},108});
+    };
+    const float range=quality<1?23.f:quality==1?33.f:48.f;
+    for(unsigned i=0;i<panes.size();++i) {
+        const auto &pane=panes[i];
+        const Vec d=pane.pos-camera;
+        if(d.x*d.x+d.z*d.z>range*range || d.x*look.x+d.z*look.z < -2.8f)continue;
+        const Vec axis=pane.axis();
+        auto at=[&](float u,float v) {
+            const Vec p=pane.pos+axis*(u*pane.width*.5f);
+            return V3{p.x,pane.sill+(.5f+.5f*v)*pane.height,p.z};
+        };
+        if(!g.glazing.broken(i)) {
+            const V3 surface{pane.normal.x,pane.normal.z,(i%17)/17.f};
+            const Color sky=i%3?Color{.369f,.682f,.762f}:Color{.55f,.57f,.814f};
+            for(Vec uv:{Vec{-1,-1},Vec{1,-1},Vec{1,1},Vec{-1,-1},Vec{1,1},Vec{-1,1}})
+                r.data.push_back({at(uv.x,uv.z),sky,{uv.x,uv.z,1},107,surface});
+        } else if(d.x*d.x+d.z*d.z<17*17) {
+            Dice rng{87641*i+3759};
+            // Teeth of glass left in the glazing channel. The central
+            // opening stays clear, including at oblique angles.
+            for(float k:{-1.f,1.f})for(int j=0;j<6;++j) {
+                float x=rng.signedUnit()*.86f;
+                shard(at(x-.117f,k),at(x+.124f,k),at(x+.11f*rng.signedUnit(),k*(.97f-.17f*rng())),.71f+rng()*.49f);
+                if(j<3)shard(at(k,x-.1f),at(k,x+.126f),at(k*(.99f-.115f*rng()),x),.74f+rng()*.44f);
+            }
+        }
+    }
+    glass.newest(5,[&](const Fracture &f) {
+        if(dist(f.at,camera)>28)return false;
+        Dice dice{f.seed};
+        const float t=f.age;
+        for(int j=0;j<(quality<1?12:29);++j) {
+            const Vec scatter{dice.signedUnit(),dice.signedUnit()};
+            Vec d=f.at+scatter*(.31f+1.35f*t)+f.direction*(t*(.13f+2.05f*dice()));
+            const float y=f.height+.28f*dice.signedUnit()+(dice()*3.4f-.66f)*t-4.905f*t*t;
+            float size=.016f+dice()*.072f;
+            float yaw=6.28f*dice()+t*(8+12*dice());
+            float pitch=yaw*1.74f;
+            if(y<elevation(d,g.bits) || y<f.height-2.39f)continue;
+            const V3 p{d.x,y,d.z};
+            const V3 a{std::cos(yaw)*size,0,std::sin(yaw)*size};
+            const V3 b{-a.z*std::cos(pitch),size*std::sin(pitch),a.x*std::cos(pitch)};
+            shard(p+a,p+a*(-.41f)+b,p+b*(-1.27f),.87f+.49f*std::sin(pitch));
+        }
+        return true;
+    });
+#else
+    (void)r;(void)g;(void)eye;(void)look;(void)quality;
+#endif
 }
 
 void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const {

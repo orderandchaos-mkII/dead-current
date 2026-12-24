@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 14705203,
-    "sha256": "9f044d9c115ec880858e38888a6d8c33b2ff1b32bcd5d9c618221fa69aada055"
+    "bytes": 15897244,
+    "sha256": "102e15010968f1d90e3c0771c180813fcd1a4f5f5d66544d72e94a4cc0ffc010"
   },
   {
     "path": "data/type.bin.gz",
@@ -25,6 +25,11 @@
     "sha256": "78de37b1d36e3918723e594ca09358d7fdbb519cc81fc06147b5c0ccb5fc5b38"
   },
   {
+    "path": "data/window.dca",
+    "bytes": 134412,
+    "sha256": "122ecb5bb07312336cd8f9f1d2e542d2b2b5fe4ed6216ddf820e108d077e1b73"
+  },
+  {
     "path": "data/dialogue.dcv",
     "bytes": 2126064,
     "sha256": "7781b94b37e1cf0e8ac4f6adfc84b1ff06e5c51cb914bb54970c920765e72391"
@@ -41,8 +46,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13379582,
-    "sha256": "d706d8ec41539132b0a5c36b41adb039bb1d730eb794c6d671f4d0c57de3260c"
+    "bytes": 13368747,
+    "sha256": "6179a9d8f7f31036c00eee13d2eec86bd845051c1728f9778185df59b462f7dd"
   },
   {
     "path": "data/scene.vert",
@@ -51,8 +56,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 99919,
-    "sha256": "ac7504acd2197f4bdd28f54987a4393e0a78599f23b276fd7d1fb5e44dc0233d"
+    "bytes": 101807,
+    "sha256": "5702e2cd18cc26aee25503d4d71a56c0115a7dfd8f037fc0625749c16e4c31c1"
   },
   {
     "path": "data/paint.glsl",
@@ -66,18 +71,18 @@
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 17889608,
-    "sha256": "5fc7ecf0540bdbe9e79c5ee2b085e78e14a42dcdb2f50354f6a4f7058cae330d"
+    "bytes": 19698218,
+    "sha256": "8b2577c153f674e23938a4e789424277a293d75ddcab2a014cef30e8d12e1f47"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 15358881,
-    "sha256": "3eaa14df969648aae1a257e2f0b0d4be9356c2da11748719ce99ff91c5be2ebb"
+    "bytes": 16802468,
+    "sha256": "5bbfbb0fcfd352fdb4593f5806b17de03abaadbe43cfc7e114d9e19fca0aa0e6"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 18522123,
-    "sha256": "7e8af9cc2f50a544a5a9d861c2efcd25fb53c48c2e17bc39dca75a76fd2fc5b2"
+    "bytes": 21722961,
+    "sha256": "0525c48124b05c1f93b02081ce0ba36e1ceb260e2cfb902a332b10e49c1cb4e9"
   },
   {
     "path": "data/brush.bin.gz",
@@ -115,6 +120,11 @@
     "sha256": "7981070a0170a784243dcf717e0226786cfb66a0ddbe30f12b14dfb2d1c771ed"
   },
   {
+    "path": "data/interiors.bin.gz",
+    "bytes": 452942,
+    "sha256": "356038b348527f4d07301cbe2f6dceb5750bd26270c39b9a73ca5f0a5e416671"
+  },
+  {
     "path": "data/floors.bin.gz",
     "bytes": 1622790,
     "sha256": "3c820d50fec0cb703eff877407a5fd5bb49f1f6b454ee00060e4181e289f5fcc"
@@ -126,17 +136,17 @@
   },
   {
     "path": "data/switchyard-map.bin.gz",
-    "bytes": 223155,
-    "sha256": "b8fd4c331ef91eeb46594f8ede8ba34f658d20a891a507990d28a9e84eb8b5d0"
+    "bytes": 219312,
+    "sha256": "e9ec0f8b5e23d3e2be21c2e1e958f7f340aef9c2f48df363245286c383962e4a"
   },
   {
     "path": "data/breakwater-map.bin.gz",
-    "bytes": 171439,
-    "sha256": "da626921c2a04255905fd61530196fddbc84a8e543f291b7ab165b03369a0e66"
+    "bytes": 171462,
+    "sha256": "27296daab76649ba027dfcb4317ad1de7c0b8f1b1b5e4e84f6143c183048303b"
   },
   {
     "path": "data/meridian-map.bin.gz",
-    "bytes": 186126,
-    "sha256": "0dbb03bb67887b6d429dc3c16d1a23b74730e6ffeb0999ec9ef4d69abc78c389"
+    "bytes": 185758,
+    "sha256": "9e977cf68f89afcbcdf123f388aa70b186137fecddefc2c2f23ae6b397b4e940"
   }
 ]
