@@ -19,13 +19,21 @@ async function fits(page){
   await expect(dialog.locator('video')).toBeInViewport({ratio:0.99});
   expect(await dialog.evaluate(d=>[d.scrollWidth-d.clientWidth,document.documentElement.scrollWidth-innerWidth])).toEqual([0,0]);
 }
+async function filmPosters(page){
+  const posters=page.locator('#live-fire img');
+  await expect(posters).toHaveCount(2);
+  // Fragment navigation can finish before Chromium starts loading the lazy posters.
+  await page.locator('#live-fire').scrollIntoViewIfNeeded();
+  await expect.poll(()=>posters.evaluateAll(images=>images.map(img=>img.complete&&img.naturalWidth>0))).toEqual([true,true]);
+  await posters.evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+}
 
 test('Media plays the night films and all nine clips on demand, sharing a single player',async({page})=>{
   const requests=new Set();
   const videos=base+'armoury/live-fire/';
   page.on('request',r=>{if(r.url().endsWith('.mp4'))requests.add(r.url());});
   await page.goto(base+'index.html#media');
-  await page.locator('#live-fire img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await filmPosters(page);
   await shot(page,'lf-media');
   expect([...requests]).toEqual([]);
   const dialog=page.locator('#overdrive'),video=dialog.locator('video');
@@ -73,7 +81,7 @@ test('Media plays the night films and all nine clips on demand, sharing a single
 test('Blackout and vertical Live Fire fit phones, tablets and landscape screens',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(base+'index.html#live-fire');
-  await page.locator('#live-fire img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await filmPosters(page);
   await shot(page,'lf-media-phone');
   await page.click('[data-film="blackout"]');
   const player=page.locator('#overdrive video');

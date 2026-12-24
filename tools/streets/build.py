@@ -19,14 +19,19 @@ sys.path.insert(0,str(HERE))
 from form import Form, inks, sections, registry
 from transit import transit
 from perimeter import perimeter
+from roadworks import barriers, drums, girder_stack, gabion
 from works import works
 from fleet import fleet
+from motorpool import motorpool
+from salvage import salvage
 from green import green
+from stormfall import cutting, windthrow, stump, tree_bed
 from links import links,utilities
 from grid import grid
 from flood import flood
-from alley import alley
+from alley import alley, market_cart
 from freight import freight
+from cargo import cargo
 from holdings import holdings
 from elevation import elevation
 from harbour import harbour
@@ -34,7 +39,9 @@ from siding import siding
 from parish import parish
 from contacts import contacts
 from kerb import kerb
+from collection import collection
 from curfew import curfew
+from emplacements import sandbags, watchtower
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--import-file',type=Path)
@@ -74,15 +81,26 @@ def draw():
         mat.roughness=.34 if key in ('pane','glass','enamel','fuel') else .79
     transit()
     perimeter()
+    barriers()
     fleet()
+    motorpool()
+    salvage()
     works()
+    drums()
+    girder_stack()
+    gabion()
+    cutting()
     green()
+    windthrow()
+    stump()
     links()
     utilities()
     grid()
     flood()
     alley()
+    market_cart()
     freight()
+    cargo()
     holdings()
     elevation()
     harbour()
@@ -90,7 +108,11 @@ def draw():
     parish()
     contacts()
     kerb()
+    collection()
+    tree_bed()
     curfew()
+    sandbags()
+    watchtower()
     extras=review(args.review) if args.review else set()
     group=None
     rows=[]

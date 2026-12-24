@@ -26,7 +26,7 @@ function verify(dir,names){
 const models=load(folder,'library').models,cast=load(folder,'cast'),places=load(folder,'placements')
 const art=new Set(Object.values(models).map(m=>m.group+'.webp'))
 const views=[],occupied=[],markers={}
-assert.equal(Object.keys(models).length,115)
+assert.equal(Object.keys(models).length,156)
 assert.equal(art.size,19)
 assert.equal(Object.keys(cast).length,23)
 // Only street assets placed by the new districts get map links.
@@ -47,7 +47,7 @@ function payload(file,target){
 }
 const {libraries,assets,blockSize}=payload('index.js','topologyIndex')
 const meshIds=new Set(assets.map(m=>m.id))
-assert.equal(assets.length,750)
+assert.equal(assets.length,791)
 assert.equal(meshIds.size,assets.length)
 assert.equal(libraries.length,8)
 assert.ok(assets.every(m=>libraries.includes(m.library)&&/^[a-z0-9-]+$/.test(m.id)))
@@ -119,7 +119,16 @@ for(const key of 'YBM'){
   assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:95,B:91,M:29}[key])
   assert.equal(stock.filter(p=>p.level).length,{Y:5,B:2,M:12}[key])
   assert.equal(layer('ammo').length,{Y:8,B:12,M:3}[key])
-  assert.equal(layer('stair').length,{Y:24,B:17,M:45}[key])
+  assert.equal(layer('stair').length,{Y:26,B:19,M:47}[key])
+  const towers=layer('prop').filter(p=>p.model==='watchtower')
+  assert.equal(towers.length,1)
+  for(const tower of towers){
+    const ways=layer('stair').filter(p=>p.tower===tower.id)
+    assert.equal(ways.length,2)
+    assert.deepEqual(ways.map(p=>p.id).sort(),[...tower.access].sort())
+    assert.ok(ways.every(p=>p.levels===2&&!p.aid))
+    assert.ok(Math.hypot(ways[0].x+ways[1].x-2*tower.x,ways[0].z+ways[1].z-2*tower.z)<.001)
+  }
   assert.equal(stock.filter(p=>p.shelf).length,{Y:119,B:142,M:10}[key])
   for(const pin of stock.filter(p=>p.level)) {
     const stair=layer('stair').find(p=>p.id===pin.stair)

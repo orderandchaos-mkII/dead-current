@@ -92,11 +92,15 @@ def kerb():
         for i in range(6):
             x=-.694+i*.238
             m.flat([(x,1.228),(x+.043,1.228),(x+.019,1.202-i%3*.083)],.492,'rust')
+    m.info['cover']=True
     m.hull(0,0,1.808,.978,1.456)
     m=Form('sacks','Thursday collection','kerb','The lorry still does a round on Thursdays. Nobody remembers seeing a driver.',22,16)
+    m.info['cover']=True
     sack(m,0,-.236,0,.408,.921,.09)
     sack(m,-.311,.227,0,.341,.604,-.038)
     sack(m,.311,.254,0,.312,.521,.09)
+    m.hull(0,-.237,.657,.527,.811,0,1)
+    m.hull(0,.261,1.044,.366,.484,0,1)
     m=Form('handbills','Cancelled show','kerb','Tickets for a benefit gig on the quay. A small print of the cranes has bled through the final notice.',-24,49)
     def sheet(x,z,a,y,w,h,col,design):
         def pt(u,v,r=0):return (x+u*cos(a)-v*sin(a),y+r,z+v*cos(a)+u*sin(a))

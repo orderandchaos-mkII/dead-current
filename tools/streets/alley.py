@@ -175,3 +175,65 @@ def alley():
         m.plate(x+.312,1.076,.48,.093,.123,'cab')
         m.plate(x+.312,1.123,.505,.058,.038,'ink')
     m.hull(0,0,1.826,.909,1.284)
+
+
+def market_cart():
+    m=Form('market-cart','Soup cart','alley',
+           'A striped oilcloth and an enamel bowl. The iron range is solid. There is a clear view over the till.',32,13)
+    m.info['cover']=True
+    # Heavy cooker and water tank over two fixed wheels and a front stand.
+    m.box(0,.266,0,2.145,.155,1.07,'steel')
+    m.box(0,.421,0,2.046,.698,.987,'marine',edge='teal')
+    m.box(0,1.119,0,2.268,.092,1.106,'enamel',edge='zinc')
+    m.box(0,.967,.567,2.113,.136,.265,'wood',edge='cut')
+    m.hull(0,0,2.064,1.019,.931,.274)
+    for s in (-1,1):
+        x=.817*s
+        m.rod((x-.099,.312,-.343),(x+.099,.312,-.343),.319,'tyre',12)
+        m.rod((x-.11,.312,-.343),(x+.11,.312,-.343),.226,'lip',10)
+        m.rod((x-.125,.312,-.343),(x+.125,.312,-.343),.086,'tread',8)
+        m.box(x,0,.385,.152,.311,.163,'fuel')
+        m.box(x,0,.385,.214,.033,.226,'tread')
+        m.rail((1.017*s,.951,0),(1.349*s,1.12,0),.087,'steel')
+        m.rail((1.349*s,1.12,-.344),(1.349*s,1.12,.344),.068,'tyre')
+        for z in (-.432,.433):
+            m.box(s*.985,1.211,z,.072,1.069,.075,'wood',edge='cut')
+            m.hull(s*.985,z,.071,.076,1.06,1.203)
+        m.plate(.745*s,.479,.503,.337,.391,'fuel')
+        for j in range(4):
+            m.plate(.745*s,.519+j*.083,.513,.24,.036,'shadow')
+    # Enamel bowl painted over the front doors. No type or light box.
+    m.plate(0,.446,.508,.835,.497,'bleached')
+    m.flat([(-.248,.729),(-.116,.54),(.117,.54),(.246,.729)],.518,'cab')
+    m.plate(0,.495,.518,.231,.038,'cab')
+    for j in (-1,0,1):
+        x=.116*j
+        m.flat([(x-.033,.755),(x-.006,.88),(x+.048,.88),(x+.021,.755)],.518,'red')
+    # Lidded stock pots on a steel hotplate. Leave the middle open.
+    m.box(-.526,1.212,0,.76,.066,.719,'tread')
+    for x,z,r,h in [(-.658,-.042,.225,.354),(-.323,.228,.118,.192)]:
+        m.rod((x,1.275,z),(x,1.275+h,z),r,'zinc',10,r*1.06)
+        m.rod((x,1.276+h,z),(x,1.347+h,z),r*1.13,'frost',10,r*.44)
+        m.rod((x,1.34+h,z),(x,1.398+h,z),r*.216,'tyre',6)
+    m.hull(-.658,-.042,.432,.437,.426,1.276)
+    m.cut([(-.215,1.216),(.201,1.216),(.201,1.501),(.109,1.501),(-.215,1.328)],
+          .471,.884,'shadow',0,'steel')
+    m.plate(.682,1.372,.212,.317,.101,'jade')
+    # Two bowed ribs. The hem hangs over the dry side, facing the queue.
+    m.box(0,2.301,-.127,1.537,.057,.088,'tyrechalk')
+    def rib(j):
+        x=(j-4.5)*.279
+        y=.043*sin(j*.96)
+        return [(x,h,z) for z,h in [(-.699,2.201),(-.681,2.286),(-.164,2.542),(.138,2.52),
+                (.871,2.239+y),(.858,2.175+y),(.134,2.442),(-.152,2.461)]]
+    for j in range(9):
+        a=(j-4.5)*.279
+        drop=.043*sin(j*.96)
+        c='bleached' if j%2 else 'cab'
+        v,w=rib(j),rib(j+1)
+        if j==0:m.face(v,c,(-1,0,0))
+        if j==8:m.face(w,c,(1,0,0))
+        for i in range(len(v)):m.face([v[i-1],v[i],w[i],w[i-1]],c)
+        m.cut([(a,2.2+drop),(a+.279,2.2+drop),(a+.275,2.032+drop),
+               (a+.146,1.986+drop),(a+.018,2.025+drop)],.852,.884,c)
+    m.hull(0,0,2.46,1.311,.077,2.261,1)

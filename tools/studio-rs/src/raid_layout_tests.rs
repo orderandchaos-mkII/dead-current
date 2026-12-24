@@ -11,6 +11,49 @@ use std::collections::BTreeSet;
 fn restored_sites_and_fitted_streets_survive_export() {
     let mut pending: BTreeSet<_> = all_building_specs().iter().filter_map(|s| s.landmark).collect();
     assert_eq!(pending.len(), 13);
+    let mut street_kit = BTreeSet::from([
+        "drum-screen",
+        "trestle",
+        "pinned-sleepers",
+        "route-bus",
+        "hardtop",
+        "pickup",
+        "crew-pickup",
+        "service-pickup",
+        "dock-truck",
+        "line-truck",
+        "courier",
+        "burnt-shell",
+        "front-impact",
+        "wreck-stack",
+        "rolled-van",
+        "tin-drum",
+        "filled-drum",
+        "iron-beams",
+        "precast-beams",
+        "gabion",
+        "split-rock",
+        "outcrop",
+        "windthrow",
+        "split-stump",
+        "shore-power",
+        "market-cart",
+        "carton-load",
+        "machine-crate",
+        "freight-through",
+        "freight-unload",
+        "freight-stack",
+        "dustbin",
+        "tipped-bin",
+        "bulk-bin",
+        "tree-bed",
+        "sandbag-row",
+        "sandbag-high",
+        "sandbag-corner",
+        "sandbag",
+        "burst-sack",
+        "watchtower",
+    ]);
     for (district, _) in ROTATION {
         let mut plan: Scene = serde_json::from_slice(&serde_json::to_vec(&make(district)).unwrap()).unwrap();
         assert_eq!(streets::tighten(&mut plan), 0);
@@ -46,11 +89,77 @@ fn restored_sites_and_fitted_streets_survive_export() {
             .filter(|m| m.kind == "extract")
             .flat_map(|m| exit_clearance(m.x, m.z))
             .collect();
+        let props = &world.urban.auto_props;
+        let count = |id: &str| props.iter().filter(|p| p.asset_id == id).count();
+        let kind = |tag: &str| props.iter().filter(|p| p.kind == tag).count();
+        for id in ["wreck-stack", "watchtower", "garbage-truck"] {
+            assert_eq!(count(id), 1, "{district} {id}");
+        }
+        assert!(count("freight-through") >= 1 && count("windthrow") >= 3);
+        assert!(kind("verge") >= 30 && kind("planter") > 0 && kind("depot") >= 20);
+        let (min_cars, spans, shelters) = match district {
+            "switchyard" => (65, 2, 1),
+            "breakwater-docks" => (60, 7, 2),
+            "meridian-ward" => (78, 0, 1),
+            _ => unreachable!(),
+        };
+        assert_eq!(kind("bridge_vehicle"), spans, "{district}");
+        // A waiting passenger should face an open door across the kerb.
+        // The second shelter at Breakwater is for the ferry shift.
+        let stops: Vec<_> = plan
+            .props
+            .iter()
+            .filter(|p| p.asset_id == "shelter")
+            .map(|p| {
+                crate::assets::size(&p.source, &p.asset_id, p.bounds).rect(
+                    glam::vec2(p.x, p.z),
+                    p.angle,
+                    p.scale,
+                )
+            })
+            .collect();
+        assert_eq!(stops.len(), shelters, "{district}");
+        let served = stops
+            .iter()
+            .filter(|stop| {
+                props.iter().filter(|p| p.asset_id == "route-bus").any(|bus| {
+                    let r = prop_box(bus);
+                    let door = glam::vec2(bus.x, bus.z) - r.side * 1.16 - r.front * 3.53;
+                    let from = door - stop.c;
+                    r.side.dot(stop.front) > 0.99
+                        && from.dot(stop.side).abs() <= 1.1
+                        && (1.8..3.5).contains(&from.dot(stop.front))
+                })
+            })
+            .count();
+        assert_eq!(served, 1, "{district} boarding kerb");
+        let mut traffic: Vec<crate::footprint::Rect> = Vec::new();
         let mut parked = 0;
         let mut bridges = 0;
         for item in &world.urban.auto_props {
             let r = prop_box(item);
-            assert!(!exits.iter().any(|q| q.overlaps(r, 0.)), "{district} {}", item.asset_id);
+            assert!(
+                !exits.iter().any(|q| q.overlaps(r, 0.)),
+                "{district} {}",
+                item.asset_id
+            );
+            if item.source == "street" {
+                street_kit.remove(item.asset_id);
+            }
+            if matches!(
+                item.kind,
+                "street_car" | "bridge_vehicle" | "bridge_box" | "road_barrier"
+            ) {
+                for other in &traffic {
+                    assert!(
+                        other.gap(r) >= PREFERRED_GAP,
+                        "{district} {} pinches the road at {:?}",
+                        item.asset_id,
+                        r.c
+                    );
+                }
+                traffic.push(r);
+            }
             if item.kind == "bridge_box" {
                 bridges += 1;
                 assert!(roads.iter().any(|road| road.pts.windows(2).any(|segment| {
@@ -59,14 +168,19 @@ fn restored_sites_and_fitted_streets_survive_export() {
                     crate::road_solver::pt_seg_dist(r.c.x, r.c.y, x, z, u, v) < road.half_w + road.sidewalk_w
                 })));
             }
-            if item.kind != "street_car" {
+            if !matches!(item.kind, "street_car" | "bridge_vehicle" | "road_barrier") {
                 continue;
             }
-            parked += 1;
+            parked += usize::from(item.kind == "street_car");
             // Check the actual mesh width and heading, including on
             // diagonal lanes and streets assembled from multiple spans.
             let fits = roads.iter().any(|rd| {
-                rd.is_tarmac
+                (rd.is_tarmac
+                    || item.kind == "road_barrier"
+                    || matches!(
+                        item.asset_id,
+                        "line-truck" | "dock-truck" | "courier" | "motorbike"
+                    ))
                     && rd.pts.windows(2).any(|q| {
                         let line = crate::footprint::Line::new(q[0].into(), q[1].into());
                         let lateral = line.dir().perp();
@@ -78,12 +192,13 @@ fn restored_sites_and_fitted_streets_survive_export() {
             });
             assert!(fits, "{district} {} at {:?}", item.asset_id, r.c);
         }
-        assert!(parked >= 12, "{district}");
+        assert!(parked >= min_cars, "{district} lost vehicle cover");
         if district == "breakwater-docks" {
             assert!(bridges >= 8);
         }
     }
     assert!(pending.is_empty(), "Missing sites {pending:?}");
+    assert!(street_kit.is_empty(), "Unplaced street models {street_kit:?}");
 }
 
 #[test]
@@ -109,7 +224,10 @@ fn freight_can_reach_the_wagons_and_scale() {
             let bounds = &b.bounds;
             let c = local_to_world_xf(&b.xform, bounds.cx, bounds.cz);
             assert!(
-                !lane.overlaps(Rect::new(c.into(), b.xform.angle, vec2(bounds.w, bounds.d) * 0.5), 0.),
+                !lane.overlaps(
+                    Rect::new(c.into(), b.xform.angle, vec2(bounds.w, bounds.d) * 0.5),
+                    0.
+                ),
                 "{}",
                 b.id
             );
@@ -125,7 +243,11 @@ fn freight_can_reach_the_wagons_and_scale() {
             );
         }
         for p in &scene.props {
-            let area = Rect::new(vec2(p.x, p.z), p.angle, vec2(p.bounds[0], p.bounds[2]) * 0.5 * p.scale);
+            let area = Rect::new(
+                vec2(p.x, p.z),
+                p.angle,
+                vec2(p.bounds[0], p.bounds[2]) * 0.5 * p.scale,
+            );
             assert!(!lane.overlaps(area, 0.), "{} at {},{}", p.asset_id, p.x, p.z);
         }
         let posts = world

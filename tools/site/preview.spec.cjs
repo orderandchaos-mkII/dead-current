@@ -568,11 +568,24 @@ test('local preview opens offline and accepts a click after resize',async({page}
   await page.click('.to-play');
   await expect(page).toHaveURL(url);
   expect(await session.evaluate(el=>el===document.activeElement)).toBe(true);
-  if(await page.locator('#full').isVisible()){
-    await page.click('#full');
+  const full=page.locator('#full');
+  if(await full.isVisible()){
+    // Resizing the software WebGL framebuffer can span several seconds.
+    // Observe the browser transition before checking the controls it updates.
+    const toggle=async enter=>{
+      await page.evaluate(()=>{
+        window.fullscreenChanged=new Promise(resolve=>{
+          document.addEventListener('fullscreenchange',()=>resolve(document.fullscreenElement?.id??null),{once:true});
+        });
+      });
+      await full.click();
+      expect(await page.evaluate(()=>window.fullscreenChanged)).toBe(enter?'player':null);
+      await expect(full).toHaveAccessibleName(enter?'Leave fullscreen':'Enter fullscreen');
+    };
+    await toggle(true);
     await expect(page.locator('.site-bar')).toBeHidden();
     await expect(page.locator('.playbar')).toBeVisible();
-    await page.click('#full');
+    await toggle(false);
     await expect(page.locator('.site-bar')).toBeVisible();
     await expect(page.locator('#game')).toBeFocused();
   }

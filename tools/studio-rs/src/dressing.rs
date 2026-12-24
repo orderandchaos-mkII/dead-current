@@ -6,7 +6,8 @@ use crate::assets::{measured,size};
 use crate::catalogue::wall_spec;
 use crate::footprint::*;
 use crate::model::Scene;
-use crate::road_solver::point_in_poly;
+use crate::road_solver::{point_in_poly, RoadNetwork};
+use crate::terrain::TerrainField;
 use crate::spatial_sdf::SpatialLedger;
 use crate::urban_wfc::{AutoProp, UrbanContext};
 use crate::wfc_solver::{local_to_world_xf,SolvedBuilding};
@@ -17,6 +18,18 @@ pub fn organic(id:&str)->bool {
 }
 pub fn prop_box(p:&AutoProp)->Rect {
     size(p.source,p.asset_id,p.bounds).rect(vec2(p.x,p.z),p.angle,p.scale)
+}
+
+/// One vertical datum for rendering, collision and the editor's move tool.
+/// Deck traffic rides on the road crown even when the terrain below is water.
+pub fn prop_y(p:&AutoProp, net:&RoadNetwork, terrain:&TerrainField)->f32 {
+    let m=size(p.source,p.asset_id,p.bounds);
+    let ground=match p.kind {
+        "bridge_box"=>terrain.road_height(p.x,p.z)+0.06,
+        "street_car"|"bridge_vehicle"|"road_barrier"=>terrain.road_height(p.x,p.z)+0.02,
+        _=>terrain.surface(net,p.x,p.z)-if organic(p.asset_id){0.09}else{0.},
+    };
+    ground-(m.center[1]-m.bounds[1]*0.5)*p.scale+p.y
 }
 
 type Item=(&'static str,&'static str);
@@ -228,9 +241,9 @@ impl Sites<'_>{
             .map(|b|b.gap(r)).fold(f32::INFINITY,f32::min);
         if nearest<0.065 || self.reserved.iter().any(|&q|q.overlaps(r,0.09)) ||
             self.occupied.iter().any(|&q|q.overlaps(r,0.22)){return false}
-        let deck=p.kind=="bridge_box";
+        let deck=matches!(p.kind,"bridge_box"|"bridge_vehicle");
         if self.roads.iter().any(|&(road,ped)|{
-            ((!deck && p.kind!="street_car") || ped) && road.overlaps(r,0.03)
+            ((!deck && !matches!(p.kind,"street_car"|"road_barrier")) || ped) && road.overlaps(r,0.03)
         }){return false}
         if !deck && (self.ledger.in_water_or_quay(r.c.x,r.c.y,0.25) ||
             r.corners().iter().any(|c|self.ledger.in_water_or_quay(c.x,c.y,0.15))){return false}
@@ -298,7 +311,12 @@ pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],led
     let mut proposed=std::mem::take(&mut ctx.auto_props);
     proposed.sort_by_key(|q|organic(q.asset_id));
     let plants=proposed.partition_point(|q|!organic(q.asset_id));
-    for p in proposed.drain(..plants){sites.place(&mut out,p);}
+    for p in proposed.drain(..plants){
+        if let Some(car)=cover::staff_car(scene,&p) {
+            if sites.place(&mut out,car){continue}
+        }
+        sites.place(&mut out,p);
+    }
     for i in 0..sites.bodies.len(){
         let b=&buildings[sites.bodies[i].index];
         let street=sites.bodies[i].outer;
@@ -325,7 +343,7 @@ pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],led
             _=>{}
         }
     }
-    cover::fit(&mut sites,&mut out,scene,ctx,buildings,net,terrain);
+    let mut frontages=cover::fit(&mut sites,&mut out,scene,ctx,buildings,net,terrain);
     for mut p in proposed {
         if p.kind=="open_understory" && !out.iter().any(|q|q.kind=="woodland" && (q.x-p.x).hypot(q.z-p.z)<5.){continue}
         if !sites.place(&mut out,p.clone()) && matches!(p.kind,"garden"|"plaza"|"park_tree"|"lot_tree"){
@@ -334,6 +352,8 @@ pub fn finish(ctx:&mut UrbanContext,scene:&Scene,buildings:&[SolvedBuilding],led
             sites.place(&mut out,p);
         }
     }
+    // Existing gardens and woodland have first claim on the unbuilt land.
+    frontages.verges(&mut sites,&mut out,scene);
     ctx.auto_props=out;
 }
 
@@ -396,6 +416,41 @@ pub fn fit_placed(scene:&mut Scene,s:&crate::wfc_solver::SolvedScene)->usize{
                 && !ledger.in_water_or_quay(test.c.x,test.c.y,0.2)
                 && !test.corners().iter().any(|q|ledger.in_water_or_quay(q.x,q.y,0.2))
         };
+        // Keep the open face of each stop on its chosen kerb. A lamp or
+        // driveway can move it along the route, never turn its back on the
+        // bus. Reserve the exit at both ends of the bench aisle as well.
+        if matches!(p.asset_id.as_str(),"shelter"|"stop-07") {
+            let apron=if p.asset_id=="shelter" {PLAYER_WIDTH}else{0.};
+            let mut best=None;
+            for road in ledger.roads.iter().filter(|rd| !rd.is_pavement) {
+                for win in road.pts.windows(2) {
+                    let l=Line::new(win[0].into(),win[1].into());
+                    let near=l.closest(at);
+                    if near.distance(at)>9. {continue}
+                    let toward=if l.dir().perp().dot(r.front)>0. {l.dir().perp()}else{-l.dir().perp()};
+                    if toward.dot(r.front)<SQUARE_COS || (near-at).dot(toward)<=0. {continue}
+                    let angle=toward.x.atan2(toward.y);
+                    let model=m.rect(Vec2::ZERO,angle,p.scale);
+                    let setback=road.half_w+road.sidewalk_w+model.half.y+0.24;
+                    for n in -20..=20 {
+                        let c=near+l.dir()*(n as f32*0.4)-toward*setback;
+                        let score=c.distance_squared(at);
+                        if best.is_some_and(|(s,_,_,_)|s<=score){continue}
+                        let reserved=Rect::aligned(c,toward,model.half+vec2(apron,0.));
+                        if legal(reserved){best=Some((score,c-model.c,angle,reserved))}
+                    }
+                }
+            }
+            if let Some((_,q,angle,reserved))=best{
+                if q.distance(at)>0.001 || (p.angle-angle).abs()>0.001{
+                    [p.x,p.z]=q.to_array();
+                    p.angle=angle;
+                    changed+=1;
+                }
+                pins.push(reserved);
+                continue;
+            }
+        }
         let facing=matches!(p.source.as_str(),"container"|"review");
         let mut best=if legal(r){Some((if facing{11.}else{0.},at,p.angle))}else{None};
         let mut consider=|target:Vec2,n:Vec2,offset:f32,bias:f32|{

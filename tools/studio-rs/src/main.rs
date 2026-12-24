@@ -1267,7 +1267,7 @@ fn dump_kestrel_inspection_plates(
                 "yard_freight" | "yard_dock" => [68, 198, 165],
                 "yard_plant" => [235, 190, 74],
                 "yard_comm" => [128, 224, 160],
-                "carpark_car" | "street_car" => [222, 198, 178],
+                "carpark_car" | "street_car" | "bridge_vehicle" => [222, 198, 178],
                 _ => [66, 146, 86],
             };
             let (px, py) = w2p(ap.x, ap.z);

@@ -123,10 +123,15 @@ struct Graph {
         bits.doors=0x3fff;
         const auto &map=world(bits);
         vector<float> heights;
-        auto add=[&](Vec p,float spacing=.12f) {
+        auto add=[&](Vec p,float spacing=.12f,bool requireVisible=false) {
             if (!onMap(p) || blocked(p,bits,clearance)) return;
             bool close=false;
-            near(p,spacing,[&](NodeId){close=true;});
+            // A corner on the far side of a wall cannot replace a grid
+            // point in the lane. Skipping one leaves a 12 m gap between
+            // neighbours, beyond the 10 m connection range.
+            near(p,spacing,[&](NodeId i){
+                if(!close && (!requireVisible || !Sweep(p,nodes[i].at,clearance).fixed(bits)))close=true;
+            });
             if (close) return;
             if (nodes.size()>=none) {
 #ifdef __cpp_exceptions
@@ -206,7 +211,7 @@ struct Graph {
         }
         constexpr int east=mapSize::full?int(mapSize::across)-1:84,north=mapSize::full?int(mapSize::edge)-1:84;
         for (int x=-east;x<=east;x+=6)
-            for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f);
+            for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f,mapSize::full);
 #ifdef DC_FULL_DISTRICTS
         // A narrow walk between a pair of long walls or bridge rails can
         // fall entirely between grid lines. Only fill the gaps where an

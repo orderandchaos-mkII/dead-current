@@ -25,7 +25,7 @@ Open [Dead Current - Street Works](../models/Dead%20Current%20-%20Street%20Works
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/streets/build.py -- --glb captures/local/blender/street-glb
 ```
 
-The command saves a new shelf at `captures/local/blender/Street Works.blend`. If the separate review pack is available, add `--review art/streets/new-props.js` to include its 12 meshes. Their `dc_review` property keeps them outside the 115-model street export.
+The command saves a new shelf at `captures/local/blender/Street Works.blend`. If the separate review pack is available, add `--review art/streets/new-props.js` to include its 12 meshes. Their `dc_review` property keeps them outside the 156-model street export.
 
 Use the full path to Blender if it is outside your shell path. To export a saved copy with edits, pass `--import-file path/to/copy.blend` after the separator. Keep the original names and apply scale and rotation. Materials are named in [form.py](../../tools/streets/form.py). The integer face attribute `dc_section` selects body, close trim, boot lining, hinged lid, crown, near foliage or an interactive part. The `live` pieces appear in the catalogue. The running game supplies the animated equivalent from the same sockets. Set this attribute on new faces. The object property `dc_street` stores collision dimensions and optional lamp, foliage and hinge information. Coordinates in the property use [right, up, front]. Each collision box uses [right, front, width, depth, height, base, penetration flag].
 

@@ -130,7 +130,7 @@ struct MeshInspection {
         bits.liftTravel=44;
         std::ifstream rows(path);
         if(!rows)throw std::runtime_error("Missing geometry checks "+path);
-        int failed=0,cases=0,walks=0,solid=0,gaps=0,racks=0,points=0;
+        int failed=0,cases=0,walks=0,solid=0,gaps=0,racks=0,points=0,street=0;
         auto check=[&](bool pass,const string &kind,P a){
             if (!pass && ++failed<=10)
                 std::cerr<<path<<" / "<<kind<<" at "<<a.x<<", "<<a.y<<", "<<a.z<<"\n";
@@ -173,20 +173,30 @@ struct MeshInspection {
             } else if(kind.find("walk-")==0) {
                 ++walks;
                 for(int pass=0;pass<2;++pass) {
-                    Vec at=u;
-                    for(int j=0;j<24;++j)move(at,(v-u)*(1.f/24),bits);
-                    check(!blocked(u,bits) && dist(at,v)<.002f,kind,a);
+                    // A fixed 24-step crossing can advance a third of a metre
+                    // in one frame through a long diagonal container. Test
+                    // normal walk and full sprint at the simulation tick.
+                    for (float speed : {3.85f,6.4f}) {
+                        const int frames=std::max(24,int(std::ceil(dist(u,v)/(speed*tick))));
+                        Vec at=u;
+                        for(int j=0;j<frames;++j)move(at,(v-u)*(1.f/frames),bits);
+                        check(!blocked(u,bits) && dist(at,v)<.002f,kind,a);
+                    }
                     std::swap(u,v);
                 }
             } else {
-                bool cover=kind=="cover";
-                if(cover)++solid;
+                const auto name=kind.substr(0,kind.find('-'));
+                const bool cover=name=="cover",sheet=name=="sheet",prop=name!=kind;
+                if(prop && (cover || sheet || name=="gap"))++street;
+                else if(cover)++solid;
                 else if(kind=="gap")++gaps;
                 else throw std::runtime_error("Unknown test "+kind);
                 visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
                 rays.push_back({kind,a,b-a});
                 for(int pass=0;pass<2;++pass) {
-                    check((Ray{u,v,a.y,b.y}.loss(bits)>=1)==cover,"collision "+kind,a);
+                    const float loss=Ray{u,v,a.y,b.y}.loss(bits);
+                    check(sheet ? loss>0 && loss<1 : cover ? loss>=1 : prop ? loss==0 : loss<1,
+                          "collision "+kind,a);
                     std::swap(u,v);
                 }
             }
@@ -194,10 +204,11 @@ struct MeshInspection {
         const int expected=std::count_if(sites.begin(),sites.end(),[](auto &s){
             return string(s.name).find("Rack ")==0;
         });
-        if(!rows.eof() || !cases || !walks || !racks || points!=expected || (area==1 && !(solid && gaps)))
+        if(!rows.eof() || !cases || !walks || !racks || !street || points!=expected || (area==1 && !(solid && gaps)))
             throw std::runtime_error("Incomplete geometry checks "+path);
         std::cout<<area<<" / "<<cases<<" freight cases, "<<walks<<" working aisles, "
-                 <<points<<" shelf points on "<<racks<<" racks, "<<solid<<" bridge members, "<<gaps<<" openings\n";
+                 <<points<<" shelf points on "<<racks<<" racks, "<<solid<<" bridge members, "<<gaps<<" openings, "
+                 <<street<<" street sightlines\n";
         return failed;
     }
     void scan(const string &path) {
@@ -239,7 +250,8 @@ struct MeshInspection {
     }
     int report(const string &map) const {
         int bad=0;
-        for(const auto &r:rays)if((r.name=="stair seam"?r.faces!=1:(r.depth<1)!=(r.name=="cover" || r.name=="rack support")) && ++bad<=10)
+        for(const auto &r:rays)if((r.name=="stair seam"?r.faces!=1:(r.depth<1)!=(r.name=="cover" ||
+            r.name.find("cover-")==0 || r.name.find("sheet-")==0 || r.name=="rack support")) && ++bad<=10)
             std::cerr<<map<<" / "<<r.name<<" hit "<<r.faces<<" faces, material "<<r.material
                      <<" at "<<r.at.x+r.depth*r.dir.x<<", "<<r.at.z+r.depth*r.dir.z<<"\n";
         std::cout<<map<<" / "<<rays.size()<<" rendered sightlines, "<<bad<<" obstructions\n";

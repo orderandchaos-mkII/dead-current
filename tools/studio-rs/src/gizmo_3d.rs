@@ -909,16 +909,7 @@ impl Gizmo3DState {
                             if let Some(ap) = solved.urban.auto_props.get(idx) {
                                 let uid = format!("prop_{}", epoch_nanos());
                                 let gy = solved.terrain.height(ap.x, ap.z);
-                                let is_veh = ap.kind == "street_car"
-                                    || ap.kind == "carpark_car"
-                                    || matches!(ap.asset_id, "truck" | "van");
-                                let world_y = if ap.kind == "street_car" {
-                                    solved.terrain.road_height(ap.x, ap.z) + 0.02
-                                } else if is_veh {
-                                    solved.terrain.macro_height(ap.x, ap.z) + 0.09
-                                } else {
-                                    gy + ap.y
-                                };
+                                let world_y = crate::dressing::prop_y(ap, &solved.road_network, &solved.terrain);
                                 scene.suppressed_auto_props.push([ap.x, ap.z]);
                                 scene.props.push(PlacedProp {
                                     uid: uid.clone(),

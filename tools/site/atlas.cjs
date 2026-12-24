@@ -188,10 +188,27 @@ function plate(key){
       pin.stair=stair.id
     }
   }
-  for(const [i,[x,z,,model]] of d.props.entries()){
-    const mesh='district-props-'+model
-    if(Object.hasOwn(models,model))put(key+'D'+id3(i),models[model].title,'prop',x,z,undefined,{model})
-    else put(key+'D'+id3(i),meshes.get(mesh),'prop',x,z,undefined,{mesh})
+  for(const [i,[x,z,yaw,model,scale]] of d.props.entries()){
+    const mesh='district-props-'+model,id=key+'D'+id3(i)
+    if(!Object.hasOwn(models,model)){
+      put(id,meshes.get(mesh),'prop',x,z,undefined,{mesh})
+      continue
+    }
+    const pin=put(id,models[model].title,'prop',x,z,undefined,{model})
+    if(model!=='watchtower')continue
+    // Resolve each way up from the placed model. A changed export order
+    // must never turn a nearby building staircase into a tower entrance.
+    pin.name='Checkpoint watchtower'
+    const s=Math.sin(yaw)*scale,c=Math.cos(yaw)*scale
+    pin.access=models[model].stairs.map(([u,v])=>{
+      const dx=c*u+s*v,dz=c*v-s*u
+      const stair=stairs.find(p=>Math.hypot(p.x-x-dx,p.z-z-dz)<.01)
+      assert(stair&&!stair.aid&&!stair.tower,id+' entrance')
+      const side=Math.abs(dx)>Math.abs(dz)?(dx>0?'east':'west'):(dz>0?'south':'north')
+      stair.name='Watchtower · '+side+' stairs'
+      stair.tower=id
+      return stair.id
+    })
   }
   for(const v of views){
     const inside=v.kind==='hall'||v.kind==='loot'||v.kind==='floor'

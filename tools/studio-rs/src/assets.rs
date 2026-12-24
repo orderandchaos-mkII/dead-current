@@ -2,6 +2,63 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
+// Street Works boxes are [x,z,width,depth,height,base,surface tag]. The
+// authoring shelf and a solved raid use the same unrotated mesh pivot.
+#[derive(serde::Deserialize)]
+pub struct StreetCover {
+    pub boxes: Vec<[f32; 7]>,
+    // A switchback anchored at local (x,z), facing +/-Z, rising to a deck.
+    #[serde(default)]
+    pub stairs: Vec<[f32; 4]>,
+}
+type Cover = HashMap<String, StreetCover>;
+static COVER: std::sync::OnceLock<Cover> = std::sync::OnceLock::new();
+
+pub fn street_cover(source: &str, id: &str) -> Option<&'static StreetCover> {
+    COVER.get()?.get(&format!("{source}:{id}"))
+}
+
+fn read_cover(bytes: &[u8]) -> Result<Cover, String> {
+    if bytes.is_empty() {
+        return Ok(Cover::new());
+    }
+    let json = bytes.strip_prefix(b"COV1").ok_or("Invalid street cover trailer")?;
+    let cover: Cover = serde_json::from_slice(json).map_err(|e| format!("Street cover: {e}"))?;
+    for (id, parts) in &cover {
+        let stairs=!parts.stairs.is_empty();
+        if parts.boxes.is_empty()
+            || parts.boxes.iter().any(|p|p[6]==-3.)!=stairs
+            || parts.boxes.iter().any(|p|p[6]==-2.)!=stairs
+            || parts.boxes.iter().any(|p| {
+            !p.iter().all(|v| v.is_finite()) || p[2..5].iter().any(|&v| v <= 0.)
+                || p[5] < 0. || !(matches!(p[6], 0. | 1.)
+                    || (!parts.stairs.is_empty() && matches!(p[6], -2. | -3.)))
+        }) || parts.stairs.iter().any(|a| {
+            !a.iter().all(|v| v.is_finite()) || a[2].abs()!=1. || a[3]<=1.88
+                || !parts.boxes.iter().any(|p|p[6]==-3. && (p[4]+p[5]-a[3]).abs()<0.01)
+        }) {
+            return Err(format!("Invalid street cover dimensions for {id}"));
+        }
+    }
+    Ok(cover)
+}
+
+#[test]
+fn cover_trailer_checks_stairs_and_keeps_legacy_packs_readable() {
+    assert!(read_cover(&[]).unwrap().is_empty());
+    assert_eq!(read_cover(br#"COV1{"street:example":{"boxes":[[0,0,1,1,1,0,1]]}}"#).unwrap().len(),1);
+    for bad in [
+        "COV2{}", "COV1{", r#"COV1{"s":{"boxes":[]}}"#,
+        r#"COV1{"s":{"boxes":[[0,0,-1,1,1,0,0]]}}"#,
+        r#"COV1{"s":{"boxes":[[0,0,1,1,1,0,2]]}}"#,
+        r#"COV1{"s":{"boxes":[[0,0,1,1,1,0,-2]]}}"#,
+        r#"COV1{"s":{"boxes":[[0,0,1,1,1,0,0]],"stairs":[[0,0,1,3]]}}"#,
+        r#"COV1{"s":{"boxes":[[0,0,1,1,1,0,-2],[0,0,1,1,1,1,-3]],"stairs":[[0,0,1,3]]}}"#,
+    ] {
+        assert!(read_cover(bad.as_bytes()).is_err(),"{bad}");
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct AssetMesh {
     pub id: String,
@@ -97,6 +154,8 @@ impl AssetLibrary {
             by_key.insert(format!("{}:{}",model.source,model.id),items.len());
             items.push(model);
         }
+        let cover = read_cover(&data[off..])?;
+        COVER.get_or_init(|| cover);
         SIZES.get_or_init(|| measure(&items));
         Ok(Self { items, by_key })
     }

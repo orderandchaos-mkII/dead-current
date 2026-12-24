@@ -25424,10 +25424,10 @@
       "source": "street",
       "assetId": "shelter",
       "title": "Far Star taxi rank",
-      "x": -111.0,
+      "x": -99.05547,
       "y": 0.0,
-      "z": -173.0,
-      "angle": 3.1415927,
+      "z": -135.72559,
+      "angle": -0.023249172,
       "scale": 1.0,
       "bounds": [
         4.656,
@@ -25437,6 +25437,22 @@
     },
     {
       "uid": "meridian-ward_detail_23",
+      "source": "street",
+      "assetId": "stop-07",
+      "title": "Far Star stop",
+      "x": -95.32286,
+      "y": 0.0,
+      "z": -134.69551,
+      "angle": -0.023249172,
+      "scale": 1.0,
+      "bounds": [
+        0.94500005,
+        3.052,
+        0.31
+      ]
+    },
+    {
+      "uid": "meridian-ward_detail_24",
       "source": "street",
       "assetId": "news",
       "title": "Park kiosk",
@@ -25452,7 +25468,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_detail_24",
+      "uid": "meridian-ward_detail_25",
       "source": "street",
       "assetId": "votive",
       "title": "Chapel recording terminal",
@@ -25468,7 +25484,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_detail_25",
+      "uid": "meridian-ward_detail_26",
       "source": "street",
       "assetId": "trough",
       "title": "Lodge well",
@@ -25484,7 +25500,7 @@
       ]
     },
     {
-      "uid": "meridian-ward_detail_26",
+      "uid": "meridian-ward_detail_27",
       "source": "street",
       "assetId": "distribution",
       "title": "Cold Bunker supply",

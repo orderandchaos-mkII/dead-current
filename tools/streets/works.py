@@ -147,6 +147,7 @@ def collapse():
 
     m=Form('spall','Fractured wall','works',
        'The surviving mint datum is at chest height. The shoulder falls away to a low end for peeking.',-32,15)
+    m.info['cover']=True
     heights=[.368,.651,.924,.895,1.161,1.36,1.641,1.964,1.834,2.031]
     edge=[]
     for j in range(len(heights)-1):
@@ -161,6 +162,7 @@ def collapse():
     m.cut([(-2.025,0),*edge,(2.025,heights[-1]),(2.025,0)],-.248,.261,'cast',edge='stone')
     m=Form('rubble','Brick and clinker','works',
        'A broken footing smothered in red brick and snapped steel. Keep the lee side low.',-26,17)
+    m.info['cover']=True
     for ring,n in [(1,12),(.55,6),(0,2)]:
         for j in range(n):
             t=j*tau/n

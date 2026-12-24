@@ -5,6 +5,7 @@ from form import Form
 
 def curfew():
     m=Form('sandbank','Pallet breastwork','check','Four courses of sacking on a forklift pallet. The open end has spilled into the road.',-28,14)
+    m.info['cover']=True
     for x in (-.903,0,.903):m.box(x,0,0,.162,.121,.797,'raw')
     m.box(0,.121,0,2.119,.07,.854,'wood','cut')
     for k in range(4):
@@ -38,6 +39,7 @@ def curfew():
     m.hull(0,0,.16,.16,2.411)
     m.hull(0,.082,1.061,.073,1.242,.941)
     m=Form('boom','Quarantine arm','check','Chained open on the last night of the evacuation. The warning lens still has power.',-21,8)
+    m.info['cover']=True
     m.cut([(-.431,0),(.431,0),(.373,.29),(-.373,.29)],-.346,.346,'cast',edge='stone')
     m.box(0,.29,0,.493,.744,.371,'red','cab')
     m.box(0,1.031,0,.51,.059,.392,'raw')
@@ -85,6 +87,7 @@ def curfew():
     m.hull(0,0,2.79,1.196,1.82)
     m.hull(-.312,0,1.614,1.706,.684)
     m=Form('flood-tripod','Search lamps','check','Two red lamps trained on the inspection lane. The lenses carry the greasy prints of gloved fingers.',-32,9)
+    m.info['cover']=True
     for k in range(3):
         a=tau*k/3+.43
         def arm(r,h):return (cos(a)*r,h,sin(a)*r)
@@ -105,6 +108,7 @@ def curfew():
     m.hull(0,0,1.221,.247,.411,1.876)
     m.info.update(light=[0,2.049,.35,1])
     m=Form('inspection-bay','Inspection roof','check','Light leaks through the screw holes. The last pair of auditors left a coat behind for the next shift.',-29,8)
+    m.info['cover']=True
     for s in (-1,1):
         for k in (-1,1):
             x,z=s*2.006,k*1.356

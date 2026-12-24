@@ -49,6 +49,18 @@ for(const [id,m] of Object.entries(models)){
   if(m.hinge)assert.ok(m.parts.lid?.length&&m.parts.boot?.length,id)
   for(const [x,z,w,d,h,y] of m.boxes)
     assert.ok([x,z,w,d,h,y].every(Number.isFinite)&&Math.min(w,d,h)>0,id+' collision volume')
+  if(m.cover){
+    assert.ok(m.boxes.length,id+' has no cover')
+    const stairs=m.stairs||[]
+    const kinds=new Set(m.boxes.map(b=>b[6]))
+    assert.ok(m.boxes.every(b=>b.length===7&&b[5]>=0&&[0,1,-2,-3].includes(b[6])),id+' surface tags')
+    for(const tag of [-2,-3])assert.equal(kinds.has(tag),stairs.length>0,id+' stair/deck pair')
+    for(const flight of stairs){
+      assert.ok(flight.length===4&&flight.every(Number.isFinite),id+' stair anchor')
+      assert.ok(Math.abs(flight[2])===1&&flight[3]>1.88,id+' stair direction and rise')
+      assert.ok(m.boxes.some(b=>b[6]===-3&&Math.abs(b[4]+b[5]-flight[3])<.01),id+' missing landing')
+    }
+  }else assert.equal(m.stairs,undefined,id+' stairs missing their hulls')
   if(m.post)assert.ok(models[m.post]?.column>0&&m.span>0,id+' missing post')
   for(const p of m.ports||[]){
     assert.ok(p.position.length===3&&p.position.every(Number.isFinite))

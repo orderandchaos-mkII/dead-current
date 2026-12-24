@@ -525,6 +525,8 @@ Field.map=function(params){
     if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
     if(p.layer==='job')return `<p>Recover the <strong>${p.item.toLowerCase()}</strong> at this marked container. Return alive to deliver it.</p>`
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
+    if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
+    if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
     if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.aid?resultButton(points[p.aid]):'')
     if(p.stair)return '<p>One floor up. Look for a cross on the counter near the landing. The kit starts with two bandages or a trauma kit.</p>'+resultButton(points[p.stair])
     if(p.shelf){

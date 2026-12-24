@@ -22,7 +22,9 @@ Kestrel, 1991. Eleven years after the black sun tore the street open under North
 
 Switchyard, Breakwater and Meridian Ward share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
 
-Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 750 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
+Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 791 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
+
+At Red Sluice, use the stranded Route 07 bus to cross under fire. Get low by the bodywork. A shot can pass through the windows. In Switchyard, slip past the stacked cars and climb the watchtower from beneath the deck. Both stairs reach the platform. See [street cover and routes](design/maps/STREET-COVER.md) for the three districts.
 
 The canal road now runs between ice stores and shuttered shops. A service cut can get you behind the patrol, but the next yard may have its own guard. Look inside for weapon racks, loose rounds and field cases. Larger crates draw you deeper into contested ground.
 

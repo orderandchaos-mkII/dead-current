@@ -167,7 +167,7 @@ test('every district has an accurate paired roll, shutter pins and conditional e
 test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
   for(const key of 'YBM'){
     await page.goto(atlas+'#map?district='+key)
-    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:24,B:17,M:45}[key]))
+    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:26,B:19,M:47}[key]))
     const pins=await page.evaluate(k=>window['Plates'+k].markers,key)
     await page.click('[data-only="loot"]')
     await expect(page.locator('#film-type')).toHaveValue('supplies')
@@ -201,6 +201,15 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await expect(page.locator('#readout')).toContainText('turn at the landing')
     await page.locator('#readout .under > [data-pin="'+kit.id+'"]').click()
     await expect(page.locator('#readout h2')).toHaveText(kit.name)
+    const tower=pins.find(p=>p.model==='watchtower')
+    await inspect(tower)
+    expect(tower.access).toHaveLength(2)
+    for(const id of tower.access){
+      await page.locator('#readout .under > [data-pin="'+id+'"]').click()
+      await expect(page.locator('#readout')).toContainText('second way down')
+      await page.locator('#readout .under > [data-pin="'+tower.id+'"]').click()
+      await expect(page.locator('#readout h2')).toHaveText(tower.name)
+    }
     await inspect(pins.find(p=>p.layer==='phone'))
     await page.locator('#readout .under > [data-pin="'+key+'F03"]').click()
     await expect(page.locator('#readout')).toContainText('82 seconds')
@@ -218,7 +227,7 @@ test('a secondary shop selects its own interior and exterior',async({page})=>{
 test('inspect models and jump to their placement or animation',async({page})=>{
   await page.goto(atlas+'#props?id=saloon-86')
   await expect(page.locator('#model')).toBeVisible()
-  await expect(page.locator('[data-section]:not([data-section="retro_review"]) [data-id]')).toHaveCount(115)
+  await expect(page.locator('[data-section]:not([data-section="retro_review"]) [data-id]')).toHaveCount(156)
   await expect(page.locator('[data-section="retro_review"] [data-id]')).toHaveCount(12)
   await page.click('#clockwise')
   await page.click('#lid')

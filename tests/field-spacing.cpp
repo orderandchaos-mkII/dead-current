@@ -100,7 +100,16 @@ bool audit(uint8_t district) {
         if(ground(p,bits)==Road)street.count(bare,remote,pairs,seen);
     }
     bool openAir=all.check("Outdoors",14000,42);
-    return street.check("Carriageway",1400,46) && openAir;
+    // A kerb full of low shells can pass the outdoor average yet leave
+    // whole streets bare at crouch height. Also keep some longer shots
+    // between cover, so a wall across every road cannot pass this check.
+    if(!street.check("Carriageway",1400,46) || !openAir)return false;
+    if(street.exposed*100>street.samples*6 || street.isolated*100>street.samples
+       || street.views*5<street.pairs) {
+        std::fprintf(stderr,"%s lost road cover or its longer sightlines\n",world(bits).name);
+        return false;
+    }
+    return true;
 }
 }
 

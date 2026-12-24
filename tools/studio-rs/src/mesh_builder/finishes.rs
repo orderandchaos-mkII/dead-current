@@ -23,21 +23,32 @@ fn classify(source: &str, id: &str, colour: u32) -> Finish {
         // tools/streets/form.py and build-new-props.cjs
         // Grass, reed heads and briars share several tree swatches. Give
         // only the street tree crowns the deeper light of the outer woods.
-        let foliage = if matches!(id, "wind-pine" | "ash" | "pollard" | "apple") {
+        let foliage = if matches!(id, "wind-pine" | "ash" | "pollard" | "apple" | "windthrow") {
             Canopy
         } else {
             Leaf
         };
         return match colour {
+            0xb54049 | 0xf3daba if id=="market-cart" => Cloth,
+            // Shared pigments on corrugated card, transport strapping,
+            // iron and stone need different roughness in the rain.
+            0x82746d | 0xb99b7f | 0xddbb97 | 0xebe1bd | 0xc48554
+                if matches!(id,"carton-load"|"freight-unload") => Cloth,
+            0x435367 | 0x738294 | 0x874733 | 0xabacaa | 0x547481
+                if matches!(id,"iron-beams"|"drum-screen"|"dustbin"|"tin-drum"|
+                    "filled-drum"|"tipped-bin"|"pinned-sleepers"|"watchtower"|
+                    "freight-through"|"freight-unload"|"freight-stack") => Metal,
             0x223745 | 0x375462 | 0x477971 => Glass,
             0x553632 | 0x473639 | 0x92543d | 0xc48554 => match id {
-                "log-crib" | "sleepers" | "park-seat" | "flatbed" | "dinghy" => Boards,
+                "log-crib" | "sleepers" | "park-seat" | "flatbed" | "dinghy"
+                | "crew-pickup" | "trestle" | "machine-crate" | "pinned-sleepers" => Boards,
                 _ => Timber,
             },
             0x36605a | 0x699873 | 0x1c4148 | 0x47786f | 0x728558 | 0xb2c573 => foliage,
-            0x2c5964 | 0xb09051 if matches!(id, "rushes" | "wind-pine" | "thorn" | "haycart") => {
+            0x2c5964 | 0xb09051 if matches!(id, "rushes" | "wind-pine" | "windthrow" | "thorn" | "haycart") => {
                 foliage
             }
+            _ if matches!(id, "sandbag" | "sandbag-row" | "sandbag-corner" | "sandbag-high" | "burst-sack") => Cloth,
             0x52535a | 0x87878b | 0xb4a494 | 0x82746d | 0xcfbda5 | 0x383844 => Stone,
             0xb85d3b if id != "freight-box" => Stone,
             0x738294 | 0xabacaa | 0xb99b7f | 0x976239 => Metal,
@@ -56,8 +67,22 @@ fn classify(source: &str, id: &str, colour: u32) -> Finish {
                         | "flatbed"
                         | "line-van"
                         | "saloon-86"
+                        | "route-bus"
+                        | "line-truck"
+                        | "courier"
+                        | "hardtop"
+                        | "service-pickup"
+                        | "pickup"
+                        | "crew-pickup"
+                        | "dock-truck"
+                        | "front-impact"
+                        | "burnt-shell"
+                        | "rolled-van"
+                        | "wreck-stack"
                         | "gen-trailer"
                         | "dustcart-bin"
+                        | "bulk-bin"
+                        | "tipped-bin"
                         | "haycart"
                 ) =>
             {
@@ -208,7 +233,7 @@ mod tests {
         let mut face = [0.; 30];
         face[9] = 13.;
         face[6..9].copy_from_slice(&[28., 65., 72.].map(|v| v / 255.));
-        for id in ["wind-pine", "pollard", "ash", "apple"] {
+        for id in ["wind-pine", "pollard", "ash", "apple", "windthrow"] {
             let tag = tagged("street", id, &face, 1.8);
             assert_eq!(tag.round(), 13.);
             assert_eq!(packed(tag), 10); // CANOPY in scene.frag

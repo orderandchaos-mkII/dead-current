@@ -140,3 +140,26 @@ class Form:
                 q=[a[j-1],a[j],b[j],b[j-1]]
                 self.face(q[::-1] if inner else q,c)
             a=b
+
+
+class Mount(Form):
+    """A translated quarter-turn for both visible geometry and collision."""
+    def __init__(self,parent,x,y,z,quarter):
+        self.parent=parent
+        self.origin=(x,y,z)
+        self.c,self.s=[(1,0),(0,1),(-1,0),(0,-1)][quarter]
+
+    def turn(self,p):
+        x,y,z=p
+        return (self.c*x+self.s*z,y,-self.s*x+self.c*z)
+
+    def point(self,p):
+        return tuple(a+b for a,b in zip(self.turn(p),self.origin))
+
+    def face(self,points,color,outward=None):
+        self.parent.face([self.point(p) for p in points],color,self.turn(outward) if outward else None)
+
+    def hull(self,x,z,w,d,h,y=0,sheet=0):
+        x,y,z=self.point((x,y,z))
+        if self.s:w,d=d,w
+        self.parent.hull(x,z,w,d,h,y,sheet)

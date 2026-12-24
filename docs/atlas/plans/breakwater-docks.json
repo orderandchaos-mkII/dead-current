@@ -19743,6 +19743,70 @@
     {
       "uid": "breakwater-docks_detail_2",
       "source": "street",
+      "assetId": "shelter",
+      "title": "Ferry shift shelter",
+      "x": 69.088,
+      "y": 0.0,
+      "z": -35.572716,
+      "angle": -1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        4.656,
+        2.999,
+        2.196
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_3",
+      "source": "street",
+      "assetId": "stop-07",
+      "title": "Ferry shift stop",
+      "x": 68.145,
+      "y": 0.0,
+      "z": -30.5175,
+      "angle": -1.5707964,
+      "scale": 1.0,
+      "bounds": [
+        0.94500005,
+        3.052,
+        0.31
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_4",
+      "source": "street",
+      "assetId": "shelter",
+      "title": "Tide quay waiting shelter",
+      "x": 50.41345,
+      "y": 0.0,
+      "z": 109.13795,
+      "angle": -0.011903913,
+      "scale": 1.0,
+      "bounds": [
+        4.656,
+        2.999,
+        2.196
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_5",
+      "source": "street",
+      "assetId": "stop-07",
+      "title": "Tide quay stop",
+      "x": 45.680992,
+      "y": 0.0,
+      "z": 110.02467,
+      "angle": -0.011903942,
+      "scale": 1.0,
+      "bounds": [
+        0.94500005,
+        3.052,
+        0.31
+      ]
+    },
+    {
+      "uid": "breakwater-docks_detail_6",
+      "source": "street",
       "assetId": "chain-winch",
       "title": "Ferry winch",
       "x": 61.516,
@@ -19757,7 +19821,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_detail_3",
+      "uid": "breakwater-docks_detail_7",
       "source": "street",
       "assetId": "log-crib",
       "title": "Blade yard",
@@ -19773,7 +19837,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_detail_4",
+      "uid": "breakwater-docks_detail_8",
       "source": "street",
       "assetId": "flood-rack",
       "title": "Storm boards",
@@ -19789,7 +19853,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_detail_5",
+      "uid": "breakwater-docks_detail_9",
       "source": "street",
       "assetId": "ring-stand",
       "title": "Slip lifebelts",
@@ -19805,7 +19869,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_6",
+      "uid": "breakwater-docks_grove_10",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -19821,7 +19885,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_7",
+      "uid": "breakwater-docks_grove_11",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -19837,7 +19901,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_8",
+      "uid": "breakwater-docks_grove_12",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -19853,7 +19917,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_9",
+      "uid": "breakwater-docks_grove_13",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -19869,7 +19933,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_10",
+      "uid": "breakwater-docks_grove_14",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -19885,7 +19949,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_11",
+      "uid": "breakwater-docks_grove_15",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -19901,7 +19965,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_12",
+      "uid": "breakwater-docks_grove_16",
       "source": "street",
       "assetId": "apple",
       "title": "Courtyard tree",
@@ -19917,7 +19981,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_13",
+      "uid": "breakwater-docks_grove_17",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",
@@ -19933,7 +19997,7 @@
       ]
     },
     {
-      "uid": "breakwater-docks_grove_14",
+      "uid": "breakwater-docks_grove_18",
       "source": "street",
       "assetId": "ash",
       "title": "Courtyard tree",

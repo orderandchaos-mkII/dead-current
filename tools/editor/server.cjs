@@ -2,7 +2,7 @@
 'use strict'
 // Dead Current — Modular 2D Vector + Live 3D Flyover World Studio Server
 // Zero external dependencies. Serves the browser studio and streams real
-// 3D prop meshes (151 GLBs via tools/prop-kit.cjs), StreetKit models (115
+// 3D prop meshes (151 GLBs via tools/prop-kit.cjs), StreetKit models (156
 // Blender models from art/streets/library.js), and 20 loot containers.
 const http = require('node:http')
 const fs = require('node:fs')
@@ -17,7 +17,7 @@ fs.mkdirSync(SAVES, { recursive: true })
 const propKit = require(path.join(ROOT, 'tools/prop-kit.cjs'))
 const containers = JSON.parse(fs.readFileSync(path.join(ROOT, 'art/containers/catalogue.json'), 'utf8'))
 
-// Load StreetKit (115 Blender street & elevation models) + SEPARATED New Retro-Noir Review Props!
+// Load StreetKit (156 Blender street & elevation models) + SEPARATED New Retro-Noir Review Props!
 const streetKitSrc = fs.readFileSync(path.join(ROOT, 'art/streets/library.js'), 'utf8')
 const StreetKit = new Function(streetKitSrc + '\nreturn StreetKit;')()
 const newPropsPath = path.join(ROOT, 'art/streets/new-props.js')

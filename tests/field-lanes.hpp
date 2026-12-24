@@ -5,8 +5,10 @@
 // long range have a route back to a player entry, including in the docks.
 namespace field {
 inline constexpr dc::Vec yard{26,15};
-inline constexpr dc::Vec chase[]={{-86,-136},{6,13},{-97,129}};
+// In Meridian the dodge drill starts east of the hotel vans. Keep the
+// full 127 m ballistic shot just beside the shopping street delivery bay.
+inline constexpr dc::Vec chase[]={{-86,-136},{6,13},{-56,128}};
 inline constexpr dc::Vec level[]={{18,-9},{0,7},{33,33}};
-inline constexpr dc::Vec range[]={{-63,-2},{-47,-41},{-68,-112}};
-inline constexpr dc::Vec target[]={{15.5323f,97.8082f},{79.9812f,-43.1834f},{-68,15}};
+inline constexpr dc::Vec range[]={{-63,-2},{-47,-41},{-68.6f,-112}};
+inline constexpr dc::Vec target[]={{15.5323f,97.8082f},{79.9812f,-43.1834f},{-68.6f,15}};
 }

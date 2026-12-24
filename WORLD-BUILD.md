@@ -20,7 +20,7 @@ Compare the [new concept paintings](art/districts/after-dark/SHIFT.md) with [all
 These three plans grew from a comparison of 32 Studio exports. The playable rotation, launcher, host, solo preview and atlas use the same three districts. There is no Classic play option. Fixed-coordinate regression tests still use isolated old scenarios. The native rotation uses a separate save directory. See [save compatibility](README.md#first-raid) before opening an older browser save.
 
 - **Movement.** The player collision diameter is 0.72 m. The minimum free gap for independent walls and buildings is 1.44 m, with 2.16 m preferred. Those dimensions do not apply to deliberate openings or shared masonry. An attached wall must meet a solid face within 25 mm and within 12° of perpendicular. These are the tolerances chosen for this release. The solver trims conflicting runs, protects the approaches to doors and checks circulation around the resulting objects.
-- **Stairwells and cover.** Walk up the lower flight, turn at the landing and follow the return flight. This works even with a disabled leg. The 86 stairwells connect 102 upper storeys. Nineteen first-aid stations give a wounded runner a reason to risk the climb. The upper floor edges now end inside the [stairwell lining](captures/ui/stair-turn.png) to prevent flicker at the joint. The steel members of a bridge now stop rounds in both directions. Open space between them still admits a shot.
+- **Stairwells and cover.** Walk up the lower flight, turn at the landing and follow the return flight. This works even with a disabled leg. The 86 building stairwells connect 102 upper storeys. Three roadside watchtowers add six staircases. Each has another way down on the far side. Nineteen first-aid stations give a wounded runner a reason to risk the climb. The upper floor edges now end inside the [stairwell lining](captures/ui/stair-turn.png) to prevent flicker at the joint. The steel members of a bridge now stop rounds in both directions. Open space between them still admits a shot.
 - **Injuries.** [Seven regions share 600 HP](INJURIES.md). Two bandages or one trauma kit can stop a heavy bleed. A zero head or chest ends the raid immediately. Jumping while limping usually costs health. An open portal supports the jump within 1.43 m of its centre. Stand up and keep 20 stamina for it.
 - **Dressing.** Work surfaces, seats, storage and yard items follow room use, building faces and available space. A booth comes with its table and a planter with its seat. A failed fit cannot strand half a group in a doorway. The new [low-poly kit](tools/studio-rs/src/fixtures.rs) includes a rubber plant, teak bed, booth, ammunition tin, inspection bench and planted bench.
 - **Raid flow.** Each map has three north and three south entries, four named extractions spread along routes and two contracts. Both assigned exits are across the district from the entry. A call or a powered service can add an option. [The field guide](LOOT.md#spoilers--hidden-loot-and-bonus-exits) explains the cues. There are 12 working shutters and two powered gates per map, separate from ordinary openings and fixed boundary details.
@@ -73,15 +73,16 @@ For sound, [Crytek's work on readability](https://www.huntshowdown.com/news/hunt
 | Check | Measured result |
 |---|---|
 | Earlier Studio sweep | 92 layouts, 1,660 buildings and 7,443 wall runs. No flagged rule violations. All 92 exports passed 1,285,194 directional cover probes. |
-| Three playable districts | 214 buildings, 1,008 wall runs, 51 wall attachments, 2,683 interior props and 1,477 street props. All three plans passed the rule checks. |
-| Cover and firing | 207,858 directional probes matched the expected sight and projectile blocking. The packed meshes passed 4,715 tests, including route and television sightlines, 306 stairwell seams, 271 shelf contacts, 378 rail strikes and 378 tests of the open gaps. The lift check covers the roof, lintel and 45 positions of the shutter. |
-| Road cover | Of 6,317 walkable road samples, 4.80% in Switchyard, 6.54% in Breakwater and 3.10% in Meridian Ward had no torso-width cover within 8 m. The check ignores trees and tests 24 directions at each point. |
+| Three playable districts | 214 buildings, 1,008 wall runs, 51 wall attachments, 2,683 interior props and 2,170 street props. All three plans passed the rule checks. |
+| Cover and firing | 207,858 directional probes matched the expected sight and projectile blocking. The packed meshes passed 6,121 sightline tests, including 1,388 street prop checks. The geometry test also checks 271 shelf contacts, 378 rail strikes and 378 open gaps. The lift check covers the roof, lintel and 45 positions of the shutter. |
+| Road cover | All 5,902 road samples had a torso-width obstruction within 12 m in at least one of 24 directions. The share beyond 8 m was 4.10% in Switchyard, 4.34% in Breakwater and 2.15% in Meridian Ward. The check ignores trees. |
+| [Reachable cover](design/maps/STREET-COVER.md) | Against fire along a crossing, 91.1% of 752 trials gave a clear path to crouch cover within 6.4 m, up from 65.4%. All 17 road corridors passed in both directions at two speeds. |
 | Shelves and cases | Vertical probes found shelf support at all 271 positions. The aiming test fills them, takes each item once and rejects a second pickup. All 215 cases were tested open and closed. |
-| Movement | A full-width player crossed 1,272 workstation aisles in both directions. Healthy and injured runners made 172 round trips up and down the stairs, including 38 trips to first aid. |
+| Movement | A full-width player crossed 1,301 workstation aisles in both directions. Healthy and injured runners made 184 round trips up and down the stairs, including 38 trips to first aid. |
 | Extraction | The [return field test](tests/return-field.cpp) covers 12 outdoor arrays and three lifts. It checks charging, cancellation, damage, the jump through the opening and what other players see. |
 | Raid start and objectives | 2,304 start probes recorded no exposed, too-close or obstructed starts. The test collected, extracted and handed in both contracts in every district. The 288 patrol recordings contained no militia before 10 seconds. |
-| Atlas | 3,257 pins, 102 plates and 542 photographs including 144 moving subjects. The maximum eave error across 61,846 samples was 1.4 mm. |
-| Clients | 16 Studio tests and 90 native checks passed. The browser suite covers the three districts, Ultra rendering, the atlas, audio, local storage, offline deployment and resizing. |
+| Atlas | 3,956 pins, 102 plates and 542 photographs including 144 moving subjects. The maximum eave error across 61,846 samples was 1.4 mm. |
+| Clients | 24 Studio tests and 96 native checks passed. The browser suite covers the three districts, Ultra rendering, the atlas, audio, local storage, offline deployment and resizing. |
 | Network simulation | The [link test](tests/link.cpp) injects a 250 ms interruption in every run. The full matrix covers 324 simulated raids with 1,296 simulated clients. |
 
 These are sampled geometry, simulation and rendering checks. They cannot reconstruct the reported wall shot without its location or replay. Human squad balance, headphone mix on different systems and performance on target devices still need playtesting. Only storeys connected by a staircase are playable. Ground AI still patrols the lower level. Shots, thrown equipment, dropped items and searches are checked against floor height.
@@ -97,6 +98,7 @@ build/raids/raid-audit 512
 build/raids/field-geometry-tests build/raids/assets/ build/raids/districts/
 build/raids/field-stairs-tests
 build/raids/field-spacing-tests
+build/raids/street-routes-tests
 build/raids/field-stock-tests build/raids/assets/
 build/raids/return-field-tests
 build/raids/link-tests --matrix

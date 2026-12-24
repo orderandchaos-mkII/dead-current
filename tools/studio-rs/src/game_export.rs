@@ -2083,12 +2083,35 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
 
     // Ground-bearing props. Use the mesh pivot, including asymmetrical
     // models. Small collectibles and soft foliage remain non-blocking.
-    let mut add_prop=|id:&str,r:crate::footprint::Rect,h:f32,scale:f32,x:f32,z:f32| {
+    let mut add_prop=|source:&str,id:&str,r:crate::footprint::Rect,h:f32,scale:f32,x:f32,z:f32,datum:f32| {
         use crate::footprint::{freight,CASE_WIDTH,CASE_HEIGHT,CASE_DEPTH};
         if freight(id) {
             let first=blocks.len();
             emit_hull(&mut blocks,x,z,r.front.x.atan2(r.front.y),CASE_WIDTH,CASE_DEPTH,CASE_HEIGHT,0.,0);
             case_hulls.push((first..blocks.len(),x,z));
+        } else if let Some(parts) = crate::assets::street_cover(source,id) {
+            let first=blocks.len();
+            let angle=r.front.x.atan2(r.front.y);
+            let local=|u,v|glam::vec2(x,z)+(r.side*u+r.front*v)*scale;
+            // Only full-size switchbacks match the actor's step and lane
+            // dimensions. A resized study prop retains hard collision.
+            let full_size=(scale-1.).abs()<0.001;
+            for &[u,v,w,d,height,base,sheet] in &parts.boxes {
+                let c=local(u,v);
+                let tag=if full_size {sheet} else {sheet.max(0.)};
+                // A long seat on a slightly diagonal street must not round
+                // out into the narrow footway between the uprights.
+                let limit=if id=="shelter" && base<1.88 {0.014}else{0.16};
+                emit_slices(&mut blocks,c.x,c.y,angle,w*scale,d*scale,height*scale,
+                    base*scale,tag as i32,limit);
+            }
+            set_datum(&mut blocks[first..],&heights,datum);
+            if full_size {
+                for &[u,v,sign,rise] in &parts.stairs {
+                    stairs.push((local(u,v).to_array(),(r.front*sign).to_array(),datum,
+                        rise,2,crate::catalogue::stair_material(true)));
+                }
+            }
         } else if matches!(id,"ash"|"wind-pine"|"pollard"|"apple"|"snag") {
             trunks.push(CollBlock{x,z,w:0.52*scale,d:0.52*scale,h:4.5*scale,y:0.,sheet:0});
         } else if matches!(id,"thorn"|"rushes"){
@@ -2100,12 +2123,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     };
     for p in &urban.auto_props {
-        add_prop(p.asset_id,crate::dressing::prop_box(p),p.bounds[1]*p.scale,p.scale,p.x,p.z);
+        add_prop(p.source,p.asset_id,crate::dressing::prop_box(p),p.bounds[1]*p.scale,p.scale,p.x,p.z,
+            crate::dressing::prop_y(p,net,terrain));
     }
     for p in &scene.props {
         if p.y.abs()>0.2 || (p.source=="container" && !crate::footprint::freight(&p.asset_id)) {continue}
         let m=crate::assets::size(&p.source,&p.asset_id,p.bounds);
-        add_prop(&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z);
+        let datum=if p.y.abs()>0.001 {terrain.height(p.x,p.z)+p.y} else {terrain.surface(net,p.x,p.z)};
+        add_prop(&p.source,&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z,datum);
     }
 
     // The freight line stays open between wagons, with one buffer at its eastern stop.

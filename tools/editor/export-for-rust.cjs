@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict'
-// Exports all 298 Dead Current 3D assets (151 GLB props + 115 StreetKit + 12 Retro-Noir Review + 20 Loot Containers)
+// Exports the Prop Kit, Street Works, Retro-Noir Review and loot containers
 // into a compact binary pack (tools/studio-rs/assets/asset-pack.bin) and exports the 3 preset maps as JSON
 // for instant zero-Node startup inside the Native Rust World Studio!
 const fs = require('node:fs')
@@ -13,6 +13,7 @@ const MAPS_DIR = path.join(OUT_DIR, 'maps')
 fs.mkdirSync(MAPS_DIR, { recursive: true })
 
 const propKit = require(path.join(ROOT, 'tools/prop-kit.cjs'))
+const propCover = require('./street-cover.cjs')
 const containers = JSON.parse(fs.readFileSync(path.join(ROOT, 'art/containers/catalogue.json'), 'utf8'))
 const streetKitSrc = fs.readFileSync(path.join(ROOT, 'art/streets/library.js'), 'utf8')
 const StreetKit = new Function(streetKitSrc + '\nreturn StreetKit;')()
@@ -67,6 +68,7 @@ function buildPropAsset(id) {
   if (!Number.isFinite(x0)) { x0 = y0 = z0 = 0; x1 = y1 = z1 = 1 }
   return {
     id, source: 'prop', title: titleize(id), group: propGroup(id),
+    cover: propCover(id),
     bounds: [x1 - x0, y1 - y0, z1 - z0],
     center: [(x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5],
     verts: new Float32Array(verts)
@@ -104,6 +106,12 @@ function buildStreetAsset(id, m, source, groupPrefix) {
     id, source,
     title: m.title || titleize(id),
     group: groupPrefix || ('Street: ' + titleize(m.group || 'misc')),
+    // Normalise collision and vertices to the same ground, preserving the
+    // original horizontal pivot (including asymmetric mirrors and doorways).
+    cover: m.cover && {
+      boxes: m.boxes.map(([x,z,w,d,h,y,sheet]) => [x,z,w,d,h,Math.max(0,y-y0),sheet]),
+      stairs: m.stairs
+    },
     bounds: [x1 - x0, y1 - y0, z1 - z0],
     center: [(x0 + x1) * 0.5, (y1 - y0) * 0.5, (z0 + z1) * 0.5],
     verts: new Float32Array(verts)
@@ -183,6 +191,10 @@ async function main() {
     totalVerts += vCount
   }
 
+  // Optional trailer. Existing DCA1 readers consume exactly `count` meshes.
+  // Keep the small set of multi-part silhouettes with their source meshes.
+  const cover = Object.fromEntries(assets.filter(a => a.cover).map(a => [a.source+':'+a.id, a.cover]))
+  chunks.push(Buffer.from('COV1' + JSON.stringify(cover)))
   const outBin = path.join(OUT_DIR, 'asset-pack.bin')
   const full = Buffer.concat(chunks)
   fs.writeFileSync(outBin, full)

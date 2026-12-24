@@ -130,6 +130,31 @@ def flood():
     m.box(0,.074,1.131,.127,.463,.125,'zinc')
     m.hull(0,0,1.633,1.591,1.483)
 
+    m=Form('shore-power','Shore supply','flood',
+           'A rain hood over the power sockets and a rescue ring on the pier side. The steel base is bolted into the deck.',32,15)
+    m.info['cover']=True
+    m.box(0,0,0,1.476,.17,.894,'cast',edge='stone')
+    m.box(0,.155,-.038,1.321,1.195,.794,'teal',edge='fuel')
+    m.box(0,1.35,-.041,1.433,.084,.806,'ink',edge='zinc')
+    m.box(-.204,.231,.368,.799,1.044,.022,'tide')
+    band(m,-.201,.822,.432,.381,.136,.044,['orange','bleached']*4)
+    for x in (-.496,-.196,.106):
+        m.box(x,.345,.406,.055,.161,.107,'steel')
+    m.box(.447,.568,.389,.327,.623,.049,'shadow')
+    m.box(.447,1.18,.401,.41,.063,.144,'yellow')
+    for j in range(2):
+        y=.723+.296*j
+        m.rod((.447,y,.396),(.447,y,.446),.111,'cab' if j else 'blue',10)
+        m.rod((.447,y,.439),(.447,y,.469),.083,'ink',10)
+        for dx,dy in ((-.027,-.023),(.027,-.023),(0,.029)):
+            m.plate(.447+dx,y+dy,.471,.018,.017,'metal')
+    for s in (-1,1):
+        m.plate(s*.309,.241,-.448,.589,1.054,'teal')
+        for y in (.391,.478,.565,.652):
+            m.box(s*.309,y,-.457,.394,.035,.023,'ink')
+        for j in range(4):m.box(s*.665,1.009+j*.057,-.059,.033,.026,.475,'tyre')
+    m.hull(0,-.04,1.324,.794,1.392)
+
     m=Form('ring-stand','Life ring rack','flood',
         'Three worn rings hang over the water. The red quadrants have faded furthest on the seaward side.',-29,13)
     for x in (-1.57,1.57):

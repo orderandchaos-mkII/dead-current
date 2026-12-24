@@ -77,6 +77,7 @@ def wire(gate):
 def metal():
     m=Form('tin','Corrugated iron','boundaries',
       'Patches of bare zinc in a blue run mark a service repair. The sheet can be penetrated.',-28,13)
+    m.info['cover']=True
     m.bay(3.604,'wood-post')
     for y in (.28,1.47):
         m.box(0,y,-.103,3.604,.137,.101,'wood')

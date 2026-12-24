@@ -5,16 +5,41 @@ use super::*;
 use crate::road_solver::{point_at_dist, RoadNetwork, RoadRibbon};
 use crate::terrain::TerrainField;
 use crate::wfc_solver::{hash_int, hash_str};
+#[path = "addresses.rs"]
+mod addresses;
+#[path = "traffic.rs"]
+mod traffic;
+#[path = "verges.rs"]
+mod verges;
 
 const VAN: Item = ("prop", "van");
 const CAR: Item = ("prop", "saloon");
 const TRUCK: Item = ("prop", "truck");
+const REFUSE: Item = ("prop", "garbage-truck");
+const HARDTOP: Item = ("street", "hardtop");
+const PICKUP: Item = ("street", "pickup");
+const CREW: Item = ("street", "crew-pickup");
+const SERVICE: Item = ("street", "service-pickup");
+const MAIL: Item = ("street", "courier");
+const BUS: Item = ("street", "route-bus");
+const BIKE: Item = ("prop", "motorbike");
+const FISH: Item = ("street", "dock-truck");
+const LINE: Item = ("street", "line-truck");
+const CRASH: Item = ("street", "front-impact");
+const SHELL: Item = ("street", "burnt-shell");
+const ROLLED: Item = ("street", "rolled-van");
+
+pub(super) use traffic::staff_car;
 
 fn at(item: Item, centre: Vec2, front: Vec2, kind: &'static str) -> Option<AutoProp> {
+    scaled(item, centre, front, kind, 1.)
+}
+
+fn scaled(item: Item, centre: Vec2, front: Vec2, kind: &'static str, scale: f32) -> Option<AutoProp> {
     let (source, asset_id) = item;
     let model = measured(source, asset_id)?;
     let angle = front.x.atan2(front.y);
-    let origin = centre - model.rect(Vec2::ZERO, angle, 1.).c;
+    let origin = centre - model.rect(Vec2::ZERO, angle, scale).c;
     Some(AutoProp {
         source,
         asset_id,
@@ -22,7 +47,7 @@ fn at(item: Item, centre: Vec2, front: Vec2, kind: &'static str) -> Option<AutoP
         z: origin.y,
         angle,
         y: 0.,
-        scale: 1.,
+        scale,
         bounds: model.bounds,
         kind,
     })
@@ -30,6 +55,25 @@ fn at(item: Item, centre: Vec2, front: Vec2, kind: &'static str) -> Option<AutoP
 
 fn sample(r: &RoadRibbon, d: f32) -> Vec2 {
     Vec2::from_array(point_at_dist(&r.pts, &r.dists, d).0)
+}
+
+fn available(r: &RoadRibbon, scene: &Scene) -> bool {
+    !r.is_pavement_band
+        && r.total_len >= 12.
+        && !scene.strokes.iter().any(|s| s.uid == r.uid && s.no_auto_wfc)
+}
+
+// A causeway can have a dry centre even with water off both kerbs.
+fn on_deck(r: &RoadRibbon, d: f32, half: f32, sites: &Sites, terrain: &TerrainField) -> bool {
+    let normal = (sample(r, d + 1.) - sample(r, d - 1.)).normalize_or_zero().perp();
+    let bank = normal * (r.half_w + r.sidewalk_w + 2.5);
+    [-half, 0., half].iter().all(|off| {
+        let q = sample(r, (d + off).clamp(0., r.total_len));
+        terrain.is_underwater(q.x, q.y)
+            || [q - bank, q + bank]
+                .iter()
+                .all(|p| sites.ledger.in_water_or_quay(p.x, p.y, 0.))
+    })
 }
 
 // Four corners can fit while the body straddles a notch or a path in a
@@ -41,10 +85,11 @@ fn crosses_border(body: Rect, pts: &[[f32; 2]]) -> bool {
     })
 }
 
-struct Frontages<'a> {
+pub(super) struct Frontages<'a> {
     net: &'a RoadNetwork,
     terrain: &'a TerrainField,
     solid: Vec<Rect>,
+    traffic: Option<Vec<Rect>>,
     keep_clear: Vec<Rect>,
 }
 
@@ -56,10 +101,16 @@ impl Frontages<'_> {
     // Road traffic keeps clear of other streets, pedestrian crossings
     // and the full corner radius. Both ends must stay in the same lane.
     fn park(&self, road: &RoadRibbon, d: f32, side: f32, item: Item) -> Option<AutoProp> {
-        let size = measured(item.0, item.1)?.bounds;
-        let width = size[0];
-        let half = size[2] * 0.5;
-        let inset = 0.18;
+        self.kerb(road, d, side, item, false)
+    }
+
+    fn kerb(&self, road: &RoadRibbon, d: f32, side: f32, item: Item, shoulder: bool) -> Option<AutoProp> {
+        let [w, _, depth] = measured(item.0, item.1)?.bounds;
+        let (width, half, inset) = if shoulder {
+            (depth, w * 0.5, 0.15)
+        } else {
+            (w, depth * 0.5, 0.18)
+        };
         if road.half_w * 2. - width - inset < PREFERRED_GAP || d < half + 3. || d + half + 3. > road.total_len
         {
             return None;
@@ -72,7 +123,8 @@ impl Frontages<'_> {
         }
         let tangent = (b - a).normalize();
         let centre = p + tangent.perp() * side * (road.half_w - width * 0.5 - inset);
-        let vehicle = at(item, centre, tangent * side, "street_car")?;
+        let front = if shoulder { -tangent.perp() } else { tangent };
+        let vehicle = at(item, centre, front * side, "street_car")?;
         self.on_lane(road, &vehicle).then_some(vehicle)
     }
 
@@ -115,7 +167,7 @@ impl Frontages<'_> {
         let n = t.perp() * side;
         let centre = p + n * (edge - depth * 0.5);
         let cabinet = at(item, centre, -n, "bridge_box")?;
-        if !self.on_lane(r, &cabinet) || !self.exposed(centre, 9.) {
+        if !self.on_lane(r, &cabinet) {
             return None;
         }
         Some(cabinet)
@@ -220,9 +272,21 @@ impl Frontages<'_> {
     }
 
     fn place(&mut self, sites: &mut Sites, out: &mut Vec<AutoProp>, p: AutoProp) -> bool {
+        self.place_beside(sites, out, p, None)
+    }
+
+    // Loose details can abut their own load. Retain the full aisle on
+    // the other three sides, including against walls and reserved paths.
+    fn place_beside(
+        &mut self,
+        sites: &mut Sites,
+        out: &mut Vec<AutoProp>,
+        p: AutoProp,
+        parent: Option<Vec2>,
+    ) -> bool {
         let r = prop_box(&p);
-        let bridge = p.kind == "bridge_box";
-        let street = bridge || p.kind == "street_car";
+        let bridge = matches!(p.kind, "bridge_box" | "bridge_vehicle");
+        let street = bridge || matches!(p.kind, "street_car" | "road_barrier");
         if self
             .net
             .closed_zones
@@ -231,8 +295,30 @@ impl Frontages<'_> {
         {
             return false;
         }
-        if self.keep_clear.iter().any(|q| q.overlaps(r, 0.25))
-            || sites.occupied.iter().any(|q| q.overlaps(r, MIN_GAP))
+        // A pair of individually legal bays can pinch the road between
+        // two bumpers. Keep a three-player channel around each corner.
+        if street
+            && self.traffic.as_ref().is_some_and(|all| {
+                all.iter()
+                    .any(|q| q.near(r, PREFERRED_GAP) && q.gap(r) < PREFERRED_GAP)
+            })
+        {
+            return false;
+        }
+        if self.keep_clear.iter().any(|q| q.overlaps(r, 0.25)) {
+            return false;
+        }
+        // The site already reserves the full crown, including any branches
+        // overhanging the trunk. Only the root ball has to sit on level ground.
+        if organic(p.asset_id) {
+            return !sites.ledger.in_water_or_quay(p.x, p.z, 1.2)
+                && !sites.ledger.in_door_cone(p.x, p.z, 1.)
+                && sites.place(out, p);
+        }
+        if sites
+            .occupied
+            .iter()
+            .any(|q| Some(q.c) != parent && q.overlaps(r, MIN_GAP))
             || sites.bodies.iter().any(|b| b.outer.overlaps(r, MIN_GAP))
             || sites.reserved.iter().any(|q| q.overlaps(r, MIN_GAP))
         {
@@ -256,20 +342,25 @@ impl Frontages<'_> {
         {
             return false;
         }
+        if street {
+            if let Some(traffic) = self.traffic.as_mut() {
+                traffic.push(r)
+            }
+        }
         self.solid.push(r);
         true
     }
 }
 
-pub(super) fn fit(
+pub(super) fn fit<'a>(
     sites: &mut Sites,
     out: &mut Vec<AutoProp>,
     scene: &Scene,
     ctx: &UrbanContext,
     buildings: &[SolvedBuilding],
-    net: &RoadNetwork,
-    terrain: &TerrainField,
-) {
+    net: &'a RoadNetwork,
+    terrain: &'a TerrainField,
+) -> Frontages<'a> {
     let mut solid: Vec<_> = sites
         .bodies
         .iter()
@@ -296,7 +387,7 @@ pub(super) fn fit(
             .filter(|p| !organic(&p.asset_id) && p.y < 0.2 && p.bounds[1] * p.scale > 1.15)
             .map(|p| size(&p.source, &p.asset_id, p.bounds).rect(vec2(p.x, p.z), p.angle, p.scale)),
     );
-    let keep_clear = scene
+    let mut keep_clear: Vec<_> = scene
         .markers
         .iter()
         .filter_map(|m| {
@@ -308,34 +399,37 @@ pub(super) fn fit(
             Some(Rect::new(vec2(m.x, m.z), 0., Vec2::splat(size)))
         })
         .collect();
+    let staged = crate::raids::is_raid(&scene.name);
+    if staged {
+        // Each wheel stop is 1.94 m behind the bay centre. Protect its
+        // painted stall and the first car width of the pull-out.
+        keep_clear.extend(ctx.wheel_stops.iter().map(|stop| {
+            let front = vec2(stop.angle.sin(), stop.angle.cos());
+            Rect::aligned(vec2(stop.cx, stop.cz) + front * 3.24, front, vec2(1.34, 3.8))
+        }));
+    }
     let mut plan = Frontages {
         net,
         terrain,
         solid,
+        traffic: staged.then(Vec::new),
         keep_clear,
     };
-    let eligible = |r: &RoadRibbon| {
-        !r.is_pavement_band
-            && r.total_len >= 12.
-            && !scene.strokes.iter().any(|s| s.uid == r.uid && s.no_auto_wfc)
-    };
+    let eligible = |r: &RoadRibbon| available(r, scene);
 
-    for r in net.roads.iter().filter(|r| eligible(r) && r.sidewalk_w > 0.) {
+    traffic::stage(&mut plan, sites, out, scene);
+    // Custom districts have no named stops. Keep the original automatic
+    // cabinet spacing on their causeways.
+    for r in net
+        .roads
+        .iter()
+        .filter(|r| !staged && eligible(r) && r.sidewalk_w > 0.)
+    {
         let mut side = if hash_str(&r.uid) % 2 == 0 { 1. } else { -1. };
         let mut d = 6.;
         while d < r.total_len - 2. {
             let centre = sample(r, d);
-            // A causeway has a dry centre with water off both kerbs.
-            let normal = (sample(r, d + 1.) - sample(r, d - 1.)).normalize_or_zero().perp();
-            let bank = normal * (r.half_w + r.sidewalk_w + 2.5);
-            if [-4.5, 0., 4.5].iter().all(|off| {
-                let q = sample(r, (d + off).min(r.total_len));
-                terrain.is_underwater(q.x, q.y)
-                    || [q - bank, q + bank]
-                        .iter()
-                        .all(|p| sites.ledger.in_water_or_quay(p.x, p.y, 0.))
-            }) && plan.exposed(centre, 8.)
-            {
+            if on_deck(r, d, 4.5, sites, terrain) && plan.exposed(centre, 9.) {
                 'box_fit: for sign in [side, -side] {
                     for item in [("street", "flood-rack"), ("street", "street-fuse")] {
                         if let Some(p) = plan.bridge(r, d, sign, item) {
@@ -352,38 +446,8 @@ pub(super) fn fit(
         }
     }
 
-    // Alternate sides along exposed stretches. If an entrance or junction
-    // rules out the first bay, try the opposite kerb and nearby stations.
-    for r in net.roads.iter().filter(|r| eligible(r) && r.is_tarmac) {
-        let seed = hash_str(&r.uid) ^ scene.seed;
-        let mut d = 8. + (seed % 6) as f32;
-        let mut side = if seed & 1 == 0 { 1. } else { -1. };
-        while d < r.total_len - 5. {
-            let hash = hash_int((seed ^ d.to_bits()) as i32);
-            let item = match hash % 10 {
-                0 => TRUCK,
-                1..=5 => VAN,
-                _ => CAR,
-            };
-            'bay: for offset in [0., 3., -3., 6.] {
-                let s = d + offset;
-                if !plan.exposed(sample(r, s), 4.8) {
-                    continue;
-                }
-                for sign in [side, -side] {
-                    for choice in std::iter::once(item).chain((item != CAR).then_some(CAR)) {
-                        if let Some(p) = plan.park(r, s, sign, choice) {
-                            if plan.place(sites, out, p) {
-                                side = -sign;
-                                break 'bay;
-                            }
-                        }
-                    }
-                }
-            }
-            d += 14. + (hash % 6) as f32;
-        }
-    }
+    traffic::parking(&mut plan, sites, out, scene, buildings);
+    plan.deliveries(sites, out, scene, ctx);
 
     // When a road, forecourt or alley still has an unprotected side,
     // turn a kiosk or a working bay toward that street. Never occupy a
@@ -399,7 +463,8 @@ pub(super) fn fit(
                 let n = axis.perp() * side;
                 let edge = point + n * (r.half_w + r.sidewalk_w);
                 let target = edge + n * 3.5;
-                if !plan.exposed(target, 7.5) || sites.ledger.in_water_or_quay(target.x, target.y, 1.) {
+                let distance = if staged { 6.4 } else { 7.5 };
+                if !plan.exposed(target, distance) || sites.ledger.in_water_or_quay(target.x, target.y, 1.) {
                     continue;
                 }
                 let Some(near) = sites
@@ -413,7 +478,34 @@ pub(super) fn fit(
                     continue;
                 }
                 let b = &buildings[near.index];
-                let options = if b.spec.industrial {
+                let options = if staged {
+                    match b.spec.id {
+                        "post_office" | "warehouse" | "workshop" | "lumber_mill" | "garage" => [
+                            ("street", "machine-crate"),
+                            ("street", "skip"),
+                            ("street", "gen-trailer"),
+                            ("prop", "cable-reel"),
+                        ],
+                        "diner" | "restaurant" | "grocer" | "launderette" | "hotel" => [
+                            ("street", "bulk-bin"),
+                            ("street", "dustcart-bin"),
+                            ("prop", "newsstand"),
+                            ("street", "street-fuse"),
+                        ],
+                        _ if b.spec.is_residential => [
+                            ("street", "street-fuse"),
+                            ("street", "distribution"),
+                            ("street", "dustcart-bin"),
+                            ("street", "bulk-bin"),
+                        ],
+                        _ => [
+                            ("street", "news"),
+                            ("street", "dispatch"),
+                            ("street", "street-fuse"),
+                            ("prop", "newsstand"),
+                        ],
+                    }
+                } else if b.spec.industrial {
                     [
                         ("street", "freight-box"),
                         ("street", "skip"),
@@ -437,13 +529,20 @@ pub(super) fn fit(
                 };
                 for i in 0..options.len() {
                     let item = options[(i + seed as usize) % options.len()];
+                    if staged
+                        && out
+                            .iter()
+                            .any(|p| p.asset_id == item.1 && (p.x - target.x).hypot(p.z - target.y) < 32.)
+                    {
+                        continue;
+                    }
                     let along = matches!(item.1, "freight-box" | "skip");
                     let front = if along { axis * side } else { -n };
                     let Some(model) = measured(item.0, item.1) else {
                         continue;
                     };
                     let depth = model.bounds[if along { 0 } else { 2 }];
-                    let centre = edge + n * (depth * 0.5 + 1.7);
+                    let centre = edge + n * (depth * 0.5 + if staged { 0.55 } else { 1.7 });
                     let Some(p) = at(item, centre, front, "loading_bay") else {
                         continue;
                     };
@@ -464,6 +563,7 @@ pub(super) fn fit(
         }
     }
     plan.yards(sites, out, scene.seed);
+    plan
 }
 
 #[cfg(test)]

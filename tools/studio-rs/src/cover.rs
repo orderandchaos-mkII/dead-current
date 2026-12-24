@@ -96,6 +96,129 @@ pub fn probes(s:&SolvedScene)->String{
     data
 }
 
+/// Physical sightlines in model space, independent of the authored hulls.
+/// Test both the visible triangles and the live collision in both directions.
+fn street_checks(data: &mut String, id: &str, origin: Vec2, angle: f32, base: f32) {
+    let along = vec2(angle.sin(),angle.cos());
+    let world = |x,z| origin - along.perp()*x + along*z;
+    let mut across = |test:&str, x:f32, z:f32, height:f32, dx:f32, dz:f32| {
+        let a:Vec2 = world(x-dx,z-dz);
+        let b:Vec2 = world(x+dx,z+dz);
+        let h = base+height;
+        writeln!(data,"{test}-{id} {} {h} {} {} {h} {}",a.x,a.y,b.x,b.y).unwrap();
+    };
+    match id {
+        "phone-booth" => {
+            across("sheet",0.,0.23,0.68,0.72,0.);
+            across("gap",0.,0.23,1.46,0.72,0.);
+            across("gap",0.,0.36,1.55,0.,0.44);
+        }
+        "saloon" => {
+            across("cover",0.,0.32,0.69,1.12,0.);
+            across("sheet",0.,0.32,1.12,1.12,0.);
+            across("gap",0.,1.69,1.12,1.12,0.);
+        }
+        "van" => {
+            across("sheet",0.,1.17,1.62,1.21,0.);
+            across("cover",0.,-1.17,1.62,1.21,0.);
+        }
+        "truck" | "garbage-truck" => {
+            let bin=id=="garbage-truck";
+            across("sheet",0.,if bin {2.6}else{1.65},1.76,1.32,0.);
+            across("cover",0.,-0.32,1.36,1.32,0.);
+            across(if bin {"cover"}else{"gap"},0.,-2.16,2.08,1.32,0.);
+        }
+        "motorbike" => {
+            across("cover",0.,-0.05,0.46,0.54,0.);
+            across("gap",0.,-0.38,1.15,0.54,0.);
+        }
+        "watchtower" => {
+            across("walk",0.,0.,0.,1.88,0.);
+            across("gap",0.,0.,1.62,1.88,0.);
+            across("cover",0.,0.,3.94,1.72,0.);
+            across("gap",0.,0.,4.66,1.72,0.);
+        }
+        "shelter" => {
+            // Two straight lines through the 0.945 m clear aisle, flanking
+            // the centre. Walk them with the same radius as a live player.
+            for z in [0.24,0.38] {
+                across("walk",0.,z,0.,2.43,0.);
+            }
+            across("gap",0.,0.31,1.62,2.43,0.);
+            across("sheet",0.16,-0.81,1.62,0.,0.31);
+        }
+        "route-bus" => {
+            across("cover",0.,2.26,1.04,1.38,0.);
+            across("gap",0.,2.26,1.62,1.38,0.);
+            across("sheet",0.,1.22,1.62,1.38,0.);
+        }
+        "market-cart" => {
+            across("cover",0.,0.,1.04,0.,0.92);
+            across("gap",0.,0.,1.62,0.,0.92);
+        }
+        "pickup" | "crew-pickup" | "service-pickup" => {
+            across("cover",0.,1.26,0.59,1.13,0.);
+            across(if id=="pickup" {"sheet"} else {"cover"},0.,1.26,1.04,1.13,0.);
+            across(if id=="service-pickup" {"cover"}else{"gap"},0.,1.26,1.62,1.13,0.);
+            across("sheet",0.,-0.38,1.53,1.13,0.);
+        }
+        "front-impact" | "burnt-shell" => {
+            across("cover",0.,0.55,0.54,1.12,0.);
+            across("gap",0.,0.55,1.04,1.12,0.);
+        }
+        "wreck-stack" => across("cover",0.,0.,1.62,2.18,0.),
+        "freight-through" | "freight-stack" => {
+            for x in [-0.48,0.,0.48] {
+                across("walk",x,0.,0.,0.,3.69);
+                across("gap",x,0.,1.62,0.,3.69);
+            }
+            if id=="freight-through" {
+                across("sheet",1.15,-0.34,1.62,0.26,0.);
+            } else {
+                across("cover",-2.45,0.,1.62,1.48,0.);
+            }
+        }
+        "drum-screen" => {
+            across("sheet",0.,0.24,0.81,0.,0.39);
+            across("cover",0.96,0.,0.61,0.,0.71);
+        }
+        "pinned-sleepers" => across("cover",0.16,0.,0.53,0.,0.49),
+        "carton-load" | "trestle" | "tin-drum" | "dustbin" =>
+            across("sheet",0.11,0.,0.53,0.,0.73),
+        "machine-crate" | "filled-drum" | "bulk-bin" =>
+            across("cover",0.11,0.,0.61,0.,0.77),
+        "iron-beams" | "precast-beams" => {
+            across("cover",0.22,0.,0.77,0.,0.9);
+            across("gap",0.22,0.,1.62,0.,0.9);
+        }
+        "windthrow" => {
+            across("cover",-0.65,0.,0.62,0.,0.72);
+            across("gap",-0.65,0.,1.62,0.,0.72);
+        }
+        "hardtop" => {
+            across("cover",0.,-0.35,1.08,1.07,0.);
+            across("sheet",0.,-0.35,1.5,1.07,0.);
+            across("sheet",0.,1.07,1.51,1.07,0.);
+            across("cover",0.,0.33,1.53,1.07,0.);
+        }
+        "shore-power" => {
+            across("cover",0.,0.,1.13,0.,0.7);
+            across("gap",0.,0.,1.59,0.,0.7);
+        }
+        "line-truck" | "dock-truck" | "courier" => {
+            across("cover",0.,-0.9,0.93,0.84,0.);
+            across("sheet",0.,-0.9,1.5,0.84,0.);
+            across(if id=="dock-truck" {"gap"} else {"cover"},0.,0.82,1.52,0.85,0.);
+        }
+        "sandbag-row" | "sandbag-corner" | "sandbag-high" | "gabion" => {
+            across("cover",0.15,0.,0.54,0.,0.55);
+            across(if id=="sandbag-row" {"gap"} else {"cover"},0.15,0.,1.04,0.,0.55);
+            across("gap",0.15,0.,1.62,0.,0.55);
+        }
+        _ => {}
+    }
+}
+
 /// Sampling manifest for the compressed district test. Expectations come
 /// from the solved placements, before mesh quantisation or hull slicing.
 pub fn checks(scene:&crate::model::Scene,s:&SolvedScene)->String {
@@ -111,6 +234,18 @@ pub fn checks(scene:&crate::model::Scene,s:&SolvedScene)->String {
         for (kind,y) in [("cover",q.height*0.5),("gap",q.height+0.13)] {
             let h=q.base(0.5)+y;
             writeln!(data,"{kind} {} {h} {} {} {h} {}",a.x,a.y,b.x,b.y).unwrap();
+        }
+    }
+    for p in &s.urban.auto_props {
+        if p.scale==1. && matches!(p.source,"street"|"prop") {
+            street_checks(&mut data,p.asset_id,vec2(p.x,p.z),p.angle,
+                crate::dressing::prop_y(p,&s.road_network,&s.terrain));
+        }
+    }
+    for p in &scene.props {
+        if p.scale==1. && matches!(p.source.as_str(),"street"|"prop") && p.y==0. {
+            street_checks(&mut data,&p.asset_id,vec2(p.x,p.z),p.angle,
+                s.terrain.surface(&s.road_network,p.x,p.z));
         }
     }
     let mut case=|x:f32,z:f32,yaw:f32|{

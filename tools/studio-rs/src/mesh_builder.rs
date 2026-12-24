@@ -136,7 +136,12 @@ impl MeshStream {
                     let [nx, ny, nz] = [v[3], v[4], v[5]];
                     let [mut r, mut g, mut b] = [v[6], v[7], v[8]];
                     if let Some(tc) = body_tint {
-                        if id == "street-fuse" {
+                        if id == "hardtop" {
+                            // Repaint only the cream body. Preserve the dark top, stripes and lamps.
+                            if r > 0.94 && (g - 0.855).abs() < 0.01 && (b - 0.73).abs() < 0.01 {
+                                [r,g,b] = tc;
+                            }
+                        } else if id == "street-fuse" {
                             // The cabinet door and casing are two shades of teal.
                             if r < g*0.42 && b > g*0.89 && g < 0.6 {
                                 let coat = (g*1.9).min(1.);
@@ -3227,20 +3232,15 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         s.add_asset(assets, &p.source, &p.asset_id, p.x, py, p.z, p.angle, p.scale, if crate::footprint::freight(&p.asset_id){4.}else{1.}, p.bounds);
     }
     for ap in &urban.auto_props {
-        let is_vehicle = ap.kind == "street_car" || ap.kind == "carpark_car" || ap.asset_id == "truck" || ap.asset_id == "van";
-        let model=crate::assets::size(ap.source,ap.asset_id,ap.bounds);
-        let ground_y=if ap.kind=="bridge_box" {
-            terrain.road_height(ap.x,ap.z)+0.06
-        }else if ap.kind=="street_car" {
-            terrain.road_height(ap.x, ap.z) + 0.02
-        }else {
-            ground(ap.x,ap.z) - if crate::dressing::organic(ap.asset_id) {0.09}else{0.}
-        }-(model.center[1]-model.bounds[1]*0.5)*ap.scale;
-        if scene.name=="meridian-ward" && ap.kind=="garden" && meridian::garden(&mut s,Frame::new(ap.x,ground_y + ap.y,ap.z,ap.angle,1.),ap.asset_id,ap.scale) {
+        // Preserve the transport livery, reflective tape and unlit lamps on the street kit.
+        let is_vehicle = ap.source == "prop" && (matches!(ap.kind,"street_car"|"bridge_vehicle"|"carpark_car")
+            || matches!(ap.asset_id,"truck"|"van"));
+        let ground_y=crate::dressing::prop_y(ap,net,terrain);
+        if scene.name=="meridian-ward" && ap.kind=="garden" && meridian::garden(&mut s,Frame::new(ap.x,ground_y,ap.z,ap.angle,1.),ap.asset_id,ap.scale) {
             continue;
         }
         // M9: Authentic 1980s British vehicle paintwork palette so carparks & streets have rich color variety!
-        let body_tint = if is_vehicle || ap.asset_id == "saloon" {
+        let body_tint = if is_vehicle || matches!(ap.asset_id, "saloon"|"hardtop") {
             const CAR_PALETTE: [[f32; 3]; 10] = [
                 [0.24, 0.34, 0.48], // 80s Slate Blue
                 [0.32, 0.39, 0.26], // British Olive Drab
@@ -3262,7 +3262,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         } else {
             None
         };
-        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y + ap.y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, body_tint);
+        s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, body_tint);
     }
 
     // 10B. 1980s British Swan-Neck Streetlights (grounded on sidewalks, sleek curved outreach arm + glowing sodium/cyan luminaire!)

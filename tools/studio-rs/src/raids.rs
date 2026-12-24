@@ -179,8 +179,8 @@ fn switchyard(p:&mut Plan){
     p.wall("stone_wall",[1.,-129.],[1.,-119.]);
     p.wall("stone_wall",[2.,-112.],[2.,-103.]);
     p.furnishing("dispatch","Switch dispatch",[40.,-103.],0.);
-    p.furnishing("shelter","Orbit waiting shelter",[-53.,-170.],E);
-    p.furnishing("stop-07","Orbit coach stop",[-51.,-167.],E);
+    p.furnishing("shelter","Orbit waiting shelter",[-55.,-129.7],S);
+    p.furnishing("stop-07","Orbit coach stop",[-49.4,-130.6],S);
     p.furnishing("kiln","Charcoal kiln",[48.,-161.],0.);
     p.furnishing("haycart","Tithe Barn cart",[5.,174.],0.24);
     p.furnishing("windfalls","Orchard crates",[-105.,-142.],0.2);
@@ -339,6 +339,10 @@ fn breakwater(p:&mut Plan){
     p.wall("precast_wall",[-32.,-159.],[-22.,-159.]);
     p.furnishing("gen-trailer","Ice works generator",[-33.,-166.],E);
     p.furnishing("oilskins","Ferry crew lockers",[48.,-15.],0.);
+    p.furnishing("shelter","Ferry shift shelter",[70.65,-30.],-E);
+    p.furnishing("stop-07","Ferry shift stop",[69.3,-27.],-E);
+    p.furnishing("shelter","Tide quay waiting shelter",[54.5,109.2],0.);
+    p.furnishing("stop-07","Tide quay stop",[46.,109.9],0.);
     p.furnishing("chain-winch","Ferry winch",[64.,-14.],-E);
     p.furnishing("log-crib","Blade yard",[71.,-74.],-E);
     p.furnishing("flood-rack","Storm boards",[116.,143.],E);
@@ -461,7 +465,8 @@ fn meridian(p:&mut Plan){
     p.wall("brick_wall",[65.,-169.],[71.,-169.]);
     p.furnishing("line-van","Luna service van",[59.,-163.],0.);
     p.furnishing("dispatch","Lift attendant",[60.,-149.],-E);
-    p.furnishing("shelter","Far Star taxi rank",[-111.,-173.],S);
+    p.furnishing("shelter","Far Star taxi rank",[-106.5,-136.3],0.);
+    p.furnishing("stop-07","Far Star stop",[-103.4,-135.5],0.);
     p.wall("stone_wall",[-119.,-178.],[-106.,-178.]);
     p.furnishing("news","Park kiosk",[32.,109.],0.);
     p.furnishing("votive","Chapel recording terminal",[-63.,166.],E);

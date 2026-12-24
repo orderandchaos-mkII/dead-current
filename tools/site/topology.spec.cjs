@@ -6,7 +6,7 @@ const atlas=base+'atlas/index.html'
 const library=atlas+'#topology'
 const first='characters-lamplighter-fitted'
 
-test('all 750 comparison plates have the reported face boundaries and matching silhouettes',async({page})=>{
+test('all 791 comparison plates have the reported face boundaries and matching silhouettes',async({page})=>{
   await page.goto(library)
   await page.waitForSelector('canvas[data-ready]')
   const {rows,issues,sheets,smallest}=await page.evaluate(async()=>{
@@ -58,7 +58,7 @@ test('all 750 comparison plates have the reported face boundaries and matching s
   console.log('Smallest silhouettes',smallest)
   const csv=fs.readFileSync(path.join(root,'../art/models/topology.csv'),'utf8').trim().split(/\r?\n/).slice(1)
   expect(issues).toEqual([])
-  expect(rows).toHaveLength(750)
+  expect(rows).toHaveLength(791)
   expect(rows.sort()).toEqual(csv.sort())
 })
 
@@ -71,10 +71,10 @@ test('the campaign opens the three-column catalogue and only loads nearby geomet
   await links.getByText('Topology').click()
   await expect(page).toHaveURL(library)
   await expect(page.locator('a[data-page="topology"]')).toHaveAttribute('aria-current','page')
-  await expect(page.locator('.mesh-row')).toHaveCount(750)
-  await expect(page.locator('#mesh-total')).toHaveText('750')
-  await expect(page.locator('#mesh-vertices')).toHaveText('382,411')
-  await expect(page.locator('#mesh-quads')).toHaveText('234,168')
+  await expect(page.locator('.mesh-row')).toHaveCount(791)
+  await expect(page.locator('#mesh-total')).toHaveText('791')
+  await expect(page.locator('#mesh-vertices')).toHaveText('415,524')
+  await expect(page.locator('#mesh-quads')).toHaveText('254,795')
   await expect(page.locator('.mesh-info strong').first()).toHaveText('Lamplighter')
   await expect(page.locator('.mesh-info dd').first()).toHaveText('3,402')
   await page.waitForSelector('canvas[data-mesh="1"][data-ready]')
@@ -96,14 +96,14 @@ test('the campaign opens the three-column catalogue and only loads nearby geomet
   await page.keyboard.press('/')
   await expect(page.locator('#mesh-search')).toBeFocused()
   await page.fill('#mesh-search','boiler')
-  await expect(page.locator('#mesh-count')).toHaveText('1 of 750')
+  await expect(page.locator('#mesh-count')).toHaveText('1 of 791')
   await expect(page.locator('#mesh-quads')).toHaveText('618')
   await page.selectOption('#mesh-library','Finds')
   await expect(page.locator('#mesh-empty')).toBeVisible()
   await page.click('#mesh-empty button')
-  await expect(page.locator('.mesh-row')).toHaveCount(750)
+  await expect(page.locator('.mesh-row')).toHaveCount(791)
   await page.selectOption('#mesh-library','Street Works')
-  await expect(page.locator('#mesh-total')).toHaveText('127')
+  await expect(page.locator('#mesh-total')).toHaveText('168')
   await page.fill('#mesh-search','review')
   await expect(page.locator('.mesh-row')).toHaveCount(12)
   await page.selectOption('#mesh-sort','name')
@@ -120,10 +120,10 @@ test('the campaign opens the three-column catalogue and only loads nearby geomet
   await page.click('#mesh-clear')
   await page.selectOption('#mesh-sort','largest')
   await page.reload()
-  await expect(page.locator('.mesh-row')).toHaveCount(127)
+  await expect(page.locator('.mesh-row')).toHaveCount(168)
   const values=await page.locator('.mesh-info dl div:first-child dd').allTextContents()
   const counts=values.map(v=>Number(v.replaceAll(',','')))
-  expect(counts).toHaveLength(127)
+  expect(counts).toHaveLength(168)
   expect(counts).toEqual([...counts].sort((a,b)=>b-a))
 })
 
@@ -179,7 +179,7 @@ test('rotate, isolate a wire view, zoom, share, reload and save a full compariso
   await page.click('[data-mode=all]')
   await shot(page,'topology-detail')
   await page.click('[data-do=back]')
-  await expect(page.locator('.mesh-row')).toHaveCount(750)
+  await expect(page.locator('.mesh-row')).toHaveCount(791)
 })
 
 test('shelf links go directly to the selected prop, fitted skin and creature',async({page})=>{
