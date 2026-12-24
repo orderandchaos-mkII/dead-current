@@ -19,6 +19,8 @@
     search:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6',
     lines:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h4m4 0h10M8 4h4v4H8zm5 6h4v4h-4zm-6 6h4v4H7z',
     camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    photo:'M3 4h18v16H3zM3 16l5-5 6 6 3-3 4 4M17 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+    building:'M2 21h20M4 21V3h11v18m0-12h5v12M8 7h3M8 11h3M8 21v-5h3v5',
     pin:'M12 22C9 19 4 14 4 10a8 8 0 0 1 16 0c0 4-5 9-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     door:'M3 21h18M6 21V4l10-1v18m0-16h3v15m-7-7h1',
     exit:'M12 3H4v18h8M9 12h12l-5-5m5 5-5 5',
@@ -68,7 +70,7 @@
   }
   const districts={Y:'Switchyard',B:'Breakwater',M:'Meridian Ward'}
   const config={
-    map:['Maps',['blocks.js','map.js']],
+    map:['Maps',['blocks.js?v=2','map.js?v=2']],
     props:['Prop viewer',['shelf.js','placements.js','library.js','new-props.js','model.js','props.js']],
     turntables:['Turntables',['shelf.js','placements.js','../profiles.js','cast.js','turntables.js']],
     topology:['Topology',['topology/index.js','topology-render.js','topology.js']]

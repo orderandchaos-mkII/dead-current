@@ -3,7 +3,7 @@
 // and draw each doorway in the same local frame that made the game wall.
 Field.blocks=function(d,landmarks){
   const keys={
-    interior:['Interior','#ff937d'],foyer:['Street interior','#97dfbe'],sealed:['Sealed','#d3baa0']
+    interior:['Enterable','#ff937d'],foyer:['Ground floor only','#97dfbe'],sealed:['Sealed','#d3baa0']
   }
   const title={flats:'Apartments',store:'Shop',room:'Works',house:'House',shed:'Storehouse',farm:'Farm building',plant:'Plant',civic:'Civic building'}
   const near=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
@@ -30,9 +30,19 @@ Field.blocks=function(d,landmarks){
       type:keys[h.access][0],colour:keys[h.access][1]}
   })
   const homes=Object.fromEntries(plots.filter(h=>h.pin).map(h=>[h.pin,h]))
-  const labels=Object.entries(keys).filter(([kind])=>plots.some(h=>h.access===kind)).map(([kind,[k,c]])=>
-    `<span style="--wash:${c}">${k} <b>${plots.filter(h=>h.access===kind).length}</b></span>`).join('')
-  const key=`<div class="roof-key">${labels}</div>`
+  const quantity=(n,unit)=>n+' '+unit+(n===1?'':'s')
+  const access=Object.entries(keys).filter(([kind])=>plots.some(h=>h.access===kind))
+  const open=plots.every(h=>h.access==='interior')
+  const label=open?'Enterable buildings':'Buildings'
+  let summary=''
+  if(open){
+    const floors=plots.reduce((sum,h)=>sum+h.floors,0)
+    const entrances=plots.reduce((sum,h)=>sum+h.doors.length,0)
+    summary=quantity(floors,'floor')+' · '+quantity(entrances,'entrance')
+  }else if(access.length===1)summary=access[0][1][0]
+  // A colour key only adds information when the district has different access types.
+  const key=access.length>1?`<div class="roof-key">${access.map(([kind,[k,c]])=>
+    `<span style="--wash:${c}">${k} <b>${plots.filter(h=>h.access===kind).length}</b></span>`).join('')}</div>`:''
   function at(x,z,allowed){
     return plots.find(h=>{
       const u=x-h.x,v=z-h.z
@@ -44,9 +54,10 @@ Field.blocks=function(d,landmarks){
     const h=p.layer==='building'?p:homes[p.id]
     if(!h)return ''
     const count=h.doors.length,n=h.doors.filter(a=>a.gate>=0).length
-    const desc=h.access==='sealed'?'No entry':count+' entrance'+(count===1?'':'s')+(n?' · '+n+' sliding':'')
+    const desc=h.access==='sealed'?'No entry':quantity(count,'entrance')+(n?' · '+n+' sliding':'')
+    const floors=quantity(h.floors,h.access==='interior'?'floor':'storey')
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${h.access==='sealed'?h.floors+' storey'+(h.floors===1?'':'s'):'Ground floor'}</span></div></div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div></div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()
@@ -88,5 +99,5 @@ Field.blocks=function(d,landmarks){
     if(over&&over!==active)drawOne(over,true)
   }
   const pop=h=>`<span class="block-type" style="--wash:${h.colour}">${h.type}</span>`
-  return {plots,details,key,at,draw,pop}
+  return {plots,details,label,summary,key,at,draw,pop}
 }

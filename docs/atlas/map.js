@@ -8,7 +8,7 @@ Field.map=function(params){
   const [x0,z0,x1,z1]=bounds,w=x1-x0,h=z1-z0
   const hot='#ff507e',mint='#7bffda',gold='#ffd283',blue='#80ccff',pale='#fff6de'
   const types={
-    building:['Buildings','door','#ffae92'],place:['Landmarks','pin',pale],camera:['Street views','camera',mint],room:['Interiors','door','#bba4ff'],
+    building:['Buildings','building','#ff937d'],place:['Landmarks','pin',pale],camera:['Street photos','camera',mint],room:['Interior photos','photo','#bba4ff'],
     exit:['Extractions','exit','#beff73'],start:['Player spawns','start',blue],span:['Crossings','span','#8cdbef'],
     job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],stair:['Staircases','stair','#bba4ff'],
     ammo:['Ammo boxes','case','#ffbe63'],rounds:['Loose ammo','loose','#ffdf83'],
@@ -18,12 +18,17 @@ Field.map=function(params){
     rival:['Raider spawns','skull','#ffbd76'],dwell:['Hangouts','heat','#ff657e'],
     phone:['Telephones','phone',mint],switch:['Power & lifts','switch',mint],prop:['Street props','cube','#8fd6fe']
   }
-  const sections=[['Explore',['place','camera','room','span','start','exit','job','gate','stair','building']],['Loot',['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']],
-    ['Enemies',['patrol','nest','haunt','rival','dwell']],['Street details',['phone','switch','prop']]]
+  const photos=['camera','room']
+  const pinNames={camera:'Street photo',room:'Interior photo',building:'Building'}
+  const loot=['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']
+  const threats=['patrol','nest','haunt','rival','dwell']
+  const sections=[['Explore',['place','building','stair','gate','span','start','exit','job']],
+    ['Photo locations',photos],['Loot',loot],['Enemies',threats],['Street details',['phone','switch','prop']]]
   const variants={lamplighter:'Lamplighter','mire-runner':'Mire Runner',switchback:'Switchback',linekeeper:'Linekeeper',caller:'Night Operator',rasp:'Rasp',venin:'Venin',halo:'Halo',canker:'Canker',hart:'Relay Hart',bell:'Night Bell',
     porter:'Lost Property Man',toll:'Toll Collector',listener:'The Listener',kiln:'Kiln Ox',negative:'The Negative',moth:'Transformer Moth',
     warden:'Warden',constable:'Constable','marsh-patrol':'Marsh Patrol'}
-  const aliases={stair:'staircase steps upstairs floors',job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
+  const aliases={camera:'street views outdoor exterior',room:'interiors indoor views',building:'entrances floors',
+    stair:'staircase steps upstairs floors',job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
     nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc',dwell:'patrol activity hotspot',exit:'extract gate'}
   const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'First floor',
     line:'Street view',span:'Crossing',start:'Player spawn',exit:'Extraction',yard:'Courtyard',contact:'Detail',check:'Checkpoint',
@@ -57,21 +62,23 @@ Field.map=function(params){
   }
   const publicMap=!window.FieldHistory
   const hero={Y:'Y-track',B:'B-front2',M:'M-reverse'}
-  const presets={
-    survey:['place','camera','room','span','start','exit','gate'],
-    loot:sections[1][1],
-    threats:sections[2][1]
-  }
+  const presets={survey:['place',...photos,'span','start','exit','gate'],loot,threats}
   const enabled=new Set((params.has('layers')?params.get('layers').split(','):defaults).filter(k=>counts[k]))
   const seen=new Set()
   try{for(const p of JSON.parse(localStorage.getItem('dc-atlas-marks-'+K)||'[]'))if(points[p])seen.add(p)}catch{}
   const framing=zones.map(k=>`<button data-zone="${k}" aria-label="${names[k]}" aria-pressed="${k===K}">${k==='M'?'Meridian':names[k]}</button>`).join('')
-  for(const [,items] of sections)for(let i=items.length-1;i>=0;i--)if(!counts[items[i]])items.splice(i,1)
-  const rows=sections.map(([name,items],i)=>`<section class="bucket"><div class="bucket-label">
-    <button class="tag collapse" aria-expanded="true">${icon('down')}${name}</button>
+  for(const section of sections)section[1]=section[1].filter(t=>counts[t])
+  function filterRow(t){
+    const [name,glyph,colour]=types[t],building=t==='building'
+    const label=building?blocks.label:name
+    const summary=building&&blocks.summary?'<small id="building-summary">'+blocks.summary+'</small>':''
+    return `<button data-filter="${t}" style="--c:${colour}" aria-label="${label}, ${counts[t]}"${summary?' aria-describedby="building-summary"':''}>
+      ${icon(glyph)}<span>${label}</span><b>${counts[t]}</b><i>${icon('check')}</i>${summary}</button>${building?blocks.key:''}`
+  }
+  const rows=sections.map(([name,items],i)=>`<section class="bucket" aria-label="${name}"><div class="bucket-label">
+    <button class="tag collapse" aria-expanded="true" aria-controls="layers-${i}">${icon('down')}${name}</button>
     <button class="mini" data-bucket="${i}"></button></div>
-    <div class="rows">${items.map(t=>`<button data-filter="${t}" style="--c:${types[t][2]}">
-      ${icon(types[t][1])}<span>${types[t][0]}</span><b>${counts[t]||0}</b><i>${icon('check')}</i></button>${t==='building'?blocks.key:''}`).join('')}</div></section>`).join('')
+    <div class="rows" id="layers-${i}">${items.map(filterRow).join('')}</div></section>`).join('')
   const heading=`<div class="district" style="--photo:url(${still(hero[K])})">
     <div><span class="tag">District &nbsp; 0${zones.indexOf(K)+1} / 03</span><h1>${d.name}</h1></div>
     <div class="tabs" aria-label="District">${framing}</div></div>`
@@ -93,7 +100,7 @@ Field.map=function(params){
           <button id="layers" class="raised" aria-label="Map layers and search" aria-expanded="false">${icon('lines')}<span>${d.name}</span></button>
           <div class="tabs skin raised" aria-label="Map style"><button data-skin="plan">${icon('map')}Plan</button><button data-skin="air">${icon('air')}Aerial</button><button data-skin="compare" aria-label="Compare map styles" title="Compare map styles">${icon('split')}<span>Compare</span></button></div>
           <div class="tabs shortcuts raised" aria-label="Isolate layers">
-            <button data-only="survey" title="Show street views, spawns and exits" aria-label="Street views only">${icon('camera')}<span>Street views</span></button>
+            <button data-only="survey" title="Show street and interior photos with landmarks, crossings, gates, spawns and exits" aria-label="Photo tour">${icon('camera')}<span>Photo tour</span></button>
             <button data-only="loot" title="Show loot only" aria-label="Loot only">${icon('chest')}<span>Loot</span></button>
             <button data-only="threats" title="Show enemy spawns and hangouts" aria-label="Enemies only">${icon('patrol')}<span>Enemies</span></button>
           </div>
@@ -118,14 +125,16 @@ Field.map=function(params){
         <aside id="readout" class="raised" hidden aria-label="Selected place"></aside>
       </div>
       <div id="rail">
-        <div class="flag"><div class="tag">${icon('camera')} Street view</div>
-          <label><select id="film-type" aria-label="Street view collection"><option value="places">Locations</option><option value="supplies">Supplies</option><option value="starts">Player spawns</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
+        <div class="flag"><div class="tag">${icon('camera')} Photos</div>
+          <label><select id="film-type" aria-label="Photo collection"><option value="places">Locations</option>
+            ${photos.map(t=>`<option value="${t}">${types[t][0]}</option>`).join('')}
+            <option value="supplies">Supplies</option><option value="starts">Player spawns</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
         ${square('prev-rail','prev','Previous places')}
-        <div id="reel" aria-label="Featured street views"></div>
+        <div id="reel" aria-label="Featured photos"></div>
         ${square('next-rail','next','More places')}
       </div>
     </div>
-  </div><dialog id="walk" aria-label="Street view"></dialog>`
+  </div><dialog id="walk" aria-label="Photo viewer"></dialog>`
   const root=$('.map-work'),clip=$('.map-clip'),canvas=$('#district'),t=canvas.getContext('2d')
   const readout=$('#readout'),walk=$('#walk'),tip=$('#tip'),search=$('#look'),answers=$('#answers')
   const stop=new AbortController(),listener=(el,name,fn,o={})=>el.addEventListener(name,fn,{...o,signal:stop.signal})
@@ -312,7 +321,7 @@ Field.map=function(params){
     const ordered=filtered||visible
     for(const p of (last?[last,...ordered.filter(q=>q!==last)]:ordered)){
       if(p.layer==='building')continue
-      if(publicMap&&p!==last&&['camera','room'].includes(p.layer)&&!filtered){
+      if(publicMap&&p!==last&&photos.includes(p.layer)&&!filtered){
         const owner=points[images[p.shot].group]
         if(owner!==p&&owner&&enabled.has(owner.layer)&&['start','exit','span','detail','loot'].includes(images[p.shot].kind))continue
       }
@@ -487,7 +496,7 @@ Field.map=function(params){
     if(a.p===hovered)return
     const p=hovered=a.p
     canvas.style.cursor='pointer'
-    tip.innerHTML=`${p.shot?`<img src="${still(p.shot)}" alt="">`:icon(types[p.layer][1])}<div><small class="tag" style="color:${types[p.layer][2]}">${types[p.layer][0]}</small>
+    tip.innerHTML=`${p.shot?`<img src="${still(p.shot)}" alt="">`:icon(types[p.layer][1])}<div><small class="tag" style="color:${types[p.layer][2]}">${pinNames[p.layer]||types[p.layer][0]}</small>
         <b>${p.name}</b>${p.layer==='building'?blocks.pop(p):''}${a.others.length?`<span>+ ${a.others.length} nearby</span>`:''}</div>`
     tip.hidden=false
     const tw=tip.offsetWidth,th=tip.offsetHeight
@@ -498,7 +507,7 @@ Field.map=function(params){
 
   const local=window.FieldHistory
   const nearName=p=>landmarks[p.near].name
-  const isRoom=v=>v.kind==='hall'||v.kind==='floor'
+  const isRoom=v=>points[v.tag]?.layer==='room'
   const viewName=v=>v.kind==='camp'?points[v.tag].name:v.kind==='start'?points[v.group].name:v.name
   const cameraData=v=>`${direction(v.yaw)} ${pad(bearing(v.yaw),3)}°`
   function viewTypes(v){
@@ -596,7 +605,7 @@ Field.map=function(params){
   }
   function links(v){
     if(!v.links)return ''
-    return `<div class="compass" aria-label="Street views from here">${[3,0,1,2].map(i=>{
+    return `<div class="compass" aria-label="Photos from nearby positions">${[3,0,1,2].map(i=>{
       const q=images[v.links[i]]
       if(!q)return ''
       const a=['Ahead','Right','Behind','Left'][i]
@@ -610,19 +619,20 @@ Field.map=function(params){
   let neighbours=[]
   function inspect(){
     if(!last){readout.hidden=true;readout.innerHTML='';return}
-    const p=last,[category,glyph,c]=types[p.layer]
-    const extrasList=[...new Set(neighbours)].filter(x=>x!==p&&(!['camera','room'].includes(x.layer)||images[x.shot].group!==shot?.group))
+    const p=last,[category,glyph,c]=types[p.layer],building=p.layer==='building'
+    const extrasList=[...new Set(neighbours)].filter(x=>x!==p&&(!photos.includes(x.layer)||images[x.shot].group!==shot?.group))
     readout.style.setProperty('--c',c)
     readout.hidden=false
     readout.innerHTML=`<div class="ligne card-top">
-        <div class="tag">${icon(glyph)} ${category}</div><div class="actions">
+        <div class="tag">${icon(glyph)} ${pinNames[p.layer]||category}</div><div class="actions">
         ${square('bookmark','save',seen.has(p.id)?'Remove from saved places':'Save place')}${square('dismiss','x','Close place')}</div></div>
-      <div class="card-copy"><h2>${p.name}</h2><small>${p.layer==='place'?d.name:nearName(p)} &nbsp;/&nbsp; ${p.id}</small></div>
+      <div class="card-copy"><h2>${p.name}</h2><small>${p.layer==='place'?d.name:nearName(p)} &nbsp;/&nbsp; ${p.id}</small>
+        ${building?blocks.details(p):''}</div>
       ${shot?`${switches(shot)}
-      <button class="open-shot" aria-label="Open street view">${imageFor(shot)}<span>${icon('full')} Open street view</span></button>`:''}
+      <button class="open-shot" aria-label="Open photo">${imageFor(shot)}<span>${icon('full')} Open photo</span></button>`:''}
       <div class="under">${shot?`<div class="ligne caption"><b>${shot.occupied?'In motion · +'+shot.seconds+'s':kinds[shot.kind]||shot.name}</b><span>${cameraData(shot)}</span></div>
-      ${angles(shot)}${links(shot)}`:''}${blocks.details(p)}${extras(p)}${related(p)}
-      ${!shot?`<button class="go-detail" data-pin="${p.near}">${icon('camera')} Street view · ${nearName(p)} ${icon('arrow')}</button>`:''}
+      ${angles(shot)}${links(shot)}`:''}${building?'':blocks.details(p)}${extras(p)}${related(p)}
+      ${!shot?`<button class="go-detail" data-pin="${p.near}">${icon('camera')} Nearby photo · ${nearName(p)} ${icon('arrow')}</button>`:''}
       ${extrasList.length?`<details class="also"><summary>Nearby markers (${extrasList.length})</summary>${extrasList.map(resultButton).join('')}</details>`:''}
       </div>`
     $('#bookmark').setAttribute('aria-pressed',seen.has(p.id))
@@ -643,7 +653,7 @@ Field.map=function(params){
     walk.innerHTML=`<div class="walk-header">
        <button class="quiet" id="to-map">${icon('prev')} <span>${d.name}</span></button>
        <div><h2>${viewName(v)}</h2><small>${v.tag} &nbsp; / &nbsp; ${cameraData(v)}${v.occupied?' &nbsp; / &nbsp; +'+v.seconds+'s':''}</small></div>
-       ${square('close-walk','x','Close street view')}</div>
+       ${square('close-walk','x','Close photo')}</div>
        <div class="sources">${buttons}${extra?'<button class="quiet" id="compare">Compare</button>':''}</div>
        <div class="panorama${compare?' split':''}">${compare?extra:imageFor(v)}${mini(v)}
        ${sets[v.group].length>1?`${square('angle-prev','prev','Previous angle')}${square('angle-next','next','Next angle')}`:''}</div>
@@ -685,7 +695,7 @@ Field.map=function(params){
   }
   function angle(v){
     if(!v||!last)return
-    if(['camera','room'].includes(last.layer))last=points[v.tag]
+    if(photos.includes(last.layer))last=points[v.tag]
     shot=v;if(!v.night||mode!=='night')mode='game'
     inspect()
     const [width,height]=freeMap()
@@ -757,7 +767,7 @@ Field.map=function(params){
     $('#buckets').hidden=!!filtered
     $('.simple').hidden=!!filtered
     if(filtered){
-      answers.innerHTML=`<div class="bucket-label"><span class="tag">${filtered.length} ${isSaved?'saved':'results'}</span><button class="mini" id="clear">Clear ${icon('x')}</button></div>
+      answers.innerHTML=`<div class="bucket-label"><span class="tag">${filtered.length} ${isSaved?'saved':filtered.length===1?'result':'results'}</span><button class="mini" id="clear">Clear ${icon('x')}</button></div>
           ${filtered.length?'':`<p>${isSaved?'No saved places here. Bookmark a marker to keep it in this browser.':'No matching markers. Try a place, an item or a street name.'}</p>`}
           <div id="matches"></div>`
       let limit=0
@@ -774,7 +784,11 @@ Field.map=function(params){
       $('#clear').onclick=()=>{isSaved=false;search.value='';setVisible();search.focus()}
     }
     for(const b of $$('[data-filter]'))b.setAttribute('aria-pressed',enabled.has(b.dataset.filter))
-    for(const b of $$('[data-bucket]'))b.textContent=sections[b.dataset.bucket][1].every(k=>enabled.has(k))?'Hide':'Show all'
+    for(const b of $$('[data-bucket]')){
+      const [name,items]=sections[b.dataset.bucket]
+      b.textContent=items.every(k=>enabled.has(k))?'Hide':'Show all'
+      b.setAttribute('aria-label',b.textContent+' '+name.toLowerCase())
+    }
     for(const b of $$('[data-skin]'))b.setAttribute('aria-pressed',b.dataset.skin===layer)
     for(const b of $$('[data-band]'))b.setAttribute('aria-pressed',Number(b.dataset.band)===heatType)
     for(const b of $$('[data-only]')){
@@ -797,6 +811,9 @@ Field.map=function(params){
     if(on&&layer==='compare')withPins=true
     restoreLayers=null
     for(const a of groups)if(on)enabled.add(a);else enabled.delete(a)
+    const current=$('#film-type').value
+    if(on&&groups.length===1&&photos.includes(groups[0]))filmstrip(groups[0])
+    else if(!on&&photos.includes(current)&&groups.includes(current))filmstrip(photoCollection())
     if(!on&&last&&groups.includes(last.layer))closePlace()
     else {setVisible();keep()}
   }
@@ -832,7 +849,7 @@ Field.map=function(params){
     isSaved=false;search.value=''
     heatFolded=true
     closePlace()
-    filmstrip(back?'places':group==='threats'?'occupied':group==='loot'?'supplies':'places')
+    filmstrip(back?photoCollection():group==='threats'?'occupied':group==='loot'?'supplies':'places')
   }
   $('#all').onclick=()=>filter(Object.keys(counts),true)
   $('#none').onclick=()=>filter(Object.keys(types),false)
@@ -885,10 +902,16 @@ Field.map=function(params){
   const strip=$('#reel')
   const collections={
     supplies,
+    camera:markers.filter(p=>p.layer==='camera').map(p=>p.id),
+    room:markers.filter(p=>p.layer==='room').map(p=>p.id),
     places:[...new Set([...home[K].filter(id=>images[id]),...sites.map(s=>points[s.id].shot),
       ...views.filter(v=>['span','exit','hall'].includes(v.kind)).map(v=>v.tag)])],
     starts:markers.filter(p=>p.layer==='start').map(p=>p.id),
     occupied:markers.filter(p=>p.portrait).map(p=>p.id)
+  }
+  function photoCollection(){
+    const active=photos.filter(t=>enabled.has(t))
+    return active.length===1?active[0]:'places'
   }
   function filmstrip(key){
     $('#film-type').value=key
@@ -899,7 +922,15 @@ Field.map=function(params){
     }).join('')
     strip.scrollLeft=0
   }
-  filmstrip(last?.portrait?'occupied':last?.layer==='start'?'starts':supplies.includes(last?.id)||supplies.includes(shot?.group)?'supplies':'places')
+  function initialCollection(){
+    if(last?.portrait)return 'occupied'
+    if(last?.layer==='start')return 'starts'
+    // A photographed supply and the supply itself have separate pins.
+    if(photos.includes(last?.layer))return last.layer
+    if(supplies.includes(last?.id)||supplies.includes(shot?.group))return 'supplies'
+    return photoCollection()
+  }
+  filmstrip(initialCollection())
   $('#film-type').onchange=e=>filmstrip(e.target.value)
   strip.onclick=action
   const slide=n=>strip.scrollBy({left:n*Math.max(154,strip.clientWidth*.78),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
