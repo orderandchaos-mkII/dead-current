@@ -1,5 +1,6 @@
 #pragma once
 #include "ragdoll.hpp"
+#include "leap.hpp"
 
 namespace dc {
 // The same local pose drives the living animal and the first instant of its
@@ -25,6 +26,7 @@ struct HollowRagdoll {
         float scan, pitch, focus, listen, challenge, charge, snap, spring, land, forage;
         float strain, sway, breath, lift, pulse, sag, lunge, airborne;
         Hollow kind;
+        leap::Pose bound{};
         Gait(const Actor &a,float t);
         float angle(int j) const { return 2*pi*j/rim; }
         Point local(Point scene) const;

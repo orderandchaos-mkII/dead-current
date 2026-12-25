@@ -57,6 +57,7 @@ void App::goTo(Vec pos,float yaw,float pitch,const string &where){
     auto &actor=me();
     actor.pos=pos;
     actor.deck=actor.jump=actor.speed=actor.lean=pack().vy=0;
+    actor.vault={};actor.onCover=false;
     pack().portal={};
     actor.pose=0;
     v.yaw=actor.yaw=game.input[id].yaw=yaw;
@@ -148,12 +149,24 @@ void App::show(Page n) {
         mapView={};
     }
     if(page==RaidMap)mapView.dragging=false;
-    if((n==Roster || n==Briefing) && alive)return;
+    if((n==Roster || n==Briefing || n==Closet) && alive)return;
     if (page==Pack && n!=Pack && !alive && tableOpen && !closeTable()) return;
     if(page!=n) {dropTap=watchTap=watchHold=0;showExits=false;waitingForBag=-1;}
     if(page==Roster && n!=Roster)audition(-1);
     if(page==Archive && n!=Archive)stopRecording();
-    if(n==Roster && page!=Roster) {
+    if(n==Closet && page!=Closet) {
+        if(page!=Roster)casting=user().raider;
+        fitting={};
+        fitting.from=page;
+        fitting.look=user().wardrobe.looks[casting];
+        if(page==Debrief && pack().result>0 && user().wardrobe.latest) {
+            const auto unlocked=user().wardrobe.latest;
+            fitting.part=unlocked&15;
+            fitting.look.set(fitting.part,unlocked>>4);
+        }
+    }
+    if(n==Roster && page!=Roster)rosterPortrait=false;
+    if(n==Roster && page!=Roster && page!=Closet) {
         returnTo=page;
         casting=user().raider;
     }
@@ -202,6 +215,8 @@ bool App::dispatch(Command c) {
             notify("Receiving container contents");
             return false;
         }
+        if(c.op==Op::Jump && alive && !game.switchboard.carried(id,game.time))
+            net.prediction.anticipateJump();
         net.command(c);
         return true;
     }
@@ -280,7 +295,7 @@ void App::event(const SDL_Event &e) {
         speaking=false;
         quadrant=-1;
         benchDrag = false;
-        mapView.dragging=click=false;
+        fitting.drag=mapView.dragging=click=false;
         benchSpin = benchTilt = 0;
         inv = {};
         modifiers = SDL_KMOD_NONE;
@@ -305,6 +320,15 @@ void App::event(const SDL_Event &e) {
               y = e.type == SDL_EVENT_MOUSE_MOTION ? e.motion.y : e.button.y;
         mx = int(x * ui.w / std::max(1, w));
         my = int(y * ui.h / std::max(1, h));
+    }
+    if(page==Closet) {
+        dressEvent(e);
+        return;
+    }
+    if(!alive && (page==Base || page==Roster || page==Briefing || page==Debrief) &&
+       e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode==SDL_SCANCODE_W) {
+        show(Closet);
+        return;
     }
     if (page==RaidMap) {
         mapEvent(e);
@@ -390,7 +414,7 @@ void App::event(const SDL_Event &e) {
         v.pitch = clamp(v.pitch - e.motion.yrel * speed * (settings.invertY ? -1 : 1), -1.43f, 1.43f);
     }
     auto strike=[&]() {
-        if (!alive || !focused || game.held(id) || game.switchboard.carried(id,game.time) || me().swing.frame)return;
+        if (!alive || !focused || game.held(id) || game.switchboard.carried(id,game.time) || me().swing.frame || vaulting())return;
         if(online && net.prediction.winding)return;
         if(dispatch({Op::Melee})) {
             ads=fire=fired=false;
@@ -410,11 +434,11 @@ void App::event(const SDL_Event &e) {
             return;
         }
         if (e.button.button == SDL_BUTTON_LEFT) {
-            fire = down && !me().swing.frame;
+            fire = down && !me().swing.frame && !vaulting();
             fired |= fire;
         }
         if (e.button.button == SDL_BUTTON_RIGHT)
-            ads = down && pack().grip()!=Grip::Fists && !me().swing.frame;
+            ads = down && pack().grip()!=Grip::Fists && !me().swing.frame && !vaulting();
     }
     auto zoom = [&](float dir) {
         if (v.optic && pack().kit().zoom())
@@ -714,7 +738,8 @@ void App::update(float dt, int observer) {
         }
     }
     if (alive && me().hp > 0) {
-        if (game.switchboard.carried(id,game.time) || me().swing.frame || (online && net.prediction.winding) || pack().grip()==Grip::Fists)
+        if (game.switchboard.carried(id,game.time) || me().swing.frame || vaulting() ||
+            (online && net.prediction.winding) || pack().grip()==Grip::Fists)
             ads=fire=fired=false;
         if (game.held(id)) {
             ads=fire=fired=speaking=false;
@@ -732,6 +757,7 @@ void App::update(float dt, int observer) {
                  uint8_t(key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT)),
                  uint8_t(ads),
                  uint8_t(fire || fired)};
+        controls=in;
         if (online) {
             if (net.prediction.sample(in, game.bits, dt) || fired) {
                 net.sendInput(in);
@@ -882,7 +908,7 @@ bool App::button(float x, float y, float w, const string &s, bool primary, float
 void App::help() {
     const char *rows[][2] = {{"W A S D", "Move"},
                              {"MOUSE   /   J", "Look / holster or draw"},
-                             {"SHIFT   /   SPACE", "Sprint / jump"},
+                             {"SHIFT   /   SPACE", "Sprint / jump. Forward to vault."},
                              {"C   /   Z", "Crouch / prone. Repeat to stand."},
                              {"Q   /   E", "Lean left / right"},
                              {"LEFT   /   RIGHT CLICK", "Fire / aim down sights"},
@@ -912,6 +938,7 @@ void App::help() {
             16, gray);
     ui.text(55, 555, "Aim at loot and press F.    Middle click   Inspect     Shift-click   Sorting table     Z Z   Drop backpack",15,gray);
     ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
+    if (!alive)ui.text(55,598,"W at base    Wardrobe",14,mint);
     if (alive && button(55, 587, 192, "ABANDON RAID"))
         show(Leave);
 }
@@ -1157,6 +1184,23 @@ void App::hud() {
 #endif
     if(lockedGate && !otherField && !portal.collapse && prompt.empty() && n.op==Op::Close)
         prompt="OFFLINE   /   O O    EXITS";
+    // Only offer a crossing on a deliberate approach. The same first
+    // movement tick decides the hint and the jump, including air control.
+    const bool predict=online && net.prediction.valid;
+    const auto &runner=predict?net.prediction.actor:a;
+    const auto &packState=predict?net.prediction.player:b;
+    if(prompt.empty() && n.op==Op::Close && !portal.ticks && !portal.collapse &&
+       !otherField && controls.z>0 && !controls.ads && !controls.fire &&
+       !game.switchboard.carried(id,game.time) && !runner.onCover && packState.canJump(runner)) {
+        auto preview=runner;
+        auto kit=packState;
+        kit.launchJump(kit.health.jumpScale());
+        movement(preview,kit,controls,game.bits);
+        if(preview.vault.hands()) {
+            ui.rect(c-76,438,152,30,ink,.82f);
+            ui.text(c,446,preview.vault.climb()?"SPACE    Climb":"SPACE    Vault",14,mint,.5f);
+        }
+    }
     if (!prompt.empty()) {
         ui.rect(c - 135, 435, 270, 40, ink, .9f);
         ui.text(c, 447, prompt, 16, mint, .5f);
@@ -1171,6 +1215,7 @@ void App::draw() {
     } else if(page==RaidMap) raidMap();
     else if(page==Debrief) debrief();
     else if(page==Roster)roster();
+    else if(page==Closet)dressing();
     else if (page == Pack)
         inventory();
     else if (page == Triage)

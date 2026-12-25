@@ -1,5 +1,6 @@
 #pragma once
 #include "game.hpp"
+#include "leap.hpp"
 
 namespace dc {
 // Shared anchors for the close camera, the body, sight and contact. The
@@ -61,6 +62,7 @@ struct ChoirPose {
         return s;
     }
     Shape body{};
+    leap::Pose bound{};
     float age=0, phase=0, stride=0, step=0, sway=0, drop=0, recoil=0, focus=0, weight=0;
     float floor=0, heel=0, sing=0, intake=0, sleep=0, meet=0;
     ChoirPose(const C &c,int now,WorldState bits) {
@@ -74,7 +76,13 @@ struct ChoirPose {
         heel=std::cos(phase);
         sway=.034f*std::sin(now*.026f)+.107f*step;
         weight=.10f*stride*std::abs(heel);
-        floor=elevation(c.pos,bits);
+        floor=elevation(c.pos,bits)+c.crossing.height();
+        bound=leap::pose(leap::choir,c.crossing);
+        // Fold the seven masks inwards against the shared keel. Both
+        // contact lobes and the drawn heads use this same bend.
+        body.bend+=.783f*bound.gather+.34f*bound.fold+.53f*bound.land+.277f*bound.follow;
+        weight+=.09f*bound.drive+.104f*bound.rebound;
+        sway+=.12f*bound.drive-.09f*bound.stretch;
         if(c.stage==C::Rising)drop=4.84f*(1-ease(age/65));
         if(c.stage==C::Appeased)drop=4.67f*ease((age-35)/61);
         if(c.stage==C::Collapse)drop=.97f*ease(age/28)+2.67f*ease((age-54)/42);
@@ -117,7 +125,7 @@ struct ChoirPose {
     float cheek(int k) const {return .485f*k*(1-.093f*body.bend);}
     float height(int k,float slack=0) const {
         return 4.04f-.182f*std::abs(k)-body.bend*(1-.092f*std::abs(k))
-               -.52f*slack+weight-.4f*meet-.048f*sing+.062f*intake+.051f*recoil;
+               -.127f*std::abs(k)*(bound.follow-bound.land)-.52f*slack+weight-.4f*meet-.048f*sing+.062f*intake+.051f*recoil;
     }
     float lead(int k,float slack=0) const {
         return .215f-.038f*std::abs(k)+.65f*std::min(body.bend,1.15f)+.245f*focus+

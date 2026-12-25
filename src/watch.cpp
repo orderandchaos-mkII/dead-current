@@ -171,8 +171,10 @@ bool Game::followPost(int id,Vec point) {
         face(v,point,4.6f);
         return true;
     }
-    Vec to=b.approach.back();
     bool creep=nestDistance(v.pos)<12.25f || d<6.f;
+    if(nav::shortcut(*this,id,b.approach,b.approach.front(),creep?.87f:2.98f,
+                     creep?nav::Intent::Quiet:nav::Intent::Travel))return true;
+    Vec to=b.approach.back();
     face(v,creep && d<6 ? point : to,creep?2.8f:5.3f);
     Vec old=v.pos;
     Vec step=to-old;

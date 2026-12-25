@@ -49,6 +49,15 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
     profile.stored.encode(grids);
     profile.packed.encode(grids);
     data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
+    // Optional and versioned so earlier DC17 saves, including a full
+    // sorting table, open with the two issued collections intact.
+    if(!profile.wardrobe.untouched()) {
+        data.append("WR01",4);
+        const auto &w=profile.wardrobe;
+        data.append(reinterpret_cast<const char *>(&w.owned),sizeof(w.owned));
+        data.append(reinterpret_cast<const char *>(&w.latest),sizeof(w.latest));
+        data.append(reinterpret_cast<const char *>(w.looks.data()),sizeof(w.looks));
+    }
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
     if (profile.table.slots()) {
@@ -84,6 +93,14 @@ bool readProfile(std::istream &in,Profile &profile) {
     })) return false;
     const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
     if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos)) return false;
+    if(pos<=data.size() && data.compare(pos,4,"WR01")==0) {
+        auto &w=next.wardrobe;
+        pos+=4;
+        if(data.size()-pos<sizeof(w.owned)+sizeof(w.latest)+sizeof(w.looks))return false;
+        std::memcpy(&w.owned,bytes+pos,sizeof(w.owned));pos+=sizeof(w.owned);
+        std::memcpy(&w.latest,bytes+pos,sizeof(w.latest));pos+=sizeof(w.latest);
+        std::memcpy(w.looks.data(),bytes+pos,sizeof(w.looks));pos+=sizeof(w.looks);
+    }
     if (pos!=data.size()) {
         if (pos>data.size() || data.size()-pos<4+sizeof(Bag) || data.compare(pos,4,"SORT")!=0) return false;
         pos+=4;

@@ -94,6 +94,7 @@ bool App::voiceEvent(const SDL_Event &e) {
         if(!down)return false;
         auto key=e.key.scancode;
         if(key==SDL_SCANCODE_ESCAPE)show(returnTo);
+        else if(key==SDL_SCANCODE_P)rosterPortrait=!rosterPortrait;
         else if(key==SDL_SCANCODE_RETURN || key==SDL_SCANCODE_KP_ENTER)pickRaider();
         else if(key>=SDL_SCANCODE_1 && key<=SDL_SCANCODE_3)audition(key-SDL_SCANCODE_1);
         else if(key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_UP ||
@@ -184,8 +185,21 @@ void App::roster() {
     }
     const int who=casting;
     ui.rect(px,99,pw,509,ink,.8f);
-    float dw=std::min(509.f*2/3,pw),dh=dw*1.5f;
-    ui.plate(dialogue::plate(who),0,px+(pw-dw)/2,99+(509-dh)/2,dw,dh);
+    if(rosterPortrait || !scene.program) {
+        const float dw=std::min(465.f*2/3,pw),dh=dw*1.5f;
+        ui.plate(dialogue::plate(who),0,px+(pw-dw)/2,99+(465-dh)/2,dw,dh);
+    } else {
+        for(int i=0;i<60;++i) {
+            float t=(i-29.5f)/30;
+            ui.rect(px,102+i*7.7f,pw,7.7f,{.12f,.275f,.291f},.67f-.63f*t*t);
+        }
+        auto a=fittedActor(user().wardrobe.looks[who]);
+        a.yaw=pi-.34f;
+        ui.flush();
+        scene.outfitPreview(a,v.time,-1,px,102,pw,462);
+    }
+    if(button(px,570,pw,rosterPortrait?"P    SHOW GEAR":"P    PORTRAIT",false,38))
+        rosterPortrait=!rosterPortrait;
     ui.rect(px,99,pw,3,orange);
     fit(ui,x,102,span,"0"+to_string(who+1)+"    /    "+upper(district[who]),15,orange);
     fit(ui,x,134,span,upper(dialogue::names[who]),43,paper);
@@ -215,7 +229,8 @@ void App::roster() {
     }
     ui.rect(left,631,right-left,1,gray,.31f);
     if(button(left,646,154,"ESC    BACK",false,42)) {show(returnTo);return;}
-    fit(ui,left+176,662,right-left-417,"Same stash, gear and skills. Hold T to call in a raid.",15,gray);
+    if(button(left+166,646,170,"W    WARDROBE",false,42)) {show(Closet);return;}
+    if(right-left>900)fit(ui,left+355,661,right-left-598,"Hold T to call in a raid.",15,gray);
     if(button(right-218,646,218,user().raider==who?"CONTINUE":"SELECT RAIDER",true,42))pickRaider();
 }
 

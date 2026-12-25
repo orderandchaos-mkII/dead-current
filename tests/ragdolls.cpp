@@ -201,6 +201,24 @@ void outfits(const char *path) {
     doll.draw(r, {});
     check(!r.data.empty() && r.data.size() < 1000, "fallback missing");
     check(r.motions.load(path), "could not read native skins");
+    for(int role=0;role<4;++role)for(float time:{.0f,.63f,1.3f,2.06f}) {
+        Actor search{};
+        search.faction=scavFaction;
+        search.pos={7,-12};
+        search.yaw=role*.92f;
+        search.look=uint8_t((role<<4)|scavSearch|4);
+        r.data.clear();
+        check(r.searchActor(search,time,2.f),"missing looting animation");
+        const auto original=r.data.size();
+        r.data.clear();
+        search.look|=1;
+        check(r.searchActor(search,time,2.f),"missing helmeted looting animation");
+        check(r.data.size()!=original && r.data.size()>3000,"rival reverted to baked headwear");
+        for(const auto &v:r.data)
+            check(dist({v.p.x,v.p.z},search.pos)<2 && v.p.y>1.6f && v.p.y<4.5f,
+                  "looting equipment detached");
+    }
+    r.data.clear();
     hillside(r);
     r.data.clear();
     for (int i = 0; i < 8; ++i) {

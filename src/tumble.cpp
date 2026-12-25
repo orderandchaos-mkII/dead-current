@@ -87,7 +87,7 @@ ContactSound material(Vec p,WorldState bits) {
         if(gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(p,leaf,.39f);}))
             return ContactSound::Metal;
     for(auto b:spatial(bits).get(p).solid)
-        if(b->stopsWalk() && inside(p,*b,.39f))return b->sheet?ContactSound::Metal:ContactSound::Hard;
+        if(b->stopsWalk() && inside(p,*b,.39f))return b->masonry()?ContactSound::Hard:ContactSound::Metal;
     return ContactSound::Dirt;
 }
 void impact(Game &g,int id,Vec p,ContactSound kind,float volume) {
@@ -123,6 +123,8 @@ void Game::launch(int id,Vec direction,bool cantor) {
     v.bearing=v.ascent=0;
     if(v.faction)v.look&=~(listeningWalk|scavSearch);
     v.jump=cantor?1.22f:.8f;
+    v.vault={};v.onCover=false;
+    bots[id].crossing={};
     v.fall={};
     b.joints=released(v,time,cantor?.28f:1.f,b.root+rig::Y*v.jump);
     auto &p=b.joints;
@@ -158,8 +160,14 @@ Actor Game::impactPose(int id) const {
 
 // A raid can finish between two physics steps. Clear the controller
 // immediately so it cannot keep moving a dead actor or a reused slot.
-void Game::clearThrow(int id) {
-    if(!a[id].fall.active())return;
+void Game::clearMotion(int id) {
+    auto &v=a[id];
+    // The fall event owns the final pose. Never keep sending the last
+    // airborne frame, or leave a lane booked by a vacated slot.
+    if(v.vault.active() || v.leap)v.jump=0;
+    v.vault={};v.leap=0;v.overRail=v.onCover=false;
+    bots[id].crossing={};bots[id].bound={};
+    if(!v.fall.active())return;
     for(auto &body:thrown)if(body.actor==id)body.actor=-1;
     a[id].fall={};
     a[id].jump=0;

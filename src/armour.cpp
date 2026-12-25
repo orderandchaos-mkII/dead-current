@@ -1,4 +1,5 @@
 #include "visitor-pose.hpp"
+#include "rig-physics.hpp"
 
 namespace dc {
 namespace {
@@ -49,11 +50,20 @@ Volume part(const Actor &v,int index) {
     if (v.faction==1 && ((v.look>>4)&3)==0 && index==1) p.width=.472f;
     return p;
 }
-// During a live fall the standing and prone boxes are both wrong. Test
-// short capsules on the exact pose stored in this frame of shot history.
-struct FallenTarget {
-    const Tumble &fall;
-    V3 p(int joint)const{return fall.point(joint);}
+// Both throws and vaults move the head and limbs away from the standing
+// boxes. Use the posed joint capsules for the exact frame in shot history.
+struct RigTarget {
+    rig::Pose points{};
+    RigTarget(const Actor &a,int frame=0) {
+        if(a.fall.active()) {
+            for(int i=0;i<rig::CountNodes;++i)points[i]=a.fall.point(i);
+        } else {
+            points=rig::jointsOf(a,HumanPose(a,frame*tick,true));
+            const auto f=front(a.travelYaw()),l=right(a.travelYaw())*-1;
+            for(auto &p:points)p={l.x*p.x+f.x*p.z,p.y+a.jump,l.z*p.x+f.z*p.z};
+        }
+    }
+    V3 p(int joint)const{return points[joint];}
     V3 hips()const{return (p(rig::HipL)+p(rig::HipR))*.5f;}
     V3 shoulders()const{return (p(rig::ShoulderL)+p(rig::ShoulderR))*.5f;}
     V3 aim(Zone z)const {
@@ -126,15 +136,15 @@ BodyPoint bodyPoint(const Actor &actor,Zone zone,int frame) {
         c.test();
         return {actor.pos+c.left*c.mark.x+c.ahead*c.mark.z,actor.jump+c.mark.y};
     }
-    if(actor.fall.active()) {
-        auto p=FallenTarget{actor.fall}.aim(zone);
+    if(actor.fall.active() || actor.vault.active()) {
+        auto p=RigTarget(actor,frame).aim(zone);
         return {actor.pos+Vec{p.x,p.z},p.y};
     }
     const auto p=part(actor,namedZone(int(zone)) ? zoneIndex(zone) : 1);
     return {actor.pos+right(actor.yaw)*p.x+front(actor.yaw)*p.z,p.y};
 }
 HeadPart headContact(const Actor &actor,Vec hit,float height,WorldState state) {
-    if(actor.fall.active())return FallenTarget{actor.fall}.helmet(
+    if(actor.fall.active() || actor.vault.active())return RigTarget(actor).helmet(
         {hit.x-actor.pos.x,height-actor.floor(state),hit.z-actor.pos.z});
     const Volume p=part(actor,0);
     const Vec delta=hit-actor.pos;
@@ -172,10 +182,10 @@ Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest,i
         nearest=lo;
         return Zone::Chest;
     }
-    if(actor.fall.active()) {
+    if(actor.fall.active() || actor.vault.active()) {
         if(!ray.intersect({actor.pos,4.5f,4.5f,4.46f,base-.65f},lo,hi) || lo>=nearest)return Zone::Auto;
         auto relative=[&](Vec p,float h) {return V3{p.x-actor.pos.x,h-base,p.z-actor.pos.z};};
-        return FallenTarget{actor.fall}.trace(relative(ray.a,ray.y),relative(ray.b,ray.h),nearest);
+        return RigTarget(actor,frame).trace(relative(ray.a,ray.y),relative(ray.b,ray.h),nearest);
     }
     if (!ray.intersect({actor.pos,actor.pose==2?3.6f:1.65f,actor.pose==2?3.6f:1.65f,
                         actor.eye()-actor.jump+.25f,base+actor.jump},lo,hi) || lo>=nearest) return Zone::Auto;

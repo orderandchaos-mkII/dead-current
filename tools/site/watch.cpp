@@ -1,7 +1,7 @@
 // Survey the native simulation. No actors are moved or forced into a
 // pursuit. A silent player stays where they deploy, with the usual kit.
 // Run one district per process. Each line is a full actor observation.
-#include "horror-space.hpp"
+#include "navigation.hpp"
 #include <cstdio>
 #include <cstdlib>
 using namespace dc;
@@ -29,15 +29,39 @@ int main(int argc,char** argv) {
         auto game=std::make_unique<Game>(144451u+unsigned(raid)*0x9e3779b9u);
         auto &g=*game;
         if(!g.selectDistrict(area)||!g.command(0,{Action::Deploy}))return 2;
+        struct Step {Vec pos;float feet;int frame;};
+        array<Step,firstScav> previous{};
         for(int t=0;t<=duration&&g.live();++t){
-            if(t)for(int k=0;k<60&&g.live();k++)g.step();
+            if(t)for(int k=0;k<60&&g.live();k++) {
+                // A ground footprint would count the wall below a leaping
+                // Hollow as a collision. Sweep its actual body every tick.
+                g.step();
+                for(int id=clients;id<actors;++id) {
+                    const auto &v=g.a[id];
+                    if(v.hp<=0)continue;
+                    if(g.bots[id].crossing.moving && !nav::crossingClear(v,g.bits)) {
+                        std::fprintf(stderr,"Blocked vault in district %d, raid %d, tick %d, actor %d\n",
+                                     area,raid,g.time,id);
+                        return 3;
+                    }
+                    if(id>=firstScav || !v.leap)continue;
+                    const float h=v.floor(g.bits)+v.jump;
+                    if(v.leap>1 && previous[id].frame+1==v.leap &&
+                       !nav::leapClear(previous[id].pos,v.pos,previous[id].feet,h,g.bits,nav::body(v))) {
+                        std::fprintf(stderr,"Blocked leap in district %d, raid %d, tick %d, actor %d\n",
+                                     area,raid,g.time,id);
+                        return 3;
+                    }
+                    previous[id]={v.pos,h,v.leap};
+                }
+            }
             if(t%2==0)for(int id=clients;id<actors;++id){
                 // A particle fall can spawn a roaming Hollow outside the
                 // atlas. It belongs to the event and has no nest to survey.
                 if(mapSize::full && id==particleSlot)continue;
                 const auto &v=g.a[id];
                 if(v.hp<=0)continue;
-                if(v.faction==2 && !nav::fits(v.pos,g.bits,nav::body(v).lifted(v.jump))){
+                if(v.faction==2 && (!v.leap || !v.jump) && !nav::fits(v.pos,g.bits,nav::body(v).lifted(v.jump))){
                     std::fprintf(stderr,"Horror in a solid: district %d, raid %d, second %d, actor %d at %.3f %.3f\n",
                                  area,raid,t,id,v.pos.x,v.pos.z);
                     return 3;

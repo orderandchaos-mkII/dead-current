@@ -124,7 +124,8 @@ void pacing(int district,int runs,bool full) {
                 auto &b=g.bots[j];
                 auto &v=g.a[j];
                 if (v.hp<=0) continue;
-                CHECK(!blocked(v.pos,g.bits));
+                if(v.leap || b.crossing.moving)CHECK(nav::crossingClear(v,g.bits));
+                else CHECK(!blocked(v.pos,g.bits));
                 if (v.faction==scavFaction) ++sample.scavs;
                 if (v.faction==2) ++sample.beasts;
                 if (v.faction!=1) continue;

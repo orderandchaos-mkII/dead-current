@@ -1,4 +1,5 @@
 #pragma once
+#include "wardrobe.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -731,13 +732,13 @@ constexpr int searchMastery=6000, raidSearchCredit=25;
 constexpr int searchTicks(float discoveries) {
     return 132-int(std::clamp(discoveries,0.f,float(searchMastery))*57/searchMastery+.5f);
 }
-constexpr int raiderCount=5;
 struct ProfileData {
     int cash = 200, runs = 0, done = 0;
     uint8_t accepted = 0, secured = 0, raider = 0;
     Bag stash{};
     Loadout gear{};
     std::array<float, 4> xp{};
+    wear::Wardrobe wardrobe{};
 };
 struct Profile : ProfileData {
     Pockets stored, packed;

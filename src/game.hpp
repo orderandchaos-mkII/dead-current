@@ -89,7 +89,11 @@ struct Block : Vec {
     // types are hard cover, including in an otherwise empty stairwell.
     bool stair() const { return sheet==-2; }
     bool deck() const { return sheet==-3; }
-    bool penetrable() const { return sheet!=0 && !stair() && !deck(); }
+    bool bridgeEdge() const { return sheet==-4; }
+    bool railing() const { return sheet==-5; }
+    bool bank() const { return sheet==-1; }
+    bool masonry() const { return sheet==0 || bridgeEdge() || railing(); }
+    bool penetrable() const { return !masonry() && !stair() && !deck(); }
     // A raised freight bed can be shot under, but a raider cannot walk
     // through it. Higher jambs leave the walking volume unobstructed.
     bool stopsWalk() const { return stair() || y==0 || (mapSize::full && y<1.88f && y+h>0); }
@@ -554,7 +558,7 @@ struct Ray {
             std::min(a.z,b.z) > block.z + block.d*.5f || std::max(a.z,b.z) < block.z - block.d*.5f)
             return false;
         const float foundation=elevation(block,bits);
-        if (!block.y && !block.sheet) {
+        if (!block.y && block.masonry()) {
             // A wall buried in a slope has no gap underneath it. Keep its
             // real top while extending down to the lower ray endpoint.
             block.y=std::min(foundation,std::min(y,h));
@@ -651,7 +655,7 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress
 };
 struct Command {
     Action op;
@@ -660,6 +664,7 @@ struct Command {
     uint8_t rotated = 0, quantity = 0;
     Item target = None; // Exact receiving frame for a direct fit, independent of the active slot.
     uint8_t buyer = 255; // A confirmed sale includes this trader and the accepted total in value.
+    wear::Outfit outfit{};
 };
 enum class Sound : uint8_t {
     Step,
@@ -725,6 +730,29 @@ struct Event {
 // crosses the wire. The noise source and the quarry stay server-side.
 enum class Gesture : uint8_t { Rest, Listen, Challenge, Coil, Strike, Land, Ram, Forage };
 constexpr uint8_t orienting=0x40, quarrySeen=0x80;
+// Metres along a committed crossing. The hand target stays in the world
+// while the runner moves under it. Animation and replay share this clock.
+struct Vault {
+    Vec origin{},dir{},hand{};
+    float startY=0,lipY=0,handY=0,endY=0,near=0,far=0,distance=0;
+    float entry=0;
+    uint8_t frame=0,rise=0,cross=0,drop=0;
+    bool active() const {return rise!=0;}
+    bool climb() const {return active() && endY==lipY;}
+    bool hands() const {return active() && lipY-startY>=.55f;}
+    bool sideVault() const {return hands() && !climb();}
+    bool running() const {return entry>4.3f;}
+    int duration() const {return rise+cross+drop;}
+    bool valid() const;
+    float tuck() const;
+    float bank() const;
+    float contactDistance() const;
+    float liftAt(float u) const;
+    float eyeHeight() const;
+    float plant() const;
+    float reach() const;
+    Vec at(int n,float &feet) const;
+};
 struct Actor {
     Vec pos{};
     float hp = 0, yaw = 0, jump = 0, lean = 0, speed = 0;
@@ -746,7 +774,18 @@ struct Actor {
     Swing swing{};
     Tumble fall{};
     bool laser=false; // Live sight beam. Never part of a corpse's appearance.
-    float crouch() const {return braced?duck:float(pose==1);}
+    Vault vault{};
+    bool onCover=false;
+    uint8_t leap=0; // Species-specific non-attacking leap clock.
+    bool overRail=false;
+    // During a non-attacking leap the third attack bit carries the approach.
+    static constexpr uint8_t runningBound=4;
+    bool runningLeap() const {return leap && (look&runningBound);}
+    float crouch() const {return vault.active()?vault.tuck():braced?duck:float(pose==1);}
+    float travelYaw() const {
+        if(!vault.active())return yaw;
+        return yaw+std::remainder(std::atan2(vault.dir.x,-vault.dir.z)-yaw,2*pi)*vault.reach();
+    }
     // A rival skin never changes a player's faction, loadout or hit tests.
     // The two high rival AI pose flags only apply to faction 3.
     // Bit zero is free on the uniform (all Watch models already have a helmet).
@@ -788,13 +827,26 @@ struct Actor {
     float strideLength() const { return faction==1 ? .96f : .84f; }
     float eye() const {
         if(fall.active())return fall.point(rig::Skull).y;
-        return (pose==2 ? .39f : creeping() ? 1.39f : 1.62f-.58f*crouch())+jump; }
+        if(vault.sideVault())return vault.eyeHeight()+jump;
+        return (pose==2 ? .39f : creeping() ? 1.39f : 1.62f-.58f*crouch()-.34f*vault.plant())+jump; }
     // Height of the supporting floor above terrain, independent of jumping.
     float deck=0;
     float floor(WorldState bits) const {return elevation(pos,bits)+deck;}
     float eye(WorldState bits) const { return eye() + floor(bits); }
     // Use the same quantized distance for the warning and the damage test.
     Vec exposureMark() const {return pos+front(yaw)*(focusHeight/6.f);}
+    wear::Outfit outfit{};
+    bool faceShield=false;
+    void dress(int role,const wear::Outfit &chosen,Item head,bool plates,bool rig,bool bag,bool torch=false) {
+        const bool helmet=head!=None;
+        faceShield=head==Visor;
+        look=uint8_t((role<<4)|helmet|(plates<<1)|(bag<<2)|(torch<<3));
+        outfit=chosen.worn(helmet,plates,rig);
+    }
+    bool validDress() const {
+        if(faction)return !faceShield && outfit.empty();
+        return (!faceShield || (look&1)) && outfit.matches(look&1,look&2);
+    }
     Vec view() const {
         if(fall.active()) {
             const auto head=fall.point(rig::Skull);
@@ -944,6 +996,15 @@ struct Player {
     uint8_t exits = 0, tired = 0, found = 0, calling = 0;
     uint8_t torch = 0, vision = 0, leadFoot = 0;
     int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel
+    float jumpSpeed() const {return 3.9f+.0035f*xp[2];}
+    bool canJump(const Actor &a) const {
+        return !a.pose && !a.jump && !a.vault.active() && vy<=0 && stam>=20;
+    }
+    void launchJump(float scale) {
+        vy=jumpSpeed()*scale;
+        xp[2]=std::min(100.f,xp[2]+1);
+        stam-=20;
+    }
     static float stepLength(const Actor &a) {
         if (a.pose == 2) return .62f;
         if (a.pose == 1) return .96f;
@@ -1001,6 +1062,8 @@ bool leanClear(const Actor &a,Vec to,WorldState bits);
 inline void walkPlayer(Actor &a,Vec &step,WorldState bits){move(a.pos,step,bits);}
 inline bool leanClear(const Actor &,Vec to,WorldState bits){return !blocked(to,bits,.12f);}
 #endif
+Vault planVault(const Actor &a,const Player &p,Vec dir,float speed,WorldState bits);
+void traverse(Actor &a,Player &p,const Input &i,Vec &step,Vec &vel,WorldState bits);
 inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
     const float mag = std::hypot(float(i.x), float(i.z)), mass = encumbrance(p.load());
@@ -1069,12 +1132,14 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
         // The simulation, local prediction and replay all use the same grade.
         step = step * (1.f / (std::sqrt(1.f + grade*grade) + .39f * std::max(0.f, grade)));
     }
-    walkPlayer(a,step,bits);
+    const bool traversing=!grounded || a.onCover || a.vault.active();
+    if(traversing)traverse(a,p,i,step,vel,bits);
+    else walkPlayer(a,step,bits);
     const Vec moved = a.pos - before;
     const float horiz = moved.len();
     // Clip stored velocity against blocking walls (PM_ClipVelocity style) so
     // pushing into geometry never accumulates phantom sideways momentum.
-    if (step.len() > 1e-5f) {
+    if (!traversing && step.len() > 1e-5f) {
         if (horiz < 1e-5f) vel = {};
         else if (horiz < step.len() * .96f) {
             const Vec slide = moved * (1.f / horiz);
@@ -1084,7 +1149,9 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     }
     p.velX = int16_t(clamp(std::round(vel.x * 1000.f), -12000.f, 12000.f));
     p.velZ = int16_t(clamp(std::round(vel.z * 1000.f), -12000.f, 12000.f));
-    float rise = a.floor(bits) - base;
+    // Transferring the feet from a jump to a supporting surface must
+    // not register as a sudden burst of running speed or distance XP.
+    float rise = traversing ? 0.f : a.floor(bits) - base;
     float travel = std::hypot(horiz, rise);
     a.speed = travel / tick;
     p.walk += travel;
@@ -1097,14 +1164,11 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     const float nextLean = std::abs(leanGoal - a.lean) <= leanStep
                                ? leanGoal
                                : a.lean + (leanGoal > a.lean ? leanStep : -leanStep);
-    if (leanClear(a,a.pos+right(a.yaw)*nextLean,bits))
+    if (a.vault.active())a.lean=0;
+    else if (leanClear(a,a.pos+right(a.yaw)*nextLean,bits))
         a.lean = nextLean;
     else if (!leanClear(a,a.view(),bits))
         a.lean = 0;
-    if (a.jump > 0 || p.vy > 0) {
-        p.vy -= 13 * tick;
-        a.jump = std::max(0.f, a.jump + p.vy * tick - rise);
-    }
     a.rememberMotion(before,p.vy);
     p.stam = clamp(p.stam + tick * (a.swing.frame ? 0 : run && travel > 0                ? -13 - mass * .28f
                                     : a.jump                         ? 0
@@ -1123,6 +1187,30 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
 struct Find {
     Item item=None;
     uint8_t units=0;
+};
+// A body keeps what the player wore at impact, independent of what
+// is still available to loot. The remains tag already carries the role.
+struct FallenLook {
+    enum : uint8_t { Shield=8, PlayerKit=16, RivalKit=32 };
+    uint8_t gear=0;
+    wear::Outfit style{};
+    static FallenLook capture(const Actor &a) {
+        if(a.faction && a.faction!=scavFaction)return {};
+        return {uint8_t((a.faction?RivalKit:PlayerKit)|(a.look&7)|(a.faceShield?Shield:0)),a.outfit};
+    }
+    bool valid(int remains) const {
+        if(remains<1 || remains>5 || ((gear&Shield) && !(gear&1)))return false;
+        return (gear>>4)==1 ? style.matches(gear&1,gear&2) :
+               (gear>>4)==2 && remains<=4 && !(gear&Shield) && style.empty();
+    }
+    void restore(Actor &a,int costume) const {
+        if(!gear)return;
+        a.faction=(gear&RivalKit)?scavFaction:0;
+        const int role=a.faction?costume:(costume+1)%raiderCount;
+        a.look=uint8_t((role<<4)|(gear&7));
+        a.faceShield=gear&Shield;
+        a.outfit=style;
+    }
 };
 struct Loot {
     Vec pos;
@@ -1148,6 +1236,7 @@ struct Loot {
     // Only a nearby loose site's outward appearance crosses the wire.
     // On the host the bag is authoritative, including partial transfers.
     Find shown{};
+    FallenLook appearance{};
     Find find() const {
         if (unopenedStock) return shown;
         for (int i=0;i<Count;i++) if (bag[i]) return {Item(i),uint8_t(bag[i])};
@@ -1240,6 +1329,27 @@ struct Bot {
         int last=-2, retry=0, yielded=-2, bypassAt=0, passing=-4, since=0;
         uint16_t doors=0, waiting=0;
     } route;
+    // Temporary detour to a measured takeoff. The original route remains
+    // intact until the actor can actually commit to a clear landing.
+    struct Crossing {
+        Vec launch{},via{},goal{},exit{};
+        int probe=0,until=0;
+        float pace=0,vertical=0;
+        bool moving=false;
+    } crossing;
+    struct Bound {
+        Vec origin{},dir{};
+        float start=0,end=0,rise=0,distance=0;
+        float speed=0; // committed ground speed. Zero means a vertical jump.
+        int ready=0,stepAt=-2;
+        bool rail=false,backing=false;
+        float hover=0;
+        Vec landing() const {return origin+dir*distance;}
+        // Encounter pace is an animation blend. Measure the last real
+        // step for take-off, including a stop between decisions.
+        void step(int now,float metres) {stepAt=now;speed=metres/tick;}
+        float incoming(int now) const {return now==stepAt+1?speed:0.f;}
+    } bound;
     uint16_t approachDoors=0;
     float stepDistance = 0;
     Vec waypoint{};
@@ -1320,6 +1430,17 @@ struct Order {
     uint8_t loss = 0, quantity = 1;
     Kit kit{};
 };
+// The two manifestations keep a separate, non-attacking crossing clock.
+// Store lift in centimetres and the rail variant in the high bit.
+struct CrossingPose {
+    uint8_t phase=0,lift=0,running=0;
+    int frame() const {return phase&127;}
+    bool rail() const {return phase&128;}
+    float height() const {return lift*.01f;}
+    bool valid(int duration) const {
+        return frame() ? frame()<duration && lift<=250 && running<=1 : !phase && !lift && !running;
+    }
+};
 // A manifestation is never a squad member. Only the visible pose, vital
 // signs and the travelling front are replicated. Keep quarry and routes local.
 struct Choir {
@@ -1341,7 +1462,8 @@ struct Choir {
     uint16_t gait=0;
     Stage prior=Quiet;
     uint8_t priorAge=0;
-    int16_t severed=4;
+    int8_t severed=4; // -3..3 mouths, 4 means intact
+    CrossingPose crossing{};
     void enter(Stage next,int now) {
         prior=stage;
         priorAge=uint8_t(clamp(age(now),0,255));
@@ -1366,6 +1488,7 @@ struct Choir {
 };
 static_assert(sizeof(Choir)==52);
 struct ChoirHunt {
+    Bot::Bound bound{};
     int quarry=-1, seen=0, scanAt=0, pathAt=0, singAt=0, swingAt=0;
     int phrase=0, callAt=0, rushAt=0, wanderAt=0, weepAt=0;
     int interestUntil=0, pulseAt=0;
@@ -1508,7 +1631,9 @@ struct History {
 };
 // The Undertide is a manifestation, never a member of the local patrol.
 constexpr int tideSource=actors, choirSource=actors+1;
-struct Haunting {
+// Common motion bytes. A victim's outfit is present on the wire only
+// during the short animation after a fatal catch.
+struct HauntMotion {
     int choirAt = -9999, breachAt = -9999;
     Vec breach{};
     struct Gaze {
@@ -1529,6 +1654,13 @@ struct Haunting {
     // A fatal catch vacates the actor slot immediately. The throat carries
     // only a costume and an animation clock, never a second live actor.
     uint8_t swallowAt=0, mealLook=0, mealFaction=0;
+    CrossingPose crossing{};
+};
+struct Haunting : HauntMotion {
+    wear::Outfit mealOutfit{};
+    uint8_t mealShield=0;
+    bool dressedMeal() const {return swallowAt && !mealFaction;}
+    static constexpr int crossingTicks=111, runningTicks=106;
     static constexpr int commit=296, warning=48, takeoff=10, touch=40;
     static constexpr int bite=warning, draw=26, spit=104, flight=36;
     static constexpr int landing=bite+spit+flight, recover=35, reprieve=Tumble::recovery+76;
@@ -1558,7 +1690,7 @@ struct Haunting {
         if (!leapAt) return breach;
         if (stopped) age=std::min(age,leapAt+takeoff+stopped-1);
         const float f=airborne(age);
-        return breach+(offset()-direction()*lip)*(.72f*f+.28f*curve(f));
+        return breach+(offset()-direction()*lip)*f;
     }
     Vec jaws() const {return shell(leapAt+touch)+direction()*lip;}
     Vec rim(float angle,float scale=1) const {
@@ -1577,8 +1709,14 @@ struct Haunting {
     bool validLeap(int time) const {
         if (captive< -1 || captive>=actors || stopped>touch-takeoff || std::abs(int(stance))>31417) return false;
         const int age=time-breachAt;
+        if(!crossing.valid(crossing.running?runningTicks:crossingTicks) || (crossing.phase &&
+            (breachAt<0 || age<commit || leapAt || retreatAt)))return false;
         if (retreatAt && (breachAt<0 || retreatAt>age || retreatAt<commit || leapAt || pace))return false;
         if(!swallowAt && (mealFaction || mealLook))return false;
+        if(dressedMeal()) {
+            if((mealLook>>4)>=raiderCount || mealShield>1 || (mealShield && !(mealLook&1)) ||
+               !mealOutfit.matches(mealLook&1,mealLook&2))return false;
+        } else if(mealShield || !mealOutfit.empty())return false;
         if (!leapAt) return !aimX && !aimZ && captive<0 && !stopped && !swallowAt;
         const int t=phase(age);
         if(swallowAt && (captive>=0 || stopped || swallowAt<bite || swallowAt>=bite+spit ||
@@ -1586,7 +1724,10 @@ struct Haunting {
         return breachAt>=0 && leapAt>=commit && t>=0 && (swallowAt || t<=landing) && offset().len()<=reach+.01f &&
                (!stopped || (t>=takeoff+stopped && captive<0));
     }
-    void resetLeap() { aimX=aimZ=0; leapAt=stopped=swallowAt=mealLook=mealFaction=0; captive=-1; }
+    void resetLeap() {
+        aimX=aimZ=0;leapAt=stopped=swallowAt=mealLook=mealFaction=mealShield=0;
+        mealOutfit={};captive=-1;
+    }
     static Vec choir(const Room& room) {
         return {room.x,room.z - room.d*.5f + 3.42f};
     }
@@ -1601,6 +1742,7 @@ struct Haunting {
 };
 // No target identity, jump budget or remembered position is replicated.
 struct TideHunt {
+    Bot::Bound bound{};
     SightTrack track{};
     int quarry=-1, seen=0, scanAt=0, nextJump=0, pathAt=0, stranded=0;
     int jumps=0;
@@ -1912,6 +2054,7 @@ struct Game {
     void landing(int id,float speed);
     void advanceWounds(int id);
     void walkNpc(int id,Vec delta);
+    void crossCover(int id);
     void pulse(int id);
     void magazine(int id,Item frame,float duration,int amount);
     void handling(int id,Item frame,float before,float after,int count);
@@ -2026,7 +2169,7 @@ struct Game {
     void scavenge(int id);
     void launch(int id,Vec direction,bool cantor);
     void advanceThrow(bool cantor);
-    void clearThrow(int id);
+    void clearMotion(int id);
     Actor impactPose(int id) const;
     bool held(int id) const {
         return haunt.holds(id) || choir.holds(id) || (id>=0 && id<actors && a[id].fall.active());

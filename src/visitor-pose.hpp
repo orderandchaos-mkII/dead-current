@@ -1,6 +1,7 @@
 #pragma once
 #include "game.hpp"
 #include "vec3.hpp"
+#include "leap.hpp"
 
 namespace dc {
 // Local +X is the animal’s left. Sample the same small set of joints on
@@ -22,6 +23,7 @@ struct VisitorPose {
     float t,walk=0,phase=0,investigate=0,act=0,breath,shift=0;
     float wind=0,attack=0,settle=0,air=0,run=0,gaze=0,strike=0,distance=3,vent=0;
     bool closeSwing=false,cooled=false,dead=false;
+    leap::Pose bound{};
     static float smooth(float u){u=clamp(u,0.f,1.f);return u*u*(3-2*u);}
     VisitorPose(int subject,float seconds,int mode=0):id(subject),clip(mode),t(seconds) {
         breath=std::sin(t*2.21f+.28f*std::sin(t*4.86f));
@@ -56,6 +58,32 @@ struct VisitorPose {
         }
         if(id==20)sampleKiln(a);
         if(id==13)openPacks(motion,u,a.focusHeight);
+        bound=leap::pose(a);
+        if(a.leap) {
+            // The centre is moving under its own momentum. Don't play
+            // a stride during push-off, flight or the braking step.
+            walk=run=bound.stride;
+            shift=walk*std::sin(phase*2*pi);
+            if(id!=16)air=bound.fold;
+            settle=bound.land;
+            if(id==13) {
+                // Counterweight the luggage, keeping the cases shut.
+                braceDown=bound.gather;
+                lifted=bound.fold;
+                lurch=.77f*bound.drive-.54f*bound.stretch-.16f*bound.rail;
+                crash=.46f*bound.land+.29f*bound.follow;
+                lurch+=.242f*bound.follow-.085f*bound.rebound;
+            } else if(id==20) {
+                kiln.brace=bound.gather;
+                kiln.drive=bound.drive;
+                kiln.fold=bound.fold+.19f*bound.rail;
+                kiln.reach=bound.stretch;
+                kiln.impact=.8f*bound.land+.34f*bound.follow;
+                kiln.brake=bound.follow;
+                kiln.sniff=kiln.hipShift=0;
+                kiln.clock=bound.flight;
+            }
+        }
         if(a.emerging())riseFromBag(a);
         // The moving pose freezes at the moment of impact. No reset to idle.
     }
@@ -66,9 +94,18 @@ struct VisitorPose {
         const float top=smooth(p.y/1.48f);
         p.z+=top*(run*.23f+attack*.217f-.116f*wind);
         p.y-=top*(wind*.107f+settle*.196f);
+        // Delay the head and upper carriage behind the planted feet.
+        // Porter and Listener already have their own deep hip compression.
+        if(bound.gather || bound.drive || bound.follow || bound.rebound) {
+            const float weight=id==16?.28f:id==13?.54f:id==11?1.19f:1.f;
+            const float load=id==10 || id==13?.076f:.24f;
+            p.y+=top*weight*(-load*bound.gather+.078f*bound.drive-.132f*bound.follow+.059f*bound.rebound);
+            p.z+=top*weight*(-.139f*bound.gather+.119f*bound.drive+.133f*bound.follow);
+        }
         if(air>.001f && id<18) {
             const float tuck=1-smooth(p.y/.82f);
-            p.z-=air*tuck*.36f;p.y+=air*tuck*.192f;
+            p.z-=air*tuck*(.36f-.21f*bound.rail);
+            p.y+=air*tuck*(.192f+.16f*bound.rail);
         }
         if(twist!=0) {
             float pivot=smooth((p.y-.17f)/.76f);
@@ -82,27 +119,32 @@ struct VisitorPose {
         const float swing=clamp((u-.624f)/.376f,0.f,1.f);
         float lift=std::sin(pi*swing);
         return {side*(span+.094f*air),height*walk*lift*lift*(1+.34f*run)+air*(.179f+.062f*side),
-                distance*(.312f-u+smooth(swing))*walk*(1+.25f*run)-.237f*air};
+                distance*(.312f-u+smooth(swing))*walk*(1+.25f*run)-.237f*air
+                +side*.165f*(bound.drive-bound.stretch)+.149f*bound.stretch};
     }
     struct OperatorJoints { Axes hip,body,tv; };
     OperatorJoints operatorJoints() const {
-        float lean=.06f+.19f*run+.22f*wind-.155f*attack;
+        // Operator keeps the screen upright as the trunk folds forward.
+        float lean=.06f+.19f*run+.22f*wind-.155f*attack+.31f*bound.gather+.245f*bound.fold;
         Axes hip({shift*.038f,.925f+.024f*std::cos(phase*4*pi)*walk-.11f*wind-.13f*air,0},
                   -.159f*shift,-lean);
         Axes body(hip.c,.242f*shift+.117f*investigate-.3f*attack,-lean,.053f*shift);
         V3 nape=body.at(0,.738f,.015f);
         Axes tv(nape+body.y*.263f+body.z*.036f,
                 gaze*.6f+.074f*breath+.285f*investigate-.31f*wind,
-                -.109f-.033f*breath+.214f*wind-.166f*attack,
+                -.109f-.033f*breath+.214f*wind-.166f*attack+.12f*bound.stretch,
                 -.089f+.277f*investigate-.29f*wind+.067f*shift);
         return {hip,body,tv};
     }
     struct ListenerJoints { Axes hips,spine,neck;float aim; };
     ListenerJoints listenerJoints() const {
         float body=1.054f+.047f*walk*std::sin(phase*4*pi)+.026f*breath-.136f*investigate;
-        Axes hips({-.068f+.103f*shift,body,0},.104f*shift);
+        // Listener twists sideways and presents the ear over the rail.
+        body-=.18f*bound.gather;
+        Axes hips({-.068f+.103f*shift,body,0},.104f*shift-.38f*bound.fold);
         Axes spine(hips.c,.114f*shift,-.334f-.206f*act-.087f*investigate,.214f+.113f*shift);
         float aim=.53f*gaze+.578f*std::sin(1.96f*t)*(.29f+.71f*investigate)*(1-act);
+        aim+=.49f*bound.drive-.31f*bound.stretch;
         Axes neck(spine.at(.104f,.83f,.147f)+V3{0,0,.159f*act},aim,-.169f-.29f*investigate+.391f*act,-.27f*investigate);
         return {hips,spine,neck,aim};
     }
@@ -110,10 +152,10 @@ struct VisitorPose {
     HartJoints hartJoints() const {
         const float dip=clip==0?.27f+.082f*breath:0;
         Axes body({.068f*shift,1.634f+.035f*breath+.058f*walk*std::sin(phase*4*pi),0},
-                  -.061f*shift,-.167f*act+.019f*breath,.066f*shift);
+                  -.061f*shift,-.167f*act+.019f*breath+.282f*bound.drive-.237f*bound.stretch-.151f*bound.land,.066f*shift);
         V3 poll=body.at(0,.051f,.515f)+V3{.123f*shift+.273f*investigate,.471f+.053f*breath-
                              (.754f*act+dip*2.26f)+.12f*investigate,.481f+.163f*act};
-        float pitch=.227f-dip*1.41f+.037f*breath-.717f*act+.12f*investigate;
+        float pitch=.227f-dip*1.41f+.18f*bound.drive-.16f*bound.stretch+.037f*breath-.717f*act+.12f*investigate;
         Axes face(poll,.103f*std::sin(t*2.73f)+investigate*.68f,pitch,.35f*investigate-.11f*shift);
         return {body,face,dip};
     }
@@ -128,6 +170,8 @@ struct VisitorPose {
         const float response=wind+.88f*attack;
         const float tail=settle*std::sin(14.32f*t);
         float cant=.091f+.153f*shift+.27f*investigate*wobble+.073f*std::sin(t*2.42f-.38f);
+        // The clapper trails the frame, then swings past it on touchdown.
+        cant+=.26f*bound.gather-.16f*bound.drive;
         V3 suspension{.146f*shift,2.794f+.049f*breath+.074f*walk*std::sin(phase*4*pi)
                             +.112f*wind-.071f*attack,0};
         Axes frame(suspension,.196f*shift,0,cant*.341f);
@@ -138,6 +182,7 @@ struct VisitorPose {
         shell.c=shell.at(0,-.974f,0);
         float swing=.112f*std::sin(3.24f*t-.41f)*(1-act)
                    +.343f*(wind*(1-ring)+ring*knock)+.136f*tail;
+        swing+=.28f*(bound.stretch-bound.drive)-.22f*bound.land;
         V3 centre=shell.c+shell.x*swing+V3{0,-.247f+.215f*swing*swing,.153f+.071f*response};
         Axes clapper(centre,-.56f*swing+.623f*gaze+.14f*shift,
                      -.109f+.139f*breath-.213f*investigate+.188f*wind,-.675f*swing+.114f*tail);
@@ -145,9 +190,10 @@ struct VisitorPose {
     }
     struct CollectorJoints { Axes trunk,head;float click; };
     CollectorJoints collectorJoints() const {
-        float click=act*act;
+        // Collector turns a shoulder through and snaps upright on release.
+        float click=act*act+.37f*bound.gather;
         Axes trunk({.082f*shift,1.036f+.048f*walk*std::sin(phase*4*pi)+.029f*breath-.092f*investigate,0},
-                   -.192f*shift+.216f*act,-.091f-.298f*investigate-.17f*click,-.132f+.087f*shift);
+                   -.192f*shift+.216f*act-.49f*bound.fold,-.091f-.298f*investigate-.17f*click,-.132f+.087f*shift+.26f*bound.drive);
         Axes head(trunk.at(0,1.008f,.058f),-.194f-.51f*investigate+.081f*shift,
                   -.061f-.491f*investigate-.18f*click,.17f+.047f*breath);
         return {trunk,head,click};
@@ -171,11 +217,12 @@ struct VisitorPose {
         }
     };
     NegativeJoints negativeJoints() const {
-        float sway=.113f*shift+.044f*breath;
+        // Negative folds its neck back before the hind legs leave.
+        float sway=.113f*shift+.044f*breath+.16f*bound.fold;
         Axes body({sway,1.337f+.054f*walk*std::cos(phase*4*pi)-.109f*wind-.147f*attack,-.153f},
                   .171f*shift,-.043f-.163f*run-.122f*attack,.72f*sway);
         Axes lens({-.072f+.223f*std::sin(t*1.87f)+.26f*gaze,2.429f-.103f*run+.089f*breath-.31f*investigate
-            +.132f*wind-.251f*attack, .872f+.176f*investigate+.326f*attack},
+            +.132f*wind-.251f*attack-.245f*bound.gather, .872f+.176f*investigate+.326f*attack-.46f*bound.fold},
             gaze*.571f+.227f*std::sin(1.76f*t)*(1-act),-.204f+.063f*breath-.183f*attack,
             .186f*shift+.177f*breath+.176f*act);
         return {body,lens};
@@ -219,6 +266,9 @@ struct VisitorPose {
         // run. Compounding both boosts drove the kneecap above the belt.
         V3 foot=step(sign,.159f,1.24f-.112f*run,.144f-.006f*run);
         foot=foot+V3{sign*.1f*air,.236f*air,-air*(.26f+.12f*sign)};
+        // Fold the rear heel forwards under the frame on a rail. The
+        // leading boot stays slightly lower to feel for the landing.
+        foot=foot+V3{-.082f*sign,.125f+.047f*sign,.29f+.098f*sign}*bound.rail;
         V3 ankle=foot+V3{0,1,0}*.208f;
         V3 root=hip.at(sign*.123f,.068f,-.03f);
         V3 knee=hinge(root,ankle,{sign*.25f,.02f,1},.471f,.437f);
@@ -228,6 +278,10 @@ struct VisitorPose {
         V3 shoulder=body.at(sign*.285f,.58f,.015f);
         V3 fist=body.at(sign*(.398f+.153f*wind),-.122f+.132f*walk+.077f*shift*sign,
                    .082f-.34f*shift*sign+.09f*run);
+        fist.z+=sign*(bound.drive-bound.stretch)*.236f;
+        fist.y+=.193f*bound.fold;
+        // Bring the receiver clear of the uprights without winding up a strike.
+        if(sign<0)fist=fist+(body.at(-.146f,.308f,.281f)-fist)*bound.rail;
         float reach=sign<0?act:investigate*.76f+attack*.56f;
         fist=fist+(body.at(sign*.353f,.593f+.238f*wind,.692f-.361f*wind)-fist)*reach;
         V3 elbow=hinge(shoulder,fist,{sign*.56f,-.38f,-1},.382f,.398f);
@@ -263,6 +317,15 @@ struct VisitorPose {
     }
     Hoof hartLeg(const Axes &body,float sign,float fore) const {
         V3 hoof=step(sign,.237f,1.149f,.216f,fore>0?-.234f:0)+V3{0,0,1}*(.591f*fore);
+        // The Hart folds its forelegs under the sternum, brings the
+        // hocks through, then puts one forehoof out to catch the descent.
+        if(fore>0) {
+            hoof.y+=(.22f-.048f*sign)*bound.fold*(1-bound.stretch);
+            hoof.z+=.62f*bound.stretch-.167f*bound.fold;
+        } else {
+            hoof.y+=(.17f+.046f*sign)*bound.stretch;
+            hoof.z+=-.41f*bound.drive+.328f*bound.fold;
+        }
         V3 socket=body.at(sign*.21f,.085f,fore*.523f);
         V3 ankle=hoof+V3{0,.153f,-.047f};
         V3 fetlock=ankle+unit(socket-ankle+V3{0,0,1}*(fore*.44f))*.345f;
@@ -323,6 +386,11 @@ struct VisitorPose {
         const float stride=profile(Visitor::Negative).stride/(1+.25f*run);
         V3 foot=step(sign,front?.468f:.391f,stride,.262f,lag);
         foot=foot+V3{sign*(front?.102f:.132f)*wind,air*.245f,(front?.517f:-.686f)-.17f*air};
+        // Gather the hind pair under the lens, then reach with the front
+        // pair only once the last hock has passed the top bar.
+        foot=foot+V3{-.074f*sign,front?.117f:.197f,front?-.103f:.327f}*bound.rail;
+        foot.z+=front?.27f*bound.stretch:-.292f*bound.drive;
+        foot.y+=front?.087f*bound.drive:.126f*bound.stretch;
         V3 ankle=foot+V3{.029f*sign,.227f,front?-.092f:-.15f};
         V3 hip=(front?j.chest():j.hips())+j.body.x*(sign*(front?.258f:.231f));
         V3 mid=hip+j.body.x*(.09f*sign)-j.body.y*.182f+j.body.z*(front?-.102f:.156f);

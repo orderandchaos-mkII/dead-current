@@ -137,7 +137,8 @@ void App::base() {
         ui.text(x+84,y+16,"RAIDER   /   R",13,mint);
         string name=dialogue::names[character()];
         ui.text(x+84,y+38,name,std::min(24.f,(width-225)/std::max(1.f,ui.measure(name,1))));
-        if(button(r-130,y+20,116,"CHANGE",false,42)) {show(Roster);return;}
+        if(button(r-136,y+7,125,"CHANGE",false,32)) {show(Roster);return;}
+        if(button(r-136,y+43,125,"WARDROBE   /   W",false,33)) {show(Closet);return;}
     }
     int j=recommended();
     if (j>=0) {

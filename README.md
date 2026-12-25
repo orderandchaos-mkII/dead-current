@@ -43,14 +43,16 @@ From the safehouse, open **Relay Log** for the recovered tapes. Six contract rec
 
 You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host keeps a separate session profile for each player and clears it on disconnect.
+**Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host resets guest equipment and raid progress on disconnect. A [guest wardrobe](WARDROBE.md#shared-playtests) stays with that host.
 
 ## Controls
+
+The [movement guide](TRAVERSAL.md) covers vaulting, climbing, Horror leaps and three places to try them. The [wardrobe guide](WARDROBE.md) covers the six clothing collections, equipment and colour choices.
 
 | Input | Action |
 |---|---|
 | WASD, mouse | Move and look |
-| Shift, Space | Sprint and jump |
+| Shift, Space | Sprint and jump. Approach cover standing and press Space while moving forward to vault a low wall or climb onto a wide obstacle. Release forward to stop on landing. |
 | C, Z, Q / E | Crouch, prone, lean left or right |
 | Double-tap Z | Drop your backpack with everything inside. The sound carries. |
 | Left / right mouse | Fire or punch, hold to aim when equipped |
@@ -75,7 +77,8 @@ You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or st
 | On the map | Scroll or press + / − to zoom, drag or use WASD to pan. Click a contract or exit to locate it. F finds you in a raid. Home fits the district. |
 | O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.png) |
 | H, Esc | Controls, back or resume |
-| R at home or on the deployment screen | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and progress. |
+| R at home or on the deployment screen | [Choose a raider](captures/roster.png). Use arrows to browse, 1–3 to audition and Enter to confirm. All five share your gear and unlocked styles. Each has a separate outfit. |
+| W at home, in the roster, before deployment or at debrief | Open the [wardrobe](WARDROBE.md). Arrows choose a slot and piece, C changes colour, F tries a set and Tab previews the equipment. Enter saves. Esc cancels. |
 | Hold T in a raid | [Voice wheel](captures/voice-wheel.png). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
 | V, N in shared raids | Hold to speak, toggle incoming proximity chat |
 | T, O at base | Recommended trader, settings |
@@ -130,11 +133,11 @@ Use matching builds on a trusted private network. The default is UDP 29786. The 
 ./build/dead-current --connect 127.0.0.1
 ```
 
-Keep the host and clients on the same build. The current network format includes broken windows, so players who join mid-raid see which panes have shattered.
+Keep the host and clients on the same build. Players joining mid-raid see which panes have shattered and where each runner or Horror is in a vault or leap.
 
 The host simulates at 60 Hz for up to six players. Active clients receive 30 movement updates per second, with local prediction and input replay. A separate reliable channel carries inventory changes and the exchange. Other players receive only a container’s occupied flag until they open it. Voice uses 20 ms Opus frames within 23 metres. The exchange lists a particular stack or equipment copy at a total price. Completed trades influence trader prices.
 
-This is a private playtest protocol. There is no account service, persistent exchange, public matchmaking or reconnect recovery.
+This is a private playtest protocol. There is no account service, persistent exchange, public matchmaking or recovery of an active raid. A returning guest can recover their wardrobe on the same host.
 
 ## Build and test
 

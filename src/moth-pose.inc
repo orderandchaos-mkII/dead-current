@@ -43,6 +43,7 @@
         // Decouple the wingbeat from ground speed. Gliding, an occasional
         // tremor at rest, and a much faster stroke while chasing a lamp.
         float beat=t*18.13f+1.06f*std::sin(t*3.71f)+.28f*std::sin(t*6.41f);
+        beat+=1.62f*bound.drive-.71f*bound.stretch;
         float quiver=std::sin(beat-.76f);
         float hover=flight*(.32f+.132f*std::sin(t*4.07f)-.061f*quiver);
         float lift=hover+.176f*wind-.242f*settle-.163f*attack;
@@ -56,6 +57,8 @@
         float pitch=-.12f-.18f*investigate-.32f*run+.209f*wind-.78f*attack
                     +.139f*settle+.058f*flight*quiver;
         float sway=.067f*std::sin(t*1.706f)+flight*.176f*std::sin(t*3.06f-.614f);
+        roll+=.214f*bound.fold-.36f*bound.rail;
+        pitch+=.28f*bound.drive-.19f*bound.stretch;
         Axes thorax({sway,1.54f+lift+.042f*breath,-.136f*attack},cant,pitch,roll);
         // The light in its face keeps looking at the quarry as the body
         // rolls under it. The abdomen swings the opposite way to brake.

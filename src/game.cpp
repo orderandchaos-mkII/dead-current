@@ -267,11 +267,25 @@ void exposeEquipment(Loot &body) {
             if (pos>=0) for (auto &known:body.known) known.set(pos);
         }
 }
+// Preserve the horizontal death position used by the ragdoll and its
+// replicas. A runner or a creature killed over a fence leaves its kit on
+// the cap beneath it. The launch floor may be inside the obstacle here.
+float dropDeck(const Actor &a,WorldState bits) {
+    if(!a.jump || a.fall.active())return a.deck;
+    const float base=elevation(a.pos,bits);
+    float support=a.deck;
+    for(const auto *b:spatial(bits).get(a.pos).solid) {
+        if(!inside(a.pos,*b) || b->bank() || b->bridgeEdge() || b->stair())continue;
+        const float y=elevation(*b,bits)+b->y+b->h-base;
+        if(y>support && y<=a.deck+a.jump+.02f)support=y;
+    }
+    return support;
+}
 // On a body, the pack and rig are objects with their original grids. The
 // holster and slings remain immediately identifiable. Pockets still take time.
-void dropInventory(vector<Loot> &loot, const Actor &actor, Loadout &gear, Pockets &packed) {
+void dropInventory(vector<Loot> &loot, const Actor &actor, Loadout &gear, Pockets &packed, WorldState bits) {
     Loot corpse{actor.pos,1};
-    corpse.deck=actor.deck;
+    corpse.deck=dropDeck(actor,bits);
     for (int slot:{Rig,Backpack}) {
         Item k=gear.wear(slot);
         if (!holdsItems(k)) continue;
@@ -311,6 +325,8 @@ void Game::settle(int id, bool success,bool consumed) {
     u.gear.quick = b.gear.quick;
     if (success) {
         quietRelics(id);
+        // A distinct stream keeps cosmetic drops out of the combat RNG.
+        u.wardrobe.discover(raidSeed ^ (unsigned(u.runs)*2654435761u) ^ (unsigned(id)*2246822519u));
         // Reserve one recovered item until the trader receives it. A delivery
         // cannot be accidentally sold, redeployed or lost in another raid.
         for (int j = 0; j < jobCount; j++) {
@@ -336,7 +352,7 @@ void Game::settle(int id, bool success,bool consumed) {
         u.stash.arrange();
         u.gear = b.gear;
     } else if(!consumed) {
-        dropInventory(loot,actor,b.gear,carried[id]);
+        dropInventory(loot,actor,b.gear,carried[id],bits);
     }
     carried[id] = {};
     b.gear.clearGear();
@@ -349,9 +365,11 @@ void Game::settle(int id, bool success,bool consumed) {
     b.triggerHeld=b.reloadCount=b.changeLoad=0;
     b.vision = b.torch = 0;
     actor.look = 0;
+    actor.outfit={};
+    actor.faceShield=false;
     actor.laser=false;
     actor.hp = 0;
-    clearThrow(id);
+    clearMotion(id);
     b.result = success ? 1 : -1;
     b.portal.cancel();
     b.calling=0;
@@ -378,6 +396,8 @@ bool Game::command(int id, Command c) {
     if (raid && switchboard.carried(id,time) && op!=Op::Answer && op!=Op::Close &&
         op!=Op::Speak && op!=Op::Abandon)return fail(Problem::Busy);
     if (raid && held(id) && op!=Op::Abandon && op!=Op::Close) return false;
+    if (raid && actor.vault.active() && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak)
+        return fail(Problem::Busy);
     if (raid && actor.swing.frame && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak &&
         op!=Op::Pose && op!=Op::Light) return fail(Problem::Busy);
     Loadout &gear = raid ? b.gear : u.gear;
@@ -386,6 +406,11 @@ bool Game::command(int id, Command c) {
             return fail(Problem::Incompatible);
         auto &mode=gear.arms[k].mode;
         mode=uint8_t((mode+1)%std::size(coilNames));
+        return true;
+    }
+    if(op==Op::Dress) {
+        if(raid || k<0 || k>=raiderCount || !u.wardrobe.permits(c.outfit))return false;
+        u.wardrobe.looks[k]=c.outfit;
         return true;
     }
     if (op==Op::ChooseRaider) {
@@ -672,7 +697,7 @@ bool Game::command(int id, Command c) {
         actor.pose = actor.pose == k ? 0 : k;
         return true;
     case Op::Jump: {
-        if (actor.pose || actor.jump || b.vy>0 || b.stam<20) return false;
+        if (!b.canJump(actor))return false;
         // The completed field bears weight at the lip. An injured runner
         // can still take the last step. Keep normal stance and stamina rules.
         const bool supported=b.portal.open() && dist(actor.pos,aperture(b.portal.station))<1.43f;
@@ -682,7 +707,7 @@ bool Game::command(int id, Command c) {
         if (left) damage(id,left,id,Zone::LeftLeg,Impact::Standard,Harm::Strain);
         if (right && actor.hp>0) damage(id,right,id,Zone::RightLeg,Impact::Standard,Harm::Strain);
         if (actor.hp<=0) return true;
-        b.vy=(3.9f+.0035f*b.xp[2])*scale;
+        b.launchJump(scale);
         if(supported){
             // A limp can cap speed below one metre per second. Preserve
             // the chosen heading and help only a jump already in motion
@@ -697,8 +722,6 @@ bool Game::command(int id, Command c) {
                 b.velZ=int16_t(std::round(b.velZ*boost));
             }
         }
-        b.xp[2]=std::min(100.f,b.xp[2]+1);
-        b.stam-=20;
         return true;
     }
     case Op::Light:
@@ -958,7 +981,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         settle(target, false,consumed);
     else if (scav) {
         auto &s = scavs[target - firstScav];
-        if(!consumed)dropInventory(loot,victim,s.gear,s.packed);
+        if(!consumed)dropInventory(loot,victim,s.gear,s.packed,bits);
         s = {};
         s.lostAt=time;
         victim.look = 0;
@@ -967,6 +990,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         if (post>=0 && post<int(relief.lastLoss.size()))relief.lastLoss[post]=std::max(1,time);
     } else {
         Loot c{victim.pos, 1};
+        c.deck=dropDeck(victim,bits);
         if (victim.faction==2) {
             constexpr Item remains[]{SplitJaw,GallBladder,HaloEye,SumpMucus};
             if(victim.named()) {
@@ -1010,7 +1034,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         loot.push_back(c);
     }
     victim.hp=0;
-    clearThrow(target);
+    clearMotion(target);
     spill(target,source,before,zone,firstDrop,!consumed,impulse);
 }
 void Game::horrors() {
@@ -1262,6 +1286,8 @@ void Game::step() {
         }
         q.pitch = i.pitch;
         bool airborne = q.jump > 0;
+        const bool vaulting=q.vault.active();
+        const bool fastVault=q.vault.running();
         const bool caught=held(id);
         const bool sprinted=!caught && movement(q, b, i, bits);
         if (!caught && airborne && !q.jump) {
@@ -1270,7 +1296,7 @@ void Game::step() {
             if(q.hp<=0) continue;
         }
         if (!caught && b.footfall(q,airborne)) {
-            float v = airborne ? 1.5f : loud(b, q);
+            float v = vaulting ? (fastVault?1.45f:1.02f) : airborne ? 1.5f : loud(b, q);
             emit(Sound::Step, id, q.pos, v, b.load(), false, airborne);
             const auto underfoot=events.back().floor;
             auto &crossing=wetRun[id];

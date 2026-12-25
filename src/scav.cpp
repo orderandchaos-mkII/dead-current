@@ -239,7 +239,7 @@ int audibleHorror(const Game &g, int id) {
         if (q.hp <= 0 || q.faction != 2) continue;
         const bool wind=q.named() ?
             (q.action()==Gesture::Coil || q.action()==Gesture::Challenge) && g.encounter[other-firstVisitor].phase==g.time :
-            (q.look&4) && g.bots[other].release-g.time==tellTicks[hollow(q)];
+            !q.leap && (q.look&4) && g.bots[other].release-g.time==tellTicks[hollow(q)];
         if (!wind && g.bots[other].challenge!=g.time) continue;
         if (dist(q.pos, g.a[id].pos) <= 22 && clear(q.pos, g.a[id].pos, g.bits)) return other;
     }
@@ -643,22 +643,27 @@ void Game::scavenge(int id) {
     s.waitUntil = 0;
     if (nav::interrupted(v.pos,s.path,bits,s.pathDoors)) s.path.clear();
     while (!s.path.empty() && dist(v.pos, s.path.back()) < .026f) s.path.pop_back();
+    const bool quiet = cautious ||
+                       dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
+                       time - b.seen < 220 || b.suspect >= 0;
+    const float speed=leaving?route.returnPace:route.pace;
+    const float pace=quiet?std::min(1.58f,speed):speed;
+    const auto intent=quiet?nav::Intent::Quiet:nav::Intent::Travel;
     if (s.path.empty()) {
+        if (b.crossing.until>time && nav::shortcut(*this,id,s.path,goal,pace,intent))return;
         if (!canPlan) return;
         if (!itinerary(*this, id, goal, s.path)) {
+            if(nav::shortcut(*this,id,s.path,goal,pace,intent))return;
             if (leaving) s.exit = (s.exit + 1) % int(d.exits.size());
             else s.site = -1;
             return;
         }
     }
-    // Long survey runs move low and dark while looking for a find.
-    // The courier accepts more noise for a quick trip.
-    const bool quiet = cautious ||
-                       dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
-                       time - b.seen < 220 || b.suspect >= 0;
+    // Respect the route's chosen shore crossing and the caution of a
+    // loaded courier, even where a fence could shorten the trip.
+    if(nav::shortcut(*this,id,s.path,s.path.front(),pace,intent))return;
     if (quiet) { v.pose = 1; v.look &= ~8; }
-    walk(s.path.back(), quiet ? std::min(1.58f,leaving ? route.returnPace : route.pace) :
-                               leaving ? route.returnPace : route.pace);
+    walk(s.path.back(),pace);
     if (v.speed < .01f) s.path.clear(); // A door may have shut since planning.
 }
 } // namespace dc

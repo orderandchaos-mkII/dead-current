@@ -326,6 +326,7 @@ void Game::creatureCue(int id,int group,float volume) {
 
 void Game::perform(int id,const Actor &prior) {
     auto &v=a[id];
+    if(v.leap || prior.leap)return;
     auto &b=bots[id];
     const auto form=hollow(v);
     const bool bound=v.look&2;
@@ -397,8 +398,9 @@ void Game::perform(int id,const Actor &prior) {
     if (!bound && v.jump<=0 && !pouncing) {
         const float pivot=std::abs(std::remainder(v.yaw-prior.yaw,2*pi))*.54f;
         const float advance=std::max(travelled,pivot);
-        const float phase=b.gait+advance/gaitTable[form].stride;
-        if (int(phase*2)>int(b.gait*2) && time-b.land>9)
+        const bool back=b.bound.backing && b.bound.ready==time+1;
+        const float phase=b.gait+(back?-advance:advance)/gaitTable[form].stride;
+        if (std::floor(phase*2)!=std::floor(b.gait*2) && time-b.land>9)
             emit(Sound::Scrape,id,v.pos,travelled<pivot ? .30f : b.investigating() ? .46f : b.alert ? .74f : .5f);
         b.gait=phase-std::floor(phase);
         v.stride=uint8_t(int(b.gait*64)&63);

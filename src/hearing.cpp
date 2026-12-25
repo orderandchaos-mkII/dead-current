@@ -196,6 +196,8 @@ bool Game::investigate(int id) {
         return true;
     }
     const Vec dest=nav::steer(*this,id);
+    if(!beast && nav::shortcut(*this,id,b.route.corners,b.goal,rush?4.18f:raider?.79f:.91f,
+                               rush?nav::Intent::Hurry:nav::Intent::Quiet))return true;
     orders::face(v,dest,beast ? 9.2f : rush ? 6.8f : 2.3f);
     const Vec delta=dest-v.pos;
     const float d=delta.len();

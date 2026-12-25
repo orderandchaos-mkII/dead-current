@@ -619,7 +619,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if(!v.menu)lootFocus.begin(g,{q.x,eye,q.z},{sy*cp,sp,-cy*cp});
     int here = shelterRoom(q, g.bits);
     float t = v.time;
-    if (player.swing.frame || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
+    if (player.swing.frame || player.vault.active() || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
     float zoom = v.cleanPlate || (v.optic && p.kit().zoom()) ? v.zoom : 1.32f;
     float focal = 1.47f * (1 + (zoom - 1) * v.ads);
     const auto air=storm::sample(g.bits,g.time,q);
@@ -828,7 +828,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     if (!v.menu && g.haunt.present(tideAge) && dist(q,g.haunt.breach)<28) {
         Vec centre=g.haunt.shell(tideAge);
-        ls[12]=centre.x;ls[13]=elevation(centre,g.bits)+.76f;ls[14]=centre.z;
+        ls[12]=centre.x;ls[13]=elevation(centre,g.bits)+.76f+g.haunt.crossing.height();ls[14]=centre.z;
         ls[15]=(.71f+.17f*std::sin(tideAge*.087f))*(tideAge<180?-1.f:1.f);
     }
     for(int i=0;i<4;i++) if(ls[4*i+3] && g.outage({ls[4*i],ls[4*i+2]}))ls[4*i+3]=0;
@@ -986,7 +986,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 thrownActor(a,g.bits,q,j==id);
                 continue;
             }
-            if(j==id)continue;
+            if(j==id) {
+                if(a.vault.sideVault() && !v.cleanPlate) {
+                    const size_t start=data.size();
+                    human(a,g.time*tick,q,0,{},1,-1,nullptr,&rigs[j],true);
+                    const float base=a.floor(g.bits);
+                    for(size_t k=start;k<data.size();++k)data[k].p.y+=base;
+                }
+                continue;
+            }
             Vec d = a.pos - q;
             // Distant actors use their low-detail silhouette, including
             // across the full length of an open causeway.
@@ -1002,8 +1010,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 // Keep the short discovery loop at the bottom of the reach.
                 // Dropping this cosmetic cue never changes a loot transfer.
                 float phase=HumanPose::searchTime(g.time,j);
-                if(motions.append(data,(a.look>>4)&3,Motion::Search,phase,pi-a.yaw,
-                                  {a.pos.x,base+a.jump,a.pos.z})) {
+                if(searchActor(a,phase,base+a.jump)) {
                     if(d.len()<6.f)lootFocus.test(-1,data,start);
                     continue;
                 }
@@ -1027,7 +1034,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 human(a,g.time*tick,q,0,{},1,-1,&handling[j],&rigs[j]);
             } else actor(a,g.time*tick,q,&g.bits,&rigs[j]);
             if(a.faction==2) {
-                if(!a.named() && (a.look&7))encounters.signal(a,j);
+                if(!a.named() && !a.leap && (a.look&7))encounters.signal(a,j);
                 containReach(data,start,a.pos,g.bits,nav::body(a).lifted(a.jump));
             }
             for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
@@ -1240,11 +1247,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         if (tideAge>144 && g.haunt.present(tideAge)) {
             const float sinking=g.haunt.retreatAt?Haunting::curve((tideAge-g.haunt.retreatAt-63)/56.f):0;
             const float flight=g.haunt.airborne(tideAge);
-            shadow(g.haunt.shell(tideAge),0,2.28f,2.07f,(.73f-1.76f*flight*(1-flight))*(1-sinking));
+            shadow(g.haunt.shell(tideAge),0,2.28f,2.07f,
+                   (.73f-1.76f*flight*(1-flight))*(1-sinking)/(1+g.haunt.crossing.height()));
         }
         int elapsed=g.time-g.haunt.choirAt;
         if(cantor.present() && dist(q,cantor.pos)<47)
-            shadow(cantor.pos,cantor.yaw(),1.32f,1.04f,cantor.alive()?.74f:.34f);
+            shadow(cantor.pos,cantor.yaw(),1.32f,1.04f,(cantor.alive()?.74f:.34f)/(1+cantor.crossing.height()));
         else if(cantor.stage==Choir::Quiet && elapsed>=0&&elapsed<600)
             shadow(Haunting::choir(world(g.bits).rooms[0]),0,1.42f,1.1f,.71f);
         flush();
@@ -1303,14 +1311,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // Preserve world depth through the foreground draw.
         glUniform1i(u.mode, 2);
         glUniform2f(u.lens, View::deviceFocal * height / width, View::deviceFocal);
+        const wear::Sleeves sleeves{player.outfit,player.raider()};
         if (held) {
             if (tideHeld && heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge),v.descent);
         } else if(const auto *phone=g.switchboard.carried(id,g.time)) {
             const int k=int(phone-g.switchboard.lines.data());
             auto cradle=Receiver::cradle(g.bits.district,k,g.bits);
-            receiveCall(v,phone->raised(g.time),cradle,{q.x,eye,q.z},focal);
+            receiveCall(v,phone->raised(g.time),cradle,{q.x,eye,q.z},focal,sleeves);
         } else {
-            if (v.showDevice()) device(p,v,player.swing);
+            if (v.showDevice()) device(p,v,player.swing,player.vault,{q.x,eye,q.z},focal,sleeves);
         }
         flush();
     }

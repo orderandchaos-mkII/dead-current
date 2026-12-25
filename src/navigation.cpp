@@ -1,4 +1,5 @@
 #include "navigation.hpp"
+#include "leap.hpp"
 #include "rooms.hpp"
 #include <cstdlib>
 #include <queue>
@@ -536,6 +537,8 @@ bool horrorWalk(Vec a,Vec b,WorldState bits,Hull hull) {
     return !hit;
 }
 
+#include "leap.inc"
+
 Vec firstStride(Vec at,WorldState bits,Hull hull,int phase) {
     // A pocket between counters can fit a standing monster and still
     // leave it trapped. Require one clear lane on this side of the wall.
@@ -858,6 +861,163 @@ bool interrupted(Vec from,const vector<Vec> &route,WorldState bits,uint16_t &kno
         from=*p;
     }
     return false;
+}
+
+namespace {
+// Find the first actual body contact on a proposed straight leg, including
+// the thin slices used to represent an oblique fence. The route solver's
+// normal edges remain strictly walkable.
+float contactDistance(Vec from,Vec to,WorldState bits) {
+    const Ray segment{from,to,0,0};
+    float first=1;
+    Sweep(from,to,.36f).visit(bits,[&](const Block &solid){
+        Block b=solid;
+        b.w+=.72f;b.d+=.72f;b.y=0;
+        float lo,hi;
+        if(segment.intersect(b,lo,hi))first=std::min(first,lo);
+        return false;
+    });
+    return first*dist(from,to);
+}
+
+// A wide object needs a second, checked route off the top. Run the same
+// support and gravity code used by a player before committing a bot to it.
+bool through(const Game &g,int id,Vec start,Vec to,float speed,Vault &v,Vec &end,int &ticks) {
+    const Vec delta=to-start;
+    const float gap=delta.len();
+    if(gap<1.05f)return false;
+    Actor a=g.a[id];
+    Player p{};
+    p.health=g.bots[id].injury;
+    a.pos=start;a.pose=0;
+    v=planVault(a,p,delta*(1/gap),speed,g.bits);
+    if(!v.active() || v.distance>gap+.10f)return false;
+    ticks=v.duration();
+    end=start+v.dir*v.distance;
+    if(reserved(g,id,end))return false;
+    if(v.climb()) {
+        a.pos=end;
+        a.deck=v.endY-elevation(end,g.bits);
+        a.onCover=true;
+        const Vec step=v.dir*(speed*tick);
+        const int limit=std::min(225,int(4.35f/(speed*tick)));
+        for(int n=0;n<limit && (a.onCover || a.jump);++n) {
+            Vec d=step,vel{};
+            traverse(a,p,{},d,vel,g.bits);
+            ++ticks;
+            if(dist(a.pos,end+step*(n+1))>.04f || a.floor(g.bits)+a.jump>v.endY+.085f)return false;
+        }
+        end=a.pos;
+        if(a.onCover || a.jump || a.deck || dist(start,end)>gap+.10f ||
+           v.endY-a.floor(g.bits)>1.49f || reserved(g,id,end))return false;
+    }
+    // A closing leaf must not take a landing away from a committed squad.
+    const Sweep lane(start,end,.39f);
+    if(lane.crossings(g.bits))return false;
+#ifdef DC_FULL_DISTRICTS
+    if(lane.touches(g.bits.shutter()))return false;
+#endif
+    return !blocked(end,g.bits) && walkable(end,to,g.bits);
+}
+} // namespace
+
+bool shortcut(Game &g,int id,vector<Vec> &path,Vec goal,float pace,Intent intent) {
+    if(id<clients || id>=actors)return false;
+    auto &a=g.a[id];
+    auto &b=g.bots[id];
+    auto &c=b.crossing;
+    if((a.faction!=1 && a.faction!=scavFaction) || a.hp<=0 ||
+       a.deck || a.jump || a.fall.active() || a.vault.active() || b.usingCover() ||
+       b.dazed>g.time || b.trapped>g.time || b.magAt>=0 || g.held(id))return false;
+    const bool attack=intent==Intent::Attack,quiet=intent==Intent::Quiet;
+    const bool direct=attack || path.empty();
+    const float speed=pace*b.injury.pace();
+    if(speed<.55f)return false;
+    const Vec here=a.pos;
+    auto index=[&]() {
+        for(int j=int(path.size())-1;j>=0;--j)if(square(path[j]-c.via)<.001f)return j;
+        return -1;
+    };
+    if(c.until<=g.time || dist(c.goal,goal)>.48f || (direct ? dist(c.via,goal)>.48f:index()<0)) {
+        c.until=0;
+        if(g.time<c.probe || (!direct && path.size()<2))return false;
+        c.probe=g.time+10+id%6;
+        const float margin=quiet && a.faction==scavFaction ? 14.f:0.f;
+        const Hazards hazards(attack || intent==Intent::Hurry?nullptr:&g,here,margin,true);
+        // Compare the actual time of the move with the walk around it.
+        // A quiet looter needs a bigger saving than a fleeing patrol.
+        float best=quiet?1.55f:intent==Intent::Travel?.61f:.14f;
+        auto tryLeg=[&](Vec to,float walking) {
+            const float straight=dist(here,to);
+            if(straight<1.2f || straight>21.f || walking-straight<best*speed ||
+               hazards.crosses(here,to) || blocked(to,g.bits))return;
+            const float hit=contactDistance(here,to,g.bits);
+            if(hit>7.f || hit>straight-.91f)return;
+            const Vec start=here+(to-here)*(std::max(0.f,hit-.43f)/straight);
+            if(!walkable(here,start,g.bits))return;
+            Vault v;
+            Vec landing;
+            int ticks;
+            if(!through(g,id,start,to,speed,v,landing,ticks))return;
+            if(attack && (dist(landing,to)<3.65f || dist(here,start)>2.7f))return;
+            const float gain=(walking-dist(here,start)-dist(landing,to))/speed-ticks*tick;
+            if(gain<=best)return;
+            best=gain;
+            c.launch=start;c.via=to;c.goal=goal;
+            c.until=g.time+35+int(dist(here,start)/(speed*tick));
+        };
+        if(direct)tryLeg(goal,99.f);
+        else {
+            Vec last=here;
+            float length=0;
+            for(int j=int(path.size())-1;j>=0 && int(path.size())-j<=6 && length<34.f;--j) {
+                length+=dist(last,path[j]);
+                if(j+1<int(path.size()))tryLeg(path[j],length);
+                last=path[j];
+            }
+        }
+        if(!c.until)return false;
+    }
+    const Vec approach=c.launch-here;
+    const float step=approach.len();
+    const Vec aim=c.via-here;
+    a.yaw+=clamp(std::remainder(std::atan2(aim.x,-aim.z)-a.yaw,2*pi),-8.f*tick,8.f*tick);
+    if(step>.055f) {
+        if(!walkable(here,c.launch,g.bits)){c.until=0;return false;}
+        g.walkNpc(id,approach*(std::min(step,pace*tick)/step));
+        const float moved=dist(here,a.pos);
+        if(moved<.0001f){c.until=0;return false;}
+        a.speed=moved/tick;
+        b.walk+=moved;
+        if(b.walk>1.22f) {
+            b.walk=0;
+            g.emit(Sound::Step,id,a.pos,quiet?.41f:speed>3?.99f:.71f,
+                   a.faction==scavFaction?g.scavs[id-firstScav].gear.weight():14.f);
+        }
+        return true;
+    }
+    if(std::abs(std::remainder(std::atan2(aim.x,-aim.z)-a.yaw,2*pi))>.36f) {
+        a.speed=0;
+        return true;
+    }
+    // A new obstacle, injury, order or squadmate may have changed the
+    // choice on approach. Consume skipped corners only after revalidation.
+    Vault v;
+    int ticks;
+    c.until=0;
+    if(!through(g,id,here,c.via,speed,v,c.exit,ticks) || (attack && dist(c.exit,goal)<3.65f)) {
+        c.probe=g.time+18;
+        return false;
+    }
+    if(attack)b.standDown();
+    else if(!direct)path.resize(index()+1);
+    if(b.fleeing())b.escape.end+=ticks;
+    c.moving=true;c.pace=speed;c.vertical=0;
+    a.braced=false;a.pose=0;a.lean=a.duck=0;
+    a.look&=~(listeningWalk|scavSearch);
+    a.vault=v;
+    g.crossCover(id);
+    return true;
 }
 
 Vec steer(Game &g,int id) {

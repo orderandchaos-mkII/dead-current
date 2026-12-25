@@ -213,7 +213,7 @@ float scan(Ray ray,WorldState bits,bool sound){
         if(gateContact(bits,i,d.doors[i],[&](const Block &leaf){return ray.intersectWorld(leaf,bits,a,b);}))
             return 1;
     for(const auto &w:d.blocks)if(ray.intersectWorld(w,bits,a,b)){
-        if(sound||w.sheet==0||w.sheet==-2||w.sheet==-3)return 1;
+        if(sound||w.masonry()||w.stair()||w.deck())return 1;
         loss+=(b-a)*std::hypot(dist(ray.a,ray.b),ray.h-ray.y)*1.42f;
     }
     if(!sound)for(const auto &w:d.trunks)if(ray.intersectWorld(w,bits,a,b))return 1;

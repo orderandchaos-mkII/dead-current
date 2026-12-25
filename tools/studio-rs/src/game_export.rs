@@ -2138,9 +2138,13 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                 emit_hull(&mut blocks,r.c.x,r.c.y,r.front.x.atan2(r.front.y),r.half.x*2.,r.half.y*2.,spec.height,0.,0);
             }
         } else {
+            // Keep rail and fence identity on the collision slices, even
+            // after rotation. A leap must clear the posts without planting
+            // on the narrow top. These retain their hard cover properties.
+            let tag=if matches!(spec.category,"Fencing"|"Railings"|"Roadside") || spec.id=="brick_pier_railings" {-5} else {0};
             for part in crate::footprint::wall_spans([w.ax,w.az],[w.bx,w.bz],false,terrain) {
                 let first=blocks.len();
-                emit_wall_segment(&mut blocks,part.a[0],part.a[1],part.b[0],part.b[1],spec.thickness,spec.height,0,&bridges);
+                emit_wall_segment(&mut blocks,part.a[0],part.a[1],part.b[0],part.b[1],spec.thickness,spec.height,tag,&bridges);
                 set_datum(&mut blocks[first..],&heights,part.base);
             }
         }
@@ -2167,7 +2171,9 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             let base=q.base(t).min(q.base(u));
             let top=q.base(t).max(q.base(u))+q.height;
             let start=blocks.len();
-            emit_hull(&mut blocks,p.x,p.y,yaw,q.width+0.002,d.length()/n as f32+0.003,top-base,0.,0);
+            // Bridge edges border non-playable water. Keep their real hard
+            // cover height for gunfire, but never offer a landing outside.
+            emit_hull(&mut blocks,p.x,p.y,yaw,q.width+0.002,d.length()/n as f32+0.003,top-base,0.,-4);
             for b in &mut blocks[start..] {
                 b.y=base-game_floor(&heights,b.x,b.z);
             }

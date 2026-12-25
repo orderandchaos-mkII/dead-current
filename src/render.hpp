@@ -1,5 +1,6 @@
 #pragma once
 #include "game.hpp"
+#include "wardrobe-palette.hpp"
 #ifndef DC_WEB
 #include "studio-bundle.hpp"
 #endif
@@ -280,6 +281,7 @@ struct Renderer {
     void init(const string &dir);
     void devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected=-1);
     static constexpr float previewLens = .849f;
+    void outfitPreview(const Actor &actor,float time,int focus,float left,float top,float w,float h);
     void previewMesh(float left, float top, float w, float h);
     void manifestation(int id,int clip,float elapsed);
     void horrorStudy(int id,int clip,float elapsed);
@@ -299,10 +301,12 @@ struct Renderer {
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q,bool inside=false);
     void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1,
-               const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr);
+               const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr,bool legsOnly=false,bool fitting=false,vector<GarmentRange> *seams=nullptr);
+    bool searchActor(const Actor &a,float phase,float base);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr,const ActorRig *rig=nullptr);
-    void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal);
-    void device(const Player &p, const View &v,const Swing &swing);
+    void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal,const wear::Sleeves &sleeves={});
+    void device(const Player &p, const View &v,const Swing &swing,
+                const Vault &vault={},V3 eye={},float focal=1.47f,const wear::Sleeves &sleeves={});
     void render(const Game &g, int id, View v, int w, int h);
 };
 void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light);

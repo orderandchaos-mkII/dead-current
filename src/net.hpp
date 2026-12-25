@@ -93,6 +93,7 @@ struct Snapshot {
     array<Vec, lootLimit> pos{};
     array<float, lootLimit> deck{};
     array<uint8_t, lootLimit> kind{}, outfit{}, pouch{};
+    vector<std::pair<uint16_t,FallenLook>> appearances;
     array<Find, lootLimit> shown{};
 };
 Packet encodeStrike(const Strike &s);
@@ -125,8 +126,10 @@ struct Prediction {
     struct Move {
         uint32_t number;
         Input input;
+        bool jump;
     };
     std::deque<Move> pending;
+    bool jumpQueued=false;
     uint32_t serial = 0;
     double elapsed=0;
     Actor actor{};
@@ -150,19 +153,29 @@ struct Prediction {
         if(held<=s.frame)return s;
         return {drawing,uint8_t(held)};
     }
-    void predictMotion(Input in,WorldState bits) {
+    // Bind the reliable request to one local movement tick. A snapshot
+    // already in flight makes canJump false. A refusal drops the preview
+    // with the corresponding input ack. Portal assists, wounds and audio
+    // belong to the authority.
+    void anticipateJump() {
+        if(valid && player.canJump(actor) && !player.portal.open())jumpQueued=true;
+    }
+    void predictMotion(Input in,WorldState bits,bool jump=false) {
+        if(jump && !player.portal.open() && player.canJump(actor))player.launchJump(player.health.jumpScale());
         const bool landing=actor.jump>0;
         movement(actor,player,in,bits);
+        if(landing && !actor.jump)player.vy=0;
         player.footfall(actor,landing);
     }
     void advance(Input in, WorldState bits) {
         if (!valid)
             return;
         if(winding && ++winding>=30)winding=0;
-        pending.push_back({++serial, in});
+        pending.push_back({++serial,in,jumpQueued});
+        jumpQueued=false;
         if (pending.size() > 32)
             pending.pop_front();
-        predictMotion(in,bits);
+        predictMotion(in,bits,pending.back().jump);
     }
     // One input sample per rendered frame at most. The fractional
     // remainder belongs to the next tick, including on 75/90/144 Hz screens.
@@ -180,15 +193,16 @@ struct Prediction {
         actor = s.a[id];
         player = s.player;
         valid = actor.hp > 0 && !actor.fall.active() && !s.haunt.holds(id) && !s.choir.holds(id);
-        if(!valid || actor.swing.grip!=drawing || actor.swing.frame>=viewSwing().frame)winding=0;
+        if(!valid || actor.vault.active() || actor.swing.grip!=drawing || actor.swing.frame>=viewSwing().frame)winding=0;
         if (!valid) {
             pending.clear();
+            jumpQueued=false;
             elapsed=0;
         }
         while (!pending.empty() && pending.front().number <= s.ack)
             pending.pop_front();
         for (auto &m : pending)
-            predictMotion(m.input,s.bits);
+            predictMotion(m.input,s.bits,m.jump);
     }
 };
 struct Client {
@@ -197,6 +211,8 @@ struct Client {
     ENetHost *host = nullptr;
     ENetPeer *peer = nullptr;
     uint32_t lastPoll = 0;
+    array<uint32_t,4> bookmark{};
+    bool guestSave=false;
     bool numberedVoice = false;
     uint16_t voiceSerial = 0;
     int id = -1;

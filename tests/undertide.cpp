@@ -92,6 +92,9 @@ void sidestep() {
     CHECK(dist(locked,g.haunt.jaws())<.001f && !g.held(0));
     const auto landing=g.haunt.shell(H::commit+H::touch);
     CHECK(dist(landing,g.haunt.breach)>5.f);
+    const Vec step=(landing-g.haunt.breach)*(1.f/(H::touch-H::takeoff));
+    for(int n=H::takeoff;n<=H::touch;++n)
+        CHECK(dist(g.haunt.shell(H::commit+n),g.haunt.breach+step*(n-H::takeoff))<.00002f);
     until(g,H::commit+H::bite);
     CHECK(g.a[0].hp==maxHealth && !g.haunt.holds(0));
     g.a[0].pos=locked;
@@ -212,6 +215,8 @@ void fatalCatch() {
     for(int when:{0,18,H::spit-1,H::spit+1}) {
         Game g(1);
         auto &u=g.user[0];
+        u.wardrobe.looks[u.raider].apply(wear::Dock);
+        u.gear.worn[0]=Visor;
         CHECK(u.stash.add(Survey) && u.stash.add(Motor));
         using P=Place;
         CHECK(g.command(0,{Action::Move,Motor,-1,{P::Store},{P::StoredBag,0,Pockets::storeKey(Survey)}}));
@@ -226,6 +231,8 @@ void fatalCatch() {
         auto stash=u.stash;
         const auto initial=g.loot.size();
         const auto look=p.look;
+        const auto style=p.outfit;
+        CHECK(!style.empty() && p.faceShield);
         until(g,H::commit+H::bite+when-1);
         g.events.clear();g.effects.clear();
         auto &health=g.p[0].health;
@@ -262,16 +269,21 @@ void fatalCatch() {
                 CHECK(decodeSnapshot(encodeSnapshot(g,0),s) && s.report.outcome==End::Consumed);
                 CHECK(decodeSnapshot(encodeSnapshot(g,1),s) && s.haunt.mealLook==look);
                 CHECK(s.haunt.swallowing(s.tick)==t);
+                CHECK(s.haunt.mealOutfit.codes==style.codes && s.haunt.mealShield);
             }
             if(!t) {
                 Snapshot s;
                 h.captive=1;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.captive=-1;
                 h.mealFaction=2;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealFaction=0;
+                h.mealShield=2;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealShield=1;
+                h.mealOutfit.codes[wear::Hat]=wear::Dock;
+                CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealOutfit=style;
             }
             g.effects.clear();
             g.step();
         }
-        CHECK(!h.swallowAt && !h.mealLook && g.loot.size()==initial);
+        CHECK(!h.swallowAt && !h.mealLook && !h.mealShield && h.mealOutfit.empty());
+        CHECK(g.loot.size()==initial);
     }
 }
 void shakeTrail() {

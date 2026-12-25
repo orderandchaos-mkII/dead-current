@@ -15,8 +15,12 @@ struct HumanPose {
     float struggle=0, kick=0, phone=-1;
     bool ready=false;
     // Optional presentation target for a remote player's support hand.
-    bool handling=false;
-    V3 guide{};
+    bool handling=false,fitting=false;
+    V3 guide{},edge{},lip{};
+    bool approaching=false;
+    float plant=0,over=0,passing=0;
+    bool climbing=false,sideVault=false;
+    float bank=0,leadSweep=0,trailSweep=0,exitStep=0,liftOffset=0;
     float lateral=0, advance=1, duck=0;
     float leftPain=0, rightPain=0, phase01=0, limpWalk=0;
     // Continuous third-person locomotion state (populated from ActorRig when live,
@@ -65,6 +69,38 @@ struct HumanPose {
         slopeRoll=hasRig ? rig->slopeRoll : 0.f;
         bodyLean=hasRig ? rig->lean : a.lean;
 
+        if(a.vault.active()) {
+            const auto &v=a.vault;
+            plant=v.plant();
+            over=v.reach();
+            passing=clamp(float(int(v.frame)-v.rise)/v.cross,0.f,1.f);
+            climbing=v.climb();
+            sideVault=v.sideVault();
+            if(sideVault) {
+                bank=v.bank();
+                // With the gun in the right hand, launch from the left
+                // foot. The right leg cuts out first, away from the palm.
+                leadSweep=smoothstep01(v.frame/(.96f*v.rise))*
+                    (1-smoothstep01((v.frame-v.rise-.33f*v.cross)/(.67f*v.cross+.76f*v.drop)));
+                trailSweep=smoothstep01((v.frame-.22f*v.rise)/(.78f*v.rise+.39f*v.cross))*
+                    (1-smoothstep01((v.frame-v.rise-.67f*v.cross)/(.33f*v.cross+.69f*v.drop)));
+                exitStep=smoothstep01((v.frame-v.rise-.29f*v.cross)/(.71f*v.cross+.28f*v.drop));
+                low=crawl=cautious=false;
+                proneFrac=0;
+            }
+            float feet;
+            v.at(v.frame,feet);
+            approaching=sideVault && v.frame<=v.rise;
+            if(approaching) {
+                liftOffset=v.liftAt(float(v.frame)/v.rise)-feet;
+                lip={0,v.lipY-feet,v.near+.356f-dist(v.origin,a.pos)};
+            }
+            const Vec d=v.hand-a.pos,r=dc::right(a.travelYaw()),f=dc::front(a.travelYaw());
+            edge={d.x*r.x+d.z*r.z,v.handY+(sideVault?.077f:.048f)-feet,d.x*f.x+d.z*f.z};
+            crouchFrac=v.tuck();
+            legsYawDelta=dropPulse=turnAmp=bodyLean=0;
+            headYawDelta=clamp(std::remainder(a.yaw-a.travelYaw(),2*pi),-.75f,.75f);
+        }
         ready=a.braced && proneFrac<.2f && !cautious && !held;
         duck=crouchFrac;
         if (ready) {
@@ -92,6 +128,8 @@ struct HumanPose {
         walk=clamp(effSpeed/walkRef,0.f,1.f);
         run=clamp((effSpeed-3.5f)*.38f,0.f,1.f)*(1.f-proneFrac)*(1.f-crouchFrac*.7f);
 
+        walk*=1-over;
+        run*=1-over;
         // Distance-locked cycle phase [0, 1) when live; clean fallback for stateless previews.
         if (hasRig) {
             gaitPhase01=rig->stridePhase;
@@ -106,7 +144,7 @@ struct HumanPose {
         swing=cautious ? creep.swing*.47f : std::sin(phase)*walk;
         lift=std::cos(phase)*walk;
         breath=.009f*std::sin(time*2.8f)+.013f*std::abs(swing);
-        tucked=std::min(1.f,a.jump*3.f);
+        tucked=sideVault?0:std::min(1.f,a.jump*3.f);
 
         // Inverted-pendulum hip vault: lowest at heel-strike / double-support (t=0, 0.5),
         // rising smoothly over the planted leg at mid-stance (t=0.25, 0.75).
@@ -177,6 +215,27 @@ struct HumanPose {
             neck.z+=(crawl?.045f:.123f)*torque;
             if(!crawl)neck.y-=.046f*melee.drive;
         }
+        if(sideVault) {
+            // Roll the trunk towards the left hand. The pelvis passes
+            // outside the shoulder line while the eyes stay on the exit.
+            eye=a.eye()-a.jump;
+            hip.y+=liftOffset;
+            neck.y+=liftOffset;
+            hip=hip*(1-over)+V3{.224f*bank,eye-.72f+.24f*bank,-.075f+.106f*bank}*over;
+            neck=neck*(1-over)+V3{-.136f*bank,eye-.194f,.086f+.193f*bank}*over;
+            if(approaching) {
+                const float brace=smoothstep01((lip.y+.23f-hip.y)*3.1f)*
+                                  smoothstep01((.59f-lip.z)*3.3f);
+                hip.z-=.133f*brace;
+                neck.z-=.088f*brace;
+            }
+        } else if(over>0) {
+            // Shift weight over the planted left arm and make room for
+            // the leading knee as the hips pass the front edge.
+            eye=a.eye()-a.jump;
+            hip=hip+V3{.101f*plant,.055f*over,.118f*over};
+            neck=neck+V3{-.061f*plant,-.34f*plant,.311f*plant+.07f*over};
+        }
         neck=neck+V3{flinch.x,0,flinch.z}*(crawl?.27f:1.f);
         up=V3::unit(neck-hip);
         front=V3::unit(V3::cross({1,0,0},up));
@@ -189,6 +248,7 @@ struct HumanPose {
             head.y=neck.y+.197f;
             head.z+=.037f*std::max(leftPain,rightPain);
         }
+        head.z+=sideVault?.293f*bank:.237f*plant;
         head=head+V3{flinch.x,0,flinch.z}*(crawl?.4f:1.4f);
         pitch=cautious ? creep.nod : clamp(a.pitch-flinch.z*1.59f,-.62f,.64f);
         // Sprinting lowers the muzzle slightly across the chest; prone keeps aim level forward.
@@ -219,6 +279,31 @@ struct HumanPose {
             if(grip==Grip::Long)aim=V3::unit(aim+V3{-.24f*load,-.028f*load+.59f*hit,-1.81f*hit-.77f*end});
             if(grip==Grip::Short)aim=V3::unit(aim+V3{-.44f*hit,1.52f*hit+.43f*load,-1.04f*hit});
         }
+        if(over>0)carryWeapon(hand,aim);
+    }
+    // A kneecap, coat hem or sole can sit several centimetres outside
+    // the solved limb. Roll its contact around the top corner during
+    // the approach only. The articulated limb owns the actual sweep.
+    void clearTrim(V3 &p) const {
+        if(!approaching || p.y>lip.y+.008f || p.z<lip.z-.006f)return;
+        const float raise=lip.y+.008f-p.y,back=p.z-lip.z+.006f;
+        p.z-=back*smoothstep01(1+(raise-back)*24);
+        p.y+=raise*smoothstep01(1+(back-raise)*24);
+    }
+    void carryWeapon(V3 &at,V3 &axis) const {
+        // Bring the barrel across the open side on approach. It must
+        // clear a high wall before the left hand has reached the top.
+        const V3 handle=sideVault ? V3{.31f+.16f*bank,-.13f+.035f*bank,.085f}
+                                  : V3{.31f,-.29f,.19f};
+        const V3 direction=sideVault ? V3{.73f-.46f*bank,.48f-.61f*bank,.44f+.46f*bank}
+                                     : V3{.21f,-.56f,.81f};
+        const float fold=approaching?std::max(over,smoothstep01((1.03f-lip.z)*1.75f)):over;
+        at=at*(1-fold)+(neck+handle)*fold;
+        axis=V3::unit(axis*(1-fold)+direction*fold);
+        if(approaching && at.y<lip.y+.18f) {
+            at.z=std::min(at.z,lip.z-.164f);
+            axis=V3::unit({axis.x,std::max(.56f,axis.y),std::min(.16f,axis.z)});
+        }
     }
     static float smoothstep01(float x) {
         const float t = clamp(x, 0.f, 1.f);
@@ -227,6 +312,7 @@ struct HumanPose {
     // Heel-strike (negative = toe up) -> flat mid-stance -> toe push-off (positive = heel up)
     // -> relaxed swing. Eliminates flat-boot stomping on players and humanoid AI.
     float bootPitch(float side) const {
+        if(sideVault)return side>0?-.23f*leadSweep:.32f*trailSweep;
         if (struggle > 0 || proneFrac > .5f || tucked > .15f || (leftPain || rightPain)) return 0.f;
         if (cautious) {
             const float t = std::fmod(creep.u + (side < 0 ? .5f : 0.f), 1.f);
@@ -254,7 +340,7 @@ struct HumanPose {
         return deg * (pi / 180.f) * walk * (1.f - proneFrac);
     }
     float bootYaw(float side) const {
-        (void)side;
+        if(sideVault)return side>0?.86f*leadSweep:.53f*trailSweep;
         if (struggle > 0 || proneFrac > .5f) return 0.f;
         return hasRig ? legsYawDelta : 0.f;
     }
@@ -363,6 +449,56 @@ struct HumanPose {
             foot.x+=side*std::max(-.085f,lateral*travel*side*.73f);
             foot.z=side*.055f-.11f*duck+advance*travel;
         }
+        if(sideVault) {
+            const bool lead=side>0;
+            const float sweep=lead?leadSweep:trailSweep;
+            socket=socket+V3{-.041f,.087f,.032f}*(side*bank);
+            // Move the feet together to the free side, with the rear
+            // heel behind the pelvis until the support hand releases.
+            const V3 clear=socket+(lead ? V3{.683f,-.115f,.246f+.161f*passing} :
+                                           V3{.611f,-.054f,-.375f+.29f*exitStep});
+            foot.y+=liftOffset;
+            const V3 stride{side*.132f,.116f+.07f*(lead?exitStep:1-exitStep)+liftOffset,
+                            lead?.086f-.405f*exitStep:-.318f+.61f*exitStep};
+            const V3 goal=stride*(1-sweep)+clear*sweep;
+            foot=foot*(1-over)+goal*over;
+            if(approaching) {
+                // Peel the boot up the near face before sweeping across.
+                // The toe extends 20 cm beyond the ankle at heel strike.
+                float under=smoothstep01((lip.y+.241f-foot.y)/.113f);
+                foot.z-=std::max(0.f,foot.z-lip.z+.217f)*under;
+            }
+            // Solve the two links in a rotating knee plane. The former
+            // upright pole would fold a sideways shin back on itself.
+            const V3 delta=foot-socket;
+            const float reach=clamp(std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z),.07f,.834f);
+            const auto axis=V3::unit(delta);
+            const V3 pole{.14f*side+.14f*sweep,.64f*sweep,1};
+            const auto bend=V3::unit(V3::cross(axis,V3::cross(pole,axis)));
+            const auto mid=socket+axis*(.5f*reach);
+            const float radius=std::sqrt(.418f*.418f-.25f*reach*reach);
+            auto joint=mid+bend*radius;
+            if(approaching && joint.y<lip.y+.174f && joint.z>lip.z-.17f) {
+                // Rotate the knee around the hip-to-ankle line, preserving
+                // both bone lengths. Choose the outboard part of this circle.
+                const V3 front=V3::unit(V3::cross(axis,V3::cross({0,0,1},axis)));
+                auto out=V3::cross(axis,front);
+                if(bend.x*out.x+bend.y*out.y+bend.z*out.z<0)out=out*-1;
+                const float limit=clamp((lip.z-.17f-mid.z)/std::max(.0001f,radius*front.z),-.98f,1.f);
+                const float cosine=clamp(std::min(limit,bend.x*front.x+bend.y*front.y+bend.z*front.z),-1.f,1.f);
+                joint=mid+(front*cosine+out*std::sqrt(std::max(0.f,1-cosine*cosine)))*radius;
+            }
+            return {socket,joint,socket+axis*reach};
+        }
+        if(over>0) {
+            const bool lead=side>0;
+            const float trailing=smoothstep01(passing*1.6f);
+            const float land=climbing && lead?smoothstep01((passing-.42f)*1.9f):0;
+            const V3 tuckedFoot{lead?.233f:-.11f,
+                .11f+(lead?.205f*(1-land):.12f+.08f*trailing),
+                lead?.133f+.085f*passing:-.306f+.176f*trailing};
+            foot=foot*(1-over)+tuckedFoot*over;
+        }
         // Apply Quake III lower-body yaw offset relative to torso around hip pivot.
         if (hasRig && std::abs(legsYawDelta)>.005f) {
             foot=twistAround(foot, {hip.x, foot.y, hip.z}, legsYawDelta);
@@ -389,7 +525,12 @@ struct HumanPose {
         // Subtle shoulder counter-rotation opposite leg swing during walk/run.
         const float counter=side*swing*(.028f+.032f*run)*(1.f-proneFrac);
         V3 shoulder=neck+up*-.051f+across*width+V3{0,0,-counter};
+        shoulder=shoulder+V3{-.075f,.15f,.025f}*(side*bank);
         if (near && !crawl) shoulder=shoulder+up*(side*.018f)+front*(side*-.014f);
+        if(fitting) {
+            const auto elbow=shoulder+V3{side*.093f,-.306f,-.039f+.012f*side};
+            return {shoulder,elbow,elbow+V3{side*.033f,-.289f,.124f+.031f*side}};
+        }
 
         // Contralateral crawl elbow drive: opposite phase to same-side knee.
         const float et=std::fmod(gaitPhase01+(side>0?.5f:0.f),1.f);
@@ -414,7 +555,7 @@ struct HumanPose {
             const V3 floorBrace{neck.x-.24f, std::max(.09f, neck.y-.34f), neck.z+.22f};
             glove=glove*(1.f-brace*.75f)+floorBrace*(brace*.75f);
         }
-        if(handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow || (side<0 && brace>.08f)) {
+        if(over>0 || handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow || (side<0 && brace>.08f)) {
             const float turn=melee.drive-.52f*melee.prepare;
             shoulder.z+=side*.079f*turn;
             if(grip!=Grip::Long) {
@@ -422,16 +563,31 @@ struct HumanPose {
                                               .341f+.065f*melee.prepare-.142f*melee.drive};
             }
             if(handling)glove=side>0 ? hand : guide;
+            if(over>0 && side<0) {
+                const V3 loose=neck+(sideVault ? V3{-.31f,-.214f,.113f} : V3{-.29f,-.283f,.327f});
+                glove=glove*(1-over)+(loose*(1-plant)+edge*plant)*over;
+                shoulder.z+=.074f*plant;
+                shoulder.y-=.06f*plant;
+            }
             if(phone>=0) {
                 const V3 ear=head+V3{.212f,-.112f,.055f};
                 const V3 reach=shoulder+V3{-.058f,-.088f,.559f};
                 glove=side>0?reach*(1-phone)+ear*phone:shoulder+V3{-.085f,-.54f,.137f};
             }
+            if(approaching && glove.y<lip.y+.08f && plant<.96f)
+                glove.z=std::min(glove.z,lip.z-.119f);
             // Two bones, one wrist target. The elbow travels in the outward
             // plane, including when a miss carries the hand across the chest.
             V3 d=glove-shoulder;
             float length=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
             V3 axis=V3::unit(d);
+            if(sideVault && side<0 && length>.642f) {
+                // Roll the supporting shoulder down to reach a low rail.
+                // Keep the arm links the same length through contact.
+                const float roll=std::min(.146f,length-.642f)*plant;
+                shoulder=shoulder+axis*roll;
+                length-=roll;
+            }
             length=std::min(.642f,length);
             glove=shoulder+axis*length;
             V3 pole={side*(.43f+.56f*melee.prepare),crawl?-.18f:-1.f,-.18f};

@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 15897244,
-    "sha256": "102e15010968f1d90e3c0771c180813fcd1a4f5f5d66544d72e94a4cc0ffc010"
+    "bytes": 16133832,
+    "sha256": "b7e0d17b179e732069c281f276b283c0c5f5e24a697ad0b28d79715eb2f78efa"
   },
   {
     "path": "data/type.bin.gz",
@@ -71,18 +71,18 @@
   },
   {
     "path": "data/switchyard.bin.gz",
-    "bytes": 19698218,
-    "sha256": "8b2577c153f674e23938a4e789424277a293d75ddcab2a014cef30e8d12e1f47"
+    "bytes": 19697980,
+    "sha256": "1974c3e3bf8fa11af876fb848b327926af32e39d365bded9b072b0be889434d6"
   },
   {
     "path": "data/breakwater.bin.gz",
-    "bytes": 16802468,
-    "sha256": "5bbfbb0fcfd352fdb4593f5806b17de03abaadbe43cfc7e114d9e19fca0aa0e6"
+    "bytes": 16803124,
+    "sha256": "37d818755663426329a5594d5a09a250b22fd2b28ee80b707007f7a38123394b"
   },
   {
     "path": "data/meridian.bin.gz",
-    "bytes": 21722961,
-    "sha256": "0525c48124b05c1f93b02081ce0ba36e1ceb260e2cfb902a332b10e49c1cb4e9"
+    "bytes": 21723461,
+    "sha256": "16d9e7eeab2e9ccae1945b040b22e22240f70b6a072bfce49a359cab7a547431"
   },
   {
     "path": "data/brush.bin.gz",

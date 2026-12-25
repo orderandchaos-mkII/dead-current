@@ -80,8 +80,12 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         // the other lifts, with a longer trailing step in the committed rush.
         const float step=pose.step*side, flight=std::max(0.f,side*pose.heel)*pose.stride;
         const float stride=.65f+.41f*body.reach;
-        V3 foot=p(.258f+.157f*body.bend,.038f+.30f*flight,step*stride-.20f*body.draw*side);
-        V3 knee=p(.251f+.14f*body.bend,.97f+.16f*flight,.161f+step*.369f+.269f*body.bend);
+        const auto &cross=pose.bound;
+        const float tuck=cross.fold*(.46f+.17f*side)+cross.rail*.14f;
+        V3 foot=p(.258f+.157f*body.bend,.038f+.30f*flight+tuck,
+                  step*stride-.20f*body.draw*side-.38f*cross.drive+.43f*cross.stretch);
+        V3 knee=p(.251f+.14f*body.bend,.97f+.16f*flight+.33f*tuck,
+                  .161f+step*.369f+.269f*body.bend+.56f*tuck);
         s.section(foot+V3{0,.052f,0},knee,.076f,.114f,1,voidInk,5,2);
         s.section(knee,p(.213f,1.893f,.0f),.119f,.168f,1,coat*.46f,5,1);
         s.section(foot+V3{0,0,.087f},foot+V3{0,.13f,.032f},.128f,.092f,1.94f,oil,7,3);
@@ -104,6 +108,8 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         // straddle the target, then open and follow through after release.
         const V3 drop{0,pose.drop,0};
         auto reach=[&](float x,float y,float z){return V3{side*x,y,z}-drop;};
+        moveTo(cross.fold,reach(.97f,2.45f,-.18f),reach(1.22f,2.09f,.28f),
+               reach(1.34f,1.78f+.34f*cross.rail,.64f+.54f*cross.stretch));
         moveTo(body.reach,reach(.902f,1.969f,1.03f),reach(.772f-.357f*swipe,1.84f,1.648f),
             reach(.67f-.724f*swipe,1.549f,2.182f));
         moveTo(body.clasp,reach(.806f,2.112f,1.081f),reach(.552f,2.16f+.152f*body.draw,1.438f),
@@ -283,7 +289,8 @@ void singer(Renderer &r,const Room &room,int ticks,bool near,Haunting::Gaze sigh
         v.p=rotate(v.p)+V3{c.pos.x,pose.floor,c.pos.z};
         v.n=rotate(v.n);
     }
-    if(live)containReach(r.data,first,c.pos,bits,nav::choirBody,pose.floor);
+    if(live)containReach(r.data,first,c.pos,bits,nav::choirBody.lifted(c.crossing.height()),
+                         pose.floor-c.crossing.height());
 }
 
 // A pressure front like the edge of a buckled record. The bright thread
@@ -333,6 +340,7 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
     const int elapsed=haunt.phase(ticks);
     const int held=elapsed-H::bite;
     const bool leap=elapsed>=0;
+    const auto bound=dc::leap::pose(dc::leap::tide,haunt.crossing);
     const bool feeding=haunt.swallowAt!=0;
     const float meal=feeding ? float(elapsed-haunt.swallowAt) : -1;
     const float gulp=feeding ? std::exp(-.084f*std::abs(meal-41))+
@@ -341,10 +349,10 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
     const float step=haunt.gait*(2*pi/65536.f), pace=haunt.pace/255.f;
     const float back=haunt.retreatAt?float(ticks-haunt.retreatAt):-1.f;
     const float brace=smooth((back-8)/39.f), roll=smooth((back-43)/53.f), pull=smooth((back-85)/40.f);
-    const float windup=leap ? smooth(elapsed/10.f)*(1-smooth((elapsed-10)/6.f)) : 0;
+    const float windup=leap ? smooth(elapsed/6.f)*(1-smooth((elapsed-7)/4.f)) : 0;
     const float flight=leap ? haunt.airborne(ticks) : 0;
     const float jump=4*flight*(1-flight);
-    const float land=leap ? smooth((elapsed-H::touch+5)/5.f)*(1-smooth((elapsed-H::touch)/10.f)) : 0;
+    const float land=leap ? smooth((elapsed-H::touch)/4.f)*(1-smooth((elapsed-H::touch-4)/12.f)) : 0;
     // First the hands take the landing. The face follows, shuts once and
     // recoils even when the teeth close on air.
     const float contact=leap && !haunt.stopped ? smooth((held+8)/8.f)*(1-smooth(held/14.f)) : 0;
@@ -372,13 +380,15 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         centre=haunt.shell(ticks);
         water=elevation(centre,*world);
     }
-    const float pitch=.096f*std::sin(2*t)-.25f*strike+clamp(haunt.diver.rise(),-.4f,.2f)*.48f*(1-aim)
+    const float pitch=.096f*std::sin(2*t)-.25f*strike+.26f*bound.drive-.18f*bound.stretch-.149f*bound.follow
+                      +clamp(haunt.diver.rise(),-.4f,.2f)*.48f*(1-aim)
                       -.23f*windup+.16f*jump-.23f*brace-.87f*roll-.23f*pull-.12f*land-.19f*contact+.09f*recoil+.125f*hold-.126f*spit-.058f*snap+.216f*gulp;
     const V3 side{std::cos(turn),0,-std::sin(turn)};
     const V3 face{std::sin(turn)*std::cos(pitch),std::sin(pitch),std::cos(turn)*std::cos(pitch)};
     const V3 top=Sculpt::cross(face,side);
-    const V3 floor{centre.x,water,centre.z};
-    const float heave=1.66f*jump-.48f*windup-.49f*land-.66f*contact+.17f*recoil+.106f*hold-.12f*snap;
+    const V3 floor{centre.x,water+haunt.crossing.height(),centre.z};
+    const float heave=1.66f*jump-.48f*windup-.49f*land-.66f*contact+.17f*recoil+.106f*hold-.12f*snap
+                     -.587f*bound.gather-.47f*bound.land-.162f*bound.follow+.065f*bound.rebound;
     V3 core=floor+V3{0,2.92f-4.6f*(1-draw+fall)-.209f*strike+heave+.087f*std::sin(3.7f*t),0}+
             face*(.21f*strike+.137f*std::sin(2.48f*t)+.32f*contact+.21f*spit-.16f*hold-.24f*recoil)
             +side*(.133f*std::sin(2.62f*t));
@@ -411,6 +421,11 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
             palm=palm+tide::up*(jump*(front ? 1.62f : 1.29f)+fold*.51f)
                       +face*(jump*(front ? .78f:-.34f)-fold*.36f)+side*(hand*.29f*fold);
             if (front) palm=palm+face*(.21f*swipe-.32f*windup)+side*(hand*.17f*land);
+            // Launch on the rear fists, fold the leading hands against
+            // the shell and catch on outstretched palms. Jaws stay shut.
+            palm=palm+tide::up*(bound.fold*(front?.71f:.46f)+.22f*bound.rail)
+                      +face*(front?-.44f*bound.drive+.37f*bound.stretch:.31f*bound.fold)
+                      -side*(hand*.22f*bound.rail);
             if (pace>.005f) {
                 const float phase=step+(hand>0 ? pi:0)+(front?0:pi);
                 palm=palm+(face*(-.69f*std::cos(phase))+tide::up*(.44f*std::max(0.f,std::sin(phase))))*pace;
@@ -501,6 +516,8 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         Actor victim{};
         victim.faction=haunt.mealFaction;
         victim.look=haunt.mealLook;
+        victim.faceShield=haunt.mealShield;
+        victim.outfit=haunt.mealOutfit;
         victim.yaw=std::atan2(-dir.x,dir.z);
         victim.pos={hips.x,hips.z};
         victim.jump=hips.y-.91f-.163f*into;
@@ -537,7 +554,8 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         if(near)vessel<5>(s,root,first,second,tip,width,.014f,tint,7,.207f*flail);
         else vessel<4>(s,root,first,second,tip,width,.014f,tint,4,.207f*flail);
     }
-    if(world)containReach(r.data,shellStart,centre,*world,nav::tideBody.lifted(1.66f*jump),water);
+    if(world)containReach(r.data,shellStart,centre,*world,
+                         nav::tideBody.lifted(1.66f*jump+haunt.crossing.height()),water);
 }
 } // namespace
 

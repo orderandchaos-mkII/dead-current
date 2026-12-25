@@ -7,7 +7,20 @@ void reset(int area);
 // A door command can invalidate a planned turn before the actor reaches it.
 bool interrupted(Vec from,const vector<Vec> &route,WorldState state,uint16_t &known);
 Vec steer(Game &g,int id);
+// Human routes can trade a walking detour for a measured crossing.
+// No extra graph edges are exposed to horror bodies or floor searches.
+enum class Intent { Quiet, Travel, Hurry, Attack };
+bool shortcut(Game &g,int id,vector<Vec> &path,Vec goal,float pace,Intent intent);
 Vec stalk(Game &g,int id);
+// An explicit jump keeps the facing and speed at the instant of launch.
+// The pursuit planner only requests a crossing with enough forward motion.
+bool jump(Game &g,int id);
+bool tryLeap(Game &g,int id,float entry=-1);
+void advanceLeap(Game &g,int id);
+bool crossBarrier(Game &g,int source);
+bool leapClear(Vec from,Vec to,float feet0,float feet1,WorldState bits,Hull hull);
+// A grounded test treats a walkable crate top as a solid column.
+bool crossingClear(const Actor &a,WorldState bits);
 bool horrorPath(Vec from,Vec goal,WorldState bits,Hull hull,vector<Vec> &out);
 bool approach(Vec from,Vec goal,WorldState bits,Hull hull,vector<Vec> &out);
 Vec nextCorner(Vec from,WorldState bits,Hull hull,vector<Vec> &path);

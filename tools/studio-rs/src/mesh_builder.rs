@@ -725,17 +725,19 @@ fn build_wall_span_single(
                 }
             }
         }
-        "mesh_fence" => {
+        "mesh_fence" | "yard_fence" => {
+            let low=wall_type=="yard_fence";
             let bay = target_bay.unwrap_or(2.4);
             let n_posts = ((len / bay).ceil() as usize).max(1) + 1;
             for i in 0..n_posts {
                 let z = (i as f32 / (n_posts - 1) as f32 - 0.5) * (len - 0.12).max(0.05);
                 f.box3(s, 0.0, 0.0, z, 0.12, h, 0.12, palette::IRON, 13.0);
             }
-            f.box3(s, 0.0, h - 0.08, 0.0, 0.08, 0.08, len, palette::ZINC, 13.0);
+            // The worn safety cap marks the low panel from either side.
+            f.box3(s, 0.0, h - 0.08, 0.0, 0.08, 0.08, len, if low {spec.cap} else {palette::ZINC}, 13.0);
             f.box3(s, 0.0, h * 0.5, 0.0, 0.06, 0.06, len, palette::ZINC, 13.0);
             f.box3(s, 0.0, 0.08, 0.0, 0.08, 0.08, len, palette::ZINC, 13.0);
-            let n_bars = ((len / 0.45) as usize).max(3);
+            let n_bars = ((len / if low {0.22} else {0.45}) as usize).max(3);
             for i in 1..n_bars {
                 let z = (i as f32 / n_bars as f32 - 0.5) * len;
                 f.box3(s, 0.0, 0.10, z, 0.03, h - 0.18, 0.03, palette::ZINC, 13.0);

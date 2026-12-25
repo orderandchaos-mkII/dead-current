@@ -250,7 +250,7 @@ float Game::openingAccuracy(int target,float distance) {
 
 bool Game::fireGuard(int id,int n,float power) {
     auto &b=bots[id];
-    if (n<0 || b.cd>0 || b.magAt>=0 || b.dazed>time || b.trapped>time) return false;
+    if (n<0 || a[id].vault.active() || b.crossing.moving || b.cd>0 || b.magAt>=0 || b.dazed>time || b.trapped>time) return false;
     float clarity=exposure(id,n);
     if (clarity<=0) return false;
     const auto &v=a[id], &q=a[n];
@@ -353,6 +353,8 @@ void Game::think(int id) {
     bool beast=v.faction==2;
     b.cd=std::max(0.f,b.cd-tick);
     if (v.hp<=0) return;
+    if (v.leap) {nav::advanceLeap(*this,id);return;}
+    if (!beast && b.crossing.moving) {crossCover(id);return;}
     if (beast) v.look &= 0x30;
     if (b.dazed>time || b.trapped>time) {
         v.speed=0;
@@ -406,6 +408,7 @@ void Game::think(int id) {
         v.speed=0;
         return;
     }
+    if (beast && (b.target>=0 || b.alert || b.investigating()) && nav::tryLeap(*this,id))return;
     if (beast && hunt(id)) return;
     if (!beast && (b.usingCover() || time<b.underFire) && fight(id)) return;
     if (!beast) {v.lean=0;v.pose=0;}
@@ -447,6 +450,9 @@ void Game::think(int id) {
                   : !blocked(candidate,bits,.5f)) b.goal=candidate;
     }
     const Vec dest=nav::steer(*this,id);
+    if(!beast && (b.alert || (b.route.corners.empty() && b.post<0)) &&
+       nav::shortcut(*this,id,b.route.corners,b.goal,b.alert?2.38f:1.18f,
+                     b.alert?nav::Intent::Travel:nav::Intent::Quiet))return;
     Vec delta=dest-v.pos;
     float d=delta.len();
     v.speed=0;

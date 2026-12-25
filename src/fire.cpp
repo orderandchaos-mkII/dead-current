@@ -52,7 +52,7 @@ void Game::displace() {
     for(int id=0;id<actors;++id) {
         auto &v=knock[id];
         if(!v.x && !v.z)continue;
-        if(a[id].hp<=0 || held(id) || a[id].fall.active()) {v={};continue;}
+        if(a[id].hp<=0 || held(id) || a[id].fall.active() || a[id].vault.active() || a[id].leap) {v={};continue;}
         Vec &p=a[id].pos;
         const Vec past=p;
         if(a[id].faction==2)nav::moveHorror(a[id],v*tick,bits);
@@ -165,7 +165,7 @@ void Game::pulse(int id) {
     auto &shooter=a[id];
     const auto &kit=b.kit();
     if(switchboard.carried(id,time) || b.cd>0 || b.reload>0 || b.energy()<=0 || b.holstered ||
-       shooter.swing.frame || !isFrame(kit.frame))return;
+       shooter.swing.frame || shooter.vault.active() || !isFrame(kit.frame))return;
     --b.gear.arms[b.gear.active].charge;
     b.cd=kit.cooldown();
     b.shotAge=0;

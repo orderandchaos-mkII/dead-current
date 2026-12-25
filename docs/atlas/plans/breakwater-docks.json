@@ -19747,6 +19747,57 @@
       ],
       "nodes": null,
       "panelWidth": null
+    },
+    {
+      "uid": "auto_wall_3_-184",
+      "kind": "poly",
+      "wallType": "mesh_fence",
+      "points": [
+        {
+          "x": 3.0,
+          "z": -184.0
+        },
+        {
+          "x": 16.0,
+          "z": -184.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "auto_wall_16_-184",
+      "kind": "poly",
+      "wallType": "yard_fence",
+      "points": [
+        {
+          "x": 16.0,
+          "z": -184.0
+        },
+        {
+          "x": 26.0,
+          "z": -184.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "auto_wall_26_-184",
+      "kind": "poly",
+      "wallType": "mesh_fence",
+      "points": [
+        {
+          "x": 26.0,
+          "z": -184.0
+        },
+        {
+          "x": 59.0,
+          "z": -184.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
     }
   ],
   "props": [
@@ -20758,7 +20809,14 @@
   },
   "terrainNodes": [],
   "suppressedAutoProps": [],
-  "suppressedAutoWalls": [],
+  "suppressedAutoWalls": [
+    [
+      3.0,
+      -184.0,
+      59.0,
+      -184.0
+    ]
+  ],
   "seed": 0,
   "buildingSeeds": {}
 }

@@ -1,6 +1,7 @@
 #include "receiver.hpp"
 #include "device-fit.hpp"
 #include "human-pose.hpp"
+#include "coat-sleeve.hpp"
 
 namespace dc {
 namespace {
@@ -483,18 +484,26 @@ void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int
 }
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
-void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,bool fitted=false) {
+void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,bool fitted=false) {
+    if(sleeves.cut) {
+        wear::coatSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,(fitted?.096f:.104f)*size);
+        return;
+    }
     auto at=[&](float t){return wrist+(elbow-wrist)*t;};
-    constexpr Color cloth{.084f,.317f,.317f};
+    const auto fabric=sleeves.jacket;
+    const auto cloth=sleeves.outer;
+    const auto cuff=fabric?wear::palettes[fabric].contrast:lead;
+    const auto piping=fabric?wear::palettes[fabric].trim:neon;
     s.section(wrist,elbow,(fitted?.043f:.055f)*size,(fitted?.096f:.104f)*size,1,cloth,9,1);
     for(int i=0;i<4;i++) {
         float t=.019f+i*.078f,rad=size*((fitted?.055f:.069f)+i*.004f);
-        closedSection(s,at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:lead,9);
+        closedSection(s,at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:cuff,9);
     }
-    closedSection(s,at(.326f),at(.348f),size*.085f,size*.086f,1,neon,9);
+    closedSection(s,at(.326f),at(.348f),size*.085f,size*.086f,1,piping,9);
     closedSection(s,at(.48f),at(.565f),size*.084f,size*.092f,1,cloth*.77f,9);
 }
-void fists(Renderer &r,const Swing::Pose &p,const View &v) {
+template<class Palm>
+void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,float reach,const wear::Sleeves &sleeves) {
     Sculpt s{r};
     constexpr Color leather{.258f,.152f,.152f};
     const HandTravel step(v.gait,1-DevicePose::ease(0,.46f,p.prepare+p.drive+p.follow));
@@ -511,6 +520,8 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v) {
         palm=palm+V3{.034f*step.move*step.swing-.036f*step.side-.041f*step.turn-.046f*d*step.run,
                      .032f*step.move+.026f*step.run+.030f*pump*step.swing-.023f*step.move*step.dip-.063f*step.land,
                      .052f*pump*step.sway+.013f*step.move*step.push};
+        const float weight=d<0?reach:0;
+        palm=palm+V3{d*.05f,-.12f,0}*v.gait.over;
         const V3 axis=Sculpt::unit({-d*(.37f+.13f*go),.74f-.5f*(d>0?go:0),.85f});
         const V3 u=Sculpt::unit(Sculpt::cross({0,1,0},axis));
         const V3 up=Sculpt::cross(axis,u);
@@ -518,26 +529,32 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v) {
         V3 x=(u*std::cos(angle)+up*std::sin(angle))*d;
         V3 y=up*std::cos(angle)-u*std::sin(angle);
         auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
-        V3 wrist=at(0,-.012f,-.062f);
-        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f);
-        closedSection(s,wrist,at(0,0,.043f),.055f,.063f,.94f,leather,9);
-        closedSection(s,at(0,.002f,-.04f),at(0,.002f,.034f),.062f,.071f,.93f,lead,9);
+        const auto open=[&](V3 from,V3 to){return from+(to-from)*weight;};
+        V3 wrist=open(at(0,-.012f,-.062f),brace.wrist);
+        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f,sleeves);
+        closedSection(s,wrist,open(at(0,0,.043f),brace.palm),.055f,.063f,.94f,leather,9);
+        closedSection(s,open(at(0,.002f,-.04f),wrist),open(at(0,.002f,.034f),brace.palm),.062f,.071f,.93f,lead,9);
         for(int n=0;n<4;++n) {
             float f=(n-1.5f)*.0315f;
             float far=.06f-(n==3?.017f:n==0?.007f:0);
-            V3 top=at(f,.034f,far);
-            V3 pad=at(f,-.012f,far+.012f);
-            closedSection(s,at(f,.034f,-.011f),top,.022f,.021f,1.14f,n==0?brass:slate,7);
+            const auto &finger=brace.digits[n+1];
+            V3 root=open(at(f,.034f,-.011f),brace.palm);
+            V3 top=open(at(f,.034f,far),finger.root);
+            V3 pad=open(at(f,-.012f,far+.012f),finger.joint);
+            closedSection(s,root,top,.022f,.021f,1.14f,n==0?brass:slate,7);
             closedSection(s,top,pad,.021f,.019f,1.11f,lead,7);
-            closedSection(s,pad,at(f,-.034f,.025f),.019f,.02f,1,leather,7);
-            closedSection(s,at(f,.04f,.016f),at(f,.04f,.024f),.022f,.023f,1,n==0?edge:lead,7);
+            closedSection(s,pad,open(at(f,-.034f,.025f),finger.tip),.019f,.02f,1,leather,7);
+            closedSection(s,open(at(f,.04f,.016f),root+(top-root)*.5f),
+                          open(at(f,.04f,.024f),root+(top-root)*.7f),.022f,.023f,1,n==0?edge:lead,7);
         }
-        closedSection(s,at(-.043f,-.016f,-.014f),at(-.066f,-.029f,.035f),.028f,.023f,1,slate,7);
-        closedSection(s,at(-.066f,-.029f,.035f),at(-.007f,-.039f,.053f),.022f,.016f,1,leather,7);
+        const auto &thumb=brace.digits[0];
+        const auto joint=open(at(-.066f,-.029f,.035f),thumb.joint);
+        closedSection(s,open(at(-.043f,-.016f,-.014f),thumb.root),joint,.028f,.023f,1,slate,7);
+        closedSection(s,joint,open(at(-.007f,-.039f,.053f),thumb.tip),.022f,.016f,1,leather,7);
     }
 }
 } // namespace
-void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 eye,float focal) {
+void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 eye,float focal,const wear::Sleeves &sleeves) {
     Sculpt s{*this};
     const float u=Haunting::curve((lift-.15f)/.85f);
     const float tilt=std::sin(u*pi),bob=.004f*std::sin(v.time*3.42f)*v.gait.scale;
@@ -572,7 +589,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     constexpr Color glove{.242f,.156f,.147f};
     const V3 palm=grip+V3{.11f,-.58f,-.15f}*(1-Haunting::curve(lift/.19f));
     const V3 wrist=palm+V3{.112f,-.111f,-.046f};
-    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f);
+    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f,sleeves);
     closedSection(s,wrist,palm+V3{.057f,.019f,-.001f},.059f,.078f,1.02f,glove,9);
     for(int i=0;i<4;i++) {
         V3 base=palm+stem*((i-1.5f)*.029f);

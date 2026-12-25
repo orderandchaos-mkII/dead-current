@@ -233,6 +233,7 @@ Profile::Profile() {
     stash=spares;
 }
 bool Profile::valid() const {
+    if(!wardrobe.valid())return false;
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
         for(auto &[key,pocket]:tree->nodes)if(pocket.partial || pocket.searchTag)return false;
@@ -279,10 +280,14 @@ bool Game::reachable(int id, int index) const {
         return std::abs(a[id].floor(bits)-s.standY())<.22f && dist(pos,s.display())<2.48f &&
             Ray{pos,s.display(),a[id].eye(bits),s.sy+.2f}.loss(bits,true)==0;
     }
-    if (loot[index].deck || a[id].deck) {
-        const auto &drop=loot[index];
+    // The Porter's four parcels share the body's support. Its deck is
+    // replicated once, leaving the parcel tags free to identify each bag.
+    const int body=loot[index].parcel()?luggageBody(index):-1;
+    const auto &drop=loot[body>=0?body:index];
+    if (drop.deck || a[id].deck) {
         const float y=elevation(drop.pos,bits)+drop.deck;
-        if(std::abs(a[id].floor(bits)-y)>1.15f)return false;
+        const float offset=y-a[id].floor(bits);
+        if(offset < -1.15f || offset > (drop.type==1?1.82f:1.15f))return false;
         if (index>=int(sites.size()))
             return dist(pos,drop.pos)<3.3f && Ray{pos,drop.pos,a[id].eye(bits),y+.39f}.loss(bits,true)==0;
     }
@@ -333,8 +338,9 @@ void Game::appearance(int id) {
     a[id].laser=a[id].hp>0 && player.laserOn();
     if (!l.lamp() || (player.holstered && l.helmetMod!=Torch)) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
-    a[id].look = (l.wear(Head) != None ? 1 : 0) | (l.wear(Body) != None ? 2 : 0) |
-                 (l.wear(Backpack) != None ? 4 : 0) | (player.torch ? 8 : 0) | (user[id].raider<<4);
+    const int role=user[id].raider;
+    a[id].dress(role,user[id].wardrobe.looks[role],l.wear(Head),
+                l.wear(Body)!=None,l.wear(Rig)!=None,l.wear(Backpack)!=None,player.torch);
 }
 // A transfer is committed only after validating the complete result. Slot IDs refer to
 // carried positions, never a row number in a filtered or concurrently changing container.

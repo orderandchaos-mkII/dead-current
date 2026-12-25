@@ -7,7 +7,7 @@
 #include "raid-map.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief, RaidMap };
+enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief, RaidMap, Closet };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -32,6 +32,7 @@ struct App {
     int id = 0, mx = 0, my = 0, scroll = 0, ask = 90, chosen = -1;
     bool online = false, alive = false, running = true, click = false, showPerf = false, focused = true;
     bool fire = false, ads = false, fired = false;
+    Input controls{};
     Page page = Base;
     string savePath, msg;
     // Local presentation time is independent of host snapshots.
@@ -86,6 +87,9 @@ struct App {
     bool prioritizeBag=false;
     void hotbar();
     Actor &me() { return game.a[id]; }
+    bool vaulting() const {
+        return game.a[id].vault.active() || (online && net.prediction.valid && net.prediction.actor.vault.active());
+    }
     Player &pack() { return game.p[id]; }
     Profile &user() { return game.user[id]; }
     void save();
@@ -113,6 +117,18 @@ struct App {
     Vec pointer{};
     int quadrant=-1, voiceRest=0;
     int character() {return alive ? me().raider() : user().raider;}
+    struct Fitting {
+        Page from=Base;
+        wear::Outfit look{};
+        int part=wear::Jacket,mode=0; // equipped kit, all gear or clothes only
+        float yaw=-.34f;
+        bool close=false,drag=false;
+    } fitting;
+    void dressing();
+    void dressEvent(const SDL_Event &e);
+    void saveLook();
+    Actor fittedActor(const wear::Outfit &look,int mode=0);
+    bool rosterPortrait=false;
     void roster();
     void pickRaider();
     void voiceWheel();

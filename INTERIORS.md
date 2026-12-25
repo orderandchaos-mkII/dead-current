@@ -54,6 +54,8 @@ The player is 72 cm across. Eleven footprints grew to make room for movement. Th
 
 Living Horrors use [individual standing heights and turning radii](src/horror-space.hpp). A route reserves space for the walking pose through the whole turn. This conservative choice can rule out a passage an animal might squeeze through sideways. The same clearance applies to a rush, forced displacement and landing. [Animated contact](src/horror-contact.hpp) limits a reaching limb at solid surfaces. Ordinary patrols require a clear first stride. A luggage ambush needs space for the Porter in the same room as the bag. If no safe position exists the bag remains searchable.
 
+A [leap over a low wall or fence](TRAVERSAL.md#ai-choices) needs room for the full body from takeoff to landing. Every doorway and shutter is excluded from the flight path, even when open. A Horror that cannot walk through an entrance still has to find another way in.
+
 ### Which doors work as cover?
 
 The [floor guide](tools/interiors/README.md) labels every playable entrance with a letter. The native survey moves each body along a straight line from 1.36 m outside to 1.36 m inside with all gates open. A player can cross all 577 entrances. These figures describe the immediate crossing. A pursuer still has to find a route there.

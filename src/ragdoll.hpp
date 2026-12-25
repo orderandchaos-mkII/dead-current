@@ -6,6 +6,17 @@ namespace dc {
 struct Renderer;
 class MotionBank;
 
+// Ranges of the live mesh can follow the same skeleton during a throw
+// or fall. The standard standing and walking passes never allocate them.
+struct GarmentRange {
+    enum Part { Boot, Shin, Calf, Knee, Thigh, Hem, Belt, Torso, Chest, Cape, Pack,
+                Lantern, Upper, Sleeve, Pauldron, Collar, Head, HeadCover, Eyewear,
+                Respirator, Guard, Headlamp, Hose };
+    Part part;
+    float side;
+    size_t begin;
+};
+
 // Local presentation only. The authoritative Actor and the loot stay in place.
 struct Ragdoll {
     using Point=V3;
@@ -28,6 +39,7 @@ struct Ragdoll {
     float remainder = 0;
     int age = 0, still = 0, outfit = -1, sweep = 0;
     bool sleeping = true, pack = false;
+    FallenLook clothes{};
     WorldState terrain{};
     void place(WorldState bits);
     void step(WorldState bits);

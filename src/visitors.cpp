@@ -45,22 +45,24 @@ void oxStride(Game &g,int id,float travel,float arc,bool seeking) {
     auto &v=g.a[id];
     auto &gait=g.bots[id].gait;
     const auto &f=profile(V::Kiln);
-    if(travel>0 && !v.focusHeight)v.focusHeight=1;
+    if(travel!=0 && !v.focusHeight)v.focusHeight=1;
     // A step can be driven entirely by a change of heading. Take
     // the longer arc so a corner never counts the same foot twice.
-    float span=std::max(travel/f.stride,std::abs(arc)/2.12f);
+    float span=std::max(std::abs(travel)/f.stride,std::abs(arc)/2.12f);
     if(span<.0001f)return;
     float prev=gait;
-    gait+=span;
-    v.stride=uint8_t(int(64*gait)&63);
+    gait+=travel<0?-span:span;
+    v.stride=uint8_t(int(std::floor(64*gait))&63);
     VisitorPose p(f.folio,g.time*tick);
     p.sample(v);
     for(bool fore:{true,false}) {
         float off=p.kilnOffset(fore);
-        int beat=int(2*(gait+off));
-        if(beat==int(2*(prev+off)))continue;
+        int beat=int(std::floor(2*(gait+off)));
+        const int prior=int(std::floor(2*(prev+off)));
+        if(beat==prior)continue;
+        if(travel<0)beat=prior;
         auto foot=p.kilnStep((beat&1)?-1.f:1.f,fore).sole;
-        float gain=travel>0?(seeking?.784f:.558f):.462f;
+        float gain=travel!=0?(seeking?.784f:.558f):.462f;
         g.visitorSound(id,Call::Foot,gain*(fore?1:.746f));
         auto &e=g.events.back();
         e.mass=fore?0:1;
@@ -92,6 +94,9 @@ bool shortAttack(V kind,float d) {
 }
 void begin(Game &g,int id,Gesture state,int duration) {
     auto &v=g.a[id];
+    // A noise still updates the destination. Defer the gesture so it
+    // cannot overwrite an airborne pose between two simulation steps.
+    if(v.leap)return;
     auto &e=g.encounter[id-firstVisitor];
     e.phase=g.time;
     e.until=g.time+duration;
@@ -438,6 +443,7 @@ bool Game::outage(Vec point) const {
 namespace {
 void push(Game &g,int who,Vec direction,float travel) {
     auto &q=g.a[who];
+    if(q.vault.active() || q.leap || q.fall.active())return;
     // Sweep in small steps with the same feet and closed doors as walking.
     for(float left=travel;left>0;left-=.12f) {
         const Vec to=q.pos+direction*std::min(left,.12f);
@@ -609,11 +615,14 @@ void attack(Game &g,int id,int age,float u) {
     const Vec line=front(v.yaw);
     if(k==V::Porter){porterAttack(g,id,age);return;}
     const float arc=visitorArc(k,e.close);
-    const float h=clamp(u*1.15f,0.f,1.f);
+    // Keep the wind-up and recovery in the pose. Use whole flight
+    // ticks so even the final step before contact has the same length.
+    const int flight=std::max(1,int(std::round((e.until-e.phase)/1.15f)));
+    const float h=clamp(float(age)/flight,0.f,1.f);
     const Vec previous=v.pos;
     const float lift=v.jump;
     if(!e.obstructed && dist(e.start,e.end)>.025f) {
-        const auto destination=e.start+(e.end-e.start)*Haunting::curve(h);
+        const auto destination=e.start+(e.end-e.start)*h;
         const float step=dist(v.pos,destination);
         // A closing door can stop a charge between any two contact tests.
         if(!nav::horrorWalk(v.pos,destination,g.bits,nav::body(k).lifted(std::max(lift,4*h*(1-h)*arc)))) {
@@ -862,6 +871,7 @@ void Game::visitorTurn(int id) {
         alert(*this,id,who,e.mark);
         return;
     }
+    if(v.leap) {nav::advanceLeap(*this,id);return;}
     if(k==V::Moth)mothFlight(*this,id);
     // Preserve the Ox's last planted stance as it stops to scent or
     // brace. Its free aim byte ramps between idle, walk and gallop.
@@ -869,6 +879,7 @@ void Game::visitorTurn(int id) {
         int target=v.speed>3.2f?24:v.speed>.1f?12:0;
         v.focusHeight+=int8_t(clamp(target-int(v.focusHeight),v.focusHeight>12?-2:-1,2));
     }
+    const float approachSpeed=v.speed;
     v.speed=0;
     v.glance=int8_t(v.glance*.89f);
     if(busy(*this,id))return;
@@ -952,6 +963,22 @@ void Game::visitorTurn(int id) {
         if (k==V::Bell) reach=std::min(reach,threat::ring-retreat*(f.wind+threat::bellPeriod)*tick);
         if (k==V::Operator) reach=std::min(reach,12.45f-retreat*(f.wind+2)*tick);
     }
+    // Keep the approach in the same gait as an ordinary pursuit. Once
+    // the load begins, advanceLeap owns the stride and both contact cues.
+    auto stepGait=[&](float step,float arc) {
+        if(k==V::Kiln) {oxStride(*this,id,step,arc,seeking);return;}
+        if(!step)return;
+        const float prev=b.gait;
+        b.gait+=step/f.stride;
+        if(std::floor(2*prev)!=std::floor(2*b.gait))visitorSound(id,Call::Foot,seeking?.69f:.42f);
+        b.gait-=std::floor(b.gait);
+        if(k!=V::Moth)v.stride=uint8_t(int(64*b.gait)&63);
+    };
+    const float heading=v.yaw;
+    if((seeking || b.distracted>time || b.searchUntil>time) && nav::tryLeap(*this,id,approachSpeed)) {
+        if(!v.leap)stepGait((b.bound.backing?-v.speed:v.speed)*tick,std::remainder(v.yaw-heading,2*pi));
+        return;
+    }
     if(tracking && !measuring && range<=reach && (range<.025f || face(v,b.goal)>.88f) && rayFree(*this,v.pos,b.goal)) {
         commit(*this,id,b.goal);
         return;
@@ -1015,12 +1042,6 @@ void Game::visitorTurn(int id) {
             if(k==V::Moth)v.jump=std::min(v.jump,mothClearance(v,bits));
         } else {b.route.corners.clear();b.route.retry=time+3;step=0;}
     } else step=0;
-    if(k==V::Kiln) {oxStride(*this,id,step,arc,seeking);return;}
-    if(!step)return;
-    const float prev=b.gait;
-    b.gait+=step/f.stride;
-    if(int(2*prev)!=int(2*b.gait))visitorSound(id,Call::Foot,seeking?.69f:.42f);
-    b.gait-=std::floor(b.gait);
-    if(k!=V::Moth)v.stride=uint8_t(int(64*b.gait)&63);
+    stepGait(step,arc);
 }
 } // namespace dc

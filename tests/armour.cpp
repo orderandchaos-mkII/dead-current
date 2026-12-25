@@ -51,7 +51,7 @@ void isolatedDamage() {
         CHECK(g.p[0].result==-1 && g.loot.back().packs.lossAt(Pockets::storeKey(k))==100);
     }
 }
-void wear() {
+void armourWear() {
     for (auto vest:{Weave,Carapace}) {
         auto g=raid(Shell,vest,true);
         auto &b=g.p[0];
@@ -217,6 +217,6 @@ void guards() {
 }
 }
 int main() try {
-    isolatedDamage();wear();geometry();pulseCases();headgear();guards();
+    isolatedDamage();armourWear();geometry();pulseCases();headgear();guards();
     std::cout<<"Seven body regions, two impact classes, independent condition, pose hits and 300 militia trials passed\n";
 } catch(const std::exception &e) { std::cerr<<e.what()<<'\n';return 1; }

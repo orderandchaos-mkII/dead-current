@@ -115,7 +115,16 @@ void App::debrief() {
     ui.rect(x,618,span,1,steel);
     const string status=ok ? to_string(b.recovered)+" items moved to stash" : "Carried kit lost";
     ui.text(x,642,status,17,tint);
-    ui.text(x,668,ok ? b.completed ? "Delivery ready at traders" : "Equipped gear retained" :
+    const auto latest=user().wardrobe.latest;
+    if(ok && latest) {
+        const string unlocked=string("W   /   Unlocked ")+wear::catalogue[latest>>4].pieces[latest&15];
+        const float space=span-(span>735 && b.completed?516:span>590?381:211);
+        ui.text(x,667,unlocked,std::min(15.f,space/std::max(1.f,ui.measure(unlocked,1))),mint);
+        if(click && mx>=x && mx<x+space && my>=663 && my<692) {
+            show(Closet);
+            return;
+        }
+    } else ui.text(x,668,ok ? b.completed ? "Delivery ready at traders" : "Equipped gear retained" :
             r.outcome==End::Consumed ? "Body and carried gear lost" : user().accepted ? "Active contracts retained" : "Stash retained",14,gray);
     if (button(end-193,641,193,"SAFEHOUSE  /  ENTER",true,46)) {show(Base);return;}
     if (span>590 && button(end-364,641,160,"GEAR + STASH",false,46)) {show(Pack);return;}

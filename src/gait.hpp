@@ -12,6 +12,7 @@ struct Gait {
     float phase=0, move=0, run=0, side=0, impact=0, turn=0;
     float crouch=0, crawl=0, stepLag=0, stanceLag=0;
     float lean=0, leanVel=0;
+    float over=0,plant=0,vaultBank=0;
     float strength=0, rotation=0, lastYaw=0, drop=0, settle=0;
     // Quake III style decoupled smoothers: instant physics, fluid camera.
     float lastEye=1.62f, stanceOffset=0, stanceRate=12.f;
@@ -31,7 +32,12 @@ struct Gait {
         if(dt<=0)return;
         const float travel=Player::stepLength(a);
         const float contact=pi*(p.leadFoot+clamp(p.walk/travel,0.f,1.f));
-        const float eyeNow=a.eye()-a.jump;
+        // Vault compression is already continuous and shared with hit
+        // detection. Don't treat it as repeated stance changes or steps.
+        over=a.vault.reach();
+        plant=a.vault.plant();
+        vaultBank=a.vault.bank();
+        const float eyeNow=a.vault.active()?1.62f:a.eye()-a.jump;
         if(!active) {
             phase=contact;
             lastYaw=yaw;
@@ -55,7 +61,7 @@ struct Gait {
         approach(stanceOffset,0,stanceRate);
         // Smooth stair / curb elevation changes (Q3 CG_StepOffset over STEP_TIME).
         const float groundDelta=ground-lastGround;
-        if(!a.jump && std::abs(groundDelta)>.012f && std::abs(groundDelta)<.65f) {
+        if(!airborne && !a.jump && std::abs(groundDelta)>.012f && std::abs(groundDelta)<.65f) {
             stepOffset=clamp(stepOffset-groundDelta,-.45f,.45f);
         }
         lastGround=ground;
@@ -131,7 +137,7 @@ struct Gait {
         const float loose=1-clamp(ads,0.f,1.f);
         const float stanceScale=1.f-.55f*crouch-.80f*crawl;
         const float nod=-(.0028f+.0040f*run)*std::cos(2*phase-.42f)*stanceScale;
-        return camera*loose*loose*(strength*nod-.024f*settle);
+        return camera*loose*loose*(strength*nod-.024f*settle-.155f*plant);
     }
     float roll(float ads) const {
         // Keep walking horizon level (no oscillating step/crawl roll), while deliberate
@@ -140,7 +146,7 @@ struct Gait {
         const float strafeBank=camera*loose*loose*bank*(.012f+.006f*run);
         const float adsDamp=1.f-.26f*clamp(ads,0.f,1.f);
         const float leanTilt=lean*(.122f+.060f*crawl)*adsDamp;
-        return strafeBank+leanTilt;
+        return strafeBank+leanTilt-camera*loose*loose*.107f*vaultBank;
     }
 };
 } // namespace dc

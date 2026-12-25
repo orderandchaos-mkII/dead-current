@@ -56,6 +56,7 @@ float eyeOpen(float seconds,int index,int count,float seed) {
 
 HollowRagdoll::Gait::Gait(const Actor &a,float t) {
     kind=hollow(a);
+    bound=leap::pose(a);
     origin=a.view();
     seed=a.rhythm*.761f+kind*.899f;
     time=t;
@@ -65,12 +66,16 @@ HollowRagdoll::Gait::Gait(const Actor &a,float t) {
     const float foot=phase*2*pi;
     const float u=a.progress();
     const auto act=a.action();
-    speed=clamp(a.speed/gaitTable[kind].chase,0.f,1.f);
+    // Translation during a vault isn't walking. Keep all support legs
+    // planted during compression and let the launch pose release them.
+    speed=a.leap?bound.stride:clamp(a.speed/gaitTable[kind].chase,0.f,1.f);
     sag=(a.look&2) ? 1.f : 0;
     focus=(a.look&quarrySeen)?1.f:(a.look&orienting)?.69f:0.f;
     listen=act==Gesture::Listen?pulseAt(u,.21f):0;
     challenge=act==Gesture::Challenge?pulseAt(u,.43f):0;
     charge=act==Gesture::Coil ? ease(u) : act==Gesture::Strike ? ease(1-u*4.8f) : 0;
+    if(kind==Rasp && act==Gesture::Coil)charge=ease(u*1.48f)*(1-.86f*ease((u-.81f)*5.26f));
+    if(kind==Rasp && act==Gesture::Strike)charge*=.14f;
     forage=act==Gesture::Forage ? pulseAt(u,.35f) : 0;
     spring=act==Gesture::Strike && kind==Rasp ? pulseAt(u,.47f) : 0;
     airborne=a.jump;
@@ -83,7 +88,7 @@ HollowRagdoll::Gait::Gait(const Actor &a,float t) {
     // Tilt under load. Canker heaves from below, Halo rises clear of its
     // crown. Rasp shifts weight aft and Venin braces on the full side.
     const float carry=charge*array<float,4>{-.245f,-.097f,.164f,-.121f}[kind];
-    const float motion=speed*(1-spring)*(act==Gesture::Strike ? .18f : 1.f);
+    const float motion=speed*(1-bound.fold)*(1-spring)*(act==Gesture::Strike ? .18f : 1.f);
     strain=0;
     if (kind==Canker && act==Gesture::Coil) {
         // The constrictions are keyed to the three glottal closures in
@@ -97,10 +102,37 @@ HollowRagdoll::Gait::Gait(const Actor &a,float t) {
     lift=.03f*breath+motion*.077f*std::sin(2*foot-.77f)+.083f*listen+.095f*challenge+
          carry-down+.091f*strain+.043f*snap;
     lunge=.18f*challenge-.125f*charge+.244f*snap-.066f*listen+.116f*forage+.014f*pulse;
+    // A fence leap never borrows the attack telegraph. Drive the six
+    // joints from the loaded side of each animal's own gait.
+    const float load=bound.gather,thrust=bound.drive,catchStep=bound.land;
+    const float pull=bound.fold,reach=bound.stretch;
+    // Eye mass pitches only after the legs catch the weight. Large
+    // animals have more overrun and less spring back to full height.
+    const float drag=bound.follow,release=bound.rebound;
+    float tilt=0;
+    if(a.leap)switch(kind) {
+    case Rasp:
+        lift+=-.342f*load+.081f*thrust-.267f*catchStep+.067f*release;
+        tilt=-.23f*thrust+.27f*reach+.17f*drag-.039f*release;
+        break;
+    case Venin:
+        sway+=.156f*load-.17f*pull+.122f*drag-.044f*release;
+        lift+=-.269f*load-.213f*catchStep+.052f*release;
+        tilt=.13f*pull-.134f*load;
+        break;
+    case Halo:
+        lift+=.064f*pull-.142f*load-.117f*catchStep+.043f*release;
+        tilt=-.145f*pull+.097f*reach+.103f*drag;
+        break;
+    case Canker:
+        lift+=-.436f*load-.351f*catchStep-.082f*drag+.085f*thrust+.034f*release;
+        tilt=.16f*load-.155f*thrust+.232f*drag-.041f*release;
+        break;
+    }
     height=1.48f+lift+airborne;
     scan=a.glance/127.f;
     pitch=a.focusHeight/127.f;
-    float lean=.09f*motion+.295f*forage+.21f*sag+.073f*land+.071f*snap-
+    float lean=tilt+.09f*motion+.295f*forage+.21f*sag+.073f*land+.071f*snap-
                .154f*challenge-.229f*pitch-.22f*charge*(kind==Halo?1.f:-.5f)+.031f*breath;
     const float pan=focus*scan*.33f+(1-focus)*(.047f*pulse+.16f*forage*std::sin(beat*1.33f));
     const float bank=sway*1.42f+.053f*scan+.09f*sag*std::sin(beat*5);
@@ -111,7 +143,9 @@ HollowRagdoll::Gait::Gait(const Actor &a,float t) {
         const float dz=axis.z*std::cos(lean)+dy*std::sin(lean);
         return P{dx*x.x+dz*f.x,dy*std::cos(lean)-axis.z*std::sin(lean),dx*x.z+dz*f.z};
     };
-    const Vec p=origin+right(yaw)*sway+front(yaw)*lunge;
+    // A bound already moves the centre of mass. Adding a second lunge
+    // here made a vertical jump drift and a flying body change speed.
+    const Vec p=a.leap?origin:origin+right(yaw)*sway+front(yaw)*lunge;
     frame={{p.x,height,p.z},orient({1,0,0}),orient({0,1,0}),orient({0,0,1})};
 }
 P HollowRagdoll::Gait::local(P scene) const {
@@ -152,12 +186,50 @@ array<P,HollowRagdoll::joints> HollowRagdoll::Gait::plant(int j,const WorldState
     liftFoot=liftFoot*liftFoot*clamp(speed*5,0.f,1.f);
     float travel=(.296f-u+ease(swing))*stride;
     float tuck=spring*(.72f+.28f*tier);
-    const float reach=(1.042f-.304f*outer)+.075f*liftFoot-.203f*tuck;
-    const float step=tier*.925f+travel*(1-tuck)+.15f+.287f*tuck*tier;
+    // Lead and trailing tripods fold on different beats. Keep toe targets
+    // in world space, then solve the real knee and ankle lengths below.
+    // Front pair leaves first and probes for the floor while the rear
+    // pair still trails. Venin bears weight on opposite sides instead.
+    const float lead=kind==Venin?sign:tier;
+    const float air=bound.fold;
+    float rake=0;
+    if(air>0)switch(kind) {
+    case Rasp:
+        tuck+=air*(.75f+.24f*tier);
+        rake=-.31f*bound.drive+.236f*bound.stretch;
+        break;
+    case Venin:
+        tuck+=air*(.77f+.21f*sign);
+        rake=sign*.163f*air;
+        break;
+    case Halo:
+        tuck+=air;
+        rake=-.53f*tier*air;
+        break;
+    case Canker:
+        tuck+=air*(.59f+.18f*tier);
+        rake=-.18f*bound.drive+.19f*tier*bound.stretch;
+        break;
+    }
+    // Fold the trailing feet directly under the abdomen until the rear
+    // pair has cleared the fence. A wall allows a much longer stride.
+    if(kind!=Halo) {
+        // Open the leading claws while the hind pair is still sweeping
+        // under. Keep the last pair back until it clears the top rail.
+        rake+=(lead>0?.285f:.118f)*bound.stretch-(lead<0?.161f:.041f)*bound.drive;
+        rake+=.083f*sign*(bound.drive-bound.stretch);
+    }
+    const float reach=(1.042f-.304f*outer)+.075f*liftFoot-.203f*tuck-.11f*bound.rail;
+    const float step=tier*(.925f-.29f*bound.rail)+travel*(1-tuck)+.15f+.287f*tuck*tier+rake;
     Vec where=origin+right(yaw)*(reach*sign)+front(yaw)*step;
     float ground=0;
-    if (world) ground=clamp(elevation(where,*world)-elevation(origin,*world),-.36f,.36f);
-    P toe=local({where.x,ground+.021f+(.192f+speed*.115f)*liftFoot+airborne+.24f*tuck,where.z});
+    if (world) ground=clamp(elevation(where,*world)-elevation(origin,*world),-.36f,.36f)*(1-air);
+    const float lag=(kind==Halo?.039f:.125f)*std::max(0.f,-lead)*bound.stretch;
+    const float fold=.24f*tuck*(1-.53f*std::max(0.f,lead)*bound.stretch)+
+                     (.14f-.06f*tier)*bound.rail+lag;
+    // Leave a short stagger between the leading and supporting contacts.
+    const float catchLag=std::max(0.f,-lead)*.106f*bound.land*(1-bound.follow);
+    P toe=local({where.x,ground+.021f+(.192f+speed*.115f)*liftFoot+airborne+fold+catchLag,where.z});
     const float flex=.7f*liftFoot-.5f*tuck;
     const Vec leading=front(yaw)*(.156f*std::cos(flex)-.14f*std::sin(flex))+right(yaw)*(.075f*sign);
     P ankleToToe{leading.x,-.14f*std::cos(flex)-.156f*std::sin(flex),leading.z};

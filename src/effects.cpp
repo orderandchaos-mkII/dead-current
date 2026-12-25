@@ -222,6 +222,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     a.faction=kind>=9 ? 2 : kind<=4 ? scavFaction : kind==5 ? 0 : 1;
     a.look=uint8_t((kind>=9 ? kind-9 : kind<=4 ? kind-1 : kind>=6 ? kind-6 : 0)<<4);
     if(kind>=13 && kind<13+visitorCount)a.look=uint8_t(8|((kind-13)<<4));
+    c.appearance.restore(a,kind-1);
     start(nearest,a,{},unsigned(nearest+345),-1,true,-1,{});
 }
 

@@ -22930,7 +22930,7 @@
           "z": 155.0
         },
         {
-          "x": -67.0,
+          "x": -112.0,
           "z": 155.0
         }
       ],
@@ -22939,6 +22939,40 @@
     },
     {
       "uid": "switchyard_panel_104",
+      "kind": "poly",
+      "wallType": "yard_fence",
+      "points": [
+        {
+          "x": -112.0,
+          "z": 155.0
+        },
+        {
+          "x": -103.0,
+          "z": 155.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_105",
+      "kind": "poly",
+      "wallType": "mesh_fence",
+      "points": [
+        {
+          "x": -103.0,
+          "z": 155.0
+        },
+        {
+          "x": -67.0,
+          "z": 155.0
+        }
+      ],
+      "nodes": null,
+      "panelWidth": null
+    },
+    {
+      "uid": "switchyard_panel_106",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22955,7 +22989,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_105",
+      "uid": "switchyard_panel_107",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -22972,7 +23006,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_106",
+      "uid": "switchyard_panel_108",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -22989,7 +23023,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_107",
+      "uid": "switchyard_panel_109",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23006,7 +23040,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_108",
+      "uid": "switchyard_panel_110",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23023,7 +23057,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_109",
+      "uid": "switchyard_panel_111",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23040,7 +23074,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_110",
+      "uid": "switchyard_panel_112",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23057,7 +23091,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_111",
+      "uid": "switchyard_panel_113",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23074,7 +23108,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_112",
+      "uid": "switchyard_panel_114",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23091,7 +23125,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_113",
+      "uid": "switchyard_panel_115",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23108,7 +23142,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_114",
+      "uid": "switchyard_panel_116",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23125,7 +23159,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_115",
+      "uid": "switchyard_panel_117",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23142,7 +23176,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_116",
+      "uid": "switchyard_panel_118",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23159,7 +23193,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_117",
+      "uid": "switchyard_panel_119",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23176,7 +23210,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_118",
+      "uid": "switchyard_panel_120",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [
@@ -23193,7 +23227,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_119",
+      "uid": "switchyard_panel_121",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23210,7 +23244,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_120",
+      "uid": "switchyard_panel_122",
       "kind": "poly",
       "wallType": "precast_wall",
       "points": [
@@ -23227,7 +23261,7 @@
       "panelWidth": null
     },
     {
-      "uid": "switchyard_panel_121",
+      "uid": "switchyard_panel_123",
       "kind": "poly",
       "wallType": "brick_wall",
       "points": [

@@ -2,6 +2,7 @@
 #include "render.hpp"
 #include "rig-physics.hpp"
 #include "sculpt.hpp"
+#include "coat-sleeve.hpp"
 
 namespace dc {
 namespace {
@@ -164,6 +165,20 @@ template<size_t N> void transfer(const Actor &a,const FallImpulse &hit,WorldStat
     }
 }
 
+// Use the same search skeleton for live equipment and the first frame of
+// a fall. The prerecorded mesh cannot change headgear when a rival loots.
+bool searchJoints(const MotionBank &motion,float phase,Pose &joints) {
+    V3 m[26*4];
+    if(!motion.sample(Motion::Search,phase,0,m))return false;
+    constexpr int bone[]{6,16,11,21,2,2,5,7,17,8,18,9,19,12,22,13,23};
+    static_assert(std::size(bone)==CountNodes);
+    for(int i=0;i<CountNodes;i++) {
+        const V3 *b=m+bone[i]*4;
+        const P p=bindPose[i];
+        joints[i]=b[0]*p.x+b[1]*p.y+b[2]*p.z+b[3];
+    }
+    return true;
+}
 } // namespace
 
 void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
@@ -181,12 +196,13 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     origin = a.pos;
     terrain = bits;
     outfit = a.costume();
+    clothes=FallenLook::capture(a);
     pack = (a.look & 4) || a.faction == scavFaction;
     auto noise = [&] {
         seed = 1664525u * seed + 1013904223u;
         return float(seed >> 8) * (2.f / 16777216) - 1;
     };
-    const Vec f = front(a.yaw), l = right(a.yaw) * -1;
+    const Vec f = front(a.travelYaw()), l = right(a.travelYaw()) * -1;
     P forward{f.x, 0, f.z}, left{l.x, 0, l.z};
     if (!std::isfinite(push.len()) || push.len() < .03f)
         push = f * (noise() > .15f ? 1.1f : -1.15f);
@@ -196,17 +212,8 @@ void Ragdoll::start(const Actor &a, Vec push, unsigned seed, WorldState bits,
     // positive X to the left, opposite the procedural figure's coordinates.
     const HumanPose pose(a,frame*tick,true);
     Pose rest=jointsOf(a,pose);
-    V3 m[26*4];
-    if (a.faction==scavFaction && (a.look&scavSearch) && motion &&
-        motion->sample(Motion::Search,HumanPose::searchTime(frame,actor),0,m)) {
-        constexpr int bone[]{6,16,11,21,2,2,5,7,17,8,18,9,19,12,22,13,23};
-        for(int i=0;i<count;i++) {
-            const V3 *b=m+bone[i]*4;
-            const P p=bindPose[i];
-            V3 joint=b[0]*p.x+b[1]*p.y+b[2]*p.z+b[3];
-            rest[i]={joint.x,joint.y,joint.z};
-        }
-    }
+    if(a.faction==scavFaction && (a.look&scavSearch) && motion)
+        searchJoints(*motion,HumanPose::searchTime(frame,actor),rest);
     const P drift=momentum(a);
     float kick=noise()*.37f;
     const float base = a.floor(bits) + a.jump;
@@ -354,7 +361,7 @@ Basis align(Basis parent, P source, P target) {
     return {rotate(parent.x), rotate(parent.y), rotate(parent.z)};
 }
 
-void palette(const Pose &p, V3 *matrices) {
+void palette(const Pose &p,V3 *matrices,const Pose &rest=bindPose) {
     auto put = [&](int joint, Basis b, P source, P target) {
         V3 *m = matrices + 4 * joint;
         m[0] = xyz(b.x);
@@ -362,7 +369,6 @@ void palette(const Pose &p, V3 *matrices) {
         m[2] = xyz(b.z);
         m[3] = xyz(target - b.apply(source));
     };
-    const auto &rest = bindPose;
     P hips = mid(p[HipL], p[HipR]), origin = mid(rest[HipL], rest[HipR]);
     P shoulders = mid(p[ShoulderL], p[ShoulderR]), collar = mid(rest[ShoulderL], rest[ShoulderR]);
     Basis core = align(torso(p), collar - origin, shoulders - hips);
@@ -392,13 +398,75 @@ void palette(const Pose &p, V3 *matrices) {
     }
 }
 
+// The motion bank is baked for eight original costumes. A fitted raider
+// instead uses the live mesh in a neutral, unarmed pose. Derive the rest
+// joints from that very pose, then attach the panels to the fallen limbs.
+void fittedSkin(Renderer &r,const Pose &p,const FallenLook &clothes,int costume) {
+    Actor a{};
+    clothes.restore(a,costume);
+    a.hp=maxHealth;
+    a.swing.grip=Grip::Fists;
+    HumanPose pose(a,0,true);
+    pose.fitting=true;
+    V3 matrices[26*4];
+    palette(p,matrices,jointsOf(a,pose));
+    vector<GarmentRange> seams;
+    seams.reserve(64);
+    r.human(a,0,{},0,{},1,-1,nullptr,nullptr,false,true,&seams);
+    for(size_t i=0;i<seams.size();++i) {
+        const auto &s=seams[i];
+        const size_t end=i+1<seams.size()?seams[i+1].begin:r.data.size();
+        const int leg=s.side>0?16:6;
+        int bone=0,second=0;
+        float mix=0;
+        switch(s.part) {
+        case GarmentRange::Head:case GarmentRange::HeadCover:case GarmentRange::Eyewear:
+        case GarmentRange::Respirator:case GarmentRange::Guard:case GarmentRange::Headlamp:
+            bone=5;break;
+        case GarmentRange::Hose:bone=5;mix=s.side;break;
+        case GarmentRange::Pauldron:case GarmentRange::Upper:bone=leg+5;break;
+        case GarmentRange::Sleeve:bone=leg+6;break;
+        case GarmentRange::Boot:bone=leg+2;break;
+        case GarmentRange::Calf:case GarmentRange::Shin:bone=leg+1;break;
+        case GarmentRange::Knee:bone=leg;second=leg+1;mix=.5f;break;
+        case GarmentRange::Thigh:bone=leg;break;
+        default:break; // Back, chest, belt and lowered hood follow the trunk.
+        }
+        const auto rotate=[&](int index,V3 v) {
+            const auto *m=matrices+index*4;
+            return m[1]*v.y+m[2]*v.z-m[0]*v.x;
+        };
+        for(size_t j=s.begin;j<end;++j) {
+            auto &v=r.data[j];
+            v.paint=v.p;
+            if(s.part==GarmentRange::Hem) {
+                second=s.side?leg:v.p.x>0?16:6;
+                mix=clamp((pose.hip.y+.025f-v.p.y)*2.45f,0.f,1.f);
+            }
+            V3 at=rotate(bone,v.p)+matrices[bone*4+3],normal=rotate(bone,v.n);
+            if(mix>0) {
+                at=at*(1-mix)+(rotate(second,v.p)+matrices[second*4+3])*mix;
+                normal=unit(normal*(1-mix)+rotate(second,v.n)*mix,normal);
+            }
+            v.p=at;
+            v.n=normal;
+        }
+    }
+}
+
 // A distant body keeps the costume colour, helmet, pack and articulated limbs.
 // Six-sided sections also work when the optional motion bank is unavailable.
-void silhouette(vector<Vertex> &out, const Pose &p, int outfit, bool pack) {
-    constexpr Color coats[] = {{.806f, .324f, .448f}, {.94f, .567f, .089f}, {.34f, .318f, .734f},
-                               {.417f, .671f, .527f}, {.108f, .48f, .46f},  {.215f, .239f, .43f},
-                               {.172f, .18f, .305f},  {.285f, .375f, .28f}};
+void silhouette(vector<Vertex> &out,const Pose &p,int outfit,bool pack,const FallenLook &clothes) {
+    constexpr Color coats[] = {wear::issueCloth[1],wear::issueCloth[2],wear::issueCloth[3],
+                               wear::issueCloth[4],wear::issueCloth[0],{.215f,.239f,.43f},
+                               {.172f,.18f,.305f},{.285f,.375f,.28f}};
     Color coat = coats[outfit], dark{.112f, .108f, .155f}, leather{.36f, .225f, .14f};
+    auto dye=[&](int slot,Color fallback) {
+        return clothes.style.line(slot)?wear::dyed(clothes.style,slot):fallback;
+    };
+    coat=dye(wear::Coat,dye(wear::Jacket,coat));
+    const auto crown=clothes.gear&1?dye(wear::Helmet,{.9f,.84f,.68f}):
+                     dye(wear::Hat,outfit>=5?dark:coat);
     Basis frame = torso(p);
     auto tube = [&](P start, P end, float a, float b, Color c) {
         P axis = unit(end - start), across = unit(cross(axis, std::abs(axis.y) < .94f ? Y : X));
@@ -426,20 +494,31 @@ void silhouette(vector<Vertex> &out, const Pose &p, int outfit, bool pack) {
         tube(p[SpinePad] - frame.y * .241f - frame.z * .121f,
              p[SpinePad] + frame.y * .16f - frame.z * .121f, .18f, .177f, leather);
     P helmet = unit(p[Skull] - shoulder, frame.y);
-    tube(p[Skull] - helmet * .165f, p[Skull] + helmet * .147f, .131f, .167f, outfit >= 5 ? dark : coat);
+    tube(p[Skull] - helmet * .165f, p[Skull] + helmet * .147f, .131f, .167f, crown);
     tube(p[Skull] + frame.z * .098f, p[Skull] + frame.z * .182f, .12f, .083f, dark);
     for (int i = 0; i < 2; i++) {
         P leg = p[HipL + i], knee = p[KneeL + i], foot = p[AnkleL + i];
         P elbow = p[ElbowL + i], hand = p[HandL + i];
-        tube(leg, knee, .132f, .112f, outfit >= 4 && outfit < 7 ? coat : dark);
+        tube(leg, knee, .132f, .112f, dye(wear::Trousers,outfit >= 4 && outfit < 7 ? coat : dark));
         tube(knee, foot, .109f, .086f, dark);
-        tube(foot - (p[ToeL + i] - foot) * .43f, p[ToeL + i], .095f, .066f, dark);
+        tube(foot - (p[ToeL + i] - foot) * .43f, p[ToeL + i], .095f, .066f, dye(wear::Boots,dark));
         tube(p[ShoulderL + i], elbow, .124f, .097f, coat);
         tube(elbow, hand, .095f, .068f, coat * .74f);
         tube(hand, hand + unit(hand - elbow) * .085f, .076f, .054f, dark);
     }
 }
 } // namespace
+
+bool Renderer::searchActor(const Actor &a,float phase,float base) {
+    const V3 at{a.pos.x,base,a.pos.z};
+    if(!(a.look&1))return motions.append(data,a.costume(),Motion::Search,phase,pi-a.yaw,at);
+    Pose joints;
+    if(!searchJoints(motions,phase,joints))return false;
+    const Vec f=front(a.yaw),l=right(a.yaw)*-1.f;
+    for(auto &p:joints)p=at+P{l.x,0,l.z}*p.x+Y*p.y+P{f.x,0,f.z}*p.z;
+    fittedSkin(*this,joints,FallenLook::capture(a),a.costume());
+    return true;
+}
 
 // The living rig uses the exact joints seen by the shot solver. The
 // player gets the limbs below their eyes, without a camera inside a hood.
@@ -450,15 +529,23 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
     for(int i=0;i<CountNodes;i++)
         p[i]=V3{a.pos.x,a.floor(bits),a.pos.z}+a.fall.point(i);
     if(!firstPerson) {
-        if(distance<18 && motions.available()) {
+        const auto gear=FallenLook::capture(a);
+        if(distance<18 && (!a.faction || (a.faction==scavFaction && (a.look&1))))
+            fittedSkin(*this,p,gear,a.costume());
+        else if(distance<18 && motions.available()) {
             V3 matrices[26*4];
             palette(p,matrices);
             motions.skin(data,a.costume(),matrices,{});
         }
-        if(data.size()==first)silhouette(data,p,a.costume(),(a.look&4)||a.faction==scavFaction);
+        if(data.size()==first)silhouette(data,p,a.costume(),(a.look&4)||a.faction==scavFaction,gear);
     } else {
         Sculpt s{*this};
-        const V3 leather{.238f,.151f,.14f},canvas{.091f,.177f,.185f};
+        const V3 leather{.238f,.151f,.14f};
+        const auto &style=a.outfit;
+        const wear::Sleeves sleeves{style,a.raider()};
+        const V3 canvas=sleeves.jacket?sleeves.inner:V3{.091f,.177f,.185f};
+        const auto trouser=style.line(wear::Trousers)?wear::dyed(style,wear::Trousers):canvas;
+        const auto boot=style.line(wear::Boots)?wear::dyed(style,wear::Boots):leather;
         for(int i=0;i<2;i++) {
             float sign=i?1.f:-1.f;
             const V3 elbow=p[ElbowL+i],hand=p[HandL+i];
@@ -470,18 +557,22 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
             V3 across=unit(cross(reach,Y),x);
             V3 wrist=hand-axis*.086f;
             V3 shoulder=p[ShoulderL+i];
-            s.section(shoulder,elbow,.108f,.093f,1,canvas*.77f,10,3);
+            s.section(shoulder,elbow,.108f,.093f,1,sleeves.outer*.77f,10,3);
             organ(elbow,{.096f,.096f,.099f},ink,3,7);
-            s.section(elbow,wrist,.087f,.067f,1,canvas,9,3);
-            for(int j=1;j<4;j++) {
-                V3 fold=elbow+(wrist-elbow)*(.15f*j);
-                float w=.094f-j*.004f;
-                s.section(fold-axis*.015f,fold+axis*.006f,w,w*.867f,1,canvas*(.746f+.049f*j),9,3);
+            if(sleeves.cut)
+                wear::coatSleeve(*this,sleeves,wrist,elbow,.067f,.088f);
+            else {
+                s.section(elbow,wrist,.087f,.067f,1,sleeves.outer,9,3);
+                for(int j=1;j<4;j++) {
+                    V3 fold=elbow+(wrist-elbow)*(.15f*j);
+                    float w=.094f-j*.004f;
+                    s.section(fold-axis*.015f,fold+axis*.006f,w,w*.867f,1,sleeves.outer*(.746f+.049f*j),9,3);
+                }
+                auto cuff=wrist-axis*.086f;
+                s.section(cuff-axis*.043f,cuff,.076f,.078f,1,ink,9,3);
+                s.section(cuff-axis*.027f,cuff-axis*.014f,.078f,.078f,1,mint*.69f,9);
+                s.section(wrist-axis*.037f,wrist,.078f,.079f,1,rust,9);
             }
-            auto cuff=wrist-axis*.086f;
-            s.section(cuff-axis*.043f,cuff,.076f,.078f,1,ink,9,3);
-            s.section(cuff-axis*.027f,cuff-axis*.014f,.078f,.078f,1,mint*.69f,9);
-            s.section(wrist-axis*.037f,wrist,.078f,.079f,1,rust,9);
             s.section(wrist,hand+reach*.021f,.057f,.071f,1,leather,9,3);
             for(int finger=-1;finger<3;++finger) {
                 V3 root=hand+across*(.029f*(finger-.5f));
@@ -494,11 +585,11 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
             }
             s.section(hand-reach*.035f,hand-across*(sign*.088f)+reach*.014f,.026f,.017f,1,leather,6,3);
             V3 knee=p[KneeL+i],ankle=p[AnkleL+i],toe=p[ToeL+i];
-            s.section(p[HipL+i],knee,.125f,.097f,1,canvas,8,3);
+            s.section(p[HipL+i],knee,.125f,.097f,1,trouser,8,3);
             organ(knee,{.101f,.114f,.122f},steel*.51f,0,7);
             s.section(knee+(ankle-knee)*.18f,knee+(ankle-knee)*.31f,.116f,.109f,1,ink,8);
-            s.section(knee,ankle,.106f,.071f,1,canvas*.73f,8,3);
-            s.section(ankle,toe,.092f,.068f,.86f,leather,8,3);
+            s.section(knee,ankle,.106f,.071f,1,trouser*.73f,8,3);
+            s.section(ankle,toe,.092f,.068f,.86f,boot,8,3);
         }
     }
     floorSkin(data,first,bits);
@@ -514,19 +605,22 @@ void Ragdoll::draw(Renderer &r, Vec camera) const {
     float distance = dist(camera, xz(mid(points[HipL], points[HipR])));
     if (distance > 54.f)
         return;
-    const bool near = distance < 10.f && r.motions.available();
+    const bool fitted=(clothes.gear&1) || !clothes.style.empty() ||
+                      ((clothes.gear&FallenLook::PlayerKit) && outfit==4 && r.motions.available());
+    const bool near=distance<10.f && (fitted || r.motions.available());
     if (near && cached) {
         r.data.insert(r.data.end(), cached->data.begin(), cached->data.end());
         return;
     }
     const size_t first = r.data.size();
-    if (near) {
+    if(near && fitted)fittedSkin(r,points,clothes,outfit);
+    else if (near) {
         V3 matrices[26 * 4];
         palette(points, matrices);
         r.motions.skin(r.data, outfit, matrices, {0, 0, 0});
     }
     if (r.data.size() == first)
-        silhouette(r.data, points, outfit, pack);
+        silhouette(r.data,points,outfit,pack,clothes);
     floorSkin(r.data,first,terrain);
     if (near && sleeping) {
         auto mesh = std::make_shared<RestMesh>();

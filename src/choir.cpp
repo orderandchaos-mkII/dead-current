@@ -127,6 +127,7 @@ void pursue(Game &g) {
     auto &h=g.pursuit;
     const float distance=dist(h.goal,c.pos);
     if(distance<(h.visible?1.32f:.18f))return;
+    if((c.stage==C::Hunt || g.time<h.interestUntil) && nav::crossBarrier(g,choirSource))return;
     if(g.time>=h.pathAt) {
         h.pathAt=g.time+17;
         h.path.clear();
@@ -142,6 +143,7 @@ void pursue(Game &g) {
     const Vec next=c.pos+unit(delta)*std::min(delta.len(),speed*tick);
     if(nav::horrorWalk(c.pos,next,g.bits,nav::choirBody))c.pos=next;
     const float travel=dist(prev,c.pos);
+    h.bound.step(g.time,travel);
     c.gait=uint16_t(c.gait+int(travel*24966));
     c.pace=uint8_t(std::min(255.f,std::round(c.pace*.75f+travel*762)));
 }
@@ -212,6 +214,8 @@ bool snatch(Game &g) {
     if(v.hp<=0) {enter(g,C::Recover);return true;}
     c.bearing=yaw(v.pos-c.pos);
     c.captive=int8_t(id);
+    v.vault={};v.onCover=false;
+    g.bots[id].crossing={};
     v.pose=v.stride=0;
     v.speed=v.jump=v.lean=0;
     v.braced=false;
@@ -395,6 +399,8 @@ bool Choir::valid(int now,int start) const {
     if(stage!=Rising && stage!=Waiting && age(now)<0)return false;
     if(stage==Hold && age(now)>=grip)return false;
     if(stage==Toss && age(now)>=flight)return false;
+    if(!crossing.valid(leap::profile(leap::choir,crossing.rail(),crossing.running).duration()) || (crossing.phase &&
+       stage!=Hunt && stage!=Roam && stage!=Collapse && stage!=Appeased))return false;
     return (health==0)==(stage==Gone || stage==Collapse || stage==Appeased);
 }
 bool Choir::contact(const Ray &r,WorldState bits,float &closest,int now) const {
@@ -508,7 +514,7 @@ void Game::hurtChoir(int id,float amount) {
     if(c.health) {
         if(mouths>c.mouths()) {
             c.lostAt=time;
-            c.severed=int16_t((mouths%2 ? 1 : -1)*(mouths/2));
+            c.severed=int8_t((mouths%2 ? 1 : -1)*(mouths/2));
             if(c.stage==C::Gather || c.stage==C::Rush)winded(*this);
             else sob(*this,2,.96f);
         }
@@ -530,7 +536,9 @@ void Game::hurtChoir(int id,float amount) {
     if(id<clients)++p[id].kills;
     call(*this,3,14,1.11f);
     if(loot.size()+actors<lootCeiling()) {
-        Loot remains{c.pos,2};
+        // A kill above a fence should leave searchable remains.
+        const auto form=leap::profile(leap::choir,c.crossing.rail(),c.crossing.running);
+        Loot remains{c.crossing.frame()>form.load?pursuit.bound.landing():c.pos,2};
         remains.bag[NerveWhorl]=1;
         remains.bag[HaloEye]=2;
         remains.bag.arrange();
@@ -545,6 +553,15 @@ void Game::updateChoir() {
     if(age<0 || !c.present())return;
     c.pace=uint8_t(c.pace*.88f);
     if(c.stage!=C::Hunt)h.door=-1;
+    if(c.crossing.phase) {
+        // Any wave emitted before takeoff keeps travelling, but a jump
+        // cannot start a new attack. Carry momentum through a fatal hit.
+        if(c.alive())frontHit(*this);
+        if(!c.alive() && c.crossing.frame()<=leap::profile(leap::choir,c.crossing.rail(),c.crossing.running).load)
+            c.crossing={};
+        else nav::crossBarrier(*this,choirSource);
+        return;
+    }
     if(c.stage==C::Collapse || c.stage==C::Appeased) {
         if(age>=C::decay)enter(*this,C::Gone);
         return;

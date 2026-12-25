@@ -48,7 +48,7 @@ struct EncounterFx {
         // Start its clock on the leading edge if no local deadline is present.
         for (int j=clients; j<actors; ++j) {
             auto &a=g.a[j];
-            if (a.hp<=0 || a.faction!=2 || a.named() || !(a.look&4)) {
+            if (a.hp<=0 || a.faction!=2 || a.named() || a.leap || !(a.look&4)) {
                 r.tellEnd[j]=0;
                 continue;
             }

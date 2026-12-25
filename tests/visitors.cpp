@@ -622,12 +622,16 @@ void hartStrike() {
         g.a[2].deck=3.8f;
         g.a[3].pose=2;
         float largest=0;
+        Vec stride{};
         int hits=0;
         for(int i=0;i<80;i++) {
             const Vec before=victim.pos;
             const float hp=victim.hp;
             g.displace();
+            const Vec prior=hart.pos;
             advance(g,1);
+            if(!i)stride=hart.pos-prior;
+            if(hart.jump>0)CHECK(dist(hart.pos-prior,stride)<.00002f);
             largest=std::max(largest,dist(victim.pos,before));
             if(victim.hp==hp)continue;
             CHECK(++hits==1 && hart.action()==Gesture::Strike);

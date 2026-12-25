@@ -90,6 +90,7 @@ void advance(Game &g) {
     auto &t=g.tideHunt;
     // The trail ends at the last visible position. Route only when needed.
     const Vec here=h.breach;
+    if(nav::crossBarrier(g,tideSource))return;
     if (g.time>=t.pathAt) {
         t.pathAt=g.time+19;
         t.path.clear();
@@ -108,6 +109,7 @@ void advance(Game &g) {
     const Vec step=unit(delta)*clamp(delta.len()-stop,0.f,speed*tick);
     if (step.len()>.001f && nav::horrorWalk(here,here+step,g.bits,nav::tideBody)) {
         h.breach=here+step;
+        t.bound.step(g.time,step.len());
         const auto prior=h.gait;
         h.gait=uint16_t(prior+int(18300*step.len()));
         h.pace=uint8_t(std::min(255,int(h.pace*.76f+step.len()*678)));
@@ -137,6 +139,7 @@ bool Game::openBreach(int id,bool cursed) {
     tideHunt.quarry=id;
     haunt.breachAt=time;
     haunt.retreatAt=haunt.gait=haunt.pace=0;
+    haunt.crossing={};
     haunt.breach=at;
     haunt.diver={};
     haunt.stance=0;
@@ -151,6 +154,8 @@ bool Game::devour(int id) {
     h.swallowAt=uint8_t(h.phase(time-h.breachAt));
     h.mealLook=a[id].look;
     h.mealFaction=a[id].faction;
+    h.mealShield=a[id].faceShield;
+    h.mealOutfit=a[id].outfit;
     scream(id,true,true);
     h.captive=-1;
     if(tideHunt.quarry==id)tideHunt.quarry=-1;
@@ -195,6 +200,9 @@ void Game::undertide(int elapsed) {
         t.nextJump=h.breachAt+H::commit;
     }
     h.pace=uint8_t(h.pace*.91f);
+    // This is locomotion only. Do not spend a bite attempt, steer
+    // towards new evidence or let the jaws catch during a crossing.
+    if(h.crossing.phase) {nav::crossBarrier(*this,tideSource);return;}
     if(h.swallowAt) {
         const int hunger=h.swallowing(time);
         if(hunger==41 || hunger==73) {
@@ -321,6 +329,8 @@ void Game::undertideBite() {
     if (grabbed<0) return;
     emit(Sound::HollowHit,-1,mouth,1.04f);
     auto &v=a[grabbed];
+    v.vault={};v.onCover=false;
+    bots[grabbed].crossing={};
     if (grabbed<clients) {
         auto &runner=p[grabbed];
         runner.reload=runner.vy=runner.walk=0;

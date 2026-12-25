@@ -31,6 +31,11 @@ WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,f
         const float c=std::cos(turn),s=std::sin(turn);
         frame={x*c+up*s,up*c-x*s,person.aim};
     }
+    if(person.over>0) {
+        person.carryWeapon(person.hand,person.aim);
+        const V3 side=V3::unit(V3::cross({0,1,0},person.aim));
+        frame={side,V3::cross(person.aim,side),person.aim};
+    }
     const float scale=humanScale(k.frame);
     frame.origin=person.hand-frame.turn({0,-.138f*scale,(.011f+mount.trigger*.001f)*scale});
     return frame;

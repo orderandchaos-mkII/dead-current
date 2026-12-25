@@ -31,6 +31,19 @@ pub fn make(name:&str)->Scene {
 
 type Point=[f32;2];
 impl Plan {
+    // A replacement bay in the original fence line. Promote generated
+    // panels the same way as the editor so the rest of the lot survives.
+    fn yard_fence(&mut self,z:f32,[a,b,c,d]:[f32;4],promote:bool) {
+        if promote {self.0.suppressed_auto_walls.push([a,z,d,z]);}
+        for (kind,left,right) in [("mesh_fence",a,b),("yard_fence",b,c),("mesh_fence",c,d)] {
+            self.wall(kind,[left,z],[right,z]);
+            if promote {
+                let wall=self.0.walls.last_mut().unwrap();
+                // Stable across unrelated insertions in the plan. Loot uses the source ID.
+                wall.uid=format!("auto_wall_{left}_{z}");
+            }
+        }
+    }
     fn mark(&mut self,kind:&str,[x,z]:Point,label:&str){
         self.0.markers.push(Marker{
             uid:format!("{}_{}_{}",self.0.name,kind,self.0.markers.len()),
@@ -215,7 +228,8 @@ fn switchyard(p:&mut Plan){
     p.checkpoint(74.,-101.,58.,117.);
     p.wall("precast_wall",[50.,136.],[86.,136.]);
     p.wall("brick_wall",[-83.,139.],[-66.,139.]);
-    p.wall("mesh_fence",[-115.,155.],[-67.,155.]);
+    // A way onto the freight siding west of the stacked machine crates.
+    p.yard_fence(155.,[-115.,-112.,-103.,-67.],false);
     p.hedge([-58.,-165.],[-58.,-182.],4);
     p.hedge([-121.,-121.],[-121.,-152.],5);
     // The transfer flat and the covered van share the southern freight line.
@@ -383,6 +397,8 @@ fn breakwater(p:&mut Plan){
     p.court(-110.,166.,-1.);
     p.court(9.,179.,1.);
     p.court(91.,182.,1.);
+    // Between the switchgear and the parked van, clear of Pilot Dispatch.
+    p.yard_fence(-184.,[3.,16.,26.,59.],true);
     p.exits([([-103.,-144.25],"Night Van"),([32.,-168.],"Pilot Dispatch"),
         ([-42.,190.],"Fish Steps"),([121.,138.],"Salt Lorry")]);
     p.marks("crossing",&[[-54.,21.],[-32.,17.],[65.,21.],[65.,57.],[-48.,-134.],[28.,115.]]);
@@ -514,6 +530,8 @@ fn meridian(p:&mut Plan){
     p.court(-83.,179.,1.);
     p.court(3.,182.,1.);
     p.court(115.,166.,1.);
+    // A route into the press yard west of the sleepers and loaded pallet.
+    p.yard_fence(-119.,[86.,95.,104.,119.],true);
     p.exits([([-118.5,-113.5],"Dust Lane"),([63.,-176.],"Luna Car Lift"),
         ([-60.,181.],"Chapel Stairs"),([116.,130.48],"Radio Cabs")]);
     p.marks("crossing",&[[-9.,-58.],[-66.,-10.],[3.,28.],[87.,27.],[-48.,127.],[79.,-133.]]);

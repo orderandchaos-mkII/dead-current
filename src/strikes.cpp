@@ -251,7 +251,8 @@ void Game::spill(int who, int source, const Actor &before, Zone zone, int firstD
              who == source ? before.pos - front(before.yaw) : a[source].pos;
     // A hit on an outstretched wing or a moving lens bleeds from the
     // actual impact, not the actor's centre or a new animation frame.
-    const bool strike=(before.named() || before.fall.active()) && impulse.active() && impulse.valid();
+    const bool strike=(before.named() || before.fall.active() || before.vault.active() || before.leap)
+        && impulse.active() && impulse.valid();
     auto at=strike?BodyPoint{before.pos+impulse.offset(),impulse.height()}:bodyPoint(before,zone,time);
     s.to=lethal ? before.pos : at.pos;
     s.h=at.y;
@@ -264,6 +265,7 @@ void Game::spill(int who, int source, const Actor &before, Zone zone, int firstD
         if (firstDrop < int(loot.size()) && firstDrop < lootLimit) {
             s.index = int16_t(firstDrop);
             loot[firstDrop].outfit = remains(before);
+            loot[firstDrop].appearance=FallenLook::capture(before);
         }
     }
     effect(s);

@@ -1,4 +1,5 @@
 #include "orders.hpp"
+#include "navigation.hpp"
 
 namespace dc {
 using namespace orders;
@@ -51,7 +52,7 @@ struct Choices {
             const Ray view{from,b.goal,y,eye};
             bool safe=false;
             spatial(g.bits).visitSolids(from,from+normal(b.goal-from)*std::min(4.2f,reach),[&](const Block &r) {
-                if (safe || r.y || r.sheet || r.h<1) return;
+                if (safe || r.y || !r.masonry() || r.h<1) return;
                 float near,far;
                 safe=view.intersectWorld(r,g.bits,near,far) && near*reach<4.2f;
             });
@@ -306,6 +307,9 @@ bool Game::fight(int id) {
         plan(*this,id);
     }
     if (b.order==Duty::Hold && time<b.underFire) v.pose=1;
+    if(seen && (b.order==Duty::Rush || (b.order==Duty::Close && time>=b.underFire)) &&
+       nav::shortcut(*this,id,b.approach,b.goal,b.order==Duty::Rush?(rival?5.62f:5.12f):rival?3.56f:2.93f,
+                     nav::Intent::Attack))return true;
     if (!b.approach.empty()) {
         const Vec dest=b.approach.back(),old=v.pos;
         const float pace=b.order==Duty::Rush ? (rival?5.62f:5.12f) :

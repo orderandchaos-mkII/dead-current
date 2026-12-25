@@ -67,8 +67,11 @@ struct Shoulder {
                .099f*set+.274f*drive+.061f*over});
         const auto angles=handlingAngles(kit,pose,hit,1-.33f*v.ads);
         const V3 carry=travel.angles(compact);
-        frame=WeaponJoint::pose(shoulder,angles.roll+hipRoll*rest+carry.x,
-                                angles.pitch+hipPitch*rest+carry.y,
+        // Tuck the stock to the right as the support hand comes off.
+        const float low=v.gait.over;
+        shoulder=shoulder+V3{.097f,-.118f,-.035f}*low;
+        frame=WeaponJoint::pose(shoulder,angles.roll+hipRoll*rest+carry.x-.34f*low,
+                                angles.pitch+hipPitch*rest+carry.y+.38f*low,
                                 angles.yaw+hipYaw*rest+carry.z);
     }
     V3 at(V3 q) const {return frame.at(q*scale);}
@@ -188,6 +191,35 @@ struct Grasp {
     }
 };
 
+// The palm tracks the same world point as the third-person skeleton.
+// Match the two projections before bringing the hand into the foreground.
+// When the player looks away, withdraw below the camera without turning it.
+Grasp vaultHand(const Vault &move,const View &v,V3 eye,float focal) {
+    const float sy=std::sin(v.yaw),cy=std::cos(v.yaw),sp=std::sin(v.pitch),cp=std::cos(v.pitch);
+    const auto project=[&](V3 d) {
+        const float f=d.x*sy-d.z*cy,ratio=focal/View::deviceFocal;
+        return V3{(d.x*cy+d.z*sy)*ratio,(d.y*cp-f*sp)*ratio,f*cp+d.y*sp};
+    };
+    const V3 anchor=project(V3{move.hand.x,move.handY+.035f,move.hand.z}-eye);
+    const float visible=DevicePose::ease(.10f,.28f,anchor.z);
+    const float load=DevicePose::ease(.48f,1.f,move.plant());
+    const float out=DevicePose::ease(.08f,.63f,(int(move.frame)-move.rise)/float(move.cross));
+    const float k=std::min(1.f,.75f/std::max(.01f,anchor.z));
+    const V3 clear{-.253f,-.138f-.388f*out,.545f-.111f*out};
+    const V3 low{-.35f,-.58f,.315f};
+    Grasp hand{{-.042f,.041f,-.102f},{}};
+    hand.digits[0]={{.034f,0,-.018f},{.067f,-.008f,.008f},{.083f,-.019f,.043f}};
+    for(int n=0;n<4;++n) {
+        const float x=(1.5f-n)*.025f,z=n==3?.092f:n==1?.128f:.117f;
+        hand.digits[n+1]={{x,.002f,.043f},{x*1.23f,-.003f,.074f},{x*1.42f,-.022f,z}};
+    }
+    hand.each([&](V3 d) {
+        const V3 delta=project({-d.x*move.dir.z+d.z*move.dir.x,d.y,d.x*move.dir.x+d.z*move.dir.z});
+        return blend(clear+d,blend(low+d,(anchor+delta)*k,visible),load);
+    });
+    return hand;
+}
+
 Grasp support(const Kit &kit,const DevicePose &pose,const FrameMount &mount) {
     const Item f=kit.frame;
     const bool compact=isSidearm(f), tube=f==Breaker, twin=f==Toll;
@@ -242,7 +274,8 @@ Grasp support(const Kit &kit,const DevicePose &pose,const FrameMount &mount) {
         return carry.transfer(charge,DevicePose::ease(.681f,.755f,pose.time),below,{-122,0,-16},out);
     return charge.transfer(hold,DevicePose::ease(.869f,.981f,pose.time),out,{-108,-61,0},away);
 }
-std::pair<V3,V3> gloves(Assembly &model,const HandTravel &step,Sections *sections=nullptr) {
+std::pair<V3,V3> gloves(Assembly &model,const HandTravel &step,Sections *sections=nullptr,
+                        const Grasp *hand=nullptr,float reach=0) {
     const auto &kit=model.kit;
     const auto &pose=model.pose;
     const auto &mount=model.mount;
@@ -269,6 +302,7 @@ std::pair<V3,V3> gloves(Assembly &model,const HandTravel &step,Sections *section
     } else right.wrist.x=std::max(right.wrist.x,101.f);
     right.draw(model);
     const auto middle=model.r.data.size();
+    if(hand)left=left.reach(*hand,reach,{-102,57,34});
     left.draw(model);
     if(sections) {
         (*sections)[Right]={first,middle};
@@ -312,10 +346,13 @@ V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     return aim.at(pose.hinge.at(barrelTip(k,p.energy()))*.001f);
 }
 
-void Renderer::device(const Player &p,const View &v,const Swing &motion) {
+void Renderer::device(const Player &p,const View &v,const Swing &motion,
+                      const Vault &vault,V3 eye,float focal,const wear::Sleeves &sleeves) {
     const auto strike=motion.pose();
+    const float off=vault.hands()?vault.reach():0;
+    Grasp hand=off?vaultHand(vault,v,eye,focal):Grasp{};
     if(p.grip()==Grip::Fists) {
-        fists(*this,strike,v);
+        fists(*this,strike,v,hand,off,sleeves);
         return;
     }
     const auto &kit=p.kit();
@@ -335,7 +372,16 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion) {
             model.panel(.022f*d-.006f,.1273f,glass,.012f,.0014f,mint*(.78f*.69f),1);
     }
     const auto &step=aim.travel;
-    const auto [right,left]=gloves(model,step);
+    if(off) {
+        // Use the inverse weapon joint so the existing grip, cuff and
+        // sleeve all follow the wrist through the release and re-grip.
+        hand.each([&](V3 pt){
+            const V3 d=pt-aim.frame.origin;
+            auto component=[&](V3 axis){return (axis.x*d.x+axis.y*d.y+axis.z*d.z)*1000/aim.scale;};
+            return V3{component(aim.frame.x),component(aim.frame.y),component(aim.frame.z)};
+        });
+    }
+    const auto [right,left]=gloves(model,step,nullptr,off?&hand:nullptr,off);
     for(size_t i=start;i<data.size();++i) {
         auto &q=data[i];
         q.p=aim.at(q.p);
@@ -366,6 +412,7 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion) {
         const float weight=kit.frame==Breaker&&side<0?1-pose.grasp:1;
         return position+axis*(weight*std::max(0.f,span*aim.scale-offset));
     };
-    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,true);
-    sleeve(model,elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},left,-1),aim.at(left*.001f),aim.scale,true);
+    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,sleeves,true);
+    const auto arm=elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},left,-1);
+    sleeve(model,blend(arm,{-.39f,-.45f,.087f},off),aim.at(left*.001f),aim.scale,sleeves,true);
 }

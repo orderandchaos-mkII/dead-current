@@ -1,5 +1,5 @@
 #include "benchmark.hpp"
-#include "horror-space.hpp"
+#include "navigation.hpp"
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -142,15 +142,31 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                                 // A dropped snapshot can put the two legal
                                 // endpoints on opposite sides of a corner.
                                 // Never draw a straight shortcut through it.
-                                if(a.faction==2 && (prev.faction!=2 || prev.visitor()!=a.visitor() ||
-                                   !nav::horrorWalk(prev.pos,a.pos,app.game.bits,
-                                       nav::body(a).lifted(std::max(a.jump,prev.jump)))))continue;
+                                if(a.faction==2) {
+                                    if(prev.faction!=2 || prev.visitor()!=a.visitor() ||
+                                       (!a.named() && hollow(prev)!=hollow(a)))continue;
+                                    const auto bits=app.game.bits;
+                                    const auto hull=nav::body(a);
+                                    if(a.leap || prev.leap) {
+                                        if(!nav::leapClear(prev.pos,a.pos,prev.floor(bits)+prev.jump,
+                                                           a.floor(bits)+a.jump,bits,hull))continue;
+                                    } else if(!nav::horrorWalk(prev.pos,a.pos,bits,
+                                                hull.lifted(std::max(a.jump,prev.jump))))continue;
+                                }
                                 a.pos = prev.pos + (a.pos - prev.pos) * t;
                                 a.deck=prev.deck+(a.deck-prev.deck)*t;
                                 if(a.fall.active()) {
                                     a.fall.interpolate(prev.fall,t);
                                     a.yaw=prev.yaw+t*std::remainder(a.yaw-prev.yaw,2*pi);
                                     a.jump=prev.jump+(a.jump-prev.jump)*t;
+                                }
+                                if(a.faction!=2 && !a.fall.active() && !prev.fall.active()) {
+                                    // Elevation can transfer from jump to deck on
+                                    // landing. Interpolate both on the same clock.
+                                    a.jump=prev.jump+(a.jump-prev.jump)*t;
+                                    if(a.vault.active() && prev.vault.active() &&
+                                       a.vault.frame>prev.vault.frame && a.vault.frame-prev.vault.frame<=6)
+                                        a.vault.frame=uint8_t(prev.vault.frame+t*(a.vault.frame-prev.vault.frame)+.5f);
                                 }
                                 // Smooth the intervening 60 Hz poses. Deliver a
                                 // confirmed impact alongside its sound immediately.
@@ -159,6 +175,8 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                                    a.swing.frame-prev.swing.frame<=4)
                                     a.swing.frame=uint8_t(prev.swing.frame+t*(a.swing.frame-prev.swing.frame)+.5f);
                                 if (prev.faction==2 && a.faction==2) {
+                                    if(a.leap && prev.leap && a.leap>prev.leap && a.leap-prev.leap<=6)
+                                        a.leap=uint8_t(prev.leap+t*(a.leap-prev.leap)+.5f);
                                     a.jump=prev.jump+(a.jump-prev.jump)*t;
                                     a.glance=int8_t(prev.glance+t*(a.glance-prev.glance));
                                     // Kiln uses the gaze byte for two different clocks.

@@ -273,6 +273,7 @@ bool Game::escapeHorror(int id) {
         b.returning=true;
         return true;
     }
+    if(nav::shortcut(*this,id,e.path,e.path.front(),4.76f,nav::Intent::Hurry))return true;
     const Vec from=v.pos,step=e.path.back()-from;
     orders::face(v,e.path.back(),9.f);
     walkNpc(id,step*(std::min(1.f,4.76f*tick/std::max(.001f,step.len()))));
