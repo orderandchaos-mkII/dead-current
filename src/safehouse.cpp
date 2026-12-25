@@ -133,12 +133,11 @@ void App::base() {
     {
         float width=std::min(436.f,w*.395f),x=r-width,y=352;
         ui.rect(x,y,width,83,panelInk,.92f);
-        ui.portrait(dialogue::plate(character()),x+11,y+11,60,60);
-        ui.text(x+84,y+16,"RAIDER   /   R",13,mint);
+        characterPreview(x+8,y+6,70,70);
+        ui.text(x+88,y+16,"VOICE    /    R",13,mint);
         string name=dialogue::names[character()];
-        ui.text(x+84,y+38,name,std::min(24.f,(width-225)/std::max(1.f,ui.measure(name,1))));
-        if(button(r-136,y+7,125,"CHANGE",false,32)) {show(Roster);return;}
-        if(button(r-136,y+43,125,"WARDROBE   /   W",false,33)) {show(Closet);return;}
+        ui.text(x+88,y+38,name,std::min(22.f,(width-235)/std::max(1.f,ui.measure(name,1))));
+        if(button(r-141,y+18,130,"EDIT    /    W",false,46)) {show(Closet);return;}
     }
     int j=recommended();
     if (j>=0) {
@@ -244,8 +243,8 @@ void App::briefing() {
       !g.hasAmmo(g.active) ? string("No ")+items[g.reserveType(g.active)].name+" ammo. Check gear." :
       game.night && !light ? "No light packed. Expect near-total darkness." :
       string(dialogue::names[character()])+"    /    "+string(items[g.wear(g.active)].name);
-    ui.portrait(dialogue::plate(character()),x+9,542,60,60);
-    if(!alive && mx>=x && mx<x+77 && my>=533 && my<611 && click)show(Roster);
+    characterPreview(x+9,542,60,60);
+    if(!alive && mx>=x && mx<x+77 && my>=533 && my<611 && click)show(Closet);
     ui.text(x+83,545,kg(g.weight())+"      /      "+to_string(g.capacity()-g.cargo())+" FREE CARGO SLOTS",14,mint);
     ui.text(x+83,574,line,std::min(15.f,(w-97)/std::max(.01f,ui.measure(line,1))),gray);
 }

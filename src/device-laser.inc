@@ -134,7 +134,7 @@ bool Renderer::railLight(const Game &g,int i,Vec viewer,RailLight &out) const {
     HumanPose pose(a,g.time*tick,distance<10,0,f.kick*kick,&rigs[i]);
     const auto field=fieldPose(pose,cue,false);
     const auto rail=mountedLaser(cue.frame,field.action,field.joint,humanScale(cue.frame));
-    const auto axes=viewAxes(pose.hasRig?rigs[i].torsoYaw:a.yaw,0);
+    const auto axes=viewAxes(pose.bodyYaw(a,&rigs[i]),0);
     const V3 base{a.pos.x,a.floor(g.bits)+a.jump,a.pos.z};
     const V3 lens=base+axes.turn(pose.leanPoint(rail.lens,pose.hand,pose.bodyLean));
     const auto at=a.view();
@@ -197,18 +197,18 @@ void Renderer::drawLasers(const Game &g,int id,const View &v,V3 eye,float focal,
         } else {
             const float distance=dist({eye.x,eye.z},a.pos);
             if(distance>74 || a.swing.grip==Grip::Fists || a.faction)continue;
-            const auto cue=handling[i].forGrip(a.swing.grip==Grip::Short);
+            const auto cue=handling[i].carriedBy(a);
             const auto &f=flinches[i];
             const float recoil=f.elapsed<.31f ?
                 std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f : 0;
-            HumanPose pose(a,g.time*tick,distance<10,0,f.kick*recoil);
+            HumanPose pose(a,g.time*tick,distance*View::characterScale(focal)<10,0,f.kick*recoil,&rigs[i]);
             const auto field=fieldPose(pose,cue,true);
             const auto rail=mountedLaser(cue.frame,field.action,field.joint,humanScale(cue.frame));
             const auto lens=pose.leanPoint(rail.lens, pose.hand, pose.bodyLean);
             const auto dir=pose.leanNormal(rail.forward, pose.hand, pose.bodyLean);
             const auto at=a.view();
             base={at.x,a.eye(g.bits),at.z};
-            const auto axes=viewAxes(a.yaw,0);
+            const auto axes=viewAxes(pose.bodyYaw(a,&rigs[i]),0);
             start=V3{a.pos.x,a.floor(g.bits)+a.jump,a.pos.z}+axes.turn(lens);
             line=V3::unit(axes.turn(dir));
         }

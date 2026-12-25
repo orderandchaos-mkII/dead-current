@@ -860,8 +860,13 @@ void App::inventory() {
     };
     ui.rect(0,0,ui.w,720,{.012f,.031f,.043f},.91f);
     ui.rect(0,0,ui.w,76,ink,.76f);
-    ui.portrait(dialogue::plate(character()),x,11,52,52);
+    const bool inspectFit=Bounds{x,11,52,52}.hit(mx,my) && inv.held==None && !inv.dragging &&
+                          inv.panel==ItemPanel::Closed && !inv.split.limit && inv.reading==None;
+    ui.rect(x,11,52,52,inspectFit?steel:plate);
+    characterPreview(x,11,52,52);
     ui.rect(x,61,52,2,mint);
+    ui.rect(x+42,11,10,2,mint);
+    ui.rect(x+50,11,2,10,mint);
     const int body=alive && bagTrail.empty() ? game.luggageBody(pack().opened) : -1;
     const bool compact=body>=0 && width<1100;
     const bool shortTitle=compact && width<1020;
@@ -1446,6 +1451,20 @@ void App::inventory() {
             ui.rect(bx,by,3,help?47.f:28.f,tint);
             ui.text(bx+10,by+6,text,13,tint);
             if (help) ui.text(bx+10,by+26,note,12,pale);
+        }
+    }
+    if(inspectFit) {
+        // The loadout is the place to check worn equipment. Leave the
+        // equipment column visible so its slots line up with the model.
+        const float left=l.mid,top=83,w=std::min(695.f,l.end-left),half=(w-3)*.5f;
+        ui.rect(left-5,top-5,w+10,519,ink);
+        const auto turn=(mx-x-26.f)*.021f;
+        for(int i=0;i<2;++i) {
+            const float at=left+i*(half+3);
+            ui.rect(at,top,half,508,plate);
+            for(int j=-4;j<5;++j)ui.rect(at,top+266+j*49,half,1,steel,.25f);
+            ui.text(at+13,top+11,i?"BACK":"FRONT",14,mint);
+            characterPreview(at,top+31,half,474,true,turn+(i?pi:0.f));
         }
     }
     if (inv.panel!=ItemPanel::Closed) drawPopup(*this);

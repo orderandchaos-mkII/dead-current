@@ -83,15 +83,16 @@ void App::debrief() {
     stat(2,"DAMAGE",damageText(r.total()),r.total()>0 ? chalk : mint);
     stat(3,"BLEED LOSS",damageText(r.bleeds()),r.bleeds()>0 ? orange:white);
     if (!slim) {
-        const float top=172, height=art*1.5f;
-        ui.rect(x,top,art,423,paper);
-        if(!ui.plate(dialogue::plate(r.role),0,x,top,art,height))
-            ui.portrait(dialogue::plate(r.role),x,top,art,art);
-        ui.rect(x,top,art,height,ink,ok?.06f:.26f);
-        for(float py=top;py<top+height;py+=4)ui.rect(x,py,art,1,ink,.16f);
+        const float top=172, height=363;
+        ui.rect(x,top,art,height,paper);
+        for(int i=0;i<height;i+=4) {
+            const float shade=1.f-std::abs(i/height-.5f)*2;
+            ui.rect(x,top+i,art,4,tint,shade*.121f);
+        }
+        characterPreview(x,top,art,height,true);
         ui.rect(x,top,art,3,tint);
         ui.rect(x,535,art,60,ink,.96f);
-        ui.text(x+13,544,"RAIDER",12,gray);
+        ui.text(x+13,544,"RAID VOICE",12,gray);
         ui.text(x+13,563,dialogue::names[r.role],20,white);
     }
     const float rowWidth=std::min(159.f,countWidth*.24f);
@@ -117,7 +118,7 @@ void App::debrief() {
     ui.text(x,642,status,17,tint);
     const auto latest=user().wardrobe.latest;
     if(ok && latest) {
-        const string unlocked=string("W   /   Unlocked ")+wear::catalogue[latest>>4].pieces[latest&15];
+        const string unlocked=string("W   /   Unlocked ")+wear::catalogue[latest>>4].pieces[wear::partOf(latest)];
         const float space=span-(span>735 && b.completed?516:span>590?381:211);
         ui.text(x,667,unlocked,std::min(15.f,space/std::max(1.f,ui.measure(unlocked,1))),mint);
         if(click && mx>=x && mx<x+space && my>=663 && my<692) {

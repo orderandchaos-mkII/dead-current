@@ -401,15 +401,32 @@ void Renderer::outfitPreview(const Actor &actor,float time,int focus,float left,
     if(!program || displayWidth<=0 || displayHeight<=0 || !data.empty() || w<=0 || h<=0)return;
     // Draw the very same procedural pieces as a remote player. The
     // neutral fitting pose exposes the chest, cuffs and front pockets.
-    human(actor,time,{},0,{},1,-1,nullptr,nullptr,false,true);
+    const bool lower=focus==wear::Boots || focus==wear::Trousers;
+    human(actor,time,{},0,{},1,-1,nullptr,nullptr,lower,true);
     const bool full=focus<0;
-    const bool head=!full && focus<=wear::Mask;
-    const float centre=full?.96f:head?1.59f:focus==wear::Boots?.264f:
-                       focus==wear::Trousers?.57f:focus==wear::Coat?.967f:1.238f;
-    const float height=full?1.024f:head?.389f:focus==wear::Boots?.412f:
-                       focus==wear::Trousers?.583f:focus==wear::Coat?.777f:.487f;
-    const float halfWidth=full?.52f:head?.269f:focus==wear::Boots?.398f:.459f;
+    const bool head=!full && (focus<=wear::Mask || focus==wear::Face || focus==wear::Hair);
+    const bool face=focus==wear::Face || focus==wear::Hair;
+    const float centre=full?.96f:face?1.613f:head?1.59f:focus==wear::Boots?.264f:
+                       focus==wear::Trousers?.49f:focus==wear::Coat?.967f:focus==wear::BackTool?1.395f:1.238f;
+    const float height=full?1.024f:face?.283f:head?.389f:focus==wear::Boots?.412f:
+                       focus==wear::Trousers?.544f:focus==wear::Coat?.777f:focus==wear::BackTool?.652f:.487f;
+    const float halfWidth=full?.52f:face?.222f:head?.269f:focus==wear::Boots?.398f:.459f;
     const float scale=.966f/previewLens*std::min(w/(h*halfWidth),1/height);
+    if(!full) {
+        // The portrait camera is orthographic. Skip whole triangles
+        // outside the crop before uploading the stream. A face picker
+        // otherwise sends six complete bodies to GL every frame.
+        const float extent=1.001f/(scale*previewLens),half=extent*w/h;
+        size_t kept=0;
+        for(size_t i=0;i<data.size();i+=3) {
+            const V3 a=data[i].p,b=data[i+1].p,c=data[i+2].p;
+            if(std::max({a.y,b.y,c.y})<centre-extent || std::min({a.y,b.y,c.y})>centre+extent ||
+               std::max({a.x,b.x,c.x})<-half || std::min({a.x,b.x,c.x})>half)continue;
+            if(kept!=i)std::copy_n(data.data()+i,3,data.data()+kept);
+            kept+=3;
+        }
+        data.resize(kept);
+    }
     for(auto &v:data) {
         V3 p=v.p-V3{0,centre,0};
         v.p={p.x*scale,p.y*scale+1.04f+.072f/previewLens,p.z*std::min(2.5f,scale)};

@@ -149,26 +149,20 @@ void App::show(Page n) {
         mapView={};
     }
     if(page==RaidMap)mapView.dragging=false;
-    if((n==Roster || n==Briefing || n==Closet) && alive)return;
+    if((n==Briefing || n==Closet) && alive)return;
     if (page==Pack && n!=Pack && !alive && tableOpen && !closeTable()) return;
     if(page!=n) {dropTap=watchTap=watchHold=0;showExits=false;waitingForBag=-1;}
-    if(page==Roster && n!=Roster)audition(-1);
+    if(page==Closet && n!=Closet)audition(-1);
     if(page==Archive && n!=Archive)stopRecording();
     if(n==Closet && page!=Closet) {
-        if(page!=Roster)casting=user().raider;
         fitting={};
         fitting.from=page;
-        fitting.look=user().wardrobe.looks[casting];
+        fitting.open(user().wardrobe);
         if(page==Debrief && pack().result>0 && user().wardrobe.latest) {
             const auto unlocked=user().wardrobe.latest;
-            fitting.part=unlocked&15;
+            fitting.part=wear::partOf(unlocked);
             fitting.look.set(fitting.part,unlocked>>4);
         }
-    }
-    if(n==Roster && page!=Roster)rosterPortrait=false;
-    if(n==Roster && page!=Roster && page!=Closet) {
-        returnTo=page;
-        casting=user().raider;
     }
     speaking=false;
     quadrant=-1;
@@ -325,9 +319,15 @@ void App::event(const SDL_Event &e) {
         dressEvent(e);
         return;
     }
-    if(!alive && (page==Base || page==Roster || page==Briefing || page==Debrief) &&
-       e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode==SDL_SCANCODE_W) {
+    if(!alive && (page==Base || page==Briefing || page==Debrief) &&
+       e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.scancode==SDL_SCANCODE_W || e.key.scancode==SDL_SCANCODE_R)) {
         show(Closet);
+        if(e.key.scancode==SDL_SCANCODE_R) {
+            // Debrief normally previews the new drop. A direct voice
+            // audition must always start from the saved clothing.
+            fitting.part=Fitting::Voice;
+            fitting.open(user().wardrobe);
+        }
         return;
     }
     if (page==RaidMap) {
@@ -938,7 +938,7 @@ void App::help() {
             16, gray);
     ui.text(55, 555, "Aim at loot and press F.    Middle click   Inspect     Shift-click   Sorting table     Z Z   Drop backpack",15,gray);
     ui.text(270,598,"Hold T, point and release to call. Centre cancels. Nearby enemies can hear you.",14,mint);
-    if (!alive)ui.text(55,598,"W at base    Wardrobe",14,mint);
+    if (!alive)ui.text(55,598,"W at base    Character",14,mint);
     if (alive && button(55, 587, 192, "ABANDON RAID"))
         show(Leave);
 }
@@ -1214,7 +1214,6 @@ void App::draw() {
         if(speaking)voiceWheel();
     } else if(page==RaidMap) raidMap();
     else if(page==Debrief) debrief();
-    else if(page==Roster)roster();
     else if(page==Closet)dressing();
     else if (page == Pack)
         inventory();

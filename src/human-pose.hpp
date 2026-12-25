@@ -14,9 +14,10 @@ struct HumanPose {
     float eye, width, walk, run, swing, lift, breath, tucked, pitch;
     float struggle=0, kick=0, phone=-1;
     bool ready=false;
-    // Optional presentation target for a remote player's support hand.
-    bool handling=false,fitting=false;
-    V3 guide{},edge{},lip{};
+    // A detailed weapon supplies both glove meshes and wrist targets.
+    bool handling=false,fitting=false,gloved=false;
+    float sighted=0;
+    V3 guide{},triggerWrist{},edge{},lip{};
     bool approaching=false;
     float plant=0,over=0,passing=0;
     bool climbing=false,sideVault=false;
@@ -48,6 +49,9 @@ struct HumanPose {
     V3 hip, neck, up, front, head, aim, hand;
     Grip grip=Grip::Long;
     Swing::Pose melee{};
+    float bodyYaw(const Actor &a,const ActorRig *rig) const {
+        return a.vault.active()?a.travelYaw():hasRig && rig?rig->torsoYaw:a.yaw;
+    }
     HumanPose(const Actor &a, float time, bool close, float held=0, Vec flinch={}, const ActorRig *rig=nullptr)
         : creep(a.creeping() ? Creep(a,time) : Creep{}), near(close),
           crawl(rig && rig->active ? rig->prone>.5f : a.pose==2),
@@ -55,6 +59,7 @@ struct HumanPose {
           cautious(a.creeping()), patrol(a.faction==1) {
         struggle=held;
         hasRig=rig && rig->active && held<=0;
+        sighted=hasRig?rig->sighted:float(a.weapon.raised);
         crouchFrac=hasRig ? rig->crouch : (a.pose==2 ? 0.f : a.crouch());
         proneFrac=hasRig ? rig->prone : (a.pose==2 ? 1.f : 0.f);
         dropPulse=hasRig ? rig->dropPulse : 0.f;
@@ -562,7 +567,7 @@ struct HumanPose {
                 glove=side>0 ? hand : neck+V3{-.236f,-.045f+.082f*melee.prepare,
                                               .341f+.065f*melee.prepare-.142f*melee.drive};
             }
-            if(handling)glove=side>0 ? hand : guide;
+            if(handling)glove=side>0 ? (gloved?triggerWrist:hand) : guide;
             if(over>0 && side<0) {
                 const V3 loose=neck+(sideVault ? V3{-.31f,-.214f,.113f} : V3{-.29f,-.283f,.327f});
                 glove=glove*(1-over)+(loose*(1-plant)+edge*plant)*over;
@@ -581,6 +586,13 @@ struct HumanPose {
             V3 d=glove-shoulder;
             float length=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
             V3 axis=V3::unit(d);
+            // A long pump or vertical grip needs a little reach from
+            // the shoulder. Keep the wrist seated and both bones rigid.
+            if(gloved && length>.642f) {
+                const float roll=std::min(.106f,length-.642f);
+                shoulder=shoulder+axis*roll;
+                length-=roll;
+            }
             if(sideVault && side<0 && length>.642f) {
                 // Roll the supporting shoulder down to reach a low rail.
                 // Keep the arm links the same length through contact.

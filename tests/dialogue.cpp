@@ -42,21 +42,30 @@ void lostTake(Mixer &m) {
     m.voices={};m.cast=prior;
 }
 void characters() {
+    wear::Outfit look;
+    CHECK(wearing(look,None)==Cover::Respirator);
+    look.uncover();
+    CHECK(wearing(look,None)==Cover::Open);
+    CHECK(wearing(look,Shell)==Cover::Helmet && wearing(look,Visor)==Cover::Pressure);
+    look.set(wear::Mask,wear::Dock);
+    CHECK(wearing(look,Shell)==Cover::Respirator);
+    look.set(wear::Mask,wear::Signal);
+    CHECK(wearing(look,None)==Cover::Cloth);
     for(int role=0;role<raiderCount;role++) {
         Game host;
         CHECK(!host.command(0,{Action::Speak,0}));
-        CHECK(!host.command(0,{Action::ChooseRaider,raiderCount}));
-        CHECK(!host.command(0,{Action::ChooseRaider,-1}));
+        CHECK(!host.command(0,{Action::Dress,raiderCount}));
+        CHECK(!host.command(0,{Action::Dress,-1}));
         Profile before=host.user[0];
-        CHECK(host.command(0,{Action::ChooseRaider,role}));
+        CHECK(host.command(0,{Action::Dress,role}));
         auto &u=host.user[0];
-        CHECK(u.raider==role && before.stash==u.stash && before.gear.contents()==u.gear.contents()
+        CHECK(u.wardrobe.voice==role && before.stash==u.stash && before.gear.contents()==u.gear.contents()
               && before.xp==u.xp && before.cash==u.cash);
         std::stringstream stream;
         Profile restored;
-        CHECK(writeProfile(stream,u) && readProfile(stream,restored) && restored.raider==role);
+        CHECK(writeProfile(stream,u) && readProfile(stream,restored) && restored.wardrobe.voice==role);
         CHECK(host.command(0,{Action::Deploy}));
-        CHECK(!host.command(0,{Action::ChooseRaider,0}));
+        CHECK(!host.command(0,{Action::Dress,0}));
         CHECK(host.speaker(0)==role && host.a[0].raider()==role);
         Snapshot view;
         CHECK(decodeSnapshot(encodeSnapshot(host,0),view) && view.a[0].raider()==role);
@@ -125,17 +134,17 @@ void controls(App &app) {
         app.event(e);
     };
     key(SDL_SCANCODE_R);
-    CHECK(app.page==Roster);
+    CHECK(app.page==Closet && app.fitting.part==App::Fitting::Voice);
     key(SDL_SCANCODE_LEFT);
     key(SDL_SCANCODE_3);
-    CHECK(app.casting==4 && app.sounding==2);
+    CHECK(app.fitting.voice==4 && app.sounding==2);
     key(SDL_SCANCODE_ESCAPE);
-    CHECK(app.page==Base && app.user().raider==0);
+    CHECK(app.page==Base && app.user().wardrobe.voice==0);
     app.show(Briefing);
     key(SDL_SCANCODE_R);
     key(SDL_SCANCODE_RIGHT);
     key(SDL_SCANCODE_RETURN);
-    CHECK(app.page==Briefing && app.user().raider==1);
+    CHECK(app.page==Briefing && app.user().wardrobe.voice==1);
     app.deploy();
     app.update(.02f);
     CHECK(app.alive && app.page==Raid && app.character()==1);

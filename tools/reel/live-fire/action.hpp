@@ -74,7 +74,7 @@ struct Unit {
     }
     Unit(const Scene &scene,Game &game):s(scene),g(game),a(g.a[0]),p(g.p[0]),in(g.input[0]),
       finale(string(s.name)=="kiln"),along(front(s.heading())),across(right(s.heading())) {
-        if(!g.selectDistrict(s.district)||!g.command(0,{Action::ChooseRaider,s.coat}))
+        if(!g.selectDistrict(s.district)||!g.command(0,Command::dress(s.coat,wear::Outfit::issue(s.coat))))
             throw std::runtime_error("Cannot stage "+string(s.name));
         auto &gear=g.user[0].gear;
         gear={};gear.active=isSidearm(s.gun)?Holster:Sling;

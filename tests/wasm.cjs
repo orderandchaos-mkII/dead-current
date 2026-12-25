@@ -21,7 +21,7 @@ const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
 let mapUploads=0;
-let shadowDraws=0,depthPasses=0,filterEdges=false;
+let shadowDraws=0,depthPasses=0,filterEdges=false,passEdges=false,portraitPasses=0;
 const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
   getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
@@ -45,9 +45,15 @@ const gl=new Proxy({
   readBuffer:src=>assert.equal(src,0),
   uniform1i:(name,v)=>{
     if(name==='mode' && v===6)depthPasses++;
-    if(name==='smoothEdges')filterEdges=!!v;
+    if(name==='smoothEdges')passEdges=!!v;
   },
   uniform4f:(name,a,b,c,d)=>{
+    // The live character portrait uses a separate supersampled pass
+    // after the main scene, with its own edge filter setting.
+    if(name==='printStyle'){
+      if(b) { assert.ok(!passEdges);portraitPasses++; }
+      else filterEdges=passEdges;
+    }
     if(name==='squall')weatherUniforms.sky=[a,b,c,d];
     if(name==='skyTile' && c>0)shadowDraws++;
   },
@@ -138,6 +144,7 @@ async function run() {
   assert.deepEqual(filters,[]);
   assert.deepEqual(shadowMaps,[2],'no full shadow atlas at base');
   assert.ok(filterEdges);
+  assert.ok(portraitPasses>0,'live character preview at base');
   game.dcResize(1920,1080);
   frames.length=0;
   check(0);
@@ -208,8 +215,8 @@ async function run() {
   key(41);check(0);
   game.dcSave();
   assert.equal(saves.get(runtime.profileKey),original);
-  key(21); check(14); // Roster
-  key(79); key(31); check(14);
+  key(21); check(17); // Voice row in the character editor
+  key(79); key(31); check(17);
   key(40); check(0);
   click(422,666); check(10); // Field Archive
   click(1150,36); check(10);

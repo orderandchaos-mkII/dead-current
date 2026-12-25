@@ -464,11 +464,12 @@ void silhouette(vector<Vertex> &out,const Pose &p,int outfit,bool pack,const Fal
     auto dye=[&](int slot,Color fallback) {
         return clothes.style.line(slot)?wear::dyed(clothes.style,slot):fallback;
     };
-    coat=dye(wear::Coat,dye(wear::Jacket,coat));
-    const auto crown=clothes.gear&1?dye(wear::Helmet,{.9f,.84f,.68f}):
+    const bool player=clothes.gear&FallenLook::PlayerKit;
+    if(player)coat=wear::Sleeves(clothes.style).cloth;
+    const auto crown=clothes.gear&1?Color{.9f,.84f,.68f}:
                      dye(wear::Hat,outfit>=5?dark:coat);
     Basis frame = torso(p);
-    auto tube = [&](P start, P end, float a, float b, Color c) {
+    auto tube = [&](P start, P end, float a, float b, Color c,bool caps=true) {
         P axis = unit(end - start), across = unit(cross(axis, std::abs(axis.y) < .94f ? Y : X));
         P depth = cross(axis, across);
         constexpr float k = .8660254f;
@@ -481,7 +482,7 @@ void silhouette(vector<Vertex> &out,const Pose &p,int outfit,bool pack,const Fal
             P x = radial[j], y = radial[i];
             P l = start + x * a, r = start + y * a, m = end + y * b, n = end + x * b;
             out.insert(out.end(), {v(l, x), v(r, y), v(m, y), v(m, y), v(n, x), v(l, x)});
-            if (i > 0 && i < 5) {
+            if (caps && i > 0 && i < 5) {
                 P down = axis * -1;
                 out.insert(out.end(), {v(start + across * a, down), v(r, down), v(l, down),
                                        v(end + across * b, axis), v(n, axis), v(m, axis)});
@@ -489,8 +490,24 @@ void silhouette(vector<Vertex> &out,const Pose &p,int outfit,bool pack,const Fal
         }
     };
     P hip = mid(p[HipL], p[HipR]), shoulder = mid(p[ShoulderL], p[ShoulderR]);
-    tube(hip - frame.y * .111f, shoulder + frame.y * .078f, outfit == 1 ? .305f : .216f, .235f, coat);
-    if (pack)
+    const auto armour=clothes.fit.body(clothes.gear);
+    const Color chestCloth=player && armour!=None?
+          (armour==Carapace?Color{.238f,.293f,.388f}:Color{.264f,.417f,.344f}):coat;
+    const bool cape=player?clothes.style.torso()==2:outfit==1;
+    tube(hip-frame.y*.111f,shoulder+frame.y*.078f,cape?.305f:.216f,.235f,chestCloth);
+    if(player) {
+        const auto gear=clothes.gear;
+        const auto chest=mid(hip,shoulder);
+        if(clothes.fit.rig()) {
+            const auto pouch=chest+frame.z*.227f-frame.y*((gear&2)?.018f:.113f);
+            tube(pouch-frame.x*.129f,pouch+frame.x*.129f,.086f,.086f,leather);
+        }
+        if(pack && (gear&4)) {
+            const auto shape=wear::bags[clothes.fit.pack(gear)-Satchel];
+            const auto at=chest-frame.z*(.195f+shape.depth)+frame.y*((shape.level-.5f)*.47f);
+            tube(at-frame.y*shape.half,at+frame.y*shape.half,shape.width,shape.width,shape.cloth);
+        }
+    } else if (pack)
         tube(p[SpinePad] - frame.y * .241f - frame.z * .121f,
              p[SpinePad] + frame.y * .16f - frame.z * .121f, .18f, .177f, leather);
     P helmet = unit(p[Skull] - shoulder, frame.y);
@@ -502,7 +519,7 @@ void silhouette(vector<Vertex> &out,const Pose &p,int outfit,bool pack,const Fal
         tube(leg, knee, .132f, .112f, dye(wear::Trousers,outfit >= 4 && outfit < 7 ? coat : dark));
         tube(knee, foot, .109f, .086f, dark);
         tube(foot - (p[ToeL + i] - foot) * .43f, p[ToeL + i], .095f, .066f, dye(wear::Boots,dark));
-        tube(p[ShoulderL + i], elbow, .124f, .097f, coat);
+        tube(p[ShoulderL + i], elbow, .124f, .097f, coat,false); // both ends inside the adjoining limbs
         tube(elbow, hand, .095f, .068f, coat * .74f);
         tube(hand, hand + unit(hand - elbow) * .085f, .076f, .054f, dark);
     }
@@ -542,10 +559,11 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
         Sculpt s{*this};
         const V3 leather{.238f,.151f,.14f};
         const auto &style=a.outfit;
-        const wear::Sleeves sleeves{style,a.raider()};
-        const V3 canvas=sleeves.jacket?sleeves.inner:V3{.091f,.177f,.185f};
-        const auto trouser=style.line(wear::Trousers)?wear::dyed(style,wear::Trousers):canvas;
-        const auto boot=style.line(wear::Boots)?wear::dyed(style,wear::Boots):leather;
+        const wear::Sleeves sleeves{style};
+        const auto trouser=style.line(wear::Trousers)?wear::dyed(style,wear::Trousers):
+                           wear::trouserCloth[style.original(wear::Trousers)];
+        const auto boot=style.line(wear::Boots)?wear::dyed(style,wear::Boots):
+                        wear::bootCloth[style.original(wear::Boots)];
         for(int i=0;i<2;i++) {
             float sign=i?1.f:-1.f;
             const V3 elbow=p[ElbowL+i],hand=p[HandL+i];
@@ -557,22 +575,9 @@ void Renderer::thrownActor(const Actor &a,WorldState bits,Vec camera,bool firstP
             V3 across=unit(cross(reach,Y),x);
             V3 wrist=hand-axis*.086f;
             V3 shoulder=p[ShoulderL+i];
-            s.section(shoulder,elbow,.108f,.093f,1,sleeves.outer*.77f,10,3);
+            s.section(shoulder,elbow,.108f,.093f,1,sleeves.cloth*.77f,10,3);
             organ(elbow,{.096f,.096f,.099f},ink,3,7);
-            if(sleeves.cut)
-                wear::coatSleeve(*this,sleeves,wrist,elbow,.067f,.088f);
-            else {
-                s.section(elbow,wrist,.087f,.067f,1,sleeves.outer,9,3);
-                for(int j=1;j<4;j++) {
-                    V3 fold=elbow+(wrist-elbow)*(.15f*j);
-                    float w=.094f-j*.004f;
-                    s.section(fold-axis*.015f,fold+axis*.006f,w,w*.867f,1,sleeves.outer*(.746f+.049f*j),9,3);
-                }
-                auto cuff=wrist-axis*.086f;
-                s.section(cuff-axis*.043f,cuff,.076f,.078f,1,ink,9,3);
-                s.section(cuff-axis*.027f,cuff-axis*.014f,.078f,.078f,1,mint*.69f,9);
-                s.section(wrist-axis*.037f,wrist,.078f,.079f,1,rust,9);
-            }
+            wear::garmentSleeve(*this,sleeves,wrist,elbow,.067f,.088f,sign);
             s.section(wrist,hand+reach*.021f,.057f,.071f,1,leather,9,3);
             for(int finger=-1;finger<3;++finger) {
                 V3 root=hand+across*(.029f*(finger-.5f));
@@ -605,8 +610,8 @@ void Ragdoll::draw(Renderer &r, Vec camera) const {
     float distance = dist(camera, xz(mid(points[HipL], points[HipR])));
     if (distance > 54.f)
         return;
-    const bool fitted=(clothes.gear&1) || !clothes.style.empty() ||
-                      ((clothes.gear&FallenLook::PlayerKit) && outfit==4 && r.motions.available());
+    const bool fitted=(clothes.gear&1) || !clothes.style.empty() || clothes.fit.bits ||
+                      ((clothes.gear&FallenLook::PlayerKit) && r.motions.available());
     const bool near=distance<10.f && (fitted || r.motions.available());
     if (near && cached) {
         r.data.insert(r.data.end(), cached->data.begin(), cached->data.end());

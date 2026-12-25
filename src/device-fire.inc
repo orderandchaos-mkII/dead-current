@@ -47,13 +47,14 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
         } else {
             const auto &f=flinches[i];
             const float response=f.elapsed<.31f?std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f:0;
-            HumanPose pose(a,g.time*tick,range<10,0,f.kick*response,&rigs[i]);
+            const float scaleRange=a.faction?range:range*View::characterScale(focal);
+            HumanPose pose(a,g.time*tick,scaleRange<10,0,f.kick*response,&rigs[i]);
             const bool laser=a.laser && !a.faction;
             const auto field=fieldPose(pose,cue,laser);
             const float scale=humanScale(cue.frame);
             const auto &joint=field.joint;
             auto tip=joint.at(field.action.hinge.at(barrelTip(field.kit,field.kit.charge))*(.001f*scale));
-            const auto axes=viewAxes(a.yaw,0);
+            const auto axes=viewAxes(pose.bodyYaw(a,&rigs[i]),0);
             h.at=V3{a.pos.x,a.floor(g.bits)+a.jump,a.pos.z}+axes.turn(pose.leanPoint(tip,pose.hand,pose.bodyLean));
             auto turn=[&](V3 dir){return V3::unit(axes.turn(pose.leanNormal(joint.turn(dir),pose.hand,pose.bodyLean)));};
             h.axis=turn(field.action.hinge.z);

@@ -5,15 +5,6 @@ namespace dc {
 namespace {
 using std::to_string;
 constexpr Color slate{.063f,.103f,.14f},dark{.016f,.025f,.048f},paper{.984f,.933f,.831f};
-constexpr const char *occupation[]={"Courier","Electrician","Forager","Rescue climber","Tram crew"};
-constexpr const char *district[]={"Kestrel","The Exchange","Red Sluice","Pine Lodge","Dredge Road"};
-constexpr const char *notes[]={
-    "Yesterday a woman signed for a letter in your handwriting. You remember writing it. You left it on a body two winters ago.",
-    "She keeps the last phone booth lit for the brother she lost. Somebody used it on Sunday. The receiver still smelled of his hair oil.",
-    "Two families set a place for her at nine. On the west bank she eats left-handed, just as her sister did.",
-    "She brought six empty harnesses down from the ridge. She ties a bell to every new line, calls out a name and waits for a tug.",
-    "She still throws the points at four in the morning. A boy brings her tea at half past three. His whole street knows when she sleeps in."
-};
 constexpr const char *rangeName[]={"WHISPER","CALL","YELL"};
 constexpr Color shades[]={mint,orange,pink};
 string upper(string s) {
@@ -55,60 +46,25 @@ void App::cycleLine(int role,int tone,int step,bool group) {
         index=(index+n+step)%n;
         if (!group || selectedLine(role,tone)->cue!=start->cue) break;
     }
-    if (page==Roster) audition(tone);
+    if (page==Closet) audition(tone);
 }
 
 void App::audition(int cue) {
-    auto clip=selectedLine(casting,cue);
+    auto clip=selectedLine(fitting.voice,cue);
     if (game.cast && !clip) cue=-1;
     if (clip) audio.mixer.prepare(clip->key);
     if (cue>=0) previewLane=cue;
     audio.lock();
-    audio.mixer.monitor(casting,cue,dialogue::wearing(casting,equipment().wear(Head)),clip?clip->key:0);
+    audio.mixer.monitor(fitting.voice,cue,dialogue::wearing(fitting.look,None),clip?clip->key:0);
     audio.unlock();
     sounding=cue;
     soundedAt=v.time;
-}
-void App::pickRaider() {
-    if(alive || page!=Roster || casting<0 || casting>=raiderCount)return;
-    if(casting!=user().raider && !dispatch({Action::ChooseRaider,casting}))return;
-    const Page dest=returnTo;
-    show(dest);
-    if(!online)notify(string(dialogue::names[casting])+" selected");
 }
 bool App::voiceEvent(const SDL_Event &e) {
     const bool down=e.type==SDL_EVENT_KEY_DOWN && !e.key.repeat;
     const int scroll=e.type==SDL_EVENT_MOUSE_WHEEL ? int(e.wheel.y<0)-int(e.wheel.y>0) : 0;
     const int step=scroll ? scroll : down ? int(e.key.scancode==SDL_SCANCODE_RIGHTBRACKET)-
                                             int(e.key.scancode==SDL_SCANCODE_LEFTBRACKET) : 0;
-    if(page==Roster) {
-        if (game.cast && (step || (down && e.key.scancode==SDL_SCANCODE_TAB))) {
-            int tone=previewLane;
-            if (scroll) {
-                if (my<361 || my>=616 || mx<ui.w*.5f) return false;
-                tone=(my-361)/85;
-            }
-            cycleLine(casting,tone,step?step:1,!step);
-            return true;
-        }
-        if(!down)return false;
-        auto key=e.key.scancode;
-        if(key==SDL_SCANCODE_ESCAPE)show(returnTo);
-        else if(key==SDL_SCANCODE_P)rosterPortrait=!rosterPortrait;
-        else if(key==SDL_SCANCODE_RETURN || key==SDL_SCANCODE_KP_ENTER)pickRaider();
-        else if(key>=SDL_SCANCODE_1 && key<=SDL_SCANCODE_3)audition(key-SDL_SCANCODE_1);
-        else if(key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_UP ||
-                key==SDL_SCANCODE_DOWN || key==SDL_SCANCODE_RIGHT) {
-            audition(-1);
-            int delta=key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_UP ? -1:1;
-            casting=(casting+raiderCount+delta)%raiderCount;
-        } else return false;
-        return true;
-    }
-    if(!alive && (page==Base || page==Briefing) && down && e.key.scancode==SDL_SCANCODE_R) {
-        show(Roster);
-        return true;
-    }
     if(page!=Raid || !focused || !alive || me().hp<=0 || game.held(id))return false;
     if(!speaking) {
         if(!down || e.key.scancode!=SDL_SCANCODE_T)return false;
@@ -159,52 +115,9 @@ bool App::voiceEvent(const SDL_Event &e) {
            e.type==SDL_EVENT_MOUSE_WHEEL;
 }
 
-void App::roster() {
-    const float w=ui.w,left=std::min(w*.043f,54.f),right=w-left;
-    const float col=clamp(w*.201f,182.f,266.f),gap=clamp(.023f*w,15.f,40.f);
-    const float pw=std::min(348.f,(w-col-2*gap-2*left)*.464f);
-    const float px=left+col+gap;
-    const float x=px+pw+gap,span=right-x;
-    ui.rect(0,0,w,720,dark,.927f);
-    for(int j=0;j<3;j++)ui.rect(left+j*7,29,4,25,orange);
-    ui.text(left+32,25,"CHOOSE RAIDER",30);
-    ui.text(right,35,"SAFEHOUSE     /     05 FILES",14,mint,1);
-    ui.rect(left,74,right-left,1,gray,.31f);
-    for(int i=0;i<raiderCount;++i) {
-        const float y=99+104*i;
-        bool hot=mx>=left && mx<left+col && my>=y && my<y+93;
-        if(hot && click) {click=false;audition(-1);casting=i;chime();}
-        bool selected=casting==i;
-        Color tint=selected ? mint:hot?white:gray;
-        ui.rect(left,y,col,93,hot?slate:ink,selected?1:.72f);
-        ui.rect(left,y,3,93,tint,selected?1:.38f);
-        ui.portrait(dialogue::plate(i),left+12,y+16,60,60,selected || hot?1:.67f);
-        fit(ui,left+83,y+21,col-96,dialogue::names[i],20,selected?paper:white);
-        fit(ui,left+83,y+51,col-96,i==user().raider?"SELECTED":upper(occupation[i]),13,
-            i==user().raider?mint:gray);
-    }
-    const int who=casting;
-    ui.rect(px,99,pw,509,ink,.8f);
-    if(rosterPortrait || !scene.program) {
-        const float dw=std::min(465.f*2/3,pw),dh=dw*1.5f;
-        ui.plate(dialogue::plate(who),0,px+(pw-dw)/2,99+(465-dh)/2,dw,dh);
-    } else {
-        for(int i=0;i<60;++i) {
-            float t=(i-29.5f)/30;
-            ui.rect(px,102+i*7.7f,pw,7.7f,{.12f,.275f,.291f},.67f-.63f*t*t);
-        }
-        auto a=fittedActor(user().wardrobe.looks[who]);
-        a.yaw=pi-.34f;
-        ui.flush();
-        scene.outfitPreview(a,v.time,-1,px,102,pw,462);
-    }
-    if(button(px,570,pw,rosterPortrait?"P    SHOW GEAR":"P    PORTRAIT",false,38))
-        rosterPortrait=!rosterPortrait;
-    ui.rect(px,99,pw,3,orange);
-    fit(ui,x,102,span,"0"+to_string(who+1)+"    /    "+upper(district[who]),15,orange);
-    fit(ui,x,134,span,upper(dialogue::names[who]),43,paper);
-    paragraph(ui,x,196,span,notes[who],clamp(span/22.2f,13.f,18.f),white);
-    fit(ui,x,334,span,game.cast?"VOICE    /    [ ] OR SCROLL TO PREVIEW    /    TAB NEXT CUE":"VOICE    /    PREVIEW",14,mint);
+void App::voiceSamples(float x,float y0,float span) {
+    const int who=fitting.voice;
+    const float right=x+span;
     const float seconds=v.time-soundedAt;
     const auto playing=selectedLine(who,sounding);
     if(sounding>=0 && seconds>(playing?playing->samples:dialogue::take(who,sounding).samples)/float(dialogue::rate))sounding=-1;
@@ -214,7 +127,7 @@ void App::roster() {
         const bool empty=game.cast && !clip;
         const string name=clip ? dialogue::cueNames[int(clip->cue)] : empty?"NO TAKES":line.cue;
         const string counter=clip ? "    "+to_string(choice[who][n]+1)+"/"+to_string(game.cast->count(who,n)) : "";
-        const float y=361+85*n;
+        const float y=y0+79*n;
         bool hot=mx>=x && mx<right && my>=y && my<y+76;
         if(hot && click && !empty) {click=false;audition(sounding==n?-1:n);}
         bool on=sounding==n;
@@ -227,11 +140,6 @@ void App::roster() {
         paragraph(ui,x+13,y+31,span-24,text,em,paper);
         if(on)ui.rect(x,y+74,span*clamp((v.time-soundedAt)*dialogue::rate/(clip?clip->samples:line.samples),0.f,1.f),2,tint);
     }
-    ui.rect(left,631,right-left,1,gray,.31f);
-    if(button(left,646,154,"ESC    BACK",false,42)) {show(returnTo);return;}
-    if(button(left+166,646,170,"W    WARDROBE",false,42)) {show(Closet);return;}
-    if(right-left>900)fit(ui,left+355,661,right-left-598,"Hold T to call in a raid.",15,gray);
-    if(button(right-218,646,218,user().raider==who?"CONTINUE":"SELECT RAIDER",true,42))pickRaider();
 }
 
 void App::voiceWheel() {
@@ -266,7 +174,7 @@ void App::voiceWheel() {
         if (clip) ui.text(x,y+24,to_string(choice[role][i]+1)+" / "+to_string(game.cast->count(role,i)),12,on?ink:tint,.5f);
     }
     band(0,64,0,2*pi,dark,.98f);
-    ui.portrait(dialogue::plate(role),cx-30,cy-41,60,60);
+    characterPreview(cx-34,cy-44,68,68);
     ui.text(cx,cy+28,busy?"ON AIR":"CANCEL",12,busy?orange:white,.5f);
     if(quadrant>=0) {
         const Vec aim=pointer*(218.f/std::max(pointer.len(),1.f));

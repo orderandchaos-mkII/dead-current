@@ -215,7 +215,7 @@ void fatalCatch() {
     for(int when:{0,18,H::spit-1,H::spit+1}) {
         Game g(1);
         auto &u=g.user[0];
-        u.wardrobe.looks[u.raider].apply(wear::Dock);
+        u.wardrobe.look.apply(wear::Dock,wear::Coat);
         u.gear.worn[0]=Visor;
         CHECK(u.stash.add(Survey) && u.stash.add(Motor));
         using P=Place;
@@ -232,7 +232,8 @@ void fatalCatch() {
         const auto initial=g.loot.size();
         const auto look=p.look;
         const auto style=p.outfit;
-        CHECK(!style.empty() && p.faceShield);
+        const auto fit=p.fit;
+        CHECK(!style.empty() && fit.shield());
         until(g,H::commit+H::bite+when-1);
         g.events.clear();g.effects.clear();
         auto &health=g.p[0].health;
@@ -269,20 +270,20 @@ void fatalCatch() {
                 CHECK(decodeSnapshot(encodeSnapshot(g,0),s) && s.report.outcome==End::Consumed);
                 CHECK(decodeSnapshot(encodeSnapshot(g,1),s) && s.haunt.mealLook==look);
                 CHECK(s.haunt.swallowing(s.tick)==t);
-                CHECK(s.haunt.mealOutfit.codes==style.codes && s.haunt.mealShield);
+                CHECK(s.haunt.mealOutfit.codes==style.codes && s.haunt.mealFit.bits==fit.bits);
             }
             if(!t) {
                 Snapshot s;
                 h.captive=1;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.captive=-1;
                 h.mealFaction=2;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealFaction=0;
-                h.mealShield=2;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealShield=1;
+                h.mealFit.bits=32;CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealFit=fit;
                 h.mealOutfit.codes[wear::Hat]=wear::Dock;
                 CHECK(!decodeSnapshot(encodeSnapshot(g,0),s));h.mealOutfit=style;
             }
             g.effects.clear();
             g.step();
         }
-        CHECK(!h.swallowAt && !h.mealLook && !h.mealShield && h.mealOutfit.empty());
+        CHECK(!h.swallowAt && !h.mealLook && !h.mealFit.bits && h.mealOutfit.empty());
         CHECK(g.loot.size()==initial);
     }
 }

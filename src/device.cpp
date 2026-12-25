@@ -123,7 +123,9 @@ struct Prop : Sculpt {
             shell(0, 2, z, z + 3, small ? 37 : 47, small ? 32 : 35, 10, oil, 0, Seated);
         }
         int count = clamp(energy, 0, kit.capacity());
-        digits(z - .7f, count);
+        // Observers get a lit status strip without a fictitious round count.
+        if(energy>=0)digits(z - .7f, count);
+        else panel(-24,6,z-.7f,48,5,glow,1);
         for (int i = 0; i < 8; i++) {
             bool on = count * 8 > i * kit.capacity();
             panel(-30 + i * 7.75f, -10, z - .7f, 5.8f, 8, on ? glow : slate, on ? 1 : 0);
@@ -484,23 +486,8 @@ void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int
 }
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
-void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,bool fitted=false) {
-    if(sleeves.cut) {
-        wear::coatSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,(fitted?.096f:.104f)*size);
-        return;
-    }
-    auto at=[&](float t){return wrist+(elbow-wrist)*t;};
-    const auto fabric=sleeves.jacket;
-    const auto cloth=sleeves.outer;
-    const auto cuff=fabric?wear::palettes[fabric].contrast:lead;
-    const auto piping=fabric?wear::palettes[fabric].trim:neon;
-    s.section(wrist,elbow,(fitted?.043f:.055f)*size,(fitted?.096f:.104f)*size,1,cloth,9,1);
-    for(int i=0;i<4;i++) {
-        float t=.019f+i*.078f,rad=size*((fitted?.055f:.069f)+i*.004f);
-        closedSection(s,at(t),at(t+.064f),rad-.003f,rad,1.04f,i==2?brass:cuff,9);
-    }
-    closedSection(s,at(.326f),at(.348f),size*.085f,size*.086f,1,piping,9);
-    closedSection(s,at(.48f),at(.565f),size*.084f,size*.092f,1,cloth*.77f,9);
+void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,float side,bool fitted=false) {
+    wear::garmentSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,(fitted?.096f:.104f)*size,side);
 }
 template<class Palm>
 void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,float reach,const wear::Sleeves &sleeves) {
@@ -531,7 +518,7 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,floa
         auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
         const auto open=[&](V3 from,V3 to){return from+(to-from)*weight;};
         V3 wrist=open(at(0,-.012f,-.062f),brace.wrist);
-        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f,sleeves);
+        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f,sleeves,d);
         closedSection(s,wrist,open(at(0,0,.043f),brace.palm),.055f,.063f,.94f,leather,9);
         closedSection(s,open(at(0,.002f,-.04f),wrist),open(at(0,.002f,.034f),brace.palm),.062f,.071f,.93f,lead,9);
         for(int n=0;n<4;++n) {
@@ -589,7 +576,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     constexpr Color glove{.242f,.156f,.147f};
     const V3 palm=grip+V3{.11f,-.58f,-.15f}*(1-Haunting::curve(lift/.19f));
     const V3 wrist=palm+V3{.112f,-.111f,-.046f};
-    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f,sleeves);
+    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f,sleeves,1);
     closedSection(s,wrist,palm+V3{.057f,.019f,-.001f},.059f,.078f,1.02f,glove,9);
     for(int i=0;i<4;i++) {
         V3 base=palm+stem*((i-1.5f)*.029f);

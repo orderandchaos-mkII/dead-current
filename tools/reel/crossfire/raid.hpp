@@ -22,7 +22,7 @@ struct Scene {
         roll.halfSpeed=take=="intercept" || take=="flight";
     }
     void load(Vec start,float yaw,int offset=628,int area=0,Item rail=None) {
-        if(!g.selectDistrict(area)||!g.command(0,{Action::ChooseRaider,1}))
+        if(!g.selectDistrict(area)||!g.command(0,Command::dress(1,wear::Outfit::issue(1))))
             throw std::runtime_error("Cannot book Lamplighter");
         auto &gear=g.user[0].gear;
         gear={};

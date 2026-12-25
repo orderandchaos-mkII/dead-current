@@ -15,7 +15,7 @@ The 411 performances run for just over nine minutes. Four raiders can also appea
 
 ## What sets a line off
 
-* Hold **T** to speak manually. The three choices are “I heard something”, a threat and a panic reaction. Review a raider at base with **R** and **1–3**.
+* Hold **T** to speak manually. The three choices are “I heard something”, a threat and a panic reaction. At base press **R** to browse voices and **1–3** to listen. Changing a voice leaves your appearance intact. The selected mask and equipped helmet determine how the voice sounds.
 * A listening NPC can call footsteps or shots only after hearing the corresponding sound. A guard who sees a Horror can identify its type. A second guard nearby gives the first warning room to finish.
 * “It’s still up” follows a hit after several rounds. “It’s down” follows a confirmed killing hit. A Warden can yell “Keep firing” when a nearby ally is shooting at that creature. Loss of sight, injury, forced retreat, capture and death have separate conditions.
 * Orders need an available partner. Check, flank and rear-exit assignments use the last report. A blocked route cancels the arrival call. A guard changing a magazine can request cover from a ready gun with a clear lane. Retreat orders depend on both escape paths.

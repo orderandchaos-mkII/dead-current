@@ -618,6 +618,9 @@ in vec3 P,inkRGB,N;
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
     int M=material==85 ? 55 : material==86 ? 13 : material;
+    // Faces keep the same cel shadows as the clothing. Reserve the
+    // coarse crosshatching and hard lacquer highlights for fabric / gear.
+    bool faceInk=M==110;
     // Only the five reconstructed shells use a UV atlas. Keep their
     // paint under the same ink, fog, local lights and night exposure.
     bool printedCase=M>=45 && M<50;
@@ -1013,6 +1016,7 @@ in vec3 P,inkRGB,N;
       vec4 mask=fibres(pigmentPos,1.04);
       float enamel=smoothstep(1.39,1.64,pigmentPos.y)*.55+.159;
       if(M==14 || M==68)enamel=.87;
+      if(faceInk){mask=mix(vec4(.5,.5,0.,0.),mask,.19);enamel=.105;}
       vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
       if(M==13||printedCase){
         col=engraving(col,pigmentPos,n,mask);
@@ -1205,6 +1209,7 @@ in vec3 P,inkRGB,N;
         // describe the side of the figure that faces each practical light.
         vec3 local=dot(pigmentPos,pigmentPos)>0.?pigmentPos:P;
         marks=fibres(local,1.04);
+        if(faceInk)marks=mix(vec4(.5,.5,0.,0.),marks,.19);
         base*=1.+.26*(marks.x-.5)+.14*(marks.y-.5);
         plate=mix(pigmentID(C,n,radiant),1.,smoothstep(14.,36.,l));
       } else if(l<46.){
@@ -1570,6 +1575,7 @@ in vec3 P,inkRGB,N;
         vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);
         float foil=.13+.49*smoothstep(1.36,1.62,pigmentPos.y);
         if(M==14 || M==68)foil=.87;
+        if(faceInk)foil=.105;
         col=painted(C,n,-ray,key,side,marks,foil,.982+flash*.79);
         // Light the already visible form from the storm bearing. A broken
         // edge of backlight gives the dark appendages a readable turn.

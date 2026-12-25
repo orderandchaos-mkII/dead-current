@@ -85,28 +85,23 @@ void knitHat(V3 h,V3 y,V3 f,Color cloth,Color cuff,bool beanie,bool near) {
 // The face liner, crown, lenses and breather have independent attachment
 // points. Turning the head moves the stack together.
 void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Color hood,
-              bool shield,bool near,bool detail,int role) {
+              bool shield,bool near,bool detail,int role,bool player) {
     using namespace wear;
     const bool helmet=headwear.cover==Cover::Helmet;
-    const int slot=helmet?Helmet:Hat;
-    const int cap=look.line(slot),lens=look.line(Goggles),mask=look.line(Mask);
+    const int cap=helmet?0:look.line(Hat),lens=look.line(Goggles),mask=look.line(Mask);
     const auto base=palettes[(role+1)%Lines];
-    const auto shell=cap?dyed(look,slot):helmet?enamel:base.fabric;
+    const auto shell=cap?dyed(look,Hat):helmet?enamel:base.fabric;
     const auto trim=palettes[cap].trim;
-    const auto filter=mask?dyed(look,Mask):base.contrast;
+    const auto filter=mask?dyed(look,Mask):rubber;
     const auto glass=lens?dyed(look,Goggles):role==1?Color{.31f,.91f,.39f}:role==2?tape:base.glass;
     const auto face=h+f*.137f;
     const FaceFit fit{lens};
-    const bool peaked=helmet && (cap==Dispatch || cap==wear::Furnace);
-    const bool baseMask=role==0;
-    if(baseMask)mould(h,X,y,rubber,{{-.155f,.081f,.087f},{-.086f,.125f,.112f,.007f},{.036f,.128f,.137f},
-                        {.1f,.094f,.096f,-.004f}},3,rim);
+    const bool baseMask=player && !look.choice(Goggles);
     headPart(GarmentRange::HeadCover);
     if(helmet) {
-        // Low courier shell, salvage bowl, riot peak, receiver, welding
-        // hood and faceted composite. The ear shields share the lining.
-        const float w=cap==wear::Furnace?.183f:cap==Wraith?.156f:.168f;
-        const float lift=cap==Dock?.208f:cap==Signal?.191f:.176f;
+        // Both found helmets seat on the same crown. The sealed one
+        // adds a guard and pivots below.
+        const float w=.168f,lift=.176f;
         const float shoulder=.076f,bend=lift*.75f;
         mould(h,X,y,shell,{{-.031f,w-.014f,.15f,-.01f,0,0,.43f,.083f},
              {-.029f,w,.17f,-.011f,0,0,.66f,.074f},
@@ -119,38 +114,24 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             const V3 crown=h+f*.143f+y*bend;
             const V3 ridge=h+f*.073f+y*(lift+.002f);
             const V3 top=h+f*.031f+y*(lift+.015f);
-            const float half=cap==Dispatch?.024f:.011f;
-            const auto stripe=(cap==Dock || cap==Wraith)?trim:shell*.66f;
+            const float half=.011f;
+            const auto stripe=shell*.66f;
             patch(between(brow,crown,.5f),X*half,(crown-brow)*.5f,stripe);
             patch(between(crown,ridge,.5f),X*half,(ridge-crown)*.5f,stripe);
             patch(between(ridge,top,.5f),X*half,(top-ridge)*.5f,stripe);
             patch(top-f*.044f,X*half,f*-.044f,stripe);
         }
-        if(peaked)peak(h,y,f,shell,true,false,cap==wear::Furnace?.034f:.021f);
         for(float side:{-1.f,1.f}) {
             const V3 e=h+X*(side*(w-.019f))-f*.041f;
             const auto out=X*side;
-            const bool round=cap==Dock || cap==Signal;
-            const auto axis=e+out*(round?.046f:.032f);
-            mould(e,y,out,shell*.84f,{{.146f-w,.101f,.092f},{round?.046f:.032f,.078f,round?.075f:.064f}},3);
+            const auto axis=e+out*.032f;
+            mould(e,y,out,shell*.84f,{{.146f-w,.101f,.092f},{.032f,.078f,.064f}},3);
             if(detail) {
                 mould(axis,y,out,tar,{{0,.057f,.057f},{.007f,.051f,.051f}},2);
-                if(round) {
-                    mould(axis,y,out,trim,{{.006f,.045f,.045f},{.018f,.039f,.039f}},2);
-                    if(near)for(int i=-1;i<=1;++i)
-                        patch(axis+out*.019f+f*(i*.014f),f*.003f,y*.022f,shell*.29f);
-                } else patch(axis+out*.009f,f*.033f,y*.007f,trim);
+                patch(axis+out*.009f,f*.033f,y*.007f,trim);
             }
             if(shield)
                 block(h+y*.041f+out*.154f+f*.05f,X*.01f,y*.022f,f*.034f,steel*.68f);
-            if(cap==Signal && side<0) {
-                wrap(e,e+y*.235f-f*.058f,.012f,.006f,1,tar,false,2);
-                block(e+y*.231f-f*.058f,X*.009f,y*.015f,f*.009f,trim);
-            }
-            if(cap==Wraith) {
-                V3 lower=h+X*(side*.126f)+y*.112f-f*.094f;
-                wrap(lower,lower-X*(side*.053f)+y*.074f+f*.072f,.035f,.018f,1.51f,shell*.52f,true,3);
-            }
         }
         if(detail) {
             visor(h+y*shoulder+f*.175f,y,f,.128f,.006f,.051f,trim);
@@ -166,8 +147,28 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
         }
     } else if(headwear.cover==Cover::Bare) {
         // Keep the raider's own hair when only a face accessory is worn.
-    } else if(!cap && role==2) {
-        rainHat(h,f,y,hood);
+    } else if(!cap && (player?look.original(Hat)==2:role==2)) {
+        rainHat(h,f,y,issueCloth[2]);
+    } else if(!cap && player && look.original(Hat)==3) {
+        // The headphones leave the forehead, cheeks and jaw open.
+        V3 last[4]{};
+        for(int i=0;i<=16;i++) {
+            const float a=pi*i/16;
+            const auto arc=h-X*(.145f*std::cos(a))+y*(.151f*std::sin(a));
+            const auto radial=unit(arc-h)*.009f;
+            const V3 band[]={arc+radial+f*.026f,arc-radial+f*.026f,
+                             arc-radial-f*.026f,arc+radial-f*.026f};
+            if(i)for(int j=0;j<4;++j) {
+                const int k=(j+1)%4;
+                panel(last[j],band[j],band[k],last[k],j==3?steel:rubber);
+            }
+            std::copy_n(band,4,last);
+        }
+        for(float s:{-1.f,1.f}) {
+            const V3 ear=h+X*(s*.145f)-f*.009f;
+            mould(ear,y,X*s,enamel,{{-.021f,.081f,.081f},{.027f,.069f,.069f}},3);
+            if(detail)mould(ear,y,X*s,canvas,{{.027f,.047f,.047f},{.04f,.037f,.037f}},2);
+        }
     } else if(cap==Dock || cap==wear::Furnace) {
         knitHat(h,y,f,shell,cap==Dock?shell*.81f:trim,cap==Dock,near);
     } else {
@@ -208,9 +209,9 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
     }
     // Fit a short band to the ear cups, or wrap all the way around the
     // skull. The hood has its own lining, which covers both anchor points.
-    if(detail && headwear.cover!=Cover::Hood && (lens || role!=3)) {
+    if(detail && !look.off(Goggles) && headwear.cover!=Cover::Hood && (player || lens || role!=3)) {
         headPart(GarmentRange::Head);
-        const bool cup=helmet || cap==Signal || (role==3 && headwear.cover==Cover::Bare);
+        const bool cup=helmet || cap==Signal || (player?look.original(Hat)==3:role==3);
         const V3 axis=h;
         for(float s:{-1.f,1.f}) {
             const V3 x=X*s;
@@ -242,7 +243,7 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
         headPart(GarmentRange::Guard);
         const auto edge=shell*.54f;
         const V3 brow=h+y*.054f;
-        const bool open=!mask && (role==3 || role==4);
+        const bool open=look.off(Mask);
         const V3 chin=h-y*(open?.144f:.17f);
         // Wrap both rails around the widest cartridge. The lower return
         // sits under the filters, leaving the centre free for the hose.
@@ -256,11 +257,9 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             };
             const V3 upper=brow+side*.094f+f*.185f;
             const V3 lower=chin+side*.092f+f*(open?.129f:.202f);
-            if(!peaked) {
-                bar(brow+f*.201f,upper,.007f);
-                bar(upper,corner,.007f);
-            }
-            if(mask || !baseMask)bar(chin+f*(open?.164f:.229f),lower,.011f);
+            bar(brow+f*.201f,upper,.007f);
+            bar(upper,corner,.007f);
+            if(look.choice(Mask))bar(chin+f*(open?.164f:.229f),lower,.011f);
             bar(lower,base,.011f);
             const V3 pin=hinge+side*.014f;
             wrap(pin,corner,.012f,.012f,1,edge,near,3);
@@ -269,13 +268,14 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             if(near)mould(hinge,y,side,trim,{{.033f,.016f,.016f},{.04f,.014f,.014f}},2);
         }
     }
-    if(!mask)return;
+    if(!mask && (!player || look.off(Mask)))return;
     headPart(GarmentRange::Respirator);
     // Only the front half projects over the jaw. Return the sides into
     // the cheeks before the neck and the shell's padded ear cups.
     constexpr Vec jawLine[]={{-1,0},{-.866f,.5f},{-.5f,.866f},{0,1},{.5f,.866f},{.866f,.5f},{1,0}};
     mould(h,X,y,filter,{{-.15f,.063f,.06f,.057f},{-.108f,.111f,.115f,.036f},
                          {fit.seal(),.12f,.12f,.034f,0,0,1.13f}},3,jawLine);
+    if(!mask)return; // Original valves and cartridges mount on this same seal.
     const V3 jaw=face-y*.102f;
     if(mask==Dock || mask==wear::Furnace || mask==wear::Courier) {
         for(float s:{-1.f,1.f}) {
@@ -309,112 +309,11 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
     }
 }
 
-void outerwear(const wear::Outfit &look,const HumanPose &pose,V3 belt,bool vest,bool near,bool detail) {
-    using namespace wear;
-    const V3 u=pose.up;
-    const V3 x=unit(cross(u,pose.front)),f=unit(cross(x,u));
-    const V3 chest=between(belt,pose.neck,.58f);
-    const int jacket=look.line(Jacket),coat=look.line(Coat),arm=look.line(Armour),rig=look.line(wear::Rig);
-    const auto accents=[](int i){return palettes[i].trim;};
-    if(jacket) {
-        const auto fabric=dyed(look,Jacket);
-        const float width=jacket==Dock?.218f:jacket==Wraith?.184f:.203f;
-        const float high=jacket==wear::Furnace?.084f:.044f;
-        wrap(belt-u*.036f,pose.neck-u*.027f,width,width+.019f,.86f,fabric,near,3);
-        wrap(belt-u*.048f,belt+u*high,width+.011f,width+.006f,.91f,palettes[jacket].contrast,near,3);
-        if(detail) {
-            const V3 zip=chest+f*.184f;
-            block(zip,x*.011f,u*.184f,f*.009f,accents(jacket));
-            for(float s:{-1.f,1.f}) {
-                const V3 pocket=chest+x*(.094f*s)+f*.176f;
-                if(jacket==wear::Courier || jacket==Dock || jacket==wear::Furnace)
-                    block(pocket,x*.057f,(u+x*(s*.23f))*.067f,f*.015f,fabric*.69f);
-                patch(pocket+u*.043f+f*.017f,(x+u*(s*.14f))*.052f,u*.009f,accents(jacket));
-            }
-        }
-        if(jacket==Signal || jacket==Wraith)
-            wrap(pose.neck-u*.046f,pose.neck+u*.046f,.204f,.174f,.97f,fabric,near,3);
-    }
-    if(coat) {
-        const auto fabric=dyed(look,Coat);
-        // Open panels leave the zip, belt, plate and load carriage visible.
-        for(float side:{-1.f,1.f}) {
-            V3 a=pose.neck+x*(side*.156f);
-            V3 b=belt+x*(side*.167f);
-            wrap(a,b,coat==Dock?.1f:.084f,.078f,1.54f,fabric,near,3);
-            if(detail) {
-                V3 flap=a+f*.142f;
-                V3 end=chest+x*(side*.112f)+f*.188f;
-                tri(flap+x*(.068f*side),flap-x*(.056f*side),end,f,
-                    coat==Dispatch?accents(coat):fabric*1.25f);
-                wrap(a+f*.153f,end,.013f,.009f,1,accents(coat),false);
-            }
-        }
-        if(coat==wear::Furnace || coat==Dispatch)
-            wrap(pose.neck-u*.041f,pose.neck+u*.028f,.206f,.196f,.92f,fabric,near,3);
-    }
-    if(vest && arm) {
-        const auto shell=dyed(look,Armour);
-        const int rows=arm==Wraith?4:arm==Dock?3:arm==wear::Furnace?1:2;
-        const float t=.328f/rows;
-        for(int i=0;i<rows;++i) {
-            const float w=(arm==wear::Furnace?.202f:.171f)-.017f*i/rows;
-            const V3 p=belt+u*(.064f+(i+.5f)*t)+f*.193f;
-            const auto plate=shell*(1.f-.22f*(i%2));
-            // Fold each plate around the ribs. Leave a dark seam under
-            // the raised rim so rows stay legible when the dyes match.
-            const float wing=w*.26f;
-            block(p,x*(w-wing),u*(t*.45f),f*.038f,plate);
-            for(float s:{-1.f,1.f}) {
-                const auto q=x*(w*s),edge=q*(1-.5f*wing/w);
-                block(p+edge-f*.012f,(x-f*(s*.48f))*(wing*.52f),u*(t*.414f),
-                      (f+x*(s*.41f))*.032f,plate*.86f);
-            }
-            if(detail) {
-                const auto line=p+f*.039f;
-                patch(line-u*(t*.30f),x*(w*.69f),u*.006f,accents(arm));
-                if(arm==Signal || arm==Dispatch)
-                    patch(line+x*.061f,x*.048f,u*.021f,palettes[arm].contrast);
-                for(float s:{-1.f,1.f})patch(line+x*(s*(w*.64f)),x*.006f,u*.006f,tar);
-            }
-        }
-        for(float side:{-1.f,1.f})
-            wrap(chest+x*(side*.17f)+f*.143f,pose.neck+x*(side*.16f),.04f,.051f,1.26f,shell,detail,3);
-    }
-    if(rig) {
-        const auto canvas=dyed(look,wear::Rig);
-        const float depth=vest?.249f:.207f;
-        const V3 front=f*depth;
-        const bool crossbody=rig==wear::Courier || rig==Signal;
-        for(float side:{-1.f,1.f}) {
-            const V3 bottom=belt+x*(side*.148f)+front;
-            const V3 strap=pose.neck+x*((crossbody?-side:side)*.164f)+front-u*.035f;
-            wrap(strap,pose.neck+x*((crossbody?-side:side)*.164f)-f*.102f,
-                 .035f,.041f,.79f,canvas,detail,3);
-            wrap(bottom,strap,.035f,.029f,.71f,canvas,detail,3);
-            if(detail) {
-                const auto buckle=between(bottom,strap,.68f)+f*.019f;
-                block(buckle,x*.04f,u*.021f,f*.008f,accents(rig));
-                patch(buckle+f*.009f,x*.024f,u*.01f,tar);
-            }
-        }
-        const int pockets=rig==Signal?2:rig==wear::Furnace?5:rig==wear::Courier?3:4;
-        const float size=.347f/pockets;
-        for(int i=0;i<pockets;++i) {
-            const float height=rig==Dock?.066f:rig==Wraith?.043f:.057f;
-            V3 centre=belt+front+x*((i-(pockets-1)*.5f)*size)+u*(height+.016f);
-            block(centre,x*(size*.45f),u*height,f*.042f,canvas);
-            if(!detail)continue;
-            block(centre+u*(height*.55f)+f*.039f,x*(size*.45f),u*.019f,f*.009f,canvas*1.29f);
-            patch(centre+f*.05f,x*.009f,u*.019f,accents(rig));
-        }
-    }
-}
-void uniformLeg(const wear::Outfit &look,V3 hip,V3 knee,V3 ankle,float side,bool detail) {
+void uniformLeg(const wear::Outfit &look,V3 hip,V3 knee,V3 ankle,float side,bool detail,bool tucked) {
     using namespace wear;
     const int leg=look.line(Trousers),shoe=look.line(Boots);
     auto &data=out.data;
-    if(leg) {
+    if(leg && !tucked) {
         DC_ZONE(Thigh,side);
         const V3 axis=unit(hip-knee),across=unit(cross(axis,Z)),f=unit(cross(across,axis));
         const V3 p=between(knee,hip,.52f)+across*(side*.106f);

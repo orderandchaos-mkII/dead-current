@@ -154,7 +154,7 @@ bool Game::devour(int id) {
     h.swallowAt=uint8_t(h.phase(time-h.breachAt));
     h.mealLook=a[id].look;
     h.mealFaction=a[id].faction;
-    h.mealShield=a[id].faceShield;
+    h.mealFit=a[id].fit;
     h.mealOutfit=a[id].outfit;
     scream(id,true,true);
     h.captive=-1;

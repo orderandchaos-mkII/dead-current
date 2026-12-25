@@ -19,7 +19,7 @@ inline void setup(App &app,Cut shot) {
     Game &g=app.game;
     g=Game(1986);
     g.cast=app.audio.mixer.cast;
-    g.command(0,{Action::ChooseRaider,2});
+    g.command(0,Command::dress(2,wear::Outfit::issue(2)));
     if(!g.selectDistrict(silt(shot)) || !g.command(0,{Action::Deploy}))
         throw std::runtime_error("Reel deployment failed");
     for(int j=1;j<actors;j++)g.a[j]={};

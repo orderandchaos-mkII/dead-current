@@ -31,6 +31,7 @@ constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .1
     white{.9f, .93f, .89f}, gray{.61f, .72f, .73f}, orange{1, .34f, .53f};
 struct View {
     static constexpr float deviceFocal=1.28f;
+    static float characterScale(float focal) {return std::min(1.f,1.47f/focal);}
     // Keep the full-resolution cameras used by the stills and film tools
     // separate from the four player-facing choices in Settings.
     enum Quality { Eco = 0, Low = 1, High = 2, Survey = 3, Capture = 4, Ultra = 5 };

@@ -41,9 +41,19 @@ void glyph(Ui &ui,float x,float y,int part,Color tint) {
         line({{0,15},{2,7},{8,4},{14,5},{18,12},{24,15},{16,17},{11,15},{0,15}});
         line({{7,5},{11,9},{11,15},{18,12}});
         break;
-    case wear::Helmet:
-        line({{2,16},{2,9},{6,4},{15,3},{20,7},{22,13},{13,13},{10,19},{6,19},{6,16},{2,16}});
-        line({{2,12},{8,12},{10,9},{21,9}});
+    case wear::Face:
+        line({{3,8},{6,3},{15,2},{20,6},{19,15},{14,21},{10,21},{5,16},{3,8}});
+        line({{7,10},{10,11}});line({{14,11},{17,10}});line({{10,17},{14,17}});
+        break;
+    case wear::Hair:
+        line({{5,18},{2,10},{5,7},{4,4},{10,5},{14,1},{15,4},{20,5},{22,10},{19,19},
+              {17,10},{13,14},{13,9},{8,13},{8,10},{5,18}});
+        break;
+    case App::Fitting::Voice:
+        for(int i=0;i<5;++i) {
+            const float height=std::array<float,5>{3,7,10,4,6}[i];
+            line({{2.f+i*5,12-height},{2.f+i*5,12+height}});
+        }
         break;
     case wear::Goggles:
         line({{0,8},{6,6},{17,6},{24,8},{22,16},{16,17},{12,13},{8,17},{2,16},{0,8}});
@@ -59,13 +69,21 @@ void glyph(Ui &ui,float x,float y,int part,Color tint) {
         if(part==wear::Coat)line({{5,19},{4,23},{20,23},{19,19}});
         line({{12,8},{12,19}});
         break;
-    case wear::Armour:
-        line({{3,2},{8,2},{9,6},{15,6},{16,2},{21,2},{21,7},{19,10},{19,19},{12,21},{5,19},{5,10},{3,7},{3,2}});
-        line({{8,10},{16,10},{16,16},{8,16},{8,10}});
+    case wear::Collar:
+        line({{3,5},{11,9},{21,5},{23,13},{13,20},{2,14},{3,5}});
+        line({{3,9},{12,14},{22,9}});
         break;
-    case wear::Rig:
-        line({{4,13},{5,3},{8,3},{8,13}});line({{16,13},{16,3},{19,3},{20,13}});
-        line({{2,13},{22,13},{22,19},{2,19},{2,13}});line({{9,13},{9,19}});line({{15,13},{15,19}});
+    case wear::Armwear:
+        line({{4,5},{13,2},{20,17},{11,22},{4,5}});
+        line({{6,10},{15,6}});line({{8,15},{17,11}});
+        break;
+    case wear::BackTool:
+        line({{4,4},{8,2},{19,21}});line({{6,21},{16,2},{21,5}});
+        line({{2,17},{8,20}});line({{16,20},{21,17}});
+        break;
+    case wear::Accessory:
+        line({{3,7},{17,7},{17,21},{3,21},{3,7}});line({{15,7},{20,1}});
+        line({{6,11},{14,11}});line({{6,15},{10,15}});
         break;
     case wear::Boots:
         line({{4,3},{13,3},{13,10},{17,14},{22,15},{22,20},{4,20},{4,3}});
@@ -82,18 +100,115 @@ void padlock(Ui &ui,float x,float y,Color c) {
     ui.rect(x-5,y-1,10,8,c);
     ui.rect(x-1,y+1,2,4,canvas);
 }
+constexpr int voice=App::Fitting::Voice;
+constexpr int slots[]={wear::Face,wear::Hair,voice,wear::Hat,wear::Goggles,wear::Mask,wear::Collar,
+                       wear::Jacket,wear::Armwear,wear::Accessory,wear::BackTool,wear::Trousers,wear::Boots};
+constexpr int slotCount=std::size(slots);
+constexpr const char *faces[]={"Wire","Lamplighter","Mire","Switchback","Linekeeper"};
+constexpr const char *hair[]={"Crow cut","Copper coils","River bob","Summit spikes","Silver plait","Shaved"};
+constexpr const char *collars[]={"Courier wrap","Cable cowl","Rain seal","Summit collar","Tram scarf","None"};
+constexpr const char *extras[]={"None","Field radio","Line tester","Marsh lanterns","Transit pass"};
+constexpr const char *tools[]={"None","Rescue rope","Signal aerial","Climbing poles","Landing net"};
+constexpr const char *arms[]={"None","Courier armband","Cable wraps","Rescue bands","Tram prosthesis"};
+constexpr const char *originals[wear::Parts][raiderCount]={
+    {"Wire hood","Lamp hood","Sou'wester","Ear defenders"},
+    {"Wire strip","Work lamps","Marsh visor","Summit goggles","Tram rounds"},
+    {"Wire filter","Twin valves","Marsh canister"},
+    {nullptr,"Cable jacket",nullptr,"Rescue shell","Tram jacket"},
+    {"Courier greatcoat",nullptr,"Marsh oilskin"},
+    {"Courier boots","Work boots","Marsh boots","Crag boots","Tram boots"},
+    {"Courier trousers","Cable pants","Marsh leggings","Rescue cargos","Tram trousers"}
+};
+static_assert(std::size(tools)==wear::Tools && std::size(arms)==wear::ArmDetails);
+static_assert(std::size(extras)==wear::Extras && std::size(faces)==raiderCount && std::size(hair)==raiderCount+1);
+const char *nameOf(int slot,int value) {
+    if(slot==voice)return dialogue::names[value];
+    if(slot==wear::Face)return faces[value];
+    if(slot==wear::Hair)return hair[value];
+    if(slot==wear::Collar)return collars[value];
+    if(slot==wear::Accessory)return extras[value];
+    if(slot==wear::BackTool)return tools[value];
+    if(slot==wear::Armwear)return arms[value];
+    if(value==wear::Off)return "None";
+    if(slot==wear::Hat && value==0)return "Garment hood";
+    if(value>0 && value<wear::Lines)return wear::catalogue[value].pieces[slot];
+    return originals[slot][value?value-wear::Classic:0];
 }
-// The two hypothetical loadouts are explicit previews. Selecting a hat,
-// changing colour or applying a collection never takes off real equipment.
-Actor App::fittedActor(const wear::Outfit &look,int mode) {
-    const auto &kit=equipment();
+const char *labelOf(int part) {
+    return part==voice?"Voice":wear::outer(part)?"Outerwear":wear::partNames[part];
+}
+// An outerwear tab is a filter. Switching it never silently exchanges
+// the item in the outfit. The first actual selection replaces the old cut.
+struct StyleList {
+    int ids[16]{},size=0,selected=-1;
+    explicit StyleList(const App::Fitting &f) {
+        const int part=f.part;
+        int value=part==voice?f.voice:f.look.choice(part);
+        if(wear::outer(part) && f.look.outerPart()!=part)value=-1;
+        auto add=[&](int v) {
+            if(v==value)selected=size;
+            ids[size++]=v;
+        };
+        if(part>=wear::Parts) {
+            const int n=part==wear::Accessory?int(wear::Extras):part==wear::BackTool?int(wear::Tools):
+                        part==wear::Armwear?int(wear::ArmDetails):raiderCount+(part==wear::Hair || part==wear::Collar);
+            for(int i=0;i<n;++i)add(i);
+            return;
+        }
+        if(wear::classic(part,wear::Off))add(wear::Off);
+        if(part!=wear::Jacket)add(0);
+        for(int i=wear::Classic;i<wear::Classic+raiderCount;++i)if(wear::classic(part,i))add(i);
+        for(int i=1;i<wear::Lines;++i)add(i);
+    }
+};
+void choose(App::Fitting &f,int id) {
+    if(f.part==voice)f.voice=id;
+    else {
+        if(wear::outer(f.part))f.look.codes[wear::Jacket]=f.look.codes[wear::Coat]=0;
+        f.look.set(f.part,id);
+    }
+}
+int collectionLine(const App::Fitting &f) {
+    if(f.part>=wear::Parts || (wear::outer(f.part) && f.look.outerPart()!=f.part))return 0;
+    return f.look.line(f.part);
+}
+void previewSet(App::Fitting &f) {
+    const int line=collectionLine(f);
+    if(line)f.look.apply(line,wear::outer(f.part)?f.part:f.look.outerPart());
+}
+void stripLocked(App::Fitting &f,const wear::Wardrobe &stock) {
+    for(int i=0;i<wear::Parts;++i) {
+        if(!f.look.line(i) || stock.owns(wear::item(f.look.line(i),i)))continue;
+        if(wear::outer(i)) {
+            f.look.codes[wear::Jacket]=stock.look.codes[wear::Jacket];
+            f.look.codes[wear::Coat]=stock.look.codes[wear::Coat];
+            if(wear::outer(f.part))f.part=f.look.outerPart();
+        } else f.look.codes[i]=stock.look.codes[i];
+    }
+}
+}
+Actor App::fittedActor() const {
     Actor a{};
     a.hp=maxHealth;
-    a.dress(casting,look,mode==2?None:mode==1 && kit.wear(Head)==None?Shell:kit.wear(Head),
-            mode?mode==1:kit.wear(Body)!=None,mode?mode==1:kit.wear(Rig)!=None,
-            !mode && kit.wear(Backpack)!=None);
+    a.dress(fitting.voice,fitting.look);
     a.swing.grip=Grip::Fists;
     return a;
+}
+// Outside the editor, show the live silhouette including found gear.
+void App::characterPreview(float x,float y,float w,float h,bool full,float turn) {
+    if(!scene.program)return;
+    Actor actor{};
+    actor.hp=maxHealth;
+    const auto &style=user().wardrobe;
+    if(alive) {
+        actor.outfit=me().outfit;
+        actor.look=me().look&~8;
+        actor.fit=me().fit;
+    } else actor.dress(style.voice,style.look,equipment().worn);
+    actor.swing.grip=Grip::Fists;
+    actor.yaw=pi+turn;
+    ui.flush();
+    scene.outfitPreview(actor,v.time,full?-1:int(wear::Face),x,y,w,h);
 }
 void App::saveLook() {
     if(page!=Closet || alive)return;
@@ -101,11 +216,9 @@ void App::saveLook() {
         notify("Preview only. Remove locked pieces to save.");
         return;
     }
-    Command c{Action::Dress,casting};
-    c.outfit=fitting.look;
-    if(!dispatch(c))return;
+    if(!dispatch(Command::dress(fitting.voice,fitting.look)))return;
     show(fitting.from);
-    if(!online)notify(string(dialogue::names[casting])+"    /    Outfit saved");
+    if(!online)notify("Character saved");
 }
 void App::dressEvent(const SDL_Event &e) {
     auto &f=fitting;
@@ -116,25 +229,51 @@ void App::dressEvent(const SDL_Event &e) {
     }
     if(e.type==SDL_EVENT_MOUSE_BUTTON_UP && e.button.button==SDL_BUTTON_LEFT)f.drag=false;
     if(e.type==SDL_EVENT_MOUSE_MOTION && f.drag)f.yaw=std::remainder(f.yaw+.011f*e.motion.xrel,2*pi);
-    if(e.type==SDL_EVENT_MOUSE_WHEEL && e.wheel.y)f.close=e.wheel.y>0;
+    const bool scroll=e.type==SDL_EVENT_MOUSE_WHEEL && e.wheel.y;
+    if(scroll && f.part==voice && my>=370 && mx>=Layout(ui.w).right) {
+        cycleLine(f.voice,std::clamp((my-370)/79,0,2),e.wheel.y<0?1:-1);
+        return;
+    }
+    if(scroll)f.zoom()=e.wheel.y>0;
     if(e.type!=SDL_EVENT_KEY_DOWN || e.key.repeat)return;
     auto code=e.key.scancode;
-    int slot=f.part,which=look.line(slot);
+    int slot=f.part;
+    if(code>=SDL_SCANCODE_1 && code<=SDL_SCANCODE_3) {
+        f.part=voice;
+        audition(code-SDL_SCANCODE_1);return;
+    }
     switch(code) {
     case SDL_SCANCODE_ESCAPE:show(f.from);return;
     case SDL_SCANCODE_KP_ENTER:case SDL_SCANCODE_RETURN:saveLook();return;
-    case SDL_SCANCODE_UP:case SDL_SCANCODE_DOWN:
-        f.part=(slot+(code==SDL_SCANCODE_UP?-1:1)+wear::Parts)%wear::Parts;
+    case SDL_SCANCODE_UP:case SDL_SCANCODE_DOWN: {
+        if(slot==voice)audition(-1);
+        const int active=wear::outer(slot)?int(wear::Jacket):slot;
+        const int row=int(std::find(std::begin(slots),std::end(slots),active)-slots);
+        f.part=slots[(row+(code==SDL_SCANCODE_UP?-1:1)+slotCount)%slotCount];
+        if(f.part==wear::Jacket)f.part=look.outerPart();
         break;
-    case SDL_SCANCODE_LEFT:case SDL_SCANCODE_RIGHT:
-        look.set(slot,(which+(code==SDL_SCANCODE_LEFT?-1:1)+wear::Lines)%wear::Lines);
+    }
+    case SDL_SCANCODE_LEFT:case SDL_SCANCODE_RIGHT: {
+        const StyleList list(f);
+        const int step=code==SDL_SCANCODE_LEFT?-1:1;
+        const int pos=list.selected<0?(step>0?0:list.size-1):(list.selected+step+list.size)%list.size;
+        if(slot==voice)audition(-1);
+        choose(f,list.ids[pos]);
         break;
+    }
     case SDL_SCANCODE_A:case SDL_SCANCODE_D:f.yaw+=code==SDL_SCANCODE_A?-.51f:.51f;break;
-    case SDL_SCANCODE_C:if(which)look.set(slot,which,(look.dye(slot)+1)%wear::Dyes);break;
-    case SDL_SCANCODE_F:look.apply(which);break;
-    case SDL_SCANCODE_TAB:f.mode=(f.mode+1)%3;break;
-    case SDL_SCANCODE_Z:f.close=!f.close;break;
-    case SDL_SCANCODE_BACKSPACE:look=user().wardrobe.looks[casting];f.mode=0;break;
+    case SDL_SCANCODE_C:if(const int line=collectionLine(f))look.set(slot,line,(look.dye(slot)+1)%wear::Dyes);break;
+    case SDL_SCANCODE_F:previewSet(f);break;
+    case SDL_SCANCODE_TAB:
+        if(wear::outer(slot))f.part=slot==wear::Jacket?wear::Coat:wear::Jacket;
+        else if(slot==voice)cycleLine(f.voice,previewLane,1,true);
+        break;
+    case SDL_SCANCODE_LEFTBRACKET:case SDL_SCANCODE_RIGHTBRACKET:
+        if(slot==voice)cycleLine(f.voice,previewLane,code==SDL_SCANCODE_LEFTBRACKET?-1:1);
+        break;
+    case SDL_SCANCODE_U:look.uncover();break;
+    case SDL_SCANCODE_Z:f.zoom()=!f.zoom();break;
+    case SDL_SCANCODE_BACKSPACE:audition(-1);f.open(user().wardrobe);break;
     default:return;
     }
     chime();
@@ -155,91 +294,134 @@ void App::dressing() {
     };
     ui.rect(0,0,ui.w,720,canvas,.976f);
     for(int j=0;j<3;++j)ui.rect(left+j*7,27,4,26,orange);
-    ui.text(left+33,22,"WARDROBE",33,white);
-    ui.rect(left+206,27,1,26,steel);
-    ui.portrait(dialogue::plate(casting),left+225,18,44,44);
-    fit(left+282,27,right-left-293,upper(dialogue::names[casting]),23,mint);
+    ui.text(left+33,22,"CHARACTER",33,white);
+    ui.rect(left+227,27,1,26,steel);
+    fit(left+249,32,right-left-257,"APPEARANCE    /    VOICE",16,mint);
     fit(edge,23,span,"COLLECTED    "+to_string(stock.count())+"  /  "+to_string(wear::total),16,ice,1);
     ui.rect(right,48,span,4,steel,.52f);
     ui.rect(right,48,span*stock.count()/wear::total,4,mint);
     ui.rect(left,69,edge-left,1,steel,.58f);
 
     drawing::Strokes pen(ui);
-    const int mode=f.mode;
-    const bool helmet=mode?mode==1:equipment().wear(Head)!=None;
-    const bool plates=mode?mode==1:equipment().wear(Body)!=None;
-    const bool rig=mode?mode==1:equipment().wear(Rig)!=None;
-    auto hidden=[&](int i){return (i==wear::Hat && helmet) || (i==wear::Helmet && !helmet) ||
-                                 (i==wear::Armour && !plates) || (i==wear::Rig && !rig);};
-    // The item swatch shows the dye, the line drawing identifies the slot.
-    for(int i=0;i<wear::Parts;++i) {
-        const float y=83+54*i,w=l.col;
-        bool hot=over(left,y,w,51);
-        if(pick(hot))f.part=i;
-        const bool active=f.part==i;
-        const int cut=look.line(i);
+    for(int row=0;row<slotCount;++row) {
+        int i=slots[row];
+        if(wear::outer(i))i=look.outerPart();
+        constexpr float step=539.f/slotCount,height=step-2;
+        const float y=83+step*row,w=l.col;
+        const bool hot=over(left,y,w,height);
+        if(pick(hot)) {
+            if(f.part==voice && i!=voice)audition(-1);
+            f.part=i;
+        }
+        const bool active=f.part==i || (wear::outer(i) && wear::outer(f.part));
+        const int cut=i<wear::Parts?look.line(i):0;
         const bool locked=cut && !stock.owns(wear::item(cut,i));
         const auto tint=active?mint:hot?white:gray;
-        ui.rect(left,y,w,51,active?Color{.08f,.228f,.23f}:hot?steel:tile,hot && !active?.64f:.98f);
-        if(active)ui.rect(left,y,3,51,mint);
-        glyph(ui,left+15,y+13,i,tint);
-        auto name=upper(wear::partNames[i]);
-        if(i==wear::Hat)name="HAT + HOOD";
-        if(hidden(i))name+=i==wear::Hat?"    /    STOWED":"    /    OFF";
-        else if(i==wear::Helmet)name+=equipment().wear(Head)==Visor?"    /    VISOR":"    /    SHELL";
-        fit(left+54,y+6,w-85,name,12.5f,tint);
-        fit(left+54,y+23,w-85,wear::catalogue[cut].pieces[i],17,cut?ice:gray);
-        if(locked)padlock(ui,left+w-18,y+25,orange);
-        else if(cut)ui.rect(left+w-21,y+14,8,23,wear::dyed(look,i));
+        ui.rect(left,y,w,height,active?Color{.08f,.228f,.23f}:hot?steel:tile,hot && !active?.64f:.98f);
+        if(active)ui.rect(left,y,3,height,mint);
+        glyph(ui,left+14,y+8,i,tint);
+        fit(left+52,y+3,w-77,upper(labelOf(i)),11.5f,tint);
+        const int value=i==voice?f.voice:look.choice(i);
+        fit(left+52,y+17,w-77,nameOf(i,value),16,value==wear::Off?gray:ice);
+        if(locked)padlock(ui,left+w-18,y+19,orange);
+        else if(cut)ui.rect(left+w-19,y+9,7,22,wear::dyed(look,i));
+    }
+    if(wear::outer(f.part)) {
+        const float half=(span-4)/2;
+        for(int k=0;k<2;++k) {
+            const int target=k?wear::Coat:wear::Jacket;
+            const float x=right+k*(half+4);
+            const bool hot=over(x,82,half,33);
+            if(pick(hot))f.part=target;
+            const bool active=target==f.part;
+            ui.rect(x,82,half,33,active?mint:hot?steel:tile);
+            fit(x+half*.5f,90,half-15,k?"COATS":"JACKETS",16,active?ink:ice,.5f);
+        }
+    } else {
+        fit(right,86,span-89,upper(labelOf(f.part)),24,ice);
+        ui.text(edge,93,f.part==voice?"1 - 3":"STYLES",13,gray,1);
     }
     const int part=f.part;
-    fit(right,86,span-89,part==wear::Hat?"HAT + HOOD":upper(wear::partNames[part]),24,ice);
-    ui.text(edge,93,"STYLES",13,gray,1);
-    for(int k=0;k<wear::Lines;++k) {
-        const auto &line=wear::catalogue[k];
-        const bool locked=k && !stock.owns(wear::item(k,part));
-        const float y=122+52*k;
-        const bool hot=over(right,y,span,48);
-        if(pick(hot) && k!=look.line(part))look.set(part,k);
-        const bool active=k==look.line(part);
+    const StyleList list(f);
+    const bool vocal=part==voice;
+    const float step=vocal?42.f:std::min(part==wear::Face?76.f:54.f,(part>=wear::Parts?446.f:365.f)/list.size);
+    const bool tall=step>=43;
+    for(int j=0;j<list.size;++j) {
+        const int k=list.ids[j];
+        const bool collection=part<wear::Parts && k>0 && k<wear::Lines;
+        const bool locked=collection && !stock.owns(wear::item(k,part));
+        const float y=122+step*j,h=step-3;
+        const bool hot=over(right,y,span,h);
+        if(pick(hot) && j!=list.selected) {
+            if(vocal)audition(-1);
+            choose(f,k);
+        }
+        const bool active=part==voice?k==f.voice:(!wear::outer(part) || look.outerPart()==part) && k==look.choice(part);
         const Color c=active?mint:hot?white:gray;
-        ui.rect(right,y,span,48,active?Color{.093f,.233f,.238f}:hot?steel:tile,hot && !active?.57f:1.f);
-        if(active)ui.rect(right,y,3,48,mint);
-        if(k) {
+        ui.rect(right,y,span,h,active?Color{.093f,.233f,.238f}:hot?steel:tile,hot && !active?.57f:1.f);
+        if(active)ui.rect(right,y,3,h,mint);
+        const float cy=y+h*.5f;
+        if(collection) {
             const auto &p=wear::palettes[k];
-            const float x=right+14;
-            ui.rect(x,y+10,29,28,p.fabric);
-            pen.quad({x,y+37},{x+29,y+13},{x+29,y+38},{x,y+38.01f},p.contrast);
-            ui.rect(x,y+33,29,5,p.trim);
-        } else glyph(ui,right+16,y+12,part,c);
-        fit(right+56,y+5,span-86,line.pieces[part],17,active?white:ice);
-        const string group=k?upper(line.name)+"   /   "+line.tier:"RAIDER ISSUE";
-        fit(right+56,y+27,span-85,group,12.5f,k?tier[k]:gray);
-        if(locked)padlock(ui,edge-18,y+23,active?orange:gray);
+            const float x=right+13,s=std::min(h-8,27.f),top=cy-s*.5f;
+            ui.rect(x,top,s,s,p.fabric);
+            pen.quad({x,top+s},{x+s,top},{x+s,top+s},{x+s,top+s+.01f},p.contrast);
+            ui.rect(x,top+s*.84f,s,s*.16f,p.trim);
+        } else if(part==wear::Face && scene.program) {
+            auto head=fittedActor();
+            head.outfit.uncover();
+            head.outfit.set(wear::Face,k);
+            head.yaw=pi-.23f;
+            ui.flush();
+            scene.outfitPreview(head,v.time,wear::Face,right+7,y+1,h-2,h-2);
+        } else if(tall)glyph(ui,right+13,cy-12,part,c);
+        else {
+            ui.text(right+13,cy-7,k==wear::Off?"-":(j<9?"0":"")+to_string(j+1),13,c);
+        }
+        const float pad=part==wear::Face?85.f:tall?51.f:43.f;
+        const bool group=tall && (collection || part<wear::Parts);
+        fit(right+pad,cy-(group?17:9),span-pad-31,nameOf(part,k),tall?18:16,active?white:ice);
+        if(group) {
+            const string source=collection?upper(wear::catalogue[k].name):"ISSUE";
+            fit(right+pad,cy+2,span-pad-31,source,12,collection?tier[k]:gray);
+        }
+        if(locked)padlock(ui,edge-17,cy,active?orange:gray);
         else if(active) {
-            pen.stroke({edge-26,y+23},{edge-21,y+28},2,mint);
-            pen.stroke({edge-21,y+28},{edge-12,y+18},2,mint);
+            pen.stroke({edge-25,cy},{edge-20,cy+5},2,mint);
+            pen.stroke({edge-20,cy+5},{edge-11,cy-5},2,mint);
         }
     }
-    const int cut=look.line(part);
-    ui.text(right,499,"COLOUR",14,cut?ice:gray);
-    fit(edge,498,span-77,cut?wear::dyeNames[look.dye(part)]:"Raider issue",15,cut?mint:gray,1);
-    const float sw=(span+4)/wear::Dyes;
-    for(int n=0;n<wear::Dyes;++n) {
-        const float x=right+n*sw;
-        const bool hot=cut && over(x,519,sw,38);
-        if(pick(hot))look.set(part,cut,n);
-        const bool selected=n==look.dye(part);
-        if(cut && (selected || hot))ui.rect(x,521,sw-4,32,selected?mint:gray);
-        ui.rect(x+2,523,sw-8,28,canvas);
-        ui.rect(x+4,525,sw-12,24,wear::dye(cut,part,n),cut?1.f:.15f);
-        if(!n)pen.stroke({x+5,547},{x+sw-9,527},2,white,cut?.87f:.25f);
+    const int cut=collectionLine(f);
+    if(vocal) {
+        fit(right,344,span,"[ ]    CHANGE LINE      TAB    NEXT CUE",14,mint);
+        voiceSamples(right,370,span);
+    } else if(cut) {
+        fit(right,501,span*.53f,upper(wear::catalogue[cut].name),14,ice);
+        fit(edge,500,span*.45f,wear::dyeNames[look.dye(part)],15,mint,1);
+        const float sw=(span+4)/wear::Dyes;
+        for(int n=0;n<wear::Dyes;++n) {
+            const float x=right+n*sw;
+            const bool hot=over(x,519,sw,38);
+            if(pick(hot))look.set(part,cut,n);
+            const bool selected=n==look.dye(part);
+            if(selected || hot)ui.rect(x,521,sw-4,32,selected?mint:gray);
+            ui.rect(x+2,523,sw-8,28,canvas);
+            ui.rect(x+4,525,sw-12,24,wear::dye(cut,part,n));
+            if(!n)pen.stroke({x+5,547},{x+sw-9,527},2,white,.87f);
+        }
+        const int outer=look.outerPart();
+        int count=0;
+        for(int i=0;i<wear::Parts;++i)
+            if((!wear::outer(i) || i==outer) && stock.owns(wear::item(cut,i)))++count;
+        const string label=(count==wear::Parts-1?"F    WEAR SET":"F    TRY SET")+string("     /     ")+to_string(count)+" OF "+to_string(wear::Parts-1);
+        if(button(right,573,span,label,false,47))previewSet(f);
+    } else {
+        const char *hint=wear::outer(part)?"TAB    SWITCH JACKETS AND COATS":
+                         part==wear::Face || part==wear::Hair?"U    REMOVE FACE COVERINGS":
+                         part==wear::BackTool || part==wear::Accessory?"DECORATIVE    /    NO CARGO SPACE":"LEFT AND RIGHT    /    CHANGE STYLE";
+        ui.rect(right,579,span,1,steel,.61f);
+        fit(right,594,span,hint,14,mint);
     }
-    int count=0;
-    for(int i=0;i<wear::Parts;++i)if(stock.owns(wear::item(cut,i)))++count;
-    const string label=cut?(count==wear::Parts?"WEAR SET":"TRY SET")+string("     /     ")+to_string(count)+" OF "+to_string(wear::Parts):"RESTORE ORIGINAL OUTFIT";
-    if(button(right,573,span,label,false,47)) {look.apply(cut);chime();}
-
     // Dressing stage. Keep the silhouette free of labels and leave the
     // same physical scale while browsing a collection.
     const Color wash{.12f,.275f,.291f};
@@ -256,49 +438,46 @@ void App::dressing() {
         const float w=i%5?4:12;
         ui.rect(x-(sign>0?w:0),100+i*11.5f,w,1,mint,i%5?.24f:.6f);
     }
-    if(!f.close)for(int i=0;i<22;++i) {
+    const bool zoom=f.zoom();
+    if(!zoom)for(int i=0;i<22;++i) {
         const float v=1-i/22.f;
         ui.rect(mid-l.w*.274f*v,555-13*v,.548f*l.w*v,26*v,canvas,.11f);
     }
+    const bool study=zoom && f.faceSlot();
     if(scene.program) {
-        auto a=fittedActor(look,mode);
-        a.yaw=pi+f.yaw;
+        auto a=fittedActor();
+        if(study)a.outfit.uncover();
+        a.yaw=(part==wear::BackTool?0.f:pi)+f.yaw;
         ui.flush();
-        scene.outfitPreview(a,v.time,f.close?part:-1,l.x,82,l.w,500);
+        scene.outfitPreview(a,v.time,zoom?(vocal?int(wear::Face):part):-1,l.x,82,l.w,500);
     }
-    // These controls only change the fitting. Game::appearance reads
-    // the actual equipment when a raid begins.
-    if(hidden(part)) {
-        const string hint=part==wear::Hat?"HELMET ON    /    TAB TO VIEW HATS":
-                                        "GEAR OFF    /    TAB TO TRY ON";
+    const bool covered=look.headwear(false).cover!=wear::Cover::Bare ||
+                       !look.off(wear::Goggles) || !look.off(wear::Mask);
+    if(study && covered) {
         ui.rect(l.x,552,l.w,30,canvas,.93f);
-        fit(mid,560,l.w-26,hint,14,orange,.5f);
+        fit(mid,560,l.w-26,"PREVIEW ONLY    /    U TO UNCOVER",14,ice,.5f);
     }
     const float half=(l.w-5)*.5f;
-    if(button(l.x,588,half,f.close?"Z    FULL VIEW":"Z    DETAIL",false,32))f.close=!f.close;
-    const char *modes[]={"TAB    MY KIT","TAB    TRY ALL GEAR","TAB    CLOTHES ONLY"};
-    if(button(l.x+half+5,588,half,modes[mode],false,32))f.mode=(mode+1)%3;
-
+    if(button(l.x,588,half,zoom?"Z    FULL VIEW":"Z    DETAIL",false,32))f.zoom()=!zoom;
+    if(button(l.x+half+5,588,half,"U    UNCOVER",false,32))look.uncover();
     ui.rect(left,634,edge-left,1,steel,.61f);
     if(button(left,649,109,"ESC    BACK",false,45)) {show(f.from);return;}
-    if(button(left+115,649,105,"REVERT",false,45)) {look=stock.looks[casting];f.mode=0;chime();}
+    if(button(left+115,649,105,"REVERT",false,45)) {audition(-1);f.open(stock);chime();}
     const bool allowed=stock.permits(look);
     const float action=std::min(217.f,span),room=edge-left-action-258;
     if(!allowed) {
         fit(left+239,651,room,"PREVIEW    /    LOCKED PIECES",15,orange);
         fit(left+239,675,room,"Extract to collect a new piece. Revert to undo changes.",14,ice);
         if(button(edge-action,649,action,"REMOVE LOCKED",false,45)) {
-            for(int i=0;i<wear::Parts;++i)if(look.line(i) && !stock.owns(wear::item(look.line(i),i)))
-                look.codes[i]=stock.looks[casting].codes[i];
+            stripLocked(f,stock);
             chime();
         }
     } else {
         fit(left+239,652,room,"DRAG TO ROTATE     /     WHEEL TO ZOOM",14,mint);
         fit(left+239,675,room,online && !net.guestSave?"Guest storage unavailable. Changes last this session.":
-            mode?"Fitting only. Your gear controls protection in raids.":
             stock.count()==wear::total?"Collection complete. Your styles survive every raid.":
             "Extract to unlock a piece. Keep it even if you die.",14,ice);
-        if(button(edge-action,649,action,"ENTER    SAVE LOOK",true,45))saveLook();
+        if(button(edge-action,649,action,"ENTER    SAVE",true,45))saveLook();
     }
 }
 } // namespace dc

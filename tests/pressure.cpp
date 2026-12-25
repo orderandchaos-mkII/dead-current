@@ -200,7 +200,8 @@ void moths(const Game &seed) {
         v.yaw=std::atan2(line.x,-line.z);
         e.start=bot.goal=bot.home=v.pos;e.nextCall=g.time+330;
         p.yaw=g.input[0].yaw=v.yaw;
-        p.look=4<<4;g.p[0].torch=0;
+        g.user[0].wardrobe.voice=4;g.p[0].torch=0;
+        g.appearance(0);
         // No provocation, noisy step or torch. Sight alone starts flight.
         if(!pairs){
             auto hidden=std::make_unique<Game>(g);

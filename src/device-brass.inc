@@ -1,9 +1,10 @@
-// Third-person arms use the same articulation as the viewmodel. A remote
-// client's inventory is private. Animate only the frame revealed by sound.
+// Third-person arms share the first-person weapon's joints. A shot or
+// reload animates the model already visible in the movement snapshot.
 namespace {
 float humanScale(Item frame) {return isSidearm(frame)?.705f:.803f;}
 WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,float age,bool laser) {
     const auto &mount=mounts[frameIndex(k.frame)];
+    const float scale=humanScale(k.frame);
     const V3 chest=person.neck+V3{.158f,person.crawl?-.036f:-.181f,.257f};
     const V3 ready=person.neck+V3{.133f,-.083f,.291f};
     WeaponJoint frame;
@@ -31,12 +32,27 @@ WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,f
         const float c=std::cos(turn),s=std::sin(turn);
         frame={x*c+up*s,up*c-x*s,person.aim};
     }
+    if(person.sighted>0 && !person.over) {
+        // Raise the sights to the eye about a point at the shoulder.
+        // Suppress the lift during a strike or while feeding the gun.
+        const auto &hit=person.melee;
+        const float t=person.sighted*(1-act.lift)*clamp(1-hit.prepare-hit.drive-hit.follow,0.f,1.f);
+        const float depth=isSidearm(k.frame)?.417f:.284f;
+        const float height=(.138f+(k.zoom()?.128f:.096f))*scale;
+        const V3 target{person.head.x+.046f,person.head.y+depth*std::sin(person.pitch)-height,
+                        person.neck.z+depth*std::cos(person.pitch)};
+        const auto sight=WeaponJoint::pose({},0,-person.pitch-act.rise,-.017f);
+        person.aim=V3::unit(blend(frame.z,sight.z,t));
+        person.hand=blend(person.hand,target-person.aim*(act.setback*.00068f),t);
+        frame.x=V3::unit(V3::cross(blend(frame.y,sight.y,t),person.aim));
+        frame.y=V3::cross(person.aim,frame.x);
+        frame.z=person.aim;
+    }
     if(person.over>0) {
         person.carryWeapon(person.hand,person.aim);
         const V3 side=V3::unit(V3::cross({0,1,0},person.aim));
         frame={side,V3::cross(person.aim,side),person.aim};
     }
-    const float scale=humanScale(k.frame);
     frame.origin=person.hand-frame.turn({0,-.138f*scale,(.011f+mount.trigger*.001f)*scale});
     return frame;
 }
@@ -48,16 +64,90 @@ struct FieldPose {
 };
 FieldPose fieldPose(HumanPose &person,const WeaponCue &cue,bool laser) {
     Kit k{cue.frame};
-    // Only the barrel class and suppression flag travel with a report.
-    // Use the common sleeve for either suppressor on a remote silhouette.
-    if(cue.timbre&4)k.parts[2]=Hush;
-    if(cue.timbre&8)k.parts[8]=Stub;
-    if(cue.timbre&16)k.parts[8]=Lance;
+    if(cue.gun.frame==cue.frame)k=cue.gun.model();
+    else {
+        // An NPC report only carries the barrel class and suppression.
+        if(cue.timbre&4)k.parts[2]=Hush;
+        if(cue.timbre&8)k.parts[8]=Stub;
+        if(cue.timbre&16)k.parts[8]=Lance;
+    }
     if(laser)k.parts[4]=Laser;
     else if(cue.railTorch)k.parts[items[Torch].slot]=Torch;
     k.charge=std::max(0,k.capacity()-std::max(1,cue.rounds));
     DevicePose act(k,cue.age,cue.remain,cue.span,cue.rounds);
     return {k,act,shoulderFrame(person,k,act,cue.age,laser || cue.railTorch)};
+}
+// At street distance keep the receiver, grip and feed in the same
+// sockets as the full assembly. All measurements here are millimetres.
+void distantWeapon(Assembly &gun,bool lit) {
+    const auto &k=gun.kit;
+    const auto &m=gun.mount;
+    const auto &act=gun.pose;
+    const bool pistol=gun.small,twin=k.frame==Toll,pump=k.frame==Breaker;
+    const bool coil=hasCoil(k.frame);
+    const float rear=pistol?-57.f:-78.f-m.tail;
+    const float tip=pistol?m.tip-16:twin?194.f:pump?279.f:k.frame==Keel?314.f:245.f;
+    const float wide=pistol?44.f:twin?72.f:60.f;
+    const auto start=gun.r.data.size();
+    gun.shell(0,0,rear,tip,wide,pistol?44:54,17,gun.enamel);
+    for(float side:{-1.f,1.f})
+        gun.side(side*(wide+1),2,rear+32,pistol?62:105,14,gun.glow,1,6);
+    gun.section({0,-28,m.trigger+30},{0,-218,m.trigger-9},36,33,1.34f,
+                k.has(Walnut)?walnut:lead,5,2);
+    if(k.parts[7]!=None) {
+        gun.band(0,-33,rear-148,rear+4,23,23,slate,5);
+        gun.shell(0,-103,rear-222,rear-133,39,75,23,k.has(Cradle)?walnut:lead);
+    }
+    if(k.zoom()) {
+        const float end=k.has(Horizon)?248.f:k.has(Pinpoint)?70.f:180.f;
+        gun.band(0,128,-16,end,58,59,lead,7,3);
+        gun.band(0,128,end-25,end+1,64,64,brass,7);
+        gun.section({0,46,34},{0,98,34},36,32,1.2f,oil,4);
+    }
+    if(coil) {
+        gun.move(act.pack,[&]{
+            const float depth=m.heelY-(k.has(SpineMag)?108:k.has(WellMag)?84:0);
+            gun.section({0,-45,m.feed},{0,depth,m.feed},50,44,1.15f,lead,6,2);
+            gun.section({0,depth+34,m.feed},{0,depth+19,m.feed},46,46,1.17f,gun.glow,6,0,1);
+        });
+        if(k.parts[1]!=None)gun.band(-74,-4,19,117,k.has(Drum)?72:48,48,brass,6,3);
+    }
+    gun.move(act.hinge,[&]{
+        const V3 end=barrelTip(k,k.charge);
+        const float base=m.thread+(k.has(Lance)?extension:0);
+        if(twin)for(float x:{-37.f,37.f})gun.band(x,6,tip-20,base,36,31,lead,6,2);
+        else gun.band(0,end.y,tip-21,base,37,26,oil,6,2);
+        if(coil) {
+            gun.band(0,0,tip-3,m.tip,61,47,lead,7);
+            for(int i=1;i<=3;++i) {
+                const float z=tip+(m.tip-tip)*(.21f*i);
+                gun.band(0,0,z,z+17,62-i*2,62-i*2,gun.glow,7,0,1);
+            }
+        }
+        if(pump) {
+            gun.band(0,-56,tip-12,m.tip,27,26,slate,5,2);
+            const float slide=m.slide*act.pump;
+            gun.band(0,-48,349-slide,519-slide,53,51,lagoon,7,3);
+        }
+        if(k.parts[6]!=None) {
+            const float z=m.fore-m.slide*act.pump;
+            gun.section({0,-13,z},{0,-248,z-(k.has(Rake)?40.f:0.f)},36,26,1.2f,lead,5,2);
+        }
+        if(k.parts[2]!=None)gun.band(0,end.y,base-5,end.z,54,k.has(Choke)?41:54,
+                                     k.has(Veil)?indigo:k.has(Surge)?brass:lead,7,3);
+        else gun.band(0,end.y,base-32,base,twin?68:37,twin?68:37,brass,7,3);
+        if(k.has(Laser) || k.has(Torch)) {
+            const auto [x,y,z]=laserMount(k.frame);
+            gun.section({0,y,z+31},{x,y,z+31},22,22,1,slate,4);
+            gun.band(x,y,z,z+laserGlass-3,23,23,brass,5,3);
+            gun.band(x,y,z+laserGlass-3,z+laserGlass,14,14,k.has(Laser)?pink:edge,4,2,k.has(Laser)||lit);
+        }
+    });
+    for(size_t i=start;i<gun.r.data.size();++i) {
+        auto &v=gun.r.data[i];
+        v.p=v.p*.001f;
+        v.paint=v.p;
+    }
 }
 } // namespace
 
@@ -76,20 +166,16 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     person.guide=frame.at(left.palm*(scale*.001f));
     const auto start=data.size();
     Assembly weapon{{{*this},k},act};
-    if(detail)weapon.assemble(k.charge,false,cue.railTorch,k.ammo());
-    else {
-        // At distance keep the barrel hinge and lens, without paying for
-        // a full assembly or leaving the beam beside a generic weapon.
-        const bool pistol=isSidearm(k.frame);
-        weapon.band(0,0,pistol?-49:-240,pistol?140:221,58,53,lead,6,3);
-        weapon.move(act.hinge,[&]{
-            weapon.band(0,0,pistol?135:211,mount.muzzle,42,28,oil,6,2);
-            const auto [x,y,z]=laserMount(weapon.kit.frame);
-            weapon.band(x,y,z,z+laserGlass-3,21,21,brass,4,3);
-            weapon.band(x,y,z+laserGlass-3,z+laserGlass,12,12,pink,4,2,1);
-        });
-        for(size_t i=start;i<data.size();++i)data[i].p=data[i].p*.001f;
+    if(detail) {
+        weapon.assemble(k.charge,true,cue.railTorch,k.ammo(),false);
+        if(person.near && !person.over && isFrame(cue.gun.frame)) {
+            const auto [trigger,support]=gloves(weapon,HandTravel({},1));
+            person.gloved=true;
+            person.triggerWrist=frame.at(trigger*(scale*.001f));
+            person.guide=frame.at(support*(scale*.001f));
+        }
     }
+    else distantWeapon(weapon,cue.railTorch);
     for(size_t i=start;i<data.size();++i) {
         auto &v=data[i];
         v.p=frame.at(v.p*scale);
@@ -175,6 +261,11 @@ void Renderer::weaponEffects(const Game &g,float dt,int id) {
             h=path;
             h.local=e.who==id;
         }
+    }
+    for(int i=0;i<clients;++i) {
+        const auto &a=g.a[i];
+        if(i!=id && a.hp>0 && !a.faction && isFrame(a.weapon.frame) && a.swing.grip!=Grip::Fists)
+            handling[i]=handling[i].carriedBy(a);
     }
 }
 

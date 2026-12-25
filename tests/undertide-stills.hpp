@@ -18,7 +18,7 @@ inline void undertideStills(App &app,const string &folder,bool film) {
         auto &g=app.game;
         g=Game(1986);
         g.cast=app.audio.mixer.cast;
-        g.command(0,{Action::ChooseRaider,2});
+        g.command(0,Command::dress(2,wear::Outfit::issue(2)));
         if (!g.command(0,{Action::Deploy})) throw std::runtime_error("Deploy for breach");
         for(int j=clients;j<actors;++j) g.a[j]={};
         g.events.clear();
@@ -93,7 +93,7 @@ inline void diveStudy(App &app,const string &folder,bool fatal,bool film) {
         auto &h=g.haunt;
         g=Game(1);
         g.cast=mix.cast;
-        if(!g.command(0,{Action::ChooseRaider,2}) || !g.command(0,{Action::Deploy}) || !g.command(1,{Action::Deploy}))
+        if(!g.command(0,Command::dress(2,wear::Outfit::issue(2))) || !g.command(0,{Action::Deploy}) || !g.command(1,{Action::Deploy}))
             throw std::runtime_error("Dive study needs two raiders");
         g.nextRival=g.relief.checkAt=limit;
         for(int i=clients;i<actors;++i)g.a[i]={};

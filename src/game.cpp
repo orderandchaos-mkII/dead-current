@@ -366,7 +366,7 @@ void Game::settle(int id, bool success,bool consumed) {
     b.vision = b.torch = 0;
     actor.look = 0;
     actor.outfit={};
-    actor.faceShield=false;
+    actor.fit={};
     actor.laser=false;
     actor.hp = 0;
     clearMotion(id);
@@ -410,12 +410,8 @@ bool Game::command(int id, Command c) {
     }
     if(op==Op::Dress) {
         if(raid || k<0 || k>=raiderCount || !u.wardrobe.permits(c.outfit))return false;
-        u.wardrobe.looks[k]=c.outfit;
-        return true;
-    }
-    if (op==Op::ChooseRaider) {
-        if (raid || k<0 || k>=raiderCount)return false;
-        u.raider=uint8_t(k);
+        u.wardrobe.voice=uint8_t(k);
+        u.wardrobe.look=c.outfit;
         return true;
     }
     if (op==Op::Speak) {
@@ -579,7 +575,7 @@ bool Game::command(int id, Command c) {
             reports[id]={};
             reports[id].started=time;
             reports[id].district=bits.district;
-            reports[id].role=u.raider;
+            reports[id].role=u.wardrobe.voice;
             b.spawn = spawn;
             b.gear = u.gear;
             carried[id] = std::move(u.packed);
@@ -744,6 +740,7 @@ bool Game::command(int id, Command c) {
             return fail(Problem::Busy);
         auto &mode=gear.arms[gear.active].mode;
         mode=uint8_t((mode+1)%std::size(coilNames));
+        appearance(id);
         b.cd=.16f;
         emit(Sound::Selector,id,pos);
         events.back().tone=mode;
@@ -1290,6 +1287,8 @@ void Game::step() {
         const bool fastVault=q.vault.running();
         const bool caught=held(id);
         const bool sprinted=!caught && movement(q, b, i, bits);
+        q.weapon.raised=i.ads && !caught && !q.swing.frame && !q.vault.active() &&
+                        !b.reload && isFrame(q.weapon.frame) && !switchboard.carried(id,time);
         if (!caught && airborne && !q.jump) {
             landing(id,-b.vy);
             b.vy=0;

@@ -132,7 +132,7 @@ struct Roll {
         float x[1600];m.mix(x,800);tape.write(reinterpret_cast<const char*>(x),sizeof x);
     }
     void stage(int district=2,bool night=false,int start=1102){
-        check(g.selectDistrict(district)&&g.command(0,{Action::ChooseRaider,1})&&
+        check(g.selectDistrict(district)&&g.command(0,Command::dress(1,wear::Outfit::issue(1)))&&
               g.command(0,{Action::Accept,0,0}),"Could not book Dead air");
         auto &gun=g.user[0].gear.arms[Sling];
         gun={Lumen,deviceReel::direction(Lumen).parts};gun.charge=gun.capacity();

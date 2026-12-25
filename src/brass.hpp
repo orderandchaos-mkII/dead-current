@@ -11,7 +11,7 @@ constexpr float shellDelay(Item frame,int pose) {
     return shellEjection(frame)+(pose==2 ? .28f : pose==1 ? .42f : .52f);
 }
 
-// Remote clients learn the frame from the report or magazine click.
+// Reports still identify a frame for ambient fire and NPCs.
 // The legacy fourth report belongs to patrols, outside the equipment set.
 constexpr Item reportFrame(int tone) {
     return tone<0 || tone>frameCount || tone==3 ? None : frames[tone-(tone>3)];
@@ -23,13 +23,20 @@ struct WeaponCue {
     uint8_t timbre=0;
     unsigned seed=0;
     bool vented=false;
-    // Offline observers can identify the mount from the actual loadout.
-    // A network report alone cannot distinguish it from a helmet lamp.
     bool railTorch=false;
-    // The grip and powered rail are visible before the first audible shot.
-    // Use the base silhouette until the report identifies the frame.
+    HeldWeapon gun{};
     WeaponCue forGrip(bool compact) const {
         return isFrame(frame) && compact==isSidearm(frame) ? *this : WeaponCue{compact?Kite:Lumen};
+    }
+    // A report supplies timing, never ownership. Discard the old cycle
+    // immediately when another gun replaces it, even within one grip.
+    WeaponCue carriedBy(const Actor &a) const {
+        const bool compact=a.swing.grip==Grip::Short;
+        if(!isFrame(a.weapon.frame) || isSidearm(a.weapon.frame)!=compact)return forGrip(compact);
+        auto cue=frame==a.weapon.frame?*this:WeaponCue{a.weapon.frame};
+        cue.gun=a.weapon;
+        cue.railTorch=(a.look&8) && a.weapon.parts[items[Torch].slot]==Torch;
+        return cue;
     }
 };
 struct SpentCase {

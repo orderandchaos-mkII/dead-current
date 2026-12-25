@@ -240,7 +240,7 @@ bool Profile::valid() const {
     for(Item k:{RedReel,DiverBell})
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
-    if (raider>=raiderCount || cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
+    if (cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
         ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear) || !table.validLayout() || !staged.valid(table))
         return false;
@@ -335,12 +335,15 @@ void Game::appearance(int id) {
     auto &l = player.gear;
     if (!isFrame(player.kit().frame)) player.holstered=0;
     a[id].swing.grip=player.grip();
+    const auto &gun=player.kit();
+    auto &held=a[id].weapon;
+    const bool raised=held.raised && held.frame==gun.frame;
+    held=player.grip()==Grip::Fists?HeldWeapon{}:HeldWeapon{gun.frame,gun.parts,gun.mode,raised};
     a[id].laser=a[id].hp>0 && player.laserOn();
     if (!l.lamp() || (player.holstered && l.helmetMod!=Torch)) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
-    const int role=user[id].raider;
-    a[id].dress(role,user[id].wardrobe.looks[role],l.wear(Head),
-                l.wear(Body)!=None,l.wear(Rig)!=None,l.wear(Backpack)!=None,player.torch);
+    const auto &wardrobe=user[id].wardrobe;
+    a[id].dress(wardrobe.voice,wardrobe.look,l.worn,player.torch);
 }
 // A transfer is committed only after validating the complete result. Slot IDs refer to
 // carried positions, never a row number in a filtered or concurrently changing container.

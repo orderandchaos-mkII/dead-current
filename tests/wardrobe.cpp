@@ -20,14 +20,9 @@ string bytes(const Profile &u) {
     CHECK(writeProfile(out,u));
     return out.str();
 }
-Command dress(int slot,w::Outfit look) {
-    Command c{Action::Dress,slot};
-    c.outfit=look;
-    return c;
-}
 void catalogue() {
     w::Wardrobe stock;
-    CHECK(stock.valid() && stock.untouched() && stock.count()==20);
+    CHECK(stock.valid() && stock.untouched() && stock.count()==14);
     std::set<w::Id> ids;
     std::set<string> names;
     for(int line=1;line<w::Lines;++line) {
@@ -47,12 +42,12 @@ void catalogue() {
     }
     CHECK(!stock.grant(0) && !stock.grant(w::item(w::Signal,13)) && !stock.grant(w::bundle(0)));
     CHECK(!stock.grant(w::item(w::Lines,0)) && !stock.grant(w::bundle(w::Lines)));
-    CHECK(!stock.grant(65535) && stock.count()==20);
+    CHECK(!stock.grant(65535) && stock.count()==14);
     auto full=stock;
     CHECK(full.grant(w::item(w::Signal,w::Hat)) && full.grant(w::item(w::Signal,w::Hat)));
-    CHECK(full.count()==21 && full.grant(w::bundle(w::Signal)) && full.count()==30);
-    CHECK(full.grant(w::bundle(w::Signal)) && full.count()==30 && full.valid());
-    for(int i=21;i<=w::total;++i) {
+    CHECK(full.count()==15 && full.grant(w::bundle(w::Signal)) && full.count()==21);
+    CHECK(full.grant(w::bundle(w::Signal)) && full.count()==21 && full.valid());
+    for(int i=15;i<=w::total;++i) {
         auto before=stock;
         const auto key=stock.discover(91);
         CHECK(!before.owns(key) && stock.owns(key) && stock.count()==i && stock.valid());
@@ -64,8 +59,20 @@ void catalogue() {
     broken=stock;
     broken.owned[1]=0;
     CHECK(!broken.valid());
+    CHECK(w::total==42);
+    for(int retired:{1,6,7})CHECK(!stock.grant(w::Id((w::Signal<<4)|retired)));
+    for(int i=0;i<raiderCount;++i) {
+        auto look=w::Outfit::issue(i);
+        CHECK(look.valid() && stock.permits(look) && look.torso()==i);
+        look.set(w::Coat,w::Courier);
+        CHECK(!look.choice(w::Jacket) && look.line(w::Coat)==w::Courier);
+        look.set(w::Jacket,w::Dispatch);
+        CHECK(!look.choice(w::Coat) && look.line(w::Jacket)==w::Dispatch);
+        look.codes[w::Coat]=w::Courier;
+        CHECK(!stock.permits(look));
+    }
     w::Outfit malformed;
-    for(int byte:{16,15,255,160,165}) {
+    for(int byte:{16,14,255,160,165}) {
         malformed.codes[0]=uint8_t(byte);
         CHECK(!stock.permits(malformed));
     }
@@ -75,24 +82,63 @@ void saves() {
     for(int table:{0,1}) {
         if(table)CHECK(u.table.add(Patch));
         auto old=bytes(u);
-        CHECK(old.find("WR01")==string::npos && (old.find("SORT")!=string::npos)==bool(table));
+        CHECK(old.find("WR02")==string::npos && (old.find("SORT")!=string::npos)==bool(table));
         Profile copy;
         copy.wardrobe.discover(5);
         std::istringstream legacy(old);
         CHECK(readProfile(legacy,copy) && copy.wardrobe.untouched() && bytes(copy)==old);
         CHECK(copy.wardrobe.grant(w::bundle(w::Wraith)));
-        for(int i=0;i<raiderCount;++i)copy.wardrobe.looks[i].set(i,w::Wraith,i);
+        copy.wardrobe.voice=3;
+        copy.wardrobe.look=w::Outfit::issue(2);
+        copy.wardrobe.look.set(w::Coat,w::Wraith,w::Rose);
+        copy.wardrobe.look.uncover();
         copy.wardrobe.discover(47);
         auto file=bytes(copy);
-        CHECK(file.substr(0,4)=="DC17" && file.find("WR01")!=string::npos);
+        CHECK(file.substr(0,4)=="DC17" && file.find("WR02")!=string::npos);
         Profile restored;
         std::istringstream input(file);
         CHECK(readProfile(input,restored) && bytes(restored)==file);
         CHECK(restored.wardrobe.latest==copy.wardrobe.latest && restored.valid());
-        file[file.find("WR01")+8]^=2;
+        // Build a real legacy envelope including the optional sorting table.
+        // Ownership bits and discovery IDs must survive the reduced catalogue.
+        auto active=file;
+        const auto at=active.find("WR02");
+        active.replace(at,4,"WR01");
+        const auto mask=at+4;
+        for(int i:{1,2,6})active[mask+2*i]|=uint8_t((1<<1)|(1<<6)|(1<<7));
+        std::array<uint8_t,50> presets{};
+        presets[4]=w::Courier;
+        presets[30]=w::Dock;
+        presets[31]=w::Dock;
+        presets[34]=w::Courier;
+        presets[35]=w::Wraith+(w::Rose<<4);
+        presets[36]=w::Courier;
+        presets[37]=w::Dock;
+        presets[39]=w::Courier;
+        active.replace(mask+sizeof(w::Ownership)+2,sizeof(w::Outfit),
+                       reinterpret_cast<const char *>(presets.data()),presets.size());
+        auto checkLegacy=[&](string data) {
+            uint32_t hash=2166136261u;
+            for(size_t i=0;i+sizeof(hash)<data.size();++i)hash=(hash^uint8_t(data[i]))*16777619u;
+            std::memcpy(data.data()+data.size()-sizeof(hash),&hash,sizeof(hash));
+            std::istringstream input(data);
+            Profile upgraded;
+            CHECK(readProfile(input,upgraded) && upgraded.valid());
+            CHECK(upgraded.table.slots()==copy.table.slots() && upgraded.gear.worn==copy.gear.worn);
+            const auto &wardrobe=upgraded.wardrobe;
+            CHECK(wardrobe.voice==3 && wardrobe.look.choice(w::Face)==3);
+            CHECK(wardrobe.look.dye(w::Coat)==w::Rose && !wardrobe.look.choice(w::Jacket));
+            CHECK(wardrobe.look.line(w::Hat)==w::Dock && wardrobe.look.line(w::Trousers)==w::Courier);
+            CHECK(wardrobe.owned==copy.wardrobe.owned && bytes(upgraded).find("WR02")!=string::npos);
+            return wardrobe.latest;
+        };
+        CHECK(checkLegacy(active)==copy.wardrobe.latest);
+        active[mask+sizeof(w::Ownership)]=uint8_t((w::Wraith<<4)|1);
+        CHECK(!checkLegacy(active));
+        file[file.find("WR02")+8]^=2;
         std::istringstream corrupt(file);
         CHECK(!readProfile(corrupt,restored) && bytes(restored)==bytes(copy));
-        restored.wardrobe.looks[0].set(2,w::Lines);
+        restored.wardrobe.look.set(w::Mask,w::Lines);
         std::ostringstream sink;
         CHECK(!writeProfile(sink,restored));
     }
@@ -109,17 +155,17 @@ void saves() {
     host.open(path,u.wardrobe);
     CHECK(u.wardrobe.untouched());
     CHECK(u.wardrobe.discover(8));
-    u.wardrobe.looks[2].apply(w::Dock);
+    u.wardrobe.voice=2;u.wardrobe.look.apply(w::Dock);
     CHECK(host.flush(u.wardrobe));
     w::Wardrobe persisted;
     w::GuestBook again;
     again.open(path,persisted);
-    CHECK(persisted.owned==u.wardrobe.owned && persisted.looks[2].codes==u.wardrobe.looks[2].codes);
+    CHECK(persisted.owned==u.wardrobe.owned && persisted.voice==2 && persisted.look.codes==u.wardrobe.look.codes);
     CHECK(!persisted.owns(w::item(w::Wraith,w::Boots)));
-    persisted.looks[2].apply(w::Wraith);
+    persisted.look.apply(w::Wraith);
     CHECK(!again.flush(persisted));
     again.open(path,persisted);
-    CHECK(persisted.valid() && persisted.looks[2].line(w::Jacket)==w::Dock);
+    CHECK(persisted.valid() && persisted.look.line(w::Jacket)==w::Dock);
     for(auto file:{root+"key",root+"visitor",path})std::filesystem::remove(file);
     std::filesystem::remove(dir);
 }
@@ -137,8 +183,8 @@ void silhouettes() {
     auto &r=*renderer;
     auto render=[&](int role,const w::Outfit &look,Item head,float range=0,bool fitting=false) {
         Actor a{};
-        a.dress(role,look,head,true,true,true);
-        CHECK(a.validDress() && a.raider()==role && a.faceShield==(head==Visor));
+        a.dress(role,look,{head,Weave,Webbing,Courier});
+        CHECK(a.validDress() && a.raider()==role && a.fit.shield()==(head==Visor));
         a.hp=maxHealth;a.swing.grip=Grip::Fists;
         r.data.clear();
         r.human(a,0,{range,0},0,{},1,-1,nullptr,nullptr,false,fitting);
@@ -146,23 +192,23 @@ void silhouettes() {
     };
     for(int role=0;role<raiderCount;++role) {
         for(int hat=0;hat<w::Lines;++hat)for(int coat=0;coat<w::Lines;++coat) {
-            w::Outfit style;
+            auto style=w::Outfit::issue(role);
             style.set(w::Hat,hat,hat?w::Rose:0);
-            style.set(w::Coat,coat);
+            if(coat)style.set(w::Coat,coat);
             const auto saved=style.codes;
-            const auto bare=style.worn(false,true,false).headwear(role,false);
+            const auto bare=style.worn(false).headwear(false);
             if(hat==w::Wraith)CHECK(bare.cover==Cover::Hood && !bare.folded());
-            else if(hat || role==2)CHECK(bare.cover==Cover::Hat);
-            else if(role<2 || coat==w::Dock || coat==w::Signal || coat==w::Wraith)
+            else if(hat)CHECK(bare.cover==Cover::Hat);
+            else if((role<2 && !coat) || coat==w::Dock || coat==w::Signal || coat==w::Wraith)
                 CHECK(bare.cover==Cover::Hood);
             else CHECK(bare.cover==Cover::Bare);
-            const auto dressed=style.worn(true,true,false);
-            CHECK(dressed.matches(true,true) && style.codes==saved);
-            const auto helmet=dressed.headwear(role,true);
+            const auto dressed=style.worn(true);
+            CHECK(dressed.matches(true) && style.codes==saved);
+            const auto helmet=dressed.headwear(true);
             CHECK(helmet.cover==Cover::Helmet && helmet.folded()==(bare.hood>=0));
             CHECK(dressed.line(w::Hat)==(hat==w::Wraith?w::Wraith:0));
             if(hat==w::Wraith)CHECK(dressed.dye(w::Hat)==w::Rose);
-            CHECK(style.worn(false,true,false).codes==saved);
+            CHECK(style.worn(false).codes==saved);
         }
         for(float range:{0.f,16.f,31.f,-1.f}) {
             auto mesh=[&](const w::Outfit &look,Item item){return render(role,look,item,std::abs(range),range<0);};
@@ -194,10 +240,8 @@ void silhouettes() {
         }
     }
 }
-// Compare the uppermost surfaces on a 2 mm grid in head space. A frame
-// can go into the underside of a brim or behind a turned cuff. It must
-// never become the outer surface of the hat.
-struct CrownView {
+// Compare the uppermost surfaces sampled on a grid in the XZ plane.
+struct DepthGrid {
     static constexpr int side=192;
     std::array<float,side*side> top;
     void draw(const meshcheck::Shape &piece) {
@@ -217,7 +261,8 @@ struct CrownView {
                 }
         }
     }
-    bool breaksThrough(const CrownView &cover,V3 &point) const {
+    // A frame can sit inside a brim but must never become its top surface.
+    bool breaksThrough(const DepthGrid &cover,V3 &point) const {
         for(int i=0;i<side*side;++i) {
             // Ignore the open space below the eye line and the neck.
             if(top[i]<0 || cover.top[i]<-40 || top[i]<=cover.top[i]+.1f)continue;
@@ -236,19 +281,20 @@ void headgear() {
     vector<G> seams;
     std::array<meshcheck::Shape,G::Hose+1> pieces;
     std::array<meshcheck::Box,6> seats;
-    CrownView hat,under;
+    DepthGrid hat,under;
     constexpr const char *names[]={"collar","liner","cover","goggles","mask","shield","lamp","hose"};
     int count=0;
     auto draw=[&](int role,Item item,int cap,int lens,int mask,int coat,float range,float pitch) {
         const bool helmet=item!=None;
-        w::Outfit look;
-        look.set(helmet?w::Helmet:w::Hat,cap);
+        w::Outfit look=w::Outfit::issue(role);
+        look.set(w::Accessory,!mask?w::Radio:w::NoExtra);
+        look.set(w::Hat,cap);
         look.set(w::Goggles,lens);
         look.set(w::Mask,mask);
-        look.set(w::Coat,coat);
+        if(coat)look.set(w::Coat,coat);
         Actor actor{};
-        const bool lit=mask!=0;
-        actor.dress(role,look,item,false,false,false,lit);
+        const bool lit=mask!=0 && mask!=w::Off;
+        actor.dress(role,look,{item,None,None,None},lit);
         actor.hp=maxHealth;
         actor.swing.grip=Grip::Fists;
         actor.pitch=pitch;
@@ -273,10 +319,11 @@ void headgear() {
             pieces[s.part].append(r,s.begin,end);
         }
         auto present=[&](G::Part part){return !pieces[part].faces.empty();};
-        const auto cover=look.headwear(role,helmet).cover;
+        const auto cover=look.headwear(helmet).cover;
         CHECK(present(G::HeadCover)==(cover!=w::Cover::Bare));
-        CHECK(present(G::Eyewear)==(lens || role!=3 || cover==w::Cover::Bare));
-        CHECK(present(G::Respirator)==(mask || role==1 || role==2 || (!role && range<10)));
+        CHECK(present(G::Eyewear)==(lens!=w::Off));
+        CHECK(present(G::Respirator)==(mask!=w::Off));
+        CHECK(present(G::Hose)==(!mask && range<10));
         CHECK(present(G::Guard)==(item==Visor));
         CHECK(present(G::Headlamp)==lit);
         auto failure=[&](G::Part a,G::Part b,V3 point) {
@@ -337,30 +384,84 @@ void headgear() {
     // Cross every head covering with both independent face slots.
     // Rotate through the three view angles at each distance threshold.
     constexpr float angles[]={-.62f,0,.64f};
+    auto options=[](int slot) {
+        std::vector<int> choices;
+        for(int v=0;v<=w::Off;++v)if(v<w::Lines || w::classic(slot,v))choices.push_back(v);
+        return choices;
+    };
     for(int role=0;role<raiderCount;++role)
-        for(int cap=0;cap<w::Lines;++cap)
-            for(Item item:{None,Shell,Visor})
-                for(int lens=0;lens<w::Lines;++lens)
-                    for(int mask=0;mask<w::Lines;++mask) {
+        for(int cap:options(w::Hat))
+            for(Item item:{None,Shell,Visor}) {
+                if(item!=None && cap)continue; // found helmets have one fixed cut
+                for(int lens:options(w::Goggles))
+                    for(int mask:options(w::Mask)) {
                         int phase=role+cap+lens+mask;
                         for(float range:{0.f,10.f,24.f}) {
                             const float pitch=angles[phase++%3];
                             draw(role,item,cap,lens,mask,0,range,pitch);
-                            // A lined coat can add either a raised or a folded hood.
-                            if(cap==0 && role>=2)draw(role,item,cap,lens,mask,w::Dock,range,pitch);
+                            if(!cap && role>=2)draw(role,item,cap,lens,mask,w::Dock,range,pitch);
                         }
                     }
+            }
     std::cout<<count<<" headgear fits checked\n";
+}
+// Project the same hip-fire triangles as scene.vert. A sleeve can have
+// the right fabric in the vertex buffer but sit offscreen or behind a gun.
+void visibleSleeves(Renderer &r) {
+    DepthGrid cloth,other;
+    meshcheck::Shape fabric,rest;
+    constexpr int width=DepthGrid::side,height=width*9/16;
+    constexpr int offset=(width-height)/2*width;
+    for(auto frame:frames)for(int slot:{w::Coat,w::Jacket})for(int line=1;line<w::Lines;++line) {
+        Player p{};
+        p.gear.active=isSidearm(frame)?Holster:Sling;
+        p.gear.arms[p.gear.active]=Kit{frame};
+        auto draw=[&](int dye) {
+            w::Outfit look;
+            look.set(slot,line,dye);
+            r.data.clear();
+            r.device(p,{},Swing{p.grip()},{},{},1.47f,look);
+        };
+        draw(w::Ink);
+        const auto carbon=r.data;
+        draw(w::Pearl);
+        CHECK(r.data.size()==carbon.size() && r.data.size()%3==0);
+        fabric.clear();rest.clear();
+        for(size_t i=0;i<r.data.size();i+=3) {
+            // Only count whole triangles ahead of the near plane.
+            // Interpolate reciprocal depth to find the nearest surface.
+            meshcheck::Face face;
+            bool behind=false;
+            for(int j=0;j<3;++j) {
+                const auto q=r.data[i+j].p;
+                if(q.z<=.035f){behind=true;break;}
+                const float scale=height*View::deviceFocal/q.z;
+                face.v[j]={q.x*scale,1/q.z,q.y*scale};
+                face.bounds.add(face.v[j]);
+            }
+            if(behind)continue;
+            auto &part=r.data[i].c.x!=carbon[i].c.x?fabric:rest;
+            part.faces.push_back(face);
+        }
+        cloth.draw(fabric);other.draw(rest);
+        int visible=0;
+        for(int i=offset;i<offset+width*height;++i)visible+=cloth.top[i]>other.top[i];
+        // Even the shortest grip must show at least 0.5% of the frame
+        // in the selected dye, excluding gloves, trim and bindings.
+        if(visible*200<width*height)throw std::runtime_error(
+            string("Hidden sleeve ")+w::catalogue[line].pieces[slot]+" / "+items[frame].name);
+    }
 }
 void sleeves() {
     auto renderer=std::make_unique<Renderer>();
     auto &r=*renderer;
     r.width=1280;r.height=720;
+    visibleSleeves(r);
     // Measure each arm section alone. A different hem, hood or open
     // jacket front can otherwise make a stale sleeve look like a pass.
     auto arms=[&](const w::Outfit &look,int role,float range) {
         Actor a{};
-        a.dress(role,look,Shell,true,true,true);
+        a.dress(role,look,{Shell,Weave,Webbing,Courier});
         a.hp=maxHealth;
         a.swing.grip=Grip::Fists;
         r.data.clear();
@@ -386,10 +487,10 @@ void sleeves() {
     enum Pose { Ready, Aiming, Reload, Unarmed, Phone, Thrown };
     auto firstPerson=[&](const w::Outfit &look,Pose pose,int role=0) {
         r.data.clear();
-        const w::Sleeves sleeves{look,role};
+        const w::Sleeves sleeves{look};
         if(pose==Thrown) {
             auto a=game->a[0];
-            a.dress(role,look,Shell,true,true,true);
+            a.dress(role,look,{Shell,Weave,Webbing,Courier});
             r.thrownActor(a,game->bits,a.pos,true);
         } else if(pose==Phone) {
             r.receiveCall({},1,Receiver::cradle(0,0,game->bits),{},1.47f,sleeves);
@@ -404,9 +505,21 @@ void sleeves() {
         }
         return fingerprint(r);
     };
+    for(int arm:{w::WorkCuffs,w::Prosthesis}) {
+        w::Outfit look;
+        look.set(w::Armwear,arm);
+        std::set<size_t> fitted;
+        for(int slot:{w::Coat,w::Jacket})for(int line=1;line<w::Lines;++line) {
+            look.set(slot,line,w::Pearl);
+            CHECK(fitted.insert(firstPerson(look,Ready)).second);
+            auto plain=look;plain.set(w::Armwear,w::Plain);
+            for(auto pose:{Ready,Aiming,Reload,Unarmed,Phone,Thrown})
+                CHECK(firstPerson(plain,pose)!=firstPerson(look,pose));
+        }
+    }
     std::set<size_t> issued,distinct;
     for(int role=0;role<raiderCount;++role)
-        CHECK(issued.insert(firstPerson({},Ready,role)).second);
+        CHECK(issued.insert(firstPerson(w::Outfit::issue(role),Ready,role)).second);
     for(int cut=1;cut<w::Lines;++cut) {
         w::Outfit look;
         look.set(w::Trousers,w::Dock);
@@ -416,12 +529,12 @@ void sleeves() {
         dyed.set(w::Coat,cut,w::Rose);
         for(int role=0;role<raiderCount;++role)for(float range:{-1.f,0.f,16.f,31.f}) {
             const auto original=arms(look,role,range),changed=arms(dyed,role,range);
-            CHECK(arms(under,role,range)==original);
+            CHECK(arms(under,role,range)!=original);
             for(int part=0;part<4;++part)CHECK(changed[part]!=original[part]);
         }
         for(auto pose:{Ready,Aiming,Reload,Unarmed,Phone,Thrown}) {
             const auto original=firstPerson(look,pose);
-            CHECK(firstPerson(under,pose,4)==original);
+            CHECK(firstPerson(under,pose,4)!=original);
             CHECK(firstPerson(dyed,pose)!=original);
         }
         for(int dye=0;dye<w::Dyes;++dye) {
@@ -429,9 +542,133 @@ void sleeves() {
             CHECK(distinct.insert(firstPerson(look,Ready)).second);
         }
     }
-    w::Outfit jacket;
-    jacket.set(w::Jacket,w::Courier);
-    CHECK(!issued.count(firstPerson(jacket,Ready)));
+    for(int cut=1;cut<w::Lines;++cut)for(int tint=0;tint<w::Dyes;++tint) {
+        w::Outfit jacket;
+        jacket.set(w::Jacket,cut,tint);
+        const auto mesh=firstPerson(jacket,Ready);
+        CHECK(!issued.count(mesh) && distinct.insert(mesh).second);
+    }
+}
+// A pocket or raised heel should never stick out through a side panel.
+// A visible leg in the open front slit is fine.
+void coatFit() {
+    using G=GarmentRange;
+    auto renderer=std::make_unique<Renderer>();
+    auto &r=*renderer;
+    vector<G> seams;
+    meshcheck::Shape hem,leg;
+    int checked=0;
+    auto check=[&](w::Outfit style,int cut,float distance,float speed,bool crouch,float time) {
+        style.set(w::Coat,cut);
+        Actor a{};
+        a.dress(0,style);
+        a.hp=maxHealth;a.swing.grip=Grip::Long;
+        a.speed=speed;a.pose=crouch;
+        r.data.clear();seams.clear();
+        r.human(a,time,{distance,0},0,{},1,-1,nullptr,nullptr,false,false,&seams);
+        for(float side:{-1.f,1.f}) {
+            hem.clear();leg.clear();
+            for(size_t i=0;i+1<seams.size();++i) {
+                const auto &s=seams[i];
+                if(s.side!=side)continue;
+                if(s.part==G::Hem)hem.append(r,s.begin,seams[i+1].begin);
+                if(s.part==G::Thigh || s.part==G::Knee || s.part==G::Shin || s.part==G::Boot || s.part==G::Calf)
+                    leg.append(r,s.begin,seams[i+1].begin);
+            }
+            CHECK(!hem.faces.empty() && !leg.faces.empty());
+            V3 where;
+            if(hem.intersects(leg,where))throw std::runtime_error(
+                string("Coat intersects leg ")+w::catalogue[cut].pieces[w::Coat]+
+                " at "+std::to_string(distance)+" m, speed "+std::to_string(speed)+
+                ", time "+std::to_string(time)+", height "+std::to_string(where.y));
+        }
+        ++checked;
+    };
+    for(int cut=0;cut<w::Lines;++cut) {
+        for(int i=0;i<raiderCount+w::Lines-1;++i) {
+            w::Outfit style;
+            const int value=i<raiderCount?(i?w::Classic+i:0):i-raiderCount+1;
+            style.set(w::Trousers,value);style.set(w::Boots,value);
+            for(float range:{0.f,14.f})for(bool crouch:{false,true})
+                check(style,cut,range,0,crouch,1.5f);
+        }
+        // Sample both legs over a full walk, sprint and crouch cycle.
+        for(float range:{0.f,14.f})for(float speed:{2.2f,5.7f,1.65f})for(int i=0;i<16;++i) {
+            w::Outfit style;
+            style.set(w::Trousers,w::Courier);
+            style.set(w::Boots,i%w::Lines);
+            const bool crouch=speed<2;
+            const float rate=crouch?1.12f:1.25f+.45f*clamp((speed-3.5f)*.38f,0.f,1.f);
+            check(style,cut,range,speed,crouch,i/(16*rate));
+        }
+    }
+    std::cout<<checked<<" coat fits checked\n";
+}
+void equipment() {
+    auto renderer=std::make_unique<Renderer>();
+    auto &r=*renderer;
+    using G=GarmentRange;
+    for(int role=0;role<raiderCount;++role) {
+        auto style=w::Outfit::issue(role);
+        if(role%2)style.set(w::Coat,w::Wraith);
+        if(role==4)style.set(w::Jacket,w::Courier);
+        style.set(w::Accessory,w::NoExtra);
+        style.set(w::BackTool,w::NoTool);
+        style.uncover();
+        auto render=[&](const Actor &a,float range) {
+            r.data.clear();
+            vector<G> seams;
+            r.human(a,1.3f,{range,0},0,{},1,-1,nullptr,nullptr,false,true,&seams);
+            const auto h=fingerprint(r);
+            bool pack=false,chest=false;
+            for(size_t i=0;i+1<seams.size();++i) {
+                if(seams[i].begin>=seams[i+1].begin)continue;
+                if(seams[i].part==G::Pack)pack=true;
+                if(seams[i].part==G::Chest)chest=true;
+            }
+            CHECK(pack==bool(a.look&4));
+            CHECK(chest==bool((a.look&2) || a.fit.rig()));
+            return h;
+        };
+        for(float d:{0.f,10.f,24.f}) {
+            std::set<size_t> models;
+            for(Item body:{None,Weave,Carapace})for(Item rig:{None,Webbing})
+                for(Item bag:{None,Satchel,Courier,Survey,Hauler})for(Item head:{None,Shell,Visor}) {
+                    Actor a{};
+                    a.hp=maxHealth;a.swing.grip=Grip::Fists;
+                    a.dress(role,style,{head,body,rig,bag});
+                    CHECK(a.fit.pack(a.look)==bag && a.fit.body(a.look)==body && a.fit.rig()==(rig!=None));
+                    CHECK(a.validDress() && a.fit.shield()==(head==Visor));
+                    const auto mesh=render(a,d);
+                    CHECK(models.insert(mesh).second);
+                    const auto fallen=FallenLook::capture(a);
+                    CHECK(fallen.valid(a.costume()+1));
+                    Actor restored{};
+                    fallen.restore(restored,a.costume());
+                    CHECK(restored.fit.bits==a.fit.bits && restored.outfit.codes==a.outfit.codes);
+                    if(body==None && rig==None && bag==None) {
+                        a.dress((role+1)%raiderCount,style,{head,body,rig,bag});
+                        CHECK(render(a,d)==mesh); // changing voice never changes the model
+                    }
+                }
+            CHECK(models.size()==90);
+        }
+    }
+    w::Outfit suit;
+    suit.uncover();
+    for(int part:{w::Face,w::Hair,w::Collar,w::Accessory,w::BackTool,w::Armwear,w::Goggles,w::Mask,w::Hat,w::Boots,w::Trousers}) {
+        std::set<size_t> shapes;
+        for(int id=0;id<=w::Off;++id) {
+            auto trial=suit;trial.set(part,id);
+            if(!trial.valid())continue;
+            Actor a{};a.hp=maxHealth;
+            a.dress(0,trial);r.data.clear();
+            r.human(a,0,{},0,{},1,-1,nullptr,nullptr,false,true);
+            if(!shapes.insert(fingerprint(r)).second && !(part==w::Hat && id==w::Classic))
+                throw std::runtime_error("Invisible option "+string(w::partNames[part])+" "+std::to_string(id));
+        }
+        CHECK(shapes.size()>=5);
+    }
 }
 void raids() {
     auto g=std::make_unique<Game>(216);
@@ -439,47 +676,120 @@ void raids() {
     auto &a=g->a[0];
     const auto original=bytes(u);
     w::Outfit first,second;
-    first.apply(w::Courier);
+    first.apply(w::Courier,w::Coat);
     first.set(w::Goggles,w::Dock,w::Cobalt);
+    first.set(w::Face,3);
     second.apply(w::Wraith);
-    CHECK(!g->command(0,dress(0,second)) && !g->command(0,dress(raiderCount,first)));
-    CHECK(!g->command(0,dress(-1,first)) && bytes(u)==original);
-    CHECK(g->command(0,dress(0,first)));
-    second.apply(w::Dock);
-    CHECK(g->command(0,dress(1,second)) && u.raider==0);
+    CHECK(!g->command(0,Command::dress(0,second)) && !g->command(0,Command::dress(raiderCount,first)));
+    CHECK(!g->command(0,Command::dress(-1,first)) && bytes(u)==original);
+    second=first;second.codes[w::Jacket]=w::Dock;
+    CHECK(!g->command(0,Command::dress(0,second)) && bytes(u)==original);
+    CHECK(g->command(0,Command::dress(1,first)));
+    CHECK(u.wardrobe.voice==1 && u.wardrobe.look.codes==first.codes);
     Profile same=u;
     same.wardrobe={};
     CHECK(bytes(same)==original);
     const auto weight=u.gear.weight();
     CHECK(g->command(0,{Action::Deploy}));
-    CHECK(a.outfit.codes==first.worn(true,true,true).codes);
-    CHECK(std::abs(g->p[0].gear.weight()-weight)<.001f && (a.look&3)==3);
-    CHECK(!g->command(0,dress(0,second)));
+    CHECK(a.outfit.codes==first.worn(true).codes);
+    CHECK(std::abs(g->p[0].gear.weight()-weight)<.001f && (a.look&7)==7);
+    CHECK(a.fit.body(a.look)==Weave && a.fit.rig() && a.fit.pack(a.look)==Courier);
+    CHECK(!g->command(0,Command::dress(0,first)));
     CHECK(g->command(0,{Action::Move,Shell,-1,{Place::Wear,Head},{Place::Auto}}));
-    CHECK(!(a.look&1) && a.outfit.codes==first.worn(false,true,true).codes);
+    CHECK(!(a.look&1) && a.outfit.codes==first.codes);
     int cell=0;
     while(cell<cellCount && g->p[0].gear.cells[cell]!=Shell)++cell;
     CHECK(cell<cellCount);
     CHECK(g->command(0,{Action::Move,Shell,-1,{Place::Cell,cell},{Place::Wear,Head}}));
-    CHECK((a.look&1) && !a.outfit.line(w::Hat) && a.outfit.line(w::Helmet)==w::Courier);
-    CHECK(u.wardrobe.looks[0].codes==first.codes);
-    CHECK(g->command(0,{Action::Move,Shell,-1,{Place::Wear,Head},{Place::Auto}}));
-    CHECK(!(a.look&1) && a.outfit.line(w::Hat)==w::Courier);
+    CHECK((a.look&1) && !a.outfit.line(w::Hat) && !a.fit.shield());
+    auto remote=[&]() {
+        Snapshot s;
+        CHECK(decodeSnapshot(encodeSnapshot(*g,1),s));
+        const auto &other=s.a[0];
+        CHECK(other.fit.bits==a.fit.bits && other.look==a.look && other.outfit.codes==a.outfit.codes);
+    };
+    remote();
+    for(int slot:{Body,Rig,Backpack,Head}) {
+        const auto item=g->p[0].gear.wear(slot);
+        CHECK(item!=None);
+        CHECK(g->command(0,{Action::Move,item,-1,{Place::Wear,slot},{Place::Ground}}));
+        CHECK(a.fit.body(a.look)==None && a.fit.rig()==(slot==Body));
+        CHECK(a.fit.pack(a.look)==(slot==Body || slot==Rig?Courier:None));
+        CHECK(a.outfit.codes==first.worn(slot!=Head).codes);
+        remote();
+    }
+    CHECK(u.wardrobe.look.codes==first.codes && !(a.look&7) && !a.fit.bits);
     g->settle(0,true);
-    CHECK(u.wardrobe.count()==21 && u.wardrobe.latest && a.outfit.empty());
+    CHECK(u.wardrobe.count()==15 && u.wardrobe.latest && a.outfit.empty());
     auto acquired=u.wardrobe.owned;
     g->settle(0,true);
-    CHECK(acquired==u.wardrobe.owned && u.wardrobe.looks[0].codes==first.codes);
-    CHECK(g->command(0,{Action::ChooseRaider,1}) && g->command(0,{Action::Deploy}));
-    CHECK(a.outfit.codes==second.worn(false,true,true).codes);
+    CHECK(acquired==u.wardrobe.owned && u.wardrobe.look.codes==first.codes);
+    second=first;second.uncover();second.set(w::Jacket,w::Dock);
+    CHECK(g->command(0,Command::dress(3,second)) && g->command(0,{Action::Deploy}));
+    CHECK(a.outfit.codes==second.codes && !(a.look&7) && !a.fit.bits);
     g->settle(0,false);
     CHECK(u.gear.wear(Body)==None && u.gear.wear(Rig)==None && u.wardrobe.owned==acquired);
     CHECK(g->command(0,{Action::Deploy}));
-    CHECK(a.outfit.codes==second.worn(false,false,false).codes && !(a.look&7));
-    CHECK(!a.outfit.line(w::Armour) && !a.outfit.line(w::Helmet) && !a.outfit.line(w::Rig));
-    CHECK(u.wardrobe.looks[1].codes==second.codes);
+    CHECK(a.outfit.codes==second.codes && !(a.look&7) && !a.fit.bits);
+    CHECK(u.wardrobe.look.codes==second.codes);
     g->settle(0,false);
     CHECK(u.wardrobe.owned==acquired && u.valid());
+}
+void weaponSync() {
+    auto game=std::make_unique<Game>(1986);
+    auto &g=*game;
+    CHECK(g.command(1,{Action::Deploy}));
+    auto &p=g.p[1];
+    auto &a=g.a[1];
+    auto observe=[&] {
+        Snapshot peer;
+        CHECK(decodeSnapshot(encodeSnapshot(g,0),peer));
+        return peer.a[1].weapon;
+    };
+    CHECK(observe().frame==Lumen);
+    // Swap without firing, including between two long guns.
+    p.gear.arms[Back]={Vesper};
+    CHECK(g.command(1,{Action::Select,Back}) && observe().frame==Vesper);
+    CHECK(g.command(1,{Action::Select,Holster}) && observe().frame==Kite);
+    p.cd=0;
+    CHECK(g.command(1,{Action::Holster}) && observe().frame==None);
+    CHECK(g.command(1,{Action::Select,Sling}) && observe().frame==Lumen);
+    p.cd=0;
+    CHECK(g.command(1,{Action::CoilMode}) && observe().mode==1);
+    g.input[1].ads=1;
+    g.step();
+    CHECK(observe().raised);
+    for(auto frame:frames) {
+        const bool pistol=isSidearm(frame);
+        p.gear.active=pistol?Holster:Sling;
+        auto &k=p.gear.arms[p.gear.active];
+        k={frame};
+        g.appearance(1);
+        CHECK(observe().frame==frame);
+        const size_t base=encodeSnapshot(g,0).size;
+        for(int i=0;i<Count;++i) {
+            if(!frameAccepts(frame,i))continue;
+            k.parts={};
+            k.parts[items[i].slot]=Item(i);
+            if(i==Echo)k.parts[1]=Flux;
+            if(i==Glass)k.parts[0]=Prism;
+            CHECK(k.valid());
+            g.appearance(1);
+            const auto model=observe();
+            CHECK(model.frame==frame && model.parts==k.parts);
+            CHECK(encodeSnapshot(g,0).size==base+3);
+        }
+        const auto visible=encodeSnapshot(g,0);
+        k.charge=k.capacity();
+        g.appearance(1);
+        CHECK(encodeSnapshot(g,0).data==visible.data);
+    }
+    // A malformed selector or grip cannot enter the renderer.
+    Snapshot bad;
+    a.weapon.mode=3;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),bad));
+    a.weapon.mode=0;a.swing.grip=Grip::Short;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),bad));
 }
 void wire() {
     auto server=std::make_unique<Game>(872);
@@ -487,16 +797,24 @@ void wire() {
     auto &g=*server;
     for(int id=0;id<clients;++id) {
         int line=id+1;
-        if(id%2)g.user[id].gear.worn[0]=Visor;
+        auto &worn=g.user[id].gear.worn;
+        if(id%2)worn[0]=Visor;
+        if(id>=2)worn[1]=Carapace;
+        worn[3]=Item(Satchel+id%4);
         auto &stock=g.user[id].wardrobe;
         CHECK(stock.grant(w::bundle(line)));
         w::Outfit look;
-        look.apply(line);
+        look.apply(line,id%2?w::Coat:w::Jacket);
+        look.set(w::Face,(id+2)%raiderCount);
+        look.set(w::Hair,(id+3)%raiderCount);
+        look.set(w::Armwear,id%4+1);
+        look.set(w::Accessory,(id+1)%4+1);
+        look.set(w::BackTool,(id+2)%4+1);
         look.set(w::Boots,line,id);
-        CHECK(g.command(id,dress(0,look)));
+        CHECK(g.command(id,Command::dress(id%raiderCount,look)));
         Replication tx;
         CHECK(tx.refreshMarket(g,id) && receiveMarket(tx.market,*peer,id));
-        CHECK(peer->user[id].wardrobe.looks[0].codes==look.codes);
+        CHECK(peer->user[id].wardrobe.look.codes==look.codes);
         CHECK(peer->user[id].wardrobe.owned==stock.owned);
         auto bad=tx.market;
         --bad.size;
@@ -507,17 +825,17 @@ void wire() {
         Snapshot s;
         CHECK(decodeSnapshot(encodeSnapshot(g,id),s));
         for(int other=0;other<clients;++other) {
-            CHECK(s.a[other].outfit.codes==g.a[other].outfit.codes && s.a[other].faceShield==bool(other%2));
+            CHECK(s.a[other].outfit.codes==g.a[other].outfit.codes && s.a[other].fit.bits==g.a[other].fit.bits);
             Strike fx{},copy{};
             fx.kind=Fx::Fall;fx.owner=other;fx.to=g.a[other].pos;fx.body=g.a[other];
             CHECK(decodeStrike(encodeStrike(fx),copy));
-            CHECK(copy.body.outfit.codes==g.a[other].outfit.codes && copy.body.faceShield==bool(other%2));
+            CHECK(copy.body.outfit.codes==g.a[other].outfit.codes && copy.body.fit.bits==g.a[other].fit.bits);
             fx.body.outfit.codes[0]=255;
             CHECK(!decodeStrike(encodeStrike(fx),copy));
         }
     }
     const auto wearer=g.a[3];
-    CHECK(wearer.faceShield);
+    CHECK(wearer.fit.shield() && wearer.fit.pack(wearer.look)==Hauler);
     const size_t body=g.loot.size();
     g.damage(3,9999,0,Zone::Chest);
     CHECK(g.loot.size()>body && !g.a[3].hp && g.loot[body].appearance.gear);
@@ -528,7 +846,7 @@ void wire() {
     const auto &drop=peer->loot.at(body);
     Actor reconstructed{};
     drop.appearance.restore(reconstructed,drop.outfit-1);
-    CHECK(reconstructed.raider()==wearer.raider() && reconstructed.faceShield &&
+    CHECK(reconstructed.raider()==wearer.raider() && reconstructed.fit.bits==wearer.fit.bits &&
           reconstructed.outfit.codes==wearer.outfit.codes && std::abs(drop.deck-3.5f)<.01f);
     auto r=std::make_unique<Renderer>();
     auto corpse=[&](Actor a) {
@@ -545,7 +863,7 @@ void wire() {
         return std::make_pair(visible,resting);
     };
     auto original=corpse(wearer);
-    auto dyed=wearer;dyed.outfit.set(w::Helmet,w::Signal,w::Kelp);
+    auto dyed=wearer;dyed.outfit.set(w::Coat,w::Signal,w::Kelp);
     auto replaced=corpse(dyed);
     CHECK(original.first!=replaced.first && original.second!=replaced.second);
     Snapshot invalid;
@@ -556,7 +874,11 @@ void wire() {
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),invalid));
     g.a[1].outfit.codes[0]=255;
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),invalid));
-    g.user[0].wardrobe.looks[3].apply(w::Wraith);
+    g.a[1]=wearer;g.a[1].fit.bits=32;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),invalid));
+    g.a[1]=wearer;g.a[1].look&=~4;
+    CHECK(!decodeSnapshot(encodeSnapshot(g,0),invalid));
+    g.user[0].wardrobe.look.apply(w::Wraith);
     Replication invalidMarket;
     CHECK(invalidMarket.refreshMarket(g,0) && !receiveMarket(invalidMarket.market,*peer,0));
 }
@@ -567,32 +889,58 @@ void controls() {
         SDL_Event e{};e.type=SDL_EVENT_KEY_DOWN;e.key.scancode=code;a.event(e);
     };
     auto &stock=a.user().wardrobe;
+    const auto gear=a.equipment().worn;
     key(SDL_SCANCODE_W);
-    CHECK(a.page==Closet);
-    key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_F);key(SDL_SCANCODE_C);
-    CHECK(a.fitting.look.dye(w::Jacket)==1 && stock.untouched());
-    for(int i=0;i<4;++i)key(SDL_SCANCODE_UP);
-    CHECK(a.fitting.part==w::Hat && a.fitting.mode==0);
-    auto subject=a.fittedActor(a.fitting.look);
-    CHECK((subject.look&1) && !subject.outfit.line(w::Hat));
-    key(SDL_SCANCODE_RIGHT);
-    CHECK(a.fitting.mode==0 && a.fitting.look.line(w::Hat)==w::Dock);
-    auto costume=a.fittedActor(a.fitting.look,2);
-    CHECK(!(costume.look&1) && costume.outfit.line(w::Hat)==w::Dock && a.equipment().wear(Head)==Shell);
+    CHECK(a.page==Closet && a.fitting.part==w::Coat);
+    auto &look=a.fitting.look;
+    key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_F);key(SDL_SCANCODE_C);
+    CHECK(look.dye(w::Coat)==1 && !look.choice(w::Jacket) && stock.untouched());
+    key(SDL_SCANCODE_TAB);
+    CHECK(a.fitting.part==w::Jacket && look.line(w::Coat)==w::Courier);
+    for(int i=0;i<4;i++)key(SDL_SCANCODE_RIGHT);
+    CHECK(look.line(w::Jacket)==w::Courier && !look.choice(w::Coat));
+    key(SDL_SCANCODE_C);key(SDL_SCANCODE_U);
+    auto subject=a.fittedActor();
+    CHECK(!(subject.look&7) && !subject.fit.bits && subject.outfit.off(w::Hat) &&
+          subject.outfit.off(w::Goggles) && subject.outfit.off(w::Mask));
+    CHECK(subject.outfit.headwear(false).cover==w::Cover::Bare && gear==a.equipment().worn);
     key(SDL_SCANCODE_RETURN);
-    CHECK(a.page==Base && stock.looks[0].dye(w::Jacket)==1);
-    a.show(Briefing);key(SDL_SCANCODE_R);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_W);
-    CHECK(a.page==Closet && a.casting==1 && a.fitting.look.empty());
-    key(SDL_SCANCODE_LEFT);key(SDL_SCANCODE_F);key(SDL_SCANCODE_RETURN);
-    CHECK(a.page==Closet && stock.looks[1].empty());
-    key(SDL_SCANCODE_BACKSPACE);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_RETURN);
-    CHECK(a.page==Roster && a.casting==1 && a.user().raider==0 && stock.looks[1].line(w::Jacket)==w::Courier);
+    CHECK(a.page==Base && stock.look.dye(w::Jacket)==1 && stock.look.off(w::Mask));
+    const auto saved=stock.look;
+    a.show(Briefing);key(SDL_SCANCODE_R);key(SDL_SCANCODE_RIGHT);
+    CHECK(a.page==Closet && a.fitting.part==App::Fitting::Voice && a.fitting.voice==1);
+    key(SDL_SCANCODE_UP);key(SDL_SCANCODE_UP);
+    CHECK(a.fitting.part==w::Face && a.fitting.zoom());
+    key(SDL_SCANCODE_Z);
+    CHECK(a.fitting.part==w::Face && !a.fitting.zoom() && a.fitting.look.codes==saved.codes);
+    key(SDL_SCANCODE_Z);key(SDL_SCANCODE_DOWN);
+    CHECK(a.fitting.part==w::Hair && a.fitting.zoom());
+    key(SDL_SCANCODE_DOWN);
+    CHECK(a.fitting.part==App::Fitting::Voice && !a.fitting.zoom());
+    key(SDL_SCANCODE_RETURN);
+    CHECK(a.page==Briefing && stock.voice==1 && stock.look.codes==saved.codes);
+    key(SDL_SCANCODE_W);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_F);
+    key(SDL_SCANCODE_RETURN);
+    CHECK(a.page==Closet && stock.look.codes==saved.codes);
+    key(SDL_SCANCODE_BACKSPACE);key(SDL_SCANCODE_TAB);
+    key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_RETURN);
+    CHECK(a.page==Briefing && !stock.look.choice(w::Jacket) && !stock.look.choice(w::Coat));
+    key(SDL_SCANCODE_W);key(SDL_SCANCODE_Z);key(SDL_SCANCODE_RIGHT);
+    CHECK(a.fitting.close && look.torso()==2);
     key(SDL_SCANCODE_ESCAPE);
-    CHECK(a.page==Briefing);
-    key(SDL_SCANCODE_W);key(SDL_SCANCODE_Z);key(SDL_SCANCODE_TAB);key(SDL_SCANCODE_RIGHT);
-    CHECK(a.fitting.close && a.fitting.mode==1);
-    key(SDL_SCANCODE_ESCAPE);
-    CHECK(stock.looks[0].line(w::Jacket)==w::Courier && a.page==Briefing);
+    CHECK(!stock.look.choice(w::Coat) && a.page==Briefing && a.equipment().worn==gear);
+    for(int i=0;i<w::Parts;i++) {
+        a.show(Debrief);
+        a.pack().result=1;
+        stock.latest=w::item(w::Wraith,i);
+        CHECK(stock.grant(stock.latest));
+        key(SDL_SCANCODE_W);
+        CHECK(a.fitting.part==i && look.line(i)==w::Wraith && stock.permits(look));
+        key(SDL_SCANCODE_ESCAPE);
+        const auto current=stock.look;
+        key(SDL_SCANCODE_R);key(SDL_SCANCODE_RIGHT);key(SDL_SCANCODE_RETURN);
+        CHECK(a.page==Debrief && stock.look.codes==current.codes);
+    }
     a.alive=true;a.page=Raid;
     a.show(Closet);
     CHECK(a.page==Raid);
@@ -600,7 +948,7 @@ void controls() {
 }
 int main() {
     try {
-        catalogue();saves();silhouettes();headgear();sleeves();raids();wire();controls();
+        catalogue();saves();silhouettes();headgear();sleeves();coatFit();equipment();raids();weaponSync();wire();controls();
         std::cout<<"Wardrobe catalogue, sleeves, saves, LAN guest books, gear gating, extraction and controls passed\n";
     } catch(const std::exception &e){std::cerr<<e.what()<<"\n";return 1;}
     return 0;

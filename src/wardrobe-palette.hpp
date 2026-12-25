@@ -21,7 +21,7 @@ inline V3 dye(int line,int part,int colour) {
     if(colour)return swatches[colour];
     const auto &p=palettes[line];
     if(part==Goggles)return p.glass;
-    if(part==Rig || part==Boots || part==Trousers || part==Mask)return p.contrast;
+    if(part==Boots || part==Trousers || part==Mask)return p.contrast;
     return p.fabric;
 }
 inline V3 dyed(const Outfit &s,int part){return dye(s.line(part),part,s.dye(part));}
@@ -29,14 +29,29 @@ inline constexpr V3 issueCloth[raiderCount]={
     {.108f,.48f,.46f},{.806f,.324f,.448f},{.94f,.567f,.089f},
     {.34f,.318f,.734f},{.417f,.671f,.527f}
 };
-// Resolve the outermost layer once, before posing either arm. The open
-// front still uses the jacket, even when a coat covers both sleeves.
+// Satchel, Courier, Survey, Hauler. The far ragdoll uses the same
+// dimensions and colours as the fitted model.
+struct PackShape {float level,half,width,depth;V3 cloth;};
+inline constexpr PackShape bags[]={
+    {.315f,.135f,.151f,.065f,{.609f,.355f,.18f}},
+    {.51f,.202f,.18f,.098f,{.334f,.404f,.213f}},
+    {.564f,.23f,.184f,.114f,{.205f,.413f,.493f}},
+    {.493f,.277f,.21f,.137f,{.362f,.274f,.259f}}
+};
+inline constexpr V3 trouserCloth[raiderCount]={
+    {.122f,.136f,.245f},{.386f,.284f,.451f},{.115f,.102f,.148f},{.478f,.428f,.329f},{.293f,.473f,.379f}
+};
+inline constexpr V3 bootCloth[raiderCount]={
+    {.137f,.124f,.18f},{.284f,.206f,.212f},{.163f,.223f,.204f},{.501f,.334f,.198f},{.235f,.18f,.209f}
+};
+// Resolve the chosen garment independently of the face or voice. The
+// same cut and colour feed both third-person arms and the view weapon.
 struct Sleeves {
-    int cut,jacket;
-    V3 inner,outer;
-    Sleeves(const Outfit &style={},int role=0):
-        cut(style.line(Coat)),jacket(style.line(Jacket)),
-        inner(jacket?dyed(style,Jacket):issueCloth[role]),
-        outer(cut?dyed(style,Coat):inner) {}
+    int cut,jacket,issue,armwear;
+    V3 cloth;
+    Sleeves(const Outfit &style={},int npc=-1):
+        cut(style.line(Coat)),jacket(style.line(Jacket)),issue(npc<0?style.torso():npc),
+        armwear(style.choice(Armwear)),
+        cloth(cut?dyed(style,Coat):jacket?dyed(style,Jacket):issueCloth[issue]) {}
 };
 } // namespace dc::wear

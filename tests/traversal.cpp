@@ -141,7 +141,7 @@ void speedVault(Renderer &r) {
         CHECK(v.sideVault() && v.running());
         Actor a{};
         a.hp=maxHealth;a.pos=v.origin;a.vault=v;
-        a.dress(1,style,Shell,true,true,true);
+        a.dress(1,style,{Shell,Weave,Webbing,Courier});
         float previous=1.62f;
         bool planted=false,descending=false,split=false;
         for(int n=1;n<v.duration();++n) {
@@ -289,7 +289,7 @@ void crowded(Game &g) {
         if(id<clients) {
             wear::Outfit style;
             style.apply(id+1);
-            a.dress(id%raiderCount,style,id%2?Visor:Shell,true,true,true);
+            a.dress(id%raiderCount,style,{id%2?Visor:Shell,Carapace,Webbing,Hauler});
         }
         a.speed=.76f+(id%12)*.34f;
         a.yaw=std::remainder(id*2.138f,2*pi);
@@ -336,7 +336,7 @@ void crowded(Game &g) {
             const auto &a=g.a[id],&remote=client->a[id];
             CHECK(dist(a.pos,remote.pos)<.012f);
             CHECK(a.leap==remote.leap && a.overRail==remote.overRail);
-            CHECK(a.outfit.codes==remote.outfit.codes && a.faceShield==remote.faceShield);
+            CHECK(a.outfit.codes==remote.outfit.codes && a.fit.bits==remote.fit.bits);
             // A reliable fall may arrive before the motion packet. It has to
             // start in the airborne pose even for a freshly joined observer.
             Strike fall{},decoded{};

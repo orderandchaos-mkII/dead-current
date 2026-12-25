@@ -76,7 +76,7 @@ The short follows Mire from the approach to Relay 09 into the flood channels. Th
 
 ## Start here
 
-[Choose a raider](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Switchyard](briefing.png) · [Breakwater](breakwater-briefing.png) · [Meridian Ward](meridian-briefing.png) · [Settings](settings.png)
+[Character editor](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Switchyard](briefing.png) · [Breakwater](breakwater-briefing.png) · [Meridian Ward](meridian-briefing.png) · [Settings](settings.png)
 
 ![Kit for a new runner](loadout.png)
 

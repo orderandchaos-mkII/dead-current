@@ -7,7 +7,9 @@
 #include "raid-map.hpp"
 namespace dc {
 string kitLabel(const Kit &kit);
-enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide, Roster, Debrief, RaidMap, Closet };
+// dcPage exposes these IDs to the web client. Leave the former roster ID unused.
+enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide,
+            Debrief=15, RaidMap, Closet };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -107,8 +109,7 @@ struct App {
     bool button(float x, float y, float w, const string &s, bool primary = false, float h = 38);
     void draw();
     void base();
-    Page returnTo=Base;
-    int casting=0,sounding=-1,previewLane=0;
+    int sounding=-1,previewLane=0;
     array<array<int,dialogue::slots>,raiderCount> choice{};
     const dialogue::Reading *selectedLine(int role,int tone) const;
     void cycleLine(int role,int tone,int step,bool group=false);
@@ -116,21 +117,28 @@ struct App {
     bool speaking=false, logVoices=false;
     Vec pointer{};
     int quadrant=-1, voiceRest=0;
-    int character() {return alive ? me().raider() : user().raider;}
+    int character() {return alive ? me().raider() : user().wardrobe.voice;}
     struct Fitting {
         Page from=Base;
         wear::Outfit look{};
-        int part=wear::Jacket,mode=0; // equipped kit, all gear or clothes only
+        static constexpr int Voice=wear::Choices;
+        int part=wear::Jacket,voice=0;
+        void open(const wear::Wardrobe &stock) {
+            voice=stock.voice;
+            look=stock.look;
+            if(wear::outer(part))part=look.outerPart();
+        }
         float yaw=-.34f;
-        bool close=false,drag=false;
+        bool close=false,faceDetail=true,drag=false;
+        bool faceSlot() const {return part==wear::Face || part==wear::Hair;}
+        bool &zoom() {return faceSlot()?faceDetail:close;}
     } fitting;
     void dressing();
     void dressEvent(const SDL_Event &e);
     void saveLook();
-    Actor fittedActor(const wear::Outfit &look,int mode=0);
-    bool rosterPortrait=false;
-    void roster();
-    void pickRaider();
+    Actor fittedActor() const;
+    void characterPreview(float x,float y,float w,float h,bool full=false,float turn=-.28f);
+    void voiceSamples(float x,float y,float w);
     void voiceWheel();
     bool voiceEvent(const SDL_Event &e);
     void audition(int cue);

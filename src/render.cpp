@@ -1006,6 +1006,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 radius*std::sqrt(1+slope*slope) + std::abs(sp)*4.f*slope)) continue;
             const float base=a.floor(g.bits);
             const size_t start=data.size();
+            // Keep the remote gun and fingers detailed when viewed through
+            // a scope. Visibility tests still use the real camera distance.
+            const Vec observer=a.faction?q:a.pos-d*View::characterScale(focal);
             if(a.faction==scavFaction && (a.look & scavSearch) && d.x*d.x+d.z*d.z<144) {
                 // Keep the short discovery loop at the bottom of the reach.
                 // Dropping this cosmetic cue never changes a loot transfer.
@@ -1029,10 +1032,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else if(a.faction!=2 && flinches[j].elapsed<.31f) {
                 const auto &f=flinches[j];
                 const float response=std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f;
-                human(a,g.time*tick,q,0,f.kick*response,1,-1,&handling[j],&rigs[j]);
+                human(a,g.time*tick,observer,0,f.kick*response,1,-1,&handling[j],&rigs[j]);
             } else if(handling[j].frame!=None && a.faction!=2) {
-                human(a,g.time*tick,q,0,{},1,-1,&handling[j],&rigs[j]);
-            } else actor(a,g.time*tick,q,&g.bits,&rigs[j]);
+                human(a,g.time*tick,observer,0,{},1,-1,&handling[j],&rigs[j]);
+            } else actor(a,g.time*tick,observer,&g.bits,&rigs[j]);
             if(a.faction==2) {
                 if(!a.named() && !a.leap && (a.look&7))encounters.signal(a,j);
                 containReach(data,start,a.pos,g.bits,nav::body(a).lifted(a.jump));
@@ -1311,7 +1314,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // Preserve world depth through the foreground draw.
         glUniform1i(u.mode, 2);
         glUniform2f(u.lens, View::deviceFocal * height / width, View::deviceFocal);
-        const wear::Sleeves sleeves{player.outfit,player.raider()};
+        const wear::Sleeves sleeves{player.outfit};
         if (held) {
             if (tideHeld && heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge),v.descent);
         } else if(const auto *phone=g.switchboard.carried(id,g.time)) {

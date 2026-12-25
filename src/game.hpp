@@ -655,7 +655,7 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, ChooseRaider, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress
 };
 struct Command {
     Action op;
@@ -665,6 +665,11 @@ struct Command {
     Item target = None; // Exact receiving frame for a direct fit, independent of the active slot.
     uint8_t buyer = 255; // A confirmed sale includes this trader and the accepted total in value.
     wear::Outfit outfit{};
+    static Command dress(int voice,const wear::Outfit &look) {
+        Command c{Action::Dress,voice};
+        c.outfit=look;
+        return c;
+    }
 };
 enum class Sound : uint8_t {
     Step,
@@ -753,6 +758,22 @@ struct Vault {
     float reach() const;
     Vec at(int n,float &feet) const;
 };
+// The public silhouette supplements the three occupied-slot bits in
+// Actor::look. Never send inventory contents, dye choices for equipment
+// or a second set of item stats to observers.
+struct GearFit {
+    enum : uint8_t { Shield=1, Heavy=2, Harness=4, BagShift=3 };
+    uint8_t bits=0;
+    bool valid(int look) const {
+        return bits<32 && (!(bits&Shield) || (look&1)) && (!(bits&Heavy) || (look&2)) &&
+               (!(bits>>BagShift) || (look&4));
+    }
+    Item pack(int look) const {return look&4?Item(Satchel+(bits>>BagShift)):None;}
+    Item body(int look) const {return look&2?(bits&Heavy?Carapace:Weave):None;}
+    bool rig() const {return bits&Harness;}
+    bool shield() const {return bits&Shield;}
+};
+static_assert(sizeof(GearFit)==1 && Hauler-Satchel==3);
 struct Actor {
     Vec pos{};
     float hp = 0, yaw = 0, jump = 0, lean = 0, speed = 0;
@@ -836,16 +857,20 @@ struct Actor {
     // Use the same quantized distance for the warning and the damage test.
     Vec exposureMark() const {return pos+front(yaw)*(focusHeight/6.f);}
     wear::Outfit outfit{};
-    bool faceShield=false;
-    void dress(int role,const wear::Outfit &chosen,Item head,bool plates,bool rig,bool bag,bool torch=false) {
+    GearFit fit{};
+    HeldWeapon weapon{};
+    void dress(int voice,const wear::Outfit &chosen,
+               const std::array<Item,WearCount-Head> &worn={None,None,None,None},bool torch=false) {
+        const auto [head,body,rig,bag]=worn;
         const bool helmet=head!=None;
-        faceShield=head==Visor;
-        look=uint8_t((role<<4)|helmet|(plates<<1)|(bag<<2)|(torch<<3));
-        outfit=chosen.worn(helmet,plates,rig);
+        look=uint8_t((voice<<4)|helmet|((body!=None)<<1)|(isPack(bag)<<2)|(torch<<3));
+        fit.bits=uint8_t((head==Visor?GearFit::Shield:0)|(body==Carapace?GearFit::Heavy:0)|
+                         (rig==Webbing?GearFit::Harness:0)|(isPack(bag)?(bag-Satchel)<<GearFit::BagShift:0));
+        outfit=chosen.worn(helmet);
     }
     bool validDress() const {
-        if(faction)return !faceShield && outfit.empty();
-        return (!faceShield || (look&1)) && outfit.matches(look&1,look&2);
+        if(faction)return !fit.bits && outfit.empty();
+        return fit.valid(look) && outfit.matches(look&1);
     }
     Vec view() const {
         if(fall.active()) {
@@ -1191,24 +1216,25 @@ struct Find {
 // A body keeps what the player wore at impact, independent of what
 // is still available to loot. The remains tag already carries the role.
 struct FallenLook {
-    enum : uint8_t { Shield=8, PlayerKit=16, RivalKit=32 };
+    enum : uint8_t { PlayerKit=16, RivalKit=32 };
     uint8_t gear=0;
+    GearFit fit{};
     wear::Outfit style{};
     static FallenLook capture(const Actor &a) {
         if(a.faction && a.faction!=scavFaction)return {};
-        return {uint8_t((a.faction?RivalKit:PlayerKit)|(a.look&7)|(a.faceShield?Shield:0)),a.outfit};
+        return {uint8_t((a.faction?RivalKit:PlayerKit)|(a.look&7)),a.fit,a.outfit};
     }
     bool valid(int remains) const {
-        if(remains<1 || remains>5 || ((gear&Shield) && !(gear&1)))return false;
-        return (gear>>4)==1 ? style.matches(gear&1,gear&2) :
-               (gear>>4)==2 && remains<=4 && !(gear&Shield) && style.empty();
+        if(remains<1 || remains>5 || !fit.valid(gear))return false;
+        return (gear&~7)==PlayerKit ? style.matches(gear&1) :
+               (gear&~7)==RivalKit && remains<=4 && !fit.bits && style.empty();
     }
     void restore(Actor &a,int costume) const {
         if(!gear)return;
         a.faction=(gear&RivalKit)?scavFaction:0;
         const int role=a.faction?costume:(costume+1)%raiderCount;
         a.look=uint8_t((role<<4)|(gear&7));
-        a.faceShield=gear&Shield;
+        a.fit=fit;
         a.outfit=style;
     }
 };
@@ -1658,7 +1684,7 @@ struct HauntMotion {
 };
 struct Haunting : HauntMotion {
     wear::Outfit mealOutfit{};
-    uint8_t mealShield=0;
+    GearFit mealFit{};
     bool dressedMeal() const {return swallowAt && !mealFaction;}
     static constexpr int crossingTicks=111, runningTicks=106;
     static constexpr int commit=296, warning=48, takeoff=10, touch=40;
@@ -1714,9 +1740,9 @@ struct Haunting : HauntMotion {
         if (retreatAt && (breachAt<0 || retreatAt>age || retreatAt<commit || leapAt || pace))return false;
         if(!swallowAt && (mealFaction || mealLook))return false;
         if(dressedMeal()) {
-            if((mealLook>>4)>=raiderCount || mealShield>1 || (mealShield && !(mealLook&1)) ||
-               !mealOutfit.matches(mealLook&1,mealLook&2))return false;
-        } else if(mealShield || !mealOutfit.empty())return false;
+            if((mealLook>>4)>=raiderCount || !mealFit.valid(mealLook) ||
+               !mealOutfit.matches(mealLook&1))return false;
+        } else if(mealFit.bits || !mealOutfit.empty())return false;
         if (!leapAt) return !aimX && !aimZ && captive<0 && !stopped && !swallowAt;
         const int t=phase(age);
         if(swallowAt && (captive>=0 || stopped || swallowAt<bite || swallowAt>=bite+spit ||
@@ -1725,7 +1751,7 @@ struct Haunting : HauntMotion {
                (!stopped || (t>=takeoff+stopped && captive<0));
     }
     void resetLeap() {
-        aimX=aimZ=0;leapAt=stopped=swallowAt=mealLook=mealFaction=mealShield=0;
+        aimX=aimZ=0;leapAt=stopped=swallowAt=mealLook=mealFaction=0;mealFit={};
         mealOutfit={};captive=-1;
     }
     static Vec choir(const Room& room) {

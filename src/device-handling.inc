@@ -41,9 +41,12 @@ struct Shoulder {
         const float shake=pose.rack+pose.pump;
         scale=compact?.828f:kit.frame==Shrike?.915f:1;
         const float eye=(v.optic && kit.zoom() ? .128f : .096f)*scale;
-        const V3 hip{compact?.20f:.282f,compact?-.224f:hasCoil(kit.frame)?-.222f:-.252f,
-                     compact?.461f:.452f};
-        const V3 restAt{loose*hip.x,loose*hip.y-v.ads*eye,hip.z};
+        // Present a sidearm at arm's length. Bring the support wrist and
+        // cuff into view without changing the sight picture at full aim.
+        const float sightDepth=compact?.461f:.452f;
+        const V3 hip{compact?.185f:.282f,compact?-.179f:hasCoil(kit.frame)?-.213f:-.242f,
+                     sightDepth+(compact?.089f:.021f)};
+        const V3 restAt{loose*hip.x,loose*hip.y-v.ads*eye,sightDepth+loose*(hip.z-sightDepth)};
         constexpr float hipRoll=-.108f;
         float hipPitch=-.07f,hipYaw=-.084f;
         if(kit.laser()) {
@@ -412,7 +415,7 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion,
         const float weight=kit.frame==Breaker&&side<0?1-pose.grasp:1;
         return position+axis*(weight*std::max(0.f,span*aim.scale-offset));
     };
-    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,sleeves,true);
+    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,sleeves,1,true);
     const auto arm=elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},left,-1);
-    sleeve(model,blend(arm,{-.39f,-.45f,.087f},off),aim.at(left*.001f),aim.scale,sleeves,true);
+    sleeve(model,blend(arm,{-.39f,-.45f,.087f},off),aim.at(left*.001f),aim.scale,sleeves,-1,true);
 }

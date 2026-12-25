@@ -82,6 +82,15 @@ inline Cover wearing(int role,Item head) {
     Cover cover=covers[role];
     return head==Shell && cover==Cover::Cloth ? Cover::Helmet : cover;
 }
+// The recorded voice and the object covering the mouth are independent.
+inline Cover wearing(const wear::Outfit &look,Item head) {
+    if(head==Visor)return Cover::Pressure;
+    if(look.off(wear::Mask))return head==Shell?Cover::Helmet:Cover::Open;
+    const int mask=look.line(wear::Mask);
+    if(!mask || mask==wear::Courier || mask==wear::Dock || mask==wear::Furnace)
+        return Cover::Respirator;
+    return head==Shell?Cover::Helmet:Cover::Cloth;
+}
 inline const Take &take(int role,int line) {return takes[role*slots+line];}
 inline const Take &take(const Event &e) {
     return e.bearing ? orders[orderIndex(e.take,e.bearing)] : take(e.take,e.tone);

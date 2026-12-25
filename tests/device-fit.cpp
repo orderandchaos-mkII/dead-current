@@ -308,9 +308,13 @@ struct Audit {
         v.gait=gait;
         Shape cuffs;
         const auto start=parts[Left].last+((k.zoom()&&ads>.14f&&pose.lift<.1f)?18:0);
-        for(int cut=0;cut<wear::Lines;++cut) {
+        const int cuts=2*wear::Lines-1;
+        for(int choice=0;choice<cuts+2;++choice) {
+            const int slot=choice<wear::Lines?wear::Coat:wear::Jacket;
+            const int cut=choice>=cuts?int(wear::Dock):slot==wear::Coat?choice:choice-wear::Lines+1;
             wear::Outfit look;
-            look.set(wear::Coat,cut);
+            look.set(slot,cut);
+            if(choice>=cuts)look.set(wear::Armwear,choice==cuts?wear::WorkCuffs:wear::Prosthesis);
             r.data.clear();
             r.device(p,v,Swing{p.grip()},{},{},1.47f,look);
             budget=std::max(budget,r.data.size());
@@ -322,7 +326,7 @@ struct Audit {
                 ++checks;
                 V3 where;
                 if(cuffs.intersects(shapes[i],where))
-                    fault(string(wear::catalogue[cut].pieces[wear::Coat])+" sleeve hits "+name(i),where);
+                    fault(string(wear::catalogue[cut].pieces[slot])+" sleeve hits "+name(i),where);
             }
         }
     }

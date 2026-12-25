@@ -5,9 +5,10 @@
 namespace dc::wear {
 // One pattern on both arm rigs. The view weapon sets the wrist and elbow
 // radii to clear the action. The fitted character uses its own joint sizes.
-inline void coatSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,float wristRadius,float elbowRadius) {
+inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,float wristRadius,float elbowRadius,float side) {
     const int cut=sleeves.cut;
-    const V3 cloth=sleeves.outer,binding=palettes[cut].contrast,tape=palettes[cut].trim;
+    const auto &palette=palettes[cut?cut:sleeves.jacket];
+    const V3 cloth=sleeves.cloth,binding=palette.contrast,tape=palette.trim;
     const V3 arm=elbow-wrist,axis=V3::unit(arm);
     const V3 across=V3::unit(V3::cross(axis,std::abs(axis.x)<.999f?V3{1,0,0}:V3{0,0,1}));
     const V3 depth=V3::cross(axis,across);
@@ -38,9 +39,13 @@ inline void coatSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,fl
     // Distance along the arm, fullness relative to its taper and bias of
     // the seam. Each row starts at the preceding edge, including the two
     // peaks of a pointed cuff. No floating bands or overlapping shells.
+    float start=0;
     auto sew=[&](float end,float fullness,V3 color,float bias=0.f) {
         std::array<Point,count> next;
-        for(int i=0;i<count;++i)next[i]=point(i,end+bias*std::abs(rim[i].x),fullness);
+        for(int i=0;i<count;++i) {
+            const float t=end+bias*std::abs(rim[i].x);
+            next[i]=point(i,start+(1-start)*t,fullness);
+        }
         for(int i=0;i<count;++i) {
             const int j=(i+1)%count;
             const V3 n=V3::unit(V3::cross(last[j].p-last[i].p,next[i].p-last[i].p));
@@ -50,7 +55,91 @@ inline void coatSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,fl
         }
         last=next;
     };
-    switch(cut) {
+    // Gather the selected garment above an optional wrist fitting.
+    // The same tailored pattern continues from that edge to the elbow.
+    if(sleeves.armwear==Prosthesis && side>0) {
+        const V3 seal{.116f,.115f,.166f},brass{.82f,.439f,.172f},ivory{.85f,.793f,.674f};
+        sew(.056f,1.01f,seal);
+        sew(.102f,1.08f,brass);
+        sew(.131f,.96f,seal);
+        sew(.151f,1.09f,brass);
+        sew(.273f,1.07f,ivory,.028f);
+        sew(.311f,1.13f,brass,.028f);
+        sew(.366f,1.01f,seal);
+        start=.366f;
+    } else if(sleeves.armwear==WorkCuffs) {
+        sew(.058f,1.02f,binding);
+        sew(.156f,1.13f,{.179f,.13f,.154f},.031f);
+        sew(.218f,1.09f,{.93f,.436f,.115f},.031f);
+        sew(.32f,1.04f,cloth*.65f);
+        start=.32f;
+    }
+    if(!cut && !sleeves.jacket) {
+        constexpr V3 trims[]={{.23f,.878f,.803f},{.9f,.397f,.217f},{.439f,.255f,.182f},
+                             {1,.055f,.31f},{.9f,.84f,.68f}};
+        const auto trim=trims[sleeves.issue];
+        sew(.091f,1.01f,binding);
+        sew(.116f,1.08f,trim);
+        sew(.185f,1.03f,cloth*.67f);
+        sew(.23f,1.12f,sleeves.issue==2?trim:binding);
+        sew(.407f,1.08f,sleeves.issue==4?trim:cloth);
+        sew(.467f,1.14f,sleeves.issue==3?trim:cloth*.83f,.037f);
+        sew(.541f,1.03f,cloth*.69f,.043f);
+        sew(.683f,1.1f,cloth);
+    } else if(!cut) {
+        switch(sleeves.jacket) {
+        case Courier: // Gathered bomber cuff and double rib
+            sew(.104f,1.01f,binding);
+            sew(.123f,1.03f,tape);
+            sew(.147f,1.03f,binding);
+            sew(.167f,1.09f,tape);
+            sew(.207f,1.18f,cloth*.72f);
+            sew(.37f,1.2f,cloth,.029f);
+            sew(.427f,1.08f,cloth*.68f,.057f);
+            sew(.548f,1.18f,cloth);
+            break;
+        case Dock: // Padded flotation chambers
+            sew(.081f,1.03f,binding);
+            for(float t:{.091f,.333f,.575f}) {
+                sew(t+.019f,1.04f,tape);
+                sew(t+.156f,1.19f,cloth);
+                sew(t+.232f,1.01f,cloth*.63f);
+            }
+            break;
+        case Dispatch: // Slanted service cuff
+            sew(.076f,1.01f,cloth);
+            sew(.119f,1.09f,tape,.112f);
+            sew(.168f,1.02f,binding,.112f);
+            sew(.364f,1.05f,cloth,.065f);
+            sew(.39f,1.08f,cloth*.66f,.065f);
+            break;
+        case Signal: // Bound oversleeve
+            sew(.108f,1.04f,binding);
+            sew(.175f,1.14f,cloth,.091f);
+            sew(.349f,1.12f,cloth);
+            sew(.383f,1.14f,tape);
+            sew(.428f,1.11f,binding);
+            sew(.459f,1.14f,tape);
+            sew(.522f,1.02f,cloth*.71f);
+            break;
+        case Furnace: // Stiff leather with twin lapped seams
+            sew(.055f,1.04f,tape);
+            sew(.137f,1.08f,binding);
+            sew(.21f,1.11f,cloth);
+            sew(.226f,1.13f,binding);
+            sew(.421f,1.12f,cloth);
+            sew(.438f,1.13f,binding);
+            sew(.579f,1.03f,cloth*.87f);
+            break;
+        case Wraith: // Tapered gauntlet, inset signal stripe
+            sew(.063f,1.02f,binding);
+            sew(.097f,1.09f,tape,.057f);
+            sew(.124f,1.08f,binding,.057f);
+            sew(.284f,1.03f,cloth,.152f);
+            sew(.337f,1.08f,cloth*.76f,.156f);
+            break;
+        }
+    } else switch(cut) {
     case Courier: // Split duster. Turned-back cuff with a bound lip.
         sew(.107f,1.01f,binding);
         sew(.137f,1.12f,tape);

@@ -15,16 +15,15 @@ void App::triage() {
     if (button(end-177,17,177,"X   RESUME RAID",true,42)) {show(Raid);return;}
     const float imageWidth=308, rowX=x+332, supplies=end-std::min(358.f,span*.317f);
     const float width=supplies-rowX-24;
-    ui.text(x,98,string("01    /    ")+dialogue::names[character()],15,mint);
+    ui.text(x,98,"01    /    FIELD KIT",15,mint);
     ui.text(rowX,98,"02    /    BODY REGION",15,mint);
     ui.text(supplies,98,"03    /    TREATMENT",15,mint);
     ui.rect(x,128,imageWidth,462,ink);
-    if (!ui.plate(dialogue::plate(character()),0,x,128,imageWidth,462))
-        ui.portrait(dialogue::plate(character()),x+48,225,212,212);
+    characterPreview(x,128,imageWidth,462,true,0);
     ui.rect(x,128,imageWidth,462,ink,.22f);
     // Anatomical left and right appear reversed on the facing portrait.
-    const float markers[zoneCount][2]={{.486f,.112f},{.457f,.261f},{.484f,.397f},{.667f,.449f},
-                                      {.303f,.328f},{.515f,.765f},{.324f,.789f}};
+    const float markers[zoneCount][2]={{.5f,.166f},{.5f,.301f},{.5f,.44f},{.707f,.382f},
+                                      {.293f,.382f},{.586f,.726f},{.414f,.726f}};
     for (int i=0;i<zoneCount;++i) {
         const Zone z=zoneAt(i);
         float y=128+i*67.f, px=x+markers[i][0]*imageWidth,py=128+markers[i][1]*462;

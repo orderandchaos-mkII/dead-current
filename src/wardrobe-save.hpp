@@ -46,9 +46,8 @@ struct GuestBook {
     }
     bool flush(const Wardrobe &source) {
         if(path.empty())return true;
-        bool same=last.owned==source.owned && last.latest==source.latest;
-        for(int i=0;same && i<raiderCount;++i)same=last.looks[i].codes==source.looks[i].codes;
-        if(same)return true;
+        if(last.owned==source.owned && last.latest==source.latest && last.voice==source.voice &&
+           last.look.codes==source.look.codes)return true;
         if(!source.valid())return false;
         Profile saved;
         saved.wardrobe=source;

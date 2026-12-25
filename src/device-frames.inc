@@ -292,7 +292,7 @@ struct Assembly : Prop {
             }
         }
     }
-    void assemble(int energy,bool optic,bool light,Item ammo) {
+    void assemble(int energy,bool optic,bool light,Item ammo,bool readout=true) {
         const bool scoped=optic && kit.zoom();
         const int f=kit.frame;
         const auto start=r.data.size();
@@ -318,7 +318,7 @@ struct Assembly : Prop {
             move(slide,[&]{
                 if(f==Morrow)morrow();else kite();
                 bolt();
-                meter(pose.display(energy));
+                meter(readout?pose.display(energy):-1);
                 track(false);
             });
         } else {
@@ -336,7 +336,7 @@ struct Assembly : Prop {
                     move(pose.hinge,[&]{twin();});
                     break;
             }
-            meter(pose.display(energy));
+            meter(readout?pose.display(energy):-1);
             track(false);
             move(f==Breaker?pumpTravel:pose.hinge,[&]{track(true);});
             if(!isShotgun(f)){

@@ -18,6 +18,7 @@ struct ActorRig {
 
     // Distance-integrated gait phase [0, 1) — eliminates foot skating on players & AI.
     float stridePhase = 0;
+    float sighted = 0;
     float speed = 0;        // smoothed horizontal speed (m/s)
     float moveForward = 1;  // local velocity projected onto legs forward [-1, 1]
     float moveRight = 0;    // local velocity projected onto legs right [-1, 1]
@@ -89,6 +90,7 @@ struct ActorRig {
             headYaw = torsoYaw = legsYaw = a.yaw;
             torsoSwinging = legsSwinging = false;
             crouch = a.pose == 2 ? 0.f : a.crouch();
+            sighted = a.weapon.raised ? 1.f : 0.f;
             prone = a.pose == 2 ? 1.f : 0.f;
             dropPulse = 0;
             speed = a.speed;
@@ -100,6 +102,7 @@ struct ActorRig {
         }
 
         const Vec delta = a.pos - lastPos;
+        approach(sighted,a.weapon.raised?1.f:0.f,19.f);
         lastPos = a.pos;
         const float moved = delta.len();
         const float instSpeed = moved > 1e-4f ? std::min(moved / dtClamped, 9.f) : a.speed;
@@ -150,7 +153,7 @@ struct ActorRig {
         const float prevTorso = torsoYaw;
         headYaw = a.yaw;
         const bool moving = speed > .24f;
-        const bool combat = a.braced || a.swing.frame > 0 || a.laser;
+        const bool combat = a.braced || a.swing.frame > 0 || a.laser || a.weapon.raised;
         if (moving) {
             Vec dir = moved > 1e-4f ? delta * (1.f / moved) : front(a.yaw + a.bearing * (pi / 127.f));
             const float moveYaw = std::atan2(dir.x, -dir.z);

@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 16133832,
-    "sha256": "b7e0d17b179e732069c281f276b283c0c5f5e24a697ad0b28d79715eb2f78efa"
+    "bytes": 16298885,
+    "sha256": "4bf540a6137c8b9eafab70d75d2f7aabaaac5443a8eebebb409c5d019b6ecee5"
   },
   {
     "path": "data/type.bin.gz",
@@ -56,8 +56,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 101807,
-    "sha256": "5702e2cd18cc26aee25503d4d71a56c0115a7dfd8f037fc0625749c16e4c31c1"
+    "bytes": 102133,
+    "sha256": "a75aeda2b8ebd126ed5b03ef738d418f11cbd59932819c4fd8f8d22fd3c2fd25"
   },
   {
     "path": "data/paint.glsl",

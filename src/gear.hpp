@@ -452,6 +452,15 @@ struct Kit {
     int fitted() const { return partCount - int(std::count(parts.begin(),parts.end(),None)); }
     float extraWeight() const;
 };
+// Everything visible on the gun in hand. The magazine contents, chosen
+// ammunition, unused weapons and carried stock stay with the owner.
+struct HeldWeapon {
+    Item frame=None;
+    Kit::Sockets parts{};
+    uint8_t mode=0;
+    bool raised=false;
+    Kit model() const {return {frame,parts,0,None,mode};}
+};
 // Store the state of individual frames off the movement stream. A missing
 // entry is a fresh item. A saved frame with zero charge stays empty.
 struct KitIndex {
@@ -734,7 +743,7 @@ constexpr int searchTicks(float discoveries) {
 }
 struct ProfileData {
     int cash = 200, runs = 0, done = 0;
-    uint8_t accepted = 0, secured = 0, raider = 0;
+    uint8_t accepted = 0, secured = 0;
     Bag stash{};
     Loadout gear{};
     std::array<float, 4> xp{};

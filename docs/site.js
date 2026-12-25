@@ -315,7 +315,7 @@
         press(button,false);
         row.append(button);
       });
-      $('#person').append(row,node('p','Pick a raider with R at the safehouse. Hold T to speak during a raid.','fine'));
+      $('#person').append(row,node('p','Press W at the safehouse to edit your character or R to choose a voice. Hold T to speak during a raid.','fine'));
     }
     turntable('#person',current);
     view(viewIndex);
@@ -395,8 +395,8 @@
     ['Y-inside3','Spindle Works','Rows of spinning frames and bright control screens on the upper floor'],
     ['B-inside4','Net Shed','Green mesh suspended across two powered winding drums'],
     ['M-front2','East Arcade','The curved coral and turquoise marquee over the arcade'],
-    ['roster','Choose a raider','The five playable raiders in the safehouse'],
-    ['voice-wheel','Speak in a raid','Lamplighter selecting Tease on the voice wheel'],
+    ['roster','Character editor','An uncovered face and clothing choices in the safehouse'],
+    ['voice-wheel','Speak in a raid','An unmasked character selecting Challenge on the voice wheel'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
     ['bench','Workbench','Device, fitted modules and performance readouts'],
     ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],

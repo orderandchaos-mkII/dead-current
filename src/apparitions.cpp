@@ -516,7 +516,7 @@ void undertide(Renderer &r,Vec centre,float t,float age,bool near,const Haunting
         Actor victim{};
         victim.faction=haunt.mealFaction;
         victim.look=haunt.mealLook;
-        victim.faceShield=haunt.mealShield;
+        victim.fit=haunt.mealFit;
         victim.outfit=haunt.mealOutfit;
         victim.yaw=std::atan2(-dir.x,dir.z);
         victim.pos={hips.x,hips.z};

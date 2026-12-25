@@ -175,7 +175,7 @@ bool Game::deliver(int id,int line,const Reading *clip,uint8_t swallowed,uint8_t
               id>=firstScav ? scavs[id-firstScav].gear.wear(Head) : Shell;
     emit(Sound::Dialogue,id,pos,swallowed ? 1.15f : line==Quiet?.51f:line==Panic?1.13f:.87f);
     auto &e=events.back();
-    e.mass=uint8_t(wearing(role,head));
+    e.mass=uint8_t(id<clients?wearing(a[id].outfit,head):wearing(role,head));
     e.tone=uint8_t(line);
     e.take=uint8_t(role);
     e.recording=clip ? clip->key:0;

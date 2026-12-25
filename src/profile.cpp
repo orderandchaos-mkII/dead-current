@@ -28,7 +28,7 @@ template<class T,class F> bool fields(T &profile,F bytes) {
             !bytes(arm.payload) || !bytes(arm.mode)) return false;
     return bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
            bytes(l.quick) && bytes(l.active) && bytes(l.turns) &&
-           bytes(profile.accepted) && bytes(profile.secured) && bytes(profile.raider) &&
+           bytes(profile.accepted) && bytes(profile.secured) && bytes(profile.wardrobe.voice) &&
            bytes(l.loss) && bytes(l.wornLoss) && bytes(l.extra);
 }
 uint32_t checksum(const std::string &bytes) {
@@ -52,11 +52,11 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
     // Optional and versioned so earlier DC17 saves, including a full
     // sorting table, open with the two issued collections intact.
     if(!profile.wardrobe.untouched()) {
-        data.append("WR01",4);
+        data.append("WR02",4);
         const auto &w=profile.wardrobe;
         data.append(reinterpret_cast<const char *>(&w.owned),sizeof(w.owned));
         data.append(reinterpret_cast<const char *>(&w.latest),sizeof(w.latest));
-        data.append(reinterpret_cast<const char *>(w.looks.data()),sizeof(w.looks));
+        data.append(reinterpret_cast<const char *>(&w.look),sizeof(w.look));
     }
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
@@ -93,13 +93,33 @@ bool readProfile(std::istream &in,Profile &profile) {
     })) return false;
     const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
     if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos)) return false;
-    if(pos<=data.size() && data.compare(pos,4,"WR01")==0) {
-        auto &w=next.wardrobe;
+    auto &w=next.wardrobe;
+    if(w.voice>=raiderCount)return false;
+    w.look=wear::Outfit::issue(w.voice);
+    const bool legacy=data.compare(pos,4,"WR01")==0;
+    if(legacy || data.compare(pos,4,"WR02")==0) {
         pos+=4;
-        if(data.size()-pos<sizeof(w.owned)+sizeof(w.latest)+sizeof(w.looks))return false;
+        if(data.size()-pos<sizeof(w.owned)+sizeof(w.latest))return false;
         std::memcpy(&w.owned,bytes+pos,sizeof(w.owned));pos+=sizeof(w.owned);
         std::memcpy(&w.latest,bytes+pos,sizeof(w.latest));pos+=sizeof(w.latest);
-        std::memcpy(w.looks.data(),bytes+pos,sizeof(w.looks));pos+=sizeof(w.looks);
+        if(legacy) {
+            // WR01 had ten columns and five independent presets. Convert
+            // the last active one. The visible coat wins an old double fit.
+            constexpr int oldParts=10;
+            if(data.size()-pos<raiderCount*oldParts)return false;
+            for(auto &mask:w.owned)mask&=wear::whole;
+            if(w.latest && wear::partOf(w.latest)<0)w.latest=0;
+            for(int i=0;i<wear::Parts;++i) {
+                const auto code=bytes[pos+w.voice*oldParts+wear::slotCode[i]];
+                if(!code)continue;
+                if(!(code&15) || (code&15)>=wear::Lines || (code>>4)>=wear::Dyes)return false;
+                w.look.set(i,code&15,code>>4);
+            }
+            pos+=raiderCount*oldParts;
+        } else {
+            if(data.size()-pos<sizeof(w.look))return false;
+            std::memcpy(&w.look,bytes+pos,sizeof(w.look));pos+=sizeof(w.look);
+        }
     }
     if (pos!=data.size()) {
         if (pos>data.size() || data.size()-pos<4+sizeof(Bag) || data.compare(pos,4,"SORT")!=0) return false;

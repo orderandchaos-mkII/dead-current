@@ -10,7 +10,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x4443004e : 0x4443004d;
+static constexpr uint32_t version = mapSize::full ? 0x44430052 : 0x44430051;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -237,8 +237,9 @@ Packet encodeStrike(const Strike &s) {
         m.put(uint8_t(s.body.pose|(s.body.stride<<2)));
         const bool crossing=s.body.vault.active() || s.body.leap;
         const bool dressed=!s.body.outfit.empty();
-        m.put(uint8_t(s.body.faction|(s.body.fall.active()?128:0)|(s.body.deck?64:0)|(crossing?32:0)|(dressed?16:0)|(s.body.faceShield?8:0)));
+        m.put(uint8_t(s.body.faction|(s.body.fall.active()?128:0)|(s.body.deck?64:0)|(crossing?32:0)|(dressed?16:0)|(s.body.fit.bits?8:0)));
         m.put(packedLook(s.body));
+        if(s.body.fit.bits)m.put(s.body.fit);
         if(dressed)m.put(s.body.outfit);
         if(s.body.deck)m.put(coordinate(s.body.deck));
         if (s.body.faction==2) {
@@ -274,7 +275,7 @@ bool decodeStrike(Packet m, Strike &out) {
             !m.read(s.body.jump) || !m.read(s.body.lean) || !m.read(s.body.pose) ||
             !m.read(s.body.faction) || !m.read(s.body.look)) return false;
         const bool thrown=s.body.faction&128;
-        s.body.faceShield=s.body.faction&8;
+        if((s.body.faction&8) && (!m.read(s.body.fit) || !s.body.fit.bits))return false;
         if((s.body.faction&16) && !m.read(s.body.outfit))return false;
         if(s.body.faction&64) {
             int16_t y;
@@ -349,7 +350,7 @@ static void writeContents(Packet &m,const Game &g,int id) {
         m.put(uint8_t((c.stocked() ? 4 : 0) | c.type | (costume << 3) | (c.searched ? 128 : 0)));
         if(costume==15) {
             m.put(uint8_t(c.outfit|(c.deck?128:0)|(!c.appearance.style.empty()?64:0)));
-            m.put(c.appearance.gear);
+            m.put(c.appearance.gear);m.put(c.appearance.fit);
             if(c.deck)m.put(coordinate(c.deck));
             if(!c.appearance.style.empty())m.put(c.appearance.style);
         } else if(costume==14) {m.put(coordinate(c.deck));m.put(c.outfit);}
@@ -407,7 +408,7 @@ static bool readContents(Packet &m, Snapshot &s) {
         if(s.outfit[i]==15) {
             uint8_t code;
             FallenLook look;
-            if(s.kind[i]!=1 || !m.read(code) || !m.read(look.gear))return false;
+            if(s.kind[i]!=1 || !m.read(code) || !m.read(look.gear) || !m.read(look.fit))return false;
             s.outfit[i]=code&63;
             if(code&128) {
                 int16_t y;
@@ -481,6 +482,75 @@ static bool getReport(Packet &m,Report &r,int result) {
         prior=key;
     }
 }
+// A stock gun costs one byte. Number the visible fittings in catalogue
+// order per socket so even a fully modified gun adds just three more.
+// Every snapshot stands alone, including for late joins and silent swaps.
+namespace {
+struct SocketTable {
+    struct Slot {
+        Item choices[Count+1]{};
+        unsigned count=1; // 0 means empty
+    } slots[partCount]{};
+    uint64_t combinations=1;
+    constexpr SocketTable() {
+        for(int k=0;k<Count;++k) {
+            const int i=items[k].slot;
+            if(i<0 || i>=partCount)continue;
+            for(auto frame:frames)if(frameAccepts(frame,k)) {
+                auto &slot=slots[i];
+                slot.choices[slot.count++]=Item(k);
+                break;
+            }
+        }
+        for(auto &slot:slots)combinations*=slot.count;
+    }
+};
+constexpr SocketTable fittings{};
+static_assert(fittings.combinations<=1u<<24 && frameCount<16);
+
+void writeWeapon(Packet &m,const HeldWeapon &gun) {
+    if(!isFrame(gun.frame)){m.put(uint8_t(0));return;}
+    uint32_t code=0;
+    for(int i=partCount-1;i>=0;--i) {
+        const auto &slot=fittings.slots[i];
+        code*=slot.count;
+        if(gun.parts[i]!=None)for(unsigned j=1;j<slot.count;++j)
+            if(slot.choices[j]==gun.parts[i]){code+=j;break;}
+    }
+    m.put(uint8_t((frameIndex(gun.frame)+1)|(gun.mode<<4)|(gun.raised?64:0)|(code?128:0)));
+    if(code) {
+        m.put(uint16_t(code));
+        m.put(uint8_t(code>>16));
+    }
+}
+bool readWeapon(Packet &m,Actor &a) {
+    uint8_t tag;
+    if(!m.read(tag))return false;
+    if(!tag)return true;
+    const int n=(tag&15)-1;
+    if(n<0 || n>=frameCount)return false;
+    auto &gun=a.weapon;
+    gun.frame=frames[n];
+    gun.mode=(tag>>4)&3;
+    gun.raised=tag&64;
+    if(isSidearm(gun.frame)!=(a.swing.grip==Grip::Short))return false;
+    if(tag&128) {
+        uint16_t low;
+        uint8_t high;
+        if(!m.read(low) || !m.read(high))return false;
+        uint32_t code=low|(uint32_t(high)<<16);
+        if(!code || code>=fittings.combinations)return false;
+        for(int i=0;i<partCount;++i) {
+            const auto &slot=fittings.slots[i];
+            const unsigned choice=code%slot.count;
+            if(choice)gun.parts[i]=slot.choices[choice];
+            code/=slot.count;
+        }
+    }
+    const auto k=gun.model();
+    return k.valid() && k.laser()==a.laser;
+}
+}
 static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0) {
     const bool split=revision!=0;
     Packet m(split?Type::Motion:Type::Snapshot);
@@ -488,7 +558,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put<HauntMotion>(g.haunt);
     if(g.haunt.dressedMeal()) {
         m.put(g.haunt.mealOutfit);
-        m.put(g.haunt.mealShield);
+        m.put(g.haunt.mealFit);
     }
     m.put(g.time);
     m.put(g.round);
@@ -517,17 +587,17 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     uint8_t fields=0;
     for(int i=0;i<clients;++i)if(i!=id && g.p[i].portal.station>=0)fields|=1<<i;
     static_assert(clients<=6);
-    uint8_t dressed=0,shields=0;
+    uint8_t dressed=0,equipped=0;
     for(int j=0;j<clients;++j)if(g.a[j].hp>0) {
         if(!g.a[j].outfit.empty())dressed|=1<<j;
-        if(g.a[j].faceShield)shields|=1<<j;
+        if(g.a[j].fit.bits)equipped|=1<<j;
     }
-    if(dressed || shields)fields|=64;
+    if(dressed || equipped)fields|=64;
     if(mapSize::full && g.particle.active(g.time))fields|=128;
     m.put(fields);
     if(fields&64) {
-        m.put(uint8_t(dressed|(shields?128:0)));
-        if(shields)m.put(shields);
+        m.put(uint8_t(dressed|(equipped?128:0)));
+        if(equipped)m.put(equipped);
     }
     if(fields&128) {
         m.put(coordinate(g.particle.site.x));m.put(coordinate(g.particle.site.z));
@@ -621,7 +691,9 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         else m.put(uint8_t(a.hp));
         m.put(a.pose);m.put(a.faction);m.put(a.look);
         if(motion&(uint64_t(1)<<(&q-g.a.data()))) {m.put(a.jump);m.put(a.speed);m.put(a.lean);m.put(a.pitch);}
-        if(dressed&(uint64_t(1)<<(&q-g.a.data())))m.put(q.outfit);
+        const auto actorBit=uint64_t(1)<<(&q-g.a.data());
+        if(equipped&actorBit)m.put(q.fit);
+        if(dressed&actorBit)m.put(q.outfit);
         // The unused fourth stance carries an optional record. Ordinary
         // runners, guards and rivals retain the original packet size.
         if(q.leap)m.put(leapFrame(q));
@@ -640,6 +712,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         if (&q-g.a.data()<clients) {
             m.put(uint8_t((unsigned(q.swing.grip)<<6)|q.swing.frame));
             if(q.swing.frame)m.put(q.swing.contact);
+            if(q.hp>0 && !q.faction && q.swing.grip!=Grip::Fists)writeWeapon(m,q.weapon);
         }
     }
     // Send absolute samples only for active throws. A lost packet or
@@ -686,7 +759,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     uint8_t sliding=0;
     constexpr int maxBreach=mapSize::full?mapSize::half:180;
     if (!m.read<HauntMotion>(s.haunt) ||
-        (s.haunt.dressedMeal() && (!m.read(s.haunt.mealOutfit) || !m.read(s.haunt.mealShield))) ||
+        (s.haunt.dressedMeal() && (!m.read(s.haunt.mealOutfit) || !m.read(s.haunt.mealFit))) ||
         !(std::abs(s.haunt.breach.x)<=maxBreach && std::abs(s.haunt.breach.z)<=maxBreach) ||
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
         !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
@@ -731,12 +804,12 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     uint8_t fields=0;
     constexpr unsigned validFields=((1u<<clients)-1u)|64u|(mapSize::full?128u:0u);
     if(!m.read(fields) || (fields&~validFields))return false;
-    uint8_t dressed=0,shields=0;
+    uint8_t dressed=0,equipped=0;
     if(fields&64) {
         if(!m.read(dressed) || !dressed)return false;
-        if((dressed&128) && (!m.read(shields) || !shields))return false;
+        if((dressed&128) && (!m.read(equipped) || !equipped))return false;
         dressed&=127;
-        if(unsigned(dressed|shields)>=(1u<<clients))return false;
+        if(unsigned(dressed|equipped)>=(1u<<clients))return false;
     }
     s.particle={};
     if(fields&128){
@@ -789,7 +862,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     }
     uint64_t mask,motion;
     constexpr uint64_t roster=~uint64_t(0)>>(64-actors);
-    if(!m.read(mask) || (mask&~roster) || ((dressed|shields)&~mask) || !m.read(motion) || (motion&~mask))return false;
+    if(!m.read(mask) || (mask&~roster) || ((dressed|equipped)&~mask) || !m.read(motion) || (motion&~mask))return false;
     VaultBatch vaults;
     for (auto &q : s.a) {
         if(!(mask&(uint64_t(1)<<(&q-s.a.data())))) {q={};continue;}
@@ -815,11 +888,11 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             return false;
         q = {{a.x * unit, a.z * unit}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
              a.speed * .05f, uint8_t(a.pose&3), uint8_t(a.faction&3), a.look, a.pitch / 80.f, uint8_t(a.pose>>2)};
-        if(shields || dressed) {
+        if(equipped || dressed) {
             const auto bit=uint64_t(1)<<(&q-s.a.data());
-            q.faceShield=(shields&bit)!=0;
+            if((equipped&bit) && (!m.read(q.fit) || !q.fit.bits))return false;
             if((dressed&bit) && !m.read(q.outfit))return false;
-            if(((dressed|shields)&bit) && (q.faction || !q.hp || !q.validDress()))return false;
+            if(((dressed|equipped)&bit) && (q.faction || !q.hp || !q.validDress()))return false;
         }
         if(q.pose==3 && q.faction==2) {
             if(!readLeap(m,q))return false;
@@ -880,6 +953,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             if(!m.read(phase))return false;
             q.swing={Grip(phase>>6),uint8_t(phase&63)};
             if((q.swing.frame && (q.vault.active() || !m.read(q.swing.contact))) || !q.swing.valid())return false;
+            if(q.hp>0 && !q.faction && q.swing.grip!=Grip::Fists && !readWeapon(m,q))return false;
         }
     }
     if(vaults.next!=vaults.count)return false;
@@ -998,9 +1072,9 @@ void applySnapshot(const Snapshot &s,Game &g,int id) {
 static Packet marketPacket(const Game &g, int id) {
     Packet m(Type::Market);
     const auto &u=g.user[id];
-    m.put(u.cash);m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);m.put(u.raider);
+    m.put(u.cash);m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);m.put(u.wardrobe.voice);
     m.put(u.stash);m.put(u.gear);m.put(u.xp);
-    m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.looks);
+    m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.look);
     m.put(u.stored);m.put(u.packed);
     m.put(u.table);m.put(u.staged);
     m.put(g.prices);
@@ -1020,9 +1094,9 @@ bool receiveMarket(Packet m,Game &g,int id) {
     array<float,Count> prices;
     uint8_t n;
     if (!m.read(type) || type!=Type::Market || !m.read(u.cash) || !m.read(u.runs) ||
-        !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.raider) || !m.read(u.stash) ||
+        !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.wardrobe.voice) || !m.read(u.stash) ||
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.wardrobe.owned) ||
-        !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.looks) || !m.read(u.stored) || !m.read(u.packed) ||
+        !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.look) || !m.read(u.stored) || !m.read(u.packed) ||
         !m.read(u.table) || !m.read(u.staged) || !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
     for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
     vector<Order> orders;
@@ -1309,7 +1383,7 @@ void serve(uint16_t port, bool night, int area) {
                     uint16_t serial=0;
                     if (type==Type::VoiceFrame && !m.read(serial)) continue;
                     if (!speech[id].accept(g,id,m.data.data()+m.offset,m.left())) continue;
-                    const auto cover=dialogue::wearing(g.a[id].raider(),g.p[id].gear.wear(Head));
+                    const auto cover=dialogue::wearing(g.a[id].outfit,g.p[id].gear.wear(Head));
                     std::bitset<clients> audience;
                     for (int k=0;k<clients;++k) {
                         if (!joined[k] || k==id || g.a[k].hp<=0 || dist(g.a[k].pos,g.a[id].pos)>23) continue;

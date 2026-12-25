@@ -235,6 +235,53 @@ void handling(Renderer &r) {
         validate(r);
     }
 }
+// The appearance packet must be sufficient for a quiet player. Start
+// with a stale shot from another frame, then exercise fitted gestures
+// without relying on a firing event or access to that player's inventory.
+void carriedWeapons(Renderer &r) {
+    for(Item frame:frames)for(bool modified:{false,true}) {
+        subject=frame;
+        const bool pistol=isSidearm(frame);
+        Kit k{frame};
+        if(modified) {
+            k.parts={pistol?Pinpoint:frame==Keel?Horizon:Prism,hasCoil(frame)?Drum:None,
+                     isShotgun(frame)?Choke:Veil,Gyro,Laser,Walnut,pistol?None:Post,
+                     pistol?None:Cradle,pistol?None:Lance,
+                     isShotgun(frame)?None:pistol?HeelMag:frameAccepts(frame,SpineMag)?SpineMag:WellMag};
+            k.mode=hasCoil(frame)?1:0;
+        }
+        check(k.valid(),"observer fixture");
+        Actor a{};
+        a.hp=maxHealth;a.swing={pistol?Grip::Short:Grip::Long};
+        a.weapon={frame,k.parts,k.mode};a.laser=k.laser();
+        const WeaponCue stale{frame==Vesper?Lumen:Vesper,.034f,.5f,1,2};
+        auto cue=stale.carriedBy(a);
+        check(cue.frame==frame && cue.gun.parts==k.parts && cue.gun.mode==k.mode &&
+              cue.age==2 && cue.remain==0,"stale remote gun");
+        for(int stance=0;stance<3;++stance) {
+            a.pose=stance;
+            for(int sample=0;sample<16;++sample) {
+                a.weapon.raised=sample==1;
+                cue.age=sample==2?.045f:2.f;
+                cue.span=1;cue.rounds=2;
+                cue.remain=sample>2?(sample-2)/13.f:0;
+                HumanPose pose(a,1.3f,true);
+                r.data.clear();r.fieldDevice(pose,cue,a.laser);
+                check(pose.gloved && r.data.size()<27000,"missing or over-budget field hands");
+                for(int side:{-1,1}) {
+                    const auto arm=pose.arm(side);
+                    const auto wrist=side>0?pose.triggerWrist:pose.guide;
+                    check(lengthSq(wrist-arm.glove)<1.e-6f,"detached glove");
+                    check(lengthSq(arm.shoulder-arm.elbow)<.12f && lengthSq(arm.glove-arm.elbow)<.12f,
+                          "stretched field arm");
+                }
+            }
+        }
+        HumanPose far(a,1.3f,false);
+        r.data.clear();r.fieldDevice(far,cue,a.laser,false);
+        check(r.data.size()>180 && r.data.size()<1200,"distant weapon detail");
+    }
+}
 void witnesses(Renderer &r,Game &g) {
     auto &a=g.a[1];
     a.hp=100;
@@ -668,6 +715,7 @@ int main() {
         handling(*renderer);
         witnesses(*renderer,*game);
     }
+    carriedWeapons(*renderer);
     magazines(*renderer);
     brass();
     muzzles(*renderer,*game);

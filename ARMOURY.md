@@ -18,6 +18,8 @@ The [inspection data](src/device-inspection.hpp) supplies the socket pins, facto
 
 ## Handling
 
+In native multiplayer, other players can identify a weapon before its first shot. The host sends the frame, fitted parts, mode and whether the sights are raised. The model uses the same joints as the workbench, with both wrists following the grips through recoil and reloads. At longer distances a simpler model keeps the weapon silhouette and major fittings. Looking through a scope brings the detailed model back into view.
+
 Each foot contact sets the phase of the arms. A full stride takes two contacts. The smaller vertical pulse follows each foot. A second, slower swing shifts weight from side to side. Turning, strafing and landing move the hands. The camera stays level and the vertical component fades under aim. Settings default to 35% camera bob and 100% arm movement. Both can reach zero. The visual motion never alters the hit ray. Recoil and injury instability still affect aim.
 
 Use the same path, yaw, frame rate and field of view when judging changes. The [device reel](tests/device-reel.hpp) pairs Walking and Anchored takes for this purpose. Run the comparison through the transition to sights and check the support wrist as the player recovers from landing. The separate controls follow [Xbox motion guidance](https://learn.microsoft.com/en-za/gaming/accessibility/xbox-accessibility-guidelines/117). [Project Killhouse](https://www.devunallocated.com/projects/project-killhouse/procedural-weapon-animations) discusses separating the frequencies of procedural movement.
