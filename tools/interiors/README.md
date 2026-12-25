@@ -1,8 +1,12 @@
 # Interior survey
 
+## Highcross
+
+Use the [Highcross field guide](../../design/maps/highcross/README.md#field-guide) for the fourth district. It uses the same ground-floor door sweep and adds a standing view on every level. Address D06 refers to the Railway Hotel. Its ground floor is D06-0 in the camera list.
+
 ## Switchyard, Breakwater and Meridian Ward
 
-The [floor book](../../INTERIORS.md) lists the three playable districts. Build the current district pack and generate the guide from its floor metadata. Run these commands from the project root.
+The [floor book](../../INTERIORS.md) lists the original three districts. Build the current district pack and generate the guide from its floor metadata. Run these commands from the project root.
 
 ```sh
 cmake -S . -B build/raids -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DDC_PRIVATE_VOICES=OFF

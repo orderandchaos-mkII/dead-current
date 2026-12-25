@@ -4,7 +4,7 @@
 namespace trial {
 struct Roof : Vec {float w,d,s,c;};
 struct Camera {Vec street, inside; float heading, facing; const char *place,*room;};
-struct Station {Vec point; float yaw,pitch; const char *tag,*name;};
+struct Station {Vec point; float yaw,pitch; const char *tag,*name; float deck=0;};
 struct Edge {Vec a,b;};
 // Local +Z ascends the right-hand flight to a common half landing.
 struct Stair {
@@ -67,6 +67,7 @@ struct Interior {
     }
 };
 struct Source {Vec pos;float height;uint8_t kind,seed;};
+inline constexpr uint8_t trafficSignal=17;  // seed selects the Z direction of the lens
 struct Fixture {Vec pos,facing;float height;};
 struct Link {Vec at,to; const char *name; float reach;};
 struct Prize {int site; Item item; int perTenThousand;};
@@ -137,6 +138,9 @@ inline const Link *link(Vec p,int area){
 DC_TRIAL_LIST(0)
 namespace silt { DC_TRIAL_LIST(1) }
 namespace kestrel2 { DC_TRIAL_LIST(2) }
+#ifdef DC_HIGHCROSS
+namespace highcross { DC_TRIAL_LIST(3) }
+#endif
 #undef DC_TRIAL_LIST
 // The old roadside kiosk is a separate space in the short map only.
 inline constexpr Block kioskArea={},canopy={},apron={};

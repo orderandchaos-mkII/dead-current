@@ -25,7 +25,7 @@ inline void occupiedSurvey(App &app,const string &folder){
         }
     };
     for(int district=0;district<districtCount;++district){
-        const string key(1,"YBM"[district]);
+        const string key(1,"YBMH"[district]);
         std::ofstream out(folder+key+"-points.tsv");
         if(!out)throw std::runtime_error("Missing survey folder");
         out.precision(9);

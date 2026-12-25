@@ -42,7 +42,7 @@ struct Column {
 // Query the whole player footprint at one height. A single ray could pass
 // through a window, miss an overhang or place a shoulder inside a post.
 bool column(Vec at,Level level,float maxFeet,WorldState bits,Column &c) {
-    if(!inDistrict(at) || stairwell(at,bits))return false;
+    if(!inDistrict(at,0,bits.district) || stairwell(at,bits))return false;
     const auto &cell=spatial(bits).get(at);
     c={};
     c.floor=elevation(at,bits);
@@ -145,9 +145,9 @@ bool nav::crossingClear(const Actor &a,WorldState bits) {
     return c.surface<=feet+.012f && feet+height<=c.ceiling+.002f;
 }
 
-bool Vault::valid() const {
+bool Vault::valid(int area) const {
     return entry>=0 && entry<=6.8f && rise>=6 && rise<=40 && cross>=6 && cross<=42 && drop>=6 && drop<=40 &&
-        frame>0 && frame<duration() && inDistrict(origin) && inDistrict(origin+dir*distance) &&
+        frame>0 && frame<duration() && inDistrict(origin,0,area) && inDistrict(origin+dir*distance,0,area) &&
         std::abs(dir.len()-1)<.001f && near>=0 && near<2.2f && far>near && far-near<=2.1f &&
         distance>=far && distance<=far+1.92f && std::abs(startY)<512 && lipY>startY &&
         lipY-startY<=reachHeight+.01f && endY<=lipY && endY>=lipY-1.85f &&
@@ -241,7 +241,7 @@ Vec Vault::at(int n,float &feet) const {
 
 Vault planVault(const Actor &a,const Player &p,Vec dir,float speed,WorldState bits) {
     if(a.pose || a.onCover || a.fall.active() || a.vault.active() || a.swing.frame ||
-       p.reload || p.portal.open() || !inDistrict(a.pos) || stairwell(a.pos,bits))return {};
+       p.reload || p.portal.open() || !inDistrict(a.pos,0,bits.district) || stairwell(a.pos,bits))return {};
     const auto level=levelOf(a,bits);
     const float limit=level.y+reachHeight*p.health.jumpScale()*(1-.22f*p.health.armLoad());
     Vault v{};

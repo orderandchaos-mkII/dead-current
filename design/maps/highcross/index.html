@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Highcross • Dead Current</title>
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <div class="district">
+    <div class="emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M9 6H21V25H43V6H55V58H43V37H21V58H9Z"/></svg></div>
+    <div><div class="label">Dead Current &nbsp; / &nbsp; District 04</div><h1>Highcross</h1></div>
+  </div>
+  <nav aria-label="Views">
+    <button id="openPhotos"><span>01</span> Photographs</button>
+    <button id="openPlan"><span>02</span> Plan &amp; floors</button>
+  </nav>
+</header>
+<main>
+<section id="photos" aria-label="Photographs">
+  <article>
+    <button id="enlarge" aria-label="Enlarge photograph"><img id="scene" alt=""><span aria-hidden="true">↗</span></button>
+    <div class="photoText">
+      <div aria-live="polite">
+        <div class="label" id="position"></div>
+        <h2 id="title"></h2>
+        <p id="caption"></p>
+      </div>
+      <div class="browse">
+        <button class="square" id="prev" aria-label="Previous photograph">←</button><button class="square" id="next" aria-label="Next photograph">→</button>
+        <button id="locate" class="primary">Find on plan <b>↗</b></button>
+      </div>
+    </div>
+  </article>
+  <aside aria-label="Photo index">
+    <div class="heading"><span>Field index</span><span class="label" id="total"></span></div>
+    <div id="roll"></div>
+  </aside>
+</section>
+<section id="plan" aria-label="District plan" hidden>
+  <div class="mapBlock">
+    <div class="headrow">
+      <div><span class="label">Cross-district walks</span><select id="routes" aria-label="Compare direct and side street routes"></select></div>
+      <div id="lengths"></div>
+    </div>
+    <div class="viewport">
+      <canvas id="map" tabindex="0" aria-label="District plan. Select an address on the map or use the directory. Arrow keys pan, plus and minus zoom."></canvas>
+      <div class="maptools">
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="fit" aria-label="Show entire district">Fit</button>
+      </div>
+      <span id="pointer" hidden></span>
+    </div>
+    <div class="legend">
+      <span><i class="swatch open"></i>Enterable</span>
+      <span><i class="swatch shut"></i>Closed</span>
+      <span><i class="arrival">1</i>Spawn</span>
+      <span><i class="return">↗</i>Exit</span>
+      <span id="here"><i class="pin"></i>View</span>
+    </div>
+  </div>
+  <article id="address" aria-label="Floor plan">
+    <div class="heading"><label for="places">Address book</label><span class="label" id="count"></span></div>
+    <select id="places"></select>
+    <div id="levels" aria-label="Level"></div>
+    <div aria-live="polite"><h2 id="room"></h2><div class="label" id="details"></div></div>
+    <div id="drawing"></div>
+    <div class="legend">
+      <span><i class="door"></i>Entrance</span>
+      <span><i class="pane"></i>Glass</span>
+      <span><i class="board"></i>Boards</span>
+      <span><i class="kit"></i>Fixtures</span>
+      <span><i class="loot"></i>Stock</span>
+    </div>
+    <div class="roomfoot">
+      <button id="inside" class="primary" aria-haspopup="dialog"><img id="preview" alt="">See inside <b>↗</b></button>
+      <button id="find">Locate</button>
+      <button id="related">More photos</button>
+    </div>
+    <details id="passage">
+      <summary>Which Horrors can follow?</summary>
+      <div id="sills"></div>
+      <p>Each test follows a player straight through the open doorway. A pursuer can still try another entrance.</p>
+    </details>
+    <details id="finds"><summary></summary><ul></ul></details>
+  </article>
+</section>
+</main>
+<footer class="label"><span>Central Line &nbsp; / &nbsp; Winter 1991</span><span>600 × 840 m &nbsp; / &nbsp; North ↑</span></footer>
+<dialog id="lightbox" aria-label="Enlarged photograph">
+  <img id="large" alt="">
+  <div><span id="info" aria-live="polite"></span><button id="left" aria-label="Previous photo">←</button><button id="right" aria-label="Next photo">→</button><button id="close" aria-label="Close">×</button></div>
+</dialog>
+<script type="text/plain" id="font-licenses">@LICENSE@</script>
+<script>const survey=@SURVEY@</script>
+<script>@SCRIPT@</script>
+</body>
+</html>

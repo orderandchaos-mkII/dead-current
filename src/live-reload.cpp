@@ -330,7 +330,7 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             s.height = rd.f32();
             s.kind = rd.u8();
             s.seed = rd.u8();
-            if (!rd.ok || s.kind > 16 || !std::isfinite(s.pos.x) ||
+            if (!rd.ok || s.kind > trial::trafficSignal || !std::isfinite(s.pos.x) ||
                 !std::isfinite(s.pos.z) || !std::isfinite(s.height)) return false;
         }
     }

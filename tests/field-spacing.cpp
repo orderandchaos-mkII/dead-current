@@ -97,7 +97,8 @@ bool audit(uint8_t district) {
             seen+=clear(p,q,bits);
         }
         all.count(bare,remote,pairs,seen);
-        if(ground(p,bits)==Road)street.count(bare,remote,pairs,seen);
+        // Entirely paved districts still need the narrower carriageway audit.
+        if(pathSurface(p,bits)==Road)street.count(bare,remote,pairs,seen);
     }
     bool openAir=all.check("Outdoors",14000,42);
     // A kerb full of low shells can pass the outdoor average yet leave

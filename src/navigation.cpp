@@ -13,7 +13,7 @@ using NodeId=uint32_t;
 constexpr NodeId none=UINT32_MAX;
 float square(Vec a) {return a.x*a.x+a.z*a.z;}
 float length(Vec a) {return std::sqrt(square(a));}
-bool onMap(Vec a) {return inDistrict(a);}
+bool onMap(Vec a,WorldState bits) {return inDistrict(a,0,bits.district);}
 
 // Segment vs. a box expanded by the walker's half-width. Check X, Z
 // and the normal to the segment. This also catches a thin obstacle cut
@@ -251,7 +251,7 @@ struct Graph {
 #endif
         for(const auto &r:map.paths){add(r,1.7f);add({r.endX,r.endZ},1.7f);}
         for(Vec p:passages(bits))add(p,.41f);
-        int east=int(mapSize::across)-1,north=int(mapSize::edge)-1;
+        int east=int(mapSize::widthLimit(bits.district))-1,north=int(mapSize::depthLimit(bits.district))-1;
 #ifdef DC_FULL_DISTRICTS
         if(layout.perimeter.size()==4){
             east=int(layout.perimeter[2].a.x);
@@ -327,7 +327,8 @@ struct Graph {
         for (auto &r:map.paths) {
             add(r,1.87f);add({r.endX,r.endZ},1.87f);
         }
-        constexpr int east=mapSize::full?int(mapSize::across)-1:84,north=mapSize::full?int(mapSize::edge)-1:84;
+        const int east=mapSize::full?int(mapSize::widthLimit(bits.district))-1:84,
+                  north=mapSize::full?int(mapSize::depthLimit(bits.district))-1:84;
         for (int x=-east;x<=east;x+=6)
             for (int z=-north;z<=north;z+=6) add({float(x),float(z)},2.9f,mapSize::full);
 #ifdef DC_FULL_DISTRICTS
@@ -357,7 +358,7 @@ struct Graph {
         bits.doors=0x3fff;
         vector<float> heights;
         auto add=[&](Vec p,float spacing=.12f,bool requireVisible=false) {
-            if(!onMap(p) || (clearance==creature?!fits(p,bits,body(Visitor::Operator)):blocked(p,bits,clearance)))return;
+            if(!onMap(p,bits) || (clearance==creature?!fits(p,bits,body(Visitor::Operator)):blocked(p,bits,clearance)))return;
             bool close=false;
             // A corner on the far side of a wall cannot replace a grid
             // point in the lane. Skipping one leaves a 12 m gap between
@@ -442,44 +443,21 @@ struct Graph {
         return used;
     }
 };
-#ifdef DC_FULL_DISTRICTS
-std::unique_ptr<Graph> liveK2Graph, liveK2BroadGraph;
-#endif
-std::array<std::unique_ptr<Graph>,districtCount> creatureGraphs;
+using Graphs=std::array<std::unique_ptr<Graph>,districtCount>;
+Graphs creatureGraphs, broadGraphs, humanGraphs;
+const Graph &cachedGraph(Graphs &cache,WorldState bits,float clearance) {
+    auto &entry=cache[bits.district];
+    if(!entry)entry=std::make_unique<Graph>(WorldState{0x3fff,bits.district},clearance);
+    return *entry;
+}
 const Graph &horrorGraph(WorldState bits) {
-    auto &graph=creatureGraphs[bits.district];
-    if(!graph)graph=std::make_unique<Graph>(WorldState{0x3fff,bits.district},creature);
-    return *graph;
+    return cachedGraph(creatureGraphs,bits,creature);
 }
 const Graph &graph(WorldState bits,float radius=padding) {
     // Once the footprint extends beyond a human turn its wall corners
     // cannot be used. Start on the wide graph even for intermediate sizes.
-    if (radius>cornerOffset) {
-#ifdef DC_FULL_DISTRICTS
-        if (bits.district==2) {
-            if (!liveK2BroadGraph) liveK2BroadGraph = std::make_unique<Graph>(WorldState{0x3fff,2},broad);
-            return *liveK2BroadGraph;
-        }
-#endif
-        if (bits.district==1) {
-            static const Graph marsh({0x3fff,1},broad);
-            return marsh;
-        }
-        static const Graph town({0x3fff,0},broad);
-        return town;
-    }
-#ifdef DC_FULL_DISTRICTS
-    if (bits.district==2) {
-        if (!liveK2Graph) liveK2Graph = std::make_unique<Graph>(WorldState{0x3fff,2});
-        return *liveK2Graph;
-    }
-#endif
-    if (bits.district==1) {
-        static const Graph marsh({0x3fff,1});
-        return marsh;
-    }
-    static const Graph town({0x3fff,0});
-    return town;
+    if(radius>cornerOffset)return cachedGraph(broadGraphs,bits,broad);
+    return cachedGraph(humanGraphs,bits,padding);
 }
 
 // A long leg must not cut through a nest just because its two ends are
@@ -523,9 +501,9 @@ struct Hazards {
 } // namespace
 
 bool horrorWalk(Vec a,Vec b,WorldState bits,Hull hull) {
-    if(!onMap(a) || !onMap(b))return false;
+    if(!onMap(a,bits) || !onMap(b,bits))return false;
 #ifdef DC_FULL_DISTRICTS
-    if((a.x>mapSize::across)!=(b.x>mapSize::across))return false;
+    if((a.x>mapSize::maxAcross)!=(b.x>mapSize::maxAcross))return false;
 #endif
     const BodySweep leg(a,b,hull.radius);
     if(leg.doors(bits,hull.height))return false;
@@ -583,10 +561,10 @@ float safeRise(const Actor &v,float requested,WorldState bits) {
 }
 
 bool walkable(Vec a,Vec b,WorldState bits,float radius) {
-    if (!onMap(a) || !onMap(b)) return false;
+    if (!onMap(a,bits) || !onMap(b,bits)) return false;
     const Sweep leg(a,b,radius);
 #ifdef DC_FULL_DISTRICTS
-    if((a.x>mapSize::across)!=(b.x>mapSize::across))return false;
+    if((a.x>mapSize::maxAcross)!=(b.x>mapSize::maxAcross))return false;
     const auto lift=bits.shutter();
     if(lift.y<1.88f && leg.touches(lift))return false;
 #endif
@@ -603,7 +581,7 @@ Stats stats(WorldState bits,float radius) {
 static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazards &avoidances,float radius=0,Hull hull={}) {
     out.clear();
     const bool beast=hull.height>0;
-    if (!onMap(from) || !onMap(goal))return false;
+    if (!onMap(from,bits) || !onMap(goal,bits))return false;
     if (beast ? !fits(from,bits,hull) || !fits(goal,bits,hull) : blocked(from,bits) || blocked(goal,bits))return false;
     // Plan around a closing gate immediately, unless already crossing it.
     if (bits.moving())
@@ -1181,14 +1159,7 @@ Vec pass(Game &g,int id,Vec step) {
     return {};
 }
 void reset(int area) {
-    if(unsigned(area)<districtCount)creatureGraphs[area].reset();
-#ifdef DC_FULL_DISTRICTS
-    if (area==2) {
-        liveK2Graph.reset();
-        liveK2BroadGraph.reset();
-    }
-#else
-    (void)area;
-#endif
+    if(unsigned(area)>=districtCount)return;
+    for(auto *pool:{&humanGraphs,&broadGraphs,&creatureGraphs})(*pool)[area].reset();
 }
 } // namespace dc::nav

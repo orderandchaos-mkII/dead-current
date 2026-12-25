@@ -59,9 +59,9 @@ fn restored_sites_and_fitted_streets_survive_export() {
         assert_eq!(streets::tighten(&mut plan), 0);
         let world = solve_scene(&plan);
         let roads = &world.road_network.roads;
-        assert!(roads
-            .iter()
-            .all(|r| !r.is_tarmac || r.half_w <= streets::MAIN * 0.5 && r.sidewalk_w <= streets::SIDEWALK));
+        let max_width = if world.highcross { 23. } else { streets::MAIN };
+        assert!(roads.iter().all(|r| !r.is_tarmac ||
+            r.half_w <= max_width * 0.5 && r.sidewalk_w <= streets::SIDEWALK));
         for b in &world.buildings {
             let Some(key) = b.spec.landmark else { continue };
             assert!(pending.remove(key), "Duplicate {key}");
@@ -90,6 +90,12 @@ fn restored_sites_and_fitted_streets_survive_export() {
             .flat_map(|m| exit_clearance(m.x, m.z))
             .collect();
         let props = &world.urban.auto_props;
+        // The railway district uses fixed street sections and vehicle
+        // bays. The catalogue assertions below audit the automatic pass.
+        if world.highcross {
+            crate::highcross::test_sections(&plan, &world);
+            continue;
+        }
         let count = |id: &str| props.iter().filter(|p| p.asset_id == id).count();
         let kind = |tag: &str| props.iter().filter(|p| p.kind == tag).count();
         for id in ["wreck-stack", "watchtower", "garbage-truck"] {

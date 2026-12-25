@@ -41,6 +41,10 @@ pub fn fitting(e: &ExtEdge, b: &SolvedBuilding) -> Option<(&'static str, &'stati
         return None;
     }
     let (i, west) = bay(e, &b.bounds)?;
+    // The west ticket hall has an end-of-shift cash box. The eastern
+    // telephone room keeps its circuit logs at the south end of the run.
+    if b.id=="highcross_D03" && west && i==2 { return Some(("container","Cash")) }
+    if b.id=="highcross_D12" && !west && i==7 { return Some(("container","Files")) }
     // Keep the field recording on the same side of the west entrance.
     if west && i == 1 && b.style.sign_text == "MERIDIAN" {
         return Some(("container", "Files"));

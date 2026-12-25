@@ -381,7 +381,8 @@ void brass() {
 
         // Stand on dry ground near a wet road edge. Use the surface at
         // the point of impact, with the storm level at the future tick.
-        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0}};
+        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0},{-1,36}};
+        static_assert(std::size(dry)>=districtCount);
         e.pos=dry[area];
         e.bearing=0;
         weatherTest::opening(bits,storm::Sky::Rubine);
@@ -575,11 +576,12 @@ void lasers(Renderer &r,Game &g) {
     // alone cannot resolve it. The test uses the same packed data as a bake.
     constexpr int side=mapSize::half/2;
     r.cover.resize(side*side);
-    r.coverData.resize(1);
+    r.coverData.append({});
+    r.coverData.order.push_back(0);
     auto setPanel=[&](float z) {
         r.cover.assign(side*side,{});
         r.cover[int((origin.x+mapSize::half)/4)+side*int((z+mapSize::half)/4)]={0,1};
-        auto &p=r.coverData.front().p;
+        auto &p=r.coverData.pages.front().front().p;
         const V3 tri[3]{{origin.x-2,eye.y-3,z},{origin.x+2,eye.y-3,z},{origin.x,eye.y+2,z}};
         for(int i=0;i<3;i++) {
             p[3*i]=int16_t(tri[i].x*mapSize::units);

@@ -8,7 +8,7 @@ Kestrel, 1991. Eleven years after the black sun tore the street open under North
 
 [Watch the trailer](captures/Dead-Current-Promo.mp4) · [First Light storyboard](design/first-light/README.md) · [The Rip in 30 seconds](captures/Dead-Current-The-Rip-Storyboard.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)
 
-[World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
+[Highcross, winter 1991](design/maps/highcross/README.md) · [World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -28,11 +28,13 @@ At Red Sluice, use the stranded Route 07 bus to cross under fire. Get low by the
 
 The canal road now runs between ice stores and shuttered shops. A service cut can get you behind the patrol, but the next yard may have its own guard. Look inside for weapon racks, loose rounds and field cases. Larger crates draw you deeper into contested ground.
 
-The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and all three districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
+**[Highcross](design/maps/highcross/README.md)** is the fourth district. Start with `./play --map highcross` or choose Highcross at deployment. Use the railway to get your bearings. Head west from Station Avenue for the ticket concourse and Parcel Exchange. Head east for the long-distance booths and the subway ramps. The [Highcross field guide](design/maps/highcross/README.md#field-guide) pairs every floor plan with a view from inside.
+
+The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and all four districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Six contract recordings unlock in the order you complete the jobs. Hand in all six to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
+From the safehouse, open **Relay Log** for the recovered tapes. Eight contract recordings unlock in the order you complete the jobs. Hand in all eight to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
 
 ## First raid
 
@@ -91,7 +93,7 @@ The [workbench](captures/bench-preview.png) compares four loads per frame and up
 
 Walk onto the first flight of a stairwell and turn at the landing. You can still climb with a disabled leg. Check the [red warehouse racks](captures/ui/rack.png) for loose gear on all three levels. Aim at the item and press **F**. Use **F** on the [striped freight cases](captures/ui/freight.png) to search them.
 
-Check tills, desks, laundry bags and bedside storage as you move through the [316 floors](INTERIORS.md). You can fire through clear panes or break one in melee. The noise carries. The sill still blocks movement. A narrow door can shake a large Horror, but watch the loading bay and other entrances.
+Check tills, desks, laundry bags and bedside storage as you move through the [485 floors](INTERIORS.md). You can fire through clear panes or break one in melee. The noise carries. The sill still blocks movement. A narrow door can shake a large Horror, but watch the loading bay and other entrances.
 
 Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES.md) are spread across seven regions. A zero head or chest ends the raid. Use two bandages or one trauma kit to stop a heavy bleed. Jumping while limping costs HP. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
 
@@ -108,6 +110,7 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 | [Switchyard](docs/atlas/index.html#map?district=Y) | Ion · Night shift at Switch House · 320 CR<br>Mara · Salt hymn at Parcel Depot · 340 CR | Orbit Coach Stop, Telex Yard, Transit Ramp, Duty Wharf |
 | [Breakwater](docs/atlas/index.html#map?district=B) | Vale · Milk teeth at Cold Store 7 · 240 CR<br>Ion · Undercurrent at Sounding Pier · 225 CR | Night Van, Pilot Dispatch, Fish Steps, Salt Lorry |
 | [Meridian Ward](docs/atlas/index.html#map?district=M) | Mara · Dead air at Meridian Exchange · 140 CR<br>Vale · Early edition at Night Press · 265 CR | Dust Lane, Luna Car Lift, Chapel Stairs, Radio Cabs |
+| [Highcross](design/maps/highcross/README.md) | Ion · Last train at Control Room · 255 CR<br>Mara · Return post at Parcel Exchange · 425 CR | Ambulance Ramp, Boiler Steps, Ash Siding, South Turnstile |
 
 **Press M for the district map.** Preview [Switchyard](captures/ui/switchyard-plan.png), [Breakwater](captures/ui/breakwater-plan.png) and [Meridian Ward](captures/ui/meridian-plan.png) with the left and right arrows in solo planning. This also selects where you'll deploy. In a [live raid](captures/ui/meridian-map.png), the cyan arrow shows your position and facing. Gold diamonds mark your active contracts. Green gates show your assigned exits and any active pickup you've called. The range is a straight-line distance. The clock and enemies keep moving while the map is open.
 
@@ -151,7 +154,7 @@ sudo apt install build-essential cmake nodejs pkg-config libsdl3-dev libgl-dev l
 ./play --eco
 ```
 
-For a manual release build, keep the copied assets beside the executable. The build uses Node.js and Rust with Cargo to compile the three Studio plans and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
+For a manual release build, keep the copied assets beside the executable. The build uses Node.js and Rust with Cargo to compile the four Studio plans and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

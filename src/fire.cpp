@@ -4,10 +4,10 @@ namespace dc {
 namespace {
 // The basement and upper floors occupy an isolated strip to the east of
 // the street grid. Keep a miss on its own floor, including in a rewind.
-Ray shotRay(Vec from,float eye,float yaw,float pitch,PulseProfile profile) {
+Ray shotRay(Vec from,float eye,float yaw,float pitch,PulseProfile profile,int area) {
     const bool other=mapSize::full && from.x>350;
     const Vec center=other?Vec{408,0}:Vec{};
-    const Vec bounds=other?Vec{58,486}:Vec{mapSize::across+2.35f,mapSize::edge+2.35f};
+    const Vec bounds=other?Vec{58,486}:Vec{mapSize::widthLimit(area)+2.35f,mapSize::depthLimit(area)+2.35f};
     auto end=[](float offset,float step,float bound) {
         return std::abs(step)<.0001f?1.e5f:(std::copysign(bound,step)-offset)/step;
     };
@@ -82,7 +82,7 @@ void Game::scatter(int id,Vec start,float y,float yaw,float pitch,const Kit &kit
         float r=cone*std::sqrt((i+.36f)/pellets),theta=twist+i*2.39996323f;
         float x=r*std::cos(theta),z=r*std::sin(theta);
         Vec v=dir*(c-z*s)+across*x;
-        auto line=shotRay(start,y,std::atan2(v.x,-v.z),std::atan2(s+z*c,v.len()),profile);
+        auto line=shotRay(start,y,std::atan2(v.x,-v.z),std::atan2(s+z*c,v.len()),profile,state.district);
         auto &f=rays[i];
         f=sweep(id,line,profile,state,AllTargets,past);
         // sweep uses the effect count for visual variation.
@@ -182,7 +182,7 @@ void Game::pulse(int id) {
     if(scatterLoad(kit.ammo()))scatter(id,start,y,yaw,pitch,kit,state,rewind,hit);
     else {
         auto profile=kit.pulse();
-        auto result=sweep(id,shotRay(start,y,yaw,pitch,profile),profile,state,AllTargets,rewind);
+        auto result=sweep(id,shotRay(start,y,yaw,pitch,profile,state.district),profile,state,AllTargets,rewind);
         hit=result.target>=0 || result.song;
         flyby(id,result);
         if(hit) {

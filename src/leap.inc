@@ -43,7 +43,7 @@ bool interval(const BodySweep &lane,const Block &solid,float &first,float &last)
 } // namespace
 
 bool leapClear(Vec from,Vec to,float feet0,float feet1,WorldState bits,Hull hull) {
-    if(!onMap(from) || !onMap(to))return false;
+    if(!onMap(from,bits) || !onMap(to,bits))return false;
     const BodySweep leg(from,to,hull.radius);
     const float bottom=std::min(feet0,feet1),top=std::max(feet0,feet1)+hull.height;
     // A door which is open now can still close before touchdown.
@@ -106,7 +106,7 @@ bool flight(const Game &g,int id,Vec origin,Vec dir,float speed,float lift,
     v.rail=rail;
     v.distance=speed*tick*p.duration();
     const Vec end=v.landing();
-    if(!onMap(end) || !fits(end,bits,hull.lifted(lift)))return false;
+    if(!onMap(end,bits) || !fits(end,bits,hull.lifted(lift)))return false;
     const Vec contact=origin+dir*(speed*tick*p.touchdown());
     if(speed && (reserved(g,id,contact,hull) || reserved(g,id,end,hull)))return false;
     const float floor=elevation(origin,bits);

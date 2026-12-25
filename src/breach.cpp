@@ -142,7 +142,7 @@ void BreachSurface::fit(Vec origin,WorldState bits) {
         for(float t=.03125f;t<edge;t+=.03125f) {
             const Vec q=origin+d*t;
             const int j=cell(q);
-            if(j<0 || !inDistrict(q,-.03f) ||
+            if(j<0 || !inDistrict(q,-.03f,bits.district) ||
                course[j]==obstruction || std::abs(course[j]-prev)>16) {
                 edge=std::max(.0f,t-.056f);
                 break;

@@ -1,6 +1,6 @@
 # Dead Current district trial
 
-Kestrel and Silt Marsh measure 760 × 418 m each. The normal game, server, WASM preview, offline trial and [atlas](../../docs/atlas/index.html) share the compiled districts. The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
+The native client, server, WASM preview and trial share Switchyard, Breakwater, Meridian Ward and [Highcross](../../design/maps/highcross/README.md). The [atlas](../../docs/atlas/index.html) covers the first three. Highcross has an [offline field guide](../../design/maps/highcross/README.md#field-guide). The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
 
 ```sh
 cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON
@@ -20,7 +20,11 @@ On macOS open `build/streets/Dead Current Districts.app`. The last command packa
 | Shift + F6, F8 or F9 | Previous stop |
 | F | Use a door, stairs or the thing under your cursor |
 
-## Edit the world
+## Edit a district
+
+The playable districts are compiled by [raids.cjs](raids.cjs) from the [Studio sources](../studio-rs/src/raids.rs). In Highcross, edit the [street axes](../studio-rs/src/highcross/streets.rs), [address book](../studio-rs/src/highcross/addresses.rs), [street furniture](../studio-rs/src/highcross/edges.rs) and [interiors](../studio-rs/src/highcross/fittings.rs). Rebuild the trial to update the game, survey, tests and overlay.
+
+### Earlier Kestrel and Silt Marsh experiments
 
 `plan.cjs` builds the same scene for the native bake, gameplay checks and map survey. The drawing uses east and south in metres. `mesh.cjs` converts them to native coordinates. Keep the two origins separate when exporting markers. Change parcels and building footprints in `estates.cjs`, openings and paths in `compact.cjs`, street equipment in `pads.cjs` and `verges.cjs`, and capture targets in `views.cjs`. The [Blender catalogue](../../art/streets/README.md) describes the mesh pipeline. Keep the source images and captures outside the build directory.
 

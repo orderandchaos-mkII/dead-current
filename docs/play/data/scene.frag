@@ -625,6 +625,13 @@ in vec3 P,inkRGB,N;
     // paint under the same ink, fog, local lights and night exposure.
     bool printedCase=M>=45 && M<50;
     vec3 C=inkRGB;
+#ifdef HIGHCROSS
+    if(M==111 || M==112) {
+      vec2 uv=.006+.988*vec2(Fibre.x/255.,1.-Fibre.y/255.);
+      C*=texture(wallInk,vec3(uv,20.+floor(Fibre.z+.5))).rgb;
+      if(M==112)M=74;
+    }
+#endif
     if(printedCase)C*=texture(lootPaint,vec3(Fibre.xy,float(M-45))).rgb;
     if(M==49)C*=vec3(.645,.686,.846);
     if(M==109){
@@ -1047,6 +1054,23 @@ in vec3 P,inkRGB,N;
       col=cloudDeck(ray,blackout,false);
 #ifdef FOG_REACH
       col=mix(fogBank(ray,blackout),col,smoothstep(.046,.262,ray.y));
+#ifdef HIGHCROSS
+    }else if(M>=120 && M<=127){
+      vec3 delta=P-eye;
+      float span=max(length(delta),.001);
+      vec3 ray=delta/span;
+      float sun=max(0.,dot(n,vec3(-.49,.79,.365)));
+      float skyLight=(.465+.49*sun)*(1.-.885*blackout+flash);
+      vec3 pigment=hcUpper(M,P,n,ray,C,skyLight,blackout,wallInk);
+      if(M!=127)pigment*=mix(vec3(1.),overcastLight(),.57*cloudShade(P.xz));
+      // Give each successive ridge a little less contrast. Avoid a blue
+      // line between a nearby podium and the first overhanging storey.
+      float lift=smoothstep(.015,.31,ray.y);
+      float range=mix(.015,.0083,lift)*max(0.,span-19.);
+      float crest=smoothstep(4.,29.,P.y);
+      float view=max(transmission(delta,span),exp(-range)*(.56+.32*lift)*crest);
+      col=mix(fogBank(ray,blackout),pigment,view*(1.-smoothstep(196.,265.,span)));
+#endif
     }else if(M==87 || M==88){
       // Only unreachable scenery uses this layer. The tops of the
       // buildings break through the low bank and occlude the eclipse.
@@ -1183,6 +1207,9 @@ in vec3 P,inkRGB,N;
       float dark=(coarse-.5)*.29+(grit-.5)*.068+(detail-.5)*.048;
       bool shopSlab=M==55 && n.y>.97;
       bool groundSurface=M==2||M==6||M==11||M==84||M==90||M==91||shopSlab;
+#ifdef HIGHCROSS
+      groundSurface=groundSurface||((M>=116 && M<=118) && N.y>.86);
+#endif
 #ifdef DISTRICT_TRIAL
       bool decking=(M==71||M==72)&&N.y>.7;
       groundSurface=groundSurface||decking;
@@ -1248,6 +1275,33 @@ in vec3 P,inkRGB,N;
       bool skin=((M>=54 && M<=58)||glass) && abs(n.y)<.2;
       float bounce=1.0, glazeWall=0.;
       float edgeWash=0.,wetWall=0.;
+#ifdef HIGHCROSS
+      if(M>=130 && M<=133){
+        vec2 metres=abs(n.y)>.52?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+        float scale=M==130?.471:M==131?.688:M==132?.32:1.074;
+        vec3 mask=texture(wallInk,vec3(metres*scale,float(M-27))).rgb;
+        base*=1.33*mask.r+.024;
+        base=mix(base,base*vec3(.36,.54,.49),mask.g);
+        enamel=mask.b*.31;
+        heightMM=(mask.r-.67)*(M==131?7.:1.86);
+        bounce=.56+.57*mask.r;
+      }
+      if((M>=113 && M<=119)||M==128){
+        vec2 metres=abs(n.y)>.52?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+        float k=M==113?.18:M==114?.495:M==115?.405:M==116?.347:
+                M==117?1.284:M==118?.484:M==128?.42:.43;
+        vec3 mask=texture(wallInk,vec3(metres*k,M==128?75.:float(M-45))).rgb;
+        float runoff=exposure*(.35+.61*smoothstep(.24,.9,coarse+mask.g));
+        base*=max(.22,1.395*mask.r-.25*mask.g)*(1.-runoff*(M==113?.4:.18));
+        base=mix(base,vec3(.222,.096,.064),mask.g*.65);
+        enamel=mask.b*(.41+.29*runoff);
+        glazeWall=mask.b*.84;
+        wetWall=runoff;
+        heightMM=(mask.r-.67)*(M==117?15.:7.);
+        bounce=.39+.86*mask.r;
+        if(M==119)base+=vec3(.045,.089,.127)*smoothstep(-.19,.23,reflect(ray,n).y);
+      }
+#endif
       if(skin){
         bool wood=M==57,slab=M==55;
         vec2 face=vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
@@ -1956,6 +2010,9 @@ in vec3 P,inkRGB,N;
         col+=vec3(.185,.94,.75)*lodgeLive.w*sq(max(0.,1.-r2))*(.24+.76*diffuse);
       }
       if(radiant)col=C;
+#ifdef HIGHCROSS
+      if(M==111)col+=C*(.105-.086*blackout);
+#endif
       if(glass)col+=base*(M==89?.34+.875*blackout:.22+.38*blackout);
       if(M==19 || M==51){
         float wet=smoothstep(.15,.82,C.r);

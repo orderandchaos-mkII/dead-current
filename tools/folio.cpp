@@ -21,7 +21,8 @@ using std::string;
 fs::path source(const fs::path &art, int id, int view) {
     if (view==paper) return art / "scraps" / (id<4 ? "kestrel.png" : "silt-marsh.png");
     if (view==district) {
-        constexpr const char *shots[places]={"Y-track","B-front2","M-reverse","Y-track-night","B-front2-night","M-reverse-night"};
+        constexpr const char *shots[places]={"Y-track","B-front2","M-reverse","H-avenue",
+                                            "Y-track-night","B-front2-night","M-reverse-night","H-avenue-night"};
         return art / "districts" / "raids" / (string(shots[id])+".png");
     }
     if (view==formHead) return art / "headshots" / (string(formName[id])+".png");
@@ -155,7 +156,7 @@ void build(const fs::path &art, const fs::path &output, bool partial) {
     auto temporary = output.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    std::array<uint8_t, header> directory{'D', 'C', 'F', '6'};
+    std::array<uint8_t, header> directory{'D', 'C', 'F', '7'};
     out.write(reinterpret_cast<const char *>(directory.data()), directory.size());
     for (int view = 0; view <= paper; ++view) {
         int n = 0;

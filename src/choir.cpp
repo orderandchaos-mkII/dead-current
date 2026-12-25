@@ -389,8 +389,8 @@ void roam(Game &g) {
 }
 } // namespace
 
-bool Choir::valid(int now,int start) const {
-    auto point=[](Vec p){return inDistrict(p,.01f);};
+bool Choir::valid(int now,int start,int area) const {
+    auto point=[area](Vec p){return inDistrict(p,.01f,area);};
     if(stage<=Quiet || stage>Gone || prior>Gone || lostAt<0 || hitAt<0 || waveAt<0 || callAt<0 ||
        lostAt>now || severed< -3 || severed>4 || !point(pos) || !point(origin) || std::abs(bearing)>31417 ||
        start<0 || start>now+1 || since<start || since>now+1 || hitAt>now || callAt>now ||

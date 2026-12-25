@@ -24,7 +24,8 @@ void prepare(Game &g,int area) {
 Vec street(int area) {
     // The live ballistic lanes pass beside vans and lamp standards.
     // Use a stretch with room for the Ox, the airborne shell and a dodge.
-    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192}};
+    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192},{-140,286}};
+    static_assert(std::size(lanes)>=districtCount);
     return lanes[area];
 }
 void spawn(Game &g,int id,int kind,Vec base) {

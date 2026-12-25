@@ -103,7 +103,15 @@ void App::trade() {
 #ifdef DC_FULL_DISTRICTS
             {{"Look for PRESS in red above the road.","It used to print the morning edition."},
              {"If it rings while you're there,","let the machine pick up."},
-             {"They paid by the word at Night Press.","My notice came to three credits."}}
+             {"They paid by the word at Night Press.","My notice came to three credits."}},
+#ifdef DC_HIGHCROSS
+            {{"Follow the avenue north of the tracks.","Control is on the right."},
+             {"I rang the driver at the next stop.","He was still waiting to leave."},
+             {"The ferry ticket has a time on it.","Compare it to the board at the station."}},
+            {{"Head west along the viaduct.","Look for the loading yard."},
+             {"The chapel stamp is a little crooked.","Eli used to let me do it."},
+             {"Check the returns before the vans.","The post never went out that day."}},
+#endif
 #endif
         };
         static_assert(std::size(memories)==jobCount);

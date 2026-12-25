@@ -4,15 +4,17 @@
 use crate::{examples::Plan, model::{Marker, Scene, Pt2}};
 use std::f32::consts::{FRAC_PI_2 as E, PI as S};
 
-pub const ROTATION:[(&str,&str);3]=[
+pub const ROTATION:[(&str,&str);4]=[
     ("switchyard","Switchyard"),
     ("breakwater-docks","Breakwater"),
     ("meridian-ward","Meridian Ward"),
+    ("highcross","Highcross"),
 ];
 
 pub fn is_raid(name:&str)->bool {ROTATION.iter().any(|r|r.0==name)}
 
 pub fn make(name:&str)->Scene {
+    if name=="highcross" {return crate::highcross::make()}
     let (json,build):(&str,fn(&mut Plan))=match name {
         "switchyard"=>(include_str!("../assets/raids/switchyard.json"),switchyard),
         "breakwater-docks"=>(include_str!("../assets/raids/breakwater-docks.json"),breakwater),
@@ -44,16 +46,16 @@ impl Plan {
             }
         }
     }
-    fn mark(&mut self,kind:&str,[x,z]:Point,label:&str){
+    pub(crate) fn mark(&mut self,kind:&str,[x,z]:Point,label:&str){
         self.0.markers.push(Marker{
             uid:format!("{}_{}_{}",self.0.name,kind,self.0.markers.len()),
             kind:kind.into(),label:label.into(),x,z,
         });
     }
-    fn marks(&mut self,kind:&str,points:&[Point]){
+    pub(crate) fn marks(&mut self,kind:&str,points:&[Point]){
         for &point in points {self.mark(kind,point,"")}
     }
-    fn exits(&mut self,points:[(Point,&str);4]){
+    pub(crate) fn exits(&mut self,points:[(Point,&str);4]){
         for (at,name) in points {self.mark("extract",at,name)}
     }
     fn street(&mut self,width:f32,points:&[Point]){
@@ -96,7 +98,7 @@ impl Plan {
             cell.btype=key.into();
         }
     }
-    fn furnishing(&mut self,id:&str,title:&str,[x,z]:Point,angle:f32) {
+    pub(crate) fn furnishing(&mut self,id:&str,title:&str,[x,z]:Point,angle:f32) {
         let model=crate::assets::measured("street",id).expect("furnishing in Studio asset pack");
         self.0.props.push(crate::model::PlacedProp{
             uid:format!("{}_detail_{}",self.0.name,self.0.props.len()),
@@ -106,14 +108,14 @@ impl Plan {
     }
     // Gate posts coincide with both wall ends. A stopped motor always
     // leaves the outer flanks usable, independent of the building doors.
-    fn checkpoint(&mut self,x:f32,z:f32,west:f32,east:f32){
+    pub(crate) fn checkpoint(&mut self,x:f32,z:f32,west:f32,east:f32){
         self.wall("precast_wall",[west,z],[x-2.,z]);
         self.wall("checkpoint",[x-2.,z],[x+2.,z]);
         self.wall("precast_wall",[x+2.,z],[east,z]);
     }
     // A line of sight from outside an insertion court hits a service wall
     // or the back of the depot. Lateral openings lead to two different streets.
-    fn court(&mut self,x:f32,z:f32,flip:f32){
+    pub(crate) fn court(&mut self,x:f32,z:f32,flip:f32){
         let inward= -z.signum();
         let a=[x-flip*5.,z+inward*4.];
         self.wall("precast_wall",a,[x+flip*6.5,a[1]]);
@@ -547,6 +549,7 @@ fn meridian(p:&mut Plan){
 // key, a landmark brush or unique fascia text on new premises.
 pub fn landmarks(name:&str)->Option<&'static [(&'static str,&'static str)]>{
     Some(match name {
+        "highcross"=>crate::highcross::LANDMARKS,
         "switchyard"=>&[
             ("SWITCH","Switch House"),("PARCELS","Parcel Depot"),
             ("tr_b_33","Canal Warehouse"),("spindle_works","Spindle Works"),

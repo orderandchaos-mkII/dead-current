@@ -155,7 +155,7 @@ static VaultSample sampleVault(const Vault &v,float facing) {
         int8_t(cm(v.lipY-v.handY)),int8_t(cm(hand.z*v.dir.x-hand.x*v.dir.z)),
         int8_t(cm(hand.x*v.dir.x+hand.z*v.dir.z))};
 }
-static bool applyVault(const VaultSample &p,Actor &q,float feet) {
+static bool applyVault(const VaultSample &p,Actor &q,float feet,int area) {
     auto &v=q.vault;
     if(!p.rise || !p.cross || !p.drop)return false;
     v.frame=p.frame;v.rise=p.rise;v.cross=p.cross;v.drop=p.drop;
@@ -169,7 +169,9 @@ static bool applyVault(const VaultSample &p,Actor &q,float feet) {
     v.lipY+=v.startY;v.endY+=v.startY;
     v.hand=v.origin+v.dir*(v.near+p.z*.01f)+Vec{-v.dir.z,v.dir.x}*(p.x*.01f);
     v.handY=v.lipY-p.lip*.01f;
-    return v.valid();
+    // Only stand-alone fall events lack a map. Both ends must fit the same district.
+    if(area<0)return v.valid(0) || (mapSize::highcross>=0 && v.valid(mapSize::highcross));
+    return v.valid(area);
 }
 // Group the observations of other runners by field. In a busy frame
 // repeated timings, heights and hand offsets then compress together,
@@ -185,14 +187,14 @@ struct VaultBatch {
             for(int i=0;i<count;++i)m.put(reinterpret_cast<const unsigned char *>(&samples[i])[field]);
         count=0;
     }
-    bool read(Packet &m,Actor &q,float height) {
+    bool read(Packet &m,Actor &q,float height,int area) {
         if(!next) {
             if(!m.read(count) || !count || count>actors)return false;
             for(size_t field=0;field<sizeof(VaultSample);++field)
                 for(int i=0;i<count;++i)
                     if(!m.read(reinterpret_cast<unsigned char *>(&samples[i])[field]))return false;
         }
-        return next<count && applyVault(samples[next++],q,height);
+        return next<count && applyVault(samples[next++],q,height,area);
     }
 };
 Packet encodeStrike(const Strike &s) {
@@ -300,7 +302,7 @@ bool decodeStrike(Packet m, Strike &out) {
             // grip relative to the feet and supplies its own world floor.
             VaultSample sample;
             if(crossing && (thrown || s.body.braced || !m.read(sample) ||
-                !applyVault(sample,s.body,s.body.deck+s.body.jump)))return false;
+                !applyVault(sample,s.body,s.body.deck+s.body.jump,-1)))return false;
         }
     }
     if (m.left() || !s.valid()) return false;
@@ -818,7 +820,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         if(!m.read(x) || !m.read(z) || !m.read(age) || !m.read(s.particle.bearing))return false;
         s.particle.site={x*unit,z*unit};
         s.particle.began=s.tick-age;
-        if(!s.particle.active(s.tick) || !ParticleFall::onMap(s.particle.site))return false;
+        if(!s.particle.active(s.tick) || !ParticleFall::onMap(s.particle.site,s.bits))return false;
     }
     s.fields={};
     for(int i=0;i<clients;++i)if(fields&(1<<i)){
@@ -835,7 +837,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
 #ifdef DC_FULL_DISTRICTS
     s.bits.liftTravel=sliding>>1;
 #endif
-    if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt)))return false;
+    if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt,s.bits.district)))return false;
     if ((night&32) && (!m.read(s.switchboard) || !s.switchboard.valid(s.tick,s.bits)))return false;
     if (night&64) {
         auto &rite=s.rite;
@@ -913,8 +915,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
                 }
                 const float height=elevation(q.pos,s.bits)+deck*unit+q.jump;
                 if(state==4) {
-                    if(!vaults.read(m,q,height))return false;
-                } else if(!m.read(q.vault) || !q.vault.valid())return false;
+                    if(!vaults.read(m,q,height,s.bits.district))return false;
+                } else if(!m.read(q.vault) || !q.vault.valid(s.bits.district))return false;
                 float feet;
                 const Vec at=q.vault.at(q.vault.frame,feet);
                 if(dist(q.pos,at)>.025f || std::abs(height-feet)>.07f)return false;

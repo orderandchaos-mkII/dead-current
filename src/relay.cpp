@@ -56,10 +56,10 @@ void App::relayLog() {
     float list=clamp(ui.w*.21f,222.f,300.f);
     ui.text(52,96,"WITNESS STATEMENTS",14,mint);
     // Fit every record above the bottom rule in both district configurations.
-    constexpr int step=(631-125-36)/total, row=step-3;
+    constexpr int row=rowStep-3;
     for (int i=0;i<total;i++) {
         bool open=available(i,done);
-        float y=125+i*step+(i>=openLeaves ? 36 : 0);
+        float y=rowTop(i);
         if (i==openLeaves) ui.text(52,y-26,"CONTRACT EVIDENCE",14,mint);
         bool hover=mx>=52 && mx<52+list && my>=y && my<y+row;
         if (hover && click) {

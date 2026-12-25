@@ -14,7 +14,7 @@ void load(Renderer &r,const string &dir,int area) {
     r.width=960;
     r.height=540;
     r.finds.read(dir+"finds.bin.gz");
-    auto f=gzopen((dir+(area==2?"meridian.bin.gz":area?"breakwater.bin.gz":"switchyard.bin.gz")).c_str(),"rb");
+    auto f=gzopen((dir+mapSize::slug(area)+".bin.gz").c_str(),"rb");
     CHECK(f);
     float header[2];
     CHECK(gzread(f,header,sizeof header)==sizeof header);
@@ -22,17 +22,16 @@ void load(Renderer &r,const string &dir,int area) {
     r.batches.resize(int(header[0]));
     int bytes=int(r.batches.size()*sizeof(Batch));
     CHECK(gzread(f,r.batches.data(),bytes)==bytes);
-    Renderer::SurfaceStrips strips;
     vector<uint8_t> vertices;
     constexpr size_t block=65536*3;
     for(size_t first=0,count=size_t(header[1]);first<count;first+=block) {
         vertices.resize(std::min(block,count-first)*16);
         CHECK(gzread(f,vertices.data(),vertices.size())==int(vertices.size()));
         r.readLids(area,vertices,first,count);
-        r.collectCover(strips,vertices,first,count);
+        r.collectCover(vertices,first,count);
     }
     CHECK(gzclose(f)==Z_OK);
-    r.indexCover(strips,area);
+    r.indexCover(area);
     r.loaded=area;
 }
 Command pointAt(App &app,V3 target) {
@@ -246,7 +245,8 @@ void inventory(Game &g,Renderer &r) {
         draws+=stocked;
     }
     if(mapSize::full) {
-        const int guaranteedTins[]={8,12,3}, upstairsKits[]={5,4,10};
+        const int guaranteedTins[]={8,12,3,11}, upstairsKits[]={5,4,10,7};
+        static_assert(std::size(guaranteedTins)>=districtCount && std::size(upstairsKits)>=districtCount);
         CHECK(tins==guaranteedTins[g.bits.district] && caches==12 && counter>0 && crate>0);
         CHECK(std::count_if(sites.begin(),sites.end(),[](const Site &s) {
             return s.level && s.pool==Pool::Medic;

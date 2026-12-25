@@ -52,11 +52,12 @@ void App::leaveTrial(){
     v.clearMouth();
     show(Briefing);
 }
-void App::goTo(Vec pos,float yaw,float pitch,const string &where){
-    if(blocked(pos,game.bits)){notify("Landing blocked");return;}
+void App::goTo(Vec pos,float yaw,float pitch,const string &where,float deck){
+    if(!standingRoom(pos,deck,game.bits)){notify("Landing blocked");return;}
     auto &actor=me();
     actor.pos=pos;
-    actor.deck=actor.jump=actor.speed=actor.lean=pack().vy=0;
+    actor.deck=deck;
+    actor.jump=actor.speed=actor.lean=pack().vy=0;
     actor.vault={};actor.onCover=false;
     pack().portal={};
     actor.pose=0;
@@ -73,9 +74,12 @@ void App::visitPin(int n,bool inside){
     walkPin=(n+int(stops.size()))%int(stops.size());
     const auto &camera=stops[walkPin];
     indoors=inside;
-    string label=string(game.bits.district==2?"K2-":game.bits.district==1?"S":"K")+(walkPin<9?"0":"")+to_string(walkPin+1);
+    string label;
+    if(game.bits.district!=mapSize::highcross)
+        label=string(game.bits.district==2?"K2-":game.bits.district==1?"S":"K")+
+            (walkPin<9?"0":"")+to_string(walkPin+1)+"    /    ";
     goTo(inside?camera.inside:camera.street,inside?camera.facing:camera.heading,inside?-.061f:.049f,
-        label+"    /    "+(inside?camera.room:camera.place));
+        label+(inside?camera.room:camera.place));
 }
 // A physical standing position and the renderer's ordinary triangle pick.
 // Jumping here has no effect on loot state or the player's real profile.
@@ -101,7 +105,7 @@ void App::visitView(int n){
     if(!count)return;
     walkView=(n%count+count)%count;
     const auto &s=views[walkView];
-    goTo(s.point,s.yaw,s.pitch,string(s.tag)+"    /    "+s.name);
+    goTo(s.point,s.yaw,s.pitch,string(s.tag)+"    /    "+s.name,s.deck);
 }
 #endif
 void App::save() {
@@ -146,7 +150,7 @@ void App::show(Page n) {
         if((page!=Base && page!=Briefing && page!=Raid && page!=Help) ||
            v.descent>=0 || (alive && game.held(id)))return;
         mapReturn=page;
-        mapView={};
+        mapView.reset(game.bits.district);
     }
     if(page==RaidMap)mapView.dragging=false;
     if((n==Briefing || n==Closet) && alive)return;

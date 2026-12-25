@@ -6,9 +6,14 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const assert=require('node:assert/strict');
 const range=process.argv.includes('--range');
-const root=path.resolve(__dirname,range?'../build/weapon-range/stage':'../docs/play');
+const root=range?path.resolve(__dirname,'../build/weapon-range/stage'):
+  process.env.DC_WEB_DEST?path.resolve(process.env.DC_WEB_DEST):path.resolve(__dirname,'../docs/play');
 const runtime=require('../docs/play/runtime.js');
-const data=new Map(), saves=new Map(), frames=[], shaders=[];
+const reads=new Set();
+class Resources extends Map {
+  get(name) { reads.add(name);return super.get(name); }
+}
+const data=new Resources(), saves=new Map(), frames=[], shaders=[];
 const storage={getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)};
 for (const asset of require(root+'/manifest.json')) {
   const b=fs.readFileSync(path.join(root,asset.path));
@@ -20,7 +25,7 @@ let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
 const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
-let mapUploads=0;
+let mapUploads=0,wallSheets=0,expectedSheets=0;
 let shadowDraws=0,depthPasses=0,filterEdges=false,passEdges=false,portraitPasses=0;
 const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
@@ -37,7 +42,16 @@ const gl=new Proxy({
     }
     if(layout===0x8227)assert.equal(data.byteLength,w*h*2,'water and shelter channels');
   },
-  texImage3D:(target,level,format,w,h,layers)=>{if(w===768 && h===768 && layers===2)floorUploads++;},
+  texImage3D:(target,level,format,w,h,layers)=>{
+    if(w===768 && h===768 && layers===2)floorUploads++;
+    if(w===384 && h===384){expectedSheets=layers;wallSheets=0;}
+  },
+  texSubImage3D:(target,level,x,y,z,w,h,d,format,type,data)=>{
+    assert.equal(z,wallSheets);
+    assert.equal(data.byteLength,w*h*d*3);
+    wallSheets+=d;
+    assert.ok(wallSheets<=expectedSheets);
+  },
   deleteTexture:()=>deleted++,
   viewport:(x,y,w,h)=>frames.push([x,y,w,h]),
   getUniformLocation:(_,name)=>name,
@@ -111,6 +125,15 @@ async function checkRange() {
 async function run() {
   if(range)return checkRange();
   const game=await boot();
+  const highcross=data.has('assets/highcross.bin.gz');
+  if(highcross) {
+    const district=shaders.find(s=>s.includes('#define HIGHCROSS 1'));
+    assert.ok(district);
+    assert.match(district.slice(0,district.indexOf('vec3 hcUpper(')),/precision highp sampler2DArray;/);
+    assert.ok(reads.has('assets/highcross-art.bin.gz'));
+    assert.equal(wallSheets,expectedSheets);
+    assert.ok(wallSheets>20);
+  }
   // Record the sky and the waterline delivered to WebGL at deployment.
   // The fixed test seed must exercise more than one opening across raids.
   const openings=new Set();
@@ -329,7 +352,7 @@ async function run() {
   key(40); check(0);
   key(40); check(2);
   key(40); check(1);
-  // Repeatedly replace all three full-size meshes in the same 512 MiB instance.
+  // Repeatedly replace every full-size mesh in the same 512 MiB instance.
   for (let turn=0;turn<4;turn++) {
     game.dcResize(1280,720);
     key(11); check(3);
@@ -344,6 +367,10 @@ async function run() {
     key(41); check(1);
     assert.ok(game.memory.buffer.byteLength<=512*1048576);
   }
+  if(highcross) {
+    assert.ok(reads.has('assets/highcross.bin.gz'),'Highcross was never loaded');
+    assert.ok(reads.has('assets/highcross-map.bin.gz'),'Highcross map was never opened');
+  }
   assert.ok(openings.size>1,'all deployments used the same opening weather');
   // Reset in a second tab, then simulate the first two tabs closing.
   // Neither pagehide save may recreate the deleted runner.
@@ -352,6 +379,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified workbench, three district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified workbench,',highcross?4:3,'district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

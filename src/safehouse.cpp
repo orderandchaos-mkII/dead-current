@@ -175,16 +175,17 @@ void App::briefing() {
     const float x=left+size+32, w=r-x;
     const bool marsh=game.bits.district==1;
     const bool meridian=game.bits.district==2;
+    const bool central=game.bits.district==3;
     // Each district has a matched pair of in-engine exposures.
     ui.rect(left,95,size,516,panelInk,.93f);
-    ui.plate(game.bits.district + (game.night ? 3 : 0),folio::district,left,95,size,size);
+    ui.plate(game.bits.district + (game.night ? folio::places/2 : 0),folio::district,left,95,size,size);
     for(int j=0;j<40;j++)ui.rect(left,95+size-91+j*2.3f,size,2.34f,panelInk,j/47.f);
     ui.rect(left,95+size-2,size,2,panelInk);
     const float ty=95+size-49;
     ui.rect(left+16,ty,4,30,meridian?blue:marsh?mint:orange);
     wordmark(ui,left+31,ty-4,caps(d.name),31);
-    ui.text(left+size-14,ty+10,meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
-    ui.text(left+2,596,meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
+    ui.text(left+size-14,ty+10,central?"HC   /   04":meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
+    ui.text(left+2,596,central?"HIGHCROSS STATION":meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
     ui.text(left+size-2,596,d.region,13,gray,1);
     if(size<445)ui.text(left+10,95+size+14,"DISTRICT ARCHIVE",12,mint);
     if(!online) {
@@ -229,7 +230,7 @@ void App::briefing() {
 #ifdef DC_DISTRICT_TRIAL
     if(button(x+12,477,w-24,"WALK DISTRICT    /    F5    +    NO HOSTILES",false,34)) walkTrial();
 #else
-    const char *report=meridian?"Showers on the market awnings. The exchange has power.":
+    const char *report=central?"Last train held at the junction. Use the service ramp.":meridian?"Showers on the market awnings. The exchange has power.":
             marsh?"Wind off the locks. Watch the open spans.":"Storm over the cut. Freight line on emergency power.";
     ui.text(x+14,475,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
     const char *exitHint="M   District map.   O O   Check your exits. Jump through when open.";

@@ -53,7 +53,7 @@ inline void publicationMenus(App &app,const string &folder) {
     app.mx=app.my=0;
     for(int d=0;d<districtCount;++d){
         app.chooseDistrict(d);
-        shot(Briefing,std::array<string,3>{"briefing","breakwater-briefing","meridian-briefing"}[d]);
+        shot(Briefing,d?string(mapSize::slug(d))+"-briefing":"briefing");
     }
 }
 
@@ -67,7 +67,7 @@ inline void mapStills(App &app,const string &folder) {
         app.event(e);
     };
     for(int area=0;area<districtCount;area++) {
-        const auto tag=folder+std::array<string,3>{"switchyard","breakwater","meridian"}[area];
+        const auto tag=folder+mapSize::slug(area);
         app.alive=false;
         auto &g=app.game;
         g=Game(1986);

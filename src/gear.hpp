@@ -677,9 +677,18 @@ inline constexpr Mission jobs[] = {
     {"Night shift", BlackBox, 0, 0, 320, 0, 2, "The rail clock started punching names again. The shift log is in the switch house."},
     {"Salt hymn", Idol, 1, 1, 340, 0, 0, "A parcel from the flooded chapel is singing in the depot. Bring me the idol inside."},
     {"Undercurrent", Coil, 1, 1, 225, 1, 2, "The pier gauge keeps sending a tide warning from below the seabed. Bring me its coil."},
-    {"Early edition", Cassette, 1, 1, 265, 2, 1, "The night desk is taking dictation for tomorrow's obituaries. Get me their cassette."}
+    {"Early edition", Cassette, 1, 1, 265, 2, 1, "The night desk is taking dictation for tomorrow's obituaries. Get me their cassette."},
+#ifdef DC_HIGHCROSS
+    {"Last train", Circuit, 0, 0, 255, 3, 2, "The ferry missed the last train by nine minutes. The signal register says everyone made it. Bring me its circuit."},
+    {"Return post", Amber, 1, 1, 425, 3, 0, "Eli sent a piece of amber to the chapel. It came back to the Parcel Exchange. Look in unclaimed mail."},
+#endif
 };
-inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip};
+inline constexpr Item enclosure[] = {
+    RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip,
+#ifdef DC_HIGHCROSS
+    FerrySlip,ChapelSlip,
+#endif
+};
 #else
 inline constexpr Mission jobs[] = {
     {"Dead air", Recording, 0, 0, 140, 0, 0, "My brother went off air in 1980. Last night his voice came back."},

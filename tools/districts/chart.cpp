@@ -26,7 +26,7 @@ void trees(){
     for(int j=0;j<count;j++){
         float x,z,r;
         if(!(cin>>x>>z>>r) || r<=0 || r>14)throw runtime_error("Invalid tree");
-        x=(x+144)*scale;z=(z+208)*scale;r*=scale;
+        x=(x+halfW)*scale;z=(z+halfH)*scale;r*=scale;
         float ground=height(x,z);
         for(int i=0;i<12;i++){
             float a=i*.523599f;
@@ -38,9 +38,32 @@ void trees(){
         }
     }
 }
+// The foot of a high-rise can be shallower than its roof. Printing the
+// whole roof as closed would hide the four-metre passages under it.
+void podiums(){
+    int count;
+    if(!(cin>>count) || count<=0 || count>4096)throw runtime_error("Missing podiums");
+    for(int i=0;i<count;i++){
+        float x,z,w,d,cx,cz,width,depth,top;
+        if(!(cin>>x>>z>>w>>d>>cx>>cz>>width>>depth>>top) ||
+            width<=0 || depth<=0 || top<=0 || abs(cx-x)*2+width>w+.01f || abs(cz-z)*2+depth>d+.01f)
+            throw runtime_error("Invalid podium");
+        int x0=int(ceil((x+halfW-w*.5f)*scale-.5f)),x1=int(ceil((x+halfW+w*.5f)*scale-.5f));
+        int z0=int(ceil((z+halfH-d*.5f)*scale-.5f)),z1=int(ceil((z+halfH+d*.5f)*scale-.5f));
+        if(x0<0 || x1>W || z0<0 || z1>H)throw runtime_error("Off-sheet podium");
+        for(int v=z0;v<z1;v++)for(int u=x0;u<x1;u++){
+            auto &p=world[v*W+u];
+            if(p.h<4.f || roofPixels[v*W+u])throw runtime_error("Missing or overlapping tower base "+to_string(i));
+            if(abs((u+.5f)/scale-halfW-cx)*2<=width && abs((v+.5f)/scale-halfH-cz)*2<=depth)
+                p.access=Access::sealed;
+            else p.group=Family::verge;
+        }
+    }
+}
 Ink pigment(const Pixel &p){
     if(p.access!=Access::none)return p.access==Access::sealed?Shutter:OpenRoof;
     if(p.group==Family::crown)return Tree;
+    if(p.group==Family::verge)return Verge;
     switch(p.m){
         case 1:return Lamp;
         case 2:return Soil;
@@ -107,11 +130,16 @@ void saveChart(const char *name){
 }
 
 int main(int argc,char **argv){
-    if(argc!=3)return 1;
+    if(argc!=3 && argc!=4)return 1;
+    if(argc==4 && string(argv[3])=="H"){
+        const float k=dc::sheet::extent(3);
+        scale/=k; halfW*=k; halfH*=k;
+    }
     readIndex();
     readMesh(argv[1]);
     audit();
     trees();
+    if(argc==4 && string(argv[3])=="H")podiums();
     for(int j=0;j<W*H;j++)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
     saveChart(argv[2]);
 }

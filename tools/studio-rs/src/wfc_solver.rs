@@ -228,6 +228,7 @@ pub struct FlushShopApron {
 
 #[derive(Debug, Clone, Default)]
 pub struct SolvedScene {
+    pub highcross: bool,
     pub buildings: Vec<SolvedBuilding>,
     pub road_network: RoadNetwork,
     pub urban: UrbanContext,
@@ -1452,7 +1453,11 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     // M22: Detect flush street-front buildings within 2.2m of a road sidewalk -> seal arc-chord crescents with continuous pavement!
     let flush_aprons = solve_flush_shop_aprons(scene, &buildings, &road_network);
 
-    let urban = solve_urban_context(scene, &buildings, &mut road_network, &terrain, &flush_aprons);
+    let highcross=scene.name=="highcross";
+    let mut urban = solve_urban_context(scene, &buildings, &mut road_network, &terrain, &flush_aprons);
+    if highcross {
+        crate::highcross::street_plan(&mut urban);
+    }
     // Garden walls and fence posts can terminate on the outside of a
     // building. Fit the glazing after those sightlines are known.
     for b in &mut buildings {
@@ -1461,6 +1466,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     let contours = terrain.extract_contours(0.75);
     let raider_routes = solve_raider_routes(scene, &buildings, &road_network, &terrain);
     SolvedScene {
+        highcross,
         buildings,
         road_network,
         urban,

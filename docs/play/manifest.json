@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 16298885,
-    "sha256": "4bf540a6137c8b9eafab70d75d2f7aabaaac5443a8eebebb409c5d019b6ecee5"
+    "bytes": 19719044,
+    "sha256": "2bb5dbe8c018202b2e421c9d3fbd41fba0491fc8613b438fb6d4d60ff34ab23a"
   },
   {
     "path": "data/type.bin.gz",
@@ -46,8 +46,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13368747,
-    "sha256": "6179a9d8f7f31036c00eee13d2eec86bd845051c1728f9778185df59b462f7dd"
+    "bytes": 13496689,
+    "sha256": "9f49dd486976771910c20df4fba4c5ec7b1e6c20fbbfc3d5e7567311714ef935"
   },
   {
     "path": "data/scene.vert",
@@ -56,8 +56,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 102133,
-    "sha256": "a75aeda2b8ebd126ed5b03ef738d418f11cbd59932819c4fd8f8d22fd3c2fd25"
+    "bytes": 104595,
+    "sha256": "ce9ee2d12f2bee7e8329b4ff727d86bceba02559264cfc973c1506764815a47f"
   },
   {
     "path": "data/paint.glsl",
@@ -83,6 +83,11 @@
     "path": "data/meridian.bin.gz",
     "bytes": 21723461,
     "sha256": "16d9e7eeab2e9ccae1945b040b22e22240f70b6a072bfce49a359cab7a547431"
+  },
+  {
+    "path": "data/highcross.bin.gz",
+    "bytes": 41733762,
+    "sha256": "a2c5cac6882e5fe054ec8b1bf726692388cfcf27fd95856e287b0c750f9462e9"
   },
   {
     "path": "data/brush.bin.gz",
@@ -148,5 +153,20 @@
     "path": "data/meridian-map.bin.gz",
     "bytes": 185758,
     "sha256": "9e977cf68f89afcbcdf123f388aa70b186137fecddefc2c2f23ae6b397b4e940"
+  },
+  {
+    "path": "data/highcross-map.bin.gz",
+    "bytes": 128801,
+    "sha256": "c8e76bd6add0626b96bb39839625b1d7de1743e400b3bc1057921200e264804a"
+  },
+  {
+    "path": "data/highcross-art.bin.gz",
+    "bytes": 7947608,
+    "sha256": "08ee82dc3846a381b1eb2a8edfe6624cd87c3fcbeea5c1a06e82ab91740fe301"
+  },
+  {
+    "path": "data/highcross.glsl",
+    "bytes": 3551,
+    "sha256": "d1f5723b06187297024246b1c8662f3c90d8ee6c151c2850dc75d17338ac0272"
   }
 ]

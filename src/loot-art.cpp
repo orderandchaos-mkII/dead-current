@@ -224,9 +224,8 @@ template<class Callback> void cells(int x1,int z1,int x2,int z2,Callback visit) 
 // Keep the positions of near, opaque scenery. Packing just nine shorts
 // per triangle is cheaper than retaining the entire district buffer or
 // synchronously reading a screen pixel. Windblown grass is not a wall.
-void Renderer::collectCover(SurfaceStrips &strips,const vector<uint8_t> &vertices,
-                            size_t first,size_t total) const {
-    auto &out=strips.emplace_back();
+void Renderer::collectCover(const vector<uint8_t> &vertices,size_t first,size_t total) {
+    if(first==0)coverData.clear();
     const size_t last=first+vertices.size()/16;
     for(const auto &b:batches) {
         // Level 3 contains the permanent road courses and kerbs.
@@ -247,7 +246,7 @@ void Renderer::collectCover(SurfaceStrips &strips,const vector<uint8_t> &vertice
                     std::memcpy(raw,vertices.data()+j+k*16,6);
                     constexpr float ratio=float(mapSize::units)/float(mapSize::localUnits);
                     t.p[3*k+0]=int16_t(std::lround(b.x*quant+raw[0]*ratio));
-                    t.p[3*k+1]=int16_t(std::lround(raw[1]*ratio));
+                    t.p[3*k+1]=int16_t(std::lround(b.originY()*quant+raw[1]*ratio));
                     t.p[3*k+2]=int16_t(std::lround(b.z*quant+raw[2]*ratio));
                 } else {
                     std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
@@ -257,32 +256,32 @@ void Renderer::collectCover(SurfaceStrips &strips,const vector<uint8_t> &vertice
             auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
             if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
                bound(0)>maxCoord || bound(2)>maxCoord)continue;
-            out.push_back(t);
+            coverData.append(t);
         }
     }
 }
 void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
-    SurfaceStrips strips;
-    collectCover(strips,vertices,0,vertices.size()/16);
-    indexCover(strips,area);
+    collectCover(vertices,0,vertices.size()/16);
+    indexCover(area);
 }
-void Renderer::indexCover(const SurfaceStrips &strips,int area) {
+void Renderer::indexCover(int area) {
     cover.assign(span*span,{});
     for(int pass=0;pass<2;pass++) {
-        for(const auto &strip:strips)for(const auto &t:strip) {
+        uint32_t ref=0;
+        for(const auto &strip:coverData.pages)for(const auto &t:strip) {
             auto lo=[&](int k){return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
             auto hi=[&](int k){return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
             cells(lo(0),lo(2),hi(0),hi(2),[&](int k){
                 if(!pass)cover[k].count++;
-                else coverData[cover[k].begin+cover[k].count++]=t;
+                else coverData.order[cover[k].begin+cover[k].count++]=ref;
             });
+            ++ref;
         }
         if(!pass) {
             size_t n=0;
             for(auto &c:cover){c.begin=n;n+=c.count;c.count=0;}
-            // Avoid copying the old area's triangles during growth.
-            if(n>coverData.capacity())vector<CoverTriangle>().swap(coverData);
-            coverData.resize(n);
+            if(n>coverData.order.capacity())vector<uint32_t>().swap(coverData.order);
+            coverData.order.resize(n);
         }
     }
     ruptures.clear();
@@ -341,7 +340,7 @@ void Renderer::readLids(int area,const vector<uint8_t> &vertices,size_t first,si
             const Batch *owner=it!=batches.begin()?&*std::prev(it):nullptr;
             const float ox=owner?owner->x:0.f,oz=owner?owner->z:0.f;
             constexpr float inv=1.f/float(mapSize::localUnits);
-            return {ox+v[0]*inv,v[1]*inv,oz+v[2]*inv};
+            return {ox+v[0]*inv,(owner?owner->originY():0.f)+v[1]*inv,oz+v[2]*inv};
         }
         return {v[0]/float(quant),v[1]/float(quant),v[2]/float(quant)};
     };

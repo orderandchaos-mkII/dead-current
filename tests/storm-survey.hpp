@@ -42,7 +42,7 @@ inline void stormSurvey(App &app,const string &folder) {
         if(!found)throw std::runtime_error("No clear lamp and actor view");
         auto strike=weatherTest::first(g.bits,squall.start);
         for(int quality:{View::Low,View::Ultra}) {
-            const string key=folder+"YBM"[area]+(quality==View::Low?"-low-":"-ultra-");
+            const string key=folder+"YBMH"[area]+(quality==View::Low?"-low-":"-ultra-");
             auto shoot=[&](const char *label,Vec from,Vec aim,float pitch,bool flashes=true){
                 if(blocked(from,g.bits))throw std::runtime_error(key+label+" blocked");
                 View v{};

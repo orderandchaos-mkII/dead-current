@@ -14,6 +14,7 @@ target_include_directories(sim PUBLIC src)
 target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
 
 option(DC_DISTRICT_TRIAL "Build the standalone offline district playtest" OFF)
+option(DC_HIGHCROSS "Include Highcross and its artwork in the native game" ON)
 find_program(DC_NODE NAMES node nodejs REQUIRED)
 file(GLOB WALK_STEMS CONFIGURE_DEPENDS "art/audio/Live/boots-*-walk/*/[123]-*.wav")
 add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/boot-masters.cpp"
@@ -25,6 +26,8 @@ set(DISTRICT_DIR "${CMAKE_CURRENT_BINARY_DIR}/districts")
 set(DISTRICT_CONTENT "${DISTRICT_DIR}/layout.cpp" "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz")
 file(GLOB_RECURSE RAID_INPUTS CONFIGURE_DEPENDS
     tools/studio-rs/src/*.rs tools/studio-rs/src/*.wgsl tools/studio-rs/assets/raids/*.json)
+set(HIGHCROSS_INPUTS ${RAID_INPUTS})
+list(FILTER RAID_INPUTS EXCLUDE REGEX "/src/highcross/")
 foreach(d IN ITEMS Y B M)
   list(APPEND DISTRICT_CONTENT "${DISTRICT_DIR}/${d}.json")
 endforeach()
@@ -41,8 +44,37 @@ add_custom_command(OUTPUT ${DISTRICT_CONTENT}
 get_target_property(SCENARIO_SOURCES sim SOURCES)
 target_sources(sim PRIVATE "${DISTRICT_DIR}/layout.cpp" src/live-reload.cpp)
 target_compile_definitions(sim PUBLIC DC_FULL_DISTRICTS)
+if(DC_HIGHCROSS)
+  target_compile_definitions(sim PUBLIC DC_HIGHCROSS)
+  add_executable(dc-signs tools/districts/highcross-art.cpp)
+  target_link_libraries(dc-signs PRIVATE PkgConfig::runtime ZLIB::ZLIB)
+  set(HIGHCROSS_ART "${DISTRICT_DIR}/highcross-art.bin.gz")
+  set(HIGHCROSS_BOOK "${DISTRICT_DIR}/highcross-directory.tsv")
+  add_custom_command(OUTPUT "${HIGHCROSS_ART}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${DISTRICT_DIR}"
+    COMMAND dc-signs "${PROJECT_SOURCE_DIR}/assets/fonts" "${HIGHCROSS_ART}" "${HIGHCROSS_BOOK}"
+    DEPENDS dc-signs "${HIGHCROSS_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
+  add_custom_target(district-prints DEPENDS "${HIGHCROSS_ART}")
+  set(HIGHCROSS_MESH "${DISTRICT_DIR}/highcross.bin.gz")
+  set(HIGHCROSS_CONTENT "${HIGHCROSS_BOOK}" "${DISTRICT_DIR}/H.json" "${DISTRICT_DIR}/highcross_layout.inc"
+      "${DISTRICT_DIR}/highcross.layout.bin" "${DISTRICT_DIR}/highcross.checks" "${HIGHCROSS_MESH}")
+  add_custom_command(OUTPUT ${HIGHCROSS_CONTENT}
+    COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}" --highcross
+    DEPENDS ${HIGHCROSS_INPUTS} tools/districts/raids.cjs tools/studio-rs/Cargo.toml
+            tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_CONTENT ${HIGHCROSS_CONTENT})
+endif()
 if(DC_DISTRICT_TRIAL)
  target_compile_definitions(sim PUBLIC DC_DISTRICT_TRIAL)
+ if(DC_HIGHCROSS)
+  set(TOUR "${DISTRICT_DIR}/highcross-tour.inc")
+  add_custom_command(OUTPUT "${TOUR}"
+    COMMAND "${DC_NODE}" tools/districts/highcross-guide.cjs "${CMAKE_BINARY_DIR}" --tour
+    DEPENDS tools/districts/highcross-guide.cjs design/maps/highcross/frames.cjs
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_CONTENT "${TOUR}")
+ endif()
 endif()
 add_custom_target(district-layout DEPENDS ${DISTRICT_CONTENT})
 add_executable(dc-charts tools/districts/chart.cpp)
@@ -52,6 +84,13 @@ add_custom_command(OUTPUT ${DISTRICT_MAPS}
   COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}"
   DEPENDS dc-charts district-layout ${DISTRICT_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+if(DC_HIGHCROSS)
+  add_custom_command(OUTPUT "${DISTRICT_DIR}/highcross-map.bin.gz"
+    COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}" H
+    DEPENDS dc-charts district-layout ${HIGHCROSS_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_MAPS "${DISTRICT_DIR}/highcross-map.bin.gz")
+endif()
 add_custom_target(district-maps DEPENDS ${DISTRICT_MAPS})
 set(FRONTEND_SOURCES src/render.cpp src/cast-shadows.cpp src/raid-clock.cpp src/raid-map.cpp src/raid-hud.cpp src/loot-art.cpp src/breach.cpp src/effects.cpp src/medical.cpp src/debrief.cpp src/impacts.cpp src/ragdoll.cpp src/creature-motion.cpp src/anatomy.cpp src/horror-studies.cpp src/apparitions.cpp src/device.cpp src/motion.cpp src/figures.cpp src/app.cpp src/raiders.cpp src/wardrobe.cpp src/inventory.cpp src/workshop.cpp src/settings.cpp src/safehouse.cpp src/archive.cpp src/relay.cpp)
 add_library(frontend STATIC ${FRONTEND_SOURCES})
@@ -86,7 +125,7 @@ list(FILTER BASE_FILES EXCLUDE REGEX "/(silt|kestrel)[.]bin[.]gz$")
 add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS}
-    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" "${CMAKE_BINARY_DIR}/assets"
+    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" ${HIGHCROSS_MESH} ${HIGHCROSS_ART} "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
   COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_FIELD_CAST_BANK}"
@@ -96,6 +135,14 @@ if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/assets/audio")
    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/audio" "${CMAKE_BINARY_DIR}/assets/audio" VERBATIM)
 endif()
 add_dependencies(district district-layout district-maps)
+if(DC_HIGHCROSS)
+  add_dependencies(district district-prints)
+else()
+  # An existing build can switch back to the three-district game.
+  add_custom_command(TARGET district POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/assets/highcross.bin.gz"
+      "${CMAKE_BINARY_DIR}/assets/highcross-map.bin.gz" "${CMAKE_BINARY_DIR}/assets/highcross-art.bin.gz" VERBATIM)
+endif()
 add_dependencies(sim district-layout)
 add_executable(voice-encode EXCLUDE_FROM_ALL tools/voice-encode.cpp)
 target_link_libraries(voice-encode PRIVATE PkgConfig::runtime)
@@ -163,6 +210,11 @@ if(BUILD_TESTING)
  add_executable(field-spacing-tests tests/field-spacing.cpp)
  target_link_libraries(field-spacing-tests PRIVATE sim)
  add_test(NAME field-spacing COMMAND field-spacing-tests)
+ if(DC_HIGHCROSS)
+  add_executable(highcross-tests tests/highcross.cpp)
+  target_link_libraries(highcross-tests PRIVATE sim)
+  add_test(NAME highcross COMMAND highcross-tests)
+ endif()
  add_executable(raid-audit tests/raid-audit.cpp)
  target_link_libraries(raid-audit PRIVATE sim)
  add_test(NAME raid-lifecycle COMMAND raid-audit)
@@ -212,6 +264,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  set(scenario_tests choir terrain puddles visitors haunt-audio undertide flight watch
      navigation gates relief arrivals rivals encounters avoidance battlefield acoustics)
  add_test(NAME runtime-assets COMMAND "${CMAKE_COMMAND}" "-DRUNTIME=${CMAKE_BINARY_DIR}/assets"
+    "-DHIGHCROSS=${DC_HIGHCROSS}"
     -P "${PROJECT_SOURCE_DIR}/tools/runtime-assets.cmake")
  find_program(DC_NODE NAMES node nodejs)
  if(DC_NODE)
@@ -335,7 +388,7 @@ if(APPLE)
     set(DC_INFO "${PROJECT_SOURCE_DIR}/tools/districts/Info.plist")
  endif()
  add_custom_target(mac-app
-     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}" "${DC_DISTRICT_TRIAL}"
+     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}" "${DC_DISTRICT_TRIAL}" "${DC_HIGHCROSS}"
      DEPENDS dead-current district VERBATIM)
  target_link_options(dead-current PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${DC_INFO}")
 endif()

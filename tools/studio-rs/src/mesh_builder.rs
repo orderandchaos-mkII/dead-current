@@ -56,6 +56,12 @@ pub(crate) const WIRE_FACE: f32 = 3.125;
 pub(crate) const WIRE_SIDE: f32 = 3.25;
 
 impl MeshStream {
+    pub(crate) fn recording(&self) -> bool { self.record.is_some() }
+    pub(crate) fn hulls(build:impl FnOnce(&mut MeshStream))->Vec<ScenicSolid> {
+        let mut s=Self{verts:Vec::new(),record:Some(Vec::new())};
+        build(&mut s);
+        s.record.unwrap()
+    }
     pub fn with_capacity(cap: usize) -> Self {
         Self {
             verts: Vec::with_capacity(cap),
@@ -1774,7 +1780,11 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     let net = &solved.road_network;
 
     // 0. Full 3D Subdivided Terrain Mesh (hills, valleys, bumps, berms, tactical divots & subgrade roadbeds!)
-    build_terrain_mesh(&mut s, terrain, net);
+    if solved.highcross {
+        crate::highcross::ground(&mut s, terrain);
+    } else {
+        build_terrain_mesh(&mut s, terrain, net);
+    }
     crate::landmarks::quay::installations(&mut s,solved);
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
         crate::landmarks::freight::track(&mut s,solved,&scene.markers,m);
@@ -2971,7 +2981,11 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
     // 7. Buildings (Modular WFC + Sloped Plinth Foundations, Basement Vents, Entrance Steps & 3D Furnished Interiors + Loot!)
     for b in &solved.buildings {
+        let shell_start = s.verts.len();
         build_building(&mut s, b, terrain);
+        if solved.highcross {
+            crate::highcross::palettes(&mut s.verts[shell_start..],b);
+        }
         if b.spec.landmark==Some("bonded_stores") ||
             (scene.name=="breakwater-docks" && b.base_id=="tr_b_23" && b.spec.id=="warehouse") {
             crate::landmarks::quay::customs(&mut s,b);
@@ -3412,7 +3426,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
     // Render the far side of the cordon in Studio and in the game. This
     // layer is outside the playable space and never adds collision hulls.
-    crate::vista_builder::build_outskirts(&mut s, scene, solved);
+    if !solved.highcross {crate::vista_builder::build_outskirts(&mut s, scene, solved);}
 
     // 12. Raid Markers (Layer 3 — glowing beacon cones sitting cleanly on terrain!)
     for m in &scene.markers {

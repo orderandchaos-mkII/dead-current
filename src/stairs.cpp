@@ -11,7 +11,7 @@ constexpr float start=trial::Stair::start, turn=trial::Stair::turn,
 constexpr float stepLimit=.29f;
 
 bool support(Vec at,float previous,WorldState state,float &next,float radius) {
-    if (!inDistrict(at)) return false;
+    if (!inDistrict(at,0,state.district)) return false;
     const auto &cell=spatial(state).get(at);
     const float ground=elevation(at,state);
     bool found=false;
@@ -78,6 +78,12 @@ bool support(Vec at,float previous,WorldState state,float &next,float radius) {
     }
     return true;
 }
+}
+
+bool standingRoom(Vec at,float deck,WorldState bits) {
+    if(!deck)return !blocked(at,bits);
+    float height=elevation(at,bits)+deck,next;
+    return support(at,height,bits,next,.36f) && std::abs(height-next)<.04f;
 }
 
 void walkPlayer(Actor &a,Vec &step,WorldState bits) {

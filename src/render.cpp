@@ -1,6 +1,7 @@
 #include "render.hpp"
 #include "horror-contact.hpp"
 #include "map-sheet.hpp"
+#include "highcross-prints.hpp"
 #include "district-fog.hpp"
 #include "mist-fx.hpp"
 #include "puddles.hpp"
@@ -111,6 +112,9 @@ void Renderer::init(const string &dir) {
         constants+="#define FOG_REACH "+std::to_string(fog::horizon)+".0\n";
         constants+="#define FOG_SHOULDER "+std::to_string(fog::shoulder)+".0\n";
     }
+#ifdef DC_HIGHCROSS
+    constants+=read("highcross.glsl")+"\n";
+#endif
     program=shaders(read("scene.vert"),constants+read("paint.glsl")+"\n"+read("scene.frag"));
     glUseProgram(program);
     auto uniform = [&](const char *key) {  return glGetUniformLocation(program,  key); };
@@ -234,18 +238,30 @@ void Renderer::init(const string &dir) {
     {
         // Eight engraved building materials and twelve sheets of posters.
         // Sharing the array keeps the shader's sampler budget unchanged.
-        constexpr int edge=384,bytes=edge*edge*3,layers=20;
-        vector<uint8_t> pixels(bytes*layers);
+        constexpr int edge=hcPrints::edge,bytes=edge*edge*3,layers=20+(mapSize::highcross==3?hcPrints::count:0);
+        // Stream a few sheets at a time so the expanded Highcross atlas
+        // doesn't require a second 52 MiB allocation in the WebAssembly heap.
+        constexpr int chunk=4;
+        vector<uint8_t> pixels(bytes*chunk);
+        glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,edge,edge,layers,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
         auto read=[&](const char *name,int start,int length){
             auto f=gzopen((dir+name).c_str(),"rb");
             if(!f)assetError("Missing print atlas "+string(name));
-            const auto n=gzread(f,pixels.data()+start*bytes,bytes*length);
-            const bool valid=n==bytes*length && gzgetc(f)==-1;
+            int offset=0;
+            while(offset<length){
+                const int n=std::min(chunk,length-offset);
+                if(gzread(f,pixels.data(),bytes*n)!=bytes*n)break;
+                glTexSubImage3D(GL_TEXTURE_2D_ARRAY,0,0,0,start+offset,edge,edge,n,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+                offset+=n;
+            }
+            const bool valid=offset==length && gzgetc(f)==-1;
             if(gzclose(f)!=Z_OK || !valid)assetError("Invalid print atlas "+string(name));
         };
         read("walls.bin.gz",0,8);
         read("interiors.bin.gz",8,12);
-        glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,edge,edge,layers,0,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+#ifdef DC_HIGHCROSS
+        read("highcross-art.bin.gz",20,hcPrints::count);
+#endif
     }
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_REPEAT);
@@ -312,7 +328,7 @@ void Renderer::loadDistrict(int area) {
     if(live)std::rewind(live);
 #endif
 #ifdef DC_FULL_DISTRICTS
-    const auto meshPath=assetDir+(area==2?"meridian.bin.gz":area==1?"breakwater.bin.gz":"switchyard.bin.gz");
+    const auto meshPath=assetDir+mapSize::slug(area)+".bin.gz";
 #else
     const auto meshPath=assetDir+(area?"silt.bin.gz":"kestrel.bin.gz");
 #endif
@@ -348,7 +364,6 @@ void Renderer::loadDistrict(int area) {
     glBufferData(GL_ARRAY_BUFFER,count*16,nullptr,GL_STATIC_DRAW);
     {
         constexpr size_t block=65536*3;
-        SurfaceStrips strips;
         vector<uint8_t> vertices;
         for(size_t first=0;first<count;first+=block) {
             vertices.resize(std::min(count-first,block)*16);
@@ -358,13 +373,13 @@ void Renderer::loadDistrict(int area) {
                 const size_t to=std::min(first+vertices.size()/16,size_t(b.start+b.count));
                 if(from>=to || b.level==4)continue;
                 ranges.append(&b-batches.data(),int(from),int(to-from),vertices.data()+(from-first)*16,
-                              {b.x,0,b.z},1.f/mapSize::localUnits);
+                              {b.x,b.originY(),b.z},1.f/mapSize::localUnits);
             }
             glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
             readLids(area,vertices,first,count);
-            collectCover(strips,vertices,first,count);
+            collectCover(vertices,first,count);
         }
-        indexCover(strips,area);
+        indexCover(area);
     }
     vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
@@ -1065,8 +1080,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
         const float slope = width / (height * focal);
         // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
-        if ((b.level != 3 && d > b.r + fog::draw) ||
-            (std::abs(sp) < .65f &&
+        if (d > b.r + (b.skyline()?300.f:fog::draw) ||
+            (!b.skyline() && std::abs(sp) < .65f &&
              (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
                                                                 b.r * std::sqrt(1 + slope * slope) +
                                                                 std::abs(sp) * 25)))
@@ -1083,9 +1098,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         for (int i = 0; i < count; i++) {
             if(depthOnly && visible[i].first>40)break;
             auto b = visible[i].second;
-            if(depthOnly && b->level==3)continue;
+            if(depthOnly && b->skyline())continue;
             if constexpr (mapSize::full) {
-                glUniform3f(u.coordOrigin, b->x, 0.f, b->z);
+                glUniform3f(u.coordOrigin, b->x, b->originY(), b->z);
                 ranges.submit(b-batches.data(),frustum,[&](int start,int n){draw(start,n);});
             } else draw(int(b->start), int(b->count));
         }
@@ -1185,6 +1200,40 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         if (std::abs(l.x-q.x)<42 && std::abs(l.z-q.z)<42 &&
             sy*(l.x-q.x)-cy*(l.z-q.z)>-.15f && dist(q,l)<42 && !g.outage(l) && visibleLight(l,l.y))
             haze(l.x, l.y, l.z, 1.94f, gels[l.tint] * (supply.gain(l)*(here < 0 ? .138f : .085f)));
+#ifdef DC_HIGHCROSS
+    // Long views of the avenue pick up the sodium lamps over the two
+    // kerbs. Use the actual bowls and the supply state, including outages.
+    // The normal depth, smoke and fog tests still apply to both halos.
+    if (g.bits.district==mapSize::highcross && !v.menu && v.quality) {
+        const auto &district=trial::layout(g.bits.district);
+        for(const auto &s:district.sources) {
+            if(s.kind!=trial::trafficSignal)continue;
+            const Vec delta=s.pos-q;
+            const float side=s.seed?1.f:-1.f;
+            if(delta.z*side>-.4f || sy*delta.x-cy*delta.z<2.f)continue;
+            float d=delta.len();
+            if(d>74.f || d<1.f || g.outage(s.pos) || !visibleLight(s.pos,s.height))continue;
+            float strength=clamp(-delta.z*side/d*1.65f-.35f,0.f,1.f);
+            auto red=Color{1.f,.079f,.037f}*strength;
+            haze(s.pos.x,s.height,s.pos.z+side*.04f,.205f+.012f*d,red*.824f);
+            haze(s.pos.x,s.height,s.pos.z+side*.09f,.91f+.021f*d,red*(.16f+.11f*air.rain));
+        }
+        for (auto index:district.streetlights) {
+            const auto &l=lamps[index];
+            const Vec delta=l-q;
+            const float along=sy*delta.x-cy*delta.z;
+            if (along<2.f || along>73.f || std::abs(cy*delta.x+sy*delta.z)>along*1.45f+3.f)
+                continue;
+            float d=delta.len();
+            if(d>73.f || g.outage(l) || !visibleLight(l,l.y-.08f))continue;
+            const auto col=l.tint==3?Color{1.f,.55f,.19f}:Color{.39f,.72f,1.f};
+            const auto centre=l-delta*(.27f/d);
+            float gain=supply.gain(l)*(.74f+.26f*air.rain)*std::min(1.f,d*.136f);
+            haze(centre.x,l.y-.09f,centre.z,.57f+.016f*d,col*(.58f*gain));
+            haze(centre.x,l.y-.26f,centre.z,1.47f+.034f*d,col*((.11f+.095f*air.rain)*gain));
+        }
+    }
+#endif
     // Small, depth-tested particulate highlights in the nearest pools of light.
     for (int k = 0; k < 3; k++)
         if (auto l = selected[k]; l && near[k] < 13 && !g.outage(*l)) {

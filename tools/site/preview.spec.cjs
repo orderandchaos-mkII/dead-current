@@ -511,7 +511,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
   // Sample the RGB upload against the real indexed sheet, independent of
   // gamma, interpolation, scene quality and the runner's starting point.
   const expected=[];
-  for(const area of ['switchyard','breakwater','meridian']){
+  for(const area of ['switchyard','breakwater','meridian','highcross']){
     await key(expected.length?'ArrowRight':'m',16);
     const image=require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'play/data/'+area+'-map.bin.gz')));
     expected.push(Array.from({length:32},(_,i)=>image[image[768+(i+1)*55931]*3]));
@@ -530,10 +530,10 @@ test('district maps load on demand, follow the selector and resume a live raid',
   const move=(x,y)=>page.mouse.move(box.x+x*box.height/720,box.y+y*box.height/720);
   await move(426,330);await page.mouse.wheel(0,-100);
   await page.mouse.down();await move(350,210);await page.mouse.up();
-  await shot(page,'meridian-map-detail');
+  await shot(page,'highcross-map-detail');
   await key('Home',16);
   await move(833,206);await page.mouse.down();await page.mouse.up();
-  await shot(page,'meridian-exit');
+  await shot(page,'highcross-exit');
   await move(853,670);await page.mouse.down();await page.mouse.up();
   await at(1);
   expect(await page.evaluate(()=>window.prints)).toEqual(expected);
@@ -583,9 +583,9 @@ test('ending a raid renders the report and allows another deployment',async({pag
   await page.keyboard.press('Enter'); await at(1);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await shot(page,'redeployed');
-  // Visit Breakwater and Meridian in the same WebGL context, checking
+  // Visit the other three maps in the same WebGL context, checking
   // the actual briefing and first-person draw at each mesh change.
-  for(const district of ['breakwater','meridian']){
+  for(const district of ['breakwater','meridian','highcross']){
     await page.keyboard.press('h'); await at(3);
     await page.waitForFunction(()=>!document.pointerLockElement);
     await click(145,605); await at(8);

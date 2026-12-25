@@ -32,7 +32,7 @@ vector<uint8_t> makeBasins(int district) {
     };
     // Shallow hollows and their smaller, connected lobes. No random draws
     // from the raid stream, no per-frame generation and no extra geometry.
-    constexpr int east=int(mapSize::across/6),north=int(mapSize::edge/6);
+    const int east=int(mapSize::widthLimit(district)/6),north=int(mapSize::depthLimit(district)/6);
     for(int j=-north;j<=north;++j)for(int i=-east;i<=east;++i) {
         const float px=(random()-.5f)*4, pz=(random()-.5f)*4;
         const Vec p{i*6.f+px,j*6.f+pz};
@@ -61,7 +61,7 @@ vector<uint8_t> makeBasins(int district) {
     // against edges before filtering to avoid a wet seam indoors.
     for(int i=0;i<side*side;++i)if(mask[i]) {
         const Vec p{(i%side+.5f)*cell-mapSize::half,(i/side+.5f)*cell-mapSize::half};
-        if (!inDistrict(p,.35f) || sheltered(p,bits) || ground(p,bits)==Timber) {
+        if (!inDistrict(p,.35f,bits.district) || sheltered(p,bits) || ground(p,bits)==Timber) {
             mask[i]=0;
             continue;
         }
@@ -72,28 +72,16 @@ vector<uint8_t> makeBasins(int district) {
     return mask;
 }
 }
-#ifdef DC_FULL_DISTRICTS
 namespace {
-vector<uint8_t> k2Basins;
-bool k2BasinsReady=false;
+std::array<vector<uint8_t>,districtCount> basinCache;
 }
-#endif
 const vector<uint8_t> &basins(int district) {
-#ifdef DC_FULL_DISTRICTS
-    if (district==2) {
-        if (!k2BasinsReady) { k2Basins=makeBasins(2); k2BasinsReady=true; }
-        return k2Basins;
-    }
-#endif
-    if (district==1) {static const auto marsh=makeBasins(1);return marsh;}
-    static const auto town=makeBasins(0);return town;
+    auto &mask=basinCache[district];
+    if(mask.empty())mask=makeBasins(district);
+    return mask;
 }
 void reset(int district) {
-#ifdef DC_FULL_DISTRICTS
-    if (district==2) { k2Basins.clear(); k2BasinsReady=false; }
-#else
-    (void)district;
-#endif
+    if(unsigned(district)<districtCount)basinCache[district].clear();
 }
 // Interleave the basin field with the shelter footprint once at district load.
 // A room viewed from a doorway stays sheltered even if the camera is outside.

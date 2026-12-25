@@ -109,6 +109,7 @@ fn labels(name:&str)->[&'static str;2]{
         "switchyard"=>["Shift recorder","Chapel consignment"],
         "breakwater-docks"=>["Refrigeration kit","Tide gauge kit"],
         "meridian-ward"=>["Exchange log","Night desk kit"],
+        "highcross"=>["Signal register","Unclaimed mail"],
         _=>["",""]
     }
 }

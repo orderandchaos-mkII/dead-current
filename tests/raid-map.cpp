@@ -37,14 +37,15 @@ void checkSheet(const string &root,int area) {
     // A swapped district, a mirrored axis or an outdated crop can all
     // decode cleanly. Each live landmark should land on its printed roof.
     for(auto &room:district.rooms) {
-        int x=int((room.x+sheet::width*.5f)*sheet::density);
-        int y=int((room.z+sheet::height*.5f)*sheet::density);
+        int x=int((room.x/sheet::extent(area)+sheet::width*.5f)*sheet::density);
+        int y=int((room.z/sheet::extent(area)+sheet::height*.5f)*sheet::density);
         CHECK(x>=0 && x<sheet::cols && y>=0 && y<sheet::rows);
         CHECK(image[sheet::palette+y*sheet::cols+x]/16==sheet::OpenRoof);
     }
     for(float width:{1080.f,1280.f,1728.f}) {
         const Bounds b=MapView::panel(width);
         MapView view;
+        view.reset(area);
         for(auto points:{district.spawns,district.approaches})for(Vec point:points) {
             Vec q=view.screen(b,point);
             CHECK(b.hit(q.x,q.z) && dist(view.worldPoint(b,q),point)<.001f);
@@ -54,15 +55,15 @@ void checkSheet(const string &root,int area) {
             const Vec q=view.screen(b,exit);
             CHECK(q.x>b.x+10 && q.x<b.x+b.w-10 && q.z>b.y+10 && q.z<b.y+b.h-10);
         }
-        view={};
+        view.reset(area);
         auto cursor=view.screen(b,{-15,17});
         view.magnify(b,cursor,4);
         CHECK(dist(view.worldPoint(b,cursor),{-15,17})<.001f);
         view.magnify(b,cursor,100);
-        CHECK(view.zoom==MapView::maxZoom);
+        CHECK(view.zoom==MapView::maxZoom*view.extent);
         view.pan(b,{8000,-8000});
         Vec corner=view.worldPoint(b,{b.x+b.w-5,b.y+5});
-        CHECK(corner.x<=sheet::width*.5f+.01f && corner.z>=-sheet::height*.5f-.01f);
+        CHECK(corner.x<=sheet::width*.5f*view.extent+.01f && corner.z>=-sheet::height*.5f*view.extent-.01f);
         view.magnify(b,cursor,.01f);
         CHECK(view.zoom==1 && view.centre.len()<.001f);
     }
@@ -77,6 +78,7 @@ void checkSession(int area) {
     CHECK(app.page==RaidMap);
     for(int i=0;i<area;i++)key(app,SDL_SCANCODE_RIGHT);
     CHECK(game.bits.district==area);
+    CHECK(app.mapView.extent==sheet::extent(area));
     app.online=true;
     key(app,SDL_SCANCODE_LEFT);
     CHECK(game.bits.district==area);

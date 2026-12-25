@@ -192,10 +192,12 @@ void reservations() {
     }
     std::printf("District %d / %d legal arrivals including %d named\n",district,count,named);
 }
-// Three real starts where a Hollow had space to forage but its longer
+// Real starts where a Hollow had space to forage but its longer
 // patrols across the block all ran into the backs of buildings.
 void yardPatrol() {
-    const int id=std::array<int,3>{25,9,7}[district];
+    constexpr int patrols[]={25,9,7,24}; // Highcross watches the civic crossing.
+    static_assert(districtCount<=std::size(patrols));
+    const int id=patrols[district];
     const unsigned run=district==2?5u:0u;
     auto g=std::make_unique<Game>(144451u+run*0x9e3779b9u);
     CHECK(g->selectDistrict(district) && g->command(0,{Action::Deploy}));

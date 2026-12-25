@@ -755,7 +755,7 @@ void commit(Game &g,int id,Vec target) {
         // The photographed patch is telegraphed before exposure. Use
         // the same quantised floor point on the client and in attack().
         const Vec mark=target+b.track.pace*((f.wind+2)*tick);
-        if (inDistrict(mark) && rayFree(g,v.pos,mark) && !g.smoke(v.pos,mark)) target=mark;
+        if (inDistrict(mark,0,g.bits.district) && rayFree(g,v.pos,mark) && !g.smoke(v.pos,mark)) target=mark;
     }
     const Vec gap=target-v.pos;
     const float d=gap.len();

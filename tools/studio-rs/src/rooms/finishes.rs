@@ -390,7 +390,9 @@ pub fn dress(s: &mut MeshStream, b: &SolvedBuilding) {
                     continue;
                 }
                 let j = printed.iter().filter(|&&a| a == w.room).count();
-                prints::display(s, g, w, j, seed);
+                if !crate::highcross::placard(s,g,o,w.room,j,w.seed) {
+                    prints::display(s, g, w, j, seed);
+                }
                 printed.push(w.room);
             }
         }

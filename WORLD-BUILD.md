@@ -1,5 +1,7 @@
 # Dead Current · Three districts after dark
 
+For the fourth district, see [Highcross](design/maps/highcross/README.md) and its [parcel book](tools/studio-rs/src/highcross/addresses.rs). The studies below cover the first three.
+
 [Play solo](https://orderandchaos-mkii.github.io/dead-current/play/) · [Field atlas](https://orderandchaos-mkii.github.io/dead-current/atlas/) · [Controls and contracts](README.md#first-raid) · [Rooms and openings](INTERIORS.md) · [Build the maps](SITE.md#field-atlas)
 
 The brief was to make three places a raider could learn by sight and sound. Leave a usable way round a wall, put the ammunition where someone would have needed it, and give the player a reason to think twice before crossing a lit street. It’s 1991 in Kestrel. The switchboard has kept working since the black sun split the city open in 1980.

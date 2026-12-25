@@ -16,7 +16,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
     log<<std::setprecision(9);
     int taken=0;
     for(int area=0;area<districtCount;++area){
-        string prefix=string(1,"YBM"[area])+"-";
+        string prefix=string(1,"YBMH"[area])+"-";
         g.bits.district=area;
         g.reset();
         g.night=night;
@@ -206,7 +206,8 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(int j=0;j<4;j++){
             // Show both banks of coils and the usable perimeter. Keep
             // the dock gate clear of the fence at the end of the approach.
-            static const float offset[3][4]={{-2.87f,0.f,0.f,0.f},{3.23f,0.f,0.f,0.f},{0.f,0.f,0.f,2.7f}};
+            static const float offset[][4]={{-2.87f,0.f,0.f,0.f},{3.23f,0.f,0.f,0.f},{0.f,0.f,0.f,2.7f},{0.f,0.f,0.f,0.f}};
+            static_assert(districtCount<=std::size(offset));
             Vec target=m.exits[j];
             float aim=offset[area][j];
             Vec from=target+Vec{aim,(target.z>0?-1.f:1.f)*(aim?6.38f:7.04f)};
@@ -307,6 +308,14 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             picture("quay");
             snap("pier",{65,45},{86,28},.16f);
             picture("cold");
+        }else if(area==mapSize::highcross){
+            snap("crossing",{2,-10},{-2,-70},.152f);
+            snap("gallery",{0,-27},{0,-105},.068f);
+            snap("dispatch",{14,-117},{22,-111},.063f);
+            snap("archive",{-13,-107},{-22,-100},.072f);
+            snap("line",{-3.12f,57},{3,-72},.122f);
+            snap("subway",{139.5f,-33},{143,-1},-.059f);
+            snap("booth",{-8,45},{-15.6f,50},.084f);
         }else{
             snap("clock",{87,127},{132,124},.23f);
             snap("skyline",{52,-138},{51,-191},.23f);

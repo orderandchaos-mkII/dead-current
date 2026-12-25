@@ -21,7 +21,7 @@ fn required(room: Use) -> &'static [&'static [&'static str]] {
         Cold => &[&["brine", "chest-freezer"]],
         Diner => &[&["diner-booth"]],
         Electronics => &[&["scope-bench"]],
-        Exchange => &[&[crate::exchange::DESK]],
+        Exchange => &[&[crate::exchange::DESK, "hc-signal-desk"]],
         Fish => &[&["fish-ice"]],
         Freight | Store => &[&["warehouse-rack"]],
         Garage => &[&["hoist"]],
@@ -40,7 +40,7 @@ fn required(room: Use) -> &'static [&'static [&'static str]] {
         Records => &[&["index-steel"]],
         Shelter => &[&["bunk-pair"]],
         Sorting => &[&["pigeonholes"]],
-        Stall => &[&["teller"]],
+        Stall => &[&["teller", "hc-ticket-machine"]],
         Tapes => &[&["rental"], &["display-wall"]],
         Workshop => &[&["tools"]],
     }
@@ -81,7 +81,7 @@ fn furnished_at_every_address() {
             }
             for (level, f) in tenant.floors.iter().enumerate() {
                 assert!(titles.insert(f.title), "Duplicate floor title {}", f.title);
-                let ids: Vec<_> = if level == 0 {
+                let mut ids: Vec<_> = if level == 0 {
                     b.interior_props.iter().map(|a| a.asset_id).collect()
                 } else {
                     b.upstairs
@@ -92,6 +92,9 @@ fn furnished_at_every_address() {
                         .map(|a| a.id)
                         .collect()
                 };
+                if solved.highcross {
+                    ids.extend(crate::highcross::floor_kit(tenant.door_code(), level as u32).map(|(name,_)|name));
+                }
                 assert!(
                     ids.len() >= 3,
                     "{address} / {} has little furniture",
@@ -115,7 +118,7 @@ fn furnished_at_every_address() {
         }
         assert_eq!(
             count,
-            addresses::book(district).len(),
+            addresses::book(district).count(),
             "{district} contains a stale address"
         );
         assert!(glass > 0 && boards > 0 && glass <= 256);

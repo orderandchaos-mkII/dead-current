@@ -1156,6 +1156,22 @@ fn fitted_stations() {
                 continue;
             }
             let mut mesh = MeshStream::with_capacity(128);
+            if world.highcross {
+                // These stations are built on the floor and include the
+                // upper cabinetry. Exercise the real fitted kit, in metres
+                // relative to the same parcel origin as the atlas.
+                crate::highcross::equipment(&mut mesh, b, Frame::new(0., 0.06, 0., 0., 1.));
+                assert!(seen.insert(key));
+                assert!(!mesh.verts.is_empty(), "{key}");
+                assert!(crate::highcross::plant(b, 0).next().is_some(), "{key} has no hulls");
+                for v in &mesh.verts {
+                    let [x,y,z]=v.pos;
+                    assert!(x>=0. && x<=b.bounds.w && z>=0. && z<=b.bounds.d &&
+                        y>=0. && y<=b.style.max_floors as f32*b.style.story_height+0.02,
+                        "{key} beyond the shell at {:?}", v.pos);
+                }
+                continue;
+            }
             equipment(&mut mesh, b);
             assert!(!mesh.verts.is_empty(), "{key}");
             assert!(seen.insert(key));
@@ -1209,5 +1225,5 @@ fn fitted_stations() {
             }
         }
     }
-    assert_eq!(seen.len(), 23);
+    assert_eq!(seen.len(), 23 + crate::highcross::LANDMARKS.len());
 }

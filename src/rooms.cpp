@@ -95,10 +95,11 @@ float absorption(const acoustic::Space &r,WorldState bits) {
     // keep more of the early return than soft goods and stocked shelves.
     constexpr float alpha[][7]={{.29f,.30f,.36f,.27f,.44f,.34f,.31f},
                                 {.177f,.26f,.41f,.24f,.484f,.38f,.44f}};
-    constexpr float material[3][7]={
+    constexpr float material[][7]={
         {.31f,.22f,.25f,.35f,.34f,.32f,.29f},
         {.19f,.27f,.25f,.22f,.41f,.38f,.32f},
         {.16f,.28f,.39f,.34f,.31f,.21f,.37f},
+        {.23f,.31f,.29f,.33f,.41f,.22f,.26f},
     };
     float a=r.paired>=0 ? (mapSize::full ? material[bits.district][r.paired] : alpha[bits.district==1][r.paired]) : .33f;
     for(int j=0;j<r.count;j++)

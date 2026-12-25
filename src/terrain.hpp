@@ -4,7 +4,7 @@
 namespace terrain {
 #ifdef DC_FULL_DISTRICTS
 inline constexpr int side=mapSize::half+1;
-extern int16_t samples[3][side*side];
+extern int16_t samples[districtCount][side*side];
 #else
 inline constexpr int side=101;
 inline constexpr int16_t samples[][side*side]={

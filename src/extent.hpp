@@ -16,10 +16,23 @@ inline constexpr bool trial=false;
 inline constexpr int half=full?512:96;
 inline constexpr int units=full?64:256;
 inline constexpr int localUnits=full?512:units;
+// Upper skyline batches encode world Y in a second signed local cell.
+inline constexpr float batchOriginY(float layer) { return layer==5.f?96.f:0.f; }
 inline constexpr int surface=full?2048:512;
 inline constexpr int batches=full?4096:512;
 inline constexpr float edge=full?380.f:85.65f;
 inline constexpr float across=full?209.f:edge;
+#ifdef DC_HIGHCROSS
+inline constexpr int highcross=3;
+#else
+inline constexpr int highcross=-1;
+#endif
+inline constexpr float widthLimit(int area) {return area==highcross?302.f:across;}
+inline constexpr float depthLimit(int area) {return area==highcross?422.f:edge;}
+inline constexpr float maxAcross=widthLimit(3), maxEdge=depthLimit(3);
+inline constexpr const char *slug(int area) {
+    return area==3?"highcross":area==2?"meridian":area==1?"breakwater":"switchyard";
+}
 #ifdef DC_FULL_DISTRICTS
 inline constexpr const char *profile=trial?"AfterDarkTrial":"DeadCurrentAfterDark";
 #else

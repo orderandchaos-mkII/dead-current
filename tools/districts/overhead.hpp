@@ -16,7 +16,8 @@
 namespace {
 using namespace std;
 using Byte=unsigned char;
-constexpr int scale=12, W=288*scale,H=416*scale;
+constexpr int W=288*12,H=416*12;
+float scale=12,halfW=144,halfH=208;
 struct Colour {
     float r,g,b;
     Colour operator*(float v)const{return {r*v,g*v,b*v};}
@@ -36,7 +37,7 @@ struct Vertex {
 static_assert(sizeof(Vertex)==16);
 struct P {
     float x,y,h;
-    P(Vertex a,float ox,float oz):x((144+ox+a.x/512.f)*scale),y((208+oz+a.z/512.f)*scale),h(a.y/512.f){}
+    P(Vertex a,float ox,float oz):x((halfW+ox+a.x/512.f)*scale),y((halfH+oz+a.z/512.f)*scale),h(a.y/512.f){}
 };
 // The Studio batcher spatially sorts the mesh. Recover roofs from the
 // packed horizontal tar faces independently of the grouping and colours.
@@ -89,7 +90,7 @@ void audit(){
         error=max(error,r.error);
         for(int i=-8;i<=8;i++)for(int j=-8;j<=8;j++){
             float u=r.w*i/16.f,v=r.d*j/16.f;
-            int x=int((r.x+r.c*u-r.s*v+144)*scale),y=int((r.z+r.s*u+r.c*v+208)*scale);
+            int x=int((r.x+r.c*u-r.s*v+halfW)*scale),y=int((r.z+r.s*u+r.c*v+halfH)*scale);
             if(x<0 || x>=W || y<0 || y>=H || !roofPixels[y*W+x] || roofs[roofPixels[y*W+x]-1].group!=r.group)
                 throw runtime_error("Missing roof surface inside "+r.id);
             samples++;
@@ -150,7 +151,8 @@ void readMesh(const string &path){
         load(block.data(),n*sizeof(Vertex));
         for(int j=i?0:3;j<n;j+=3){
             while(range+1<batches.size()/6 && batches[6*(range+1)]<=i+j)range++;
-            if(batches[6*range+5]==2)continue;
+            const float level=batches[6*range+5];
+            if(level==2 || level==5 || (level==3 && scale<12))continue;
             triangle(block[j],block[j+1],block[j+2],batches[6*range+2],batches[6*range+3]);
         }
         i+=n;
@@ -163,8 +165,8 @@ float height(int x,int y){return world[clamp(y,0,H-1)*W+clamp(x,0,W-1)].h;}
 // sample centre. The ground lookup uses the gameplay UV transform
 // and bilinear filtering of the actual 2048² RGBA survey texture.
 array<float,4> pavement(int x,int y){
-    float tx=(.5f*(x*2+1)/scale-144)*2+1023.5f;
-    float ty=(.5f*(y*2+1)/scale-208)*2+1023.5f;
+    float tx=(.5f*(x*2+1)/scale-halfW)*2+1023.5f;
+    float ty=(.5f*(y*2+1)/scale-halfH)*2+1023.5f;
     int u=int(tx),v=int(ty);
     float dx=tx-u,dy=ty-v;
     int i=v*2048+u;

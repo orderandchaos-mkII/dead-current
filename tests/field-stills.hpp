@@ -58,7 +58,7 @@ inline void fieldStills(App &app,const string &out) {
         const auto &area=world(g.bits);
         const Vec gate=area.exits[service];
         for (int n=0;n<64 && (area.spawns[g.raidSeed%clients].z>0)!=(gate.z>0);n++) g.reset();
-        const string prefix=std::array<string,3>{"switchyard-","breakwater-","meridian-"}[d];
+        const string prefix=string(mapSize::slug(d))+"-";
         app.show(Briefing);
         require(app.page==Briefing,"district briefing");
         frame(prefix+"route");

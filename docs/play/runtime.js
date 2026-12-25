@@ -122,6 +122,7 @@
       glBufferData: (target,size,ptr,usage)=>gl.bufferData(target,ptr ? m.u8().subarray(ptr,ptr+size) : size,usage),
       glTexImage2D: (t,l,i,w,h,b,f,ty,p)=>gl.texImage2D(t,l,i,w,h,b,f,ty,pixels(p,w,h,1,f)),
       glTexImage3D: (t,l,i,w,h,d,b,f,ty,p)=>gl.texImage3D(t,l,i,w,h,d,b,f,ty,pixels(p,w,h,d,f)),
+      glTexSubImage3D: (t,l,x,y,z,w,h,d,f,ty,p)=>gl.texSubImage3D(t,l,x,y,z,w,h,d,f,ty,pixels(p,w,h,d,f)),
       glTexSubImage2D: (t,l,x,y,w,h,f,ty,p)=>gl.texSubImage2D(t,l,x,y,w,h,f,ty,pixels(p,w,h,1,f)),
       glDrawBuffers: (n,ptr)=>gl.drawBuffers(m.i32().subarray(ptr>>>2,(ptr>>>2)+n)),
       glFramebufferTexture2D: (t,a,b,o,l)=>gl.framebufferTexture2D(t,a,b,objects[o],l),

@@ -1,5 +1,8 @@
 #include "audio.hpp"
 #include "navigation.hpp"
+#ifdef DC_HIGHCROSS
+#include "highcross-routes.hpp"
+#endif
 #include <iostream>
 #include <stdexcept>
 
@@ -45,7 +48,7 @@ void opening(int area) {
     g.reset();
     CHECK(g.relief.opening.count()==firstShift && g.relief.musterAt==militiaStart);
 }
-void checkApproaches(int area) {
+int checkApproaches(int area,bool skirt=false) {
     int runs=0,saw=0,heard=0,exchanges=0;
     std::bitset<clients> starts;
     // A dozen runs made one uncommon opening decide the encounter rate.
@@ -62,7 +65,14 @@ void checkApproaches(int area) {
         starts.set(slot);
         const Actor &ear=g.a[0];
         vector<Vec> path;
-        CHECK(nav::path(ear.pos,world(g.bits).spawns[(slot+3)%clients],g.bits,path));
+#ifdef DC_HIGHCROSS
+        if(area==mapSize::highcross) {
+            CHECK(highcrossStudy::trace(slot,skirt,g.bits,path));
+        } else
+#endif
+        {
+            CHECK(nav::path(ear.pos,world(g.bits).spawns[(slot+3)%clients],g.bits,path));
+        }
         bool seen=false,fight=false,audible=false;
         for (int t=0;t<militiaStart+45*60 && g.live();t++) {
             while (!path.empty() && dist(path.back(),ear.pos)<.09f) path.pop_back();
@@ -107,12 +117,13 @@ void checkApproaches(int area) {
         exchanges+=fight;
         heard+=audible;
     }
-    std::cout<<districts[area].name<<" / "<<runs<<" openings, "<<saw<<" patrol sightings, "
+    std::cout<<districts[area].name<<(skirt?" service roads":"")<<" / "<<runs<<" openings, "<<saw<<" patrol sightings, "
              <<exchanges<<" militia-rival fights, "<<heard<<" carried to the player\n";
     CHECK(starts.all());
-    CHECK(saw*3>=runs*2);
+    if(!skirt)CHECK(saw*3>=runs*2);
     CHECK(exchanges*3>=runs*2);
     CHECK(heard*3>=runs);
+    return saw;
 }
 
 // Isolate one distant gun from the weather, checking the actual playback
@@ -161,5 +172,13 @@ void reports() {
 
 int main() try {
     reports();
-    for (int k=0;k<districtCount;k++) {opening(k);checkApproaches(k);}
+    for (int k=0;k<districtCount;k++) {
+        opening(k);
+        [[maybe_unused]] const int direct=checkApproaches(k);
+#ifdef DC_HIGHCROSS
+        // The same firefights should still carry across the street, but
+        // following the service roads should expose fewer patrols.
+        if(k==mapSize::highcross)CHECK(3*checkApproaches(k,true)<=2*direct);
+#endif
+    }
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

@@ -76,6 +76,10 @@ struct Vertex {
 };
 struct Batch {
     float start, count, x, z, r, level;
+    // The upper half of a tower is packed relative to a raised datum.
+    // Preserve the two millimetre grid and the original six-float header.
+    bool skyline() const {return level==3 || level==5;}
+    float originY() const {return mapSize::batchOriginY(level);}
 };
 // Each state owns two independent LODs. Visible objects share a single
 // dynamic draw, including the five UV-painted shells.
@@ -169,11 +173,25 @@ struct Renderer {
     struct CoverTriangle {int16_t p[9];};
     struct CoverCell {unsigned begin=0,count=0;};
     vector<CoverCell> cover;
-    vector<CoverTriangle> coverData;
-    // A strip holds only the opaque triangles needed for close-range tests.
-    using SurfaceStrips = vector<vector<CoverTriangle>>;
-    void collectCover(SurfaceStrips &,const vector<uint8_t> &,size_t first,size_t total) const;
-    void indexCover(const SurfaceStrips &,int area);
+    // Keep one copy of each nearby triangle, even if it spans many cells.
+    // Fixed pages are reusable by the web heap across district changes.
+    struct SurfaceIndex {
+        static constexpr unsigned pageSize=16384;
+        vector<vector<CoverTriangle>> pages;
+        vector<uint32_t> order;
+        void clear() {pages.clear();order.clear();}
+        void append(const CoverTriangle &t) {
+            if(pages.empty() || pages.back().size()==pageSize)
+                pages.emplace_back().reserve(pageSize);
+            pages.back().push_back(t);
+        }
+        const CoverTriangle &operator[](unsigned i) const {
+            const auto ref=order[i];
+            return pages[ref/pageSize][ref%pageSize];
+        }
+    } coverData;
+    void collectCover(const vector<uint8_t> &,size_t first,size_t total);
+    void indexCover(int area);
     void buildCover(const vector<uint8_t> &vertices,int area=-1);
     struct Seam { int site; BreachSurface floor; };
     vector<Seam> ruptures;

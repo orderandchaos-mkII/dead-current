@@ -62,6 +62,7 @@ def verify():
                 'Rebuild the solo preview for '+name)
     require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
              'data/switchyard-map.bin.gz','data/breakwater-map.bin.gz','data/meridian-map.bin.gz',
+             'data/highcross.bin.gz','data/highcross-art.bin.gz','data/highcross.glsl','data/highcross-map.bin.gz',
              'data/meridian.bin.gz','data/ambience.dca','data/weather.dca',
              'data/window.dca','data/interiors.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')

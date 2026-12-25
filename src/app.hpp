@@ -19,7 +19,7 @@ struct App {
     bool indoors=false;
     void walkTrial();
     void leaveTrial();
-    void goTo(Vec pos,float yaw,float pitch,const string &where);
+    void goTo(Vec pos,float yaw,float pitch,const string &where,float deck=0);
     void visitPin(int n,bool inside);
     int visitCar(int n);
     void visitView(int n);

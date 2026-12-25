@@ -25,6 +25,8 @@ mod dressing;
 mod examples;
 #[path = "../src/exchange.rs"]
 mod exchange;
+#[path = "../src/highcross/mod.rs"]
+mod highcross;
 #[path = "../src/landmarks.rs"]
 mod landmarks;
 #[path = "../src/streets.rs"]

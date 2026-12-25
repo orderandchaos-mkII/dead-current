@@ -945,9 +945,10 @@ static void cursorLoot(){
         REQUIRE(gzclose(file)==Z_OK);
         r.readLids(area,vertices);
         r.buildCover(vertices,area);
-        auto mem=r.coverData.size()*sizeof(Renderer::CoverTriangle)+r.cover.size()*sizeof(Renderer::CoverCell);
+        auto mem=r.coverData.order.capacity()*sizeof(uint32_t)+r.cover.size()*sizeof(Renderer::CoverCell);
+        for(const auto &page:r.coverData.pages)mem+=page.capacity()*sizeof(Renderer::CoverTriangle);
         std::cout<<"Scenery occlusion, district "<<area<<" "<<mem/1024<<" KiB\n";
-        REQUIRE(mem<7*1024*1024 && !r.coverData.empty());
+        REQUIRE(mem<7*1024*1024 && !r.coverData.order.empty());
         REQUIRE(r.ruptures.size()==5);
         size_t patchBytes=0;
         for(auto &entry:r.ruptures) {

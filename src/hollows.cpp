@@ -5,17 +5,17 @@ namespace {
 constexpr float hazeRadius=4.5f;
 // Keep the network endpoint in the same playable strip as the shot.
 // Solids, gates and terrain are still tested during flight, every tick.
-Vec withinEdge(Vec from,Vec delta) {
-    if (inDistrict(from+delta)) return from+delta;
+Vec withinEdge(Vec from,Vec delta,int area) {
+    if (inDistrict(from+delta,0,area)) return from+delta;
     float lo=0,hi=1;
     for (int i=0;i<10;i++) {
         const float t=(lo+hi)*.5f;
-        if (inDistrict(from+delta*t)) lo=t;
+        if (inDistrict(from+delta*t,0,area)) lo=t;
         else hi=t;
     }
     return from+delta*lo;
 }
-Vec aimAt(Hollow kind,Vec origin,const SightTrack &track,Vec mark,Vec &fork) {
+Vec aimAt(Hollow kind,Vec origin,const SightTrack &track,Vec mark,Vec &fork,int area) {
     fork={};
     Vec velocity=track.pace;
     const Vec gap=mark-origin;
@@ -44,7 +44,7 @@ Vec aimAt(Hollow kind,Vec origin,const SightTrack &track,Vec mark,Vec &fork) {
         fork=lead-forward;
         lead=forward;
     }
-    return withinEdge(mark,lead);
+    return withinEdge(mark,lead,area);
 }
 // Space the beginnings of local tells, not the hits. During the gap
 // other hunters can still pursue. A different quarry needs no token.
@@ -202,7 +202,7 @@ void Game::releaseBolt(int id) {
         const float d=gap.len();
         if (kind!=Canker && d>.05f) {
             const float follow=kind==Venin?7.f:9.f;
-            end=withinEdge(v.pos,gap*(1+std::min(1.5f,follow/d)));
+            end=withinEdge(v.pos,gap*(1+std::min(1.5f,follow/d)),bits.district);
             const float t=d/std::max(d,dist(end,v.pos));
             h=y+(h-y-Bolt::arc(kind,t))/t;
         }
@@ -210,8 +210,8 @@ void Game::releaseBolt(int id) {
         *slot={v.pos,end,y,h,time,time+duration,0,int8_t(id),kind};
     };
     if (kind==Venin && b.fork.len()>.01f) {
-        launch(withinEdge(b.aim,b.fork));
-        launch(withinEdge(b.aim,b.fork*-1.f));
+        launch(withinEdge(b.aim,b.fork,bits.district));
+        launch(withinEdge(b.aim,b.fork*-1.f,bits.district));
     } else launch(b.aim);
 }
 bool Game::hunt(int id) {
@@ -293,7 +293,7 @@ bool Game::hunt(int id) {
     v.speed=0;
     const BodyPoint mark=bodyPoint(enemy,Zone::Chest,time);
     Vec fork;
-    const Vec aimPoint=aimAt(kind,v.pos,b.track,kind==Rasp || kind==Canker ? enemy.view() : mark.pos,fork);
+    const Vec aimPoint=aimAt(kind,v.pos,b.track,kind==Rasp || kind==Canker ? enemy.view() : mark.pos,fork,bits.district);
     Vec delta=aimPoint-v.pos;
     const float turn=std::remainder(std::atan2(delta.x,-delta.z)-v.yaw,2*pi);
     v.yaw+=clamp(turn,-9.4f*tick,9.4f*tick);
@@ -463,7 +463,7 @@ void Game::hazards() {
         const float vertical=(path.h-path.y)/tick;
         path.b=next=path.a+(path.b-path.a)*fraction;
         path.h=h=path.y+(h-path.y)*fraction;
-        bool stop=path.loss(bits)>0 || !inDistrict(next,-.05f);
+        bool stop=path.loss(bits)>0 || !inDistrict(next,-.05f,bits.district);
         if (stop) target=-1;
         if (!stop && target<0 && time<shot.arrival) continue;
         shot.impact=time;

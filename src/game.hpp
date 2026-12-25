@@ -259,6 +259,10 @@ inline const District districts[] = {
 #ifdef DC_FULL_DISTRICTS
    ,{"Meridian Ward", "NIGHT MARKET", kestrel2::blocks, kestrel2::trunks, kestrel2::bushes, kestrel2::rooms, kestrel2::doors,
      kestrel2::spawns, kestrel2::approaches, kestrel2::exits, kestrel2::lamps, kestrel2::sites, kestrel2::pathSegments}
+#ifdef DC_HIGHCROSS
+   ,{"Highcross", "CENTRAL LINE", highcross::blocks, highcross::trunks, highcross::bushes, highcross::rooms, highcross::doors,
+     highcross::spawns, highcross::approaches, highcross::exits, highcross::lamps, highcross::sites, highcross::pathSegments}
+#endif
 #endif
 };
 constexpr int districtCount = int(std::size(districts));
@@ -456,9 +460,7 @@ inline const Index &spatial(WorldState bits) {
     return indices[bits.district == 1];
 }
 #endif
-inline Floor ground(Vec p, WorldState bits = {}) {
-    if (!bits.district && inside(p, apron)) return Road;
-    if (room(p,bits) >= 0) return Metal;
+inline Floor pathSurface(Vec p, WorldState bits) {
     Floor hit = !mapSize::full && p.x > 30 && p.z > 0 ? Waterway : Earth;
     for(const auto *seg:spatial(bits).get(p).paths){
         const auto &s=*seg;
@@ -472,17 +474,28 @@ inline Floor ground(Vec p, WorldState bits = {}) {
     }
     return hit;
 }
-inline bool inDistrict(Vec p,float extra=0.f) {
-    if(std::abs(p.x)<=mapSize::across+extra && std::abs(p.z)<=mapSize::edge+extra)return true;
+inline Floor ground(Vec p, WorldState bits = {}) {
+    if (!bits.district && inside(p, apron)) return Road;
+    if (room(p,bits) >= 0) return Metal;
+    // The gaps between paths in Highcross are precast flags too. Keep
+    // their hard surface sound separate from the actual road footprint.
+#ifdef DC_HIGHCROSS
+    if (bits.district==mapSize::highcross) return Road;
+#endif
+    return pathSurface(p,bits);
+}
+// Test the selected district even when the spatial grid spans several sizes.
+inline bool inDistrict(Vec p,float extra,int area) {
+    if(std::abs(p.x)<=mapSize::widthLimit(area)+extra && std::abs(p.z)<=mapSize::depthLimit(area)+extra)return true;
 #ifdef DC_FULL_DISTRICTS
     // The closed upper/lower floors live in a separate, unreachable strip.
-    return p.x>350 && p.x<466 && std::abs(p.z)<486;
+    return area!=mapSize::highcross && p.x>350 && p.x<466 && std::abs(p.z)<486;
 #else
     return false;
 #endif
 }
 inline bool blocked(Vec p, WorldState bits, float r = .36f) {
-    if (!inDistrict(p))
+    if (!inDistrict(p,0,bits.district))
         return true;
 #ifdef DC_FULL_DISTRICTS
     if (bits.liftTravel<44) {
@@ -748,7 +761,7 @@ struct Vault {
     bool sideVault() const {return hands() && !climb();}
     bool running() const {return entry>4.3f;}
     int duration() const {return rise+cross+drop;}
-    bool valid() const;
+    bool valid(int area) const;
     float tuck() const;
     float bank() const;
     float contactDistance() const;
@@ -1082,6 +1095,8 @@ inline float loud(const Player &p, const Actor &a) {
 }
 #ifdef DC_FULL_DISTRICTS
 void walkPlayer(Actor &a,Vec &step,WorldState bits);
+// Survey positions use the same footprint and slab test as the player.
+bool standingRoom(Vec at,float deck,WorldState bits);
 bool leanClear(const Actor &a,Vec to,WorldState bits);
 #else
 inline void walkPlayer(Actor &a,Vec &step,WorldState bits){move(a.pos,step,bits);}
@@ -1509,7 +1524,7 @@ struct Choir {
         float r=(now-waveAt)*speed;
         return waveAt && r>=0 && r<=radius ? r : -1;
     }
-    bool valid(int now,int start) const;
+    bool valid(int now,int start,int area) const;
     bool contact(const Ray &r,WorldState bits,float &closest,int now) const;
 };
 static_assert(sizeof(Choir)==52);
@@ -1798,7 +1813,7 @@ struct RaidConditions {
 };
 inline const auto &passages(WorldState bits) {
 #ifdef DC_FULL_DISTRICTS
-    return bits.district==2 ? kestrel2::crossings : bits.district==1 ? silt::crossings : crossings;
+    return trial::layout(bits.district).crossings;
 #else
     return bits.district==1 ? silt::crossings : crossings;
 #endif
@@ -1843,8 +1858,8 @@ struct ParticleFall {
     uint8_t bearing=0;
     int age(int now) const { return now-began; }
     bool active(int now) const { return began>0 && age(now)>=0 && age(now)<end; }
-    static bool onMap(Vec p) {
-        return std::abs(p.x)<=mapSize::across-2 && std::abs(p.z)<=mapSize::edge-2;
+    static bool onMap(Vec p, WorldState bits) {
+        return std::abs(p.x)<=mapSize::widthLimit(bits.district)-2 && std::abs(p.z)<=mapSize::depthLimit(bits.district)-2;
     }
 };
 // Authority-only. A vacancy belongs to a shift, never to a player or a kill count.

@@ -550,11 +550,13 @@ const WARD: &[Occupant] = &[
         Bedroom Reading Gallery "Library bedroom"),
 ];
 
-pub fn book(district: &str) -> &'static [Occupant] {
-    match district {
+pub fn book(district: &str) -> impl Iterator<Item = &'static Occupant> {
+    let lots = match district {
         "switchyard" => YARD,
         "breakwater-docks" => DOCKS,
         "meridian-ward" => WARD,
         _ => &[],
-    }
+    };
+    let extra = (district == "highcross").then(crate::highcross::occupants);
+    lots.iter().chain(extra.into_iter().flatten())
 }

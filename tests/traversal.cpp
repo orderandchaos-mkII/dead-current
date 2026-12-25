@@ -32,7 +32,7 @@ float length(V3 d) {return std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);}
 
 void clearBody(const Actor &a,WorldState world) {
     float y=a.floor(world)+a.jump;
-    CHECK(std::isfinite(y) && inDistrict(a.pos));
+    CHECK(std::isfinite(y) && inDistrict(a.pos,0,world.district));
     CHECK(y>=elevation(a.pos,world)-.01f);
     for(auto b:spatial(world).get(a.pos).solid)if(inside(a.pos,*b,.3599f)) {
         const float bottom=elevation(*b,world)+b->y;
@@ -62,10 +62,10 @@ void districtsInPlay() {
         // These crates support a walk-on finish and can be cleared
         // completely with sprint momentum.
         const bool climb=lane.climb && speed<4.3f;
-        CHECK(v.valid() && v.climb()==climb);
+        CHECK(v.valid(lane.district) && v.climb()==climb);
         for(int j=1;j<v.duration();++j) {
             clearBody(a,world);
-            CHECK(a.vault.frame==j && a.vault.valid());
+            CHECK(a.vault.frame==j && a.vault.valid(lane.district));
             movement(a,p,input,world);
         }
         clearBody(a,world);
@@ -102,7 +102,7 @@ void limits() {
         CHECK(a.pos.z>=.46f && !a.jump && !a.onCover);
         p.vy=p.jumpSpeed();
         movement(a,p,walk(),bits);
-        CHECK(a.vault.valid());
+        CHECK(a.vault.valid(bits.district));
     }
     for(auto b:{obstacle(1.61f),obstacle(2.4f),obstacle(.4f,.2f,-1),
                 obstacle(.7f,.2f,-2),obstacle(.5f,.2f,-3),obstacle(.6f,.2f,-4)}) {
@@ -316,7 +316,7 @@ void crowded(Game &g) {
         a.jump=feet-datum;
         a.speed=dist(a.pos,v.at(v.frame-1,feet))/tick;
         if(id<clients){a.yaw+=.835f*id;a.pitch=-.12f*id;}
-        CHECK(v.valid());
+        CHECK(v.valid(bits.district));
     }
     Snapshot snapshot;
     auto client=std::make_unique<Game>();
@@ -351,7 +351,7 @@ void crowded(Game &g) {
                 CHECK(dist(a.vault.hand,remote.vault.hand)==0);
             }
             const auto &v=a.vault,&r=remote.vault;
-            CHECK(r.valid() && r.frame==v.frame && r.running()==v.running());
+            CHECK(r.valid(bits.district) && r.frame==v.frame && r.running()==v.running());
             CHECK(r.hands()==v.hands() && r.climb()==v.climb() && r.duration()==v.duration());
             CHECK(dist(v.hand,r.hand)<.05f && std::abs(v.handY-r.handY)<.03f);
             CHECK(dist(v.origin+v.dir*v.distance,r.origin+r.dir*r.distance)<.06f);
@@ -443,7 +443,7 @@ float player(Game &g,bool sprint,bool mantle,bool stop=false) {
     g.input[0]=walk(0,sprint);
     g.step();
     const auto v=a.vault;
-    CHECK(v.valid() && v.climb()==mantle);
+    CHECK(v.valid(bits.district) && v.climb()==mantle);
     CHECK(!g.command(0,{Action::Jump}) && !g.command(0,{Action::Melee}) && !g.command(0,{Action::Reload}));
     int ammo=p.energy();
     auto view=roundTrip(g,0);
@@ -453,7 +453,7 @@ float player(Game &g,bool sprint,bool mantle,bool stop=false) {
     Gait camera;
     float lastEye=a.eye(bits);
     for(int n=1;n<v.duration();++n) {
-        CHECK(a.vault.valid() && a.jump>0 && !a.onCover);
+        CHECK(a.vault.valid(bits.district) && a.jump>0 && !a.onCover);
         if(n==v.rise) {
             // Left hand anchored to the top while the right still owns
             // the weapon, even with the camera facing over the shoulder.

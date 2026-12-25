@@ -8,6 +8,9 @@
 #include <filesystem>
 #include "health-stills.hpp"
 #include "publication.hpp"
+#ifdef DC_HIGHCROSS
+#include "highcross-survey.hpp"
+#endif
 #ifdef DC_DISTRICT_TRIAL
 #include "interior-survey.hpp"
 #include "district-utilities.hpp"
@@ -18,30 +21,44 @@ namespace dc {
 inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
+#ifdef DC_HIGHCROSS
+    if(which=="highcross" && argc==6)return highcrossSurvey(app,folder,argv[5]);
+    if(which=="highcross-rooms" && argc==6)return highcrossSurvey(app,folder,argv[5],1280);
+#endif
     if(which=="floor-book" && argc==6)return floorBook(app,folder,argv[5]);
     if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
     const int w=which=="interiors"?960:which=="fixtures"?stillWidth:1280,h=w*9/16;
     if(which=="publication" && argc>5)return publication(app,folder,argv[5]);
     if(which=="storm")return stormSurvey(app,folder);
     if(which=="weather")return weatherStudy(app,folder);
-    if(which=="weather-film"){
+    if(which=="weather-film"
+#ifdef DC_HIGHCROSS
+        || (which=="highcross-film" && argc==6)
+#endif
+    ){
         // A raw capture would consume 18 GB. Stream straight to the encoder.
         if(!std::filesystem::is_fifo(folder+"front.rgba"))
             throw std::runtime_error("Use tools/weather-film.py to start the video pipe");
         std::ofstream film(folder+"front.rgba",std::ios::binary);
         std::ofstream audio(folder+"front.f32",std::ios::binary);
-        if(!film || !audio)throw std::runtime_error("Weather capture streams unavailable");
+        if(!film || !audio)throw std::runtime_error("Capture streams unavailable");
         vector<unsigned char> pixels(stillWidth*stillHeight*4);
-        weatherFilm(app.game,app.audio.mixer,audio,[&](const Actor &eye,bool record){
-            View v;
-            ultraStill(v);
-            v.menu=false;v.time=app.game.time*tick;v.yaw=eye.yaw;v.pitch=eye.pitch;
+        auto frame=[&](const View &v,bool record){
             app.scene.updateEffects(app.game,tick,0);
             if(!record)return;
             app.scene.render(app.game,0,v,stillWidth,stillHeight);
             glReadPixels(0,0,stillWidth,stillHeight,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
             film.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
-            if(glGetError() || !film)throw std::runtime_error("Weather capture failed");
+            if(glGetError() || !film)throw std::runtime_error("Film capture failed");
+        };
+#ifdef DC_HIGHCROSS
+        if(which=="highcross-film")return highcrossWalk(app,argv[5],audio,frame);
+#endif
+        weatherFilm(app.game,app.audio.mixer,audio,[&](const Actor &eye,bool record){
+            View v;
+            ultraStill(v);
+            v.menu=false;v.time=app.game.time*tick;v.yaw=eye.yaw;v.pitch=eye.pitch;
+            frame(v,record);
         });
         return;
     }
@@ -53,7 +70,7 @@ inline void survey(App &app,int argc,char **argv){
         Sheet frame(w,h);
         app.ui.w=w;
         for(int area=0;area<districtCount;++area){
-            string name=std::array<string,3>{"switchyard","breakwater","meridian"}[area];
+            string name=mapSize::slug(area);
             std::ifstream in(argv[5]+name+".checks");
             if(!in)throw std::runtime_error("Missing placement checks");
             g.bits.district=area;

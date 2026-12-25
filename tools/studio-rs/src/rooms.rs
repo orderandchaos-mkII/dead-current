@@ -1,4 +1,4 @@
-//! Addressed interiors for Dead Current. Studio lots outside the three
+//! Addressed interiors for Dead Current. Studio lots outside the playable
 //! districts still use the catalogue defaults and painted room overrides.
 #[path = "rooms/addresses.rs"]
 mod addresses;
@@ -98,8 +98,16 @@ pub struct Occupant {
     pub floors: &'static [Floor],
 }
 
+impl Occupant {
+    /// The district registry uses H-B01. The enamel at the street and
+    /// the directory for that district can use the shorter sector code.
+    pub fn door_code(&self) -> &'static str {
+        self.address.strip_prefix("H-").unwrap_or(self.address)
+    }
+}
+
 pub fn occupant(district: &str, id: &str) -> Option<&'static Occupant> {
-    addresses::book(district).iter().find(|o| o.id == id)
+    addresses::book(district).find(|o| o.id == id)
 }
 
 pub fn storey(b: &SolvedBuilding, level: u32) -> Option<Floor> {

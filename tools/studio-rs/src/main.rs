@@ -15,6 +15,7 @@ mod fixtures;
 mod landmarks;
 mod examples;
 mod raids;
+mod highcross;
 mod rooms;
 mod game_export;
 mod circulation;
@@ -59,10 +60,10 @@ fn main() -> eframe::Result<()> {
         }
         return Ok(());
     }
-    if let Some(pos)=args.iter().position(|a|a=="--export-raids") {
+    if let Some(pos)=args.iter().position(|a|a=="--export-raids" || a=="--export-highcross") {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let dir=args.get(pos+1).map(std::path::PathBuf::from).unwrap_or_else(||root.join("build/raids/districts"));
-        if let Err(reason)=game_export::export_raids(&root,&dir) {
+        if let Err(reason)=game_export::export_raids(&root,&dir,args[pos]=="--export-highcross") {
             eprintln!("Raid export failed: {reason}");
             std::process::exit(1);
         }

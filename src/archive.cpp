@@ -17,7 +17,7 @@ struct Directory {
         auto size = in.tellg();
         array<uint8_t, header> data{};
         if (size < header || !in.seekg(0) || !in.read(reinterpret_cast<char *>(data.data()), data.size()) ||
-            std::memcmp(data.data(), "DCF6", 4))
+            std::memcmp(data.data(), "DCF7", 4))
             return;
         array<uint32_t, slots + 1> offsets{header};
         for (int i = 0; i < slots; ++i) {

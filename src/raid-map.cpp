@@ -32,14 +32,14 @@ void App::mapEvent(const SDL_Event &e) {
     if(select) {
         if(!e.key.repeat) {
             chooseDistrict((game.bits.district+districtCount+(key==SDL_SCANCODE_RIGHT?1:-1))%districtCount);
-            mapView={};
+            mapView.reset(game.bits.district);
         }
         return;
     }
     switch(key) {
     case SDL_SCANCODE_M:
     case SDL_SCANCODE_ESCAPE: if(!e.key.repeat)show(mapReturn);break;
-    case SDL_SCANCODE_HOME: mapView={};break;
+    case SDL_SCANCODE_HOME: mapView.reset(game.bits.district);break;
     case SDL_SCANCODE_F: if(alive)mapView.locate(b,mapPosition());break;
     case SDL_SCANCODE_MINUS: mapView.magnify(b,MapView::middle(b),1/1.4f);break;
     case SDL_SCANCODE_EQUALS: mapView.magnify(b,MapView::middle(b),1.4f);break;
@@ -114,8 +114,8 @@ float segmentDistance(Vec a,Vec b,Vec q) {
 }
 void plot(Ui &ui,int area,Bounds b,const MapView &view,const vector<Mark> &marks,bool live,Vec pos,float yaw) {
     const float r=b.x+b.w, bottom=b.y+b.h, scale=view.scale(b);
-    const Vec origin=view.screen(b,{-sheet::width*.5f,-sheet::height*.5f});
-    const float w=sheet::width*scale,h=sheet::height*scale;
+    const Vec origin=view.screen(b,{-sheet::width*.5f*view.extent,-sheet::height*.5f*view.extent});
+    const float w=sheet::width*scale*view.extent,h=sheet::height*scale*view.extent;
     const float top=std::max(b.y,origin.z), left=std::max(b.x,origin.x);
     const float edge=std::min(r,origin.x+w), base=std::min(bottom,origin.z+h);
     ui.rect(b.x,b.y,b.w,b.h,paper);
@@ -245,7 +245,7 @@ void App::raidMap() {
     if(choose) {
         for(int i:{0,1})if(button(r-87+i*46,68,41,i?">":"<",false,39)) {
             chooseDistrict((game.bits.district+districtCount+(i?1:-1))%districtCount);
-            mapView={};
+            mapView.reset(game.bits.district);
             return;
         }
     }
@@ -337,7 +337,7 @@ void App::raidMap() {
     }
     if(button(b.x,650,39,"-",false,42))mapView.magnify(b,MapView::middle(b),1/1.4f);
     if(button(b.x+45,650,39,"+",false,42))mapView.magnify(b,MapView::middle(b),1.4f);
-    if(button(b.x+91,650,155,"OVERVIEW   /   HOME",false,42))mapView={};
+    if(button(b.x+91,650,155,"OVERVIEW   /   HOME",false,42))mapView.reset(game.bits.district);
     if(alive && button(b.x+253,650,144,"LOCATE ME   /   F",false,42))mapView.locate(b,pos);
     ui.text(b.x+b.w,663,"WHEEL   Zoom     DRAG   Pan",14,gray,1);
     const string back=mapReturn==Raid?"RESUME RAID":mapReturn==Help?"FIELD MANUAL":

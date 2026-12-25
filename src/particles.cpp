@@ -15,7 +15,7 @@ bool validImpactSite(const Game &g,Vec site,bool arriving) {
     // Reserve enough room when the streak is announced, before it
     // chooses which of the four Hollows will emerge.
     constexpr auto hull=nav::hollowBodies[Halo];
-    if(!ParticleFall::onMap(site) || !nav::fits(site,g.bits,hull) ||
+    if(!ParticleFall::onMap(site,g.bits) || !nav::fits(site,g.bits,hull) ||
        sheltered(site,g.bits) || acoustic::roomAt(site,g.bits)>=0)return false;
     for(int i=0;i<Portal::count;++i)if(dist(site,g.aperture(i))<9)return false;
     for(int i=0;i<actors;i++){
@@ -26,7 +26,7 @@ bool validImpactSite(const Game &g,Vec site,bool arriving) {
     // Ensure the opening is on playable ground with a way out.
     for(int i=0;i<8;i++){
         const Vec edge=site+front(i*pi/4)*4;
-        if(ParticleFall::onMap(edge) && nav::horrorWalk(site,edge,g.bits,hull))return true;
+        if(ParticleFall::onMap(edge,g.bits) && nav::horrorWalk(site,edge,g.bits,hull))return true;
     }
     return false;
 }
@@ -37,14 +37,15 @@ bool validImpactSite(const Game &g,Vec site,bool arriving) {
 bool chooseSite(const Game &g,unsigned seed,Vec &site) {
     array<Vec,clients> local{};
     int count=0;
-    for(int i=0;i<clients;i++)if(g.a[i].hp>0 && ParticleFall::onMap(g.a[i].pos))
+    for(int i=0;i<clients;i++)if(g.a[i].hp>0 && ParticleFall::onMap(g.a[i].pos,g.bits))
         local[count++]=g.a[i].pos;
     for(int i=0;i<64;i++) {
         const unsigned roll=orders::decision(seed,i,192);
         float u=float(roll&65535)/65535.f, v=float(roll>>16)/65535.f;
         if(count && i<32 && (seed&3))
             site=local[(seed>>2)%count]+front(u*2*pi)*(27+v*53);
-        else site={(u*2-1)*(mapSize::across-2),(v*2-1)*(mapSize::edge-2)};
+        else site={(u*2-1)*(mapSize::widthLimit(g.bits.district)-2),
+                   (v*2-1)*(mapSize::depthLimit(g.bits.district)-2)};
         // Same exact landing on the host and every peer.
         site={std::round(site.x*mapSize::units)/mapSize::units,
               std::round(site.z*mapSize::units)/mapSize::units};

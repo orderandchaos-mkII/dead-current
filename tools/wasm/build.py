@@ -17,7 +17,8 @@ os.chdir(ROOT)
 HOST = Path("tools/wasm")
 BUILD = Path("build/web")
 RAIDS = Path(os.environ.get("DC_ATLAS_BUILD", "build/raids"))
-DEST = Path("docs/play")
+SITE = Path("docs/play")
+DEST = Path(os.environ.get("DC_WEB_DEST", SITE))
 BUILD.mkdir(parents=True, exist_ok=True)
 DEST.mkdir(parents=True, exist_ok=True)
 TARGET = "wasm32-unknown-unknown"
@@ -113,7 +114,7 @@ def link(jobs, bridge=HOST / "bridge.cpp"):
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
-def stage(districts=("switchyard","breakwater","meridian"), *, maps=False):
+def stage(districts=("switchyard","breakwater","meridian","highcross"), *, maps=False):
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
@@ -125,8 +126,12 @@ def stage(districts=("switchyard","breakwater","meridian"), *, maps=False):
     # The standalone firing range also calls stage, without a map screen.
     if maps:
         names.extend(n+"-map.bin.gz" for n in districts)
+    generated={n+".bin.gz" for n in districts}
+    if "highcross" in districts:
+        names.extend(("highcross-art.bin.gz","highcross.glsl"))
+        generated.add("highcross-art.bin.gz")
     for name in names[1:]:
-        if name in ("switchyard.bin.gz","breakwater.bin.gz","meridian.bin.gz") or name.endswith("-map.bin.gz"):
+        if name in generated or name.endswith("-map.bin.gz"):
             base = RAIDS/"districts"
         else:
             base = RAIDS/"assets" if name=="soundbank.dcb" else "assets"
@@ -137,11 +142,16 @@ def stage(districts=("switchyard","breakwater","meridian"), *, maps=False):
     return manifest
 
 def package():
-    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps")
+    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps","district-prints")
+    homes=[(DEST/"index.html", "Start game <span>")]
+    if DEST.resolve() == SITE.resolve():
+        homes.append((SITE.parent/"index.html", "WebAssembly and around "))
+    else:
+        for file in ("index.html","play.css","play.js","runtime.js"):
+            shutil.copyfile(SITE/file,DEST/file)
     manifest=stage(maps=True)
     mb = sum(i["bytes"] for i in manifest)/1e6
-    for home, label in [(DEST/"index.html", "Start game <span>"),
-                        (DEST.parent/"index.html", "WebAssembly and around ")]:
+    for home, label in homes:
         before=home.read_text()
         after,n=re.subn(r"(?<="+re.escape(label)+r")\d+(?= MB)",str(round(mb)),before)
         if n!=1:
@@ -155,9 +165,10 @@ if __name__=="__main__":
     parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
     parser.add_argument("--code-only",action="store_true")
     args=parser.parse_args()
-    run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release")
+    run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release","-DDC_HIGHCROSS=ON")
     run("cmake","--build",RAIDS,"--target","district-layout")
     FLAGS,LLD=configure()
+    FLAGS.append("-DDC_HIGHCROSS")
     link(args.jobs)
     if not args.code_only:
         package()

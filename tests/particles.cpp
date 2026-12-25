@@ -30,7 +30,7 @@ void locations(int area) {
         g.particleFall();
         CHECK(g.particle.active(began));
         const Vec at=g.particle.site;
-        CHECK(Fall::onMap(at) && !sheltered(at,g.bits) && !blocked(at,g.bits,1.48f));
+        CHECK(Fall::onMap(at,g.bits) && !sheltered(at,g.bits) && !blocked(at,g.bits,1.48f));
         CHECK(dist(at,g.a[0].pos)>=17);
         for(int k=0;k<Portal::count;k++)CHECK(dist(at,g.aperture(k))>=9);
         quadrants|=1u<<((at.x>0)+2*(at.z>0));
@@ -113,7 +113,7 @@ void replication() {
         }
     }
     CHECK(g.a[particleSlot].hp>0 && !other->particle.began);
-    g.particle={{mapSize::across+4,0},g.time,21};
+    g.particle={{mapSize::widthLimit(g.bits.district)+4,0},g.time,21};
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),*record));
 }
 

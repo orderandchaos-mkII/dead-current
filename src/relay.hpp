@@ -67,8 +67,21 @@ inline constexpr Leaf records[] = {
      "The voice on the cassette gives my name twice. First time it's an obituary. Second time it's a correction.",
      "There's a long silence where the date ought to be. In the background you can hear me counting change for you at the counter.",
      "I put the coins back in the drawer one at a time. On the tape you can hear them going in backwards."},
+#ifdef DC_HIGHCROSS
+    {2, "Nine minutes", "ION   /   LAST TRAIN",
+     "I put the board back in the reader. Twenty-three tickets punched between the ferry and the station. Every one of them at 02:10.",
+     "The driver came round to see it. Asked if I could get a print of the last punch. His wife took that boat.",
+     "We had to wait for the paper to come through. He stood there with his hat in both hands."},
+    {0, "A thumbprint", "MARA   /   RETURN POST",
+     "Mum used to set things in resin. The baby's first tooth. A curl of hair. She made a pair of cuff links for Dad with our fingerprints in them.",
+     "I thought one of them had fallen out of the parcel. I could see the mark of a little thumb.",
+     "Then I turned the stone over. The thumb moved across the glass."},
+    {18, "One minute left", "NORTH RELAY   /   OUTGOING",
+     "Ion lined the eight records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",
+#else
     {18, "One minute left", "NORTH RELAY   /   OUTGOING",
      "Ion lined the six records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",
+#endif
 #else
     {18, "One minute left", "NORTH RELAY   /   OUTGOING",
      "Ion lined the five records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",
@@ -78,6 +91,8 @@ inline constexpr Leaf records[] = {
 };
 constexpr int total=int(std::size(records)), last=total-1;
 constexpr int openLeaves=8;
+constexpr int rowStep=(631-125-36)/total;
+constexpr int rowTop(int i){return 125+i*rowStep+(i>=openLeaves?36:0);}
 static_assert(last==openLeaves+jobCount);
 constexpr bool available(int leaf,int done) {
     return leaf>=0 && leaf<total && (leaf<openLeaves ||

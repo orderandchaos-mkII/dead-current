@@ -46,7 +46,7 @@ float Game::magnification(int id) const {
 float Game::exposure(int id,int n) const {
     const auto &v=a[id], &q=a[n];
     if (q.hp<=0 || v.allied(q) ||
-        !inDistrict(q.pos,.01f)) return 0;
+        !inDistrict(q.pos,.01f,bits.district)) return 0;
     const float d=dist(v.pos,q.pos);
     const auto &b=bots[id];
     const bool beast=v.faction==2;

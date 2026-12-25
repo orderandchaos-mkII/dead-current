@@ -155,7 +155,7 @@ inline SpentCase shellContact(const Event &e,WorldState bits,int tickNow,int ind
         bool top=false;
         float hit=1;
         clip({h.contact,end,h.height,y},hit,top);
-        if(hit==1 && std::abs(y-h.height)<.022f && inDistrict(end))
+        if(hit==1 && std::abs(y-h.height)<.022f && inDistrict(end,0,bits.district))
             h.stop={end.x,y,end.z};
     }
     return h;

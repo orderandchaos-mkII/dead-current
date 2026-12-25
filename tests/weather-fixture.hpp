@@ -16,7 +16,8 @@ inline void opening(WorldState &bits,storm::Sky sky) {
 inline storm::Cell squall(WorldState &bits) {
     // Clear, a fast squall, then clear again. The Switchyard take has
     // two forks over the Weighbridge, with the second one much closer.
-    constexpr uint32_t seeds[]={14641778,281,250};
+    constexpr uint32_t seeds[]={14641778,281,250,51};
+    static_assert(districtCount<=std::size(seeds));
     bits.weatherSeed=seeds[bits.district];
     const auto c=storm::cell(bits,0).next();
     if(c.from!=storm::Sky::Clear || c.sky!=storm::Sky::Rubine || c.next().sky!=storm::Sky::Clear)

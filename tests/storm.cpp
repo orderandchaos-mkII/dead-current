@@ -124,7 +124,7 @@ void continuity(int district) {
             CHECK(last<0 || t-last>=9*60);
             if(strike.shape==storm::Bolt::Fork)++forks;
             else ++crawlers;
-            CHECK(strike.origin.len()>std::hypot(mapSize::edge,mapSize::across));
+            CHECK(strike.origin.len()>std::hypot(mapSize::depthLimit(district),mapSize::widthLimit(district)));
             int delay=int(std::round(strike.origin.len()*60/343));
             CHECK(strike.thunder==t+delay);
             const auto joined=storm::latest(bits,t+delay);

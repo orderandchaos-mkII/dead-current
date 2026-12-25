@@ -2,18 +2,23 @@
 
 When the switchboard stayed online, people kept working. A parcel office in Switchyard has a telex desk and time sheets upstairs. At Breakwater, the café near the docks doubles as a fish counter. In Meridian Ward, the upstairs room at Tide Chapel is a ward with screens and treatment beds.
 
-The [floor book](tools/studio-rs/src/rooms/addresses.rs) assigns each of the 316 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
+The [original floor book](tools/studio-rs/src/rooms/addresses.rs) and the [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) give each of the 485 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
 
 | District | Enterable buildings | Floors | Entrances | Breakable panes | Indoor searches | Upstairs |
 |---|---:|---:|---:|---:|---:|---:|
 | Switchyard | 72 | 99 | 218 | 151 | 347 | 36 |
 | Breakwater | 60 | 79 | 185 | 119 | 297 | 25 |
 | Meridian Ward | 82 | 138 | 174 | 187 | 293 | 73 |
-| **Total** | **214** | **316** | **577** | **457** | **937** | **134** |
+| [Highcross](design/maps/highcross/README.md) | 105 | 169 | 274 | 243 | 795 | 128 |
+| **Total** | **319** | **485** | **851** | **700** | **1,732** | **262** |
 
-Upstairs searches are included in the indoor count. Another 104 search points are outside. The count describes possible locations. A raid stocks a selection of them. At the start of each raid, Switchyard has eight ammunition tins, Breakwater has twelve and Meridian Ward has three. All 19 upstairs medical searches start with a trauma kit or at least two bandages. Two of those kits sit on lodging-house sideboards.
+Upstairs searches are included in the indoor count. Another 126 search points are outside. The count describes possible locations. A raid stocks a selection of them. At the start of each raid, Switchyard has eight ammunition tins, Breakwater has twelve, Meridian Ward has three and Highcross has eleven. All 26 upstairs medical searches start with a trauma kit or at least two bandages. Two of the original kits sit on lodging-house sideboards.
 
-## Location list
+## Highcross
+
+Open the [Highcross field guide](design/maps/highcross/README.md#field-guide) and choose **Plan & floors**. Select an address, then a level. **See inside** opens the view at the arrow. The 169 views use the same building and floor numbers as the [camera list](design/maps/highcross/floors.txt). The letters run from A at North Steps to F at the Heat Works. A03-2 is the radio enthusiast’s room, two flights up in the night nurse’s maisonette.
+
+## Original three districts
 
 Use the codes in the [offline floor guide](tools/interiors/README.md). The first letter is the district and the number after the dash counts from 1 at street level. These are room references, separate from the public atlas pin IDs.
 
@@ -50,7 +55,7 @@ Use the codes in the [offline floor guide](tools/interiors/README.md). The first
 
 ### Space and movement
 
-The player is 72 cm across. Eleven footprints grew to make room for movement. They are Y34, Y46, Y59, B57, M33, M35, M40, M48, M73, M74 and M80. The [walking test](tests/field-clearance.cpp) starts at a usable entrance or landing and uses the actual movement solver on a 15 cm grid. It reached all 5,616 sampled floor bays with doors open. The tightest sampled route measured 93.4 cm. 5,256 bays had a route at least 1.10 m across. The [stair test](tests/field-stairs.cpp) covers the flights separately with healthy and injured players.
+The player is 72 cm across. Eleven footprints grew to make room for movement. They are Y34, Y46, Y59, B57, M33, M35, M40, M48, M73, M74 and M80. The [walking test](tests/field-clearance.cpp) starts at a usable entrance or landing and uses the actual movement solver on a 15 cm grid. It reached all 13,344 sampled floor bays with doors open. The tightest sampled route measured 93.4 cm. 12,805 bays had a route at least 1.10 m across. In Highcross alone the test reached 7,728 bays. Its narrowest sampled route was 94.8 cm. The [stair test](tests/field-stairs.cpp) covers the flights separately with healthy and injured players.
 
 Living Horrors use [individual standing heights and turning radii](src/horror-space.hpp). A route reserves space for the walking pose through the whole turn. This conservative choice can rule out a passage an animal might squeeze through sideways. The same clearance applies to a rush, forced displacement and landing. [Animated contact](src/horror-contact.hpp) limits a reaching limb at solid surfaces. Ordinary patrols require a clear first stride. A luggage ambush needs space for the Porter in the same room as the bag. If no safe position exists the bag remains searchable.
 
@@ -58,15 +63,16 @@ A [leap over a low wall or fence](TRAVERSAL.md#ai-choices) needs room for the fu
 
 ### Which doors work as cover?
 
-The [floor guide](tools/interiors/README.md) labels every playable entrance with a letter. The native survey moves each body along a straight line from 1.36 m outside to 1.36 m inside with all gates open. A player can cross all 577 entrances. These figures describe the immediate crossing. A pursuer still has to find a route there.
+The [floor guides](tools/interiors/README.md) label every playable entrance with a letter. The native survey moves each body along a straight line from 1.36 m outside to 1.36 m inside with all gates open. A player can cross all 851 entrances. These figures describe the immediate crossing. A pursuer still has to find a route there.
 
 | District | Player | Night Operator | Toll Collector | No Horror crossed |
 |---|---:|---:|---:|---:|
 | Switchyard | 218 | 145 | 80 | 73 |
 | Breakwater | 185 | 128 | 68 | 57 |
 | Meridian Ward | 174 | 20 | 13 | 154 |
-| **Total** | **577** | **293** | **161** | **284** |
+| Highcross | 274 | 124 | 88 | 150 |
+| **Total** | **851** | **417** | **249** | **434** |
 
 The Collector fits a subset of the Operator’s entrances. The widest building opening measures 2.28 m. All four ordinary Hollow types are wider. Take the Transhipment warehouse at Y18. Entrance C is 2.15 m across. A Rasp stops outside, a Night Operator can follow you in, and a Toll Collector needs to try A, B or D. At Y69 the fourth opening faces deep water. Only three doors lead to walkable approaches.
 
-The [clearance tests](tests/horror-clearance.cpp) cover the 577 entrances, partial shutters, low headers, alternate routes, deployment, patrols and actual animated vertices. The [window tests](tests/field-windows.cpp) fire through each clear opening from both directions and check the surrounding masonry, break event and network state. These checks sample movement and poses. Tight fights, moving crowds and ragdolls still benefit from playtesting.
+The [clearance tests](tests/horror-clearance.cpp) and [Highcross survey](tests/highcross.cpp) cover the 851 entrances, partial shutters, low headers, alternate routes, deployment, patrols and actual animated vertices. The [window tests](tests/field-windows.cpp) fire through each clear opening from both directions and check the surrounding masonry, break event and network state. These checks sample movement and poses. Tight fights, moving crowds and ragdolls still benefit from playtesting.

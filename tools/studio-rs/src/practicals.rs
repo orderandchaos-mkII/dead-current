@@ -303,8 +303,12 @@ pub(super) fn beside_wall(
             continue;
         }
         let (s, c) = b.xform.angle.sin_cos();
-        for e in &b.edges {
-            if e.has_door
+        for (i,e) in b.edges.iter().enumerate() {
+            // A fitted bay can gain a pane after the shell is built.
+            // Keep handsets, panel boxes and their cables off glazing.
+            let fitted = solved.highcross && crate::rooms::windows::bay(b, i, 0).is_some_and(|w|
+                matches!(w.treatment, crate::rooms::windows::Treatment::Glass | crate::rooms::windows::Treatment::Boards));
+            if fitted || e.has_door
                 || e.has_stairs
                 || e.has_gangway_door
                 || e.touches_building
@@ -682,6 +686,11 @@ pub(super) fn install(
     machinery(scene, solved, &mut s, l);
     verts.extend(s.verts);
     fixtures(verts, l);
+    if solved.highcross {
+        for ([x,y,z],seed) in crate::highcross::signals() {
+            l.sources.push(Source{x,y,z,kind:17,seed});
+        }
+    }
     // Link only actual streetlight bowls to the light bank. Neon, floodlights,
     // windows and the fluorescent strips in the shops don't attract a Moth.
     for lamp in &solved.urban.street_lamps {

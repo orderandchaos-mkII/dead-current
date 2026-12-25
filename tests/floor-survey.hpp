@@ -29,9 +29,9 @@ inline void floorBook(App &app,const string &folder,const string &path) {
         float deck,yaw,pitch;
         std::istringstream row(line);
         if(!(row>>key>>pos.x>>pos.z>>deck>>yaw>>pitch>>pane) ||
-            key.find_first_not_of("YBM0123456789-b")!=string::npos || pane < -1)
+            key.find_first_not_of("YBMH0123456789-b")!=string::npos || pane < -1)
             throw std::runtime_error("Invalid floor camera "+line);
-        const auto area=string("YBM").find(key.front());
+        const auto area=string("YBMH").find(key.front());
         if(area>=districtCount)throw std::runtime_error("Unknown district "+key);
         if(int(area)!=district) {
             district=int(area);

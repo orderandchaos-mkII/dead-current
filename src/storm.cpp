@@ -86,12 +86,12 @@ int thunderUntil(const Cell &c,int onset) {
     const auto tail=shower(c.next());
     return c.end+int((approach+tail.delay+tail.span)*60);
 }
-StormStrike strike(const Cell &c,int frame,uint32_t key) {
+StormStrike strike(const Cell &c,int frame,uint32_t key,int district) {
     const bool distant=mix(key+1)%3==0;
     const bool across=mix(key+2)%4==0;
     const float offset=(2*unit(key)-1)*(distant?.46f:1.31f);
     const float angle=bearing(c.route)+offset+(across?2.87f:0.f);
-    const float radius=std::hypot(mapSize::edge,mapSize::across)+
+    const float radius=std::hypot(mapSize::depthLimit(district),mapSize::widthLimit(district))+
                        (distant?429.f:54.f)+float(mix(key+3)%193);
     const float strength=(distant?.72f:.89f)+.11f*unit(mix(key+4));
     return {frame,frame+int(std::round(radius*60/343)),key,front(angle)*radius,
@@ -176,7 +176,7 @@ StormStrike latest(WorldState bits,int now) {
     uint32_t key=mix(c.seed+10);
     for(;;) {
         const int gap=10*60+int(mix(key+5)%(key%5==0?53*60:25*60));
-        if(frame+gap>now || frame+gap>=until)return strike(c,frame,key);
+        if(frame+gap>now || frame+gap>=until)return strike(c,frame,key,bits.district);
         frame+=gap;
         key=mix(key+0x99381817u);
     }

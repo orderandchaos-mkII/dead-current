@@ -108,7 +108,7 @@ void auditEdge(const trial::Layout &m,WorldState bits){
             bool face=false;
             for(auto b:spatial(bits).get(p).solid)
                 if(b->sheet!=-1 && !b->y && b->h>1.29f && inside(p,*b,.19f)){face=true;break;}
-            check(face && inDistrict(p,-.61f),"Solid edge inside clamp",n++,p);
+            check(face && inDistrict(p,-.61f,bits.district),"Solid edge inside clamp",n++,p);
         }
         last=edge.b;
     }
@@ -193,7 +193,7 @@ void narrowRoutes(WorldState bits){
 // diagonal rays, doors, steep banks and shots from the upper floors.
 Floor surfaceAt(Vec p,WorldState bits){
     if(room(p,bits)>=0)return Metal;
-    Floor hit=Earth;
+    Floor hit=bits.district==mapSize::highcross?Road:Earth;
     for(const auto &s:world(bits).paths){
         const Vec v=Vec{s.endX,s.endZ}-s,u=p-s;
         const float t=clamp((v.x*u.x+v.z*u.z)/(v.x*v.x+v.z*v.z),0.f,1.f);
@@ -222,7 +222,7 @@ float scan(Ray ray,WorldState bits,bool sound){
 // Clip independently against every enlarged footprint, including water.
 // Ignore the real height so even the shallowest curb participates.
 bool sweep(Vec a,Vec b,WorldState bits,float r){
-    if(!inDistrict(a)||!inDistrict(b)||(a.x>mapSize::across)!=(b.x>mapSize::across))return false;
+    if(!inDistrict(a,0,bits.district)||!inDistrict(b,0,bits.district)||(a.x>mapSize::maxAcross)!=(b.x>mapSize::maxAcross))return false;
     auto hit=[&](const Block &w){
         float lo,hi;
         return Ray{a,b,1,1}.intersect({w,w.w+2*r,w.d+2*r,2},lo,hi);
@@ -362,7 +362,7 @@ void audit(int area){
         check(blocked(w,g.bits,.01f),"Channel",wet,w);
         check(w.h<.1f,"Water height",wet,w);
     }
-    check((mapSize::full && area==2)?wet==0:wet>10,"Channel survey",area);
+    check((mapSize::full && (area==2 || area==mapSize::highcross))?wet==0:wet>10,"Channel survey",area);
     for(int j=0;j<int(m.thresholds.size());++j){
         const auto &l=m.thresholds[j];
         check(l.width>.8f && std::abs(l.out.len()-1.f)<.001f,"Sill dimensions",j,l.at);
@@ -390,8 +390,8 @@ void audit(int area){
     }
     for(int j=0;j<int(m.views.size());++j){
         const auto &view=m.views[j];
-        check(!blocked(view.point,openGates),"Survey",j,view.point);
-        if(blocked(view.point,openGates))std::fprintf(stderr,"  %s  %s\n",view.tag,view.name);
+        check(standingRoom(view.point,view.deck,openGates),"Survey",j,view.point);
+        if(!standingRoom(view.point,view.deck,openGates))std::fprintf(stderr,"  %s  %s\n",view.tag,view.name);
         check(std::isfinite(view.yaw) && std::abs(view.pitch)<1.f,"Aim",j,view.point);
     }
     for(int j=0;j<int(m.links.size());++j){

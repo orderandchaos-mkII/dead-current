@@ -238,7 +238,7 @@ struct MeshInspection {
             if(b[0]!=cursor || !(b[1]>0 && b[1]<=header[1]-cursor) || int(b[1])%3)
                 throw std::runtime_error("Bad batch");
             auto point=[&](Packed v){
-                return P{v.x/float(mapSize::localUnits)+b[2],v.y/float(mapSize::localUnits),v.z/float(mapSize::localUnits)+b[3]};
+                return P{v.x/float(mapSize::localUnits)+b[2],v.y/float(mapSize::localUnits)+mapSize::batchOriginY(b[5]),v.z/float(mapSize::localUnits)+b[3]};
             };
             for(int left=int(b[1]);left>0;){
                 int count=std::min(left,int(part.size()));
@@ -269,10 +269,11 @@ struct MeshInspection {
 }
 int main(int argc,char **argv)try {
     if(argc!=3)return 1;
-    int errors=0,i=0;
-    for(std::string name:{"switchyard","breakwater","meridian"}){
+    int errors=0;
+    for(int i=0;i<dc::districtCount;i++){
+        const std::string name=dc::mapSize::slug(i);
         MeshInspection s(i);
-        errors+=s.placements(i++,argv[2]+name+".checks");
+        errors+=s.placements(i,argv[2]+name+".checks");
         s.scan(argv[1]+name+".bin.gz");
         errors+=s.report(name);
     }
