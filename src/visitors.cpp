@@ -8,7 +8,7 @@ namespace {
 using V=Visitor;
 // Generation and perception have always used the position on the original
 // duty sheet. Inserting a particle slot must not shift the Moth's dive by a tick.
-constexpr int visitorPhase(int id) {return particleSlot+(id-firstVisitor);}
+constexpr int visitorPhase(int id) {return patrolStart+(id-firstVisitor);}
 struct Haunt {V kind;Vec at;};
 // Each district has two independently shuffled beats. A creature has a
 // territory and evidence that wakes it. Passing through isn't an aggro roll.

@@ -1,5 +1,6 @@
 #include "dialogue.hpp"
 #include "navigation.hpp"
+#include "district-activity.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -10,6 +11,7 @@ namespace {
 std::shared_ptr<const dialogue::Library> cast;
 bool relief=true;
 void placement(int district,int rounds) {
+    const auto &plan=activity::plan(district);
     int small=0,big=0,roving=0;
     for (int seed=0;seed<rounds;++seed) {
         Game g(seed);
@@ -20,6 +22,10 @@ void placement(int district,int rounds) {
         for (int j=clients;j<firstVisitor;++j) {
             const auto &v=g.a[j];
             const auto &bot=g.bots[j];
+            if (!v.faction) {
+                CHECK(j>=patrolStart && j<particleSlot && !v.hp && !bot.dutyAt && !g.relief.opening[j]);
+                continue;
+            }
             if (v.faction==2) {
                 if (v.hp<=0) continue; // dormant reserve Hollow
                 CHECK(!blocked(v.pos,g.bits));
@@ -42,7 +48,19 @@ void placement(int district,int rounds) {
                 ++scheduled;
             } else ++guards;
             CHECK(dist(v.pos,bot.station)<=18.5f && dist(v.pos,bot.home)<.01f);
-            if (bot.post>=fixedPosts) {
+            if (bot.post>=originalPosts) {
+                CHECK(!bot.sentry && !blocked(bot.via,g.bits,.57f));
+                for (Vec p:world(g.bits).spawns)
+                    CHECK(dist(bot.home,p)>=49 && dist(bot.patrol,p)>=52 && dist(bot.via,p)>=52);
+                // Verify the authored circuit with closed gates in both
+                // directions, including the actual, seed-dependent start.
+                if (seed<4) {
+                    vector<Vec> path;
+                    CHECK(nav::path(bot.home,bot.patrol,g.bits,path));
+                    CHECK(nav::path(bot.patrol,bot.via,g.bits,path));
+                    CHECK(nav::path(bot.via,bot.home,g.bits,path));
+                }
+            } else if (bot.post>=fixedPosts) {
                 CHECK(!bot.sentry);
                 CHECK(nav::walkable(bot.home,bot.patrol,g.bits,.45f));
                 for (Vec p:world(g.bits).spawns)
@@ -55,11 +73,17 @@ void placement(int district,int rounds) {
                 CHECK(dist(bot.home,bot.patrol)>2.4f && !blocked(bot.patrol,g.bits));
             }
         }
-        CHECK(beasts==hollowStart && kinds==15);
-        CHECK(guards==firstShift && scheduled==secondShift);
-        CHECK(g.relief.musterAt==militiaStart && g.relief.opening.count()==firstShift);
+        CHECK(beasts==plan.hollows() && kinds==15);
+        CHECK(guards==plan.guards() && scheduled==secondShift);
+        CHECK(g.relief.musterAt==militiaStart && int(g.relief.opening.count())==plan.guards());
         int activeInspections=0, secondaryStrongholds=0;
         for (int i=0;i<watchPosts;++i) {
+            if (i>=originalPosts) {
+                const size_t index=i-originalPosts;
+                CHECK(count[i]==(index<plan.beats.size()?plan.beats[index].strength:0));
+                CHECK(count[i]==patrol[i]);
+                continue;
+            }
             if (i>=fixedPosts) {
                 if (count[i]>0) {++activeInspections; CHECK(patrol[i]>0);}
                 continue;
@@ -118,7 +142,7 @@ void pacing(int district,int runs,bool full) {
             sample.waves+=g.relief.patrols;
             sample.relieved+=g.relief.sent>0;
             CHECK(g.relief.sent<=24 && g.relief.patrols<=10);
-            for(auto &s:g.scavs)sample.escaped+=s.escaped;
+            sample.escaped+=g.departures;
             array<int,watchPosts> groups{};
             for (int j=clients;j<actors;++j) {
                 auto &b=g.bots[j];

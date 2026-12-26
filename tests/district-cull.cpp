@@ -47,6 +47,31 @@ int main() try {
     CHECK(calls==2);
     ranges.reset(1);
     CHECK(ranges.cells.front().empty());
+    // A trunk and the rest of its crown can arrive in separate uploads.
+    // Timber stacks, shrubs, props, and trees behind the camera stay out.
+    auto tree=[&](int first,int material,int finish,int z) {
+        uint8_t packed[3*16]{};
+        for(int i=0;i<3;++i){
+            packed[i*16+12]=uint8_t(material);
+            packed[i*16+15]=uint8_t(finish);
+        }
+        ranges.append(0,first,3,packed,{0,0,float(z)},1.f/512);
+    };
+    tree(0,135,0,-20); tree(3,13,6,-20);
+    tree(6,135,0,-20); tree(9,148,0,-20);
+    tree(12,13,2,-20); tree(15,13,0x3a,-60);
+    tree(18,0,0,-20); tree(21,148,0,25);
+    tree(24,0,0,-20); tree(27,148,0,-155);
+    tree(30,0,0,-20); tree(33,135,0,-20);
+    CHECK(ranges.cells[0][3].box.half.x>.57f);
+    calls=0;
+    ranges.silhouettes(0,north,100,[&](int start,int n){
+        CHECK((calls==0 && start==6 && n==6) || (calls==1 && start==15 && n==3));
+        ++calls;
+    });
+    CHECK(calls==2);
+    ranges.reset(1);
+    CHECK(ranges.trees.front().empty());
     std::cout<<"District camera and packed ranges passed.\n";
 } catch(const std::exception &e) {
     std::cerr<<e.what()<<'\n';

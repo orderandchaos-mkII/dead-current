@@ -102,7 +102,7 @@ Packet encodeSnapshot(const Game &g, int id);
 bool decodeSnapshot(Packet m, Snapshot &out);
 void applySnapshot(const Snapshot &snap, Game &g, int id);
 // A private reliable stream per peer carries variable-size storage. Motion
-// always fits one datagram, including a full set of actors and active effects.
+// is a separate, independently decodable sample, including unusually busy frames.
 struct Replication {
     uint32_t revision=0, sequence=0;
     Packet contents{Type::Contents}, market{Type::Market};

@@ -279,12 +279,13 @@ Snapshot roundTrip(const Game &g,int id) {
 
 // Join midway through a crossing with no baseline. Include the entire
 // garrison, the rival crew, clients and creatures in one motion datagram.
-void crowded(Game &g) {
+void crowded(Game &g,int count) {
+    const int rivalStart=count-scavCount;
     g.a={};
-    for(int id=0;id<actors;++id) {
+    for(int id=0;id<count;++id) {
         auto &a=g.a[id];
-        const bool beast=id>=clients+militia && id<firstScav;
-        a.faction=id<clients?0:beast?2:id<firstScav?1:scavFaction;
+        const bool beast=id>=clients+militia && id<rivalStart;
+        a.faction=id<clients?0:beast?2:id<rivalStart?1:scavFaction;
         a.hp=70+id%19;
         if(id<clients) {
             wear::Outfit style;
@@ -327,12 +328,14 @@ void crowded(Game &g) {
         CHECK(net.refresh(g,viewer));
         auto m=net.motion(g,viewer);
         largest=std::max(largest,m.size);
-        CHECK(m.size<1350);
+        // Keep the old one-datagram budget at 64. A simultaneous jump
+        // by the full 96-slot roster can span two unreliable fragments.
+        CHECK(m.size<(count<=64?1350:2000));
         auto truncated=m;
         --truncated.size;
         CHECK(!join.observe(truncated,snapshot,*client,viewer));
         CHECK(join.observe(m,snapshot,*client,viewer));
-        for(int id=0;id<actors;++id) {
+        for(int id=0;id<count;++id) {
             const auto &a=g.a[id],&remote=client->a[id];
             CHECK(dist(a.pos,remote.pos)<.012f);
             CHECK(a.leap==remote.leap && a.overRail==remote.overRail);
@@ -359,7 +362,7 @@ void crowded(Game &g) {
             CHECK(std::abs(a.eye(bits)-remote.eye(bits))<.021f);
         }
     }
-    std::cout<<actors<<" simultaneous crossings / "<<largest<<" bytes at most for "<<clients<<" viewers\n";
+    std::cout<<count<<" simultaneous crossings / "<<largest<<" bytes at most for "<<clients<<" viewers\n";
     g.a[clients].vault.cross=0;
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),snapshot));
     g.a={};
@@ -1092,7 +1095,8 @@ int main(int argc,char **argv) {
         ordinaryJump();
         mantle();
         closingGate();
-        crowded(g);
+        crowded(g,64);
+        crowded(g,actors);
         latency(g);
         const float quiet=player(g,false,false),loud=player(g,true,false);
         CHECK(loud>quiet);

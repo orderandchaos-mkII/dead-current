@@ -136,7 +136,7 @@ void Game::reset() {
         a[i]={};
         bots[i]={};
     }
-    for (int i = clients; i < particleSlot; i++) {
+    for (int i = clients; i < patrolStart; i++) {
         const int slot=i-clients;
         // The original mixed roster identifies the first six Hollow nests.
         // Full districts add six more Hollow slots right after slot 15.
@@ -223,6 +223,9 @@ void Game::reset() {
     relief={};
     placePatrols();
     placeVisitors();
+#ifdef DC_FULL_DISTRICTS
+    placeDistrictTraffic();
+#endif
     // Keep the seed, patrol routes and territorial spacing independent of
     // timing. A reservation has no body, vision, voice or collision.
     if constexpr (mapSize::full) {
@@ -236,8 +239,9 @@ void Game::reset() {
     }
     relief.checkAt=(132+int(raidSeed%31))*60;
     if constexpr (mapSize::full) {
-        relief.waveAt=(150+int((raidSeed>>3)%45))*60;
-        relief.horrorAt=(210+int((raidSeed>>6)%60))*60;
+        relief.checkAt=(86+int(raidSeed%31))*60;
+        relief.waveAt=(118+int((raidSeed>>3)%43))*60;
+        relief.horrorAt=(135+int((raidSeed>>6)%36))*60;
         a[particleSlot].faction=2;
         nextParticle=(65+int(orders::decision(bits.weatherSeed,bits.district,109)%41))*60;
     }
@@ -1246,7 +1250,7 @@ void Game::step() {
         horrors();
         hazards();
         routes();
-        if (time>=nextRival && arrivals<(mapSize::full?4:2)) lateScavs();
+        if (time>=nextRival) lateScavs();
         if (time>=relief.musterAt) musterWatch();
         if (time>=relief.nextReplacement) relieveCasualties();
         if (time>=relief.checkAt || (mapSize::full && time>=relief.waveAt)) relieveWatch();

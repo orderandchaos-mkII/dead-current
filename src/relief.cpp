@@ -1,6 +1,9 @@
 #include "orders.hpp"
 #include "horror-space.hpp"
 #include "rooms.hpp"
+#ifdef DC_FULL_DISTRICTS
+#include "district-activity.hpp"
+#endif
 
 namespace dc {
 using orders::decision;
@@ -55,6 +58,7 @@ void assign(Game &g,Arrival &arrival,unsigned roll) {
     shift.watchYaw=b.watchYaw;
     shift.goal=shift.home=b.home;
     shift.patrol=b.patrol;
+    shift.via=b.via;
     shift.sentry=b.sentry;
     shift.joining=true;
     shift.approach=std::move(arrival.route);
@@ -108,14 +112,26 @@ bool walkIn(Game &g,int id,unsigned roll) {
     return false;
 }
 
+#ifdef DC_FULL_DISTRICTS
+// The original nests are also used by the district editor. Include the
+// additional territories in both vacancy and cross-faction replacement rolls.
+vector<Vec> nestSites(int district) {
+    const auto &base=trial::layout(district).nests;
+    const auto &extra=activity::plan(district).nests;
+    vector<Vec> sites(base.begin(),base.end());
+    sites.insert(sites.end(),extra.begin(),extra.end());
+    return sites;
+}
+#endif
+
 bool nestArrival(Game &g,int id,Vec nest,float phase) {
     for (int p=0;p<clients;++p)
         if(g.a[p].hp>0 && dist(g.a[p].pos,nest)<45.f)return false;
-    // Crowded streets can leave no unobserved ground in the original
-    // 7.5 m ring. Probe the perimeter of the same block before deferring
-    // the arrival. Keep the visibility, player and patrol exclusions.
-    for (int n=0;n<72;++n) {
-        const float radius=(n<36?1.5f:8.25f)+float(n%9)*.75f;
+    // A passing patrol can exclude an entire small nest. Check the far
+    // edge of the same block before moving on to the next territory.
+    // Every point has the same player, visibility and patrol exclusions.
+    for (int n=0;n<(mapSize::full?108:72);++n) {
+        const float radius=n<72 ? (n<36?1.5f:8.25f)+float(n%9)*.75f : 16.f+float(n%9)*1.25f;
         Vec alt=nest+front(phase+n*2.39996f)*radius;
 #ifdef DC_FULL_DISTRICTS
         // The terrain continues beyond the district into the backdrop.
@@ -183,9 +199,13 @@ void Game::relieveCasualties() {
                     float phase=float(roll%360)*(pi/180.f);
                     arrived=nestArrival(*this,id,bots[id].home,phase);
 #ifdef DC_FULL_DISTRICTS
-                    const auto &homes=trial::layout(bits.district).nests;
+                    const auto homes=nestSites(bits.district);
                     for(size_t n=0;!arrived && n<homes.size();++n)
                         arrived=nestArrival(*this,id,homes[(roll+n)%homes.size()],phase);
+                    // Visitor haunts are additional surveyed outdoor approaches.
+                    const auto &haunts=trial::layout(bits.district).visits;
+                    for(size_t n=0;!arrived && n<haunts.size();++n)
+                        arrived=nestArrival(*this,id,haunts[(roll+n)%haunts.size()],phase);
 #endif
                 } else {
                     arrived=placeVisitor(id,kind,bots[id].home,-1,true);
@@ -194,7 +214,9 @@ void Game::relieveCasualties() {
                     for(size_t n=0;!arrived && n<homes.size();++n) {
                         Vec at=homes[(roll+n)%homes.size()];
                         if(kind==Visitor::Moth)at=mothRoost(at,roll+n);
-                        if (unseenEntry(at))arrived=placeVisitor(id,kind,at,-1,true);
+                        // Check the actual offset and full body height. The
+                        // centre can be occupied while a side lane is clear.
+                        arrived=placeVisitor(id,kind,at,-1,true);
                     }
 #endif
                 }
@@ -261,13 +283,13 @@ void Game::relieveWatch() {
     const unsigned roll=decision(raidSeed,relief.patrols+relief.waves*7,77);
     if (checkDue) relief.checkAt=time+(14+int(roll%7))*60;
     if (waveDue) {
-        relief.waveAt=time+(145+int((roll>>5)%56))*60;
+        relief.waveAt=time+(94+int((roll>>5)%39))*60;
         ++relief.waves;
     }
     array<WatchPost,watchPosts> posts{};
     array<Vec,watchPosts> postStation{};
     array<Vec,watchPosts> postHome{};
-    array<Vec,watchPosts> postPatrol{};
+    array<Vec,watchPosts> postPatrol{},postVia{};
     array<bool,watchPosts> postKnown{};
     vector<int> fallenSlots;
     int remaining=0;
@@ -279,19 +301,22 @@ void Game::relieveWatch() {
             postStation[b.post]=b.station;
             postHome[b.post]=b.home;
             postPatrol[b.post]=b.patrol;
+            postVia[b.post]=b.via;
             postKnown[b.post]=true;
         }
         if (a[id].hp>0) {
             ++post.alive;
             ++remaining;
-        } else if(!relief.replacementAt[id]) {
+        } else if(!relief.replacementAt[id] && time-relief.lastLoss[b.post]>=60*60) {
             if (post.fallen<2) post.slots[post.fallen++]=id;
             fallenSlots.push_back(id);
         }
     }
     if (fallenSlots.empty()) return;
-    if (!waveDue && remaining>20) return;
-    if (waveDue && remaining>=28) return;
+    const auto &plan=activity::plan(bits.district);
+    const int target=plan.guards();
+    if (!waveDue && remaining*5>target*4) return;
+    if (remaining>=target) return;
 
     // Pick a vacant or depleted post that has completed its 75-95 s quiet
     // window since the last casualty so cleared areas are never refilled mid-loot.
@@ -299,9 +324,13 @@ void Game::relieveWatch() {
     const auto &layout=trial::layout(bits.district);
     int best=-1;
     float bestScore=-1e9f;
-    for (int i=0;i<watchPosts;++i) {
+    auto strength=[&](int i) {
+        if (i>=originalPosts) return plan.beats[i-originalPosts].strength;
+        return i>=fixedPosts ? 1 : (i==conditions.surge ? 4 : 2);
+    };
+    for (int i=0;i<originalPosts+int(plan.beats.size());++i) {
         const auto &post=posts[i];
-        const int cap=i>=fixedPosts ? 1 : (i==conditions.surge ? 4 : 2);
+        const int cap=strength(i);
         if (post.alive>=cap) continue;
         if (relief.lastLoss[i]) {
             const int delay=75+int(decision(raidSeed,i,48)%21);
@@ -318,20 +347,29 @@ void Game::relieveWatch() {
 
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
     const int free=int(lootCeiling())-int(loot.size())-int(occupied);
-    const int postNeed=std::max(1,(best>=fixedPosts ? 1 : (best==conditions.surge ? 3 : 2))-posts[best].alive);
     const int desired=std::min({free,int(fallenSlots.size()),24-relief.sent,
-                                std::max(postNeed,remaining<=18 ? 3 : 2),3});
+                                strength(best)-posts[best].alive,target-remaining,3});
     if (desired<=0) return;
 
     // Resolve target station & patrol beat even for a crossing that started quiet.
-    Vec station=postKnown[best] ? postStation[best] :
-                (best>=fixedPosts ? (layout.watches[best-4].a+layout.watches[best-4].b)*.5f :
-                 best>=4 ? layout.watches[best-4].a : Vec(d.rooms[best]));
-    Vec destHome=postKnown[best] ? postHome[best] :
-                 (best>=fixedPosts ? layout.watches[best-4].a : station);
-    Vec destPatrol=postKnown[best] ? postPatrol[best] :
-                   (best>=fixedPosts ? layout.watches[best-4].b :
-                    best>=4 ? layout.watches[best-4].b : destHome);
+    Vec station=postStation[best],destHome=postHome[best],destPatrol=postPatrol[best],destVia=postVia[best];
+    if (!postKnown[best]) {
+        // Even the last member of a circuit can be recycled for another
+        // vacancy. Reconstruct the route from the correct district table.
+        if (best>=originalPosts) {
+            const auto &beat=plan.beats[best-originalPosts];
+            station=destHome=beat.a;
+            destPatrol=beat.b;
+            destVia=beat.c;
+        } else if (best>=4) {
+            const auto &beat=layout.watches[best-4];
+            station=best>=fixedPosts ? (beat.a+beat.b)*.5f : beat.a;
+            destHome=beat.a;
+            destPatrol=beat.b;
+        } else {
+            station=destHome=destPatrol=d.rooms[best];
+        }
+    }
     if (blocked(destHome,bits,.54f)) {
         for (int k=0;k<24;++k) {
             Vec alt=station+front(k*2.39996f)*(1.5f+(k%6)*1.2f);
@@ -386,6 +424,7 @@ void Game::relieveWatch() {
                 bots[member.slot].station=station;
                 bots[member.slot].home=destHome;
                 bots[member.slot].patrol=destPatrol;
+                bots[member.slot].via=destVia;
                 bots[member.slot].sentry=false;
             }
             group[size++]=std::move(member);
@@ -480,7 +519,7 @@ void Game::relieveHorrors() {
         return;
     }
     const unsigned roll=decision(raidSeed,relief.horrorsSent+time/3600,91);
-    relief.horrorAt=time+(155+int(roll%61))*60;
+    relief.horrorAt=time+(94+int(roll%39))*60;
 
     const auto &layout=trial::layout(bits.district);
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
@@ -496,25 +535,27 @@ void Game::relieveHorrors() {
         if (a[id].hp>0) ++livingHollows;
         else if(!relief.replacementAt[id])deadHollows.push_back(id);
     }
-    const int target=livingHollows<=6 ? 3 : 2;
-    const int desired=std::min({free,int(deadHollows.size()),12-relief.horrorsSent,target});
-    if (desired>0 && livingHollows<hollowCount) {
-        // Rank nests by vacancy first, then deterministic variation.
+    const int population=activity::plan(bits.district).hollows();
+    const int target=livingHollows*4<=population*3 ? 4 : 2;
+    const int desired=std::min({free,int(deadHollows.size()),population-relief.horrorsSent,target});
+    if (desired>0 && livingHollows<population+2) {
+        // Favour genuinely empty blocks, then break ties by raid seed.
+        const auto sites=nestSites(bits.district);
         vector<std::pair<float,int>> nests;
-        for (int i=0;i<int(layout.nests.size());++i) {
-            const Vec pt=layout.nests[i];
+        for (int i=0;i<int(sites.size());++i) {
+            const Vec pt=sites[i];
             float nearestBeast=999.f;
             for (int j=clients;j<firstVisitor;++j)
                 if (a[j].hp>0 && a[j].faction==2)
                     nearestBeast=std::min(nearestBeast,dist(pt,a[j].pos));
-            float score=(nearestBeast>24.f ? 50.f : 0.f)+float(decision(roll,i,relief.horrorsSent)%23);
+            float score=std::min(76.f,nearestBeast)+float(decision(roll,i,relief.horrorsSent)%23);
             nests.emplace_back(score,i);
         }
         std::stable_sort(nests.begin(),nests.end(),[](auto &x,auto &y){return x.first>y.first;});
         int spawned=0;
         for (const auto &entry:nests) {
             if (spawned>=desired) break;
-            const Vec nest=layout.nests[entry.second];
+            const Vec nest=sites[entry.second];
             const int id=deadHollows[spawned];
             const float phase=float(decision(roll,id,entry.second)%360)*(pi/180.f);
             if (nestArrival(*this,id,nest,phase)) {

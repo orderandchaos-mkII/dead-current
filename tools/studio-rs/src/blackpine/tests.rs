@@ -2,6 +2,34 @@
 use super::*;
 use std::collections::BTreeSet;
 
+#[test]
+fn fir_folds_clear_their_dark_undersides() {
+    let mut mesh = MeshStream::with_capacity(1024);
+    let frame = Frame::new(14., 2., -33., 0.82, 1.);
+    for species in ["Fir", "Pine", "Spruce"] {
+        for seed in 0..128 {
+            mesh.verts.clear();
+            stand::tree(&mut mesh, frame, species, seed);
+            let fronds: Vec<_> = mesh
+                .verts
+                .iter()
+                .filter(|v| v.mat.floor() == 148.)
+                .collect();
+            assert!(!fronds.is_empty() && fronds.len() % 18 == 0);
+            for branch in fronds.chunks_exact(18) {
+                let height = |corner| {
+                    branch
+                        .iter()
+                        .find(|v| v.mat == 148. + corner as f32 / 128.)
+                        .unwrap()
+                        .pos[1]
+                };
+                assert!(height(4) > 0.5 * (height(0) + height(2)) + 0.1);
+            }
+        }
+    }
+}
+
 pub(crate) fn test_site(scene: &Scene, solved: &SolvedScene) {
     assert_eq!(scene.name, "blackpine");
     assert!(scene.strokes.iter().all(|s| s.no_auto_wfc));

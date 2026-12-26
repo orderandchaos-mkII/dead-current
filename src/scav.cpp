@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "navigation.hpp"
+#include "district-activity.hpp"
 
 namespace dc {
 namespace {
@@ -135,9 +136,16 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         const bool bank = south(sites[i], g.bits);
         if (touring && bank == home) score += spacing>20 ? 27.f : 17.f;
         else if (side != bank && !touring) score += 12;
-        for (int room : {1, 3})
-            if (inside(sites[i], district.rooms[room], 2))
-                score += g.conditions.surge == room ? 26 : 13;
+        if constexpr (mapSize::full) {
+            // Scouts will gamble on a delivery. Laden crews still prefer
+            // a quieter route. Both know the district, never a case's value.
+            const auto zone=activity::plan(g.bits.district).exposure(sites[i].display(),g.conditions.surge);
+            score+=(risk?-15.f:12.f)*zone.risk;
+        } else {
+            for (int room : {1, 3})
+                if (inside(sites[i], district.rooms[room], 2))
+                    score += g.conditions.surge == room ? 26 : 13;
+        }
         if (risk) {
             float distance=32;
             // A fixed patrol beat is a useful clue to where supplies are
@@ -303,8 +311,8 @@ void Game::spawnScavs() {
     };
     const auto &origins=starts[bits.district];
 #endif
-    arrivals=0;
-    nextRival=(140+int(raidSeed%30))*60;
+    arrivals=departures=0;
+    nextRival=(mapSize::full?95+int(raidSeed%41):140+int(raidSeed%30))*60;
     for (int i=0;i<scavCount;++i) enterScav(i,origins[i]);
 }
 
@@ -334,22 +342,24 @@ void Game::enterScav(int i,Vec at) {
     v.look = uint8_t((i << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |
                      (gear.wear(Body) != None ? 2 : 0) | (night && gear.lamp() ? 8 : 0));
 }
-// The second wave walks in through player approaches, never on a corpse.
-// Only replace a vacancy left by a death. The previous kit stays on its
-// own loot record, and a successful runner is gone for good.
+// A successful runner keeps their haul. A later arrival gets a fresh
+// loadout, goals and memory. A corpse retains its own loot record.
 void Game::lateScavs() {
-    const int cap=mapSize::full ? 4 : 2;
-    if (arrivals>=cap || time<nextRival) return;
+    const bool large=mapSize::widthLimit(bits.district)>200;
+    const int cap=mapSize::full ? (large?12:8) : 2;
+    if (arrivals>=cap) {nextRival=limit+1;return;}
+    if (time<nextRival) return;
     nextRival=time+6*60;
     if (time>limit-(mapSize::full?120:150)*60) {nextRival=limit+1;return;}
     int living=0, slot=-1;
     for (int i:{1,3,2,0}) {
         if (a[firstScav+i].hp>0) ++living;
-        else if (slot<0 && scavs[i].lostAt>=0 && time-scavs[i].lostAt>45*60)
+        else if (scavs[i].lostAt>=0 && time-scavs[i].lostAt>(scavs[i].escaped?85:45)*60 &&
+                 (slot<0 || (mapSize::full && scavs[i].lostAt<scavs[slot].lostAt)))
             slot=i;
     }
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
-    if (living>=2 || slot<0 || loot.size()+occupied>=lootCeiling()) return;
+    if (living>=(mapSize::full?3:2) || slot<0 || loot.size()+occupied>=lootCeiling()) return;
     const auto &starts=world(bits).spawns;
     Vec selected{};
     float best=-1;
@@ -373,7 +383,8 @@ void Game::lateScavs() {
         v.yaw=std::atan2(-selected.x,selected.z);
         v.pose=1;
         v.look&=~8;
-        nextRival=time+(61+int((raidSeed>>8)%19))*60;
+        const unsigned interval=(raidSeed>>8)+unsigned(arrivals)*43;
+        nextRival=time+(mapSize::full ? (large?67:91)+int(interval%32) : 61+int((raidSeed>>8)%19))*60;
         ++arrivals;
     }
 }
@@ -623,6 +634,8 @@ void Game::scavenge(int id) {
         };
         if (leaving) {
             s.escaped = true;
+            ++departures;
+            if constexpr (mapSize::full) s.lostAt=time;
             v.hp = 0;
             v.look = 0;
         } else if (take()) {

@@ -112,6 +112,8 @@ void Renderer::init(const string &dir) {
         constants+="#define DISTRICT_TRIAL\n";
         constants+="#define FOG_REACH "+std::to_string(fog::horizon)+".0\n";
         constants+="#define FOG_SHOULDER "+std::to_string(fog::shoulder)+".0\n";
+        constants+="#define TREE_FADE "+std::to_string(fog::treeFade)+".0\n";
+        constants+="#define TREE_END "+std::to_string(fog::treeEnd)+".0\n";
     }
 #ifdef DC_HIGHCROSS
     constants+="#define WORKS_FIRST "+std::to_string(20+hcPrints::count)+".0\n";
@@ -508,7 +510,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const auto &doors = world(g.bits).doors;
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
+#ifdef DC_OFFLINE_STILLS
+    // The field recorder can expose a full print-sized negative while
+    // retaining Ultra's ground pass. Player display limits stay in View.
+    const int rw = std::max(w, v.sceneWidth(w));
+#else
     const int rw = v.sceneWidth(w);
+#endif
     resize(rw, std::max(1, rw * h / w));
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, width, height);
@@ -1086,17 +1094,26 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform1i(u.mode, 0);
     // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
     array<std::pair<float, const Batch *>, mapSize::batches> visible{};
-    int count = 0;
+    array<int,mapSize::batches> treeline;
+    int count = 0, distant = 0;
     for (const auto &b : batches) {
         if (mapSize::full && b.level==4) continue; // articulated boot surfaces
         float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
         const float slope = width / (height * focal);
-        // At extreme pitch the horizontal cone is insufficient. Keep the side tiles.
-        if (d > b.r + (b.skyline()?300.f:fog::draw) ||
-            (!b.skyline() && std::abs(sp) < .65f &&
+        if (d > b.r + (b.skyline()?300.f:fog::draw)) {
+            if constexpr(mapSize::full) {
+                const int index=int(&b-batches.data());
+                if(b.level==0 && d<=b.r+fog::treeEnd+1 && !ranges.trees[index].empty())
+                    treeline[distant++]=index;
+            }
+            continue;
+        }
+        // The packed district has 3D bounds below. A horizontal cone can
+        // cut through tall crowns when the camera is tilted or leaning.
+        if (!mapSize::full && !b.skyline() && std::abs(sp) < .65f &&
              (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
                                                                 b.r * std::sqrt(1 + slope * slope) +
-                                                                std::abs(sp) * 25)))
+                                                                std::abs(sp) * 25))
             continue;
         if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
             continue;
@@ -1137,6 +1154,29 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glDepthFunc(GL_LEQUAL);
     draw(0,3);
     glDepthFunc(GL_LESS);
+    // A fully fogged tree still occludes brighter sky and distant ridges.
+    // Keep its silhouette past the street cutoff, fading over the actual
+    // background. Leave the ink channel and gameplay depth untouched.
+    if constexpr(mapSize::full) if(distant) {
+        glUniform1i(u.mode,7);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        for(int i=0;i<distant;i++) {
+            int index=treeline[i];
+            const auto &b=batches[index];
+            bool first=true;
+            ranges.silhouettes(index,frustum,fog::treeEnd,[&](int start,int n) {
+                if(first)glUniform3f(u.coordOrigin,b.x,b.originY(),b.z);
+                first=false;
+                draw(start,n);
+            });
+        }
+        glDisable(GL_BLEND);
+        glDepthMask(GL_TRUE);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+    }
     bind(stream);
     glUniform1i(u.mode,0);
     if(objects)draw(0,objects);

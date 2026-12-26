@@ -114,6 +114,38 @@ fn labels(name:&str)->[&'static str;2]{
         _=>["",""]
     }
 }
+// Deliveries at specific premises. Keys persist if the street is rebuilt.
+// Medical cases follow ambulance bays, ordnance follows the escort route.
+fn delivery(district:&str,id:&str)->Option<Pool> {
+    Some(match id {
+        "switchyard_warehouse_62"=>("Pod","Parcel escort"),
+        "switchyard_spindle_works_48"=>("Utility","Lathe spares"),
+        "switchyard_warehouse_53"=>("Service","Signal crew"),
+        "breakwater-docks_warehouse_37"=>("Service","Compressor spares"),
+        "breakwater-docks_workshop_42"=>("Pod","Pier patrol"),
+        "tr_b_23" if district=="breakwater-docks"=>("WeaponCrate","Bonded arms"),
+        "meridian-ward_warehouse_60"=>("Pod","Press escort"),
+        "meridian-ward_workshop_68"=>("Utility","Amplifier parts"),
+        "meridian-ward_relay_hall_51"=>("WeaponCrate","Exchange security"),
+        "highcross_B01"=>("Medic","Emergency intake"),
+        "highcross_B13"=>("Medic","Sterile stores"),
+        "highcross_C03"=>("Pod","Records escort"),
+        "highcross_C10"=>("WeaponCrate","Vault security"),
+        "highcross_D01"=>("Pod","Registered freight"),
+        "highcross_D16"=>("Utility","Transceiver parts"),
+        "highcross_F01"=>("Service","Boiler maintenance"),
+        "blackpine_A01"=>("Pod","Forestry escort"),
+        "blackpine_C01"=>("WeaponCrate","Fitting samples"),
+        "blackpine_D03"=>("Utility","Lift hydraulics"),
+        "blackpine_D09"=>("Service","Points crew"),
+        "blackpine_E01"=>("WeaponCrate","Inspection issue"),
+        "blackpine_F01"=>("Pod","Proof rifles"),
+        "blackpine_F04"=>("WeaponCrate","Gate arms"),
+        "blackpine_H01"=>("Pod","Relief patrol"),
+        _=>return None,
+    })
+}
+
 pub(super) fn sites(
     scene:&Scene,solved:&SolvedScene,rooms:&[ExportRoom],spawns:&[[f32;2]],
     clear:&dyn Fn(f32,f32,f32)->bool, segment:&dyn Fn([f32;2],[f32;2],f32)->bool,
@@ -515,6 +547,74 @@ pub(super) fn sites(
                     }
                 }
             }
+        }
+    }
+    // Append to keep mission, luggage, prize and weapon/round indices stable.
+    if raid {
+        for b in &solved.buildings {
+            let Some(tenant)=b.occupant else {continue};
+            if let Some(pool)=delivery(&scene.name,tenant.id) {
+                let world=|e:&crate::wfc_solver::ExtEdge|Vec2::from_array(
+                    crate::wfc_solver::local_to_world_xf(&b.xform,e.wx,e.wz));
+                let (s,c)=b.xform.angle.sin_cos();
+                let doors=b.edges.iter().filter(|e|e.has_door || e.module=="roller_shutter")
+                    .map(world).collect::<Vec<_>>();
+                let mut bays=Vec::new();
+                for e in &b.edges {
+                    if e.has_door || e.has_stairs || e.has_railing || e.is_party ||
+                        e.touches_building || e.module=="roller_shutter" {continue}
+                    let wall=world(e);
+                    let (x,z)=(e.dir.dx as f32,e.dir.dz as f32);
+                    let n=vec2(x*c+z*s,z*c-x*s);
+                    // Runtime lid axes are cardinal. Skip angled facades.
+                    if n.abs().max_element()<0.999 {continue}
+                    let q=wall+n*0.71;
+                    let near=doors.iter().map(|&p|p.distance(q)).fold(f32::INFINITY,f32::min);
+                    if !(2.75..10.).contains(&near) || road(q.x,q.y,0.88) || water(q.x,q.y) ||
+                        spawns.iter().any(|&home|q.distance(Vec2::from_array(home))<41.) ||
+                        sites.iter().any(|a|q.distance(vec2(a.sx,a.sz))<2.45){continue}
+                    let y=floor(q.x,q.y);
+                    // Allow for the widest open case, plus a clear step back
+                    // to search it. Never move a failed case into the road.
+                    if [-0.67,0.,0.67].iter().any(|dx|{
+                        let p=q+n.perp()* *dx;
+                        !clear(p.x,p.y,0.37) || (floor(p.x,p.y)-y).abs()>0.059
+                    }){continue}
+                    if let Some(at)=stand(q,n,y,false) {
+                        if road(at.x,at.y,0.18) || water(at.x,at.y){continue}
+                        bays.push((near,make(q,y,at,pool)));
+                    }
+                }
+                if let Some((_,item))=bays.into_iter().min_by(|a,b|a.0.total_cmp(&b.0)){
+                    sites.push(item);
+                }
+            }
+            // One overlooked work surface per workplace at most. Use the
+            // authored free pad beside each instrument and leave a sight
+            // line between independent searches. No new floor obstruction.
+            let mut spare=Vec::new();
+            for (i,p) in b.interior_props.iter().enumerate() {
+                let pool=match p.asset_id {
+                    "aid-trolley"|"centrifuge"|"chemist"=>("Clinic","Treatment supplies"),
+                    "scope-bench"|"shortwave"=>("Signal","Calibration parts"),
+                    "dispatch"=>("Watch","Escort supplies"),
+                    "cart"|"tools"=>("Works","Repair parts"),
+                    "copy-room"|"type-86" if b.cells.len()>=18=>("Signal","Spare electronics"),
+                    _=>continue,
+                };
+                let Some(pad)=crate::rooms::counter(p.asset_id) else {continue};
+                let n=front(p.angle);
+                let q=delta(p)+(n*pad.z-n.perp()*pad.x)*p.scale;
+                let y=b.base_y+p.y+pad.y*p.scale;
+                if sites.iter().any(|a|(y-a.sy).abs()<1.4 && q.distance(vec2(a.sx,a.sz))<2.1){continue}
+                if let Some(at)=stand(q,n,y,true) {
+                    // Prefer an open trolley or tools pad to the narrow
+                // clearance between a scope screen and its surround.
+                let confined=matches!(p.asset_id,"scope-bench"|"shortwave");
+                spare.push(((confined,hash_int((b.seed^i as u32) as i32)),make(q,y,at,pool)));
+                }
+            }
+            if let Some((_,item))=spare.into_iter().min_by_key(|v|v.0){sites.push(item)}
         }
     }
     if sites.len()>1150{

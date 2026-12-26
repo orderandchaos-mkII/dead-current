@@ -46,12 +46,18 @@ constexpr int hollowCount=mapSize::full?12:6;
 constexpr int hollowStart=mapSize::full?10:6;
 constexpr int fixedPosts=mapSize::full?14:4;
 constexpr int inspections=mapSize::full?6:0;
-constexpr int watchPosts=fixedPosts+inspections;
+constexpr int originalPosts=fixedPosts+inspections;
+// Extra routes cover the much larger streets and factory yards. The
+// district chooses how many to staff. Unused slots have no faction.
+constexpr int routePosts=mapSize::full?12:0;
+constexpr int watchPosts=originalPosts+routePosts;
 constexpr int secondShift=mapSize::full?4:0;
 constexpr int firstShift=mapSize::full?32:10;
 constexpr int militiaStart=10*60; // host simulation ticks since the first deployment
 constexpr int militia=firstShift+secondShift;
-constexpr int particleSlot=clients+hollowCount+militia;
+constexpr int patrolStart=clients+hollowCount+militia;
+constexpr int roamingStart=patrolStart+(mapSize::full?20:0);
+constexpr int particleSlot=roamingStart+(mapSize::full?12:0);
 constexpr int actors=particleSlot+int(mapSize::full)+visitors+4;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
 // Absolute raid ticks exceed 16 bits at 18:12. Keep counters, short
@@ -60,7 +66,7 @@ using RaidTick=int32_t;
 constexpr uint8_t scavFaction = 3;
 constexpr uint8_t scavSearch = 0x40, listeningWalk = 0x80;
 constexpr int scavCount = 4, firstScav = actors - scavCount, firstVisitor=firstScav-visitors;
-static_assert(actors<=64); // actor masks and the top six bits of a bolt source
+static_assert(actors<=127); // signed actor references reserve -1 for no target
 constexpr int operatorSlot=firstVisitor+residents;
 using std::array;
 using std::clamp;
@@ -1445,7 +1451,7 @@ struct Bot {
     Health injury{};
     int lastContact=-1, lastReport=-10000;
     bool responding(int now) const {return leader>=clients && now<reportUntil;}
-    Vec station{}, patrol{};
+    Vec station{}, patrol{}, via{};
     float watchYaw=0;
     bool sentry=false, returning=false, joining=false;
     int retryPath=0;
@@ -2013,7 +2019,7 @@ struct Game {
     array<History, 12> history{};
     array<Bot, actors> bots{};
     array<Scavenger, scavCount> scavs{};
-    int nextRival=0, arrivals=0;
+    int nextRival=0, arrivals=0, departures=0;
     WatchReserve relief{};
     array<float, Count> prices{};
     vector<Loot> loot;
@@ -2091,6 +2097,9 @@ struct Game {
     bool operate(int id,Action op,int k);
     void routes();
     void placePatrols();
+#ifdef DC_FULL_DISTRICTS
+    void placeDistrictTraffic();
+#endif
 #ifdef DC_FULL_DISTRICTS
     void refreshLiveDistrict();
 #endif

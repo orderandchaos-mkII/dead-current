@@ -1,6 +1,7 @@
 // Exercise exported raid geometry, live sliding leaves and real actors.
 // A sweep must never take a shortcut that the posed body cannot follow.
 #include "navigation.hpp"
+#include "district-activity.hpp"
 #include "horror-contact.hpp"
 #include "rooms.hpp"
 #include "net.hpp"
@@ -188,7 +189,7 @@ void reservations() {
             if(v.named()){++named;++residentsNow;}else ++hollows;
             ++count;
         }
-        CHECK(residentsNow==residents && hollows==hollowStart);
+        CHECK(residentsNow==residents && hollows==activity::plan(district).hollows());
     }
     std::printf("District %d / %d legal arrivals including %d named\n",district,count,named);
 }

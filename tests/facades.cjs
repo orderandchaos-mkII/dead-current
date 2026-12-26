@@ -22,6 +22,44 @@ for(let k=0;k<ink.layers;k++) {
 }
 assert.equal(unique.size,ink.layers)
 
+// A spot of wear must agree across all channels. Test against a neutral
+// substrate so the rest of the print can't hide a broken bake.
+const finishPlate=require('../tools/surface-finish.cjs')
+const blank=()=>Buffer.alloc(ink.size**2*3,128)
+const sample=(mode,seed=7857)=>{
+  const plate=blank()
+  finishPlate.finish(plate,mode,seed)
+  return plate
+}
+const road=sample('aggregate'),steel=sample('steel')
+assert(road.equals(sample('aggregate')))
+assert(!road.equals(sample('aggregate',7858)))
+let wet=0,dry=0,oxide=0,bevel=0
+for(let i=0;i<road.length;i+=3){
+  if(road[i]<100 && road[i+2]>150)wet++
+  if(road[i]>151 && road[i+2]<128)dry++
+  if(steel[i]<100 && steel[i+1]>180 && steel[i+2]<40)oxide++
+  if(steel[i]>140 && steel[i+2]>180)bevel++
+}
+assert(wet>1000 && dry>1000,'missing dark wet pockets or dry raised chips')
+assert(oxide>1000 && bevel>1000,'missing matte oxide or bright bevel')
+for(const plate of [road,steel,sample('soil'),sample('bark')]){
+  for(const step of [1,ink.size]){
+    let boundary=0,inside=0
+    for(let p=0;p<ink.size**2;p++){
+      const edge=Math.floor(p/step)%ink.size===0
+      const d=Math.abs(plate[3*p]-plate[3*(p+(edge?ink.size-1:-1)*step)])
+      if(edge)boundary+=d
+      else inside+=d
+    }
+    assert(boundary*(ink.size-1)<inside*2,'visible join in the repeat')
+  }
+}
+assert.throws(()=>finishPlate.apply('blackpine',blank()),/damaged atlas/)
+assert.equal(finishPlate.modes.walls[5],undefined) // glass
+assert.equal(finishPlate.modes.highcross[52],undefined) // tactile indicators
+assert.equal(finishPlate.modes.blackpine[23],undefined) // wired glass
+
 for(const [key,m] of Object.entries(blocks)) {
   let count=0
   relief((a,b,c,color,n,lit)=>{

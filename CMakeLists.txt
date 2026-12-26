@@ -57,7 +57,8 @@ if(DC_HIGHCROSS)
   add_custom_command(OUTPUT "${HIGHCROSS_ART}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DISTRICT_DIR}"
     COMMAND dc-signs "${PROJECT_SOURCE_DIR}/assets/fonts" "${HIGHCROSS_ART}" "${HIGHCROSS_BOOK}"
-    DEPENDS dc-signs "${HIGHCROSS_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
+    COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tools/surface-finish.cjs" highcross "${HIGHCROSS_ART}"
+    DEPENDS dc-signs tools/surface-finish.cjs "${HIGHCROSS_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
   add_custom_target(district-prints DEPENDS "${HIGHCROSS_ART}")
   set(HIGHCROSS_MESH "${DISTRICT_DIR}/highcross.bin.gz")
   set(HIGHCROSS_CONTENT "${HIGHCROSS_BOOK}" "${DISTRICT_DIR}/H.json" "${DISTRICT_DIR}/highcross_layout.inc"
@@ -78,7 +79,8 @@ if(DC_BLACKPINE)
   add_custom_command(OUTPUT "${BLACKPINE_ART}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DISTRICT_DIR}"
     COMMAND dc-works-signs "${PROJECT_SOURCE_DIR}/assets/fonts" "${BLACKPINE_ART}" "${BLACKPINE_BOOK}"
-    DEPENDS dc-works-signs "${BLACKPINE_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
+    COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tools/surface-finish.cjs" blackpine "${BLACKPINE_ART}"
+    DEPENDS dc-works-signs tools/surface-finish.cjs "${BLACKPINE_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
   add_custom_target(works-prints DEPENDS "${BLACKPINE_ART}")
   set(BLACKPINE_MESH "${DISTRICT_DIR}/blackpine.bin.gz")
   set(BLACKPINE_CONTENT "${BLACKPINE_BOOK}" "${DISTRICT_DIR}/P.json" "${DISTRICT_DIR}/blackpine-ground.inc" "${DISTRICT_DIR}/blackpine_layout.inc"
@@ -302,6 +304,13 @@ if(BUILD_TESTING)
   add_executable(device-survey EXCLUDE_FROM_ALL tests/device-survey.cpp)
   target_link_libraries(device-survey PRIVATE frontend PNG::PNG)
   add_dependencies(device-survey district sound-bank)
+  if(DC_BLACKPINE AND NOT DC_DISTRICT_TRIAL)
+   add_executable(field-recorder EXCLUDE_FROM_ALL tools/reel/field-notes/camera.cpp src/render.cpp)
+   target_compile_definitions(field-recorder PRIVATE DC_OFFLINE_STILLS)
+   target_include_directories(field-recorder PRIVATE tests)
+   target_link_libraries(field-recorder PRIVATE frontend PNG::PNG)
+   add_dependencies(field-recorder district sound-bank)
+  endif()
   # Offline camera. Reuse the stills pass so external views have no viewmodel.
   if(DC_DISTRICT_TRIAL)
    add_executable(crossfire EXCLUDE_FROM_ALL tools/reel/crossfire/camera.cpp src/render.cpp)
@@ -342,7 +351,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/art/models/native/courier-lod0.glb")
   add_test(NAME model-authoring COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/models.py")
  endif()
- foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison crossfire street-contact relief arrivals rivals routes encounters avoidance battlefield footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
+ foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison district-activity crossfire street-contact relief arrivals rivals routes encounters avoidance battlefield footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
   add_executable(${probe}-tests tests/${probe}.cpp)
   if(probe IN_LIST scenario_tests)
    target_link_libraries(${probe}-tests PRIVATE sim-scenario)

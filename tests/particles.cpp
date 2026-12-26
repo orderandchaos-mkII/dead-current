@@ -8,7 +8,7 @@ using namespace dc;
 namespace {
 using Fall=ParticleFall;
 static_assert(mapSize::full && firstVisitor==particleSlot+1);
-static_assert(actors==64);
+static_assert(actors>64 && actors<=127);
 
 void locations(int area) {
     unsigned quadrants=0, kinds=0;
@@ -98,6 +98,7 @@ void replication() {
     same.particleFall();
     CHECK(same.particle.bearing==g.particle.bearing && dist(same.particle.site,g.particle.site)==0);
     const int started=g.time;
+    g.bolts[0]={{1,2},{3,4},1,1,started-10,started+10,started,int8_t(roamingStart+1),Halo};
     for(int age:{0,80,Fall::impact,Fall::emerge,Fall::end-1,Fall::end}) {
         g.time=started+age;
         if(age)g.particleFall();
@@ -110,6 +111,7 @@ void replication() {
             CHECK(dist(r.site,g.particle.site)==0 && r.active(other->time)==(age<Fall::end));
             CHECK(other->a[particleSlot].hp==g.a[particleSlot].hp);
             CHECK(other->a[actors-1].hp==g.a[actors-1].hp);
+            if (!age) CHECK(other->bolts[0].owner==roamingStart+1);
         }
     }
     CHECK(g.a[particleSlot].hp>0 && !other->particle.began);

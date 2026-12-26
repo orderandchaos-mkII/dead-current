@@ -1,6 +1,8 @@
 // Check the final, compressed game meshes. Walkability alone cannot catch
 // a visual barrier contributed after collision and navigation were baked.
 #include "game.hpp"
+#include "district-cull.hpp"
+#include "district-fog.hpp"
 #include "screen-lens.hpp"
 #include <cmath>
 #include <iostream>
@@ -265,6 +267,16 @@ struct MeshInspection {
                 cursor+=count;left-=count;
                 if(b[5]==2 || b[5]==4)continue; // far proxy and animated boots
                 for(int i=0;i<count;i+=3) {
+                    // At the handoff even a wind-blown tip must already
+                    // be fog-coloured and still have full coverage.
+                    if(b[5]==0 && DistrictRanges::crown(part[i].material,part[i].extra[2])) {
+                        for(int j=i;j<i+3;j++) {
+                            const float r=std::hypot(float(part[j].x),float(part[j].z))/mapSize::localUnits+.7f;
+                            const float handoff=fog::draw+b[4];
+                            if(handoff-r<fog::horizon || handoff+r>fog::treeFade)
+                                throw std::runtime_error("Uncovered tree at district cutoff in "+path);
+                        }
+                    }
                     P a=point(part[i]),u=point(part[i+1]),v=point(part[i+2]);
                     P ab=u-a,ac=v-a;
                     visit(a,u,v,[&](auto &group){

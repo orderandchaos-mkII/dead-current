@@ -11,6 +11,22 @@ The player should be able to lead a Hollow through a checkpoint, hear the guards
 * Preserve the existing duck, hide, peek and return-fire movement. Coordinate the approach to a fight and leave room for individuals to change their minds.
 * Give a surprised player a small margin to react. Treat that as a separate question from whom the enemy notices. Preserve the cost of being exposed, poor positioning and untreated wounds.
 
+## District traffic
+
+The [district plans](src/district-activity.hpp) connect the fixed guard posts with three-stop circuits. Each squad picks a starting leg and direction, with more weight on the loading court receiving a shipment. Hollows range out from nearby cover. Rival raiders weigh the same delivery against the risk of getting there with their current haul.
+
+| District | Extra circuits | Militia on the first shift | Common Hollows | Supply zones |
+| --- | ---: | ---: | ---: | ---: |
+| Switchyard | 4 | 37 | 14 | 5 |
+| Breakwater | 4 | 37 | 14 | 6 |
+| Meridian Ward | 4 | 37 | 14 | 6 |
+| Highcross | 12 | 52 | 22 | 12 |
+| Blackpine Works | 12 | 52 | 22 | 13 |
+
+These are staffing targets. A blocked approach can postpone an arrival. The new militia start at least 49 m from player insertions and the extra Hollows at least 45 m away. Named visitors, relief and rivals have their own slots. The first guard shift waits ten seconds and checks who can see its entry points. A late patrol looks for an undermanned route that has been quiet long enough to loot. Keep an eye on [replacement timing](src/relief.cpp) when moving a nest or changing the size of a patrol.
+
+Run the `district-activity`, `garrison`, `field-stock`, `street-contact`, `horror-clearance` and `traversal` tests after adjusting a district. The network format uses three actor mask words for the full districts. Update host and clients together.
+
 ## Field rules
 
 A gunshot starts with 30 m of search range for most weapons or 44 m for a shotgun. Multiply by the weapon's report and by 1.13 for a Horror. Test the direct path and paths through openings against their actual lengths and losses. Use the strongest audible route. A listener around a corner may turn towards the door. The sound carries farther in the player's mix than it does as a cue to investigate.
@@ -41,7 +57,7 @@ Once per deployment, a distant NPC shot that would just empty the chest can leav
 | [Real-Time Probabilistic Enemy Decision Making in Survival Games](https://ieeexplore.ieee.org/document/11519749) and [Text2BT, IEEE CoG 2026](https://ieeexplore.ieee.org/document/11778759) | Measure decision latency, switching and cost. Test the behaviour in the actual game world because a plausible decision tree can still give impossible instructions. |
 | [BioShock developers on combat leniency](https://www.gamedeveloper.com/design/tricks-of-the-trade-devs-reveal-how-their-games-fool-players) and [Game Informer’s GTA V hands-on report](https://gameinformer.com/games/grand_theft_auto_v/b/xbox360/archive/2013/05/02/running-and-gunning-in-grand-theft-auto-v.aspx) | BioShock’s designers described deliberate opening misses and a brief reprieve at low health. The GTA V report documents partial regeneration. It does not establish a guaranteed first miss in GTA. Borrow the idea of a short reaction window sparingly. |
 
-## Release measurements
+## Historical measurements for the original three districts
 
 The comparison used main at `4e5cc5a` and this build. Each ran the first 180 seconds with the player out of contact. The ten seeds per district alternated dusk and blackout. Run each seed once with all four rival raiders and once without. A two-way hit or kill means both factions scored at least one against the other in that raid. It need not be the same pair of individuals.
 

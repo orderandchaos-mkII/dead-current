@@ -14,13 +14,33 @@ struct DistrictRanges {
     struct Range { int start,count; Box box; };
     std::vector<std::vector<Range>> cells;
 
+    // Trees can still cover the sky after the street has disappeared into
+    // the fog. Keep only spans into the original VBO, including any trunk
+    // that runs straight into a crown. A span may straddle upload blocks.
+    struct Stand {
+        int start,count;
+        V3 lo,hi;
+        bool foliage;
+        bool timber() const { return !foliage && hi.y-lo.y<3.f; }
+        Box bounds() const {
+            return {(lo+hi)*.5f,(hi-lo)*.5f+V3{.7f,.7f,.7f}};
+        }
+    };
+    std::vector<std::vector<Stand>> trees;
+
+    static bool crown(int material,int finish) {
+        return material==148 || (material==13 && (finish&15)==10);
+    }
     void reset(size_t n) {
         cells.clear();
         cells.resize(n);
+        trees.clear();
+        trees.resize(n);
     }
     // Visit each packed vertex just once, before its upload block is freed.
     void append(size_t cell,int start,int count,const uint8_t *bytes,V3 origin,float scale) {
         constexpr int step=1024*3;
+        auto &stands=trees[cell];
         for(int offset=0;offset<count;offset+=step) {
             const int n=std::min(step,count-offset);
             int16_t lo[3]={32767,32767,32767},hi[3]={-32768,-32768,-32768};
@@ -32,7 +52,23 @@ struct DistrictRanges {
                     lo[k]=std::min(lo[k],p[k]);
                     hi[k]=std::max(hi[k],p[k]);
                 }
-                grass|=bytes[12]==4;
+                const int material=bytes[12];
+                grass|=material==4 || material==148;
+                const bool leaves=crown(material,bytes[15]);
+                if(leaves || material==135) {
+                    const int index=start+offset+j;
+                    const V3 v=origin+V3{p[0]*scale,p[1]*scale,p[2]*scale};
+                    if(stands.empty() || stands.back().start+stands.back().count!=index) {
+                        // Blackpine also uses bark for stacks of cut logs.
+                        if(!stands.empty() && stands.back().timber())stands.pop_back();
+                        stands.push_back({index,0,v,v,false});
+                    }
+                    Stand &s=stands.back();
+                    ++s.count;
+                    s.foliage|=leaves;
+                    s.lo={std::min(s.lo.x,v.x),std::min(s.lo.y,v.y),std::min(s.lo.z,v.z)};
+                    s.hi={std::max(s.hi.x,v.x),std::max(s.hi.y,v.y),std::max(s.hi.z,v.z)};
+                }
             }
             V3 a{lo[0]*scale,lo[1]*scale,lo[2]*scale};
             V3 b{hi[0]*scale,hi[1]*scale,hi[2]*scale};
@@ -62,6 +98,17 @@ struct DistrictRanges {
             return true;
         }
     };
+    template<class Draw>
+    void silhouettes(size_t index,const Frustum &view,float reach,const Draw &draw) const {
+        for(const auto &s:trees[index]) {
+            if(s.timber())continue;
+            const auto box=s.bounds();
+            const V3 delta=box.centre-view.eye;
+            const float x=std::max(0.f,std::abs(delta.x)-box.half.x);
+            const float z=std::max(0.f,std::abs(delta.z)-box.half.z);
+            if(x*x+z*z<reach*reach && view(box))draw(s.start,s.count);
+        }
+    }
     template<class Inside,class Draw>
     void submit(size_t index,const Inside &inside,const Draw &draw) const {
         int start=0,count=0;

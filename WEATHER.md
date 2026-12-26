@@ -4,7 +4,7 @@
 
 ## During a raid
 
-You can deploy under a clear sky, walk out into steady rain or arrive in the middle of a thunderstorm. All three districts can also start overcast, under glass rain or beneath a radio aurora. Some raids stay dry all the way to extraction.
+You can deploy under a clear sky, walk out into steady rain or arrive in the middle of a thunderstorm. All five districts can also start overcast, under glass rain or beneath a radio aurora. Some raids stay dry all the way to extraction.
 
 Conditions commonly hold for **five to ten minutes**. A shower can pass in a couple of minutes, and a dry spell can last longer. Sometimes a front is already close when you arrive. The sky can turn grey and clear again without a drop.
 
@@ -62,6 +62,12 @@ In the final shot, follow the turquoise band behind the tower above Luna Car Lif
 | [![Warm light at the tape desk](captures/weather/inside.webp)](captures/weather/inside.webp) | [![The desk light stays warm under a dark sky](captures/weather/shelter.webp)](captures/weather/shelter.webp) | [![The same Weighbridge strike with flashes disabled](captures/weather/no-flash.webp)](captures/weather/no-flash.webp) |
 
 Turn off **Lightning and muzzle flashes** in Settings or pass `--no-flash` on desktop. That removes the channels and flash lighting. Cloud cover, rain, water levels and sound continue. **Weather + hum** controls thunder and the ambient mix.
+
+## Material response
+
+The [finish pass](tools/surface-finish.cjs) runs at build time. It derives the cut, exposed edge and intact surface from one repeating pattern. Red encodes relief, green exposes the layer below and blue controls water retention or polish according to the substrate. A rust pit gives a broad, dull response while the thin edge of lifted paint catches the light. The street uses the same flood field as the sound of a foot landing. The aggregate breaks up the reflected stripe where the film is shallow.
+
+Run `node tools/wall-ink.cjs` to regenerate the shared plates. CMake runs the district pass immediately after the two sign printers. Always start with the original plates, since applying the finish twice accumulates damage. The [facade checks](tests/facades.cjs) exercise the packed result, tiling and the relationship between moisture, height and bare metal. Close to the camera, the shader reads the relief in millimetres. It reduces the sharpest highlights as individual grains fall below the pixel footprint. The pass uses the existing texture array on desktop and WebGL.
 
 ## Design references
 

@@ -124,13 +124,13 @@ in vec3 P,inkRGB,N;
   // A surface gradient from the existing filtered relief. Millimetres stay
   // consistent across rotated faces, and the height mips suppress distant
   // sparkle. Keep the geometric normal for shadow bias and water coverage.
-  vec3 reliefNormal(vec3 p,vec3 normal,float heightMM){
+  vec3 reliefNormal(vec3 p,vec3 normal,float heightMM,float reach){
     vec3 dx=dFdx(p),dy=dFdy(p);
     vec3 across=cross(dy,normal),along=cross(normal,dx);
     float area=dot(dx,across);
     vec3 slope=(dFdx(heightMM)*across+dFdy(heightMM)*along)*.001;
     float scale=sign(area)*inversesqrt(max(1.e-20,area*area+6.25*dot(slope,slope)));
-    return normalize(normal-scale*slope);
+    return normalize(normal-(scale*reach)*slope);
   }
   // One impact per skewed cell. Both crests die inside the cell, so there
   // is no neighbour search, ripple buffer, or need to simulate the surface.
@@ -625,7 +625,7 @@ in vec3 P,inkRGB,N;
     if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
-    int M=material==85 ? 55 : material==86 ? 13 : material;
+    int M=mode==7 ? 0 : material==85 ? 55 : material==86 ? 13 : material;
     // Faces keep the same cel shadows as the clothing. Reserve the
     // coarse crosshatching and hard lacquer highlights for fabric / gear.
     bool faceInk=M==110;
@@ -1074,6 +1074,10 @@ in vec3 P,inkRGB,N;
       col=cloudDeck(ray,blackout,false);
 #ifdef FOG_REACH
       col=mix(fogBank(ray,blackout),col,smoothstep(.046,.262,ray.y));
+    }else if(mode==7){
+      // At the street cutoff transmission is already zero. Use exactly
+      // that colour, including weather and smoke, until the trees thin out.
+      col=fogBank(normalize(P-eye),blackout);
 #ifdef HIGHCROSS
     }else if(M>=120 && M<=127){
       vec3 delta=P-eye;
@@ -1223,7 +1227,14 @@ in vec3 P,inkRGB,N;
       vec2 coord=abs(N.y)>.55?P.xz:vec2(P.x+P.z,P.y);
       float coarse=noise(coord*.62);
       float grit=noise(coord*8.);
-      float detail=noise(coord*36.);
+      // Pixel footprint on the actual face, in metres. A grazing
+      // angle loses its fine strokes sooner than a wall at the same range.
+      // Resolve the broad relief for longer than an individual grain.
+      vec3 worldSpan=fwidth(P);
+      float metre=max(worldSpan.x,max(worldSpan.y,worldSpan.z));
+      float fleck=1.-smoothstep(.006,.047,metre);
+      float reliefReach=1.-smoothstep(.027,.129,metre);
+      float detail=mix(.5,noise(coord*36.),fleck);
       float dark=(coarse-.5)*.29+(grit-.5)*.068+(detail-.5)*.048;
       bool shopSlab=M==55 && n.y>.97;
       bool groundSurface=M==2||M==6||M==11||M==84||M==90||M==91||shopSlab;
@@ -1283,7 +1294,7 @@ in vec3 P,inkRGB,N;
           plate=mix(1.,clamp(.701+plane+.166*valueOf(C),.631,.867),1.-smoothstep(16.,55.,l));
         }
       }
-      float enamel=0.,heightMM=0.;
+      float enamel=0.,heightMM=0.,drainage=0.;
       if(M==82){
         // Scuffed stove enamel on the recording desk. Keep the cream lip
         // glossy and use the existing paint grain for small chips.
@@ -1305,7 +1316,7 @@ in vec3 P,inkRGB,N;
         vec3 split=texture(wallInk,vec3(uv*.336,WORKS_FIRST+89.)).rgb;
         base*=.24+split.r*.992;
         base=mix(base,vec3(.177,.239,.133)*(.63+split.r*.61),split.g*.77);
-        enamel=split.b*(.11+.45*exposure);
+        glazeWall=split.b*(.11+.45*exposure);
         bounce=.45+.63*split.r;
         heightMM=(split.r-.66)*18.;
       }
@@ -1329,6 +1340,7 @@ in vec3 P,inkRGB,N;
         heightMM=(mask.r-.67)*(M==136?19.:soft?8.:M==142?2.1:5.);
         enamel=mask.b*(.13+.47*rain);
         wetWall=rain;
+        if(groundSurface)drainage=(mask.b-.15)*.63+(.56-mask.r)*.39;
         glazeWall=mask.b*(M==141?.86:soft?.12:.49);
         bounce=.49+.71*mask.r;
         if(M==141)base+=vec3(.06,.14,.169)*mask.b*smoothstep(-.11,.21,reflect(ray,n).y);
@@ -1355,6 +1367,7 @@ in vec3 P,inkRGB,N;
         enamel=mask.b*(.41+.29*runoff);
         glazeWall=mask.b*.84;
         wetWall=runoff;
+        if(groundSurface)drainage=(.56-mask.r)*.58+.42*mask.g;
         heightMM=(mask.r-.67)*(M==117?15.:7.);
         bounce=.39+.86*mask.r;
         if(M==119)base+=vec3(.045,.089,.127)*smoothstep(-.19,.23,reflect(ray,n).y);
@@ -1470,13 +1483,21 @@ in vec3 P,inkRGB,N;
       }
       // Single RGBA lookup for soft occlusion, tarmac, footpath and pavement.
       // The same surveyed centre lines drive footfalls and the paper map.
-      float recess=0.,tooth=0.;
+      // The chip pattern can wander a little across a road. Kerbs,
+      // structural joints and the flood map stay in their own coordinates.
+      vec2 chipping=P.xz+vec2(.29,-.22)*(coarse-.5);
+      float recess=drainage,tooth=0.;
+      vec3 shopStone=vec3(0.);
+      if(shopSlab){
+        shopStone=texture(wallInk,vec3(P.xz*.25,1.)).rgb;
+        heightMM+=5.6*(shopStone.r-.61)-2.1*shopStone.g;
+      }
       vec4 surface=vec4(1.,0.,0.,0.);
       if(M==2||M==6||M==90||M==91) surface=texture(shade,P.xz/GROUND_SPAN+.5);
       // Wide dressed stone around the buildings and pavement ribbons.
       // They use world metres like the tarmac, independently of the map UVs.
       if(M==90 || M==91){
-        vec3 chips=texture(wallInk,vec3(P.xz*.251,7.)).rgb;
+        vec3 chips=texture(wallInk,vec3(chipping*.251,7.)).rgb;
         float granite=chips.r-.604;
         float wear=smoothstep(.26,.77,.63*coarse+.25*grit+.12*detail);
         tooth=granite;
@@ -1514,7 +1535,7 @@ in vec3 P,inkRGB,N;
 #ifdef DISTRICT_TRIAL
         // Saw cuts on the loading aprons. Fade the joints before the
         // projected groove becomes smaller than a pixel in the distance.
-        vec3 aggregateInk=texture(wallInk,vec3(P.xz*.227,7.)).rgb;
+        vec3 aggregateInk=texture(wallInk,vec3(chipping*.227,7.)).rgb;
         vec2 tile=P.xz*.541;
         vec2 ft=abs(fract(tile+.0025*grit+.006*aggregateInk.g)-.5);
         float border=max(ft.x,ft.y);
@@ -1569,6 +1590,7 @@ in vec3 P,inkRGB,N;
         vec2 face=abs(n.y)>.62?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
         vec3 steel=texture(wallInk,vec3(face*.29,6.)).rgb;
         float bare=smoothstep(.19,.72,steel.g);
+        float corrosion=bare*(1.-smoothstep(.12,.51,steel.b));
         float stain=smoothstep(.59,.83,noise(face*vec2(4.1,.26))+.12*grit);
         float rim=sq(1.-sat(abs(dot(ray,n))));
         float drops=exposure*(.31+.46*stain+.26*steel.b);
@@ -1576,6 +1598,8 @@ in vec3 P,inkRGB,N;
         base*=(.27+1.124*steel.r)*(1.-.181*drops);
         base=mix(base,vec3(.245,.145,.112),stain*.28);
         base=mix(base,vec3(.424,.473,.514)*(.3+steel.r),bare*.76);
+        enamel*=1.-.91*corrosion;
+        base=mix(base,vec3(.281,.113,.064)*(.39+steel.r),.84*corrosion);
         base+=vec3(.07,.125,.20)*rim*enamel;
         bounce=.29+.74*sat(valueOf(C))+.14*bare;
         heightMM=5.6*(steel.r-.64)-2.7*bare+1.5*stain;
@@ -1611,12 +1635,12 @@ in vec3 P,inkRGB,N;
           enamel=.089*water;
         }else if(coated){
           float exposed=smoothstep(.18,.78,ink.g);
-          float oxide=exposed*smoothstep(.35,.76,.67*coarse+.39*grit);
+          float oxide=exposed*max(1.-smoothstep(.12,.51,ink.b),smoothstep(.35,.76,.67*coarse+.39*grit));
           float foil=finish==METAL?1.:exposed;
           base*=1.+fade*(1.02*relief+.087*ridges)-.126*water;
           base=mix(base,vec3(.32,.363,.418),.54*exposed*fade);
           base=mix(base,vec3(.273,.113,.073),.81*oxide*fade);
-          enamel=sat(.081+.34*foil+.112*ink.b+.44*water-.25*oxide);
+          enamel=sat(.081+.34*foil+.112*ink.b+.44*water)*(1.-.87*oxide);
           heightMM=4.9*relief-2.3*exposed+.52*ridges;
         }else if(pane){
           float drops=moisture*smoothstep(.69,.94,ink.b);
@@ -1654,8 +1678,9 @@ in vec3 P,inkRGB,N;
         heightMM+=8.3*tooth+1.47*(detail-.5)-1.82*recess;
       }
       vec3 geometric=n;
-      if(skyTile.z>0. && l<42. && (prop||groundSurface||skin||M==3)){
-        n=reliefNormal(P,n,heightMM*nearPaint);
+      bool districtSkin=(M>=113 && M<=119) || M==128 || (M>=134 && M<=145) || M==150;
+      if(skyTile.z>0. && l<42. && (prop||groundSurface||skin||districtSkin||M==3)){
+        n=reliefNormal(P,n,heightMM,nearPaint*reliefReach);
       }
       if(prop){
         // Props retain the ink and key of the character palette. Their
@@ -1751,7 +1776,7 @@ in vec3 P,inkRGB,N;
         if(shopSlab){
           // Sealed factory slabs. Aggregate catches the light between
           // recessed joints and straight bands of traffic wear.
-          vec3 stone=texture(wallInk,vec3(P.xz*.25,1.)).rgb;
+          vec3 stone=shopStone;
           float seal=smoothstep(.24,.67,stone.r);
           col*=.51+.598*stone.r+.083*detail;
           col=mix(col,vec3(.206,.146,.096),stone.g*.38);
@@ -1775,25 +1800,29 @@ in vec3 P,inkRGB,N;
           // with where boots splash. Paved lanes can cross the floodplain.
           float fill=weather.r-rainfall.x;
           if(M==6&&max(surface.g,surface.a)<.5)fill=.37;
-          float line=fill+.071*(grit-.5)+.039*(detail-.5)+.051*recess;
+          // Relief can move the shoreline within a few centimetres.
+          // Keep the larger waterline shared with the footfall simulation.
+          float line=fill+clamp(.042*(grit-.5)+.018*(detail-.5)+.067*recess-.059*tooth,-.052,.052);
           float pool=smoothstep(-.013,.018,line);
           float damp=smoothstep(-.156,.0,line);
           float rim=(1.-smoothstep(.0,.024,abs(line-.013)))*smoothstep(.38,.67,grain);
-          float paved=M==90?1.:M==2?max(surface.g,surface.a):0.;
-          float retention=.41*coarse+.59*grain+.33*recess-.24*tooth;
-          float soak=max(moisture*(.42+.58*smoothstep(.24,.67,retention)),damp);
-          float film=moisture*paved*smoothstep(.441,.657,retention);
-          if(industrial){
-            // Water in the low parts of worn asphalt joins up before a
-            // puddle is deep enough to splash. Use the aggregate and
-            // grade already sampled above, never moving camera noise.
-            float lows=smoothstep(.315,.614,retention+.086*(coarse-.5));
-            film=max(film,moisture*paved*lows);
-            streetFilm=film*(1.-pool);
-          }
+          float paved=M==90 ? .73 : M==2 ? max(surface.g,.77*surface.a) : 0.;
+          if(M==116||M==118)paved=.69;
+          float low=clamp(.59*recess-.47*tooth,-.36,.72)*(.47+.77*coarse);
+          float bed=.51*coarse+.32*grit+.17*marks.x;
+          float soak=max(moisture*(.59+.41*smoothstep(.14,.73,bed+.37*low)),damp);
+          // A broken skin forms on compressed aggregate and in cracks.
+          // Dry crowns interrupt the reflected stripe even in heavy rain.
+          float pressure=bed+low+.33*damp+.21*moisture;
+          float film=moisture*paved*smoothstep(.55,.922,pressure);
+          streetFilm=film*(1.-pool);
           // Absorbed rain darkens the pigment. A thin, discontinuous skin
           // picks up the sky in the grooves, leaving raised grains rough.
-          col*=1.-soak*vec3(.46,.42,.35)-.135*film-.145*pool;
+          col*=1.-soak*vec3(.446,.393,.32)-.124*film-.126*pool;
+          // A broken pale rim belongs to the exposed aggregate. A filled
+          // depression smooths it away under the reflected sky.
+          float cut=smoothstep(.076,.254,dot(n-geometric,vec3(-.59,.4,.61)));
+          col+=vec3(.05,.054,.058)*cut*(1.-pool)*paved*fleck;
           float ring=0.,chop=0.;
           if(l<18. && (pool>0. || film>.12)){
             float reach=1.-smoothstep(8.,18.,l);
@@ -1804,9 +1833,9 @@ in vec3 P,inkRGB,N;
             chop=(textureLod(tex,drift*vec2(5.3,17.2)/128.,lod).r-.5)*reach*pool;
           }
           ripple=mix(ripple+tooth,chop,pool)+ring*.64;
-          wet=mix((.044*soak+.36*film)*(.51+grain),.93,pool);
+          wet=mix((.016*soak+.43*film)*(.51+grain),.93,pool);
           n=mix(n,geometric,pool);
-          mirror=sat(mix(.62*film,1.,pool)-.28*abs(chop)-.89*abs(ring));
+          mirror=sat(mix(.53*film,1.,pool)-.28*abs(chop)-.89*abs(ring));
           mirror+=.179*streetFilm*(1.-smoothstep(12.,22.,l));
           float wash=sq(grazing);
           vec3 upRay=reflect(ray,vec3(0.,1.,0.));
@@ -1953,9 +1982,12 @@ in vec3 P,inkRGB,N;
           // A bright pool tints the paint. Its specular lobe keeps the
           // colour of the source. Both respond to live lamp state.
           float reflected=0.;
-          if(skin||M==3||prop){
+          if(skin||M==3||prop||(districtSkin&&!groundSurface)){
             float shine=sat(dot(reflectedRay,toward));
             float broad=sq(sq(shine)),fine=sq(sq(broad));
+            // Unresolved facets spread a weak return across a wider lobe.
+            // Keep a tight pen line on free water and smooth glass.
+            fine=mix(.45*broad,fine,glass?1.:.32+.68*fleck);
             if(M==3||prop){
               reflected=enamel*(.087*broad+.42*fine+.89*sq(fine));
             }else{
@@ -1973,7 +2005,7 @@ in vec3 P,inkRGB,N;
           float side=a.x*ray.z-a.z*ray.x+ripple*mix(1.39,.37,mirror);
           float streak=1./(1.+side*side*(9.+34.*mirror));
           float line=streak*fourth*shine*(1.13+.89*ripple);
-          float glaze=sq(sq(sq(fourth)))*(.069+.42*grit);
+          float glaze=mix(.21*fourth,sq(sq(sq(fourth))),max(mirror,fleck))*(.069+.42*grit);
           // Scatter the light along the sightline, clipped across it by
           // the real lamp direction. Leave waxed floors and dry grit alone.
           line+=streetFilm*sq(shine)*(.41+grit)/(1.+side*side*4.26);
@@ -2239,5 +2271,8 @@ in vec3 P,inkRGB,N;
       float edge=1.-smoothstep(.76,1.1,length(uv*vec2(.91,.8)));
       col=(vec3(.42,1.,.65)*(.023+gain)+staticGrain*.075)*edge;
     }
+#ifdef FOG_REACH
+    if(mode==7)plate=1.-smoothstep(TREE_FADE,TREE_END,length(P.xz-eye.xz));
+#endif
     color=vec4(max(vec3(0.),col*vignette+grain),mode==5 ? 1. : plate);
   }

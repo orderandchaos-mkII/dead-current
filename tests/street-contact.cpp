@@ -1,3 +1,4 @@
+#include "district-activity.hpp"
 #include "audio.hpp"
 #include "navigation.hpp"
 #ifdef DC_HIGHCROSS
@@ -46,7 +47,7 @@ void opening(int area) {
     g.musterWatch();
     CHECK(g.a[id].hp==65 && !g.relief.opening[id] && g.bots[id].dutyAt==0);
     g.reset();
-    CHECK(g.relief.opening.count()==firstShift && g.relief.musterAt==militiaStart);
+    CHECK(int(g.relief.opening.count())==activity::plan(g.bits.district).guards() && g.relief.musterAt==militiaStart);
 }
 int checkApproaches(int area,bool skirt=false) {
     int runs=0,saw=0,heard=0,exchanges=0;

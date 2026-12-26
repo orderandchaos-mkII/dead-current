@@ -374,7 +374,7 @@ function sheet(mat){
   return wear()
 }
 function bake(){
-  return Buffer.concat(Array.from({length:layers},(_,i)=>sheet(i)))
+  return require('./surface-finish.cjs').apply('walls',Buffer.concat(Array.from({length:layers},(_,i)=>sheet(i))))
 }
 if(require.main===module){
   const blob=zlib.gzipSync(bake(),{level:9})

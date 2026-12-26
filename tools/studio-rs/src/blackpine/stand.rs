@@ -127,12 +127,20 @@ pub(super) fn tree(s: &mut MeshStream, f: Frame, k: &str, v: usize) {
             let pz = -(u * len * sn + v * w * cs);
             f.pt(px, (y + e).max(2.182), pz)
         };
+        let base = f.pt(0., (y + collar).min(h), 0.);
+        let tip = pt(1., leaf * 0.47 - 0.216, -drop);
+        // The two dark underside faces share the base-to-tip diagonal.
+        // Build the light ridge above that actual seam, including the
+        // height clamps. An independent height can put an entire fold in
+        // the same depth samples as its underside when viewed from below.
+        let mut ridge = std::array::from_fn(|i| (base[i] + tip[i]) * 0.5);
+        ridge[1] += 0.11 + 0.14 * far;
         let p = [
-            f.pt(0., (y + collar).min(h), 0.),
+            base,
             pt(0.523, -1., -drop * 0.813),
-            pt(1., leaf * 0.47 - 0.216, -drop),
+            tip,
             pt(0.613, 1., -drop * 1.061),
-            pt(0.482, 0., (0.122 - drop * 0.167).min(h - y)),
+            ridge,
         ];
         let col = tint(c, 0.748 + 0.345 * t + 0.23 * grain(v, j + 137));
         for (tri, k) in [

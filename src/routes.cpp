@@ -1,5 +1,9 @@
 #include "game.hpp"
 #include "navigation.hpp"
+#include "rooms.hpp"
+#ifdef DC_FULL_DISTRICTS
+#include "district-activity.hpp"
+#endif
 
 namespace dc {
 int cacheWeight(Item k) {
@@ -48,7 +52,7 @@ void Game::placePatrols() {
     array<Vec,watchPosts> look{d.doors[0],d.doors[3],passages(bits)[bits.district?2:1],d.doors[7]};
 #ifdef DC_FULL_DISTRICTS
     const auto &beats=trial::layout(bits.district).watches;
-    for(int i=4;i<watchPosts;i++) {
+    for(int i=4;i<originalPosts;i++) {
         posts[i]=beats[i-4].a;
         look[i]=beats[i-4].b;
     }
@@ -108,7 +112,7 @@ void Game::placePatrols() {
         if (blocked(point,bits,.57f)) return false;
         for (Vec start:d.spawns) if (dist(point,start)<(mapSize::full ? 46.f : 23.f)) return false;
         for (int j=clients;j<actors;j++) {
-            if (j==id || (a[j].faction==1 && bots[j].post<0)) continue;
+            if ((mapSize::full && !a[j].faction) || j==id || (a[j].faction==1 && bots[j].post<0)) continue;
             if (dist(point,a[j].pos)<(j>=firstScav ? 24.1f : a[j].faction==2 ? beastGap : spacing)) return false;
         }
         for(auto &door:d.doors) if (inside(point,door.shape(),.75f)) return false;
@@ -253,6 +257,88 @@ void Game::placePatrols() {
         ++id;
     }
 }
+#ifdef DC_FULL_DISTRICTS
+void Game::placeDistrictTraffic() {
+    const auto &d=trial::layout(bits.district);
+    const auto &plan=activity::plan(bits.district);
+    // Independent roll stream. Adding a route never changes the base
+    // garrison, named visitors or the items in another district's lockers.
+    std::mt19937 draw(raidSeed^0x728f90adu^(bits.district*6781u));
+    auto angle=[&] {return float(draw()%360)*(pi/180.f);};
+    auto safe=[&](Vec p,bool beast,float separation) {
+        if (!inDistrict(p,-2,bits.district) || acoustic::roomAt(p,bits)>=0) return false;
+        for (Vec start:d.spawns) if (dist(start,p)<(beast?45.f:49.f)) return false;
+        for (int j=clients;j<actors;++j) {
+            if (!a[j].faction) continue;
+            const float gap=j>=firstScav ? 24.1f :
+                (beast!=(a[j].faction==2)) ? 12.5f : separation;
+            if (dist(a[j].pos,p)<gap) return false;
+        }
+        return true;
+    };
+
+    int id=patrolStart;
+    for (int i=0;i<int(plan.beats.size());++i) {
+        const auto &route=plan.beats[i];
+        int start=int(draw()%3),step=1+int(draw()%2);
+        // Incoming shipments sometimes find their escort at the loading
+        // door. Otherwise patrols can be anywhere along the route.
+        if (draw()%3) for (int k=0;k<3;++k) {
+            int stop=(start+k)%3;
+            if (plan.exposure(route.point(stop),conditions.surge).risk==2) {start=stop;break;}
+        }
+        for (int member=0;member<route.strength;++member,++id) {
+            const float phase=angle();
+            // Both members prefer the same leg. A blocked doorway, rival
+            // crew or nearby nest can move the start around the circuit.
+            for (int n=0;n<360;++n) {
+                const int k=(start+n/120)%3;
+                const Vec anchor=route.point(k);
+                Vec p=anchor+front(phase+n*2.39996f)*(1.35f*std::sqrt(float(n%120)));
+                if (!safe(p,false,n%120<55?4.f:2.8f) || blocked(p,bits,.57f) ||
+                    !nav::walkable(p,anchor,bits,.46f)) continue;
+                auto &v=a[id];
+                auto &b=bots[id];
+                start=k;
+                v.pos=b.home=p;
+                v.hp=65;
+                v.faction=1;
+                v.look=uint8_t(((id-clients)%3)<<4);
+                b.post=originalPosts+i;
+                b.station=anchor;
+                b.goal=b.patrol=route.point((k+step)%3);
+                b.via=route.point((k+2*step)%3);
+                b.watchYaw=v.yaw=std::atan2(b.goal.x-p.x,p.z-b.goal.z);
+                const unsigned kit=draw()%12;
+                b.issued.frame=kit<2 ? Shrike : kit==2 ? Morrow : kit%2 ? Lumen : Vesper;
+                b.wornLoss={uint8_t(30+draw()%41),uint8_t(policeVest(v)==None ? 0 : 31+draw()%43)};
+                break;
+            }
+        }
+    }
+    const int season=int(draw()%4);
+    for (int i=0;i<int(plan.nests.size());++i) {
+        const int slot=roamingStart+i;
+        const int kind=(i+season)%4;
+        Actor beast{};
+        beast.look=uint8_t(kind<<4);
+        beast.faction=2;
+        const auto hull=nav::body(beast);
+        const float phase=angle();
+        for (int n=0;n<320;++n) {
+            const Vec p=plan.nests[i]+front(phase+n*2.39996f)*(1.28f*std::sqrt(float(n)));
+            if (!safe(p,true,n<140?16.f:9.f) || !nav::roamingStart(p,bits,hull)) continue;
+            beast.pos=bots[slot].home=bots[slot].goal=p;
+            beast.hp=hollowHP[kind];
+            beast.yaw=angle();
+            bots[slot].cd=.25f;
+            a[slot]=beast;
+            break;
+        }
+    }
+}
+#endif
+
 bool Game::canSwitch(int id,int k) const {
     if (id<0 || id>=clients || a[id].hp<=0 || a[id].deck>1.2f || k<0 || k>=2) return false;
     const auto &p=cabinets[bits.district][k];

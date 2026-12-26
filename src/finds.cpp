@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "district-activity.hpp"
 
 namespace dc {
 namespace {
@@ -51,17 +52,56 @@ constexpr bool validTables() {
 static_assert(validTables());
 // Rounds are a second pick-up beside the gun. Both derive the same roll
 // from the bench ID, so taking either one first leaves its partner untouched.
-Find displayedWeapon(uint32_t seed,int district,int index,Pool pool,bool rounds) {
+Find displayedWeapon(uint32_t seed,int district,int index,Pool pool,bool rounds,int risk) {
     Draws draw(seed,district,index);
     const bool bench=pool==Pool::BenchGun;
-    if (!draw.percent(bench ? 29 : pool==Pool::RackGun ? 34 : 21)) return {};
+    if (!draw.percent((bench ? 29 : pool==Pool::RackGun ? 34 : 21)+4*risk)) return {};
     const Item frame=bench && draw.percent(48) ? draw.choose({Kite,Kite,Morrow}) :
         draw.choose({Lumen,Lumen,Vesper,Vesper,Breaker,Toll,Shrike,Keel});
     return rounds ? Find{ammoFor(frame),uint8_t(2+draw.below(5))} : Find{frame,1};
 }
-int hazard(const Site &site,WorldState bits,int surge) {
-    for (int i:{1,3}) if (inside(site.display(),world(bits).rooms[i],3)) return i==surge ? 2 : 1;
-    return 0;
+activity::Exposure hazard(const Site &site,WorldState bits,int surge) {
+    if constexpr (mapSize::full) {
+        // Never upgrade a starter court, roadside boot, corpse or buried drop.
+        if (site.boot() || site.hidden() || site.pool==Pool::Body || site.pool==Pool::Field) return {};
+        for (Vec home:world(bits).spawns) if (dist(home,site.display())<36) return {};
+        return activity::plan(bits.district).exposure(site.display(),surge);
+    }
+    for (int i:{1,3}) if (inside(site.display(),world(bits).rooms[i],3)) return {i==surge ? 2 : 1};
+    return {};
+}
+
+// A late consignment follows the local trade. Keep equipment in work
+// cases and lockers, valuables in personal or office storage, and the
+// specialist medical and food containers on their own tables.
+void consignment(Bag &bag,Pool pool,activity::Exposure zone,Draws &draw) {
+    if (!zone.risk) return;
+    using activity::Trade;
+    const bool active=zone.risk==2;
+    switch (pool) {
+    case Pool::Medic:
+        if (draw.percent(active?52:28)) bag[draw.choose({Trauma,Stim,Antiserum})]++;
+        return;
+    case Pool::Cooler: case Pool::Produce: return;
+    case Pool::Cash: case Pool::Files: case Pool::Suitcase: case Pool::Reliquary:
+        if (draw.percent(active?9:4)) bag[draw.choose({Amber,Amber,Amber,Idol,Pearl})]++;
+        return;
+    case Pool::Locker: case Pool::Duffel: case Pool::Vault:
+        if (draw.percent(active?23:12)) bag[draw.choose({NightGlass,Carapace,Hauler,Visor,Weave})]++;
+        return;
+    case Pool::Recorder:
+        if (draw.percent(active?24:11)) bag[draw.choose({Oracle,Horizon,Circuit,Prism})]++;
+        return;
+    default:break;
+    }
+    if (!draw.percent(active?18:9)) return;
+    switch (zone.trade) {
+    case Trade::Works: bag[draw.choose({Flywheel,Drum,Veil,Lance,Cascade,Motor})]++; break;
+    case Trade::Signal: bag[draw.choose({Horizon,Oracle,Prism,Oracle,NightGlass})]++; break;
+    case Trade::Security: bag[draw.choose({Carapace,NightGlass,Visor,Hauler})]++; break;
+    case Trade::Medical: bag[draw.choose({Trauma,Trauma,Antiserum,Stim,Hauler})]++; break;
+    case Trade::Supply: bag[draw.choose({Hauler,Hauler,Motor,Survey,Amber})]++; break;
+    }
 }
 }
 bool isSurfaceItem(Item k) {
@@ -73,12 +113,14 @@ bool isSurfaceItem(Item k) {
 Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
     const auto &s=world(bits).sites[index];
     if (!s.loose()) return {};
-    if (s.displayFrame()) return displayedWeapon(seed,bits.district,index,s.pool,false);
+    const int risk=hazard(s,bits,surge).risk;
+    if (s.displayFrame()) return displayedWeapon(seed,bits.district,index,s.pool,false,mapSize::full?risk:0);
     if (s.pool==Pool::Rounds) {
         if (!index || world(bits).sites[index-1].pool!=Pool::BenchGun) return {};
-        return displayedWeapon(seed,bits.district,index-1,Pool::BenchGun,true);
+        // A carton and its gun share the bench's risk even across a boundary.
+        int benchRisk=hazard(world(bits).sites[index-1],bits,surge).risk;
+        return displayedWeapon(seed,bits.district,index-1,Pool::BenchGun,true,mapSize::full?benchRisk:0);
     }
-    const int risk=hazard(s,bits,surge);
     Draws draw(seed,bits.district,index);
     if (s.pool==Pool::LooseAmmo) {
         if (!draw.percent(71+7*risk)) return {};
@@ -91,18 +133,26 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
         if(prize.site==index)
             return draw.below(10000)<unsigned(prize.perTenThousand)?Find{prize.item,1}:Find{};
 #endif
-    const int occupancy=table.occupancy-(s.shelf()?0:12)+(risk==2?15:risk==1?8:0);
+    const int occupancy=table.occupancy-(s.shelf()?0:12)+(mapSize::full?12*risk:risk==2?15:risk==1?8:0);
     if (!draw.percent(occupancy)) return {};
     // A relic replaces the ordinary find. There is only one visible
     // object or stack per point, even on the night's active surge.
     // Prized pieces survive in the till office and on private shelves.
     // A kitchen or medical worktop always keeps its own supply table.
     const bool personal=s.pool==Pool::Votive || s.pool==Pool::Effects || s.pool==Pool::Signal;
-    const unsigned rarity=mapSize::full ? (risk==2 ? 525u : risk==1 ? 280u : 120u)
+    const unsigned rarity=mapSize::full ? (risk==2 ? 750u : risk==1 ? 350u : 120u)
         : (risk==2?320u:risk==1?160u:s.pool==Pool::Votive?140u:35u);
     if ((!mapSize::full || personal) && draw.below(10000)<rarity) {
         const int n=draw.below(100);
         return {n<65 ? Amber : n<95 ? Idol : Pearl,1};
+    }
+    if (mapSize::full && risk && draw.percent(11*risk)) {
+        if (s.pool==Pool::Clinic) return {draw.choose({Antiserum,Trauma,Stim}),1};
+        if (s.pool==Pool::Works) return {draw.choose({Circuit,Motor,Coil}),1};
+        if (s.pool==Pool::Watch) {
+            Item k=draw.choose({KiteWisp,LumenCinder,VesperLace});
+            return {k,uint8_t(stockLot(k)/2)};
+        }
     }
     int roll=draw.below(100);
     for (auto v:table.choices) if ((roll-=v.weight)<0) {
@@ -114,7 +164,8 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
 }
 void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge) {
     const Site &s=world(bits).sites[index];
-    const int risk=hazard(s,bits,surge);
+    const auto zone=hazard(s,bits,surge);
+    const int risk=zone.risk;
     Draws draw(seed,bits.district,index);
     auto &bag=box.bag;
     auto energy=[&](Item type) {
@@ -144,7 +195,8 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const Item frame=draw.choose({Kite,Lumen,Lumen,Vesper,Breaker});
         energy(ammoFor(frame));
         const auto tiers=ammoTypes(frame);
-        if(draw.percent(12+7*risk)) energy(tiers[2]);
+        if (mapSize::full && risk && draw.percent(6*risk)) energy(tiers[3]);
+        else if(draw.percent(12+7*risk)) energy(tiers[2]);
         else if(draw.percent(38)) energy(tiers[0]);
         return;
     }
@@ -164,6 +216,7 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         if (draw.percent(18+5*risk)) bag[draw.choose({Patch,Water,Coil,Flare,Glowstick,Salts})]++;
         if (draw.percent(9+6*risk)) energy(draw.choose({LumenShard,VesperRibbon,KiteSpark,Buck}));
         if (draw.percent(3+2*risk)) bag[draw.choose({Trauma,Antiserum,Torch,Webbing})]++;
+        consignment(bag,s.pool,zone,draw);
         return;
     }
     if (s.weapon()) {
@@ -196,7 +249,8 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         if (large && draw.percent(risk==2?41:25))
             bag[draw.choose({Weave,Shell,Visor,Webbing,NightGlass})]++;
         const auto tiers=ammoTypes(frame);
-        if (draw.percent(14)) energy(tiers[2]);
+        if (mapSize::full && risk && draw.percent(5*risk)) energy(tiers[3]);
+        else if (draw.percent(14)) energy(tiers[2]);
         else if (draw.percent(large ? 9 : 4)) energy(tiers[3]);
         else if (draw.percent(22)) energy(tiers[0]);
         return;
@@ -306,12 +360,13 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         else if (bulk && draw.percent(32)) bag[draw.choose({Weave,Shell,Webbing,Courier,Survey,Lumen,Shrike,Toll})]++;
         else if (!bulk && draw.percent(7)) bag[draw.choose({Liner,Webbing,Torch})]++;
     }
-    if (risk==2 && draw.percent(36)) bag[draw.choose({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
+    if (!mapSize::full && risk==2 && draw.percent(36)) bag[draw.choose({FlareBulb,Antiserum,Trauma,EchoLure,TanglePad})]++;
     if (vault) bonus(32,{Aurora,Razor,Needle,Furnace});
-    if (risk && draw.percent(42)) bag[draw.choose({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
+    if (mapSize::full) consignment(bag,s.pool,zone,draw);
+    else if (risk && draw.percent(42)) bag[draw.choose({NightGlass,Carapace,Weave,Survey,Visor,Circuit,Amber})]++;
     if (bulk || soft || s.pool==Pool::Utility || s.pool==Pool::Service)
         bonus(bulk?23:12,{EchoLure,TanglePad,FogCapsule,FlareBulb});
-    if (draw.below(1000)<(vault?260u:risk?80u:s.pool==Pool::Cash?64u:bulk?22u:soft?12u:6u))
+    if (draw.below(1000)<(vault?260u:!mapSize::full && risk?80u:s.pool==Pool::Cash?64u:bulk?22u:soft?12u:6u))
         bag[draw.choose({Amber,Amber,Idol,Pearl})]++;
     bool supplied=false;
     for (Item frame:frames) if (bag[frame]) {

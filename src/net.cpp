@@ -10,7 +10,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430055 : mapSize::full ? 0x44430054 : 0x44430053;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430057 : mapSize::full ? 0x44430056 : 0x44430053;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -65,7 +65,11 @@ bool Packet::read(Bag &out) {
 void Packet::send(ENetPeer *peer, uint8_t channel, bool reliable) const {
     if (!peer || peer->state != ENET_PEER_STATE_CONNECTED)
         return;
-    ENetPacket *p = enet_packet_create(data.data(), size, reliable ? ENET_PACKET_FLAG_RELIABLE : 0);
+    // A simultaneous mass crossing can exceed one datagram. Keep motion
+    // disposable even then, so a stale sample cannot stall newer frames.
+    const auto flags=reliable ? ENET_PACKET_FLAG_RELIABLE :
+                     channel==1 ? ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT : 0;
+    ENetPacket *p = enet_packet_create(data.data(), size, flags);
     if (p && enet_peer_send(peer, channel, p))
         enet_packet_destroy(p);
 }
@@ -554,6 +558,20 @@ bool readWeapon(Packet &m,Actor &a) {
     return k.valid() && k.laser()==a.laser;
 }
 }
+namespace {
+// Explicit little-endian words keep the wire format independent of
+// std::bitset's representation. Player equipment uses only the low byte.
+struct ActorMask {
+    array<uint32_t,(actors+31)/32> words{};
+    void set(int j) { words[j/32]|=1u<<(j%32); }
+    bool has(int j) const { return (words[j/32]>>(j%32))&1u; }
+    bool valid() const {
+        if constexpr(actors%32!=0)return !(words.back()>>(actors%32));
+        return true;
+    }
+};
+using BoltSource=std::conditional_t<(actors>64),uint16_t,uint8_t>;
+}
 static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0) {
     const bool split=revision!=0;
     Packet m(split?Type::Motion:Type::Snapshot);
@@ -645,36 +663,49 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         }
     // Single-player and small groups should not pay for idle client
     // slots or a telephone creature that hasn't crossed the line.
-    uint64_t mask=0;
+    ActorMask mask,motion;
     for(int j=0;j<actors;++j) {
         const auto &q=g.a[j];
-        if(q.hp || q.faction || q.look || q.pos.x || q.pos.z || q.swing.frame || q.wound!=Bleed::None) mask|=uint64_t(1)<<j;
+        if(q.hp || q.faction || q.look || q.pos.x || q.pos.z || q.swing.frame || q.wound!=Bleed::None) mask.set(j);
     }
     // Jump, gait speed and the two lean axes are often all zero.
     // Pack those four bytes only when at least one is significant.
-    uint64_t motion=0;
     VaultBatch vaults;
     for(int j=0;j<actors;++j) {
+        if(!mask.has(j))continue;
         const auto &q=g.a[j];
-        if(j!=id && (mask&(uint64_t(1)<<j)) && q.vault.active() && !q.leap)
+        if(j!=id && q.vault.active() && !q.leap)
             vaults.samples[vaults.count++]=sampleVault(q.vault,q.yaw);
         // With a level view the plan already describes the stride and
         // lateral lean is locked. Only the absolute lift is needed.
         if(q.vault.active() && !q.pitch)continue;
-        if(q.jump || q.speed || q.braced || q.lean || q.pitch || q.glance || q.focusHeight)motion|=uint64_t(1)<<j;
+        if(q.jump || q.speed || q.braced || q.lean || q.pitch || q.glance || q.focusHeight)motion.set(j);
     }
-    m.put(mask);m.put(motion&mask);
+    m.put(mask);m.put(motion);
+    // Position and yaw have high entropy. Group them before the repeated
+    // pose, health and gait records so the busy-frame compressor can match
+    // uniforms across a crowd. A dropped frame needs no previous baseline.
+    for (int i=0;i<actors;++i) if (mask.has(i)) {
+        const auto &v=g.a[i];
+        // Keep waiting uniforms in the voice roster without publishing
+        // their future spawn positions.
+        if (split && !v.hp && g.bots[i].dutyAt) {
+            m.put(int16_t(0));m.put(int16_t(0));m.put(int16_t(0));
+        } else {
+            m.put(coordinate(v.pos.x));m.put(coordinate(v.pos.z));
+            m.put(int16_t(std::remainder(v.yaw,2*pi)*10000));
+        }
+    }
     for (auto &q : g.a) {
-        if(!(mask&(uint64_t(1)<<(&q-g.a.data()))))continue;
+        const int index=int(&q-g.a.data());
+        if(!mask.has(index))continue;
         bool braced=q.braced && !q.jump && (q.faction==1 || q.faction==scavFaction);
         int8_t pitch=q.faction==2 ? q.focusHeight : int8_t(q.pitch*80);
         if(braced) {
             const int angle=int(std::round(q.bearing*(4.f/127)))&7;
             pitch=int8_t(angle*32+16+clamp(int(std::round(q.pitch*24)),-15,15));
         }
-        Packed a{coordinate(q.pos.x),
-                 coordinate(q.pos.z),
-                 int16_t(std::remainder(q.yaw, 2 * pi) * 10000),
+        Packed a{0,0,0,
                  uint16_t(std::ceil(clamp(q.hp,0.f,65535.f))),
                  // Six unused pose bits carry the foot phase without
                  // growing motion snapshots. Players retain all inputs.
@@ -684,7 +715,6 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
                  uint8_t(clamp(q.speed*20,0.f,255.f)),
                  q.faction==2 ? q.glance : int8_t(q.lean * 100),
                  pitch, uint8_t(packedLook(q) | (!q.faction && q.laser ? 128 : 0))};
-        m.put(a.x);m.put(a.z);m.put(a.yaw);
         if (&q-g.a.data()<clients) {
             // Reserve the high bit for a non-terrain floor. Ground snapshots
             // retain the same size at full lobby and loot density.
@@ -693,8 +723,8 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         }
         else m.put(uint8_t(a.hp));
         m.put(a.pose);m.put(a.faction);m.put(a.look);
-        if(motion&(uint64_t(1)<<(&q-g.a.data()))) {m.put(a.jump);m.put(a.speed);m.put(a.lean);m.put(a.pitch);}
-        const auto actorBit=uint64_t(1)<<(&q-g.a.data());
+        if(motion.has(index)) {m.put(a.jump);m.put(a.speed);m.put(a.lean);m.put(a.pitch);}
+        const auto actorBit=index<clients ? 1u<<index : 0;
         if(equipped&actorBit)m.put(q.fit);
         if(dressed&actorBit)m.put(q.outfit);
         // The unused fourth stance carries an optional record. Ordinary
@@ -730,7 +760,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     if (moving) {
         m.put(moving);
         for (auto &q:g.bolts) if (q.live(g.time)) {
-            m.put(uint8_t(q.owner*4+q.kind));
+            m.put(BoltSource(q.owner*4+q.kind));
             m.put(coordinate(q.start.x)); m.put(coordinate(q.start.z)); m.put(coordinate(q.y));
             m.put(coordinate(q.end.x)); m.put(coordinate(q.end.z)); m.put(coordinate(q.h));
             // Even a lingering pool is only a few seconds old. Send
@@ -863,14 +893,19 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             (k != Flare && k != Glowstick && !(k>=FogCapsule && k<=TanglePad))) return false;
         s.beacons[i] = {{x * unit, z * unit}, s.tick + left, k, up*unit};
     }
-    uint64_t mask,motion;
-    constexpr uint64_t roster=~uint64_t(0)>>(64-actors);
-    if(!m.read(mask) || (mask&~roster) || ((dressed|equipped)&~mask) || !m.read(motion) || (motion&~mask))return false;
+    ActorMask mask,motion;
+    if(!m.read(mask) || !mask.valid() || ((dressed|equipped)&~mask.words[0]) || !m.read(motion))return false;
+    for(size_t j=0;j<mask.words.size();++j)if(motion.words[j]&~mask.words[j])return false;
+    array<Packed,actors> packed{};
+    for (int i=0;i<actors;++i) if (mask.has(i)) {
+        auto &a=packed[i];
+        if(!m.read(a.x) || !m.read(a.z) || !m.read(a.yaw))return false;
+    }
     VaultBatch vaults;
     for (auto &q : s.a) {
-        if(!(mask&(uint64_t(1)<<(&q-s.a.data())))) {q={};continue;}
-        Packed a{};
-        if(!m.read(a.x) || !m.read(a.z) || !m.read(a.yaw))return false;
+        const int index=int(&q-s.a.data());
+        if(!mask.has(index)) {q={};continue;}
+        auto &a=packed[index];
         int16_t deck=0;
         if (&q-s.a.data()<clients) {
             if (!m.read(a.hp))return false;
@@ -884,15 +919,15 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         }
         if(!m.read(a.pose) ||
            !m.read(a.faction) || !m.read(a.look))return false;
-        const bool moving=motion&(uint64_t(1)<<(&q-s.a.data()));
+        const bool moving=motion.has(index);
         if(moving && (!m.read(a.jump) || !m.read(a.speed) ||
            !m.read(a.lean) || !m.read(a.pitch)))return false;
         if (((a.faction>>2)&3)>unsigned(Bleed::Heavy))
             return false;
         q = {{a.x * unit, a.z * unit}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
              a.speed * .05f, uint8_t(a.pose&3), uint8_t(a.faction&3), a.look, a.pitch / 80.f, uint8_t(a.pose>>2)};
-        if(equipped || dressed) {
-            const auto bit=uint64_t(1)<<(&q-s.a.data());
+        if(index<clients && (equipped || dressed)) {
+            const auto bit=1u<<index;
             if((equipped&bit) && (!m.read(q.fit) || !q.fit.bits))return false;
             if((dressed&bit) && !m.read(q.outfit))return false;
             if(((dressed|equipped)&bit) && (q.faction || !q.hp || !q.validDress()))return false;
@@ -988,7 +1023,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         uint8_t active;
         if (!m.read(active) || !active || active>boltCount) return false;
         for (int i=0;i<active;i++) {
-            uint8_t source,duration;
+            BoltSource source;
+            uint8_t duration;
             uint16_t age;
             uint8_t contact;
             int16_t x,z,y,u,v,h;

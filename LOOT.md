@@ -21,6 +21,12 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 
 **Local knowledge.** Mara encloses the Operator’s paper with *Dead air*. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
 
+## Where to search
+
+Watch the loading courts. A delivery attracts patrols and can draw a rival in from another block. The next raid can favour a different set of compounds. Look for trauma supplies in a clinic, sights in a security locker and industrial components in a workshop. Check the worktops and shelving as well as the cases. A weapon displayed with ammunition takes the matching round.
+
+The [stock tables](src/finds.cpp) leave the food and ammunition containers on their own lists. Starter areas, car boots, bodies and hidden drops keep their usual rolls. An exposed workplace can still be empty, so have a second stop in mind before heading out.
+
 ## Pack and search
 
 | Control | What happens |

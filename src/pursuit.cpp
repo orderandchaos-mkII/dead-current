@@ -426,19 +426,31 @@ void Game::think(int id) {
     if (!beast && watchDuty(id)) return;
     if (!beast && b.post>=0 && b.target<0 && !b.alert) {
         if (dist(v.pos,b.goal)<.67f) {
-            if (b.dwell==0) b.dwell=time+93+int(rng()%118);
+            if (b.dwell==0) b.dwell=time+(b.post>=originalPosts ? 54+int(rng()%94) : 93+int(rng()%118));
             if (b.sentry || time<b.dwell) {
                 v.speed=0;
                 float yaw=b.watchYaw+1.08f*std::sin(time*.008f+id*2.36f);
                 turn(v,v.pos+front(yaw),1.25f);
                 return;
             }
-            b.returning=!b.returning;
-            b.goal=b.returning ? b.home : b.patrol;
+            if (b.post>=originalPosts) {
+                // A diversion or relief walk-in ends at home. Resume the
+                // loop from there without skipping the third observation point.
+                if (dist(b.goal,b.home)<1) b.goal=b.patrol;
+                else if (dist(b.goal,b.patrol)<1) b.goal=b.via;
+                else b.goal=b.home;
+                b.returning=dist(b.goal,b.home)<1;
+                b.watchYaw=std::atan2(b.goal.x-v.pos.x,v.pos.z-b.goal.z);
+            } else {
+                b.returning=!b.returning;
+                b.goal=b.returning ? b.home : b.patrol;
+            }
             b.dwell=b.until=0;
         }
     } else if (b.target<0 && !b.alert && (time+id)%24==0 && (dist(v.pos,b.goal)<1 || roll()<.045f)) {
-        const float span=mapSize::full && beast ? 22.f : 8.f;
+        const bool roamer=id>=roamingStart && id<particleSlot;
+        const float span=roamer ? (mapSize::widthLimit(bits.district)>200?43.f:30.f) :
+                         mapSize::full && beast ? 22.f : 8.f;
         Vec candidate=b.home+Vec{(roll()*2.f-1.f)*span,(roll()*2.f-1.f)*span};
         // Give a foraging Hollow in a narrow yard a local walk if it
         // still hasn't left its nest after one complete feeding pose.
@@ -446,7 +458,7 @@ void Game::think(int id) {
             dist(v.pos,b.home)<1) {
             candidate=nav::firstStride(v.pos,bits,nav::body(v),id+time/24);
         }
-        if (beast ? nav::fits(candidate,bits,nav::body(v)) && !guarded(candidate,7)
+        if (beast ? (!roamer || inDistrict(candidate,0,bits.district)) && nav::fits(candidate,bits,nav::body(v)) && !guarded(candidate,7)
                   : !blocked(candidate,bits,.5f)) b.goal=candidate;
     }
     const Vec dest=nav::steer(*this,id);
@@ -464,7 +476,8 @@ void Game::think(int id) {
     turn(v,dest,beast ? (b.alert ? 9.3f : 4.8f) : 4.f);
     Vec old=v.pos;
     const Cadence &pace=gaitTable[hollow(v)];
-    float speed=beast ? (b.alert ? pace.chase : pace.roam) : b.alert ? 2.38f : 1.18f;
+    float speed=beast ? (b.alert ? pace.chase : pace.roam) : b.alert ? 2.38f :
+                b.post>=originalPosts ? 1.52f : 1.18f;
     if (!beast && b.target<0 && nestDistance(v.pos)<12.25f) {
         speed=.83f;
         v.look|=listeningWalk;

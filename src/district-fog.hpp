@@ -9,6 +9,10 @@ namespace dc::fog {
 inline constexpr int draw=87;
 inline constexpr int horizon=82;
 inline constexpr int shoulder=56;
+// The back edge of a 32 m street cell (including projecting branches)
+// must still be solid when the cell switches to silhouettes.
+inline constexpr int treeFade=draw+64;
+inline constexpr int treeEnd=treeFade+36;
 static_assert(horizon<draw && shoulder<horizon);
 inline const auto &field(){
     static const auto cells=[](){
