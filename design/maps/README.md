@@ -1,5 +1,7 @@
 # Dead Current · District atlas
 
+[Blackpine Works](blackpine/README.md) links the sawmill and steel line to a fortified depot. The [factory survey](blackpine/README.md#field-guide) covers 15 production halls and 103 floors. The [street detail notes](STREET-DETAIL.md) cover both Blackpine and Highcross, from the scale of a tower to the things someone left on a bus stop bench.
+
 [Highcross](highcross/README.md) has its own guide. It includes 12 routes from the six starts, the 274 entrance checks and a photograph paired with each of the 169 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.
 
 The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Switchyard, Breakwater and Meridian Ward. The 542 game photographs include 65 matched dusk and blackout pairs in Switchyard, 69 in Breakwater and 65 in Meridian Ward, plus 48 live sightings per district. The game renders every view at 1920 × 1080 on Ultra. Both viewers use the same plan and aerial tiles, rendered directly from the game mesh.

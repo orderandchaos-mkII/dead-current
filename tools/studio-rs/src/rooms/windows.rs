@@ -254,15 +254,21 @@ pub fn render(
         brick(s, 0., 0., CELL_SIZE, story);
         return;
     }
-    let stub = (CELL_SIZE - w) * 0.5;
-    brick(s, 0., 0., CELL_SIZE, y);
-    brick(s, 0., y + h, CELL_SIZE, story - h - y);
+    // Set the masonry back behind the metalwork on all four sides.
+    // The finished opening stays exactly the size used by glass and shots.
+    // Even a 1 mm step rounds back to coplanar in the packed district.
+    let rebate = 0.034;
+    let bottom = y - rebate;
+    let top = y + h + rebate;
+    let stub = (CELL_SIZE - w) * 0.5 - rebate;
+    brick(s, 0., 0., CELL_SIZE, bottom);
+    brick(s, 0., top, CELL_SIZE, story - top);
     for k in [-1., 1.] {
-        let x = k * (w + stub) * 0.5;
-        brick(s, x, y, stub, h);
+        let x = k * (CELL_SIZE - stub) * 0.5;
+        brick(s, x, bottom, stub, top - bottom);
         f.box3(
             s,
-            k * (w * 0.5 + 0.044),
+            k * (w * 0.5 + 0.043),
             y - 0.06,
             -SHELL * 0.5,
             0.086,
@@ -273,7 +279,7 @@ pub fn render(
         );
         f.box3(
             s,
-            k * (w * 0.5 + 0.015),
+            k * (w * 0.5 + 0.032),
             y,
             0.056,
             0.033,
@@ -397,7 +403,7 @@ pub fn render(
             f.box3(
                 s,
                 0.,
-                y + h + 0.022 * j as f32,
+                y + h + 0.018 + 0.022 * j as f32,
                 z,
                 w + 0.126,
                 0.014,

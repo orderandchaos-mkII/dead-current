@@ -10,6 +10,7 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
     let code = o.door_code().as_bytes()[0];
     let transit = matches!(code, b'C' | b'D');
     let axis = Axes::new(b.bounds, b.street_dir);
+    let is_wall = wall_faces(b);
     let bounds = b.world_bounds;
     let centre = vec2(bounds.cx, bounds.cz);
     let half = vec2(bounds.w, bounds.d) * 0.5;
@@ -19,11 +20,26 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
         b'F' => 115.,
         _ => 113.,
     };
+    // Keep the existing weathering. Lime plaster on the steps,
+    // blue aggregate at the concourse, warm ash in the heat works.
+    let wash = match code {
+        b'A' | b'E' => [0.968, 0.983, 1.048],
+        b'B' | b'D' => [0.856, 0.964, 1.096],
+        b'C' => [0.916, 0.919, 1.046],
+        _ => [0.963, 0.902, 0.943],
+    };
     // All three corners of a wall triangle must agree on the treatment,
     // including the reveal between a painted room and the street.
     for tri in verts.chunks_exact_mut(3) {
         let v = tri[0];
-        if matches!(o.door_code(), "E05" | "E13")
+        if v.mat == 74. && v.layer == 1. && v.pos[1] < b.base_y + b.style.story_height
+            && entries::fitted_lintel(o.door_code(), v.pos)
+        {
+            for v in tri {
+                v.col = INK;
+                v.mat = 3.;
+            }
+        } else if matches!(o.door_code(), "E05" | "E13")
             && v.mat == 74.
             && v.layer == 2.
             && v.pos[1] < b.base_y + b.style.story_height
@@ -39,15 +55,18 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
         } else if v.mat == 55. && v.norm[1] < -0.97 && matches!(code, b'B' | b'C' | b'D' | b'E') {
             for v in tri {
                 v.mat = 128.;
-                v.col = if o.door_code() == "D03" { [0.53, 0.539, 0.491] } else { [0.667, 0.626, 0.557] };
+                v.col = if o.door_code() == "D03" { [0.497, 0.532, 0.574] } else { [0.64, 0.654, 0.674] };
             }
-        } else if (v.mat == 55. || v.mat == 54.) && v.norm[1].abs() < 0.025 {
+        } else if is_wall(v) && v.norm[1].abs() < 0.025 {
             let normal = vec2(v.norm[0], v.norm[2]);
             let p = tri.iter().map(|q| vec2(q.pos[0], q.pos[2])).sum::<glam::Vec2>() / 3. - centre;
             let y = tri.iter().map(|q| q.pos[1]).sum::<f32>() / 3. - b.base_y;
             if p.dot(normal) > normal.abs().dot(half) - 0.164 || y < 0. {
                 for v in tri {
                     v.mat = if code == b'D' && y > 5. { 113. } else { skin };
+                    for (channel, scale) in v.col.iter_mut().zip(wash) {
+                        *channel = (*channel * scale).min(1.);
+                    }
                 }
                 continue;
             }
@@ -57,9 +76,9 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
             let area = floor.activity(axis, position);
             let seed = b.seed as usize + level * 7;
             let feature = normal.dot(if seed % 2 == 1 { axis.face } else { axis.side }) > 0.84;
-            let plaster = [0.713, 0.669, 0.561];
-            let slate = [0.478, 0.554, 0.559];
-            let tile = [0.609, 0.69, 0.645];
+            let plaster = [0.708, 0.674, 0.621];
+            let slate = [0.423, 0.501, 0.586];
+            let tile = [0.611, 0.69, 0.711];
             let (mat, dye) = match area {
                 _ if level == 0 && o.door_code() == "E05" => (130., [0.248, 0.191, 0.379]),
                 _ if level == 0 && o.door_code() == "E13" && position.x < axis.centre.x - 3. => {
@@ -67,15 +86,15 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
                 }
                 Kitchen | Clinic | Chemist | Lab | Fish | Cold | Laundry => (114., tile),
                 Parlour | Bedsit | Reading | Bedroom if feature => {
-                    (130., [plaster, [0.667, 0.501, 0.399], tile, [0.653, 0.531, 0.506]][seed % 4])
+                    (130., [plaster, [0.559, 0.404, 0.438], tile, [0.653, 0.531, 0.506]][seed % 4])
                 }
                 Parlour | Bedsit | Bedroom | Reading => (132., [plaster, [0.722, 0.673, 0.642], tile][seed % 3]),
-                Tapes | Diner | Arcade | Bar if feature => (131., [0.539, 0.327, 0.198]),
+                Tapes | Diner | Arcade | Bar if feature => (131., [0.471, 0.262, 0.264]),
                 Tapes | Diner | Arcade | Bar => (132., if level == 0 { plaster } else { slate }),
                 Office | Print | Records | Electronics | Reception | Radio | Exchange => {
-                    (132., if feature { [0.424, 0.564, 0.533] } else { [0.657, 0.654, 0.591] })
+                    (132., if feature { [0.361, 0.462, 0.552] } else { [0.657, 0.654, 0.591] })
                 }
-                Market | Stall => (114., [0.739, 0.682, 0.559]),
+                Market | Stall => (114., [0.698, 0.713, 0.673]),
                 Workshop | Garage | Boiler | Freight if feature => (115., slate),
                 _ => (113., [0.486, 0.498, 0.479]),
             };

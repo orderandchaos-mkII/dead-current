@@ -176,6 +176,7 @@ void App::briefing() {
     const bool marsh=game.bits.district==1;
     const bool meridian=game.bits.district==2;
     const bool central=game.bits.district==3;
+    const bool works=game.bits.district==mapSize::blackpine;
     // Each district has a matched pair of in-engine exposures.
     ui.rect(left,95,size,516,panelInk,.93f);
     ui.plate(game.bits.district + (game.night ? folio::places/2 : 0),folio::district,left,95,size,size);
@@ -184,15 +185,15 @@ void App::briefing() {
     const float ty=95+size-49;
     ui.rect(left+16,ty,4,30,meridian?blue:marsh?mint:orange);
     wordmark(ui,left+31,ty-4,caps(d.name),31);
-    ui.text(left+size-14,ty+10,central?"HC   /   04":meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
-    ui.text(left+2,596,central?"HIGHCROSS STATION":meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
+    ui.text(left+size-14,ty+10,works?"BP   /   05":central?"HC   /   04":meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
+    ui.text(left+2,596,works?"BLACKPINE STEEL":central?"HIGHCROSS STATION":meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
     ui.text(left+size-2,596,d.region,13,gray,1);
     if(size<445)ui.text(left+10,95+size+14,"DISTRICT ARCHIVE",12,mint);
     if(!online) {
         const float gap=8.f;
         const float bw=(w-gap*(districtCount-1))/float(districtCount);
         for(int i=0;i<districtCount;i++)
-            if(button(x+i*(bw+gap),95,bw,caps(districts[i].name),i==game.bits.district,44))
+            if(button(x+i*(bw+gap),95,bw,i==mapSize::blackpine?"BLACKPINE":i==2 && districtCount>4?"MERIDIAN":caps(districts[i].name),i==game.bits.district,44))
                 chooseDistrict(i);
     } else {
         ui.text(x,103,caps(world(game.bits).name),22);

@@ -22,8 +22,12 @@ inline void survey(App &app,int argc,char **argv){
     const string which=argc>4?argv[4]:"pins";
     const string folder=argv[2];
 #ifdef DC_HIGHCROSS
-    if(which=="highcross" && argc==6)return highcrossSurvey(app,folder,argv[5]);
-    if(which=="highcross-rooms" && argc==6)return highcrossSurvey(app,folder,argv[5],1280);
+    if(which=="highcross" && argc==6)return guideExposures(app,mapSize::highcross,folder,argv[5]);
+    if(which=="highcross-rooms" && argc==6)return guideExposures(app,mapSize::highcross,folder,argv[5],1280);
+#endif
+#ifdef DC_BLACKPINE
+    if(which=="blackpine" && argc==6)return guideExposures(app,mapSize::blackpine,folder,argv[5]);
+    if(which=="blackpine-rooms" && argc==6)return guideExposures(app,mapSize::blackpine,folder,argv[5],1280);
 #endif
     if(which=="floor-book" && argc==6)return floorBook(app,folder,argv[5]);
     if(which=="raids" || which=="night")return raidSurvey(app,folder,which=="night",argc,argv);
@@ -34,6 +38,9 @@ inline void survey(App &app,int argc,char **argv){
     if(which=="weather-film"
 #ifdef DC_HIGHCROSS
         || (which=="highcross-film" && argc==6)
+#endif
+#ifdef DC_BLACKPINE
+        || (which=="blackpine-film" && argc==6)
 #endif
     ){
         // A raw capture would consume 18 GB. Stream straight to the encoder.
@@ -52,7 +59,10 @@ inline void survey(App &app,int argc,char **argv){
             if(glGetError() || !film)throw std::runtime_error("Film capture failed");
         };
 #ifdef DC_HIGHCROSS
-        if(which=="highcross-film")return highcrossWalk(app,argv[5],audio,frame);
+        if(which=="highcross-film")return guideWalk(app,mapSize::highcross,argv[5],audio,frame);
+#endif
+#ifdef DC_BLACKPINE
+        if(which=="blackpine-film")return guideWalk(app,mapSize::blackpine,argv[5],audio,frame);
 #endif
         weatherFilm(app.game,app.audio.mixer,audio,[&](const Actor &eye,bool record){
             View v;

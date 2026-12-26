@@ -13,11 +13,62 @@ float hcRandom(vec2 p) {
 float hcStroke(float edge,float halfWidth,float pixel) {
     return 1.-smoothstep(halfWidth-pixel,halfWidth+pixel,abs(edge));
 }
+// Municipal stencils cross the arris of a casting in a single continuous
+// print. The mask changes albedo before lighting, grain and rain. Use the
+// width of a screen pixel to soften the little rules as they recede.
+vec3 hcStencil(vec3 p,vec3 form,vec3 paint,sampler2DArray ink) {
+    vec2 st=vec2(form.x,255.-form.y)/255.;
+    float id=floor(form.z+.5);
+    float cell=mod(id,6.);
+    vec2 grid=vec2(mod(cell,2.),floor(cell*.5));
+    vec3 mask=texture(ink,vec3((grid+st*.99+.005)/vec2(2.,3.),WORKS_FIRST-1.)).rgb;
+    float coverage=id<6.?mask.r:id<12.?mask.g:mask.b;
+    float px=max(.002,fwidth(st.y));
+    float field=smoothstep(.026-px,.026+px,st.y)*(1.-smoothstep(.916-px,.916+px,st.y));
+    float rule=hcStroke(st.y-.957,.011,px);
+    // The pigment lifts off in streaks under the parapet. Use the sum of
+    // world axes so the weathering turns the corner with the paint.
+    vec2 metres=vec2(p.x+p.z,p.y);
+    vec3 stain=texture(ink,vec3(metres*vec2(.385,.105),68.)).rgb;
+    // Use the extra cells below the arrows for broken patches, with
+    // the casting's own streaks and seams deciding which patches lift.
+    vec2 plate=st;
+    if(mod(id,2.)>0.)plate.x=1.-plate.x;
+    float chip=texture(ink,vec3(.029+.942*plate.x,.689+.287*plate.y,WORKS_FIRST-1.)).b;
+    float edge=max(1.-smoothstep(.025,.21,st.y),smoothstep(.74,.946,st.y));
+    float stress=chip+.56*stain.g+.41*(.69-stain.r)+edge*(.093+.076*st.x);
+    float wear=smoothstep(.645,.774,stress);
+    vec3 stock=vec3(.43,.458,.474);
+    vec3 chalk=vec3(.939,.948,.918);
+    vec3 carbon=vec3(.056,.068,.082);
+    // Public stairs carry white type on a dark wrap. The works prints
+    // directly on bare concrete, with a band of colour behind the letter.
+    vec3 enamel=paint*1.067;
+    vec3 print=paint.r>.5 && paint.g<.115?chalk:carbon;
+    float opacity=clamp(field+rule,0.,1.);
+    vec3 body=mix(stock,enamel,.93*opacity);
+    if(id>=6.){
+        // Bare concrete and worn stripes face the lorry inside the bay.
+        // The band returns across the corner at the head and foot only.
+        float post=smoothstep(.255-px,.255+px,st.x);
+        float core=hcStroke(st.y-.471,.373,px);
+        float reveal=(1.-post)*core;
+        body=mix(body,stock*.758,reveal);
+        print=mix(print,chalk,reveal);
+    }
+    body=mix(body,print,smoothstep(.175,.816,coverage));
+    // A little oxidised primer shows in the transition to bare stone.
+    vec3 chalking=mix(body,vec3(.48,.386,.299),.53*smoothstep(.59,.717,stress));
+    vec3 exposed=stock*(.65+.41*stain.r-.45*stain.g);
+    return mix(chalking,exposed,.045+.955*wear);
+}
 vec3 hcUpper(int kind, vec3 p, vec3 n, vec3 ray, vec3 paint, float daylight,
              float blackout, sampler2DArray ink) {
     if(kind==127)return paint*(1.25-.42*blackout);
     float u=dot(p.xz,vec2(n.z,-n.x));
-    float datum=floor(dot(p.xz,n.xz)*2.);
+    // Half-metre walls are common in this survey. Keep the hash boundary
+    // off the wall plane so subpixel movement cannot switch whole windows.
+    float datum=floor(dot(p.xz,n.xz)*2.+.037);
     vec2 metres=abs(n.y)>.52?p.xz:vec2(u,p.y);
     vec3 sheet=texture(ink,vec3(metres*vec2(.18,.14),kind==124?70.:68.)).rgb;
     vec3 body=paint*(sheet.r*1.44-.4*sheet.g)*daylight;
@@ -30,6 +81,19 @@ vec3 hcUpper(int kind, vec3 p, vec3 n, vec3 ray, vec3 paint, float daylight,
         float wet=hcRandom(vec2(floor(u*1.4),datum));
         body*=1.-.22*rib-.19*wet;
         if(kind==124)body+=vec3(.023,.033,.047)*sheet.b;
+        else {
+            // 3.18 m concrete lifts. Paired form ties, a dark joint and
+            // a leached edge under each ledge. Let small marks merge at range.
+            vec2 span=vec2(3.92,3.18);
+            vec2 edge=abs(fract((metres+vec2(0.,-.61))/span+.5)-.5)*span;
+            vec2 px=min(vec2(.11),.57*derivative);
+            float joint=max(hcStroke(edge.x,.021,px.x),hcStroke(edge.y,.032,px.y));
+            float scale=max(derivative.x,derivative.y);
+            float hole=hcStroke(length(edge-vec2(.266,.289)),.052,.006+min(.092,scale*.6));
+            float leak=(1.-smoothstep(.086,.884,edge.y))*(.32+sheet.g)*wet;
+            body*=1.-.318*joint*(1.-smoothstep(.074,.375,scale))
+                   -.394*hole*(1.-smoothstep(.033,.137,scale))-.186*leak;
+        }
         return body;
     }
     float height=kind==122?3.78:kind==125?4.33:3.18;

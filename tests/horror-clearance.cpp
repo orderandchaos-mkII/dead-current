@@ -195,7 +195,8 @@ void reservations() {
 // Real starts where a Hollow had space to forage but its longer
 // patrols across the block all ran into the backs of buildings.
 void yardPatrol() {
-    constexpr int patrols[]={25,9,7,24}; // Highcross watches the civic crossing.
+    // The last two starts watch the civic crossing and the Blackpine log yard.
+    constexpr int patrols[]={25,9,7,24,13};
     static_assert(districtCount<=std::size(patrols));
     const int id=patrols[district];
     const unsigned run=district==2?5u:0u;

@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path')
 const {createHash}=require('node:crypto')
 const assert=require('node:assert/strict')
-const mesh=k=>({Y:'switchyard',B:'breakwater',M:'meridian',H:'highcross'})[k]+'.bin.gz'
+const mesh=k=>({Y:'switchyard',B:'breakwater',M:'meridian',H:'highcross',P:'blackpine'})[k]+'.bin.gz'
 function index(source,k){
   const meta=JSON.parse(fs.readFileSync(path.join(source,k+'.json')))
   assert.equal(meta.key,k)
@@ -17,7 +17,7 @@ function index(source,k){
     p.w=Math.hypot(a[0]-b[0],a[1]-b[1])
     p.d=Math.hypot(b[0]-c[0],b[1]-c[1])
     p.access=p.doors.length?'interior':'sealed'
-    const extent=k==='H'?2.125:1
+    const extent=k==='P'?2.25:k==='H'?2.125:1
     assert(p.plan.every(([x,z])=>Math.abs(x)<144*extent&&Math.abs(z)<208*extent))
     // A shop awning can skew the visual bounding box. Roofs, doors
     // and room picking use the centre of the actual wall rectangle.

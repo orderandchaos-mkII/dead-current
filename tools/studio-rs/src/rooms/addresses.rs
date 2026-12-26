@@ -558,5 +558,6 @@ pub fn book(district: &str) -> impl Iterator<Item = &'static Occupant> {
         _ => &[],
     };
     let extra = (district == "highcross").then(crate::highcross::occupants);
-    lots.iter().chain(extra.into_iter().flatten())
+    let works = (district == "blackpine").then(crate::blackpine::occupants);
+    lots.iter().chain(extra.into_iter().flatten()).chain(works.into_iter().flatten())
 }

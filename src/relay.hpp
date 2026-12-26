@@ -76,8 +76,21 @@ inline constexpr Leaf records[] = {
      "Mum used to set things in resin. The baby's first tooth. A curl of hair. She made a pair of cuff links for Dad with our fingerprints in them.",
      "I thought one of them had fallen out of the parcel. I could see the mark of a little thumb.",
      "Then I turned the stone over. The thumb moved across the glass."},
+#ifdef DC_BLACKPINE
+    {2, "Heat 061", "ION   /   COLD POUR",
+     "The recorder keeps a strip of the furnace current for each pour. You can tell where a man leans on the stop. Straight down to zero.",
+     "On the last strip there's a second line. Five pairs, a gap, five more. The steel was still taking a charge three days after the stop.",
+     "Sixty names came over from Spindle. I checked the box for the man on the stop. Sixty-one."},
+    {1, "The sight test", "VALE   /   DEAD CENTRE",
+     "When I lined your Prism up with one from the crate, I could see the far end of the range at Blackpine. There were two men changing the paper.",
+     "One was my old man. I knew him by the way he held the nails in his mouth.",
+     "He bent down and wrote something across the bottom of the target. Would I please come and take him off shift."},
+    {18, "One minute left", "NORTH RELAY   /   OUTGOING",
+     "Ion lined the ten records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",
+#else
     {18, "One minute left", "NORTH RELAY   /   OUTGOING",
      "Ion lined the eight records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",
+#endif
 #else
     {18, "One minute left", "NORTH RELAY   /   OUTGOING",
      "Ion lined the six records up by the hum on the wire. Underneath it all you can hear the switchboard opening a line to 17 November 1980.",

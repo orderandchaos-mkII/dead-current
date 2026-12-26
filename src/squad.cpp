@@ -347,7 +347,13 @@ bool Game::assignSupport(int id,int partner,Vec point,bool confirmed) {
     m.standDown();
     m.evadeUntil=m.until=m.relayAt=0;
     int duration=clamp(193+int(dist(a[partner].pos,point)*27),270,660);
-    if (moving) duration=clamp(262+int(move.cost*24),370,1020);
+    if (moving) {
+        // A flanker slows to a walk near the exit. Budget for the last
+        // few metres at that speed, including short turns around a partner.
+        float slow=std::min(move.cost,orders::approachRadius);
+        float extra=slow*(1.f/orders::quietPace-1.f/orders::postPace);
+        duration=clamp(262+int(move.cost*24+extra/tick),370,1020);
+    }
     respond(partner,point,duration);
     m.leader=id;
     m.reportUntil=m.searchUntil;

@@ -177,11 +177,83 @@ pub(super) fn layout(p: &mut Plan) {
         ("saloon", -42., 386.72, -91.),
         ("saloon-86", 72., 381.5, 89.),
         ("van", 209., 386.71, -91.),
+        // Tenants’ collection point and the failed approach to the bus loop
+        ("tipped-bin", -199.9, -305.8, 101.),
+        ("sacks", -200.69, -298.61, 31.),
+        ("dustcart-bin", -173.44, -306.5, -92.),
+        ("sacks", -173.46, -308.64, 11.),
+        ("front-impact", -117., -382., -61.),
+        ("trestle", -120.06, -380.62, 58.),
+        ("dustbin", -220.99, -372.74, 4.),
+        // Hospital yard and the traffic diversion around the burnt cars
+        ("gen-trailer", 44.46, -290.33, -86.),
+        ("tin-drum", 44.8, -287.69, -28.),
+        ("tipped-bin", -51.51, -288.21, 76.),
+        ("dustbin", 14.81, -284.61, 32.),
+        ("sandbag-high", -10.13, -219.64, 85.),
+        ("trestle", -4.37, -216.9, -54.),
+        ("pinned-sleepers", -8.7, -227.2, 19.),
+        ("burst-sack", -6.61, -227.23, 5.),
+        // A gridlock at the failed cordon south of the Civic Offices
+        ("rolled-van", 6.87, -50.99, 137.),
+        ("front-impact", 8.84, -57.3, -18.),
+        ("trestle", 6.74, -54., 24.),
+        ("drum-screen", 10.81, -49.13, 11.),
+        ("sandbag-corner", 13.39, -48.73, -12.),
+        ("sandbag-row", 11.38, -54.34, 83.),
+        ("burst-sack", 9.76, -54.4, 26.),
+        ("gen-trailer", -22.43, -75.66, -85.),
+        ("dustbin", -17.3, -65.54, 0.),
+        // Signal workshop, maintenance yard and the east approach
+        ("gen-trailer", 116.76, -100.23, 90.),
+        ("filled-drum", 116.85, -97.4, 5.),
+        ("tipped-bin", 170.87, -86.9, -110.),
+        ("sacks", 171.69, -88.65, 5.),
+        ("burnt-shell", 208.26, -58.65, 72.),
+        ("drum-screen", 212.18, -59.79, 60.),
+        ("trestle", 212.79, -62.41, 95.),
+        // Parcel exchange, platform queue and cancelled departures
+        ("tipped-bin", -17.08, 52.39, 85.),
+        ("sacks", -17.48, 50.47, 46.),
+        ("dustbin", -18.27, 51.91, -2.),
+        ("dustbin", -57.85, 53.4, 13.),
+        ("bulk-bin", -136.58, -12.51, 178.),
+        ("roll-cage", -133.65, -12.17, -173.),
+        ("sacks", -135.09, -13.96, -22.),
+        ("tipped-bin", -77.55, 35.78, 171.),
+        ("carton-load", -77.92, 37.52, -8.),
+        // Market waste and a broken delivery run
+        ("market-cart", -160.13, 100.15, 7.),
+        ("bulk-bin", -141.33, 134.22, 3.),
+        ("tipped-bin", -138.39, 134.23, 22.),
+        ("sacks", -139.78, 135.66, 110.),
+        ("dustcart-bin", -69.75, 127.97, 85.),
+        ("dustbin", -69.37, 130.26, 82.),
+        ("sacks", -68.28, 126.59, 96.),
+        ("front-impact", -87.88, 188.1, 128.),
+        ("burnt-shell", -83.14, 190.97, 12.),
+        ("trestle", -91.17, 189.15, 81.),
+        ("tipped-bin", -21.79, 127.14, -3.),
+        // Heat works. Barricade across the siding, leaving the road open
+        ("wreck-stack", 182.86, 173.6, -16.),
+        ("drum-screen", 178.57, 175.53, 27.),
+        ("pinned-sleepers", 175.94, 176.56, 17.),
+        ("sandbag-high", 186.28, 174.97, -16.),
+        ("sandbag-row", 188.2, 177.89, 82.),
+        ("sandbag", 184.95, 175.79, 55.),
+        ("gen-trailer", 132.43, 213.99, -81.),
+        ("filled-drum", 130.95, 216.35, 0.),
+        ("skip", -118.6, 355.91, 18.),
+        ("sacks", -118.93, 352.67, -19.),
+        ("dustbin", -122.63, 355.16, 15.),
     ] {
         let angle = f32::to_radians(yaw);
         let mut title = id.replace('-', " ");
         title.get_mut(..1).unwrap().make_ascii_uppercase();
-        if matches!(id, "saloon" | "van" | "motorbike" | "garbage-truck" | "truck") {
+        if matches!(
+            id,
+            "saloon" | "van" | "motorbike" | "garbage-truck" | "truck"
+        ) {
             let model = crate::assets::measured("prop", id).expect("road fleet in Studio pack");
             p.0.props.push(crate::model::PlacedProp {
                 uid: format!("hc_fleet_{}", p.0.props.len()),

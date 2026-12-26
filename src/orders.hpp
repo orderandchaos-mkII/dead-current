@@ -3,6 +3,7 @@
 
 namespace dc::orders {
 using Duty=Bot::Order;
+inline constexpr float postPace=2.98f, quietPace=.87f, approachRadius=6.f;
 
 // Choices are stable for the whole manoeuvre. Rolling combat, loot, or the
 // voice deck never changes the route taken in response to a given report.

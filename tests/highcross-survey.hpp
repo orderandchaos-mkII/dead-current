@@ -5,10 +5,10 @@
 // The guide and its walk use the same player, light, surfaces, lens and gear
 // as a raid. Remove the other actors and let the streets speak for themselves.
 namespace dc {
-inline void highcrossStart(App &app) {
+inline void guideStart(App &app,int area) {
     app.ui.w=stillWidth;
     auto &g=app.game;
-    g.bits.district=mapSize::highcross;
+    g.bits.district=area;
     g.reset();
     if(!g.command(0,{Action::Deploy}))throw std::runtime_error("No survey loadout");
     for(int i=1;i<actors;++i)g.a[i]={};
@@ -18,17 +18,17 @@ inline void highcrossStart(App &app) {
 }
 
 // Probe the actual footprint and support plane, including on upper floors.
-inline void highcrossFooting(Actor &eye,Vec at,float height,WorldState bits,const string &id) {
+inline void guideFooting(Actor &eye,Vec at,float height,WorldState bits,const string &id) {
     eye.deck=height;
     if(!standingRoom(at,height,bits))
         throw std::runtime_error("No footing "+id);
     eye.pos=at;
 }
 
-inline void highcrossSurvey(App &app,const string &folder,const string &path,int w=stillWidth) {
+inline void guideExposures(App &app,int area,const string &folder,const string &path,int w=stillWidth) {
     const int h=w*9/16;
     Sheet frame(w,h);
-    highcrossStart(app);
+    guideStart(app,area);
     auto &g=app.game;
     auto &eye=app.me();
     string id;
@@ -40,10 +40,10 @@ inline void highcrossSurvey(App &app,const string &folder,const string &path,int
         if(id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-")!=string::npos ||
            !(in>>at.x>>at.z>>aim.x>>aim.z>>pitch>>weather>>night>>time>>height>>gun) ||
            weather<0 || weather>int(storm::Sky::Aurora) || !dist(aim,at) || height<0)
-            throw std::runtime_error("Invalid Highcross view "+id);
+            throw std::runtime_error("Invalid district view "+id);
         g.night=bool(night);
         weatherTest::opening(g.bits,storm::Sky(weather));
-        highcrossFooting(eye,at,height,g.bits,id);
+        guideFooting(eye,at,height,g.bits,id);
         g.time=time;
         View v{};
         v.menu=false;
@@ -54,18 +54,18 @@ inline void highcrossSurvey(App &app,const string &folder,const string &path,int
         app.scene.updateEffects(g,tick,0);
         app.scene.render(g,0,v,w,h);
         frame.take(0,0,w,h);
-        if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Cannot render Highcross view "+id);
+        if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Cannot render district view "+id);
         frame.save(folder+id);
         count++;
     }
-    if(!count || !in.eof())throw std::runtime_error("Cannot read Highcross camera file");
+    if(!count || !in.eof())throw std::runtime_error("Cannot read district camera file");
 }
 
 // walk.txt: name, ticks, from/to, corresponding aim points and pitches,
 // forecast, night, deck, show weapon, start tick. Coordinates in metres.
 template<class Frame>
-void highcrossWalk(App &app,const string &plan,std::ostream &audio,Frame frame) {
-    highcrossStart(app);
+void guideWalk(App &app,int area,const string &plan,std::ostream &audio,Frame frame) {
+    guideStart(app,area);
     auto &g=app.game;
     auto &eye=app.me();
     auto &pack=app.pack();
@@ -95,7 +95,7 @@ void highcrossWalk(App &app,const string &plan,std::ostream &audio,Frame frame) 
             g.time=start+i;
             float t=float(i)/(ticks-1),ease=Haunting::curve(t);
             Vec before=eye.pos;
-            highcrossFooting(eye,a+(b-a)*(.8f*t+.2f*ease),height,g.bits,id);
+            guideFooting(eye,a+(b-a)*(.8f*t+.2f*ease),height,g.bits,id);
             view.time=g.time*tick;
             view.yaw=eye.yaw=angle+turn*ease;
             view.pitch=eye.pitch=left+(right-left)*ease;
@@ -126,6 +126,6 @@ void highcrossWalk(App &app,const string &plan,std::ostream &audio,Frame frame) 
         }
         ++shots;
     }
-    if(!shots || !in.eof())throw std::runtime_error("Cannot read Highcross walk");
+    if(!shots || !in.eof())throw std::runtime_error("Cannot read district walk");
 }
 } // namespace dc

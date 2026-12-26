@@ -121,6 +121,23 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const int lot=stockLot(type);
         bag[type]+=lot/2+draw.below(lot+1);
     };
+#ifdef DC_BLACKPINE
+    // Ground-floor cases on the two fitting benches. Use the raid's
+    // per-site draw, keeping other finds and mission items independent.
+    if (bits.district==mapSize::blackpine && !s.level && s.pool==Pool::Tackle) {
+        const auto &rooms=world(bits).rooms;
+        if (inside(s.display(),rooms[2])) {
+            bag[draw.choose({Spur,Walnut,Rake,Post,Strut,Cradle,Choke,Stub,QuickMag})]++;
+            if (draw.percent(24)) bag[draw.choose({Flywheel,Lance,WellMag,Veil})]++;
+            return;
+        }
+        if (inside(s.display(),rooms[1])) {
+            bag[draw.choose({Pinpoint,Pinpoint,Prism,Prism,Oracle,Oracle,Horizon})]++;
+            if (draw.percent(26)) bag[draw.choose({Laser,Glass,Gyro})]++;
+            return;
+        }
+    }
+#endif
     if (s.pool==Pool::AmmoBox) {
         // Sealed issue. A useful standard lot and occasionally another
         // grade of the same cartridge. Never roll equipment or papers here.

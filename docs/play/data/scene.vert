@@ -47,6 +47,12 @@ layout(location=0)in vec3 pos;
       float radius=max(abs(offset),1.34*forward/(res.y*lens.y));
       v+=side*inversesqrt(max(.00001,dot(side,side)))*sign(offset)*radius;
     }
+    if(M==148){
+      float gust=sin(v.x*.27+v.z*.18+time*1.91)+.48*sin(v.z*.65+time*3.52);
+      v.xz+=windFront.xy*((.063+.17*strikeGlow.w)*gust+.23*strikeGlow.w)*rest.y/255.;
+      if(ruptureRoots.w>0.)flatten(v,ruptureRoots);
+      if(riftRoots.w>0.)flatten(v,riftRoots);
+    }
     if(M==4){
       float gust=sin(v.x*.43+v.z*.28+time*2.4)+.5*sin(v.z*.9+time*4.1);
       float bend=(.023+.132*strikeGlow.w)*gust+.19*strikeGlow.w;

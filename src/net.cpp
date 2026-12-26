@@ -10,7 +10,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::full ? 0x44430052 : 0x44430051;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430055 : mapSize::full ? 0x44430054 : 0x44430053;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -170,7 +170,8 @@ static bool applyVault(const VaultSample &p,Actor &q,float feet,int area) {
     v.hand=v.origin+v.dir*(v.near+p.z*.01f)+Vec{-v.dir.z,v.dir.x}*(p.x*.01f);
     v.handY=v.lipY-p.lip*.01f;
     // Only stand-alone fall events lack a map. Both ends must fit the same district.
-    if(area<0)return v.valid(0) || (mapSize::highcross>=0 && v.valid(mapSize::highcross));
+    if(area<0)return v.valid(0) || (mapSize::highcross>=0 && v.valid(mapSize::highcross)) ||
+        (mapSize::blackpine>=0 && v.valid(mapSize::blackpine));
     return v.valid(area);
 }
 // Group the observations of other runners by field. In a busy frame

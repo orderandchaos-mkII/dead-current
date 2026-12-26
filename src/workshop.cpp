@@ -112,6 +112,14 @@ void App::trade() {
              {"The chapel stamp is a little crooked.","Eli used to let me do it."},
              {"Check the returns before the vans.","The post never went out that day."}},
 #endif
+#ifdef DC_BLACKPINE
+            {{"From the tracks, follow the chimneys.","Control is south of the melt shop."},
+             {"Find the little two-storey office.","It's between the furnaces and the forge."},
+             {"Look for the furnace recorder.","I need the board from inside it."}},
+            {{"Try the south checkpoint.","Then head east to Sight Assembly."},
+             {"See the long range behind the lab?","The fitting bench is just south of it."},
+             {"That Prism stays on the standard.","Bring it back loose in your pack."}},
+#endif
 #endif
         };
         static_assert(std::size(memories)==jobCount);

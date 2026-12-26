@@ -15,6 +15,8 @@ target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
 
 option(DC_DISTRICT_TRIAL "Build the standalone offline district playtest" OFF)
 option(DC_HIGHCROSS "Include Highcross and its artwork in the native game" ON)
+include(CMakeDependentOption)
+cmake_dependent_option(DC_BLACKPINE "Include Blackpine Works in the district rotation" ON "DC_HIGHCROSS" OFF)
 find_program(DC_NODE NAMES node nodejs REQUIRED)
 file(GLOB WALK_STEMS CONFIGURE_DEPENDS "art/audio/Live/boots-*-walk/*/[123]-*.wav")
 add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/boot-masters.cpp"
@@ -26,6 +28,8 @@ set(DISTRICT_DIR "${CMAKE_CURRENT_BINARY_DIR}/districts")
 set(DISTRICT_CONTENT "${DISTRICT_DIR}/layout.cpp" "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz")
 file(GLOB_RECURSE RAID_INPUTS CONFIGURE_DEPENDS
     tools/studio-rs/src/*.rs tools/studio-rs/src/*.wgsl tools/studio-rs/assets/raids/*.json)
+set(BLACKPINE_INPUTS ${RAID_INPUTS})
+list(FILTER RAID_INPUTS EXCLUDE REGEX "/src/blackpine/")
 set(HIGHCROSS_INPUTS ${RAID_INPUTS})
 list(FILTER RAID_INPUTS EXCLUDE REGEX "/src/highcross/")
 foreach(d IN ITEMS Y B M)
@@ -65,6 +69,27 @@ if(DC_HIGHCROSS)
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_CONTENT ${HIGHCROSS_CONTENT})
 endif()
+if(DC_BLACKPINE)
+  target_compile_definitions(sim PUBLIC DC_BLACKPINE)
+  add_executable(dc-works-signs tools/districts/blackpine-art.cpp)
+  target_link_libraries(dc-works-signs PRIVATE PkgConfig::runtime ZLIB::ZLIB)
+  set(BLACKPINE_ART "${DISTRICT_DIR}/blackpine-art.bin.gz")
+  set(BLACKPINE_BOOK "${DISTRICT_DIR}/blackpine-directory.tsv")
+  add_custom_command(OUTPUT "${BLACKPINE_ART}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${DISTRICT_DIR}"
+    COMMAND dc-works-signs "${PROJECT_SOURCE_DIR}/assets/fonts" "${BLACKPINE_ART}" "${BLACKPINE_BOOK}"
+    DEPENDS dc-works-signs "${BLACKPINE_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
+  add_custom_target(works-prints DEPENDS "${BLACKPINE_ART}")
+  set(BLACKPINE_MESH "${DISTRICT_DIR}/blackpine.bin.gz")
+  set(BLACKPINE_CONTENT "${BLACKPINE_BOOK}" "${DISTRICT_DIR}/P.json" "${DISTRICT_DIR}/blackpine-ground.inc" "${DISTRICT_DIR}/blackpine_layout.inc"
+      "${DISTRICT_DIR}/blackpine.layout.bin" "${DISTRICT_DIR}/blackpine.checks" "${BLACKPINE_MESH}")
+  add_custom_command(OUTPUT ${BLACKPINE_CONTENT}
+    COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}" --blackpine
+    DEPENDS ${BLACKPINE_INPUTS} design/maps/blackpine/works.json design/maps/blackpine/freight.json tools/districts/raids.cjs tools/studio-rs/Cargo.toml
+            tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_CONTENT ${BLACKPINE_CONTENT})
+endif()
 if(DC_DISTRICT_TRIAL)
  target_compile_definitions(sim PUBLIC DC_DISTRICT_TRIAL)
  if(DC_HIGHCROSS)
@@ -75,8 +100,24 @@ if(DC_DISTRICT_TRIAL)
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_CONTENT "${TOUR}")
  endif()
+ if(DC_BLACKPINE)
+  set(TOUR "${DISTRICT_DIR}/blackpine-tour.inc")
+  add_custom_command(OUTPUT "${TOUR}"
+    COMMAND "${DC_NODE}" tools/districts/highcross-guide.cjs "${CMAKE_BINARY_DIR}" --tour --blackpine
+    DEPENDS tools/districts/highcross-guide.cjs design/maps/blackpine/frames.cjs
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_CONTENT "${TOUR}")
+ endif()
 endif()
 add_custom_target(district-layout DEPENDS ${DISTRICT_CONTENT})
+# GNU Make can run a shared file recipe once per independent target.
+# Stage each district directory once before the two print runs read it.
+if(DC_HIGHCROSS)
+  add_dependencies(district-prints district-layout)
+endif()
+if(DC_BLACKPINE)
+  add_dependencies(works-prints district-layout)
+endif()
 add_executable(dc-charts tools/districts/chart.cpp)
 target_link_libraries(dc-charts PRIVATE ZLIB::ZLIB)
 set(DISTRICT_MAPS "${DISTRICT_DIR}/switchyard-map.bin.gz" "${DISTRICT_DIR}/breakwater-map.bin.gz" "${DISTRICT_DIR}/meridian-map.bin.gz")
@@ -90,6 +131,13 @@ if(DC_HIGHCROSS)
     DEPENDS dc-charts district-layout ${HIGHCROSS_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_MAPS "${DISTRICT_DIR}/highcross-map.bin.gz")
+endif()
+if(DC_BLACKPINE)
+  add_custom_command(OUTPUT "${DISTRICT_DIR}/blackpine-map.bin.gz"
+    COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}" P
+    DEPENDS dc-charts district-layout ${BLACKPINE_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+  list(APPEND DISTRICT_MAPS "${DISTRICT_DIR}/blackpine-map.bin.gz")
 endif()
 add_custom_target(district-maps DEPENDS ${DISTRICT_MAPS})
 set(FRONTEND_SOURCES src/render.cpp src/cast-shadows.cpp src/raid-clock.cpp src/raid-map.cpp src/raid-hud.cpp src/loot-art.cpp src/breach.cpp src/effects.cpp src/medical.cpp src/debrief.cpp src/impacts.cpp src/ragdoll.cpp src/creature-motion.cpp src/anatomy.cpp src/horror-studies.cpp src/apparitions.cpp src/device.cpp src/motion.cpp src/figures.cpp src/app.cpp src/raiders.cpp src/wardrobe.cpp src/inventory.cpp src/workshop.cpp src/settings.cpp src/safehouse.cpp src/archive.cpp src/relay.cpp)
@@ -125,7 +173,7 @@ list(FILTER BASE_FILES EXCLUDE REGEX "/(silt|kestrel)[.]bin[.]gz$")
 add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS}
-    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" ${HIGHCROSS_MESH} ${HIGHCROSS_ART} "${CMAKE_BINARY_DIR}/assets"
+    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
   COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_FIELD_CAST_BANK}"
@@ -142,6 +190,14 @@ else()
   add_custom_command(TARGET district POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/assets/highcross.bin.gz"
       "${CMAKE_BINARY_DIR}/assets/highcross-map.bin.gz" "${CMAKE_BINARY_DIR}/assets/highcross-art.bin.gz" VERBATIM)
+endif()
+if(DC_BLACKPINE)
+  add_dependencies(district works-prints)
+else()
+  # An existing build can switch back to the four-district game.
+  add_custom_command(TARGET district POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/assets/blackpine.bin.gz"
+      "${CMAKE_BINARY_DIR}/assets/blackpine-map.bin.gz" "${CMAKE_BINARY_DIR}/assets/blackpine-art.bin.gz" VERBATIM)
 endif()
 add_dependencies(sim district-layout)
 add_executable(voice-encode EXCLUDE_FROM_ALL tools/voice-encode.cpp)
@@ -215,6 +271,12 @@ if(BUILD_TESTING)
   target_link_libraries(highcross-tests PRIVATE sim)
   add_test(NAME highcross COMMAND highcross-tests)
  endif()
+ if(DC_BLACKPINE)
+  add_executable(blackpine-tests tests/blackpine.cpp)
+  target_link_libraries(blackpine-tests PRIVATE sim)
+  add_test(NAME blackpine COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tests/blackpine.cjs"
+    "$<TARGET_FILE:blackpine-tests>" "${DISTRICT_DIR}/P.json")
+ endif()
  add_executable(raid-audit tests/raid-audit.cpp)
  target_link_libraries(raid-audit PRIVATE sim)
  add_test(NAME raid-lifecycle COMMAND raid-audit)
@@ -264,7 +326,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  set(scenario_tests choir terrain puddles visitors haunt-audio undertide flight watch
      navigation gates relief arrivals rivals encounters avoidance battlefield acoustics)
  add_test(NAME runtime-assets COMMAND "${CMAKE_COMMAND}" "-DRUNTIME=${CMAKE_BINARY_DIR}/assets"
-    "-DHIGHCROSS=${DC_HIGHCROSS}"
+    "-DHIGHCROSS=${DC_HIGHCROSS}" "-DBLACKPINE=${DC_BLACKPINE}"
     -P "${PROJECT_SOURCE_DIR}/tools/runtime-assets.cmake")
  find_program(DC_NODE NAMES node nodejs)
  if(DC_NODE)
@@ -388,7 +450,7 @@ if(APPLE)
     set(DC_INFO "${PROJECT_SOURCE_DIR}/tools/districts/Info.plist")
  endif()
  add_custom_target(mac-app
-     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}" "${DC_DISTRICT_TRIAL}" "${DC_HIGHCROSS}"
+     COMMAND /bin/sh "${PROJECT_SOURCE_DIR}/tools/package-mac.sh" "${CMAKE_BINARY_DIR}" "${DC_DISTRICT_TRIAL}" "${DC_HIGHCROSS}" "${DC_BLACKPINE}"
      DEPENDS dead-current district VERBATIM)
  target_link_options(dead-current PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${DC_INFO}")
 endif()

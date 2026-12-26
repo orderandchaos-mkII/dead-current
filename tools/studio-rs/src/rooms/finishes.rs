@@ -213,7 +213,7 @@ fn dado(s: &mut MeshStream, f: Frame, room: Use, k: u32) {
         s,
         0.,
         0.069,
-        0.024,
+        0.041,
         2.983,
         0.102,
         0.032,
@@ -390,7 +390,9 @@ pub fn dress(s: &mut MeshStream, b: &SolvedBuilding) {
                     continue;
                 }
                 let j = printed.iter().filter(|&&a| a == w.room).count();
-                if !crate::highcross::placard(s,g,o,w.room,j,w.seed) {
+                if !crate::highcross::placard(s, g, o, w.room, j, w.seed)
+                    && !crate::blackpine::placard(s, g, o, w.room, j, w.seed)
+                {
                     prints::display(s, g, w, j, seed);
                 }
                 printed.push(w.room);

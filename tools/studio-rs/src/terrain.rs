@@ -110,6 +110,7 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
 
 impl TerrainField {
     pub fn build(scene: &Scene, net: &RoadNetwork, buildings: &[SolvedBuilding]) -> Self {
+        if scene.name=="blackpine" {return crate::blackpine::foundation()}
         if scene.name=="highcross" {return crate::highcross::foundation()}
         // Keep a Blank canvas 100% flat with ZERO contours until roads, buildings, zones, or terrain sculpts exist!
         if buildings.is_empty()

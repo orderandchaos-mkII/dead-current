@@ -22,6 +22,21 @@ const WorldState state{0,area,1991};
 void programme() {
     const auto &m=trial::layout(area);
     VERIFY(m.interiors.size()==105 && m.spawns.size()==6 && m.exits.size()==4);
+    // Each visitor gets one of four haunts in its own strip of the city.
+    // Collapsing to the small district grid leaves the outer streets quiet.
+    VERIFY(m.visits.size()==12);
+    for(int strip=0;strip<3;++strip) {
+        const auto first=m.visits.begin()+strip*4;
+        VERIFY(std::any_of(first,first+4,[](Vec p){return p.z < -240;}));
+        VERIFY(std::any_of(first,first+4,[](Vec p){return p.z > 150;}));
+        for(int i=0;i<4;++i) {
+            const Vec p=first[i];
+            VERIFY(!blocked(p,state,.86f));
+            VERIFY((strip==0 && p.x < -90) || (strip==1 && std::abs(p.x)<40) ||
+                   (strip==2 && p.x > 90));
+            for(Vec spawn:m.spawns)VERIFY(dist(p,spawn)>=50);
+        }
+    }
     int floors=0;
     for(const auto &b:m.interiors) {
         VERIFY(!b.finishes.empty() && b.upper.size()%b.finishes.size()==0);
@@ -31,6 +46,10 @@ void programme() {
     VERIFY(m.cameras.size()==12);
     VERIFY(m.cameras[0].street.x<m.cameras[0].inside.x);
     VERIFY(m.cameras[1].street.x>m.cameras[1].inside.x);
+    // One working fluorescent under the Public Records canopy.
+    VERIFY(std::count_if(m.lamps.begin(),m.lamps.end(),[](const auto &l){
+        return dist(l,{-20.544f,-100.5f})<.1f && l.tint==2;
+    })==1);
 #ifdef DC_DISTRICT_TRIAL
     VERIFY(m.views.size()>=47);
     VERIFY(std::count_if(m.views.begin(),m.views.end(),[](auto &v){return v.deck>0;})>=9);

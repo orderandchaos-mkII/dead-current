@@ -171,14 +171,14 @@ bool Game::followPost(int id,Vec point) {
         face(v,point,4.6f);
         return true;
     }
-    bool creep=nestDistance(v.pos)<12.25f || d<6.f;
-    if(nav::shortcut(*this,id,b.approach,b.approach.front(),creep?.87f:2.98f,
+    bool creep=nestDistance(v.pos)<12.25f || d<approachRadius;
+    const float pace=creep ? quietPace : postPace;
+    if(nav::shortcut(*this,id,b.approach,b.approach.front(),pace,
                      creep?nav::Intent::Quiet:nav::Intent::Travel))return true;
     Vec to=b.approach.back();
-    face(v,creep && d<6 ? point : to,creep?2.8f:5.3f);
+    face(v,creep && d<approachRadius ? point : to,creep?2.8f:5.3f);
     Vec old=v.pos;
     Vec step=to-old;
-    const float pace=creep ? .87f : 2.98f;
     walkNpc(id,step*(std::min(1.f,pace*tick/step.len())));
     float travel=dist(old,v.pos);
     v.speed=travel/tick;

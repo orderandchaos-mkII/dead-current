@@ -7,6 +7,7 @@ uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1–4 fi
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
 uniform bool smoothEdges;
+uniform bool industrial;
 uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
 float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
 
@@ -97,6 +98,13 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
             float fresnel=.426+.565*grazing*grazing;
             float blend=wet*fresnel*edge*feather*(1.-smoothstep(15.,28.,distanceZ));
             vec3 light=textureLod(scene,tap,.62+(1.-wet)*2.14).rgb;
+            if(industrial){
+                // Coloured ink stays visible under a lamp, with a softer
+                // response at a grazing angle over rough street aggregate.
+                float glow=smoothstep(.191,.739,max(max(light.r,light.g),light.b));
+                blend+=blend*(1.-blend)*(.46+.52*glow);
+                light*=vec3(.966,1.,.982)+.22*glow;
+            }
             return mix(colour,light*vec3(.85,.924,1.01)+colour*.078,blend);
         }
         last=reach;
@@ -232,6 +240,17 @@ void main(){
         float cyan=smoothstep(.035,.194,ink)*(1.-smoothstep(.30,.534,ink))*(1.-figure);
         shade+=cyan*vec3(-.009,.028,.037)*day;
         shade+=vec3(.045,.014,-.021)*smoothstep(.43,.86,ink);
+        if(industrial){
+            // Silver highlights, petrol shadows. Keep the original hue in
+            // ink, practical lights and the hands at the edge of the frame.
+            float floorLight=1.-smoothstep(.18,.51,ink);
+            float neutral=dot(raw,vec3(.24,.62,.14));
+            vec3 stock=max(vec3(0.),(raw-.222)*1.16+.194);
+            vec3 silver=vec3(max(0.,(neutral-.222)*1.16+.194));
+            stock=mix(stock,silver,.142+.163*floorLight);
+            stock=mix(stock,stock*vec3(.756,1.041,1.026)+vec3(.009,.023,.032),floorLight);
+            shade=mix(stock,shade,figure);
+        }
         float phosphor=1.-smoothstep(.002,.02,abs(original.a-.502));
         vec3 top=max(vec3(.0),shade-.814);
         shade=shade-top+top/(1.+4.13*top);

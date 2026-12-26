@@ -25,7 +25,7 @@ struct TempFile {
 // One full body and two alternates. All other slots are deliberately blank.
 void fixture(const string &path) {
     vector<uint8_t> data(folio::header);
-    std::memcpy(data.data(), "DCF7", 4);
+    std::memcpy(data.data(), "DCF8", 4);
     for (int i = 0; i < folio::slots; ++i) {
         int view = folio::group(i);
         if (i % folio::count == 0) {
@@ -57,7 +57,7 @@ void storage(const string &path) {
     CHECK(!folio::read(path, folio::count, 0, rgb));
     CHECK(!folio::available(path, 1, 1));
     TempFile malformed;
-    std::ofstream(malformed.path) << "DCF7";
+    std::ofstream(malformed.path) << "DCF8";
     CHECK(!folio::available(malformed.path, 0, 0));
     TempFile truncated;
     fixture(truncated.path);

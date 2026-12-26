@@ -99,10 +99,10 @@ pub struct Occupant {
 }
 
 impl Occupant {
-    /// The district registry uses H-B01. The enamel at the street and
+    /// New district directories prefix each address. The street sign and
     /// the directory for that district can use the shorter sector code.
     pub fn door_code(&self) -> &'static str {
-        self.address.strip_prefix("H-").unwrap_or(self.address)
+        self.address.strip_prefix("H-").or_else(|| self.address.strip_prefix("P-")).unwrap_or(self.address)
     }
 }
 

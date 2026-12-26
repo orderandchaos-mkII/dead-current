@@ -6,9 +6,10 @@ const path=require('node:path')
 const {execFileSync}=require('node:child_process')
 const {gunzipSync,deflateSync,crc32}=require('node:zlib')
 const assert=require('node:assert/strict')
-const source=path.resolve(__dirname,'../../design/maps/highcross')
+const district=process.argv.includes('--blackpine')?'blackpine':'highcross'
+const source=path.resolve(__dirname,'../../design/maps',district)
 const fonts=path.resolve(__dirname,'../../assets/fonts')
-const build=path.resolve(process.argv[2]||'build/highcross')
+const build=path.resolve(process.argv[2]||'build/'+district)
 const folder=path.join(build,'review')
 const files=path.join(build,'districts')
 const stills=path.join(folder,'stills')
@@ -31,7 +32,7 @@ if(process.argv.includes('--tour')){
     lines.push('{{'+f(x)+','+f(z)+'},'+f(Math.atan2(u-x,z-v))+','+f(p)+','+tag+','+name+','+f(height)+'},')
   }
   fs.mkdirSync(files,{recursive:true})
-  fs.writeFileSync(join(files,'highcross-tour.inc'),lines.join('\n')+'\n')
+  fs.writeFileSync(join(files,district+'-tour.inc'),lines.join('\n')+'\n')
   return
 }
 const routeFile=join(files,'H-survey.json')
@@ -115,7 +116,7 @@ function chart(){
   const raw=gunzipSync(fs.readFileSync(join(files,'highcross-map.bin.gz')))
   const width=1152,height=1664
   assert.equal(raw.length,768+width*height)
-  const inks=['1b282f','202f37','133344','3d7363','d5dfd3','51606a','71858b','52676f','30434d','f5cc78']
+  const inks=['14212e','1c283f','153650','345d53','e2e9fc','4d5e7b','8291a8','526382','303c57','90baff']
   const word=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);return b}
   const chunk=(name,bytes=[])=>{
     const b=Buffer.concat([Buffer.from(name),Buffer.from(bytes)])

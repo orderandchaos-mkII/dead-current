@@ -99,6 +99,7 @@ void Renderer::init(const string &dir) {
     glUseProgram(film);
     filmSettings = glGetUniformLocation(film, "settings");
     filmEdges = glGetUniformLocation(film, "smoothEdges");
+    industrialFilm = glGetUniformLocation(film,"industrial");
     filmNight = glGetUniformLocation(film, "blackout");
     filmWound = glGetUniformLocation(film,"wound");
     printStyle = glGetUniformLocation(film, "printStyle");
@@ -113,7 +114,11 @@ void Renderer::init(const string &dir) {
         constants+="#define FOG_SHOULDER "+std::to_string(fog::shoulder)+".0\n";
     }
 #ifdef DC_HIGHCROSS
+    constants+="#define WORKS_FIRST "+std::to_string(20+hcPrints::count)+".0\n";
     constants+=read("highcross.glsl")+"\n";
+#endif
+#ifdef DC_BLACKPINE
+    constants+="#define BLACKPINE 1\n";
 #endif
     program=shaders(read("scene.vert"),constants+read("paint.glsl")+"\n"+read("scene.frag"));
     glUseProgram(program);
@@ -131,6 +136,7 @@ void Renderer::init(const string &dir) {
     cableArc = uniform("cableArc");
     mirrorLights=uniform("mirrorLights[0]");
     garden=uniform("garden[0]");
+    industrialLight = uniform("industrial");
     fogClock = uniform("fogClock");
     fogCount = uniform("fogCount");
     fogVolumes = uniform("fogVolumes");
@@ -238,9 +244,9 @@ void Renderer::init(const string &dir) {
     {
         // Eight engraved building materials and twelve sheets of posters.
         // Sharing the array keeps the shader's sampler budget unchanged.
-        constexpr int edge=hcPrints::edge,bytes=edge*edge*3,layers=20+(mapSize::highcross==3?hcPrints::count:0);
-        // Stream a few sheets at a time so the expanded Highcross atlas
-        // doesn't require a second 52 MiB allocation in the WebAssembly heap.
+        constexpr int edge=hcPrints::edge,bytes=edge*edge*3,layers=20+
+            (mapSize::highcross==3?hcPrints::count:0)+(mapSize::blackpine==4?hcPrints::works:0);
+        // Upload four plates per pass to limit the temporary WebAssembly allocation.
         constexpr int chunk=4;
         vector<uint8_t> pixels(bytes*chunk);
         glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,edge,edge,layers,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
@@ -261,6 +267,9 @@ void Renderer::init(const string &dir) {
         read("interiors.bin.gz",8,12);
 #ifdef DC_HIGHCROSS
         read("highcross-art.bin.gz",20,hcPrints::count);
+#endif
+#ifdef DC_BLACKPINE
+        read("blackpine-art.bin.gz",20+hcPrints::count,hcPrints::works);
 #endif
     }
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);
@@ -536,6 +545,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         return;
     }
     const auto &p = g.p[id];
+    const bool industrial=!v.menu && !p.vision &&
+        (g.bits.district==mapSize::highcross || g.bits.district==mapSize::blackpine);
+    glUniform1i(industrialLight,industrial);
     const auto &player = g.a[id];
     Vec q = v.menu ? Vec{0, 76} : player.view();
     const bool tideHeld=consumed || v.liveBite(g,id);
@@ -1389,11 +1401,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform4f(shadows.sky,0,0,0,0);
     glUniform4f(shadows.lamp,0,0,0,-1);
     finish(width,height,t,v.quality,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
-           {-cp*std::sin(cant),cp*std::cos(cant),sp},v.film);
+           {-cp*std::sin(cant),cp*std::cos(cant),sp},v.film,industrial);
 }
-void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up,bool useFilm) {
+void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up,bool useFilm,bool industrial) {
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glUseProgram(film);
+    glUniform1i(industrialFilm,industrial);
     glUniform1f(filmFocal,focal);
     glUniform3f(filmUp,up.x,up.y,up.z);
     glActiveTexture(GL_TEXTURE0+9);

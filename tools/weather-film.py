@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record the Ultra weather survey or Highcross walk with the desktop stereo mixer."""
+"""Record the Ultra weather survey or a district walk with the desktop stereo mixer."""
 import argparse
 import os
 from pathlib import Path
@@ -7,17 +7,18 @@ import subprocess
 import tempfile
 
 
-def record(build, target, ffmpeg, highcross=False):
+def record(build, target, ffmpeg, district=None):
     target.mkdir(parents=True, exist_ok=True)
     base = [str(build / 'district-survey'), str(build / 'assets') + '/']
     run = [ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-y']
-    if highcross:
-        plan = Path(__file__).resolve().parents[1] / 'design/maps/highcross/walk.txt'
+    if district:
+        name = 'Blackpine Works' if district == 'blackpine' else 'Highcross'
+        plan = Path(__file__).resolve().parents[1] / 'design/maps' / district / 'walk.txt'
         ticks = sum(int(row.split()[1]) for row in plan.read_text().splitlines() if row.strip())
-        survey = ['highcross-film', plan]
-        title = 'Dead Current | Highcross, 1991'
+        survey = [district + '-film', plan]
+        title = f'Dead Current | {name}, 1991'
         description = 'An empty district. Ultra game capture and stereo field mix. Lightning.'
-        filename = 'Highcross.mp4'
+        filename = district.capitalize() + '.mp4'
         rate, buffer = '12500k', '24000k'
         fade = f'fade=t=in:d=0.36,fade=t=out:st={ticks / 60 - .84:.6f}:d=0.83'
         picture = 'vflip,' + fade
@@ -60,7 +61,7 @@ def record(build, target, ffmpeg, highcross=False):
             '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart',
             '-metadata', 'title=' + title, '-metadata', 'comment=' + description,
             target / filename], check=True)
-        if not highcross:
+        if not district:
             track.replace(target / 'front.f32')
 
 
@@ -69,7 +70,10 @@ if __name__ == '__main__':
     parser.add_argument('--build', type=Path, default=Path('build/raids'))
     parser.add_argument('--out', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
-    parser.add_argument('--highcross', action='store_true', help='film the Highcross field guide')
+    choice = parser.add_mutually_exclusive_group()
+    for district in ('blackpine', 'highcross'):
+        choice.add_argument('--' + district, dest='district', action='store_const', const=district,
+                            help='film the ' + district + ' field guide')
     args = parser.parse_args()
-    default = args.build if args.highcross else Path('captures/local/weather/mix')
-    record(args.build, args.out or default, args.ffmpeg, args.highcross)
+    default = args.build if args.district else Path('captures/local/weather/mix')
+    record(args.build, args.out or default, args.ffmpeg, args.district)

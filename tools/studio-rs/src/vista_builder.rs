@@ -39,6 +39,7 @@ fn street_bounds(solved: &SolvedScene) -> [f32; 4] {
 /// The natural ends of the streets and parcels define the playable wall.
 /// A river can extend far beyond it and a dock can face any direction.
 pub fn perimeter(solved: &SolvedScene) -> [f32;4] {
+    if solved.blackpine {return crate::blackpine::plan().bounds}
     if solved.highcross {return crate::highcross::BOUNDS}
     let [px0,pz0,px1,pz1]=street_bounds(solved);
     let bx0 = (px0 - 11.0).clamp(-195.0, -30.0);
@@ -238,6 +239,7 @@ fn draw_shipping_container_stack_at(s: &mut MeshStream, cx: f32, y: f32, cz: f32
 }
 
 pub fn build_world_vista(s: &mut MeshStream, solved: &SolvedScene) {
+    if solved.blackpine {return crate::blackpine::build(s,solved)}
     if solved.highcross {return crate::highcross::build(s,solved)}
     if solved.buildings.is_empty() && solved.road_network.roads.is_empty() {
         return; // keep Blank canvas completely clean!

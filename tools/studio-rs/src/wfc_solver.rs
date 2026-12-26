@@ -229,6 +229,7 @@ pub struct FlushShopApron {
 #[derive(Debug, Clone, Default)]
 pub struct SolvedScene {
     pub highcross: bool,
+    pub blackpine: bool,
     pub buildings: Vec<SolvedBuilding>,
     pub road_network: RoadNetwork,
     pub urban: UrbanContext,
@@ -1454,8 +1455,11 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     let flush_aprons = solve_flush_shop_aprons(scene, &buildings, &road_network);
 
     let highcross=scene.name=="highcross";
+    let blackpine=scene.name=="blackpine";
     let mut urban = solve_urban_context(scene, &buildings, &mut road_network, &terrain, &flush_aprons);
-    if highcross {
+    if blackpine {
+        crate::blackpine::street_plan(&mut urban);
+    } else if highcross {
         crate::highcross::street_plan(&mut urban);
     }
     // Garden walls and fence posts can terminate on the outside of a
@@ -1467,6 +1471,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     let raider_routes = solve_raider_routes(scene, &buildings, &road_network, &terrain);
     SolvedScene {
         highcross,
+        blackpine,
         buildings,
         road_network,
         urban,

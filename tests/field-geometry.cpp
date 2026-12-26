@@ -43,10 +43,10 @@ struct Sight {
     }
 };
 struct MeshInspection {
-    static constexpr int side=128;
+    static constexpr int half=int(mapSize::maxEdge/4)+1,side=2*half;
     vector<vector<int>> cells=vector<vector<int>>(side*side);
     vector<Sight> rays;
-    static int cell(float s){return clamp(int((s+256)*.25f),0,side-1);}
+    static int cell(float s){return clamp(int(s*.25f+half),0,side-1);}
     template<typename F>void visit(P a,P b,P c,F fn){
         const int x0=cell(std::min({a.x,b.x,c.x})),x1=cell(std::max({a.x,b.x,c.x}));
         const int z0=cell(std::min({a.z,b.z,c.z})),z1=cell(std::max({a.z,b.z,c.z}));
@@ -79,6 +79,22 @@ struct MeshInspection {
             visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
             rays.push_back({"window",a,b-a});
         }
+        // The finished reveal should give exactly one surface in the
+        // packed mesh. Flush masonry behind a jamb, head or sill can pass
+        // the opening test above and still flicker as the camera moves.
+        for(const auto &w:m.panes) {
+            auto reveal=[&](Vec center,float height,Vec dir,float rise) {
+                const P a{center.x-dir.x,height-rise,center.z-dir.z};
+                const P b{center.x+dir.x,height+rise,center.z+dir.z};
+                visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
+                rays.push_back({"window reveal",a,b-a});
+            };
+            const Vec face=w.pos+w.normal*.073f;
+            for(float sign:{-1.f,1.f}) {
+                reveal(face+w.axis()*(sign*w.width*.5f),w.sill+w.height*.43f,w.axis()*.012f,0);
+                reveal(face+w.axis()*(w.width*.13f),w.sill+(sign>0?w.height:0),{},.012f);
+            }
+        }
         for(const auto &screen:m.receivers) {
             const Ray lens=screenLens(screen,bits);
             const P a{lens.a.x,lens.y,lens.a.z},b{lens.b.x,lens.h,lens.b.z};
@@ -89,14 +105,17 @@ struct MeshInspection {
         // put two triangles of different colours at the very same depth.
         // Check both sides and the back just below each upstairs floor.
         for(const auto &s:m.stairs)for(int level=1;level<s.levels;++level) {
-            auto seam=[&](Vec center,Vec axis) {
-                P a{center.x-axis.x*.011f,s.height(level)-.057f,center.z-axis.z*.011f};
+            auto seam=[&](Vec center,Vec axis,float drop=.057f) {
+                P a{center.x-axis.x*.011f,s.height(level)-drop,center.z-axis.z*.011f};
                 P b{center.x+axis.x*.011f,a.y,center.z+axis.z*.011f};
                 visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
                 rays.push_back({"stair seam",a,b-a});
             };
             for(float side:{-1.f,1.f})seam(s.point(side*1.08f,.618f),s.side()*side);
             seam(s.point(.411f,1.18f),s.axis);
+            // The closing panel below the first landing and the uppermost
+            // riser both reached the front of the stairwell.
+            if(level==1) seam(s.point(-.52f,s.start),s.axis,.17f);
         }
         // Fire from a high window and back into it. The front panel
         // retracts, while the lintel, jamb and roof always provide cover.
@@ -258,7 +277,7 @@ struct MeshInspection {
     }
     int report(const string &map) const {
         int bad=0;
-        for(const auto &r:rays)if((r.name=="stair seam"?r.faces!=1:(r.depth<1)!=(r.name=="cover" ||
+        for(const auto &r:rays)if(((r.name=="stair seam" || r.name=="window reveal")?r.faces!=1:(r.depth<1)!=(r.name=="cover" ||
             r.name.find("cover-")==0 || r.name.find("sheet-")==0 || r.name=="rack support")) && ++bad<=10)
             std::cerr<<map<<" / "<<r.name<<" hit "<<r.faces<<" faces, material "<<r.material
                      <<" at "<<r.at.x+r.depth*r.dir.x<<", "<<r.at.z+r.depth*r.dir.z<<"\n";

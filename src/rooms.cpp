@@ -100,7 +100,10 @@ float absorption(const acoustic::Space &r,WorldState bits) {
         {.19f,.27f,.25f,.22f,.41f,.38f,.32f},
         {.16f,.28f,.39f,.34f,.31f,.21f,.37f},
         {.23f,.31f,.29f,.33f,.41f,.22f,.26f},
+        // Blackpine control, glass, toolroom, scales, inspection, dispatch and quarters.
+        {.24f,.22f,.26f,.34f,.23f,.31f,.43f},
     };
+    static_assert(std::size(material)>=districtCount);
     float a=r.paired>=0 ? (mapSize::full ? material[bits.district][r.paired] : alpha[bits.district==1][r.paired]) : .33f;
     for(int j=0;j<r.count;j++)
         a+=.022f*acoustic::plan(bits).portals[r.first+j].opening(bits);
@@ -175,7 +178,7 @@ void RoomTail::select(Vec ear,WorldState bits) {
     int zone=acoustic::roomAt(ear,bits);
     if(zone<0 && underCanopy(ear,bits)) zone=-2;
     const auto &spaces=acoustic::plan(bits).spaces;
-    int code=(zone+2)*8+int(bits.district)*4;
+    int code=((zone+2)*districtCount+int(bits.district))*4;
     if(zone>=0 && spaces[zone].paired>=0)
         for(int i=0;i<2;i++)if(bits.aperture(2*spaces[zone].paired+i)>.5f)code+=1<<i;
     if(lastZone==code) return;

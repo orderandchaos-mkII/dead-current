@@ -682,11 +682,18 @@ inline constexpr Mission jobs[] = {
     {"Last train", Circuit, 0, 0, 255, 3, 2, "The ferry missed the last train by nine minutes. The signal register says everyone made it. Bring me its circuit."},
     {"Return post", Amber, 1, 1, 425, 3, 0, "Eli sent a piece of amber to the chapel. It came back to the Parcel Exchange. Look in unclaimed mail."},
 #endif
+#ifdef DC_BLACKPINE
+    {"Cold pour", Circuit, 0, 0, 330, 4, 2, "Blackpine took a shift from Spindle when the rail works shut. Get the recorder circuit from Furnace Control. I want the last heat number."},
+    {"Dead centre", Prism, 1, 1, 395, 4, 1, "A crate of sights came off the train with my name on it. I need the reference Prism from Sight Assembly, inside the army fence."},
+#endif
 };
 inline constexpr Item enclosure[] = {
     RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip,
 #ifdef DC_HIGHCROSS
     FerrySlip,ChapelSlip,
+#endif
+#ifdef DC_BLACKPINE
+    SpindleSlip,RailSlip,
 #endif
 };
 #else
@@ -701,7 +708,7 @@ inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,ChapelSlip,D
 #endif
 static_assert(std::size(jobs)==std::size(enclosure));
 inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
-static_assert(jobCount <= 8);
+static_assert(jobCount <= 16);
 inline constexpr const char *traders[] = {"Mara", "Vale", "Ion"};
 // Each counter has its own use for scrap. Percentages apply to the
 // current market, before armour wear. Keep appraisal out of the item view.
@@ -752,7 +759,7 @@ constexpr int searchTicks(float discoveries) {
 }
 struct ProfileData {
     int cash = 200, runs = 0, done = 0;
-    uint8_t accepted = 0, secured = 0;
+    uint16_t accepted = 0, secured = 0;
     Bag stash{};
     Loadout gear{};
     std::array<float, 4> xp{};

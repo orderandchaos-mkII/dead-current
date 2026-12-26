@@ -19,12 +19,17 @@ test('gallery and district photographs open at native resolution',async({page})=
   const feature=page.locator('[data-shot="street"] img');
   await expect(feature).toHaveAttribute('src','atlas/views/M-reverse.webp');
   await check(feature);
-  for(const [i,tag] of ['Y-track','B-front2','M-reverse'].entries()){
+  for(const [i,tag] of ['Y-track','B-front2','M-reverse','H-avenue','P-works'].entries()){
+    const dir=i<3?'atlas/views/':'media/districts/';
     await page.locator('#district-tabs button').nth(i).click();
-    await expect(page.locator('#district-image')).toHaveAttribute('src','atlas/views/'+tag+'.webp');
+    await expect(page.locator('#district-image')).toHaveAttribute('src',dir+tag+'.webp');
     await check(page.locator('#district-image'));
+    if(i>=3) {
+      const slug=i===3?'highcross':'blackpine';
+      await expect(page.locator('#watch-post')).toHaveAttribute('href','play/index.html?map='+slug);
+    }
     await page.locator('#briefing').click();
-    await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/'+tag+'-night.webp');
+    await expect(page.locator('#large-shot')).toHaveAttribute('src',dir+tag+'-night.webp');
     await check(page.locator('#large-shot'));
     await page.keyboard.press('Escape');
   }
@@ -39,7 +44,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('[data-trailer]').first().click();
   await expect(page.locator('#trailer')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('#district-tabs button').last().click();
+  await page.locator('#district-tabs button').nth(2).click();
   await page.locator('#briefing').click();
   await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/M-reverse-night.webp');
   await page.keyboard.press('ArrowLeft');
@@ -278,14 +283,18 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
   await page.setViewportSize({width:1220,height:780});
   await page.addInitScript(()=>{
     const gl=WebGL2RenderingContext.prototype;
-    const upload=gl.texImage3D,allocate=gl.texImage2D;
-    window.graphicsTest={uploads:0,walls:0,scene:0};
+    const upload=gl.texImage3D, write=gl.texSubImage3D, allocate=gl.texImage2D;
+    window.graphicsTest={uploads:0,walls:[],printed:[],scene:0};
     gl.texImage3D=function(...args){
       if(args[3]===768 && args[4]===768 && args[5]===2) window.graphicsTest.uploads++;
-      // Eight exterior plates and twelve interior print sheets use
-      // a single texture array on both High and Ultra.
-      if(args[3]===384 && args[4]===384 && args[5]===8+12) window.graphicsTest.walls++;
+      if(args[3]===384 && args[4]===384) window.graphicsTest.walls.push(args[5]);
       return upload.apply(this,args);
+    };
+    gl.texSubImage3D=function(...args){
+      if(args[5]===384 && args[6]===384) {
+        for(let i=0;i<args[7];i++) window.graphicsTest.printed.push(args[4]+i);
+      }
+      return write.apply(this,args);
     };
     // The shared depth texture tracks the scene resolution even when
     // the last viewport belongs to a small safehouse preview.
@@ -307,7 +316,11 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
     await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
       ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) :
         Math.min(1600,await page.locator('#game').evaluate(el=>el.width)));
-    expect(await page.evaluate(()=>window.graphicsTest.walls)).toBe(1);
+    // Exteriors, interiors, Highcross and Blackpine share a single array.
+    // Highcross includes one sheet of shared architectural stencils.
+    const layers=8+12+145+91;
+    expect(await page.evaluate(()=>window.graphicsTest.walls)).toEqual([layers]);
+    expect(await page.evaluate(()=>window.graphicsTest.printed)).toEqual(Array.from({length:layers},(_,i)=>i));
     expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
   };
   await start();
@@ -333,9 +346,9 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
 });
 
 test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
-  // SwiftShader compiles the complete district shaders on first draw.
+  // Allow for initial shader compilation on the software GPU.
   page.setDefaultTimeout(40000);
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   await page.setViewportSize({width:1088,height:670});
   const messages=[];
   page.on('console',m=>{ if(/webgl|error|warning/i.test(m.text()))messages.push(m.text()); });
@@ -482,7 +495,12 @@ test('district maps load on demand, follow the selector and resume a live raid',
   test.setTimeout(240000);
   page.setDefaultTimeout(45000);
   await page.setViewportSize({width:1064,height:808});
-  await page.goto(base+'play/index.html');
+  // A link from the campaign page preselects a district. It still opens
+  // the safehouse and the user can return to any other district.
+  await page.goto(base+'index.html#world');
+  await page.getByRole('button',{name:'Blackpine Works',exact:true}).click();
+  await page.locator('#watch-post').click();
+  await expect(page.locator('#destination')).toContainText('Blackpine Works');
   await page.evaluate(()=>{
     const create=window.DeadCurrent.create;
     window.DeadCurrent.create=async(...args)=>{
@@ -511,7 +529,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
   // Sample the RGB upload against the real indexed sheet, independent of
   // gamma, interpolation, scene quality and the runner's starting point.
   const expected=[];
-  for(const area of ['switchyard','breakwater','meridian','highcross']){
+  for(const area of ['blackpine','switchyard','breakwater','meridian','highcross','blackpine']){
     await key(expected.length?'ArrowRight':'m',16);
     const image=require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'play/data/'+area+'-map.bin.gz')));
     expected.push(Array.from({length:32},(_,i)=>image[image[768+(i+1)*55931]*3]));
@@ -530,10 +548,10 @@ test('district maps load on demand, follow the selector and resume a live raid',
   const move=(x,y)=>page.mouse.move(box.x+x*box.height/720,box.y+y*box.height/720);
   await move(426,330);await page.mouse.wheel(0,-100);
   await page.mouse.down();await move(350,210);await page.mouse.up();
-  await shot(page,'highcross-map-detail');
+  await shot(page,'blackpine-map-detail');
   await key('Home',16);
   await move(833,206);await page.mouse.down();await page.mouse.up();
-  await shot(page,'highcross-exit');
+  await shot(page,'blackpine-exit');
   await move(853,670);await page.mouse.down();await page.mouse.up();
   await at(1);
   expect(await page.evaluate(()=>window.prints)).toEqual(expected);
@@ -541,9 +559,9 @@ test('district maps load on demand, follow the selector and resume a live raid',
 });
 
 test('ending a raid renders the report and allows another deployment',async({page})=>{
-  // SwiftShader compiles the complete district shaders on first draw.
+  // Six full deployments, including all five mesh uploads on SwiftShader.
   page.setDefaultTimeout(40000);
-  test.setTimeout(240000);
+  test.setTimeout(420000);
   await page.setViewportSize({width:1024,height:680});
   await page.goto(base+'play/index.html');
   // Observe the real page enum without adding any test hooks to the game.
@@ -583,9 +601,9 @@ test('ending a raid renders the report and allows another deployment',async({pag
   await page.keyboard.press('Enter'); await at(1);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await shot(page,'redeployed');
-  // Visit the other three maps in the same WebGL context, checking
+  // Visit the other four maps in the same WebGL context, checking
   // the actual briefing and first-person draw at each mesh change.
-  for(const district of ['breakwater','meridian','highcross']){
+  for(const district of ['breakwater','meridian','highcross','blackpine']){
     await page.keyboard.press('h'); await at(3);
     await page.waitForFunction(()=>!document.pointerLockElement);
     await click(145,605); await at(8);

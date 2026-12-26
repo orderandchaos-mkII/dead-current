@@ -4,16 +4,18 @@
 use crate::{examples::Plan, model::{Marker, Scene, Pt2}};
 use std::f32::consts::{FRAC_PI_2 as E, PI as S};
 
-pub const ROTATION:[(&str,&str);4]=[
+pub const ROTATION:[(&str,&str);5]=[
     ("switchyard","Switchyard"),
     ("breakwater-docks","Breakwater"),
     ("meridian-ward","Meridian Ward"),
     ("highcross","Highcross"),
+    ("blackpine","Blackpine Works"),
 ];
 
 pub fn is_raid(name:&str)->bool {ROTATION.iter().any(|r|r.0==name)}
 
 pub fn make(name:&str)->Scene {
+    if name=="blackpine" {return crate::blackpine::make()}
     if name=="highcross" {return crate::highcross::make()}
     let (json,build):(&str,fn(&mut Plan))=match name {
         "switchyard"=>(include_str!("../assets/raids/switchyard.json"),switchyard),
@@ -550,6 +552,7 @@ fn meridian(p:&mut Plan){
 pub fn landmarks(name:&str)->Option<&'static [(&'static str,&'static str)]>{
     Some(match name {
         "highcross"=>crate::highcross::LANDMARKS,
+        "blackpine"=>crate::blackpine::LANDMARKS,
         "switchyard"=>&[
             ("SWITCH","Switch House"),("PARCELS","Parcel Depot"),
             ("tr_b_33","Canal Warehouse"),("spindle_works","Spindle Works"),

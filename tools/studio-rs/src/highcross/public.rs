@@ -4,7 +4,9 @@ use super::instruments::{tube, SHELL};
 use super::*;
 
 pub(super) fn stop(s: &mut MeshStream, f: Frame, face: u8, stop: u8) {
-    let col = if face == 1 { TEAL } else { VERMILION };
+    // Route 06 reads pink the full length of the line. The reverse
+    // face still identifies the local precinct.
+    let col = HOT_PINK;
     f.box3(s, 0., 0., -1.175, 7.831, 1.143, 0.242, STEEL, 113.);
     f.box3(s, -3.4, 1.097, -1.175, 0.994, 1.386, 0.236, TEAL, 115.);
     f.box3(s, 3.41, 0., 0., 0.28, 2.501, 2.439, STEEL, 3.);
@@ -32,11 +34,12 @@ pub(super) fn stop(s: &mut MeshStream, f: Frame, face: u8, stop: u8) {
         f.box3(s, u, 1.523, -1.111, 0.717, 0.036, 0.013, SHELL, 0.);
     }
     for x in [-2.22, 0., 2.22] {
-        let glow = if face == 3 || x > 0. { AMBER } else { TUBE };
+        let glow = if x > 0. { ICE } else if face == 3 { AMBER } else { TUBE };
         batten(s, run(f, x, 2.274, -0.051, 0.), 2.042, glow);
         f.box3(s, x, 2.319, 1.297, 2.175, 0.144, 0.123, INK, 3.);
     }
     plate(s, run(f, -3.221, 2.282, 0.808, 0.), 111 + stop, 0.992, 0.483, true);
+    street_life::waiting(s, f, stop);
 }
 
 pub(super) fn address(s: &mut MeshStream, f: Frame, sector: u8) {
@@ -49,8 +52,8 @@ pub(super) fn address(s: &mut MeshStream, f: Frame, sector: u8) {
     for side in [-1., 1.] {
         let p = run(f, 0., 0., 0.271 * side, if side > 0. { 0. } else { SOUTH });
         plate(s, run(p, 0., 0.951, 0., 0.), sector, 1.558, 2.116, false);
-        p.box3(s, 0., 0.523, -0.01, 1.794, 0.166, 0.071, if sector == 1 { TEAL } else { VERMILION }, 0.);
-        batten(s, run(p, 0., 3.286, 0.084, 0.), 1.543, if sector == 5 { AMBER } else { ICE });
+        p.box3(s, 0., 0.523, -0.01, 1.794, 0.166, 0.071, PRECINCTS[sector as usize], 0.);
+        batten(s, run(p, 0., 3.286, 0.084, 0.), 1.543, ICE);
     }
 }
 
@@ -84,7 +87,7 @@ pub(super) fn kiosk(s: &mut MeshStream, f: Frame, id: u8) {
     if s.recording() {
         return;
     }
-    f.box3(s, 0., 2.602, 0., 4.223, 0.153, 2.552, OCHRE, 3.);
+    f.box3(s, 0., 2.602, 0., 4.223, 0.153, 2.552, ACID, 3.);
     f.box3(s, 0., 1.081, 0.91, 4.019, 0.063, 0.74, INK, 3.);
     for j in -1i32..=1 {
         let p = run(f, 1.189 * j as f32, 0.661, -1.127, SOUTH);

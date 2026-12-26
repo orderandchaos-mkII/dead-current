@@ -114,7 +114,7 @@ def link(jobs, bridge=HOST / "bridge.cpp"):
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
-def stage(districts=("switchyard","breakwater","meridian","highcross"), *, maps=False):
+def stage(districts=("switchyard","breakwater","meridian","highcross","blackpine"), *, maps=False):
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
@@ -130,6 +130,9 @@ def stage(districts=("switchyard","breakwater","meridian","highcross"), *, maps=
     if "highcross" in districts:
         names.extend(("highcross-art.bin.gz","highcross.glsl"))
         generated.add("highcross-art.bin.gz")
+    if "blackpine" in districts:
+        names.append("blackpine-art.bin.gz")
+        generated.add("blackpine-art.bin.gz")
     for name in names[1:]:
         if name in generated or name.endswith("-map.bin.gz"):
             base = RAIDS/"districts"
@@ -142,7 +145,7 @@ def stage(districts=("switchyard","breakwater","meridian","highcross"), *, maps=
     return manifest
 
 def package():
-    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps","district-prints")
+    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps","district-prints","works-prints")
     homes=[(DEST/"index.html", "Start game <span>")]
     if DEST.resolve() == SITE.resolve():
         homes.append((SITE.parent/"index.html", "WebAssembly and around "))
@@ -165,10 +168,10 @@ if __name__=="__main__":
     parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
     parser.add_argument("--code-only",action="store_true")
     args=parser.parse_args()
-    run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release","-DDC_HIGHCROSS=ON")
+    run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release","-DDC_HIGHCROSS=ON","-DDC_BLACKPINE=ON")
     run("cmake","--build",RAIDS,"--target","district-layout")
     FLAGS,LLD=configure()
-    FLAGS.append("-DDC_HIGHCROSS")
+    FLAGS.extend(("-DDC_HIGHCROSS","-DDC_BLACKPINE"))
     link(args.jobs)
     if not args.code_only:
         package()

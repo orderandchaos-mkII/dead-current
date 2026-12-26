@@ -245,7 +245,7 @@ void inventory(Game &g,Renderer &r) {
         draws+=stocked;
     }
     if(mapSize::full) {
-        const int guaranteedTins[]={8,12,3,11}, upstairsKits[]={5,4,10,7};
+        const int guaranteedTins[]={8,12,3,11,8}, upstairsKits[]={5,4,10,7,7};
         static_assert(std::size(guaranteedTins)>=districtCount && std::size(upstairsKits)>=districtCount);
         CHECK(tins==guaranteedTins[g.bits.district] && caches==12 && counter>0 && crate>0);
         CHECK(std::count_if(sites.begin(),sites.end(),[](const Site &s) {

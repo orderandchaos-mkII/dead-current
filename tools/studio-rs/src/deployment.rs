@@ -28,7 +28,7 @@ fn find<T>(seed:P,mut accept:impl FnMut(P,f32)->Option<T>)->Option<T>{
 #[allow(clippy::too_many_arguments)]
 pub(super) fn solve(
     spawns:&[P],militia:&[P],horror:&[P],runners:&[P],
-    doors:&[ExportDoor],rooms:&[ExportRoom],poles:&[P],
+    haunts:Option<&[P;12]>,doors:&[ExportDoor],rooms:&[ExportRoom],poles:&[P],
     phones:&[ExportFixture],breakers:&[ExportFixture],
     clear:impl Fn(f32,f32,f32)->bool,reachable:impl Fn(f32,f32)->bool,
     segment:impl Fn(P,P,f32)->bool,interior:impl Fn(P)->bool,
@@ -85,15 +85,18 @@ pub(super) fn solve(
     // Keep four candidate haunts in each of three bands. A raid uses one
     // from each band. Leave the nearby nest its own movement space.
     let mut visits=Vec::new();
-    for x in [-88.,0.,88.] {
-        for z in [-99.,-31.,31.,99.] {
-            let p=find([x,z],|p,f|{
-                ((p[0]-x).abs()<43. && away(p,spawns,50.) && away(p,&rivals,30.)
-                    && away(p,&guard,19.*f) && away(p,&nests,17.*f) && away(p,&visits,30.*f)
-                    && on_foot(p)).then_some(p)
-            })?;
-            visits.push(p);
-        }
+    const GRID:[P;12]=[
+        [-88.,-99.],[-88.,-31.],[-88.,31.],[-88.,99.],
+        [0.,-99.],[0.,-31.],[0.,31.],[0.,99.],
+        [88.,-99.],[88.,-31.],[88.,31.],[88.,99.],
+    ];
+    for &[x,z] in haunts.unwrap_or(&GRID) {
+        let p=find([x,z],|p,f|{
+            ((p[0]-x).abs()<43. && away(p,spawns,50.) && away(p,&rivals,30.)
+                && away(p,&guard,19.*f) && away(p,&nests,17.*f) && away(p,&visits,30.*f)
+                && on_foot(p)).then_some(p)
+        })?;
+        visits.push(p);
     }
     if posts.len()!=16 || rivals.len()!=4 || nests.len()!=12{return None}
     Some(Deployment{posts,rivals,nests,visits})

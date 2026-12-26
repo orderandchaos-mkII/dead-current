@@ -17,7 +17,7 @@ constexpr int authority=21, preview=27, count=32, views=3;
 constexpr bool creature(int id) {return id>=9 && id<authority && id!=15;}
 // Form zero reuses the original Hollow body and head. Reserve its two
 // offsets to index the remaining forms by their game IDs.
-constexpr int study=views, forms=4, formHead=study+1, district=formHead+1, places=8, paper=district+1, papers=8;
+constexpr int study=views, forms=4, formHead=study+1, district=formHead+1, places=10, paper=district+1, papers=8;
 constexpr int entries(int view) {
     return view==paper ? papers : view==district ? places :
            view==study || view==formHead ? forms : count;
@@ -36,7 +36,7 @@ constexpr int group(int index) {
 }
 inline constexpr const char *formName[forms]={"hollow","venin","halo","canker"};
 static_assert(sizeof(stems) / sizeof(*stems) == count);
-// DCF7 stores little-endian end offsets in view-major order, then independent
+// DCF8 stores little-endian end offsets in view-major order, then independent
 // zlib blocks. Equal offsets denote a missing illustration.
 constexpr int header = 4 + slots * 4, width = 448, palette = 256 * 3;
 constexpr int height(int view) {

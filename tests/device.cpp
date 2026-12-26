@@ -381,7 +381,7 @@ void brass() {
 
         // Stand on dry ground near a wet road edge. Use the surface at
         // the point of impact, with the storm level at the future tick.
-        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0},{-1,36}};
+        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0},{-1,36},{-30,-99}};
         static_assert(std::size(dry)>=districtCount);
         e.pos=dry[area];
         e.bearing=0;

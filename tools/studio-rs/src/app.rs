@@ -1540,6 +1540,7 @@ impl eframe::App for StudioApp {
                         crate::raids::ROTATION[1],
                         crate::raids::ROTATION[2],
                         crate::raids::ROTATION[3],
+                        crate::raids::ROTATION[4],
                         ("kestrel", "0 · Kestrel Redesigned"),
                         ("wherry", "1 · Wherry Quay"),
                         ("ramparts", "2 · Tower Ramparts"),

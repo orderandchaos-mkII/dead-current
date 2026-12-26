@@ -64,6 +64,17 @@ const SPOTS: &[(Site, f32, f32, f32, u8)] = &[
     (Way, -14.03, 211., 0., 15),
     (Way, -15.32, 356.8, 180., 127),
 ];
+pub(crate) fn collection_points(mut place: impl FnMut(Frame, &str)) {
+    for &(site, x, z, yaw, _) in SPOTS {
+        let id = match site {
+            Stop(_) => "stop",
+            Call => "phone-booth",
+            News => "news",
+            _ => continue,
+        };
+        place(Frame::new(x, 0., z, yaw.to_radians(), 1.), id);
+    }
+}
 #[cfg(test)]
 pub(super) fn stops() -> impl Iterator<Item = (f32, f32, f32)> {
     SPOTS.iter().filter_map(|&(site, x, z, angle, _)| matches!(site, Stop(_)).then_some((x, z, angle.to_radians())))

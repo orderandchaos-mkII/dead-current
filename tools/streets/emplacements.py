@@ -110,7 +110,9 @@ def watchtower():
             m.box(1.225*side,1.391,origin,.169,.177,.192,'rust')
         well(0,0,1.216,2.318,deck+.18,.072,'teal')
         well(0,deck+.18,1.216,2.401,.077,.103,'yellow')
-        well(-.547,.012,-1.139,1.066,deck-.171,.079,'teal')
+        # Lap the closing sheet 30 mm over the top riser. Keep the
+        # inside of the well at -1.10 and the deck opening unchanged.
+        well(-.547,.012,-1.155,1.066,deck-.171,.11,'teal')
         well(.547,deck,-1.137,1.066,.782,.08,'fuel')
         well(.547,deck+.782,-1.137,1.088,.097,.102,'yellow')
         well(0,1.391,.74,2.151,.159,.88,'steel')

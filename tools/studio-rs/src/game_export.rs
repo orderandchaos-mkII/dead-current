@@ -9,6 +9,8 @@ use std::fmt::Write as FmtWrite;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+#[path="buried.rs"]
+mod buried;
 #[path="deployment.rs"]
 mod deployment;
 #[path="stock.rs"]
@@ -1267,18 +1269,24 @@ pub fn export_kestrel2_for_game(root: &Path, out_dir: &Path) -> Result<(), Strin
     export_scene(out_dir,&assets,&scene,"kestrel2",None,t0)
 }
 
-pub fn export_raids(root:&Path,out_dir:&Path,highcross:bool)->Result<(),String>{
+pub fn export_raids(root:&Path,out_dir:&Path,option:&str)->Result<(),String>{
     std::fs::create_dir_all(out_dir).map_err(|e|e.to_string())?;
     let assets=AssetLibrary::load_from_bin(&root.join("tools/studio-rs/assets/asset-pack.bin"))?;
     for (i,(name,_)) in crate::raids::ROTATION.into_iter().enumerate(){
-        if (name=="highcross") != highcross {continue}
+        let export=match name {
+            "highcross"=>"--export-highcross",
+            "blackpine"=>"--export-blackpine",
+            _=>"--export-raids",
+        };
+        if export!=option {continue}
         let t0=Instant::now();
         let scene=crate::raids::make(name);
-        if highcross {
-            std::fs::write(out_dir.join("highcross-directory.tsv"),crate::highcross::directory())
+        if matches!(name,"highcross"|"blackpine") {
+            let book=if name=="blackpine" {crate::blackpine::directory()} else {crate::highcross::directory()};
+            std::fs::write(out_dir.join(format!("{name}-directory.tsv")),book)
                 .map_err(|err|err.to_string())?;
         }
-        export_scene(out_dir,&assets,&scene,["switchyard","breakwater","meridian","highcross"][i],Some(i),t0)?;
+        export_scene(out_dir,&assets,&scene,["switchyard","breakwater","meridian","highcross","blackpine"][i],Some(i),t0)?;
     }
     Ok(())
 }
@@ -1314,7 +1322,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     let inc_path = out_dir.join(format!("{stem}_layout.inc"));
     let mut inc_src = format_layout_inc(&layout);
     if let Some(i)=index {
-        inc_src=inc_src.replace("makeK2()",["makeK()","makeS()","makeK2()","makeH()"][i]);
+        inc_src=inc_src.replace("makeK2()",["makeK()","makeS()","makeK2()","makeH()","makeP()"][i]);
         write_atlas(out_dir,scene,&solved,&layout,i)?;
         std::fs::write(out_dir.join(format!("{stem}.checks")),crate::cover::checks(scene,&solved))
             .map_err(|e|e.to_string())?;
@@ -1454,11 +1462,12 @@ fn write_native_bin_mesh(
     let mut sub_tris: Vec<Tri3> = Vec::with_capacity(verts.len() / 3 + 4096);
     // The cells overlap from 32 to 64 m. Leave eight metres below the
     // nominal 48 m break for inclined beams and the stack ladder returns.
-    let upper_cell = |v: &[Vertex]| solved.highcross
+    let upper_cell = |v: &[Vertex]| (solved.highcross || solved.blackpine)
         && v[0].layer == crate::vista_builder::DISTANT && v.iter().all(|p| p.pos[1] >= 40.);
     // A viaduct can span the new map. Give such faces enough longest-edge
     // splits to fit one local cell. Retain the published packs' original cuts.
-    let splits = if solved.highcross { 16 } else { 5 };
+    let splits = if solved.highcross || solved.blackpine { 16 } else { 5 };
+    let solids=(solved.highcross || solved.blackpine).then(||buried::Interior::new(verts));
     for tri in verts.chunks_exact(3) {
         if tri[0].mat == crate::mesh_builder::WIRE_SIDE {
             continue;
@@ -1467,7 +1476,7 @@ fn write_native_bin_mesh(
         if tri[0].layer > 2.5 && tri[0].layer != crate::vista_builder::DISTANT {
             continue;
         }
-        // Highcross alone has a second vertical cell. Preserve the original
+        // Large districts have a second vertical cell. Preserve the original
         // skyline clipping and batch order of the three older districts.
         let upper = upper_cell(tri);
         let mut ok = true;
@@ -1485,9 +1494,12 @@ fn write_native_bin_mesh(
             }
         }
         if !ok {
-            if solved.highcross {
-                return Err(format!("Highcross triangle outside its mesh cell at {:?}", [tri[0].pos,tri[1].pos,tri[2].pos]));
+            if solved.highcross || solved.blackpine {
+                return Err(format!("District triangle outside its mesh cell at {:?}", [tri[0].pos,tri[1].pos,tri[2].pos]));
             }
+            continue;
+        }
+        if solids.as_ref().is_some_and(|boxes|boxes.hides(tri)) {
             continue;
         }
         subdivide_tri(Tri3 { v: [tri[0], tri[1], tri[2]] }, 24.0, &mut sub_tris, splits);
@@ -1586,7 +1598,7 @@ fn write_native_bin_mesh(
             };
             // Two static materials identify silhouettes and their lit
             // windows to the native and WebGL atmospheric pass.
-            let mat = if level == 0 || mat == 6 || (120..=127).contains(&mat) { mat }
+            let mat = if level == 0 || mat == 6 || mat==151 || (120..=127).contains(&mat) { mat }
                 else if matches!(mat,74|89) { 88 } else { 87 };
             // Compute wallInk edge-distance UV bytes for vertical wall materials and windows
             let is_wall_skin = matches!(mat,12 | 54..=59 | 89) && ny.abs() < 0.2;
@@ -1600,14 +1612,23 @@ fn write_native_bin_mesh(
             } else if mat == 77 {
                 let seed=((t.v[0].mat - 77.) * 1024.).round() as u8;
                 [[seed, 0, 0]; 3]
-            } else if mat==129 {
-                // Four Highcross street plates share a square. The GPU
+            } else if mat==151 {
+                // A wrap runs straight across two sides of the same concrete
+                // casting. Preserve its shared U at the arris through packing.
+                t.v.map(crate::highcross::enamel::stencil_uv)
+            } else if mat==148{
+                // Folded fir boughs. Longitudinal pigment and wind both
+                // start at the branch collar and end at its hanging tip.
+                let uv=[[127,0,0],[0,135,0],[127,255,0],[255,141,0],[127,127,0]];
+                t.v.map(|v|uv[((v.mat-148.)*128.).round() as usize])
+            } else if matches!(mat,129|149) {
+                // Four address plates share a square. The GPU
                 // receives plain wall ink with the subrectangle already set.
                 t.v.map(|v|{
-                    let code=((v.mat-129.)*1024.).round() as u16;
+                    let code=((v.mat-mat as f32)*1024.).round() as u16;
                     let place=(code>>2) as u8;
                     let row=place%4;
-                    [((code&1)*255)as u8, 192-row*64+(((code>>1)&1)*63) as u8, 56+place/4]
+                    [((code&1)*255)as u8, 192-row*64+(((code>>1)&1)*63) as u8, (if mat==149 {crate::highcross::SHEETS+28} else {56}) + place/4]
                 })
             } else if matches!(mat,73|109|111|112) {
                 // Ink, sheet, corner. Keep the payload below the rounding
@@ -1657,7 +1678,7 @@ fn write_native_bin_mesh(
                     clamp_i8(v.norm[1] / nl * 127.0),
                     clamp_i8(v.norm[2] / nl * 127.0),
                 ];
-                push_v16(&mut vbuf, [px, py, pz], rgb, nrm, if mat==129{111}else{mat}, wall_rest[k]);
+                push_v16(&mut vbuf, [px, py, pz], rgb, nrm, if matches!(mat,129|149){111}else if mat==151 && level!=0 {152}else{mat}, wall_rest[k]);
                 cursor += 1;
             }
         }
@@ -1701,6 +1722,9 @@ fn write_native_bin_mesh(
         lid_ranges.push((first, count));
     }
 
+    if cursor >= 1 << 24 {
+        return Err(format!("District draw offsets exceed 24-bit precision at {cursor} vertices"));
+    }
     if batches.len() > 4096 {
         return Err(format!("Too many batches: {} > 4096", batches.len()));
     }
@@ -2283,6 +2307,12 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         add_prop(&p.source,&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z,datum);
     }
 
+    if solved.blackpine {
+        for (x,z,r,h) in crate::blackpine::trees() {
+            trunks.push(CollBlock{x,z,w:1.83*r,d:1.83*r,h,y:0.,sheet:0});
+        }
+    }
+
     // The freight line stays open between wagons, with one buffer at its eastern stop.
     for m in scene.markers.iter().filter(|m|m.kind=="siding"){
         use crate::landmarks::freight;
@@ -2546,6 +2576,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         "breakwater-docks"=>[18.,101.],
         "meridian-ward"=>[-37.,143.],
         "highcross"=>[117.,-84.],
+        "blackpine"=>[72.,-14.],
         _=>[48.,-24.],
     };
     let lift_prefs = [
@@ -2702,8 +2733,9 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     }
 
     let mut cover: Vec<ExportRoof> = Vec::new();
-    if solved.highcross {
-        for [x,z,w,d,angle] in crate::highcross::shelter(solved) {
+    if solved.highcross || solved.blackpine {
+        let roofs=if solved.blackpine {crate::blackpine::shelter(solved)} else {crate::highcross::shelter(solved)};
+        for [x,z,w,d,angle] in roofs {
             cover.push(ExportRoof{x,z,w,d,s:angle.cos(),c:angle.sin()});
         }
     }
@@ -3536,7 +3568,9 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         fitted.push([f.px,f.pz]);
         f
     };
-    let [north,exchange,night,first,second]=if solved.highcross {
+    let [north,exchange,night,first,second]=if solved.blackpine {
+        [[-125.,-218.],[36.,-83.],[-193.,332.],[88.,-136.],[149.,286.]]
+    }else if solved.highcross {
         [[20.,-296.],[-42.,3.],[-45.,144.],[-57.,-94.],[142.,205.]]
     }else{
         [[-42.,-46.],[34.,-16.],[-32.,32.],[-58.,-12.],[58.,12.]]
@@ -3609,8 +3643,8 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     let cam_count = valid_buildings.len().min(12);
     for k in 0..cam_count {
         let sample = &valid_buildings[k * valid_buildings.len() / cam_count];
-        let (vb, op) = if solved.highcross {
-            let (key, [x, z]) = crate::highcross::VISITS[k];
+        let (vb, op) = if solved.highcross || solved.blackpine {
+            let (key, [x, z]) = if solved.blackpine {crate::blackpine::VISITS[k]}else{crate::highcross::VISITS[k]};
             // A Studio edit can move the door or remove the lot.
             let v = valid_buildings.iter().find(|v| {
                 solved.buildings[v.bi].occupant.is_some_and(|o| o.door_code() == key)
@@ -3622,14 +3656,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             (sample, &sample.openings[0])
         };
         let b = &solved.buildings[vb.bi];
-        let setbacks: &[f32] = if solved.highcross { &[6.4, 4.6, 3.25, 2.05, 1.45] } else { &[1.45] };
+        let setbacks: &[f32] = if solved.highcross || solved.blackpine { &[6.4, 4.6, 3.25, 2.05, 1.45] } else { &[1.45] };
         let street_p = setbacks.iter().find_map(|&d| {
             let at = [op.at[0] + op.out[0] * d, op.at[1] + op.out[1] * d];
             (is_clear_seg(at, op.inside, 0.44) && is_reachable(at[0], at[1])).then_some(at)
         }).unwrap_or(op.outside);
         let inside_p = op.inside;
         let hdg = (inside_p[0] - street_p[0]).atan2(-(inside_p[1] - street_p[1]));
-        let (place,room) = if let Some(o) = b.occupant.filter(|_| solved.highcross) {
+        let (place,room) = if let Some(o) = b.occupant.filter(|_| solved.highcross || solved.blackpine) {
             (format!("{}   /   {}",o.door_code(),o.floors[0].title),
              format!("{}   /   {}   /   Interior",o.door_code(),o.floors[0].title))
         } else {
@@ -3764,7 +3798,15 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         });
     }
 
+    let haunts = if solved.blackpine {
+        Some(&crate::blackpine::HAUNTS)
+    } else if solved.highcross {
+        Some(&crate::highcross::HAUNTS)
+    } else {
+        None
+    };
     if let Some(points)=deployment::solve(&spawn_pts,&watches_pts,&nests_pts,&rivals_pts,
+        haunts,
         &doors,&rooms,&crossing_posts,&phones,&breakers,&is_clear,&is_reachable,&is_clear_seg,
         |p| solved.buildings.iter().any(|b|point_inside_building(b,p[0],p[1],0.1))) {
         watches=points.posts;
@@ -3935,6 +3977,12 @@ fn room_plan(
             models.push(name);
         }
     }
+    if let Some(o)=b.occupant.filter(|o|o.id.starts_with("blackpine_")) {
+        for (name,footprint) in crate::blackpine::floor_kit(o.door_code(),level) {
+            kit.push(footprint);
+            models.push(name);
+        }
+    }
     let cells = b
         .cells
         .iter()
@@ -4025,7 +4073,7 @@ fn room_plan(
 /// Capture the final snapped positions, never the original design markers.
 fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)->Result<(),String>{
     use serde_json::json;
-    let key=["Y","B","M","H"][i];
+    let key=["Y","B","M","H","P"][i];
     if l.visits==l.nests || l.watches.len()!=16 {
         return Err(format!("{} lacks separated patrols, nests and haunts",scene.name));
     }
@@ -4040,7 +4088,7 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         }
     }
     let binary_doors=l.doors.iter().filter(|d|d.width>3.6).count();
-    if l.rooms.iter().any(|r| r.x.abs()>if s.highcross {300.} else {210.}) || binary_doors!=2 ||
+    if l.rooms.iter().any(|r| r.x.abs()>if s.blackpine {320.} else if s.highcross {300.} else {210.}) || binary_doors!=2 ||
             l.spawns.len()!=6 || l.exits.len()!=4 || l.doors.len()!=14 {
         return Err(format!("{} lacks playable gates or markers ({} checkpoints)",scene.name,binary_doors));
     }
@@ -4074,7 +4122,7 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         }
         let room=l.rooms.iter().position(|r|(r.x-x).hypot(r.z-z)<0.5);
         let name=if let Some(slot)=room{&l.rooms[slot].name}
-            else if s.highcross && b.occupant.is_some(){b.occupant.unwrap().floors[0].title}
+            else if (s.highcross || s.blackpine) && b.occupant.is_some(){b.occupant.unwrap().floors[0].title}
             else if !b.style.sign_text.is_empty(){&b.style.sign_text}
             else{b.spec.label};
         // Camera scouts use the same operator side as the fitted room.
@@ -4115,6 +4163,8 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
     });
     if s.highcross {
         data["podiums"]=json!(crate::highcross::podiums());
+    }else if s.blackpine {
+        data["works"]=crate::blackpine::survey();
     }
     std::fs::write(out.join(format!("{key}.json")),data.to_string()).map_err(|e|e.to_string())
 }

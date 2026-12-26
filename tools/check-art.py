@@ -112,10 +112,10 @@ def cast():
         unique_files(plates, cat.PNG)
         unique_files((WEB / category / (s+'.webp') for s in subjects), b'RIFF')
     data = (ASSETS / 'folio.bin').read_bytes()
-    require(data[:4] == b'DCF7', 'Recheck directory layout')
+    require(data[:4] == b'DCF8', 'Recheck directory layout')
     # Each entry is a compressed palette and independent pixel array.
     pages = [(len(names), 672), (len(names), 448), (len(names), 672), (len(forms), 672),
-             (len(forms), 448), (8, 448), (8, 448)]
+             (len(forms), 448), (10, 448), (8, 448)]
     start = 4 + 4*sum(n for n, h in pages)
     offset = 4
     for view, (n, height) in enumerate(pages):

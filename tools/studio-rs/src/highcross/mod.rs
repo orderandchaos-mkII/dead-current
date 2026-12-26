@@ -14,7 +14,9 @@ mod addresses;
 pub(crate) use addresses::directory;
 mod avenue;
 mod blocks;
+pub(crate) mod enamel;
 mod entries;
+mod elevations;
 mod rail;
 mod roofline;
 mod shops;
@@ -24,6 +26,8 @@ mod fittings;
 mod furniture;
 mod hardware;
 mod high_street;
+// The final sheet is the architectural stencil mask (see hcPrints::count).
+pub(crate) const SHEETS: u8 = 145;
 pub(crate) const PRINT_SCALE: f32 = 2048.;
 mod instruments;
 mod interiors;
@@ -37,13 +41,19 @@ pub(crate) use joinery::floor_kit;
 mod care;
 mod edges;
 mod forecourts;
+mod street_life;
+pub(crate) use forecourts::collection_points;
 mod gates;
 mod public;
 mod sections;
 #[cfg(test)]
 mod tests;
 mod trade;
+use enamel::*;
 use hardware::*;
+
+// North Steps, Infirmary, Civic Offices, Station, Market, Heat Works.
+const PRECINCTS: [Dye; 6] = [HOT_PINK, ACID, RUBINE, ELECTRIC, ACID, RUBINE];
 #[cfg(test)]
 pub(crate) use interiors::equipment;
 pub(crate) use interiors::{palettes, placard, plant};
@@ -51,6 +61,26 @@ pub(crate) use interiors::{palettes, placard, plant};
 pub(crate) use tests::test_sections;
 
 pub const BOUNDS: [f32; 4] = [-300., -420., 300., 420.];
+// A raid picks one haunt in each column. Use the full length of the city.
+// The solver checks the clearance from patrols, nests and player starts.
+pub const HAUNTS: [[f32; 2]; 12] = [
+    // West. Estate walk, rear lane, parcel exchange, return loop.
+    [-193., -327.],
+    [-177., -106.],
+    [-106., 21.],
+    [-178., 256.],
+    // Station Avenue. Ambulance run, records, viaduct, freight approach.
+    [3., -270.],
+    [-7., -90.],
+    [-3., 24.],
+    [3., 215.],
+    // East. Clinic stores, Factory Street, railway approach, heat siding.
+    [218., -294.],
+    [167., -170.],
+    [170., 38.],
+    [165., 178.],
+];
+
 // F6 follows the transit service. F7 pairs this face of the building
 // with the same threshold on the inside. In particular both civic
 // buildings should be approached from the avenue, not the loading bays.

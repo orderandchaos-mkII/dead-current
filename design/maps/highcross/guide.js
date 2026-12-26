@@ -2,6 +2,9 @@
 const $=id=>document.getElementById(id)
 const {frames,lots,spawns,exits,routes}=survey
 const precincts=['North Steps','Infirmary','Civic Offices','Station','Market','Heat Works']
+const ink='#090b13',paper='#f6f8ff',rubine='#d10052',pink='#ff42ab',acid='#b1fc1a',electric='#008fff'
+const tabs=[pink,acid,rubine,electric,acid,rubine]
+const tabFor=address=>tabs[address.charCodeAt(0)-65]
 const alternatives=['Washing yards','Garden wall','Hospital deliveries','West cold stores','Hire cars','Tram depot']
 const num=n=>String(n).padStart(2,'0')
 const title=s=>s.replace(/-/g,' ').replace(/^\w/,c=>c.toUpperCase())
@@ -20,7 +23,7 @@ const rooms=lots.flatMap(b=>b.floors.map((f,n)=>({b,f,n,id:b.address+'-'+n})))
 let interior=-1
 const thumbs=[]
 let chapter
-for(const [i,[id,section,,name]] of frames.entries()){
+for(const [i,[id,section,key,name]] of frames.entries()){
   if(section!==chapter){
     chapter=section
     el($('roll'),'h3',section)
@@ -29,6 +32,7 @@ for(const [i,[id,section,,name]] of frames.entries()){
     showShot(i)
     if(matchMedia('(max-width:800px)').matches)$('enlarge').scrollIntoView({block:'start'})
   })
+  b.style.setProperty('--tab',tabFor(key))
   const img=el(b,'img')
   img.alt='';img.loading='lazy';img.src=survey.photos[id]
   const line=el(b,'span')
@@ -42,6 +46,7 @@ function showShot(i){
   const [id,section,key,name,note]=frames[active]
   const [address,level]=key.split('.')
   const where=id==='below'?'Subway':level===undefined?'Street':address+' · '+(level==='0'?'Ground':'Floor '+level)
+  $('position').style.setProperty('--tab',tabFor(address))
   $('position').textContent=[num(active+1)+' / '+num(frames.length),section,where].join('   /   ')
   $('scene').alt=name
   $('scene').src=survey.photos[id]
@@ -179,7 +184,7 @@ function svg(parent,type,attributes={},text=''){
   return n
 }
 const shape=(p,d,fill,stroke='none',width=.05)=>svg(p,'path',{d,fill,stroke,'stroke-width':width})
-const textAt=(p,x,y,text,fill='#37433e',size=.58)=>svg(p,'text',{x,y,fill,'font-size':size,'font-family':'Overpass,monospace'},text)
+const textAt=(p,x,y,text,fill='#384565',size=.58)=>svg(p,'text',{x,y,fill,'font-size':size,'font-family':'Overpass,monospace'},text)
 function entrances(root,scale){
   $('passage').hidden=floor!==0
   const list=$('sills')
@@ -191,7 +196,7 @@ function entrances(root,scale){
     const letter=String.fromCharCode(65+i)
     const side=nx<0?'West':nx>0?'East':nz<0?'North':'South'
     const badge=svg(marks,'g',{transform:'translate('+(x-building.x+nx*1.53)+' '+(z-building.z+nz*1.53)+')'})
-    svg(badge,'circle',{r:.75*scale,fill:'#005744'})
+    svg(badge,'circle',{r:.75*scale,fill:'#17552c'})
     textAt(badge,0,.38*scale,letter,'white',scale*1.11).setAttribute('text-anchor','middle')
     const row=el(list,'button')
     el(row,'b',letter)
@@ -212,6 +217,7 @@ function entrances(root,scale){
   }
 }
 function floorPlan(){
+  $('places').style.setProperty('--tab',tabFor(building.address))
   $('places').value=building.address
   $('levels').replaceChildren()
   for(const [i] of building.floors.entries()){
@@ -233,8 +239,8 @@ function floorPlan(){
   dest.replaceChildren()
   const root=svg(dest,'svg',{viewBox:[-2.8,-2.8,w+5.6,d+6.8].join(' '),role:'img','aria-label':f.title+' floor plan looking north'})
   for(const [x,y,rear] of f.cells)
-    svg(root,'rect',{x:x-1.5,y:y-1.5,width:3,height:3,fill:rear?'#edece2':'#fffef7',stroke:'#d6d8ce','stroke-width':.025})
-  function fixture([x,y,width,depth,a],name,fill='#b7c3bb',stroke='#687774'){
+    svg(root,'rect',{x:x-1.5,y:y-1.5,width:3,height:3,fill:rear?'#ebeff8':'#ffffff',stroke:'#d7dce7','stroke-width':.025})
+  function fixture([x,y,width,depth,a],name,fill='#afbece',stroke='#5d6c82'){
     const g=svg(root,'g',{transform:'translate('+x+' '+y+') rotate('+(-a*180/Math.PI)+')'})
     svg(g,'title',{},title(name))
     svg(g,'rect',{x:-width/2,y:-depth/2,width,height:depth,stroke,fill,'stroke-width':.065})
@@ -243,26 +249,26 @@ function floorPlan(){
   f.kit.forEach((r,i)=>{
     const name=f.models[i]
     const wall=name==='partition'||name==='door-return'
-    fixture(r,name,wall?'#253132':'#b7c3bb',wall?'#253132':'#687774')
+    fixture(r,name,wall?'#1b2233':'#afbece',wall?'#1b2233':'#5d6c82')
   })
-  f.equipment.forEach(r=>fixture(r,'Equipment','#79928f'))
-  f.leaves.forEach(r=>fixture(r,'Inside door','#384744'))
+  f.equipment.forEach(r=>fixture(r,'Equipment','#546687'))
+  f.leaves.forEach(r=>fixture(r,'Inside door','#334569'))
   if(f.stair){
-    const g=fixture(f.stair,'Stairs','#f6e5bc','#754e1f')
+    const g=fixture(f.stair,'Stairs','#d0d9eb','#425571')
     const [, ,width,depth]=f.stair
-    for(let j=1;j<9;j++)shape(g,'M'+(-width/2)+' '+(depth*(j/9-.5))+'h'+width,'none','#805634',.046)
-    shape(g,'M0 .84v-1.68 M-.22 -.48L0 -.84L.22 -.48','none','#533e28',.09)
+    for(let j=1;j<9;j++)shape(g,'M'+(-width/2)+' '+(depth*(j/9-.5))+'h'+width,'none','#536280',.046)
+    shape(g,'M0 .84v-1.68 M-.22 -.48L0 -.84L.22 -.48','none','#24344e',.09)
   }
   function edge([x,y],[nx,ny],kind,gap){
     const g=svg(root,'g',{transform:'translate('+x+' '+y+') rotate('+Math.atan2(nx,-ny)*180/Math.PI+')'})
     const side=1.5-gap/2
-    if(gap===0 || kind==='print')shape(g,'M-1.51 0H1.51','none','#182627',.22)
-    else shape(g,'M-1.51 0h'+(side+.01)+' M1.51 0h-'+(side+.01),'none','#182627',.22)
+    if(gap===0 || kind==='print')shape(g,'M-1.51 0H1.51','none','#161d2d',.22)
+    else shape(g,'M-1.51 0h'+(side+.01)+' M1.51 0h-'+(side+.01),'none','#161d2d',.22)
     if(kind==='door'){
-      shape(g,'M-.33 -.81H.33L0 -.28Z','#008362')
-      shape(g,'M'+(-gap/2)+' 0h'+gap,'none','#008362',.105)
+      shape(g,'M-.33 -.81H.33L0 -.28Z','#21733b')
+      shape(g,'M'+(-gap/2)+' 0h'+gap,'none','#21733b',.105)
     }else if(kind==='glass'||kind==='boards'){
-      const path=shape(g,'M'+(-gap/2)+' 0h'+gap,'none',kind==='glass'?'#1482c0':'#84511d',.2)
+      const path=shape(g,'M'+(-gap/2)+' 0h'+gap,'none',kind==='glass'?'#008fff':'#794137',.2)
       if(kind==='boards')path.setAttribute('stroke-dasharray','.19 .065')
     }
   }
@@ -271,15 +277,15 @@ function floorPlan(){
   for(const [i,[x,y],[u,v]] of f.stock){
     const g=svg(root,'g',{})
     svg(g,'title',{},survey.stock[i])
-    shape(g,'M'+u+' '+v+'L'+x+' '+y,'none','#c7421b',.054)
-    svg(g,'circle',{cx:u,cy:v,r:.105,fill:'#feffed',stroke:'#c7421b','stroke-width':.052})
-    svg(g,'circle',{cx:x,cy:y,r:.235,fill:'#f94920',stroke:'#fffaea','stroke-width':.064})
+    shape(g,'M'+u+' '+v+'L'+x+' '+y,'none','#841238',.054)
+    svg(g,'circle',{cx:u,cy:v,r:.105,fill:'#f6f8ff',stroke:'#841238','stroke-width':.052})
+    svg(g,'circle',{cx:x,cy:y,r:.235,fill:'#d10052',stroke:'#f6f8ff','stroke-width':.064})
   }
   const scale=Math.max(.88,Math.max(w,d)/26)
-  shape(root,'M0 '+(d+3)+'h3','none','#172629',.12)
-  for(const x of [0,3])shape(root,'M'+x+' '+(d+2.79)+'v.42','none','#172629',.12)
-  textAt(root,3.38,d+3.25,'3 m','#1c2a2c',.85*scale)
-  textAt(root,w-1.5*scale,d+3.25,'N ↑','#1c2a2c',.85*scale)
+  shape(root,'M0 '+(d+3)+'h3','none','#090b13',.12)
+  for(const x of [0,3])shape(root,'M'+x+' '+(d+2.79)+'v.42','none','#090b13',.12)
+  textAt(root,3.38,d+3.25,'3 m','#141e31',.85*scale)
+  textAt(root,w-1.5*scale,d+3.25,'N ↑','#141e31',.85*scale)
   entrances(root,scale)
   // The exact standing point and eye direction in the room photograph.
   // When tracing a gallery shot, show the photographer's position instead.
@@ -288,7 +294,7 @@ function floorPlan(){
   const [a,b,c,e]=gallery?[x-building.x,z-building.z,tx-building.x,tz-building.z]:f.camera
   const arrow=svg(root,'g',{class:'camera',transform:'translate('+a+' '+b+') rotate('+Math.atan2(c-a,b-e)*180/Math.PI+') scale('+scale+')'})
   svg(arrow,'title',{},gallery?'Return to photograph':'See inside '+f.title)
-  shape(arrow,'M-.54 .47L0 -.78L.54 .47L0 .24Z','#1a2930','#fff',.105)
+  shape(arrow,'M-.54 .47L0 -.78L.54 .47L0 .24Z','#090b13','#fff',.105)
   arrow.onclick=()=>gallery?switchTo('photos'):$('inside').click()
   const list=$('finds')
   list.hidden=!f.stock.length
@@ -331,7 +337,6 @@ function zoomAt(k,x=W/2,y=H/2){
   const factor=Math.min(12,Math.max(1,k*zoom))/zoom
   zoomTo(u+(X-u)/factor,v+(Z-v)/factor,zoom*factor)
 }
-const ink='#101a20',paper='#fcfaf0',orange='#ff6238',mint='#80f8c5'
 function text(x,y,name,col=paper,bg=ink,align='center',font='bold 12px Overpass,monospace'){
   pen.font=font
   const w=pen.measureText(name).width
@@ -376,47 +381,47 @@ function paint(){
   if(sheet.naturalWidth)pen.drawImage(sheet,left,top,612*scale,884*scale)
   const [west,north]=view(-300,-420)
   const [east,south]=view(300,420)
-  pen.strokeStyle='#87b4af6a';pen.lineWidth=.8
+  pen.strokeStyle='#91a2bf68';pen.lineWidth=.8
   pen.strokeRect(west,north,east-west,south-north)
   const cell=scale<2?100:25
   const [x0,z0]=world(0,0),[x1,z1]=world(W,H)
   for(let i=Math.floor(x0/cell);i<Math.ceil(x1/cell);i++){
     const [x]=view(cell*i,0)
-    path([[x,0],[x,H]],'#97d1d019',.8)
+    path([[x,0],[x,H]],'#9cb4ff19',.8)
   }
   for(let i=Math.floor(z0/cell);i<Math.ceil(z1/cell);i++){
     const y=view(0,cell*i)[1]
-    path([[0,y],[W,y]],'#97d1d019',.8)
+    path([[0,y],[W,y]],'#9cb4ff19',.8)
   }
   marks=[]
   const wide=west>140 && east<W-140 && zoom<1.35
   for(const b of lots){
     const [x,y]=view(b.x,b.z)
     const w=b.w*scale,d=b.d*scale,cx=x+w/2,cy=y+d/2
-    const selected=b===building
+    const selected=b===building,tab=tabFor(b.address)
     if(selected){
-      pen.fillStyle=orange;pen.fillRect(x,y,w,d)
+      pen.fillStyle=tab;pen.fillRect(x,y,w,d)
       pen.lineWidth=2;pen.strokeStyle=ink;pen.strokeRect(x,y,w,d)
       pen.strokeStyle=paper;pen.lineWidth=1.4;pen.strokeRect(x-2,y-2,w+4,d+4)
     }else if(scale>1.6){
-      pen.strokeStyle='#c9d8c3';pen.lineWidth=1;pen.strokeRect(x,y,w,d)
+      pen.strokeStyle='#c5cde3';pen.lineWidth=1;pen.strokeRect(x,y,w,d)
     }
     if(scale>2){
       for(const [dx,dz,, ,nx,nz] of b.doors){
         const ends=[-1,1].map(dir=>view(dx+dir*nz,dz-dir*nx))
         path(ends,ink,6)
-        path(ends,mint,3)
+        path(ends,acid,3)
       }
     }
-    if(scale>2.8 && w>33)text(cx,cy,b.address,ink,selected?orange:'#d1dbcb')
+    if(scale>2.8 && w>33)text(cx,cy,b.address,selected&&tab===rubine?paper:ink,selected?tab:'#d7dfed')
     else if(b.room!==null&&route<0){
       if(wide){
         const side=b.x<0?-1:1
         const end=side<0?west-8:east+8
         const y2=cy+(b.address==='C03'?20:0)
         const line=[[cx,cy],[end-side*20,cy],[end,y2]]
-        path(line,ink,3);path(line,selected?orange:paper)
-        text(end+side*4,y2,b.name,selected?orange:paper,ink,side<0?'right':'left','12px Inter,Arial')
+        path(line,ink,3);path(line,selected?tab:paper)
+        text(end+side*4,y2,b.name,selected&&tab!==rubine?ink:paper,selected?tab:ink,side<0?'right':'left','12px Inter,Arial')
       }
       if(!selected)dot(cx,cy,3.5,ink,paper)
     }
@@ -426,25 +431,25 @@ function paint(){
       const points=routes[route*2+n].map(p=>view(...p))
       pen.lineJoin='round'
       if(!n)path(points,ink,5.3)
-      path(points,n?'#6dffde':orange,3,n?[6,5]:[])
+      path(points,n?'#008fff':pink,3,n?[6,5]:[])
     }
   }
   for(const [i,[x,z]] of spawns.entries()){
     const [cx,cy]=view(x,z),picked=route===i
-    dot(cx,cy,10,picked?orange:ink,picked?ink:paper)
+    dot(cx,cy,10,picked?pink:ink,picked?ink:paper)
     text(cx,cy,String(i+1),picked?ink:paper,null)
     marks.push([cx,cy,'Start '+(i+1)+' / '+alternatives[i],i])
   }
   for(const [x,z,name] of exits){
     const [cx,cy]=view(x,z)
-    text(cx,cy,'↗',ink,mint,'center','bold 15px Arial')
+    text(cx,cy,'↗',ink,acid,'center','bold 15px Arial')
     marks.push([cx,cy,name,-1])
     if(wide||zoom>1.7){
       const leftOf=cx>W/2
       const upper=Math.abs(z)>380 && wide
       const offset=upper?(z<0?24:-24):0
-      if(upper)path([[cx,cy],[cx,cy+offset],[cx+(leftOf?-11:11),cy+offset]],mint,1)
-      text(cx+(leftOf?-17:17),cy+offset,name,mint,ink,leftOf?'right':'left','12px Inter,Arial')
+      if(upper)path([[cx,cy],[cx,cy+offset],[cx+(leftOf?-11:11),cy+offset]],acid,1)
+      text(cx+(leftOf?-17:17),cy+offset,name,acid,ink,leftOf?'right':'left','12px Inter,Arial')
     }
   }
   if(pin){
@@ -453,7 +458,7 @@ function paint(){
     pen.save()
     pen.translate(cx,cy);pen.rotate(Math.atan2(u-x,z-v))
     pen.beginPath();pen.moveTo(0,-13);pen.lineTo(9,9);pen.lineTo(0,5);pen.lineTo(-9,9);pen.closePath()
-    pen.fillStyle=orange;pen.fill();pen.strokeStyle=ink;pen.lineWidth=3;pen.stroke()
+    pen.fillStyle=pink;pen.fill();pen.strokeStyle=ink;pen.lineWidth=3;pen.stroke()
     pen.strokeStyle=paper;pen.lineWidth=1;pen.stroke()
     pen.restore()
     marks.push([cx,cy,frames[active][3],-2])

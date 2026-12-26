@@ -24,7 +24,7 @@ void prepare(Game &g,int area) {
 Vec street(int area) {
     // The live ballistic lanes pass beside vans and lamp standards.
     // Use a stretch with room for the Ox, the airborne shell and a dodge.
-    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192},{-140,286}};
+    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192},{-140,286},{-156,-165}};
     static_assert(std::size(lanes)>=districtCount);
     return lanes[area];
 }
@@ -165,6 +165,7 @@ void moths(const Game &seed) {
     const auto &road=trial::layout(seed.bits.district).streetlights;
     CHECK(!road.empty() && road.size()<lamps.size());
     int pairs=0;
+    bool checkedHome=false;
     for(auto a:road)for(auto b:road) {
         CHECK(a<lamps.size() && b<lamps.size());
         const Vec from=lamps[a],to=lamps[b];
@@ -204,7 +205,10 @@ void moths(const Game &seed) {
         g.user[0].wardrobe.voice=4;g.p[0].torch=0;
         g.appearance(0);
         // No provocation, noisy step or torch. Sight alone starts flight.
-        if(!pairs){
+        // In a long gap an idle Moth flies back to its own lamp, even
+        // in fog. Test the low hover from a launch inside the first pool.
+        if(!checkedHome && dist(v.pos,from)<=threat::moth::pool){
+            checkedHome=true;
             auto hidden=std::make_unique<Game>(g);
             hidden->beacons[0]={(p.pos+v.pos)*.5f,g.time+120,FogCapsule};
             for(int i=0;i<28;i++){++hidden->time;hidden->visitorTurn(id);}
@@ -273,7 +277,7 @@ void moths(const Game &seed) {
         }
         ++pairs;
     }
-    CHECK(pairs>0);
+    CHECK(pairs>0 && checkedHome);
     std::cout<<pairs<<" streetlight escapes\n";
 }
 void openings(const Game &seed) {

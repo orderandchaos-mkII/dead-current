@@ -1,0 +1,31 @@
+# Street detail in Highcross and Blackpine Works
+
+On the ground floor of the Highcross flats, someone papered over last week's notices. High above them a few towels hang from a balcony. Over at the hospital a generator trailer stands in the yard beside an oil drum. At Blackpine there's a tray on a canteen table, work boots under a jacket, and a truck still up on the lift. These are signs of a shift cut short. The furnaces are cold.
+
+## Four places to stop
+
+| Where to stand | Read from across the street | Find at walking pace |
+|---|---|---|
+| Highcross, south of C03 | Glazed landings and risers split the height of the tower. The rubine 03 turns the corner beneath the link. | A van has gone over at the crossing. The trestle behind it is still standing. Walk through on the other side of the road. |
+| Highcross, Route 06 | The shelter lights pick out the night timetable beside the bus. | A record fair notice covers an older print. Someone left a folded umbrella and a cup on the bench. Look in the gutter. |
+| Blackpine, west of Melt Shop 03 | Flues, intake blades, crane structure and the projecting control cabin establish the scale of the charge door. | Skid marks lead into the wreck by the cordon. Inside the shop the inspection light picks out the slag under the door. |
+| Blackpine, C03 to the recovery bay | A works bus and the edge of the forest frame the supply road. | Trace the power cable from the engine cabinet to the isolator. In the garage, look for a bonnet prop, battery and dirty oilskin. |
+
+## What informed the pass
+
+- **Divide the wall by use.** [Müller and colleagues’ building grammar](https://www.peterwonka.net/Publications/pdfs/2006.SG.Mueller.ProceduralModelingOfBuildings.final.pdf#page=1) works from large volumes towards individual bays. [Lloyd’s in London](https://www.archdaily.com/90668/ad-classics-lloyds-of-london-building-richard-rogers) puts services on the outside. At [Duisburg’s former ironworks](https://www.landschaftspark.de/en/industrial-heritage-circuit/denkmal-huttenwerk/) the route from storage to the furnace is visible in the structures. Use a run of pipes to connect two parts of the building. Where the work changes, change the elevation.
+- **Leave room for the opponent.** [Riot’s environment artists](https://playvalorant.com/en-gb/news/dev/the-art-of-valorant-map-environments/) put much of the detail above the player and limit local contrast around sightlines. Look along the street at head height. Keep the wall behind a likely opponent quiet. Check the corner again from a crouch.
+- **Give each block a past.** [Massive divided Washington into areas with different histories](https://news.ubisoft.com/en-us/article/2V0Yy0NmJsEnp36V4RiVmd/the-division-2-why-massive-chose-washington-dc). [Smith and Worch](https://www.worch.com/2010/03/11/gdc-2010/) describe how players reconstruct events from the scene. In Highcross the bins back up at the market loading doors. Across the valley, a boot, a jacket and a towel belong to one worker.
+- **Leave gaps between clusters.** [The Level Design Book](https://book.leveldesignbook.com/process/env-art) describes grouping items by proximity and use. Start with the object that explains the mess. Put most of it there, taper a few pieces into the direction of travel, then leave the next stretch of kerb empty. From a distance the empty street should still feel long.
+- **Use wear to describe construction.** [Remedy’s concrete study for Control](https://magazine.substance3d.com/control-how-one-senior-environment-artist-created-entire-brutalist-material-library/) builds board impressions and casting defects in layers. Check the size of a tie hole against a door. Carry joints through paint, let rain fall from the top edge of enamel and let paper curl at a tear.
+
+## Building another street
+
+1. Pick a sightline, the kind of work done here, a route to cover and a way out. Walk the route in both directions. Check it with the shutters closed.
+2. Attach a service bay to the structure. Keep the lower edges above entrances and active windows. The [tower elevations](../../tools/studio-rs/src/highcross/elevations.rs) and [factory cladding](../../tools/studio-rs/src/blackpine/cladding.rs) use different floor and bay dimensions. High maintenance decks and the ten perimeter towers are scenery.
+3. Place solid cover in the [Highcross kerb plan](../../tools/studio-rs/src/highcross/kerb.rs) or [Blackpine freight plan](blackpine/freight.json). Cars, skips and barricades use their measured footprints. Inspect both ends of a vehicle and the gap beside the wall. Run a player and a patrol past both ends.
+4. Put traces of the last shift on the [furniture](../../tools/studio-rs/src/blackpine/shift.rs), [standby plant](../../tools/studio-rs/src/blackpine/backup.rs) or [street fixtures](../../tools/studio-rs/src/highcross/street_life.rs). Keep search points free. [Loose litter](../../tools/studio-rs/src/mesh_builder/aftermath.rs) samples the road triangles at each piece, so the paper and metal follow the actual road camber. These small pieces have no collision and stop no bullets.
+5. Use the [six printing inks](../../tools/districts/press.hpp) on wayfinding and notices. They are rubine #D10052, hot pink #FF42AB, electric blue #008FFF, acid green #B1FC1A, paper #F6F8FF and black #090B13. [Weathering](../../tools/districts/sign-wear.hpp) happens before the image is reduced for distant views. Check that a route number survives at the next junction. Keep the lamps separate from the signs.
+6. Return in rain, under flat light and in motion. Look along the roof pitches and under the steelwork for overlapping panels. A still can miss a surface alternating between two colours. Inspect floor plans after any change to [hidden surface removal](../../tools/studio-rs/src/buried.rs). The chart uses the roofs even when a taller structure obscures them.
+
+Use the [Highcross route book](highcross/README.md) and [Blackpine factory survey](blackpine/README.md) to rebuild the walks. Both recordings omit opponents. The [crossfire test](../../tests/crossfire.cpp) runs a second check with the player out of the way. The [street contact test](../../tests/street-contact.cpp) measures what a moving player encounters.

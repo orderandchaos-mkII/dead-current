@@ -1,14 +1,14 @@
 //! Shared construction details. All dimensions below are in metres.
 use super::{Frame, MeshStream};
 pub(super) type Dye = [f32; 3];
-pub(super) const INK: Dye = [0.062, 0.079, 0.106];
-pub(super) const STEEL: Dye = [0.23, 0.276, 0.301];
-pub(super) const RIM: Dye = [0.58, 0.614, 0.592];
-pub(super) const CEMENT: Dye = [0.403, 0.426, 0.428];
-pub(super) const CHALK: Dye = [0.792, 0.764, 0.644];
+pub(super) const INK: Dye = [0.054, 0.067, 0.106];
+pub(super) const STEEL: Dye = [0.196, 0.243, 0.291];
+pub(super) const RIM: Dye = [0.559, 0.615, 0.661];
+pub(super) const CEMENT: Dye = [0.411, 0.431, 0.474];
+pub(super) const CHALK: Dye = [0.807, 0.811, 0.824];
 pub(super) const OCHRE: Dye = [0.90, 0.559, 0.129];
 pub(super) const VERMILION: Dye = [0.854, 0.181, 0.076];
-pub(super) const TEAL: Dye = [0.081, 0.34, 0.356];
+pub(super) const TEAL: Dye = [0.091, 0.265, 0.319];
 pub(super) const AMBER: Dye = [1., 0.48, 0.142];
 pub(super) const TUBE: Dye = [0.52, 1., 0.888];
 pub(super) const ICE: Dye = [0.56, 0.788, 1.];

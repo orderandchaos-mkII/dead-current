@@ -126,6 +126,16 @@ async function run() {
   if(range)return checkRange();
   const game=await boot();
   const highcross=data.has('assets/highcross.bin.gz');
+  const works=data.has('assets/blackpine.bin.gz');
+  const districtCount=works?5:highcross?4:3;
+  if(works){
+    assert.equal(game.dcChooseMap(-1),0);
+    assert.equal(game.dcChooseMap(districtCount),0);
+    assert.equal(game.dcChooseMap(4),1);
+    assert.equal(game.dcChooseMap(0),1);
+    assert.ok(highcross && reads.has('assets/blackpine-art.bin.gz'));
+    assert.ok(wallSheets<=256,'WebGL 2 minimum texture layer budget exceeded');
+  }
   if(highcross) {
     const district=shaders.find(s=>s.includes('#define HIGHCROSS 1'));
     assert.ok(district);
@@ -332,6 +342,7 @@ async function run() {
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),1);
+  if(works)assert.equal(again.dcChooseMap(3),0);
   opening();
   assert.equal(shadowMaps.at(-1),2304);
   assert.ok(shadowDraws && depthPasses && filterEdges,'Ultra raid rendering');
@@ -353,7 +364,7 @@ async function run() {
   key(40); check(2);
   key(40); check(1);
   // Repeatedly replace every full-size mesh in the same 512 MiB instance.
-  for (let turn=0;turn<4;turn++) {
+  for (let turn=0;turn<districtCount;turn++) {
     game.dcResize(1280,720);
     key(11); check(3);
     click(145,605); check(8);
@@ -371,6 +382,10 @@ async function run() {
     assert.ok(reads.has('assets/highcross.bin.gz'),'Highcross was never loaded');
     assert.ok(reads.has('assets/highcross-map.bin.gz'),'Highcross map was never opened');
   }
+  if(works) {
+    assert.ok(reads.has('assets/blackpine.bin.gz'),'Blackpine Works was never loaded');
+    assert.ok(reads.has('assets/blackpine-map.bin.gz'),'Blackpine map was never opened');
+  }
   assert.ok(openings.size>1,'all deployments used the same opening weather');
   // Reset in a second tab, then simulate the first two tabs closing.
   // Neither pagehide save may recreate the deleted runner.
@@ -379,6 +394,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified workbench,',highcross?4:3,'district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified workbench,',districtCount,'district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

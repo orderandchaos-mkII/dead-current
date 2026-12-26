@@ -783,6 +783,26 @@ pub fn arrange(b: &SolvedBuilding, level: u32, guarded: bool, accept: impl FnMut
     if level > 0 && fit.divide() {
         return;
     }
+    if let Some(items) = crate::blackpine::billet_furniture(address, level) {
+        for &(id, x, z, turn) in items {
+            let (source, size) = asset(id);
+            let c = vec2(b.bounds.x0 + x, b.bounds.z0 + z);
+            let rect = Rect::new(
+                c,
+                turn as f32 * (PI * 0.5),
+                vec2(size.bounds[0], size.bounds[2]) * 0.5,
+            );
+            fit.add(Fit {
+                source,
+                id,
+                size,
+                scale: 1.,
+                rect,
+                zone: floor.activity(fit.axes, c),
+            });
+        }
+        return;
+    }
     let walls = fit.items.len();
     // Keep the long nave and three full-width banks of spinning frames.
     let mut budget = walls + (count * 7 / 10 + 3).min(43);

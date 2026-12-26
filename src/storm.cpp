@@ -71,7 +71,10 @@ Ramp shower(const Cell &c) {
     return {0,std::max(1.f,c.change)};
 }
 Ramp clouds(const Cell &c,Ramp rain) {
-    if(!wet(c.from) && wet(c.sky))return {0,.9f*rain.delay};
+    // The shortest incoming edge has just over 2.52 s before the rain.
+    // A cubic smoothstep needs at least 2.5 s to stay below one percent
+    // per tick at 60 Hz. Hold its peak rate without delaying the drops.
+    if(!wet(c.from) && wet(c.sky))return {0,std::min(rain.delay,std::max(2.56f,.9f*rain.delay))};
     if(wet(c.from) && !wet(c.sky))return {.66f*rain.span,c.change-.66f*rain.span};
     return {0,std::max(1.f,c.change)};
 }

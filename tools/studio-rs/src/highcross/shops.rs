@@ -77,14 +77,13 @@ const STREET: &[(&str, u8, usize, usize, u8, Mount)]=&[
     ("F18", b'W', 0, 1, 92, Blade),
 ];
 
+// Match canopy cloth, hanger bars and shutter trim to the shop vinyls.
 fn paint(id: u8) -> Dye {
     match id {
-        87 => [0.942, 0.546, 0.103],
-        88 | 89 | 92 => [0.12, 0.354, 0.521],
-        90 | 101 | 102 => [0.684, 0.149, 0.084],
-        91 | 98 => [0.41, 0.192, 0.364],
-        93 | 94 | 97 => VERMILION,
-        95 | 96 => TEAL,
+        87 | 95 | 98 | 99 => ACID,
+        88 | 89 | 92 | 94 | 100 => ELECTRIC,
+        90 | 97 | 101 | 102 => RUBINE,
+        91 | 93 | 96 => HOT_PINK,
         _ => STEEL,
     }
 }
@@ -147,7 +146,7 @@ pub(super) fn check(solved: &SolvedScene) {
     }
 }
 
-const CREAM: Dye = [0.866, 0.799, 0.618];
+const CANVAS: Dye = [0.849, 0.824, 0.799];
 const OXIDE: Dye = [0.218, 0.259, 0.251];
 
 // Two pitched runs of striped cloth on steel scissor arms. A weighted
@@ -163,7 +162,7 @@ fn awning(s: &mut MeshStream, f: Frame, w: f32, reach: f32, c: Dye) {
     let spread = w / stripes as f32;
     for j in 0..stripes {
         let x = spread * (j as f32 - (stripes - 1) as f32 * 0.5);
-        let colour = if j % 2 == 0 { c } else { CREAM };
+        let colour = if j % 2 == 0 { c } else { CANVAS };
         let k = run(f, x, 0., 0., EAST);
         bar(s, k, [-reach, lip], [-0.054, rear], 0.035, spread + 0.001, colour);
         f.box3(s, x, lip - 0.266, reach, spread, 0.278, 0.052, tint(colour, 0.92), 133.);
@@ -198,7 +197,10 @@ fn blade(s: &mut MeshStream, f: Frame, id: u8) {
 }
 
 fn shutter(s: &mut MeshStream, f: Frame, w: f32, c: Dye, base: f32, top: f32) {
-    f.box3(s, 0., base, 0.115, w, top - base, 0.217, tint(c, 0.97), 115.);
+    // The slats are weathered galvanised steel. Keep the full shop colour
+    // on the roller housing and bottom rail, even under the market tubes.
+    let slats = std::array::from_fn(|i| 0.72 * STEEL[i] + 0.28 * c[i]);
+    f.box3(s, 0., base, 0.115, w, top - base, 0.217, slats, 115.);
     if s.recording() {
         return;
     }
@@ -218,7 +220,7 @@ fn display(s: &mut MeshStream, f: Frame, w: f32, id: u8, c: Dye) {
     if s.recording() {
         return;
     }
-    f.box3(s, 0., 0.788, 0.162, w - 0.104, 1.692, 0.047, tint(c, 0.692), 115.);
+    f.box3(s, 0., 0.788, 0.162, w - 0.104, 1.692, 0.047, tint(c, 0.49), 115.);
     let size = 1.693;
     print(s, f, id, 0., 0.882, 0.191, size, size * 0.9, false);
     for x in [-1., 1.] {
@@ -300,7 +302,7 @@ fn stalls(s: &mut MeshStream, f: Frame, w: f32, id: u8, ink: Dye) {
         return;
     }
     for x in [-3.2, 3.2] {
-        batten(s, run(f, x, 2.673, 1.627, 0.), 2.268, if fruit { AMBER } else { TUBE });
+        batten(s, run(f, x, 2.673, 1.627, 0.), 2.268, if fruit { TUBE } else { ICE });
     }
 }
 

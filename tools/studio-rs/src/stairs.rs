@@ -64,8 +64,10 @@ pub fn parts(b: &SolvedBuilding, mut emit: impl FnMut(Part, [f32; 3], [f32; 3]))
     // The ends that have no corresponding flight are visibly closed.
     emit(
         Guard,
-        [-0.55, FLOOR, START + 0.04],
-        [1.06, storey - FLOOR - 0.14, 0.08],
+        // The closing panel stands 30 mm proud of the last riser, whose
+        // front used to flicker through the plaster from the floor below.
+        [-0.55, FLOOR, START + 0.025],
+        [1.06, storey - FLOOR - 0.14, 0.11],
     );
     emit(Guard, [0.55, top, START + 0.04], [1.06, 0.94, 0.08]);
     emit(Post, [0.55, top + 0.94, START + 0.04], [1.08, 0.05, 0.095]);

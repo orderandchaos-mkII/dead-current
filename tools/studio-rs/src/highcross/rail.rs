@@ -46,7 +46,7 @@ fn viaduct(s: &mut MeshStream) {
         for side in [-1., 1.] {
             bar(s, head, [side * 1.24, 5.33], [side * 3.67, 6.94], 0.76, 2.24, CEMENT);
             let g = run(post, 0., 0., side * 1.792, if side > 0. { 0. } else { SOUTH });
-            g.box3(s, 0., 0.89, 0., 2.24, 0.34, 0.059, if is_station { VERMILION } else { OCHRE }, 113.);
+            g.box3(s, 0., 0.89, 0., 2.24, 0.34, 0.059, if is_station { ELECTRIC } else { STEEL }, 113.);
             g.box3(s, 0., 1.271, 0., 2.24, 0.049, 0.061, CHALK, 0.);
             if is_station {
                 plate(s, run(g, -0.25, 1.57, 0.035, 0.), 3, 1.04, 1.41, false);
@@ -73,7 +73,7 @@ fn viaduct(s: &mut MeshStream) {
         for side in [-1., 1.] {
             let face = run(p, 0., 0., side * 5.34, if side < 0. { SOUTH } else { 0. });
             face.box3(s, 0., 9.48, 0., 23.989, 0.81, 0.327, CEMENT, 113.);
-            face.box3(s, 0., 9.12, 0.142, 23.97, 0.189, 0.165, VERMILION, 0.);
+            face.box3(s, 0., 9.12, 0.142, 23.97, 0.189, 0.165, ELECTRIC, 0.);
             face.box3(s, 0., 9.327, 0.147, 23.97, 0.058, 0.166, CHALK, 0.);
             face.box3(s, 0., 10.66, -0.115, 24., 0.085, 0.108, STEEL, 3.);
             for x in [-10., -6., -2., 2., 6., 10.] {
@@ -120,7 +120,7 @@ fn car(s: &mut MeshStream, f: Frame, cab: bool) {
     f.box3(s, 0., 10.232, 0., 18.32, 0.423, 2.94, INK, 124.);
     f.box3(s, 0., 10.62, 0., 18.15, 2.82, 3.073, CHALK, 123.);
     f.box3(s, 0., 11.494, 0., 18.193, 1.543, 3.123, INK, 123.);
-    f.box3(s, 0., 10.791, 0., 18.204, 0.312, 3.142, VERMILION, 123.);
+    f.box3(s, 0., 10.791, 0., 18.204, 0.312, 3.142, ELECTRIC, 123.);
     f.box3(s, 0., 13.4, 0., 17.91, 0.249, 2.856, STEEL, 123.);
     for x in [-6., 6.] {
         f.box3(s, x, 9.741, 0., 2.16, 0.612, 2.78, INK, 124.);
@@ -166,7 +166,7 @@ fn subway(s: &mut MeshStream) {
         f.box3(s, side * 5.697, -2.84, 0., 0.227, 0.72, 56., STEEL, 113.);
         let portal = run(f, 0., 0., side * 28., if side < 0. { SOUTH } else { 0. });
         for x in [-5.42, 5.42] {
-            portal.box3(s, x, -2.8, 0., 0.68, 6.39, 1.17, VERMILION, 113.);
+            portal.box3(s, x, -2.8, 0., 0.68, 6.39, 1.17, tint(ELECTRIC, 0.61), 113.);
         }
         if s.recording() {
             continue;
@@ -189,11 +189,11 @@ fn subway(s: &mut MeshStream) {
         }
         // The line on the wall follows the gradient at both mouths.
         let wall = run(f, side * 5.638, -2.75, 0., -side * EAST);
-        wall.box3(s, 0., 1.61, 0., 56., 0.183, 0.079, VERMILION, 0.);
+        wall.box3(s, 0., 1.61, 0., 56., 0.183, 0.079, ELECTRIC, 0.);
         wall.box3(s, 0., 1.82, 0., 56., 0.028, 0.08, INK, 0.);
         wall.box3(s, 0., 2.62, 0.146, 56., 0.172, 0.285, STEEL, 3.);
         for u in [-1., 1.] {
-            bar(s, wall, [u * 28., 1.698], [u * 40., 4.448], 0.168, 0.074, VERMILION);
+            bar(s, wall, [u * 28., 1.698], [u * 40., 4.448], 0.168, 0.074, ELECTRIC);
         }
         // The two advertising runs look across to the plant doors.
         let start = if side > 0. { 11. } else { 5.4 };
@@ -240,7 +240,7 @@ fn subway(s: &mut MeshStream) {
 pub(super) fn ticket(s: &mut MeshStream, f: Frame) {
     use crate::landmarks::controls::case;
     f.box3(s, 0., 0., 0., 1.115, 0.13, 0.817, INK, 3.);
-    f.box3(s, 0., 0.13, 0., 1.005, 1.835, 0.71, VERMILION, 3.);
+    f.box3(s, 0., 0.13, 0., 1.005, 1.835, 0.71, tint(ELECTRIC, 0.81), 3.);
     if s.recording() {
         return;
     }
@@ -285,7 +285,7 @@ fn canopy(s: &mut MeshStream, f: Frame, w: f32, d: f32, h: f32) {
     if s.recording() {
         return;
     }
-    f.box3(s, 0., h + 0.28, 0., w + 0.111, 0.105, d + 0.112, VERMILION, 0.);
+    f.box3(s, 0., h + 0.28, 0., w + 0.111, 0.105, d + 0.112, ELECTRIC, 0.);
     for x in [-5., 0., 5.] {
         batten(s, run(f, x, h - 0.24, 0., 0.), 2.24, TUBE);
     }
@@ -305,7 +305,7 @@ fn arcade(s: &mut MeshStream) {
             continue;
         }
         p.box3(s, 0., 0., 0., 0.831, 0.595, 1.257, INK, 3.);
-        p.box3(s, 0., 1.84, 0., 0.73, 0.17, 1.14, VERMILION, 113.);
+        p.box3(s, 0., 1.84, 0., 0.73, 0.17, 1.14, ELECTRIC, 113.);
         p.box3(s, 0., 4.021, 0., 1.565, 0.54, 1.803, STEEL, 3.);
         if i < 10 {
             batten(s, run(f, x + 3.74, 4.356, -2.19, 0.), 2.46, if i % 4 == 0 { AMBER } else { TUBE });
@@ -316,7 +316,7 @@ fn arcade(s: &mut MeshStream) {
         return;
     }
     f.box3(s, 0., 4.814, 5.48, 78., 0.29, 0.1, STEEL, 0.);
-    f.box3(s, 0., 5.113, 5.48, 78., 0.1, 0.108, VERMILION, 0.);
+    f.box3(s, 0., 5.113, 5.48, 78., 0.1, 0.108, ELECTRIC, 0.);
     for side in [-1., 1.] {
         let p = run(f, side * 34.7, 3.18, -0.12, EAST * side);
         plate(s, p, if side > 0. { 6 } else { 7 }, 3.5, 1., false);

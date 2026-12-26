@@ -1,6 +1,6 @@
 # Dead Current · Three districts after dark
 
-For the fourth district, see [Highcross](design/maps/highcross/README.md) and its [parcel book](tools/studio-rs/src/highcross/addresses.rs). The studies below cover the first three.
+The studies below cover the original three districts. The [Highcross parcel book](design/maps/highcross/README.md) and [Blackpine factory survey](design/maps/blackpine/README.md) document the two later districts. Both have an offline guide with player-height views and plans.
 
 [Play solo](https://orderandchaos-mkii.github.io/dead-current/play/) · [Field atlas](https://orderandchaos-mkii.github.io/dead-current/atlas/) · [Controls and contracts](README.md#first-raid) · [Rooms and openings](INTERIORS.md) · [Build the maps](SITE.md#field-atlas)
 
@@ -19,7 +19,7 @@ Compare the [new concept paintings](art/districts/after-dark/SHIFT.md) with [all
 
 ## What changed
 
-These three plans grew from a comparison of 32 Studio exports. The playable rotation, launcher, host, solo preview and atlas use the same three districts. There is no Classic play option. Fixed-coordinate regression tests still use isolated old scenarios. The native rotation uses a separate save directory. See [save compatibility](README.md#first-raid) before opening an older browser save.
+These three plans grew from a comparison of 32 Studio exports. The Field Atlas covers those three districts. The playable rotation, launcher, host and solo preview also include Highcross and Blackpine Works. There is no Classic play option. Fixed-coordinate regression tests still use isolated old scenarios. The native rotation uses a separate save directory. See [save compatibility](README.md#first-raid) before opening an older browser save.
 
 - **Movement.** The player collision diameter is 0.72 m. The minimum free gap for independent walls and buildings is 1.44 m, with 2.16 m preferred. Those dimensions do not apply to deliberate openings or shared masonry. An attached wall must meet a solid face within 25 mm and within 12° of perpendicular. These are the tolerances chosen for this release. The solver trims conflicting runs, protects the approaches to doors and checks circulation around the resulting objects.
 - **Stairwells and cover.** Walk up the lower flight, turn at the landing and follow the return flight. This works even with a disabled leg. The 86 building stairwells connect 102 upper storeys. Three roadside watchtowers add six staircases. Each has another way down on the far side. Upstairs there are 134 supply locations, including 19 medical searches. The upper floor edges now end inside the [stairwell lining](captures/ui/stair-turn.png) to prevent flicker at the joint. The steel members of a bridge now stop rounds in both directions. Open space between them still admits a shot.

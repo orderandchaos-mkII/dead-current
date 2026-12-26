@@ -206,7 +206,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(int j=0;j<4;j++){
             // Show both banks of coils and the usable perimeter. Keep
             // the dock gate clear of the fence at the end of the approach.
-            static const float offset[][4]={{-2.87f,0.f,0.f,0.f},{3.23f,0.f,0.f,0.f},{0.f,0.f,0.f,2.7f},{0.f,0.f,0.f,0.f}};
+            static const float offset[][4]={{-2.87f,0.f,0.f,0.f},{3.23f,0.f,0.f,0.f},{0.f,0.f,0.f,2.7f},{0.f,0.f,0.f,0.f},{0.f,0.f,0.f,0.f}};
             static_assert(districtCount<=std::size(offset));
             Vec target=m.exits[j];
             float aim=offset[area][j];

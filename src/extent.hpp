@@ -27,11 +27,16 @@ inline constexpr int highcross=3;
 #else
 inline constexpr int highcross=-1;
 #endif
-inline constexpr float widthLimit(int area) {return area==highcross?302.f:across;}
-inline constexpr float depthLimit(int area) {return area==highcross?422.f:edge;}
-inline constexpr float maxAcross=widthLimit(3), maxEdge=depthLimit(3);
+#ifdef DC_BLACKPINE
+inline constexpr int blackpine=4;
+#else
+inline constexpr int blackpine=-1;
+#endif
+inline constexpr float widthLimit(int area) {return area==blackpine?322.f:area==highcross?302.f:across;}
+inline constexpr float depthLimit(int area) {return area==blackpine?452.f:area==highcross?422.f:edge;}
+inline constexpr float maxAcross=widthLimit(blackpine==4?4:3), maxEdge=depthLimit(blackpine==4?4:3);
 inline constexpr const char *slug(int area) {
-    return area==3?"highcross":area==2?"meridian":area==1?"breakwater":"switchyard";
+    return area==4?"blackpine":area==3?"highcross":area==2?"meridian":area==1?"breakwater":"switchyard";
 }
 #ifdef DC_FULL_DISTRICTS
 inline constexpr const char *profile=trial?"AfterDarkTrial":"DeadCurrentAfterDark";

@@ -216,16 +216,26 @@
     ['B-front2','The waterfront entrance to Bonded Stores in Breakwater','Breakwater','Dusk  /  19:40',
       'The freezers at Cold Store 7 are still running. Follow the compressor noise in from the quay. Vale wants a sample of what’s growing on the coils.','dock-night'],
     ['M-reverse','Tape reels and a telephone switchboard under the amber hood at Meridian Exchange','Meridian Ward','Dusk  /  19:40',
-      'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night']
+      'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night'],
+    ['H-avenue','The road through the concrete rail interchange at Highcross','Highcross','Dusk  /  19:40',
+      'The ferry missed the last train by nine minutes. The signal register says everyone made it. Ion wants the circuit from the control room.','avenue-night','highcross'],
+    ['P-works','A pipe bridge crosses the yard below two furnace stacks in the pines','Blackpine Works','Dusk  /  19:40',
+      'The last heat never made it out of the mill. Find the recorder in Furnace Control or slip through the army fence for the reference prism at Sight Assembly.','works-night','blackpine']
   ];
+  const districtShot=tag=>(/^[HP]-/.test(tag)?'media/districts/':'atlas/views/')+tag+'.webp';
   tabs('#district-tabs',i=>{
-    const [art,alt,title,time,description,briefing]=districtInfo[i];
+    const [art,alt,title,time,description,briefing,raid]=districtInfo[i];
     const district=art.charAt(0);
-    $('#district-image').src='atlas/views/'+art+'.webp';
-    $('#district-plan').src='atlas/tiles/'+district+'-plan.webp';
-    $('#open-district').href='atlas/index.html#map?district='+district;
-    $('#plan-title').textContent=title+'  /  Street views';
-    $('#watch-post').href='atlas/index.html#map?district='+district+'&pin='+district+'N001';
+    $('#district-image').src=districtShot(art);
+    // Only the original three have archived patrols. Link later districts
+    // to their actual deployment screen and keep the atlas index available.
+    const atlas=raid?'Y':district;
+    $('#district-plan').src='atlas/tiles/'+atlas+'-plan.webp';
+    $('#open-district').href='atlas/index.html#map?district='+atlas;
+    $('#plan-title').textContent=raid?'First three districts':title+'  /  Street views';
+    const link=$('#watch-post');
+    link.href=raid?'play/index.html?map='+raid:'atlas/index.html#map?district='+district+'&pin='+district+'N001';
+    link.firstChild.nodeValue=raid?'Select for raid ':'See the patrol ';
     $('#district-image').alt=alt;
     $('#district-time').textContent=time;
     $('#district-name').textContent=title;
@@ -411,7 +421,7 @@
       .filter(([slug])=>!gallery.some(row=>row[0]===slug)),
     ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
-  const shotURL=slug=>/^[YBM](?:-|N\d)/.test(slug)?'atlas/views/'+slug+'.webp':'media/stills/'+slug+'.webp';
+  const shotURL=slug=>/^[YBMHP](?:-|N\d)/.test(slug)?districtShot(slug):'media/stills/'+slug+'.webp';
   for(const [slug,title,alt] of gallery) {
     const frame=node('figure'), button=node('button',null,'enlarge'), img=node('img');
     img.alt=alt;

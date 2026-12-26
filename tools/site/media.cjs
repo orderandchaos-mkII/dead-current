@@ -4,6 +4,23 @@ const fs=require('node:fs'), path=require('node:path'), {execFileSync:exec}=requ
 process.chdir(path.join(__dirname,'../..'));
 const root='docs/media/';
 for(const d of ['heads','figures','audio','items','models','stills']) fs.mkdirSync(root+d,{recursive:true});
+const stale=(src,out)=>!fs.existsSync(out)||fs.statSync(src).mtimeMs>fs.statSync(out).mtimeMs;
+function webp(src,dest,width,q=85){
+  const out=root+dest+'.webp';
+  if (!stale(src,out)) return;
+  const args=['-quiet','-q',String(q),'-m','5'];
+  if (width) args.push('-resize',String(width),'0');
+  exec('cwebp',[...args,src,'-o',out]);
+}
+// The later districts use their own briefing stills, outside the first atlas.
+if(!process.argv.includes('--gear')){
+  fs.mkdirSync(root+'districts',{recursive:true});
+  for(const id of ['H-avenue','P-works'])for(const light of ['','-night']){
+    const stem=id+light;
+    webp('art/districts/raids/'+stem+'.png','districts/'+stem,0,89);
+  }
+  if(process.argv.includes('--districts')) process.exit(0);
+}
 const build=process.env.DC_BUILD_DIR||'build',exporter=path.join(build,'web/site-export');
 fs.mkdirSync(path.dirname(exporter),{recursive:true});
 function exportVoices(data) {
@@ -53,14 +70,6 @@ for(const row of data.fits) {
     data.traces.push(trace);
   }
   row.push(traces.get(key));
-}
-const stale=(src,out)=>!fs.existsSync(out)||fs.statSync(src).mtimeMs>fs.statSync(out).mtimeMs;
-function webp(src,dest,width,q=85){
-  const out=root+dest+'.webp';
-  if (!stale(src,out)) return;
-  const args=['-quiet','-q',String(q),'-m','5'];
-  if (width) args.push('-resize',String(width),'0');
-  exec('cwebp',[...args,src,'-o',out]);
 }
 const cat=JSON.parse(fs.readFileSync('art/icons/catalogue.json'));
 const index=JSON.parse(fs.readFileSync('art/icons/plates/index.json'));

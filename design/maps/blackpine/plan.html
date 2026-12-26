@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackpine Works · Traffic and production</title>
+<style>
+@font-face{font-family:Inter;src:url(@INTER@)}
+@font-face{font-family:Overpass;src:url(@MONO@)}
+:root{--paper:#f6f8ff;--ink:#090b13;--acid:#b1fc1a;--rubine:#d10052;--pink:#ff42ab;--blue:#008fff;--dim:#424b61;--line:#b0b9ca;--mono:13px/1.15 Overpass,monospace}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{font:16px/1.38 Inter,sans-serif;color:var(--ink);background:#c7cddc}
+main{width:min(100%,1480px);margin:auto;display:grid;grid-template-columns:48% 52%;background:var(--paper);min-height:100svh}
+section{padding:clamp(24px,2.6vw,48px);display:flex;flex-direction:column;gap:clamp(12px,1.8vh,21px)}
+header,footer,.spread{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,.title,.mono,button i,aside,dt,dd{font:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+header{align-items:flex-start;border-top:6px solid;padding-top:12px}
+header b{font-weight:normal;display:flex;align-items:center;gap:11px}
+header strong{font:36px/.9 Inter;letter-spacing:-.05em}
+h1{letter-spacing:-.076em;font:clamp(50px,5vw,77px)/.98 Inter;line-height:1;padding-bottom:4px}
+.title{padding:10px 0;border-bottom:1px solid var(--ink);color:var(--dim)}
+button,select{color:inherit;font:inherit;border-radius:0;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,g[tabindex]:focus-visible{outline:3px solid #1456c6;outline-offset:2px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+nav button{min-height:44px;font-size:clamp(14px,1.24vw,18px);text-align:left;background:none;display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);padding:6px}
+nav button i{position:relative;display:grid;place-items:center;font-size:17px;width:30px;height:30px;flex:none;background:var(--col);color:var(--type);border:1px solid var(--ink);font-style:normal;line-height:1}
+nav button:hover,nav button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+nav button[aria-pressed=true] i{border-color:var(--paper)}
+article{flex:auto;min-height:154px}
+h2{font:clamp(23px,2.2vw,32px)/1.1 Inter;letter-spacing:-.05em;margin:12px 0}
+article .mono{border-top:3px solid;padding-top:11px;color:#353f56}
+p{font-size:clamp(15px,1.1vw,17px);max-width:56ch;line-height:1.45}
+select{padding:10px;background:var(--paper);border:1px solid;width:58%;font:16px Inter}
+label{font:var(--mono);text-transform:uppercase}
+footer{padding-top:10px;border-top:2px solid}
+small{font:var(--mono);letter-spacing:.025em;color:var(--dim)}
+.map{background:#101927;display:flex;align-items:center;justify-content:center;position:relative}
+.map svg{width:100%;height:100%;max-height:max(100vh,840px);position:absolute;inset:0;margin:auto;overflow:visible}
+svg text{font-family:Overpass,monospace;dominant-baseline:middle;pointer-events:none;}
+svg .area{cursor:pointer}
+#sectors .chosen rect{stroke:var(--paper);stroke-width:3}
+#sectors .chosen text{font-weight:bold}
+#sectors .area:hover rect{stroke:white;stroke-width:2}
+.hall{fill:#e4e8f3;stroke:#111926;stroke-width:2}
+.area.chosen .hall{fill:var(--col);stroke:var(--ink)}
+.area.chosen text{fill:var(--type)}
+.plate{padding:0;display:block}
+.symbols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 12px;font:13px Inter;padding:4px 0}
+.symbols span{display:flex;align-items:center;gap:8px}
+.symbols i{width:17px;height:14px;display:inline-grid;place-items:center;color:var(--paper);font:13px Inter}
+#routeNote{font-size:14px;color:#374056;min-height:2.8em}
+@media(max-width:860px){main{display:flex;flex-direction:column}section{display:contents}header,.headline,nav,footer,article,section>.spread,.symbols,#routeNote{margin:0 5%}header{margin-top:18px}.headline{margin-top:12px}h1{font-size:clamp(36px,8.9vw,64px)}.map{order:2;height:min(135vw,95vh);margin:10px 0}nav{order:1}.symbols{order:3}.spread.route{order:4;margin-top:13px}#routeNote{order:5;margin-top:10px}article{order:6;margin:13px 5% 15px;min-height:0}footer{order:7;padding:15px 0}.title{border:0}nav{gap:0 6px}nav button{padding-left:2px;min-height:37px}}
+@media(max-width:430px){.symbols{grid-template-columns:1fr 1fr}.title,small,header,footer{font-size:11px}nav button{font-size:13px;gap:5px}nav button i{width:24px;height:24px;font-size:14px}}
+@media print{body{print-color-adjust:exact;background:var(--paper)}main{width:1340px;display:grid;grid-template-columns:48% 52%}.map{height:100%}@page{size:landscape;margin:0}}
+@SURVEY_STYLE@
+</style>
+</head>
+<body>
+<main>
+<section>
+<header><b><svg viewBox="0 0 60 60" width="48" height="48" aria-hidden="true"><path fill="#d10052" d="M0 0H60V60H0z"/><path fill="#f6f8ff" d="M30 5 8 35h12L6 50h48L40 35h12z"/><path fill="#d10052" d="M24 26h12v5h-3v9h3v5H24v-5h3v-9h-3z"/></svg>Dead Current<br>District plans</b><strong>05</strong></header>
+<div class="headline">
+<h1>Blackpine Works</h1>
+<div class="spread title"><span>Traffic &amp; production</span><span>Works plan &nbsp; 1991</span></div>
+</div>
+<div class="spread access" id="access" hidden>
+<button id="tour"></button>
+<button id="book"></button>
+</div>
+<nav id="choices" aria-label="Work areas"></nav>
+<article aria-live="polite">
+<div class="mono spread"><span id="sector"></span><span id="index"></span></div>
+<h2 id="title"></h2>
+<p id="paragraph"></p>
+</article>
+<div class="spread route"><label for="flow">Trace a route</label><select id="flow"><option value="-1">All departments</option></select></div>
+<p id="routeNote"></p>
+<div class="symbols"><span><i style="background:#8490a4"></i>Works road</span><span><i style="border-block:3px solid var(--ink)"></i>Railway</span><span><i style="background:#e4e8f3;border:1px solid"></i>Mill hall</span><span><i style="background:repeating-linear-gradient(125deg,#d10052,#d10052 2px,transparent 2px,transparent 5px)"></i>Restricted</span><span><i style="background:#ff42ab;color:#090b13">⊥</i>Gate</span><span><i style="background:#090b13;color:var(--acid)">↗</i>Extraction</span></div>
+<footer><span>Blackpine &nbsp; / &nbsp; P</span><span id="size"></span></footer>
+</section>
+<div class="map">
+<svg id="plan" viewBox="-335 -473 670 953" role="group" aria-label="Blackpine Works site plan, north at top"></svg>
+</div>
+</main>
+<dialog id="viewer" aria-label="Works survey">
+<div id="strip">
+<div class="bar">
+<button id="back" aria-label="Close and return to the works plan">← Plan</button>
+<div class="tabs">
+<button id="film">Photographs</button>
+<button id="floors">Floors</button>
+</div>
+<div class="slide"><button id="prev" aria-label="Previous">←</button><span id="count"></span><button id="next" aria-label="Next">→</button></div>
+</div>
+<div class="selects">
+<select id="find" aria-label="Select a place"></select>
+<div id="levels" aria-label="Choose a floor"></div>
+</div>
+<div id="survey">
+<figure id="still">
+<button id="zoom" aria-label="Enlarge photograph"><img alt="" id="shot"></button>
+<figcaption>
+<div class="mono spread"><span id="location"></span><span id="data"></span></div>
+<h2 id="subject"></h2>
+<p id="caption"></p>
+<button id="trace">Locate on plan ↗</button>
+</figcaption>
+</figure>
+<div id="details">
+<h2 id="room"></h2>
+<div class="spread mono"><span id="address"></span><span id="area"></span></div>
+<svg id="drawing" role="img" aria-label="Floor plan"></svg>
+<div class="symbols">
+<span><i style="background:#546687"></i>Equipment</span>
+<span><i style="background:#21733b"></i>Entrance</span>
+<span><i style="background:var(--rubine);width:11px;height:11px;border-radius:50%"></i>Search</span>
+<span><i style="background:#008fff"></i>Glass</span>
+<span><i style="background:#794137"></i>Boards</span>
+<span><i style="font-size:17px;color:var(--ink)">▲</i>Camera</span>
+</div>
+<p id="contents"></p>
+</div>
+</div>
+</div>
+</dialog>
+<script>
+const plan=@PLAN@
+const lots=@LOTS@
+const survey=@INSIDE@
+@SCRIPT@
+</script>
+</body></html>

@@ -2,7 +2,7 @@
 
 When the switchboard stayed online, people kept working. A parcel office in Switchyard has a telex desk and time sheets upstairs. At Breakwater, the café near the docks doubles as a fish counter. In Meridian Ward, the upstairs room at Tide Chapel is a ward with screens and treatment beds.
 
-The [original floor book](tools/studio-rs/src/rooms/addresses.rs) and the [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) give each of the 485 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
+The [original floor book](tools/studio-rs/src/rooms/addresses.rs), [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) and [Blackpine leases](tools/studio-rs/src/blackpine/tenants.rs) give each of the 588 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
 
 | District | Enterable buildings | Floors | Entrances | Breakable panes | Indoor searches | Upstairs |
 |---|---:|---:|---:|---:|---:|---:|
@@ -10,9 +10,14 @@ The [original floor book](tools/studio-rs/src/rooms/addresses.rs) and the [Highc
 | Breakwater | 60 | 79 | 185 | 119 | 297 | 25 |
 | Meridian Ward | 82 | 138 | 174 | 187 | 293 | 73 |
 | [Highcross](design/maps/highcross/README.md) | 105 | 169 | 274 | 243 | 795 | 128 |
-| **Total** | **319** | **485** | **851** | **700** | **1,732** | **262** |
+| [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 600 | 38 |
+| **Total** | **403** | **588** | **1,105** | **866** | **2,332** | **300** |
 
-Upstairs searches are included in the indoor count. Another 126 search points are outside. The count describes possible locations. A raid stocks a selection of them. At the start of each raid, Switchyard has eight ammunition tins, Breakwater has twelve, Meridian Ward has three and Highcross has eleven. All 26 upstairs medical searches start with a trauma kit or at least two bandages. Two of the original kits sit on lodging-house sideboards.
+Upstairs searches are included in the indoor count. Another 148 search points are outside, plus 45 in the big production halls at Blackpine. The count describes possible locations. A raid stocks a selection of them. At the start of each raid, Switchyard has eight ammunition tins, Breakwater has twelve, Meridian Ward has three, Highcross has eleven and Blackpine has eight. All 33 upstairs medical searches start with a trauma kit or at least two bandages. Two of the original kits sit on lodging-house sideboards.
+
+## Blackpine Works
+
+The [Blackpine field guide](design/maps/blackpine/README.md#field-guide) covers all 103 floors and 15 production halls. Visit C01 for civilian gun work or cross the cordon for the military optics benches at F01. The table counts the smaller buildings separately from the halls. A Rasp can cross 88 of the 100 hall openings.
 
 ## Highcross
 
@@ -63,7 +68,7 @@ A [leap over a low wall or fence](TRAVERSAL.md#ai-choices) needs room for the fu
 
 ### Which doors work as cover?
 
-The [floor guides](tools/interiors/README.md) label every playable entrance with a letter. The native survey moves each body along a straight line from 1.36 m outside to 1.36 m inside with all gates open. A player can cross all 851 entrances. These figures describe the immediate crossing. A pursuer still has to find a route there.
+The [floor guides](tools/interiors/README.md) label every playable entrance with a letter. The native survey moves each body along a straight line from 1.36 m outside to 1.36 m inside with all gates open. A player can cross all 1,105 entrances. These figures describe the immediate crossing. A pursuer still has to find a route there.
 
 | District | Player | Night Operator | Toll Collector | No Horror crossed |
 |---|---:|---:|---:|---:|
@@ -71,8 +76,9 @@ The [floor guides](tools/interiors/README.md) label every playable entrance with
 | Breakwater | 185 | 128 | 68 | 57 |
 | Meridian Ward | 174 | 20 | 13 | 154 |
 | Highcross | 274 | 124 | 88 | 150 |
-| **Total** | **851** | **417** | **249** | **434** |
+| Blackpine Works | 254 | 168 | 118 | 86 |
+| **Total** | **1,105** | **585** | **367** | **520** |
 
 The Collector fits a subset of the Operator’s entrances. The widest building opening measures 2.28 m. All four ordinary Hollow types are wider. Take the Transhipment warehouse at Y18. Entrance C is 2.15 m across. A Rasp stops outside, a Night Operator can follow you in, and a Toll Collector needs to try A, B or D. At Y69 the fourth opening faces deep water. Only three doors lead to walkable approaches.
 
-The [clearance tests](tests/horror-clearance.cpp) and [Highcross survey](tests/highcross.cpp) cover the 851 entrances, partial shutters, low headers, alternate routes, deployment, patrols and actual animated vertices. The [window tests](tests/field-windows.cpp) fire through each clear opening from both directions and check the surrounding masonry, break event and network state. These checks sample movement and poses. Tight fights, moving crowds and ragdolls still benefit from playtesting.
+The [clearance tests](tests/horror-clearance.cpp), [Highcross survey](tests/highcross.cpp) and [Blackpine survey](tests/blackpine.cpp) cover the 1,105 entrances, partial shutters, low headers, alternate routes, deployment, patrols and actual animated vertices. The [window tests](tests/field-windows.cpp) fire through each clear opening from both directions and check the surrounding masonry, break event and network state. These checks sample movement and poses. Tight fights, moving crowds and ragdolls still benefit from playtesting.

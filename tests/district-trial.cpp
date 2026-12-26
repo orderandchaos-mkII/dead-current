@@ -202,6 +202,9 @@ Floor surfaceAt(Vec p,WorldState bits){
         if(s.kind==3)return Timber;
         if(s.kind==1||s.kind==4)hit=Road;
     }
+#ifdef DC_BLACKPINE
+    if(bits.district==mapSize::blackpine && hit==Earth)hit=worksSurface(p);
+#endif
     return hit;
 }
 float scan(Ray ray,WorldState bits,bool sound){
@@ -362,7 +365,7 @@ void audit(int area){
         check(blocked(w,g.bits,.01f),"Channel",wet,w);
         check(w.h<.1f,"Water height",wet,w);
     }
-    check((mapSize::full && (area==2 || area==mapSize::highcross))?wet==0:wet>10,"Channel survey",area);
+    check((mapSize::full && (area==2 || area==mapSize::highcross || area==mapSize::blackpine))?wet==0:wet>10,"Channel survey",area);
     for(int j=0;j<int(m.thresholds.size());++j){
         const auto &l=m.thresholds[j];
         check(l.width>.8f && std::abs(l.out.len()-1.f)<.001f,"Sill dimensions",j,l.at);

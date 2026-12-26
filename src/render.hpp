@@ -259,6 +259,7 @@ struct Renderer {
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
+    GLint industrialLight = -1, industrialFilm = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
     GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1;
     GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
@@ -270,7 +271,7 @@ struct Renderer {
     };
     array<SlickMask,boltCount> slick{};
     int outline=1;
-    void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={},float focal=0,V3 up={},bool useFilm=true);
+    void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={},float focal=0,V3 up={},bool useFilm=true,bool industrial=false);
     GLuint program = 0, vao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
     int width = 0, height = 0, draws = 0, tris = 0;
     string assetDir;

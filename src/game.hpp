@@ -263,6 +263,10 @@ inline const District districts[] = {
    ,{"Highcross", "CENTRAL LINE", highcross::blocks, highcross::trunks, highcross::bushes, highcross::rooms, highcross::doors,
      highcross::spawns, highcross::approaches, highcross::exits, highcross::lamps, highcross::sites, highcross::pathSegments}
 #endif
+#ifdef DC_BLACKPINE
+   ,{"Blackpine Works", "FOREST LINE", blackpine::blocks, blackpine::trunks, blackpine::bushes, blackpine::rooms, blackpine::doors,
+     blackpine::spawns, blackpine::approaches, blackpine::exits, blackpine::lamps, blackpine::sites, blackpine::pathSegments}
+#endif
 #endif
 };
 constexpr int districtCount = int(std::size(districts));
@@ -474,6 +478,9 @@ inline Floor pathSurface(Vec p, WorldState bits) {
     }
     return hit;
 }
+#ifdef DC_BLACKPINE
+Floor worksSurface(Vec p);
+#endif
 inline Floor ground(Vec p, WorldState bits = {}) {
     if (!bits.district && inside(p, apron)) return Road;
     if (room(p,bits) >= 0) return Metal;
@@ -482,14 +489,18 @@ inline Floor ground(Vec p, WorldState bits = {}) {
 #ifdef DC_HIGHCROSS
     if (bits.district==mapSize::highcross) return Road;
 #endif
-    return pathSurface(p,bits);
+    const auto surface=pathSurface(p,bits);
+#ifdef DC_BLACKPINE
+    if(bits.district==mapSize::blackpine && surface==Earth) return worksSurface(p);
+#endif
+    return surface;
 }
 // Test the selected district even when the spatial grid spans several sizes.
 inline bool inDistrict(Vec p,float extra,int area) {
     if(std::abs(p.x)<=mapSize::widthLimit(area)+extra && std::abs(p.z)<=mapSize::depthLimit(area)+extra)return true;
 #ifdef DC_FULL_DISTRICTS
     // The closed upper/lower floors live in a separate, unreachable strip.
-    return area!=mapSize::highcross && p.x>350 && p.x<466 && std::abs(p.z)<486;
+    return area!=mapSize::highcross && area!=mapSize::blackpine && p.x>350 && p.x<466 && std::abs(p.z)<486;
 #else
     return false;
 #endif
@@ -1031,7 +1042,8 @@ struct Player {
     int16_t recovered = 0, kills = 0, opened = -1;
     int8_t spawn = -1, result = 0;
     int completed = 0;
-    uint8_t exits = 0, tired = 0, found = 0, calling = 0;
+    uint16_t found = 0;
+    uint8_t exits = 0, tired = 0, calling = 0;
     uint8_t torch = 0, vision = 0, leadFoot = 0;
     int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel
     float jumpSpeed() const {return 3.9f+.0035f*xp[2];}

@@ -306,7 +306,7 @@ pub(super) fn beside_wall(
         for (i,e) in b.edges.iter().enumerate() {
             // A fitted bay can gain a pane after the shell is built.
             // Keep handsets, panel boxes and their cables off glazing.
-            let fitted = solved.highcross && crate::rooms::windows::bay(b, i, 0).is_some_and(|w|
+            let fitted = (solved.highcross || solved.blackpine) && crate::rooms::windows::bay(b, i, 0).is_some_and(|w|
                 matches!(w.treatment, crate::rooms::windows::Treatment::Glass | crate::rooms::windows::Treatment::Boards));
             if fitted || e.has_door
                 || e.has_stairs
@@ -577,6 +577,18 @@ fn machinery(scene: &Scene, solved: &SolvedScene, s: &mut MeshStream, l: &mut Ex
     for p in &solved.urban.auto_props {
         tree(p.asset_id, p.x, p.z, p.scale)
     }
+    if solved.blackpine {
+        use crate::blackpine::{awnings,plant_sound,Plant};
+        plant_sound(|pt,k|add(l,match k{
+            Plant::Compressor=>COMPRESSOR,Plant::Rollers=>ROLLERS,Plant::Fan=>FAN,
+        },pt,7.));
+        for [x,z,_,_,_] in awnings(solved){
+            add(l,AWNING,[x,game_floor(&l.heights,x,z)+2.58,z],7.);
+        }
+        for (x,z,_,h) in crate::blackpine::trees(){
+            if h>14. {add(l,TREES,[x,game_floor(&l.heights,x,z)+4.7,z],19.);}
+        }
+    }
     for b in &solved.buildings {
         for p in &b.interior_props {
             let y = b.base_y + p.y;
@@ -684,6 +696,11 @@ pub(super) fn install(
         }
     }
     machinery(scene, solved, &mut s, l);
+    if solved.blackpine || solved.highcross {
+        crate::blackpine::breaks(&mut s, solved, |x,z| {
+            l.sites.iter().any(|site|site.level==0 && (site.sx-x).hypot(site.sz-z)<1.29)
+        });
+    }
     verts.extend(s.verts);
     fixtures(verts, l);
     if solved.highcross {

@@ -60,15 +60,55 @@ void podiums(){
         }
     }
 }
+// Check all pitched sheds against the actual highest face at every
+// sample. The long clerestories should remain readable as strips of
+// different values, with one colour for the whole traversable building.
+void works(){
+    int count;
+    if(!(cin>>count) || count<1 || count>512)throw runtime_error("Missing sheds");
+    for(int i=0;i<count;i++){
+        float x,z,w,d,eave;
+        if(!(cin>>x>>z>>w>>d>>eave) || min(w,d)<7 || eave<4)throw runtime_error("Invalid shed");
+        int u0=int(ceil((x+halfW-w*.5f)*scale-.5f)),u1=int(ceil((x+halfW+w*.5f)*scale-.5f));
+        int v0=int(ceil((z+halfH-d*.5f)*scale-.5f)),v1=int(ceil((z+halfH+d*.5f)*scale-.5f));
+        if(u0<0 || v0<0 || u1>W || v1>H)throw runtime_error("Off-sheet shed");
+        for(int v=v0;v<v1;v++)for(int u=u0;u<u1;u++){
+            auto &p=world[v*W+u];
+            if(p.h<eave-.5f || p.access!=Access::none)
+                throw runtime_error("Incomplete or overlapping production roof "+to_string(i));
+            p.access=Access::interior;
+        }
+    }
+    if(!(cin>>count) || count<1 || count>4096)throw runtime_error("Missing works entrances");
+    for(int i=0;i<count;i++){
+        float x,z,w,dx,dz;
+        if(!(cin>>x>>z>>w>>dx>>dz)||w<1||w>14||abs(dx*dx+dz*dz-1)>.001f)
+            throw runtime_error("Invalid entrance");
+        // Short ivory stroke at the inside edge of every open bay. A
+        // powered shutter still has its live marker on top of the chart.
+        const int mx=int((x+halfW)*scale),my=int((z+halfH)*scale),r=int(w*.5f*scale)+10;
+        int marks=0;
+        for(int v=max(0,my-r);v<min(H,my+r);v++)for(int u=max(0,mx-r);u<min(W,mx+r);u++){
+            auto &p=world[v*W+u];
+            float a=(u+.5f)/scale-halfW-x,b=(v+.5f)/scale-halfH-z;
+            float off=a*dx+b*dz;
+            if(p.access==Access::interior && off> -1.11f && off<.08f && abs(a*dz-b*dx)<w*.47f){
+                p.group=Family::crossing;
+                marks++;
+            }
+        }
+        if(!marks)throw runtime_error("Entrance misses roof "+to_string(i));
+    }
+}
 Ink pigment(const Pixel &p){
     if(p.access!=Access::none)return p.access==Access::sealed?Shutter:OpenRoof;
     if(p.group==Family::crown)return Tree;
     if(p.group==Family::verge)return Verge;
     switch(p.m){
         case 1:return Lamp;
-        case 2:return Soil;
+        case 2:case 134:return Soil;
         case 3:return Street;
-        case 4:case 87:return Tree;
+        case 4:case 87:case 148:return Tree;
         case 6:return Water;
         case 90:return Verge;
         case 91:return Yard;
@@ -77,6 +117,7 @@ Ink pigment(const Pixel &p){
 }
 Byte printAt(int x,int y){
     const auto &p=world[y*W+x];
+    if(p.group==Family::crossing)return Byte(16*Lamp+14);
     Ink ink=pigment(p);
     const float light=tone(p.c);
     float value=.68f+.66f*light;
@@ -131,8 +172,8 @@ void saveChart(const char *name){
 
 int main(int argc,char **argv){
     if(argc!=3 && argc!=4)return 1;
-    if(argc==4 && string(argv[3])=="H"){
-        const float k=dc::sheet::extent(3);
+    if(argc==4 && (string(argv[3])=="H" || string(argv[3])=="P")){
+        const float k=dc::sheet::extent(string(argv[3])=="P"?4:3);
         scale/=k; halfW*=k; halfH*=k;
     }
     readIndex();
@@ -141,5 +182,6 @@ int main(int argc,char **argv){
     trees();
     if(argc==4 && string(argv[3])=="H")podiums();
     for(int j=0;j<W*H;j++)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
+    if(argc==4 && string(argv[3])=="P")works();
     saveChart(argv[2]);
 }

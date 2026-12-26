@@ -33,6 +33,7 @@ VALID={
             'model.js','library.js','new-props.js','atlas.jpg','topology.webp',
             'topology.css','topology.js','topology-render.js'},
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
+  'media/districts': {key+light+'.webp' for key in ('H-avenue','P-works') for light in ('','-night')},
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
@@ -63,6 +64,7 @@ def verify():
     require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
              'data/switchyard-map.bin.gz','data/breakwater-map.bin.gz','data/meridian-map.bin.gz',
              'data/highcross.bin.gz','data/highcross-art.bin.gz','data/highcross.glsl','data/highcross-map.bin.gz',
+             'data/blackpine.bin.gz','data/blackpine-art.bin.gz','data/blackpine-map.bin.gz',
              'data/meridian.bin.gz','data/ambience.dca','data/weather.dca',
              'data/window.dca','data/interiors.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')

@@ -20,7 +20,7 @@ test('all three district links, matching plates and live camera positions',async
   await expect(page.locator('#open-district')).toHaveAttribute('href',/district=Y/)
   await page.locator('#district-tabs button').nth(1).click()
   await expect(page.locator('#open-district')).toHaveAttribute('href',/district=B/)
-  await page.locator('#district-tabs button').last().click()
+  await page.locator('#district-tabs button').nth(2).click()
   await expect(page.locator('#open-district')).toHaveAttribute('href',/district=M/)
   await page.click('#watch-post')
   await expect(page.locator('#readout h2')).toContainText('Meridian Exchange')

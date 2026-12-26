@@ -75,7 +75,7 @@ void App::visitPin(int n,bool inside){
     const auto &camera=stops[walkPin];
     indoors=inside;
     string label;
-    if(game.bits.district!=mapSize::highcross)
+    if(game.bits.district!=mapSize::highcross && game.bits.district!=mapSize::blackpine)
         label=string(game.bits.district==2?"K2-":game.bits.district==1?"S":"K")+
             (walkPin<9?"0":"")+to_string(walkPin+1)+"    /    ";
     goTo(inside?camera.inside:camera.street,inside?camera.facing:camera.heading,inside?-.061f:.049f,

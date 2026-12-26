@@ -13,6 +13,7 @@ in vec3 P,inkRGB,N;
   uniform vec2 cant;
   uniform vec2 lens,res;
   uniform sampler2D tex,shade,lodgeSignal,basins;
+  uniform bool industrial;
   uniform float fogClock;
   uniform vec4 windFront; // direction, cloud edge and transition width
   uniform vec4 squall; // outgoing and incoming cloud cover, glass tint, aurora
@@ -488,6 +489,13 @@ in vec3 P,inkRGB,N;
     air*=1.-.39*smoothstep(.046,.35,ray.y);
     float shade=coverAt(eye.xz+ray.xz*125.);
     air*=mix(vec3(1.),overcastLight()*.81,shade);
+    // Low street haze picks up the grey-green of the concrete and pines.
+    // Keep the original optical depth, weather, lightning and high sky.
+    if(industrial){
+      float mist=dot(air,vec3(.2,.6,.2));
+      vec3 neutral=mist*mix(vec3(.58,.779,.846),vec3(.931,.95,1.13),rise);
+      air=mix(air,neutral,.746-.44*squall.z);
+    }
     air*=1.-.41*squall.w;
     air=air*(1.-.974*blackout)+vec3(.326,.233,.347)*flash;
     vec3 skyMist=vec3(.73*air.r+.14*air.b,.92*air.g+.14*air.b,.968*air.b);
@@ -626,6 +634,18 @@ in vec3 P,inkRGB,N;
     bool printedCase=M>=45 && M<50;
     vec3 C=inkRGB;
 #ifdef HIGHCROSS
+#ifdef BLACKPINE
+    if(M==148){
+      vec3 frond=texture(wallInk,vec3(.008+.984*Fibre.xy/255.,WORKS_FIRST+88.)).rgb;
+      C=C*(.391+frond.r*1.303)+vec3(.042,.071,.015)*frond.g;
+      C=mix(C,vec3(.2,.124,.091),frond.b*.8);
+      M=4;
+    }
+#endif
+    if(M==151 || M==152){
+      C=hcStencil(P,Fibre,C,wallInk);
+      M=M==151?113:123;
+    }
     if(M==111 || M==112) {
       vec2 uv=.006+.988*vec2(Fibre.x/255.,1.-Fibre.y/255.);
       C*=texture(wallInk,vec3(uv,20.+floor(Fibre.z+.5))).rgb;
@@ -1210,6 +1230,9 @@ in vec3 P,inkRGB,N;
 #ifdef HIGHCROSS
       groundSurface=groundSurface||((M>=116 && M<=118) && N.y>.86);
 #endif
+#ifdef BLACKPINE
+      groundSurface=groundSurface||((M==134||M==144) && N.y>.79);
+#endif
 #ifdef DISTRICT_TRIAL
       bool decking=(M==71||M==72)&&N.y>.7;
       groundSurface=groundSurface||decking;
@@ -1276,6 +1299,41 @@ in vec3 P,inkRGB,N;
       float bounce=1.0, glazeWall=0.;
       float edgeWash=0.,wetWall=0.;
 #ifdef HIGHCROSS
+#ifdef BLACKPINE
+      if(M==150){
+        vec2 uv=abs(N.y)>.51?P.xz:vec2(P.x*.85-P.z*.63,P.y+.076*P.x+.16*P.z);
+        vec3 split=texture(wallInk,vec3(uv*.336,WORKS_FIRST+89.)).rgb;
+        base*=.24+split.r*.992;
+        base=mix(base,vec3(.177,.239,.133)*(.63+split.r*.61),split.g*.77);
+        enamel=split.b*(.11+.45*exposure);
+        bounce=.45+.63*split.r;
+        heightMM=(split.r-.66)*18.;
+      }
+      if(M>=134 && M<=145){
+        // Physical scale across every bay. Keep matte slag, bark and brick
+        // distinct from the crests of wet ribs, polished tools and wired glass.
+        vec2 metres=abs(n.y)>.52?P.xz:vec2(abs(n.z)>abs(n.x)?P.x:P.z,P.y);
+        float freq=M==134?.366:M==135?.72:M==136?.32:M==137?.867:
+                   M==138?.238:M==139?.52:M==140?.431:M==141?.43:
+                   M==142?1.36:M==143?.612:M==144?.448:.612;
+        vec3 mask=texture(wallInk,vec3(metres*freq,WORKS_FIRST+float(M-118))).rgb;
+        bool soft=M==134||M==135||M==137||M==143||M==144;
+        bool showRust=M==136||M==139||M==140||M==142||M==145;
+        float rain=exposure*(.42+.58*smoothstep(.26,.81,mask.r*.6+coarse*.46));
+        float fade=soft?.29:.14;
+        base*=max(.19,mask.r*1.47)*(1.-fade*rain);
+        vec3 stain=showRust?vec3(.348,.156,.073):
+            M==134?vec3(.126,.193,.132):M==135?vec3(.153,.201,.141):
+            M==143?vec3(.261,.153,.094):vec3(.144,.155,.153);
+        base=mix(base,stain*(.59+.63*mask.r),mask.g*(M==141?.23:.76));
+        heightMM=(mask.r-.67)*(M==136?19.:soft?8.:M==142?2.1:5.);
+        enamel=mask.b*(.13+.47*rain);
+        wetWall=rain;
+        glazeWall=mask.b*(M==141?.86:soft?.12:.49);
+        bounce=.49+.71*mask.r;
+        if(M==141)base+=vec3(.06,.14,.169)*mask.b*smoothstep(-.11,.21,reflect(ray,n).y);
+      }
+#endif
       if(M>=130 && M<=133){
         vec2 metres=abs(n.y)>.52?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
         float scale=M==130?.471:M==131?.688:M==132?.32:1.074;
@@ -1673,7 +1731,7 @@ in vec3 P,inkRGB,N;
         enamel=max(enamel,bevel*reach*.88*metal);
         glazeWall=max(glazeWall,bevel*reach*.54);
       }
-      float wet=0.,ripple=0.,mirror=0.;
+      float wet=0.,ripple=0.,mirror=0.,streetFilm=0.;
       vec4 waterLight=vec4(0.);
       if(groundSurface){
         // Stationary grain breaks light on rough surfaces. Only free water
@@ -1725,6 +1783,14 @@ in vec3 P,inkRGB,N;
           float retention=.41*coarse+.59*grain+.33*recess-.24*tooth;
           float soak=max(moisture*(.42+.58*smoothstep(.24,.67,retention)),damp);
           float film=moisture*paved*smoothstep(.441,.657,retention);
+          if(industrial){
+            // Water in the low parts of worn asphalt joins up before a
+            // puddle is deep enough to splash. Use the aggregate and
+            // grade already sampled above, never moving camera noise.
+            float lows=smoothstep(.315,.614,retention+.086*(coarse-.5));
+            film=max(film,moisture*paved*lows);
+            streetFilm=film*(1.-pool);
+          }
           // Absorbed rain darkens the pigment. A thin, discontinuous skin
           // picks up the sky in the grooves, leaving raised grains rough.
           col*=1.-soak*vec3(.46,.42,.35)-.135*film-.145*pool;
@@ -1741,6 +1807,7 @@ in vec3 P,inkRGB,N;
           wet=mix((.044*soak+.36*film)*(.51+grain),.93,pool);
           n=mix(n,geometric,pool);
           mirror=sat(mix(.62*film,1.,pool)-.28*abs(chop)-.89*abs(ring));
+          mirror+=.179*streetFilm*(1.-smoothstep(12.,22.,l));
           float wash=sq(grazing);
           vec3 upRay=reflect(ray,vec3(0.,1.,0.));
           vec3 sky=mix(vec3(.32,.34,.58),vec3(.52,.31,.52),smoothstep(-.67,.87,-ray.z));
@@ -1754,6 +1821,8 @@ in vec3 P,inkRGB,N;
             sky=mix(sky,cloudDeck(bent,0.,true),.82*reach);
           }
           waterLight=vec4(sky*(.956+.56*ripple),mix(film*(.079+.294*wash),.28+.64*wash,pool));
+          // A cold broken wash between the deeper, moving pools.
+          waterLight.a+=streetFilm*wash*(.082+.155*grain);
           vec3 crest=vec3(.531,.741,.834)*(.217*rim+.72*ring);
           // Small warm slivers restricted to ruffled, lit free water.
           float sheetLight=smoothstep(.29,.64,valueOf(sky))*(1.-blackout);
@@ -1805,6 +1874,13 @@ in vec3 P,inkRGB,N;
           col*=1.-blocked*weight*vec3(1.01,1.,.81);
         }
       }
+      // Reduce the ambient fill ahead of local lights. A strip light
+      // can define a doorway without adding a permanent halo to the signs.
+      if(industrial && !radiant && !actor && !glass){
+        float face=smoothstep(.128,.49,valueOf(col));
+        float level=mix(.76,.95,face);
+        col*=mix(level,1.,max(strikeGlow.z,blackout));
+      }
       // The sky has already been lit. Attenuating it again by the diffuse
       // cloud shadow washes out the surface of a pool during a storm.
       col=mix(col,waterLight.rgb,waterLight.a);
@@ -1841,6 +1917,11 @@ in vec3 P,inkRGB,N;
       vec3 reflectedRay=reflect(ray,n);
       vec3 albedo=mix(vec3(1.),clamp(.48+1.05*base,vec3(.37),vec3(1.08)),
                       (skin||M==3||groundSurface||prop)? .86:.35);
+#ifdef HIGHCROSS
+      // The two district print runs use matte ink. Let the dark strokes
+      // absorb light from a nearby tube instead of bleaching to its hue.
+      if(M==111)albedo=.045+.91*C;
+#endif
       for(int i=0;i<4;i++){
         vec3 a=lights[i].xyz-eye;
         float gel=lights[i].w;
@@ -1893,6 +1974,9 @@ in vec3 P,inkRGB,N;
           float streak=1./(1.+side*side*(9.+34.*mirror));
           float line=streak*fourth*shine*(1.13+.89*ripple);
           float glaze=sq(sq(sq(fourth)))*(.069+.42*grit);
+          // Scatter the light along the sightline, clipped across it by
+          // the real lamp direction. Leave waxed floors and dry grit alone.
+          line+=streetFilm*sq(shine)*(.41+grit)/(1.+side*side*4.26);
           col+=tint*gain*wet*(glaze+line)*93./(93.+r2);
         }
         // Soft, finite light volume. Clip the chord at visible geometry.

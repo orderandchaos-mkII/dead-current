@@ -141,6 +141,9 @@ namespace kestrel2 { DC_TRIAL_LIST(2) }
 #ifdef DC_HIGHCROSS
 namespace highcross { DC_TRIAL_LIST(3) }
 #endif
+#ifdef DC_BLACKPINE
+namespace blackpine { DC_TRIAL_LIST(4) }
+#endif
 #undef DC_TRIAL_LIST
 // The old roadside kiosk is a separate space in the short map only.
 inline constexpr Block kioskArea={},canopy={},apron={};

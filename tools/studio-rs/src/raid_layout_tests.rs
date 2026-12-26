@@ -59,7 +59,7 @@ fn restored_sites_and_fitted_streets_survive_export() {
         assert_eq!(streets::tighten(&mut plan), 0);
         let world = solve_scene(&plan);
         let roads = &world.road_network.roads;
-        let max_width = if world.highcross { 23. } else { streets::MAIN };
+        let max_width = if world.highcross { 23. } else if world.blackpine { 12. } else { streets::MAIN };
         assert!(roads.iter().all(|r| !r.is_tarmac ||
             r.half_w <= max_width * 0.5 && r.sidewalk_w <= streets::SIDEWALK));
         for b in &world.buildings {
@@ -94,6 +94,10 @@ fn restored_sites_and_fitted_streets_survive_export() {
         // bays. The catalogue assertions below audit the automatic pass.
         if world.highcross {
             crate::highcross::test_sections(&plan, &world);
+            continue;
+        }
+        if world.blackpine {
+            crate::blackpine::test_site(&plan,&world);
             continue;
         }
         let count = |id: &str| props.iter().filter(|p| p.asset_id == id).count();

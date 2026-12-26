@@ -5,6 +5,12 @@
   const stage=$('stage'), canvas=$('game'), controls=$('controls'), host=window.DeadCurrent;
   const start=$('start'), button=$('launch'), full=$('full'), hint=$('lock-hint');
   let api=null, running=false, audio=null, gl=null, active=true;
+  const districts=['switchyard','breakwater','meridian','highcross','blackpine'];
+  const district=districts.indexOf(new URLSearchParams(location.search).get('map'));
+  if (district>=0) {
+    const name=['Switchyard','Breakwater','Meridian Ward','Highcross','Blackpine Works'][district];
+    $('destination').textContent='Solo preview / '+name;
+  }
   const scheduleAudio=host.stereoOutput();
   let page=0, lastFrame=0, due=0, dpr=0, loading=false, loadingLock=false, pendingHint=false;
   let storage=null;
@@ -390,6 +396,7 @@
       resize();
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
       api.dcInit(seed,canvas.width,canvas.height,Number(!!audio));
+      if (district>=0 && !api.dcChooseMap(district)) throw Error('Could not select that district.');
       running=true;
       protectSession(true);
       start.hidden=true;

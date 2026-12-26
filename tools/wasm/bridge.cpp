@@ -52,6 +52,10 @@ WEB(dcInit) void dcInit(unsigned seed,int w,int h,bool sound) {
     game->settings.load(*game,"preferences.ini");
     game->loadProfile("profile.bin");
 }
+// A district link can preselect the briefing, but cannot move a live raid.
+WEB(dcChooseMap) bool dcChooseMap(int area) {
+    return game && !game->alive && game->game.selectDistrict(area);
+}
 WEB(dcKey) void dcKey(int code,bool down,bool repeat,int modifiers) {
     if (code<=0 || code>=SDL_SCANCODE_COUNT) return;
     SDL_Event e{};

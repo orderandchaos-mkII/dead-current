@@ -1,3 +1,5 @@
+#[path = "mesh_builder/aftermath.rs"]
+pub(crate) mod aftermath;
 #[path = "mesh_builder/heritage.rs"]
 mod heritage;
 #[path = "mesh_builder/production.rs"]
@@ -971,7 +973,6 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let wz = (c.gz as f32 + 0.5) * CELL_SIZE;
             let (fl_col, fl_mat) = crate::rooms::finishes::surface(b,c,0);
             let f = Frame::new(wx, 0.0, wz, 0.0, 1.0);
-            f.box3(s, 0.0, 0.0, 0.0, CELL_SIZE, crate::footprint::FLOOR, CELL_SIZE, fl_col, fl_mat);
             let ceil_slab_col = if b.stairs.is_some() { [0.30,0.32,0.37] } else if is_ind {
                 [0.58, 0.62, 0.66]
             } else if is_church {
@@ -993,6 +994,10 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let cd = (cz1 - cz0).max(0.5);
             let cox = (cx0 + cx1) * 0.5;
             let coz = (cz0 + cz1) * 0.5;
+
+            // Land the slab edge inside the outer wall. Interior edges
+            // still meet on the cell boundary, including at doorways.
+            f.box3(s, cox, 0., coz, cw, crate::footprint::FLOOR, cd, fl_col, fl_mat);
 
             for fl in 1..c.floors {
                 if !is_stair_cell {
@@ -1253,11 +1258,13 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let side = (CELL_SIZE - dw) * 0.5;
             solid(s, -(dw * 0.5 + side * 0.5), 0.0, side, story_h, wall_rgb, wall_mat);
             solid(s, dw * 0.5 + side * 0.5, 0.0, side, story_h, wall_rgb, wall_mat);
-            solid(s, 0.0, dh, dw, story_h - dh, wall_rgb, wall_mat);
+            // A rebate behind the header leaves one soffit at the clear
+            // opening height even when looking straight up from the door.
+            solid(s, 0.0, dh + 0.035, dw, story_h - dh - 0.035, wall_rgb, wall_mat);
             for sx in [-1.0f32, 1.0f32] {
                 f.box3(s, sx * (dw * 0.5 + 0.085), 0.0, 0.07, 0.12, dh, 0.19, trim_rgb, 13.0);
             }
-            f.box3(s, 0.0, dh, 0.12, dw + 0.38, 0.18, 0.55, palette::TAR, 13.0);
+            f.box3(s, 0.0, dh, 0.04, dw + 0.38, 0.18, 0.71, palette::TAR, 13.0);
             let glow = paint_rgb(&b.style.sign_tone);
             f.box3(s, 0.0, dh + 0.03, 0.39, dw * 0.72, 0.08, 0.06, glow, 74.0);
             if e.module == "chapel_porch" && b.spec.landmark!=Some("tide_chapel") {
@@ -1357,7 +1364,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             let lit = ((e.gx * 7 + e.gz * 13).abs() % 3) != 0;
             f.box3(s, 0.0, wy + 0.04, -0.04, ww, wh - 0.08, 0.08, if lit { palette::GOLD } else { palette::GLASS }, if lit { 89.0 } else { 59.0 });
             f.box3(s, 0.0, wy - 0.05, 0.05, CELL_SIZE - 0.06, 0.09, 0.22, palette::IRON, 3.0);
-            f.box3(s, 0.0, wy + wh, 0.05, CELL_SIZE - 0.06, 0.09, 0.22, palette::TAR, 3.0);
+            f.box3(s, 0.0, wy + wh - 0.029, 0.05, CELL_SIZE - 0.06, 0.119, 0.22, palette::TAR, 3.0);
             for mx in [-0.88, -0.44, 0.0, 0.44, 0.88] {
                 f.box3(s, mx, wy, 0.02, 0.055, wh, 0.10, palette::TAR, 3.0);
             }
@@ -1426,15 +1433,15 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
             f.box3(s, 0.0, wy - 0.04, -wall_t - 0.01, ww + 0.16, 0.07, 0.12, icase, 57.0);
             f.box3(s, 0.0, wy + wh - 0.02, -wall_t + 0.02, ww + 0.14, 0.07, 0.06, icase, 57.0);
             for sx in [-1.0f32, 1.0f32] {
-                f.box3(s, sx * (ww * 0.5 + 0.03), wy, -wall_t + 0.02, 0.06, wh, 0.06, icase, 57.0);
+                f.box3(s, sx * (ww * 0.5 + 0.008), wy + 0.016, -wall_t, 0.06, wh - 0.048, 0.06, icase, 57.0);
             }
         }
 
         // Upper storeys
         for fl in 1..e.floors {
             let by = fl as f32 * story_h;
-            // M17: Trim floor stringcourse slightly inward (`CELL_SIZE - 0.06`) so flush terrace cornices never Z-fight!
-            f.box3(s, 0.0, by - 0.08, 0.05, CELL_SIZE - 0.06, 0.16, 0.15, palette::IRON, 3.0);
+            // Lap the full stair landing edge (140 mm) into the stringcourse.
+            f.box3(s, 0.0, by - 0.17, 0.05, CELL_SIZE - 0.06, 0.25, 0.15, palette::IRON, 3.0);
             if let Some(w)=crate::rooms::windows::bay(b,ei,fl){
                 crate::rooms::windows::render(s,f.local(0.,by,0.,0.,1.),w,story_h,wall_rgb,wall_mat,trim_rgb);
             } else if e.module == "party_wall" {
@@ -1481,7 +1488,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
                     f.box3(s,0.,wy,-0.132,ww,wh,0.044,if lit{[0.59,0.49,0.38]}else{[0.25,0.48,0.57]},59.);
                     f.box3(s,0.,wy,-0.177,0.045,wh,0.062,palette::IRON,3.);
                     f.box3(s,0.,wy+wh*0.7,-0.194,ww,0.051,0.03,palette::IRON,3.);
-                    f.box3(s,0.,wy-0.06,-0.23,ww+0.12,0.062,0.185,palette::ZINC,3.);
+                    f.box3(s,0.,wy-0.06,-0.23,ww+0.12,0.087,0.185,palette::ZINC,3.);
                 }
                 f.box3(s, 0.0, wy - 0.05, 0.06, ww + 0.12, 0.08, 0.18, palette::SMOKE, 13.0);
                 if e.has_balcony {
@@ -1780,7 +1787,9 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
     let net = &solved.road_network;
 
     // 0. Full 3D Subdivided Terrain Mesh (hills, valleys, bumps, berms, tactical divots & subgrade roadbeds!)
-    if solved.highcross {
+    if solved.blackpine {
+        crate::blackpine::ground(&mut s,terrain);
+    } else if solved.highcross {
         crate::highcross::ground(&mut s, terrain);
     } else {
         build_terrain_mesh(&mut s, terrain, net);
@@ -2979,12 +2988,19 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         f.box3(&mut s, 0.0, 0.13, 0.0, 0.55, 0.02, 0.19, palette::GOLD, 13.0);
     }
 
+    // Index the road here before any roofs or room floors are emitted.
+    if solved.blackpine || solved.highcross {
+        aftermath::streets(&mut s, scene, solved);
+    }
+
     // 7. Buildings (Modular WFC + Sloped Plinth Foundations, Basement Vents, Entrance Steps & 3D Furnished Interiors + Loot!)
     for b in &solved.buildings {
         let shell_start = s.verts.len();
         build_building(&mut s, b, terrain);
         if solved.highcross {
             crate::highcross::palettes(&mut s.verts[shell_start..],b);
+        } else if solved.blackpine {
+            crate::blackpine::palettes(&mut s.verts[shell_start..],b);
         }
         if b.spec.landmark==Some("bonded_stores") ||
             (scene.name=="breakwater-docks" && b.base_id=="tr_b_23" && b.spec.id=="warehouse") {
@@ -3426,7 +3442,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
 
     // Render the far side of the cordon in Studio and in the game. This
     // layer is outside the playable space and never adds collision hulls.
-    if !solved.highcross {crate::vista_builder::build_outskirts(&mut s, scene, solved);}
+    if !solved.highcross && !solved.blackpine {crate::vista_builder::build_outskirts(&mut s, scene, solved);}
 
     // 12. Raid Markers (Layer 3 — glowing beacon cones sitting cleanly on terrain!)
     for m in &scene.markers {

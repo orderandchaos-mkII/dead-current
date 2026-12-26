@@ -124,12 +124,31 @@ impl Wing {
                 plate(s, run(detail, 0., 2.57, 0.099, 0.), 35, 1.05, 0.51, false)
             }
         }
+        // Return walls on either side of the arcade have their own clear
+        // length. On the front keep the shut door, sign and air intake clear.
+        for dir in [-1., 1.] {
+            let end = run(f, dir * w * 0.5, 0., -inset * 0.5, dir * EAST);
+            let seed = self.key * 5 + if dir < 0. { 1 } else { 2 };
+            street_life::service(s, end, d - inset - 0.9, h, self.skin, seed, false);
+        }
+        let entrance = if w > 19. { w * 0.161 } else { 0. };
+        for (i,(l,r)) in [
+            (-w * 0.5 + if w > 15. { 5.92 } else { 0.56 }, entrance - 3.461),
+            (entrance + 2.843, w * 0.5 - 0.57),
+        ].into_iter().enumerate() {
+            let side = run(f, (l + r) * 0.5, 0., lip, 0.);
+            street_life::service(s, side, r - l, h, self.skin, self.key * 5 + 3 + i, true);
+        }
         let back = run(f, 0., 0., -d * 0.5, SOUTH);
-        if w > 18. {
+        if w <= 18. {
+            street_life::service(s, back, w - 1.19, h, self.skin, self.key * 5, false);
+        } else {
             let n = (w / 6.3) as i32;
             for i in 0..n {
                 let x = (i as f32 - (n - 1) as f32 * 0.5) * 6.17;
-                if i % 3 == 1 || self.skin == 125 {
+                if (self.key + i as usize * 7) % 4 == 1 {
+                    street_life::service(s, run(back, x, 0., 0., 0.), 6.13, h, self.skin, self.key * 37 + i as usize, false);
+                } else if i % 3 == 1 || self.skin == 125 {
                     grille(s, run(back, x, 0.71, 0.062, 0.), 3.71, 1.84, 9);
                 } else {
                     back.box3(s, x, 1.62, 0.038, 4.13, 1.19, 0.07, INK, 0.);
@@ -142,6 +161,7 @@ impl Wing {
         }
         let f = Frame::new(self.x, 0., self.z, 0., DISTANT);
         crown(s, f, self.w, self.d, h, self.h, self.skin, self.key);
+        elevations::wing(s, f, self.w, self.d, h, self.h, self.skin, self.key, false);
     }
 }
 
@@ -207,13 +227,20 @@ fn crown(s: &mut MeshStream, f: Frame, w: f32, d: f32, y: f32, h: f32, skin: u8,
         let bays = (w / 5.8).ceil() as i32;
         for i in 0..=bays {
             let x = (i as f32 / bays as f32 - 0.5) * (w - 0.5);
-            rise(s, mass, x, 0., if i % 3 == 0 { 0.89 } else { 0.405 }, d + 0.031, y, h, col, 123.);
+            // The return pier used to pass right through the tower.
+            // At the end of the run that sealed the entire glazed face.
+            let web = if i % 3 == 0 { 0.89 } else { 0.405 };
+            for side in [-1., 1.] {
+                rise(s, mass, x, side * (d * 0.5 - 0.281), web, 0.593, y, h, col, 123.);
+            }
         }
     }
     if skin == 125 {
         let mut z = -w * 0.5 + 1.89;
         while z < w * 0.5 {
-            rise(s, mass, z, 0., 0.67, d + 0.26, y, h + 0.24, core, 123.);
+            for side in [-1., 1.] {
+                rise(s, mass, z, side * (d * 0.5 - 0.22), 0.67, 0.70, y, h + 0.24, core, 123.);
+            }
             z += 6.21;
         }
     }
@@ -285,7 +312,10 @@ fn occupied(s: &mut MeshStream, solved: &SolvedScene) {
         if p.height > top {
             let far = Frame::new(x, 0., z, b.xform.angle, DISTANT);
             crown(s, far, w, d, top + 0.11, p.height, skin, idx + 141);
-            if sector == 2 && p.height > 80. {
+            let civic = sector == 2 && p.height > 80.;
+            elevations::wing(s, far, w, d, top + 0.11, p.height, skin, idx + 141, civic);
+            if civic {
+                elevations::civic(s, far, w, d, top, p.height, p.tenant.door_code() == "C03");
                 // Deep fire stairs flank recesses of dark office ribbon.
                 for side in [-1., 1.] {
                     let u = side * (w * 0.5 - 3.23);
@@ -294,8 +324,53 @@ fn occupied(s: &mut MeshStream, solved: &SolvedScene) {
                     let v = side * (d * 0.5 - 2.37);
                     for end in [-1., 1.] {
                         let u = end * (w * 0.5 - 2.56);
-                        rise(s, far, u, v, 7.26, 5.76, top, p.height + 0.86, tint(CEMENT, 1.095), 123.);
-                        rise(s, far, u + end * 0.47, v, 0.548, 5.86, top, p.height + 1.19, INK, 124.);
+                        // The two towers face opposite ways along the avenue.
+                        // Carry 03 around the fire stair beneath the first belt.
+                        let mark = (p.tenant.door_code() == "C03" && end > 0. && side > 0.)
+                            || (p.tenant.door_code() == "C01" && end < 0. && side < 0.);
+                        let lower = if mark {
+                            let pier = far.local(u, 0., v, if side > 0. { 0. } else { SOUTH }, DISTANT);
+                            let bottom = top + 0.61;
+                            let head = bottom + 8.78;
+                            rise(s, far, u, v, 7.26, 5.76, top, bottom, STEEL, 124.);
+                            marked_pier(
+                                s,
+                                pier,
+                                [0., bottom, 0.],
+                                // Stand proud of the spine on the return too.
+                                [7.26, head - bottom, 6.125],
+                                true,
+                                sector,
+                                RUBINE,
+                            );
+                            head
+                        } else {
+                            top
+                        };
+                        rise(
+                            s,
+                            far,
+                            u,
+                            v,
+                            7.26,
+                            5.76,
+                            lower,
+                            p.height + 0.86,
+                            tint(CEMENT, 1.095),
+                            123.,
+                        );
+                        rise(
+                            s,
+                            far,
+                            u + end * 0.47,
+                            v,
+                            0.548,
+                            5.86,
+                            lower,
+                            p.height + 1.19,
+                            INK,
+                            124.,
+                        );
                     }
                     f.box3(s, u, top - 0.48, 0., 5.88, 0.51, d + 1.06, STEEL, 113.);
                 }
@@ -331,7 +406,7 @@ fn occupied(s: &mut MeshStream, solved: &SolvedScene) {
                 4.34,
                 0.153,
                 0.079,
-                [VERMILION, TEAL, STEEL, VERMILION, OCHRE, STEEL][sector as usize],
+                PRECINCTS[sector as usize],
                 3.,
             );
             // The public plate rides the leading edge of the canopy.

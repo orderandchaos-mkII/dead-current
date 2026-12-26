@@ -1,6 +1,6 @@
 # Dead Current district trial
 
-The native client, server, WASM preview and trial share Switchyard, Breakwater, Meridian Ward and [Highcross](../../design/maps/highcross/README.md). The [atlas](../../docs/atlas/index.html) covers the first three. Highcross has an [offline field guide](../../design/maps/highcross/README.md#field-guide). The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
+The native client, server, WASM preview and trial share Switchyard, Breakwater, Meridian Ward, [Highcross](../../design/maps/highcross/README.md) and [Blackpine Works](../../design/maps/blackpine/README.md). The [atlas](../../docs/atlas/index.html) covers the first three. Both [Highcross](../../design/maps/highcross/README.md#field-guide) and [Blackpine](../../design/maps/blackpine/README.md#field-guide) have offline field guides. The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
 
 ```sh
 cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON
@@ -22,7 +22,7 @@ On macOS open `build/streets/Dead Current Districts.app`. The last command packa
 
 ## Edit a district
 
-The playable districts are compiled by [raids.cjs](raids.cjs) from the [Studio sources](../studio-rs/src/raids.rs). In Highcross, edit the [street axes](../studio-rs/src/highcross/streets.rs), [address book](../studio-rs/src/highcross/addresses.rs), [street furniture](../studio-rs/src/highcross/edges.rs) and [interiors](../studio-rs/src/highcross/fittings.rs). Rebuild the trial to update the game, survey, tests and overlay.
+The playable districts are compiled by [raids.cjs](raids.cjs) from the [Studio sources](../studio-rs/src/raids.rs). In Highcross, edit the [street axes](../studio-rs/src/highcross/streets.rs), [address book](../studio-rs/src/highcross/addresses.rs), [street furniture](../studio-rs/src/highcross/edges.rs) and [interiors](../studio-rs/src/highcross/fittings.rs). Blackpine uses the [site plan](../../design/maps/blackpine/works.json), [freight placements](../../design/maps/blackpine/freight.json), [tenant directory](../studio-rs/src/blackpine/tenants.rs) and [workshops](../studio-rs/src/blackpine/halls.rs). Rebuild the trial to update the game, survey, tests and overlay.
 
 ### Earlier Kestrel and Silt Marsh experiments
 

@@ -94,6 +94,8 @@ fn furnished_at_every_address() {
                 };
                 if solved.highcross {
                     ids.extend(crate::highcross::floor_kit(tenant.door_code(), level as u32).map(|(name,_)|name));
+                } else if solved.blackpine {
+                    ids.extend(crate::blackpine::floor_kit(tenant.door_code(), level as u32).map(|(name,_)|name));
                 }
                 assert!(
                     ids.len() >= 3,

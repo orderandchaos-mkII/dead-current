@@ -16,6 +16,12 @@ const ENTRIES: &[Entrance] = &[
     Entrance { x: -22.5, z: -100.5, yaw: EAST, span: 9.153, projection: 3.197, address: "C03" },
 ];
 
+// The two recessed entrances provide their own light. Blank off the
+// standard amber lens at the lintel so it cannot compete with the tube.
+pub(super) fn fitted_lintel(address: &str, [x, _, z]: [f32; 3]) -> bool {
+    ENTRIES.iter().any(|e| e.address == address && (x - e.x).abs() < 1.3 && (z - e.z).abs() < 1.3)
+}
+
 pub(super) fn shelter() -> impl Iterator<Item = [f32; 5]> {
     ENTRIES.iter().map(|p| {
         let [x, _, z] = Frame::new(p.x, 0., p.z, p.yaw, 1.).pt(0., 0., p.projection * 0.5);
@@ -23,11 +29,11 @@ pub(super) fn shelter() -> impl Iterator<Item = [f32; 5]> {
     })
 }
 
-// Red folded aluminium returns. The original metal leaves and their
+// Rubine folded aluminium returns. The original metal leaves and their
 // card reader still move in the throat of the opening.
 fn signal(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
-    let red = [0.913, 0.088, 0.043];
-    let shadow = [0.401, 0.097, 0.055];
+    let red = RUBINE;
+    let shadow = tint(RUBINE, 0.39);
     f.box3(s, 0., 2.693, d * 0.5, w, 0.641, d, red, 115.);
     for side in [-1., 1.] {
         f.box3(s, side * 1.873, 0., 0.437, 1.234, 2.887, 0.833, red, 115.);
@@ -57,7 +63,7 @@ fn signal(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
             f.box3(s, u, 2.227, l + 0.041, 0.217, 0.187, 0.046, CHALK, 0.);
         }
         f.box3(s, side * 1.282, 0.093, 0.874, 0.177, 2.481, 0.063, INK, 3.);
-        f.box3(s, side * 1.282, 0.257, 0.924, 0.087, 2.281, 0.038, [1., 0.074, 0.127], 74.);
+        f.box3(s, side * 1.282, 0.257, 0.924, 0.087, 2.281, 0.038, CHALK, 3.);
         f.box3(s, side * 1.917, 0.092, 1.999, 0.078, 2.421, 0.109, red, 3.);
         f.box3(s, side * 1.917, 1.16, 1.735, 0.078, 0.096, 1.668, red, 3.);
         f.box3(s, side * 1.653, 0.079, 0.875, 0.482, 0.19, 0.099, STEEL, 3.);
@@ -65,7 +71,7 @@ fn signal(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
     plate(s, run(f, 1.711, 1.671, 0.889, 0.), 45, 0.558, 0.27, false);
     plate(s, run(f, -1.721, 1.671, 0.889, 0.), 37, 0.562, 0.273, false);
     batten(s, run(f, 0., 2.493, 2.662, 0.), 1.987, [1., 0.124, 0.139]);
-    batten(s, run(f, 0., 2.479, 0.472, 0.), 1.648, STOP);
+    batten(s, run(f, 0., 2.479, 0.472, 0.), 1.648, TUBE);
     // Low-profile studs delineate the threshold but don't form a step.
     f.box3(s, 0., 0.008, 1.889, 3.782, 0.022, 2.124, STEEL, 118.);
     f.box3(s, 0., 0.016, d, 3.834, 0.026, 0.632, OCHRE, 117.);
@@ -77,9 +83,14 @@ fn signal(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
 fn archive(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
     f.box3(s, 0., 3.003, d * 0.5, w, 0.39, d, CEMENT, 113.);
     for side in [-1., 1.] {
-        for step in 0..2 {
-            let x = side * (3.118 + step as f32 * 0.688);
-            f.box3(s, x, 0., 1.907, 0.419, 3.067, 2.372, CEMENT, 113.);
+        if side < 0. {
+            marked_pier(s, f, [-3.468, 0.284, 1.906], [1.139, 2.61, 2.372], false, 2, RUBINE);
+            f.box3(s, -3.468, 2.89, 1.906, 1.16, 0.215, 2.414, STEEL, 113.);
+        } else {
+            for step in 0..2 {
+                let x = side * (3.118 + step as f32 * 0.688);
+                f.box3(s, x, 0., 1.907, 0.419, 3.067, 2.372, CEMENT, 113.);
+            }
         }
         f.box3(s, side * 3.102, 0., 0.194, 2.944, 3.148, 0.438, TEAL, 115.);
     }
@@ -94,11 +105,12 @@ fn archive(s: &mut MeshStream, f: Frame, w: f32, d: f32) {
             screen.box3(s, (j as f32 - 2.5) * 0.205, 0.236, 0.085, 0.084, 2.547, 0.222, STEEL, 3.);
         }
         f.box3(s, side * 3.469, 0.065, 1.955, 1.197, 0.259, 2.408, STEEL, 3.);
-        f.box3(s, side * 3.47, 1.571, 3.147, 1.194, 0.127, 0.052, TEAL, 3.);
-        f.box3(s, side * 3.469, 2.28, 3.18, 1.209, 0.369, 0.094, TEAL, 3.);
-        f.box3(s, side * 3.469, 2.333, 3.234, 1.044, 0.211, 0.053, TUBE, 74.);
-        batten(s, run(f, side * 1.832, 2.784, 1.723, EAST), 2.206, TUBE);
+        if side > 0. {
+            f.box3(s, side * 3.47, 1.571, 3.147, 1.194, 0.127, 0.052, RUBINE, 3.);
+            f.box3(s, side * 3.469, 2.28, 3.18, 1.209, 0.369, 0.094, TEAL, 3.);
+        }
     }
+    batten(s, run(f, 0., 2.788, 1.956, 0.), 3.11, TUBE);
     for u in -2..=2 {
         f.box3(s, u as f32 * 1.381, 2.894, 1.67, 0.267, 0.147, 2.967, STEEL, 113.);
     }

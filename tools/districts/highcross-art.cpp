@@ -1,159 +1,27 @@
 // Highcross municipal print room. Original signs, diagrams and material
 // separations. The type comes from the two OFL fonts shipped with the game.
 // All artwork is drawn in its intended physical aspect before mipmapping.
-#include "../../src/highcross-prints.hpp"
-#include <ft2build.h>
-#include FT_FREETYPE_H
-#include FT_SYNTHESIS_H
-#include <zlib.h>
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <fstream>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
+#include "sign-wear.hpp"
 namespace {
-using namespace std;
-using Ink=uint32_t;
-constexpr Ink paper=0xEAE5CF, black=0x131D25, soot=0x29373E, steel=0x638083,
-    orange=0xFA5124, red=0xE23220, ivory=0xFFFAE4, light=0xB7C8C4, blue=0x1F568D,
-    mint=0x93F5CA, green=0x17655F, ochre=0xF0B443, grey=0x536168, cyan=0x5EE3E5;
-constexpr int edge=dc::hcPrints::edge;
-using Sheet=array<uint8_t,edge*edge*3>;
-FT_Library library;
-FT_Face text,mono;
-uint32_t hashXY(int x,int y,int key=0){
-    uint32_t u=unsigned(x)*0x9e3779b9u+unsigned(y)*0x85ebca6bu+unsigned(key)*0x165667b1u;
-    u^=u>>16;u*=0x7feb352du;u^=u>>15;u*=0x846ca68bu;
-    return u^(u>>16);
-}
-uint8_t byteOf(float a){return uint8_t(clamp(int(lroundf(a)),0,255));}
-Ink mix(Ink a,Ink b,int f){
-    Ink c=0;
-    for(int k:{0,8,16})c|=((((a>>k)&255)*(255-f)+((b>>k)&255)*f+127)/255)<<k;
-    return c;
-}
-struct Print {
-    static constexpr int ss=2;
-    int w,h;
-    vector<Ink> pixels;
-    Print(int width,int height,Ink stock) : w(width*ss),h(height*ss),pixels(w*h,stock){}
-    void rect(float x,float y,float width,float height,Ink c){
-        const int l=clamp(int(roundf(x*ss)),0,w),r=clamp(int(roundf((x+width)*ss)),0,w);
-        if(l>=r)return;
-        for(int j=max(0,int(roundf(y*ss)));j<min(h,int(roundf((y+height)*ss)));++j)
-            fill(pixels.begin()+j*w+l,pixels.begin()+j*w+r,c);
-    }
-    void disc(float x,float y,float r,Ink c){
-        for(int j=max(0,int((y-r)*ss));j<=min(h-1,int((y+r)*ss));++j){
-            float d=(j+.5f)/ss-y;
-            if(abs(d)>=r)continue;
-            float a=sqrtf(r*r-d*d);
-            rect(x-a,float(j)/ss,2*a,1.f/ss,c);
-        }
-    }
-    void line(float x,float y,float x1,float y1,float d,Ink c){
-        float len=hypotf(x1-x,y1-y);
-        if(!len)return;
-        if(x==x1){rect(x-d/2,min(y,y1),d,abs(y-y1),c);return;}
-        if(y==y1){rect(min(x,x1),y-d/2,abs(x-x1),d,c);return;}
-        for(int j=max(0,int((min(y,y1)-d)*ss));j<min(h,int((max(y,y1)+d)*ss)+1);++j)
-            for(int i=max(0,int((min(x,x1)-d)*ss));i<min(w,int((max(x,x1)+d)*ss)+1);++i){
-                float u=(i+.5f)/ss-x,v=(j+.5f)/ss-y;
-                float along=(u*(x1-x)+v*(y1-y))/len;
-                if(along>=0 && along<=len && abs(u*(y1-y)-v*(x1-x))<=.5f*d*len)
-                    pixels[j*w+i]=c;
-            }
-    }
-    // Top-aligned capitals. Measure once, shrink to the grid if needed.
-    void type(float x,float y,float cap,const string &str,Ink c,float span=2000,bool machine=false,int heavy=0){
-        auto face=machine?mono:text;
-        float k=0;
-        int size=max(3,int(cap*ss*1.36));
-        for(int pass=0;pass<2;++pass){
-            FT_Set_Pixel_Sizes(face,0,size);
-            float cursor=0;
-            for(unsigned char ch:str){
-                if(FT_Load_Char(face,ch,FT_LOAD_NO_HINTING))throw runtime_error("Unreadable type");
-                auto glyph=face->glyph;
-                float spacing=glyph->advance.x/64.f;
-                if(heavy)FT_GlyphSlot_Embolden(glyph);
-                if(pass){
-                    if(FT_Render_Glyph(glyph,FT_RENDER_MODE_NORMAL))throw runtime_error("Glyph raster");
-                    auto &m=glyph->bitmap;
-                    int a=int(roundf(x*ss+cursor))+glyph->bitmap_left;
-                    int b=int(roundf(y*ss+size*.731f))-glyph->bitmap_top;
-                    for(int j=0;j<int(m.rows);++j)for(int i=0;i<int(m.width);++i){
-                        if(unsigned(a+i)>=unsigned(w) || unsigned(b+j)>=unsigned(h))continue;
-                        auto &dst=pixels[(b+j)*w+a+i];
-                        dst=mix(dst,c,m.buffer[j*m.pitch+i]);
-                    }
-                }
-                cursor+=spacing+size*(machine?.012f:heavy?.008f:-.021f);
-            }
-            if(!pass){k=min(1.f,span*ss/max(cursor,1.f));size=max(3,int(size*k));}
-        }
-    }
-    void arrow(float x,float y,float size,float angle,Ink c){
-        float u=cosf(angle)*size,v=sinf(angle)*size,t=.128f*size;
-        line(x-u*.45f,y-v*.45f,x+u*.41f,y+v*.41f,t,c);
-        for(float f:{-1.f,1.f})
-            line(x+.0f*u-.36f*v*f,y+.0f*v+.36f*u*f,x+.44f*u,y+.44f*v,t,c);
-    }
-    // Parallel way bars share the negative space of the H.
-    void emblem(float x,float y,float r,Ink c){
-        for(int i=0;i<2;++i)for(int j=0;j<2;++j)
-            rect(x+r*(i*.64f+j*.196f),y,r*.148f,r,c);
-        rect(x+r*.327f,y+r*.419f,r*.34f,r*.16f,c);
-    }
-    void serial(float x,float y,int id,Ink c){
-        int n=0;
-        for(int i=0;i<19;++i){int d=1+hashXY(i,0,id)%4;rect(x+n,y,d,11,c);n+=d+2;}
-    }
-    void rows(float x,float y,float width,int lines,Ink c,int id){
-        for(int j=0;j<lines;j++){
-            int a=0;while(a<width-8){
-                int n=5+hashXY(j,a,id)%20;rect(x+a,y+j*5,min(float(n),width-a),1.7f,c);a+=n+3;
-            }
-        }
-    }
-    Sheet finish(int id){
-        Sheet out;
-        for(int y=0;y<edge;++y)for(int x=0;x<edge;++x){
-            int sum[3]={},count=0;
-            for(int j=y*h/edge;j<(y+1)*h/edge;++j)
-                for(int i=x*w/edge;i<(x+1)*w/edge;++i){
-                    const auto px=pixels[j*w+i];
-                    sum[0]+=int(px>>16);sum[1]+=int((px>>8)&255);sum[2]+=int(px&255);++count;
-                }
-            auto grain=hashXY(x,y,id);
-            float dirt=(grain%13==0?int((grain>>8)%9)-5:0);
-            if((id<=15 || id>=24) && grain%113==1)dirt-=27;
-            for(int k=0;k<3;k++)out[(y*edge+x)*3+k]=byteOf(float(sum[k])/count+dirt);
-        }
-        return out;
-    }
-};
 const char *districts[]={"North Steps","Infirmary","Civic Offices","Station","Market","Heat Works"};
-constexpr Ink colours[]={orange,green,blue,red,ochre,0xC13B24};
-constexpr float right=0,left=3.141593f,up=-1.570796f,down=1.570796f;
+constexpr Livery precincts[]={
+    {hotPink,black}, {acid,white}, {rubine,white},
+    {electric,black}, {acid,black}, {rubine,black}
+};
 Sheet precinct(int id){
-    Print a(384,520,paper);
-    a.rect(0,0,384,22,colours[id]);
-    a.emblem(22,45,35,black);
-    a.type(78,45,19,"Highcross",black,232,false,1);
-    a.type(79,72,9,"METROPOLITAN DISTRICT",black,270,true);
-    a.rect(21,107,342,5,black);
-    a.type(11,146,208,"0"+to_string(id+1),id==3?red:black,362,false,1);
-    a.rect(21,351,342,8,black);
-    a.type(18,379,42,districts[id],black,348,false,1);
-    a.type(21,473,12,"SECTOR  /  "+string(1,'A'+id)+"     83 - 91",black,228,true);
-    a.serial(277,469,id,black);
-    return a.finish(id);
+    const auto [tab,field]=precincts[id];
+    const auto type=lettering(field);
+    Print a(384,520,field);
+    a.rect(0,0,384,22,tab);
+    a.emblem(22,45,35,type);
+    a.type(78,45,19,"Highcross",type,232,false,1);
+    a.type(79,72,9,"METROPOLITAN DISTRICT",type,270,true);
+    a.rect(0,107,384,252,tab);
+    a.type(11,127,208,"0"+to_string(id+1),lettering(tab),362,false,1);
+    a.type(18,379,42,districts[id],type,348,false,1);
+    a.type(21,473,12,"SECTOR  /  "+string(1,'A'+id)+"     83 - 91",type,228,true);
+    a.serial(277,469,id,type);
+    return worn(a,id,Stock::enamel,1.17f);
 }
 Sheet direction(int id){
     const char *names[]={"Station","Market Hall","Outpatients","Ash yard","Service subway","Way out",
@@ -165,12 +33,16 @@ Sheet direction(int id){
     constexpr int other[]={1,2,2,7,10,11,12};
     constexpr float turn[]={-.48f,up,-1.04f,-.68f,-.75f,-.75f,left};
     const int k=id>=121?other[id-121]:id-6;
-    Print a(672,192,black);
-    a.rect(0,0,171,192,(k==2 || k==5 || k==10)?green:k==8?blue:orange);
-    a.arrow(86,95,134,id>=121?turn[id-121]:dir[k],ivory);
-    a.type(193,37,61,names[k],ivory,450,false,1);
-    a.type(197,134,18,lower[k],paper,444,true);
-    return a.finish(id);
+    // Follow the destination's plate, including when the sign is across
+    // the district boundary. All outward arrows use the exit convention.
+    constexpr int zone[]={3,4,1,5,3,0,3,3,3,3,1,0,5};
+    const auto [tab,field]=k==5?Livery{acid,white}:precincts[zone[k]];
+    Print a(672,192,field);
+    a.rect(0,0,171,192,tab);
+    a.arrow(86,95,134,id>=121?turn[id-121]:dir[k],lettering(tab));
+    a.type(193,37,61,names[k],lettering(field),450,false,1);
+    a.type(197,134,18,lower[k],lettering(field),444,true);
+    return worn(a,id,Stock::enamel,1.04f);
 }
 
 // The two flaps of each digit are separate. The painted dots read in
@@ -178,12 +50,12 @@ Sheet direction(int id){
 Sheet departures(int id){
     bool bus=id==21;
     Print a(624,396,black);
-    a.rect(0,0,624,63,paper);
+    a.rect(0,0,624,63,bus?hotPink:electric);
     a.emblem(12,13,36,black);
     a.type(64,17,30,bus?"South buses":"Departures",black,340,false,1);
     a.type(482,20,24,"19  40",black,118,true,1);
-    a.type(17,73,11,"DUE",light);a.type(139,73,11,"DESTINATION",light);
-    a.type(393,73,11,"SERVICE",light);a.type(545,73,11,bus?"STAND":"TRACK",light);
+    a.type(17,73,11,"DUE",white);a.type(139,73,11,"DESTINATION",white);
+    a.type(393,73,11,"SERVICE",white);a.type(545,73,11,bus?"STAND":"TRACK",white);
     const char* train[]={"WAYFIELD","TOWER BANK","COUNTY RD","NORTH CUT","WEST PIER","WAYFIELD"};
     const char* places[]={"SOUTH END","NORTH STEPS","OUTPATIENTS","HEAT WORKS","SOUTH END","MARKET"};
     for(int row=0;row<6;row++){
@@ -196,7 +68,7 @@ Sheet departures(int id){
             int x=12+i*21;
             a.rect(x,y,19,44,soot);
             a.rect(x,y+1,19,2,grey);
-            Ink c=i<5 || i>23?paper:row==0 || row==2?ochre:ivory;
+            Ink c=i<5 || i>23?white:row==0?acid:row==2?hotPink:white;
             a.type(x+2,y+11,21,string(1,line[i]),c,18,true,1);
             a.rect(x,y+20,19,2,black);
         }
@@ -205,36 +77,36 @@ Sheet departures(int id){
 }
 Sheet signal(int id){
     bool power=id==23;
-    Print a(672,360,power?paper:0x132329);
-    auto ink=power?black:light;
+    Print a(672,360,power?white:black);
+    auto ink=power?black:white;
     a.type(19,19,26,power?"Feed and return":"Highcross  /  Control",ink,472,false,1);
-    a.type(554,21,17,power?"P 02":"H 04",power?red:ochre,96,true);
+    a.type(554,21,17,power?"P 02":"H 04",power?rubine:electric,96,true);
     a.rect(21,63,630,2,ink);
     for(int i=0;i<14;i++)for(int j=0;j<5;j++)a.disc(26+i*47,87+j*45,1.4f,steel);
     for(int i=0;i<3;i++){
         int y=119+i*53,turn=135+i*52;
-        Ink c=power?(i==0?red:green):(i==1?mint:paper);
+        Ink c=power?(i==0?rubine:electric):(i==1?acid:white);
         a.line(24,y,625,y,5,c);
         a.line(turn,y,turn+46,y-34,5,c);
         a.line(turn+46,y-34,422-i*29,y-34,5,c);
         a.line(422-i*29,y-34,462-i*29,y,5,c);
         for(int j=0;j<6;j++){
             int x=51+j*107;
-            a.disc(x,y,8,black);a.disc(x,y,4.6f,i==1?orange:mint);
+            a.disc(x,y,8,black);a.disc(x,y,4.6f,i==1?hotPink:acid);
             a.type(x-16,y+14,9,to_string(11+j+i*10),ink,50,true);
         }
         a.rect(572,y-9,72,19,c);
-        a.type(577,y-4,9,"0"+to_string(i+1),black,46,true);
+        a.type(577,y-4,9,"0"+to_string(i+1),lettering(c),46,true);
     }
     a.line(32,274,642,274,2,ink);
     for(int j=0;j<6;j++){
         a.type(30+j*106,289,11,power?"VALVE":"ROUTE",ink,78,true);
-        for(int i=0;i<4;i++)a.rect(31+j*106+i*20,310,16,22,i==j%4?orange:steel);
+        for(int i=0;i<4;i++)a.rect(31+j*106+i*20,310,16,22,i==j%4?hotPink:steel);
     }
     return a.finish(id);
 }
 Sheet machine(int id){
-    Ink bg=id==20?0x082A28:0x12202D, fg=id==20?mint:id==22?cyan:ochre;
+    Ink bg=black, fg=id==20?electric:id==22?acid:hotPink;
     Print a(480,344,bg);
     a.type(20,17,22,id==20?"06    FARE":id==22?"RX    01":"METER    83",fg,325,true);
     a.type(386,17,14,"14/12",fg,80,true);
@@ -264,8 +136,8 @@ Sheet poster(int id){
         "End of shift","City plan"};
     const char *sub[]={"LAST SERVICE   23 48","WINTER TARIFF   1991","BLOOD UNIT   /   B01","TRADING   06 - 14",
         "SAT   16 NOV   /   E10","TENANTS   /   A01","ISOLATE BEFORE REPAIR","SURVEY OFFICE   /   C03"};
-    Ink back[]={blue,orange,paper,ochre,black,paper,soot,green};
-    Ink front[]={ivory,black,red,green,cyan,blue,ochre,ivory};
+    constexpr Ink back[]={black,hotPink,white,acid,black,white,black,rubine};
+    constexpr Ink front[]={white,black,rubine,black,hotPink,black,acid,white};
     Ink ground=back[k],pigment=front[k];
     Print a(384,536,ground);
     a.emblem(22,17,28,pigment);
@@ -273,7 +145,7 @@ Sheet poster(int id){
     a.rect(21,57,342,3,pigment);
     switch(k){
     case 0:
-        a.disc(252,162,86,orange);
+        a.disc(252,162,86,electric);
         for(int i=0;i<10;i++)a.line(0,203+17*i,392,96+8*i,8,pigment);
         a.rect(0,323,384,48,ground);
         break;
@@ -281,43 +153,43 @@ Sheet poster(int id){
         for(int i=0;i<6;i++){
             a.line(33+i*58,353,33+i*58,213,22,black);
             a.line(33+i*58,215,70+i*58,170,22,black);
-            a.line(70+i*58,175,70+i*58,89,22,ivory);
+            a.line(70+i*58,175,70+i*58,89,22,white);
         }
         break;
     case 2:
-        a.disc(193,223,133,red);a.rect(168,131,50,181,paper);a.rect(102,197,182,48,paper);
+        a.disc(193,223,133,rubine);a.rect(168,131,50,181,white);a.rect(102,197,182,48,white);
         break;
     case 3:
         for(int i=0;i<3;i++)for(int j=0;j<2;j++){
             int x=75+116*i,y=151+j*122;
-            a.disc(x,y,53,(j+i)%2?red:pigment);
+            a.disc(x,y,53,(j+i)%2?rubine:pigment);
             a.line(x,y-36,x+20,y-66,16,black);
         }
         break;
     case 4:
         for(int i=0;i<12;i++)a.disc(158+i*11,222,142-11*i,i%2?ground:pigment);
-        a.disc(289,221,26,red);
+        a.disc(289,221,26,acid);
         break;
     case 5:
         for(int i=0;i<5;i++)for(int j=0;j<7;j++)
-            a.rect(19+i*71,91+j*39,64,32,j==4 && i==1?orange:pigment);
+            a.rect(19+i*71,91+j*39,64,32,j==4 && i==1?hotPink:pigment);
         break;
     case 6:
         for(int i=0;i<3;i++)
-            for(int j=0;j<4;j++)a.arrow(59+j*92,127+i*95,97,up+.79f,i==1?red:ochre);
+            for(int j=0;j<4;j++)a.arrow(59+j*92,127+i*95,97,up+.79f,i==1?hotPink:acid);
         break;
     case 7:
         for(int i=0;i<9;i++){
             float x=23+39*i;
             a.rect(x,94,33,235-13*(i%3),pigment);
-            a.line(x,329-13*(i%3),x+24,352-13*(i%3),5,orange);
+            a.line(x,329-13*(i%3),x+24,352-13*(i%3),5,black);
         }
         break;
     }
     a.type(17,390,46,title[k],pigment,351,false,1);
     a.rect(20,467,344,3,pigment);
     a.type(20,485,15,sub[k],pigment,347,true);
-    return a.finish(id);
+    return worn(a,id,Stock::paper,1.13f);
 }
 Sheet service(int id){
     const char *names[]={"Telephone","Tickets","District heat","Fire main","Clinic","Staff only","Lift  02","Stores",
@@ -325,9 +197,12 @@ Sheet service(int id){
     const char *issue[]={"LOCAL  /  TRUNK","COINS  /  RETURN","FEED   85 C","KEEP CLEAR","BLOOD BANK","AUTHORISED PERSONNEL",
         "CAPACITY   8","DELIVERIES","415 V   50 HZ","14  NOV  91","HIRE  /  RETURN","COIN  /  WASH","LAST PICKUP  17 40",
         "CABINET  07","EMERGENCY","SOUTHBOUND"};
-    int k=id-32;
-    auto stock=(k==3 || k==14)?red:k==8?ochre:k==5?orange:k==0||k==4?green:paper;
-    auto ink=stock==red||stock==green?ivory:black;
+    const int k=id-32;
+    constexpr Ink stockFor[]={
+        electric,black,rubine,rubine,acid,black,white,white,
+        acid,white,hotPink,electric,rubine,black,acid,black
+    };
+    const auto stock=stockFor[k],ink=lettering(stock);
     Print a(480,233,stock);
     a.rect(18,17,442,4,ink);
     a.emblem(18,36,38,ink);
@@ -336,18 +211,10 @@ Sheet service(int id){
     a.rect(18,172,442,4,ink);
     a.type(20,192,14,issue[k],ink,315,true);
     a.serial(366,193,k,ink);
-    return a.finish(id);
+    return worn(a,id,Stock::enamel,.93f);
 }
 // The finish sheets repeat at integer multiples of a structural bay.
 // R holds albedo, G marks seams or oxidation and B is glaze reflectance.
-float noise(int x,int y,int nx,int ny,int salt){
-    float u=x*float(nx)/edge,v=y*float(ny)/edge;
-    int i=int(u),j=int(v);u-=i;v-=j;
-    u=u*u*(3-2*u);v=v*v*(3-2*v);
-    auto sample=[&](int a,int b){return float(hashXY(a%nx,b%ny,salt)&255)/255.f;};
-    float a=sample(i,j),b=sample(i,j+1);
-    return a+(sample(i+1,j)-a)*u+v*(b-a+(sample(i+1,j+1)-b-sample(i+1,j)+a)*u);
-}
 Sheet finish(int id){
     Sheet a;
     for(int y=0;y<edge;y++)for(int x=0;x<edge;x++){
@@ -474,19 +341,19 @@ void stockRoom(Print &a) {
             const int h=k?50+(v>>8)%36:79+(v>>7)%8;
             if(x+w>382)break;
             const int top=y+91-h;
-            Ink fabric=k?cloth[(v>>6)%8]:mix(j<5?blue:j<11?grey:green,paper,(v>>9)%65);
+            Ink fabric=k?cloth[(v>>6)%8]:mix(j<5?0x1F568D:j<11?grey:0x17655F,white,(v>>9)%65);
             a.rect(x,top,w,h,fabric);
-            a.rect(x,top,1,h,mix(fabric,ivory,94));
+            a.rect(x,top,1,h,mix(fabric,white,94));
             a.rect(x+w-2,top,2,h,mix(fabric,black,111));
             a.rect(x+2,top+2,w-4,1,light);
             if(k){
-                a.rect(x+2,top+7,w-4,1,ochre);
-                a.rect(x+2,top+10,w-4,1,ochre);
-                for(int i=0;i<3;i++)a.rect(x+w*.42f,top+16+i*5,2,4,ivory);
-                if(j%4<2)a.rect(x+2,y+79,w-4,6,paper);
+                a.rect(x+2,top+7,w-4,1,acid);
+                a.rect(x+2,top+10,w-4,1,acid);
+                for(int i=0;i<3;i++)a.rect(x+w*.42f,top+16+i*5,2,4,white);
+                if(j%4<2)a.rect(x+2,y+79,w-4,6,white);
             }else{
-                a.rect(x+2,top+7,w-4,41,paper);
-                a.rect(x+2,top+7,w-4,6,j%6?ochre:red);
+                a.rect(x+2,top+7,w-4,41,white);
+                a.rect(x+2,top+7,w-4,6,j%6?acid:rubine);
                 a.type(x+4,top+17,8,to_string(j+1),black,w-7,true);
                 for(int i=0;i<3;i++)a.rect(x+4,top+30+4*i,w-8,1,grey);
                 a.disc(x+w*.5f,y+72,5,light);
@@ -496,8 +363,8 @@ void stockRoom(Print &a) {
         }
         a.rect(0,y+91,384,2,mix(black,steel,77));
     }
-    a.rect(0,288,384,96,paper);
-    a.rect(0,288,79,96,orange);
+    a.rect(0,288,384,96,white);
+    a.rect(0,288,79,96,hotPink);
     a.emblem(13,304,49,black);
     a.type(93,299,38,"Internal post",black,274,false,1);
     a.rect(95,345,271,3,black);
@@ -515,11 +382,10 @@ Sheet tenancies(int page,istream &directory) {
             ||key.size()!=3 || key[0]<'A'||key[0]>'F'||title.empty()||details.empty())
             throw runtime_error("Invalid Highcross directory entry "+to_string(number));
         int k=key[0]-'A',top=row*96;
-        const auto base=k==2 || k==3 ? soot : paper;
-        const auto type=base==soot ? ivory : black;
-        const auto tab=k==0 || k==4 ? black : ivory;
-        a.rect(0,top,384,96,base);
-        a.rect(0,top,88,96,colours[k]);
+        const auto [spot,field]=precincts[k];
+        const auto type=lettering(field),tab=lettering(spot);
+        a.rect(0,top,384,96,field);
+        a.rect(0,top,88,96,spot);
         a.emblem(9,top+10,12,tab);
         a.type(28,top+13,7,"HIGHCROSS",tab,55,true);
         a.type(7,top+34,37,key,tab,74,false,1);
@@ -529,30 +395,30 @@ Sheet tenancies(int page,istream &directory) {
         a.type(101,top+70,11,details,type,270,true);
     }
     if(page==26)stockRoom(a);
-    return a.finish(56+page);
+    return worn(a,56+page,Stock::enamel,.98f,4,page==26?1:4);
 }
 
-// Two-colour window vinyls. The public type grid stays fixed, the mark
-// and the ink belong to the tenant. These panels use reflected light.
+// The tenants choose their own marks inside the municipal type grid.
+// Window vinyls use reflected light.
 Sheet street(int id) {
     struct Plate { const char *title, *small; Ink stock,type,mark; };
     static constexpr Plate run[]={
-        {"Fruit","E 01    /    STALLS   01-14",ochre,black,red},
-        {"Fish","ICE    /    WHOLESALE",blue,ivory,cyan},
-        {"Milk","DAIRY    /    FRESH DAILY",paper,blue,orange},
-        {"Coffee","HOT FOOD    /    ALL DAY",0xA52D22,ivory,ochre},
-        {"Video","VHS   /   BETA   /   HI-FI",0x322356,ivory,0xFF537B},
-        {"Wash","SELF SERVICE    /    40 MIN",0x76D9D2,black,blue},
-        {"Books","NEW   /   USED   /   REPAIRS",orange,black,ivory},
-        {"Radio","SALES    /    SERVICE",0x243441,ivory,orange},
-        {"Chemist","PRESCRIPTIONS",green,ivory,mint},
-        {"Flowers","CUT    /    ARRANGEMENTS",0xF9B98C,black,red},
-        {"Print","COPIES    /    PHOTO",ivory,black,0xE74731},
-        {"Games","COIN    /    VIDEO",black,ivory,0xF5CC3D},
-        {"Live steam","ISOLATE BEFORE WORK",ochre,black,red},
-        {"Deliveries","KEEP ACCESS CLEAR",soot,ivory,ochre},
-        {"Fire point","DO NOT OBSTRUCT",red,ivory,ivory},
-        {"Post","LETTERS    /    PARCELS",0xB63528,ivory,ochre},
+        {"Fruit","E 01    /    STALLS   01-14",acid,black,rubine},
+        {"Fish","ICE    /    WHOLESALE",electric,black,white},
+        {"Milk","DAIRY    /    FRESH DAILY",white,black,electric},
+        {"Coffee","HOT FOOD    /    ALL DAY",rubine,white,black},
+        {"Video","VHS   /   BETA   /   HI-FI",black,white,hotPink},
+        {"Wash","SELF SERVICE    /    40 MIN",white,black,electric},
+        {"Books","NEW   /   USED   /   REPAIRS",hotPink,black,white},
+        {"Radio","SALES    /    SERVICE",black,white,electric},
+        {"Chemist","PRESCRIPTIONS",acid,black,black},
+        {"Flowers","CUT    /    ARRANGEMENTS",hotPink,black,white},
+        {"Print","COPIES    /    PHOTO",white,black,rubine},
+        {"Games","COIN    /    VIDEO",black,white,acid},
+        {"Live steam","ISOLATE BEFORE WORK",acid,black,rubine},
+        {"Deliveries","KEEP ACCESS CLEAR",black,white,electric},
+        {"Fire point","DO NOT OBSTRUCT",rubine,white,white},
+        {"Post","LETTERS    /    PARCELS",rubine,white,black},
     };
     static_assert(sizeof(run)/sizeof(*run)==103-87);
     const int i=id-87;
@@ -567,7 +433,7 @@ Sheet street(int id) {
         case 0:{
             for(int j=0;j<3;j++){
                 const float x=136+j*104.f;
-                a.disc(x,211,66,j==1?ivory:accent);
+                a.disc(x,211,66,j==1?white:accent);
                 a.line(x,148,x+18,101,10,ink);
                 a.disc(x+28,124,24,ink);
                 a.rect(x+18,124,36,24,bg);
@@ -609,7 +475,7 @@ Sheet street(int id) {
         case 4:{
             for(int j=0;j<5;j++){
                 float x=122+j*39;
-                Ink c=j==4?cyan:j==3?ink:accent;
+                Ink c=j==4?electric:j==3?ink:accent;
                 a.line(x,93,x+91,181,23,c);a.line(x+91,166,x,261,23,c);
             }
             for(int j=199;j<268;j+=8)a.rect(89,j,311,3,bg);
@@ -654,14 +520,15 @@ Sheet street(int id) {
         }
         case 10:{
             for(int j=0;j<6;j++) {
-                const Ink plates[]={ochre,red,0xCC3073,blue,green,black};
-                a.rect(94+j*49,104,46,133,plates[j]);a.disc(117+j*49,250,12,plates[j]);
+                constexpr Ink plates[]={acid,hotPink,rubine,electric,black,white};
+                a.rect(94+j*49,104,46,133,black);a.rect(97+j*49,107,40,127,plates[j]);
+                a.disc(117+j*49,250,12,j==5?black:plates[j]);
             }break;
         }
         case 11:{
             const int mask[]={31,17,17,31,4,4,4,31};
             for(int j=0;j<8;j++)for(int col=0;col<5;col++)
-                if(mask[j]&(16>>col))a.rect(184+col*23,89+j*23,20,20,j<4?accent:cyan);
+                if(mask[j]&(16>>col))a.rect(184+col*23,89+j*23,20,20,j<4?accent:hotPink);
             for(int j=0;j<3;j++)for(int side:{-1,1})a.rect(230+side*(97+j*24),152,18,18,ink);
             break;
         }
@@ -688,7 +555,7 @@ Sheet street(int id) {
             a.rect(109,247,261,8,accent);break;
         }
     }
-    return a.finish(id);
+    return worn(a,id,Stock::vinyl,1.07f);
 }
 
 // A plain enamel location marker. Only the live projector between the
@@ -698,48 +565,48 @@ Sheet wayOut(int id){
     constexpr const char *uses[]={"WEST  /  DISTRICT STEAM","NORTH  /  TRANSFER BAY",
                                   "SOUTH  /  STAFF ACCESS","EAST  /  CINDER YARD"};
     const int p=(id-103)%4;
-    Print a(768,192,paper);
-    a.rect(0,0,182,192,green);
-    a.arrow(91,96,132,id<107?left:right,ivory);
+    Print a(768,192,white);
+    a.rect(0,0,182,192,acid);
+    a.arrow(91,96,132,id<107?left:right,black);
     a.type(209,28,66,places[p],black,534,false,1);
     a.rect(212,115,531,4,black);
     a.type(212,140,19,"EXIT 0"+to_string(1+p)+"   /   "+uses[p],black,469,true);
-    a.emblem(715,138,23,green);
-    return a.finish(id);
+    a.emblem(715,138,23,black);
+    return worn(a,id,Stock::enamel,.98f);
 }
 
 Sheet route(int id){
     constexpr const char *stop[]={"North Steps","Infirmary","Civic Offices","West buses","Station Avenue"};
     int pos=(id-111)%5;
     if(id<116){
-        Print a(480,233,paper);
+        Print a(480,233,hotPink);
         a.rect(0,0,480,49,black);
-        a.type(15,12,23,"NIGHT BUS  /  ROUTE 06",ivory,426,true,1);
+        a.type(15,12,23,"NIGHT BUS  /  ROUTE 06",white,426,true,1);
         a.type(10,76,118,"0"+to_string(pos+1),black,168,false,1);
-        a.rect(204,72,246,9,orange);
+        a.rect(204,72,246,9,black);
         a.type(202,106,36,stop[pos],black,253,false,1);
         a.type(204,176,18,"HIGHCROSS",black,238,true);
-        return a.finish(id);
+        return worn(a,id,Stock::enamel,1.12f);
     }
-    Print a(624,396,paper);
+    Print a(624,396,white);
     a.rect(0,0,624,79,black);
-    a.emblem(16,16,40,ivory);
-    a.type(84,17,38,"Night line",ivory,331,false,1);
-    a.type(512,17,44,"06",ochre,92,false,1);
+    a.emblem(16,16,40,white);
+    a.type(84,17,38,"Night line",white,331,false,1);
+    a.type(512,17,44,"06",hotPink,92,false,1);
     a.type(20,101,17,"ROUTE MAP     /     1991",black,323,true);
     a.type(424,101,17,"23 48   LAST",black,176,true);
     for(int i=0;i<5;i++){
         float x=65+123*i,y=204+(i>2?42:0);
         if(i<4)a.line(x,y,x+123,y+(i==2?42:0),13,black);
-        a.disc(x,y,16,black);a.disc(x,y,9,i==pos?orange:paper);
+        a.disc(x,y,16,black);a.disc(x,y,9,i==pos?rubine:white);
         a.type(x-39,y+36,15,stop[i],black,98,false,1);
         a.type(x-10,y-52,18,"0"+to_string(1+i),black,40,true);
-        if(i==pos){a.rect(x-28,y+63,56,6,orange);a.disc(x,y,10,orange);}
+        if(i==pos)a.rect(x-28,y+63,56,6,rubine);
     }
     a.rect(20,329,583,4,black);
-    a.disc(35,363,12,orange);
+    a.disc(35,363,12,rubine);
     a.type(61,352,18,"You are here    /    "+string(stop[pos]),black,518,false,1);
-    return a.finish(id);
+    return worn(a,id,Stock::label,.69f);
 }
 
 #include "highcross-posters.hpp"

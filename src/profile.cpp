@@ -26,10 +26,18 @@ template<class T,class F> bool fields(T &profile,F bytes) {
     for (auto &arm:l.arms)
         if (!bytes(arm.frame) || !bytes(arm.parts) || !bytes(arm.charge) ||
             !bytes(arm.payload) || !bytes(arm.mode)) return false;
-    return bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
+    // Keep the original byte positions of jobs 0..7. Extra contracts use
+    // an optional suffix so unextended DC17 runners round-trip unchanged.
+    auto accepted=uint8_t(profile.accepted), secured=uint8_t(profile.secured);
+    bool ok=bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
            bytes(l.quick) && bytes(l.active) && bytes(l.turns) &&
-           bytes(profile.accepted) && bytes(profile.secured) && bytes(profile.wardrobe.voice) &&
+           bytes(accepted) && bytes(secured) && bytes(profile.wardrobe.voice) &&
            bytes(l.loss) && bytes(l.wornLoss) && bytes(l.extra);
+    if constexpr (!std::is_const_v<T>) {
+        profile.accepted=accepted;
+        profile.secured=secured;
+    }
+    return ok;
 }
 uint32_t checksum(const std::string &bytes) {
     uint32_t h=2166136261u;
@@ -49,6 +57,11 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
     profile.stored.encode(grids);
     profile.packed.encode(grids);
     data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
+    if((profile.accepted | profile.secured) > 255) {
+        data.append("JB01",4);
+        data.push_back(char(profile.accepted>>8));
+        data.push_back(char(profile.secured>>8));
+    }
     // Optional and versioned so earlier DC17 saves, including a full
     // sorting table, open with the two issued collections intact.
     if(!profile.wardrobe.untouched()) {
@@ -93,6 +106,12 @@ bool readProfile(std::istream &in,Profile &profile) {
     })) return false;
     const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
     if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos)) return false;
+    if(data.compare(pos,4,"JB01")==0) {
+        if(data.size()-pos<6)return false;
+        next.accepted|=uint16_t(bytes[pos+4])<<8;
+        next.secured|=uint16_t(bytes[pos+5])<<8;
+        pos+=6;
+    }
     auto &w=next.wardrobe;
     if(w.voice>=raiderCount)return false;
     w.look=wear::Outfit::issue(w.voice);

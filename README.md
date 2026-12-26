@@ -8,7 +8,7 @@ Kestrel, 1991. Eleven years after the black sun tore the street open under North
 
 [Watch the trailer](captures/Dead-Current-Promo.mp4) · [First Light storyboard](design/first-light/README.md) · [The Rip in 30 seconds](captures/Dead-Current-The-Rip-Storyboard.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)
 
-[Highcross, winter 1991](design/maps/highcross/README.md) · [World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
+[Blackpine Works](design/maps/blackpine/README.md) · [Highcross, winter 1991](design/maps/highcross/README.md) · [World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
 [Watch the 30-second showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
 
@@ -30,11 +30,15 @@ The canal road now runs between ice stores and shuttered shops. A service cut ca
 
 **[Highcross](design/maps/highcross/README.md)** is the fourth district. Start with `./play --map highcross` or choose Highcross at deployment. Use the railway to get your bearings. Head west from Station Avenue for the ticket concourse and Parcel Exchange. Head east for the long-distance booths and the subway ramps. The [Highcross field guide](design/maps/highcross/README.md#field-guide) pairs every floor plan with a view from inside.
 
-The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and all four districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
+**[Blackpine Works](design/maps/blackpine/README.md)** is the fifth district. Take the logging road to the sawmill, follow the spur into the melt shop or slip through the drainage works behind the military checkpoint. The long workshops connect the streets. Some are wide enough for a Hollow to follow. Start with `./play --map blackpine` or [play in the browser](https://orderandchaos-mkii.github.io/dead-current/play/?map=blackpine).
+
+The [street detail notes](design/maps/STREET-DETAIL.md) follow the fire stairs at Public Records, the cable runs outside Blackpine’s workshops and the things people left behind on Route 06.
+
+The native game is the primary build. The optional WebAssembly client uses the same C++ gameplay and all five districts. The online host, proximity microphone chat and shared exchange run in the desktop build. On a local checkout, run `python3 tools/site/package.py` once before opening the site directly from disk. A static HTTP server can serve `docs/` as it stands.
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the recovered tapes. Eight contract recordings unlock in the order you complete the jobs. Hand in all eight to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
+From the safehouse, open **Relay Log** for the recovered tapes. Ten contract recordings unlock in the order you complete the jobs. Hand in all ten to hear the final transmission. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
 
 ## First raid
 
@@ -111,6 +115,7 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 | [Breakwater](docs/atlas/index.html#map?district=B) | Vale · Milk teeth at Cold Store 7 · 240 CR<br>Ion · Undercurrent at Sounding Pier · 225 CR | Night Van, Pilot Dispatch, Fish Steps, Salt Lorry |
 | [Meridian Ward](docs/atlas/index.html#map?district=M) | Mara · Dead air at Meridian Exchange · 140 CR<br>Vale · Early edition at Night Press · 265 CR | Dust Lane, Luna Car Lift, Chapel Stairs, Radio Cabs |
 | [Highcross](design/maps/highcross/README.md) | Ion · Last train at Control Room · 255 CR<br>Mara · Return post at Parcel Exchange · 425 CR | Ambulance Ramp, Boiler Steps, Ash Siding, South Turnstile |
+| [Blackpine Works](design/maps/blackpine/README.md) | Ion · Cold pour at Furnace Control · 330 CR<br>Vale · Dead centre at Sight Assembly · 395 CR | Flume Steps, Scrap Lift, Night Bus, East Sluice |
 
 **Press M for the district map.** Preview [Switchyard](captures/ui/switchyard-plan.png), [Breakwater](captures/ui/breakwater-plan.png) and [Meridian Ward](captures/ui/meridian-plan.png) with the left and right arrows in solo planning. This also selects where you'll deploy. In a [live raid](captures/ui/meridian-map.png), the cyan arrow shows your position and facing. Gold diamonds mark your active contracts. Green gates show your assigned exits and any active pickup you've called. The range is a straight-line distance. The clock and enemies keep moving while the map is open.
 
@@ -154,7 +159,7 @@ sudo apt install build-essential cmake nodejs pkg-config libsdl3-dev libgl-dev l
 ./play --eco
 ```
 
-For a manual release build, keep the copied assets beside the executable. The build uses Node.js and Rust with Cargo to compile the four Studio plans and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
+For a manual release build, keep the copied assets beside the executable. The build uses Node.js and Rust with Cargo to compile the five Studio plans and generates the audio bank. Python enables additional asset tests. Runtime play requires neither tool.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

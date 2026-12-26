@@ -246,6 +246,10 @@ int main(int argc, char **argv) {
                 else if (map == "highcross")
                     area = 3;
 #endif
+#ifdef DC_BLACKPINE
+                else if (map == "blackpine" || map == "blackpine-works")
+                    area = 4;
+#endif
                 else
                     throw std::runtime_error("Unknown district for this build: " + map);
             } else if (arg == "--night")
@@ -274,6 +278,9 @@ int main(int argc, char **argv) {
                              "| --low | --high | --ultra] [--map switchyard|breakwater|meridian"
 #ifdef DC_HIGHCROSS
                              "|highcross"
+#endif
+#ifdef DC_BLACKPINE
+                             "|blackpine"
 #endif
                              "] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
                 return arg == "--help" ? 0 : 1;

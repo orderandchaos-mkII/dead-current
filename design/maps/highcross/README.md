@@ -14,12 +14,16 @@ The boundary measures **600 × 840 m**. There are six starts, four ways out, two
 
 Start by following Station Avenue north. Its 23 m carriageway runs for 801 m. Look for the link between the concrete towers. The railway crosses the street at a different angle and stays visible from the side roads.
 
-* **West along the piers** leads to D03. Read the clock between the signs, then follow the orange parcel sign towards the sorting belts at D01. Mara's *Return post* takes you here.
+* **West along the piers** leads to D03. Read the clock between the signs, then follow the blue Parcels sign towards the sorting belts at D01. Mara's *Return post* takes you here.
 * **East along the railway** brings you to the long-distance booths at D12. The two ramps beyond them dip under the tracks. The subway breaks sightlines to the station forecourt and commits you to a climb at the far end.
 * **North under the link** puts Public Records and the Control Room on opposite sides of the road. Ion's *Last train* takes you into C01. Look back across the street before leaving.
 * **South past the market** the paired flues and pipe bridges take over from the towers. Follow the freight edge towards Ash Siding or the queue rails to South Turnstile. Check which returns are open in your raid.
 
+The number on each section marker follows you down the street. At Civic Offices the rubine 03 turns around the corner of the fire stair, then repeats at eye level beside Public Records. The electric blue station arrows and acid green market signs pick up the colours on the map.
+
 ## Six neighbourhoods
+
+The [street detail notes](../STREET-DETAIL.md) trace the service towers, washing rails, missed collections and the failed cordon south of Public Records. In a raid, roaming horrors draw one territory each from the west, the avenue and the east. Each has four possible starting areas along the length of the city.
 
 | Section | Street character | Look inside |
 | --- | --- | --- |
@@ -57,16 +61,16 @@ python3 tools/weather-film.py --highcross --build build/highcross --ffmpeg ffmpe
 * Open **build/highcross/Highcross.html** directly in a browser. The guide works offline. It contains 48 district photographs and a separate view from each of the 169 floors. The survey omits opponents so that the doorways and spaces remain visible.
 * **Plan & floors** shows the two tested walks from each start. Choose an address, then a level and **See inside**. Select an entrance on the ground floor to see which Horrors fit with the door fully open. This tests physical clearance. A patrol may choose another route.
 * Use `#photo/lights`, `#plan/D01/0` or `#room/A11/1` on the guide URL to open a particular view. The [photographs](frames.cjs) and [floor views](floors.txt) use positions in game metres. Use `--reuse` only for changes to the guide's presentation. Regenerate the photographs after changing a mesh, a texture or a camera.
-* **build/highcross/Highcross.mp4** follows [22 short camera moves](walk.txt) at 1080p with the game mixer. It includes a flash of lightning. Each cut starts a new move. It takes considerably longer to cross the district on foot.
+* **build/highcross/Highcross.mp4** follows [24 short camera moves](walk.txt) at 1080p with the game mixer. It includes a flash of lightning. Each cut starts a new move. It takes considerably longer to cross the district on foot.
 
 ## Editing the district
 
 Start with the [street axes](../../../tools/studio-rs/src/highcross/streets.rs), [railway](../../../tools/studio-rs/src/highcross/rail.rs) and [address directory](../../../tools/studio-rs/src/highcross/addresses.rs). The bay dimensions are in three-metre units. The same address key ties the floor programme, door plate, stairs, stock, map and contract together. Keep the footprint clear of the approaches on both sides of the street.
 
-Place [fittings](../../../tools/studio-rs/src/highcross/fittings.rs) against a particular task. Leave a route from the door past the equipment to the rear room, stairs and supplies. The 817 search positions are candidates. A raid stocks a selection. The artwork compiler builds 144 texture pages from the directory, the [print drawings](../../../tools/districts/highcross-art.cpp) and [posters](../../../tools/districts/highcross-posters.hpp). Keep material and UV changes in step with the [district shader](../../../assets/highcross.glsl).
+Place [fittings](../../../tools/studio-rs/src/highcross/fittings.rs) against a particular task. Leave a route from the door past the equipment to the rear room, stairs and supplies. The 817 search positions are candidates. A raid stocks a selection. The artwork compiler builds 144 print and material pages plus one shared stencil sheet from the directory, the [print drawings](../../../tools/districts/highcross-art.cpp) and [posters](../../../tools/districts/highcross-posters.hpp). The [weathering pass](../../../tools/districts/sign-wear.hpp) ages each metal plate, paper poster and window transfer at its printed aspect ratio. The last three strips of the address book carry shelf stock and stay outside this pass. Keep material and UV changes in step with the [district shader](../../../assets/highcross.glsl).
 
 The [route checks](../../../tests/highcross.cpp) trace twelve cross-district walks and three lanes through the subway. The same test starts six simulated clients together and checks that each receives the correct district, movement and inventory. A separate vault crosses the limit of the original maps, where the same landing must be accepted in Highcross alone.
 
-[Floor clearance](../../../tests/field-clearance.cpp) covers 7,728 sampled bays with doors open. For the current build the narrowest measured passage is 94.8 cm for a 72 cm player. [Street spacing](../../../tests/field-spacing.cpp) samples 23,571 road positions. About 95% have torso-wide cover within eight metres. Of the tested sightlines between clear points 32 m apart, 44% remain open.
+[Floor clearance](../../../tests/field-clearance.cpp) covers 7,728 sampled bays with doors open. For the current build the narrowest measured passage is 94.8 cm for a 72 cm player. [Street spacing](../../../tests/field-spacing.cpp) samples 23,534 road positions. About 95.5% have torso-wide cover within eight metres. Of the tested sightlines between clear points 32 m apart, 44% remain open.
 
-The [patrol test](../../../tests/street-contact.cpp) replays 48 openings on each route type. In the current build, the simulated player saw a patrol in 47 openings on the direct paths and 11 on the service roads. Fighting between militia and raiders was audible in 19 and 24 respectively. A quieter-looking street can put you within earshot of a fight. Use the walk and a live raid to judge how the space feels at eye level.
+The [patrol test](../../../tests/street-contact.cpp) replays 48 openings on each route type. In the current build, the simulated player saw a patrol in 47 openings on the direct paths and 11 on the service roads. Fighting between militia and raiders was audible in 22 openings on each route type. A quieter-looking street can put you within earshot of a fight. Use the walk and a live raid to judge how the space feels at eye level.

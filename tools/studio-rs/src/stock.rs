@@ -110,6 +110,7 @@ fn labels(name:&str)->[&'static str;2]{
         "breakwater-docks"=>["Refrigeration kit","Tide gauge kit"],
         "meridian-ward"=>["Exchange log","Night desk kit"],
         "highcross"=>["Signal register","Unclaimed mail"],
+        "blackpine"=>["Furnace record","Optical standard"],
         _=>["",""]
     }
 }
@@ -319,6 +320,17 @@ pub(super) fn sites(
         let y=floor(p.x,p.z)+p.y;
         if let Some(a)=freight_stand(point,front(p.angle),y){
             regular.push(freight(point,y,a,p.angle));
+        }
+    }
+    if solved.blackpine {
+        // Each tool cart belongs to a specific station. Fail export on a
+        // blocked interaction instead of dropping the object from the raid.
+        for site in crate::blackpine::supplies().chain(solved.buildings.iter().flat_map(crate::blackpine::cases)) {
+            let [x,y,z]=site.point;
+            let point=vec2(x,z);
+            let at=stand(point,Vec2::from_array(site.facing),y,true)
+                .unwrap_or_else(||panic!("No access to {} at {x} {z}",site.name));
+            regular.push(make(point,y,at,(site.pool,site.name)));
         }
     }
     let mut sites:Vec<_>=missions.into_iter().flatten().collect();

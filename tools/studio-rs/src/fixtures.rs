@@ -70,7 +70,9 @@ fn booth(s:&mut MeshStream,f:Frame) {
         f.box3(s,0.82*side,0.07,0.,0.49,0.22,1.22,[0.40,0.08,0.12],4.);
         f.box3(s,0.82*side,0.33,0.,0.56,0.13,1.24,DINER_RED,4.);
         f.box3(s,0.82*side,0.445,0.,0.57,0.02,1.25,CREAM,4.);
-        f.box3(s,1.016*side,0.45,0.,0.18,0.58,1.24,DINER_RED,4.);
+        // The back stops inside the seat piping. A 1 mm difference
+        // disappeared in the packed mesh and the two colours flashed.
+        f.box3(s,1.005*side,0.45,0.,0.158,0.58,1.24,DINER_RED,4.);
         f.box3(s,1.012*side,1.023,0.,0.19,0.032,1.25,CREAM,3.);
         for i in 0..5 {
             let z=(i as f32-2.)*0.24;
