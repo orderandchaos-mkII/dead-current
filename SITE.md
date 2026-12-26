@@ -16,6 +16,12 @@ On GitHub select **Settings → Pages → Deploy from a branch → main → /doc
 
 Before sharing a release, verify `python3 tools/site/privacy.py`, the package check and a real launch. Never serve the whole working directory. The package builder accepts the site files and recognised media directories, checks relative links, validates the client’s file lengths and SHA-256 hashes, and verifies the completed ZIP. The source tree contains much larger authoring files that visitors do not need.
 
+## Media pack
+
+[Field Notes](docs/field-notes/index.html) is the standalone media library linked from the campaign’s Media section. It contains lightweight previews and the artwork. The thirty full-resolution MP4s and two ZIPs live in the [GitHub release](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12). Opening the gallery requests no video. The downloadable edition includes a local viewer and can play all films offline once both archives are unpacked.
+
+See the [capture guide](tools/reel/field-notes/README.md) for native recording, chapter times, browser checks and publishing. Run `npx playwright test field-notes.spec.cjs` from `tools/site` to check the homepage link, local previews, gallery controls and download destinations.
+
 ## Navigation and films
 
 Use [the navigation source](tools/site/navigation.cjs) for shared labels and destinations. Run these commands after changing them. The pages contain real links before any scripts run. Packaging also checks that all five copies match.

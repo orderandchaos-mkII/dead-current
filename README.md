@@ -6,6 +6,8 @@ Kestrel, 1991. Eleven years after the black sun tore the street open under North
 
 ![The tape desk under the amber light at Meridian Exchange, captured in game on Ultra](docs/atlas/views/M-reverse.webp)
 
+[**Media pack**](https://orderandchaos-mkii.github.io/dead-current/field-notes/) · [Full-resolution press kit and MP4s](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12) · [Capture guide](tools/reel/field-notes/README.md)
+
 [Watch the trailer](captures/Dead-Current-Promo.mp4) · [First Light storyboard](design/first-light/README.md) · [The Rip in 30 seconds](captures/Dead-Current-The-Rip-Storyboard.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)
 
 [Blackpine Works](design/maps/blackpine/README.md) · [Highcross, winter 1991](design/maps/highcross/README.md) · [World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [24 landmarks and the new concept art](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)

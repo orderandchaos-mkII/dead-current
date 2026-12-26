@@ -541,3 +541,25 @@ dialog video,dialog>img{display:block;max-height:calc(90svh - 130px);object-fit:
  .studio-teaser img+img{width:66%}
 }
 @media(max-width:450px){.studio-watch{gap:8px;padding:11px;font-size:10px}.studio-watch b{font-size:10px;padding-left:7px}}
+
+/* Field Notes gallery in Media. The videos load only in the gallery. */
+.field-link{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:20px;justify-content:space-between;align-items:flex-end;
+  padding:clamp(24px,3vw,54px);min-height:clamp(254px,22vw,346px);margin:0 0 16px;background:#0b1318;color:var(--pale)}
+.field-link img,.field-link:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:52% 53%}
+.field-link:before{content:'';z-index:-1;background:linear-gradient(92deg,#070d1afc,#070d1aaa 25%,transparent 48%),linear-gradient(0deg,#040d18a3,transparent 52%)}
+.field-copy{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.field-label,.field-open{font:700 14px/1.1 var(--mono);letter-spacing:.055em;color:var(--mint);text-transform:uppercase}
+.field-heading{font:400 clamp(44px,5vw,86px)/1.1 var(--cond);text-transform:uppercase;transform:skewX(-7deg)}
+.field-note{font:700 clamp(14px,1.15vw,18px)/1.4 var(--body)}
+.field-open{display:inline-flex;gap:13px;align-items:center;background:#fe396e;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+  padding:16px 20px;color:#080e11}
+.field-link:is(:hover,:focus-visible) .field-open{background:var(--mint)}
+@media(max-width:720px){
+  .field-link{min-height:394px;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:17px;padding:22px}
+  .field-link img{object-position:55% center}
+  .field-link:before{background:linear-gradient(0deg,#030b15fe,#030a13a1 37%,transparent 77%)}
+  .field-label{position:absolute;top:22px;font-size:12px;text-shadow:0 2px 6px #000}
+  .field-copy{gap:7px}
+  .field-note{max-width:16em}
+  .field-open{font-size:12px;padding:14px 16px}
+}

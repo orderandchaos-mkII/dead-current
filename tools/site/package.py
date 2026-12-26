@@ -17,6 +17,16 @@ DOCS=ROOT/'docs'
 BUILD=ROOT/'build'
 VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js','navigation.css','navigation.js'},
+  'field-notes': {'index.html','viewer.js','viewer.css','library.js'},
+  'field-notes/Brand': {'Dead-Current.svg','Dead-Current.png','Key-Art.jpg','Share.jpg','Story.jpg','Mark.svg'},
+  'field-notes/Guide': {'Cut-List.csv','Raid-Markers.csv','Shot-List.csv','Press-Notes.md'},
+  'field-notes/Guide/Chapters': {'Raids-'+name+'.vtt' for name in
+      ('Switchyard','Breakwater','Meridian-Ward','Highcross','Blackpine-Works')} |
+      {'Surfaces-After-Rain.vtt','Surfaces-Surface-Layers.vtt'},
+  'field-notes/Contact-Sheets': {name+'.jpg' for name in ('Films','Horrors','Places','Raider','Raids')},
+  'field-notes/Photos': {f'S{i:02}.webp' for i in range(1,81)},
+  'field-notes/Posters': {f'V{i:02}.webp' for i in range(1,31)},
+  'field-notes/Weather': {f'{i}-{key}.webp' for i in range(1,7) for key in ('dry','wet')},
   'world-builder': {'index.html','studio.css','studio.js','canal.jpg','plan.webp',
                     'world-studio.mp4','world-studio.vtt','world-studio.webp',
                     'world-studio-short.mp4','world-studio-short.vtt','world-studio-short.webp',
@@ -37,7 +47,7 @@ VALID={
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
-TYPES={'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
+TYPES={'field-notes/Guide/Previews':{'.webp'},'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
        'armoury/audio':{'.mp3'},'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
        'atlas/plans':{'.json'},'atlas/turns':{'.mp4','.webp'},'atlas/topology':{'.js'},
        'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
@@ -90,6 +100,29 @@ def verify():
     for parent,names in VALID.items():
         for name in names:
             require(str(PurePosixPath(parent)/name) in files,'Missing '+name)
+
+    # The optional player loads media on demand. Validate its data alongside
+    # the ordinary static hrefs without requiring the local recording folder.
+    board=(DOCS/'field-notes/library.js').read_text().split('window.dcLibrary=',1)
+    require(len(board)==2,'Missing public Field Notes catalogue')
+    library=json.loads(board[1].strip().removesuffix(';'))
+    require(library['mode']=='site','An offline catalogue cannot be published')
+    require(re.fullmatch(r'https://github\.com/orderandchaos-mkII/dead-current/releases/download/field-notes-[\d-]+/',
+                         library['release']),'Unexpected media release')
+    require([len(library[k]) for k in ('movies','photos','weather')]==[30,80,6],'Incomplete Field Notes')
+    for group,code,keys in [('photos','S',('thumb','file')),('movies','V',('thumb',)),('weather','',('dry','wet'))]:
+        for n,item in enumerate(library[group],1):
+            if code:
+                require(item['id']==f'{code}{n:02}','Field Notes ordering')
+            for key in (*keys,'track','stream'):
+                if key in item: require('field-notes/'+item[key] in files, 'Missing media file '+item[key])
+            if group=='movies':
+                require(item['download']==item['id']+'-'+item['file'].replace('/','-') and
+                        re.fullmatch(r'V\d\d-[\w-]+\.mp4',item['download']),item['id']+' download')
+                frames=[m['frame'] for m in item['chapters']]
+                require(frames==sorted(set(frames)) and all(0<=f<item['frames'] for f in frames),item['id']+' chapters')
+    previews={'field-notes/'+photo['thumb'] for photo in library['photos']} | {'field-notes/Guide/Previews/Front.webp'}
+    require(previews=={f for f in files if f.startswith('field-notes/Guide/Previews/')},'Gallery previews')
 
     base='https://orderandchaos-mkii.github.io/dead-current/'
     pages=set()

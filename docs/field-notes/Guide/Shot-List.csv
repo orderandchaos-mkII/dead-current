@@ -1,0 +1,123 @@
+ID,Section,Title,District,Capture,Path,Width,Height,Bytes,Frames,Duration (mm:ss:ff),Source,Source in (frame),Cover (frame),LUFS-I,dBTP,Description
+V01,Promos,Four Seconds,,Trailer edit,Promos/Four-Seconds.mp4,1920,1080,75345343,1632,00:54:12,,,682,-16.3,-2.3,"Search a district, fight through a patrol and jump through the extraction ring."
+V02,Promos,Within Earshot,,Trailer edit,Promos/Within-Earshot.mp4,1920,1080,46033498,975,00:32:15,,,603,-16.1,-1.4,A footstep draws the Listener. The warning calls get closer until the Undertide breaks the road.
+V03,Promos,Field Kit,,Trailer edit,Promos/Field-Kit.mp4,1920,1080,38209309,1073,00:35:23,,,635,-16.4,-4.8,Build a look in the character editor. See the same mantle under found gear and over the first-person arms.
+V04,Vertical,Four Seconds,,Portrait edit,Vertical/Four-Seconds.mp4,1080,1920,20040330,450,00:15:00,,,73,-17.2,-5.0,"A raid in fifteen seconds, from first contact to the open ring."
+V05,Vertical,Within Earshot,,Portrait edit,Vertical/Within-Earshot.mp4,1080,1920,19590723,450,00:15:00,,,79,-16.2,-1.8,"The Listener, the Choir and an Undertide breach."
+V06,Vertical,Field Kit,,Portrait edit,Vertical/Field-Kit.mp4,1080,1920,17577709,450,00:15:00,,,243,-16.5,-4.2,"From bare face to respirator, helmet and pack."
+V07,Districts,Switchyard,Switchyard,Camera tour,Districts/Switchyard.mp4,1920,1080,28476065,720,00:24:00,,,40,-20.2,-5.5,"Freight lanes, pump controls and the loading crane beneath the black sun."
+V08,Districts,Breakwater,Breakwater,Camera tour,Districts/Breakwater.mp4,1920,1080,28425063,720,00:24:00,,,33,-18.8,-2.1,"Cold stores, fish counters and warehouse fronts along the quay."
+V09,Districts,Meridian Ward,Meridian Ward,Camera tour,Districts/Meridian-Ward.mp4,1920,1080,28388715,720,00:24:00,,,39,-19.2,-5.2,"An arcade, a chapel and the rooms above the shop fronts."
+V10,Districts,Highcross,Highcross,Camera tour,Districts/Highcross.mp4,1920,1080,28343381,720,00:24:00,,,39,-19.8,-5.3,Look up from flooded pavements to the bridges between towers.
+V11,Districts,Blackpine Works,Blackpine Works,Camera tour,Districts/Blackpine-Works.mp4,1920,1080,28458106,720,00:24:00,,,48,-19.1,-1.8,"From the forest perimeter to the mill, cold furnace and barracks."
+V12,Playthroughs,Switchyard,Switchyard,Automated solo raid,Playthroughs/Switchyard.mp4,1920,1080,168057452,5037,02:47:27,,,1083,-19.7,-2.5,"524 m on foot, three searches and 136 shots fired. From deployment through extraction in one take."
+V13,Playthroughs,Breakwater,Breakwater,Automated solo raid,Playthroughs/Breakwater.mp4,1920,1080,168124073,5021,02:47:11,,,1487,-18.7,-3.3,"516 m on foot, three searches and 88 shots fired. From deployment through extraction in one take."
+V14,Playthroughs,Meridian Ward,Meridian Ward,Automated solo raid,Playthroughs/Meridian-Ward.mp4,1920,1080,162706670,4851,02:41:21,,,331,-18.3,-2.6,"485 m on foot, three searches and 58 shots fired. From deployment through extraction in one take."
+V15,Playthroughs,Highcross,Highcross,Automated solo raid,Playthroughs/Highcross.mp4,1920,1080,265614016,7881,04:22:21,,,1425,-19.2,-2.3,"904 m on foot, three searches and 93 shots fired. From deployment through extraction in one take."
+V16,Playthroughs,Blackpine Works,Blackpine Works,Automated solo raid,Playthroughs/Blackpine-Works.mp4,1920,1080,210388650,6252,03:28:12,,,1878,-19.6,-1.2,"752 m on foot, three searches and 96 shots fired. From deployment through extraction in one take."
+V17,Textures,After Rain,,Visual study,Textures/After-Rain.mp4,1920,1080,50895137,1080,00:36:00,,,450,-19.3,-4.1,"Six synchronised camera moves. Watch the rain change paving, puddles and reflected light."
+V18,Textures,Surface Layers,,Visual study,Textures/Surface-Layers.mp4,1920,1080,45432155,1050,00:35:00,,,36,-19.3,-4.7,Read the three channels of seven texture plates alongside the surfaces they shade.
+V19,Textures,Lived In,,Visual study,Textures/Lived-In.mp4,1920,1080,41612595,960,00:32:00,,,412,-19.2,-3.4,"CRT displays, industrial machinery, worn cabinets and wall posters across the five districts."
+V20,Textures,Blackpine Canopy,Blackpine Works,Visual study,Textures/Blackpine-Canopy.mp4,1920,1080,34057616,709,00:23:19,,,470,-19.2,-3.4,"Follow the crown silhouettes as the camera passes between the trees, ending at ground level with a weapon."
+V21,Clips,Militia Crossfire,,AI skirmish,Clips/Militia-Crossfire.mp4,1920,1080,25654785,535,00:17:25,,,39,-16.0,-3.1,Militia engage Hollows and a Kiln Ox. The camera follows the fight without drawing their attention.
+V22,Clips,Inside the Depot,Blackpine Works,Automated solo raid,Clips/Inside-the-Depot.mp4,1920,1080,29619373,618,00:20:18,Blackpine-Works,3726,71,-16.5,-3.6,"A close engagement between loading bays, with the Shrike running low."
+V23,Clips,Dockside Contact,Breakwater,Automated solo raid,Clips/Dockside-Contact.mp4,1920,1080,21875232,450,00:15:00,Breakwater,1194,383,-16.3,-1.0,A dockside shootout and a reload under the gantry lights.
+V24,Clips,Yard Approach,Switchyard,Automated solo raid,Clips/Yard-Approach.mp4,1920,1080,14117657,312,00:10:12,Switchyard,300,210,-17.9,-1.1,The approach to the first firefight through freight lanes.
+V25,Clips,First Find,Meridian Ward,Automated solo raid,Clips/First-Find.mp4,1920,1080,12674025,294,00:09:24,Meridian-Ward,821,151,-17.1,-1.6,"Search a sidearm case, choose an item and leave the room."
+V26,Clips,Clear Sight,Meridian Ward,Automated solo raid,Clips/Clear-Sight.mp4,1920,1080,17310470,351,00:11:21,Meridian-Ward / clean,405,185,-17.2,-1.5,An early firefight replayed with the interface hidden.
+V27,Clips,Cross Street,Highcross,Automated solo raid,Clips/Cross-Street.mp4,1920,1080,14031381,282,00:09:12,Highcross,4336,109,-15.6,-2.3,The Vesper on a rain-darkened road.
+V28,Clips,The Crossing,Switchyard,Automated solo raid,Clips/The-Crossing.mp4,1920,1080,19301903,455,00:15:05,Switchyard,4582,330,-17.7,-1.6,"Charge the portal, clear the ring and see the raid report."
+V29,Clips,Fitting Room,,Editor demonstration,Clips/Fitting-Room.mp4,1920,1080,7821421,568,00:18:28,,,307,-17.1,-5.0,"Try on a mask, change your outerwear and inspect the equipment slots."
+V30,Clips,Undertide,Highcross,Directed encounter,Clips/Undertide.mp4,1920,1080,11779800,240,00:08:00,,,118,-16.9,-3.9,The breach opens on a Highcross crossing. The Undertide lunges and catches the camera.
+S01,Places,Gantry,Switchyard,Environment,Screenshots/Places/Gantry.png,2560,1440,6361905,,,Places,,,,,
+S02,Places,Low voltage,Switchyard,Environment,Screenshots/Places/Low-Voltage.png,2560,1440,6207323,,,Places,,,,,
+S03,Places,Long wave,Switchyard,Environment,Screenshots/Places/Long-Wave.png,2560,1440,5778494,,,Places,,,,,
+S04,Places,Pump room,Switchyard,Environment,Screenshots/Places/Pump-Room.png,2560,1440,6144992,,,Places,,,,,
+S05,Places,On call,Switchyard,Environment,Screenshots/Places/On-Call.png,2560,1440,6420239,,,Places,,,,,
+S06,Places,Night shift,Switchyard,Environment,Screenshots/Places/Night-Shift.png,2560,1440,6521245,,,Places,,,,,
+S07,Places,East quay,Breakwater,Environment,Screenshots/Places/East-Quay.png,2560,1440,5698498,,,Places,,,,,
+S08,Places,Customs,Breakwater,Environment,Screenshots/Places/Customs.png,2560,1440,6107592,,,Places,,,,,
+S09,Places,Dockside,Breakwater,Environment,Screenshots/Places/Dockside.png,2560,1440,6104335,,,Places,,,,,
+S10,Places,Fish hall,Breakwater,Environment,Screenshots/Places/Fish-Hall.png,2560,1440,6272717,,,Places,,,,,
+S11,Places,Pressure,Breakwater,Environment,Screenshots/Places/Pressure.png,2560,1440,6352988,,,Places,,,,,
+S12,Places,Bulkhead,Breakwater,Environment,Screenshots/Places/Bulkhead.png,2560,1440,5665046,,,Places,,,,,
+S13,Places,Arcade,Meridian Ward,Environment,Screenshots/Places/Arcade.png,2560,1440,6184021,,,Places,,,,,
+S14,Places,Chapel,Meridian Ward,Environment,Screenshots/Places/Chapel.png,2560,1440,5461786,,,Places,,,,,
+S15,Places,Corner sign,Meridian Ward,Environment,Screenshots/Places/Corner-Sign.png,2560,1440,6696621,,,Places,,,,,
+S16,Places,Living room,Meridian Ward,Environment,Screenshots/Places/Living-Room.png,2560,1440,6050381,,,Places,,,,,
+S17,Places,Insert coin,Meridian Ward,Environment,Screenshots/Places/Insert-Coin.png,2560,1440,6438572,,,Places,,,,,
+S18,Places,Last Voice,Meridian Ward,Environment,Screenshots/Places/Last-Voice.png,2560,1440,5297723,,,Places,,,,,
+S19,Places,Crossing,Highcross,Environment,Screenshots/Places/Crossing.png,2560,1440,5145614,,,Places,,,,,
+S20,Places,Block 03,Highcross,Environment,Screenshots/Places/Block-03.png,2560,1440,5740914,,,Places,,,,,
+S21,Places,Fruit stall,Highcross,Environment,Screenshots/Places/Fruit-Stall.png,2560,1440,6530322,,,Places,,,,,
+S22,Places,Departure board,Highcross,Environment,Screenshots/Places/Departure-Board.png,2560,1440,6420579,,,Places,,,,,
+S23,Places,Operations,Highcross,Environment,Screenshots/Places/Operations.png,2560,1440,6487881,,,Places,,,,,
+S24,Places,Extraction pad,Highcross,Environment,Screenshots/Places/Emergency.png,2560,1440,5879776,,,Places,,,,,
+S25,Places,Forest line,Blackpine Works,Environment,Screenshots/Places/Forest-Line.png,2560,1440,5723952,,,Places,,,,,
+S26,Places,Smelter in a storm,Blackpine Works,Environment,Screenshots/Places/Smelter.png,2560,1440,5575463,,,Places,,,,,
+S27,Places,Perimeter,Blackpine Works,Environment,Screenshots/Places/Perimeter.png,2560,1440,5800928,,,Places,,,,,
+S28,Places,Cold furnace,Blackpine Works,Environment,Screenshots/Places/Cold-Furnace.png,2560,1440,5931987,,,Places,,,,,
+S29,Places,Barracks,Blackpine Works,Environment,Screenshots/Places/Barracks.png,2560,1440,5620706,,,Places,,,,,
+S30,Places,Heavy repair,Blackpine Works,Environment,Screenshots/Places/Heavy-Repair.png,2560,1440,6515652,,,Places,,,,,
+S31,Raids,Backlight,Switchyard,Raid with HUD,Screenshots/Raids/Backlight.png,2560,1440,5835646,,,Switchyard,1083,,,,
+S32,Raids,New magazine,Switchyard,Raid with HUD,Screenshots/Raids/New-Magazine.png,2560,1440,6047293,,,Switchyard,2533,,,,
+S33,Raids,Ring charging,Switchyard,Raid with HUD,Screenshots/Raids/Four-Seconds.png,2560,1440,6218875,,,Switchyard,4895,,,,
+S34,Raids,Cold-store shelves,Breakwater,Raid with HUD,Screenshots/Raids/Search.png,2560,1440,6457557,,,Breakwater,773,,,,
+S35,Raids,Point blank,Breakwater,Raid with HUD,Screenshots/Raids/Point-Blank.png,2560,1440,6078296,,,Breakwater,1487,,,,
+S36,Raids,Cold store,Breakwater,Raid with HUD,Screenshots/Raids/Cold-Store.png,2560,1440,6234338,,,Breakwater,2832,,,,
+S37,Raids,Long shadow,Meridian Ward,Raid with HUD,Screenshots/Raids/Long-Shadow.png,2560,1440,5562201,,,Meridian-Ward,331,,,,
+S38,Raids,Lumen,Meridian Ward,Raid with HUD,Screenshots/Raids/Lumen.png,2560,1440,6034957,,,Meridian-Ward,597,,,,
+S39,Raids,Patrol sidearm case,Meridian Ward,Raid with HUD,Screenshots/Raids/Sidearm-Case.png,2560,1440,2066278,,,Meridian-Ward,972,,,,
+S40,Raids,Vesper,Highcross,Raid with HUD,Screenshots/Raids/Vesper.png,2560,1440,5232910,,,Highcross,1425,,,,
+S41,Raids,Return fire,Highcross,Raid with HUD,Screenshots/Raids/Return-Fire.png,2560,1440,5482548,,,Highcross,4445,,,,
+S42,Raids,At the wall,Highcross,Raid with HUD,Screenshots/Raids/At-the-Wall.png,2560,1440,5338704,,,Highcross,4989,,,,
+S43,Raids,Tree line,Blackpine Works,Raid with HUD,Screenshots/Raids/Tree-Line.png,2560,1440,5742373,,,Blackpine-Works,116,,,,
+S44,Raids,Under the eclipse,Blackpine Works,Raid with HUD,Screenshots/Raids/Under-Eclipse.png,2560,1440,5897101,,,Blackpine-Works,1878,,,,
+S45,Raids,Warehouse,Blackpine Works,Raid with HUD,Screenshots/Raids/Warehouse.png,2560,1440,6855814,,,Blackpine-Works,3797,,,,
+S46,Horrors,Rasp,Switchyard,Directed encounter,Screenshots/Horrors/Rasp.png,2560,1440,6136023,,,Encounters,28,,,,
+S47,Horrors,Venin,Switchyard,Directed encounter,Screenshots/Horrors/Venin.png,2560,1440,5814674,,,Encounters,115,,,,
+S48,Horrors,Lost Property Man,Switchyard,Directed encounter,Screenshots/Horrors/Porter.png,2560,1440,6623797,,,Encounters,218,,,,
+S49,Horrors,Night Bell,Breakwater,Directed encounter,Screenshots/Horrors/Bell.png,2560,1440,6127443,,,Encounters,321,,,,
+S50,Horrors,Night Operator,Breakwater,Directed encounter,Screenshots/Horrors/Operator.png,2560,1440,6310615,,,Encounters,408,,,,
+S51,Horrors,The Listener,Breakwater,Directed encounter,Screenshots/Horrors/Listener.png,2560,1440,6599809,,,Encounters,504,,,,
+S52,Horrors,Rasp at the arcade,Meridian Ward,Directed encounter,Screenshots/Horrors/Arc-Light.png,2560,1440,6340988,,,Encounters,594,,,,
+S53,Horrors,Rasp in flight,Meridian Ward,Directed encounter,Screenshots/Horrors/Rush.png,2560,1440,6295955,,,Encounters,605,,,,
+S54,Horrors,Halo at the arcade,Meridian Ward,Directed encounter,Screenshots/Horrors/Prism.png,2560,1440,6325979,,,Encounters,696,,,,
+S55,Horrors,Plasma discharge,Meridian Ward,Directed encounter,Screenshots/Horrors/Discharge.png,2560,1440,6311591,,,Encounters,734,,,,
+S56,Horrors,Canker,Meridian Ward,Directed encounter,Screenshots/Horrors/Canker.png,2560,1440,5719840,,,Encounters,788,,,,
+S57,Horrors,Transformer Moth,Highcross,Directed encounter,Screenshots/Horrors/Moth.png,2560,1440,5069340,,,Encounters,891,,,,
+S58,Horrors,The Negative,Highcross,Directed encounter,Screenshots/Horrors/Negative.png,2560,1440,6004480,,,Encounters,976,,,,
+S59,Horrors,Toll Collector,Highcross,Directed encounter,Screenshots/Horrors/Collector.png,2560,1440,5501672,,,Encounters,1075,,,,
+S60,Horrors,Relay Hart,Blackpine Works,Directed encounter,Screenshots/Horrors/Hart.png,2560,1440,6051167,,,Encounters,1177,,,,
+S61,Horrors,Kiln Ox,Blackpine Works,Directed encounter,Screenshots/Horrors/Kiln.png,2560,1440,6141519,,,Encounters,1270,,,,
+S62,Horrors,Halo,Blackpine Works,Directed encounter,Screenshots/Horrors/Halo.png,2560,1440,6025385,,,Encounters,1367,,,,
+S63,Horrors,Checkpoint firefight,Blackpine Works,Directed encounter,Screenshots/Horrors/Firing.png,2560,1440,5889900,,,Encounters,1465,,,,
+S64,Horrors,Venin at the checkpoint,Blackpine Works,Directed encounter,Screenshots/Horrors/Toxic.png,2560,1440,6414699,,,Encounters,1476,,,,
+S65,Horrors,The Choir,Highcross,Directed encounter,Screenshots/Horrors/Choir.png,2560,1440,5595848,,,Incidents,166,,,,
+S66,Horrors,The Undertide,Highcross,Directed encounter,Screenshots/Horrors/Undertide.png,2560,1440,5412574,,,Incidents,394,,,,
+S67,Skirmishes,Fight at the gantry,Switchyard,AI skirmish,Screenshots/Skirmishes/Gantry-Fight.png,2560,1440,6208501,,,Incidents,567,,,,
+S68,Skirmishes,Crossfire at Highcross,Highcross,AI skirmish,Screenshots/Skirmishes/Crossfire.png,2560,1440,5241224,,,Incidents,708,,,,
+S69,Skirmishes,Kiln Ox ambush,Highcross,AI skirmish,Screenshots/Skirmishes/Kiln-Ox-Ambush.png,2560,1440,5557222,,,Incidents,840,,,,
+S70,Raider,Relay mantle,Meridian Ward,Equipment study,Screenshots/Raider/Mantle.png,2560,1440,6330975,,,Raider,34,,,,
+S71,Raider,Circuit hood,Switchyard,Equipment study,Screenshots/Raider/Circuit-Hood.png,2560,1440,6288057,,,Raider,134,,,,
+S72,Raider,Web rig,Switchyard,Equipment study,Screenshots/Raider/Web-Rig.png,2560,1440,6283730,,,Raider,230,,,,
+S73,Raider,Weave armour,Switchyard,Equipment study,Screenshots/Raider/Weave-Vest.png,2560,1440,6278066,,,Raider,326,,,,
+S74,Raider,Shell helmet,Switchyard,Equipment study,Screenshots/Raider/Shell-Helmet.png,2560,1440,6278375,,,Raider,422,,,,
+S75,Raider,Signal aerial,Switchyard,Equipment study,Screenshots/Raider/Signal-Aerial.png,2560,1440,6146461,,,Raider,509,,,,
+S76,Raider,Courier pack,Switchyard,Equipment study,Screenshots/Raider/Courier-Pack.png,2560,1440,6139295,,,Raider,605,,,,
+S77,Raider,Full kit,Meridian Ward,Equipment study,Screenshots/Raider/Full-Kit.png,2560,1440,6318532,,,Raider,728,,,,
+S78,Raider,Lumen discharge,Switchyard,Equipment study,Screenshots/Raider/Lumen-Fire.png,2560,1440,6250987,,,Raider,792,,,,
+S79,Raider,Running,Switchyard,Equipment study,Screenshots/Raider/Running.png,2560,1440,6094102,,,Raider,875,,,,
+S80,Raider,Cable wraps,Meridian Ward,Equipment study,Screenshots/Raider/Cable-Wraps.png,2560,1440,6448387,,,Raider,1022,,,,
+W01A,Comparison,Freight apron,Switchyard,Dry,Textures/Comparison/Freight-Dry.png,1920,1080,3527966,,,Comparison,,,,,Matched weather still
+W01B,Comparison,Freight apron,Switchyard,Rain,Textures/Comparison/Freight-Rain.png,1920,1080,3479229,,,Comparison,,,,,Matched weather still
+W02A,Comparison,Cold store,Breakwater,Dry,Textures/Comparison/Quayside-Dry.png,1920,1080,3436341,,,Comparison,,,,,Matched weather still
+W02B,Comparison,Cold store,Breakwater,Rain,Textures/Comparison/Quayside-Rain.png,1920,1080,3391611,,,Comparison,,,,,Matched weather still
+W03A,Comparison,Arcade,Meridian Ward,Dry,Textures/Comparison/Arcade-Dry.png,1920,1080,3603198,,,Comparison,,,,,Matched weather still
+W03B,Comparison,Arcade,Meridian Ward,Rain,Textures/Comparison/Arcade-Rain.png,1920,1080,3581244,,,Comparison,,,,,Matched weather still
+W04A,Comparison,Block 03,Highcross,Dry,Textures/Comparison/Block-03-Dry.png,1920,1080,3548758,,,Comparison,,,,,Matched weather still
+W04B,Comparison,Block 03,Highcross,Rain,Textures/Comparison/Block-03-Rain.png,1920,1080,3170858,,,Comparison,,,,,Matched weather still
+W05A,Comparison,Market,Highcross,Dry,Textures/Comparison/Market-Dry.png,1920,1080,3775341,,,Comparison,,,,,Matched weather still
+W05B,Comparison,Market,Highcross,Rain,Textures/Comparison/Market-Rain.png,1920,1080,3553788,,,Comparison,,,,,Matched weather still
+W06A,Comparison,Checkpoint,Blackpine Works,Dry,Textures/Comparison/Checkpoint-Dry.png,1920,1080,3085395,,,Comparison,,,,,Matched weather still
+W06B,Comparison,Checkpoint,Blackpine Works,Rain,Textures/Comparison/Checkpoint-Rain.png,1920,1080,3134699,,,Comparison,,,,,Matched weather still
