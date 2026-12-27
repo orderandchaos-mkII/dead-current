@@ -1,5 +1,39 @@
 const {test,expect,path,fs,root,results,base,serve,shot}=require('./serve-pages.cjs');
 serve();
+test('weather films load on demand and play with the correct captions and download',async({page})=>{
+  const requested=new Set();
+  page.on('request',r=>{if(r.url().endsWith('.mp4'))requested.add(r.url());});
+  await page.goto(base+'index.html#weather-films');
+  const links=page.locator('#weather-films a'),dialog=page.locator('#weather-player');
+  await expect(links).toHaveCount(2);
+  await links.first().scrollIntoViewIfNeeded();
+  await links.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+  expect([...requested]).toEqual([]);
+  for(const [i,name,title,duration] of [[0,'dead-current-atmosphere','Air in Motion',24.5],
+                                      [1,'field-weather','Field Weather',19.5]]){
+    if(i)await page.setViewportSize({width:390,height:844});
+    const link=links.nth(i),movie='media/'+name+'.mp4';
+    await expect(link).toHaveAttribute('href',movie);
+    await link.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleName(title);
+    await expect(dialog.locator('[download]')).toHaveJSProperty('href',base+movie);
+    const player=dialog.locator('video');
+    await expect.poll(()=>player.evaluate(v=>v.currentTime)).toBeGreaterThan(0);
+    expect([...requested].at(-1)).toEqual(base+movie);
+    expect(requested.size).toEqual(i+1);
+    expect(await player.evaluate(v=>v.duration)).toBeCloseTo(duration,1);
+    await expect(player).toBeInViewport({ratio:.99});
+    await expect(player.locator('track')).toHaveAttribute('src','media/'+name+'.vtt');
+    await player.evaluate(v=>{v.textTracks[0].mode='showing';v.currentTime=v.duration-1;});
+    await expect.poll(()=>player.evaluate(v=>!v.seeking&&v.textTracks[0].activeCues?.length===1)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    await expect(player).toHaveJSProperty('paused',true);
+    await expect(player).not.toHaveAttribute('src',/.+/);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+});
 test('gallery and district photographs open at native resolution',async({page})=>{
   await page.goto(base+'index.html#media');
   const gallery=page.locator('#gallery img');

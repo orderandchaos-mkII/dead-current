@@ -1,0 +1,5 @@
+district,profile,resolution,visibility,chrome,gpu,frames,average_hz,p95_interval_ms,p95_step_mix_ms,opening_peak_ms,opening_peak_step_mix_ms,heap_MiB,max_interval_ms,calls,triangles,copies,uploads
+Highcross,High,1600x900,before,159.0.8154.113,"ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",645,60,16.7,3.8,16.8,8,345.44,16.8,81.44,107943,0,0
+Blackpine Works,High,1600x900,before,159.0.8154.113,"ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",645,60,16.8,3.4,16.8,7.8,345.44,16.8,60.42,102606,0,0
+Highcross,High,1600x900,after,159.0.8154.113,"ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",645,60,16.8,4,16.8,10.5,349.25,16.8,88.06,80414,1227,13
+Blackpine Works,High,1600x900,after,159.0.8154.113,"ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)",645,60,16.8,3.7,16.8,8.3,348.69,16.8,63.41,76693,2102,15

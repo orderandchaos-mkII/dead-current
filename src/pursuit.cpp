@@ -55,7 +55,7 @@ float Game::exposure(int id,int n) const {
     float air=1;
     if(mapSize::full){
         if(d>fog::horizon+1.f)return 0;
-        air=fog::recognition(v.view(),q.view(),v.eye(bits),q.eye(bits),time*tick);
+        air=fog::sight(bits,time,v.view(),q.view(),v.eye(bits),q.eye(bits));
         if(air<=0)return 0;
     }
     const Ray view{v.view(),q.view(),v.eye(bits),q.eye(bits)};

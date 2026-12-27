@@ -68,6 +68,62 @@ void distribution(int area) {
              <<" compounds, high tier per 100: "<<rate(0)*100<<" / "<<rate(1)*100<<" / "<<rate(2)*100<<"\n";
 }
 
+// Isolate scheduling from combat. A player and a Hollow reach different
+// entrances after the first tick, while the other posts are still queued.
+void openingQueue(int area) {
+    auto host=std::make_unique<Game>(89);
+    auto &g=*host;
+    CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
+    vector<int> posts,circuits;
+    int beast=-1;
+    for(int j=0;j<actors;++j) {
+        g.a[j].hp=0;
+        if(j>=clients && j<firstVisitor) {
+            if(g.relief.opening[j]) (j<patrolStart ? posts : circuits).push_back(j);
+            if(g.a[j].faction==2) beast=j;
+        }
+    }
+    CHECK(posts.size()==firstShift && circuits.size()>1 && circuits.size()<=posts.size());
+    CHECK(beast>=clients);
+    const auto waiting=g.relief.opening.count();
+    g.time=militiaStart;
+    g.musterWatch();
+    CHECK(g.a[posts[0]].hp && g.a[circuits[0]].hp);
+    CHECK(g.relief.opening.count()==waiting-2 && g.relief.musterAt==militiaStart+1);
+    // A repeated call in the same tick may not drain another pair.
+    g.musterWatch();
+    CHECK(g.relief.opening.count()==waiting-2);
+    for(const auto *roster:{&posts,&circuits}) {
+        for(size_t n=1;n<roster->size();++n) {
+            const int id=(*roster)[n];
+            CHECK(g.relief.opening[id] && !g.a[id].hp && g.bots[id].dutyAt==militiaStart+int(n));
+        }
+    }
+    const int heldPost=posts[1],heldCircuit=circuits[1];
+    g.a[clients-1].pos=g.bots[heldPost].home;
+    g.a[beast].pos=g.bots[heldCircuit].home;
+    g.a[clients-1].hp=g.a[beast].hp=100;
+    ++g.time;
+    g.musterWatch();
+    CHECK(g.relief.opening.count()==waiting-2);
+    const int retry=g.time+2*60;
+    CHECK(g.bots[heldPost].dutyAt==retry && g.bots[heldCircuit].dutyAt==retry);
+    g.a[clients-1].hp=g.a[beast].hp=0;
+    for(int n=2;n<firstShift;++n) {
+        CHECK(g.relief.musterAt==militiaStart+n);
+        ++g.time;
+        g.musterWatch();
+        CHECK(g.a[posts[n]].hp==65);
+        if(n<int(circuits.size())) CHECK(g.a[circuits[n]].hp==65);
+    }
+    CHECK(g.relief.opening.count()==2 && g.relief.musterAt==retry);
+    g.time=retry;
+    g.musterWatch();
+    CHECK(g.relief.opening.none() && !g.relief.arrived);
+    CHECK(g.a[heldPost].hp==65 && g.a[heldCircuit].hp==65);
+    CHECK(g.relief.musterAt>=65*60);
+}
+
 void shifts(int area) {
     auto host=std::make_unique<Game>(89);
     auto &g=*host;
@@ -138,6 +194,7 @@ void shifts(int area) {
 int main() try {
     for(int i=0;i<districtCount;++i) {
         distribution(i);
+        openingQueue(i);
         shifts(i);
     }
 } catch (const std::exception &e) {

@@ -607,7 +607,7 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
     // both river banks before choosing a bridge. Keep exact A* in close
     // encounters. All paths still obey the same sweeps and exclusions.
     const float weight=mapSize::full && square(goal-from)>64*64 ? 1.08f : 1.f;
-    struct Record {float cost=1e10f;NodeId parent=none;bool finish=false,closed=false;};
+    struct Record {float cost=1e10f;NodeId parent=none;bool finish=false,closed=false,probed=false;};
     struct Step {
         float distance,estimate;
         NodeId id;
@@ -629,7 +629,7 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
         }
         Record &operator[](NodeId id){
             Record &v=table[id];
-            if(v.cost==1e10f && !v.finish)dirty.push_back(id);
+            if(v.cost==1e10f && !v.finish && !v.probed)dirty.push_back(id);
             return v;
         }
     };
@@ -648,6 +648,8 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
         state[i].finish=true;
     });
     if (finishes.none()) return false;
+    // The first dirty records are exactly the possible final corners.
+    const size_t finishCount=state.dirty.size();
     mesh.near(from,linkRange,[&](NodeId i){
         if(!finishes.test(mesh.nodes[i].component[band]))return;
         const Vec p=mesh.nodes[i].at;
@@ -658,6 +660,63 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
 #ifdef DC_FULL_DISTRICTS
     const auto lift=bits.shutter();
 #endif
+    auto linkEnd=[&](NodeId i) {
+        return size_t(i+1)<mesh.nodes.size() ? mesh.nodes[i+1].start : mesh.links.size();
+    };
+    auto nearLift=[&]([[maybe_unused]] Vec at) {
+#ifdef DC_FULL_DISTRICTS
+        return lift.y<1.88f && inside(at,lift,linkRange+pad);
+#else
+        return false;
+#endif
+    };
+    auto passable=[&](Vec a,Vec b,const Link &link,[[maybe_unused]] bool byLift) {
+        if(beast) {
+            if(!mask) {
+                if(!horrorWalk(a,b,bits,hull))return false;
+            } else {
+                if(!(link.flags&mask))return false;
+                if((link.flags&dynamic) && BodySweep(a,b,pad).doors(bits,hull.height))return false;
+            }
+        } else if(measured) {
+            if(mesh.widths[link.band()]<pad)return false;
+#ifdef DC_FULL_DISTRICTS
+            if(byLift && Sweep(a,b,pad).touches(lift))return false;
+#endif
+            if(link.gates() && Sweep(a,b,pad).gates(bits,link.gates()))return false;
+        } else if(!walkable(a,b,bits,pad))return false;
+        return !avoidances.crosses(a,b);
+    };
+    // A shutter, an occupied post or a particular Hollow's shoulders can
+    // isolate the destination inside a larger static component. For a long
+    // search, check a small region backwards from all possible finishes.
+    // Only an exhausted, disconnected region proves the goal unreachable.
+    auto isolated=[&] {
+        array<NodeId,256> pending;
+        if(finishCount>pending.size())return false;
+        size_t count=finishCount;
+        std::copy_n(state.dirty.begin(),count,pending.begin());
+        for(size_t n=0;n<count;++n) {
+            const auto i=pending[n];
+            if(state.table[i].cost<1e10f)return false;
+            const auto end=linkEnd(i);
+            for(size_t k=mesh.nodes[i].start;k<end;++k) {
+                // Graph inserts both directions with identical flags. Test
+                // the incoming direction, including any dynamic exclusions.
+                const auto &edge=mesh.links[k];
+                const auto j=edge.to;
+                const auto &r=state.table[j];
+                if(r.finish || r.probed)continue;
+                const Vec p=mesh.nodes[j].at;
+                if(!passable(p,mesh.nodes[i].at,edge,nearLift(p)))continue;
+                if(r.cost<1e10f || count==pending.size())return false;
+                state[j].probed=true;
+                pending[count++]=j;
+            }
+        }
+        return true;
+    };
+    int expanded=0;
     while (!queue.empty()) {
         auto top=queue.top();queue.pop();
         const NodeId i=top.id;
@@ -676,32 +735,17 @@ static bool solve(Vec from,Vec goal,WorldState bits,vector<Vec> &out,const Hazar
             if (!straight(from,out.back())) out.push_back(last);
             return true;
         }
-        size_t end=size_t(i+1)<mesh.nodes.size() ? mesh.nodes[i+1].start : mesh.links.size();
-#ifdef DC_FULL_DISTRICTS
-        const bool nearLift=lift.y<1.88f && inside(mesh.nodes[i].at,lift,linkRange+pad);
-#endif
+        if(mapSize::full && ++expanded==512 && isolated())return false;
+        const auto end=linkEnd(i);
+        const bool byLift=nearLift(mesh.nodes[i].at);
         for (size_t k=mesh.nodes[i].start;k<end;++k) {
             const auto &link=mesh.links[k];
             const float next=top.distance+link.cost();
             Record &to=state.table[link.to];
             if (to.closed || next>=to.cost) continue;
             Vec p=mesh.nodes[link.to].at;
-            if(beast) {
-                if(!mask) {
-                    if(!horrorWalk(mesh.nodes[i].at,p,bits,hull))continue;
-                } else {
-                    if(!(link.flags&mask))continue;
-                    if((link.flags&dynamic) && BodySweep(mesh.nodes[i].at,p,pad).doors(bits,hull.height))continue;
-                }
-            } else if(measured) {
-                if(mesh.widths[link.band()]<pad)continue;
-#ifdef DC_FULL_DISTRICTS
-                if(nearLift && Sweep(mesh.nodes[i].at,p,pad).touches(lift))continue;
-#endif
-                if(link.gates() && Sweep(mesh.nodes[i].at,p,pad).gates(bits,link.gates()))continue;
-            } else if(!walkable(mesh.nodes[i].at,p,bits,pad))continue;
-            if (avoidances.crosses(mesh.nodes[i].at,p)) continue;
-            if(to.cost==1e10f && !to.finish)state.dirty.push_back(link.to);
+            if(!passable(mesh.nodes[i].at,p,link,byLift))continue;
+            if(to.cost==1e10f && !to.finish && !to.probed)state.dirty.push_back(link.to);
             to.cost=next;
             to.parent=i;
             queue.push({next,next+weight*length(p-goal),link.to});

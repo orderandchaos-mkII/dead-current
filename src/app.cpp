@@ -873,6 +873,7 @@ void App::update(float dt, int observer) {
             audio.mixer.sound(e, listener, viewer, game.bits,game.time);
         }
         audio.mixer.impactsFor(game,listener,viewer);
+        audio.mixer.debris(listener,game.bits,scene.airFx);
         audio.unlock();
     }
     if (!alive && v.descent<0 && audio.out) {

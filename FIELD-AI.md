@@ -23,7 +23,11 @@ The [district plans](src/district-activity.hpp) connect the fixed guard posts wi
 | Highcross | 12 | 52 | 22 | 12 |
 | Blackpine Works | 12 | 52 | 22 | 13 |
 
-These are staffing targets. A blocked approach can postpone an arrival. The new militia start at least 49 m from player insertions and the extra Hollows at least 45 m away. Named visitors, relief and rivals have their own slots. The first guard shift waits ten seconds and checks who can see its entry points. A late patrol looks for an undermanned route that has been quiet long enough to loot. Keep an eye on [replacement timing](src/relief.cpp) when moving a nest or changing the size of a patrol.
+These are staffing targets. A blocked approach can postpone an arrival. The new militia start at least 49 m from player insertions and the extra Hollows at least 45 m away. Named visitors, relief and rivals have their own slots.
+
+The first watch starts ten seconds after deployment. Each simulation tick admits at most one member of the original garrison and one from the extra circuits. The 32 garrison checks run from tick 600 through 631. Squadmates have consecutive slots within each roster. A queued guard has no visible body, voice or collision. At the assigned tick the game checks current sightlines, shutter positions and nearby occupants. A blocked slot retries two seconds later without delaying the next guard.
+
+A late patrol looks for an undermanned route that has been quiet long enough to loot. Keep an eye on [replacement timing](src/relief.cpp) when moving a nest or changing the size of a patrol.
 
 Run the `district-activity`, `garrison`, `field-stock`, `street-contact`, `horror-clearance` and `traversal` tests after adjusting a district. The network format uses three actor mask words for the full districts. Update host and clients together.
 

@@ -40,11 +40,58 @@ WEB(dcResize) void dcResize(int w,int h) {
     height=std::max(1,h);
     if (game) game->ui.w=720.f * width / height;
 }
+#ifdef DC_ATMOSPHERE_LAB
+// Layer selection and counters exist only in the local timing harness.
+static int selectedLayers=dc::atmosphere::All;
+WEB(dcLab) void dcLab(int mask){selectedLayers=mask&dc::atmosphere::All;}
+WEB(dcPlumes) int dcPlumes(){return game->scene.airFx.emitted;}
+WEB(dcWakes) int dcWakes(){return game->scene.airFx.wakes;}
+// Isolated WebGL regression views. These are the same two cameras as
+// panel and dayrain in tools/atmosphere/probe.cpp. No profile is saved.
+WEB(dcSurface) int dcSurface(bool panel,int frame){
+    using namespace dc;
+    if(!game || game->page!=Raid || game->game.bits.district!=4 || frame<0 || frame>1000)return -1;
+    auto &app=*game;
+    auto &g=app.game;
+    auto &me=g.a[0];
+    auto &p=g.p[0];
+    auto &r=app.scene;
+    g.time=frame+1;
+    g.bits.weatherSeed=24;
+    g.bits.doors&=~1;
+    const int slide=panel?std::max(0,14-std::abs(frame-14)):0;
+    g.bits.position(0,slide);
+    me.pos=panel?Vec{80.5f,-135.67f}:Vec{-40.23f,356.21f};
+    me.deck=0;
+    p.gear.worn[Head-Head]=Visor;
+    // The pale Courier cuff on the two-handed pistol pose exposed the
+    // forearm end at the bottom of the view, especially on dark roads.
+    me.outfit.set(wear::Coat,wear::Courier,wear::Pearl);
+    p.gear.active=Holster;
+    auto &k=p.gear.arms[Holster];
+    k={Kite};
+    k.charge=k.capacity();
+    for(int i=1;i<actors;i++)g.a[i].hp=0;
+    View v;
+    v.quality=View::High;
+    v.menu=false;
+    me.yaw=v.yaw=panel?3.14159f:.52f;
+    me.pitch=v.pitch=panel?-.173f:.115f;
+    r.airFx.directed=true;
+    r.airFx.seconds=v.time=frame*tick;
+    r.updateEffects(g,tick,0);
+    r.render(g,0,v,width,height);
+    return int(r.airFx.wet);
+}
+#endif
 WEB(dcInit) void dcInit(unsigned seed,int w,int h,bool sound) {
     using namespace dc;
     if(game) assetError("Game already running");
     const string assets="assets/";
     game=new App(seed,assets);
+#ifdef DC_ATMOSPHERE_LAB
+    game->scene.airFx.layers=selectedLayers;
+#endif
     dcResize(w,h);
     game->scene.init(assets);
     game->ui.init(assets);

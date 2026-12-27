@@ -114,7 +114,9 @@ for(const key of 'YBM'){
   const stock=d.markers.filter(p=>p.approach)
   // Each searchable case has an approach pin. With --native, the
   // comparison below also checks the exact count and every coordinate.
-  assert.equal(stock.length,{Y:388,B:332,M:321}[key])
+  // Includes the extra instrument benches, workshop pads and escorts
+  // placed by the contested loot pass in Studio's stock.rs.
+  assert.equal(stock.length,{Y:431,B:361,M:351}[key])
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
   assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:40,B:27,M:12}[key])
   assert.equal(stock.filter(p=>p.level).length,{Y:36,B:25,M:73}[key])

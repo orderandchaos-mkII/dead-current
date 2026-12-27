@@ -1,0 +1,9 @@
+district,profile,resolution,schedule,frames,p50_ms,p95_ms,p99_ms,max_ms,over_60hz,opening_peak_ms,worst_tick,p95_draws,p95_triangles,peak_rss_MiB
+Highcross,High,1600x900,original,15178,5.45,7.14,8.29,30.35,4,30.35,600,130,300821,1163.81
+Highcross,High,1600x900,staggered,12448,5.89,8.77,9.66,21.70,2,11.19,10564,131,302331,1163.12
+Highcross,Ultra,1920x1080,original,15178,7.15,9.44,10.85,33.92,8,33.92,600,130,300821,1183.08
+Highcross,Ultra,1920x1080,staggered,12448,7.14,9.91,11.64,23.90,2,8.11,10564,131,302335,1181.84
+Blackpine Works,High,1600x900,original,11921,5.50,7.68,8.70,27.57,2,27.57,600,103,321809,1168.61
+Blackpine Works,High,1600x900,staggered,12140,5.54,7.66,8.96,11.24,0,6.10,3281,101,307111,1169.28
+Blackpine Works,Ultra,1920x1080,original,11921,7.12,9.91,11.11,30.78,4,30.78,600,103,321809,1187.19
+Blackpine Works,Ultra,1920x1080,staggered,12140,6.97,9.42,10.24,12.04,0,7.42,9804,101,307111,1171.75

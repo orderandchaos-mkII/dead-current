@@ -46,7 +46,10 @@ struct MuzzleFlash {
     static constexpr float trailLife=.48f;
     float age=-1, scale=1, aim=0, light=0;
     unsigned seed=0;
-    bool local=false;
+    // A flash can be drawn on several frames. Only the first visible
+    // draw of a live report may seed any additional exhaust.
+    bool local=false, fresh=false;
+    uint16_t owner=0;
 };
 struct Gunfire {
     // Only the strongest nearby source needs a fragment light.

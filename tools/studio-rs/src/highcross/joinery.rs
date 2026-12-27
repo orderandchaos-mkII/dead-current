@@ -142,6 +142,7 @@ pub(super) fn furnish(s: &mut MeshStream, b: &SolvedBuilding, origin: Frame, o: 
         let dy = if level == 0 { 0. } else { level as f32 * b.style.story_height - FLOOR };
         for (index, (k, x, z, yaw)) in places(o.door_code(), level).enumerate() {
             let f = run(origin, x, dy, z, yaw);
+            let start = s.verts.len();
             let paint = if index % 2 == 1 { tint(fabric, 1.36) } else { fabric };
             match k {
                 Carriage => furniture::compact(s, f, index, accent),
@@ -202,6 +203,9 @@ pub(super) fn furnish(s: &mut MeshStream, b: &SolvedBuilding, origin: Frame, o: 
                     domestic::rug(s, run(f, 0., 0., 0.013, 0.), 2.28, 1.941, paint);
                     domestic::console(s, run(f, 0., 0., 1.437, SOUTH));
                 }
+            }
+            if let Some(survey) = &mut s.survey {
+                survey.fitted(o.address, k.entry().0, level, f, start..s.verts.len());
             }
         }
     }

@@ -139,7 +139,8 @@
       abi['glUniform'+type]=(id,...args)=>gl['uniform'+type](location(id),...args);
     }
     for (const op of ['ActiveTexture','BlendFunc','BlendFuncSeparate','CheckFramebufferStatus','Clear','ClearColor',
-        'ColorMask','CopyTexSubImage2D','DepthMask','DepthFunc','Disable','DrawArrays','Enable','EnableVertexAttribArray',
+        'ColorMask','CopyTexSubImage2D','DepthMask','DepthFunc','Disable','DrawArrays','DrawArraysInstanced',
+        'Enable','EnableVertexAttribArray','VertexAttribDivisor',
         'GenerateMipmap','PolygonOffset','ReadBuffer','RenderbufferStorage','Scissor','TexParameteri','VertexAttribPointer','Viewport']) {
       const method=op[0].toLowerCase()+op.slice(1);
       abi['gl'+op]=(...args)=>gl[method](...args);

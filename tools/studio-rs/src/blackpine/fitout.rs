@@ -301,6 +301,7 @@ pub(crate) fn equipment(s: &mut MeshStream, b: &SolvedBuilding, base: Frame) {
             }
             continue;
         }
+        let start = s.verts.len();
         match k {
             Bunk | Gurney => cot(s, f, k, w, d),
             Crate | Cartons => packing(s, f, k, w, d),
@@ -325,6 +326,9 @@ pub(crate) fn equipment(s: &mut MeshStream, b: &SolvedBuilding, base: Frame) {
                     _ => dispatch(s, g, k, w, d),
                 }
             }
+        }
+        if let Some(survey) = &mut s.survey {
+            survey.fitted(o.address, k.name(), p.1, f, start..s.verts.len());
         }
     }
 }

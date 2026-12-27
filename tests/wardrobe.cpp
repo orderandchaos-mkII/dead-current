@@ -405,6 +405,48 @@ void headgear() {
             }
     std::cout<<count<<" headgear fits checked\n";
 }
+// The last ring in garmentSleeve is 32 cm along the rest sleeve. Test
+// the end faces themselves. Checking only the elbow joint misses a cap
+// whose centre is below the screen but whose top edge is still visible.
+void sleeveEnds(const Renderer &r,int expected=2) {
+    int triangles=0;
+    for(size_t i=0;i+2<r.data.size();i+=3){
+        auto hem=[](const Vertex &v){return std::abs(v.paint.y+.52f)<.00001f;};
+        if(!hem(r.data[i]) || !hem(r.data[i+1]) || !hem(r.data[i+2]))continue;
+        ++triangles;
+        for(int j=0;j<3;j++){
+            const auto p=r.data[i+j].p;
+            CHECK(View::deviceFocal*p.y+p.z<0.f);
+        }
+    }
+    CHECK(triangles==6*expected);
+}
+void sleeveTravel(Renderer &r) {
+    w::Outfit look;
+    look.set(w::Coat,w::Courier,w::Pearl);
+    for(auto frame:frames){
+        Player p;
+        p.gear.active=isSidearm(frame)?Holster:Sling;
+        auto &k=p.gear.arms[p.gear.active];
+        k=Kit{frame};
+        p.reloadSpan=k.reloadSeconds(k.capacity());
+        p.reloadCount=k.capacity();
+        for(int i=0;i<=24;++i){
+            const float t=i/24.f;
+            View v;
+            auto draw=[&]{
+                r.data.clear();
+                r.device(p,v,Swing{p.grip()},{},{},1.47f,look);
+                sleeveEnds(r);
+            };
+            p.reload=0;
+            v.ads=t;p.shotAge=2;draw();
+            v.ads=0;p.shotAge=k.cooldown()*t;draw();
+            p.shotAge=2;v.gait.phase=t*2*pi;v.gait.move=v.gait.run=1;draw();
+            v.gait={};p.reload=p.reloadSpan*(1-t);draw();
+        }
+    }
+}
 // Project the same hip-fire triangles as scene.vert. A sleeve can have
 // the right fabric in the vertex buffer but sit offscreen or behind a gun.
 void visibleSleeves(Renderer &r) {
@@ -425,6 +467,7 @@ void visibleSleeves(Renderer &r) {
         draw(w::Ink);
         const auto carbon=r.data;
         draw(w::Pearl);
+        sleeveEnds(r);
         CHECK(r.data.size()==carbon.size() && r.data.size()%3==0);
         fabric.clear();rest.clear();
         for(size_t i=0;i<r.data.size();i+=3) {
@@ -457,6 +500,7 @@ void sleeves() {
     auto &r=*renderer;
     r.width=1280;r.height=720;
     visibleSleeves(r);
+    sleeveTravel(r);
     // Measure each arm section alone. A different hem, hood or open
     // jacket front can otherwise make a stale sleeve look like a pass.
     auto arms=[&](const w::Outfit &look,int role,float range) {
@@ -494,6 +538,7 @@ void sleeves() {
             r.thrownActor(a,game->bits,a.pos,true);
         } else if(pose==Phone) {
             r.receiveCall({},1,Receiver::cradle(0,0,game->bits),{},1.47f,sleeves);
+            sleeveEnds(r,1);
         } else {
             Player p{};
             p.gear.active=Sling;p.gear.arms[Sling]=Kit{Lumen};
@@ -502,6 +547,7 @@ void sleeves() {
             View v;
             v.ads=pose==Aiming?1.f:0.f;
             r.device(p,v,Swing{p.grip()},{},{},1.47f,sleeves);
+            sleeveEnds(r);
         }
         return fingerprint(r);
     };

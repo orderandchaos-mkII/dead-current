@@ -70,7 +70,7 @@
   }
   const districts={Y:'Switchyard',B:'Breakwater',M:'Meridian Ward'}
   const config={
-    map:['Maps',['blocks.js?v=2','map.js?v=2']],
+    map:['Maps',['blocks.js?v=2','map.js?v=3']],
     props:['Prop viewer',['shelf.js','placements.js','library.js','new-props.js','model.js','props.js']],
     turntables:['Turntables',['shelf.js','placements.js','../profiles.js','cast.js','turntables.js']],
     topology:['Topology',['topology/index.js','topology-render.js','topology.js']]
@@ -109,7 +109,7 @@
     if(tab==='map'){
       const k=params.get('district')
       const data='data-'+(Object.hasOwn(districts,k)?k:'Y')+'.js'
-      sources.push(window.FieldHistory?.data(data)||data)
+      sources.push(window.FieldHistory?.data(data)||data+'?v=3')
     }
     stage.innerHTML='<div class="loading">Opening '+config[tab][0].toLowerCase()+'…</div>'
     try{

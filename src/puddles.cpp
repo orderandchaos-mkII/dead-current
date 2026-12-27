@@ -1,4 +1,5 @@
 #include "puddles.hpp"
+#include "acoustic-space.hpp"
 
 namespace dc::rainfall {
 namespace {
@@ -83,10 +84,24 @@ const vector<uint8_t> &basins(int district) {
 void reset(int district) {
     if(unsigned(district)<districtCount)basinCache[district].clear();
 }
+int roomRoof(Vec p,WorldState bits) {
+    const int id=acoustic::roomAt(p,bits);
+    if(id<0)return canopyCode;
+    const auto &space=acoustic::plan(bits).spaces[id];
+    float top=elevation(space.centre,bits)+space.height;
+#ifdef DC_FULL_DISTRICTS
+    const auto &building=trial::layout(bits.district).interiors[id];
+    if(!building.finishes.empty())
+        top+=building.story*(building.upper.size()/building.finishes.size());
+#endif
+    return clamp(roofZero+int(std::round(top*4)),canopyCode+1,255);
+}
+
 // Interleave the basin field with the shelter footprint once at district load.
 // A room viewed from a doorway stays sheltered even if the camera is outside.
 vector<uint8_t> weatherMap(int district) {
     const auto &depth=basins(district);
+    WorldState bits{0,uint8_t(district)};
     vector<uint8_t> out(2*depth.size());
     for(size_t i=0;i<depth.size();++i)out[i*2]=depth[i];
     auto roof=[&](Vec center,float w,float d,float s=1.f,float c=0.f) {
@@ -96,7 +111,9 @@ vector<uint8_t> weatherMap(int district) {
         int z0=index(center.z-dz),z1=index(center.z+dz);
         for(int z=z0;z<=z1;++z)for(int x=x0;x<=x1;++x){
             float u=(x+.5f)*cell-mapSize::half-center.x,v=(z+.5f)*cell-mapSize::half-center.z;
-            if(std::abs(u*s-v*c)<w*.5f && std::abs(u*c+v*s)<d*.5f)out[2*(x+side*z)+1]=255;
+            if(std::abs(u*s-v*c)<w*.5f && std::abs(u*c+v*s)<d*.5f)
+                out[2*(x+side*z)+1]=uint8_t(roomRoof({(x+.5f)*cell-mapSize::half,
+                                                       (z+.5f)*cell-mapSize::half},bits));
         }
     };
     for(auto &r:world({0,uint8_t(district)}).rooms)roof(r,r.w,r.d);

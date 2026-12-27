@@ -205,7 +205,7 @@ Field.map=function(params){
     if(imageStore.has(src))return imageStore.get(src)
     const tile=new Image()
     tile.onload=()=>render()
-    tile.src=src
+    tile.src=src+'?v=3'
     imageStore.set(src,tile)
     return tile
   }
@@ -530,7 +530,7 @@ Field.map=function(params){
     if(shot&&p.id===shot.tag&&supplies.includes(shot.group))p=points[shot.group]
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
     if(p.trials)return `${shot?.occupied?`<div class="field-key">
-        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'On post at <strong>0:10</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
+        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'Arrived during <strong>0:10–0:11</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
     if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
     if(p.layer==='job')return `<p>Recover the <strong>${p.item.toLowerCase()}</strong> at this marked container. Return alive to deliver it.</p>`
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
@@ -641,7 +641,7 @@ Field.map=function(params){
   }
   function mini(v){
     const a=clamp((v.x-x0)/w,0,1)*100,b=clamp((v.z-z0)/h,0,1)*100
-    return `<button class="locator" aria-label="Return to the map" style="background-image:url(tiles/${K}-plan.webp)">
+    return `<button class="locator" aria-label="Return to the map" style="background-image:url(tiles/${K}-plan.webp?v=3)">
       <i style="left:${a}%;top:${b}%;transform:rotate(${v.yaw}rad)"></i></button>`
   }
   function showWalk(){

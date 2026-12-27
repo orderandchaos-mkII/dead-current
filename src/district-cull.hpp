@@ -38,8 +38,8 @@ struct DistrictRanges {
         trees.resize(n);
     }
     // Visit each packed vertex just once, before its upload block is freed.
-    void append(size_t cell,int start,int count,const uint8_t *bytes,V3 origin,float scale) {
-        constexpr int step=1024*3;
+    void append(size_t cell,int start,int count,const uint8_t *bytes,V3 origin,float scale,int triangles=1024) {
+        const int step=std::clamp(triangles,1,65536)*3;
         auto &stands=trees[cell];
         for(int offset=0;offset<count;offset+=step) {
             const int n=std::min(step,count-offset);
@@ -98,16 +98,20 @@ struct DistrictRanges {
             return true;
         }
     };
-    template<class Draw>
-    void silhouettes(size_t index,const Frustum &view,float reach,const Draw &draw) const {
+    template<class Draw,class Hidden>
+    void silhouettes(size_t index,const Frustum &view,float reach,const Draw &draw,const Hidden &hidden) const {
         for(const auto &s:trees[index]) {
             if(s.timber())continue;
             const auto box=s.bounds();
             const V3 delta=box.centre-view.eye;
             const float x=std::max(0.f,std::abs(delta.x)-box.half.x);
             const float z=std::max(0.f,std::abs(delta.z)-box.half.z);
-            if(x*x+z*z<reach*reach && view(box))draw(s.start,s.count);
+            if(x*x+z*z<reach*reach && view(box) && !hidden(box))draw(s.start,s.count);
         }
+    }
+    template<class Draw>
+    void silhouettes(size_t index,const Frustum &view,float reach,const Draw &draw) const {
+        silhouettes(index,view,reach,draw,[](const Box &){return false;});
     }
     template<class Inside,class Draw>
     void submit(size_t index,const Inside &inside,const Draw &draw) const {

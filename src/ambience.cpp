@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "atmosphere.hpp"
 #include "utility-clock.hpp"
 #include <fstream>
 
@@ -35,21 +36,28 @@ void Mixer::loadAmbience(const string &root){
             for(uint32_t j=0;j<n;j++)dest[j]=pcm[j]*(1.f/32768);
         }
     }
-    // One dry, non-looping impact. Keep the crisp splinters at mix rate.
-    if(!root.empty()){
-        std::ifstream file(root+"window.dca",std::ios::binary);
-        uint32_t magic=0,n=0;
+    // Keep short dry props at the native mix rate. Reject the complete
+    // bank on a bad length or truncated read, including a missing roll.
+    auto props=[&](const char *fileName,vector<float> &hit,vector<float> *tail=nullptr){
+        if(root.empty())return;
+        std::ifstream file(root+fileName,std::ios::binary);
+        uint32_t magic=0;
         uint16_t rate=0,count=0;
         auto read=[&](void *p,size_t size){return bool(file.read(static_cast<char*>(p),size));};
-        if(read(&magic,4) && magic==0x31414344 && read(&rate,2) && rate==hz &&
-           read(&count,2) && count==1 && read(&n,4) && n>=hz/4 && n<=3*hz) {
+        if(!read(&magic,4) || magic!=0x31414344 || !read(&rate,2) || rate!=hz ||
+           !read(&count,2) || count!=(tail?2:1))return;
+        for(int j=0;j<count;++j){
+            uint32_t n=0;
+            if(!read(&n,4) || n<(tail?hz/10:hz/4) || n>3*hz){hit.clear();return;}
             vector<int16_t> pcm(n);
-            if(read(pcm.data(),n*2)) {
-                windowBreak.resize(n);
-                for(uint32_t i=0;i<n;++i)windowBreak[i]=pcm[i]*(1.f/32768);
-            }
+            if(!read(pcm.data(),n*2)){hit.clear();return;}
+            auto &dst=j?*tail:hit;
+            dst.resize(n);
+            for(uint32_t i=0;i<n;++i)dst[i]=pcm[i]*(1.f/32768);
         }
-    }
+    };
+    props("window.dca",windowBreak);
+    props("tin.dca",tinClink,&tinRoll);
     // Integer cycles across two seconds. No phase jump on the mains buzz or
     // in the little three-bladed desk fan. Noise uses its own deterministic seed.
     uint32_t seed=92615437;
@@ -87,8 +95,48 @@ void Mixer::loadAmbience(const string &root){
         }
     }
 }
+// Consume the strongest contact since the last mix. Neither the rolling
+// loop nor the short strike can displace a gunshot or an attack cue.
+void Mixer::debris(const Actor &ear,WorldState bits,atmosphere::CanSound &can){
+    const float hit=can.impact;
+    can.impact=0;
+    auto &rolling=local[canLoop];
+    const float speed=can.rollSpeed;
+    if(tinRoll.empty() || tinClink.empty() || (!rolling.data && speed<=.24f && !hit))return;
+    Path path{};
+    if(speed>.13f || hit){
+        const auto routes=acoustics(ear.pos,ear.yaw,can.can,bits,ear.deck,0);
+        for(int i=0;i<routes.count;i++)if(routes.route[i].gain>path.gain)path=routes.route[i];
+    }
+    auto start=[&](Voice &v,const vector<float> &clip,float level,float pitch,bool loop){
+        if(level*path.gain<.002f)return;
+        v={};
+        v.data=&clip;
+        v.background=v.texture=true;
+        v.looping=loop;
+        v.volume=level;
+        v.rate=pitch;
+        v.source=can.can;
+        v.cursor=-path.delay*hz;
+        v.send=insideRoom?.17f:.04f;
+        v.aim(path);
+        v.alpha=v.toAlpha;
+        v.earDelay=float(v.lag);
+        if(!loop){v.l=v.toL;v.r=v.toR;}
+    };
+    const float gain=std::min(1.5f,.41f+.72f*speed);
+    const float pitch=std::min(1.38f,.57f+speed*.37f);
+    if(!rolling.data && speed>.24f)start(rolling,tinRoll,gain,pitch,true);
+    if(rolling.data){
+        rolling.volume=speed>.13f?gain:0;
+        rolling.rate=pitch;
+        rolling.source=can.can;
+        rolling.aim(path);
+    }
+    if(hit)start(local[canHit],tinClink,.63f*std::min(1.f,hit),.81f+.06f*(can.contacts%5),false);
+}
 void Mixer::stopLocal(){
-    if(fieldMap<0)return;
+    if(fieldMap<0 && !local[canLoop].data && !local[canHit].data)return;
     for(auto &v:local)v={};
     for(auto &v:voices)if(v.data==&valveBank)v={};
     fieldTick=fieldMap=-1;

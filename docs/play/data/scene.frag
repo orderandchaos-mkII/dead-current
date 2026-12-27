@@ -25,7 +25,7 @@ in vec3 P,inkRGB,N;
 #ifdef GL_ES
   precision highp sampler2DArray;
 #endif
-  uniform sampler2DArray prints,lootPaint,spatter,wallInk,floorFinish;
+  uniform sampler2DArray prints,lootPaint,spatter,wallInk,floorFinish,scraps;
   uniform bool floorDetail;
   uniform float time,flash,torch,flare;
   uniform vec4 muzzleLight;
@@ -458,20 +458,32 @@ in vec3 P,inkRGB,N;
       return col;
   }
 #ifdef FOG_REACH
+  uniform vec2 fogProfile;
   // Three samples along the ray, using the tiny existing noise texture.
   // Level zero matches the linear CPU sample for a bot's sight test.
-  float fogDensity(vec3 p){
+  float fogDensity(vec3 p,vec2 profile){
+    if(profile.x>0.){
+      // One byte shared with rainfall::roomRoof. Bus shelters keep out
+      // rain and let in fog. Ceiling height includes upper floors.
+      ivec2 size=textureSize(basins,0);
+      ivec2 at=clamp(ivec2((p.xz/GROUND_SPAN+.5)*vec2(size)),ivec2(0),size-1);
+      float roof=floor(texelFetch(basins,at,0).g*255.+.5);
+      if(roof>64. && p.y<=(roof-96.)*.25)profile=vec2(0.);
+    }
     vec2 uv=mat2(.039,-.027,.027,.039)*p.xz+fogClock*vec2(-.063,.018);
     float n=textureLod(tex,uv/128.,0.).r;
     float bank=smoothstep(.25,.75,n);
     float low=1.-smoothstep(0.,3.56,p.y+.37-2.1*bank);
-    return .018+.016*bank+low*(.005+.025*bank);
+    float haze=.011+.006*bank+min(1.,profile.x)*(.007+.010*bank);
+    return haze+profile.x*low*(.005+.025*bank)+profile.y*(.086+.025*bank);
   }
   float fogRange(float d){
     return 1.-smoothstep(FOG_SHOULDER,FOG_REACH,d);
   }
   float transmission(vec3 delta,float d){
-    float density=fogDensity(eye+delta*(1./6.))+fogDensity(eye+delta*.5)+fogDensity(eye+delta*(5./6.));
+    vec2 profile=fogProfile;
+    float density=fogDensity(eye+delta*(1./6.),profile)+fogDensity(eye+delta*.5,profile)
+                 +fogDensity(eye+delta*(5./6.),profile);
     return exp(-max(0.,d-3.)*density*(1./3.))*fogRange(d);
   }
   // Air between the eye and a surface carries diffuse light. The high
@@ -505,7 +517,7 @@ in vec3 P,inkRGB,N;
   }
   float effectFog(){
     float d=length(P-eye);
-    return exp(-max(0.,d-3.)*.035)*fogRange(d);
+    return transmission(P-eye,d);
   }
 #else
   float effectFog(){return 1.;}
@@ -625,7 +637,12 @@ in vec3 P,inkRGB,N;
     if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
-    int M=mode==7 ? 0 : material==85 ? 55 : material==86 ? 13 : material;
+    int M=mode==7 ? 0 : material==85 ? 55 : material==86 ? 13 : (material&255);
+    // Vertex::slide stores the closed position in the existing paint
+    // channel. Only the surface pattern uses it. Light, rain, reflections,
+    // shadows and the doorway mist still sample the current position P.
+    bool anchored=(material&256)!=0;
+    vec3 paintP=anchored?Fibre:P;
     // Faces keep the same cel shadows as the clothing. Reserve the
     // coarse crosshatching and hard lacquer highlights for fabric / gear.
     bool faceInk=M==110;
@@ -633,6 +650,23 @@ in vec3 P,inkRGB,N;
     // paint under the same ink, fog, local lights and night exposure.
     bool printedCase=M>=45 && M<50;
     vec3 C=inkRGB;
+    bool scrap=M==153;
+    if(scrap){
+      // A separate set of UVs for the printed area keeps pulp and torn
+      // edges fixed while the crop varies from one fragment to another.
+      int code=int(Fibre.z+.5),page=code>>6;
+      vec4 stock=texture(scraps,vec3(Fibre.xy,float(code&63)));
+      vec3 paper=stock.rgb;
+      if(page>0) {
+        vec3 crop=page<=24?texture(prints,vec3(C.xy,float(page-1))).rgb:
+                             texture(scraps,vec3(C.xy,float(page-25))).rgb;
+        float bleach=.067+.31*smoothstep(.811,.986,stock.g)+.27*(1.-stock.a);
+        vec3 offset=mix(crop,vec3(dot(crop,vec3(.27,.59,.14))),.18);
+        paper=stock.rgb*mix(offset*1.17+.034,vec3(.93,.87,.71),bleach);
+      }
+      // Dry fibres catch the light around dark soaked creases.
+      C=mix(paper*vec3(.34,.26,.24),paper,stock.a)*C.z;
+    }
 #ifdef HIGHCROSS
 #ifdef BLACKPINE
     if(M==148){
@@ -1224,7 +1258,7 @@ in vec3 P,inkRGB,N;
       vec3 d=P-eye;
       float l=max(.001,length(d));
       vec3 ray=d/l;
-      vec2 coord=abs(N.y)>.55?P.xz:vec2(P.x+P.z,P.y);
+      vec2 coord=abs(N.y)>.55?paintP.xz:vec2(paintP.x+paintP.z,paintP.y);
       float coarse=noise(coord*.62);
       float grit=noise(coord*8.);
       // Pixel footprint on the actual face, in metres. A grazing
@@ -1255,7 +1289,7 @@ in vec3 P,inkRGB,N;
       // Sample just outside the surface. On the two sides of a wall this
       // distinguishes a sunlit facade from the inside of the same room.
       vec2 weather=textureLod(basins,(P.xz+(groundSurface?vec2(0.):n.xz*.55))/GROUND_SPAN+.5,0.).rg;
-      float roof=weather.g;
+      float roof=min(1.,weather.g*4.);
       float outside=1.-.91*roof;
       // Rain wets exposed surfaces ahead of the flood line. After the
       // shower, the same slowly draining reservoir as footsteps takes over.
@@ -1268,7 +1302,7 @@ in vec3 P,inkRGB,N;
       if(actor && !prop) {
         // Keep the chromatic key above the head and let street lamps
         // describe the side of the figure that faces each practical light.
-        vec3 local=dot(pigmentPos,pigmentPos)>0.?pigmentPos:P;
+        vec3 local=dot(pigmentPos,pigmentPos)>0.?pigmentPos:paintP;
         marks=fibres(local,1.04);
         if(faceInk)marks=mix(vec4(.5,.5,0.,0.),marks,.19);
         base*=1.+.26*(marks.x-.5)+.14*(marks.y-.5);
@@ -1279,6 +1313,11 @@ in vec3 P,inkRGB,N;
         dark+=nearPaint*((marks.x-.5)*.239+(marks.y-.5)*.096-.438*marks.z);
       }
       if(prop)plate=mix(pigmentID(C,n,radiant),1.,smoothstep(14.,36.,l));
+      if(scrap){
+        plate=pigmentID(C,n,false);
+        base*=1.-.26*moisture;
+        dark*=.31;
+      }
       if(M==4){
         vec3 leaves=mix(vec3(.043,.067,.102),vec3(.182,.375,.217),smoothstep(.03,.95,N.y));
         base=mix(base,leaves,.47);
@@ -1587,7 +1626,7 @@ in vec3 P,inkRGB,N;
       if(M==3){
         // Rolled and painted steel. Project the roll along the actual face
         // so rotated buildings and equipment keep the same texture scale.
-        vec2 face=abs(n.y)>.62?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+        vec2 face=abs(n.y)>.62?paintP.xz:vec2(dot(paintP.xz,vec2(n.z,-n.x)),paintP.y);
         vec3 steel=texture(wallInk,vec3(face*.29,6.)).rgb;
         float bare=smoothstep(.19,.72,steel.g);
         float corrosion=bare*(1.-smoothstep(.12,.51,steel.b));
@@ -1710,7 +1749,7 @@ in vec3 P,inkRGB,N;
       }else if(actor){
         float side=dot(n,vec3(rot.y,0.,rot.x));
         vec3 key=normalize(vec3(-.531,.804,.284)-ray*.197);
-        float foil=.13+.49*smoothstep(1.36,1.62,pigmentPos.y);
+        float foil=.13+.49*smoothstep(1.36,1.62,anchored?0.:pigmentPos.y);
         if(M==14 || M==68)foil=.87;
         if(faceInk)foil=.105;
         col=painted(C,n,-ray,key,side,marks,foil,.982+flash*.79);
@@ -1729,8 +1768,8 @@ in vec3 P,inkRGB,N;
           float rim=sq(1.-abs(dot(n,ray)));
           col+=C*vec3(.29,.072,.033)*rim*(.55+marks.g);
         }
-        if(M==13||printedCase)col=engraving(col,P,n,marks);
-        col*=.78+.22*smoothstep(.04,.84,printedCase || fitted ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
+        if(M==13||printedCase)col=engraving(col,paintP,n,marks);
+        col*=.78+.22*smoothstep(.04,.84,printedCase || fitted || anchored ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
       }else col=base*(1.+dark+flash*.82+.638*dot(n-geometric,vec3(-.52,.72,.46)));
       // Light catches the paint around a fold. Break the stripe at
       // brush marks, narrow it with distance and keep the bevel in the
@@ -2201,8 +2240,8 @@ in vec3 P,inkRGB,N;
       // projecting the wall stock. A slow wobble comes from surface pigment.
       // The shadow tile scale is zero in Eco, Low and the inventory.
       if(skyTile.z>0.){
-        vec2 wallUV=vec2(dot(P.xz,vec2(geometric.z,-geometric.x)),P.y);
-        vec2 paperUV=groundSurface?P.xz:wallUV;
+        vec2 wallUV=vec2(dot(paintP.xz,vec2(geometric.z,-geometric.x)),paintP.y);
+        vec2 paperUV=scrap?Fibre.xy*.47:groundSurface?P.xz:wallUV;
         vec2 strokes=vec2(dot(paperUV,vec2(.725,.689)),dot(paperUV,vec2(-.438,.899)));
         strokes*=groundSurface ? vec2(7.2,9.11) : vec2(12.1,10.73);
         strokes+=vec2(.171,.103)*coarse+vec2(.033,.052)*marks.x;
@@ -2213,7 +2252,7 @@ in vec3 P,inkRGB,N;
         // carry that direction, as do sawn timber and glass.
         bool masonry=skin && (M==54 || M==55 || M==58);
         float waterResponse=groundSurface ? max(mirror,wet) : max(wetWall,glazeWall);
-        if(!radiant && !actor && !prop && (masonry || groundSurface) && l<35.){
+        if(!radiant && !actor && !prop && (masonry || groundSurface || scrap) && l<35.){
           float dry=smoothstep(.018,.098,intensity)*(1.-smoothstep(.23,.412,intensity));
           float shade=1.-smoothstep(.067,.294,intensity);
           float pen=crossStroke(strokes,grad,shade);
@@ -2224,7 +2263,8 @@ in vec3 P,inkRGB,N;
           float rest=1.-smoothstep(.015,.072,relief);
           float absorb=1.-smoothstep(.048,.69,waterResponse);
           float island=smoothstep(.39,.71,.31*marks.x+.51*coarse+.18*grit);
-          if(!groundSurface)island=max(.47*edgeWash,island*(1.-.71*marks.z));
+          if(scrap)island=.82;
+          else if(!groundSurface)island=max(.47*edgeWash,island*(1.-.71*marks.z));
           float budget=(.022+.281*island)*rest*absorb;
           col*=max(vec3(.10),1.-pen*dry*budget*weight*vec3(1.12,1.,.73));
         }

@@ -227,7 +227,9 @@ void liveNetwork() {
             CHECK(all.size<1200 && all.data[0]==uint8_t(Type::PackedMotion));
             if(!trial) {
                 auto bad=all;
-                bad.data[bad.size/2]^=128;
+                // A bit in the middle may be unused DEFLATE padding. Damage
+                // the zlib trailer so a valid payload must fail validation.
+                bad.data[bad.size-1]^=128;
                 CHECK(!in.observe(bad,s,copy,0));
                 bad=all;bad.put(uint8_t(0));
                 CHECK(!in.observe(bad,s,copy,0));

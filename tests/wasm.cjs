@@ -76,6 +76,10 @@ const gl=new Proxy({
   getShaderParameter:()=>true, getProgramParameter:()=>true,
   checkFramebufferStatus:()=>0x8cd5,
   drawArrays:()=>draws++,
+  drawArraysInstanced:(mode,first,count,copies)=>{
+    assert.ok(copies>0 && count>0 && count%3===0 && first%3===0);
+    draws++;
+  },
   bufferData:(target,data)=>{bytes+=data.byteLength||0;}
 },{get:(o,key)=>o[key]||(()=>({}))});
 
@@ -212,7 +216,15 @@ async function run() {
   assert.equal(windowBreak.length,12+2*windowBreak.readUInt32LE(8));
   const prints=data.get('assets/interiors.bin.gz');
   assert.equal(require('node:zlib').gunzipSync(prints).length,12*384*384*3);
-  for(const file of ['window.dca','interiors.bin.gz'])
+  assert.equal(require('node:zlib').gunzipSync(data.get('assets/litter.bin.gz')).length,40*128*128*4);
+  const tin=data.get('assets/tin.dca');
+  assert.equal(tin.toString('ascii',0,4),'DCA1');
+  assert.equal(tin.readUInt16LE(4),48000);
+  assert.equal(tin.readUInt16LE(6),2);
+  const contact=tin.readUInt32LE(8), roll=tin.readUInt32LE(12+2*contact);
+  assert.equal(tin.length,16+2*(contact+roll));
+  assert.ok(contact>0 && roll>contact);
+  for(const file of ['window.dca','tin.dca','interiors.bin.gz','litter.bin.gz'])
     assert.ok(data.get('assets/'+file).equals(fs.readFileSync(path.resolve(__dirname,'../assets',file))));
   const weather=data.get('assets/weather.dca');
   assert.equal(weather.toString('ascii',0,4),'DCW1');

@@ -486,6 +486,7 @@ void muzzles(Renderer &r,Game &g) {
         view.flare=1;
         auto keyframe=r.gunfire(g,0,view,eye,1.47f,roll);
         check(keyframe.source==0 && r.handling[0].frame==None,"scripted flare affected raid cues");
+        check(!keyframe.flashes[0].fresh,"scripted flare made exhaust");
         view.flare=0;
         g.events={shot};
         r.weaponEffects(g,0,0);
@@ -496,6 +497,7 @@ void muzzles(Renderer &r,Game &g) {
             check(fx.count==1 && fx.source==0,"missing muzzle");
             auto &flash=fx.flashes[0];
             check(flash.local && flash.style.frame==gun,"wrong emitter");
+            check(flash.owner==0 && flash.fresh==(ads==0),"exhaust did not follow a single report");
             V3 d=flash.at-eye;
             V3 lens{(d.x*std::cos(roll)-d.y*std::sin(roll))*focal/View::deviceFocal,
                     (d.x*std::sin(roll)+d.y*std::cos(roll))*focal/View::deviceFocal,-d.z};
@@ -507,6 +509,7 @@ void muzzles(Renderer &r,Game &g) {
             view.lightning=false;
             auto reduced=r.gunfire(g,0,view,eye,focal,roll);
             check(reduced.flashes[0].light<flash.light*.3f,"flash reduction");
+            check(!reduced.flashes[0].fresh,"repeated draw made more exhaust");
             view.lightning=true;
         }
         view.ads=0;
@@ -521,6 +524,7 @@ void muzzles(Renderer &r,Game &g) {
         g.events[0].timbre=4;
         r.weaponEffects(g,0,0);
         auto sleeve=r.gunfire(g,1,view,eye+V3{1,0,-2},1.47f,0);
+        check(sleeve.flashes[0].owner==0 && sleeve.flashes[0].fresh,"witness missed exhaust");
         check(sleeve.count==1 && lengthSq(sleeve.flashes[0].at-remote.flashes[0].at)>.001f,
               "witness flash missed sleeve");
         auto quiet=r.gunfire(g,0,view,eye,1.47f,0);

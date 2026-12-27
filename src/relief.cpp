@@ -11,17 +11,23 @@ using orders::decision;
 // An arrival needs actual cover from every living human. Looking away,
 // foliage, smoke, darkness and a temporarily blinded camera don't count.
 bool Game::unseenEntry(Vec entry,bool firstWatch) const {
-    // The initial shift can take up assigned indoor stations. A later
-    // reinforcement must walk in from a separate, empty street.
-    if (blocked(entry,bits,.54f) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
-    const float floor=elevation(entry,bits);
+    // Most rejected positions in a busy district are already occupied.
+    // Check every spacing constraint before tracing sightlines to players.
     for (int j=0;j<actors;++j) {
         const auto &other=a[j];
         if (other.hp<=0) continue;
         const float range=dist(entry,other.pos);
         const float gap=firstWatch ? (other.faction==1 ? 2.6f : 12.f) : 25.f;
         if (range<(j<clients ? 40.f : gap)) return false;
-        if (j>=clients) continue;
+    }
+    // The initial shift can take up assigned indoor stations. A later
+    // reinforcement must walk in from a separate, empty street.
+    if (blocked(entry,bits,.54f) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
+    const float floor=elevation(entry,bits);
+    for (int j=0;j<clients;++j) {
+        const auto &other=a[j];
+        if (other.hp<=0) continue;
+        const float range=dist(entry,other.pos);
         const Vec off=(entry-other.pos)*(1.f/range);
         const Vec across={-off.z*.4f,off.x*.4f};
         for (Vec at:{entry,entry+across,entry-across}) {
@@ -143,11 +149,12 @@ bool nestArrival(Game &g,int id,Vec nest,float phase) {
             if (alt.x<lo.x+1 || alt.x>hi.x-1 || alt.z<lo.z+1 || alt.z>hi.z-1)continue;
         }
 #endif
-        if (!nav::roamingStart(alt,g.bits,nav::body(g.a[id])) ||
-            !g.unseenEntry(alt) || g.guarded(alt,18.f))continue;
+        // A nest can try over a hundred offsets. Only sweep a full-sized
+        // body and its first stride once the approach is clear.
         bool close=false;
         for(int p=0;p<clients;++p) if(g.a[p].hp>0 && dist(g.a[p].pos,alt)<45.f)close=true;
-        if(close)continue;
+        if(close || g.guarded(alt,18.f) || !g.unseenEntry(alt) ||
+           !nav::roamingStart(alt,g.bits,nav::body(g.a[id])))continue;
         auto &v=g.a[id];
         const int type=int(hollow(v));
         v={};
@@ -239,15 +246,21 @@ void Game::relieveCasualties() {
 void Game::musterWatch() {
     relief.musterAt=limit+1;
 #ifdef DC_FULL_DISTRICTS
+    // The first visibility check and patrol path are expensive. Give the
+    // original watch and the district circuits one opening slot each per
+    // tick. Roster order keeps partners consecutive without consuming RNG.
+    int nextPost=time, nextCircuit=time;
     for (int id=clients;id<firstVisitor;id++) {
         auto &b=bots[id];
         if (!b.dutyAt) continue;
         if (relief.opening[id]) {
-            // Recheck the actual raid, including every live player's
-            // viewpoint and the current shutter positions. A watched post
-            // stays empty. It cannot summon a patrol behind the observer.
             if (time>=militiaStart && time>=b.dutyAt) {
-                if (unseenEntry(b.home,true)) {
+                int &next=id<patrolStart ? nextPost : nextCircuit;
+                const int slot=next++;
+                // A deferred guard stays off the map. Test occupants, every
+                // player and current shutters only on the actual arrival tick.
+                if (slot>time) b.dutyAt=slot;
+                else if (unseenEntry(b.home,true)) {
                     auto &v=a[id];
                     v.pos=b.home;
                     v.hp=65;

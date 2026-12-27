@@ -135,6 +135,130 @@ vec3 resolveEdge(vec2 uv,vec2 texel,vec3 original,vec4 east,vec4 west,vec4 north
     return mix(mix(original,along,.65),average,smoothstep(.18,.88,coverage)*.43);
 }
 
+// Local ground mist and rain on a fitted face shield.
+uniform sampler2D bank;
+uniform vec3 bankEye,bankRight,bankUp,bankForward;
+uniform vec4 bankOrigin;  // xz, reciprocal extent, seconds
+uniform vec4 bankAir;     // accumulated drift, bank amount, industrial dusk
+uniform vec4 bankLight;   // light xz, colour choice, strength
+uniform float bankCover;
+#ifdef GL_ES
+uniform float bankDatum;
+#endif
+vec4 bankAt(vec2 uv){
+    vec4 s=textureLod(bank,uv,0.);
+#ifdef GL_ES
+    s.r=s.r*16.+bankDatum;
+    s.b=(s.b*255.-128.)/127.;
+    s.a-=64./255.;
+#endif
+    return s;
+}
+vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
+    if(bankAir.z<=0.)return base;
+    float raw=textureLod(sceneDepth,uv,0.).r;
+    if(raw<=.03125)return base;
+    vec3 ray=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
+    if(ray.y>.07)return base;
+    float farT=min(22.,viewZ(raw));
+    if(farT<.62)return base;
+    // Restrict samples to the lower section of the ray. The sample
+    // height always comes from the local texel, including on a grade.
+    vec2 farUV=(bankEye.xz+ray.xz*farT-bankOrigin.xy)*bankOrigin.z;
+    float floorY=bankAt(clamp(farUV,0.,1.)).r;
+    float arrival=(bankEye.y-floorY-1.48)/max(.045,-ray.y);
+    float start=max(.16,min(arrival,farT*.84));
+    float lengthT=(farT-start);
+    float optical=0., lamp=0., edgeAir=0.;
+    // Spend more of the existing five samples near the floor when
+    // looking down. Weight each interval by its length on the ray.
+    float bias=.78*smoothstep(.12,.51,-ray.y);
+    for(int i=0;i<5;i++){
+        float u=(float(i)+.5)*.2;
+        float t=start+(u+bias*(u*(1.-u)-.01))*lengthT;
+        vec3 p=bankEye+ray*t;
+        vec2 fieldUV=(p.xz-bankOrigin.xy)*bankOrigin.z;
+        vec2 edge=min(fieldUV,1.-fieldUV);
+        float rim=smoothstep(.012,.165,min(edge.x,edge.y));
+        vec4 s=bankAt(fieldUV);
+        float h=p.y-s.x;
+        vec2 q=p.xz-bankAir.xy;
+        float swell=paper(q*.47+vec2(.38,.22)*h);
+        float curl=paper(vec2(.82*q.x+.53*q.y,.63*q.y-.78*q.x)*1.42
+                          +vec2(.23,-.11)*bankOrigin.w+vec2(.65,-.36)*h);
+        float grain=paper(vec2(q.x+.57*q.y,.67*q.y)*3.9+vec2(.37,.61)*h);
+        float tendrils=clamp(.54+swell*1.18+.72*curl+.35*grain,0.,1.);
+        float bankShape=smoothstep(-.32,.19,swell+.24*curl);
+        // Keep the leading edge thin when it slips under a doorway.
+        float inlet=clamp(-4.*s.w,0.,1.);
+        s.w=max(0.,s.w);
+        float depth=mix(1.,.28+.25*s.g,inlet);
+        float top=(.16+.93*tendrils+s.w*(1.28+.68*curl))*depth;
+        float height=1.-smoothstep(.06,top+.16,h);
+        float density=height*(.09+.92*bankShape)*mix(.34,1.,tendrils)*max(0.,1.+s.z*1.68);
+        density+=s.w*(.42+.37*curl)*(1.-smoothstep(.03,.89,h));
+        // At a threshold, break the thinning edge into short, low
+        // ribbons. Wind carries the same curls through the opening.
+        float edgeWeight=inlet*s.g;
+        float thread=smoothstep(-.24,.22,curl+.43*swell+.39*grain);
+        float front=edgeWeight*(.29+1.92*thread)*
+                    (1.-smoothstep(.035,.19+.30*thread,h));
+        float weight=rim*smoothstep(-.29,-.015,h)*(1.+bias*(1.-2.*u));
+        front*=max(0.,1.+s.z*1.68);
+        edgeAir+=front*weight;
+        density=(density*s.g+front)*weight;
+        optical+=density;
+        vec2 l=p.xz-bankLight.xy;
+        lamp+=density/(1.+.071*dot(l,l));
+    }
+    float thickness=optical*lengthT*.2*length(ray)*bankAir.z;
+    float alpha=(.60+.08*smoothstep(.65,1.34,bankAir.z))*(1.-exp(-thickness*1.7));
+    // Blend the local veil into the colour of the distant bank before
+    // the top of the ground field cuts the far end of the ray.
+    alpha*=1.-.57*smoothstep(9.,22.,farT);
+    vec3 cool=mix(vec3(.293,.421,.51),vec3(.38,.457,.521),bankAir.w);
+    cool+=vec3(.16,.15,.137)*edgeAir/max(.003,optical);
+    cool*=mix(vec3(1.),vec3(.39,.52,.61),bankCover)*(1.-.9*blackout);
+    vec3 tint=mix(vec3(.22,.265,.39),vec3(.52,.21,.058),bankLight.z);
+    cool+=tint*bankLight.w*lamp/max(.003,optical);
+    return mix(base,cool,alpha);
+}
+
+uniform bool wetLens;
+uniform sampler2D wetFilm;
+vec3 faceShield(vec3 base,vec2 uv,vec2 radial) {
+    // The lens is close to the eye. Read a defocused slope from the
+    // height of the water, including any new ridge between merging drops.
+    float h=textureLod(wetFilm,coord,0.).r;
+    float peripheral=smoothstep(.29,.76,length(radial*vec2(1.18,1.)));
+    if(h<.012 || peripheral<.001)return base;
+    vec2 dx=1.08/vec2(textureSize(wetFilm,0));
+    vec2 n=vec2(textureLod(wetFilm,coord+vec2(dx.x,0.),0.).r-
+                textureLod(wetFilm,coord-vec2(dx.x,0.),0.).r,
+                textureLod(wetFilm,coord+vec2(0.,dx.y),0.).r-
+                textureLod(wetFilm,coord-vec2(0.,dx.y),0.).r);
+    // Bend a soft sample of the actual street. Near a light the lower
+    // lip catches its colour. Over the sky the same bead reads dark.
+    vec2 lens=printStyle.zw*vec2(.5625,1.);
+    vec2 shift=n*lens*.048;
+    vec2 edge=printStyle.zw-.001;
+    vec2 tangent=vec2(-n.y,n.x)*lens*.012;
+    vec3 through=textureLod(scene,clamp(uv+shift+tangent,vec2(.001),edge),0.).rgb;
+    through+=textureLod(scene,clamp(uv+shift-tangent,vec2(.001),edge),0.).rgb;
+    vec3 surface=textureLod(scene,uv,0.).rgb;
+    vec2 high=uv+lens*(vec2(-.041,.193)+n*.092);
+    vec3 light=textureLod(scene,clamp(high,vec2(.001),edge),0.).rgb;
+    vec3 refraction=(.5*through-surface)*.89;
+    // An inclined highlight catches the underside of each bead. A thin
+    // track has opposing slopes and only a narrow lip facing the sky.
+    float rim=n.y-.32*n.x;
+    float ridge=smoothstep(.055,.71,rim)+.29*smoothstep(.12,.56,-n.x);
+    vec3 glint=(vec3(.068,.087,.103)+1.07*light)*ridge;
+    vec3 dark=base*(.036+.46*smoothstep(-.08,.65,-rim));
+    float density=smoothstep(.007,.38,h)*peripheral;
+    return mix(base,base+refraction+glint-dark,.79*density);
+}
+
 void main(){
     vec2 texel=1./settings.xy;
     vec2 uv=coord*printStyle.zw;
@@ -263,6 +387,10 @@ void main(){
     }
     // Wet, irregular ink on the glass. HUD text is drawn afterwards.
     // Keep the sight picture clear and skip all texture work at full health.
+    if(!preview) {
+        if(bankAir.z>0.)rgb=groundMist(rgb,uv,radial);
+        if(wetLens)rgb=faceShield(rgb,uv,radial);
+    }
     if(wound.x+wound.y>.001 && !preview) {
         float blood=min(1.,wound.x+wound.y);
         vec2 margin=1.-abs(radial);

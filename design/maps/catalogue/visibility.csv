@@ -1,0 +1,5 @@
+district,profile,resolution,frames,p50_ms,p95_ms,p99_ms,max_ms,over_60hz,opening_peak_ms,worst_tick,p95_draws,p95_triangles,mean_triangles,peak_rss_MiB,depth_skips,portal_skips,room_skips,page_faults,prefetched,evictions
+Highcross,High,1600x900,12448,5.72,7.79,9.49,30.25,3,11.78,105,156,245062,187578,1196.0,68459,27596,452,0,67,34
+Highcross,Ultra,1920x1080,12448,7.2,9.93,11.75,23.52,4,8.39,10564,156,245062,187579,1209.78,68459,27596,452,0,67,34
+Blackpine Works,High,1600x900,12140,5.49,7.24,8.12,11.95,0,6.23,8844,148,253378,168778,1200.36,30650,3802,0,0,95,8
+Blackpine Works,Ultra,1920x1080,12140,7.0,9.49,10.43,12.65,0,7.38,9798,148,253378,168778,1162.3,30650,3802,0,0,95,8

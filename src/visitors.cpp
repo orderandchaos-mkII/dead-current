@@ -2,6 +2,7 @@
 #include "visitor-pose.hpp"
 #include "rooms.hpp"
 #include "puddles.hpp"
+#include "district-fog.hpp"
 
 namespace dc {
 namespace {
@@ -26,7 +27,8 @@ bool person(const Game &g,int n) {
 }
 bool exposed(const Game &g,const Actor &v,const Actor &q) {
     const float eye=v.visitor()==V::Moth?v.eye(g.bits):v.floor(g.bits)+1.53f;
-    return !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) && !Ray{v.pos,q.view(),eye,q.eye(g.bits)}.loss(g.bits);
+    return fog::sight(g.bits,g.time,v.pos,q.view(),eye,q.eye(g.bits))>0 &&
+           !g.smoke({v.view(),q.view(),v.eye(g.bits),q.eye(g.bits)}) && !Ray{v.pos,q.view(),eye,q.eye(g.bits)}.loss(g.bits);
 }
 float turn(Actor &v,Vec point,float rate) {
     if(dist(point,v.pos)<.02f)return 0;

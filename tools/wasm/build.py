@@ -19,6 +19,7 @@ BUILD = Path("build/web")
 RAIDS = Path(os.environ.get("DC_ATLAS_BUILD", "build/raids"))
 SITE = Path("docs/play")
 DEST = Path(os.environ.get("DC_WEB_DEST", SITE))
+LAB = False
 BUILD.mkdir(parents=True, exist_ok=True)
 DEST.mkdir(parents=True, exist_ok=True)
 TARGET = "wasm32-unknown-unknown"
@@ -121,8 +122,8 @@ def stage(districts=("switchyard","breakwater","meridian","highcross","blackpine
     run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
-    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","window.dca","dialogue.dcv","patrol.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
-           *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","walls","interiors","floors","traders")]]
+    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","window.dca","tin.dca","dialogue.dcv","patrol.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+           *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","litter","walls","interiors","floors","traders")]]
     # The standalone firing range also calls stage, without a map screen.
     if maps:
         names.extend(n+"-map.bin.gz" for n in districts)
@@ -167,11 +168,20 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j","--jobs",type=int,default=min(6,os.cpu_count() or 1))
     parser.add_argument("--code-only",action="store_true")
+    parser.add_argument("--atmosphere-test",action="store_true",
+                        help="Build a separate, unpublished weather test for the browser probe")
     args=parser.parse_args()
+    if args.atmosphere_test:
+        LAB=True
+        BUILD=Path("build/atmosphere-web")
+        DEST=BUILD/"play"
+        DEST.mkdir(parents=True,exist_ok=True)
     run("cmake","-S",".","-B",RAIDS,"-DCMAKE_BUILD_TYPE=Release","-DDC_HIGHCROSS=ON","-DDC_BLACKPINE=ON")
     run("cmake","--build",RAIDS,"--target","district-layout")
     FLAGS,LLD=configure()
     FLAGS.extend(("-DDC_HIGHCROSS","-DDC_BLACKPINE"))
+    if LAB:
+        FLAGS.append("-DDC_ATMOSPHERE_LAB")
     link(args.jobs)
     if not args.code_only:
         package()

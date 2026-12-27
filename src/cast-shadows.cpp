@@ -11,12 +11,19 @@ constexpr float extent=18.f, liveExtent=9.f;
 constexpr auto vertex=R"(
     layout(location=0) in vec3 pos;
     layout(location=3) in float material;
+    layout(location=5) in vec4 placement;
+    layout(location=6) in vec3 turn;
     uniform vec3 transform; // packed origin XZ, units to metres
     uniform vec4 tile;      // centre XZ, inverse extent, local light flag
     uniform vec3 source;    // sky slope XZ or lamp position
     void main(){
         vec3 p=pos*transform.z+vec3(transform.x,0.,transform.y);
-        int m=int(material+.1);
+        if(transform.z==0.) {
+            vec3 a=pos*placement.w;
+            p=placement.xyz+vec3(a.x*turn.y,a.y,-a.x*turn.x)+vec3(a.z*turn.x,0.,a.z*turn.y);
+            p=round(p*512.)/512.;
+        }
+        int m=int(material+.1)&255; // Vertex::anchored only affects pigment
         // Airborne particles, luminous glass, effects and decals must
         // never stamp opaque rectangles onto the ground.
         if(m==1 || m==7 || m==15 || m==44 || m==53 || m==66 || m==69 ||
@@ -149,28 +156,32 @@ void Renderer::castShadows(const View &v,Vec eye,float elevation,Vec strike,floa
         tile(0,row);
         const Vec origin=row ? Vec{bulb.x,bulb.z} : centre;
         const float reach=row?16.f:42.f;
+        auto inside=[&](const DistrictRanges::Box &box) {
+            const V3 p=box.centre,h=box.half;
+            if(row) {
+                float bottom=bulb.y-p.y+h.y;
+                return bottom>=.25f && bottom-2*h.y<=16.f &&
+                       std::abs(p.x-bulb.x)<=h.x+bottom/.21875f &&
+                       std::abs(p.z-bulb.z)<=h.z+bottom/.21875f;
+            }
+            return std::abs(p.x-centre.x-p.y*s.slope.x)<=extent+h.x+h.y*std::abs(s.slope.x) &&
+                   std::abs(p.z-centre.z-p.y*s.slope.z)<=extent+h.z+h.y*std::abs(s.slope.z);
+        };
         for(const auto &b:batches) {
             if(b.level>=2 || !b.count)continue;
             const float dx=b.x-origin.x,dz=b.z-origin.z;
             if(dx*dx+dz*dz>(reach+b.r)*(reach+b.r))continue;
             if constexpr(mapSize::full) {
                 glUniform3f(s.transform,b.x,b.z,1.f/mapSize::localUnits);
-                auto inside=[&](const DistrictRanges::Box &box) {
-                    const V3 p=box.centre,h=box.half;
-                    if(row) {
-                        float bottom=bulb.y-p.y+h.y;
-                        return bottom>=.25f && bottom-2*h.y<=16.f &&
-                               std::abs(p.x-bulb.x)<=h.x+bottom/.21875f &&
-                               std::abs(p.z-bulb.z)<=h.z+bottom/.21875f;
-                    }
-                    return std::abs(p.x-centre.x-p.y*s.slope.x)<=extent+h.x+h.y*std::abs(s.slope.x) &&
-                           std::abs(p.z-centre.z-p.y*s.slope.z)<=extent+h.z+h.y*std::abs(s.slope.z);
-                };
-                ranges.submit(&b-batches.data(),inside,[&](int start,int n){draw(start,n);});
+                ranges.submit(&b-batches.data(),inside,[&](int start,int n){drawDistrict(start,n);});
             } else {
                 glUniform3f(s.transform,0,0,1.f/mapSize::units);
                 draw(int(b.start),int(b.count));
             }
+        }
+        if constexpr(mapSize::full) {
+            glUniform3f(s.transform,0,0,0);
+            drawProps([&](const DistrictInstances::Copy &copy){return inside(copy.box);});
         }
     };
     // The district VAO still describes the packed mesh. Only the upload

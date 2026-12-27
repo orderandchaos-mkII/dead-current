@@ -1,0 +1,5 @@
+district,profile,resolution,schedule,chrome,seconds,frames,average_hz,p95_interval_ms,p95_step_mix_ms,opening_peak_ms,opening_peak_step_mix_ms,heap_MiB
+Highcross,High,1600x900,original,159.0.8154.113,12,643,59.72,16.7,3.4,66.7,80.4,345.4
+Highcross,High,1600x900,staggered,159.0.8154.113,12,645,60.0,16.8,1.5,16.8,5.1,345.4
+Blackpine Works,High,1600x900,original,159.0.8154.113,12,643,59.72,16.8,3.1,66.6,69.3,345.4
+Blackpine Works,High,1600x900,staggered,159.0.8154.113,12,645,60.0,16.7,0.9,16.8,3.8,345.4

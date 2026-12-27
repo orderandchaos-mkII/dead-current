@@ -6,6 +6,7 @@
 namespace dc {
 struct View;
 V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser=false);
+V3 casingPoint(const Player &p,const View &v,const Swing &motion,float hand);
 struct Renderer;
 struct LaserHit {
     V3 end{},normal{};

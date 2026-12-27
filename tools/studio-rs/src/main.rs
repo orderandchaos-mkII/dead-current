@@ -25,6 +25,7 @@ mod audit;
 mod gizmo_3d;
 mod history;
 mod inspect_3d;
+mod inventory;
 mod kestrel_gen;
 mod mesh_builder;
 mod model;
@@ -44,6 +45,16 @@ use eframe::egui;
 fn main() -> eframe::Result<()> {
     // Headless self-test / benchmark / 3D Metal screenshot inspection / C++ Game Export modes!
     let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--asset-catalogue") {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let out = args.get(pos + 1).map(std::path::PathBuf::from)
+            .unwrap_or_else(|| root.join("build/asset-catalogue"));
+        if let Err(e) = inventory::export(&root, &out) {
+            eprintln!("Asset catalogue export failed: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     if let Some(pos) = args.iter().position(|a| a == "--review-world") {
         let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let out=args.get(pos+1).filter(|s|!s.starts_with("--")).map(std::path::PathBuf::from)

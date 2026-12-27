@@ -69,7 +69,9 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
         if(traceLaser(*this,g,i,base,h.at).contact)continue;
         marks.anchor(i,h.at);
         if(!local && Ray{q,pos,eye.y,h.at.y}.loss(g.bits)>0)continue;
-        if(!cue.vented) {
+        h.owner=uint16_t(i);
+        h.fresh=!cue.vented;
+        if(h.fresh) {
             // Exhaust stays behind on a turn, even after a second round
             // replaces the live action or the first reload cue arrives.
             marks.vent(h);

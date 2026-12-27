@@ -3,6 +3,8 @@ layout(location=0)in vec3 pos;
   layout(location=2)in vec3 normal;
   layout(location=3)in float mat;
   layout(location=4)in vec3 rest;
+  layout(location=5)in vec4 placement;
+  layout(location=6)in vec3 turn;
   uniform vec3 eye;
   uniform vec4 ruptureRoots,riftRoots;
   void flatten(inout vec3 p,vec4 cut){
@@ -34,8 +36,19 @@ layout(location=0)in vec3 pos;
       return;
     }
     vec3 v=pos*coordScale+coordOrigin;
-    int M=int(mat+.1);
-    material=M;N=normal;inkRGB=rgb;
+    material=int(mat+.1);
+    int M=material&255;
+    N=normal;inkRGB=rgb;
+    // Zero scale selects the per-copy transform. Disabled attributes
+    // on the other VAOs need no implicit value from the driver.
+    bool prop=coordScale==0.;
+    if(prop){
+      vec3 a=pos*placement.w;
+      v=placement.xyz+vec3(a.x*turn.y,a.y,-a.x*turn.x)+vec3(a.z*turn.x,0.,a.z*turn.y);
+      v=round(v*512.)/512.;
+      N.xz=mat2(turn.y,-turn.x,turn.x,turn.y)*normal.xz;
+      N=round(N*127.)/127.;
+    }
     if(M==92){
       // One camera-facing ribbon per wire. Keep its centre fixed at all
       // resolutions and only widen spans thinner than a screen pixel.
@@ -84,8 +97,8 @@ layout(location=0)in vec3 pos;
       if((folds&2)!=0)Fibre.y=corner==1?1.:0.;
       if((folds&4)!=0)Fibre.z=corner==2?1.:0.;
       if(folds>=128){
-        aboveGround-=rest.y*.125-6.;
-        if(M==13)finishCode=int(rest.z);
+        aboveGround-=(prop?turn.z:rest.y)*.125-6.;
+        if(M==13)finishCode=int(prop?rest.y:rest.z);
       }
     }
     if(M>=20 && M<45)Fibre=rest/255.;

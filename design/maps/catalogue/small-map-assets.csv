@@ -1,0 +1,96 @@
+type,key,name,group,unit,Switchyard,Breakwater,Meridian Ward,Highcross,Blackpine Works,model_triangles,example_triangles,sources
+building,building:lumber_mill,Lumber Mill,Industrial,sites,1,3,0,0,0,,5209,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs
+building,building:bonded_stores,Bonded Stores,Landmarks,sites,0,1,0,0,0,,8657,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/interiors.rs | tools/studio-rs/src/landmarks/quay.rs
+building,building:cold_bunker,Cold Bunker,Landmarks,sites,0,0,1,0,0,,11746,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/frontages.rs | tools/studio-rs/src/mesh_builder/meridian.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:drain_works,Drain Works,Landmarks,sites,0,1,0,0,0,,5908,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:ferry_shed,Ferry Shed,Landmarks,sites,0,1,0,0,0,,6864,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:pine_lodge,Pine Lodge,Landmarks,sites,0,0,1,0,0,,18056,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/frontages.rs | tools/studio-rs/src/mesh_builder/meridian.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:pump_house,Pump House,Landmarks,sites,1,0,0,0,0,,7845,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:red_sluice,Red Sluice,Landmarks,sites,0,1,0,0,0,,6379,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs | tools/studio-rs/src/landmarks/quay.rs
+building,building:relay_09,Relay 09,Landmarks,sites,1,0,0,0,0,,8278,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:saw_mill,Saw Mill,Landmarks,sites,0,1,0,0,0,,9379,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:spindle_works,Spindle Works,Landmarks,sites,1,0,0,0,0,,48064,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:tide_chapel,Tide Chapel,Landmarks,sites,0,0,1,0,0,,23020,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/frontages.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/meridian.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:tithe_barn,Tithe Barn,Landmarks,sites,1,0,0,0,0,,7408,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/heritage.rs | tools/studio-rs/src/mesh_builder/works.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+building,building:weighbridge,Weighbridge,Landmarks,sites,1,0,0,0,0,,7636,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/rooms.rs | tools/studio-rs/src/mesh_builder/interiors.rs
+ground,ground:carpark,Car Park / Lot,Surfaces,strokes,5,3,5,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:cobble,Cobble Square,Surfaces,strokes,1,1,3,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:common_plaza,Common Plaza,Surfaces,strokes,3,8,17,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:dock_apron,Dock / Quay Apron,Surfaces,strokes,27,26,0,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:grass_garden,Garden / Grass,Surfaces,strokes,8,6,13,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:gravel_dirt,Gravel / Dirt,Surfaces,strokes,3,0,0,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:pavement,Pavement / Walk,Surfaces,strokes,3,4,5,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+ground,ground:water_canal,Canal / Water,Water,strokes,1,2,0,0,0,,,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/streets.rs | tools/studio-rs/src/road_solver.rs
+model,prop:font,Font,Church & Chapel,placements,0,0,1,0,0,288,,art/models/props/font.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,prop:lectern,Lectern,Church & Chapel,placements,0,0,1,0,0,200,,art/models/props/lectern.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,prop:pew,Pew,Church & Chapel,placements,0,0,9,0,0,445,,art/models/props/pew.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,review:tackle,Net beam and cork floats,Industry,placements,0,19,0,0,0,375,,tools/studio-rs/src/fixtures/fittings/works.rs | tools/studio-rs/src/fixtures/fittings.rs
+model,prop:pallet,Pallet,Medical & Storage,placements,10,8,13,0,0,264,,art/models/props/pallet.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,review:retro-payphone-kiosk,CRT Video-Payphone Booth,New · Retro-Noir Review,placements,2,3,3,0,0,316,,art/streets/new-props.js | art/models/Dead Current - Street Works.blend
+model,review:curb-newspaper-boxes,Noir Street Press Rack,New · Retro-Noir Review,placements,7,10,32,0,0,246,,art/streets/new-props.js | art/models/Dead Current - Street Works.blend
+model,prop:floodlight,Floodlight,Street & Utilities,placements,3,2,15,0,0,368,,art/models/props/floodlight.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,prop:wire-bundle,Wire Bundle,Street & Utilities,placements,3,0,1,0,0,589,,art/models/props/wire-bundle.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+model,street:redemption,Bottle exchange,Street: Alley,placements,19,2,34,0,0,802,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:condenser,Cooling fan,Street: Alley,placements,24,16,32,0,0,626,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:watchtower,Double stair observation post,Street: Check,placements,1,1,1,0,0,2048,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:inspection-bay,Inspection roof,Street: Check,placements,1,1,0,0,0,580,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:sandbank,Pallet breastwork,Street: Check,placements,3,3,2,0,0,864,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:boom,Quarantine arm,Street: Check,placements,2,2,2,0,0,308,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:flood-tripod,Search lamps,Street: Check,placements,2,2,2,0,0,336,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:tow-pump,Diesel dewatering set,Street: Flood,placements,0,2,0,0,0,652,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:chain-winch,Hand winch,Street: Flood,placements,7,11,0,0,0,1120,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:ring-stand,Life ring rack,Street: Flood,placements,5,2,0,0,0,492,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:shore-power,Shore supply,Street: Flood,placements,0,7,0,0,0,588,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:flood-rack,Stop logs,Street: Flood,placements,3,6,1,0,0,248,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:beam-stand,Sweep light,Street: Freight,placements,1,2,1,0,0,864,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:weigh-office,Weighbridge cabin,Street: Freight,placements,18,15,0,0,0,682,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:thorn,Briar thicket,Street: Green,placements,2,1,1,0,0,308,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:split-stump,Lightning split,Street: Green,placements,4,2,4,0,0,500,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:rushes,Reed margin,Street: Green,placements,5,4,3,0,0,50,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:snag,Ribbon snag,Street: Green,placements,2,3,9,0,0,246,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:wind-pine,Salt pine,Street: Green,placements,39,32,25,0,0,378,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:windthrow,Uprooted ash,Street: Green,placements,4,4,4,0,0,1624,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:distribution,Pole yard transformer,Street: Grid,placements,1,1,5,0,0,1061,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:street-fuse,Street fuse bank,Street: Grid,placements,27,26,24,0,0,247,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:bitt,Double mooring bitt,Street: Harbour,placements,10,11,0,0,0,216,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:windfalls,Apple pallet,Street: Holdings,placements,1,0,0,0,0,1564,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:field-stone,Field stone,Street: Holdings,placements,0,0,1,0,0,532,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:tree-bed,Split tree planter,Street: Kerb,placements,7,9,10,0,0,229,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:log-crib,Roundwood crib,Street: Links,placements,1,5,0,0,0,108,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:kiln,Charcoal kiln,Street: Parish,placements,1,0,0,0,0,1868,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:haycart,Hay cart,Street: Parish,placements,1,0,0,0,0,1264,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:trough,Sheep trough,Street: Parish,placements,1,1,16,0,0,692,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:sleepers,Sleeper stack,Street: Siding,placements,0,9,1,0,0,252,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:call-post,Call post,Street: Signal,placements,8,5,2,0,0,570,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:oilskins,Ferry oilskins,Street: Signal,placements,0,1,0,0,0,1356,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:dispatch,Night despatch,Street: Signal,placements,4,2,4,0,0,1144,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:park-seat,Cast end bench,Street: Transit,placements,12,21,50,0,0,228,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:swan-lamp,Knee lamp,Street: Transit,placements,11,7,33,0,0,116,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:stop-07,Route 07 flag,Street: Transit,placements,1,2,1,0,0,316,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:rubble,Brick and clinker,Street: Works,placements,2,2,2,0,0,446,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:iron-beams,Chocked I-beams,Street: Works,placements,6,3,2,0,0,504,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:pipe-pair,Chocked drains,Street: Works,placements,0,0,1,0,0,672,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:precast-beams,Cracked precast girders,Street: Works,placements,1,5,1,0,0,309,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:main-bore,Flood main,Street: Works,placements,1,0,0,0,0,520,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:spall,Fractured wall,Street: Works,placements,2,1,0,0,0,403,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:outcrop,Old road cutting,Street: Works,placements,3,1,4,0,0,857,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,street:split-rock,Split erratic,Street: Works,placements,5,4,5,0,0,761,,art/streets/library.js | art/models/Dead Current - Street Works.blend
+model,prop:drum,Drum,Workshop & Industrial,placements,11,11,0,0,0,294,,art/models/props/drum.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
+wall,wall:corrugated_fence,Corrugated Tin Fence,Fencing,segments,0,11,5,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:yard_fence,Low Yard Fence,Fencing,segments,1,1,1,0,0,,324,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:palisade_fence,Steel Palisade Fence,Fencing,segments,39,52,0,0,0,,348,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:timber_fence,Timber Board Fence,Fencing,segments,9,2,7,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:brick_arch_entry,Courtyard Coach Arch,Gates,segments,2,5,12,0,0,,360,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:yard_gate,Rolling Yard Gate,Gates,segments,7,18,0,0,0,,140,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:garden_gate,Timber Garden Gate,Gates,segments,1,0,1,0,0,,240,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:iron_gate,Wrought Iron Gate,Gates,segments,5,4,16,0,0,,360,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:privet_hedge,Clipped Privet Hedge,Hedges,segments,6,6,12,0,0,,96,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:tall_hedgerow,Mature Tree Hedgerow,Hedges,segments,5,13,3,0,0,,174,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:brick_pier_railings,Brick Piers + Railings,Masonry,segments,13,16,35,0,0,,312,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:retaining_wall,Brick Retaining Wall,Masonry,segments,2,8,18,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:broken_wall,Broken Brick Wall,Masonry,segments,12,8,9,0,0,,48,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:concrete_wall,Concrete Slab Wall,Masonry,segments,0,1,0,0,0,,108,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:stone_wall,Field Stone Wall,Masonry,segments,25,27,83,0,0,,36,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:short_wall,Low Dwarf Wall,Masonry,segments,54,25,95,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:timber_balustrade,Porch Balustrade,Railings,segments,7,0,1,0,0,,72,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
+wall,wall:knee_rail,Car Park Knee Rail,Roadside,segments,7,7,6,0,0,,96,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs

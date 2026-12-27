@@ -24,6 +24,8 @@ See the [capture guide](tools/reel/field-notes/README.md) for native recording, 
 
 ## Navigation and films
 
+[Weather films](https://orderandchaos-mkii.github.io/dead-current/#weather-films) pairs Air in Motion with Field Weather. Both use 1600 × 900 at 60 fps and stereo game audio. The campaign loads each MP4 on activation. After a new [native capture](tools/atmosphere/README.md), check the edit against the English captions and posters before updating the two films in `docs/media/`. The private comparison footage stays outside the Pages package.
+
 Use [the navigation source](tools/site/navigation.cjs) for shared labels and destinations. Run these commands after changing them. The pages contain real links before any scripts run. Packaging also checks that all five copies match.
 
 ```sh

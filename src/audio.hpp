@@ -8,6 +8,7 @@
 #include <SDL3/SDL.h>
 #include <opus.h>
 namespace dc {
+namespace atmosphere {struct CanSound;}
 const vector<float> &visitorClip(Visitor kind,Call cue,bool alternate=false);
 vector<float> bagEntrance();
 vector<float> porterFoley(bool slam);
@@ -70,7 +71,10 @@ struct Mixer {
     array<Voice, 48> voices{};
     // A separate bounded pool keeps the combat and dialogue budget intact.
     static constexpr int localLoops=8;
-    array<Voice, localLoops+5> local{};
+    static constexpr int canLoop=localLoops+5,canHit=canLoop+1;
+    array<Voice, canHit+1> local{};
+    vector<float> tinClink,tinRoll;
+    void debris(const Actor &,WorldState,atmosphere::CanSound &);
     array<vector<float>,localLoops+2> textures;
     bool hasFieldBank=false;
     int fieldTick=-1,fieldMap=-1;

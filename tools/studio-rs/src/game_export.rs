@@ -1,6 +1,6 @@
 use crate::assets::AssetLibrary;
 use crate::catalogue::CELL_SIZE;
-use crate::mesh_builder::{build_scene_mesh, Vertex};
+use crate::mesh_builder::{self, MeshStream, Vertex};
 use crate::model::Scene;
 use crate::road_solver::{point_in_poly, pt_seg_dist};
 use crate::wfc_solver::{local_to_world_xf, solve_scene, world_to_local_xf, SolvedBuilding, SolvedScene};
@@ -19,6 +19,8 @@ mod stock;
 mod practicals;
 #[path = "surface_edges.rs"]
 mod surface_edges;
+#[path = "instances.rs"]
+mod instances;
 
 const SPACE: f32 = 64.0;
 const LOCAL_SPACE: f32 = 512.0;
@@ -378,7 +380,7 @@ pub fn export_live_bundle_from_memory(
     let mesh_path = assets_dir.join("kestrel2.live.bin");
     let mesh_tmp = assets_dir.join("kestrel2.live.bin.tmp");
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_tmp, &verts, solved, &layout.dead_drop_coords)?;
+        write_native_bin_mesh(&mesh_tmp, &verts, solved, &layout.dead_drop_coords, None)?;
     let revision=epoch_ms();
     let mut stamp=b"DCPAIR01".to_vec();
     stamp.extend_from_slice(&revision.to_le_bytes());
@@ -1293,7 +1295,12 @@ pub fn export_raids(root:&Path,out_dir:&Path,option:&str)->Result<(),String>{
 
 fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:Option<usize>,t0:Instant)->Result<(),String>{
     let solved = solve_scene(scene);
-    let mut verts = build_scene_mesh(&scene, &solved, &assets);
+    let mut stream = MeshStream::with_capacity(340_000);
+    if index.is_some() {
+        stream.survey = Some(Box::default());
+    }
+    let stream = mesh_builder::compose_scene(scene, &solved, assets, stream);
+    let mut verts = stream.verts;
 
     // -------------------------------------------------------------------------
     // 1. BUILD HEIGHTFIELD + COLLISION + ROOMS + DOORS + LOOT + AI
@@ -1308,8 +1315,9 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     // 2. EXPORT BINARY MESH + 12 DEAD-DROP HATCH LIDS + 2048x2048 SURFACE MAP -> kestrel2.bin
     // -------------------------------------------------------------------------
     let mesh_path = out_dir.join(format!("{stem}.bin"));
+    let shared = stream.survey.map(|s| instances::Pack::new(&s, &verts, assets, &solved));
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_path, &verts, &solved, &layout.dead_drop_coords)?;
+        write_native_bin_mesh(&mesh_path, &verts, &solved, &layout.dead_drop_coords, shared)?;
 
     // Patch exact `(first, vertices)` mesh hatch ranges into `layout.sites`!
     for (idx, &(first, count)) in lid_ranges.iter().enumerate() {
@@ -1457,6 +1465,7 @@ fn write_native_bin_mesh(
     verts: &[Vertex],
     solved: &SolvedScene,
     dead_drop_coords: &[[f32; 3]],
+    shared: Option<instances::Pack>,
 ) -> Result<(usize, usize, Vec<(usize, usize)>), String> {
     // 1A. Subdivide large triangles and bucket into 32m x 32m spatial cells (level 0 play, level 3 distant vista)
     let mut sub_tris: Vec<Tri3> = Vec::with_capacity(verts.len() / 3 + 4096);
@@ -1468,7 +1477,10 @@ fn write_native_bin_mesh(
     // splits to fit one local cell. Retain the published packs' original cuts.
     let splits = if solved.highcross || solved.blackpine { 16 } else { 5 };
     let solids=(solved.highcross || solved.blackpine).then(||buried::Interior::new(verts));
-    for tri in verts.chunks_exact(3) {
+    for (index, tri) in verts.chunks_exact(3).enumerate() {
+        if shared.as_ref().is_some_and(|pack|pack.replaced[index]) {
+            continue;
+        }
         if tri[0].mat == crate::mesh_builder::WIRE_SIDE {
             continue;
         }
@@ -1847,8 +1859,12 @@ fn write_native_bin_mesh(
             out.extend_from_slice(&f.to_le_bytes());
         }
     }
+    // The sky's three unused material bytes mark stock meshes with a tail.
+    // Live Studio and previous single-member packs retain their exact layout.
+    if shared.is_some() { vbuf[13..16].copy_from_slice(b"DCI"); }
     out.extend_from_slice(&vbuf);
     out.extend_from_slice(&surface);
+    if let Some(pack) = shared { pack.write(&mut out); }
     std::fs::write(path, &out).map_err(|e| format!("write {}: {}", path.display(), e))?;
     Ok((batches.len(), cursor / 3, lid_ranges))
 }
@@ -4069,6 +4085,23 @@ fn room_plan(
         "stair":b.stairs.map(rect),"stock":stock,"equipment":equipment})
 }
 
+fn stock_rows(l: &ExportedLayout) -> Vec<serde_json::Value> {
+    l.sites.iter().map(|a| serde_json::json!([
+        a.sx, a.sz, a.pool, a.name, a.ax, a.az, a.sy, a.level, a.shelf
+    ])).collect()
+}
+
+/// The mesh pass only sees Studio's placeholder boxes. Keep the actual
+/// searchable containers and the loose item pools separate from those.
+pub(crate) fn catalogue_layout(scene: &Scene, s: &SolvedScene) -> (Vec<serde_json::Value>, Vec<Vec<serde_json::Value>>) {
+    let layout = build_exported_layout(scene, s);
+    let rooms = s.buildings.iter().map(|b| {
+        b.occupant.into_iter().flat_map(|o| o.floors.iter().enumerate())
+            .map(|(level, &floor)| room_plan(b, level as u32, floor, &layout)).collect()
+    }).collect();
+    (stock_rows(&layout), rooms)
+}
+
 /// One coordinate source for the interactive atlas, native and browser builds.
 /// Capture the final snapped positions, never the original design markers.
 fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)->Result<(),String>{
@@ -4156,7 +4189,7 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         "sidings":scene.markers.iter().filter(|m|m.kind=="siding").map(|m|[m.x,m.z]).collect::<Vec<_>>(),
         "doors":l.doors.iter().map(|d|json!([d.x,d.z,d.width,d.crosswise])).collect::<Vec<_>>(),
         "stairs":l.stairs.iter().map(|&([x,z],dir,_,_,n,_)|json!([x,z,n,dir])).collect::<Vec<_>>(),
-        "stock":l.sites.iter().map(|a|json!([a.sx,a.sz,a.pool,a.name,a.ax,a.az,a.sy,a.level,a.shelf])).collect::<Vec<_>>(),
+        "stock":stock_rows(l),
         "posts":l.watches.iter().map(|w|[w.ax,w.az,w.bx,w.bz]).collect::<Vec<_>>(),
         "routes":l.routes.iter().map(|r|[r.ax,r.az,r.bx,r.bz]).collect::<Vec<_>>(),
         "views":l.views.iter().map(|v|json!([v.x,v.z,v.yaw,v.pitch,v.tag,v.name])).collect::<Vec<_>>()

@@ -55,6 +55,21 @@ float variation(uint32_t seed,float seconds,float span) {
     const int i=int(std::floor(phase));
     return blend(unit(mix(seed+i)),unit(mix(seed+i+1)),Haunting::curve(phase-i));
 }
+// Occasionally a coherent gust pushes through the street. The pulse
+// travels with the prevailing wind at 14 m/s, even in dry weather.
+// Jitter its arrival within each band. The gaps leave time to settle.
+float squall(uint32_t route,float seconds,float offset) {
+    const uint32_t key=mix(route^0x18c77695u);
+    const float period=22.f+float(key%11);
+    const float time=seconds-offset/14.f+unit(key)*period;
+    const int band=int(std::floor(time/period));
+    const auto seed=mix(key+uint32_t(band));
+    const float age=time-band*period-8.f*unit(seed);
+    if(age<=0 || age>=10)return 0;
+    const float strength=unit(mix(seed+1));
+    const float fall=3.25f+2.4f*unit(mix(seed+2));
+    return (.36f+.62f*strength*strength)*ease(0,2.87f,age)*(1-ease(fall,fall+4.15f,age));
+}
 
 // The bank starts upwind of all streets. Rain follows the cloud on the
 // way in and lets up ahead of it on the way out. A wet-to-wet transition
@@ -159,7 +174,7 @@ Weather sample(const Cell &c,int now,Vec p) {
     const float drift=4.8f*t-1.3f*std::cos(t*.63f+phase);
     const float velocity=4.8f+.819f*std::sin(t*.63f+phase);
     return {wind,leading,cloud.span*travel,a.cover,target,cover,drops,water(c,now),
-            clamp(gust,0.f,1.f),drift,velocity,glass,aurora};
+            std::max(squall(c.route,t,offset),clamp(gust,0.f,1.f)),drift,velocity,glass,aurora};
 }
 
 StormStrike latest(WorldState bits,int now) {

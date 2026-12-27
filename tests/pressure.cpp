@@ -1,4 +1,5 @@
 #include "navigation.hpp"
+#include "district-fog.hpp"
 #include "field-lanes.hpp"
 #include "net.hpp"
 #include <iostream>
@@ -15,6 +16,14 @@ const char *common[]={"Rasp","Venin","Halo","Canker"};
 void prepare(Game &g,int area) {
     CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
     g.night=false;
+    // The timing trials need an uninterrupted view even as the player
+    // retreats past 30 m. Keep the original sky and select normal haze.
+    // The separate storm test requires loss of contact in a dense bank.
+    const auto sky=storm::cell(g.bits,0).sky;
+    for(unsigned n=0;fog::forecast(g.bits,0).ground!=1.f || storm::cell(g.bits,0).sky!=sky;n++){
+        CHECK(n<4096);
+        g.bits.weatherSeed=n;
+    }
     g.events.clear();
     g.encounter={};
     for (int i=clients;i<actors;i++) {g.a[i]={};g.bots[i]={};}

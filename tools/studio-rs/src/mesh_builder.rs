@@ -1,5 +1,7 @@
 #[path = "mesh_builder/aftermath.rs"]
 pub(crate) mod aftermath;
+#[path = "mesh_builder/survey.rs"]
+pub(crate) mod survey;
 #[path = "mesh_builder/heritage.rs"]
 mod heritage;
 #[path = "mesh_builder/production.rs"]
@@ -50,6 +52,8 @@ pub struct ScenicSolid {
 pub struct MeshStream {
     pub verts: Vec<Vertex>,
     record: Option<Vec<ScenicSolid>>,
+    // The catalogue and the stock game packer request placement provenance.
+    pub(crate) survey: Option<Box<survey::Survey>>,
 }
 
 // Studio shows crossed steel ribbons. The game exporter can replace this
@@ -60,7 +64,7 @@ pub(crate) const WIRE_SIDE: f32 = 3.25;
 impl MeshStream {
     pub(crate) fn recording(&self) -> bool { self.record.is_some() }
     pub(crate) fn hulls(build:impl FnOnce(&mut MeshStream))->Vec<ScenicSolid> {
-        let mut s=Self{verts:Vec::new(),record:Some(Vec::new())};
+        let mut s=Self{verts:Vec::new(),record:Some(Vec::new()),survey:None};
         build(&mut s);
         s.record.unwrap()
     }
@@ -68,6 +72,7 @@ impl MeshStream {
         Self {
             verts: Vec::with_capacity(cap),
             record: None,
+            survey: None,
         }
     }
 
@@ -132,6 +137,9 @@ impl MeshStream {
         fallback_bounds: [f32; 3],
         body_tint: Option<[f32; 3]>,
     ) {
+        if let Some(survey) = &mut self.survey {
+            survey.place(source, id, [x, y, z, angle, scale], layer, self.verts.len());
+        }
         if let Some(m) = assets.get(source, id) {
             let cs = angle.cos();
             let sn = angle.sin();
@@ -603,7 +611,7 @@ fn build_wall_segment_with_host(
     }
 }
 
-fn build_wall_span_single(
+pub(crate) fn build_wall_span_single(
     s: &mut MeshStream,
     ax: f32,
     az: f32,
@@ -885,7 +893,7 @@ fn build_wall_span_single(
     }
 }
 
-fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField) {
+pub(crate) fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField) {
     let start_v = s.verts.len();
     let wall_rgb = paint_rgb(&b.style.paint);
     let trim_rgb = paint_rgb(&b.style.trim);
@@ -1764,7 +1772,7 @@ fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &TerrainField
 }
 
 pub fn scenery_solids(solved:&SolvedScene)->Vec<ScenicSolid> {
-    let mut s=MeshStream{verts:Vec::new(),record:Some(Vec::new())};
+    let mut s=MeshStream{verts:Vec::new(),record:Some(Vec::new()),survey:None};
     crate::vista_builder::build_world_vista(&mut s,solved);
     crate::landmarks::quay::installations(&mut s,solved);
     // The porch, overhang and steel gangway use building-local frames.
@@ -1781,7 +1789,10 @@ pub fn scenery_solids(solved:&SolvedScene)->Vec<ScenicSolid> {
 }
 
 pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibrary) -> Vec<Vertex> {
-    let mut s = MeshStream::with_capacity(340_000);
+    compose_scene(scene, solved, assets, MeshStream::with_capacity(340_000)).verts
+}
+
+pub(crate) fn compose_scene(scene: &Scene, solved: &SolvedScene, assets: &AssetLibrary, mut s: MeshStream) -> MeshStream {
     let terrain = &solved.terrain;
 
     let net = &solved.road_network;
@@ -3006,7 +3017,11 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
             (scene.name=="breakwater-docks" && b.base_id=="tr_b_23" && b.spec.id=="warehouse") {
             crate::landmarks::quay::customs(&mut s,b);
         }
+        if let Some(survey) = &mut s.survey {
+            survey.begin_building(shell_start..s.verts.len());
+        }
         crate::upper::furnish(&mut s,b,assets);
+        if let Some(survey) = &mut s.survey { survey.level = 0; }
         for ip in &b.interior_props {
             let first=s.verts.len();
             s.add_asset(
@@ -3024,6 +3039,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
             );
             if b.occupant.is_some(){crate::fixtures::fittings::fabrics(&mut s.verts[first..],ip.asset_id,b.seed);}
         }
+        if let Some(survey) = &mut s.survey { survey.building = None; }
     }
 
     // 7B. M22 Elastic Masonry Party-Wall Wedges (seals curved convex/concave flush shopfront & terrace seams cleanly!)
@@ -3277,6 +3293,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         }
         s.add_asset(assets, &p.source, &p.asset_id, p.x, py, p.z, p.angle, p.scale, if crate::footprint::freight(&p.asset_id){4.}else{1.}, p.bounds);
     }
+    if let Some(survey) = &mut s.survey { survey.automatic = true; }
     for ap in &urban.auto_props {
         // Preserve the transport livery, reflective tape and unlit lamps on the street kit.
         let is_vehicle = ap.source == "prop" && (matches!(ap.kind,"street_car"|"bridge_vehicle"|"carpark_car")
@@ -3456,7 +3473,7 @@ pub fn build_scene_mesh(scene: &Scene, solved: &SolvedScene, assets: &AssetLibra
         f.cyl(&mut s, 0.0, 0.0, 0.0, 0.9, 3.2, col, 74.0, 8, 0.05, 3.0);
     }
 
-    s.verts
+    s
 }
 
 /// Merge runs of the studio's five-by-seven alphabet into thin luminous strips.

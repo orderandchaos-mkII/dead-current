@@ -312,7 +312,8 @@ inline void survey(App &app,int argc,char **argv){
                     int delta=std::abs(int(empty[at])-int(frame.pixels[at]));
                     peak=std::max(peak,delta);changed+=delta>4;
                 }
-                float light=fog::contrast(start,target.pos,1.62f,1.62f,g.time*tick);
+                float light=fog::contrast(start,target.pos,1.62f,1.62f,g.time*tick,
+                                         fog::forecast(g.bits,g.time),&g.bits);
                 std::printf("  %dm   contrast %.3f   peak %d   samples >4 %d\n",metres,light,peak,changed);
                 if((metres<=35 && changed<5)||(metres>=fog::horizon+1 && changed>0))
                     throw std::runtime_error("Target failed range check");

@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 #include <zlib.h>
+#include "../../src/district-instances.hpp"
+#include "../../src/district-pages.hpp"
 namespace {
 using namespace std;
 using Byte=unsigned char;
@@ -145,10 +147,16 @@ void readMesh(const string &path){
     }
     if(head!=int(header[1]))throw runtime_error("Unaccounted scenery");
     vector<Vertex> block(3*8192);
+    bool shared=false,paged=false;
     for(int i=0;i<int(header[1]);){
         int n=min(int(header[1])-i,int(block.size()));
         if(n%3)throw runtime_error("Incomplete faces");
         load(block.data(),n*sizeof(Vertex));
+        if(!i){
+            const auto *sky=reinterpret_cast<const Byte*>(block.data());
+            shared=dc::DistrictInstances::marked(sky);
+            paged=dc::DistrictPageIndex::marked(sky);
+        }
         for(int j=i?0:3;j<n;j+=3){
             while(range+1<batches.size()/6 && batches[6*(range+1)]<=i+j)range++;
             const float level=batches[6*range+5];
@@ -158,6 +166,21 @@ void readMesh(const string &path){
         i+=n;
     }
     load(mask.data(),mask.size()*4);
+    if(shared) {
+        dc::DistrictInstances models;
+        models.read(load,[&](const auto &points,const auto &v,const auto &t){
+            // Use a local origin snapped to the same grid as the renderer.
+            const float x=points[0].x,z=points[0].z;
+            const auto normal=[](float a){return int8_t(round(a*127.f/32767.f));};
+            const auto vertex=[&](dc::V3 p) {
+                return Vertex{int16_t(round((p.x-x)*512)),int16_t(round(p.y*512)),int16_t(round((p.z-z)*512)),
+                    {v.rgb[0],v.rgb[1],v.rgb[2]},normal(v.normal[0]*t.cosine+v.normal[2]*t.sine),
+                    normal(v.normal[1]),normal(v.normal[2]*t.cosine-v.normal[0]*t.sine),v.material,0,0,0};
+            };
+            triangle(vertex(points[0]),vertex(points[1]),vertex(points[2]),x,z);
+        });
+    }
+    if(paged)dc::DistrictPageIndex{}.read(load,int(header[1]));
     if(gzgetc(f)!=-1 || !gzeof(f) || gzclose(f)!=Z_OK)throw runtime_error("Bad mesh");
 }
 float height(int x,int y){return world[clamp(y,0,H-1)*W+clamp(x,0,W-1)].h;}

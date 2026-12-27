@@ -7,7 +7,12 @@ const assert=require('node:assert/strict')
 const execute=require('node:util').promisify(require('node:child_process').execFile)
 const dir=path.resolve(__dirname,'../..',process.env.DC_ATLAS_BUILD||'build/raids')
 const runs=96,duration=120,chunk=12
-const groups=['patrol','nest','haunt','rival']
+// The three archive districts each staff four moving circuits in
+// addition to their 20 fixed posts. Both belong in the activity layer.
+const fixed=20, circuits=4
+// Roamers contribute to horror dwell time, separate from the original
+// fixed nests the atlas has a photograph and location pin for.
+const groups=['patrol','nest','haunt','rival','roamer']
 const prefix=(area,start)=>path.join(dir,'watch',area+'-'+start+'.txt')
 async function survey(){
   const jobs=[]
@@ -33,13 +38,13 @@ function samples(key){
       assert(raid>=i&&raid<i+chunk&&t>=0&&t<=duration&&groups[family]&&Math.abs(x)<145&&Math.abs(z)<209,line)
       assert(Number.isInteger(id)&&id>=0&&id<100&&t%2===0,line)
       if(family===2 && !t)assert(post>=0 && post<12,line)
-      if(family===0)assert(t>=10&&post>=0&&post<20&&form>=0&&form<3,line)
+      if(family===0)assert(t>=10&&post>=0&&post<fixed+circuits&&form>=0&&form<3,line)
       rows.push({raid,t,id,kind:groups[family],form,post,x,z})
     }
   }
   assert.equal(new Set(rows.map(r=>r.raid)).size,runs)
   const posts=Array.from({length:runs},()=>new Set())
-  for(const r of rows)if(r.t===10&&r.kind==='patrol')posts[r.raid].add(r.post)
+  for(const r of rows)if(r.t===10&&r.kind==='patrol'&&r.post<fixed)posts[r.raid].add(r.post)
   for(const [i,seats] of posts.entries())assert(seats.size>=10&&seats.size<=18,`${key} raid ${i} missing a watch post`)
   return rows
 }

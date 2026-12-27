@@ -135,7 +135,8 @@
     });
   });
 
-  const music=$('#music'), sample=$('#sample'), video=$('#trailer video');
+  const music=$('#music'), sample=$('#sample'), weatherPlayer=$('#weather-player');
+  const filmDialogs=[$('#trailer'),weatherPlayer];
   let soundtrack=false, track=null, traceFrame=0;
   music.volume=.34;
   sample.volume=.73;
@@ -149,7 +150,7 @@
     syncSound();
   }
   function syncSound() {
-    if (!soundtrack || track || $('#trailer').open || $('#overdrive[open]') || document.hidden) { music.pause(); return; }
+    if (!soundtrack || track || filmDialogs.some(dialog=>dialog.open) || $('#overdrive[open]') || document.hidden) { music.pause(); return; }
     music.play().catch(e=>{
       if (e.name==='AbortError') return;
       setSound(false);
@@ -194,19 +195,44 @@
   });
   sample.addEventListener('ended',()=>{stopClip(); syncSound();});
   $('#sound').onclick=()=>{ stopClip(); setSound(!soundtrack); };
-  all('[data-trailer]').forEach(button=>button.onclick=()=>{
+  function playFilm(dialog){
     stopClip();
-    show($('#trailer'));
+    show(dialog);
     syncSound();
-    video.play().catch(()=>{ /* Native controls remain available. */ });
+    dialog.querySelector('video').play().catch(()=>{ /* Native controls remain available. */ });
+  }
+  all('[data-trailer]').forEach(button=>button.onclick=()=>playFilm($('#trailer')));
+  all('#weather-films a').forEach(link=>link.onclick=e=>{
+    if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
+    e.preventDefault();
+    const video=weatherPlayer.querySelector('video');
+    const captions=node('track');
+    captions.kind='captions';
+    captions.srclang='en';
+    captions.label='English';
+    captions.src=link.dataset.captions;
+    video.replaceChildren(captions);
+    video.poster=link.querySelector('img').src;
+    video.src=link.href;
+    weatherPlayer.querySelector('[download]').href=link.href;
+    $('#weather-title').textContent=link.querySelector('.lf-title').textContent;
+    playFilm(weatherPlayer);
   });
-  $('#trailer').addEventListener('close',()=>{
+  for(const dialog of filmDialogs)dialog.addEventListener('close',()=>{
+    const video=dialog.querySelector('video');
     video.pause();
-    video.currentTime=0;
+    if(dialog===weatherPlayer){
+      video.removeAttribute('src');
+      video.replaceChildren();
+      video.load();
+    }else video.currentTime=0;
     syncSound();
   });
   document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) { video.pause(); stopClip(); }
+    if (document.hidden) {
+      for(const dialog of filmDialogs)dialog.querySelector('video').pause();
+      stopClip();
+    }
     syncSound();
     wake();
   });

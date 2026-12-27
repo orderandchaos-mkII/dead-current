@@ -31,6 +31,10 @@ int main(int argc,char** argv) {
         if(!g.selectDistrict(area)||!g.command(0,{Action::Deploy}))return 2;
         struct Step {Vec pos;float feet;int frame;};
         array<Step,firstScav> previous{};
+        // The opening watch now arrives over several ticks. Sample each
+        // guard on arrival in the ten-second bin, before they start moving.
+        // Resume normal two-second observations at twelve seconds.
+        std::bitset<firstVisitor> entered;
         for(int t=0;t<=duration&&g.live();++t){
             if(t)for(int k=0;k<60&&g.live();k++) {
                 // A ground footprint would count the wall below a leaping
@@ -39,6 +43,12 @@ int main(int argc,char** argv) {
                 for(int id=clients;id<actors;++id) {
                     const auto &v=g.a[id];
                     if(v.hp<=0)continue;
+                    if(g.time>=militiaStart && g.time<militiaStart+60 &&
+                       id<firstVisitor && v.faction==1 && !entered[id]) {
+                        entered.set(id);
+                        std::printf("%d %d %d 0 %d %d %.3f %.3f\n",raid,militiaStart/60,
+                                    id,int((v.look>>4)&3),int(g.bots[id].post),v.pos.x,v.pos.z);
+                    }
                     if(g.bots[id].crossing.moving && !nav::crossingClear(v,g.bits)) {
                         std::fprintf(stderr,"Blocked vault in district %d, raid %d, tick %d, actor %d\n",
                                      area,raid,g.time,id);
@@ -67,10 +77,12 @@ int main(int argc,char** argv) {
                     return 3;
                 }
                 const auto &b=g.bots[id];
-                int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:1;
+                int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:
+                         id>=roamingStart?4:1;
+                if(type==0 && t==militiaStart/60)continue;
                 // Ignore transient poses such as listeningWalk. Match the costume bits
                 // used by the native figure renderer, including street patrols.
-                int form=type==0?int((v.look>>4)&3):type==1?int(hollow(v)):
+                int form=type==0?int((v.look>>4)&3):(type==1||type==4)?int(hollow(v)):
                          type==2?int(v.visitor()):id-firstScav;
                 std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
                             type==2?int(g.encounter[id-firstVisitor].territory):int(b.post),v.pos.x,v.pos.z);

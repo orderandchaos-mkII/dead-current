@@ -2,6 +2,14 @@
 
 [Watch 72 seconds in the game](captures/Dead-Current-Weather.mp4) · [Listen at the Switchyard gate](captures/audio/weather-gate.wav) · [Open the Ultra stills](captures/weather/)
 
+## Wind, mist and rain on glass
+
+[Air in Motion](docs/media/dead-current-atmosphere.mp4) follows a rolling can, a Hollow parting the mist and gun smoke in the rain. [Field Weather](docs/media/field-weather.mp4) shows leaf litter, drifting dust and a road disappearing into fog. Both films have English captions in the [Media section](https://orderandchaos-mkii.github.io/dead-current/#weather-films).
+
+On High and Ultra, thin ground mist reaches under canopies and drifts through open doors. In heavy fog, patrols on every setting lose sight of distant targets sooner. An equipped visor catches rain. Water runs down or dries on its own once you reach shelter.
+
+[Compare the effects locally](design/atmosphere/index.html) or see the [capture and performance notes](tools/atmosphere/README.md).
+
 ## During a raid
 
 You can deploy under a clear sky, walk out into steady rain or arrive in the middle of a thunderstorm. All five districts can also start overcast, under glass rain or beneath a radio aurora. Some raids stay dry all the way to extraction.

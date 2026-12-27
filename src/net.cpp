@@ -1191,12 +1191,23 @@ bool Replication::refresh(const Game &g,int id) {
 // Decompression always has a fixed bound, even for a corrupt length.
 namespace {
 constexpr size_t softLimit=mapSize::full ? 720 : 1100, motionLimit=3072;
+constexpr size_t singlePacketLimit=1350;
 Packet packBusyFrame(Packet m) {
     if(m.size<softLimit || m.size>motionLimit)return m;
     std::array<uint8_t,motionLimit> bytes;
     uLongf count=m.size-1;
     if(compress2(bytes.data()+1,&count,m.data.data(),m.size,Z_BEST_SPEED)!=Z_OK || count+1>=m.size)
         return m;
+    // A crowded six-player street can overshoot the single-packet budget
+    // by a few bytes. Only retry those frames and keep every actor sample.
+    if(count+1>=singlePacketLimit) {
+        std::array<uint8_t,motionLimit> dense;
+        uLongf smaller=count-1;
+        if(compress2(dense.data()+1,&smaller,m.data.data(),m.size,Z_BEST_COMPRESSION)==Z_OK) {
+            dense[0]=uint8_t(Type::PackedMotion);
+            return Packet(dense.data(),smaller+1);
+        }
+    }
     bytes[0]=uint8_t(Type::PackedMotion);
     return Packet(bytes.data(),count+1);
 }

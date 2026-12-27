@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Air in motion · Dead Current</title>
+<link rel="icon" href="../../docs/media/mark.svg">
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <a href="#reel" class="brand">
+      <img src="../../docs/media/mark.svg" width="26" height="26" alt="">
+      <img src="../../docs/media/wordmark.svg" width="160" alt="Dead Current">
+    </a>
+    <nav><a href="#compare">Compare effects</a><a href="README.md">Research <span aria-hidden="true">↗</span></a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="reel" aria-labelledby="title">
+    <div class="meta">Field study <span>/</span> Highcross &amp; Blackpine Works</div>
+    <div class="heading">
+      <h1 id="title">Air in motion</h1>
+      <a class="download" href="dead-current-atmosphere.mp4" download>Download film <span class="mono">MP4 ↓</span></a>
+    </div>
+    <div class="edit">
+      <div class="frame">
+        <video id="film" poster="crossing.jpg" playsinline controls preload="metadata" src="dead-current-atmosphere.mp4"
+               aria-label="Four staged scenes with game audio and gunfire" aria-describedby="film-note">
+          <a href="dead-current-atmosphere.mp4">Watch the film</a>
+        </video>
+      </div>
+      <div class="chapters">
+        <div class="mono label"><span>Scenes</span><span>00:24.5</span></div>
+        <button type="button" data-time="0" aria-current="true"><time>00:00</time><span><b>Crosswind</b><small>Listen for the can rolling across the wet street.</small></span></button>
+        <button type="button" data-time="5"><time>00:05</time><span><b>Hollow crossing</b><small>Follow the gap in the mist past the last footfall.</small></span></button>
+        <button type="button" data-time="12.5"><time>00:12.5</time><span><b>Another raider</b><small>Watch the vapour rise clear of the barrel.</small></span></button>
+        <button type="button" data-time="17"><time>00:17</time><span><b>Rain on glass</b><small>Watch drops collect around the sightline.</small></span></button>
+      </div>
+    </div>
+    <div class="caption" id="film-note"><span>Directed in the game engine. Contains muzzle flashes and gunfire.</span><span class="mono">Ultra capture · Stereo · 60 fps</span></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title">
+    <div class="meta">Matched footage <span>/</span> Half speed</div>
+    <h2 id="compare-title">What changes?</h2>
+    <div class="switch" role="group" aria-label="Effect to compare">
+      <button type="button" data-clip="wake" aria-pressed="true">Ground mist</button>
+      <button type="button" data-clip="barrel" aria-pressed="false">Barrel smoke</button>
+      <button type="button" data-clip="wind" aria-pressed="false">Street litter</button>
+      <button type="button" data-clip="paper" aria-pressed="false">Torn print</button>
+      <button type="button" data-clip="leaves" aria-pressed="false">Pine floor</button>
+      <button type="button" data-clip="dust" aria-pressed="false">Yard dust</button>
+      <button type="button" data-clip="fogbank" aria-pressed="false">Heavy fog</button>
+      <button type="button" data-clip="glass" aria-pressed="false">Visor rain</button>
+    </div>
+    <div class="edit">
+      <div>
+        <div class="frame experiment" id="stage">
+          <video playsinline muted loop id="pair" preload="auto" tabindex="-1" aria-hidden="true"></video>
+          <canvas id="screen" width="1152" height="648" role="img" aria-label="Side by side comparison of the same frames"></canvas>
+          <span class="tag base" id="before"></span>
+          <span class="tag changed" id="after"></span>
+          <div id="handle" aria-hidden="true"><i>‹ ›</i></div>
+          <input type="range" min="0" max="100" value="45" id="split" aria-label="Original footage on the left" aria-describedby="help">
+          <div id="error" role="status" hidden></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="toggle" aria-label="Play comparison">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M6 3L21 12L6 21Z"/></svg>
+          </button>
+          <input type="range" min="0" max="173" value="0" step="1" id="scrub" aria-label="Comparison frame">
+          <output class="mono" id="frame" for="scrub"></output>
+        </div>
+      </div>
+      <aside>
+        <div class="mono label">Look for</div>
+        <h3 id="focus"></h3>
+        <p id="cue" aria-live="polite"></p>
+        <div class="split-buttons" role="group" aria-label="Set comparison divider">
+          <button type="button" data-x="100">Original</button>
+          <button type="button" data-x="45">Split</button>
+          <button type="button" data-x="0">Effect</button>
+        </div>
+        <p class="hint" id="help">Drag across the frame to reveal the effect. Pause and scrub to inspect a single instant. The camera and action are identical on both sides.</p>
+      </aside>
+    </div>
+    <noscript>Enable JavaScript for the comparison or open the paired videos directly. The upper image is the reference.
+      <a href="wake.mp4">Mist</a> · <a href="barrel.mp4">Smoke</a> · <a href="wind.mp4">Litter</a> · <a href="glass.mp4">Rain</a>
+      · <a href="paper.mp4">Paper</a> · <a href="leaves.mp4">Leaves</a> · <a href="dust.mp4">Dust</a> · <a href="fogbank.mp4">Fog</a>
+    </noscript>
+  </section>
+  <section id="visor" aria-labelledby="visor-title">
+    <div class="meta">First person <span>/</span> Rain</div>
+    <div class="heading">
+      <h2 id="visor-title">Through the visor</h2>
+      <a class="download" href="visor.mp4">Watch 15 seconds of rain <span class="mono">MP4 ↗</span></a>
+    </div>
+    <div class="prints">
+      <a href="visor-dayrain.jpg">
+        <img src="visor-dayrain.jpg" alt="Small drops against the pink horizon at Blackpine, with a rivulet near the right edge" loading="lazy">
+        <span>Blackpine Works · Skyline</span>
+      </a>
+      <a href="visor-street.jpg">
+        <img src="visor-street.jpg" alt="A blue streetlamp reflected in the rain at Highcross, with a clear view of the van ahead" loading="lazy">
+        <span>Highcross · Street light</span>
+      </a>
+    </div>
+    <div class="caption"><span>Watch the right edge of the sky. Large drops pull smaller ones into a thin trail. Water drains and dries under cover.</span><a href="references.html" class="mono">Game references ↗</a></div>
+    <div class="more" aria-label="Glass and thresholds">
+      <a href="visor-comparison.mp4">Previous and revised rain ↗</a>
+      <a href="drying.mp4">After the rain ↗</a>
+      <a href="highcross-sidearm.mp4">Pistol in the rain ↗</a>
+      <a href="sleeves.jpg">Sleeve fix ↗</a>
+      <a href="sleeve-aspects.png">Browser screen sizes ↗</a>
+      <a href="doorways.mp4">Mist under cover ↗</a>
+      <a href="sliding-gates.mp4">Sliding door fix ↗</a>
+    </div>
+  </section>
+  <section id="detail" aria-labelledby="detail-title">
+    <div class="meta">Highcross <span>/</span> Parcel Exchange</div>
+    <div class="heading">
+      <h2 id="detail-title">A torn print</h2>
+      <a class="download" href="torn-print.mp4">Watch it lift <span class="mono">MP4 ↗</span></a>
+    </div>
+    <div class="prints">
+      <a href="paper-standing.jpg">
+        <img src="paper-standing.jpg" alt="Two pieces of a torn print on the paving near a parcel, seen from standing height" loading="lazy">
+        <span>Standing height</span>
+      </a>
+      <a href="paper-close.jpg">
+        <img src="paper-close.jpg" alt="The same print fragments from the ground, with worn ink, pulp and creases" loading="lazy">
+        <span>Prone, same spot</span>
+      </a>
+    </div>
+    <div class="caption"><span>The larger piece is about the length of a hand. It lifts first. The smaller fragment stays behind.</span><a href="litter.png" class="mono">Texture sheet ↗</a></div>
+    <div class="more" aria-label="Additional footage">
+      <a href="field-weather.mp4">Forest, yards &amp; fog ↗</a>
+      <a href="shelter.mp4">Under a roof ↗</a>
+      <a href="gun-smoke.mp4">Muzzle close-ups ↗</a>
+      <a href="muzzle-comparison.mp4">Muzzle widths ↗</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>Dead Current · Visual effects research</span><a href="README.md">Design notes &amp; timings ↗</a></footer>
+<script src="review.js"></script>
+</body>
+</html>

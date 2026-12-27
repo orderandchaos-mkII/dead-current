@@ -1,13 +1,111 @@
 #include "mist.hpp"
 #include "weather-fixture.hpp"
+#include "district-fog.hpp"
 #include "puddles.hpp"
 #include "net.hpp"
+#include "acoustic-space.hpp"
 #include <iostream>
 #include <stdexcept>
 using namespace dc;
 #define CHECK(x) do {if(!(x)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" " #x);} while(false)
 namespace {
 using storm::Sky;
+
+void banks(int district) {
+    WorldState bits{0,uint8_t(district)};
+    unsigned still=0,dense=0;
+    for(unsigned seed=1;seed<=1024;++seed){
+        bits.weatherSeed=seed;
+        auto cell=storm::cell(bits,0);
+        auto front=fog::forecast(cell,0);
+        if(front.ground==0)still=seed;
+        if(front.dense==1)dense=seed;
+        for(int i=0;i<5;++i){
+            const auto next=cell.next();
+            const auto a=fog::forecast(cell,cell.end-1),b=fog::forecast(next,cell.end);
+            CHECK(std::abs(a.ground-b.ground)<.00001f && std::abs(a.dense-b.dense)<.00001f);
+            const auto middle=fog::forecast(next,next.start+21*60);
+            const auto join=fog::forecast(bits,next.start+21*60);
+            CHECK(middle.ground==join.ground && middle.dense==join.dense);
+            cell=next;
+        }
+    }
+    CHECK(still && dense);
+    bits.weatherSeed=dense;
+    auto front=fog::forecast(bits,3);
+    const auto &hall=world(bits).rooms.front();
+    auto indoors=fog::atPoint(bits,front,hall,elevation(hall,bits)+1.62f);
+    CHECK(indoors.ground==0 && indoors.dense==0);
+#ifdef DC_FULL_DISTRICTS
+    int shops=0;
+    for(auto &space:trial::layout(district).interiors){
+        if(room(space.centre,bits)>=0 || acoustic::roomAt(space.centre,bits)<0)continue;
+        auto inside=fog::atPoint(bits,front,space.centre,elevation(space.centre,bits)+1.62f);
+        CHECK(inside.ground==0 && inside.dense==0);
+        ++shops;
+    }
+    CHECK(shops>0);
+    // Walk a sightline through a real open doorway. The dense front
+    // should attenuate the exposed portion equally from both sides.
+    WorldState open=bits;
+    open.doors=(1u<<WorldState::gates)-1;
+    int openings=0;
+    for(const auto &door:acoustic::plan(open).portals){
+        const Vec a=door.at-door.outward*3.2f,b=door.at+door.outward*5.2f;
+        const float y=elevation(a,open)+1.62f;
+        if(!rainfall::indoors(a,y,open) || rainfall::indoors(b,y,open) ||
+           Ray{a,b,y,y}.loss(open))continue;
+        const float mixed=fog::contrast(a,b,y,y,0,front,&open);
+        CHECK(mixed>fog::contrast(a,b,y,y,0,front));
+        CHECK(mixed<fog::contrast(a,b,y,y,0,{0,0}));
+        CHECK(std::abs(mixed-fog::contrast(b,a,y,y,0,front,&open))<.0001f);
+        ++openings;
+    }
+    CHECK(openings>0);
+#endif
+    for(int i=0;i<96;i++){
+        const Vec a={i*.12f,24.f},b=a+dc::front(i*.82f)*38;
+        const float t=i*.6f;
+        CHECK(fog::recognition(a,a+Vec{5,0},1.65f,1.65f,t,front)>.95f);
+        CHECK(fog::recognition(a,b,1.65f,1.65f,t,front)==0);
+        CHECK(fog::recognition(a,b,1.65f,1.65f,t,{0,0})>.99f);
+        CHECK(std::abs(fog::contrast(a,b,1.64f,.87f,t,front)-
+                       fog::contrast(b,a,.87f,1.64f,t,front))<.0001f);
+    }
+    if constexpr(!mapSize::full)return;
+    // One genuinely clear lane per district. Only the forecast changes.
+    auto game=std::make_unique<Game>(390);
+    auto &g=*game;
+    CHECK(g.selectDistrict(district));
+    g.a={};g.night=false;
+    g.bits.weatherSeed=still;
+    constexpr int watch=clients+hollowCount;
+    auto &v=g.a[watch],&q=g.a[0];
+    v.hp=q.hp=100;
+    for(auto spawn:world(bits).spawns)for(int i=0;i<64;++i){
+        v.pos=spawn;
+        v.yaw=2*pi*i/64;
+        q.pos=spawn+dc::front(v.yaw)*38;
+        q.yaw=v.yaw+pi;
+        if(blocked(q.pos,g.bits) || sheltered(q.pos,g.bits) || sheltered(v.pos,g.bits))continue;
+        bool clear=true;
+        for(auto faction:{1,2,int(scavFaction)}){
+            v.faction=faction;
+            if(!g.sight(watch,0))clear=false;
+        }
+        if(!clear)continue;
+        g.bits.weatherSeed=dense;
+        for(auto faction:{1,2,int(scavFaction)}){
+            v.faction=faction;
+            CHECK(!g.sight(watch,0));
+            g.bots[watch].target=0;
+            g.perceive(watch);
+            CHECK(g.bots[watch].target<0);
+        }
+        return;
+    }
+    CHECK(false && "No clear 38 metre lane");
+}
 
 // A fresh raid can begin in any of these conditions. Check the weather
 // itself, including the first tick, rather than only the forecast labels.
@@ -152,7 +250,8 @@ void roofs(int district){
         Vec p{(x+.5f)*rainfall::cell-mapSize::half,(z+.5f)*rainfall::cell-mapSize::half};
         int i=x+z*rainfall::side;
         CHECK(depth[i]==mask[2*i]);
-        CHECK(mask[2*i+1]==(sheltered(p,bits)?255:0));
+        CHECK(mask[2*i+1]==(sheltered(p,bits)?rainfall::roomRoof(p,bits):0));
+        CHECK((mask[2*i+1]>rainfall::canopyCode)==(acoustic::roomAt(p,bits)>=0));
         inside+=mask[2*i+1]!=0;
     }
     CHECK(inside>60);
@@ -216,6 +315,7 @@ void authority(int district) {
 }
 int main() {
     for(int d=0;d<districtCount;d++) {
+        banks(d);
         occlusion(d);
         authority(d);
         roofs(d);

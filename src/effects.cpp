@@ -61,6 +61,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     if (id < 0 || id >= clients || !std::isfinite(dt) || dt < 0) return;
     // The contact event gives the same visual beat to a witness and the
     // attacker. The cosmetic bend cannot displace the actor or its hit test.
+    airFx.elapsed=std::min(.10f,airFx.elapsed+dt);
     weaponEffects(g,dt,id);
     for(int j=0;j<actors;++j) rigs[j].update(g.a[j],g.bits,dt);
     for(auto &f:flinches)f.elapsed+=dt;

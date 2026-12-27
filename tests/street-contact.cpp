@@ -31,14 +31,23 @@ void opening(int area) {
     auto &observer=g.a[clients-1];
     observer.hp=100;
     observer.pos=post;
-    g.step();
-    CHECK(g.time==600 && !g.a[id].hp && g.relief.opening[id]);
+    // Both candidates can be screened out on tick 600. Observe the entire
+    // first pass and check each arrival before the next patrol step.
     int stationed=0;
-    for(int j=clients;j<firstVisitor;j++)if(g.a[j].hp>0 && g.a[j].faction==1){
-        ++stationed;
-        CHECK(dist(g.a[j].pos,post)>=40);
-        CHECK(dist(g.a[j].pos,g.a[0].pos)>=40);
-        CHECK(!g.relief.opening[j]);
+    for(int t=0;t<firstShift;++t){
+        const auto reserved=g.relief.opening;
+        g.step();
+        CHECK(g.time==militiaStart+t && !g.a[id].hp && g.relief.opening[id]);
+        int posts=0,circuits=0;
+        for(int j=clients;j<firstVisitor;j++)if(reserved[j] && !g.relief.opening[j]){
+            if(j<patrolStart)++posts;
+            else ++circuits;
+            ++stationed;
+            CHECK(g.a[j].hp>0 && g.a[j].faction==1);
+            CHECK(dist(g.a[j].pos,post)>=40);
+            CHECK(dist(g.a[j].pos,g.a[0].pos)>=40);
+        }
+        CHECK(posts<=1 && circuits<=1);
     }
     CHECK(stationed>0 && !g.relief.arrived);
     observer.hp=0;

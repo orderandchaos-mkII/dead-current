@@ -2,6 +2,8 @@
 // a visual barrier contributed after collision and navigation were baked.
 #include "game.hpp"
 #include "district-cull.hpp"
+#include "district-instances.hpp"
+#include "district-pages.hpp"
 #include "district-fog.hpp"
 #include "screen-lens.hpp"
 #include <cmath>
@@ -253,6 +255,8 @@ struct MeshInspection {
         read(batches.data(),unsigned(batches.size()*4));
         vector<Packed> part(3*8192);
         read(part.data(),3*sizeof(Packed));
+        const bool shared=DistrictInstances::marked(reinterpret_cast<const uint8_t*>(part.data()));
+        const bool paged=DistrictPageIndex::marked(reinterpret_cast<const uint8_t*>(part.data()));
         int cursor=3;
         for(size_t j=0;j<batches.size();j+=6){
             auto b=batches.data()+j;
@@ -286,6 +290,21 @@ struct MeshInspection {
             }
         }
         if(cursor!=header[1])throw std::runtime_error("Incomplete mesh");
+        if(shared){
+            vector<uint8_t> surface(mapSize::surface*mapSize::surface*4);
+            read(surface.data(),surface.size());
+            DistrictInstances props;
+            props.read(read,[&](const auto &points,const auto &v,const auto &){
+                const auto pos=[](V3 p){return P{p.x,p.y,p.z};};
+                const auto a=pos(points[0]),b=pos(points[1]),c=pos(points[2]);
+                visit(a,b,c,[&](auto &group){
+                    for(int k:group)rays[k].test(a,b-a,c-a,v.material,cursor);
+                });
+                cursor+=3;
+            });
+            if(paged)DistrictPageIndex{}.read(read,int(header[1]));
+            if(!props.copyCount || gzgetc(data.get())!=-1 || !gzeof(data.get()))throw std::runtime_error("Bad mesh tail");
+        }
     }
     int report(const string &map) const {
         int bad=0;

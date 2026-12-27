@@ -26,7 +26,8 @@ bool seesLamp(const Game &g,const Actor &v,const Light &light) {
     float u=1.f-std::min(.35f,.32f/std::max(.01f,d.len()));
     float eye=v.eye(g.bits);
     Ray ray{v.pos,v.pos+d*u,eye,eye+(light.y-eye)*u};
-    return !g.outage(light) && !ray.loss(g.bits,true) && !g.smoke(ray);
+    return !g.outage(light) && fog::sight(g.bits,g.time,ray.a,ray.b,ray.y,ray.h)>0 &&
+           !ray.loss(g.bits,true) && !g.smoke(ray);
 }
 // The lamp is a visual lure. Its pole, a kerb or a nearby van can make
 // the centre of the pool impossible to occupy. Look for a real wing-width

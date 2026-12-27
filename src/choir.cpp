@@ -1,6 +1,7 @@
 #include "game.hpp"
 #include "navigation.hpp"
 #include "choir-pose.hpp"
+#include "district-fog.hpp"
 
 namespace dc {
 namespace {
@@ -51,8 +52,10 @@ bool sees(const Game &g,int id,float range) {
     if(id<0 || id>=actors || g.held(id))return false;
     const auto &v=g.a[id];
     const auto p=g.choir.pos;
-    return v.hp>0 && v.faction!=2 && dist(p,v.pos)<=range && !g.smoke({p,v.view(),elevation(p,g.bits)+2.12f,v.eye(g.bits)}) &&
-           Ray{p,v.view(),elevation(p,g.bits)+2.12f,v.eye(g.bits)}.loss(g.bits,true)==0;
+    if(v.hp<=0 || v.faction==2 || dist(p,v.pos)>range)return false;
+    const float y=elevation(p,g.bits)+2.12f, end=v.eye(g.bits);
+    const Ray ray{p,v.view(),y,end};
+    return fog::sight(g.bits,g.time,p,v.view(),y,end)>0 && !g.smoke(ray) && !ray.loss(g.bits,true);
 }
 void look(Game &g) {
     auto &h=g.pursuit;

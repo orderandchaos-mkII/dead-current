@@ -1,0 +1,197 @@
+// Run from the repo with the existing tools/site Playwright installation.
+// Uses the shipped Wasm and WebGL bridge, a fresh in-memory profile and a
+// loopback-only asset server. No data is fetched from the deployed site.
+'use strict'
+const fs=require('node:fs')
+const path=require('node:path')
+const http=require('node:http')
+const {chromium}=require('../site/node_modules/playwright')
+const root=path.resolve(process.argv[2]||'docs/play')
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'))
+const allowed=new Set(['runtime.js','manifest.json',...manifest.map(f=>f.path)])
+const server=http.createServer((req,res)=>{
+  if(req.url==='/'){
+    res.setHeader('Content-Type','text/html')
+    return res.end('<canvas width=1600 height=900></canvas><script src="/runtime.js"></script>')
+  }
+  const name=req.url.slice(1)
+  if(!allowed.has(name)||name.includes('..')||name.startsWith('/')){
+    res.writeHead(404);return res.end()
+  }
+  res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':'application/octet-stream')
+  fs.createReadStream(path.join(root,name)).pipe(res)
+})
+
+async function run([area,layers,surfaces]) {
+  const gl=document.querySelector('canvas').getContext('webgl2',{antialias:false,alpha:false,depth:true})
+  if(!gl)throw Error('WebGL 2 unavailable')
+  const info=gl.getExtension('WEBGL_debug_renderer_info')
+  const gpu=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+  const manifest=await (await fetch('manifest.json')).json()
+  const data=new Map()
+  await Promise.all(manifest.map(async asset=>{
+    const file=await (await fetch(asset.path)).arrayBuffer()
+    if(file.byteLength!==asset.bytes)throw Error('Short asset '+asset.path)
+    data.set(asset.path.replace(/^data\//,'assets/'),new Uint8Array(file))
+  }))
+  let calls=0,copies=0,triangles=0,uploads=0
+  const draw=gl.drawArrays.bind(gl),group=gl.drawArraysInstanced.bind(gl)
+  gl.drawArrays=(mode,first,count)=>{
+    calls++
+    if(mode===gl.TRIANGLES)triangles+=count/3
+    draw(mode,first,count)
+  }
+  gl.drawArraysInstanced=(mode,first,count,n)=>{
+    calls++;copies+=n;triangles+=count*n/3
+    group(mode,first,count,n)
+  }
+  const upload=gl.bufferSubData.bind(gl)
+  gl.bufferSubData=(target,offset,data)=>{
+    if(data.byteLength===393216)uploads++
+    upload(target,offset,data)
+  }
+  const storage={getItem:()=>null,setItem:()=>{}}
+  const api=await window.DeadCurrent.create(data.get('dead-current.wasm'),data,storage,gl)
+  data.delete('dead-current.wasm')
+  if(layers!==null){
+    if(!api.dcLab)throw Error('Use the private atmosphere test build')
+    api.dcLab(layers)
+  }
+  api.dcInit(area===3?772:5119,1600,900,1)
+  if(!api.dcChooseMap(area))throw Error('Cannot select map')
+  const tick=()=>{api.dcStep(1/60);api.dcMix(800)}
+  tick()
+  for(let i=0;i<2;i++){api.dcKey(40,1,0,0);api.dcKey(40,0,0,0);tick()}
+  if(api.dcPage()!==1)throw Error('Deployment failed')
+  const frame=()=>new Promise(requestAnimationFrame)
+  if(surfaces){
+    // Track the same pale patch used in the Blackpine panel take. Light
+    // changes during the sweep, so compare a small neighbourhood rather
+    // than requiring each pixel to keep its exact brightness.
+    const patch=(i)=>{
+      if(api.dcSurface(1,i)!==0)throw Error('Wet lens in closed room')
+      const data=new Uint8Array(316*40*4)
+      gl.readPixels(320,654,316,40,gl.RGBA,gl.UNSIGNED_BYTE,data)
+      return data
+    }
+    const ref=patch(0)
+    const travel=[5,10,13,14,15,18,23,28].map(i=>{
+      const data=patch(i)
+      let best=Infinity,offset=0
+      for(let shift=-3;shift<235;shift++){
+        let error=0
+        for(let y=0;y<40;y+=2)for(let x=262;x<306;x+=2){
+          const k=(y*316+x)*4+1
+          error+=Math.abs(data[k-4*shift]-ref[k])
+        }
+        if(error<best){best=error;offset=shift}
+      }
+      return offset
+    })
+    const expected=[31,107,166,187,166,107,31,0]
+    if(travel.some((v,i)=>Math.abs(v-expected[i])>5))throw Error('Paint slipped '+travel)
+    let film=null
+    const texture=gl.texSubImage2D.bind(gl)
+    gl.texSubImage2D=(...args)=>{
+      if(args[4]===800 && args[5]===450 && args[6]===gl.RED)film=args[8]
+      texture(...args)
+    }
+    const coverage=()=>{
+      let n=0
+      for(const x of film)if(x>4)n++
+      return n
+    }
+    const wet=[]
+    for(let i=0;i<420;i++){
+      if(i%12===0)await frame()
+      const status=api.dcSurface(0,i)
+      if(i>30 && status!==1)throw Error('Rain reset at '+i)
+      if(i>=120 && i%30===0)wet.push(coverage())
+    }
+    if(Math.min(...wet)<100)throw Error('Rain disappeared '+wet)
+    const sleeves=[],sleeveEdges=[]
+    for(const [w,h] of [[1600,900],[1440,900],[1200,900],[1680,720],[3192,1742]]){
+      gl.canvas.width=w
+      gl.canvas.height=h
+      api.dcResize(w,h)
+      if(api.dcSurface(0,421)!==1)throw Error('Rain lost on resize')
+      const image=document.createElement('canvas')
+      image.width=w
+      image.height=Math.floor(h*.4)
+      const ctx=image.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(gl.canvas,0,image.height-h)
+      // In this fixed pistol pose the pearl sleeve crosses a dark road.
+      // The exposed elbow cap used to give it a vertical edge for the
+      // bottom 5% of the view. Ignore isolated highlights on the visor.
+      const edge=fraction=>{
+        const y=image.height-1-Math.round(h*fraction)
+        const {data}=ctx.getImageData(0,y,w/2,1)
+        let run=0
+        for(let x=Math.floor(w/2-.34*h);x<w/2;x++){
+          const i=4*x
+          const cloth=data[i]>145 && data[i+1]>127 && data[i]>data[i+2]+9
+          run=cloth?run+1:0
+          if(run===5)return x-4
+        }
+        throw Error('Missing left sleeve at '+w+'x'+h)
+      }
+      const bottom=edge(.005),above=edge(.045)
+      if(above-bottom<h*.024)throw Error('Cut-off sleeve at '+w+'x'+h)
+      sleeveEdges.push({w,h,bottom,above})
+      sleeves.push({w,h,url:image.toDataURL('image/png')})
+    }
+    if(gl.isContextLost()||gl.getError())throw Error('WebGL error')
+    return {area,gpu,travel,wet,sleeveEdges,sleeves}
+  }
+  let last=await frame()
+  const times=[],intervals=[],opening=[],openingTimes=[]
+  uploads=0
+  for(let i=0;i<720;i++){
+    if(i===75)calls=copies=triangles=0
+    const now=await frame()
+    if(i===0 || i===300)api.dcKey(26,1,0,0)
+    if(i===215 || i===515)api.dcKey(26,0,0,0)
+    if(i===150 || i===430)api.dcPointer(.5,.5,0,0,1,1,0,1)
+    if(i===167 || i===450)api.dcPointer(.5,.5,0,0,1,0,0,1)
+    api.dcPointer(.5,.5,i===240||i===510?1150:3*Math.cos(i*.023),Math.sin(i*.032)*.9,0,0,0,0)
+    const start=performance.now()
+    tick()
+    const dt=performance.now()-start
+    if(i>=75){times.push(dt);intervals.push(now-last)}
+    if(i>=570 && i<=675){opening.push(now-last);openingTimes.push(dt)}
+    last=now
+    if(api.dcPage()!==1)throw Error('Left raid at tick '+i)
+  }
+  if(gl.isContextLost()||gl.getError())throw Error('WebGL error')
+  const round=n=>Math.round(n*100)/100
+  const p95=list=>round([...list].sort((a,b)=>a-b)[Math.ceil(list.length*.95)-1])
+  const total=intervals.reduce((a,b)=>a+b,0),frames=intervals.length
+  return {area,gpu,frames,average_hz:round(frames*1000/total),p95_interval_ms:p95(intervals),
+    p95_step_mix_ms:p95(times),opening_peak_ms:round(Math.max(...opening)),
+    opening_peak_step_mix_ms:round(Math.max(...openingTimes)),heap_MiB:round(api.memory.buffer.byteLength/1048576),
+    max_interval_ms:round(Math.max(...intervals)),calls:round(calls/frames),triangles:Math.round(triangles/frames),
+    copies,uploads,...(layers===null?{}:{layers,wakes:api.dcWakes(),plumes:api.dcPlumes()})}
+}
+
+async function main(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  const browser=await chromium.launch({channel:process.env.DC_CHROME||'chrome',headless:true,
+    args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
+  try{
+    const surfaces=process.argv[3]==='surfaces'
+    const layers=surfaces?31:process.argv[3]===undefined?null:Number(process.argv[3])
+    if(layers!==null && (!Number.isInteger(layers)||layers<0||layers>31))throw Error('Unknown layers')
+    for(const area of surfaces?[4]:[3,4]){
+      const page=await browser.newPage({viewport:{width:1600,height:900}})
+      page.on('pageerror',err=>console.error(err.message))
+      await page.goto('http://127.0.0.1:'+server.address().port)
+      const {sleeves,...result}=await page.evaluate(run,[area,layers,surfaces])
+      if(sleeves && process.env.DC_STUDY_SHOTS)for(const {w,h,url} of sleeves){
+        fs.writeFileSync(path.join(process.env.DC_STUDY_SHOTS,'sleeves-'+w+'x'+h+'.png'),Buffer.from(url.split(',')[1],'base64'))
+      }
+      console.log(JSON.stringify({chrome:browser.version(),...result}))
+      await page.close()
+    }
+  } finally {await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())

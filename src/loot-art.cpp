@@ -252,13 +252,26 @@ void Renderer::collectCover(const vector<uint8_t> &vertices,size_t first,size_t 
                     std::memcpy(&t.p[3*k],vertices.data()+j+k*16,6);
                 }
             }
-            auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
-            auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
-            if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
-               bound(0)>maxCoord || bound(2)>maxCoord)continue;
-            coverData.append(t);
+            addCover(t);
         }
     }
+}
+void Renderer::collectProp(const array<V3,3> &points,int material) {
+    if(material==4 || material==2 || material==6)return;
+    CoverTriangle t;
+    for(int k=0;k<3;k++) {
+        t.p[3*k+0]=int16_t(std::lround(points[k].x*quant));
+        t.p[3*k+1]=int16_t(std::lround(points[k].y*quant));
+        t.p[3*k+2]=int16_t(std::lround(points[k].z*quant));
+    }
+    addCover(t);
+}
+void Renderer::addCover(const CoverTriangle &t) {
+    auto bound=[&](int k) -> int {return std::min({t.p[k],t.p[k+3],t.p[k+6]});};
+    auto high=[&](int k) -> int {return std::max({t.p[k],t.p[k+3],t.p[k+6]});};
+    if(bound(1)>10*quant || high(0)<-maxCoord || high(2)<-maxCoord ||
+       bound(0)>maxCoord || bound(2)>maxCoord)return;
+    coverData.append(t);
 }
 void Renderer::buildCover(const vector<uint8_t> &vertices,int area) {
     collectCover(vertices,0,vertices.size()/16);

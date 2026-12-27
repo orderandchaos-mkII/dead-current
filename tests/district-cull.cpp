@@ -1,11 +1,85 @@
 #include "district-cull.hpp"
+#include "district-pages.hpp"
+#include "district-visibility.hpp"
 #include <iostream>
 #include <stdexcept>
 
 using namespace dc;
 #define CHECK(x) do { if(!(x))throw std::runtime_error(#x); } while(false)
 
+static void openings() {
+    using Box=DistrictRanges::Box;
+    using Copy=DistrictInstances::Copy;
+    DistrictVisibility sight;
+    sight.reset(2);
+    auto wall=[&](float a,float b,float lo,float hi,float z,int cell=0,int material=12) {
+        uint8_t packed[6*16]{};
+        int i=0;
+        for(const auto &v:std::array<V3,6>{{{a,lo,z},{b,lo,z},{b,hi,z},{b,hi,z},{a,hi,z},{a,lo,z}}}) {
+            int16_t p[]={int16_t(v.x*512),int16_t(v.y*512),int16_t(v.z*512)};
+            std::memcpy(packed+i,p,6);
+            packed[i+12]=uint8_t(material);
+            i+=16;
+        }
+        sight.scan(cell,packed,6,{});
+    };
+    // Four packed rectangles surround a window. A swaying branch and
+    // a wall in an inactive cell must both leave the aperture open.
+    wall(-6,-1,-4,4,-4);wall(1,6,-4,4,-4);
+    wall(-1,1,-4,-1,-4);wall(-1,1,1,4,-4);
+    wall(-1,1,-1,1,-4,0,148);wall(-6,6,-4,4,-6,1);
+    CHECK(sight.cells[0].panels.size()==4);
+    const auto copy=[](float x,float z){return Copy{{{},1,0,1,0,0},{{x,0,z},{.2f,.2f,.2f}}};};
+    const auto centre=copy(0,-8),side=copy(4,-8),edge=copy(2.1f,-8);
+    DistrictInstances props;
+    props.models.push_back({0,3,{centre,side,edge}});
+    sight.buildRooms(props);
+    CHECK(sight.facades.size()==2 && sight.facades[0].openings.size()==1);
+    const DistrictRanges::Frustum view({},0,1,0,1,0,1,1);
+    sight.begin(view);sight.visit(0);sight.end();
+    CHECK(!sight.hidden(centre) && !sight.hidden(edge));
+    CHECK(sight.hidden(side) && sight.stats.portals==1);
+    CHECK(!sight.hidden(copy(1,-3)) && !sight.hidden(copy(4,-4)));
+    CHECK(!sight.hidden(Box{{0,0,0},{2,2,2}}));
+    CHECK(sight.hidden(side.box) && !sight.hidden(centre.box));
+    CHECK(!sight.hidden(Box{{3,0,-8},{1.5f,1,1}}));
+    // Occluders are transient. A teleport or a turn must not reuse them.
+    sight.begin(view);sight.end();
+    CHECK(!sight.hidden(side) && !sight.hidden(side.box));
+    sight.begin(view);sight.visit(1);sight.end();
+    CHECK(sight.hidden(centre) && sight.stats.rooms==1);
+    sight.begin(DistrictRanges::Frustum({0,0,-7},0,1,0,1,0,1,1));
+    sight.visit(0);sight.visit(1);sight.end();
+    CHECK(!sight.hidden(centre));
+    // A gap smaller than a depth pixel and a wall crossing the camera.
+    sight.reset(1);
+    wall(-4,-.01f,-4,4,-4);wall(.01f,4,-4,4,-4);
+    sight.buildRooms(props);
+    sight.begin(view);sight.visit(0);sight.end();
+    CHECK(!sight.hidden(centre));
+    sight.begin(DistrictRanges::Frustum({0,0,-3.99f},0,1,0,1,0,1,1));
+    sight.visit(0);sight.end();
+    CHECK(!sight.hidden(side));
+}
+
+static void residency() {
+    DistrictPages p;
+    constexpr auto size=DistrictPages::vertices;
+    p.init(3*size+3,2);
+    CHECK(p.active() && p.table.size()==4 && p.capacity()==2*size && size%3==0);
+    CHECK(p.place(2)==0 && p.place(1)==1 && p.place(2)==0);
+    CHECK(p.place(0)==1 && p.table[1].slot==-1 && p.evictions==1);
+    p.rank(0,0);p.want(2*size-3,6,1);p.prioritise();
+    CHECK(p.table[1].wanted && !p.table[0].wanted);
+    CHECK(p.place(1)==0 && p.place(3)==1 && p.table[1].slot==0);
+    DistrictPages small;
+    small.init(size,2);
+    CHECK(!small.active() && small.capacity()==size);
+}
+
 int main() try {
+    openings();
+    residency();
     using F=DistrictRanges::Frustum;
     using Box=DistrictRanges::Box;
     const F north({0,0,0},0,1,0,1,0,1,2);

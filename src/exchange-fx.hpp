@@ -65,18 +65,23 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
         auto box=[&](float x,float y,float d,float w,float h,float t,Color color,float mat=0) {
             r.box(pad.x+x*side,baseY+y,pad.z+side*d,w,h,t,color,mat);
         };
+        const size_t slats=r.data.size();
+        auto raise=[&](float height) {
+            for(size_t k=slats;k<r.data.size();++k)r.data[k].slide({0,height,0});
+        };
 #ifdef DC_FULL_DISTRICTS
         // Keep all slats inside the collision volume through the whole
         // cycle. A steel backing closes the rebates between the slats.
         if(opening<1.f) {
-            box(0,shutter.y,-1.437f,shutter.w,shutter.h,.034f,ink);
+            box(0,0,-1.437f,shutter.w,shutter.h,.034f,ink);
             const float rise=(shutter.y+shutter.h)/12.f;
             for(int i=0;i<12;i++) {
                 float h=std::min(rise-.014f,shutter.h-i*rise);
                 if(h<=0)break;
-                box(0,shutter.y+i*rise,-1.462f,shutter.w,h,.017f,
+                box(0,i*rise,-1.462f,shutter.w,h,.017f,
                     i==0?ink:i%4==2?steel*.78f:steel*.57f);
             }
+            raise(shutter.y);
         }
         const LiftSignal signal(g);
         box(0,2.951f,-1.63f,1.08f,.208f,.17f,ink);
@@ -89,12 +94,14 @@ inline void exchangeDetails(Renderer &r,const Game &g,Vec camera,int viewer) {
 #else
         if(opening<1.f) {
             for(int i=0;i<12;i++){
-                const float base=.074f+opening*2.836f+.236f*i;
-                if(base>=2.887f)break;
-                box(0,base,-1.437f,2.483f,std::min(.222f,2.889f-base),.067f,
+                const float base=.074f+.236f*i;
+                const float height=2.889f-base-opening*2.836f;
+                if(height<=.002f)break;
+                box(0,base,-1.437f,2.483f,std::min(.222f,height),.067f,
                     i==0?ink:i%4==2?steel*.78f:steel*.57f);
                 if(i==0)box(0,base+.043f,-1.394f,2.23f,.041f,.033f,rust);
             }
+            raise(opening*2.836f);
         }
         if (left>0 && (left>6*60 || left%42<26)) {
             box(.858f,3.118f,-1.202f,.533f,.211f,.02f,mint,1);

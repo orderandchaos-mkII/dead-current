@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Map asset catalogue · Dead Current</title>
+<link rel="icon" href="../../../docs/media/mark.svg">
+<link rel="stylesheet" href="catalogue.css">
+</head>
+<body>
+<header>
+  <div class="bar wrap">
+    <a href="#models" class="brand" aria-label="Dead Current, model catalogue">
+      <img src="../../../docs/media/mark.svg" width="26" height="26" alt="">
+      <img src="../../../docs/media/wordmark.svg" width="152" alt="Dead Current">
+    </a>
+    <span class="studio mono">World Studio</span>
+    <div class="bar-actions">
+      <a href="#budget" id="budgetLink"><svg viewBox="0 0 24 24"><path d="M3 20V5M4 19h17M8 15v-5m5 5V4m5 11V8"/></svg>Graphics budget</a>
+      <a href="#saved" id="savedLink"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5z"/></svg>Shortlist <b id="savedCount">0</b></a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <div><h1>Map asset catalogue</h1><p id="deck">Opening the local library…</p></div>
+    <div class="export">
+      <select id="sectionPick" aria-label="Catalogue section"></select>
+      <button id="csv" class="outline"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export CSV</button>
+    </div>
+  </div>
+  <nav id="tabs" aria-label="Catalogue sections"></nav>
+  <section id="tools" aria-label="Library controls" hidden>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="query" aria-label="Search this section" spellcheck="false" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <select id="bank" aria-label="Source library"></select>
+    <select id="family" aria-label="Category"></select>
+    <select id="district" aria-label="District"></select>
+    <select id="sort" aria-label="Order"></select>
+  </section>
+  <div id="scopes"></div>
+  <div id="intro"></div>
+  <div id="summary" aria-live="polite"></div>
+  <div id="results" aria-busy="true"></div>
+  <div id="pages"></div>
+  <footer><span>Dead Current <i>/</i> Environment art</span><a href="small-map-assets.csv" download>Small maps only CSV ↓</a><a href="models.csv" download>All models CSV ↓</a>
+    <a href="../index.html">District atlas ↗</a><a href="README.md">Catalogue notes ↗</a></footer>
+  <noscript>Enable JavaScript for turntables and filters. The model CSV is also available offline.</noscript>
+</main>
+<dialog id="detail" aria-labelledby="itemName">
+  <div class="drawer">
+    <div class="stage"><div id="viewer"></div><div id="camera"></div></div>
+    <div class="info"><div class="item-bar">
+      <span id="crumb" class="mono"></span>
+      <div class="control"><button id="prev" aria-label="Previous item" title="Previous item (←)">←</button><button id="next" aria-label="Next item" title="Next item (→)">→</button><button id="close" aria-label="Close" title="Close (Esc)">×</button></div>
+    </div><div id="spec"></div></div>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>window.DCMaps=[]</script>
+<script src="data/switchyard.js"></script>
+<script src="data/breakwater-docks.js"></script>
+<script src="data/meridian-ward.js"></script>
+<script src="data/highcross.js"></script>
+<script src="data/blackpine.js"></script>
+<script src="data/entries.js"></script>
+<script src="data/geometry.js"></script>
+<script src="data/plates.js"></script>
+<script src="data/timings.js"></script>
+<script src="kits.js"></script>
+<script src="render.js"></script>
+<script src="budget.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

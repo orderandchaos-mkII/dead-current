@@ -1,6 +1,7 @@
 #include "app.hpp"
 #include "net.hpp"
 #include "exchange-fx.hpp"
+#include "gates.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <zlib.h>
@@ -23,12 +24,21 @@ void load(Renderer &r,const string &dir,int area) {
     int bytes=int(r.batches.size()*sizeof(Batch));
     CHECK(gzread(f,r.batches.data(),bytes)==bytes);
     vector<uint8_t> vertices;
+    bool shared=false;
     constexpr size_t block=65536*3;
     for(size_t first=0,count=size_t(header[1]);first<count;first+=block) {
         vertices.resize(std::min(block,count-first)*16);
         CHECK(gzread(f,vertices.data(),vertices.size())==int(vertices.size()));
+        if(!first)shared=DistrictInstances::marked(vertices.data());
         r.readLids(area,vertices,first,count);
         r.collectCover(vertices,first,count);
+    }
+    if(shared) {
+        auto read=[&](void *dst,int n){CHECK(gzread(f,dst,n)==n);};
+        vertices.resize(mapSize::surface*mapSize::surface*4);
+        read(vertices.data(),int(vertices.size()));
+        r.props.read(read,[&](const auto &points,const auto &v,const auto &){r.collectProp(points,v.material);});
+        CHECK(r.props.copyCount>0);
     }
     CHECK(gzclose(f)==Z_OK);
     r.indexCover(area);
@@ -61,6 +71,48 @@ void pose(Renderer &r,const Site &s,Find find,bool far) {
     if(s.pool==Pool::WallGun) CHECK(std::abs(back+.1875f)<.002f);
     if(s.pool==Pool::RackGun) CHECK(std::abs(back+.125f)<.002f);
 }
+void gatePaint(Renderer &r,int area) {
+    WorldState bits{0,uint8_t(area)};
+    const auto &doors=world(bits).doors;
+    for(int id=0;id<int(doors.size());++id)for(float range:{3.f,35.f}){
+        const auto &door=doors[id];
+        const Vec camera=door+Vec{range,0};
+        r.data.clear();
+        gateLeaves(r,bits,id,camera);
+        const auto closed=r.data;
+        CHECK(!closed.empty() && closed.size()%2==0);
+        // The two leaves have opposite travel. Catch jaws move farther
+        // than the panel. The signal light also lifts as it unlocks.
+        for(int tick=0;tick<WorldState::travel;tick++){
+            bits.position(id,tick);
+            r.data.clear();
+            gateLeaves(r,bits,id,camera);
+            CHECK(r.data.size()==closed.size());
+            int lifted=0,jaws=0;
+            const float gap=bits.aperture(id),run=door.width*.5f*gap;
+            for(size_t i=0;i<closed.size();++i){
+                const auto &v=r.data[i];
+                CHECK(int(v.material)&Vertex::anchored);
+                const auto delta=v.paint-closed[i].p;
+                CHECK(delta.x==0 && delta.y==0 && delta.z==0);
+                const auto d=v.p-v.paint;
+                const float along=(door.crosswise?d.z:d.x)*(i<closed.size()/2?-1:1);
+                CHECK((door.crosswise?d.x:d.z)==0);
+                CHECK(along>=run-.0001f);
+                if(along>run+.0001f)++jaws;
+                if(d.y>0)++lifted;
+            }
+            CHECK((jaws>0)==(range<25 && tick>0));
+            CHECK((lifted>0)==(range<25 && tick>0));
+        }
+        bits.position(id,0);
+        auto open=bits;
+        open.doors|=1<<id;
+        r.data.clear();
+        gateLeaves(r,open,id,camera);
+        CHECK(r.data.empty());
+    }
+}
 #ifdef DC_FULL_DISTRICTS
 void liftService(App &app) {
     auto &g=app.game;
@@ -82,6 +134,20 @@ void liftService(App &app) {
         }
         CHECK(face==(lit?36:0));
     };
+    for(int tick=0;tick<=44;tick++){
+        g.bits.liftTravel=tick;
+        r.data.clear();
+        exchangeDetails(r,g,pad,0);
+        int moving=0;
+        const float rise=g.bits.shutter().y;
+        for(const auto &v:r.data)if(int(v.material)&Vertex::anchored){
+            CHECK(v.p.x==v.paint.x && v.p.z==v.paint.z);
+            CHECK(std::abs(v.p.y-v.paint.y-rise)<.0001f);
+            moving++;
+        }
+        CHECK((moving>0)==(tick<44));
+    }
+    g.bits.liftTravel=0;
     check(0,true,false);
     g.bits.liftTravel=44;
     check(750,true,true);
@@ -347,6 +413,7 @@ void checkDistrict(int area,const string &dir) {
     app.alive=true;
     app.show(Raid);
     load(app.scene,dir,area);
+    gatePaint(app.scene,area);
 #ifdef DC_FULL_DISTRICTS
     liftService(app);
 #endif

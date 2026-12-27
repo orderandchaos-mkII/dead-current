@@ -37,6 +37,9 @@ function activity(key,posts,views){
     const kind=actors[i],centres=posts.filter(t=>t.layer===kind)
     for(const p of centres)p.origins=[]
     for(const r of starts.filter(a=>a.kind===kind)){
+      // A mobile patrol has no fixed origin to attach a photograph to.
+      // Keep all its samples in the dwell grid and stop counts below.
+      if(kind==='patrol' && r.post>=centres.length)continue
       const p=kind==='patrol'||kind==='haunt'?centres[r.post]:nearest(r,centres)
       assert(p,JSON.stringify(r))
       // A Moth starts near a lamp chosen from its assigned haunt.

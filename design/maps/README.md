@@ -1,5 +1,7 @@
 # Dead Current · District atlas
 
+Open the [map asset catalogue](catalogue/index.html) to inspect models, building recipes, interiors and materials. The [small-map reuse list](catalogue/small-map-assets.csv) identifies pieces unique to Switchyard, Breakwater and Meridian Ward. The [source guide](catalogue/README.md) covers placement, generated scenery and the graphics budget.
+
 [Blackpine Works](blackpine/README.md) links the sawmill and steel line to a fortified depot. The [factory survey](blackpine/README.md#field-guide) covers 15 production halls and 103 floors. The [street detail notes](STREET-DETAIL.md) cover both Blackpine and Highcross, from the scale of a tower to the things someone left on a bus stop bench.
 
 [Highcross](highcross/README.md) has its own guide. It includes 12 routes from the six starts, the 274 entrance checks and a photograph paired with each of the 169 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.

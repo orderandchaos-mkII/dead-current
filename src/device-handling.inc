@@ -349,6 +349,18 @@ V3 weaponPoint(const Player &p,const View &v,const Swing &motion,bool laser) {
     return aim.at(pose.hinge.at(barrelTip(k,p.energy()))*.001f);
 }
 
+static V3 casePort(Item frame,const DevicePose &pose,float hand) {
+    if(frame==Toll)return pose.hinge.at({37*hand,6,DevicePose::breech-38})*.001f;
+    return {isSidearm(frame)?.057f:.073f,.029f,isSidearm(frame)?.102f:.138f};
+}
+
+V3 casingPoint(const Player &p,const View &v,const Swing &motion,float hand) {
+    if(p.grip()==Grip::Fists)return {};
+    const DevicePose pose(p);
+    const Shoulder aim(p,v,motion.pose(),pose);
+    return aim.at(casePort(p.kit().frame,pose,hand));
+}
+
 void Renderer::device(const Player &p,const View &v,const Swing &motion,
                       const Vault &vault,V3 eye,float focal,const wear::Sleeves &sleeves) {
     const auto strike=motion.pose();
@@ -393,8 +405,7 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion,
     for(const auto &h:casings) {
         if(!h.local || h.frame!=kit.frame || h.elapsed<0 || h.elapsed>=h.handoff())continue;
         const float t=h.elapsed;
-        const V3 port=kit.frame==Toll ? pose.hinge.at({37*h.hand,6,DevicePose::breech-38})*.001f :
-                      V3{isSidearm(kit.frame)?.057f:.073f,.029f,isSidearm(kit.frame)?.102f:.138f};
+        const V3 port=casePort(kit.frame,pose,h.hand);
         const V3 drift{h.hand*t*(3.72f+.47f*std::cos(h.spin)),t*(1.75f-8.27f*t),-t*.87f};
         brassModel(*this,h,aim.at(port)+drift,true);
     }

@@ -487,7 +487,19 @@ void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
 void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,float side,bool fitted=false) {
-    wear::garmentSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,(fitted?.096f:.104f)*size,side);
+    const float radius=(fitted?.096f:.104f)*size;
+    // The weapon projection has a fixed vertical focal length. Its lower
+    // clip plane is z + focal*y = 0, independent of display shape and ADS.
+    // Keep the entire octagonal elbow ring below it, leaving the wrist
+    // locked to its grip. A soft knee keeps the sleeve steady during gait.
+    const V3 normal=V3::unit({0,View::deviceFocal,1});
+    const float clearance=normal.y*elbow.y+normal.z*elbow.z+1.02f*radius+.004f;
+    constexpr float soft=.018f;
+    if(clearance>-soft){
+        const float u=clearance+soft;
+        elbow=elbow-normal*(clearance>soft?clearance:u*u/(4*soft));
+    }
+    wear::garmentSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,radius,side);
 }
 template<class Palm>
 void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,float reach,const wear::Sleeves &sleeves) {

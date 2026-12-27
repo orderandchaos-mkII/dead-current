@@ -12,6 +12,7 @@ int gzread(gzFile, void*,unsigned);
 int gzeof(gzFile);
 int gzgetc(gzFile);
 int gzclose(gzFile);
+int dc_read_page(const char *,unsigned,unsigned,void *,unsigned);
 int uncompress(Bytef *, uLongf *, const Bytef *, uLong);
 uLong crc32(uLong, const Bytef *, uInt);
 }

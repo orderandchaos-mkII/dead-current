@@ -1,5 +1,6 @@
 #include "puddles.hpp"
 #include "navigation.hpp"
+#include "district-fog.hpp"
 
 namespace dc {
 namespace {
@@ -29,8 +30,10 @@ bool roomForShell(Vec at,WorldState bits,Vec &out) {
 bool canSee(const Game &g,Vec from,int id,float range) {
     if(id<0 || id>=actors || g.held(id))return false;
     const auto &v=g.a[id];
-    return v.hp>0 && v.faction!=2 && dist(v.pos,from)<=range && !g.smoke({from,v.view(),2.72f+elevation(from,g.bits),v.eye(g.bits)}) &&
-        !Ray{from,v.view(),2.72f+elevation(from,g.bits),v.eye(g.bits)}.loss(g.bits);
+    if(v.hp<=0 || v.faction==2 || dist(v.pos,from)>range)return false;
+    const float y=2.72f+elevation(from,g.bits),end=v.eye(g.bits);
+    const Ray ray{from,v.view(),y,end};
+    return fog::sight(g.bits,g.time,from,v.view(),y,end)>0 && !g.smoke(ray) && !ray.loss(g.bits);
 }
 void scan(Game &g,int age) {
     auto &t=g.tideHunt;

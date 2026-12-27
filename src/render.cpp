@@ -140,6 +140,9 @@ void Renderer::init(const string &dir) {
     garden=uniform("garden[0]");
     industrialLight = uniform("industrial");
     fogClock = uniform("fogClock");
+    if constexpr(mapSize::full) {
+        fogProfile=uniform("fogProfile");
+    }
     fogCount = uniform("fogCount");
     fogVolumes = uniform("fogVolumes");
     assetDir = dir;
@@ -149,6 +152,11 @@ void Renderer::init(const string &dir) {
     glBindVertexArray(vao);
     glGenBuffers(1, &mesh);
     glGenBuffers(1, &stream);
+    if constexpr(mapSize::full) {
+        glGenVertexArrays(1,&propVao);
+        glGenBuffers(1,&propMesh);
+        glGenBuffers(1,&placements);
+    }
     std::mt19937 rng(1986);
     const auto &noise=fog::field();
     rng.discard(noise.size()); // preserve the sequence used for rain
@@ -201,6 +209,25 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    // Torn fragments use two coordinate sets, one for the paper itself
+    // and another for a crop from the existing full-size print array.
+    glActiveTexture(GL_TEXTURE0+13);
+    glGenTextures(1,&litterMap);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,litterMap);
+    glUniform1i(uniform("scraps"),13);
+    {
+        auto f=gzopen((dir+"litter.bin.gz").c_str(),"rb");
+        if(!f)assetError("Missing litter atlas");
+        vector<uint8_t> pixels(128*128*40*4);
+        int n=gzread(f,pixels.data(),int(pixels.size()));
+        if(gzclose(f)!=Z_OK || n!=int(pixels.size()))assetError("Invalid litter atlas");
+        glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGBA8,128,128,40,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+    }
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
     glUniform1i(uniform("lootPaint"),5);
     glActiveTexture(GL_TEXTURE0+5);
@@ -328,7 +355,7 @@ void Renderer::setUltra(bool enabled) {
     glActiveTexture(GL_TEXTURE0);
 }
 // Share buffers between districts. Keep just the current map in GPU memory.
-void Renderer::loadDistrict(int area) {
+void Renderer::loadDistrict(int area,Vec start) {
     shadows.district=-1;
     // Never switch to an arbitrary live mesh when a matching layout was
     // not installed, e.g. a benchmark or an interrupted editor update.
@@ -371,29 +398,57 @@ void Renderer::loadDistrict(int area) {
             assetError("Invalid district draw range");
     }
     ranges.reset(batches.size());
+    sight.reset(batches.size());
+    props={};
+    pages=DistrictPages{};
+    bool shared=false,paged=false;
     glBindBuffer(GL_ARRAY_BUFFER,mesh);
-    glBufferData(GL_ARRAY_BUFFER,count*16,nullptr,GL_STATIC_DRAW);
     {
         constexpr size_t block=65536*3;
         vector<uint8_t> vertices;
         for(size_t first=0;first<count;first+=block) {
             vertices.resize(std::min(count-first,block)*16);
             bytes(vertices.data(),int(vertices.size()));
+            if(!first) {
+                if constexpr(mapSize::full)if(!live) {
+                    shared=DistrictInstances::marked(vertices.data());
+                    paged=DistrictPages::marked(vertices.data());
+                }
+                pages.init(int(count),paged?geometrySlots:0);
+                if(pages.active()){
+                    pages.path=meshPath;
+                    planPages(start,area,true);
+                }
+                glBufferData(GL_ARRAY_BUFFER,pages.capacity()*16,nullptr,pages.active()?GL_DYNAMIC_DRAW:GL_STATIC_DRAW);
+            }
             if constexpr(mapSize::full)for(const auto &b:batches) {
                 const size_t from=std::max(first,size_t(b.start));
                 const size_t to=std::min(first+vertices.size()/16,size_t(b.start+b.count));
                 if(from>=to || b.level==4)continue;
                 ranges.append(&b-batches.data(),int(from),int(to-from),vertices.data()+(from-first)*16,
-                              {b.x,b.originY(),b.z},1.f/mapSize::localUnits);
+                              {b.x,b.originY(),b.z},1.f/mapSize::localUnits,rangeTriangles);
+                if(b.level==0)sight.scan(&b-batches.data(),vertices.data()+(from-first)*16,int(to-from),{b.x,0,b.z});
             }
-            glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
+            if(!pages.active())glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
+            else {
+                static_assert(block%DistrictPages::vertices==0);
+                for(size_t j=0;j<vertices.size();j+=DistrictPages::bytes) {
+                    const int id=int((first*16+j)/DistrictPages::bytes);
+                    if(!pages.table[id].wanted)continue;
+                    const size_t size=std::min(size_t(DistrictPages::bytes),vertices.size()-j);
+                    glBufferSubData(GL_ARRAY_BUFFER,pages.place(id)*DistrictPages::bytes,size,vertices.data()+j);
+                }
+            }
             readLids(area,vertices,first,count);
             collectCover(vertices,first,count);
         }
-        indexCover(area);
     }
     vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
+    if(shared)uploadProps(props.read(bytes,[&](const auto &points,const auto &v,const auto &){ collectProp(points,v.material); }));
+    sight.buildRooms(props);
+    if(paged)pages.read(bytes,int(count));
+    indexCover(area);
     if(file && gzclose(file)!=Z_OK)assetError("Corrupt district mesh");
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[1]);
@@ -506,7 +561,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     displayWidth=w;
     displayHeight=h;
     lootFocus={};
-    if (loaded != g.bits.district) loadDistrict(g.bits.district);
+    if (loaded != g.bits.district) loadDistrict(g.bits.district,v.menu?menuCamera:g.a[id].view());
     const auto &doors = world(g.bits).doors;
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
@@ -557,7 +612,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         (g.bits.district==mapSize::highcross || g.bits.district==mapSize::blackpine);
     glUniform1i(industrialLight,industrial);
     const auto &player = g.a[id];
-    Vec q = v.menu ? Vec{0, 76} : player.view();
+    Vec q = v.menu ? menuCamera : player.view();
     const bool tideHeld=consumed || v.liveBite(g,id);
     const bool choirHeld=!v.menu && g.choir.holds(id);
     const bool down=!v.menu && player.fall.active();
@@ -620,7 +675,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         v.ads=v.flash=v.flare=0;
     }
     if (v.menu) {
-        v.yaw = -.23f;
+        v.yaw = menuYaw;
         v.pitch = .13f;
         v.ads = v.flash = v.flare = 0;
     }
@@ -657,7 +712,14 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (player.swing.frame || player.vault.active() || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
     float zoom = v.cleanPlate || (v.optic && p.kit().zoom()) ? v.zoom : 1.32f;
     float focal = 1.47f * (1 + (zoom - 1) * v.ads);
-    const auto air=storm::sample(g.bits,g.time,q);
+    const auto weather=storm::cell(g.bits,g.time);
+    const auto air=storm::sample(weather,g.time,q);
+#ifdef DC_FULL_DISTRICTS
+    {
+        const auto front=fog::forecast(weather,g.time);
+        glUniform2f(fogProfile,front.ground,front.dense);
+    }
+#endif
     Vec bearing=strike.origin-q;
     bearing=bearing*(1.f/std::max(1.f,bearing.len()));
     glUniform4f(windFront,air.wind.x,air.wind.z,air.leading,air.width);
@@ -922,6 +984,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     draws = tris = 0;
     bind(mesh);
+    if(pages.active())warmPages(q);
     glDisable(GL_BLEND);
     if (!v.menu && g.bits.district == 1 && here == 4 && player.hp > 0 && width >= 192 && height >= 144)
         lodgeTelevision(*this, player, g.time, t);
@@ -1123,15 +1186,39 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     std::sort(visible.begin(), visible.begin() + count);
     if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
     const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,focal*height/width,focal);
+    size_t nearRuns=0;
+    if constexpr(mapSize::full) {
+        sight.begin(frustum);
+        if(sight.hierarchical || sight.portals)for(int i=0;i<count;i++) {
+            auto b=visible[i].second;
+            if(b->level==0)sight.visit(b-batches.data(),visible[i].first-b->r);
+        }
+        sight.end();
+        // Resolve the camera once. Both passes keep the same spatial
+        // ordering and the shadow tiles retain their own light frusta.
+        runs.clear();
+        const auto inside=[&](const auto &box){return frustum(box) && !sight.hidden(box);};
+        for(int i=0;i<count;i++) {
+            auto b=visible[i].second;
+            const int index=int(b-batches.data());
+            ranges.submit(index,inside,[&](int start,int n){runs.push_back({index,start,n});});
+            if(visible[i].first<=40)nearRuns=runs.size();
+        }
+    }
     auto district=[&](bool depthOnly) {
-        for (int i = 0; i < count; i++) {
-            if(depthOnly && visible[i].first>40)break;
-            auto b = visible[i].second;
-            if(depthOnly && b->skyline())continue;
-            if constexpr (mapSize::full) {
-                glUniform3f(u.coordOrigin, b->x, b->originY(), b->z);
-                ranges.submit(b-batches.data(),frustum,[&](int start,int n){draw(start,n);});
-            } else draw(int(b->start), int(b->count));
+        if constexpr(mapSize::full) {
+            int last=-1;
+            for(size_t i=0;i<(depthOnly?nearRuns:runs.size());i++) {
+                const auto &run=runs[i];
+                const auto &b=batches[run.cell];
+                if(depthOnly && b.skyline())continue;
+                if(last!=run.cell)glUniform3f(u.coordOrigin,b.x,b.originY(),b.z);
+                last=run.cell;
+                drawDistrict(run.first,run.count);
+            }
+        } else for(int i=0;i<count;i++) {
+            auto b=visible[i].second;
+            draw(int(b->start),int(b->count));
         }
     };
     if constexpr(mapSize::full) {
@@ -1148,6 +1235,16 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glUniform1i(u.mode,0);
     }
     district(false);
+    if constexpr(mapSize::full) {
+        glUniform1f(u.coordScale,0);
+        drawProps([&](const DistrictInstances::Copy &copy) {
+            const auto &b=copy.box;
+            const float dx=std::max(0.f,std::abs(b.centre.x-q.x)-b.half.x);
+            const float dz=std::max(0.f,std::abs(b.centre.z-q.z)-b.half.z);
+            return dx*dx+dz*dz<=fog::draw*fog::draw && frustum(b) && !sight.hidden(copy);
+        });
+        glUniform1f(u.coordScale,1.f/mapSize::localUnits);
+    }
     // The procedural sky is expensive. Shade only pixels left uncovered
     // by the opaque district, keeping the clear depth for the film pass.
     glUniform1i(u.mode, 1);
@@ -1170,8 +1267,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             ranges.silhouettes(index,frustum,fog::treeEnd,[&](int start,int n) {
                 if(first)glUniform3f(u.coordOrigin,b.x,b.originY(),b.z);
                 first=false;
-                draw(start,n);
-            });
+                drawDistrict(start,n);
+            },[&](const auto &box){return sight.hidden(box);});
         }
         glDisable(GL_BLEND);
         glDepthMask(GL_TRUE);
@@ -1185,6 +1282,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         draw(objects,opaque-objects);
         glUniform1i(u.mode,0);
     }
+    airFx.expose(*this,g,id,v,camera,focal,cant,firing,air);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
     glDepthMask(GL_FALSE);
     glEnable(GL_BLEND);
@@ -1407,6 +1505,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         }
     }
     flush(GL_LINES);
+    airFx.composite(*this,v,camera,focal,cant);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);

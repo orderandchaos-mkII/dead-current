@@ -1,11 +1,15 @@
 #pragma once
 #include "game.hpp"
+#include "atmosphere.hpp"
 #include "wardrobe-palette.hpp"
 #ifndef DC_WEB
 #include "studio-bundle.hpp"
 #endif
 #include "vec3.hpp"
 #include "district-cull.hpp"
+#include "district-instances.hpp"
+#include "district-pages.hpp"
+#include "district-visibility.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
 #include "actor-rig.hpp"
@@ -73,6 +77,14 @@ struct Vertex {
     V3 p, c, n;
     float material;
     V3 paint{};
+    // Only the streamed mesh has a float material. Keep the low byte for
+    // shading and shadows and use bit 8 for a rigid surface's rest position.
+    static constexpr int anchored=256;
+    void slide(V3 motion) {
+        paint=p;
+        p=p+motion;
+        material+=anchored;
+    }
 };
 struct Batch {
     float start, count, x, z, r, level;
@@ -191,6 +203,8 @@ struct Renderer {
         }
     } coverData;
     void collectCover(const vector<uint8_t> &,size_t first,size_t total);
+    void collectProp(const array<V3,3> &,int material);
+    void addCover(const CoverTriangle &t);
     void indexCover(int area);
     void buildCover(const vector<uint8_t> &vertices,int area=-1);
     struct Seam { int site; BreachSurface floor; };
@@ -237,6 +251,7 @@ struct Renderer {
         WorldState bits{};
     };
     array<Fallen,24> fallen{};
+    atmosphere::Scene airFx;
     int fxRound = -1, fxArea = -1, fxTick = -1;
     void updateEffects(const Game &g, float dt, int id);
     void touchFallen(const Strike &s,WorldState bits);
@@ -248,7 +263,7 @@ struct Renderer {
     int displayWidth=0, displayHeight=0;
     GLuint film = 0;
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1, filmEdges = -1;
-    GLuint brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
+    GLuint litterMap = 0, brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint floorMap = 0;
     GLint floorSampler = -1, floorDetail = -1;
     int anisotropy = 1;
@@ -261,6 +276,7 @@ struct Renderer {
     int encounterFrame = -1, encounterRound = -1;
     GLint industrialLight = -1, industrialFilm = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
+    GLint fogProfile = -1;
     GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1;
     GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
     struct SlickMask {
@@ -290,9 +306,41 @@ struct Renderer {
     void initShadows();
     void castShadows(const View &v,Vec eye,float elevation,Vec strike,float flash,const float *lights,int vertices);
     int loaded = -1;
-    void loadDistrict(int area);
+    void loadDistrict(int area,Vec start={});
+    int geometrySlots=256; // 96 MiB, smaller packs stay fully resident.
+    int rangeTriangles=512;
+    DistrictPages pages;
+    static constexpr Vec menuCamera{0,76};
+    static constexpr float menuYaw=-.23f;
+    void planPages(Vec at,int area,bool loading);
+    int fetchPage(int id,bool prefetch);
+    void warmPages(Vec at);
+    void drawDistrict(int first,int count);
     vector<Batch> batches;
     DistrictRanges ranges;
+    DistrictInstances props;
+    DistrictVisibility sight;
+    struct DistrictRun {int cell,first,count;};
+    vector<DistrictRun> runs;
+    GLuint propVao=0,propMesh=0,placements=0;
+    struct Group {int first,count,copies;};
+    vector<Group> groups;
+    vector<DistrictInstances::Transform> transforms;
+    bool groupProps=true;
+    void uploadProps(const vector<DistrictInstances::Vertex> &vertices);
+    void submitProps();
+    template<class Inside> void drawProps(const Inside &inside) {
+        groups.clear();
+        transforms.clear();
+        for(const auto &m:props.models) {
+            const auto start=transforms.size();
+            for(const auto &copy:m.copies)
+                if(inside(copy))transforms.push_back(copy.transform);
+            const int n=int(transforms.size()-start);
+            if(n)groups.push_back({m.first,m.count,n});
+        }
+        if(!groups.empty())submitProps();
+    }
     vector<Vertex> data;
     array<V3, 1560> rain;
     struct {

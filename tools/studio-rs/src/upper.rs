@@ -223,6 +223,7 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
     }
     let mut room_numbers=std::collections::BTreeMap::new();
     for bay in plan(b) {
+        if let Some(survey) = &mut s.survey { survey.level = bay.level; }
         let y = b.base_y + bay.floor;
         if let Some(a)=bay.fixture{
             if a.partition(){

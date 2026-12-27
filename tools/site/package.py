@@ -45,6 +45,8 @@ VALID={
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
   'media/districts': {key+light+'.webp' for key in ('H-avenue','P-works') for light in ('','-night')},
   'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
+            'dead-current-atmosphere.mp4','dead-current-atmosphere.vtt','dead-current-atmosphere.webp',
+            'field-weather.mp4','field-weather.vtt','field-weather.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
 TYPES={'field-notes/Guide/Previews':{'.webp'},'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
@@ -76,7 +78,7 @@ def verify():
              'data/highcross.bin.gz','data/highcross-art.bin.gz','data/highcross.glsl','data/highcross-map.bin.gz',
              'data/blackpine.bin.gz','data/blackpine-art.bin.gz','data/blackpine-map.bin.gz',
              'data/meridian.bin.gz','data/ambience.dca','data/weather.dca',
-             'data/window.dca','data/interiors.bin.gz',
+             'data/window.dca','data/tin.dca','data/interiors.bin.gz','data/litter.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')
     require(not {'data/kestrel.bin.gz','data/silt.bin.gz'}.intersection(assets),'Retired district in manifest')
     files=[]

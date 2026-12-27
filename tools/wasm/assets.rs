@@ -1,6 +1,6 @@
 //! Read the desktop gzip/zlib packs and supply a growing wasm heap. No
 //! gameplay code lives here. Desktop builds don't link this crate.
-use flate2::{bufread::GzDecoder, read::ZlibDecoder};
+use flate2::{bufread::{GzDecoder, MultiGzDecoder}, read::ZlibDecoder};
 use std::alloc::{alloc, dealloc, Layout};
 use std::ffi::{CStr, CString};
 use std::io::{self, BufReader, Read};
@@ -56,7 +56,7 @@ impl Read for Asset {
 }
 
 pub struct Reader {
-    stream: GzDecoder<BufReader<Asset>>,
+    stream: MultiGzDecoder<BufReader<Asset>>,
     end: bool,
     failed: bool,
 }
@@ -71,9 +71,24 @@ pub unsafe extern "C" fn gzopen(path: *const u8, _: *const u8) -> *mut Reader {
         size: len as usize,
     };
     Box::into_raw(Box::new(Reader {
-        stream: GzDecoder::new(BufReader::with_capacity(64 * 1024, file)),
+        stream: MultiGzDecoder::new(BufReader::with_capacity(64 * 1024, file)),
         end: false, failed: false,
     }))
+}
+
+// Seek in the compressed copy held by the browser. Restrict the reader
+// to one member and require a verified CRC and exact output size.
+#[no_mangle]
+pub unsafe extern "C" fn dc_read_page(path: *const u8, start: usize, end: usize, dest: *mut u8, len: usize) -> i32 {
+    let size = webSize(path);
+    if start >= end || size <= 0 || end > size as usize { return -1; }
+    let file = Asset { name:CStr::from_ptr(path.cast()).to_owned(), offset:start, size:end };
+    let mut z = GzDecoder::new(BufReader::with_capacity(64 * 1024, file));
+    if z.read_exact(slice::from_raw_parts_mut(dest,len)).is_err() || !matches!(z.read(&mut [0]),Ok(0)) {
+        return -1;
+    }
+    let r = z.into_inner();
+    if r.buffer().is_empty() && r.get_ref().offset==end { 0 } else { -1 }
 }
 
 #[no_mangle]
