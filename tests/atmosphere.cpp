@@ -71,18 +71,59 @@ void streets(){
             LitterPool::disturb(s,{1,0},1,0,bits,0,.2f);
             CHECK(!s.vy && !s.h && !s.vel.len());
             bool travels=false;
-            for(int j=0;j<180;j++){
+            for(int j=0;j<300;j++){
+                const auto previous=s;
                 LitterPool::disturb(s,{1,0},j<60?.96f:.03f,0,bits,tick,j*tick);
                 travels|=s.h>.02f;
-                CHECK(s.h>=0 && dist(s.origin,s.at)<3.37f);
-                CHECK(!sheltered(s.at,bits));
+                CHECK(s.h>=0 && dist(previous.at,s.at)<.08f);
+                CHECK(Scatter::legal(s.at,bits,.095f));
+                if(previous.h>.1f && s.h>.1f){
+                    CHECK(s.flip!=previous.flip);
+                    if(previous.vel.len()>.6f)CHECK(s.vel.len()>.01f);
+                }
             }
             if(travels)++moving;
-            CHECK(s.h==0);
+            CHECK(s.h==0 && s.vel.len()==0);
         }
         CHECK(live>=60 && moving>0 && moving<live);
         if(p.z>380)CHECK(leaves>live/2);
     }
+}
+
+void windTail(){
+    // Put a leaf and a ticket just inside the old travel limit, already
+    // aloft. Cut the wind completely as they cross it in open ground.
+    Scatter::Piece leaf;
+    leaf.at=lane;leaf.origin=lane-Vec{3.35f,0};leaf.vel={2.7f,0};
+    leaf.seed=1066143703;leaf.y=elevation(lane,pine);
+    leaf.h=1.4f;leaf.vy=.8f;leaf.weight=.17f;leaf.live=true;
+    auto ticket=leaf;
+    ticket.kind=Scatter::Ticket;ticket.weight=.52f;
+    auto coarse=leaf;
+    int leafDown=0,ticketDown=0;
+    float skid=0,bank=0;
+    for(int frame=1;frame<=180;frame++){
+        const float t=frame*tick;
+        LitterPool::disturb(leaf,{1,0},0,0,pine,tick,t);
+        LitterPool::disturb(ticket,{1,0},0,1,pine,tick,t);
+        CHECK(!leaf.stuck && !ticket.stuck);
+        if(frame==1){
+            CHECK(dist(leaf.at,leaf.origin)>3.36f && leaf.vel.x>2.5f);
+            CHECK(leaf.h>1.4f && leaf.vy>0 && leaf.flip!=0);
+        }
+        if(frame==30)CHECK(leaf.h>.6f && leaf.at.x>lane.x+.85f);
+        if(!ticketDown && !ticket.h)ticketDown=frame;
+        if(!leafDown && !leaf.h){leafDown=frame;skid=leaf.at.x;}
+        if(leaf.h>0)bank=std::max(bank,std::abs(leaf.at.z-lane.z));
+        if(frame%6==0){
+            LitterPool::disturb(coarse,{1,0},0,0,pine,.1f,t);
+            CHECK(dist(coarse.at,leaf.at)<.002f && std::abs(coarse.h-leaf.h)<.002f);
+        }
+    }
+    CHECK(ticketDown>0 && leafDown>ticketDown+12);
+    CHECK(bank>.04f && !leaf.h && !leaf.vel.len());
+    CHECK(skid>lane.x && leaf.at.x>skid+.01f);
+    CHECK(Scatter::sourceFade(12.5f)==1 && Scatter::sourceFade(15)==0);
 }
 
 void visor(){
@@ -301,6 +342,7 @@ int main(int argc,char **argv) try {
     CHECK(argc==2);
     tornPrints();
     streets();
+    windTail();
     streetWind();
     visor();
     bank();

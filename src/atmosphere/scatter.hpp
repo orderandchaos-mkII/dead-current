@@ -5,11 +5,17 @@ namespace dc::atmosphere {
 inline float unit01(unsigned n){return float(storm::mix(n)&65535u)/65535.f;}
 
 // A tile owns one slice of the fixed pool. Moving or turning the camera
-// never rerolls a street. A light piece can slide up to three metres from
-// its source before it catches. Its heavier neighbours stay at the source.
+// never rerolls a street. A loose piece can drift beyond its source tile.
+// The heavier neighbours and the print they came from stay at the source.
 struct Scatter {
     static constexpr int side=5, tiles=side*side, limit=512;
     static constexpr float extent=8;
+    // A source can be retired when its nearest edge is two tiles away.
+    // Loose neighbours can start another metre outside the source tile.
+    static float sourceFade(float distance){
+        constexpr float end=(side/2)*extent-1.05f;
+        return 1-storm::ease(end-2.4f,end,distance);
+    }
     enum Kind : uint8_t { Leaf, Needles, Seed, Bark, Slip, Ticket, Wrap, Flyer, Strap, Sack };
     struct Piece {
         Vec at{},origin{},vel{};

@@ -132,12 +132,12 @@ struct Scraps : Scatter {
             }
         }
     }
-    static void draw(Stream &pen,const Piece &s,Vec here,float opacity,WorldState bits) {
+    static void draw(Stream &pen,const Piece &s,float sourceDistance,float opacity,WorldState bits) {
         // The light leaf at the top can leave its island. The other
         // shapes lie in the hollow even at the height of a gust.
         const unsigned n=s.seed;
         if(s.bed){
-            const float near=1-storm::ease(7.9f,11.6f,dist(s.origin,here));
+            const float near=1-storm::ease(7.9f,11.6f,sourceDistance);
             if(near>.01f){
                 for(int j=0;s.bed>>j;j++){
                     if(!(s.bed&(1u<<j)))continue;

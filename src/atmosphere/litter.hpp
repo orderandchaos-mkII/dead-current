@@ -109,35 +109,74 @@ struct LitterPool : Scraps {
             can.vy=can.vy<-.63f?-can.vy*.29f:0.f;
         }
     }
-    static void disturb(Piece &s,Vec wind,float gust,float wet,WorldState bits,float dt,float seconds){
-        if(dt<=0)return;
-        float speed=s.vel.len();
-        if(s.stuck && speed==0 && !s.h)return;
-        const bool light=s.kind==Leaf || s.kind==Seed;
-        const float phase=unit01(s.seed+8),t=seconds;
-        const float local=s.at.x*wind.x+s.at.z*wind.z;
-        const float swell=.77f+.23f*std::sin(2.7f*t-.51f*local+phase);
-        const float lift=gust*(swell+.16f*gust)-s.weight-(light?.056f:.16f)*wet;
-        const float push=s.stuck?0.f:std::max(0.f,lift);
-        if(!s.h && !push && !speed)return;
-        if(!s.h && push>.071f && std::sin(t*6.3f+phase*36)>.29f)
-            s.vy=std::min(5.9f,(light?6.4f:5.9f)*push+1.32f*phase);
-        s.vy-=dt*6.4f;
-        s.h+=dt*s.vy;
-        if(s.h<=0){s.h=0;s.vy=0;}
-        const float along=s.stuck?0:s.h>0?.48f+gust*2.94f:push*3.1f;
-        const float cross=std::sin(t*3.7f+phase*32)*.45f*along;
-        const Vec target=wind*along+Vec{-wind.z,wind.x}*cross;
-        s.vel=s.vel+(target-s.vel)*std::min(1.f,dt*(s.h>0?3.2f:8.6f));
-        speed=s.vel.len();
-        if(speed<.018f){s.vel={};return;}
-        const Vec p=s.at+s.vel*dt;
-        const float y=elevation(p,bits);
-        if(dist(p,s.origin)>3.36f || std::abs(s.y-y)>.13f || !legal(p,bits,.095f)){
-            s.vel={};s.stuck=true;s.vy=std::min(0.f,s.vy);
-        } else {
+    static void travel(Piece &s,WorldState bits,float dt){
+        auto clear=[&](Vec p){
+            float y=elevation(p,bits);
+            if(std::abs(s.y-y)>.13f || !legal(p,bits,.095f))return false;
             s.at=p;s.y=y;
-            s.flip+=dt*(speed*1.47f+s.h*5.4f)*(phase<.5f?1:-1);
+            return true;
+        };
+        Vec next=s.at+s.vel*dt;
+        if(clear(next))return;
+        // Catch against a real edge. Keep the motion along the wall and
+        // let the airborne piece finish turning and descending on its own.
+        s.stuck=true;
+        if(!s.h){s.vel={};return;}
+        if(std::abs(s.vel.x)>.01f && clear({next.x,s.at.z}))
+            s.vel={s.vel.x*.82f,-s.vel.z*.21f};
+        else if(std::abs(s.vel.z)>.01f && clear({s.at.x,next.z}))
+            s.vel={-s.vel.x*.21f,s.vel.z*.82f};
+        else s.vel=s.vel*-.21f;
+    }
+    static void drift(Piece &s,Vec wind,float gust,float wet,WorldState bits,float dt,float t){
+        const bool light=s.kind==Leaf || s.kind==Seed;
+        const float phase=unit01(s.seed+8);
+        float push=0;
+        if(!s.h && !s.stuck){
+            const float local=s.at.x*wind.x+s.at.z*wind.z;
+            const float swell=.77f+.23f*std::sin(2.7f*t-.51f*local+phase);
+            const float lift=gust*(swell+.16f*gust)-s.weight-(light?.056f:.16f)*wet;
+            // Only the loose patch on the ground can feed another lift.
+            // The distance to the patch never constrains a flight.
+            if(lift>0){
+                float reach=1.8f+2.1f*unit01(s.seed+27);
+                push=lift*(1-storm::ease(reach*.54f,reach,dist(s.at,s.origin)));
+            }
+            if(push>.071f && std::sin(t*6.3f+phase*36)>.29f)
+                s.vy=std::min(5.9f,(light?6.4f:5.9f)*push+1.32f*phase);
+        }
+        const bool airborne=s.h>0 || s.vy>0;
+        if(!airborne && !push && !s.vel.x && !s.vel.z)return;
+        float along=push*3.1f,drag=7.6f+wet*2.4f,slip=0;
+        if(airborne){
+            // The broad face brakes a fall. A leaf flutters more slowly
+            // to earth than a stiff ticket or a sodden wrapper.
+            const float wave=std::sin((4.4f+2.6f*phase)*t+phase*37);
+            const float terminal=(light?1.03f:1.36f)+s.weight+.58f*wet+.23f*wave;
+            s.vy-=dt*(6.4f+s.vy*(s.vy>0?.43f:6.4f/terminal));
+            s.h+=dt*s.vy;
+            if(s.h<=0){s.h=0;s.vy=0;}
+            // Carry momentum beyond the gust. As the scrap banks,
+            // some of its fall becomes a sideways glide.
+            const float air=s.stuck?0:gust;
+            along=3.38f*air;
+            drag=1.24f+1.96f*air;
+            if(!s.stuck)slip=wave*(light?3.7f:2.75f)*clamp(-s.vy,0.f,1.f);
+        }
+        const float cross=std::sin(t*3.7f+phase*32)*.45f*along;
+        s.vel=s.vel+(wind*along-s.vel)*(dt*drag)+Vec{-wind.z,wind.x}*(dt*(cross*drag+slip));
+        float speed=s.vel.len();
+        if(!s.h && speed<.018f){s.vel={};return;}
+        s.flip+=dt*(speed*1.47f+s.h*4.6f+std::min(1.f,s.h*9))*(phase<.5f?1:-1);
+        travel(s,bits,dt);
+    }
+    static void disturb(Piece &s,Vec wind,float gust,float wet,WorldState bits,float dt,float seconds){
+        if(dt<=0 || (!s.h && !s.vel.x && !s.vel.z && (s.stuck || gust*(1+.16f*gust)<=s.weight)))return;
+        // Bound collision travel and resolve the gust tail even at 10 fps.
+        while(dt>0){
+            const float step=std::min(tick,dt);
+            dt-=step;
+            drift(s,wind,gust,wet,bits,step,seconds-dt);
         }
     }
     void advance(Stream &pen,const Camera &cam,const storm::Weather &weather,float gust,
@@ -168,12 +207,14 @@ struct LitterPool : Scraps {
             else ++fx.settled;
             if(s.organic())++fx.organic;
             if(!s.stuck)++fx.loose;
-            const Vec delta=s.at-here;
-            const float range=delta.len();
-            if(range>12.5f || delta.x*dir.x+delta.z*dir.z<-.5f)return;
-            float a=1-storm::ease(9.3f,12.5f,range);
+            const Vec delta=s.at-here,bed=s.origin-here;
+            const float range=delta.len(),source=bed.len();
+            const bool inView=range<12.5f && delta.x*dir.x+delta.z*dir.z>=-.5f;
+            // A departing leaf must not take the stationary bed with it.
+            if(!inView && (!s.bed || source>=11.6f || bed.x*dir.x+bed.z*dir.z<-1.f))return;
+            float a=inView?(1-storm::ease(9.3f,12.5f,range))*sourceFade(source):0.f;
             ++fx.visible;
-            draw(pen,s,here,a*.94f,bits);
+            draw(pen,s,source,a*.94f,bits);
         };
         for(int i=0;i<budget;i++){
             step(pieces[i]);
