@@ -259,12 +259,21 @@ struct District {
     const std::vector<RouteSegment> &paths;
 };
 inline const District districts[] = {
+#ifdef DC_HIGHCROSS
+   {"", "", blocks, trunks, bushes, rooms, doors, spawns, approaches, exits, lamps, sites, pathSegments},
+   {"", "", silt::blocks, silt::trunks, silt::bushes, silt::rooms, silt::doors,
+     silt::spawns, silt::approaches, silt::exits, silt::lamps, silt::sites, silt::pathSegments},
+   {"Studio", "LIVE PREVIEW", kestrel2::blocks, kestrel2::trunks, kestrel2::bushes, kestrel2::rooms, kestrel2::doors,
+     kestrel2::spawns, kestrel2::approaches, kestrel2::exits, kestrel2::lamps, kestrel2::sites, kestrel2::pathSegments}
+#else
    {"Switchyard", "NORTH CUT", blocks, trunks, bushes, rooms, doors, spawns, approaches, exits, lamps, sites, pathSegments},
    {"Breakwater", "OUTER HARBOUR", silt::blocks, silt::trunks, silt::bushes, silt::rooms, silt::doors,
      silt::spawns, silt::approaches, silt::exits, silt::lamps, silt::sites, silt::pathSegments}
 #ifdef DC_FULL_DISTRICTS
    ,{"Meridian Ward", "NIGHT MARKET", kestrel2::blocks, kestrel2::trunks, kestrel2::bushes, kestrel2::rooms, kestrel2::doors,
      kestrel2::spawns, kestrel2::approaches, kestrel2::exits, kestrel2::lamps, kestrel2::sites, kestrel2::pathSegments}
+#endif
+#endif
 #ifdef DC_HIGHCROSS
    ,{"Highcross", "CENTRAL LINE", highcross::blocks, highcross::trunks, highcross::bushes, highcross::rooms, highcross::doors,
      highcross::spawns, highcross::approaches, highcross::exits, highcross::lamps, highcross::sites, highcross::pathSegments}
@@ -273,8 +282,8 @@ inline const District districts[] = {
    ,{"Blackpine Works", "FOREST LINE", blackpine::blocks, blackpine::trunks, blackpine::bushes, blackpine::rooms, blackpine::doors,
      blackpine::spawns, blackpine::approaches, blackpine::exits, blackpine::lamps, blackpine::sites, blackpine::pathSegments}
 #endif
-#endif
 };
+// Storage slots include retired IDs. Use mapSize::rotation for gameplay.
 constexpr int districtCount = int(std::size(districts));
 // Carry the district with the doors, including through prediction and rewind. Two
 // simultaneous games may use entirely different collision and acoustic geometry.
@@ -319,12 +328,12 @@ struct WorldState {
         const float t=((doors&(1u<<i)) ? travel-left : left)/float(travel);
         return t*t*(3.f-2.f*t);
     }
-    constexpr WorldState(uint16_t mask = 0, uint8_t area = 0, uint32_t forecast = 0)
+    constexpr WorldState(uint16_t mask = 0, uint8_t area = mapSize::first, uint32_t forecast = 0)
         : doors(mask), district(area), weatherSeed(forecast) {}
     WorldState &operator^=(int mask) { doors ^= mask; return *this; }
     WorldState &operator|=(int mask) { doors |= mask; return *this; }
 };
-inline const District &world(WorldState bits) { return districts[bits.district < districtCount ? bits.district : 0]; }
+inline const District &world(WorldState bits) { return districts[bits.district < districtCount ? bits.district : mapSize::first]; }
 template <class T> bool inside(Vec p, const T &b, float pad = 0) {
     return std::abs(p.x - b.x) < b.w * .5f + pad && std::abs(p.z - b.z) < b.d * .5f + pad;
 }
@@ -1607,7 +1616,7 @@ inline constexpr Telephone compactPhones[2][3]{
 #ifdef DC_FULL_DISTRICTS
 inline auto exchanges=[]{
     std::array<std::array<Telephone,3>,districtCount> sets{};
-    for(int area=0;area<districtCount;++area) {
+    for(int area:mapSize::rotation) {
         const auto &points=trial::layout(area).phones;
         const int base = area == 1 ? 1 : 0;
         for(int k=0;k<int(points.size()) && k<3;++k){
@@ -1844,7 +1853,7 @@ struct Cabinet {
 #ifdef DC_FULL_DISTRICTS
 inline auto cabinets=[]{
     std::array<std::array<Cabinet,2>,districtCount> sets{};
-    for(int area=0;area<districtCount;++area)for(int k:{0,1}){
+    for(int area:mapSize::rotation)for(int k:{0,1}){
         const auto &p=trial::layout(area).breakers[k];
         sets[area][k]={p.pos,p.facing};
     }

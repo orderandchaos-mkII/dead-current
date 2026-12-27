@@ -7,11 +7,14 @@ const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const watch=require('./watch.cjs')
 const root=path.resolve(__dirname,'../..')
-const folder=path.resolve(root,process.env.DC_ATLAS_ACTORS||'captures/local/streets/moving')
-const keys=['Y','B','M']
-const picks=Object.fromEntries(keys.map(key=>[key,Array(48).fill(1)]))
+const archive=path.join(root,'design/maps/archive')
 const check=process.argv.includes('--check')
+// Keep the camera coordinates for verification after retiring the raw PNGs.
+const folder=path.resolve(root,process.env.DC_ATLAS_ACTORS||(check?archive:'captures/local/streets/moving'))
+const {keys}=require('./districts.cjs')
+const picks=Object.fromEntries(keys.map(key=>[key,Array(48).fill(1)]))
 if(!check)require('./screen-capture.cjs').verifyRoll(folder)
+fs.mkdirSync(path.join(root,'docs/atlas/views'),{recursive:true})
 const data={}
 const pending=[]
 for(const key of keys){
@@ -53,8 +56,11 @@ for(const {id,src,shot} of pending){
     const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(shot)).digest('hex')
     data[id].digest=digest
 }
-const record=path.join(root,'design/maps/archive/occupied.json')
+const record=path.join(archive,'occupied.json')
 const text=JSON.stringify(data,null,2)+'\n'
 if(check)assert.equal(fs.readFileSync(record,'utf8'),text)
-else fs.writeFileSync(record,text)
+else {
+  for(const key of keys)fs.copyFileSync(path.join(folder,key+'-points.tsv'),path.join(archive,key+'-points.tsv'))
+  fs.writeFileSync(record,text)
+}
 console.log(Object.keys(data).length,'moving subjects checked against native patrols')

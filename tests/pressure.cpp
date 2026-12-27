@@ -327,7 +327,7 @@ void openings(const Game &seed) {
 }
 }
 int main() try {
-    for (int d=0;d<districtCount;d++) {
+    for(int d:dc::mapSize::rotation) {
         Game seed(882);
         prepare(seed,d);
         std::cout<<districts[d].name<<" / "<<seed.p[0].load()<<" kg\n";

@@ -7,7 +7,7 @@ struct CallSheet {
     bool read(std::istringstream &r) {
         return bool(r>>s.tag>>s.area>>s.length>>s.sky>>strike>>s.at.x>>s.at.z>>s.pan>>s.tilt
             >>s.pose>>s.body>>kind>>distance>>offset>>trigger>>weapon>>focus) &&
-            s.length>0 && s.area>=0 && s.area<districtCount && s.sky<6 &&
+            s.length>0 && mapSize::playable(s.area) && s.sky<6 &&
             kind>=0 && kind<15+4+visitorCount && focus>=1 && focus<4 && weapon>=1 && weapon<7;
     }
 };

@@ -76,7 +76,14 @@ void checkSession(int area) {
     CHECK(app.page==RaidMap && app.mapReturn==Base);
     key(app,SDL_SCANCODE_M,true);
     CHECK(app.page==RaidMap);
-    for(int i=0;i<area;i++)key(app,SDL_SCANCODE_RIGHT);
+    CHECK(game.bits.district==mapSize::first);
+    for(int retired:{-1,0,1,2,districtCount})CHECK(!game.selectDistrict(retired));
+    CHECK(game.bits.district==mapSize::first);
+    key(app,SDL_SCANCODE_LEFT);
+    CHECK(game.bits.district==mapSize::blackpine);
+    key(app,SDL_SCANCODE_RIGHT);
+    CHECK(game.bits.district==mapSize::first);
+    if(area!=mapSize::first)key(app,SDL_SCANCODE_RIGHT);
     CHECK(game.bits.district==area);
     CHECK(app.mapView.extent==sheet::extent(area));
     app.online=true;
@@ -183,7 +190,7 @@ int main(int argc,char **argv) {
         CHECK(Bearing(yaw).direction()==string(cardinal[i]));
         CHECK(Bearing(yaw-2*pi).degrees==90*i);
     }
-    for(int area=0;area<districtCount;area++) {
+    for(int area:dc::mapSize::rotation) {
         checkSheet(argv[1],area);
         checkSession(area);
     }

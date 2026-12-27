@@ -48,7 +48,7 @@ inline void fieldStills(App &app,const string &out) {
     frame("armour-health");
     app.show(Raid);
     frame("armour-hud");
-    for (int d=0;d<districtCount;d++) {
+    for (int d:mapSize::rotation) {
         g=Game(1986);
         app.alive=false;
         require(g.selectDistrict(d),"switch district");

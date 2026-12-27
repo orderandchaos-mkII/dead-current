@@ -87,7 +87,7 @@ View witness(Unit &u,const string &lens,int n,bool tall) {
         return view(from,1.02f+.94f*t,focus,1.32f+.026f*t,tall?.86f:1.32f);
     }
     if(s.gun==Shrike) {
-        // North Ice has only a narrow aisle between the spools and cabinets.
+        // Keep the tracking camera inside the Melt Shop aisle.
         const float q=ease(n,73,113);
         if(lens=="rail"){
             Vec cam=u.spot(6.45f+1.18f*q,-1.81f);

@@ -31,8 +31,8 @@ void render(const string &path,const string &reel) {
     m.environment=reel=="threshold"?.94f:.49f;
     array<uint8_t,4> matched{};
     if(reel=="spatial") {
-        if(!g.selectDistrict(2))throw std::runtime_error("Missing Meridian Ward");
-        g.bits={0x3fff,2};
+        if(!g.selectDistrict(mapSize::highcross))throw std::runtime_error("Missing Highcross");
+        g.bits={0x3fff,mapSize::highcross};
         m.environment=.1f;
     }
     float peak=0;
@@ -50,7 +50,7 @@ void render(const string &path,const string &reel) {
                 state.position(1,std::max(0,WorldState::travel-(i-(opening?opens:closes))*60/100));
         };
         if(reel=="spatial") {
-            // A walker crosses a timber room in Meridian, doubles back
+            // A walker crosses the Highcross union hall, doubles back
             // and passes behind us as we turn. Then the same four takes
             // at the stair lobby and on the deck above it. No pan automation.
             g.time=i*60/100;
@@ -58,13 +58,13 @@ void render(const string &path,const string &reel) {
             walker.speed=2.72f;
             bool contact=false;
             if(i<800) {
-                ear.pos={-99,-113.75f};
+                ear.pos={-152,-285.75f};
                 ear.yaw=pi*clamp((i-425)/52.f,0.f,1.f);
                 const int k=(i-24)/45;
                 contact=i>=24 && (i-24)%45==0 && k<=16;
-                walker.pos={-99.f+(k<=8?k-4:12-k)*1.22f,-116};
+                walker.pos={-152.f+(k<=8?k-4:12-k)*1.22f,-288};
             } else {
-                const auto &s=trial::layout(2).stairs.at(0);
+                const auto &s=trial::layout(g.bits.district).stairs.at(0);
                 ear.pos=s.point(-.55f,-2.18f);
                 ear.yaw=std::atan2(-s.axis.x,s.axis.z);
                 walker.pos=s.point(-.55f,-3.25f);
@@ -164,7 +164,7 @@ void render(const string &path,const string &reel) {
             if (i==12) emit(Sound::BreathVenin,outside,0,1,1.2f);
             if (i>=36 && i<=193 && (i-36)%52==0)
                 emit(Sound::Step,{-2.5f-((i-36)/52),60},0,(i-36)/52,1.12f,9,Road,24);
-            if (i==227 || i==1172) emit(Sound::Door,doors[1],0,i==227?1:2,1,-1);
+            if (i==227 || i==1172) emit(Sound::Door,world(state).doors[1],0,i==227?1:2,1,-1);
             if (i==288 || i==341) emit(Sound::Step,inside,0,i==288?0:1,.96f,9,Metal,27);
             if (i==416 || i==447 || i==503) {
                 Vec launch{i<500?-5.2f:-2.7f,55};
@@ -206,7 +206,7 @@ void render(const string &path,const string &reel) {
                     emit(Sound::Step,{-7,60},0,(t-20)/58,1.32f,7,Road,27);
                 if(t==182) emit(Sound::BreathRasp,{-7,60},0,0,1.1f);
                 if(t==374) emit(Sound::Pulse,{-7,60},3,0,1);
-                if(i==477 || i==1330) emit(Sound::Door,doors[1],0,0,1.f,-1);
+                if(i==477 || i==1330) emit(Sound::Door,world(state).doors[1],0,0,1.f,-1);
             }
         } else {
             if(i>=25 && i<425 && (i-25)%50==0) {

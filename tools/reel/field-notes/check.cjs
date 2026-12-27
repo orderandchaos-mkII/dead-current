@@ -21,7 +21,7 @@ async function check(){
     page.setDefaultTimeout(web?65000:14000)
     await page.goto(url)
     const list=await page.evaluate(()=>window.dcLibrary)
-    assert.equal(list.movies.length,30)
+    assert.equal(list.movies.length,24)
     assert.equal(list.photos.length,80)
     assert.equal(list.weather.length,6)
     assert.equal(requests.filter(r=>r.includes('.mp4')).length,0)
@@ -43,14 +43,16 @@ async function check(){
     }
     await click('.frame-id')
     await page.locator('#stage img').evaluate(i=>i.decode())
-    assert.match(await page.locator('#name').innerText(),/rasp at the arcade/i)
+    assert.match(await page.locator('#name').innerText(),/rasp on station avenue/i)
     await page.keyboard.press('ArrowRight')
     assert.match(await page.locator('#plate').innerText(),/S20/)
     await page.keyboard.press('ArrowLeft')
     await close()
     await page.selectOption('#area','Blackpine Works')
     await page.getByRole('button',{name:/^Places/i}).click()
-    assert.equal(await page.locator('#photos button').count(),6)
+    assert.equal(await page.locator('#found').textContent(),'12 of 15 images')
+    await click('#show')
+    assert.equal(await page.locator('#photos button').count(),15)
     await page.selectOption('#area','')
     await page.locator('#subjects button').first().click()
     await click('#show')
@@ -105,13 +107,13 @@ async function check(){
       assert.equal(await group.count(),items.length)
       await group.locator('img').evaluateAll(images=>Promise.all(images.map(i=>{i.loading='eager';return i.decode()})))
       for(const [index,i] of items.entries()){
-        if(!full&&!['V01','V06','V15','V17','V23'].includes(i.id))continue
+        if(!full&&!['V01','V06','V10','V11','V23'].includes(i.id))continue
         await group.nth(index).click()
         await load(i)
         seen++
       }
     }
-    assert.equal(seen,full?30:5)
+    assert.equal(seen,full?24:5)
     if(local)assert.equal(requests.filter(u=>u.startsWith('http')).length,0,'Offline guide made a network request')
     assert.deepEqual(errors,[])
     console.log(list.mode,seen,'films passed. Stills, filters, slider, keyboard, video, seeks and screen sizes passed.')

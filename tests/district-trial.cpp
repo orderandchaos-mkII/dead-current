@@ -487,7 +487,7 @@ void audit(int area){
 }
 int main(){
     auditFog();
-    for(int i=0;i<districtCount;++i)audit(i);
+    for(int i:dc::mapSize::rotation)audit(i);
     std::printf("%d checks   %d journeys   %.1f km   %d failures\n",checks,journeys,metres/1000,errors);
     return errors?1:0;
 }

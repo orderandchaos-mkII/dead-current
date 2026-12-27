@@ -10,7 +10,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430057 : mapSize::full ? 0x44430056 : 0x44430053;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430058 : mapSize::full ? 0x44430056 : 0x44430053;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -475,7 +475,7 @@ static void putReport(Packet &m,const Report &r) {
 static bool getReport(Packet &m,Report &r,int result) {
     RaidTick elapsed;
     if (!m.read(r.outcome) || r.outcome<=End::Live || r.outcome>End::Consumed ||
-        (result>0)!=(r.outcome==End::Extracted) || !m.read(r.district) || r.district>=districtCount ||
+        (result>0)!=(r.outcome==End::Extracted) || !m.read(r.district) || !mapSize::playable(r.district) ||
         !m.read(r.role) || r.role>=raiderCount || !m.read(elapsed) || elapsed<0 || elapsed>limit) return false;
     r.duration=elapsed;
     int prior=-1;
@@ -572,6 +572,21 @@ struct ActorMask {
 };
 using BoltSource=std::conditional_t<(actors>64),uint16_t,uint8_t>;
 }
+// The large districts can have dozens of guards and visitors in view.
+// Keep identical fields together so busy-frame compression can reuse a
+// run of uniforms or poses even when every actor moves differently.
+template<class IO>
+static bool actorColumns(array<Packed,actors> &data, const ActorMask &mask,
+                         const ActorMask &motion, IO transfer) {
+    const auto column=[&](auto field,const ActorMask &present) {
+        for(int i=0;i<actors;i++)if(present.has(i) && !transfer(data[i].*field))return false;
+        return true;
+    };
+    return column(&Packed::pose,mask) && column(&Packed::faction,mask) && column(&Packed::look,mask) &&
+           column(&Packed::jump,motion) && column(&Packed::speed,motion) &&
+           column(&Packed::lean,motion) && column(&Packed::pitch,motion);
+}
+
 static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0) {
     const bool split=revision!=0;
     Packet m(split?Type::Motion:Type::Snapshot);
@@ -696,6 +711,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             m.put(int16_t(std::remainder(v.yaw,2*pi)*10000));
         }
     }
+    array<Packed,actors> packed{};
     for (auto &q : g.a) {
         const int index=int(&q-g.a.data());
         if(!mask.has(index))continue;
@@ -715,15 +731,19 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
                  uint8_t(clamp(q.speed*20,0.f,255.f)),
                  q.faction==2 ? q.glance : int8_t(q.lean * 100),
                  pitch, uint8_t(packedLook(q) | (!q.faction && q.laser ? 128 : 0))};
-        if (&q-g.a.data()<clients) {
+        packed[index]=a;
+    }
+    actorColumns(packed,mask,motion,[&](auto value){m.put(value);return true;});
+    for (int index=0;index<actors;++index)if(mask.has(index)) {
+        const auto &q=g.a[index];
+        const auto &a=packed[index];
+        if (index<clients) {
             // Reserve the high bit for a non-terrain floor. Ground snapshots
             // retain the same size at full lobby and loot density.
             m.put(uint16_t(a.hp|(q.deck?0x8000:0)));
             if(q.deck)m.put(coordinate(q.deck));
         }
         else m.put(uint8_t(a.hp));
-        m.put(a.pose);m.put(a.faction);m.put(a.look);
-        if(motion.has(index)) {m.put(a.jump);m.put(a.speed);m.put(a.lean);m.put(a.pitch);}
         const auto actorBit=index<clients ? 1u<<index : 0;
         if(equipped&actorBit)m.put(q.fit);
         if(dressed&actorBit)m.put(q.outfit);
@@ -797,7 +817,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
         !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
         !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
-        !m.read(s.bits.district) || s.bits.district>=districtCount || !m.read(s.bits.weatherSeed) ||
+        !m.read(s.bits.district) || !mapSize::playable(s.bits.district) || !m.read(s.bits.weatherSeed) ||
         !m.read(s.bags.site) || (s.bags.active() &&
           (s.bags.site>=world(s.bits).sites.size() || s.bags.site>127 || !world(s.bits).sites[s.bags.site].luggage() ||
            !m.read(s.bags.opener) || s.bags.opener>=actors || (s.bags.opener>=clients && s.bags.opener<firstScav) ||
@@ -901,6 +921,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         auto &a=packed[i];
         if(!m.read(a.x) || !m.read(a.z) || !m.read(a.yaw))return false;
     }
+    if(!actorColumns(packed,mask,motion,[&](auto &value){return m.read(value);}))return false;
     VaultBatch vaults;
     for (auto &q : s.a) {
         const int index=int(&q-s.a.data());
@@ -917,11 +938,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             if (!m.read(hp)) return false;
             a.hp=hp;
         }
-        if(!m.read(a.pose) ||
-           !m.read(a.faction) || !m.read(a.look))return false;
         const bool moving=motion.has(index);
-        if(moving && (!m.read(a.jump) || !m.read(a.speed) ||
-           !m.read(a.lean) || !m.read(a.pitch)))return false;
         if (((a.faction>>2)&3)>unsigned(Bleed::Heavy))
             return false;
         q = {{a.x * unit, a.z * unit}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
@@ -1244,7 +1261,7 @@ bool StorageSync::receive(Packet m,Game &g,int id) {
     int16_t site;
     uint32_t number;
     if (id<0 || id>=clients || !m.read(type) || type!=Type::Contents ||
-        !m.read(s.round) || s.round<=0 || !m.read(s.bits.district) || s.bits.district>=districtCount ||
+        !m.read(s.round) || s.round<=0 || !m.read(s.bits.district) || !mapSize::playable(s.bits.district) ||
         !m.read(site) || site<-1 || site>=lootLimit) return false;
     s.player.opened=site;
     if (!readContents(m,s) || !m.read(s.carried) ||
@@ -1340,7 +1357,7 @@ void serve(uint16_t port, bool night, int area) {
     if (!base) throw std::runtime_error(SDL_GetError());
     g.cast=dialogue::readLibrary(string(base)+"assets/cast.dcv",true);
     g.night = night;
-    g.selectDistrict(area);
+    if(!g.selectDistrict(area))throw std::runtime_error("District unavailable");
     array<ControlStream,clients> controls{};
     array<bool, clients> joined{},pending{};
     const auto root=guestRoot();

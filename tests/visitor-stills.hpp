@@ -594,7 +594,7 @@ inline void porterLoot(App &app,const string &folder) {
 inline void porterFloors(App &app,const string &folder) {
     auto &g=app.game;
     constexpr int w=456,h=330;
-    for(int area=0;area<districtCount;++area) {
+    for(int area:mapSize::rotation) {
         g=Game(1986);
         if(!g.selectDistrict(area) || !g.command(0,{Action::Deploy}))
             throw std::runtime_error("Rupture study could not deploy");
@@ -803,7 +803,7 @@ inline float plateSite(Game &g,int i) {
     const Frame &x=frames[i];const auto &p=species[i];
     g=Game(1986);
 #ifdef DC_FULL_DISTRICTS
-    int area=i%districtCount;
+    int area=mapSize::rotation[i%mapSize::rotation.size()];
     Vec mark=trial::layout(area).visits.at(i);
 #else
     int area=x.area;

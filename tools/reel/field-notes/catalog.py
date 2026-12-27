@@ -5,16 +5,17 @@ import re
 from photos import CLOTHING, CLOSE, MONSTERS, PATROLS, RUNS, schedule
 from record import PACK, WORK
 
-DISTRICTS = ["Switchyard", "Breakwater", "Meridian-Ward", "Highcross", "Blackpine-Works"]
-RAIDS = [(1889, 1), (2762, 1), (3199, 3), (772, 2), (5119, 1)]
+# Stable simulation IDs also identify the native route and shot lists.
+DISTRICTS = {3: "Highcross", 4: "Blackpine-Works"}
+RAIDS = {3: (774, 2), 4: (5126, 1)}
 CLIPS = [
-    ("Yard-Approach", 0, 300, 612, 1),
-    ("The-Crossing", 0, 4582, 5037, 1),
-    ("Dockside-Contact", 1, 1194, 1644, 1),
-    ("First-Find", 2, 821, 1115, 1),
-    ("Cross-Street", 3, 4336, 4618, 1),
-    ("Inside-the-Depot", 4, 3726, 4344, 1),
-    ("Clear-Sight", 2, 405, 756, 0),
+    ("Yard-Approach", 4, 305, 617, 1),
+    ("The-Crossing", 3, 6916, 7371, 1),
+    ("Rail-Contact", 4, 4470, 4920, 1),
+    ("First-Find", 3, 1020, 1314, 1),
+    ("Cross-Street", 3, 4470, 4752, 1),
+    ("Inside-the-Depot", 4, 3730, 4348, 1),
+    ("Clear-Sight", 3, 1575, 1926, 0),
 ]
 POSTERS = {
     "Promos": [
@@ -30,35 +31,32 @@ POSTERS = {
     "Textures": [
         ("After-Rain", 450, "Weather", "Six synchronised camera moves. Watch the rain change paving, puddles and reflected light."),
         ("Surface-Layers", 36, "Materials", "Read the three channels of seven texture plates alongside the surfaces they shade."),
-        ("Lived-In", 412, "Interiors and signs", "CRT displays, industrial machinery, worn cabinets and wall posters across the five districts."),
+        ("Lived-In", 412, "Interiors and signs", "CRT displays, industrial machinery, worn cabinets and wall posters across both districts."),
         ("Blackpine-Canopy", 470, "Foliage", "Follow the crown silhouettes as the camera passes between the trees, ending at ground level with a weapon."),
     ],
     "Clips": [
         ("Militia-Crossfire", 39, "Faction combat", "Militia engage Hollows and a Kiln Ox. The camera follows the fight without drawing their attention."),
-        ("Inside-the-Depot", 71, "Blackpine Works", "A close engagement between loading bays, with the Shrike running low."),
-        ("Dockside-Contact", 383, "Breakwater", "A dockside shootout and a reload under the gantry lights."),
-        ("Yard-Approach", 210, "Switchyard", "The approach to the first firefight through freight lanes."),
-        ("First-Find", 151, "Meridian Ward", "Search a sidearm case, choose an item and leave the room."),
-        ("Clear-Sight", 185, "Meridian Ward", "An early firefight replayed with the interface hidden."),
+        ("Inside-the-Depot", 71, "Blackpine Works", "Fight through to Kerr’s Toolroom, search for fittings and head for the exit."),
+        ("Rail-Contact", 266, "Blackpine Works", "A burst of fire on the route to extraction."),
+        ("Yard-Approach", 210, "Blackpine Works", "The approach to the first firefight through freight lanes."),
+        ("First-Find", 151, "Highcross", "Check a cash drawer and move out into the path of a patrol."),
+        ("Clear-Sight", 155, "Highcross", "An early firefight replayed with the interface hidden."),
         ("Cross-Street", 109, "Highcross", "The Vesper on a rain-darkened road."),
-        ("The-Crossing", 330, "Switchyard", "Charge the portal, clear the ring and see the raid report."),
+        ("The-Crossing", 340, "Highcross", "Charge the portal, clear the ring and see the raid report."),
         ("Fitting-Room", 307, "Character editor", "Try on a mask, change your outerwear and inspect the equipment slots."),
         ("Undertide", 118, "Horror encounter", "The breach opens on a Highcross crossing. The Undertide lunges and catches the camera."),
     ]
 }
-DISTRICT_NOTES = [
-    "Freight lanes, pump controls and the loading crane beneath the black sun.",
-    "Cold stores, fish counters and warehouse fronts along the quay.",
-    "An arcade, a chapel and the rooms above the shop fronts.",
-    "Look up from flooded pavements to the bridges between towers.",
-    "From the forest perimeter to the mill, cold furnace and barracks."
-]
+DISTRICT_NOTES = {
+    3: "Look up from flooded pavements to the bridges between towers.",
+    4: "From the forest perimeter to the mill, cold furnace and barracks."
+}
 HEROES = {
     "Porter":"Lost Property Man", "Hart":"Relay Hart", "Moth":"Transformer Moth",
     "Bell":"Night Bell", "Negative":"The Negative", "Collector":"Toll Collector",
     "Operator":"Night Operator", "Listener":"The Listener", "Kiln":"Kiln Ox",
-    "Choir":"The Choir", "Undertide":"The Undertide", "Arc-Light":"Rasp at the arcade",
-    "Prism":"Halo at the arcade", "Toxic":"Venin at the checkpoint",
+    "Choir":"The Choir", "Undertide":"The Undertide", "Arc-Light":"Rasp on Station Avenue",
+    "Prism":"Halo on Station Avenue", "Toxic":"Venin at the checkpoint",
     "Rush":"Rasp in flight", "Discharge":"Plasma discharge",
     "Block-03":"Block 03", "On-Call":"On call", "Last-Voice":"Last Voice",
     "Circuit-Hood":"Circuit hood", "Lumen-Fire":"Lumen discharge",
@@ -66,7 +64,7 @@ HEROES = {
     "Crossfire":"Crossfire at Highcross", "Firing":"Checkpoint firefight",
     "Web-Rig":"Web rig", "Weave-Vest":"Weave armour", "Cable-Wraps":"Cable wraps",
     "Sidearm-Case":"Patrol sidearm case", "Search":"Cold-store shelves",
-    "Gantry-Fight":"Fight at the gantry", "Kiln-Ox-Ambush":"Kiln Ox ambush",
+    "Gantry-Fight":"Fight by the furnace", "Kiln-Ox-Ambush":"Kiln Ox ambush",
     "Mantle":"Relay mantle", "Signal-Aerial":"Signal aerial", "Courier-Pack":"Courier pack",
     "Full-Kit":"Full kit", "Shell-Helmet":"Shell helmet", "Smelter":"Smelter in a storm",
 }
@@ -104,7 +102,7 @@ def photos():
                            bytes=(PACK/file).stat().st_size))
     for row in schedule("Places"):
         add("Places",row[0],int(row[1]),"Environment","Places")
-    for i,picks in enumerate(RUNS):
+    for i,picks in RUNS.items():
         for frame,name in picks.items():
             add("Raids",name,i,"Raid with HUD",DISTRICTS[i],frame)
     for section,picks,sheet,mode in [
@@ -137,6 +135,9 @@ def chapters(i):
             continue
         t,key,_=event.groups()
         f=int(t)//2
+        # Both a landed hit and a missed shot are gunfire.
+        if key == 'hit':
+            key = 'shot'
         if key[:1].isupper():
             point=key
         elif key in ("inspect","picked up"):
@@ -169,12 +170,12 @@ def movies():
                            duration=as_time(stats["frames"]+15),chapters=marks or [],**stats))
     for section in ("Promos","Vertical","Districts","Playthroughs","Textures","Clips"):
         if section=="Districts":
-            for i,item in enumerate(DISTRICTS):
-                add(section,item,[40,33,39,39,48][i],"District reveal",DISTRICT_NOTES[i],"Camera tour")
+            for i,item in DISTRICTS.items():
+                add(section,item,{3:39,4:48}[i],"District reveal",DISTRICT_NOTES[i],"Camera tour")
         elif section=="Playthroughs":
-            for i,item in enumerate(DISTRICTS):
+            for i,item in DISTRICTS.items():
                 marks,info=chapters(i)
-                add(section,item,[1083,1487,331,1425,1878][i],"Full raid",info,"Automated solo raid",marks)
+                add(section,item,{3:1680,4:534}[i],"Full raid",info,"Automated solo raid",marks)
         else:
             for name,at,label,info in POSTERS[section]:
                 mode={"Vertical":"Portrait edit","Promos":"Trailer edit","Textures":"Visual study"}.get(section)
@@ -188,7 +189,7 @@ def movies():
 
 
 def weather():
-    titles=["Freight apron","Cold store","Arcade","Block 03","Market","Checkpoint"]
+    titles=["Log deck","Station Avenue","Charge road","Block 03","Market","Checkpoint"]
     out=[]
     for i,entry in enumerate(schedule("Rain")):
         stem="Textures/Comparison/"+entry[0]

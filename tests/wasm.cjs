@@ -131,12 +131,13 @@ async function run() {
   const game=await boot();
   const highcross=data.has('assets/highcross.bin.gz');
   const works=data.has('assets/blackpine.bin.gz');
-  const districtCount=works?5:highcross?4:3;
+  const districtCount=2;
+  assert.ok(highcross&&works);
+  for(const file of data.keys())assert.doesNotMatch(file,/\/(switchyard|breakwater|meridian)(?:-map)?\.bin\.gz$/);
   if(works){
-    assert.equal(game.dcChooseMap(-1),0);
-    assert.equal(game.dcChooseMap(districtCount),0);
+    for(const id of [-1,0,1,2,5])assert.equal(game.dcChooseMap(id),0);
     assert.equal(game.dcChooseMap(4),1);
-    assert.equal(game.dcChooseMap(0),1);
+    assert.equal(game.dcChooseMap(3),1);
     assert.ok(highcross && reads.has('assets/blackpine-art.bin.gz'));
     assert.ok(wallSheets<=256,'WebGL 2 minimum texture layer budget exceeded');
   }
@@ -284,7 +285,7 @@ async function run() {
   key(16); check(16);
   key(41); check(2);
   assert.equal(mapUploads,1,'reuse the district texture');
-  key(79); check(2); // Breakwater
+  key(79); check(2); // Blackpine Works
   key(40); check(1);
   opening();
   key(16); check(16);
@@ -346,7 +347,7 @@ async function run() {
   assert.equal(floorUploads,3);
   assert.equal(filters.length,filterCalls);
   assert.match(atob(saves.get(preferences)),/^quality=3$/m);
-  // The default district is Switchyard. Go straight into a blackout on the second boot.
+  // The default district is Highcross. Go straight into a blackout on the second boot.
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),2);

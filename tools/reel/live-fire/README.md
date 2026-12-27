@@ -1,6 +1,6 @@
 # Dead Current · Live Fire
 
-A 38.4-second promo for the eight weapons, captured at 60 fps in Switchyard, Breakwater and Meridian Ward.
+A 38.4-second promo for the eight weapons, captured at 60 fps in Highcross and Blackpine Works.
 
 [Watch with chapter and audio controls](../../../captures/local/weapon-promo/Night-Shift/index.html) · [Landscape master](../../../captures/local/weapon-promo/Night-Shift/Masters/Dead-Current-Live-Fire-Night-Shift.mp4) · [Vertical master](../../../captures/local/weapon-promo/Night-Shift/Masters/Dead-Current-Live-Fire-Night-Shift-Vertical.mp4) · [Share kit](../../../captures/local/weapon-promo/Night-Shift/Dead-Current-Live-Fire-Night-Shift-Share.zip) · [Effects without music](../../../captures/local/weapon-promo/Night-Shift/Extras/Dead-Current-Live-Fire-Night-Shift-Effects.mp4) · [Contact, original score](../../../captures/local/weapon-promo/Night-Shift/Extras/Contact.wav)
 
@@ -14,15 +14,15 @@ Use `--night` for the night reel and nine 4.8-second first-person takes. Each us
 
 | Start | Picture and sound |
 | --- | --- |
-| 0.0 s | Vesper fires two bursts outside Night Press. Three reloads slide together behind the title. |
-| 4.8 s | Lumen trades fire with two rivals outside the Saw Mill in Breakwater. |
-| 8.0 s | Kite fires six rounds at a Halo outside Switch House in time with the score. The last hit drops it as the magazine runs dry. |
-| 11.2 s | Breaker fires three times outside East Arcade. Four reloads cut to the beat. |
-| 16.0 s | Keel sights in at Spindle Works. The score drops away as the camera follows the shot. |
-| 20.0 s | Morrow meets a Venin under the west gantry in Switchyard. |
-| 23.2 s | Shrike fires down the North Ice aisle. The burst slows and returns to real time. |
-| 26.4 s | Toll fires both barrels, reloads and fires again in the Tide Chapel graveyard. |
-| 30.4 s | Vesper opens up on the charging Kiln Ox at Sounding Pier. |
+| 0.0 s | Vesper fires two bursts on Laundry Road. Three reloads slide together behind the title. |
+| 4.8 s | Lumen trades fire with two militia at the log deck in Blackpine Works. |
+| 8.0 s | Kite fires six rounds at a Halo on Station Avenue in time with the score. The last hit drops it as the magazine runs dry. |
+| 11.2 s | Breaker fires three times on Market Road. Four reloads cut to the beat. |
+| 16.0 s | Keel sights in at Test Gallery. The score drops away as the camera follows the shot. |
+| 20.0 s | Morrow meets a Venin on Charge Road. |
+| 23.2 s | Shrike fires down the Melt Shop aisle. The burst slows and returns to real time. |
+| 26.4 s | Toll fires both barrels, reloads and fires again in the West Concourse. |
+| 30.4 s | Vesper opens up on the charging Kiln Ox at North Post. |
 | 35.2 s | Four moving Armoury models frame the demo invitation. |
 
 [Action](action.hpp) sets positions, loadouts, lighting, starting health and scripted player inputs. The native game runs AI, ballistics, hits, animation, effects and the mixer. The encounters are staged and some actors start wounded. The cut is unsuitable as a damage benchmark. The Keel camera follows the game's contact path with 24 exposures per physics tick. Separate recordings of the same shot at the muzzle and the target keep the report and impact in sync with the tracking camera. The grade, motion graphics, tempo changes, transition sounds and score are part of the edit.
@@ -36,7 +36,7 @@ Run `bash tools/reel/live-fire/render.sh` at the project root. A full render use
 | Option | Work |
 | --- | --- |
 | `--compile` | Compile the camera and compositor and write the capture plan. |
-| `--shoot` | Record the two passes and check the event logs. |
+| `--shoot` | Record both camera passes and check the fire ticks, hit flags and sound against each other before the edit. |
 | `--edit` | Use existing JPEGs and game audio to rebuild and verify all exports. |
 | `--verify` | Decode all six films. Check all 69 trigger events, frames, captions, colour, timing, stereo alignment, peaks, loudness, score and ZIP contents. |
 | `--package` | Produce both effects versions, the score, the ZIP and the offline player from existing exports. |

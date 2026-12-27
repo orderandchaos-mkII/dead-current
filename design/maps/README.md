@@ -6,9 +6,9 @@ Open the [map asset catalogue](catalogue/index.html) to inspect models, building
 
 [Highcross](highcross/README.md) has its own guide. It includes 12 routes from the six starts, the 274 entrance checks and a photograph paired with each of the 169 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.
 
-The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Switchyard, Breakwater and Meridian Ward. The 542 game photographs include 65 matched dusk and blackout pairs in Switchyard, 69 in Breakwater and 65 in Meridian Ward, plus 48 live sightings per district. The game renders every view at 1920 × 1080 on Ultra. Both viewers use the same plan and aerial tiles, rendered directly from the game mesh.
+The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Highcross and Blackpine Works. Both use plan and aerial tiles from the game mesh. The 235 viewpoints pair dusk with blackout. Another 96 photographs show patrols and horrors moving through the districts.
 
-Start at the [west container siding](../../docs/atlas/index.html#map?district=Y&pin=Y-track), [Bonded Stores](../../docs/atlas/index.html#map?district=B&pin=B-front2) or [Meridian Exchange](../../docs/atlas/index.html#map?district=M&pin=M-reverse). See the [current landmark studies](../../art/districts/after-dark/SHIFT.md) for the design briefs and the [release workflow](../../SITE.md#field-atlas) for capture settings and checks.
+Start at [Outpatients](../../docs/atlas/index.html#map?district=H&pin=HL504) or [Dispatch Scales](../../docs/atlas/index.html#map?district=P&pin=PL462) to follow a contract upstairs. The [release workflow](../../SITE.md#field-atlas) covers capture settings and checks. The [retired district archive](archive/retired/README.md) preserves the earlier plans, placements and reference photographs for reuse.
 
 ## Earlier planning studies
 

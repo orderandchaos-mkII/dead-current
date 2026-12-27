@@ -185,7 +185,7 @@ def produce(options):
             raise ValueError("A/V blocks do not match")
         if options.extract and "End 1 " not in log.read_text():
             raise ValueError("Run did not extract as rehearsed")
-        ceiling = (.42 if name=="Switchyard" else .48) if options.extract else .67
+        ceiling = .48 if options.extract else .67
         mixdown(silent, recording, movie, frames, name, options.lufs, ceiling)
         finish(movie, dest)
         if options.extract and options.section == "Playthroughs":

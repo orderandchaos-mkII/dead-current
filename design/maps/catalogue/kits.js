@@ -68,6 +68,6 @@ const kits = [
     'blackpine/dorms blackpine/security blackpine/contractors blackpine/supplies']
 ].map(([id, title, group, shot, note, parts, src]) => ({
   key: 'kit:'+id, title, group, type: 'kit', bank: 'Suggested kits', note,
-  photo: '../../../docs/'+(shot.startsWith('H-') || shot.startsWith('P-') ? 'media/districts/' : 'atlas/views/')+shot+'.webp',
+  photo: '../archive/'+(shot.startsWith('H-') || shot.startsWith('P-') ? 'briefing-thumbnails/' : 'retired/views/')+shot+'.webp',
   members: parts.split(' '), paths: src.split(' ').map(file => 'tools/studio-rs/src/'+file+'.rs')
 }))

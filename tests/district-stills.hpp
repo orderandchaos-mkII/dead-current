@@ -5,7 +5,7 @@ namespace dc {
 // direction between the two sides. No camera cuts through the boundary.
 inline void arrivalStills(App &app,const string &folder) {
     constexpr int w=640,h=360,gap=4;
-    for(int district=0;district<districtCount;district++) {
+    for(int district:mapSize::rotation) {
         auto &g=app.game;
         app.alive=false;
         g=Game(1986);
@@ -27,14 +27,14 @@ inline void arrivalStills(App &app,const string &folder) {
                 sheet.take((angle+1)*(w+gap),j*(h+gap),w,h);
             }
         }
-        sheet.save(folder+(district?"marsh":"kestrel")+"-starts");
+        sheet.save(folder+mapSize::slug(district)+"-starts");
     }
 }
 // Actual deployment, camera and first HUD, one frame from every opening.
 // The wider triptychs above are useful for checking the flanks separately.
 inline void openingStills(App &app,const string &folder) {
     auto &g=app.game;
-    for(int area=0;area<districtCount;++area) {
+    for(int area:mapSize::rotation) {
         int covered=0;
         for (unsigned seed=1986;seed<2120 && covered!=63;seed++) {
             app.alive=false;

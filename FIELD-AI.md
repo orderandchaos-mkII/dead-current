@@ -17,9 +17,6 @@ The [district plans](src/district-activity.hpp) connect the fixed guard posts wi
 
 | District | Extra circuits | Militia on the first shift | Common Hollows | Supply zones |
 | --- | ---: | ---: | ---: | ---: |
-| Switchyard | 4 | 37 | 14 | 5 |
-| Breakwater | 4 | 37 | 14 | 6 |
-| Meridian Ward | 4 | 37 | 14 | 6 |
 | Highcross | 12 | 52 | 22 | 12 |
 | Blackpine Works | 12 | 52 | 22 | 13 |
 

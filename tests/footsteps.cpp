@@ -97,7 +97,7 @@ void bank() {
 // buildings. Start from the wrong synthetic terrain to catch fallthrough.
 void checkDistrictFloors(Mixer &m) {
     int wood=0, hard=0, metalStairs=0, woodStairs=0, slabs=0,upperWood=0,upperHard=0;
-    for(int area=0;area<3;area++) {
+    for(int area:mapSize::rotation) {
         WorldState bits{0,uint8_t(area)};
         const auto &map=trial::layout(area);
         for(auto &r:map.interiors) {

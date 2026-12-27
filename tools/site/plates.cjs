@@ -16,8 +16,9 @@ const schema=path.join(__dirname,'plates.cjs')
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
 const projection=require('../districts/overhead.cjs')
 const {mesh}=projection
+const {keys}=require('./districts.cjs')
 const shared=ext=>path.join(__dirname,'../districts/overhead.'+ext)
-const drawingHash=()=>createHash('sha256').update(fs.readFileSync(impl)).update(fs.readFileSync(shared('hpp'))).digest('hex')
+const drawingHash=()=>createHash('sha256').update(fs.readFileSync(impl)).update(fs.readFileSync(shared('hpp'))).update(fs.readFileSync(path.join(root,'src/map-sheet.hpp'))).digest('hex')
 const exportHash=()=>createHash('sha256').update(fs.readFileSync(schema)).update(fs.readFileSync(shared('cjs'))).digest('hex')
 const runtime=(k,folder='docs/play/data')=>path.join(root,folder,mesh(k))
 const index=k=>projection.index(source,k)
@@ -34,7 +35,7 @@ function bake(k){
   const info=index(k)
   const lots=projection.slabs(info)
   const res=execFileSync(program,[path.join(source,mesh(k)),folder,k],
-    {input:projection.input(lots),encoding:'utf8'})
+    {input:projection.survey(info),encoding:'utf8'})
   const {roofs:slabs,samples,cornerErrorMm}=JSON.parse(res)
   assert.equal(slabs,lots.length)
   const roofs=info.lots.length
@@ -46,7 +47,7 @@ function check(native=false){
   const proof=JSON.parse(fs.readFileSync(record))
   assert.equal(proof.renderer,drawingHash(),'Rebuild the plates after editing the renderer')
   assert.equal(proof.exporter,exportHash(),'Rebuild the plates after editing the exporter')
-  for(const k of 'YBM'){
+  for(const k of keys){
     const stats=proof[k]
     assert.equal(stats.source,sha(runtime(k)),'Browser pack and plate differ in '+k)
     if(native){
@@ -61,20 +62,20 @@ function check(native=false){
     assert.deepEqual(Object.keys(stats.files),names(k))
     for(const name of names(k))assert.equal(sha(path.join(folder,name)),stats.files[name],name)
   }
-  assert.deepEqual(fs.readdirSync(folder).filter(f=>!f.startsWith('.')).sort(),[...'YBM'].flatMap(names).sort())
+  assert.deepEqual(fs.readdirSync(folder).filter(f=>!f.startsWith('.')).sort(),keys.flatMap(names).sort())
   return proof
 }
 if(require.main===module){
   if(process.argv.includes('--check')){
     const stats=check(process.argv.includes('--native'))
-    console.log('Verified 102 plates and',stats.Y.roofs+stats.B.roofs+stats.M.roofs,'buildings')
+    console.log('Verified',keys.flatMap(names).length,'plates and',keys.reduce((n,k)=>n+stats[k].roofs,0),'buildings')
   }else{
     fs.mkdirSync(folder,{recursive:true})
     fs.mkdirSync(path.dirname(record),{recursive:true})
     const flags=execFileSync('pkg-config',['--cflags','--libs','libwebp'],{encoding:'utf8'}).trim().split(/\s+/)
     execFileSync(process.env.CXX||'c++',['-O3','-std=c++17','-Wall','-Wextra',impl,...flags,'-lz','-o',program],
       {stdio:'inherit'})
-    const out={renderer:drawingHash(),exporter:exportHash(),Y:bake('Y'),B:bake('B'),M:bake('M')}
+    const out={renderer:drawingHash(),exporter:exportHash(),...Object.fromEntries(keys.map(k=>[k,bake(k)]))}
     fs.writeFileSync(record,JSON.stringify(out,null,2)+'\n')
   }
 }

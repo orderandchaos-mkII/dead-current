@@ -12,7 +12,7 @@ from guide import prepare
 from record import PACK, QUIET, ROOT, WORK, run
 
 SITE = ROOT/"docs/field-notes"
-TAG = "field-notes-2026-12"
+TAG = "field-notes-2026-12-27"
 URL = "https://github.com/orderandchaos-mkII/dead-current/releases/download/"+TAG+"/"
 ART = ["Brand/"+i for i in ("Dead-Current.svg", "Dead-Current.png", "Mark.svg", "Key-Art.jpg", "Story.jpg", "Share.jpg")]
 SHEETS = ["Contact-Sheets/"+i+".jpg" for i in ("Places","Raids","Horrors","Raider","Films")]

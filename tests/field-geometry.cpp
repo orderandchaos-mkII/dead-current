@@ -320,7 +320,7 @@ struct MeshInspection {
 int main(int argc,char **argv)try {
     if(argc!=3)return 1;
     int errors=0;
-    for(int i=0;i<dc::districtCount;i++){
+    for(int i:dc::mapSize::rotation){
         const std::string name=dc::mapSize::slug(i);
         MeshInspection s(i);
         errors+=s.placements(i,argv[2]+name+".checks");

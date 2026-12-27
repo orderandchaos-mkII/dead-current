@@ -6,9 +6,8 @@ Look for a waist-high section with an ochre top bar cut into a taller security f
 
 | District | Low bay | Centre in world metres (x, z) |
 |---|---|---|
-| Switchyard | Freight siding beside the tracks | −107.5, 155 |
-| Breakwater | North service road by the van and switchgear | 21, −184 |
-| Meridian Ward | Service yard behind Night Press | 99.5, −119 |
+| Highcross | North side of Parcel Exchange | −145, −28 |
+| Blackpine Works | South side of Sight Assembly | 195, 332 |
 
 The ochre sections are 1.04 m high. The adjacent security fencing is 2.40 m. The system also reads existing walls, low rails, sandbags, crates and other solid props directly from the level. A colour or model name alone never grants a crossing.
 
@@ -91,7 +90,7 @@ ctest --test-dir build/raids -R '^traversal$' --output-on-failure
 build/raids/link-tests --movement
 ```
 
-The tests use real approaches in all three districts and controlled obstacles. They cover natural jumps, short vaults, broad mantles, head clearance, injuries, closing gates, body hits, airborne deaths, landing sounds and independent AI routing.
+The tests use real approaches in both active districts and controlled obstacles. They cover natural jumps, short vaults, broad mantles, head clearance, injuries, closing gates, body hits, airborne deaths, landing sounds and independent AI routing.
 
 All 15 horrors jump from rest, a walk and a run with changes to the perceived target. The tests measure horizontal displacement and vertical acceleration each tick. Each of the 15 horrors also crosses both barrier types at four heights. The tests check the rendered vertices against the obstacle at every step of those 120 moves. The network cases include joining in flight, delayed or refused jumps, a reliable death arriving first and a simultaneous crossing by all 64 actors seen from each of the six client slots.
 

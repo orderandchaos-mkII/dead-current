@@ -181,7 +181,7 @@ void location(Camera &camera,const string &list,const string &only){
         Shot s;
         if(!(r>>s.tag>>s.area>>s.length>>s.sky>>s.night>>s.start>>s.lift>>s.pose>>s.body
             >>s.at.x>>s.at.z>>s.stop.x>>s.stop.z>>s.pan>>s.end>>s.tilt>>s.raise)
-            || s.area<0 || s.area>=districtCount || s.length<1 || s.sky>5)
+            || !mapSize::playable(s.area) || s.length<1 || s.sky>5)
             throw std::runtime_error("Invalid shot "+line);
         if(r>>s.lens){
             if(!(r>>s.lensEnd) || s.body || s.lens<1 || s.lensEnd<1 || s.lens>6 || s.lensEnd>6)

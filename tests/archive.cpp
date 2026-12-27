@@ -209,6 +209,14 @@ void navigation(const string &path) {
     CHECK(app.page == Base);
     click(583,665);
     CHECK(app.page==Relay && app.leaf==0);
+    // The public log follows TIMELINE.md. Only the recovery is behind the final unlock.
+    CHECK(relay::openLeaves==8);
+    CHECK(string(relay::records[0].source).find("22 NOV 1980")==0);
+    CHECK(string(relay::records[3].title)=="The Rip");
+    CHECK(string(relay::records[3].source)=="26 NOV 1980   /   02:18");
+    CHECK(string(relay::records[6].source).find("1982")==0);
+    CHECK(string(relay::records[relay::openLeaves-1].source).find("26 NOV 1991")==0);
+    CHECK(string(relay::records[relay::last].source).find("26 NOV 1991")==0);
     key(SDL_SCANCODE_LEFT);
     CHECK(app.leaf==relay::openLeaves-1);
     key(SDL_SCANCODE_RIGHT);

@@ -70,26 +70,36 @@ verify('topology',blocks)
 const close=(x,y)=>Math.abs(x-y)<.000051
 const same=(p,[x,z])=>assert(close(p.x,x)&&close(p.z,z),p.id+' coordinate mismatch')
 const hash=file=>createHash('sha256').update(bytes(file)).digest('hex')
-const plans=[]
-for(const key of 'YBM'){
+const {keys,districts}=require('./districts.cjs')
+const briefs=load(folder,'contracts')
+assert.deepEqual(Object.keys(briefs),keys)
+assert.equal(new Set(Object.values(briefs).flat().map(p=>p.name)).size,10)
+const counts={
+  H:{views:109,bases:131,halls:0,stock:905,freight:26,upper:128,ammo:11,stairs:49,shelves:216,props:304},
+  P:{views:126,bases:0,halls:15,stock:747,freight:38,upper:38,ammo:8,stairs:18,shelves:168,props:680}
+}
+for(const key of keys){
+  const count=counts[key],{name,slug,scale}=districts[key]
   const d=load(folder,'data-'+key)
   assert.equal(d.key,key)
   assert.equal(d.source,proof[key].source)
-  assert.equal(d.footprints.length,proof[key].roofs)
+  assert.equal(d.name,name)
+  assert.equal(d.slug,slug)
+  assert.equal(d.footprints.length,proof[key].roofs+count.bases+count.halls)
+  assert.equal(d.footprints.filter(p=>p.access==='sealed').length,count.bases)
+  assert.equal(d.footprints.filter(p=>p.sector).length,count.halls)
   assert.equal(new Set(d.footprints.map(p=>p.id)).size,d.buildings)
-  assert.equal(d.sites.length,{Y:8,B:9,M:7}[key])
-  assert.equal(d.views.filter(v=>!v.occupied).length,key==='B'?69:65)
+  assert.equal(d.sites.length,7)
+  assert.equal(d.views.filter(v=>!v.occupied).length,count.views)
   assert.equal(d.views.filter(v=>v.occupied).length,48)
   assert.equal(d.heat.runs,96)
   assert.equal(d.heat.militiaStart,10)
-  assert.deepEqual(d.bounds,[-144,-208,144,208])
-  const data=d.slug+'.json'
-  plans.push(data)
-  assert.equal(JSON.parse(bytes('plans/'+data)).name,d.slug)
+  assert(d.heat.observations>300000)
+  assert.deepEqual(d.bounds,[-144,-208,144,208].map(n=>n*scale))
   const layer=id=>d.markers.filter(p=>p.layer===id)
   const ids=new Set([...d.markers,...d.footprints].map(p=>p.id))
   assert.equal(ids.size,d.markers.length+d.buildings)
-  for(const [id,n] of Object.entries({place:d.sites.length,start:6,exit:4,job:2,gate:14,phone:3,switch:3,span:6,patrol:20,rival:4,nest:12,haunt:12}))
+  for(const [id,n] of Object.entries({place:d.sites.length,start:6,exit:4,job:5,gate:14,phone:3,switch:3,span:6,patrol:20,rival:4,nest:12,haunt:12}))
     assert.equal(layer(id).length,n,key+' '+id)
   const gates=layer('gate')
   assert.deepEqual(d.footprints.flatMap(h=>h.doors.map(q=>q[5])).filter(i=>i>=0).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
@@ -111,19 +121,33 @@ for(const key of 'YBM'){
     assert.ok(d.views.some(v=>v.group===p.id&&v.kind==='hall'&&v.name.split(' / ')[0]===p.name),p.id+' interior')
     same(p,[roofs[0].x,roofs[0].z])
   }
+  assert.equal(layer('job').filter(p=>p.level===1).length,1)
+  assert.deepEqual(briefs[key],layer('job').sort((a,b)=>a.address.localeCompare(b.address))
+    .map(({id,name,address,building,trader,level})=>({id,name,address,building,trader,...(level?{level}:{})})))
+  for(const p of layer('job')){
+    const site=d.sites.find(s=>s.id===p.landmark),b=d.footprints.find(h=>h.pin===p.landmark)
+    assert(site&&site.job===p.id&&site.name===p.building&&p.shot&&p.container&&p.item&&p.trader,p.id)
+    assert.equal(p.address,b.address)
+    assert.equal(p.room,b.rooms[p.level||0])
+    assert.equal(p.near,p.landmark)
+  }
+  for(const p of d.footprints.filter(h=>h.access==='interior')){
+    assert.equal(p.rooms.length,p.floors,p.id)
+    if(p.sector)assert(d.views.some(v=>v.group===p.id&&v.tag.startsWith(key+'-hall')),p.id)
+  }
   const stock=d.markers.filter(p=>p.approach)
   // Each searchable case has an approach pin. With --native, the
   // comparison below also checks the exact count and every coordinate.
   // Includes the extra instrument benches, workshop pads and escorts
   // placed by the contested loot pass in Studio's stock.rs.
-  assert.equal(stock.length,{Y:431,B:361,M:351}[key])
+  assert.equal(stock.length,count.stock)
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
-  assert.equal(stock.filter(p=>p.name==='Freight case').length,{Y:40,B:27,M:12}[key])
-  assert.equal(stock.filter(p=>p.level).length,{Y:36,B:25,M:73}[key])
-  assert.equal(layer('ammo').length,{Y:8,B:12,M:3}[key])
-  assert.equal(layer('stair').length,{Y:26,B:19,M:47}[key])
+  assert.equal(stock.filter(p=>p.name==='Freight case').length,count.freight)
+  assert.equal(stock.filter(p=>p.level).length,count.upper)
+  assert.equal(layer('ammo').length,count.ammo)
+  assert.equal(layer('stair').length,count.stairs)
   const towers=layer('prop').filter(p=>p.model==='watchtower')
-  assert.equal(towers.length,1)
+  assert.equal(layer('prop').length,count.props)
   for(const tower of towers){
     const ways=layer('stair').filter(p=>p.tower===tower.id)
     assert.equal(ways.length,2)
@@ -131,7 +155,7 @@ for(const key of 'YBM'){
     assert.ok(ways.every(p=>p.levels===2&&!p.supplies))
     assert.ok(Math.hypot(ways[0].x+ways[1].x-2*tower.x,ways[0].z+ways[1].z-2*tower.z)<.001)
   }
-  assert.equal(stock.filter(p=>p.shelf).length,{Y:94,B:79,M:20}[key])
+  assert.equal(stock.filter(p=>p.shelf).length,count.shelves)
   for(const pin of stock.filter(p=>p.level)) {
     const stair=layer('stair').find(p=>p.id===pin.stair)
     assert(stair&&stair.supplies.includes(pin.id)&&pin.level<stair.levels&&pin.room,pin.id)
@@ -171,7 +195,7 @@ for(const key of 'YBM'){
   for(const p of layer('start'))assert.deepEqual(p.exits,layer('exit').filter(q=>q.z*p.z<0).map(q=>q.name))
   for(const p of layer('patrol'))assert(p.at===10&&p.trials>0&&p.trials<=96,p.id)
   for(const p of d.markers){
-    assert.ok(!markers[p.id]&&p.id[0]===key&&Math.abs(p.x)<144&&Math.abs(p.z)<208,p.id)
+    assert.ok(!markers[p.id]&&p.id[0]===key&&Math.abs(p.x)<d.bounds[2]&&Math.abs(p.z)<d.bounds[3],p.id)
     markers[p.id]=p
     assert.ok(d.sites.some(s=>s.id===p.near))
     if(p.mesh)assert(meshIds.has(p.mesh),p.mesh)
@@ -213,16 +237,16 @@ for(const key of 'YBM'){
     assert.equal(hash('views/'+file),row.digest,id)
   }
 }
-verify('plans',plans)
-assert.equal(views.length,542)
-assert.equal(occupied.length,144)
+assert.equal(views.length,566)
+assert.equal(occupied.length,96)
+assert.equal(photos.length,235)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)
 for(const [id,list] of Object.entries(places.cast))for(const pin of list)assert.ok(markers[pin]?.cast.includes(id))
 verify('views',views)
 verify('ink',art)
 verify('turns',Object.keys(cast).flatMap(id=>[id+'.mp4',id+'.webp']))
-console.log('Field atlas verified:',Object.keys(markers).length,'markers,',proof.Y.roofs+proof.B.roofs+proof.M.roofs,'roofs,',
+console.log('Field atlas verified:',Object.keys(markers).length,'markers,',keys.reduce((n,key)=>n+proof[key].roofs+counts[key].halls,0),'roofs,',
   views.length,'photographs,',occupied.length,'moving subjects,',Object.keys(models).length,
   'street props,',Object.keys(review).length,'review props,',Object.keys(cast).length,
   'turntables and',assets.length,'topology comparisons')

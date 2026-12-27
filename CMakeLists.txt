@@ -14,9 +14,10 @@ target_include_directories(sim PUBLIC src)
 target_compile_options(sim PRIVATE -Wall -Wextra -Wno-missing-braces)
 
 option(DC_DISTRICT_TRIAL "Build the standalone offline district playtest" OFF)
-option(DC_HIGHCROSS "Include Highcross and its artwork in the native game" ON)
-include(CMakeDependentOption)
-cmake_dependent_option(DC_BLACKPINE "Include Blackpine Works in the district rotation" ON "DC_HIGHCROSS" OFF)
+# The shipped rotation, including the offline playtest, always uses the
+# same two districts. Old build-cache flags cannot restore retired maps.
+set(DC_HIGHCROSS ON)
+set(DC_BLACKPINE ON)
 find_program(DC_NODE NAMES node nodejs REQUIRED)
 file(GLOB WALK_STEMS CONFIGURE_DEPENDS "art/audio/Live/boots-*-walk/*/[123]-*.wav")
 add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/boot-masters.cpp"
@@ -25,28 +26,18 @@ add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/boot-masters.cpp"
 add_library(boot-masters OBJECT "${CMAKE_BINARY_DIR}/boot-masters.cpp")
 target_sources(sim PRIVATE $<TARGET_OBJECTS:boot-masters>)
 set(DISTRICT_DIR "${CMAKE_CURRENT_BINARY_DIR}/districts")
-set(DISTRICT_CONTENT "${DISTRICT_DIR}/layout.cpp" "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz")
+file(MAKE_DIRECTORY "${DISTRICT_DIR}")
+configure_file(tools/districts/deployment.cpp "${DISTRICT_DIR}/deployment.cpp" COPYONLY)
+set(DISTRICT_CONTENT)
 file(GLOB_RECURSE RAID_INPUTS CONFIGURE_DEPENDS
     tools/studio-rs/src/*.rs tools/studio-rs/src/*.wgsl tools/studio-rs/assets/raids/*.json)
 set(BLACKPINE_INPUTS ${RAID_INPUTS})
 list(FILTER RAID_INPUTS EXCLUDE REGEX "/src/blackpine/")
 set(HIGHCROSS_INPUTS ${RAID_INPUTS})
-list(FILTER RAID_INPUTS EXCLUDE REGEX "/src/highcross/")
-foreach(d IN ITEMS Y B M)
-  list(APPEND DISTRICT_CONTENT "${DISTRICT_DIR}/${d}.json")
-endforeach()
-foreach(d IN ITEMS switchyard breakwater meridian)
-  list(APPEND DISTRICT_CONTENT "${DISTRICT_DIR}/${d}_layout.inc" "${DISTRICT_DIR}/${d}.layout.bin" "${DISTRICT_DIR}/${d}.checks")
-endforeach()
-add_custom_command(OUTPUT ${DISTRICT_CONTENT}
-  COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}"
-  DEPENDS ${RAID_INPUTS} tools/districts/raids.cjs tools/studio-rs/Cargo.toml
-          tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
 # Fixed-coordinate tests stage specific shots, reflections and patrols in
 # the old two small maps. Only those tests link the scenario libraries.
 get_target_property(SCENARIO_SOURCES sim SOURCES)
-target_sources(sim PRIVATE "${DISTRICT_DIR}/layout.cpp" src/live-reload.cpp)
+target_sources(sim PRIVATE "${DISTRICT_DIR}/deployment.cpp" src/live-reload.cpp)
 target_compile_definitions(sim PUBLIC DC_FULL_DISTRICTS)
 if(DC_HIGHCROSS)
   target_compile_definitions(sim PUBLIC DC_HIGHCROSS)
@@ -122,11 +113,7 @@ if(DC_BLACKPINE)
 endif()
 add_executable(dc-charts tools/districts/chart.cpp)
 target_link_libraries(dc-charts PRIVATE ZLIB::ZLIB)
-set(DISTRICT_MAPS "${DISTRICT_DIR}/switchyard-map.bin.gz" "${DISTRICT_DIR}/breakwater-map.bin.gz" "${DISTRICT_DIR}/meridian-map.bin.gz")
-add_custom_command(OUTPUT ${DISTRICT_MAPS}
-  COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}"
-  DEPENDS dc-charts district-layout ${DISTRICT_CONTENT} tools/districts/charts.cjs tools/districts/overhead.cjs
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
+set(DISTRICT_MAPS)
 if(DC_HIGHCROSS)
   add_custom_command(OUTPUT "${DISTRICT_DIR}/highcross-map.bin.gz"
     COMMAND "${DC_NODE}" tools/districts/charts.cjs "$<TARGET_FILE:dc-charts>" "${DISTRICT_DIR}" H
@@ -172,10 +159,15 @@ set(DC_FIELD_CAST_BANK "" CACHE FILEPATH "Optional reviewed field cast")
 # copy must never temporarily replace a live mesh with an old one.
 file(GLOB BASE_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE "${PROJECT_SOURCE_DIR}/assets/*")
 list(FILTER BASE_FILES EXCLUDE REGEX "/(silt|kestrel)[.]bin[.]gz$")
+set(RETIRED_DISTRICT_FILES)
+foreach(name IN ITEMS switchyard breakwater meridian)
+  list(APPEND RETIRED_DISTRICT_FILES "${CMAKE_BINARY_DIR}/assets/${name}.bin.gz" "${CMAKE_BINARY_DIR}/assets/${name}-map.bin.gz")
+endforeach()
 add_custom_target(district ALL
+  COMMAND ${CMAKE_COMMAND} -E rm -f ${RETIRED_DISTRICT_FILES}
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS}
-    "${DISTRICT_DIR}/switchyard.bin.gz" "${DISTRICT_DIR}/breakwater.bin.gz" "${DISTRICT_DIR}/meridian.bin.gz" ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} "${CMAKE_BINARY_DIR}/assets"
+    ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
   COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_FIELD_CAST_BANK}"
@@ -184,23 +176,7 @@ if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/assets/audio")
  add_custom_command(TARGET district POST_BUILD
    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/audio" "${CMAKE_BINARY_DIR}/assets/audio" VERBATIM)
 endif()
-add_dependencies(district district-layout district-maps)
-if(DC_HIGHCROSS)
-  add_dependencies(district district-prints)
-else()
-  # An existing build can switch back to the three-district game.
-  add_custom_command(TARGET district POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/assets/highcross.bin.gz"
-      "${CMAKE_BINARY_DIR}/assets/highcross-map.bin.gz" "${CMAKE_BINARY_DIR}/assets/highcross-art.bin.gz" VERBATIM)
-endif()
-if(DC_BLACKPINE)
-  add_dependencies(district works-prints)
-else()
-  # An existing build can switch back to the four-district game.
-  add_custom_command(TARGET district POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E rm -f "${CMAKE_BINARY_DIR}/assets/blackpine.bin.gz"
-      "${CMAKE_BINARY_DIR}/assets/blackpine-map.bin.gz" "${CMAKE_BINARY_DIR}/assets/blackpine-art.bin.gz" VERBATIM)
-endif()
+add_dependencies(district district-layout district-maps district-prints works-prints)
 add_dependencies(sim district-layout)
 add_executable(voice-encode EXCLUDE_FROM_ALL tools/voice-encode.cpp)
 target_link_libraries(voice-encode PRIVATE PkgConfig::runtime)
@@ -253,7 +229,7 @@ if(BUILD_TESTING)
  target_link_libraries(field-clearance-tests PRIVATE sim)
  add_test(NAME field-clearance COMMAND field-clearance-tests)
  add_test(NAME preview-layout COMMAND dead-current-preview --check-layout
-          "${DISTRICT_DIR}/switchyard.layout.bin" "${DISTRICT_DIR}/breakwater.layout.bin" "${DISTRICT_DIR}/meridian.layout.bin")
+          "${DISTRICT_DIR}/highcross.layout.bin" "${DISTRICT_DIR}/blackpine.layout.bin")
  add_executable(field-windows-tests tests/field-windows.cpp)
  target_link_libraries(field-windows-tests PRIVATE sim)
  add_dependencies(field-windows-tests district)

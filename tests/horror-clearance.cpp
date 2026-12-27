@@ -369,7 +369,8 @@ int main(int argc,char **argv) {
     try {
         auto renderer=std::make_unique<Renderer>();
         CHECK(argc==2);renderer->anatomy.read(argv[1]);
-        for(district=0;district<districtCount;++district){
+        for(int area:mapSize::rotation){
+            district=area;
             auto g=std::make_unique<Game>(7429);
             CHECK(g->selectDistrict(district));
             auto bits=g->bits;bits.doors=0x3fff;

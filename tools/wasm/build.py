@@ -62,7 +62,7 @@ def compile_cpp(path):
     deps = out.with_suffix(".d")
     if deps.exists() and out.exists():
         inputs = deps.read_text().replace("\\\n", "").split(":", 1)[1].split()
-        # Two different CMake directories can both provide layout.cpp.
+        # Two different CMake directories can both provide deployment.cpp.
         # Reusing an object requires the same source as well as fresh headers.
         if str(path) in inputs and all(Path(f).exists() and Path(f).stat().st_mtime_ns < out.stat().st_mtime_ns for f in inputs):
             return out
@@ -81,7 +81,7 @@ def source_files(bridge=HOST / "bridge.cpp"):
         for name in SOURCES.split(marker,1)[1].split(")",1)[0].split():
             if Path(name).stem not in EXCLUDE:
                 yield Path(name)
-    yield RAIDS/"districts/layout.cpp"
+    yield RAIDS/"districts/deployment.cpp"
     yield HOST / "runtime.cpp"
     yield bridge
 
@@ -115,7 +115,7 @@ def link(jobs, bridge=HOST / "bridge.cpp"):
     shutil.copyfile(BUILD/"dead-current.wasm",DEST/"dead-current.wasm")
     print("WebAssembly", (DEST/"dead-current.wasm").stat().st_size, "bytes")
 
-def stage(districts=("switchyard","breakwater","meridian","highcross","blackpine"), *, maps=False):
+def stage(districts=("highcross","blackpine"), *, maps=False):
     data=DEST/"data"
     data.mkdir(exist_ok=True)
     flags=shlex.split(capture("pkg-config","--cflags","--libs","sdl3","freetype2","zlib"))
@@ -127,6 +127,10 @@ def stage(districts=("switchyard","breakwater","meridian","highcross","blackpine
     # The standalone firing range also calls stage, without a map screen.
     if maps:
         names.extend(n+"-map.bin.gz" for n in districts)
+        # Unpublish obsolete generated streams when upgrading a build in place.
+        for retired in ("switchyard","breakwater","meridian"):
+            for suffix in (".bin.gz","-map.bin.gz"):
+                (data/(retired+suffix)).unlink(missing_ok=True)
     generated={n+".bin.gz" for n in districts}
     if "highcross" in districts:
         names.extend(("highcross-art.bin.gz","highcross.glsl"))

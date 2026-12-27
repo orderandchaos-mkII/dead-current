@@ -28,7 +28,7 @@ float paragraph(Ui &ui,float x,float y,float w,const string &copy,float em,Color
 
 void App::turnLeaf(int delta) {
     int from=leaf;
-    // Open testimony is always available, even before a first deployment.
+    // The event timeline is available even before a first deployment.
     do {
         leaf=(leaf+relay::total+(delta<0 ? -1 : 1))%relay::total;
     } while (!relay::available(leaf,user().done));
@@ -54,7 +54,7 @@ void App::relayLog() {
     if (button(r-336,646,162,"<   PREVIOUS",false,40)) turnLeaf(-1);
     if (button(r-162,646,162,"NEXT   >",false,40)) turnLeaf(1);
     float list=clamp(ui.w*.21f,222.f,300.f);
-    ui.text(52,96,"WITNESS STATEMENTS",14,mint);
+    ui.text(52,96,"EVENT TIMELINE",14,mint);
     // Fit every record above the bottom rule in both district configurations.
     constexpr int row=rowStep-3;
     for (int i=0;i<total;i++) {
@@ -66,7 +66,7 @@ void App::relayLog() {
             click=false;
             if (open) { if (leaf!=i) chime(); leaf=i; }
             else if (i!=last) { visit(i-openLeaves); return; }
-            else notify("Deliver all "+std::to_string(jobCount)+" contracts to recover the outgoing call");
+            else notify("Deliver all "+std::to_string(jobCount)+" contracts to unlock the final record");
         }
         bool current=leaf==i;
         ui.rect(52,y,list,row,current ? steel : hover ? Color{.1f,.21f,.2f} : ink,current || hover ? 1 : .82f);

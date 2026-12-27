@@ -20,21 +20,29 @@ void contracts(int area) {
         VERIFY(g.command(0,{Action::Accept,j,m.vendor}));
         ++contracts;credit+=m.reward;
     }
-    VERIFY(contracts==2 && g.command(0,{Action::Deploy}));
+    VERIFY(contracts==5 && g.command(0,{Action::Deploy}));
     for(int id=clients;id<actors;id++)g.a[id].hp=0;
     const auto &d=world(g.bits);
     for(const auto &m:jobs)if(m.district==area){
+        VERIFY(size_t(m.site)<d.sites.size() && size_t(m.building)<d.rooms.size());
         const auto &spot=d.sites[m.site];
+        VERIFY(!spot.loose() && !spot.hidden() && g.loot[m.site].bag[m.item]>0);
         VERIFY(inside(spot.display(),d.rooms[m.building],.05f));
         g.a[0].pos=spot;
+        g.a[0].deck=0;
+        if(spot.level) {
+            VERIFY(!g.command(0,{Action::Inspect,m.site}));
+            g.a[0].deck=spot.standY()-elevation(spot,g.bits);
+        }
         VERIFY(g.command(0,{Action::Inspect,m.site}));
         finishSearch(g);
         VERIFY(g.command(0,{Action::Take,m.item}));
         g.command(0,{Action::Close});
     }
-    VERIFY((g.p[0].found&mask)==mask);
+    g.a[0].deck=0;
+    VERIFY(g.p[0].found==mask);
     // The spare cassette may stack in the same slot as the contract copy.
-    if(area==2)VERIFY(g.p[0].gear.addStack(Cassette,1)==1);
+    if(area==mapSize::highcross)VERIFY(g.p[0].gear.addStack(Cassette,1)==1);
     const int tapes=g.p[0].gear.count(Cassette)+g.user[0].stash[Cassette];
     int exit=0;
     while(exit<4 && !(g.p[0].exits&(1<<exit)))exit++;
@@ -53,7 +61,7 @@ void contracts(int area) {
         VERIFY(!g.command(0,{Action::Deliver,j,jobs[j].vendor}));
     }
     VERIFY(g.user[0].cash==credit && g.user[0].done==mask);
-    if(area==2)VERIFY(g.user[0].gear.count(Cassette)+g.user[0].stash[Cassette]==tapes-1);
+    if(area==mapSize::highcross)VERIFY(g.user[0].gear.count(Cassette)+g.user[0].stash[Cassette]==tapes-1);
 }
 
 void deployment(int area) {
@@ -199,8 +207,8 @@ int main(int argc,char **argv){
     int n=argc>1?std::clamp(std::atoi(argv[1]),1,10000):24;
     std::cout<<std::fixed<<std::setprecision(2);
     int failures=0;
-    for(int i=0;i<districtCount;i++){
-        try{contracts(i);std::cout<<"Completed both contracts on "<<districts[i].name<<"\n";}
+    for(int i:mapSize::rotation){
+        try{contracts(i);std::cout<<"Completed all five contracts on "<<districts[i].name<<"\n";}
         catch(const std::exception &e){std::cerr<<districts[i].name<<" contract "<<e.what()<<"\n";failures++;}
         try{deployment(i);distribution(i,n);}
         catch(const std::exception &e){std::cerr<<districts[i].name<<" raids "<<e.what()<<"\n";failures++;}

@@ -52,6 +52,7 @@ void synthetic(Game &g) {
     g.time=420;
     auto &m=trial::mutableLayout(studio);
     m.blocks.clear();m.trunks.clear();m.bushes.clear();m.doors.clear();
+    m.lifts.resize(1);
     m.lifts.front()={{20,20},{0,1},0};
     for(float height:{4.25f,-3.5f,0.f}) {
         auto &field=terrain::samples[studio];
@@ -111,8 +112,7 @@ void synthetic(Game &g) {
 
 // Compiled districts and live edits must agree on lights and floor finishes.
 void fixtures(const std::filesystem::path &dir) {
-    const char *names[]={"switchyard","breakwater","meridian"};
-    for(int area=0;area<3;area++){
+    for(int area:mapSize::rotation){
         const auto &map=trial::layout(area);
         const auto indices=map.streetlights;
         CHECK(!indices.empty());
@@ -130,7 +130,7 @@ void fixtures(const std::filesystem::path &dir) {
             upper.push_back(r.upper);
             floorBytes+=16+r.finishes.size()+r.upper.size();
         }
-        auto bytes=studio::readLayout((dir/(string(names[area])+".layout.bin")).string());
+        auto bytes=studio::readLayout((dir/(string(mapSize::slug(area))+".layout.bin")).string());
         const auto tail=8+4*indices.size();
         CHECK(bytes.size()>tail+floorBytes && !floors.empty());
         const size_t at=bytes.size()-floorBytes;

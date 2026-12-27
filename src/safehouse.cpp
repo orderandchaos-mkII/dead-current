@@ -173,9 +173,6 @@ void App::briefing() {
     const auto &d=world(game.bits);
     const float left=52, r=ui.w-52, size=std::min(494.f,(r-left)*.467f);
     const float x=left+size+32, w=r-x;
-    const bool marsh=game.bits.district==1;
-    const bool meridian=game.bits.district==2;
-    const bool central=game.bits.district==3;
     const bool works=game.bits.district==mapSize::blackpine;
     // Each district has a matched pair of in-engine exposures.
     ui.rect(left,95,size,516,panelInk,.93f);
@@ -183,18 +180,22 @@ void App::briefing() {
     for(int j=0;j<40;j++)ui.rect(left,95+size-91+j*2.3f,size,2.34f,panelInk,j/47.f);
     ui.rect(left,95+size-2,size,2,panelInk);
     const float ty=95+size-49;
-    ui.rect(left+16,ty,4,30,meridian?blue:marsh?mint:orange);
+    ui.rect(left+16,ty,4,30,works?mint:orange);
     wordmark(ui,left+31,ty-4,caps(d.name),31);
-    ui.text(left+size-14,ty+10,works?"BP   /   05":central?"HC   /   04":meridian?"MW   /   03":marsh?"BW   /   02":"SY   /   01",13,white,1);
-    ui.text(left+2,596,works?"BLACKPINE STEEL":central?"HIGHCROSS STATION":meridian?"MERIDIAN EXCHANGE":marsh?"BONDED STORES":"FREIGHT SIDING",13,gray);
+    ui.text(left+size-14,ty+10,works?"BP   /   02":"HC   /   01",13,white,1);
+    ui.text(left+2,596,works?"BLACKPINE STEEL":"HIGHCROSS STATION",13,gray);
     ui.text(left+size-2,596,d.region,13,gray,1);
     if(size<445)ui.text(left+10,95+size+14,"DISTRICT ARCHIVE",12,mint);
     if(!online) {
-        const float gap=8.f;
-        const float bw=(w-gap*(districtCount-1))/float(districtCount);
-        for(int i=0;i<districtCount;i++)
-            if(button(x+i*(bw+gap),95,bw,i==mapSize::blackpine?"BLACKPINE":i==2 && districtCount>4?"MERIDIAN":caps(districts[i].name),i==game.bits.district,44))
-                chooseDistrict(i);
+        constexpr int count=int(mapSize::rotation.size());
+        const float gap=8.f, bw=(w-gap*(count-1))/count;
+        for(int i=0;i<count;i++) {
+            const int area=mapSize::rotation[i];
+            if(button(x+i*(bw+gap),95,bw,caps(districts[area].name),area==game.bits.district,44)) {
+                chooseDistrict(area);
+                return;
+            }
+        }
     } else {
         ui.text(x,103,caps(world(game.bits).name),22);
         ui.text(r,108,game.night?"BLACKOUT  /  02:10":"DUSK  /  19:40",15,blue,1);
@@ -212,16 +213,16 @@ void App::briefing() {
         if(job.district!=game.bits.district) continue;
         int mask=1<<j;
         bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
-        float y=238+row++*60;
-        ui.rect(x,y,w,55,slate,.66f);
-        if (active) ui.rect(x,y,3,55,orange);
-        ui.portrait(job.vendor,x+7,y+5,45,45);
-        ui.icon(job.item,x+57,y+5,45,45);
-        ui.text(x+114,y+6,job.name,std::min(17.f,(w-260)/std::max(1.f,ui.measure(job.name,1))),done?gray:white);
-        string hint=string(d.rooms[job.building].name)+"   /   "+items[job.item].name;
-        ui.text(x+114,y+30,hint,std::min(14.f,(w-260)/std::max(.01f,ui.measure(hint,1))),gray);
-        if(done)ui.text(r-12,y+19,"DELIVERED",13,gray,1);
-        else if(button(r-133,y+10,122,secure?"HAND IN":active?"ACCEPTED":"MEET "+caps(traders[job.vendor]),false,35))
+        const float y=230+row++*40;
+        ui.rect(x,y,w,37,slate,.66f);
+        if(active && !done)ui.rect(x,y,3,37,secure?mint:orange);
+        ui.portrait(job.vendor,x+7,y+2,33,33);
+        ui.icon(job.item,x+45,y+2,33,33);
+        ui.text(x+87,y+2,job.name,16,done?gray:white);
+        string hint=string(d.rooms[job.building].name)+(d.sites[job.site].level?" upstairs":"")+"   /   "+items[job.item].name;
+        ui.text(x+87,y+20,hint,std::min(13.f,(w-230)/std::max(.01f,ui.measure(hint,1))),gray);
+        if(done)ui.text(r-12,y+12,"DELIVERED",13,gray,1);
+        else if(button(r-129,y+3,122,secure?"HAND IN":active?"ACCEPTED":"MEET "+caps(traders[job.vendor]),false,31))
             visit(j);
     }
     ui.rect(x,436,w,83,slate,.69f);
@@ -231,8 +232,8 @@ void App::briefing() {
 #ifdef DC_DISTRICT_TRIAL
     if(button(x+12,477,w-24,"WALK DISTRICT    /    F5    +    NO HOSTILES",false,34)) walkTrial();
 #else
-    const char *report=central?"Last train held at the junction. Use the service ramp.":meridian?"Showers on the market awnings. The exchange has power.":
-            marsh?"Wind off the locks. Watch the open spans.":"Storm over the cut. Freight line on emergency power.";
+    const char *report=works?"Patrols on the forge road. Use the timber stacks for cover.":
+                             "The station is exposed. Cut through the service courts.";
     ui.text(x+14,475,report,std::min(15.f,(w-28)/ui.measure(report,1)),gray);
     const char *exitHint="M   District map.   O O   Check your exits. Jump through when open.";
     ui.text(x+14,496,exitHint,std::min(14.f,(w-28)/ui.measure(exitHint,1)),mint);

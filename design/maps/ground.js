@@ -80,7 +80,7 @@ const Ground=(()=>{
       const batch=[]
       for(let x=0;x<4;x++)for(let z=0;z<4;z++){
         const tile=new Image()
-        tile.src='../../docs/atlas/tiles/'+key+'-plan-'+x+z+'.webp'
+        tile.src='archive/retired/tiles/'+key+'-plan-'+x+z+'.webp'
         batch.push(tile.decode().then(()=>context.drawImage(tile,x*760,z*418,760,418)))
       }
       pending.set(key,Promise.all(batch).then(()=>plates.set(key,surface)))

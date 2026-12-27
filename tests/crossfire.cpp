@@ -166,7 +166,8 @@ void rearExit() {
 }
 }
 int main() {
-    for(district=0;district<districtCount;++district) {
+    for(int area:mapSize::rotation) {
+        district=area;
         for(seed=0;seed<4;++seed)
             for(kind=0;kind<3;++kind)casualty();
         seed=0;

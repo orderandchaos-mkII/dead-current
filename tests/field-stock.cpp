@@ -425,7 +425,7 @@ void checkDistrict(int area,const string &dir) {
 }
 int main(int argc,char **argv) {
     bool ok=true;
-    for(int area=0;area<(mapSize::full?districtCount:2);area++) try {
+    for(int area:mapSize::rotation) try {
         CHECK(argc==2);
         checkDistrict(area,argv[1]);
     } catch(const std::exception &e) {

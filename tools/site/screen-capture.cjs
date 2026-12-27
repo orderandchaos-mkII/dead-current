@@ -16,7 +16,7 @@ const all=[...Object.keys(rolls),...groups]
 // even when the cameras and the filenames are unchanged.
 function revision() {
   const hash=createHash('sha256')
-  for(const key of ['switchyard','breakwater','meridian']) {
+  for(const {slug:key} of Object.values(require('./districts.cjs').districts)) {
     const file=key+'.bin.gz',mesh=fs.readFileSync(path.join(build,'districts',file))
     assert(mesh.equals(fs.readFileSync(path.join(build,'assets',file))),
       file+' is stale. Build district-survey before capturing.')
@@ -51,6 +51,7 @@ function capture(list) {
     try {
       const stamp=path.join(dir,'revision.txt')
       if(!materials)fs.writeFileSync(stamp,'incomplete\n')
+      if(name==='dusk'||name==='night')fs.writeFileSync(path.join(dir,'lenses.tsv'),require('./lenses.cjs').table())
       execFileSync(app,[assets+path.sep,dir+path.sep,'--survey',...args],
         {cwd:root,stdio:['ignore',fd,fd]})
       if(!materials) {

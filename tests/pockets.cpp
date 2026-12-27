@@ -139,7 +139,7 @@ void multiplayer() {
     CHECK(g.loot[1].bag.add(Survey));
     for (int i=0;i<2;++i) {
         CHECK(g.command(i,{Op::Deploy}));
-        g.a[i].pos=sites[1];
+        g.a[i].pos=world(g.bits).sites[1];
         CHECK(g.command(i,{Op::Inspect,1}));
         finishSearch(g,i);
     }
@@ -186,7 +186,7 @@ void multiplayer() {
 int bodyWithBags(Game &g) {
     for(int i=0;i<3;++i) {
         CHECK(g.command(i,{Op::Deploy}));
-        g.a[i].pos=sites[1];
+        g.a[i].pos=world(g.bits).sites[1];
     }
     int index=int(g.loot.size());
     g.loot.push_back({g.a[0].pos,1});

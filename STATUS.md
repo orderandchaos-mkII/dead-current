@@ -4,7 +4,7 @@
 
 **0.4.0 · 17 December 2026** · [30-second reel](captures/Dead-Current-Share.mp4) · [Mac development build](build/Dead%20Current.app) · [Controls](README.md) · [In-game gallery](captures/README.md)
 
-**The solo raid loop is playable end to end.** A fresh runner [starts equipped](captures/ui/first-raid.png) and can accept Mara’s first job, enter any of the three districts, search, avoid or engage enemies, extract and hand in a recovered item. The game saves solo progress locally. Shared raids currently run as private playtests with temporary profiles.
+**The solo raid loop is playable end to end.** A fresh runner [starts equipped](captures/ui/first-raid.png) and can accept Mara’s first job, enter either Highcross or Blackpine Works, search, avoid or engage enemies, extract and hand in a recovered item. The game saves solo progress locally. Shared raids currently run as private playtests with temporary profiles.
 
 The main risks are losing an online profile on disconnect, unknown frame times on older Linux graphics and untested voice direction on real headsets. Five contracts and three equipment frames make this a small playtest.
 
@@ -14,7 +14,7 @@ The main risks are losing an online profile on disconnect, unknown frame times o
 - **[Cast studies](tools/reel/turntables/README.md)** show all 23 characters in the native renderer. The [model guide](MODELS.md#measure-the-cost-of-a-pose) includes a repeatable CPU benchmark.
 
 - **[Close contact](MELEE.md).** Three attacks share a host clock for contact, arm animation, [sound](captures/audio/swings.wav) and injury. Holster with J or start a swing with middle click or Y.
-- **[Find your own way](captures/Thresholds.png).** Press M to plan a route or check your [live district map](captures/ui/meridian-map.png). Tap O for the time or twice for exit names and deadlines. The last two minutes stay visible.
+- **[Find your own way](captures/Thresholds.png).** Press M to plan a route or check your [live district map](captures/ui/highcross-map.png). Tap O for the time or twice for exit names and deadlines. The last two minutes stay visible.
 - **[The Choir](captures/choir.png).** A seven-faced Horror with a voice for each face. The districts have five answerable telephones. [Research notes](SECRETS-RESEARCH.md) cover clue design and the new sound work.
 - **The first steps are clear.** All [eighteen starts](captures/First-Steps.png) face an open approach. The [archived floodwall study](captures/Floodwall.png) shows how the salt growths take root. [Recessed doors](captures/gates.png) have a moving gap that changes what can pass, what you see and [what you hear](captures/audio/gates.wav). A blocked door reverses.
 - **The Watch can see down an open road.** Recognition takes longer at distance. A lookout can call a second post, send someone around a nest or stay put. In the [controlled test](RAID-DESIGN.md#pressure-tests), an exposed runner at 20 m drew the first pulse after a median 0.52 s, down from 2.57 s.
@@ -42,7 +42,7 @@ The main risks are losing an online profile on disconnect, unknown frame times o
 
 ## Earlier district measurements
 
-The following table records the two compact scenarios. See [the current district comparison](WORLD-BUILD.md) for Switchyard, Breakwater and Meridian Ward.
+The following table records the two compact scenarios. See [the current district comparison](WORLD-BUILD.md) for the two active districts and the earlier layouts.
 
 | In the district data | Kestrel | Silt Marsh |
 |---|---:|---:|
@@ -74,7 +74,7 @@ There are shifting troop concentrations, higher-value areas, guarded crossings a
 
 ## Art and production
 
-- **Concepts.** Private visual references stay out of source control. There are [paired exterior and interior studies for 15 locations](art/districts/README.md), 35 paired full-body and portrait illustrations across 32 archive entries and three preserved first-edition trader designs. The Hollow entry [switches between four forms](captures/ui/venin.png). Portraits appear in the safehouse, trader screens and archive. Five new characters are marked **Coming soon**. The [Relay Log](LORE.md) includes eight public transmissions, six contract recordings and a final tape. The [15 Horror dossiers](captures/horror-guide.png) cover four Hollow forms, the Choir, Undertide and nine visitors.
+- **Concepts.** Private visual references stay out of source control. There are [paired exterior and interior studies for 15 locations](art/districts/README.md), 35 paired full-body and portrait illustrations across 32 archive entries and three preserved first-edition trader designs. The Hollow entry [switches between four forms](captures/ui/venin.png). Portraits appear in the safehouse, trader screens and archive. Five new characters are marked **Coming soon**. The [Relay Log](src/relay.hpp) opens with eight public records. Each completed contract unlocks a recording, and completing all contracts unlocks the final entry. The [15 Horror dossiers](captures/horror-guide.png) cover four Hollow forms, the Choir, Undertide and nine visitors.
 - **World dressing.** [151 editable prop meshes](art/models/props/README.md) include vehicles, industrial machines, boiler equipment, gauges, gas bottles, welding gear, electronics, lamps, furniture, retail clutter, chapel fixtures, fences and cellar doors. [Sixteen pipe pieces](art/PIPEWORK.md) have 34 connection points. The [crossings library](art/models/Dead%20Current%20-%20Crossings.blend) supplies 16 pieces and the frontage library adds 27. The two districts use 147 distinct library meshes. There are 24 prints, plus posters, scattered paper, roads, kerbs, paths and height variation. Cellar hatches are search sites. The build does not provide a full underground level beneath them.
 - **Characters.** [Eight fitted human outfits](MODELS.md) share a 26-joint rig and four clips. The project contains [head checks](captures/blender/heads.png), [pose checks](captures/blender/poses.png) and [split-screen turntables](tools/reel/turntables/README.md). Ordinary movement still uses procedural poses. The fitted skins are used in the archive, nearby rival searches and close human ragdolls. Extreme-pose clipping and a complete live animation workflow remain open.
 - **Inventory art.** All [71 item images](captures/stash-items.png) and 21 registered overlays are rendered locally from 3D meshes. The [batch tool](art/icons/README.md) supports named subsets, changed meshes, [three lighting presets](captures/ui/stash-lighting.png) and artist edits. The native UI composes [150 assemblies](captures/ui/modular-icons.png), or 300 combinations with charges. Rotation is supported. The packed atlas is 1.62 MB.

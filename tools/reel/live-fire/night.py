@@ -16,6 +16,9 @@ CLIPS = OUT/'Night-Clips'
 MOVIE = OUT/'Dead-Current-Blackout.mp4'
 KIT = OUT/'Dead-Current-Night-Clips.zip'
 LENGTH = 288
+# PNS and intensity stereo together can push the Keel report past full
+# scale on decode. Preserve the transient in both channels instead.
+AUDIO = ['-c:a','aac','-b:a','320k','-aac_pns','0','-aac_is','0']
 # Each camera change is a game tick. The whole take, including its reload,
 # is also supplied separately in real time from the operator's perspective.
 # weapon, trim out, gain (dB), shadow curve, poster tick, sound caption, cuts
@@ -29,9 +32,9 @@ SCENES = [
     ('breaker', 228, 1.5, .86, 97, 'Three blasts from the Breaker.\nThe pump slides back.',
      [(0,'pov'),(65,'wash'),(108,'pov'),(177,'chamber')]),
     ('keel', 228, 3.0, .79, 34, 'A shot whistles by.\nKeel fires once. The bolt snaps back.',
-     [(0,'pov'),(24,'lamp'),(59,'pov'),(106,'low'),(148,'orbit'),(187,'pov')]),
+     [(0,'pov'),(24,'lamp'),(59,'pov'),(106,'near'),(148,'orbit'),(187,'pov')]),
     ('morrow', 204, 2., .94, 134, 'Three heavy pistol shots.\nVenom sizzles on the ground.',
-     [(0,'wash'),(61,'pov'),(109,'opposite'),(153,'pov')]),
+     [(0,'wash'),(61,'pov'),(109,'rail'),(153,'pov')]),
     ('shrike', 198, -1., .92, 104, 'The Shrike rattles through two bursts.\nAn electric arc crackles.',
      [(0,'pov'),(44,'wash'),(92,'chamber'),(130,'pov')]),
     ('toll', 246, 1., .92, 50, 'Two blasts. The barrels swing open.\nA third blast cuts through the hiss.',
@@ -72,7 +75,7 @@ def encode(images, out, gamma, audio=None, fade=0):
         vf += f',fade=out:start_frame={fade-18}:nb_frames=17'
     cmd = [FF, *LOG, '-framerate', str(FPS), '-i', images/'%03d.jpg']
     if audio is not None:
-        cmd += ['-f','f32le','-ar',str(HZ),'-ac','2','-i',audio,'-c:a','aac','-b:a','288k',
+        cmd += ['-f','f32le','-ar',str(HZ),'-ac','2','-i',audio,*AUDIO,
                 '-metadata','title=Dead Current · '+out.stem[3:].replace('-', ' ')+' · Night POV']
     sp.run([*cmd, '-filter_threads','2','-vf',vf,*VIDEO,*COLOUR,
             '-preset','fast','-crf','16','-maxrate','28M','-bufsize','35M',
@@ -134,7 +137,7 @@ def assemble():
             start += end
     sp.run([FF,*LOG,'-f','concat','-i',reels,'-f','f32le','-ar',str(HZ),'-ac','2','-i',pcm,
             '-i',cap,'-map','0:v','-map','1:a','-map','2:s','-c:v','copy','-video_track_timescale','60000',
-            '-c:a','aac','-b:a','288k',*META,'-metadata','title=Dead Current · Blackout',MOVIE],check=True)
+            *AUDIO,*META,'-metadata','title=Dead Current · Blackout',MOVIE],check=True)
     optional_captions(MOVIE)
     sp.run([FF,*LOG,'-ss','0.32','-i',MOVIE,'-frames:v','1','-q:v','2',MOVIE.with_suffix('.jpg')],check=True)
     with ZipFile(KIT,'w') as archive:

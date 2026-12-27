@@ -14,6 +14,7 @@
 #include <vector>
 #include <zlib.h>
 #include "../../src/district-instances.hpp"
+#include "../../src/map-sheet.hpp"
 #include "../../src/district-pages.hpp"
 namespace {
 using namespace std;
@@ -207,4 +208,101 @@ array<float,4> pavement(int x,int y){
     return value;
 }
 float tone(RGB c){return (.3f*c.r+.58f*c.g+.12f*c.b)/255;}
+// Recolour only tall top faces inside the authored crown. Kerbs, sheet
+// metal, parked vehicles and low cover retain their own print beneath it.
+void trees(){
+    int count;
+    if(!(cin>>count) || count<0 || count>10000)throw runtime_error("Missing trees");
+    for(int j=0;j<count;j++){
+        float x,z,r;
+        if(!(cin>>x>>z>>r) || r<=0 || r>14)throw runtime_error("Invalid tree");
+        x=(x+halfW)*scale;z=(z+halfH)*scale;r*=scale;
+        float ground=height(x,z);
+        for(int i=0;i<12;i++){
+            float a=i*.523599f;
+            ground=min(ground,height(x+r*cos(a),z+r*sin(a)));
+        }
+        for(int b=max(0,int(z-r));b<H && b<=z+r;b++)for(int a=max(0,int(x-r));a<W && a<=x+r;a++){
+            auto &p=world[b*W+a];
+            if(p.m==13 && p.h>ground+1.6f && (x-a)*(x-a)+(z-b)*(z-b)<=r*r)p.group=Family::crown;
+        }
+    }
+}
+// The foot of a high-rise can be shallower than its roof. Printing the
+// whole roof as closed would hide the four-metre passages under it.
+void podiums(){
+    int count;
+    if(!(cin>>count) || count<=0 || count>4096)throw runtime_error("Missing podiums");
+    for(int i=0;i<count;i++){
+        float x,z,w,d,cx,cz,width,depth,top;
+        if(!(cin>>x>>z>>w>>d>>cx>>cz>>width>>depth>>top) ||
+            width<=0 || depth<=0 || top<=0 || abs(cx-x)*2+width>w+.01f || abs(cz-z)*2+depth>d+.01f)
+            throw runtime_error("Invalid podium");
+        int x0=int(ceil((x+halfW-w*.5f)*scale-.5f)),x1=int(ceil((x+halfW+w*.5f)*scale-.5f));
+        int z0=int(ceil((z+halfH-d*.5f)*scale-.5f)),z1=int(ceil((z+halfH+d*.5f)*scale-.5f));
+        if(x0<0 || x1>W || z0<0 || z1>H)throw runtime_error("Off-sheet podium");
+        for(int v=z0;v<z1;v++)for(int u=x0;u<x1;u++){
+            auto &p=world[v*W+u];
+            if(p.h<4.f || roofPixels[v*W+u])throw runtime_error("Missing or overlapping tower base "+to_string(i));
+            if(abs((u+.5f)/scale-halfW-cx)*2<=width && abs((v+.5f)/scale-halfH-cz)*2<=depth)
+                p.access=Access::sealed;
+            else p.group=Family::verge;
+        }
+    }
+}
+// Check all pitched sheds against the actual highest face at every
+// sample. The long clerestories should remain readable as strips of
+// different values, with one colour for the whole traversable building.
+void works(){
+    int count;
+    if(!(cin>>count) || count<1 || count>512)throw runtime_error("Missing sheds");
+    for(int i=0;i<count;i++){
+        float x,z,w,d,eave;
+        if(!(cin>>x>>z>>w>>d>>eave) || min(w,d)<7 || eave<4)throw runtime_error("Invalid shed");
+        int u0=int(ceil((x+halfW-w*.5f)*scale-.5f)),u1=int(ceil((x+halfW+w*.5f)*scale-.5f));
+        int v0=int(ceil((z+halfH-d*.5f)*scale-.5f)),v1=int(ceil((z+halfH+d*.5f)*scale-.5f));
+        if(u0<0 || v0<0 || u1>W || v1>H)throw runtime_error("Off-sheet shed");
+        for(int v=v0;v<v1;v++)for(int u=u0;u<u1;u++){
+            auto &p=world[v*W+u];
+            if(p.h<eave-.5f || p.access!=Access::none)
+                throw runtime_error("Incomplete or overlapping production roof "+to_string(i));
+            p.access=Access::interior;
+        }
+    }
+    if(!(cin>>count) || count<1 || count>4096)throw runtime_error("Missing works entrances");
+    for(int i=0;i<count;i++){
+        float x,z,w,dx,dz;
+        if(!(cin>>x>>z>>w>>dx>>dz)||w<1||w>14||abs(dx*dx+dz*dz-1)>.001f)
+            throw runtime_error("Invalid entrance");
+        // Short ivory stroke at the inside edge of every open bay. A
+        // powered shutter still has its live marker on top of the chart.
+        const int mx=int((x+halfW)*scale),my=int((z+halfH)*scale),r=int(w*.5f*scale)+10;
+        int marks=0;
+        for(int v=max(0,my-r);v<min(H,my+r);v++)for(int u=max(0,mx-r);u<min(W,mx+r);u++){
+            auto &p=world[v*W+u];
+            float a=(u+.5f)/scale-halfW-x,b=(v+.5f)/scale-halfH-z;
+            float off=a*dx+b*dz;
+            if(p.access==Access::interior && off> -1.11f && off<.08f && abs(a*dz-b*dx)<w*.47f){
+                p.group=Family::crossing;
+                marks++;
+            }
+        }
+        if(!marks)throw runtime_error("Entrance misses roof "+to_string(i));
+    }
+}
+// Draw both map products at the same scale and register the same roofs,
+// undercrofts, loading doors and tree crowns.
+void survey(const char *mesh,const string &key){
+    if(key=="H" || key=="P"){
+        const float k=dc::sheet::extent(key=="P"?4:3);
+        scale/=k;halfW*=k;halfH*=k;
+    }
+    readIndex();
+    readMesh(mesh);
+    audit();
+    trees();
+    if(key=="H")podiums();
+    for(int j=0;j<W*H;j++)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
+    if(key=="P")works();
+}
 } // namespace

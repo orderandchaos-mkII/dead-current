@@ -74,7 +74,7 @@ void App::trade() {
     wrapped(ui,p,371,job.brief,15,inner);
     ui.rect(p,435,inner,1,gray,.32f);
     ui.icon(job.item,p,445,51,52);
-    string loc=string(d.name)+"   /   "+d.rooms[job.building].name;
+    string loc=string(d.name)+"   /   "+d.rooms[job.building].name+(d.sites[job.site].level?" upstairs":"");
     fitText(ui,p+65,449,loc,14,inner-65,mint);
     string objective=string(d.sites[job.site].name)+"   /   "+items[job.item].name;
     fitText(ui,p+65,474,objective,15,inner-65);
@@ -85,41 +85,37 @@ void App::trade() {
     else {
         struct Aside {const char *a,*b;};
         constexpr Aside memories[][3]={
-            {{"He'd chalk seven dots on the boxes.","Same little circle on the studio floor."},
-             {"I heard him sobbing on the line.","I could hear him breathe behind me."},
-             {"He'd get wax all over his boots.","Never did find out where he prayed."}},
-            {{"Spindle's lift bell went in '89.","We'd wait for the little green glass."},
-             {"That crane still takes a load.","I oiled the jaws last winter."},
-             {"I've seen those holes in the reel.","Two switch boxes, same pattern."}},
-            {{"I rang the booth on my way home.","The damn thing rang back at work."},
-             {"Two rings for a local call.","Three meant somebody patched you in."},
-             {"The night shift used to call ahead.","No sense waiting in the rain."}},
-            {{"Seven stubs in the chapel wax.","I scraped that floor myself."},
-             {"The ferryman kept a red spool.","He wouldn't let it on the boat."},
-             {"I saw my brother's mark in the reeds.","Seven dots on a switch box."}},
-            {{"That bell at Drain Works is dead.","Green glass still lights, some nights."},
-             {"Three rings. Then the line goes dead.","A minute later the mill starts up."},
-             {"A woman called from the mill.","She could hear the ferry phone."}},
+            {{"The union hall is in the north-west.","Start at the estate, block A01."},
+             {"They held meetings on the ground floor.","The chair kept a travel case there."},
+             {"Keep the recording in your pack.","Bring it back through extraction."}},
+            {{"Outpatients is north of the station.","Take the stairs to the blood bank."},
+             {"The staff split the samples up.","You want the eastern first aid kit."},
+             {"One of the teeth had a filling.","I want to know who put it there."}},
+            {{"Start at the north-west timber yard.","Find Dispatch Scales, building A01."},
+             {"The survey office is over the scales.","Check the cash drawer in the desk."},
+             {"The box keeps a copy of each punch.","I still have the old shift register."}},
+            {{"The barracks are east of the tracks.","Follow the fence to block H01."},
+             {"The guard kept the courier's duffel.","Look for it on the ground floor."},
+             {"Look for the salt idol.","Bring it back in your pack."}},
+            {{"Find the shops west of the rail line.","Kerr's place is C01."},
+             {"Check the fittings on the workbench.","The flat upstairs belongs to Kerr."},
+             {"He salvaged it from a warning bell.","It should be wound in green wire."}},
 #ifdef DC_FULL_DISTRICTS
-            {{"Look for PRESS in red above the road.","It used to print the morning edition."},
-             {"If it rings while you're there,","let the machine pick up."},
-             {"They paid by the word at Night Press.","My notice came to three credits."}},
-#ifdef DC_HIGHCROSS
+            {{"Cross the avenue from Control.","Records is on the west side."},
+             {"The clerk never took the case home.","Try the ground floor at C03."},
+             {"They used to pay him by the word.","My notice came to three credits."}},
             {{"Follow the avenue north of the tracks.","Control is on the right."},
              {"I rang the driver at the next stop.","He was still waiting to leave."},
-             {"The ferry ticket has a time on it.","Compare it to the board at the station."}},
+             {"Take the circuit out of the register.","It's down on the ground floor."}},
             {{"Head west along the viaduct.","Look for the loading yard."},
-             {"The chapel stamp is a little crooked.","Eli used to let me do it."},
+             {"Check the unclaimed mail.","Look for the piece of amber."},
              {"Check the returns before the vans.","The post never went out that day."}},
-#endif
-#ifdef DC_BLACKPINE
             {{"From the tracks, follow the chimneys.","Control is south of the melt shop."},
              {"Find the little two-storey office.","It's between the furnaces and the forge."},
              {"Look for the furnace recorder.","I need the board from inside it."}},
             {{"Try the south checkpoint.","Then head east to Sight Assembly."},
              {"See the long range behind the lab?","The fitting bench is just south of it."},
              {"That Prism stays on the standard.","Bring it back loose in your pack."}},
-#endif
 #endif
         };
         static_assert(std::size(memories)==jobCount);

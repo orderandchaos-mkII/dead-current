@@ -202,7 +202,7 @@ int main(int argc,char **argv) try {
             if (!cast) throw std::runtime_error("Missing voice bank");
         }
     }
-    for (int d=0;d<districtCount;++d) {
+    for(int d:dc::mapSize::rotation) {
         placement(d,argc>1 ? std::stoi(argv[1]):64);
         pacing(d,argc>2 ? std::stoi(argv[2]):4,argc>3 && string(argv[3])=="--full");
     }

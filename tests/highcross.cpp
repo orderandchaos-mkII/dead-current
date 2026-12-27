@@ -149,10 +149,10 @@ void checkApproaches(const char *output) {
     if(output)out<<"]}\n";
 }
 
-// The same stride begins inside both districts. Only the Highcross
+// The same stride begins inside both districts. Only the Blackpine
 // envelope contains its landing. Check both the local and packed forms.
 void edgeCrossing() {
-    const Vec takeoff{mapSize::across-.45f,10};
+    const Vec takeoff{mapSize::widthLimit(area)-.45f,10};
     Vault v{};
     v.origin=takeoff;
     v.dir={1,0};
@@ -161,16 +161,16 @@ void edgeCrossing() {
     v.rise=12; v.cross=9; v.drop=8; v.frame=2;
     v.lipY=v.handY=.67f;
     v.entry=4.f;
-    VERIFY(v.valid(area) && !v.valid(2));
-    VERIFY(!inDistrict({405,0},0,area) && inDistrict({405,0},0,2));
+    VERIFY(v.valid(mapSize::blackpine) && !v.valid(area));
+    VERIFY(!inDistrict({315,0},0,area) && inDistrict({315,0},0,mapSize::blackpine));
 
     Choir singer{};
     singer.stage=Choir::Rising;
     singer.health=Choir::strength;
     singer.origin=takeoff;
     singer.pos=takeoff+v.dir*v.distance;
-    VERIFY(singer.valid(20,0,area) && !singer.valid(20,0,2));
-    for(int district : {2,area}) {
+    VERIFY(singer.valid(20,0,mapSize::blackpine) && !singer.valid(20,0,area));
+    for(int district:mapSize::rotation) {
         auto host=std::make_unique<Game>(1991);
         auto copy=std::make_unique<Snapshot>();
         auto &g=*host;
@@ -190,8 +190,8 @@ void edgeCrossing() {
             a.vault.lipY=a.vault.handY=groundY+v.lipY;
             a.jump=feet;
             VERIFY(inDistrict(a.pos,0,district));
-            VERIFY(decodeSnapshot(encodeSnapshot(g,0),*copy)==(district==area));
-            if(district==area)VERIFY(copy->a[id].vault.active());
+            VERIFY(decodeSnapshot(encodeSnapshot(g,0),*copy)==(district==mapSize::blackpine));
+            if(district==mapSize::blackpine)VERIFY(copy->a[id].vault.active());
             a=previous;
         }
     }

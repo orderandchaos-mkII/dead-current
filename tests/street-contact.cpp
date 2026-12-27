@@ -145,7 +145,7 @@ void reports() {
     const auto &d=world(bits);
     Actor ear{};
     ear.pos=d.spawns[0];
-    Event e{d.spawns[2],.87f,Sound::Pulse,clients,Road,0,0,3};
+    Event e{d.spawns[1],.87f,Sound::Pulse,clients,Road,0,0,3};
     const float distance=dist(ear.pos,e.pos);
     CHECK(distance>143 && distance<245 && relaySound(e,ear.pos));
     const Vec delta=e.pos-ear.pos;
@@ -182,7 +182,7 @@ void reports() {
 
 int main() try {
     reports();
-    for (int k=0;k<districtCount;k++) {
+    for(int k:dc::mapSize::rotation) {
         opening(k);
         [[maybe_unused]] const int direct=checkApproaches(k);
 #ifdef DC_HIGHCROSS

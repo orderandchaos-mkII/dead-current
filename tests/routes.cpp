@@ -187,6 +187,6 @@ void weights() {
 }
 }
 int main() try {
-    for (int d=0;d<districtCount;++d) {regions(d);switches(d);alarms(d);}
+    for(int d:dc::mapSize::rotation) {regions(d);switches(d);alarms(d);}
     weights();
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

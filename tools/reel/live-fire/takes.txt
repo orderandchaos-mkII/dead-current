@@ -23,8 +23,9 @@ keel near          108      143     1
 keel track         108      136     1
 keel back           90      117     1
 morrow pov           4      269     1
-morrow opposite     58      120     1
-morrow orbit       121      161     1
+morrow rail         58      120     1
+morrow follow       58      120     1
+morrow near        109      161     1
 morrow left         28       63     1
 shrike bore          6       63     1
 shrike pov          10      112     1

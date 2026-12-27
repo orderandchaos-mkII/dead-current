@@ -192,7 +192,7 @@ void shifts(int area) {
 }
 
 int main() try {
-    for(int i=0;i<districtCount;++i) {
+    for(int i:dc::mapSize::rotation) {
         distribution(i);
         openingQueue(i);
         shifts(i);

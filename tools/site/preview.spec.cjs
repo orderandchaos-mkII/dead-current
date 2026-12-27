@@ -51,17 +51,17 @@ test('gallery and district photographs open at native resolution',async({page})=
   });
   await check(gallery);
   const feature=page.locator('[data-shot="street"] img');
-  await expect(feature).toHaveAttribute('src','atlas/views/M-reverse.webp');
+  await expect(feature).toHaveAttribute('src','atlas/views/H-feature27.webp');
   await check(feature);
-  for(const [i,tag] of ['Y-track','B-front2','M-reverse','H-avenue','P-works'].entries()){
-    const dir=i<3?'atlas/views/':'media/districts/';
+  for(const [i,tag] of ['H-feature3','P-feature8'].entries()){
+    const dir='atlas/views/';
     await page.locator('#district-tabs button').nth(i).click();
     await expect(page.locator('#district-image')).toHaveAttribute('src',dir+tag+'.webp');
     await check(page.locator('#district-image'));
-    if(i>=3) {
-      const slug=i===3?'highcross':'blackpine';
-      await expect(page.locator('#watch-post')).toHaveAttribute('href','play/index.html?map='+slug);
-    }
+    const slug=i?'blackpine':'highcross';
+    await expect(page.locator('#raid-link')).toHaveAttribute('href','play/index.html?map='+slug);
+    await expect(page.locator('#watch-post')).toHaveAttribute('href','atlas/index.html#map?district='+tag[0]+'&pin='+tag[0]+'N001');
+    await expect(page.locator('#contracts a')).toHaveCount(5);
     await page.locator('#briefing').click();
     await expect(page.locator('#large-shot')).toHaveAttribute('src',dir+tag+'-night.webp');
     await check(page.locator('#large-shot'));
@@ -73,20 +73,29 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#person h3')).toHaveText('Ion');
   await shot(page,'desktop');
   await page.locator('[data-cover="1"]').click();
-  await expect(page.locator('#location')).toHaveText('Breakwater');
+  await expect(page.locator('#location')).toHaveText('Highcross');
   await page.locator('[data-cover="-1"]').click();
   await page.locator('[data-trailer]').first().click();
   await expect(page.locator('#trailer')).toBeVisible();
+  const trailer=page.locator('#trailer video');
+  await trailer.evaluate(v=>{v.textTracks[0].mode='showing'});
+  await page.waitForFunction(()=>document.querySelector('#trailer video').textTracks[0].cues?.length>0);
+  const cut=await trailer.evaluate(v=>({duration:v.duration,end:Array.from(v.textTracks[0].cues).at(-1).endTime}));
+  expect(cut.duration).toBeCloseTo(54.4,1);
+  expect(cut.end).toBeLessThanOrEqual(cut.duration);
   await page.keyboard.press('Escape');
-  await page.locator('#district-tabs button').nth(2).click();
+  await page.locator('#district-tabs button').nth(1).click();
   await page.locator('#briefing').click();
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/M-reverse-night.webp');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/P-feature8-night.webp');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/B-front2-night.webp');
+  await expect(page.locator('#large-shot')).toHaveAttribute('src','atlas/views/H-feature3-night.webp');
   await page.keyboard.press('Escape');
   await page.locator('#read-log').click();
+  await expect(page.locator('#book-copy h3')).toHaveText('Solar collapse');
+  await expect(page.locator('#book-copy .field-label')).toContainText('22 NOV 1980');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#book-copy h3')).toHaveText('Last night');
+  await expect(page.locator('#book-copy h3')).toHaveText('The raiders');
+  await expect(page.locator('#book-copy .field-label')).toContainText('26 NOV 1991');
   await page.keyboard.press('Escape');
   await page.locator('#factions').click();
   await page.locator('[data-leaf="1"]').click();
@@ -432,17 +441,17 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(420);
-  await shot(page,'breakwater-briefing');
+  await shot(page,'blackpine-briefing');
   await shape(922,580);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(750);
   await expect(page.locator('#game')).toBeVisible();
-  await shot(page,'breakwater-raid');
+  await shot(page,'blackpine-raid');
   await page.keyboard.press('m');
   await page.waitForFunction(()=>!document.pointerLockElement);
-  await shot(page,'breakwater-map');
+  await shot(page,'blackpine-map');
   await page.keyboard.press('f');
-  await shot(page,'breakwater-location');
+  await shot(page,'blackpine-location');
   await page.keyboard.press('m');
   await page.keyboard.press('o');
   await shot(page,'timer');
@@ -535,7 +544,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
   // the safehouse and the user can return to any other district.
   await page.goto(base+'index.html#world');
   await page.getByRole('button',{name:'Blackpine Works',exact:true}).click();
-  await page.locator('#watch-post').click();
+  await page.locator('#raid-link').click();
   await expect(page.locator('#destination')).toContainText('Blackpine Works');
   await page.evaluate(()=>{
     const create=window.DeadCurrent.create;
@@ -565,7 +574,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
   // Sample the RGB upload against the real indexed sheet, independent of
   // gamma, interpolation, scene quality and the runner's starting point.
   const expected=[];
-  for(const area of ['blackpine','switchyard','breakwater','meridian','highcross','blackpine']){
+  for(const area of ['blackpine','highcross','blackpine','highcross','blackpine']){
     await key(expected.length?'ArrowRight':'m',16);
     const image=require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'play/data/'+area+'-map.bin.gz')));
     expected.push(Array.from({length:32},(_,i)=>image[image[768+(i+1)*55931]*3]));
@@ -595,7 +604,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
 });
 
 test('ending a raid renders the report and allows another deployment',async({page})=>{
-  // Six full deployments, including all five mesh uploads on SwiftShader.
+  // Repeat each mesh upload in the same WebGL context.
   page.setDefaultTimeout(40000);
   test.setTimeout(420000);
   await page.setViewportSize({width:1024,height:680});
@@ -637,9 +646,9 @@ test('ending a raid renders the report and allows another deployment',async({pag
   await page.keyboard.press('Enter'); await at(1);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await shot(page,'redeployed');
-  // Visit the other four maps in the same WebGL context, checking
+  // Cycle back and forth between districts, checking
   // the actual briefing and first-person draw at each mesh change.
-  for(const district of ['breakwater','meridian','highcross','blackpine']){
+  for(const district of ['blackpine','highcross','blackpine','highcross']){
     await page.keyboard.press('h'); await at(3);
     await page.waitForFunction(()=>!document.pointerLockElement);
     await click(145,605); await at(8);
@@ -745,3 +754,14 @@ test('Social cards use the site title and original district art', async ({page})
     await page.screenshot({path:path.join(results,key+'.jpg'),quality:92});
   }
 });
+
+test('archived browser game bookmarks open Highcross and avoid preloading a raid',async({page})=>{
+  const requested=[]
+  page.on('request',r=>requested.push(r.url()))
+  for(const name of ['switchyard','breakwater','meridian','meridian-ward','unknown']){
+    await page.goto(base+'play/index.html?map='+name)
+    await expect(page.locator('#destination')).toContainText('Highcross')
+    await expect(page.locator('#launch')).toBeVisible()
+  }
+  expect(requested.filter(url=>url.includes('/play/data/')||url.endsWith('.wasm'))).toEqual([])
+})

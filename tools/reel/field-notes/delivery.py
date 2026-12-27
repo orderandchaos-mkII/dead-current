@@ -55,7 +55,7 @@ def archive(name, files, variant=None):
 def films():
     items = json.loads((WORK/"catalog.json").read_text())["movies"]
     files = {"Films/"+m["file"]:PACK/m["file"] for m in items}
-    if len(files) != 30 or set(PACK.rglob("*.mp4")) != set(files.values()):
+    if len(files) != len(items) or not items or set(PACK.rglob("*.mp4")) != set(files.values()):
         raise ValueError("Review the film list before packing")
     archive("Dead-Current-Films", files)
 

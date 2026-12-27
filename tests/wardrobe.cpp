@@ -537,7 +537,7 @@ void sleeves() {
             a.dress(role,look,{Shell,Weave,Webbing,Courier});
             r.thrownActor(a,game->bits,a.pos,true);
         } else if(pose==Phone) {
-            r.receiveCall({},1,Receiver::cradle(0,0,game->bits),{},1.47f,sleeves);
+            r.receiveCall({},1,Receiver::cradle(game->bits.district,0,game->bits),{},1.47f,sleeves);
             sleeveEnds(r,1);
         } else {
             Player p{};

@@ -15,7 +15,7 @@
 
 namespace dc {
 // Start each group on a clean profile. Run the same renderer, UI and item
-// atlas used in play, including the six packed district photographs.
+// atlas used in play, including the deployment photographs.
 inline void publicationMenus(App &app,const string &folder) {
     auto shot=[&](Page page,const string &name) {
         app.show(page);
@@ -51,9 +51,9 @@ inline void publicationMenus(App &app,const string &folder) {
     app.mx=530;app.my=329;
     shot(Bench,"bench-preview");
     app.mx=app.my=0;
-    for(int d=0;d<districtCount;++d){
+    for(int d:mapSize::rotation){
         app.chooseDistrict(d);
-        shot(Briefing,d?string(mapSize::slug(d))+"-briefing":"briefing");
+        shot(Briefing,d!=mapSize::first?string(mapSize::slug(d))+"-briefing":"briefing");
     }
 }
 
@@ -66,7 +66,7 @@ inline void mapStills(App &app,const string &folder) {
         e.key.scancode=code;
         app.event(e);
     };
-    for(int area=0;area<districtCount;area++) {
+    for(int area:mapSize::rotation) {
         const auto tag=folder+mapSize::slug(area);
         app.alive=false;
         auto &g=app.game;
@@ -100,7 +100,7 @@ inline void mapStills(App &app,const string &folder) {
 // effects, actors and animation phases, separate from unattended patrols.
 inline void publicationRaid(App &app,const string &folder) {
     auto &g=app.game;
-    app.chooseDistrict(0);
+    app.chooseDistrict(mapSize::first);
     app.show(Briefing);app.deploy();app.update(.021f);
     if(app.page!=Raid)throw std::runtime_error("Cannot deploy for the gallery");
     for(int i=1;i<actors;++i)g.a[i]={};
@@ -126,7 +126,7 @@ inline void publicationRaid(App &app,const string &folder) {
             frame.save(folder+name);
         }
     };
-    camera({-99.36f,172.13f},{-91.f,162.55f},.183f);
+    camera({-6,-62},{17,-112},.193f);
     shoot("raid");
     app.watchHold=4;
     shoot("watch");
@@ -139,13 +139,13 @@ inline void publicationRaid(App &app,const string &folder) {
     if(!app.dispatch({Action::Light,0}) || !app.pack().torch)throw std::runtime_error("No light");
     shoot("torch");
     if(!app.dispatch({Action::Light,0}) || app.pack().torch)throw std::runtime_error("Light stuck");
-    g.beacons[0]={{-94.5f,168.32f},g.time+57,FlareBulb};
+    g.beacons[0]={{-2.8f,-68.4f},g.time+57,FlareBulb};
     shoot("flare");
     g.beacons={};g.night=false;
-    // The road leaves sky behind the masks. Keep the breach in the
-    // loading yard, where the ring can spread across the concrete.
-    const Vec crossing=trial::layout(0).crossings[4];
-    const float direction=.929f;
+    // The road leaves sky behind the masks. Keep the breach on Station
+    // Avenue, where the ring can spread across the concrete.
+    const Vec crossing{0,-27};
+    const float direction=0;
     const Vec choir=crossing+front(direction)*7.42f;
     if(blocked(choir,g.bits) || !clear(crossing,choir,g.bits))
         throw std::runtime_error("No sightline to the Choir");
@@ -160,14 +160,14 @@ inline void publicationRaid(App &app,const string &folder) {
     g.choir.solo=1;
     shoot("choir");
     g.choir={};
-    camera({-91,174},{-91,163},.17f);
-    g.haunt={};g.haunt.breachAt=g.time-233;g.haunt.breach={-91,166};
+    camera({0,-27},{0,-38},.15f);
+    g.haunt={};g.haunt.breachAt=g.time-233;g.haunt.breach={0,-35};
     shoot("undertide");
     g.haunt={};
     auto &subject=g.a[clients];
     subject.hp=64;subject.faction=2;subject.yaw=pi+.17f;
-    subject.pos={-91.f,167.1f};
-    camera({-91.f,171.7f},subject.pos,-.126f);
+    subject.pos={0,-31.6f};
+    camera({0,-27},subject.pos,-.126f);
     for(int j=0;j<4;++j){
         subject.look=uint8_t((j<<4)|quarrySeen);
         subject.animate(Gesture::Challenge,.48f);
@@ -183,13 +183,13 @@ inline void publicationRaid(App &app,const string &folder) {
     shoot("venin");
     app.pack().venom=0;
     subject={};
-    camera({-91,172.38f},{-91,166.3f},-.11f);
-    // Frame all four loadouts against the side of the wagon.
+    camera({0,-27},{0,-33.08f},-.11f);
+    // Frame all four loadouts across the avenue.
     for(int j=0;j<4;++j) {
         auto &r=g.a[firstScav+j];
         r.hp=72;r.faction=scavFaction;
         r.look=uint8_t((j<<4)|4|(j%2?2:1));
-        r.pos={-93.4f+j*1.6f,166.3f};
+        r.pos={-2.4f+j*1.6f,-33.08f};
         r.yaw=pi+(j-1.5f)*.17f;
     }
     app.v.ads=1;app.v.zoom=1.32f;
@@ -206,11 +206,11 @@ inline void publicationRaid(App &app,const string &folder) {
     }
     app.v.ads=0;app.v.zoom=1;
     g.night=true;
-    // Read the lamps against the relay office windows at blackout.
-    camera({-126.36f,-147.5f},{-119.8f,-147.5f},-.058f);
+    // Read the lamps against the civic quarter at blackout.
+    camera({-3.5f,-27},{3.06f,-27},-.058f);
     for(int j=0;j<4;++j){
         auto &s=g.a[firstScav+j];
-        s.pos={-119.8f,-147.5f+(j-1.5f)*1.45f};
+        s.pos={3.06f,-27.f+(j-1.5f)*1.45f};
         if(blocked(s.pos,g.bits))throw std::runtime_error("Rival in cover");
         s.yaw=-pi*.5f+(1.5f-j)*.17f;
         if(j==0 || j==3)s.look|=9;

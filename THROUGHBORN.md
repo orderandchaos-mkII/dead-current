@@ -1,6 +1,6 @@
 # Throughborn · Encounter notes
 
-**Spoilers for all three districts.** The [field guide](captures/horror-guide.png) and [stories](LORE.md#the-things-that-came-through) are the player versions. This page records what the host actually tests.
+**Spoilers for both districts.** The [field guide](captures/horror-guide.png) is the player version. This page records what the host actually tests.
 
 ![Nine Throughborn photographed in game on Ultra](captures/Throughborn.png)
 
@@ -10,7 +10,7 @@ The photographs read across each row. Night Operator, Listener, Relay Hart. Lost
 
 ## Who comes out tonight
 
-The three districts have a western, central and eastern territory with four [home positions](src/visitors.cpp) each. The first draw can bring the Listener, Hart, porter or ticket collector. The second can bring the bell, moth, flower or ox. The third picks a different species. A blocked home gets another placement attempt. Each candidate has to clear the footprint of the creature, the raider entries and other occupants.
+Both districts have a western, central and eastern territory with four [home positions](src/visitors.cpp) each. The first draw can bring the Listener, Hart, porter or ticket collector. The second can bring the bell, moth, flower or ox. The third picks a different species. A blocked home gets another placement attempt. Each candidate has to clear the footprint of the creature, the raider entries and other occupants.
 
 The Night Operator has a separate slot. **Listen all the way through** a test tone, test transmission, static, future, extension, dead line, height or crossed line recording. Hanging up early skips the Operator. A call reserved for the Choir cannot also trigger him. The Operator needs a navigable route of at most 18 m to the caller. Placement rejects exposed positions in sight of a nearby player. Crowding the caller can prevent an arrival. He gets one appearance, including if someone kills him.
 

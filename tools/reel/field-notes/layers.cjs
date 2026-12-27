@@ -7,11 +7,11 @@ const path=require('node:path')
 const stock=[
   ['Worn plate', 'blackpine-art',22,'Oxide','Polish'],
   ['Pine boards','walls',3,'Stain','Retention'],
-  ['Brickwork','walls',4,'Stain','Retention'],
+  ['Brickwork','blackpine-art',19,'Stain','Retention'],
   ['Cast concrete','walls',1,'Weathering','Retention'],
   ['Rock','blackpine-art',89,'Moss','Surface sheen'],
-  ['Glazed tile','walls',0,'Chips','Glaze'],
-  ['Ribbed steel','walls',2,'Oxide','Polish']
+  ['Wired glass','blackpine-art',23,'Stain','Glaze'],
+  ['Ribbed steel','blackpine-art',18,'Oxide','Polish']
 ]
 const side=384
 const style=`

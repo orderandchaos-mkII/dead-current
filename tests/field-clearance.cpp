@@ -192,7 +192,7 @@ int main(int argc,char **argv){
     const bool overlay=argc==2 && std::string_view(argv[1])=="--walks";
     if(argc>1 && !overlay)return 2;
     int failures=0;
-    for(int area=0;area<districtCount;++area){
+    for(int area:dc::mapSize::rotation){
         WorldState state(0x3fff,area);
         state.liftTravel=44;
         const auto &m=trial::layout(area);

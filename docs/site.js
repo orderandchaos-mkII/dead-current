@@ -63,9 +63,9 @@
     e.preventDefault();
   });
   const covers=[
-    ['Switchyard','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
-    ['Breakwater','00:00','Ion went to the gallows in ’89.','He still takes requests at midnight.'],
-    ['Meridian Ward','02:10','The exchange is taking calls again.','Some of them are coming from tomorrow.']
+    ['Blackpine Works','19:40','Scavenge the floodplain. Outrun the Horrors.','Get out before the second siren.'],
+    ['Highcross','19:40','The phone is ringing across the street.','So is every other phone on the block.'],
+    ['Kestrel','02:10','The lights are out. Your torch still works.','So does the one across the water.']
   ];
   let coverIndex=0;
   function cover(dir){
@@ -238,36 +238,36 @@
   });
 
   const districtInfo=[
-    ['Y-track','A container gantry spans the railway wagon and lorry bay at the west siding','Switchyard','Dusk  /  19:40',$('#district-note').textContent,'briefing'],
-    ['B-front2','The waterfront entrance to Bonded Stores in Breakwater','Breakwater','Dusk  /  19:40',
-      'The freezers at Cold Store 7 are still running. Follow the compressor noise in from the quay. Vale wants a sample of what’s growing on the coils.','dock-night'],
-    ['M-reverse','Tape reels and a telephone switchboard under the amber hood at Meridian Exchange','Meridian Ward','Dusk  /  19:40',
-      'Somebody at the exchange has started ringing the old numbers again. Mara knew the voice on the line. The recording is still in the building.','exchange-night'],
-    ['H-avenue','The road through the concrete rail interchange at Highcross','Highcross','Dusk  /  19:40',
-      'The ferry missed the last train by nine minutes. The signal register says everyone made it. Ion wants the circuit from the control room.','avenue-night','highcross'],
-    ['P-works','A pipe bridge crosses the yard below two furnace stacks in the pines','Blackpine Works','Dusk  /  19:40',
-      'The last heat never made it out of the mill. Find the recorder in Furnace Control or slip through the army fence for the reference prism at Sight Assembly.','works-night','blackpine']
+    ['H-feature3',$('#district-image').alt,'Highcross',$('#district-note').textContent,'avenue-night','highcross'],
+    ['P-feature8','A pipe bridge crosses the yard below two furnace stacks in the pines','Blackpine Works',
+      'Follow the timber road from the pine forest to the mill. Check the survey office over Dispatch Scales or slip past the army fence to reach Sight Assembly.','works-night','blackpine']
   ];
-  const districtShot=tag=>(/^[HP]-/.test(tag)?'media/districts/':'atlas/views/')+tag+'.webp';
-  tabs('#district-tabs',i=>{
-    const [art,alt,title,time,description,briefing,raid]=districtInfo[i];
-    const district=art.charAt(0);
+  const districtShot=tag=>'atlas/views/'+tag+'.webp';
+  function showDistrict(i){
+    const [art,alt,title,description,briefing,raid]=districtInfo[i],district=art[0];
+    const atlas='atlas/index.html#map?district='+district;
     $('#district-image').src=districtShot(art);
-    // Only the original three have archived patrols. Link later districts
-    // to their actual deployment screen and keep the atlas index available.
-    const atlas=raid?'Y':district;
-    $('#district-plan').src='atlas/tiles/'+atlas+'-plan.webp';
-    $('#open-district').href='atlas/index.html#map?district='+atlas;
-    $('#plan-title').textContent=raid?'First three districts':title+'  /  Street views';
-    const link=$('#watch-post');
-    link.href=raid?'play/index.html?map='+raid:'atlas/index.html#map?district='+district+'&pin='+district+'N001';
-    link.firstChild.nodeValue=raid?'Select for raid ':'See the patrol ';
+    $('#district-plan').src='atlas/tiles/'+district+'-plan.webp';
+    $('#open-district').href=atlas;
+    $('#plan-title').textContent=title+'  /  Street views';
+    $('#raid-link').href='play/index.html?map='+raid;
+    $('#watch-post').href=atlas+'&pin='+district+'N001';
     $('#district-image').alt=alt;
-    $('#district-time').textContent=time;
     $('#district-name').textContent=title;
     $('#district-note').textContent=description;
     $('#briefing').dataset.shot=briefing;
-  });
+    const board=$('#contracts');
+    board.setAttribute('aria-label',title+' contracts');
+    board.replaceChildren(...window.AtlasContracts[district].map(job=>{
+      const link=node('a');
+      link.href=atlas+'&pin='+job.id;
+      link.append(node('small',job.trader+' / '+job.address),node('strong',job.name),
+        node('span',job.building+(job.level?' · upstairs':'')),icon('up-right'));
+      return link;
+    }));
+  }
+  tabs('#district-tabs',showDistrict);
+  showDistrict(0);
 
   let volume=[],page=0;
   function leaf(dir){
@@ -285,7 +285,7 @@
     leaf(0);
     show($('#book'));
   }
-  $('#read-log').onclick=()=>openBook('North Relay  /  Recovered tapes',data.records);
+  $('#read-log').onclick=()=>openBook('Relay log  /  Event timeline',data.records);
   $('#factions').onclick=()=>openBook('District 09  /  Faction histories',archive.factions);
   paging('leaf',leaf);
 
@@ -418,36 +418,36 @@
   account(0);
 
   const gallery=[
-    ['Y-track','Freight siding','A spreader above a container wagon on the west siding'],
-    ['YN001','Flood Authority','A militia watch near Switch House'],
-    ['B-pier','Outer pier','The black sun over Breakwater'],
+    ['H-feature13','Highcross','Infirmary approach under the towers at sunset'],
+    ['HN001','Flood Authority','Militia on watch in Highcross'],
+    ['P-feature24','Transfer yard','Armoured vehicle on a rail wagon at Blackpine Works'],
     ['choir','The Choir','Seven pale masks rise over the raider'],
-    ['M-reverse-night','Meridian Exchange','The switchboard screen glows under the work light at night'],
+    ['H-feature27-night','Station blackout','The Central Line ticket barriers after dark'],
     ['fitted-stash','Gear and stash','Equipment, rig and backpack alongside a stash of illustrated items'],
-    ['Y-front7','Weighbridge','The steel lorry deck, approach lights and weigh office'],
-    ['undertide','The Undertide','The Undertide crouches in the yard, its eyes glowing turquoise'],
-    ['B-front8','Sluice controls','The control house at the Red Sluice'],
-    ['B-quay','Red Sluice','Hydraulic gates across the outfall beside the control house'],
-    ['Y-inside3','Spindle Works','Rows of spinning frames and bright control screens on the upper floor'],
-    ['B-inside4','Net Shed','Green mesh suspended across two powered winding drums'],
-    ['M-front2','East Arcade','The curved coral and turquoise marquee over the arcade'],
+    ['P-feature11','Melt shop','The steelworks furnace stands cold below a bridge crane'],
+    ['undertide','The Undertide','The Undertide breaks through the road'],
+    ['P-feature38','East Sluice','An extraction gate at the edge of the forest'],
+    ['H-feature36','Market Hall','Green fruit stalls and a shuttered counter'],
+    ['H-feature42','The pianist’s flat','A piano against the wall of a furnished flat'],
+    ['P-feature46','Barracks One','Rows of bunks in a Blackpine dormitory'],
+    ['H-feature18','Control Room','The illuminated entry to the station control room'],
     ['roster','Character editor','An uncovered face and clothing choices in the safehouse'],
     ['voice-wheel','Speak in a raid','An unmasked character selecting Challenge on the voice wheel'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
     ['bench','Workbench','Device, fitted modules and performance readouts'],
     ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],
-    ['charging','Portal charging','Duty Wharf. Stay outside the red ring as the field forms'],
+    ['charging','Portal charging','Stay outside the red ring as the field forms'],
     ['portal','Portal open','At full charge a turquoise tunnel opens between the coils. Jump through to leave'],
     ['extracted','End of raid','The debrief after getting out alive']
   ];
   const shots=gallery.concat([
-    ['street','Meridian Ward','Meridian Exchange at dusk','M-reverse'],
-    ...districtInfo.map(([art,alt,name,,,id])=>[id,name+'  /  Blackout',name+' after dark',art+'-night']),
+    ['street','Highcross','Highcross ticket concourse at dusk','H-feature27'],
+    ...districtInfo.map(([art,alt,name,,id])=>[id,name+'  /  Blackout',name+' after dark',art+'-night']),
     ...encounters.map((slug,i)=>[slug,data.reports[i][0],data.reports[i][0]+' in the native build'])
       .filter(([slug])=>!gallery.some(row=>row[0]===slug)),
     ...plates.map((slug,i)=>['art'+i,data.reports[i][0]+'  /  Concept art',data.reports[i][0]+' illustration','figures/'+slug])
   ]);
-  const shotURL=slug=>/^[YBMHP](?:-|N\d)/.test(slug)?districtShot(slug):'media/stills/'+slug+'.webp';
+  const shotURL=slug=>/^[HP](?:-|N\d)/.test(slug)?districtShot(slug):'media/stills/'+slug+'.webp';
   for(const [slug,title,alt] of gallery) {
     const frame=node('figure'), button=node('button',null,'enlarge'), img=node('img');
     img.alt=alt;

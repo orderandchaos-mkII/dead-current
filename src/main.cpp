@@ -226,32 +226,21 @@ int main(int argc, char **argv) {
         bool server = false, solo = true, noFlash = false, bench = false, night = false;
         bool logVoices=false, playLive=false, walkLive=false, playHere=false;
         std::string host;
-        int port = 29786, quality = -1, area = 0;
+        int port = 29786, quality = -1, area = dc::mapSize::first;
         for (int i = 1; i < argc; i++) {
             std::string arg = argv[i];
             if (arg == "--voice-check") return dc::voiceCheck();
             if (arg == "--voice-log") {logVoices=true;continue;}
-            if (arg == "--play-live") {playLive=true; area=2; continue;}
-            if (arg == "--walk-live") {walkLive=true; area=2; continue;}
+            if (arg == "--play-live") {playLive=true; continue;}
+            if (arg == "--walk-live") {walkLive=true; continue;}
             if (arg == "--play-here") {playHere=true; continue;}
             if (arg == "--map" && i + 1 < argc) {
                 std::string map = argv[++i];
-                if (map == "switchyard")
-                    area = 0;
-                else if (map == "breakwater")
-                    area = 1;
-                else if (map == "meridian-ward" || map == "meridian")
-                    area = 2;
-#ifdef DC_HIGHCROSS
-                else if (map == "highcross")
-                    area = 3;
-#endif
-#ifdef DC_BLACKPINE
-                else if (map == "blackpine" || map == "blackpine-works")
-                    area = 4;
-#endif
-                else
-                    throw std::runtime_error("Unknown district for this build: " + map);
+                if (map == "blackpine-works") map = "blackpine";
+                area = -1;
+                for (int candidate : dc::mapSize::rotation)
+                    if (map == dc::mapSize::slug(candidate)) area = candidate;
+                if (area < 0) throw std::runtime_error("Unknown district for this build: " + map);
             } else if (arg == "--night")
                 night = true;
             else if (arg == "--benchmark")
@@ -275,14 +264,7 @@ int main(int argc, char **argv) {
                 noFlash = true;
             else {
                 std::cout << "dead-current [--server | --connect HOST | --benchmark] [--port 29786] [--eco "
-                             "| --low | --high | --ultra] [--map switchyard|breakwater|meridian"
-#ifdef DC_HIGHCROSS
-                             "|highcross"
-#endif
-#ifdef DC_BLACKPINE
-                             "|blackpine"
-#endif
-                             "] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
+                             "| --low | --high | --ultra] [--map highcross|blackpine] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
                 return arg == "--help" ? 0 : 1;
             }
         }

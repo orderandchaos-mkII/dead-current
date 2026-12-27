@@ -37,7 +37,7 @@ if [[ "$mode" != --edit ]]; then
   # newer assets while the game is being recompiled in another directory.
   headers=.
   if [[ -f "$B/src/game.hpp" && -f "$B/tests/device-reel.hpp" ]]; then headers="$B"; fi
-  for map in switchyard meridian breakwater; do
+  for map in highcross blackpine; do
     test -s "$B/assets/$map.bin.gz"
     if [[ -f "$B/districts/$map.bin.gz" ]]; then
       cmp "$B/districts/$map.bin.gz" "$B/assets/$map.bin.gz"
@@ -47,7 +47,7 @@ if [[ "$mode" != --edit ]]; then
   if [[ "$(uname -s)" == Darwin ]]; then gl=(-framework OpenGL); fi
   libs=(sdl3 libpng opus freetype2 libjpeg libenet)
   # shellcheck disable=SC2046
-  "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Wno-missing-braces -DNDEBUG -DDC_FULL_DISTRICTS \
+  "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Wno-missing-braces -DNDEBUG -DDC_FULL_DISTRICTS -DDC_HIGHCROSS -DDC_BLACKPINE \
     -I"$headers/tests" -I"$headers/src" $(pkg-config --cflags "${libs[@]}") \
     "$R/camera.cpp" "$headers/src/render.cpp" "$headers/src/device.cpp" \
     "$headers/src/figures.cpp" "$headers/src/effects.cpp" \
@@ -57,6 +57,7 @@ if [[ "$mode" != --edit ]]; then
     exec "$PYTHON" -B "$R/night.py" --assets "$B/assets"
   fi
   if [[ "$mode" != --compile ]]; then
+    "$PYTHON" -B "$R/cut.py"
     "$W/shoot" "$B/assets/" "$OUT/negative" 1920 1080 "$W/takes.txt" all both
     "$PYTHON" -B -c "import sys; sys.path.insert(0, '$R'); import verify; verify.check_takes()"
   fi

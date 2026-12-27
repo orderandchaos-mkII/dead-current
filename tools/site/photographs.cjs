@@ -8,20 +8,14 @@ const execute=require('node:util').promisify(require('node:child_process').execF
 const root=path.resolve(__dirname,'../..'),dir=path.join(root,'docs/atlas/views')
 const record=path.join(root,'design/maps/archive/photographs.json')
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
-// Keep matched visits to a few readable secondary shop locations. Other
-// interiors are included as floor plans but do not get a camera pin.
-// Y4, B8 and B10 also supply the Weighbridge, Drain Works and Red Sluice interiors.
-const shops={Y:[0,4,6,7,11],B:[0,1,2,3,6,8,10],M:[0,2,6,8,10]}
+const {keys}=require('./districts.cjs')
 function parse(folder){
   return fs.readFileSync(path.join(folder,'cameras.tsv'),'utf8').trim().split('\n').map(row=>{
     const [tag,...coords]=row.split('\t')
-    assert(/^[YBM]-[a-z]+\d*$/.test(tag),tag)
+    assert(/^[HP]-[a-z]+\d*$/.test(tag),tag)
     const [x,z,yaw,pitch]=coords.map(Number)
     assert(coords.length===4&&[x,z,yaw,pitch].every(Number.isFinite))
     return {tag,x,z,yaw:yaw-Math.PI/2,pitch}
-  }).filter(({tag})=>{
-    const shop=tag.match(/-(room|street)(\d+)$/)
-    return !shop||shops[tag[0]].includes(+shop[2])
   })
 }
 async function encode(){
@@ -32,13 +26,18 @@ async function encode(){
   const frames=parse(inputs[0])
   assert.deepEqual(frames,parse(inputs[1]),'Incompatible camera rolls')
   assert.equal(frames.length,new Set(frames.map(f=>f.tag)).size)
-  for(const key of 'YBM')assert.equal(frames.filter(f=>f.tag[0]===key).length,55+2*shops[key].length,key+' camera roll')
+  for(const k of keys){
+    const local=frames.filter(f=>f.tag.startsWith(k+'-'))
+    assert.equal(local.filter(f=>/-job/.test(f.tag)).length,5,k+' mission cameras')
+    assert.equal(local.filter(f=>/-inside/.test(f.tag)).length,7,k+' landmark interiors')
+    for(const v of require('./lenses.cjs').lenses(k))assert(local.some(f=>f.tag===v.tag),v.tag)
+  }
   // A new stock layout or shop selection can retire numbered views.
   // Only move files from the old manifest, and only if still unmodified.
   const retired=[],live=new Set(frames.map(f=>f.tag))
   if(fs.existsSync(record))for(const {tag,digests} of JSON.parse(fs.readFileSync(record,'utf8'))){
     if(live.has(tag))continue
-    assert(/^[YBM]-(?:aid|stairs|freight|rack|room|street)\d+$/.test(tag),tag)
+    assert(/^[HP]-(?:aid|stairs|freight|rack|room|street)\d+$/.test(tag),tag)
     for(const [i,suffix] of ['','-night'].entries()){
       const name=tag+suffix+'.webp',file=path.join(dir,name)
       if(!fs.existsSync(file))continue
@@ -58,10 +57,6 @@ async function encode(){
     }
   }))
   for(const f of frames)f.digests=['','-night'].map(t=>sha(path.join(dir,f.tag+t+'.webp')))
-  // Use the exact same exposures for the deployment screen's six prints.
-  const prints=path.join(root,'art/districts/raids')
-  for(const tag of ['Y-track','B-front2','M-reverse'])for(const n of [0,1])
-    fs.copyFileSync(path.join(inputs[n],tag+'.png'),path.join(prints,tag+(n?'-night':'')+'.png'))
   if(retired.length){
     const backup=fs.mkdtempSync(path.join(inputs[0],'retired-'))
     for(const {file,name} of retired)fs.renameSync(file,path.join(backup,name))
@@ -71,4 +66,4 @@ async function encode(){
   console.log(frames.length,'paired in-game locations')
 }
 if(require.main===module)encode().catch(e=>{console.error(e);process.exitCode=1})
-module.exports={shops}
+module.exports={parse}

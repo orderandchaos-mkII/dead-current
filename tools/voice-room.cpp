@@ -17,8 +17,8 @@ int main(int argc, char **argv) {
     auto mix = std::make_unique<Mixer>(argv[1],false);
     mix->environment = 0;
     Actor ear{};
-    // Monitor inside the Switch House from the first street shutter.
-    const auto &portals=trial::layout(0).thresholds;
+    // Monitor in the Highcross control room from the first street shutter.
+    const auto &portals=trial::layout(mapSize::first).thresholds;
     auto t=std::find_if(portals.begin(),portals.end(),[](auto &door){return door.gate==0;});
     if(t==portals.end())return 4;
     ear.pos=t->at-t->out*1.20f;

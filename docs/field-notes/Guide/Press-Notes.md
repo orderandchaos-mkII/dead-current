@@ -2,13 +2,13 @@
 
 ## Short description
 
-Kestrel, 1991. A dead frequency carries the voice of Mara's missing brother. Follow the signal into a flooded industrial city, search its abandoned rooms and find a way back through the ring.
+Kestrel, 1991. Raiders search flooded industrial districts for supplies, equipment and lost technology. Find what you came for and reach an extraction point before time runs out.
 
 ## About the game
 
-Dead Current is a first-person extraction shooter set eleven years after a black sun tore open the streets of Kestrel. In the floodplain, a patrol can be a threat or a way out. Lead a Horror into its line of fire, slip through a shop while the militia are busy and listen for the footfalls that follow you inside.
+Dead Current is a first-person extraction shooter set eleven years after the Rip flooded entire cities. In the floodplain, a patrol can be a threat or a way out. Lead a Horror into its line of fire, slip through a shop while the militia are busy and listen for the footfalls that follow you inside.
 
-Five districts run from the freight lanes of Switchyard and the cold stores of Breakwater through Meridian Ward's arcade and Highcross's tower blocks to the forest around Blackpine Works. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
+Highcross is a city of rail lines, hospital blocks and concrete towers. In Blackpine Works, a road through the forest leads to a sawmill, a cold furnace and a military checkpoint. Both districts have five contracts. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
 
 ## About this footage
 

@@ -12,7 +12,8 @@
 using namespace dc;
 namespace {
 #define CHECK(x) do {if(!(x))throw std::runtime_error(string(__func__)+" line "+std::to_string(__LINE__)+" " #x);}while(false)
-constexpr int testDistrict=2;
+// Run the isolated flat test scene on the default profile after both live maps.
+constexpr int testDistrict=mapSize::first;
 const WorldState bits(0,testDistrict);
 constexpr float datum=4.25f;
 constexpr Vec spawn{0,.86f};
@@ -40,16 +41,21 @@ void clearBody(const Actor &a,WorldState world) {
         CHECK(bottom+b->h<y+.022f || bottom>y+1.875f);
     }
 }
-// Samples of oblique walls, railings, rows of sandbags and machine crates
+// Samples of oblique approaches, worktops, crates and other waist-high cover
 // baked by Studio. Cross on the actual grade in each playable district.
 void districtsInPlay() {
     struct Lane {int district;Vec start;float yaw;bool climb;};
     constexpr Lane lanes[]={
-        {0,{-108.48f,62.5119f},2.4411f,false},{0,{-106.365f,-7.16549f},-2.29279f,false},
-        {0,{47,127.86f},pi,true},{0,{-36.0617f,125.117f},3.07178f,false},
-        {1,{-59.6637f,-45.9332f},.397324f,false},{1,{-81.2075f,-157.7f},-pi,false},
-        {1,{32,-102.14f},pi,true},{2,{-102.923f,23.1739f},-1.82506f,false},
-        {2,{32.7038f,-5.65487f},3.06372f,false},{2,{87.5f,-99.14f},pi,true}
+        {mapSize::highcross,{-157.039825f,-288.479004f},.19f,false},
+        {mapSize::highcross,{-220.483994f,-341.854218f},1.340796f,false},
+        {mapSize::highcross,{-112.810699f,-177.906052f},1.340796f,false},
+        {mapSize::highcross,{-150.203995f,-295.482483f},pi,true},
+        {mapSize::highcross,{-241.031998f,-287.802002f},0,true},
+        {mapSize::blackpine,{-132.969910f,-223.725525f},.19f,false},
+        {mapSize::blackpine,{-73.711708f,-372.697174f},.19f,false},
+        {mapSize::blackpine,{-267.799225f,-265.946930f},1.340796f,false},
+        {mapSize::blackpine,{-208.604996f,-230.f},pi*.5f,true},
+        {mapSize::blackpine,{-216.791f,-225.455505f},0,true}
     };
     for(auto lane:lanes)for(float speed:{0.f,3.65f,6.10f}) {
         const WorldState world(0,lane.district);
@@ -520,12 +526,11 @@ void npc(Game &g,int id,Vec position) {
 // Real fence bays and their uncut neighbours in the shipped districts.
 // Let AI choose a path from a noise on the other side, with no staged route.
 void yardFences() {
-    constexpr Vec bays[]={{-107.5f,155},{21,-184},{99.5f,-119}};
     auto game=std::make_unique<Game>(217);
     auto &g=*game;
     g.walking=false;
-    for(int k=0;k<3;++k)for(float side:{-1.f,1.f}) {
-        const auto c=bays[k];
+    for(int k:mapSize::rotation)for(float side:{-1.f,1.f}) {
+        const auto c=k==mapSize::highcross?Vec{-145,-28}:Vec{195,332};
         const Vec d={0,side};
         const float yaw=side<0?0:pi;
         g.bits=WorldState(0,k);

@@ -366,6 +366,7 @@ void Renderer::loadDistrict(int area,Vec start) {
     if(live)std::rewind(live);
 #endif
 #ifdef DC_FULL_DISTRICTS
+    if(!live && !mapSize::playable(area))assetError("Unavailable district");
     const auto meshPath=assetDir+mapSize::slug(area)+".bin.gz";
 #else
     const auto meshPath=assetDir+(area?"silt.bin.gz":"kestrel.bin.gz");
@@ -1676,6 +1677,7 @@ void Ui::mapSheet(int area,float x,float y,float width,float height,float u,floa
     if (!atlas || width<=0 || height<=0) return;
     if (area!=mapArea) {
         if (area<0 || area>=int(std::size(sheet::files))) assetError("Unknown map sheet");
+        if(!sheet::files[area])return; // A live studio import has no baked chart.
         const string path=mapDir+sheet::files[area];
         auto file=gzopen(path.c_str(),"rb");
         if (!file) assetError("Missing district map " + path);

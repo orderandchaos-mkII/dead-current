@@ -91,6 +91,9 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
     vector<Link> peer(count);
     for(int i=0;i<count;i++) CHECK(host.command(i,{A::Deploy}));
     for(int i=clients;i<actors;i++) host.a[i].hp=0;
+    // The timed transfer assumes one discovery. A random Discovery
+    // encounter would turn it into a second search during the outage.
+    host.invocation={};
     auto &site=host.loot[1];
     site.bag={};
     CHECK(site.bag.putStack(LumenShard,11,storeSize-1));
@@ -205,7 +208,7 @@ int main(int argc,char **argv) try {
     bool stress=argc==2 && string(argv[1])=="--movement";
     Stats stats;
     int raids=0;
-    for(int d=0;d<districtCount;d++)
+    for(int d:dc::mapSize::rotation)
         for(int count:{2,6}) for(int fps:{15,20,30,60}) for(int rtt:{20,60,120})
             for(int jitter:{0,10,30}) for(int loss:{0,1,3}) {
                 if(!stress && fps<30) continue;

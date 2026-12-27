@@ -84,7 +84,7 @@ async function main(){
         }
         function select(...sections){return photos.filter(i=>sections.includes(i.section))}
         const boards=[
-          ['Places','The five districts',select('Places'),6],
+          ['Places','Highcross and Blackpine Works',select('Places'),6],
           ['Raids','Raids & skirmishes',select('Raids','Skirmishes'),3],
           ['Horrors','Horrors',select('Horrors'),4],
           ['Raider','Raider customisation',select('Raider'),3],

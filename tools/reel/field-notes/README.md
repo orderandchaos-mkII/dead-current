@@ -1,12 +1,12 @@
 # Dead Current · Field Notes
 
-[Browse the gallery](https://orderandchaos-mkii.github.io/dead-current/field-notes/) · [Release downloads](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12)
+[Browse the gallery](https://orderandchaos-mkii.github.io/dead-current/field-notes/) · [Release downloads](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12-27)
 
 The camera runs the native game at Ultra in a hidden SDL window. One video frame covers two simulation ticks and 1,600 stereo samples at 48 kHz. Frames flow directly into FFmpeg. Each take uses a temporary float audio track, so level checks can run before the final AAC encode. Player profiles, network sessions and microphone input stay out of this process.
 
 ## Rebuild
 
-Use a C++17 release build with all five districts, tests, PNG and the native game dependencies. The gallery also needs Python 3.11 or newer, Node, the Playwright Chromium installation in `tools/site` and FFmpeg with libx264, libwebp and the loudness filters. `DC_BUILD` selects an existing build tree and `FFMPEG` overrides the encoder path. The camera requires a graphical session.
+Use a C++17 release build with Highcross and Blackpine Works, tests, PNG and the native game dependencies. The gallery also needs Python 3.11 or newer, Node, the Playwright Chromium installation in `tools/site` and FFmpeg with libx264, libwebp and the loudness filters. `DC_BUILD` selects an existing build tree and `FFMPEG` overrides the encoder path. The camera requires a graphical session.
 
 ```sh
 cmake -S . -B build/raids -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DDC_HIGHCROSS=ON -DDC_BLACKPINE=ON -DDC_PRIVATE_VOICES=OFF
@@ -14,11 +14,11 @@ cmake --build build/raids --target field-recorder -j 5
 python3 tools/reel/field-notes/shoot.py all
 ```
 
-The output goes to `captures/local/Dead-Current-Media-Pack`. Open its `index.html`. Rebuilding replaces files with the same names. The pack occupies about 2.22 GB. Leave room for temporary encodes and one archive at a time. An individual stage can resume a shoot.
+The output goes to `captures/local/Dead-Current-Media-Pack`. Open its `index.html`. Rebuilding replaces files with the same names. Leave room for temporary encodes and one archive at a time. An individual stage can resume a shoot.
 
 | Stage | Work |
 | --- | --- |
-| `capture` | Build title graphics, five seeded raids, district films, raid excerpts, editor demonstration, weather wipes and channel studies. |
+| `capture` | Build title graphics, two seeded raids, district films, raid excerpts, editor demonstration, weather wipes and channel studies. |
 | `stills` | Render all 80 photographs, the twelve comparison plates and the separate portrait cover. |
 | `assemble` | Record the directed takes and portrait passes, then cut two clips, three trailers and three vertical edits. |
 | `finish` | Check every video, rebuild the index, artwork and thumbnails, test playback in a browser and retire only the temporary editing takes. |
@@ -42,8 +42,9 @@ node tools/reel/field-notes/check.cjs captures/local/Dead-Current-Media-Pack/ind
 python3 tools/site/package.py --check
 python3 tools/reel/field-notes/delivery.py press
 python3 tools/reel/field-notes/delivery.py films
+python3 tools/reel/field-notes/release.py build/field-notes/upload
 ```
 
-Each delivery command builds and verifies a ZIP under `build/field-notes`. The press kit includes the gallery, stills, posters, chapter files, brand art and notes. Unpack the film archive and place `Films` inside `Dead-Current-Press-Kit`, beside `index.html`. The local production folder already plays in place.
+The delivery commands build and verify the ZIPs under `build/field-notes`. The press kit includes the gallery, stills, posters, chapter files, brand art and notes. Unpack the film archive and place `Films` inside `Dead-Current-Press-Kit`, beside `index.html`. The local production folder already plays in place.
 
-For a new edition, update `TAG` in `gallery.py` and upload the two archives plus the MP4s under the unique `download` names in `build/field-notes/catalog.json`. Compare each uploaded digest with the local SHA-256 before discarding temporary archives. Verify the gallery with `node tools/reel/field-notes/check.cjs https://orderandchaos-mkii.github.io/dead-current/field-notes/`. Publishing is separate from capture.
+For a new edition, update `TAG` in `gallery.py` before building the gallery. The release script checks the archives against the current gallery and stages hard links where possible. Upload the two archives, individual MP4s and `SHA256SUMS.txt` from that new directory without editing them. Compare each uploaded digest with the local SHA-256 before discarding temporary archives. Verify the gallery with `node tools/reel/field-notes/check.cjs https://orderandchaos-mkii.github.io/dead-current/field-notes/`. Publishing is separate from capture.

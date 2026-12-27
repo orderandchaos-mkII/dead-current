@@ -145,7 +145,7 @@ void neighbouringRooms(int district) {
 #else
 void reflections() {
     int arrivals=0;
-    for (int area=0;area<districtCount;area++) {
+    for(int area:dc::mapSize::rotation) {
         WorldState bits{0,uint8_t(area)};
         const auto &d=world(bits);
         for (int i=0;i<int(d.rooms.size());i++) {
@@ -392,7 +392,7 @@ void stress(Mixer &m) {
 }
 int main() try {
 #ifdef DC_FULL_DISTRICTS
-    for(int area=0;area<districtCount;area++) {
+    for(int area:dc::mapSize::rotation) {
         districtPortals(area);
         indexedWalls(area);
         neighbouringRooms(area);

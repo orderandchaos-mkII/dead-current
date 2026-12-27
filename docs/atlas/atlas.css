@@ -160,6 +160,10 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .card-copy h2,#walk h2,.viewer h2,.sheet-title{font-weight:700;line-height:1.13;letter-spacing:-.035em}
 .card-copy h2{font-size:26px}
 .card-copy small,#walk small{display:block;font:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:7px}
+.objective{margin-top:12px;line-height:1.45;color:var(--bone)}
+.objective strong{color:var(--green)}
+.objective p{margin-top:5px;color:var(--muted)}
+.objective b{color:var(--bone)}
 .open-shot{display:grid;width:100%;position:relative;overflow:hidden}
 .open-shot .plate{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 .open-shot span{position:absolute;bottom:10px;right:11px;display:flex;align-items:center;gap:6px;font:var(--mono);letter-spacing:.02em;background:#050d12e0;padding:6px 9px;border-radius:3px}
@@ -470,3 +474,11 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
   #walk .angles.large{display:none}
   .locator{width:97px}
 }
+
+/* Building directories and the raid link share the existing card grid. */
+.structure .floor-row{justify-content:flex-start;align-items:baseline;gap:12px}
+.structure .floor-row b{min-width:18px;color:var(--wash)}
+.structure .floor-row span{font:500 13px/1.35 Space,sans-serif;letter-spacing:normal;text-transform:none;color:#d2e0da}
+.map-source{display:flex;align-items:center;gap:10px;line-height:24px;font-size:11px}
+.map-source a{color:var(--green);font-weight:700}
+.map-clip #scale{bottom:34px}

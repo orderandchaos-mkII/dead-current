@@ -116,6 +116,6 @@ bool audit(uint8_t district) {
 
 int main() {
     bool pass=true;
-    for(int i=0;i<dc::districtCount;++i)pass&=audit(uint8_t(i));
+    for(int i:dc::mapSize::rotation)pass&=audit(uint8_t(i));
     return pass?0:1;
 }

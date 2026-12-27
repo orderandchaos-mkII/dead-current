@@ -2,7 +2,7 @@
 
 [![Dead Current, first-person extraction horror](../../../captures/Dead-Current-Promo.jpg)](../../../captures/Dead-Current-Promo.mp4)
 
-Mara heard her missing brother on a dead frequency. Lamplighter has twenty minutes to get the recording out of the floodplain.
+Lamplighter has twenty minutes to recover a recording for Mara and extract from the floodplain.
 
 | Watch | Picture | English sound captions | Cover |
 | --- | --- | --- | --- |
@@ -48,3 +48,11 @@ An interrupted shoot can resume with the same command. It skips existing frames 
 With the full captures in place, run `bash tools/reel/dead-air/rig.sh build` after a C++ change. Then run `bash tools/reel/dead-air/finish.sh film`, `spot` or `vertical` to remake an individual edit. The film command also prints the master and both soundtracks. To inspect individual frames, run `build/dead-air/print-film --stills build/dead-air/proofs 32 240 626 1201 1300`. Add `--spot` or `--portrait` and use frame numbers from the shorter edit.
 
 The exports use H.264 High, BT.709, 30 fps and AAC stereo in fast-start MP4. [check.py](check.py) decodes each frame, checks picture timing, verifies every caption and measures loudness and true peak. During export it also compares the encoded audio with the instrumental mix and checks that the two main tracks sum sample for sample.
+
+## Particle strike
+
+Run `bash tools/reel/dead-air/strike.sh` on the capture Mac with the [native camera dependencies](#rebuild-on-the-capture-mac) and FFmpeg. It stages two isolated Meridian Ward encounters at 60 simulation ticks per second, recording every other tick. The host selects the landing point and form. The camera moves closer for the shot. The other characters are cleared for the take. No player save is loaded. The two takes run at normal speed, with no narration or score.
+
+The camera reuses frames under `build/dead-air/rush/fall-rain` and `build/dead-air/rush/fall-side` when resuming. Move these two directories aside before changing the renderer or shot. Run `bash tools/reel/dead-air/strike.sh mix` to encode again from existing frames.
+
+The [particle tests](../../../tests/particles.cpp) cover location choice, safety checks at arrival, nest independence, all four forms, late joins and reordered network updates. Run `ctest --test-dir build -R '^(particles|replication|link|return-field|pressure|garrison|street-contact)$' --output-on-failure` with a test-enabled native build.

@@ -37,7 +37,7 @@ inline void fallStills(App &app,const string &folder,bool film,bool publish=fals
                cut==0 ? 3 : cut==2 ? 4|16|scavSearch : cut==4 ? 19|listeningWalk : 4|32;
         if (cut==6) a.pose=1;
         a.rhythm=uint8_t(clients);
-        const Vec focus=publish ? Vec{-91.f,166.6f} : cut==2 ? Vec{-.56f,44.35f} : cut==5 ? Vec{.25f,-11.22f} :
+        const Vec focus=publish ? Vec{0,-30} : cut==2 ? Vec{-.56f,44.35f} : cut==5 ? Vec{.25f,-11.22f} :
                         cut==4 ? Vec{3.89f,44.2f}:Vec{0,71.78f};
         const float yaw=array<float,8>{1.87f,2.11f,2.41f,3.38f,2.98f,2.75f,2.14f,3.51f}[cut];
         a.speed=array<float,8>{3.24f,5.74f,0,1.18f,.77f,0,.78f,1.24f}[cut];

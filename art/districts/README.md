@@ -2,7 +2,7 @@
 
 ## Playable districts
 
-The [current concept art and briefs](after-dark/SHIFT.md) cover all 24 landmarks in Switchyard, Breakwater and Meridian Ward. Compare the [west container siding](../../docs/atlas/views/Y-track.webp), [tidal gates](../../docs/atlas/views/B-quay.webp) and [Tide Chapel recorder](../../docs/atlas/views/M-inside4.webp) with the [field atlas](../../docs/atlas/index.html). Use the lighting studies for palette and atmosphere only. Design routes, framing and fittings around the work people do at each site.
+The [original concept art and briefs](after-dark/SHIFT.md) cover all 24 landmarks in Switchyard, Breakwater and Meridian Ward. Compare the [west container siding](../../design/maps/archive/retired/views/Y-track.webp), [tidal gates](../../design/maps/archive/retired/views/B-quay.webp) and [Tide Chapel recorder](../../design/maps/archive/retired/views/M-inside4.webp) with the [archived plans](../../design/maps/archive/retired/plans). Use the lighting studies for palette and atmosphere only. Design routes, framing and fittings around the work people do at each site.
 
 [Approaches and interiors](after-dark/WORKS.md) pair fourteen buildings with their equipment. [Earlier colour keys](after-dark/PROMPTS.md) show how the three districts evolved.
 

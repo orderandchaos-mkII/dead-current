@@ -209,7 +209,7 @@ int main(int argc,char **argv){
         CHECK(field.load(root+"weather.dca") && field.ready());
         CHECK(!field.load(root+"absent") && field.ready());
         shelter(field);
-        for(int d=0;d<districtCount;d++)gate(field,d);
+        for(int d:dc::mapSize::rotation)gate(field,d);
         arrivals(field);
         forecast(root);
         callback(root);

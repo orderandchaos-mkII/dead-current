@@ -15,7 +15,7 @@ bool validImpactSite(const Game &g,Vec site,bool arriving) {
     // Reserve enough room when the streak is announced, before it
     // chooses which of the four Hollows will emerge.
     constexpr auto hull=nav::hollowBodies[Halo];
-    if(!ParticleFall::onMap(site,g.bits) || !nav::fits(site,g.bits,hull) ||
+    if(!ParticleFall::onMap(site,g.bits) || blocked(site,g.bits,1.48f) || !nav::fits(site,g.bits,hull) ||
        sheltered(site,g.bits) || acoustic::roomAt(site,g.bits)>=0)return false;
     for(int i=0;i<Portal::count;++i)if(dist(site,g.aperture(i))<9)return false;
     for(int i=0;i<actors;i++){

@@ -17,7 +17,7 @@ Field.blocks=function(d,landmarks){
     }))
     const solids=h.solids.map(([x,z,w,d])=>[(x-h.x)*c+(z-h.z)*s,(z-h.z)*c-(x-h.x)*s,w,d])
     // Adjacent bays share an edge. Cancel both copies to draw just the
-    // outside perimeter, including the recessed yard at Breakwater.
+    // outside perimeter, including recesses and loading bays.
     const border=new Map()
     for(const [x,z,w,d] of solids){
       const u=x-w/2,v=z-d/2,a=u+w,b=v+d
@@ -34,12 +34,12 @@ Field.blocks=function(d,landmarks){
   const access=Object.entries(keys).filter(([kind])=>plots.some(h=>h.access===kind))
   const open=plots.every(h=>h.access==='interior')
   const label=open?'Enterable buildings':'Buildings'
-  let summary=''
-  if(open){
-    const floors=plots.reduce((sum,h)=>sum+h.floors,0)
-    const entrances=plots.reduce((sum,h)=>sum+h.doors.length,0)
-    summary=quantity(floors,'floor')+' · '+quantity(entrances,'entrance')
-  }else if(access.length===1)summary=access[0][1][0]
+  // The Highcross skyline includes sealed towers. Count only the
+  // floors and doors that a raider can actually reach.
+  const enterable=plots.filter(h=>h.access!=='sealed')
+  const floors=enterable.reduce((sum,h)=>sum+h.floors,0)
+  const entrances=enterable.reduce((sum,h)=>sum+h.doors.length,0)
+  const summary=quantity(floors,'floor')+' · '+quantity(entrances,'entrance')
   // A colour key only adds information when the district has different access types.
   const key=access.length>1?`<div class="roof-key">${access.map(([kind,[k,c]])=>
     `<span style="--wash:${c}">${k} <b>${plots.filter(h=>h.access===kind).length}</b></span>`).join('')}</div>`:''
@@ -55,9 +55,11 @@ Field.blocks=function(d,landmarks){
     if(!h)return ''
     const count=h.doors.length,n=h.doors.filter(a=>a.gate>=0).length
     const desc=h.access==='sealed'?'No entry':quantity(count,'entrance')+(n?' · '+n+' sliding':'')
-    const floors=quantity(h.floors,h.access==='interior'?'floor':'storey')
+    const floors=h.height?Number(h.height.toFixed(1))+' m tall':quantity(h.floors,'floor')
+    const directory=h.rooms?.length>1?h.rooms.map((room,i)=>
+      `<div class="floor-row"><b>${i?'L'+i:'G'}</b><span>${room}</span></div>`).join(''):''
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div></div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div>${directory}</div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()

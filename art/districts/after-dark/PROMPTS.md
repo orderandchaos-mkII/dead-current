@@ -4,12 +4,12 @@ Compare the first colour keys with the current 1920 × 1080 Ultra captures. The 
 
 | First colour key | Current game view |
 | --- | --- |
-| [![An amber hood lights a municipal telephone switchboard](meridian.png)](meridian.png) | [![The tape machine and switchboard at Meridian Exchange](../../../docs/atlas/views/M-reverse.webp)](../../../docs/atlas/views/M-reverse.webp) |
-| **Meridian Exchange** · An operator could run both the switchboard and the tape machine from the island. | The desk splits the floor into two routes. High windows light the relay bays. [Blackout view](../../../docs/atlas/views/M-reverse-night.webp) |
-| [![A rail hoist and hanging hook above a parcel van](switchyard.png)](switchyard.png) | [![Gantry and container spreader over a wagon at the west siding](../../../docs/atlas/views/Y-track.webp)](../../../docs/atlas/views/Y-track.webp) |
-| **Switchyard** · The first sketch put a hook above a parcel van. | The gantry now transfers a 20 ft container between the wagon and the adjacent road lane. [Blackout view](../../../docs/atlas/views/Y-track-night.webp) |
-| [![A tide gauge on a warehouse beside a flooded quay](breakwater.png)](breakwater.png) | [![A blue tide gauge and lifebuoy flank the Bonded Stores entrance](../../../docs/atlas/views/B-front2.webp)](../../../docs/atlas/views/B-front2.webp) |
-| **Breakwater** · The first sketch put a giant dial above the door. | The customs entrance now has a vertical gauge. A [chart recorder](../../../docs/atlas/views/B-inside2.webp) traces the tide indoors. [Blackout view](../../../docs/atlas/views/B-front2-night.webp) |
+| [![An amber hood lights a municipal telephone switchboard](meridian.png)](meridian.png) | [![The tape machine and switchboard at Meridian Exchange](../../../design/maps/archive/retired/views/M-reverse.webp)](../../../design/maps/archive/retired/views/M-reverse.webp) |
+| **Meridian Exchange** · An operator could run both the switchboard and the tape machine from the island. | The desk splits the floor into two routes. High windows light the relay bays. [Blackout view](../../../design/maps/archive/retired/views/M-reverse-night.webp) |
+| [![A rail hoist and hanging hook above a parcel van](switchyard.png)](switchyard.png) | [![Gantry and container spreader over a wagon at the west siding](../../../design/maps/archive/retired/views/Y-track.webp)](../../../design/maps/archive/retired/views/Y-track.webp) |
+| **Switchyard** · The first sketch put a hook above a parcel van. | The gantry now transfers a 20 ft container between the wagon and the adjacent road lane. [Blackout view](../../../design/maps/archive/retired/views/Y-track-night.webp) |
+| [![A tide gauge on a warehouse beside a flooded quay](breakwater.png)](breakwater.png) | [![A blue tide gauge and lifebuoy flank the Bonded Stores entrance](../../../design/maps/archive/retired/views/B-front2.webp)](../../../design/maps/archive/retired/views/B-front2.webp) |
+| **Breakwater** · The first sketch put a giant dial above the door. | The customs entrance now has a vertical gauge. A [chart recorder](../../../design/maps/archive/retired/views/B-inside2.webp) traces the tide indoors. [Blackout view](../../../design/maps/archive/retired/views/B-front2-night.webp) |
 
 [Compare fourteen approaches and interiors](WORKS.md) in the field atlas.
 

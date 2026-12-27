@@ -57,13 +57,12 @@ MONSTERS = {
     1465: "Firing",
     1476: "Toxic",
 }
-RUNS = [
-    {1083: "Backlight", 2533: "New-Magazine", 4895: "Four-Seconds"},
-    {773: "Search", 1487: "Point-Blank", 2832: "Cold-Store"},
-    {331: "Long-Shadow", 597: "Lumen", 972: "Sidearm-Case"},
-    {1425: "Vesper", 4445: "Return-Fire", 4989: "At-the-Wall"},
-    {116: "Tree-Line", 1878: "Under-Eclipse", 3797: "Warehouse"},
-]
+RUNS = {
+    3: {95: "Estate", 1161: "Cash-Drawer", 1680: "Vesper", 1803: "New-Magazine",
+        4560: "Return-Fire", 5060: "At-the-Wall", 6872: "Turnstile", 7248: "Four-Seconds"},
+    4: {96: "Forest-Road", 534: "Under-Eclipse", 1294: "First-Case", 1485: "Shrike",
+        3792: "Warehouse", 4723: "Spur-Line", 6617: "Open-Ring"},
+}
 
 
 def horrors():
@@ -71,7 +70,7 @@ def horrors():
 
 
 def gameplay():
-    for i, mapping in enumerate(RUNS):
+    for i, mapping in RUNS.items():
         frames(f"Game{i}", "Screenshots/Raids", mapping)
 
 CLOTHING = {

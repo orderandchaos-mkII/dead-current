@@ -79,7 +79,7 @@ void cycle(Item frame) {
 }
 void stock() {
     int paired=0,loose=0;
-    for (int area=0;area<districtCount;area++) {
+    for(int area:dc::mapSize::rotation) {
         array<int,3> supply{};
         for(int seed=0;seed<96;seed++) {
             Game g(2401+seed);

@@ -86,7 +86,7 @@ int main(int argc,char **argv)try{
     CHECK(mix->windowBreak.size()>Mixer::hz);
     CHECK(*std::max_element(mix->windowBreak.begin(),mix->windowBreak.end())>.32f);
     auto g=std::make_unique<Game>(),other=std::make_unique<Game>();
-    for(int area=0;area<districtCount;area++)windows(*g,*other,area,*mix);
+    for(int area:dc::mapSize::rotation)windows(*g,*other,area,*mix);
     return 0;
 }catch(const std::exception &e){
     std::cerr<<e.what()<<"\n";

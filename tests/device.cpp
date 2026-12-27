@@ -344,7 +344,7 @@ void brass() {
     };
     Event e{};
     e.kind=Sound::Pulse;
-    for(int area=0;area<districtCount;area++) {
+    for(int area:dc::mapSize::rotation) {
         WorldState bits(0,area);
         for(auto f:frames) {
             subject=f;
@@ -394,16 +394,16 @@ void brass() {
         check(lengthSq(splash.position()-splash.stop)<.00001f,"bounce on water");
     }
 
-    // The raised dispatch bench in Switchyard Y43 catches a spent cell.
-    WorldState bits(0,0);
-    e.pos={26.25f,-35.75f};
+    // A raised worktop in the east of Highcross catches a spent cell.
+    WorldState bits{};
+    e.pos={190.638f,-144.532f};
     check(!blocked(e.pos,bits,.45f),"blocked ejection stance");
     e.bearing=128;
     auto ledge=shellContact(e,bits,100);
     impact(ledge);
     check(ledge.height-elevation(ledge.contact,bits)>.88f && ledge.flight<.30f,"missed counter");
     subject=Toll;
-    e.pos=field::level[0];
+    e.pos=field::level[bits.district];
     e.kind=Sound::Mag;
     e.tone=frameIndex(Toll);
     e.mass=28;
@@ -466,7 +466,7 @@ void muzzles(Renderer &r,Game &g) {
     g.events.clear();g.effects.clear();g.switchboard={};
     r.handling={};
     auto &a=g.a[0];
-    a.pos=world(g.bits).doors.at(1)+Vec{0,4};
+    a.pos=field::level[g.bits.district];
     a.hp=100;
     auto &p=g.p[0];
     p.shotAge=.014f;
@@ -549,8 +549,8 @@ void muzzles(Renderer &r,Game &g) {
     r.handling={};
 }
 void lasers(Renderer &r,Game &g) {
-    // Look north at the closed south shutter from the Switchyard forecourt.
-    g.bits={0,0};
+    // Look north at the closed south shutter of Furnace Control.
+    g.bits={0,mapSize::blackpine};
     g.a={};
     g.p={};
     g.events.clear();
@@ -559,7 +559,7 @@ void lasers(Renderer &r,Game &g) {
     g.haunt={};
     g.choir={};
     auto &a=g.a[0];
-    const auto &shutter=world(g.bits).doors.at(1);
+    const auto &shutter=world(g.bits).doors.at(0);
     a.pos=shutter+Vec{0,4};
     check(!blocked(a.pos,g.bits) && !shutter.crosswise,"laser lane occupied");
     a.hp=100;

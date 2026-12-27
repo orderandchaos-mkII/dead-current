@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
             }
             if (section==1) bits.position(1,std::max(0,WorldState::travel-t*60/100));
             if (i == 400)
-                mixer.sound({doors[1], .7f, Sound::Door, -1, Metal, 0, 0}, listener, 0, bits);
+                mixer.sound({world(bits).doors[1], .7f, Sound::Door, -1, Metal, 0, 0}, listener, 0, bits);
             if ((section == 3 || section == 4) && t >= 28 && t < 350 && (t - 28) % 48 == 0) {
                 Actor walker{};
                 walker.speed = 3;

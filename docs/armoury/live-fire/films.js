@@ -23,54 +23,54 @@ window.weaponFilms = [
     "file": "live-fire/vesper",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Two bursts of carbine fire.\nA magazine snaps into place.]\n",
     "title": "Vesper",
-    "site": "Night Press"
+    "site": "Laundry Road"
   },
   {
     "file": "live-fire/lumen",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Rifle fire from two directions.\nA reload clicks.]\n",
     "title": "Lumen",
-    "site": "Saw Mill"
+    "site": "Log Deck"
   },
   {
     "file": "live-fire/kite",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Six pistol shots. An arc crackles past.\nThe magazine slides out.]\n",
     "title": "Kite",
-    "site": "Switch House"
+    "site": "Station Avenue"
   },
   {
     "file": "live-fire/breaker",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Three blasts with a pump between shots.\nShells click into place.]\n",
     "title": "Breaker",
-    "site": "East Arcade"
+    "site": "Market Road"
   },
   {
     "file": "live-fire/keel",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[A rifle answers incoming fire with one shot.\nThe bolt snaps back.]\n",
     "title": "Keel",
-    "site": "Spindle Works"
+    "site": "Test Gallery"
   },
   {
     "file": "live-fire/morrow",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Three sharp cracks over the hiss of venom.\nA fresh magazine clicks in.]\n",
     "title": "Morrow",
-    "site": "West Gantry"
+    "site": "Charge Road"
   },
   {
     "file": "live-fire/shrike",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[A rapid volley. An arc crackles.\nA second burst and a reload.]\n",
     "title": "Shrike",
-    "site": "North Ice"
+    "site": "Melt Shop"
   },
   {
     "file": "live-fire/toll",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[Two blasts. The barrels hinge open.\nAfter a reload, a third blast.]\n",
     "title": "Toll",
-    "site": "Tide Chapel"
+    "site": "West Concourse"
   },
   {
     "file": "live-fire/kiln-ox",
     "captions": "WEBVTT\n\n00:00:00.000 --> 00:00:04.800\n[The Kiln Ox charges. A long volley\nends in a heavy thud.]\n",
     "title": "Kiln Ox",
-    "site": "Sounding Pier"
+    "site": "North Post"
   }
 ];

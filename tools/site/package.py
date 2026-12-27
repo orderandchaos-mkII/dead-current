@@ -21,11 +21,11 @@ VALID={
   'field-notes/Brand': {'Dead-Current.svg','Dead-Current.png','Key-Art.jpg','Share.jpg','Story.jpg','Mark.svg'},
   'field-notes/Guide': {'Cut-List.csv','Raid-Markers.csv','Shot-List.csv','Press-Notes.md'},
   'field-notes/Guide/Chapters': {'Raids-'+name+'.vtt' for name in
-      ('Switchyard','Breakwater','Meridian-Ward','Highcross','Blackpine-Works')} |
+      ('Highcross','Blackpine-Works')} |
       {'Surfaces-After-Rain.vtt','Surfaces-Surface-Layers.vtt'},
   'field-notes/Contact-Sheets': {name+'.jpg' for name in ('Films','Horrors','Places','Raider','Raids')},
   'field-notes/Photos': {f'S{i:02}.webp' for i in range(1,81)},
-  'field-notes/Posters': {f'V{i:02}.webp' for i in range(1,31)},
+  'field-notes/Posters': {f'V{i:02}.webp' for i in range(1,25)},
   'field-notes/Weather': {f'{i}-{key}.webp' for i in range(1,7) for key in ('dry','wet')},
   'world-builder': {'index.html','studio.css','studio.js','canal.jpg','plan.webp',
                     'world-studio.mp4','world-studio.vtt','world-studio.webp',
@@ -39,19 +39,18 @@ VALID={
                           'breaker','keel','morrow','shrike','toll','kiln-ox')
       for ext in ('.mp4','.webp','.vtt')},
   'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
-            'turntables.js','shelf.js','cast.js','data-Y.js','data-B.js','data-M.js','placements.js',
+            'turntables.js','shelf.js','cast.js','data-H.js','data-P.js','contracts.js','placements.js',
             'model.js','library.js','new-props.js','atlas.jpg','topology.webp',
             'topology.css','topology.js','topology-render.js'},
   'play': {'index.html','runtime.js','play.js','play.css','dead-current.wasm','manifest.json'},
-  'media/districts': {key+light+'.webp' for key in ('H-avenue','P-works') for light in ('','-night')},
-  'media': {'the-last-broadcast.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
+  'media': {'four-seconds.mp4','trailer.vtt','floodline.webp','airwaves.webp','vespers.webp',
             'dead-current-atmosphere.mp4','dead-current-atmosphere.vtt','dead-current-atmosphere.webp',
             'field-weather.mp4','field-weather.vtt','field-weather.webp',
             'wordmark.svg','fibre.svg','title.svg','mark.svg','floodplain.jpg','solo-raid.jpg'}
 }
 TYPES={'field-notes/Guide/Previews':{'.webp'},'armoury/rig':{'.js'},'armoury/plates':{'.webp'},'armoury/sheets':{'.webp'},
        'armoury/audio':{'.mp3'},'atlas/tiles':{'.webp'},'atlas/ink':{'.webp'},'atlas/views':{'.webp'},
-       'atlas/plans':{'.json'},'atlas/turns':{'.mp4','.webp'},'atlas/topology':{'.js'},
+       'atlas/turns':{'.mp4','.webp'},'atlas/topology':{'.js'},
        'media/items':{'.webp'},'media/heads':{'.webp'},'media/figures':{'.webp'},
        'media/stills':{'.webp'},'media/audio':{'.wav','.mp3'},'media/models':{'.js'},
        'fonts':{'.woff2','.ttf','.txt'}}
@@ -73,14 +72,14 @@ def verify():
         data=path.read_bytes()
         require(len(data)==record['bytes'] and hashlib.sha256(data).hexdigest()==record['sha256'],
                 'Rebuild the solo preview for '+name)
-    require({'dead-current.wasm','data/switchyard.bin.gz','data/breakwater.bin.gz',
-             'data/switchyard-map.bin.gz','data/breakwater-map.bin.gz','data/meridian-map.bin.gz',
+    require({'dead-current.wasm',
              'data/highcross.bin.gz','data/highcross-art.bin.gz','data/highcross.glsl','data/highcross-map.bin.gz',
              'data/blackpine.bin.gz','data/blackpine-art.bin.gz','data/blackpine-map.bin.gz',
-             'data/meridian.bin.gz','data/ambience.dca','data/weather.dca',
+             'data/ambience.dca','data/weather.dca',
              'data/window.dca','data/tin.dca','data/interiors.bin.gz','data/litter.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')
-    require(not {'data/kestrel.bin.gz','data/silt.bin.gz'}.intersection(assets),'Retired district in manifest')
+    require(not any(re.match(r'data/(?:switchyard|breakwater|meridian|kestrel|silt)[.-]',a)
+                    for a in assets),'Retired district in manifest')
     files=[]
     for p in sorted(DOCS.rglob('*')):
         require(not p.is_symlink(),'Links cannot be deployed '+str(p))
@@ -111,7 +110,7 @@ def verify():
     require(library['mode']=='site','An offline catalogue cannot be published')
     require(re.fullmatch(r'https://github\.com/orderandchaos-mkII/dead-current/releases/download/field-notes-[\d-]+/',
                          library['release']),'Unexpected media release')
-    require([len(library[k]) for k in ('movies','photos','weather')]==[30,80,6],'Incomplete Field Notes')
+    require([len(library[k]) for k in ('movies','photos','weather')]==[24,80,6],'Incomplete Field Notes')
     for group,code,keys in [('photos','S',('thumb','file')),('movies','V',('thumb',)),('weather','',('dry','wet'))]:
         for n,item in enumerate(library[group],1):
             if code:

@@ -9,7 +9,7 @@ from cuts import sheet
 from record import PACK, WORK
 
 GUIDE = PACK / "Guide"
-MATERIALS = ["Worn plate", "Pine boards", "Brickwork", "Cast concrete", "Rock", "Glazed tile", "Ribbed steel"]
+MATERIALS = ["Worn plate", "Pine boards", "Brickwork", "Cast concrete", "Rock", "Wired glass", "Ribbed steel"]
 
 
 def timestamp(frame):
@@ -74,7 +74,7 @@ def inventory(items):
         writer.writerow(["ID","District","Video","Seed","Loadout","Event","mm:ss:ff","Frame"])
         for v in films:
             if v["section"] == "Playthroughs":
-                seed, kit = RAIDS[DISTRICTS.index(Path(v["file"]).stem)]
+                seed, kit = RAIDS[next(i for i,name in DISTRICTS.items() if name==Path(v["file"]).stem)]
                 for mark in v["chapters"]:
                     writer.writerow([v["id"],v["title"],v["file"],seed,kit,mark["text"],
                                      as_time(mark["frame"],True),mark["frame"]])
@@ -85,13 +85,13 @@ PRESS = """# Dead Current
 
 ## Short description
 
-Kestrel, 1991. A dead frequency carries the voice of Mara's missing brother. Follow the signal into a flooded industrial city, search its abandoned rooms and find a way back through the ring.
+Kestrel, 1991. Raiders search flooded industrial districts for supplies, equipment and lost technology. Find what you came for and reach an extraction point before time runs out.
 
 ## About the game
 
-Dead Current is a first-person extraction shooter set eleven years after a black sun tore open the streets of Kestrel. In the floodplain, a patrol can be a threat or a way out. Lead a Horror into its line of fire, slip through a shop while the militia are busy and listen for the footfalls that follow you inside.
+Dead Current is a first-person extraction shooter set eleven years after the Rip flooded entire cities. In the floodplain, a patrol can be a threat or a way out. Lead a Horror into its line of fire, slip through a shop while the militia are busy and listen for the footfalls that follow you inside.
 
-Five districts run from the freight lanes of Switchyard and the cold stores of Breakwater through Meridian Ward's arcade and Highcross's tower blocks to the forest around Blackpine Works. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
+Highcross is a city of rail lines, hospital blocks and concrete towers. In Blackpine Works, a road through the forest leads to a sawmill, a cold furnace and a military checkpoint. Both districts have five contracts. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
 
 ## About this footage
 
@@ -126,11 +126,11 @@ Open **index.html** in a browser. The full folder plays offline. Use arrow keys 
 
 ## Footage
 
-- **Playthroughs** contains five uninterrupted runs from deployment to raid report. Controls are automated, with a fixed seed and a prepared loadout. Each run searches three sites against the live simulation. Outcomes are specific to those runs.
-- **Districts** contains five 24-second camera tours. **Clips** contains ten short selections. Clear Sight hides the interface. Militia Crossfire starts the factions close together and lets them fight. Fitting Room shows the editor on a local profile with the collection available.
+- **Playthroughs** contains two uninterrupted runs from deployment to raid report. Controls are automated, with a fixed seed and a prepared loadout. Each run searches three sites against the live simulation. Outcomes are specific to those runs.
+- **Districts** contains two 24-second camera tours. **Clips** contains ten short selections. Clear Sight hides the interface. Militia Crossfire starts the factions close together and lets them fight. Fitting Room shows the editor on a local profile with the collection available.
 - **Textures** contains four studies. After Rain compares paired native passes on the same camera path. Surface Layers shows actual channel data for seven materials. The two other studies cover dressed interiors and moving forest sightlines. The twelve stills in Comparison are matched camera positions.
 - **Screenshots** contains 80 Ultra PNGs at 2560 × 1440, including live HUD frames, environmental studies and directed encounters. The comparison stills are separate 1920 × 1080 PNGs.
-- **Contact-Sheets** matches each item to [the shot list](Guide/Shot-List.csv). The thirty JPEG covers in **Thumbnails** mirror the film folders.
+- **Contact-Sheets** matches each item to [the shot list](Guide/Shot-List.csv). The 24 JPEG covers in **Thumbnails** mirror the film folders.
 
 ## Editing
 

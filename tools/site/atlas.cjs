@@ -9,6 +9,7 @@ const meshes=new Map(JSON.parse(geometry.split('topologyIndex=')[1]).assets.map(
 const {execFileSync}=require('node:child_process')
 const {geography,id3,num}=require('./geography.cjs')
 const {build}=require('./plates.cjs')
+const {keys,districts}=require('./districts.cjs')
 const Watch=require('./watch.cjs')
 const dst=path.resolve(__dirname,'../../docs/atlas')
 const rounded=(k,v)=>typeof v==='number'?Math.round(v*10000)/10000:v
@@ -78,7 +79,14 @@ function activity(key,posts,views){
   // Look for recurring stops, not merely traffic along a lane. A single
   // raid is a single vote even if five militia spend a minute together.
   for(let i=0;i<3;i++){
-    const observations=data.filter(r=>r.t&&layer(r.kind)===i)
+    // A 7 m search can only touch the surrounding nine 8 m cells.
+    // Keep raid and actor identities intact when counting repeat stops.
+    const bins=new Map()
+    for(const r of data)if(r.t&&layer(r.kind)===i){
+      const cell=Math.floor(r.x/8)*1000+Math.floor(r.z/8)
+      if(!bins.has(cell))bins.set(cell,[])
+      bins.get(cell).push(r)
+    }
     const watch=posts.filter(p=>layer(p.layer)===i)
     const candidates=[...grid.values()].filter(v=>v[2+i]>=12).sort((a,b)=>b[2+i]-a[2+i])
     const ranked=[]
@@ -86,9 +94,12 @@ function activity(key,posts,views){
       const q={x,z}
       if(gap(nearest(q,watch),q)<(i===1?12:6))continue
       const counts=new Map()
-      for(const r of observations)if((r.x-x)**2+(r.z-z)**2<7*7){
-        const n=r.raid*100+r.id
-        counts.set(n,(counts.get(n)||0)+1)
+      const cell=Math.floor(x/8)*1000+Math.floor(z/8)
+      for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+        for(const r of bins.get(cell+1000*u+v)||[])if((r.x-x)**2+(r.z-z)**2<7*7){
+          const n=r.raid*100+r.id
+          counts.set(n,(counts.get(n)||0)+1)
+        }
       }
       const trials=new Set([...counts].filter(([,count])=>count>=4).map(([id])=>Math.floor(id/100))).size
       if(trials>=6)ranked.push({x,z,trials})
@@ -110,7 +121,7 @@ function activity(key,posts,views){
 // across the actual level so "ahead" does not jump behind an opaque wall.
 // This is a photographic survey, not a guarantee of a walkable route.
 function neighbours(key,views){
-  const lines=execFileSync(path.join(build,'district-watch'),['--visible','YBM'.indexOf(key)],{
+  const lines=execFileSync(path.join(build,'district-watch'),['--visible',districts[key].id],{
     input:views.map(v=>v.x+' '+v.z).join('\n')+'\n',encoding:'utf8'
   }).trim().split('\n')
   assert.equal(lines.length,views.length)
@@ -120,11 +131,11 @@ function neighbours(key,views){
   const offsets=[0,Math.PI/2,Math.PI,-Math.PI/2]
   let connected=0
   for(const eye of views){
-    if(['hall','floor'].includes(eye.kind))continue
+    if(['hall','floor','loot'].includes(eye.kind))continue
     const choices=offsets.map(()=>({score:Infinity,tag:null}))
     for(const dest of street){
       const range=gap(eye,dest)
-      if(range<3||range>67)continue
+      if(range<3||range>130)continue
       const a=Math.atan2(dest.z-eye.z,dest.x-eye.x)
       const i=(Math.round((a-eye.yaw)/(Math.PI/2))+12)%4
       const yaw=eye.yaw+offsets[i],off=1-cosine(yaw,a)
@@ -152,7 +163,7 @@ function plate(key){
   const tag=t=>key+'-'+t
   for(const [i,s] of sites.entries())put(s.id,s.name,'place',s.x,s.z,tag('front'+i))
   for(const [i,[x,z,name]] of d.exits.entries())
-    put(key+'X'+num(i),name,'exit',x,z,tag('exit'+i),{service:i===(key==='B'?1:3)})
+    put(key+'X'+num(i),name,'exit',x,z,tag('exit'+i),{service:i===3})
   for(const [i,[x,z]] of d.spawns.entries()){
     const exits=d.exits.filter(([,u])=>z*u<0).map(p=>p[2])
     assert.equal(exits.length,2)
@@ -194,8 +205,10 @@ function plate(key){
   for(const [i,[x,z,pool,name,ax,az,,level,shelf]] of d.stock.entries()){
     const job=jobs[i],layer=job?'job':types[pool]||'stores'
     const shot=job?tag('job'+i):i===tin?tag('ammo'):stationShots.get(key+'L'+id3(i))
-    const pin=put(key+'L'+id3(i),job?job[0]+' / '+name:name,layer,x,z,shot,
-      {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.[1],openGun:pool.endsWith('Gun')||undefined})
+    const pin=put(key+'L'+id3(i),job?job.name:name,layer,x,z,shot,
+      {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.item,
+       trader:job?.trader,container:job?.container,building:job?.building,address:job?.address,room:job?.title,
+       landmark:job&&sites[job.room].id,openGun:pool.endsWith('Gun')||undefined})
     if(level) {
       const {stair,title}=upstairs.get(i)
       if(!stair.supplies)stair.supplies=[]
@@ -263,14 +276,15 @@ function plate(key){
   }
   assert.equal(set(markers,'id').length,markers.length)
   assert.equal(set(markers.filter(p=>p.shot),'shot').length,views.length)
-  const index={key,name:d.name,slug:d.slug,bounds:[-144,-208,144,208],views,markers,sites,roads,heat,
+  const s=districts[key].scale
+  const index={key,name:d.name,slug:d.slug,bounds:[-144*s,-208*s,144*s,208*s],limits:d.bounds,views,markers,sites,roads,heat,
     source:d.sha256,footprints,buildings:footprints.length,
     signature:crypto.createHash('sha256').update(JSON.stringify(views,rounded)).digest('hex')}
   console.log(key,markers.length,'markers',views.length,'frames',leaders.length,'stops',heat.observations,'observations')
   write('data-'+key,'Plates'+key,index)
   return index
 }
-const data=[...'YBM'].map(plate)
+const data=keys.map(plate)
 const props={},cast={},places={},rivals=[]
 for(const d of data)for(const pin of d.markers){
   if(pin.model||pin.cast)places[pin.id]=d.sites.find(p=>p.id===pin.near).name
@@ -279,3 +293,9 @@ for(const d of data)for(const pin of d.markers){
   for(const c of pin.cast||[])(cast[c]??=[]).push(pin.id)
 }
 write('placements','Placements',{props,cast,places,rivals})
+
+// The home page can link directly into the selected district without
+// downloading both complete map surveys.
+write('contracts','AtlasContracts',Object.fromEntries(data.map(d=>[d.key,d.markers
+  .filter(p=>p.layer==='job').sort((a,b)=>a.address.localeCompare(b.address))
+  .map(({id,name,address,building,trader,level})=>({id,name,address,building,trader,level}))])))

@@ -62,7 +62,7 @@ for(const folder of pages){
   });
 }
 
-test('the homepage feature, tool menus and three explicit district links form a round trip',async({page})=>{
+test('the homepage feature, tool menus and two explicit district links form a round trip',async({page})=>{
   await page.goto(base+'index.html');
   const feature=page.locator('.studio-teaser');
   await feature.scrollIntoViewIfNeeded();
@@ -70,7 +70,7 @@ test('the homepage feature, tool menus and three explicit district links form a 
   await shot(page,'feature-home');
   await feature.click();
   await expect(page).toHaveTitle('World Builder — Dead Current');
-  for(const [i,district] of ['Switchyard','Breakwater','Meridian Ward'].entries()){
+  for(const [i,district] of ['Highcross','Blackpine Works'].entries()){
     await page.locator('.maps a').nth(i).click();
     await expect(page.locator('h1')).toHaveText(district);
     await page.click('#nav .to-world-builder');
@@ -87,8 +87,8 @@ test('the homepage feature, tool menus and three explicit district links form a 
   await expect(page).toHaveURL(base+'index.html#overview');
 });
 test('return to a specific atlas pin and an unsaved build within this tab',async({page})=>{
-  await page.goto(base+'atlas/index.html#map?district=M&pin=MN001');
-  await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
+  await page.goto(base+'atlas/index.html#map?district=H&pin=HN001');
+  await expect(page.locator('#readout h2')).toContainText('Control Room');
   const pin=page.url();
   await page.click('#nav .to-armoury');
   const kite=page.locator('#frames button[data-frame="41"]');
@@ -98,7 +98,7 @@ test('return to a specific atlas pin and an unsaved build within this tab',async
   await page.click('#nav .to-world-builder');
   await page.click('#nav .to-atlas');
   await expect(page).toHaveURL(pin);
-  await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
+  await expect(page.locator('#readout h2')).toContainText('Control Room');
   await page.click('#nav .to-armoury');
   await expect(page).toHaveURL(build);
   await expect(kite).toHaveAttribute('aria-pressed','true');
@@ -194,13 +194,13 @@ test('the second row follows the page, works from the keyboard and stays below t
 });
 
 test('first raid directions open the contract landmark even after viewing a patrol',async({page})=>{
-  await page.goto(base+'atlas/index.html#map?district=M&pin=MN001');
-  await expect(page.locator('#readout h2')).toContainText('Meridian Exchange');
+  await page.goto(base+'atlas/index.html#map?district=H&pin=HN001');
+  await expect(page.locator('#readout h2')).toContainText('Control Room');
   await page.click('#nav .to-home');
   await page.click('#game-links a[href="#play"]');
   await page.getByText('Where do I start?').click();
-  await page.getByRole('link',{name:'Meridian Exchange',exact:true}).click();
-  await expect(page).toHaveURL(/district=M&pin=M01/);
-  await expect(page.locator('#readout h2')).toHaveText('Meridian Exchange');
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/M-front0.webp');
+  await page.getByRole('link',{name:'A01 · Tenants’ Union',exact:true}).click();
+  await expect(page).toHaveURL(/district=H&pin=HL003/);
+  await expect(page.locator('#readout h2')).toHaveText('Dead air');
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/H-job2.webp');
 });

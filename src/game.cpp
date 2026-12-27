@@ -8,7 +8,7 @@
 namespace dc {
 using Op = Action;
 bool Game::selectDistrict(int area) {
-    if (live() || area < 0 || area >= districtCount) return false;
+    if (live() || !mapSize::playable(area)) return false;
     if (area != bits.district) {
         bits.district = uint8_t(area);
         reset();
@@ -114,7 +114,10 @@ void Game::reset() {
     vector<int> papers;
     for(int n=0;n<int(sites.size());++n) {
         const auto &s=sites[n];
-        if(s.loose() || s.hidden() || s.weapon() || (mapSize::full && n==1) || n==0 || n==3 || n==28 || n==30 || n==31)continue;
+        if(s.loose() || s.hidden() || s.weapon())continue;
+        if(std::any_of(std::begin(jobs),std::end(jobs),[&](const Mission &job){
+            return job.district==bits.district && job.site==n;
+        }))continue;
         switch(s.pool) {
         case Pool::Files: case Pool::Service: case Pool::Locker: case Pool::Duffel:
         case Pool::Tackle: case Pool::Suitcase: case Pool::Cash: case Pool::Utility:

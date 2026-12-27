@@ -28,7 +28,7 @@ const Budget = (() => {
       }
       const costs = Array.from(expensive, ([key,n])=>[records.get(key),n,records.get(key).triangles*n])
         .sort((a,b)=>b[2]-a[2]).slice(0,5)
-      return '<article><img alt="" src="../../../docs/media/districts/'+s.image+'.webp">'+
+      return '<article><img alt="" src="../archive/briefing-thumbnails/'+s.image+'.webp">'+
         '<div class="eyebrow">District mesh · '+number(d.batches)+' batches</div><h2>'+d.title+'</h2>'+
         '<div class="pair"><strong>'+number(d.triangles)+' triangles</strong><b>'+(100*d.triangles/cap).toFixed(1)+'% of limit</b></div>'+
         gauge(d.triangles,cap)+'<p>'+number(cap-d.triangles)+' V16 triangles left. The static page cache uses '+mesh.toFixed(1)+' MiB.</p>'+
@@ -62,7 +62,7 @@ const Budget = (() => {
       '<p>The exporter groups matching furniture and vehicles after paint and material checks. Each shared mesh lives outside the V16 limit. Its visible copies still cost triangles to draw.</p></article>'+
       '<article><div class="eyebrow">Print room</div><h3>256 of 256 wall layers occupied</h3>'+gauge(256,256)+
       '<p>20 shared layers, 145 Highcross plates and 91 Blackpine plates. At 384² RGB8 with mips this is about <b>144 MiB</b> on every map. Reuse existing plates or pack several signs into one sheet.</p>'+
-      '<p>The three smaller maps account for 43.97 MB in the 244.47 MB browser manifest. Only the current district uploads its geometry.</p></article></div></div>'
+      '<p>The browser manifest now covers Highcross and Blackpine Works in 191 MB. Only the current district uploads its geometry.</p></article></div></div>'
   }
   return {cap, view}
 })()

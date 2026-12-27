@@ -109,7 +109,7 @@ test('the Armoury night clip follows the selected frame and keeps the build',asy
   await link.click();
   const dialog=page.getByRole('dialog',{name:'Kite'});
   await playing(dialog.locator('video'),4.8);
-  await expect(dialog.locator('[aria-current]')).toContainText('Switch House');
+  await expect(dialog.locator('[aria-current]')).toContainText('Station Avenue');
   await dialog.locator('.od-cc').click();
   await expect.poll(()=>dialog.locator('video').evaluate(v=>v.textTracks[0].cues?.[0]?.text)).toContain('pistol');
   await dialog.locator('.od-close').click();

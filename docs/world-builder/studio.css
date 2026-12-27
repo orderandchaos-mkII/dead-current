@@ -81,7 +81,7 @@ h1{font:400 clamp(66px,7.2vw,119px)/1.06 var(--cond);text-transform:uppercase;le
 #reveal:has(input:is(:hover,:focus-visible,:active)) svg{background:var(--mint)}
 #drag-help{margin-top:12px;font-weight:400;font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px}
 .district-links p{margin-top:14px}
-.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.4vw,24px);margin-top:32px}
+.maps{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(12px,1.4vw,24px);margin-top:32px}
 .maps a{display:flex;align-items:flex-end;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.63;padding:clamp(18px,1.8vw,36px);clip-path:var(--cut);background:var(--wash)}
 .maps img,.maps a:after{position:absolute;inset:0;height:100%;object-fit:cover;z-index:-2;transition:transform .22s}
 .maps a:after{content:"";z-index:-1;background:linear-gradient(0deg,#01050ceb,transparent 80%)}

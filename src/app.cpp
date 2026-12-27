@@ -146,6 +146,9 @@ void App::loadProfile(const string &file) {
     save();
 }
 void App::show(Page n) {
+    // Studio previews are local and cannot leak into the next briefing.
+    if(!online && !alive && !game.live() && !mapSize::playable(game.bits.district))
+        game.selectDistrict(mapSize::first);
     if(n==RaidMap) {
         if((page!=Base && page!=Briefing && page!=Raid && page!=Help) ||
            v.descent>=0 || (alive && game.held(id)))return;
@@ -530,9 +533,9 @@ void App::event(const SDL_Event &e) {
         }
         if (page == Briefing && !online) {
             if (c == SDL_SCANCODE_LEFT)
-                chooseDistrict((game.bits.district + districtCount - 1) % districtCount);
+                chooseDistrict(mapSize::cycle(game.bits.district,-1));
             if (c == SDL_SCANCODE_RIGHT)
-                chooseDistrict((game.bits.district + 1) % districtCount);
+                chooseDistrict(mapSize::cycle(game.bits.district,1));
             if (c == SDL_SCANCODE_N) game.night = !game.night;
         }
     }
@@ -1327,7 +1330,14 @@ void App::initLiveHotReload(const string &assets) {
 }
 
 void App::enterLivePlay(bool walkOnly, bool useTeleport) {
-    game.selectDistrict(2);
+    // Slot 2 is reserved for the studio's local, validated import. It
+    // cannot be selected through the district picker or on a server.
+    if(online || game.live() || !liveRev || !scene.studioMesh.get()){
+        notify("Publish a district from World Studio first.");
+        return;
+    }
+    game.bits.district=2;
+    game.reset();
     if (game.command(id, {Action::Deploy})) {
         alive = true;
         show(Raid);

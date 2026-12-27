@@ -78,7 +78,7 @@ inline void meleeStills(App &app,const string &folder,const string &mode) {
     auto &cam=app.v;
     auto &other=game.a[1];
 #ifdef DC_FULL_DISTRICTS
-    const Vec place{-91.f,168.3f};
+    const Vec place{0,-27};
 #else
     const Vec place{9.14f,-18.9f};
 #endif

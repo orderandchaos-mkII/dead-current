@@ -20,7 +20,7 @@ Press **X** to see the seven regions, bleeding rates and what each treatment wou
 
 **600 HP** is the sum of those seven regions at full health. One disabled leg alone leaves 55% walking speed and roughly half normal jump height. Walking speed has a 32% floor even when both legs are out. Walking and taking the stairs do not charge jump damage. A player who has just stopped the bleeding can take the long way out.
 
-**Leaving with a bad leg.** Stay on the [extraction pad](captures/routes/switchyard-charging.png) outside the red ring while the portal forms. Stepping off resets your four-second charge. When **PORTAL OPEN** appears, stand up and walk towards the centre. Press **Space** about a step away to jump through. The open portal supports your takeoff even with both legs disabled. You still need 20 stamina.
+**Leaving with a bad leg.** Stay on the [extraction pad](captures/routes/highcross-charging.png) outside the red ring while the portal forms. Stepping off resets your four-second charge. When **PORTAL OPEN** appears, stand up and walk towards the centre. Press **Space** about a step away to jump through. The open portal supports your takeoff even with both legs disabled. You still need 20 stamina.
 
 | Supply | Use it for | What remains |
 |---|---|---|

@@ -13,7 +13,7 @@ float dot(Vec a,Vec b) {return a.x*b.x+a.z*b.z;}
 
 // Use deployed players and the real district broad phase. Leave the firing
 // lanes clear of random patrols, other arrivals and the exchange timer.
-std::unique_ptr<Game> range(int district=0) {
+std::unique_ptr<Game> range(int district=mapSize::first) {
     auto g=std::make_unique<Game>(1245);
     CHECK(g->selectDistrict(district));
     for(int i:{0,1}) {
@@ -478,7 +478,7 @@ void guard() {
 } // namespace
 
 int main() try {
-    for(int i=0;i<districtCount;i++) {
+    for(int i:dc::mapSize::rotation) {
         distances(i);
         cover(i);
     }

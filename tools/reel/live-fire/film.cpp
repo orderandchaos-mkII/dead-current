@@ -39,7 +39,6 @@ void action(Canvas &c,const Clip &cut,int n){
     if(tall&&which=="keel-ride")offset=180+142*std::sin(pi*phase);
     if(tall&&which=="lumen-left")offset=243;
     if(tall&&which=="breaker-orbit")offset=131;
-    if(tall&&which=="morrow-orbit")offset=205;
     if(n<24)scale=1+.12f*(1-fast(0,24,n));
     if(n>=864&&n<960){
         scale=(tall?1.04f:1.21f)+phase*.12f;

@@ -2,13 +2,13 @@
 
 In a long street, look for a route from a doorway to the next solid object. Leave the middle of the junction visible so players can watch the crossing. A clear lane along a bridge lets a runner choose between committing to the far bank and breaking for the nearest vehicle.
 
-## Districts
+## Retired district studies
 
 * **Switchyard.** A rail crew has stopped on the northern crossing. The warehouse bridge has flood equipment on one bank and ballast on the other. Farther south, leave the level crossing clear and stack steel, sleepers and containers parallel to the sidings. The stacked wrecks close part of the inspection lane beside the brake shop. At the coach garage, a trestle marks the crash and a field service pickup waits beyond it.
 * **Breakwater.** Route 07 is stranded on Red Sluice. A runner can use the bus body and the sandbag positions on the approach. The narrow landing stages have shore power, ballast cages and maintenance bikes. Keep the junctions with the ferry causeway open. The two additional shelters serve the Ferry Shed approach and Tide Quay. The refuse lorry collects behind the market. Fallen trees and rocks stay on land.
 * **Meridian Ward.** The Far Star rank shares a stop with Route 07. Small deliveries, soup carts and phone booths belong by the late shops. Bins sit behind the flats and the larger loads go to Night Press, Transit and Despatch. The market retains a long line of fire down the carriageway. The exchange checkpoint has a second descent from the tower.
 
-Inspect the [Switchyard post](../../docs/atlas/index.html#map?district=Y&pin=YD415), [Breakwater post](../../docs/atlas/index.html#map?district=B&pin=BD377) or [Meridian post](../../docs/atlas/index.html#map?district=M&pin=MD507) to follow either staircase.
+The archived placements for [Switchyard](archive/retired/data-Y.js), [Breakwater](archive/retired/data-B.js) and [Meridian Ward](archive/retired/data-M.js) pair each watchtower (YD415, BD377 or MD507) with both staircases.
 
 The [address list](../../tools/studio-rs/src/dressing/addresses.rs) places the checkpoints, stock, forecourts and banks. A fitting can move up to two metres to clear an obstruction. [Traffic](../../tools/studio-rs/src/dressing/traffic.rs) projects specific stops onto a nearby kerb and fills eligible stretches according to neighbouring businesses. It checks the whole vehicle against roads, entrances, corners and other vehicles. [Verges](../../tools/studio-rs/src/dressing/verges.rs) place trees on soil or in a bed when the verge is paved.
 

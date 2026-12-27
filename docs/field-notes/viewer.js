@@ -8,17 +8,19 @@
   const lookup=new Map(all.map(i=>[i.id,i]))
   const icon=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
   const two=n=>String(n).padStart(2,'0')
+  const seconds=Math.round(movies.reduce((sum,m)=>sum+m.frames,0)/30)
+  byId('total-time').textContent=two(Math.floor(seconds/60))+':'+two(seconds%60)
   const megabytes=bytes=>(bytes/1e6).toFixed(bytes>=100e6?0:1)+' MB'
   const link=(file,label,size)=>`<a class="asset-link" href="${file}" download>${label}<span>${size}</span>${icon('save')}</a>`
   byId('bundles').innerHTML=web?
-    link(release+'Dead-Current-Press-Kit.zip','Press kit','536 MB')+link(release+'Dead-Current-Films.zip','All films','1.68 GB'):
-    link('Guide/Shot-List.csv','Shot list','122 files')+link('README.md','Pack guide','MD')
+    link(release+'Dead-Current-Press-Kit.zip','Press kit','493 MB')+link(release+'Dead-Current-Films.zip','All films','1.09 GB'):
+    link('Guide/Shot-List.csv','Shot list',(all.length+2*weather.length)+' files')+link('README.md','Pack guide','MD')
   const filmLabels={Promos:'Trailers',Vertical:'Vertical',Playthroughs:'Full raids',Districts:'Districts',Textures:'Textures',Clips:'Clips'}
   const stillLabels={All:'All',Places:'Places',Raids:'Raids',Horrors:'Horrors',Skirmishes:'Skirmishes',Raider:'Raider'}
   const intro={
     Vertical:'Three 15-second cuts framed for portrait screens.',
-    Playthroughs:'Five uninterrupted solo runs from deployment to extraction. Automated controls, prepared loadouts and live game AI. Jump to events in the player.',
-    Districts:'Eight camera moves through each district, from the waterfront to the forest.',
+    Playthroughs:'Two uninterrupted solo runs from deployment to extraction. Automated controls, prepared loadouts and live game AI. Jump to events in the player.',
+    Districts:'Eight camera moves through each district, from tower blocks to the forest.',
     Clips:'Raid excerpts, a character fitting and directed encounters. Clear Sight shows the fight without the HUD.',
     Textures:'Follow rain across the streets, inspect the game’s texture plates and walk beneath Blackpine’s canopy.'
   }
@@ -34,6 +36,7 @@
     for(const [value,label] of Object.entries(labels)){
       const button=document.createElement('button')
       const count=items.filter(i=>value==='All'||i.section===value).length
+      button.dataset.section=value
       button.innerHTML=label+' <small>'+two(count)+'</small>'
       button.setAttribute('aria-pressed',String(value===state[key]))
       button.onclick=()=>{
@@ -47,7 +50,7 @@
   }
   function movieCards(){
     const items=filmRows(), holder=byId('movies')
-    holder.className='grid roll'+(state.reel==='Vertical'?' tall':items.length>=4?' many':'')
+    holder.className='grid roll'+(state.reel==='Vertical'?' tall':items.length===2?' pair':items.length>=4?' many':'')
     byId('film-intro').textContent=intro[state.reel]||''
     holder.innerHTML=items.map(v=>`<button class="card" data-open="${v.id}" aria-label="Play ${v.title}, ${v.category}, ${v.duration}">
       <span class="poster"><img loading="lazy" src="${v.thumb}" alt=""><span class="play">${icon('play')}</span>
@@ -56,6 +59,11 @@
   }
   function photoCards(){
     const list=photoRows(), visible=list.slice(0,visibleCount())
+    const inArea=photos.filter(p=>!state.area||p.area===state.area)
+    for(const b of byId('subjects').children){
+      const section=b.dataset.section
+      b.querySelector('small').textContent=two(section==='All'?inArea.length:inArea.filter(p=>p.section===section).length)
+    }
     byId('photos').innerHTML=visible.map(p=>`<button class="card" data-open="${p.id}">
       <span class="poster"><img loading="lazy" src="${p.thumb}" alt=""><span class="thumb-id">${p.id}</span></span>
       <span class="row"><strong>${p.title}</strong><span class="by">${p.area}</span></span></button>`).join('')
@@ -110,7 +118,7 @@
     locationList.append(b)
   })
   compare(0)
-  byId('weather-film').onclick=()=>open('V17',weather[state.scene].frame/30)
+  byId('weather-film').onclick=()=>open('V11',weather[state.scene].frame/30)
 
   const modal=byId('view'),stage=byId('stage'),details=byId('details')
   const chapterBox=byId('marks'),download=byId('download'),notice=byId('notice')

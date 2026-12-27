@@ -6,17 +6,17 @@ namespace dc {
 // shipping meshes, terrain, lighting, fog volumes and film pass.
 inline void encounterStills(App &app, const string &folder) {
     constexpr int w=stillWidth, h=stillHeight;
-    // Local blocking on the loading apron. Keep the dedicated simulation
+    // Local blocking on Station Avenue. Keep the dedicated simulation
     // fixtures on their original test pad in the small scenario build.
 #ifdef DC_FULL_DISTRICTS
-    constexpr Vec pad{-91.f,166.38f};
+    constexpr Vec pad{0,-36};
 #else
     constexpr Vec pad{};
 #endif
     app.game=Game(1986u);
     app.alive=false;
     auto &g=app.game;
-    if (!g.selectDistrict(0) || !app.dispatch({Action::Deploy}))
+    if (!g.selectDistrict(mapSize::first) || !app.dispatch({Action::Deploy}))
         throw std::runtime_error("Cannot deploy for encounter captures");
     app.update(.001f);
     ultraStill(app.v);

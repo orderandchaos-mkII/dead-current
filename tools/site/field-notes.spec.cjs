@@ -15,7 +15,7 @@ test('Media opens Field Notes without requesting a movie or game assets',async({
   await link.click()
   await expect(page).toHaveURL(base+'field-notes/index.html')
   await expect(page.locator('#movies .card')).toHaveCount(3)
-  for(const [i,n] of [3,3,5,5,4,10].entries()){
+  for(const [i,n] of [3,3,2,2,4,10].entries()){
     await page.locator('#reels button').nth(i).click()
     await expect(page.locator('#movies .card')).toHaveCount(n)
   }
@@ -38,10 +38,14 @@ test('The gallery compares weather and filters shots on narrow screens',async({p
   await page.goto(base+'field-notes/index.html#screenshots')
   await page.selectOption('#area','Blackpine Works')
   await page.locator('#subjects button').nth(1).click()
-  await expect(page.locator('#photos button')).toHaveCount(6)
-  await page.locator('#subjects button').nth(5).click()
-  await expect(page.locator('#found')).toContainText('No images')
+  await expect(page.locator('#found')).toContainText('12 of 15 images')
   await page.locator('#show').click()
+  await expect(page.locator('#photos button')).toHaveCount(15)
+  await page.locator('#subjects button').nth(3).click()
+  await expect(page.locator('#found')).toContainText('9 of 9 images')
+  await expect(page.locator('#subjects button').nth(3).locator('small')).toHaveText('09')
+  await page.selectOption('#area','')
+  await page.locator('#subjects button').first().click()
   await expect(page.locator('#photos button')).toHaveCount(12)
   await page.locator('#show').click()
   await expect(page.locator('#photos button')).toHaveCount(80)

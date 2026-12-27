@@ -1,19 +1,16 @@
 # Inside Dead Current
 
-When the switchboard stayed online, people kept working. A parcel office in Switchyard has a telex desk and time sheets upstairs. At Breakwater, the café near the docks doubles as a fish counter. In Meridian Ward, the upstairs room at Tide Chapel is a ward with screens and treatment beds.
+In Highcross, search the ground floor of the Tenants’ Union for the travel case, or go upstairs at Outpatients to the blood bank. In Blackpine Works, the timber scales have survey records above the weigh floor and the dormitories have bunks for the garrison.
 
 The [original floor book](tools/studio-rs/src/rooms/addresses.rs), [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) and [Blackpine leases](tools/studio-rs/src/blackpine/tenants.rs) give each of the 588 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
 
 | District | Enterable buildings | Floors | Entrances | Breakable panes | Indoor searches | Upstairs |
 |---|---:|---:|---:|---:|---:|---:|
-| Switchyard | 72 | 99 | 218 | 151 | 347 | 36 |
-| Breakwater | 60 | 79 | 185 | 119 | 297 | 25 |
-| Meridian Ward | 82 | 138 | 174 | 187 | 293 | 73 |
 | [Highcross](design/maps/highcross/README.md) | 105 | 169 | 274 | 243 | 795 | 128 |
 | [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 600 | 38 |
-| **Total** | **403** | **588** | **1,105** | **866** | **2,332** | **300** |
+| **Subtotal excluding production halls** | **189** | **272** | **528** | **409** | **1,395** | **166** |
 
-Upstairs searches are included in the indoor count. Another 148 search points are outside, plus 45 in the big production halls at Blackpine. The count describes possible locations. A raid stocks a selection of them. At the start of each raid, Switchyard has eight ammunition tins, Breakwater has twelve, Meridian Ward has three, Highcross has eleven and Blackpine has eight. All 33 upstairs medical searches start with a trauma kit or at least two bandages. Two of the original kits sit on lodging-house sideboards.
+Upstairs searches count towards indoor searches. Blackpine has another 15 production halls with 100 entrances and 45 search points. Including those halls, the active atlas covers 204 enterable buildings, 287 floors and 628 entrances. A raid stocks a selection of the possible locations.
 
 ## Blackpine Works
 
@@ -23,7 +20,7 @@ The [Blackpine field guide](design/maps/blackpine/README.md#field-guide) covers 
 
 Open the [Highcross field guide](design/maps/highcross/README.md#field-guide) and choose **Plan & floors**. Select an address, then a level. **See inside** opens the view at the arrow. The 169 views use the same building and floor numbers as the [camera list](design/maps/highcross/floors.txt). The letters run from A at North Steps to F at the Heat Works. A03-2 is the radio enthusiast’s room, two flights up in the night nurse’s maisonette.
 
-## Original three districts
+## Retired building kits for reuse
 
 Use the codes in the [offline floor guide](tools/interiors/README.md). The first letter is the district and the number after the dash counts from 1 at street level. These are room references, separate from the public atlas pin IDs.
 

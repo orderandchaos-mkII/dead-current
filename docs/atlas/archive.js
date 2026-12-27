@@ -68,11 +68,11 @@
     }
     return cache.get(path)
   }
-  const districts={Y:'Switchyard',B:'Breakwater',M:'Meridian Ward'}
+  const districts={H:'Highcross',P:'Blackpine Works'}
   const config={
-    map:['Maps',['blocks.js?v=2','map.js?v=3']],
-    props:['Prop viewer',['shelf.js','placements.js','library.js','new-props.js','model.js','props.js']],
-    turntables:['Turntables',['shelf.js','placements.js','../profiles.js','cast.js','turntables.js']],
+    map:['Maps',['blocks.js?v=4','map.js?v=5']],
+    props:['Prop viewer',['shelf.js?v=2','placements.js?v=2','library.js','new-props.js','model.js','props.js']],
+    turntables:['Turntables',['shelf.js?v=2','placements.js?v=2','../profiles.js?v=4','cast.js','turntables.js']],
     topology:['Topology',['topology/index.js','topology-render.js','topology.js']]
   }
   const url=(tab,values={})=>{
@@ -108,8 +108,11 @@
     const sources=config[tab][1].slice()
     if(tab==='map'){
       const k=params.get('district')
-      const data='data-'+(Object.hasOwn(districts,k)?k:'Y')+'.js'
-      sources.push(window.FieldHistory?.data(data)||data+'?v=3')
+      if(k&&!Object.hasOwn(districts,k)){
+        for(const field of ['district','pin','shot','view','layers','light'])params.delete(field)
+      }
+      const data='data-'+(params.get('district')||'H')+'.js'
+      sources.push(window.FieldHistory?.data(data)||data+'?v=4')
     }
     stage.innerHTML='<div class="loading">Opening '+config[tab][0].toLowerCase()+'…</div>'
     try{

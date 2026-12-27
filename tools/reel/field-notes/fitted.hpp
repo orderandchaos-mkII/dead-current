@@ -7,7 +7,7 @@ struct FittingShot {
     bool read(std::istringstream &r) {
         return bool(r>>s.tag>>s.area>>s.length>>s.sky>>s.at.x>>s.at.z>>s.pan>>facing>>depth
                      >>from>>to>>height>>centre>>lens>>layers>>steps>>shoot>>s.body>>weapon) &&
-          s.area>=0 && s.area<districtCount && s.length>0 && s.sky<6 &&
+          mapSize::playable(s.area) && s.length>0 && s.sky<6 &&
           layers>=0 && layers<=4 && lens>=1 && lens<=6 && weapon>=0 && weapon<7;
     }
 };

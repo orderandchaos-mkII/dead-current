@@ -73,6 +73,9 @@ h3{font-size:clamp(27px,2.2vw,41px)}
 .roll{grid-template-columns:repeat(3,minmax(0,1fr))}
 .roll.many,.frames{grid-template-columns:repeat(4,minmax(0,1fr))}
 .roll.tall{max-width:1060px}
+@media(min-width:711px){
+  .roll.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .card{text-align:left;min-width:0;align-self:start}
 .poster{display:block;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;background:#050c0f}
 .tall .poster{aspect-ratio:9/16}

@@ -18,14 +18,17 @@ inline void occupiedSurvey(App &app,const string &folder){
             throw std::runtime_error("Could not recreate raid");
         return game;
     };
-    auto advance=[](Game &g,int seconds){
+    auto advance=[](Game &g,int seconds,auto onArrival){
         while(g.time<60*seconds && g.live()){
             if(g.time%60==0){g.events.clear();g.effects.clear();}
             g.step();
+            if(g.time>=militiaStart && g.time<militiaStart+60)
+                for(int j=clients;j<firstVisitor;j++)
+                    if(g.a[j].hp>0 && g.a[j].faction==1)onArrival(j);
         }
     };
-    for(int district=0;district<districtCount;++district){
-        const string key(1,"YBMHP"[district]);
+    for(int district:mapSize::rotation){
+        const string key=district==mapSize::highcross?"H":"P";
         std::ofstream out(folder+key+"-points.tsv");
         if(!out)throw std::runtime_error("Missing survey folder");
         out.precision(9);
@@ -51,9 +54,10 @@ inline void occupiedSurvey(App &app,const string &folder){
             }
             if(a.faction==1){
                 const int post=g.bots[id].post;
+                if(post<0 || post>=originalPosts)return -1; // Moving circuits have no fixed camera.
                 return post<4?post:visitsEnd+(post-4);
             }
-            return 4+nearest(a.pos,m.nests);
+            return id>=roamingStart?-1:4+nearest(a.pos,m.nests);
         };
         const int visitsEnd=4+int(m.nests.size()+m.rivals.size()+m.visits.size());
         vector<vector<Angle>> sites(visitsEnd+int(m.watches.size()));
@@ -75,14 +79,16 @@ inline void occupiedSurvey(App &app,const string &folder){
                     for(int k:home)if(k>=0 && sites[k].empty())need=true;
                     if(!need)break;
                 }
-                advance(g,seconds);
+                // Register the first tick each member of the staggered watch
+                // appears, exactly as in the activity survey.
+                advance(g,seconds,[&](int j){
+                    if(home[j]>=0)return;
+                    home[j]=zone(g,j);
+                    start[j]=g.a[j].pos;
+                });
                 if(!g.live())break;
                 for(int j=clients;j<actors;j++){
                     const auto &a=g.a[j];
-                    if(seconds*60==militiaStart && a.faction==1 && a.hp>0) {
-                        home[j]=zone(g,j);
-                        start[j]=a.pos;
-                    }
                     int k=home[j];
                     if(k<0 || a.hp<=0 || a.speed<.28f)continue;
                     const int age=seconds-(patrol(k)?militiaStart/60:0);
@@ -96,7 +102,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                     // defended workplace for the guarded interiors sheet.
                     // Prefer actual indoor sightings even when the group
                     // is more spread out and easier to frame in the yard.
-                    const auto room= k==(district==1?2:3)
+                    const auto room= k==3
                         ?std::find_if(m.interiors.begin(),m.interiors.end(),
                             [&](const auto &b){return b.contains(a.pos);})
                         :m.interiors.end();
@@ -161,10 +167,14 @@ inline void occupiedSurvey(App &app,const string &folder){
                 if(repeat)continue;
                 auto game=begin(district,c.run);
                 auto &g=*game;
-                if(patrol(k))advance(g,militiaStart/60);
-                if(zone(g,c.id)!=k||dist(c.spawn,g.a[c.id].pos)>.001f)
-                    throw std::runtime_error("Wrong home "+id);
-                advance(g,c.seconds);
+                bool matched=false;
+                auto check=[&](int id){
+                    if(id==c.id && !matched)
+                        matched=zone(g,id)==k && dist(c.spawn,g.a[id].pos)<=.001f;
+                };
+                if(!patrol(k))check(c.id);
+                advance(g,c.seconds,check);
+                if(!matched)throw std::runtime_error("Wrong home "+id);
                 Actor &player=g.a[0],&subject=g.a[c.id];
                 if(subject.hp<=0||dist(c.target,subject.pos)>.001f||subject.speed<.28f||blocked(c.eye,g.bits))
                     throw std::runtime_error("Patrol diverged "+id);

@@ -7,7 +7,7 @@ Field.shelf=function({name,type,items,params,groups,first,thumb,content,selected
   const abort=new AbortController()
   let id=ids.includes(params.get('id'))?params.get('id'):first
   let shown=ids,active=Object.hasOwn(groups,params.get('group'))?params.get('group'):''
-  const hero=type==='props'?'Y-track':'M-reverse'
+  const hero=type==='props'?'P-feature24':'H-feature27'
   const label=key=>items[key].name||items[key].title
   const suffix=type==='props'?'models':'characters'
   stage.innerHTML=`<section class="viewer ${type}">

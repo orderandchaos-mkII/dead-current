@@ -243,7 +243,7 @@ void selectors() {
     CHECK(drum.valid() && drum.capacity()==26 && drum.reloadSeconds()>fast.reloadSeconds());
 }
 void availability() {
-    for(int district=0;district<districtCount;district++) {
+    for(int district:dc::mapSize::rotation) {
         std::array<int,Count> found{};
         Game g(412);
         CHECK(g.selectDistrict(district));

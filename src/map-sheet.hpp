@@ -11,7 +11,7 @@ enum Ink { Soil, Yard, Water, Tree, OpenRoof, Shutter, Street, Verge, Steel, Lam
 // 612 × 884 m, preserving square pixels and a narrow bleed on each axis.
 constexpr float extent(int area){return area==4 ? 2.25f : area==3 ? 2.125f : 1.f;}
 inline constexpr const char *files[]={
-    "switchyard-map.bin.gz","breakwater-map.bin.gz","meridian-map.bin.gz",
+    nullptr,nullptr,nullptr,
 #ifdef DC_HIGHCROSS
     "highcross-map.bin.gz",
 #endif

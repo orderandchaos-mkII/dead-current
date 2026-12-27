@@ -131,7 +131,7 @@ void itemDelay(int district) {
     matches(g,replica,0);
     // A frame from the preceding raid must never undo a new deployment.
     g.settle(0,true);
-    CHECK(g.selectDistrict((district+1)%districtCount) && g.command(0,{A::Deploy}));
+    CHECK(g.selectDistrict(mapSize::cycle(district,1)) && g.command(0,{A::Deploy}));
     CHECK(host.refresh(g,0) && remote.receive(host.contents,replica,0));
     CHECK(remote.observe(host.motion(g,0),sample,replica,0) && remote.ready());
     CHECK(!remote.observe(changedMotion,sample,replica,0));
@@ -274,6 +274,6 @@ void storageAndEscrow() {
 }
 }
 int main() try {
-    for(int d=0;d<districtCount;d++) {districtExtent(d);itemDelay(d);}
+    for(int d:dc::mapSize::rotation) {districtExtent(d);itemDelay(d);}
     lateRaid();fullRaid();storageAndEscrow();
 } catch (const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

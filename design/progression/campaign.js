@@ -1,13 +1,13 @@
-/* Branches in presentation order. The five original contracts retain their
-   item, vendor, site and cash award. New text and component grants are proposals. */
+/* Offline Kestrel and Silt Marsh study. Its five baseline jobs use the sites
+   from design/maps/flows.js. The ten live contracts are in src/gear.hpp. */
 'use strict'
 const Campaign = (() => {
   const ranks=[0,2,5,8,12]
   const level=count=>ranks.filter(goal=>count>=goal).length
   const traders={
-    M:{name:'Mara Venn',role:'Field medic',portrait:'mara',arc:'Two admissions',
-      question:'Who paid for the second bed on the night of the flood?',
-      chapters:['The girl on the wire','The second ward','A bed on each bank','Roll call','Night sister'],
+    M:{name:'Mara Venn',role:'Field medic',portrait:'mara',arc:'Field medicine',
+      question:'What does the ward need to keep operating?',
+      chapters:['Recovery','Field records','Ward access','Rescue signals','Night duty'],
       stock:[
         ['Water','Ration','Bandage','Patch','Trauma','Salts','Antiserum','Glowstick'],
         ['Flare','Cell'],
@@ -50,63 +50,63 @@ const Campaign = (() => {
   }
 
   job('M1','Dead air',140,{Filter:2,Brine:2},
-    'My brother went off air in 1980. Last night his voice came back.',
-    'Seven knocks. Then a little girl asking him to undo her belt. That’s me on the roof. Keep a thumb on the spool. Feel it pulling?',
+    'Recover the recording and extract with it sealed.',
+    'Recording delivered.',
     'K0 Recover the recording from the freight crate and deliver it sealed.')
   job('M2','Salt hymn',340,{Filter:2,Tape:1,Cloth:2},
-    'They dug a choir out of the mud. Bring me the idol before it sings.',
-    'Mum wrote Eli on a slip and rolled it up inside the idol. On the back she wrote Mara. That’s the side she held against her palm.',
+    'Recover the salt idol from the reliquary.',
+    'Salt idol delivered.',
     'S0 Take the salt idol from the reliquary and carry it home.')
   job('M3','Admit one',165,{Cloth:2,Brine:2},
-    'Mum used to work casualty. She saved every scrap of carbon. Try the trolley with the broken brake.',
-    'Two girls, nine years old, same name. The one in bed four had a burn right across her palm. Give me your hand. Here. As wide as that.',
+    'Find the admissions sheet on the medical trolley.',
+    'Admissions sheet recovered.',
     'K3 Lift the lower copy of the admissions sheet from the medical trolley.')
   job('M4','The boat lamp',190,{Filter:3,Plate:2},
-    'When the road went under I ran a surgery in a cinema. Flash the old call from the shop window. Nell will know it.',
-    'She sent the date in little groups of light. I had to do it on my fingers. It was the night they admitted us.',
+    'Signal from the shop window and record the reply.',
+    'Signal sent and reply copied.',
     'K5 Set the display lamp to two long flashes and one short.',
     'S6 Take a rubbing of the reply on the ticket clerk’s slate.')
   job('M5','Left hand',215,{Shuttle:1,Tape:2},
-    'The ferry children made handprints on the waiting-room wall. I put my left one up high so it’d stay dry.',
-    'Her print’s on top of mine. Look where the red paint went through the bandage. That little sod got higher than me.',
+    'Compare the handprints under the treatment light.',
+    'Gauze pattern identified.',
     'S6 Match the two handprints above the waiting bench.',
     'S3 Hold the paper under the treatment light until the gauze pattern shows.')
   job('M6','Bed four',235,{Lamp:1,Brine:2},
-    'There was a charge for a skin graft on the back of Mum’s bill. The address is a flour store.',
-    'A whole ward in there. With beds for six. The Authority struck it off the books because the floor was an inch too low.',
+    'Trace the hospital freight and check the fourth bed number.',
+    'Freight destination and bed number checked.',
     'K2 Copy the destination stencil on the old hospital freight.',
     'S2 Pull back the sacking over the row of bed numbers. Read the fourth.')
   job('M7','Below the line',255,{Cloth:1,Filter:2},
-    'They still use that ward in a flood. I’m putting a lamp in the loft. When you try it, keep out of the window.',
-    'First boat was a woman in a yellow coat with an infant tucked into it. Second one was full of beds. Somebody kept the keys.',
+    'Fit the rescue lamp and check the arrivals board.',
+    'Rescue lamp tested and arrivals board checked.',
     'S4 Set the brass shutter on the rescue lamp to narrow.',
     'S2 Fit the shutter behind the loft grille and keep the beam on for six seconds.',
     'S6 Check the arrivals board for a chalk cross next to the ward.')
-  job('M8','The burn book',275,{Braid:1,Filter:3},
-    'Mum hid her nursing book in a flour tin. Take a look at the pages where the corners stick together.',
-    'She dressed that hand every morning for six days. On the seventh page there’s a bill for two coach tickets. I still have one.',
+  job('M8','Travel book',275,{Braid:1,Filter:3},
+    'Check the ticket numbers against the staff travel book.',
+    'Ticket numbers checked.',
     'S2 Peel the cover from the tin under the farm rack.',
     'K5 Compare both ticket numbers with the staff travel book.')
   job('M9','One fare owing',290,{Flask:1,Brine:3,Blank:1},
-    'I rang the old coach company. I let it ring for an hour. A driver asked if I still wanted him to wait.',
-    'His sheet says he took two children to the relay. Then someone gave him a day’s pay to drive the empty coach into the river.',
+    'Contact the coach depot and trace the vehicle in the salvage ledger.',
+    'Dispatch call logged and registration checked.',
     'K5 Set the booth selector to the coach depot.',
     'K0 Listen through the dispatch call without breaking contact for eight seconds.',
     'S6 Look for the coach registration in the salvage ledger.')
   job('M10','Carbon paper',310,{Lamp:1,Tape:2},
-    'All these years I thought I knew the size of Mum’s writing. I’ve been reading the top copy.',
-    'She wrote hard enough to leave a mark three pages down. “If I don’t come, release them both to Eli.” That’s a discharge order.',
+    'Match the order to the casualty register.',
+    'Register checked.',
     'S0 Lay the order in the light under the altar lip.',
     'K3 Align the torn edge with the foot of the casualty register.')
-  job('M11','Two calls for Sister',335,{Flask:1,Filter:4,Cloth:2},
-    'The ward bell used to ring at North Relay. I want it back on the board, even if nobody’s down there.',
-    'First call was for hot water. Second was a little girl who wanted her dress off the line before the rain got to it. I asked her what colour. She said she’d wait for Mum.',
+  job('M11','Ward bell',335,{Flask:1,Filter:4,Cloth:2},
+    'Reconnect the ward bell to the nursing board.',
+    'Both contacts tested and the ward bell restored.',
     'S2 Close the two bed-call contacts in number order.',
     'S3 Hold the gate bypass until both white lamps catch.',
     'K0 Plug the ward into the nursing board. Let the bell finish.')
-  job('M12','Next of kin',385,{Lamp:1,Flask:1,Brine:4},
-    'The ward across the water needs a name on the night rota. I want them to know somebody’s coming.',
-    'I put my name down twice. Once for each bed. I’ve taken the chair out of the chapel and put it by the receiver. You can sit in it if you like.',
+  job('M12','Night duty',385,{Lamp:1,Flask:1,Brine:4},
+    'Recover the night card, file a copy and post the signed card in the ward.',
+    'Night card posted.',
     'K3 Recover the blank night card from the changing bench.',
     'S0 File a copy under the chapel’s empty chair or leave it sealed for the ferry nurse.',
     'S2 Hang the signed card between beds three and four.')
@@ -233,7 +233,7 @@ const Campaign = (() => {
     'Fifty-nine men walked up to that microphone and gave their names. The last one stayed to say goodnight. In the flat above me a woman moved a chair right up to the radio.',
     'S6 Send the master to the ferry families or to the workers’ flats first.',
     'K1 Put the uncut recording on the public address line.',
-    'K0 Pull the red monitor lead after the last name. Leave the outgoing phone alone.')
+    'K0 Pull the red monitor lead after the last name.')
 
   // Additional objective rules. A borrowed instrument is scoped to a raid.
   // "Wear" and "inspect" never consume the checked equipment.
@@ -286,8 +286,8 @@ const Campaign = (() => {
     if(j.live)j.checks.unshift({verb:'deliver',item:j.live[1],amount:'1 marked copy',rule:'Secure the contract copy on extraction and hand it in once.'})
   }
   const coda={
-    title:'One minute left',requires:Object.keys(original),
-    text:'The five recordings share a hum. Ion lines them up and opens the outgoing side of the call to 17 November 1980. The voice is Eli’s. The breath is yours. The receiver stays on the hook for the next chapter.'
+    title:'Extraction',requires:Object.keys(original),
+    text:'On 26 November 1991, raiders locate the missing research in a flooded facility. A violet streak crosses the sky. A new rift opens and a Horror blocks the only extraction route.'
   }
   return {ranks,level,traders,offers,original,jobs,coda}
 })()

@@ -201,7 +201,7 @@ struct Roll {
     void bench();
     void play();
 };
-#include "../first-light/strike.inc"
+#include "strike.inc"
 #include "scenes.inc"
 void shoot(int argc,char **argv){
     check(argc>=6,"camera ASSETS/ WORK/ WIDTH PREVIEW-STEP PLAN [ROLL ...]");

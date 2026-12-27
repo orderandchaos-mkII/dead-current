@@ -42,7 +42,7 @@ inline constexpr Entry reports[]={
       "A heavy step wakes it. The shock takes your legs. Then it jumps. You hear the claws hit the bank just before the teeth close."},
      "Reach the bank before the rings close. Keep moving. The second circle can follow you onto dry ground.",10},
     {"Night Operator","Eye contact and a live cable","NORTH RELAY   /   TEST CIRCUIT",
-     {"Mara knew the boy on the first set in the shop window. On the twelfth he was an old man. All twelve wore the same red headphones.",
+     {"Twelve televisions in a shop window show the same face at different ages. The red headphones are identical on every screen.",
       "Some calls leave a dial tone in the room after the receiver goes down. Listen for a second pair of boots.",
       "The picture steadies when he finds a face. The shock pitches you forward. A loop of flex goes out low, even if he loses the picture."},
      "Look away. Get off the line he picked. The cord has weight behind it.",18},

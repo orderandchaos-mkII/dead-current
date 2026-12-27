@@ -15,22 +15,20 @@ async function plateReady(page){
     return drawn>2000
   })
 }
-test('all three district links, matching plates and live camera positions',async({page})=>{
+test('both district links, matching plates and live camera positions',async({page})=>{
   await page.goto(base+'index.html#world')
-  await expect(page.locator('#open-district')).toHaveAttribute('href',/district=Y/)
+  await expect(page.locator('#open-district')).toHaveAttribute('href',/district=H/)
   await page.locator('#district-tabs button').nth(1).click()
-  await expect(page.locator('#open-district')).toHaveAttribute('href',/district=B/)
-  await page.locator('#district-tabs button').nth(2).click()
-  await expect(page.locator('#open-district')).toHaveAttribute('href',/district=M/)
+  await expect(page.locator('#open-district')).toHaveAttribute('href',/district=P/)
   await page.click('#watch-post')
-  await expect(page.locator('#readout h2')).toContainText('Meridian Exchange')
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/MN001.webp')
+  await expect(page.locator('#readout h2')).toContainText('Furnace Control')
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/PN001.webp')
   await page.click('.scatter')
   await expect(page.locator('.scatter')).toHaveAttribute('aria-pressed','true')
   await page.click('.open-shot')
-  await expect(page.locator('#walk small').first()).toContainText('+'+encounters.MN001.seconds+'s')
+  await expect(page.locator('#walk small').first()).toContainText('+'+encounters.PN001.seconds+'s')
   await page.locator('#walk .angles [data-move]').first().click()
-  await expect(page.locator('#walk .plate')).not.toHaveAttribute('src','views/MN001.webp')
+  await expect(page.locator('#walk .plate')).not.toHaveAttribute('src','views/PN001.webp')
   await page.click('#to-map')
   await page.click('#dismiss')
   await page.click('[data-skin="compare"]')
@@ -39,14 +37,14 @@ test('all three district links, matching plates and live camera positions',async
   await page.locator('#mixture-amount').press('ArrowRight')
   await expect(page).toHaveURL(/blend=51/)
   await expect(page).toHaveURL(/split=1/)
-  await page.click('[data-zone="Y"]')
-  await expect(page.locator('h1')).toHaveText('Switchyard')
-  await expect(page.locator('[data-filter="building"] b')).toHaveText('72')
+  await page.click('[data-zone="H"]')
+  await expect(page.locator('h1')).toHaveText('Highcross')
+  await expect(page.locator('[data-filter="building"] b')).toHaveText('236')
   await plateReady(page)
   await shot(page,'atlas-plates')
   await page.click('[data-skin="plan"]')
-  await page.fill('#look','Y-001')
-  await page.locator('#answers [data-pin="Y-001"]').click()
+  await page.fill('#look','H-001')
+  await page.locator('#answers [data-pin="H-001"]').click()
   await expect(page.locator('#readout')).toContainText('2 entrances')
   await page.click('#bookmark')
   await page.reload()
@@ -66,12 +64,13 @@ test('building access and photo locations have independent counts and filters',a
   const street=page.locator('[data-filter="camera"]')
   const photos=page.getByRole('region',{name:'Photo locations'})
   for(const [key,buildingsCount,floors,doors,inside,outside] of [
-    ['Y',72,99,218,19,46],['B',60,79,185,21,48],['M',82,138,174,21,44]
+    ['H',236,169,274,44,65],['P',99,118,354,71,55]
   ]){
     await page.goto(atlas+'#map?district='+key+'&layers=building')
-    await expect(buildings).toHaveAccessibleName('Enterable buildings, '+buildingsCount)
+    await expect(buildings).toHaveAccessibleName((key==='H'?'Buildings, ':'Enterable buildings, ')+buildingsCount)
     await expect(buildings).toHaveAccessibleDescription(floors+' floors · '+doors+' entrances')
-    await expect(page.locator('.roof-key')).toHaveCount(0)
+    await expect(page.locator('.roof-key')).toHaveCount(key==='H'?1:0)
+    if(key==='H')await expect(page.locator('.roof-key span')).toHaveText(['Enterable 105','Sealed 131'])
     await expect(photos.locator('[data-filter]')).toHaveCount(2)
     await expect(indoor).toHaveAccessibleName('Interior photos, '+inside)
     await expect(street).toHaveAccessibleName('Street photos, '+outside)
@@ -98,11 +97,13 @@ test('building access and photo locations have independent counts and filters',a
     await photos.getByRole('button',{name:'Hide photo locations'}).click()
     await expect(page.locator('[data-filter][aria-pressed="true"]')).toHaveCount(0)
     await page.fill('#look','interiors')
+    if(inside>50)await page.click('#next-match')
     await expect(page.locator('#matches .result')).toHaveCount(inside)
+    await expect(page.locator('#next-match')).toHaveCount(0)
   }
 })
 test('building counts and floor details fit narrow screens',async({page})=>{
-  for(const [width,height,key,floors] of [[320,650,'Y','2 floors'],[800,890,'B','1 floor']]){
+  for(const [width,height,key,floors] of [[320,650,'H','2 floors'],[800,890,'P','2 floors']]){
     await page.setViewportSize({width,height})
     await page.goto(atlas+'#map?district='+key)
     if(width===320)await page.click('#layers')
@@ -126,7 +127,7 @@ test('building counts and floor details fit narrow screens',async({page})=>{
 test('the details card leaves eastern and southern pins visible',async({page})=>{
   for(const [width,height] of [[1440,900],[1030,820],[360,720],[840,390]]){
     await page.setViewportSize({width,height})
-    for(const id of ['Y08','B09','M06']){
+    for(const id of ['H06','P02','P07']){
       await page.goto(atlas+'#map?district='+id[0]+'&pin='+id)
       await expect(page.locator('#readout')).toBeVisible()
       await page.locator('.open-shot img').evaluate(img=>img.decode())
@@ -151,9 +152,9 @@ test('the details card leaves eastern and southern pins visible',async({page})=>
 })
 test('secondary landmarks connect the roof, approach and interior in both light settings',async({page})=>{
   for(const [pin,name,front,room] of [
-    ['Y08','Weighbridge','Y-front7','Y-room4'],
-    ['B08','Drain Works','B-front7','B-room8'],
-    ['B09','Red Sluice','B-front8','B-room10']
+    ['H04','Outpatients','H-front3','H-inside3'],
+    ['P07','Barracks One','P-front6','P-inside6'],
+    ['P04','Dispatch Scales','P-front3','P-inside3']
   ]){
     const district=atlas+'#map?district='+pin[0]
     await page.goto(district+'&pin='+pin)
@@ -175,7 +176,7 @@ test('secondary landmarks connect the roof, approach and interior in both light 
   }
 })
 test('the places reel reaches each district skyline in blackout',async({page})=>{
-  for(const [key,tag] of [['Y','Y-viaduct'],['B','B-harbour'],['M','M-clock']]){
+  for(const [key,tag] of [['H','H-feature3'],['P','P-feature8']]){
     await page.goto(atlas+'#map?district='+key)
     await page.locator('#reel [data-pin="'+tag+'"]').click()
     await page.click('.open-shot')
@@ -185,7 +186,7 @@ test('the places reel reaches each district skyline in blackout',async({page})=>
   }
 })
 test('open every moving shot in its own district with no private media',async({page})=>{
-  for(const k of ['Y','B','M']){
+  for(const k of ['H','P']){
     await page.goto(atlas+'#map?district='+k)
     await expect(page.locator('[data-filter="patrol"] b')).toHaveText('20')
     await page.selectOption('#film-type','occupied')
@@ -204,7 +205,7 @@ test('open every moving shot in its own district with no private media',async({p
   }
 })
 test('every district has an accurate paired roll, shutter pins and conditional extractions',async({page})=>{
-  for(const [key,name,tins] of [['Y','Switch House',8],['B','Cold Store 7',12],['M','Meridian Exchange',3]]){
+  for(const [key,name,tins] of [['H','Control Room',11],['P','Furnace Control',8]]){
     await page.goto(atlas+'#map?district='+key+'&pin='+key+'01')
     await expect(page.locator('#readout h2')).toHaveText(name)
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-front0.webp')
@@ -217,7 +218,7 @@ test('every district has an accurate paired roll, shutter pins and conditional e
     await page.reload()
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-inside0-night.webp')
     await expect(page.locator('[data-filter="gate"] b')).toHaveText('14')
-    await expect(page.locator('[data-filter="job"] b')).toHaveText('2')
+    await expect(page.locator('[data-filter="job"] b')).toHaveText('5')
     await expect(page.locator('[data-filter="ammo"] b')).toHaveText(''+tins)
     await page.fill('#look',key+'P01')
     await page.locator('#answers [data-pin="'+key+'P01"]').click()
@@ -228,9 +229,9 @@ test('every district has an accurate paired roll, shutter pins and conditional e
   }
 })
 test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
-  for(const key of 'YBM'){
+  for(const key of 'HP'){
     await page.goto(atlas+'#map?district='+key)
-    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({Y:26,B:19,M:47}[key]))
+    await expect(page.locator('[data-filter="stair"] b')).toHaveText(String({H:49,P:18}[key]))
     const pins=await page.evaluate(k=>window['Plates'+k].markers,key)
     await page.click('[data-only="loot"]')
     await expect(page.locator('#film-type')).toHaveValue('supplies')
@@ -257,7 +258,7 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await shot(page,'atlas-rack-'+key)
     await inspect(pins.find(p=>p.name==='Freight case'))
     await expect(page.locator('#readout')).toContainText('pink straps')
-    const supplies=pins.filter(p=>p.stair)
+    const supplies=pins.filter(p=>p.stair&&p.layer!=='job')
     const upper=supplies.find(p=>p.layer!=='medicine')
     await inspect(upper)
     await expect(page.locator('#readout')).toContainText(upper.room)
@@ -269,14 +270,16 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await expect(page.locator('#readout')).toContainText('turn at the landing')
     await page.locator('#readout .under > [data-pin="'+kit.id+'"]').click()
     await expect(page.locator('#readout h2')).toHaveText(kit.name)
-    const tower=pins.find(p=>p.model==='watchtower')
-    await inspect(tower)
-    expect(tower.access).toHaveLength(2)
-    for(const id of tower.access){
-      await page.locator('#readout .under > [data-pin="'+id+'"]').click()
-      await expect(page.locator('#readout')).toContainText('second way down')
-      await page.locator('#readout .under > [data-pin="'+tower.id+'"]').click()
-      await expect(page.locator('#readout h2')).toHaveText(tower.name)
+    // Reach a factory hall or a second floor from its real points of access.
+    for(const p of pins.filter(p=>p.model==='watchtower')){
+      await inspect(p)
+      expect(p.access).toHaveLength(2)
+      for(const id of p.access){
+        await page.locator('#readout .under > [data-pin="'+id+'"]').click()
+        await expect(page.locator('#readout')).toContainText('second way down')
+        await page.locator('#readout .under > [data-pin="'+p.id+'"]').click()
+        await expect(page.locator('#readout h2')).toHaveText(p.name)
+      }
     }
     await inspect(pins.find(p=>p.layer==='phone'))
     await page.locator('#readout .under > [data-pin="'+key+'F03"]').click()
@@ -285,12 +288,12 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
   }
 })
 test('a secondary shop selects its own interior and exterior',async({page})=>{
-  await page.goto(atlas+'#map?district=Y&pin=Y-001')
-  await expect(page.locator('#readout h2')).toHaveText('MOSS')
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/Y-room0.webp')
-  await page.locator('#readout [data-angle="Y-street0"]').click()
+  await page.goto(atlas+'#map?district=H&pin=H-021')
+  await expect(page.locator('#readout h2')).toHaveText('Flowers and newspapers')
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/H-room4.webp')
+  await page.locator('#readout [data-angle="H-street4"]').click()
   await page.reload()
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/Y-street0.webp')
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/H-street4.webp')
 })
 test('inspect models and jump to their placement or animation',async({page})=>{
   await page.goto(atlas+'#props?id=saloon-86')
@@ -312,22 +315,94 @@ test('inspect models and jump to their placement or animation',async({page})=>{
   await page.click('#speed')
   await expect(page.locator('#turn')).toHaveJSProperty('playbackRate',.5)
   await page.locator('#habitats [data-station]').first().click()
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src',/views\/[YBM]N/)
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src',/views\/[HP]N/)
 })
 test('small phones can move from patrol to street to district',async({page})=>{
   await page.setViewportSize({width:320,height:650})
-  await page.goto(atlas+'#map?district=Y&pin=YN025')
+  await page.goto(atlas+'#map?district=H&pin=HN025')
   await expect(page.locator('#readout h2')).toHaveText('Kiln Ox')
   await page.click('.open-shot')
-  await expect(page.locator('.walk-header small')).toContainText('+'+encounters.YN025.seconds+'s')
+  await expect(page.locator('.walk-header small')).toContainText('+'+encounters.HN025.seconds+'s')
   await expect(page.locator('#walk .plate')).toBeInViewport({ratio:.99})
   await expect(page.locator('#close-walk')).toBeInViewport({ratio:.99})
   await page.click('#close-walk')
   await page.click('#dismiss')
   await page.click('#layers')
-  await page.click('[data-zone="B"]')
-  await expect(page.locator('[data-filter="building"] b')).toHaveText('60')
+  await page.click('[data-zone="P"]')
+  await expect(page.locator('[data-filter="building"] b')).toHaveText('99')
   await page.setViewportSize({width:872,height:393})
   await expect(page.locator('#district')).toBeVisible()
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(872)
+})
+
+test('all ten contracts link from the homepage to the right container and floor',async({page})=>{
+  const names=new Set()
+  for(const [i,key] of ['H','P'].entries()){
+    await page.goto(base+'index.html#world')
+    await page.locator('#district-tabs button').nth(i).click()
+    const jobs=await page.locator('#contracts a').evaluateAll(links=>links.map(a=>({
+      url:a.href,title:a.querySelector('strong').textContent,where:a.querySelector('span').textContent
+    })))
+    expect(jobs).toHaveLength(5)
+    let upstairs=0
+    for(const job of jobs){
+      names.add(job.title)
+      await page.goto(job.url)
+      await expect(page.locator('#readout h2')).toHaveText(job.title)
+      const pin=await page.evaluate(k=>{
+        const id=new URLSearchParams(location.hash.split('?')[1]).get('pin')
+        return window['Plates'+k].markers.find(m=>m.id===id)
+      },key)
+      expect(pin.layer).toEqual('job')
+      expect(job.where).toBe(pin.building+(pin.level?' · upstairs':''))
+      const card=page.locator('#readout')
+      await expect(card.locator('.objective')).toBeInViewport({ratio:1})
+      for(const text of [pin.address,pin.trader,pin.container,pin.item==='Prism'?pin.item:pin.item.toLowerCase()])await expect(card).toContainText(text)
+      await expect(card.locator('.open-shot img')).toHaveAttribute('src','views/'+pin.shot+'.webp')
+      await card.locator('.open-shot img').evaluate(img=>img.decode())
+      if(pin.level){
+        upstairs++
+        await expect(card).toContainText(pin.room)
+        await card.locator('.under > [data-pin="'+pin.stair+'"]').click()
+        await expect(card).toContainText('turn at the landing')
+        await card.locator('.under > [data-pin="'+pin.id+'"]').click()
+        await expect(card.locator('h2')).toHaveText(pin.name)
+      }else await expect(card).toContainText('Ground floor')
+      await card.locator('.under > [data-pin="'+pin.landmark+'"]').click()
+      await expect(card.locator('h2')).toHaveText(pin.building)
+    }
+    expect(upstairs).toBe(1)
+    await page.selectOption('#film-type','jobs')
+    await expect(page.locator('#reel button')).toHaveCount(5)
+  }
+  expect(names.size).toBe(10)
+})
+test('phone mission cards put the objective and trader above the photograph',async({page})=>{
+  for(const [width,height,id,trader] of [[320,650,'HL003','Mara'],[390,844,'HL504','Vale'],[360,740,'PL462','Ion'],[375,812,'PL046','Mara']]){
+    await page.setViewportSize({width,height})
+    await page.goto(atlas+'#map?district='+id[0]+'&pin='+id)
+    const objective=page.locator('#readout .objective')
+    await expect(objective).toContainText('deliver it to '+trader)
+    await page.evaluate(()=>document.fonts.ready)
+    await expect(objective).toBeInViewport({ratio:1})
+    expect(await page.locator('#readout').evaluate(el=>el.scrollTop)).toBe(0)
+    const box=await objective.boundingBox(),photo=await page.locator('#readout .open-shot').boundingBox()
+    expect(box.y+box.height).toBeLessThanOrEqual(photo.y)
+    expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(width)
+  }
+})
+
+test('retired district links land safely on Highcross without stale filters or missing files',async({page})=>{
+  const requests=[]
+  page.on('request',r=>requests.push(r.url()))
+  for(const old of ['Y','M','B','unknown','constructor','__proto__']){
+    await page.goto(atlas+'#map?district='+old+'&pin=MN001&layers=room&light=night&view=3,2,1')
+    await expect(page.locator('h1')).toHaveText('Highcross')
+    await expect(page.locator('[data-zone]')).toHaveCount(2)
+    await expect(page.locator('[data-zone="H"]')).toHaveAttribute('aria-pressed','true')
+    await expect(page.locator('[data-filter="room"]')).toHaveAttribute('aria-pressed','false')
+    await expect(page.locator('#readout')).toBeHidden()
+    await plateReady(page)
+  }
+  expect(requests.filter(s=>s.includes('/data-')&&!s.includes('/data-H.js'))).toEqual([])
 })

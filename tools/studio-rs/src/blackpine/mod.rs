@@ -202,7 +202,13 @@ pub fn make() -> Scene {
     }
     for run in &a.cordon {
         for pair in run.windows(2) {
-            p.wall("mesh_fence", pair[0], pair[1])
+            // The repair beside the south checkpoint opens a flank towards
+            // Sight Assembly. The adjacent fence still covers a retreat.
+            if pair[0] == [208., 332.] && pair[1] == [187., 332.] {
+                p.yard_fence(332., [208., 199.5, 190.5, 187.], false);
+            } else {
+                p.wall("mesh_fence", pair[0], pair[1])
+            }
         }
     }
     // The security line crosses both carriageways. Preserve its planned

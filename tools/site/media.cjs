@@ -12,14 +12,10 @@ function webp(src,dest,width,q=85){
   if (width) args.push('-resize',String(width),'0');
   exec('cwebp',[...args,src,'-o',out]);
 }
-// The later districts use their own briefing stills, outside the first atlas.
-if(!process.argv.includes('--gear')){
-  fs.mkdirSync(root+'districts',{recursive:true});
-  for(const id of ['H-avenue','P-works'])for(const light of ['','-night']){
-    const stem=id+light;
-    webp('art/districts/raids/'+stem+'.png','districts/'+stem,0,89);
-  }
-  if(process.argv.includes('--districts')) process.exit(0);
+// The atlas publishes the full-resolution district images for both pages.
+if(process.argv.includes('--districts')){
+  exec(process.execPath,['tools/site/check-atlas.cjs'],{stdio:'inherit'});
+  process.exit(0);
 }
 const build=process.env.DC_BUILD_DIR||'build',exporter=path.join(build,'web/site-export');
 fs.mkdirSync(path.dirname(exporter),{recursive:true});
@@ -147,7 +143,7 @@ require('./stills.cjs').check()
 for(const art of ['floodline','airwaves']) webp('art/campaign/'+art+'.png',art,0,87);
 // Retain the public cover URL for the new Tide Chapel painting.
 webp('art/districts/after-dark/carillon.png','vespers',0,87);
-fs.copyFileSync('captures/Dead-Current-Share.mp4',root+'the-last-broadcast.mp4');
+require('./trailer.cjs').publish();
 const bank=fs.readFileSync('build/assets/soundbank.dcb');
 const takes=bank.readUInt32LE(4);
 if(bank.subarray(0,4).toString()!=='DCB2'||takes!==programs*takeCount) throw Error('Unknown sound bank');

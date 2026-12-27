@@ -314,7 +314,7 @@ void authority(int district) {
 }
 }
 int main() {
-    for(int d=0;d<districtCount;d++) {
+    for(int d:dc::mapSize::rotation) {
         banks(d);
         occlusion(d);
         authority(d);

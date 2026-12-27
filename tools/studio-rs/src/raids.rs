@@ -37,7 +37,7 @@ type Point=[f32;2];
 impl Plan {
     // A replacement bay in the original fence line. Promote generated
     // panels the same way as the editor so the rest of the lot survives.
-    fn yard_fence(&mut self,z:f32,[a,b,c,d]:[f32;4],promote:bool) {
+    pub(crate) fn yard_fence(&mut self,z:f32,[a,b,c,d]:[f32;4],promote:bool) {
         if promote {self.0.suppressed_auto_walls.push([a,z,d,z]);}
         for (kind,left,right) in [("mesh_fence",a,b),("yard_fence",b,c),("mesh_fence",c,d)] {
             self.wall(kind,[left,z],[right,z]);

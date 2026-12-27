@@ -53,15 +53,15 @@ def main():
         dict(export(SOURCE/'Dead-Current-Blackout.mp4','blackout',432+25),
              title='Blackout', duration=33)]
     shots = [
-        ('Vesper','Night Press',45,'Two bursts of carbine fire.\nA magazine snaps into place.'),
-        ('Lumen','Saw Mill',51,'Rifle fire from two directions.\nA reload clicks.'),
-        ('Kite','Switch House',79,'Six pistol shots. An arc crackles past.\nThe magazine slides out.'),
-        ('Breaker','East Arcade',41,'Three blasts with a pump between shots.\nShells click into place.'),
-        ('Keel','Spindle Works',105,'A rifle answers incoming fire with one shot.\nThe bolt snaps back.'),
-        ('Morrow','West Gantry',46,'Three sharp cracks over the hiss of venom.\nA fresh magazine clicks in.'),
-        ('Shrike','North Ice',73,'A rapid volley. An arc crackles.\nA second burst and a reload.'),
-        ('Toll','Tide Chapel',81,'Two blasts. The barrels hinge open.\nAfter a reload, a third blast.'),
-        ('Kiln Ox','Sounding Pier',137,'The Kiln Ox charges. A long volley\nends in a heavy thud.')]
+        ('Vesper','Laundry Road',45,'Two bursts of carbine fire.\nA magazine snaps into place.'),
+        ('Lumen','Log Deck',51,'Rifle fire from two directions.\nA reload clicks.'),
+        ('Kite','Station Avenue',79,'Six pistol shots. An arc crackles past.\nThe magazine slides out.'),
+        ('Breaker','Market Road',41,'Three blasts with a pump between shots.\nShells click into place.'),
+        ('Keel','Test Gallery',105,'A rifle answers incoming fire with one shot.\nThe bolt snaps back.'),
+        ('Morrow','Charge Road',46,'Three sharp cracks over the hiss of venom.\nA fresh magazine clicks in.'),
+        ('Shrike','Melt Shop',73,'A rapid volley. An arc crackles.\nA second burst and a reload.'),
+        ('Toll','West Concourse',81,'Two blasts. The barrels hinge open.\nAfter a reload, a third blast.'),
+        ('Kiln Ox','North Post',137,'The Kiln Ox charges. A long volley\nends in a heavy thud.')]
     for i,(name,site,still,text) in enumerate(shots,1):
         label = name if name!='Kiln Ox' else 'Vesper-Kiln-Ox'
         source = SOURCE/'Night-Clips'/f'{i:02d}-{label}.mp4'

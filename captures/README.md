@@ -2,13 +2,11 @@
 
 The gameplay and menu stills use the native renderer at **1920 × 1080 on Ultra**. Contact sheets scale complete frames. The [district studies](../art/districts/after-dark/PROMPTS.md) and [landmark comparisons](../art/districts/after-dark/WORKS.md) show the original paintings that informed the locations. The [atlas](../docs/atlas/index.html) pairs dusk and blackout exposures and records moving subjects in seeded raids. Combat, equipment and UI examples are staged for repeatability.
 
-## First Light
+## Gameplay trailers
 
 [Trailer · 46 s](Dead-Current-Promo.mp4) · [30 s cut](Dead-Current-Promo-30.mp4) · [15 s vertical](Dead-Current-Promo-Vertical.mp4) · [Covers, captions and masters](../tools/reel/dead-air/README.md)
 
-The [opening storyboard](Dead-Current-First-Light-Storyboard.mp4) runs 1 minute 48 seconds. [The Rip](Dead-Current-The-Rip-Storyboard.mp4) tells the origin in 30 seconds. Both follow the [nine manga pages](../design/first-light/README.md), with instrumental music, printed dialogue and optional sound captions. The original `Dead-Current-First-Light.mp4` and `Dead-Current-The-Rip.mp4` are earlier motion studies.
-
-[Particle strike · 8 s](Dead-Current-Particle-Strike.mp4) shows a Venin crossing during rain and a Rasp crossing at dusk. Two staged cameras use the game simulation and its own sound. [Rebuild the footage](../tools/reel/first-light/README.md).
+[Particle strike · 8 s](Dead-Current-Particle-Strike.mp4) shows a Venin crossing during rain and a Rasp crossing at dusk. Two staged cameras use the game simulation and its own sound. [Rebuild the footage](../tools/reel/dead-air/README.md#particle-strike).
 
 ## Cast studies
 

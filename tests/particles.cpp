@@ -172,7 +172,7 @@ void simulation() {
 }
 }
 int main() try {
-    for(int i=0;i<districtCount;i++)locations(i);
+    for(int i:dc::mapSize::rotation)locations(i);
     replication();
     liveChannel();
     simulation();

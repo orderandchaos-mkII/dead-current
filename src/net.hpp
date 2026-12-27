@@ -227,5 +227,5 @@ struct Client {
     void command(Command c);
     ~Client();
 };
-void serve(uint16_t port, bool night = false, int area = 0);
+void serve(uint16_t port, bool night = false, int area = mapSize::first);
 } // namespace dc

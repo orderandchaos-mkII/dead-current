@@ -9,7 +9,7 @@ namespace {
 #define CHECK(x) do { if(!(x)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" " #x); } while(false)
 constexpr int lead=clients;
 using Duty=Bot::Order;
-Game testRaid(int district=0) {
+Game testRaid(int district=mapSize::first) {
     Game g(1986);
     CHECK(g.selectDistrict(district));
     CHECK(g.command(0,{Action::Deploy}));
@@ -30,7 +30,7 @@ void facePlayer(Game &g,int id,Vec p) {
     b.issued.frame=Lumen;
 }
 void corners() {
-    for(int district=0;district<districtCount;district++) {
+    for(int district:dc::mapSize::rotation) {
         Game g=testRaid(district);
         int covered=0,peeked=0,returned=0,solid=0;
         for (int i=0;i<WorldState::gates;i++) {
@@ -102,11 +102,12 @@ void warning() {
     CHECK(dist(b.goal,reported)<.01f && b.target<0 && b.shots==0);
     // A near miss at the opposite face of a shut door has no direct path.
     auto wall=testRaid();
-    const Vec door=doors[1];
+    const Vec door=world(wall.bits).doors[1];
+    const Vec axis=world(wall.bits).doors[1].crosswise?Vec{1,0}:Vec{0,1};
     wall.bits.doors^=2;
-    wall.a[0].pos=door+Vec{0,6};
-    facePlayer(wall,lead,door-Vec{0,.63f});
-    s.from=wall.a[0].pos;s.to=door+Vec{0,.24f};s.y=s.h=elevation(door,wall.bits)+1.25f;
+    wall.a[0].pos=door+axis*6;
+    facePlayer(wall,lead,door-axis*.63f);
+    s.from=wall.a[0].pos;s.to=door+axis*.24f;s.y=s.h=elevation(door,wall.bits)+1.25f;
     wall.flyby(0,shot);
     CHECK(!wall.bots[lead].underFire);
     wall.bits.doors|=2;

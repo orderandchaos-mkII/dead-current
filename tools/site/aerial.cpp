@@ -134,10 +134,7 @@ int main(int argc,char **argv){
     if(argc!=4)return 1;
     fs::path dir=argv[2];
     fs::create_directories(dir);
-    readIndex();
-    readMesh(argv[1]);
-    audit();
-    for(int j=0;j<W*H;++j)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
+    survey(argv[1],argv[3]);
     print();
     for(bool paper:{false,true}){
         const std::string name=std::string(argv[3])+(paper?"-plan":"-air");

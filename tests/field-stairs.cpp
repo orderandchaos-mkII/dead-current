@@ -67,7 +67,7 @@ bool separation(int area,const trial::Stair &s) {
 
 int main(){
     int failures=0;
-    for(int area=0;area<districtCount;++area) {
+    for(int area:dc::mapSize::rotation) {
         const auto &stairs=trial::layout(area).stairs;
         int successes=0,legs=0,slabs=0,aid=0;
         WorldState bits(0x3fff,area);

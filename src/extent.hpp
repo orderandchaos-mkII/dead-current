@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 namespace dc::mapSize {
 // All playable targets share the district stream. The short geometry
@@ -32,6 +33,27 @@ inline constexpr int blackpine=4;
 #else
 inline constexpr int blackpine=-1;
 #endif
+// IDs are part of the raid protocol, forecast seeds, artwork, map sheets
+// and studio exports. Retiring a district must never renumber a survivor.
+#ifdef DC_BLACKPINE
+inline constexpr std::array rotation{highcross,blackpine};
+#elif defined(DC_HIGHCROSS)
+inline constexpr std::array rotation{highcross};
+#elif defined(DC_FULL_DISTRICTS)
+inline constexpr std::array rotation{0,1,2}; // historical export tools
+#else
+inline constexpr std::array rotation{0,1}; // short-coordinate test fixtures
+#endif
+inline constexpr int first=rotation[0];
+inline constexpr bool playable(int id){
+    for(int k:rotation)if(k==id)return true;
+    return false;
+}
+inline constexpr int cycle(int area,int direction){
+    constexpr int count=int(rotation.size());
+    for(int i=0;i<count;i++)if(rotation[i]==area)return rotation[(i+direction+count)%count];
+    return first;
+}
 inline constexpr float widthLimit(int area) {return area==blackpine?322.f:area==highcross?302.f:across;}
 inline constexpr float depthLimit(int area) {return area==blackpine?452.f:area==highcross?422.f:edge;}
 inline constexpr float maxAcross=widthLimit(blackpine==4?4:3), maxEdge=depthLimit(blackpine==4?4:3);

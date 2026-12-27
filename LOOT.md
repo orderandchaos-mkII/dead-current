@@ -17,7 +17,7 @@ Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen h
 
 You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.png). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
-**First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Meridian Ward. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
+**First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
 **Local knowledge.** Mara encloses the Operator’s paper with *Dead air*. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
 
@@ -116,9 +116,9 @@ Surge adds power and reach at the cost of a longer pause between pulses. Hush tr
 
 The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.png). The last two minutes stay visible. **M** is unbound.
 
-1. Step onto the marked pad at either assigned exit. The [portal takes four seconds to form](captures/routes/switchyard-charging.png). Each runner has a separate countdown.
+1. Step onto the marked pad at either assigned exit. The [portal takes four seconds to form](captures/routes/highcross-charging.png). Each runner has a separate countdown.
 2. Stay on the pad and **outside the red ring**. The centre shocks anyone who gets too close. Leaving the pad resets your charge, even after the portal opens.
-3. Wait for [**PORTAL OPEN**](captures/routes/switchyard-leaving.png). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
+3. Wait for [**PORTAL OPEN**](captures/routes/highcross-leaving.png). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
 
 Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
@@ -200,12 +200,14 @@ Extraction sends main cargo to the stash. Overflow stays packed. You keep worn g
 | Papers | Ferry ticket | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
 | Contracts | Red reel | 1 × 1 | 0.20 | 1 | CURSED |
 | Contracts | Diver's bell | 1 × 1 | 0.40 | 1 | CURSED |
-| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Meridian Exchange · Meridian Ward · Mara · 140 CR |
-| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Cold Store 7 · Breakwater · Vale · 240 CR |
-| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Switch House · Switchyard · Ion · 320 CR |
-| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Sounding Pier · Breakwater · Ion · 225 CR |
-| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Parcel Depot · Switchyard · Mara · 340 CR |
-| Contracts | Cassette | 1 × 1 | 0.20 | 3 | Early edition · Night Press · Meridian Ward · Vale · 265 CR |
+| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Tenants’ Union · Highcross · Mara · 140 CR |
+| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Outpatients, upstairs · Highcross · Vale · 240 CR |
+| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Dispatch Scales, upstairs · Blackpine Works · Ion · 320 CR |
+| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Kerr’s Toolroom · Blackpine Works · Ion · 225 CR |
+| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Barracks One · Blackpine Works · Mara · 340 CR |
+| Contracts | Cassette | 1 × 1 | 0.20 | 3 | Early edition · Public Records · Highcross · Vale · 265 CR |
+
+Four more contracts use items you can also find as ordinary loot. In Highcross, Ion needs the signal circuit from [Control Room](docs/atlas/index.html#map?district=H&pin=HL001) for *Last train*. Mara's *Return post* takes you to the unclaimed mail at [Parcel Exchange](docs/atlas/index.html#map?district=H&pin=HL002) for amber. At Blackpine, retrieve the recorder circuit from [Furnace Control](docs/atlas/index.html#map?district=P&pin=PL001) for Ion's *Cold pour* and the reference Prism from [Sight Assembly](docs/atlas/index.html#map?district=P&pin=PL002) for Vale's *Dead centre*.
 
 The marked contract search matters. A spare cassette found elsewhere will not secure *Early edition*. The place names on papers describe their origins.
 
@@ -215,9 +217,9 @@ The marked contract search matters. A spare cassette found elsewhere will not se
 <summary>Reveal the district clues</summary>
 
 - Each district has **12 dead drops**. Look for a low service cover or grate beside a knotted marker. Move close and press **F**.
-- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Switchyard has eight, Breakwater twelve and Meridian Ward three. Loose rounds, weapons and general supplies can vary between runs.
+- Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Highcross has eleven and Blackpine Works has eight. Loose rounds, weapons and general supplies can vary between runs.
 - Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** on the pad to start charging. If you leave, call again when you return. Jump through before the pickup expires.
-- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=B&pin=BF03) for 82 seconds. [Amber](docs/atlas/views/B-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means the platform is live. Wait just inside the lift, clear of the red ring, for the four-second charge. Jump through the open portal before time runs out. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
-- For **service power**, use the single-flash cabinet first, then the double-flash one. Check Duty Wharf in Switchyard, Pilot Dispatch in Breakwater or Radio Cabs in Meridian Ward. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
+- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=P&pin=PF03) for 82 seconds. [Amber](docs/atlas/views/P-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means the platform is live. Wait just inside the lift, clear of the red ring, for the four-second charge. Jump through the open portal before time runs out. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
+- For **service power**, use the single-flash cabinet first, then the double-flash one. Check Ash Siding in Highcross or East Sluice in Blackpine Works. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
 
 </details>

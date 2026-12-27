@@ -10,7 +10,7 @@ const still=require('./still-image.cjs')
 const capture=path.join(root,'captures'),gallery=path.join(root,'docs/media/stills')
 const words=s=>s.split(' ')
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
-const districts=['switchyard','breakwater','meridian']
+const districts=['highcross','blackpine']
 const visitors=words('caller bell hart kiln listener moth negative porter toll')
 const singles={},sheets={}
 // Stock IDs change when a district is rebaked. Use the verified native
@@ -23,7 +23,7 @@ function example(prefix){
 function take(group,ids,dir=''){
   for(const id of words(ids))singles[dir+id]=group+'/'+id
 }
-take('menus','base relay-log settings archive coming-soon operator-motion traders loadout bench bench-preview briefing breakwater-briefing meridian-briefing')
+take('menus','base relay-log settings archive coming-soon operator-motion traders loadout bench bench-preview briefing blackpine-briefing')
 for(const district of districts)take('maps',district+'-plan '+district+'-map','ui/')
 take('raid','raid extracts night torch flare choir undertide hollow rival-lights')
 take('cast','horror-guide roster voice-wheel')
@@ -44,42 +44,37 @@ for(let j=0;j<4;++j){
 Object.assign(singles,{
   'guide-operator':'cast/guide-6','ui/venin':'cast/guide-1',health:'field/armour-health',
   aftermath:'falls/fall-0-3','hollows/pack':'encounters/encounter-pack',
-  'ui/lift-active':'fixtures/switchyard-lift-on','ui/stair-turn':'fixtures/meridian-stair-turn',
-  'ui/freight':example('B-freight'),'ui/rack':example('Y-rack'),
-  'clean-television':'dusk/Y-screen','night-television':'night/Y-screen',
-  'raid/raid-television':'dusk/M-screen','raid/raid-parts-rack':example('B-rack'),
-  'raid/raid-ferry':'dusk/B-front6','raid/raid-chapel':'dusk/M-inside4',
-  'raid/weighbridge':'dusk/Y-works','districts/weighbridge':'night/Y-works',
-  factory:'dusk/Y-front3',chapel:'dusk/M-front4',forest:'dusk/M-front6'
+  'ui/lift-active':'fixtures/highcross-lift-on','ui/stair-turn':'fixtures/blackpine-stair-turn',
+  'ui/freight':example('P-freight'),'ui/rack':example('H-rack'),
+  'clean-television':'dusk/H-screen','night-television':'night/H-screen',
+  'raid/raid-television':'dusk/P-screen','raid/raid-parts-rack':example('P-rack'),
+  'raid/raid-concourse':'dusk/H-feature27','raid/raid-infirmary':'dusk/H-feature15',
+  'raid/east-sluice':'dusk/P-feature38','districts/east-sluice':'night/P-feature38',
+  factory:'dusk/P-feature11',market:'dusk/H-feature36',forest:'dusk/P-feature1'
 })
 // Each of these is a verified live sighting, indexed by territory in the atlas.
-const patrols=words('YN001 YN002 YN003 BN001 BN002 BN003 MN001 MN002 MN003')
+const patrols=words('HN001 HN002 HN003 PN001 PN002 PN003')
 for(const id of patrols)singles['squads/'+id]='moving/'+id+'-1'
 function sheet(id,cols,frames,width=640){
   assert.equal(frames.length%cols,0,id)
   sheets[id]={cols,frames,width}
 }
-const each=fn=>[...'YBM'].flatMap(fn)
-sheet('First-Steps',3,seq(3,k=>seq(6,i=>'starts/start-'+k+'-'+i)).flat())
+const each=fn=>[...'HP'].flatMap(fn)
+sheet('First-Steps',3,[3,4].flatMap(k=>seq(6,i=>'starts/start-'+k+'-'+i)))
 sheet('Thresholds',4,each(k=>seq(4,i=>'dusk/'+k+'-exit'+i)))
 sheet('gates',3,districts.flatMap(d=>seq(3,i=>'fixtures/'+d+'-gate-'+i)))
-// Seven main buildings per district, then the fitted shops with their own pins.
-const extraRooms={Y:[4],B:[8,10],M:[]}
-sheet('districts',4,each(k=>{
-  const inside=seq(7,i=>'inside'+i).concat(extraRooms[k].map(i=>'room'+i))
-  return inside.flatMap((tag,i)=>['dusk/'+k+'-front'+i,'dusk/'+k+'-'+tag])
-}),512)
+sheet('districts',4,each(k=>seq(7,i=>['dusk/'+k+'-front'+i,'dusk/'+k+'-inside'+i]).flat()),512)
 const fields=[
-  'Y-track Y-front0 Y-front1 Y-inside1 Y-front2 Y-inside2 Y-front3 Y-inside3 Y-front4 Y-inside4 Y-front5 Y-screen',
-  'B-front2 B-inside2 B-quay B-front0 B-inside0 B-cold B-front3 B-inside3 B-front5 B-inside5 B-front6 B-pier',
-  'M-reverse M-arcade M-nightbus M-front1 M-inside1 M-front2 M-inside2 M-front4 M-inside4 M-front5 M-inside5 M-front6',
-  'Y-cross1 Y-gate0 Y-power0 Y-phone1 B-cross2 B-gate1 B-lift B-phone2 M-cross0 M-lift M-power0 M-gate1',
-  'Y-track Y-front0 Y-cross1 Y-screen B-front2 B-pier B-lift B-cold M-reverse M-arcade M-nightbus M-front1'
+  'H-feature3 H-feature6 H-feature8 H-feature11 H-feature13 H-feature16 H-feature27 H-feature29 H-feature35 H-feature37 H-feature42 H-feature44',
+  'P-feature0 P-feature3 P-feature8 P-feature11 P-feature13 P-feature15 P-feature19 P-feature23 P-feature28 P-feature35 P-feature44 P-feature46',
+  'H-feature18 H-feature22 H-feature25 H-feature36 H-feature39 H-feature43 P-hall0 P-hall8 P-feature20 P-feature31 P-feature36 P-feature41',
+  'H-cross1 H-gate0 H-power0 H-phone1 H-lift H-stairs4 P-cross2 P-gate1 P-lift P-phone2 P-power0 P-stairs3',
+  'H-feature1 H-feature5 H-feature7 H-feature19 H-feature26 H-feature40 P-feature1 P-feature10 P-feature24 P-feature29 P-feature38 P-feature43'
 ]
 fields.forEach((tags,i)=>sheet('field-'+(i+1),3,words(tags).map(tag=>(i===4?'night/':'dusk/')+tag)))
 sheet('squads/squads',3,patrols.map(id=>'moving/'+id+'-1'))
 sheet('squads/squad-patrol',3,each(k=>[33,36,41].map(i=>'moving/'+k+'N0'+i+'-1')))
-sheet('squads/squad-interiors',3,words('YN004 BN003 MN004').map(id=>'moving/'+id+'-1'))
+sheet('squads/squad-interiors',2,words('HN001 PN003 HN003 PN004').map(id=>'moving/'+id+'-1'))
 sheet('Raid-Clock',2,words('normal exits warning counting').map(tag=>'clock/clock-'+tag),960)
 sheet('Papers',2,seq(8,i=>'raid/paper'+i),960)
 sheet('Throughborn',3,visitors.map(name=>'visitors/field-'+name),800)
@@ -92,15 +87,15 @@ sheet('hollows/rest',2,seq(4,i=>'falls/fall-'+(2*i+1)+'-3'),960)
 sheet('Print-Room',3,seq(15,i=>'materials/print-'+i))
 sheet('Floodwall',2,seq(6,i=>'materials/salt-0-'+i),832)
 
-// Preserve existing public image URLs, even for links into earlier editions.
+// Web stills come from the same active districts as the atlas.
 const web={
-  kestrel:'dusk/Y-track',silt:'dusk/B-front2',street:'dusk/M-reverse',receiver:'dusk/M-phone0',
-  charging:'field/switchyard-charging',portal:'field/switchyard-leaving',
+  highcross:'dusk/H-feature3',blackpine:'dusk/P-feature8',street:'dusk/H-feature6',receiver:'dusk/H-phone0',
+  charging:'field/highcross-charging',portal:'field/highcross-leaving',
   watch:'raid/watch',chase:'encounters/encounter-flight',pack:'menus/loadout',
-  'silt-briefing':singles['breakwater-briefing'],forecourt:singles['raid/weighbridge'],
-  'raid-rose-window':singles['raid/raid-chapel']
+  'blackpine-briefing':singles['blackpine-briefing'],'east-sluice':singles['raid/east-sluice'],
+  'raid-infirmary':singles['raid/raid-infirmary']
 }
-for(const id of words('base bench briefing choir flare health horror-guide raid raid/raid-ferry raid/raid-television relay-log roster traders ui/extracted ui/fitted-stash ui/packed-bag ui/triage undertide voice-wheel hollows/live0 hollows/live1 hollows/live2 hollows/live3'))
+for(const id of words('base bench briefing choir flare health horror-guide raid raid/raid-concourse raid/raid-television relay-log roster traders ui/extracted ui/fitted-stash ui/packed-bag ui/triage undertide voice-wheel hollows/live0 hollows/live1 hollows/live2 hollows/live3'))
   web[path.basename(id)]=singles[id]
 for(const id of visitors)web['live-'+id]='visitors/field-'+id
 

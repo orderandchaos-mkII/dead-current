@@ -30,7 +30,10 @@ def check_takes():
         text = (RAW/manifest).read_text()
         assert text == (OUT/'negative-vertical'/manifest).read_text()
         assert (RAW/(name+'.f32')).read_bytes() == (OUT/'negative-vertical'/(name+'.f32')).read_bytes()
-        trace[name] = {int(f) for f, who, what, *_ in map(str.split, text.splitlines()) if who=='0' and what=='fire'}
+        shots = [row for row in map(str.split, text.splitlines()) if row[1:3] == ['0', 'fire']]
+        misses = [row[0] for row in shots if row[3] != '1']
+        assert shots and not misses, (name, 'check encounter blocking', misses)
+        trace[name] = {int(row[0]) for row in shots}
     for stem in ('keel-shot.pcm', 'keel-hit.pcm'):
         pickup = (RAW/stem).read_bytes()
         assert len(pickup) == HZ*8 and pickup == (OUT/'negative-vertical'/stem).read_bytes()
@@ -111,7 +114,7 @@ def inspect(path, vertical, small, original, captions=CAP, *, frames=TOTAL,
     assert len(y) == frames and len(original)==frames*SPF
     means = y.mean(axis=1)
     # A short fade out is part of the film. No other unexposed frames.
-    assert min(means[:frames-fade]) > 7, (path,int(means.argmin()))
+    assert min(means[:frames-fade]) > 7, (path,int(means[:frames-fade].argmin()))
     contrast = y[:frames-fade].std(axis=1)
     assert min(contrast) > 1.7
     d = np.abs(np.diff(y.astype(np.int16), axis=0)).mean(axis=1)

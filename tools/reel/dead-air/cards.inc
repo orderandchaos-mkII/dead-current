@@ -28,18 +28,18 @@ void Screen::briefing(const Surface &s){
     line(edge+79,0,edge-94,1080,32,ink);
     line(edge+71,0,edge-102,1080,12,mint);
     line(edge+100,0,edge-73,1080,9,pink);
-    // The two lines of the contract are revealed in the rhythm of the call.
+    // Reveal the objective in two beats.
     float x=1028-21*t+84*travel;
     stripes(x,199,35,pink);
     text("MARA VENN",x+74,231,43,paper,0,5,1);
     line(x+391,217,1774,217,2,paper,.39f);
     float k=out(j/8.f),h=out((j-50)/8.f);
-    text("My brother went",x,394+23*(1-k),83,paper,0,0,0,k,785);
-    text("off air in 1980.",x,491+23*(1-k),83,paper,0,0,0,k,785);
-    text("Last night his voice",x,677+35*(1-h),83,paper,0,0,0,h,785);
-    text("came back.",x,774+35*(1-h),83,mint,0,0,0,h);
+    text("Recover the",x,394+23*(1-k),83,paper,0,0,0,k,785);
+    text("recording.",x,491+23*(1-k),83,paper,0,0,0,k,785);
+    text("Get it out",x,677+35*(1-h),83,paper,0,0,0,h,785);
+    text("intact.",x,774+35*(1-h),83,mint,0,0,0,h);
     float last=out((j-55)/11.f);
-    if(last>0)poly({{x,802},{x+434*last,795},{x+367*last,803},{x+21,811}},pink,.96f);
+    if(last>0)poly({{x,802},{x+278*last,795},{x+235*last,803},{x+21,811}},pink,.96f);
     if(j<7||j>114)paint(ink,.21f*(1-min(out(j/6.f),out((120-j)/6.f))));
 }
 

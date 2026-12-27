@@ -12,14 +12,14 @@ window.DCArchive = {
       'The Flood Authority hanged Ion for pirate broadcasting in ’89. At midnight he read the names of the men who’d done it. He’s opened every show with them since.',
       'He sells modules, energy and ten minutes of silence on a crowded frequency. What he wants in return is the signal coming up through the marsh.'],
     mara: ['Mara Venn','Field medic  /  North Relay',
-      'Mara learned to stitch a wound in the projection booth of a flooded cinema. Between patients she used the beam to signal boats on the east bank.',
-      'Mara was nine when her brother disappeared in the Rip. Yesterday she nearly took his name off the rota. At ten past two this morning, he called.'],
+      'Mara supplies medical equipment at the safehouse and buys recovered supplies.',
+      'Take her Dead air contract, find the recording and extract with it in your pack.'],
     vale: ['Vale','Salvage mechanic  /  Cold bunker',
       'At fourteen Vale held the torch while his father wired the maternity ward back up. At sixteen he went down to the factory to strip a lift motor. He came back with a copper arm and his father’s last pay packet.',
       'He’s looking for a way to keep the city running when the tears close. He needs one more motor.'],
     courier: ['Wire Runner','Playable raider  /  Kestrel',
       'You know the floodplain by the sound it makes under your boots. The names on the doors mean less to you than the height of the blue line on the wall.',
-      'Tonight there’s a job at North Relay. A woman with a white medical case is offering everything in her tobacco tin for eight minutes of tape.'],
+      'Recover supplies, equipment and lost technology from the flooded districts. Bring the haul back through an extraction point.'],
     lamplighter: ['Lamplighter','Playable raider  /  Exchange',
       'Her brother went through a tear with a pocket full of change. She keeps a lamp burning over the last working phone booth in the Exchange.',
       'Every Sunday she empties the coin return. It pays for most of the bulbs.'],
@@ -103,15 +103,15 @@ window.DCArchive = {
       'She went home a different way. They found the boy in the loading bay next morning, with her coat over his face.'],
     caller: ['Night Operator','Confirmed  /  North Relay',
       'There are twelve televisions in the window of the closed shop. A man’s face comes up after dark. On the set by the door he’s a boy. Each set along the row shows him a little older.',
-      'Mara stood there for an hour. Then she went inside, turned the last set to the wall and walked home in the rain.']
+      'A dial tone comes from his chest. His right hand still holds the other end of the line.']
   },
   factions: [
-    ['warden','Flood Authority','Canal precinct','Dockers, fire crews and tram workers fortified the labs in the first hour. By the second winter the militia was charging rent by the stair.','The Authority seized the research and chained the scientists to their benches. Every lab builds weapons now. The wardens still wear the tram company’s brass buttons.'],
+    ['warden','Flood Authority','Canal precinct','After the Rip, fortified laboratories and military facilities became the last refuges. The militias guarding the laboratories seized the research.','They imprisoned the scientists and forced them to develop weapons against the Horrors. The militias took the name Flood Authority.'],
     ['orrin','The Dry Floors','Coming soon  /  Canal Street','Bell’s militia owns the stairwells from the railway to the Exchange. They give a room to anyone who can stand a shift on the barricades.','Once a week they take somebody’s door off its hinges to extend the walkways. A flat without a door is the first one the Hollows enter. Orrin keeps the list of whose turn it is.'],
-    ['sable','The Second Voice','Coming soon  /  Tide Chapel','When the scientists admitted they’d caused the Rip, families smashed the lab windows and carried empty chairs down to Tide Chapel.','The second voice from an empty chair knew where the body lay. In one winter it led them to thirty-six missing children. Today the families worship the Horrors.'],
+    ['sable','The Second Voice','Coming soon  /  Tide Chapel','After the Rip, religious cults emerged among the survivors.','The Second Voice worships the Horrors and sees the catastrophe as divine intervention.'],
     ['nell','Reed Ferry Mutual','Coming soon  /  The east bank','Nell broke the siege with a school launch and a book of half fares. She could get food into the city through a quay the militia couldn’t find.','These days the crews keep both halves of the ticket. Too many passengers have handed in the return half while the ferryman could still see them waving from the bank.'],
     ['hesh','Spindle Cooperative','Coming soon  /  Spindle Works','Spindle used to turn out cash registers and vending machines. Eighteen months after the Rip the same crews were building pulse frames and copper hands that could feel heat.','The Cooperative will sell anything it can make twice. Hesh keeps the first one under his bench. When it comes back with ten years of wear on it, he likes to see what went wrong.'],
     ['rue','Black Wax','Coming soon  /  The Exchange','Wire Runners carry water tablets out and last letters home. Pink wax means the sender paid for a reply. Black means there’s nobody left to write to.','A dozen couriers broke away with Rue. They open every black seal. If one of them gets to your door before the letter does, you get one chance to buy it back.'],
-    ['courier','Raiders','Independent  /  District 09','The strips of hot pink came from a roll of film leader tied round a courier’s arm so his sister could pick him out at a distance. Now the stalls sell them by the yard.','Some raiders just want a room higher up. Others are hunting for a clear cassette from Spindle. The pulse on it once shut a tear for eight seconds.']
+    ['courier','Raiders','Independent  /  District 09','The strips of hot pink came from a roll of film leader tied round a courier’s arm so his sister could pick him out at a distance. Now the stalls sell them by the yard.','Independent raiders recover supplies, equipment and lost technology. In 1991, evidence resurfaced of a weapons test that closed a rift for eight seconds.']
   ]
 };

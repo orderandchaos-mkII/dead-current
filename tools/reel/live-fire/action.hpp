@@ -15,16 +15,18 @@ struct Scene {
     bool night;
     float heading() const {return eighths*pi/4;}
 };
+// Active districts only. Keep the subjects on open lanes with sufficient
+// side clearance for the low tracking camera and the first-person strafe.
 constexpr Scene scenes[]{
-    {"vesper",Vesper,2,{81,-123.36f},3.1944f,2310,1,false},
-    {"kite",Kite,0,{36,-139.86f},4.5155f,2074,4,false},
-    {"morrow",Morrow,0,{-102.44f,170.24f},1.35f,1680,3,false},
-    {"lumen",Lumen,1,{72.95f,-102.51f},-3.953f,2480,2,true},
-    {"keel",Keel,0,{-71,-146.36f},3.7001f,2180,0,true},
-    {"breaker",Breaker,2,{87.97f,30.29f},-2.057f,1195,1,true},
-    {"shrike",Shrike,1,{38.6f,-117.53f},6,1920,4,true},
-    {"toll",Toll,2,{-85.41f,172.7f},.592f,2560,0,false},
-    {"kiln",Vesper,1,{50.74f,-31},2.5069f,1380,1,false}
+    {"vesper",Vesper,mapSize::highcross,{-185,-282},2,2310,1,false},  // Laundry Road
+    {"kite",Kite,mapSize::highcross,{16,-26},0,2074,4,false},         // Station Avenue
+    {"morrow",Morrow,mapSize::blackpine,{34,-127},.85f,1680,3,false}, // Charge Road
+    {"lumen",Lumen,mapSize::blackpine,{-127,-301},-1.9f,2480,2,true}, // Log Deck
+    {"keel",Keel,mapSize::blackpine,{143,278},2,2180,0,true},         // Test Gallery
+    {"breaker",Breaker,mapSize::highcross,{-119,102},-2.3f,1195,1,true}, // Market Road
+    {"shrike",Shrike,mapSize::blackpine,{20,-180},2,1920,4,true},     // Melt Shop
+    {"toll",Toll,mapSize::highcross,{-36,8},2,2560,0,false},          // West Concourse
+    {"kiln",Vesper,mapSize::blackpine,{84,10},-2.9f,1380,1,false}     // North Post
 };
 constexpr int length=288;
 inline float ease(float n,float begin,float end){
@@ -118,11 +120,11 @@ struct Unit {
             lamp(20.5f,2.9f,Flare);
             break;
         case Breaker:
-            rival(lead,6.4f,.2f,Lumen,.4f);rival(other,8.15f,-1.75f,Shrike,1.11f);
+            rival(lead,6.4f,.2f,Lumen,.4f);rival(other,7.75f,-1.75f,Shrike,1.11f);
             g.a[lead].hp=76;
             lamp(5,.99f,Glowstick);break;
         case Shrike:
-            hollow(lead,Halo,11,-.16f,202);hollow(other,Rasp,13,1.61f,145);
+            hollow(lead,Halo,11,-.16f,202);hollow(other,Rasp,13.4f,2.21f,145);
             lamp(10.2f,1.86f,Flare);break;
         case Toll:
             hollow(lead,Venin,6.9f,-.06f,195);lamp(4,-1.93f,Flare);break;
@@ -196,7 +198,7 @@ struct Unit {
             in.fire=n==41||n==97||n==158;load=184;
             break;
         case Shrike:
-            // Step away from the warehouse racking as the Rasp charges.
+            // Step away from the Melt Shop machinery as the Rasp charges.
             in.z=n<45?1:n>=108&&n<154?-1:0;
             in.x=n>=35&&n<68?1:n>=108&&n<115?-1:0;
             mark=n>=80?other:lead;

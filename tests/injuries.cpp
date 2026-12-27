@@ -142,7 +142,7 @@ void lastLeg(Game &g,Vec start) {
     CHECK(h.danger() && h.worst()==Bleed::Heavy && v.hp==10 && h.hp[0]==1 && !h.hp[6]);
 }
 void retreat() {
-    for(int district=0;district<districtCount;district++) for(bool treat:{false,true}) {
+    for(int district:dc::mapSize::rotation) for(bool treat:{false,true}) {
         Game g(1517);
         CHECK(g.selectDistrict(district) && g.command(0,{Action::Deploy}));
         for(int n=clients;n<actors;n++)g.a[n].hp=0;
@@ -190,7 +190,7 @@ Retreat approach(const Exit &exit,WorldState bits) {
     throw std::runtime_error(string("No open retreat sample at ")+exit.name);
 }
 void walkHome() {
-    for(int district=0;district<districtCount;++district) {
+    for(int district:dc::mapSize::rotation) {
         Game original(1517);
         CHECK(original.selectDistrict(district) && original.command(0,{Action::Deploy}));
         const auto &exits=world(original.bits).exits;

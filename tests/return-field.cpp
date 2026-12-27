@@ -82,7 +82,7 @@ void atEveryDoor(int area,int k){
     REQUIRE(g.reports[0].outcome==End::Extracted && g.p[0].result==1 && !b.portal.ticks);
 }
 void exposureAndReset(int k){
-    auto raid=begin(1,k);
+    auto raid=begin(mapSize::blackpine,k);
     auto &g=*raid;
     auto &player=g.p[0];
     auto &actor=g.a[0];
@@ -117,7 +117,7 @@ void exposureAndReset(int k){
             player.portal.station<0 && !g.field(k,0).ticks);
 }
 void dangerAndReplication(){
-    auto raid=begin(0,0,3);
+    auto raid=begin(mapSize::highcross,0,3);
     auto &g=*raid;
     auto centre=g.aperture(0);
     g.a[0].pos=centre+Vec{0,1.42f};
@@ -162,7 +162,7 @@ void dangerAndReplication(){
 }
 int main() {
     try {
-        for(int area=0;area<districtCount;++area)
+        for(int area:dc::mapSize::rotation)
             for(int k=0;k<Portal::count;++k)atEveryDoor(area,k);
         dangerAndReplication();
         exposureAndReset(2);

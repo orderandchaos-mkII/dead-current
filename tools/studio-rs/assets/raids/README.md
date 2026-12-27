@@ -1,14 +1,16 @@
-# District plan sources
+# Retired district plan sources
 
 Street alignments and parcel data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The adapted map databases in this folder and the exported editable plans are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 | Base scene | Street study | Exported plan |
 |---|---|---|
-| [Switchyard](switchyard.json) | Stowmarket town centre, study 12 | [Switchyard](../../../../docs/atlas/plans/switchyard.json) |
-| [Breakwater](breakwater-docks.json) | Lowestoft harbour, study 06 | [Breakwater](../../../../docs/atlas/plans/breakwater-docks.json) |
-| [Meridian Ward](meridian-ward.json) | Bury St Edmunds, study 09 | [Meridian Ward](../../../../docs/atlas/plans/meridian-ward.json) |
+| [Switchyard](switchyard.json) | Stowmarket town centre, study 12 | [Switchyard](../../../../design/maps/archive/retired/plans/switchyard.json) |
+| [Breakwater](breakwater-docks.json) | Lowestoft harbour, study 06 | [Breakwater](../../../../design/maps/archive/retired/plans/breakwater-docks.json) |
+| [Meridian Ward](meridian-ward.json) | Bury St Edmunds, study 09 | [Meridian Ward](../../../../design/maps/archive/retired/plans/meridian-ward.json) |
 
 These are fictional districts. The street studies informed their layouts. Street widths, buildings, businesses, exits and encounters have been adapted or invented for play. The [district recipes](../../src/raids.rs) read the base scenes and add the playable sites. The exported plans already include those additions. Applying the recipe to an export would add them twice.
+
+These presets remain in World Builder for reuse. The live game and public atlas use Highcross and Blackpine Works.
 
 ## Editing a district
 

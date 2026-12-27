@@ -12,7 +12,7 @@ A raid is a short story with a reason to go in, a moment when the plan stops wor
 
 ## The world between the towns
 
-The tear opened in the eighties. People advanced technology with the salvage and tools of that decade. Make a militiaman's carbine look as if the same television works made its display. Local government signs, obsolete rescue equipment and hand-altered service notices should carry that story without a narration track. Throughborn in a research file, horrors in a conversation, Hollow for a particular family. Give each faction a past, a lie and a practical need. Play the pulp horror absolutely straight. [Lore](LORE.md) · [Throughborn](THROUGHBORN.md) · [Voices](VOICES.md)
+The tear opened in the eighties. People advanced technology with the salvage and tools of that decade. Make a militiaman's carbine look as if the same television works made its display. Local government signs, obsolete rescue equipment and hand-altered service notices should carry that story without a narration track. Throughborn in a research file, horrors in a conversation, Hollow for a particular family. Give each faction a past, a lie and a practical need. Play the pulp horror absolutely straight. [Canonical event timeline](TIMELINE.md) · [Throughborn](THROUGHBORN.md) · [Voices](VOICES.md)
 
 - Keep ink contours, coarse hatching, limited colour, hard silhouettes and the separation between a readable prop and a busy environment. Acid mint, hot pink and blue belong to things that produce light. Darkness between sources matters.
 - Make concrete, wire mesh, corrugated sheet and brick edges align through runs of posts. Use openings and broken corners where feet would wear a path. Read the boundary before touching it. Every exposed corner needs another angle, a way out or a convincing reason to be a trap.
@@ -20,9 +20,9 @@ The tear opened in the eighties. People advanced technology with the salvage and
 - Use rain and neglect as a planting plan. Climbers and trailing broad leaves on leaking eaves, tubs by shop doors, moss where pipes sweat, bracken and rooted weeds at cracks and drains. Maintain foot clearance, sight through service doors and believable cover. Let lamps catch the edges and wind travel between plants.
 - Use Blender for reusable authored meshes. Review triangle budgets, side and rear views, shoulders, legs, hood seams, bending and layer order. Keep private reference files and local captures out of version control. Keep render output outside the build tree when retained for review.
 
-## Three districts worth learning
+## Two districts worth learning
 
-Switchyard, Breakwater and Meridian Ward should have different jobs, landmarks, weather reads and approaches. A district should cross in a few minutes when the way is clear. Give every road a destination and workplaces at both ends. Give yards a purpose, interiors a job and an abandoned task. A box with different paint does not make another building. Warehouse goods come in by shutter and staff leave by the yard. Let a pharmacy open onto the shopfront and a dispensary passage. Limit shelters to credible bus routes. Turn open space into decisions with cars, boots to search, skips, culverts, benches, fences, equipment huts and vegetation. Preserve long views interrupted by cover and fog.
+Highcross and Blackpine Works should have different jobs, landmarks, weather reads and approaches. A district should cross in a few minutes when the way is clear. Give every road a destination and workplaces at both ends. Give yards a purpose, interiors a job and an abandoned task. A box with different paint does not make another building. Warehouse goods come in by shutter and staff leave by the yard. Let a pharmacy open onto the shopfront and a dispensary passage. Limit shelters to credible bus routes. Turn open space into decisions with cars, boots to search, skips, culverts, benches, fences, equipment huts and vegetation. Preserve long views interrupted by cover and fog.
 
 | Run | Promise | Pressure |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Switchyard, Breakwater and Meridian Ward should have different jobs, landmarks, 
 | Escape | Two or more valid regular exits, distinct physical signatures and a choice around hot ground | Conditional nearer exits can change with calls or power |
 | Secret | Separate fragments of evidence hint at an interaction or ritual | Revealing a curse can bring a very different kind of attention |
 
-Cover both approaches and the working side of every building with repeatable eye-level views. Build concepts, compare the in-engine shot, paint over weak areas, implement useful details and take the same shot again. Use Meridian Exchange as a reference interior. Check its switchboard, lit screens, counter, circulation, second way out and identifiable electrical sound. Keep the atlas public and separate from the game. Its streets, footprints, markers and camera pins must derive from the same bake. Use live, moving enemies for occupied stills. Avoid publishing the whole private review roll.
+Cover both approaches and the working side of every building with repeatable eye-level views. Build concepts, compare the in-engine shot, paint over weak areas, implement useful details and take the same shot again. Use the Highcross Control Room as a reference interior. Check its switchboard, lit screens, counter, circulation, second way out and identifiable electrical sound. Keep the atlas public and separate from the game. Its streets, footprints, markers and camera pins must derive from the same bake. Use live, moving enemies for occupied stills. Avoid publishing the whole private review roll.
 
 ## A threat you can read and still fear
 

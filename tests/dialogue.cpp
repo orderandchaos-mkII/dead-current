@@ -235,7 +235,7 @@ void patrol(Mixer &m,const string &folder) {
 // Put the listener just inside an actual street shutter. Isolate the
 // direct report from its returns and from a second gun at the same post.
 void overlappingSpeech(Mixer &m) {
-    const auto &entries=trial::layout(0).thresholds;
+    const auto &entries=trial::layout(mapSize::first).thresholds;
     auto it=std::find_if(entries.begin(),entries.end(),[](const auto &d){return d.gate==0;});
     CHECK(it!=entries.end());
     Actor ear{};
@@ -252,7 +252,7 @@ void overlappingSpeech(Mixer &m) {
     CHECK(valid(call));
     auto listen=[&](int shooter,bool talking,bool open,bool suppressed=false) {
         WorldState bits{};
-        if(open)bits=WorldState{1,0};
+        if(open)bits=WorldState{1};
         m.voices={};
         if(talking)m.sound(call,ear,0,bits);
         Event shot{};
@@ -279,8 +279,8 @@ void overlappingSpeech(Mixer &m) {
 
 void proximitySpeech(Audio &audio) {
     auto &m=audio.mixer;
-    const auto &entries=trial::layout(0).thresholds;
-    auto gate=std::find_if(entries.begin(),entries.end(),[](const auto &d){return d.gate==0;});
+    const auto &entries=trial::layout(mapSize::first).thresholds;
+    auto gate=std::find_if(entries.begin(),entries.end(),[](const auto &d){return d.gate==3;});
     CHECK(gate!=entries.end());
     Actor ear{};
     ear.pos=gate->at-gate->out*1.5f;
@@ -332,7 +332,7 @@ void proximitySpeech(Audio &audio) {
     audio.setChatMuted(false);
     auto lift=[&](bool open,int shooter,bool suppressed) {
         m.voices={};m.nearbyShot={};
-        WorldState bits{uint16_t(open),0};
+        WorldState bits{uint16_t(open<<gate->gate)};
         Event shot{};
         shot.kind=Sound::Pulse;
         shot.who=shooter;
@@ -406,10 +406,10 @@ void audition(Mixer &m,const string &folder,const string &dest) {
         m.voices={};
         m.reverb={};
         Actor ear{};
-        // Compare both shutters at Switch House. The north door shares
-        // a loading bay with another open threshold, the south is isolated.
-        const int gate=i>=5?0:1;
-        const auto &portals=trial::layout(0).thresholds;
+        // Compare a shutter with an alternative path via a loading bay
+        // against an isolated one. Use the same listener offset at each.
+        const int gate=i>=5?3:0;
+        const auto &portals=trial::layout(mapSize::first).thresholds;
         auto t=std::find_if(portals.begin(),portals.end(),[gate](auto &door){return door.gate==gate;});
         CHECK(t!=portals.end());
         auto inside=t->at-t->out*1.2f;

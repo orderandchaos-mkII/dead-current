@@ -40,7 +40,7 @@ def field():
 
 def earshot():
     e=Edit("Within-Earshot")
-    e.shot(D+"Breakwater",378,443,-5)
+    e.shot(D+"Blackpine-Works",378,443,-5)
     e.label("listener",67).shot(I,0,125)
     e.shot(H,386,465,-1)
     e.label("bell",62,1).shot(H,288,367)
@@ -51,25 +51,25 @@ def earshot():
     # Hold the low rumble through the breach, then cut from the jaws to
     # the empty street. No frozen frames or resynthesised monster sounds.
     e.label("tide",64,35).shot(I,325,482)
-    e.label("end",86).shot(D+"Meridian-Ward",270,358,-2)
+    e.label("end",86).shot(D+"Highcross",270,358,-2)
     return e
 
 
 def four():
     e=Edit("Four-Seconds")
-    y,b,m,h,p=[P+name for name in ("Switchyard","Breakwater","Meridian-Ward","Highcross","Blackpine-Works")]
+    h,p=P+"Highcross",P+"Blackpine-Works"
     e.label("four",63,5).shot("@Gate",37,109,0)
     e.shot(D+"Highcross",635,706,-3)
     e.shot(D+"Blackpine-Works",92,154,-1)
     e.shot(p,85,166,3)
-    e.shot(m,739,805,2).shot(m,884,978,1).shot(m,991,1057)
-    e.shot(b,1161,1233).shot(I,529,591).shot(b,1411,1511,-2)
-    e.shot(h,4413,4474).shot(p,3748,3820,-1).shot(p,3858,3924)
+    e.shot(h,1030,1096,2).shot(h,1111,1205,1).shot(h,1213,1279)
+    e.shot(p,4694,4766).shot(I,529,591).shot(p,4794,4894,-2)
+    e.shot(h,4531,4592).shot(p,3748,3820,-1).shot(p,4184,4250)
     e.shot(I,842,896).shot(H,684,750,-2)
-    e.shot(K,779,811,-2).shot(m,494,541).shot(I,981,1017)
-    e.shot(y,4150,4244,-1)
-    e.shot(y,4658,4729,2).shot(y,4750,4951,3)
-    e.label("end",84).shot(D+"Switchyard",540,626,-2)
+    e.shot(K,779,811,-2).shot(h,1687,1734).shot(I,981,1017)
+    e.shot(h,6505,6599,-1)
+    e.shot(h,7010,7081,2).shot(h,7099,7300,3)
+    e.label("end",84).shot(D+"Highcross",540,626,-2)
     return e
 
 

@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'../../..'), scratch=path.join(root,'build/fie
 const data=(file,mime)=>'data:'+mime+';base64,'+fs.readFileSync(file).toString('base64')
 const font=file=>data(path.join(root,'docs/fonts/'+file+'.ttf'),'font/ttf')
 const brand=data(path.join(root,'docs/media/title.svg'),'image/svg+xml')
-const places=['Switchyard','Breakwater','Meridian Ward','Highcross','Blackpine Works']
+const places=['Highcross','Blackpine Works']
 const slug=name=>name.replaceAll(' ','-')
 const css=`
     @font-face{font-family:Headline;src:url(${font('Anton-Regular')})}
@@ -90,7 +90,7 @@ async function make(){
             ['raider','CHARACTER EDITOR','Field Kit'],
             ['look','PERSONAL STYLE','Relay Mantle'],
             ['load','RAID EQUIPMENT','Loadout'],
-            ['start','KESTREL','Five districts'],
+            ['start','KESTREL','Two districts'],
         ]
         for(const [id,top,headline] of labels)for(const portrait of [false,true]){
             const stem=portrait?'v-'+id:id

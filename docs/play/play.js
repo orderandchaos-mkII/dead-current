@@ -5,12 +5,11 @@
   const stage=$('stage'), canvas=$('game'), controls=$('controls'), host=window.DeadCurrent;
   const start=$('start'), button=$('launch'), full=$('full'), hint=$('lock-hint');
   let api=null, running=false, audio=null, gl=null, active=true;
-  const districts=['switchyard','breakwater','meridian','highcross','blackpine'];
-  const district=districts.indexOf(new URLSearchParams(location.search).get('map'));
-  if (district>=0) {
-    const name=['Switchyard','Breakwater','Meridian Ward','Highcross','Blackpine Works'][district];
-    $('destination').textContent='Solo preview / '+name;
-  }
+  // Keep the simulation's stable district IDs when handling old bookmarks.
+  const requested=new URLSearchParams(location.search).get('map');
+  const works=requested==='blackpine'||requested==='blackpine-works';
+  const district=works?4:3;
+  $('destination').textContent='Solo preview / '+(works?'Blackpine Works':'Highcross');
   const scheduleAudio=host.stereoOutput();
   let page=0, lastFrame=0, due=0, dpr=0, loading=false, loadingLock=false, pendingHint=false;
   let storage=null;

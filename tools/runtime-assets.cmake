@@ -9,20 +9,16 @@ if(DEFINED STAGE)
 endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
-    switchyard-map.bin.gz breakwater-map.bin.gz meridian-map.bin.gz
+    highcross.bin.gz highcross-map.bin.gz highcross-art.bin.gz
+    blackpine.bin.gz blackpine-map.bin.gz blackpine-art.bin.gz
     NOTICE.txt soundbank.dcb ambience.dca weather.dca window.dca tin.dca patrol.dcv telephone.dcl
-    switchyard.bin.gz breakwater.bin.gz meridian.bin.gz finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
+    finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
     motions.bin.gz brush.bin.gz prints.bin.gz litter.bin.gz walls.bin.gz interiors.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)
-if(HIGHCROSS OR (NOT DEFINED HIGHCROSS AND EXISTS "${RUNTIME}/highcross.bin.gz"))
-    list(APPEND required highcross.bin.gz highcross-art.bin.gz highcross-map.bin.gz)
-elseif(DEFINED STAGE)
-    file(REMOVE "${STAGE}/highcross.bin.gz" "${STAGE}/highcross-map.bin.gz" "${STAGE}/highcross-art.bin.gz")
-endif()
-if(BLACKPINE OR (NOT DEFINED BLACKPINE AND EXISTS "${RUNTIME}/blackpine.bin.gz"))
-    list(APPEND required blackpine.bin.gz blackpine-map.bin.gz blackpine-art.bin.gz)
-elseif(DEFINED STAGE)
-    file(REMOVE "${STAGE}/blackpine.bin.gz" "${STAGE}/blackpine-map.bin.gz" "${STAGE}/blackpine-art.bin.gz")
+if(DEFINED STAGE)
+    foreach(name IN ITEMS switchyard breakwater meridian)
+        file(REMOVE "${STAGE}/${name}.bin.gz" "${STAGE}/${name}-map.bin.gz")
+    endforeach()
 endif()
 # Include newly authored atlases, shaders, fonts and optional audio automatically.
 # The five escape illustrations are authoring inputs already baked into items.bin.gz.
@@ -54,7 +50,7 @@ foreach(asset IN LISTS required)
     endif()
     file(SHA256 "${input}" digest)
     if(NOT asset STREQUAL "soundbank.dcb" AND NOT asset STREQUAL "cast.dcv")
-        if(asset MATCHES "^(switchyard|breakwater|meridian|highcross|highcross-art|blackpine|blackpine-art)(-map)?[.]bin[.]gz$")
+        if(asset MATCHES "^(highcross|highcross-art|blackpine|blackpine-art)(-map)?[.]bin[.]gz$")
             file(SHA256 "${RUNTIME}/../districts/${asset}" original)
         else()
             file(SHA256 "${source}/${asset}" original)

@@ -109,8 +109,8 @@ struct File {
 };
 constexpr File files[] = {
     {"Mara", "Field medic", "CONTACT", "North relay",
-     "Mara still keeps her brother's name on the night rota. He went off air in "
-     "1980. Last night the receiver in her surgery picked up his voice."},
+     "Mara supplies medical equipment and buys recovered supplies. "
+     "Visit her at the safehouse to take the Dead air contract."},
     {"Vale", "Salvage mechanic", "CONTACT", "Cold bunker",
      "Vale can tell a dead motor by the smell. Something in the cold store has been "
      "growing on the copper. He brought me a tooth in a matchbox."},

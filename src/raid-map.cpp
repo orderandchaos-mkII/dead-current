@@ -31,7 +31,7 @@ void App::mapEvent(const SDL_Event &e) {
     const bool select=!alive && !online && (key==SDL_SCANCODE_LEFT || key==SDL_SCANCODE_RIGHT);
     if(select) {
         if(!e.key.repeat) {
-            chooseDistrict((game.bits.district+districtCount+(key==SDL_SCANCODE_RIGHT?1:-1))%districtCount);
+            chooseDistrict(mapSize::cycle(game.bits.district,key==SDL_SCANCODE_RIGHT?1:-1));
             mapView.reset(game.bits.district);
         }
         return;
@@ -244,7 +244,7 @@ void App::raidMap() {
     ui.text(x,69,title,std::min(35.f,(w-(choose?94:0))/std::max(1.f,ui.measure(title,1))));
     if(choose) {
         for(int i:{0,1})if(button(r-87+i*46,68,41,i?">":"<",false,39)) {
-            chooseDistrict((game.bits.district+districtCount+(i?1:-1))%districtCount);
+            chooseDistrict(mapSize::cycle(game.bits.district,i?1:-1));
             mapView.reset(game.bits.district);
             return;
         }
@@ -274,25 +274,25 @@ void App::raidMap() {
         int ticks=raid?clock.exitTicks(game,id,i):0;
         if(ticks<0)continue;
         const auto &gate=district.exits[i];
-        const bool hot=focus(gate,y,37);
+        const bool hot=focus(gate,y,31);
         const Color tint=raid && ticks<=30*RaidClock::rate?orange:mint;
         marks.push_back({gate,gate.name,Symbol::Exit,tint,hot});
-        ui.rect(x,y,w,37,hot?steel:slate,hot?.95f:.73f);
-        symbol(ui,x+20,y+18,Symbol::Exit,tint);
+        ui.rect(x,y,w,31,hot?steel:slate,hot?.95f:.73f);
+        symbol(ui,x+20,y+15,Symbol::Exit,tint);
         const float size=std::min(17.f,(w-(raid?204:140))/std::max(.1f,ui.measure(gate.name,1)));
-        ui.text(x+42,y+18-size*.5f,gate.name,size,hot?tint:white);
+        ui.text(x+42,y+15-size*.5f,gate.name,size,hot?tint:white);
         if(raid) {
-            range(gate,r-78,y+11);
-            ui.text(r-11,y+9,RaidClock::digits((ticks+RaidClock::rate-1)/RaidClock::rate),17,tint,1);
-        } else if(alive)range(gate,r-11,y+11);
-        else ui.text(r-12,y+10,">",15,gray,1);
-        y+=41;
+            range(gate,r-78,y+8);
+            ui.text(r-11,y+7,RaidClock::digits((ticks+RaidClock::rate-1)/RaidClock::rate),17,tint,1);
+        } else if(alive)range(gate,r-11,y+8);
+        else ui.text(r-12,y+8,">",15,gray,1);
+        y+=34;
     }
-    y+=17;
+    y+=9;
     ui.rect(x,y,w,1,steel);
-    ui.text(x,y+16,"CONTRACTS",16,amber);
-    ui.text(r,y+18,"SELECT TO LOCATE",13,gray,1);
-    y+=43;
+    ui.text(x,y+10,"CONTRACTS",16,amber);
+    ui.text(r,y+12,"SELECT TO LOCATE",13,gray,1);
+    y+=36;
     vector<bool> tracked(district.rooms.size());
     for(int j=0;j<jobCount;j++) {
         const auto &job=jobs[j];
@@ -301,28 +301,37 @@ void App::raidMap() {
         const bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
         const bool carrying=alive && active && (pack().found&mask) && game.carries(id,job.item);
         const auto &room=district.rooms[job.building];
-        const bool hot=focus(room,y,54);
+        const auto &site=district.sites[job.site];
+        const bool hot=focus(site.display(),y,42);
         const bool target=!done && !secure && !carrying && (active || !alive);
         const Color tint=target?amber:carrying||secure?mint:gray;
         if(target || hot) {
-            marks.push_back({room,room.name,Symbol::Target,hot?amber:tint,hot});
+            marks.push_back({site.display(),room.name,Symbol::Target,hot?amber:tint,hot});
             tracked[job.building]=true;
         }
         const char *status=done?"DELIVERED":secure?"SECURED":carrying?"CARRYING":active?"ACTIVE":alive?"AT BASE":"AVAILABLE";
-        ui.rect(x,y,w,54,hot?steel:slate,hot?.9f:.75f);
-        symbol(ui,x+20,y+26,target?Symbol::Target:Symbol::Landmark,tint);
-        ui.text(x+42,y+6,job.name,17,done?gray:white);
-        ui.text(r-11,y+8,status,13,tint,1);
-        ui.text(x+42,y+29,room.name,15,gray);
-        if(alive)range(room,r-11,y+30);
-        y+=59;
+        ui.rect(x,y,w,42,hot?steel:slate,hot?.9f:.75f);
+        symbol(ui,x+20,y+21,target?Symbol::Target:Symbol::Landmark,tint);
+        ui.text(x+42,y+3,job.name,16,done?gray:white);
+        ui.text(r-11,y+4,status,13,tint,1);
+        const string location=string(room.name)+(site.level?" upstairs":"");
+        ui.text(x+42,y+23,location,std::min(14.f,(w-(alive?152:54))/std::max(.1f,ui.measure(location,1))),gray);
+        if(alive)range(site.display(),r-11,y+23);
+        y+=45;
     }
     for(int k=0;k<int(district.rooms.size());k++) {
         const auto &room=district.rooms[k];
         if(!tracked[k])marks.push_back({room,room.name,Symbol::Landmark,white});
     }
     plot(ui,game.bits.district,b,mapView,marks,alive,pos,v.yaw);
-    if(y<=567) {
+    if(y>567 && y<=602) {
+        if(alive) {
+            const Bearing facing(v.yaw);
+            heading(ui,{x+17,622},v.yaw);
+            ui.text(x+44,615,string("FACING   ")+facing.direction()+"   "+facing.digits(),14,blue);
+            if(raid)ui.text(r,615,"RAID IN PROGRESS",13,gray,1);
+        } else ui.text(x,615,"Select an exit or contract to centre the map.",14,gray);
+    } else if(y<=567) {
         ui.rect(x,570,w,1,steel);
         if(alive) {
             heading(ui,{x+18,604},v.yaw);

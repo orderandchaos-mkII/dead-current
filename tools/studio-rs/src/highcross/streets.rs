@@ -134,6 +134,8 @@ pub(super) fn enclosures(p: &mut Plan) {
     const BRICK: &str = "brick_wall";
     const CAST: &str = "precast_wall";
     const FENCE: &str = "mesh_fence";
+    // The short ochre rail gives Return post a second approach from the north.
+    p.yard_fence(-28., [-155., -149.5, -140.5, -134.], false);
     for (kind, a, b) in [
         // Estate service courts and the plinth gardens.
         (BRICK, [-266., -320.], [-266., -308.]),
@@ -157,7 +159,7 @@ pub(super) fn enclosures(p: &mut Plan) {
         (CAST, [235., -214.], [256., -214.]),
         (BRICK, [230., -151.], [230., -140.]),
         // Goods yards either side of the cut.
-        (FENCE, [-155., -28.], [-134., -28.]),
+        // The Parcel Exchange service court has a low replacement bay below.
         (FENCE, [-223., -14.], [-223., 13.]),
         (BRICK, [-181., 63.], [-169., 63.]),
         (CAST, [-129., 50.], [-140., 50.]),

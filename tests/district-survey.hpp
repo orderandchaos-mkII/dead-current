@@ -79,7 +79,7 @@ inline void survey(App &app,int argc,char **argv){
         auto &g=app.game;
         Sheet frame(w,h);
         app.ui.w=w;
-        for(int area=0;area<districtCount;++area){
+        for(int area:mapSize::rotation){
             string name=mapSize::slug(area);
             std::ifstream in(argv[5]+name+".checks");
             if(!in)throw std::runtime_error("Missing placement checks");
@@ -205,7 +205,7 @@ inline void survey(App &app,int argc,char **argv){
         snap("base");
         for(int i=0;i<3;++i){
             if(i)app.show(Base);
-            if(!game.selectDistrict(i%2)||!app.dispatch({Action::Deploy}))
+            if(!game.selectDistrict(mapSize::rotation[i%mapSize::rotation.size()])||!app.dispatch({Action::Deploy}))
                 throw std::runtime_error("Failed to deploy in capture");
             // Replay a late animation sample before the first frame, then
             // exercise the ordinary completion and skip paths.

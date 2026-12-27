@@ -45,8 +45,6 @@ struct Runner {
             namespace w=wear;
             auto look=w::Outfit::issue(2);
             switch(g.bits.district){
-                case 1: look.set(w::Jacket,w::Dock,w::Oxide);break;
-                case 2: look.set(w::Coat,w::Courier,w::Cobalt);break;
                 case 3: look.set(w::Jacket,w::Courier,w::Pearl);break;
                 case 4: look.set(w::Coat,w::Dock,w::Saffron);break;
             }
