@@ -741,7 +741,8 @@ struct Command {
     Action op;
     int k = 0, value = 0;
     Slot from{}, to{};
-    uint8_t rotated = 0, quantity = 0;
+    uint8_t rotated = 0;
+    uint16_t quantity = 0;
     Item target = None; // Exact receiving frame for a direct fit, independent of the active slot.
     uint8_t buyer = 255; // A confirmed sale includes this trader and the accepted total in value.
     wear::Outfit outfit{};
@@ -1355,6 +1356,7 @@ struct Loot {
 bool isSurfaceItem(Item k);
 Find rollFind(uint32_t seed,WorldState bits,int index,int surge);
 void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge);
+int pocketCredits(uint32_t seed,WorldState bits,int actor,int tick);
 // Hostile art and remains share the high two variant bits.
 enum Hollow : uint8_t { Rasp, Venin, Halo, Canker };
 constexpr int hollowHP[]={240,210,255,250};

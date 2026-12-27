@@ -348,7 +348,13 @@ void Game::settle(int id, bool success,bool consumed) {
     unseen[id]={};b.searchTag=b.carryUntil=0;
     u.xp = b.xp;
     u.gear.quick = b.gear.quick;
+    log.credits=carried[id].credits(b.gear);
     if (success) {
+        if (log.credits) {
+            log.credits=std::min(log.credits,INT32_MAX-u.cash);
+            u.cash+=log.credits;
+            carried[id].removeCredits(b.gear);
+        }
         quietRelics(id);
         // A distinct stream keeps cosmetic drops out of the combat RNG.
         u.wardrobe.discover(raidSeed ^ (unsigned(u.runs)*2654435761u) ^ (unsigned(id)*2246822519u));
@@ -630,7 +636,7 @@ bool Game::command(int id, Command c) {
             return fail(Problem::Loaded);
         const uint32_t copy=c.from.place==Place::Store ? c.from.bag :
             holdsItems(k) ? uint32_t(u.stored.emptyCopy(u.stash,Item(k))) : 0;
-        if (!isStackable(k) && copy>=u.stash[k]) return fail(Problem::Missing);
+        if (!isStackable(k) && !u.stash.hasCopy(k,copy)) return fail(Problem::Missing);
         if (holdsItems(k) && u.stored.get(Pockets::storeKey(Item(k),copy))) return fail(Problem::Loaded);
         const uint8_t loss=isArmour(k) ? u.stored.lossAt(Pockets::storeKey(Item(k),copy)) : 0;
         const Kit kit=isFrame(k) ? u.stored.kitAt(Pockets::storeKey(Item(k),copy)) : Kit{};
@@ -992,6 +998,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             const int post=bots[target].post;
             if (post>=0 && post<int(relief.lastLoss.size()))
                 relief.lastLoss[post]=std::max(1,time);
+            c.bag[Credits]=pocketCredits(raidSeed,bits,target,time);
             c.bag[rng() % 4]++;
             c.bag[roll() < .5f ? Bandage : Patch]++;
             c.bag[Shell]++;

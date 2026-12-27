@@ -70,10 +70,10 @@
   }
   const districts={H:'Highcross',P:'Blackpine Works'}
   const config={
-    map:['Maps',['blocks.js?v=4','map.js?v=6']],
+    map:['Maps',['blocks.js?v=4','map.js?v=7']],
     props:['Prop viewer',['shelf.js?v=2','placements.js?v=3','library.js','new-props.js','model.js','props.js']],
     turntables:['Turntables',['shelf.js?v=2','placements.js?v=3','../profiles.js?v=4','cast.js','turntables.js']],
-    topology:['Topology',['topology/index.js','topology-render.js','topology.js']]
+    topology:['Topology',['topology/index.js?v=2','topology-render.js?v=2','topology.js']]
   }
   const url=(tab,values={})=>{
     const param=new URLSearchParams()
@@ -112,7 +112,7 @@
         for(const field of ['district','pin','shot','view','layers','light'])params.delete(field)
       }
       const data='data-'+(params.get('district')||'H')+'.js'
-      sources.push(window.FieldHistory?.data(data)||data+'?v=5')
+      sources.push(window.FieldHistory?.data(data)||data+'?v=6')
     }
     stage.innerHTML='<div class="loading">Opening '+config[tab][0].toLowerCase()+'…</div>'
     try{

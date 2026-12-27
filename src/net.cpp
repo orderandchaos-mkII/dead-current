@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x4443005e : mapSize::full ? 0x4443005f : 0x44430060;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430061 : mapSize::full ? 0x44430062 : 0x44430063;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -24,7 +24,7 @@ void Packet::put(const Bag &bag) {
     for(int k=0;k<Count;k++) if(!isStackable(k) && bag[k]) ++rows;
     put(rows);
     for(int k=0;k<Count;k++) if(!isStackable(k) && bag[k]) {
-        put(uint8_t(k)); put(bag[k]); put(bag.places[k]);
+        put(uint8_t(k)); put(uint16_t(bag[k])); put(bag.places[k]);
     }
     uint16_t fills=0;
     for(auto stack:bag.stacks) if(stack) ++fills;
@@ -39,8 +39,10 @@ bool Packet::read(Bag &out) {
     if(!read(rows) || rows>Count) return false;
     for(int i=0;i<rows;i++) {
         uint8_t k;
-        if(!read(k) || !isItem(k) || isStackable(k) || b[k] || !read(b[k]) || !b[k] ||
+        uint16_t copies;
+        if(!read(k) || !isItem(k) || isStackable(k) || b[k] || !read(copies) || !copies ||
            !read(b.places[k])) return false;
+        b[k]=copies;
     }
     int last=-1;
     uint16_t fills;
@@ -466,7 +468,7 @@ static bool readContents(Packet &m, Snapshot &s) {
 // carries no history. Repeat the sparse result in case a final packet drops.
 static void putReport(Packet &m,const Report &r) {
     m.put(r.outcome); m.put(r.district); m.put(r.role);
-    m.put(RaidTick(r.duration));
+    m.put(RaidTick(r.duration)); m.put(r.credits);
     for (int i=0;i<=zoneCount;i++) for(int k=0;k<harmCount;k++) if(r.loss[i][k]>0) {
         m.put(uint8_t(i*harmCount+k));
         // Most hits are whole points. Keep a float escape for bleed,
@@ -482,7 +484,8 @@ static bool getReport(Packet &m,Report &r,int result) {
     RaidTick elapsed;
     if (!m.read(r.outcome) || r.outcome<=End::Live || r.outcome>End::Consumed ||
         (result>0)!=(r.outcome==End::Extracted) || !m.read(r.district) || !mapSize::playable(r.district) ||
-        !m.read(r.role) || r.role>=raiderCount || !m.read(elapsed) || elapsed<0 || elapsed>limit) return false;
+        !m.read(r.role) || r.role>=raiderCount || !m.read(elapsed) || elapsed<0 || elapsed>limit ||
+        !m.read(r.credits) || r.credits<0) return false;
     r.duration=elapsed;
     int prior=-1;
     for (;;) {

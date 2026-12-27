@@ -81,8 +81,8 @@ struct App {
     Slot dropTarget(Slot over);
     bool inventoryEvent(const SDL_Event &e);
     bool dispatch(Command c);
-    Command moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity);
-    bool moveItem(Item k, Slot from, Slot to, bool turn = false, uint8_t quantity = 0);
+    Command moveRequest(Item k, Slot from, Slot to, bool turn, uint16_t quantity);
+    bool moveItem(Item k, Slot from, Slot to, bool turn = false, uint16_t quantity = 0);
     bool moveToBag(Item k, Slot from,const OpenBag &bag);
     void quickMove(Item k, Slot from, bool equip);
     void showItem(Slot source,Item k,ItemPanel panel);

@@ -100,14 +100,19 @@ inline void itemSheet(Ui &ui, const string &folder) {
         float labelSize=w<160 ? 15.f : 17.f;
         string cells=std::to_string(s.w)+" x "+std::to_string(s.h);
         float origin=glyph+10+3*(s.w-1);
-        ui.text(origin, y+160, cells, labelSize, gray);
         char mass[24];
-        if (items[k].kg<1)
+        if (items[k].kg>0 && items[k].kg<.001f)
+            std::snprintf(mass,sizeof(mass),"%.1f g",double(items[k].kg)*1000);
+        else if (items[k].kg<1)
             std::snprintf(mass,sizeof(mass),"%ld g",std::lround(items[k].kg*1000));
         else
             std::snprintf(mass,sizeof(mass),"%.2f kg",double(items[k].kg));
         if (isStackable(k)) {
             string cap="x"+std::to_string(maxStack(k));
+            // A three-digit capacity and sub-gram mass need more room.
+            // Reserve the badge padding and both gutters before sizing.
+            const float width=ui.measure(cells,1)+ui.measure(cap,1)+ui.measure(mass,1);
+            labelSize=std::min(labelSize,(x+w-9-origin-16)/width);
             float a=origin+ui.measure(cells,labelSize), b=x+w-9-ui.measure(mass,labelSize);
             float badge=std::ceil(ui.measure(cap,labelSize))+8, mid=std::round((a+b)*.5f);
             if (mid-badge*.5f<a+3 || mid+badge*.5f>b-3)
@@ -115,6 +120,7 @@ inline void itemSheet(Ui &ui, const string &folder) {
             ui.rect(mid-badge*.5f,y+158,badge,21,c);
             ui.text(mid,y+160,cap,labelSize,label,.5f);
         }
+        ui.text(origin, y+160, cells, labelSize, gray);
         ui.text(x+w-9, y+160, mass, labelSize, gray, 1);
     };
     float y = 148;

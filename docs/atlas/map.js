@@ -52,7 +52,7 @@ Field.map=function(params){
     if(p.layer==='haunt')p.name=variants[p.portrait||p.cast[0]]
     if(p.layer==='patrol')p.name=landmarks[p.near].name+(p.stops?' patrol':' watch')
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
-    const hints=p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
+    const hints=p.cash?'credits tills cash boxes cash register cashbox money':p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
     p.query=[p.name,p.id,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
   }
   const home={
@@ -135,6 +135,9 @@ Field.map=function(params){
   </div><dialog id="walk" aria-label="Photo viewer"></dialog>`
   const root=$('.map-work'),clip=$('.map-clip'),canvas=$('#district'),t=canvas.getContext('2d')
   const readout=$('#readout'),walk=$('#walk'),tip=$('#tip'),search=$('#look'),answers=$('#answers')
+  // Share the cash layer without putting arbitrary search text into a link.
+  let cashOnly=params.get('cash')==='1'
+  if(cashOnly)search.value='CR'
   const stop=new AbortController(),listener=(el,name,fn,o={})=>el.addEventListener(name,fn,{...o,signal:stop.signal})
   const has=q=>Object.hasOwn(points,q)
   let last=has(params.get('pin'))?points[params.get('pin')]:null
@@ -155,7 +158,7 @@ Field.map=function(params){
   const direction=a=>['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing(a)/45)%8]
   function keep(){
     const normal=enabled.size===defaults.length&&defaults.every(v=>enabled.has(v))
-    store({district:K,light:mode==='night'?'night':null,pin:last?.id,shot:shot&&last?.shot!==shot.tag?shot.tag:null,
+    store({district:K,cash:cashOnly?1:null,light:mode==='night'?'night':null,pin:last?.id,shot:shot&&last?.shot!==shot.tag?shot.tag:null,
       base:layer==='plan'?null:layer,blend:layer==='compare'?mix:null,
       split:layer==='compare'&&curtain?1:null,markers:layer==='compare'&&withPins?1:null,activity:heatVisible?heatType:null,layers:normal?null:[...enabled].join(',')||'off',
       routes:compareWalks?1:null,view:zoom!==1||Math.abs(cx)>.5||Math.abs(cz)>.5?[cx,cz,zoom].map(q=>q.toFixed(2)).join(','):null})
@@ -609,9 +612,10 @@ Field.map=function(params){
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
     if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.supplies||[]).map(id=>resultButton(points[id])).join('')
+    const cashTip='Press F to search for CR. Check each stack and extract to bank what you take.'
     if(p.stair){
       const where=(p.level===1?'One floor up':p.level===2?'Two floors up':p.level+' floors up')+' · '+p.room
-      const find=p.layer==='medicine'?'Look for the first aid trolley. The kit starts with two bandages or a trauma kit.':
+      const find=p.cash?cashTip:p.layer==='medicine'?'Look for the first aid trolley. The kit starts with two bandages or a trauma kit.':
         p.layer==='loose'?'Look on the work surface. The spot can be empty.':'Search the container with F.'
       return '<p><strong>'+where+'</strong></p><p>'+find+'</p>'+resultButton(points[p.stair])
     }
@@ -619,6 +623,7 @@ Field.map=function(params){
       const side=direction(Math.atan2(p.approach[1]-p.z,p.approach[0]-p.x))
       return '<p>Check the <strong>'+tiers[p.shelf]+' shelf</strong> of the red rack from the '+side+' aisle. Aim at the item and press F. The shelf can be empty.</p>'
     }
+    if(p.cash)return '<p>'+cashTip+'</p>'
     if(p.name==='Freight case')return '<p>Look for two pink straps. Aim at the case and press F to search.</p>'
     if(p.layer==='ammo')return '<p>Search the ammunition tin. These boxes contain cartridges only.</p>'
     if(p.layer==='rounds')return '<p>Loose cartridges on a work surface. Check the calibre before packing.</p>'
@@ -841,8 +846,10 @@ Field.map=function(params){
   }
   function setVisible(){
     const q=search.value.trim().toLowerCase().replace(/[’']/g,'').split(/\s+/).filter(Boolean)
+    const cash=q.length===1&&q[0]==='cr'
+    if(cash!==cashOnly){cashOnly=cash;keep()}
     visible=markers.filter(p=>enabled.has(p.layer)||p===last).sort((a,b)=>rankOf(a)-rankOf(b))
-    filtered=q.length||isSaved?markers.filter(p=>(!isSaved||seen.has(p.id))&&q.every(k=>p.query.includes(k)))
+    filtered=q.length||isSaved?markers.filter(p=>(!isSaved||seen.has(p.id))&&q.every(k=>k==='cr'?p.cash:p.query.includes(k)))
       .sort((a,b)=>searchOrder(a)-searchOrder(b)):null
     answers.hidden=!filtered
     $('#buckets').hidden=!!filtered

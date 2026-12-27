@@ -116,7 +116,7 @@ void capacity(Item k) {
     CHECK(bag.add(k) && bag.pullStack(k, maxStack(k), 8) && bag.add(Prism));
     CHECK(bag.owner(8) == Prism && !bag.add(k));
     checkGrid(bag);
-    bag[k] = UINT16_MAX;
+    bag[k] = std::max(full+1,int(UINT16_MAX));
     before = bag;
     CHECK(!bag.arrange() && same(bag, before));
     CHECK(!bag.arrange(true) && same(bag, before));
@@ -226,6 +226,7 @@ int main() {
     try {
         firstFit();
         for (Item k : kinds) splitMerge(k);
+        splitMerge(Credits);
         for (int i = 0; i < Count; ++i) if (isStackable(i)) {
             capacity(Item(i));
             rolledLoot(Item(i));

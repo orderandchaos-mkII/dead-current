@@ -237,7 +237,7 @@ bool Profile::valid() const {
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
         for(auto &[key,pocket]:tree->nodes)if(pocket.partial || pocket.searchTag)return false;
-    for(Item k:{RedReel,DiverBell})
+    for(Item k:{RedReel,DiverBell,Credits})
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
     if (cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
@@ -427,7 +427,7 @@ bool Game::transfer(int id, Command c, bool preview) {
     // only its type. Explicit stack transfers are handled above.
     if (to.place==P::Cell && isStackable(next.at(to))) return fail(Problem::NoRoom);
     if (!fitting && from.place == P::Store && to.place == P::Store) {
-        if (from.bag >= store[k]) return fail(Problem::Missing);
+        if (!store.hasCopy(k,from.bag)) return fail(Problem::Missing);
         if (!store.place(k,to.index,rotated,int(from.bag)))
             return fail(Problem::NoRoom);
         if (!preview) {
@@ -461,7 +461,7 @@ bool Game::transfer(int id, Command c, bool preview) {
     const Kit movingKit=source.assembly(from,k,liveGear);
     uint8_t movingLoss = 0;
     if (from.place == P::Store) {
-        if (from.bag >= store[k]) return fail(Problem::Missing);
+        if (!store.hasCopy(k,from.bag)) return fail(Problem::Missing);
         if (isArmour(k) || isFrame(k)) {
             movingLoss = stock.lossAt(Pockets::storeKey(k,from.bag));
             if (!replace && !stock.removeEmpty(store,k,from.bag)) return fail(Problem::Missing);
@@ -627,7 +627,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         KitIndex *records=nullptr;
         uint32_t key=0;
         if (to.place==P::Store) {
-            if (to.index!=c.target || to.bag>=store[c.target]) return fail(Problem::Missing);
+            if (to.index!=c.target || !store.hasCopy(c.target,to.bag)) return fail(Problem::Missing);
             records=&stock;
             key=Pockets::storeKey(c.target,to.bag);
         } else if (to.place==P::Cell) {

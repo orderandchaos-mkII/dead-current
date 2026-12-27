@@ -11,16 +11,19 @@ bool covers(int origin, Size s, int point, int width) {
 }
 constexpr bool stackDefinitionsFit() {
     for (int k = 0; k < Count; ++k)
-        if (isStackable(k) && (maxStack(k) > 255 || footprint(Item(k)).w != 1 || footprint(Item(k)).h != 1))
+        if (isStackable(k) && (maxStack(k) > 511 || footprint(Item(k)).w != 1 || footprint(Item(k)).h != 1))
             return false;
     return true;
 }
 static_assert(stackDefinitionsFit());
 constexpr bool inStore(int pos) { return pos >= 0 && pos < storeSize; }
+// Stacks are always 1x1. They can use the rotation bit as the ninth
+// quantity bit without changing any existing item IDs or equipment copies.
+constexpr uint16_t rotation = 0x8000;
 uint16_t encode(Item k, int units) {
-    // Item zero is a real item. An empty cell has no quantity.
-    return units ? uint16_t((int(k) << 8) | units) : 0;
+    return units ? uint16_t((int(k) << 8) | (units & 255) | ((units & 256) << 7)) : 0;
 }
+int stackUnits(uint16_t raw) { return (raw & 255) + ((raw & rotation) ? 256 : 0); }
 constexpr int longestSide() {
     int side = 1;
     for (int k = 0; k < Count; ++k) {
@@ -30,7 +33,6 @@ constexpr int longestSide() {
     return side;
 }
 static_assert(Count <= 128 && storeSize <= 256 && storeWidth <= 8);
-constexpr uint16_t rotation = 0x8000;
 uint16_t record(Item k, int copy, bool turn) {
     return uint16_t(encode(k, copy) | (turn ? rotation : 0));
 }
@@ -89,6 +91,7 @@ struct Layout {
     bool begin(const Bag &source) {
         int area = 0, offset = 0;
         for (int k = 0; k < Count; ++k) {
+            if (source[k]<0 || source[k]>storeSize*maxStack(k)) return false;
             output[k] = source[k];
             left[k] = source[k];
             if (isStackable(k)) area += (source[k] + maxStack(k) - 1) / maxStack(k);
@@ -143,10 +146,11 @@ struct Layout {
             auto raw = source.stacks[p];
             if (!raw) continue;
             Item k = recordedType(raw);
-            int n = raw & 255;
-            if (!isItem(k) || !n) return false;
+            if (!isItem(k)) return false;
+            int n = isStackable(k) ? stackUnits(raw) : raw & 255;
+            if (!n) return false;
             if (isStackable(k)) {
-                if ((raw & rotation) || n > maxStack(k)) return false;
+                if (n > maxStack(k)) return false;
                 // Direct writes to totals may shrink or remove a stack.
                 if (!strict) n = std::min(n, left[k]);
                 if (n && !stack(k, n, p)) return false;
@@ -211,11 +215,11 @@ bool Bag::turned(int k, int copy) const {
 }
 Item Bag::stackAt(int pos) const {
     if (!inStore(pos)) return None;
-    Item k = Item(stacks[pos] >> 8);
-    return (stacks[pos] & 255) && isStackable(k) ? k : None;
+    Item k = recordedType(stacks[pos]);
+    return isStackable(k) && stackUnits(stacks[pos]) ? k : None;
 }
 int Bag::unitsAt(int pos) const {
-    return stackAt(pos) == None ? 0 : stacks[pos] & 255;
+    return stackAt(pos) == None ? 0 : stackUnits(stacks[pos]);
 }
 int Bag::stackPos(Item k, uint32_t key) const {
     if (!isStackable(k) || key > storeSize) return -1;
@@ -229,7 +233,7 @@ int Bag::stackCount(Item k) const {
     return n;
 }
 bool Bag::add(int k, int n) {
-    if (!isItem(k) || n < 0 || n > UINT16_MAX - (*this)[k]) return false;
+    if (!isItem(k) || n < 0 || (*this)[k]<0 || n > storeSize*maxStack(k) - (*this)[k]) return false;
     if (!n) return true;
     if (isStackable(k)) return putStack(Item(k), n);
     Bag next = *this;
@@ -257,7 +261,7 @@ bool Bag::take(int k, int copy) {
     return true;
 }
 bool Bag::putStack(Item k, int count, int pos) {
-    if (!isStackable(k) || count <= 0 || count > storeSize * maxStack(k) - (*this)[k] ||
+    if (!isStackable(k) || count <= 0 || (*this)[k]<0 || count > storeSize * maxStack(k) - (*this)[k] ||
         pos < -1 || pos >= storeSize) return false;
     Bag next = *this;
     if (pos >= 0) {

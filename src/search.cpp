@@ -56,7 +56,7 @@ void project(const Loot &source,int id,Game::SearchView &view) {
 uint32_t actualPocket(const Bag &visible,const Bag &source,uint32_t key) {
     if(key>=Pockets::childBase)return key;
     Item k=Pockets::stockType(key);
-    if(!holdsItems(k) || (key&65535u)>=visible[k])return 0;
+    if(!holdsItems(k) || !visible.hasCopy(k,key&65535u))return 0;
     int pos=visible.anchor(k,key&65535u);
     if(pos<0 || source.owner(pos)!=k)return 0;
     return Pockets::storeKey(k,source.copyAt(pos));
@@ -390,7 +390,7 @@ bool Game::resolveSource(int id,Command &cmd) const {
                 slot.bag=uint32_t(pos+1);
                 return true;
             }
-            if (slot.bag>=visible[k]) return false;
+            if (!visible.hasCopy(k,slot.bag)) return false;
             const int pos=visible.anchor(k,int(slot.bag));
             if (pos<0 || stock.owner(pos)!=k) return false;
             slot.bag=uint32_t(stock.copyAt(pos));

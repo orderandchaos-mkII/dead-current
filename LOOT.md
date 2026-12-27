@@ -23,9 +23,13 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 
 ## Where to search
 
+**Cash.** Type **CR** in the Field Atlas to locate tills and cash boxes in [Highcross](docs/atlas/index.html#map?district=H&cash=1) or [Blackpine Works](docs/atlas/index.html#map?district=P&cash=1). In a raid, aim at the drawer and press **F**, then **Ctrl + left-click** the stacks you want. A drawer can be empty or hold up to three separate stacks of 1–500 CR each. Most finds are around 10–50 CR. Fallen militia and raiders sometimes have cash too.
+
+Check **CR carried** in the [field kit](captures/ui/credits.webp). Extract to bank all the cash you bring out, including any tucked inside another bag. If you die, the cash on your body goes to whoever recovers it. Your safehouse balance stays safe.
+
 Watch the loading courts. A delivery attracts patrols and can draw a rival in from another block. The next raid can favour a different set of compounds. Look for trauma supplies in a clinic, sights in a security locker and industrial components in a workshop. Check the worktops and shelving as well as the cases. A weapon displayed with ammunition takes the matching round.
 
-The [stock tables](src/finds.cpp) leave the food and ammunition containers on their own lists. Starter areas, car boots, bodies and hidden drops keep their usual rolls. An exposed workplace can still be empty, so have a second stop in mind before heading out.
+The [stock tables](src/finds.cpp) leave the food and ammunition containers on their own lists. Starter areas, car boots and hidden drops keep their usual rolls. An exposed workplace can still be empty, so have a second stop in mind before heading out.
 
 ## Pack and search
 
@@ -120,7 +124,7 @@ The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap *
 2. Stay on the pad and **outside the red ring**. The centre shocks anyone who gets too close. Leaving the pad resets your charge, even after the portal opens.
 3. Wait for [**PORTAL OPEN**](captures/routes/highcross-leaving.webp). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
 
-Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
+Extraction banks the CR you carry and sends the rest of your main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
 **Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.webp) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
@@ -169,6 +173,7 @@ Extraction sends main cargo to the stash. Overflow stays packed. You keep worn g
 | Tech | Tangle pad | 1 × 1 | 0.56 | 2 | Holds the first NPC to cross it, expires after 45 seconds |
 | Provisions | Water | 1 × 1 | 1.00 | 2 | +44 hydration |
 | Provisions | Ration | 1 × 1 | 0.70 | 3 | +42 food |
+| Salvage | Credits | 1 × 1 | 0.0002 | 500 | Banked on extraction |
 | Salvage | Cable | 2 × 1 | 2.00 | 1 | Copper spool |
 | Salvage | Motor | 2 × 2 | 6.00 | 1 | Pump salvage |
 | Salvage | Tape | 1 × 1 | 0.40 | 4 | Waterproof repair tape |

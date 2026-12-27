@@ -4,6 +4,49 @@
 #include "item_art.hpp"
 namespace dc {
 inline void modularStills(Ui &ui,const string &out);
+// Pick a real multi-stack drawer so the guide shows the search, transfer
+// and debrief exactly as the player sees them. No edits to the stock.
+inline void creditStills(App &app,const string &out) {
+    auto &g=app.game;
+    const int before=app.user().cash;
+    if (!app.dispatch({Action::Deploy})) throw std::runtime_error("Could not deploy");
+    app.update(.001f);
+    const auto &sites=world(g.bits).sites;
+    int best=-1,count=1;
+    for (int i=0;i<int(sites.size());++i) {
+        if (sites[i].pool!=Pool::Cash || sites[i].level) continue;
+        const int stacks=g.loot[i].bag.stackCount(Credits);
+        if (stacks<=count) continue;
+        g.a[0].pos=sites[i];
+        if (g.reachable(0,i)) { best=i;count=stacks; }
+    }
+    if (best<0) throw std::runtime_error("No multi-stack drawer");
+    g.a[0].pos=sites[best];
+    if (!app.dispatch({Action::Inspect,best})) throw std::runtime_error("Cannot inspect drawer");
+    finishSearch(g);
+    app.show(Pack);
+    app.message=0;
+    app.mx=app.my=0;
+    auto &stock=g.loot[best].bag;
+    const int total=stock[Credits];
+    auto take=[&]() {
+        const uint32_t anchor=uint32_t(stock.stackPos(Credits)+1);
+        if (!app.moveItem(Credits,{Place::Store,Credits,anchor},{Place::Auto}))
+            throw std::runtime_error("Could not take cash");
+    };
+    take();
+    app.inv.selected=Credits;
+    app.inv.chosen={Place::Store,Credits,uint32_t(stock.stackPos(Credits)+1)};
+    screenStill(app,out+"credits");
+    screenStill(app,out+"credits-narrow",960);
+    while (stock[Credits]) take();
+    g.settle(0,true);
+    app.update(.021f);
+    if (app.page!=Debrief || app.user().cash!=before+total)
+        throw std::runtime_error("Cash did not bank on extraction");
+    screenStill(app,out+"credits-banked");
+    screenStill(app,out+"credits-banked-narrow",960);
+}
 inline void bagStills(App &app,const string &out) {
     using P = Place;
     app.show(Pack);

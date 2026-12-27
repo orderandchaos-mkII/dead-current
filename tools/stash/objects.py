@@ -301,6 +301,37 @@ def idol(m):
         m.disk('linen',(x-.006,y-r*.75-.015,z+.008),r*.3,.015,Y,8)
     return m.done((-.249,-1,.21),.04)
 
+def credits(m):
+    # Offset green scrip with a hot-pink paper band. Keep the face value
+    # off the illustration; the stack badge shows the actual amount.
+    for i,(dx,z,tilt) in enumerate(((-.04,.04,-.14),(.05,.03,.07),(0,0,0))):
+        back=.13-i*.103
+        m.tilted('pine',(dx,back,z),(1.08,.102,.59),tilt,.018)
+        for j in range(3):
+            m.tilted(('patina','paper','jade')[j],(dx,back+.03-j*.029,z),
+                     (1.083,.02,.593),tilt,.006)
+    m.box('mint',(0,-.136,0),(1.016,.019,.525))
+    m.box('glass',(0,-.15,0),(.948,.012,.465))
+    for x in (-.438,.438):
+        for z in (-.19,.19):
+            m.disk('honey',(x,-.163,z),.023,.012,Y,8)
+    # Broad stencil letters stay legible in a single inventory square.
+    for z in (-.128,.128):
+        m.box('foam',(-.273,-.17,z),(.209,.021,.061))
+    m.box('foam',(-.353,-.17,0),(.067,.02,.26))
+    m.box('foam',(-.083,-.17,0),(.065,.02,.314))
+    for z in (.003,.128):
+        m.box('foam',(.011,-.17,z),(.165,.02,.061))
+    m.box('foam',(.082,-.17,.067),(.065,.02,.119))
+    m.tilted('foam',(.046,-.17,-.076),(.073,.02,.182),-.55)
+    m.box('ruby',(.24,-.024,0),(.153,.339,.62),.012)
+    m.box('brick',(.242,-.201,0),(.075,.012,.62))
+    for i in range(4):
+        m.box('paper',(.24,-.214,.166-i*.052),(.1,.015,.023))
+    for i in range(6):
+        m.box('mint',(.378,-.17,.116-i*.044),(.084,.022,.016))
+    return m.done((-.34,-1,.61),-.44)
+
 def build(key):
     m=Ink(key)
     if key in ('Ration','Patch','Salts'):
@@ -312,5 +343,5 @@ def build(key):
     if key in ('Amber','Pearl'):
         return mineral(m,key)
     return {'Water':bottle,'Cell':cell,'Cable':cable,'Motor':motor,'Tape':tape,'Circuit':circuit,
-            'Sample':sample,'BlackBox':recorder,'Bandage':bandage,'Trauma':trauma,'Coil':coil,'Idol':idol}[key](m)
+            'Sample':sample,'BlackBox':recorder,'Bandage':bandage,'Trauma':trauma,'Coil':coil,'Idol':idol,'Credits':credits}[key](m)
 

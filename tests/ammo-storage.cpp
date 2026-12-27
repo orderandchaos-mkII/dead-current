@@ -497,7 +497,7 @@ void mixedTransfers() {
     u.gear.worn[Rig - Head] = Webbing;
     CHECK(u.stash.add(Satchel, 3) && u.stash.add(Survey));
     for (int k = 0; k < Count; ++k)
-        if (isStackable(k)) CHECK(u.stash.add(k, 2 * maxStack(k) + 1));
+        if (isStackable(k) && !raidOnly(k)) CHECK(u.stash.add(k, 2 * maxStack(k) + 1));
     CHECK(move(g, Satchel, store, stored(Survey, 0)));
     CHECK(move(g, Satchel, store, mainCell(0)));
     CHECK(move(g, Satchel, store, carried(0, 0)));
@@ -548,7 +548,7 @@ int main() {
         for (Item k : {Shell, Visor, Weave, Carapace}) swappedArmour(k);
         swappedPacks();
         for (int k = 0; k < Count; ++k) {
-            if (!isStackable(k)) continue;
+            if (!isStackable(k) || raidOnly(k)) continue;
             anyStack(Item(k));
             trading(Item(k));
         }

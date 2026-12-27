@@ -234,7 +234,7 @@ Item App::itemAt(Slot where) {
         if (!bag || !isItem(where.index)) return None;
         Item k = Item(where.index);
         if (isStackable(k)) return bag->stackPos(k,where.bag)>=0 ? k : None;
-        return where.bag<(*bag)[k] ? k : None;
+        return bag->hasCopy(k,where.bag) ? k : None;
     }
     return equipment().at(where);
 }
@@ -259,7 +259,7 @@ int App::slotUnits(Slot where) {
         auto bag=stock(where.place);
         if (!bag || !isItem(where.index)) return 0;
         Item k=Item(where.index);
-        return isStackable(k) ? bag->unitsAt(bag->stackPos(k,where.bag)) : int(where.bag<(*bag)[k]);
+        return isStackable(k) ? bag->unitsAt(bag->stackPos(k,where.bag)) : int(bag->hasCopy(k,where.bag));
     }
     if (auto grid=pocket(where)) return grid->units(where.index);
     return itemAt(where)==None ? 0 : 1;
@@ -288,7 +288,7 @@ Slot App::dropTarget(Slot over) {
     }
     return over;
 }
-Command App::moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity) {
+Command App::moveRequest(Item k, Slot from, Slot to, bool turn, uint16_t quantity) {
     Command c{Op::Move,k,alive ? pack().opened : -1,from,to,uint8_t(turn),quantity};
     if (isModule(k) && to.index>=0 && (to.place==P::Wear || stockSlot(to.place) ||
             to.place==P::Cell || insideBag(to.place))) {
@@ -300,7 +300,7 @@ Command App::moveRequest(Item k, Slot from, Slot to, bool turn, uint8_t quantity
     }
     return c;
 }
-bool App::moveItem(Item k, Slot from, Slot to, bool turn, uint8_t quantity) {
+bool App::moveItem(Item k, Slot from, Slot to, bool turn, uint16_t quantity) {
     if (to.place == P::Quick)
         return dispatch({Op::Bind, k, to.index, from});
     return dispatch(moveRequest(k,from,to,turn,quantity));
@@ -381,7 +381,7 @@ void wheelQuantity(InventoryInput &inv, float delta, int limit) {
     inv.wheel+=delta;
     int steps=int(inv.wheel);
     inv.wheel-=steps;
-    inv.quantity=uint8_t(clamp(int(inv.quantity)+steps,1,limit));
+    inv.quantity=uint16_t(clamp(int(inv.quantity)+steps,1,limit));
 }
 // Ask the same transfer preview as a real drop. The last unit can fail on
 // weight even when the destination has room, including in a nested bag.
@@ -393,7 +393,7 @@ void beginSplit(App &app,Slot to) {
     auto oldProblem=app.game.problem;
     while (lo<hi) {
         int n=(lo+hi+1)/2;
-        if (app.game.transfer(app.id,{Op::Move,inv.held,opened,inv.source,to,0,uint8_t(n)},true))
+        if (app.game.transfer(app.id,{Op::Move,inv.held,opened,inv.source,to,0,uint16_t(n)},true))
             lo=n;
         else hi=n-1;
     }
@@ -403,7 +403,7 @@ void beginSplit(App &app,Slot to) {
     } else {
         inv.split={to,available,lo,opened};
         inv.dragging=false;
-        inv.quantity=uint8_t(std::min(lo,available/2));
+        inv.quantity=uint16_t(std::min(lo,available/2));
         inv.wheel=0;
         app.click=false;
     }
@@ -428,7 +428,7 @@ void splitEvent(App &app,const SDL_Event &e) {
     };
     auto slide=[&] {
         float t=clamp((app.mx-l.slider.x)/l.slider.w,0.f,1.f);
-        inv.quantity=uint8_t(1+std::lround(t*(s.limit-1)));
+        inv.quantity=uint16_t(1+std::lround(t*(s.limit-1)));
         s.typing=false;
         inv.wheel=0;
     };
@@ -454,7 +454,7 @@ void splitEvent(App &app,const SDL_Event &e) {
         if (c>=SDL_SCANCODE_KP_1 && c<=SDL_SCANCODE_KP_0) digit=(c-SDL_SCANCODE_KP_1+1)%10;
         if (digit>=0) {
             int value=(s.typing ? 10*inv.quantity : 0)+digit;
-            inv.quantity=uint8_t(std::min(value,s.limit));
+            inv.quantity=uint16_t(std::min(value,s.limit));
             s.typing=true;
         } else if (c==SDL_SCANCODE_BACKSPACE || c==SDL_SCANCODE_DELETE) {
             inv.quantity=c==SDL_SCANCODE_DELETE ? 0 : inv.quantity/10;
@@ -463,8 +463,8 @@ void splitEvent(App &app,const SDL_Event &e) {
             int delta=(c==SDL_SCANCODE_UP || c==SDL_SCANCODE_RIGHT)-
                       (c==SDL_SCANCODE_DOWN || c==SDL_SCANCODE_LEFT);
             if (c==SDL_SCANCODE_HOME) inv.quantity=1;
-            else if (c==SDL_SCANCODE_END) inv.quantity=uint8_t(s.limit);
-            else if (delta) inv.quantity=uint8_t(clamp(int(inv.quantity)+delta,1,s.limit));
+            else if (c==SDL_SCANCODE_END) inv.quantity=uint16_t(s.limit);
+            else if (delta) inv.quantity=uint16_t(clamp(int(inv.quantity)+delta,1,s.limit));
             else return;
             s.typing=false;
         }
@@ -528,7 +528,7 @@ bool App::inventoryEvent(const SDL_Event &e) {
     if (key) {
         auto c = e.key.scancode;
         if ((c==SDL_SCANCODE_LSHIFT || c==SDL_SCANCODE_RSHIFT) && isStackable(inv.held)) {
-            if (!inv.quantity) inv.quantity=uint8_t(slotUnits(inv.source)/2);
+            if (!inv.quantity) inv.quantity=uint16_t(slotUnits(inv.source)/2);
             return true;
         }
         if (c == SDL_SCANCODE_ESCAPE && inv.held != None) {
@@ -692,7 +692,7 @@ bool App::inventoryEvent(const SDL_Event &e) {
         inv.rotated = rotated(source);
         inv.control=defer;
         inv.shift=tableOpen && !defer && (mods & SDL_KMOD_SHIFT);
-        if (!defer && isStackable(k) && (mods & SDL_KMOD_SHIFT)) inv.quantity=uint8_t(slotUnits(source)/2);
+        if (!defer && isStackable(k) && (mods & SDL_KMOD_SHIFT)) inv.quantity=uint16_t(slotUnits(source)/2);
         if (over.place == P::Cell || stockSlot(over.place) || insideBag(over.place)) {
             int anchor=source.index;
             if (stockSlot(over.place)) {
@@ -873,8 +873,10 @@ void App::inventory() {
     const float healthX=x+(shortTitle ? 120 : 211);
     const float barX=end-(compact ? 355 : 430);
     int inspectNext=-1;
-    ui.text(x+63,23,alive ? (shortTitle ? "KIT" : "FIELD KIT") : "LOADOUT",25);
+    ui.text(x+63,alive?12:23,alive ? (shortTitle ? "KIT" : "FIELD KIT") : "LOADOUT",25);
     if (alive) {
+        const int cash=game.carried[id].credits(g);
+        caption(ui,x+64,43,to_string(cash)+(shortTitle?" CR":" CR CARRIED"),healthX-x-70,13,cash?mint:gray);
         if (button(healthX,18,115,"X  HEALTH",false,39)) { show(Triage); return; }
         // Direct aim opens the exact pocket. A shoulder can land underneath
         // the body, so the rest of this one kill is also accessible here.
@@ -973,7 +975,7 @@ void App::inventory() {
         outline(ui,b,highlight ? mint : on ? white : edge,highlight ? 2 : 1);
         bool origin=inv.dragging && inv.source==s;
         const Kit kit=isFrame(k) ? itemKit(s) : Kit{};
-        ui.icon(k,b.x+1,b.y+1,b.w-2,b.h-2,turn,origin ? .25f : 1.f,kit);
+        ui.icon(k,b.x+1,b.y+1,b.w-2,b.h-(k==Credits?16:2),turn,origin ? .25f : 1.f,kit);
         if (kit.frame==k) {
             const int n=kit.fitted();
             const string power=to_string(kit.charge)+"/"+to_string(kit.capacity());
@@ -991,11 +993,12 @@ void App::inventory() {
         if (isStackable(k)) {
             int cap=maxStack(k);
             int n=origin && !splitting && hovered.place!=P::Quick ? std::max(0,amount-moving) : amount;
-            Color tone=origin ? orange : n==cap ? mint : white;
+            Color tone=origin ? orange : k==Credits || n==cap ? mint : white;
             const float y=b.y+b.h-16;
             float badge=cap<10 ? 29.f : b.w-2;
             ui.rect(b.x+b.w-1-badge,y,badge,15,ink,.94f);
-            caption(ui,b.x+b.w-1-badge*.5f,y,to_string(n)+"/"+to_string(cap),badge-2,12,tone,.5f);
+            const string label=k==Credits ? to_string(n)+" CR" : to_string(n)+"/"+to_string(cap);
+            caption(ui,b.x+b.w-1-badge*.5f,y,label,badge-2,12,tone,.5f);
             ui.rect(b.x+1,y+13,b.w-2,2,edge);
             ui.rect(b.x+1,y+13,(b.w-2)*n/cap,2,tone);
         }
@@ -1208,7 +1211,7 @@ void App::inventory() {
         caption(ui,tx,479,def.name,infoW-232,18);
         float massKg=holdsItems(k) ? bagWeight(inspect) : def.kg*count;
         massKg+=build.extraWeight();
-        string mass=isAmmo(k) ? to_string(int(std::lround(massKg*1000)))+" G" : decimal(massKg)+" KG";
+        string mass=k==Credits ? decimal(massKg*1000)+" G" : isAmmo(k) ? to_string(int(std::lround(massKg*1000)))+" G" : decimal(massKg)+" KG";
         string size = to_string(dims.w)+"x"+to_string(dims.h)+"   /   "+mass;
         ui.text(end-10,482,size,12,itemColour(k),1);
         const auto *contents = !alive && stockSlot(inspect.place) && holdsItems(k)
@@ -1222,6 +1225,8 @@ void App::inventory() {
             caption(ui,tx,502,rating,infoW-87,13,conditionInk(damage));
         } else if (build.frame!=None) {
             caption(ui,tx,502,kitLabel(build),infoW-87,13,mint);
+        } else if (k==Credits) {
+            caption(ui,tx,502,to_string(count)+" CR    /    Banked on extraction",infoW-87,13,mint);
         } else if (isStackable(k)) {
             string stack=to_string(count)+" / "+to_string(maxStack(k))+" "+(isAmmo(k) ? reserveName(k) : "STACK");
             string unit=isAmmo(k) ? to_string(int(std::lround(def.kg*1000)))+" G EACH" : def.desc;
@@ -1381,7 +1386,7 @@ void App::inventory() {
     if (inv.dragging && inv.held != None) {
         Slot to=dropTarget(over);
         auto size=footprint(inv.held,inv.rotated);
-        auto move=moveRequest(inv.held,inv.source,to,inv.rotated,uint8_t(splitting ? 1 : inv.quantity));
+        auto move=moveRequest(inv.held,inv.source,to,inv.rotated,uint16_t(splitting ? 1 : inv.quantity));
         const auto previous=game.problem;
         bool fit = to.place==P::Quick ?
                 inv.source.place==P::Cell && inv.source.index<readyCount && usable(inv.held) :

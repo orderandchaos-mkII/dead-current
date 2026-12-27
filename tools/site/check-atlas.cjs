@@ -47,7 +47,7 @@ function payload(file,target){
 }
 const {libraries,assets,blockSize}=payload('index.js','topologyIndex')
 const meshIds=new Set(assets.map(m=>m.id))
-assert.equal(assets.length,791)
+assert.equal(assets.length,792)
 assert.equal(meshIds.size,assets.length)
 assert.equal(libraries.length,8)
 assert.ok(assets.every(m=>libraries.includes(m.library)&&/^[a-z0-9-]+$/.test(m.id)))
@@ -83,6 +83,9 @@ for(const key of keys){
   const d=load(folder,'data-'+key)
   assert.equal(d.key,key)
   assert.equal(d.source,proof[key].source)
+  const drawers=d.markers.filter(p=>p.cash)
+  assert.equal(drawers.length,key==='H'?79:21)
+  assert.ok(drawers.every(p=>p.layer==='stores' && p.approach))
   assert.equal(d.name,name)
   assert.equal(d.slug,slug)
   assert.equal(d.footprints.length,proof[key].roofs+count.bases+count.halls)

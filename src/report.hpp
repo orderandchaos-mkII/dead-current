@@ -17,6 +17,7 @@ struct Report {
     // Row seven is reserved for whole-body loss (depletion, unlocated venom).
     std::array<std::array<float,harmCount>,zoneCount+1> loss{};
     int started=0, duration=0;
+    int credits=0; // Banked on extraction, otherwise lost with the kit.
     End outcome=End::Live;
     uint8_t district=0, role=0;
     Zone venom=Zone::Auto;

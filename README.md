@@ -24,7 +24,7 @@ The [**47 events in TIMELINE.md**](TIMELINE.md) are the sole canon for the openi
 
 Highcross and Blackpine Works share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
 
-Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 791 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
+Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 792 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
 
 For the Parcel Exchange, approach from the north and vault the low rail in the mesh fence. At Blackpine, the low span south of Sight Assembly gives you another way out of the military compound. Watch for movement through the wire.
 
@@ -93,7 +93,7 @@ The [movement guide](TRAVERSAL.md) covers vaulting, climbing, Horror leaps and a
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
-The [stash](LOOT.md) holds 107 item types with individual footprints and weights. Thirty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
+The [inventory](LOOT.md) has 108 item types with individual footprints and weights. Thirty-eight stack. Look for CR in tills, cash boxes and the pockets of fallen militia and raiders. Each stack holds up to 500 CR. Extract to bank it. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
 The [workbench](captures/bench-preview.webp) compares four loads per frame and updates the readings as you change modules. Choose **Hands** to check the grip, **Explode** to see the mounts and **Enlarge** for a closer look. **90% range** is where a pulse still carries nine tenths of its initial power. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or inspect [the 36-round Shrike](https://orderandchaos-mkii.github.io/dead-current/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103).
 
@@ -176,7 +176,7 @@ Native launch options include `--eco`, `--low`, `--high`, `--ultra` and `--no-fl
 
 ## Stash artwork
 
-The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 107 item illustrations and 196 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
+The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 108 item illustrations and 196 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"

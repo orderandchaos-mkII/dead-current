@@ -79,7 +79,7 @@ struct InventoryInput {
     int startX = 0, startY = 0, grabX = 0, grabY = 0;
     int copyAnchor = -1;
     // Zero requests a complete stack or as much of it as the target holds.
-    uint8_t quantity = 0;
+    uint16_t quantity = 0;
     float wheel = 0;
     bool rotated = false, dragging = false, control = false, shift = false;
     StackSplit split{};

@@ -181,7 +181,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(4);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(107);
+  await expect(page.locator('#items button')).toHaveCount(108);
   expect(await page.evaluate(()=>DCData.items.some(item=>
     ['price','value','tier','rarity','offer'].some(key=>key in item) ||
     /\brare\b/i.test(item.description)))).toBe(false);
@@ -195,6 +195,18 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#category').selectOption('');
   await page.locator('#query').fill('flare bulb');
   await expect(page.locator('#detail h3')).toHaveText('Flare bulb');
+  for(const query of ['CR','cash boxes','till']) {
+    await page.locator('#query').fill(query);
+    await expect(page.locator('#items button')).toHaveCount(1);
+    await expect(page.locator('#detail h3')).toHaveText('Credits');
+  }
+  await expect(page.locator('#detail')).toContainText('0.2 g');
+  await expect(page.locator('#detail')).toContainText('Stack 500');
+  await expect(page.locator('#detail')).toContainText('bank it');
+  for(const [key,name] of [['H','Highcross'],['P','Blackpine Works']]){
+    await expect(page.getByRole('link',{name:'Find cash in '+name}))
+      .toHaveAttribute('href','atlas/index.html#map?district='+key+'&cash=1');
+  }
   await page.locator('#loot [data-close]').click();
   await page.locator('#gallery button').first().click();
   await page.keyboard.press('ArrowRight');
@@ -219,7 +231,7 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
       })
     };
   });
-  expect(catalogue).toEqual({items:107,partCount:10,combinations:792,fits:792,charges:16,valid:true});
+  expect(catalogue).toEqual({items:108,partCount:10,combinations:792,fits:792,charges:16,valid:true});
   const select=page.locator('#frames button');
   await expect(select).toHaveCount(8);
   for(let i=0;i<8;i++) {

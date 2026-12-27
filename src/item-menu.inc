@@ -171,7 +171,7 @@ void actOnItem(App &app,Choice action) {
     case Choice::AskVale: requestOffer(app,s,k,1); break;
     case Choice::AskIon: requestOffer(app,s,k,2); break;
     case Choice::AcceptOffer:
-        app.dispatch({Op::Sell,k,quote,s,{},0,uint8_t(isStackable(k)?app.slotUnits(s):0),None,uint8_t(buyer)});
+        app.dispatch({Op::Sell,k,quote,s,{},0,uint16_t(isStackable(k)?app.slotUnits(s):0),None,uint8_t(buyer)});
         break;
     case Choice::Close:break;
     }
@@ -239,7 +239,8 @@ void drawPopup(App &app) {
         caption(ui,x,p.y+216,groupName[itemGroup(k)],189,14,accent);
         auto size=footprint(k,app.rotated(s));
         float kg=holdsItems(k) ? app.bagWeight(s) : item.kg*v.panelUnits+kit.extraWeight();
-        caption(ui,x+379,p.y+216,to_string(size.w)+" x "+to_string(size.h)+"    /    "+decimal(kg)+" KG",179,14,white,1);
+        const string weight=k==Credits ? decimal(kg*1000)+" G" : decimal(kg)+" KG";
+        caption(ui,x+379,p.y+216,to_string(size.w)+" x "+to_string(size.h)+"    /    "+weight,179,14,white,1);
         caption(ui,x,p.y+242,item.desc,379,15,white);
         string stats,second;
         if (kit.frame!=None) {
@@ -265,7 +266,7 @@ void drawPopup(App &app) {
             stats=to_string(100-wear)+"% CONDITION";
             second=to_string(protection(k,wear,lined,Impact::Militia))+"% PROTECTION AGAINST WATCH ROUNDS";
         } else if (isStackable(k)) {
-            stats=to_string(v.panelUnits)+" / "+to_string(maxStack(k))+" PER STACK";
+            stats=to_string(v.panelUnits)+" / "+to_string(maxStack(k))+(k==Credits?" CR PER STACK":" PER STACK");
             second="Ctrl-drag to split a stack.";
         }
         caption(ui,x,p.y+274,stats,379,16,mint);

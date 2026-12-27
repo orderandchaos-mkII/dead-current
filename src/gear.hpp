@@ -22,13 +22,13 @@ enum Item : uint8_t {
     RedReel, DiverBell, Keel, Shrike, Morrow, Breaker, Toll, Buck, Slug,
     Pinpoint, Horizon, Drum, Flywheel, Choke, Veil, Gyro, Cascade, Laser, Spur, Walnut,
     Rake, Post, Cradle, Strut, Lance, Stub,
-    Dross, Fray, Damp, SaltShot, Aurora, Razor, Needle, Furnace, QuickMag, WellMag, SpineMag, HeelMag, Count, None = 255
+    Dross, Fray, Damp, SaltShot, Aurora, Razor, Needle, Furnace, QuickMag, WellMag, SpineMag, HeelMag, Credits, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
-// Raid-only relics have no loose-prop or safehouse index. Keep both
-// persistent tables independent of future additions to the encounter deck.
-constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell; }
-constexpr int permanentItems=Count-2;
+// Relics resolve and credits bank at extraction. Keep their physical
+// stacks out of the safehouse and the original DC17 item tables.
+constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell || k==Credits; }
+constexpr int permanentItems=Count-3;
 constexpr Item permanentItem(int n) { return Item(n<RedReel ? n : n+2); }
 constexpr int surfaceItems=RelaySlip; // Paper travels inside a container. It has no loose mesh.
 constexpr bool scrap(int k) {return k>=RelaySlip && k<=FerrySlip;}
@@ -128,6 +128,7 @@ constexpr int maxStack(int k) {
     case Furnace: return 6;
     case HaloEye: case SumpMucus: return 3;
     case NerveWhorl: return 2;
+    case Credits: return 500;
     default: return 1;
     }
 }
@@ -312,7 +313,8 @@ inline constexpr Definition items[] = {
     {"Pull tab", .18f, 54, 9, "Quick magazine / -2 rounds, 22% faster reload"},
     {"Deep well", .55f, 122, 9, "Shard magazine / +6 rounds, slower reload"},
     {"Spine", .48f, 139, 9, "Ribbon magazine / +10 rounds, slower reload"},
-    {"Heel", .23f, 71, 9, "Spark magazine / +4 rounds, slower reload"}
+    {"Heel", .23f, 71, 9, "Spark magazine / +4 rounds, slower reload"},
+    {"Credits", .0002f, 0, -1, "Extract to add CR to your balance"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 constexpr bool frameSlot(int frame,int slot) {
@@ -345,7 +347,9 @@ constexpr Size footprint(Item k, bool rotate = false) {
     return rotate ? Size{s.h, s.w} : s;
 }
 constexpr int storeWidth = 8, storeRows = 32, storeSize = storeWidth * storeRows, packWidth = 6;
-struct Bag : std::array<uint16_t, Count> {
+// Aggregate counts can exceed 16 bits (256 stacks of 500 CR). The
+// per-square representation below still takes only two bytes.
+struct Bag : std::array<int, Count> {
     // Each physical supply stack has a position, item ID and number of units.
     std::array<uint16_t, Count> places{};
     std::array<uint16_t,storeSize> stacks{};
@@ -359,6 +363,9 @@ struct Bag : std::array<uint16_t, Count> {
     // The first equipment copy is kept in places. Additional copies have
     // their own anchor and orientation, keyed like their wear or bag tree.
     int copyAt(int pos) const;
+    bool hasCopy(int k,uint32_t copy) const {
+        return isItem(k) && copy<storeSize && int(copy)<(*this)[k];
+    }
     int anchor(int k,int copy=0) const;
     bool turned(int k,int copy=0) const;
     bool fitsAt(Item k,int anchor,bool rotate,int copy=0) const;
@@ -498,7 +505,7 @@ struct Loadout {
     std::array<Item, cellCount> cells{};
     // Only stackable supplies use this array. A singleton uses zero extra
     // units. Empty cells always store zero.
-    std::array<uint8_t,cellCount> extra{};
+    std::array<uint16_t,cellCount> extra{};
     // Damage belongs to a particular item, wherever that item travels.
     // Zero means new, 100 means broken. Unarmoured slots always hold zero.
     std::array<uint8_t, cellCount> loss{};
@@ -531,7 +538,7 @@ struct Loadout {
     bool turned(int i) const { return i >= 0 && i < cellCount && (turns & (uint64_t(1) << i)); }
     int units(int i) const { return i>=0 && i<cellCount && cells[i]!=None ? 1+extra[i] : 0; }
     void set(int i, Item k, bool rotate = false, uint8_t damage = 0, int units = 1) {
-        extra[i]=isStackable(k) ? uint8_t(units-1) : 0;
+        extra[i]=isStackable(k) ? uint16_t(units-1) : 0;
         cells[i] = k;
         loss[i] = isArmour(k) ? damage : 0;
         turns &= ~(uint64_t(1) << i);
@@ -591,7 +598,7 @@ struct Loadout {
 struct Pocket : KitIndex {
     Item type;
     std::array<Item,maxCargo> cells{};
-    std::array<uint8_t,maxCargo> extra{};
+    std::array<uint16_t,maxCargo> extra{};
     std::array<uint8_t,maxCargo> loss{};
     std::array<uint32_t,maxCargo> children{};
     // Discovery travels with the actual pocket through ordinal changes.
@@ -656,6 +663,8 @@ struct Pockets : KitIndex {
             if (std::find(n.second.cells.begin(),n.second.cells.end(),item)!=n.second.cells.end()) return true;
         return false;
     }
+    int credits(const Loadout &gear) const;
+    void removeCredits(Loadout &gear);
     bool consume(Item item);
     int emptyCopy(const Bag &stock, Item k) const;
     bool removeEmpty(Bag &stock, Item k, uint32_t copy = 0);

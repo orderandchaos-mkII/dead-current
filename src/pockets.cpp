@@ -39,7 +39,7 @@ void Pocket::set(int i, Item k, bool turn, uint32_t child, uint8_t damage, int u
         deposited&=~(1u<<i);
     }
     setKit(i,kit);
-    extra[i]=isStackable(k)?uint8_t(units-1):0;
+    extra[i]=isStackable(k)?uint16_t(units-1):0;
     cells[i] = k;
     loss[i] = isArmour(k) ? damage : 0;
     children[i] = child;
@@ -99,7 +99,7 @@ Item Pockets::type(uint32_t key, const Bag *stock, const Loadout *gear) const {
     }
     if (stock) {
         Item k = stockType(key);
-        if (holdsItems(k) && (key & 65535u) < (*stock)[k]) return k;
+        if (holdsItems(k) && stock->hasCopy(k,key&65535u)) return k;
     } else if (gear && key > readyCount && key <= cellCount && holdsItems(gear->cells[key-1]))
         return gear->cells[key-1];
     return None;
@@ -122,13 +122,13 @@ bool Pockets::valid(const Loadout &gear) const {
 bool Pockets::check(const Bag *stock, const Loadout *gear) const {
     for (auto [key,amount]:damage) {
         Item k=armourKey(key);
-        if (!stock || k==None || (key & 65535u)>=(*stock)[k] || !amount || amount>100)
+        if (!stock || !stock->hasCopy(k,key&65535u) || !amount || amount>100)
             return false;
     }
     for (const auto &[key,kit]:kits) {
         if (!isFrame(kit.frame) || !kit.valid()) return false;
         if (stock) {
-            if (!stockKitKey(key,kit.frame) || (key&65535u)>=(*stock)[kit.frame]) return false;
+            if (!stockKitKey(key,kit.frame) || !stock->hasCopy(kit.frame,key&65535u)) return false;
         } else if (!gear || !cargoKitKey(key) || gear->cells[key-1]!=kit.frame) return false;
     }
     if (nodes.empty()) return true;
@@ -260,6 +260,25 @@ void Pockets::unfold(Loadout &gear, Pockets &branch) {
         }
     }
 }
+// Each nested bag is indexed exactly once in nodes. Unsearched contents
+// join these grids at settlement before we count or remove any currency.
+int Pockets::credits(const Loadout &gear) const {
+    int amount=gear.count(Credits);
+    for (const auto &[key,grid]:nodes)
+        for (int i=0;i<grid.capacity();++i)
+            if (grid.cells[i]==Credits) amount+=grid.units(i);
+    return amount;
+}
+void Pockets::removeCredits(Loadout &gear) {
+    auto clear=[](auto &grid) {
+        for (int i=0;i<int(grid.cells.size());++i)
+            if (grid.cells[i]==Credits) grid.set(i,None);
+    };
+    clear(gear);
+    for (auto &[key,grid]:nodes) clear(grid);
+    prune();
+    gear.packedKg=weight();
+}
 bool Pockets::consume(Item k) {
     if (!isItem(k) || holdsItems(k)) return false;
     for (auto &node : nodes) {
@@ -283,7 +302,7 @@ int Pockets::emptyCopy(const Bag &stock, Item k) const {
     return -1;
 }
 bool Pockets::removeEmpty(Bag &stock, Item k, uint32_t copy) {
-    if (!isItem(k) || copy>=stock[k]) return false;
+    if (!stock.hasCopy(k,copy)) return false;
     if (holdsItems(k)) {
         auto p=get(storeKey(k,copy));
         if (p && p->used()) return false;
@@ -291,11 +310,11 @@ bool Pockets::removeEmpty(Bag &stock, Item k, uint32_t copy) {
     if (!stock.take(k,int(copy))) return false;
     if (isArmour(k)) {
         auto last=storeKey(k,stock[k]);
-        if (copy<stock[k]) setLoss(storeKey(k,copy),lossAt(last));
+        if (stock.hasCopy(k,copy)) setLoss(storeKey(k,copy),lossAt(last));
         damage.erase(last);
     } else if (isFrame(k)) {
         auto last=storeKey(k,stock[k]);
-        if (copy<stock[k]) setKit(storeKey(k,copy),kitAt(last));
+        if (stock.hasCopy(k,copy)) setKit(storeKey(k,copy),kitAt(last));
         kits.erase(last);
     } else if (holdsItems(k)) {
         auto dest=storeKey(k,copy);
@@ -349,7 +368,10 @@ void Pockets::encode(std::vector<uint8_t> &out) const {
             if (holdsItems(k)) word(grid.children[i]);
             if (grid.loss[i]) out.push_back(grid.loss[i]);
             if (kit.frame!=None) writeKit(kit);
-            if (grid.extra[i]) out.push_back(grid.extra[i]);
+            if (grid.extra[i]) {
+                out.push_back(uint8_t(grid.extra[i]));
+                if (maxStack(k)>256) out.push_back(uint8_t(grid.extra[i]>>8));
+            }
         }
     }
     if (!damage.empty()) {
@@ -425,8 +447,13 @@ bool Pockets::decode(const uint8_t *data, size_t size, size_t &offset) {
             }
             int quantity=1;
             if (pos&128) {
-                if(!isStackable(k) || at==size || !data[at] || data[at]>=maxStack(k)) return false;
+                if (!isStackable(k) || at==size) return false;
                 quantity+=data[at++];
+                if (maxStack(k)>256) {
+                    if (at==size) return false;
+                    quantity+=int(data[at++])<<8;
+                }
+                if (quantity<=1 || quantity>maxStack(k)) return false;
             }
             grid.set(slot,k,turn,key,amount,quantity,kit);
         }

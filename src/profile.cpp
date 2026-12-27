@@ -14,13 +14,21 @@ namespace {
 // changes. The local loader creates a new runner if this tag doesn't match.
 constexpr char format[]="DC17";
 
+// DC17 stores totals as 16-bit values. Only physical CR can exceed
+// that range and those stacks never enter a saved inventory.
+template<class T,class F> bool savedCount(T &n,F bytes) {
+    uint16_t value=uint16_t(n);
+    if (!bytes(value)) return false;
+    if constexpr (!std::is_const_v<T>) n=value;
+    return true;
+}
 template<class T,class F> bool fields(T &profile,F bytes) {
     auto &l=profile.gear;
     auto &stash=profile.stash;
     if (!bytes(profile.cash) || !bytes(profile.runs) || !bytes(profile.done) ||
         !bytes(profile.xp)) return false;
-    // Leave the two raid-only IDs out of the persistent item tables.
-    for(int i=0;i<permanentItems;++i)if(!bytes(stash[permanentItem(i)]))return false;
+    // Raid-only items have no slot in the persistent item tables.
+    for(int i=0;i<permanentItems;++i)if(!savedCount(stash[permanentItem(i)],bytes))return false;
     for(int i=0;i<permanentItems;++i)if(!bytes(stash.places[permanentItem(i)]))return false;
     if(!bytes(stash.stacks))return false;
     for (auto &arm:l.arms)
@@ -29,15 +37,27 @@ template<class T,class F> bool fields(T &profile,F bytes) {
     // Keep the original byte positions of jobs 0..7. Extra contracts use
     // an optional suffix so unextended DC17 runners round-trip unchanged.
     auto accepted=uint8_t(profile.accepted), secured=uint8_t(profile.secured);
+    // A nine-bit field stack is cashed in before saving. Original saves
+    // have a single byte for each ordinary stack in the loadout.
+    std::array<uint8_t,cellCount> extra{};
+    if constexpr (std::is_const_v<T>) std::copy(l.extra.begin(),l.extra.end(),extra.begin());
     bool ok=bytes(l.worn) && bytes(l.helmetMod) && bytes(l.armourMod) && bytes(l.cells) &&
            bytes(l.quick) && bytes(l.active) && bytes(l.turns) &&
            bytes(accepted) && bytes(secured) && bytes(profile.wardrobe.voice) &&
-           bytes(l.loss) && bytes(l.wornLoss) && bytes(l.extra);
+           bytes(l.loss) && bytes(l.wornLoss) && bytes(extra);
     if constexpr (!std::is_const_v<T>) {
+        std::copy(extra.begin(),extra.end(),l.extra.begin());
         profile.accepted=accepted;
         profile.secured=secured;
     }
     return ok;
+}
+// The original SORT record included both relic indices and ended at
+// HeelMag. Keep that wire layout independent of the live Bag size.
+template<class T,class F> bool tableFields(T &table,F bytes) {
+    for (int k=0;k<=HeelMag;++k) if (!savedCount(table[k],bytes)) return false;
+    for (int k=0;k<=HeelMag;++k) if (!bytes(table.places[k])) return false;
+    return bytes(table.stacks);
 }
 uint32_t checksum(const std::string &bytes) {
     uint32_t h=2166136261u;
@@ -74,9 +94,11 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
     if (profile.table.slots()) {
-        static_assert(std::is_trivially_copyable_v<Bag>);
         data.append("SORT",4);
-        data.append(reinterpret_cast<const char *>(&profile.table),sizeof(Bag));
+        tableFields(profile.table,[&](const auto &field) {
+            data.append(reinterpret_cast<const char *>(&field),sizeof(field));
+            return true;
+        });
         grids.clear();
         profile.staged.encode(grids);
         data.append(reinterpret_cast<const char *>(grids.data()),grids.size());
@@ -141,10 +163,14 @@ bool readProfile(std::istream &in,Profile &profile) {
         }
     }
     if (pos!=data.size()) {
-        if (pos>data.size() || data.size()-pos<4+sizeof(Bag) || data.compare(pos,4,"SORT")!=0) return false;
+        if (data.compare(pos,4,"SORT")!=0) return false;
         pos+=4;
-        std::memcpy(&next.table,bytes+pos,sizeof(Bag));
-        pos+=sizeof(Bag);
+        if (!tableFields(next.table,[&](auto &field) {
+            if (sizeof(field)>data.size()-pos) return false;
+            std::memcpy(&field,bytes+pos,sizeof(field));
+            pos+=sizeof(field);
+            return true;
+        })) return false;
         if (!next.table.slots() || !next.staged.decode(bytes,data.size(),pos) || pos!=data.size()) return false;
     }
     next.gear.packedKg=next.packed.weight();

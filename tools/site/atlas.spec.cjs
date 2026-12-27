@@ -281,6 +281,28 @@ test('paired routes keep the same entry and destination on a shareable map',asyn
     await expect(button).toHaveCount(0)
   }
 })
+test('cash searches find eligible drawers on both maps',async({page})=>{
+  for(const key of 'HP'){
+    await page.goto(atlas+'#map?district='+key+'&cash=1')
+    const matches=page.locator('#answers .result')
+    await expect(page.locator('#look')).toHaveValue('CR')
+    await expect(page.locator('#answers .tag')).toHaveText((key==='H'?79:21)+' results')
+    await page.locator('#clear').click()
+    await expect(page).not.toHaveURL(/cash=1/)
+    await expect(page.locator('#answers')).toBeHidden()
+    for(const term of ['tills','cash boxes','CR']){
+      await page.fill('#look',term)
+      await expect(page.locator('#answers .tag')).toHaveText((key==='H'?79:21)+' results')
+      await expect(matches.first()).toBeVisible()
+    }
+    await matches.first().click()
+    await expect(page.locator('#readout .under')).toContainText('extract to bank')
+    await expect(page).toHaveURL(/cash=1/)
+    await page.reload()
+    await expect(page.locator('#readout .under')).toContainText('extract to bank')
+    await expect(page.locator('#look')).toHaveValue('CR')
+  }
+})
 test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
   for(const key of 'HP'){
     await page.goto(atlas+'#map?district='+key)

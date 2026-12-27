@@ -21,7 +21,7 @@ inline constexpr int itemGroup(Item k) {
         return 5;
     if (k == Cell || isModule(k) || (k>=FogCapsule && k<=TanglePad))
         return 6;
-    if ((k >= Cable && k <= Pearl) || k == Cassette)
+    if ((k >= Cable && k <= Pearl) || k == Cassette || k == Credits)
         return 7;
     if (specimen(k)) return 9;
     if (scrap(k)) return 10;

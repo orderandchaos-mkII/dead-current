@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
         }
         if(portraits)size[3]=target;
 #ifdef DC_STILLS
-        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags"))){
+        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags" || std::string(argv[3])=="--credits"))){
             size[1]=std::max(size[1],dc::stillWidth);
             size[3]=std::max(size[3],dc::stillHeight);
         }
@@ -115,6 +115,10 @@ int main(int argc, char **argv) {
         if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }
         if(argc>3&&std::string(argv[3])=="--items"){
             dc::itemSheet(app.ui,argv[2]);
+            return 0;
+        }
+        if(argc>3 && std::string(argv[3])=="--credits") {
+            dc::creditStills(app,argv[2]);
             return 0;
         }
         if(argc>3 && std::string(argv[3])=="--bags") {

@@ -1046,6 +1046,23 @@ void field() {
     d.key(SDL_SCANCODE_2);
     d.key(SDL_SCANCODE_RETURN);
     CHECK(g.ready(Bandage)==3 && pile.bag.unitsAt(15)==1);
+
+    // A full CR stack must survive both the dialog and a drag above 255.
+    const int from=readyCount+1,to=readyCount+2;
+    g.set(from,Credits,false,0,500);
+    d.prompt(d.grid.carried(from),d.grid.carried(to));
+    CHECK(app.inv.split.limit==500 && app.inv.quantity==250);
+    d.key(SDL_SCANCODE_END);
+    CHECK(app.inv.quantity==500);
+    d.key(SDL_SCANCODE_3);
+    d.key(SDL_SCANCODE_0);
+    d.key(SDL_SCANCODE_1);
+    CHECK(app.inv.quantity==301);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(g.units(from)==199 && g.units(to)==301);
+    d.drag(d.grid.carried(to),d.grid.carried(from));
+    CHECK(g.units(from)==500 && !g.units(to) && g.count(Credits)==500);
+    CHECK(app.user().cash==200);
 }
 } // namespace
 

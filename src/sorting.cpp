@@ -32,7 +32,7 @@ struct Stock {
         KitIndex *record=&packs;
         uint32_t key;
         if (stockSlot(to.place)) {
-            if (to.index!=receiver || to.bag>=bag[receiver]) return false;
+            if (to.index!=receiver || !bag.hasCopy(receiver,to.bag)) return false;
             key=Pockets::storeKey(receiver,to.bag);
         } else {
             auto *p=grid(to);
@@ -75,7 +75,7 @@ bool transferStock(Stock out,Stock in,const Command &c) {
     Kit kit;
     Pockets branch;
     if (stockSlot(from.place)) {
-        if (from.bag>=out.bag[k]) return false;
+        if (!out.bag.hasCopy(k,from.bag)) return false;
         const auto key=Pockets::storeKey(k,from.bag);
         if (holdsItems(k)) out.packs.detach(key,branch);
         else if (isFrame(k)) kit=out.packs.kitAt(key);

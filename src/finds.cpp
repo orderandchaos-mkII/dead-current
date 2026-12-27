@@ -19,6 +19,26 @@ struct Draws {
     bool percent(unsigned odds) { return below(100)<odds; }
     Item choose(std::initializer_list<Item> group) { return group.begin()[below(unsigned(group.size()))]; }
 };
+// A find is loose change, not a fixed denomination. The common bands
+// span 10-50 CR, with progressively less weight out to the full stack.
+int creditAmount(Draws &draw) {
+    const unsigned roll=draw.below(1000);
+    if (roll<80)  return 1+draw.below(9);
+    if (roll<560) return 10+draw.below(15);
+    if (roll<890) return 25+draw.below(26);
+    if (roll<970) return 51+draw.below(50);
+    if (roll<993) return 101+draw.below(100);
+    if (roll<998) return 201+draw.below(150);
+    return 351+draw.below(maxStack(Credits)-350);
+}
+void stockCash(Bag &bag,uint32_t seed,WorldState bits,int index) {
+    // Roll once per physical slot, independently of dry deliveries, stock
+    // and search order. Explicit anchors prevent partial stacks coalescing.
+    Draws draw(seed ^ (0x91b85165u*(1u+bits.district)),bits.district,index);
+    constexpr unsigned odds[]{55,15,4};
+    for (int slot=0;slot<3;++slot)
+        if (draw.percent(odds[slot])) bag.putStack(Credits,creditAmount(draw),slot);
+}
 struct Choice { Item item=None; int weight=0; };
 struct Table {
     Pool pool;
@@ -103,6 +123,13 @@ void consignment(Bag &bag,Pool pool,activity::Exposure zone,Draws &draw) {
     case Trade::Supply: bag[draw.choose({Hauler,Hauler,Motor,Survey,Amber})]++; break;
     }
 }
+}
+// Raiders enter with a real pocket stack. Militia have no cargo grid
+// while alive, so roll once when the casualty creates its searchable body.
+// A new shift in the same actor slot gets a fresh, isolated draw.
+int pocketCredits(uint32_t seed,WorldState bits,int actor,int tick) {
+    Draws draw(seed ^ (0x465ac51bu*(1u+bits.district)) ^ (uint32_t(tick)*0x9e3779b9u),bits.district,actor);
+    return draw.percent(actor>=firstScav ? 14 : 8) ? creditAmount(draw) : 0;
 }
 bool isSurfaceItem(Item k) {
     if (k==Amber || k==Pearl || k==Idol) return true;
@@ -260,11 +287,14 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         return;
     }
     if (s.pool==Pool::Body) {
+        Draws pockets(seed^0xaed3342bu,bits.district,index);
+        if (pockets.percent(8)) bag[Credits]=creditAmount(pockets);
         for (Item k : {Shell,Torch,Kite,Bandage}) bag[k]++;
         energy(KiteSpark);
         return;
     }
-    // A missed delivery leaves an empty container. Keep the searchable
+    if (s.pool==Pool::Cash) stockCash(bag,seed,bits,index);
+    // A missed delivery can leave a container empty. Keep the searchable
     // prop, the sealed tins and the separate job records in every raid.
     if (mapSize::full && index>=2 && s.pool!=Pool::Vault && s.pool!=Pool::Locker &&
         s.pool!=Pool::Medic && s.pool!=Pool::Recorder) {

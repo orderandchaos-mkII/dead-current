@@ -114,12 +114,16 @@ void App::debrief() {
         ui.text(end-14,y+(rowH-19)*.5f,damageText(value),18,value?white:gray,1);
     }
     ui.rect(x,618,span,1,steel);
-    const string status=ok ? to_string(b.recovered)+" items moved to stash" : "Carried kit lost";
-    ui.text(x,642,status,17,tint);
+    const float space=span-(span>735 && ok && b.completed?516:span>590?381:211);
+    string status=ok ? to_string(b.recovered)+" items moved to stash" : "Carried kit lost";
+    if (r.credits) {
+        const string cr=to_string(r.credits)+(ok?" CR banked":" CR lost");
+        status=space<310 ? cr : cr+"    /    "+status;
+    }
+    ui.text(x,642,status,std::min(17.f,space/std::max(1.f,ui.measure(status,1))),tint);
     const auto latest=user().wardrobe.latest;
     if(ok && latest) {
         const string unlocked=string("W   /   Unlocked ")+wear::catalogue[latest>>4].pieces[wear::partOf(latest)];
-        const float space=span-(span>735 && b.completed?516:span>590?381:211);
         ui.text(x,667,unlocked,std::min(15.f,space/std::max(1.f,ui.measure(unlocked,1))),mint);
         if(click && mx>=x && mx<x+space && my>=663 && my<692) {
             show(Closet);

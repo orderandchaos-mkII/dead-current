@@ -94,8 +94,11 @@ const fitted=new Set([...preview].filter(k=>k.includes('.')||data.fits.some(row=
 if(detail){
   const app='/Applications/Blender.app/Contents/MacOS/Blender';
   const blender=process.env.BLENDER||(fs.existsSync(app)?app:'blender');
-  exec(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
-      '--python','tools/stash/press.py','--',studio,'--preview',...fitted],{stdio:'inherit'});
+  const render=(...keys)=>exec(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+      '--python','tools/stash/press.py','--',studio,...keys],{stdio:'inherit'});
+  render('--preview',...fitted);
+  // The catalogue magnifies the lettering on this one-cell stack.
+  render('Credits');
 }
 for(const [key,meta] of Object.entries(index)){
   if(!preview.has(key))continue;
@@ -103,7 +106,7 @@ for(const [key,meta] of Object.entries(index)){
   const source='art/icons/plates/'+stem+'.png';
   const bytes=fs.readFileSync(source);
   data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
-  webp(detail&&fitted.has(key)?path.join(studio,stem+'.png'):source,'items/'+stem,0,93);
+  webp(detail&&(fitted.has(key)||key==='Credits')?path.join(studio,stem+'.png'):source,'items/'+stem,0,93);
 }
 if(preview.size!==Object.keys(data.sprites).length)throw Error('Missing preview plate');
 if(process.argv.includes('--gear')){

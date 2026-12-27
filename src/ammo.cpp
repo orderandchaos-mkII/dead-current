@@ -25,7 +25,7 @@ template<class Grid> int insert(Grid &g,Item k,int n,int at,int limit,int skip=-
         } else if(g.fitsAt(pos,k,false)) {
             int add=std::min(n,maxStack(k));
             g.set(pos,k);
-            g.extra[pos]=uint8_t(add-1);
+            g.extra[pos]=uint16_t(add-1);
             n-=add;
         }
     };

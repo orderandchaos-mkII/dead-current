@@ -211,8 +211,10 @@ bool takeOne(Scavenger &s, Loot &source) {
     bool turn = false;
     float kg = s.gear.weight();
     for (int k = 0; k < Count; k++) {
-        const int priority=raidOnly(k) ? 1000 : items[k].value;
-        if (!source.bag[k] || priority <= value || kg + items[k].kg > maxLoad) continue;
+        if (!source.bag[k]) continue;
+        const int priority=k==Credits ? source.bag.unitsAt(source.bag.stackPos(Credits)) :
+                           raidOnly(k) ? 1000 : items[k].value;
+        if (priority <= value || kg + items[k].kg > maxLoad) continue;
         // Rivals carry a flat loadout. Leave filled packs and all their
         // contents in the cache, even when another copy of the same bag fits.
         int available = source.packs.emptyCopy(source.bag, Item(k));
@@ -377,6 +379,7 @@ void Game::enterScav(int i,Vec at,int lane) {
     }
     gear.set(0, Bandage);
     gear.set(1, FogCapsule);
+    if (int cr=pocketCredits(raidSeed,bits,id,time)) gear.set(2,Credits,false,0,cr);
     // The two high bits signal searching and listening, leaving two
     // costume bits. A fifth runner must never start in a search pose.
     v.look = uint8_t(((i & 3) << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |

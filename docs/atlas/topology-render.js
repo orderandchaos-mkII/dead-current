@@ -38,7 +38,7 @@
 
   async function decode(index){
     const row=assets[index],block=Math.floor(index/blockSize)
-    await Field.script('topology/'+Field.pad(block)+'.js')
+    await Field.script('topology/'+Field.pad(block)+'.js?v=2')
     const data=new DataView(await inflate(Field.topologyBlocks[block][index%blockSize]))
     const count=data.getUint16(0,true),triangles=data.getUint16(2,true)
     if(count!==row.vertices||triangles!==row.faces+row.quads)throw Error('Stale mesh '+row.id)

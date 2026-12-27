@@ -611,14 +611,29 @@
     select('#items',index);
     const detail=$('#detail');
     if(!item){detail.replaceChildren();return;}
+    const weight=item.kg>0 && item.kg<0.01 ? item.kg*1000+' g' : item.kg+' kg';
+    const info=item.key==='Credits'
+      ? 'Search tills, cash boxes and fallen militia or raiders. Extract with the CR to bank it.'
+      : item.description;
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
-      node('p',item.description),node('div',item.width+' × '+item.height+'   /   '+item.kg+' kg   /   Stack '+item.stack,'micro'));
+      node('p',info),node('div',item.width+' × '+item.height+'   /   '+weight+'   /   Stack '+item.stack,'micro'));
+    if(item.key==='Credits'){
+      const links=node('div',null,'cash-links');
+      for(const [key,name] of [['H','Highcross'],['P','Blackpine Works']]){
+        const link=node('a',name+' ↗');
+        link.href='atlas/index.html#map?district='+key+'&cash=1';
+        link.setAttribute('aria-label','Find cash in '+name);
+        links.append(link);
+      }
+      detail.append(links);
+    }
     detail.scrollTop=0;
   }
   function catalogue() {
     const group=$('#category').value, term=$('#query').value.trim().toLowerCase();
+    const cash=/^(cr|cash|tills?|cash box(?:es)?)$/.test(term);
     const results=items.filter(it=>(!group || group===it.group) &&
-       [it.group,it.description,it.name].join(' ').toLowerCase().includes(term));
+       (cash ? it.key==='Credits' : [it.group,it.description,it.name].join(' ').toLowerCase().includes(term)));
     const cards=results.map((item,i)=>{
       const button=control('',()=>details(item,i));
       button.style.setProperty('--colour',colours[item.group]);

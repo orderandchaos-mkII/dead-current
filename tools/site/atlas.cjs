@@ -252,7 +252,7 @@ function plate(key){
     const shot=job?tag('job'+i):i===tin?tag('ammo'):stationShots.get(key+'L'+id3(i))
     const pin=put(key+'L'+id3(i),job?job.name:name,layer,x,z,shot,
       {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.item,
-       trader:job?.trader,container:job?.container,...rooms.get(i),
+       trader:job?.trader,container:job?.container,cash:pool==='Cash'||undefined,...rooms.get(i),
        landmark:job&&sites[job.room].id,openGun:pool.endsWith('Gun')||undefined})
     if(level) {
       const {stair,title}=upstairs.get(i)
