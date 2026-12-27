@@ -616,9 +616,10 @@ Field.map=function(params){
   }
   function objective(p){
     const floor=p.level?'Upstairs · '+p.room:'Ground floor'
+    const container=p.level?p.container.replace(/\s*\/\s*upstairs$/i,''):p.container
     const item=p.item==='Prism'?p.item:p.item.toLowerCase()
-    return `<div class="objective"><strong>${floor}</strong> · ${p.container}
-      <p>Extract with the <b>${item}</b> and deliver it to <b>${p.trader}</b>.</p></div>`
+    return `<div class="objective"><strong>${floor}</strong> · ${container}
+      <p>Accept the contract in Traders (T) before deploying. Extract with the <b>${item}</b> and deliver it to <b>${p.trader}</b>.</p></div>`
   }
   let neighbours=[]
   function inspect(){

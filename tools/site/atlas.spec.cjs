@@ -356,8 +356,12 @@ test('all ten contracts link from the homepage to the right container and floor'
       expect(pin.layer).toEqual('job')
       expect(job.where).toBe(pin.building+(pin.level?' · upstairs':''))
       const card=page.locator('#readout')
-      await expect(card.locator('.objective')).toBeInViewport({ratio:1})
-      for(const text of [pin.address,pin.trader,pin.container,pin.item==='Prism'?pin.item:pin.item.toLowerCase()])await expect(card).toContainText(text)
+      const objective=card.locator('.objective')
+      await expect(objective).toBeInViewport({ratio:1})
+      await expect(objective).toContainText('Accept the contract in Traders (T) before deploying.')
+      expect((await objective.innerText()).match(/upstairs/gi)||[]).toHaveLength(pin.level?1:0)
+      const container=pin.container==='First aid / upstairs'?'First aid':pin.container
+      for(const text of [pin.address,pin.trader,container,pin.item==='Prism'?pin.item:pin.item.toLowerCase()])await expect(card).toContainText(text)
       await expect(card.locator('.open-shot img')).toHaveAttribute('src','views/'+pin.shot+'.webp')
       await card.locator('.open-shot img').evaluate(img=>img.decode())
       if(pin.level){
@@ -378,7 +382,7 @@ test('all ten contracts link from the homepage to the right container and floor'
   expect(names.size).toBe(10)
 })
 test('phone mission cards put the objective and trader above the photograph',async({page})=>{
-  for(const [width,height,id,trader] of [[320,650,'HL003','Mara'],[390,844,'HL504','Vale'],[360,740,'PL462','Ion'],[375,812,'PL046','Mara']]){
+  for(const [width,height,id,trader] of [[320,650,'HL003','Mara'],[320,650,'HL504','Vale'],[390,844,'HL504','Vale'],[360,740,'PL462','Ion'],[375,812,'PL046','Mara']]){
     await page.setViewportSize({width,height})
     await page.goto(atlas+'#map?district='+id[0]+'&pin='+id)
     const objective=page.locator('#readout .objective')
