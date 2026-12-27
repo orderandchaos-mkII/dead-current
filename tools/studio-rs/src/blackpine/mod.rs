@@ -47,6 +47,7 @@ mod yard;
 pub(crate) use yard::collection_points;
 pub(crate) use dorms::furniture as billet_furniture;
 use fabric::*;
+pub(crate) use fabric::{rod as stock_rod, print as print_sheet};
 pub(crate) use fitout::{cases, floor_kit};
 #[cfg(test)]
 pub(crate) use fitout::{equipment, plant as station_hulls};
@@ -87,7 +88,8 @@ impl<'de> Deserialize<'de> for Road {
 }
 
 #[derive(Deserialize)]
-struct Hall(String, String, f32, f32, f32, f32, String);
+// The bearing in degrees turns the roof, loading bays and equipment together.
+struct Hall(String, String, f32, f32, f32, f32, String, f32);
 #[derive(Deserialize)]
 pub(crate) struct Works {
     pub bounds: [f32; 4],
@@ -107,6 +109,10 @@ pub(crate) struct Works {
 pub(crate) fn plan() -> &'static Works {
     static SITE_PLAN: OnceLock<Works> = OnceLock::new();
     SITE_PLAN.get_or_init(|| serde_json::from_str(SITE).expect("Blackpine survey"))
+}
+
+pub fn court_names() -> Vec<&'static str> {
+    plan().arrivals.iter().map(|a| a.3.as_str()).collect()
 }
 
 pub fn survey() -> serde_json::Value {
@@ -148,15 +154,18 @@ pub const LANDMARKS: &[(&str, &str)] = &[
 ];
 // Each raid draws one territory per belt. Follow freight movement north
 // to south, from the log line and scrap dump down to the proving ground.
-pub const HAUNTS: [Point; 12] = [
+pub const HAUNTS: [Point; 15] = [
     [-158., -237.],
     [-199., -64.],
+    [-348., 61.], // blind end of the log cradle
     [-165., 149.],
     [-220., 293.],
     [14., -313.],
     [44., -170.],
     [-32., 79.],
+    [-95., 206.], // shift change at bonded freight
     [-34., 298.],
+    [356., -317.], // settling tanks and scrap tip
     [170., -252.],
     [176., -97.],
     [188., 119.],
@@ -165,14 +174,14 @@ pub const HAUNTS: [Point; 12] = [
 
 pub const VISITS: [(&str, Point); 12] = [
     ("A01", [-130., -209.]),
-    ("A03", [-248., -257.]),
+    ("A03", [-247.226, -252.553]),
     ("B01", [95., -125.]),
     ("B07", [142., -124.]),
     ("D01", [49., -90.]),
-    ("C04", [-144., -57.]),
+    ("C04", [-144.119, -58.95]),
     ("C01", [-88., 2.]),
-    ("D05", [-215., 78.]),
-    ("G01", [-179., 328.]),
+    ("D05", [-219.138, 77.976]),
+    ("G01", [-177.138, 323.944]),
     ("E01", [156., 161.]),
     ("H01", [250., 88.]),
     ("F01", [154., 314.]),
@@ -218,24 +227,20 @@ pub fn make() -> Scene {
     }
     p.marks("crossing", &a.crossings);
     p.marks(
-        "rival_spawn",
-        &[[-238., -342.], [134., -353.], [-167., 271.], [240., 303.]],
-    );
-    p.marks(
         "militia_zone",
         &[
             // Arrival routes from log traffic, scrapyard, personnel and the depot.
-            [-199., -344.],
+            [-205., -337.],
             [173., -355.],
             [-18., -293.],
-            [-225., 258.],
+            [-224., 260.],
             [202., 341.],
             [112., 318.],
             // Watch at the two gates, the radio station and the sidings.
             [100., 32.],
-            [104., 324.],
-            [223., 105.],
-            [-54., 67.],
+            [161., 287.],
+            [248., 102.],
+            [-76., 66.],
             // Patrols pass the steel transfer lane, workshops, docks and refit.
             [126., -224.],
             [142., -124.],
@@ -248,9 +253,9 @@ pub fn make() -> Scene {
     p.marks(
         "horror_zone",
         &[
-            [-143., -290.],
+            [-146., -264.],
             [-236., -163.],
-            [118., -280.],
+            [121., -253.],
             [163., -131.],
             // The west shop doors and freight junction cross two watch routes.
             [-145., -104.],
@@ -258,10 +263,11 @@ pub fn make() -> Scene {
             [-47., 41.],
             [-130., 121.],
             // Openings in the sleeping quarter and proving-ground perimeter.
-            [-232., 232.],
+            [-246., 213.],
             [46., 207.],
-            [234., 126.],
+            [219., 148.],
             [251., 261.],
+            [-377., 81.], [394., -311.], [-235., -104.],
         ],
     );
     yard::street(&mut p);
@@ -282,10 +288,11 @@ pub fn shelter(solved: &SolvedScene) -> Vec<[f32; 5]> {
     plan()
         .halls
         .iter()
-        .map(|h| [h.2, h.3, h.4, h.5, 0.])
+        .map(|h| [h.2, h.3, h.4, h.5, -h.7.to_radians()])
         .chain(security::roofs())
         .chain(returns::roofs())
         .chain(lease::shelters(solved))
+        .chain([crate::compounds::canopy(true)])
         .collect()
 }
 
@@ -303,6 +310,8 @@ pub fn build(s: &mut MeshStream, solved: &SolvedScene) {
     }
     hot_end::skyline(s);
     rail::build(s);
+    crate::cordon::railway(s, true);
+    crate::compounds::build(s, &solved.terrain, true);
     security::cordon(s);
     yard::assemble(s, solved);
     stand::horizon(s, &solved.terrain);

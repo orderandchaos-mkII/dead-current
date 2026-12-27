@@ -12,11 +12,11 @@ The [**47 events in TIMELINE.md**](TIMELINE.md) are the sole canon for the openi
 
 [Blackpine Works](design/maps/blackpine/README.md) · [Highcross, winter 1991](design/maps/highcross/README.md) · [World Studio and raid audit](WORLD-BUILD.md) · [Rooms, windows and Horror clearance](INTERIORS.md) · [Earlier landmark and concept studies](art/districts/after-dark/SHIFT.md) · [Early location studies](art/districts/after-dark/PROMPTS.md) · [District sources](tools/studio-rs/assets/raids/README.md)
 
-[Early showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.png) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.png) · [14-second sound demo](captures/audio/contact.wav) · [Screenshots](captures/README.md)
+[Early showreel](captures/Dead-Current-Share.mp4) · [Safehouse](captures/base.webp) · [Gear and loot guide](LOOT.md) · [Item illustrations](captures/stash-items.webp) · [14-second sound demo](captures/audio/contact.m4a) · [Screenshots](captures/README.md)
 
 [Watch the horror introductions](captures/Dead-Current-Throughborn.mp4) · [All 15 Horrors](captures/Dead-Current-The-Horrors.mp4) · [Lose the Moth](captures/Dead-Current-Moth-Escape.mp4) · [More cuts and captions](captures/README.md#the-throughborn)
 
-[The Throughborn](THROUGHBORN.md) · [All 23 characters](captures/Cast-Studies.jpg) · [Render a character study](tools/reel/turntables/README.md)
+[The Throughborn](THROUGHBORN.md) · [All 23 characters](captures/Cast-Studies.webp) · [Render a character study](tools/reel/turntables/README.md)
 
 ## Website and solo preview
 
@@ -40,14 +40,14 @@ The native game is the primary build. The optional WebAssembly client uses the s
 
 The [solo preview](https://orderandchaos-mkii.github.io/dead-current/play/) saves your stash and progress in the browser’s local storage. To start over, close the game and reopen the preview. Choose **Reset progress** beside **Start game**, then confirm. This erases only `dead-current:solo:profile.bin`. Your browser settings and native save are separate.
 
-From the safehouse, open **Relay Log** for the event timeline. Each completed job unlocks its contract record. Hand in all ten to unlock the final entry. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.png) for his [animated study](captures/operator-motion.png). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.png), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
+From the safehouse, open **Relay Log** for the event timeline. Each completed job unlocks its contract record. Hand in all ten to unlock the final entry. The **Field Archive** has 15 illustrated Horror reports and five future characters marked **Coming soon**. Open **Motion + Sound** on the [Night Operator](captures/guide-operator.webp) for his [animated study](captures/operator-motion.webp). Switch between the sound of him nearby and the warning before he strikes. Select **The Hollow** and use **← / →** to switch between Rasp, [Venin](captures/ui/venin.webp), Halo and Canker. **1 / 2 / 3** keep that selection across the illustration, headshot and recording.
 
 ## First raid
 
 1. Open **[Dead Current.app](build/Dead%20Current.app)** on the development Mac or run `./build/dead-current --eco` from a graphical session.
-2. At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.png) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** and scroll below the supplies for [another Courier, four Satchels and five Web rigs](captures/ui/spare-packs.png).
-3. Click **Deployment** on Mara’s card to select Highcross in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.png) and use the arrow keys to choose Highcross. **N** switches between dusk and blackout. Try dusk for your first run. Press **M** to plan your route, **M** again to return, then **Enter** to deploy.
-4. Search the ground-floor travel case at [A01 · Tenants’ Union](docs/atlas/index.html#map?district=H&pin=HL003) for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Step onto a lit pad and stay outside the [red ring](captures/routes/highcross-charging.png) for four seconds. When the [portal opens](captures/routes/highcross-leaving.png), face through it, move forward and press **Space** to jump across. The clock stays visible for the final two minutes. Return to Mara to collect payment.
+2. At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. Mara encloses a sketch. Double-click it in the stash to unfold it. Your [first loadout](captures/ui/first-raid.webp) is ready to deploy with a loaded Lumen and Kite, a reload for each, armour, helmet, Web rig, Courier and four supply shortcuts. You have **200 CR**. Open **Gear + Stash** with **Tab** and scroll below the supplies for [another Courier, four Satchels and five Web rigs](captures/ui/spare-packs.webp).
+3. Click **Deployment** on Mara’s card to select Highcross in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.webp) and use the arrow keys to choose Highcross. **N** switches between dusk and blackout. Try dusk for your first run. Press **M** to plan your route, **M** again to return, then **Enter** to deploy.
+4. Search the ground-floor travel case at [A01 · Tenants’ Union](docs/atlas/index.html#map?district=H&pin=HL003) for the recording. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Step onto a lit pad and stay outside the [red ring](captures/routes/highcross-charging.webp) for four seconds. When the [portal opens](captures/routes/highcross-leaving.webp), face through it, move forward and press **Space** to jump across. The clock stays visible for the final two minutes. Return to Mara to collect payment.
 
 You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
@@ -83,29 +83,29 @@ The [movement guide](TRAVERSAL.md) covers vaulting, climbing, Horror leaps and a
 | Shift + click with Table open | Move between the sorting table and stash |
 | M | Open the district map from the safehouse, deployment screen, controls or a raid. Press M or Esc to return. |
 | On the map | Scroll or press + / − to zoom, drag or use WASD to pan. Click a contract or exit to locate it. F finds you in a raid. Home fits the district. |
-| O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.png) |
+| O, double-tap O in a raid | Clock, then [extract names and closing times](captures/extracts.webp) |
 | H, Esc | Controls, back or resume |
-| W at home, before deployment or at debrief | Open the [character editor](captures/roster.png). Arrows browse, U uncovers your face, C dyes a piece and F tries a set. Tab switches between coats and jackets in Outerwear. Enter saves. Esc cancels. |
+| W at home, before deployment or at debrief | Open the [character editor](captures/roster.webp). Arrows browse, U uncovers your face, C dyes a piece and F tries a set. Tab switches between coats and jackets in Outerwear. Enter saves. Esc cancels. |
 | R outside a raid | Open the voice row. Use arrows to browse and 1–3 to listen. Enter saves your choice. |
 | Hover over your inventory portrait | Check your [equipped gear](WARDROBE.md#equipped-gear) from the front and back. |
-| Hold T in a raid | [Voice wheel](captures/voice-wheel.png). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
+| Hold T in a raid | [Voice wheel](captures/voice-wheel.webp). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
 | V, N in shared raids | Hold to speak, toggle incoming proximity chat |
 | T, O at base | Recommended trader, settings |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
-The [stash](LOOT.md) holds 107 item types with individual footprints and weights. Thirty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.png) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.png), [field containers](captures/ui/fitted-raid.png), bags and trades. Bags can nest as long as each fits and there is no cycle.
+The [stash](LOOT.md) holds 107 item types with individual footprints and weights. Thirty-seven stack. The limits for Lumen shards, Vesper ribbons and Kite sparks are **24, 54 and 32** respectively. Ion sells them in lots of 12, 18 and 8. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
-The [workbench](captures/bench-preview.png) compares four loads per frame and updates the readings as you change modules. Choose **Hands** to check the grip, **Explode** to see the mounts and **Enlarge** for a closer look. **90% range** is where a pulse still carries nine tenths of its initial power. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or inspect [the 36-round Shrike](https://orderandchaos-mkii.github.io/dead-current/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103).
+The [workbench](captures/bench-preview.webp) compares four loads per frame and updates the readings as you change modules. Choose **Hands** to check the grip, **Explode** to see the mounts and **Enlarge** for a closer look. **90% range** is where a pulse still carries nine tenths of its initial power. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or inspect [the 36-round Shrike](https://orderandchaos-mkii.github.io/dead-current/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103).
 
-Walk onto the first flight of a stairwell and turn at the landing. You can still climb with a disabled leg. Check the [red warehouse racks](captures/ui/rack.png) for loose gear on all three levels. Aim at the item and press **F**. Use **F** on the [striped freight cases](captures/ui/freight.png) to search them.
+Walk onto the first flight of a stairwell and turn at the landing. You can still climb with a disabled leg. Check the [red warehouse racks](captures/ui/rack.webp) for loose gear on all three levels. Aim at the item and press **F**. Use **F** on the [striped freight cases](captures/ui/freight.webp) to search them.
 
 Check tills, desks, laundry bags and bedside storage as you move through the [485 floors](INTERIORS.md). You can fire through clear panes or break one in melee. The noise carries. The sill still blocks movement. A narrow door can shake a large Horror, but watch the loading bay and other entrances.
 
-Open **X** to [inspect injuries](captures/ui/triage.png). Your [600 HP](INJURIES.md) are spread across seven regions. A zero head or chest ends the raid. Use two bandages or one trauma kit to stop a heavy bleed. Jumping while limping costs HP. The [raid report](captures/ui/killed.png) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.png) get a report too.
+Open **X** to [inspect injuries](captures/ui/triage.webp). Your [600 HP](INJURIES.md) are spread across seven regions. A zero head or chest ends the raid. Use two bandages or one trauma kit to stop a heavy bleed. Jumping while limping costs HP. The [raid report](captures/ui/killed.webp) records the harm to each region, including blood loss. [Successful runs](captures/ui/extracted.webp) get a report too.
 
 ## Districts and contracts
 
-[Watch the weather roll in](captures/Dead-Current-Weather.mp4) · [Hear the same strike before and after the remix](captures/audio/weather-comparison.wav) · [Compare the light before and after the storm](WEATHER.md)
+[Watch the weather roll in](captures/Dead-Current-Weather.mp4) · [Hear the same strike before and after the remix](captures/audio/weather-comparison.m4a) · [Compare the light before and after the storm](WEATHER.md)
 
 Each raid has its own weather. You might arrive in a thunderstorm or see the sky cloud over and clear without rain. Conditions often last five to ten minutes, but a squall can build in seconds, pass in a few minutes or leave steady rain behind.
 
@@ -113,18 +113,20 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 
 | District | Contracts | Exit landmarks |
 |---|---|---|
-| [Highcross](docs/atlas/index.html#map?district=H) | Mara · [Dead air](docs/atlas/index.html#map?district=H&pin=HL003) · A01 Tenants' Union · 140 CR<br>Vale · [Milk teeth](docs/atlas/index.html#map?district=H&pin=HL504) · B01 Outpatients upstairs · 240 CR<br>Ion · [Last train](docs/atlas/index.html#map?district=H&pin=HL001) · C01 Control Room · 255 CR<br>Vale · [Early edition](docs/atlas/index.html#map?district=H&pin=HL036) · C03 Public Records · 265 CR<br>Mara · [Return post](docs/atlas/index.html#map?district=H&pin=HL002) · D01 Parcel Exchange · 425 CR | Boiler Steps, Ambulance Ramp, South Turnstile, Ash Siding |
-| [Blackpine Works](docs/atlas/index.html#map?district=P) | Ion · [Night shift](docs/atlas/index.html#map?district=P&pin=PL462) · A01 Dispatch Scales upstairs · 320 CR<br>Ion · [Cold pour](docs/atlas/index.html#map?district=P&pin=PL001) · B01 Furnace Control · 330 CR<br>Ion · [Undercurrent](docs/atlas/index.html#map?district=P&pin=PL414) · C01 Kerr's Toolroom · 225 CR<br>Vale · [Dead centre](docs/atlas/index.html#map?district=P&pin=PL002) · F01 Sight Assembly · 395 CR<br>Mara · [Salt hymn](docs/atlas/index.html#map?district=P&pin=PL046) · H01 Barracks One · 340 CR | Flume Steps, Scrap Lift, Night Bus, East Sluice |
+| [Highcross](docs/atlas/index.html#map?district=H) | Mara · [Dead air](docs/atlas/index.html#map?district=H&pin=HL003) · A01 Tenants' Union · 140 CR<br>Vale · [Milk teeth](docs/atlas/index.html#map?district=H&pin=HL004) · B01 Outpatients upstairs · 240 CR<br>Ion · [Last train](docs/atlas/index.html#map?district=H&pin=HL001) · C01 Control Room · 255 CR<br>Vale · [Early edition](docs/atlas/index.html#map?district=H&pin=HL005) · C03 Public Records · 265 CR<br>Mara · [Return post](docs/atlas/index.html#map?district=H&pin=HL002) · D01 Parcel Exchange · 425 CR | Boiler Steps, Ambulance Ramp, South Turnstile, Ash Siding |
+| [Blackpine Works](docs/atlas/index.html#map?district=P) | Ion · [Night shift](docs/atlas/index.html#map?district=P&pin=PL003) · A01 Dispatch Scales upstairs · 320 CR<br>Ion · [Cold pour](docs/atlas/index.html#map?district=P&pin=PL001) · B01 Furnace Control · 330 CR<br>Ion · [Undercurrent](docs/atlas/index.html#map?district=P&pin=PL005) · C01 Kerr's Toolroom · 225 CR<br>Vale · [Dead centre](docs/atlas/index.html#map?district=P&pin=PL002) · F01 Sight Assembly · 395 CR<br>Mara · [Salt hymn](docs/atlas/index.html#map?district=P&pin=PL004) · H01 Barracks One · 340 CR | Flume Steps, Scrap Lift, Night Bus, East Sluice |
 
-**Press M for the district map.** Preview [Highcross](captures/ui/highcross-plan.png) and [Blackpine Works](captures/ui/blackpine-plan.png) with the left and right arrows in solo planning. This also selects where you'll deploy. In a [live raid](captures/ui/highcross-map.png), the cyan arrow shows your position and facing. Gold diamonds mark your active contracts. Green gates show your assigned exits and any active pickup you've called. The range is a straight-line distance. The clock and enemies keep moving while the map is open.
+Try the [coach depot approach in Highcross](docs/atlas/index.html#map?district=H&pin=HP07&routes=1) or [the mill approach in Blackpine](docs/atlas/index.html#map?district=P&pin=PP01&routes=1). Select any start and choose **Compare routes** to see two ways through the same area. The [district notes](design/maps/RAID-FLOW.md) explain the sights, supplies and risks along the way.
 
-Each district has six player starts. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for the paired projectors. Each runner charges their own portal. The outdoor pad starts charging within 3.6 m of the centre. The live red core deals repeated damage while it forms. Leaving the pad collapses the field and resets the timer. You can jump through from either side. Walking through, standing still or jumping in place keeps you in the raid.
+**Press M for the district map.** Preview [Highcross](captures/ui/highcross-plan.webp) and [Blackpine Works](captures/ui/blackpine-plan.webp) with the left and right arrows in solo planning. This also selects where you'll deploy. In a [live raid](captures/ui/highcross-map.webp), the cyan arrow shows your position and facing. Gold diamonds mark your active contracts. Green gates show your assigned exits and any active pickup you've called. The range is a straight-line distance. The clock and enemies keep moving while the map is open.
 
-Four rival raiders compete for loot and can fight each other. Militia can arrive **from ten seconds into the raid**, provided every living player is far enough away and out of sight. A nearby shot might bring a guard through a door, or leave one waiting on the far side. Wardens can post someone at a second exit, send a patrol around your flank or call for cover while reloading.
+Players and the seven rival raiders draw from the same 24 starts in each district. The game shuffles the choices, checking for cover and separation. Your two assigned exits lie on the far side of the district. Double-tap **O** to check them. Look for the paired projectors. Each runner charges their own portal. The outdoor pad starts charging within 3.6 m of the centre. The live red core deals repeated damage while it forms. Leaving the pad collapses the field and resets the timer. You can jump through from either side. Walking through, standing still or jumping in place keeps you in the raid.
+
+Raiders compete for loot and can fight each other. Militia take up posts **8–15 seconds into a raid**. Rush a checkpoint and they can walk in from behind a building or wait until the route clears. A busy post can draw six guards. A nearby shot might bring a guard through a door, or leave one waiting on the far side. Wardens can post someone at a second exit, send a patrol around your flank or call for cover while reloading.
 
 Horrors and patrols hunt each other. Lead a Hollow across a checkpoint and a guard might switch targets, keep firing at you or run for cover with a partner. Crossfire casualties can be replaced **60–120 seconds** later once a hidden entry is available. A body and its loot stay where they fell.
 
-Ten Hollows start in each full district. Two more nest slots are held in reserve. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.png) pairs each of the 15 threats with two recordings.
+Thirteen Hollows start at nests and twelve more roam the district. Two nest slots stay in reserve. Up to three other Horrors hold separate territories. A phone can bring the Night Operator. The [Horror guide](captures/horror-guide.webp) pairs each of the 15 threats with two recordings.
 
 In the current source, a [purple streak](captures/Dead-Current-Particle-Strike.mp4) can cross the sky in any district. Watch where it lands. A Hollow can step through three seconds after the streak begins. A purple tear never extracts a player.
 
@@ -174,7 +176,7 @@ Native launch options include `--eco`, `--low`, `--high`, `--ultra` and `--no-fl
 
 ## Stash artwork
 
-The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 107 item illustrations and 196 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.png). To render just a few items from a saved artist copy, run the following from the project root.
+The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 107 item illustrations and 196 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"
@@ -189,10 +191,10 @@ cmake --build build --target dead-current
 - [Target choice, gunfire, squad tactics and field tests](FIELD-AI.md)
 - [Horror attacks, enemy AI reading guide and encounter tests](HORROR-COMBAT.md)
 - [Engineering notes, measurements and limits](RESEARCH.md)
-- [Eight Blender libraries, mesh checks and prop workflow](MODELS.md) · [Before and after retopology](captures/Retopology.png)
-- [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.wav)
+- [Eight Blender libraries, mesh checks and prop workflow](MODELS.md) · [Before and after retopology](captures/Retopology.webp)
+- [Timing, contact and first-person movement](MELEE.md) · [Swing comparison](captures/audio/swings.m4a)
 - [Environmental puzzles, wayfinding and scares](SECRETS-RESEARCH.md)
 - [Sound bank, stereo comparisons and source layers](art/audio/README.md)
-- [Footsteps on five surfaces](captures/audio/steps.wav) · [Stereo movement and floor separation](captures/audio/footsteps-spatial.wav) · [Listening study](design/audio/footsteps.md)
+- [Footsteps on five surfaces](captures/audio/steps.m4a) · [Stereo movement and floor separation](captures/audio/footsteps-spatial.m4a) · [Listening study](design/audio/footsteps.md)
 - [Character voices, private review and recording selections](VOICES.md)
 - [Native rendering gallery](captures/README.md)

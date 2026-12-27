@@ -27,6 +27,10 @@ mod examples;
 mod exchange;
 #[path = "../src/blackpine/mod.rs"]
 mod blackpine;
+#[path = "../src/cordon.rs"]
+mod cordon;
+#[path = "../src/compounds.rs"]
+mod compounds;
 #[path = "../src/highcross/mod.rs"]
 mod highcross;
 #[path = "../src/landmarks.rs"]

@@ -2,7 +2,7 @@
 
 Follow the [district design studies](SHIFT.md) through the three districts. These fourteen stops pair the approach to each building with its working interior. The [early studies](#historical-studies) show how the designs changed.
 
-Open a picture for the full 1920 × 1080 game frame on Ultra. The blackout link shows the same view after dark. The [retired map archive](../../../design/maps/archive/retired/README.md) holds the complete survey. A [single contact sheet](../../../captures/districts.png) covers all 24 sites.
+Open a picture for the full 1920 × 1080 game frame on Ultra. The blackout link shows the same view after dark. The [retired map archive](../../../design/maps/archive/retired/README.md) holds the complete survey. A [single contact sheet](../../../captures/districts.webp) covers all 24 sites.
 
 [Switchyard](#switchyard) · [Breakwater](#breakwater) · [Meridian Ward](#meridian-ward) · [Workshop details](#workshop-details) · [Historical studies](#historical-studies)
 

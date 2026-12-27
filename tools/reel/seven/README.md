@@ -1,6 +1,6 @@
 # Dead Current · Horror promos
 
-[Films and English captions](../../../captures/README.md#the-throughborn) · [Seven Warnings](../../../captures/audio/Seven-Warnings.wav) · [Title art](../../../captures/Throughborn-Title.png)
+[Films and English captions](../../../captures/README.md#the-throughborn) · [Seven Warnings](../../../captures/audio/Seven-Warnings.m4a) · [Title art](../../../captures/Throughborn-Title.webp)
 
 ## Camera Room
 
@@ -24,7 +24,7 @@ Use **Space** to play, the arrow keys to step a frame and **Shift** with an arro
 | `Blackout-Comparison.mp4` and `Lighting.jpg` | Ten seconds of matching action and a still pair for each of the seven horrors |
 | `Throughborn-Cards.jpg` and `Edit/Cards/` | Contact sheet and eight full-resolution PNGs, including the end title |
 | `Hart-Nine-Cameras.mp4` | All nine views at speed, then half speed with a hold on tick 80 |
-| `Camera-Room-ProRes.blend` | Twelve Blender scenes with the 39 dusk and 16 night masters, original 60 fps clock and cue markers |
+| `Camera-Room-ProRes.blend` | Twelve Blender scenes with 39 dusk and 16 night takes at 60 fps. The project keeps its original filename when the footage is archived as MP4. |
 | `Camera-Room.zip` | Portable browser switcher, Blender multicam project, 55 H.264 proxies and four finished films |
 | `Throughborn-Edits.zip` | All four 30 fps Blender projects, XML, CSV, complete graded clips, music and effects stems, captioned references and cards |
 | `Relay-Hart-Edit.zip` | The six-second Hart project on its own |
@@ -32,6 +32,8 @@ Use **Space** to play, the arrow keys to step a frame and **Shift** with an arro
 Extract the entire ZIP before opening a project. Keep its subfolders together. Press **Home** over the Blender sequencer to fit the timeline. The 30 fps projects put music on channel 1, effects on 2 and picture on 3. The reference mix is the sum of the two stems. The 60 fps projects start at frame 0 and use separate multicam scenes. The 30 fps projects display their first frame as 1. CSV and XML use zero-based frames and exclusive out points.
 
 ### Rebuild the district edits
+
+The local archive uses WebP for stills and M4A for listening copies. The camera room, Blender and angle selection tools can use either a fresh MOV or its MP4 replacement in `Media/`. Keep the camera basename unchanged. Fresh renders and sample-accurate stem tests still generate uncompressed working audio.
 
 Use `sh tools/reel/seven/angles.sh` for a full shoot. Allow roughly 18 GB of free space for a fresh build. It uses the [capture dependencies](../../capture.sh), a C++17 compiler, Cairo, FreeType, libpng, pkg-config, Python with NumPy, Blender 5.3 and FFmpeg with libx264, ProRes, AAC, drawtext and ebur128. The recorder streams raw frames to FFmpeg through a POSIX named pipe. Ultra is selected only on the capture cameras.
 

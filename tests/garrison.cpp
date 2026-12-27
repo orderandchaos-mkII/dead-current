@@ -12,7 +12,7 @@ std::shared_ptr<const dialogue::Library> cast;
 bool relief=true;
 void placement(int district,int rounds) {
     const auto &plan=activity::plan(district);
-    int small=0,big=0,roving=0;
+    int small=0,big=0,roving=0,second=0,gate=0,escort=0,outer=0;
     for (int seed=0;seed<rounds;++seed) {
         Game g(seed);
         CHECK(g.selectDistrict(district));
@@ -37,7 +37,7 @@ void placement(int district,int rounds) {
             }
             CHECK(v.faction==1 && bot.post>=0 && bot.post<watchPosts);
             CHECK(v.hp==0 && bot.dutyAt>=militiaStart);
-            CHECK(g.relief.opening[j]==(bot.dutyAt==militiaStart));
+            CHECK(g.relief.opening[j]==(bot.dutyAt<=militiaReady));
             CHECK(!blocked(v.pos,g.bits));
             for (auto spawn:world(g.bits).spawns) CHECK(dist(v.pos,spawn)>=23);
             for (int i=firstScav;i<actors;i++) if (g.relief.opening[j]) CHECK(dist(v.pos,g.a[i].pos)>24);
@@ -51,7 +51,7 @@ void placement(int district,int rounds) {
             if (bot.post>=originalPosts) {
                 CHECK(!bot.sentry && !blocked(bot.via,g.bits,.57f));
                 for (Vec p:world(g.bits).spawns)
-                    CHECK(dist(bot.home,p)>=49 && dist(bot.patrol,p)>=52 && dist(bot.via,p)>=52);
+                    CHECK(dist(bot.home,p)>=patrolClearance && dist(bot.patrol,p)>=28 && dist(bot.via,p)>=28);
                 // Verify the authored circuit with closed gates in both
                 // directions, including the actual, seed-dependent start.
                 if (seed<4) {
@@ -74,13 +74,19 @@ void placement(int district,int rounds) {
             }
         }
         CHECK(beasts==plan.hollows() && kinds==15);
-        CHECK(guards==plan.guards() && scheduled==secondShift);
-        CHECK(g.relief.musterAt==militiaStart && int(g.relief.opening.count())==plan.guards());
-        int activeInspections=0, secondaryStrongholds=0;
+        CHECK(guards==plan.guards(g.raidSeed) && scheduled==secondShift);
+        CHECK(g.relief.musterAt==militiaStart && int(g.relief.opening.count())==plan.guards(g.raidSeed));
+        int activeInspections=0;
         for (int i=0;i<watchPosts;++i) {
+            CHECK(count[i]==g.relief.staffing[i]);
             if (i>=originalPosts) {
                 const size_t index=i-originalPosts;
-                CHECK(count[i]==(index<plan.beats.size()?plan.beats[index].strength:0));
+                if (index<plan.beats.size()) {
+                    const auto &beat=plan.beats[index];
+                    if (beat.maximum==5) escort|=1<<count[i];
+                    if (beat.maximum==4) outer|=1<<count[i];
+                }
+                CHECK(count[i]==(index<plan.beats.size()?plan.beats[index].strength(g.raidSeed,int(index)):0));
                 CHECK(count[i]==patrol[i]);
                 continue;
             }
@@ -92,21 +98,26 @@ void placement(int district,int rounds) {
             else CHECK(patrol[i]>0);
             CHECK(count[i]==1 || patrol[i]>0);
             if (i==g.conditions.surge) {
-                CHECK(count[i]>=4 && count[i]<=5);
+                CHECK(count[i]>=4 && count[i]<=6);
                 big|=1<<count[i];
-            } else if (count[i]>=3) {
-                if (count[i]==4) ++secondaryStrongholds;
-                small|=1<<std::min(count[i],3);
+            } else if(i==1 || i==3) {
+                CHECK(count[i]>=2 && count[i]<=6);
+                second|=1<<count[i];
+            } else if(i==(district==mapSize::blackpine?10:12)) {
+                CHECK(count[i]>=2 && count[i]<=4);
+                gate|=1<<count[i];
             } else {
                 CHECK(count[i]>=1 && count[i]+pending[i]<=3);
                 small|=1<<count[i];
             }
         }
         CHECK(activeInspections==4);
-        (void)secondaryStrongholds;
     }
     std::cout<<districts[district].name<<" "<<rounds<<" garrisons / "<<roving<<" patrols\n";
-    if (small!=14 || big!=48) throw std::runtime_error("Missing deployment sizes");
+    auto seen=[](int low,int high){return (1<<(high+1))-(1<<low);};
+    if (rounds>=32 && (small!=seen(1,3) || big!=seen(4,6) || second!=seen(2,6) ||
+                       gate!=seen(2,4) || escort!=seen(1,5) || outer!=seen(2,4)))
+        throw std::runtime_error("Missing deployment sizes");
 }
 struct Sample {
     int militia=0,atPost=0,groups=0,complete=0,scavs=0,beasts=0;

@@ -1,7 +1,8 @@
 """Conform the Channel Seven instrumental and native creature calls to the moving cut."""
+import subprocess
 import wave
 import numpy as np
-from edit_angles import ROOT, WORK, FILMS, MIX, markers
+from edit_angles import FF, ROOT, WORK, FILMS, MIX, markers
 
 TITLE = 'Throughborn'
 HZ = 48000
@@ -15,10 +16,15 @@ duck = np.ones(SIZE)
 
 
 def load_score():
-    with wave.open(str(ROOT/'captures/audio/Channel-Seven.wav'), 'rb') as wav:
-        if wav.getparams()[:4] != (2, 2, HZ, SIZE):
-            raise ValueError('Expected the 30-second stereo Channel Seven print')
-        return np.frombuffer(wav.readframes(SIZE), '<i2').reshape(SIZE, 2)/32768.
+    # MP4 stores an edit list for the AAC encoder delay. Trim trailing frame
+    # padding only, preserving sample zero and the edit's precise duration.
+    samples = subprocess.check_output([
+        FF, '-nostdin', '-v', 'error', '-xerror', '-i', ROOT/'captures/audio/Channel-Seven.m4a',
+        '-f', 's16le', '-ac', '2', '-ar', str(HZ), '-',
+    ])
+    if not SIZE * 4 <= len(samples) < (SIZE + 1024) * 4:
+        raise ValueError('Expected the 30-second stereo Channel Seven print')
+    return np.frombuffer(samples, '<i2', count=2 * SIZE).reshape(SIZE, 2)/32768.
 
 
 def write(part, audio):

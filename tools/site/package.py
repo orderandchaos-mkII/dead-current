@@ -75,6 +75,7 @@ def verify():
     require({'dead-current.wasm',
              'data/highcross.bin.gz','data/highcross-art.bin.gz','data/highcross.glsl','data/highcross-map.bin.gz',
              'data/blackpine.bin.gz','data/blackpine-art.bin.gz','data/blackpine-map.bin.gz',
+             'data/highcross-paths.bin.gz','data/blackpine-paths.bin.gz',
              'data/ambience.dca','data/weather.dca',
              'data/window.dca','data/tin.dca','data/interiors.bin.gz','data/litter.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')

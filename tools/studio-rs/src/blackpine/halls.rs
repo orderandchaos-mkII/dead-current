@@ -43,7 +43,7 @@ pub(super) fn bays() -> impl Iterator<Item = Bay> {
         };
         let across = hall.4 > hall.5;
         Bay {
-            f: at(hall.2, hall.3, if across { 0. } else { -EAST }),
+            f: at(hall.2, hall.3, (if across { 0. } else { -EAST }) - hall.7.to_radians()),
             index,
             sector: hall.0.as_bytes()[0] - b'A',
             h,
@@ -72,7 +72,7 @@ impl Bay {
         let mut add = |f: Frame, x: f32, w: f32| {
             let [u, _, v] = f.pt(x, 0., 0.);
             let [a, _, b] = f.pt(x, 0., 1.);
-            doors.push([u, v, w, (a - u).round(), (b - v).round()]);
+            doors.push([u, v, w, a - u, b - v]);
         };
         for sign in [-1., 1.] {
             add(self.end(sign), 0., self.end_width());

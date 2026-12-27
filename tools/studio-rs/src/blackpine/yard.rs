@@ -17,6 +17,17 @@ fn manifest() -> impl Iterator<Item = &'static Load> {
     })
     .values()
     .flatten()
+    .filter(|Load(id,x,z,_)| {
+        let (x,z)=(*x,*z);
+        if !matches!(id.as_str(),"Pine"|"Fir"|"Spruce"|"Snag"|"Crag"|"Ridge"|"Stone"|"Fell") {
+            return true;
+        }
+        // The tree line continues past the fence. Only leave space
+        // for the fence itself and the two clearings at each turnout.
+        let outline = crate::cordon::BLACKPINE;
+        !crate::cordon::outside(outline,x,z,0.) ||
+                          crate::cordon::outside(outline,x,z,1.)
+    })
 }
 
 pub(super) fn street(p: &mut Plan) {

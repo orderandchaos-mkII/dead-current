@@ -302,7 +302,9 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
 
     auto readBlocks = [&](bool keepSolid) {
         uint32_t n = rd.u32();
-        if (!rd.ok || n > 200000) { rd.ok = false; return; }
+        // Angled walls are sliced into short axis-aligned solids in the
+        // shared pack. Apply the same size and byte limits as live reload.
+        if (!rd.ok || n > 512000 || !rd.need(size_t(n)*28)) { rd.ok = false; return; }
         for (uint32_t i = 0; i < n && rd.ok; ++i) {
             CollBlock b{rd.f32(), rd.f32(), rd.f32(), rd.f32(), rd.f32(), rd.f32(), rd.i32()};
             if (keepSolid) tmp.solids.push_back(b);

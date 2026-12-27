@@ -372,8 +372,14 @@ impl<F: FnMut(Fit) -> bool> Layout<'_, F> {
         for (i, r) in draft.rooms.into_iter().enumerate() {
             self.suite(r, i);
         }
-        if self.floor.front == Use::Bedsit && !self.items.iter().any(|a| a.id == "loveseat") {
-            self.place("loveseat", Use::Bedsit, 1);
+        if self.floor.front == Use::Bedsit {
+            // The corridor can divide a boarding house into small studios.
+            // Fit missing essentials while all the suite walls are available.
+            for (id, index) in [("galley", 0), ("tube-tv", 0), ("loveseat", 1)] {
+                if !self.items.iter().any(|a| a.id == id || (id == "galley" && a.id == "range")) {
+                    self.place(id, Use::Bedsit, index);
+                }
+            }
         }
         if let Some(room) = draft.shared {
             let focus = self.floor.back;

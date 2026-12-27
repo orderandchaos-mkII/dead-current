@@ -77,6 +77,14 @@ const STREET: &[(&str, u8, usize, usize, u8, Mount)]=&[
     ("F18", b'W', 0, 1, 92, Blade),
 ];
 
+// Reserve these exact bays before assigning breakable windows. A shift in
+// the road or entrance should never hang a shutter over a live pane.
+pub(crate) fn mounted(address: &str, side: u8, bay: usize) -> bool {
+    STREET.iter().any(|&(id, wall, first, count, ..)| {
+        id == address && wall == side && (first..first + count).contains(&bay)
+    })
+}
+
 // Match canopy cloth, hanger bars and shutter trim to the shop vinyls.
 fn paint(id: u8) -> Dye {
     match id {

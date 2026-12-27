@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict')
 const {index,build}=require('./plates.cjs')
 const {districts}=require('./districts.cjs')
+const watch=require('./watch.cjs')
 const {lenses}=require('./lenses.cjs')
 const path=require('node:path')
 const {execFileSync}=require('node:child_process')
@@ -12,20 +13,23 @@ const photograph=require('../../design/maps/archive/photographs.json')
 // building or a longer road added elsewhere must never move its label.
 const routes={
   H:[['Station Avenue',0,-402],['North Loop',-273,-380],['Factory Street',-283,-156],
-    ['Goods Lane',-190,-51],['Market Road',-273,192],['South Terminus',-251,384]],
+    ['Goods Lane',-187,-43],['Market Road',-255,192],['South Terminus',-64,384],
+    ['Coach approach',-351,-391],['Ash Siding',311,252]],
   P:[['Timber Road',-226,-344],['Charge Road',-249,-209],['East Loop',49,-125],
-    ['Toolroom Road',-240,-101],['Rail Road',-33,440],['Barracks Road',-236,194]]
+    ['Toolroom Road',-240,-101],['Rail Road',-33,440],['Barracks Road',-236,194],
+    ['Shift Road',-166,363],['Slag Road',342,-332]]
 }
 function contracts(d,places) {
   const rows=execFileSync(path.join(build,'district-watch'),['--contracts',districts[d.key].id],
-    {encoding:'utf8'}).trim().split('\n')
+    {cwd:build,encoding:'utf8'}).trim().split('\n')
   assert.equal(rows.length,5)
   const jobs={}
   for(const row of rows){
     const [s,b,l,name,item,trader,building,container]=row.split('\t')
     const site=Number(s),room=Number(b),level=Number(l),lot=places[room],floor=lot.floors[level]
     assert.equal(lot.name,building)
-    assert.equal(d.stock[site][3],container)
+    // The client font uses ASCII apostrophes in inventory labels.
+    assert.equal(d.stock[site][3].replaceAll('’',"'"),container)
     assert.equal(d.stock[site][7],level)
     assert(floor.stock.some(([i])=>i===site)&&!jobs[site],name+' container')
     jobs[site]={site,room,level,name,item,trader,building,container,address:lot.address,title:floor.title}
@@ -50,6 +54,28 @@ function streets(d){
     return [name,a.x,a.z,b.x,b.z]
   })
 }
+function routesFor(key){
+  const lines=execFileSync(path.join(build,'district-watch'),['--routes',districts[key].id],
+    {cwd:build,encoding:'utf8'}).trim().split('\n')
+  const beats=[],roamers=[]
+  for(const line of lines){
+    const [type,...fields]=line.split(' ')
+    const [low,high,ax,az,bx,bz,cx,cz]=fields.map(Number)
+    assert(fields.every(n=>Number.isFinite(Number(n))),line)
+    if(type==='beat'){
+      assert.equal(fields.length,8)
+      assert(low>=1&&high>=low)
+      beats.push({stops:[[ax,az],[bx,bz],[cx,cz]],strength:[low,high]})
+    }else{
+      assert.equal(type,'roamer')
+      assert.equal(fields.length,2)
+      roamers.push([low,high])
+    }
+  }
+  assert.equal(beats.length,watch.circuits)
+  assert.equal(roamers.length,watch.roamers)
+  return {beats,roamers}
+}
 function geography(key){
   const d=index(key)
   const tags=photograph.filter(p=>p.tag[0]===key)
@@ -66,14 +92,18 @@ function geography(key){
   }))
   // The civic tower cores have no ground-floor entrances. Factory bays,
   // conversely, have multiple large public doorways in the live layout.
-  for(const [,,,,x,z,w,depth,height] of d.podiums||[])footprints.push({
-    id:key+'-'+id3(footprints.length),x,z,w,d:depth,angle:0,access:'sealed',height,
+  for(const [,,,,x,z,w,depth,height,theta] of d.podiums||[])footprints.push({
+    id:key+'-'+id3(footprints.length),x,z,w,d:depth,angle:theta*180/Math.PI,access:'sealed',height,
     use:'Tower base',kind:'podium',solids:[[x,z,w,depth]],doors:[]
   })
-  for(const [i,[sector,use,x,z,w,depth,kind]] of (d.works?.halls||[]).entries())footprints.push({
-    id:key+'-'+id3(footprints.length),x,z,w,d:depth,angle:0,access:'interior',floors:1,
+  for(const [i,[sector,use,x,z,w,depth,kind,angle]] of (d.works?.halls||[]).entries())footprints.push({
+    id:key+'-'+id3(footprints.length),x,z,w,d:depth,angle,access:'interior',floors:1,
     use,kind,sector,rooms:[use],solids:[[x,z,w,depth]],
     doors:d.works.layouts[i].doors.map(([x,z,w,ox,oz])=>[x,z,-ox,-oz,w,-1])
+  })
+  for(const [use,[x,z,w,depth,angle],height] of d.compounds)footprints.push({
+    id:key+'-'+id3(footprints.length),x,z,w,d:depth,angle,access:'sealed',height,
+    use,kind:'plant',solids:[[x,z,w,depth]],doors:[]
   })
   const sites=places.map((b,i)=>{
     assert.equal(b.room,i)
@@ -82,9 +112,13 @@ function geography(key){
       count+' entrances. '+(b.doors.some(p=>p[3]>=0)?'Gold arrows mark the sliding shutters.':'Follow the arrows into the building.')
     return {id:key+num(i),name:b.name,x:b.x,z:b.z,signal,job:job&&key+'L'+id3(job.site)}
   })
+  const {beats,roamers}=routesFor(key)
   const posts=[d.doors[0],[sites[1].x,sites[1].z],d.doors[4],[sites[3].x,sites[3].z],
-    ...d.nests,...d.rivals,...d.visits,...d.posts.map(([x,z,u,v],i)=>i<10?[x,z]:[(x+u)/2,(z+v)/2])]
-  assert.equal(posts.length,48)
+    ...d.nests,...d.rivals,...d.visits,...d.posts.map(([x,z,u,v],i)=>i<10?[x,z]:[(x+u)/2,(z+v)/2]),
+    ...beats.map(b=>b.stops[0]),...roamers]
+  assert.equal(posts.length,watch.slots.length)
+  assert.deepEqual(d.rivals,d.spawns)
+  assert.equal(d.entryNames.length,d.spawns.length)
   const views=tags.map(({tag,x,z,yaw,pitch})=>{
     const [,type,numText]=tag.match(/-([a-z]+)(\d*)$/),i=Number(numText)
     const camera=(name,kind,group=tag)=>({tag,x,z,yaw,pitch,name,kind,group,night:true})
@@ -93,7 +127,7 @@ function geography(key){
       case 'inside':
         assert(contains({x,z},places[i]),tag+' outside '+sites[i].name)
         return camera(sites[i].name,'hall',sites[i].id)
-      case 'spawn':return camera((z<0?'North':'South')+' entry '+(i%3+1),'start',key+'P'+num(i))
+      case 'spawn':return camera(d.entryNames[i],'start',key+'P'+num(i))
       case 'exit':return camera(d.exits[i][2],'exit',key+'X'+num(i))
       case 'cross':return camera('Crossing '+num(i),'span',key+'B'+num(i))
       case 'gate':case 'back':return camera('Checkpoint '+num(i),type==='gate'?'check':'return',key+'G'+num(12+i))
@@ -125,6 +159,6 @@ function geography(key){
       default:assert.fail('Unregistered survey camera '+tag)
     }
   })
-  return {d,sites,views,footprints,posts,roads:streets(d),jobs}
+  return {d,sites,views,footprints,posts,beats,roads:streets(d),jobs}
 }
-module.exports={geography,num,id3}
+module.exports={geography,num,id3,routesFor}

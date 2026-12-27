@@ -47,9 +47,17 @@ void survey(){
         }
     };
     aisle({267.45f,76.8f},{267.45f,100.f});
-    aisle({267.04f,128.f},{267.04f,142.f});
-    aisle({258.5f,133.41f},{274.5f,133.41f});
-    aisle({-160.39f,224.f},{-160.39f,239.f});
+    // The second barracks follows the south fence, the lodge the bath road.
+    auto rotate=[](Vec point,Vec centre,float degrees) {
+        const float a=degrees*pi/180;
+        const Vec d=point-centre;
+        return centre+Vec{d.x*std::cos(a)-d.z*std::sin(a),d.x*std::sin(a)+d.z*std::cos(a)};
+    };
+    auto barracks=[&](Vec p){return rotate(p,{267,131},10);};
+    auto lodge=[&](Vec p){return rotate(p,{-165,233},-13);};
+    aisle(barracks({267.04f,128.f}),barracks({267.04f,142.f}));
+    aisle(barracks({258.5f,133.41f}),barracks({274.5f,133.41f}));
+    aisle(lodge({-159.65f,224.f}),lodge({-159.65f,239.f}));
     // The wide loading door must cast a pool of light on the apron.
     CHECK(std::any_of(m.lamps.begin(),m.lamps.end(),[](const auto &l){
         return dist(l,{61.19f,-185.f})<.1f && l.y>5 && l.tint==3;

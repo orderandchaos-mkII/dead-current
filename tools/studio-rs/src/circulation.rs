@@ -265,9 +265,7 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
     }
     for p in &scene.props {
         if p.y>1.85 {continue}
-        let org=Vec2::from_array(world_to_local_xf(&b.xform,p.x,p.z));
-        grid.block(crate::assets::size(&p.source,&p.asset_id,p.bounds)
-            .rect(org,p.angle-b.xform.angle,p.scale));
+        grid.block(crate::footprint::floor_prop(p,b));
     }
     let mut check=Check{cells:b.cells.len(),thresholds:portals.len(),..Default::default()};
     let start=grid.index(portals[0].1);

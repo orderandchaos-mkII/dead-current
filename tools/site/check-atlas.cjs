@@ -75,8 +75,8 @@ const briefs=load(folder,'contracts')
 assert.deepEqual(Object.keys(briefs),keys)
 assert.equal(new Set(Object.values(briefs).flat().map(p=>p.name)).size,10)
 const counts={
-  H:{views:109,bases:131,halls:0,stock:905,freight:26,upper:128,ammo:11,stairs:49,shelves:216,props:304},
-  P:{views:126,bases:0,halls:15,stock:747,freight:38,upper:38,ammo:8,stairs:18,shelves:168,props:680}
+  H:{views:139,bases:144,halls:0,stock:925,freight:26,upper:128,ammo:18,stairs:50,shelves:217,props:529},
+  P:{views:155,bases:4,halls:15,stock:765,freight:40,upper:38,ammo:28,stairs:18,shelves:168,props:712}
 }
 for(const key of keys){
   const count=counts[key],{name,slug,scale}=districts[key]
@@ -91,15 +91,18 @@ for(const key of keys){
   assert.equal(new Set(d.footprints.map(p=>p.id)).size,d.buildings)
   assert.equal(d.sites.length,7)
   assert.equal(d.views.filter(v=>!v.occupied).length,count.views)
-  assert.equal(d.views.filter(v=>v.occupied).length,48)
+  assert.equal(d.views.filter(v=>v.occupied).length,106)
   assert.equal(d.heat.runs,96)
-  assert.equal(d.heat.militiaStart,10)
+  assert.equal(d.heat.militiaStart,8)
+  assert.equal(d.heat.militiaReady,15)
+  assert(d.perimeter.length>30)
+  assert(d.perimeter.every(([x,z])=>Number.isFinite(x)&&Number.isFinite(z)))
   assert(d.heat.observations>300000)
-  assert.deepEqual(d.bounds,[-144,-208,144,208].map(n=>n*scale))
+  assert.deepEqual(d.bounds,[-200,-208,200,208].map(n=>n*scale))
   const layer=id=>d.markers.filter(p=>p.layer===id)
   const ids=new Set([...d.markers,...d.footprints].map(p=>p.id))
   assert.equal(ids.size,d.markers.length+d.buildings)
-  for(const [id,n] of Object.entries({place:d.sites.length,start:6,exit:4,job:5,gate:14,phone:3,switch:3,span:6,patrol:20,rival:4,nest:12,haunt:12}))
+  for(const [id,n] of Object.entries({place:d.sites.length,start:24,exit:4,job:5,gate:14,phone:3,switch:3,span:6,patrol:40,rival:24,nest:27,haunt:15}))
     assert.equal(layer(id).length,n,key+' '+id)
   const gates=layer('gate')
   assert.deepEqual(d.footprints.flatMap(h=>h.doors.map(q=>q[5])).filter(i=>i>=0).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
@@ -141,6 +144,24 @@ for(const key of keys){
   // Includes the extra instrument benches, workshop pads and escorts
   // placed by the contested loot pass in Studio's stock.rs.
   assert.equal(stock.length,count.stock)
+  const interiors=new Map(d.footprints.filter(b=>b.access==='interior').map(b=>[b.id,b]))
+  for(const pin of stock.filter(p=>p.inside)){
+    const host=interiors.get(pin.inside)
+    assert(host&&host.use===pin.building&&host.address===pin.address,pin.id+' building')
+    assert.equal(host.rooms[pin.level||0],pin.room,pin.id+' room')
+  }
+  const hallStock=stock.filter(p=>interiors.get(p.inside)?.sector)
+  assert.equal(hallStock.length,key==='P'?45:0)
+  for(const h of interiors.values())if(h.sector){
+    const supplies=hallStock.filter(p=>p.inside===h.id)
+    assert(supplies.length>=2,h.id)
+    const a=h.angle*Math.PI/180
+    for(const p of supplies){
+      const x=p.x-h.x,z=p.z-h.z
+      assert(Math.abs(x*Math.cos(a)+z*Math.sin(a))<=h.w/2+.001&&
+             Math.abs(z*Math.cos(a)-x*Math.sin(a))<=h.d/2+.001,p.id+' outside its hall')
+    }
+  }
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
   assert.equal(stock.filter(p=>p.name==='Freight case').length,count.freight)
   assert.equal(stock.filter(p=>p.level).length,count.upper)
@@ -168,10 +189,13 @@ for(const key of keys){
     const r=require('./plates.cjs').index(key)
     for(const [pins,coords] of [[layer('start'),r.spawns],[layer('exit'),r.exits],[layer('span'),r.crossings],[layer('stair'),r.stairs],
       [layer('phone'),r.phones],[layer('switch'),[...r.breakers,r.lift]],[gates,r.doors],[stock,r.stock],
-      [layer('prop'),r.props],[layer('rival'),r.rivals],[layer('haunt'),r.visits],[layer('nest'),r.nests]]){
+      [layer('prop'),r.props],[layer('rival'),r.rivals],[layer('haunt'),r.visits],[layer('nest').filter(p=>!p.roaming),r.nests]]){
       assert.equal(pins.length,coords.length)
       pins.forEach((pin,i)=>same(pin,coords[i]))
     }
+    assert.deepEqual(d.limits,r.bounds)
+    assert.equal(d.perimeter.length,r.perimeter.length)
+    d.perimeter.forEach(([x,z],i)=>same({x,z},r.perimeter[i]))
     // Atlas files use four decimal places for positions and directions.
     const published=x=>Math.round(x*10000)/10000||0
     layer('stair').forEach((pin,i)=>{
@@ -186,14 +210,43 @@ for(const key of keys){
     layer('exit').forEach((pin,i)=>assert.equal(pin.name,r.exits[i][2]))
     for(const [i,h] of r.lots.entries()){
       const p=d.footprints[i]
+      for(const [level,floor] of h.floors.entries())for(const [site] of floor.stock){
+        const q=stock[site]
+        assert(q.inside===p.id&&q.room===floor.title&&q.building===h.name&&q.address===h.address,q.id)
+        assert.equal(q.level||0,level)
+      }
       same(p,[h.x,h.z])
       assert(close(p.w,h.w)&&close(p.d,h.d)&&close(p.angle,h.theta*180/Math.PI),p.id)
       assert.equal(h.doors.length,p.doors.length)
       h.doors.forEach(([x,z,w,g,a,b],j)=>assert([x,z,-a,-b,w,g].every((v,t)=>close(p.doors[j][t],v)),p.id))
     }
   }
-  for(const p of layer('start'))assert.deepEqual(p.exits,layer('exit').filter(q=>q.z*p.z<0).map(q=>q.name))
-  for(const p of layer('patrol'))assert(p.at===10&&p.trials>0&&p.trials<=96,p.id)
+  assert.equal(layer('nest').filter(p=>p.roaming).length,12)
+  assert.equal(layer('patrol').filter(p=>p.stops).length,20)
+  for(const p of layer('start')){
+    assert.deepEqual(p.exits,layer('exit').filter(q=>q.z*p.z<0).map(q=>q.name))
+    const rival=layer('rival').find(q=>q.id===p.rival)
+    assert(rival&&rival.entry===p.id&&rival.x===p.x&&rival.z===p.z,p.id)
+    const end=layer('start').find(q=>q.id===p.walk.to)
+    assert(end&&end!==p&&p.walk.paths.length===2,p.id)
+    const [street,side]=p.walk.paths
+    assert.notDeepEqual(street.points,side.points,p.id)
+    for(const path of p.walk.paths){
+      same(p,path.points[0])
+      same(end,path.points.at(-1))
+      let length=0
+      for(let j=1;j<path.points.length;j++){
+        const [x,z]=path.points[j],[u,v]=path.points[j-1]
+        length+=Math.hypot(x-u,z-v)
+      }
+      assert(Math.abs(path.length-length)<.52,p.id)
+    }
+  }
+  for(const p of layer('patrol')){
+    assert(p.at===8&&p.trials>0&&p.trials<=96,p.id)
+    assert(p.size[0]>=1&&p.size[1]<=6&&p.size[1]>=p.size[0],p.id)
+    if(p.stops)assert(p.stops.length===3&&p.size[1]<=p.strength[1],p.id)
+  }
   for(const p of d.markers){
     assert.ok(!markers[p.id]&&p.id[0]===key&&Math.abs(p.x)<d.bounds[2]&&Math.abs(p.z)<d.bounds[3],p.id)
     markers[p.id]=p
@@ -230,16 +283,18 @@ for(const key of keys){
     }
     occupied.push(id)
     assert.ok(row.seconds>row.began&&row.speed>=.28&&row.seconds===v.seconds,id)
-    assert.equal(row.began,markers[id].layer==='patrol'?10:0)
-    assert.equal(v.track.length,(v.seconds-row.began)/2+1)
+    assert(close(row.began,v.began))
+    if(markers[id].layer==='patrol')assert(row.began>=8&&row.began<=15,id)
+    else assert.equal(row.began,0)
+    assert.equal(v.track.length,1+v.seconds/2-Math.floor(row.began/2))
     assert.deepEqual(v.track,row.path)
     assert(close(v.subject[0],row.atX)&&close(v.subject[1],row.atZ))
     assert.equal(hash('views/'+file),row.digest,id)
   }
 }
-assert.equal(views.length,566)
-assert.equal(occupied.length,96)
-assert.equal(photos.length,235)
+assert.equal(views.length,800)
+assert.equal(occupied.length,212)
+assert.equal(photos.length,294)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)
 for(const [id,list] of Object.entries(places.cast))for(const pin of list)assert.ok(markers[pin]?.cast.includes(id))

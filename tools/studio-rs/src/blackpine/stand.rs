@@ -199,11 +199,11 @@ pub(super) fn horizon(s: &mut MeshStream, t: &TerrainField) {
         return;
     }
     for j in -65i32..=65 {
-        for i in -55i32..=55 {
+        for i in -65i32..=65 {
             let v = yard::variation(i as f32, j as f32);
             let x = i as f32 * 7.45 + 4.822 * (grain(v, 37) - 0.5);
             let z = j as f32 * 7.45 + 4.822 * (grain(v, 46) - 0.5);
-            if x.abs() <= 323. && z.abs() <= 453. {
+            if (x.abs()<=323. && z.abs()<=453.) || !crate::cordon::outside(crate::cordon::BLACKPINE,x,z,4.5) {
                 continue;
             }
             if z.abs() > 445. && ((x - 17.).abs() < 10. || (x + 36.).abs() < 7.) {
@@ -224,26 +224,18 @@ pub(super) fn fence(s: &mut MeshStream, t: &TerrainField) {
     if s.recording() {
         return;
     }
-    let [l, n, r, b] = plan().bounds;
-    for sign in [-1., 1.] {
-        for (x, z, a, count) in [
-            (
-                0.,
-                if sign > 0. { b } else { n },
-                if sign > 0. { SOUTH } else { 0. },
-                128,
-            ),
-            (if sign > 0. { r } else { l }, 0., -EAST * sign, 180),
-        ] {
-            let f = at(x, z, a);
+    for (a,b) in crate::cordon::edges(crate::cordon::BLACKPINE) {
+            let (f,length)=crate::cordon::span(a,b);
+            let count=(length/5.).ceil() as i32;
+            let step=length/count as f32;
             let pt = |u, y, w| {
                 let [x, _, z] = f.pt(u, 0., w);
                 [x, y + t.height(x, z), z]
             };
             for j in 0..count {
-                let u = (j - count / 2) as f32 * 5.;
+                let u = j as f32 * step - length * 0.5;
                 let [px, py, pz] = pt(u, 0., 0.);
-                let [qx, _, qz] = pt(u + 2.5, 0., 0.);
+                let [qx, _, qz] = pt(u + step * 0.5, 0., 0.);
                 let cut = qz.abs() > 449.
                     && ((qx - 17.).abs() < 8. || (qx + if qz < 0. { 39. } else { 33. }).abs() < 7.);
                 let w = if cut { 0.48 } else { 0.174 };
@@ -252,8 +244,8 @@ pub(super) fn fence(s: &mut MeshStream, t: &TerrainField) {
                 let mut face = |b, h, d, c, m| {
                     s.quad(
                         pt(u, b, d),
-                        pt(u + 5., b, d),
-                        pt(u + 5., h, d),
+                        pt(u + step, b, d),
+                        pt(u + step, h, d),
                         pt(u, h, d),
                         c,
                         m,
@@ -275,10 +267,10 @@ pub(super) fn fence(s: &mut MeshStream, t: &TerrainField) {
                     }
                 }
                 if cut || j % 6 == 0 {
-                    let [_, y, _] = pt(u + 2.5, 0., 0.);
-                    let g = offset(f, u + 2.5, y + 1.068, 0.082, 0.);
+                    let [_, y, _] = pt(u + step * 0.5, 0., 0.);
+                    let g = offset(f, u + step * 0.5, y + 1.068, 0.082, 0.);
                     if cut {
-                        stripe(s, g, 4.304, 0.516);
+                        stripe(s, g, step * 0.86, 0.516);
                     } else {
                         plaque(s, g, 85, 1.438, false);
                     }
@@ -289,4 +281,3 @@ pub(super) fn fence(s: &mut MeshStream, t: &TerrainField) {
             }
         }
     }
-}

@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "motion-preset.hpp"
 #include "leap.hpp"
 #include "audio.hpp"
 #include "voice.hpp"
@@ -10,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430058 : mapSize::full ? 0x44430056 : 0x44430053;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x4443005e : mapSize::full ? 0x4443005f : 0x44430060;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -468,7 +469,12 @@ static void putReport(Packet &m,const Report &r) {
     m.put(RaidTick(r.duration));
     for (int i=0;i<=zoneCount;i++) for(int k=0;k<harmCount;k++) if(r.loss[i][k]>0) {
         m.put(uint8_t(i*harmCount+k));
-        m.put(r.loss[i][k]);
+        // Most hits are whole points. Keep a float escape for bleed,
+        // poison and any large or fractional entry. Zero is absent.
+        const float value=r.loss[i][k];
+        const bool whole=value<=255 && value==std::floor(value);
+        m.put(whole ? uint8_t(value) : uint8_t(0));
+        if(!whole)m.put(value);
     }
     m.put(uint8_t(255));
 }
@@ -483,8 +489,10 @@ static bool getReport(Packet &m,Report &r,int result) {
         uint8_t key; float value;
         if(!m.read(key)) return false;
         if(key==255) return true;
-        if(key<=prior || key>=(zoneCount+1)*harmCount ||
-           !m.read(value) || !(value>0 && value<=100000.f))return false;
+        uint8_t points;
+        if(key<=prior || key>=(zoneCount+1)*harmCount || !m.read(points))return false;
+        if(points)value=points;
+        else if(!m.read(value) || !(value>0 && value<=100000.f))return false;
         r.loss[key/harmCount][key%harmCount]=value;
         prior=key;
     }
@@ -587,7 +595,27 @@ static bool actorColumns(array<Packed,actors> &data, const ActorMask &mask,
            column(&Packed::lean,motion) && column(&Packed::pitch,motion);
 }
 
-static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0) {
+// Live peers get full angular precision for every player and every
+// nearby actor. At 64 m the maximum error of a byte bearing moves a
+// metre-long silhouette by 12 mm. Preserve all XYZ data and every AI
+// sample. Make the distance decision from the actual integer fields
+// on the wire so both sides read exactly the same number of bytes.
+static bool fineBearing(const array<Packed,actors> &poses,const ActorMask &mask,int i,bool split) {
+    if (!mapSize::full || !split || i<clients)return true;
+    constexpr int64_t reach=64*resolution;
+    for(int j=0;j<clients;++j)if(mask.has(j)){
+        const int64_t x=poses[i].x-poses[j].x,z=poses[i].z-poses[j].z;
+        if(x*x+z*z<=reach*reach)return true;
+    }
+    return false;
+}
+struct PositionSpan {
+    uint16_t offset=0, size=0;
+    bool valid(size_t limit) const {
+        return offset>0 && size>0 && size<=actors*6 && size_t(offset)+size<=limit;
+    }
+};
+static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revision=0,PositionSpan *span=nullptr) {
     const bool split=revision!=0;
     Packet m(split?Type::Motion:Type::Snapshot);
     if (split) {m.put(sequence);m.put(revision);}
@@ -689,6 +717,9 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     for(int j=0;j<actors;++j) {
         if(!mask.has(j))continue;
         const auto &q=g.a[j];
+        // Preserve a vault or throw that is still playing. A disabled
+        // slot needs no gait samples while waiting for its next body.
+        if(split && j>=clients && q.hp<=0 && !q.vault.active() && !q.leap && !q.onCover)continue;
         if(j!=id && q.vault.active() && !q.leap)
             vaults.samples[vaults.count++]=sampleVault(q.vault,q.yaw);
         // With a level view the plan already describes the stride and
@@ -697,21 +728,30 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         if(q.jump || q.speed || q.braced || q.lean || q.pitch || q.glance || q.focusHeight)motion.set(j);
     }
     m.put(mask);m.put(motion);
+    // On the motion stream publish NPC health as one column first.
+    // That gives the reader a presence test for free. A queued NPC
+    // has no visible coordinates and the reliable remains already
+    // describe fallen bodies. Player cameras persist through death.
+    if(split)for(int j=clients;j<actors;++j)if(mask.has(j))
+        m.put(uint8_t(std::ceil(clamp(g.a[j].hp,0.f,255.f))));
     // Position and yaw have high entropy. Group them before the repeated
     // pose, health and gait records so the busy-frame compressor can match
     // uniforms across a crowd. A dropped frame needs no previous baseline.
+    array<Packed,actors> packed{};
+    if(span)span->offset=uint16_t(m.size);
     for (int i=0;i<actors;++i) if (mask.has(i)) {
         const auto &v=g.a[i];
-        // Keep waiting uniforms in the voice roster without publishing
-        // their future spawn positions.
-        if (split && !v.hp && g.bots[i].dutyAt) {
-            m.put(int16_t(0));m.put(int16_t(0));m.put(int16_t(0));
-        } else {
-            m.put(coordinate(v.pos.x));m.put(coordinate(v.pos.z));
-            m.put(int16_t(std::remainder(v.yaw,2*pi)*10000));
-        }
+        auto &q=packed[i];
+        if(split && i>=clients && v.hp<=0)continue;
+        const float yaw=std::remainder(v.yaw,2*pi);
+        q.x=coordinate(v.pos.x);
+        q.z=coordinate(v.pos.z);
+        m.put(q.x);
+        m.put(q.z);
+        if(fineBearing(packed,mask,i,split))m.put(int16_t(yaw*10000));
+        else m.put(uint8_t(std::lround(yaw*(128.f/pi))&255));
     }
-    array<Packed,actors> packed{};
+    if(span)span->size=uint16_t(m.size-span->offset);
     for (auto &q : g.a) {
         const int index=int(&q-g.a.data());
         if(!mask.has(index))continue;
@@ -743,7 +783,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             m.put(uint16_t(a.hp|(q.deck?0x8000:0)));
             if(q.deck)m.put(coordinate(q.deck));
         }
-        else m.put(uint8_t(a.hp));
+        else if(!split)m.put(uint8_t(a.hp));
         const auto actorBit=index<clients ? 1u<<index : 0;
         if(equipped&actorBit)m.put(q.fit);
         if(dressed&actorBit)m.put(q.outfit);
@@ -917,9 +957,22 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if(!m.read(mask) || !mask.valid() || ((dressed|equipped)&~mask.words[0]) || !m.read(motion))return false;
     for(size_t j=0;j<mask.words.size();++j)if(motion.words[j]&~mask.words[j])return false;
     array<Packed,actors> packed{};
+    if(split)for(int j=clients;j<actors;++j)if(mask.has(j)){
+        uint8_t hp;
+        if(!m.read(hp))return false;
+        packed[j].hp=hp;
+    }
     for (int i=0;i<actors;++i) if (mask.has(i)) {
         auto &a=packed[i];
-        if(!m.read(a.x) || !m.read(a.z) || !m.read(a.yaw))return false;
+        if(split && i>=clients && !a.hp)continue;
+        if(!m.read(a.x) || !m.read(a.z))return false;
+        if(fineBearing(packed,mask,i,split)){
+            if(!m.read(a.yaw))return false;
+        } else {
+            int8_t bearing;
+            if(!m.read(bearing))return false;
+            a.yaw=int16_t(std::lround(bearing*(pi*10000/128)));
+        }
     }
     if(!actorColumns(packed,mask,motion,[&](auto &value){return m.read(value);}))return false;
     VaultBatch vaults;
@@ -933,7 +986,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             if ((a.hp&0x8000) && (!m.read(deck) || deck<0 || deck*unit>64))return false;
             a.hp&=0x7fff;
             if(a.hp>maxHealth)return false;
-        } else {
+        } else if(!split) {
             uint8_t hp;
             if (!m.read(hp)) return false;
             a.hp=hp;
@@ -1209,29 +1262,90 @@ bool Replication::refresh(const Game &g,int id) {
 namespace {
 constexpr size_t softLimit=mapSize::full ? 720 : 1100, motionLimit=3072;
 constexpr size_t singlePacketLimit=1350;
-Packet packBusyFrame(Packet m) {
+using wire::motionDictionary;
+// Store the high-entropy coordinates verbatim. Compress the two remaining
+// regions together. Prepending their offset, size and bytes to the preset includes them
+// in zlib's dictionary checksum, even though they bypass Deflate.
+constexpr size_t crowdHeader=1+sizeof(PositionSpan);
+static_assert(crowdHeader==5);
+static auto crowdPreset(const uint8_t *at,PositionSpan span) {
+    std::array<uint8_t,sizeof(span)+actors*6+motionDictionary.size()> result{};
+    std::memcpy(result.data(),&span,sizeof(span));
+    std::memcpy(result.data()+sizeof(span),at,span.size);
+    std::copy(motionDictionary.begin(),motionDictionary.end(),result.begin()+sizeof(span)+span.size);
+    return result;
+}
+
+static size_t compressCrowd(Packet &m,PositionSpan span,uint8_t *out,size_t capacity) {
+    if(!span.valid(m.size) || capacity<=crowdHeader+span.size)return 0;
+    auto *xyz=m.data.data()+span.offset;
+    const auto dictionary=crowdPreset(xyz,span);
+    z_stream z{};
+    if(deflateInit(&z,Z_BEST_COMPRESSION)!=Z_OK)return 0;
+    size_t size=0;
+    z.avail_out=uInt(capacity-crowdHeader-span.size);
+    z.next_out=out+crowdHeader+span.size;
+    z.next_in=m.data.data();
+    z.avail_in=span.offset;
+    if(deflateSetDictionary(&z,dictionary.data(),uInt(sizeof(span)+span.size+motionDictionary.size()))==Z_OK &&
+       deflate(&z,Z_NO_FLUSH)==Z_OK && z.avail_in==0){
+        z.next_in=xyz+span.size;
+        z.avail_in=uInt(m.size-span.offset-span.size);
+        if(deflate(&z,Z_FINISH)==Z_STREAM_END){
+            out[0]=uint8_t(Type::CrowdMotion);
+            std::memcpy(out+1,&span,sizeof(span));
+            std::memcpy(out+crowdHeader,xyz,span.size);
+            size=crowdHeader+span.size+z.total_out;
+        }
+    }
+    deflateEnd(&z);
+    return size;
+}
+static bool unpackCrowd(Packet &m,uint8_t *out) {
+    if(m.size<=crowdHeader)return false;
+    PositionSpan span;
+    std::memcpy(&span,m.data.data()+1,sizeof(span));
+    if(!span.valid(motionLimit) || m.size<=crowdHeader+span.size)return false;
+    auto *xyz=m.data.data()+crowdHeader;
+    const auto dictionary=crowdPreset(xyz,span);
+    z_stream z{};
+    if(inflateInit(&z)!=Z_OK)return false;
+    z.next_in=xyz+span.size;
+    z.avail_in=uInt(m.size-crowdHeader-span.size);
+    z.next_out=out;
+    z.avail_out=uInt(motionLimit-span.size);
+    const bool valid=inflate(&z,Z_FINISH)==Z_NEED_DICT &&
+        inflateSetDictionary(&z,dictionary.data(),uInt(sizeof(span)+span.size+motionDictionary.size()))==Z_OK &&
+        inflate(&z,Z_FINISH)==Z_STREAM_END && !z.avail_in;
+    const size_t n=z.total_out;
+    inflateEnd(&z);
+    if(!valid || n<span.offset || n+span.size<softLimit || out[0]!=uint8_t(Type::Motion))return false;
+    std::memmove(out+span.offset+span.size,out+span.offset,n-span.offset);
+    std::memcpy(out+span.offset,xyz,span.size);
+    m=Packet(out,n+span.size);
+    return true;
+}
+Packet packBusyFrame(Packet m,PositionSpan span) {
     if(m.size<softLimit || m.size>motionLimit)return m;
     std::array<uint8_t,motionLimit> bytes;
     uLongf count=m.size-1;
     if(compress2(bytes.data()+1,&count,m.data.data(),m.size,Z_BEST_SPEED)!=Z_OK || count+1>=m.size)
         return m;
-    // A crowded six-player street can overshoot the single-packet budget
-    // by a few bytes. Only retry those frames and keep every actor sample.
-    if(count+1>=singlePacketLimit) {
+    // Reserve space for the transport envelope and a few extra
+    // moving actors. Only retry the busiest frames.
+    if(count+1>=singlePacketLimit-70) {
         std::array<uint8_t,motionLimit> dense;
-        uLongf smaller=count-1;
-        if(compress2(dense.data()+1,&smaller,m.data.data(),m.size,Z_BEST_COMPRESSION)==Z_OK) {
-            dense[0]=uint8_t(Type::PackedMotion);
-            return Packet(dense.data(),smaller+1);
-        }
+        if(const auto n=compressCrowd(m,span,dense.data(),count))
+            return Packet(dense.data(),n);
     }
     bytes[0]=uint8_t(Type::PackedMotion);
     return Packet(bytes.data(),count+1);
 }
 bool unpackBusyFrame(Packet &m) {
     if(!m.size || m.size>m.data.size() || m.size>motionLimit)return false;
-    if(m.data[0]!=uint8_t(Type::PackedMotion))return true;
+    if(m.data[0]!=uint8_t(Type::PackedMotion) && m.data[0]!=uint8_t(Type::CrowdMotion))return true;
     std::array<uint8_t,motionLimit> bytes;
+    if(m.data[0]==uint8_t(Type::CrowdMotion))return unpackCrowd(m,bytes.data());
     uLongf count=bytes.size();
     uLong used=m.size-1;
     if(uncompress2(bytes.data(),&count,m.data.data()+1,&used)!=Z_OK || used+1!=m.size ||
@@ -1241,7 +1355,9 @@ bool unpackBusyFrame(Packet &m) {
 }
 }
 Packet Replication::motion(const Game &g,int id) {
-    return packBusyFrame(writeMotion(g,id,++sequence,revision));
+    PositionSpan span;
+    auto packet=writeMotion(g,id,++sequence,revision,&span);
+    return packBusyFrame(std::move(packet),span);
 }
 
 bool StorageSync::accept(Game &g,int id) {
@@ -1601,6 +1717,7 @@ void Client::poll(Game &g, Audio &audio) {
         case Type::Contents:
             storage.receive(std::move(m),g,id);
             break;
+        case Type::CrowdMotion:
         case Type::PackedMotion:
         case Type::Motion: {
             Snapshot motion;

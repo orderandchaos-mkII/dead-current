@@ -37,7 +37,7 @@ async function encode(){
   const retired=[],live=new Set(frames.map(f=>f.tag))
   if(fs.existsSync(record))for(const {tag,digests} of JSON.parse(fs.readFileSync(record,'utf8'))){
     if(live.has(tag))continue
-    assert(/^[HP]-(?:aid|stairs|freight|rack|room|street)\d+$/.test(tag),tag)
+    assert(/^[HP]-(?:aid|stairs|freight|rack|room|street|job)\d+$/.test(tag),tag)
     for(const [i,suffix] of ['','-night'].entries()){
       const name=tag+suffix+'.webp',file=path.join(dir,name)
       if(!fs.existsSync(file))continue
@@ -65,5 +65,29 @@ async function encode(){
   fs.writeFileSync(record,JSON.stringify(frames,null,2)+'\n')
   console.log(frames.length,'paired in-game locations')
 }
-if(require.main===module)encode().catch(e=>{console.error(e);process.exitCode=1})
+// The safehouse crops these four native photographs to the centre
+// square. Keep their uncompressed game inputs independent of WebP.
+function briefings(inputs){
+  assert.equal(inputs.length,2)
+  const capture=require('./screen-capture.cjs'),revision=capture.revision()
+  for(const folder of inputs)capture.verifyRoll(folder,revision)
+  const selections=[
+    ['H-avenue',0,'H-feature3'],['P-works',0,'P-feature8'],
+    ['H-avenue-night',1,'H-feature4'],['P-works-night',1,'P-feature30']
+  ]
+  const sources=selections.map(([file,i,tag])=>{
+    assert(parse(inputs[i]).some(v=>v.tag===tag),tag)
+    return [file,require('./still-image.cjs').source(path.join(inputs[i],tag+'.png'))]
+  })
+  for(const [file,source] of sources){
+    const out=path.join(root,'art/districts/raids',file+'.png')
+    require('node:child_process').execFileSync(process.env.FFMPEG||'ffmpeg',
+      ['-v','error','-xerror','-y','-i',source,'-frames:v','1','-pix_fmt','rgb24','-pred','mixed',out])
+    require('./still-image.cjs').source(out,true)
+  }
+}
+if(require.main===module){
+  if(process.argv[2]==='--briefings')briefings(process.argv.slice(3))
+  else encode().catch(e=>{console.error(e);process.exitCode=1})
+}
 module.exports={parse}

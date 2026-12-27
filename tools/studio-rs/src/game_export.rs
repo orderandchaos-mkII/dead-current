@@ -101,7 +101,7 @@ struct ExportSite {
     axis: i32,
     pool: &'static str,
     level: u8,
-    shelf: u8, // Atlas only. Warehouse decks numbered from the ground up.
+    shelf: u8, // Warehouse decks numbered from the ground up.
     first: i32,
     vertices: i32,
 }
@@ -577,7 +577,7 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_f32(&mut out, s.sz);
         push_i32(&mut out, s.axis);
         out.push(pool_to_u8(s.pool));
-        out.extend_from_slice(&[s.level,0,0]);
+        out.extend_from_slice(&[s.level,s.shelf,0]);
         push_i32(&mut out, s.first);
         push_i32(&mut out, s.vertices);
     }
@@ -728,7 +728,11 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     writeln!(src, "    Layout m;").unwrap();
 
     let emit_blocks = |out: &mut String, name: &str, list: &[CollBlock]| {
-        writeln!(out, "    m.{} = {{", name).unwrap();
+        if list.is_empty() { return; }
+        // Oblique streets generate hundreds of thousands of collision
+        // slices. A vector initializer_list would materialise them all on
+        // the caller's stack (including the browser's 8 MiB stack).
+        writeln!(out, "    static constexpr Block {name}[] = {{").unwrap();
         for b in list {
             writeln!(
                 out,
@@ -738,6 +742,7 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
             .unwrap();
         }
         writeln!(out, "    }};").unwrap();
+        writeln!(out, "    m.{name}.assign(std::begin({name}), std::end({name}));").unwrap();
     };
     emit_blocks(&mut src, "blocks", &l.blocks);
     emit_blocks(&mut src, "trunks", &l.trunks);
@@ -838,9 +843,9 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     writeln!(src, "    m.sites = {{").unwrap();
     for s in &l.sites {
         writeln!(src,
-            "        {{{{{},{}}},{},{},{},{},{},Pool::{},{},{},{}}},",
+            "        {{{{{},{}}},{},{},{},{},{},Pool::{},{},{},{},{}}},",
             cf(s.ax),cf(s.az),escape_cpp_str(&s.name),cf(s.sx),cf(s.sy),cf(s.sz),
-            s.axis,s.pool,s.first,s.vertices,s.level).unwrap();
+            s.axis,s.pool,s.first,s.vertices,s.level,s.shelf).unwrap();
     }
     writeln!(src, "    }};").unwrap();
 
@@ -2302,8 +2307,8 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
                         rise,2,crate::catalogue::stair_material(true)));
                 }
             }
-        } else if matches!(id,"ash"|"wind-pine"|"pollard"|"apple"|"snag") {
-            trunks.push(CollBlock{x,z,w:0.52*scale,d:0.52*scale,h:4.5*scale,y:0.,sheet:0});
+        } else if let Some(width)=crate::footprint::trunk(id,scale) {
+            trunks.push(CollBlock{x,z,w:width,d:width,h:4.5*scale,y:0.,sheet:0});
         } else if matches!(id,"thorn"|"rushes"){
             bushes.push(CollBlock{x,z,w:1.5*scale,d:1.5*scale,h:1.4*scale,y:0.,sheet:0});
         } else if id=="swan-lamp" {
@@ -2469,11 +2474,15 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             if blocks[j].h<0.035 {blocks.swap_remove(j);} else {j+=1;}
         }
     }
-    // B7. Outer Playable Perimeter Containment Wall (matching vista_builder Ring 1 cordon)
-    emit_wall_segment(&mut blocks, bx0, bz0, bx1, bz0, 0.7, 3.2, 0,&[]);
-    emit_wall_segment(&mut blocks, bx0, bz1, bx1, bz1, 0.7, 3.2, 0,&[]);
-    emit_wall_segment(&mut blocks, bx0, bz0, bx0, bz1, 0.7, 3.2, 0,&[]);
-    emit_wall_segment(&mut blocks, bx1, bz0, bx1, bz1, 0.7, 3.2, 0,&[]);
+    // B7. The bounding box sizes the terrain. The surveyed line is the
+    // physical obstruction, including re-entrant corners and rail ends.
+    let rectangle=[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]];
+    let outline=if solved.highcross {crate::cordon::HIGHCROSS}
+        else if solved.blackpine {crate::cordon::BLACKPINE} else {&rectangle};
+    let perimeter=crate::cordon::edges(outline).map(|([ax,az],[bx,bz])|{
+        emit_wall_segment(&mut blocks, ax, az, bx, bz, 0.7, if solved.highcross {4.45} else {3.2}, 0,&[]);
+        ExportEdge {ax,az,bx,bz}
+    }).collect();
 
     // -------------------------------------------------------------------------
     // B8. Place Enclosed 3-Sided Service Lift Bay on an Open Reachable Yard Pad
@@ -2856,11 +2865,14 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             continue;
         }
 
-        // Run local BFS STRICTLY inside `Interior` rect (step 0.30m in local building axes!)
-        // to guarantee `nav::floorPath(sill_i, sill_k, &h)` succeeds for ALL pairs & workplaces!
-        let lstep = 0.30f32;
-        let lw = (((2.0 * hw) / lstep).ceil() as usize).max(2);
-        let lh = (((2.0 * hd) / lstep).ceil() as usize).max(2);
+        // Use exactly 20 samples per three-metre bay in the playable
+        // districts, aligned with the floor guide. A 30 cm grid starting
+        // on the outside of a rotated wall can miss a full-width turn.
+        let (lstep,grid_w,grid_d)=if solved.highcross || solved.blackpine {
+            (0.15f32,bw*0.5,bd*0.5)
+        } else { (0.30f32,hw,hd) };
+        let lw = (((2.0 * grid_w) / lstep).ceil() as usize).max(2);
+        let lh = (((2.0 * grid_d) / lstep).ceil() as usize).max(2);
         let to_world_local = |u: f32, v: f32| -> [f32; 2] {
             // Inverse of dx*s - dz*c = u, dx*c + dz*s = v:
             // dx = u*s + v*c, dz = -u*c + v*s
@@ -2871,8 +2883,8 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             let dz = wz - b_cx[1];
             let u = dx * s_ang - dz * c_ang;
             let v = dx * c_ang + dz * s_ang;
-            let i = ((u + hw) / lstep).floor() as isize;
-            let j = ((v + hd) / lstep).floor() as isize;
+            let i = ((u + grid_w) / lstep).floor() as isize;
+            let j = ((v + grid_d) / lstep).floor() as isize;
             if i >= 0 && i < lw as isize && j >= 0 && j < lh as isize {
                 Some((i as usize, j as usize))
             } else {
@@ -2881,10 +2893,10 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         };
         let mut lopen = vec![false; lw * lh];
         for j in 0..lh {
-            let v = -hd + (j as f32 + 0.5) * lstep;
+            let v = -grid_d + (j as f32 + 0.5) * lstep;
             for i in 0..lw {
-                let u = -hw + (i as f32 + 0.5) * lstep;
-                if u.abs() > hw - 0.14 || v.abs() > hd - 0.14 {
+                let u = -grid_w + (i as f32 + 0.5) * lstep;
+                if u.abs() > grid_w - 0.14 || v.abs() > grid_d - 0.14 {
                     continue;
                 }
                 let wp = to_world_local(u, v);
@@ -3385,6 +3397,17 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
 
+    let field=solved.highcross || solved.blackpine;
+    if field {
+        for &([x,z],turn,name) in crate::cordon::entries(solved.blackpine) {
+            let (dx,dz)=(f32::from(turn)*std::f32::consts::PI/16.).sin_cos();
+            let into=[x+dx*7.,z-dz*7.];
+            assert!(is_reachable(x,z) && is_clear(x,z,0.6) && is_clear_seg([x,z],into,0.48),
+                "Blocked entry at {name} ({x}, {z})");
+            spawn_pts.push([x,z]);
+            approach_pts.push(into);
+        }
+    }
     let stock=stock::sites(scene,solved,&rooms,&spawn_pts,&is_clear,&is_clear_seg,
         &is_reachable,&floor_height_at,&on_any_road_lane,&in_any_water);
     let mut all_sites=stock;
@@ -3411,7 +3434,7 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         }
     }
 
-    // E. Militia Watches (16), Hollow Homes (16), Horror Nests (12), Visitor Haunts (12), Scav Rivals (4)
+    // E. Militia posts, Hollow nests, visitor territories and entry lanes.
     // -------------------------------------------------------------------------
     let mut militia_pts: Vec<[f32; 2]> = Vec::new();
     let mut horror_pts: Vec<[f32; 2]> = Vec::new();
@@ -3463,16 +3486,17 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
 
     let watches_pts = pick_clear_spread(&militia_pts, &open_nodes, 16, 10.0, true);
     let homes_pts = pick_clear_spread(&horror_pts, &open_nodes, 16, 12.0, true);
-    let mut nests_pts = pick_clear_spread(&horror_pts, &open_nodes, 12, 14.0, true);
+    let mut nests_pts = pick_clear_spread(&horror_pts, &open_nodes, if field {15} else {12}, 14.0, true);
     let mut visits_pts = pick_clear_spread(&horror_pts, &open_nodes, 12, 14.0, true);
-    let rivals_seed:Vec<_>=scene.markers.iter().filter(|m|m.kind=="rival_spawn").map(|m|[m.x,m.z]).collect();
-    let mut rivals_pts = pick_clear_spread(
-        &rivals_seed,
-        &open_nodes,
-        4,
-        24.0,
-        true,
-    );
+    // Independent raiders and clients share every surveyed entrance.
+    // Older Studio recipes still have their own set of runner markers.
+    let mut rivals_pts = if field {
+        Vec::new()
+    } else {
+        let seeds: Vec<_> = scene.markers.iter().filter(|m| m.kind == "rival_spawn")
+            .map(|m| [m.x,m.z]).collect();
+        pick_clear_spread(&seeds, &open_nodes, 4, 24., true)
+    };
 
     // -------------------------------------------------------------------------
     // F. 6 Crossings, 3 Phones, 2 Breakers, 1 Venn CRT, 16 Views, 12 Cameras, Unobstructed Street Routes
@@ -3830,14 +3854,12 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
         nests_pts=points.nests;
         visits_pts=points.visits;
     } else if crate::raids::is_raid(&scene.name) {
+        assert!(!field,"{} has insufficient patrol lanes",scene.name);
         eprintln!("{} has insufficient patrol lanes",scene.name);
     }
-    let perimeter = vec![
-        ExportEdge { ax: bx0, az: bz0, bx: bx1, bz: bz0 },
-        ExportEdge { ax: bx1, az: bz0, bx: bx1, bz: bz1 },
-        ExportEdge { ax: bx1, az: bz1, bx: bx0, bz: bz1 },
-        ExportEdge { ax: bx0, az: bz1, bx: bx0, bz: bz0 },
-    ];
+    if field {
+        rivals_pts.clone_from(&spawn_pts);
+    }
     let lifts = vec![ExportFixture { px: lift_anchor[0], pz: lift_anchor[1], fx: 0.0, fz: 1.0, h: 0.0 }];
 
     let mut crossings_arr = [[0.0f32; 2]; 6];
@@ -4121,8 +4143,10 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         }
     }
     let binary_doors=l.doors.iter().filter(|d|d.width>3.6).count();
+    let entry_names=if s.highcross || s.blackpine {crate::cordon::entry_names(s.blackpine)} else {Vec::new()};
+    let expected=if entry_names.is_empty(){6}else{entry_names.len()};
     if l.rooms.iter().any(|r| r.x.abs()>if s.blackpine {320.} else if s.highcross {300.} else {210.}) || binary_doors!=2 ||
-            l.spawns.len()!=6 || l.exits.len()!=4 || l.doors.len()!=14 {
+            l.spawns.len()!=expected || l.approaches.len()!=expected || l.exits.len()!=4 || l.doors.len()!=14 {
         return Err(format!("{} lacks playable gates or markers ({} checkpoints)",scene.name,binary_doors));
     }
     for (slot,(_,name)) in crate::raids::landmarks(&scene.name).unwrap().iter().enumerate(){
@@ -4177,8 +4201,9 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         .chain(scene.props.iter().map(|p|json!([p.x,p.z,p.angle,p.asset_id,p.scale,p.source])))
         .collect::<Vec<_>>();
     let mut data=json!({"key":key,"name":crate::raids::ROTATION[i].1,"slug":scene.name,
-        "bounds":[l.perimeter[0].ax,l.perimeter[0].az,l.perimeter[1].bx,l.perimeter[1].bz],
-        "lots":lots,"spawns":l.spawns,"approaches":l.approaches,"crossings":l.crossings,
+        "bounds":crate::vista_builder::perimeter(s),
+        "perimeter":l.perimeter.iter().map(|e|[e.ax,e.az]).collect::<Vec<_>>(),
+        "lots":lots,"entryNames":entry_names,"spawns":l.spawns,"approaches":l.approaches,"crossings":l.crossings,
         "exits":l.exits.iter().map(|e|json!([e.x,e.z,e.name])).collect::<Vec<_>>(),
         "walls":s.urban.resolved_walls.iter().map(|w|json!([w.ax,w.az,w.bx,w.bz,w.wall_type])).collect::<Vec<_>>(),
         "ground":scene.strokes,"homes":l.homes,"nests":l.nests,"rivals":l.rivals,"visits":l.visits,
@@ -4194,6 +4219,10 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
         "routes":l.routes.iter().map(|r|[r.ax,r.az,r.bx,r.bz]).collect::<Vec<_>>(),
         "views":l.views.iter().map(|v|json!([v.x,v.z,v.yaw,v.pitch,v.tag,v.name])).collect::<Vec<_>>()
     });
+    if s.highcross || s.blackpine {
+        data["compounds"]=json!(crate::compounds::survey(s.blackpine));
+        data["canopy"]=json!(crate::compounds::canopy(s.blackpine));
+    }
     if s.highcross {
         data["podiums"]=json!(crate::highcross::podiums());
     }else if s.blackpine {

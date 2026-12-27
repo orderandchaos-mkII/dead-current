@@ -30,7 +30,7 @@ for(let i=0;i<1800;i++){
   const s=2+roll()*9
   make('path',{d:'M'+x+' '+(y-s)+'l'+s+' '+(1.7*s)+'h-'+(2*s)+'z',fill:roll()<.5?'#122329':'#29434a'},canopy)
 }
-for(let x=-300;x<=300;x+=50)path([[x,north],[x,south]],'#748999',.42,{opacity:.4})
+for(let x=-400;x<=400;x+=50)path([[x,north],[x,south]],'#748999',.42,{opacity:.4})
 for(let y=-400;y<=400;y+=50)path([[west,y],[east,y]],'#748999',.42,{opacity:.4})
 for(let [x,y,r,b] of plan.aprons)rect(x,y,r-x,b-y,'#37495e')
 make('polygon',{points:points(plan.military),fill:'#59354e',opacity:.66})
@@ -67,8 +67,14 @@ function livery(node,key){
   node.style.setProperty('--type',tabs[key]==='#d10052'?'var(--paper)':'var(--ink)')
 }
 const buildings=[]
-for(const [sector,name,x,y,w,d,type] of plan.halls){
-  const g=make('g',{class:'area'})
+for(const [title,[x,z,w,d,a]] of plan.compounds||[]){
+  const g=make('g',{transform:'rotate('+a+' '+x+' '+z+')'})
+  rect(x-w/2,z-d/2,w,d,'#172030',{stroke:'#89a3af','stroke-width':.8},g)
+  make('title',{},g).textContent=title+' · closed'
+  for(let i=3;i<w-1;i+=5)path([[x-w/2+i,z-d/2+1],[x-w/2+i,z+d/2-1]],'#486069',.9,{},g)
+}
+for(const [sector,name,x,y,w,d,type,a=0] of plan.halls){
+  const g=make('g',{class:'area',transform:'rotate('+a+' '+x+' '+y+')'})
   rect(x-w/2+4,y-d/2+4,w,d,'#101825',{},g)
   livery(g,sector)
   rect(x-w/2,y-d/2,w,d,'none',{class:'hall'},g)
@@ -86,7 +92,7 @@ for(const [sector,name,x,y,w,d,type] of plan.halls){
 const overlay=make('g',{'pointer-events':'none'})
 for(const [i,[x,y]] of plan.arrivals.entries()){
   make('circle',{cx:x,cy:y,r:11,fill:dark,stroke:'#f6f8ff','stroke-width':1.5})
-  text(x,y+1,'0'+(i+1),11.5,'#f6f8ff')
+  text(x,y+1,String(i+1).padStart(2,'0'),11.5,'#f6f8ff')
 }
 for(const [x,y,label] of plan.exits){
   const sign=x>0?-1:1,anchor=x>0?'end':'start'
@@ -116,7 +122,7 @@ for(const [key,x,y] of plan.sections){
   b.onclick=()=>choose(key)
   $('choices').append(b)
 }
-rect(west,north,east-west,south-north,'none',{'pointer-events':'none',stroke:'#aab9cc','stroke-width':.8})
+if(plan.perimeter)make('polygon',{points:points(plan.perimeter),fill:'none','pointer-events':'none',stroke:'#aab9cc','stroke-width':1.4})
 text(-316,-461,'N ↑',14,fog,'start')
 text(317,-461,'P  /  WORKS SURVEY',11.5,fog,'end')
 rect(-317,463,50,4,fog)

@@ -223,6 +223,9 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
 } // namespace dc
 int main(int argc, char **argv) {
     try {
+#ifdef DC_HIGHCROSS
+        if(const auto *base=SDL_GetBasePath())dc::nav::assets(std::string(base)+"assets/");
+#endif
         bool server = false, solo = true, noFlash = false, bench = false, night = false;
         bool logVoices=false, playLive=false, walkLive=false, playHere=false;
         std::string host;

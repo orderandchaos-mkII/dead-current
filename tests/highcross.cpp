@@ -4,7 +4,7 @@
 #include "navigation.hpp"
 #include "net.hpp"
 #include "puddles.hpp"
-#include "highcross-routes.hpp"
+#include "../tools/districts/field-journeys.hpp"
 
 #include <algorithm>
 #include <bitset>
@@ -21,15 +21,15 @@ const WorldState state{0,area,1991};
 
 void programme() {
     const auto &m=trial::layout(area);
-    VERIFY(m.interiors.size()==105 && m.spawns.size()==6 && m.exits.size()==4);
-    // Each visitor gets one of four haunts in its own strip of the city.
+    VERIFY(m.interiors.size()==105 && m.spawns.size()==24 && m.exits.size()==4);
+    // Each visitor gets one of five haunts in its own strip of the city.
     // Collapsing to the small district grid leaves the outer streets quiet.
-    VERIFY(m.visits.size()==12);
+    VERIFY(m.visits.size()==15);
     for(int strip=0;strip<3;++strip) {
-        const auto first=m.visits.begin()+strip*4;
-        VERIFY(std::any_of(first,first+4,[](Vec p){return p.z < -240;}));
-        VERIFY(std::any_of(first,first+4,[](Vec p){return p.z > 150;}));
-        for(int i=0;i<4;++i) {
+        const auto first=m.visits.begin()+strip*5;
+        VERIFY(std::any_of(first,first+5,[](Vec p){return p.z < -240;}));
+        VERIFY(std::any_of(first,first+5,[](Vec p){return p.z > 150;}));
+        for(int i=0;i<5;++i) {
             const Vec p=first[i];
             VERIFY(!blocked(p,state,.86f));
             VERIFY((strip==0 && p.x < -90) || (strip==1 && std::abs(p.x)<40) ||
@@ -42,7 +42,7 @@ void programme() {
         VERIFY(!b.finishes.empty() && b.upper.size()%b.finishes.size()==0);
         floors+=1+int(b.upper.size()/b.finishes.size());
     }
-    VERIFY(floors==169 && m.stairs.size()==49 && m.thresholds.size()>=270);
+    VERIFY(floors==170 && m.stairs.size()==50 && m.thresholds.size()>=270);
     VERIFY(m.cameras.size()==12);
     VERIFY(m.cameras[0].street.x<m.cameras[0].inside.x);
     VERIFY(m.cameras[1].street.x>m.cameras[1].inside.x);
@@ -126,11 +126,11 @@ void checkApproaches(const char *output) {
         out.open(output);
         out<<"{\"routes\":[";
     }
-    for(int slot=0;slot<clients;++slot) {
+    for(int slot=0;slot<journey::starts;++slot) {
         Vec start=world(state).spawns[slot];
         for(bool skirt:{false,true}) {
             vector<Vec> way;
-            VERIFY(highcrossStudy::trace(slot,skirt,state,way) && !way.empty());
+            VERIFY(journey::trace(slot,skirt,state,way) && !way.empty());
             if(output)out<<(slot||skirt?",":"")<<"[["<<start.x<<","<<start.z<<"]";
             Vec prev=start;
             float length=0;
@@ -140,7 +140,8 @@ void checkApproaches(const char *output) {
                 if(output)out<<",["<<p->x<<","<<p->z<<"]";
                 prev=*p;
             }
-            VERIFY(length>800 && dist(prev,world(state).spawns[(slot+3)%clients])<.1f);
+            const int end=journey::walk(slot,area).end;
+            VERIFY(length>(slot<6 ? 800.f : 400.f) && dist(prev,world(state).spawns[end])<.1f);
             if(output)out<<"]";
         }
     }
@@ -152,7 +153,9 @@ void checkApproaches(const char *output) {
 // The same stride begins inside both districts. Only the Blackpine
 // envelope contains its landing. Check both the local and packed forms.
 void edgeCrossing() {
-    const Vec takeoff{mapSize::widthLimit(area)-.45f,10};
+    // The clinic service boundary bends in from (225,-284) towards
+    // (216,-255). The same stride stays inside the works slag yard.
+    const Vec takeoff{220,-270};
     Vault v{};
     v.origin=takeoff;
     v.dir={1,0};
@@ -162,7 +165,7 @@ void edgeCrossing() {
     v.lipY=v.handY=.67f;
     v.entry=4.f;
     VERIFY(v.valid(mapSize::blackpine) && !v.valid(area));
-    VERIFY(!inDistrict({315,0},0,area) && inDistrict({315,0},0,mapSize::blackpine));
+    VERIFY(!inDistrict({315,-270},0,area) && inDistrict({315,-270},0,mapSize::blackpine));
 
     Choir singer{};
     singer.stage=Choir::Rising;
@@ -197,25 +200,26 @@ void edgeCrossing() {
     }
 }
 
-// Exercise all six starts at once. A single-player walk never decodes
+// Exercise a full party on distinct starts. A single-player walk never decodes
 // someone else's compressed movement or switches the observer's loot table.
-void fullParty() {
-    auto host=std::make_unique<Game>(19911224u);
+void fullParty(int district,unsigned seed) {
+    auto host=std::make_unique<Game>(seed);
     auto peers=std::make_unique<Game[]>(clients);
     auto rep=std::make_unique<Replication[]>(clients);
     auto sync=std::make_unique<StorageSync[]>(clients);
     auto frame=std::make_unique<Snapshot>();
     auto &g=*host;
-    VERIFY(g.selectDistrict(area));
-    std::bitset<clients> starts;
+    VERIFY(g.selectDistrict(district));
+    std::bitset<journey::starts> starts;
     std::array<vector<Vec>,clients> walks;
     for(int id=0;id<clients;++id) {
         VERIFY(g.command(id,{Action::Deploy}));
         const int slot=g.p[id].spawn;
         VERIFY(!starts.test(slot));
         starts.set(slot);
-        VERIFY(highcrossStudy::trace(slot,id%2,g.bits,walks[id]));
+        VERIFY(journey::trace(slot,id%2,g.bits,walks[id]));
     }
+    size_t peak=0,near=0,far=0,crowded=0;
     for(int t=0;t<90*60 && g.live();++t) {
         for(int id=0;id<clients;++id) {
             auto &path=walks[id];
@@ -228,20 +232,52 @@ void fullParty() {
             input.z=1;
         }
         g.step();
-        if(t%3==0)for(int id=0;id<clients;++id) {
+        // The host sends movement on every second 60 Hz frame.
+        if(t%2==0)for(int id=0;id<clients;++id) {
             auto &stream=rep[id];
             auto &peer=peers[id];
             auto &reader=sync[id];
             if(stream.refresh(g,id))VERIFY(reader.receive(stream.contents,peer,id));
             auto packet=stream.motion(g,id);
+            if(packet.data.at(0)==uint8_t(Type::CrowdMotion) && !crowded++) {
+                // Corrupt each boundary, the block of coordinates and the
+                // compressed checksum. The next valid frame must stand alone.
+                const auto seq=reader.sequence;
+                for(size_t byte : {size_t(1),size_t(3),size_t(5),packet.size-1}){
+                    auto changed=packet;
+                    changed.data.at(byte)^=1;
+                    VERIFY(!reader.observe(changed,*frame,peer,id));
+                }
+                auto cut=packet;
+                --cut.size;
+                VERIFY(!reader.observe(cut,*frame,peer,id));
+                auto extended=packet;
+                extended.put(uint8_t(1));
+                VERIFY(!reader.observe(extended,*frame,peer,id));
+                VERIFY(reader.sequence==seq);
+            }
             VERIFY(packet.size<1350 && reader.observe(packet,*frame,peer,id));
-            VERIFY(reader.ready() && peer.bits.district==area && frame->bits.district==area);
+            VERIFY(reader.ready() && peer.bits.district==district && frame->bits.district==district);
+            peak=std::max(peak,packet.size);
             VERIFY(dist(frame->a[id].pos,g.a[id].pos)<.035f);
+            if(id==0)for(int j=0;j<actors;++j){
+                const auto &sample=frame->a[j],&actor=g.a[j];
+                if(!actor.hp)continue;
+                VERIFY(sample.hp && dist(sample.pos,actor.pos)<.035f);
+                const float gap=dist(actor.pos,g.a[id].pos);
+                const float error=std::abs(std::remainder(actor.yaw-sample.yaw,2*pi));
+                if(j<clients || gap<63.95f){++near;VERIFY(error<.0002f);}
+                else {++far;VERIFY(error<=pi/256+.0001f);}
+            }
         }
         g.events.clear();
         g.effects.clear();
     }
     for(int id=0;id<clients;++id)VERIFY(sync[id].sequence>0);
+    VERIFY(near && far);
+    if(seed==429541u)VERIFY(crowded);
+    std::printf("%s / seed %u / six clients / %zu bytes peak motion / %zu crowded frames\n",
+                world(g.bits).name,seed,peak,crowded);
 }
 
 void outerBlocks() {
@@ -253,14 +289,16 @@ void outerBlocks() {
     VERIFY(g.command(0,{Action::Deploy}));
     g.time=120;
     for(Vec p : world(state).spawns) {
-        VERIFY(ParticleFall::onMap(p,state) && !ParticleFall::onMap(p,original));
-        VERIFY(!blocked(p,state) && blocked(p,original));
+        VERIFY(ParticleFall::onMap(p,state) && !blocked(p,state));
+        if(std::abs(p.x)>210 || std::abs(p.z)>381) {
+            VERIFY(!ParticleFall::onMap(p,original) && blocked(p,original));
+        }
         g.a[0].pos=p;
         g.particle={p,g.time-30,12};
         VERIFY(decodeSnapshot(encodeSnapshot(g,0),*copy));
         VERIFY(copy->bits.district==area && dist(copy->particle.site,p)<.016f);
     }
-    g.particle={{308,225},g.time-30,12};
+    g.particle={{308,-80},g.time-30,12};
     VERIFY(!decodeSnapshot(encodeSnapshot(g,0),*copy));
 }
 }
@@ -269,7 +307,10 @@ int main(int argc,char **argv) {
     subway();
     outerBlocks();
     edgeCrossing();
-    if(argc==1)fullParty();
+    if(argc==1)for(int k:mapSize::rotation){
+        fullParty(k,19911224u);
+        fullParty(k,429541u);
+    }
     checkApproaches(argc==2?argv[1]:nullptr);
-    std::puts("Highcross: 169 floors, three subway lanes and twelve cross-district routes passed.");
+    std::puts("Highcross: 170 floors, three subway lanes and 48 cross-district routes passed.");
 }

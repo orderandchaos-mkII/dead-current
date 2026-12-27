@@ -227,7 +227,7 @@ dialog .ghost{min-height:35px}
       </div>
       <span id="current"></span><span class="grow"></span>
       <a id="mp4" target="_blank" rel="noopener">Full MP4 <svg><use href="#arrow"/></svg></a>
-      <a id="mov" download>ProRes <svg><use href="#save"/></svg></a>
+      <a id="mov" download>Master <svg><use href="#save"/></svg></a>
     </div>
   </div>
 </div>
@@ -279,7 +279,7 @@ const pad=(n,w=3)=>(''+n).padStart(w,'0');
 const pressed=(e,b)=>e.setAttribute('aria-pressed',String(b));
 const duplicates=x=>x.map(v=>v.slice());
 const prefix=()=>config.night?'Blackout/':'';
-const fileFor=c=>prefix()+(full?'Media/':'Proxy/')+c.file+(full?'.mov':'.mp4');
+const fileFor=c=>prefix()+(full?'Media/':'Proxy/')+c.file+(full&&!c.archive?'.mov':'.mp4');
 const cam=id=>config.cameras.find(c=>c.id===id);
 const slot=id=>config.cameras.findIndex(c=>c.id===id);
 const clamp=f=>Math.max(0,Math.min(config.frames-1,Math.round(f)));
@@ -558,7 +558,7 @@ window.addEventListener('resize',()=>{timeline();paint()});
 $('export').onclick=()=>{
   openDialog($('delivery'));
   $('desc').textContent=config.name+' · '+(config.night?'Night':'Dusk')+' · '+cuts.length+' shots · '+config.frames+' frames · 60 fps. '+(solo?'Export uses your saved timeline.':'');
-  $('relink').textContent='XML and OpenTimelineIO reference the full-length '+(full?'ProRes originals in '+prefix()+'Media.':'MP4 files in '+prefix()+'Proxy.')+' If prompted, point the editor at that folder. The CSV uses exclusive out frames.';
+  $('relink').textContent='XML and OpenTimelineIO reference the full-length '+(full?'masters in '+prefix()+'Media.':'MP4 files in '+prefix()+'Proxy.')+' If prompted, point the editor at that folder. The CSV uses exclusive out frames.';
 };
 function records(){
   return cuts.map(([inPoint,id],i)=>{

@@ -1,9 +1,7 @@
 #include "district-activity.hpp"
 #include "audio.hpp"
 #include "navigation.hpp"
-#ifdef DC_HIGHCROSS
-#include "highcross-routes.hpp"
-#endif
+#include "../tools/districts/field-journeys.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -14,57 +12,65 @@ namespace {
 // A full district, a normal deployment and no return fire. An observer outside
 // the map can't tell us what actually crossed a player's line of sight.
 void opening(int area) {
-    static_assert(militiaStart==600);
+    static_assert(militiaStart==480 && militiaReady==900);
     auto game=std::make_unique<Game>(789);
     auto &g=*game;
     CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
+    const int last=clients-1;
+    CHECK(g.command(last,{Action::Deploy}));
     int id=clients;
-    while(id<firstVisitor && !g.relief.opening[id])++id;
+    while(id<firstVisitor && g.bots[id].dutyAt!=militiaStart)++id;
     CHECK(id<firstVisitor);
     const auto post=g.bots[id].home;
-    while(g.time<militiaStart-1){
+    while(g.time<militiaStart-1) {
         g.step();
         CHECK(g.live());
-        for(int j=clients;j<firstVisitor;j++)CHECK(g.a[j].faction!=1 || g.a[j].hp<=0);
+        for(int j=clients;j<firstVisitor;++j)CHECK(g.a[j].faction!=1 || g.a[j].hp<=0);
     }
-    // The last client can keep a post empty even if the host cannot see it.
-    auto &observer=g.a[clients-1];
-    observer.hp=100;
+    // A second player beats a patrol to its first stop. Test the
+    // real simulation, including the first step after joining.
+    auto &observer=g.a[last];
     observer.pos=post;
-    // Both candidates can be screened out on tick 600. Observe the entire
-    // first pass and check each arrival before the next patrol step.
     int stationed=0;
-    for(int t=0;t<firstShift;++t){
+    while(g.time<militiaReady) {
         const auto reserved=g.relief.opening;
         g.step();
-        CHECK(g.time==militiaStart+t && !g.a[id].hp && g.relief.opening[id]);
+        CHECK(g.live());
         int posts=0,circuits=0;
         for(int j=clients;j<firstVisitor;j++)if(reserved[j] && !g.relief.opening[j]){
             if(j<patrolStart)++posts;
             else ++circuits;
             ++stationed;
             CHECK(g.a[j].hp>0 && g.a[j].faction==1);
-            CHECK(dist(g.a[j].pos,post)>=40);
-            CHECK(dist(g.a[j].pos,g.a[0].pos)>=40);
+            for(int player:{0,last})if(g.a[player].hp>0){
+                const auto &p=g.a[player];
+                const Vec at=g.a[j].pos;
+                CHECK(dist(at,p.pos)>=patrolClearance-.1f);
+                const Ray line{p.view(),at,p.eye(g.bits),elevation(at,g.bits)+1.55f};
+                CHECK(line.loss(g.bits,true)>0);
+            }
         }
         CHECK(posts<=1 && circuits<=1);
+        if(g.time==militiaStart)
+            CHECK(g.relief.opening[id] || (g.bots[id].joining && dist(g.a[id].pos,post)>=patrolClearance-.1f));
     }
-    CHECK(stationed>0 && !g.relief.arrived);
-    observer.hp=0;
-    for(int i=0;i<actors;i++)g.a[i].hp=0;
-    g.time=g.bots[id].dutyAt;
-    g.musterWatch();
-    CHECK(g.a[id].hp==65 && !g.relief.opening[id] && g.bots[id].dutyAt==0);
+    CHECK(stationed>=firstShift && !g.relief.arrived);
     g.reset();
-    CHECK(int(g.relief.opening.count())==activity::plan(g.bits.district).guards() && g.relief.musterAt==militiaStart);
+    CHECK(int(g.relief.opening.count())==activity::plan(g.bits.district).guards(g.raidSeed) && g.relief.musterAt==militiaStart);
 }
-int checkApproaches(int area,bool skirt=false) {
+// Compare the first approach before most of the detours rejoin the
+// through streets. Then keep listening through the next neighbourhood.
+struct Contacts { int approaches25, approach, total; };
+Contacts checkApproaches(int area,bool skirt=false) {
+    constexpr int approachEnd=55*60;
+    int early=0,earlyFights=0,earlySound=0;
+    vector<int> times;
     int runs=0,saw=0,heard=0,exchanges=0;
-    std::bitset<clients> starts;
+    std::bitset<journey::starts> starts;
     // A dozen runs made one uncommon opening decide the encounter rate.
-    // Sample eight rolls per spawn on average and cover every entry.
-    constexpr int sampleSize=clients*8;
-    for (int seed=0;seed<128 && (runs<sampleSize || !starts.all());seed++) {
+    // Sample four rolls per spawn on average and cover every entry.
+    constexpr int sampleSize=journey::starts*4;
+    for (int seed=0;seed<512 && (runs<sampleSize || !starts.all());seed++) {
         Game g(seed);
         CHECK(g.selectDistrict(area));
         g.night=seed%3==1;
@@ -75,16 +81,11 @@ int checkApproaches(int area,bool skirt=false) {
         starts.set(slot);
         const Actor &ear=g.a[0];
         vector<Vec> path;
-#ifdef DC_HIGHCROSS
-        if(area==mapSize::highcross) {
-            CHECK(highcrossStudy::trace(slot,skirt,g.bits,path));
-        } else
-#endif
-        {
-            CHECK(nav::path(ear.pos,world(g.bits).spawns[(slot+3)%clients],g.bits,path));
-        }
+        CHECK(journey::trace(slot,skirt,g.bits,path));
         bool seen=false,fight=false,audible=false;
-        for (int t=0;t<militiaStart+45*60 && g.live();t++) {
+        int first=91*60;
+        bool near=false,shots=false,reports=false;
+        for (int t=0;t<90*60 && g.live();t++) {
             while (!path.empty() && dist(path.back(),ear.pos)<.09f) path.pop_back();
             if (!path.empty()) {
                 const Vec delta=path.back()-ear.pos;
@@ -107,6 +108,7 @@ int checkApproaches(int area,bool skirt=false) {
                 }
                 g.a[0].yaw=heading;
                 if (g.time<militiaStart) CHECK(!seen);
+                if (seen) first=g.time;
             }
             for (auto &e:g.events) {
                 if (e.kind!=Sound::Pulse || e.who<clients) continue;
@@ -119,21 +121,47 @@ int checkApproaches(int area,bool skirt=false) {
                 for (int i=0;i<paths.count;i++)
                     if (paths.route[i].gain*1.49f*e.volume>.035f) audible=true;
             }
+            if(g.time<=approachEnd) {
+                near=seen;
+                shots=fight;
+                reports=audible;
+            }
             g.events.clear();
             g.effects.clear();
             if (t>=6*60 && seen && audible) break;
         }
+        times.push_back(first);
+        early+=near;
+        earlyFights+=shots;
+        earlySound+=reports;
         saw+=seen;
         exchanges+=fight;
         heard+=audible;
     }
-    std::cout<<districts[area].name<<(skirt?" service roads":"")<<" / "<<runs<<" openings, "<<saw<<" patrol sightings, "
+    // Keep missed encounters in the denominator. Reporting a median
+    // only for successful sightings would favour the quieter route.
+    std::sort(times.begin(),times.end());
+    auto by=[&](int t){return int(std::upper_bound(times.begin(),times.end(),t*60)-times.begin());};
+    const int middle=times[(runs-1)/2];
+    std::cout<<districts[area].name<<(skirt?" service roads":"")<<" / "<<runs<<" openings"
+             <<" / 15, 25, 35 s: "<<by(15)<<", "<<by(25)<<", "<<by(35)
+             <<" / 50% sighted by "<<(middle>90*60 ? "over 90" : std::to_string(middle/60.))<<" s"
+             <<" / 55 s: "<<early<<" seen, "<<earlyFights<<" fights, "<<earlySound<<" heard"
+             <<" / 90 s: "<<saw<<" patrol sightings, "
              <<exchanges<<" militia-rival fights, "<<heard<<" carried to the player\n";
     CHECK(starts.all());
-    if(!skirt)CHECK(saw*3>=runs*2);
+    // A majority of main-road approaches see a patrol. Detours should
+    // buy space early, even if they eventually reach a busy crossing.
+    if(!skirt) {
+        CHECK(by(25)*3>=runs);
+        CHECK(early*5>=runs*3);
+        CHECK(saw*3>=runs*2);
+    }
+    CHECK(earlyFights*2>=runs);
+    CHECK(earlySound*5>=runs);
     CHECK(exchanges*3>=runs*2);
     CHECK(heard*3>=runs);
-    return saw;
+    return {by(25),early,saw};
 }
 
 // Isolate one distant gun from the weather, checking the actual playback
@@ -184,11 +212,11 @@ int main() try {
     reports();
     for(int k:dc::mapSize::rotation) {
         opening(k);
-        [[maybe_unused]] const int direct=checkApproaches(k);
-#ifdef DC_HIGHCROSS
-        // The same firefights should still carry across the street, but
-        // following the service roads should expose fewer patrols.
-        if(k==mapSize::highcross)CHECK(3*checkApproaches(k,true)<=2*direct);
-#endif
+        const auto direct=checkApproaches(k);
+        // Compare the same seeds and endpoints on both sides of each district.
+        const auto service=checkApproaches(k,true);
+        CHECK(service.approaches25<direct.approaches25);
+        CHECK(4*service.approach<=3*direct.approach);
+        CHECK(service.total<direct.total);
     }
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

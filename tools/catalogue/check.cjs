@@ -5,6 +5,7 @@ const {chromium} = require(require.resolve('playwright', {paths:[__dirname+'/../
 const {pathToFileURL} = require('node:url')
 const {resolve} = require('node:path')
 const assert = require('node:assert/strict')
+const {existsSync} = require('node:fs')
 const {readFile,access} = require('node:fs/promises')
 const pageURL = pathToFileURL(resolve(__dirname,'../../design/maps/catalogue/index.html')).href
 
@@ -195,7 +196,10 @@ async function check(browser) {
 }
 
 ;(async()=>{
-  const browser=await chromium.launch({channel:'chrome',headless:true})
+  // Use the site test browser when installed. System Chrome can decline
+  // downloads from file:// even with an isolated test profile.
+  const channel=process.env.PLAYWRIGHT_CHANNEL||(existsSync(chromium.executablePath())?undefined:'chrome')
+  const browser=await chromium.launch({channel,headless:true})
   try {await check(browser)} finally {await browser.close()}
   console.log('Offline file, filters, shortlist, export, viewer and responsive checks passed.')
 })().catch(e=>{console.error(e);process.exitCode=1})

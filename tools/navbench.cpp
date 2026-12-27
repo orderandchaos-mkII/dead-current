@@ -89,7 +89,7 @@ void paths(int area,int count) {
             }
         }
         if(i%4==2) to=passages(g.bits)[(i/4)%passages(g.bits).size()];
-        if(i%4==3) {from=map.spawns[(i/4)%clients];to=map.exits[(i/24)%4];}
+        if(i%4==3) {from=map.spawns[(i/4)%map.spawns.size()];to=map.exits[(i/4/map.spawns.size())%4];}
         auto t=Clock::now();
         bool valid=g.dutyRoute(from,to,path,false);
         watch.stop(t);

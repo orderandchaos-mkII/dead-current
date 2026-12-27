@@ -5,7 +5,7 @@
 #include "game.hpp"
 #include <enet/enet.h>
 namespace dc {
-enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents, PackedMotion, VoiceFrame };
+enum class Type : uint8_t { Hello, Control, Request, Snapshot, Event, Market, Voice, Refused, Strike, Motion, Contents, PackedMotion, VoiceFrame, CrowdMotion };
 struct Packet {
     vector<uint8_t> data;
     size_t size = 0, offset = 0;

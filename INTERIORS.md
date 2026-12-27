@@ -2,15 +2,15 @@
 
 In Highcross, search the ground floor of the Tenants’ Union for the travel case, or go upstairs at Outpatients to the blood bank. In Blackpine Works, the timber scales have survey records above the weigh floor and the dormitories have bunks for the garrison.
 
-The [original floor book](tools/studio-rs/src/rooms/addresses.rs), [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) and [Blackpine leases](tools/studio-rs/src/blackpine/tenants.rs) give each of the 588 floors a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
+The [original floor book](tools/studio-rs/src/rooms/addresses.rs), [Highcross directory](tools/studio-rs/src/highcross/addresses.rs) and [Blackpine leases](tools/studio-rs/src/blackpine/tenants.rs) give each of the 589 floors across the five building kits a purpose, two uses and a plan. Eight plan families control how people cross the room. Thirty-four uses supply the furniture, finishes, light and search points. Shells repeat across the districts. Upstairs rooms can change tenants, trade or use completely.
 
 | District | Enterable buildings | Floors | Entrances | Breakable panes | Indoor searches | Upstairs |
 |---|---:|---:|---:|---:|---:|---:|
-| [Highcross](design/maps/highcross/README.md) | 105 | 169 | 274 | 243 | 795 | 128 |
-| [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 600 | 38 |
-| **Subtotal excluding production halls** | **189** | **272** | **528** | **409** | **1,395** | **166** |
+| [Highcross](design/maps/highcross/README.md) | 105 | 170 | 274 | 244 | 880 | 128 |
+| [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 672 | 38 |
+| **Subtotal excluding production halls** | **189** | **273** | **528** | **410** | **1,552** | **166** |
 
-Upstairs searches count towards indoor searches. Blackpine has another 15 production halls with 100 entrances and 45 search points. Including those halls, the active atlas covers 204 enterable buildings, 287 floors and 628 entrances. A raid stocks a selection of the possible locations.
+Upstairs searches count towards indoor searches. Blackpine has another 15 production halls with 100 entrances and 45 search points. Including those halls, the active atlas covers 204 enterable buildings, 288 floors and 628 entrances. A raid stocks a selection of the possible locations.
 
 ## Blackpine Works
 
@@ -18,7 +18,7 @@ The [Blackpine field guide](design/maps/blackpine/README.md#field-guide) covers 
 
 ## Highcross
 
-Open the [Highcross field guide](design/maps/highcross/README.md#field-guide) and choose **Plan & floors**. Select an address, then a level. **See inside** opens the view at the arrow. The 169 views use the same building and floor numbers as the [camera list](design/maps/highcross/floors.txt). The letters run from A at North Steps to F at the Heat Works. A03-2 is the radio enthusiast’s room, two flights up in the night nurse’s maisonette.
+Open the [Highcross field guide](design/maps/highcross/README.md#field-guide) and choose **Plan & floors**. Select an address, then a level. **See inside** opens the view at the arrow. The 170 views use the same building and floor numbers as the [camera list](design/maps/highcross/floors.txt). The letters run from A at North Steps to F at the Heat Works. A03-2 is the radio enthusiast’s room, two flights up in the night nurse’s maisonette.
 
 ## Retired building kits for reuse
 
@@ -57,7 +57,7 @@ Use the codes in the [offline floor guide](tools/interiors/README.md). The first
 
 ### Space and movement
 
-The player is 72 cm across. Eleven footprints grew to make room for movement. They are Y34, Y46, Y59, B57, M33, M35, M40, M48, M73, M74 and M80. The [walking test](tests/field-clearance.cpp) starts at a usable entrance or landing and uses the actual movement solver on a 15 cm grid. It reached all 13,344 sampled floor bays with doors open. The tightest sampled route measured 93.4 cm. 12,805 bays had a route at least 1.10 m across. In Highcross alone the test reached 7,728 bays. Its narrowest sampled route was 94.8 cm. The [stair test](tests/field-stairs.cpp) covers the flights separately with healthy and injured players.
+The player is 72 cm across. The [walking test](tests/field-clearance.cpp) starts at an entrance or landing and uses the movement solver on a 15 cm grid. With the doors open it reached all 11,946 sampled floor bays in the two active districts. Of those, 10,864 had a route at least 1.10 m across. The tightest sampled routes measured 90.1 cm in Highcross and 90.4 cm in Blackpine. The [stair test](tests/field-stairs.cpp) covers the flights separately with healthy and injured players.
 
 Living Horrors use [individual standing heights and turning radii](src/horror-space.hpp). A route reserves space for the walking pose through the whole turn. This conservative choice can rule out a passage an animal might squeeze through sideways. The same clearance applies to a rush, forced displacement and landing. [Animated contact](src/horror-contact.hpp) limits a reaching limb at solid surfaces. Ordinary patrols require a clear first stride. A luggage ambush needs space for the Porter in the same room as the bag. If no safe position exists the bag remains searchable.
 
@@ -72,9 +72,9 @@ The [floor guides](tools/interiors/README.md) label every playable entrance with
 | Switchyard | 218 | 145 | 80 | 73 |
 | Breakwater | 185 | 128 | 68 | 57 |
 | Meridian Ward | 174 | 20 | 13 | 154 |
-| Highcross | 274 | 124 | 88 | 150 |
-| Blackpine Works | 254 | 168 | 118 | 86 |
-| **Total** | **1,105** | **585** | **367** | **520** |
+| Highcross | 274 | 127 | 77 | 147 |
+| Blackpine Works | 254 | 169 | 116 | 85 |
+| **Total** | **1,105** | **589** | **352** | **516** |
 
 The Collector fits a subset of the Operator’s entrances. The widest building opening measures 2.28 m. All four ordinary Hollow types are wider. Take the Transhipment warehouse at Y18. Entrance C is 2.15 m across. A Rasp stops outside, a Night Operator can follow you in, and a Toll Collector needs to try A, B or D. At Y69 the fourth opening faces deep water. Only three doors lead to walkable approaches.
 

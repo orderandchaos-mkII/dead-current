@@ -16,11 +16,18 @@ constexpr Route circuits[scavCount] = {
     {Survey, 8, 230, 1.12f, 2.95f, 16},
     {Satchel, 5, 180, 1.48f, 3.25f, 13},
     {Survey, 9, 240, 1.12f, 2.80f, 28},
+#ifdef DC_FULL_DISTRICTS
+    {Satchel, 4, 142, 1.68f, 3.46f, 11},  // skims parts along the sidings
+    {Courier, 3, 110, 1.86f, 3.61f, 7},   // short dash through a crossing
+    {Survey, 7, 206, 1.27f, 3.08f, 21},   // longer haul through the yards
+#endif
 };
 
 // The two sides are separated by an irregular line. Use the local opening
 // level, so that the bend in the levee leaves the pump house upstream.
-bool south(Vec p, WorldState bits) {
+bool farBank(Vec p, WorldState bits) {
+    if(bits.district==mapSize::blackpine)return p.x>17.f;
+    if(bits.district==mapSize::highcross)return p.z>10.f-.15f*p.x;
     const auto &cuts = passages(bits);
     auto nearest = std::min_element(cuts.begin(), cuts.end(), [&](Vec a, Vec b) {
         return std::abs(a.x - p.x) < std::abs(b.x - p.x);
@@ -34,7 +41,7 @@ bool south(Vec p, WorldState bits) {
 int passage(const Game &g, int id, Vec goal) {
     const auto &cuts = passages(g.bits);
     const Vec from = g.a[id].pos;
-    if (south(from, g.bits) == south(goal, g.bits)) return -1;
+    if (farBank(from, g.bits) == farBank(goal, g.bits)) return -1;
     int best = -1;
     float cost = 1e6f;
     unsigned bias = g.raidSeed + id * 11u;
@@ -59,17 +66,36 @@ int passage(const Game &g, int id, Vec goal) {
     return best;
 }
 
-// One rival on each side takes a chance on watched supplies while their
-// pack is empty. They know the landmarks, not who is guarding them today.
-// Once loaded, wounded or warned by a contact, they take the longer way.
+// One runner from each pair takes a chance on a delivery, with the last
+// runner rolling independently. Lanes are shared and random, so either
+// side of the railway can get a rush. Retreats and contact take priority.
 bool riskRun(const Game &g,int id) {
     if (!mapSize::full) return false;
     const int runner=id-firstScav;
     const auto &s=g.scavs[runner];
-    const uint32_t draw=g.raidSeed*2654435761u;
-    return ((draw>>(runner<2?29:25))&1u)==unsigned(runner%2) &&
-           !s.taken && s.exit<0 && g.a[id].hp>=60 && g.bots[id].seen<0;
+    const auto choice=orders::decision(g.raidSeed,runner/2,79);
+    return (choice&1u)==unsigned(runner%2) && !s.taken && s.exit<0 &&
+           g.a[id].hp>=60 && g.bots[id].seen<0;
 }
+
+#ifdef DC_FULL_DISTRICTS
+// The goods entrance of a staffed building or a known stopping place
+// is a good bet for a fresh load. A scout knows the route, never where
+// the patrol is standing or the price of an item behind a closed lid.
+float delivery(const Game &g,const Site &s) {
+    float gap=37;
+    for(const auto &post:trial::layout(g.bits.district).watches)
+        gap=std::min(gap,dist(post.a,s));
+    for(const auto &beat:activity::plan(g.bits.district).beats) {
+        gap=std::min(gap,dist(beat.a,s));
+        // The patrol stops at the latter two less often.
+        gap=std::min(gap,5+std::min(dist(beat.b,s),dist(beat.c,s)));
+    }
+    const bool supply=s.weapon() || s.pool==Pool::AmmoBox ||
+                      s.pool==Pool::Freight || s.pool==Pool::Tackle;
+    return 2.9f*(37-gap)+(supply?23.f:0.f);
+}
+#endif
 
 bool itinerary(const Game &g, int id, Vec goal, vector<Vec> &path) {
     const Vec from = g.a[id].pos;
@@ -83,7 +109,8 @@ bool itinerary(const Game &g, int id, Vec goal, vector<Vec> &path) {
     };
     int cut = passage(g, id, goal);
     if (cut >= 0) {
-        Vec threshold = passages(g.bits)[cut] + Vec{0, south(goal, g.bits) ? 1.35f : -1.35f};
+        const float across=farBank(goal,g.bits) ? 1.35f : -1.35f;
+        Vec threshold = passages(g.bits)[cut] + (g.bits.district==mapSize::blackpine ? Vec{across,0} : Vec{0,across});
         if (route(threshold)) return true;
     }
     return route(goal);
@@ -102,8 +129,8 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
     const auto &sites = district.sites;
     const auto &s = g.scavs[id - firstScav];
     const int indoors = room(g.a[id].pos, g.bits);
-    const bool home = south(g.bots[id].home, g.bits);
-    const bool side = south(g.a[id].pos, g.bits);
+    const bool home = farBank(g.bots[id].home, g.bits);
+    const bool side = farBank(g.a[id].pos, g.bits);
     const bool touring = s.taken >= 2 && spacing > 0;
     const bool risk=riskRun(g,id);
     int best = -1;
@@ -133,28 +160,22 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         }
         // Long circuits do a few stops locally, then work the far bank.
         // Nearby hot sites remain tempting, especially to a lightly laden scout.
-        const bool bank = south(sites[i], g.bits);
+        const bool bank = farBank(sites[i], g.bits);
         if (touring && bank == home) score += spacing>20 ? 27.f : 17.f;
         else if (side != bank && !touring) score += 12;
         if constexpr (mapSize::full) {
             // Scouts will gamble on a delivery. Laden crews still prefer
             // a quieter route. Both know the district, never a case's value.
             const auto zone=activity::plan(g.bits.district).exposure(sites[i].display(),g.conditions.surge);
-            score+=(risk?-15.f:12.f)*zone.risk;
+            score+=(risk?-24.f:12.f)*zone.risk;
         } else {
             for (int room : {1, 3})
                 if (inside(sites[i], district.rooms[room], 2))
                     score += g.conditions.surge == room ? 26 : 13;
         }
-        if (risk) {
-            float distance=32;
-            // A fixed patrol beat is a useful clue to where supplies are
-            // worth stealing. Don't inspect bag values or live AI positions.
-            for (int j=clients;j<firstVisitor;++j)
-                if (g.a[j].faction==1)
-                    distance=std::min(distance,dist(g.bots[j].station,sites[i]));
-            score-=2.35f*(32-distance)+(sites[i].weapon()?16.f:0.f);
-        }
+#ifdef DC_FULL_DISTRICTS
+        if (risk)score-=delivery(g,sites[i]);
+#endif
         for (int j=clients;j<firstScav;++j) {
             if (risk && g.a[j].faction==1) continue;
             if (g.a[j].hp<=0 || (g.a[j].faction==1 && !g.bots[j].sentry)) continue;
@@ -302,9 +323,7 @@ bool Game::postRoute(int id,Vec destination,bool avoidNests) {
 }
 
 void Game::spawnScavs() {
-#ifdef DC_FULL_DISTRICTS
-    const auto &origins=trial::layout(bits.district).rivals;
-#else
+#ifndef DC_FULL_DISTRICTS
     static constexpr Vec starts[districtCount][scavCount] = {
         {{57, 37}, {-40, 54}, {-21, -34}, {26, 61}},
         {{-26, 61}, {39, 59}, {28, -61}, {-20, -40}}
@@ -313,10 +332,24 @@ void Game::spawnScavs() {
 #endif
     arrivals=departures=0;
     nextRival=(mapSize::full?95+int(raidSeed%41):140+int(raidSeed%30))*60;
-    for (int i=0;i<scavCount;++i) enterScav(i,origins[i]);
+    for (int i=0;i<scavCount;++i) {
+#ifdef DC_FULL_DISTRICTS
+        const int lane=raidEntry(firstScav+i);
+        if (lane<0) {
+            // A hot-reloaded map may have too few safe lanes. Re-enter
+            // with the next reinforcement wave instead of stacking bodies.
+            scavs[i]={};
+            scavs[i].lostAt=0;
+            continue;
+        }
+        enterScav(i,world(bits).spawns[lane],lane);
+#else
+        enterScav(i,origins[i]);
+#endif
+    }
 }
 
-void Game::enterScav(int i,Vec at) {
+void Game::enterScav(int i,Vec at,int lane) {
     int id = firstScav + i;
     a[id]={};
     bots[id]={};
@@ -327,19 +360,26 @@ void Game::enterScav(int i,Vec at) {
     v.hp = 72;
     v.faction = scavFaction;
     scavs[i] = {};
+    scavs[i].entrance=lane;
+    if (lane>=0) {
+        const Vec direction=world(bits).approaches[lane]-at;
+        v.yaw=std::atan2(direction.x,-direction.z);
+    }
     auto &gear = scavs[i].gear;
     gear.active = Holster;
     gear.arms[Holster].frame = Kite;
     gear.arms[Holster].charge = uint8_t(stockLot(KiteSpark));
     gear.worn[Backpack - Head] = circuits[i].pack;
-    if (i == 1 || i == 3) gear.worn[Body - Head] = Weave;
-    if (i == 0 || i == 3) {
+    if (i == 1 || i == 3 || i==6) gear.worn[Body - Head] = Weave;
+    if (i == 0 || i == 3 || i==4) {
         gear.worn[Head - Head] = Shell;
         gear.helmetMod = Torch;
     }
     gear.set(0, Bandage);
     gear.set(1, FogCapsule);
-    v.look = uint8_t((i << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |
+    // The two high bits signal searching and listening, leaving two
+    // costume bits. A fifth runner must never start in a search pose.
+    v.look = uint8_t(((i & 3) << 4) | 4 | (gear.wear(Head) != None ? 1 : 0) |
                      (gear.wear(Body) != None ? 2 : 0) | (night && gear.lamp() ? 8 : 0));
 }
 // A successful runner keeps their haul. A later arrival gets a fresh
@@ -352,18 +392,22 @@ void Game::lateScavs() {
     nextRival=time+6*60;
     if (time>limit-(mapSize::full?120:150)*60) {nextRival=limit+1;return;}
     int living=0, slot=-1;
-    for (int i:{1,3,2,0}) {
+    static constexpr int order[]={1,3,2,0,4,5,6};
+    for (int n=0;n<scavCount;++n) {
+        const int i=order[n];
         if (a[firstScav+i].hp>0) ++living;
         else if (scavs[i].lostAt>=0 && time-scavs[i].lostAt>(scavs[i].escaped?85:45)*60 &&
                  (slot<0 || (mapSize::full && scavs[i].lostAt<scavs[slot].lostAt)))
             slot=i;
     }
     const auto occupied=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
-    if (living>=(mapSize::full?3:2) || slot<0 || loot.size()+occupied>=lootCeiling()) return;
+    if (living>=(mapSize::full?scavCount-1:2) || slot<0 || loot.size()+occupied>=lootCeiling()) return;
     const auto &starts=world(bits).spawns;
-    Vec selected{};
-    float best=-1;
-    for (size_t i=0;i<starts.size();++i) {
+    const int lane=mapSize::full ? raidEntry(firstScav+slot) : -1;
+    if (mapSize::full && lane<0) return;
+    Vec selected=lane>=0 ? starts[lane] : Vec{};
+    float best=lane>=0 ? 0.f : -1.f;
+    for (size_t i=0;!mapSize::full && i<starts.size();++i) {
         const Vec entry=starts[(raidSeed+time/360+i)%starts.size()];
         if (!unseenEntry(entry) || nestDistance(entry)<30) continue;
         // Prefer an approach where the runner can leave the spawn lane
@@ -378,9 +422,9 @@ void Game::lateScavs() {
         if(best==55)break;
     }
     if(best>=0) {
-        enterScav(slot,selected);
+        enterScav(slot,selected,lane);
         auto &v=a[firstScav+slot];
-        v.yaw=std::atan2(-selected.x,selected.z);
+        if (lane<0) v.yaw=std::atan2(-selected.x,selected.z);
         v.pose=1;
         v.look&=~8;
         const unsigned interval=(raidSeed>>8)+unsigned(arrivals)*43;
@@ -400,8 +444,9 @@ void Game::scavenge(int id) {
     // Keep a low profile on a survey, while sizing up an unfamiliar
     // silhouette, or within earshot of known nests. A pause to choose a
     // route must never flash the headlamp back on.
+    const bool rushing=riskRun(*this,id);
     const bool cautious=b.suspect>=0 || time-b.seen<290 || s.waitUntil>0 ||
-                        (s.exit<0 && route.pack==Survey) || nestDistance(v.pos)<29.f;
+                        (s.exit<0 && route.pack==Survey && !rushing) || nestDistance(v.pos)<29.f;
     v.pose = cautious ? 1 : 0;
     v.look = uint8_t((v.look & ~8) | (!cautious && night && s.gear.lamp() && !outage(v.pos) ? 8 : 0));
     auto walk = [&](Vec to, float speed) {
@@ -428,7 +473,7 @@ void Game::scavenge(int id) {
         float best = 1e6f;
         for (int i = 0; i < int(d.exits.size()); ++i) {
             float score = dist(v.pos, d.exits[i]);
-            if (v.hp > 26 && time < limit - 90 * 60 && south(d.exits[i], bits) == south(b.home, bits))
+            if (v.hp > 26 && time < limit - 90 * 60 && farBank(d.exits[i], bits) == farBank(b.home, bits))
                 score += route.pack == Courier ? 8 : 100;
             // A nearby pickup across a nest can be worse than the walk
             // back. Use the same fixed landmarks as the outbound route.
@@ -659,7 +704,16 @@ void Game::scavenge(int id) {
     const bool quiet = cautious ||
                        dist(v.pos, passages(bits)[conditions.watch]) < 13.f ||
                        time - b.seen < 220 || b.suspect >= 0;
-    const float speed=leaving?route.returnPace:route.pace;
+    // A runner with an empty pack covers ground to reach the first
+    // delivery. Slow down for the last approach, before the search
+    // begins. A laden surveyor uses the existing measured walking pace.
+    float speed=leaving?route.returnPace:route.pace;
+    if(mapSize::full && !leaving && !s.taken) {
+        const float approach=clamp((dist(v.pos,goal)-5.f)/16.f,0.f,1.f);
+        const float travel=rushing ? std::min(3.9f,route.returnPace+.28f) :
+                           route.pack==Survey ? speed : speed+.72f;
+        speed+=(travel-speed)*approach;
+    }
     const float pace=quiet?std::min(1.58f,speed):speed;
     const auto intent=quiet?nav::Intent::Quiet:nav::Intent::Travel;
     if (s.path.empty()) {

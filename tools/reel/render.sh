@@ -53,5 +53,6 @@ publish() {
 }
 publish 16 "" Dead-Current-Showreel
 publish 24 -small Dead-Current-Share
-cp "$work/score.wav" captures/audio/The-Last-Broadcast.wav
-cp "$work/frames/0686.png" captures/Dead-Current-Title.png
+"${FFMPEG:-ffmpeg}" -nostdin -v error -xerror -y -i "$work/score.wav" \
+    -c:a aac -b:a 224k -movflags +faststart captures/audio/The-Last-Broadcast.m4a
+cwebp -quiet -q 93 -sharp_yuv "$work/frames/0686.png" -o captures/Dead-Current-Title.webp

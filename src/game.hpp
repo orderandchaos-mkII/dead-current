@@ -39,33 +39,36 @@ struct Library;
 struct Reading;
 }
 constexpr float tick = 1.f / 60, pi = 3.14159265f;
-// Full districts use a Customs-style tiered garrison (strongholds of 4-5,
-// compounds of 2-3, roadblocks and crossing patrols of 1-2). The last
-// Hollow in the full district has its own slot outside the nest roster.
-constexpr int hollowCount=mapSize::full?12:6;
-constexpr int hollowStart=mapSize::full?10:6;
+// Three more active nest draws in each full district. Keep two Hollow
+// reserves and the special encounter separate from the opening population.
+constexpr int hollowCount=mapSize::full?15:6;
+constexpr int hollowStart=mapSize::full?13:6;
 constexpr int fixedPosts=mapSize::full?14:4;
 constexpr int inspections=mapSize::full?6:0;
 constexpr int originalPosts=fixedPosts+inspections;
 // Extra routes cover the much larger streets and factory yards. The
 // district chooses how many to staff. Unused slots have no faction.
-constexpr int routePosts=mapSize::full?12:0;
+constexpr int routePosts=mapSize::full?20:0;
 constexpr int watchPosts=originalPosts+routePosts;
 constexpr int secondShift=mapSize::full?4:0;
 constexpr int firstShift=mapSize::full?32:10;
-constexpr int militiaStart=10*60; // host simulation ticks since the first deployment
+// First attempts are staggered over the opening seven-second window.
+// A watched or occupied approach can defer a guard beyond the window.
+constexpr int militiaStart=8*60, militiaReady=15*60;
+constexpr float patrolClearance=26.f;
 constexpr int militia=firstShift+secondShift;
 constexpr int patrolStart=clients+hollowCount+militia;
-constexpr int roamingStart=patrolStart+(mapSize::full?20:0);
+constexpr int roamingStart=patrolStart+(mapSize::full?29:0);
 constexpr int particleSlot=roamingStart+(mapSize::full?12:0);
-constexpr int actors=particleSlot+int(mapSize::full)+visitors+4;
+constexpr int scavCount=mapSize::full?7:4;
+constexpr int actors=particleSlot+int(mapSize::full)+visitors+scavCount;
 constexpr int raidMinutes=20, limit=raidMinutes*60*60;
 // Absolute raid ticks exceed 16 bits at 18:12. Keep counters, short
 // durations and wrapping gait phases separate from timestamps.
 using RaidTick=int32_t;
 constexpr uint8_t scavFaction = 3;
 constexpr uint8_t scavSearch = 0x40, listeningWalk = 0x80;
-constexpr int scavCount = 4, firstScav = actors - scavCount, firstVisitor=firstScav-visitors;
+constexpr int firstScav = actors - scavCount, firstVisitor=firstScav-visitors;
 static_assert(actors<=127); // signed actor references reserve -1 for no target
 constexpr int operatorSlot=firstVisitor+residents;
 using std::array;
@@ -132,6 +135,7 @@ struct Site : Vec {
     Pool pool = Pool::Search;
     int first=0, vertices=0; // Static lid in the packed district mesh.
     int level=0; // Ground is zero. Supplies on dry floors rest on 78 cm worktops.
+    int rack=0; // Physical shelf number, independent of the displayed contents.
     float standY() const {return sy-.78f;}
 #ifdef DC_FULL_DISTRICTS
     int moving=0; // trailing vertices rotate about the rear window hinge
@@ -426,6 +430,34 @@ struct Index {
             }
         }
     }
+    // A long diagonal can cross dozens of cells but its bounding box
+    // includes thousands. Follow the line and stop at the first opaque hit.
+    // All cells holding one block form a rectangle. A monotone traversal
+    // can only enter that rectangle once, so a shared pane contributes its
+    // thickness in the first cell only.
+    template<class F> bool trace(Vec a,Vec b,bool trees,F stop) const {
+        int x=at(a.x),z=at(a.z);
+        const int toX=at(b.x),toZ=at(b.z);
+        const int sx=b.x<a.x?-1:1,sz=b.z<a.z?-1:1;
+        const float dx=std::abs(b.x-a.x),dz=std::abs(b.z-a.z);
+        constexpr int pitch=mapSize::half*2/side;
+        int step=0;
+        for (;;) {
+            const auto &cell=cells[x+z*side];
+            const size_t count=trees ? cell.solid.size() : cell.structures;
+            for (size_t i=0;i<count;++i) {
+                const auto &block=*cell.solid[i];
+                if (step==1 && x!=at(block.x-block.w*.5f*sx-sx)) continue;
+                if (step==2 && z!=at(block.z-block.d*.5f*sz-sz)) continue;
+                if (stop(block)) return true;
+            }
+            if (x==toX && z==toZ) return false;
+            const float edgeX=((x+(sx>0))*pitch-mapSize::half-a.x)*sx;
+            const float edgeZ=((z+(sz>0))*pitch-mapSize::half-a.z)*sz;
+            if (z==toZ || (x!=toX && edgeX*dz<edgeZ*dx)) {x+=sx;step=1;}
+            else {z+=sz;step=2;}
+        }
+    }
     explicit Index(const District &d) : district(d) {
 #ifdef DC_FULL_DISTRICTS
         for (int area=0;area<districtCount;++area) if (&districts[area]==&d)
@@ -510,15 +542,18 @@ inline Floor ground(Vec p, WorldState bits = {}) {
 #endif
     return surface;
 }
-// Test the selected district even when the spatial grid spans several sizes.
+// The spatial grid and terrain span the bounding rectangle. Navigation,
+// movement and effects follow the surveyed wall inside that rectangle.
 inline bool inDistrict(Vec p,float extra,int area) {
-    if(std::abs(p.x)<=mapSize::widthLimit(area)+extra && std::abs(p.z)<=mapSize::depthLimit(area)+extra)return true;
+    if(mapSize::remoteFloor(area,p.x))return p.x<466 && std::abs(p.z)<486;
+    if(!(std::abs(p.x)<=mapSize::widthLimit(area)+extra && std::abs(p.z)<=mapSize::depthLimit(area)+extra))return false;
 #ifdef DC_FULL_DISTRICTS
-    // The closed upper/lower floors live in a separate, unreachable strip.
-    return area!=mapSize::highcross && area!=mapSize::blackpine && p.x>350 && p.x<466 && std::abs(p.z)<486;
-#else
-    return false;
+    if(area==mapSize::highcross || area==mapSize::blackpine) {
+        const auto &district=trial::layout(area);
+        return district.cordon.contains(p,extra,district.perimeter);
+    }
 #endif
+    return true;
 }
 inline bool blocked(Vec p, WorldState bits, float r = .36f) {
     if (!inDistrict(p,0,bits.district))
@@ -539,10 +574,15 @@ inline bool blocked(Vec p, WorldState bits, float r = .36f) {
     return false;
 }
 inline void move(Vec &v, Vec delta, WorldState bits) {
-    if (!blocked({v.x + delta.x, v.z}, bits))
-        v.x += delta.x;
-    if (!blocked({v.x, v.z + delta.z}, bits))
-        v.z += delta.z;
+    const Vec target=v+delta;
+    if (!blocked({target.x,v.z},bits))v.x=target.x;
+    if (!blocked({v.x,target.z},bits)) {
+        v.z=target.z;
+        // On a canted jamb, the first component of a diagonal stride
+        // can touch the jamb while the second clears it. Finish the same
+        // step in reverse axis order only if both parts are unobstructed.
+        if (v.x!=target.x && delta.z && !blocked(target,bits))v.x=target.x;
+    }
 }
 struct Ray {
     Vec a, b;
@@ -616,11 +656,12 @@ struct Ray {
         for (int i = 0; i < int(doors.size()); i++)
             if (gateContact(bits,i,doors[i],[&](const Block &leaf){return intersectWorld(leaf,bits,lo,hi);}))
                 return 1;
-        spatial(bits).visitSolids(a,b,[&](const Block &r){
-            if (total>=1 || !intersectWorld(r, bits, lo, hi))return;
-            if (!r.penetrable() || sound)total=1;
+        spatial(bits).trace(a,b,!sound,[&](const Block &r){
+            if (!intersectWorld(r,bits,lo,hi)) return false;
+            if (!r.penetrable() || sound) total=1;
             else total += (hi - lo) * std::hypot(dist(a, b), h - y) * 1.42f;
-        },!sound);
+            return total>=1;
+        });
         return std::min(1.f, total);
     }
 };
@@ -650,7 +691,7 @@ inline bool visitorPath(Vec from,Vec to,WorldState bits) {
     float lo,hi;
     bool hit=false;
     auto clipped=[&](const Block &b){return ray.intersectWorld(b,bits,lo,hi);};
-    spatial(bits).visitSolids(from,to,[&](const Block &b){hit=hit || clipped(b);});
+    hit=spatial(bits).trace(from,to,true,clipped);
     if(hit || ray.terrainHit(bits)<1)return false;
 #ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44 && clipped(bits.shutter()))return false;
@@ -1488,7 +1529,7 @@ struct Scavenger {
     vector<Vec> path;
     uint16_t pathDoors=0;
     std::bitset<lootLimit> visited{};
-    int site = -1, exit = -1, taken = 0, waitUntil = 0, listenUntil = 0;
+    int entrance = -1, site = -1, exit = -1, taken = 0, waitUntil = 0, listenUntil = 0;
     bool escaped = false, avoiding=false, cashOut=false;
     int lostAt=-1;
 };
@@ -1886,12 +1927,13 @@ struct ParticleFall {
     int age(int now) const { return now-began; }
     bool active(int now) const { return began>0 && age(now)>=0 && age(now)<end; }
     static bool onMap(Vec p, WorldState bits) {
-        return std::abs(p.x)<=mapSize::widthLimit(bits.district)-2 && std::abs(p.z)<=mapSize::depthLimit(bits.district)-2;
+        return inDistrict(p,-2,bits.district);
     }
 };
 // Authority-only. A vacancy belongs to a shift, never to a player or a kill count.
 struct WatchReserve {
     array<int,watchPosts> lastLoss{};
+    array<uint8_t,watchPosts> staffing{}; // opening roll sets the local ceiling for later waves
     int checkAt=0, patrols=0, sent=0;
     int musterAt=limit+1, arrived=0;
     std::bitset<firstVisitor> opening{}; // OFF the map until a screened post is clear
@@ -2152,7 +2194,8 @@ struct Game {
     void relieveHorrors();
     void replaceCasualty(int id,int attacker);
     void relieveCasualties();
-    bool unseenEntry(Vec entry,bool firstWatch=false) const;
+    bool unseenEntry(Vec entry,bool firstWatch=false,bool raider=false) const;
+    int raidEntry(int id) const;
     bool dutyRoute(Vec from,Vec to,vector<Vec> &path,bool avoidNests) const;
     bool postRoute(int id,Vec destination,bool avoidNests);
     float nestDistance(Vec at) const;
@@ -2235,7 +2278,7 @@ struct Game {
         return visitorPath(v.pos,mark,bits) && !smoke(v.pos,mark);
     }
     void spawnScavs();
-    void enterScav(int slot,Vec at);
+    void enterScav(int slot,Vec at,int lane=-1);
     void lateScavs();
     void scavenge(int id);
     void launch(int id,Vec direction,bool cantor);

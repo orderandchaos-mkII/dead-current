@@ -17,16 +17,22 @@ The [district plans](src/district-activity.hpp) connect the fixed guard posts wi
 
 | District | Extra circuits | Militia on the first shift | Common Hollows | Supply zones |
 | --- | ---: | ---: | ---: | ---: |
-| Highcross | 12 | 52 | 22 | 12 |
-| Blackpine Works | 12 | 52 | 22 | 13 |
+| Highcross | 20 | 55–61 | 25 | 16 |
+| Blackpine Works | 20 | 55–61 | 25 | 17 |
 
-These are staffing targets. A blocked approach can postpone an arrival. The new militia start at least 49 m from player insertions and the extra Hollows at least 45 m away. Named visitors, relief and rivals have their own slots.
+Players and seven independent raiders share 24 starts. Each draw shuffles the same candidates, rejects taken or visible positions and keeps opening competitors at least 105 m apart. A player joining later needs 40 m of separation. There are 13 occupied nests, two spare nests and twelve roaming Hollows. The three resident visitors draw separate territories.
 
-The first watch starts ten seconds after deployment. Each simulation tick admits at most one member of the original garrison and one from the extra circuits. The 32 garrison checks run from tick 600 through 631. Squadmates have consecutive slots within each roster. A queued guard has no visible body, voice or collision. At the assigned tick the game checks current sightlines, shutter positions and nearby occupants. A blocked slot retries two seconds later without delaying the next guard.
+Each district has 20 fixed posts and 20 circuits. The fixed roster has 32 guards. The circuit roster varies between 23 and 29. A shipment or a busy inspection can pull a large squad into one location. Some rolls leave a single guard elsewhere. The atlas shows a range at each post because raid totals constrain the local draws.
+
+**First watch** begins at eight seconds. The two rosters shuffle their posts separately and stagger starts over seven seconds. Members of a squad follow at three-tick intervals. A queued guard has no body, voice, sight or collision. Each 60 Hz tick allows one attempt per roster.
+
+On the arrival tick, [the placement check](src/relief.cpp) tests the assigned position against every living player, current doors, occupancy and dropped kits. It requires 26 m of separation through the opening window and 40 m after it. Nine rays sample the feet, torso and head across the silhouette. A player looking away still blocks an exposed arrival.
+
+When a player rushes a post, the game checks patrol legs, nearby public doorways and 40 points in surrounding lanes. The guard needs an actual walk back to the post, at most 55 m. The search tests up to four indirect paths per attempt. If players cover all usable arrivals, the guard waits two seconds and tries again. The published [opening measurements](design/maps/RAID-FLOW.md#first-contact) include the wait.
 
 A late patrol looks for an undermanned route that has been quiet long enough to loot. Keep an eye on [replacement timing](src/relief.cpp) when moving a nest or changing the size of a patrol.
 
-Run the `district-activity`, `garrison`, `field-stock`, `street-contact`, `horror-clearance` and `traversal` tests after adjusting a district. The network format uses three actor mask words for the full districts. Update host and clients together.
+Run the `district-activity`, `garrison`, `field-stock`, `street-contact`, `horror-clearance` and `traversal` tests after adjusting a district. The network format uses four actor mask words for the full districts. Update host and clients together.
 
 ## Field rules
 

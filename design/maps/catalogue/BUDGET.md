@@ -2,6 +2,19 @@
 
 [Budget view](index.html#budget) · [Native replays](visibility.csv) · [Chrome runs](webgl-visibility.csv) · [Live allocations](graphics-allocations.csv) · [Repeat the tests](../../../tools/visibility/README.md)
 
+## Current district geometry
+
+The 27 December street pass added the coach service and ash yard to Highcross and extended the timber haul and scrap roads in Blackpine. The [catalogue](README.md) reads the two published meshes. The remaining counts below use the 5,592,405 triangle export limit. They describe storage capacity. Frame time depends on the camera, visible instances, shadows and overdraw.
+
+| District | Packed V16 triangles | Remaining | Batches | Shared meshes | Placements |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Highcross | 4,229,494 | 1,362,911 | 1,438 | 101 | 2,912 |
+| Blackpine Works | 3,924,583 | 1,667,822 | 1,371 | 118 | 2,466 |
+
+For current militia timing, crowd sizes and route samples, use [the district trials](../RAID-FLOW.md#first-contact). The benchmarks below predate the new geometry and the 8–15 second arrival window.
+
+## Rendering baseline
+
 Measured on 26 December 2026 using the local release build on top of `b5acc90`. The [project targets](../../../RESEARCH.md) are 60 Hz at 1600 × 900, a 16.7 ms 95th percentile frame time, 512 MiB in tracked graphics allocations and 2 GiB native resident memory.
 
 **Both large districts can now accommodate over a million additional V16 triangles.** The most immediate constraint for new art is the full wall texture array. Another constraint is how much of the district can be seen down a single avenue.
@@ -91,7 +104,7 @@ The [district activity test](../../../tests/district-activity.cpp) checks the qu
 
 The guard count and late relief schedule are unchanged. Individual combat results can change because squadmates join a few ticks apart.
 
-## Six-player checks
+## Earlier six-player checks
 
 The [Highcross party test](../../../tests/highcross.cpp) walks six players from separate starting points for 90 seconds. Each player receives 20 movement updates per second. In this scenario the original fast compression pass produced packets up to 1,378 bytes, above the 1,350-byte target. [The host](../../../src/net.cpp) now retries oversized packets with denser compression, retaining the smaller encoding and all the actor samples.
 

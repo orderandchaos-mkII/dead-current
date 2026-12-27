@@ -33,7 +33,7 @@ void prepare(Game &g,int area) {
 Vec street(int area) {
     // The live ballistic lanes pass beside vans and lamp standards.
     // Use a stretch with room for the Ox, the airborne shell and a dodge.
-    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192},{-140,286},{-156,-165}};
+    constexpr Vec lanes[]={{-63,-191},{6,13},{-40,192},{254,-60},{-62,70}};
     static_assert(std::size(lanes)>=districtCount);
     return lanes[area];
 }
@@ -182,22 +182,14 @@ void moths(const Game &seed) {
         if(d<20.6f || d>29.6f)continue;
         const Vec line=(to-from)*(1/d);
         if(!nav::walkable(from,to+line*6.f,seed.bits,.4f) || !clear(from,to,seed.bits))continue;
-        // Place the running lane inside both light pools. A clear line
-        // down the centre is sometimes too close to a van for the wings.
+        // The timing comparison needs a straight approach and a launch
+        // under the first lamp. A kerbside offset can put the runner in
+        // the second pool a tick before the dive commits.
         const auto wings=nav::body(V::Moth).lifted(threat::moth::altitude);
-        Vec start{};
-        bool runway=false;
-        for(float x:{0.f,.75f,-.75f,1.5f,-1.5f,2.25f,-2.25f}) {
-            const Vec side=Vec{-line.z,line.x}*x;
-            const float inside=std::sqrt(threat::moth::pool*threat::moth::pool-x*x);
-            start=to+side-line*(inside+.6f);
-            const Vec launch=start-line*14.8f;
-            if(!nav::walkable(start,to+side+line*6,seed.bits,.4f) ||
-               !nav::horrorWalk(launch,to+side,seed.bits,wings))continue;
-            runway=true;
-            break;
-        }
-        if(!runway)continue;
+        const Vec start=to-line*(threat::moth::pool+.6f);
+        const Vec launch=start-line*14.8f;
+        if(dist(launch,from)>threat::moth::pool || !clear(launch,from,seed.bits) ||
+           !nav::horrorWalk(launch,to,seed.bits,wings))continue;
         auto copy=std::make_unique<Game>(seed);
         auto &g=*copy;
         constexpr int id=firstVisitor;
@@ -286,7 +278,7 @@ void moths(const Game &seed) {
         }
         ++pairs;
     }
-    CHECK(pairs>0 && checkedHome);
+    CHECK(pairs>=2 && checkedHome);
     std::cout<<pairs<<" streetlight escapes\n";
 }
 void openings(const Game &seed) {

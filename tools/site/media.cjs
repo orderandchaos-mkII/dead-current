@@ -184,6 +184,7 @@ function writeCue(key,clip){
   });
   data.peaks[key]=peaks.map(x=>Math.round(100*x/Math.max(...peaks)));
 }
-exec('lame',['--silent','-b','160','captures/audio/The-Last-Broadcast.wav',root+'audio/last-broadcast.mp3']);
+exec(process.env.FFMPEG||'ffmpeg',['-nostdin','-v','error','-xerror','-y','-i','captures/audio/The-Last-Broadcast.m4a',
+  '-c:a','libmp3lame','-b:a','160k',root+'audio/last-broadcast.mp3']);
 fs.writeFileSync('docs/catalogue.js','// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify(data)+';\n');
 console.log(data.items.length,'items,',data.fits.length,'valid builds,',data.models.length,'models,',data.reports.length,'field entries');

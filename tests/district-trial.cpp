@@ -108,7 +108,8 @@ void auditEdge(const trial::Layout &m,WorldState bits){
             bool face=false;
             for(auto b:spatial(bits).get(p).solid)
                 if(b->sheet!=-1 && !b->y && b->h>1.29f && inside(p,*b,.19f)){face=true;break;}
-            check(face && inDistrict(p,-.61f,bits.district),"Solid edge inside clamp",n++,p);
+            check(face && inDistrict(p,.01f,bits.district) && std::abs(p.x)<mapSize::widthLimit(bits.district)-.61f &&
+                  std::abs(p.z)<mapSize::depthLimit(bits.district)-.61f,"Solid edge inside clamp",n++,p);
         }
         last=edge.b;
     }
@@ -331,8 +332,8 @@ void audit(int area){
     WorldState openGates{0x3fff,uint8_t(area)};
     check(g.command(0,{Action::Deploy}),"Deploy",area);
     const auto &b=g.p[0];
-    check(b.exits==((b.spawn<3)?12:3),"Assigned two opposite exits",area);
-    for(int i=0;i<clients;++i){
+    check(b.exits==((d.spawns[b.spawn].z<0)?12:3),"Assigned two opposite exits",area);
+    for(int i=0;i<int(d.spawns.size());++i){
         const Vec start=d.spawns[i];
         check(!blocked(start,g.bits,.59f),"Spawn",i,start);
         const auto delta=d.approaches[i]-start;
@@ -350,6 +351,10 @@ void audit(int area){
         Vec p=m.crossings[j];
         check(!blocked(p,g.bits,.55f),"Deck",j,p);
         if(!mapSize::full && area<2) check(std::abs(elevation(p,g.bits))<.02f,"Deck level",j,p);
+        else if(area==mapSize::highcross && j==4) {
+            check(std::abs(elevation(p,g.bits)+2.45f)<.08f && elevation({142,18},g.bits)<-2.7f,
+                  "Subway ramp",j,p);
+        }
         else check(elevation(p,g.bits)>-.5f && elevation(p,g.bits)<6.f,"Deck level",j,p);
     }
     auditCells(m,openGates);
@@ -379,7 +384,7 @@ void audit(int area){
                   "Steep doorstep",j,p);
         }
         check(sheltered(inside,openGates),"Inside sill covered",j,inside);
-        check(run(d.spawns[j%clients],inside,openGates),"Entrance route",j,inside);
+        check(run(d.spawns[j%d.spawns.size()],inside,openGates),"Entrance route",j,inside);
         if(l.gate>=0)check(dist(l.at,d.doors.at(l.gate))<.002f,"Door location",j,l.at);
     }
     std::printf("Tested %zu exterior thresholds\n",m.thresholds.size());
@@ -389,7 +394,7 @@ void audit(int area){
         check(!blocked(c.inside,g.bits),"Interior camera",j,c.inside);
         check(sheltered(c.inside,g.bits),"Rain cover",j,c.inside);
         check(run(c.street,c.inside,openGates),"Entry",j,c.inside);
-        check(run(d.spawns[j%clients],c.street,g.bits),"Approach",j,c.street);
+        check(run(d.spawns[j%d.spawns.size()],c.street,g.bits),"Approach",j,c.street);
     }
     for(int j=0;j<int(m.views.size());++j){
         const auto &view=m.views[j];
@@ -403,7 +408,7 @@ void audit(int area){
         check(!blocked(l.to,g.bits),"Destination",j,l.to);
         check(trial::link(l.at,area)==&l,"Floor prompt",j,l.at);
         check(sheltered(l.at,g.bits),"Interior landing",j,l.at);
-        if(l.at.x<300)check(run(d.spawns[j%clients],l.at,openGates),"Stair",j,l.at);
+        if(l.at.x<300)check(run(d.spawns[j%d.spawns.size()],l.at,openGates),"Stair",j,l.at);
     }
     for(int j=0;j<int(m.doors.size());++j){
         const auto &door=m.doors[j];
@@ -436,7 +441,7 @@ void audit(int area){
             auto route=upperRoute::find(s,g.bits);
             check(route.stair && route.stops.size()>=2,"Missing upstairs route",j,s);
             if(route.stair)
-                check(run(d.spawns[j%clients],route.stair->point(.55f,-1.98f),g.bits),"Route to supply stair",j,s);
+                check(run(d.spawns[j%d.spawns.size()],route.stair->point(.55f,-1.98f),g.bits),"Route to supply stair",j,s);
             g.a[0].deck=s.standY()-elevation(s,g.bits);
             check(g.a[0].deck>2 && g.reachable(0,j),"Upstairs search",j,s);
             g.a[0].deck=0;
@@ -444,7 +449,7 @@ void audit(int area){
         }
         check(!blocked(s,g.bits),"Search position",j,s);
         check(g.reachable(0,j),"Reach loot",j,s);
-        check(run(d.spawns[j%clients],s,g.bits),"Route to loot",j,s);
+        check(run(d.spawns[j%d.spawns.size()],s,g.bits),"Route to loot",j,s);
         if(s.boot()){
             ++cars;
             check(s.vertices>s.moving && s.moving>0 && s.hinge>.42f,"Boot hinge",j,s);
@@ -462,7 +467,7 @@ void audit(int area){
         }
     }
     if(mapSize::full){
-        for(int i=0;i<clients;i++){
+        for(int i=0;i<int(d.spawns.size());i++){
             for(int j=0;j<i;j++) {
                 check(dist(d.spawns[i],d.spawns[j])>=28 && !clear(d.spawns[i],d.spawns[j],g.bits),
                     "Insertion cover",i,d.spawns[i]);

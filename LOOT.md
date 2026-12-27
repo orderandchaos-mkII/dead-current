@@ -1,6 +1,6 @@
 # Dead Current · Stash and field guide
 
-Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. There’s a full reload for each in the Web rig. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
+Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. There’s a full reload for each in the Web rig. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
 
 | Starting supplies | On you | In storage | Total |
 | --- | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ Your [first loadout](captures/ui/first-raid.png) is ready to deploy. The Lumen h
 | Bandages | 2 | 10 | 12 |
 | Patches, water and rations | 1 each | 5 each | 6 each |
 
-You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.png). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
 **First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
@@ -46,7 +46,7 @@ The [stock tables](src/finds.cpp) leave the food and ammunition containers on th
 | **4–9, 0** | Hover over a ready supply in the inventory and press a key to bind it. Click a shortcut to clear it. Press the key during play to use it. |
 | **Delete / Backspace** | Drop the hovered carried item in a raid. A dropped backpack keeps its contents. |
 
-**Warehouse racks.** Check the [red shelves](captures/ui/rack.png) from the aisle. Parts, power cells, electronics and occasional ammunition can spawn on any of the three levels. Aim at an individual item and press **F**. Empty bays stay empty until the next raid. Search the [cases with pink straps](captures/ui/freight.png) separately. Upstairs, a first-aid counter marked with a cross starts with two bandages or a trauma kit.
+**Warehouse racks.** Check the [red shelves](captures/ui/rack.webp) from the aisle. Parts, power cells, electronics and occasional ammunition can spawn on any of the three levels. Aim at an individual item and press **F**. Empty bays stay empty until the next raid. Search the [cases with pink straps](captures/ui/freight.webp) separately. Upstairs, a first-aid counter marked with a cross starts with two bandages or a trauma kit.
 
 **Loose weapons.** Check the rack, the work surface and the wall beside it. Aim at the weapon itself and press **F**. A handful of rounds on the bench is a separate pickup. An empty rack can turn up stocked on another raid. Small cases turn up across the district. Look for the larger crates near guarded yards and Horror territory.
 
@@ -72,9 +72,9 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 ## Storing a fitted frame
 
-**Ctrl + click** an equipped frame to send it to the [main stash](captures/ui/fitted-stash.png) or the [open field container](captures/ui/fitted-raid.png). With no container open in a raid, it goes into your backpack if there is space. Drag to choose the exact square. **Alt + click** equips a stored copy in a free compatible slot. Drag onto an occupied slot to swap.
+**Ctrl + click** an equipped frame to send it to the [main stash](captures/ui/fitted-stash.webp) or the [open field container](captures/ui/fitted-raid.webp). With no container open in a raid, it goes into your backpack if there is space. Drag to choose the exact square. **Alt + click** equips a stored copy in a free compatible slot. Drag onto an occupied slot to swap.
 
-The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.png) shows the fitted parts, the badge shows remaining charge and the inspector lists the parts and total weight. Each copy keeps its own build, including an empty charge, through rotation, sorting, [bag transfers](captures/ui/fitted-bag.png), drops, recovery and extraction. To change a stored build, equip that copy first. A new frame equipped directly from the main stash can take its first charge from matching loose units there.
+The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.webp) shows the fitted parts, the badge shows remaining charge and the inspector lists the parts and total weight. Each copy keeps its own build, including an empty charge, through rotation, sorting, [bag transfers](captures/ui/fitted-bag.webp), drops, recovery and extraction. To change a stored build, equip that copy first. A new frame equipped directly from the main stash can take its first charge from matching loose units there.
 
 ## Frame energy
 
@@ -89,7 +89,7 @@ At the safehouse, drop a matching energy stack onto an equipped frame or select 
 | Vesper | Lace | 18 | — | 36 |
 | Kite | Wisps | 8 | — | 24 |
 
-**Changing charge.** Ion stocks the three standard types. Look for alternative charges in field cases, caches, loose finds and other players’ listings. At home, click a charge in the [workbench](captures/bench-preview.png) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw the other type when there are no matching units left.
+**Changing charge.** Ion stocks the three standard types. Look for alternative charges in field cases, caches, loose finds and other players’ listings. At home, click a charge in the [workbench](captures/bench-preview.webp) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw the other type when there are no matching units left.
 
 **Reading the meter.** Range marks the point where 90% of the starting power remains. The pulse can travel farther. The frame, charge and fitted modules change the readings. Compare the two charges on the same frame before buying a module. These figures come from the game’s unmodified, fictional pulse frames.
 
@@ -110,27 +110,27 @@ Surge adds power and reach at the cost of a longer pause between pulses. Hush tr
 - A leg at **25% health or less**, a heavy bleed on that leg or a fracture causes a limp and blocks sprinting. Jumps are shorter and cost HP except at the lip of an open portal. Hard landings hurt more. You can walk up stairs. Arm injuries disturb aim and slow reloading. Use a trauma kit for a fracture or disabled part. An impaired abdomen increases food and water drain by 50%, doubling it at zero. Armour protects only the listed regions. Each piece keeps its condition through storage and trades. At zero condition it offers no protection.
 - **Shift** sprints, **Space** spends 20 stamina to jump, **C** crouches and **Z** goes prone. Heavy loads slow you, drain sprint stamina faster and make footsteps louder. Above 15 kg, each extra kilogram adds half as much to these penalties. Below 20 food or water, recovery drops from 12 to 4 stamina per second. At zero food or water you lose vitality. Sprinting trains up to +12 stamina, travel up to +7% movement speed and jumps up to about +9% takeoff speed. Training survives a failed raid.
 
-- At the [end of a raid](captures/ui/killed.png) you can see the total for each type of harm to each body region. Blood lost after the original hit gets its own entry. The [survival screen](captures/ui/extracted.png) uses the same record.
+- At the [end of a raid](captures/ui/killed.webp) you can see the total for each type of harm to each body region. Blood lost after the original hit gets its own entry. The [survival screen](captures/ui/extracted.webp) uses the same record.
 
 ## Get paid
 
-The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.png). The last two minutes stay visible. **M** is unbound.
+The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap **O** for [assigned exits and closing times](captures/extracts.webp). The last two minutes stay visible. **M** is unbound.
 
-1. Step onto the marked pad at either assigned exit. The [portal takes four seconds to form](captures/routes/highcross-charging.png). Each runner has a separate countdown.
+1. Step onto the marked pad at either assigned exit. The [portal takes four seconds to form](captures/routes/highcross-charging.webp). Each runner has a separate countdown.
 2. Stay on the pad and **outside the red ring**. The centre shocks anyone who gets too close. Leaving the pad resets your charge, even after the portal opens.
-3. Wait for [**PORTAL OPEN**](captures/routes/highcross-leaving.png). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
+3. Wait for [**PORTAL OPEN**](captures/routes/highcross-leaving.webp). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
 
 Extraction sends main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
-**Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.png) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
+**Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.webp) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
 **Contracts.** Accept before entering, recover the named item from its specified container, then extract with it. A nested copy counts once recovered. The safehouse reserves it for **Hand in** at the issuing trader. Unfinished jobs stay active.
 
-**Exchange** is online only. Use the arrows to select a stack, armour copy or [fitted frame](captures/ui/fitted-exchange.png). Hover over the row to check its parts and charge. **List kit** includes everything fitted to that copy. Set the price for the entire listing with **− / +**. **List empty** picks an empty backpack. A listing holds its contents until purchase or cancellation. The receiving stash must fit the whole lot. Completed sales affect trader prices. Disconnecting clears the online profile and its listings. Solo profiles save locally.
+**Exchange** is online only. Use the arrows to select a stack, armour copy or [fitted frame](captures/ui/fitted-exchange.webp). Hover over the row to check its parts and charge. **List kit** includes everything fitted to that copy. Set the price for the entire listing with **− / +**. **List empty** picks an empty backpack. A listing holds its contents until purchase or cancellation. The receiving stash must fit the whole lot. Completed sales affect trader prices. Disconnecting clears the online profile and its listings. Solo profiles save locally.
 
 ## Catalogue
 
-[View the illustrated stash sheet](captures/stash-items.png). Sizes are unrotated. Weights are per unit, before contents, charge or modules. **Max** gives the stack limit across all grids. A maximum of one means each copy needs a separate footprint.
+[View the illustrated stash sheet](captures/stash-items.webp). Sizes are unrotated. Weights are per unit, before contents, charge or modules. **Max** gives the stack limit across all grids. A maximum of one means each copy needs a separate footprint.
 
 | Type | Item | Cells | kg | Max | Use |
 |---|---|---|---:|---:|---|
@@ -219,7 +219,7 @@ The marked contract search matters. A spare cassette found elsewhere will not se
 - Each district has **12 dead drops**. Look for a low service cover or grate beside a knotted marker. Move close and press **F**.
 - Find **ammo tins** at the locations marked in the [field atlas](docs/atlas/index.html#map). Highcross has eleven and Blackpine Works has eight. Loose rounds, weapons and general supplies can vary between runs.
 - Your **two guaranteed exits** are across the district. Double-tap **O** to check their names. Twin amber bars mark an on-call pickup. Press **F** on the pad to start charging. If you leave, call again when you return. Jump through before the pickup expires.
-- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=P&pin=PF03) for 82 seconds. [Amber](docs/atlas/views/P-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.png) means the platform is live. Wait just inside the lift, clear of the red ring, for the four-second charge. Jump through the open portal before time runs out. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
+- Answer a **ringing telephone** with **F** and listen to the end. Some calls open the [freight lift](docs/atlas/index.html#map?district=P&pin=PF03) for 82 seconds. [Amber](docs/atlas/views/P-lift-night.webp) means standby. A [mint light](captures/ui/lift-active.webp) means the platform is live. Wait just inside the lift, clear of the red ring, for the four-second charge. Jump through the open portal before time runs out. The light flashes in the final six seconds. Holding the shutter open with your body does not buy more time.
 - For **service power**, use the single-flash cabinet first, then the double-flash one. Check Ash Siding in Highcross or East Sluice in Blackpine Works. Power lasts 90 seconds. Amber lamps blink during the final 15 seconds. A service stop can already be one of your guaranteed exits.
 
 </details>

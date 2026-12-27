@@ -1,5 +1,6 @@
 #pragma once
 #include <fstream>
+#include "district-activity.hpp"
 // Observe real movement in the same raids as watch.cpp. Resolve each home
 // BEFORE simulation and keep the camera out of the AI's world until the
 // shutter tick. A second pass omitting the subject tests visibility only.
@@ -21,10 +22,11 @@ inline void occupiedSurvey(App &app,const string &folder){
     auto advance=[](Game &g,int seconds,auto onArrival){
         while(g.time<60*seconds && g.live()){
             if(g.time%60==0){g.events.clear();g.effects.clear();}
+            const auto waiting=g.relief.opening;
             g.step();
-            if(g.time>=militiaStart && g.time<militiaStart+60)
+            if(g.time>=militiaStart && g.time<=militiaReady && waiting!=g.relief.opening)
                 for(int j=clients;j<firstVisitor;j++)
-                    if(g.a[j].hp>0 && g.a[j].faction==1)onArrival(j);
+                    if(waiting[j] && !g.relief.opening[j] && g.a[j].hp>0)onArrival(j);
         }
     };
     for(int district:mapSize::rotation){
@@ -40,11 +42,14 @@ inline void occupiedSurvey(App &app,const string &folder){
             if(j<0||dist(q,homes[j])>=14)throw std::runtime_error("No post");
             return j;
         };
+        const auto &plan=activity::plan(district);
+        const int visitsEnd=4+int(m.nests.size()+m.rivals.size()+m.visits.size());
+        const int roamers=visitsEnd+int(m.watches.size()+plan.beats.size());
         auto zone=[&](const Game &g,int id){
             const auto &a=g.a[id];
             const int nestsEnd=4+int(m.nests.size());
             const int rivalsEnd=nestsEnd+int(m.rivals.size());
-            const int visitsEnd=rivalsEnd+int(m.visits.size());
+            if(id==particleSlot)return -1;
             if(id>=firstScav)return nestsEnd+nearest(a.pos,m.rivals);
             if(id>=firstVisitor){
                 const int territory=g.encounter[id-firstVisitor].territory;
@@ -54,18 +59,18 @@ inline void occupiedSurvey(App &app,const string &folder){
             }
             if(a.faction==1){
                 const int post=g.bots[id].post;
-                if(post<0 || post>=originalPosts)return -1; // Moving circuits have no fixed camera.
+                if(post<0 || post>=watchPosts)return -1;
                 return post<4?post:visitsEnd+(post-4);
             }
-            return id>=roamingStart?-1:4+nearest(a.pos,m.nests);
+            return id>=roamingStart?roamers+id-roamingStart:4+nearest(a.pos,m.nests);
         };
-        const int visitsEnd=4+int(m.nests.size()+m.rivals.size()+m.visits.size());
-        vector<vector<Angle>> sites(visitsEnd+int(m.watches.size()));
-        auto patrol=[&](int k){return k<4 || k>=visitsEnd;};
+        vector<vector<Angle>> sites(roamers+plan.nests.size());
+        auto patrol=[&](int k){return k<4 || (k>=visitsEnd && k<roamers);};
         for(int run=0;run<96;++run){
+            if(run%12==0)std::cerr<<key<<" / evaluating raid "<<run+1<<" of 96\n";
             const auto game=begin(district,run);
             auto &g=*game;
-            array<int,actors> home{};
+            array<int,actors> home{},arrival{};
             array<Vec,actors> start{};
             for(int j=clients;j<actors;++j){
                 start[j]=g.a[j].pos;
@@ -84,6 +89,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                 advance(g,seconds,[&](int j){
                     if(home[j]>=0)return;
                     home[j]=zone(g,j);
+                    arrival[j]=g.time;
                     start[j]=g.a[j].pos;
                 });
                 if(!g.live())break;
@@ -91,8 +97,7 @@ inline void occupiedSurvey(App &app,const string &folder){
                     const auto &a=g.a[j];
                     int k=home[j];
                     if(k<0 || a.hp<=0 || a.speed<.28f)continue;
-                    const int age=seconds-(patrol(k)?militiaStart/60:0);
-                    if(age>8 && !sites[k].empty())continue;
+                    if(g.time-arrival[j]>8*60 && !sites[k].empty())continue;
                     float travel=dist(a.pos,start[j]);
                     if(travel<.5f || travel>12.f)continue;
                     // Repeated subjects can share the exact same beat across
@@ -158,7 +163,7 @@ inline void occupiedSurvey(App &app,const string &folder){
             auto &list=sites[k];
             std::sort(list.begin(),list.end(),[](const Angle &a,const Angle &b){return a.score>b.score;});
             vector<Angle> exposed;
-            const string id=key+"N0"+(k<9?"0":"")+std::to_string(k+1);
+            const string id=key+"N"+(k<9?"00":k<99?"0":"")+std::to_string(k+1);
             std::printf("%s   %zu angles\n",id.c_str(),list.size());
             std::fflush(stdout);
             for(const auto &c:list){

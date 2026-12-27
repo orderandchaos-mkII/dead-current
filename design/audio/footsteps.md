@@ -2,7 +2,7 @@
 
 **Dead Current · Footstep listening study · 23 December 2026**
 
-**Release update.** The comparisons below refer to the previous build, `6f86001`. The game now uses the twenty walking takes from the sketches, with four more movements built from their separate layers. Hear [all five surfaces and movements](../../captures/audio/steps.wav) and [a moving walker and the floor above](../../captures/audio/footsteps-spatial.wav). The [runtime notes](../../art/audio/README.md#footsteps) explain the routing and the stereo test. The original A/B/C listening room remains a local research file.
+**Release update.** The comparisons below refer to the previous build, `6f86001`. The game now uses the twenty walking takes from the sketches, with four more movements built from their separate layers. Hear [all five surfaces and movements](../../captures/audio/steps.m4a) and [a moving walker and the floor above](../../captures/audio/footsteps-spatial.m4a). The [runtime notes](../../art/audio/README.md#footsteps) explain the routing and the stereo test. The original A/B/C listening room remains a local research file.
 
 Start with **metal**. Close your eyes and count the events in one step. In the shipped walk I hear a knock, another scrape and a bright puff. On a real plate I mostly hear one blunt knock. Occasionally something else in the structure moves. That little surprise tells me more about the floor than a constant ring.
 

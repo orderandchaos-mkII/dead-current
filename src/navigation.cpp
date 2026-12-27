@@ -2,6 +2,9 @@
 #include "leap.hpp"
 #include "rooms.hpp"
 #include <cstdlib>
+#ifdef DC_HIGHCROSS
+#include <zlib.h>
+#endif
 #include <queue>
 #include <stdexcept>
 
@@ -216,6 +219,13 @@ struct Link {
 };
 static_assert(sizeof(Link)==8);
 struct Node {Vec at;uint32_t start;array<uint8_t,4> component{};};
+uint16_t walkLength(Vec a,Vec b,float dy){
+    // One calculation for both the source and the packed graphs. Keep
+    // millimetre rounding stable between native and browser arithmetic.
+    const double x=double(a.x)-b.x,z=double(a.z)-b.z;
+    const double m=std::sqrt(x*x+z*z+double(dy)*dy);
+    return m>65. ? 0 : uint16_t(std::max(1.,std::ceil(m*1000.)));
+}
 struct Graph {
     const float clearance;
     const array<float,4> widths;
@@ -269,7 +279,7 @@ struct Graph {
             for (float s:{-1.f,1.f}) add(p+(p.crosswise?Vec{s*.89f,0}:Vec{0,s*.89f}));
         for (Vec p:passages(bits)) {
             add(p);
-            for (float s:{-1.f,1.f}) add(p+Vec{0,s*1.35f});
+            for (float s:{-1.f,1.f}) add(p+(bits.district==mapSize::blackpine ? Vec{s*1.35f,0}:Vec{0,s*1.35f}));
         }
 #ifdef DC_FULL_DISTRICTS
         const auto &layout=trial::layout(bits.district);
@@ -353,8 +363,9 @@ struct Graph {
         }
 #endif
     }
-    explicit Graph(WorldState bits,float radius=padding):clearance(radius),
-        widths(radius==broad?array<float,4>{broad,.59f,.71f,.88f}:array<float,4>{padding,.40f,.46f,.5f}) {
+    explicit Graph(float radius):clearance(radius),
+        widths(radius==broad?array<float,4>{broad,.59f,.71f,.88f}:array<float,4>{padding,.40f,.46f,.5f}) {}
+    explicit Graph(WorldState bits,float radius=padding):Graph(radius) {
         bits.doors=0x3fff;
         vector<float> heights;
         auto add=[&](Vec p,float spacing=.12f,bool requireVisible=false) {
@@ -382,7 +393,7 @@ struct Graph {
         if(clearance==creature)horrorLandmarks(bits,add);
         else humanLandmarks(bits,add);
         vector<vector<Link>> adjacent(nodes.size());
-        for (NodeId i=0;i<nodes.size();++i) {
+        auto connect=[&](NodeId i) {
             const Node &a=nodes[i];
             near(a.at,linkRange,[&](NodeId j) {
                 if (j>=i) return;
@@ -398,13 +409,71 @@ struct Graph {
                     mask=uint16_t(leg.crossings(bits)|(band<<14));
                 }
                 const float dy=heights[j]-heights[i];
-                const float cost=std::sqrt(square(b.at-a.at)+dy*dy);
-                if (cost>65.f) return;
-                const auto mm=uint16_t(std::ceil(cost*1000.f));
+                const auto mm=walkLength(a.at,b.at,dy);
+                if(!mm)return;
                 adjacent[i].push_back({j,mm,mask});
                 adjacent[j].push_back({i,mm,mask});
             });
+        };
+        for(NodeId i=0;i<nodes.size();++i)connect(i);
+#ifdef DC_FULL_DISTRICTS
+        // A close pair of rotated display cases can clip both conventional
+        // corner samples yet leave a full-width walk between them. Look for
+        // a usable bend only in pockets without a link back to the street.
+        // Every new segment goes through the normal swept-volume tests.
+        if(clearance==padding && !nodes.empty()) {
+            const NodeId fixed=NodeId(nodes.size());
+            vector<uint8_t> marked(fixed);
+            auto flood=[&](NodeId start,uint8_t tag){
+                vector<NodeId> visit{start};
+                marked[start]=tag;
+                while(!visit.empty()){
+                    auto i=visit.back(); visit.pop_back();
+                    for(auto &e:adjacent[i])if(!marked[e.to]){
+                        marked[e.to]=tag;visit.push_back(e.to);
+                    }
+                }
+            };
+            flood(0,1);
+            for(NodeId i=0;i<fixed;i++)if(!marked[i]){
+                flood(i,2);
+                const Vec start=nodes[i].at;
+                // Search locally. Sealed courtyards and remote floors can
+                // legitimately remain separate from the street network.
+                constexpr int half=40,side=2*half+1,root=half*(side+1);
+                auto sample=[&](int t){
+                    return start+Vec{(t%side-half)*.165f,(t/side-half)*.165f};
+                };
+                vector<int> parent(side*side,-1),queue{root};
+                parent[root]=root;
+                for(size_t step=0;step<queue.size();++step){
+                    int t=queue[step];Vec p=sample(t);
+                    bool exit=false;
+                    near(p,2.55f,[&](NodeId j) {
+                        if(!exit && j<fixed && marked[j]==1 && !Sweep(p,nodes[j].at,padding).fixed(bits))exit=true;
+                    });
+                    if(exit){
+                        while(t!=root) {
+                            add(sample(t),.012f);
+                            int next=parent[t];
+                            while(next!=root && !Sweep(sample(t),sample(parent[next]),padding).fixed(bits))
+                                next=parent[next];
+                            t=next;
+                        }
+                        break;
+                    }
+                    for(int q:{t+1,t-1,t+side,t-side}){
+                        if(q<0 || q>=side*side || parent[q]>=0 || std::abs(q%side-t%side)>1)continue;
+                        Vec to=sample(q);
+                        if(!onMap(to,bits) || Sweep(p,to,padding).fixed(bits))continue;
+                        parent[q]=t;queue.push_back(q);
+                    }
+                }
+            }
+            adjacent.resize(nodes.size());
+            for(NodeId i=fixed;i<nodes.size();++i)connect(i);
         }
+#endif
         // Floors, courtyards and narrow walks can be separate islands,
         // especially for larger actors. Tag each clearance independently.
         // Extra islands share the last tag; that only costs a search.
@@ -445,8 +514,18 @@ struct Graph {
 };
 using Graphs=std::array<std::unique_ptr<Graph>,districtCount>;
 Graphs creatureGraphs, broadGraphs, humanGraphs;
+#ifdef DC_HIGHCROSS
+#include "navigation-cache.hpp"
+#endif
 const Graph &cachedGraph(Graphs &cache,WorldState bits,float clearance) {
     auto &entry=cache[bits.district];
+#ifdef DC_HIGHCROSS
+    if(!entry && clearance!=broad && !routesFile::checked[bits.district]){
+        routesFile::checked[bits.district]=true;
+        const auto path=routesFile::directory+mapSize::slug(bits.district)+"-paths.bin.gz";
+        routesFile::load(bits,path,humanGraphs,creatureGraphs);
+    }
+#endif
     if(!entry)entry=std::make_unique<Graph>(WorldState{0x3fff,bits.district},clearance);
     return *entry;
 }
@@ -503,7 +582,7 @@ struct Hazards {
 bool horrorWalk(Vec a,Vec b,WorldState bits,Hull hull) {
     if(!onMap(a,bits) || !onMap(b,bits))return false;
 #ifdef DC_FULL_DISTRICTS
-    if((a.x>mapSize::maxAcross)!=(b.x>mapSize::maxAcross))return false;
+    if(mapSize::remoteFloor(bits.district,a.x)!=mapSize::remoteFloor(bits.district,b.x))return false;
 #endif
     const BodySweep leg(a,b,hull.radius);
     if(leg.doors(bits,hull.height))return false;
@@ -564,12 +643,32 @@ bool walkable(Vec a,Vec b,WorldState bits,float radius) {
     if (!onMap(a,bits) || !onMap(b,bits)) return false;
     const Sweep leg(a,b,radius);
 #ifdef DC_FULL_DISTRICTS
-    if((a.x>mapSize::maxAcross)!=(b.x>mapSize::maxAcross))return false;
+    if(mapSize::remoteFloor(bits.district,a.x)!=mapSize::remoteFloor(bits.district,b.x))return false;
     const auto lift=bits.shutter();
     if(lift.y<1.88f && leg.touches(lift))return false;
 #endif
     return !leg.fixed(bits) && !leg.gates(bits);
 }
+
+#ifdef DC_HIGHCROSS
+void assets(const std::string &directory){routesFile::directory=directory;}
+#ifndef DC_WEB
+bool bake(const std::string &path,int district){
+    WorldState bits(0x3fff,uint8_t(district));
+    auto small=std::make_unique<Graph>(bits,padding);
+    auto large=std::make_unique<Graph>(bits,creature);
+    gzFile f=gzopen(path.c_str(),"wb6");
+    if(!f)return false;
+    const routesFile::MapHeader header{routesFile::format,bits.district,routesFile::geometry(bits)};
+    const bool ok=gzwrite(f,&header,sizeof(header))==sizeof(header) &&
+        routesFile::write(f,*small,bits) && routesFile::write(f,*large,bits);
+    if(gzclose(f)!=Z_OK || !ok)return false;
+    Graphs people,beasts;
+    return routesFile::load(bits,path,people,beasts) &&
+        routesFile::same(*small,*people[district]) && routesFile::same(*large,*beasts[district]);
+}
+#endif
+#endif
 
 void prepare(WorldState state) { (void)graph(state);(void)horrorGraph(state); }
 
@@ -1204,6 +1303,10 @@ Vec pass(Game &g,int id,Vec step) {
 }
 void reset(int area) {
     if(unsigned(area)>=districtCount)return;
+#ifdef DC_HIGHCROSS
+    // Live authoring replaces the geometry in place.
+    routesFile::checked[area]=true;
+#endif
     for(auto *pool:{&humanGraphs,&broadGraphs,&creatureGraphs})(*pool)[area].reset();
 }
 } // namespace dc::nav

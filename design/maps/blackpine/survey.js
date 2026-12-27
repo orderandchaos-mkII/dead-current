@@ -85,7 +85,7 @@ function floorPlan(f){
   $('area').textContent=dim(w)+' × '+dim(d)+' m'
   root.replaceChildren()
   root.setAttribute('viewBox',[-scale,-scale,w+2*scale,d+2*scale].join(' '))
-  root.setAttribute('aria-label',f.title+' floor plan, north at top')
+  root.setAttribute('aria-label',f.title+' floor plan in building coordinates')
   const wall='#161d2d'
   const group=(x,y,angle)=>make('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'},root)
   const line=(a,b,tone,thick,parent=root)=>path([a,b],tone,thick,{},parent)

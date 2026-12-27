@@ -18,7 +18,7 @@ function index(source,k){
     p.d=Math.hypot(b[0]-c[0],b[1]-c[1])
     p.access=p.doors.length?'interior':'sealed'
     const extent=k==='P'?2.25:k==='H'?2.125:1
-    assert(p.plan.every(([x,z])=>Math.abs(x)<144*extent&&Math.abs(z)<208*extent))
+    assert(p.plan.every(([x,z])=>Math.abs(x)<200*extent&&Math.abs(z)<208*extent))
     // A shop awning can skew the visual bounding box. Roofs, doors
     // and room picking use the centre of the actual wall rectangle.
     p.x=(c[0]+a[0])/2
@@ -46,16 +46,19 @@ function survey(info){
     // actual openings in the structure, including side loading bays.
     const {halls,layouts}=info.works
     assert.equal(layouts.length,halls.length)
-    const bays=halls.map(([area,,x,z,w,d],i)=>{
+    const bays=halls.map(([area,,x,z,w,d,,bearing],i)=>{
       const {sector,eave,doors}=layouts[i]
       assert.equal(area,sector)
       assert(doors.length>=4)
-      return [x,z,w,d,eave].join(' ')
+      return [x,z,w,d,eave,bearing*Math.PI/180].join(' ')
     })
     const access=info.lots.flatMap(p=>p.doors.map(([x,z,w,,u,v])=>[x,z,w,u,v]))
     for(const l of layouts)access.push(...l.doors)
     works=input(bays)+input(access.map(a=>a.join(' ')))
   }
-  return input(slabs(info))+input(crowns)+podiums+works
+  const plants=key==='H'||key==='P'?input(info.compounds.map(([, [x,z,w,d,theta]])=>
+    [x,z,w,d,theta*Math.PI/180].join(' '))):''
+  const cordon=key==='H'||key==='P'?input(info.perimeter.map(point=>point.join(' '))):''
+  return input(slabs(info))+input(crowns)+podiums+works+plants+cordon
 }
 module.exports={index,mesh,slabs,input,survey}

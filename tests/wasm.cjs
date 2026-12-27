@@ -32,7 +32,7 @@ const gl=new Proxy({
   getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
-    if(w===1152 && h===1664){
+    if(w===1600 && h===1664){
       assert.equal(data.byteLength,w*h*4);
       mapUploads++;
     }
@@ -394,10 +394,12 @@ async function run() {
   if(highcross) {
     assert.ok(reads.has('assets/highcross.bin.gz'),'Highcross was never loaded');
     assert.ok(reads.has('assets/highcross-map.bin.gz'),'Highcross map was never opened');
+    assert.ok(reads.has('assets/highcross-paths.bin.gz'),'Highcross navigation was never loaded');
   }
   if(works) {
     assert.ok(reads.has('assets/blackpine.bin.gz'),'Blackpine Works was never loaded');
     assert.ok(reads.has('assets/blackpine-map.bin.gz'),'Blackpine map was never opened');
+    assert.ok(reads.has('assets/blackpine-paths.bin.gz'),'Blackpine navigation was never loaded');
   }
   assert.ok(openings.size>1,'all deployments used the same opening weather');
   // Reset in a second tab, then simulate the first two tabs closing.

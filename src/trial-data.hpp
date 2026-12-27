@@ -76,6 +76,41 @@ struct Pane {
     float sill,width,height; // sill in metres above the world datum
     Vec axis() const {return {normal.z,-normal.x};}
 };
+// A half-open ray crossing at the local Z. Bucket the short list of
+// candidate edges once at load time, including the inset used by spawners.
+// This keeps both concave rail ends out of the human and creature graphs.
+struct Cordon {
+    static constexpr int stride=16;
+    static constexpr float margin=2.f;
+    static constexpr int count=2*mapSize::half/stride;
+    array<vector<Edge>,count> bands;
+    static int band(float z) {
+        return int(clamp((z+mapSize::half)/stride,0.f,float(count-1)));
+    }
+    void build(const vector<Edge> &edges) {
+        for(auto &b:bands)b.clear();
+        for(auto e:edges) {
+            const int end=band(std::max(e.a.z,e.b.z)+margin);
+            for(int i=band(std::min(e.a.z,e.b.z)-margin);i<=end;++i)
+                bands[i].push_back(e);
+        }
+    }
+    bool contains(Vec p,float extra,const vector<Edge> &outline) const {
+        bool within=false;
+        const auto &candidates=std::abs(extra)>margin ? outline : bands[band(p.z)];
+        for(const auto &[a,b]:candidates) {
+            Vec d=b-a;
+            if(extra && p.x>=std::min(a.x,b.x)-std::abs(extra) && p.x<=std::max(a.x,b.x)+std::abs(extra)) {
+                const float len=d.x*d.x+d.z*d.z;
+                const float u=len?clamp(((p.x-a.x)*d.x+(p.z-a.z)*d.z)/len,0.f,1.f):0.f;
+                const Vec delta=p-(a+d*u);
+                if(delta.x*delta.x+delta.z*delta.z<extra*extra)return extra>0;
+            }
+            if((a.z>p.z)!=(b.z>p.z) && p.x<a.x+(p.z-a.z)*d.x/d.z)within=!within;
+        }
+        return within;
+    }
+};
 struct Layout {
     vector<Pane> panes;
     vector<Block> blocks,trunks,bushes;
@@ -96,6 +131,7 @@ struct Layout {
     vector<Camera> cameras;
     vector<Station> views;
     vector<Edge> perimeter, routes;
+    Cordon cordon;
     vector<Threshold> thresholds;
     vector<Stair> stairs;
     vector<Interior> interiors;

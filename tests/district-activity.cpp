@@ -10,7 +10,7 @@ namespace {
 
 void distribution(int area) {
     const auto &plan=activity::plan(area);
-    CHECK(plan.beats.size()<=routePosts && plan.guards()-firstShift<=roamingStart-patrolStart);
+    CHECK(plan.beats.size()<=routePosts && plan.capacity()<=roamingStart-patrolStart);
     CHECK(plan.nests.size()<=particleSlot-roamingStart);
     CHECK(!plan.zones.empty());
     WorldState bits{};
@@ -68,60 +68,113 @@ void distribution(int area) {
              <<" compounds, high tier per 100: "<<rate(0)*100<<" / "<<rate(1)*100<<" / "<<rate(2)*100<<"\n";
 }
 
-// Isolate scheduling from combat. A player and a Hollow reach different
-// entrances after the first tick, while the other posts are still queued.
+// Isolate the stagger and the cover checks from movement and combat.
 void openingQueue(int area) {
     auto host=std::make_unique<Game>(89);
     auto &g=*host;
     CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
-    vector<int> posts,circuits;
-    int beast=-1;
+    const auto crew=g.relief.opening;
+    CHECK(int(crew.count())==activity::plan(area).guards(g.raidSeed));
+    array<int,watchPosts> last{};
+    int posts=0;
     for(int j=0;j<actors;++j) {
+        if(crew[j]) {
+            const auto &b=g.bots[j];
+            CHECK(!g.a[j].hp && g.a[j].faction==1);
+            CHECK(b.dutyAt>=militiaStart && b.dutyAt<=militiaReady);
+            if(last[b.post]) CHECK(b.dutyAt==last[b.post]+3);
+            last[b.post]=b.dutyAt;
+            if(j<patrolStart)++posts;
+        }
         g.a[j].hp=0;
-        if(j>=clients && j<firstVisitor) {
-            if(g.relief.opening[j]) (j<patrolStart ? posts : circuits).push_back(j);
-            if(g.a[j].faction==2) beast=j;
-        }
     }
-    CHECK(posts.size()==firstShift && circuits.size()>1 && circuits.size()<=posts.size());
-    CHECK(beast>=clients);
-    const auto waiting=g.relief.opening.count();
-    g.time=militiaStart;
-    g.musterWatch();
-    CHECK(g.a[posts[0]].hp && g.a[circuits[0]].hp);
-    CHECK(g.relief.opening.count()==waiting-2 && g.relief.musterAt==militiaStart+1);
-    // A repeated call in the same tick may not drain another pair.
-    g.musterWatch();
-    CHECK(g.relief.opening.count()==waiting-2);
-    for(const auto *roster:{&posts,&circuits}) {
-        for(size_t n=1;n<roster->size();++n) {
-            const int id=(*roster)[n];
-            CHECK(g.relief.opening[id] && !g.a[id].hp && g.bots[id].dutyAt==militiaStart+int(n));
-        }
-    }
-    const int heldPost=posts[1],heldCircuit=circuits[1];
-    g.a[clients-1].pos=g.bots[heldPost].home;
-    g.a[beast].pos=g.bots[heldCircuit].home;
-    g.a[clients-1].hp=g.a[beast].hp=100;
-    ++g.time;
-    g.musterWatch();
-    CHECK(g.relief.opening.count()==waiting-2);
-    const int retry=g.time+2*60;
-    CHECK(g.bots[heldPost].dutyAt==retry && g.bots[heldCircuit].dutyAt==retry);
-    g.a[clients-1].hp=g.a[beast].hp=0;
-    for(int n=2;n<firstShift;++n) {
-        CHECK(g.relief.musterAt==militiaStart+n);
-        ++g.time;
+    CHECK(posts==firstShift && g.relief.musterAt==militiaStart);
+    for(g.time=militiaStart-1;g.time<=militiaReady;++g.time) {
+        const auto before=g.relief.opening;
+        const int next=g.relief.musterAt;
         g.musterWatch();
-        CHECK(g.a[posts[n]].hp==65);
-        if(n<int(circuits.size())) CHECK(g.a[circuits[n]].hp==65);
+        int fixed=0,rounds=0;
+        for(int j=clients;j<firstVisitor;++j) if(before[j]) {
+            const auto &b=g.bots[j];
+            if(g.relief.opening[j]) {
+                CHECK(b.dutyAt>g.time && !g.a[j].hp);
+                continue;
+            }
+            CHECK(g.time==next && !b.dutyAt && g.a[j].hp==65);
+            CHECK(dist(g.a[j].pos,b.home)<.01f || b.joining);
+            ++(j<patrolStart ? fixed : rounds);
+        }
+        CHECK(fixed<=1 && rounds<=1 && g.relief.musterAt>g.time);
+        const auto pending=g.relief.opening;
+        g.musterWatch();
+        CHECK(pending==g.relief.opening);
     }
-    CHECK(g.relief.opening.count()==2 && g.relief.musterAt==retry);
-    g.time=retry;
+    CHECK(g.relief.opening.none() && !g.relief.arrived && g.relief.musterAt>=65*60);
+}
+
+void rushedPost(int area) {
+    auto host=std::make_unique<Game>(511);
+    auto &g=*host;
+    CHECK(g.selectDistrict(area) && g.command(0,{Action::Deploy}));
+    const auto crew=g.relief.opening;
+    for(auto &v:g.a) v.hp=0;
+    for(int j=clients;j<firstVisitor;++j)g.bots[j].dutyAt=0;
+    int found=0;
+    for(int id=clients;id<firstVisitor;++id)if(crew[id]) {
+        // The last connected client has run all the way onto the
+        // guard's mark. An alternative must lead back to the same post.
+        auto &observer=g.a[clients-1];
+        auto &guard=g.a[id];
+        auto &b=g.bots[id];
+        observer.hp=100;
+        observer.pos=b.home;
+        const auto station=b.station;
+        g.time=b.dutyAt=militiaStart;
+        g.relief.opening.reset();
+        g.relief.opening.set(id);
+        g.musterWatch();
+        if(guard.hp) {
+            ++found;
+            CHECK(!b.dutyAt && b.joining && !b.approach.empty());
+            CHECK(dist(b.station,station)<.01f && dist(b.home,observer.pos)<.01f);
+            CHECK(dist(b.approach.front(),b.home)<.1f);
+            CHECK(dist(guard.pos,b.home)>=patrolClearance && !blocked(guard.pos,g.bits,.54f));
+            guard.hp=0;
+            CHECK(g.unseenEntry(guard.pos,true));
+        } else {
+            CHECK(g.relief.opening[id] && b.dutyAt==g.time+120);
+        }
+        b.dutyAt=0;
+        observer.hp=0;
+    }
+    CHECK(found*10>=int(crew.count())*9);
+    // Saturate every possible arrival with overlapping player exclusion
+    // zones. Nothing can appear until the players leave, even on retry.
+    g.reset();
+    int id=patrolStart;
+    while(id<roamingStart && !g.relief.opening[id])++id;
+    CHECK(id<roamingStart);
+    for(auto &v:g.a)v.hp=0;
+    for(int j=clients;j<firstVisitor;++j)g.bots[j].dutyAt=0;
+    auto &b=g.bots[id];
+    CHECK(g.relief.opening[id]);
+    for(int j=0;j<clients;++j) {
+        g.a[j].hp=100;
+        g.a[j].pos=b.station+front(j*2*pi/clients)*23;
+    }
+    g.relief.opening.reset();
+    g.relief.opening.set(id);
+    g.time=b.dutyAt=militiaReady;
+    for(int i=0;i<2;++i) {
+        g.musterWatch();
+        CHECK(!g.a[id].hp && g.relief.opening[id]);
+        CHECK(b.dutyAt==g.time+120 && g.relief.musterAt==b.dutyAt);
+        g.time=b.dutyAt;
+    }
+    for(int j=0;j<clients;++j)g.a[j].hp=0;
     g.musterWatch();
-    CHECK(g.relief.opening.none() && !g.relief.arrived);
-    CHECK(g.a[heldPost].hp==65 && g.a[heldCircuit].hp==65);
-    CHECK(g.relief.musterAt>=65*60);
+    CHECK(g.a[id].hp==65 && !b.dutyAt && !g.relief.opening[id]);
+    CHECK(dist(g.a[id].pos,b.home)<.01f);
 }
 
 void shifts(int area) {
@@ -143,7 +196,7 @@ void shifts(int area) {
     CHECK(motion.size<1350 && rx.observe(motion,snap,*remote,0));
     for (int j=clients;j<actors;++j) {
         CHECK(g.a[j].hp==remote->a[j].hp && g.a[j].faction==remote->a[j].faction);
-        if (g.bots[j].dutyAt) CHECK(remote->a[j].pos.len()==0);
+        if (!g.a[j].hp) CHECK(remote->a[j].pos.len()==0);
         else CHECK(dist(g.a[j].pos,remote->a[j].pos)<.012f);
     }
     // The promised casualty must survive a normal wave and arrive with
@@ -195,6 +248,7 @@ int main() try {
     for(int i:dc::mapSize::rotation) {
         distribution(i);
         openingQueue(i);
+        rushedPost(i);
         shifts(i);
     }
 } catch (const std::exception &e) {

@@ -4,22 +4,22 @@ The game builds and plays the full mix locally. Live, a plug-in and an audio int
 
 ## Listening room
 
-Start with [Contact](../../captures/audio/contact.wav) on headphones. The listener is inside Relay 09. Someone is walking on the other side of a closed door. At about 2.3 seconds the latch opens. Road becomes metal. A Venin crosses the threshold, a projectile passes and the creature falls. At 11.7 seconds the latch closes again. This is a scripted 14.4-second scene through the game’s stereo mixer.
+Start with [Contact](../../captures/audio/contact.m4a) on headphones. The listener is inside Relay 09. Someone is walking on the other side of a closed door. At about 2.3 seconds the latch opens. Road becomes metal. A Venin crosses the threshold, a projectile passes and the creature falls. At 11.7 seconds the latch closes again. This is a scripted 14.4-second scene through the game’s stereo mixer.
 
 | Compare | Listen for |
 |---|---|
-| [Before](../../captures/audio/before.wav) · [After](../../captures/audio/after.wav) | Matched sequence of contact, pulse and creature cues |
-| [Storm comparison](../../captures/audio/weather-comparison.wav) · [Ultra film](../../captures/Dead-Current-Weather.mp4) | The same eight seconds of the storm, matched at −19 LUFS. The new take starts at 8.5 seconds. The film contains three lightning flashes. |
-| [Switchyard gate](../../captures/audio/weather-gate.wav) | Follow the boots out into the rain and back indoors. The first thunder arrives outside at 6.6 seconds. The second hits the closed shutter at 17.4 seconds. |
-| [Relay door](../../captures/audio/gates.wav) · [travel study](../../captures/gates.png) | Listen from inside as the door opens, shuts and reverses partway through its next trip. Footsteps outside reveal the changing gap. |
-| [Threshold](../../captures/audio/threshold.wav) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
-| [Melee comparison](../../captures/audio/swings.wav) | Three miss and contact pairs followed by masonry, metal, timber, earth, water and a Horror in the relay room. |
-| [Footfalls](../../captures/audio/steps.wav) | Road, metal, water, earth, timber, quiet movement, a loaded run, landing and crawl |
-| [Meridian Ward in stereo](../../captures/audio/footsteps-spatial.wav) | A walker crosses a timber room and doubles back as you turn. At 8.2 seconds you hear four steps at the stair lobby. At 10.32 seconds the same four play on the floor above. |
-| [Pulse frames](../../captures/audio/pulses.wav) | Lumen, Vesper, Kite and Watch, each outside, inside and passing across the room |
-| [Calls](../../captures/audio/calls.wav) | Rasp, Venin, Halo and Canker, five seconds each. Compare their distant presence, approach and warning. |
-| [Impacts](../../captures/audio/impacts.wav) · [armour](../../captures/audio/plates.wav) | Surface contact, near passes, plate contact and failure |
-| [Headphone check](../../captures/audio/headphones.wav) · [Hollows](../../captures/audio/hollows.wav) · [hauntings](../../captures/audio/horrors.wav) | Direction, weight, distance, the Choir and the Undertide |
+| [Before](../../captures/audio/before.m4a) · [After](../../captures/audio/after.m4a) | Matched sequence of contact, pulse and creature cues |
+| [Storm comparison](../../captures/audio/weather-comparison.m4a) · [Ultra film](../../captures/Dead-Current-Weather.mp4) | The same eight seconds of the storm, matched at −19 LUFS. The new take starts at 8.5 seconds. The film contains three lightning flashes. |
+| [Switchyard gate](../../captures/audio/weather-gate.m4a) | Follow the boots out into the rain and back indoors. The first thunder arrives outside at 6.6 seconds. The second hits the closed shutter at 17.4 seconds. |
+| [Relay door](../../captures/audio/gates.m4a) · [travel study](../../captures/gates.webp) | Listen from inside as the door opens, shuts and reverses partway through its next trip. Footsteps outside reveal the changing gap. |
+| [Threshold](../../captures/audio/threshold.m4a) | The same steps and Rasp call through a closed door, then an opening, then a turn while the door closes |
+| [Melee comparison](../../captures/audio/swings.m4a) | Three miss and contact pairs followed by masonry, metal, timber, earth, water and a Horror in the relay room. |
+| [Footfalls](../../captures/audio/steps.m4a) | Road, metal, water, earth, timber, quiet movement, a loaded run, landing and crawl |
+| [Meridian Ward in stereo](../../captures/audio/footsteps-spatial.m4a) | A walker crosses a timber room and doubles back as you turn. At 8.2 seconds you hear four steps at the stair lobby. At 10.32 seconds the same four play on the floor above. |
+| [Pulse frames](../../captures/audio/pulses.m4a) | Lumen, Vesper, Kite and Watch, each outside, inside and passing across the room |
+| [Calls](../../captures/audio/calls.m4a) | Rasp, Venin, Halo and Canker, five seconds each. Compare their distant presence, approach and warning. |
+| [Impacts](../../captures/audio/impacts.m4a) · [armour](../../captures/audio/plates.m4a) | Surface contact, near passes, plate contact and failure |
+| [Headphone check](../../captures/audio/headphones.m4a) · [Hollows](../../captures/audio/hollows.m4a) · [hauntings](../../captures/audio/horrors.m4a) | Direction, weight, distance, the Choir and the Undertide |
 
 ## Window glass
 

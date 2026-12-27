@@ -236,7 +236,7 @@ struct Contacts {
                 normal.z=side;
             }
         }
-        const float across=mapSize::full&&p.x>350 ? 466.f:mapSize::widthLimit(bits.district)+.2f;
+        const float across=mapSize::remoteFloor(bits.district,p.x) ? 466.f:mapSize::widthLimit(bits.district)+.2f;
         const float limitZ=mapSize::depthLimit(bits.district)+.2f;
         p.x = clamp(p.x, -across+r, across-r);
         p.z = clamp(p.z, -limitZ+r, limitZ-r);

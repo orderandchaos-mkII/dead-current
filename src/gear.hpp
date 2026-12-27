@@ -672,19 +672,19 @@ struct Mission {
 #ifdef DC_FULL_DISTRICTS
 // The array order is also the profile bit order and the order of the
 // recovered broadcasts. Keep item, vendor and reward attached to that bit.
-// Site IDs identify real, searchable furniture in the district export.
+// The district export reserves sites 0 through 4 for these fixtures.
 inline constexpr Mission jobs[] = {
     {"Dead air", Recording, 2, 4, 140, mapSize::highcross, 0,
      "Recover the recording from the union hall. Extract with it in your pack and bring it to me."},
-    {"Milk teeth", Sample, 503, 3, 240, mapSize::highcross, 1,
+    {"Milk teeth", Sample, 3, 3, 240, mapSize::highcross, 1,
      "The blood bank found teeth in a copper line. Upstairs at Outpatients, take a sample from the east trolley."},
-    {"Night shift", BlackBox, 461, 3, 320, mapSize::blackpine, 2,
+    {"Night shift", BlackBox, 2, 3, 320, mapSize::blackpine, 2,
      "Sixty workers clocked in at the timber scales last night. The surveyor locked the black box in his desk upstairs."},
-    {"Salt hymn", Idol, 45, 6, 340, mapSize::blackpine, 0,
+    {"Salt hymn", Idol, 3, 6, 340, mapSize::blackpine, 0,
      "The guards seized a parcel from the flooded chapel. They took it to Barracks One. Find the salt idol in the courier bag."},
-    {"Undercurrent", Coil, 413, 2, 225, mapSize::blackpine, 2,
+    {"Undercurrent", Coil, 4, 2, 225, mapSize::blackpine, 2,
      "Kerr took a tide alarm apart inland. It still rings at high water. Bring back the coil from his fittings bench."},
-    {"Early edition", Cassette, 35, 2, 265, mapSize::highcross, 1,
+    {"Early edition", Cassette, 4, 2, 265, mapSize::highcross, 1,
      "Someone is dictating tomorrow's death notices. Get the clerk's cassette from the travel case at Public Records."},
     {"Last train", Circuit, 0, 0, 255, mapSize::highcross, 2,
      "The train left nine minutes before the ferry docked. Its passengers all boarded. Pull the circuit from the signal register."},

@@ -119,7 +119,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             }
             snap("cross"+std::to_string(j),p,best>=0?aim:p+Vec{0,-12},-.052f);
         }
-        for(int j=0;j<6;j++)
+        for(int j=0;j<int(m.spawns.size());j++)
             snap("spawn"+std::to_string(j),m.spawns[j],m.approaches[j],-.03f);
         for(int j=0;j<4;j++){
             Vec target=m.exits[j];
@@ -181,7 +181,7 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
             if(s.pool==Pool::Freight && freight<0)freight=i;
             if(s.level && s.pool==Pool::Medic && aid<0 &&
                std::none_of(std::begin(jobs),std::end(jobs),[&](auto &j){return j.district==area&&j.site==i;}))aid=i;
-            if(string(s.name).find("Rack ")!=0 || !g.loot[i].stocked())continue;
+            if(!s.rack || !g.loot[i].stocked())continue;
             const auto k=g.loot[i].find().item;
             const float value=(k==Cell || k==Motor || k==Coil || k==Torch ? 1.f : 0.f)
                 -std::abs(s.sy-elevation(s,g.bits)-.83f);

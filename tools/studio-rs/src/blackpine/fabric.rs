@@ -50,7 +50,7 @@ pub(super) fn tint(c: Colour, k: f32) -> Colour {
     c.map(|v| (v * k).min(1.))
 }
 
-pub(super) fn print(
+pub(crate) fn print(
     s: &mut MeshStream,
     f: Frame,
     id: u8,
@@ -123,7 +123,7 @@ pub(super) fn plaque(s: &mut MeshStream, f: Frame, id: u8, w: f32, lit: bool) {
 
 // A capped extrusion in any direction. Moving kit has a separate simple
 // physical envelope. These rings, tie rods and handrails add no micro-colliders.
-pub(super) fn rod(
+pub(crate) fn rod(
     s: &mut MeshStream,
     f: Frame,
     a: [f32; 3],

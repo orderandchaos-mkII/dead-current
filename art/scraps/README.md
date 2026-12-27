@@ -9,7 +9,7 @@ Each source sheet contains four independent drawings. Read them left to right, t
 | Ward slip · Cold bunker | Pay envelope · Dredge Road |
 | Rail stub · Pine railway | Ferry ticket · Reed Ferry |
 
-[Game captures](../../captures/Papers.png) · [Folio compiler](../../tools/folio.cpp) · [Folded models](../../tools/stash/specimens.py)
+[Game captures](../../captures/Papers.webp) · [Folio compiler](../../tools/folio.cpp) · [Folded models](../../tools/stash/specimens.py)
 
 The folio stores eight independent pages. Rebuild it after changing either print. The Blender shelf contains the folded inventory versions. Updating a drawing alone leaves its folded model unchanged.
 

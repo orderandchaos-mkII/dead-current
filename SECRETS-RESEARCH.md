@@ -19,7 +19,7 @@ These sources illustrate different routes to discovery. They cannot establish wh
 
 - At a distance, use the skyline, a thing suspended in the air, or a break in a continuous fence. In fog, silhouette matters before colour.
 - On approach, repeat a detail a person can sketch. The illuminated edge of the pad marks where a runner can start charging. The red ring inside it marks the danger zone.
-- At arm’s length, show a physical change. The meters climb as the [portal forms](captures/routes/highcross-charging.png). A runner who steps off the pad sees it collapse. When the [portal opens](captures/routes/highcross-leaving.png), the runner can jump through from either side.
+- At arm’s length, show a physical change. The meters climb as the [portal forms](captures/routes/highcross-charging.webp). A runner who steps off the pad sees it collapse. When the [portal opens](captures/routes/highcross-leaving.webp), the runner can jump through from either side.
 - Let **O** show the time and **O O** show names and closing times. Keep **M** unbound. The clock takes over for the last two minutes. The HUD supplies no route, heading to an exit or distance.
 
 [Smith and Worch's environmental storytelling talk](https://www.gdcvault.com/play/1012647/what-happened-here-environmental) treats a room as evidence the player can interpret. [The Outer Wilds design talk](https://www.gdcvault.com/play/1027368/Independent-Games-Summit-Sparking-Curiosity) describes exploration motivated by curiosity. [The Tunic team interview](https://www.gamedeveloper.com/design/designing-content-for-no-one-an-interview-with-the-team-behind-tunic) describes the pleasure of deciphering something fragmentary. In this game that leaves room for one field drawing, one terse line and an address that only makes sense after you have seen the place.
@@ -45,4 +45,4 @@ The implementation separates the call from any remote action. [The tests](tests/
 
 In a blind session, record which two landmarks a player remembers, where they first saw the possible crossing, whether they could name it before arriving, and where they stood when they expected extraction to start. Repeat the approach from the other side and in a blackout. Ask about the sound of the last call before discussing its result. A wrong but testable theory is useful. A player who noticed nothing needs better evidence.
 
-[Landmark photographs](captures/Thresholds.png) · [Recovered sketches](captures/Papers.png) · [Clock](captures/Raid-Clock.png) · [Choir study](captures/choir.png) · [Route research](RAID-DESIGN.md)
+[Landmark photographs](captures/Thresholds.webp) · [Recovered sketches](captures/Papers.webp) · [Clock](captures/Raid-Clock.webp) · [Choir study](captures/choir.webp) · [Route research](RAID-DESIGN.md)

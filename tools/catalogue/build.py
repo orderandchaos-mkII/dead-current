@@ -127,9 +127,13 @@ def district_data(raw):
         raise ValueError(f'Add new districts and game mesh names to DISTRICTS: {extra}')
     result = []
     for key in DISTRICTS:
-        if key in current:
+        if key in KEEP:
+            if key not in current:
+                raise ValueError('Missing live district '+key)
             d = snapshot(current[key])
         else:
+            # Studio may still export a retired scene for asset reuse. Its
+            # last shipped mesh counts live in the snapshot, never in play/.
             source = (OUTPUT/f'data/{key}.js').read_text()
             if not source.startswith(PREFIX):
                 raise ValueError('Missing archive '+key)

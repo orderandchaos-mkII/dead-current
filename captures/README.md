@@ -10,11 +10,11 @@ The gameplay and menu stills use the native renderer at **1920 × 1080 on Ultra*
 
 ## Cast studies
 
-[All 23 characters](Cast-Studies.jpg) · [Recording and viewer guide](../tools/reel/turntables/README.md)
+[All 23 characters](Cast-Studies.webp) · [Recording and viewer guide](../tools/reel/turntables/README.md)
 
 Open `captures/local/turntables/final/index.html` after recording. The left figure makes one turn in a fixed pose while the right figure moves in place. The viewer can repeat a single action at quarter speed. The working movies stay local.
 
-[Preview the promo cards](Cast-Films.jpg) · [Make the three scored films](../tools/reel/turntables/README.md#scored-films)
+[Preview the promo cards](Cast-Films.webp) · [Make the three scored films](../tools/reel/turntables/README.md#scored-films)
 
 ## The Throughborn
 
@@ -42,19 +42,21 @@ The four films are 1920 × 1080 at 30 fps. The [Camera Room guide](../tools/reel
 
 Watch the lightning behind the Hart’s antlers outside Meridian Exchange. The charge connects four seconds into the full trailer. The Choir grabs the raider at 25.60 seconds. The shot between the grab and the throw uses the captive's own view. In *Lose the Moth*, watch the runner pass the second lamp at 3.60 seconds.
 
-[High-bitrate trailer and captions](Dead-Current-Throughborn.mp4.zip) · [Seven Warnings, music only](audio/Seven-Warnings.wav) · [Title art](Throughborn-Title.png) · [Rebuild the films](../tools/reel/seven/README.md)
+[High-bitrate trailer and captions](Dead-Current-Throughborn.mp4.zip) · [Seven Warnings, music only](audio/Seven-Warnings.m4a) · [Title art](Throughborn-Title.webp) · [Rebuild the films](../tools/reel/seven/README.md)
 
 ## Dead Current in 30 seconds
 
-[Watch the showreel](Dead-Current-Share.mp4) · [The Last Broadcast, music only](audio/The-Last-Broadcast.wav) · [Title art](Dead-Current-Title.png)
+[Watch the showreel](Dead-Current-Share.mp4) · [The Last Broadcast, music only](audio/The-Last-Broadcast.m4a) · [Title art](Dead-Current-Title.webp)
 
-[![Dead Current, the eclipse above the relay](Dead-Current-Title.png)](Dead-Current-Share.mp4)
+[![Dead Current, the eclipse above the relay](Dead-Current-Title.webp)](Dead-Current-Share.mp4)
 
 The short follows Mire from the approach to Relay 09 into the flood channels. The patrol, camera moves and impacts are staged inside the native renderer. Both perspectives of the closing Undertide attack follow a seeded encounter. The score and game effects were mixed in stereo at 48 kHz. [Rebuild the short locally](../tools/reel/README.md).
 
 ## Local review files
 
-[Rebuild the native 1920 × 1080 Ultra originals](../SITE.md#field-atlas) from the matching game export. The shared [Field Atlas](../docs/atlas/views/) and [website](../docs/media/stills/) use WebP copies. The PNGs and contact sheets below come from the same capture runs. [See the concept art separately](../art/districts/after-dark/SHIFT.md).
+Review images are WebP, films are MP4 and audio previews are AAC in M4A files. Native renderers can still write PNG frames and WAV mixes. Keep those working files outside the shared gallery. The game uses separate original assets.
+
+[Rebuild the native 1920 × 1080 Ultra originals](../SITE.md#field-atlas) from the matching game export. The shared [Field Atlas](../docs/atlas/views/) and [website](../docs/media/stills/) use WebP copies. The stills and contact sheets below come from the same capture runs. [See the concept art separately](../art/districts/after-dark/SHIFT.md).
 
 | Folder under `local/` | Contents |
 | --- | --- |
@@ -74,52 +76,52 @@ The short follows Mire from the approach to Relay 09 into the flood channels. Th
 
 ## Start here
 
-[Character editor](roster.png) · [Voice wheel](voice-wheel.png) · [Horror guide](horror-guide.png) · [Fresh runner](base.png) · [Mara](traders.png) · [Loadout](loadout.png) · [Workbench](bench.png) · [Switchyard](briefing.png) · [Breakwater](breakwater-briefing.png) · [Meridian Ward](meridian-briefing.png) · [Settings](settings.png)
+[Character editor](roster.webp) · [Voice wheel](voice-wheel.webp) · [Horror guide](horror-guide.webp) · [Fresh runner](base.webp) · [Mara](traders.webp) · [Loadout](loadout.webp) · [Workbench](bench.webp) · [Switchyard](briefing.webp) · [Breakwater](breakwater-briefing.webp) · [Meridian Ward](meridian-briefing.webp) · [Settings](settings.webp)
 
-![Kit for a new runner](loadout.png)
+![Kit for a new runner](loadout.webp)
 
-[Exit landmarks](Thresholds.png) · [Clock and extract list](Raid-Clock.png) · [Recovered papers](Papers.png) · [District prints](Print-Room.png)
+[Exit landmarks](Thresholds.webp) · [Clock and extract list](Raid-Clock.webp) · [Recovered papers](Papers.webp) · [District prints](Print-Room.webp)
 
-[Three melee animations](Melee.png) · [Swing and surface comparison](audio/swings.wav) · [The Choir](choir.png)
+[Three melee animations](Melee.webp) · [Swing and surface comparison](audio/swings.m4a) · [The Choir](choir.webp)
 
 ## Inventory
 
-[![Modular inventory builds, from the bare frame to five fitted parts](ui/modular-icons.png)](ui/fitted-stash.png)
+[![Modular inventory builds, from the bare frame to five fitted parts](ui/modular-icons.webp)](ui/fitted-stash.webp)
 
-[Main stash](ui/fitted-stash.png) · [Field loot](ui/fitted-raid.png) · [Backpack](ui/fitted-bag.png) · [Exchange preview](ui/fitted-exchange.png) · [Lighting comparison](ui/stash-lighting.png) · [Blender and batch guide](../art/icons/README.md)
+[Main stash](ui/fitted-stash.webp) · [Field loot](ui/fitted-raid.webp) · [Backpack](ui/fitted-bag.webp) · [Exchange preview](ui/fitted-exchange.webp) · [Lighting comparison](ui/stash-lighting.webp) · [Blender and batch guide](../art/icons/README.md)
 
-[All 70 illustrated items](stash-items.png) · [Energy stacks at four sizes](items/ammo-art.png) · [Stash](ui/ammo-stash.png) · [Independent copies](ui/ammo-copies.png) · [Quick-use supplies](ui/ammo-bandages.png)
+[All 70 illustrated items](stash-items.webp) · [Energy stacks at four sizes](items/ammo-art.webp) · [Stash](ui/ammo-stash.webp) · [Independent copies](ui/ammo-copies.webp) · [Quick-use supplies](ui/ammo-bandages.webp)
 
 | Action | Capture |
 |---|---|
-| Split and merge | [Drag](ui/ammo-drag.png) · [Quantity picker](ui/ammo-split.png) · [Field loot](ui/ammo-loot.png) |
-| Open a backpack | [Outer bag](ui/packed-bag.png) · [Inner bag](ui/nested-bag.png) |
-| Restock | [Ion’s lots](ui/ammo-trader.png) · [Exchange](ui/ammo-exchange.png) · [Reserve](ui/ammo-reserve.png) · [Raid HUD](ui/ammo-hud.png) |
-| Assess damage | [Equipment condition](ui/armour-kit.png) · [Field health](ui/armour-health.png) · [Stash condition](ui/armour-stash.png) |
+| Split and merge | [Drag](ui/ammo-drag.webp) · [Quantity picker](ui/ammo-split.webp) · [Field loot](ui/ammo-loot.webp) |
+| Open a backpack | [Outer bag](ui/packed-bag.webp) · [Inner bag](ui/nested-bag.webp) |
+| Restock | [Ion’s lots](ui/ammo-trader.webp) · [Exchange](ui/ammo-exchange.webp) · [Reserve](ui/ammo-reserve.webp) · [Raid HUD](ui/ammo-hud.webp) |
+| Assess damage | [Equipment condition](ui/armour-kit.webp) · [Field health](ui/armour-health.webp) · [Stash condition](ui/armour-stash.webp) |
 
 ## Injury and recovery
 
-[Wound cues](ui/wounds.png) · [Field Health](ui/triage.png) · [Killed in raid](ui/killed.png) · [Extracted](ui/extracted.png) · [Back at base](ui/post-raid.png)
+[Wound cues](ui/wounds.webp) · [Field Health](ui/triage.webp) · [Killed in raid](ui/killed.webp) · [Extracted](ui/extracted.webp) · [Back at base](ui/post-raid.webp)
 
 ## Districts
 
-Start with the [eighteen deployment views](First-Steps.png) and [twelve crossings](Thresholds.png). Compare the [recessed sliding shutters](gates.png) with the [sound of a motor reversing](audio/gates.wav). The [old floodwall](Floodwall.png) and [print room](Print-Room.png) use the archived material test scenes.
+Start with the [48 deployment views](First-Steps.webp) and [eight extraction pads](Thresholds.webp). Compare the [recessed sliding shutters](gates.webp) with the [sound of a motor reversing](audio/gates.m4a). The [old floodwall](Floodwall.webp) and [print room](Print-Room.webp) use the archived material test scenes.
 
-Compare [all 24 landmarks from outside and inside](districts.png). The five field sheets show sixty more frames across the three districts. Explore [Switchyard](field-1.png), [Breakwater](field-2.png), [Meridian Ward](field-3.png), [services and crossings](field-4.png) and [blackout](field-5.png).
+Compare [all 24 landmarks from outside and inside](districts.webp). The five field sheets show sixty more frames across the three districts. Explore [Switchyard](field-1.webp), [Breakwater](field-2.webp), [Meridian Ward](field-3.webp), [services and crossings](field-4.webp) and [blackout](field-5.webp).
 
-- [Switchyard](briefing.png) · [Spindle Works](factory.png) · [Weighbridge](raid/weighbridge.png) · [Parts rack](raid/raid-parts-rack.png)
-- [Breakwater](breakwater-briefing.png) · [Ferry Shed](raid/raid-ferry.png) · [Freight case](ui/freight.png)
-- [Meridian Ward](meridian-briefing.png) · [Tide Chapel](chapel.png) · [Inside the chapel](raid/raid-chapel.png) · [Pine Lodge](forest.png)
-- [Blackout](night.png) · [Torch](torch.png) · [Flare](flare.png) · [Rival lamps](rival-lights.png)
-- [Switchyard route](routes/switchyard-route.png) · [Breakwater route](routes/breakwater-route.png) · [Meridian route](routes/meridian-route.png) · [Radio pickup](routes/breakwater-call.png) · [Charging the portal](routes/switchyard-charging.png) · [Jump through](routes/switchyard-leaving.png)
+- [Switchyard](briefing.webp) · [Spindle Works](factory.webp) · [Weighbridge](raid/weighbridge.webp) · [Parts rack](raid/raid-parts-rack.webp)
+- [Breakwater](breakwater-briefing.webp) · [Ferry Shed](raid/raid-ferry.webp) · [Freight case](ui/freight.webp)
+- [Meridian Ward](meridian-briefing.webp) · [Tide Chapel](chapel.webp) · [Inside the chapel](raid/raid-chapel.webp) · [Pine Lodge](forest.webp)
+- [Blackout](night.webp) · [Torch](torch.webp) · [Flare](flare.webp) · [Rival lamps](rival-lights.webp)
+- [Switchyard route](routes/switchyard-route.webp) · [Breakwater route](routes/breakwater-route.webp) · [Meridian route](routes/meridian-route.webp) · [Radio pickup](routes/breakwater-call.webp) · [Charging the portal](routes/switchyard-charging.webp) · [Jump through](routes/switchyard-leaving.webp)
 
 ## Movement, clues and encounters
 
-- [Field Archive](archive.png) · [Hoods](blender/heads.png) · [Pose checks](blender/poses.png) · [Mire Runner turntable](blender/mire-runner-orbit.png)
-- [Impact sequence](Impacts.png) · Human and Hollow falls. The 24-second motion study is in `local/clips/falls.mp4` on the development machine.
-- [Guard groups](squads/squads.png) · [Patrol](squads/squad-patrol.png) · [Guarded interiors](squads/squad-interiors.png)
-- [Hollows](hollows/pack.png) · [Warning](encounters/encounter-warning.png) · [Flight](encounters/encounter-flight.png) · [Smoke](encounters/encounter-smoke.png) · [Tangle pad](encounters/encounter-tangle.png) · [Fall](hollows/fall.png)
-- [Rasp](audio/recording-rasp.png) · [Venin](audio/recording-venin.png) · [Halo](audio/recording-halo.png) · [Canker](audio/recording-canker.png) · [Stereo listening room](../art/audio/README.md)
+- [Field Archive](archive.webp) · [Hoods](blender/heads.webp) · [Pose checks](blender/poses.webp) · [Mire Runner turntable](blender/mire-runner-orbit.webp)
+- [Impact sequence](Impacts.webp) · Human and Hollow falls. The 24-second motion study is in `local/clips/falls.mp4` on the development machine.
+- [Guard groups](squads/squads.webp) · [Patrol](squads/squad-patrol.webp) · [Guarded interiors](squads/squad-interiors.webp)
+- [Hollows](hollows/pack.webp) · [Warning](encounters/encounter-warning.webp) · [Flight](encounters/encounter-flight.webp) · [Smoke](encounters/encounter-smoke.webp) · [Tangle pad](encounters/encounter-tangle.webp) · [Fall](hollows/fall.webp)
+- [Rasp](audio/recording-rasp.webp) · [Venin](audio/recording-venin.webp) · [Halo](audio/recording-halo.webp) · [Canker](audio/recording-canker.webp) · [Stereo listening room](../art/audio/README.md)
 
 ## Reproduce
 

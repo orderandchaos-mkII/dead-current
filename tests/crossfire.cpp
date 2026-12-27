@@ -52,10 +52,7 @@ void casualty() {
     if(!kind)CHECK(b.post==post && b.joining && !b.approach.empty() && a.costume()==old.costume());
     if(kind==1) {
         CHECK(hollow(a)==hollow(old));
-        const auto &border=trial::layout(g.bits.district).perimeter;
-        CHECK(border.size()==4);
-        CHECK(a.pos.x>border[0].a.x && a.pos.x<border[2].a.x);
-        CHECK(a.pos.z>border[0].a.z && a.pos.z<border[2].a.z);
+        CHECK(inDistrict(a.pos,-1,g.bits.district));
     }
     const auto hp=a.hp;
     a.hp=0;

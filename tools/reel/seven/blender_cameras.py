@@ -36,6 +36,8 @@ def multicam(folder, records, proxy):
             loc=f'Proxy/{file}.mp4' if proxy else f'Media/{file}.mov'
             if info['night']:
                 loc='Blackout/'+loc
+            if not proxy and not (folder/loc).is_file():
+                loc=str(Path(loc).with_suffix('.mp4'))
             label=cam['id']+'  /  '+cam['label']
             strip=seq.strips.new_movie(label,str(folder/loc),j,0)
             assert strip.fps==60 and strip.content_duration==info['frames']

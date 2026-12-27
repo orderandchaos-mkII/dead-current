@@ -381,7 +381,7 @@ void brass() {
 
         // Stand on dry ground near a wet road edge. Use the surface at
         // the point of impact, with the storm level at the future tick.
-        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0},{-1,36},{-30,-99}};
+        constexpr Vec dry[]={{-1,-.5f},{3.5f,-5.5f},{2,0},{-2,35.5f},{-32,-97}};
         static_assert(std::size(dry)>=districtCount);
         e.pos=dry[area];
         e.bearing=0;
@@ -396,7 +396,7 @@ void brass() {
 
     // A raised worktop in the east of Highcross catches a spent cell.
     WorldState bits{};
-    e.pos={190.638f,-144.532f};
+    e.pos={196.838f,-136.132f};
     check(!blocked(e.pos,bits,.45f),"blocked ejection stance");
     e.bearing=128;
     auto ledge=shellContact(e,bits,100);

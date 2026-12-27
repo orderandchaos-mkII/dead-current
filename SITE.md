@@ -78,11 +78,11 @@ The browser check compares counts with the CSV, tests every silhouette across th
 
 The [Highcross](docs/atlas/index.html#map?district=H) and [Blackpine Works](docs/atlas/index.html#map?district=P) plates share the native game’s orientation and world bounds. Choose **Compare** to crossfade or split a plan and aerial. Both districts offer a direct link to start the browser game. An old district bookmark opens Highcross with default layers.
 
-Highcross has 105 enterable buildings and 131 sealed towers. Blackpine Works has 84 enterable buildings and 15 production halls. The [floor guide](INTERIORS.md) shows how the buildings are fitted. The doors, floors and access legend are distinct from the street and interior photo filters.
+Highcross has 105 enterable buildings and 144 closed buildings. Blackpine Works has 84 enterable buildings, 15 production halls and four closed buildings. The [floor guide](INTERIORS.md) shows how the buildings are fitted. The doors, floors and access legend are distinct from the street and interior photo filters.
 
-The surveys cover 1,652 possible loot locations and 67 staircases. Each district has five contracts. A job pin shows the trader, building code, room, item and container. The two upstairs objectives link back and forth to the right staircase. Both the atlas and the [homepage](docs/index.html#world) use the same ten jobs as the native deployment screen.
+The surveys cover 1,690 possible loot locations and 68 staircases. Each district has five contracts. A job pin shows the trader, building code, room, item and container. The two upstairs objectives link back and forth to the right staircase. Both the atlas and the [homepage](docs/index.html#world) use the same ten jobs as the native deployment screen.
 
-The activity survey covers militia, nests, haunts and rivals. A Hollow that emerges from a particle fall has no nest, so its path stays out of the nest counts.
+Players and rival raiders share 24 starts per district. Select a start, choose **Compare routes** and copy the link to keep both approaches visible. The paths come from the collision-tested native journeys. The atlas records the first successful arrival of each guard separately from its two-second movement samples. Its 96 raids per district also cover nests, haunts and rivals. A Hollow that emerges from a particle fall has no nest, so its path stays out of the nest counts.
 
 Each active district has a native camera manifest in its design folder. The [local review](design/maps/field.html) uses the current public photographs. Keep the [retired geography](design/maps/archive/retired/README.md) outside the site for asset reference.
 
@@ -116,7 +116,7 @@ python3 tools/site/package.py
 
 The patrol export keeps the two camera tables in `design/maps/archive` so the check can run after the capture folders have been cleared.
 
-Inspect the dusk and blackout versions of all 235 static views, then check the 96 moving subjects. Verify the full deploy, search, charge and extraction sequence in both districts. The current trailer comes from the verified Field Notes master. Run `node tools/site/trailer.cjs` with FFmpeg available after an edit and update `docs/media/trailer.vtt`.
+Inspect the dusk and blackout versions of all 294 static views, then check the 212 moving subjects. Verify the full deploy, search, charge and extraction sequence in both districts. The current trailer comes from the verified Field Notes master. Run `node tools/site/trailer.cjs` with FFmpeg available after an edit and update `docs/media/trailer.vtt`.
 
 ## Game architecture
 

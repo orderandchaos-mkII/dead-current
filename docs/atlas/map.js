@@ -9,13 +9,13 @@ Field.map=function(params){
   const hot='#ff507e',mint='#7bffda',gold='#ffd283',blue='#80ccff',pale='#fff6de'
   const types={
     building:['Buildings','building','#ff937d'],place:['Landmarks','pin',pale],camera:['Street photos','camera',mint],room:['Interior photos','photo','#bba4ff'],
-    exit:['Extractions','exit','#beff73'],start:['Player spawns','start',blue],span:['Crossings','span','#8cdbef'],
+    exit:['Extractions','exit','#beff73'],start:['Shared starts','start',blue],span:['Crossings','span','#8cdbef'],
     job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],stair:['Staircases','stair','#bba4ff'],
     ammo:['Ammo boxes','case','#ffbe63'],rounds:['Loose ammo','loose','#ffdf83'],
     weapons:['Weapons','case',gold],stores:['Containers','chest',gold],bags:['Bags','bag',gold],boot:['Car boots','car',gold],
     medicine:['Medical cases','med','#ff9790'],loose:['Loose loot','loose',gold],cache:['Hidden caches','cache','#fcc579'],
     patrol:['Militia posts','patrol',hot],nest:['Hollow nests','nest','#ff896b'],haunt:['Horror haunts','haunt','#eaa0ff'],
-    rival:['Raider spawns','skull','#ffbd76'],dwell:['Hangouts','heat','#ff657e'],
+    rival:['AI raider arrivals','skull','#ffbd76'],dwell:['Hangouts','heat','#ff657e'],
     phone:['Telephones','phone',mint],switch:['Power & lifts','switch',mint],prop:['Street props','cube','#8fd6fe']
   }
   const photos=['camera','room']
@@ -29,9 +29,9 @@ Field.map=function(params){
     warden:'Warden',constable:'Constable','marsh-patrol':'Marsh Patrol'}
   const aliases={camera:'street views outdoor exterior',room:'interiors indoor views',building:'entrances floors',
     stair:'staircase steps upstairs floors',job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
-    nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc',dwell:'patrol activity hotspot',exit:'extract gate'}
+    nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc rival start raider spawn',start:'player raider spawn entry',dwell:'patrol activity hotspot',exit:'extract gate'}
   const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'Upstairs',
-    line:'Street view',span:'Crossing',start:'Player spawn',exit:'Extraction',yard:'Courtyard',contact:'Detail',check:'Checkpoint',
+    line:'Street view',span:'Crossing',start:'Shared start',exit:'Extraction',yard:'Courtyard',contact:'Detail',check:'Checkpoint',
     quay:'Waterside',detail:'Street detail',transit:'Bus stop',petrol:'Forecourt',camp:'Territory',loot:'Loot site',object:'Street prop'}
   const defaults=['place','exit','start','gate','job']
   const landmarks=Object.fromEntries(sites.map(p=>[p.id,p]))
@@ -47,10 +47,10 @@ Field.map=function(params){
   for(const p of markers){
     counts[p.layer]=(counts[p.layer]||0)+1
     const v=images[p.shot]
-    if(p.layer==='rival')p.name=variants[p.cast[0]]+' arrival'
-    if(p.layer==='nest')p.name=p.cast.length>1?landmarks[p.near].name+' nest':variants[p.cast[0]]+' nest'
+    if(p.layer==='rival')p.name=points[p.entry].name+' / AI raider'
+    if(p.layer==='nest')p.name=p.roaming?landmarks[p.near].name+' / roaming Hollow':p.cast.length>1?landmarks[p.near].name+' nest':variants[p.cast[0]]+' nest'
     if(p.layer==='haunt')p.name=variants[p.portrait||p.cast[0]]
-    if(p.layer==='patrol')p.name=landmarks[p.near].name+' watch'
+    if(p.layer==='patrol')p.name=landmarks[p.near].name+(p.stops?' patrol':' watch')
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     const hints=p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
     p.query=[p.name,p.id,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
@@ -113,7 +113,7 @@ Field.map=function(params){
           <div class="ligne"><h2>Enemy activity</h2><div class="actions"><button id="heat-off" class="mini">Turn off</button>${square('heat-fold','x','Close activity controls')}</div></div>
           <div class="tabs" aria-label="Enemy type">${['All','Militia','Raiders','Horrors'].map((v,i)=>`<button data-band="${i}">${v}</button>`).join('')}</div>
           <div class="gradient"><span>Less time</span><i></i><span>More time</span></div>
-          <p>First two minutes of ${heat.runs} simulated raids with a stationary player. Sampled every two seconds. Militia enter from 0:10, when out of sight. Brighter areas show more time spent here.</p>
+          <p>First two minutes of ${heat.runs} simulated raids with a stationary player. Sampled every two seconds. Militia arrive out of sight from ${heat.militiaStart} to ${heat.militiaReady} seconds. Watched approaches can delay them. Brighter areas show more time spent here.</p>
         </section>
         <div class="north" aria-hidden="true"><b>N</b><svg viewBox="0 0 28 36"><path d="M14 1L2 32l12-7z" fill="#fff3de"/><path d="M14 1l12 31-12-7z" fill="#ff4276"/></svg></div>
         <div class="map-buttons raised">${square('more','plus','Zoom in')}${square('less','minus','Zoom out')}${square('fit','focus','Fit district')}${square('widen','expand','Expand map')}</div>
@@ -126,7 +126,7 @@ Field.map=function(params){
         <div class="flag"><div class="tag">${icon('camera')} Photos</div>
           <label><select id="film-type" aria-label="Photo collection"><option value="places">Locations</option>
             ${photos.map(t=>`<option value="${t}">${types[t][0]}</option>`).join('')}
-            <option value="jobs">Contracts</option><option value="supplies">Supplies</option><option value="starts">Player spawns</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
+            <option value="jobs">Contracts</option><option value="supplies">Supplies</option><option value="starts">Shared starts</option><option value="occupied">Enemy spawns</option></select>${icon('down')}</label></div>
         ${square('prev-rail','prev','Previous places')}
         <div id="reel" aria-label="Featured photos"></div>
         ${square('next-rail','next','More places')}
@@ -147,7 +147,7 @@ Field.map=function(params){
   let heatVisible=params.has('activity'),heatType=clamp(Math.trunc(Number(params.get('activity'))||0),0,3)
   let heatFolded=heatVisible,restoreLayers=null
   let cx=(x0+x1)/2,cz=(z0+z1)/2,zoom=1,sw=0,sh=0,fit=1,ratio=1,px=1,frame=0
-  let showStarts=false,motion=false,targets=[],visible=[],filtered=null,hovered=null,timer
+  let compareWalks=!!last?.walk&&params.get('routes')==='1',showStarts=false,motion=false,targets=[],visible=[],filtered=null,hovered=null,timer
   const imageStore=new Map(),density=new Map()
   const world=([x,z])=>[cx+(x-sw/2)/px,cz+(z-sh/2)/px]
   const sx=x=>(x-cx)*px+sw/2,sy=z=>(z-cz)*px+sh/2
@@ -158,7 +158,7 @@ Field.map=function(params){
     store({district:K,light:mode==='night'?'night':null,pin:last?.id,shot:shot&&last?.shot!==shot.tag?shot.tag:null,
       base:layer==='plan'?null:layer,blend:layer==='compare'?mix:null,
       split:layer==='compare'&&curtain?1:null,markers:layer==='compare'&&withPins?1:null,activity:heatVisible?heatType:null,layers:normal?null:[...enabled].join(',')||'off',
-      view:zoom!==1||Math.abs(cx)>.5||Math.abs(cz)>.5?[cx,cz,zoom].map(q=>q.toFixed(2)).join(','):null})
+      routes:compareWalks?1:null,view:zoom!==1||Math.abs(cx)>.5||Math.abs(cz)>.5?[cx,cz,zoom].map(q=>q.toFixed(2)).join(','):null})
   }
   function render(){if(!frame&&!stop.signal.aborted)frame=requestAnimationFrame(draw)}
   function sync(){
@@ -254,8 +254,16 @@ Field.map=function(params){
     }
     t.fillStyle=heatVisible?'rgba(4,9,18,.46)':layer==='plan'?'rgba(6,16,24,.25)':'rgba(4,12,18,.12)'
     t.fillRect(a,b,width,height)
-    t.strokeStyle='#bccbc745';t.lineWidth=1;t.strokeRect(a,b,width,height)
+    // The sheet bounds are a printing margin. Follow the actual fence,
+    // including the cut at the tracks, on both projections and activity.
+    t.save()
+    t.beginPath()
+    for(const [x,z] of d.perimeter)t.lineTo(sx(x),sy(z))
+    t.closePath()
+    t.strokeStyle='#bccbc785';t.lineWidth=1.25;t.stroke()
+    t.clip()
     if(heatVisible)t.drawImage(field(heatType),a,b,width,height)
+    t.restore()
     const step=px<2.8?100:px<7?50:25
     t.lineWidth=.75;t.strokeStyle='#e1ecde27';t.setLineDash([3,5])
     t.beginPath()
@@ -319,6 +327,8 @@ Field.map=function(params){
     const ordered=filtered||visible
     for(const p of (last?[last,...ordered.filter(q=>q!==last)]:ordered)){
       if(p.layer==='building')continue
+      // One icon when the two views of a shared entrance are both on.
+      if(p.entry&&p!==last&&!filtered&&enabled.has('start'))continue
       if(publicMap&&p!==last&&photos.includes(p.layer)&&!filtered){
         const owner=points[images[p.shot].group]
         if(owner!==p&&owner&&enabled.has(owner.layer)&&['start','exit','span','detail','loot'].includes(images[p.shot].kind))continue
@@ -413,6 +423,61 @@ Field.map=function(params){
     t.strokeStyle='#b2ffeb';t.lineWidth=1.5;t.stroke()
     ring(x,y,5,mint,'#06171a',2)
   }
+  // Show both journeys only on request. Keep the photo, filters and
+  // selected pin intact while the user compares the first part of the walk.
+  function walkControl(p){
+    const end=points[p.walk.to]
+    const [street,side]=p.walk.paths
+    return `<button class="compare-walks" aria-pressed="${compareWalks}">
+      <span>${compareWalks?'Hide routes':'Compare routes'} to ${end.name}</span>
+      <span><b>Main · ${street.length} m</b><b>Service · ${side.length} m</b></span>
+    </button>`
+  }
+  function walkLines(){
+    const trip=last.walk
+    t.save()
+    for(const [i,path] of trip.paths.entries()){
+      t.beginPath()
+      for(const [x,z] of path.points)t.lineTo(sx(x),sy(z))
+      t.setLineDash(i?[8,8]:[])
+      t.lineWidth=6;t.strokeStyle='#081218de';t.stroke()
+      t.lineWidth=3;t.strokeStyle=i?'#ffe07d':'#76ffdc';t.stroke()
+    }
+    t.restore()
+    const to=points[trip.to]
+    ring(sx(to.x),sy(to.z),16,'#0d151b88','#fff6de',2)
+  }
+  function comparePaths(button){
+    if(!last?.walk)return
+    compareWalks=!compareWalks
+    button.setAttribute('aria-pressed',compareWalks)
+    button.firstElementChild.textContent=(compareWalks?'Hide routes':'Compare routes')+' to '+points[last.walk.to].name
+    if(compareWalks){
+      if(layer==='compare'&&!withPins){withPins=true;setVisible()}
+      const [width,height]=freeMap()
+      const xs=[],zs=[]
+      // Frame both early choices on a phone as well as a wide map. The
+      // complete walks continue beyond this view and stay visible on zoom.
+      for(const {points:path} of last.walk.paths){
+        let left=180
+        for(const [i,[x,z]] of path.entries()){
+          if(i){
+            const [u,v]=path[i-1],span=Math.hypot(x-u,z-v)
+            if(span>left){
+              xs.push(u+(x-u)*left/span);zs.push(v+(z-v)*left/span)
+              break
+            }
+            left-=span
+          }
+          xs.push(x);zs.push(z)
+        }
+      }
+      const x=Math.min(...xs),z=Math.min(...zs),right=Math.max(...xs),bottom=Math.max(...zs)
+      zoom=Math.max(1.01,Math.min(width/(right-x+44),height/(bottom-z+60))/fit)
+      centre({x:(x+right)/2,z:(z+bottom)/2},false)
+    }else centre(last,true)
+    moved()
+  }
   function roads(){
     if(px<2||!enabled.has('place'))return
     t.font='700 11px Mono, monospace';t.lineWidth=3.5
@@ -440,6 +505,8 @@ Field.map=function(params){
     arrange()
     blocks.draw(t,sx,sy,px,sw,sh,enabled.has('building'),filtered,last,hovered)
     roads()
+    if(compareWalks&&last?.walk)walkLines()
+    if(last?.stops)for(const [x,z] of last.stops)ring(sx(x),sy(z),6,'#210c10a0',hot,2)
     if(last?.scatter&&(showStarts||!shot?.occupied))for(const [x,z] of last.scatter)ring(sx(x),sy(z),2.7,types[last.layer][2]+'a0','#22070abe',.8)
     if(last?.layer==='dwell')ring(sx(last.x),sy(last.z),7*px,'#fe307847',hot,1.5)
     if(shot){
@@ -504,7 +571,7 @@ Field.map=function(params){
   }
 
   const local=window.FieldHistory
-  const nearName=p=>landmarks[p.near].name
+  const nearName=p=>p.building||landmarks[p.near].name
   const isRoom=v=>points[v.tag]?.layer==='room'
   const viewName=v=>v.kind==='camp'?points[v.tag].name:v.kind==='start'?points[v.group].name:v.name
   const cameraData=v=>`${direction(v.yaw)} ${pad(bearing(v.yaw),3)}°`
@@ -527,9 +594,16 @@ Field.map=function(params){
   const extras=p=>{
     if(shot&&p.id===shot.tag&&(supplies.includes(shot.group)||points[shot.group]?.layer==='job'))p=points[shot.group]
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
-    if(p.trials)return `${shot?.occupied?`<div class="field-key">
-        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${p.size[0]}–${p.size[1]} guards</strong> on watch. `:''}${p.at?'Arrived during <strong>0:10–0:11</strong> in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
-    if(p.layer==='start')return '<p>Two guaranteed extractions on the opposite side. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
+    if(p.trials){
+      const [low,high]=p.strength||p.size||[]
+      const group=low===high?(low===1?'1 guard':low+' guards'):low+'–'+high+' guards'
+      const route=p.stops?'<p>Patrols visit the three marked stops. Watch the side streets too. If a stop is exposed they can walk in from cover.</p>':''
+      const shared=p.entry?'<p>Players and AI raiders can arrive here. The entrance view shows the way in and both exits.</p>'+resultButton(points[p.entry]):''
+      return `${shot?.occupied?`<div class="field-key">
+        <span>Camera</span><span>Enemy</span><span>Earlier positions</span></div>`:''}<p>${p.size?`<strong>${group}</strong> ${p.stops?'on patrol':'on watch'}. `:''}${p.layer==='patrol'?'On duty by 15 seconds in':'Present at the start of'} <strong>${p.trials} of ${heat.runs} simulated raids</strong>. ${p.scatter.length>1&&!shot?.occupied?'Dots show starting positions.':''}</p>${p.scatter.length>1&&shot?.occupied?`<button class="scatter" aria-pressed="${showStarts}">${icon('heat')} All starting positions ${icon('check')}</button>`:''}`
+        +route+shared
+    }
+    if(p.layer==='start')return '<p>Players and AI raiders draw from the same entrances. Occupied or exposed starts are ruled out.</p>'+resultButton(points[p.rival])+'<p>Both routes end at the same shared start. Your two guaranteed extractions are on the opposite side of the district. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
     if(p.layer==='job')return (p.stair?resultButton(points[p.stair]):'')+resultButton(points[p.landmark])
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
@@ -631,13 +705,14 @@ Field.map=function(params){
     readout.innerHTML=`<div class="ligne card-top">
         <div class="tag">${icon(glyph)} ${pinNames[p.layer]||category}</div><div class="actions">
         ${square('bookmark','save',seen.has(p.id)?'Remove from saved places':'Save place')}${square('dismiss','x','Close place')}</div></div>
-      <div class="card-copy"><h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'?d.name:nearName(p)} &nbsp;/&nbsp; ${p.id}</small>
-        ${building?blocks.details(p):p.layer==='job'?objective(p):''}</div>
+      <div class="card-copy"><h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'?d.name:(p.room&&!p.level?p.room:nearName(p))} &nbsp;/&nbsp; ${p.id}</small>
+        ${building?blocks.details(p):p.layer==='job'?objective(p):p.walk?walkControl(p):''}</div>
       ${shot?`${switches(shot)}
       <button class="open-shot" aria-label="Open photo">${imageFor(shot)}<span>${icon('full')} Open photo</span></button>`:''}
       <div class="under">${shot?`<div class="ligne caption"><b>${shot.occupied?'In motion · +'+shot.seconds+'s':kinds[shot.kind]||shot.name}</b><span>${cameraData(shot)}</span></div>
       ${angles(shot)}${links(shot)}`:''}${building?'':blocks.details(p)}${extras(p)}${related(p)}
-      ${!shot?`<button class="go-detail" data-pin="${p.near}">${icon('camera')} Nearby photo · ${nearName(p)} ${icon('arrow')}</button>`:''}
+      ${p.inside?`<button class="go-detail" data-pin="${p.inside}">${icon('building')} Entrances · ${p.building} ${icon('arrow')}</button>`:
+        !shot?`<button class="go-detail" data-pin="${p.near}">${icon('camera')} Nearby photo · ${nearName(p)} ${icon('arrow')}</button>`:''}
       ${extrasList.length?`<details class="also"><summary>Nearby markers (${extrasList.length})</summary>${extrasList.map(resultButton).join('')}</details>`:''}
       </div>`
     $('#bookmark').setAttribute('aria-pressed',seen.has(p.id))
@@ -669,7 +744,7 @@ Field.map=function(params){
   }
   function closePlace(){
     if(walk.open)walk.close()
-    last=shot=null;neighbours=[]
+    compareWalks=false;last=shot=null;neighbours=[]
     inspect();constrain();setVisible();keep()
   }
   function centre(p,focus){
@@ -687,7 +762,7 @@ Field.map=function(params){
   function choose(p,stack=[],focus=true,v=images[p?.shot]){
     if(!p)return
     panel(false);hideTip();heatFolded=true
-    last=p;shot=v;if(!v?.night||mode!=='night')mode='game'
+    compareWalks=false;last=p;shot=v;if(!v?.night||mode!=='night')mode='game'
     if(layer==='compare')withPins=true
     neighbours=stack
     setVisible()
@@ -733,6 +808,7 @@ Field.map=function(params){
     else if(button.id==='angle-next')step(1)
     else if(button.id==='compare'){mode='compare';showWalk()}
     else if(button.id==='dismiss'){closePlace();canvas.focus()}
+    else if(button.classList.contains('compare-walks'))comparePaths(button)
     else if(button.classList.contains('scatter')){
       showStarts=!showStarts;button.setAttribute('aria-pressed',showStarts);render()
     }

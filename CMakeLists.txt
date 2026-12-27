@@ -163,10 +163,26 @@ set(RETIRED_DISTRICT_FILES)
 foreach(name IN ITEMS switchyard breakwater meridian)
   list(APPEND RETIRED_DISTRICT_FILES "${CMAKE_BINARY_DIR}/assets/${name}.bin.gz" "${CMAKE_BINARY_DIR}/assets/${name}-map.bin.gz")
 endforeach()
+if(DC_HIGHCROSS)
+ add_executable(dc-paths tools/districts/paths.cpp)
+ target_link_libraries(dc-paths PRIVATE sim)
+ set(PATH_DISTRICTS highcross)
+ if(DC_BLACKPINE)
+  list(APPEND PATH_DISTRICTS blackpine)
+ endif()
+ foreach(area IN LISTS PATH_DISTRICTS)
+  set(graph "${DISTRICT_DIR}/${area}-paths.bin.gz")
+  add_custom_command(OUTPUT "${graph}"
+    COMMAND dc-paths "${area}" "${graph}"
+    DEPENDS dc-paths VERBATIM)
+  list(APPEND DISTRICT_PATHS "${graph}")
+ endforeach()
+ add_custom_target(district-paths DEPENDS ${DISTRICT_PATHS})
+endif()
 add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E rm -f ${RETIRED_DISTRICT_FILES}
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS} ${DISTRICT_PATHS}
     ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
@@ -178,6 +194,9 @@ if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/assets/audio")
 endif()
 add_dependencies(district district-layout district-maps district-prints works-prints)
 add_dependencies(sim district-layout)
+if(DC_HIGHCROSS)
+ add_dependencies(district district-paths)
+endif()
 add_executable(voice-encode EXCLUDE_FROM_ALL tools/voice-encode.cpp)
 target_link_libraries(voice-encode PRIVATE PkgConfig::runtime)
 add_executable(voice-room EXCLUDE_FROM_ALL tools/voice-room.cpp)
@@ -346,7 +365,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/art/models/native/courier-lod0.glb")
   add_test(NAME model-authoring COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/models.py")
  endif()
- foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison district-activity crossfire street-contact relief arrivals rivals routes encounters avoidance battlefield footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
+ foreach(probe IN ITEMS return-field pressure particles choir raid-clock terrain puddles visitors haunt-audio undertide pockets condition armour flight charges injuries watch contact navigation gates garrison district-spawns district-activity crossfire street-contact relief arrivals rivals routes encounters avoidance battlefield footsteps pulses voices weather stacks stowed ammo-storage ammo frames fire impacts-audio instances wave acoustics replication link)
   add_executable(${probe}-tests tests/${probe}.cpp)
   if(probe IN_LIST scenario_tests)
    target_link_libraries(${probe}-tests PRIVATE sim-scenario)
@@ -355,6 +374,9 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
   endif()
   add_test(NAME ${probe} COMMAND ${probe}-tests)
  endforeach()
+ # Both routes at every start, including slow approaches. This simulates
+ # more than nine hours of game time even before the final missing starts.
+ set_tests_properties(street-contact PROPERTIES TIMEOUT 5400)
  add_executable(portal-tests tests/acoustics.cpp)
  target_link_libraries(portal-tests PRIVATE sim)
  add_test(NAME portals COMMAND portal-tests)

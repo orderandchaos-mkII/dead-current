@@ -20,6 +20,7 @@ mod elevations;
 mod rail;
 mod roofline;
 mod shops;
+pub(crate) use shops::mounted;
 pub(crate) use avenue::signals;
 mod domestic;
 mod fittings;
@@ -51,6 +52,7 @@ mod tests;
 mod trade;
 use enamel::*;
 use hardware::*;
+pub(crate) use hardware::print as print_sheet;
 
 // North Steps, Infirmary, Civic Offices, Station, Market, Heat Works.
 const PRECINCTS: [Dye; 6] = [HOT_PINK, ACID, RUBINE, ELECTRIC, ACID, RUBINE];
@@ -60,25 +62,28 @@ pub(crate) use interiors::{palettes, placard, plant};
 #[cfg(test)]
 pub(crate) use tests::test_sections;
 
-pub const BOUNDS: [f32; 4] = [-300., -420., 300., 420.];
-// A raid picks one haunt in each column. Use the full length of the city.
+pub const BOUNDS: [f32; 4] = [-416., -420., 416., 420.];
+// A raid picks one haunt from each set of five. Use the full length of the city.
 // The solver checks the clearance from patrols, nests and player starts.
-pub const HAUNTS: [[f32; 2]; 12] = [
-    // West. Estate walk, rear lane, parcel exchange, return loop.
+pub const HAUNTS: [[f32; 2]; 15] = [
+    // West. Coach apron, estate walk, rear lane, parcel exchange, return loop.
+    [-336., -271.],
     [-193., -327.],
     [-177., -106.],
     [-106., 21.],
-    [-178., 256.],
+    [-138., 231.],
     // Station Avenue. Ambulance run, records, viaduct, freight approach.
     [3., -270.],
     [-7., -90.],
     [-3., 24.],
+    [39., 142.], // delivery loop behind the music cafe
     [3., 215.],
     // East. Clinic stores, Factory Street, railway approach, heat siding.
-    [218., -294.],
+    [199., -286.],
     [167., -170.],
     [170., 38.],
     [165., 178.],
+    [363., 294.], // behind the ash trucks
 ];
 
 // F6 follows the transit service. F7 pairs this face of the building
@@ -87,16 +92,16 @@ pub const HAUNTS: [[f32; 2]; 12] = [
 pub const VISITS: [(&str, [f32; 2]); 12] = [
     ("C01", [22., -112.5]),
     ("C03", [-22.5, -100.5]),
-    ("A03", [-162.5, -368.5]),
+    ("A03", [-164.09, -367.856]),
     ("A01", [-160., -283.5]),
     ("B04", [-82.5, -332.]),
     ("B01", [20.5, -288.]),
-    ("D03", [-37.5, 4.]),
+    ("D03", [-34.366, 4.013]),
     ("D01", [-120.5, 4.]),
-    ("D12", [65., 34.]),
+    ("D12", [62.653, 34.185]),
     ("E01", [-146., 107.]),
     ("F01", [134., 219.5]),
-    ("F17", [-200., 302.5]),
+    ("F17", [373.65, 304.005]),
 ];
 
 pub const LANDMARKS: &[(&str, &str)] = &[
@@ -134,6 +139,8 @@ pub fn build(s: &mut MeshStream, solved: &SolvedScene) {
     shops::build(s, solved);
     roofline::build(s, solved);
     rail::build(s);
+    crate::cordon::railway(s, false);
+    crate::compounds::build(s, &solved.terrain, false);
     avenue::build(s);
     interiors::build(s, solved);
     forecourts::build(s);
@@ -180,7 +187,7 @@ pub fn foundation() -> TerrainField {
 pub fn ground(s: &mut MeshStream, terrain: &TerrainField) {
     // Keep most of the foundation coarse. Split at both toes of the
     // ramps, so the service floor never pokes through the drain channels.
-    let mut xs: Vec<_> = (-40..=40).map(|i| (i * 10) as f32).collect();
+    let mut xs: Vec<_> = (-47..=47).map(|i| (i * 10) as f32).collect();
     xs.extend([132., 134., 136., 138., 142., 144., 146., 148., 152.]);
     let mut zs: Vec<_> = (-48..=48).map(|i| (i * 10) as f32).collect();
     zs.extend([-22., -18., -16., -14., -12., 42., 44., 46., 48., 52., 54., 56., 58.]);
@@ -200,7 +207,7 @@ pub fn street_plan(urban: &mut UrbanContext) {
     let lamps = std::mem::take(&mut urban.street_lamps);
     *urban = UrbanContext::default();
     urban.resolved_walls = walls.into_iter().filter(|w| w.kind == "user").collect();
-    urban.street_lamps = lamps.into_iter().filter(|p| p.x.abs() > 17.).collect();
+    urban.street_lamps = lamps.into_iter().filter(|p| p.x.abs() > 17. && !crate::cordon::outside(crate::cordon::HIGHCROSS,p.x,p.z,0.)).collect();
     for i in -15..=15 {
         // A six metre break in the rhythm puts the hospital pair clear
         // of the coach roof, with a sightline between both pools.
@@ -219,7 +226,7 @@ pub fn street_plan(urban: &mut UrbanContext) {
     }
 }
 
-pub fn podiums() -> Vec<[f32; 9]> {
+pub fn podiums() -> Vec<[f32; 10]> {
     blocks::wings().map(|wing| wing.footprint()).collect()
 }
 
@@ -233,5 +240,6 @@ pub fn shelter(solved: &SolvedScene) -> Vec<[f32; 5]> {
         .chain(roofline::shelter())
         .chain(shops::shelter(solved))
         .chain(gates::shelter())
+        .chain([crate::compounds::canopy(false)])
         .collect()
 }

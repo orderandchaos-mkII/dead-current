@@ -22,7 +22,7 @@ pub(super) fn run(f: Frame, x: f32, y: f32, z: f32, angle: f32) -> Frame {
 }
 
 // Shared with highcross-art.cpp. Preserve all four corners through batching.
-pub(super) fn print(s: &mut MeshStream, f: Frame, id: u8, x: f32, y: f32, z: f32, w: f32, h: f32, lit: bool) {
+pub(crate) fn print(s: &mut MeshStream, f: Frame, id: u8, x: f32, y: f32, z: f32, w: f32, h: f32, lit: bool) {
     if s.recording() {
         return;
     }

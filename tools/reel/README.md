@@ -1,6 +1,6 @@
 # Dead Current · The Last Broadcast
 
-[Watch the 30-second cut](../../captures/Dead-Current-Share.mp4) · [Score](../../captures/audio/The-Last-Broadcast.wav)
+[Watch the 30-second cut](../../captures/Dead-Current-Share.mp4) · [Score](../../captures/audio/The-Last-Broadcast.m4a)
 
 The 1080p mastering copy is produced locally at `captures/Dead-Current-Showreel.mp4`. The repository carries the smaller share cut.
 

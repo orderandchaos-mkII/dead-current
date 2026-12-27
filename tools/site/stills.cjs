@@ -60,7 +60,7 @@ function sheet(id,cols,frames,width=640){
   sheets[id]={cols,frames,width}
 }
 const each=fn=>[...'HP'].flatMap(fn)
-sheet('First-Steps',3,[3,4].flatMap(k=>seq(6,i=>'starts/start-'+k+'-'+i)))
+sheet('First-Steps',6,[3,4].flatMap(k=>seq(24,i=>'starts/start-'+k+'-'+i)),480)
 sheet('Thresholds',4,each(k=>seq(4,i=>'dusk/'+k+'-exit'+i)))
 sheet('gates',3,districts.flatMap(d=>seq(3,i=>'fixtures/'+d+'-gate-'+i)))
 sheet('districts',4,each(k=>seq(7,i=>['dusk/'+k+'-front'+i,'dusk/'+k+'-inside'+i]).flat()),512)
@@ -73,7 +73,14 @@ const fields=[
 ]
 fields.forEach((tags,i)=>sheet('field-'+(i+1),3,words(tags).map(tag=>(i===4?'night/':'dusk/')+tag)))
 sheet('squads/squads',3,patrols.map(id=>'moving/'+id+'-1'))
-sheet('squads/squad-patrol',3,each(k=>[33,36,41].map(i=>'moving/'+k+'N0'+i+'-1')))
+// The camera records in roster order. Published IDs stay stable when
+// territory slots are added to the middle of a roster.
+function subject(k,number){
+  const slot=require('./watch.cjs').slots.findIndex(s=>s.number===number)
+  assert(slot>=0)
+  return 'moving/'+k+'N'+String(slot+1).padStart(3,'0')+'-1'
+}
+sheet('squads/squad-patrol',3,each(k=>[33,55,101].map(n=>subject(k,n))))
 sheet('squads/squad-interiors',2,words('HN001 PN003 HN003 PN004').map(id=>'moving/'+id+'-1'))
 sheet('Raid-Clock',2,words('normal exits warning counting').map(tag=>'clock/clock-'+tag),960)
 sheet('Papers',2,seq(8,i=>'raid/paper'+i),960)
@@ -103,7 +110,7 @@ function raw(key){
   const dir=/^(?:dusk|night|moving|fixtures)\//.test(key)?out:path.join(out,'stills')
   return path.join(dir,key+'.png')
 }
-const dest=id=>path.join(capture,id+'.png')
+const dest=id=>path.join(capture,id+'.webp')
 function publish(){
   const keys=new Set([...Object.values(singles),...Object.values(web),...Object.values(sheets).flatMap(s=>s.frames)])
   const digest=revision(),dirs=new Set()
@@ -125,12 +132,14 @@ function publish(){
   }
   // GL supplies the composited screen colour plus the last draw's alpha.
   // Preserve the screen RGB exactly, including translucent HUD panels.
-  for(const [id,source] of Object.entries(singles)){
-    const file=output(dest(id))
-    execFileSync(ffmpeg,['-v','error','-xerror','-y','-i',raw(source),
-      '-frames:v','1','-pix_fmt','rgb24','-pred','mixed',file])
-    still.source(file,true)
+  const encoded=new Map()
+  function picture(source,target){
+    if(encoded.has(source))return fs.copyFileSync(encoded.get(source),target)
+    execFileSync('cwebp',['-quiet','-noalpha','-sharp_yuv','-q','91',raw(source),'-o',target])
+    still.published(fs.readFileSync(target),target)
+    encoded.set(source,target)
   }
+  for(const [id,source] of Object.entries(singles))picture(source,output(dest(id)))
   for(const [id,{cols,frames,width}] of Object.entries(sheets)){
     const tile='scale='+width+':-1:flags=lanczos,tile='+cols+'x'+frames.length/cols+':padding=4:color=0x080d12'
     const file=output(dest(id))
@@ -140,18 +149,22 @@ function publish(){
     const list=file+'.ffconcat'
     const paths=frames.map(key=>path.relative(out,raw(key)).split(path.sep).join('/'))
     fs.writeFileSync(list,paths.map(p=>'file '+p+'\n').join(''))
+    const png=file+'.png'
     try{
       execFileSync(ffmpeg,[
         '-v','error','-xerror','-nostdin','-y','-f','concat','-i',list,
-        '-vf',tile,'-frames:v','1','-pix_fmt','rgb24',file
+        '-vf',tile,'-frames:v','1','-pix_fmt','rgb24',png
       ])
-    }finally{fs.unlinkSync(list)}
+      execFileSync('cwebp',['-quiet','-noalpha','-sharp_yuv','-q','92',png,'-o',file])
+    }finally{
+      fs.unlinkSync(list)
+      if(fs.existsSync(png))fs.unlinkSync(png)
+    }
     checkSheet(file,sheets[id])
   }
   for(const [id,source] of Object.entries(web)){
     const file=output(path.join(gallery,id+'.webp'))
-    execFileSync('cwebp',['-quiet','-noalpha','-sharp_yuv','-q','89',raw(source),'-o',file])
-    still.published(fs.readFileSync(file),file)
+    picture(source,file)
   }
   for(const {source,target} of pending){
     fs.mkdirSync(path.dirname(target),{recursive:true})
@@ -160,12 +173,10 @@ function publish(){
 }
 function checkSheet(file,{cols,frames,width}){
   const data=fs.readFileSync(file),rows=frames.length/cols
-  assert.equal(data[25],2,file+' must be an opaque contact sheet')
-  assert.equal(data.readUInt32BE(16),width*cols+4*(cols-1),file)
-  assert.equal(data.readUInt32BE(20),width*9/16*rows+4*(rows-1),file)
+  still.published(data,file,width*cols+4*(cols-1),width*9/16*rows+4*(rows-1))
 }
 function check(){
-  for(const id of Object.keys(singles))still.source(dest(id),true)
+  for(const id of Object.keys(singles))still.published(fs.readFileSync(dest(id)),dest(id))
   for(const [id,layout] of Object.entries(sheets))checkSheet(dest(id),layout)
   const files=Object.keys(web).map(id=>id+'.webp').sort()
   assert.deepEqual(fs.readdirSync(gallery).filter(f=>!f.startsWith('.')).sort(),files)

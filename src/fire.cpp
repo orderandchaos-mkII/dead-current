@@ -5,7 +5,7 @@ namespace {
 // The basement and upper floors occupy an isolated strip to the east of
 // the street grid. Keep a miss on its own floor, including in a rewind.
 Ray shotRay(Vec from,float eye,float yaw,float pitch,PulseProfile profile,int area) {
-    const bool other=mapSize::full && from.x>350;
+    const bool other=mapSize::remoteFloor(area,from.x);
     const Vec center=other?Vec{408,0}:Vec{};
     const Vec bounds=other?Vec{58,486}:Vec{mapSize::widthLimit(area)+2.35f,mapSize::depthLimit(area)+2.35f};
     auto end=[](float offset,float step,float bound) {

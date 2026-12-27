@@ -213,7 +213,7 @@ void sights(App &app) {
                     const auto aim=(target[n].p+target[n+1].p+target[n+2].p)*(1.f/3);
                     const auto use=pointAt(app,aim);
                     if(use.k==i && use.op==(s.loose()?Action::Pickup:Action::Inspect)) {
-                        if(string(s.name).find("Rack ")==0) {
+                        if(s.rack) {
                             // Replay the real sight prompt with ordinary storage.
                             // The item, mesh and prompt all have to go away.
                             const auto gear=g.p[0].gear;
@@ -254,7 +254,7 @@ void inventory(Game &g,Renderer &r) {
     // their inventory. Test the actual surface pose of every possible frame.
     for(int i=0;i<int(sites.size());++i) {
         const Site &s=sites[i];
-        if(string(s.name).find("Rack ")==0) {
+        if(s.rack) {
             // Check rare substitutes too. At minimum rack scale the nearest
             // front edge is 19.26 cm away and the cross brace is at the back.
             for(unsigned seed=0;seed<256;++seed) {
@@ -311,7 +311,7 @@ void inventory(Game &g,Renderer &r) {
         draws+=stocked;
     }
     if(mapSize::full) {
-        const int guaranteedTins[]={8,12,3,11,8}, upstairsKits[]={5,4,10,7,7};
+        const int guaranteedTins[]={8,12,3,18,28}, upstairsKits[]={5,4,10,8,7};
         static_assert(std::size(guaranteedTins)>=districtCount && std::size(upstairsKits)>=districtCount);
         CHECK(tins==guaranteedTins[g.bits.district] && caches==12 && counter>0 && crate>0);
         CHECK(std::count_if(sites.begin(),sites.end(),[](const Site &s) {

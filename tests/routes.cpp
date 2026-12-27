@@ -103,7 +103,7 @@ void regions(int district) {
             int mask=1<<g.p[j].spawn;
             CHECK(!(mask&used));
             used|=mask;
-            if (!j) all|=mask;
+            all|=mask;
             int exits=0;
             for(int k=0;k<4;k++) if(g.p[j].exits&(1<<k)) {
                 ++exits;
@@ -139,7 +139,7 @@ void regions(int district) {
             CHECK(g.p[0].result==1);
         }
     }
-    CHECK(all==63 && watch==63 && surge==10);
+    CHECK(all==(1<<world(g.bits).spawns.size())-1 && watch==63 && surge==10);
     CHECK(randomExit==(15^(1<<serviceExit(g.bits))) && onCall>38 && onCall<98);
     CHECK(full>75*drops && full<132*drops);
     std::cout<<world(g.bits).name<<" / "<<drops<<" hidden caches per map, 144 runs with "<<total

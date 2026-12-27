@@ -14,7 +14,7 @@ from zipfile import ZipFile
 import numpy as np
 from edit_angles import FF, WORK, ROOT, EDIT, MIX, FILMS, MARKS, shots
 from edit_projects import PUBLIC, project
-from record_angles import CAST, ROLLS, NIGHT_ROLLS, stem
+from record_angles import camera_file, CAST, ROLLS, NIGHT_ROLLS, stem
 
 
 def decode(path, count, fps, grid=0, *, tagged=True):
@@ -59,7 +59,7 @@ def reels(subjects,night=False):
         rolls={}
         for i,lens in enumerate(sorted(lenses[k])):
             key=stem(k,lens)
-            negative=decode(directory/'Media'/(key+'.mov'),n,60)
+            negative=decode(camera_file(directory,key),n,60)
             proxy=decode(directory/'Proxy'/(key+'.mp4'),n,60)
             y,x=54*(i//cols),96*(i%cols)
             tile=multi[:,y:y+54,x:x+96]
@@ -91,7 +91,7 @@ def lighting():
         assert s.start==end
         k,letter=int(s.source[0]),s.source[1]
         for start,folder in [(0,WORK),(96,WORK/'Blackout')]:
-            key=folder/'Media'/(stem(k,letter)+'.mov')
+            key=camera_file(folder,stem(k,letter))
             if key not in seen:
                 n=json.loads((folder/(CAST[k]+'.json')).read_text())['frames']
                 seen[key]=decode(key,n,60)

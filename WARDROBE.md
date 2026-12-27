@@ -1,6 +1,6 @@
 # Character editor
 
-Press **W** at the safehouse or deployment screen to edit your [character](captures/roster.png). On the raid report, **W** also previews your latest clothing drop. **R** opens the voice row with your saved outfit.
+Press **W** at the safehouse or deployment screen to edit your [character](captures/roster.webp). On the raid report, **W** also previews your latest clothing drop. **R** opens the voice row with your saved outfit.
 
 Choose a face, hair, voice and clothing independently. Pick a collar, arm detail, utility item and back tool to finish the outfit. For example, you can wear the Tram scarf with a Split duster, the field radio and a pair of climbing poles. Your choices survive death.
 

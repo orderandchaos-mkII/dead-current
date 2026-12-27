@@ -5,7 +5,7 @@ const precincts=['North Steps','Infirmary','Civic Offices','Station','Market','H
 const ink='#090b13',paper='#f6f8ff',rubine='#d10052',pink='#ff42ab',acid='#b1fc1a',electric='#008fff'
 const tabs=[pink,acid,rubine,electric,acid,rubine]
 const tabFor=address=>tabs[address.charCodeAt(0)-65]
-const alternatives=['Washing yards','Garden wall','Hospital deliveries','West cold stores','Hire cars','Tram depot']
+const alternatives=survey.entryNames
 const num=n=>String(n).padStart(2,'0')
 const title=s=>s.replace(/-/g,' ').replace(/^\w/,c=>c.toUpperCase())
 const el=(parent,type,txt,fn)=>{
@@ -81,7 +81,7 @@ function locate(){
   $('routes').value='-1'
   switchTo('plan')
   const [x,z]=frames[active][5]
-  const cx=building.x+building.w/2,cz=building.z+building.d/2
+  const cx=building.x,cz=building.z
   zoomTo((cx+x)/2,(cz+z)/2,Math.min(5,380/(Math.max(Math.abs(x-cx),Math.abs(z-cz))+40)))
   if(matchMedia('(max-width:800px)').matches)$('map').scrollIntoView({block:'center'})
 }
@@ -155,8 +155,8 @@ on('find',()=>{
   centre()
   if(matchMedia('(max-width:800px)').matches)$('map').scrollIntoView({block:'center'})
 })
-function centre(){zoomTo(building.x+building.w/2,building.z+building.d/2,5.2)}
-el($('routes'),'option','All six starts').value=-1
+function centre(){zoomTo(building.x,building.z,5.2)}
+el($('routes'),'option','All '+spawns.length+' starts').value=-1
 for(const [i,name] of alternatives.entries())el($('routes'),'option',num(i+1)+'   /   '+name).value=i
 function trace(i){
   route=i
@@ -185,6 +185,10 @@ function svg(parent,type,attributes={},text=''){
 }
 const shape=(p,d,fill,stroke='none',width=.05)=>svg(p,'path',{d,fill,stroke,'stroke-width':width})
 const textAt=(p,x,y,text,fill='#384565',size=.58)=>svg(p,'text',{x,y,fill,'font-size':size,'font-family':'Overpass,monospace'},text)
+function floorPoint(b,x,z){
+  const c=Math.cos(b.theta),s=Math.sin(b.theta),u=x-b.x,v=z-b.z
+  return [b.w/2+u*c+v*s,b.d/2+v*c-u*s]
+}
 function entrances(root,scale){
   $('passage').hidden=floor!==0
   const list=$('sills')
@@ -194,8 +198,9 @@ function entrances(root,scale){
   const marks=svg(root,'g',{class:'markers'})
   for(const [i,[x,z,width,gate,nx,nz]] of building.doors.entries()){
     const letter=String.fromCharCode(65+i)
-    const side=nx<0?'West':nx>0?'East':nz<0?'North':'South'
-    const badge=svg(marks,'g',{transform:'translate('+(x-building.x+nx*1.53)+' '+(z-building.z+nz*1.53)+')'})
+    const side=['North','North-east','East','South-east','South','South-west','West','North-west'][(8+Math.round(Math.atan2(nx,-nz)*4/Math.PI))%8]
+    const [u,v]=floorPoint(building,x+nx*1.53,z+nz*1.53)
+    const badge=svg(marks,'g',{transform:'translate('+u+' '+v+')'})
     svg(badge,'circle',{r:.75*scale,fill:'#17552c'})
     textAt(badge,0,.38*scale,letter,'white',scale*1.11).setAttribute('text-anchor','middle')
     const row=el(list,'button')
@@ -237,7 +242,7 @@ function floorPlan(){
   $('details').textContent=f.front+' + '+f.back+'   /   '+(f.cells.length*9)+' m²   /   '+f.stock.length+(f.stock.length===1?' search site':' search sites')
   const dest=$('drawing')
   dest.replaceChildren()
-  const root=svg(dest,'svg',{viewBox:[-2.8,-2.8,w+5.6,d+6.8].join(' '),role:'img','aria-label':f.title+' floor plan looking north'})
+  const root=svg(dest,'svg',{viewBox:[-2.8,-2.8,w+5.6,d+6.8].join(' '),role:'img','aria-label':f.title+' floor plan in building coordinates'})
   for(const [x,y,rear] of f.cells)
     svg(root,'rect',{x:x-1.5,y:y-1.5,width:3,height:3,fill:rear?'#ebeff8':'#ffffff',stroke:'#d7dce7','stroke-width':.025})
   function fixture([x,y,width,depth,a],name,fill='#afbece',stroke='#5d6c82'){
@@ -285,13 +290,15 @@ function floorPlan(){
   shape(root,'M0 '+(d+3)+'h3','none','#090b13',.12)
   for(const x of [0,3])shape(root,'M'+x+' '+(d+2.79)+'v.42','none','#090b13',.12)
   textAt(root,3.38,d+3.25,'3 m','#141e31',.85*scale)
-  textAt(root,w-1.5*scale,d+3.25,'N ↑','#141e31',.85*scale)
+  const arrowAt=w-1.65*scale
+  const north=textAt(root,arrowAt,d+3.25,'N ↑','#141e31',.85*scale)
+  north.setAttribute('transform','rotate('+(-building.theta*180/Math.PI)+' '+arrowAt+' '+(d+3.25)+')')
   entrances(root,scale)
   // The exact standing point and eye direction in the room photograph.
   // When tracing a gallery shot, show the photographer's position instead.
   const [,,key,,,[x,z,tx,tz]]=frames[active]
   const gallery=pin&&key===building.address+'.'+floor
-  const [a,b,c,e]=gallery?[x-building.x,z-building.z,tx-building.x,tz-building.z]:f.camera
+  const [a,b,c,e]=gallery?[...floorPoint(building,x,z),...floorPoint(building,tx,tz)]:f.camera
   const arrow=svg(root,'g',{class:'camera',transform:'translate('+a+' '+b+') rotate('+Math.atan2(c-a,b-e)*180/Math.PI+') scale('+scale+')'})
   svg(arrow,'title',{},gallery?'Return to photograph':'See inside '+f.title)
   shape(arrow,'M-.54 .47L0 -.78L.54 .47L0 .24Z','#090b13','#fff',.105)
@@ -317,8 +324,8 @@ function floorPlan(){
   bookmark()
 }
 
-// The chart is the game's 612 × 884 m print. The extra metres are the
-// bleed outside the 600 × 840 m cordon. Markers use world metres.
+// North-up survey, 400 × 416 cells at 2.125 metres per cell.
+const sheetWidth=850,sheetHeight=884
 const sheet=new Image()
 const map=$('map'),pen=map.getContext('2d')
 let X=0,Z=0,zoom=1,W=0,H=0,scale=1
@@ -328,8 +335,8 @@ const world=(x,y)=>[(x-W/2)/scale+X,(y-H/2)/scale+Z]
 const limit=(v,edge)=>Math.min(edge,Math.max(-edge,v))
 function zoomTo(x,z,k){
   zoom=Math.min(12,Math.max(1,k))
-  X=limit(x,306*(1-1/zoom))
-  Z=limit(z,442*(1-1/zoom))
+  X=limit(x,sheetWidth*.5*(1-1/zoom))
+  Z=limit(z,sheetHeight*.5*(1-1/zoom))
   paint()
 }
 function zoomAt(k,x=W/2,y=H/2){
@@ -375,14 +382,13 @@ function paint(){
     map.width=Math.round(W*res);map.height=Math.round(H*res)
   }
   pen.setTransform(res,0,0,res,0,0)
-  scale=Math.min((W-24)/612,(H-42)/884)*zoom
+  scale=Math.min((W-24)/sheetWidth,(H-42)/sheetHeight)*zoom
   pen.fillStyle=ink;pen.fillRect(0,0,W,H)
-  const [left,top]=view(-306,-442)
-  if(sheet.naturalWidth)pen.drawImage(sheet,left,top,612*scale,884*scale)
-  const [west,north]=view(-300,-420)
-  const [east,south]=view(300,420)
-  pen.strokeStyle='#91a2bf68';pen.lineWidth=.8
-  pen.strokeRect(west,north,east-west,south-north)
+  const [left,top]=view(-sheetWidth/2,-sheetHeight/2)
+  if(sheet.naturalWidth)pen.drawImage(sheet,left,top,sheetWidth*scale,sheetHeight*scale)
+  const [west,north]=view(-416,-420)
+  const [east,south]=view(416,420)
+  path([...survey.perimeter,survey.perimeter[0]].map(p=>view(...p)),'#91a2bfba',1.2)
   const cell=scale<2?100:25
   const [x0,z0]=world(0,0),[x1,z1]=world(W,H)
   for(let i=Math.floor(x0/cell);i<Math.ceil(x1/cell);i++){
@@ -396,9 +402,12 @@ function paint(){
   marks=[]
   const wide=west>140 && east<W-140 && zoom<1.35
   for(const b of lots){
-    const [x,y]=view(b.x,b.z)
-    const w=b.w*scale,d=b.d*scale,cx=x+w/2,cy=y+d/2
+    const [cx,cy]=view(b.x,b.z)
+    const w=b.w*scale,d=b.d*scale,x=-w/2,y=-d/2
     const selected=b===building,tab=tabFor(b.address)
+    pen.save()
+    pen.translate(cx,cy)
+    pen.rotate(b.theta)
     if(selected){
       pen.fillStyle=tab;pen.fillRect(x,y,w,d)
       pen.lineWidth=2;pen.strokeStyle=ink;pen.strokeRect(x,y,w,d)
@@ -406,6 +415,7 @@ function paint(){
     }else if(scale>1.6){
       pen.strokeStyle='#c5cde3';pen.lineWidth=1;pen.strokeRect(x,y,w,d)
     }
+    pen.restore()
     if(scale>2){
       for(const [dx,dz,, ,nx,nz] of b.doors){
         const ends=[-1,1].map(dir=>view(dx+dir*nz,dz-dir*nx))
@@ -500,7 +510,10 @@ map.onkeydown=e=>{
 function hit(x,y){
   const [u,v]=world(x,y)
   const mark=marks.find(([a,b])=>Math.hypot(a-x,b-y)<12)
-  const b=lots.find(b=>u>=b.x-1 && u<=b.x+b.w+1 && v>=b.z-1 && v<=b.z+b.d+1)
+  const b=lots.find(b=>{
+    const [x,z]=floorPoint(b,u,v)
+    return x>=-1&&x<=b.w+1&&z>=-1&&z<=b.d+1
+  })
   return {mark,b,label:mark?.[2]|| (b?b.address+' / '+b.name:'')}
 }
 let drag=null

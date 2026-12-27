@@ -35,9 +35,7 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
     let is_wall = wall_faces(b);
     let (dye, stone) = liveries(district);
     let axis = Axes::new(b.bounds, b.street_dir);
-    let r = b.world_bounds;
-    let half = vec2(r.w, r.d) * 0.5;
-    let centre = vec2(r.cx, r.cz);
+    let plate = b.footprint();
     let outer = match district {
         0 | 2 if b.spec.industrial => FLUTE,
         0 | 1 => BRICK,
@@ -70,13 +68,12 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
         if !is_wall(v) || v.norm[1].abs() > 0.045 {
             continue;
         }
-        let n = vec2(v.norm[0], v.norm[2]);
-        let p = tri
+        let n = plate.local_vector(vec2(v.norm[0], v.norm[2]));
+        let p = plate.to_local(tri
             .iter()
             .map(|q| vec2(q.pos[0], q.pos[2]))
             .sum::<glam::Vec2>()
-            / 3.
-            - centre;
+            / 3.);
         let y = tri.iter().map(|q| q.pos[1]).sum::<f32>() / 3. - b.base_y;
         let level = (y / b.style.story_height) as usize;
         let Some(floor) = o.floors.get(level) else {
@@ -84,7 +81,7 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
         };
         let seed = b.seed as usize + level;
         let feature = n.dot(if seed % 2 == 0 { axis.face } else { axis.side }) > 0.91;
-        let (mat, paint) = if p.dot(n) > n.abs().dot(half) - 0.158 || y < 0. {
+        let (mat, paint) = if p.dot(n) > n.abs().dot(plate.half) - 0.158 || y < 0. {
             let cladding = if level > 0 && b.spec.industrial && district != 5 {
                 FLUTE
             } else {

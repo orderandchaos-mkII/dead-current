@@ -11,9 +11,7 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
     let transit = matches!(code, b'C' | b'D');
     let axis = Axes::new(b.bounds, b.street_dir);
     let is_wall = wall_faces(b);
-    let bounds = b.world_bounds;
-    let centre = vec2(bounds.cx, bounds.cz);
-    let half = vec2(bounds.w, bounds.d) * 0.5;
+    let plate = b.footprint();
     let skin = match code {
         b'B' if o.floors.len() > 1 => 114.,
         b'D' => 114.,
@@ -45,8 +43,9 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
             && v.pos[1] < b.base_y + b.style.story_height
         {
             // Keep neighbouring tenants' lighting distinct, even through the door.
-            let darkroom = o.door_code() == "E13" && v.pos[0] < bounds.cx - 3.;
-            let games = o.door_code() == "E05" && v.pos[2] > bounds.cz + 4.;
+            let point = plate.to_local(vec2(v.pos[0], v.pos[2]));
+            let darkroom = o.door_code() == "E13" && point.x < -3.;
+            let games = o.door_code() == "E05" && point.y > 4.;
             if darkroom || games {
                 for v in tri {
                     v.col = if games { [0.737, 0.09, 0.407] } else { [0.805, 0.146, 0.072] };
@@ -58,10 +57,10 @@ pub(crate) fn palettes(verts: &mut [Vertex], b: &SolvedBuilding) {
                 v.col = if o.door_code() == "D03" { [0.497, 0.532, 0.574] } else { [0.64, 0.654, 0.674] };
             }
         } else if is_wall(v) && v.norm[1].abs() < 0.025 {
-            let normal = vec2(v.norm[0], v.norm[2]);
-            let p = tri.iter().map(|q| vec2(q.pos[0], q.pos[2])).sum::<glam::Vec2>() / 3. - centre;
+            let normal = plate.local_vector(vec2(v.norm[0], v.norm[2]));
+            let p = plate.to_local(tri.iter().map(|q| vec2(q.pos[0], q.pos[2])).sum::<glam::Vec2>() / 3.);
             let y = tri.iter().map(|q| q.pos[1]).sum::<f32>() / 3. - b.base_y;
-            if p.dot(normal) > normal.abs().dot(half) - 0.164 || y < 0. {
+            if p.dot(normal) > normal.abs().dot(plate.half) - 0.164 || y < 0. {
                 for v in tri {
                     v.mat = if code == b'D' && y > 5. { 113. } else { skin };
                     for (channel, scale) in v.col.iter_mut().zip(wash) {

@@ -1,8 +1,8 @@
 # Throughborn · Encounter notes
 
-**Spoilers for both districts.** The [field guide](captures/horror-guide.png) is the player version. This page records what the host actually tests.
+**Spoilers for both districts.** The [field guide](captures/horror-guide.webp) is the player version. This page records what the host actually tests.
 
-![Nine Throughborn photographed in game on Ultra](captures/Throughborn.png)
+![Nine Throughborn photographed in game on Ultra](captures/Throughborn.webp)
 
 The photographs read across each row. Night Operator, Listener, Relay Hart. Lost Property Man, Night Bell, Transformer Moth. Toll Collector, the Negative, Kiln Ox.
 

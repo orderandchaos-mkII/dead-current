@@ -146,10 +146,16 @@ def mux(key, cut):
     timeline(key, cut)
     dest = REELS/key
     path = dest/(cut.slug+'.mp4')
+    # A fresh take has priority. Archived AAC can be remuxed without another encode.
+    score = OUT/(cut.song+'.wav')
+    audio = ['-c:a', 'aac', '-b:a', '256k']
+    if not score.is_file():
+        score = score.with_suffix('.m4a')
+        audio = ['-c:a', 'copy']
     run(FF, '-loglevel', 'error', '-y', '-f', 'concat', '-i', dest/'assembly.txt',
-        '-i', OUT/(cut.song+'.wav'), '-f', 'ffmetadata', '-i', dest/'chapters.txt',
+        '-i', score, '-f', 'ffmetadata', '-i', dest/'chapters.txt',
         '-map', '0:v:0', '-map', '1:a:0', '-map_metadata', '2', '-map_chapters', '2',
-        '-c:v', 'copy', '-video_track_timescale', '15360', '-c:a', 'aac', '-b:a', '256k',
+        '-c:v', 'copy', '-video_track_timescale', '15360', *audio,
         '-movflags', '+faststart', path)
     verify(key, cut, path)
     path.replace(OUT/(cut.slug+'.mp4'))

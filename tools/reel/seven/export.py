@@ -230,8 +230,10 @@ def package():
     for name in SHARE:
         for ext in (".mp4", ".vtt"):
             shutil.copyfile(WORK / (MOVIES[name][0] + ext), OUT / (MOVIES[name][0] + ext))
-    shutil.copyfile(cover, OUT / "Throughborn-Title.png")
-    shutil.copyfile(WORK / "long-score.wav", OUT / "audio/Seven-Warnings.wav")
+    subprocess.run(["cwebp", "-quiet", "-q", "93", "-sharp_yuv", cover, "-o",
+                    OUT / "Throughborn-Title.webp"], check=True)
+    ff("-v", "error", "-xerror", "-i", WORK / "long-score.wav", "-c:a", "aac",
+       "-b:a", "224k", "-movflags", "+faststart", OUT / "audio/Seven-Warnings.m4a")
     shutil.copyfile(archive, OUT / archive.name)
 
 

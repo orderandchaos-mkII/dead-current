@@ -99,6 +99,23 @@ pub struct Occupant {
 }
 
 impl Occupant {
+    /// Faces in the local frame of a lease. On a bend the nearest road
+    /// can be a loading lane, or on the other side of a garden wall.
+    pub fn frontage(&self) -> Option<&'static str> {
+        match self.address {
+            // Breakfast rooms face the drying green. The nurse's entrance
+            // stays on the bus route, with a second door into the estate.
+            "H-A04" => Some("W"),
+            // Ambulance flats, pound and market cafe enter off their aprons.
+            "H-B18" | "H-C11" | "H-E17" => Some("N"),
+            // The hotel addresses the cafe court. The canteen and the
+            // shift house open towards one another under the pines.
+            "H-E11" | "P-G02" => Some("W"),
+            "P-G01" => Some("E"),
+            _ => None,
+        }
+    }
+
     /// New district directories prefix each address. The street sign and
     /// the directory for that district can use the shorter sector code.
     pub fn door_code(&self) -> &'static str {

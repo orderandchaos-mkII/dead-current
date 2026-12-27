@@ -167,7 +167,7 @@ inline void survey(App &app,int argc,char **argv){
             bool seen[3]={};
             for(int j=0;j<int(sites.size());++j) {
                 const auto &s=sites[j];
-                if(string(s.name).find("Rack ")!=0 || !g.loot[j].stocked())continue;
+                if(!s.rack || !g.loot[j].stocked())continue;
                 float rise=s.sy-elevation(s,g.bits);
                 int tier=rise<.55f?0:rise<1.1f?1:2;
                 if(seen[tier])continue;

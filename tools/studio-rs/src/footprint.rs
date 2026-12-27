@@ -14,6 +14,21 @@ pub const SQUARE_COS: f32 = 0.9781476; // 12 degrees from the outward normal
 pub const SHELL: f32 = 0.28;
 pub const FLOOR: f32 = 0.06;
 
+// Authored trees have a wide, high crown. Only the trunk obstructs a
+// pedestrian or displaces a fixture on the ground floor. The gameplay
+// hull is aligned to the district, even when the building turns.
+pub fn trunk(id: &str, scale: f32) -> Option<f32> {
+    matches!(id, "ash" | "wind-pine" | "pollard" | "apple" | "snag").then_some(0.52 * scale)
+}
+
+pub fn floor_prop(p: &crate::model::PlacedProp, b: &SolvedBuilding) -> Rect {
+    let centre=Vec2::from_array(crate::wfc_solver::world_to_local_xf(&b.xform,p.x,p.z));
+    if let Some(width)=trunk(&p.asset_id,p.scale) {
+        return Rect::new(centre,-b.xform.angle,Vec2::splat(width*0.5));
+    }
+    crate::assets::size(&p.source,&p.asset_id,p.bounds).rect(centre,p.angle-b.xform.angle,p.scale)
+}
+
 // The extraction sign spans east/west. The approach faces the centre of
 // the district. Reserve the landing before fitting lot walls and furniture.
 pub const EXIT_POST: f32 = 2.755;
@@ -94,9 +109,11 @@ impl Rect {
         let side = -front.perp();
         Self {c,side,front,half,extent:side.abs()*half.x + front.abs()*half.y}
     }
+    pub fn local_vector(self, v: Vec2) -> Vec2 {
+        vec2(v.dot(self.side), v.dot(self.front))
+    }
     pub fn to_local(self, p: Vec2) -> Vec2 {
-        let q=p-self.c;
-        vec2(q.dot(self.side), q.dot(self.front))
+        self.local_vector(p - self.c)
     }
     pub fn to_world(self, p: Vec2) -> Vec2 { self.c+self.side*p.x+self.front*p.y }
     pub fn corners(self) -> [Vec2;4] {

@@ -30,6 +30,7 @@ Layout &mutableLayout(int area) {
 #include "highcross-tour.inc"
             };
 #endif
+            m.cordon.build(m.perimeter);
             return m;
         }();
         return city;
@@ -42,6 +43,7 @@ Layout &mutableLayout(int area) {
 #include "blackpine-tour.inc"
             };
 #endif
+            m.cordon.build(m.perimeter);
             return m;
         }();
         return works;

@@ -2,6 +2,8 @@
 // pursuit. A silent player stays where they deploy, with the usual kit.
 // Run one district per process. Each line is a full actor observation.
 #include "navigation.hpp"
+#include "district-activity.hpp"
+#include "../districts/field-journeys.hpp"
 #include <cstdio>
 #include <cstdlib>
 using namespace dc;
@@ -19,6 +21,47 @@ int main(int argc,char** argv) {
             std::printf("%d\t%d\t%d\t%s\t%s\t%s\t%s\t%s\n",
                 j.site,j.building,site.level,j.name,items[j.item].name,traders[j.vendor],room.name,site.name);
         }
+        return 0;
+    }
+    // Two surveyed walks per entry. Export in walking order, including
+    // the actual start. Neither line needs a powered door to open.
+    if(argc==3 && string(argv[1])=="--journeys"){
+        const int area=std::atoi(argv[2]);
+        if(!mapSize::playable(area))return 1;
+        const WorldState bits(0,area);
+        const auto &starts=world(bits).spawns;
+        for(int slot=0;slot<journey::starts;++slot)for(bool side:{false,true}){
+            const int end=journey::walk(slot,area).end;
+            vector<Vec> path;
+            if(!journey::trace(slot,side,bits,path) || path.empty()){
+                std::fprintf(stderr,"No %s route from %d to %d\n",side?"service":"street",slot,end);
+                return 2;
+            }
+            Vec at=starts[slot];
+            std::printf("%d %d %d %.3f %.3f",slot,end,int(side),at.x,at.z);
+            for(auto i=path.rbegin();i!=path.rend();++i){
+                if(!nav::walkable(at,*i,bits)){
+                    std::fprintf(stderr,"Walk from %d stopped at %.3f %.3f\n",slot,at.x,at.z);
+                    return 3;
+                }
+                std::printf(" %.3f %.3f",i->x,i->z);
+                at=*i;
+            }
+            if(dist(at,starts[end])>.01f)return 4;
+            std::puts("");
+        }
+        return 0;
+    }
+    // Report patrol destinations in the same order as the simulation.
+    // A circuit may muster at any of its three stops.
+    if(argc==3 && string(argv[1])=="--routes"){
+        const int area=std::atoi(argv[2]);
+        if(!mapSize::playable(area))return 1;
+        const auto &plan=activity::plan(area);
+        for(const auto &b:plan.beats)
+            std::printf("beat %d %d %.2f %.2f %.2f %.2f %.2f %.2f\n",b.minimum,b.maximum,
+                        b.a.x,b.a.z,b.b.x,b.b.z,b.c.x,b.c.z);
+        for(Vec p:plan.nests)std::printf("roamer %.2f %.2f\n",p.x,p.z);
         return 0;
     }
     // Link cameras only when the live collision and terrain allow a
@@ -46,10 +89,10 @@ int main(int argc,char** argv) {
         if(!g.selectDistrict(area)||!g.command(0,{Action::Deploy}))return 2;
         struct Step {Vec pos;float feet;int frame;};
         array<Step,firstScav> previous{};
-        // The opening watch now arrives over several ticks. Sample each
-        // guard on arrival in the ten-second bin, before they start moving.
-        // Resume normal two-second observations at twelve seconds.
-        std::bitset<firstVisitor> entered;
+        // Record the actual tick of a successful opening, separately
+        // from the regular two-second dwell samples. A checked but
+        // deferred approach is not a sighting.
+        auto waiting=g.relief.opening;
         for(int t=0;t<=duration&&g.live();++t){
             if(t)for(int k=0;k<60&&g.live();k++) {
                 // A ground footprint would count the wall below a leaping
@@ -58,10 +101,10 @@ int main(int argc,char** argv) {
                 for(int id=clients;id<actors;++id) {
                     const auto &v=g.a[id];
                     if(v.hp<=0)continue;
-                    if(g.time>=militiaStart && g.time<militiaStart+60 &&
-                       id<firstVisitor && v.faction==1 && !entered[id]) {
-                        entered.set(id);
-                        std::printf("%d %d %d 0 %d %d %.3f %.3f\n",raid,militiaStart/60,
+                    if(g.time>=militiaStart && g.time<=militiaReady &&
+                       id<firstVisitor && waiting[id] && !g.relief.opening[id]) {
+                        waiting.reset(id);
+                        std::printf("%d %.5f %d 0 %d %d %.3f %.3f 1\n",raid,g.time/60.,
                                     id,int((v.look>>4)&3),int(g.bots[id].post),v.pos.x,v.pos.z);
                     }
                     if(g.bots[id].crossing.moving && !nav::crossingClear(v,g.bits)) {
@@ -94,13 +137,12 @@ int main(int argc,char** argv) {
                 const auto &b=g.bots[id];
                 int type=id>=firstScav?3:id>=firstVisitor?2:v.faction==1?0:
                          id>=roamingStart?4:1;
-                if(type==0 && t==militiaStart/60)continue;
                 // Ignore transient poses such as listeningWalk. Match the costume bits
                 // used by the native figure renderer, including street patrols.
                 int form=type==0?int((v.look>>4)&3):(type==1||type==4)?int(hollow(v)):
-                         type==2?int(v.visitor()):id-firstScav;
-                std::printf("%d %d %d %d %d %d %.3f %.3f\n",raid,t,id,type,form,
-                            type==2?int(g.encounter[id-firstVisitor].territory):int(b.post),v.pos.x,v.pos.z);
+                         type==2?int(v.visitor()):int((v.look>>4)&3);
+                std::printf("%d %d %d %d %d %d %.3f %.3f 0\n",raid,t,id,type,form,
+                            type==2?int(g.encounter[id-firstVisitor].territory):type==4?id-roamingStart:int(b.post),v.pos.x,v.pos.z);
             }
             g.events.clear();g.effects.clear();
         }

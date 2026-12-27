@@ -54,8 +54,13 @@ inline constexpr int cycle(int area,int direction){
     for(int i=0;i<count;i++)if(rotation[i]==area)return rotation[(i+direction+count)%count];
     return first;
 }
-inline constexpr float widthLimit(int area) {return area==blackpine?322.f:area==highcross?302.f:across;}
+inline constexpr float widthLimit(int area) {return area==blackpine?432.f:area==highcross?418.f:across;}
 inline constexpr float depthLimit(int area) {return area==blackpine?452.f:area==highcross?422.f:edge;}
+// Only historical maps multiplex remote floors into the street X range.
+// Both active districts can carry a real outdoor firefight past X=350.
+inline constexpr bool remoteFloor(int area,float x) {
+    return full && area!=highcross && area!=blackpine && x>350;
+}
 inline constexpr float maxAcross=widthLimit(blackpine==4?4:3), maxEdge=depthLimit(blackpine==4?4:3);
 inline constexpr const char *slug(int area) {
     return area==4?"blackpine":area==3?"highcross":area==2?"meridian":area==1?"breakwater":"switchyard";

@@ -556,7 +556,7 @@ test('district maps load on demand, follow the selector and resume a live raid',
     window.prints=[];
     const gl=WebGL2RenderingContext.prototype,upload=gl.texImage2D;
     gl.texImage2D=function(...args){
-      if(args[3]===1152 && args[4]===1664) {
+      if(args[3]===1600 && args[4]===1664) {
         const data=args[8];
         window.prints.push(Array.from({length:32},(_,i)=>data[(i+1)*55931*4]));
       }

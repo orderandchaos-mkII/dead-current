@@ -244,8 +244,11 @@ void field() {
     finishSearch(g,0);
     g.loot[site].bag={};
     g.loot[site].packs={};
+    // This case is in a new street. NPCs within 64 m have higher
+    // bearing precision, so compare both sides of the move from here.
+    const auto siteBytes=sync();
     CHECK(move(g,Lumen,cell(0),store));
-    CHECK(sync()==motionBytes && same(stored(replica.loot[site].packs,Lumen),flash));
+    CHECK(sync()==siteBytes && same(stored(replica.loot[site].packs,Lumen),flash));
     CHECK(g.command(0,{A::Take,Lumen})); // occupied sling and back, so it goes to cargo
     CHECK(same(packed(g.carried[0],0),flash) && close(kg,b.load()));
     CHECK(move(g,Vesper,back,cell(12)));

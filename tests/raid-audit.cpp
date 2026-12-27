@@ -92,18 +92,24 @@ void deployment(int area) {
         for(int step=0;step<=16;step++)
             VERIFY(!blocked(start+walk*(step/16.f),g.bits,.51f));
     }
-    // Leave a single bay available to a returning client and camp it.
-    // An unsafe arrival must not consume the client's kit or deploy them.
-    int slot=g.p[0].spawn;
+    // The remaining five clients no longer occupy every other start.
+    // Guard the safe approaches one by one until even the last one is
+    // denied. Free only that last lane for the returning client's retry.
     g.a[0]={};g.user[0].gear=g.p[0].gear;g.p[0]={};
-    int runs=g.user[0].runs;
+    const int runs=g.user[0].runs;
     g.time=1;
     for(int j=clients;j<actors;++j)g.a[j]={};
-    auto &guard=g.a[clients];
-    guard.hp=100;guard.faction=1;guard.pos=d.approaches[slot];
+    int next=clients,slot=-1;
+    for(int lane=g.raidEntry(0);lane>=0;lane=g.raidEntry(0)){
+        VERIFY(next<firstScav && size_t(next-clients)<d.spawns.size());
+        slot=lane;
+        auto &guard=g.a[next++];
+        guard.hp=100;guard.faction=1;guard.pos=d.approaches[lane];
+    }
+    VERIFY(slot>=0);
     VERIFY(!g.command(0,{Action::Deploy}));
     VERIFY(g.user[0].runs==runs && !g.a[0].hp);
-    guard.hp=0;
+    g.a[next-1].hp=0;
     VERIFY(g.command(0,{Action::Deploy}) && g.p[0].spawn==slot);
 }
 struct Average {
@@ -145,7 +151,7 @@ void distribution(int area,int rounds){
                 if(s.pool==Pool::LooseAmmo){VERIFY(round && bag[i]>=2 && bag[i]<=6);}
             }
             full.add++;
-            if(string(s.name).find("Rack ")==0) {
+            if(s.rack) {
                 VERIFY(s.loose() && s.shelf());
                 ++racks.add;
             }
@@ -164,13 +170,18 @@ void distribution(int area,int rounds){
         }
         for(auto v:{&full,&boxes,&surface,&racks,&ammo,&roundsTin,&tins,&frames,&caches,&openArms})v->tick();
         if(run>=128){skipped++;continue;}
+        // Use the real shared draw. An unselected candidate may already
+        // belong to a rival, so teleporting the player there tests a
+        // fight the deployed game cannot start.
+        auto sample=std::make_unique<Game>(g);
         for(int i=0;i<clients;i++){
-            auto &p=g.a[0];p={};p.pos=d.spawns[i];p.hp=maxHealth;
+            VERIFY(sample->command(i,{Action::Deploy}));
+            const auto &p=sample->a[i];
             if(blocked(p.pos,g.bits,.47f))blockedStart++;
             tests++;
             for(int j=0;j<i;++j){
-                minPair=std::min(minPair,dist(p.pos,d.spawns[j]));
-                if(clear(p.pos,d.spawns[j],g.bits))unsafePairs++;
+                minPair=std::min(minPair,dist(p.pos,sample->a[j].pos));
+                if(!Ray{p.view(),sample->a[j].pos,p.eye(g.bits),sample->a[j].eye(g.bits)}.loss(g.bits))unsafePairs++;
             }
             for(int id=clients;id<actors;id++){
                 auto &v=g.a[id];
@@ -182,13 +193,12 @@ void distribution(int area,int rounds){
                 if(v.hp<=0 || v.faction!=scavFaction)continue;
                 float range=dist(p.pos,v.pos);
                 minRival=std::min(minRival,range);
-                bool exposed=g.sight(id,0);
+                bool exposed=sample->sight(id,i);
                 bool close=range<25 && clear(p.pos,v.pos,g.bits);
                 if((exposed || close) && dangerous++<3)
                     std::cout<<"Alert "<<i<<" "<<id<<" ("<<v.pos.x<<","<<v.pos.z<<") d "<<range<<"\n";
                 seen+=exposed;nearby+=close;
             }
-            p.hp=0;
         }
     }
     for(auto value:{std::pair<const char*,Average*>{"stocked",&full},{"containers",&boxes},
@@ -200,7 +210,7 @@ void distribution(int area,int rounds){
              <<" player "<<minPair<<", pair sight "<<unsafePairs<<", NPC sight "<<seen
              <<", close "<<nearby<<", blocked "<<blockedStart<<"\n"<<std::flush;
     VERIFY(tests==clients*(rounds-skipped));
-    VERIFY(minGuard>=25 && minGuard<1e5f && minRival>=25 && !unsafePairs && !dangerous && !blockedStart);
+    VERIFY(minGuard>=25 && minGuard<1e5f && minRival>=105 && minPair>=105 && !unsafePairs && !dangerous && !blockedStart);
 }
 }
 int main(int argc,char **argv){

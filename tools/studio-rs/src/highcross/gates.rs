@@ -28,8 +28,8 @@ const SITES: [Boundary; 4] = [
         trim: OCHRE,
     },
     Boundary {
-        x: 138.,
-        z: -405.,
+        x: 125.,
+        z: -391.,
         yaw: 0.,
         width: 17.6,
         depth: 9.6,
@@ -39,8 +39,8 @@ const SITES: [Boundary; 4] = [
         trim: TEAL,
     },
     Boundary {
-        x: -138.5,
-        z: 405.35,
+        x: -110.,
+        z: 361.,
         yaw: SOUTH,
         width: 16.5,
         depth: 8.9,
@@ -51,7 +51,7 @@ const SITES: [Boundary; 4] = [
     },
     Boundary {
         x: 287.,
-        z: 258.,
+        z: 272.,
         yaw: -EAST,
         width: 20.8,
         depth: 9.6,
@@ -334,7 +334,7 @@ pub(super) fn build(s: &mut MeshStream) {
     // mast is seated in a verge fixture. A left turn from one direction
     // becomes a right turn when travelling the opposite way.
     for (i, (x, z, yaw)) in
-        [(-278.47, -198.75, 0.), (124.74, -390.51, -EAST), (-146.72, 391.41, EAST), (264.71, 265.25, SOUTH)]
+        [(-278.47, -198.75, 0.), (111.74, -364.51, -EAST), (-112.72, 333.41, EAST), (264.71, 265.25, SOUTH)]
             .into_iter()
             .enumerate()
     {

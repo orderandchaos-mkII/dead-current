@@ -184,7 +184,7 @@ struct MeshInspection {
                 const float scale=b.y;
                 int hits=0;
                 for (const auto &s:sites) {
-                    if (string(s.name).find("Rack ")!=0) continue;
+                    if (!s.rack) continue;
                     Vec q=(s.display()-u)*(1.f/scale);
                     if(q.len()>1)continue;
                     float deck=(s.sy-a.y)/scale;
@@ -233,7 +233,7 @@ struct MeshInspection {
             }
         }
         const int expected=std::count_if(sites.begin(),sites.end(),[](auto &s){
-            return string(s.name).find("Rack ")==0;
+            return s.rack;
         });
         if(!rows.eof() || !cases || !walks || !racks || !street || points!=expected || (area==1 && !(solid && gaps)))
             throw std::runtime_error("Incomplete geometry checks "+path);

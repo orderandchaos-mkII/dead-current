@@ -1,8 +1,8 @@
 """Generate an Ableton Live 12 Standard project for Dead Current · Crossfire.
 
 150 BPM, 56 bars (224 beats = 89.600s exact), locked to cut.tsv.
-Direct darksynth-club sibling to Channel-Seven.wav (Throughborn) and
-The-Last-Broadcast.wav:
+Direct darksynth-club sibling to Channel-Seven.m4a (Throughborn) and
+The-Last-Broadcast.m4a:
   - Dark F# Phrygian / horror-club harmony: F#m -> D -> G (Phrygian bII!) -> F / C# -> F#m
   - Relentless 16th-note sidechain-pumped saw+sub Motor Bass (octave snaps & Phrygian bII turns)
   - Heavy detuned low-mid Horror Brass slabs (sidechain-pumped, dark low-passed — ZERO airy pads)
@@ -281,7 +281,7 @@ def make_midi_clip(clip_template: ET.Element, clip_id: int, start: float, end: f
 def compose_tracks() -> dict[str, list[tuple[float, int, float, int]]]:
     """Channel-Seven / Dead Current dark horror-synth club score (150 BPM, 56 bars).
 
-    Core harmonic signature from Channel-Seven.wav:
+    Core harmonic signature from Channel-Seven.m4a:
       F#m (42) -> D (38) -> G (43, Phrygian bII!) -> F (41, dark chromatic drop!) / C# (37) -> F#m (42)
     Combined with:
       - Relentless 16th-note Motor Bass with octave snaps (j in 3,6,9,13), 5th accents (11), bII turns (14)

@@ -28,6 +28,13 @@ fn grade(x: f32, z: f32) -> f32 {
                 - 9.,
         );
     }
+    // Two terraces cut into the glacial grade. Keep the rail and haul
+    // roads flat, and blend the open sides back into the rock face.
+    if x < -250. {
+        clearance=clearance.min((z-44.).abs()-56.);
+    } else if x > 290. {
+        clearance=clearance.min((z+303.).abs()-48.);
+    }
     // Through road and twin tracks leave the reservation in cuttings.
     if north > 0. {
         clearance = clearance
@@ -90,7 +97,7 @@ pub fn ground(s: &mut MeshStream, t: &TerrainField) {
             None,
         );
     };
-    for i in -54..54 {
+    for i in -60..60 {
         for j in -61..61 {
             let (x, z) = ((i * 8) as f32, (j * 8) as f32);
             if (-256.0..=280.).contains(&x) && (-392.0..=384.).contains(&z) {

@@ -1,6 +1,6 @@
 # Close contact
 
-[First and third person](captures/Melee.png) · [Headphone comparison](captures/audio/swings.wav) · [Controls](README.md#controls)
+[First and third person](captures/Melee.webp) · [Headphone comparison](captures/audio/swings.m4a) · [Controls](README.md#controls)
 
 Middle click or **Y** starts one swing. **J** puts away the current frame or brings it back. Left click also punches with empty hands. The numbered equipment keys can draw a holstered frame. Looking stays free throughout. There is no automatic step, snap to target, stamina refund on a miss or second strike from holding the button.
 
@@ -22,7 +22,7 @@ Shared play starts the local wind-up while the request travels. The client canno
 
 ## What to listen for
 
-During the first six seconds of [the comparison](captures/audio/swings.wav), each attack misses once and connects once. The second half moves the listener into Relay 09. Masonry, metal, timber, earth, water and a Throughborn contact alternate sides. The study plays staged events through the stereo mixer. The separate [gameplay capture](tests/melee-stills.hpp) steps the host, with staged targets, for each first-person miss and hit and each witness view.
+During the first six seconds of [the comparison](captures/audio/swings.m4a), each attack misses once and connects once. The second half moves the listener into Relay 09. Masonry, metal, timber, earth, water and a Throughborn contact alternate sides. The study plays staged events through the stereo mixer. The separate [gameplay capture](tests/melee-stills.hpp) steps the host, with staged targets, for each first-person miss and hit and each witness view.
 
 The host emits an air cue 5, 6 or 8 ticks before first possible contact, then a second event only when something stops the swing. A miss has no thump. The attack class, organic target or world material selects the response. The existing armour response can overlap. The four variations per sound cycle independently of the raid random stream. The swing and contact are separate noises for nearby AI. Walls and doors filter the mix. The normal room returns add short reflections indoors.
 

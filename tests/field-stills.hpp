@@ -57,7 +57,13 @@ inline void fieldStills(App &app,const string &out) {
         const int service=serviceExit(g.bits);
         const auto &area=world(g.bits);
         const Vec gate=area.exits[service];
-        for (int n=0;n<64 && (area.spawns[g.raidSeed%clients].z>0)!=(gate.z>0);n++) g.reset();
+        for (int n=0;;n++) {
+            const int slot=g.raidEntry(0);
+            require(slot>=0,"no safe entrance");
+            if ((area.spawns[slot].z>0)==(gate.z>0)) break;
+            require(n<64,"no service-side arrival");
+            g.reset();
+        }
         const string prefix=string(mapSize::slug(d))+"-";
         app.show(Briefing);
         require(app.page==Briefing,"district briefing");

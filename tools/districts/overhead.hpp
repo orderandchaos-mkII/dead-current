@@ -19,8 +19,8 @@
 namespace {
 using namespace std;
 using Byte=unsigned char;
-constexpr int W=288*12,H=416*12;
-float scale=12,halfW=144,halfH=208;
+constexpr int W=dc::sheet::width*12,H=dc::sheet::height*12;
+float scale=12,halfW=dc::sheet::width*.5f,halfH=dc::sheet::height*.5f;
 struct Colour {
     float r,g,b;
     Colour operator*(float v)const{return {r*v,g*v,b*v};}
@@ -92,7 +92,11 @@ void audit(){
         if(r.corners!=15)throw runtime_error("No continuous eaves at the declared corners of "+r.id);
         error=max(error,r.error);
         for(int i=-8;i<=8;i++)for(int j=-8;j<=8;j++){
-            float u=r.w*i/16.f,v=r.d*j/16.f;
+            // A rotated corner can be half a pixel diagonal from the
+            // sample centre. Stay that far inside the outer lip. The four
+            // eave vertices above are still verified in world coordinates.
+            const float inset=max(0.f,.708f/scale-.095f);
+            float u=(r.w/2-inset)*i/8.f,v=(r.d/2-inset)*j/8.f;
             int x=int((r.x+r.c*u-r.s*v+halfW)*scale),y=int((r.z+r.s*u+r.c*v+halfH)*scale);
             if(x<0 || x>=W || y<0 || y>=H || !roofPixels[y*W+x] || roofs[roofPixels[y*W+x]-1].group!=r.group)
                 throw runtime_error("Missing roof surface inside "+r.id);
@@ -228,26 +232,38 @@ void trees(){
         }
     }
 }
+// Test an oriented footprint in the building's own axes. Axis-aligned
+// bounding boxes would fill in the pavement at a diagonal corner.
+template<class F>
+void footprint(float x,float z,float w,float d,float bearing,F pixel){
+    const float c=cos(bearing),s=sin(bearing);
+    const float extentX=.5f*(abs(c)*w+abs(s)*d),extentZ=.5f*(abs(s)*w+abs(c)*d);
+    int x0=int(ceil((x+halfW-extentX)*scale-.5f)),x1=int(ceil((x+halfW+extentX)*scale-.5f));
+    int z0=int(ceil((z+halfH-extentZ)*scale-.5f)),z1=int(ceil((z+halfH+extentZ)*scale-.5f));
+    if(x0<0 || x1>W || z0<0 || z1>H)throw runtime_error("Off-sheet building");
+    for(int v=z0;v<z1;v++)for(int u=x0;u<x1;u++){
+        float dx=(u+.5f)/scale-halfW-x,dz=(v+.5f)/scale-halfH-z;
+        float a=dx*c+dz*s,b=dz*c-dx*s;
+        if(a>=-w*.5f && a<w*.5f && b>=-d*.5f && b<d*.5f)pixel(v*W+u,a,b);
+    }
+}
 // The foot of a high-rise can be shallower than its roof. Printing the
 // whole roof as closed would hide the four-metre passages under it.
 void podiums(){
     int count;
     if(!(cin>>count) || count<=0 || count>4096)throw runtime_error("Missing podiums");
     for(int i=0;i<count;i++){
-        float x,z,w,d,cx,cz,width,depth,top;
-        if(!(cin>>x>>z>>w>>d>>cx>>cz>>width>>depth>>top) ||
-            width<=0 || depth<=0 || top<=0 || abs(cx-x)*2+width>w+.01f || abs(cz-z)*2+depth>d+.01f)
+        float x,z,w,d,cx,cz,width,depth,top,angle;
+        if(!(cin>>x>>z>>w>>d>>cx>>cz>>width>>depth>>top>>angle))throw runtime_error("Missing podium");
+        float dx=(cx-x)*cos(angle)+(cz-z)*sin(angle),dz=(cz-z)*cos(angle)-(cx-x)*sin(angle);
+        if(width<=0 || depth<=0 || top<=0 || abs(dx)*2+width>w+.01f || abs(dz)*2+depth>d+.01f)
             throw runtime_error("Invalid podium");
-        int x0=int(ceil((x+halfW-w*.5f)*scale-.5f)),x1=int(ceil((x+halfW+w*.5f)*scale-.5f));
-        int z0=int(ceil((z+halfH-d*.5f)*scale-.5f)),z1=int(ceil((z+halfH+d*.5f)*scale-.5f));
-        if(x0<0 || x1>W || z0<0 || z1>H)throw runtime_error("Off-sheet podium");
-        for(int v=z0;v<z1;v++)for(int u=x0;u<x1;u++){
-            auto &p=world[v*W+u];
-            if(p.h<4.f || roofPixels[v*W+u])throw runtime_error("Missing or overlapping tower base "+to_string(i));
-            if(abs((u+.5f)/scale-halfW-cx)*2<=width && abs((v+.5f)/scale-halfH-cz)*2<=depth)
-                p.access=Access::sealed;
+        footprint(x,z,w,d,angle,[&](int id,float a,float b){
+            auto &p=world[id];
+            if(p.h<4.f || roofPixels[id])throw runtime_error("Missing or overlapping tower base "+to_string(i));
+            if(abs(a-dx)*2<=width && abs(b-dz)*2<=depth)p.access=Access::sealed;
             else p.group=Family::verge;
-        }
+        });
     }
 }
 // Check all pitched sheds against the actual highest face at every
@@ -257,17 +273,14 @@ void works(){
     int count;
     if(!(cin>>count) || count<1 || count>512)throw runtime_error("Missing sheds");
     for(int i=0;i<count;i++){
-        float x,z,w,d,eave;
-        if(!(cin>>x>>z>>w>>d>>eave) || min(w,d)<7 || eave<4)throw runtime_error("Invalid shed");
-        int u0=int(ceil((x+halfW-w*.5f)*scale-.5f)),u1=int(ceil((x+halfW+w*.5f)*scale-.5f));
-        int v0=int(ceil((z+halfH-d*.5f)*scale-.5f)),v1=int(ceil((z+halfH+d*.5f)*scale-.5f));
-        if(u0<0 || v0<0 || u1>W || v1>H)throw runtime_error("Off-sheet shed");
-        for(int v=v0;v<v1;v++)for(int u=u0;u<u1;u++){
-            auto &p=world[v*W+u];
+        float x,z,w,d,eave,angle;
+        if(!(cin>>x>>z>>w>>d>>eave>>angle) || min(w,d)<7 || eave<4)throw runtime_error("Invalid shed");
+        footprint(x,z,w,d,angle,[&](int id,float,float){
+            auto &p=world[id];
             if(p.h<eave-.5f || p.access!=Access::none)
                 throw runtime_error("Incomplete or overlapping production roof "+to_string(i));
             p.access=Access::interior;
-        }
+        });
     }
     if(!(cin>>count) || count<1 || count>4096)throw runtime_error("Missing works entrances");
     for(int i=0;i<count;i++){
@@ -290,6 +303,50 @@ void works(){
         if(!marks)throw runtime_error("Entrance misses roof "+to_string(i));
     }
 }
+// The mesh extends past the wall into scenic towers and trees. Clip both
+// charts to exactly the walkable side of the survey. A row can contain
+// several disjoint intervals at the railway and along the re-entrant tip.
+vector<Byte> inside(W*H,1);
+void compounds(){
+    int count;
+    if(!(cin>>count) || count<1 || count>512)throw runtime_error("Missing closed plants");
+    for(int i=0;i<count;i++){
+        float x,z,w,d,angle;
+        if(!(cin>>x>>z>>w>>d>>angle) || min(w,d)<1)throw runtime_error("Invalid plant");
+        footprint(x,z,w,d,angle,[&](int id,float,float){
+            auto &p=world[id];
+            // The three city installations terminate at sealed tower bases.
+            if(p.access==Access::interior || p.access==Access::foyer)
+                throw runtime_error("Plant intersects a playable building "+to_string(i));
+            p.access=Access::sealed;
+        });
+    }
+}
+void readCordon(){
+    int count;
+    if(!(cin>>count) || count<3 || count>2048)throw runtime_error("Missing district perimeter");
+    vector<pair<float,float>> outline(count);
+    for(auto &[x,z]:outline){
+        if(!(cin>>x>>z) || !(abs(x)<halfW && abs(z)<halfH))throw runtime_error("Edge outside sheet");
+        x=(x+halfW)*scale;z=(z+halfH)*scale;
+    }
+    vector<float> ends;
+    for(int y=0;y<H;++y){
+        const float row=y+.5f;
+        ends.clear();
+        auto [u,v]=outline.back();
+        for(auto [x,z]:outline){
+            if((v>row)!=(z>row))ends.push_back(u+(x-u)*(row-v)/(z-v));
+            u=x;v=z;
+        }
+        if(ends.size()%2)throw runtime_error("Open survey edge");
+        sort(ends.begin(),ends.end());
+        auto first=inside.begin()+y*W;
+        fill_n(first,W,0);
+        for(size_t i=0;i<ends.size();i+=2)
+            fill(first+int(ceil(ends[i]-.5f)),first+int(ceil(ends[i+1]-.5f)),1);
+    }
+}
 // Draw both map products at the same scale and register the same roofs,
 // undercrofts, loading doors and tree crowns.
 void survey(const char *mesh,const string &key){
@@ -304,5 +361,6 @@ void survey(const char *mesh,const string &key){
     if(key=="H")podiums();
     for(int j=0;j<W*H;j++)if(roofPixels[j])world[j].access=roofs[roofPixels[j]-1].access;
     if(key=="P")works();
+    if(key=="H" || key=="P"){compounds();readCordon();}
 }
 } // namespace

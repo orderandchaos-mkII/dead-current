@@ -72,7 +72,7 @@ Record CPU model, RAM channels, GPU, Mesa, display server, build hash, driver, p
 * [Allen and Berkley’s image method](https://jontalle.web.engr.illinois.edu/Public/Allen-pdf/AllenBerkley79.pdf) informs the first wall and ceiling returns. The game retains the strongest valid reflection on each side and a ceiling arrival. The callback receives prepared coefficients. It does no scene traversal.
 * [Schlecht’s work on scattering in feedback delay networks](https://acris.aalto.fi/ws/portalfiles/portal/44331990/ScatteringFDN.pdf) is a reference for decorrelating late returns. Our smaller network uses four unequal delays and a Hadamard mix. Separate weather, effects and speech returns prevent a muted chat channel from feeding a shared tail.
 
-[Threshold](captures/audio/threshold.wav) repeats the same steps and cry across a door transition. Continuous creature and warning paths refresh on the game thread at up to 30 Hz. If a door opens mid-call, a newly audible arrival joins at the propagation-adjusted playhead. This keeps the original timing intact. [Contact](captures/audio/contact.wav) adds a moving projectile, impact and body fall.
+[Threshold](captures/audio/threshold.m4a) repeats the same steps and cry across a door transition. Continuous creature and warning paths refresh on the game thread at up to 30 Hz. If a door opens mid-call, a newly audible arrival joins at the propagation-adjusted playhead. This keeps the original timing intact. [Contact](captures/audio/contact.m4a) adds a moving projectile, impact and body fall.
 
 **Remaining experiments and acceptance criteria**
 

@@ -142,7 +142,7 @@ void Game::reset() {
     for (int i = clients; i < patrolStart; i++) {
         const int slot=i-clients;
         // The original mixed roster identifies the first six Hollow nests.
-        // Full districts add six more Hollow slots right after slot 15.
+        // Full districts add the rest right after slot 15.
         const bool beast=(slot<16 && (0x0c9a & (1u<<slot))) ||
                          (mapSize::full && slot>=16 && slot<16+(hollowCount-6));
 #ifdef DC_FULL_DISTRICTS
@@ -162,7 +162,7 @@ void Game::reset() {
     }
     nav::prepare(bits);
     (void)rainfall::basins(bits.district); // Bake during loading, before the first audible footfall.
-    spawnScavs();
+    if (!mapSize::full) spawnScavs();
     // The nests face the approaches, outside the occupied guard stations.
     const auto &district=world(bits);
 #ifdef DC_FULL_DISTRICTS
@@ -196,9 +196,7 @@ void Game::reset() {
             Vec alt=home+front(phase+n*2.39996f)*radius;
             if (acoustic::roomAt(alt,bits)>=0 || !nav::roamingStart(alt,bits,hull)) continue;
 #ifdef DC_FULL_DISTRICTS
-            const auto &edges=trial::layout(bits.district).perimeter;
-            if (edges.size()==4 && (alt.x<edges[0].a.x+1 || alt.x>edges[2].a.x-1 ||
-                alt.z<edges[0].a.z+1 || alt.z>edges[2].a.z-1))continue;
+            if(!inDistrict(alt,-1,bits.district))continue;
 #endif
             bool clearStart=true;
             for (auto start:district.spawns) {
@@ -232,13 +230,30 @@ void Game::reset() {
     // Keep the seed, patrol routes and territorial spacing independent of
     // timing. A reservation has no body, vision, voice or collision.
     if constexpr (mapSize::full) {
+        // Shuffle the two rosters separately. The first member of a
+        // squad checks in at its assigned time and partners follow at
+        // three-tick intervals. A late retry must still pass screening.
+        std::array<int,watchPosts> rank{},members{};
+        auto spread=[&](int first,int n){
+            for(int i=0;i<n;++i) {
+                const int pick=int(orders::decision(raidSeed,first+i,206)%unsigned(i+1));
+                rank[first+i]=rank[first+pick];
+                rank[first+pick]=i;
+            }
+        };
+        spread(0,originalPosts);
+        spread(originalPosts,routePosts);
+        relief.musterAt=limit+1;
         for (int id=clients;id<firstVisitor;++id) {
-            if (a[id].faction!=1 || bots[id].dutyAt) continue;
+            auto &b=bots[id];
+            if (a[id].faction!=1 || b.dutyAt) continue;
             relief.opening.set(id);
-            bots[id].dutyAt=militiaStart;
             a[id].hp=0;
+            ++relief.staffing[b.post];
+            const int lanes=b.post<originalPosts ? originalPosts : routePosts;
+            b.dutyAt=militiaStart+rank[b.post]*(militiaReady-militiaStart)/lanes+3*members[b.post]++;
+            relief.musterAt=std::min(relief.musterAt,b.dutyAt);
         }
-        relief.musterAt=militiaStart;
     }
     relief.checkAt=(132+int(raidSeed%31))*60;
     if constexpr (mapSize::full) {
@@ -247,6 +262,9 @@ void Game::reset() {
         relief.horrorAt=(135+int((raidSeed>>6)%36))*60;
         a[particleSlot].faction=2;
         nextParticle=(65+int(orders::decision(bits.weatherSeed,bits.district,109)%41))*60;
+        // Roll independents after the sleeping watch has relinquished
+        // its bodies, against the same occupied streets the first client sees.
+        spawnScavs();
     }
 }
 namespace {
@@ -524,44 +542,10 @@ bool Game::command(int id, Command c) {
             auto alive = std::count_if(a.begin(), a.end(), [](const Actor &v) { return v.hp > 0; });
             if (loot.size() + alive >= lootCeiling())
                 return fail(Problem::Limit);
-            float best = -1;
-            int spawn = -1;
-            for (int slot = 0; slot < clients; slot++) {
-                int i = (slot + raidSeed%clients)%clients;
-                float score = 1000;
-                for (int n = 0; n < clients; n++)
-                    if (a[n].hp > 0)
-                        score = std::min(score, p[n].spawn == i ? -1.f : dist(spawns[i], a[n].pos));
-                if (time>0 && mapSize::full && score>=0) {
-                    // Keep a late entry out of every player's view, with
-                    // room to leave cover before the nearest patrol fires.
-                    const Vec at=spawns[i];
-                    if (!unseenEntry(at)) continue;
-                    const float eye=elevation(at,bits)+1.55f;
-                    for (int n=clients;n<actors;++n) {
-                        const auto &guard=a[n];
-                        if (guard.hp<=0)continue;
-                        const float gap=dist(at,guard.pos);
-                        if (Ray{guard.view(),at,guard.eye(bits),eye}.loss(bits)==0) {
-                            score=-1;break;
-                        }
-                        score=std::min(score,gap);
-                    }
-                } else if (time>0 && score>=0) {
-                    if (score<1.5f) continue;
-                    for (int n=clients;n<actors;++n) {
-                        if (a[n].hp<=0) continue;
-                        const float gap=dist(spawns[i],a[n].pos);
-                        if (gap<1.5f) {score=-1;break;}
-                        if (gap<22 || clear(spawns[i],a[n].pos,bits))
-                            score=std::min(score,gap*.16f);
-                    }
-                }
-                if (score > best) {
-                    best = score;
-                    spawn = i;
-                }
-            }
+            // Draw without replacement. The first safe lane in a random
+            // permutation is uniform over the safe subset, even when several
+            // adjoining lanes are occupied. Keep this independent of loot RNG.
+            const int spawn=raidEntry(id);
             if (spawn < 0)
                 return fail(Problem::Busy);
             // A reused client slot must never inherit an earlier captive.

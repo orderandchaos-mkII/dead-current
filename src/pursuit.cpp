@@ -203,6 +203,13 @@ void Game::perceive(int id) {
             const bool again=b.lastContact==candidate && time-b.seen<114;
             float delay=again ? .09f : (watch?.143f:.193f)+roll()*.118f;
             if (d<1.6f) delay=.055f;
+            // A fresh patrol surveying the street needs time to shoulder
+            // its weapon on a distant, quiet contact. The same rule covers
+            // rival raiders. A close rush or incoming fire breaks the pause.
+            if (mapSize::full && watch && b.post>=originalPosts && b.lastContact<0 &&
+                d>14 && b.firedAt<0 && b.hitAt<0 && time-bots[candidate].firedAt>120 &&
+                b.dwell>time && q.faction!=2)
+                delay+=.58f+clamp((d-14.f)/38.f,0.f,1.f)*.35f;
             b.cd=std::max(b.cd,delay);
             // A long sidestep out from a deep doorway can outlast the
             // fast reacquisition window. Keep the normal reaction delay

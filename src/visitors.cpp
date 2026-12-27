@@ -159,8 +159,8 @@ void Game::placeVisitors() {
         V kind=V::None;
         Vec spot{};
 #ifdef DC_FULL_DISTRICTS
-        // Three bands (West, Center, East) of 4 haunts each; guarantee three
-        // distinct species spread across the full district every raid.
+        // One resident per belt. Keep the three species distinct even
+        // when the preferred yard is occupied or too tight for this build.
         const auto &at=trial::layout(bits.district).visits;
         if (i<2) {
             kind=beats[bits.district==1?1:0][i][pick&3].kind;
@@ -172,8 +172,9 @@ void Game::placeVisitors() {
             }
         }
         bool placed=false;
-        for(int alt=0;alt<4 && !placed;++alt) {
-            const int territory=i*4+int((pick+alt)&3);
+        const int yards=int(at.size())/residents;
+        for(int alt=0;alt<yards && !placed;++alt) {
+            const int territory=i*yards+(int(pick%yards)+alt)%yards;
             spot=at[territory];
             if(kind==V::Moth)spot=mothRoost(spot,pick+alt);
             placed=placeVisitor(firstVisitor+i,kind,spot);

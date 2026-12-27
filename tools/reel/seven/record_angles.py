@@ -34,6 +34,13 @@ def stem(subject, angle):
     return f'{subject:02d}_{CAST[subject]}_{angle}_{LENSES[angle]}'
 
 
+def camera_file(folder, name):
+    """Fresh camera rolls use MOV. Archived rolls may have been compacted."""
+    mov = folder / 'Media' / (name + '.mov')
+    archived = mov.with_suffix('.mp4')
+    return mov if mov.is_file() or not archived.is_file() else archived
+
+
 def mark_prores(mov):
     # Some FFmpeg builds write the primaries in each ProRes frame but
     # omit the QuickTime colr atom on the first pass. Remux without
@@ -256,8 +263,8 @@ def main():
             continue
         for angle in a.angles or lenses[subject]:
             name=stem(subject,angle)
-            if a.resume and (out/f'{CAST[subject]}.json').exists() and all(
-                    (out/sub/(name+ext)).is_file() for sub,ext in (('Proxy','.mp4'),('Media','.mov'))):
+            if a.resume and (out/f'{CAST[subject]}.json').exists() and (
+                    (out/'Proxy'/(name+'.mp4')).is_file() and camera_file(out,name).is_file()):
                 print('Keeping',name,flush=True)
                 continue
             if shutil.disk_usage(out).free < (1 if a.stream else 4)*1024**3:

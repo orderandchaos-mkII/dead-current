@@ -3,6 +3,12 @@
 
 namespace dc::nav {
 void prepare(WorldState state);
+#ifdef DC_HIGHCROSS
+void assets(const std::string &directory);
+#ifndef DC_WEB
+bool bake(const std::string &path,int district);
+#endif
+#endif
 void reset(int area);
 // A door command can invalidate a planned turn before the actor reaches it.
 bool interrupted(Vec from,const vector<Vec> &route,WorldState state,uint16_t &known);

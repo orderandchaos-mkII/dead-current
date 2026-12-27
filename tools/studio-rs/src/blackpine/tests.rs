@@ -40,25 +40,27 @@ pub(crate) fn test_site(scene: &Scene, solved: &SolvedScene) {
     assert_eq!(map.wagons.len(), 52);
     assert!(trees().count() > 2200);
     assert_eq!(map.halls.len(), 15);
-    assert_eq!(solved.urban.street_lamps.len(), 304);
+    assert_eq!(solved.urban.street_lamps.len(), 318);
     let mut arts = BTreeSet::new();
     let mut departments = BTreeSet::new();
     let mut sites = 0;
     for h in &map.halls {
         assert!(arts.insert(&h.6));
         departments.insert(&h.0);
+        let floor = crate::footprint::Rect::new(
+            glam::vec2(h.2, h.3), -h.7.to_radians(), glam::vec2(h.4, h.5) * 0.5);
         let supplies_here = supplies()
             .filter(|c| {
                 let [x, _, z] = c.point;
-                (x - h.2).abs() < h.4 * 0.5 && (z - h.3).abs() < h.5 * 0.5
+                floor.to_local(glam::vec2(x,z)).abs().cmplt(floor.half).all()
             })
             .count();
         assert!(supplies_here >= 2, "{} has no stock", h.1);
         sites += supplies_here;
         for b in &solved.buildings {
-            let r = b.world_bounds;
+            let lot = b.footprint();
             assert!(
-                (r.cx - h.2).abs() > (r.w + h.4) * 0.5 || (r.cz - h.3).abs() > (r.d + h.5) * 0.5,
+                !floor.overlaps(lot, 0.),
                 "{} overlaps {}",
                 b.id,
                 h.1

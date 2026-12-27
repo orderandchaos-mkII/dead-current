@@ -12,17 +12,18 @@ const check=process.argv.includes('--check')
 // Keep the camera coordinates for verification after retiring the raw PNGs.
 const folder=path.resolve(root,process.env.DC_ATLAS_ACTORS||(check?archive:'captures/local/streets/moving'))
 const {keys}=require('./districts.cjs')
-const picks=Object.fromEntries(keys.map(key=>[key,Array(48).fill(1)]))
+const picks=Object.fromEntries(keys.map(key=>[key,Array(watch.slots.length).fill(1)]))
 if(!check)require('./screen-capture.cjs').verifyRoll(folder)
 fs.mkdirSync(path.join(root,'docs/atlas/views'),{recursive:true})
 const data={}
 const pending=[]
 for(const key of keys){
-  assert.equal(picks[key].length,48)
   const cast=watch.samples(key).filter(p=>p.t<=24)
   const lines=fs.readFileSync(path.join(folder,key+'-points.tsv'),'utf8').trim().split('\n')
   for(const [index,pick] of picks[key].entries()){
-    const id=key+'N'+String(index+1).padStart(3,'0'),prefix=id+'-'+pick
+    const slot=watch.slots[index]
+    const id=key+'N'+String(slot.number).padStart(3,'0')
+    const prefix=key+'N'+String(index+1).padStart(3,'0')+'-'+pick
     const line=lines.find(s=>s.startsWith(prefix+'\t'))
     assert(line,prefix)
     const [raid,actor,x,z,yaw,pitch,atX,atZ,pixels,,seconds,speed,startX,startZ]=line.split('\t').slice(1).map(Number)
@@ -30,18 +31,20 @@ for(const key of keys){
     assert(seconds>=2 && seconds<=24 && speed>=.28,prefix)
     const travel=Math.hypot(startX-atX,startZ-atZ)
     assert(travel>=.499 && travel<=12.001,prefix)
-    const began=index<4||index>=32?10:0
-    const trail=cast.filter(p=>p.raid===raid&&p.id===actor&&p.t<=seconds&&p.t>=began)
-    assert.equal(trail.length,(seconds-began)/2+1,prefix)
-    const row=trail.at(-1),initial=trail[0]
+    const rows=cast.filter(p=>p.raid===raid&&p.id===actor&&p.t<=seconds)
+    const initial=rows[0],began=initial.t
+    if(slot.kind==='patrol')assert(initial.arrival&&began>=watch.first&&began<=watch.ready,prefix)
+    else assert.equal(began,0)
+    // The first regular sample may fall on the exact arrival tick.
+    const trail=[initial,...rows.filter(r=>!r.arrival&&r.t>began)]
+    assert.equal(trail.length,1+seconds/2-Math.floor(began/2),prefix)
+    const row=trail.at(-1)
     assert.equal(row.t,seconds)
-    assert.equal(initial.t,began)
     assert.equal(initial.form,row.form)
     assert(Math.hypot(initial.x-startX,initial.z-startZ)<.002,prefix)
     assert(row&&Math.hypot(row.x-atX,row.z-atZ)<.01,prefix)
-    assert.equal(row.kind,index<4||index>=32?'patrol':index<16?'nest':index<20?'rival':'haunt')
-    if(index<4||index>=32)assert.equal(row.post,index<4?index:index-28)
-    if(row.kind==='haunt')assert.equal(initial.post,index-20,prefix)
+    assert.equal(row.kind,slot.kind,prefix)
+    if(['patrol','roamer','haunt'].includes(row.kind))assert.equal(initial.post,slot.index,prefix)
     const src=path.join(folder,prefix+'.png')
     const shot=path.join(root,'docs/atlas/views',id+'.webp')
     if(!check)require('./still-image.cjs').source(src)

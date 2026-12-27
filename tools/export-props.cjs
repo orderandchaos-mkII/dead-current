@@ -101,7 +101,7 @@ for(const name of files) {
   const study=fs.existsSync(path.resolve(dir,source))?'[PNG]('+source+')':'—'
   readme.push('| ['+name+']('+name+'.glb) | '+study+' | '+faces.length+' | '+limit+' | '+dim.join(' × ')+' |')
 }
-readme.push('','Rebuild with `node tools/export-props.cjs` and verify with `node tools/export-props.cjs --check`. The [native lighting study](../../../captures/props.png) renders the same vertices through the character preview shader.','')
+readme.push('','Rebuild with `node tools/export-props.cjs` and verify with `node tools/export-props.cjs --check`. The [native lighting study](../../../captures/props.webp) renders the same vertices through the character preview shader.','')
 if(plates){
   const tmp=path.resolve(process.argv[process.argv.indexOf('--sheet')+1]||path.join(root,'captures','local','native'))
   fs.mkdirSync(tmp,{recursive:true})

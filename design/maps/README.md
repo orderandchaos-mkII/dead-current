@@ -4,11 +4,13 @@ Open the [map asset catalogue](catalogue/index.html) to inspect models, building
 
 [Blackpine Works](blackpine/README.md) links the sawmill and steel line to a fortified depot. The [factory survey](blackpine/README.md#field-guide) covers 15 production halls and 103 floors. The [street detail notes](STREET-DETAIL.md) cover both Blackpine and Highcross, from the scale of a tower to the things someone left on a bus stop bench.
 
-[Highcross](highcross/README.md) has its own guide. It includes 12 routes from the six starts, the 274 entrance checks and a photograph paired with each of the 169 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.
+[Highcross](highcross/README.md) has its own guide. It includes 48 routes from the 24 starts, the 274 entrance checks and a photograph paired with each of the 170 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.
 
-The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Highcross and Blackpine Works. Both use plan and aerial tiles from the game mesh. The 235 viewpoints pair dusk with blackout. Another 96 photographs show patrols and horrors moving through the districts.
+The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Highcross and Blackpine Works. Both use plan and aerial tiles from the game mesh. The 294 viewpoints pair dusk with blackout. Another 212 photographs show patrols and horrors moving through the districts.
 
-Start at [Outpatients](../../docs/atlas/index.html#map?district=H&pin=HL504) or [Dispatch Scales](../../docs/atlas/index.html#map?district=P&pin=PL462) to follow a contract upstairs. The [release workflow](../../SITE.md#field-atlas) covers capture settings and checks. The [retired district archive](archive/retired/README.md) preserves the earlier plans, placements and reference photographs for reuse.
+Start at [Outpatients](../../docs/atlas/index.html#map?district=H&pin=HL004) or [Dispatch Scales](../../docs/atlas/index.html#map?district=P&pin=PL003) to follow a contract upstairs. The [release workflow](../../SITE.md#field-atlas) covers capture settings and checks. The [retired district archive](archive/retired/README.md) preserves the earlier plans, placements and reference photographs for reuse.
+
+The [field study](../../output/pdf/Customs-field-study.pdf) and [interactive edition](../../output/pdf/Customs-field-study.html) explore movement, fights and loot runs in Customs with random starting positions. The [design notes for both districts](RAID-FLOW.md) follow those decisions into the playable streets and show where the measured opening timings differ.
 
 ## Earlier planning studies
 

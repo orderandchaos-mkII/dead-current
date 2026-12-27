@@ -33,6 +33,7 @@ Ink pigment(const Pixel &p){
     }
 }
 Byte printAt(int x,int y){
+    if(!inside[y*W+x])return 0;
     const auto &p=world[y*W+x];
     if(p.group==Family::crossing)return Byte(16*Lamp+14);
     Ink ink=pigment(p);

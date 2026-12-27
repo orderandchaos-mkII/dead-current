@@ -2,7 +2,7 @@
 from pathlib import Path
 from dataclasses import dataclass
 import argparse, json, subprocess, tempfile
-from record_angles import ROOT, WORK, DAILIES, FF, COLOR, SIGNAL, CAST, stem
+from record_angles import camera_file, ROOT, WORK, DAILIES, FF, COLOR, SIGNAL, CAST, stem
 
 TEMP=DAILIES
 EDIT=WORK/'Edit'
@@ -114,7 +114,7 @@ class Shot:
                 raise ValueError(f'{CAST[id]} {cue} moved from {frame} to {metadata.get(cue)}. Recheck the cut.')
         name=stem(id,letter)
         label='Blackout_'+name if self.night else name
-        return label,metadata['frames'],['-i',folder/'Media'/(name+'.mov')]
+        return label,metadata['frames'],['-i',camera_file(folder,name)]
 
     def clip(self):
         name,frames,source=self.parts()

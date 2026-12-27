@@ -88,6 +88,29 @@ pub fn schedule(b: &SolvedBuilding, walls: &[crate::urban_wfc::AutoWall]) -> Vec
     } else {
         None
     };
+    // Give a few upstairs rooms a reason to face away from the street.
+    // Each looks at a different stage of a crossing. Furniture, balconies,
+    // walls and shutters can still veto a proposed firing position.
+    let court = match o.address {
+        "H-A03" => Some((-121., -346.)),  // drying green
+        "H-A04" => Some((-148., -359.)),
+        "H-B08" => Some((-343., -307.)),  // first coach
+        "H-C01" => Some((-23., -100.)),   // records colonnade
+        "H-C03" => Some((22., -114.)),
+        "H-D01" => Some((-105., 26.)),    // parcel crossing
+        "H-E10" => Some((71., 125.)),     // hotel landing
+        "H-E11" => Some((48., 116.)),
+        "H-F17" => Some((361., 274.)),    // returning lorries
+        "P-A05" => Some((-148., -327.)),  // green timber
+        "P-B03" => Some((147., -302.)),   // settling works
+        "P-D01" => Some((17., -57.)),     // track inspection
+        "P-G01" => Some((-165., 323.)),   // shift court
+        "P-G02" => Some((-180., 319.)),
+        "P-H01" => Some((257., 125.)),    // billets
+        "P-H02" => Some((267., 101.)),
+        _ => None,
+    };
+    let target = court.map(|(x,z)| b.footprint().to_local(vec2(x,z)));
     let axes = Axes::new(b.bounds, b.street_dir);
     for (fl, storey) in o.floors.iter().enumerate() {
         let level = fl as u32;
@@ -109,6 +132,13 @@ pub fn schedule(b: &SolvedBuilding, walls: &[crate::urban_wfc::AutoWall]) -> Vec
                 )
             {
                 continue;
+            }
+            if fl == 0 && o.address.starts_with("H-") {
+                let along = if e.dir.dx == 0 { e.wx - b.bounds.x0 } else { e.wz - b.bounds.z0 };
+                let bay = (along / crate::catalogue::CELL_SIZE).floor() as usize;
+                if crate::highcross::mounted(o.door_code(), e.dir.name.as_bytes()[0], bay) {
+                    continue;
+                }
             }
             let n = face(e);
             let p = vec2(e.wx, e.wz) - n * SHELL;
@@ -169,7 +199,12 @@ pub fn schedule(b: &SolvedBuilding, walls: &[crate::urban_wfc::AutoWall]) -> Vec
                 treatment: Treatment::Glass,
             };
             let behind = Rect::aligned(p - n * 0.46, n, vec2(width * 0.46, 0.46));
-            let score = (if store {
+            let sight = if let Some(goal) = target {
+                let delta = goal - (p - axes.centre);
+                let cos = delta.normalize_or_zero().dot(n);
+                if cos > 0.47 { (cos * 39.) as u32 } else { 0 }
+            } else { 0 };
+            let score = sight + (if store {
                 8
             } else if street {
                 6

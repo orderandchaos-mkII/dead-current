@@ -29,7 +29,8 @@ Field.blocks=function(d,landmarks){
     return {...h,solids,edges:[...border.values()],name,near:place.id,layer:'building',c,s,r,doors,reach:Math.hypot(h.w,h.d)/2,
       type:keys[h.access][0],colour:keys[h.access][1]}
   })
-  const homes=Object.fromEntries(plots.filter(h=>h.pin).map(h=>[h.pin,h]))
+  const homes=Object.fromEntries(plots.map(h=>[h.id,h]))
+  for(const h of plots)if(h.pin)homes[h.pin]=h
   const quantity=(n,unit)=>n+' '+unit+(n===1?'':'s')
   const access=Object.entries(keys).filter(([kind])=>plots.some(h=>h.access===kind))
   const open=plots.every(h=>h.access==='interior')
@@ -89,7 +90,7 @@ Field.blocks=function(d,landmarks){
     t.restore()
   }
   function draw(t,sx,sy,px,sw,sh,all,match,selected,hover){
-    const chosen=p=>p?.layer==='building'?p:homes[p?.id]
+    const chosen=p=>p?.layer==='building'?p:homes[p?.inside||p?.id]
     const active=chosen(selected),over=chosen(hover)
     const drawOne=(h,on)=>{
       const x=sx(h.x),y=sy(h.z),r=h.reach*px+12

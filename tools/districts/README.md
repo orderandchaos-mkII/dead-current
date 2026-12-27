@@ -1,6 +1,6 @@
 # Dead Current district trial
 
-The native client, server, WASM preview and trial share Switchyard, Breakwater, Meridian Ward, [Highcross](../../design/maps/highcross/README.md) and [Blackpine Works](../../design/maps/blackpine/README.md). The [atlas](../../docs/atlas/index.html) covers the first three. Both [Highcross](../../design/maps/highcross/README.md#field-guide) and [Blackpine](../../design/maps/blackpine/README.md#field-guide) have offline field guides. The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
+The native client, server, WASM preview, trial and [atlas](../../docs/atlas/index.html) share [Highcross](../../design/maps/highcross/README.md#field-guide) and [Blackpine Works](../../design/maps/blackpine/README.md#field-guide). The offline field guides include their floor plans. The [route notes](../../design/maps/RAID-FLOW.md) explain the two approaches from every start. The trial has its own profile and camera controls. Small fixed-coordinate scenarios remain in older regression tests. See [SITE.md](../../SITE.md) for the map and capture checks.
 
 ```sh
 cmake -S . -B build/streets -DCMAKE_BUILD_TYPE=Release -DDC_DISTRICT_TRIAL=ON

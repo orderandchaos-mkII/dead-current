@@ -1,25 +1,25 @@
 # Models for Dead Current
 
-Open any project in Blender 5.3.1 and use **File → Save As** for a working copy. The eight libraries contain **791 editable meshes**. Choose **Current File** in the Asset Browser to find a model, then use Edit Mode to inspect its edges. The [wireframe comparison](captures/Retopology.png) shows the same poses before and after retopology. The [mesh report](art/models/topology.csv) gives counts for every asset.
+Open any project in Blender 5.3.1 and use **File → Save As** for a working copy. The eight libraries contain **791 editable meshes**. Choose **Current File** in the Asset Browser to find a model, then use Edit Mode to inspect its edges. The [wireframe comparison](captures/Retopology.webp) shows the same poses before and after retopology. The [mesh report](art/models/topology.csv) gives counts for every asset.
 
 On macOS, double-click [Generate Models.command](Generate%20Models.command) to open District Props. From the project root, run `./"Generate Models.command" creatures` to open Creatures. The launcher accepts `props`, `characters`, `creatures`, `streets`, `stash`, `finds`, `frontages` and `crossings`. It opens the saved library without rebuilding it.
 
-![Eight Blender libraries with each example split between surface colour and editable edges](captures/Model-Libraries.png)
+![Eight Blender libraries with each example split between surface colour and editable edges](captures/Model-Libraries.webp)
 
 | Project | Meshes | Quads | Contents |
 | --- | ---: | ---: | --- |
 | [Characters](art/models/Dead%20Current%20-%20Characters.blend) | 33 | 26,397 | Eight fitted outfits, a mannequin and 24 native poses. Nine actions share the 26-joint rig. |
-| [Creatures](art/models/Dead%20Current%20-%20Creatures.blend) | 82 | 35,704 | 18 [Throughborn](art/models/throughborn/README.md) poses, 12 [Hollow](captures/hollows/pack.png) poses, Choir, Undertide and 50 modular anatomy meshes. |
+| [Creatures](art/models/Dead%20Current%20-%20Creatures.blend) | 82 | 35,704 | 18 [Throughborn](art/models/throughborn/README.md) poses, 12 [Hollow](captures/hollows/pack.webp) poses, Choir, Undertide and 50 modular anatomy meshes. |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 | 26,715 | Vehicles, equipment, furniture and pipework with pigment names, sockets and loot markers. |
 | [Street Works](art/models/Dead%20Current%20-%20Street%20Works.blend) | 168 | 51,955 | 156 [street models](art/streets/README.md) plus 12 separate review models. Only the first 156 enter the street export. |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 115 | 60,585 | [107 items](captures/stash-items.png) and eight removable iron sights drive 303 [inventory views](art/icons/README.md). |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 115 | 60,585 | [107 items](captures/stash-items.webp) and eight removable iron sights drive 303 [inventory views](art/icons/README.md). |
 | [Finds](art/models/Dead%20Current%20-%20Finds.blend) | 199 | 47,264 | Five textured originals, 50 workshop models and 144 near and far meshes for pickups and searchable containers. |
 | [Frontages](art/models/Dead%20Current%20-%20Frontages.blend) | 27 | 2,239 | [Walls, doorways, salt growth and a mast](#walls-doors-and-the-floodwall). |
-| [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | 16 | 3,936 | Gates, landings and lift parts from the original eight exits. See the [12 current outdoor exits](captures/Thresholds.png). |
+| [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | 16 | 3,936 | Gates, landings and lift parts from the original eight exits. See the [12 current outdoor exits](captures/Thresholds.webp). |
 
 ## Compare every mesh
 
-Open [Topology in the Field Atlas](docs/atlas/index.html#topology) or choose **Compare topology** in the Prop viewer or Turntables. The [gallery](captures/Topology-Viewer.png) starts with the three examples from the comparison image. Search by model name, part, pose or detail level. Filtering by library updates the totals at the top.
+Open [Topology in the Field Atlas](docs/atlas/index.html#topology) or choose **Compare topology** in the Prop viewer or Turntables. The [gallery](captures/Topology-Viewer.webp) starts with the three examples from the comparison image. Search by model name, part, pose or detail level. Filtering by library updates the totals at the top.
 
 Each row shows the painted surface, the original face boundaries in orange and the rebuilt boundaries in mint. The same points, pose and camera drive all three. Original quads and larger polygons keep their outlines. Dividing a large face into quads can increase the editable face count while leaving the rendered surface unchanged.
 
@@ -56,7 +56,7 @@ The current game builds the [Return Array](src/portal-fx.hpp) at each outdoor ex
 
 ### Walls, doors and the floodwall
 
-[Dead Current - Frontages.blend](art/models/Dead%20Current%20-%20Frontages.blend) contains 27 editable pieces. There are 23 architectural details, three shapes of [salt growth](captures/Floodwall.png) and a braced signal mast. The projections on the floodwall have broad bases that cross the top of their supporting slab. The masts stand on roofs. [Sliding leaves](src/gates.hpp) and their catches follow the host's door travel.
+[Dead Current - Frontages.blend](art/models/Dead%20Current%20-%20Frontages.blend) contains 27 editable pieces. There are 23 architectural details, three shapes of [salt growth](captures/Floodwall.webp) and a braced signal mast. The projections on the floodwall have broad bases that cross the top of their supporting slab. The masts stand on roofs. [Sliding leaves](src/gates.hpp) and their catches follow the host's door travel.
 
 Edit the marked meshes in local space. Preserve their origins, `dc_facade` metadata, palette materials and the existing object names. The exporter evaluates modifiers and limits each mesh to 800 non-degenerate triangles. [Site finishes](tools/facades.cjs) select different interior and exterior surfaces. [Wall ink](tools/wall-ink.cjs) draws six repeating plates for tile, formwork, steel, timber, brick and wired glass. Run the following from the project root after saving edits.
 
@@ -112,7 +112,7 @@ Use `--from-bank --studio` to rebuild the library from shipped data. Running the
 
 ## Characters
 
-[Review all 23 characters](captures/Cast-Studies.jpg) · [Render the split-screen studies](tools/reel/turntables/README.md) · [Throughborn snapshots](art/models/throughborn/README.md)
+[Review all 23 characters](captures/Cast-Studies.webp) · [Render the split-screen studies](tools/reel/turntables/README.md) · [Throughborn snapshots](art/models/throughborn/README.md)
 
 ### Geometry review
 

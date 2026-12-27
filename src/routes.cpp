@@ -60,14 +60,16 @@ void Game::placePatrols() {
     array<int,watchPosts> count{},later{};
     int remaining=firstShift;
     if constexpr (mapSize::full) {
-        // Customs-style tiered garrison: 1 primary stronghold (4-5) and 1
-        // opposite-bank secondary stronghold (3-4), 1-3 at compounds/landmarks,
-        // and 4 of 6 arterial/crossing patrols active at start (leaving 2 quiet).
-        count.fill(0);
+        // The marked delivery has a heavy watch. Its opposite number can
+        // be a skeleton crew or a second full squad. Give the receiving
+        // gate its own draw and divide the remaining roster among the
+        // quieter compounds. Even the busiest roll fits the first shift.
         for (int i=0;i<fixedPosts;++i) count[i]=1;
-        const int secondary=conditions.surge==1 ? (rng()&1 ? 5 : 3) : (rng()&1 ? 1 : 2);
-        count[conditions.surge]=4+int(rng()%2);
-        count[secondary]=3+int(rng()%2);
+        const int secondary=conditions.surge==1 ? 3 : 1;
+        const int receiving=bits.district==mapSize::blackpine ? 10 : 12;
+        count[conditions.surge]=4+int(rng()%3);
+        count[secondary]=2+int(rng()%5);
+        count[receiving]=2+int(rng()%3);
         // Man 4 of the 6 crossing / arterial patrols; 2 stay quiet at raid start.
         array<int,inspections> order{};
         for (int i=0;i<inspections;++i) order[i]=fixedPosts+i;
@@ -78,7 +80,7 @@ void Game::placePatrols() {
         remaining=std::max(0,firstShift-used);
         while (remaining>0) {
             int site=int(rng()%fixedPosts);
-            if (site==conditions.surge || site==secondary) continue;
+            if (site==conditions.surge || site==secondary || site==receiving) continue;
             if (count[site]<3) {++count[site];--remaining;}
         }
         // Stagger the 4 early-to-mid reserve slots across quiet crossings and
@@ -86,7 +88,7 @@ void Game::placePatrols() {
         for (int n=0;n<secondShift;++n) {
             int site=n<2 && inspections>=6 ? order[4+n] : int(rng()%fixedPosts);
             int tries=0;
-            while ((site==conditions.surge || site==secondary || count[site]>=3 || later[site]) && tries++<watchPosts)
+            while ((site==conditions.surge || site==secondary || site==receiving || count[site]>=3 || later[site]) && tries++<watchPosts)
                 site=(site+1)%fixedPosts;
             later[site]=(65+110*n+int(rng()%26))*60;
             relief.musterAt=std::min(relief.musterAt,later[site]);
@@ -267,7 +269,7 @@ void Game::placeDistrictTraffic() {
     auto angle=[&] {return float(draw()%360)*(pi/180.f);};
     auto safe=[&](Vec p,bool beast,float separation) {
         if (!inDistrict(p,-2,bits.district) || acoustic::roomAt(p,bits)>=0) return false;
-        for (Vec start:d.spawns) if (dist(start,p)<(beast?45.f:49.f)) return false;
+        for (Vec start:d.spawns) if (dist(start,p)<(beast?45.f:patrolClearance)) return false;
         for (int j=clients;j<actors;++j) {
             if (!a[j].faction) continue;
             const float gap=j>=firstScav ? 24.1f :
@@ -280,16 +282,20 @@ void Game::placeDistrictTraffic() {
     int id=patrolStart;
     for (int i=0;i<int(plan.beats.size());++i) {
         const auto &route=plan.beats[i];
-        int start=int(draw()%3),step=1+int(draw()%2);
-        // Incoming shipments sometimes find their escort at the loading
-        // door. Otherwise patrols can be anywhere along the route.
-        if (draw()%3) for (int k=0;k<3;++k) {
+        // Most rounds start at the goods entrance. Others are already
+        // walking the block, in either direction. The roll is independent
+        // of which of the shared entry points have been occupied.
+        const auto phase=draw()%6;
+        int start=phase<4 ? 0 : int(phase)-3,step=1+int(draw()%2);
+        // A delivery sometimes draws the escort to a different entrance.
+        if (draw()%3==0) for (int k=0;k<3;++k) {
             int stop=(start+k)%3;
             if (plan.exposure(route.point(stop),conditions.surge).risk==2) {start=stop;break;}
         }
-        for (int member=0;member<route.strength;++member,++id) {
+        const int strength=route.strength(raidSeed,i);
+        for (int member=0;member<strength && id<roamingStart;++member,++id) {
             const float phase=angle();
-            // Both members prefer the same leg. A blocked doorway, rival
+            // Squad members prefer the same leg. A blocked doorway, rival
             // crew or nearby nest can move the start around the circuit.
             for (int n=0;n<360;++n) {
                 const int k=(start+n/120)%3;

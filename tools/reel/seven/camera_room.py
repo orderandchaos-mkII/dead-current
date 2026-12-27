@@ -2,7 +2,7 @@
 import json
 import shutil
 from pathlib import Path
-from record_angles import WORK, ROOT, CAST, ROLLS, NIGHT_ROLLS, LENSES, stem
+from record_angles import camera_file, WORK, ROOT, CAST, ROLLS, NIGHT_ROLLS, LENSES, stem
 from edit_angles import MARKS
 from edit_projects import NAMES
 
@@ -46,7 +46,10 @@ def performances(full=True,ready_only=False,night=False):
         for cam in options:
             assert (directory/'Proxy'/(cam['file']+'.mp4')).is_file()
             if full:
-                assert (directory/'Media'/(cam['file']+'.mov')).is_file()
+                source=camera_file(directory,cam['file'])
+                assert source.is_file()
+                if source.suffix=='.mp4':
+                    cam['archive']=True
         assert (WORK/'Review'/(base+'.mp4')).exists()
         program=[[int(m[:-1]),m[-1]] for m in angles.split()]
         assert all(a<info['frames'] and b in rolls[subject] for a,b in program)

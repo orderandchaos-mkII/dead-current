@@ -19,14 +19,17 @@ function source(file,opaque=false) {
   dimensions(head.readUInt32BE(16),head.readUInt32BE(20),file)
   return file
 }
-function published(data,file) {
+function published(data,file,width=1920,height=1080) {
+  const size=(w,h)=>assert.deepEqual([w,h],[width,height],file+' incorrect WebP dimensions')
+  assert.equal(data.toString('ascii',0,4),'RIFF',file)
+  assert.equal(data.readUInt32LE(4)+8,data.length,file+' truncated WebP')
   assert.equal(data.toString('ascii',8,12),'WEBP',file)
   // An alpha channel would composite the already blended HUD a second time.
   switch(data.toString('ascii',12,16)) {
-    case 'VP8 ': return dimensions(data.readUInt16LE(26)&0x3fff,data.readUInt16LE(28)&0x3fff,file)
+    case 'VP8 ': return size(data.readUInt16LE(26)&0x3fff,data.readUInt16LE(28)&0x3fff)
     case 'VP8X':
       assert.equal(data[20]&0x10,0,file+' must be opaque')
-      return dimensions(data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1,file)
+      return size(data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1)
     default: assert.fail('Expected a native still encoded with cwebp at '+file)
   }
 }

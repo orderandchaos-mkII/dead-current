@@ -15,6 +15,8 @@ mod fixtures;
 mod landmarks;
 mod examples;
 mod raids;
+mod cordon;
+mod compounds;
 mod highcross;
 mod blackpine;
 mod rooms;

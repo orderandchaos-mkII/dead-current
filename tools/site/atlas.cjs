@@ -32,21 +32,21 @@ const titles=['Militia post','Hollow nest','Haunt','Rival entry']
 const actors=['patrol','nest','haunt','rival']
 function activity(key,posts,views){
   const data=Watch.samples(key)
-  const starts=data.filter(r=>r.t===(r.kind==='patrol'?10:0))
+  const starts=data.filter(r=>r.t===0||r.arrival)
   const grid=new Map()
-  for(let i=0;i<4;i++){
-    const kind=actors[i],centres=posts.filter(t=>t.layer===kind)
+  for(const kind of [...actors,'roamer']){
+    const centres=posts.filter(t=>kind==='roamer'?t.roaming:t.layer===kind&&!t.roaming)
     for(const p of centres)p.origins=[]
     for(const r of starts.filter(a=>a.kind===kind)){
-      // A mobile patrol has no fixed origin to attach a photograph to.
-      // Keep all its samples in the dwell grid and stop counts below.
-      if(kind==='patrol' && r.post>=centres.length)continue
-      const p=kind==='patrol'||kind==='haunt'?centres[r.post]:nearest(r,centres)
+      // A circuit can start at any of its three stops. Its post number
+      // remains stable even if another patrol is closer to the camera.
+      const p=kind==='patrol'||kind==='haunt'||kind==='roamer'?centres[r.post]:nearest(r,centres)
       assert(p,JSON.stringify(r))
       // A Moth starts near a lamp chosen from its assigned haunt.
       // Keep the measured position, even if the next haunt is nearer.
       const moth=kind==='haunt'&&variants.haunt[r.form]==='moth'
-      assert(gap(r,p)<(kind==='patrol'?36:moth?68+2.8+14:14),JSON.stringify(r))
+      const error=p.stops?Math.min(...p.stops.map(([x,z])=>gap(r,{x,z}))):gap(r,p)
+      assert(error<(kind==='patrol'?39.1:moth?68+2.8+14:14),JSON.stringify(r))
       p.origins.push(r)
     }
     for(const p of centres){
@@ -54,12 +54,13 @@ function activity(key,posts,views){
       delete p.origins
       assert(list.length)
       p.trials=set(list,'raid').length
-      if(variants[kind])p.cast=set(list,'form').sort().map(j=>variants[kind][j])
+      p.cast=set(list,'form').sort().map(j=>variants[p.layer][j])
       if(kind==='patrol'){
-        p.at=10
+        p.at=Watch.first
         const groups=Array(Watch.runs).fill(0)
         list.forEach(r=>groups[r.raid]++)
-        p.size=[Math.min(...groups),Math.max(...groups)]
+        const present=groups.filter(Boolean)
+        p.size=[Math.min(...present),Math.max(...present)]
       }
       // Summarise real initial placements in one-metre bins.
       const scatter=new Map()
@@ -71,7 +72,7 @@ function activity(key,posts,views){
   const layer=k=>k==='patrol'?0:k==='rival'?1:2
   const leaders=[]
   for(const r of data){
-    if(!r.t)continue
+    if(!r.t||r.arrival)continue
     const col=Math.floor(r.x/5),row=Math.floor(r.z/5),idx=col*1000+row
     if(!grid.has(idx))grid.set(idx,[col*5+2.5,row*5+2.5,0,0,0])
     grid.get(idx)[layer(r.kind)+2]++
@@ -82,7 +83,7 @@ function activity(key,posts,views){
     // A 7 m search can only touch the surrounding nine 8 m cells.
     // Keep raid and actor identities intact when counting repeat stops.
     const bins=new Map()
-    for(const r of data)if(r.t&&layer(r.kind)===i){
+    for(const r of data)if(r.t&&!r.arrival&&layer(r.kind)===i){
       const cell=Math.floor(r.x/8)*1000+Math.floor(r.z/8)
       if(!bins.has(cell))bins.set(cell,[])
       bins.get(cell).push(r)
@@ -97,11 +98,11 @@ function activity(key,posts,views){
       const cell=Math.floor(x/8)*1000+Math.floor(z/8)
       for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
         for(const r of bins.get(cell+1000*u+v)||[])if((r.x-x)**2+(r.z-z)**2<7*7){
-          const n=r.raid*100+r.id
+          const n=r.raid*128+r.id
           counts.set(n,(counts.get(n)||0)+1)
         }
       }
-      const trials=new Set([...counts].filter(([,count])=>count>=4).map(([id])=>Math.floor(id/100))).size
+      const trials=new Set([...counts].filter(([,count])=>count>=4).map(([id])=>Math.floor(id/128))).size
       if(trials>=6)ranked.push({x,z,trials})
     }
     const taken=[]
@@ -114,7 +115,7 @@ function activity(key,posts,views){
         distance:Math.round(gap(p,nearby))})
     }
   }
-  const activity={militiaStart:10,runs:Watch.runs,seconds:Watch.duration,observations:data.length,grid:[...grid.values()]}
+  const activity={militiaStart:Watch.first,militiaReady:Watch.ready,runs:Watch.runs,seconds:Watch.duration,observations:data.length,grid:[...grid.values()]}
   return {activity,leaders}
 }
 // The four directions are local to each lens. Trace from eye to eye
@@ -150,8 +151,34 @@ function neighbours(key,views){
   }
   console.log(key,connected,'cameras with a visible neighbour')
 }
+// Keep raid decisions out of the browser. These optional overlays are two
+// complete walks to the same neighbourhood on the unpowered street plan.
+function journeys(key,d){
+  const text=execFileSync(path.join(build,'district-watch'),['--journeys',districts[key].id],{cwd:build,encoding:'utf8'})
+  const walks=d.spawns.map(()=>({paths:[]}))
+  for(const line of text.trim().split('\n')){
+    const [start,end,side,...xy]=line.split(' ').map(Number)
+    assert(xy.length>=4&&xy.length%2===0&&xy.every(Number.isFinite),line)
+    const trip=walks[start]
+    assert(trip&&side===trip.paths.length&&start!==end&&d.spawns[end])
+    if(!side)trip.to=key+'P'+num(end)
+    else assert.equal(trip.to,key+'P'+num(end))
+    const points=[]
+    let length=0
+    for(let j=0;j<xy.length;j+=2){
+      if(j)length+=Math.hypot(xy[j]-xy[j-2],xy[j+1]-xy[j-1])
+      points.push([xy[j],xy[j+1]])
+    }
+    assert.deepEqual(points[0],d.spawns[start])
+    assert.deepEqual(points.at(-1),d.spawns[end])
+    assert(length>400)
+    trip.paths.push({points,length:Math.round(length)})
+  }
+  assert(walks.every(w=>w.paths.length===2))
+  return walks
+}
 function plate(key){
-  const {d,sites,views,footprints,posts:origins,roads,jobs}=geography(key)
+  const {d,sites,views,footprints,posts:origins,beats,roads,jobs}=geography(key)
   const occupied=require('../../design/maps/archive/occupied.json')
   const markers=[]
   const put=(id,name,layer,x,z,shot,options={})=>{
@@ -164,10 +191,14 @@ function plate(key){
   for(const [i,s] of sites.entries())put(s.id,s.name,'place',s.x,s.z,tag('front'+i))
   for(const [i,[x,z,name]] of d.exits.entries())
     put(key+'X'+num(i),name,'exit',x,z,tag('exit'+i),{service:i===3})
+  const walks=journeys(key,d)
   for(const [i,[x,z]] of d.spawns.entries()){
     const exits=d.exits.filter(([,u])=>z*u<0).map(p=>p[2])
     assert.equal(exits.length,2)
-    put(key+'P'+num(i),(z<0?'North':'South')+' entry '+(i%3+1),'start',x,z,tag('spawn'+i),{exits})
+    const lane=Watch.slots.find(s=>s.kind==='rival'&&s.index===i)
+    put(key+'P'+num(i),d.entryNames[i],'start',x,z,tag('spawn'+i),{
+      exits,rival:key+'N'+id3(lane.number-1),facing:d.approaches[i],walk:walks[i]
+    })
   }
   d.crossings.forEach(([x,z],i)=>put(key+'B'+num(i),'Crossing '+num(i),'span',x,z,tag('cross'+i)))
   d.phones.forEach(([x,z],i)=>put(key+'T'+num(i),'Telephone '+num(i),'phone',x,z,tag('phone'+i)))
@@ -187,8 +218,12 @@ function plate(key){
     put(key+'S'+id3(i),'Stairs '+num(i),'stair',x,z,stationShots.get(key+'S'+id3(i)),{levels,axis}))
   // Link through the same storey plan that placed the supplies. A stair
   // can reach several search points, on either upper floor of a hotel.
-  const upstairs=new Map()
-  for(const lot of d.lots)for(const [level,floor] of lot.floors.entries()){
+  const rooms=new Map(),upstairs=new Map()
+  for(const [index,lot] of d.lots.entries())for(const [level,floor] of lot.floors.entries()){
+    for(const [i] of floor.stock){
+      assert(!rooms.has(i)&&d.stock[i][7]===level,lot.address+' stock')
+      rooms.set(i,{inside:footprints[index].id,room:floor.title,building:lot.name,address:lot.address})
+    }
     if(!level)continue
     const [a,b,,c]=lot.plan,[u,v]=floor.stair
     const [x,z]=a.map((p,i)=>p+u*(b[i]-p)/lot.w+v*(c[i]-p)/lot.d)
@@ -201,13 +236,23 @@ function plate(key){
       upstairs.set(i,{stair,title:floor.title})
     }
   }
+  // Production halls are single-storey plants outside the numbered leases.
+  // Test the actual rotated footprint, including racks by the loading doors.
+  const {space}=require('../districts/floor-space.cjs')
+  for(const h of footprints.filter(p=>p.sector)){
+    const {inside}=space(h.x,h.z,h.w,h.d,h.angle*Math.PI/180)
+    for(const [i,site] of d.stock.entries())if(inside(site)){
+      assert(!rooms.has(i)&&!site[7],h.id+' stock')
+      rooms.set(i,{inside:h.id,room:h.use,building:h.use})
+    }
+  }
   const tin=d.stock.findIndex(p=>p[2]==='AmmoBox')
   for(const [i,[x,z,pool,name,ax,az,,level,shelf]] of d.stock.entries()){
     const job=jobs[i],layer=job?'job':types[pool]||'stores'
     const shot=job?tag('job'+i):i===tin?tag('ammo'):stationShots.get(key+'L'+id3(i))
     const pin=put(key+'L'+id3(i),job?job.name:name,layer,x,z,shot,
       {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.item,
-       trader:job?.trader,container:job?.container,building:job?.building,address:job?.address,room:job?.title,
+       trader:job?.trader,container:job?.container,...rooms.get(i),
        landmark:job&&sites[job.room].id,openGun:pool.endsWith('Gun')||undefined})
     if(level) {
       const {stair,title}=upstairs.get(i)
@@ -244,14 +289,25 @@ function plate(key){
     put(v.tag,v.name,inside?'room':'camera',v.x,v.z,v.tag)
   }
   const posts=origins.map(([x,z],i)=>{
-    const family=i<4||i>=32?0:i<16?1:i<20?3:2,id=key+'N'+id3(i)
+    const slot=Watch.slots[i],kind=slot.kind==='roamer'?'nest':slot.kind
+    const family=actors.indexOf(kind),id=key+'N'+id3(slot.number-1)
     const q=occupied[id]
     assert(q,id)
     const portrait=variants[actors[family]][q.form]
     assert(portrait)
     views.push({tag:id,name:titles[family],kind:'camp',group:id,x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch,
-      occupied:true,subject:[q.atX,q.atZ],seconds:q.seconds,track:q.path})
-    return put(id,titles[family],actors[family],x,z,id,{portrait})
+      occupied:true,subject:[q.atX,q.atZ],began:q.began,seconds:q.seconds,track:q.path})
+    const options={portrait}
+    if(slot.kind==='roamer')options.roaming=true
+    if(slot.kind==='rival')options.entry=key+'P'+num(slot.index)
+    if(kind==='patrol'&&slot.index>=Watch.fixed){
+      const {stops,strength}=beats[slot.index-Watch.fixed]
+      const choice=nearest({x:q.startX,z:q.startZ},stops.map(([x,z])=>({x,z})))
+      Object.assign(options,{stops,strength})
+      x=choice.x
+      z=choice.z
+    }
+    return put(id,titles[family],kind,x,z,id,options)
   })
   neighbours(key,views)
   const {activity:heat,leaders}=activity(key,posts,views)
@@ -269,7 +325,7 @@ function plate(key){
       assert(pin.cast.includes(pin.portrait),pin.id)
       if(pin.layer==='haunt')assert.equal(posts.filter(p=>p.layer==='haunt')[entry.territory].id,pin.id)
       if(pin.portrait!=='moth')
-        assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?36:14),pin.id)
+        assert(gap(pin,{x:entry.startX,z:entry.startZ})<(pin.layer==='patrol'?39.1:14),pin.id)
     }
     pin.near=nearest(pin,sites).id
     if(pin.cast)assert.ok(pin.cast.every(Boolean))
@@ -277,7 +333,7 @@ function plate(key){
   assert.equal(set(markers,'id').length,markers.length)
   assert.equal(set(markers.filter(p=>p.shot),'shot').length,views.length)
   const s=districts[key].scale
-  const index={key,name:d.name,slug:d.slug,bounds:[-144*s,-208*s,144*s,208*s],limits:d.bounds,views,markers,sites,roads,heat,
+  const index={key,name:d.name,slug:d.slug,bounds:[-200*s,-208*s,200*s,208*s],limits:d.bounds,perimeter:d.perimeter,views,markers,sites,roads,heat,
     source:d.sha256,footprints,buildings:footprints.length,
     signature:crypto.createHash('sha256').update(JSON.stringify(views,rounded)).digest('hex')}
   console.log(key,markers.length,'markers',views.length,'frames',leaders.length,'stops',heat.observations,'observations')

@@ -6,7 +6,7 @@
 
 ## Start with the smaller maps
 
-[95 assets unique to the three smaller maps](small-map-assets.csv) lists 55 models, 14 building recipes, 18 wall or gate types and eight ground brushes. Each row gives the stable key, the unit being counted, one column per district and the files to keep. A building can appear in more than one district.
+[94 assets unique to the three smaller maps](small-map-assets.csv) lists 55 models, 14 building recipes, 17 wall or gate types and eight ground brushes. Each row gives the stable key, the unit being counted, one column per district and the files to keep. A building can appear in more than one district.
 
 | District | Useful starting points | Recipe examples |
 | --- | --- | --- |
@@ -26,21 +26,21 @@ The [full model CSV](models.csv) has 553 stable keys. It combines the first thre
 | [Fittings](index.html#fitted) | 80 custom fittings across 698 placements in Highcross and Blackpine | Adapt the drawing routine and its footprint together. A sampled fitting can vary by address. |
 | [Other meshes](index.html#workshop) | 27 frontages, 16 crossing pieces and 32 loose finds | Adapt the older Blender parts for Studio. Loose finds are rolled in play. The viewer includes near and far pickup meshes and open states where available. |
 | [Buildings](index.html#buildings) | 42 recipes across 403 sites | The example mesh shows a shell. The cost varies with the lot, storey count and finish. Select **Visit floor** to see that exact example or **Browse its floors** to compare tenants. |
-| [Interiors](index.html#rooms) | 588 floor plans with furniture and loot | Export a floor as a reference for a new layout. Check entrances, stairs, furniture clearance and loot approaches in the new space. |
+| [Interiors](index.html#rooms) | 589 floor plans with furniture and loot | Export a floor as a reference for a new layout. Check entrances, stairs, furniture clearance and loot approaches in the new space. |
 | [Walls & ground](index.html#brushes) | 24 wall or gate types, 11 ground brushes and a separate table of 20 generated features | Counts use resolved wall segments and authored ground strokes. Wall studies are four metres long. Open **Generated street details** to export the generator counts. |
 | [Materials](index.html#materials) | 256 wall layers, 24 paper prints and two Ultra floor detail layers | Use the sampler and layer number. A sheet can contain several signs. Direct print triangle counts exclude indirect shader lookups. |
 | [Kits](index.html#kits) | 16 suggested combinations | The photograph provides context. The proposed parts can come from several maps. |
 
-There are 157 Studio models across both map sizes, 55 specific to small maps, three specific to large maps and 183 unplaced. The 711 mesh previews include variants. Avoid adding these figures together as a count of unique assets.
+There are 157 Studio models across both map sizes, 55 specific to small maps, four specific to large maps and 182 unplaced. The 711 mesh previews include variants. Avoid adding these figures together as a count of unique assets.
 
 | Survey | Sites | Floors | Studio placements | Fitted placements | Loot sites |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Switchyard | 72 | 99 | 2,187 | 0 | 431 |
 | Breakwater | 60 | 79 | 1,857 | 0 | 361 |
 | Meridian Ward | 82 | 138 | 2,812 | 0 | 351 |
-| Highcross | 105 | 169 | 5,454 | 560 | 905 |
-| Blackpine Works | 84 | 103 | 3,735 | 138 | 747 |
-| **All five** | **403** | **588** | **16,045** | **698** | **2,795** |
+| Highcross | 105 | 170 | 5,672 | 560 | 925 |
+| Blackpine Works | 84 | 103 | 3,758 | 138 | 765 |
+| **All five** | **403** | **589** | **16,286** | **698** | **2,833** |
 
 Studio placements include proxies. Container cards count searchable game sites, including sites without a Studio proxy. Freight has its own assembly. Blank usage columns indicate an untracked source. A zero indicates an observed count of zero.
 
@@ -67,7 +67,7 @@ Studio placements include proxies. Container cards count searchable game sites, 
 
 See the [graphics budget](index.html#budget) for measured frame times, geometry, repeated props and graphics allocations. [Measurement notes](BUDGET.md) explain the limits. The shortlist estimates static copies before packing. The final exporter can share identical models. Material and geometry differences can leave a copy in the static batches. Check the packed district before committing to a layout.
 
-Run from the repository root with Python 3.10+, `cwebp`, the Studio Rust toolchain and cached Cargo dependencies. The browser test uses Chrome and the Playwright installation in `tools/site`.
+Run from the repository root with Python 3.10+, `cwebp`, the Studio Rust toolchain and cached Cargo dependencies. The browser test uses the Chromium build from Playwright when installed and otherwise uses Chrome. The dependency lives in `tools/site`.
 
 ```sh
 python3 -B tools/catalogue/build.py
@@ -76,6 +76,6 @@ python3 -B tools/catalogue/build.py --check-retirement
 node tools/catalogue/check.cjs
 ```
 
-The [builder](../../../tools/catalogue/build.py) runs Studio’s [survey](../../../tools/studio-rs/src/inventory.rs) in a temporary directory. It reads the current Studio pack, game finds, packed district geometry and material files in the checkout. Refresh those inputs after an art change. `--check` fails if the checked-in CSV or data files differ from the rebuilt results. Benchmarks are a dated measurement and need a fresh run when performance changes.
+The [builder](../../../tools/catalogue/build.py) runs Studio’s [survey](../../../tools/studio-rs/src/inventory.rs) in a temporary directory. It reads the current Studio pack, game finds, packed district geometry and material files in the checkout. The last shipped surveys for retired districts stay under data/. Only the two live meshes come from the web build. Refresh those inputs after an art change. `--check` fails if the checked-in CSV or data files differ from the rebuilt results. Benchmarks are a dated measurement and need a fresh run when performance changes.
 
 **Before retiring a map**, regenerate the survey while the recipe and game mesh are present. Keep its `data/<district>.js` file and `data/geometry.js`. A district absent from `raids::ROTATION` uses its saved survey, including the old floor plans, example shells and placements. Run `--check-retirement` to verify the same catalogue can be built with archived data for all three smaller maps. Keep the Studio library, source files and reference photographs. The compressed previews are for inspection and cannot replace the originals. Continue to keep the [street import credits](../../../tools/studio-rs/assets/raids/README.md) with the source plans.

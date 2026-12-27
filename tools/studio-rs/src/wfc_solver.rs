@@ -264,6 +264,16 @@ pub fn world_to_local_xf(xf: &ResolvedXform, wx: f32, wz: f32) -> [f32; 2] {
     [xf.cx + dx * cs - dz * sn, xf.cz + dx * sn + dz * cs]
 }
 
+impl SolvedBuilding {
+    /// The unexpanded floor plate with world axes. Use the enclosing
+    /// world_bounds only for broad-phase tests on a diagonal parcel.
+    pub fn footprint(&self) -> Rect {
+        let b = self.bounds;
+        let centre = local_to_world_xf(&self.xform, b.cx, b.cz);
+        Rect::new(Vec2::from_array(centre), self.xform.angle, vec2(b.w, b.d) * 0.5)
+    }
+}
+
 pub fn hash_str(s: &str) -> u32 {
     let mut h: u32 = 2166136261;
     for b in s.bytes() {
@@ -1054,6 +1064,11 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
         }
 
         let occupant = crate::rooms::occupant(&scene.name, &rb.id);
+        if let Some(front) = occupant.and_then(|o| o.frontage()) {
+            if let Some(i) = DIRS.iter().position(|d| d.name == front) {
+                if dir_counts[i] > 0 { street_dir = DIRS[i]; }
+            }
+        }
         // Assign multi-room interior zones for enterable buildings (M7 Squarified Multi-Room Subdivision!)
         if !rb.spec.non_accessible && rb.spec.is_structure.is_none() && solved_cells.len() >= 4 {
             let f_cx = rb.bounds.cx;
@@ -1273,6 +1288,19 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             }
         }
 
+        // A player's axis-aligned footprint projects farther across a
+        // diagonal sill. Preserve the straight approach through both jambs.
+        let (sin, cos) = rb.xf.angle.sin_cos();
+        let district_lease = occupant.is_some_and(|o| o.address.starts_with("H-") || o.address.starts_with("P-"));
+        let extra_span = if district_lease {
+            (sin.abs() + cos.abs() - 1.).max(0.)
+        } else { 0. };
+        for e in &mut edges {
+            if e.has_door && extra_span > 0. {
+                e.door_width = e.door_width.max(1.53 + 0.65 * extra_span);
+            }
+        }
+
         // Carry the public part of a terraced house through to its yard
         // door. A private sleeping bay must not be the route to the back gate.
         // Respect explicit room painting, including a deliberate garden room.
@@ -1328,13 +1356,14 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
                                 wz: (c.gz as f32 + 0.5 + d.dz as f32 * 0.5) * CELL_SIZE,
                                 dir: d,
                                 has_door: has_d,
-                                door_width: if rb.spec.industrial {
+                                door_width: if district_lease {
+                                    // The open leaf takes a further slice of the clear
+                                    // span on the hinge side, including in workshops.
+                                    (1.62 + 1.2 * extra_span).max(if rb.spec.industrial {1.85} else {1.62})
+                                } else if rb.spec.industrial {
                                     1.85
                                 } else if occupant.is_some() {
-                                    // Allow for the open leaf and the radius of a raider
-                                    // at either sample next to the centre of the door.
-                                    let (sn,cs)=rb.xf.angle.sin_cos();
-                                    if (sn*cs).abs()>0.28 {1.87}else{1.62}
+                                    if (sin * cos).abs() > 0.28 { 1.87 } else { 1.62 }
                                 } else if rb.spec.is_residential {
                                     1.12
                                 } else {
@@ -2381,9 +2410,7 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
     // Authored pieces are fixed obstacles even when a part of the room is rerolled.
     for item in &scene.props {
         if item.y > b.style.story_height { continue; }
-        let org = Vec2::from_array(world_to_local_xf(&b.xform, item.x, item.z));
-        let r = crate::assets::size(&item.source, &item.asset_id, item.bounds)
-            .rect(org, item.angle - b.xform.angle, item.scale);
+        let r = crate::footprint::floor_prop(item, b);
         let extent = vec2(r.radius(Vec2::X), r.radius(Vec2::Y));
         if (r.c.x - b.bounds.cx).abs() <= b.bounds.w*0.5+extent.x &&
            (r.c.y - b.bounds.cz).abs() <= b.bounds.d*0.5+extent.y {

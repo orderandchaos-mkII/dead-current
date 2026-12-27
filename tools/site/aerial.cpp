@@ -70,6 +70,12 @@ void print(){
     for(int y=0;y<H;y++){
         for(int x=0;x<W;x++){
             int pos=y*W+x;
+            if(!inside[pos]){
+                skyline[x+1]=-100;
+                photo[pos]={11,20,26};
+                plan[pos]=(x+y)%72<3 ? RGB{24,37,43}:RGB{14,25,31};
+                continue;
+            }
             const auto &p=world[pos];
             if(p.h<-30)throw runtime_error("Empty pixels");
             float shadow=max(prev[x]-1.39f/scale,prev[x+1]-1.85f/scale);

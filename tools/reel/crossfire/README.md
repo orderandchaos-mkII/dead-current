@@ -2,7 +2,7 @@
 
 A 1 minute 29.6 second trailer at 30 fps. The original instrumental *Afterimage* runs at 150 BPM. Each beat lasts 12 frames. Each of the four reloads gets two beats. There is no spoken dialogue. The workbench Shrike carries a laser in the fourth reload insert and the Ice Docks firefight. The remaining takes run without it.
 
-[Share copy](../../../captures/local/crossfire/Dead-Current-Crossfire-Share.mp4) · [Share kit](../../../captures/local/crossfire/Dead-Current-Crossfire-Share.zip) · [1080p master](../../../captures/local/crossfire/Dead-Current-Crossfire.mp4) · [Cover](../../../captures/local/crossfire/Dead-Current-Crossfire.jpg) · [Sound captions](Crossfire.vtt) · [Score](../../../captures/local/crossfire/Afterimage.wav)
+[Share copy](../../../captures/local/crossfire/Dead-Current-Crossfire-Share.mp4) · [Share kit](../../../captures/local/crossfire/Dead-Current-Crossfire-Share.zip) · [1080p master](../../../captures/local/crossfire/Dead-Current-Crossfire.mp4) · [Cover](../../../captures/local/crossfire/Dead-Current-Crossfire.jpg.webp) · [Sound captions](Crossfire.vtt) · [Score](../../../captures/local/crossfire/Afterimage.m4a)
 
 These media links point at local exports after rendering. The film and its source takes stay under `captures/local/crossfire/`, outside Git and the public site.
 

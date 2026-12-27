@@ -6,7 +6,7 @@ A rail works in a pine valley, 1991. Follow the scrap train to the furnace and t
 
 [Play Blackpine Works in the browser](https://orderandchaos-mkii.github.io/dead-current/play/?map=blackpine) or start a native raid with `./play --map blackpine --ultra`. Press **M** for the district sheet. The guide and the game use the same building numbers.
 
-The site covers **640 × 900 m**. Six approaches feed into the valley. Two of the four extractions are assigned for each raid. The northern returns are Flume Steps and Scrap Lift. Night Bus and East Sluice are to the south.
+The works occupy **51.6 hectares** across a maximum span of 860 × 900 m. The outer log haul and the scrap yard give the valley its shape. Players and rival raiders draw from 24 starts. See [the routes and supplies](../RAID-FLOW.md#blackpine-works). Two of the four extractions are assigned for each raid. The northern returns are Flume Steps and Scrap Lift. Night Bus and East Sluice are to the south.
 
 ## Getting your bearings
 
@@ -23,7 +23,7 @@ See the [street detail notes](../STREET-DETAIL.md) for a closer walk around the 
 | G · Shift end | Boiler rooms, changing baskets, baths and housing | Follow the lockers to the far end of the baths and listen for activity at the bus queue. |
 | H · Garrison | Barracks, mess, drill shed and observation posts | Check the vehicle queue before crossing the checkpoint. The small buildings offer tighter escape routes than the open drill shed. |
 
-The ten perimeter towers are fixed guard posts. The playable interiors are the **15 production halls** and **103 floors at 84 addresses**. The halls have 100 openings between them. A Rasp can use 88 of those. The smaller buildings have 254 exterior doorways and 166 breakable panes. See the [clearance and search tables](../../../INTERIORS.md) for the building survey.
+The ten perimeter towers are fixed guard posts. The playable interiors are the **15 production halls** and **103 floors at 84 addresses**. The halls have 100 openings between them. A Rasp can use 89 of those. The smaller buildings have 254 exterior doorways and 166 breakable panes. See the [clearance and search tables](../../../INTERIORS.md) for the building survey.
 
 The steel line is shut down. Both furnaces, the casting line and the wheel presses are cold and quiet. The inspection strip runs on the building supply. [Sleeping floors](../../../tools/studio-rs/src/blackpine/dorms.rs) have 16 double bunks in the main bay of H01, 12 above the H02 laundry and 10 in the G04 workers’ lodge. The service rooms have separate beds. The collision tests walk the aisles and crossing at player height.
 
@@ -42,7 +42,7 @@ ctest --test-dir build/blackpine --output-on-failure
 node tools/districts/blackpine-plan.cjs build/blackpine --guide
 ```
 
-Open `build/blackpine/Blackpine.html` offline. Each of the 118 plans points to a view from a position where the player can stand. The 50-stop tour includes the road approaches, interiors, idle machinery and a night view of the works. After changing only the guide layout, add `--reuse` to repack existing photographs. Re-capture after any geometry, lighting, artwork or camera change.
+Open `build/blackpine/Blackpine.html` offline. Each of the 118 plans points to a view from a position where the player can stand. The 61-stop tour includes the road approaches, interiors, idle machinery and a night view of the works. After changing only the guide layout, add `--reuse` to repack existing photographs. Re-capture after any geometry, lighting, artwork or camera change.
 
 For a free walk, run `build/blackpine/dead-current --map blackpine --ultra`. At the trial briefing, **F5** enters or leaves the walk. **F9** goes to the next survey view and **Shift + F9** goes back. **Enter** from the briefing starts a raid with opponents.
 
@@ -56,9 +56,9 @@ The film is `build/blackpine/Blackpine.mp4`. The camera follows the same route a
 
 ## Movement and encounters
 
-The [clearance test](../../../tests/field-clearance.cpp) samples 4,172 bays in the smaller buildings. The narrowest measured passage is 1.03 m for a 72 cm player. The [road survey](../../../tests/field-spacing.cpp) samples 20,445 carriageway positions. About 96.4% have torso-wide cover within eight metres. Of the tested lines between clear positions 32 m apart, 41.4% remain open.
+The [clearance test](../../../tests/field-clearance.cpp) samples 4,172 bays in the smaller buildings. The narrowest measured passage is 90.4 cm for a 72 cm player. The [road survey](../../../tests/field-spacing.cpp) samples 22,406 carriageway positions. About 96.2% have torso-wide cover within eight metres. Of the tested lines between clear positions 32 m apart, 42.5% remain open.
 
-In [48 simulated approaches](../../../tests/street-contact.cpp), the player saw militia on 36 and heard militia fighting other raiders on 29. There are twelve candidate territories for named horrors. Each raid uses one per strip, from the saw line in the west to the eastern perimeter.
+In [97 simulated approaches per route type](../../../tests/street-contact.cpp), players saw militia in 63 direct runs and 34 service runs by 35 seconds. By 90 seconds those numbers rose to 84 and 65. Three resident Horrors draw from 15 possible territories. Look for trouble on the saw line, the production floor and the eastern perimeter.
 
 ## Editing the site
 

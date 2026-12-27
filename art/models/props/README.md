@@ -160,4 +160,4 @@ Open any GLB in Blender. Each file uses metres, +Y up, +Z forward, a ground-leve
 | [watch-log](watch-log.glb) | — | 200 | 260 | 0.35 × 0.45 × 0.08 |
 | [ration-tin](ration-tin.glb) | — | 156 | 180 | 0.21 × 0.19 × 0.18 |
 
-Rebuild with `node tools/export-props.cjs` and verify with `node tools/export-props.cjs --check`. The [native lighting study](../../../captures/props.png) renders the same vertices through the character preview shader.
+Rebuild with `node tools/export-props.cjs` and verify with `node tools/export-props.cjs --check`. The [native lighting study](../../../captures/props.webp) renders the same vertices through the character preview shader.

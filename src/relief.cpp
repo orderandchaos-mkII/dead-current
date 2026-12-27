@@ -1,4 +1,5 @@
 #include "orders.hpp"
+#include "navigation.hpp"
 #include "horror-space.hpp"
 #include "rooms.hpp"
 #ifdef DC_FULL_DISTRICTS
@@ -10,7 +11,7 @@ using orders::decision;
 
 // An arrival needs actual cover from every living human. Looking away,
 // foliage, smoke, darkness and a temporarily blinded camera don't count.
-bool Game::unseenEntry(Vec entry,bool firstWatch) const {
+bool Game::unseenEntry(Vec entry,bool firstWatch,bool raider) const {
     // Most rejected positions in a busy district are already occupied.
     // Check every spacing constraint before tracing sightlines to players.
     for (int j=0;j<actors;++j) {
@@ -18,13 +19,19 @@ bool Game::unseenEntry(Vec entry,bool firstWatch) const {
         if (other.hp<=0) continue;
         const float range=dist(entry,other.pos);
         const float gap=firstWatch ? (other.faction==1 ? 2.6f : 12.f) : 25.f;
-        if (range<(j<clients ? 40.f : gap)) return false;
+        const bool competing=raider && (j<clients || j>=firstScav);
+        // Covered approaches can be close to an occupied street. After
+        // the opening window, fall back to reinforcement distances.
+        const bool opening=firstWatch && time<=militiaReady;
+        const float clientGap=opening ? patrolClearance : 40.f;
+        if (range<(competing ? (time ? 40.f : 105.f) : (j<clients ? clientGap : gap))) return false;
     }
     // The initial shift can take up assigned indoor stations. A later
     // reinforcement must walk in from a separate, empty street.
     if (blocked(entry,bits,.54f) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
     const float floor=elevation(entry,bits);
-    for (int j=0;j<clients;++j) {
+    for (int j=0;j<(raider ? actors : clients);++j) {
+        if (j>=clients && j<firstScav) continue;
         const auto &other=a[j];
         if (other.hp<=0) continue;
         const float range=dist(entry,other.pos);
@@ -40,6 +47,66 @@ bool Game::unseenEntry(Vec entry,bool firstWatch) const {
     for (const auto &box:loot)
         if (box.type==1 && dist(entry,box.pos)<6.f) return false;
     return true;
+}
+
+// Humans and independent raiders draw from exactly the same deck. Reject
+// occupied or exposed lanes after shuffling, so distance never ranks one
+// surviving start above another. Loading a new client consumes no combat RNG.
+int Game::raidEntry(int id) const {
+    const auto &starts=world(bits).spawns;
+    const int count=int(starts.size());
+    if (!count) return -1;
+    if (!mapSize::full) {
+        // The compact test scenes retain their six fixed start priorities.
+        int best=-1;
+        float score=-1;
+        for (int k=0;k<count;++k) {
+            const int lane=(k+int(raidSeed%count))%count;
+            const Vec at=starts[lane];
+            float nearest=1000;
+            for (int j=0;j<clients;++j) if (a[j].hp>0)
+                nearest=std::min(nearest,p[j].spawn==lane ? -1.f : dist(at,a[j].pos));
+            if (time>0) {
+                if (nearest<1.5f) continue;
+                for (int j=clients;j<actors;++j) if (a[j].hp>0) {
+                    const float gap=dist(at,a[j].pos);
+                    if (gap<1.5f) {nearest=-1;break;}
+                    if (gap<22 || clear(at,a[j].pos,bits)) nearest=std::min(nearest,gap*.16f);
+                }
+            }
+            if (nearest>score) {best=lane;score=nearest;}
+        }
+        return best;
+    }
+    vector<int> lanes(count);
+    for (int i=0;i<count;++i) lanes[i]=i;
+    const unsigned draw=decision(raidSeed,bits.district,211)^decision(0,id,time);
+    int serial=0;
+    for (unsigned n=unsigned(count);n>0;--n) {
+        unsigned x;
+        do x=decision(draw,id,++serial); while (x<(0u-n)%n);
+        const int lane=lanes[x%n];
+        lanes[x%n]=lanes[n-1];
+        const Vec at=starts[lane];
+        bool reserved=false;
+        for (int j=0;j<clients;++j)
+            if (a[j].hp>0 && p[j].spawn==lane) reserved=true;
+        for (int j=0;j<scavCount;++j)
+            if (a[firstScav+j].hp>0 && scavs[j].entrance==lane) reserved=true;
+        if (reserved || !unseenEntry(at,false,true)) continue;
+        const float eye=elevation(at,bits)+1.55f;
+        bool exposed=false;
+        for (int j=clients;j<firstScav;++j) {
+            const auto &other=a[j];
+            if (other.hp<=0 || (!time && dist(at,other.pos)>96)) continue;
+            if (!Ray{other.view(),at,other.eye(bits),eye}.loss(bits)) {
+                exposed=true;
+                break;
+            }
+        }
+        if (!exposed) return lane;
+    }
+    return -1;
 }
 
 namespace {
@@ -143,11 +210,7 @@ bool nestArrival(Game &g,int id,Vec nest,float phase) {
         // The terrain continues beyond the district into the backdrop.
         // Keep replacements inside the surveyed streets, including when a
         // peripheral nest needs the wider set of search positions.
-        const auto &edges=trial::layout(g.bits.district).perimeter;
-        if (edges.size()==4) {
-            const Vec lo=edges[0].a,hi=edges[2].a;
-            if (alt.x<lo.x+1 || alt.x>hi.x-1 || alt.z<lo.z+1 || alt.z>hi.z-1)continue;
-        }
+        if(!inDistrict(alt,-1,g.bits.district))continue;
 #endif
         // A nest can try over a hundred offsets. Only sweep a full-sized
         // body and its first stride once the approach is clear.
@@ -243,6 +306,71 @@ void Game::relieveCasualties() {
     }
 }
 
+#ifdef DC_FULL_DISTRICTS
+// Look for the nearest usable way into the assigned watch. The destinations
+// do not follow players. The first few candidates are along the guard's own
+// round. Branches beside public doors and side lanes cover a watched corner.
+static bool musterEntry(Game &g,int id) {
+    auto &v=g.a[id];
+    auto &b=g.bots[id];
+    if (g.unseenEntry(b.home,true)) {
+        v.pos=b.home;
+        return true;
+    }
+    const auto &layout=trial::layout(g.bits.district);
+    const unsigned seed=decision(g.raidSeed,b.post,g.time/120);
+    int searches=0;
+    auto enter=[&](Vec at){
+        if (dist(at,b.home)<3 || dist(at,b.station)>39 ||
+            !inDistrict(at,-1,g.bits.district) || blocked(at,g.bits,.58f) ||
+            !g.unseenEntry(at,true)) return false;
+        vector<Vec> route;
+        if (nav::walkable(at,b.home,g.bits,.48f)) route.push_back(b.home);
+        else {
+            // A nearby point across a fence might be a block away on
+            // foot. Cap both the path work and the actual walk back.
+            if (searches>=4) return false;
+            ++searches;
+            if (!g.dutyRoute(at,b.home,route,true) || route.empty()) return false;
+            float length=0;
+            Vec p=at;
+            for (auto it=route.rbegin();it!=route.rend();++it) {
+                length+=dist(p,*it);
+                if(length>55) return false;
+                p=*it;
+            }
+        }
+        v.pos=at;
+        const Vec leg=route.back()-at;
+        v.yaw=std::atan2(leg.x,-leg.z);
+        b.joining=true;
+        b.approach=std::move(route);
+        b.approachDoors=g.bits.doors;
+        b.goal=b.home;
+        return true;
+    };
+    for (Vec stop : {b.patrol,b.post>=originalPosts ? b.via : b.station}) {
+        Vec way=stop-b.home;
+        const float distance=way.len();
+        if (distance<4) continue;
+        for (float along : {8.f,16.f,24.f,32.f}) {
+            if (enter(b.home+way*(std::min(distance,along)/distance))) return true;
+            if (along>=distance) break;
+        }
+    }
+    for (const auto &door:layout.thresholds) {
+        if(door.gate>=0 || dist(door.at,b.home)>35)continue;
+        if(enter(door.at+door.out*1.5f))return true;
+    }
+    // Rotate the search with the shift, never with a player's bearing.
+    const float yaw=(seed%360)*(pi/180.f);
+    for (float radius : {9.f,17.f,25.f,31.f,37.f})
+        for(int j=0;j<8;++j)
+            if(enter(b.home+front(yaw+j*2.39996f)*radius))return true;
+    return false;
+}
+#endif
+
 void Game::musterWatch() {
     relief.musterAt=limit+1;
 #ifdef DC_FULL_DISTRICTS
@@ -260,10 +388,19 @@ void Game::musterWatch() {
                 // A deferred guard stays off the map. Test occupants, every
                 // player and current shutters only on the actual arrival tick.
                 if (slot>time) b.dutyAt=slot;
-                else if (unseenEntry(b.home,true)) {
+                else if (musterEntry(*this,id)) {
                     auto &v=a[id];
-                    v.pos=b.home;
                     v.hp=65;
+                    // The lead guard takes a look along the loading bay
+                    // before setting off. Partners can walk on. Hearing a
+                    // disturbance or spotting a threat interrupts the stop.
+                    if (!b.joining && b.post>=originalPosts) {
+                        const bool lead=id==patrolStart || bots[id-1].post!=b.post;
+                        if (lead) {
+                            b.dwell=time+61+int(decision(raidSeed,id,229)%139);
+                            b.goal=b.home;
+                        }
+                    }
                     b.dutyAt=0;
                     relief.opening.reset(id);
                 } else b.dutyAt=time+2*60;
@@ -327,7 +464,7 @@ void Game::relieveWatch() {
     }
     if (fallenSlots.empty()) return;
     const auto &plan=activity::plan(bits.district);
-    const int target=plan.guards();
+    const int target=plan.guards(raidSeed);
     if (!waveDue && remaining*5>target*4) return;
     if (remaining>=target) return;
 
@@ -338,8 +475,9 @@ void Game::relieveWatch() {
     int best=-1;
     float bestScore=-1e9f;
     auto strength=[&](int i) {
-        if (i>=originalPosts) return plan.beats[i-originalPosts].strength;
-        return i>=fixedPosts ? 1 : (i==conditions.surge ? 4 : 2);
+        // Quiet crossings can take a relief patrol. Otherwise retain
+        // each post's actual opening draw even after the squad is gone.
+        return std::max(1,int(relief.staffing[i]));
     };
     for (int i=0;i<originalPosts+int(plan.beats.size());++i) {
         const auto &post=posts[i];
@@ -495,8 +633,8 @@ void Game::relieveWatch() {
     const Vec station=bots[posts[best].slots[0]].station;
     // Prefer the nearest approach, with a little variation. Enter along
     // an existing trail and reserve a clear way to the post before arrival.
-    array<int,clients> order{};
-    for (int i=0;i<clients;++i) order[i]=i;
+    vector<int> order(d.spawns.size());
+    for (int i=0;i<int(order.size());++i) order[i]=i;
     auto cost=[&](int i) {return dist(d.spawns[i],station)+float(decision(roll,i,best)%18);};
     std::sort(order.begin(),order.end(),[&](int l,int r){return cost(l)<cost(r);});
     for (int index:order) {

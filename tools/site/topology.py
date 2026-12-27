@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from retopology import face_edges, input_edges, require
 
 
-# The first three rows match captures/Retopology.png, including the run pose.
+# The first three rows match captures/Retopology.webp, including the run pose.
 # The remaining five give one example from each other library.
 FEATURED = {
     ('Characters', 'Lamplighter  /  Fitted'): (41, 10),

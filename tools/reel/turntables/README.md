@@ -1,6 +1,6 @@
 # Dead Current · Cast studies
 
-[View the cast sheet](../../../captures/Cast-Studies.jpg) · [Model workflow](../../../MODELS.md) · [Field encounters](../../../THROUGHBORN.md)
+[View the cast sheet](../../../captures/Cast-Studies.webp) · [Model workflow](../../../MODELS.md) · [Field encounters](../../../THROUGHBORN.md)
 
 The native capture target draws 15 Horrors, three Flood Authority uniforms and five playable raiders. Each silent movie shows a frozen pose turning once on the left. The right side cycles through the character’s movements and attacks. The four sets use pale pink, teal, electric blue and acid green with a horizon and contact shadows.
 
@@ -8,7 +8,7 @@ The [stage](stage.hpp) uses the game's orthographic archive view, materials, pro
 
 ## Scored films
 
-[Preview the four cards](../../../captures/Cast-Films.jpg). The three cuts use the full native turns. The four related Hollow forms are separated by other encounters, with Night Operator first and the Choir last. The Authority and Raider cuts each have their own chapter numbering. All three open on an animated cover and end on the Dead Current wordmark over the Kestrel skyline.
+[Preview the four cards](../../../captures/Cast-Films.webp). The three cuts use the full native turns. The four related Hollow forms are separated by other encounters, with Night Operator first and the Choir last. The Authority and Raider cuts each have their own chapter numbering. All three open on an animated cover and end on the Dead Current wordmark over the Kestrel skyline.
 
 | MP4 | Duration | Music | Chapters including titles |
 | --- | ---: | --- | ---: |
@@ -23,7 +23,7 @@ python3 tools/reel/turntables/promos.py
 python3 tools/reel/turntables/promos.py --only check
 ```
 
-The [film script](promos.py) writes stereo 1080p masters, separate music WAVs, chapter manifests, stills and smaller 720p copies under `captures/local/turntables/promos/`. Use `--only video`, `--only score`, `--only mux` or `--only share` to rebuild a stage. Supply `authority`, `raiders` or `horrors` to select one film. Each film verifies all picture samples, decodes its audio, and checks every chapter time. The 720p copies keep the complete audio track.
+The [film script](promos.py) writes stereo 1080p masters, separate music WAVs, chapter manifests, stills and smaller 720p copies under `captures/local/turntables/promos/`. Use `--only video`, `--only score`, `--only mux` or `--only share` to rebuild a stage. Supply `authority`, `raiders` or `horrors` to select one film. Each film verifies all picture samples, decodes its audio, and checks every chapter time. The 720p copies keep the complete audio track. When a WAV has been archived as an M4A, the mux stage copies its AAC stream directly. A fresh WAV takes priority on the next rebuild.
 
 The [titles](slates.cpp) print the game's own portraits with the lettering from [The Throughborn](../seven/README.md). The [score](score.py) synthesises all instruments at 48 kHz. At 80 BPM each bar lasts three seconds. The three scores share a short opening and closing motif. Listen for the plate on the snare, the answering notes in the Raiders' lead, and the pitch splitting just before a Horror strikes. The timing of the last effect comes from each character's motion sheet.
 

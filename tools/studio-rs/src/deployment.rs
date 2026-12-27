@@ -28,7 +28,7 @@ fn find<T>(seed:P,mut accept:impl FnMut(P,f32)->Option<T>)->Option<T>{
 #[allow(clippy::too_many_arguments)]
 pub(super) fn solve(
     spawns:&[P],militia:&[P],horror:&[P],runners:&[P],
-    haunts:Option<&[P;12]>,doors:&[ExportDoor],rooms:&[ExportRoom],poles:&[P],
+    haunts:Option<&[P;15]>,doors:&[ExportDoor],rooms:&[ExportRoom],poles:&[P],
     phones:&[ExportFixture],breakers:&[ExportFixture],
     clear:impl Fn(f32,f32,f32)->bool,reachable:impl Fn(f32,f32)->bool,
     segment:impl Fn(P,P,f32)->bool,interior:impl Fn(P)->bool,
@@ -66,7 +66,7 @@ pub(super) fn solve(
         posts.push(ExportEdge{ax:a[0],az:a[1],bx:b[0],bz:b[1]});
     }
     let mut rivals=Vec::new();
-    for &seed in runners.iter().take(4){
+    for &seed in runners{
         let p=find(seed,|p,f|{
             if !away(p,spawns,67.) || !away(p,&guard,38.*f) || !away(p,&rivals,65.*f) ||
                !on_foot(p) || interior(p){return None}
@@ -75,14 +75,14 @@ pub(super) fn solve(
         rivals.push(p);
     }
     let mut nests=Vec::new();
-    for &seed in horror.iter().take(12) {
+    for &seed in horror {
         let p=find(seed,|p,f|{
             (away(p,spawns,54.) && away(p,&rivals,36.) && away(p,&guard,25.*f)
                 && away(p,&nests,29.*f) && on_foot(p)).then_some(p)
         })?;
         nests.push(p);
     }
-    // Keep four candidate haunts in each of three bands. A raid uses one
+    // A district has five candidate haunts per band. A raid uses one
     // from each band. Leave the nearby nest its own movement space.
     let mut visits=Vec::new();
     const GRID:[P;12]=[
@@ -90,14 +90,17 @@ pub(super) fn solve(
         [0.,-99.],[0.,-31.],[0.,31.],[0.,99.],
         [88.,-99.],[88.,-31.],[88.,31.],[88.,99.],
     ];
-    for &[x,z] in haunts.unwrap_or(&GRID) {
+    let territories:&[P]=match haunts {Some(points)=>points,None=>&GRID};
+    for &[x,z] in territories {
         let p=find([x,z],|p,f|{
             ((p[0]-x).abs()<43. && away(p,spawns,50.) && away(p,&rivals,30.)
                 && away(p,&guard,19.*f) && away(p,&nests,17.*f) && away(p,&visits,30.*f)
-                && on_foot(p)).then_some(p)
+                && on_foot(p) && (haunts.is_none() || (!interior(p) && clear(p[0],p[1],1.28) &&
+                    (0..12).filter(|i|segment(p,move_by(p,*i as f32*std::f32::consts::FRAC_PI_6,5.4),0.94)).count()>=3))
+                ).then_some(p)
         })?;
         visits.push(p);
     }
-    if posts.len()!=16 || rivals.len()!=4 || nests.len()!=12{return None}
+    if posts.len()!=16 || rivals.len()!=runners.len() || nests.len()!=horror.len(){return None}
     Some(Deployment{posts,rivals,nests,visits})
 }

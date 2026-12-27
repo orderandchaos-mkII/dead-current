@@ -126,7 +126,7 @@ def stage(districts=("highcross","blackpine"), *, maps=False):
            *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","litter","walls","interiors","floors","traders")]]
     # The standalone firing range also calls stage, without a map screen.
     if maps:
-        names.extend(n+"-map.bin.gz" for n in districts)
+        names.extend(n+suffix for n in districts for suffix in ("-map.bin.gz","-paths.bin.gz"))
         # Unpublish obsolete generated streams when upgrading a build in place.
         for retired in ("switchyard","breakwater","meridian"):
             for suffix in (".bin.gz","-map.bin.gz"):
@@ -139,7 +139,7 @@ def stage(districts=("highcross","blackpine"), *, maps=False):
         names.append("blackpine-art.bin.gz")
         generated.add("blackpine-art.bin.gz")
     for name in names[1:]:
-        if name in generated or name.endswith("-map.bin.gz"):
+        if name in generated or name.endswith(("-map.bin.gz","-paths.bin.gz")):
             base = RAIDS/"districts"
         else:
             base = RAIDS/"assets" if name=="soundbank.dcb" else "assets"
@@ -150,7 +150,7 @@ def stage(districts=("highcross","blackpine"), *, maps=False):
     return manifest
 
 def package():
-    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps","district-prints","works-prints")
+    run("cmake","--build",RAIDS,"--target","sound-bank","district-maps","district-paths","district-prints","works-prints")
     homes=[(DEST/"index.html", "Start game <span>")]
     if DEST.resolve() == SITE.resolve():
         homes.append((SITE.parent/"index.html", "WebAssembly and around "))

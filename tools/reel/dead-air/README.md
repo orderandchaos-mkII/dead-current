@@ -1,18 +1,18 @@
 # Dead Current · Dead air
 
-[![Dead Current, first-person extraction horror](../../../captures/Dead-Current-Promo.jpg)](../../../captures/Dead-Current-Promo.mp4)
+[![Dead Current, first-person extraction horror](../../../captures/Dead-Current-Promo.webp)](../../../captures/Dead-Current-Promo.mp4)
 
 Lamplighter has twenty minutes to recover a recording for Mara and extract from the floodplain.
 
 | Watch | Picture | English sound captions | Cover |
 | --- | --- | --- | --- |
-| [Main trailer](../../../captures/Dead-Current-Promo.mp4) · 46 s | 1920 × 1080 | [WebVTT](../../../captures/Dead-Current-Promo.vtt) | [Landscape](../../../captures/Dead-Current-Promo.jpg) |
-| [Gameplay cut](../../../captures/Dead-Current-Promo-30.mp4) · 30 s | 1920 × 1080 | [WebVTT](../../../captures/Dead-Current-Promo-30.vtt) | [Landscape](../../../captures/Dead-Current-Promo.jpg) |
-| [Vertical teaser](../../../captures/Dead-Current-Promo-Vertical.mp4) · 15 s | 1080 × 1920 | [WebVTT](../../../captures/Dead-Current-Promo-Vertical.vtt) | [Portrait](../../../captures/Dead-Current-Promo-Vertical.jpg) |
+| [Main trailer](../../../captures/Dead-Current-Promo.mp4) · 46 s | 1920 × 1080 | [WebVTT](../../../captures/Dead-Current-Promo.vtt) | [Landscape](../../../captures/Dead-Current-Promo.webp) |
+| [Gameplay cut](../../../captures/Dead-Current-Promo-30.mp4) · 30 s | 1920 × 1080 | [WebVTT](../../../captures/Dead-Current-Promo-30.vtt) | [Landscape](../../../captures/Dead-Current-Promo.webp) |
+| [Vertical teaser](../../../captures/Dead-Current-Promo-Vertical.mp4) · 15 s | 1080 × 1920 | [WebVTT](../../../captures/Dead-Current-Promo-Vertical.vtt) | [Portrait](../../../captures/Dead-Current-Promo-Vertical.webp) |
 
 All three edits have **music and effects only**. Each MP4 carries a selectable English caption track. Use the matching WebVTT when a player takes captions separately. The end card directs viewers to the [solo demo](https://orderandchaos-mkii.github.io/dead-current/play/).
 
-The [higher-bitrate master](../../../captures/local/dead-air/Dead-Current-Promo-Master.mp4) and two 48 kHz stereo tracks live in `captures/local/dead-air/` on the render machine. Start [On the Line](../../../captures/local/dead-air/On-the-Line.wav) and [Game and effects](../../../captures/local/dead-air/Game-and-Effects.wav) at frame zero, each at 0 dB, to reconstruct the main mix. Mute the movie audio when using these tracks.
+The [higher-bitrate master](../../../captures/local/dead-air/Dead-Current-Promo-Master.mp4) and two 48 kHz stereo tracks live in `captures/local/dead-air/` on the render machine. Start [On the Line](../../../captures/local/dead-air/On-the-Line.m4a) and [Game and effects](../../../captures/local/dead-air/Game-and-Effects.m4a) at frame zero, each at 0 dB, to reconstruct the main mix. Mute the movie audio when using these tracks.
 
 ## The edit
 

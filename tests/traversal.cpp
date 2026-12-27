@@ -46,16 +46,20 @@ void clearBody(const Actor &a,WorldState world) {
 void districtsInPlay() {
     struct Lane {int district;Vec start;float yaw;bool climb;};
     constexpr Lane lanes[]={
-        {mapSize::highcross,{-157.039825f,-288.479004f},.19f,false},
-        {mapSize::highcross,{-220.483994f,-341.854218f},1.340796f,false},
-        {mapSize::highcross,{-112.810699f,-177.906052f},1.340796f,false},
-        {mapSize::highcross,{-150.203995f,-295.482483f},pi,true},
-        {mapSize::highcross,{-241.031998f,-287.802002f},0,true},
-        {mapSize::blackpine,{-132.969910f,-223.725525f},.19f,false},
-        {mapSize::blackpine,{-73.711708f,-372.697174f},.19f,false},
-        {mapSize::blackpine,{-267.799225f,-265.946930f},1.340796f,false},
-        {mapSize::blackpine,{-208.604996f,-230.f},pi*.5f,true},
-        {mapSize::blackpine,{-216.791f,-225.455505f},0,true}
+        {mapSize::highcross,{81.23882294f,243.19593811f},4.94238901f,false},
+        {mapSize::highcross,{-231.66163635f,68.73052979f},3.37159276f,false},
+        {mapSize::highcross,{-211.74409485f,-353.40231323f},1.80079639f,false},
+        {mapSize::highcross,{-299.86755371f,-249.63119507f},4.54238892f,false},
+        {mapSize::highcross,{235.04899597f,98.81099701f},3.14159274f,true},
+        {mapSize::highcross,{-62.97476578f,314.59353638f},-0.17000000f,true},
+        {mapSize::highcross,{-253.36109924f,155.85127258f},1.80079639f,true},
+        {mapSize::blackpine,{-124.02108765f,64.97465515f},0.23000000f,false},
+        {mapSize::blackpine,{188.36062622f,142.16053772f},1.80079639f,false},
+        {mapSize::blackpine,{-200.80615234f,-137.65441895f},1.80079639f,false},
+        {mapSize::blackpine,{-178.26940918f,182.23005676f},1.40079641f,false},
+        {mapSize::blackpine,{227.56991577f,-301.64135742f},1.40079641f,true},
+        {mapSize::blackpine,{-259.82827759f,-10.67125130f},1.69079638f,true},
+        {mapSize::blackpine,{-289.49676514f,351.16342163f},0.23000000f,true}
     };
     for(auto lane:lanes)for(float speed:{0.f,3.65f,6.10f}) {
         const WorldState world(0,lane.district);

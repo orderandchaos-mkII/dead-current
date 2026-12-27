@@ -110,7 +110,9 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
 
     auto readBlocks = [&](vector<Block> &dst) {
         const uint32_t n = rd.u32();
-        if (!rd.ok || n > 200000) { rd.ok = false; return; }
+        // Oblique walls and plant use several thin collision slices.
+        // Bound the allocation by both the pack size and a hard budget.
+        if (!rd.ok || n>512000 || !rd.need(size_t(n)*28)) { rd.ok=false;return; }
         dst.resize(n);
         for (uint32_t i = 0; i < n && rd.ok; ++i) {
             float x = rd.f32(), z = rd.f32(), w = rd.f32(), d = rd.f32(), h = rd.f32(), y = rd.f32();
@@ -229,12 +231,14 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             const int level=rd.u8();
             if(version==4 && (level>1 || (level && pool!=Pool::Medic)))return false;
             if(version>=5 && (level>31 || (level && !(pool==Pool::Medic || pool==Pool::Cash ||
-                pool==Pool::Service || pool==Pool::Recorder || pool==Pool::Utility || pool==Pool::Tackle ||
+                pool==Pool::Service || pool==Pool::Files || pool==Pool::Recorder || pool==Pool::Utility || pool==Pool::Tackle ||
                 pool==Pool::AmmoBox || pool==Pool::LooseAmmo || (pool>=Pool::Clinic && pool<=Pool::Votive)))))
                 return false;
-            rd.skip(2);
+            const int rack=rd.u8();
+            rd.skip(1);
+            if(rack>3)return false;
             int32_t first = rd.i32(), verts = rd.i32();
-            tmp.sites[i] = {{ax, az}, "", sx, sy, sz, axis, pool, first, verts, version>=4?level:0};
+            tmp.sites[i] = {{ax, az}, "", sx, sy, sz, axis, pool, first, verts, version>=4?level:0, rack};
         }
     }
     {
@@ -411,11 +415,12 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
         if(rd.pos!=rd.size)return false;
     }
     // Sanity check essential arrays before touching live district memory!
-    if (!rd.ok || tmp.spawns.size() < size_t(clients) || tmp.approaches.size() < size_t(clients) ||
+    if (!rd.ok || tmp.spawns.size() < size_t(clients) || tmp.approaches.size() != tmp.spawns.size() ||
+        tmp.spawns.size()>128 || tmp.perimeter.size()<3 ||
         tmp.exits.size() < 4 || tmp.rooms.size() < 7 || tmp.doors.size() < 14 ||
         tmp.phones.size() < 3 || tmp.breakers.size() < 2 || tmp.lifts.empty() ||
-        tmp.watches.size() < 16 || tmp.homes.size() < 16 || tmp.nests.size() < 12 ||
-        tmp.visits.size() < 12 || tmp.rivals.size() < 4) {
+        tmp.watches.size() < 16 || tmp.homes.size() < 16 || tmp.nests.size() < size_t(hollowCount) ||
+        tmp.visits.size() < 12 || tmp.rivals.size() < size_t(scavCount)) {
         return false;
     }
 
@@ -436,6 +441,7 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
 
     // Swap terrain heightfield & mutable layout atomically on main thread!
     std::memcpy(terrain::samples[area], heights.data(), heightCount * sizeof(int16_t));
+    tmp.cordon.build(tmp.perimeter);
     mutableLayout(area) = std::move(tmp);
 
     // Refresh EVERY derived engine cache for this district!

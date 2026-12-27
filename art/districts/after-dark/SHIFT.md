@@ -63,7 +63,7 @@ The harbour separates tide measurement from flow control. Compare the [tide staf
 
 | Charging | Open |
 | --- | --- |
-| [![Keep clear of the red ring](../../../captures/routes/highcross-charging.png)](../../../captures/routes/highcross-charging.png) | [![Jump between the coils](../../../captures/routes/highcross-leaving.png)](../../../captures/routes/highcross-leaving.png) |
+| [![Keep clear of the red ring](../../../captures/routes/highcross-charging.webp)](../../../captures/routes/highcross-charging.webp) | [![Jump between the coils](../../../captures/routes/highcross-leaving.webp)](../../../captures/routes/highcross-leaving.webp) |
 
 The two projector heads define the crossing plane. A wide pad lets you defend the station while your portal forms. The red core hurts anyone who gets too close. Leave the pad and the arc collapses. After four seconds, jump through the turquoise opening to get out. The lift uses the same sequence in a smaller space.
 

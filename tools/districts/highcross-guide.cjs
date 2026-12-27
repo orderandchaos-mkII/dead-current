@@ -3,6 +3,7 @@
 'use strict'
 const fs=require('node:fs')
 const path=require('node:path')
+const {lot}=require('./floor-space.cjs')
 const {execFileSync}=require('node:child_process')
 const {gunzipSync,deflateSync,crc32}=require('node:zlib')
 const assert=require('node:assert/strict')
@@ -54,19 +55,16 @@ const {routes,doors:sills}=JSON.parse(read(routeFile))
 assert.equal(routes.length,2*data.spawns.length)
 assert.equal(data.key,'H')
 assert.equal(data.lots.length,105)
-assert.equal(data.lots.flatMap(l=>l.floors).length,169)
+assert.equal(data.lots.flatMap(l=>l.floors).length,170)
 const usedSills=new Set()
 const lots=data.lots.map(({address,name,doors,plan,floors,room})=>{
-  const [[x,z],[e,n],[r,b]]=plan
-  // The floor book is in metres from the NW corner. Don't silently
-  // misregister a rotated plan if a parcel changes in the Studio.
-  assert(Math.abs(n-z)<.01 && Math.abs(e-r)<.01 && r>x && b>z,address)
+  const {x,z,w,d,theta,local}=lot(plan)
   for(const f of floors){
     assert.equal(f.kit.length,f.models.length)
-    assert(Math.abs(f.size[0]-r+x)<.01 && Math.abs(f.size[1]-b+z)<.01)
+    assert(Math.abs(f.size[0]-w)<.01 && Math.abs(f.size[1]-d)<.01)
     for(const [i,[u,v]] of f.stock){
-      const [wx,wz]=data.stock[i]
-      assert(Math.hypot(x+u-wx,z+v-wz)<.02,address+' · '+i)
+      const [wx,wz]=local(data.stock[i])
+      assert(Math.hypot(u-wx,v-wz)<.02,address+' · '+i)
     }
   }
   const access=doors.map(([x,z,width])=>{
@@ -75,7 +73,7 @@ const lots=data.lots.map(({address,name,doors,plan,floors,room})=>{
     usedSills.add(row)
     return row[3]
   })
-  return {address,name,doors,access,x,z,w:r-x,d:b-z,floors,room}
+  return {address,name,doors,access,x,z,w,d,theta,plan,floors,room}
 }).sort((a,b)=>a.address.localeCompare(b.address))
 assert.equal(usedSills.size,sills.length)
 const unique=new Set()
@@ -86,7 +84,7 @@ for(const [id,,key,,,[x,z]] of frames){
   const b=lots.find(l=>l.address===address)
   assert(b,id)
   if(level!=null){
-    assert(b.floors[level] && x>=b.x && x<=b.x+b.w && z>=b.z && z<=b.z+b.d,id)
+    assert(b.floors[level] && lot(b.plan).inside([x,z]),id)
   }
 }
 
@@ -101,9 +99,9 @@ const rooms=design('floors.txt').trim().split(/\r?\n/).map(line=>{
   const b=lots.find(l=>l.address===key)
   const floor=b?.floors[n]
   const [x,z,u,v,pitch,deck]=values
-  assert(floor&&x>b.x&&x<b.x+b.w&&z>b.z&&z<b.z+b.d&&Math.hypot(x-u,z-v)>1,id)
+  assert(floor&&lot(b.plan).inside([x,z])&&Math.hypot(x-u,z-v)>1,id)
   assert(+n===0?deck===0:deck>0,id)
-  floor.camera=[x-b.x,z-b.z,u-b.x,v-b.z]
+  floor.camera=lot(b.plan).camera([x,z,u,v])
   return [id,x,z,u,v,pitch,2,0,1686,deck,0]
 })
 for(const lot of lots)for(const floor of lot.floors)assert(floor.camera,lot.address+' / '+floor.title)
@@ -114,7 +112,7 @@ render('highcross-rooms','interior-cameras',rooms)
 // Only the inks change for the dark print, leaving vermilion for the key.
 function chart(){
   const raw=gunzipSync(fs.readFileSync(join(files,'highcross-map.bin.gz')))
-  const width=1152,height=1664
+  const width=1600,height=1664
   assert.equal(raw.length,768+width*height)
   const inks=['14212e','1c283f','153650','345d53','e2e9fc','4d5e7b','8291a8','526382','303c57','90baff']
   const word=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);return b}
@@ -138,12 +136,12 @@ function chart(){
 
 function plate(id,quality){
   const png=join(stills,id+'.png'),out=join(stills,id+'.webp')
-  if(!fs.existsSync(out)||fs.statSync(out).mtimeMs<fs.statSync(png).mtimeMs)
+  if(!process.argv.includes('--reuse')||!fs.existsSync(out)||(fs.existsSync(png)&&fs.statSync(out).mtimeMs<fs.statSync(png).mtimeMs))
     execFileSync('cwebp',['-quiet','-noalpha','-sharp_yuv','-q',quality,png,'-o',out])
   return 'data:image/webp;base64,'+fs.readFileSync(out).toString('base64')
 }
 const survey={
-  lots,stock:data.stock.map(row=>row[3]),routes,exits:data.exits,spawns:data.spawns,frames,
+  lots,perimeter:data.perimeter,stock:data.stock.map(row=>row[3]),routes,exits:data.exits,spawns:data.spawns,entryNames:data.entryNames,frames,
   sheet:chart(),photos:Object.fromEntries([...unique].map(id=>[id,plate(id,/^[A-F]/.test(id)?'88':'91')]))
 }
 const encode=(_,x)=>typeof x==='number'?Math.round(1000*x)/1000:x

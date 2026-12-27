@@ -21,7 +21,19 @@ pub(crate) fn test_sections(scene: &Scene, solved: &SolvedScene) {
         assert!(assigned.insert(&bus.uid));
     }
     assert_eq!(assigned.len(), 5);
-    assert_eq!(buses.len(), assigned.len());
+    // Separate the parked coaches and abandoned vehicles from the five
+    // buses above. A service bus by a kerb cannot also count as road cover.
+    let mut depot = 0;
+    let mut avenue = 0;
+    for q in buses.iter().filter(|q| !assigned.contains(&q.uid)) {
+        if (-400.0..-260.0).contains(&q.x) && (-344.0..-228.0).contains(&q.z) {
+            depot += 1;
+        } else {
+            assert!(q.x.abs() < 8.0 && q.z.abs() < 242.0, "Unexpected bus at {}, {}", q.x, q.z);
+            avenue += 1;
+        }
+    }
+    assert_eq!((depot, avenue), (6, 5));
     assert!(edges::FRONTAGES.len() >= 1100);
     assert!(scene.props.iter().filter(|p| matches!(p.asset_id.as_str(), "ash" | "pollard" | "apple")).count() >= 80);
     assert_eq!(avenue::signals().count(), 48);
@@ -45,7 +57,7 @@ pub(crate) fn test_sections(scene: &Scene, solved: &SolvedScene) {
         }
     }
     assert_eq!(keys.len(), 105);
-    assert_eq!(floors, 169);
+    assert_eq!(floors, 170);
     for &(code, level, ..) in fittings::FITTINGS {
         assert!(occupants().any(|o| o.door_code() == code && level < o.floors.len() as u32), "{code}: invalid floor");
     }

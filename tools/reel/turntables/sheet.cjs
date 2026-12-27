@@ -1,5 +1,6 @@
 // Reproduce the cast sheet from the inspected frames without loading a video.
 const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('../../site/node_modules/playwright');
@@ -69,6 +70,7 @@ const cast = tsv('roster').map(([slug,name,group,tint,count], i) => {
             for(const el of document.querySelectorAll('figcaption,header'))
                 if(el.scrollWidth>el.clientWidth)throw Error('Caption overflow');
         });
-        await page.screenshot({path:path.join(root,'captures/Cast-Studies.jpg'),quality:94,fullPage:true});
+        const frame=await page.screenshot({type:'png',fullPage:true});
+        execFileSync('cwebp',['-quiet','-q','93','-sharp_yuv','-o',path.join(root,'captures/Cast-Studies.webp'),'-'],{input:frame});
     } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

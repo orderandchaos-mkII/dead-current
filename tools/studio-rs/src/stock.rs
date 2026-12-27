@@ -4,6 +4,9 @@ use super::{Scene,SolvedScene,ExportRoom,ExportSite,point_inside_building};
 use glam::{Vec2,vec2};
 use crate::wfc_solver::{hash_int,InteriorProp,SolvedBuilding};
 
+#[path="merchants.rs"]
+mod merchants;
+use merchants::trade;
 type Pool=(&'static str,&'static str);
 fn container(asset:&str)->Option<Pool>{
     Some(match asset {
@@ -127,13 +130,28 @@ fn delivery(district:&str,id:&str)->Option<Pool> {
         "meridian-ward_warehouse_60"=>("Pod","Press escort"),
         "meridian-ward_workshop_68"=>("Utility","Amplifier parts"),
         "meridian-ward_relay_hall_51"=>("WeaponCrate","Exchange security"),
+        "highcross_A14"=>("Tackle","Pool car repairs"),
+        "highcross_B08"=>("Service","Ambulance dispatcher"),
         "highcross_B01"=>("Medic","Emergency intake"),
         "highcross_B13"=>("Medic","Sterile stores"),
         "highcross_C03"=>("Pod","Records escort"),
         "highcross_C10"=>("WeaponCrate","Vault security"),
         "highcross_D01"=>("Pod","Registered freight"),
         "highcross_D16"=>("Utility","Transceiver parts"),
+        "highcross_E07"=>("Cooler","Auction samples"),
+        "highcross_E09"=>("Utility","Compressor spares"),
+        "highcross_E10"=>("Service","Band equipment"),
+        "highcross_E11"=>("Service","Coach baggage tags"),
+        "highcross_F06"=>("AmmoBox","Escort ammunition"),
         "highcross_F01"=>("Service","Boiler maintenance"),
+        "blackpine_A02"=>("Tackle","Saw sharpening tools"),
+        "blackpine_B03"=>("Utility","Shear maintenance"),
+        "blackpine_B05"=>("Medic","Ambulance transfer"),
+        "blackpine_C04"=>("Service","Torch heads"),
+        "blackpine_G01"=>("Cooler","Packed lunches"),
+        "blackpine_G03"=>("Medic","Rescue supplies"),
+        "blackpine_H06"=>("AmmoBox","Quartermaster reserve"),
+        "blackpine_H07"=>("Service","Command radio parts"),
         "blackpine_A01"=>("Pod","Forestry escort"),
         "blackpine_C01"=>("WeaponCrate","Fitting samples"),
         "blackpine_D03"=>("Utility","Lift hydraulics"),
@@ -144,6 +162,41 @@ fn delivery(district:&str,id:&str)->Option<Pool> {
         "blackpine_H01"=>("Pod","Relief patrol"),
         _=>return None,
     })
+}
+
+// The first five IDs are the supply records named in gear.hpp. Keep the
+// two dispatch counters first. Find each remaining case in its actual lot
+// after fitting the floors. A missing desk must fail the map export.
+fn bind_contracts(solved: &SolvedScene, sites: &mut Vec<ExportSite>) {
+    let bindings = if solved.highcross {
+        [
+            ("highcross_A01", 0, "Suitcase", "Union travel case"),
+            ("highcross_B01", 1, "Medic", "East treatment trolley"),
+            ("highcross_C03", 0, "Suitcase", "Clerk’s travel case"),
+        ]
+    } else {
+        [
+            ("blackpine_A01", 1, "Files", "Surveyor’s desk"),
+            ("blackpine_H01", 0, "Field", "Courier bag"),
+            ("blackpine_C01", 0, "Tackle", "Kerr's fittings"),
+        ]
+    };
+    for (slot, (id, level, pool, label)) in bindings.into_iter().enumerate() {
+        let building = solved.buildings.iter().find(|b| b.occupant.is_some_and(|o| o.id == id)).unwrap();
+        // Of paired trolleys or bags take the eastern one, with the northern
+        // one winning ties. The order of the furnishings is immaterial.
+        let (index, _) = sites.iter().enumerate().skip(slot + 2)
+            .filter(|(_, s)| s.pool == pool && s.level == level &&
+                point_inside_building(building, s.sx, s.sz, 0.) &&
+                point_inside_building(building, s.ax, s.az, 0.))
+            .max_by(|(_, a), (_, b)| a.sx.total_cmp(&b.sx).then(b.sz.total_cmp(&a.sz)))
+            .unwrap_or_else(|| panic!("Missing {pool} on floor {level} of {id} for {label}"));
+        let mut site = sites.remove(index);
+        site.name = label.into();
+        // Insert rather than swapping. This keeps all the ordinary Porter
+        // luggage below site 128, including the one displaced by this case.
+        sites.insert(slot + 2, site);
+    }
 }
 
 pub(super) fn sites(
@@ -234,7 +287,7 @@ pub(super) fn sites(
                 // case cannot depend on a coin flip when the furniture moves.
                 let pool=if guarded && b.spec.id=="workshop" && p.asset_id=="cart" && !has_case {
                     ("WeaponCase","Patrol sidearm case")
-                } else {contents(p.asset_id,roll,false,guarded)};
+                } else { trade(b).counter(p.asset_id,contents(p.asset_id,roll,false,guarded),roll,0) };
                 // Interviews and deliveries use real desk space in the two
                 // advertised rooms, never a second case on the same pad.
                 if let Some(index)=job {
@@ -330,6 +383,8 @@ pub(super) fn sites(
             let pool=if issue || watch {("LooseAmmo","Watch cartridges")}
                 else if b.spec.industrial && n_supplies==1{("Watch","Watch supplies")}
                 else{loose(b,p)};
+            let pool=if issue || watch {pool}
+                else {trade(b).counter(p.asset_id,pool,hash_int((b.seed^n_supplies) as i32),0)};
             loose_sites.push(make(point,y,a,pool));
             n_supplies+=1;
         }
@@ -416,7 +471,7 @@ pub(super) fn sites(
                 }
             }
         }
-        for (i,&sp) in spawns.iter().enumerate(){
+        for (i,&sp) in spawns.iter().take(6).enumerate(){
             let home=Vec2::from_array(sp);
             let inward=vec2(0.,-sp[1].signum());
             for offset in [2.8,-2.8,1.2,-1.2]{
@@ -476,13 +531,17 @@ pub(super) fn sites(
                 let n=front(bay.yaw);
                 let point=bay.origin()+(n*pad.z-n.perp()*pad.x)*a.scale;
                 let roll=hash_int((b.seed^i as u32)as i32);
-                let pool=if hotel_kit && bay.level==1 && a.id=="sideboard" {
+                let surveyor = bay.level == 1 && a.id == "type-86" &&
+                    b.occupant.is_some_and(|o|o.id=="blackpine_A01");
+                let pool=if surveyor {
+                    ("Files","Surveyor’s desk")
+                } else if hotel_kit && bay.level==1 && a.id=="sideboard" {
                     hotel_kit=false;
                     ("Medic","First aid / upstairs")
-                } else { contents(a.id,roll,true,false) };
+                } else { trade(b).counter(a.id,contents(a.id,roll,true,false),roll,bay.level) };
                 let mut site=make(point,y,bay.stand(),pool);
                 site.level=bay.level as u8;
-                let priority=if pool.0=="Medic"{0}else{1};
+                let priority=if surveyor{0}else if pool.0=="Medic"{1}else{2};
                 chosen.entry(bay.level).or_insert_with(Vec::new).push((priority,roll,site));
             }else if bay.kind==crate::upper::Kind::Aid {
                 let mut aid=make(bay.point,y,bay.stand(),("Medic","First aid / upstairs"));
@@ -518,16 +577,12 @@ pub(super) fn sites(
             let tier=(roll>>1) as usize%decks.len();
             for j in 0..=usize::from((roll>>8)%3==0) {
                 let pick=hash_int((roll^j as u32) as i32);
-                let pool=match pick%10 {
-                    0|1=>("Signal","Rack electronics"),
-                    2=>("Watch","Rack supplies"),
-                    _=>("Works","Rack parts"),
-                };
+                let pool=trade(b).rack(pick);
                 let (shelf,height)=decks[(tier+j)%decks.len()];
                 // Flat components disappear behind the top shelf lip when
                 // the raider's eye is lower than the shelf. Keep them on
                 // the centre deck and leave the high spaces for larger stock.
-                let (shelf,height)=if shelf==3 && pool.0=="Signal"{(2,0.95)}else{(shelf,height)};
+                let (shelf,height)=if shelf==3 && matches!(pool.0,"Signal"|"LooseAmmo"|"Clinic"){(2,0.95)}else{(shelf,height)};
                 let dir=if j==0 {side} else {-side};
                 let offset=0.32+((pick>>8)%40) as f32*0.01;
                 // On a sloping apron the top deck can be above reach.
@@ -566,8 +621,8 @@ pub(super) fn sites(
                     let wall=world(e);
                     let (x,z)=(e.dir.dx as f32,e.dir.dz as f32);
                     let n=vec2(x*c+z*s,z*c-x*s);
-                    // Runtime lid axes are cardinal. Skip angled facades.
-                    if n.abs().max_element()<0.999 {continue}
+                    // The runtime lid and its display use the vector from
+                    // the pad to this stand, including on an angled facade.
                     let q=wall+n*0.71;
                     let near=doors.iter().map(|&p|p.distance(q)).fold(f32::INFINITY,f32::min);
                     if !(2.75..10.).contains(&near) || road(q.x,q.y,0.88) || water(q.x,q.y) ||
@@ -602,6 +657,7 @@ pub(super) fn sites(
                     "copy-room"|"type-86" if b.cells.len()>=18=>("Signal","Spare electronics"),
                     _=>continue,
                 };
+                let pool=trade(b).counter(p.asset_id,pool,hash_int((b.seed^i as u32) as i32),0);
                 let Some(pad)=crate::rooms::counter(p.asset_id) else {continue};
                 let n=front(p.angle);
                 let q=delta(p)+(n*pad.z-n.perp()*pad.x)*p.scale;
@@ -616,6 +672,48 @@ pub(super) fn sites(
             }
             if let Some((_,item))=spare.into_iter().min_by_key(|v|v.0){sites.push(item)}
         }
+    }
+    // Supply stops on the outer routes. Face the searchable side away
+    // from the vehicle, cage or plant that shelters it.
+    let stops: &[(f32,f32,usize,Pool)] = if solved.highcross {
+        &[
+            (-324.25,-318.,3,("Utility","Depot stores")),
+            (-360.,-280.75,2,("Signal","Radio van")),
+            (-310.,-255.,3,("Medic","Coach first aid")),
+            (-395.5,-268.,0,("Tackle","Recovery tools")),
+            (-314.5,-228.,3,("Cooler","Drivers’ lunches")),
+            (355.,216.,2,("Service","Weighbridge parts")),
+            (373.25,257.,3,("Tackle","Axle tools")),
+            (353.,291.,0,("Utility","Ash crew supplies")),
+            (322.,318.,1,("Signal","Line test set")),
+            (345.,323.,0,("AmmoBox","Escort reserve")),
+        ]
+    } else if solved.blackpine {
+        &[
+            (-327.5,40.25,2,("Service","Cable fittings")),
+            (-338.,45.75,2,("Utility","Winch supplies")),
+            (-378.,63.25,1,("Medic","Haul crew first aid")),
+            (-363.25,94.,3,("Tackle","Chain tools")),
+            (-324.,83.25,2,("Cooler","Drivers’ lunches")),
+            (322.,-332.25,0,("Signal","Crane radio")),
+            (382.25,-320.,1,("Tackle","Track spares")),
+            (365.,-288.,0,("AmmoBox","Convoy reserve")),
+            (338.,-270.,0,("Utility","Tip crew supplies")),
+            (315.,-284.,0,("Service","Hydraulics kit")),
+        ]
+    } else { &[] };
+    for &(x,z,side,pool) in stops {
+        let p=vec2(x,z);
+        let y=floor(x,z);
+        let facing=[-Vec2::Y,Vec2::X,Vec2::Y,-Vec2::X][side];
+        let approach=stand(p,facing,y,false).unwrap_or_else(||panic!("Blocked {} at {x},{z}",pool.1));
+        sites.push(make(p,y,approach,pool));
+    }
+    if solved.highcross || solved.blackpine {
+        bind_contracts(solved,&mut sites);
+        assert!(sites.len()<=1150,"District stock exceeds the network budget");
+        assert!(sites.iter().take(2).enumerate().all(|(i,s)|s.name==labels(&scene.name)[i]),
+            "Missing contract fixture in {}",scene.name);
     }
     if sites.len()>1150{
         let last=if sites[1149].pool=="BenchGun"{1149}else{1150};

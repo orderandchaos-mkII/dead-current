@@ -1,6 +1,6 @@
 # Weather over the floodplain
 
-[Watch 72 seconds in the game](captures/Dead-Current-Weather.mp4) · [Listen at the Switchyard gate](captures/audio/weather-gate.wav) · [Open the Ultra stills](captures/weather/)
+[Watch 72 seconds in the game](captures/Dead-Current-Weather.mp4) · [Listen at the Switchyard gate](captures/audio/weather-gate.m4a) · [Open the Ultra stills](captures/weather/)
 
 ## Wind, mist and rain on glass
 
@@ -41,11 +41,11 @@ The film contains three lightning flashes. The first 46 seconds are a continuous
 
 ## What to listen for
 
-[Compare the old and new mixes](captures/audio/weather-comparison.wav) on the same eight seconds at the Weighbridge. The original plays first. The new mix starts at 8.5 seconds. Both measure −19 LUFS. Listen for the space between the drops, the first tear of thunder and the lower waves rolling back from the far side of the yard.
+[Compare the old and new mixes](captures/audio/weather-comparison.m4a) on the same eight seconds at the Weighbridge. The original plays first. The new mix starts at 8.5 seconds. Both measure −19 LUFS. Listen for the space between the drops, the first tear of thunder and the lower waves rolling back from the far side of the yard.
 
 The first discharge in the film comes at 28 seconds. A little burst of interference catches in the receiver. Its thunder takes 2.25 seconds to reach the camera. The next strike comes at 39.7 seconds and sounds 1.35 seconds later. The storm has moved closer. The game calculates the delay from each listener to the discharge. Turn while you wait and the sound still arrives from the direction of the bolt.
 
-In the [22-second gate recording](captures/audio/weather-gate.wav), the shutter starts to open at 1.85 seconds. Walk through the gap into the rain and listen for thunder at 6.6 seconds. The boots cross back onto metal and the shutter closes at 14.6 seconds. The closer strike at 17.4 seconds reaches you through the walls. The player, gate, rain, footsteps and room returns all use the game mixer.
+In the [22-second gate recording](captures/audio/weather-gate.m4a), the shutter starts to open at 1.85 seconds. Walk through the gap into the rain and listen for thunder at 6.6 seconds. The boots cross back onto metal and the shutter closes at 14.6 seconds. The closer strike at 17.4 seconds reaches you through the walls. The player, gate, rain, footsteps and room returns all use the game mixer.
 
 The rest of the film cuts between weather conditions in Breakwater and Meridian Ward. All three districts can experience each of these conditions.
 

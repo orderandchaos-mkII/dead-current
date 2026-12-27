@@ -1,8 +1,8 @@
 # Dead Current · Stash illustration studio
 
-[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 107 items](../../captures/stash-items.png) · [Lighting comparison](../../captures/ui/stash-lighting.png)
+[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 107 items](../../captures/stash-items.webp) · [Lighting comparison](../../captures/ui/stash-lighting.webp)
 
-[![Eight weapon frames with five modules each](../../captures/ui/modular-icons.png)](../../captures/ui/fitted-stash.png)
+[![Eight weapon frames with five modules each](../../captures/ui/modular-icons.webp)](../../captures/ui/fitted-stash.webp)
 
 ## Render just what changed
 
@@ -59,7 +59,7 @@ Each weapon uses its own body mesh for bare and fitted drawings. The `.irons` ob
 
 ## Light and ink
 
-[![The same meshes under three light rigs, shown at two scales](../../captures/ui/stash-lighting.png)](studio.json)
+[![The same meshes under three light rigs, shown at two scales](../../captures/ui/stash-lighting.webp)](studio.json)
 
 | Preset | Intent |
 |---|---|

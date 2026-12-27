@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from edit_angles import WORK, EDIT, TEMP, MIX, FF, COLOR, SIGNAL, shots, check_frames, ff, bitrate
 from edit_projects import NAMES
-from record_angles import ROOT, stem
+from record_angles import camera_file, ROOT, stem
 from camera_room import TAKES
 
 LIGHTING_STILLS=['5-B-215','1-B-197','4-B-215','7-A-235','2-A-240','3-A-263','9-B-204']
@@ -93,13 +93,13 @@ def compare():
           '-c:a','aac','-b:a',bitrate('Blackout'),'-movflags','+faststart',tmp]
     with subprocess.Popen(list(map(str,args)),stdin=subprocess.PIPE,cwd=ROOT) as mux:
         for s in takes:
-            name=stem(int(s.source[0]),s.source[1])+'.mov'
+            name=stem(int(s.source[0]),s.source[1])
             pick=f'trim=start_frame={s.first}:end_frame={s.first+s.duration*s.step}'
             if s.step>1:
                 pick+=f",select='not(mod(n,{s.step}))'"
             filt=pick+',settb=1/30,setpts=N,scale=960:540:flags=lanczos,format=yuv420p'
             pair=f'[0:v]{filt}[a];[1:v]{filt}[b];[a][b]hstack=inputs=2:shortest=1[out]'
-            ff('-i',WORK/'Media'/name,'-threads',3,'-i',WORK/'Blackout/Media'/name,
+            ff('-i',camera_file(WORK,name),'-threads',3,'-i',camera_file(WORK/'Blackout',name),
                '-filter_complex_threads',3,'-filter_complex',pair,'-map','[out]',
                '-frames:v',s.duration,'-fps_mode','passthrough','-c:v','rawvideo',
                '-pix_fmt','yuv420p','-threads',2,'-f','rawvideo','-',stdout=mux.stdin)

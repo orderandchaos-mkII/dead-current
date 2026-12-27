@@ -77,7 +77,6 @@ model,street:outcrop,Old road cutting,Street: Works,placements,3,1,4,0,0,857,,ar
 model,street:split-rock,Split erratic,Street: Works,placements,5,4,5,0,0,761,,art/streets/library.js | art/models/Dead Current - Street Works.blend
 model,prop:drum,Drum,Workshop & Industrial,placements,11,11,0,0,0,294,,art/models/props/drum.glb | tools/prop-kit.cjs | art/models/Dead Current - District Props.blend
 wall,wall:corrugated_fence,Corrugated Tin Fence,Fencing,segments,0,11,5,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
-wall,wall:yard_fence,Low Yard Fence,Fencing,segments,1,1,1,0,0,,324,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
 wall,wall:palisade_fence,Steel Palisade Fence,Fencing,segments,39,52,0,0,0,,348,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
 wall,wall:timber_fence,Timber Board Fence,Fencing,segments,9,2,7,0,0,,120,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs
 wall,wall:brick_arch_entry,Courtyard Coach Arch,Gates,segments,2,5,12,0,0,,360,tools/studio-rs/src/catalogue.rs | tools/studio-rs/src/mesh_builder.rs | tools/studio-rs/src/urban_wfc.rs

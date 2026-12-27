@@ -35,23 +35,27 @@ inline void arrivalStills(App &app,const string &folder) {
 inline void openingStills(App &app,const string &folder) {
     auto &g=app.game;
     for(int area:mapSize::rotation) {
-        int covered=0;
-        for (unsigned seed=1986;seed<2120 && covered!=63;seed++) {
+        const auto count=districts[area].spawns.size();
+        vector<bool> covered(count);
+        size_t remaining=count;
+        for (unsigned seed=1986;seed<4000 && remaining;seed++) {
             app.alive=false;
             g=Game(seed);
             if (!g.selectDistrict(area)) throw std::runtime_error("No district");
-            int slot=int(g.raidSeed%clients);
-            if (covered&(1<<slot)) continue;
+            const int slot=g.raidEntry(0);
+            if (slot<0 || size_t(slot)>=count) throw std::runtime_error("No safe entrance");
+            if (covered[slot]) continue;
             app.show(Briefing);
             app.deploy();
             app.update(.02f);
             if (app.page!=Raid || app.pack().spawn!=slot || app.v.yaw!=app.me().yaw)
                 throw std::runtime_error("Unexpected arrival camera");
-            covered|=1<<slot;
+            covered[slot]=true;
+            --remaining;
             app.scene.updateEffects(g,tick,0);
             screenStill(app,folder+"start-"+std::to_string(area)+"-"+std::to_string(slot));
         }
-        if(covered!=63) throw std::runtime_error("Missing start");
+        if(remaining) throw std::runtime_error("Missing start");
     }
 }
 

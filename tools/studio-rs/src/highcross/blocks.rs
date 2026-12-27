@@ -9,13 +9,14 @@ pub(super) struct Wing {
     pub w: f32,
     pub d: f32,
     pub h: f32,
+    yaw: f32,
     skin: u8,
     key: usize,
 }
 pub(super) fn wings() -> impl Iterator<Item = Wing> {
     massing::WINGS.iter().enumerate().map(|(key, a)| {
-        let [x, z, x1, z1, h, skin] = a.map(f32::from);
-        Wing { x: (x + x1) * 0.5, z: (z + z1) * 0.5, w: x1 - x, d: z1 - z, h, skin: skin as u8, key }
+        let [x, z, x1, z1, h, skin, bearing] = a.map(f32::from);
+        Wing { x: (x + x1) * 0.5, z: (z + z1) * 0.5, w: x1 - x, d: z1 - z, h, yaw: -bearing.to_radians(), skin: skin as u8, key }
     })
 }
 impl Wing {
@@ -31,21 +32,21 @@ impl Wing {
         if flip {
             yaw += SOUTH
         }
-        (Frame::new(self.x, 0., self.z, yaw, 1.), self.w.max(self.d), self.w.min(self.d))
+        (Frame::new(self.x, 0., self.z, yaw+self.yaw, 1.), self.w.max(self.d), self.w.min(self.d))
     }
     pub(super) fn shelter(&self) -> Option<[f32; 5]> {
         let (frame, w, d) = self.front();
         let [x, _, z] = frame.pt(0., 0., d * 0.5 - 2.);
-        self.porch().then_some([x, z, w, 4., if self.d > self.w { EAST } else { 0. }])
+        self.porch().then_some([x, z, w, 4., self.yaw+if self.d > self.w { EAST } else { 0. }])
     }
     // The overhead survey shows the walkable colonnade separately from
     // the wall behind it. Return the footprint at the eaves, then at grade.
-    pub(super) fn footprint(&self) -> [f32; 9] {
+    pub(super) fn footprint(&self) -> [f32; 10] {
         let (f, w, d) = self.front();
         let inset = if self.porch() { 4. } else { 0. };
         let [x, _, z] = f.pt(0., 0., -inset * 0.5);
         let (width, depth) = if self.d > self.w { (d - inset, w) } else { (w, d - inset) };
-        [self.x, self.z, self.w, self.d, x, z, width, depth, self.h]
+        [self.x, self.z, self.w, self.d, x, z, width, depth, self.h, -self.yaw]
     }
     fn foot(&self, s: &mut MeshStream) {
         let (f, w, d) = self.front();
@@ -159,7 +160,7 @@ impl Wing {
                 }
             }
         }
-        let f = Frame::new(self.x, 0., self.z, 0., DISTANT);
+        let f = Frame::new(self.x, 0., self.z, self.yaw, DISTANT);
         crown(s, f, self.w, self.d, h, self.h, self.skin, self.key);
         elevations::wing(s, f, self.w, self.d, h, self.h, self.skin, self.key, false);
     }
@@ -426,18 +427,32 @@ fn occupied(s: &mut MeshStream, solved: &SolvedScene) {
 }
 
 fn horizon(s: &mut MeshStream) {
-    for side in [-1., 1.] {
-        let f = Frame::new(0., 0., 0., 0., 1.);
-        f.box3(s, side * 300., -0.15, 0., 0.54, 4.6, 840., CEMENT, 113.);
-        f.box3(s, 0., -0.15, side * 420., 600., 4.6, 0.54, CEMENT, 113.);
-        if s.recording() {
-            continue;
+    if s.recording() {
+        return; // the exporter takes continuous solids from the same spans
+    }
+    for (a,b) in crate::cordon::edges(crate::cordon::HIGHCROSS) {
+        let (f,w) = crate::cordon::span(a,b);
+        f.box3(s, 0., -0.15, 0., w+0.12, 4.6, 0.7, CEMENT, 113.);
+        f.box3(s, 0., 4.38, 0., w+0.17, 0.18, 0.86, STEEL, 3.);
+        let count = (w/7.5).ceil() as i32;
+        for i in 0..count {
+            let at = (i as f32 / count as f32 - 0.5) * w;
+            f.box3(s, at, -0.12, 0., 0.52, 4.62, 0.96, CEMENT, 113.);
+            if i%4==1 {
+                f.box3(s,at,1.25,0.493,0.38,1.89,0.06,ACID,3.);
+            }
         }
+    }
+    for side in [-1., 1.] {
         for i in -11i32..=11 {
             let j = (i + 11) as usize;
             let h = [48., 72., 119., 25., 62., 38., 96., 32., 54.][j % 9];
             let skin = [121, 122, 120, 125, 123][j % 5];
-            let x = side * (316. + ((j * 13) % 31) as f32);
+            let z = i as f32 * 39.;
+            let mut x = side * (316. + ((j * 13) % 31) as f32);
+            while !crate::cordon::outside(crate::cordon::HIGHCROSS,x,z,22.) {
+                x+=side*24.;
+            }
             let f = Frame::new(x, 0., i as f32 * 39., 0., DISTANT);
             crown(s, f, 19., 33., -0.19, h, skin, j);
             if i.abs() < 10 {
