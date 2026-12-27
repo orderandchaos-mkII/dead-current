@@ -401,7 +401,9 @@ test('solo WebAssembly boots, resizes and deploys in WebGL 2', async ({page})=>{
   await page.waitForTimeout(700);
   await expect(page.locator('#nav')).toBeVisible();
   await expect(page.locator('#nav .to-atlas')).toHaveAttribute('target','_blank');
-  await page.locator('.to-play').click();
+  // SwiftShader can spend over 40 seconds compiling the first safehouse
+  // frame before Playwright gets two stable frames for this click.
+  await page.locator('.to-play').click({timeout:90000});
   await expect(page.locator('#game')).toBeFocused();
   await shot(page,'safehouse');
   const shape=async(w,h)=>{
