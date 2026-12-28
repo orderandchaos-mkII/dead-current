@@ -268,6 +268,21 @@ void Game::reset() {
     }
 }
 namespace {
+// Empty small piles first so split cash can pay for an item even when
+// there is no free square until the payment has left the buyer's stash.
+bool pay(Bag &stash,int cost) {
+    if (cost<0 || stash[Credits]<cost) return false;
+    while (cost) {
+        int smallest=-1;
+        for (int i=0;i<storeSize;++i)
+            if (stash.stackAt(i)==Credits && (smallest<0 || stash.unitsAt(i)<stash.unitsAt(smallest))) smallest=i;
+        if (smallest<0) return false;
+        const int n=std::min(cost,stash.unitsAt(smallest));
+        if (!stash.pullStack(Credits,n,smallest)) return false;
+        cost-=n;
+    }
+    return true;
+}
 // Move one outer bag as one item. Its grid and every deeper layer follow it.
 bool unloadCell(Loadout &l, Pockets &packed, int i, Bag &bag, Pockets &stored) {
     Item k = l.cells[i];
@@ -350,11 +365,7 @@ void Game::settle(int id, bool success,bool consumed) {
     u.gear.quick = b.gear.quick;
     log.credits=carried[id].credits(b.gear);
     if (success) {
-        if (log.credits) {
-            log.credits=std::min(log.credits,INT32_MAX-u.cash);
-            u.cash+=log.credits;
-            carried[id].removeCredits(b.gear);
-        }
+        if (log.credits) carried[id].stashCredits(b.gear,u.stash);
         quietRelics(id);
         // A distinct stream keeps cosmetic drops out of the combat RNG.
         u.wardrobe.discover(raidSeed ^ (unsigned(u.runs)*2654435761u) ^ (unsigned(id)*2246822519u));
@@ -509,10 +520,10 @@ bool Game::command(int id, Command c) {
                 // A later Issue request can collect it or replace a lost copy.
                 if(u.canIssue(enclosure[k]))u.stash.add(enclosure[k]);
             } else {
-                if (!(u.secured & mask) || u.cash > INT32_MAX - jobs[k].reward) return false;
+                if (!(u.secured & mask)) return false;
+                if (!u.stash.add(Credits,jobs[k].reward)) return fail(Problem::NoRoom);
                 u.secured &= ~mask;
                 u.done |= mask;
-                u.cash += jobs[k].reward;
             }
             return true;
         }
@@ -592,20 +603,25 @@ bool Game::command(int id, Command c) {
             u.runs++;
             return true;
         }
+        // Stage the debit first so a purchase can occupy the last cash
+        // square. Nothing changes if either side cannot take the full lot.
+        auto buy=[&](Item goods,int quantity,int cost,Bag *seller=nullptr) {
+            Bag next=u.stash;
+            if (!pay(next,cost)) return fail(Problem::NoCredit);
+            if (!next.add(goods,quantity)) return fail(Problem::Limit);
+            if (seller && !seller->add(Credits,cost)) return fail(Problem::SellerFull);
+            u.stash=next;
+            return true;
+        };
         if (op == Op::Cancel || op == Op::Purchase) {
             for (auto it = orders.begin(); it != orders.end(); ++it) {
                 if (it->id != k) continue;
                 const Order o=*it;
                 const bool buying=op==Op::Purchase;
                 if (buying == (o.seller==id)) return false;
-                if (buying && u.cash<o.price) return fail(Problem::NoCredit);
-                if (buying && user[o.seller].cash>INT32_MAX-o.price) return fail(Problem::Limit);
-                // A listing is an indivisible lot. The arrival may need more
-                // than one cell if an existing stack is almost full.
-                if (!u.stash.add(o.item,o.quantity)) return fail(Problem::Limit);
+                if (!buy(o.item,o.quantity,buying ? o.price : 0,buying ? &user[o.seller].stash : nullptr))
+                    return false;
                 if (buying) {
-                    u.cash-=o.price;
-                    user[o.seller].cash+=o.price;
                     // Normalise by the whole listing so fitted extras do
                     // not inflate the market for an unmodified frame.
                     int base=items[o.item].value*o.quantity;
@@ -615,7 +631,6 @@ bool Game::command(int id, Command c) {
                 }
                 if (o.loss) u.stored.setLoss(Pockets::storeKey(o.item,u.stash[o.item]-1),o.loss);
                 if (isFrame(o.item)) u.stored.setKit(Pockets::storeKey(o.item,u.stash[o.item]-1),o.kit);
-                u.stash.arrange();
                 orders.erase(it);
                 return true;
             }
@@ -623,11 +638,7 @@ bool Game::command(int id, Command c) {
         }
         if (!item) return false;
         if (op == Op::Buy && sold(k) && stockist(k)==c.value) {
-            const int cost=lotPrice(k);
-            if (u.cash < cost) return fail(Problem::NoCredit);
-            if (!u.stash.add(k,stockLot(k))) return fail(Problem::Limit);
-            u.stash.arrange();
-            u.cash -= cost;
+            if (!buy(Item(k),stockLot(k),lotPrice(k))) return false;
             prices[k] = std::min(2.f, prices[k] * 1.06f);
             return true;
         }
@@ -644,24 +655,27 @@ bool Game::command(int id, Command c) {
         const int available=isStackable(k) ? u.stash.unitsAt(pos) : 1;
         const int units=c.quantity ? c.quantity : available;
         if (!units || units>available) return fail(Problem::Missing);
-        auto remove=[&]{
-            return isStackable(k) ? u.stash.pullStack(Item(k),units,pos)
-                             : u.stored.removeEmpty(u.stash,Item(k),copy);
+        auto remove=[&](Bag &stock,Pockets &stored){
+            return isStackable(k) ? stock.pullStack(Item(k),units,pos)
+                                  : stored.removeEmpty(stock,Item(k),copy);
         };
         if (op == Op::Sell) {
             const int credit=traderOffer(c.buyer,k,loss,units,kit);
             // A price update can overtake the confirmation on the wire.
             // The host recalculates the whole offer before moving any item.
             if (credit<=0 || credit!=c.value || (c.quantity && units!=available)) return fail(Problem::QuoteChanged);
-            if (u.cash>INT32_MAX-credit) return fail(Problem::Limit);
-            if (!remove()) return fail(Problem::Missing);
-            u.cash += credit;
+            Bag stock=u.stash;
+            Pockets stored=u.stored;
+            if (!remove(stock,stored)) return fail(Problem::Missing);
+            if (!stock.add(Credits,credit)) return fail(Problem::NoRoom);
+            u.stash=stock;
+            u.stored=std::move(stored);
             prices[k] = std::max(.55f, prices[k] * .95f);
             return true;
         }
         if (c.value<=0 || c.value>99999 || orders.size()>=28 || nextOrder==INT32_MAX)
             return fail(Problem::Limit);
-        if (!remove()) return fail(Problem::Missing);
+        if (!remove(u.stash,u.stored)) return fail(Problem::Missing);
         orders.push_back({nextOrder++, id, c.value, Item(k),loss,uint8_t(units),kit});
         return true;
     }

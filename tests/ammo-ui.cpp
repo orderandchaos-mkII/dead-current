@@ -210,12 +210,43 @@ void fullPackPockets() {
     CHECK(g.cells[0]==Pearl && !s[Pearl] && u.valid());
 }
 
+void cashStacks() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u=Profile{};
+    CHECK(u.stash.stackAt(0)==Credits && u.stash.unitsAt(0)==200);
+    d.prompt(d.shelf(0),d.grid.carried(readyCount));
+    d.key(SDL_SCANCODE_7);
+    d.key(SDL_SCANCODE_3);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(u.stash.unitsAt(0)==127 && u.gear.units(readyCount)==73);
+    d.click(d.grid.carried(readyCount),SDL_KMOD_LCTRL);
+    CHECK(u.stash.unitsAt(0)==200 && !u.gear.count(Credits));
+    CHECK(u.stash.moveStack(Credits,200,0,69));
+    CHECK(u.stash.putStack(Credits,500,storeSize-1));
+    for(int pos:{69,storeSize-1,69}) {
+        d.click(d.grid.cash());
+        d.redraw();
+        CHECK(app.inv.selected==Credits && app.inv.chosen.bag==uint32_t(pos+1));
+        CHECK(app.scroll<=pos/storeWidth && pos/storeWidth<app.scroll+d.grid.visible);
+        CHECK(u.stash[Credits]==700 && u.stash.unitsAt(69)==200 && u.valid());
+    }
+    // Money in a carried bag remains an item. Moving it back updates
+    // the spendable total without creating another stack or losing units.
+    d.click(d.shelf(69),SDL_KMOD_LCTRL);
+    CHECK(u.stash[Credits]==500 && u.gear.count(Credits)==200);
+    d.click(d.grid.carried(readyCount),SDL_KMOD_LCTRL);
+    CHECK(u.stash[Credits]==700 && u.stash.stackCount(Credits)==2 && u.valid());
+}
+
 void tradeStacks() {
     Desk d;
     auto &app=d.app;
     auto &game=app.game;
     auto &u=app.user();
     auto &s=u.stash;
+    CHECK(s.add(Credits,200));
     auto click=[&](int x, int y) {
         d.click({float(x),float(y),1,1});
         if(app.page==Market) app.market(); else app.trade();
@@ -225,11 +256,11 @@ void tradeStacks() {
     app.show(Shop);
     click(1140,104); // Ion
     CHECK(app.vendor==2);
-    int credit=u.cash;
+    int credit=u.stash[Credits];
     for(Item k : {LumenShard,VesperRibbon,KiteSpark}) {
         credit-=game.lotPrice(k);
         click(k==VesperRibbon?1176:788,k==KiteSpark?520:470);
-        CHECK(u.cash==credit && s[k]==stockLot(k) && u.valid());
+        CHECK(u.stash[Credits]==credit && s[k]==stockLot(k) && u.valid());
     }
     CHECK(s.putStack(LumenShard,7,37));
     app.show(Market);
@@ -242,17 +273,17 @@ void tradeStacks() {
     CHECK(s[LumenShard]==12 && !s.unitsAt(37));
     click(558,180); // Cancel the lot. It fits back into the twelve.
     CHECK(game.orders.empty() && s[LumenShard]==19 && s.stackCount(LumenShard)==1);
-    CHECK(u.cash==credit && u.valid());
+    CHECK(u.stash[Credits]==credit && u.valid());
     auto &other=game.user[1];
-    const int theirs=other.cash;
+    const int theirs=other.stash[Credits];
     CHECK(game.command(1,{Action::List,LumenShard,14,{P::Store,LumenShard},{},0,7}));
     click(558,180); // Buy seven from the other runner.
     CHECK(game.orders.empty() && s[LumenShard]==26 && s.stackCount(LumenShard)==2);
-    CHECK(u.cash==credit-14 && other.cash==theirs+14 && u.valid() && other.valid());
+    CHECK(u.stash[Credits]==credit-14 && other.stash[Credits]==theirs+14 && u.valid() && other.valid());
     CHECK(other.stash.add(VesperRibbon,10));
     for(int i=0;i<10;i++)
         CHECK(game.command(1,{Action::List,VesperRibbon,2,{P::Store,VesperRibbon},{},0,1}));
-    for(int k=0;k<Count && s.slots()<15;k++) if(isStackable(k) && !s[k]) CHECK(s.add(k));
+    for(int k=0;k<Count && s.slots()-s[Credits]<15;k++) if(isStackable(k) && !s[k]) CHECK(s.add(k));
     d.mouse({250,175,1,1});
     d.wheel(-1);
     CHECK(app.marketScroll==1 && !app.scroll);
@@ -690,7 +721,7 @@ void refusedLot() {
     Desk d;
     auto &app=d.app;
     auto &s=app.user().stash;
-    const int cash=app.user().cash;
+    const int cash=app.user().stash[Credits];
     CHECK(s.putStack(KiteSpark,1,13));
     d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
     d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
@@ -703,9 +734,9 @@ void refusedLot() {
     d.redraw();
     d.key(SDL_SCANCODE_LEFT);
     d.key(SDL_SCANCODE_RETURN); // The alternative to asking again is keeping the lot.
-    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==1 && app.user().cash==cash);
+    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==1 && app.user().stash[Credits]==cash);
     CHECK(!app.game.command(0,{Action::Sell,KiteSpark,0,{Place::Store,KiteSpark,14},{},0,1,None,0}));
-    CHECK(s.unitsAt(13)==1 && app.user().cash==cash && app.user().valid());
+    CHECK(s.unitsAt(13)==1 && app.user().stash[Credits]==cash && app.user().valid());
 }
 void saleAndPrime() {
     Desk d;
@@ -715,7 +746,7 @@ void saleAndPrime() {
     CHECK(s.putStack(LumenShard,24,2) && s.putStack(LumenShard,7,13));
     d.click(d.shelf(13));
     CHECK(app.inv.chosen.bag==14);
-    int cash=app.user().cash, value=app.game.traderOffer(2,LumenShard,0,7);
+    int cash=app.user().stash[Credits], value=app.game.traderOffer(2,LumenShard,0,7);
     d.click({d.grid.right+343,532,20,14});
     d.redraw();
     CHECK(app.inv.panel==ItemPanel::Buyers && app.inv.buyer<0 && !app.inv.quote);
@@ -725,7 +756,7 @@ void saleAndPrime() {
         d.key(SDL_SCANCODE_RETURN);
         CHECK(app.inv.panel==ItemPanel::Offer && app.inv.buyer==who);
         CHECK(app.inv.quote==app.game.traderOffer(who,LumenShard,0,7));
-        CHECK(s.unitsAt(13)==7 && app.user().cash==cash);
+        CHECK(s.unitsAt(13)==7 && app.user().stash[Credits]==cash);
         d.redraw();
     };
     choose(0);
@@ -734,7 +765,7 @@ void saleAndPrime() {
     d.key(SDL_SCANCODE_RETURN); // Ask another trader. No previous offer is visible.
     choose(1);
     d.key(SDL_SCANCODE_ESCAPE);
-    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==7 && app.user().cash==cash);
+    CHECK(app.inv.panel==ItemPanel::Closed && s.unitsAt(13)==7 && app.user().stash[Credits]==cash);
     auto popup=[&] {
         d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
         d.mouse(d.shelf(13),SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
@@ -746,16 +777,16 @@ void saleAndPrime() {
     popup();
     app.game.prices[LumenShard]=2;
     d.key(SDL_SCANCODE_UP);
-    CHECK(app.inv.panel==ItemPanel::Closed && !app.inv.quote && s.unitsAt(13)==7 && app.user().cash==cash);
+    CHECK(app.inv.panel==ItemPanel::Closed && !app.inv.quote && s.unitsAt(13)==7 && app.user().stash[Credits]==cash);
     app.game.prices[LumenShard]=1;
     popup();
     CHECK(app.inv.quote==value);
     Bounds yes{std::floor((app.ui.w-598)/2)+304,443,278,41};
     d.mouse(yes,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_LEFT,2);
-    CHECK(s.unitsAt(13)==7 && app.user().cash==cash);
+    CHECK(s.unitsAt(13)==7 && app.user().stash[Credits]==cash);
     d.click(yes);
     CHECK(app.inv.panel==ItemPanel::Closed && !app.inv.quote);
-    CHECK(s.unitsAt(2)==24 && !s.unitsAt(13) && app.user().cash==cash+value);
+    CHECK(s.unitsAt(2)==24 && !s.unitsAt(13) && app.user().stash[Credits]==cash+value);
     auto frame=d.grid.wear(Sling);
     d.split(d.shelf(2),frame);
     d.wheel(-7);
@@ -1003,6 +1034,7 @@ void workshopSockets() {
 void field() {
     Desk d;
     auto &app=d.app;
+    CHECK(app.user().stash.add(Credits,200));
     app.user().gear.set(readyCount,LumenShard,false,0,24);
     app.show(Briefing);
     d.key(SDL_SCANCODE_RETURN);
@@ -1062,7 +1094,7 @@ void field() {
     CHECK(g.units(from)==199 && g.units(to)==301);
     d.drag(d.grid.carried(to),d.grid.carried(from));
     CHECK(g.units(from)==500 && !g.units(to) && g.count(Credits)==500);
-    CHECK(app.user().cash==200);
+    CHECK(app.user().stash[Credits]==200);
 }
 } // namespace
 
@@ -1071,6 +1103,7 @@ int main() {
         promptInput();
         supplies();
         fullPackPockets();
+        cashStacks();
         tradeStacks();
         equipmentCopies();
         armourCopies();

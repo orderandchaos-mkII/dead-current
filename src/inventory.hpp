@@ -12,6 +12,7 @@ struct InventoryLayout {
     float left, mid, right, end, cell, kitWidth;
     explicit InventoryLayout(float width);
     Bounds wear(int slot) const;
+    Bounds cash() const { return {end-310,17,136,42}; }
     Bounds window() const { return {left-6,86,kitWidth+12,480}; }
     Bounds pocket(int i) const {
         float s = std::floor((kitWidth-16)/packWidth);

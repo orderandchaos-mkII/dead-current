@@ -14,7 +14,7 @@ namespace {
 void contracts(int area) {
     auto game=std::make_unique<Game>(561);auto &g=*game;
     VERIFY(g.selectDistrict(area));
-    int mask=0,credit=g.user[0].cash,contracts=0;
+    int mask=0,credit=g.user[0].stash[Credits],contracts=0;
     for(int j=0;j<jobCount;j++)if(jobs[j].district==area){
         const auto &m=jobs[j];mask|=1<<j;
         VERIFY(g.command(0,{Action::Accept,j,m.vendor}));
@@ -60,7 +60,7 @@ void contracts(int area) {
         VERIFY(g.command(0,{Action::Deliver,j,jobs[j].vendor}));
         VERIFY(!g.command(0,{Action::Deliver,j,jobs[j].vendor}));
     }
-    VERIFY(g.user[0].cash==credit && g.user[0].done==mask);
+    VERIFY(g.user[0].stash[Credits]==credit && g.user[0].done==mask);
     if(area==mapSize::highcross)VERIFY(g.user[0].gear.count(Cassette)+g.user[0].stash[Cassette]==tapes-1);
 }
 

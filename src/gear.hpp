@@ -25,10 +25,9 @@ enum Item : uint8_t {
     Dross, Fray, Damp, SaltShot, Aurora, Razor, Needle, Furnace, QuickMag, WellMag, SpineMag, HeelMag, Credits, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
-// Relics resolve and credits bank at extraction. Keep their physical
-// stacks out of the safehouse and the original DC17 item tables.
-constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell || k==Credits; }
-constexpr int permanentItems=Count-3;
+// Only the two relics resolve at extraction. CR stays in physical stacks.
+constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell; }
+constexpr int permanentItems=Count-2;
 constexpr Item permanentItem(int n) { return Item(n<RedReel ? n : n+2); }
 constexpr int surfaceItems=RelaySlip; // Paper travels inside a container. It has no loose mesh.
 constexpr bool scrap(int k) {return k>=RelaySlip && k<=FerrySlip;}
@@ -41,8 +40,8 @@ inline constexpr const char *socketNames[partCount]{
 };
 constexpr float maxLoad = 60.f;
 constexpr float loadWarning = maxLoad * 5 / 6;
-// Keep the starting kit's handling. Each extra kilogram of loot has
-// half the effect on movement, sprint stamina and footstep volume.
+// Above 15 kg each extra kilogram has half the effect on movement,
+// sprint stamina and footstep volume.
 constexpr float encumbrance(float kg) {
     constexpr float lightKit = 15.f;
     return kg <= lightKit ? kg : lightKit + (kg - lightKit) * .5f;
@@ -314,7 +313,7 @@ inline constexpr Definition items[] = {
     {"Deep well", .55f, 122, 9, "Shard magazine / +6 rounds, slower reload"},
     {"Spine", .48f, 139, 9, "Ribbon magazine / +10 rounds, slower reload"},
     {"Heel", .23f, 71, 9, "Spark magazine / +4 rounds, slower reload"},
-    {"Credits", .0002f, 0, -1, "Extract to add CR to your balance"}
+    {"Credits", .0002f, 0, -1, "Traders take CR from the stash"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 constexpr bool frameSlot(int frame,int slot) {
@@ -360,6 +359,7 @@ struct Bag : std::array<int, Count> {
     bool putStack(Item k,int count,int pos=-1);
     bool pullStack(Item k,int count,int pos=-1);
     bool moveStack(Item k,int count,int from,int to);
+    int depositCredits(int amount);
     // The first equipment copy is kept in places. Additional copies have
     // their own anchor and orientation, keyed like their wear or bag tree.
     int copyAt(int pos) const;
@@ -664,7 +664,7 @@ struct Pockets : KitIndex {
         return false;
     }
     int credits(const Loadout &gear) const;
-    void removeCredits(Loadout &gear);
+    void stashCredits(Loadout &gear, Bag &stash);
     bool consume(Item item);
     int emptyCopy(const Bag &stock, Item k) const;
     bool removeEmpty(Bag &stock, Item k, uint32_t copy = 0);
@@ -770,7 +770,7 @@ constexpr int searchTicks(float discoveries) {
     return 132-int(std::clamp(discoveries,0.f,float(searchMastery))*57/searchMastery+.5f);
 }
 struct ProfileData {
-    int cash = 200, runs = 0, done = 0;
+    int runs = 0, done = 0;
     uint16_t accepted = 0, secured = 0;
     Bag stash{};
     Loadout gear{};
@@ -779,6 +779,12 @@ struct ProfileData {
 };
 struct Profile : ProfileData {
     Pockets stored, packed;
+    // Only old solo saves can have undelivered CR when the stash is full.
+    // Shops and the exchange always use the actual items in stash[Credits].
+    int legacyCredits = 0;
+    void placeLegacyCredits() {
+        if (legacyCredits>0) legacyCredits-=stash.depositCredits(legacyCredits);
+    }
     // Safehouse-only scratch grid. The disk and the host retain the exact
     // pieces until every last one has a home back in permanent storage.
     Bag table{};
@@ -792,7 +798,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Count
 };
 const char *explain(Problem error);
 } // namespace dc

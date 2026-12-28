@@ -181,7 +181,7 @@ void weights() {
         CHECK((tally[i]>0)==(cacheWeight(Item(i))>0));
         if (tally[i]) ++kinds;
     }
-    CHECK(kinds==permanentItems-(FerrySlip-RelaySlip+1)-3 && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
+    CHECK(kinds==permanentItems-(FerrySlip-RelaySlip+1)-4 && !tally[Credits] && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
     CHECK(tally[Pearl]>=60 && tally[Pearl]<375 && tally[Pearl]*40<tally[Water]);
     std::cout<<kinds<<" possible finds / "<<tally[Pearl]<<" pearls in 250000 cache draws\n";
 }

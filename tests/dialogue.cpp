@@ -60,7 +60,7 @@ void characters() {
         CHECK(host.command(0,{Action::Dress,role}));
         auto &u=host.user[0];
         CHECK(u.wardrobe.voice==role && before.stash==u.stash && before.gear.contents()==u.gear.contents()
-              && before.xp==u.xp && before.cash==u.cash);
+              && before.xp==u.xp && before.stash[Credits]==u.stash[Credits]);
         std::stringstream stream;
         Profile restored;
         CHECK(writeProfile(stream,u) && readProfile(stream,restored) && restored.wardrobe.voice==role);

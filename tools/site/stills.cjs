@@ -29,6 +29,7 @@ take('raid','raid extracts night torch flare choir undertide hollow rival-lights
 take('cast','horror-guide roster voice-wheel')
 take('bags','packed-bag nested-bag','ui/')
 take('supply','first-raid spare-packs ammo-bag ammo-bandages ammo-copies ammo-drag ammo-exchange ammo-hud ammo-loot ammo-reserve ammo-split ammo-stash ammo-trader','ui/')
+take('credits','credits','ui/')
 take('stow','trader-selection fitted-stash fitted-bag fitted-exchange fitted-raid','ui/')
 take('field','armour-health armour-hud armour-kit armour-stash','ui/')
 take('health','wounds triage killed extracted post-raid','ui/')

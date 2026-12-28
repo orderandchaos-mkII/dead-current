@@ -94,7 +94,7 @@ void treat() {
     CHECK(h.wounds(Bleed::Heavy)==1 && h.wounds(Bleed::Light)==1 && h.valid());
     CHECK(h.choose(Trauma)==Zone::LeftLeg && h.choose(Bandage)==Zone::LeftLeg);
     CHECK(h.legs()==1 && h.jumpScale()<1);
-    CHECK(!g.command(0,{Op::Use,Patch,int(Zone::Head)}) && p.gear.count(Patch)==1);
+    CHECK(!g.command(0,{Op::Use,Patch,int(Zone::Head)}) && p.gear.count(Patch)==maxStack(Patch));
     CHECK(!g.command(0,{Op::Use,Trauma,257}));
     CHECK(!g.command(0,{Op::Quick,0,8}));
     CHECK(!g.command(0,{Op::Quick,0,-1}));
@@ -112,7 +112,7 @@ void treat() {
     advance(g,180);
     CHECK(g.a[0].hp==maxHealth-19);
     CHECK(g.command(0,{Op::Use,Patch,int(Zone::RightArm)}));
-    CHECK(h.hp[4]==zoneMax[4] && h.valid());
+    CHECK(h.hp[4]==zoneMax[4] && h.valid() && p.gear.count(Patch)==maxStack(Patch)-1);
 }
 void fatal() {
     for(auto zone : {Zone::Head,Zone::Chest,Zone::Abdomen,Zone::RightArm}) {

@@ -8,7 +8,7 @@ inline void modularStills(Ui &ui,const string &out);
 // and debrief exactly as the player sees them. No edits to the stock.
 inline void creditStills(App &app,const string &out) {
     auto &g=app.game;
-    const int before=app.user().cash;
+    const int before=app.user().stash[Credits];
     if (!app.dispatch({Action::Deploy})) throw std::runtime_error("Could not deploy");
     app.update(.001f);
     const auto &sites=world(g.bits).sites;
@@ -42,8 +42,8 @@ inline void creditStills(App &app,const string &out) {
     while (stock[Credits]) take();
     g.settle(0,true);
     app.update(.021f);
-    if (app.page!=Debrief || app.user().cash!=before+total)
-        throw std::runtime_error("Cash did not bank on extraction");
+    if (app.page!=Debrief || app.user().stash[Credits]!=before+total)
+        throw std::runtime_error("Cash did not reach the stash on extraction");
     screenStill(app,out+"credits-banked");
     screenStill(app,out+"credits-banked-narrow",960);
 }

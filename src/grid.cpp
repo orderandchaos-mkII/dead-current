@@ -242,6 +242,19 @@ bool Bag::add(int k, int n) {
     *this = next;
     return true;
 }
+// Recovery may partially fit. Purchases and rewards use add instead, which
+// commits the entire payment or leaves the destination unchanged.
+int Bag::depositCredits(int amount) {
+    if (amount<=0) return 0;
+    if (add(Credits,amount)) return amount;
+    int room=0;
+    for (int i=0;i<storeSize;++i) {
+        if (stackAt(i)==Credits) room+=maxStack(Credits)-unitsAt(i);
+        else if (owner(i)<0) room+=maxStack(Credits);
+    }
+    const int n=std::min(room,amount);
+    return n && add(Credits,n) ? n : 0;
+}
 bool Bag::take(int k, int copy) {
     if (!isItem(k) || !(*this)[k] || copy < -1 || copy >= (*this)[k]) return false;
     if (isStackable(k)) return copy <= 0 && pullStack(Item(k), 1);

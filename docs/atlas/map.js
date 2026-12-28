@@ -612,7 +612,7 @@ Field.map=function(params){
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
     if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.supplies||[]).map(id=>resultButton(points[id])).join('')
-    const cashTip='Press F to search for CR. Check each stack and extract to bank what you take.'
+    const cashTip='Press F to search for CR. Ctrl-click a stack to take it. Extract to move your cash to the stash.'
     if(p.stair){
       const where=(p.level===1?'One floor up':p.level===2?'Two floors up':p.level+' floors up')+' · '+p.room
       const find=p.cash?cashTip:p.layer==='medicine'?'Look for the first aid trolley. The kit starts with two bandages or a trauma kit.':

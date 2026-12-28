@@ -238,6 +238,21 @@ async function run() {
   }
   assert.equal(data.get('assets/patrol.dcv').toString('ascii',0,4),'DCO2');
   assert.equal(data.get('assets/patrol.dcv').readUInt32LE(4),378);
+  // Move the starter CR from the first stash square to the Courier and
+  // back. The saved inventory must reflect both real pointer transfers.
+  const starter=saves.get(runtime.profileKey);
+  key(43);check(7);
+  const movePile=(x,y,toX,toY)=>{
+    game.dcPointer(x/1280,y/720,0,0,1,1,0,1);
+    game.dcPointer(toX/1280,toY/720,toX-x,toY-y,0,0,0,0);
+    game.dcPointer(toX/1280,toY/720,0,0,1,0,0,1);
+    check(7);
+    game.dcSave();
+    return saves.get(runtime.profileKey);
+  };
+  assert.notEqual(movePile(792,142,432,306),starter,'carrying the starter pile changes the save');
+  assert.equal(movePile(432,306,792,142),starter,'returning the pile restores the original stash');
+  key(41);check(0);
   // The same game workbench runs in WebGL. Check that the preview
   // actually grows and uploads glove geometry, then Escape returns to
   // the compact editor before leaving. Browsing must not edit the save.

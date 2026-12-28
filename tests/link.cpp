@@ -197,7 +197,7 @@ void trace(int district,int count,int fps,int rtt,int jitter,int loss,Stats &sta
         CHECK(std::abs(delta.x)<=halfUnit && std::abs(delta.z)<=halfUnit);
         CHECK(c.replica.p[i].opened==host.p[i].opened);
         CHECK(!c.replica.loot[1].stocked() && !c.replica.loot[1].bag.slots());
-        CHECK(c.replica.p[i].gear.count(LumenShard)==(i==1?23:12));
+        CHECK(c.replica.p[i].gear.count(LumenShard)==(i==1?35:24));
         stats.links++;
     }
 }

@@ -261,7 +261,7 @@ void Pockets::unfold(Loadout &gear, Pockets &branch) {
     }
 }
 // Each nested bag is indexed exactly once in nodes. Unsearched contents
-// join these grids at settlement before we count or remove any currency.
+// join these grids at settlement before we count or transfer any currency.
 int Pockets::credits(const Loadout &gear) const {
     int amount=gear.count(Credits);
     for (const auto &[key,grid]:nodes)
@@ -269,13 +269,22 @@ int Pockets::credits(const Loadout &gear) const {
             if (grid.cells[i]==Credits) amount+=grid.units(i);
     return amount;
 }
-void Pockets::removeCredits(Loadout &gear) {
-    auto clear=[](auto &grid) {
-        for (int i=0;i<int(grid.cells.size());++i)
-            if (grid.cells[i]==Credits) grid.set(i,None);
+void Pockets::stashCredits(Loadout &gear, Bag &stash) {
+    int moved=stash.depositCredits(credits(gear));
+    if (!moved) return;
+    // Only remove units that made it to the stash. Any overflow keeps its
+    // original slot, even inside a bag recovered without searching it.
+    auto transfer=[&](auto &grid) {
+        for (int i=0;i<int(grid.cells.size()) && moved;++i) {
+            if (grid.cells[i]!=Credits) continue;
+            const int n=std::min(moved,grid.units(i));
+            if (n==grid.units(i)) grid.set(i,None);
+            else grid.extra[i]-=n;
+            moved-=n;
+        }
     };
-    clear(gear);
-    for (auto &[key,grid]:nodes) clear(grid);
+    transfer(gear);
+    for (auto &[key,grid]:nodes) transfer(grid);
     prune();
     gear.packedKg=weight();
 }

@@ -245,6 +245,7 @@ inline void publication(App &app,const string &folder,const string &group) {
     if(group=="melee")return meleeStills(app,folder,"all");
     if(group=="bags")return bagStills(app,folder);
     if(group=="supply")return supplyStills(app,folder);
+    if(group=="credits")return creditStills(app,folder);
     if(group=="stow")return stowStills(app,folder);
     if(group=="field")return fieldStills(app,folder);
     if(group=="health")return healthStills(app,folder);

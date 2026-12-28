@@ -1,6 +1,6 @@
 # Dead Current · Stash and field guide
 
-Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. There’s a full reload for each in the Web rig. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
+Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. Your Web rig holds 24 spare shards and 32 spare sparks. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
 
 | Starting supplies | On you | In storage | Total |
 | --- | ---: | ---: | ---: |
@@ -10,12 +10,15 @@ Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen 
 | Courier backpacks (12 cells) | 1 | 1 | 2 |
 | Satchel backpacks (6 cells) | 0 | 4 | 4 |
 | Web rigs (6 quick-access cells) | 1 | 5 | 6 |
-| Standard sparks, including loaded | 16 | 80 | 96 |
-| Standard shards, including loaded | 24 | 24 | 48 |
-| Bandages | 2 | 10 | 12 |
-| Patches, water and rations | 1 each | 5 each | 6 each |
+| Standard sparks, including loaded | 40 | 160 | 200 |
+| Standard shards, including loaded | 36 | 24 | 60 |
+| Bandages | 4 | 20 | 24 |
+| Patches | 2 | 10 | 12 |
+| Water | 2 | 10 | 12 |
+| Rations | 3 | 15 | 18 |
+| Credits | 0 | 200 | 200 |
 
-You also have **200 CR**. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
 **First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
@@ -25,7 +28,9 @@ You also have **200 CR**. After a loss, equip a fresh weapon from storage first.
 
 **Cash.** Type **CR** in the Field Atlas to locate tills and cash boxes in [Highcross](docs/atlas/index.html#map?district=H&cash=1) or [Blackpine Works](docs/atlas/index.html#map?district=P&cash=1). In a raid, aim at the drawer and press **F**, then **Ctrl + left-click** the stacks you want. A drawer can be empty or hold up to three separate stacks of 1–500 CR each. Most finds are around 10–50 CR. Fallen militia and raiders sometimes have cash too.
 
-Check **CR carried** in the [field kit](captures/ui/credits.webp). Extract to bank all the cash you bring out, including any tucked inside another bag. If you die, the cash on your body goes to whoever recovers it. Your safehouse balance stays safe.
+Check **CR carried** in the [field kit](captures/ui/credits.webp). Extraction moves cash from your kit and nested bags into the stash. Anything that won’t fit stays packed. If you die, someone else can loot your carried cash.
+
+Traders and the exchange spend loose CR in the main stash. Move stacks out of bags, your kit or the sorting table to spend them. Sales and contract rewards pay in stacks. Make room for the full payment before selling or handing in a contract.
 
 Watch the loading courts. A delivery attracts patrols and can draw a rival in from another block. The next raid can favour a different set of compounds. Look for trauma supplies in a clinic, sights in a security locker and industrial components in a workshop. Check the worktops and shelving as well as the cases. A weapon displayed with ammunition takes the matching round.
 
@@ -64,7 +69,7 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Sorting table.** Open **Table** beside the stash. Shift-click an item to send it to the table or return it, or drag to a particular square. Closing the table puts the items back if they fit. A full stash leaves the table open. Its contents survive a restart.
 
-**Development saves.** Only the current `DC17` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Current saves persist. Settings are separate.
+**Development saves.** Only the current `DC17` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Older DC17 balances turn into cash stacks on load. If the stash is full, the remaining CR show as pending until you make room. Settings are separate.
 
 **Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Raiders can carry **60 kg** including worn gear, loaded ammunition and the contents of nested bags. The inventory weight bar changes colour at **50 kg**.
 
@@ -124,7 +129,7 @@ The **20-minute clock** continues in menus. Tap **O** for the time. Double-tap *
 2. Stay on the pad and **outside the red ring**. The centre shocks anyone who gets too close. Leaving the pad resets your charge, even after the portal opens.
 3. Wait for [**PORTAL OPEN**](captures/routes/highcross-leaving.webp). Stand up, walk towards the centre and press **Space** to jump through from either side. Save 20 stamina for the jump. Walking through or jumping in place leaves you in the raid.
 
-Extraction banks the CR you carry and sends the rest of your main cargo to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
+Extraction moves carried CR and the contents of your main cargo grid to the stash. Overflow stays packed. You keep worn gear, pockets and rig equipped. Death, timeout or abandonment costs your carried kit. Look for **Issue** on empty slots if you have no spare Kite or backpack.
 
 **Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.webp) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
@@ -173,7 +178,7 @@ Extraction banks the CR you carry and sends the rest of your main cargo to the s
 | Tech | Tangle pad | 1 × 1 | 0.56 | 2 | Holds the first NPC to cross it, expires after 45 seconds |
 | Provisions | Water | 1 × 1 | 1.00 | 2 | +44 hydration |
 | Provisions | Ration | 1 × 1 | 0.70 | 3 | +42 food |
-| Salvage | Credits | 1 × 1 | 0.0002 | 500 | Banked on extraction |
+| Salvage | Credits | 1 × 1 | 0.0002 | 500 | Traders spend stacks from the stash |
 | Salvage | Cable | 2 × 1 | 2.00 | 1 | Copper spool |
 | Salvage | Motor | 2 × 2 | 6.00 | 1 | Pump salvage |
 | Salvage | Tape | 1 × 1 | 0.40 | 4 | Waterproof repair tape |

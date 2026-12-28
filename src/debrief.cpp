@@ -115,10 +115,10 @@ void App::debrief() {
     }
     ui.rect(x,618,span,1,steel);
     const float space=span-(span>735 && ok && b.completed?516:span>590?381:211);
-    string status=ok ? to_string(b.recovered)+" items moved to stash" : "Carried kit lost";
+    string status=ok ? to_string(b.recovered)+(b.recovered==1?" item moved to stash":" items moved to stash") : "Carried kit lost";
     if (r.credits) {
-        const string cr=to_string(r.credits)+(ok?" CR banked":" CR lost");
-        status=space<310 ? cr : cr+"    /    "+status;
+        const string cr=to_string(r.credits)+(ok?" CR recovered":" CR lost");
+        status=space<310 || (ok && !b.recovered) ? cr : cr+"    /    "+status;
     }
     ui.text(x,642,status,std::min(17.f,space/std::max(1.f,ui.measure(status,1))),tint);
     const auto latest=user().wardrobe.latest;

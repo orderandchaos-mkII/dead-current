@@ -613,7 +613,7 @@
     if(!item){detail.replaceChildren();return;}
     const weight=item.kg>0 && item.kg<0.01 ? item.kg*1000+' g' : item.kg+' kg';
     const info=item.key==='Credits'
-      ? 'Search tills, cash boxes and fallen militia or raiders. Extract with the CR to bank it.'
+      ? 'Search tills, cash boxes and fallen militia or raiders. Extract with your stacks to stash them. Traders spend CR directly from your stash.'
       : item.description;
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
       node('p',info),node('div',item.width+' × '+item.height+'   /   '+weight+'   /   Stack '+item.stack,'micro'));

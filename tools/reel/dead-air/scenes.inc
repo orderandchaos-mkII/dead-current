@@ -72,7 +72,7 @@ void Roll::job(){
     log<<"charge "<<first<<" open "<<opened<<" jump "<<jump<<" extracted "<<done<<'\n';
     check(p.result==1&&g.user[0].secured==1&&p.completed==1&&opened-first==239&&jump>=opened,
           "Did not extract with the contract");
-    check(g.command(0,{Action::Deliver,0,0})&&g.user[0].done==1&&g.user[0].cash==340,"Delivery failed");
+    check(g.command(0,{Action::Deliver,0,0})&&g.user[0].done==1&&g.user[0].stash[Credits]==340,"Delivery failed");
     log<<"Mara paid 140 CR\n";
 }
 void Roll::run(){

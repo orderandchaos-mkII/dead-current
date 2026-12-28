@@ -629,6 +629,25 @@ bool App::inventoryEvent(const SDL_Event &e) {
     bool right = e.button.button == SDL_BUTTON_RIGHT;
     bool middle=e.button.button==SDL_BUTTON_MIDDLE;
     if (!left && !right && !middle) return false;
+    if (!alive && left && inv.held==None && layout.cash().hit(mx,my)) {
+        const auto &stash=user().stash;
+        int pos=stash.stackPos(Credits);
+        if (pos>=0) {
+            // Click again to step through split stacks without moving them.
+            if (inv.selected==Credits && inv.chosen.place==P::Store)
+                for (int i=int(inv.chosen.bag);i<storeSize;++i)
+                    if (stash.stackAt(i)==Credits) { pos=i; break; }
+            inv={};
+            inv.selected=Credits;
+            inv.chosen={P::Store,Credits,uint32_t(pos+1)};
+            const int row=pos/storeWidth;
+            if (row<scroll || row>=scroll+layout.visible)
+                scroll=clamp(row-layout.visible/2,0,storeRows-layout.visible);
+        } else if (user().legacyCredits) notify("Free a stash square to receive pending CR");
+        else notify("Move cash to the stash to spend it");
+        click=false;
+        return true;
+    }
     if (right && inv.held != None) {
         inv = {};
         return true;
@@ -903,8 +922,17 @@ void App::inventory() {
     ui.rect(barX,45,105*kg/maxLoad,5,heavy ? orange : mint);
     if (alive)
         ui.text(end-(compact ? 173 : 186),28,to_string(int(std::ceil(me().hp)))+" HP",17,pack().health.danger()?orange:mint,1);
-    else
-        ui.text(end-186,28,to_string(user().cash)+" CR",17,mint,1);
+    else {
+        const auto &u=user();
+        const bool hover=l.cash().hit(mx,my) && inv.panel==ItemPanel::Closed &&
+                         !inv.split.limit && inv.reading==None && inv.held==None;
+        if (hover) box(ui,l.cash(),selected);
+        ui.text(end-186,19,to_string(u.stash[Credits])+" CR",17,hover?white:mint,1);
+        const bool next=inv.selected==Credits && inv.chosen.place==P::Store && u.stash.stackCount(Credits)>1;
+        const string label=u.legacyCredits ? to_string(u.legacyCredits)+" CR PENDING" :
+            hover && u.stash[Credits] ? (next?"NEXT STACK":"FIND IN STASH") : "IN STASH";
+        caption(ui,end-186,41,label,116,11,u.legacyCredits?orange:hover?mint:gray,1);
+    }
     if (button(end-163,17,163,alive ? "RESUME RAID" : "DEPLOYMENT",true,42)) {
         if (alive) show(Raid);
         else show(Briefing);
@@ -1226,7 +1254,9 @@ void App::inventory() {
         } else if (build.frame!=None) {
             caption(ui,tx,502,kitLabel(build),infoW-87,13,mint);
         } else if (k==Credits) {
-            caption(ui,tx,502,to_string(count)+" CR    /    Banked on extraction",infoW-87,13,mint);
+            const char *hint=alive ? "Extract to stash" :
+                inspect.place==P::Store ? "Available to spend" : "Move to stash to spend";
+            caption(ui,tx,502,to_string(count)+" CR    /    "+hint,infoW-87,13,mint);
         } else if (isStackable(k)) {
             string stack=to_string(count)+" / "+to_string(maxStack(k))+" "+(isAmmo(k) ? reserveName(k) : "STACK");
             string unit=isAmmo(k) ? to_string(int(std::lround(def.kg*1000)))+" G EACH" : def.desc;

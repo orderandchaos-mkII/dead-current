@@ -10,11 +10,11 @@ const char *explain(Problem error) {
         "Item no longer available", "Put a supply in a pocket or rig slot first",
         "Already full / item kept", "Equip compatible gear first", "Fit a torch to your helmet or active frame",
         "Fit night vision to a helmet first", "No frame in that slot", "Hands busy",
-        "Storage limit reached", "Container out of reach", "Insufficient credits",
+        "Storage limit reached", "Container out of reach", "Not enough CR in the stash",
         "Disabled region / use a trauma kit first", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
-        "Offer changed / ask the trader again"
+        "Offer changed / ask the trader again", "Seller has no room for the payment"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -184,8 +184,7 @@ void Loadout::clearGear() {
     quick = bindings;
 }
 Profile::Profile() {
-    // Totals include the kit being worn. The two loaded weapons and their
-    // first reloads are ready before the new runner visits the stash.
+    // Loaded magazines and loose stacks have different capacities.
     for (Item k : {Kite,Lumen}) {
         Kit &kit=gear.arms[fits(k)];
         kit.frame=k;
@@ -193,30 +192,30 @@ Profile::Profile() {
     }
     gear.worn={Shell,Weave,Webbing,Courier};
     gear.quick={Bandage,Patch,Water,Ration,None,None,None};
-    for(int i=0;i<pocketCount;i++)gear.set(i,gear.quick[i],false,0,i==0?2:1);
-    gear.set(pocketCount,LumenShard,false,0,gear.arms[Sling].capacity());
-    gear.set(pocketCount+1,KiteSpark,false,0,gear.arms[Holster].capacity());
+    for(int i=0;i<pocketCount;i++)gear.set(i,gear.quick[i],false,0,maxStack(gear.quick[i]));
+    gear.set(pocketCount,LumenShard,false,0,maxStack(LumenShard));
+    gear.set(pocketCount+1,KiteSpark,false,0,maxStack(KiteSpark));
 
-    // Build the physical layout only once. Preserve one spare load per
-    // pile so a quick transfer never takes several raids' supplies at once.
+    // Leave one open square beside the starting cash for the first find.
     static const Bag spares=[] {
         Bag b{};
         b[Lumen]=1;
         b[Kite]=5;
         b[Shell]=b[Weave]=3;
-        b.place(Lumen,0,false);
-        for(int i=0;i<5;i++)b.place(Kite,i==4?2*storeWidth:4+(i/2)*storeWidth+2*(i%2),false,i);
+        b.place(Lumen,storeWidth,false);
+        for(int i=0;i<5;i++)b.place(Kite,i==4?3*storeWidth+6:4+(1+i/2)*storeWidth+2*(i%2),false,i);
         for(int i=0;i<3;i++){
             b.place(Shell,3*storeWidth+2*i,false,i);
             b.place(Weave,5*storeWidth+2*i,false,i);
         }
-        b.putStack(LumenShard,2*Kit{Lumen}.capacity(),2*storeWidth+2);
+        b.putStack(Credits,200,0);
+        b.putStack(LumenShard,maxStack(LumenShard),2);
         for(int i=0;i<5;i++){
-            b.putStack(KiteSpark,2*Kit{Kite}.capacity(),2*storeWidth+3+i);
-            b.putStack(Bandage,2,(3+i)*storeWidth+6);
-            b.putStack(Patch,1,(3+i)*storeWidth+7);
-            b.putStack(Water,1,8*storeWidth+i);
-            b.putStack(Ration,1,9*storeWidth+i);
+            b.putStack(KiteSpark,maxStack(KiteSpark),3+i);
+            b.putStack(Bandage,maxStack(Bandage),(4+i)*storeWidth+6);
+            b.putStack(Patch,maxStack(Patch),(4+i)*storeWidth+7);
+            b.putStack(Water,maxStack(Water),8*storeWidth+i);
+            b.putStack(Ration,maxStack(Ration),9*storeWidth+i);
         }
         // Six pack-and-rig sets including the worn Courier and Web rig.
         // The spare Courier and rigs fill three columns beside the Satchels.
@@ -237,10 +236,10 @@ bool Profile::valid() const {
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
         for(auto &[key,pocket]:tree->nodes)if(pocket.partial || pocket.searchTag)return false;
-    for(Item k:{RedReel,DiverBell,Credits})
+    for(Item k:{RedReel,DiverBell})
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
-    if (cash < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
+    if (legacyCredits < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
         ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear) || !table.validLayout() || !staged.valid(table))
         return false;

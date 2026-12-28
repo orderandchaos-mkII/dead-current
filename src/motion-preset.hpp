@@ -24,10 +24,12 @@ inline constexpr auto motionDictionary=[] {
             bytes[start]=41; bytes[start+11]=8;
             bytes[start+14]=39; bytes[start+25]=12;
             i=start+42;put({35,37,34,31,255,255,21,2,0,1,50,52});
-            i=start+82;put({1,0,0,0,11,7});
+            // Loose supplies use 16-bit counts minus one. The first six
+            // cells are the full pockets and the two standard ammo stacks.
+            i=start+82;put({3,0,1,0,1,0,2,0,23,0,31,0});
         }
-        i=start+152;put({21,2,0,1,255,255,255});
-        i=start+184;put({1});
+        i=start+186;put({21,2,0,1,255,255,255});
+        i=start+224;put({1});
     }
     // Stationary player, uninjured limbs, closed inventory and exit bits.
     run(0,53);put({200,66});run(0,16);put({255,0,0,0,0,60,140,90,70,70,85,85});

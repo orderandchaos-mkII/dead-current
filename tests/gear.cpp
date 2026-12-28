@@ -515,7 +515,7 @@ static void chosenLoot() {
     REQUIRE(g.haunt.choirAt<0);
     g.settle(0,true);
     REQUIRE(g.command(0,{Op::Deliver,0,0}));
-    REQUIRE(g.user[0].cash==340 && g.user[0].stash[Tape]==11);
+    REQUIRE(g.user[0].stash[Credits]==340 && g.user[0].stash[Tape]==11);
 }
 static void profiles() {
     Game g;
@@ -556,7 +556,7 @@ static void freshProfile() {
         return string(std::istreambuf_iterator<char>(stream),{});
     };
     auto &p=app.user();
-    p.cash=10100;
+    REQUIRE(p.stash.add(Credits,9900));
     p.runs=112;
     p.accepted=3;
     p.stash.add(Amber,10);
@@ -566,9 +566,9 @@ static void freshProfile() {
     app.loadProfile(file);
     const auto fresh=save(Profile{});
     REQUIRE(read(file)==fresh && save(p)==fresh);
-    REQUIRE(p.cash==200 && !p.runs && !p.accepted && p.stash[Amber]==0);
+    REQUIRE(p.stash[Credits]==200 && !p.runs && !p.accepted && p.stash[Amber]==0);
     REQUIRE(app.dispatch({Op::Buy,LumenShard,2}));
-    REQUIRE(p.cash==164 && p.stash[LumenShard]==36);
+    REQUIRE(p.stash[Credits]==164 && p.stash[LumenShard]==36);
     auto bought=save(p);
     p={};
     app.loadProfile(file);
@@ -627,15 +627,15 @@ static void freshProfile() {
     app.loadProfile(file);
     auto returned=p.stored.get(Pockets::storeKey(Survey));
     REQUIRE(returned && returned->units(0)==12 && returned->cells[0]==LumenShard && !returned->units(1));
-    REQUIRE(p.stash[LumenShard]==29 && p.gear.count(LumenShard)==12 && p.gear.arms[Sling].charge==12);
+    REQUIRE(p.stash[LumenShard]==29 && p.gear.count(LumenShard)==24 && p.gear.arms[Sling].charge==12);
     REQUIRE(app.dispatch({Op::Deliver,0,jobs[0].vendor}));
     REQUIRE(!app.dispatch({Op::Deliver,0,jobs[0].vendor}));
-    REQUIRE(disk().done==1 && disk().cash==304);
+    REQUIRE(disk().done==1 && disk().stash[Credits]==304);
     REQUIRE(app.dispatch({Op::Deploy}));
     app.update(0);
     REQUIRE(app.dispatch({Op::Abandon}));
     app.update(0);
-    REQUIRE(!app.alive && disk().runs==2 && disk().done==1 && disk().cash==304);
+    REQUIRE(!app.alive && disk().runs==2 && disk().done==1 && disk().stash[Credits]==304);
     auto afterLoss=disk();
     auto safe=afterLoss.stored.get(Pockets::storeKey(Survey));
     REQUIRE(!afterLoss.gear.contents().slots() && safe && safe->units(0)==12);
@@ -1353,14 +1353,17 @@ static void firstRaid() {
     const auto untouched=save(g.user[1]);
     REQUIRE(u.valid() && u.stored.empty() && u.packed.empty() && u.staged.empty() && !u.table.slots());
     Bag expected{};
-    expected[Kite]=expected[Patch]=expected[Water]=expected[Ration]=6;
+    expected[Kite]=6;
+    expected[Patch]=expected[Water]=12;
+    expected[Ration]=18;
     expected[Shell]=expected[Weave]=4;
     expected[Lumen]=expected[Courier]=2;
     expected[Satchel]=4;
     expected[Webbing]=6;
-    expected[Bandage]=12;
-    expected[KiteSpark]=96;
-    expected[LumenShard]=48;
+    expected[Bandage]=24;
+    expected[KiteSpark]=200;
+    expected[LumenShard]=60;
+    expected[Credits]=200;
     auto carried=u.gear.contents();
     for(int k=0;k<Count;k++) REQUIRE(carried[k]+u.stash[k]==expected[k]);
     REQUIRE(u.gear.wear(Rig)==Webbing && u.gear.wear(Backpack)==Courier);
@@ -1368,6 +1371,13 @@ static void firstRaid() {
     REQUIRE(u.gear.weight()<maxLoad && u.gear.condition(Head)==100 && u.gear.condition(Body)==100);
     for(Item k:{KiteSpark,Patch,Bandage,Ration,Water}) REQUIRE(u.stash.stackCount(k)==5);
     REQUIRE(u.stash.stackCount(LumenShard)==1);
+    REQUIRE(u.stash.stackCount(Credits)==1 && u.stash.stackAt(0)==Credits && u.stash.unitsAt(0)==200);
+    for(int i=0;i<storeSize;++i) {
+        auto item=u.stash.stackAt(i);
+        if(item!=None && item!=Credits) REQUIRE(u.stash.unitsAt(i)==maxStack(item));
+    }
+    for(int i=0;i<cellCount;++i)
+        if(u.gear.cells[i]!=None) REQUIRE(u.gear.units(i)==maxStack(u.gear.cells[i]));
     // Refit entirely from the stash after each loss. Free issue should
     // only become available once all six backpacks have been lost.
     for(int raid=0;raid<6;++raid) {
@@ -1392,41 +1402,41 @@ static void firstRaid() {
         auto &kit=g.p[0].gear;
         REQUIRE(kit.wear(Backpack)==pack && kit.wear(Rig)==Webbing);
         REQUIRE(kit.capacity()==(raid<2?12:6) && !kit.cargo());
-        REQUIRE(kit.wear(Holster)==Kite && kit.arms[Holster].charge==8 && kit.count(KiteSpark)==8);
-        REQUIRE(kit.wear(Sling)==(raid<2?Lumen:None) && kit.count(LumenShard)==(raid<2?12:0));
+        REQUIRE(kit.wear(Holster)==Kite && kit.arms[Holster].charge==8 && kit.count(KiteSpark)==(raid?24:32));
+        REQUIRE(kit.wear(Sling)==(raid<2?Lumen:None) && kit.count(LumenShard)==(!raid?24:raid==1?12:0));
         REQUIRE(kit.wear(Head)==(raid<4?Shell:None) && kit.wear(Body)==(raid<4?Weave:None));
-        REQUIRE(kit.ready(Bandage)==2 && kit.ready(Patch)==1 && kit.ready(Water)==1 && kit.ready(Ration)==1);
+        REQUIRE(kit.ready(Bandage)==4 && kit.ready(Patch)==2 && kit.ready(Water)==2 && kit.ready(Ration)==3);
         for(int i=0;i<pocketCount;++i) REQUIRE(kit.quick[i]==kit.cells[i]);
         REQUIRE(g.command(0,{Op::Abandon}));
         REQUIRE(u.valid() && !u.gear.contents().slots() && u.stash[Kite]==5-raid);
     }
-    REQUIRE(u.runs==6 && !u.stash.slots() && u.canIssue(Kite) && u.canIssue(Satchel));
+    REQUIRE(u.runs==6 && u.stash.slots()==200 && u.stash[Credits]==200 && u.canIssue(Kite) && u.canIssue(Satchel));
     REQUIRE(g.command(0,{Op::Issue,Satchel}) && u.gear.wear(Backpack)==Satchel && u.valid());
     REQUIRE(save(g.user[1])==untouched);
 }
 static void limitedStock() {
     Game g;
     auto &u=g.user[0];
-    u.cash=100000;
     const Profile fresh{};
     std::array<int,3> shelves{};
     for(int k=0;k<Count;k++){
         u.stash={};
+        if(k!=Credits) REQUIRE(u.stash.add(Credits,1000));
         const int vendor=stockist(k);
         REQUIRE(vendor>=-1 && vendor<3);
         if (vendor>=0) shelves[vendor]++;
         if (specimen(k) || cacheWeight(Item(k))<=4 || (isAmmo(k) && k>=LumenCinder && k<=KiteWisp) || k==Slug) {
-            REQUIRE(!sold(k) && !fresh.stash[k] && !fresh.gear.count(k));
+            REQUIRE(!sold(k) && (k==Credits || !fresh.stash[k]) && !fresh.gear.count(k));
         }
         for(int from=-1;from<=3;from++) {
             if(from==vendor && sold(k))continue;
-            int before=u.cash;
-            REQUIRE(!g.command(0,{Op::Buy,k,from}) && u.cash==before && !u.stash[k]);
+            int before=u.stash[Credits];
+            REQUIRE(!g.command(0,{Op::Buy,k,from}) && u.stash[Credits]==before && !u.stash[k]);
         }
         if(!sold(k))continue;
-        const int cost=g.lotPrice(k),cash=u.cash;
+        const int cost=g.lotPrice(k),cash=u.stash[Credits];
         REQUIRE(g.command(0,{Op::Buy,k,vendor}));
-        REQUIRE(u.stash[k]==stockLot(k) && u.cash==cash-cost);
+        REQUIRE(u.stash[k]==stockLot(k) && u.stash[Credits]==cash-cost);
     }
     REQUIRE(shelves[0]==12 && shelves[1]==19 && shelves[2]==22);
     // Selling an organ to a trader never unlocks it on that counter.
@@ -1479,9 +1489,9 @@ static void privateOffers() {
     g.prices[Bandage]=1.5f;
     REQUIRE(!g.command(0,sell) && g.problem==Problem::QuoteChanged && save(u)==saved);
     sell.value=g.traderOffer(0,Bandage,0,3);
-    const auto cash=u.cash;
-    REQUIRE(g.command(0,sell) && u.cash==cash+sell.value && !u.stash[Bandage] && u.valid());
-    REQUIRE(!g.command(0,sell) && u.cash==cash+sell.value);
+    const auto cash=u.stash[Credits];
+    REQUIRE(g.command(0,sell) && u.stash[Credits]==cash+sell.value && !u.stash[Bandage] && u.valid());
+    REQUIRE(!g.command(0,sell) && u.stash[Credits]==cash+sell.value);
 }
 static void tradingControls() {
     App app(1986);
@@ -1508,17 +1518,17 @@ static void tradingControls() {
         app.inventory();
         return !app.click;
     };
-    int before=u.cash, offer=app.game.traderOffer(1,Survey);
-    REQUIRE(!sell() && u.cash==before && u.stash[Survey]==2);
+    int before=u.stash[Credits], offer=app.game.traderOffer(1,Survey);
+    REQUIRE(!sell() && u.stash[Credits]==before && u.stash[Survey]==2);
     input.key(SDL_SCANCODE_RIGHT);
-    REQUIRE(sell() && app.inv.panel==ItemPanel::Buyers && !app.inv.quote && u.cash==before && u.stash[Survey]==2);
+    REQUIRE(sell() && app.inv.panel==ItemPanel::Buyers && !app.inv.quote && u.stash[Credits]==before && u.stash[Survey]==2);
     input.key(SDL_SCANCODE_DOWN);
     input.key(SDL_SCANCODE_DOWN);
     input.key(SDL_SCANCODE_RETURN);
     REQUIRE(app.inv.panel==ItemPanel::Offer && app.inv.buyer==1 && app.inv.quote==offer);
     input.key(SDL_SCANCODE_UP);
     input.key(SDL_SCANCODE_RETURN);
-    REQUIRE(u.cash==before+offer && u.stash[Survey]==1 && app.inv.panel==ItemPanel::Closed);
+    REQUIRE(u.stash[Credits]==before+offer && u.stash[Survey]==1 && app.inv.panel==ItemPanel::Closed);
     intact();
 
     // Render exchange controls against local state for synchronous dispatch.

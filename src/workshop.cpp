@@ -170,14 +170,14 @@ void App::trade() {
         fitText(ui,x+63,y+cy+3,lot+"Stash   "+to_string(user().stash[i]),13,cellW-159,isAmmo(i)?mint:gray);
         const int price=game.lotPrice(i);
         if(button(x+cellW-91,y+cy-18,83,to_string(price)+" CR",false,36)) command(Action::Buy,i,vendor);
-        if(user().cash<price) ui.rect(x+cellW-91,y+cy+18,83,1,orange);
+        if(user().stash[Credits]<price) ui.rect(x+cellW-91,y+cy+18,83,1,orange);
     }
     ui.rect(sx,554,right-sx,59,ink,.84f);
     if(hover>=0) {
         ui.text(sx+14,564,items[hover].name,15,mint);
         ui.text(sx+14,586,items[hover].desc,14);
-        ui.text(right-14,574,user().cash>=game.lotPrice(hover)?"CLICK PRICE TO BUY":"INSUFFICIENT CREDIT",13,
-            user().cash>=game.lotPrice(hover)?mint:orange,1);
+        ui.text(right-14,574,user().stash[Credits]>=game.lotPrice(hover)?"CLICK PRICE TO BUY":"INSUFFICIENT CREDIT",13,
+            user().stash[Credits]>=game.lotPrice(hover)?mint:orange,1);
     } else {
         ui.text(sx+14,564,"TRADER STOCK",14,mint);
         fitText(ui,sx+14,586,"Select a price to buy. Request an offer in Gear + Stash.",14,right-sx-(pages>1?184:28),gray);

@@ -137,9 +137,9 @@ static void walkAndLoot() {
     CHECK(p.portal.seconds() > 0 && p.portal.seconds() < 4);
     advance(g, 241);
     returnTest::cross(g);
-    CHECK(p.result == 1 && g.user[0].secured == 1 && g.user[0].cash == 200);
+    CHECK(p.result == 1 && g.user[0].secured == 1 && g.user[0].stash[Credits] == 200);
     CHECK(g.command(0, {Op::Deliver,0,0}));
-    CHECK(p.result == 1 && g.user[0].done == 1 && g.user[0].cash == 340);
+    CHECK(p.result == 1 && g.user[0].done == 1 && g.user[0].stash[Credits] == 340);
     CHECK(g.user[0].xp[1] > 100);
 }
 static void settlement() {
@@ -162,19 +162,19 @@ static void settlement() {
     g.a[0].pos = returnTest::approach(exits[2],g.bits);
     advance(g, 241);
     returnTest::cross(g);
-    CHECK(g.user[0].secured==7 && g.user[0].cash==200);
+    CHECK(g.user[0].secured==7 && g.user[0].stash[Credits]==200);
     for(int j=0;j<3;j++) {
         CHECK(g.command(0,{Op::Deliver,j,jobs[j].vendor}));
         CHECK(!g.command(0,{Op::Deliver,j,jobs[j].vendor}));
     }
-    CHECK(g.user[0].cash == 900 && g.user[0].done == 7 && g.p[0].result == 1);
+    CHECK(g.user[0].stash[Credits] == 900 && g.user[0].done == 7 && g.p[0].result == 1);
     g.settle(0, true);
-    CHECK(g.user[0].cash == 900);
+    CHECK(g.user[0].stash[Credits] == 900);
     CHECK(g.command(0, {Op::Deploy}));
     CHECK(g.p[0].result == 0);
     g.p[0].gear.set(readyCount, Recording);
     g.settle(0, true);
-    CHECK(g.user[0].cash == 900);
+    CHECK(g.user[0].stash[Credits] == 900);
 }
 static void ownership() {
     Game g;
@@ -198,7 +198,7 @@ static void ownership() {
     CHECK(!g.command(1, {Op::Purchase, 1}));
     CHECK(g.command(2, {Op::Purchase, 1}));
     CHECK(!g.command(3, {Op::Purchase, 1}));
-    CHECK(g.user[0].cash == 255 && g.user[2].cash == 145 && g.price(Flux) < 120);
+    CHECK(g.user[0].stash[Credits] == 255 && g.user[2].stash[Credits] == 145 && g.price(Flux) < 120);
     CHECK(g.command(0, {Op::List, Hush, 25}));
     CHECK(g.command(0, {Op::Cancel, 2}));
     CHECK(g.user[0].stash[Hush]);
@@ -247,7 +247,8 @@ static void ladenRunner() {
     Player &laden=g.p[0], light=laden;
     light.gear=Profile{}.gear;
     CHECK(std::abs(replica.p[0].load()-60.f)<.0001f);
-    CHECK(encumbrance(light.load())==light.load());
+    CHECK(encumbrance(15.f)==15.f && light.load()>15.f);
+    CHECK(encumbrance(light.load())==15.f+(light.load()-15.f)*.5f);
     Actor a=g.a[0], b=a;
     Input run{};
     run.z=run.sprint=1;

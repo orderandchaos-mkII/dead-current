@@ -227,6 +227,7 @@ bool App::dispatch(Command c) {
         return false;
     }
     if (!alive) {
+        user().placeLegacyCredits();
         if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept)
             chime(true);
         if (c.op==Op::Accept) {
@@ -955,7 +956,7 @@ void App::market() {
     const int shown=9;
     auto &stash=user().stash;
     int rows=0;
-    for(auto qty:stash) rows+=qty!=0;
+    for(int k=0;k<Count;k++) rows+=k!=Credits && stash[k]!=0;
     scroll=clamp(scroll,0,std::max(0,rows-shown));
     marketScroll=clamp(marketScroll,0,std::max(0,int(game.orders.size())-shown));
     auto column=[&](float at,const char *title,int count,int offset) {
@@ -1001,14 +1002,14 @@ void App::market() {
         if (isArmour(o.item)) label+="   "+to_string(100-o.loss)+"%";
         row(left,y,o.item,label,width-211,o.kit);
         const bool mine=o.seller==id;
-        ui.text(left+width-123,y+8,to_string(o.price)+" CR",14,mine?mint:user().cash<o.price?orange:white,1);
+        ui.text(left+width-123,y+8,to_string(o.price)+" CR",14,mine?mint:user().stash[Credits]<o.price?orange:white,1);
         if (button(left+width-107,y,102,mine?"CANCEL":"BUY",false,32)) {
             command(mine ? Op::Cancel : Op::Purchase,o.id);
             return;
         }
     }
     int count=0;
-    for (int k=0;k<Count;k++) if (stash[k]) {
+    for (int k=0;k<Count;k++) if (k!=Credits && stash[k]) {
         const int j=count++-scroll;
         if (j<0 || j>=shown) continue;
         const float y=164+41*j;
@@ -1077,7 +1078,7 @@ void App::panel() {
     ui.rect(0,0,ui.w,720,{.016f,.022f,.046f},.88f);
     for (int j = 0; j < 3; j++) ui.rect(52+7*j,31,4,23,orange);
     ui.text(86,26,names[page],29);
-    if (!alive) ui.text(ui.w-52,34,to_string(user().cash)+" CR",16,mint,1);
+    if (!alive) ui.text(ui.w-52,34,to_string(user().stash[Credits])+" CR",16,mint,1);
     ui.rect(52,72,ui.w-104,1,gray,.39f);
     switch (page) {
     case Briefing:

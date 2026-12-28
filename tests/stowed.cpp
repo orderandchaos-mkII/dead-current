@@ -302,18 +302,18 @@ void exchange() {
     CHECK(g.command(0,{A::Cancel,1}));
     CHECK(same(stored(u.stored,Lumen,1),night));
     CHECK(g.command(0,{A::List,Lumen,129,copy(0)}));
-    CHECK(buyer.stash.add(Lumen,32));
+    CHECK(buyer.stash.add(Lumen,31) && buyer.stash.add(Credits,200));
     CHECK(!g.command(1,{A::Purchase,2}) && g.orders.size()==1 && same(g.orders[0].kit,flash));
     CHECK(move(g,Lumen,store,sling,false,1));
     CHECK(g.command(1,{A::Purchase,2}) && g.orders.empty());
-    CHECK(same(stored(buyer.stored,Lumen,31),flash) && same(stored(u.stored,Lumen),night));
+    CHECK(same(stored(buyer.stored,Lumen,30),flash) && same(stored(u.stored,Lumen),night));
     CHECK(tx.refreshMarket(g,1) && receiveMarket(tx.market,replica,1));
-    CHECK(same(stored(replica.user[1].stored,Lumen,31),flash) && replica.orders.empty());
-    int expected=u.cash+g.traderOffer(1,Lumen)+g.traderOffer(1,LumenShard,0,night.charge);
+    CHECK(same(stored(replica.user[1].stored,Lumen,30),flash) && replica.orders.empty());
+    int expected=u.stash[Credits]+g.traderOffer(1,Lumen)+g.traderOffer(1,LumenShard,0,night.charge);
     for (auto part:night.parts) if (part!=None) expected+=g.traderOffer(1,part);
     CHECK(!g.command(0,{A::Sell,Lumen,0,copy(0)}) && g.problem==Problem::QuoteChanged);
-    CHECK(g.command(0,{A::Sell,Lumen,expected-u.cash,copy(0),{},0,0,None,1}) && u.cash==expected);
-    CHECK(u.stored.empty() && !u.stash.slots() && u.valid() && buyer.valid());
+    CHECK(g.command(0,{A::Sell,Lumen,expected-u.stash[Credits],copy(0),{},0,0,None,1}) && u.stash[Credits]==expected);
+    CHECK(u.stored.empty() && u.stash.slots()==expected && u.valid() && buyer.valid());
 }
 void magazines() {
     Game g;

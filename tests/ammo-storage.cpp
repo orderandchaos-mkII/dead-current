@@ -80,7 +80,7 @@ void restore(Profile &u) {
 }
 bool move(Game &g, Item k, Slot from, Slot to, int n = 0) {
     bool live = g.a[0].hp > 0;
-    Command c{Op::Move, k, live ? g.p[0].opened : -1, from, to, 0, uint8_t(n)};
+    Command c{Op::Move, k, live ? g.p[0].opened : -1, from, to, 0, uint16_t(n)};
     auto state = [&] {
         string bytes = save(g.user[0]);
         if (live) {
@@ -444,12 +444,16 @@ void trading(Item k) {
     empty(g);
     auto &seller = g.user[0];
     auto &buyer = g.user[1];
-    seller.cash = buyer.cash = 1000;
     buyer.stash = {};
+    // Reserve two real squares per runner. Leave the seller room for
+    // the payment even when every merchandise square is occupied.
+    CHECK(seller.stash.putStack(Credits,500,storeSize-3));
+    CHECK(seller.stash.putStack(Credits,400,storeSize-2));
+    CHECK(buyer.stash.add(Credits,1000));
     int cap = maxStack(k), lot = stockLot(k), cost = sold(k) ? g.lotPrice(k) : 0;
     if (sold(k)) CHECK(g.command(0, {Op::Buy, k, stockist(k)}));
     else CHECK(seller.stash.add(k, lot));
-    CHECK(seller.stash[k] == lot && seller.cash == 1000 - cost);
+    CHECK(seller.stash[k] == lot && seller.stash[Credits] == 900 - cost);
     CHECK(seller.stash.add(k, cap - lot) && seller.stash.putStack(k, cap - 1, storeSize - 1));
     Slot last{P::Store, k, storeSize};
     const int ask = 57;
@@ -462,14 +466,14 @@ void trading(Item k) {
     int order = g.orders.front().id;
     CHECK(!g.command(0, {Op::Purchase, order}) && !g.command(1, {Op::Cancel, order}));
     CHECK(g.command(0, {Op::Cancel, order}) && seller.stash[k] == cap * 2 - 1);
-    CHECK(g.orders.empty() && seller.cash == 1000 - cost);
+    CHECK(g.orders.empty() && seller.stash[Credits] == 900 - cost);
 
     // An order cannot partially arrive if only a few units fit. Neither
     // credits nor the listing change on a failed purchase or cancellation.
     CHECK(g.command(0, {Op::List, k, ask, pile(seller.stash, k)}));
     CHECK(g.orders.size() == 1 && g.orders.front().quantity == cap);
     order = g.orders.front().id;
-    int full = cap * storeSize;
+    int full = cap * (storeSize-2);
     CHECK(buyer.stash.add(k, full - 1));
     CHECK(seller.stash.add(k, full - 1 - seller.stash[k]));
     auto a = save(seller), b = save(buyer);
@@ -478,14 +482,24 @@ void trading(Item k) {
     CHECK(save(seller) == a && save(buyer) == b && g.orders.size() == 1);
     CHECK(buyer.stash.pullStack(k, cap - 1));
     CHECK(g.command(1, {Op::Purchase, order}) && g.orders.empty());
-    CHECK(buyer.stash[k] == full && buyer.cash == 1000 - ask);
-    CHECK(seller.stash[k] == full - 1 && seller.cash == 1000 - cost + ask);
+    CHECK(buyer.stash[k] == full && buyer.stash[Credits] == 1000 - ask);
+    CHECK(seller.stash[k] == full - 1 && seller.stash[Credits] == 900 - cost + ask);
     CHECK(!g.command(1, {Op::Purchase, order}));
     int payout = g.traderOffer(2,k, 0, cap);
     CHECK(!g.command(1, {Op::Sell, k, payout+1, last,{},0,0,None,2}) && g.problem==Problem::QuoteChanged);
-    CHECK(buyer.stash[k]==full && buyer.cash==1000-ask);
+    CHECK(buyer.stash[k]==full && buyer.stash[Credits]==1000-ask);
+    // A high-value sale may pay more than the space in the existing
+    // cash stacks and the single square freed by selling this item.
+    if (payout>ask+maxStack(Credits)) {
+        const auto before=save(buyer);
+        CHECK(!g.command(1, {Op::Sell, k, payout, last,{},0,0,None,2}) && g.problem==Problem::NoRoom);
+        CHECK(save(buyer)==before);
+        const int clear=(payout-ask-1)/maxStack(Credits)*cap;
+        CHECK(buyer.stash.pullStack(k,clear));
+        full-=clear;
+    }
     CHECK(g.command(1, {Op::Sell, k, payout, last,{},0,0,None,2}));
-    CHECK(buyer.stash[k] == full - cap && buyer.cash == 1000 - ask + payout);
+    CHECK(buyer.stash[k] == full - cap && buyer.stash[Credits] == 1000 - ask + payout);
     restore(seller);
     restore(buyer);
 }
@@ -550,7 +564,7 @@ int main() {
         for (int k = 0; k < Count; ++k) {
             if (!isStackable(k) || raidOnly(k)) continue;
             anyStack(Item(k));
-            trading(Item(k));
+            if (k!=Credits) trading(Item(k));
         }
         overweight();
         charge();

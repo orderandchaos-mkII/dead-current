@@ -114,7 +114,7 @@ static void reload(Profile &u) {
     Profile restored;
     CHECK(readProfile(in, restored));
     CHECK(restored.accepted == u.accepted && restored.secured == u.secured && restored.done == u.done);
-    CHECK(restored.cash == u.cash && restored.runs == u.runs && restored.xp == u.xp);
+    CHECK(restored.stash[Credits] == u.stash[Credits] && restored.runs == u.runs && restored.xp == u.xp);
     CHECK(restored.stash == u.stash && restored.stash.places == u.stash.places);
     CHECK(restored.gear.contents() == u.gear.contents() && restored.gear.turns == u.gear.turns);
     u = restored;
@@ -139,7 +139,7 @@ static int raid(int district, int id, int exitChoice) {
     // also rotates the first spawn, which would confound coverage of all six.
     Game g(1234);
     auto &u = g.user[id];
-    int mask = 0, payout = 0, initialCash = u.cash;
+    int mask = 0, payout = 0, initialCash = u.stash[Credits];
     for (int j = 0; j < jobCount; j++) {
         auto &job = jobs[j];
         CHECK(!g.command(id, {Op::Accept, j, (job.vendor + 1) % 3}));
@@ -185,10 +185,10 @@ static int raid(int district, int id, int exitChoice) {
         snapshot(g, id);
         CHECK(g.command(id, {Op::Close}));
     }
-    CHECK(p.found == mask && !u.secured && !u.done && u.cash == initialCash);
+    CHECK(p.found == mask && !u.secured && !u.done && u.stash[Credits] == initialCash);
     extract(g, id, exitChoice);
     CHECK(p.completed == mask);
-    CHECK(u.accepted == (jobMask ^ mask) && u.secured == mask && !u.done && u.cash == initialCash);
+    CHECK(u.accepted == (jobMask ^ mask) && u.secured == mask && !u.done && u.stash[Credits] == initialCash);
     reload(u);
     for (int j = 0; j < jobCount; j++) {
         if (!(mask & (1 << j))) continue;
@@ -197,7 +197,7 @@ static int raid(int district, int id, int exitChoice) {
         CHECK(g.command(id, {Op::Deliver, j, job.vendor}));
         CHECK(!g.command(id, {Op::Deliver, j, job.vendor}));
     }
-    CHECK(u.done == mask && !u.secured && u.cash == initialCash + payout);
+    CHECK(u.done == mask && !u.secured && u.stash[Credits] == initialCash + payout);
     reload(u);
     return p.spawn;
 }
@@ -210,7 +210,7 @@ static void lostDelivery() {
     for (bool abandon : {false, true}) {
         Game g;
         auto &u = g.user[0];
-        int cash = u.cash;
+        int cash = u.stash[Credits];
         CHECK(g.selectDistrict(job.district) && g.command(0, {Op::Accept, j, job.vendor}));
         const auto &d = world(g.bits);
         CHECK(u.stash.add(job.item) && u.stash.arrange());
@@ -237,7 +237,7 @@ static void lostDelivery() {
         const auto &drop=g.loot.back();
         CHECK((abandon ? drop.packs.contains(Item(job.item)) : drop.bag[job.item]==1) && !u.stash[job.item]);
         CHECK(!g.command(0, {Op::Deliver, j, job.vendor}));
-        CHECK(u.accepted == (1 << j) && !u.done && !u.secured && u.cash == cash);
+        CHECK(u.accepted == (1 << j) && !u.done && !u.secured && u.stash[Credits] == cash);
         reload(u);
     }
 }

@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430061 : mapSize::full ? 0x44430062 : 0x44430063;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430064 : mapSize::full ? 0x44430065 : 0x44430066;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -582,6 +582,67 @@ struct ActorMask {
     }
 };
 using BoltSource=std::conditional_t<(actors>64),uint16_t,uint8_t>;
+
+// Up to 16 active projectiles can coincide with a full party. A common
+// ground-level flight takes 13 bytes instead of 18. Keep the original
+// coordinate grid and exact ticks, including for a late join. Long shots,
+// upper floors and full snapshots use the absolute form.
+constexpr uint16_t shortFlight=0x8000;
+constexpr int flightBias=2048;
+static_assert(actors*4<=512);
+void putBolt(Packet &m,const Bolt &q,int tick,bool split) {
+    const auto source=BoltSource(q.owner*4+q.kind);
+    const auto x=coordinate(q.start.x),z=coordinate(q.start.z),y=coordinate(q.y);
+    const auto u=coordinate(q.end.x),v=coordinate(q.end.z),h=coordinate(q.h);
+    const int dx=u-x+flightBias,dz=v-z+flightBias;
+    const int age=tick-q.fired,duration=q.arrival-q.fired,contact=q.impact?q.impact-q.fired+1:0;
+    if (split && sizeof(BoltSource)==2 && unsigned(dx)<4096 && unsigned(dz)<4096 &&
+        unsigned(y)<128 && unsigned(h)<128 && unsigned(age)<1024 &&
+        unsigned(duration)<128 && unsigned(contact)<128) {
+        // The source uses nine bits. The six spare bits below the tag
+        // and the low nibble of the last word carry the age.
+        m.put(uint16_t(shortFlight | source | ((age>>4)<<9)));
+        m.put(x); m.put(z);
+        m.put(uint8_t(dx)); m.put(uint8_t(dz));
+        m.put(uint8_t((dx>>8) | ((dz>>8)<<4)));
+        m.put(uint32_t(age&15) | (uint32_t(y)<<4) | (uint32_t(h)<<11) |
+              (uint32_t(duration)<<18) | (uint32_t(contact)<<25));
+        return;
+    }
+    m.put(source);
+    m.put(x); m.put(z); m.put(y); m.put(u); m.put(v); m.put(h);
+    m.put(uint16_t(age)); m.put(uint8_t(duration)); m.put(uint8_t(contact));
+}
+bool readBolt(Packet &m,Bolt &q,int tick,bool split) {
+    BoltSource source;
+    uint8_t duration,contact;
+    uint16_t age;
+    int16_t x,z,y,u,v,h;
+    if (!m.read(source) || !m.read(x) || !m.read(z)) return false;
+    if (source&shortFlight) {
+        uint8_t dx,dz,high;
+        uint32_t fields;
+        if (!split || !m.read(dx) || !m.read(dz) || !m.read(high) || !m.read(fields)) return false;
+        const int endX=x+dx+((high&15)<<8)-flightBias;
+        const int endZ=z+dz+((high>>4)<<8)-flightBias;
+        if (endX<INT16_MIN || endX>INT16_MAX || endZ<INT16_MIN || endZ>INT16_MAX) return false;
+        u=int16_t(endX); v=int16_t(endZ);
+        age=uint16_t((((source>>9)&63)<<4) | (fields&15));
+        source&=511;
+        y=(fields>>4)&127; h=(fields>>11)&127;
+        duration=(fields>>18)&127; contact=fields>>25;
+    } else if (!m.read(y) || !m.read(u) || !m.read(v) || !m.read(h) ||
+               !m.read(age) || !m.read(duration) || !m.read(contact)) return false;
+    if (source/4<clients || source/4>=actors || !(source%4) || duration<9 || duration>150 ||
+        age>tick || (contact && (contact>age+1 || contact>duration+1)) ||
+        (!contact && age>=duration)) return false;
+    const int fired=tick-age, impact=contact ? fired+contact-1 : 0;
+    for (int value:{x,z,u,v}) if (std::abs(value)>(mapSize::full?mapSize::half:90)*resolution) return false;
+    if (std::abs(y)>60*resolution || std::abs(h)>60*resolution) return false;
+    q={{x*unit,z*unit},{u*unit,v*unit},y*unit,h*unit,fired,fired+duration,
+       impact,int8_t(source/4),Hollow(source%4)};
+    return q.live(tick);
+}
 }
 // The large districts can have dozens of guards and visitors in view.
 // Keep identical fields together so busy-frame compression can reuse a
@@ -822,15 +883,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     if (!split) writeContents(m,g,id);
     if (moving) {
         m.put(moving);
-        for (auto &q:g.bolts) if (q.live(g.time)) {
-            m.put(BoltSource(q.owner*4+q.kind));
-            m.put(coordinate(q.start.x)); m.put(coordinate(q.start.z)); m.put(coordinate(q.y));
-            m.put(coordinate(q.end.x)); m.put(coordinate(q.end.z)); m.put(coordinate(q.h));
-            // Even a lingering pool is only a few seconds old. Send
-            // ages, so a shot crossing tick 65536 stays in one epoch.
-            m.put(uint16_t(g.time-q.fired)); m.put(uint8_t(q.arrival-q.fired));
-            m.put(uint8_t(q.impact?q.impact-q.fired+1:0));
-        }
+        for (auto &q:g.bolts) if (q.live(g.time)) putBolt(m,q,g.time,split);
     }
 #ifdef DC_FULL_DISTRICTS
     // A repeated mask repairs dropped events and gives late arrivals the
@@ -1095,24 +1148,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if (night&8) {
         uint8_t active;
         if (!m.read(active) || !active || active>boltCount) return false;
-        for (int i=0;i<active;i++) {
-            BoltSource source;
-            uint8_t duration;
-            uint16_t age;
-            uint8_t contact;
-            int16_t x,z,y,u,v,h;
-            if (!m.read(source) || !m.read(x) || !m.read(z) || !m.read(y) || !m.read(u) ||
-                !m.read(v) || !m.read(h) || !m.read(age) || !m.read(duration) || !m.read(contact) ||
-                source/4<clients || source/4>=actors || !(source%4) || duration<9 || duration>150 ||
-                age>s.tick || (contact && (contact>age+1 || contact>duration+1)) ||
-                (!contact && age>=duration)) return false;
-            const int fired=s.tick-age, impact=contact ? fired+contact-1 : 0;
-            for (int value:{x,z,u,v}) if (std::abs(value)>(mapSize::full?mapSize::half:90)*resolution) return false;
-            if (std::abs(y)>60*resolution || std::abs(h)>60*resolution) return false;
-            s.bolts[i]={{x*unit,z*unit},{u*unit,v*unit},y*unit,h*unit,fired,fired+duration,
-                        impact,int8_t(source/4),Hollow(source%4)};
-            if (!s.bolts[i].live(s.tick)) return false;
-        }
+        for (int i=0;i<active;i++) if(!readBolt(m,s.bolts[i],s.tick,split))return false;
     }
 #ifdef DC_FULL_DISTRICTS
     uint8_t dirty;
@@ -1184,7 +1220,7 @@ void applySnapshot(const Snapshot &s,Game &g,int id) {
 static Packet marketPacket(const Game &g, int id) {
     Packet m(Type::Market);
     const auto &u=g.user[id];
-    m.put(u.cash);m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);m.put(u.wardrobe.voice);
+    m.put(u.runs);m.put(u.done);m.put(u.accepted);m.put(u.secured);m.put(u.wardrobe.voice);
     m.put(u.stash);m.put(u.gear);m.put(u.xp);
     m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.look);
     m.put(u.stored);m.put(u.packed);
@@ -1205,7 +1241,7 @@ bool receiveMarket(Packet m,Game &g,int id) {
     Profile u;
     array<float,Count> prices;
     uint8_t n;
-    if (!m.read(type) || type!=Type::Market || !m.read(u.cash) || !m.read(u.runs) ||
+    if (!m.read(type) || type!=Type::Market || !m.read(u.runs) ||
         !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.wardrobe.voice) || !m.read(u.stash) ||
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.wardrobe.owned) ||
         !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.look) || !m.read(u.stored) || !m.read(u.packed) ||

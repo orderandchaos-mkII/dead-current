@@ -296,10 +296,10 @@ test('cash searches find eligible drawers on both maps',async({page})=>{
       await expect(matches.first()).toBeVisible()
     }
     await matches.first().click()
-    await expect(page.locator('#readout .under')).toContainText('extract to bank')
+    await expect(page.locator('#readout .under')).toContainText('Extract to move your cash to the stash')
     await expect(page).toHaveURL(/cash=1/)
     await page.reload()
-    await expect(page.locator('#readout .under')).toContainText('extract to bank')
+    await expect(page.locator('#readout .under')).toContainText('Extract to move your cash to the stash')
     await expect(page.locator('#look')).toHaveValue('CR')
   }
 })

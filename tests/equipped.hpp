@@ -36,6 +36,7 @@ inline void equipWorkshopTest(Profile &p) {
     stash[LumenShard]=36;
     stash[VesperRibbon]=54;
     stash[KiteSpark]=32;
+    stash[Credits]=200;
     stash.arrange();
 }
 } // namespace dc

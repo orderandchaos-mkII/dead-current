@@ -178,6 +178,40 @@ void lateRaid() {
     CHECK(timeout.p[0].result<0 && decodeSnapshot(encodeSnapshot(timeout,0),s));
     CHECK(s.report.outcome==End::TimedOut && s.report.duration==limit);
 }
+void mixedFlights() {
+    Game g(272),replica(1412);
+    Replication host;
+    StorageSync remote;
+    Snapshot whole,motion;
+    CHECK(g.command(0,{A::Deploy}));
+    const int t=g.time=(1<<16)+31;
+    // Mix exact endpoints at both limits of the short form with a shot
+    // one grid step beyond it, raised floors and a lingering pool.
+    const float step=mapSize::full ? 1.f/64 : .01f;
+    for (int i=0;i<boltCount;++i) {
+        Vec from{float(i-8),float(8-i)};
+        Vec to=from+Vec{float(i%2 ? -2048 : 2047)*step,float(i%2 ? 2047 : -2048)*step};
+        g.bolts[i]={from,to,127*step,0,t-17,t+17,0,int8_t(actors-1-i),Venin};
+    }
+    g.bolts[1].end.x-=step;
+    g.bolts[2].end.z-=step;
+    g.bolts[3].y=128*step;
+    g.bolts[4].h=-step;
+    g.bolts[5].arrival=t+133;
+    g.bolts[6]={{2,3},{3,-1},1,127*step,t-399,t-273,t-273,clients,Canker};
+    g.bolts[7]={{-1,2},{4,-2},1,1,t-31,t+15,t,clients,Halo};
+    CHECK(host.refresh(g,0) && remote.receive(host.contents,replica,0));
+    CHECK(decodeSnapshot(encodeSnapshot(g,0),whole));
+    CHECK(remote.observe(host.motion(g,0),motion,replica,0) && remote.ready());
+    for (int i=0;i<boltCount;++i) {
+        const auto &a=whole.bolts[i],&b=replica.bolts[i];
+        CHECK(a.live(t) && b.live(t) && a.owner==b.owner && a.kind==b.kind);
+        CHECK(!dist(a.start,b.start) && !dist(a.end,b.end) && a.y==b.y && a.h==b.h);
+        CHECK(a.fired==b.fired && a.arrival==b.arrival && a.impact==b.impact);
+    }
+    g.bolts[0].impact=t+1;
+    CHECK(!remote.observe(host.motion(g,0),motion,replica,0));
+}
 void fullRaid() {
     Game g(999),replica(755);
     Replication host;
@@ -249,7 +283,7 @@ void storageAndEscrow() {
     const auto count=g.user[0].stash[LumenShard];
     CHECK(g.command(0,{A::Purchase,order.id}));
     CHECK(tx.refreshMarket(g,1) && receiveMarket(tx.market,replica,1));
-    CHECK(replica.orders.empty() && replica.user[1].cash==222 && g.user[0].stash[LumenShard]==count+7);
+    CHECK(replica.orders.empty() && replica.user[1].stash[Credits]==222 && g.user[0].stash[LumenShard]==count+7);
     CHECK(!tx.refreshMarket(g,1));
 
     CHECK(g.command(1,{A::Move,Survey,-1,{P::Store},{P::Cell,readyCount},1}));
@@ -275,5 +309,5 @@ void storageAndEscrow() {
 }
 int main() try {
     for(int d:dc::mapSize::rotation) {districtExtent(d);itemDelay(d);}
-    lateRaid();fullRaid();storageAndEscrow();
+    lateRaid();mixedFlights();fullRaid();storageAndEscrow();
 } catch (const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

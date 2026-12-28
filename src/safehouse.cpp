@@ -107,8 +107,11 @@ void App::base() {
     wordmark(ui,left-6,158+titleSize*.83f,"CURRENT",titleSize);
     if(pack().result){
         bool ok=pack().result==1;
-        ui.text(left,368,ok?"EXTRACTED    /    "+to_string(pack().recovered)+" STASHED":
-                "SIGNAL LOST    /    CARRIED KIT LOST",17,ok?mint:orange);
+        const int credits=game.reports[id].credits;
+        const string recovered=credits && !pack().recovered ? to_string(credits)+" CR RECOVERED" :
+                                                            to_string(pack().recovered)+" STASHED";
+        const string status=ok?"EXTRACTED    /    "+recovered:"SIGNAL LOST    /    CARRIED KIT LOST";
+        ui.text(left,368,status,std::min(17.f,288.f/ui.measure(status,1)),ok?mint:orange);
         string report=to_string(pack().kills)+" down";
         if(ok && pack().completed) report+="     /     Delivery ready at traders";
         if(!ok && u.accepted) report+="     /     Contracts still active";
@@ -127,7 +130,7 @@ void App::base() {
     if(button(left+161,516,142,"WORKBENCH",false,42)) show(Bench);
     if(online && button(left+313,516,131,"EXCHANGE",false,42)) show(Market);
     if(!online && button(left+313,516,131,"MAP   /   M",false,42)) show(RaidMap);
-    ui.text(left,586,to_string(u.cash)+" CR",16,mint);
+    ui.text(left,586,to_string(u.stash[Credits])+" CR",16,mint);
     ui.text(left+122,586,kg(kit.weight())+"     /     "+to_string(kit.cargo())+" OF "+
             to_string(kit.capacity())+" CARGO",15,kit.capacity()?white:orange);
     {
