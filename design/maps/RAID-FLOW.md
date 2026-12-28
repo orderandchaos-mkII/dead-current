@@ -120,33 +120,33 @@ The [opening test](../../tests/street-contact.cpp) walks each approach in live r
 
 | Walk | Runs | By 15 s | By 35 s | By 55 s | By 90 s | Median first sight | Audible militia–raider fire by 90 s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Highcross main | 96 | 21 | 59 | 74 | 83 | 27.6 s | 73 |
-| Highcross service | 96 | 13 | 33 | 48 | 75 | 54.6 s | 68 |
-| Blackpine main | 97 | 33 | 63 | 77 | 84 | 24.0 s | 62 |
-| Blackpine service | 97 | 11 | 34 | 46 | 65 | 57.9 s | 55 |
+| Highcross main | 96 | 21 | 60 | 71 | 81 | 26.3 s | 62 |
+| Highcross service | 96 | 11 | 35 | 47 | 65 | 56.8 s | 69 |
+| Blackpine main | 98 | 41 | 74 | 86 | 93 | 15.9 s | 70 |
+| Blackpine service | 98 | 13 | 41 | 51 | 63 | 51.9 s | 64 |
 
-In Blackpine the path choice changes the odds of an early sighting by a factor of three in this sample. In Highcross the two routes come closer together by the end of the walk. A longer route can buy time to listen. In both districts most service walks still reach militia within 90 seconds. Runs without a sighting stay in the denominator.
+In Blackpine, three times as many main-road runs as service-road runs met militia in the first 15 seconds. In Highcross the difference in sightings narrowed between 35 and 90 seconds. A longer route can buy time to listen. In both districts most service walks still reach militia within 90 seconds. Runs without a sighting stay in the denominator.
 
 The atlas uses a separate sample of 96 raids per district with a stationary player. Those traces recorded 11,124 first-watch arrivals from 8.0 to 14.9 seconds. They describe where patrols appeared and spent time under those conditions. Rushing an approach changes those conditions. See [field AI](../../FIELD-AI.md) for the arrival checks and the relief rules.
 
 ## What is worth crossing for?
 
-There are 1,690 possible searches across the two maps. 1,597 have a building and a floor or hall attached. Select one on the atlas to find the building and its entrances. A marker records where you can look. The roll determines whether you find anything. Higher floors, tables, racks, freestanding cases and wall fixtures use their own positions for the item and the person searching it.
+There are 1,687 possible searches across the two maps. 1,594 have a building and a floor or hall attached. Select one on the atlas to find the building and its entrances. A marker records where you can look. The roll determines whether you find anything. Higher floors, tables, racks, freestanding cases and wall fixtures use their own positions for the item and the person searching it.
 
 | Supply | Highcross | Blackpine Works |
 | --- | ---: | ---: |
-| Loose finds | 601 | 441 |
-| Stores and other containers | 151 | 140 |
-| Bags | 65 | 47 |
-| Medical supplies | 26 | 30 |
+| Loose finds | 593 | 439 |
+| Stores and other containers | 153 | 138 |
+| Bags | 68 | 46 |
+| Medical supplies | 26 | 31 |
 | Ammunition tins | 18 | 28 |
-| Loose rounds | 23 | 38 |
+| Loose rounds | 24 | 41 |
 | Weapons | 14 | 14 |
 | Caches | 12 | 12 |
 | Contract sites | 15 | 15 |
-| **All possible locations** | **925** | **765** |
-| **Mean occupied per raid, 256 raids** | **587.71** | **511.00** |
-| Range in those raids | 571–605 | 496–526 |
+| **All possible locations** | **923** | **764** |
+| **Mean occupied per raid, 256 raids** | **588.95** | **509.12** |
+| 10th to 90th percentile | 571–605 | 494–522 |
 
 Each location counts once under its atlas filter. Only five jobs in each district add a recovery item. The others use existing containers or nearby patrols and nests. Reproduce the means with `build/raids/raid-audit 256`.
 
@@ -154,8 +154,8 @@ The [distribution test](../../tests/district-activity.cpp) rolls 192 seeds at ea
 
 | High-tier finds per 100 eligible rolls | Quiet | Contested | Active delivery |
 | --- | ---: | ---: | ---: |
-| Highcross · 16 supply zones | 0.93 | 2.76 | 5.87 |
-| Blackpine · 17 supply zones | 0.84 | 2.79 | 6.78 |
+| Highcross · 16 supply zones | 0.93 | 2.63 | 6.09 |
+| Blackpine · 17 supply zones | 0.81 | 2.76 | 6.80 |
 
 The useful question on arrival is whether the delivery, nearby jobs and your own needs point in the same direction. A player after trauma supplies can leave the optics building for the aid station. A player looking for a weapon can head for the heating plant even when the clinic is the busiest part of town.
 
@@ -235,8 +235,8 @@ In Highcross the median distance apart is 496 m on the main walk and 596 m on th
 
 ## Release checks
 
-* **Movement and visibility.** The raid audit ran 1,536 start probes with no blocked, exposed or too-close starts. Two [walking surveys](../../tests/field-clearance.cpp) reached 11,946 sampled positions with the doors open. The narrowest measured passage was just over 90 cm for a 72 cm player. A separate [street test](../../tests/street-routes.cpp) walks the rail openings and important bends. Some service gates need opening before a vehicle-width corridor is clear.
-* **Cover.** In the road survey 94.1% of Highcross samples and 96.2% in Blackpine had torso cover within 8 m. Of the sampled 32 m sightlines, 43.2% and 42.5% respectively remained open. Cover within reach can still require stepping across someone's sightline.
+* **Movement and visibility.** The raid audit ran 1,536 start probes with no blocked, exposed or too-close starts. Two [walking surveys](../../tests/field-clearance.cpp) reached 11,805 sampled positions with the doors open. The narrowest measured passage was just over 90 cm for a 72 cm player. A separate [street test](../../tests/street-routes.cpp) walks the rail openings and important bends. Some service gates need opening before a vehicle-width corridor is clear.
+* **Cover.** In the road survey 94.1% of Highcross samples and 96.2% in Blackpine had torso cover within 8 m. Of the sampled 32 m sightlines, 43.2% and 42.4% respectively remained open. Cover within reach can still require stepping across someone's sightline.
 * **Six players.** Twelve seeded raids per district ran for 90 seconds each with six simulated clients at the active host rate of 30 Hz. All 388,800 movement updates stayed below the 1,350-byte game message target. The largest was 1,317 bytes. Sampling the same raids at 20 Hz gave 259,200 updates with a 1,315-byte peak. The receiver checks actor positions and keeps full bearing precision for players and nearby AI. Distant AI use a one-byte bearing. This is a local replication test. Internet latency and the other packet types are outside that measurement. Two seeds remain in the [regression suite](../../tests/highcross.cpp).
 * **The playable build.** Both maps use the same baked geometry and navigation data across the browser, command-line build and Mac app. Each [navigation bake](../../tools/districts/paths.cpp) reads back the graphs and compares them with the generated human and creature paths. The [atlas exporter](../../tools/site/atlas.cjs) draws on the district files, photographs and native raid traces. Use the [publishing guide](../../SITE.md) when refreshing it.
 

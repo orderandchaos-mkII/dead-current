@@ -187,7 +187,9 @@ fn inspect_interior(report:&mut Report,b:&crate::wfc_solver::SolvedBuilding) {
             report.flag("desktop item on floor",label(),pos,bottom);
         }
         placed.push((r,bottom,top));
-        if let Some((gx,gz))=crate::circulation::stair_cell(b) {
+        if let Some(p)=&b.stair_plan {
+            if p.reserve.iter().any(|w|r.overlaps(*w,0.)) {report.flag("furniture on stairs",label(),pos,0.)}
+        }else if let Some((gx,gz))=crate::circulation::stair_cell(b) {
             let c=vec2(gx as f32+0.5,gz as f32+0.5)*CELL_SIZE;
             if r.overlaps(Rect::new(c,0.,Vec2::splat(CELL_SIZE*0.5)),0.) {report.flag("furniture on stairs",label(),pos,0.)}
         }

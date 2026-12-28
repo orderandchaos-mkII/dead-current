@@ -197,6 +197,63 @@ fn bind_contracts(solved: &SolvedScene, sites: &mut Vec<ExportSite>) {
         // luggage below site 128, including the one displaced by this case.
         sites.insert(slot + 2, site);
     }
+
+    // The later jobs in src/contracts.hpp use ordinary searchable containers.
+    // Furniture can change their export order, even in neighbouring shops.
+    // Keep published site numbers stable, including those on the upper floors.
+    let stops = if solved.highcross {
+        [
+            (8, "A03", 0, "Suitcase"),
+            (31, "B13", 0, "Duffel"),
+            (93, "A09", 0, "Medic"),
+            (178, "C02", 0, "Freight"),
+            (259, "D09", 0, "Utility"),
+            (335, "E13", 0, "Cash"),
+            (363, "E20", 0, "Recorder"),
+            (414, "F13", 0, "Cash"),
+            (585, "F05", 1, "Service"),
+            (588, "F08", 1, "Recorder"),
+        ]
+    } else {
+        [
+            (27, "D09", 0, "Suitcase"),
+            (30, "F04", 0, "Suitcase"),
+            (43, "G09", 0, "Suitcase"),
+            (52, "H07", 0, "Suitcase"),
+            (56, "H10", 0, "Suitcase"),
+            (114, "B05", 0, "Medic"),
+            (287, "F02", 0, "Tackle"),
+            (299, "F05", 0, "Cash"),
+            (316, "G03", 0, "Medic"),
+            (357, "H06", 0, "Freight"),
+        ]
+    };
+    for (slot, address, level, pool) in stops {
+        let b = solved
+            .buildings
+            .iter()
+            .find(|b| b.occupant.is_some_and(|o| o.door_code() == address))
+            .unwrap();
+        let (index, _) = sites
+            .iter()
+            .enumerate()
+            .skip(5)
+            .filter(|(_, s)| {
+                s.pool == pool
+                    && s.level == level
+                    && point_inside_building(b, s.sx, s.sz, 0.)
+                    && point_inside_building(b, s.ax, s.az, 0.)
+            })
+            .min_by_key(|(i, _)| i.abs_diff(slot))
+            .unwrap_or_else(|| {
+                panic!("Missing {pool} on floor {level} of {address} for site {slot}")
+            });
+        // Do not split the bench gun / rounds pairs or move any Porter
+        // luggage beyond the seven-bit boundary.
+        assert!(!matches!(sites[slot].pool, "BenchGun" | "Rounds"));
+        assert!(!matches!(sites[slot].pool, "Duffel" | "Field" | "Suitcase") || index < 128);
+        sites.swap(index, slot);
+    }
 }
 
 pub(super) fn sites(
@@ -275,6 +332,13 @@ pub(super) fn sites(
         let mut has_case=false;
         if let Some(tenant)=b.occupant {
             let mut candidates=Vec::new();
+            // The duty station and boot room each issue one ammunition tin.
+            // Assign it to a full-size counter before ranking loose supplies.
+            let mut reserve=match tenant.id {
+                "blackpine_G09"=>Some("scope-bench"),
+                "blackpine_H01"=>Some("cart"),
+                _=>None,
+            };
             for (i,p) in b.interior_props.iter().enumerate(){
                 let Some(pad)=crate::rooms::counter(p.asset_id) else{continue};
                 let n=front(p.angle);
@@ -285,7 +349,10 @@ pub(super) fn sites(
                 // A watch armourer keeps a sidearm on the service trolley.
                 // Smaller districts can have just one such workshop, so its
                 // case cannot depend on a coin flip when the furniture moves.
-                let pool=if guarded && b.spec.id=="workshop" && p.asset_id=="cart" && !has_case {
+                let pool=if reserve==Some(p.asset_id) {
+                    reserve=None;
+                    ("AmmoBox","Issued ammunition")
+                } else if guarded && b.spec.id=="workshop" && p.asset_id=="cart" && !has_case {
                     ("WeaponCase","Patrol sidearm case")
                 } else { trade(b).counter(p.asset_id,contents(p.asset_id,roll,false,guarded),roll,0) };
                 // Interviews and deliveries use real desk space in the two
@@ -316,6 +383,7 @@ pub(super) fn sites(
                 "switchyard_warehouse_62" | "breakwater-docks_post_office_44" |
                 "breakwater-docks_warehouse_47" | "tr_b_14" | "tr_b_23");
             let mut sidearms=0;
+            let mut tins=0;
             for (_,_,mut site) in candidates {
                 let at=vec2(site.sx,site.sz);
                 if used.iter().any(|other|other.distance(at)<1.35){continue}
@@ -323,6 +391,13 @@ pub(super) fn sites(
                     site.pool="AmmoBox";
                     site.name="Escort ammunition".to_owned();
                     issue=false;
+                }
+                if site.pool=="AmmoBox" && tenant.id=="blackpine_F01" {
+                    if tins>=2 {
+                        site.pool="Works";
+                        site.name="Instrument spares".to_owned();
+                    }
+                    tins+=1;
                 }
                 // One armourer per workplace. Spare trolleys still hold
                 // the tools and loose components needed by the crew.
@@ -531,17 +606,21 @@ pub(super) fn sites(
                 let n=front(bay.yaw);
                 let point=bay.origin()+(n*pad.z-n.perp()*pad.x)*a.scale;
                 let roll=hash_int((b.seed^i as u32)as i32);
-                let surveyor = bay.level == 1 && a.id == "type-86" &&
-                    b.occupant.is_some_and(|o|o.id=="blackpine_A01");
-                let pool=if surveyor {
-                    ("Files","Surveyor’s desk")
-                } else if hotel_kit && bay.level==1 && a.id=="sideboard" {
+                // A route through a new stair can change the order of the
+                // fittings. Keep the job on the relevant item of furniture.
+                let task=match (b.occupant.map(|o|o.id),bay.level,a.id) {
+                    (Some("blackpine_A01"),1,"type-86")=>Some(("Files","Surveyor’s desk")),
+                    (Some("highcross_F05"),1,"dispatch")=>Some(("Service","Service kit")),
+                    (Some("highcross_F08"),1,"shortwave")=>Some(("Recorder","Shift recording")),
+                    _=>None
+                };
+                let pool=if let Some(pool)=task {pool} else if hotel_kit && bay.level==1 && a.id=="sideboard" {
                     hotel_kit=false;
                     ("Medic","First aid / upstairs")
                 } else { trade(b).counter(a.id,contents(a.id,roll,true,false),roll,bay.level) };
                 let mut site=make(point,y,bay.stand(),pool);
                 site.level=bay.level as u8;
-                let priority=if surveyor{0}else if pool.0=="Medic"{1}else{2};
+                let priority=if task.is_some(){0}else if pool.0=="Medic"{1}else{2};
                 chosen.entry(bay.level).or_insert_with(Vec::new).push((priority,roll,site));
             }else if bay.kind==crate::upper::Kind::Aid {
                 let mut aid=make(bay.point,y,bay.stand(),("Medic","First aid / upstairs"));
@@ -552,9 +631,19 @@ pub(super) fn sites(
         for (_,mut options) in chosen {
             options.sort_by_key(|v|(v.0,v.1));
             let mut last:Option<Vec2>=None;
-            for (_,_,site) in options {
+            let mut aid=false;
+            for (_,_,mut site) in options {
                 let point=vec2(site.sx,site.sz);
                 if last.is_some_and(|p|p.distance(point)<4.){continue}
+                // In surgery and the acceptance lab, the second trolley
+                // carries consumables rather than a duplicate trauma kit.
+                if site.pool=="Medic" {
+                    if aid && b.occupant.is_some_and(|o|matches!(o.id,"blackpine_B05"|"blackpine_F01")){
+                        site.pool="Clinic";
+                        site.name="Treatment supplies".to_owned();
+                    }
+                    aid=true;
+                }
                 sites.push(site);
                 if b.cells.len()<23 || last.is_some(){break}
                 last=Some(point);
@@ -657,7 +746,12 @@ pub(super) fn sites(
                     "copy-room"|"type-86" if b.cells.len()>=18=>("Signal","Spare electronics"),
                     _=>continue,
                 };
-                let pool=trade(b).counter(p.asset_id,pool,hash_int((b.seed^i as u32) as i32),0);
+                let pool=if b.id=="highcross_C10" && p.asset_id=="dispatch" {
+                    ("AmmoBox","Vault escort ammunition")
+                }else if b.id=="blackpine_H01" && p.asset_id=="dispatch" {
+                    // The barracks ammunition is on the cart by the boots.
+                    ("Watch","Patrol supplies")
+                }else{trade(b).counter(p.asset_id,pool,hash_int((b.seed^i as u32) as i32),0)};
                 let Some(pad)=crate::rooms::counter(p.asset_id) else {continue};
                 let n=front(p.angle);
                 let q=delta(p)+(n*pad.z-n.perp()*pad.x)*p.scale;

@@ -463,10 +463,12 @@ struct Index {
     explicit Index(const District &d) : district(d) {
 #ifdef DC_FULL_DISTRICTS
         for (int area=0;area<districtCount;++area) if (&districts[area]==&d)
-            for(const auto &s:trial::layout(area).stairs)
-                for(int j=at(s.at.z-3);j<=at(s.at.z+3);++j)
-                    for(int i=at(s.at.x-3);i<=at(s.at.x+3);++i)
+            for(const auto &s:trial::layout(area).stairs) {
+                const float reach=s.reach();
+                for(int j=at(s.at.z-reach);j<=at(s.at.z+reach);++j)
+                    for(int i=at(s.at.x-reach);i<=at(s.at.x+reach);++i)
                         cells[i+side*j].stairs.push_back(&s);
+            }
 #endif
         auto add = [&](const Block &b, bool bush) {
             for (int j = at(b.z - b.d / 2 - 1); j <= at(b.z + b.d / 2 + 1); j++)

@@ -119,7 +119,7 @@ struct WalkGrid {
     }
     void test(Stats &stats,int id,bool overlay) {
         const auto &door=trial::layout(state.district).thresholds[h.first];
-        Vec start=level?stair->point(0,-3):door.at-door.out*.86f;
+        Vec start=level?stair->arrival():door.at-door.out*.86f;
         ++stats.floors;
         const auto &sites=trial::layout(state.district).sites;
         if(std::none_of(sites.begin(),sites.end(),[&](const Site &site){
@@ -133,7 +133,7 @@ struct WalkGrid {
             int k=j*width+i;
             auto &q=grid[k];
             q.at=point(i,j);
-            if(stair && stair->onTread(q.at))continue;
+            if(stair && stair->inOpening(q.at))continue;
             q.room=space(q.at);
             if(q.room<player || dist(q.at,start)>.302f || !walk(start,q.at))continue;
             q.reach=std::min(seed,q.room);
@@ -160,7 +160,7 @@ struct WalkGrid {
         for(int j=0;j<rows;++j) for(int i=0;i<int(h.columns);++i){
             if(!occupied(i,j))continue;
             Vec c=point((i+.5f)*samples-.5f,(j+.5f)*samples-.5f);
-            if(stair && stair->onTread(c))continue; // separate stair test
+            if(stair && stair->inOpening(c,.01f))continue; // separate stair test
             ++stats.bays;
             int area=0;
             float radius=0;
@@ -179,8 +179,8 @@ struct WalkGrid {
             }
         }
         // The open landing is the link between this sweep and field-stairs.
-        if(!level && stair) {
-            Vec landing=stair->point(0,-3);
+        if(stair && level+1<stair->levels) {
+            Vec landing=stair->departure();
             bool seen=false;
             for(auto &q:grid) if(q.reach>=player && dist(q.at,landing)<.26f && walk(q.at,landing)){seen=true;break;}
             if(!seen)stats.fail("Stranded landing",id,level,landing);

@@ -9,6 +9,7 @@ const meshes=new Map(JSON.parse(geometry.split('topologyIndex=')[1]).assets.map(
 const {execFileSync}=require('node:child_process')
 const {geography,id3,num}=require('./geography.cjs')
 const {build}=require('./plates.cjs')
+const {furnished}=require('../districts/stair-plans.cjs')
 const {keys,districts}=require('./districts.cjs')
 const Watch=require('./watch.cjs')
 const dst=path.resolve(__dirname,'../../docs/atlas')
@@ -259,6 +260,19 @@ function plate(key){
     assert.equal(owners.length,1,lot.address+' staircase')
     const stair=owners[0]
     assert.equal(stair.levels,lot.stories)
+    if(level===1 && floor.circulation){
+      const local=([u,v])=>a.map((p,i)=>p+u*(b[i]-p)/lot.w+v*(c[i]-p)/lot.d)
+      stair.form=floor.circulation.form
+      stair.foot=local(floor.circulation.departure)
+      stair.arrivals=floor.circulation.arrivals.map(local)
+      stair.name=lot.name+' stairs'
+      stair.address=lot.address
+      stair.inside=footprints[index].id
+      stair.building=lot.name
+      footprints[index].staircase=stair.id
+      const {size,entrances,levels,route}=furnished(lot,i=>key+'L'+id3(i))
+      stair.book={size,entrances,levels,route}
+    }
     for(const [i] of floor.stock){
       assert(!upstairs.has(i)&&d.stock[i][7]===level,lot.address+' upper storey')
       upstairs.set(i,{stair,title:floor.title})

@@ -56,7 +56,7 @@ The film is `build/blackpine/Blackpine.mp4`. The camera follows the same route a
 
 ## Movement and encounters
 
-The [clearance test](../../../tests/field-clearance.cpp) samples 4,172 bays in the smaller buildings. The narrowest measured passage is 90.4 cm for a 72 cm player. The [road survey](../../../tests/field-spacing.cpp) samples 22,406 carriageway positions. About 96.2% have torso-wide cover within eight metres. Of the tested lines between clear positions 32 m apart, 42.5% remain open.
+The [clearance test](../../../tests/field-clearance.cpp) samples 4,144 bays in the smaller buildings. The narrowest measured passage is 90.4 cm for a 72 cm player. The [road survey](../../../tests/field-spacing.cpp) samples 22,398 carriageway positions. About 96.2% have torso-wide cover within eight metres. Of the tested lines between clear positions 32 m apart, 42.4% remain open.
 
 In [97 simulated approaches per route type](../../../tests/street-contact.cpp), players saw militia in 63 direct runs and 34 service runs by 35 seconds. By 90 seconds those numbers rose to 84 and 65. Three resident Horrors draw from 15 possible territories. Look for trouble on the saw line, the production floor and the eastern perimeter.
 

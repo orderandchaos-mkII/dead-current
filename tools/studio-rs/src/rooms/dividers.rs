@@ -99,8 +99,10 @@ impl Draft {
                     n,
                     vec2(z - a, depth) * 0.5,
                 );
-                let stairs = b.stairs.is_some_and(|r| suite.overlaps(r, 0.33));
-                let staff = row == 1 && j == 0;
+                let stairs = crate::stairs::reserved(b, suite, 0.33);
+                // Give the hotel office the first available room alongside
+                // the landing, even if the old end suite is now a stair.
+                let staff = row == 1 && self.shared.is_none() && !stairs;
                 let use_here = if staff || stairs { f.back } else { f.front };
                 if j > 0 {
                     self.run(

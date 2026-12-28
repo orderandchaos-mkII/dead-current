@@ -394,9 +394,9 @@ void brass() {
         check(lengthSq(splash.position()-splash.stop)<.00001f,"bounce on water");
     }
 
-    // A raised worktop in the east of Highcross catches a spent cell.
+    // The Vault Intake dispatch counter in Highcross catches a spent cell.
     WorldState bits{};
-    e.pos={196.838f,-136.132f};
+    e.pos={195.638f,-133.432f};
     check(!blocked(e.pos,bits,.45f),"blocked ejection stance");
     e.bearing=128;
     auto ledge=shellContact(e,bits,100);

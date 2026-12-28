@@ -6,9 +6,9 @@ The [original floor book](tools/studio-rs/src/rooms/addresses.rs), [Highcross di
 
 | District | Enterable buildings | Floors | Entrances | Breakable panes | Indoor searches | Upstairs |
 |---|---:|---:|---:|---:|---:|---:|
-| [Highcross](design/maps/highcross/README.md) | 105 | 170 | 274 | 244 | 880 | 128 |
-| [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 672 | 38 |
-| **Subtotal excluding production halls** | **189** | **273** | **528** | **410** | **1,552** | **166** |
+| [Highcross](design/maps/highcross/README.md) | 105 | 170 | 274 | 244 | 878 | 130 |
+| [Blackpine Works](design/maps/blackpine/README.md) | 84 | 103 | 254 | 166 | 671 | 38 |
+| **Subtotal excluding production halls** | **189** | **273** | **528** | **410** | **1,549** | **168** |
 
 Upstairs searches count towards indoor searches. Blackpine has another 15 production halls with 100 entrances and 45 search points. Including those halls, the active atlas covers 204 enterable buildings, 288 floors and 628 entrances. A raid stocks a selection of the possible locations.
 
@@ -57,7 +57,9 @@ Use the codes in the [offline floor guide](tools/interiors/README.md). The first
 
 ### Space and movement
 
-The player is 72 cm across. The [walking test](tests/field-clearance.cpp) starts at an entrance or landing and uses the movement solver on a 15 cm grid. With the doors open it reached all 11,946 sampled floor bays in the two active districts. Of those, 10,864 had a route at least 1.10 m across. The tightest sampled routes measured 90.1 cm in Highcross and 90.4 cm in Blackpine. The [stair test](tests/field-stairs.cpp) covers the flights separately with healthy and injured players.
+The [stair guide](design/maps/circulation/index.html) pairs the native view of each multistorey building with plans of its furnished floors. Start at [Outpatients](design/maps/circulation/index.html#HB01) for the hospital return, [Public Records](design/maps/circulation/index.html#HC03) for a stair that divides and [Furnace Control](design/maps/circulation/index.html#PB01) for the open well. All 68 buildings use [address-specific flights](tools/studio-rs/src/stairs/schedule.rs). The 27 lift shafts have closed doors. Use the stairs to change floors.
+
+The player is 72 cm across. The [walking test](tests/field-clearance.cpp) starts at an entrance or landing and uses the movement solver on a 15 cm grid. With the doors open it reached all 11,805 sampled floor bays in the two active districts. Of those, 10,624 had a route at least 1.10 m across. The tightest sampled routes measured 90.1 cm in Highcross and 90.4 cm in Blackpine. The [stair test](tests/field-stairs.cpp) walks every route up and back with healthy and injured players, including both upper branches in Public Records and Works Canteen. It also visits all 168 upstairs searches. Across the centre and both edges of the walking lane, 11,553 samples passed the movement and 2.30 m headroom checks.
 
 Living Horrors use [individual standing heights and turning radii](src/horror-space.hpp). A route reserves space for the walking pose through the whole turn. This conservative choice can rule out a passage an animal might squeeze through sideways. The same clearance applies to a rush, forced displacement and landing. [Animated contact](src/horror-contact.hpp) limits a reaching limb at solid surfaces. Ordinary patrols require a clear first stride. A luggage ambush needs space for the Porter in the same room as the bag. If no safe position exists the bag remains searchable.
 

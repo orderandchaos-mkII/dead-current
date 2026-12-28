@@ -325,6 +325,36 @@ test('cash searches find eligible drawers on both maps',async({page})=>{
     await expect(page.locator('#look')).toHaveValue('CR')
   }
 })
+test('both wings lead from the building directory to the furnished floor and the selected search',async({page})=>{
+  for(const [key,stair,width] of [['H','HS025',1250],['P','PS012',390]]){
+    await page.setViewportSize({width,height:850})
+    await page.goto(atlas+'#map?district='+key+'&pin='+stair)
+    const card=page.locator('#readout'),plan=card.locator('#stair-plan')
+    await expect(card).toContainText('either side to the gallery')
+    const data=await page.evaluate(({key,stair})=>window['Plates'+key].markers.find(p=>p.id===stair),{key,stair})
+    expect(data.arrivals).toHaveLength(2)
+    await card.locator('.go-detail[data-pin="'+data.inside+'"]').click()
+    await card.locator('.steps[data-pin="'+stair+'"]').click()
+    await expect(plan.locator('svg [aria-label="Branch stair"]')).toHaveCount(1)
+    await expect(plan.locator('.tabs button')).toHaveCount(data.levels)
+    for(const [i,floor] of data.book.levels.entries()){
+      await plan.locator('.tabs button').nth(i).click()
+      await expect(plan.locator('[data-search]')).toHaveCount(floor.stock.length)
+      expect(await plan.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
+      expect((await plan.locator('svg').boundingBox()).height).toBeGreaterThan(145)
+    }
+    const id=data.book.levels.at(-1).stock[0][4]
+    const search=plan.locator('[data-search="'+id+'"]')
+    await search.scrollIntoViewIfNeeded()
+    await shot(page,'stairs-'+key)
+    if(width<500)await search.click()
+    else await search.press('Enter')
+    await expect(page).toHaveURL(new RegExp('pin='+id))
+    await card.locator('.under > [data-pin="'+stair+'"]').click()
+    await expect(plan.locator('[aria-pressed="true"]')).toHaveText('L'+(data.levels-1))
+    await expect(search.locator('circle[fill="none"]')).toHaveCount(1)
+  }
+})
 test('loose rack tiers, case cues and routes to upstairs first aid',async({page})=>{
   for(const key of 'HP'){
     await page.goto(atlas+'#map?district='+key)
@@ -373,7 +403,10 @@ test('loose rack tiers, case cues and routes to upstairs first aid',async({page}
     await inspect(kit)
     await expect(page.locator('#readout')).toContainText('two bandages')
     await page.locator('#readout .under > [data-pin="'+kit.stair+'"]').click()
-    await expect(page.locator('#readout')).toContainText('turn at the landing')
+    const core=pins.find(p=>p.id===kit.stair)
+    await expect(page.locator('#readout')).toContainText(core.form==='Return'?'Double back':'three flights')
+    await expect(page.locator('#stair-plan .tabs [aria-pressed="true"]')).toHaveText('L'+kit.level)
+    await expect(page.locator('#stair-plan [data-search="'+kit.id+'"]')).toBeVisible()
     await page.locator('#readout .under > [data-pin="'+kit.id+'"]').click()
     await expect(page.locator('#readout h2')).toHaveText(kit.name)
     // Reach a factory hall or a second floor from its real points of access.
@@ -486,7 +519,9 @@ test('story and optional contracts link to their actual floors and combat zones'
         upstairs++
         await expect(card).toContainText(pin.room)
         await card.locator('.under > [data-pin="'+pin.stair+'"]').click()
-        await expect(card).toContainText('turn at the landing')
+        await expect(card.locator('h2')).toHaveText(pin.building+' stairs')
+        await expect(card.locator('#stair-plan strong')).toHaveText(pin.room)
+        await expect(card.locator('[data-search="'+pin.id+'"]')).toHaveAccessibleName(pin.name+' · '+pin.id)
         await card.locator('.under > [data-pin="'+pin.id+'"]').click()
         await expect(card.locator('h2')).toHaveText(pin.name)
       }else if(!pin.radius)await expect(card).toContainText('Ground floor')

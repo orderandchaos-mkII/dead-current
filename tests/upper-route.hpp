@@ -15,6 +15,7 @@ struct Route {
 inline Route path(const Site &site,WorldState bits,float clearance) {
     const float y=site.standY();
     auto onSlab=[&](Vec pos) {
+        for(auto *s:spatial(bits).get(pos).stairs)if(s->onTread(pos))return false;
         Actor a{};
         a.hp=maxHealth;
         a.pos=pos;
@@ -40,7 +41,7 @@ inline Route path(const Site &site,WorldState bits,float clearance) {
         return true;
     };
     for(const auto &stair:trial::layout(bits.district).stairs) {
-        const Vec start=stair.point(0,-3);
+        const Vec start=stair.arrival();
         if(site.level>=stair.levels || std::abs(stair.height(site.level)-y)>.01f ||
             dist(start,site)>40 || !onSlab(start))continue;
         if(line(start,site))return {&stair,{start,site},site.level};

@@ -462,7 +462,7 @@ void audit(int area){
             auto route=upperRoute::find(s,g.bits);
             check(route.stair && route.stops.size()>=2,"Missing upstairs route",j,s);
             if(route.stair)
-                check(run(d.spawns[j%d.spawns.size()],route.stair->point(.55f,-1.98f),g.bits),"Route to supply stair",j,s);
+                check(run(d.spawns[j%d.spawns.size()],route.stair->departure(),g.bits),"Route to supply stair",j,s);
             g.a[0].deck=s.standY()-elevation(s,g.bits);
             check(g.a[0].deck>2 && g.reachable(0,j),"Upstairs search",j,s);
             g.a[0].deck=0;

@@ -18,6 +18,25 @@ bool support(Vec at,float previous,WorldState state,float &next,float radius) {
     float pad=radius;
     for (const auto *s:cell.stairs) {
         const Vec p=s->local(at);
+        if(!s->runs.empty()) {
+            // The closed side of a stair changes at the ends of its stack.
+            // A half landing is the only way to cross between adjacent runs.
+            for(const auto &guard:s->guards) {
+                if(guard.gate==1 && previous>s->height(0)+stepLimit)continue;
+                if(guard.gate==2 && previous<s->height(s->levels-1)-stepLimit)continue;
+                if(guard.contact(p,radius+.065f))return false;
+            }
+            const auto *r=s->surface(p,.0001f);
+            if(!r)continue;
+            const float f=r->fraction(p);
+            for(int i=1;i<s->levels;++i) {
+                const float h=s->height(i-1)*(1-f)+s->height(i)*f;
+                if(std::abs(h-previous)<=stepLimit) {found=true;next=h;break;}
+            }
+            if(!found)return false;
+            pad=radius/(std::abs(s->axis.x)+std::abs(s->axis.z));
+            break;
+        }
         if (std::abs(p.x)>width+radius+.06f || p.z>back+radius+.05f || p.z<start-radius-.02f) continue;
         if (p.z<start) {
             // A stair is entered via the lobby. Never step through its
@@ -94,6 +113,19 @@ void walkPlayer(Actor &a,Vec &step,WorldState bits) {
     Vec axis{0,1};
     for(const auto *s:cell.stairs) {
         const auto p=s->local(a.pos);
+        if(!s->runs.empty()) {
+            if(!s->surface(p,.46f))continue;
+            axis=s->axis;
+            if(const auto *run=s->surface(p);run && run->hi>run->lo && !a.jump) {
+                const Vec n=run->direction();
+                axis=s->side()*n.x+s->axis*n.z;
+                const float along=step.x*axis.x+step.z*axis.z;
+                const float grade=s->storey*(run->hi-run->lo)/dist(run->a,run->b);
+                const float scale=1.f/(std::sqrt(1.f+grade*grade)+(along>0?.39f*grade:0));
+                step=step+axis*(along*(scale-1));
+            }
+            break;
+        }
         if (std::abs(p.x)>width+.36f || p.z<start-.41f || p.z>back+.36f)continue;
         axis=s->axis;
         if (p.z>=start && p.z<turn && a.jump==0) {

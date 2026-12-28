@@ -40,7 +40,7 @@ VALID={
       key+ext for key in ('live-fire','live-fire-vertical','blackout','vesper','lumen','kite',
                           'breaker','keel','morrow','shrike','toll','kiln-ox')
       for ext in ('.mp4','.webp','.vtt')},
-  'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','props.js',
+  'atlas': {'index.html','atlas.css','viewer.css','archive.js','map.js','blocks.js','circulation.js','props.js',
             'turntables.js','shelf.js','cast.js','data-H.js','data-P.js','contracts.js','placements.js',
             'model.js','library.js','new-props.js','atlas.jpg','topology.webp',
             'topology.css','topology.js','topology-render.js'},

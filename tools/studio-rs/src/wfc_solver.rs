@@ -190,6 +190,7 @@ pub struct SolvedBuilding {
     pub aisle_segments: Vec<([f32; 2], [f32; 2])>,
     /// Building-local stairwell and its ascent direction.
     pub stairs: Option<Rect>,
+    pub stair_plan: Option<crate::stairs::Plan>,
     /// Fitted plant selected once for both geometry and physics.
     pub workstation: Option<Rect>,
     /// Horizontal datum elevation of building ground floor (above uphill terrain)
@@ -1446,6 +1447,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
             windows: Vec::new(),
             aisle_segments: Vec::new(),
             stairs:None,
+            stair_plan:None,
             workstation:None,
             base_y: 0.0,
             min_ground_y: 0.0,
@@ -1465,7 +1467,7 @@ pub fn solve_scene(scene: &Scene) -> SolvedScene {
     // (and mark enclosed facing walls as `party_wall` so windows never open into solid brick wedges!)
     let party_wedges = solve_party_wall_wedges(&mut buildings, &road_network);
     for b in &mut buildings {
-        b.stairs=crate::circulation::choose_stairs(b);
+        crate::stairs::fit(b);
         populate_building_interior(b, scene, false);
         if !b.interior_props.is_empty() && !crate::circulation::check(scene,b).blocked.is_empty()
             && !crate::rooms::repair(scene,b) {
@@ -2419,7 +2421,16 @@ fn populate_building_interior(b: &mut SolvedBuilding, scene: &Scene, full_access
     }
     let authored=placed_local.len();
     let stair_cell=crate::circulation::stair_cell(b);
-    if let Some(stair)=b.stairs {
+    if let Some(p)=&b.stair_plan {
+        for r in &p.reserve {
+            placed_local.push((
+                r.c.x,
+                r.c.y,
+                r.radius(Vec2::X) + 0.065,
+                r.radius(Vec2::Y) + 0.065,
+            ));
+        }
+    } else if let Some(stair)=b.stairs {
         placed_local.push((stair.c.x,stair.c.y,CELL_SIZE*0.5,CELL_SIZE*0.5));
         let landing=Rect::aligned(stair.c-stair.front*1.86,stair.front,vec2(1.09,0.66));
         placed_local.push((landing.c.x,landing.c.y,landing.radius(Vec2::X),landing.radius(Vec2::Y)));

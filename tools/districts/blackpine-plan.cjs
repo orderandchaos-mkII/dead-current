@@ -64,7 +64,7 @@ if(game) {
         return [label,[px,pz],access]
       })
       rooms.push({zone:address[0],address,floor:n,id,photo:id,title,size,at:[fSpace.x,fSpace.z],theta:fSpace.theta,
-        camera,kit,models,leaves,stair,edges,walls,cells,equipment,stock})
+        camera,kit,models,leaves,stair,circulation:f.circulation,stories:levels.length,edges,walls,cells,equipment,stock})
     }
   }
   assert.equal(ids.size,floors.length)
@@ -105,6 +105,6 @@ const content=read('plan.html')
   .replace('@PLAN@',()=>encode(plan))
   .replace('@LOTS@',()=>encode(lots))
   .replace('@INSIDE@',()=>encode({rooms,frames:gallery?frames:[],photos}))
-  .replace('@SCRIPT@',()=>read('plan.js')+'\n'+read('survey.js'))
+  .replace('@SCRIPT@',()=>read('plan.js')+'\n'+read('../../../docs/atlas/circulation.js')+'\n'+read('survey.js'))
 fs.writeFileSync(path.join(build,'Blackpine.html'),content)
 console.log('Blackpine Works',plan.halls.length,'halls,',lots.length,'addresses,',rooms.length,'plans,',Object.keys(photos).length,'views')

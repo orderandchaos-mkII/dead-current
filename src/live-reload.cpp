@@ -355,6 +355,47 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
         }
     }
 
+    if(version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"STEP",4)) {
+        rd.skip(4);
+        const auto count=rd.u32();
+        if(!rd.ok || count>tmp.stairs.size())return false;
+        auto straight=[](Vec a,Vec b){
+            return std::abs(a.x)<=32 && std::abs(a.z)<=32 &&
+                   std::abs(b.x)<=32 && std::abs(b.z)<=32 &&
+                   ((a.x==b.x)!=(a.z==b.z)) && dist(a,b)>=.05f;
+        };
+        for(unsigned i=0;i<count;++i) {
+            const auto index=rd.u32();
+            if(!rd.ok || index>=tmp.stairs.size())return false;
+            auto &s=tmp.stairs[index];
+            s.landing=rd.f32();
+            const auto n=rd.u32();
+            if(!rd.ok || !s.runs.empty() || n<1 || n>16 ||
+               !(s.landing>=1.f && s.landing<=6.f))return false;
+            s.runs.resize(n);
+            bool arrival=false;
+            for(auto &r:s.runs) {
+                r.a=rd.vec2();
+                r.b=rd.vec2();
+                r.span=rd.f32();
+                r.lo=rd.f32();
+                r.hi=rd.f32();
+                if(!rd.ok || !straight(r.a,r.b) || !(r.span>=1 && r.span<=10 &&
+                   r.lo>=0 && r.lo<=r.hi && r.hi<=1 && r.lo<1 && r.hi>0))return false;
+                arrival|=r.hi==1;
+            }
+            const auto g=rd.u32();
+            if(!rd.ok || g<2 || g>64 || s.runs[0].lo!=0 || !arrival)return false;
+            s.guards.resize(g);
+            for(auto &e:s.guards) {
+                e.a=rd.vec2();
+                e.b=rd.vec2();
+                e.gate=rd.u8();
+                if(!rd.ok || e.gate>2 || !straight(e.a,e.b))return false;
+            }
+        }
+    }
+
     if(version>=5)for(const auto &site:tmp.sites) {
         if(!site.level) continue;
         if(std::none_of(tmp.stairs.begin(),tmp.stairs.end(),[&](const auto &stair){
@@ -381,7 +422,7 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
         if (rd.u32()!=tmp.stairs.size()) return false;
         for(auto &stair:tmp.stairs) {
             stair.tread=rd.u8();
-            if(stair.tread!=3 && stair.tread!=57)return false;
+            if(stair.tread!=3 && stair.tread!=57 && stair.tread!=55)return false;
         }
         if(rd.u32()!=tmp.interiors.size())return false;
         for(auto &room:tmp.interiors) {

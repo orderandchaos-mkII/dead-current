@@ -12,6 +12,8 @@ Start at [Outpatients](../../docs/atlas/index.html#map?district=H&pin=HL004) or 
 
 The [field study](../../output/pdf/Customs-field-study.pdf) and [interactive edition](../../output/pdf/Customs-field-study.html) explore movement, fights and loot runs in Customs with random starting positions. The [design notes for both districts](RAID-FLOW.md) follow those decisions into the playable streets and show where the measured opening timings differ.
 
+The [stair and lift study](circulation/index.html) shows all 68 rebuilt stairwells in the game. It pairs the furnished floors and search positions with the original and current stair dimensions. The [dimensions and implementation notes](circulation/README.md) explain the space needed for flights, landings, shafts and passenger approaches.
+
 ## Earlier planning studies
 
 Open [Street views](index.html) from disk and choose **Kestrel** or **Silt Marsh**. Select a numbered circle to pair its exterior and interior studies.

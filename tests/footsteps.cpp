@@ -96,7 +96,7 @@ void bank() {
 // Sample the actual oriented grids, including mixed-finish and rotated
 // buildings. Start from the wrong synthetic terrain to catch fallthrough.
 void checkDistrictFloors(Mixer &m) {
-    int wood=0, hard=0, metalStairs=0, woodStairs=0, slabs=0,upperWood=0,upperHard=0;
+    int wood=0, hard=0, metalStairs=0, woodStairs=0, stoneStairs=0, slabs=0,upperWood=0,upperHard=0;
     for(int area:mapSize::rotation) {
         WorldState bits{0,uint8_t(area)};
         const auto &map=trial::layout(area);
@@ -138,11 +138,14 @@ void checkDistrictFloors(Mixer &m) {
             }
         }
         for(const auto &s:map.stairs) {
-            CHECK(s.tread==3 || s.tread==57);
-            for(Vec p:{s.point(.55f,-.57f),s.point(-.55f,-.57f),s.point(0,.74f)})
-                CHECK(acoustic::stepFloor(p,bits,Earth,1.2f)==(s.tread==3 ? Metal : Timber));
-            if(s.tread==3)++metalStairs;else ++woodStairs;
-            const Vec p=s.point(-.55f,-2.18f);
+            CHECK(s.tread==3 || s.tread==57 || s.tread==55);
+            const auto sound=s.tread==3 ? Metal : s.tread==57 ? Timber : Road;
+            for(const auto &r:s.runs)
+                CHECK(acoustic::stepFloor(s.point(r.centre()),bits,Earth,1.2f)==sound);
+            if(s.runs.empty())for(Vec p:{s.point(.55f,-.57f),s.point(-.55f,-.57f),s.point(0,.74f)})
+                CHECK(acoustic::stepFloor(p,bits,Earth,1.2f)==sound);
+            if(s.tread==3)++metalStairs;else if(s.tread==55)++stoneStairs;else ++woodStairs;
+            const Vec p=s.arrival();
             const float height=s.height(1)-elevation(p,bits);
             const auto up=acoustics(p,0,p,bits,0,height);
             const auto down=acoustics(p,0,p,bits,height,0);
@@ -155,7 +158,7 @@ void checkDistrictFloors(Mixer &m) {
     CHECK(upperWood && upperHard);
     std::cout<<upperWood<<" upstairs timber and "<<upperHard<<" upstairs hard tiles\n";
     std::cout << wood << " timber and " << hard << " hard tiles, " << metalStairs
-              << " steel and " << woodStairs << " timber stairwells, " << slabs << " blocked floors\n";
+              << " steel, " << stoneStairs << " concrete and " << woodStairs << " timber stairwells, " << slabs << " blocked floors\n";
     CHECK(wood && hard && metalStairs && woodStairs && slabs);
 }
 

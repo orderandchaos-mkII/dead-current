@@ -101,6 +101,29 @@ impl Floor {
             }
         }
     }
+    fn core(&mut self, b: &SolvedBuilding, level: u32) {
+        if let Some(plan) = &b.stair_plan {
+            // Shoulders are solved in stair axes, without the additional
+            // padding needed for world-axis hull slices on diagonals.
+            let old = self.radius;
+            // The centre of a landing must remain a valid standing
+            // point after snapping to the 150 mm sampling grid.
+            self.radius = if level == 0 {
+                (old + 0.04).min(plan.landing * 0.5 - STEP * 0.6)
+            } else {
+                RADIUS + 0.085
+            };
+            for &r in &plan.holes {
+                self.block(r)
+            }
+            self.radius = old;
+            for r in crate::rooms::fittings(b, level) {
+                self.block(r)
+            }
+        } else if let Some(r) = b.stairs {
+            self.block(r);
+        }
+    }
     fn wall(&mut self,center:Vec2,n:Vec2,thick:f32,opening:f32){
         if opening<=0.0 {
             self.block(Rect::aligned(center,n,vec2(CELL_SIZE,thick)*0.5));
@@ -157,16 +180,17 @@ impl Landing {
             grid.wall(vec2(p.wx,p.wz),n,0.18,if p.has_door{p.door_width}else{0.});
             if p.has_door{grid.block(crate::footprint::open_leaf(p));}
         }
-        if let Some(r)=b.stairs{grid.block(r);}
+        grid.core(b,0);
         if let Some(r)=b.workstation{grid.block(r);}
         // Stair and plant movement envelopes are deliberately larger than
         // their solids, so the caller passes only the fixed furniture here.
         for (x,z,w,d) in fixed {grid.block(Rect::new(vec2(x,z),0.,vec2(w,d)));}
-        let well=stair_cell(b);
-        let bays=b.cells.iter().filter(|c|well!=Some((c.gx,c.gz))).map(|c|
+        let bays=b.cells.iter().filter(|c|!inside_core(b,(c.gx,c.gz))).map(|c|
             grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5))).collect();
         let start=grid.index(entry.unwrap_or(vec2(b.bounds.cx,b.bounds.cz)));
-        Self{grid,start,work:vec![start],bays}
+        let mut work=vec![start];
+        if let Some(plan)=&b.stair_plan {work.push(grid.index(plan.departure()));}
+        Self::connect(grid, work, bays, b.stair_plan.is_some())
     }
 
 
@@ -183,14 +207,53 @@ impl Landing {
                 grid.block(Rect::new(midpoint((c.gx,c.gz)),0.,Vec2::splat(CELL_SIZE*0.5)));
                 continue
             }
-            if stair_cell(b)!=Some((c.gx,c.gz)){
+            if !inside_core(b,(c.gx,c.gz)){
                 bays.push(grid.index(vec2(c.gx as f32,c.gz as f32)*CELL_SIZE+Vec2::splat(STEP*0.5)));
             }
         }
-        grid.block(well);
+        grid.core(b,level);
         for &r in plant{grid.block(r);}
-        let start=grid.index(well.c-well.front*CELL_SIZE);
-        Self{grid,start,work:vec![start],bays}
+        let mut work=vec![];
+        if let Some(p)=&b.stair_plan {
+            work.extend(p.arrivals().map(|a|grid.index(a)));
+            if level+1<p.levels {work.push(grid.index(p.departure()));}
+        } else {work.push(grid.index(well.c-well.front*CELL_SIZE));}
+        Self::connect(grid, work, bays, b.stair_plan.is_some())
+    }
+
+    fn usable(mask: &Floor, bay: usize) -> bool {
+        let inset = (RADIUS / STEP).ceil() as usize;
+        let mut count = 0;
+        for i in inset..SAMPLES - inset {
+            let row = bay + i * mask.stride;
+            count += mask.mask[row + inset..row + SAMPLES - inset]
+                .iter()
+                .filter(|&&m| m == REACHED)
+                .count();
+            if count >= 6 {
+                return true;
+            }
+        }
+        false
+    }
+    fn connect(grid: Floor, work: Vec<usize>, mut bays: Vec<usize>, fixed_core: bool) -> Self {
+        let start = work[0];
+        if fixed_core {
+            // Protect every bay usable before adding any loose furniture.
+            // The real player walk independently checks all remaining floor,
+            // including the edges of partially occupied bays.
+            let mut mask = grid.clone();
+            if mask.mask[start] == FREE {
+                mask.flood(start)
+            }
+            bays.retain(|&bay| Self::usable(&mask, bay));
+        }
+        Self {
+            grid,
+            start,
+            work,
+            bays,
+        }
     }
     pub fn fits(&mut self,r:Rect,work:Option<Vec2>)->bool {
         let mut t=self.grid.clone();
@@ -200,16 +263,7 @@ impl Landing {
         let p=work.map(|at|t.index(at));
         if p.is_some_and(|i|t.mask[i]!=REACHED) ||
             self.work.iter().any(|&i|t.mask[i]!=REACHED){return false}
-        let inset=(RADIUS/STEP).ceil()as usize;
-        for &bay in &self.bays {
-            let mut count=0;
-            for i in inset..SAMPLES-inset{
-                let row=bay+i*t.stride;
-                count+=t.mask[row+inset..row+SAMPLES-inset].iter().filter(|&&m|m==REACHED).count();
-                if count>=6{break}
-            }
-            if count<6{return false}
-        }
+        if !self.bays.iter().all(|&i|Self::usable(&t,i)){return false}
         self.grid.block(r);
         if let Some(i)=p{self.work.push(i);}
         true
@@ -244,8 +298,10 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
             grid.block(crate::footprint::open_leaf(p));
         }
     }
-    if let Some(r)=b.stairs {
-        grid.block(r);
+    grid.core(b,0);
+    if let Some(p)=&b.stair_plan {
+        portals.push(("stair approach",p.departure()));
+    } else if let Some(r)=b.stairs {
         portals.push(("stair approach",r.c-r.front*(r.half.y+0.66)+r.side*0.56));
     }
     if let Some(r)=b.workstation{
@@ -274,7 +330,7 @@ pub fn check(scene:&Scene,b:&SolvedBuilding)->Check {
         if grid.mask[grid.index(c)]!=REACHED {check.blocked.push((name,c));}
     }
     for c in &b.cells {
-        if stair_cell(b)==Some((c.gx,c.gz)){check.cells-=1; continue}
+        if inside_core(b,(c.gx,c.gz)){check.cells-=1; continue}
         let corner=vec2(c.gx as f32,c.gz as f32)*CELL_SIZE;
         let start=grid.index(corner+Vec2::splat(STEP*0.5));
         // Reaching a sliver at an entrance is insufficient. Require an
@@ -352,7 +408,17 @@ pub fn choose_stairs(b:&SolvedBuilding)->Option<Rect>{
     best
 }
 
+fn inside_core(b: &SolvedBuilding, key: Cell) -> bool {
+    if let Some(p) = &b.stair_plan {
+        p.in_opening(midpoint(key), 0.01)
+    } else {
+        stair_cell(b) == Some(key)
+    }
+}
+
+/// The one-bay carve-out is only used by unbooked Studio buildings.
 pub fn stair_cell(b:&SolvedBuilding)->Option<Cell>{
+    if b.stair_plan.is_some(){return None}
     b.stairs.map(|r|((r.c.x/CELL_SIZE).floor() as i32,(r.c.y/CELL_SIZE).floor() as i32))
 }
 
@@ -362,7 +428,7 @@ pub fn aisles(b:&SolvedBuilding,full:bool)->Vec<([f32;2],[f32;2])>{
     use std::collections::{HashSet,HashMap,VecDeque};
     let mut segments=vec![];
     let mut targets=vec![];
-    let cells:HashSet<_>=b.cells.iter().map(|c|(c.gx,c.gz)).filter(|&key|Some(key)!=stair_cell(b)).collect();
+    let cells:HashSet<_>=b.cells.iter().map(|c|(c.gx,c.gz)).filter(|&key|!inside_core(b,key)).collect();
     for e in &b.edges{
         if e.has_door || e.module=="roller_shutter" {
             let key=(e.gx,e.gz);
@@ -380,7 +446,15 @@ pub fn aisles(b:&SolvedBuilding,full:bool)->Vec<([f32;2],[f32;2])>{
             segments.push((m.to_array(),q.to_array()));
         }
     }
-    if let Some(stair)=b.stairs{
+    if let Some(plan) = &b.stair_plan {
+        let q = plan.departure();
+        let key = (
+            (q.x / CELL_SIZE).floor() as i32,
+            (q.y / CELL_SIZE).floor() as i32,
+        );
+        targets.push(key);
+        segments.push((midpoint(key).to_array(),q.to_array()));
+    }else if let Some(stair)=b.stairs{
         let q=stair.c-stair.front*CELL_SIZE;
         targets.push(((q.x/CELL_SIZE).floor() as i32,(q.y/CELL_SIZE).floor() as i32));
         segments.push(((stair.c-stair.front*1.2).to_array(),q.to_array()));

@@ -1010,7 +1010,9 @@ pub(crate) fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &T
             for fl in 1..c.floors {
                 if !is_stair_cell {
                     let start=s.verts.len();
-                    f.box3_l(s, cox, fl as f32 * story_h - 0.14, coz, cw, 0.14, cd, ceil_slab_col, 55.0, 2.0);
+                    crate::stairs::slab(b,glam::vec2(wx+cox,wz+coz),glam::vec2(cw,cd),|at,size|{
+                        f.box3_l(s,at.x-wx,fl as f32*story_h-0.14,at.y-wz,size.x,0.14,size.y,ceil_slab_col,55.,2.);
+                    });
                     if b.occupant.is_some() {
                         let (col,mat)=crate::rooms::finishes::surface(b,c,fl);
                         for v in &mut s.verts[start..] {
@@ -1577,18 +1579,26 @@ pub(crate) fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &T
         }
     }
 
-    // Two short flights meet on a half landing in the same bay. The lobby
-    // and floor opening use the dimensions checked by circulation::check.
+    // The stair frame is local to the shell, including on angled streets.
     if let Some(stair)=b.stairs {
         let yaw=stair.front.x.atan2(stair.front.y);
         use crate::stairs::{self, Part::*};
-        let mat=crate::catalogue::stair_material(b.spec.industrial) as f32;
-        let wood=if b.spec.industrial {palette::SLATE}else{tint(palette::WOOD,0.92)};
+        let mat = b.stair_plan.as_ref().map_or_else(
+            || crate::catalogue::stair_material(b.spec.industrial),
+            |p| p.material,
+        ) as f32;
+        let tread = match mat as u8 {
+            55 => [0.585, 0.56, 0.525],
+            57 => tint(palette::WOOD, 0.92),
+            _ => palette::SLATE,
+        };
+        let cap=b.stair_plan.as_ref().map_or(palette::IRON,|p|p.accent());
         let rail=tint(palette::IRON,0.74);
         let sf=Frame::new(stair.c.x,0.,stair.c.y,yaw,1.);
         stairs::parts(b,|part,[x,y,z],[w,h,d]|{
             let (ink,surface)=match part {
-                Tread=>(wood,mat),
+                Tread=>(tread,mat),
+                Cap=>(cap,3.),
                 Guard=>(tint(palette::SLATE,1.35),55.),
                 Post=>(rail,3.),
                 Deck=>(palette::ZINC,55.),
@@ -1596,10 +1606,18 @@ pub(crate) fn build_building(s: &mut MeshStream, b: &SolvedBuilding, terrain: &T
             };
             sf.box3_l(s,x,y,z,w,h,d,ink,surface,if y<story_h-0.15{1.}else{2.});
         });
+        if let Some(p) = &b.stair_plan {
+            p.trim(s, sf, story_h, b.occupant.unwrap());
+            if let Some(lift) = p.lift {
+                lift.build(s, p.levels, story_h, p.accent());
+            }
+        }
         stairs::handrails(b,|a,c|{
             let layer=if a[1]<story_h {1.}else{2.};
             let end=|v:[f32;3]|[(-0.0225,0.),(-0.0225,0.07),(0.0225,0.07),(0.0225,0.)]
-                .map(|(dx,dy)|sf.pt(v[0]+dx,v[1]+dy,v[2]));
+                .map(|(dx,dy)|if (a[0]-c[0]).abs()>0.001 {
+                    sf.pt(v[0],v[1]+dy,v[2]-dx)
+                }else{sf.pt(v[0]+dx,v[1]+dy,v[2])});
             let (p,q)=(end(a),end(c));
             for j in 0..4 {
                 let k=(j+1)%4;

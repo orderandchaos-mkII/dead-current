@@ -115,6 +115,14 @@ struct MeshInspection {
                 visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
                 rays.push_back({"stair seam",a,b-a});
             };
+            if(!s.runs.empty()){
+                for(const auto &r:s.runs)if(r.hi==1) {
+                    const Vec dir=s.side()*r.direction().x+s.axis*r.direction().z;
+                    // The last nose is the edge of a single unbroken slab.
+                    seam(s.point(r.b),dir);
+                }
+                continue;
+            }
             for(float side:{-1.f,1.f})seam(s.point(side*1.08f,.618f),s.side()*side);
             seam(s.point(.411f,1.18f),s.axis);
             // The closing panel below the first landing and the uppermost

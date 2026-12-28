@@ -310,6 +310,38 @@ pub fn repair(scene: &crate::model::Scene, b: &mut SolvedBuilding) -> bool {
     false
 }
 
+/// Joinery and machinery are authored separately from loose furniture.
+/// In a refitted building their solids must be in the floor plan *before*
+/// the first counter, screen or loot approach is accepted.
+pub fn fittings(b: &SolvedBuilding, level: u32) -> Vec<crate::footprint::Rect> {
+    if b.stair_plan.is_none() {
+        return vec![];
+    }
+    let Some(o) = b.occupant else { return vec![] };
+    let position = |[x, z, w, d, yaw]: [f32; 5]| {
+        crate::footprint::Rect::new(
+            vec2(b.bounds.x0 + x, b.bounds.z0 + z),
+            yaw,
+            vec2(w, d) * 0.5,
+        )
+    };
+    let mut fixed: Vec<_> = if o.id.starts_with("highcross_") {
+        crate::highcross::floor_kit(o.door_code(), level)
+            .map(|(_, r)| r)
+            .chain(crate::highcross::plant(b, level))
+            .map(position)
+            .collect()
+    } else {
+        crate::blackpine::floor_kit(o.door_code(), level)
+            .map(|(_, r)| position(r))
+            .collect()
+    };
+    if let Some(lift) = b.stair_plan.as_ref().and_then(|p| p.lift) {
+        fixed.push(lift.shaft)
+    }
+    fixed
+}
+
 pub fn centre(x: i32, z: i32) -> Vec2 {
     (vec2(x as f32, z as f32) + Vec2::splat(0.5)) * CELL_SIZE
 }

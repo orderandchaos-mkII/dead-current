@@ -74,7 +74,9 @@ pub fn fit(b:&SolvedBuilding)->Vec<Bay>{
     let plant=crate::mesh_builder::spinning_floor(b);
     for level in 1..stairs::levels(b) {
         let mut route=crate::circulation::Landing::new(b,level,well,&plant);
-        let mut avoid=vec![well,lobby];
+        let mut avoid=if let Some(p)=&b.stair_plan{
+            p.reserve.iter().map(|r|Rect::aligned(r.c,r.front,r.half+Vec2::splat(0.065))).collect()
+        }else{vec![well,lobby]};
         for &m in &plant{avoid.push(Rect::aligned(m.c,m.front,m.half+vec2(0.671,1.294)));}
         let mandatory=avoid.len();
         for e in b.edges.iter() {
@@ -175,7 +177,9 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
     let Some(stair) = b.stairs else { return };
     let yaw = b.xform.angle + stair.front.x.atan2(stair.front.y);
     let [x, z] = local_to_world_xf(&b.xform, stair.c.x, stair.c.y);
-    for fl in 1..stairs::levels(b) {
+    if let Some(p)=&b.stair_plan {
+        p.lights(s,Frame::new(x,b.base_y,z,yaw,2.),b.style.story_height);
+    } else { for fl in 1..stairs::levels(b) {
         let h = b.style.story_height;
         let floor = b.base_y + fl as f32 * h;
         let f = Frame::new(x, floor, z, yaw, 2.);
@@ -220,7 +224,7 @@ pub fn furnish(s: &mut MeshStream, b: &SolvedBuilding, library: &AssetLibrary) {
                 3.,
             );
         }
-    }
+    }}
     let mut room_numbers=std::collections::BTreeMap::new();
     for bay in plan(b) {
         if let Some(survey) = &mut s.survey { survey.level = bay.level; }

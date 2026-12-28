@@ -496,6 +496,16 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .structure .ground-row span{margin-left:auto;font:500 13px/1.35 Space,sans-serif;letter-spacing:normal;text-transform:none;color:#e3ede8;text-align:right}
 .structure .door-paths{display:flex;justify-content:flex-start;align-items:center;gap:8px;color:#79ffe0;font:500 12px/1.35 Space,sans-serif;text-transform:none;letter-spacing:normal}
 .structure .door-paths::before{content:"";height:2px;width:18px;background:currentColor}
+.structure .steps{border-radius:3px;background:#2a263b;color:#d4c7ff;margin:-5px 0;padding:5px 6px;gap:6px;text-transform:uppercase}
+.structure .steps svg{width:14px;height:14px}
+.structure .steps:is(:hover,:focus-visible){color:#101819;background:#d4c7ff}
+#stair-plan{display:grid;gap:8px;margin:12px 0 16px}
+#stair-plan .tabs button{flex:1;min-height:32px;padding:4px}
+#stair-plan strong{font-size:15px}
+#stair-plan svg{display:block;background:#f0efe7;width:100%;height:auto;max-height:245px;border-radius:4px;stroke:none;stroke-width:0;stroke-linecap:butt}
+#stair-plan [data-search]{cursor:pointer}
+#stair-plan [data-search]:is(:hover,:focus-visible){outline:2px solid #9b153e;outline-offset:1px}
+#stair-plan small{color:#c6d6da;font-size:12px;white-space:pre-wrap}
 .structure .floor-row{justify-content:flex-start;align-items:baseline;gap:12px}
 .structure .floor-row b{min-width:18px;color:var(--wash)}
 .structure .floor-row span{font:500 13px/1.35 Space,sans-serif;letter-spacing:normal;text-transform:none;color:#d2e0da}

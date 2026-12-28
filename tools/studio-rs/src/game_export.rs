@@ -227,6 +227,7 @@ struct ExportedLayout {
     routes: Vec<ExportEdge>,
     thresholds: Vec<ExportThreshold>,
     stairs: Vec<([f32;2],[f32;2],f32,f32,u32,u8)>,
+    stair_plans: std::collections::BTreeMap<usize,crate::stairs::Plan>,
     interiors: Vec<ExportInterior>,
     workplaces: Vec<[f32; 2]>,
     phones: Vec<ExportFixture>,
@@ -680,6 +681,30 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
         push_f32(&mut out,h);
         push_u32(&mut out,n);
     }
+    // The walking surface is written from the same runs as the treads.
+    // Legacy single-cell stairs and prop stairs have no STEP entry.
+    if !l.stair_plans.is_empty() {
+        out.extend_from_slice(b"STEP");
+        push_u32(&mut out, l.stair_plans.len() as u32);
+        for (&i, p) in &l.stair_plans {
+            push_u32(&mut out, i as u32);
+            push_f32(&mut out, p.landing);
+            push_u32(&mut out, p.runs.len() as u32);
+            for r in &p.runs {
+                push_vec2(&mut out, r.a.to_array());
+                push_vec2(&mut out, r.b.to_array());
+                for n in [r.width, r.lo, r.hi] {
+                    push_f32(&mut out, n);
+                }
+            }
+            push_u32(&mut out, p.edges.len() as u32);
+            for e in &p.edges {
+                push_vec2(&mut out, e.a.to_array());
+                push_vec2(&mut out, e.b.to_array());
+                out.push(e.kind.gate());
+            }
+        }
+    }
     // Optional v4 tail. Older live preview clients stop after the stairs.
     out.extend_from_slice(b"SLMP");
     push_u32(&mut out, l.streetlights.len() as u32);
@@ -913,6 +938,35 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
         writeln!(src,"        {{{{{},{}}},{{{},{}}},{},{},{},{}}},",cf(x),cf(z),cf(dx),cf(dz),cf(y),cf(h),n,mat).unwrap();
     }
     writeln!(src,"    }};").unwrap();
+    for (&i,p) in &l.stair_plans {
+        let point=|v:glam::Vec2|format!("{{{:.5}f,{:.5}f}}",v.x,v.y);
+        writeln!(src,"    m.stairs[{i}].landing={};",cf(p.landing)).unwrap();
+        writeln!(src,"    m.stairs[{i}].runs={{").unwrap();
+        for r in &p.runs {
+            writeln!(
+                src,
+                "        {{{},{},{},{:.7}f,{:.7}f}},",
+                point(r.a),
+                point(r.b),
+                cf(r.width),
+                r.lo,
+                r.hi
+            )
+            .unwrap();
+        }
+        writeln!(src, "    }};\n    m.stairs[{i}].guards={{").unwrap();
+        for e in &p.edges {
+            writeln!(
+                src,
+                "        {{{},{},{}}},",
+                point(e.a),
+                point(e.b),
+                e.kind.gate()
+            )
+            .unwrap();
+        }
+        writeln!(src, "    }};").unwrap();
+    }
     writeln!(src, "    m.thresholds = {{").unwrap();
     for t in &l.thresholds {
         writeln!(
@@ -2005,6 +2059,7 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
     }
 
     let mut stairs=Vec::new();
+    let mut stair_plans=std::collections::BTreeMap::new();
     let mut panes=Vec::new();
     let mut case_hulls=Vec::new();
     // B1. Building Exterior Walls & Interior Partitions (with crisp walkable doorways!)
@@ -2125,7 +2180,18 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
             let at=local_to_world_xf(&b.xform,stair.c.x,stair.c.y);
             let yaw=b.xform.angle+stair.front.x.atan2(stair.front.y);
             let (sn,cs)=yaw.sin_cos();
-            stairs.push((at,[sn,cs],b.base_y,story_h,levels(b),crate::catalogue::stair_material(b.spec.industrial)));
+            let mut material=crate::catalogue::stair_material(b.spec.industrial);
+            if let Some(p)=&b.stair_plan {
+                stair_plans.insert(stairs.len(),p.clone());
+                material=p.material;
+                if let Some(lift)=p.lift {
+                    let r=lift.shaft;
+                    let [x,z]=local_to_world_xf(&b.xform,r.c.x,r.c.y);
+                    let angle=b.xform.angle+r.front.x.atan2(r.front.y);
+                    emit_hull(&mut blocks,x,z,angle,r.half.x*2.,r.half.y*2.,story_h*p.levels as f32,0.,0);
+                }
+            }
+            stairs.push((at,[sn,cs],b.base_y,story_h,levels(b),material));
             parts(b,|kind,[x,y,z],[w,h,d]|{
                 let tag=if kind==Part::Deck {-3} else {-2};
                 emit_hull(&mut blocks,at[0]+x*cs+z*sn,at[1]+z*cs-x*sn,yaw,w,d,h,y,tag);
@@ -2153,10 +2219,26 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
         let well=crate::circulation::stair_cell(b);
         for c in &b.cells {
             if Some((c.gx,c.gz))==well {continue}
-            let [x,z]=local_to_world_xf(&b.xform,(c.gx as f32+0.5)*CELL_SIZE,(c.gz as f32+0.5)*CELL_SIZE);
-            for fl in 1..c.floors {
-                emit_hull(&mut blocks,x,z,b.xform.angle,CELL_SIZE,CELL_SIZE,0.14,fl as f32*story_h-0.14,-3);
-            }
+            let at=crate::rooms::centre(c.gx,c.gz);
+            crate::stairs::slab(b,at,glam::Vec2::splat(CELL_SIZE),|centre,size|{
+                let [x,z]=local_to_world_xf(&b.xform,centre.x,centre.y);
+                for fl in 1..c.floors {
+                    // Overlap at sub-centimetre tile boundaries. Rounding a
+                    // rotated slab mustn't leave a vertical ray through a seam.
+                    let seal = if b.stair_plan.is_some() { 0.004 } else { 0. };
+                    emit_hull(
+                        &mut blocks,
+                        x,
+                        z,
+                        b.xform.angle,
+                        size.x + seal,
+                        size.y + seal,
+                        0.14,
+                        fl as f32 * story_h - 0.14,
+                        -3,
+                    );
+                }
+            });
         }
         use crate::footprint::{freight,CASE_WIDTH,CASE_HEIGHT,CASE_DEPTH};
         // Tall ground-standing furniture is solid. Leave pickups, tabletop
@@ -3937,6 +4019,7 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
         routes,
         thresholds,
         stairs,
+        stair_plans,
         interiors,
         workplaces,
         phones,
@@ -4129,7 +4212,18 @@ fn room_plan(
         "layout":format!("{:?}",f.plan),"models":models,"glass":count(Treatment::Glass),
         "boards":count(Treatment::Boards),"prints":count(Treatment::Panel),
         "size":[b.bounds.w,b.bounds.d],"cells":cells,"kit":kit,"walls":walls,"leaves":leaves,"edges":borders,
-        "stair":b.stairs.map(rect),"stock":stock,"equipment":equipment})
+        "stair":b.stairs.map(rect),"stock":stock,"equipment":equipment,
+        "circulation":b.stair_plan.as_ref().map(|p|json!({
+            "form":format!("{:?}",p.form),"use":format!("{:?}",p.usage),"risers":p.risers,
+            "lift":p.lift.map(|l|json!({"kind":format!("{:?}",l.kind),
+                "shaft":rect(l.shaft),"lobby":rect(l.lobby),"door":l.door})),
+            "landing":p.landing,"departure":point(p.departure()),
+            "arrivals":p.arrivals().map(point).collect::<Vec<_>>(),
+            "reserve":p.reserve.iter().copied().map(rect).collect::<Vec<_>>(),
+            "holes":p.holes.iter().copied().map(rect).collect::<Vec<_>>(),
+            "runs":p.runs.iter().map(|r|json!([point(p.frame.to_world(r.a)),point(p.frame.to_world(r.b)),r.width,r.lo,r.hi])).collect::<Vec<_>>(),
+            "guards":p.edges.iter().map(|e|json!([point(p.frame.to_world(e.a)),point(p.frame.to_world(e.b)),e.kind.gate()])).collect::<Vec<_>>()
+        }))})
 }
 
 fn stock_rows(l: &ExportedLayout) -> Vec<serde_json::Value> {
@@ -4192,6 +4286,19 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize,p
         let inside=l.interiors.iter().find(|r|(r.cx-x).hypot(r.cz-z)<0.5);
         let doors=inside.map(|h|l.thresholds[h.first as usize..(h.first+h.doors) as usize].iter()
             .map(|t|[t.ax,t.az,t.width,t.gate as f32,t.ox,t.oz]).collect::<Vec<_>>()).unwrap_or_default();
+        if s.highcross || s.blackpine {
+            if let Some(o) = b.occupant {
+                if doors.len() < 2 {
+                    return Err(format!(
+                        "{} lost its connected entrances at {}",
+                        scene.name, o.address
+                    ));
+                }
+                if o.floors.len() > 1 && b.stair_plan.is_none() {
+                    return Err(format!("Missing stair plan at {}", o.address));
+                }
+            }
+        }
         // A named site can also be a regular, unshuttered interior. Require
         // the same connected entrances and a reason to visit it in either case.
         if let Some(key) = b.spec.landmark {

@@ -6,24 +6,88 @@ struct Roof : Vec {float w,d,s,c;};
 struct Camera {Vec street, inside; float heading, facing; const char *place,*room;};
 struct Station {Vec point; float yaw,pitch; const char *tag,*name; float deck=0;};
 struct Edge {Vec a,b;};
-// Local +Z ascends the right-hand flight to a common half landing.
+// Local +Z is the first climb. The district book exports the same
+// nosings, intermediate landings and guard lines as the visible steps.
 struct Stair {
-    // Footprint shared by the collision solver and the material underfoot.
-    // Includes the half landing, built from the same finish as the flight.
+    struct Run {
+        Vec a,b;
+        float span,lo,hi; // Fractions of a storey. Equal ends are flat.
+        Vec direction() const { return (b-a)*(1.f/dist(a,b)); }
+        Vec centre() const {return (a+b)*.5f;}
+        Vec extent() const {
+            return a.x==b.x ? Vec{span*.5f,std::abs(b.z-a.z)*.5f}
+                            : Vec{std::abs(b.x-a.x)*.5f,span*.5f};
+        }
+        bool contains(Vec p,float pad=0) const {
+            const Vec d=p-centre(),e=extent();
+            return std::abs(d.x)<=e.x+pad && std::abs(d.z)<=e.z+pad;
+        }
+        float fraction(Vec p) const {
+            const float t=a.x==b.x?(p.z-a.z)/(b.z-a.z):(p.x-a.x)/(b.x-a.x);
+            return lo+(hi-lo)*clamp(t,0.f,1.f);
+        }
+    };
+    struct Guard {
+        Vec a,b;
+        int gate; // Always closed, closed at ground only, closed at roof only.
+        bool contact(Vec p,float radius) const {
+            const float dx=p.x-clamp(p.x,std::min(a.x,b.x),std::max(a.x,b.x));
+            const float dz=p.z-clamp(p.z,std::min(a.z,b.z),std::max(a.z,b.z));
+            return dx*dx+dz*dz<radius*radius;
+        }
+    };
+    // Older bundles and freestanding watchtowers have a one-bay stair.
     static constexpr float start=-1.18f, turn=.30f, back=1.18f, width=1.08f;
     Vec at,axis;
     float base,storey;
     int levels;
     uint8_t tread=0;
+    float landing=0;
+    vector<Run> runs{};
+    vector<Guard> guards{};
     Vec side() const { return {axis.z,-axis.x}; }
     Vec point(float x,float z) const { return at+side()*x+axis*z; }
     Vec local(Vec p) const {
         const Vec d=p-at;
         return {d.x*axis.z-d.z*axis.x,d.x*axis.x+d.z*axis.z};
     }
-    bool onTread(Vec at) const {
+    Vec point(Vec p) const { return point(p.x,p.z); }
+    Vec departure() const {
+        if(runs.empty())return point(.55f,-1.98f);
+        return point(runs[0].a-runs[0].direction()*(landing*.5f));
+    }
+    Vec arrival(int branch=0) const {
+        if(runs.empty())return point(-.55f,-1.98f);
+        for(const auto &r:runs)if(r.hi==1 && branch--==0)
+            return point(r.b+r.direction()*(landing*.5f));
+        return at;
+    }
+    float reach() const {
+        float r=3;
+        for(const auto &run:runs)
+            r=std::max(r,run.centre().len()+run.extent().len()+1.f);
+        return r;
+    }
+    const Run *surface(Vec p,float pad=0) const {
+        for(const auto &r:runs)if(r.contains(p,pad))return &r;
+        return nullptr;
+    }
+    bool onTread(Vec at,float pad=0) const {
         const Vec p=local(at);
-        return std::abs(p.x)<=width && p.z>=start && p.z<=back;
+        if(!runs.empty())return surface(p,pad)!=nullptr;
+        return std::abs(p.x)<=width+pad && p.z>=start-pad && p.z<=back+pad;
+    }
+    // A return flight encloses a lightwell or central divider. Only this
+    // strip and the runs themselves displace the deck. The inside corner
+    // of a quarter-turn stair is still part of the room.
+    bool inOpening(Vec at,float pad=0) const {
+        if(onTread(at,pad))return true;
+        if(runs.empty() || runs.back().b.z>=runs.back().a.z)return false;
+        const Vec p=local(at);
+        const auto &a=runs.front(), &b=runs.back();
+        return p.z>=a.a.z-pad && p.z<=a.b.z+pad &&
+            p.x>=std::min(a.a.x,b.a.x)-a.span*.5f-pad &&
+            p.x<=std::max(a.a.x,b.a.x)+a.span*.5f+pad;
     }
     float height(int level) const {return base+(level?storey*level:.06f);}
 };

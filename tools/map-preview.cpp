@@ -409,6 +409,25 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
         const uint32_t stairs=rd.u32();
         if (stairs > 8192) return false;
         rd.skip(size_t(stairs)*28);
+        // Preview movement follows the solid treads. Skip the simulation's
+        // per-flight routes but validate all lengths before swapping maps.
+        if (tag("STEP")) {
+            const uint32_t plans=rd.u32();
+            if (!rd.ok || plans>stairs) return false;
+            vector<bool> seen(stairs,false);
+            for (uint32_t i=0;i<plans;++i) {
+                const uint32_t index=rd.u32();
+                const float landing=rd.f32();
+                const uint32_t runs=rd.u32();
+                if (!rd.ok || index>=stairs || seen[index] || !(landing>=1 && landing<=6)
+                    || runs<1 || runs>16) return false;
+                seen[index]=true;
+                rd.skip(size_t(runs)*28);
+                const uint32_t edges=rd.u32();
+                if (!rd.ok || edges<2 || edges>64) return false;
+                rd.skip(size_t(edges)*17);
+            }
+        }
         if (tag("SLMP")) {
             const uint32_t count=rd.u32();
             if (count > tmp.lamps.size()) return false;

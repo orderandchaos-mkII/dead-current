@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 29788326,
-    "sha256": "ffc42bf506e38afd4b0cfa653caf053ecc55a2e578f19f69fa91ed11aa0beb4d"
+    "bytes": 30767831,
+    "sha256": "b26330d7deb9716ba102cb7157b9727c9d8af8fadc3edf1e0b1de29735dd61b9"
   },
   {
     "path": "data/type.bin.gz",
@@ -51,8 +51,8 @@
   },
   {
     "path": "data/folio.bin",
-    "bytes": 13654058,
-    "sha256": "37ad8c6815ccf2e86d49691e805fe93118457303f79e5260c182b4296160f2c4"
+    "bytes": 13654067,
+    "sha256": "aa500d21be1a159b4516783ff5b47d8aeec3dff6d35f9e329846ff3f12942371"
   },
   {
     "path": "data/scene.vert",
@@ -76,13 +76,13 @@
   },
   {
     "path": "data/highcross.bin.gz",
-    "bytes": 40542726,
-    "sha256": "d24fa83d44a69643e52c76ad1550afd5cbf24703cb7ff3a299c149ff39eb85b8"
+    "bytes": 40939198,
+    "sha256": "b463a1d42719291a2f7ed0c0a4ea9c9d68c3f193fc8e00a8a10ebe555f6db84e"
   },
   {
     "path": "data/blackpine.bin.gz",
-    "bytes": 42176246,
-    "sha256": "641f0119d4321c1a77093c0b7c951e07d759f396d6a5255a24f7ecd0bf0e9a4e"
+    "bytes": 42331156,
+    "sha256": "b13c2129e8e3f5b39f25810c6dfbbd577a449305c44d93ac0cd92e0370bee142"
   },
   {
     "path": "data/brush.bin.gz",
@@ -141,23 +141,23 @@
   },
   {
     "path": "data/highcross-map.bin.gz",
-    "bytes": 237540,
-    "sha256": "7065df1c244f8842a662f966b6d8a8ef27156b8fb39024b3207425997ee6bbf0"
+    "bytes": 237541,
+    "sha256": "e6cedd0c402034b631b0a4ea4995d5f1f3d2ceae645267af8a6821d008b4185c"
   },
   {
     "path": "data/highcross-paths.bin.gz",
-    "bytes": 1661554,
-    "sha256": "e38c2c9fecaea5571d9df2015ec32e8de42620e57c1d35b83e17c56c1d490793"
+    "bytes": 1648953,
+    "sha256": "0b284c756046c00c2e1dfc4ec48acbc3a802e4e006ce09f54900306377b00a21"
   },
   {
     "path": "data/blackpine-map.bin.gz",
-    "bytes": 287327,
-    "sha256": "5867e7e129e41b4dc5e7bb62153e283fd0813ddfa1f8a07a8fb49d082c73eba8"
+    "bytes": 287329,
+    "sha256": "325901df1c8f826bee4ef82fd2ddf3863ff1d792f103f5fc919ac4c6bd1bbade"
   },
   {
     "path": "data/blackpine-paths.bin.gz",
-    "bytes": 1888940,
-    "sha256": "07c3538d61965827fe9643d42675ae43f5de3236cd00f4d70b5fd5df6cebd5bc"
+    "bytes": 1884806,
+    "sha256": "6c33111c2b87c61c795b7a0f658bc3e63c6493f88c890b2ea6cbfb9cd4bd2039"
   },
   {
     "path": "data/highcross-art.bin.gz",

@@ -258,7 +258,8 @@ function floorPlan(){
   })
   f.equipment.forEach(r=>fixture(r,'Equipment','#546687'))
   f.leaves.forEach(r=>fixture(r,'Inside door','#334569'))
-  if(f.stair){
+  if(f.circulation)drawCirculation(root,f.circulation,floor,building.floors.length)
+  else if(f.stair){
     const g=fixture(f.stair,'Stairs','#d0d9eb','#425571')
     const [, ,width,depth]=f.stair
     for(let j=1;j<9;j++)shape(g,'M'+(-width/2)+' '+(depth*(j/9-.5))+'h'+width,'none','#536280',.046)

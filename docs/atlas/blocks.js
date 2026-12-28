@@ -67,8 +67,9 @@ Field.blocks=function(d,landmarks){
     }
     const site=ground('plot',h.parcel)+h.courts.map(i=>ground('court',i)).join('')
     const paths=count?'<div class="door-paths">Paths to entrances</div>':''
+    const levels=h.staircase?`<button class="steps" data-pin="${h.staircase}" title="Stairs and floor plans" aria-label="${floors} · Stairs and floor plans">${Field.icon('stair')}${floors}${Field.icon('next')}</button>`:`<span>${floors}</span>`
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div>${site}${paths}${directory}</div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span>${levels}</div>${site}${paths}${directory}</div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()

@@ -123,7 +123,8 @@ function floorPlan(f){
   if(!f.doors){
     f.equipment.forEach(p=>fixture(p,'Equipment','#546687'))
     f.leaves.forEach(p=>fixture(p,'Door',wall))
-    if(f.stair){
+    if(f.circulation)drawCirculation(root,f.circulation,f.floor,f.stories)
+    else if(f.stair){
       const g=fixture(f.stair,'Stairs','#d0d9eb')
       const [, ,sw,sd]=f.stair
       for(let i=1;i<9;i++)line([-sw/2,sd*(i/9-.5)],[sw/2,sd*(i/9-.5)],'#536280',.049,g)

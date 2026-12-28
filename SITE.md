@@ -84,7 +84,9 @@ Highcross has 105 enterable buildings and 144 closed buildings. Blackpine Works 
 
 Select a building to see its plot in gold, any shared court in green and paths to its doors in turquoise. A dashed plot line marks a property boundary. Search by plot or shared-space name, then select its row on the card to fit the boundary in view. The solid lines at Wash Court, Market Hall, Barracks Halt and Green Chain follow the physical walls and fences. See the [ground authoring notes](tools/districts/plots/README.md) before changing these sites or their approaches.
 
-The surveys cover 1,690 loot locations and 68 staircases. The [homepage](docs/index.html#world) and atlas share 30 jobs exported by `district-watch`. Each job has a dusk and blackout photograph. Four upstairs jobs link to their stairs. Combat jobs show a 110 m radius. Each item listing links back to the job that gates it, where applicable.
+The surveys cover 1,687 loot locations and 68 staircases. Select the floor count on a multistorey building to open its furnished plans. Pick a floor, then a search point. The return link reopens that floor with the search highlighted. Try the divided stairs at [Public Records](docs/atlas/index.html#map?district=H&pin=HS025) and [Works Canteen](docs/atlas/index.html#map?district=P&pin=PS012).
+
+The [homepage](docs/index.html#world) and atlas share 30 jobs exported by `district-watch`. Each job has a dusk and blackout photograph. Four upstairs jobs link to their stairs. Combat jobs show a 110 m radius. Each item listing links back to the job that gates it, where applicable.
 
 Players and rival raiders share 24 starts per district. Select a start, choose **Compare routes** and copy the link to keep both approaches visible. The paths come from the collision-tested native journeys. The atlas records the first successful arrival of each guard separately from its two-second movement samples. Its 96 raids per district also cover nests, haunts and rivals. A Hollow that emerges from a particle fall has no nest, so its path stays out of the nest counts.
 

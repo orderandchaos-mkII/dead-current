@@ -81,8 +81,8 @@ for(const m of chain.values()){
   for(const dep of m.needs)assert(chain.has(dep)&&!chain.get(dep).optional,m.name+' prerequisite')
 }
 const counts={
-  H:{views:149,bases:144,halls:0,stock:925,freight:26,upper:128,ammo:18,stairs:50,shelves:217,props:529},
-  P:{views:165,bases:4,halls:15,stock:765,freight:40,upper:38,ammo:28,stairs:18,shelves:168,props:712}
+  H:{views:149,bases:144,halls:0,stock:923,freight:26,upper:130,ammo:18,stairs:50,shelves:212,props:529},
+  P:{views:165,bases:4,halls:15,stock:764,freight:40,upper:38,ammo:28,stairs:18,shelves:166,props:712}
 }
 for(const key of keys){
   const count=counts[key],{name,slug,scale}=districts[key]
@@ -214,6 +214,19 @@ for(const key of keys){
     assert(stair&&stair.supplies.includes(pin.id)&&pin.level<stair.levels&&pin.room,pin.id)
   }
   for(const p of layer('stair').filter(p=>!p.tower)){
+    assert(['Single','Line','Angle','Return','Well','Wrap','Branch'].includes(p.form),p.id)
+    assert.equal(p.arrivals.length,p.form==='Branch'?2:1,p.id)
+    const host=interiors.get(p.inside)
+    assert.equal(host.staircase,p.id)
+    assert.equal(host.address,p.address)
+    assert.equal(p.book.levels.length,p.levels,p.id)
+    assert.equal(p.book.route.form,p.form,p.id)
+    assert.equal(p.book.entrances.length,host.doors.length,p.id)
+    for(const [floor,room] of p.book.levels.entries()){
+      const expected=stock.filter(q=>q.inside===host.id&&(q.level||0)===floor)
+      assert.deepEqual(room.stock.map(q=>q[4]).sort(),expected.map(q=>q.id).sort(),p.id)
+    }
+    for(const point of [p.foot,...p.arrivals])assert(point.length===2&&point.every(Number.isFinite),p.id)
     assert.deepEqual(p.supplies,stock.filter(q=>q.stair===p.id).map(q=>q.id))
     for(let level=1;level<p.levels;level++)assert(stock.some(q=>q.stair===p.id&&q.level===level),p.id)
   }
@@ -242,6 +255,18 @@ for(const key of keys){
     layer('exit').forEach((pin,i)=>assert.equal(pin.name,r.exits[i][2]))
     for(const [i,h] of r.lots.entries()){
       const p=d.footprints[i]
+      if(h.floors.length>1){
+        const plan=h.floors[0].circulation
+        const marker=layer('stair').find(s=>s.id===stock[h.floors[1].stock[0][0]].stair)
+        assert.equal(marker.form,plan.form,h.id)
+        const {size,entrances,levels,route}=require('../districts/stair-plans.cjs').furnished(h,i=>stock[i].id)
+        const live=JSON.parse(JSON.stringify({size,entrances,levels,route},(_,x)=>typeof x==='number'?published(x):x))
+        assert.deepEqual(marker.book,live,h.id+' furnished floors')
+        const [a,b,,c]=h.plan
+        const world=([x,z])=>a.map((o,j)=>published(o+(b[j]-o)*x/h.w+(c[j]-o)*z/h.d))
+        assert.deepEqual(marker.foot,world(plan.departure),h.id)
+        assert.deepEqual(marker.arrivals,plan.arrivals.map(world),h.id)
+      }
       for(const [level,floor] of h.floors.entries())for(const [site] of floor.stock){
         const q=stock[site]
         assert(q.inside===p.id&&q.room===floor.title&&q.building===h.name&&q.address===h.address,q.id)

@@ -48,6 +48,7 @@ struct Layout<'a, F> {
     seed: u32,
     spots: Vec<Spot>,
     items: Vec<Fit>,
+    fixed: Vec<Rect>,
     seats: Vec<Rect>,
     accept: F,
 }
@@ -205,6 +206,16 @@ fn focus(f: Floor, axes: Axes, back: bool, k: usize) -> (Vec2, Vec2) {
 impl<F: FnMut(Fit) -> bool> Layout<'_, F> {
     fn add(&mut self, a: Fit) -> bool {
         let r = a.rect;
+        // Test both ends of the pick face against the permanent fittings,
+        // including the player's shoulders in a rotated workshop.
+        let work = crate::circulation::clear_work(a.id, r, self.b.xform.angle + a.yaw());
+        if self.fixed.iter().any(|w| {
+            w.overlaps(r, 0.09)
+                || work.is_some_and(|p| w.overlaps(p, 0.02))
+                || a.opening().is_some_and(|door| w.overlaps(door, 0.6))
+        }) {
+            return false;
+        }
         if self.items.iter().any(|b| {
             if a.partition() && b.partition() {
                 b.rect.separation(r) < -0.097
@@ -226,6 +237,7 @@ impl<F: FnMut(Fit) -> bool> Layout<'_, F> {
                 Vec2::splat(0.545),
             );
             if self.items.iter().any(|b| b.rect.overlaps(disc, 0.04))
+                || self.fixed.iter().any(|w| w.overlaps(disc, 0.04))
                 || self.b.edges.iter().any(|e| {
                     let n = vec2(e.dir.dx as f32, e.dir.dz as f32);
                     disc.overlaps(
@@ -244,7 +256,7 @@ impl<F: FnMut(Fit) -> bool> Layout<'_, F> {
                             0.,
                         )
                     }))
-                || self.b.stairs.is_some_and(|well| disc.overlaps(well, 0.15))
+                || crate::stairs::reserved(self.b, disc, 0.15)
             {
                 return false;
             }
@@ -756,11 +768,34 @@ pub fn arrange(b: &SolvedBuilding, level: u32, guarded: bool, accept: impl FnMut
         seed: b.seed ^ level.wrapping_mul(3643),
         axes: Axes::new(b.bounds, b.street_dir),
         spots: sites(b, level),
+        fixed: super::fittings(b, level),
         items: vec![],
         seats: vec![],
         accept,
     };
     let address = b.occupant.map_or("", |o| o.address);
+    if let Some(lift) = b.stair_plan.as_ref().and_then(|p| p.lift) {
+        fit.seats.push(lift.lobby);
+    }
+    // These fixed banks need an unoccupied face towards the hall.
+    if level == 0 {
+        let aisle = match address {
+            // At the rear entrance the stair cuts off the east sidestep.
+            // Keep a clear bay between the door and the first landing.
+            "H-A01" => Some((12.0, 1.5, 3.00, 3.0)),
+            "H-E05" => Some((10.5, 21.1, 3.25, 1.5)), // pinball players
+            "H-C10" => Some((2.55, 19.5, 1.50, 4.50)), // inspection line
+            "H-D14" => Some((6., 2.85, 3.75, 1.50)),  // luggage retrieval
+            _ => None,
+        };
+        if let Some((x, z, w, d)) = aisle {
+            fit.seats.push(Rect::new(
+                vec2(b.bounds.x0 + x, b.bounds.z0 + z),
+                0.,
+                vec2(w, d) * 0.5,
+            ));
+        }
+    }
     if level == 0 && b.spec.landmark.is_some() && b.workstation.is_none() {
         if let Some(f) = crate::mesh_builder::equipment_mount(b) {
             let [x, _, z] = f.pt(0., 0., 0.);

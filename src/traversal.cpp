@@ -29,9 +29,8 @@ Level levelOf(const Actor &a,WorldState bits) {
 bool stairwell(Vec at,WorldState bits) {
 #ifdef DC_FULL_DISTRICTS
     for(const auto *s:spatial(bits).get(at).stairs) {
-        const auto q=s->local(at);
-        if(std::abs(q.x)<s->width+radius+.06f && q.z>s->start-radius-.04f &&
-           q.z<s->back+radius+.06f)return true;
+        if(s->onTread(at,radius+.06f))return true;
+        for(const auto &g:s->guards)if(g.contact(s->local(at),radius+.06f))return true;
     }
 #endif
     return false;

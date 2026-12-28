@@ -65,9 +65,10 @@ void render(const string &path,const string &reel) {
                 walker.pos={-152.f+(k<=8?k-4:12-k)*1.22f,-288};
             } else {
                 const auto &s=trial::layout(g.bits.district).stairs.at(0);
-                ear.pos=s.point(-.55f,-2.18f);
-                ear.yaw=std::atan2(-s.axis.x,s.axis.z);
-                walker.pos=s.point(-.55f,-3.25f);
+                ear.pos=s.arrival();
+                auto out=s.runs.empty()?s.axis*(-1.f):s.arrival()-s.point(s.runs.back().b);
+                ear.yaw=std::atan2(out.x,-out.z);
+                walker.pos=ear.pos+out;
                 walker.deck=i<1030 ? 0 : s.height(1)-elevation(walker.pos,g.bits);
                 contact=i>=820 && (i-820)%53==0 && (i-820)/53<8;
             }

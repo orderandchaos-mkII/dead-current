@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Stairs, lifts &amp; landings · Dead Current</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132732;--blue:#075e66;--red:#b33143;--dim:#526066;--l:#bdc3bd;--paper:#f3f1e9;--sheet:#fcfbf6;--sea:#d1e8e2;--pink:#f7dedb;--bar:#112933;--mono:'SFMono-Regular','Cascadia Mono','Liberation Mono',monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main,.inner{max-width:1400px;margin:auto;padding-inline:clamp(16px,4vw,68px)}
+header{background:var(--bar);color:white}
+header .inner,.row,nav,.mark,.rail,.tags,.key,.picker,footer{display:flex;align-items:center;gap:14px}
+header .inner{justify-content:space-between;min-height:64px;gap:12px}
+.mark{font-size:17px;font-weight:800;letter-spacing:-.5px;gap:10px;white-space:nowrap}
+.mark svg{width:36px}
+.mark span{border-left:1px solid #66828a;margin-left:6px;padding-left:16px;font-weight:400;color:#adc4c9}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid var(--l);border-radius:2px;background:var(--sheet);padding:9px 13px;font-size:14px;min-height:40px;font-weight:600}
+button:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #dd7322;outline-offset:3px}
+a{color:var(--blue);text-underline-offset:.15em}
+a:hover{color:var(--red)}
+nav{gap:24px;align-self:stretch}
+nav a{color:#c0ced2;display:flex;align-items:center;text-decoration:none;font-weight:500;font-size:14px;border-bottom:3px solid transparent;padding-top:3px}
+nav a[aria-current],nav a:hover{color:white;border-color:#ff5969}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(32px,3.3vw,52px);letter-spacing:-.055em;line-height:1.07}
+h2{font-size:24px;letter-spacing:-.045em;line-height:1.14}
+h3{font-size:18px;line-height:1.25;letter-spacing:-.02em}
+p{max-width:80ch;text-wrap:pretty}
+section[hidden]{display:none}
+.kicker,.label,th,.id,.scale,.mark span,footer{font:600 11px/1.4 var(--mono);letter-spacing:.075em;text-transform:uppercase}
+.kicker{color:var(--red);margin-bottom:7px}
+.label,th,.scale,footer{color:var(--dim)}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding-block:30px 20px}
+.intro p{max-width:620px;font-size:17px;line-height:1.4}
+.picker{gap:5px}
+select{max-width:100%;appearance:none;background:var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23132732' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat;padding-right:36px}
+.picker select{min-width:0;width:300px}
+.picker button{font-size:20px;line-height:1;width:42px;padding-inline:6px}
+.tags{gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tags a{line-height:30px;padding:1px 12px;border-radius:2px;background:#e1e4dd;text-decoration:none;color:var(--ink);font-size:13px;font-weight:500}
+.tags a[aria-current],.tags a:hover{background:var(--ink);color:white}
+.tags .label{margin-right:7px}
+.duo{display:grid;grid-template-columns:1.12fr 1fr;gap:16px}
+.half{grid-template-columns:1fr 1fr}
+.plate{background:var(--sheet);border-top:3px solid var(--ink);padding:18px 22px;min-width:0}
+.plate .row{justify-content:space-between;flex-wrap:wrap;gap:8px}
+.id{color:var(--red);margin-right:8px;font-size:13px;vertical-align:3px}
+.key{gap:14px;font:600 12px/1.3 var(--mono);letter-spacing:.02em;flex-wrap:wrap}
+.was{color:var(--red)}.new{color:var(--blue)}
+.key span:before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;background:currentColor}
+.graphic svg{display:block;width:100%;font-family:var(--mono);overflow:visible}
+.graphic{align-self:stretch}
+figcaption,.caption{font-size:14px;line-height:1.4;color:var(--dim);margin-top:8px}
+.drawing{display:flex;flex-direction:column;justify-content:space-between}
+.graphic svg text{font-variant-numeric:tabular-nums;font-weight:500}
+.data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--l);padding-top:12px;gap:8px}
+.data b,.data small,.data span{display:block}
+.data b{font-size:clamp(18px,1.75vw,26px);letter-spacing:-.04em;line-height:1.18;white-space:nowrap;font-variant-numeric:tabular-nums}
+.data small{font-size:13px;margin-top:2px}
+.data span{margin-bottom:4px;font-size:10px}
+.site{display:grid;grid-template-columns:1.12fr 1fr;margin-block:16px;gap:16px}
+.brief{background:var(--bar);color:#fff;padding:24px;display:flex;flex-direction:column;gap:14px}
+.brief h2{font-size:clamp(24px,2.2vw,32px)}
+.brief .kicker{color:#9ce5cf;margin:0}
+.brief p{font-size:17px;line-height:1.47}
+.brief .agenda{color:#bbd4da;font-size:14px;margin-top:auto;border-top:1px solid #476168;padding-top:15px}
+.brief select{color:var(--ink);max-width:100%}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;margin-top:8px}
+.split p{font-size:14px}
+.split .graphic svg{max-height:262px}
+#context{min-height:218px;display:grid;place-items:center}
+.group{margin:20px 0}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:12px;margin-top:16px}
+.types a{color:var(--ink);display:flex;flex-direction:column;gap:7px;text-decoration:none;background:var(--sheet);padding:16px;border-top:3px solid var(--ink)}
+.types a:hover{border-color:var(--red)}
+.types a:hover h3{color:var(--red)}
+.types p{font-size:14px}
+.types .label{letter-spacing:0}
+.types svg{height:182px;max-width:100%}
+.types .kicker{margin-top:auto;padding-top:6px;letter-spacing:.02em}
+details{border-block:1px solid var(--l);padding:14px 0}
+summary{font-size:18px;font-weight:bold;letter-spacing:-.03em;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+td,th{padding:10px 10px 10px 0;border-bottom:1px solid var(--l);font-variant-numeric:tabular-nums;vertical-align:top}
+.scroll{overflow:auto}
+.scroll table{min-width:650px}
+footer{justify-content:space-between;border-top:1px solid var(--ink);padding:18px 0 32px;margin-top:36px;flex-wrap:wrap}
+footer a{text-decoration:none}
+strong{font-weight:650}
+.notes p,.notes ul{margin-top:12px}
+.notes ul{padding-left:18px}
+.notes li{margin-bottom:8px}
+.tabular{font-variant-numeric:tabular-nums}
+.space{margin-top:16px}
+svg .hair{stroke-width:1;vector-effect:non-scaling-stroke}
+@media(max-width:980px){
+ .intro{align-items:flex-start;flex-wrap:wrap}
+ .intro p{max-width:68ch}.plate{padding:16px}.split{grid-template-columns:1fr 1.1fr;gap:12px}
+ .plate .scale{font-size:10px}.data{grid-template-columns:1fr 1fr}.data span{margin:0}
+ .mark span{display:none}.picker select{width:min(370px,70vw)}
+ .data b{font-size:22px}.key{font-size:11px}.tags .label{display:none}
+}
+@media(max-width:760px){
+ header .inner{flex-direction:column;align-items:flex-start;padding-top:13px;gap:5px}
+ .mark span{display:block}nav{gap:0;justify-content:space-between}nav a{height:40px;font-size:13px}
+ .duo,.site,.half{grid-template-columns:1fr}.intro{padding-block:22px 12px;gap:12px}
+ .tags{margin-bottom:12px;gap:4px}.tags a{font-size:12px;padding:1px 8px}
+ .picker{width:100%}.picker select{width:100%;flex:1}.plate{padding:14px}.key{font-size:11px}
+ .data{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.data b{font-size:clamp(15px,4.2vw,20px)}
+ .data span{font-size:9px;letter-spacing:0}.data small{font-size:11px}
+ .brief{padding:19px}.brief p{font-size:16px}h2{font-size:21px}
+ .split{grid-template-columns:1fr}.split .graphic svg{max-height:280px}
+ .intro p{font-size:16px}.graphic svg{margin-block:5px}.caption,figcaption{font-size:13px}
+}
+dialog{width:min(98vw,1120px);padding:12px 18px 18px;border:0;color:var(--ink);background:var(--sheet);border-top:4px solid var(--red)}
+dialog::backdrop{background:#081923bf}
+dialog .row{justify-content:space-between}
+#wider{max-width:100%;overflow:auto;max-height:74dvh;margin-top:15px}
+#wider svg{display:block;width:100%;min-width:680px;font-family:var(--mono);font-weight:500}
+.graphic[role=button]{cursor:zoom-in}
+@media(max-width:760px){#wider svg{min-width:630px}dialog{padding:10px}}
+@media(max-width:380px){.mark span{display:none}.data{grid-template-columns:1fr 1fr}.mark span{font-size:9px}.data b{font-size:19px}}
+@media print{
+ @page{size:A3 landscape;margin:10mm}
+ :root{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main,.inner{padding:0;max-width:none}nav,.picker,.tags,details,footer{display:none}
+ .intro{padding:12px 0}.plate{break-inside:avoid}.graphic svg{max-height:295px}
+ .duo,.site{gap:12px}.brief{padding:18px}.mark{padding:10px}
+}
+#scene{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);background:var(--bar);color:white;margin:8px 0 20px}
+#scene img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#16232f}
+#scene .brief{align-self:center;background:transparent;padding:26px;min-width:0}
+#scene .brief h2{font-size:clamp(22px,2.3vw,38px)}
+#scene .brief .kicker{color:#91e5cf}
+#scene .brief .agenda{color:#c1d4db;border-color:#58727d}
+#scene .brief select{color:var(--ink)}
+#fit{margin:18px 0 22px}
+#fit .key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+#fit .row{gap:10px;justify-content:space-between;flex-wrap:wrap}
+#fit .key span:last-child:before{display:none}
+#fit .key span:first-child:before{clip-path:polygon(0 0,100% 50%,0 100%)}
+#photoLink{display:block;width:100%;border:0;padding:0;border-radius:0;background:transparent;cursor:zoom-in;align-self:center;height:auto}
+#wider img{display:block;width:100%;min-width:min(960px,160vw);height:auto}
+#fit .plate{min-width:0}
+#fit .graphic{margin:8px 0 0}
+#fit .duo{margin-top:12px}
+#fit .scale{white-space:nowrap}
+#fit h2{font-size:18px}
+#fit figcaption{line-height:1.5}
+#shaftLabel{margin-top:8px;font-size:14px;color:var(--dim)}
+@media(max-width:850px){#scene{grid-template-columns:1fr}#scene .brief{padding:18px}}
+</style>
+<header>
+ <div class="inner">
+  <div class="mark">
+   <svg viewBox="0 0 44 33" fill="none" aria-hidden="true"><path d="M0 29H12V18H24V7H42" stroke="#ff5465" stroke-width="6"/><path d="M3 3h12M9 9V1" stroke="#fff" stroke-width="2"/></svg>
+   DEAD CURRENT <span>Building studies</span>
+  </div>
+  <nav aria-label="Study">
+   <a href="#HB01" id="surveyLink">Stairs</a><a href="#lifts">Lifts</a><a href="#travel">Escalators &amp; ramps</a><a href="#notes">Field notes</a>
+  </nav>
+ </div>
+</header>
+<main>
+<section id="panel-stairs">
+ <div class="intro">
+  <div><div class="kicker" id="siteLabel"></div><h1 id="name"></h1></div>
+  <div class="picker">
+   <button id="prev" aria-label="Previous building">←</button>
+   <select id="site" aria-label="Choose one of the 68 buildings"></select>
+   <button id="next" aria-label="Next building">→</button>
+  </div>
+ </div>
+ <div class="tags" id="examples">
+  <span class="label">Examples</span>
+  <a href="#HB01">Outpatients</a><a href="#HA10">Cottage</a><a href="#HC03">Public Records</a>
+  <a href="#HB13">Medical Stores</a><a href="#HE01">Market Hall</a>
+  <a href="#PB01">Furnace Control</a><a href="#PH01">Barracks</a><a href="#PH02">Second barracks</a>
+ </div>
+ <div id="scene">
+  <button type="button" id="photoLink" title="Full game view"><img id="photo" width="1280" height="720" style="height:auto" alt=""></button>
+  <div class="brief">
+   <div class="kicker" id="sequence"></div>
+   <h2 id="strategy"></h2>
+   <p id="summary"></p>
+   <div class="row" id="levelBox"><select id="level" aria-label="Choose floor change"></select></div>
+   <p class="agenda" id="routes"></p>
+  </div>
+ </div>
+ <div id="fit">
+  <div class="row">
+   <h2>Furnished floors</h2>
+   <div class="key"><span style="color:#11715e">Entrance</span><span style="color:#263c57">Stair</span><span style="color:#a85615">Lift</span><span style="color:#687c85">Furniture</span><span style="color:#bd1342">● Search &nbsp; ○ Stance</span></div>
+  </div>
+  <p id="shaftLabel"></p>
+  <div class="duo half">
+   <figure class="plate"><div class="row"><h2></h2><div class="scale"></div></div><div id="floorA" class="graphic"></div><figcaption></figcaption></figure>
+   <figure class="plate"><div class="row"><h2></h2><div class="scale"></div></div><div id="floorB" class="graphic"></div><figcaption></figcaption></figure>
+  </div>
+ </div>
+ <div class="duo">
+  <figure class="plate drawing">
+   <div class="row"><h2><span class="id">01</span>First flight</h2><div class="key"><span class="was">Before</span><span class="new">Now</span></div></div>
+   <div class="graphic" id="section"></div>
+   <div class="data" id="cuts"></div>
+   <figcaption id="profile"></figcaption>
+  </figure>
+  <figure class="plate drawing">
+   <div class="row"><h2><span class="id">02</span>Stair plan</h2><div class="scale">Same scale · 1 m grid</div></div>
+   <div id="plan" class="graphic"></div>
+   <div id="sizes" class="data"></div>
+   <figcaption id="foot"></figcaption>
+  </figure>
+ </div>
+ <div class="site">
+  <div class="brief">
+   <div class="kicker">Original design brief</div>
+   <h2 id="briefName"></h2>
+   <p id="reason"></p>
+   <p class="agenda">The floor plans above show the implemented route, fittings and search positions. The original brief also includes ideas for windows and secondary exits.</p>
+  </div>
+  <div class="plate">
+   <div class="row"><h2><span class="id">03</span>Position in the building</h2><div class="scale" id="shell"></div></div>
+   <div class="split">
+    <div class="graphic" id="context"></div>
+    <div><p id="focus"></p>
+     <p class="caption">The former stair is in pink. The teal outline includes the new landings. Box dimensions use the building axes before its street rotation.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+ <figure class="plate group" id="eye">
+  <div class="row"><h2><span class="id">04</span>At eye level</h2>
+   <select id="view" aria-label="Eye-level comparison">
+    <option value="lobby">Approach from the lobby</option>
+    <option value="foot">At the first step</option>
+    <option value="down">Looking down</option>
+   </select>
+  </div>
+  <div class="duo half space">
+   <div><div class="key"><span class="was" id="oldEye"></span></div><div class="graphic" id="oldView"></div></div>
+   <div><div class="key"><span class="new" id="newEye"></span></div><div class="graphic" id="newView"></div></div>
+  </div>
+  <figcaption>Perspective study of the first flight with the game's standing eye height (1.62 m) and unzoomed lens. Both views use the same simplified wall finishes and lighting. The next flight is omitted. The window and finishes are illustrative.</figcaption>
+ </figure>
+ <details id="all">
+  <summary>All 68 stairwells</summary>
+  <div class="scroll">
+   <table><thead><tr><th>Address</th><th>First climb</th><th>Before</th><th>Now</th><th>Clear width</th><th>Form</th><th>Floors</th></tr></thead><tbody id="register"></tbody></table>
+  </div>
+ </details>
+</section>
+<section id="panel-lifts" hidden>
+ <div class="intro">
+  <div><div class="kicker">05 &nbsp; / &nbsp; People and loads</div><h1>Lifts &amp; shafts</h1></div>
+  <p>Start with what has to get upstairs. The door, the space to turn and the destination beyond the landing matter as much as the car.</p>
+ </div>
+ <div class="duo">
+  <figure class="plate drawing">
+   <div class="row"><h2>Inside the car</h2><select aria-label="Lift type" id="car"></select></div>
+   <div id="carSketch" class="graphic"></div>
+   <div class="data" id="carData"></div>
+   <figcaption id="carNote"></figcaption>
+  </figure>
+  <figure class="plate drawing">
+   <div class="row"><h2>Through goods lift</h2><span class="scale">Planning example</span></div>
+   <div class="graphic" id="shaft"></div>
+   <figcaption>A 2,000 kg through-car example has a 2.39 × 3.22 m clear shaft. Allow extra room for the structure and cart turns at both stops. The pit and overhead shown are example allowances for a specific configuration. <a href="https://www.kone.co.uk/Images/KONE_TranSys_DX_Visual_Options-brochure_UK_tcm45-86413.pdf#page=10">KONE planning drawings</a></figcaption>
+  </figure>
+ </div>
+ <div class="duo space notes">
+  <div class="plate">
+   <h2>What actually goes up?</h2>
+   <table class="space"><thead><tr><th>Use</th><th>Car W × D</th><th>Door</th></tr></thead><tbody id="carTable"></tbody></table>
+   <p class="caption">Dimensions are metres. Car sizes are clear inside. See <a href="https://assets.publishing.service.gov.uk/media/66f6c5eec71e42688b65ee11/ADM__V2_with_2024_amendments.pdf#page=40">Approved Document M §3.34</a> and <a href="https://www.england.nhs.uk/wp-content/uploads/2021/05/Lifts.pdf#page=24">NHS HTM 08-02 §§4.9–4.19</a>.</p>
+  </div>
+  <div class="brief">
+   <div class="kicker">In the game</div>
+   <h2>Power is out.</h2>
+   <p>All 27 lifts and hoists have fixed, closed doors on each floor they serve. Every upper room and search stays accessible by stairs.</p>
+   <div class="kicker">If power returns</div>
+   <p>Put a relay cabinet, worn call button and an amber floor indicator in the shared lobby. Carry a low motor sound up the shaft. Let the contactor drop out just before the inner and outer doors part.</p>
+   <p class="agenda">Model a roof motor room on a traction tower or a pump room beside a low-rise hydraulic lift. Reserve the head of the shaft above the last landing and a pit below the lowest one.</p>
+  </div>
+ </div>
+ <div class="duo space notes">
+  <div class="plate"><h2>Public side</h2>
+   <p>Put passenger lifts where the entrance hall opens out, with the stair visible nearby. Allow a clear 1.50 × 1.50 m turning area for a compact lift. Give a busy hospital a deeper lobby off the main route. A bed needs a straight approach or a tested turn.</p>
+   <p>At <a href="#HB01">Outpatients</a> keep the patient queue apart from blood bank deliveries. At the <a href="#PB05">Burns Centre</a> check the stretcher route from the drop-off all the way into surgery.</p>
+   <p class="caption"><a href="https://www.england.nhs.uk/london/wp-content/uploads/2021/05/Health_Building_Note_00-04_-_Circulation_and_communication_spaces_-_updated_April_2013.pdf#page=39">NHS HBN 00-04, chapter 6 and figures 26–28</a></p>
+  </div>
+  <div class="plate"><h2>Service side</h2>
+   <p>Receiving bay → covered cart lane → through lift → upper store. The far door saves reversing a laden cart. Keep goods-only hoists off the player route and give them an obvious guard or shutter.</p>
+   <p>Use a waist-high dumbwaiter for dishes at the <a href="#HD10">Commuter Restaurant</a>. Its matching hatches explain why the kitchen sits below the club. A short-rise platform lift belongs at a constrained retrofit where a ramp would consume the lobby.</p>
+   <p class="caption"><a href="https://www.stannahlifts.co.uk/news/faq-service-lifts-dumbwaiters">Stannah service lifts</a> · <a href="https://assets.publishing.service.gov.uk/media/66f6c5eec71e42688b65ee11/ADM__V2_with_2024_amendments.pdf#page=39">Approved Document M §3.24</a></p>
+  </div>
+ </div>
+</section>
+<section id="panel-travel" hidden>
+ <div class="intro">
+  <div><div class="kicker">06 &nbsp; / &nbsp; Continuous movement</div><h1>Escalators &amp; ramps</h1></div>
+  <p>The size of the crowd and what it’s heading towards decide whether the machinery earns its place. The angled part is only one piece of the footprint.</p>
+ </div>
+ <div class="duo">
+  <figure class="plate drawing">
+   <div class="row"><h2>Escalator section</h2>
+    <select id="escalator" aria-label="Escalator scenario">
+     <option value="station">Rail link · 9.55 m</option>
+     <option value="gate">Rail link with gates · 9.55 m</option>
+     <option value="bridge">Footbridge · 5 m</option>
+     <option value="retail">Retail hall · 3.54 m</option>
+    </select>
+   </div>
+   <div id="escalatorSketch" class="graphic"></div>
+   <div id="escData" class="data"></div>
+   <figcaption id="escText"></figcaption>
+  </figure>
+  <figure class="plate drawing">
+   <div class="row"><h2>Ramp at 1 in 20</h2>
+    <select id="ramp" aria-label="Ramp height">
+     <option value=".45">Shopfront · 0.45 m</option>
+     <option value="1.2">Loading dock · 1.20 m</option>
+     <option value="3.54">First floor · 3.54 m</option>
+     <option value="5.44">Stores · 5.44 m</option>
+    </select>
+   </div>
+   <div id="rampSketch" class="graphic"></div>
+   <div id="rampData" class="data"></div>
+   <figcaption id="rampText"></figcaption>
+  </figure>
+ </div>
+ <div class="duo space">
+  <div class="brief">
+   <div class="kicker">Highcross D03 · West Ticket Concourse</div>
+   <h2>First give the railway a platform.</h2>
+   <p>The ticket hall has one occupied level. The viaduct suggests a rise around 9.55 m to the supporting deck. That’s a scale test for a future passenger link. A real platform would need its own level, structure and connection.</p>
+   <p>The 18 × 36 m hall could act as the lower approach. A long escalator would likely have to project out towards the viaduct. Let the upper crowd disperse onto a separate bridge. Keep the stair and lift visible from the ticket line.</p>
+   <p class="agenda">Allow ribbed steps, flat entry and exit plates, a curved handrail return, deep side trusses, underside panels, machine pit and access hatches. Give the head of the incline a clear ceiling.</p>
+  </div>
+  <div class="plate notes">
+   <h2>Choose the route</h2>
+   <p><strong>Station.</strong> A busy rise over 5 m is a serious escalator or lift candidate. Near 5 m a single up escalator can sit beside a stair capable of carrying traffic in both directions. Keep gates, kiosks and cross traffic out of the landing.</p>
+   <p><strong>Shops.</strong> A second trading floor can support a pair of escalators. At <a href="#HE01">Market Hall</a> only the office is upstairs. A staff stair preserves sightlines along the stalls and the route for barrows.</p>
+   <p><strong>Long level links.</strong> A moving walk suits an extensive interchange or terminal. Keep the stationary path alongside it. Neither district yet has the passenger distance to justify one.</p>
+   <p><strong>Small changes in level.</strong> Grade a forecourt or fold a ramp along a retaining wall. Use a lift for several floors. Separate pedestrian approaches from the angled dock equipment used by freight.</p>
+  </div>
+ </div>
+ <div class="duo space notes">
+  <div class="plate">
+   <h2>Read the escalator drawing</h2>
+   <p>At 30°, horizontal travel along the incline is 1.7321 times the rise. The rail example adds 2.916 m and 3.364 m for the ends. The compact retail example adds 2.215 m and 2.500 m. Both examples show at least 2.30 m vertical clearance.</p>
+   <p>Reserve circulation space beyond both ends. The pink areas use 6 m at a station concourse or platform, 8 m at a ticket barrier and 2.5 m in the retail example. Adding them to the span is a planning allowance across two levels. The exact reference points depend on the equipment.</p>
+   <p class="caption"><a href="https://www.kone.fi/Images/brochure-kone-transitmaster-140_tcm36-18186.pdf#page=12">KONE TransitMaster 140</a> · <a href="https://www.kone.hr/hr/Images/planning-guide-travelmaster-110_tcm122-18111.pdf#page=2">TravelMaster 110</a> · <a href="https://www.networkrail.co.uk/wp-content/uploads/2023/12/NR-GN-CIV-100-03-Station-Capacity-Planning-guidance.pdf#page=66">Station capacity, table 3.10</a></p>
+  </div>
+  <div class="plate">
+   <h2>Read the ramp drawing</h2>
+   <p>The slope is true to scale. For a long rise, the small detail shows how much height a single run gains. The study splits the route equally, caps runs at 10 m and adds 1.50 m of level space at both ends and every break. Enlarged passing spaces add more.</p>
+   <p>One short 2 m run can be much steeper than a long one. England’s guidance pairs 2 m with 1 in 12, 5 m with 1 in 15 and 10 m with 1 in 20. A single 1 in 12 slope through a full storey would give a very different impression.</p>
+   <p class="caption"><a href="https://assets.publishing.service.gov.uk/media/66f6c5eec71e42688b65ee11/ADM__V2_with_2024_amendments.pdf#page=21">Approved Document M, table 1</a> · <a href="https://www.networkrail.co.uk/wp-content/uploads/2022/11/Vertical-Circulation.pdf">Network Rail vertical circulation, §§2.3–3.3</a></p>
+  </div>
+ </div>
+</section>
+<section id="panel-notes" hidden>
+ <div class="intro">
+  <div><div class="kicker">07 &nbsp; / &nbsp; Field notes</div><h1>Design the route first.</h1></div>
+  <p>Choose who goes upstairs, what they carry and where they should come out. Reserve that space on every floor before laying out the rooms.</p>
+ </div>
+ <div class="duo">
+  <div class="brief">
+   <div class="kicker">Two districts &nbsp; / &nbsp; 84 floor changes</div>
+   <h2>The original 68 corner stairs</h2>
+   <p>The original 1.48 m run served everything from a flat to a factory office. Forty climbs exceeded 50°. Every flight had less than 190 mm of going and more than 190 mm of rise.</p>
+   <p>At Outpatients the old flight rose 1.77 m in just 1.48 m. The player’s centre had only 200 mm of room to turn past the rail. The new flight rises the same distance in 3 m and ends on a 2 m landing.</p>
+   <p class="agenda">Highcross has 50 wells and 65 climbs. Blackpine has 18 wells and 19 climbs. The atlas now links 168 supply and contract markers to those routes.</p>
+  </div>
+  <figure class="plate drawing">
+   <div class="row"><h2>The turn</h2><span class="scale">Player centre · plan</span></div>
+   <div id="turn" class="graphic"></div>
+   <figcaption>The pink strip includes the engine’s 40 mm allowance at the rail. The teal strip shows the 1.28 m left after a 720 mm body turns on a 2.00 m landing, before any extra allowance.</figcaption>
+  </figure>
+ </div>
+ <div class="plate notes space"><h2>Which stair fits the route?</h2>
+  <p>Compare the ground-floor footprints at one scale. Each drawing opens the corresponding building, including the height change and the way up from the entrance.</p></div>
+ <div class="types" id="typeLibrary"></div>
+ <div class="plate notes space">
+  <h2>What feels right under a boot?</h2>
+  <p>The <strong>rise</strong> is the vertical step. The <strong>going</strong> is the horizontal distance between successive front edges. A lip can make the tread board deeper without adding any going. <strong>Pitch</strong> is the angle along those edges.</p>
+  <div class="scroll space">
+   <table>
+    <thead><tr><th>Route</th><th>Reference rise</th><th>Reference going</th><th>Study clear width</th><th>Application</th></tr></thead>
+    <tbody>
+     <tr><td>Private</td><td>150–220 mm</td><td>220–300 mm</td><td>1.10–1.15 m</td><td>Inside one dwelling. Max 42° in the reference.</td></tr>
+     <tr><td>General</td><td>150–170 mm</td><td>250–400 mm</td><td>1.25–1.80 m</td><td>Shared homes, offices, staff routes, shops and barracks.</td></tr>
+     <tr><td>Utility</td><td>150–190 mm</td><td>250–400 mm</td><td>1.25 m</td><td>Occasional access to plant and inspections.</td></tr>
+     <tr><td>Healthcare</td><td>150–170 mm</td><td>280 mm minimum</td><td>1.70–1.80 m</td><td>Patient stair with a 300 mm going. Transfer patients by lift.</td></tr>
+     <tr><td>Station</td><td>150–170 mm</td><td>280–425 mm</td><td>1.80 m per lane</td><td>Consider two channels for heavy flows. Size by demand.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="caption">The first two measurement columns draw on <a href="https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/996860/Approved_Document_K.pdf#page=15">England’s Approved Document K, table 1.1</a>, <a href="https://www.england.nhs.uk/london/wp-content/uploads/2021/05/Health_Building_Note_00-04_-_Circulation_and_communication_spaces_-_updated_April_2013.pdf#page=33">NHS HBN 00-04, chapter 5</a> and <a href="https://www.networkrail.co.uk/wp-content/uploads/2022/11/Vertical-Circulation.pdf#page=34">Network Rail §3.3.7</a>. Widths are game design choices. These contemporary references give scale to fictional 1991 buildings. The sketches are for level design only.</p>
+ </div>
+ <div class="duo space notes">
+  <div class="plate">
+   <h2>The space around the stair</h2>
+   <p>For ordinary non-domestic stairs the English reference gives 1.20 m between enclosing sides and 1.00 m between rails. Split flights wider than 2 m. General access usually stops at 12 risers between landings. Utility can extend to 16.</p>
+   <p>Leave a level landing at least as deep as the flight is wide, with a minimum 1.20 m unobstructed length outside dwellings. Provide 2 m clear overhead measured vertically from the pitch line. Run handrails 0.90–1.00 m high, both sides from a metre wide.</p>
+   <p class="caption"><a href="https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/996860/Approved_Document_K.pdf#page=18">Approved Document K, §§1.11–1.23, 1.34</a>. See the reference for exceptions and special stair uses.</p>
+  </div>
+  <div class="plate">
+   <h2>How wide feels playable?</h2>
+   <p>Two 720 mm bodies side by side occupy 1.44 m before allowing for any movement. At 1.50 m the pair have only 60 mm left between them and the rails. At 1.80 m that grows to 360 mm.</p>
+   <p>Keep some short private flights deliberately single file. Use 1.65–1.80 m between rails when patrols, squadmates or patients need to pass. Widen the landing beside a lift or busy doorway again. Test turns with a carried weapon, a body on the floor and someone coming down.</p>
+  </div>
+ </div>
+ <div class="duo space notes">
+  <div class="plate"><h2>From the street to the landing</h2>
+   <ul>
+    <li><strong>Street steps.</strong> Let the level change follow the site. At a 450 mm plinth, try three equal 150 mm rises, two 320 mm goings, a door platform and a separate graded approach.</li>
+    <li><strong>Flight.</strong> A continuous run between landings. Try 8–12 rises on a main route. Two rises plus a going should land between 550 and 700 mm. Keep the tread edges easy to pick out in low light.</li>
+    <li><strong>Staircase.</strong> Flights, landings, supports, rails and guards working together. A square landing lets a person stop, turn or pass. Keep door swings, bins and loot out of this space.</li>
+    <li><strong>Stairwell.</strong> The opening or enclosure through the floors. Stack it vertically. Leave space for the slab, beams, rail fixings and light. Aim for 2.30 m of clear headroom at the tightest point.</li>
+   </ul>
+   <p class="caption"><a href="https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/996860/Approved_Document_K.pdf#page=17">Approved Document K, §§1.7–1.35</a> · <a href="https://www.hse.gov.uk/printing/slips/stairs.htm">HSE workplace stair guidance</a></p>
+  </div>
+  <div class="plate"><h2>Where a corner makes sense</h2>
+   <p>A tower at the far end of a hotel corridor can lead directly to the yard. A public stair belongs at the desk or hall people already recognise. A private stair can disappear into a narrow entrance passage.</p>
+   <p>An open gallery lets you hear the floor above and watch someone cross it. A solid stair enclosure cuts sight and muffles the landing. Give larger properties a second route with its own exit and purpose. The two arms of one divided stair still share a landing.</p>
+   <p>Use a spiral only for a convincing special case, such as the outside of a tank. A ladder to a maintenance hatch is a different movement problem. Keep required objectives on ordinary routes.</p>
+   <p class="caption"><a href="https://www.gov.uk/government/publications/fire-safety-risk-assessment-offices-and-shops/fire-safety-risk-assessment-offices-and-shops-accessible">UK guidance on open and protected stairs</a> · <a href="https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.25">US industrial comparison, §1910.25(b)</a></p>
+  </div>
+ </div>
+ <div class="plate notes space">
+  <h2>Built precedents for 1991</h2>
+  <p><a href="https://historicengland.org.uk/listing/the-list/list-entry/1246881">Park Hill, Sheffield</a> places stairs and lifts at junctions. Long decks connect homes across separate blocks. Give <a href="#HF12">Union Housing</a> a short shared street with a window at its decision point.</p>
+  <p><a href="https://rshp.com/projects/office/lloyds-of-london/">Lloyd’s, London</a> combines an open central escalator system with perimeter service towers. Let <a href="#HC03">Public Records</a> advertise its public stair through a tall hall while archivists have a separate route.</p>
+  <p><a href="https://historicengland.org.uk/listing/the-list/list-entry/1478905">Fiddler’s Ferry Power Station</a> connects offices by bridge and serves boiler platforms with stairs and a lift. At <a href="#PB01">Furnace Control</a>, let a walk from the lab reveal the plant below before it reaches the stair.</p>
+ </div>
+ <div class="duo space notes">
+  <div class="plate"><h2>Why the steps matter</h2>
+   <p>In a <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7739576/">controlled stair-gait study</a> with goings from 175 to 325 mm, smaller goings slowed people and increased foot overhang. On the way down they also turned their torsos more. In the earlier build, 44 climbs had less than 175 mm of going. Every new flight has at least 250 mm.</p>
+   <p>Use that observation for the descending animation. Plant the whole boot where possible. Let shoulders turn ahead of the pelvis at a landing. Keep the view smooth and give boots a distinct landing sound on terrazzo, wood and steel.</p>
+   <p class="caption"><a href="https://assets.publishing.service.gov.uk/media/6900a48684b816d72cb9aa56/Evidence_to_support_potential_changes_to_Approved_Document_K_guidance_on_domestic_stairs.pdf">UK domestic stair evidence review</a> · <a href="https://book.leveldesignbook.com/process/blockout/metrics">The Level Design Book, player metrics</a></p>
+  </div>
+  <div class="plate"><h2>How to read the survey</h2>
+   <p>Each comparison uses the same floor heights. The first finished floor starts 60 mm above base. Above that, the full storey height applies. The old stair divided 1.48 m into equal tread strips, including a final strip flush with the landing.</p>
+   <p>The new flight ends on the landing. For 11 risers there are 10 separate goings. We allow 100 mm on each side for hands and rails. The drawings reserve both landing levels in plan. They exclude external wall thickness.</p>
+   <p>The furnished plans use the exported room geometry. The native route test climbs the stairs, reaches the upper searches and walks back down. The lift shafts are closed and stairs serve each playable floor.</p>
+  </div>
+ </div>
+</section>
+<footer><span>Dead Current &nbsp; / &nbsp; Vertical circulation &nbsp; · &nbsp; Design study</span><a href="#notes">Sources &amp; method ↗</a></footer>
+</main>
+<dialog id="detail" aria-label="Enlarged diagram">
+ <div class="row"><b id="diagramTitle">Drawing</b><button id="close">Close ×</button></div>
+ <div id="wider"></div>
+</dialog>
+<script src="floors.js"></script>
+<script src="../../../docs/atlas/circulation.js"></script>
+<script src="rooms.js"></script>
+<script id="survey" type="application/json">
+{
+"HA01":{"name":"Tenants' Union","floors":["Tenants' union","Rent appeals"],"h":3.9,"size":[21,15],"old":[-9,-6,0,-1],"doors":[[0,-7.36,1.53],[0,7.36,1.8]],"pins":2,"jobs":[]},
+"HA03":{"name":"Night nurse's maisonette","floors":["Night nurse's maisonette","Two sisters' room","Radio enthusiast"],"h":3.3,"size":[24,15],"old":[10.5,6,0,1],"doors":[[-1.5,-7.36,1.68],[-1.5,7.36,1.68]],"pins":4,"jobs":[]},
+"HA04":{"name":"Breakfast room","floors":["Breakfast room","Dressmaker's landing"],"h":3.2,"size":[15,24],"old":[6,-10.5,1,0],"doors":[[-7.36,-1.5,1.58],[7.36,-1.5,1.53]],"pins":2,"jobs":[]},
+"HA06":{"name":"Block 17 porter","floors":["Block 17 porter","Video club flat","Porter's bachelor flat"],"h":3.3,"size":[15,21],"old":[-6,-9,-1,0],"doors":[[-7.36,0,1.57],[7.36,0,1.58]],"pins":4,"jobs":[]},
+"HA09":{"name":"Estate dispensary","floors":["Estate dispensary","Health visitor"],"h":3.6,"size":[15,15],"old":[6,-6,1,0],"doors":[[-7.36,0,1.8],[7.36,0,1.74]],"pins":2,"jobs":[]},
+"HA10":{"name":"Boilerman's cottage","floors":["Boilerman's cottage","Watch room"],"h":3.2,"size":[15,15],"old":[6,-6,0,-1],"doors":[[0,-7.36,1.65],[0,7.36,1.65]],"pins":2,"jobs":[]},
+"HA11":{"name":"Braided rug flat","floors":["Braided rug flat","Model maker's room"],"h":3.2,"size":[15,24],"old":[-6,-10.5,-1,0],"doors":[[-7.36,-1.5,1.58],[7.36,-1.5,1.53]],"pins":2,"jobs":[]},
+"HA12":{"name":"Newspaper library","floors":["Newspaper library","Local circular"],"h":3.5,"size":[18,15],"old":[-7.5,-6,0,-1],"doors":[[-1.5,-7.36,1.53],[-1.5,7.36,1.8]],"pins":2,"jobs":[]},
+"HA13":{"name":"Block 22 refuge","floors":["Block 22 refuge","Caretaker's flat","Lodger's studio"],"h":3.3,"size":[18,15],"old":[-7.5,-6,-1,0],"doors":[[-8.86,0,1.53],[8.86,0,1.58]],"pins":4,"jobs":[]},
+"HA15":{"name":"Overnight laundry","floors":["Overnight laundry","Temporary lodging"],"h":3.6,"size":[18,15],"old":[-7.5,-6,0,-1],"doors":[[-1.5,-7.36,1.66],[-1.5,7.36,1.8]],"pins":2,"jobs":[]},
+"HA16":{"name":"Collection counter","floors":["Collection counter","Postal orders"],"h":3.6,"size":[18,12],"old":[-7.5,-4.5,0,-1],"doors":[[-1.5,-5.86,1.68],[-1.5,5.86,1.8]],"pins":2,"jobs":[]},
+"HA17":{"name":"Video rental and TV repair","floors":["Video rental and TV repair","Rental accounts"],"h":3.6,"size":[15,18],"old":[-6,-7.5,-1,0],"doors":[[-7.36,-1.5,1.59],[7.36,-1.5,1.8]],"pins":2,"jobs":[]},
+"HB01":{"name":"Outpatients","floors":["Outpatients","Blood bank","Patient registry"],"h":3.6,"size":[21,27],"old":[9,-12,1,0],"doors":[[-10.36,0,1.8],[10.36,0,1.53]],"pins":4,"jobs":["M1"]},
+"HB02":{"name":"Benefit office","floors":["Benefit office","Unclaimed cheques"],"h":3.6,"size":[21,15],"old":[-9,6,0,1],"doors":[[0,-7.36,1.8],[0,7.36,1.53]],"pins":2,"jobs":[]},
+"HB03":{"name":"Visiting families","floors":["Visiting families","Family accommodation","Long stay rooms"],"h":3.4,"size":[18,27],"old":[-7.5,-12,-1,0],"doors":[[-8.86,0,1.61],[8.86,0,1.8]],"pins":4,"jobs":[]},
+"HB05":{"name":"Pathology","floors":["Pathology","Pathology library"],"h":3.6,"size":[18,18],"old":[-7.5,7.5,0,1],"doors":[[-1.5,-8.86,1.8],[-1.5,8.86,1.73]],"pins":2,"jobs":[]},
+"HB08":{"name":"Ambulance control","floors":["Ambulance control","Mutual aid dispatch"],"h":4.8,"size":[24,18],"old":[-10.5,-7.5,0,-1],"doors":[[-10.5,8.86,2.28],[-7.5,8.86,2.28],[-1.5,-8.86,2.15],[-1.5,8.86,2.25]],"pins":2,"jobs":[]},
+"HB10":{"name":"Residents' hall","floors":["Residents' hall","Night registrar's quarters","Junior doctors"],"h":3.4,"size":[18,18],"old":[-7.5,7.5,0,1],"doors":[[-1.5,-8.86,1.8],[-1.5,8.86,1.76]],"pins":4,"jobs":[]},
+"HB12":{"name":"Animal bite unit","floors":["Animal bite unit","Observation"],"h":3.6,"size":[18,15],"old":[-7.5,-6,0,-1],"doors":[[-1.5,-7.36,1.53],[-1.5,7.36,1.8]],"pins":2,"jobs":[]},
+"HB13":{"name":"Medical stores","floors":["Medical stores","Stores dispatcher"],"h":5.5,"size":[21,27],"old":[9,-12,1,0],"doors":[[-10.36,-12,2.28],[-10.36,-9,2.28],[-10.36,0,2.25],[10.36,0,2.15]],"pins":2,"jobs":[]},
+"HB15":{"name":"Technical library","floors":["Technical library","Microfiche copy service","Talking books"],"h":3.9,"size":[21,18],"old":[9,-7.5,1,0],"doors":[[-10.36,-1.5,1.8],[10.36,-1.5,1.67]],"pins":4,"jobs":[]},
+"HB17":{"name":"Night porter grill","floors":["Night porter grill","Staff social club"],"h":3.6,"size":[24,15],"old":[-10.5,-6,0,-1],"doors":[[-1.5,-7.36,1.53],[-1.5,7.36,1.8]],"pins":2,"jobs":[]},
+"HB18":{"name":"Ambulance flats","floors":["Ambulance flats","South-facing flat"],"h":3.3,"size":[15,15],"old":[6,6,0,1],"doors":[[0,-7.36,1.64],[0,7.36,1.64]],"pins":2,"jobs":[]},
+"HC01":{"name":"Control Room","floors":["Control room","Signal engineers","Interlocking diagrams"],"h":3.6,"size":[30,30],"old":[-13.5,-13.5,-1,0],"doors":[[-14.86,-1.5,1.53],[14.86,-1.5,1.8]],"pins":4,"jobs":[]},
+"HC03":{"name":"Public Records","floors":["Public records","Drawing office","Municipal survey archive"],"h":3.9,"size":[33,36],"old":[-15,-16.5,-1,0],"doors":[[-16.36,-1.5,1.53],[16.36,-1.5,1.8]],"pins":4,"jobs":[]},
+"HC07":{"name":"Land registry","floors":["Land registry","Title disputes"],"h":3.5,"size":[15,24],"old":[6,-10.5,1,0],"doors":[[-7.36,-1.5,1.8],[7.36,-1.5,1.65]],"pins":2,"jobs":[]},
+"HC10":{"name":"Vault intake","floors":["Vault intake","Deed bundles"],"h":5.5,"size":[24,27],"old":[-10.5,-12,-1,0],"doors":[[-11.86,0,2.15],[11.86,-12,2.28],[11.86,-9,2.28],[11.86,0,2.25]],"pins":2,"jobs":[]},
+"HC13":{"name":"Enamel sign works","floors":["Enamel sign works","Lettering studio"],"h":4.6,"size":[18,21],"old":[-7.5,-9,0,-1],"doors":[[-7.5,10.36,2.28],[-4.5,10.36,2.28],[-1.5,-10.36,2.15],[-1.5,10.36,2.25]],"pins":2,"jobs":[]},
+"HD01":{"name":"Parcel Exchange","floors":["Parcel exchange","Missing mail"],"h":5.5,"size":[33,27],"old":[-15,-12,-1,0],"doors":[[-16.36,0,2.15],[16.36,-12,2.28],[16.36,-9,2.28],[16.36,0,2.25]],"pins":2,"jobs":[]},
+"HD02":{"name":"Poste restante","floors":["Poste restante","Telex booths"],"h":3.6,"size":[21,15],"old":[-9,6,0,1],"doors":[[0,-7.36,1.8],[0,7.36,1.62]],"pins":2,"jobs":[]},
+"HD06":{"name":"Railway hotel","floors":["Railway hotel","Railway lodgings","Radio inspector","Overflow beds"],"h":3.4,"size":[24,18],"old":[-10.5,-7.5,0,-1],"doors":[[-1.5,-8.86,1.53],[-1.5,8.86,1.8]],"pins":6,"jobs":[]},
+"HD10":{"name":"Commuter restaurant","floors":["Commuter restaurant","Railwaymen's club"],"h":3.6,"size":[21,21],"old":[-9,9,0,1],"doors":[[0,-10.36,1.8],[0,10.36,1.63]],"pins":2,"jobs":[]},
+"HD14":{"name":"Unclaimed luggage","floors":["Unclaimed luggage","Parcel tracing"],"h":3.6,"size":[21,21],"old":[9,-9,1,0],"doors":[[-10.36,0,1.8],[10.36,0,1.62]],"pins":2,"jobs":[]},
+"HE01":{"name":"Market Hall","floors":["Market hall","Traders' office"],"h":3.6,"size":[39,24],"old":[-18,10.5,0,1],"doors":[[0,-11.86,1.8],[0,11.86,1.53]],"pins":2,"jobs":[]},
+"HE05":{"name":"Pinball club","floors":["Pinball club","Board repair"],"h":3.7,"size":[21,24],"old":[9,-10.5,1,0],"doors":[[-10.36,-1.5,1.8],[10.36,-1.5,1.53]],"pins":2,"jobs":[]},
+"HE10":{"name":"Music cafe","floors":["Music cafe","Record dealer's studio"],"h":3.6,"size":[24,18],"old":[-10.5,-7.5,0,-1],"doors":[[-1.5,-8.86,1.61],[-1.5,8.86,1.8]],"pins":2,"jobs":[]},
+"HE11":{"name":"Coach hotel","floors":["Coach hotel","Travelling sales","Top floor suite"],"h":3.4,"size":[18,27],"old":[7.5,-12,1,0],"doors":[[-8.86,0,1.8],[8.86,0,1.74]],"pins":4,"jobs":[]},
+"HE12":{"name":"South arcade flats","floors":["South arcade flats","Cassette collector","Bookkeeper's home"],"h":3.3,"size":[24,18],"old":[-10.5,-7.5,-1,0],"doors":[[-11.86,-1.5,1.58],[11.86,-1.5,1.57]],"pins":4,"jobs":[]},
+"HE13":{"name":"Photo lab","floors":["Photo lab","Proofing room"],"h":3.5,"size":[24,15],"old":[-10.5,-6,0,-1],"doors":[[-1.5,-7.36,1.53],[-1.5,7.36,1.8]],"pins":2,"jobs":[]},
+"HE15":{"name":"Grocer's rooms","floors":["Grocer's rooms","Corner bedroom"],"h":3.3,"size":[15,21],"old":[6,-9,1,0],"doors":[[-7.36,0,1.68],[7.36,0,1.68]],"pins":2,"jobs":[]},
+"HE17":{"name":"Yard cafe","floors":["Yard cafe","Cafe owner's rooms"],"h":3.2,"size":[12,18],"old":[-4.5,-7.5,-1,0],"doors":[[-1.5,-8.86,1.7],[-1.5,8.86,1.7]],"pins":2,"jobs":[]},
+"HE18":{"name":"Terminus boarding house","floors":["Terminus boarding house","Short stay rooms"],"h":3.4,"size":[21,21],"old":[-9,9,0,1],"doors":[[0,-10.36,1.8],[0,10.36,1.64]],"pins":2,"jobs":[]},
+"HF01":{"name":"District Heat","floors":["District heat","Boiler watch"],"h":4.6,"size":[36,30],"old":[16.5,-13.5,1,0],"doors":[[-17.86,-13.5,2.28],[-17.86,-10.5,2.28],[-17.86,-1.5,2.25],[17.86,-1.5,2.15]],"pins":2,"jobs":[]},
+"HF02":{"name":"Heating accounts","floors":["Heating accounts","Meter records"],"h":3.6,"size":[21,15],"old":[-9,6,0,1],"doors":[[0,-7.36,1.8],[0,7.36,1.53]],"pins":2,"jobs":[]},
+"HF05":{"name":"Valve store","floors":["Valve store","Parts desk"],"h":5.5,"size":[30,21],"old":[-13.5,9,0,1],"doors":[[-13.5,-10.36,2.28],[-10.5,-10.36,2.28],[-1.5,-10.36,2.25],[-1.5,10.36,2.15]],"pins":2,"jobs":["V5"]},
+"HF08":{"name":"Motor rewind","floors":["Motor rewind","Service schedules"],"h":4.6,"size":[18,27],"old":[-7.5,-12,0,-1],"doors":[[-7.5,13.36,2.28],[-4.5,13.36,2.28],[-1.5,-13.36,2.15],[-1.5,13.36,2.25]],"pins":2,"jobs":["V+4"]},
+"HF12":{"name":"Union housing","floors":["Union housing","Night shift family","Exam room"],"h":3.3,"size":[24,30],"old":[10.5,-13.5,1,0],"doors":[[-11.86,-1.5,1.58],[11.86,-1.5,1.53]],"pins":4,"jobs":[]},
+"HF14":{"name":"South end hotel","floors":["South end hotel","Stranded passengers","Watch command"],"h":3.4,"size":[21,15],"old":[-9,-6,0,-1],"doors":[[0,-7.36,1.64],[0,7.36,1.8]],"pins":4,"jobs":[]},
+"HF16":{"name":"Warden's flat","floors":["Warden's flat","Intercept post"],"h":3.3,"size":[27,18],"old":[-12,7.5,0,1],"doors":[[0,-8.86,1.73],[0,8.86,1.73]],"pins":2,"jobs":[]},
+"HF17":{"name":"South facing bedsit","floors":["South facing bedsit","Pianist's flat"],"h":3.2,"size":[21,15],"old":[-9,-6,0,-1],"doors":[[0,-7.36,1.77],[0,7.36,1.77]],"pins":2,"jobs":[]},
+"PA01":{"name":"Dispatch Scales","floors":["Dispatch scales","Forest survey office"],"h":3.6,"size":[18,15],"old":[-7.5,-6,0,-1],"doors":[[-1.5,-7.36,1.53],[-1.5,7.36,1.8]],"pins":2,"jobs":["I2"]},
+"PA05":{"name":"Foreman’s kitchen","floors":["Foreman’s kitchen","Night watch flat"],"h":3.2,"size":[21,18],"old":[9,7.5,0,1],"doors":[[0,-8.86,1.58],[0,8.86,1.53]],"pins":2,"jobs":[]},
+"PA09":{"name":"Forester’s cottage","floors":["Forester’s cottage","Loft and gun cabinet"],"h":3.3,"size":[18,18],"old":[-7.5,-7.5,0,-1],"doors":[[-1.5,-8.86,1.74],[-1.5,8.86,1.74]],"pins":2,"jobs":[]},
+"PB01":{"name":"Furnace Control","floors":["Furnace control","Metallurgy lab"],"h":4.6,"size":[24,15],"old":[-10.5,-6,0,-1],"doors":[[-10.5,7.36,2.28],[-7.5,7.36,2.28],[-1.5,-7.36,2.15],[-1.5,7.36,2.25]],"pins":2,"jobs":[]},
+"PB05":{"name":"Burns centre","floors":["Burns centre","Shift surgery"],"h":3.6,"size":[18,18],"old":[-7.5,-7.5,0,-1],"doors":[[-1.5,-8.86,1.69],[-1.5,8.86,1.8]],"pins":2,"jobs":[]},
+"PB12":{"name":"Ropeway control","floors":["Ropeway control","Winch inspector"],"h":3.2,"size":[21,15],"old":[-9,-6,0,-1],"doors":[[0,-7.36,1.53],[0,7.36,1.58]],"pins":2,"jobs":[]},
+"PC01":{"name":"Kerr's Toolroom","floors":["Kerr’s toolroom","Kerr’s flat"],"h":4.6,"size":[24,24],"old":[-10.5,10.5,0,1],"doors":[[-10.5,-11.86,2.28],[-7.5,-11.86,2.28],[-1.5,-11.86,2.25],[-1.5,11.86,2.15]],"pins":2,"jobs":[]},
+"PC09":{"name":"Tow driver’s house","floors":["Tow driver’s house","Model cars"],"h":3.3,"size":[21,18],"old":[9,-7.5,0,-1],"doors":[[0,-8.86,1.64],[0,8.86,1.64]],"pins":2,"jobs":[]},
+"PD01":{"name":"Traffic Office","floors":["Traffic office","Spur interlocking"],"h":3.6,"size":[18,27],"old":[-7.5,-12,-1,0],"doors":[[-8.86,0,1.53],[8.86,0,1.8]],"pins":2,"jobs":[]},
+"PE01":{"name":"Armour Inspection","floors":["Armour inspection","Vehicle registry"],"h":4.8,"size":[24,18],"old":[-10.5,-7.5,0,-1],"doors":[[-10.5,8.86,2.28],[-7.5,8.86,2.28],[-1.5,-8.86,2.15],[-1.5,8.86,2.25]],"pins":2,"jobs":[]},
+"PF01":{"name":"Sight Assembly","floors":["Sight assembly","Acceptance lab"],"h":4.6,"size":[27,18],"old":[-12,-7.5,0,-1],"doors":[[-12,8.86,2.28],[-9,8.86,2.28],[0,-8.86,2.15],[0,8.86,2.25]],"pins":2,"jobs":[]},
+"PG01":{"name":"Works canteen","floors":["Works canteen","Union rooms"],"h":3.5,"size":[27,24],"old":[12,-10.5,0,-1],"doors":[[-13.36,-1.5,1.61],[13.36,-1.5,1.8]],"pins":2,"jobs":[]},
+"PG02":{"name":"Boilerman’s flat","floors":["Boilerman’s flat","Family loft"],"h":3.2,"size":[18,21],"old":[7.5,-9,1,0],"doors":[[-8.86,0,1.61],[8.86,0,1.61]],"pins":2,"jobs":[]},
+"PG04":{"name":"Lodgers’ kitchen","floors":["Lodgers’ kitchen","Bunk floor","Union listening room"],"h":3.3,"size":[21,21],"old":[-9,9,0,1],"doors":[[0,-10.36,1.66],[0,10.36,1.66]],"pins":4,"jobs":[]},
+"PG09":{"name":"Outfall watch","floors":["Outfall watch","Warden’s room"],"h":3.2,"size":[18,24],"old":[-7.5,-10.5,-1,0],"doors":[[-8.86,-1.5,1.7],[8.86,-1.5,1.7]],"pins":2,"jobs":[]},
+"PH01":{"name":"Barracks One","floors":["Barracks one","East dormitory"],"h":3.3,"size":[21,30],"old":[9,-13.5,1,0],"doors":[[-10.36,-1.5,1.58],[10.36,-1.5,1.53]],"pins":2,"jobs":[]},
+"PH02":{"name":"Barracks two","floors":["Barracks two","Duty bunks"],"h":3.3,"size":[21,27],"old":[9,-12,1,0],"doors":[[-10.36,0,1.63],[10.36,0,1.63]],"pins":2,"jobs":[]},
+"PH07":{"name":"Radio command","floors":["Radio command","Operations room"],"h":3.6,"size":[18,21],"old":[7.5,-9,1,0],"doors":[[-8.86,0,1.8],[8.86,0,1.64]],"pins":2,"jobs":[]}
+}
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const survey=JSON.parse($('survey').textContent)
+const ids=Object.keys(survey)
+
+// Outline positions in the local floor plan, measured from its centre.
+// Quarter turns are clockwise from the top of the drawing. No game data is written.
+const briefs={
+// Highcross · North Steps
+HA01:'Put the first flight beside the union reception desk. Turn towards the appeals queue behind a screen so callers can wait out of the through route.',
+HA03:'Give the three homes a shared landing with a tall strip window. Open the upper doors off the gallery so nobody cuts across the nurse’s living room.',
+HA04:'Rise beside the breakfast room wall. Turn under the front window towards the sewing room and tuck a closed linen cupboard under the high end.',
+HA06:'Let the porter see the entrance to the stair from the desk. A glazed lobby separates the upstairs tenants from people crossing to the rear door.',
+HA09:'Start at the end of the dispensary queue, with a small passenger lift alongside. Patients should reach the visitor upstairs without passing through stock.',
+HA10:'Climb along the party wall off a short entrance hall. Coat hooks and the cupboard are on the low side. The upper door opens into the watch room.',
+HA11:'Turn off the side hall at the rug rack. Give the model maker a deep sill at the elbow, with the upper door clear of the workbench.',
+HA12:'Run beside the library stacks with daylight at the intermediate landing. A short gallery reaches the newspaper office. Keep carts against the shelving.',
+HA13:'Build a glazed stair tower into the long face of the block. Refuge, caretaker and lodger each get a different front door off the same lit core.',
+HA15:'Split off the lodging entrance before the washing machines. Turn over the service wall and muffle the dryers behind a solid upper door.',
+HA16:'Set the staff stair behind the collection counter. A locked screen at ground level separates postal orders and the public queue.',
+HA17:'Start behind the returns hatch, turn above the repair partition and arrive beside accounts. Leave the aisle between the two shop doors open.',
+// Highcross · hospital
+HB01:'Face the patient entrance with a shared stair and passenger lift beside reception. Behind the blood bank, keep the trolley route and a second enclosed stair on the service side.',
+HB02:'Show the stair from reception across the waiting room. Screen the upper cheque counter from the open well and bring the passenger lift to the same landing.',
+HB03:'Run a shared stair and passenger lift from the visitors’ lobby. A half-landing window faces the garden. Each accommodation floor opens into a short quiet corridor.',
+HB05:'Turn at the clean end of pathology, outside the specimen room. The upper library door is offset from the bench line. Send samples by a separate small service lift.',
+HB08:'Keep the vehicle bays full height. Fold three flights around a framed opening beside dispatch and bring the upper walk to glazing over the crew entrance.',
+HB10:'Give the residents a daylit landing beside the common room. Stack the landing and a quiet passenger lift at the corridor junction on both upper floors.',
+HB12:'Place observation above a controlled lobby. Allow a stretcher lift and a straight trolley approach on the treatment side, clear of the waiting chairs.',
+HB13:'Climb to the dispatcher on three sides of a lightwell. A through-car goods lift faces the receiving apron across the aisle. Preserve a straight van-to-cage route.',
+HB15:'Make the stair overlook a reading court. Put the lift at its landing and the archive stair behind the copy room. Readers can see the next floor from the catalogue.',
+HB17:'Take a stair off the side of the dining room, then turn into the social club through a sound lobby. Use a server hatch above the kitchen for trays.',
+HB18:'Use an entrance shared by the flats beside a long strip of wired glass. The upper landing faces a cupboard wall before turning to the flat door.',
+// Highcross · administration
+HC01:'Group the stair, cable riser and lift beside the signal desk. Keep the engineers’ crossing clear behind the consoles. An end stair takes maintenance crews down to the yard.',
+HC03:'Face the public counter across a tall hall. A broad first flight splits towards the drawing office and archive galleries. Keep the document lift and enclosed stair near the west cart entrance.',
+HC07:'Start beside the registry clerk and turn along the upper wall of the waiting room. Give the disputes office its own level lobby and passenger lift.',
+HC10:'Place the stair inside the custody line. Keep the cart turn and goods lift on the receiving side so deed trolleys can move without crossing the stair.',
+HC13:'Run a steel stair along the clear side wall. Land at the lettering studio on a short glazed bridge. Panels travel by the hoist, away from the landing.',
+// Highcross · railway
+HD01:'Attach a three-flight stair to the sorting gallery. Let the clerk see the belts from the upper bridge. A separate caged lift handles sacks beside the loading doors.',
+HD02:'Bring the stair to the near end of the writing desks and turn above the counter. The telex booths sign and lift share a landing clear of the queue.',
+HD06:'Stack the main stair and lift behind reception on all four floors. Put an enclosed service stair at the kitchen end so staff can reach the linen cupboards separately.',
+HD10:'Climb beside the restaurant windows. The landing overlooks the station forecourt and the upper door leads to the club. Service trays take a small lift from the pass.',
+HD14:'Let clerks climb next to the parcel record shelves. Give luggage its own through lift from the stores with a turning pocket for carts.',
+// Highcross · market
+HE01:'Run from the end of the stalls up the service wall to the traders’ office. Keep the barrow lane below clear. Only staff go up here, so an escalator would be hard to justify.',
+HE05:'Start behind the change counter and turn over the repair intake. A small parts hoist serves the bench without carrying whole cabinets up a narrow turn.',
+HE10:'Give the dealer a separate side hall past the café. Climb beside the party wall to a landing with a view back over the till.',
+HE11:'Set a lightwell between the booking desk and coach lobby. Passenger lift doors face the room corridor. Put the second stair beyond the service cupboard line.',
+HE12:'Let tenants enter from the arcade passage and turn away from the shops. A paired stair and lift share one lobby, with letterboxes set into a recess.',
+HE13:'Turn in an enclosed stair between the print counter and proofing room. Offset the top door to keep the daylight away from the darkroom.',
+HE15:'Slip into a private hall behind the grocer’s counter. Turn around the pantry into the bedroom landing. Keep the shop’s second door available for stock.',
+HE17:'Give the owner a lockable passage along the side of the café. A straight stair saves width and keeps the kitchen out of the way home.',
+HE18:'Make the stair visible past the key rack. Return along a window overlooking the bus apron. The boarding rooms sit behind a quiet corridor door.',
+// Highcross · heating district
+HF01:'Follow the inspection aisle in three straight flights. The intermediate platforms face the pipe racks. End at the watch cabin and give the far gantry an independent descent.',
+HF02:'Climb behind the meter counter and turn on the solid services wall. Leave a separate through aisle for visitors disputing bills.',
+HF05:'Put the parts desk on a gallery reached from the picking aisle. Carry heavy valves on a goods lift beside the hoist, outside the stair enclosure.',
+HF08:'Take the stair around a glazed motor test cell. Mark a protected crossing to the first flight. Keep the winding bench and crane sweep clear of the high landing.',
+HF12:'Use a shared gallery at the junction of the two residential wings. Put the lift where the gallery widens and bring an end stair down to the yard.',
+HF14:'Stack an enclosed stair beside the small hotel lift. Align each room corridor with the landing window and give the service door its own approach.',
+HF16:'Turn away from the street door behind the warden’s desk. Use the elbow as a view of the road and screen the upper equipment room.',
+HF17:'Separate the two front doors in a shared hall. Run the stair along the long wall behind a solid lining so the pianist’s flat is acoustically distinct.',
+
+// Blackpine Works
+PA01:'Give the surveyor a stair behind the scales counter. Turn towards a window over the weighbridge. Keep the driver queue downstairs and the paperwork upstairs.',
+PA05:'Make a separate night entrance along the kitchen wall. Turn under the yard window. A solid landing door gives the sleeping shift some quiet.',
+PA09:'Break the climb to the gun loft at a window beside the chimney. Let the roof slope follow the second flight and close the low underside with a wood cupboard.',
+PB01:'Rise beside the instrument wall to a steel walk facing the furnace. Turn twice around an open void and cross a short bridge to the lab. Keep the crew route below clear.',
+PB05:'Pair the staff stair with a stretcher lift off the treatment lobby. Keep the trolley line to surgery straight and the dressing queue away from the lift.',
+PB12:'Put the winch inspection stair beside the service wall, with rails and a solid screen against moving equipment. Reserve the steeper route for occasional inspection.',
+PC01:'Give Kerr an independent stair beside the toolroom wall. Three short flights fold clear of the loading bays and finish at the flat’s own door.',
+PC09:'Turn around the hall cupboard to a landing lit over the driveway. The upper hobby room has a door away from the head of the stair.',
+PD01:'Follow the long window above the traffic board. Pause on a level platform overlooking the spur. Bring the upper walk to the rear of the interlocking desk.',
+PE01:'Put three steel flights alongside the vehicle lane. Give inspectors a protected crossing and let the registry office overlook the final checkpoint.',
+PF01:'Place the clean stair at the end of the assembly line. Enter the lab through a screened landing. Sealed components travel in a small goods lift.',
+PG01:'Make a broad stair the focus of the canteen lobby. Split around the notice wall to the union gallery. Separate the kitchen service stair and tray lift from the shift queue.',
+PG02:'Rise to the family loft along the kitchen partition. Turn beside the flue and leave room for a full-height doorway at the top.',
+PG04:'Use one enclosed shared stair off the mess hall beside the lockers. Repeat the entry on each floor and set the listening room behind a short passage.',
+PG09:'Fold a compact inspection stair against the plant wall. An oblique window at the turn gives the warden a view along the outfall.',
+PH01:'Bring squads in from the boot room. A wide enclosed stair meets the dormitory aisle side-on, away from the bed ends. Put the second stair beside the drying room.',
+PH02:'Use the parade-side windows for two in-line flights, with a landing overlooking the yard. Enter the bunk corridor beside duty stores. Give the back end a covered exit stair.',
+PH07:'Take the watch up beside the signals desk around a screened cable void. Cross the top landing into operations. Keep the equipment lift behind the radio racks.'
+}
+const formNames={single:'Straight flight',line:'Straight flights',angle:'Quarter turn',return:'Enclosed return',
+ well:'Open well',wrap:'Three-sided stair',branch:'Divided stair'}
+const kinds={
+ home:[.25,.20,'Private dwelling'], common:[.29,.17,'Shared access'], public:[.30,.17,'Public hall'],
+ health:[.30,.17,'Patient access'], work:[.285,.17,'Daily staff route'], staff:[.28,.17,'Staff access'], plant:[.27,.19,'Occasional plant access']
+}
+const ink='#132732', paper='#fcfbf6', blue='#075e66', red='#b33143', sea='#d1e8e2', pink='#f7dedb', dim='#526066'
+const deg=x=>Math.atan(x)*180/Math.PI
+const m=x=>x.toFixed(2)+' m'
+const mm=x=>Math.round(1000*x)+' mm'
+const angle=x=>x.toFixed(1)+'°'
+function model(id,level=0){
+ const b=survey[id], [shape,kind,w,x,y,q]=floors[id].spec,reason=briefs[id]
+ const h=+(b.h-(level===0?.06:0)).toFixed(3)
+ const [,,label]=kinds[kind]
+ const oldN=Math.min(11,Math.max(7,Math.ceil(b.h/.43)))
+ const old={n:oldN,g:1.48/oldN,r:h/(2*oldN),w:1.03,run:1.48,land:.88,W:2.16,D:2.36,slope:deg(h/2.96)}
+ const {runs,risers:n,landing:land}=floors[id].route
+ const [[u,v],[t,z],lane,start,end]=runs[0]
+ const k=Math.round(1/(end-start)),run=Math.hypot(t-u,z-v),r=h/(k*n),g=run/(n-1)
+ const [W,D]=floors[id].bounds
+ const gap=shape==='well'?W-2*lane:.10
+ return {id,b,shape,kind,label,w,x,y,q,reason,h,g,k,n,r,run,lane,land,W,D,gap,old,slope:deg(r/g)}
+}
+
+// render
+const rect=(x,y,w,h,fill,stroke='none',sw=1,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${more}/>`
+const ln=(x,y,X,Y,c=ink,sw=1,more='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" stroke-width="${sw}" ${more}/>`
+const path=(d,c=ink,sw=1,fill='none',more='')=>`<path d="${d}" stroke="${c}" stroke-width="${sw}" fill="${fill}" ${more}/>`
+const txt=(x,y,t,c=ink,size=13,anchor='middle',more='')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${anchor}" ${more}>${t}</text>`
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+const group=(t,s)=>`<g transform="${t}">${s}</g>`
+const svg=(w,h,name,s)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`
+function grid(x,y,w,h,s,dx=0,dy=0){
+ let out=''
+ for(let j=x+dx%s;j<=x+w+.001;j+=s)out+=ln(j,y,j,y+h,'#dfe3de',.8)
+ for(let j=y+dy%s;j<=y+h+.001;j+=s)out+=ln(x,j,x+w,j,'#dfe3de',.8)
+ return out
+}
+function measure(x,y,z,text,c=dim,small=false){
+ const ticks=ln(x,y,z,y,c)+ln(x,y-4,x,y+4,c)+ln(z,y-4,z,y+4,c)
+ return ticks+txt((x+z)/2,y-7,text,c,small?11.5:13)
+}
+function ruler(x,y,s,n=1){
+ let out=''
+ for(let i=0;i<n;i++)out+=rect(x+s*i,y,s,4,i%2?paper:ink,ink,1)
+ return out+txt(x,y-5,'0',dim,11,'start')+txt(x+s*n,y-5,n+' m',dim,11,'end')
+}
+// Standing reference in metres. Eye line at the game's 1.62 m.
+function person(x,y,s,c=ink){
+ const outline='M-.085 -1.45 Q-.18 -1.43 -.18 -1.29 L-.15 -.99 -.18 -.86 -.15 -.71 -.12 -.42 -.14 -.1 -.13 0 .065 0 .065 -.05 -.04 -.12 .01 -.56 .06 -.77 .065 -.94 .15 -.87 .185 -.9 .135 -1.08 .13 -1.31 .07 -1.46Z'
+ return group(`translate(${x} ${y}) scale(${s})`,path(outline,'none',0,c)+
+ path('M-.06 -.82 L.13 -.49 .20 -.11 .28 -.04 .28 0 .10 0 .03 -.41 -.12 -.73Z','none',0,c)+
+ path('M-.08 -1.43 L-.1 -1.6 Q-.1 -1.76 .015 -1.76 Q.13 -1.76 .13 -1.62 L.155 -1.575 .125 -1.56 .105 -1.51 .06 -1.5 .06 -1.42Z','none',0,c))
+}
+function cut(a){
+ const o=a.old,h1=a.h/2,h2=a.h/a.k
+ const s=Math.min(470/(a.run+a.land),180/Math.max(h1,h2,1.92))
+ const bx=90,by=249
+ const X=v=>bx+v*s,Y=v=>by-v*s
+ let out=grid(5,17,587,by-17,s,bx-5,by-17)
+ function leg(n,g,r,run,land,c,fill){
+  let d=`M ${bx} ${by}`
+  for(let i=0;i<n;i++){
+   d+=` V ${Y((i+1)*r)}`
+   if (i<n-1)d+=` H ${X((i+1)*g)}`
+  }
+  d+=` H ${X(run+land)}`
+  const bottom=` v ${.13*s} H ${X(run)} L ${X(.1)} ${by} Z`
+  return path(d+bottom,'none',0,fill)+path(d,c,2.4)+
+   ln(bx,Y(r+.05),X((n-1)*g),Y(n*r+.05),c,1,'stroke-dasharray="3 3"')
+ }
+ out+=leg(o.n,o.g,o.r,o.run,o.land,red,pink)
+ out+=leg(a.n,a.g,a.r,a.run,a.land,blue,sea)
+ out+=ln(5,by,592,by,ink,1.3)
+ out+=person(X(-.55),by,s)
+ out+=ln(X(-.42),Y(1.62),bx-4,Y(1.62),dim,1,'stroke-dasharray="3 3"')
+ out+=txt(X(-.55),Y(1.76)-8,'Eye 1.62 m',dim,11)
+ out+=txt(X(o.run+(a.k===1?-.35:.37)),Y(h1)-(a.k===1?24:11),angle(o.slope),red,19)
+ out+=txt(X(a.run+a.land*.50),Y(h2)+30,angle(a.slope),blue,20)
+ out+=measure(bx,280,X(a.run),m(a.run)+' run',blue)
+ out+=measure(X(a.run),280,X(a.run+a.land),m(a.land),blue,true)
+ return svg(600,292,'First flights shown in section. Before '+angle(o.slope)+', now '+angle(a.slope)+'.',out)
+}
+function stair(a,existing=false,small=false){
+ const {W,D,land,run,n,w}=a
+ const c=existing?red:blue, fill=existing?pink:sea, line=small?.055:.033
+ const pad=(x,y,b,d)=>rect(x,y,b,d,fill,c,line)
+ const arrow=(x,y,u,v)=>{
+  const l=Math.hypot(u-x,v-y)
+  return group(`translate(${x} ${y}) rotate(${Math.atan2(v-y,u-x)*180/Math.PI})`,
+   ln(0,0,l,0,c,.060)+path(`M${l-.23} -.15 L${l} 0 L${l-.23} .15`,c,.06))
+ }
+ let out=''
+ function flight(x,y,rotation,length=run){
+  const t=existing?n:n-1, d=length/t, lane=existing?1.03:a.lane
+  let f=rect(-lane/2,-length,lane,length,paper,c,line)
+  for(let i=1;i<t;i++)f+=ln(-lane/2,-d*i,lane/2,-d*i,c,line*.53)
+  if(!existing)for(const sign of [-1,1]) f+=ln(sign*w/2,-length,sign*w/2,0,c,.04)
+  if(!small)f+=rect(-.065,-length+.12,.13,length-.24,paper)+arrow(0,-.12,0,-length+.12)
+  return group(`translate(${x} ${y}) rotate(${rotation})`,f)
+ }
+ // Nominal player diameter, not the shoulder width of the skinned character.
+ function body(x,y){
+  return group(`translate(${x} ${y})`,dot(0,0,.36,c)+path('M-.16 .06 Q0 -.035 .16 .06',paper,.067)+dot(0,-.08,.092,paper))
+ }
+ if(existing){
+  out+=pad(0,0,W,land)+flight(W/2+.55,land+run,0)+flight(W/2-.55,land,180)
+  out+=rect(0,D+.04,W,1.32,'none',c,line,'stroke-dasharray=".10 .09"')
+  if(!small)out+=rect(0,.36,W,.20,c,'none',0,'opacity=".21"')+body(W/2,land/2)
+  return out
+ }
+ const {lane,shape,k,gap}=a
+ const left=land*.5,right=W-left
+ if(shape==='line'||shape==='single'){
+  for(let i=0;i<=k;i++){
+   const y=(run+land)*i
+   out+=pad(0,y,W,land)
+   if(i<k)out+=flight(W/2,y+land+run,0)
+  }
+  if(!small)out+=body(W/2,k===1?left:left+run+land)
+ }else if(shape==='angle'||shape==='wrap'){
+  out+=pad(0,D-land,land,land)+flight(left,D-land,0)+pad(0,0,land,land)
+  out+=flight(land,left,90)+pad(W-land,0,land,land)
+  if(shape==='wrap')out+=flight(right,land,180)+pad(W-land,D-land,land,land)
+  if(!small)out+=body(left,left)
+ }else{
+  out+=pad(0,0,W,land)+pad(0,D-land,W,land)
+  out+=flight(lane/2,land,180)
+  if(shape==='branch'){
+   out+=flight(W/2,D-land,0)+flight(W-lane/2,land,180)
+   for(const x of [lane+gap/2,W-lane-gap/2])out+=ln(x,D-land,x,D,c,.046)
+  }
+  else out+=flight(W-lane/2,D-land,0)
+  if(!small)out+=body(shape==='branch'?W/2:W*.55,left)
+ }
+ return out
+}
+function plan(a){
+ const old=a.old,ow=old.W,od=old.D+1.36,flat=a.D>8.6
+ let out=''
+ if(flat){
+  const s=Math.min(444/a.D,213/(a.W+ow))
+  out+=grid(10,14,488,250,s)
+  out+=group(`translate(44 44) scale(${s}) rotate(90) translate(0 ${-od})`,stair(old,true))
+  out+=txt(44,31,'BEFORE',red,12,'start')
+  out+=group(`translate(44 ${244-s*a.W}) scale(${s}) rotate(90) translate(0 ${-a.D})`,stair(a))
+  out+=measure(44,274,44+s*a.D,m(a.D),blue)
+  out+=ruler(450-s*2,58,s,2)
+ }else{
+  const s=Math.min(215/a.D,338/(ow+a.W))
+  const u=93-ow*s/2, v=320-a.W*s/2
+  const top=43, oldTop=top+(a.D-od)*s/2
+  out+=grid(8,30,484,230,s)
+  out+=txt(93,20,'BEFORE',red,12)+txt(320,20,'NOW',blue,12)
+  out+=group(`translate(${u} ${oldTop}) scale(${s})`,stair(old,true))
+  out+=group(`translate(${v} ${top}) scale(${s})`,stair(a))
+  out+=measure(u,oldTop+od*s+24,u+ow*s,m(ow),red,true)
+  out+=measure(v,top+a.D*s+24,v+s*a.W,m(a.W),blue)
+  out+=group(`translate(${v+a.W*s+25} ${top+a.D*s}) rotate(-90)`,measure(0,0,a.D*s,m(a.D),blue))
+ }
+ return svg(508,298,'Plans at matching scale. Pink former switchback, blue '+formNames[a.shape]+'. Arrows ascend.',out)
+}
+function shell(a){
+ const {b,q,x,y,W,D}=a, [w,d]=b.size
+ const s=Math.min(267/w,233/d)
+ let out=rect(-w/2,-d/2,w,d,paper,ink,.28)
+ for(let i=3;i<w;i+=3)out+=ln(i-w/2,-d/2,i-w/2,d/2,'#dae1dc',.06)
+ for(let i=3;i<d;i+=3)out+=ln(-w/2,i-d/2,w/2,i-d/2,'#dae1dc',.06)
+ for(const [u,v,size] of b.doors){
+  const side=Math.abs(u)>w/2-.4
+  const line=side?[Math.sign(u)*w/2,v-size/2,Math.sign(u)*w/2,v+size/2]:[u-size/2,Math.sign(v)*d/2,u+size/2,Math.sign(v)*d/2]
+  out+=ln(...line,paper,.4)+ln(...line,ink,.11,'stroke-dasharray=".16 .13"')
+ }
+ const [cx,cy,ax,ay]=b.old
+ out+=group(`translate(${cx} ${cy}) rotate(${Math.atan2(ax,-ay)*180/Math.PI}) translate(-1.08 -1.18)`,
+  rect(0,0,2.16,2.36,pink,red,.14)+ln(1.08,.88,1.08,2.36,red,.09)+ln(0,.88,2.16,.88,red,.09))
+ out+=group(`translate(${x} ${y}) rotate(${90*q}) translate(${-W/2} ${-D/2})`,
+  rect(0,0,W,D,sea,blue,.1,'stroke-dasharray=".20 .14"')+stair(a,false,true))
+ return svg(288,269,'Unrotated building shell with existing doors and new stair with its landings.',
+ group(`translate(144 121) scale(${s})`,out)+ruler(12,263,s,6))
+}
+const metric=(name,now,prev)=>`<div><span class="label">${name}</span><b class="new" aria-label="Now ${now}">${now}</b><small class="was" aria-label="Before ${prev}">${prev}</small></div>`
+const sideName=id=>id[0]==='H'?'Highcross':'Blackpine Works'
+const code=id=>id[0]+'·'+id.slice(1)
+const option=(id,label)=>`<option value="${id}">${label}</option>`
+function draw(id,level=0){
+ const a=model(id,level),{b,old:o}=a
+ $('site').value=id
+ $('surveyLink').href='#'+id
+ for(const link of document.querySelectorAll('#examples a'))link.toggleAttribute('aria-current',link.hash==='#'+id)
+ $('siteLabel').textContent=sideName(id)+'   /   '+code(id)+'   /   '+b.floors.length+' floors'
+ $('name').textContent=b.name
+ $('section').innerHTML=cut(a)
+ $('plan').innerHTML=plan(a)
+ $('context').innerHTML=shell(a)
+ $('shell').textContent=b.size.join(' × ')+' m'
+ const climb=k=>Array(k).fill(a.n).join(' + ')
+ $('cuts').innerHTML=metric('Pitch',angle(a.slope),angle(o.slope))+metric('Rise',mm(a.r),mm(o.r))+
+    metric('Going',mm(a.g),mm(o.g))+metric('First run',m(a.run),m(o.run))
+ $('profile').textContent=`${m(a.h)} floor change. ${climb(a.k)} risers now, ${o.n} + ${o.n} previously. ${a.k===2?'Both flights reach the same landing height.':a.k===1?'The new flight climbs the whole storey.':'The first landing comes at one third of the climb.'}`
+ $('sizes').innerHTML=metric('Flight¹',m(a.w),m(o.w))+metric('Landing',m(a.land),m(o.land))+
+    metric('Width',m(a.W),m(o.W))+metric('Depth',m(a.D),m(o.D+1.36))
+ $('foot').textContent='¹ New clear width versus former tread strip. Plans include the floor landing, dashed in pink. Each disc is a 720 mm player. Arrows go up.'
+ $('sequence').textContent=a.label+'   /   '+m(a.h)+' rise'
+ $('strategy').textContent=formNames[a.shape]
+ $('briefName').textContent=b.name
+ $('reason').textContent=a.reason
+ $('summary').textContent=m(a.w)+' clear between rails. '+climb(a.k)+' risers over '+m(a.h)+'. '+(a.shape==='branch'?'Both wings are playable.':'The landing is '+m(a.land)+' deep.')
+ showBuilt(id,level)
+ const floorText=b.floors.slice(1).map((name,j)=>option(j,(j||'G')+' → '+(j+1)+'   ·   '+name)).join('')
+ $('level').innerHTML=floorText
+ $('level').value=level
+ $('level').disabled=b.floors.length===2
+ $('levelBox').style.display=b.floors.length===2?'none':''
+ $('routes').textContent=b.floors.join('   →   ')+'. '+b.pins+(b.pins===1?' upstairs search':' upstairs searches')+(b.jobs.length?', including '+b.jobs.join(', '):'')+'.'
+ $('focus').textContent='The new stair takes '+m(a.W)+' × '+m(a.D)+' before enclosing walls.'
+ document.title=b.name+' · Stairs · Dead Current'
+ drawEyes(a)
+}
+function init(){
+ $('site').innerHTML=['H','P'].map(l=>`<optgroup label="${sideName(l)}">${ids.filter(id=>id[0]===l).map(id=>option(id,code(id)+'   /   '+survey[id].name)).join('')}</optgroup>`).join('')
+ $('site').onchange=e=>location.hash=e.target.value
+ $('prev').onclick=()=>location.hash=ids[(ids.indexOf($('site').value)+ids.length-1)%ids.length]
+ $('next').onclick=()=>location.hash=ids[(ids.indexOf($('site').value)+1)%ids.length]
+ $('level').onchange=e=>draw($('site').value,Number(e.target.value))
+ $('register').innerHTML=ids.map(id=>{
+  const a=model(id)
+  return `<tr><td><a href="#${id}">${code(id)} · ${a.b.name}</a></td><td>${m(a.h)}</td><td class="was">${angle(a.old.slope)}</td><td class="new">${angle(a.slope)}</td><td>${m(a.w)}</td><td>${formNames[a.shape]}</td><td>${a.b.floors.length}</td></tr>`
+ }).join('')
+ $('register').onclick=()=>{$('all').open=false;window.scrollTo(0,0)}
+}
+function route(){
+ const id=location.hash.slice(1)
+ const tabs=['stairs','lifts','travel','notes']
+ const tab=tabs.slice(1).includes(id)?id:'stairs'
+ for(const t of tabs)$('panel-'+t).hidden=tab!==t
+ document.querySelectorAll('nav a').forEach((el,i)=>el.toggleAttribute('aria-current',tabs[i]===tab))
+ if(tab==='stairs')draw(ids.includes(id)?id:'HB01')
+ else document.title=$('panel-'+tab).querySelector('h1').textContent+' · Dead Current'
+ window.scrollTo(0,0)
+}
+const cars=[
+ ['Compact passenger',1.10,1.40,.80,'A starting reference for a small public building. The 800 mm door leaves only 80 mm beyond the player diameter. I’d give a playable doorway more clearance.'],
+ ['Hospital · light traffic',1.60,1.40,1.10,'A smaller clinical passenger car. Set the queue to one side and let people leave before the waiting group steps forward.'],
+ ['Hospital · general',2,1.40,1.10,'Use the wider car beside the outpatient stair. It gives a patient, an attendant and other passengers room to ride together.'],
+ ['Trolley / stretcher',1.40,2.40,1.40,'The long car takes a patient trolley. Give it a straight run from treatment. The drawing shows an 800 × 2,375 mm trolley.'],
+ ['Hospital bed',1.80,2.70,1.40,'An extended bed and its attendant need more width and depth. The drawing shows a 1,050 × 2,370 mm bed. Keep the public queue on a separate route.'],
+ ['Through goods',1.50,2.60,1.30,'A 2,000 kg example with opposite doors. A loaded cart enters from the loading bay and rolls straight out into the upper store.']
+]
+function carPlan(i){
+ const [name,w,d,door,note]=cars[i],s=85,top=277-d*s
+ let drawing=grid(20,18,550,302,s,280,259)
+ const boxes=(cx,ww,dd,opening,fill,c,goods=false)=>{
+  let box=rect(cx-ww*s/2,277-dd*s,ww*s,dd*s,fill,c,4)
+  for(const y of goods?[277,277-dd*s]:[277]){
+   box+=ln(cx-s*opening/2,y,cx+s*opening/2,y,paper,6)+ln(cx-s*opening/2,y,cx+s*opening/2,y,c,1.7,'stroke-dasharray="3 3"')
+  }
+  return box
+ }
+ const actor=(x,y,c)=>dot(x,y,.36*s,c)+path(`M ${x-13} ${y+6} q13 -8 26 0`,paper,5)+dot(x,y-6,7,paper)
+ drawing+=boxes(118,1.10,1.40,.80,pink,red)+actor(118,220,red)+txt(118,139,'COMPACT',red,14)
+ drawing+=boxes(385,w,d,door,sea,blue,i===5)
+ drawing+=measure(385-w*s/2,top-12,385+w*s/2,m(w),blue)
+ drawing+=group(`translate(${385+w*s/2+28} 277) rotate(-90)`,measure(0,0,d*s,m(d),blue))
+ drawing+=measure(385-door*s/2,306,385+door*s/2,m(door),blue)
+ drawing+=txt(118,303,'0.80 m door',red,13)
+ if(i<3){
+  for(let j=0;j<=(i?1:0);j++)drawing+=actor(385+(i?(j-.5)*.77*s:0),220,blue)
+ }else if(i===5){
+  drawing+=rect(385-.4*s,top+55,.8*s,1.2*s,paper,blue,2)
+  for(let j=0;j<5;j++)drawing+=ln(385-.37*s,top+62+j*22,385+.37*s,top+62+j*22,blue,5)
+  drawing+=path('M385 262 V234 m-6 7 l6 -7 6 7 M385 97 V69 m-6 7 l6 -7 6 7',blue,2.5)
+ }else{
+  const width=(i===3?.8:1.05)*s,depth=(i===3?2.375:2.37)*s,xx=385-width/2,yy=277-(d*s+depth)/2
+  drawing+=rect(xx,yy,width,depth,paper,blue,2,'rx="6"')+rect(xx+6,yy+8,width-12,35,sea,blue,1,'rx="5"')
+  drawing+=rect(xx+5,yy+50,width-10,depth-60,sea)+ln(xx+6,yy+64,xx+width-6,yy+64,blue,1.5)
+ }
+ $('carSketch').innerHTML=svg(590,323,'Compact car compared at the same scale with '+name,drawing)
+ $('carData').innerHTML=[['Car width',m(w)],['Car depth',m(d)],['Door',m(door)],['Floor',(w*d).toFixed(2)+' m²']].map(([label,t])=>`<div><span class="label">${label}</span><b class="new">${t}</b></div>`).join('')
+ $('carNote').textContent=note
+}
+function shaft(){
+ const s=30,lo=312,up=lo-s*5.44,top=up-4.1*s,btm=lo+1.25*s
+ let out=rect(181,top,3.22*s,btm-top,'#edefe9',ink,2)+rect(182,lo+2,3.22*s-2,btm-lo-3,pink)
+ for(const y of [up,lo]){
+  const left=y===lo
+  out+=rect(34,y,148,6,ink)+rect(278,y,140,6,ink)
+  out+=ln(left?278:182,y-72,left?278:182,y,paper,5)+ln(left?278:182,y-72,left?278:182,y,red,2,'stroke-dasharray="3 3"')
+  out+=person(left?106:367,y,s)
+ }
+ out+=rect(190,lo-2.4*s,2.6*s,2.4*s,sea,blue,2.5)+ln(190,lo-70,190,lo-2,paper,5)
+ out+=rect(210,lo-35,41,30,paper,blue,2)+ln(219,lo-34,219,lo-4,blue,2)
+ out+=dot(217,lo-3,3,blue)+dot(242,lo-3,3,blue)
+ out+=ln(229,top+8,229,lo-105,dim,1.8)+ln(229,lo-84,229,lo-72,dim,1.8)+dot(229,top+15,8,dim)
+ out+=txt(34,lo+25,'RECEIVING',dim,13,'start')+txt(420,up+25,'STORES',dim,13,'end')
+ out+=txt(292,top+42,'4.10 m overhead',blue,14,'start')+txt(292,top+61,'above last stop',dim,12,'start')
+ out+=measure(190,lo-80,268,'2.60 m',blue)
+ out+=txt(293,lo+25,'1.25 m pit',red,14,'start')
+ out+=group(`translate(155 ${lo}) rotate(-90)`,measure(0,0,up*-1+lo,'5.44 m travel',ink))
+ out+=path('M136 294 h53 m-7 -6 l7 6 -7 6 M255 122 h58 m-7 -6 l7 6 -7 6',red,2.5)
+ out+=measure(181,381,278,'3.22 m shaft',ink,true)
+ return svg(472,392,'Section of a lift rising 5.44 metres from receiving to stores. Doors face opposite sides.',out)
+}
+$('car').innerHTML=cars.map(([label],i)=>option(i,label)).join('')
+$('car').value=3
+$('car').onchange=e=>carPlan(+e.target.value)
+$('carTable').innerHTML=cars.map(([label,w,d,door])=>`<tr><td>${label}</td><td>${w.toFixed(2)} × ${d.toFixed(2)}</td><td>${door.toFixed(2)}</td></tr>`).join('')
+carPlan(3)
+$('shaft').innerHTML=shaft()
+function facts(items){
+ return items.map(([label,t])=>`<div><span class="label">${label}</span><b class="new">${t}</b></div>`).join('')
+}
+function escalator(key){
+ const retail=key==='retail',h=retail?3.54:key==='bridge'?5:9.55
+ const x0=retail?2.5:key==='gate'?8:6,last=retail?2.5:6
+ const x1=x0+(retail?2.215:2.916),x2=x1+h*1.7321,x3=x2+(retail?2.5:3.364),end=x3+last
+ const s=Math.min(536/end,198/h),x=v=>28+s*v,y=v=>226-s*v
+ let out=rect(x(0),y(1.94),x0*s,1.94*s,pink)+rect(x(x3),y(h+1.94),last*s,1.94*s,pink)
+ out+=ln(x(0),y(0),x(x0),y(0),ink,3)+ln(x(x3),y(h),x(end),y(h),ink,3)
+ const route=v=>`M${x(x0)} ${y(v)} H${x(x1)} L${x(x2)} ${y(h+v)} H${x(x3)}`
+ out+=path(route(0)+` v${s} H${x(x2)} L${x(x1)} ${y(-1)} H${x(x0)}Z`,blue,1.8,sea)
+ const steps=Math.ceil(h/.2)
+ let d=`M${x(x1)} ${y(0)}`
+ for(let i=1;i<=steps;i++) d+=`V${y(i*h/steps)} H${x(x1+i*(x2-x1)/steps)}`
+ out+=path(d,blue,1.4)+path(route(1),blue,2.3)
+ out+=person(x(x0/2),y(0),s)+person(x(x3+last/2),y(h),s)
+ out+=measure(x(0),275,x(x0),m(x0),red,true)+measure(x(x0),275,x(x3),m(x3-x0)+' span',blue)
+ out+=measure(x(x3),275,x(end),m(last),red,true)
+ out+=group(`translate(${x(x2)+21} ${(y(0)+y(h))/2+10}) rotate(-90)`,measure(-h*s*.5,0,h*s*.5,m(h)+' rise',ink,true))
+ out+=txt(29,32,'30°  /  '+(retail?'RETAIL':'STATION'),ink,14,'start')+txt(29,55,'Clear approaches',red,13,'start')
+ out+=txt(x((x1+x2)/2),y(h/2)+54,'30°',blue,18)
+ $('escalatorSketch').innerHTML=svg(592,290,'Side elevation of a 30 degree escalator with clear approaches at each end.',out)
+ $('escData').innerHTML=facts([['Rise',m(h)],['Incline¹',m(x2-x1)],['Span',m(x3-x0)],['Total',m(end)]])
+ $('escText').textContent='¹ Horizontal projection. '+(retail?'A 1 m retail step requires about 1.55 m across the machine. Two machines take over 3 m before the side clearances.':key==='gate'?'Even the short end of the 8–12 m allowance at a gate pushes the combined length past 36 m.':key==='bridge'?'At 5 m, test a stair and lift first. Add an up escalator if the rush-hour crowd warrants it.':'The escalator and its two clear zones span nearly the entire length of the existing ticket hall.')
+}
+function ramp(h){
+ const run=20*h,k=Math.ceil(run/10),each=run/k,land=1.5,total=run+(k+1)*land
+ const s=524/total,detail=336/each
+ function slope(x,y,q,count,ends){
+  const slopeY=each*q/20
+  let out=''
+  for(let i=0;i<count;i++){
+   const start=x+i*(each+land)*q,base=y-i*slopeY
+   if(ends)out+=ln(start,base,start+land*q,base,red,4)
+   const face=start+(ends?land*q:0)
+   out+=ln(face,base,face+each*q,base-slopeY,blue,3.5)
+   if(ends&&i===count-1)out+=ln(face+each*q,base-slopeY,face+(each+land)*q,base-slopeY,red,4)
+  }
+  return out
+ }
+ let out=txt(30,30,'FULL ROUTE  /  '+k+(k===1?' RUN':' RUNS'),ink,14,'start')
+ out+=slope(30,98,s,k,true)
+ out+=measure(30,129,554,m(total)+' with landings',dim)
+ out+=txt(30,168,'ONE RUN  /  1 IN 20',ink,14,'start')
+ out+=slope(66,238,detail,1,false)+person(246,238-180/20,detail)
+ out+=ln(66,238,402,238,dim,1,'stroke-dasharray="3 3"')+ln(402,238,402,221.2,red,2)
+ out+=txt(415,232,mm(each/20)+' rise',red,14,'start')+measure(66,271,402,m(each),blue)
+ $('rampSketch').innerHTML=svg(584,292,'Ramp with landings, followed by one enlarged run of the same slope.',out)
+ $('rampData').innerHTML=facts([['Rise',m(h)],['Slopes',m(run)],['Landings',k+1],['Total',m(total)]])
+ $('rampText').textContent=k===1?'A 450 mm shopfront rise needs 9 m of slope. It can run alongside the windows and share an arrival space with the steps.':k===3?'For a dock, fold the pedestrian ramp along a retaining wall and protect the return from reversing vans.':'More than '+Math.floor(total)+' m with level areas. Use a stair and lift inside. A path this long needs a real landscape to work.'
+}
+$('escalator').onchange=e=>escalator(e.target.value)
+$('ramp').onchange=e=>ramp(+e.target.value)
+escalator($('escalator').value)
+ramp(+$('ramp').value)
+// Rectilinear study. Dimensions are in metres. Keep the same surface treatment
+// in both views, so the variable being compared is the geometry of the flight.
+function projection(a,original,mode){
+ const f=original?a.old:a,{r,n,g,run,land}=f
+ const up=mode!=='down',sign=up?1:-1,h=n*r
+ const hw=original?.515:a.lane/2
+ const eye=1.62+(up?0:h), z=up?(mode==='lobby'?-1.70:-.12):run+.44
+ const pitch=(up?(mode==='lobby'?-13:-7):-44)*Math.PI/180
+ const c=Math.cos(pitch),s=Math.sin(pitch)
+ const far=up?run+land:-4,near=up?z+.02:z-.02
+ const top=Math.max(3.35,h+2.45)
+ const rail=original?.475:a.w/2
+ let result=rect(0,0,640,360,'#c8d8d4')
+ const xyz=([x,y,t])=>[x*sign,(y-eye)*c-(t-z)*sign*s,(t-z)*sign*c+(y-eye)*s]
+ function poly(points,fill,border='none',thick=0){
+  const v=points.map(xyz),visible=[]
+  for(let j=0;j<v.length;j++){
+   const p=v[j],q=v[(j+1)%v.length]
+   if (p[2]>=.07) visible.push(p)
+   if((p[2]<.07)!==(q[2]<.07)){
+    const t=(.07-p[2])/(q[2]-p[2])
+    visible.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1]),.07])
+   }
+  }
+  if(visible.length<3)return
+  const d=visible.map(([x,y,d])=>(320+264.6*x/d).toFixed(2)+' '+(180-264.6*y/d).toFixed(2))
+  result+=path('M'+d.join('L')+'Z',border,thick,fill)
+ }
+ const floor=(l,b,t,u,v,col)=>poly([[l,b,u],[t,b,u],[t,b,v],[l,b,v]],col)
+ const back=(x,y,X,Y,t,col)=>poly([[x,y,t],[X,y,t],[X,Y,t],[x,Y,t]],col)
+ const side=(x,y,Y,t,T,col)=>poly([[x,y,t],[x,Y,t],[x,Y,T],[x,y,T]],col)
+ const backLevel=up?h:0
+ // Recessed wired-glass light at the end, with horizontal mullion.
+ back(-hw,backLevel,hw,top,far,'#c6cfca')
+ back(-hw,backLevel,hw,backLevel+.72,far,'#829b9b')
+ back(-hw*.74,backLevel+.45,hw*.74,backLevel+2.10,far,'#405159')
+ back(-hw*.70,backLevel+.50,hw*.70,backLevel+2.05,far,'#dcf2e9')
+ for(const t of [-.36,0,.36])back(hw*t-.009,backLevel+.50,hw*t+.009,backLevel+2.06,far,'#779494')
+ back(-hw*.72,backLevel+1.25,hw*.72,backLevel+1.28,far,'#667e80')
+ floor(-hw,top,hw,near,far,'#a3afaf')
+ for(let i=far*sign-.8;i>near*sign;i-=1.45)floor(-.35,top-.018,.35,i*sign,(i-.15)*sign,'#effdf7')
+ for(const j of [-1,1]){
+  const x=hw*j
+  side(x,-.5,top,near,far,j===-1?'#a8b9b9':'#cdd4cc')
+  for(let k=Math.ceil(Math.min(near,far)/1.2);k*1.2<Math.max(near,far);k++)
+   side(x,0,top,k*1.2,k*1.2+.007,j===-1?'#96a7a9':'#b7c3bc')
+  for(const [z0,z1,y0,y1] of [[-4,0,0,0],[0,run,r,h],[run,run+land,h,h]]){
+   const band=(y,u,col)=>poly([[x,y0+y,z0],[x,y0+u,z0],[x,y1+u,z1],[x,y1+y,z1]],col)
+   band(-.34,.78,j===-1?'#5d7982':'#789299')
+   band(.76,.815,'#b8384d')
+   band(-.32,.11,'#314853')
+  }
+ }
+ floor(-hw,0,hw,-4,0,'#73848a')
+ for(let i=-3.6;i<0;i+=.6)floor(-hw,.001,hw,i,i+.009,'#4f636c')
+ floor(-hw,h,hw,run,run+land,'#97a9a6')
+ // The last visible riser ends at the landing. In the older mesh a flush
+ // tread continues into that landing, so it also has a full top surface.
+ for(let step=0;step<n;step++){
+  const i=up?n-1-step:step,y=(i+1)*r,t=i*g
+  if(up)back(-hw,y-r-.002,hw,y,t,i%2?'#3c505e':'#405565')
+  const edge=i===n-1&&!original?.07:g
+  floor(-hw,y,hw,t,t+edge,'#a6b8b4')
+  floor(-hw,y+.001,hw,t,t+.041,'#e3e0c9')
+  if(up)back(-hw,y-.022,hw,y,t,'#ced7c8')
+  for(const j of [-1,1])floor(j*hw,y+.001,j*(hw-.045),t,t+edge,'#657982')
+ }
+ function bar(x,z0,z1,y0,y1,dy,thick,col){
+  const h=thick/2
+  poly([[x-h,y0+dy+h,z0],[x+h,y0+dy+h,z0],[x+h,y1+dy+h,z1],[x-h,y1+dy+h,z1]],col)
+  const inside=x-Math.sign(x)*h
+  poly([[inside,y0+dy+h,z0],[inside,y0+dy-h,z0],[inside,y1+dy-h,z1],[inside,y1+dy+h,z1]],'#20343d')
+ }
+ for(const j of [-1,1]){
+  if(original&&j===1)continue
+  const x=j*rail, high=original?.86:.94, end=(n-1)*g
+  for(const i of [0,Math.floor(n/2),n-1]){
+   const t=(i+.12)*g,y=(i+1)*r
+   back(x-.018,y,x+.018,y+high,t,'#334750')
+  }
+  const hand=[[0,end,r,h],[end,run+.20,h,h]]
+  for(const values of up?hand.reverse():hand)bar(x,...values,high,.055,'#556971')
+  back(x-.027,r+high-.027,x+.027,r+high+.027,0,'#1d323e')
+ }
+ return svg(640,360,'Geometric stair study at standing eye height',result).replace('<svg ','<svg style="overflow:hidden;margin-top:10px" ')
+}
+function drawEyes(a){
+ for(const type of ['old','new']){
+  const original=type==='old', f=original?a.old:a
+  $(type+'Eye').textContent=(original?'BEFORE':'NOW')+'  /  '+angle(f.slope)+'  /  '+m(f.w)+(original?' TREAD STRIP':' CLEAR')
+  $(type+'View').innerHTML=projection(a,original,$('view').value)
+ }
+}
+$('view').onchange=()=>drawEyes(model($('site').value,+$('level').value))
+function crossing(){
+ const s=72
+ function turn(cx,W,D,r,c,fill,caption,label){
+  const x=cx-W*s/2,y=57,l=y+D*s,t=.36*s
+  let out=rect(x,y,W*s,(D+.76)*s,paper)+rect(x,y,W*s,D*s,fill)
+  out+=path(`M${x} ${l+.76*s} V${y} H${x+W*s} V${l+.76*s}`,ink,3)
+  out+=ln(x,l,x+W*s,l,ink,1,'stroke-dasharray="3 3"')+ln(cx,l,cx,l+.76*s,ink,5)
+  const centre=y+t+r*s/2
+  out+=rect(x+t,y+t,(W-.72)*s,r*s,c,'none',0,'opacity=".32"')
+  out+=ln(x+t,centre,x+W*s-t,centre,c,1.7)
+  out+=dot(cx,centre,t,c)+dot(cx,centre,3,paper)
+  out+=txt(cx,26,caption,c,14)
+  out+=txt(cx,300,label,c,17)
+  return out
+ }
+ return svg(548,319,'The centre of a 720 mm player has 200 mm of room to turn in the earlier stair, compared to 1.28 m before tolerance in the Outpatients study.',
+ turn(102,2.16,.88,.2,red,pink,'BEFORE · 0.88 m','0.20 m')+turn(380,4.1,2,1.28,blue,sea,'OUTPATIENTS · 2.00 m','1.28 m'))
+}
+$('turn').innerHTML=crossing()
+function enableZoom(box){
+ box.setAttribute('role','button')
+ box.tabIndex=0
+ box.title='Enlarge diagram'
+ box.setAttribute('aria-label','Enlarge '+(box.closest('.plate')?.querySelector('h2')?.textContent||'this diagram'))
+ box.onclick=()=>{
+  const graphic=box.querySelector('svg')
+  if(!graphic)return
+  $('diagramTitle').textContent=graphic.getAttribute('aria-label')
+  $('wider').replaceChildren(graphic.cloneNode(true))
+  $('detail').showModal()
+  $('wider').scrollTo(0,0)
+ }
+ box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();box.click()}}
+}
+$('close').onclick=()=>$('detail').close()
+$('detail').onclick=e=>{if(e.target===$('detail'))$('detail').close()}
+document.querySelectorAll('.graphic').forEach(enableZoom)
+$('photoLink').onclick=()=>{
+ const full=$('photo').cloneNode()
+ full.removeAttribute('id')
+ $('diagramTitle').textContent=full.alt
+ $('wider').replaceChildren(full)
+ $('detail').showModal()
+ $('wider').scrollTo(($('wider').scrollWidth-$('wider').clientWidth)/2,0)
+}
+const examples=[
+ ['HA10','A compact private connection up a wall. Keep the underside useful and guard the low headroom.'],
+ ['PH02','A direct route for a long building. Give the intermediate landing a window and watch the exposed sightline.'],
+ ['HA01','Approach on one axis and leave at right angles. The elbow suits a desk, window or change of corridor.'],
+ ['HD06','The two parallel flights reverse direction. A compact upright stack works beside a hotel corridor and lift.'],
+ ['HF12','Separate the flights around a lightwell. Give the shared landing views of the gallery on the way home.'],
+ ['PB01','Two turns climb a tall storey in three parts. The return can reach a control gallery across a short bridge.'],
+ ['HC03','One flight rises to a cross-landing. Two return wings serve a public gallery. Both routes share a lower approach.'],
+ ['PB12','An enclosed return used only for occasional inspection. Keep a separate everyday stair for busy work floors.']
+]
+$('typeLibrary').innerHTML=examples.map(([id,caption])=>{
+ const a=model(id)
+ return `<a href="#${id}">
+ <h3>${id==='PB12'?'Plant access':formNames[a.shape]}</h3>
+ <span class="label">${m(a.W)} × ${m(a.D)} · ${m(a.h)} rise</span>
+ ${svg(194,182,a.b.name+' stair plan',group(`translate(${97-a.W*7.5} ${91-a.D*7.5}) scale(15)`,stair(a)))}
+ <p>${caption}</p>
+ <span class="kicker">${code(id)} / ${a.b.name} ↗</span></a>`
+}).join('')
+init()
+route()
+window.onhashchange=route
+</script>
+</html>

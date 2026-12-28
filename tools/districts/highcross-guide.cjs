@@ -149,7 +149,7 @@ const font=name=>'data:font/ttf;base64,'+fs.readFileSync(join(fonts,name+'.ttf')
 const parts={
   LICENSE:read(join(fonts,'OFL.txt')),CSS:design('print.css')
     .replace('@INTER@',font('Inter-SemiBold')).replace('@MONO@',font('OverpassMono-Bold')),
-  SCRIPT:design('guide.js'),
+  SCRIPT:design('guide.js')+'\n'+design('../../../docs/atlas/circulation.js'),
   SURVEY:JSON.stringify(survey,encode).replace(/</g,'\\u003c')
 }
 const html=design('index.html').replace(/@([A-Z]+)@/g,(_,k)=>parts[k])

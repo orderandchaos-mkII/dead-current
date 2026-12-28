@@ -210,7 +210,8 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
                 std::abs(s.height(kit.level)-kit.standY())<.01f;
         });
         if(stairs==m.stairs.end())throw std::runtime_error("Missing first aid staircase");
-        snap("stairs"+std::to_string(stairs-m.stairs.begin()),stairs->point(.55f,-2.16f),stairs->at,.06f);
+        const Vec foot=stairs->departure();
+        snap("stairs"+std::to_string(stairs-m.stairs.begin()),foot,foot+stairs->axis*3.f,.14f);
         snap("aid"+std::to_string(aid),kit,kit.display(),std::atan2(-.73f,dist(kit,kit.display())),
              kit.standY()-elevation(kit,g.bits));
         for(auto &rack:m.receivers){

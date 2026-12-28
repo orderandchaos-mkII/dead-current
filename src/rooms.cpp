@@ -70,7 +70,7 @@ int roomAt(Vec p,WorldState bits) {
 Floor stepFloor(Vec p,WorldState bits,Floor surface,float deck) {
 #ifdef DC_FULL_DISTRICTS
     for(const auto *s:spatial(bits).get(p).stairs)
-        if(s->tread && s->onTread(p))return s->tread==3 ? Metal : Timber;
+        if(s->tread && s->onTread(p))return s->tread==3 ? Metal : s->tread==55 ? Road : Timber;
     const int room=roomAt(p,bits);
     if(room>=0) {
         // Material IDs from the studio's room_floor_color. Zero denotes

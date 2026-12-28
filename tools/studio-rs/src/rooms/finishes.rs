@@ -420,6 +420,13 @@ pub fn dress(s: &mut MeshStream, b: &SolvedBuilding) {
             let area = floor.activity(axes, point);
             let wide = b.cells.len() > 10;
             let a = if wide { 1.22 } else { 0.94 };
+            if crate::stairs::reserved(
+                b,
+                crate::footprint::Rect::aligned(at, n, vec2(a, 0.734)),
+                0.1,
+            ) {
+                return;
+            }
             for x in [-a, a] {
                 for z in [-0.734, 0.734] {
                     let c = at - n.perp() * x + n * z;

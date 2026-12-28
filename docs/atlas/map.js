@@ -613,7 +613,16 @@ Field.map=function(params){
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
-    if(p.layer==='stair')return '<p><strong>'+p.levels+' floors</strong> connected. Walk up the rising flight and turn at the landing. No jump needed.</p>'+(p.supplies||[]).map(id=>resultButton(points[id])).join('')
+    if(p.layer==='stair'){
+      const route={Single:'One straight flight.',Line:'Follow the straight flights across the level landings.',
+        Angle:'Turn 90° on the landing.',Return:'Double back at the landing for the next flight.',
+        Well:'Follow the stairs around the lightwell.',Wrap:'Follow three flights around the central opening.',
+        Branch:'Take the middle flight up, then either side to the gallery.'}
+      const book=p.book?'<div id="stair-plan"></div>':''
+      const sites=p.book?p.book.levels.flatMap(l=>l.stock.map(s=>s[4])):p.supplies||[]
+      return '<p><strong>'+p.levels+' floors</strong> connected. '+(route[p.form]||'Walk up the stairs.')+'</p>'+book+
+        sites.map(id=>resultButton(points[id])).join('')
+    }
     const cashTip='Press F to search for CR. Ctrl-click a stack to take it. Extract to move your cash to the stash.'
     if(p.stair){
       const where=(p.level===1?'One floor up':p.level===2?'Two floors up':p.level+' floors up')+' · '+p.room
@@ -714,7 +723,52 @@ Field.map=function(params){
     return `<div class="objective"><strong>${p.code} · ${p.optional?'Optional':'Story'} · ${p.trader}</strong>
       <p>${place}<br><b>${what}.</b> Extract and hand in at Traders (T).</p></div>`
   }
-  let neighbours=[]
+  let neighbours=[],fromSearch=null
+  function floorCard(stair){
+    const host=points[stair.inside],book=stair.book,box=$('#stair-plan',readout)
+    const tabs=document.createElement('div')
+    tabs.className='tabs'
+    tabs.setAttribute('role','group')
+    tabs.setAttribute('aria-label','Select floor')
+    const title=document.createElement('strong'),notes=document.createElement('small')
+    title.setAttribute('aria-live','polite')
+    box.append(tabs,title)
+    const [w,h]=book.size
+    const paper=floorElement(box,'svg',{viewBox:[-1.3,-1.3,w+2.6,h+2.6].join(' '),role:'group'})
+    const north=floorElement(paper,'title',{},'Floor plan')
+    const group=floorElement(paper,'g',{})
+    box.append(notes)
+    function floor(i) {
+      const here=book.levels[i]
+      for(const [j,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',i===j)
+      title.textContent=host.rooms[i]
+      north.textContent=stair.building+' · '+title.textContent
+      paper.setAttribute('aria-label',north.textContent)
+      group.replaceChildren()
+      drawFurnishedFloor(group,book,i,points,fromSearch?.id)
+      for(const button of $$('.under > .result[data-pin]',readout)){
+        button.hidden=(points[button.dataset.pin].level||0)!==i
+      }
+      const count=here.stock.length,lift=book.route.lift
+      const shaft=lift?(lift.kind==='Dumbwaiter'?' · Hoist closed':' · Lift closed'):''
+      notes.textContent='● '+count+(count===1?' search':' searches')+'   ○ Stand here'+shaft
+    }
+    for(const [i,label] of host.rooms.entries()){
+      const tab=document.createElement('button')
+      tab.type='button'
+      tab.textContent=i?'L'+i:'Ground'
+      tab.setAttribute('aria-label',tab.textContent+' · '+label)
+      tab.onclick=()=>floor(i)
+      tabs.append(tab)
+    }
+    const open=e=>{
+      const hit=e.target.closest('[data-search]')
+      if(hit){e.preventDefault();choose(points[hit.dataset.search])}
+    }
+    paper.onclick=open
+    paper.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open(e)}
+    floor(fromSearch?.level||0)
+  }
   function inspect(){
     if(!last){readout.hidden=true;readout.innerHTML='';return}
     const p=last,[category,glyph,c]=types[p.layer],building=p.layer==='building'
@@ -734,6 +788,7 @@ Field.map=function(params){
         !shot?`<button class="go-detail" data-pin="${p.near}">${icon('camera')} Nearby photo · ${nearName(p)} ${icon('arrow')}</button>`:''}
       ${extrasList.length?`<details class="also"><summary>Nearby markers (${extrasList.length})</summary>${extrasList.map(resultButton).join('')}</details>`:''}
       </div>`
+    if(p.book)floorCard(p)
     $('#bookmark').setAttribute('aria-pressed',seen.has(p.id))
     readout.scrollTop=0
     if(walk.open)showWalk()
@@ -763,14 +818,14 @@ Field.map=function(params){
   }
   function closePlace(){
     if(walk.open)walk.close()
-    compareWalks=false;last=shot=null;neighbours=[]
+    compareWalks=false;last=shot=fromSearch=null;neighbours=[]
     inspect();constrain();setVisible();keep()
   }
   function centre(p,focus){
     const [width,height]=freeMap()
     if(focus){
       const detail=p.layer==='building'?Math.min(11,Math.min(width*.85,height*.8)/(2*p.reach)):
-        shot?.occupied?clamp(Math.min(width,height)/43,5,12):p.layer==='job'||p.stair?8:3.5
+        shot?.occupied?clamp(Math.min(width,height)/43,5,12):p.layer==='job'||p.stair||p.book?8:3.5
       zoom=p.radius?Math.max(1,Math.min(width,height)*.42/(p.radius*fit)):Math.max(zoom,Math.min(24/fit,detail/fit))
     }
     constrain()
@@ -781,6 +836,7 @@ Field.map=function(params){
   function choose(p,stack=[],focus=true,v=images[p?.shot]){
     if(!p)return
     panel(false);hideTip();heatFolded=true
+    fromSearch=p.book&&last?.inside===p.inside&&last.approach?last:null
     compareWalks=false;last=p;shot=v;if(!v?.night||mode!=='night')mode='game'
     if(layer==='compare')withPins=true
     neighbours=stack

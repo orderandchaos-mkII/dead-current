@@ -113,12 +113,29 @@ inline void survey(App &app,int argc,char **argv){
                 app.me().deck=std::max(0.f,y-elevation(at,g.bits));
                 shot(at,aim,pitch,tag);
             };
+            if(!s.runs.empty()){
+                const auto &run=s.runs.front();
+                const Vec foot=s.departure(),head=s.arrival();
+                const auto &last=s.runs.back();
+                const Vec ahead=head-s.point(last.b);
+                app.me().deck=0;
+                shot(foot,s.point(run.b),.14f,"stair-entry");
+                const float turn=s.height(0)+(s.height(1)-s.height(0))*run.hi;
+                const Vec rest=s.point(run.b+run.direction()*(s.landing*.5f));
+                app.me().deck=turn-elevation(rest,g.bits);
+                shot(rest,foot,-.42f,"stair-turn");
+                app.me().deck=s.height(1)-elevation(head,g.bits);
+                shot(head,s.point(last.a),-.52f,"stair-return");
+                shot(head,head+ahead,-.18f,"upper");
+                shot(head,s.point(last.a),-.15f,"landing");
+            }else{
             stairShot(.55f,-2.16f,s.height(0),s.at,.06f,"stair-entry");
             stairShot(.55f,.73f,(s.height(0)+s.height(1))*.5f,s.point(-.55f,-.36f),-.19f,"stair-turn");
             stairShot(-.55f,-1.98f,s.height(1),s.point(-.55f,0.f),-.69f,"stair-return");
             stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.26f,"upper");
+            stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.08f,"landing");
+            }
             for (const auto &site:map.sites)if(site.level && site.pool==Pool::Medic) {
-                stairShot(-.55f,-1.65f,s.height(1),s.point(-.55f,-5.f),-.08f,"landing");
                 app.me().deck=site.standY()-elevation(site,g.bits);
                 shot(site,site.display(),std::atan2(-.73f,dist(site,site.display())),"upper-kit");
                 if(app.nearby().k!=int(&site-map.sites.data()) || app.nearby().op!=Action::Inspect)

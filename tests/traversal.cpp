@@ -48,7 +48,7 @@ void districtsInPlay() {
     constexpr Lane lanes[]={
         {mapSize::highcross,{81.23882294f,243.19593811f},4.94238901f,false},
         {mapSize::highcross,{-231.66163635f,68.73052979f},3.37159276f,false},
-        {mapSize::highcross,{-211.74409485f,-353.40231323f},1.80079639f,false},
+        {mapSize::highcross,{-210.91769409f,-353.75878906f},1.80079639f,false},
         {mapSize::highcross,{-299.86755371f,-249.63119507f},4.54238892f,false},
         {mapSize::highcross,{235.04899597f,98.81099701f},3.14159274f,true},
         {mapSize::highcross,{-62.97476578f,314.59353638f},-0.17000000f,true},
@@ -58,7 +58,7 @@ void districtsInPlay() {
         {mapSize::blackpine,{-200.80615234f,-137.65441895f},1.80079639f,false},
         {mapSize::blackpine,{-178.26940918f,182.23005676f},1.40079641f,false},
         {mapSize::blackpine,{227.56991577f,-301.64135742f},1.40079641f,true},
-        {mapSize::blackpine,{-259.82827759f,-10.67125130f},1.69079638f,true},
+        {mapSize::blackpine,{-255.81631470f,-11.73270130f},1.69079638f,true},
         {mapSize::blackpine,{-289.49676514f,351.16342163f},0.23000000f,true}
     };
     for(auto lane:lanes)for(float speed:{0.f,3.65f,6.10f}) {

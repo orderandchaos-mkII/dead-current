@@ -46,6 +46,7 @@ pub fn install(s: &mut MeshStream, b: &SolvedBuilding) {
             .iter()
             .filter(|c| c.floors > level && Some((c.gx, c.gz)) != well)
             .map(|c| centre(c.gx, c.gz))
+            .filter(|&p| !b.stair_plan.as_ref().is_some_and(|s| s.in_opening(p, 0.95)))
             .collect();
         let mut options = Vec::new();
         let mut task = |id: &str, mut p: Vec2, yaw: f32| {
@@ -106,6 +107,12 @@ pub fn install(s: &mut MeshStream, b: &SolvedBuilding) {
         options.sort_by_key(|o| (o.order, o.seed));
         let mut lights: Vec<Light> = vec![];
         for l in options {
+            if let Some(p) = &b.stair_plan {
+                if p.in_opening(l.p, 0.60) || p.lift.is_some_and(|a| a.shaft.point_gap(l.p) < 0.72)
+                {
+                    continue;
+                }
+            }
             let spacing = if l.order < 2 { 4.14 } else { 4.95 };
             if lights
                 .iter()
