@@ -64,7 +64,7 @@ test('building access and photo locations have independent counts and filters',a
   const street=page.locator('[data-filter="camera"]')
   const photos=page.getByRole('region',{name:'Photo locations'})
   for(const [key,buildingsCount,floors,doors,inside,outside] of [
-    ['H',249,170,274,47,92],['P',103,118,354,73,82]
+    ['H',249,170,274,54,95],['P',103,118,354,81,84]
   ]){
     await page.goto(atlas+'#map?district='+key+'&layers=building')
     await expect(buildings).toHaveAccessibleName('Buildings, '+buildingsCount)
@@ -240,7 +240,7 @@ test('every district has an accurate paired roll, shutter pins and conditional e
     await page.reload()
     await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/'+key+'-inside0-night.webp')
     await expect(page.locator('[data-filter="gate"] b')).toHaveText('14')
-    await expect(page.locator('[data-filter="job"] b')).toHaveText('5')
+    await expect(page.locator('[data-filter="job"] b')).toHaveText('15')
     await expect(page.locator('[data-filter="ammo"] b')).toHaveText(''+tins)
     await page.fill('#look',key+'P01')
     await page.locator('#answers [data-pin="'+key+'P01"]').click()
@@ -444,15 +444,20 @@ test('small phones can move from patrol to street to district',async({page})=>{
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(872)
 })
 
-test('all ten contracts link from the homepage to the right container and floor',async({page})=>{
+test('story and optional contracts link to their actual floors and combat zones',async({page})=>{
   const names=new Set()
   for(const [i,key] of ['H','P'].entries()){
     await page.goto(base+'index.html#world')
     await page.locator('#district-tabs button').nth(i).click()
-    const jobs=await page.locator('#contracts a').evaluateAll(links=>links.map(a=>({
-      url:a.href,title:a.querySelector('strong').textContent,where:a.querySelector('span').textContent
-    })))
-    expect(jobs).toHaveLength(5)
+    const jobs=[]
+    for(let tab=0;tab<2;tab++){
+      await page.locator('#job-tabs button').nth(tab).click()
+      const part=await page.locator('#contracts a').evaluateAll(links=>links.map(a=>({
+        url:a.href,title:a.querySelector('strong').textContent,where:a.querySelector('span').textContent
+      })))
+      jobs.push(...part.map(j=>({...j,optional:!!tab})))
+    }
+    expect(jobs).toHaveLength(15)
     let upstairs=0
     for(const job of jobs){
       names.add(job.title)
@@ -467,10 +472,14 @@ test('all ten contracts link from the homepage to the right container and floor'
       const card=page.locator('#readout')
       const objective=card.locator('.objective')
       await expect(objective).toBeInViewport({ratio:1})
-      await expect(objective).toContainText('Accept the contract in Traders (T) before deploying.')
+      expect(pin.optional).toBe(job.optional)
+      await expect(objective).toContainText(job.optional?'Optional':'Story')
+      await expect(objective).toContainText('Extract and hand in at Traders (T).')
+      await expect(card.locator('.contract-links')).toContainText(pin.pay+' CR')
+      if(pin.needs.length)await expect(card.locator('.contract-links')).toContainText('Requires')
       expect((await objective.innerText()).match(/upstairs/gi)||[]).toHaveLength(pin.level?1:0)
       const container=pin.container==='First aid / upstairs'?'First aid':pin.container
-      for(const text of [pin.address,pin.trader,container,pin.item==='Prism'?pin.item:pin.item.toLowerCase()])await expect(card).toContainText(text)
+      for(const text of [pin.address,pin.trader,pin.radius?pin.building:container,pin.item])await expect(card).toContainText(text)
       await expect(card.locator('.open-shot img')).toHaveAttribute('src','views/'+pin.shot+'.webp')
       await card.locator('.open-shot img').evaluate(img=>img.decode())
       if(pin.level){
@@ -480,22 +489,30 @@ test('all ten contracts link from the homepage to the right container and floor'
         await expect(card).toContainText('turn at the landing')
         await card.locator('.under > [data-pin="'+pin.id+'"]').click()
         await expect(card.locator('h2')).toHaveText(pin.name)
-      }else await expect(card).toContainText('Ground floor')
-      await card.locator('.under > [data-pin="'+pin.landmark+'"]').click()
-      await expect(card.locator('h2')).toHaveText(pin.building)
+      }else if(!pin.radius)await expect(card).toContainText('Ground floor')
+      await card.locator('.under > [data-pin="'+(pin.landmark||pin.inside)+'"]').click()
+      await expect(card.locator('h2')).toContainText(pin.building)
     }
-    expect(upstairs).toBe(1)
+    expect(upstairs).toBe(i?1:3)
     await page.selectOption('#film-type','jobs')
-    await expect(page.locator('#reel button')).toHaveCount(5)
+    await expect(page.locator('#reel button')).toHaveCount(15)
   }
-  expect(names.size).toBe(10)
+  expect(names.size).toBe(30)
+})
+test('trader prerequisites cross district boundaries in both directions',async({page})=>{
+  await page.goto(atlas+'#map?district=P&pin=PL300')
+  await expect(page.locator('#readout h2')).toHaveText('Misfire')
+  await page.locator('.contract-links a').filter({hasText:'Ion · Paper trail'}).click()
+  await expect(page.locator('#readout h2')).toHaveText('Paper trail')
+  await page.locator('.contract-links a').filter({hasText:'Vale · Misfire'}).click()
+  await expect(page.locator('#readout h2')).toHaveText('Misfire')
 })
 test('phone mission cards put the objective and trader above the photograph',async({page})=>{
-  for(const [width,height,id,trader] of [[320,650,'HL003','Mara'],[320,650,'HL004','Vale'],[390,844,'HL004','Vale'],[360,740,'PL003','Ion'],[375,812,'PL004','Mara']]){
+  for(const [width,height,id,trader] of [[320,650,'HL003','Ion'],[320,650,'HL004','Mara'],[390,844,'HL004','Mara'],[360,740,'PL003','Ion'],[375,812,'PL004','Mara']]){
     await page.setViewportSize({width,height})
     await page.goto(atlas+'#map?district='+id[0]+'&pin='+id)
     const objective=page.locator('#readout .objective')
-    await expect(objective).toContainText('deliver it to '+trader)
+    await expect(objective).toContainText('· '+trader)
     await page.evaluate(()=>document.fonts.ready)
     await expect(objective).toBeInViewport({ratio:1})
     expect(await page.locator('#readout').evaluate(el=>el.scrollTop)).toBe(0)

@@ -310,11 +310,13 @@ void contractsAndBadGrids() {
     const auto satchels=u.stash[Satchel];
     CHECK(move(g,Satchel,store,hold()));
     CHECK(g.command(0,{Op::Accept,0,0}) && g.command(0,{Op::Deploy}));
-    g.a[0].pos=world(g.bits).sites[jobs[0].site];
+    const auto &site=world(g.bits).sites[jobs[0].site];
+    g.a[0].pos=site;
+    g.a[0].deck=site.standY()-elevation(site,g.bits);
     CHECK(g.command(0,{Op::Inspect,jobs[0].site}));
     finishSearch(g,0);
-    CHECK(move(g,Recording,store,inCarry(0,1)));
-    CHECK(!move(g,Recording,inCarry(0,2),store));
+    CHECK(move(g,jobs[0].item,store,inCarry(0,1),true));
+    CHECK(!move(g,jobs[0].item,inCarry(0,2),store));
     g.settle(0,true);
     CHECK((u.secured&1) && u.stash[Satchel]==satchels && u.stored.empty() && u.valid());
     CHECK(g.command(0,{Op::Deliver,0,0}));

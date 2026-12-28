@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "contract-view.hpp"
 #include "device-inspection.hpp"
 #include "relay.hpp"
 #include <cstdio>
@@ -26,166 +27,181 @@ float wrapped(Ui &ui,float x,float y,const string &s,float size,float width,Colo
     return y+size+5;
 }
 }
-// Each contact has a memory to offer. Keep a line for a full raid so
-// switching contracts and returning to this screen can't shuffle it away.
 void App::trade() {
-    const char *departments[]={"MARA    /    SUPPLIES","VALE    /    EQUIPMENT","ION    /    MODULES + AMMO"};
-    float left=52, right=ui.w-52, step=(right-left+8)/3;
-    for(int i=0;i<3;i++) {
-        if(button(left+i*step,87,step-8,departments[i],vendor==i,39)) {
+    const char *departments[]={"MARA   /   SUPPLIES","VALE   /   EQUIPMENT","ION   /   MODULES + AMMO"};
+    const float left=52,right=ui.w-52,step=(right-left+8)/3;
+    const auto &profile=user();
+    for(int i=0;i<3;i++){
+        const auto label=string(departments[i])+"     LV "+to_string(traderLevel(i,profile.done));
+        if(button(left+i*step,87,step-8,label,vendor==i,39)){
             vendor=i;
             scroll=0;
             contract=recommended(i);
             chime();
         }
     }
-    float w=std::min(380.f,ui.w*.302f), sx=left+w+25, span=(right-sx+8)*.5f;
-    ui.rect(left,141,w,472,ink,.91f);
-    ui.portrait(vendor,left,141,140,140);
-    float bio=left+155;
-    const char *title[]={"Field medic","Salvage mechanic","Radio dealer"};
-    ui.text(bio,157,traders[vendor],27);
-    fitText(ui,bio,192,title[vendor],15,w-167,mint);
-    if(button(bio,227,w-170,"VIEW PROFILE",false,36)) {
-        archiveId=vendor;
-        archiveView=0;
-        show(Archive);
-        return;
+    if(contract<0 || contract>=jobCount || jobs[contract].vendor!=vendor)contract=recommended(vendor);
+    const float w=std::min(456.f,ui.w*.363f),sx=left+w+18,span=(right-sx+8)*.5f;
+    const float p=left+14,inner=w-28;
+    ui.rect(left,141,w,472,ink,.95f);
+    ui.portrait(vendor,left,141,53,53);
+    ui.text(left+64,149,traders[vendor],20);
+    ui.text(left+64,173,"LEVEL "+to_string(traderLevel(vendor,profile.done)),12,mint);
+    if(button(left+w-134,150,120,"VIEW PROFILE",false,34)){
+        archiveId=vendor;archiveView=0;show(Archive);return;
     }
-    float p=left+14, inner=w-28;
-    int n=0;
-    for(int j=0;j<jobCount;j++) if(jobs[j].vendor==vendor) n++;
-    float width=(inner+6)/n;
-    int slot=0;
-    for(int j=0;j<jobCount;j++) if(jobs[j].vendor==vendor) {
-        float dx=p+slot++*width;
-        if(button(dx,293,width-6,jobs[j].name,false,32)) contract=j;
-        if(j==contract) ui.rect(dx,323,width-6,2,orange);
-        if(user().secured&(1<<j)) ui.rect(dx+5,299,5,5,mint);
-    }
-    if(contract < 0 || contract>=jobCount || jobs[contract].vendor!=vendor) contract=recommended(vendor);
-    int mask=1<<contract;
-    const auto &job=jobs[contract];
-    auto &d = districts[job.district];
-    bool accepted=user().accepted&mask, ready=user().secured&mask, done=user().done&mask;
-    ui.text(p,343,done?"DELIVERED":ready?"READY TO HAND IN":accepted?"ACTIVE CONTRACT":"NEW CONTRACT",14,
-            ready || done ? mint : orange);
-    ui.text(left+w-14,343,to_string(job.reward)+" CR",15,mint,1);
-    wrapped(ui,p,371,job.brief,15,inner);
-    ui.rect(p,435,inner,1,gray,.32f);
-    ui.icon(job.item,p,445,51,52);
-    string loc=string(d.name)+"   /   "+d.rooms[job.building].name+(d.sites[job.site].level?" upstairs":"");
-    fitText(ui,p+65,449,loc,14,inner-65,mint);
-    string objective=string(d.sites[job.site].name)+"   /   "+items[job.item].name;
-    fitText(ui,p+65,474,objective,15,inner-65);
-    if (accepted && online && !done && !ready && game.bits.district!=job.district)
-        wrapped(ui,p,509,"Connect to a host running this district.",14,inner,gray);
-    else if(ready && !done)
-        wrapped(ui,p,509,"Held for delivery. Hand it over for payment.",14,inner,gray);
-    else {
-        struct Aside {const char *a,*b;};
-        constexpr Aside memories[][3]={
-            {{"The union hall is in the north-west.","Start at the estate, block A01."},
-             {"They held meetings on the ground floor.","The chair kept a travel case there."},
-             {"Keep the recording in your pack.","Bring it back through extraction."}},
-            {{"Outpatients is north of the station.","Take the stairs to the blood bank."},
-             {"The staff split the samples up.","You want the eastern first aid kit."},
-             {"One of the teeth had a filling.","I want to know who put it there."}},
-            {{"Start at the north-west timber yard.","Find Dispatch Scales, building A01."},
-             {"The survey office is over the scales.","Check the cash drawer in the desk."},
-             {"The box keeps a copy of each punch.","I still have the old shift register."}},
-            {{"The barracks are east of the tracks.","Follow the fence to block H01."},
-             {"The guard kept the courier's duffel.","Look for it on the ground floor."},
-             {"Look for the salt idol.","Bring it back in your pack."}},
-            {{"Find the shops west of the rail line.","Kerr's place is C01."},
-             {"Check the fittings on the workbench.","The flat upstairs belongs to Kerr."},
-             {"He salvaged it from a warning bell.","It should be wound in green wire."}},
-#ifdef DC_FULL_DISTRICTS
-            {{"Cross the avenue from Control.","Records is on the west side."},
-             {"The clerk never took the case home.","Try the ground floor at C03."},
-             {"They used to pay him by the word.","My notice came to three credits."}},
-            {{"Follow the avenue north of the tracks.","Control is on the right."},
-             {"I rang the driver at the next stop.","He was still waiting to leave."},
-             {"Take the circuit out of the register.","It's down on the ground floor."}},
-            {{"Head west along the viaduct.","Look for the loading yard."},
-             {"Check the unclaimed mail.","Look for the piece of amber."},
-             {"Check the returns before the vans.","The post never went out that day."}},
-            {{"From the tracks, follow the chimneys.","Control is south of the melt shop."},
-             {"Find the little two-storey office.","It's between the furnaces and the forge."},
-             {"Look for the furnace recorder.","I need the board from inside it."}},
-            {{"Try the south checkpoint.","Then head east to Sight Assembly."},
-             {"See the long range behind the lab?","The fitting bench is just south of it."},
-             {"That Prism stays on the standard.","Bring it back loose in your pack."}},
-#endif
-        };
-        static_assert(std::size(memories)==jobCount);
-        const auto &line=memories[contract][user().runs%3];
-        ui.rect(p,508,2,34,mint,.56f);
-        fitText(ui,p+11,506,line.a,14,inner-14,white);
-        fitText(ui,p+11,525,line.b,14,inner-14,gray);
-    }
-    float actionWidth=inner;
-    if(accepted && !ready && !done) {
-        const Item note=enclosure[contract];
-        const float box=std::min(144.f,inner*.47f);
-        actionWidth=inner-box-6;
-        const float rightSide=p+actionWidth+6;
-        if(user().canIssue(note)) {
-            if(button(rightSide,561,box,"GET COPY",false,40))command(Action::Issue,note);
-        } else {
-            ui.rect(rightSide,561,box,40,ink,.73f);
-            ui.icon(note,rightSide+2,563,34,35);
-            fitText(ui,rightSide+40,573,items[note].name,13,box-43,mint);
+    // The two lists use the same space. A linked prerequisite or a locked
+    // offer opens its precise trader and tab, including a different trader.
+    const int lists=storyCount==jobCount?1:2;
+    for(int list=0;list<lists;++list) {
+        int choice=-1,best=-1,completed=0,count=0;
+        for(int j=0;j<jobCount;++j)if(jobs[j].vendor==vendor && (j>=storyCount)==bool(list)){
+            int value=contracts::priority(profile,j,game.bits.district);
+            if(value>best){best=value;choice=j;}
+            ++count;
+            if(profile.done&(1<<j))++completed;
         }
+        float tab=(inner+6)/lists;
+        const string label=string(list?"OPTIONAL":"STORY")+"   "+to_string(completed)+"/"+to_string(count);
+        if(button(p+tab*list,201,tab-6,label,(contract>=storyCount)==bool(list),30))contract=choice;
     }
-    if(button(p,561,actionWidth,done?"READ RELAY LOG":ready?"HAND IN    /    "+to_string(job.reward)+" CR":
-             accepted?"DEPLOYMENT":"ACCEPT CONTRACT",!done,40)) {
-        if(done) { leaf=relay::openLeaves+contract; show(Relay); }
-        else if(ready) command(Action::Deliver,contract,vendor);
-        else if(accepted) {
-            if(!online) chooseDistrict(job.district);
-            show(Briefing);
-        } else command(Action::Accept,contract,vendor);
+    int row=0;
+    for(int j=0;j<jobCount;++j)if(jobs[j].vendor==vendor && (j>=storyCount)==(contract>=storyCount)) {
+        const int bit=1<<j;
+        const float y=236+row++*25;
+        const bool hover=mx>=p && mx<p+inner && my>=y && my<y+24;
+        if(hover&&click){click=false;contract=j;}
+        bool sealed=!jobOpen(j,profile.done);
+        string status=(profile.done&bit)?"DELIVERED":(profile.secured&bit)?"HAND IN":
+                      (profile.accepted&bit)?"ACTIVE":sealed?"LOCKED":"OPEN";
+        const auto tint=sealed?gray:(profile.secured&bit)?gold:mint;
+        ui.rect(p,y,inner,24,hover||j==contract?Color{.125f,.21f,.24f}:Color{.065f,.092f,.12f});
+        if(j==contract)ui.rect(p,y,3,24,orange);
+        ui.text(p+10,y+6,contracts::code(j),12,tint);
+        fitText(ui,p+51,y+4,jobs[j].name,15,inner-152,sealed?gray:white);
+        ui.text(p+inner-9,y+6,status,12,tint,1);
     }
-    int hover=-1;
-    n=0;
-    for(int i=0;i<Count;i++) n+=stockist(i)==vendor;
+    const auto &job=jobs[contract];
+    const auto &d=districts[job.district];
+    const auto &site=d.sites[job.site];
+    const int mask=1<<contract,missing=job.needs&~profile.done;
+    const bool active=profile.accepted&mask,ready=profile.secured&mask,done=profile.done&mask;
+    ui.text(p,369,job.name,20);
+    ui.text(p+inner,371,to_string(job.reward)+" CR",17,mint,1);
+    wrapped(ui,p,396,job.brief,14,inner);
+    ui.icon(job.item,p,434,46,46);
+    const string place=string(d.name)+"  /  "+contracts::location(job)+(site.level?" upstairs":"");
+    fitText(ui,p+55,436,place,14,inner-55,mint);
+    string goal=contracts::action(job);
+    if(!combatJob(job))
+        goal+="  /  "+string(site.name);
+    fitText(ui,p+55,459,goal,14,inner-55);
+    ui.rect(p,488,inner,1,gray,.3f);
+    fitText(ui,p,497,contracts::reward(contract),14,inner,gold);
+    if(missing) {
+        int count=0;
+        for(int j=0;j<storyCount;++j)if(missing&(1<<j))++count;
+        const float step=(inner+6)/count;
+        ui.text(p,523,count==1?"REQUIRED JOB":"REQUIRED JOBS",12,gray);
+        int col=0;
+        for(int j=0;j<storyCount;++j)if(missing&(1<<j)) {
+            float x=p+step*col++;
+            if(button(x,544,step-6,"",false,57)){visit(j);return;}
+            fitText(ui,x+9,553,contracts::code(j)+"  /  "+traders[jobs[j].vendor],12,step-24,mint);
+            fitText(ui,x+9,573,jobs[j].name,15,step-24);
+        }
+    } else {
+        const bool remote=online && game.bits.district!=job.district;
+        const char *hint=done?"Delivered":ready?"Extracted. Hand in for payment.":
+            remote?"Join a host running this district.":
+            job.objective==Objective::Supply?"Search, leave one loose supply, then extract.":
+            job.objective==Objective::Survey?"Finish the search and extract.":
+            job.objective==Objective::Recover?"Extract with the item from this site.":"Make the kill in the marked area and extract.";
+        fitText(ui,p,527,hint,14,inner,gray);
+        const Item note=enclosure[contract];
+        float width=inner;
+        if(active && note!=None && profile.canIssue(note)) {
+            width-=112;
+            if(button(p+width+6,561,106,"GET COPY",false,40))command(Action::Issue,note);
+        }
+        if(!done || contract<storyCount) {
+            string label=done?"READ RELAY LOG":ready?"HAND IN   /   "+to_string(job.reward)+" CR":
+                active?"DEPLOYMENT":"ACCEPT CONTRACT";
+            if(button(p,561,width,label,!done,40)){
+                if(done){leaf=relay::openLeaves+contract;show(Relay);return;}
+                if(ready)command(Action::Deliver,contract,vendor);
+                else if(active){
+                    if(!online)chooseDistrict(job.district);
+                    show(Briefing);return;
+                } else command(Action::Accept,contract,vendor);
+            }
+        }
+#ifdef DC_FULL_DISTRICTS
+        else {
+            for(const auto &r:recipes)if(r.job==contract){
+                if(button(p,561,width,"FABRICATE",false,40)) {
+                    show(Bench);fabricating=true;return;
+                }
+                break;
+            }
+        }
+#endif
+    }
+
+    vector<int> stock;
+    for(int i=0;i<Count;++i)if(stockist(i)==vendor)stock.push_back(i);
+#ifdef DC_FULL_DISTRICTS
+    std::sort(stock.begin(),stock.end(),[](int a,int b){
+        return offer(a).level!=offer(b).level?offer(a).level<offer(b).level:a<b;
+    });
+#endif
     constexpr int pageSize=14;
-    const int pages=(n+pageSize-1)/pageSize;
+    int hover=-1;
+    const int pages=(int(stock.size())+pageSize-1)/pageSize;
     scroll=clamp(scroll,0,pages-1);
-    const float pitch=std::min(68.f,408.f/((std::min(n,pageSize)+1)/2)),height=pitch-5,cy=height*.5f;
-    n=0;
-    for(int i=0;i<Count;i++) {
-        if(stockist(i)!=vendor) continue;
-        if(n++/pageSize!=scroll) continue;
-        const int index=(n-1)%pageSize;
+    float pitch=std::min(68.f,408.f/((std::min(int(stock.size()),pageSize)+1)/2)),height=pitch-5,cy=height*.5f;
+    for(int index=0;index<pageSize && scroll*pageSize+index<int(stock.size());++index) {
+        int i=stock[scroll*pageSize+index];
+        const bool locked=!unlocked(i,profile.done);
         float x=sx+(index%2)*span,y=141+(index/2)*pitch,cellW=span-8;
         bool over=mx>=x && mx<x+cellW && my>=y && my<y+height;
-        if(over) hover=i;
+        if(over)hover=i;
         ui.rect(x,y,cellW,height,over?Color{.115f,.193f,.204f}:Color{.056f,.093f,.12f},.95f);
-        float iconSize=std::min(50.f,height-6);
-        ui.icon(Item(i),x+32-iconSize*.5f,y+cy-iconSize*.5f,iconSize,iconSize);
-        fitText(ui,x+63,y+cy-19,items[i].name,16,cellW-159);
-        string lot=isAmmo(i) ? "x"+to_string(stockLot(i))+"    /    " : "";
-        fitText(ui,x+63,y+cy+3,lot+"Stash   "+to_string(user().stash[i]),13,cellW-159,isAmmo(i)?mint:gray);
-        const int price=game.lotPrice(i);
-        if(button(x+cellW-91,y+cy-18,83,to_string(price)+" CR",false,36)) command(Action::Buy,i,vendor);
-        if(user().stash[Credits]<price) ui.rect(x+cellW-91,y+cy+18,83,1,orange);
+        ui.icon(Item(i),x+5,y+cy-20,40,40);
+        fitText(ui,x+50,y+cy-18,items[i].name,16,cellW-136,locked?gray:white);
+#ifdef DC_FULL_DISTRICTS
+        if(locked) {
+            auto o=offer(i);
+            int next=unlockJob(o);
+            fitText(ui,x+50,y+cy+3,jobs[next].name,13,cellW-136,gray);
+            if(button(x+cellW-79,y+4,75,o.extra>=0?"JOB "+contracts::code(next):"LV "+to_string(o.level),false,height-8) ||
+               (over && click)){
+                click=false;contract=next;chime();
+            }
+            continue;
+        }
+#endif
+        string lot=isAmmo(i)?"x"+to_string(stockLot(i))+"  /  ":"";
+        fitText(ui,x+50,y+cy+3,lot+"Stash "+to_string(profile.stash[i]),13,cellW-136,isAmmo(i)?mint:gray);
+        int price=game.lotPrice(i);
+        if(button(x+cellW-79,y+4,75,to_string(price)+" CR",false,height-8))command(Action::Buy,i,vendor);
+        if(profile.stash[Credits]<price)ui.rect(x+cellW-79,y+cy+18,75,1,orange);
     }
     ui.rect(sx,554,right-sx,59,ink,.84f);
+    string title="STOCK    /    "+to_string(profile.stash[Credits])+" CR";
+    string hint="Select a locked offer to see its contract.";
     if(hover>=0) {
-        ui.text(sx+14,564,items[hover].name,15,mint);
-        ui.text(sx+14,586,items[hover].desc,14);
-        ui.text(right-14,574,user().stash[Credits]>=game.lotPrice(hover)?"CLICK PRICE TO BUY":"INSUFFICIENT CREDIT",13,
-            user().stash[Credits]>=game.lotPrice(hover)?mint:orange,1);
-    } else {
-        ui.text(sx+14,564,"TRADER STOCK",14,mint);
-        fitText(ui,sx+14,586,"Select a price to buy. Request an offer in Gear + Stash.",14,right-sx-(pages>1?184:28),gray);
-        if(pages>1) {
-            ui.text(right-86,576,to_string(scroll+1)+" / "+to_string(pages),15,mint,.5f);
-            if(button(right-159,565,40,"<",false,36))scroll=(scroll+pages-1)%pages;
-            if(button(right-52,565,40,">",false,36))scroll=(scroll+1)%pages;
-        }
+        title=items[hover].name;hint=items[hover].desc;
+#ifdef DC_FULL_DISTRICTS
+        if(!unlocked(hover,profile.done))hint="Unlock with "+string(jobs[unlockJob(offer(hover))].name);
+#endif
+    }
+    fitText(ui,sx+14,564,title,15,right-sx-186,mint);
+    fitText(ui,sx+14,586,hint,14,right-sx-(pages>1?184:28),gray);
+    if(pages>1) {
+        ui.text(right-86,576,to_string(scroll+1)+" / "+to_string(pages),15,mint,.5f);
+        if(button(right-159,565,40,"<",false,36))scroll=(scroll+pages-1)%pages;
+        if(button(right-52,565,40,">",false,36))scroll=(scroll+1)%pages;
     }
 }
 
@@ -243,6 +259,41 @@ void App::bench() {
     auto &u = user();
     auto &g = u.gear;
     float left = 52, right = ui.w - 52, rx = ui.w * .56f, edge = rx - 16;
+#ifdef DC_FULL_DISTRICTS
+    if(button(right-262,20,136,fabricating?"WEAPONS":"FABRICATE",fabricating,38)) {
+        fabricating=!fabricating;
+        benchSpin=benchTilt=0;
+        benchDrag=benchLarge=false;
+        scroll=0;
+    }
+    if(fabricating) {
+        ui.text(left,99,"WORKSHOP",20,mint);
+        ui.text(right,101,"Materials come from the main stash.",15,gray,1);
+        for(int i=0;i<int(std::size(recipes));++i) {
+            const auto &r=recipes[i];
+            const bool open=u.done&(1<<r.job);
+            const float y=143+i*92,x=left+(right-left)*.29f;
+            ui.rect(left,y,right-left,84,ink,.94f);
+            ui.icon(r.output,left+10,y+11,62,62);
+            ui.text(left+85,y+16,r.tool,14,open?mint:gray);
+            ui.text(left+85,y+42,string(items[r.output].name)+"  x"+to_string(r.count),17,white);
+            auto input=[&](float dx,Item item,int need) {
+                ui.icon(item,dx,y+17,46,46);
+                fitText(ui,dx+56,y+17,items[item].name,15,(right-x-200)*.5f-60);
+                ui.text(dx+56,y+44,to_string(u.stash[item])+" / "+to_string(need),14,u.stash[item]>=need?mint:orange);
+            };
+            input(x,r.first,r.input);
+            input(x+(right-x-200)*.5f,r.second,1);
+            if(!open) {
+                ui.text(right-100,y+11,"UNLOCK WITH",12,gray,.5f);
+                if(button(right-180,y+32,160,jobs[r.job].name,false,38)){visit(r.job);return;}
+            } else if(u.stash[r.first]>=r.input && u.stash[r.second]) {
+                if(button(right-180,y+22,160,"MAKE",true,40))command(Action::Fabricate,i);
+            } else ui.text(right-100,y+34,"NEED MATERIALS",14,gray,.5f);
+        }
+        return;
+    }
+#endif
     float w = edge - left, step = (w + 6) / 3;
     for (int i = 0; i < 3; i++) {
         Item k = g.wear(i);
@@ -265,7 +316,7 @@ void App::bench() {
     else {
         // Use the header for view controls so a click can never also
         // begin an orbit or install the part currently under comparison.
-        const float x=ui.w*.5f-206;
+        const float x=std::min(ui.w*.5f-206,right-686);
         auto mode=[&](int col,const char *label,DeviceInspection::Mode next) {
             bool active=inspection.mode==next;
             if(button(x+104*col,20,100,label,active,38))

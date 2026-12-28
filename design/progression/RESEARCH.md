@@ -1,6 +1,6 @@
 # What a raid should buy
 
-Design research for [Dead Current progression](../../PROGRESSION.md) · 17 December 2026
+Early balance study · 17 December 2026. See [trader jobs and unlocks](CONTRACTS.md) for the playable system.
 
 The games below solve different parts of the problem. Their published rules inform the design. **Every drop percentage, skill limit, recipe, contract and completion estimate in the proposal is ours.** The sources do not establish how long it will take our players to finish a workshop.
 

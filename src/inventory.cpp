@@ -1168,7 +1168,19 @@ void App::inventory() {
             auto grid=pocket({P::StoredBag,-1,pack().searchPocket});
             if (grid) name+="    /    "+uppercase(items[grid->type].name);
         }
-        caption(ui,right,92,searching ? name : name+"    "+cells,end-right-(alive?105:195),15,white);
+        int task=-1;
+        if(alive && !searching)for(int j=0;j<jobCount;++j)
+            if((user().accepted&(1<<j)) && jobs[j].district==game.bits.district &&
+               jobs[j].site==pack().opened){task=j;break;}
+        bool handoff=task>=0 && jobs[task].objective==Objective::Supply;
+        if(task>=0 && (handoff || jobs[task].objective==Objective::Survey) && (pack().found&(1<<task))) {
+            name="LOGGED    /    EXTRACT";
+            handoff=false;
+        }
+        if(handoff && button(end-254,84,154,"LEAVE "+uppercase(items[jobs[task].item].name),true,28))
+            command(Op::Supply,task);
+        caption(ui,right,92,searching || task>=0 ? name : name+"    "+cells,
+                end-right-(handoff?264:alive?105:195),15,white);
         if (!alive && button(end-179,84,82,"TABLE",tableOpen,28)) {
             if (tableOpen) closeTable();
             else {tableOpen=true;inv={};}

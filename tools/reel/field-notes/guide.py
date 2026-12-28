@@ -91,7 +91,7 @@ Kestrel, 1991. Raiders search flooded industrial districts for supplies, equipme
 
 Dead Current is a first-person extraction shooter set eleven years after the Rip flooded entire cities. In the floodplain, a patrol can be a threat or a way out. Lead a Horror into its line of fire, slip through a shop while the militia are busy and listen for the footfalls that follow you inside.
 
-Highcross is a city of rail lines, hospital blocks and concrete towers. In Blackpine Works, a road through the forest leads to a sawmill, a cold furnace and a military checkpoint. Both districts have five contracts. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
+Highcross is a city of rail lines, hospital blocks and concrete towers. In Blackpine Works, a road through the forest leads to a sawmill, a cold furnace and a military checkpoint. Each district has 15 contracts. Raid for supplies, fit a weapon and get to a lit pad. Stay clear of the red ring for four seconds. When it opens, jump.
 
 ## About this footage
 

@@ -576,11 +576,13 @@ dialog video,dialog>img{display:block;max-height:calc(90svh - 130px);object-fit:
 
 .district-actions{display:flex;flex-wrap:wrap;column-gap:22px}
 .district-actions #raid-link{color:var(--mint)}
-#contracts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#2e3d41;margin-top:1px}
+.contract-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;background:#0b1419;padding:16px}
+#job-hint{color:#bdccd0;font-size:15px;margin:0}
+#contracts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#2e3d41;margin-top:1px}
 #contracts a{display:grid;align-content:start;gap:6px;position:relative;background:#101a1f;padding:clamp(13px,1.4vw,24px)}
 #contracts a:is(:hover,:focus-visible){background:#1b2c30}
 #contracts strong{font-size:clamp(18px,1.45vw,24px);line-height:1.18}
-#contracts small{color:var(--mint);font:700 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+#contracts small{padding-right:16px;color:var(--mint);font:700 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
 #contracts span{font-size:14px;color:#bdccd0}
 #contracts svg{position:absolute;top:clamp(13px,1.4vw,24px);right:12px;width:16px;height:16px}
 @media(max-width:875px){
@@ -590,7 +592,7 @@ dialog video,dialog>img{display:block;max-height:calc(90svh - 130px);object-fit:
 }
 @media(max-width:530px){
  #contracts a{grid-template-columns:90px 1fr;gap:4px 7px}
- #contracts small{grid-row:span 2;font-size:10px}
+ #contracts small{grid-row:span 2;font-size:10px;padding-right:0}
  #contracts strong{font-size:17px}
  #contracts span{font-size:13px}
 }

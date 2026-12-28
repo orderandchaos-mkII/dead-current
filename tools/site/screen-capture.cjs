@@ -11,6 +11,9 @@ const out=path.resolve(root,process.env.DC_STILLS_ROOT||'captures/local/streets'
 const rolls={dusk:['raids'],night:['night'],moving:['occupied'],fixtures:['fixtures',path.join(build,'districts')+path.sep]}
 const groups=['menus','maps','raid','materials','starts','falls','melee','bags','supply','credits','stow','field','health','clock','cast','recordings','encounters','visitors']
 const all=[...Object.keys(rolls),...groups]
+// A contract change only needs the two mission rolls, including newly
+// assigned containers. Full dusk and night surveys already include these.
+const pickups={'jobs-dusk':['raids','H-job','P-job'],'jobs-night':['night','H-job','P-job']}
 
 // A roll may take minutes. Refuse to mix its frames with a newer build,
 // even when the cameras and the filenames are unchanged.
@@ -36,22 +39,22 @@ function verifyRoll(dir,expected=revision()) {
     dir+' was not completed with the current districts. Recapture it before publishing.')
 }
 function capture(list) {
-  for(const name of list)assert(all.includes(name),'Unknown group '+name)
+  for(const name of list)assert(all.includes(name)||Object.hasOwn(pickups,name),'Unknown group '+name)
   const wanted=list.length?list:all
   const digest=wanted.some(name=>name!=='materials')?revision():null
   for(const name of wanted) {
-    const dir=rolls[name]?path.join(out,name):path.join(out,'stills',name)
+    const dir=(rolls[name]||pickups[name])?path.join(out,name):path.join(out,'stills',name)
     fs.mkdirSync(dir,{recursive:true})
     const log=path.join(out,name+'.log'),fd=fs.openSync(log,'w')
     const materials=name==='materials'
-    const args=materials?['materials']:rolls[name]||['publication',name]
+    const args=materials?['materials']:rolls[name]||pickups[name]||['publication',name]
     const app=path.join(build,materials?'material-survey':'district-survey')
     const assets=path.join(materials?root:build,'assets')
     console.log('Capturing',name)
     try {
       const stamp=path.join(dir,'revision.txt')
       if(!materials)fs.writeFileSync(stamp,'incomplete\n')
-      if(name==='dusk'||name==='night')fs.writeFileSync(path.join(dir,'lenses.tsv'),require('./lenses.cjs').table())
+      if(name==='dusk'||name==='night'||pickups[name])fs.writeFileSync(path.join(dir,'lenses.tsv'),require('./lenses.cjs').table())
       execFileSync(app,[assets+path.sep,dir+path.sep,'--survey',...args],
         {cwd:root,stdio:['ignore',fd,fd]})
       if(!materials) {

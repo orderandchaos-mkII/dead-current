@@ -61,6 +61,8 @@ struct App {
     uint32_t selectedCopy(Item k) const;
     float bagWeight(Slot host);
     int vendor = 0, contract = 0, lastArm = -1;
+    int jobPage=0;
+    bool fabricating=false;
     int recommended(int contact = -1);
     void visit(int j);
     void chooseDistrict(int area);

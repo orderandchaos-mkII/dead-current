@@ -240,6 +240,75 @@ void cashStacks() {
     CHECK(u.stash[Credits]==700 && u.stash.stackCount(Credits)==2 && u.valid());
 }
 
+void contractFlow() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u=Profile{};
+    auto click=[&](float x,float y) {
+        d.click({x,y,1,1});
+        switch(app.page) {
+        case Shop:app.trade();break;
+        case Bench:app.bench();break;
+        case Pack:app.inventory();break;
+        case Briefing:app.briefing();break;
+        default:CHECK(false);
+        }
+        app.ui.data.clear();
+        CHECK(!app.click);
+    };
+    for(int k=0;k<3;++k) {
+        app.visit(Vale4);
+        click(103+145*k,572); // Each of the three blockers is a live link.
+        CHECK(app.page==Shop && app.contract==Mara3+k && app.vendor==k);
+    }
+    app.visit(Mara1);
+    click(925,370); // Level two trauma kit.
+    CHECK(app.contract==Mara2 && !u.accepted && u.stash[Credits]==200);
+    app.show(Bench);
+    click(1010,40);
+    CHECK(app.fabricating);
+    click(1110,195);
+    CHECK(app.page==Shop && app.contract==MedicalRun);
+    u.done=storyMask|(1<<MedicalRun);
+    click(210,578);
+    CHECK(app.page==Bench && app.fabricating);
+    const int kits=u.stash[Trauma],bandages=u.stash[Bandage],patches=u.stash[Patch];
+    click(1110,187);
+    CHECK(u.stash[Trauma]==kits+1 && u.stash[Bandage]==bandages-2 && u.stash[Patch]==patches-1);
+    click(1010,40);
+    CHECK(!app.fabricating);
+
+    // Leave a loose patch at the right site through the live inventory.
+    app.visit(HomeVisit);
+    click(142,575);
+    CHECK(u.accepted==(1<<HomeVisit));
+    click(142,575);
+    CHECK(app.page==Briefing && app.game.bits.district==jobs[HomeVisit].district);
+    click(1210,212);
+    CHECK(app.jobPage==1);
+    app.deploy();
+    app.update(.02f);
+    CHECK(app.alive && app.page==Raid);
+    const int site=jobs[HomeVisit].site;
+    app.me().pos=world(app.game.bits).sites[site];
+    CHECK(app.dispatch({Action::Inspect,site}));
+    app.show(Pack);
+    finishSearch(app.game);
+    const int before=app.pack().gear.count(Patch);
+    CHECK(before>0 && !app.pack().found);
+    click(d.grid.end-160,96);
+    CHECK(app.pack().gear.count(Patch)==before-1 && app.pack().found==(1<<HomeVisit));
+    app.show(Raid);
+    app.game.settle(app.id,true);
+    app.update(.02f);
+    CHECK(app.page==Debrief && u.secured==(1<<HomeVisit));
+    app.visit(app.recommended());
+    CHECK(app.contract==HomeVisit);
+    click(142,575);
+    CHECK(u.done&(1<<HomeVisit));
+}
+
 void tradeStacks() {
     Desk d;
     auto &app=d.app;
@@ -259,7 +328,8 @@ void tradeStacks() {
     int credit=u.stash[Credits];
     for(Item k : {LumenShard,VesperRibbon,KiteSpark}) {
         credit-=game.lotPrice(k);
-        click(k==VesperRibbon?1176:788,k==KiteSpark?520:470);
+        // At level one Ion places the three standard lots beside the torch.
+        click(k==VesperRibbon?834:1186,k==LumenShard?167:227);
         CHECK(u.stash[Credits]==credit && s[k]==stockLot(k) && u.valid());
     }
     CHECK(s.putStack(LumenShard,7,37));
@@ -1105,6 +1175,7 @@ int main() {
         fullPackPockets();
         cashStacks();
         tradeStacks();
+        contractFlow();
         equipmentCopies();
         armourCopies();
         bagCopies();

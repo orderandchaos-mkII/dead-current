@@ -4,6 +4,7 @@
 #include "audio.hpp"
 #include "foley.hpp"
 #include "relay.hpp"
+#include "contract-view.hpp"
 #include "field-guide.hpp"
 #include <iostream>
 #include <iomanip>
@@ -46,7 +47,20 @@ int main(int argc,char **argv) {
     for(int i=0;i<Count;i++) {
         if(i) cout<<",";
         auto &it=items[i];
-        cout<<"["<<quoted(it.name)<<","<<it.kg<<","<<quoted(it.desc)<<","<<maxStack(i)<<"]";
+        cout<<"["<<quoted(it.name)<<","<<it.kg<<","<<quoted(it.desc)<<","<<maxStack(i);
+        if(sold(i)){
+            const auto o=offer(i);
+            const auto j=unlockJob(o);
+            cout<<",{\"vendor\":"<<quoted(traders[o.vendor])<<",\"level\":"<<o.level;
+            if(j>=0)cout<<",\"job\":"<<quoted(contracts::code(j));
+            cout<<"}";
+        }else cout<<",null";
+        for(const auto &r:recipes)if(r.output==i) {
+            cout<<",{\"tool\":"<<quoted(r.tool)<<",\"job\":"<<quoted(contracts::code(r.job))
+                <<",\"first\":"<<quoted(items[r.first].name)<<",\"units\":"<<r.input
+                <<",\"second\":"<<quoted(items[r.second].name)<<",\"count\":"<<r.count<<"}";
+        }
+        cout<<"]";
     }
     cout<<"],\"partCount\":"<<partCount<<",\"fits\":[";
     bool first=true;

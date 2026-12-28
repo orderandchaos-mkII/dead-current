@@ -501,7 +501,8 @@ void audit(int area){
     check(stashes==((mapSize::full || area)?12:10),"Caches",area);
     for(const auto &job:jobs)if(job.district==area){
         auto &s=m.sites[job.site];
-        check(room(s,g.bits)==job.building && !s.loose() && g.loot[job.site].bag[job.item]>0,"Job",job.site,s);
+        check((job.building<0 || room(s,g.bits)==job.building) && !s.loose() && !s.hidden() &&
+              (job.objective!=Objective::Recover || g.loot[job.site].bag[job.item]>0),"Job",job.site,s);
     }
     for(const auto &slot:m.prizes){
         const auto &s=m.sites[slot.site];

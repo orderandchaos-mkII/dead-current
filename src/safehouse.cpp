@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "contract-view.hpp"
 #include "raid-clock.hpp"
 #include "archive.hpp"
 #include <cstdio>
@@ -40,9 +41,7 @@ int App::recommended(int contact) {
     for(int j=0;j<jobCount;j++){
         auto &job=jobs[j];
         if(contact>=0 && job.vendor!=contact) continue;
-        int mask=1<<j;
-        int rank = user().secured & mask ? 20 : user().done & mask ? 0 :
-            1 + (job.district==game.bits.district ? 6 : 0) + (user().accepted&mask ? 3 : 0);
+        int rank=contracts::priority(user(),j,game.bits.district);
         if (rank>score) {
             score=rank;
             best=j;
@@ -58,7 +57,7 @@ void App::visit(int j) {
 }
 void App::chooseDistrict(int area) {
     if (online || alive || game.bits.district==area) return;
-    if (game.selectDistrict(area)) chime();
+    if (game.selectDistrict(area)) {jobPage=0;chime();}
 }
 void App::deploy() {
     if (alive || page!=Briefing) return;
@@ -157,9 +156,9 @@ void App::base() {
         ui.text(tx,y+16,status+"   /   "+caps(traders[job.vendor]),13,secured?mint:orange);
         ui.text(tx,y+40,done?"All jobs delivered":job.name,24);
         const auto &dist=districts[job.district];
-        string detail=done?"Supply channel open":secured?string(items[job.item].name)+" secured":
-            string(dist.name)+"   /   "+dist.rooms[job.building].name;
-        ui.text(tx,y+75,detail,14,gray);
+        const string detail=done?"Contracts complete":secured?"Collect "+to_string(job.reward)+" CR":
+            string(dist.name)+"   /   "+job.address;
+        ui.text(tx,y+75,detail,std::min(14.f,(r-tx-14)/std::max(.01f,ui.measure(detail,1))),gray);
         if(button(tx,y+105,r-tx-16,(secured?"RETURN TO ":active?"CONTACT ":"MEET ")+
             caps(traders[job.vendor]),false,39)) visit(j);
     }
@@ -208,24 +207,30 @@ void App::briefing() {
         if(button(x+(w+8)*.5f,150,(w-8)*.5f,"BLACKOUT    /    02:10",false,37)) game.night=true;
         ui.rect(x+(game.night?(w+8)*.5f:0),185,(w-8)*.5f,2,mint);
     } else ui.text(x,156,"Shared district    /    Set by host",15,gray);
-    ui.text(x,211,"CONTRACTS",15,mint);
-    ui.text(r,211,"LOCAL CONTACTS",13,gray,1);
-    int row=0;
-    for(int j=0;j<jobCount;j++) {
-        auto &job=jobs[j];
-        if(job.district!=game.bits.district) continue;
+    const auto local=contracts::local(user(),game.bits.district);
+    const int pages=std::max(1,(int(local.size())+4)/5);
+    jobPage=clamp(jobPage,0,pages-1);
+    ui.text(x,207,"CONTRACTS",15,mint);
+    if(pages>1) {
+        ui.text(r-70,205,to_string(jobPage+1)+" / "+to_string(pages),14,gray,.5f);
+        if(button(r-132,198,34,"<",false,27))jobPage=(jobPage+pages-1)%pages;
+        if(button(r-34,198,34,">",false,27))jobPage=(jobPage+1)%pages;
+    }
+    for(int row=0;row<5 && jobPage*5+row<int(local.size());++row) {
+        int j=local[jobPage*5+row];
+        const auto &job=jobs[j];
         int mask=1<<j;
         bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
-        const float y=230+row++*40;
+        const float y=230+row*40;
         ui.rect(x,y,w,37,slate,.66f);
-        if(active && !done)ui.rect(x,y,3,37,secure?mint:orange);
+        if(active || secure)ui.rect(x,y,3,37,secure?mint:orange);
         ui.portrait(job.vendor,x+7,y+2,33,33);
         ui.icon(job.item,x+45,y+2,33,33);
-        ui.text(x+87,y+2,job.name,16,done?gray:white);
-        string hint=string(d.rooms[job.building].name)+(d.sites[job.site].level?" upstairs":"")+"   /   "+items[job.item].name;
+        ui.text(x+87,y+2,contracts::code(j)+"   "+job.name,16,done?gray:white);
+        string hint=contracts::location(job)+(d.sites[job.site].level?" upstairs":"")+"   /   "+contracts::action(job);
         ui.text(x+87,y+20,hint,std::min(13.f,(w-230)/std::max(.01f,ui.measure(hint,1))),gray);
         if(done)ui.text(r-12,y+12,"DELIVERED",13,gray,1);
-        else if(button(r-129,y+3,122,secure?"HAND IN":active?"ACCEPTED":"MEET "+caps(traders[job.vendor]),false,31))
+        else if(button(r-129,y+3,122,secure?"HAND IN":active?"ACCEPTED":!jobOpen(j,user().done)?"LOCKED":"MEET "+caps(traders[job.vendor]),false,31))
             visit(j);
     }
     ui.rect(x,436,w,83,slate,.69f);

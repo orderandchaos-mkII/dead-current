@@ -164,6 +164,9 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .objective strong{color:var(--green)}
 .objective p{margin-top:5px;color:var(--muted)}
 .objective b{color:var(--bone)}
+.contract-links a{display:inline-block;color:var(--green);padding-block:5px}
+.contract-links a:focus-visible,.contract-links a:hover{text-decoration:underline}
+.contract-links span{display:block;color:var(--muted);font:var(--mono);text-transform:uppercase;margin-top:10px}
 .open-shot{display:grid;width:100%;position:relative;overflow:hidden}
 .open-shot .plate{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 .open-shot span{position:absolute;bottom:10px;right:11px;display:flex;align-items:center;gap:6px;font:var(--mono);letter-spacing:.02em;background:#050d12e0;padding:6px 9px;border-radius:3px}

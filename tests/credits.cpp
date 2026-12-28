@@ -84,7 +84,8 @@ void persistentStacks() {
     p.gear.worn[Backpack-Head]=Hauler;
     for (auto [i,n]:{std::pair{0,255},{1,256},{pocketCount,257},{readyCount,301},{cellCount-1,500}})
         p.gear.set(i,Credits,false,0,n);
-    p.accepted=1<<9;
+    p.done=1<<Mara1;
+    p.accepted=1<<HomeVisit;
     p.wardrobe.discover(1);
     auto bytes=save(p);
     auto q=load(bytes);

@@ -10,13 +10,13 @@ The 85 reference images suggested two scales. Seen across a junction, a pair of 
 
 Choose **Highcross** at deployment or run `./play --map highcross --ultra`. **M** opens the in-game sheet. Try one walk in rain and one in clear daylight. The same geometry, signs and sightlines have to carry both.
 
-The perimeter encloses **48 hectares** across a maximum span of 832 × 840 m. The coach depot projects west and the ash yard extends east. The station narrows the middle of the district. Players and rivals share 24 starts. There are four ways out, five contracts and 105 enterable addresses with 170 accessible floors. See [the routes and supplies](../RAID-FLOW.md#highcross). The upper mass of a tower can be closed. The occupied floors and stairs are marked on the plans.
+The perimeter encloses **48 hectares** across a maximum span of 832 × 840 m. The coach depot projects west and the ash yard extends east. The station narrows the middle of the district. Players and rivals share 24 starts. There are four ways out, [15 contracts](../../progression/CONTRACTS.md) and 105 enterable addresses with 170 accessible floors. See [the routes and supplies](../RAID-FLOW.md#highcross). The upper mass of a tower can be closed. The occupied floors and stairs are marked on the plans.
 
 Start by following Station Avenue north. Its 23 m carriageway runs for 801 m. Look for the link between the concrete towers. The railway crosses the street at a different angle and stays visible from the side roads.
 
-* **West along the piers** leads to D03. Read the clock between the signs, then follow the blue Parcels sign towards the sorting belts at D01. Mara's *Return post* takes you here.
+* **West along the piers** leads to D03. Read the clock between the signs, then follow the blue Parcels sign towards the sorting belts at D01. Check the parcel register here for Mara’s *Forwarding*.
 * **East along the railway** brings you to the long-distance booths at D12. The two ramps beyond them dip under the tracks. The subway breaks sightlines to the station forecourt and commits you to a climb at the far end.
-* **North under the link** puts Public Records and the Control Room on opposite sides of the road. Ion's *Last train* takes you into C01. Look back across the street before leaving.
+* **North under the link** puts Public Records and the Control Room on opposite sides of the road. Ion’s *Time base* takes you into C01. Return to C03 for *Paper trail*. Look back across the street before leaving.
 * **South past the market** the paired flues and pipe bridges take over from the towers. Follow the freight edge towards Ash Siding or the queue rails to South Turnstile. Check which returns are open in your raid.
 
 The number on each section marker follows you down the street. At Civic Offices the rubine 03 turns around the corner of the fire stair, then repeats at eye level beside Public Records. The electric blue station arrows and acid green market signs pick up the colours on the map.

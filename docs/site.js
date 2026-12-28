@@ -243,7 +243,9 @@
       'Follow the timber road from the pine forest to the mill. Check the survey office over Dispatch Scales or slip past the army fence to reach Sight Assembly.','works-night','blackpine']
   ];
   const districtShot=tag=>'atlas/views/'+tag+'.webp';
+  let activeDistrict=0,jobList=0;
   function showDistrict(i){
+    activeDistrict=i;
     const [art,alt,title,description,briefing,raid]=districtInfo[i],district=art[0];
     const atlas='atlas/index.html#map?district='+district;
     $('#district-image').src=districtShot(art);
@@ -257,16 +259,19 @@
     $('#district-note').textContent=description;
     $('#briefing').dataset.shot=briefing;
     const board=$('#contracts');
-    board.setAttribute('aria-label',title+' contracts');
-    board.replaceChildren(...window.AtlasContracts[district].map(job=>{
+    const jobs=window.AtlasContracts[district].filter(job=>job.optional===Boolean(jobList));
+    board.setAttribute('aria-label',title+(jobList?' optional':' story')+' contracts');
+    $('#job-hint').textContent=jobList?'Earn extra CR, stock or tools. Every optional job can be skipped.':'Follow all three traders to open the final Relay entry.';
+    board.replaceChildren(...jobs.map(job=>{
       const link=node('a');
       link.href=atlas+'&pin='+job.id;
-      link.append(node('small',job.trader+' / '+job.address),node('strong',job.name),
+      link.append(node('small',job.trader+' / '+job.address+' / '+job.pay+' CR'),node('strong',job.name),
         node('span',job.building+(job.level?' · upstairs':'')),icon('up-right'));
       return link;
     }));
   }
   tabs('#district-tabs',showDistrict);
+  tabs('#job-tabs',i=>{jobList=i;showDistrict(activeDistrict);});
   showDistrict(0);
 
   let volume=[],page=0;
@@ -607,6 +612,7 @@
     'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e',PAPERS:'#fac79e'};
   const groups=Array.from(new Set(items.map(item=>item.group)));
   groups.forEach(g=>$('#category').append(new Option(g,g)));
+  const jobsByCode=new Map(Object.values(window.AtlasContracts).flat().map(job=>[job.code,job]));
   function details(item,index) {
     select('#items',index);
     const detail=$('#detail');
@@ -617,6 +623,18 @@
       : item.description;
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
       node('p',info),node('div',item.width+' × '+item.height+'   /   '+weight+'   /   Stack '+item.stack,'micro'));
+    for(const source of [item.shop,item.recipe])if(source){
+      const extra=node('div',null,'cash-links');
+      const label=source.vendor?source.vendor+' · Level '+source.level:source.tool;
+      const job=jobsByCode.get(source.job);
+      if(job) {
+        const link=node('a',label+' / '+job.name+' ↗');
+        link.href='atlas/index.html#map?district='+job.id[0]+'&pin='+job.id;
+        extra.append(link);
+      }else extra.append(node('span',label,'micro'));
+      detail.append(extra);
+      if(source.tool)detail.append(node('p',source.units+' × '+source.first+' + 1 × '+source.second+' → '+source.count+' × '+item.name));
+    }
     if(item.key==='Credits'){
       const links=node('div',null,'cash-links');
       for(const [key,name] of [['H','Highcross'],['P','Blackpine Works']]){
@@ -633,7 +651,9 @@
     const group=$('#category').value, term=$('#query').value.trim().toLowerCase();
     const cash=/^(cr|cash|tills?|cash box(?:es)?)$/.test(term);
     const results=items.filter(it=>(!group || group===it.group) &&
-       (cash ? it.key==='Credits' : [it.group,it.description,it.name].join(' ').toLowerCase().includes(term)));
+       (cash ? it.key==='Credits' : [it.group,it.description,it.name,it.shop?.vendor,it.recipe?.tool,jobsByCode.get(it.shop?.job)?.name,jobsByCode.get(it.recipe?.job)?.name].join(' ').toLowerCase().includes(term)));
+    // A weapon's full name should open its own card before compatible parts.
+    if(term)results.sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term));
     const cards=results.map((item,i)=>{
       const button=control('',()=>details(item,i));
       button.style.setProperty('--colour',colours[item.group]);

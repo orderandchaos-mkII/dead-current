@@ -20,9 +20,9 @@ Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen 
 
 Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
-**First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Dead air* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
+**First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Cold chain* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
-**Local knowledge.** Mara encloses the Operator’s paper with *Dead air*. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. There is no district map in the menus or on the HUD.
+**Local knowledge.** Mara encloses a ward slip with *Cold chain*. The trader can reissue a lost copy while that job is active. More scraps turn up inside containers. Each shows one location as somebody remembers it. A scrap takes a slot like anything else, so decide whether to carry it. Press **M** for the district map.
 
 ## Where to search
 
@@ -89,16 +89,16 @@ The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.
 
 At the safehouse, drop a matching energy stack onto an equipped frame or select **Load**. Deploying fills the active frame first from loose units in pockets, rig and main cargo. **R** reloads from those same places in a raid. Move stacks out of nested bags first. A sealed **Cell** opens into 18 Lumen shards in its original square. Check the container beside a recovered frame for a matching energy stack.
 
-| Frame | Energy | Base charge | Ion sells | Stack limit |
-|---|---|---:|---:|---:|
-| Lumen | Shards | 12 | 12 | 24 |
-| Vesper | Ribbons | 18 | 18 | 54 |
-| Kite | Sparks | 8 | 8 | 32 |
-| Lumen | Cinders | 12 | — | 18 |
-| Vesper | Lace | 18 | — | 36 |
-| Kite | Wisps | 8 | — | 24 |
+Ion sells the first two loads in each row at level 1. Capacities are for unmodified frames. The last two columns give the stack limit for each field find. The [shell press and charge jig](design/progression/CONTRACTS.md#workbench--fabricate) also make the third load.
 
-**Changing charge.** Ion stocks the three standard types. Look for alternative charges in field cases, caches, loose finds and other players’ listings. At home, click a charge in the [workbench](captures/bench-preview.webp) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw the other type when there are no matching units left.
+| Frame (capacity) | Basic · pack / max | Standard · pack / max | Field or bench · max | Field only · max |
+|---|---|---|---|---|
+| Lumen (12), Keel (6) | Dross · 16 / 32 | Shard · 12 / 24 | Cinder · 18 | Aurora · 12 |
+| Vesper (18), Shrike (24) | Fray · 24 / 54 | Ribbon · 18 / 54 | Lace · 36 | Razor · 24 |
+| Kite (8), Morrow (7) | Damp · 12 / 40 | Spark · 8 / 32 | Wisp · 24 | Needle · 14 |
+| Breaker (5), Toll (2) | Salt shot · 10 / 20 | Buck · 8 / 16 | Slug · 10 | Furnace · 6 |
+
+**Changing charge.** At home, click a charge in the [workbench](captures/bench-preview.webp) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw another compatible load when there are no matching units left.
 
 **Reading the meter.** Range marks the point where 90% of the starting power remains. The pulse can travel farther. The frame, charge and fitted modules change the readings. Compare the two charges on the same frame before buying a module. These figures come from the game’s unmodified, fictional pulse frames.
 
@@ -133,7 +133,9 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 
 **Traders.** Visit Mara for supplies, Vale for equipment and Ion for modules and energy. Click a price to buy. Select a stored item in **Gear + Stash** and choose **Sell**, or right-click it and choose **Sell to trader**. Pick [one person](captures/ui/trader-selection.webp) to ask. They may make a poor offer or turn you down. Some things they buy never appear on the shelves. **Ask another trader** returns to the three portraits. **Esc** walks away. Only **Accept offer** commits the sale. A changed offer must be requested again. **Sell kit** includes the selected frame, its fitted parts and remaining charge together. Remove any modules you want to keep first. To sell part of a stack, split it first. Only empty backpacks can be sold. Free-issue gear has no sale value. Purchases push prices up, sales bring them down and worn armour fetches less.
 
-**Contracts.** Accept before entering, recover the named item from its specified container, then extract with it. A nested copy counts once recovered. The safehouse reserves it for **Hand in** at the issuing trader. Unfinished jobs stay active.
+**Contracts.** Accept before deploying. Recover a marked item, finish searching a container, leave a requested supply or make a kill in the marked area. Extract and hand in at the issuing trader. An item you recovered and packed inside a bag counts. Leave supplies with the **Leave** button after searching. Death keeps the job active but costs the supplies.
+
+**Progression.** [Five trader levels](design/progression/CONTRACTS.md) unlock stock. Select a locked listing to follow its requirements. Three optional jobs add tools under **Workbench → Fabricate**. Only loose stash items count toward a recipe.
 
 **Exchange** is online only. Use the arrows to select a stack, armour copy or [fitted frame](captures/ui/fitted-exchange.webp). Hover over the row to check its parts and charge. **List kit** includes everything fitted to that copy. Set the price for the entire listing with **− / +**. **List empty** picks an empty backpack. A listing holds its contents until purchase or cancellation. The receiving stash must fit the whole lot. Completed sales affect trader prices. Disconnecting clears the online profile and its listings. Solo profiles save locally.
 
@@ -210,16 +212,14 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Papers | Ferry ticket | 1 × 1 | 0.01 | 1 | Silt Marsh · Unfold to read |
 | Contracts | Red reel | 1 × 1 | 0.20 | 1 | CURSED |
 | Contracts | Diver's bell | 1 × 1 | 0.40 | 1 | CURSED |
-| Contracts | Recording | 1 × 1 | 1.00 | 1 | Dead air · Tenants’ Union · Highcross · Mara · 140 CR |
-| Contracts | Sample | 1 × 2 | 3.00 | 1 | Milk teeth · Outpatients, upstairs · Highcross · Vale · 240 CR |
-| Contracts | Black box | 3 × 2 | 5.00 | 1 | Night shift · Dispatch Scales, upstairs · Blackpine Works · Ion · 320 CR |
-| Contracts | Coil | 2 × 1 | 1.40 | 1 | Undercurrent · Kerr’s Toolroom · Blackpine Works · Ion · 225 CR |
-| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Salt hymn · Barracks One · Blackpine Works · Mara · 340 CR |
-| Contracts | Cassette | 1 × 1 | 0.20 | 3 | Early edition · Public Records · Highcross · Vale · 265 CR |
+| Contracts | Recording | 1 × 1 | 1.00 | 1 | Eight seconds · Tenants’ Union · Highcross · Ion · 510 CR |
+| Contracts | Sample | 1 × 2 | 3.00 | 1 | Cold chain · Outpatients, upstairs · Highcross · Mara · 155 CR |
+| Contracts | Black box | 3 × 2 | 5.00 | 1 | Clock drift · Dispatch Scales, upstairs · Blackpine Works · Ion · 250 CR |
+| Contracts | Coil | 2 × 1 | 1.40 | 1 | Both ends · Kerr’s Toolroom · Blackpine Works · Vale · 170 CR |
+| Salvage | Salt idol | 1 × 2 | 0.60 | 1 | Carved before the flood |
+| Salvage | Cassette | 1 × 1 | 0.20 | 3 | Paper trail · Public Records · Highcross · Ion · 300 CR |
 
-Four more contracts use items you can also find as ordinary loot. In Highcross, Ion needs the signal circuit from [Control Room](docs/atlas/index.html#map?district=H&pin=HL001) for *Last train*. Mara's *Return post* takes you to the unclaimed mail at [Parcel Exchange](docs/atlas/index.html#map?district=H&pin=HL002) for amber. At Blackpine, retrieve the recorder circuit from [Furnace Control](docs/atlas/index.html#map?district=P&pin=PL001) for Ion's *Cold pour* and the reference Prism from [Sight Assembly](docs/atlas/index.html#map?district=P&pin=PL002) for Vale's *Dead centre*.
-
-The marked contract search matters. A spare cassette found elsewhere will not secure *Early edition*. The place names on papers describe their origins.
+For *Paper trail*, take the cassette from the clerk’s travel case at Public Records. A spare cassette from home cannot satisfy the job. See [every pickup and reward](design/progression/CONTRACTS.md).
 
 ## Spoilers · Hidden loot and bonus exits
 

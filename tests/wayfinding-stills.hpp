@@ -36,7 +36,9 @@ inline void wayfindingStills(App &app,const string &folder,const string &study) 
             if(app.page!=Pack || app.inv.reading!=None)throw std::runtime_error("Cannot fold paper");
         };
         if(study=="paper") {
-            int job=area?3:0;
+            int job=0;
+            while(job<jobCount && (jobs[job].district!=area || !jobOpen(job,0) || enclosure[job]==None))++job;
+            if(job==jobCount)throw std::runtime_error("Missing starter job");
             app.vendor=jobs[job].vendor;app.contract=job;
             app.show(Shop);
             if(!g.command(app.id,{Action::Accept,job,app.vendor}))throw std::runtime_error("No contract");

@@ -258,6 +258,13 @@ async function run() {
   // the compact editor before leaving. Browsing must not edit the save.
   const original=saves.get(runtime.profileKey);
   click(260,533);check(4);
+  click(1010,40); check(4); // Fabricate
+  click(1110,195); check(5); // Medical tray links to Triage.
+  click(155,571); check(5); // Follow the story prerequisite.
+  key(41); check(0);
+  game.dcSave();
+  assert.equal(saves.get(runtime.profileKey),original,'viewing locked recipes or jobs has no cost');
+  click(260,533);check(4);
   const cost=()=>{const start=bytes;check(4);return bytes-start;};
   const closed=cost();
   click(483,39);check(4);
@@ -288,6 +295,8 @@ async function run() {
   key(41); check(0);
   key(23); check(5); // contact
   click(127,576); check(5);
+  game.dcSave();
+  assert.ok(atob(saves.get(runtime.profileKey)).includes('JB02'),'new contract persisted');
   key(41); check(0);
   key(43); check(7);
   key(41); check(0);

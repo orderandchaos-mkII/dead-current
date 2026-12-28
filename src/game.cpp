@@ -86,7 +86,7 @@ void Game::reset() {
         loot.push_back(std::move(c));
     }
     for (auto j : jobs)
-        if (j.district == bits.district && size_t(j.site)<loot.size())
+        if (j.objective==Objective::Recover && j.district == bits.district && size_t(j.site)<loot.size())
             loot[j.site].bag[j.item]++;
     // Supply quantities use an independent stream. Changing the size of
     // a find cannot shift mission items, patrol placement or encounter rolls.
@@ -374,12 +374,14 @@ void Game::settle(int id, bool success,bool consumed) {
         for (int j = 0; j < jobCount; j++) {
             int mask = 1 << j;
             if (jobs[j].district != bits.district || !(b.found & u.accepted & mask)) continue;
-            auto it = std::find(b.gear.cells.begin(), b.gear.cells.end(), jobs[j].item);
-            if (it != b.gear.cells.end()) {
-                const int cell=int(it-b.gear.cells.begin());
-                if (b.gear.extra[cell]) --b.gear.extra[cell];
-                else b.gear.set(cell,None);
-            } else if (!carried[id].consume(jobs[j].item)) continue;
+            if (jobs[j].objective==Objective::Recover) {
+                auto it = std::find(b.gear.cells.begin(), b.gear.cells.end(), jobs[j].item);
+                if (it != b.gear.cells.end()) {
+                    const int cell=int(it-b.gear.cells.begin());
+                    if (b.gear.extra[cell]) --b.gear.extra[cell];
+                    else b.gear.set(cell,None);
+                } else if (!carried[id].consume(jobs[j].item)) continue;
+            }
             u.accepted &= ~mask;
             u.secured |= mask;
             b.completed |= mask;
@@ -464,6 +466,23 @@ bool Game::command(int id, Command c) {
         return transfer(id, c);
     if (op == Op::Tidy) return !raid && (u.clearTable() || fail(Problem::NoRoom));
     if (op == Op::Search) return raid && directSearch(id,c);
+    if (op==Op::Supply) {
+        if (!raid || k<0 || k>=jobCount || !(u.accepted&(1<<k)) || (b.found&(1<<k))) return false;
+        const auto &job=jobs[k];
+        if (job.objective!=Objective::Supply || job.district!=bits.district ||
+            b.opened!=job.site || !reachable(id,job.site)) return fail(Problem::OutOfReach);
+        if (b.searching()) return fail(Problem::Searching);
+        // A deliberate hand-off uses one loose supply. Never unpack a
+        // nested kit or spend anything on opening the search panel.
+        for (int slot=0; slot<cellCount; ++slot) {
+            if (gear.cells[slot]!=job.item || gear.pending(slot)) continue;
+            if (gear.extra[slot]) --gear.extra[slot];
+            else gear.set(slot,None);
+            b.found|=1<<k;
+            return true;
+        }
+        return fail(Problem::Missing);
+    }
     if (op == Op::Sort) {
         if (raid ? (!reachable(id, b.opened) || c.value != b.opened) : c.value != -1)
             return fail(Problem::OutOfReach);
@@ -510,8 +529,22 @@ bool Game::command(int id, Command c) {
         return true;
     }
     if (actor.hp <= 0) {
+#ifdef DC_FULL_DISTRICTS
+        if (op==Op::Fabricate) {
+            if (k<0 || k>=int(std::size(recipes))) return false;
+            const auto &recipe=recipes[k];
+            if (!(u.done&(1<<recipe.job))) return fail(Problem::Locked);
+            Bag made=u.stash;
+            if (!made.pullStack(recipe.first,recipe.input) || !made.take(recipe.second))
+                return fail(Problem::Missing);
+            if (!made.add(recipe.output,recipe.count)) return fail(Problem::NoRoom);
+            u.stash=made;
+            return true;
+        }
+#endif
         if (op == Op::Accept || op == Op::Deliver) {
             if (k < 0 || k >= jobCount || jobs[k].vendor != c.value) return false;
+            if (!jobOpen(k,u.done)) return fail(Problem::Locked);
             int mask = 1 << k;
             if (op == Op::Accept) {
                 if ((u.done | u.accepted | u.secured) & mask) return false;
@@ -638,6 +671,7 @@ bool Game::command(int id, Command c) {
         }
         if (!item) return false;
         if (op == Op::Buy && sold(k) && stockist(k)==c.value) {
+            if (!unlocked(k,u.done)) return fail(Problem::Locked);
             if (!buy(Item(k),stockLot(k),lotPrice(k))) return false;
             prices[k] = std::min(2.f, prices[k] * 1.06f);
             return true;
@@ -983,6 +1017,17 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     const bool consumed=devour(target);
     if (haunt.holds(target)) haunt.captive=-1;
     if (choir.holds(target)) releaseChoir();
+    if (source>=0 && source<clients && source!=target && target>=clients && !apparition &&
+        a[source].hp>0 && (victim.faction==1 || victim.faction==2)) {
+        const auto goal=victim.faction==1?Objective::Militia:Objective::Horror;
+        for(int j=0;j<jobCount;++j) {
+            const auto &mission=jobs[j];
+            if(mission.objective==goal && mission.district==bits.district &&
+               (user[source].accepted&(1<<j)) &&
+               dist(victim.pos,world(bits).sites[mission.site].display())<=contractRadius)
+                p[source].found|=1<<j;
+        }
+    }
     if (source < clients && source!=target)
         p[source].kills++;
     if (target < clients)

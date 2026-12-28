@@ -15,15 +15,15 @@ void contracts(int area) {
     auto game=std::make_unique<Game>(561);auto &g=*game;
     VERIFY(g.selectDistrict(area));
     int mask=0,credit=g.user[0].stash[Credits],contracts=0;
-    for(int j=0;j<jobCount;j++)if(jobs[j].district==area){
+    for(int j=0;j<jobCount;j++)if(jobs[j].district==area && jobOpen(j,0)){
         const auto &m=jobs[j];mask|=1<<j;
         VERIFY(g.command(0,{Action::Accept,j,m.vendor}));
         ++contracts;credit+=m.reward;
     }
-    VERIFY(contracts==5 && g.command(0,{Action::Deploy}));
+    VERIFY(contracts==(area==mapSize::highcross?2:1) && g.command(0,{Action::Deploy}));
     for(int id=clients;id<actors;id++)g.a[id].hp=0;
     const auto &d=world(g.bits);
-    for(const auto &m:jobs)if(m.district==area){
+    for(const auto &m:jobs)if(m.district==area && !m.needs){
         VERIFY(size_t(m.site)<d.sites.size() && size_t(m.building)<d.rooms.size());
         const auto &spot=d.sites[m.site];
         VERIFY(!spot.loose() && !spot.hidden() && g.loot[m.site].bag[m.item]>0);
@@ -41,9 +41,9 @@ void contracts(int area) {
     }
     g.a[0].deck=0;
     VERIFY(g.p[0].found==mask);
-    // The spare cassette may stack in the same slot as the contract copy.
-    if(area==mapSize::highcross)VERIFY(g.p[0].gear.addStack(Cassette,1)==1);
-    const int tapes=g.p[0].gear.count(Cassette)+g.user[0].stash[Cassette];
+    // A spare part may stack in the same slot as the contract copy.
+    if(area==mapSize::highcross)VERIFY(g.p[0].gear.addStack(Circuit,1)==1);
+    const int parts=g.p[0].gear.count(Circuit)+g.user[0].stash[Circuit];
     int exit=0;
     while(exit<4 && !(g.p[0].exits&(1<<exit)))exit++;
     VERIFY(exit<4);
@@ -61,7 +61,7 @@ void contracts(int area) {
         VERIFY(!g.command(0,{Action::Deliver,j,jobs[j].vendor}));
     }
     VERIFY(g.user[0].stash[Credits]==credit && g.user[0].done==mask);
-    if(area==mapSize::highcross)VERIFY(g.user[0].gear.count(Cassette)+g.user[0].stash[Cassette]==tapes-1);
+    if(area==mapSize::highcross)VERIFY(g.user[0].gear.count(Circuit)+g.user[0].stash[Circuit]==parts-1);
 }
 
 void deployment(int area) {
@@ -218,7 +218,7 @@ int main(int argc,char **argv){
     std::cout<<std::fixed<<std::setprecision(2);
     int failures=0;
     for(int i:mapSize::rotation){
-        try{contracts(i);std::cout<<"Completed all five contracts on "<<districts[i].name<<"\n";}
+        try{contracts(i);std::cout<<"Completed opening contracts on "<<districts[i].name<<"\n";}
         catch(const std::exception &e){std::cerr<<districts[i].name<<" contract "<<e.what()<<"\n";failures++;}
         try{deployment(i);distribution(i,n);}
         catch(const std::exception &e){std::cerr<<districts[i].name<<" raids "<<e.what()<<"\n";failures++;}

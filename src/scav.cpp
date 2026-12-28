@@ -139,7 +139,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         if (sites[i].level || sites[i].pool==Pool::Field || sites[i].pool==Pool::Body || sites[i].hidden() || visited[i] || !g.loot[i].bag.slots()) continue;
         // Reserve contract sites and starting supplies for players.
         bool reserved = false;
-        for (auto &job : jobs) reserved |= job.district==g.bits.district && i==job.site;
+        for (auto &job : jobs) reserved |= job.objective==Objective::Recover && job.district==g.bits.district && i==job.site;
         for (int j = firstScav; j < actors; j++)
             reserved |= j != id && g.a[j].hp > 0 && g.scavs[j - firstScav].site == i;
         if (reserved) continue;

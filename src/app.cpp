@@ -183,6 +183,7 @@ void App::show(Page n) {
     benchDrag = false;
     if (n == Bench) {
         benchSlot=-1;
+        fabricating=false;
         benchLarge=false;
         inspection={};
     }
@@ -191,7 +192,7 @@ void App::show(Page n) {
     if(n!=Debrief)v.clearMouth();
     archiveDrag=false;
     if (n==Options) settings.open(*this);
-    scroll = marketScroll = tableScroll = 0;
+    scroll = marketScroll = tableScroll = jobPage = 0;
     tableOpen=n==Pack && !alive && user().table.slots();
     tableMiddle=prioritizeBag=false;
     click = false;
@@ -228,15 +229,24 @@ bool App::dispatch(Command c) {
     }
     if (!alive) {
         user().placeLegacyCredits();
-        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept)
+        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate)
             chime(true);
         if (c.op==Op::Accept) {
             Item note=enclosure[c.k];
             notify(user().canIssue(note) ? "Contract accepted. Collect your copy after clearing a square." :
-                   user().stash[note] ? string(items[note].name)+" in stash" : string(jobs[c.k].name)+" accepted");
+                   note!=None && user().stash[note] ? string(items[note].name)+" in stash" : string(jobs[c.k].name)+" accepted");
         }
         if (c.op==Op::Issue && scrap(c.k))notify(string(items[c.k].name)+" in stash");
-        if (c.op == Op::Deliver) notify("Delivered    /    +" + to_string(jobs[c.k].reward) + " CR");
+        if (c.op == Op::Deliver) {
+            const auto &job=jobs[c.k];
+            string label=job.name;
+            if(c.k>=3 && c.k<storyCount)
+                label=string(traders[job.vendor])+" level "+to_string(traderLevel(job.vendor,user().done));
+            notify(label+"    /    +"+to_string(job.reward)+" CR");
+        }
+#ifdef DC_FULL_DISTRICTS
+        if (c.op==Op::Fabricate) notify(string(items[recipes[c.k].output].name)+" added to stash");
+#endif
         if (c.op == Op::Buy) notify(string(items[c.k].name) + (isAmmo(c.k) ? " x"+to_string(stockLot(c.k)) : "") + " sent to stash");
         save();
     }
@@ -342,7 +352,7 @@ void App::event(const SDL_Event &e) {
         mapEvent(e);
         return;
     }
-    if (page == Bench) {
+    if (page == Bench && !fabricating) {
         const auto area=benchViewport();
         if(e.type==SDL_EVENT_MOUSE_WHEEL && area.hit(mx,my)) {
             inspection.magnify(e.wheel.y,(mx-area.x)/area.w-.5f,(my-area.y)/area.h-.5f);
@@ -362,7 +372,7 @@ void App::event(const SDL_Event &e) {
             return;
         }
     }
-    if (page == Bench && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
+    if (page == Bench && !fabricating && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
         int turn = (e.key.scancode == SDL_SCANCODE_D || e.key.scancode == SDL_SCANCODE_RIGHT)
                   -(e.key.scancode == SDL_SCANCODE_A || e.key.scancode == SDL_SCANCODE_LEFT);
         int tilt = (e.key.scancode == SDL_SCANCODE_S || e.key.scancode == SDL_SCANCODE_DOWN)
@@ -719,7 +729,8 @@ void App::update(float dt, int observer) {
     watchHold=std::max(0.f,watchHold-dt);
     if(!watchHold)showExits=false;
     const RaidClock previousTime(game.time);
-    if(page==Bench && focused) {
+    const int previousFound=alive?pack().found:0;
+    if(page==Bench && !fabricating && focused) {
         inspection.turn(benchSpin*dt*2.35f,benchTilt*dt*1.75f);
         inspection.advance(dt);
     }
@@ -793,6 +804,14 @@ void App::update(float dt, int observer) {
         }
     }
     if (alive && !game.walking && me().hp>0 && RaidClock(game.time).crossed(previousTime)) chime(true);
+    // A combat objective has no container panel to confirm that it counted.
+    if(alive && me().hp>0 && pack().found!=previousFound) {
+        const int completed=pack().found & ~previousFound;
+        for(int j=0;j<jobCount;++j)if((completed&(1<<j)) && combatJob(jobs[j])) {
+            notify(string(jobs[j].name)+"    /    Extract to finish");
+            break;
+        }
+    }
     if ((me().hp > 0) != alive) {
         alive = me().hp > 0;
 #ifdef DC_DISTRICT_TRIAL

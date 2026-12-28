@@ -2,6 +2,7 @@
 // pursuit. A silent player stays where they deploy, with the usual kit.
 // Run one district per process. Each line is a full actor observation.
 #include "navigation.hpp"
+#include "contract-view.hpp"
 #include "district-activity.hpp"
 #include "../districts/field-journeys.hpp"
 #include <cstdio>
@@ -14,12 +15,22 @@ int main(int argc,char** argv) {
         const int area=std::atoi(argv[2]);
         if(!mapSize::playable(area))return 1;
         const auto &d=districts[area];
-        for(const auto &j:jobs)if(j.district==area){
+        for(int i=0;i<jobCount;++i)if(jobs[i].district==area){
+            const auto &j=jobs[i];
             const auto &site=d.sites.at(j.site);
-            const auto &room=d.rooms.at(j.building);
-            if(!inside(site.display(),room,.05f) || site.loose() || site.hidden())return 2;
-            std::printf("%d\t%d\t%d\t%s\t%s\t%s\t%s\t%s\n",
-                j.site,j.building,site.level,j.name,items[j.item].name,traders[j.vendor],room.name,site.name);
+            if(site.loose() || site.hidden() ||
+               (j.building>=0 && !inside(site.display(),d.rooms.at(j.building),.05f)))return 2;
+            string required;
+            for(int k=0;k<storyCount;++k)if(j.needs&(1<<k)) {
+                if(!required.empty())required+=",";
+                required+=contracts::code(k);
+            }
+            std::printf("%d\t%d\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%d\t%s\t%s\t%d\n",
+                j.site,j.building,site.level,j.name,contracts::action(j).c_str(),traders[j.vendor],j.venue,site.name,
+                contracts::code(i).c_str(),j.reward,contracts::reward(i).c_str(),j.address,j.brief,
+                i>=storyCount,required.c_str(),combatJob(j)?"hunt":
+                j.objective==Objective::Survey?"search":j.objective==Objective::Supply?"leave":"recover",
+                combatJob(j)?contractRadius:0);
         }
         return 0;
     }

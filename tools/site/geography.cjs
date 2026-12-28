@@ -22,17 +22,21 @@ const routes={
 function contracts(d,places) {
   const rows=execFileSync(path.join(build,'district-watch'),['--contracts',districts[d.key].id],
     {cwd:build,encoding:'utf8'}).trim().split('\n')
-  assert.equal(rows.length,5)
+  assert.equal(rows.length,15)
   const jobs={}
   for(const row of rows){
-    const [s,b,l,name,item,trader,building,container]=row.split('\t')
-    const site=Number(s),room=Number(b),level=Number(l),lot=places[room],floor=lot.floors[level]
-    assert.equal(lot.name,building)
+    const [s,b,l,name,item,trader,building,container,code,pay,reward,address,brief,side,deps,goal,radius]=row.split('\t')
+    const site=Number(s),room=Number(b),level=Number(l)
+    const lot=room<0?d.lots.find(l=>l.address===address):places[room]
+    assert(lot&&lot.address===address,name+' location')
+    assert.equal(lot.name.replaceAll('’',"'"),building)
+    const floor=lot.floors[level]
     // The client font uses ASCII apostrophes in inventory labels.
     assert.equal(d.stock[site][3].replaceAll('’',"'"),container)
     assert.equal(d.stock[site][7],level)
     assert(floor.stock.some(([i])=>i===site)&&!jobs[site],name+' container')
-    jobs[site]={site,room,level,name,item,trader,building,container,address:lot.address,title:floor.title}
+    jobs[site]={site,room,level,name,item,trader,building:lot.name,container,address,title:floor.title,
+      code,pay:Number(pay),reward,brief,optional:side==='1',needs:deps?deps.split(','):[],goal,radius:Number(radius)||undefined}
   }
   return jobs
 }
@@ -108,7 +112,7 @@ function geography(key){
   const sites=places.map((b,i)=>{
     assert.equal(b.room,i)
     const job=Object.values(jobs).find(j=>j.room===i),count=b.doors.length
-    const signal=job?job.name+' · '+job.item+' in '+job.container+(job.level?' · '+job.title+', one floor up.':' · ground floor.'):
+    const signal=job?job.name+' · '+job.item+' · '+job.container+(job.level?' · '+job.title+', one floor up.':' · ground floor.'):
       count+' entrances. '+(b.doors.some(p=>p[3]>=0)?'Gold arrows mark the sliding shutters.':'Follow the arrows into the building.')
     return {id:key+num(i),name:b.name,x:b.x,z:b.z,signal,job:job&&key+'L'+id3(job.site)}
   })
@@ -141,7 +145,7 @@ function geography(key){
       case 'phone':return camera('Telephone '+num(i),'detail',key+'T'+num(i))
       case 'power':return camera('Breaker '+num(i),'detail',key+'F'+num(i))
       case 'lift':return camera('Freight lift','detail',key+'F03')
-      case 'job':return camera(jobs[i].name+' / '+jobs[i].building,'loot',key+'L'+id3(i))
+      case 'job':return camera(jobs[i].name+' / '+jobs[i].building,jobs[i].radius?'line':'loot',key+'L'+id3(i))
       case 'rack':case 'freight':case 'aid':
         assert(d.stock[i]&&(type!=='rack'||d.stock[i][8])&&(type!=='aid'||d.stock[i][7]))
         return camera(d.stock[i][3],type==='aid'?'floor':'loot',key+'L'+id3(i))

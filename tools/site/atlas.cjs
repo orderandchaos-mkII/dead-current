@@ -1,5 +1,5 @@
-// Public subset of the playable maps. Never serialise the private design book,
-// job scripts, inventory values, rarity tables or encounter triggers.
+// Publish the player-facing contracts. Keep the design book, rarity tables
+// and encounter triggers out of the public data.
 'use strict'
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
 const crypto=require('node:crypto')
@@ -281,7 +281,8 @@ function plate(key){
     const pin=put(key+'L'+id3(i),job?job.name:name,layer,x,z,shot,
       {approach:[ax,az],level:level||undefined,shelf:shelf||undefined,item:job?.item,
        trader:job?.trader,container:job?.container,cash:pool==='Cash'||undefined,...rooms.get(i),
-       landmark:job&&sites[job.room].id,openGun:pool.endsWith('Gun')||undefined})
+       landmark:job&&sites[job.room]?.id,code:job?.code,pay:job?.pay,reward:job?.reward,brief:job?.brief,
+       optional:job?.optional,needs:job?.needs,goal:job?.goal,radius:job?.radius,openGun:pool.endsWith('Gun')||undefined})
     if(level) {
       const {stair,title}=upstairs.get(i)
       if(!stair.supplies)stair.supplies=[]
@@ -381,5 +382,6 @@ write('placements','Placements',{props,cast,places,rivals})
 // The home page can link directly into the selected district without
 // downloading both complete map surveys.
 write('contracts','AtlasContracts',Object.fromEntries(data.map(d=>[d.key,d.markers
-  .filter(p=>p.layer==='job').sort((a,b)=>a.address.localeCompare(b.address))
-  .map(({id,name,address,building,trader,level})=>({id,name,address,building,trader,level}))])))
+  .filter(p=>p.layer==='job').sort((a,b)=>a.optional-b.optional||a.code.at(-1)-b.code.at(-1)||a.trader.localeCompare(b.trader))
+  .map(({id,name,address,building,trader,level,code,optional,needs,pay,reward})=>
+    ({id,name,address,building,trader,level,code,optional,needs,pay,reward}))])))

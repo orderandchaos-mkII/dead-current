@@ -41,6 +41,10 @@ inline void publicationMenus(App &app,const string &folder) {
     app.vendor=jobs[0].vendor;
     app.contract=0;
     shot(Shop,"traders");
+    app.visit(Vale4);app.scroll=1;
+    screenStill(app,folder+"trader-gates");
+    screenStill(app,folder+"trader-gates-compact",1080);
+    app.visit(Mara1);
     if(!app.game.command(app.id,{Action::Accept,0,app.vendor}))
         throw std::runtime_error("Missing mission enclosure");
     shot(Pack,"loadout");
@@ -48,6 +52,10 @@ inline void publicationMenus(App &app,const string &folder) {
         if(!app.user().stash.add(part))
             throw std::runtime_error("Cannot stock the workbench study");
     shot(Bench,"bench");
+    app.fabricating=true;
+    screenStill(app,folder+"fabricate");
+    screenStill(app,folder+"fabricate-compact",1080);
+    app.fabricating=false;
     app.mx=530;app.my=329;
     shot(Bench,"bench-preview");
     app.mx=app.my=0;

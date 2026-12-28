@@ -744,7 +744,7 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress, Supply, Fabricate
 };
 struct Command {
     Action op;
@@ -1108,7 +1108,7 @@ struct Player {
     int16_t recovered = 0, kills = 0, opened = -1;
     int8_t spawn = -1, result = 0;
     int completed = 0;
-    uint16_t found = 0;
+    int found = 0;
     uint8_t exits = 0, tired = 0, calling = 0;
     uint8_t torch = 0, vision = 0, leadFoot = 0;
     int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel

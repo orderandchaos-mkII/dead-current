@@ -52,7 +52,7 @@ if(process.argv.includes('--voices-only')){
 }
 const lines=cmd=>exec(cmd[0],cmd.slice(1),{encoding:'utf8'}).trim();
 const deps=lines(['pkg-config','--cflags','--libs','sdl3','libenet','opus','zlib']).split(/\s+/);
-exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','tools/site/export.cpp',path.join(build,'libsim.a'),...deps,'-o',exporter]);
+exec(process.env.CXX||'c++',['-std=c++17','-O2','-Isrc','-DDC_FULL_DISTRICTS','-DDC_HIGHCROSS','-DDC_BLACKPINE','tools/site/export.cpp',path.join(build,'libsim.a'),...deps,'-o',exporter]);
 let data=JSON.parse(lines([exporter]));
 const [programs,takeCount,calls,forms,sob,chorus,tide,breach]=data.audio;
 delete data.audio;
@@ -71,9 +71,9 @@ const cat=JSON.parse(fs.readFileSync('art/icons/catalogue.json'));
 const index=JSON.parse(fs.readFileSync('art/icons/plates/index.json'));
 if(cat.length!==data.catalogue.length)throw Error('Rebuild the icon catalogue for '+data.catalogue.length+' items');
 data.items=cat.map((it,i)=>{
-  const [name,kg,description,stack]=data.catalogue[i];
+  const [name,kg,description,stack,shop,recipe]=data.catalogue[i];
   if(i!==it.id||it.name!==name) throw Error('Rebuild the icon catalogue for '+name);
-  return {...it,kg,description,stack};
+  return {...it,kg,description,stack,shop:shop||undefined,recipe};
 });
 delete data.catalogue;
 data.sprites={};

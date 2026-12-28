@@ -92,11 +92,21 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
         data.append("CR01",4);
         data.append(reinterpret_cast<const char *>(&high),sizeof(high));
     }
+#ifdef DC_FULL_DISTRICTS
+    // Keep empty profiles byte-compatible. JB02 also distinguishes a paid
+    // campaign with no active jobs from a retired ten-contract profile.
+    if(profile.done || profile.accepted || profile.secured) {
+        data.append("JB02",4);
+        for(int bits:{profile.accepted,profile.secured})
+            for(int i=1;i<4;++i)data.push_back(char(bits>>(8*i)));
+    }
+#else
     if((profile.accepted | profile.secured) > 255) {
         data.append("JB01",4);
         data.push_back(char(profile.accepted>>8));
         data.push_back(char(profile.secured>>8));
     }
+#endif
     // Optional and versioned so earlier DC17 saves, including a full
     // sorting table, open with the two issued collections intact.
     if(!profile.wardrobe.untouched()) {
@@ -156,12 +166,37 @@ bool readProfile(std::istream &in,Profile &profile) {
             next.gear.extra[i]+=256;
         }
     }
+#ifdef DC_FULL_DISTRICTS
+    const bool campaign=data.compare(pos,4,"JB02")==0;
+    if(campaign) {
+        if(data.size()-pos<10)return false;
+        pos+=4;
+        for(auto *field:{&next.accepted,&next.secured}) {
+            if(bytes[pos+2]>=64)return false;
+            for(int i=1;i<4;++i)*field|=int(bytes[pos++])<<(8*i);
+        }
+    } else
+#endif
     if(data.compare(pos,4,"JB01")==0) {
         if(data.size()-pos<6)return false;
         next.accepted|=uint16_t(bytes[pos+4])<<8;
         next.secured|=uint16_t(bytes[pos+5])<<8;
         pos+=6;
     }
+#ifdef DC_FULL_DISTRICTS
+    if(!campaign) {
+        // The previous contracts had different objectives. Pay secured
+        // hand-ins once, without mapping old bits to unrelated new jobs.
+        constexpr int owed[]={140,240,320,340,225,265,255,425,330,395};
+        if((next.done|next.accepted|next.secured)&~1023 ||
+           (next.done&(next.accepted|next.secured)) || (next.accepted&next.secured))return false;
+        for(int i=0;i<int(std::size(owed));++i)if(next.secured&(1<<i)) {
+            if(next.legacyCredits<0 || next.legacyCredits>INT32_MAX-owed[i])return false;
+            next.legacyCredits+=owed[i];
+        }
+        next.done=next.accepted=next.secured=0;
+    }
+#endif
     auto &w=next.wardrobe;
     if(w.voice>=raiderCount)return false;
     w.look=wear::Outfit::issue(w.voice);

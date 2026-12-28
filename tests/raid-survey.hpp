@@ -164,7 +164,16 @@ inline void raidSurvey(App &app,const string &folder,bool night,int argc,char **
         for(const auto &job:jobs)if(job.district==area) {
             const auto &site=m.sites.at(job.site);
             const string tag="job"+std::to_string(job.site);
-            if(site.level) {
+            if(combatJob(job)) {
+                // Show the approach to the hunt, rather than the container
+                // used to anchor its radius.
+                auto closest=[&](const auto &door){return dist(door.at,site.display());};
+                auto door=std::min_element(m.thresholds.begin(),m.thresholds.end(),
+                    [&](auto &a,auto &b){return closest(a)<closest(b);});
+                if(door==m.thresholds.end())throw std::runtime_error("Missing approach "+tag);
+                Vec side{door->out.z,-door->out.x};
+                snap(tag,door->at+door->out*7.3f+side*2.8f,door->at,.043f);
+            }else if(site.level) {
                 snap(tag,site,site.display(),std::atan2(-.79f,dist(site,site.display())),
                      site.standY()-elevation(site,g.bits));
             }else caseShot(tag,site,job.site%2!=0);

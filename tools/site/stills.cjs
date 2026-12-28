@@ -24,6 +24,7 @@ function take(group,ids,dir=''){
   for(const id of words(ids))singles[dir+id]=group+'/'+id
 }
 take('menus','base relay-log settings archive coming-soon operator-motion traders loadout bench bench-preview briefing blackpine-briefing')
+take('menus','trader-gates fabricate','ui/')
 for(const district of districts)take('maps',district+'-plan '+district+'-map','ui/')
 take('raid','raid extracts night torch flare choir undertide hollow rival-lights')
 take('cast','horror-guide roster voice-wheel')
@@ -112,8 +113,12 @@ function raw(key){
   return path.join(dir,key+'.png')
 }
 const dest=id=>path.join(capture,id+'.webp')
-function publish(){
-  const keys=new Set([...Object.values(singles),...Object.values(web),...Object.values(sheets).flatMap(s=>s.frames)])
+function publish(jobsOnly=false){
+  // Contract revisions need the interactive screens, but no new world shots.
+  const pick=entries=>Object.entries(entries).filter(([,key])=>!jobsOnly ||
+    /^(?:menus\/(?:base|relay-log|traders|trader-gates|loadout|bench|bench-preview|fabricate|briefing|blackpine-briefing)|maps\/.*|supply\/ammo-trader)$/.test(key))
+  const screens=pick(singles),galleryFrames=pick(web),grids=jobsOnly?[]:Object.entries(sheets)
+  const keys=new Set([...screens,...galleryFrames].map(([,key])=>key).concat(grids.flatMap(([,s])=>s.frames)))
   const digest=revision(),dirs=new Set()
   for(const id of keys) {
     const file=still.source(raw(id))
@@ -122,7 +127,7 @@ function publish(){
   }
   for(const dir of dirs)verifyRoll(dir,digest)
   const ffmpeg=process.env.FFMPEG||'ffmpeg'
-  execFileSync(ffmpeg,['-version'])
+  if(grids.length)execFileSync(ffmpeg,['-version'])
   // Finish decoding every sheet and encoding every WebP before changing
   // the gallery. A half-written source must never turn into an empty tile.
   const pending=[]
@@ -140,8 +145,8 @@ function publish(){
     still.published(fs.readFileSync(target),target)
     encoded.set(source,target)
   }
-  for(const [id,source] of Object.entries(singles))picture(source,output(dest(id)))
-  for(const [id,{cols,frames,width}] of Object.entries(sheets)){
+  for(const [id,source] of screens)picture(source,output(dest(id)))
+  for(const [id,{cols,frames,width}] of grids){
     const tile='scale='+width+':-1:flags=lanczos,tile='+cols+'x'+frames.length/cols+':padding=4:color=0x080d12'
     const file=output(dest(id))
     // Pass a list beside the roll. A synchronous pipe can stall when the
@@ -163,7 +168,7 @@ function publish(){
     }
     checkSheet(file,sheets[id])
   }
-  for(const [id,source] of Object.entries(web)){
+  for(const [id,source] of galleryFrames){
     const file=output(path.join(gallery,id+'.webp'))
     picture(source,file)
   }
@@ -185,8 +190,9 @@ function check(){
   console.log(files.length,'web stills,',Object.keys(singles).length,'native views and',Object.keys(sheets).length,'contact sheets')
 }
 if(require.main===module) {
-  assert(['--check','--publish'].includes(process.argv[2]),'Use --publish or --check')
-  if(process.argv[2]==='--publish')publish()
+  const mode=process.argv[2]
+  assert(['--check','--publish','--jobs'].includes(mode),'Use --publish, --jobs or --check')
+  if(mode!=='--check')publish(mode==='--jobs')
   check()
 }
 module.exports={check}

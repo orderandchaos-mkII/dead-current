@@ -199,8 +199,8 @@ test('first raid directions open the contract landmark even after viewing a patr
   await page.click('#nav .to-home');
   await page.click('#game-links a[href="#play"]');
   await page.getByText('Where do I start?').click();
-  await page.getByRole('link',{name:'A01 · Tenants’ Union',exact:true}).click();
-  await expect(page).toHaveURL(/district=H&pin=HL003/);
-  await expect(page.locator('#readout h2')).toHaveText('Dead air');
-  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/H-job2.webp');
+  await page.getByRole('link',{name:'B01 · Outpatients',exact:true}).click();
+  await expect(page).toHaveURL(/district=H&pin=HL004/);
+  await expect(page.locator('#readout h2')).toHaveText('Cold chain');
+  await expect(page.locator('.open-shot img')).toHaveAttribute('src','views/H-job3.webp');
 });

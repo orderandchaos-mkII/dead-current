@@ -6,7 +6,7 @@ A rail works in a pine valley, 1991. Follow the scrap train to the furnace and t
 
 [Play Blackpine Works in the browser](https://orderandchaos-mkii.github.io/dead-current/play/?map=blackpine) or start a native raid with `./play --map blackpine --ultra`. Press **M** for the district sheet. The guide and the game use the same building numbers.
 
-The works occupy **51.6 hectares** across a maximum span of 860 × 900 m. The outer log haul and the scrap yard give the valley its shape. Players and rival raiders draw from 24 starts. See [the routes and supplies](../RAID-FLOW.md#blackpine-works). Two of the four extractions are assigned for each raid. The northern returns are Flume Steps and Scrap Lift. Night Bus and East Sluice are to the south.
+The works occupy **51.6 hectares** across a maximum span of 860 × 900 m. The outer log haul and the scrap yard give the valley its shape. Players and rival raiders draw from 24 starts. There are [15 contracts](../../progression/CONTRACTS.md). See [the routes and supplies](../RAID-FLOW.md#blackpine-works). Two of the four extractions are assigned for each raid. The northern returns are Flume Steps and Scrap Lift. Night Bus and East Sluice are to the south.
 
 ## Getting your bearings
 
@@ -15,11 +15,11 @@ See the [street detail notes](../STREET-DETAIL.md) for a closer walk around the 
 | Sector | What to look for | A route to try |
 |---|---|---|
 | A · North timber | Log deck, suspended saw and roller beds, drying sheds, shipping cases | Follow the cut timber through the mill. The wall openings give you a choice of yards before you reach the rail spur. |
-| B · Hot end | Charging floor, caster, cooling beds, wheel forge | Pick up Ion’s recorder circuit in B01, Furnace Control, for **Cold pour**. Take the lane between the cooling beds and the siding to leave. |
-| C · Contractors | Recovery garage, winding shop, motor works and welding curtains | Look for weapon fittings at C01, Kerr’s Toolroom, on the civilian side of the cordon. The recovery bay offers a crossing behind the failed hauler. |
+| B · Hot end | Charging floor, caster, cooling beds, wheel forge | Pick up Vale’s circuit in B01, Furnace Control, for **Cold load**. Take the lane between the cooling beds and the siding to leave. |
+| C · Contractors | Recovery garage, winding shop, motor works and welding curtains | Recover Vale’s coil for **Both ends** at C01, Kerr’s Toolroom, on the civilian side of the cordon. The recovery bay offers a crossing behind the failed hauler. |
 | D · Traffic | Wagon cuts, transfer hall, bonded stores | Cross between groups of wagons. Inside Transfer 04, the loading lanes offer long views and the freight breaks them up. |
 | E · Armoured works | Stripped chassis, tracked vehicles and a refit line | Use the hulls to cross the vehicle hall. Check the yard through the side bays before stepping out. |
-| F · Instrument group | Optical glass, assembly benches, test gallery | Vale wants the reference Prism in F01, Sight Assembly, for **Dead centre**. There are also military sight fittings here. |
+| F · Instrument group | Optical glass, assembly benches, test gallery | Vale wants the reference Prism in F01, Sight Assembly, for **Proof glass**. There are also military sight fittings here. |
 | G · Shift end | Boiler rooms, changing baskets, baths and housing | Follow the lockers to the far end of the baths and listen for activity at the bus queue. |
 | H · Garrison | Barracks, mess, drill shed and observation posts | Check the vehicle queue before crossing the checkpoint. The small buildings offer tighter escape routes than the open drill shed. |
 

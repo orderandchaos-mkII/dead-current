@@ -451,7 +451,14 @@ void trading(Item k) {
     CHECK(seller.stash.putStack(Credits,400,storeSize-2));
     CHECK(buyer.stash.add(Credits,1000));
     int cap = maxStack(k), lot = stockLot(k), cost = sold(k) ? g.lotPrice(k) : 0;
-    if (sold(k)) CHECK(g.command(0, {Op::Buy, k, stockist(k)}));
+    if (sold(k)) {
+        if(!unlocked(k,0)){
+            CHECK(!g.command(0,{Op::Buy,k,stockist(k)}) && g.problem==Problem::Locked);
+            CHECK(seller.stash[Credits]==900 && !seller.stash[k]);
+            seller.done=jobMask;
+        }
+        CHECK(g.command(0, {Op::Buy, k, stockist(k)}));
+    }
     else CHECK(seller.stash.add(k, lot));
     CHECK(seller.stash[k] == lot && seller.stash[Credits] == 900 - cost);
     CHECK(seller.stash.add(k, cap - lot) && seller.stash.putStack(k, cap - 1, storeSize - 1));

@@ -56,7 +56,7 @@ void App::relayLog() {
     float list=clamp(ui.w*.21f,222.f,300.f);
     ui.text(52,96,"EVENT TIMELINE",14,mint);
     // Fit every record above the bottom rule in both district configurations.
-    constexpr int row=rowStep-3;
+    constexpr int row=rowStep-2;
     for (int i=0;i<total;i++) {
         bool open=available(i,done);
         float y=rowTop(i);
@@ -66,15 +66,15 @@ void App::relayLog() {
             click=false;
             if (open) { if (leaf!=i) chime(); leaf=i; }
             else if (i!=last) { visit(i-openLeaves); return; }
-            else notify("Deliver all "+std::to_string(jobCount)+" contracts to unlock the final record");
+            else notify("Deliver all "+std::to_string(storyCount)+" story jobs for the final record");
         }
         bool current=leaf==i;
         ui.rect(52,y,list,row,current ? steel : hover ? Color{.1f,.21f,.2f} : ink,current || hover ? 1 : .82f);
         if (current) ui.rect(52,y,3,row,orange);
-        ui.text(64,y+9,entryNo(i),13,current ? mint : gray);
+        ui.text(64,y+(row-12)*.5f,entryNo(i),12,current ? mint : gray);
         string label=open ? records[i].title : i==last ? "Sealed" : jobs[i-openLeaves].name;
-        ui.text(97,y+8,label,std::min(15.f,(list-54)/std::max(.01f,ui.measure(label,1))),open ? white : gray);
-        if (!open) ui.text(52+list-11,y+10,i==last ? std::to_string(accessed-openLeaves)+"/"+std::to_string(jobCount) : "JOB",11,orange,1);
+        ui.text(97,y+(row-13)*.5f,label,std::min(13.f,(list-82)/std::max(.01f,ui.measure(label,1))),open ? white : gray);
+        if (!open) ui.text(52+list-11,y+(row-11)*.5f,i==last ? std::to_string(accessed-openLeaves)+"/"+std::to_string(storyCount) : "JOB",11,orange,1);
     }
     auto &entry=records[leaf];
     float x=52+list+30;

@@ -54,7 +54,7 @@ Field.map=function(params){
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     const hints=p.cash?'credits tills cash boxes cash register cashbox money':p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
     const ground=p.layer==='building'?['plot',d.land.parcels[p.parcel].name,...p.courts.map(i=>d.land.shared[i].name)]:[]
-    p.query=[p.name,p.id,...ground,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
+    p.query=[p.name,p.id,...ground,p.code,p.reward,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
   }
   const home={
     H:[3,27,13,7,36,42,2,18,40,44],P:[8,0,11,24,38,28,18,46,19,1]
@@ -512,6 +512,7 @@ Field.map=function(params){
     if(compareWalks&&last?.walk)walkLines()
     if(last?.stops)for(const [x,z] of last.stops)ring(sx(x),sy(z),6,'#210c10a0',hot,2)
     if(last?.scatter&&(showStarts||!shot?.occupied))for(const [x,z] of last.scatter)ring(sx(x),sy(z),2.7,types[last.layer][2]+'a0','#22070abe',.8)
+    if(last?.radius)ring(sx(last.x),sy(last.z),last.radius*px,'#ffd28312',gold,1.5)
     if(last?.layer==='dwell')ring(sx(last.x),sy(last.z),7*px,'#fe307847',hot,1.5)
     if(shot){
       if(!shot.occupied){
@@ -608,7 +609,7 @@ Field.map=function(params){
         +route+shared
     }
     if(p.layer==='start')return '<p>Players and AI raiders draw from the same entrances. Occupied or exposed starts are ruled out.</p>'+resultButton(points[p.rival])+'<p>Both routes end at the same shared start. Your two guaranteed extractions are on the opposite side of the district. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
-    if(p.layer==='job')return (p.stair?resultButton(points[p.stair]):'')+resultButton(points[p.landmark])
+    if(p.layer==='job')return contractLinks(p)+(p.stair?resultButton(points[p.stair]):'')+(p.landmark?resultButton(points[p.landmark]):'')
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
@@ -694,12 +695,24 @@ Field.map=function(params){
     return `<button data-pin="${p.id}" class="result" style="--c:${types[p.layer][2]}">${icon(types[p.layer][1])}
       <span>${p.name}<small>${nearName(p)} · ${p.id}</small></span>${icon('next')}</button>`
   }
+  function contractLinks(p){
+    if(!p.code)return ''
+    const jobs=Object.values(window.AtlasContracts).flat()
+    const link=q=>`<a href="#map?district=${q.id[0]}&amp;pin=${q.id}">${q.trader} · ${q.name}</a>`
+    const group=(label,list)=>list.length?'<span>'+label+'</span>'+list.map(link).join('<br>'):''
+    return `<div class="contract-links"><p>${p.brief}</p>
+      <b>${p.pay} CR</b>${p.reward==='Cash only'?'':' · '+p.reward}
+      ${group('Requires',jobs.filter(j=>p.needs.includes(j.code)))}
+      ${group('Opens',jobs.filter(j=>j.needs.includes(p.code)))}
+      ${p.cash?'<p>Search for CR here. Extract to move your cash to the stash.</p>':''}</div>`
+  }
   function objective(p){
     const floor=p.level?'Upstairs · '+p.room:'Ground floor'
     const container=p.level?p.container.replace(/\s*\/\s*upstairs$/i,''):p.container
-    const item=p.item==='Prism'?p.item:p.item.toLowerCase()
-    return `<div class="objective"><strong>${floor}</strong> · ${container}
-      <p>Accept the contract in Traders (T) before deploying. Extract with the <b>${item}</b> and deliver it to <b>${p.trader}</b>.</p></div>`
+    const place=p.radius?p.building:floor+' · '+container
+    const what=p.goal==='leave'?'Search, then choose '+p.item:p.item
+    return `<div class="objective"><strong>${p.code} · ${p.optional?'Optional':'Story'} · ${p.trader}</strong>
+      <p>${place}<br><b>${what}.</b> Extract and hand in at Traders (T).</p></div>`
   }
   let neighbours=[]
   function inspect(){
@@ -758,7 +771,7 @@ Field.map=function(params){
     if(focus){
       const detail=p.layer==='building'?Math.min(11,Math.min(width*.85,height*.8)/(2*p.reach)):
         shot?.occupied?clamp(Math.min(width,height)/43,5,12):p.layer==='job'||p.stair?8:3.5
-      zoom=Math.max(zoom,Math.min(24/fit,detail/fit))
+      zoom=p.radius?Math.max(1,Math.min(width,height)*.42/(p.radius*fit)):Math.max(zoom,Math.min(24/fit,detail/fit))
     }
     constrain()
     cx=p.x+(sw-width)*.5/px

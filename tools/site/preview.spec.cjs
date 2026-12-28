@@ -61,7 +61,7 @@ test('gallery and district photographs open at native resolution',async({page})=
     const slug=i?'blackpine':'highcross';
     await expect(page.locator('#raid-link')).toHaveAttribute('href','play/index.html?map='+slug);
     await expect(page.locator('#watch-post')).toHaveAttribute('href','atlas/index.html#map?district='+tag[0]+'&pin='+tag[0]+'N001');
-    await expect(page.locator('#contracts a')).toHaveCount(5);
+    await expect(page.locator('#contracts a')).toHaveCount(i?8:7);
     await page.locator('#briefing').click();
     await expect(page.locator('#large-shot')).toHaveAttribute('src',dir+tag+'-night.webp');
     await check(page.locator('#large-shot'));
@@ -195,6 +195,12 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#category').selectOption('');
   await page.locator('#query').fill('flare bulb');
   await expect(page.locator('#detail h3')).toHaveText('Flare bulb');
+  await page.locator('#query').fill('Keel');
+  await expect(page.locator('#detail a')).toHaveText('Vale · Level 5 / Pump house ↗');
+  await expect(page.locator('#detail a')).toHaveAttribute('href','atlas/index.html#map?district=H&pin=HL586');
+  await page.locator('#query').fill('Shell press');
+  await expect(page.locator('#detail h3')).toHaveText('Slug');
+  await expect(page.locator('#detail')).toContainText('4 × Buck + 1 × Tape → 2 × Slug');
   for(const query of ['CR','cash boxes','till']) {
     await page.locator('#query').fill(query);
     await expect(page.locator('#items button')).toHaveCount(1);

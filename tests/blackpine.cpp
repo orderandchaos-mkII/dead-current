@@ -12,7 +12,7 @@ namespace {
 #define CHECK(x) do {if(!(x)) throw std::runtime_error(std::to_string(__LINE__)+" " #x);}while(0)
 constexpr int area=mapSize::blackpine;
 static_assert(area==4 && area<districtCount);
-static_assert(jobCount==10);
+static_assert(storyCount==15 && jobCount==30);
 const WorldState closed{0,area,1991},open{0x3fff,area,1991};
 
 void survey(){
@@ -147,23 +147,27 @@ void shops(){
 void careers(){
     auto g=std::make_unique<Game>(1991);
     auto &p=g->user[0];
-    for(auto [active,held]:{std::pair{0x11,0x80},std::pair{0x100,0x80},
-                           std::pair{0x2a0,0x103},std::pair{0,0x300}}){
+    p.done=storyMask;
+    for(auto [active,held]:{std::pair{0,0},std::pair{1<<HomeVisit,1<<LongFocus},
+                           std::pair{1<<GuardPost,1<<Darkroom},std::pair{0,jobMask^storyMask}}){
         p.accepted=active;
         p.secured=held;
         std::stringstream data;
         CHECK(writeProfile(data,p));
         const auto bytes=data.str();
-        CHECK((bytes.find("JB01")!=string::npos)==((active|held)>255));
+        CHECK(bytes.find("JB02")!=string::npos);
         Profile copy;
         CHECK(readProfile(data,copy));
         CHECK(copy.accepted==active && copy.secured==held);
         std::ostringstream again;
         CHECK(writeProfile(again,copy) && bytes==again.str());
     }
-    p.accepted=p.secured=1<<8;
+    p.accepted=p.secured=1<<LongFocus;
     CHECK(!p.valid());
-    p.accepted=1<<10;
+    p.done=p.secured=0;
+    p.accepted=1<<Vale4;
+    CHECK(!p.valid());
+    p.accepted=1<<jobCount;
     CHECK(!p.valid());
 }
 }

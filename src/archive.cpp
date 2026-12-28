@@ -109,14 +109,11 @@ struct File {
 };
 constexpr File files[] = {
     {"Mara", "Field medic", "CONTACT", "North relay",
-     "Mara supplies medical equipment and buys recovered supplies. "
-     "Visit her at the safehouse to take the Dead air contract."},
+     "Mara supplies medical equipment. Start with Cold chain at Highcross Outpatients."},
     {"Vale", "Salvage mechanic", "CONTACT", "Cold bunker",
-     "Vale can tell a dead motor by the smell. Something in the cold store has been "
-     "growing on the copper. He brought me a tooth in a matchbox."},
+     "Vale stocks weapons and armour. Start with Both ends at Kerr's Toolroom in Blackpine."},
     {"Ion", "Pirate radio dealer", "CONTACT", "Spindle works",
-     "The Flood Authority hanged Ion for pirate broadcasting in '89. At midnight he read the "
-     "names of the men who'd done it. He's opened every show with them since."},
+     "Ion deals in modules and ammunition. Start with Time base in the Highcross Control Room."},
     {"Wire Runner", "Playable raider   /   Courier", "SIGHTING", "Kestrel",
      "They carry letters between the dry floors. A pink wax seal means the sender "
      "has paid for a reply. A black one means there is nobody left to write to."},

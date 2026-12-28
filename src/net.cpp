@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430064 : mapSize::full ? 0x44430065 : 0x44430066;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430067 : mapSize::full ? 0x44430068 : 0x44430069;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -1590,7 +1590,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::Dress)
+                    if (!m.read(c) || m.left() || c.op>Action::Fabricate)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);

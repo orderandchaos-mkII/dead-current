@@ -1,3 +1,4 @@
+#include "contract-view.hpp"
 #include "app.hpp"
 #include "raid-clock.hpp"
 #include "ui-ink.hpp"
@@ -67,6 +68,7 @@ struct Mark {
     Symbol symbol;
     Color tint;
     bool lit=false;
+    float radius=0;
 };
 void symbol(Ui &ui,float x,float y,Symbol type,Color tint) {
     Strokes p(ui);
@@ -144,6 +146,15 @@ void plot(Ui &ui,int area,Bounds b,const MapView &view,const vector<Mark> &marks
     vector<Label> labels;
     for(auto &m:marks) {
         const Vec t=view.screen(b,m.pos);
+        if(m.radius) {
+            // Project the host's kill radius in world metres. Clip to the
+            // map even when the player has panned its centre out of view.
+            const float radius=m.radius*scale;
+            for(int i=0;i<120;i+=2) {
+                Vec a=t+front(i*pi/60)*radius,c=t+front((i+1)*pi/60)*radius;
+                if(inFrame(a,1) && inFrame(c,1))p.stroke({a.x,a.z},{c.x,c.z},1.5f,m.tint);
+            }
+        }
         const float d=m.symbol==Symbol::Landmark?5:11;
         if(!inFrame(t,d))continue;
         labels.push_back({m,t,t.z});
@@ -291,31 +302,46 @@ void App::raidMap() {
     y+=9;
     ui.rect(x,y,w,1,steel);
     ui.text(x,y+10,"CONTRACTS",16,amber);
-    ui.text(r,y+12,"SELECT TO LOCATE",13,gray,1);
+    auto local=contracts::local(user(),game.bits.district);
+    if(alive)local.erase(std::remove_if(local.begin(),local.end(),[&](int j){
+        return !(user().accepted&(1<<j));
+    }),local.end());
+    const int pages=std::max(1,(int(local.size())+4)/5);
+    jobPage=clamp(jobPage,0,pages-1);
+    if(pages>1) {
+        ui.text(r-70,y+11,to_string(jobPage+1)+" / "+to_string(pages),14,gray,.5f);
+        if(button(r-132,y+4,34,"<",false,27))jobPage=(jobPage+pages-1)%pages;
+        if(button(r-34,y+4,34,">",false,27))jobPage=(jobPage+1)%pages;
+    } else ui.text(r,y+12,local.empty()?"NONE ACTIVE":"SELECT TO LOCATE",13,gray,1);
     y+=36;
     vector<bool> tracked(district.rooms.size());
-    for(int j=0;j<jobCount;j++) {
+    for(int row=0;row<int(local.size());++row) {
+        const int j=local[row];
         const auto &job=jobs[j];
-        if(job.district!=game.bits.district)continue;
         const int mask=1<<j;
         const bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
-        const bool carrying=alive && active && (pack().found&mask) && game.carries(id,job.item);
-        const auto &room=district.rooms[job.building];
+        const bool locked=!jobOpen(j,user().done);
+        const bool carrying=alive && active && (pack().found&mask) &&
+            (job.objective!=Objective::Recover || game.carries(id,job.item));
         const auto &site=district.sites[job.site];
-        const bool hot=focus(site.display(),y,42);
-        const bool target=!done && !secure && !carrying && (active || !alive);
+        const bool visible=row/5==jobPage;
+        const bool hot=visible && focus(site.display(),y,42);
+        const bool target=!done && !secure && !carrying && !locked && (active || (!alive&&visible));
         const Color tint=target?amber:carrying||secure?mint:gray;
         if(target || hot) {
-            marks.push_back({site.display(),room.name,Symbol::Target,hot?amber:tint,hot});
-            tracked[job.building]=true;
+            marks.push_back({site.display(),job.venue[0]?job.venue:district.rooms[job.building].name,Symbol::Target,hot?amber:tint,hot,
+                             combatJob(job)?float(contractRadius):0.f});
+            if(job.building>=0)tracked[job.building]=true;
         }
-        const char *status=done?"DELIVERED":secure?"SECURED":carrying?"CARRYING":active?"ACTIVE":alive?"AT BASE":"AVAILABLE";
+        if(!visible)continue;
+        const char *status=done?"DELIVERED":secure?"SECURED":carrying?"EXTRACT":active?"ACTIVE":locked?"LOCKED":"OPEN";
         ui.rect(x,y,w,42,hot?steel:slate,hot?.9f:.75f);
         symbol(ui,x+20,y+21,target?Symbol::Target:Symbol::Landmark,tint);
-        ui.text(x+42,y+3,job.name,16,done?gray:white);
+        ui.text(x+42,y+3,contracts::code(j)+"   "+job.name,16,done?gray:white);
         ui.text(r-11,y+4,status,13,tint,1);
-        const string location=string(room.name)+(site.level?" upstairs":"");
-        ui.text(x+42,y+23,location,std::min(14.f,(w-(alive?152:54))/std::max(.1f,ui.measure(location,1))),gray);
+        const string location=contracts::location(job)+(site.level?" upstairs":"");
+        const string detail=alive?location+" / "+contracts::action(job):location;
+        ui.text(x+42,y+23,detail,std::min(14.f,(w-(alive?152:54))/std::max(.1f,ui.measure(detail,1))),gray);
         if(alive)range(site.display(),r-11,y+23);
         y+=45;
     }

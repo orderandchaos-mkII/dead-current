@@ -108,8 +108,8 @@ void navigation(const string &path) {
     CHECK(app.page == Shop && app.vendor == 1);
     app.visit(3);
     CHECK(app.vendor == 0 && app.contract == 3);
-    app.mx = 280;
-    app.my = 244;
+    app.mx = 412;
+    app.my = 166;
     app.click = true;
     app.trade();
     CHECK(app.page == Archive && app.archiveId == 0 && app.archiveView == 0);
@@ -221,12 +221,20 @@ void navigation(const string &path) {
     CHECK(app.leaf==relay::openLeaves-1);
     key(SDL_SCANCODE_RIGHT);
     CHECK(app.leaf==0);
-    for (int mask=0;mask<=jobMask;mask++) {
+    for(int mask=0;mask<=storyMask;++mask) {
+        for(int i=0;i<relay::total;++i){
+            const bool unlocked=i<relay::openLeaves ||
+                (i==relay::last ? mask==storyMask : bool(mask & (1<<(i-relay::openLeaves))));
+            CHECK(relay::available(i,mask)==unlocked);
+            CHECK(relay::available(i,mask|(jobMask^storyMask))==unlocked);
+        }
+    }
+    for(int mask:{0,1,7,(1<<8)-1,storyMask,jobMask}) {
         app.user().done=mask;
         app.leaf=0;
         for (int i=1;i<relay::total;i++) {
             bool unlocked=i<relay::openLeaves ||
-                (i==relay::last ? mask==jobMask : bool(mask & (1<<(i-relay::openLeaves))));
+                (i==relay::last ? (mask&storyMask)==storyMask : bool(mask & (1<<(i-relay::openLeaves))));
             CHECK(relay::available(i,mask)==unlocked);
             if (unlocked) {
                 key(SDL_SCANCODE_DOWN);

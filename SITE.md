@@ -84,7 +84,7 @@ Highcross has 105 enterable buildings and 144 closed buildings. Blackpine Works 
 
 Select a building to see its plot in gold, any shared court in green and paths to its doors in turquoise. A dashed plot line marks a property boundary. Search by plot or shared-space name, then select its row on the card to fit the boundary in view. The solid lines at Wash Court, Market Hall, Barracks Halt and Green Chain follow the physical walls and fences. See the [ground authoring notes](tools/districts/plots/README.md) before changing these sites or their approaches.
 
-The surveys cover 1,690 possible loot locations and 68 staircases. Each district has five contracts. A job pin shows the trader, building code, room, item and container. The two upstairs objectives link back and forth to the right staircase. Both the atlas and the [homepage](docs/index.html#world) use the same ten jobs as the native deployment screen.
+The surveys cover 1,690 loot locations and 68 staircases. The [homepage](docs/index.html#world) and atlas share 30 jobs exported by `district-watch`. Each job has a dusk and blackout photograph. Four upstairs jobs link to their stairs. Combat jobs show a 110 m radius. Each item listing links back to the job that gates it, where applicable.
 
 Players and rival raiders share 24 starts per district. Select a start, choose **Compare routes** and copy the link to keep both approaches visible. The paths come from the collision-tested native journeys. The atlas records the first successful arrival of each guard separately from its two-second movement samples. Its 96 raids per district also cover nests, haunts and rivals. A Hollow that emerges from a particle fall has no nest, so its path stays out of the nest counts.
 
@@ -119,9 +119,22 @@ node tools/site/review-board.cjs --check
 python3 tools/site/package.py
 ```
 
+For a [trader or contract update](design/progression/CONTRACTS.md) with unchanged geography, rebuild the native game, watch and survey targets above. Refresh just the contract screens and markers. Include the dusk and night rolls when a destination changes.
+
+```sh
+node tools/site/screen-capture.cjs --capture menus maps supply jobs-dusk jobs-night
+node tools/site/stills.cjs --jobs
+node tools/site/photographs.cjs --jobs captures/local/streets/jobs-dusk captures/local/streets/jobs-night
+DC_BUILD_DIR=build/raids node tools/site/media.cjs --gear
+node tools/site/atlas.cjs
+node tools/site/check-atlas.cjs --native
+python3 tools/wasm/build.py
+python3 tools/site/package.py
+```
+
 The patrol export keeps the two camera tables in `design/maps/archive` so the check can run after the capture folders have been cleared.
 
-Inspect the dusk and blackout versions of all 294 static views, then check the 212 moving subjects. Verify the full deploy, search, charge and extraction sequence in both districts. The current trailer comes from the verified Field Notes master. Run `node tools/site/trailer.cjs` with FFmpeg available after an edit and update `docs/media/trailer.vtt`.
+Inspect the dusk and blackout versions of all 314 static views, then check the 212 moving subjects. Verify the full deploy, search, charge and extraction sequence in both districts. The current trailer comes from the verified Field Notes master. Run `node tools/site/trailer.cjs` with FFmpeg available after an edit and update `docs/media/trailer.vtt`.
 
 ## Game architecture
 

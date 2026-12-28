@@ -14,7 +14,7 @@ const char *explain(Problem error) {
         "Disabled region / use a trauma kit first", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
-        "Offer changed / ask the trader again", "Seller has no room for the payment"
+        "Offer changed / ask the trader again", "Seller has no room for the payment", "Complete the required contract first"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -239,7 +239,7 @@ bool Profile::valid() const {
     for(Item k:{RedReel,DiverBell})
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
-    if (legacyCredits < 0 || runs < 0 || done < 0 || done > jobMask || (accepted | secured) > jobMask ||
+    if (legacyCredits < 0 || runs < 0 || !validProgress(accepted | secured,done) ||
         ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear) || !table.validLayout() || !staged.valid(table))
         return false;
@@ -412,7 +412,7 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (!raid || preview || !externalSlot(from.place) || externalSlot(to.place)) return;
         for(int j=0;j<jobCount;j++){
             const auto &job=jobs[j];
-            if(job.district==bits.district && job.site==b.opened && job.item==k)
+            if(job.objective==Objective::Recover && job.district==bits.district && job.site==b.opened && job.item==k)
                 b.found|=user[id].accepted & (1<<j);
         }
     };

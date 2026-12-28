@@ -171,6 +171,7 @@ constexpr bool frameAccepts(int frame,int part) {
 constexpr bool fitsRig(int k) { return isItem(k) && !isGear(k); }
 // A bid never puts a find on the shelf. New catalogue entries have no
 // retail route until one counter deliberately takes them on.
+#ifndef DC_FULL_DISTRICTS
 constexpr int stockist(int k) {
     switch(k) {
     case Water: case Ration: case Patch: case Cell: case Bandage: case Trauma:
@@ -189,6 +190,7 @@ constexpr int stockist(int k) {
     }
 }
 constexpr bool sold(int k) { return stockist(k)>=0; }
+#endif
 constexpr int cargoSize(Item k) {
     return k == Webbing ? rigCount : k == Satchel ? 6 : k == Courier ? 12 : k == Survey ? 18 : k == Hauler ? maxCargo : 0;
 }
@@ -216,9 +218,9 @@ inline constexpr Definition items[] = {
     {"Circuit", .8f, 80, -1, "Switchboard salvage"},
     {"Amber", .2f, 310, -1, "Hollow resin, warm to the touch"},
     {"Pearl", .1f, 620, -1, "A small, cold heartbeat"},
-    {"Recording", 1, 100, -1, "Dead air / extract to deliver"},
-    {"Sample", 3, 220, -1, "Milk teeth / extract to deliver"},
-    {"Black box", 5, 300, -1, "Night shift / extract to deliver"},
+    {"Recording", 1, 100, -1, "1982 discharge recording"},
+    {"Sample", 3, 220, -1, "Blood bank sample"},
+    {"Black box", 5, 300, -1, "Timing recorder"},
     {"Prism", .6f, 75, 0, "1.5-4x optic"},
     {"Oracle", .8f, 160, 0, "2-6x / Lumen and Keel"},
     {"Reservoir", 2, 90, 1, "+8 energy / slow refresh"},
@@ -672,56 +674,7 @@ struct Pockets : KitIndex {
     void encode(std::vector<uint8_t> &out) const;
     bool decode(const uint8_t *data, size_t size, size_t &offset);
 };
-struct Mission {
-    const char *name;
-    Item item;
-    int site, building, reward, district, vendor;
-    const char *brief;
-};
-#ifdef DC_FULL_DISTRICTS
-// The array order is also the profile bit order and the order of the
-// recovered broadcasts. Keep item, vendor and reward attached to that bit.
-// The district export reserves sites 0 through 4 for these fixtures.
-inline constexpr Mission jobs[] = {
-    {"Dead air", Recording, 2, 4, 140, mapSize::highcross, 0,
-     "Recover the recording from the union hall. Extract with it in your pack and bring it to me."},
-    {"Milk teeth", Sample, 3, 3, 240, mapSize::highcross, 1,
-     "The blood bank found teeth in a copper line. Upstairs at Outpatients, take a sample from the east trolley."},
-    {"Night shift", BlackBox, 2, 3, 320, mapSize::blackpine, 2,
-     "Sixty workers clocked in at the timber scales last night. The surveyor locked the black box in his desk upstairs."},
-    {"Salt hymn", Idol, 3, 6, 340, mapSize::blackpine, 0,
-     "The guards seized a parcel from the flooded chapel. They took it to Barracks One. Find the salt idol in the courier bag."},
-    {"Undercurrent", Coil, 4, 2, 225, mapSize::blackpine, 2,
-     "Kerr took a tide alarm apart inland. It still rings at high water. Bring back the coil from his fittings bench."},
-    {"Early edition", Cassette, 4, 2, 265, mapSize::highcross, 1,
-     "Someone is dictating tomorrow's death notices. Get the clerk's cassette from the travel case at Public Records."},
-    {"Last train", Circuit, 0, 0, 255, mapSize::highcross, 2,
-     "The train left nine minutes before the ferry docked. Its passengers all boarded. Pull the circuit from the signal register."},
-    {"Return post", Amber, 1, 1, 425, mapSize::highcross, 0,
-     "Find the piece of amber in the unclaimed mail at the Parcel Exchange."},
-    {"Cold pour", Circuit, 0, 0, 330, mapSize::blackpine, 2,
-     "The furnace is cold. Its recorder just logged another pour. I need the circuit from Furnace Control to read the heat number."},
-    {"Dead centre", Prism, 1, 1, 395, mapSize::blackpine, 1,
-     "A crate of sights came off the train with my name on it. Take the reference Prism from Sight Assembly inside the army fence."}
-};
-inline constexpr Item enclosure[] = {
-    RelaySlip,ColdSlip,SpindleSlip,RailSlip,DrainSlip,DredgeSlip,
-    FerrySlip,ChapelSlip,SpindleSlip,RailSlip
-};
-#else
-inline constexpr Mission jobs[] = {
-    {"Dead air", Recording, 0, 0, 140, 0, 0, "Recover the recording from North Relay. Extract with it in your pack."},
-    {"Milk teeth", Sample, 31, 3, 240, 0, 1, "Something has been growing in the cold store. I need a sample."},
-    {"Night shift", BlackBox, 30, 1, 320, 0, 2, "The factory fired up on its own. Find out who clocked in."},
-    {"Salt hymn", Idol, 0, 0, 340, 1, 0, "They dug a choir out of the mud. Bring me the idol before it sings."},
-    {"Undercurrent", Coil, 30, 1, 225, 1, 2, "The pumps are picking up a signal from below. I need the old coil."}
-};
-inline constexpr Item enclosure[] = {RelaySlip,ColdSlip,SpindleSlip,ChapelSlip,DrainSlip};
-#endif
-static_assert(std::size(jobs)==std::size(enclosure));
-inline constexpr int jobCount = int(std::size(jobs)), jobMask = (1 << jobCount)-1;
-static_assert(jobCount <= 16);
-inline constexpr const char *traders[] = {"Mara", "Vale", "Ion"};
+#include "contracts.hpp"
 // Each counter has its own use for scrap. Percentages apply to the
 // current market, before armour wear. Keep appraisal out of the item view.
 struct PurchaseRates {
@@ -771,7 +724,7 @@ constexpr int searchTicks(float discoveries) {
 }
 struct ProfileData {
     int runs = 0, done = 0;
-    uint16_t accepted = 0, secured = 0;
+    int accepted = 0, secured = 0;
     Bag stash{};
     Loadout gear{};
     std::array<float, 4> xp{};
@@ -798,7 +751,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Locked, Count
 };
 const char *explain(Problem error);
 } // namespace dc

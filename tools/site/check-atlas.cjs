@@ -73,10 +73,16 @@ const hash=file=>createHash('sha256').update(bytes(file)).digest('hex')
 const {keys,districts}=require('./districts.cjs')
 const briefs=load(folder,'contracts')
 assert.deepEqual(Object.keys(briefs),keys)
-assert.equal(new Set(Object.values(briefs).flat().map(p=>p.name)).size,10)
+assert.equal(new Set(Object.values(briefs).flat().map(p=>p.name)).size,30)
+const chain=new Map(Object.values(briefs).flat().map(m=>[m.code,m]))
+assert.equal(chain.size,30)
+for(const m of chain.values()){
+  assert.equal(m.optional,m.code.includes('+'))
+  for(const dep of m.needs)assert(chain.has(dep)&&!chain.get(dep).optional,m.name+' prerequisite')
+}
 const counts={
-  H:{views:139,bases:144,halls:0,stock:925,freight:26,upper:128,ammo:18,stairs:50,shelves:217,props:529},
-  P:{views:155,bases:4,halls:15,stock:765,freight:40,upper:38,ammo:28,stairs:18,shelves:168,props:712}
+  H:{views:149,bases:144,halls:0,stock:925,freight:26,upper:128,ammo:18,stairs:50,shelves:217,props:529},
+  P:{views:165,bases:4,halls:15,stock:765,freight:40,upper:38,ammo:28,stairs:18,shelves:168,props:712}
 }
 for(const key of keys){
   const count=counts[key],{name,slug,scale}=districts[key]
@@ -85,7 +91,7 @@ for(const key of keys){
   assert.equal(d.source,proof[key].source)
   const drawers=d.markers.filter(p=>p.cash)
   assert.equal(drawers.length,key==='H'?79:21)
-  assert.ok(drawers.every(p=>p.layer==='stores' && p.approach))
+  assert.ok(drawers.every(p=>['stores','job'].includes(p.layer) && p.approach))
   assert.equal(d.name,name)
   assert.equal(d.slug,slug)
   assert.equal(d.footprints.length,proof[key].roofs+count.bases+count.halls)
@@ -105,7 +111,7 @@ for(const key of keys){
   const layer=id=>d.markers.filter(p=>p.layer===id)
   const ids=new Set([...d.markers,...d.footprints].map(p=>p.id))
   assert.equal(ids.size,d.markers.length+d.buildings)
-  for(const [id,n] of Object.entries({place:d.sites.length,start:24,exit:4,job:5,gate:14,phone:3,switch:3,span:6,patrol:40,rival:24,nest:27,haunt:15}))
+  for(const [id,n] of Object.entries({place:d.sites.length,start:24,exit:4,job:15,gate:14,phone:3,switch:3,span:6,patrol:40,rival:24,nest:27,haunt:15}))
     assert.equal(layer(id).length,n,key+' '+id)
   const gates=layer('gate')
   assert.deepEqual(d.footprints.flatMap(h=>h.doors.map(q=>q[5])).filter(i=>i>=0).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
@@ -144,15 +150,21 @@ for(const key of keys){
     assert.ok(d.views.some(v=>v.group===p.id&&v.kind==='hall'&&v.name.split(' / ')[0]===p.name),p.id+' interior')
     same(p,[roofs[0].x,roofs[0].z])
   }
-  assert.equal(layer('job').filter(p=>p.level===1).length,1)
-  assert.deepEqual(briefs[key],layer('job').sort((a,b)=>a.address.localeCompare(b.address))
-    .map(({id,name,address,building,trader,level})=>({id,name,address,building,trader,...(level?{level}:{})})))
+  assert.equal(layer('job').filter(p=>p.level===1).length,key==='H'?3:1)
+  assert.equal(layer('job').filter(p=>p.landmark).length,5)
+  assert.equal(layer('job').filter(p=>p.optional).length,key==='H'?8:7)
   for(const p of layer('job')){
-    const site=d.sites.find(s=>s.id===p.landmark),b=d.footprints.find(h=>h.pin===p.landmark)
-    assert(site&&site.job===p.id&&site.name===p.building&&p.shot&&p.container&&p.item&&p.trader,p.id)
-    assert.equal(p.address,b.address)
-    assert.equal(p.room,b.rooms[p.level||0])
-    assert.equal(p.near,p.landmark)
+    const {id,name,address,building,trader,level,code,optional,needs,pay,reward}=p
+    assert.deepEqual(chain.get(code),{id,name,address,building,trader,...(level?{level}:{}),code,optional,needs,pay,reward})
+    assert(briefs[key].some(q=>q.id===id))
+    assert(p.shot&&p.container&&p.item&&p.trader&&p.brief&&pay>0&&reward&&p.inside,p.id)
+    assert(d.views.some(v=>v.tag===p.shot&&v.group===id))
+    assert.equal(p.radius,p.goal==='hunt'?110:undefined)
+    if(p.landmark){
+      const site=d.sites.find(s=>s.id===p.landmark)
+      assert(site&&site.job===p.id&&site.name===p.building,p.id)
+      assert.equal(p.near,p.landmark)
+    }
   }
   for(const p of d.footprints.filter(h=>h.access==='interior')){
     assert.equal(p.rooms.length,p.floors,p.id)
@@ -183,7 +195,7 @@ for(const key of keys){
     }
   }
   assert(stock.every(m=>Array.isArray(m.approach)&&m.approach.length===2))
-  assert.equal(stock.filter(p=>p.name==='Freight case').length,count.freight)
+  assert.equal(stock.filter(p=>(p.container||p.name)==='Freight case').length,count.freight)
   assert.equal(stock.filter(p=>p.level).length,count.upper)
   assert.equal(layer('ammo').length,count.ammo)
   assert.equal(layer('stair').length,count.stairs)
@@ -312,9 +324,9 @@ for(const key of keys){
     assert.equal(hash('views/'+file),row.digest,id)
   }
 }
-assert.equal(views.length,800)
+assert.equal(views.length,840)
 assert.equal(occupied.length,212)
-assert.equal(photos.length,294)
+assert.equal(photos.length,314)
 assert.deepEqual(occupied.sort(),Object.keys(shots).sort())
 for(const [id,list] of Object.entries(places.props))for(const pin of list)assert.equal(markers[pin]?.model,id)
 for(const [id,list] of Object.entries(places.cast))for(const pin of list)assert.ok(markers[pin]?.cast.includes(id))

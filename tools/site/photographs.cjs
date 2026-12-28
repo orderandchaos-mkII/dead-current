@@ -19,7 +19,8 @@ function parse(folder){
   })
 }
 async function encode(){
-  const inputs=process.argv.slice(2)
+  const jobsOnly=process.argv[2]==='--jobs'
+  const inputs=process.argv.slice(jobsOnly?3:2)
   assert.equal(inputs.length,2,'Supply the folders from --survey raids and --survey night')
   const capture=require('./screen-capture.cjs'),revision=capture.revision()
   for(const dir of inputs)capture.verifyRoll(dir,revision)
@@ -28,13 +29,15 @@ async function encode(){
   assert.equal(frames.length,new Set(frames.map(f=>f.tag)).size)
   for(const k of keys){
     const local=frames.filter(f=>f.tag.startsWith(k+'-'))
-    assert.equal(local.filter(f=>/-job/.test(f.tag)).length,5,k+' mission cameras')
+    assert.equal(local.filter(f=>/-job/.test(f.tag)).length,15,k+' mission cameras')
+    if(jobsOnly) {assert.equal(local.length,15);continue}
     assert.equal(local.filter(f=>/-inside/.test(f.tag)).length,7,k+' landmark interiors')
     for(const v of require('./lenses.cjs').lenses(k))assert(local.some(f=>f.tag===v.tag),v.tag)
   }
   // A new stock layout or shop selection can retire numbered views.
   // Only move files from the old manifest, and only if still unmodified.
-  const retired=[],live=new Set(frames.map(f=>f.tag))
+  const kept=jobsOnly?JSON.parse(fs.readFileSync(record,'utf8')).filter(f=>!/-job/.test(f.tag)):[]
+  const retired=[],live=new Set([...frames,...kept].map(f=>f.tag))
   if(fs.existsSync(record))for(const {tag,digests} of JSON.parse(fs.readFileSync(record,'utf8'))){
     if(live.has(tag))continue
     assert(/^[HP]-(?:aid|stairs|freight|rack|room|street|job)\d+$/.test(tag),tag)
@@ -62,7 +65,14 @@ async function encode(){
     for(const {file,name} of retired)fs.renameSync(file,path.join(backup,name))
     console.log('Previous views saved under',backup)
   }
-  fs.writeFileSync(record,JSON.stringify(frames,null,2)+'\n')
+  // Keep an identical ordering for both a full pass and a pickup.
+  const published=kept.length?kept:frames.filter(f=>!/-job/.test(f.tag))
+  for(const k of keys) {
+    const after=published.findIndex(f=>f.tag===k+'-ammo')
+    assert(after>=0,'Missing ammo camera')
+    published.splice(after,0,...frames.filter(f=>f.tag.startsWith(k+'-job')))
+  }
+  fs.writeFileSync(record,JSON.stringify(published,null,2)+'\n')
   console.log(frames.length,'paired in-game locations')
 }
 // The safehouse crops these four native photographs to the centre

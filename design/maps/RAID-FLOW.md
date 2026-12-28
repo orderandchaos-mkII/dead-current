@@ -136,17 +136,19 @@ There are 1,690 possible searches across the two maps. 1,597 have a building and
 | Supply | Highcross | Blackpine Works |
 | --- | ---: | ---: |
 | Loose finds | 601 | 441 |
-| Stores and other containers | 158 | 143 |
-| Bags | 67 | 52 |
-| Medical supplies | 27 | 32 |
+| Stores and other containers | 151 | 140 |
+| Bags | 65 | 47 |
+| Medical supplies | 26 | 30 |
 | Ammunition tins | 18 | 28 |
 | Loose rounds | 23 | 38 |
 | Weapons | 14 | 14 |
 | Caches | 12 | 12 |
-| Contract items | 5 | 5 |
+| Contract sites | 15 | 15 |
 | **All possible locations** | **925** | **765** |
-| **Mean occupied per raid, 256 raids** | **581.78** | **507.16** |
-| Range in those raids | 565–598 | 492–524 |
+| **Mean occupied per raid, 256 raids** | **587.71** | **511.00** |
+| Range in those raids | 571–605 | 496–526 |
+
+Each location counts once under its atlas filter. Only five jobs in each district add a recovery item. The others use existing containers or nearby patrols and nests. Reproduce the means with `build/raids/raid-audit 256`.
 
 The [distribution test](../../tests/district-activity.cpp) rolls 192 seeds at each eligible site. Its high-tier measure counts a site once if it contains any item valued at 150 or more, or Aurora, Razor, Needle or Furnace. Empty rolls stay in the denominator. It excludes hidden, body and field pools. The rates measure where good finds concentrate. A roll still has to fit its source. For instance, an ammunition tin only yields ammunition.
 
@@ -159,23 +161,9 @@ The useful question on arrival is whether the delivery, nearby jobs and your own
 
 ### Contracts and the trip out
 
-Accept a job before deploying. Each row opens its physical pickup on the atlas. A different active job can give the same district a different centre of gravity. All ten jobs were completed in the native raid audit.
+[All 30 sites and prerequisites](../progression/CONTRACTS.md) come from the two playable districts. Start with Mara’s sample upstairs at B01 and Ion’s circuit in C01 in Highcross. Vale’s opening coil is in C01 at Blackpine Works. Accept both city jobs before deploying to combine them. Each job needs an extraction and a hand-in.
 
-| Highcross job | Trader | Destination | Look for |
-| --- | --- | --- | --- |
-| [Last train](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HL001) | Ion | C01 · Control room | Circuit in the signal register |
-| [Return post](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HL002) | Mara | D01 · Parcel exchange | Amber in unclaimed mail |
-| [Dead air](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HL003) | Mara | A01 · Tenants' union | Recording in the union travel case |
-| [Milk teeth](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HL004) | Vale | B01 · Blood bank, one floor up | Sample on the east treatment trolley |
-| [Early edition](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HL005) | Vale | C03 · Public records | Cassette in the clerk's travel case |
-
-| Blackpine job | Trader | Destination | Look for |
-| --- | --- | --- | --- |
-| [Cold pour](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PL001) | Ion | B01 · Furnace control | Circuit in the furnace record |
-| [Dead centre](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PL002) | Vale | F01 · Sight assembly | Prism in the optical standard |
-| [Night shift](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PL003) | Ion | A01 · Forest survey office, one floor up | Black box in the surveyor's desk |
-| [Salt hymn](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PL004) | Mara | H01 · Barracks one | Salt idol in the courier bag |
-| [Undercurrent](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PL005) | Ion | C01 · Kerr's toolroom | Coil in Kerr's fittings |
+The combat jobs count the target’s location at death. A 110 m circle lets players choose a firing position or draw a target through cover. The [progression test](../../tests/progression.cpp) checks all 15 required jobs before accepting optional work. In 48 seeded raids per district, the opening draw put a matching enemy inside the circle 44 times for *Escort*, 46 for *Clear air* and 48 each for *Isolation*, *Day rate* and *Guard post*. Militia still enter after the delay and can move or die before the player arrives.
 
 Check the two assigned returns before choosing a route out. In Highcross, the north pair is [Boiler Steps](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HX01) and [Ambulance Ramp](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HX02). In the south, look for [South Turnstile](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HX03) and [Ash Siding](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=H&pin=HX04). In Blackpine, [Flume Steps](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PX01) and [Scrap Lift](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PX02) face [Night Bus](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PX03) and [East Sluice](https://orderandchaos-mkii.github.io/dead-current/atlas/#map?district=P&pin=PX04). The paired routes below use shared starts as reference destinations so that a tester can try exactly the same journey from either end when the pair is reversed.
 

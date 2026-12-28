@@ -1,5 +1,5 @@
 /* Offline Kestrel and Silt Marsh study. Its five baseline jobs use the sites
-   from design/maps/flows.js. The ten live contracts are in src/gear.hpp. */
+   from design/maps/flows.js. The playable jobs are in src/contracts.hpp. */
 'use strict'
 const Campaign = (() => {
   const ranks=[0,2,5,8,12]

@@ -331,6 +331,13 @@ void Game::updateSearch(int id) {
             if (root!=previous && !other) {other=key;otherRaw=root;}
         }
         if (outer<0 && !raw) {
+            // Reading the records requires finishing this search. A teammate
+            // taking the last item must not make the clue disappear.
+            for (int j=0;j<jobCount;++j) {
+                const auto &mission=jobs[j];
+                if (mission.objective==Objective::Survey && mission.district==bits.district && mission.site==n)
+                    b.found|=user[id].accepted&(1<<j);
+            }
             b.searchUntil=b.searchPaused=b.searchPocket=0;
             view={};
             return;
