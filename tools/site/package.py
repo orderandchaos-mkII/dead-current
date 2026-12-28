@@ -18,6 +18,8 @@ BUILD=ROOT/'build'
 VALID={
   '': {'.nojekyll','index.html','style.css','catalogue.js','profiles.js','models.js','site.js','navigation.css','navigation.js'},
   'field-notes': {'index.html','viewer.js','viewer.css','library.js'},
+  'storm-raids': {'index.html','player.css','player.js','raids.js','chapters.txt','share.jpg',
+                  'Best.webp','H2491D.webp','P4626D.webp','P4468N.webp','H2313PN.webp','storm-raids.mp4'},
   'field-notes/Brand': {'Dead-Current.svg','Dead-Current.png','Key-Art.jpg','Share.jpg','Story.jpg','Mark.svg'},
   'field-notes/Guide': {'Cut-List.csv','Raid-Markers.csv','Shot-List.csv','Press-Notes.md'},
   'field-notes/Guide/Chapters': {'Raids-'+name+'.vtt' for name in
@@ -125,6 +127,31 @@ def verify():
                 require(frames==sorted(set(frames)) and all(0<=f<item['frames'] for f in frames),item['id']+' chapters')
     previews={'field-notes/'+photo['thumb'] for photo in library['photos']} | {'field-notes/Guide/Previews/Front.webp'}
     require(previews=={f for f in files if f.startswith('field-notes/Guide/Previews/')},'Gallery previews')
+
+    # The local reel and the four release movies share one 60 fps edit list.
+    # A bad offset sends the viewer into the wrong encounter in the full raid.
+    raids=json.loads((DOCS/'storm-raids/raids.js').read_text().split('window.dcStormRaids=',1)[1].strip().removesuffix(';'))
+    guide=(DOCS/'storm-raids/chapters.txt').read_text()
+    require(len(raids)==5 and next(iter(raids))=='Best','Missing Storm Raids footage')
+    for n,(key,raid) in enumerate(raids.items()):
+        require(raid['order']==n and raid['file'] in guide and
+                re.fullmatch(fr'{n:02}-[A-Za-z-]+\.mp4',raid['file']),key+' release movie')
+        require(raid['image']==key and 'storm-raids/'+key+'.webp' in files,key+' poster')
+        frames=[c[0] for c in raid['chapters']]
+        require(frames==sorted(set(frames)) and frames[0]==0 and frames[-1]<raid['seconds']*60,key+' chapter times')
+        if n:
+            require('atlas/tiles/'+key[0]+'-plan.webp' in files and
+                    0<=raid['seconds']*10-len(raid['path'])<60,key+' route samples')
+            require(raid['pickups'] and all(0<=a<b<raid['seconds']*60 and place and items
+                    for a,b,place,items in raid['pickups']),key+' loot times')
+    best=raids['Best']
+    require([c[0] for c in best['chapters']]==[c[0] for c in best['cuts']],'Reel chapter alignment')
+    frame=0
+    for start,key,a,b in best['cuts']:
+        require(key!='Best' and key in raids and start==frame and 0<=a<b<=raids[key]['seconds']*60,
+                'Invalid reel cut at '+str(start))
+        frame+=b-a
+    require(frame==best['seconds']*60==5400,'Incomplete highlights reel')
 
     base='https://orderandchaos-mkii.github.io/dead-current/'
     pages=set()

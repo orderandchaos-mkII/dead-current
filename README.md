@@ -6,6 +6,8 @@ The [**47 events in TIMELINE.md**](TIMELINE.md) are the sole canon for the openi
 
 ![The West ticket concourse in Highcross, captured in game on Ultra](docs/atlas/views/H-feature27.webp)
 
+[**Watch Storm Raids**](https://orderandchaos-mkii.github.io/dead-current/storm-raids/) · [Highlights and four full raids in 1080p60](https://github.com/orderandchaos-mkII/dead-current/releases/tag/storm-raids-2026-12-28)
+
 [**Media pack**](https://orderandchaos-mkii.github.io/dead-current/field-notes/) · [Full-resolution press kit and MP4s](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12-27) · [Capture guide](tools/reel/field-notes/README.md)
 
 [Watch Four Seconds](docs/media/four-seconds.mp4) · [Particle strikes in game](captures/Dead-Current-Particle-Strike.mp4)

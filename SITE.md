@@ -18,6 +18,8 @@ Before sharing a release, verify `python3 tools/site/privacy.py`, the package ch
 
 ## Media pack
 
+[Storm Raids](docs/storm-raids/index.html) opens on a 90-second highlights reel. The player maps each edit to its exact source time in one of four full raids. Route samples are in decimetres at 10 Hz and chapter times are in frames at 60 fps. The 1600 × 900 highlights play from Pages. The full raids and all 1080p downloads come from the [Storm Raids release](https://github.com/orderandchaos-mkII/dead-current/releases/tag/storm-raids-2026-12-28). Use #1 through #4 to link to an individual raid. The player waits for a click before requesting any footage.
+
 [Field Notes](docs/field-notes/index.html) is the standalone media library linked from the campaign’s Media section. It contains lightweight previews and the artwork. The 24 full-resolution MP4s and two ZIPs live in the [GitHub release](https://github.com/orderandchaos-mkII/dead-current/releases/tag/field-notes-2026-12-27). Opening the gallery requests no video. The downloadable edition includes a local viewer and can play all films offline once both archives are unpacked.
 
 See the [capture guide](tools/reel/field-notes/README.md) for native recording, chapter times, browser checks and publishing. Run `npx playwright test field-notes.spec.cjs` from `tools/site` to check the homepage link, local previews, gallery controls and download destinations.

@@ -7,6 +7,8 @@
   const all=[...movies,...photos]
   const lookup=new Map(all.map(i=>[i.id,i]))
   const icon=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
+  if(web)byId('movies').insertAdjacentHTML('afterend',
+    `<a class="inline" href="../storm-raids/index.html">${icon('play')}Storm Raids <small>90s highlights and four full raids</small></a>`)
   const two=n=>String(n).padStart(2,'0')
   const seconds=Math.round(movies.reduce((sum,m)=>sum+m.frames,0)/30)
   byId('total-time').textContent=two(Math.floor(seconds/60))+':'+two(seconds%60)

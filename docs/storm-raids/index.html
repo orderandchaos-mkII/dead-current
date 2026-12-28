@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Storm Raids · Dead Current</title>
+<link rel="icon" href="../media/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#090e11">
+<meta name="description" content="Watch four Dead Current raids from spawn to extraction through rain, fog and lightning. Jump to firefights and loot searches on maps of Highcross and Blackpine Works.">
+<link rel="canonical" href="https://orderandchaos-mkii.github.io/dead-current/storm-raids/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dead Current">
+<meta property="og:url" content="https://orderandchaos-mkii.github.io/dead-current/storm-raids/">
+<meta property="og:title" content="Storm Raids · Dead Current">
+<meta property="og:description" content="Watch four Dead Current raids from spawn to extraction through rain, fog and lightning. Jump to firefights and loot searches on maps of Highcross and Blackpine Works.">
+<meta property="og:image" content="https://orderandchaos-mkii.github.io/dead-current/storm-raids/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lightning over the Highcross hire yard seen from behind a Breaker shotgun.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Storm Raids · Dead Current">
+<meta name="twitter:description" content="Watch four Dead Current raids from spawn to extraction through rain, fog and lightning. Jump to firefights and loot searches on maps of Highcross and Blackpine Works.">
+<meta name="twitter:image" content="https://orderandchaos-mkii.github.io/dead-current/storm-raids/share.jpg">
+<meta name="twitter:image:alt" content="Lightning over the Highcross hire yard seen from behind a Breaker shotgun.">
+<link rel="stylesheet" href="player.css">
+<script defer src="raids.js"></script>
+<script defer src="player.js"></script>
+</head>
+<body>
+<header>
+ <div><a class="brand" href="../index.html#media" aria-label="Dead Current media"><img class="mark" src="../media/mark.svg" alt=""><img class="word" src="../media/wordmark.svg" alt="Dead Current"></a><span class="cap brandtext">Storm Raids</span></div>
+ <div class="actions"><span class="cap">60 FPS &nbsp; / &nbsp; Stereo</span><button id="best"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M4 2v20l17-10Z"/></svg>90s highlights</button></div>
+</header>
+<main>
+ <noscript><a href="storm-raids.mp4">Watch the 90-second highlights</a>. Enable JavaScript for full raids, route maps and loot searches.</noscript>
+ <section class="grid" aria-label="Raid player">
+  <div id="screen">
+   <video playsinline preload="none" aria-label="Dead Current" controls></video>
+   <button id="cover" aria-label="Play" hidden><span><svg viewBox="0 0 24 26" aria-hidden="true"><path fill="currentColor" d="M2 1v24l21-12Z"/></svg></span></button>
+   <p id="message" role="alert" hidden>Playback failed. <a id="fallback" href="#">Download the 1080p MP4</a> to watch this raid.</p>
+  </div>
+  <div id="caption">
+   <div class="head">
+    <div><div class="cap" id="source"></div><h1 id="title"></h1></div>
+    <a class="launch" href="#" id="download" download><svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>MP4 <span id="size"></span></a>
+   </div>
+   <p id="description"></p>
+   <div class="cap facts" id="facts"></div>
+  </div>
+  <aside aria-label="Explore footage">
+   <div class="panel">
+    <div class="switch">
+     <button id="showChapters" aria-pressed="true" aria-controls="moments"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 4h3m3 0h12M1 10h3m3 0h12M1 16h3m3 0h12"/></svg>Chapters</button>
+     <button id="showLoot" aria-pressed="false" aria-controls="pickups" hidden>Loot</button>
+     <button id="showMap" aria-pressed="false" aria-controls="where"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m1.5 4 5.5-2 6 2 5.5-2v14L13 18l-6-2-5.5 2ZM7 2v14m6-12v14"/></svg>Route map</button>
+    </div>
+    <nav id="moments" aria-label="Jump to a chapter"></nav>
+    <nav id="pickups" aria-label="Items collected by search" hidden></nav>
+    <div id="where" hidden>
+     <div class="locate cap"><span id="district"></span><span id="metres"></span></div>
+     <div id="map"><canvas aria-label="Recorded route from spawn to extraction. Use the chapters for keyboard seeking." role="img"></canvas></div>
+     <div class="key"><span><i></i>Spawn</span><span><i></i>Chapter</span><span><i></i>Exit</span></div>
+     <p id="hint">Select a point on the route to jump there.</p>
+    </div>
+    <div class="origin"><span id="place"></span><button id="jump"></button></div>
+   </div>
+  </aside>
+ </section>
+ <section aria-labelledby="all">
+  <div class="bar"><h2 id="all">Full raids</h2><span class="cap count" id="total"></span></div>
+  <div id="rail"></div>
+ </section>
+</main>
+<footer>
+ <p>Captured in the native game with automated controls, prepared loadouts and live AI. Night shadows lifted slightly for playback.<br>Includes lightning, muzzle flashes, gunfire and blood.</p>
+ <a href="chapters.txt">Chapter list ↗</a>
+ <a href="../field-notes/index.html">Field Notes ↗</a>
+ <a href="../play/index.html">Play solo ↗</a>
+</footer>
+</body>
+</html>

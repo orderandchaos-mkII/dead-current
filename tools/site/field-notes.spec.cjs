@@ -14,6 +14,7 @@ test('Media opens Field Notes without requesting a movie or game assets',async({
   }
   await link.click()
   await expect(page).toHaveURL(base+'field-notes/index.html')
+  await expect(page.locator('a[href="../storm-raids/index.html"]')).toBeVisible()
   await expect(page.locator('#movies .card')).toHaveCount(3)
   for(const [i,n] of [3,3,2,2,4,10].entries()){
     await page.locator('#reels button').nth(i).click()
@@ -31,6 +32,56 @@ test('Media opens Field Notes without requesting a movie or game assets',async({
   await page.keyboard.press('Escape')
   await expect(page.locator('.frame-id')).toBeFocused()
   expect(requests.filter(u=>u.endsWith('.mp4')||u.includes('/play/data/'))).toEqual([])
+})
+
+test('Storm Raids opens without streaming, then plays and seeks into the fog',async({page})=>{
+  const requests=[]
+  page.on('request',r=>{if(r.url().endsWith('.mp4'))requests.push(r.url())})
+  await page.goto(base+'index.html#media')
+  const link=page.locator('#media .raid-link')
+  await link.scrollIntoViewIfNeeded()
+  await link.locator('img').evaluate(i=>i.decode())
+  await link.click()
+  await expect(page).toHaveURL(base+'storm-raids/index.html')
+  await expect(page.locator('#rail .card')).toHaveCount(4)
+  await expect(page.locator('#moments .stamp')).toHaveCount(17)
+  await expect(page.locator('#download')).toHaveAttribute('href',
+    'https://github.com/orderandchaos-mkII/dead-current/releases/download/storm-raids-2026-12-28/00-Storm-Raids-Highlights.mp4')
+  await expect(page.locator('#showLoot')).toBeHidden()
+  await page.locator('#showMap').click()
+  await expect(page.locator('#district')).toHaveText('Highcross')
+  await expect(page.locator('canvas')).toBeVisible()
+  expect(requests).toEqual([])
+  await page.locator('#showChapters').click()
+  await page.locator('#cover').click()
+  const movie=page.locator('video')
+  await expect(movie).toHaveJSProperty('duration',90)
+  await expect(movie).toHaveJSProperty('videoWidth',1600)
+  await page.locator('#moments .stamp').nth(8).click()
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>=44.64)
+  await movie.evaluate(v=>v.pause())
+  await expect(page.locator('#moments [aria-current]')).toContainText('Rasp on the road')
+  await expect(page.locator('#place')).toContainText('Wheel Forge')
+  await page.locator('#showMap').click()
+  await expect(page.locator('#district')).toHaveText('Blackpine Works')
+  expect([...new Set(requests)]).toEqual([base+'storm-raids/storm-raids.mp4'])
+})
+
+test('Direct links show four raid routes and all the loot stops on mobile before playback',async({page})=>{
+  await page.setViewportSize({width:360,height:780})
+  const requests=[]
+  page.on('request',r=>{if(r.url().endsWith('.mp4'))requests.push(r.url())})
+  for(const [n,name,stops] of [[1,'Parcel Exchange',7],[2,'Wheel Forge',6],[3,'Flume Steps',8],[4,'Boiler Steps',7]]){
+    await page.goto(base+'storm-raids/index.html#'+n)
+    await expect(page.locator('#title')).toHaveText(name)
+    await expect(page.locator('#download')).toHaveAttribute('download',new RegExp('^0'+n+'-.*\\.mp4$'))
+    await page.locator('#showLoot').click()
+    await expect(page.locator('#pickups .stamp')).toHaveCount(stops)
+    await page.locator('#showMap').click()
+    await expect(page.locator('canvas')).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  }
+  expect(requests).toEqual([])
 })
 
 test('The gallery compares weather and filters shots on narrow screens',async({page})=>{
