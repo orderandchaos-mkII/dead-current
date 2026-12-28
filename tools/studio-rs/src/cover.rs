@@ -157,7 +157,7 @@ fn street_checks(data: &mut String, id: &str, origin: Vec2, angle: f32, base: f3
             across("gap",0.,0.,4.66,1.72,0.);
         }
         "shelter" => {
-            // Two straight lines through the 0.945 m clear aisle, flanking
+            // Two straight lines through the 1.066 m clear aisle, flanking
             // the centre. Walk them with the same radius as a live player.
             for z in [0.24,0.38] {
                 across("walk",0.,z,0.,2.43,0.);
@@ -261,9 +261,9 @@ pub fn checks(scene:&crate::model::Scene,s:&SolvedScene)->String {
         }
     }
     for p in &scene.props {
-        if p.scale==1. && matches!(p.source.as_str(),"street"|"prop") && p.y==0. {
+        if p.scale==1. && matches!(p.source.as_str(),"street"|"prop") && p.ground_fixture() {
             street_checks(&mut data,&p.asset_id,vec2(p.x,p.z),p.angle,
-                s.terrain.surface(&s.road_network,p.x,p.z));
+                p.datum(&s.terrain,&s.road_network));
         }
     }
     let mut case=|x:f32,z:f32,yaw:f32|{

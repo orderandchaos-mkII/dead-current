@@ -77,7 +77,7 @@ fn main() -> eframe::Result<()> {
     if let Some(pos)=args.iter().position(|a|matches!(a.as_str(),"--export-raids"|"--export-highcross"|"--export-blackpine")) {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let dir=args.get(pos+1).map(std::path::PathBuf::from).unwrap_or_else(||root.join("build/raids/districts"));
-        if let Err(reason)=game_export::export_raids(&root,&dir,&args[pos]) {
+        if let Err(reason)=game_export::export_raids(&root,&dir,&args[pos],args.iter().any(|s|s=="--plot-base")) {
             eprintln!("Raid export failed: {reason}");
             std::process::exit(1);
         }

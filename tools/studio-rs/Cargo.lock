@@ -380,6 +380,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "eframe",
+ "flate2",
  "glam",
  "serde",
  "serde_json",

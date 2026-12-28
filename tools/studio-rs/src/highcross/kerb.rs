@@ -234,7 +234,7 @@ pub(super) fn layout(p: &mut Plan) {
         ("van", 44.65, 73.23, 97.88),
         ("saloon", 139.22, 79.48, -81.67),
         // Market delivery route and transverse lanes.
-        ("truck", -151.05, 132.98, 84.09),
+        ("truck", -153.54, 137.21, 90.),
         ("van", -120., 119., -1.),
         ("van", -98.72, 157.83, -145.64),
         ("saloon-86", -103.2, 130., 1.),
@@ -279,8 +279,8 @@ pub(super) fn layout(p: &mut Plan) {
         // Tenants’ collection point and the failed approach to the bus loop
         ("tipped-bin", -196.01, -305.35, 113.53),
         ("sacks", -200.69, -298.61, 31.),
-        ("dustcart-bin", -170.44, -306.4, -92.),
-        ("sacks", -170.52, -309.21, 11.),
+        ("dustcart-bin", -167., -315.21, 0.),
+        ("sacks", -164.92, -315.5, -14.),
         ("front-impact", -114.9, -387.68, -76.26),
         ("trestle", -120.06, -380.62, 58.),
         ("dustbin", -219.79, -372.82, 4.),
@@ -323,9 +323,9 @@ pub(super) fn layout(p: &mut Plan) {
         ("carton-load", -77.92, 37.52, -8.),
         // Market waste and a broken delivery run
         ("market-cart", -160.13, 100.15, 7.),
-        ("bulk-bin", -141.33, 134.22, 3.),
-        ("tipped-bin", -138.39, 134.23, 22.),
-        ("sacks", -139.61, 136.13, 110.),
+        ("bulk-bin", -141.16, 132.37, 0.),
+        ("tipped-bin", -137.26, 132.41, 15.),
+        ("sacks", -139.07, 132.36, 86.),
         ("dustcart-bin", -69.75, 127.97, 85.),
         ("dustbin", -69.37, 130.26, 82.),
         ("sacks", -68.28, 126.59, 96.),
@@ -468,6 +468,13 @@ pub(super) fn layout(p: &mut Plan) {
         ("machine-crate", -156.93, 254.49, -47.61),
         ("wreck-stack", -100.0, 343.94, -95.0),
     ] {
+        // The washhouse service gate and the two market delivery levels.
+        let y = match (id, x, z) {
+            ("dustcart-bin" | "sacks", -170.0..=-164.0, -316.0..=-315.0) => 0.062,
+            ("truck", -154.0..=-153.0, 137.0..=138.0) => 0.154,
+            ("bulk-bin" | "tipped-bin" | "sacks", -142.0..=-137.0, 132.0..=133.0) => 0.238,
+            _ => 0.,
+        };
         let angle = f32::to_radians(yaw);
         let mut title = id.replace('-', " ");
         title.get_mut(..1).unwrap().make_ascii_uppercase();
@@ -482,7 +489,7 @@ pub(super) fn layout(p: &mut Plan) {
                 asset_id: id.into(),
                 title,
                 x,
-                y: 0.,
+                y,
                 z,
                 angle,
                 scale: 1.,
@@ -490,6 +497,7 @@ pub(super) fn layout(p: &mut Plan) {
             });
         } else {
             p.furnishing(id, &title, [x, z], angle);
+            p.0.props.last_mut().unwrap().y = y;
         }
     }
     for (tree, x, z, yaw, scale) in [

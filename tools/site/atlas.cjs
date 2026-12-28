@@ -177,6 +177,34 @@ function journeys(key,d){
   assert(walks.every(w=>w.paths.length===2))
   return walks
 }
+// The ground schedule contains private design notes. Export just the
+// surveyed outlines, names and walked routes needed to read a property.
+function landPlan(d,roofs){
+  const book=require('../../design/maps/'+d.slug+'/plots.json')
+  const names=new Map(book.groups.map(g=>[g.g,g.name]))
+  const parcels=book.units.map(u=>({name:names.get(u.g),rings:u.shape}))
+  const shared=book.courts.map(c=>({name:c.n,rings:c.r}))
+  const edges=d.grounds.flatMap(site=>site.fences.map(({kind,xy,h})=>[kind,h,xy]))
+  // Six tower bases share their sealed intake compounds. The map has a
+  // separate roof for each base but one site for the entire compound.
+  const intake={T020:'X01',T021:'X01',T024:'X02',T025:'X02',T102:'X03',T103:'X03'}
+  let tower=0,hall=0,compound=0
+  const visited=new Set()
+  for(const roof of roofs){
+    const address=roof.address||(roof.kind==='podium'?'T'+String(++tower).padStart(3,'0'):
+      roof.sector?'M'+String(++hall).padStart(2,'0'):'X'+String(++compound).padStart(2,'0'))
+    const id=intake[address]||address,site=book.buildings[id]
+    assert(site&&site.paths.length===roof.doors.length,address)
+    const parcel=book.units.findIndex(u=>u.id===site.unit)
+    assert(parcel>=0&&book.units[parcel].ids.includes(id),id)
+    visited.add(id)
+    roof.parcel=parcel
+    roof.courts=book.courts.flatMap((c,i)=>c.ids.includes(id)?[i]:[])
+    roof.paths=site.paths.map(([,xy])=>xy)
+  }
+  assert.equal(visited.size,Object.keys(book.buildings).length)
+  return {parcels,shared,edges}
+}
 function plate(key){
   const {d,sites,views,footprints,posts:origins,beats,roads,jobs}=geography(key)
   const occupied=require('../../design/maps/archive/occupied.json')
@@ -334,7 +362,7 @@ function plate(key){
   assert.equal(set(markers.filter(p=>p.shot),'shot').length,views.length)
   const s=districts[key].scale
   const index={key,name:d.name,slug:d.slug,bounds:[-200*s,-208*s,200*s,208*s],limits:d.bounds,perimeter:d.perimeter,views,markers,sites,roads,heat,
-    source:d.sha256,footprints,buildings:footprints.length,
+    source:d.sha256,footprints,land:landPlan(d,footprints),buildings:footprints.length,
     signature:crypto.createHash('sha256').update(JSON.stringify(views,rounded)).digest('hex')}
   console.log(key,markers.length,'markers',views.length,'frames',leaders.length,'stops',heat.observations,'observations')
   write('data-'+key,'Plates'+key,index)

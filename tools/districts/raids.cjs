@@ -48,7 +48,9 @@ function bake(directory,special=''){
   execFileSync(path.join(target,'release','dead-current-studio'),[special?'--export-'+special:'--export-raids',dir],{cwd:studio,stdio:'inherit'})
   for(const file of special?[special]:packs){
     const raw=path.join(dir,file+'.bin')
-    fs.writeFileSync(raw+'.gz',packDistrict(fs.readFileSync(raw)))
+    const bytes=fs.readFileSync(raw)
+    if(special)require('./footing.cjs')(dir,file,bytes)
+    fs.writeFileSync(raw+'.gz',packDistrict(bytes))
     fs.unlinkSync(raw)
   }
   if(special==='blackpine'){

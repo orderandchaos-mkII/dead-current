@@ -122,6 +122,28 @@ test('building counts and floor details fit narrow screens',async({page})=>{
     await expect(details).toBeInViewport({ratio:.99})
     await expect(details).toContainText('Enterable')
     await expect(details).toContainText(floors)
+    await expect(details.locator('.ground-row.plot')).toContainText(key==='H'?'Union block':'Timber conversion')
+    await expect(details.locator('.door-paths')).toBeVisible()
+    expect(await details.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  }
+})
+test('search a shared garden, fit its plot and save a closer view of the common ground',async({page})=>{
+  for(const [width,height] of [[1376,850],[390,830]]){
+    await page.setViewportSize({width,height})
+    await page.goto(atlas+'#map?district=H&layers=building')
+    if(width===390)await page.click('#layers')
+    await page.fill('#look','Shared drying green')
+    await page.locator('#answers [data-pin="H-001"]').click()
+    const info=page.locator('#readout')
+    await info.getByRole('button',{name:'Show whole plot · Union block'}).click()
+    const view=()=>new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('view')
+    const whole=view()
+    await info.getByRole('button',{name:'Show shared space · Shared drying green'}).click()
+    const garden=view()
+    expect(Number(garden.split(',')[2])).toBeGreaterThan(Number(whole.split(',')[2]))
+    await page.reload()
+    await expect(info.locator('h2')).toHaveText("Tenants' Union")
+    expect(view()).toBe(garden)
   }
 })
 test('the details card leaves eastern and southern pins visible',async({page})=>{

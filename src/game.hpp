@@ -100,6 +100,8 @@ struct Block : Vec {
     bool deck() const { return sheet==-3; }
     bool bridgeEdge() const { return sheet==-4; }
     bool railing() const { return sheet==-5; }
+    // The wire between posts stops bodies but admits light, sound and shots.
+    bool openMesh() const { return sheet==-6; }
     bool bank() const { return sheet==-1; }
     bool masonry() const { return sheet==0 || bridgeEdge() || railing(); }
     bool penetrable() const { return !masonry() && !stair() && !deck(); }
@@ -525,20 +527,26 @@ inline Floor pathSurface(Vec p, WorldState bits) {
     }
     return hit;
 }
+#if defined(DC_HIGHCROSS) || defined(DC_BLACKPINE)
+Floor propertySurface(Vec p,int district,Floor fallback);
+#endif
 #ifdef DC_BLACKPINE
 Floor worksSurface(Vec p);
 #endif
 inline Floor ground(Vec p, WorldState bits = {}) {
     if (!bits.district && inside(p, apron)) return Road;
     if (room(p,bits) >= 0) return Metal;
-    // The gaps between paths in Highcross are precast flags too. Keep
-    // their hard surface sound separate from the actual road footprint.
+    // Landings, yards and gardens use the same palette as the packed mesh.
 #ifdef DC_HIGHCROSS
-    if (bits.district==mapSize::highcross) return Road;
+    if (bits.district==mapSize::highcross) return propertySurface(p,bits.district,Road);
 #endif
     const auto surface=pathSurface(p,bits);
 #ifdef DC_BLACKPINE
-    if(bits.district==mapSize::blackpine && surface==Earth) return worksSurface(p);
+    if(bits.district==mapSize::blackpine && surface==Earth){
+        const auto floor=worksSurface(p);
+        if(floor==Timber || floor==Metal)return floor;
+        return propertySurface(p,bits.district,floor);
+    }
 #endif
     return surface;
 }
@@ -633,6 +641,7 @@ struct Ray {
     }
     // Stored heights are local to the foundation, ray endpoints are absolute.
     bool intersectWorld(Block block, WorldState bits, float &lo, float &hi) const {
+        if(block.openMesh())return false;
         if (std::min(a.x,b.x) > block.x + block.w*.5f || std::max(a.x,b.x) < block.x - block.w*.5f ||
             std::min(a.z,b.z) > block.z + block.d*.5f || std::max(a.z,b.z) < block.z - block.d*.5f)
             return false;

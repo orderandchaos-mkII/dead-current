@@ -189,12 +189,30 @@ void narrowRoutes(WorldState bits){
         roundTrip({-56.904f,279.739f},{-47.144f,271.457f},"Creamery cold store");
     }
 }
+// Compare the packed property lookup with a full scan of the selected
+// row. Resolve each span at the actual half-metre cell boundary.
+#include "highcross-footing.inc"
+#include "blackpine-footing.inc"
+Floor readFooting(Vec p,int area,Floor fallback){
+    const int z=int(std::floor(p.z*2))+1024;
+    if(z<0 || z>=2048 || p.x< -512 || p.x>=512)return fallback;
+    const bool city=area==mapSize::highcross;
+    const auto *rows=city?highcrossFooting::rows:blackpineFooting::rows;
+    const auto *spans=city?highcrossFooting::spans:blackpineFooting::spans;
+    for(auto i=rows[z];i<rows[z+1];++i){
+        if(p.x>=(spans[i]%4096)*.5f-512)continue;
+        const int kind=spans[i]/4096;
+        return kind?Floor(kind-1):fallback;
+    }
+    return fallback;
+}
 // Check the broad phase against an independent, unindexed floor scan
 // and the old obstruction test. Include cell boundaries, dense yards,
 // diagonal rays, doors, steep banks and shots from the upper floors.
 Floor surfaceAt(Vec p,WorldState bits){
     if(room(p,bits)>=0)return Metal;
-    Floor hit=bits.district==mapSize::highcross?Road:Earth;
+    if(bits.district==mapSize::highcross)return readFooting(p,bits.district,Road);
+    Floor hit=Earth;
     for(const auto &s:world(bits).paths){
         const Vec v=Vec{s.endX,s.endZ}-s,u=p-s;
         const float t=clamp((v.x*u.x+v.z*u.z)/(v.x*v.x+v.z*v.z),0.f,1.f);
@@ -204,7 +222,10 @@ Floor surfaceAt(Vec p,WorldState bits){
         if(s.kind==1||s.kind==4)hit=Road;
     }
 #ifdef DC_BLACKPINE
-    if(bits.district==mapSize::blackpine && hit==Earth)hit=worksSurface(p);
+    if(bits.district==mapSize::blackpine && hit==Earth){
+        hit=worksSurface(p);
+        if(hit!=Metal && hit!=Timber)hit=readFooting(p,bits.district,hit);
+    }
 #endif
     return hit;
 }

@@ -53,7 +53,8 @@ Field.map=function(params){
     if(p.layer==='patrol')p.name=landmarks[p.near].name+(p.stops?' patrol':' watch')
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     const hints=p.cash?'credits tills cash boxes cash register cashbox money':p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
-    p.query=[p.name,p.id,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
+    const ground=p.layer==='building'?['plot',d.land.parcels[p.parcel].name,...p.courts.map(i=>d.land.shared[i].name)]:[]
+    p.query=[p.name,p.id,...ground,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
   }
   const home={
     H:[3,27,13,7,36,42,2,18,40,44],P:[8,0,11,24,38,28,18,46,19,1]
@@ -206,7 +207,7 @@ Field.map=function(params){
     if(imageStore.has(src))return imageStore.get(src)
     const tile=new Image()
     tile.onload=()=>render()
-    tile.src=src+'?v=3'
+    tile.src=src+'?v=4'
     imageStore.set(src,tile)
     return tile
   }
@@ -710,7 +711,7 @@ Field.map=function(params){
     readout.innerHTML=`<div class="ligne card-top">
         <div class="tag">${icon(glyph)} ${pinNames[p.layer]||category}</div><div class="actions">
         ${square('bookmark','save',seen.has(p.id)?'Remove from saved places':'Save place')}${square('dismiss','x','Close place')}</div></div>
-      <div class="card-copy"><h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'?d.name:(p.room&&!p.level?p.room:nearName(p))} &nbsp;/&nbsp; ${p.id}</small>
+      <div class="card-copy"><h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'||building?d.name:(p.room&&!p.level?p.room:nearName(p))} &nbsp;/&nbsp; ${p.id}</small>
         ${building?blocks.details(p):p.layer==='job'?objective(p):p.walk?walkControl(p):''}</div>
       ${shot?`${switches(shot)}
       <button class="open-shot" aria-label="Open photo">${imageFor(shot)}<span>${icon('full')} Open photo</span></button>`:''}
@@ -726,7 +727,7 @@ Field.map=function(params){
   }
   function mini(v){
     const a=clamp((v.x-x0)/w,0,1)*100,b=clamp((v.z-z0)/h,0,1)*100
-    return `<button class="locator" aria-label="Return to the map" style="background-image:url(tiles/${K}-plan.webp?v=3)">
+    return `<button class="locator" aria-label="Return to the map" style="background-image:url(tiles/${K}-plan.webp?v=4)">
       <i style="left:${a}%;top:${b}%;transform:rotate(${v.yaw}rad)"></i></button>`
   }
   function showWalk(){
@@ -796,11 +797,25 @@ Field.map=function(params){
     const tag=shot?.links?.[axis]
     if(tag&&points[tag])choose(points[tag])
   }
+  function showGround({rings}){
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+    for(const polygon of rings)for(const ring of polygon)for(let i=0;i<ring.length;i+=2){
+      left=Math.min(left,ring[i]);right=Math.max(right,ring[i])
+      top=Math.min(top,ring[i+1]);bottom=Math.max(bottom,ring[i+1])
+    }
+    const [width,height]=freeMap()
+    // Fit the extent in the visible part of the map, clear of the overlay controls.
+    zoom=Math.min(width*.78/(right-left),height*.6/(bottom-top))/fit
+    centre({x:(left+right)/2,z:(top+bottom)/2},false)
+    hideTip();render();keep()
+  }
   function action(e){
     const button=e.target.closest('button')
     if(!button)return
     const {mode:m,move:moved,angle:a,pin,model,mesh,actor}=button.dataset
-    if(m){mode=m;inspect();keep()}
+    if('plot' in button.dataset)showGround(d.land.parcels[button.dataset.plot])
+    else if('court' in button.dataset)showGround(d.land.shared[button.dataset.court])
+    else if(m){mode=m;inspect();keep()}
     else if(moved)choose(points[moved])
     else if(a)angle(images[a])
     else if(pin)choose(points[pin],neighbours.includes(points[pin])?[...neighbours,last]:[])

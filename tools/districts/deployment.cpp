@@ -3,6 +3,36 @@
 #include "game.hpp"
 #include "blackpine-ground.inc"
 
+namespace dc {
+namespace {
+#include "highcross-footing.inc"
+#include "blackpine-footing.inc"
+
+Floor stepOn(const uint32_t *rows,const uint16_t *spans,int x,int z,Floor fallback) {
+    auto a=rows[z],b=rows[z+1];
+    if(a==b)return fallback;
+    const auto end=b;
+    while(a<b){
+        auto i=a+(b-a)/2;
+        if((spans[i]&4095)<=x)a=i+1;
+        else b=i;
+    }
+    int value=a<end?spans[a]>>12:0;
+    return value?Floor(value-1):fallback;
+}
+} // namespace
+
+Floor propertySurface(Vec p,int district,Floor fallback) {
+    static_assert(Road==0 && Metal==1 && Earth==3 && Timber==4);
+    int x=int(p.x*2+1024),z=int(p.z*2+1024);
+    if(x<0||x>=2048||z<0||z>=2048)return fallback;
+    return district==mapSize::highcross?
+        stepOn(highcrossFooting::rows,highcrossFooting::spans,x,z,fallback):
+        stepOn(blackpineFooting::rows,blackpineFooting::spans,x,z,fallback);
+}
+}
+
+
 namespace dc::terrain {
 int16_t samples[districtCount][side*side]={
     {}, {}, {},

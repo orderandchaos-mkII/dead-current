@@ -59,8 +59,16 @@ Field.blocks=function(d,landmarks){
     const floors=h.height?Number(h.height.toFixed(1))+' m tall':quantity(h.floors,'floor')
     const directory=h.rooms?.length>1?h.rooms.map((room,i)=>
       `<div class="floor-row"><b>${i?'L'+i:'G'}</b><span>${room}</span></div>`).join(''):''
+    const ground=(kind,index)=>{
+      const plot=kind==='plot',name=(plot?d.land.parcels:d.land.shared)[index].name
+      const action=plot?'Show whole plot':'Show shared space'
+      return `<button type="button" class="ground-row ${kind}" data-${kind}="${index}" aria-label="${action} · ${name}">
+        <b>${plot?'Plot':'Shared'}</b><span>${name}</span>${Field.icon('focus')}</button>`
+    }
+    const site=ground('plot',h.parcel)+h.courts.map(i=>ground('court',i)).join('')
+    const paths=count?'<div class="door-paths">Paths to entrances</div>':''
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>
-      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div>${directory}</div>`
+      <div><span>${Number(h.w.toFixed(1))} × ${Number(h.d.toFixed(1))} m</span><span>${floors}</span></div>${site}${paths}${directory}</div>`
   }
   function outline(t,h,X,Y,scale,on){
     t.save()
@@ -89,6 +97,42 @@ Field.blocks=function(d,landmarks){
     }
     t.restore()
   }
+  function surroundings(t,h,X,Y,scale){
+    // The outline describes ownership. Only a surveyed wall or fence
+    // receives a solid line. Leave the gate and broken bays open.
+    const parcel=d.land.parcels[h.parcel]
+    const trace=xy=>{
+      t.moveTo(X(xy[0]),Y(xy[1]))
+      for(let i=2;i<xy.length;i+=2)t.lineTo(X(xy[i]),Y(xy[i+1]))
+    }
+    t.save()
+    const area=(site,colour)=>{
+      t.beginPath()
+      for(const polygon of site.rings)for(const ring of polygon){trace(ring);t.closePath()}
+      t.fillStyle=colour+'20';t.fill('evenodd')
+      t.strokeStyle=colour+'cf';t.lineWidth=1.35;t.setLineDash([5,4]);t.stroke();t.setLineDash([])
+    }
+    area(parcel,'#ffcb8b')
+    for(const i of h.courts)area(d.land.shared[i],'#b3e596')
+    if(scale>1.2){
+      for(const [kind,height,xy] of d.land.edges){
+        if(Math.hypot(h.x-xy[0],h.z-xy[1])>h.reach+47)continue
+        if(['gate','slide','break','torn','scar'].includes(kind))continue
+        t.beginPath();trace(xy)
+        t.lineWidth=height>=1.5?4:3;t.strokeStyle='#081619';t.stroke()
+        t.lineWidth=height>=1.5?2:1.25;t.strokeStyle='#d6cbb5';t.stroke()
+      }
+    }
+    t.beginPath()
+    for(const path of h.paths)trace(path)
+    t.lineWidth=4.5;t.strokeStyle='#0a2229e8';t.stroke()
+    t.lineWidth=2.15;t.strokeStyle='#79ffe0';t.stroke()
+    for(const path of h.paths){
+      t.beginPath();t.arc(X(path.at(-2)),Y(path.at(-1)),3.3,0,2*Math.PI)
+      t.fillStyle='#79ffe0';t.fill();t.lineWidth=1.4;t.strokeStyle='#062225';t.stroke()
+    }
+    t.restore()
+  }
   function draw(t,sx,sy,px,sw,sh,all,match,selected,hover){
     const chosen=p=>p?.layer==='building'?p:homes[p?.inside||p?.id]
     const active=chosen(selected),over=chosen(hover)
@@ -97,6 +141,7 @@ Field.blocks=function(d,landmarks){
       if(x+r<0||x-r>sw||y+r<0||y-r>sh)return
       outline(t,h,x,y,px,on)
     }
+    if(active)surroundings(t,active,sx,sy,px)
     if(all||match)for(const h of match||plots)if(h.layer==='building'&&h!==active&&h!==over)drawOne(h,false)
     if(active)drawOne(active,true)
     if(over&&over!==active)drawOne(over,true)

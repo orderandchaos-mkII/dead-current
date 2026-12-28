@@ -3282,9 +3282,8 @@ pub(crate) fn compose_scene(scene: &Scene, solved: &SolvedScene, assets: &AssetL
 
     // Use the same crown and material as the visible ground layer. Offsets
     // explicitly authored for roof equipment still use the terrain datum.
-    let ground=|x,z|terrain.surface(net,x,z);
     for p in &scene.props {
-        let py = if p.y.abs()>0.001 {terrain.height(p.x,p.z)+p.y} else {ground(p.x,p.z)};
+        let py = p.datum(terrain,net);
         if p.asset_id=="shelter" && crate::raids::is_raid(&scene.name) && (p.scale-1.).abs()<0.001{
             crate::landmarks::transit::timetable(&mut s,Frame::new(p.x,py,p.z,p.angle,1.),scene.name=="meridian-ward");
         }

@@ -4,7 +4,7 @@
 use super::*;
 
 #[derive(Deserialize)]
-struct Load(String, f32, f32, f32);
+struct Load(String, f32, f32, f32, #[serde(default)] f32);
 
 fn manifest() -> impl Iterator<Item = &'static Load> {
     type Survey = std::collections::BTreeMap<String, Vec<Load>>;
@@ -17,7 +17,7 @@ fn manifest() -> impl Iterator<Item = &'static Load> {
     })
     .values()
     .flatten()
-    .filter(|Load(id,x,z,_)| {
+    .filter(|Load(id,x,z,..)| {
         let (x,z)=(*x,*z);
         if !matches!(id.as_str(),"Pine"|"Fir"|"Spruce"|"Snag"|"Crag"|"Ridge"|"Stone"|"Fell") {
             return true;
@@ -31,7 +31,7 @@ fn manifest() -> impl Iterator<Item = &'static Load> {
 }
 
 pub(super) fn street(p: &mut Plan) {
-    for Load(id, x, z, degrees) in manifest() {
+    for Load(id, x, z, degrees, rise) in manifest() {
         if !id.as_bytes()[0].is_ascii_lowercase() {
             continue;
         }
@@ -51,18 +51,19 @@ pub(super) fn street(p: &mut Plan) {
                 x: *x,
                 z: *z,
                 angle,
-                y: 0.,
+                y: *rise,
                 scale: 1.,
                 bounds: model.bounds,
             });
         } else {
             p.furnishing(id, &title, [*x, *z], angle);
+            p.0.props.last_mut().unwrap().y = *rise;
         }
     }
 }
 
 pub(crate) fn collection_points(mut place: impl FnMut(Frame, &str)) {
-    for &Load(ref id, x, z, a) in manifest() {
+    for &Load(ref id, x, z, a, _) in manifest() {
         let kind = match id.as_str() {
             "Bin" => "bins",
             k @ ("Generator" | "Barrier" | "Screen") => k,
@@ -73,7 +74,7 @@ pub(crate) fn collection_points(mut place: impl FnMut(Frame, &str)) {
 }
 
 pub(super) fn lamps(urban: &mut UrbanContext) {
-    for &Load(ref id, x, z, a) in manifest() {
+    for &Load(ref id, x, z, a, _) in manifest() {
         if id == "Light" {
             urban.street_lamps.push(crate::urban_wfc::StreetLamp {
                 x,
@@ -93,7 +94,7 @@ pub(super) fn variation(x: f32, z: f32) -> usize {
 }
 
 pub(super) fn assemble(s: &mut MeshStream, solved: &SolvedScene) {
-    for &Load(ref id, x, z, a) in manifest() {
+    for &Load(ref id, x, z, a, rise) in manifest() {
         let k = id.as_str();
         if k == "shelter" && z > 197. {
             // Attach the N4 timetable to its own stop in the actual fleet.
@@ -109,7 +110,7 @@ pub(super) fn assemble(s: &mut MeshStream, solved: &SolvedScene) {
             continue;
         }
         let v = variation(x, z);
-        let y = solved.terrain.height(x, z);
+        let y = solved.terrain.height(x, z) + rise;
         let f = Frame::new(x, y, z, a.to_radians(), 1.);
         let paint = [BLUED, IRON, COACH, GREEN, OXIDE, RUST, BLUE][v % 7];
         match k {
@@ -155,7 +156,7 @@ pub(super) fn assemble(s: &mut MeshStream, solved: &SolvedScene) {
 }
 
 pub(crate) fn trees() -> impl Iterator<Item = (f32, f32, f32, f32)> {
-    manifest().filter_map(|&Load(ref k, x, z, _)| {
+    manifest().filter_map(|&Load(ref k, x, z, ..)| {
         if !matches!(k.as_str(), "Spruce" | "Pine" | "Fir" | "Snag") {
             return None;
         }

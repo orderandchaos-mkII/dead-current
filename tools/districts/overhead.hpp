@@ -113,6 +113,11 @@ void triangle(Vertex v,Vertex b,Vertex c,float ox,float oz){
     if(fabs(det)<.001f)return;
     const int l=max(0,int(floor(min({a.x,p.x,q.x})))),r=min(W-1,int(max({a.x,p.x,q.x})));
     const int t=max(0,int(floor(min({a.y,p.y,q.y})))),d=min(H-1,int(max({a.y,p.y,q.y})));
+    // Local course UVs occupy the unused normal bytes of horizontal flags.
+    if(v.material>=161 && v.material<=215){
+        v.nx=v.nz=0;
+        v.material=v.material<192?116:134;
+    }
     const float light=clamp(.72f+(.34f*v.ny+.29f*v.nz-.23f*v.nx)/127,.52f,1.22f);
     RGB rgb=pack(unpack(v.colour)*light);
     uint16_t mark=0;

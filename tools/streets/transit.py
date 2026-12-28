@@ -27,7 +27,7 @@ def transit():
       'The folded tip always points down the line. A lit shelter throws a shadow across three faded seats.',-32,6)
     m.info['cover']=True
     # The apron is level with the kerb, with the front open to the road.
-    m.box(0,-.14,0,4.46,.175,1.96,'stone')
+    m.box(0,-.14,.034,4.46,.175,2.028,'stone')
     m.box(0,.035,-.81,3.93,.81,.106,'fuel')
     for i in range(3):
         x=(i-1)*1.307
@@ -38,13 +38,14 @@ def transit():
     for x in (-.654,.654):
         m.box(x,.84,-.812,.052,1.38,.108,'teal')
     for s in (-1,1):
-        # Keep a 0.945 m aisle between the seats and the two front uprights.
-        for v in (-.81,.85):
+        # Leave 1.066 m between the seat lip and front columns. A diagonal
+        # stop must also fit the player hull while sliding past a column.
+        for v in (-.81,.915):
             m.box(1.995*s,.035,v,.25,.082,.256,'steel')
             m.box(1.995*s,.115,v,.119,2.21,.13,'fuel')
             m.rail((1.995*s,1.95,v),(1.995*s,2.234,.56*v),.072,'teal')
             m.hull(s*1.995,v,.138,.138,2.36)
-        m.box(0,2.18,.85 if s>0 else -.81,4.18,.11,.132,'teal')
+        m.box(0,2.18,.915 if s>0 else -.81,4.18,.11,.132,'teal')
     m.box(0,.769,-.81,3.95,.08,.17,'teal')
     m.box(0,2.243,0,4.32,.106,2,'shadow')
     m.cut([(-2.238,2.29),(-2.092,2.678),(1.955,2.678),(2.415,2.859),
@@ -69,7 +70,7 @@ def transit():
     m.hull(0,-.81,3.94,.068,1.39,.85,1)
     m.hull(0,0,4.39,2.12,.41,2.26)
     m.info['light']=[0,2.035,.46,2]
-    seats(m,3,'salmon',-.39)
+    seats(m,3,'salmon',-.446)
 
     m=Form('stop-07','Route 07 flag','transit',
       'The mint bus pictogram catches the light. Only the first departure is still legible on the board.',-21,9)

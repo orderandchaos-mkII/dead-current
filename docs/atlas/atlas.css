@@ -484,6 +484,15 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 }
 
 /* Building directories and the raid link share the existing card grid. */
+.structure .ground-row{display:flex;align-items:center;gap:8px;margin:-3px 0;min-height:24px;padding:2px 0;font:var(--mono);letter-spacing:.05em;text-transform:uppercase;border-radius:3px}
+.structure .ground-row:hover,.structure .ground-row:focus-visible{background:#203238}
+.structure .ground-row svg{width:15px;height:15px;color:#a8c1c4;flex-shrink:0}
+.structure .ground-row:hover svg,.structure .ground-row:focus-visible svg{color:var(--green)}
+.structure .ground-row b{font-weight:500;color:#ffcb8b;border-bottom:1px dashed currentColor}
+.structure .ground-row.court b{color:#b3e596}
+.structure .ground-row span{margin-left:auto;font:500 13px/1.35 Space,sans-serif;letter-spacing:normal;text-transform:none;color:#e3ede8;text-align:right}
+.structure .door-paths{display:flex;justify-content:flex-start;align-items:center;gap:8px;color:#79ffe0;font:500 12px/1.35 Space,sans-serif;text-transform:none;letter-spacing:normal}
+.structure .door-paths::before{content:"";height:2px;width:18px;background:currentColor}
 .structure .floor-row{justify-content:flex-start;align-items:baseline;gap:12px}
 .structure .floor-row b{min-width:18px;color:var(--wash)}
 .structure .floor-row span{font:500 13px/1.35 Space,sans-serif;letter-spacing:normal;text-transform:none;color:#d2e0da}

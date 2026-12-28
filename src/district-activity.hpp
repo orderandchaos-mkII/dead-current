@@ -152,7 +152,7 @@ inline const Plan &plan(int district) {
         },
         { // blackpine
             {
-                {1, {-250,-249}, {-232,-281}, {-155.5,-234}}, // Kiln and saw doctors
+                {1, {-250,-249}, {-232,-281}, {-155.5,-237.63}}, // Kiln to the crossing behind the timber racks
                 {2, {-14,-372.5}, {-64.5,-335.5}, {10,-311}}, // Scrap and crane road
                 {1, {281.5,-191}, {281,-224}, {211,-220}}, // Oxygen store
                 {1, {-33,-106}, {-64,-88}, {-141,-152.5}}, // Motor workshop

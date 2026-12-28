@@ -9,6 +9,8 @@ use std::fmt::Write as FmtWrite;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+#[path="plots.rs"]
+mod plots;
 #[path="buried.rs"]
 mod buried;
 #[path="deployment.rs"]
@@ -380,7 +382,7 @@ pub fn export_live_bundle_from_memory(
     let mesh_path = assets_dir.join("kestrel2.live.bin");
     let mesh_tmp = assets_dir.join("kestrel2.live.bin.tmp");
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_tmp, &verts, solved, &layout.dead_drop_coords, None)?;
+        write_native_bin_mesh(&mesh_tmp, &verts, solved, &layout.dead_drop_coords, None, None)?;
     let revision=epoch_ms();
     let mut stamp=b"DCPAIR01".to_vec();
     stamp.extend_from_slice(&revision.to_le_bytes());
@@ -1273,10 +1275,10 @@ pub fn export_kestrel2_for_game(root: &Path, out_dir: &Path) -> Result<(), Strin
     let map_path = root.join("tools/studio-rs/assets/maps/kestrel.json");
     let txt = std::fs::read_to_string(&map_path).map_err(|e| format!("read kestrel.json: {}", e))?;
     let scene: Scene = serde_json::from_str(&txt).map_err(|e| format!("parse kestrel.json: {}", e))?;
-    export_scene(out_dir,&assets,&scene,"kestrel2",None,t0)
+    export_scene(out_dir,&assets,&scene,"kestrel2",None,t0,None)
 }
 
-pub fn export_raids(root:&Path,out_dir:&Path,option:&str)->Result<(),String>{
+pub fn export_raids(root:&Path,out_dir:&Path,option:&str,underlay:bool)->Result<(),String>{
     std::fs::create_dir_all(out_dir).map_err(|e|e.to_string())?;
     let assets=AssetLibrary::load_from_bin(&root.join("tools/studio-rs/assets/asset-pack.bin"))?;
     for (i,(name,_)) in crate::raids::ROTATION.into_iter().enumerate(){
@@ -1293,12 +1295,15 @@ pub fn export_raids(root:&Path,out_dir:&Path,option:&str)->Result<(),String>{
             std::fs::write(out_dir.join(format!("{name}-directory.tsv")),book)
                 .map_err(|err|err.to_string())?;
         }
-        export_scene(out_dir,&assets,&scene,["switchyard","breakwater","meridian","highcross","blackpine"][i],Some(i),t0)?;
+        let ground=if matches!(name,"highcross"|"blackpine") && !underlay {
+            Some(plots::load(root,name)?)
+        } else { None };
+        export_scene(out_dir,&assets,&scene,["switchyard","breakwater","meridian","highcross","blackpine"][i],Some(i),t0,ground.as_ref())?;
     }
     Ok(())
 }
 
-fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:Option<usize>,t0:Instant)->Result<(),String>{
+fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:Option<usize>,t0:Instant,plots:Option<&plots::Plots>)->Result<(),String>{
     let solved = solve_scene(scene);
     let mut stream = MeshStream::with_capacity(340_000);
     if index.is_some() {
@@ -1310,7 +1315,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     // -------------------------------------------------------------------------
     // 1. BUILD HEIGHTFIELD + COLLISION + ROOMS + DOORS + LOOT + AI
     // -------------------------------------------------------------------------
-    let mut layout = build_exported_layout(&scene, &solved);
+    let mut layout = build_layout(&scene, &solved, plots);
 
     // Append matching 3D concrete Service Lift Bay directly into the exported static mesh!
     append_service_lift_mesh(&mut verts, &layout);
@@ -1322,7 +1327,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     let mesh_path = out_dir.join(format!("{stem}.bin"));
     let shared = stream.survey.map(|s| instances::Pack::new(&s, &verts, assets, &solved));
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_path, &verts, &solved, &layout.dead_drop_coords, shared)?;
+        write_native_bin_mesh(&mesh_path, &verts, &solved, &layout.dead_drop_coords, shared, plots)?;
 
     // Patch exact `(first, vertices)` mesh hatch ranges into `layout.sites`!
     for (idx, &(first, count)) in lid_ranges.iter().enumerate() {
@@ -1336,7 +1341,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     let mut inc_src = format_layout_inc(&layout);
     if let Some(i)=index {
         inc_src=inc_src.replace("makeK2()",["makeK()","makeS()","makeK2()","makeH()","makeP()"][i]);
-        write_atlas(out_dir,scene,&solved,&layout,i)?;
+        write_atlas(out_dir,scene,&solved,&layout,i,plots)?;
         std::fs::write(out_dir.join(format!("{stem}.checks")),crate::cover::checks(scene,&solved))
             .map_err(|e|e.to_string())?;
     }
@@ -1471,6 +1476,7 @@ fn write_native_bin_mesh(
     solved: &SolvedScene,
     dead_drop_coords: &[[f32; 3]],
     shared: Option<instances::Pack>,
+    plots: Option<&plots::Plots>,
 ) -> Result<(usize, usize, Vec<(usize, usize)>), String> {
     // 1A. Subdivide large triangles and bucket into 32m x 32m spatial cells (level 0 play, level 3 distant vista)
     let mut sub_tris: Vec<Tri3> = Vec::with_capacity(verts.len() / 3 + 4096);
@@ -1522,6 +1528,7 @@ fn write_native_bin_mesh(
         subdivide_tri(Tri3 { v: [tri[0], tri[1], tri[2]] }, 24.0, &mut sub_tris, splits);
     }
 
+    if let Some(plots)=plots { plots.set_out(&mut sub_tris)?; }
     let mut buckets: BTreeMap<(i32, i32, i32), Vec<Tri3>> = BTreeMap::new();
     for t in sub_tris {
         let cx = (t.v[0].pos[0] + t.v[1].pos[0] + t.v[2].pos[0]) / 3.0;
@@ -1678,10 +1685,21 @@ fn write_native_bin_mesh(
 
             for k in 0..3 {
                 let v = t.v[k];
-                let px = clamp_i16((v.pos[0] - bx) * LOCAL_SPACE);
+                // A shared road corner can be in cells on opposite sides of
+                // the point. Resolve half-grid ties in world space, before
+                // subtracting the integral cell offset. Otherwise a cap and
+                // its adjoining riser can disagree by one grid unit.
+                let coordinate = |p:f32, origin:f32| {
+                    if (solved.highcross || solved.blackpine) && v.layer==0. {
+                        clamp_i16((p*LOCAL_SPACE).round()-origin*LOCAL_SPACE)
+                    } else {
+                        clamp_i16((p-origin)*LOCAL_SPACE)
+                    }
+                };
+                let px = coordinate(v.pos[0], bx);
                 let origin_y=if level==5 { 96. } else { 0. };
                 let py = clamp_i16((v.pos[1]-origin_y)*LOCAL_SPACE);
-                let pz = clamp_i16((v.pos[2] - bz) * LOCAL_SPACE);
+                let pz = coordinate(v.pos[2], bz);
                 let nl = (v.norm[0].powi(2) + v.norm[1].powi(2) + v.norm[2].powi(2))
                     .sqrt()
                     .max(1e-5);
@@ -1695,7 +1713,8 @@ fn write_native_bin_mesh(
                     clamp_i8(v.norm[1] / nl * 127.0),
                     clamp_i8(v.norm[2] / nl * 127.0),
                 ];
-                push_v16(&mut vbuf, [px, py, pz], rgb, nrm, if matches!(mat,129|149){111}else if mat==151 && level!=0 {152}else{mat}, wall_rest[k]);
+                let (nrm,detail)=if plots::paving(mat) { plots::course(v.norm) } else { (nrm,wall_rest[k]) };
+                push_v16(&mut vbuf, [px, py, pz], rgb, nrm, if matches!(mat,129|149){111}else if mat==151 && level!=0 {152}else{mat}, detail);
                 cursor += 1;
             }
         }
@@ -1875,6 +1894,10 @@ fn write_native_bin_mesh(
 }
 
 fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout {
+    build_layout(scene,solved,None)
+}
+
+fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>) -> ExportedLayout {
     let terrain = &solved.terrain;
     let net = &solved.road_network;
     let urban = &solved.urban;
@@ -2322,9 +2345,9 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
             crate::dressing::prop_y(p,net,terrain));
     }
     for p in &scene.props {
-        if p.y.abs()>0.2 || (p.source=="container" && !crate::footprint::freight(&p.asset_id)) {continue}
+        if !p.ground_fixture() || (p.source=="container" && !crate::footprint::freight(&p.asset_id)) {continue}
         let m=crate::assets::size(&p.source,&p.asset_id,p.bounds);
-        let datum=if p.y.abs()>0.001 {terrain.height(p.x,p.z)+p.y} else {terrain.surface(net,p.x,p.z)};
+        let datum=p.datum(terrain,net);
         add_prop(&p.source,&p.asset_id,m.rect(glam::vec2(p.x,p.z),p.angle,p.scale),m.bounds[1]*p.scale,p.scale,p.x,p.z,datum);
     }
 
@@ -2494,6 +2517,8 @@ fn build_exported_layout(scene: &Scene, solved: &SolvedScene) -> ExportedLayout 
     const BUCKETS:usize=128;
     const PAD:f32=1.5;
     let bucket=|u:f32|(((u+512.)/8.) as usize).min(BUCKETS-1);
+    // Set out the courts before the reachability flood and the AI/loot survey.
+    if let Some(plots)=plots { plots.obstacles(&mut blocks); }
     let fixed_count=blocks.len();
     let mut bins=vec![Vec::new();BUCKETS*BUCKETS];
     for b in blocks.iter().chain(&trunks).filter(|b|b.sheet == -2 || (b.y<1.88 && b.y+b.h>0.)) {
@@ -4126,7 +4151,7 @@ pub(crate) fn catalogue_layout(scene: &Scene, s: &SolvedScene) -> (Vec<serde_jso
 
 /// One coordinate source for the interactive atlas, native and browser builds.
 /// Capture the final snapped positions, never the original design markers.
-fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)->Result<(),String>{
+fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize,plots:Option<&plots::Plots>)->Result<(),String>{
     use serde_json::json;
     let key=["Y","B","M","H","P"][i];
     if l.visits==l.nests || l.watches.len()!=16 {
@@ -4228,5 +4253,6 @@ fn write_atlas(out:&Path,scene:&Scene,s:&SolvedScene,l:&ExportedLayout,i:usize)-
     }else if s.blackpine {
         data["works"]=crate::blackpine::survey();
     }
+    if let Some(plots)=plots { data["grounds"]=plots.atlas.clone(); }
     std::fs::write(out.join(format!("{key}.json")),data.to_string()).map_err(|e|e.to_string())
 }

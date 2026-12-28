@@ -102,6 +102,25 @@ layout(location=0)in vec3 pos;
       }
     }
     if(M>=20 && M<45)Fibre=rest/255.;
+    // The colour pass erodes markings and cuts holes between diagonal
+    // stripes. They must never hide the actual street in the opaque prepass.
+    if(mode==6 && coordScale<1. && M>=161 && M<=215){
+      int course=M&31;
+      if(course==8 || (course>=12 && course<=15) || course==18 || course==19){
+        gl_Position=vec4(2.,2.,2.,1.);
+        return;
+      }
+    }
+    // Plots carry local metre coordinates for the drains, bond and flags.
+    // Recover both signed 19-bit components before interpolation.
+    if(mode==0 && coordScale<1. && M>=161 && M<=215){
+      int halves=int(rest.z);
+      vec2 low=rest.xy+256.*vec2(halves&15,halves>>4);
+      Fibre=vec3((round(normal.xz*127.)*4096.+low)/512.,0.);
+      finishCode=(M&31)<<8;
+      material=M<192?116:134;
+      N=vec3(0.,1.,0.);
+    }
     if(mode==4){
       gl_Position=vec4(v.x*lens.x,(v.y-1.04)*lens.y-.072,-v.z*.49,1.);
       return;

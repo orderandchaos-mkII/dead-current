@@ -53,10 +53,10 @@ if(DC_HIGHCROSS)
   add_custom_target(district-prints DEPENDS "${HIGHCROSS_ART}")
   set(HIGHCROSS_MESH "${DISTRICT_DIR}/highcross.bin.gz")
   set(HIGHCROSS_CONTENT "${HIGHCROSS_BOOK}" "${DISTRICT_DIR}/H.json" "${DISTRICT_DIR}/highcross_layout.inc"
-      "${DISTRICT_DIR}/highcross.layout.bin" "${DISTRICT_DIR}/highcross.checks" "${HIGHCROSS_MESH}")
+      "${DISTRICT_DIR}/highcross.layout.bin" "${DISTRICT_DIR}/highcross-footing.inc" "${DISTRICT_DIR}/highcross.checks" "${HIGHCROSS_MESH}")
   add_custom_command(OUTPUT ${HIGHCROSS_CONTENT}
     COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}" --highcross
-    DEPENDS ${HIGHCROSS_INPUTS} tools/districts/raids.cjs tools/studio-rs/Cargo.toml
+    DEPENDS ${HIGHCROSS_INPUTS} design/maps/highcross/surface.json.gz tools/districts/raids.cjs tools/districts/footing.cjs tools/studio-rs/Cargo.toml
             tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_CONTENT ${HIGHCROSS_CONTENT})
@@ -75,10 +75,10 @@ if(DC_BLACKPINE)
   add_custom_target(works-prints DEPENDS "${BLACKPINE_ART}")
   set(BLACKPINE_MESH "${DISTRICT_DIR}/blackpine.bin.gz")
   set(BLACKPINE_CONTENT "${BLACKPINE_BOOK}" "${DISTRICT_DIR}/P.json" "${DISTRICT_DIR}/blackpine-ground.inc" "${DISTRICT_DIR}/blackpine_layout.inc"
-      "${DISTRICT_DIR}/blackpine.layout.bin" "${DISTRICT_DIR}/blackpine.checks" "${BLACKPINE_MESH}")
+      "${DISTRICT_DIR}/blackpine.layout.bin" "${DISTRICT_DIR}/blackpine-footing.inc" "${DISTRICT_DIR}/blackpine.checks" "${BLACKPINE_MESH}")
   add_custom_command(OUTPUT ${BLACKPINE_CONTENT}
     COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}" --blackpine
-    DEPENDS ${BLACKPINE_INPUTS} design/maps/blackpine/works.json design/maps/blackpine/freight.json tools/districts/raids.cjs tools/studio-rs/Cargo.toml
+    DEPENDS ${BLACKPINE_INPUTS} design/maps/blackpine/surface.json.gz design/maps/blackpine/works.json design/maps/blackpine/freight.json tools/districts/raids.cjs tools/districts/footing.cjs tools/studio-rs/Cargo.toml
             tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_CONTENT ${BLACKPINE_CONTENT})
@@ -259,6 +259,8 @@ if(BUILD_TESTING)
  add_test(NAME field-geometry COMMAND field-geometry-tests "${CMAKE_BINARY_DIR}/assets/" "${DISTRICT_DIR}/")
  add_executable(district-trial-check tests/district-trial.cpp)
  target_link_libraries(district-trial-check PRIVATE sim)
+ target_include_directories(district-trial-check PRIVATE "${DISTRICT_DIR}")
+ add_dependencies(district-trial-check district-layout)
  add_test(NAME field-routes COMMAND district-trial-check)
  add_executable(field-spacing-tests tests/field-spacing.cpp)
  target_link_libraries(field-spacing-tests PRIVATE sim)
@@ -273,6 +275,12 @@ if(BUILD_TESTING)
   target_link_libraries(blackpine-tests PRIVATE sim)
   add_test(NAME blackpine COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tests/blackpine.cjs"
     "$<TARGET_FILE:blackpine-tests>" "${DISTRICT_DIR}/P.json")
+ endif()
+ if(DC_HIGHCROSS AND DC_BLACKPINE)
+  add_executable(property-access-tests tests/property-access.cpp)
+  target_link_libraries(property-access-tests PRIVATE sim)
+  add_test(NAME property-access COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tests/property-access.cjs"
+    "$<TARGET_FILE:property-access-tests>" "${DISTRICT_DIR}")
  endif()
  add_executable(raid-audit tests/raid-audit.cpp)
  target_link_libraries(raid-audit PRIVATE sim)

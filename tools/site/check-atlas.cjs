@@ -109,7 +109,24 @@ for(const key of keys){
     assert.equal(layer(id).length,n,key+' '+id)
   const gates=layer('gate')
   assert.deepEqual(d.footprints.flatMap(h=>h.doors.map(q=>q[5])).filter(i=>i>=0).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
+  const {parcels,shared,edges}=d.land
+  assert.equal(new Set(d.footprints.map(b=>b.parcel)).size,parcels.length)
+  assert.equal(new Set(d.footprints.flatMap(b=>b.courts)).size,shared.length)
+  for(const area of [...parcels,...shared]){
+    assert(area.name&&area.rings.length)
+    for(const polygon of area.rings)for(const ring of polygon)
+      assert(ring.length>=6&&ring.length%2===0&&ring.every(Number.isFinite),area.name)
+  }
+  assert(edges.some(([type])=>type==='gate'))
+  assert(edges.some(([type])=>type==='break'||type==='torn'))
   for(const p of d.footprints){
+    assert(parcels[p.parcel]&&p.courts.every(i=>shared[i]),p.id)
+    assert.equal(p.paths.length,p.doors.length,p.id)
+    for(const [j,xy] of p.paths.entries()){
+      const [x,z]=p.doors[j]
+      assert(xy.length>=4&&xy.length%2===0&&xy.every(Number.isFinite),p.id)
+      assert(Math.hypot(xy[0]-x,xy[1]-z)<1.5,p.id)
+    }
     assert(p.solids.length>0)
     assert(p.access==='sealed'?p.doors.length===0:p.doors.length>=2,p.id)
     for(const [x,z,nx,nz,w,g] of p.doors){

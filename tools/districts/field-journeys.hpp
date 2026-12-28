@@ -11,6 +11,8 @@ struct Walk {
     // Optional intermediate on the main street when the shortest route
     // would lead a player straight to the back of the block.
     Vec main{};
+    // First corner for a service turn before the long leg.
+    Vec turn{};
 };
 inline constexpr Walk city[]={
     {3, {-78,-389}}, // Estate loop to Ash service gate
@@ -34,7 +36,9 @@ inline constexpr Walk city[]={
     {7, {-296,102}}, // Refrigeration yard to Pathology lane
     {10, {43,216}}, // Arcade approach to Inspection lane
     {6, {99,148}, {204,1}}, // Valve store to Coach approach
-    {23, {103,20}}, // Ticket hall ramp to Tram works
+    // Pass the west ticket doors and cross on Goods Lane. The main
+    // approach goes straight down to the platforms instead.
+    {23, {78,-59}, {}, {-40,-45}}, // Ticket hall ramp to Tram works
     {10, {29,373}}, // Terminus mews to Inspection lane
     {13, {64,355}}, // Tram works to Estate motor pool
 };
@@ -56,7 +60,9 @@ inline constexpr Walk works[]={
     {5, {-178,-40}, {-177,-2}}, // Recovery track to Reservoir trail
     {19, {-230,149}}, // Pipefitters’ lane to Field kitchen
     {0, {269,-48}}, // Dog section to Loggers’ camp
-    {21, {-65,-90}}, // Hauliers’ lay-by to Last bus
+    // Follow the parcel shed loading face to the freight crossing. The
+    // old detour ran north to the motor workshop's patrol stop.
+    {21, {42.5,140.5}}, // Hauliers’ lay-by to Last bus
     {8, {-270,87}}, // Load test bay to Crane lay-by
     {9, {282,20}}, // Field kitchen to Kiln track
     {2, {66,139}}, // Freight bend to North quarry
@@ -83,6 +89,7 @@ inline bool trace(int slot,bool side,WorldState state,vector<Vec> &path) {
         from=to;
         return true;
     };
+    if(side && (trip.turn.x || trip.turn.z) && !via(trip.turn))return false;
     if(side || trip.main.x || trip.main.z)if(!via(side ? trip.side : trip.main))return false;
     return via(spawns[trip.end]);
 }

@@ -1713,6 +1713,163 @@ in vec3 P,inkRGB,N;
         }
         bounce=clamp(.26+valueOf(base)*1.03,.32,.94);
       }
+      // The paving joints use the bearing of the property or street they follow.
+      // Only the fine overpaint has a backing layer. Each slab has a single top.
+      if((M==116||M==134) && finishCode>=256){
+        int course=finishCode>>8;
+        vec2 f=Fibre.xy;
+        float px=clamp(metre,.001,.11);
+        float closeup=1.-smoothstep(.017,.065,px);
+        float fine=1.-smoothstep(.045,.14,metre);
+        float wear=noise(P.xz*1.63+vec2(17.,31.));
+        float marbling=noise(P.xz*3.12+vec2(9.,24.));
+        float scar=noise(f*vec2(.84,21.));
+        float pulp=noise(f*vec2(9.,2.3));
+        float spot=noise(f*vec2(1.26,1.52));
+        float sampleTone=.42*detail+.24*grit+.19*marbling+.15*coarse;
+        float pits=smoothstep(.7,.86,grit*.56+detail*.44);
+        float salt=smoothstep(.7,.9,marks.r+.15*detail);
+        base=inkRGB*(.59+.66*sampleTone+.15*coarse+.12*(marks.r-.48));
+        enamel=.034;
+        bounce=.83+.19*coarse;
+        heightMM=3.7*(grit-.5)+1.3*(detail-.5);
+        recess=.23*(.5-coarse)+.06*(.6-detail);
+        tooth=.096*(marbling-.46);
+        glazeWall=0.;
+        wetWall=0.;
+        if(course==2||course==3||course==4||course==10||course==17){
+          // Concrete pours, square flags, stretcher bond and chamfered kerbs.
+          vec2 size=course==2?vec2(4.2,3.12):course==3?vec2(1.22,.82):course==4?vec2(.345,.163):course==17?vec2(.52,.36):vec2(1.25,2.7);
+          vec2 q=f/size;
+          if(course==4||course==17)q.x+=.5*mod(floor(q.y),2.);
+          float code=noise(floor(q)*vec2(1.71,13.01)+.5);
+          vec2 edge=(.5-abs(fract(q)-.5))*size;
+          float m=min(edge.x,edge.y);
+          float joint=(course==2?.012:course==4?.004:course==10?.007:.008);
+          float fracture=joint*(.32+1.42*sampleTone+1.88*pits);
+          float visible=course==4?1.-smoothstep(.027,.092,metre):1.-smoothstep(.075,.31,metre);
+          float cut=(1.-smoothstep(fracture-.48*px,fracture+.55*px,m))*visible;
+          float cheek=(1.-smoothstep(fracture+.003,fracture+.017+px,m))*visible;
+          float age=code-.47;
+          base*=1.+age*(course==4?.54:course==3?.195:.16)*visible;
+          base*=.97+.19*scar*closeup-.045*closeup;
+          base+=vec3(.052,.038,.024)*cheek*(.6+.4*detail);
+          base*=1.-.65*cut;
+          if(course==2){
+            float oilStain=smoothstep(.62,.77,.34*coarse+.4*spot+.26*wear);
+            base=mix(base,base*vec3(.57,.53,.48),oilStain*.85);
+            base*=1.+.17*(pulp-.52)-.11*salt;
+          }
+          heightMM+=age*2.4-9.*cut-2.*cheek;
+          recess+=cut*.28+age*.11;
+          tooth+=.12*(scar-.5)*closeup;
+        }else if(course==1||course==6||course==7||course==16){
+          float compact=course==7?.31:course==1?.5:.96;
+          float bed=smoothstep(.29,.71,coarse*.53+.33*wear+.14*grit);
+          base*=.82+.29*bed+.17*marbling+.135*(pulp-.5);
+          base=mix(base,vec3(.11,.089,.072),compact*.59*smoothstep(.44,.81,wear*.72+grit*.28));
+          base+=vec3(.28,.234,.15)*compact*(.68*pits+.38*salt);
+          if(course==16){
+            float sliver=smoothstep(.79,.93,scar*.70+.30*pulp);
+            base+=vec3(.54,.362,.151)*sliver*closeup;
+          }
+          heightMM+=11.*compact*(detail+grit-1.)+5.2*compact*marbling;
+          enamel=.018;
+          recess+=compact*(.16-.25*bed);
+        }else if(course==5){
+          // Compressed verge and surviving tussocks use the forest floor response.
+          float matting=smoothstep(.35,.68,.38*wear+.25*coarse+.22*pulp+.15*grit);
+          base*=.73+.32*matting+.19*grit;
+          base=mix(base,vec3(.177,.124,.083),.42*(1.-matting));
+          base+=vec3(.087,.085,.041)*smoothstep(.68,.79,grit*.76+detail*.24)*matting;
+          heightMM+=6.2*(matting+grit*.28-.63);
+          tooth+=.16*(detail-.5);recess+=.18*(1.-matting);
+        }else if(course==8||course==12||course==14||course==15||course==18){
+          // The old paint breaks into the substrate, with fewer unbroken edges in the tyre line.
+          float cover=.22*spot+.30*grit+.21*detail+.15*scar+.12*wear;
+          float fault=smoothstep(.27,.67,coarse*.45+marbling*.55);
+          if(cover<.306+.108*fault && l<30.)discard;
+          if(course==12||course==14){
+            float i=fract((f.x+f.y*.86)/(course==12?.77:.91));
+            float bar=1.-smoothstep(.42-.64*px,.42+.64*px,i);
+            if(course==14 && bar<.7)discard;
+            base=mix(vec3(.106,.115,.137)*(.69+.57*grit),base,bar);
+          }
+          if(course==15){
+            float d=length((fract(f/.092)-.5)*.092);
+            float stud=1.-smoothstep(.014-.4*px,.018+.42*px,d);
+            base*=1.-.47*stud*closeup;
+            base+=vec3(.21,.15,.076)*smoothstep(.34,.91,stud)*closeup;
+            heightMM+=5.7*stud*closeup;
+          }
+          if(course==18 && fract(f.x/1.2)>.55)discard;
+          base*=.75+.37*cover-.13*fault;
+          heightMM+=.35;enamel=.153;
+        }else if(course==9||course==11||course==20){
+          // Inset slot drains, rust in the grate, locking screws on the cover plate.
+          float slot=1.-smoothstep(.35-.45*px/.078,.39+.45*px/.078,abs(fract(f.x/.078)-.5));
+          if(course==11)slot=smoothstep(.27,.48,abs(fract((f.x+.25*f.y)/.17)-.5));
+          if(course==20)slot=smoothstep(.28,.40,abs(fract((f.x+f.y)/.081)-.5))*smoothstep(.22,.39,abs(fract((f.x-f.y)/.081)-.5));
+          float rim=smoothstep(.089-.45*px,.095+.45*px,abs(f.y));
+          float rib=smoothstep(.43,.47,abs(fract(f.x/.89)-.5));
+          float openSlot=(1.-max(rim,rib))*mix(.54,slot,closeup);
+          if(course==20)openSlot=.44*slot*closeup;
+          base*=.73+grit*.43+.19*scar;
+          base+=vec3(.144,.049,.021)*smoothstep(.42,.84,marbling)*(.51+.49*wear);
+          base*=1.-openSlot*.92;
+          heightMM-=8.*openSlot;
+          enamel=.51*(1.-openSlot);bounce=.57;
+        }else if(course==13||course==19){
+          float rubber=noise(f*vec2(1.1,24.));
+          float key=fract((f.x+abs(f.y)*.85)*9.6);
+          float rib=smoothstep(.34,.54,key)*(1.-smoothstep(.85,1.,key));
+          if(.34*grit+.23*spot+.27*detail+.16*wear < .32+.295*smoothstep(.054,.16,abs(f.y))+.108*rib+.079*coarse)discard;
+          base*=.91+.46*rubber-.16*closeup*rib;
+          base+=mix(vec3(.056,.046,.028),vec3(.137,.114,.082),step(18.,float(course)))*(.54+.74*grit);
+          heightMM-=1.5*rib;
+        }
+        if(course==21){
+          float cut=abs(fract(f.y/.15)-.5);
+          float stripe=smoothstep(.32,.42,cut)*closeup;
+          float knot=noise(f*vec2(.7,11.3)+noise(f*vec2(.3,4.)));
+          base*=.76+.25*scar+.41*knot-.18*stripe;
+          heightMM+=4.*(knot-.52)-2.*stripe;
+        }
+        if(course==22){
+          vec2 p=vec2(f.x+f.y,f.y-f.x)*(.70710678/.108);
+          vec2 cell=floor(p);
+          float k=mod(cell.x+cell.y,4.);
+          vec2 place=k<2.?vec2(fract(p.x)+k,fract(p.y)):vec2(fract(p.y)+k-2.,fract(p.x));
+          vec2 ring=vec2(1.,.5)-abs(place-vec2(1.,.5));
+          float seam=.108*min(ring.x,ring.y);
+          vec2 key=cell-(k<2.?vec2(k,0.):vec2(0.,k-2.));
+          float fade=1.-smoothstep(.013,.058,px);
+          float broken=smoothstep(.57,.91,wear*.47+grit*.36+marbling*.17);
+          float cut=(1.-smoothstep(.001-px*.59,.006+broken*.009+px*.6,seam))*fade;
+          float crumb=noise(key*vec2(1.73,2.05))-.46;
+          base*=1.+.46*crumb*fade+.28*(spot-.49)-.08*wear;
+          base=mix(base,vec3(.245,.218,.194),broken*.61);
+          base*=1.-.57*cut;
+          base+=vec3(.086,.076,.065)*fade*(1.-smoothstep(.003,.012,abs(seam-.007)));
+          heightMM+=crumb*4.*fade-cut*6.6;
+          recess+=.21*cut;
+        }
+        if(course==23){
+          float pat=abs(fract(9.4*(f.x+f.y))-.5);
+          float crossh=abs(fract(9.4*(f.x-f.y))-.5);
+          float ridge=(1.-smoothstep(.14,.26,min(crossh,pat)))*closeup;
+          base=base*(.47+.69*ridge+.19*spot);
+          base+=vec3(.18,.089,.034)*smoothstep(.45,.83,marbling);
+          heightMM+=ridge*3.8;
+        }
+        // Tame the highlight on deep earth. The gravel should read as aggregate at eye level.
+        if(course==5 || course==6 || course==16){
+          base=mix(base,inkRGB,.16);
+          heightMM*=.54;
+          base+=.027*vec3(.97,.96,.75)*smoothstep(.65,.79,detail)*fine;
+        }
+        base*=1.-.13*exposure-.085*salt;
+      }
       if(groundSurface){
         heightMM+=8.3*tooth+1.47*(detail-.5)-1.82*recess;
       }

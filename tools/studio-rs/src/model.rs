@@ -139,6 +139,21 @@ pub struct PlacedProp {
     pub bounds: [f32; 3],
 }
 
+impl PlacedProp {
+    /// A kerb, raised landing or loading apron can sit above the road crown.
+    pub fn ground_fixture(&self) -> bool {
+        self.y.abs() <= 0.30
+    }
+
+    pub fn datum(&self, terrain: &crate::terrain::TerrainField, net: &crate::road_solver::RoadNetwork) -> f32 {
+        if self.y.abs() > 0.001 {
+            terrain.height(self.x, self.z) + self.y
+        } else {
+            terrain.surface(net, self.x, self.z)
+        }
+    }
+}
+
 fn default_one() -> f32 {
     1.0
 }
