@@ -353,21 +353,22 @@ in vec3 P,inkRGB,N;
   float deckNoise(vec2 p,bool reflected){
       return reflected?textureLod(tex,p/128.,0.).r:noise(p);
   }
-  vec3 curtains(vec3 ray,bool reflected) {
-      float x=dot(ray.xz,vec2(-windFront.y,windFront.x));
-      float z=dot(ray.xz,windFront.xy);
-      float u=x+.29*z+dot(eye.xz,vec2(.00031,-.00014));
-      float t=fogClock*.073;
-      float fold=deckNoise(vec2(u*5.2+t,1.8*z-t*.21),reflected);
-      float thread=deckNoise(vec2(u*164.+t*1.21+fold*4.,z*.9+t*.6),reflected);
-      float arc=.355+.164*sin(u*5.3+z*2.4+t)+.172*(fold-.5);
-      float y=ray.y-arc;
-      float band=smoothstep(-.023,.012,y)*exp(-abs(y)*6.7);
-      float hem=exp(-abs(y)*82.);
-      float back=exp(-abs(y-.136-.077*fold)*33.);
-      vec3 hue=mix(vec3(.036,1.,.774),vec3(.737,.099,.959),smoothstep(.01,.23,y+.092*thread));
-      // Keep a fine lower edge. Let the cloud detail come through the folds.
-      return (.24+.76*thread)*hue*(.55*band+.22*hem+.15*back);
+  vec3 curtains(vec2 dir,float altitude,bool reflected) {
+      // Anchor the arc to the sky. Varying the second sample with height
+      // breaks up the vertical stripes as the player turns.
+      vec2 p=vec2(dot(dir,vec2(-windFront.y,windFront.x)),dot(dir,windFront.xy));
+      float t=fogClock*.012;
+      float fold=deckNoise(p*2.75+vec2(t,-.39*t),reflected)-.5;
+      float arc=.352+.038*p.x-.083*p.y+.118*p.x*p.y+.128*fold;
+      float h=altitude-arc;
+      vec2 curl=p*9.1+vec2(.85*t+fold*.88+1.7*h,.37*t-2.8*h);
+      float wisp=deckNoise(curl,reflected)-.5;
+      float y=h+.03*wisp;
+      float veil=smoothstep(-.075,.021,y)*exp(-max(y,0.)*4.96);
+      float colour=smoothstep(-.018,.154,y-.084*fold+.055*wisp);
+      vec3 hue=mix(vec3(.111,.752,.679),vec3(.535,.254,.842),colour);
+      float glow=smoothstep(-.32,.32,fold+.27*wisp);
+      return hue*veil*(.43+.26*wisp)*(.27+.73*glow);
   }
   // Two broken cloud edges in world bearings. The lower edge of the rain
   // shelf is lit from below. The upper bank catches the last warm light.
@@ -453,7 +454,11 @@ in vec3 P,inkRGB,N;
       glow+=vec3(.191,.093,.08)*lip+.012*edgeMask;
 
       col=mix(col,col*vec3(.047,.074,.143)+vec3(.004,.007,.014),blackout);
-      if(squall.w>0.)col+=curtains(ray,reflected)*(.65-.18*ceiling)*squall.w;
+      if(squall.w>0.){
+          // Keep the same night intensity through goggles and in puddles.
+          float intensity=mix(.65,.338,night)*squall.w*(1.-.68*lid);
+          col+=curtains(dir,ray.y,reflected)*intensity;
+      }
       col+=glow*light;
       return col;
   }
