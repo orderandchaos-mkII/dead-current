@@ -75,10 +75,10 @@ void capture(Renderer &r,Game &game,const string &folder,const string &only,bool
         };
         if(magazines) {
             for(int j=0;j<3;++j) {
-                if(hasCoil(frame))k.mode=j;
+                if(hasCoil(frame))k.parts[coilSlot]=windings[j].part;
                 take(j,2,0,!hasCoil(frame) && j==2);
             }
-            k.mode=0;
+            k.parts[coilSlot]=None;
             k.parts[9]=QuickMag;
             take(3,2,.20f,false);
             take(4,2,.318f,false);
@@ -161,7 +161,7 @@ void record(Renderer *r,const string &folder,const string &only,bool video,
              <<",\"frame\":\""<<name<<"\",\"item\":"<<int(frame)<<",\"parts\":[";
         const auto take=direction(frame,study);
         for(int i=0;i<partCount;i++)trace<<(i?",":"")<<int(take.parts[i]);
-        trace<<"],\"mode\":"<<int(take.mode)<<",\"frames\":[\n";
+        trace<<"],\"coil\":"<<int(take.parts[coilSlot])<<",\"frames\":[\n";
         std::ofstream raw;
         if(video) {
             raw.exceptions(std::ios::failbit|std::ios::badbit);

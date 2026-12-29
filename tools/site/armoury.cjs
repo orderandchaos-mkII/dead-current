@@ -79,7 +79,7 @@ for(const f of data.frames){
   }
   need(pieces[k]&&pieces[k+'.body'],k+' receiver');
   const {seats,standard,...mount}=mounts[k];
-  need(mount.pins.length===10&&mount.travel.length===10&&seats.length===10,k+' socket pins');
+  need(mount.pins.length===11&&mount.travel.length===11&&seats.length===11,k+' socket pins');
   f.seats=seats;
   // Put labels in physical order for the front wells, sidearms and
   // rear-feed Shrike. The menu on small screens retains socket order.
@@ -90,6 +90,11 @@ for(const f of data.frames){
   for(const grip of ['trigger',...f.slots[6]]){
     const key=k+'.'+grip;
     mount.hands[grip]=append(key,hands[key]);
+  }
+  need(Boolean(mount.coil)===(f.slots[10].length>1),k+' coil socket');
+  if(mount.coil){
+    const [offset,n]=mount.coil;
+    need(offset>0&&n>0&&offset+n===mount.feed[0],k+' winding range');
   }
   if(mount.feed){
     const [offset,n]=mount.feed;

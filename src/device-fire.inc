@@ -16,7 +16,8 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
             const auto &k=g.p[i].kit();
             stage.frame=k.frame;
             stage.age=.078f*(1-clamp(v.flare,0.f,1.f));
-            stage.timbre=uint8_t(k.mode | (k.has(Hush)||k.has(Veil)?4:0));
+            stage.timbre=k.reportTone();
+            stage.muzzle=k.parts[2];
             stage.vented=true;
         }
         auto &cue=keyed?stage:handling[i];
@@ -28,7 +29,7 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
         const float range=dist(q,a.pos);
         if(range>46 || (range>18 && cue.age>.105f))continue;
         MuzzleFlash h;
-        h.style={cue.frame,cue.timbre};
+        h.style={cue.frame,cue.timbre,cue.muzzle};
         h.local=local;
         h.seed=cue.seed;
         h.age=cue.age;
@@ -65,11 +66,25 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
         }
         // Don't transfer an emitter through cover when the weapon clips a
         // door. For a witness, also reject light bleeding around a corner.
+        const LaserHit obstruction=traceLaser(*this,g,i,base,h.at);
+        if(obstruction.contact) {
+            // Pressed against cover, keep the light just inside the room.
+            // Never draw the bore, smoke or rays on the far side. Thin
+            // decorations without an occlusion volume get no emitter.
+            if(h.age>=.078f)continue;
+            const V3 path=obstruction.end-base;
+            const float depth=norm(path);
+            if(depth<.045f)continue;
+            h.at=obstruction.end-path*(std::min(.10f,depth*.55f)/depth);
+            const auto behind=obstruction.end+path*(.035f/depth);
+            if(!MuzzleCover(g.bits,h.at).contains(behind-h.at))continue;
+            h.blocked=true;
+        }
         const Vec pos{h.at.x,h.at.z};
-        if(traceLaser(*this,g,i,base,h.at).contact)continue;
-        marks.anchor(i,h.at);
+        if(!h.blocked)marks.anchor(i,h.at);
         if(!local && Ray{q,pos,eye.y,h.at.y}.loss(g.bits)>0)continue;
         h.owner=uint16_t(i);
+        if(h.blocked)cue.vented=true;
         h.fresh=!cue.vented;
         if(h.fresh) {
             // Exhaust stays behind on a turn, even after a second round
@@ -78,7 +93,7 @@ Gunfire Renderer::gunfire(const Game &g,int id,const View &v,V3 eye,float focal,
             cue.vented=true;
         }
         const float heat=1-DevicePose::ease(.002f,.078f,h.age);
-        h.light=h.style.energy()*heat*(1-.49f*h.aim)*(v.lightning?1.f:.28f);
+        h.light=h.style.flash()*heat*(v.lightning?1.f:.28f);
         // Fresh discharges take priority over smoke from older shots.
         const float weight=(h.light+.033f*(1-h.age/.179f))/(1+.24f*range);
         int index=out.count;

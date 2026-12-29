@@ -46,10 +46,15 @@ void aim(Game &g,Vec from,Vec to,float y=1.27f) {
     auto &a=g.a[0],&b=g.a[1];
     a.pos=from;
     b.pos=to;
-    g.input[0].yaw=a.yaw=std::atan2(to.x-from.x,from.z-to.z);
+    // Trace fixtures test exact sight lines. Pre-align the sights, then
+    // compensate for the same visible drift a player would see.
+    g.p[0].shoulder=1;
+    g.input[0].ads=1;
+    const auto aimOffset=shooterAngles(g.p[0],g.time,a.pose);
+    g.input[0].yaw=a.yaw=-aimOffset.x+std::atan2(to.x-from.x,from.z-to.z);
     g.input[1].yaw=b.yaw=a.yaw+pi;
     const float d=dist(from,to),drop=g.p[0].kit().pulse().drop(d);
-    g.input[0].pitch=a.pitch=std::atan2(elevation(to,g.bits)+y+drop-a.eye(g.bits),d);
+    g.input[0].pitch=a.pitch=-aimOffset.z+std::atan2(elevation(to,g.bits)+y+drop-a.eye(g.bits),d);
 }
 int count(const Game &g,Sound kind) {
     return int(std::count_if(g.events.begin(),g.events.end(),[&](const Event &e){return e.kind==kind;}));
@@ -63,8 +68,9 @@ void report(const Game &g,bool hit) {
         const int index=frameIndex(frame);
         CHECK(e.tone==index+(index>=3) && e.hit==hit && e.who==0);
         CHECK(e.mass==g.a[0].pose && e.take<4 && near(e.volume,g.p[0].kit().reportGain()));
+        CHECK(e.muzzle==g.p[0].kit().parts[2] && e.timbre==g.p[0].kit().reportTone());
     }
-    CHECK(g.p[0].shotAge==0 && near(g.p[0].cd,g.p[0].kit().cooldown()));
+    CHECK(g.p[0].shotAge==0 && near(g.p[0].cd,g.p[0].kit().cycleTicks()*tick));
 }
 vector<Strike> fire(Game &g,bool hit) {
     const int charge=g.p[0].energy();
@@ -161,6 +167,7 @@ float pattern(Item gun,Item load,Item wave=None) {
     g.a[0].yaw=0;
     g.input[0].pitch=0;
     auto &k=equip(g,gun,load);
+    g.p[0].shoulder=1; // isolate the shell's pattern from the hip cone
     k.parts[2]=wave;
     CHECK(k.valid());
     const auto rays=fire(g,false);
@@ -230,6 +237,7 @@ void blast() {
     shield->p[2].gear=shield->p[0].gear;
     shield->p[2].gear.arms[shield->p[2].gear.active].choose(SaltShot);
     shield->input[2].pitch=std::atan2(1.27f-1.62f,std::hypot(.68f,1.65f));
+    shield->p[2].shoulder=1;
     shield->pulse(2);
     CHECK(count(*shield,Fx::Contact)==16 && shield->a[1].hp>0 && near(shield->knock[1].len(),7.8f));
     // Resolve the whole pattern before the first death can expose a bystander.
@@ -259,6 +267,93 @@ void blast() {
     CHECK(dist(start,wall->a[1].pos)<.0001f);
 }
 
+void accuracy() {
+    auto game=range();
+    auto &g=*game;
+    auto &p=g.p[0];
+    auto &a=g.a[0];
+    g.a[1].hp=0;
+    a.pos=aisle;
+    for(Item f:frames) {
+        const Kit &k=equip(g,f);
+        const auto d=k.dispersion();
+        p.shoulder=p.bloom=p.unsettled=0;
+        const auto h=k.handling();
+        const float hip=p.spread(0);
+        CHECK(near(hip,d.hip*.001f) && p.spread(2)<p.spread(1) && p.spread(1)<hip);
+        const int ticks=(h.ms*60+999)/1000;
+        for(int i=1;i<=ticks;++i) {
+            p.steady(a,true);
+            CHECK((p.spread(0)<.0000001f)==(i==ticks));
+            if(i==1)CHECK(p.spread(0)>hip*.9f);
+        }
+        CHECK(near(k.raise(0,true,h.ms*.001f),.95f) && p.spread(0)==0);
+        const auto drift=shooterAngles(p,g.time);
+        CHECK(drift.len()>0 && shooterAngles(p,g.time,2).len()<drift.len());
+        p.bloom=d.impulse;
+        for(int i=1;i<=d.resetTicks();++i) {
+            p.shotAge=i*tick;
+            p.steady(a,true);
+            CHECK((p.bloom==0)==(i==d.resetTicks()));
+        }
+        a.speed=5;
+        p.steady(a,true);
+        CHECK(p.spread(0)>.16f*hip);
+        a.speed=0;
+        p.steady(a,true);
+        CHECK(p.spread(0)>0);
+        for(int i=0;i<11;++i)p.steady(a,true);
+        CHECK(p.spread(0)<.00001f);
+        a.jump=.1f;
+        p.steady(a,false);
+        CHECK(p.spread(0)>hip);
+        a.jump=0;
+    }
+    auto &k=equip(g,Lumen);
+    p.shoulder=p.unsettled=p.bloom=0;
+    const auto stock=k.dispersion();
+    const auto standard=k.handling();
+    k.parts[4]=Laser;
+    CHECK(p.spread(0)<stock.hip*.0007f && k.handling().mrad>standard.mrad);
+    k.parts[4]=None;
+    k.parts[6]=Rake;
+    CHECK(k.handling().ms<standard.ms && k.handling().mrad>standard.mrad);
+    k.parts[6]=Post;
+    CHECK(k.handling().ms>standard.ms && k.dispersion().resetTicks()<stock.resetTicks());
+    k.parts[6]=None;
+    // Recover the spread from real impacts. The expected mean squared
+    // radius on a uniform disk is 1/2, with no favoured direction.
+    a.yaw=g.input[0].pitch=0;
+    auto sample=[&](int sequence) {
+        g.time=1000+sequence;
+        g.effects.clear();
+        g.events.clear();
+        p.kick={};
+        p.cd=p.bloom=0;
+        k.charge=k.capacity();
+        g.pulse(0);
+        CHECK(!g.effects.empty() && near(p.bloom,stock.impulse));
+        auto &s=g.effects.front();
+        const float travel=s.from.z-s.to.z;
+        CHECK(travel>.3f);
+        const float y=s.h-s.y+k.pulse().drop(dist(s.from,s.to));
+        return Vec{s.to.x-s.from.x,y}*(1000.f/(travel*stock.hip));
+    };
+    const auto first=sample(1);
+    CHECK(dist(sample(1),first)==0);
+    g.raidSeed++;
+    CHECK(dist(sample(1),first)>.01f);
+    float square=0;
+    Vec centre{};
+    for(int i=0;i<1024;++i) {
+        const Vec q=sample(i);
+        CHECK(q.len()<1.003f);
+        square+=dot(q,q);
+        centre=centre+q;
+    }
+    CHECK(near(square/1024,.5f,.04f) && centre.len()/1024<.055f);
+}
+
 void recoil() {
     auto game=range();
     game->a[1].hp=0;
@@ -273,6 +368,7 @@ void recoil() {
         }
         trial->a[0].pose=stance;
         trial->input[0].ads=ads;
+        trial->p[0].shoulder=float(ads); // Compare fully shouldered shots.
         fire(*trial,false);
         auto &kick=trial->p[0].kick;
         const float instant=kick.shift.z;
@@ -327,6 +423,7 @@ int cadence(Item gun,bool modified) {
         if(fired)break;
         CHECK(k.charge==full-1 && wait<90);
     } while(g.p[0].cd>0);
+    CHECK(wait==k.cycleTicks());
     CHECK(wait*tick>=cycle-.0001f && wait*tick<=cycle+tick+.0001f);
     if(k.semiAuto()) {
         CHECK(k.charge==full-1 && !step(true) && !step(false));
@@ -484,6 +581,7 @@ int main() try {
     }
     for(auto f:{Breaker,Toll})pellets(f);
     blast();
+    accuracy();
     recoil();
     empty();
     guard();

@@ -11,7 +11,7 @@ namespace {
 using P=Place;
 using A=Action;
 bool same(const Kit &a,const Kit &b) {
-    return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge && a.ammo()==b.ammo() && a.mode==b.mode;
+    return a.frame==b.frame && a.parts==b.parts && a.charge==b.charge && a.ammo()==b.ammo() && a.spent==b.spent;
 }
 void profiles() {
     CHECK(frameIndex(None)==-1 && frameIndex(Oracle)==-1 && !frameAccepts(None,Torch));
@@ -61,7 +61,7 @@ void combinations() {
             CHECK(frameSlot(frame,i)==(options[i].size()>1));
             sockets+=frameSlot(frame,i);
         }
-        CHECK(sockets==(isSidearm(frame)?6:isShotgun(frame)?8:10));
+        CHECK(sockets==(isSidearm(frame)?6:isShotgun(frame)?8:11));
         int legal=0,filled=0;
         Kit kit{frame};
         auto walk=[&](auto &self,int slot)->void {
@@ -110,9 +110,10 @@ Kit equipped(Item frame) {
         kit.parts[8]=Lance;
     }
     for(Item mag : {WellMag, SpineMag, HeelMag})if(frameAccepts(frame,mag))kit.parts[9]=mag;
-    if(hasCoil(frame))kit.mode=2;
+    if(hasCoil(frame))kit.parts[coilSlot]=RedlineCoil;
     kit.choose(ammoTypes(frame)[3]);
     kit.charge=uint8_t(kit.capacity());
+    if(hasCoil(frame))CHECK(kit.drawShot() && kit.spent==3);
     return kit;
 }
 void physicalCopies(Item frame) {
@@ -196,51 +197,153 @@ void trigger(Item frame) {
     for(int i=0;i<180 && b.reload;i++)g.step();
     CHECK(b.energy()==full && !b.reload && !b.reserve());
 }
-void selectors() {
+void coils() {
     for(Item f:frames) {
-        Game g(1979);
-        auto &l=g.user[0].gear;
-        l={};
-        l.active=fits(f);
         Kit base{f};
-        base.charge=1;
-        l.arms[l.active]=base;
-        CHECK(!g.command(0,{A::CoilMode,-1}));
-        for(int i=0;i<3;++i)
-            CHECK(g.command(0,{A::CoilMode,l.active})==hasCoil(f));
-        CHECK(same(base,l.arms[l.active]));
-        CHECK(g.command(0,{A::Deploy}));
-        auto &b=g.p[0];
-        auto &k=b.gear.arms[b.gear.active];
-        CHECK(k.frame==f);
-        auto change=[&](){return g.command(0,{A::CoilMode});};
-        if(!hasCoil(f)) {
-            CHECK(!change());
-            k.mode=1;
-            CHECK(!k.valid());
-            continue;
+        base.charge=base.capacity();
+        CHECK(base.shots()==base.capacity());
+        for(Item part:{DuskCoil,RedlineCoil}) {
+            Kit k=base;
+            k.parts[coilSlot]=part;
+            CHECK(k.valid()==hasCoil(f));
+            if(!hasCoil(f))continue;
+            const bool quiet=part==DuskCoil;
+            CHECK((k.power()<base.power())==quiet && (k.pulse().range<base.pulse().range)==quiet);
+            CHECK((k.reportGain()<base.reportGain())==quiet && (k.cooldown()<base.cooldown())==quiet);
+            CHECK((k.kickDegrees()<base.kickDegrees())==quiet);
+            CHECK(k.capacity()==base.capacity() && k.shots()==(quiet?k.capacity()*3/2:k.capacity()*2/3));
+            for(auto pack:ammoTypes(f))for(Item mag:{None,QuickMag,WellMag,SpineMag}) {
+                if(mag!=None && !frameAccepts(f,mag))continue;
+                Kit test=k;
+                test.choose(pack);
+                test.parts[9]=mag;
+                test.charge=test.capacity();
+                CHECK(test.valid());
+                const int total=test.fullShots();
+                for(int n=0;n<total;n++) {
+                    CHECK(test.shots()==total-n && test.drawShot() && test.valid());
+                    CHECK(test.availableTicks()==test.capacity()*6-(n+1)*(quiet?4:9));
+                }
+                const auto last=test;
+                CHECK(!test.shots() && !test.drawShot() && same(test,last));
+            }
         }
-        CHECK(change() && k.mode==1 && !change());
-        CHECK(k.valid() && k.power()<base.power() && k.reportGain()<base.reportGain() &&
-              k.cooldown()<base.cooldown() && k.kickDegrees()<base.kickDegrees());
-        b.cd=0;
-        CHECK(change() && k.mode==2);
-        CHECK(k.valid() && k.power()>base.power() && k.reportGain()>base.reportGain() &&
-              k.cooldown()>base.cooldown() && k.kickDegrees()>base.kickDegrees());
-        b.cd=0;
-        b.reload=1;
-        CHECK(!change() && k.mode==2);
-        b.reload=0;
-        g.emit(Sound::Pulse,0,g.a[0].pos,k.reportGain());
-        CHECK(g.events.back().timbre==2);
-        CHECK(change() && same(k,base));
-        k.mode=3;
-        CHECK(!k.valid());
     }
+    Game g(1979);
+    auto &u=g.user[0];
+    u.stash={};u.gear={};
+    u.gear.active=Sling;
+    auto &bench=u.gear.arms[Sling];
+    bench=Kit{Lumen,{},12};
+    const Slot socket{P::Mount,mount(Sling,coilSlot)};
+    auto fit=[&](Item part) {
+        return g.command(0,{A::Move,part,-1,{P::Store,part},socket});
+    };
+    CHECK(!fit(DuskCoil) && !bench.fitted());
+    CHECK(u.stash.add(DuskCoil) && u.stash.add(RedlineCoil));
+    CHECK(fit(DuskCoil) && bench.shots()==18 && !u.stash[DuskCoil]);
+    CHECK(bench.drawShot() && bench.shots()==17 && bench.availableTicks()==68);
+    CHECK(fit(RedlineCoil) && bench.shots()==7 && bench.availableTicks()==68 && u.stash[DuskCoil]);
+    CHECK(fit(DuskCoil) && bench.shots()==17 && bench.availableTicks()==68 && u.stash[RedlineCoil]);
+    CHECK(g.command(0,{A::Deploy}));
+    auto &b=g.p[0];
+    auto &gun=b.gear.arms[Sling];
+    g.input[0].fire=1;
+    g.step();
+    CHECK(b.energy()==16 && gun.availableTicks()==64);
+    g.emit(Sound::Pulse,0,g.a[0].pos,gun.reportGain());
+    CHECK(g.events.back().timbre==1);
+    CHECK(b.gear.addStack(LumenShard,2)==2 && b.gear.reloadAmount()==1);
+    CHECK(b.gear.fill(Sling)==1 && gun.shots()==17 && gun.availableTicks()==70);
+    CHECK(b.gear.addStack(LumenCinder,3)==3 && b.gear.changeCharge(Sling));
+    CHECK(gun.ammo()==LumenCinder && gun.shots()==4 && gun.spent==0 && b.gear.count(LumenShard)==12);
+    CHECK(gun.unload()==3 && !gun.drawShot());
+    gun.charge=1;
+    gun.parts[coilSlot]=RedlineCoil;
+    CHECK(!gun.drawShot() && gun.charge==1 && !gun.shots());
+    Loadout reserve{};
+    reserve.arms[Sling]=gun;
+    CHECK(!reserve.hasAmmo(Sling));
+    CHECK(reserve.addStack(LumenShard,1)==1 && !reserve.hasAmmo(Sling));
+    CHECK(reserve.addStack(LumenShard,1)==1 && reserve.hasAmmo(Sling));
+    CHECK(reserve.changeCharge(Sling) && reserve.arms[Sling].shots()==1);
+    CHECK(reserve.arms[Sling].drawShot() && !reserve.hasAmmo(Sling));
+    CHECK(reserve.addStack(LumenShard,1)==1 && reserve.hasAmmo(Sling));
+    CHECK(reserve.fill(Sling)==1 && reserve.arms[Sling].shots()==1);
+    gun.parts[coilSlot]=None;
+    CHECK(gun.drawShot() && gun.availableTicks()==0);
+    gun.parts[coilSlot]=Coil;
+    CHECK(!gun.valid()); // Contract salvage cannot act as a weapon mod.
+    // At 2 E a Keel can hold a Dusk remainder too small for Redline
+    // even with every slot occupied. A fresh unit must make it usable.
+    Kit slim{Keel,{None,Flywheel,None,None,None,None,None,None,None,QuickMag,DuskCoil},2};
+    CHECK(slim.valid() && slim.capacity()==2 && slim.drawShot() && slim.spent==4);
+    slim.parts[coilSlot]=RedlineCoil;
+    CHECK(slim.shots()==0 && slim.fullShots()==1);
+    Loadout tiny{};
+    tiny.active=Sling;
+    tiny.arms[Sling]=slim;
+    CHECK(!tiny.fill(Sling) && same(tiny.arms[Sling],slim));
+    CHECK(tiny.addStack(LumenShard,2)==2 && tiny.hasAmmo(Sling));
+    CHECK(tiny.reloadAmount()==1 && tiny.fill(Sling)==1);
+    CHECK(tiny.count(LumenShard)==1 && tiny.arms[Sling].shots()==1 && !tiny.arms[Sling].spent);
+    CHECK(!tiny.fill(Sling) && tiny.count(LumenShard)==1);
+    CHECK(tiny.arms[Sling].drawShot() && tiny.fill(Sling)==1);
+    CHECK(!tiny.count(LumenShard) && tiny.arms[Sling].availableTicks()==9 && tiny.arms[Sling].drawShot());
+    auto &home=g.user[1];
+    home.gear.arms[Sling]=slim;
+    home.stash={};
+    CHECK(home.stash.add(LumenShard,2));
+    Command refill{A::BenchLoad,LumenShard};
+    refill.from={P::Wear,Sling};
+    refill.original=slim;
+    CHECK(g.command(1,refill) && home.gear.arms[Sling].shots()==1 && home.stash[LumenShard]==1);
+    home.gear.arms[Sling]=slim;
+    CHECK(g.command(1,{A::Move,LumenShard,-1,{P::Store,LumenShard},{P::Wear,Sling}}));
+    CHECK(!home.stash[LumenShard] && home.gear.arms[Sling].shots()==1);
     Kit fast{Keel,{None,Flux,None,Cascade,None,None,Rake,None,Stub,QuickMag}};
     CHECK(fast.valid() && fast.cooldown()==fast.cycleEnd());
     Kit drum{Keel,{None,Drum,None,None,None,None,None,None,None,WellMag}};
     CHECK(drum.valid() && drum.capacity()==26 && drum.reloadSeconds()>fast.reloadSeconds());
+}
+// A refit can leave any fraction in any magazine. A top-up from a
+// split stack must be identical to one from a single large stack.
+void energyConservation() {
+    for(Item frame:frames)if(hasCoil(frame))
+    for(Item mag:{None,QuickMag,WellMag,SpineMag}) {
+        if(mag!=None && !frameAccepts(frame,mag))continue;
+        for(Item core:{None,Flywheel,Reservoir,Drum,Flux})for(auto coil:windings) {
+            Kit k{frame};
+            k.parts[1]=core;
+            k.parts[9]=mag;
+            k.parts[coilSlot]=coil.part;
+            for(int charge=0;charge<=k.capacity();++charge)for(int spent=0;spent<(charge?ticksPerUnit:1);++spent) {
+                k.charge=charge;
+                k.spent=spent;
+                CHECK(k.valid());
+                const int room=k.reloadRoom();
+                Kit full=k;
+                CHECK(full.topUp(room)==room && !full.reloadRoom() && full.shots()>0 && full.valid());
+                while(full.shots()) {
+                    const int prior=full.availableTicks();
+                    CHECK(full.drawShot() && full.valid() && prior-full.availableTicks()==coil.draw);
+                }
+                CHECK(!full.drawShot());
+                Kit split=k;
+                for(int n=0;n<=room+1;++n) {
+                    Kit single=k;
+                    const int moved=single.topUp(n);
+                    if(n)split.topUp(1);
+                    CHECK(moved==std::min(n,room) && single.valid() && same(single,split));
+                    const int loss=k.availableTicks()+ticksPerUnit*moved-single.availableTicks();
+                    CHECK(loss>=0 && loss<ticksPerUnit);
+                    if(loss)CHECK(spent && k.capacity()*ticksPerUnit-spent<coil.draw && single.shots()==1);
+                    const int energy=single.availableTicks();
+                    CHECK(single.unload()==energy/ticksPerUnit && single.availableTicks()==0);
+                }
+            }
+        }
+    }
 }
 void availability() {
     for(int district:dc::mapSize::rotation) {
@@ -269,7 +372,8 @@ void availability() {
 }
 int main() try {
     profiles();
-    selectors();
+    coils();
+    energyConservation();
     combinations();
     for (Item frame:frames) {
         physicalCopies(frame);

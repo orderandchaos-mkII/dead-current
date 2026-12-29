@@ -352,10 +352,10 @@ void Pockets::encode(std::vector<uint8_t> &out) const {
     };
     auto writeKit = [&](const Kit &kit) {
         out.push_back(kit.frame);
-        out.insert(out.end(),kit.parts.begin(),kit.parts.end());
+        out.insert(out.end(),kit.parts.begin(),kit.parts.begin()+coilSlot);
         out.push_back(kit.charge);
         out.push_back(kit.payload);
-        out.push_back(kit.mode);
+        out.push_back(kit.coilRecord());
     };
     // Bits 31 and 30 announce the two sparse tables after the grids.
     word(uint32_t(nodes.size()) | (damage.empty() ? 0u : (1u<<31)) | (kits.empty() ? 0u : (1u<<30)));
@@ -406,15 +406,14 @@ bool Pockets::decode(const uint8_t *data, size_t size, size_t &offset) {
         for (int i=0; i<4; ++i) v |= uint32_t(data[at++]) << (8*i);
         return true;
     };
-    constexpr size_t kitBytes=partCount+4;
+    constexpr size_t kitBytes=coilSlot+4;
     auto readKit = [&](Kit &kit) {
         if (at>size || size-at<kitBytes) return false;
         kit.frame=Item(data[at++]);
-        for (auto &part:kit.parts) part=Item(data[at++]);
+        for(int i=0;i<coilSlot;++i)kit.parts[i]=Item(data[at++]);
         kit.charge=data[at++];
         kit.payload=Item(data[at++]);
-        kit.mode=data[at++];
-        return isFrame(kit.frame) && kit.valid();
+        return kit.restoreCoil(data[at++]) && isFrame(kit.frame) && kit.valid();
     };
     Pockets result;
     uint32_t count;

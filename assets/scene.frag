@@ -30,6 +30,20 @@ in vec3 P,inkRGB,N;
   uniform float time,flash,torch,flare;
   uniform vec4 muzzleLight;
   uniform vec3 muzzleAxis,muzzleDye;
+  uniform vec3 muzzleBounds[32];
+  uniform int muzzleCount;
+  // Slab intersections on the segment from the bore to this receiver.
+  // The endpoint sits just above the face so a lit wall cannot shadow itself.
+  bool muzzleVisible(vec3 reach){
+    vec3 inv=mix(vec3(-1.),vec3(1.),step(vec3(0.),reach))/max(abs(reach),vec3(.00001));
+    for(int i=0;i<16;i++){
+      if(i>=muzzleCount)break;
+      vec3 a=muzzleBounds[2*i]*inv,b=muzzleBounds[2*i+1]*inv;
+      vec3 lo=min(a,b),hi=max(a,b);
+      if(max(max(lo.x,lo.y),max(lo.z,0.))<min(min(hi.x,hi.y),min(hi.z,1.)))return false;
+    }
+    return true;
+  }
   uniform vec4 lights[4],portable[2],cones[2];
 #ifdef GL_ES
   uniform highp sampler2DShadow casterDepth;
@@ -1250,7 +1264,8 @@ in vec3 P,inkRGB,N;
         streak+=hue*(1.52*gain/(1.+dot(delta,delta)*.322));
       }
       vec3 litDrop=muzzleLight.xyz-P;
-      streak+=muzzleDye*muzzleLight.w*(1.-smoothstep(.3,10.,dot(litDrop,litDrop)));
+      if(muzzleLight.w>0. && dot(litDrop,litDrop)<10. && muzzleVisible(-litDrop))
+        streak+=muzzleDye*muzzleLight.w*(1.-smoothstep(.3,10.,dot(litDrop,litDrop)));
 #ifdef DISTRICT_TRIAL
       if(cableArc.w>0.){
         vec3 gap=cableArc.xyz-P;
@@ -2303,12 +2318,16 @@ in vec3 P,inkRGB,N;
       if(muzzleLight.w>0.){
         vec3 delta=muzzleLight.xyz-P;
         float d2=dot(delta,delta);
-        vec3 source=delta*inversesqrt(max(d2,.001));
-        float front=.35+.65*smoothstep(-.3,.86,-dot(source,muzzleAxis));
-        float level=muzzleLight.w*front*(1.-smoothstep(9.,115.,d2))/(1.+d2*.111);
-        float rim=pow(max(0.,dot(reflect(ray,n),source)),18.);
-        vec3 tint=.73*muzzleDye+vec3(.27,.264,.24);
-        col+=level*tint*((.39+.86*base)*max(0.,dot(n,source))+.48*rim+.092);
+        if(d2<64. && dot(N,delta)>0. && muzzleVisible(-delta+N*.036)){
+          vec3 source=delta*inversesqrt(max(d2,.001));
+          float front=smoothstep(-.23,.86,-dot(source,muzzleAxis));
+          float side=.38*(1.-smoothstep(1.,19.,d2));
+          float level=muzzleLight.w*mix(side,1.,front)*(1.-smoothstep(9.,64.,d2))/(1.+d2*.134);
+          float rim=pow(max(0.,dot(reflect(ray,n),source)),18.);
+          vec3 tint=.71*muzzleDye+vec3(.29,.266,.24);
+          float gloss=clamp(max(wet,wetWall),0.,1.);
+          col+=level*tint*((.29+.98*base)*max(0.,dot(n,source))+(.13+.56*gloss)*rim);
+        }
       }
       if(torch>0.){
         float falloff=276./(276.+l*l);

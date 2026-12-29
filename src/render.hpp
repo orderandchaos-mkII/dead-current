@@ -277,7 +277,7 @@ struct Renderer {
     GLint industrialLight = -1, industrialFilm = -1;
     GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
     GLint fogProfile = -1;
-    GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1;
+    GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1, muzzleCount=-1, muzzleBounds=-1;
     GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
     struct SlickMask {
         Vec end;

@@ -273,14 +273,13 @@ static void attachments() {
     REQUIRE(u.gear.condition(Head)==100 && u.gear.condition(Body)==100);
     REQUIRE(!move(g,Flux,store,worn(Head)));
     REQUIRE(move(g,NightGlass,store,equip));
-    REQUIRE(move(g,Flux,store,autoPack));
+    REQUIRE(move(g,Flux,store,worn(Sling)));
     REQUIRE(g.command(0,{Op::Deploy}));
     auto &b=g.p[0];
     REQUIRE(b.gear.helmetMod==NightGlass);
     REQUIRE(g.command(0,{Op::Light,1}) && g.command(0,{Op::Light,0}));
     REQUIRE(b.vision && b.torch && (g.a[0].look&8));
-    int flux=int(std::find(b.gear.cells.begin(),b.gear.cells.end(),Flux)-b.gear.cells.begin());
-    REQUIRE(move(g,Flux,cell(flux),worn(Sling)));
+    REQUIRE(!move(g,Flux,socket(mount(Sling,1)),autoPack) && g.problem==Problem::Workbench);
     REQUIRE(b.kit().has(Flux));
     REQUIRE(move(g,NightGlass,socket(headMount),autoPack));
     REQUIRE(!b.vision && !g.command(0,{Op::Light,1}));
@@ -1438,7 +1437,7 @@ static void limitedStock() {
         REQUIRE(g.command(0,{Op::Buy,k,vendor}));
         REQUIRE(u.stash[k]==stockLot(k) && u.stash[Credits]==cash-cost);
     }
-    REQUIRE(shelves[0]==12 && shelves[1]==19 && shelves[2]==22);
+    REQUIRE(shelves[0]==12 && shelves[1]==19 && shelves[2]==24);
     // Selling an organ to a trader never unlocks it on that counter.
     u.stash={};
     REQUIRE(u.stash.add(HaloEye));

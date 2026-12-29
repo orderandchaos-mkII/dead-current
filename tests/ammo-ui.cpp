@@ -496,6 +496,10 @@ void sortingTable() {
     CHECK(s.pullStack(Bandage,maxStack(Bandage)));
     app.show(Pack);
     CHECK(app.tableOpen && !app.closeTable() && app.tableOpen);
+    app.show(Bench);
+    CHECK(app.page==Bench && app.tableOpen);
+    app.show(Base);
+    CHECK(app.page==Pack && app.tableOpen);
     CHECK(!s[Torch] && !s[Flux] && t[Torch] && t[Flux] && u.valid());
     CHECK(!g.command(0,{Action::Deploy}) && g.problem==Problem::NoRoom && !g.a[0].hp);
     CHECK(s.pullStack(Bandage,3*maxStack(Bandage)));
@@ -926,12 +930,45 @@ void workshopOwnership() {
     // must not contribute a model, a hover comparison or a locked part.
     app.scroll=100;
     auto empty=hover(149);
-    CHECK(app.scroll==0 && contains(empty,"NO MODULES IN STASH"));
+    CHECK(app.scroll==0 && contains(empty,"NO LOOSE MODULES"));
     CHECK(!contains(empty,"PREVIEW") && !contains(empty,"Prism"));
     CHECK(hover(485)==empty);
     app.benchSlot=0;
     auto filtered=hover(149);
     CHECK(contains(filtered,"NO MODULES FOR THIS SOCKET") && !contains(filtered,"Oracle"));
+    CHECK(contains(filtered,"FIELD SWAP"));
+    app.benchSlot=coilSlot;
+    auto coils=hover(149);
+    CHECK(contains(coils,"WORKBENCH ONLY") && contains(coils,"Dusk Lv 2") && contains(coils,"Redline Lv 4"));
+    // Opt in to compatible previews. A click on an unowned part can
+    // neither fit the preview nor buy it, even after unlocking the offer.
+    const float catalogue=(app.ui.w*.56f+app.ui.w-52)*.5f;
+    d.click({catalogue,571,1,1});
+    app.bench();
+    CHECK(app.work.catalogue && !app.click);
+    auto missing=hover(149);
+    CHECK(contains(missing,"Dusk coil") && contains(missing,"Redline coil") && contains(missing,"PREVIEW"));
+    CHECK(contains(missing,"weapon crates") && !contains(missing,"SWAP"));
+#ifdef DC_FULL_DISTRICTS
+    CHECK(contains(missing,"Ion Lv 2") && contains(missing,jobs[Ion2].name));
+    CHECK(contains(hover(191),jobs[Ion4].name));
+#endif
+    for(int unlocked:{0,storyMask}) {
+        u.done=unlocked;
+        const auto cash=u.stash[Credits];
+        d.click({app.ui.w-100,149,1,1});
+        app.bench();
+        CHECK(!app.click && !arm.has(DuskCoil) && !u.stash[DuskCoil] && u.stash[Credits]==cash);
+    }
+    u.done=0;
+    app.benchSlot=4;
+#ifdef DC_FULL_DISTRICTS
+    CHECK(contains(hover(191),jobs[DeadSpot].name));
+#endif
+    d.click({catalogue,571,1,1});
+    app.bench();
+    CHECK(!app.work.catalogue && !app.click);
+    app.benchSlot=0;
     CHECK(u.stash.add(Oracle));
     auto owned=hover(149);
     CHECK(contains(owned,"Oracle") && contains(owned,"PREVIEW") && !contains(owned,"Prism"));
@@ -951,13 +988,86 @@ void workshopOwnership() {
     app.bench();
     CHECK(u.gear.active==Holster && app.benchSlot==-1);
     auto other=hover(149);
-    CHECK(!contains(other,"Oracle") && contains(other,"NO MODULES IN STASH"));
+    CHECK(!contains(other,"Oracle") && contains(other,"NO LOOSE MODULES"));
     CHECK(u.stash.add(Choke));
     auto locked=hover(149);
     CHECK(contains(locked,"Choke") && contains(locked,"LOCKED") && !contains(locked,"PREVIEW"));
     CHECK(arm.has(Oracle) && u.valid());
 }
 
+void workshopCopies() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u.gear={};
+    CHECK(u.stash.add(Lumen,2) && u.stash.add(DuskCoil));
+    const auto item=d.shelf(u.stash.anchor(Lumen,1));
+    d.mouse(item,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+    d.mouse(item,SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
+    CHECK(app.inv.panel==ItemPanel::Actions);
+    d.redraw();
+    d.key(SDL_SCANCODE_DOWN); // Take
+    d.key(SDL_SCANCODE_DOWN); // Mod weapon
+    d.key(SDL_SCANCODE_RETURN);
+    const Slot second{Place::Store,Lumen,1},first{Place::Store,Lumen,0};
+    CHECK(app.page==Bench && app.work.target==second && app.work.frame==Lumen);
+    const float right=app.ui.w-52;
+    auto pick=[&](float x,float y) {
+        d.click({x,y,1,1});
+        app.bench();
+        app.ui.data.clear();
+        CHECK(app.page==Bench && !app.click && u.valid());
+    };
+    pick(90,420);
+    CHECK(app.work.handling);
+    pick(90,380);
+    CHECK(!app.work.handling);
+    pick(right-44,149);
+    CHECK(u.weapon(second).has(DuskCoil) && !u.weapon(first).has(DuskCoil));
+    auto save=[&] {
+        pick(right-100,570);
+        CHECK(app.work.naming);
+        for(auto key:{SDL_SCANCODE_F,SDL_SCANCODE_O,SDL_SCANCODE_G,SDL_SCANCODE_SPACE,SDL_SCANCODE_1})
+            d.key(key);
+        CHECK(app.work.name=="FOG 1" && !app.benchSpin && !app.benchTilt);
+        d.key(SDL_SCANCODE_RETURN);
+    };
+    save();
+    CHECK(!app.work.naming && app.work.presets && string(u.builds[0].name.data())=="FOG 1");
+    CHECK(u.builds[0].parts==u.weapon(second).parts);
+    pick(right-100,152); // strip back to factory
+    CHECK(!u.weapon(second).has(DuskCoil) && u.stash[DuskCoil]==1);
+    pick(right-100,227); // apply the saved build
+    CHECK(u.weapon(second).has(DuskCoil) && !u.stash[DuskCoil]);
+    save();
+    CHECK(app.work.naming && app.work.overwrite);
+    d.key(SDL_SCANCODE_RETURN);
+    CHECK(!app.work.naming && u.builds[1].frame==None);
+    pick(right-26,227);
+    CHECK(app.work.deleting==0);
+    pick(right-100,227);
+    CHECK(u.builds==BuildBook{} && u.weapon(second).has(DuskCoil));
+    pick(app.ui.w*.51f,107);
+    CHECK(app.work.rack);
+    pick(140,210);
+    CHECK(app.work.target==first && !app.work.rack);
+    app.show(Pack);
+    d.click(item);
+    d.redraw();
+    CHECK(app.inv.chosen==second);
+    const float tx=d.grid.right+79;
+    const auto tab=std::floor((d.grid.end-tx-12)/4)-4;
+    d.click({tx+std::min(tab,111.f)+std::min(tab,96.f)+16,537,1,1});
+    d.redraw();
+    CHECK(app.page==Bench && app.work.target==second);
+    app.show(Pack);
+    d.twice(item);
+    CHECK(app.page==Bench && app.work.target==second);
+    app.show(Base);
+    app.alive=true;
+    app.modWeapon(second);
+    CHECK(app.page==Base);
+}
 void workshopInspection() {
     Desk d;
     auto &app=d.app;
@@ -979,7 +1089,7 @@ void workshopInspection() {
         CHECK(!app.click && u.valid());
     };
     const float mid=app.ui.w/2;
-    const float tab=(app.ui.w*.56f-64)/5;
+    const float tab=(app.ui.w*.56f-64)/6;
     const float fit=app.ui.w-100;
     const auto before=arm.parts;
     choose(mid-156,39); // Hands and explode are mutually exclusive.
@@ -1026,7 +1136,7 @@ void workshopInspection() {
     CHECK(app.inspection.panX>0 && app.inspection.panY<0 && app.inspection.pitch==DeviceInspection::startPitch);
     d.key(SDL_SCANCODE_HOME);
     CHECK(app.inspection.zoom==1 && app.inspection.panX==0 && app.inspection.panY==0);
-    choose(52+4.5f*tab,603);
+    choose(52+3.5f*tab,603);
     CHECK(app.benchSlot==9 && !arm.has(QuickMag));
     choose(fit,149);
     CHECK(arm.has(QuickMag) && arm.capacity()==36 && !u.stash[QuickMag] && u.stash[Fray]==2);
@@ -1063,33 +1173,37 @@ void workshopSockets() {
     };
     const float edge=app.ui.w*.56f-16, rightColumn=(edge+52)/2+19;
     const float fit=app.ui.w-100;
-    choose(rightColumn,570);
+    choose(rightColumn,524);
     CHECK(app.benchSlot==8);
     choose(fit,149);
     CHECK(arm.has(Lance) && !u.stash[Lance]);
     choose(fit,191);
     CHECK(arm.has(Stub) && u.stash[Lance]==1 && !u.stash[Stub]);
-    choose(edge-32,570);
+    choose(edge-32,524);
     CHECK(!arm.has(Stub) && u.stash[Stub]==1);
     choose(80,502);
     CHECK(app.benchSlot==1);
     choose(fit,149); // Flywheel is the only owned core.
     CHECK(arm.has(Flywheel) && arm.charge==4 && u.stash[LumenShard]==2);
-    choose(rightColumn,605);
+    choose(rightColumn,553);
     CHECK(app.benchSlot==9);
     choose(fit,149); // Magazine and core changes accumulate.
     CHECK(arm.has(QuickMag) && arm.has(Flywheel) && arm.charge==2 && u.stash[LumenShard]==4);
     choose(fit,191);
     CHECK(arm.has(WellMag) && arm.capacity()==10 && arm.charge==2 && u.stash[QuickMag]==1);
-    choose(edge-32,605);
+    choose(edge-32,553);
     CHECK(!arm.has(WellMag) && arm.capacity()==4 && arm.charge==2 && u.stash[WellMag]==1);
-    const float selector=app.ui.w*.56f+139;
-    choose(selector,106);
-    CHECK(arm.mode==1 && kitLabel(arm).find("DUSK")!=string::npos);
-    choose(selector,106);
-    CHECK(arm.mode==2 && kitLabel(arm).find("REDLINE")!=string::npos);
-    choose(selector,106);
-    CHECK(!arm.mode && app.benchSlot==9);
+    CHECK(u.stash.add(DuskCoil) && u.stash.add(RedlineCoil));
+    choose(rightColumn,582);
+    CHECK(app.benchSlot==coilSlot);
+    choose(fit,149);
+    CHECK(arm.has(DuskCoil) && !u.stash[DuskCoil] && kitLabel(arm).find("DUSK")!=string::npos);
+    CHECK(arm.shots()==3 && arm.fullShots()==6);
+    choose(fit,191);
+    CHECK(arm.has(RedlineCoil) && u.stash[DuskCoil] && kitLabel(arm).find("REDLINE")!=string::npos);
+    CHECK(arm.shots()==1 && arm.fullShots()==2);
+    choose(edge-32,582);
+    CHECK(arm.parts[coilSlot]==None && arm.shots()==2 && u.stash[RedlineCoil]);
     choose(fit,106);
     CHECK(app.benchSlot==-1 && app.scroll==0);
     // Paging is based on owned parts, including the fitted Flywheel.
@@ -1110,10 +1224,10 @@ void field() {
     d.key(SDL_SCANCODE_RETURN);
     app.update(.016f);
     CHECK(app.alive && app.pack().energy()==12 && app.pack().reserve()==12);
-    CHECK(app.pack().kit().frame==Lumen && app.pack().kit().mode==0);
+    CHECK(app.pack().kit().frame==Lumen && app.pack().kit().parts[coilSlot]==None);
     d.key(SDL_SCANCODE_U);
     d.key(SDL_SCANCODE_U,SDL_KMOD_NONE,false);
-    CHECK(app.pack().kit().mode==1 && app.pack().energy()==12);
+    CHECK(app.pack().kit().parts[coilSlot]==None && app.pack().energy()==12);
     d.key(SDL_SCANCODE_TAB);
     CHECK(app.page==Pack && !app.store());
     auto &g=app.pack().gear;
@@ -1190,6 +1304,7 @@ int main() {
         saleAndPrime();
         chargeUI();
         workshopOwnership();
+        workshopCopies();
         workshopInspection();
         workshopSockets();
         field();

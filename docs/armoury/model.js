@@ -9,7 +9,7 @@ const fetches=new Map();
 function rig(id){
   if(!fetches.has(id))fetches.set(id,new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src='rig/'+D.host(id).pack+'.js';
+    tag.src='rig/'+D.host(id).pack+'.js?v=2';
     tag.onload=()=>{
       try{
         const {parts,mount,raw}=window.DCRigs[id];
@@ -33,7 +33,7 @@ const vsource=`
   uniform vec3 lift;
   uniform float line;
   uniform float select;
-  uniform float flash;
+  uniform vec3 flash;
   varying vec3 colour;
   varying vec3 stone;
   void main(){
@@ -47,8 +47,8 @@ const vsource=`
     vec3 red=vec3(.6,.056,.23)*pow(max(0.,dot(n,vec3(.94,.31,-.03))),2.);
     float spec=pow(max(dot(n,vec3(-.31,.56,-.767)),0.),14.);
     vec3 enamel=ink.rgb*lum+blue+red+spec*vec3(.28,.22,.15)+vec3(.011,.005,.027);
-    enamel=mix(enamel,ink.rgb*1.4+vec3(.04,.16,.16),ink.a);
-    enamel+=flash*vec3(1.,.47,.19)*max(-n.x,0.);
+    enamel=mix(enamel,ink.rgb*1.08+vec3(.03,.025,.035),ink.a);
+    enamel+=flash*max(-n.x,0.);
     enamel+=select*vec3(.028,.125,.104);
     colour=mix(enamel,mix(vec3(.045,.021,.079),vec3(.17,.6,.5),select*.34),line);
     stone=pos*920.;
@@ -168,7 +168,7 @@ window.DCModel=function(panel,onSocket){
   let gl,shader,cache=new Map(),loaded=0,frame=0;
   let spin=15,tilt=12,zoom=1,pan=[0,0],drag=false,socket=0;
   let split=false,hands=false,open=0,from=0,changed=0;
-  let shown,mount,shot=-Infinity,recoil=0,paint=0;
+  let shown,mount,shot=-Infinity,recoil=0,paint=0,light=[0,0,0];
   let token=0,assembly=[],gloves=[],width=0,height=0,centres=[],pivot,hub;
   function init(){
     try{
@@ -273,7 +273,8 @@ window.DCModel=function(panel,onSocket){
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     let dt=Math.max(0,now-shot)/1000;
     const pulse=dt<.5&&!reduced.matches?Math.exp(-10*dt)*Math.sin(23*dt):0;
-    const bright=dt<.08&&!reduced.matches?1-dt/.08:0;
+    const fade=clamp((dt-.002)/.076,0,1);
+    const bright=reduced.matches?0:1-fade*fade*(3-2*fade);
     const axes=basis(spin,tilt,-recoil*pulse);
     // Base travel on elapsed time. Slow frames and an interrupted opening
     // must not leave the Hands view waiting for dozens of renders.
@@ -289,7 +290,7 @@ window.DCModel=function(panel,onSocket){
     const project=p=>[width*.5+dot(minus(p,focus),axes[0])*scale,height*.5-dot(minus(p,focus),axes[1])*scale];
     gl.uniformMatrix3fv(shader.spin,false,[0,1,2].flatMap(i=>axes.map(v=>v[i])));
     gl.uniform3fv(shader.pivot,focus);gl.uniform2f(shader.fit,2*scale/width,2*scale/height);
-    gl.uniform1f(shader.flash,bright);
+    gl.uniform3f(shader.flash,bright*light[0],bright*light[1],bright*light[2]);
     for(const edge of [0,1]){
       gl.uniform1f(shader.line,edge);
       for(const part of visible){
@@ -421,7 +422,11 @@ window.DCModel=function(panel,onSocket){
         draw(changed);
       }else request();
     },
-    fire:k=>{shot=performance.now();recoil=k;request();}
+    fire:r=>{
+      shot=performance.now();recoil=r.kick;
+      light=[r.red,r.green,r.blue].map(v=>r.flash*(.71*v+.26));
+      request();
+    }
   };
 };
 })();

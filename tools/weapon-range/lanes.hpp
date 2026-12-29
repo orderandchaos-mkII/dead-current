@@ -1,12 +1,22 @@
 #pragma once
 #include "game.hpp"
 
-// The interactive study and the camera use the same Switchyard lanes.
+// The interactive study and the camera use the same firing lanes.
 // Both run the normal trigger, simulation, presentation and mixer.
 namespace dc::range {
 enum Lane { Gate, Masonry, Puddle, Timber, Plate, Venin, Yard, Alley, Count };
 struct Station { Vec from,to;float pitch; };
 constexpr Station stations[]={
+#ifdef DC_HIGHCROSS
+    {{57.36f,-112.5f},{51.86f,-112.5f},-.043f},
+    {{-166.72f,-297},{-170.36f,-297},-.045f},
+    {{-167,-157},{-167,-163},-.265f},
+    {{66.6f,117},{61.8f,117},-.089f},
+    {{-2,-30},{-2,-40},-.060f},
+    {{254,-60},{264,-60},-.060f},
+    {{-3,-8},{11,-8},-.037f},
+    {{-4,-14},{-18,-14},-.037f}
+#else
     {{-62,-128.5f},{-62,-121.36f},-.039f},
     {{58.5f,134.86f},{60.5f,126.86f},-.039f},
     {{-95,-22},{-95,-29},-.251f},
@@ -15,6 +25,7 @@ constexpr Station stations[]={
     {{33.3f,-135},{33.3f,-125},-.060f},
     {{16.955f,40.845f},{16.955f,26.845f},-.039f},
     {{-54.86f,105.9f},{-44.86f,107.5f},-.039f}
+#endif
 };
 static_assert(std::size(stations)==Count);
 constexpr Lane lanes[]{Masonry,Gate,Puddle,Yard,Alley,Timber,Plate,Venin};

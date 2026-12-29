@@ -252,7 +252,7 @@ DeviceBounds prepareDevice(Renderer &r,const Kit &kit,const DeviceInspection &vi
     fit::Range chosen{};
     if(active) {
         if(selected==3 && kit.has(Glass))chosen=parts[0];
-        else if(kit.parts[selected]!=None)chosen=parts[selected];
+        else if(selected==coilSlot || kit.parts[selected]!=None)chosen=parts[selected];
         else if(selected==9)chosen=parts[fit::Feed];
     }
     V3 low=data.front().p,high=low;

@@ -570,10 +570,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
                           (special && e.take<=int(Call::Search));
     const bool plate = e.kind==Sound::PlateHit || e.kind==Sound::PlateBreak;
     if (warning || presence || e.kind==Sound::Choir) ++currentCall;
-    const bool gearCue=e.kind==Sound::Mag || e.kind==Sound::Handling || e.kind==Sound::Selector;
+    const bool gearCue=e.kind==Sound::Mag || e.kind==Sound::Handling;
     const bool rustle=gearCue || e.kind==Sound::Zip || e.kind==Sound::Casing;
     const bool melee=e.kind==Sound::Swipe || e.kind==Sound::Contact;
-    const float reach = rustle ? (e.kind==Sound::Zip?15.f:e.kind==Sound::Selector?6.f:12.f) :
+    const float reach = rustle ? (e.kind==Sound::Zip?15.f:12.f) :
         special && e.take==int(Call::Foot)?18.f:e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
         (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? reportReach(e) : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even

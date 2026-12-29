@@ -62,8 +62,12 @@ struct DevicePose {
     WeaponJoint pack, hinge;
     bool loading=false, fresh=false, pair=false, change=false;
 
-    int display(int charge) const {
-        return (change && time>=.24f ? 0 : charge)+added;
+    int display(const Kit &kit,int shots) const {
+        // Reload cues count units entering the magazine. The instrument
+        // counts whole discharges, including any energy already seated.
+        const bool empty=change && time>=.24f;
+        if(!added)return empty?0:shots;
+        return ((empty?0:kit.availableTicks())+added*ticksPerUnit)/kit.winding().draw;
     }
 
     // Carrier rim in tube coordinates or offset from the paired chambers.

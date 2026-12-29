@@ -6,7 +6,7 @@
       0
     ],
     "sha256": "ed67094344e6c13604d5196be9709f3195357a8c9434a35eaf25cfa0525d4c39",
-    "source": "4deb54b65d2779c51e1c2a75a4b46f1e0b04d1de46be912637478e8dbfb29050"
+    "source": "9d9e429a1fc121481ea67e14e47be293bc1adcc3b0d27500bc2af18334bd23f5"
   },
   "Antiserum": {
     "mesh": "362bafee1a99b443734d6e27935386d8cbe77bc763b0177b64597b7c4f16761e",
@@ -15,7 +15,7 @@
       0
     ],
     "sha256": "0d3777e963df1bc787b3bb2d835714a617b7a2e88b8e56d85e62b2dab279dc2c",
-    "source": "8345412464cf8f52e66c6e1106a675dacdd23353cec25ca5ea2dfafd6149723e"
+    "source": "3730b4428c83b45bac09e05a0ae06d1d28584d4655607c1295b42557b2ddf3a1"
   },
   "Aurora": {
     "mesh": "833fa6f36b769ff5e1dca067d5a37cfce4fff713b04b9a997203902a8a535d22",
@@ -24,7 +24,7 @@
       0
     ],
     "sha256": "ac59062c74794750263bcd8ef01f7636c05b81462794efb0dc99da7e407d45f7",
-    "source": "91594bd87358cf1f0df25ac1cd609a7a21fd7c32ae57a36e774117a0b6425c68"
+    "source": "2b015929bb9a02dde414edf38e4107607cca3e02e05bb0e5f127b88c64fba013"
   },
   "Bandage": {
     "mesh": "afab04e1647eb55268452cfe79f13a8ce7816016b436f5aec3fc6f577ec90647",
@@ -33,7 +33,7 @@
       0
     ],
     "sha256": "a7896f813628fa549ec56f77efc9d5d421a16b332cdd7c51e695c4845701e8a2",
-    "source": "4d25c56524222ba2ab83dd6fba40cfd51e059f4c6433a4f1893acaecd19dee77"
+    "source": "78876a4aef61a48a79588f212610acdc2a9e4425cf8b034ef28c0e0f721858d5"
   },
   "BlackBox": {
     "mesh": "d15dbbec07e0f53e0b44afebbbed5b13114ec9ecc9f1451526ef48f4a21cfcaa",
@@ -42,7 +42,7 @@
       0
     ],
     "sha256": "bfd10139775edff67c6966300472a70215f99d3cf6efb54a0d24a351286b058c",
-    "source": "b1a7be3bf0ce56a9d0a6d6c9645ca2f59183869851827f5829a6800376e86e7d"
+    "source": "ed8acd21789c9f7f7cfb73e784a88a95124f247bff2f58ccf3c64558c856396f"
   },
   "Breaker": {
     "mesh": "64bcfb1924ee78efbebc7a03418782880615270487a3d13928bcd0aeabbd3fd1",
@@ -51,7 +51,7 @@
       72
     ],
     "sha256": "c93a719dd5e356eef2e6328821f53949f266b7f26e1a032438be172dddf5ae5a",
-    "source": "7da6a9667e17df977838b99817e19721ec0007fa66e2746a8c3b84e7e6c302e4"
+    "source": "723be0bd057fe3013164f7bf717a40a3b24a0ec00dcfb63bc2a91ea718d3024f"
   },
   "Breaker.Cascade": {
     "mesh": "cd745076217e83b73ed6a70e2c49a396aa00371cdb4d7fdd6915285929ca06d1",
@@ -60,7 +60,7 @@
       102
     ],
     "sha256": "855ce847c846e4c812a33e34a041d6ea148425ea81310b8a4418b45357dbd45b",
-    "source": "28ff7b8b8aa68d9daae752a265ee0a12c758e1e262f188d3ec8b7be09921eb52"
+    "source": "c1a913ad143ed3dea7e554a363bd7a5ba6745735a77bcdd74fcf9fcd17794440"
   },
   "Breaker.Choke": {
     "mesh": "b9ab5cc4c817a8842650e888c915027b086653ec74aa5dc19d8396910d8a8549",
@@ -69,7 +69,7 @@
       78
     ],
     "sha256": "48ba8759c63751007ab2580df47ea96abc2d397f46f52a1e5b0ef5485b2f6b64",
-    "source": "9bebcd7c329877db42cd35b18b90df15cd00430565a76c0453eefa03428b1900"
+    "source": "1007c59a2ec62e45c897f65e9087d0f22237c9c4aab8f581335cfe3f96528064"
   },
   "Breaker.Choke.Lance": {
     "mesh": "b2d3f905c5f8b5bb124c9b4e9b325a59b7e9c7a1807fb542fb0aa420c0c69c7e",
@@ -78,7 +78,7 @@
       75
     ],
     "sha256": "52d1a96cfa577ecc10b9040dfffb9d728b89ad37240db6e4520f5bc0d3bb6d4c",
-    "source": "224e77c80c142f69e7e08c8238d0b65f37baaef6435245f256ddbee22a475b5b"
+    "source": "848feac6ccc3f72493a792a694daed2988961fdc3cc556f0ace1b9ff132d2c6a"
   },
   "Breaker.Cradle": {
     "mesh": "067c84f72fd7e895aa747638727f34f2393e0af250bb1301101052d083fe05c4",
@@ -87,7 +87,7 @@
       108
     ],
     "sha256": "f56ec17bf7d8c56c8055b96d95114900c38e635956f8ad0698fc75ae4a60a956",
-    "source": "25939a079eb70ebd4a76362e6d0d8dcc0e3180c30e2df2bb38164bf5a5827d09"
+    "source": "835a89661dd1d1811e734978620e20372eb292c9ce6af708518edc2c9b55f46a"
   },
   "Breaker.Gyro": {
     "mesh": "4e3e7d6b0ffa50fd5f7eeab5191ee1546a9bac0bffdef62fb4bee2c33dd3698f",
@@ -96,7 +96,7 @@
       102
     ],
     "sha256": "626c2399f0a6217972399f0eb7293e346383116944eedb0baa73ab8fb26dae76",
-    "source": "b4e624e3343a2121e3d85f903cf46fc66a71d7708ef326ac0151837d1de16cc7"
+    "source": "37143a4cdc27f0ac52def1efc9c25a3c183622ba483b6beafbabd6669f79723e"
   },
   "Breaker.Hush": {
     "mesh": "93ae2a6b3c46c5cb6052f4453d6ac87e54492cc29749d750d8f5f1cf5dd52d97",
@@ -105,7 +105,7 @@
       75
     ],
     "sha256": "f742b1f51c4c89f7c04f340ac710f3f53cdbdea5d071620c4df030b8f6de72e4",
-    "source": "54a1454a93d8e9623e3e19c38b146e1b8baf68516126a13ac842649c3f5f2f98"
+    "source": "eb05d7d3350a0a38ff58e7d060ea9e2bfd7d398194289811da68967b5ce05c7d"
   },
   "Breaker.Hush.Lance": {
     "mesh": "895f2b2b6e4cb355f1a1a6d085b1387d0c9de3d685fefa1e46ed5181597e50ae",
@@ -114,7 +114,7 @@
       72
     ],
     "sha256": "7a30a8048e67ff632d136e1f9858deed84650b4ad9abe41f415c563f5c9048f8",
-    "source": "38b7e603a79653e023c43dfe3055385ba13c40993178ea01b5a38752d6cd959c"
+    "source": "b6ae554030d93610a1f9f1e2fdd8b1150bd0aba01833435be9dfd5942d827cc1"
   },
   "Breaker.Lance": {
     "mesh": "2ffb2d58fd7a4e7bfb321621fe34c0df50be9c84b45c15443199f2640947eeca",
@@ -123,7 +123,7 @@
       79
     ],
     "sha256": "88ca49e5a3de3fbe5bc6dea66910fc9664e55d1d013e46821e559a10844275e4",
-    "source": "d05aee17c5307f94a0a83b59c5d69e6edbf2b8eb017bacb20e3b433ad5e9fc47"
+    "source": "ab83e8032165e952a7354008bd1833001c75be9ec811f776d4fe0cc8f63c0533"
   },
   "Breaker.Laser": {
     "mesh": "d738158acb7bba7de1a0316cfb28985932475ed9d2aa0e9a8cd2c5a4df223442",
@@ -132,7 +132,7 @@
       92
     ],
     "sha256": "60dcf403b8c8eb1500c570da88ce79d5524d9bcde9cdb3ddf6a4b237f262e865",
-    "source": "b4b2c90bfb794706804f6d4557522708665d5abe997a7e24970c20f79c0c407b"
+    "source": "90662a26bdc76df75f62c6af7a5f914647a6735871f91f87519e2d81e77f325a"
   },
   "Breaker.Pinpoint": {
     "mesh": "4ad93b7dcf91148b0c4ff215753276081e1c8fec0e32312263c0aac1a280e742",
@@ -141,7 +141,7 @@
       69
     ],
     "sha256": "10d9b205b2e31c87103711c4fc7cf59446cbea4c3b70a7a6efadabba68fb98f8",
-    "source": "43eb8bfa0b9ded54139e6de3f735a6efa5f1282c8be0eaa334d9f2bd4a21355f"
+    "source": "6ac067cadccbd4ba518c96b46701fcb5baf157d69dd34f02f267bf50f660259f"
   },
   "Breaker.Post": {
     "mesh": "67b48d074391f7c0302930256ad7c8273ed1c5d8dc70263f983808dccd53b23c",
@@ -150,7 +150,7 @@
       113
     ],
     "sha256": "2a3b2b41bcc3214a6ee54fa7e17a69615198e27cc1ca82eda99371bb3c7e5428",
-    "source": "090588b2ee8bd2c82d99408dd5be04de88071004e9eb628c92bb307457c6e8c6"
+    "source": "9c7f9a3eb877293617b6c671933df698263aeda4d1516b4f3d71a7e2054e4527"
   },
   "Breaker.Prism": {
     "mesh": "274d0012f0ff2264dda3526b23694e3ad7cdb38901aea2547b9b82a01962fc0c",
@@ -159,7 +159,7 @@
       66
     ],
     "sha256": "114968951a02b5de89e145d386e65b518e5b26f4d9506603eacd41947fc531cb",
-    "source": "a633725a4854d03fb22fef3ca58a7107ce8c83c2efdd7e4ba510c77c87ce8c44"
+    "source": "88491f2ad470acc01baf115f6ae04e9b184b57556d7f86d45ec60357314c95c7"
   },
   "Breaker.Prism.Glass": {
     "mesh": "251c88cf99cb5c0647e18a4ad3ca41406453641a696db7984eef15e5609443a1",
@@ -168,7 +168,7 @@
       66
     ],
     "sha256": "52d8497dd66930115363d4ca330a16e4e77c322e1a28df0ede75acd056d4d240",
-    "source": "c07e75d636e575a602a1788023b4a3834880e74ed3e573ad671babb00d1450b3"
+    "source": "66cb5c4100f3c8a7b4a942c9be65a80b63018f7fd39d9c9d649246cdab15ef87"
   },
   "Breaker.Rake": {
     "mesh": "4317e6b68d53eb1539cf6d8347e6f5677466804980379067bc6f8bdf3ae73085",
@@ -177,7 +177,7 @@
       113
     ],
     "sha256": "eccad4ea17296927869a2ee1a63693175b22e246bd754ddda2e7ccbc7e8bf115",
-    "source": "f6eae1c41391d1ddd4c71f63920c1466c75a407a9acceca3205547e106b591d0"
+    "source": "daa50e5fb3a4819f67979c6fd0de14062cc73b62a10a6469ee51ac0d7dfa64c6"
   },
   "Breaker.Spur": {
     "mesh": "816885f71bc7b7ccb5f7b8ce29079a13f4a483338ee33f3f4db08ea68a44fd0f",
@@ -186,7 +186,7 @@
       118
     ],
     "sha256": "62bc937ba57ede304f06de4ab1ccfe626731e1234054c62cf56987cd1b6cf2b8",
-    "source": "6432c558e4f2d582c702d9e8862c90f9dc34da736915cb8185e090b4101c13e4"
+    "source": "473b2b00fc9003573646c2b1fb8a42f8db2ac2ec8e08ccfff9653e7b6be0613e"
   },
   "Breaker.Strut": {
     "mesh": "0baa7772784e6259aa75e55d85f9c42360b672df45ee4a6824f307e8781708bb",
@@ -195,7 +195,7 @@
       108
     ],
     "sha256": "e191673c3067f67ea0f83dc795a22e8a10ec0cbcd06d0b1c982e2b5cda33fd46",
-    "source": "2c0e88039c89b89103616a66adb2e807e3337bdc84ed80ab2c5552b8bb78f629"
+    "source": "958ad6cf822ec8bbf5733e86d59c090ef8e5d80a553bc594113025429469003c"
   },
   "Breaker.Stub": {
     "mesh": "02ff8b521c17036053c7071ca9b4d30a23f3efd89fb2352db161ec53568feb3b",
@@ -204,7 +204,7 @@
       77
     ],
     "sha256": "d7517ef6a4df2ed40e8a0fee129d00d93a3c93943badb4cb623939f1cd0e154f",
-    "source": "afda46e53099ec518e2e382a4d3f617b71523a0e17164924b6e601c9f9d5eebf"
+    "source": "897d2bb0f7f0f5a7b01b7eb1083203503d0fff8abe2f0ddea3d3a136993f6908"
   },
   "Breaker.Surge": {
     "mesh": "d9a52e5811ccf2aa626bd4f3bc9ddced6abddd3363951082f53c92637501fbb8",
@@ -213,7 +213,7 @@
       75
     ],
     "sha256": "889188e026c01ff65c0f2e00b04d598553a4c7ee6031d8a2c50b2134159d751f",
-    "source": "d4c8afa81a04ea848b0966ba455b54f01c7aebcf0be61ad32d4f4fc756dd43be"
+    "source": "8c5b5debc1bdc5c48b5395bbacd9ca91c49ad17d453be49b521807802b88ac67"
   },
   "Breaker.Surge.Lance": {
     "mesh": "cfa0744e73894d182316570598d8073fe429818c29fe56cfb46ca7120bbe8329",
@@ -222,7 +222,7 @@
       73
     ],
     "sha256": "a55a855133b5067588e5fc8e29075986a9bda55b0ded5f500c7f40f176418c38",
-    "source": "43aeed0ca317a1b6b884af358cca4457067be7d8a12bbba14f8624c36acf9914"
+    "source": "303dc948ecc8f057e490a87f6cdd1321b9c5f2aa4e4d447f104a50fdf8823de1"
   },
   "Breaker.Torch": {
     "mesh": "ba9edebe57cd3c5d3c90b5bc5b5418c6822c5a3f6b8439cce658fe635dd34bf0",
@@ -231,7 +231,7 @@
       90
     ],
     "sha256": "7782c5c9a875bf550f62816c8d9d33be85ab00746e985f0aeaea158945f3b081",
-    "source": "d115695ba95e4a48a5b511ec5f7a13e861b3b917e4f1de8dcce6f0474e8b2f9e"
+    "source": "205be33fd47e02196a306a1f563fec027c745552662d8d79ad52a8d4c0c3f03c"
   },
   "Breaker.Veil": {
     "mesh": "754900686fc897f7689f86f2883bd99725231b53835ffdada75391a61a86de2a",
@@ -240,7 +240,7 @@
       75
     ],
     "sha256": "4327a74b24fe2b81cc140b6a8926a70dd993b5962d7246a76d7868fd8f6a6650",
-    "source": "f7b18160b1b35ea78e4db99495ebd7206ff2fcd24fe90794e0e93dc76134e059"
+    "source": "d69d58436bd27b62190f7ed47951541d63bb39c5940a50dbf8d1e6ae5b6fd740"
   },
   "Breaker.Veil.Lance": {
     "mesh": "36dfa87e08c7e67088f272dbfaa8969889467f95341c3fa6d85da173b53b67d6",
@@ -249,7 +249,7 @@
       72
     ],
     "sha256": "443d05febe7922d0cd243d8d552503ebf85674f8792d5818916a5de890a8fc22",
-    "source": "8cbe7b2d104479af66ac6fa3927a127f82543197db116aca50e8395928d4a006"
+    "source": "4b4cdaba0ec7ccf199f264feac3ea0174d4c233a6664531e36e9bfdbe4c1dea2"
   },
   "Breaker.Walnut": {
     "mesh": "118ab5fb2b19e5d82e75839e0b9e479d4b8217243d5f54e69af6a355169aeeb8",
@@ -258,7 +258,7 @@
       118
     ],
     "sha256": "7b00e2726d29e05331a940f822d48f12249d6d43dcf2f7216dacbe79e18d9aee",
-    "source": "b947615efdeef5f461f27542f45566b7b52b9ea61cffa3db45ef8407aaea5f33"
+    "source": "4489a3cd27934a298fc770bb547f322d76ea06dcf3346ed81ffaf8907ba7d279"
   },
   "Breaker.body": {
     "mesh": "4e04cec5f5df60f9205a273b7f8b1294c5bd048d8d4c00d6171efb9e638fa7a0",
@@ -267,7 +267,7 @@
       80
     ],
     "sha256": "fc286d7b7ed419cbcb6cda4e4f4d3db03ae6d72e3c605afcc1d9b67459a8224c",
-    "source": "f315c3f0354e72e88c9bdbe59f4faadab620d23103f82ab4da861435f008d796"
+    "source": "cb0c3c7d99ddeaa2138e6b434e4b28e3bfe434abd4ed1e00aa86873fd1f90287"
   },
   "Buck": {
     "mesh": "f104e4e54bc111668aa82e82ceb61df6a66ef4aab1eed1cf21b1225521d0e296",
@@ -276,7 +276,7 @@
       0
     ],
     "sha256": "90f072da328edf8e3f75175e1b488c2719ac932599cc1f38e9a3867cae136214",
-    "source": "ea296ceb6bf4c01d8c83661757f4b6b4269043478a04587870b31cbcef069ca7"
+    "source": "5b47d68fc9d4c0c5c263651c905ce99365d295c255775b7c3b3ba138394c086e"
   },
   "Cable": {
     "mesh": "12cf1e31e1477d9097d07b0cc66c8ef3bc0ce9ab27b817eccb0b69069deadc92",
@@ -285,7 +285,7 @@
       0
     ],
     "sha256": "888737e2feeb0c1d08e2063d7130e4f2304b6d49db215d0da464226555ee18d0",
-    "source": "3e1461e78bec889156a7b9fbe942cdc5fab814447187e5f92f3a5dce4e98ca3a"
+    "source": "da36653186d94ccb877426802796342a421b034513ddc28ffd17c90f4af5d0ac"
   },
   "Carapace": {
     "mesh": "128ad955b21a51d0aada5f51fc9ed63fc58651fd32e98023d62fca7143210351",
@@ -294,7 +294,7 @@
       0
     ],
     "sha256": "9b518bac3ab118577ef8901ceb5e1ce8ba3f5bdcb2d480def9286350deebfb76",
-    "source": "5708e52b5cc4720c9c67132636cfabfcc10540ce40fd2314c9298969dff85b29"
+    "source": "bb015d56eb5cfc1da278ab4f874d2a921bb771e9bdb714cdde59013eaa328c54"
   },
   "Cascade": {
     "mesh": "ee331a4159440e2886cb92eac8e2263daae04d6a6d98f5eb4e9695f66f20d2b0",
@@ -303,7 +303,7 @@
       0
     ],
     "sha256": "f20104d71a5846de6624767fa547fff05e35d0667e2b6f4ee3da7524e3c63dfe",
-    "source": "fcf03c82f3c574c6c889689e8d136b360c0eacddfa431597545a9399900798cd"
+    "source": "deaeb52b9d2e541204ed33fdbdfde8987cf9cc6c4324c5f090135404f07263b0"
   },
   "Cassette": {
     "mesh": "2966d3aa122517695df3855b1c08ca670091ca3a946901cf573740010ace19b1",
@@ -312,7 +312,7 @@
       0
     ],
     "sha256": "76edec8f2ca94c7734606dd2c9f355a20fb8a13076324998932cbb1059094db3",
-    "source": "0d1638a1d494d3813f7020c6110b76b5dbb742d6876cae3f2c4e9111f8d9e6b4"
+    "source": "767909c70e3ddf1aad41d3d32b4fd2894422430e07d86eee18f001b304b8ab2f"
   },
   "Cell": {
     "mesh": "4573d4e3e9f468e56baec14e2bfaa132b23b9d9b9364a121d2463cf1e2dda8f2",
@@ -321,7 +321,7 @@
       0
     ],
     "sha256": "6d16fe33f3eb07392fc31ada953005978ace7bb660e190afc99946999a1ad797",
-    "source": "edd2627fec8f1d915ae71129d33f325471bcacc9427f6ba41d3d43343689ebb8"
+    "source": "531e3ad8c6bc2b1dec933cf0669078eb41383940b78ab6c4d4a989ba7f5b3c47"
   },
   "ChapelSlip": {
     "mesh": "dbeeb55690427c0ffac9164e266e89b5ee6633ef93ead7f3698b46ac06631933",
@@ -330,7 +330,7 @@
       0
     ],
     "sha256": "b147ea1c0dda87013f5a447e54b162e9dd7493845e95896544d60703d65b0301",
-    "source": "6c70657da4de3dc31261af7a2e75c2f5fd39661ce0f0853f98cee22ad0e0de40"
+    "source": "4a26d6494486dbbb2d2c00a0a7bf0c362dd46a2759bd7bd85cc635421b56a53a"
   },
   "Choke": {
     "mesh": "f905101edae414390f4b8cbbae31d9464834dd2c2e7f1f1fe047565b799c57de",
@@ -339,7 +339,7 @@
       0
     ],
     "sha256": "432f99eabf35204cafb3b977bc21c154a135f7f5ce1e9c6b5fd81b20c1ed1511",
-    "source": "c42855b74b915aa33e1b1ccfa59158d74fe00dde0b77f4b5fb61bc020d97a709"
+    "source": "87cc1724660fe7be81804ea05b5176af01137a028a683084679d9aff75d369e1"
   },
   "Circuit": {
     "mesh": "6a3999e5daf49bcef2e5c8560aa51875a946961589d2e43037e580a54334dda3",
@@ -348,7 +348,7 @@
       0
     ],
     "sha256": "04b73705e67476d1db67ce0895c8023e2baf4b198d41fc8eb9aef6bbda2a33bf",
-    "source": "26c2b73f385a3b75dfbbbc6fcde8359a1a5d006199e158d234ed0ea73756e9b7"
+    "source": "f22d7f129464c3763f71d4dbcd191791c6375405fbeb582c3f627984ab4ec622"
   },
   "Coil": {
     "mesh": "446b140533e3b0d2735992b7ee2ef1e0ec38c4e370729c47f3010dbeae3b840f",
@@ -357,7 +357,7 @@
       0
     ],
     "sha256": "b5ff0303f35b0b4ae6dfc4677d53cdbcd376a6139aea75631dfd8c3366a0a87a",
-    "source": "2dfb11e9fa89bbb45e092eecbfa08e687f358ea7c6ac7f58f6b09298045bcb76"
+    "source": "4c482e3270c08cd77fa31a5332d6e075ee0e8a5aefda906892b326fd32e87586"
   },
   "ColdSlip": {
     "mesh": "5c006391c9efbc008fe29c6c187f2e635d0071e72c1be421899a99a2424eedf3",
@@ -366,7 +366,7 @@
       0
     ],
     "sha256": "5385c2ea74e83775129e73d8b9f5df4f964fbb9664a62f123008a794487656e7",
-    "source": "83726eef73ef1ab3b2b48b831e160d4c3ec8783d49bf763894729f2321bc534e"
+    "source": "aa62dfd949d84a6d698fdf9a1938468de7e2c2134dba25682775248e324a5cb0"
   },
   "Courier": {
     "mesh": "901f57974ca29a7ab20754897ab799bfba0dc7577abdebb4c689c6b3fbd7d32e",
@@ -375,7 +375,7 @@
       0
     ],
     "sha256": "7837f3bcd0b66973f8c314bf55b256100750ca0a93a8b5fb4c0fd30a26bda722",
-    "source": "c2a63624033d689fcd3a38d2621b954321fee18722eba4fd71a734f60d13e1d6"
+    "source": "793a7b1ec5a66a997565f35d1551ef510741f2464f7922b1d229bd129648cf2c"
   },
   "Cradle": {
     "mesh": "b5ded41d7397748481f857b2d77fe469096a5fd25f1954d72d83226d412ca79f",
@@ -384,7 +384,7 @@
       0
     ],
     "sha256": "f60d4da5367254e98babf64492626ead017e19afb4be8f42ddfc349a3dc87ed5",
-    "source": "15f8837096537ecb98adaa59e765b8661abf14250d5234edd7fcfef10a2a4e1f"
+    "source": "6271f85bdafe87c36f8e1bac069d5848e54a1251d74b04a572947db32e1c2a87"
   },
   "Credits": {
     "mesh": "38a186dc26b5d1408f2d91cc1938ae6eab5e07bd17ccc9757d4d4deae7569253",
@@ -393,7 +393,7 @@
       0
     ],
     "sha256": "a0ba94ebc82792220cb354b4ea5d087500ceb179fd7a45d83f4537910add298e",
-    "source": "248245cedea10c5cb58c1177b28b3cad3578c61fe970b65f0db8b5ec5e3ccbf6"
+    "source": "64fc98890be8919dda0f19dc054e1a0969ff614b771507f8b9f30e895092060f"
   },
   "Damp": {
     "mesh": "b7a426f126b861195ad08c8526540379ab034dfa5db4e4774a2a9b8d5c1bf532",
@@ -402,7 +402,7 @@
       0
     ],
     "sha256": "cff6e8f500ddf921fc1ea6e74ef3d7d2483a3c446cd92447b47e019cb6efae31",
-    "source": "46de588195cff586c09f98bb222047c7e0277e37233e80c76dd2d5da7787ec90"
+    "source": "693b164fdd9d26cd849e7a531e23e56d9d668b6fe74cbe0e782b126d264cd0d1"
   },
   "DiverBell": {
     "mesh": "fc289695e7d5bd1eaf8334034e5dc78d1c8f2b1993186a2b9eeade260da63070",
@@ -411,7 +411,7 @@
       0
     ],
     "sha256": "8da3a2eb03c269eadd8742243bff87929dec8fa1de264cd60bacf3d7be65b6ee",
-    "source": "f0dc69b9cc050e1049eb6bad022cde0bef92b56b6af56633a10f009b23f96903"
+    "source": "ce9762bb651c7352915c2e79eff7652d4f3cf0c50033adc9c6fcd2be5058b917"
   },
   "DrainSlip": {
     "mesh": "8e9403ed2b07458b29c60ad9947eae3cb39c412cf5c59e134b441f09796f1e41",
@@ -420,7 +420,7 @@
       0
     ],
     "sha256": "189b7f39b8153dfbeb763a7ec160431afc79536ae31f2aa39a3133e02d584d0a",
-    "source": "df4fc0eb8d11b3c06f3d30bddac3ca6e6147338ce828fb214c67f7c97e45f4e6"
+    "source": "26f8d8c9ec61c838992033bed961a1709d3d0822674e15ba1cedc7731d1e915b"
   },
   "DredgeSlip": {
     "mesh": "9c2106b9e2b2084b20c2362feacbf53d2823b30884c418182a9665bc29463f74",
@@ -429,7 +429,7 @@
       0
     ],
     "sha256": "9de7c3ea0a02f364847874a5b76ac0c1fe2787e351e74f837469076e4ff7bcd6",
-    "source": "68f8b7dadcaca3a731c6c101c03cfc1ed9cad71cc3851e25d631d458ea368a56"
+    "source": "45e61697fda1bedf71c5787097d8754d86a177a065eda3d571fb89297de9be81"
   },
   "Dross": {
     "mesh": "b8b14567827c643229f9a41defd39edfefca7cbda691d00532a964db63399876",
@@ -438,7 +438,7 @@
       0
     ],
     "sha256": "0dbddac48844a8ce7add9247e072166b08533feb2e90305f23ce9b80445b8e8c",
-    "source": "7033e9680e4e98ac452d6d18a621d479a525209838dc504cab7396c98a633ecc"
+    "source": "47671d41b02ed1c7515a98775fee5dbbaacee77ccad252712676d973b86e93db"
   },
   "Drum": {
     "mesh": "43e4d35e1b27f6a05bd74ba6ada03d82b6b96f421af82e93d8ffc98bcde34689",
@@ -447,7 +447,16 @@
       0
     ],
     "sha256": "a93cae5f94c1a9597f185e5b1346aa676f1c027ddc3511f7e6039992a4f4fdd3",
-    "source": "85975c98595bd95477716343dc9c396f96887b12b6c74f360ac2a0ce842a5198"
+    "source": "ee2ec2538e7fe43219bbb9e21932ba6089124ab065e1eb07124b6278d8bad7e1"
+  },
+  "DuskCoil": {
+    "mesh": "c9cca2a86836c928c75684bd20351ddbee05d8e0b67b89bdc26fef14d44a0f62",
+    "offset": [
+      0,
+      0
+    ],
+    "sha256": "d203888145d45fb0b828de45adfd2e9bfe9152b356da189f081699f69a52799c",
+    "source": "f21f1c91290ed497bc9b584043d246b80af5306a200a35d617c8d678139ed433"
   },
   "Echo": {
     "mesh": "2f7f0a44720a776a78c75eb7c86d45680be0acdb5c316dee2982a951f8986d12",
@@ -456,7 +465,7 @@
       0
     ],
     "sha256": "197aa96cd36ef8e7e44ddc8f39c1a8ea106c828de76f640ddea9aef6b310b1ab",
-    "source": "c495840d443069d16531c3e86947a3349b558586e06e766b218a2d84a10bcaa3"
+    "source": "0d82281a54a22a5b475d50fb78ebac5cfc09e84623c23df8245da1576e4daf35"
   },
   "EchoLure": {
     "mesh": "f52eb1869657c2bcba26b8214d9593a2b20de4b86fea4d84304582588ab20027",
@@ -465,7 +474,7 @@
       0
     ],
     "sha256": "27db26b7ba0acc4f9558ca3a72a31a28569bf558d92e5aacaae36583fc9f0d42",
-    "source": "d30abbc841bad2f0f5ca3a4d5ebdc001ebbd407bfee8af45ad96e5ff4458d052"
+    "source": "d301a016f45b80662cd6793cf981f19521f798ad2e1fb7b6cbf4339dbd6f0a1d"
   },
   "FerrySlip": {
     "mesh": "26730edc253f43d33ea195556f59c8599e9219efc798b99a95fe8db811f51c2f",
@@ -474,7 +483,7 @@
       0
     ],
     "sha256": "4c1195090defbb5769893df669d68f21c8ec73ff09d193195cbfd959b464dca9",
-    "source": "5dded50ee57750c90e2172a98cb17def0250082a3e05556f240067f71353bb44"
+    "source": "979ea23caa951c52ea808868c0dd3ef39677d894254430e6c50c94d26af85109"
   },
   "Flare": {
     "mesh": "7e37cf73ea2a656487548e38e2ebdc19b9764498d7416666f012e9071c16edf5",
@@ -483,7 +492,7 @@
       0
     ],
     "sha256": "dcf550806d5586465d789920011c3fa061e8a9dee891935a41062de095154671",
-    "source": "48f94a64ff9db8ef8ac71e2362e127cfa23cf641c896fd002141ca43d966d1af"
+    "source": "97c9ba493c17d3a3e13f687fb42ff30a444946b02f42a5fd3cfb7538cb26a510"
   },
   "FlareBulb": {
     "mesh": "663467501c756fa83318976832db7b2d7fe30f520b89b58ff00abe72bc76074f",
@@ -492,7 +501,7 @@
       0
     ],
     "sha256": "69b5c3b49961083104c8cecef6394dce4abc8300c5b7e847148c7ce9c3175f3b",
-    "source": "f0e1ed1debadc5895eb30bc48ae3bf8115035c4e2661847d2ca1f78c40d80726"
+    "source": "1b604defb7c33526385f717ea8673bd693612512c30d7e22c7adc9f6950a2ec6"
   },
   "Flux": {
     "mesh": "cbd0b0268a8c8673723a03803189c3f63f0b54db495d3b57b867762a9d3c801e",
@@ -501,7 +510,7 @@
       0
     ],
     "sha256": "f9733dd48165e2adfe0dde3b3d0848782da9e90edc181aecd4c7ab854d8c34e7",
-    "source": "047bd2cef848408a98d6555713e378c7f074c9a79ed725564d0d8d631cf1789f"
+    "source": "aebba8a692f5ba88fd581a86bf07e007340ea9b0ca1ebd9fc23d89d1b8030a68"
   },
   "Flywheel": {
     "mesh": "9fc5890a9becc20b6ccdce36d5abd9a3081ac6cd31b8ceda8f6792a0f1afe8c9",
@@ -510,7 +519,7 @@
       0
     ],
     "sha256": "185e813449eda83413fd030c89af02f9bfd4292840390cdf7db6ef6a6597ca06",
-    "source": "a24bc1d3378a83f443c2855c89719306d3bfb43cba335ef2ef136c2aa868b506"
+    "source": "21944654655e1d36b848c2d68e86aa8adcc7df4950913496a7f77e058970f178"
   },
   "FogCapsule": {
     "mesh": "6f80bebf0cc17a0a052453fbb42ec14e6fd8a9a93bdbecc4422359e12348a6e1",
@@ -519,7 +528,7 @@
       0
     ],
     "sha256": "cfb87912a816f891d54d34397a48028a36a8c0c9d834f7efd81cd7881fe9030c",
-    "source": "9d91f7679d38a2a417226e7eabdefb2efcd349b257106f56d81a1cd23c20e91b"
+    "source": "78874011f83a64a22d492488f48ca82f0637b36d03e79630e08e989f74e91cc3"
   },
   "Fray": {
     "mesh": "387bec07fa3767c78f28a7169a3dea318ce6ecd9e1413382e3eacc8ce847c1e9",
@@ -528,7 +537,7 @@
       0
     ],
     "sha256": "437d8452eb172cc7f0c4adbb9e195a4ca8261ebf4e3b1f9b901406f223daaee8",
-    "source": "139f193707e4d336ebf6e839dd1ced7763d3491cb51efbf2cb34168f87a0b87f"
+    "source": "f81614ef95ee16374d864e46ea845a9436a99e183208177830a24248ec86fee7"
   },
   "Furnace": {
     "mesh": "7aebc504691008b0df1495cc7c376b06d538888fe70939cf55bb18bb39c41257",
@@ -537,7 +546,7 @@
       0
     ],
     "sha256": "4fe57edfd87bcf744804ba257435498aa267e4ede17ff9ed5d8c1b229ac89c2e",
-    "source": "67c7be34c8c3bca2e78808557d425631a0d033e34885917a8d74fb6c4bb0edd6"
+    "source": "626481b60d29caae330b018f47582a483084568caa1f3275eead38b9651ca1a5"
   },
   "GallBladder": {
     "mesh": "145de0558fbed18741c01b6a52aceed20dbf6899b3d5b64188d74e6d673bdbc6",
@@ -546,7 +555,7 @@
       0
     ],
     "sha256": "8523c2543580e6130cac9999fa3dc13065c02ed07bf64882aa40d9a7c0a594ef",
-    "source": "9828afed1118790959b7a91b71804a54cf05a5814637c6ba93e3140986a8cd0f"
+    "source": "ab1506b06ee8a3030c02144143b9ccefe92d3e0007fd7b6d3a8cd7fb28f94579"
   },
   "Glass": {
     "mesh": "2371c86c2ae05b45cdc56c512835e3505b0dbca8a3d34995cbe63839e33a272b",
@@ -555,7 +564,7 @@
       0
     ],
     "sha256": "3066302b9944f01f895c5f00f689c1a18dc01dd4652fbf8877f6804cb39ef0dd",
-    "source": "4d5937355b0c816847a586c9b5c68693455c0065c0bfddd2417a5ee7d18ccc63"
+    "source": "2bbded7f526d9f67a783c40ecae62e781940d139e5260c75c3c4476cdc9d6328"
   },
   "Glowstick": {
     "mesh": "baf297bb02fc05a416c54ed541e5ee285618f7d4d7747dbf2a250fedb4a008f0",
@@ -564,7 +573,7 @@
       0
     ],
     "sha256": "72e9c1c480765e3cb17c2c14daa3e87ee333ea8a2b209e0d7c0f23c0f280f07e",
-    "source": "4eb3d78525745d36dbbadc3a4333cd294d8cd87f4a4ae1b6985743bf108517a7"
+    "source": "1b75d09f9297dcd8ab3d3a2bbd979b5f9200859b967c86a3e3911ff211fdfdc5"
   },
   "Gyro": {
     "mesh": "6ee40eab5745b35bbbd9d809105c1284444d7f6781c7e0f618e7278891e3bc20",
@@ -573,7 +582,7 @@
       0
     ],
     "sha256": "dd2608bf1a6ae43154683313e8f873fdd24a84151da521a13397aac3ff4098c3",
-    "source": "36784d34e46f06a925be7b75fae1996501c15006fcdef4ffab6f24dc07a27b3c"
+    "source": "bd53c50e8d24108d54a9bcc52993997dc21460bec286ec7d8e0b59e64241a1fd"
   },
   "HaloEye": {
     "mesh": "83b8fe32f2f493072636f18b1ddf52f45f3739f6b737e647954a8d5301ed6aa7",
@@ -582,7 +591,7 @@
       0
     ],
     "sha256": "900d8d604e3a66e2ce43da5b3e14541d941988d48c3d86e10b5e6065f589fb42",
-    "source": "a2d2895c69baa3995eaf8ff97871f88dfeebf28503a5fb289ed900c5c3ab1ce1"
+    "source": "12f7c856824565af890ffd951e20fecbc50519b7bf2bb39336988533d9d298d5"
   },
   "Hauler": {
     "mesh": "844e4f6ad123563b2c00651d78fecf971eea1e289c8ffb3f1cc69ec616ae8e26",
@@ -591,7 +600,7 @@
       0
     ],
     "sha256": "8e0052928dfec5c5823bee5b66c0d5733519b561d50881fa1f93d9aefadce8a8",
-    "source": "3c26a7f0e9279b318d672572bb0513c4e37203dbbf9287d7559dea87b42dc4f5"
+    "source": "622e6c937426e7219f4003744610133871fae1573a40af35420fa4393b6d3618"
   },
   "HeelMag": {
     "mesh": "ebc7e1da59528765824f43d5cf33a075d0193171e62b6162a4dcd3d6312c56fb",
@@ -600,7 +609,7 @@
       0
     ],
     "sha256": "8d6e72eea6c511e6c7945e04eff6da46d51ffee38ca4b4d3c9dbe9c964fe9bfb",
-    "source": "8259d0b51200aef82be965f318ebc7fa6b829e315b84c5234e679ebe5cc16b3f"
+    "source": "15b3d373c41ae3163e24e70b68e0b4647ce4df23edaa45cd727921d5d97558f0"
   },
   "Horizon": {
     "mesh": "16af1c0cd9b13c7257a22455e028c3f0be465da16f500357443d5ad1c8c6bc81",
@@ -609,7 +618,7 @@
       0
     ],
     "sha256": "9cb58054d685980f3bc521397fed2552ec13f55c5d088d0f74ada21bd1365c92",
-    "source": "6b6bb64ead3ce3b8518d816730444c96ab1c9b97dbefdb4e4c76c4fff7ddd2cb"
+    "source": "98e67c9771138a84190cd985cf8de97b3c018cf70ae6cbafda3a5388e431a247"
   },
   "Hush": {
     "mesh": "5212b029e16f1ff91db500797a3f1ccbc3e00817e7b4134f98aa4b3a3d9e8dcb",
@@ -618,7 +627,7 @@
       0
     ],
     "sha256": "6412b89d49dc8c52a6912c19ec7b3bc7c8ba023148956c390eaaed934890c5bf",
-    "source": "bb90c928d109e865e5a5281e5f239e10852f0f82c9665e0f298158c7acf5a4e2"
+    "source": "c44e75f552922c2084d5f1f183aca1272efcc799825cdb1c769356705c5cd9f6"
   },
   "Idol": {
     "mesh": "1b1ccd98e61c8d989970cbd5291185a2d125f7ed23516c249f6679221e57aac9",
@@ -627,304 +636,322 @@
       0
     ],
     "sha256": "12a35bd82e05be1c87f0b58c1ab8378247f1019beb8ccb3c9ae5e1a12485a6c6",
-    "source": "6b6beb0881048b22e873f1b0b3600ce4f7f697e71fab78ad92a9b8aba5bf8a33"
+    "source": "c16389a4de209a03d609d92076edec1e5d97bb6a2dac6795269679f577b5bf4f"
   },
   "Keel": {
-    "mesh": "1794826d9ff6fb18a8a1abd0a9fde9b6b0482a5563c86f0d15287e488f9d32d2",
+    "mesh": "d0dea728c862100ff324b19dbf65f01898d5e6b9030b9b77daea7113623d947c",
     "offset": [
       79,
       71
     ],
-    "sha256": "2bbc545129d66002547f379b750b8166402453ef38eded1d97693ea08f548a8c",
-    "source": "f198764d294a60ac07ed6a68e564a23366b3f3906ebe6254d2ea8506a8ccb0d3"
+    "sha256": "db80b02491bf12b7302a9b64996853088c2ea08a9583bf814c67d00ebbfe05f0",
+    "source": "a59afec5154ddced3c271970640883847d149e85f45686feeea541a76ce338f9"
   },
   "Keel.Cascade": {
-    "mesh": "bf24658b29aefed45424f39ee6b596fa007e6f8e359342aa6c8ad7bad61bfb68",
+    "mesh": "719392c434cd0a2aa5f4840f4947a68d8fa6b5b35afa00f17a2f0cf776498b52",
     "offset": [
       214,
       100
     ],
     "sha256": "a66da8b9f5054210865222ee8112b3ac493bf9e4e28fcaf775f99676af220235",
-    "source": "366eb7f87d2dc144be6fb5dd23879bff331b9d6134bcf35327d709cfa5c0ec56"
+    "source": "c143a9cee14d7c354cdf646ca493ec0d56a50c1de49743e42136ab1bdd1b75fe"
   },
   "Keel.Cradle": {
-    "mesh": "c71e7475f27ba0dbf2363b5ffffb2f38bbbf53f54b2e82cab1343b2fd5512b49",
+    "mesh": "7be426eae42783b9020f7e997460236e8f5552114051973007b510ebfc25343f",
     "offset": [
       230,
       106
     ],
-    "sha256": "48955b2008f575e5f8c88657d1fbac8028ae066d5ea24d8483a8a1c6b7492749",
-    "source": "a912b30de8ca11931f792222815a112c45ce9e3d00502cdaa2102eb54591679b"
+    "sha256": "23ea73919972d22d0efcc60f93e0309a8f78818b0224d4083c294d5562897d56",
+    "source": "ec9e587330f09c56d72a09117cc7823a0c8135fcacbc3589391a46f519686895"
   },
   "Keel.Drum": {
-    "mesh": "e668f19ed3d2b1dc1d29fd73a2f50e55422c8ed72782ca573e7eb6d326f69d15",
+    "mesh": "da3f42dcd42be2584d922d17c1aba562cb3a1cce96404a52c771c4b92c0edb16",
     "offset": [
       189,
       98
     ],
     "sha256": "6208f2648f60051c843efa1232110dd70ac4a881c9495b04e2ee5db4e701f1d0",
-    "source": "2dd9d3e70e9d49ddd4ea203bfc1105c818d7cf77309e3d421dc1d8f3a9c70868"
+    "source": "78f2a440610d214d1832062cbbd54fd13f53ccca3b967ef9994455378a152a5f"
+  },
+  "Keel.DuskCoil": {
+    "mesh": "e6c376e0231d94b587911dcc248bad4f8747baf57b09408ea6fc93e52ef479d7",
+    "offset": [
+      138,
+      87
+    ],
+    "sha256": "ff8a0f11c7970263d5803e1847764dd3ac1da240aaa4dbd939ec39670a610b84",
+    "source": "4c61ce2f44bb15faa4248a71c33607b444832b5a9754fbcd882f4a49814199cd"
   },
   "Keel.Echo": {
-    "mesh": "b3b089b3a10ad1ba971662baeca06e9036e05008d61c32ed8fa643a7d91a4468",
+    "mesh": "da54f802e23f66358ed32423bd7ac41f2536d04800d5b588dabb875816b2bb5e",
     "offset": [
       217,
       100
     ],
     "sha256": "cb94ef74d118b8d24f2cc69e973eb85b33e51e6460107f6413117683502de2b5",
-    "source": "1148b887f37b9fe236f344ca89f558e862f9e35b7d9d9a0ebdcb5313dd9e9286"
+    "source": "ed668cd0930309103431ee7267830b19ba7afbf4b618b47a6107a7e92bdbf9a1"
   },
   "Keel.Flux": {
-    "mesh": "441f0c41aa5ecdfd6e94559b181276c57a0bfc40c41191d25c5e7343e52b787a",
+    "mesh": "8142945137db6c97079dafaa5ef77dbd2913547a640e60d4c2b9051f2ba0caff",
     "offset": [
       193,
       96
     ],
     "sha256": "fa42efafa627622df4e40cc8111892005c8125aa02b4f48a85923a43411dc1e2",
-    "source": "30d024d0864d9287605c7ed007e76e3c36de866085f14db8bb0225c633109e20"
+    "source": "f8b73cacc8eff393454620541cf522c3434f253b7649324e1bbbf2b4cd239cf8"
   },
   "Keel.Flywheel": {
-    "mesh": "b495f9ae75d487bfe18363c0b197e06403952518c843b4a366b2b26f0f3c8a00",
+    "mesh": "1a585c3e610576c6d7765f929440767bc671ca99d2d011a727f1ea88aad7597f",
     "offset": [
       194,
       97
     ],
     "sha256": "ec00988c936b4d134ed9c30fe92fdee8672bddacc9c5c6356b842c53f82cfb4d",
-    "source": "ec5a376e8bd1380db65caaa1d56ee7c15ec34961f07288fd39d249195807962b"
+    "source": "99068375b5c9c36667512be113e029d9001daefe1eca5d28d2c007f410763a87"
   },
   "Keel.Gyro": {
-    "mesh": "22b45c9ebbe9145d3701ddbeddc0d1e87b105fa62f0c04d3cfdfeb47074b810d",
+    "mesh": "74a7bda27e412a856282cc57dca4bc36b66c3904483f368578fbe324d2823037",
     "offset": [
       213,
       100
     ],
     "sha256": "4e4593886128f50687c02f695a24c23f0d0422c6e3c4c2736bddf88d45eb566c",
-    "source": "c90f1143041c286daccfe98777561e2759e8df09aa8f5e50e397dbc8d65a1307"
+    "source": "c8016b508550442b675b5019455d606496bb7d72979356422aee0f834050739f"
   },
   "Keel.Horizon": {
-    "mesh": "3ae061022e242755774b76275f24d08bc347bd2a96fdd63220580d8f8a6fd59f",
+    "mesh": "4c54fb713df497b5ee3bbf49d86af968562d455f02b9727497598298f4626354",
     "offset": [
       171,
       64
     ],
-    "sha256": "4c3230f0b1176bf66b479733b69ff768989c903c7f9d2f1211b1f1934a487205",
-    "source": "8f3355d0aa4e085b71c413033ea04901de6f2bcd360c5477d5178de639a0fd6e"
+    "sha256": "afd000214304cea5cb0b94729c2386b1cf2a5e8ee434bb785b00408e4aaac7bd",
+    "source": "17d9c88f70e50e396ae67c05800031db749f2293648fdcb1ceb8694d7d36d601"
   },
   "Keel.Hush": {
-    "mesh": "65716bbd6f76d7d3ac4ff9b26d662232ae1b0e121fdf49851f3856050262f462",
+    "mesh": "b94f7dd4580556f8f872f287fd3a3d12e16352ebb36f0158c1f93d7a424200b4",
     "offset": [
       53,
       73
     ],
     "sha256": "30320f58ba55dde214cd92973b530b87a90a84fae2b02649cbc112a4541d80d3",
-    "source": "3c002c5e41a4d8d08f4cdbdb1bebc00f74c22195ba596123b50cb327b30b46c9"
+    "source": "bf00a4f2994cb2fa7a1777b75b569b18b9d0db5718c060759a0c0566a45bcac6"
   },
   "Keel.Hush.Lance": {
-    "mesh": "fcb84c84149c61dbcb19ba80ac692391082686943de2eba1137b614c270d2e0a",
+    "mesh": "366f1e6e95ad1e8fe0aaea7558e8befae2d0444beb332a2b27d4a5583e5cfcf0",
     "offset": [
       23,
       71
     ],
     "sha256": "6f307e192a74017584e9c2f530de8a6290db9a814093942810affd57341af869",
-    "source": "b2f557ea7f2091301999d9e113263afe2cc0929f7b780bb842054b44cf1b196b"
+    "source": "04823c1d33f6958912fe60a89547b6c0f9ba9da4ed2250ede4b362e6e5e25550"
   },
   "Keel.Lance": {
-    "mesh": "3b9320c20582c2fcd01676585920fa77bb41617f393ff164542a866b0098199f",
+    "mesh": "53855c8c140db54e9f901ee5c87cee89ae0013647845ce4950f99121525592c5",
     "offset": [
       49,
       77
     ],
     "sha256": "836487643b15671199157953f8065d4acdd698e3191b97cc80d5393a8990e889",
-    "source": "b8e26d5664ab12d4ca6471bc6bbdfa8dfa9913ebf80c16effe887b88f665cbbc"
+    "source": "45f5be193a4908543eb544140e193bc4fc69b72f0ad18193c98a742f80a97f10"
   },
   "Keel.Laser": {
-    "mesh": "f24ea6274192bb522ad2e26839b04009b2e1a54f7b0a63dee431814cb9f56075",
+    "mesh": "2136fcde4cc58e967a05dfee2409c8c8540a6890756d1d28bee8423e049263d6",
     "offset": [
       123,
       90
     ],
-    "sha256": "d7168e1079422bd66dd6ce07e318fc58d30cc401ab1688a474f349b6266fd7f2",
-    "source": "6b6452a75a0f0d6f47c210c5cc9b7748717cb99174ca6ea5ff8463f4d94070f0"
+    "sha256": "9d020b5b48cb5198a3f1776b5c5af78ecee0bc91314eade8e82768ff5ba8df55",
+    "source": "f0689151f56714dfd6b0840095e0e487eff03619014f3ac5ac9c66ec6ddc0ced"
   },
   "Keel.Oracle": {
-    "mesh": "f65dccb7bfaf2c3d4b5fabc47bde5e3860953f339daed34b5973a869e74d580a",
+    "mesh": "f683def2b20fa10efb906692915094b8551ae11cdc6ddb0cc89189c498b7240a",
     "offset": [
       181,
       64
     ],
-    "sha256": "faea248693049dfad482762814505f57e735ef433ceb8c54dfebaeeb98ad471e",
-    "source": "106d8ce46c91626822b7889f5269e2dccc2d15db8390e6af4fb886d5b8e4ce9d"
+    "sha256": "5a6ebb69ddec16b767c108412edd94cd790c79748958db49c1a41acfc3cafece",
+    "source": "d3e8877ae8ea224dd1e5b3a54d14fd39bb58571a48b1d842c4a7356b8d7d3cca"
   },
   "Keel.Oracle.Glass": {
-    "mesh": "35d8c0b080b24809e493db778c8ffe9d3abdc74bdee3d33cd4caff3596c14383",
+    "mesh": "e8aa0af2477d8df24d4bb0ea70a8e623b9c5c69a63574f89ee04ae2435edd3b9",
     "offset": [
       181,
       64
     ],
-    "sha256": "c5407269176336198fe5f9f5c1174bc1d05da272ce813a39d0aaccad907f4b63",
-    "source": "7da835a7eee5f8ab542d83598eb3edf454e0e08696f7211e4537d953f5e52b6e"
+    "sha256": "08a69a31ac9f434746b9e61807c02dbd04efc4e358f494a995cceca609291abd",
+    "source": "7f980af247b26c03240aea4d6c2c8a4aee0aae74a3827eb3cd31ef14c75592fe"
   },
   "Keel.Pinpoint": {
-    "mesh": "0d84b8916ea9f7549ebdcff36c6a68e318893d7a9714d765bdd3b8f5e487819e",
+    "mesh": "0eb2a5288c5dda243166cb6d8bf432b49841f3574f095bf5db7e2f42cd6031b1",
     "offset": [
       199,
       69
     ],
     "sha256": "2de88bdd9ddafbeee01f56c95a0df94033a8746bef17dbc50dd3372ec73b421c",
-    "source": "1217edb140a1bf3651f353fa6823394afdac5c591dbe1326e3b230cc03d5081f"
+    "source": "f6a0da26a7144c4756e2537ed83ea36a7182397ae95e9d50f8abefc484040117"
   },
   "Keel.Post": {
-    "mesh": "2c7c3dbcfdbe7ad766862d85be6b24ce3315ccb6f464ba84fce4d4c7774be7b4",
+    "mesh": "60593f7ec71e96b40f2a665618314cf40e1f17e0b5b2060834014f982e9ad384",
     "offset": [
       138,
       111
     ],
     "sha256": "9243fd00b4f1f610bfdcc7af82018e1f4803527a626e7ce561ae55d8f1c11705",
-    "source": "445fd361d97c147263d3668ecb6e31df7153d27c5af25fad0741a21c5c3a5b19"
+    "source": "922fcc97ddb1045d11b45d0ba678f094fe7e665f7d5d67dfb06464f9cbbae449"
   },
   "Keel.Prism": {
-    "mesh": "2cd6e9ab94d74988d850f46457dda3368c4b7a59204d4770de7affbaca9aedf5",
+    "mesh": "949148a6b4afd8cfc64306b9f4811d788f197bbe9cd351618b92108847cc9e6f",
     "offset": [
       198,
       66
     ],
     "sha256": "ffa308081fdcb7a9c484a1fba9ce9d6f45425ef91d98c09054c32828036d07fd",
-    "source": "a58ac8aaf66a2a63e18e0d97d3a35dc5b3fc0fdbe4cf4fa224c2fe2ab900f89b"
+    "source": "32c6f766be424c966f5d6db9b65839fc15b1c8cb26cb437bdc1e7a3c0d97e1fc"
   },
   "Keel.Prism.Glass": {
-    "mesh": "d297bec3d96714cd542f1197d6ee188f255c18e0f2868b5cb94fc0a1a121c5e6",
+    "mesh": "07d773882aa7d1bb41c472d2462bc0b842c52e98ba98fc41df54c1aa68422aec",
     "offset": [
       198,
       66
     ],
     "sha256": "004fd43e9723ef0dd4dad5953a95cef141fd1fd5fceaec65d030bc6eb270c60d",
-    "source": "083e059bed3b696f6d7640db64ab529a75728c1ab8efb5e311651bb07cf6105f"
+    "source": "2e64ced6d00ae98545dcfd54fcdc8283a2bdaba590944771cdf94f22f5e54914"
   },
   "Keel.QuickMag": {
-    "mesh": "78eff0358c9cf1385e8898ac9561093585c7d7d29e0e5bf7d24ec08b425cb4ac",
+    "mesh": "584f73ae14417dd105db1eaa7c31530ab458c5d0c71dcd15a8380906c3c2c835",
     "offset": [
       173,
       136
     ],
     "sha256": "3ded80a74e5f0fd5c9a4a9d3a536f410825244c749fa6cb61ac5fb0eb3d4227f",
-    "source": "3ed03476a7461340b2796080b9c0d5d8d792ab0736c237d364a91f5c18367b93"
+    "source": "6c27c447ddf41063e44e78b1a9f2bb7cbf53d0e8218291490dd7c62e488835a6"
   },
   "Keel.Rake": {
-    "mesh": "5d581b8eb0155cc04fc0192e9123858198c055443dfdf491d51aac5afcf64f75",
+    "mesh": "de2718752c83e811c3cfc75ac86dd929b3bbf68cd84fdbd37f12ad7a73219d90",
     "offset": [
       136,
       111
     ],
     "sha256": "f24ac3900635f5025e496f89d6768ee870a8637ca5b645a9a700d8594f9cb9af",
-    "source": "5ad2e0ff77c58616cee2e1542a191ac0a43d92812165dc8a2a4249e4ee5ea7a2"
+    "source": "af70b8021d81b7a789b2ed089f5253e3694280ef8fdac9d34ceca03e5644b88f"
+  },
+  "Keel.RedlineCoil": {
+    "mesh": "3b8c31bff0d1722d3920801a8e2e8809e8f42b0ebaa5323e722e754ffa19196e",
+    "offset": [
+      138,
+      87
+    ],
+    "sha256": "51182510b33980cf128a5c44df7f0f422191e7728b73b38fb6f45607f1a361b3",
+    "source": "01febac57eac2fc8bc39b864fb73eda9fe8aca57a3984ab872e6e63bae0b417a"
   },
   "Keel.Reservoir": {
-    "mesh": "5c628e95013eed0f27109c349ab9d6deaf2fa8305e59396e2a5e4af237e93ce5",
+    "mesh": "08db3031f55381250cfa5388b1a68603094c5117dd65866c4f414c4141dc5ce3",
     "offset": [
       190,
       100
     ],
     "sha256": "8c672246a13736a3bfc5119ba5169825edccccd459b33e505e50a3fb9d4995e2",
-    "source": "884ad0a8695d1d59d96dc4417ecfbdeecd06b4c4297bbf61ee6d1f8b5e5d05b7"
+    "source": "02dd17f5118d83cedac88b4a5ace8e19eb0665431f36c52ed7d107f1079ff6f4"
   },
   "Keel.Spur": {
-    "mesh": "00d01748ba5f6f139746060625e850281ef0cabbee0236823d7875f1c55be3aa",
+    "mesh": "cc747ecaa1c48a86e90979e52cfa16061a5bce376a26fd2a55657ac85cd25f39",
     "offset": [
       211,
       115
     ],
     "sha256": "1c0b13ea6fa963883e97d15ce6248c47ae18171576897cd488737dada5f620e4",
-    "source": "5a1c9e33aab07cc8cf7f296cce52ca8f2fdf0bfa0a98eefb6d8d60ca4072c3bd"
+    "source": "cfbacaceffaa1ebae68499786b474e68ac7b79605e22f53c8b41387bb086ff9c"
   },
   "Keel.Strut": {
-    "mesh": "43500ef0af7f92c9a1d950ec10c5b2be7f5c667ace1b69469ba847218b672580",
+    "mesh": "93f792e4de34940d4fbdc2fc71e8b993b76d9ee73dd383c2b8986013febc0f06",
     "offset": [
       230,
       106
     ],
-    "sha256": "76d3c63ac860e8bef34809f1aabd47c3c4c7239459d64cc2f7aac99e5c49dbc2",
-    "source": "69f374fc0e0fc772c40e6687ca214579901d003a046bb0ac00876e3032d9b914"
+    "sha256": "0751eff243430eaf43ff2999fd8ec589b0b86d2b489f1d66e159b59113a807e3",
+    "source": "b253f9ae992bc3ee739d4297bf50cf805a33df21afcfd77d7e198016581eb4a2"
   },
   "Keel.Stub": {
-    "mesh": "9f953f8cc325759d3f2a4d2ed5abc8b7c0f474ef354564398d819ea2c56d13fe",
+    "mesh": "db1d5a9d05c854596ee3c5633f5e79a4857529f068cb4b411b38b3fcd3470be7",
     "offset": [
       78,
       75
     ],
     "sha256": "e5e17c8f5d9607b2530d262298efd18aeb96f8fd6ba94e4d41e611632b1aafee",
-    "source": "2066fb59475c38960139054ba2a252788f75320b267ca522efcf05a0f116384a"
+    "source": "b4a98e407ba689e8aee1bffef178228643526767e5ff63a692c6e05f43656e31"
   },
   "Keel.Surge": {
-    "mesh": "988b28ccc2c774e21798b56cfaea14f28720b7cf55a6e65d6c84a9dbda7926fb",
+    "mesh": "6d3b91936c6ede3afa32aaf112e59470102e2d565c3f6c261b795804f1c07681",
     "offset": [
       58,
       73
     ],
     "sha256": "8b5d12b7f79f508750927309d555bb9caaac5da6dae1473280482e2e2464bb94",
-    "source": "79e053d3c17b3e3e525f33aac1f39c571147d966f7c61c70ed5868998bbe1ad5"
+    "source": "ce09c3b9248884119c2e5562d04b9cd585e11bbb6a129e61810f4a060b7e41cb"
   },
   "Keel.Surge.Lance": {
-    "mesh": "9161f9b69b33ce47ca3858543cc712e6193e56dea19f74f7b31b0e2cc599cb89",
+    "mesh": "0a1434eb329f620117bd074f3686ee9ba1253f5727625c256b5cede037aa4a15",
     "offset": [
       29,
       71
     ],
     "sha256": "486883c2a46b3f646a2345cf8d6db9e069541c27baf2e7a9b3e379b92f82232a",
-    "source": "66bf1dae595ee5e53a8aa9691f972e98b00d11a017812eb24797721a9bf1a4ed"
+    "source": "6a0daa0abb21ada101bbf4fbadc2ab840b293de5e687926fe770277096649b2e"
   },
   "Keel.Torch": {
-    "mesh": "4b78dc90c9a779cf544e38bc5aba3a5066bd402efdbe59786f8e138d0444a1f8",
+    "mesh": "8031d34a2d633d91c3aa5f739294c847da4a7453cca8dc5e3bf2fec2ff1d9993",
     "offset": [
       123,
       88
     ],
-    "sha256": "10849e20802a1765dd6cbfb96eb73c30c381710ac174b3ac2e0a5366ef40f5a1",
-    "source": "462f888cab314a7e1cf6f86bd0c77953ef4ff02a3c39e45776f3adba1e9752cf"
+    "sha256": "b433c372bb3236cb437af34786f49b34060082336955b27485aa487cda02f450",
+    "source": "36fd9a8d33898a42c5405b393f939f52844ee1ac6536912735624a420f0506df"
   },
   "Keel.Veil": {
-    "mesh": "b954498ed267e084cf514fe6edefbc23d6c69a96879790604560bde4ab528ec2",
+    "mesh": "3e58ce6566fb77b40360e8e4e58c244679b467b9df390ef866a7e2f6204e777f",
     "offset": [
       41,
       73
     ],
     "sha256": "90737aa5c3f89d945457966c146a949a38c8cf82e6930e3efeace46aa34c6934",
-    "source": "bff4db31b7bd0bdcdca387b0de82817e1c37e2122fcf6306037d9bbf308d76a9"
+    "source": "7311513a7ad0d8dbe1dbc7bb2c9c6bcb0d7db3721b59e79b4857658775761798"
   },
   "Keel.Veil.Lance": {
-    "mesh": "5a398f0c896451c30e05d0d6cc8419393ee9cd67a7257f5ed0fc1a532608e678",
+    "mesh": "afcbbb7550e00326dff7ac79edba57fe96b86780117967d03f2eb019caf96241",
     "offset": [
       11,
       70
     ],
     "sha256": "6f4f2109e3fad7a7f83e38aa2e91e857fb1aa9a47823283d3ca09f4b12d09af6",
-    "source": "7b58ff0a7240c91807ac03b3acc835c7a075a96b8146fd059069580f4eb24ba9"
+    "source": "b3daf954943ef692f2e90ecafc41544ad40fab729340f7896852d7c650a80eea"
   },
   "Keel.Walnut": {
-    "mesh": "ebd0d1f8aa1bcb3dd39d4538460aafed0fa57925334fba34d0f839670a2d41a4",
+    "mesh": "541feeb77515f91b496c8b378ffa3ccc883182efa853d238430b7bd37442531b",
     "offset": [
       211,
       115
     ],
-    "sha256": "1829451cd2df0be2cda98fae46dc263304152a490d13a0543ef2e81c4a38e713",
-    "source": "3de1ce62b4aed2e0cb43ecbe3d1ae9f8440d7984f879c28326b5af10634ac4eb"
+    "sha256": "57e82759168ed60931426cc8958274758d7832c0325ca59a656271daca13a00f",
+    "source": "dada3986278763d20d39fc9dad2a13d36941e85dd9f9c1408502b3324b70fa59"
   },
   "Keel.WellMag": {
-    "mesh": "52643ea66f37757b216fbb9a76327ceb71b9262b017d9cea43d3e705e28a5e18",
+    "mesh": "db0cd2a691d76d743dc4067eb09f9139e9f438aa65550852f2e4fe6e4340246d",
     "offset": [
       169,
       136
     ],
     "sha256": "b85c0194d8f5363d2b5c0df78067fcaefe6eb414b231763558d9f443b333b357",
-    "source": "bb3cd1c0776330a470381e3fe50bfee154879e4f1c0e90dc2ccceac26892e6db"
+    "source": "32d5dd8eb5aae4edc42c516e850be4d19afc76949b0cb37aec7da523fbfa8139"
   },
   "Keel.body": {
-    "mesh": "d3b978fdd7bac03f975c19ec6c2bd1ae4dcfa7a9f98181648d47aebc266fe75d",
+    "mesh": "11555d086a29d96b6760319e4d09789c6a742621babb78ab27a3694f6dfbb2cb",
     "offset": [
       79,
-      80
+      79
     ],
-    "sha256": "850dd54b17d7ef7605650be34610b0e477b98f937684637eda3296b311e287f0",
-    "source": "3a0dc92db1b2a22aa420b2221fffe310af36210c1168ae9480b9c52885824b6d"
+    "sha256": "0d26be750f5a675a4a46ea73cec259ba967e7a2cc0176bda6749b6ce7ddc11a3",
+    "source": "2ecea638f2a567f9a8894c60a09b7db7c36a229327dff3cdf5ab9c9836d91443"
   },
   "Kite": {
     "mesh": "583a8447803fb51646ee667852f46a3335274206eb115cf7736a769949f44ef8",
@@ -933,7 +960,7 @@
       28
     ],
     "sha256": "b1c25770d88db7bb9520e502927af9ef541e709fd1fa78be516337b491cdc07c",
-    "source": "91ba3ed494cdda62bc57d16f2f3a68a7bea843346c9f3b33e3b64a7f23ff7c1b"
+    "source": "0959b3c075336d1eefe04c09374a4b986bd6eeeb028174c0dbb71da0b8c9816b"
   },
   "Kite.Cascade": {
     "mesh": "078fa1d9b01e0c43d0348b8afb7775e284f49dc479191c0f440b2f1d45340337",
@@ -942,7 +969,7 @@
       65
     ],
     "sha256": "00477515b1ce29edf994bbc7215d9a433376cfbaefa44e880621e099989ee2e5",
-    "source": "66bcf5511e3282e916e8b4fdfb71817a7af8627a6f51fdc118c22e843ba8396c"
+    "source": "f47f71a36d4fab2ee5a393efccca0e8ff189571487da626c5db98b127a4c6c73"
   },
   "Kite.Gyro": {
     "mesh": "1705c1107970ceb85736048fd9245e150b4a29c11ed5d7a8718654497ab4b644",
@@ -951,7 +978,7 @@
       65
     ],
     "sha256": "5490be8ec02d91205c210e0c38a98bfc1315c777d7d43dede10fdfc111c260fc",
-    "source": "b03ced6aaad3c056de7552e7bfb22efaf47b6f58fdade3102e3294390ec60e9f"
+    "source": "a00f5af08076a2f4af35d6af4f24b6df1709c28b1fbfa1b01df26316a24011bb"
   },
   "Kite.HeelMag": {
     "mesh": "c1fb94d312f1170879d7c7c7fafbb79d5d9d028543559c0c7d5aad9a2c80a545",
@@ -960,7 +987,7 @@
       139
     ],
     "sha256": "5327eac27271f42b2f82250cbf3b969d9d8e04805ee5692e0daab183dc9a280d",
-    "source": "fffe4be322ff510dc8292458ee51e91834b3d72b1d746e2624678a7255ef6a5e"
+    "source": "2de5c3305d5162733a23a3aa6b37bca65a0a1df7601f6d12e5f63786de3e1ab7"
   },
   "Kite.Hush": {
     "mesh": "4ff006e2c8cfa7d32b3d9923ea774847ed5da4c571bb78c59e1973f30691401a",
@@ -969,7 +996,7 @@
       33
     ],
     "sha256": "35554d4d68eaf3894bcaa923c1b83c331fd79934edd88fd1cf9ac49679595c58",
-    "source": "d490875724e8133c4eee6cba681d617303e4a96d70d3cc8f2e44044445ab4f70"
+    "source": "43f9c80dc4ecb805b28d05e7a516b4800ffabd47cd2c7d97a5d7a375acc47e79"
   },
   "Kite.Laser": {
     "mesh": "5af561cab64c5fd0d1859ba16dd23ee5be0fd56fa5d49f0994f5c6a60f39320a",
@@ -978,7 +1005,7 @@
       67
     ],
     "sha256": "8513cc16e28fd93d7620007285143179496769824bce3f5dfcb9ce24619cbfe4",
-    "source": "c16f89761ffa6d5d55d91a202963fdacd4a21f27999fdac27d943969c83186a4"
+    "source": "30ace23790b5c59d19b7e118e5a0747c765468d8df9a216580e5f91e6ab16064"
   },
   "Kite.Pinpoint": {
     "mesh": "894296a7298529424c1c75873da992ed16b04ed94cb8def34cc8173067c728bb",
@@ -987,7 +1014,7 @@
       13
     ],
     "sha256": "28234acc429ca52ea39b3e726e663c51587eb85a31a99e90fd3101bb5a782f4c",
-    "source": "6a07dcecb726b8b5dd814180abef0d1a92e10ffe4c55f5fd50d747f99e1ea0d3"
+    "source": "9928e1b9252c555eb0079b14a2c7d34c56b4380eed66b8d826d600418c2721ad"
   },
   "Kite.QuickMag": {
     "mesh": "ece3bc98eb9f5bd796e09901f27f9ac6e01a9505aa487193e2af53bf44199029",
@@ -996,7 +1023,7 @@
       139
     ],
     "sha256": "9f39698ae5b37c4e98c824c5408f72e3245f5c62393f970f357c5cfdb1cff3da",
-    "source": "d1e4b8022d58873ae9c65d292f32d0e15de6afb6f11e4cc485a2f06025beb1eb"
+    "source": "f4cf4dcda8ac344e607001587f146f9ac6c73a6205d6d35001953df4c997e0d6"
   },
   "Kite.Spur": {
     "mesh": "16722de28f7903f9d939bb2935a6cee68c277adcda2281370c13e9072d1693c6",
@@ -1005,7 +1032,7 @@
       91
     ],
     "sha256": "41c6bed5ad10b43e74adb5fe66a564c21ae2eff7913b51ed7311ca8cd786fe64",
-    "source": "8a0b33d1f5fc843b3a662a5f2cfe4df504e4b020a5f0214f4df5f5a881373d9d"
+    "source": "2e0a267eccb3b6244042a0132b78821d07c3449e73e333bea8c72d8f8aa4a70c"
   },
   "Kite.Surge": {
     "mesh": "77024244104b5e7cc63bb2966feb24114051d99eca21ace254e13bd44cdeffb2",
@@ -1014,7 +1041,7 @@
       34
     ],
     "sha256": "f133ba09286a34e952f04452e86314251a28ec60b50bcc083a7f4dd283a8b70c",
-    "source": "81bfa60291baa6451bdb7fdfae99ac88aa35fc76f45527273acfeb32b8d55286"
+    "source": "8fdea60449427fdd91dcbb05accdfc87d80a39925d2a3da93d10e03f1dd84821"
   },
   "Kite.Torch": {
     "mesh": "6d1b1bd37f3a3570b1494a12e8953e9e20dd5155fd253adf589fba030aa59f25",
@@ -1023,7 +1050,7 @@
       64
     ],
     "sha256": "3f7110112c8afd64a65624028787be939f86bcfebeddc4c53eb46021b20f925d",
-    "source": "de5c6724df748064996b1b1017ad78ddf6543e2f360f2d1f8ef78a2f8ff3935b"
+    "source": "f79b540038cb7eb79d77c9066531435a447c0e0cfbee045e8c346037362831a0"
   },
   "Kite.Veil": {
     "mesh": "c00a9626c996d68e20cb8b0022867603a3e8a544a5e1d285de4a75d3e4e2fdee",
@@ -1032,7 +1059,7 @@
       32
     ],
     "sha256": "78a48f07b4a7991ff487dad4ce724f32cf432139a5ca92844f3d1b93784a3479",
-    "source": "079f507326618b63364b03612cb6517ffc4d085a4359922e06550d05ce909db7"
+    "source": "77a23e5a8c2ea691c3cb88adb8ba7381fa7985d62ccf8a9a1699abfeab30a93d"
   },
   "Kite.Walnut": {
     "mesh": "c8669dd02d25ea6487c21328e43a04a9a6639fd10f9037701c65eb5aaa57cd2e",
@@ -1041,7 +1068,7 @@
       91
     ],
     "sha256": "0ed62a026b197ed346dbb0dd7ac5581ab5e586f2a503f1cf17ea486448ec35f7",
-    "source": "d5929da3163ffc4e3387c125c7499e9a824f7975ffabd88220a25d313c0c7710"
+    "source": "3158e27e22e2733b2d695b6c69ee417e6bf9776ef853f5080687f9089696356e"
   },
   "Kite.body": {
     "mesh": "dc2aa120c51a39c15b13d45d0afaa86f5b5f7dee58f145f38da63c1f645fe286",
@@ -1050,7 +1077,7 @@
       35
     ],
     "sha256": "bdb499b558dcefd71a763541523812b68f6b49e75660498df3452f3e6c531d62",
-    "source": "efc9017d57dbdf2b31fb2fa7a1f4f46b814196dc717da8f24e92fda9dcd7bc8c"
+    "source": "29df6d254a071057bfb7f2a8dbfbf7d87116b3cd2d0f3ffa6a289dba66ff6027"
   },
   "KiteSpark": {
     "mesh": "17c4c72c0b483b52fc68e29c4d317abb238c4121f6cdb5572f2108513762ab65",
@@ -1059,7 +1086,7 @@
       0
     ],
     "sha256": "e8c64e370146592a8a015bb73dac1d68e7517f4fa66b5b40426ef54447f9c9db",
-    "source": "fdcc6a98cab9e4e11d14cf3e1c07273ddb5b5a11a806672b7147059f4a17a774"
+    "source": "91bfee5849a9453175e512afe06bbb16a7a037396694f107f77c575ba38c46c2"
   },
   "KiteWisp": {
     "mesh": "df227c00c81e258b0eaa73fdb7932bd33c10ac3dc151785701654e8e8a3a7fc2",
@@ -1068,7 +1095,7 @@
       0
     ],
     "sha256": "fd5a259c7fbc1430d35c734e497b8d3d885dfa8161fecbd26aa5143d7eeec190",
-    "source": "d3d426724d562bee4ad635849fda2de294db84128a6983660e4e9db69c2c5f1f"
+    "source": "02ac30d223c78bdae869c84c32350e00726b3cf19b20a2cb3c5b95c0554a0a43"
   },
   "Lance": {
     "mesh": "b0b985545d63ac3a84dd1304b73829a4ce725bbf3f9a53809edd60d2cc023461",
@@ -1077,7 +1104,7 @@
       0
     ],
     "sha256": "19f8ace5b77d83497546d3b399544b89398ab12b8006a070dcc3ce394b00c7e1",
-    "source": "d54b98e98e10fcc8aa9539849c64f3f8cb5ead4ce47a32deb11ba490ed5ef687"
+    "source": "9b6c51dedc631ecd08cf70e82306512f35265c9a41202115ca2acb0c2f9f0ecf"
   },
   "Laser": {
     "mesh": "1545d66908dc7fc6f0677e04db98b7546c894561fa29e3be57e5280460b4452f",
@@ -1086,7 +1113,7 @@
       0
     ],
     "sha256": "af3baaccc1e98eaf33633589025d2ae8bb7b46b92e8cb8aaf8c8f04f2d6a6e78",
-    "source": "d352ac4c277cc55410a8eb30cd59c94669620249942944e8177b264ea314aa11"
+    "source": "09cb036e072432a344fc20431177f1cd7f94fe7e2274e677a935e45f849f8163"
   },
   "Liner": {
     "mesh": "3cdc26ef1d7e7fa9c4a3707972d2c8a40217242a6e21c57ec4aa3aec2eeb817f",
@@ -1095,304 +1122,322 @@
       0
     ],
     "sha256": "6ee1dc0fb524e0334c0d8532971e1f20530573e1ae0d550ab8b7347be5f0ea20",
-    "source": "c6ab84a3ca55f87b75e93421a3867dc945899b924a00d4b13788cab1d6cb312d"
+    "source": "2e79267d567abdfd7373977e63f07761507d642238a12e6ae06fbf57fb44b645"
   },
   "Lumen": {
-    "mesh": "a48dcc385cdc56254f7d77656de7c6fe4f2c21b987ed2fb15eb73b40efde4caa",
+    "mesh": "e7ab5ce67a3c8614194bad9ee5136673f1ad567051db07b2e3144b3d61a69fa7",
     "offset": [
       93,
       63
     ],
-    "sha256": "4de35ceaa2e20a6e683b8f65e394d5aa3d35efc65c8ee3bd98f59a41604e6762",
-    "source": "96746f7274a375f646ee3ff82a2dc3616ef2b4a7c84b2e4936b514c0e68db594"
+    "sha256": "2c190f895a47300f0bcc6e07f124e3faae9d44c10ab7e2807a26b97480e59a4f",
+    "source": "7f41e9240e7ea75bd303b4c5ed968f51214d868a4043ae8ec6909458ab6b63ab"
   },
   "Lumen.Cascade": {
-    "mesh": "2a73e41538e682463540ace00da46dec5b739be564b0139da86d6199c4ee2089",
+    "mesh": "569f69ddefd8f54b3adf84e5e1531ffe4b6b426a6318b2facf227c9c4f53c280",
     "offset": [
       202,
       94
     ],
     "sha256": "eafaf1f27ca2eeee0ebc2af25d03e4df315c184a55077cdbc0b2512ec613ac40",
-    "source": "e0356ef703b869a79c05ef9d1bda9e6852842523a15d0950b8c9149574c1335f"
+    "source": "29ff28b1b000d4cd6e6bc5cae1a3aa181499713e0132199fd102b5e38f62e52e"
   },
   "Lumen.Cradle": {
-    "mesh": "4881ad3149e3d47104c86fbd8ec4d215bca8fa508dcf36f63e36b61b3335931f",
+    "mesh": "bede45bd9a72804c4a40d4d728c2b54216037049740787e55df2b3fc59772bb2",
     "offset": [
       221,
       101
     ],
-    "sha256": "44f856b567a531daf1333b930165f9daaaafa5699248b69f641aaac8807caa2d",
-    "source": "fb046c2db4c92e529bad6924c0f3a8e9fdd2ec47762ea61c12bf101acf55bf36"
+    "sha256": "d1973f16c717b0e6eb4c75c7e5c37e1b6408246eb861d1e98d4cf5d00742bffd",
+    "source": "35f8b130e0bff5110857ee3db9fb1337026d6c19a1cced71b1aa673fc8f4d89c"
   },
   "Lumen.Drum": {
-    "mesh": "d029fab32d8a29e7afe18040096febddbf270ce896eb52dc04a340e534788a11",
+    "mesh": "fc8f69ecef6faf3c265449203d68c0436faaad25437bd210d7694d3d4d369ff9",
     "offset": [
       171,
       91
     ],
     "sha256": "399c879a38a390cb8c08a6b95f4c529d09dee75a1a9f8c683264972d1a3f2149",
-    "source": "c848a4b54433b1b7fffa57e5fdd4c14e3331efd3ee9e503325a8ead6287369d1"
+    "source": "25084b1c85d71b9ff18a9b5f127cf41af43447aee12962f6f3f44a52c2829bda"
+  },
+  "Lumen.DuskCoil": {
+    "mesh": "1f76b56e8dbccfd3ed84e2c194ef22d2fdd1cbd244b5fa4fae8407bd96af92ae",
+    "offset": [
+      120,
+      78
+    ],
+    "sha256": "0d7ad96572c8a9eff67c5308361c676e69b2afdb4fc5e941a14d2181bb82db3c",
+    "source": "e6012789cedccec6b54b7406eb7b34a41ae7fad53e5ea9c22ee602e26bc8a605"
   },
   "Lumen.Echo": {
-    "mesh": "ba739e8b9b628262b1b0bb26ebe9f5c6fbd8c78dc0c069f23af1b74493add431",
+    "mesh": "1735b5dbdd2df554f920a4fd85e414d32a71e72677b3e01dcbbf5014bf613b9e",
     "offset": [
       205,
       94
     ],
     "sha256": "6606642ac61e4271b0d837f5a590e72ea9515312ce076f4565168a712ec4a5b4",
-    "source": "ed307e6a57642c2b2198dd164c5fcac364a6cce8f10ba6861c4ef598516cfd10"
+    "source": "d0bacf0f4c5e87c596a363e0368b654e9439fe61124a851015e65ec627dbc36e"
   },
   "Lumen.Flux": {
-    "mesh": "608e0d26b206e23c64c525f5ba084152bd470ef03e8ed4c0c6b892d5f70cc01c",
+    "mesh": "a348f021b85c33ddc89e40034c4c0da3353eb2ef9ad1addb2d5db0ab687c84c6",
     "offset": [
       176,
       89
     ],
     "sha256": "2d311f8a1f83304b0071abad5edf0ca0137edb1fc2057ff6c84fdd1c4acb8d1a",
-    "source": "fa1b4eb60eb511112dbd9661076ad93238b1b7b08ef00aaa3a25970b8141f362"
+    "source": "b2069d1e87d2a040d51b6cdddd729cdf1bf01790f30dfe622a3d2a91f0828618"
   },
   "Lumen.Flywheel": {
-    "mesh": "724312b42366cef854ec3398b0debe26ecb3859be4bba5442d38ce682c152de1",
+    "mesh": "1afb7518d7c1b4667134f7c8f8d8e02178e01bc2fb8312376cdf9fb3d76cf133",
     "offset": [
       177,
       90
     ],
     "sha256": "697185872ddaff4ff82f7b7a6268ef7e3f7e4ada8aded89544b69d0fe6893be0",
-    "source": "34ab81a60e21b5e63a7a8b605c5a844ef63dad72e0f132ddfc5761b6cacdba3a"
+    "source": "e1d8f62fb3b9d3e5b03435c60364f657eeaefdfa2fa56757747b085fe10df217"
   },
   "Lumen.Gyro": {
-    "mesh": "85f9ae5271625bee35f608403026b4cd3992689c677e1cdb5890724716361b03",
+    "mesh": "9420d16c457a8c1efb741c6e11908f796fd25cc3f3d7b13d6ce8df0229c7d9f8",
     "offset": [
       201,
       94
     ],
     "sha256": "0f3fb275a9ed98071e750e04147e754f9e3b5ad279fe7cb56163abfaf653e4af",
-    "source": "743fee3a8de0218b7386ef825d2bdb7b553a74f423cd4ba85ed23f0218d97ed9"
+    "source": "3024dc0ab25eca60d2852259f049a77aab66d7a1e17042ed33957867cbb71025"
   },
   "Lumen.Horizon": {
-    "mesh": "e3b8304ee61a444f1ed1459e4cd71707048dbea20ee8000e69c8a0336e3ac488",
+    "mesh": "5c68dec069128ae073367326c32b79b1670175d8fd29d0e527a54e5e7efbf9ad",
     "offset": [
       150,
       50
     ],
     "sha256": "dfc1745537faf89c340ad21f254d7700979fb790e75e51ae63f2b6f398688e54",
-    "source": "62d5e39198d2763b1c619dd9bbb6cc133c0487cdcb5d7f1d1617c2e03b61493a"
+    "source": "d8fc1f46443883b8a2967623a18821cae551708e7e49fa3c85c28a4039ddf929"
   },
   "Lumen.Hush": {
-    "mesh": "f00178ddf8bab927988755a336fc38524654dac1ab3159f1b36e37d28a104989",
+    "mesh": "4d426b3b382555c07fe7971fac69cc5783d11bdf87df3a10bdcd71c4b7cd920b",
     "offset": [
       61,
       67
     ],
     "sha256": "2ce859729b5a94b21469811b13c0fb8836bd7f8e7c44d2ec3caff7ed2026d385",
-    "source": "0f024b3f9ac4c36a8053008d59f4427c786e8d743d9c41c887fb7e955033230e"
+    "source": "e80193ba92a5ae734f5c00f3d406656daa8ae682aae6c6b72cf8d92c90092bc8"
   },
   "Lumen.Hush.Lance": {
-    "mesh": "76f4ce97430034136d31f9fe292543c42d75e8913f5377c5d1854fe942756020",
+    "mesh": "cc230b2f40d0baa0841adc0933fff01811ae993795de48864e4e8c4f389f5ce3",
     "offset": [
       26,
       63
     ],
     "sha256": "d07c994389bb4d56908c2d356bdc1f2d213a880667b54b78dfccbc649ac2d400",
-    "source": "dcf86796d99d63b54b82cf6193a18cdb91391a66c96577ea481b38b222d31785"
+    "source": "a6d3b8c3104e0482c2d1ba6b15271c86a439b562efddd0c35227b734c793824e"
   },
   "Lumen.Lance": {
-    "mesh": "6895fb235bd4c79d960c265d4fac5bb700c0690a91099bb6851ae53b05de3ce4",
+    "mesh": "88637e1c418adf3e85b38c5e507917705f130bb4167b4b8901aab4ad57145b41",
     "offset": [
       57,
       71
     ],
     "sha256": "9db26ec66591635441e69277bfc4f0a42d60e5e930fc21aac5f0e73d9e21a08e",
-    "source": "ebc0a7a69690f3c1d51aacd61406ea52fed518b43cd799843e7422fa416bbe3e"
+    "source": "9b3e42af8adf13c6fc257b8f551ea709496cc54f7dd4023281c54333b2785967"
   },
   "Lumen.Laser": {
-    "mesh": "55ccb0e8ad83be30d30e4dcb1e8363c34ac83de03d4bbf0d10ce21beb5bdba33",
+    "mesh": "f188dea6a61626ea222d532a3903d85a2b7aa53c9c5d4a46fa748536b00f7738",
     "offset": [
       104,
       83
     ],
-    "sha256": "424ae4ce52e97148ad572d4b53ff5bd02b490d259e89f26a19afc3e2bd85725a",
-    "source": "9fc65254d003ba7e8cc3473ea08d7c6130c4139a211f4ff2538efd7ea12a5fe5"
+    "sha256": "a3795a8816f48dd09457402d5a7ca1373221851d65f1c717d9975664e1ce9287",
+    "source": "eb77f4e50383ae85349dfae1da9ccad4cc4cf4135f5ad17f5302c18858c6f967"
   },
   "Lumen.Oracle": {
-    "mesh": "984bdd5ce0148e5a9a2d942769a49f19a0b5327ab0d66c66ecf123e2737fe12a",
+    "mesh": "1f8405298017c5470e562271189218d0f334765c67315cf07f44dcb035246b25",
     "offset": [
       162,
       51
     ],
     "sha256": "7259680d4f1b7632241f3b77e8ba0f2f1c7fcb95377e10b5ede11b336c1e8166",
-    "source": "1de3199c2e03b4401d7136bad0844d8aadc8f625fd0951bde0a3df8f2acee181"
+    "source": "b8b301f9c260f0578d9e7441082b4200ee80e4049cc2feed3778358e1c745a46"
   },
   "Lumen.Oracle.Glass": {
-    "mesh": "df99868f55f7b26c8fcde3a475cf27bd15df212fb091be01629972e8ca3e840e",
+    "mesh": "c770e4447c51d1b677f49364436f8ff6c48a7c4e0e25aee3098c87d6c3d9551b",
     "offset": [
       162,
       51
     ],
     "sha256": "185b096502f6e1e50c74d90be62d8764db2910fa69f20d894a305a45d114cc09",
-    "source": "99e6e713023164b88753d8f180fa3d60949b253c35bf9c3279367d518355c5a1"
+    "source": "2904a16a28e11b0c6bd1de8a498a07e016dda8d4ea2c5ee69b164f567112a22a"
   },
   "Lumen.Pinpoint": {
-    "mesh": "206d7a66e217fc1c6cb18bb601dc880f61619af3d5d1d4d49ea0a4b49b861761",
+    "mesh": "45caede718e9bd6fc851f7f5a711e3c733b0384eb55ce3aaf824e38e896395aa",
     "offset": [
       184,
       57
     ],
     "sha256": "004642e299c4e8d6d7fd9d938820a98e93d082c1359a5ee026b3e9228ef13e71",
-    "source": "d0831735889b3768c7a3108e9f720c45b296709ad83d5fbcc333a3bf5d9192ff"
+    "source": "001cb9c9664c7f6c4dd4d3d4548ac4edde0add741803d3540a66739cff303893"
   },
   "Lumen.Post": {
-    "mesh": "f3de389ee2caefc7cecc32fec4161494caf26483c21a14c199a59ef2b61897bc",
+    "mesh": "872ce1cd2d8adfacc22b1d531fb89d465b34834fa1b8dfe8be8126d669264ca0",
     "offset": [
       117,
       107
     ],
     "sha256": "18e0565d75661457ddb530d91f9c7e77961a3f8eb9a66c4529afb2fd4f15f4c1",
-    "source": "044a7e186625627cd1498f3a3c043ff96bc1a12c0ea498172768dabf12149091"
+    "source": "436e57af5f632bb9d728a995de668e30b6d1393c91c392d4be17e0ee30b796ef"
   },
   "Lumen.Prism": {
-    "mesh": "2dd9d68de9f368129b1ae8d493596fe59f0ffdcad508d51eaf7e0fad5d128ad2",
+    "mesh": "b41ad26040bd32a9ac4c5b1059890fd94bb2ab34b87f9b63a6bb9962a17d569f",
     "offset": [
       182,
       53
     ],
     "sha256": "6433af1677069dde17e8dc2989addbd116700e440231526e0f843eb0576445ec",
-    "source": "e946437e8af9e0bfadaf17b01bc46a04a3e4d5ba62d39f84e89b27b0b9365733"
+    "source": "41a88b38c8d020abbd6b787981fe36a23b3f5dca4e583ee663adcbb1c7a7a529"
   },
   "Lumen.Prism.Glass": {
-    "mesh": "cd1120a1c97edcefa6f49f8e0b0d72ae9e7f4c9d5baa978733994b3ecd36378f",
+    "mesh": "5d1ab0fccbdabb98063991c0aea37ff804a4620960350271b0ef09f795f2122c",
     "offset": [
       182,
       53
     ],
     "sha256": "6626264d32377ffe7e241737ed62d4986530879667554be91c67c60b9e4a785e",
-    "source": "f8e202566d1373d00afbe656c791881040282c862d4b64a28f352f2c66649a80"
+    "source": "09f781f7c55768f73ab8cdd419afe8b3f66301aa63f8badcba28f01b72820b47"
   },
   "Lumen.QuickMag": {
-    "mesh": "74dae7a5f075faad6a2f6196ad663717273585b80d014df5d8321f3b7f518668",
+    "mesh": "bd84622baeb33c2e0bbc1210364c7fc787090f9ffc0778ed1a5159039dd007ac",
     "offset": [
       153,
       142
     ],
     "sha256": "3be01be04d6df95494befb3c480343c4e8272a17134f2816a9ee08eeb3df0b29",
-    "source": "dfff48606aab54b0cbd5df96ed74412651be7ae488e633a4f1eac03370884eef"
+    "source": "dd021a09adf468499c662ccf2bb289230a6c7b7d274a133019e1dd0f06830a43"
   },
   "Lumen.Rake": {
-    "mesh": "59283e7130daed2dcf717bcf433d624ebbaa8038afab819c65defa82d4c42026",
+    "mesh": "ed811e945d878eb20df4a0af88eeea2a4bb4d3f29652f1521231cd17c565b27e",
     "offset": [
       116,
       107
     ],
     "sha256": "aad9a3b2e8a335f24a0797ff88926af526f5bb0e25b6b91c34a5bc37f02f3bcb",
-    "source": "2da852696c8ca8b1de69433d7b1375bafdd93d5428c54bbef4964fc51225e956"
+    "source": "c040b0e2df59ac655705121ec006e9309c23d4820038455c7b9aeccd7ad5d72f"
+  },
+  "Lumen.RedlineCoil": {
+    "mesh": "9c3de6f4bffc65b7c36cfb9714b098b5bdf16f07a9a251bbd0b835e1cbbea29c",
+    "offset": [
+      120,
+      78
+    ],
+    "sha256": "e37c9b60d4d84e67421577c4ca1981b0c8246fd78f99886306437e31e65e0910",
+    "source": "3c7cbba1f0df8bc3df0efc661670e02c8bd37e442a2418db8d96842315f6272c"
   },
   "Lumen.Reservoir": {
-    "mesh": "dc05e56416669fcf574ac4cf3c33aa7cdcd19dff9de1ee20ff02811fb63ca741",
+    "mesh": "0d6291138624532ec764da5d2c69ab42e8cd23c3200bc49fd42536aad03f7d54",
     "offset": [
       171,
       93
     ],
     "sha256": "0af457bfc00dacd6748d8dfde1d66f64e4a18cdcf4df6d2b743c07ba7f24c83e",
-    "source": "ee440995ae6d56775f46068a2eda6ab6ef8f496dee082749baadaaa6cd528e77"
+    "source": "5205442046fc7b91d866245d17243fbcf26698864b6f18d0618cf1a468321376"
   },
   "Lumen.Spur": {
-    "mesh": "38709e5250c901a1e4cc7ad1bcb0e6357a575c20dcf83565553fd0b47540df1a",
+    "mesh": "07bc6711e7b3968a5fd185194eef89e9e273aeaa1353d973c138b331cf92d748",
     "offset": [
       198,
       112
     ],
     "sha256": "9ffa760978a5da35f339186860eefd87559c9cd06ebd2741b1a5b4aaf65cb2f8",
-    "source": "f9ec6d3b07bd9c51b0c7acb86157682b98ebf5c2781270da6d0e010aeaea7790"
+    "source": "dd257c1258e7c109bf85308e30b6073d56dd6f31c435c54e158476883be11d51"
   },
   "Lumen.Strut": {
-    "mesh": "bc1ae2a9323339c09376d6ceaa5c79c79c1372741c74cf9a1e625b1be6cf73ed",
+    "mesh": "9d2d989ac3c3331dd7dcd9674131625fe3d274954a72b165d5419eec266509ef",
     "offset": [
       221,
       101
     ],
-    "sha256": "a74c2a4aa9f57acd84c1d5cf3c073b5e51e3955663ca70509e030c3b89c6d0a1",
-    "source": "433d915f53322855dbe29ac660f5e9b0825aff70ef7199bf0e10b65e9ebf432b"
+    "sha256": "bb6226925ac5135ab58ad08bda8cf02a5ae66ccd48424708c44d54af74a2a245",
+    "source": "65e0d527eeb0aebea491cb69710732b5596b9003c59ea63b80f440af66d7d144"
   },
   "Lumen.Stub": {
-    "mesh": "83b87a345c7ca8ff9cec2a002c8877796a18268e0b18bf0a06a8b4c6f3d6b88c",
+    "mesh": "7209fa9147fa73b3b0101127fa008e307ae32ddebd6d76afa9b412eb06403998",
     "offset": [
       91,
       67
     ],
     "sha256": "bfd863e911635c8137ba9f3413ba59b7d5c743a69e48b7feb8e3c59e04d647c8",
-    "source": "8f018bf3db03162691ff7bbb5b877a470c68edb3cc9c59bac7c24be8d9b53ec0"
+    "source": "7264ce378a0ec48e5cce47285f0eab861304ceec0463edc23bcf02fb5b0985b9"
   },
   "Lumen.Surge": {
-    "mesh": "66b513717378ba586362ac6c0dab38833a8ab3287becddc06ea651b756a9a7d5",
+    "mesh": "5de419eaf1bee35971cc1e213de4c586fb821a9c62ab7ba68c0d26bb98a0a130",
     "offset": [
       67,
       67
     ],
     "sha256": "ed1feb20b7440d30be309cc0e1ea39a6a7cb5005f9c94ccdd20ed7f62e73fed0",
-    "source": "d439ce0617b7f8f97ce5f593163b822708d5004dadbfe8d61980978659915930"
+    "source": "5b6b24cdc47cc01c40f6385d7fd4162582296b65b707d261a31338b68e7c3fdc"
   },
   "Lumen.Surge.Lance": {
-    "mesh": "fd76494d44e0131bbc5856a86f4229d3a3cc5708b2caaf45007bb5934f9b6463",
+    "mesh": "3b28728029d02846f092ce01f3ac1d585beb5b7b24e9042e1b4b4d459dabe5f3",
     "offset": [
       32,
       64
     ],
     "sha256": "5c28e470356b97d69ee295b2a93eaab8890dad5a566fc630d0fdb5d75d67cfe7",
-    "source": "6fb90efaa96e82c676601d7d16c4d14438ad066c78752d4b0fcf6291f09808f3"
+    "source": "668b17de61e965abf26cd6839bdf5cec01ee5b139d3810ef9eb06f0a8e332ced"
   },
   "Lumen.Torch": {
-    "mesh": "32e90131652ed5c15db96e0d80a38cf15f70ac6910abb6767abcaadd3c3254e7",
+    "mesh": "c8dfbc5197cc9d4e4b8a1e3b400315d04d0eb269ad791bd185ea34eb68ec6164",
     "offset": [
       104,
       81
     ],
-    "sha256": "c064e82af67fcd6c9e57f606f49fbb9c4f40f959f2a0ba35080f8e06caeb7645",
-    "source": "cb826e84e81401210776ffab4d97bcfdd7c4df547fd5a4e745fd2234e2c759a4"
+    "sha256": "9b5cf9a3334c84047b3107ea8b80aad156025a9023659177d25f0951e9a094f5",
+    "source": "a2dcdf0f3531fe0ec3cf333a70e2f58147c5fa7fcc567c233700706c202d2592"
   },
   "Lumen.Veil": {
-    "mesh": "8eb3cb9336cfa80ec5e54299872b31dbb748c3324085766402625a69c9e1ec33",
+    "mesh": "fdfde8a9429d4ecab45378544590710b49ba6b26cc3db6e7462b9ff43010560e",
     "offset": [
       47,
       66
     ],
     "sha256": "6eff110a1ad4f261ddb0fd256fdc4595dac6f90f6f56875cfde3ecaee416a9d2",
-    "source": "1395c47a9436b8cfa34b42242a32748dc3b7c5867603c97f64bd283582d9cb17"
+    "source": "8d6c84f8f10b5a521c8c1349dbf4009507d5e1a9b9cd8db7498d5e7fd1d7310f"
   },
   "Lumen.Veil.Lance": {
-    "mesh": "9c2fbd427bb61b87a95a39343143007954e8031627f392ab97297c7b7b9afb53",
+    "mesh": "e6828ff30aa55aec6d6454eb366cc7da5cdc9f3addf791a798df0f8ea51176aa",
     "offset": [
       11,
       63
     ],
     "sha256": "903a36487e371d163b4ad27e8715035b2f6846f2b16f9dec92fd684d7448d462",
-    "source": "f91fd19f29be5c4cffa9fb06f5be57c43701166daa309d5533ed12ffc30b4ac5"
+    "source": "012f3dd2e5d859d4cd87668942195d700b6ae2443f8ed758b5324650dd99bf8e"
   },
   "Lumen.Walnut": {
-    "mesh": "a3ca9a0d4d1fa45c810d9e37c856ebeaefc4df8669ad78f03659b1c4cff09e68",
+    "mesh": "0e3fb7a5b9f91061a737a72c75ed52091e94aaab834c9b00aebc2ea33e11db53",
     "offset": [
       198,
       112
     ],
     "sha256": "0b817251802b7d2d3fe2128def05994a63852c5d9931180cd335b3c3f049ae4f",
-    "source": "99f27353cf6a984f4db09f87563526cb834fafe7af71691834177d69e1cce8ae"
+    "source": "7aa04178e120154966fa7de9efea017f5a78a96eabb45ee6466bf4738b9c7ca8"
   },
   "Lumen.WellMag": {
-    "mesh": "6e1c74dbf0aaf23462cbc9a77c0fcaf6bc088ce31ee896d05c28db09f813f3f1",
+    "mesh": "a87deae0ec5458bfe02492df9f303a5c96b112a8a702f37456c396c0337b030f",
     "offset": [
       148,
       141
     ],
     "sha256": "025cae64919c56483405193a7b8e98d9fd9629b3678f5d9fc034c16b773e543f",
-    "source": "448e5a924bd294b9842d61cf39486fceb3d2a17dd9176ecacc5f2e2883f84934"
+    "source": "018dc8f9fcd46b4f652fbdfd6605d5fab3bb9f246273848886a9cdcd57d81ae7"
   },
   "Lumen.body": {
-    "mesh": "5c485fbaf3157e47b42847f6d64d5a9f405fee1786fc317c4a4eae600c626f73",
+    "mesh": "5b86fbc2ed6fb400bfde319f5f01444f64b63460786113775c24560e71227a80",
     "offset": [
       93,
       68
     ],
-    "sha256": "7081a5c2d3e221214529c0aa6443b80eead237107d763b52b8446753b6f08715",
-    "source": "c7d290b1760f7313e45a7b4720e00e2f0a0ab31c5f8b0436144f7551039845e4"
+    "sha256": "69f6760501ba760a43421100bc1a06a1b10aeb836c5f4b2012a7713f31a0f092",
+    "source": "345b9eadec049fd78c717132781a163b6279383ff42043b409d2bf1a6b1cf0b6"
   },
   "LumenCinder": {
     "mesh": "0e7deb0268c9e796cfae90a7b1be79f16c9d1992e47423f6df5c5c55db535db3",
@@ -1401,7 +1446,7 @@
       0
     ],
     "sha256": "d9e786d8f68dae7bf2fd75edf494bbe1c7c0c4a2aad89560a686bf7bc5987ae2",
-    "source": "8c8182f7b14dae182149565af59b1d005750077065af34d5b9be1a2a9cd4e6b4"
+    "source": "260f7981acf049dc9e33c0f02dfe668d714a17009b541c9d49ae8f1c16f0cab1"
   },
   "LumenShard": {
     "mesh": "ed084f77f93aee2fcb0f2bbf671a91e892e6e450fb92e88a54ede74799ca43ff",
@@ -1410,7 +1455,7 @@
       0
     ],
     "sha256": "d69b3c60fa38dc4bfcb8cc2e54de7d32a0bf57998d8348c7082c09c527f5f8ba",
-    "source": "66e4b516e74627e267c880934adfb3f6718e7a9ea394dab0cdb8a17671a1890c"
+    "source": "dd4348ef487d80a0989b63306f459bce2fc0332698b1b7aa990fb6fedb8e6aa9"
   },
   "Morrow": {
     "mesh": "283ec049b609167121b71db8df6245b5d957e780326ca43d12d52ded7bfac0a2",
@@ -1419,7 +1464,7 @@
       27
     ],
     "sha256": "e96c15ea9d7637c2ae36fc0c43c1578a211a73b4b58fb67ab893da55af565615",
-    "source": "b90df6adeb1745a778f91e3548241cd916efd577d4f3d67ecd3e020b88c2286c"
+    "source": "2bc0e9f67f270cee9bc2a8190729eb5c04ec6540b9958edbfdc93d128ad31f79"
   },
   "Morrow.Cascade": {
     "mesh": "a8fb48d9d56916946db3fca4cf69376b9425996e0ee86789ad2cfae921486758",
@@ -1428,7 +1473,7 @@
       65
     ],
     "sha256": "c95e2d773c3fb10b2215e6d2ea7e8f85180ed1a15c919872b2a22368b5097601",
-    "source": "7e894cf34d8a72435e0f31fd54176c5e041844649082746808a08017b75bfd9a"
+    "source": "6c1e4b74461ef55d4a631855449b2a5da879f75f3b36ad9783f461d611e01ddf"
   },
   "Morrow.Gyro": {
     "mesh": "9e8c8062d6e77c6f1c53d2bef5ad61ddba207e12d9cfa090da9392057798cb54",
@@ -1437,7 +1482,7 @@
       65
     ],
     "sha256": "0d0e8aa3ba80c131f478d31d1383ddbf5b7f4b2fc498ca96cf59284bd67d9e6d",
-    "source": "5bf9b2cb0d89b3f78ffd4876ffb42da7b269e4e296d0f760ae71260681c15e94"
+    "source": "e728faa2c0930c4339339597aa846f1e966d8d3821c9bfb1bfd6fca4b06a5213"
   },
   "Morrow.HeelMag": {
     "mesh": "12a88accc7e747995aa710b0dd3530685be726f1ce5171ad949f108ebc44275e",
@@ -1446,7 +1491,7 @@
       140
     ],
     "sha256": "e124b647fdf951c34bf97e390c330a32083d50f79d871192968b91090397721e",
-    "source": "6d6c881f448f9e6a061a9538e7b6445be27e95a9aa50a945c0c39fa9f07006ff"
+    "source": "46c407ab29e4d31db68ebb17b9b293fbd7b2232f483fa52a3ed76069f46c3231"
   },
   "Morrow.Hush": {
     "mesh": "6b0cd620cff12fa2ac1763aa8617e6615f47550426359429e38224a609224db3",
@@ -1455,7 +1500,7 @@
       32
     ],
     "sha256": "315d7c259ad7178044c0faabbf8bb61e589ff818e468ddd2911d3261d366c871",
-    "source": "aa26ed62f0af919b54cd47ffea33cc2cc13e4e7042c9114d50a49fb24ef3f26b"
+    "source": "12af7783fcbc5c61b02898771ee8855f257b9d0e4415609295cdec1b24d0407a"
   },
   "Morrow.Laser": {
     "mesh": "85d31fe68af8ea9671d1fa209f64d5eb680c648380931db38519394654a2f6b2",
@@ -1464,7 +1509,7 @@
       67
     ],
     "sha256": "763ab06b3ecac572abbf2da0f9206d70bdfb26fa5a07b58b91178d82c15f5686",
-    "source": "1b5813e81369c074021fe6054dac8ec5b4d48c60e4a8004a1e61df9bfcc23065"
+    "source": "961305ff76f5a34b7ae04ff807db1c6c021d86f8ece6b4ef43053ffe10db06ae"
   },
   "Morrow.Pinpoint": {
     "mesh": "887d3e5dc6c0570b413662a11647a73ae1bc2f4701822380dde70e3249f31a95",
@@ -1473,7 +1518,7 @@
       14
     ],
     "sha256": "b1d2070f63f692a8e0448307ef4e45792b3eaffef8ac8ce24033e5c6ecd1039f",
-    "source": "0f7922919d18dbb244044e8102b50b10d19154b0a672d863152a4cabd4c81f1b"
+    "source": "8fb6acfd2a62276c588f639f04e64a27c5e63448badb1c3cb45f9a79f35ebc3c"
   },
   "Morrow.QuickMag": {
     "mesh": "de68905b44a228e803b017eb2c1df63d6e22b0a949a3209bbee5022cfc70c6dd",
@@ -1482,7 +1527,7 @@
       139
     ],
     "sha256": "52d27440a41db8cf1e279d955d19adee8359582d832792d52f3c00723deb33fd",
-    "source": "6ab9398836e5f0d731bc61eab926a60dec99d20f7de9e26ad85ef5516590b350"
+    "source": "6ce4d1b5e554a7e6797de523aed309ea8ed9a5bf7a65e35beea8bcf7878db9a0"
   },
   "Morrow.Spur": {
     "mesh": "30d8b91eeaf2a24ada860720843ce7fc9c70423f97558383d277a1aa7a1a4b80",
@@ -1491,7 +1536,7 @@
       92
     ],
     "sha256": "bc7ec8ecbfa721d95db8186f527c37163608ecef30048e98e0efd5acc00af123",
-    "source": "90264d4b75143d9b19c24329d150126519daa3fb44f31ed4e20097876c0b1e91"
+    "source": "156c2dd28c9030be61a809499f1248d8b3b5175d5bd97827985fc9386b37c0ed"
   },
   "Morrow.Surge": {
     "mesh": "f27c61e5267cc9fef4f90de556c7ebc24501a1a086f1238bc6fd69d1c315fabb",
@@ -1500,7 +1545,7 @@
       33
     ],
     "sha256": "aa918c31a1c663493c80540712bd4fedeb027a37fcac8fb56efe0ee4b0361bfe",
-    "source": "9c31192b73cf1a1bc30cfa6e97057886e0a5e45474544692088517f03c5f4b72"
+    "source": "2fe06c47ac1d00aef9047dba3a8ce6d0d28d56b624948352021274de14daf56b"
   },
   "Morrow.Torch": {
     "mesh": "966f394695b75ded352b93f1c6ba6256ab5a437351aeed60fbcd16ab4da998c1",
@@ -1509,7 +1554,7 @@
       63
     ],
     "sha256": "83e32425acdb7742b3844ae258ca2f86dfaa8c5dc466b2009055f3da96fb9527",
-    "source": "b04584b2d663e82e19b955be23a8991b3be481f76e484ab4fd1899ce3526f033"
+    "source": "cab514e2c1615459f97ceed1d1b40dd7c4de571729dd10cb0df4940ed8800223"
   },
   "Morrow.Veil": {
     "mesh": "db9ad306c03f552512b65657d1ec0dfa0882fcc3949c430b5cd6d4507acbe44c",
@@ -1518,7 +1563,7 @@
       32
     ],
     "sha256": "ff07cfa78d85f08393bcdddc1cc90876fe09020c6050ab8c3406faeef224fed5",
-    "source": "dfded05a5947276f09c38758a0f42445579f3ee02ce44a9baf545cb219848b75"
+    "source": "d13038df5c6094ec93590587b867df593b61ef5f55795d99d056b4900fb4f0e9"
   },
   "Morrow.Walnut": {
     "mesh": "2c895cbd978ff76c96d7e8305543477aa033929fee8337f60b6e50eb3818eb12",
@@ -1527,7 +1572,7 @@
       92
     ],
     "sha256": "0e9195e910fce79fee52522cb4dcf3d69ad669dc6e397bb145769df7a4396252",
-    "source": "ed6efaa5eef9392e9b133205d6be967e0c571e67b886025273cbf719a0b3fe8d"
+    "source": "5fa19ce885cfac85000b51afe41431c270c77d8bce1bd13a5811a3026f6ab4dd"
   },
   "Morrow.body": {
     "mesh": "bb7f39e7bb235b3ec7b59fabb091dc8c4fec93e0fc26acba948d3fa6dc28aa29",
@@ -1536,7 +1581,7 @@
       36
     ],
     "sha256": "384d99367be36b6e99f1628628c4de4e7eab631e0af5bab22fb7d2feb6f1de6d",
-    "source": "636ae92e62fcdfed6f092dc144ed333950c950ec850e1d03c883b38cc6a13d75"
+    "source": "2fde65d5a82e2498be6520b1df2f2a61312a25682e469ba7a1dc0ccbdf339664"
   },
   "Motor": {
     "mesh": "f47453f8b01c8aa42c0fe85aae4b62c6018db8967cdb421d0854b11a1096c251",
@@ -1545,7 +1590,7 @@
       0
     ],
     "sha256": "e26fd8aa28f2832046dc1cc562d623a7b29755bf16b8bae8b0528a58136c5d4a",
-    "source": "dc10a7be97542282c6c0cd70e2c1e3e5cd8bd564a72e501e6dd4f09cc1083c89"
+    "source": "6e03bb9540ed8b826a91de9cd692168829153a8fffe81fe5f2e802471b48cce3"
   },
   "Needle": {
     "mesh": "096ff7a82b20e9afad3f30d3232e429c0510cb56d4f3dec01d4c567469381c1c",
@@ -1554,7 +1599,7 @@
       0
     ],
     "sha256": "5da7858baafc359994368f78be6cd1b8f2e6b8095d40896e43c1351e746d07c3",
-    "source": "f7f2f1d605ee71a5185c60c6fe907ee23c2c6b939d143f39036209e1207c95c6"
+    "source": "05b50d12de93d9506abeae8a0d6589f43cdae5013999febf5b5e8e97aaaba01a"
   },
   "NerveWhorl": {
     "mesh": "74f8379bb9ca20cbdab026a47836564a3d47a667e13147650a35bc5ac425dc69",
@@ -1563,7 +1608,7 @@
       0
     ],
     "sha256": "d5c21926e3f4fbc19ade9c5ddb7c31308c569e5cb310ee000e1681fddf070ff3",
-    "source": "953176be43f63c70b85b877c52e5d9f48187b4a01a38e455cb766a87f641570e"
+    "source": "a459450e7927094cece891d12b22e884959f67472805be3761bfd1523e90a7ec"
   },
   "NightGlass": {
     "mesh": "d9f7159b70746c1a4e729c127c9a437bfb6975a00a560af604b4f7ebdb0cc7ff",
@@ -1572,7 +1617,7 @@
       0
     ],
     "sha256": "6682ccdec7503454b6305c97bccb4a36d6df9a45d748e0f4f6821aaa2050a455",
-    "source": "69d6315c96a7691322be33a43481ce4af42c82555976e7cc32fd9987873b0a7c"
+    "source": "d51c20c32f8cc784a422ace24a436c1f06df172faedc4109f7bf44b1d1c4519e"
   },
   "Oracle": {
     "mesh": "6d094a2c1a2c7e9144c16ada9b15865ff0aee638af4a41de04a8415d5df17073",
@@ -1581,7 +1626,7 @@
       0
     ],
     "sha256": "ff2ba80c2cb8476f4b8037bb651516378b12dd609368ed6960b22fbc15130c47",
-    "source": "c992a3a2ece8cab61863254bede8afec5009fdc49f73d92ba5b7e259e121cdac"
+    "source": "d38078d1f07a77c56db85e6f3963634909d88fa9ce4a1a1d291eb7d9643ef80e"
   },
   "Patch": {
     "mesh": "3999fc1f8839b6f22ce7f255652de1b69b1e9a6ddde8a25e487874f2064220b9",
@@ -1590,7 +1635,7 @@
       0
     ],
     "sha256": "5f9b996d82d874748a6c94918ec58d72babdfcd7e43f048d0e1205bfdd7b0068",
-    "source": "4bcaf9fd73f7dc7b3cbec212fffe99531e26f4a73883c2a37f988fff64d84604"
+    "source": "4b04f9b66a1319b3c47ae7f2c6dcd6712501b7f2ef8b9a13774e9f8d5e349b0b"
   },
   "Pearl": {
     "mesh": "59200ad05e3c1c7d7b7f0362a196f47f4328dabae343420c1e65444a33b12d96",
@@ -1599,7 +1644,7 @@
       0
     ],
     "sha256": "79e84780d90f8e7c0f11015d63dc3b424c17dec531820243145eb056ca0f4a99",
-    "source": "98a56dbb904375ae5108e48db75d7e027d86b9eb1eed991e2413c594ff2db6df"
+    "source": "4f019dab20d62f75132b8fc76c948846be37c4d44dbb99bb7866be4ebb7f0f7c"
   },
   "Pinpoint": {
     "mesh": "e002a657bd29e3833d7e1d39328b2ad50b167729d76f55122391b772c41bf76a",
@@ -1608,7 +1653,7 @@
       0
     ],
     "sha256": "421b4cd50e8aad383724aa453bff73f39c1d96082b7f216fc6a5cd03b439db66",
-    "source": "5f9f2bb0039acc033f3012d77b6ad77cfb76a48c23b07b282978f30a9c33e16a"
+    "source": "8cf809fa48d8198bcdedb21e90cec1a3a8679783c2dbac4170110e666069d123"
   },
   "Post": {
     "mesh": "525abf3eef297c7a59ae5c89d4d0bdfcbee9e8596893f162aef06180e4b9e45c",
@@ -1617,7 +1662,7 @@
       0
     ],
     "sha256": "27d0b1129d7824187120aaf9d8abddb7d96cbd619e821ad7d81dad3a3bc93975",
-    "source": "d70a0202cf64260f32f5702f384af68394343bd5164fe674fce516f5158f3e44"
+    "source": "792e590d0e71f7300b32503d2a6e859995a4c96e77a0f27016b8e7669d5207cd"
   },
   "Prism": {
     "mesh": "6721b33b7176ef39ac3ce0558720e93098e41b29ef034357fbcd637a96868baf",
@@ -1626,7 +1671,7 @@
       0
     ],
     "sha256": "df0c79869b494ba3fb869df0c79885ed3bd796b117b8c11c0c99fb5d4fb40b52",
-    "source": "fed24952b4a2724e64ccc136e52bf2d7724dbafe1b062c583fdba0b752691047"
+    "source": "50217516866cc810d3f2fa8247489b6d3dcc1880abaf22c0e6f7ac394870fc6c"
   },
   "QuickMag": {
     "mesh": "09839e52c9c964f4cafde081d68db83e50d9d68c22d8fd9c0c6245f30ef9b716",
@@ -1635,7 +1680,7 @@
       0
     ],
     "sha256": "72de72ef23d16742d8c156287cf29234aa00ff9c035fa72812475fed9d1bd3ba",
-    "source": "7833e969aebc7b586bdc7b6d7d92e514d8260d414c1fc1b41e745a4d0b1912de"
+    "source": "5a389f25ded3859e5f4203f8480bd17dafc9c6c0d47c95e9f7123c14b8d1445c"
   },
   "RailSlip": {
     "mesh": "52a055059306a800cd0b8289cdbd3396919af3879780ddb2a4f50bd87bd0eb41",
@@ -1644,7 +1689,7 @@
       0
     ],
     "sha256": "f23d8d340b4c3a23eb415639d67e35498059135b72242422e1cdfbfe1b685cc2",
-    "source": "f1bc8e3cfbdb75c6c981131bfa866e6546964cb4720b71f7378002d219b53ffe"
+    "source": "fd3f2aa8daff4ad64fcc5ae7241f8b0fd486e7758e35d3d6fd1eb310f63ff343"
   },
   "Rake": {
     "mesh": "3d9d92b65f3c389e8e3bfa9c44646a0eca4e435331db6f53a0539ae0bbd6810e",
@@ -1653,7 +1698,7 @@
       0
     ],
     "sha256": "12c74f3340af8d709f8dedf1cf0285e31642096d4f7ba133cfb845bfeeab6196",
-    "source": "a23ce41128363688a65829b5fbf1363a4e3bb40e950cb2043b983d342133177d"
+    "source": "5b10347ab1f834e2c01f5e1d367c176d2575cc7c3f091f0c293c5fda881b5c68"
   },
   "Ration": {
     "mesh": "9681b56603aa8ead1a294968bd0e2701ae82e158dd529369ae9331416a902b7d",
@@ -1662,7 +1707,7 @@
       0
     ],
     "sha256": "8b8b3611d6bfe3392109a53b58e4bad3af26c1b2b4ad5704ca62a566066964e7",
-    "source": "a6edff14ea03785b0e594ae9eb3baad065f3ba10e75c7f8970f77c81d6ed97e0"
+    "source": "781250817ff2f088c03bb928ab0ecb2b877131f5c2340e6f083cbbbeb818c425"
   },
   "Razor": {
     "mesh": "72f417f0c254daa3a7cde3f63e3f3fa0717c50252d682e569015cb5470a565fa",
@@ -1671,7 +1716,7 @@
       0
     ],
     "sha256": "eb83a8ead7b54515d02a73703127fd8eb60846d3cef6e0df74a2d6925b8ee889",
-    "source": "9bede1edf09271e9b94c9e1b998bdbd4fd345cf325ae8d9b2a025c1812a30878"
+    "source": "a0d137364fcebecdceeb3a2cede4e17eb2694099e26dcd7cc3eb002dcb1484e0"
   },
   "Recording": {
     "mesh": "3ea1ad92ab45137b0b4ae9aa43ffbbd0fc263159c64ee8b115138777d7f40891",
@@ -1680,7 +1725,7 @@
       0
     ],
     "sha256": "62cc2bc93ace43c8cd41f490204ecc0b549bcdcf14b7192762122ae2ee9e865a",
-    "source": "9da171de16a19eff717179abca7a58f6c417afe98e9543cfe5eca7422ad39f76"
+    "source": "7d628feb4299341ce1f2e8a8f0ca2ca5277e419d63b8b6335d0494f5b54c4ce4"
   },
   "RedReel": {
     "mesh": "1c2bffad4945266a7423f06bb05521e61be06ac29a6162c841a018eb33de97b6",
@@ -1689,7 +1734,16 @@
       0
     ],
     "sha256": "5e3455ada37708b5fdb20b48f19618eee68af702fb12e66a578486414c0f14cd",
-    "source": "4232e02ef5a0598d80adff7871e321fe650ff2b4a4778b19bdf03a28d4399770"
+    "source": "39cd1d587e0d64dd5820b8bcab0b0089313da68d08dd49ee2ffacc6e8639faa9"
+  },
+  "RedlineCoil": {
+    "mesh": "3eb5fcb355ec34d4ee04ce884ab2db2e0a650583be8374321d5bb27bb8b609be",
+    "offset": [
+      0,
+      0
+    ],
+    "sha256": "15a3ca0bac44337c0b85d2b0c7dfc971d80a64a9656809035aa2fd8553f7b516",
+    "source": "23e1914e524a695351f70ab439a057e05913b016cdad7106f573a272b55c8060"
   },
   "RelaySlip": {
     "mesh": "278bad3478f9a756ee63a378d1dceaa93eb8835d12efaeaf0f0c6b61fb21e943",
@@ -1698,7 +1752,7 @@
       0
     ],
     "sha256": "ed08467f6c61dccb3dc701f7ac2d8fde1d7f6d97c963c589096900e247877183",
-    "source": "db4523a894d0b31dad4cbc5d8c1ecabc3d087f5001a09fc30553df01695c645a"
+    "source": "3c54651704a4c874699f9f48e17fffbdb370ddfc4651311a77d7258b70334f6e"
   },
   "Reservoir": {
     "mesh": "d41e9a7b2e8221dd44b87d93ad6077057718015b3505e30de764e8211c812123",
@@ -1707,7 +1761,7 @@
       0
     ],
     "sha256": "e7ade396be01234937ca2c76fbeb535620ee8b4499b9b5e16f3d87de19170b29",
-    "source": "625d1449acbd6bc366dad12b26d3faabe62994dc159fcbce79063eb5ec7d9af1"
+    "source": "bf24e2b66891143b3f1c5d6063e44278bcd1210cee96deaed98deff6b3e65db9"
   },
   "SaltShot": {
     "mesh": "9963ab7e76aa89035795d28f3ccc04bfb74fecd303397e7ba4b314b2fb4724a2",
@@ -1716,7 +1770,7 @@
       0
     ],
     "sha256": "dd1ea9523226e9ae3212ab205ed86c9d041e43f449848952f0e40e9fd323c100",
-    "source": "740175c483785256dcac185fade02ba31049987e9313b5def4be96a6a9aa44bf"
+    "source": "1a57de5e4390f2f8e230a1ab4b3a65434dd9cb340037406c2a8bbbf54e983e7c"
   },
   "Salts": {
     "mesh": "42a3a9a91d4741c97ae63793edb1db9cb33d20c715eeb324ff80faeabbad652d",
@@ -1725,7 +1779,7 @@
       0
     ],
     "sha256": "30abff503851c32c776d34ede0c8f9106f10ad1eb2df07ea4a7fafc6ebb6a4b8",
-    "source": "e70ecee24ffa084b4894386e897d8e671ccc511bb88eb579ec3307eb1c561326"
+    "source": "b6ad3d4426ead9c8ae4e41cd9bca75ee997218b05b124707cff1a903aa27fa96"
   },
   "Sample": {
     "mesh": "fc74cfaac5ff9e7e70c42af34f838c49c832990c2f5fc9149d8a02e9868b472e",
@@ -1734,7 +1788,7 @@
       0
     ],
     "sha256": "e3eb90af40daac68b6724ad53ca59f433fafdd5b68a2b2883e2ce99af1fae94d",
-    "source": "d7161d041bf8c02a5a1c95155afa2e69dfd55b603927f9714cb8f8a84eb40c07"
+    "source": "199506249a85b3db20f079edd34488532b9d5f2424ae46637b79cd4f496534d4"
   },
   "Satchel": {
     "mesh": "b5d0974c48d4fbe48e65dceb9b495e9567505e32c42d9a8ca79607105745c360",
@@ -1743,7 +1797,7 @@
       0
     ],
     "sha256": "ca446737947f68d7a025aa177d6223be56d9e7238d13e2306f56654a77641ab4",
-    "source": "a7bfcd9d6eece817ecc06c35c9fa68c18779208ab66bdd259a34e0bb56db0389"
+    "source": "918a738c0aa453bc9180d4e3c98933821a91d42f2f2ced352055e421bd9f07a5"
   },
   "Shell": {
     "mesh": "0d118be5a16542c8ba3bf5fa1453aee0560be6d78b391a1259a0a940a8f97982",
@@ -1752,277 +1806,295 @@
       0
     ],
     "sha256": "86554d29b1b11d984b9fff25cd396558cb51f72674aae29c9824bfce11a113e6",
-    "source": "6d4f0b1afeb53cc8dc3e9bcd06357f1b45c2d83464e3dbf6d239e1944ce42dba"
+    "source": "9d8f8b4f6dc2e8054a41322d889d44d9a090464d21f5253933979c675809a451"
   },
   "Shrike": {
-    "mesh": "0a3671f941df1dc5c74f6a99c9c0ccf672e54ec20bbea3dddd20585801f542e7",
+    "mesh": "e4bf7c7519cc4d610af4b4cafc6c96f1f55395db27a195899ced44bc5c7df97c",
     "offset": [
       87,
       61
     ],
-    "sha256": "5d6c4982361dc60bf2475d29d629491c4acd58fe5e69ad2b4baba45c7a1b12ea",
-    "source": "fa640bffb27479ce66a791cbd3e5b5d62265112b4f14d7720fc2add0d87050f1"
+    "sha256": "89921dcd53b1ee2c9d543e6082545cedf49f2190efc2cc373d8b3fcb0554606e",
+    "source": "f16f9b86fd77314a2309571b92ec676d9138346e578c2d373e82a74d97869452"
   },
   "Shrike.Cascade": {
-    "mesh": "f416b4366a04b86f242acc14b8fbea2ee66025631d864b04d9c27667800bcd94",
+    "mesh": "74dcfd21273d71e3a3d6f8a06ae2a581de14b340881e26d72f9059366259a722",
     "offset": [
       193,
       89
     ],
     "sha256": "2937dea0c47b59eb4110824340efa58c31ba99c5d544f6159b6746798a97c1f4",
-    "source": "0c04f57043b76ecf443711601954e6fc06efb0175dac31c227b5c5fafae5747a"
+    "source": "ef0b368980b7a12c5cb45486addc8d184d0d43f9854308f79b50dd2fa8199e53"
   },
   "Shrike.Cradle": {
-    "mesh": "9f5dea87e8560a7adf48093c52b8cc9bcaba23e0be856b3666aa9b4e0b2bbc9c",
+    "mesh": "8f43c6fe83f2788bcc5438ca235c6274e7526426ce67d380379413eba333f1a9",
     "offset": [
       225,
       98
     ],
-    "sha256": "c462a005b1e44110a883e1e77f9ff7b54e62583934cfc191971f57a8b0d1140e",
-    "source": "fdcf53bafadbf6caf4dc642b4cfa3870f71db546b8fb9cd6470259b7fbc3fca0"
+    "sha256": "d253bf68485663b4f9960017cfe6966e3af5d4f5ded560647c2beeb917acad55",
+    "source": "afaf07b4a02f19bd23fc111bc1f2d4c1897b984714a438d60fc3846a28b0d66f"
   },
   "Shrike.Drum": {
-    "mesh": "1d85db52f812692b88d7bc803b294f1eff85481b481f1791261479e9a584000b",
+    "mesh": "8b3b1e3a73683b0955edb6890f948a41eaa3e91a2873f1c046d18565ec14c6d8",
     "offset": [
       164,
       87
     ],
     "sha256": "1ae2c074072da94c40c52e3894e3a05aafef8ac88a19885246f8d0071cbe142f",
-    "source": "a4ff3a9fb07b2dbc00c23095807f4a68074be36ce3ca5b5bde6769657c106840"
+    "source": "dcb9bfc071265ceb0a2075a4e66052a113048fa1b38f1bb2647660747576783c"
+  },
+  "Shrike.DuskCoil": {
+    "mesh": "b2e7d45afe3ec574600f150a2c8a13e545ce51697f02a2058e0890b1aafa1577",
+    "offset": [
+      104,
+      75
+    ],
+    "sha256": "27d1c569fff6bac1664d203eedb8e42a6a7798d1812524f007a624962a73af25",
+    "source": "4ad17ad0815c6737c6ae9d4c2d62e149695504913b4eaec3350736717abcb939"
   },
   "Shrike.Echo": {
-    "mesh": "00bf8d4d47921dc750472cc2a2ac7b728cface92ca5f655812845e2f74bd5e01",
+    "mesh": "b3f70381cb5d12db2cde34edd06d096c6d0df9821f096df25a144cdd957e94d7",
     "offset": [
       196,
       90
     ],
     "sha256": "a5c9e45b203cda6728f1ce34c0fa7f4e33b10494db5edab4765f4e02298e1979",
-    "source": "9fd997ac9e5288b17fb020bb845c696bee057431923d8a43b424f80f3feb9064"
+    "source": "ceffc9e181e4f0f5e9d37e0ae1135ed86c0e12890e46f8eb913f4fedd5135419"
   },
   "Shrike.Flux": {
-    "mesh": "50071e0420da2c3a3545e0dd3191a51ca616c447062ff92359fc2901d2f2a45f",
+    "mesh": "55cd77ee1300b8304ca0cededaa426bf15dbbd5ac8279975a905bf9d5c5137ce",
     "offset": [
       169,
       85
     ],
     "sha256": "f992954a7e3b4afd4f865185c0fdb91524a4af4029ba5e78acc65879c4f2a384",
-    "source": "69758f8c95af4725d86323e81de0b2af93674e2ef466b9aa50efcad52fd175dd"
+    "source": "e21d92dd5a93f9b8197917ee90f3dc9aa04ee76617382c1bd9291626b3d363f9"
   },
   "Shrike.Flywheel": {
-    "mesh": "24187d4a56b192ae7b0ccdf4f205f57325ccd1c59b8eb13c17d21d503daeee12",
+    "mesh": "5c775bdcbb1b0ca52c59718fca391a22b0095f4394c02f4bcd7952f771e19c69",
     "offset": [
       169,
       86
     ],
     "sha256": "f3c449b4bf7cbe650a6e28a7896aac44c27344306f0015ff8965860e8cc054f2",
-    "source": "cfd9b7ebcd6c36225315fe3b41fcad517689ceb992b6d52ed80829628b779ff0"
+    "source": "d6b2ea6a7ba3ec94f17b14c240dde18a2df85db6a5fad7f4cbda2568c32300c2"
   },
   "Shrike.Gyro": {
-    "mesh": "13a8019b1137bc393928749b291435f3a3bd87aeccaf5455d9092048ba808d19",
+    "mesh": "5081e688e3cbadcb4d13885dad7559051041ba3dd46477b3144633e572f23ded",
     "offset": [
       192,
       89
     ],
     "sha256": "9b27c2b12270087a73c99b27bc5dac1bb7a328602b6d71e981b41fd5148b3967",
-    "source": "933c79beec8ba9309bceeb875e222797fcc2ab0d864dc8befe54c8facfe24198"
+    "source": "054d5cc6aa6c8ee6aa7187f4e6fe28434d724e485f4f4fe2d2f1693e9060a8e7"
   },
   "Shrike.Hush": {
-    "mesh": "32ced954e2676466ae8f1aa8d9b4fdedfcb9df28bc0cb7d52fcd26435019acbf",
+    "mesh": "fe5613201f1ff897e91819eb227d27eba19bbc11ca88363c3c61d08fe8acfe5e",
     "offset": [
       58,
       64
     ],
     "sha256": "f914a548f4b32d7f43928211ca9b4fe925f31ed133a49a0eaf2e1bb5bde94197",
-    "source": "37ec1c3842a44fbc6dcfd8d91b9903dd1bf5999ae9b62062f112a2049a1b65d0"
+    "source": "d5fdec7c688aa9871f49ab17019d176193e9b266d229028cfcdedbba8733cbb7"
   },
   "Shrike.Hush.Lance": {
-    "mesh": "ba8564ee9e93e8c616cdb3da971eb2f5dbe876610cc501465e3fb54aae707278",
+    "mesh": "7023e37f63b079767bd3403e104aa738644f6f0a94e4e4ec2bef764260aa0370",
     "offset": [
       25,
       61
     ],
     "sha256": "8a55dd12160de9d0e8206d50c3be921d736155bf039a92c0ab51a1e355cc2983",
-    "source": "647f9c5328f960e3b8e451a5cb931975fa2876ccc928124980839ab23ee1bc78"
+    "source": "90d1ad38fcd62e3c1504faf4fd90b7ac0031bf03985c6e695751ddf02068d941"
   },
   "Shrike.Lance": {
-    "mesh": "f7bb1d8afe51f3af347bf18bae166be0d36aadc19c19d427fa74112a4eba7691",
+    "mesh": "08bb79867632cab6cfd2da6edaf8b5bf14841d38593c5866966968dfdbf41ab5",
     "offset": [
       54,
       68
     ],
     "sha256": "4e0d1077094a305e2914ee5509901b7fceda550291b2a7fac731d4ec75c78f95",
-    "source": "5b82b617f5f49f78602133dadfc26130300029bb1e1f2bbcdc1445bfbdb74f86"
+    "source": "b1b73cd75f92c4ff8caa4b1d4565b9ac5f7bbea35f8aaf1664ac9e11a9bfa796"
   },
   "Shrike.Laser": {
-    "mesh": "7b8e08cb61a9f95c23c03f044e8f6352f9daf8a536031ebee4c7f79be4324fe5",
+    "mesh": "82096e51d2b76cd43fd31b909c5cacf41fc3740978dd0fa1330635bcccb7e4cf",
     "offset": [
       99,
       80
     ],
-    "sha256": "3c6138f10ae79b596b2bddf3056468eea896f8103427f621fcb4b75cd5a8028b",
-    "source": "bca5b09a920133cef83021364eecd8711d6094043980ea78a356a591afc66532"
+    "sha256": "6245f0f04c1890482bcbfe77d8fc79910f70b55126afb70c9158e3e5fa508ade",
+    "source": "bc762e56061e91fdff3e233727f7a7ce4b1472228e05d9586bee76811671158f"
   },
   "Shrike.Pinpoint": {
-    "mesh": "8df41465632d7aba1b2e5f3321b3e82a988fda1baf95a07c3e8a20eae8206113",
+    "mesh": "d40495c10c2abfa8779483b694322cc8e35578d99ee2cbe2bcca9e4bddcbbc35",
     "offset": [
       176,
       55
     ],
     "sha256": "83f2d1a6b8178c7fa8c52b413157c1762c49e256d4773f8ca484b66752a07a08",
-    "source": "6aca9956b1b55bd569c046a8d063a7a691b58d96156c267aedd95aabb9fb7e47"
+    "source": "e5e743b00aec4d7f36c073f6a080906f2a3f230f9a0267ff676e64380c513957"
   },
   "Shrike.Post": {
-    "mesh": "78aceee9978a38496c515c9b7e396af883213219d6d4352f982dd2c7c6aafecb",
+    "mesh": "fe4600bcb1b5b4726b249dc1e561b09787aa566be4e75d4bffa8bb633640feef",
     "offset": [
       105,
       102
     ],
-    "sha256": "1d1b4626a5b1a3cc47ac1d84fbb7ada8312519edc3fb8e32674b8881fa063c2f",
-    "source": "22ee7e31e65a48b5ac692987ecbe891732a0746b9a53cf38aa2142a581ddbc16"
+    "sha256": "fe1160b3cf8b87fdf6516d0af735edee1e65eb9cae8f035d962584018990ad54",
+    "source": "c936f12b36c14dda39fff2209db434fa4764c96279b39d81a6a8ef8c646e4598"
   },
   "Shrike.Prism": {
-    "mesh": "567585e9f87eb21e55fdc18f3a14dfeddbd1572b7a614b9ef1fbab7384945799",
+    "mesh": "0ebc1e37f1555a4245d3307546fe86fc10ee3485e644274a20256fddcd92dbce",
     "offset": [
       174,
       51
     ],
     "sha256": "5817820889426c4fab02db5c087ce14cc3746fbb68c117c25e10634c18aa833d",
-    "source": "455ae54e879a5b3b723e6a9b1a3c794cfde9d72c4bb6dade5076194c33f37d4a"
+    "source": "6eeb4d8acf16885e4a0bd29873f02fcdaaa06eb8a7768d983324b8b9b8e9a27a"
   },
   "Shrike.Prism.Glass": {
-    "mesh": "ea38572660d428e4cdaf3daf835d5c11ab08b4ffbdb2cd1cffeab5823fb23098",
+    "mesh": "7f118d4093e3fb0852007edd1b87b1ae202f35ba788d63e4b4830005d2862136",
     "offset": [
       174,
       51
     ],
     "sha256": "b22f27684d096706ea4d624a9e1dcb42bc9d59348aeaae90a2cc7602e756d4ee",
-    "source": "4134f83871e43b8384e8b2f995548583d169d206f54f83173494cd765eed3ae0"
+    "source": "0c9afed156b15d422aa539f6438df4d1fa412e75e84043f506d358767f20e46f"
   },
   "Shrike.QuickMag": {
-    "mesh": "8ee55d8fb4e794caa91694c9532933881d0d56c98fccb3d4250f9dc3b4b0e389",
+    "mesh": "a4e3652ae900d3a4bb7bd8bde9a776ce247bbfb19cdbc2f0b6c9787880753aef",
     "offset": [
       184,
       136
     ],
     "sha256": "d21bc8e25bfb2705c4d31f969a7203dfdd4f73f5ae9efad8b4a1a96a62d88df9",
-    "source": "894ee74ffa276947ba40f92488c077f345a6c42dfa88c2b96efd4e3de7f63236"
+    "source": "8b8303c412bce6e0bf8957bbed53f68d660da72c3009ef0da8a0d5c60003f1f2"
   },
   "Shrike.Rake": {
-    "mesh": "d95ba7a5591ab41028c120d6715c840980c0a5064e5c76be2cc5dfcebf25a559",
+    "mesh": "22d037ec88a3f804df776819072d9b6342904f810af3323e3056a4d281dc06a3",
     "offset": [
       104,
       102
     ],
-    "sha256": "fd02af4f6f2188da102c952b26c66455f54bf5d1ed2e64c2fce1b8812ebe04f3",
-    "source": "407f48cc53e18a653ff2a66c4505577acfe426af7c2e5aadc0841cc440cd5785"
+    "sha256": "54105f9243241770d7bdf9e4a0b95ac9236a1afe12d533513f5debd325c37a16",
+    "source": "af757175764d99433fc7689fab4cc401f4fa90c1cb0cc3a6d34ea52211efec28"
+  },
+  "Shrike.RedlineCoil": {
+    "mesh": "1a63426f6893fad058c9831f49804984cfa77b8147d1d604d9345ac7052b9fc8",
+    "offset": [
+      104,
+      75
+    ],
+    "sha256": "2017bf9a787ca925d0c5f92f34e1f1f8a526e48868342c3afa5f62b622329f04",
+    "source": "48ed22843853c6c2d282d138631d982a32467618c13e7b03eb91535aa942cd33"
   },
   "Shrike.Reservoir": {
-    "mesh": "19c28bfff1997db035ecf041eb1fa4bbdca530828ad3c10d1a14b720f09d5754",
+    "mesh": "48ac36b9513cfa99b3def7d05fd09242149e0bc784d3751646ee9b245680664b",
     "offset": [
       165,
       89
     ],
     "sha256": "a9574a9cdaba7b62fd5a38af6a66a5c5a90310c0eadcbc65d4afa5cd5a2fa50f",
-    "source": "cb773ef0d057fe015801b3838863e0d351c061e8a5259d46934ad4e17787a5d6"
+    "source": "95b2763f1b10ebeefcf9b78f5ad8f100a815f1d4d68ae6a02267956656b32fb0"
   },
   "Shrike.SpineMag": {
-    "mesh": "b2291e735154e594292a10f99747323ce9970b6d0df264fb2f4f345dfd0f65c7",
+    "mesh": "15358415ecd541cd2a8a356fa100af78b594ac2674b54b989842c08cfd520aeb",
     "offset": [
       176,
       137
     ],
     "sha256": "02b3c40f40b24c1824fb70059b00d2e1615a1573517ef2a57b4b6f1c5c41e2a5",
-    "source": "268d14b8f2143c14c509442e3004feb1737dc5f2de1f5243a9789ceddcf50a3d"
+    "source": "a5482e13e10204d77eb80142ea97335b26dcd17d2f4436b2cad0826d225fa883"
   },
   "Shrike.Spur": {
-    "mesh": "01b41220e4d7523b062d615131738dcdab98d48b6062655c466ce7edc9b51900",
+    "mesh": "202796c6609d4f384d2f3e94caa82dcb86bfc7bf9742ea399507b16e869422f1",
     "offset": [
       152,
       103
     ],
     "sha256": "a0e9ee944b3cadd6d23591222b4e343d54b187af959e9b3fe246f20fe4b8d552",
-    "source": "46aa069717f9c3ae0fed0c587fb0b04e3cc72b8084354c01adc584445afc140a"
+    "source": "541597c757c1220ccec4378e7d3167639346bc87518baa7714e5226965269626"
   },
   "Shrike.Strut": {
-    "mesh": "153b9eb86ca42384d81976250c23af6f1d61caf11bd42a5ff878bf2fbfdf16d3",
+    "mesh": "7739406ea289bd7dcb0bc65276040479816a5d610781a6afe220d8222c66db5f",
     "offset": [
       225,
       98
     ],
-    "sha256": "57c3d5650da7659c86dd9bba7674ae5f2180a88daccf2c6e0258c3e6901a8f4f",
-    "source": "8437f03c76527712b8a6f74a603b881ff4c7e4731e0d1680bc412c75007e287b"
+    "sha256": "d8ed7ab604c1a59ca3cce18bb58a02aba8557d3508f9f8a70e50cb803279792a",
+    "source": "3a4738fe5bf45df8857d092aa69fdda716c4f3108e44af08ad0cbfa68c04639b"
   },
   "Shrike.Stub": {
-    "mesh": "3b0177d746dc8d1c3f75e90221f2d4e84b7f06075575967f7727a17d82d96937",
+    "mesh": "68c920962e89bcb349ee8ee3fc26f494c1fb921fee35ba5f519eed357d958bdf",
     "offset": [
       87,
       64
     ],
-    "sha256": "3ed1949b0ac2bb105d4731ef186c4c2af6592892c43fa9b78e9d9a39166dca95",
-    "source": "4534c2f3b9136c760682404465652b3abc01a0cc342de9fe403d8d5bca4fdc84"
+    "sha256": "abfbca5462eadd054c12339bd553d7e75406a04ba74f99e116466b16dc97ca6e",
+    "source": "048ad0761d9bcfeb8b5db945314b7587a0a5a9fc27cb5613f41795c84278fe0a"
   },
   "Shrike.Surge": {
-    "mesh": "4bb394dfd3cc16e9e30cbc65f056d84c6c37ae5aa5fbeb2cfdcb08176bbdf07f",
+    "mesh": "200561221607d85231c7743441e6b798c27e065c26b75e2c91d1cfc4f03afbbd",
     "offset": [
       64,
       64
     ],
     "sha256": "1279918e2f8cb52a49a761bebcc4b0e389fb8c54ac2f4b8d0bb8e3d16253c23f",
-    "source": "1c55aaf935af2633c56eb04b6b0e4be77b4edaeaf4156663b074e3b6b4f5f0b3"
+    "source": "071fc2beb4952cffcf8460f9fd628e89c29c833748600b38526ec318963a72fd"
   },
   "Shrike.Surge.Lance": {
-    "mesh": "3985dab7f605a6a9924a5aa3de5e873b10795c4f9005ba894d7bae6f0b6fab40",
+    "mesh": "7c62b87a450722e1af4d4d6da1c8d7d268e09df68936969809bf26c82766f726",
     "offset": [
       30,
       61
     ],
     "sha256": "3349fa7718bbc8db7111877dd95be429e5b3954fa288c72c3fe76992f7548446",
-    "source": "1d9d139e42921f3beab05ef36d95896e20aa80c073d73776a4a76339e92bcd10"
+    "source": "c3d84dc8bfec1298a4a54af9d9aa1c8a10acd36b02bf2eaf1f8d7ba8cc29d31b"
   },
   "Shrike.Torch": {
-    "mesh": "1981e3df1959d9c0256d999af478af4a6e9f4115258aa692e8c18612fb529bed",
+    "mesh": "9152032848d86164081b94895bfef80bcb43a28607fa2794138ccd87585bd0e1",
     "offset": [
       99,
       77
     ],
-    "sha256": "cf8a68c71d53976fe5ea7a3040b404af9a0d4e6d9cd1d2d13cec81e826c37a30",
-    "source": "a94c05b13d2e713b27b047a0fae818538211d996b99204a6fc6463b6bec155fa"
+    "sha256": "dabd08bd92787dbefdc5f29dd24786a84040f659560d3aa13cbfe4168921eafe",
+    "source": "a32161c93ee7d4ac945eaedc1109f5e534ec5b4d2b34eeda0654f7e6d58c8cbb"
   },
   "Shrike.Veil": {
-    "mesh": "53f24557f100f4e30df90c357689947cd7ed4e92141948430b89ab9e9dda4fce",
+    "mesh": "47924bb61ac20be3abeef742b99fcf73d455e2b410dde6b8b806653fd0ce9ead",
     "offset": [
       44,
       63
     ],
     "sha256": "fac74fdf28b32cfc767a8e6290737fe0e6f7e6efe1e7ca2e96df4ab11cbec73f",
-    "source": "629a8e055f46cab7b29e96cb06000c23c463bccc0d9627eef0699bc2792ed7e6"
+    "source": "07279d513a7d418efc1ab0f4ec7595d1b6f85e150a4fc8182a7615f4f93b855c"
   },
   "Shrike.Veil.Lance": {
-    "mesh": "009d84f32fa920cf648423abea104a742df71f5ad1b0a89b8b1567fef30270a8",
+    "mesh": "d0508b5776486ff1761e3e0149e311418ef6163372c9eff462f39c7b97107548",
     "offset": [
       12,
       60
     ],
     "sha256": "9f6fc12b12b099cb7f48d6c0732599b0970d321eb4d7d6bdf9d2d008897d607b",
-    "source": "84c4019cd6eab01823f4cf7bc849723434a8ded4b179c073c00ee1b42399e755"
+    "source": "e65bb3a883da699e3c52a92a60e46ec4549d096642155f8d1fb2a438af531c90"
   },
   "Shrike.Walnut": {
-    "mesh": "07d19948b560670302ab7524e0cbc54e9e6b769415c453e79b6b1ee7f79f7a5d",
+    "mesh": "fce2e6ae4a3781eb0f30103434ccb9427ca5a642f4293cea33cc1463fb75a89c",
     "offset": [
       152,
       103
     ],
     "sha256": "ec137735b85e923f12170c23e66f9e2c3a1cf098860983da0f01370488639ffa",
-    "source": "0d5e855eddcc18b3b0fb42d19f09e3cdb79df793f8615128afeb7e3a968c002b"
+    "source": "3bbe0632d32ae5b8b588689b4963f4ceba170584ddcd75bd2420aa0ff1cd9c7f"
   },
   "Shrike.body": {
-    "mesh": "a0d24a892dd8367b89c2cd689bd6be0766312ee4dfcf7150dc7eab9fd91129fd",
+    "mesh": "a99c6680cbaf804866ed63f1a716991103cbb5db9a6d52bfcd71365870ff00c8",
     "offset": [
       87,
-      67
+      65
     ],
-    "sha256": "e7be918088c48e5bf79a9e4b1504ecc620ac4edf3b9e48406ceda20c11011719",
-    "source": "6c32cb476b179d3efb03c53ec72d0935a750505734e164e1f97ab183904fa0fd"
+    "sha256": "c6d6bf9bf4321631430084c394068e812391a655163d4e3789f95184738b9d37",
+    "source": "36a1a3a3a65a99aa61993a88d762d9220fd8a3b9f4677136cfebf26319ad30a0"
   },
   "Slug": {
     "mesh": "100c51a47c8ce9c166ec5611d403447fae1d35de565b97143f9e901635fb0e5d",
@@ -2031,7 +2103,7 @@
       0
     ],
     "sha256": "32df2e26841f7de7a6cd195a50f7ddd110b421e0a02cd5642501e45fd20af726",
-    "source": "c8981418eea271f8469e2ef27923388b182d7392c1f50185bd8bd7890ed082b5"
+    "source": "5868c2059649be7e1d56f7a6c7d14f2485cc00f652455ae1ba640f3e8e0c607d"
   },
   "SpindleSlip": {
     "mesh": "8e4639ea9ba7a25fe24b9b1aaa4ba67a472b079b7231e1347f3d5ed2aabd7e2e",
@@ -2040,7 +2112,7 @@
       0
     ],
     "sha256": "5762a9b18868dce7ae0dd9a0c2e8d4a534f58ad24c3853eed459b83f27502674",
-    "source": "2696d67c262657c66607e9a564b8379251f4cd48ad0a255eefc1d2b03ca8d0e4"
+    "source": "cb269deaa4fb66bc8c1afb8776b7dc052f59ed2f92979ee37a904d22e264211a"
   },
   "SpineMag": {
     "mesh": "45d825c6227fa7598c0316fa29ae697b3c83e568221c7b7d425c521de8318307",
@@ -2049,7 +2121,7 @@
       0
     ],
     "sha256": "469c8e4d808e5abbdb7736e5912d489a0c4928f78dfec62d905563e4c6dcf86d",
-    "source": "ac3271ab86c50d6e6e37f2e24d8603cd354d4d0e2e698674ef11cfd5769f0501"
+    "source": "b42bdba54a8a8a7b5e89e66c4f1157fa10fa40d1c4956ba590a902345b686b8e"
   },
   "SplitJaw": {
     "mesh": "bd8618eab951b62bf8baa2e59fee2ad65f34de383a014e6ec67dc52f18e11812",
@@ -2058,7 +2130,7 @@
       0
     ],
     "sha256": "9139c3322ba98064da72f8f1de48b8d7a6673f7f2a4379a61cda4ec388e456fe",
-    "source": "5e868bd49d0b0c266b51f46d3b9a8f0a07e63d1c105c7eeb9457627330c111b1"
+    "source": "1ce35427ccc6d9236de13dab443cc54e4d315465114aaffef7911e06d9625e98"
   },
   "Spur": {
     "mesh": "6e3452e8ecf7f9249c3ecc1ebb569a170a8ac3a26716e48258ad130f23c42ef4",
@@ -2067,7 +2139,7 @@
       0
     ],
     "sha256": "6e8344e96ca42bd25ca539e068f3b476c0ab0073cfe3ce35d4e99eb49bc3c5e0",
-    "source": "95f951a935fd403a979a4f1514a7e3fbe7b5b8f3acd859d4cd1ac5acb9673b5d"
+    "source": "beb677c1d0356d7ce3d946438a431fe45f74866db21706523697de8e0b703d7e"
   },
   "Stim": {
     "mesh": "abd475dd6d85448be46118eb62da30e6b3c328a0f3bbc4265f5611fdb7a13188",
@@ -2076,7 +2148,7 @@
       0
     ],
     "sha256": "b35b5266b4f57276064c4afa533114fead68daa5a41c6ed5f3755dddad4d1a92",
-    "source": "fa9654e86ea7aacf0907ababdea4aa81f6c8d43591091967c574150e14d34821"
+    "source": "7e60c04a235e0d78091a253cc93749eb4d35754af8b4f61e2d136d9285d9ea60"
   },
   "Strut": {
     "mesh": "7f827370423a0b60839cae6e16c5b4d81928cfadc7ca371e0a3edbecf1d4dfb8",
@@ -2085,7 +2157,7 @@
       0
     ],
     "sha256": "8d9a3d9968116938d61e051aa9413e3715dce84c9ff6caa0c91ff9e1162a8fc1",
-    "source": "5ca5e0c380f5a383fa309f0cc353acbcf1aa0fe56bb562b53932d17942bcdea6"
+    "source": "86a9ca08a2e17364b56ba6ae1d178460c4eca6f8331c48bca79387bb249cfc7b"
   },
   "Stub": {
     "mesh": "4b50d911906685131b2543df05ef030f9ba4bbf05c480b2d6f84609f3e95caf8",
@@ -2094,7 +2166,7 @@
       0
     ],
     "sha256": "73c4440bc52ac7957c8f6966ece63a203004913d44e16900b19a7ea6ea21ad77",
-    "source": "9b1b4190ac2ef608632cba7dda1b63b2c443ccf59a359bd2e9e798115af4aa6f"
+    "source": "6262d77c2a0abf4163a867c1e082351b3ab18a3fa6ba46f3bd2746d4858ae8b9"
   },
   "SumpMucus": {
     "mesh": "b521c523f6151faeff301e44470f08e828be76006c8ff2a6f021708187e5e331",
@@ -2103,7 +2175,7 @@
       0
     ],
     "sha256": "d5f9858268652a46af43d7c0c976f5d08178c6801de3e069f53a42bccf559b79",
-    "source": "1b41feb97e13457a6baef37c2149f2910f5a5136e4a3e8aef54e332180a79473"
+    "source": "af1a94bc88deafaa923eb7f5059cbbc06fd89cacf154485d23d09743c656deb3"
   },
   "Surge": {
     "mesh": "575fe40aa5d00f51152903a3f4debd334d671ae62ba5d195da92534d2d7f9492",
@@ -2112,7 +2184,7 @@
       0
     ],
     "sha256": "0eec4d413642567ef02067408b024e4721aa9484c82d7baab27b192ae1ab96eb",
-    "source": "23ec0886c221c22bccb1b03fb8ac1dc1bc835c8db8227f1c08e81b06c750a6d2"
+    "source": "d5836b1677126453cc9088b67a1d31e4760fe94adf6ea0f108f68e6a04efa937"
   },
   "Survey": {
     "mesh": "a9ad4c82635d9e7832feb83f26bcb36b3514f47223921ce91a655f66585d9f7c",
@@ -2121,7 +2193,7 @@
       0
     ],
     "sha256": "c1370189437326ff88ffde108d7f47bd30fcc9ecfb1b0b9c09c9e74e8fb1105d",
-    "source": "82e7dfad87cde35270f747fdd0c31bcbe3d0501c69d788c0bd0d5a067c5a0b7e"
+    "source": "82fc8c360b50aeede7f6d6140571f4aedd2be360ef420f95db7d282677b459af"
   },
   "TanglePad": {
     "mesh": "158849f6ac92de7bced769a681e7bfbb66b4ecbc2aa5e371bf26de55a13d43d2",
@@ -2130,7 +2202,7 @@
       0
     ],
     "sha256": "433055d574c84c14739bcff0af633d3db13185586989567b93c47a9f1f890c73",
-    "source": "743e65f058758d4eb2fae70bfde05ab64606462f46d8d3c8fab09bdb8fdbd682"
+    "source": "d74490aa42a8a9f43385713e6b8cfc0a90bee6ef78f9eca6b43f586f53deb529"
   },
   "Tape": {
     "mesh": "faa54858f41ccf4e893bbc6b409e1327d3bf062c2af82399f7cc50c6c215605a",
@@ -2139,7 +2211,7 @@
       0
     ],
     "sha256": "cfee984bd5ccaed08ea59e017af31a8dc9cc05b02e48fe0796eeb00d9a2fa74b",
-    "source": "f6b6dbe53fb92442d3b2fe4776ae46f2705668c0d6a820353fab6eda00d227e3"
+    "source": "0ac43b4ed97a42eabc5ed7de0ce383bc4805af3d5b62fde4be2894b408bcf31c"
   },
   "Toll": {
     "mesh": "a90e8207c45bc6d5570eaa45305506c9b486020c0deb572ca8906072eb954df2",
@@ -2148,7 +2220,7 @@
       68
     ],
     "sha256": "7368f1b7eec3590ac6399bfc6a02ae64cf4c598a5cff273e395b1232a2eecb26",
-    "source": "6279d92e83fc8125322b915c692ddb0305a0bf80d960dc67b272a571e4bd5358"
+    "source": "e5c75fc60ab0ae9b7811e0ba7066e32823a46a124d8702a0653fb3d1845da7b0"
   },
   "Toll.Cascade": {
     "mesh": "05f653c89a13f32878de52495dc1632d5c89b93beb561085b77b3c2312cd600d",
@@ -2157,7 +2229,7 @@
       99
     ],
     "sha256": "ecf5b11e42dcc8c1ff043a644e0804c7c7c21570acb3dd6daaf1967dcc1a81a4",
-    "source": "1c2246eb221febcd563ed7df7d2b1bb15a39ca08651398fcd64eb7afbc2e8afd"
+    "source": "d2e9b4b562a0f4810ffb0cce48c70570813ab6ad52e719606c459e7f9789b178"
   },
   "Toll.Choke": {
     "mesh": "99492fad9956751423198a623e6c4e8e17ad4cf8df46573515fb6279b27a8487",
@@ -2166,7 +2238,7 @@
       75
     ],
     "sha256": "14f463eee3178cafe46ce7f40421944987450568d67d679d53b1a47aeb9f40c2",
-    "source": "2d7bc89062d7543d5dbfe933b90b866665b9191c1273f63885e4aeb4ecc93da0"
+    "source": "a1953e248d533ac7989552e0ca0d5865fce8c49814607790b5a2ef86ca911d79"
   },
   "Toll.Choke.Lance": {
     "mesh": "e8e2d57b4aee67eb7c310eabbdb1b39fd6af0b1e24567f123c3c866461ba2c8d",
@@ -2175,7 +2247,7 @@
       71
     ],
     "sha256": "82fc35f620fa106c3e0683e8eb8c799ad8912c422a8a3f38c6ce4a49f887efb3",
-    "source": "b40b62aaafdab561bb167711af33e6a8acc3856faf9ded68721eefb199601528"
+    "source": "7b92990743c91db120b0e1774f06b53a04575aefca9474dfb299e6225a0100f3"
   },
   "Toll.Cradle": {
     "mesh": "1d40d3b3cc18db1f4ae643d6cfda7e10953c81b3f2b1f3fd57200ad257642853",
@@ -2184,7 +2256,7 @@
       107
     ],
     "sha256": "3c8960fc07c1b44f4f0a35e551e7e56e886125ae0c19e9030b808677d9bb459a",
-    "source": "8ce1478aa1ef0256e4d7b6a0ec8573f16179f33f2327c406b68c639c05d53135"
+    "source": "592698a56119d2c86bc2c8570b0d593295e2dbc8293932338942ac52349926bc"
   },
   "Toll.Gyro": {
     "mesh": "4fa42f987eade9eb6a999a8ff6d6069b9f211de08080d8ba9c7c0504158c52f8",
@@ -2193,7 +2265,7 @@
       99
     ],
     "sha256": "90d12a67c4ccb584ad3bfe097a891ad4c5e6670e5d77bf891df1948cba4194fe",
-    "source": "9c73dbb48ae254091fccbb2d2064b31de4a39f58656dd9213b689fb24436fd28"
+    "source": "e59b35d6c58f2154ea720a9937267650c746da9a0ed16d5b62f82676de1a4b5f"
   },
   "Toll.Hush": {
     "mesh": "ad1dcee3573dd6dee8e6638bcfd3204475e845cb051b2925bcdeacb5d4597af8",
@@ -2202,7 +2274,7 @@
       71
     ],
     "sha256": "31abc6c64f2b3cacfa62194fc13585d03f72c450fbbb1d19c68bbceff9b063e7",
-    "source": "ccd917828a3cafe3fe50e900138f9e28b1715db8c29ffe24d3c93d704ca86957"
+    "source": "55ed83e5d37b4f93f8392818d4e622e186fcb13eba371f02c64c08f0fb961ce6"
   },
   "Toll.Hush.Lance": {
     "mesh": "8c80bf327c52d716be3d4fc5ed2b300bf7eb3cdb0dc0d93006f3398884769448",
@@ -2211,7 +2283,7 @@
       68
     ],
     "sha256": "dfbda12a588847acb3a240e52f05acddad2d4a0a62cc1d9a59a81347a3af0bfb",
-    "source": "892fbaeaf6e69105b367875b9142acd0c0e5e96f34c91c52e0e90e0036739204"
+    "source": "9a8b4dcf4faa7a198e63fc0089c1b56ad0ba28b8c4f5c10b14ccaf23ad55dee8"
   },
   "Toll.Lance": {
     "mesh": "0ba7eb37bd5ad0797a93e00b5be6682cf03647bf3d1f6ab02aae148fd4af7bbb",
@@ -2220,7 +2292,7 @@
       76
     ],
     "sha256": "528560cc2243844b29a47c058f0716729709ae05be8fa6949c0763a1f1c8d4e3",
-    "source": "8a7fdaf2647ef4d94e803b91c6c7a1c24d42a0dcc470271ce3d5d614f1d87db5"
+    "source": "26fc5044a05049fc0392c2fa12bc520c4db979f0bd97cdd7fbb969ba63d0f757"
   },
   "Toll.Laser": {
     "mesh": "e377b5135cd25df781a1b7327ecd43714604e665dc04f681c52d344584ccdf8d",
@@ -2229,7 +2301,7 @@
       89
     ],
     "sha256": "bcbb6f2b9bec1d5d935c8eac6b634451449ece966272843c0736e03351c8865f",
-    "source": "776149d836117a4293e97d8ceccd1521bdff6a353acfe4de3a981e02def11f25"
+    "source": "ff388e133ef248a84f3bccf9ec5b093cb3b48755af9f86f3baa4188945ed4bfc"
   },
   "Toll.Pinpoint": {
     "mesh": "e2246d9842adb699a0d8e030e4cfff182badc4aa4117377244c9dcd1bc9e2545",
@@ -2238,7 +2310,7 @@
       59
     ],
     "sha256": "727d2319e89f5e1717ff4e7f444ccb1d4a662422f0c4afcaf5b5961eb3d4c448",
-    "source": "5ad38aefd3596b79d74b6f4735cdb83f1861dd745acfa4b2038be96951a02b79"
+    "source": "79e2f4993e2f576d10dabe352129530e2aada9f99289452cb2d0b127f8281ad6"
   },
   "Toll.Post": {
     "mesh": "41f216d6405219d920434745862c1f835b7bde59558d37d4687f5226e16eb1a7",
@@ -2247,7 +2319,7 @@
       114
     ],
     "sha256": "c8c2bfb34fff87efb3c6a90c03ddef393da73bd74209f08df96225ad32e88253",
-    "source": "5d65b7d6888187e2b99ffeacafd9fc9613d7d6bfdbe2cea434fafb2bd0290380"
+    "source": "844455af2f5dfe7bb0bf3eabc6356e7c9829b86bec6edded95fa45b82de6f19d"
   },
   "Toll.Prism": {
     "mesh": "a4d995ced5eceaa43463ea4344f9e7bb27a2336ff430141d2794a0111b61f178",
@@ -2256,7 +2328,7 @@
       55
     ],
     "sha256": "a91aea000692e29016ac44badff50b2f5b0a9b4dff7e758110ed74f80e290765",
-    "source": "e3fb25d3f2dc2bc393924091b20ff28150e4408ca5c1a171c3794207d1779fb5"
+    "source": "ee1b50795b54b8a7c1a1ad80d2b943b307c822b1f0d4cfb171ae159d0877a4f0"
   },
   "Toll.Prism.Glass": {
     "mesh": "5eae3ec8fb267de06126934e2a94d06ad4067a7750b4dd7e0085ea1bc6ce628f",
@@ -2265,7 +2337,7 @@
       55
     ],
     "sha256": "aebc826e518ca997ac4e453b715d1cfe5f6cef51ad62e0b55f21c0e3aaf0a2b5",
-    "source": "cf5d710042f42d26e4caa08342e7840a560374d9f1307272f737f544d5c8cfff"
+    "source": "6e55d495fa2e14fbecadb29defb8b482e7a8a523804c258cd4f07cd5029749bf"
   },
   "Toll.Rake": {
     "mesh": "b08fa2f4b964f2eb293da8acae877b3e69e3b29aa23e9423337c1f4cde897b5e",
@@ -2274,7 +2346,7 @@
       114
     ],
     "sha256": "f90ba1e64cbe97c555868a528fde2c8243f296fd4e63b94915b567a1d9ce7f0e",
-    "source": "002b0c6e941de2bfdf8b5eb614404588fbb7c69d81849c146c844b4014e0271f"
+    "source": "1b5132465e3be6a257674c65fea0bb6c33dd927f1cfdf959e8979aa8a434b18a"
   },
   "Toll.Spur": {
     "mesh": "6cff36d71a301f84c38d090b9f164b30659198cef5d70f92e9b2ff8279403c67",
@@ -2283,7 +2355,7 @@
       119
     ],
     "sha256": "627959e05e752e3b35f174cbbc2861d3dd1ed602428ecbbd6283ba12d31e911c",
-    "source": "fc8d7fbd50c765e3bbaeb9ca459fe5be55a5c947195c8ee1745aba018837945b"
+    "source": "7be2166f13a151919653473b2deca031f49ba2a4f5c056accc6bf83f4cdefbfb"
   },
   "Toll.Strut": {
     "mesh": "21329fca641feee9dcd6a7b5244b3dd9a0357dcc7f54ec7d12ec3aec9045a583",
@@ -2292,7 +2364,7 @@
       107
     ],
     "sha256": "c93b5d8001b8b230c852794824a87b0e749af585e299a5b997486dbc425b36de",
-    "source": "775e01f386d90285abf26c125e20e6781620f928d4b81e84fe5b64d057acd573"
+    "source": "9555d4a1c80767b6d7368f6ad7db8d85a540fa359ef92ff1c5d3281aa0288450"
   },
   "Toll.Stub": {
     "mesh": "465d5cd5ca736127553aa3376629bc1b7bcb83ab8a79ab322fb9849ff6307c52",
@@ -2301,7 +2373,7 @@
       72
     ],
     "sha256": "c9028b7dce6b682c61157e53a4fe6f7b1478be9d72128ef3f7b83a8fd03f8830",
-    "source": "e1f45c3ab9b85d34a944f901084137c7af73838632a8253f15fd9efa08cb4d68"
+    "source": "3552bf2ab3e684898083ac6a38f75011236c8ef08e7278bc0fdfd173d2220674"
   },
   "Toll.Surge": {
     "mesh": "1faed2aa32eb0794d823d8228d240ba207ae4bfc94774a599124b6a423be0120",
@@ -2310,7 +2382,7 @@
       72
     ],
     "sha256": "1de30739b3e656eb1f0cd470df9f037ef12be596baeb343585ab7bb361dd4937",
-    "source": "e456e30e4c37d2712dc5fee3a460cfc9ac066678a5c7fefc0d6f0edff33a971f"
+    "source": "7f632d029229c8584360b61895fb974ce329affe506aecd80d00d28472803ec3"
   },
   "Toll.Surge.Lance": {
     "mesh": "e818f8de0efdf73301fa1ff4e8cce8cefbbd8a734d0f73695bd4fccf5d62421a",
@@ -2319,7 +2391,7 @@
       68
     ],
     "sha256": "973700c827ea05d3f89257b5b6d2fdc1f929da24597c429e5fad9a19eb6a2cb3",
-    "source": "4cb81521716875cba4a8b224dfe155093278f74f04d253683a7b8ea669c530c5"
+    "source": "0135cc0ad6c267583ed20181af60c5c777f4ac721c284e2e12c3a71686b7fbbc"
   },
   "Toll.Torch": {
     "mesh": "f8215bb8e57fe5a43c735f87a8b73bb9411f998b5ba4a8e3c6488a3bc579fbeb",
@@ -2328,7 +2400,7 @@
       86
     ],
     "sha256": "9ec3aba25e08f3a8b53f71bd4c75e6deea969f3d9cd8f775cf548ae35829903f",
-    "source": "699e1e805c51e8409cda6faebe17b128f24486c75e809222ab2d9aaaceed6761"
+    "source": "13b260f1147e36eff3b4e8baa1ba093459d74687e19d08eeb36194914bbb2e92"
   },
   "Toll.Veil": {
     "mesh": "1dea13c3973cd723707684d2f4c8edad19dc5ad758391ea2c5d511467b215f05",
@@ -2337,7 +2409,7 @@
       71
     ],
     "sha256": "c8c6a8fe0f7722cdd5bda69f297ff9a1d869550cfb89de1b09abf67f4940097b",
-    "source": "c6d2e2fb39a940d2ea0f84ed4f5898015d057125030185788f81c6686def5c0d"
+    "source": "6bb48c46bfb4a489afa46c7963b1bc83308aa9ffe2c9ec3a986a033188cfc499"
   },
   "Toll.Veil.Lance": {
     "mesh": "be637db119f7434de06de8ddc2bf75d0b0ee01a5437669cb882ca1acb898d6c8",
@@ -2346,7 +2418,7 @@
       68
     ],
     "sha256": "48b189beaac22dd50288cc3b7d8c7b4ca5891ba5d381a28365bbdfabeaed5c8e",
-    "source": "f54750d43ef0628e2a484d0f7c35748f5a40ef861a06b2ce9acaf38c3c62defd"
+    "source": "c3575fea5f87f0e75aa1a0db9367a973bec6d34a5c71051477ddbd9692cabc3f"
   },
   "Toll.Walnut": {
     "mesh": "6479ec8454d51bb3125cfab19be7ab6b1870570b11d78ce6c70cd6708abdac6c",
@@ -2355,7 +2427,7 @@
       119
     ],
     "sha256": "2c4d8ae69bd5b05287aa935f368b9b812d4a015b8c89e6e0d6de278af172cdb1",
-    "source": "22ead63a8b6319ec977ae532a0479842b1f217a34e04a5cf6de14f66af0d6d1d"
+    "source": "331efe6866692daccec22b73c2fee542b03385a64ebffe65443705ce2ee514bf"
   },
   "Toll.body": {
     "mesh": "ce1a9324d13be131c337495abfaccdb8deebe6e8d8d79ce611ef545ed3ab03a8",
@@ -2364,7 +2436,7 @@
       76
     ],
     "sha256": "604a88df91590df7e76d3d4630121f305e299983c5e7ddcb4a54160f354f5553",
-    "source": "32e899277faaa43237cf8bf51206a7d50e2c80dfbd48cd677e963d17ffdea9b6"
+    "source": "815175b37726d1c4165436f04fb8370476075fa05b9229530cd77cea039e070d"
   },
   "Torch": {
     "mesh": "e4105c7b3cc8a48258dde44ba1c1f1ed09213e2905bb9ea55daaa5203ac8de8e",
@@ -2373,7 +2445,7 @@
       0
     ],
     "sha256": "8eddb8feb36c67f09104b7dcbd4e4edc13ec7f9ed31132346cc8321843fa7575",
-    "source": "c8f108438f00d3040a66e2d42ae30ed14731f0c36809b928548fd3c7a286d40e"
+    "source": "0572d485446adc2618d60bd8949dec1d59349b141251e486dc8d31e1ab49c490"
   },
   "Trauma": {
     "mesh": "4f4f73735bc4a8002c691ae05d793df9dad1de365314e153980ea8e709c45c76",
@@ -2382,7 +2454,7 @@
       0
     ],
     "sha256": "dc017e09eae36285dc3b3b65922b42d863fd42fb8db6366a37ae66c991b5aac0",
-    "source": "2f07d6aa8ac36bde5f17819dd62b933f2a6941be61c66900e9bd4a9439e04c0f"
+    "source": "2993f4860076f9396be75d489a4ba2be6b217e7219f6026ce4eb54830150391a"
   },
   "Veil": {
     "mesh": "d3371e91c2eb9ee666b4cdb7169ebcd909b327e116caf599b8057c6ebefa2e8d",
@@ -2391,277 +2463,295 @@
       0
     ],
     "sha256": "746e9625d5613ca51af76fe4a23cc905472608b0e0e8273113ad9d8ea8d1d72d",
-    "source": "e83dd1c8148bcfb7eda2a7ef4d0f0e98ecdec9470edbdd1170a986c80f82af0e"
+    "source": "7703f8835be0e096c9c12fe9ed124561fd2809df650deebd5b90a1d15a8caaa2"
   },
   "Vesper": {
-    "mesh": "e6f32e1510a887d2a544d4540016f1a719df91e52205e3aa145ff1930341e70b",
+    "mesh": "4b6bca2d90409ddc0065b74c5ce754a502bc7cc22c63a046c1df9bee6be6f367",
     "offset": [
       94,
       58
     ],
-    "sha256": "becc95f4da7c60439a9ee5d8e8ab37407063398b5a20959583491da5b2a44721",
-    "source": "eaeec36e2cee6948a72f5a5e2038f8e7b79847f318168db233afe47b9d3424ee"
+    "sha256": "dc7696c6a0aa6a09db6bdb4b16f024d1a04a8ba95ac41c78fa8287ad000ee47d",
+    "source": "aa4f163139cb8b2ce9cd14d230457c00d8c57124039db64b0101ffbcc4ff9d28"
   },
   "Vesper.Cascade": {
-    "mesh": "01746a13f3056317ea1348b44d52a8f62d6e3fe557591207c7d3c23cb5dabd91",
+    "mesh": "a3103d34a2c2630da32dd3ffdc8d6ffa207016823c00b602fad8fc0595111f6e",
     "offset": [
       201,
       89
     ],
     "sha256": "ea3863b6d8df2b2fa986f74a8e1cca4d8f8077597a66eda9b15f72c0a19418e0",
-    "source": "1551d3a223cd589a0263e91acc2d76833f77112af2ea5b0e3d39d663f050bc06"
+    "source": "39cf7d494cc00b6340965d1beb906e6af457f040d1d12c4b6c6e8917a458cd62"
   },
   "Vesper.Cradle": {
-    "mesh": "9fb2eacbcfbf96aef5be0613fa7dfe1bbad433577e8dfcc8b13cb187a942f906",
+    "mesh": "0054f260af0105236a73e0c1a0e5c9ba7b3fd7f86a70e501ab1d577eb2994c5e",
     "offset": [
       220,
       96
     ],
-    "sha256": "3c1625f8c9f1b3c958c1b754e5034b1c3ed8b72b50243a40cb4b5d261f785bd9",
-    "source": "3979c343d8570dd7a846247fb65e76ea8bbfd935c87bf3258cdcdb7922743484"
+    "sha256": "ae4120e755e3f5b29bcdf10679714499c2dbd76393d25f60602801ddd8edd013",
+    "source": "afc834f7e455f9acb011f71c0f51c0ab0f8282efca9c43ce7a3b4821172d86e1"
   },
   "Vesper.Drum": {
-    "mesh": "02ffcb4bf153175207f06fad1492321e90bb201fbadf476da317b722fcd9d0f6",
+    "mesh": "67ef66a6eaefe3721d55f4e9d79f3529beadf548ce758157b7a1d1a6bc7cdf58",
     "offset": [
       170,
       86
     ],
     "sha256": "467080e4421454522d6bc557d303a0f3855998ba667cc6f9044e1c3860f73ed3",
-    "source": "4dc99cd7a60bf9081d8657d281d6693c527cdbf96a778c21b686ea189acb0cbc"
+    "source": "5c048ed9173d1acf092d45d73cadeaac0a55a304f117f932b12922b4f20484a1"
+  },
+  "Vesper.DuskCoil": {
+    "mesh": "7260a4b15ee99622fb5c3732f6474c3eaa36c88c8a6ec4262a2ff09dec93eb08",
+    "offset": [
+      126,
+      74
+    ],
+    "sha256": "0b132d217ac86c947d0b232c72f213006100848e6e54c27f689b9ccaa9376d1b",
+    "source": "dbc31430f4993d9d35b8e8725d5bd59712670a20b72ca46d9c885e01c54fafc0"
   },
   "Vesper.Echo": {
-    "mesh": "6c0c833ab60389de8d4872318216a3ce90b98fb86c2a800b69ca3c064c793469",
+    "mesh": "402588bae13a3533500bfbf3bdbcb6e50258bcb95f30898fc7a683a64cbe3194",
     "offset": [
       205,
       89
     ],
     "sha256": "ca9c7c140362de897d854dd8f87e6d94a323323bd4b2eb6a6a676c3b66daeb18",
-    "source": "013863967334be4ac7b890951d1809c6f99b7ef522bc33cd2a72c93412f8d465"
+    "source": "cf9679e3ddce0a3c0603478e5f6b4b616f0e7929c66fd84f0ad1a21fb47ec101"
   },
   "Vesper.Flux": {
-    "mesh": "ffc05817122811d5e82a73c302b4d539a05da7eb052cb58ead37aa7378182073",
+    "mesh": "b2efc47fe8f866e49cf6c5723ae437a14d8df1d28746fa38ea6157e418b5821b",
     "offset": [
       175,
       84
     ],
     "sha256": "f8dbbfa034e0ebb28e64836a4a9afd9afccdfbe12b0c96ed49cf5ca4f720d0de",
-    "source": "615e2b03edefb067f518cb139d14a08ad90ea031e432b609f659c99e30cd0e84"
+    "source": "2c9e36e8ab0d01dbda16fa04160cd355d12ea51352bd794e72849818a98e9fd7"
   },
   "Vesper.Flywheel": {
-    "mesh": "79cc3945012b106a7a5d621ea06bd52842f0a75a8deee2e3dc97bfc8724e75db",
+    "mesh": "3488d37aacd49b0f9649aef5806cbd41eb6f2f3b1dafebb7fb3cecaa68adfa9d",
     "offset": [
       176,
       85
     ],
     "sha256": "bb961719a476fd9f56a1c5a7a48c00a6465d7437fcf493ea294b6149bdf9899a",
-    "source": "3f630f692ee3a0ad19502db1995a46b002db0638ac18a793076f72cbe3ca417c"
+    "source": "97f900b18715a0040c418112bad5a23254341de82c8749b12e739209aa3542dd"
   },
   "Vesper.Gyro": {
-    "mesh": "29b1148e9d4807fd4b768d9ce0f769ebaded1f47b7e73a83d8da16f1e86eb35b",
+    "mesh": "04d2a42edf0abf33ac72286e98f4d5d88b5a8a9c69421f5dc74e72e409f44c07",
     "offset": [
       200,
       88
     ],
     "sha256": "f8f7f008fecc9edd46b38f0a64279575c85281c73a189d8787f6d19411bb29ce",
-    "source": "d0f8ebb341f117ccc493e708e016e5e3aeb37404df0294739709a998c12a8f5b"
+    "source": "72098b82e846e4f0c59e7a459c5da6d2ae985b3460d795ec4565d558689bd9bf"
   },
   "Vesper.Hush": {
-    "mesh": "652eb499d30c98acccb093f2e7a6f24b7db9a2a422e4efabc2f0aea14e9bff97",
+    "mesh": "a02d552c1f1c0b1bec8d024faa6b89883a014b29398f333ce2a0df812a064cd2",
     "offset": [
       62,
       61
     ],
     "sha256": "c0aa15db6829a90301aa485a88ce20d2c326364f998642d39b8f5962cd70a8b2",
-    "source": "3072d625addfef03ce37c777350876e31eadda2c49b1221739967e7dfc1f99da"
+    "source": "1a6ed5a898b4eaa2eb603ce06b8d83931bd887f79b980bc686af82685eb16267"
   },
   "Vesper.Hush.Lance": {
-    "mesh": "ea29aa7248dfb4e2c22b9cb6cde913e8113871d72a3f1e76be93443f8542b8a5",
+    "mesh": "db0661421c2fe8c02aaa48fa0297a66fd9b002ecbb2f9672c739c5039865610c",
     "offset": [
       26,
       58
     ],
     "sha256": "115664ab9917a977ee04651fc6636a21c08deb29eb67d311d4137a2d0b52d50c",
-    "source": "4e59463d4a92d0d000d955043143b52e5e1787b45a356310fe55863d301f799b"
+    "source": "7e11791cf4300ea0d4d708e2d492f15293b92eff939d5c3dc38dc00e234c9024"
   },
   "Vesper.Lance": {
-    "mesh": "6e0ce96cba3e46619a6210fcb2536b2db23762fc5e48d8a7830bd82d83dda140",
+    "mesh": "44597a44bfb3af4b37e053f3d2ca0661da6b3acba415976c19e957863148bbc8",
     "offset": [
       58,
       66
     ],
     "sha256": "897bc4ea16ec515d8b808b5e6a0314a0dd8ac0c6eafe01cdf18cc17f80cf95de",
-    "source": "b646bc3e90513bf8bc4a161827c1e613e4513ab645d516284ad052bee55a832c"
+    "source": "49cafc191108a18e4310e52957902ba5bc6f4ebe4826720fe8aeb9a2f7deacc0"
   },
   "Vesper.Laser": {
-    "mesh": "c38d0cb1edccdf4a45d1a88829096551b4ccaff8dead01db937d1f74c0db3745",
+    "mesh": "65d722ae90cbfd78bd1f9d7fce79367b360b4216620873d86c759ffe41275996",
     "offset": [
       103,
       78
     ],
-    "sha256": "ef4bebc424e2751190b9b431c4ff28614347fa5108309b4fe79547b93130a188",
-    "source": "ba12eea72247d7ba5358c17ce8d380becff2d84e19a6439041b3a21cdd3e5bd5"
+    "sha256": "59fba414429394d82a6bf214675f98608c72e1ee72d5148f5564c90c9b7fbbef",
+    "source": "e76d385b806e1806979dd80b79a2d245cbb86d0c60a3c8c2104a9a02bba7e398"
   },
   "Vesper.Pinpoint": {
-    "mesh": "efd8aae06d6c9169c57f66c730ce332e1f8632592ea1a21d0890fdf3592dce71",
+    "mesh": "5cc29dd1d5a78550cad5e974cde10d67ac665df4a739e2e3d494d85e0dfee360",
     "offset": [
       183,
       51
     ],
     "sha256": "583cb05c49e79ec576c77cb2abd3016864fd2904dd27e7d066c6c58795e3d008",
-    "source": "69735c8f5de412e550a83c1d25879a1f74b0e51d2e4f9086387736ea517ee442"
+    "source": "8921ec97bedcd0c66b2f1395afe867c2f9c9017310303087cc48cadf257aabbb"
   },
   "Vesper.Post": {
-    "mesh": "490ad87f97a2852a26d73c18bff04c492b467f02bcf3c8f03e0e5652ee83d904",
+    "mesh": "f0c47add56dde250477efdace14feab8261ae8c5dc306ed31e6f797537ac84ac",
     "offset": [
       116,
       102
     ],
     "sha256": "cd381a3e310ea84f9d561f4d26670107171a3166e4585bb4e6d17853c49b9b8f",
-    "source": "1a7151f76d458583af069f8ea03ff8a7fa5bac3bb2e056e06062c2944594d330"
+    "source": "a501a3d989198c7e9c7aba9e70f3870de5fb0f7952669f3ee2bd9305d62e1f8d"
   },
   "Vesper.Prism": {
-    "mesh": "477f7bdaa7330abb7a6811c1716b773975190e65f65d626719206d4b0ca66c26",
+    "mesh": "431105f1e344109fe4254df6437be19c04014e07074b86efba49e661be73f692",
     "offset": [
       181,
       47
     ],
     "sha256": "135a08be5bb435c974ec85006f1e9cab73817cef88649b40f23a9dd6ea844bb5",
-    "source": "d32f832a642225263ddcaf49d25e31b7c114a3dac5e9d5fd9c547f24a75b833b"
+    "source": "8d4d0da559af1e635e7d51b529cfb510c2ead4bf3e0ec6452cdf7ea48754ba8c"
   },
   "Vesper.Prism.Glass": {
-    "mesh": "bc445ba512bfc5e3ab85407b5abbf2e2949b73c41d315830864f517b8a4b8e5c",
+    "mesh": "11ff8e9ae1768932fe13ebbefe4dbeece759e6f22a5ae4e97555518d243d9543",
     "offset": [
       181,
       47
     ],
     "sha256": "bf97aa327e7bb73f03f2af95dd1bcb56282889b0b9bf8945372dc06d62fae192",
-    "source": "fc103ee28d3abdc47e61e9d988b3e3f478f0afe67bca73430ac99d3c5148db0b"
+    "source": "56b642689c3ed3da24c8f368bb20bde652e63c0826bc014f7c1cc570f3a9f468"
   },
   "Vesper.QuickMag": {
-    "mesh": "6df7eaad904920b52d5931607c1888485b96be200ce4c41888acda2556267e0e",
+    "mesh": "5a6f4bb0deb9d8fd3c3fa0d1c8d0834aedd5dd321249adacec64efc2c392bcde",
     "offset": [
       153,
       136
     ],
     "sha256": "c2e03beaa39c4608cb21a6cd05c78e23ff1720a22a2b5a4475921c08679b0cbc",
-    "source": "3572fbfa1dfb7ad6e568ccaaec926308801a56ea381e508bb2c0083c1cb39c73"
+    "source": "a4c9f636029bf0c628ffd8bf0838d7336f85ea753cf8c843f544e578176620e6"
   },
   "Vesper.Rake": {
-    "mesh": "556347545a25726385517245e0c5a9c03aa0f2c4cf737141064d101e740d08ce",
+    "mesh": "684d93266cb853dacd0c8826a5321cc3279dab272c32f8e575eaaf8099caac94",
     "offset": [
       114,
       102
     ],
     "sha256": "8a485bc974d25d2f2c33ebad8fa5afeaf78f02571e0f31c9b405d22298e73098",
-    "source": "a63619a8b0bf4930642d3cc5ad35853f9dfcd1cc55132d6390093467de523193"
+    "source": "19200e5c5452436bb39f9649c7b6db54e3f44c78deed6d0fe858e061844c8510"
+  },
+  "Vesper.RedlineCoil": {
+    "mesh": "edc859d1e1591b08b81c2b40a94ab107d72fbe0da5d751fd944afe3f37fba963",
+    "offset": [
+      126,
+      74
+    ],
+    "sha256": "cdfbdcbf15287a31adf58253e8451f54d50e2c172b6575c1a641321a741df2af",
+    "source": "9ccf3f5682e619412ca5201255219d171dec14c87fd06885f4ec60b33c560084"
   },
   "Vesper.Reservoir": {
-    "mesh": "232d05e6b1ae891c5837ef5cdf3a1df1501f672a05f80f9551b499f5e516b79c",
+    "mesh": "6641fb938fb1cd298fefe3f69819ca71ca9aca7ab7e21e246fbe4bcdcd559d68",
     "offset": [
       171,
       88
     ],
     "sha256": "dee8643d9cf66351b73e61c2050f2d43ac6753d5c0bfa3590aa7f1db69b26d1b",
-    "source": "ab712afff4536df4ec9ee16d85b6100b7936a8d5e5563f6d335dab47c1972b06"
+    "source": "15563c87283106be1f791507ed677e2f95c6bbd6de4ccb88a9929ba778772170"
   },
   "Vesper.SpineMag": {
-    "mesh": "830ce2218bda9202aaa98e35cba74ff0077eb94fe4d29a1b4384d7d1ce3075b5",
+    "mesh": "35c52500407e76c97b9b89d026b62e9e479f783c320e15dafbd13502d3b80208",
     "offset": [
       144,
       136
     ],
     "sha256": "abf603abd5c2b882e7a4dd828877a7623b8bd8f4dea79f3738ca8c9a38105d56",
-    "source": "31f8f974bebda9d00e5a9aedd75f10c016d61af43ff03e3d6478f1abae8df8ae"
+    "source": "627ee2d9a2043a5832e9818133d695dcf37be9cd5623a711e3c803d796fac950"
   },
   "Vesper.Spur": {
-    "mesh": "c93259fd20890f796e9aee54c054f2fecbae05c308f7957a21410b73fa77d28a",
+    "mesh": "eca61160f7cdef0e19a827c9560c4df1e31edcd2b803982e802f379083c20077",
     "offset": [
       197,
       107
     ],
     "sha256": "7a0cb2c1952428e9082700c85366f160b050b55ff45874d679a02594229d979c",
-    "source": "0b1960d938ddbda6b5272341bdc85ef4eaa20942a96cae1043b92da8584eb5f8"
+    "source": "39f1c345ea672f15d3a1990dbc50c61e44fb15e9bc421219e86899f94d280902"
   },
   "Vesper.Strut": {
-    "mesh": "4af5e9c95016ebba433bf53415b36c8f8b724e67c9c8aa84fc6d63e2b5247305",
+    "mesh": "a084eed97247667e53fd921c6c1b0c759e0e1641d36692bd5524313adacb3a6e",
     "offset": [
       220,
       96
     ],
-    "sha256": "294d1e212cca2c61e9bfe9f5b77188942bc45bcf1227b01fddb56e1bec4d13a7",
-    "source": "0f8c7b9b1fab4619c9de4f338202852885d2b06a930b1d49af583cba708dd722"
+    "sha256": "28b08f2eddaf295fc16a6563b38c994aec67386b536b124545179e2a9ca30a92",
+    "source": "55942c60e6d4fd77b97c83e1cb7bb3cdfbf7dd1a4015b2beeec2b6341cbc9b3d"
   },
   "Vesper.Stub": {
-    "mesh": "3b049cfbb0536d99d3f7a82cdda37d07765f40b6ff483cfdf0b3a3cf32900929",
+    "mesh": "a0590a5b3b10165f05b4b4e9706d67f5f4c9031171d6c5d8eadde2bf2fc9da06",
     "offset": [
       91,
       62
     ],
     "sha256": "9d39753aee722582f49a1f36dfdfb059510d9ae4172dcd70365dc5fd47b31cb9",
-    "source": "594f7ee613921148091f508858a77f8f49b6f899f87d8ce1440989276d0b3714"
+    "source": "c801a3126cd2940bbc4ba15b7cc7873321b908fbb3a9c41dea555842a3425916"
   },
   "Vesper.Surge": {
-    "mesh": "d4834b9d9b9811f841895f509c41d84c250694d56d23f9f41f08cd09e2911f24",
+    "mesh": "ab53d1ea2d7e314a0ea60d1e55e568126b17c6010c9ce9265bc9560b0d73bdb3",
     "offset": [
       68,
       61
     ],
     "sha256": "40ad426cef66df370b9248c320ab1cddd202ce41832af5ce5aecccba8417dfee",
-    "source": "cf8d65fac7882f6670071176ef6ecd0b6a5243c38409198567861860ab7f8766"
+    "source": "5aba736631ca7b19464d2df09687616312c61c3a25bd87b2fc8dae2f32514e1d"
   },
   "Vesper.Surge.Lance": {
-    "mesh": "de6860eaeb4aa70738aa84abae4f1eff631eab56a5d36d6e73c9db5181952633",
+    "mesh": "d6647aa7bc3caed9a7c414c43663557880899a3e8d045d0d2a43f87812287f27",
     "offset": [
       32,
       58
     ],
     "sha256": "2bce22306c831583de44edda1fcfa25352d9b818d9e1063fe31f75d1cb0a9edd",
-    "source": "cff6c49c24a7c00d0dd069a6d08b75be6fee390a3ddbb6f8d988bad5cafe0a00"
+    "source": "0f65c85fba0e3fbc0586bc2f2131ad614fcf0afb04760405067315e6a861f4fc"
   },
   "Vesper.Torch": {
-    "mesh": "63d76d52301e722bb07a13e0a25e7f07ec8d533978c16f58a4c6b0492f957388",
+    "mesh": "6cd85b2aeb4f74ba5964fb93d5be802e50d6ec8c18f6812b41186c818e7d0ff3",
     "offset": [
       102,
       75
     ],
     "sha256": "b13bf452b043dd5fb968ff93fbe2b1038cf91166a75e0d2e4cdf01790f5cfea9",
-    "source": "41033d8c78175b3e3a90d4e734f6057caa6562a1d55ac04390285c895c75106a"
+    "source": "b62bdc41911ec001e7c2263949a4a8da78173c4f09a803d3b959544a4db01b29"
   },
   "Vesper.Veil": {
-    "mesh": "886369a633289ecc16daf0bf78d0089b1f9b3dc7bce6bc50aa31f52c94dfeec5",
+    "mesh": "ed00d97a4d5003a84e5595d63e449f2ec5ab2ceebe1107d75a943e80cd47a43d",
     "offset": [
       47,
       61
     ],
     "sha256": "c696ce9c0b7ade063273762c1ceca9eb4c7278b25f9b0ff5d0083346472f1618",
-    "source": "7cbb92be8b231a4fe9fe026e836d71cfc95a8ee7fc5470f2c858af8bae9a0422"
+    "source": "97e4015a6f24ccfd4f33762527149c9a093d4bd23fb6888f137db89f8c3d5e9d"
   },
   "Vesper.Veil.Lance": {
-    "mesh": "94ad139164e02a2b400fca45dd5f5db44c48c0f17d907e5482fdfdacfa20d3cd",
+    "mesh": "17e7ef2ffa544c5292a42165542309fdc042866cfda1b16d1db12ca48dbfadbe",
     "offset": [
       11,
       58
     ],
     "sha256": "4229f952c2db2a9747f1e5b933d1ad89557d84be5759a2c8067f5de9a6b98c04",
-    "source": "301675fe6c7ba52fed9737f28e52c63d04e0971ba07e79ad103a3a2b4dd853cb"
+    "source": "9d01ee41733335971d88d9565f5df5a8e8bac5c49ae5bb054c3bd4586744433e"
   },
   "Vesper.Walnut": {
-    "mesh": "9f1d4db4717a2fffbf43fb5ed71918c3ecb5053261a37453484707da26a46708",
+    "mesh": "bb115cc6105b81b01138cf26e6b15f7053e21673d5b91c93da2a8c5691fee837",
     "offset": [
       197,
       107
     ],
     "sha256": "787dbd5c993ac6b411598b8f1c5ed9bccc4915cd04f97e5653e645af761a5cc5",
-    "source": "3ee72eb9a49d3bdc6de10e3bcec19992d9a5b4eeb1295edcc3de984733b304ef"
+    "source": "6d40de8caa958771d2801ebecd3581b8aee6348a57851fc52ea3b1e98554119b"
   },
   "Vesper.body": {
-    "mesh": "14b3585eaa865fc9e8496b9589064b1cee55edf0478d9d73a1db2911424e4446",
+    "mesh": "5aa7e0228d19c4bf4253be9d3fec1aef1eadfc94137d971ed0665bee1ff1a074",
     "offset": [
       94,
       61
     ],
-    "sha256": "4e7c2aed6b598b2fbf4ef75e196f55ccdc851809534f278499188c681690792f",
-    "source": "97f18b8c975bbdcf46381e769b90273000b3b258d2bac4c7a46da971e484c842"
+    "sha256": "3e4e434e1419aab2344cc7f03e0ecae57d98a2e7b04613c673e838598db13c46",
+    "source": "6e66db223f9da55e60d1e64a718591bbf6879e86af5b8403b847886808a02b72"
   },
   "VesperLace": {
     "mesh": "36f532b5a967a758a020329e9f942a9f94035d8e56bec57d00d8bd00bfd3cd5f",
@@ -2670,7 +2760,7 @@
       0
     ],
     "sha256": "c293ca97ffbe237241784d662df2884bd63cac6a0a33c6ed3f7c3aaaff055406",
-    "source": "9962b2120a1ae8ec51133e02f59a73543abc6e3f3b4af3800165f3e1785db6a1"
+    "source": "d1ddb5bfa54eabe20046e45e6bb0fff32a9840c609bae8ef75759ac7187b4b69"
   },
   "VesperRibbon": {
     "mesh": "23475f9f77316dbc8c694379df9032604780d39b171a846505726bec81655597",
@@ -2679,7 +2769,7 @@
       0
     ],
     "sha256": "c6ce49c87522a7938003dafd870ca88579e990b2dac4f80f95e85ddb3d9bb486",
-    "source": "0bcd1aeeb39434cf8c8bead6c8d0ec6102e28bee66ea402e25afcf9035a1d7ff"
+    "source": "5e2a598615d57a8142182f66fc7510f58539bd8c838b3b4a34ce77218a159a14"
   },
   "Visor": {
     "mesh": "bb74cbf2502ec2dc97abca8de1bc0e0459a8a4f0da47f34cb8c1145543a69023",
@@ -2688,7 +2778,7 @@
       0
     ],
     "sha256": "9d8670f1fffc51aeba57c13ca9e3b0950bdf40daca103b3e8bdc06a41ac3720e",
-    "source": "49923880b9b52f816674a122ccf9af34aaea1cddbca8d49b8f56698701bdd765"
+    "source": "695c8a416edd9ee7156ec417611ae7f939265b4ca9b7b39c5fe8f4c2f686dd6e"
   },
   "Walnut": {
     "mesh": "ccc662e3676ed1f2aba0568bb6e2a09a8e2f5692d47f1c166cf3649ca6827f3c",
@@ -2697,7 +2787,7 @@
       0
     ],
     "sha256": "6890728d4a0b6c50fdba20aa5556b921c59333a5aec712f48814a67435a17b2d",
-    "source": "146125b86f8b98bce5a5c606d073c3f44fb49f223c6397e8cff5db22ba97cfd5"
+    "source": "ca0608b3d38fc43b7db0dfa7a68bc94906ddea7abe070872c8471bae9a71fd9c"
   },
   "Water": {
     "mesh": "a01b810bdc1feb8d4481624f4c11fc8b0915d7721bb737dc2cb91c02f603c371",
@@ -2706,7 +2796,7 @@
       0
     ],
     "sha256": "d13eabb131479f20f7c7bbf09ee0d0af7b63662b18b7a1e2da4dd9aa9907b94a",
-    "source": "4bd9666a41389bb24759280beda5898f218384676115f74c48e8fa2476fa0d2b"
+    "source": "81c7f842b357da23aed9e8e5fc3b87a32a0ba39c82ce66b23dd43a44f4c1e27e"
   },
   "Weave": {
     "mesh": "48e5144914f637d2c1e0ade29a6776535aae69e7d5697631c2d95207a01961f6",
@@ -2715,7 +2805,7 @@
       0
     ],
     "sha256": "f104420ec07f4d0411187f53db172b656d9364fad0182122dcd3e4ac01fb0294",
-    "source": "a1a562014d7c4e6cd1c1f59be7a00b308cb425194a70018defb6f29cfdf758dd"
+    "source": "a6de450627c07b0de178805bcd3ec4aec1cc72cc985d36fbc72fba64a42817f3"
   },
   "Webbing": {
     "mesh": "475aa1b4fb2936fe64284710cf17f7bb44bb4419809cf97b0ef35026c6e80b65",
@@ -2724,7 +2814,7 @@
       0
     ],
     "sha256": "8f24af06164dcea23cccab00c05a34ec412aafa4abf85537a39aea4b94b03ec7",
-    "source": "ed1a99f783863c6ad9719f41cfc36c7f3ad8889a7711de73a45816e4338265e7"
+    "source": "42a962a098af3e9e22444584b4728fd2d3d5341174b590de6487679cfb221838"
   },
   "WellMag": {
     "mesh": "dfe2a4d07105e278bd776df0687ec48e1d97d6c9f07d6caa1d8b66d52f6c8098",
@@ -2733,6 +2823,6 @@
       0
     ],
     "sha256": "d06fba3113cae0744c9b105d2f1bacfdf80520149a0a00952c10cc7b946e9ebf",
-    "source": "9c3fe280aa6d119f16e8e4dd040b13e2a4c49aa7567c6efcf362bc3f154ab778"
+    "source": "bf8fc1f68fa07de64f4089a3e6f467e1de9ff98fcd4745563bd045851985288e"
   }
 }

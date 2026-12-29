@@ -38,6 +38,7 @@ struct Audit {
     string name(int group) const {
         if(group==fit::Body)return "body";
         if(group==Feed)return "feed";
+        if(group==coilSlot && k.parts[coilSlot]==None)return "factory coil";
         if(group==Right)return "right";
         if(group==Left)return "left";
         return k.parts.at(group)==None?"irons":items[k.parts[group]].name;
@@ -224,6 +225,7 @@ struct Audit {
                 ++checks;
             }
             if(!isShotgun(frame)) {
+                if(hasCoil(frame))moves(ranges[coilSlot].first,travel(frame,coilSlot)*t);
                 moves(ranges[Feed].first,feedTravel(frame)*t);
                 moves(ranges[9].first,(feedTravel(frame)+V3{0,-85,0})*t);
                 checks+=2;
@@ -244,13 +246,18 @@ struct Audit {
                 if(!isShotgun(k.frame))shapes[Feed].load(r,parts[Feed]);
                 if(a==None) {
                     if(!isShotgun(k.frame))clear(Feed,fit::Body);
+                    if(hasCoil(k.frame)) {
+                        shapes[coilSlot].load(r,parts[coilSlot]);
+                        clear(coilSlot,fit::Body);
+                        clear(coilSlot,0);
+                    }
                     continue;
                 }
                 const int s=items[a].slot;
                 shapes[s].load(r,parts[s]);
                 if(!isShotgun(k.frame))clear(Feed,s);
                 if(k.parts[0]==None)clear(s,0);
-                if(t>release || a==Stub)clear(fit::Body,s);
+                if(t>release || a==Stub || isCoil(a))clear(fit::Body,s);
             } else {
                 const int x=items[a].slot,y=items[b].slot;
                 shapes[x].load(r,parts[x]);
@@ -342,6 +349,7 @@ struct Audit {
                            small?None:i==1?Cradle:Strut,small?None:i==1?Lance:Stub,
                            isShotgun(frame)?None:i==1?QuickMag:small?HeelMag:frameAccepts(frame,WellMag)?WellMag:SpineMag};
             }
+            if(hasCoil(frame))kit.parts[coilSlot]=i==2?RedlineCoil:i?DuskCoil:None;
             if(i==4) {
                 // The largest mesh on each frame, including the extra
                 // optic layer where it costs more than a separate chip.

@@ -135,11 +135,11 @@ constexpr Offer offer(int k) {
     case Dross: case Fray: case Damp: case SaltShot: case LumenShard: case VesperRibbon:
     case KiteSpark: case Buck: case Torch: case Pinpoint: return {2};
     case Laser: return {2,1,DeadSpot};
-    case Prism: case Reservoir: case Choke: case EchoLure: case Liner: return {2,2};
+    case DuskCoil: case Prism: case Reservoir: case Choke: case EchoLure: case Liner: return {2,2};
     case Hush: return {2,2,PrivateLine};
     case Flux: case Surge: case Glass: case WellMag: return {2,3};
     case NightGlass: return {2,3,Darkroom};
-    case Oracle: case Gyro: case Echo: case Flywheel: return {2,4};
+    case RedlineCoil: case Oracle: case Gyro: case Echo: case Flywheel: return {2,4};
     case Veil: case Cascade: case Drum: return {2,5};
     case Horizon: return {2,5,LongFocus};
     default: return {};

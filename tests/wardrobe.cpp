@@ -801,7 +801,9 @@ void weaponSync() {
     CHECK(g.command(1,{Action::Holster}) && observe().frame==None);
     CHECK(g.command(1,{Action::Select,Sling}) && observe().frame==Lumen);
     p.cd=0;
-    CHECK(g.command(1,{Action::CoilMode}) && observe().mode==1);
+    p.gear.arms[Sling].parts[coilSlot]=DuskCoil;
+    g.appearance(1);
+    CHECK(observe().parts[coilSlot]==DuskCoil);
     g.input[1].ads=1;
     g.step();
     CHECK(observe().raised);
@@ -823,18 +825,18 @@ void weaponSync() {
             g.appearance(1);
             const auto model=observe();
             CHECK(model.frame==frame && model.parts==k.parts);
-            CHECK(encodeSnapshot(g,0).size==base+3);
+            CHECK(encodeSnapshot(g,0).size==base+(isCoil(i)?0:3));
         }
         const auto visible=encodeSnapshot(g,0);
         k.charge=k.capacity();
         g.appearance(1);
         CHECK(encodeSnapshot(g,0).data==visible.data);
     }
-    // A malformed selector or grip cannot enter the renderer.
+    // An incompatible coil or grip cannot enter the renderer.
     Snapshot bad;
-    a.weapon.mode=3;
+    a.weapon.parts[coilSlot]=RedlineCoil; // Toll is a shotgun.
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),bad));
-    a.weapon.mode=0;a.swing.grip=Grip::Short;
+    a.weapon.parts[coilSlot]=None;a.swing.grip=Grip::Short;
     CHECK(!decodeSnapshot(encodeSnapshot(g,0),bad));
 }
 void wire() {

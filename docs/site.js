@@ -490,8 +490,8 @@
     return img;
   };
   const frames=Array.from(new Set(fits.map(row=>row[0])));
-  const slots=['Sight','Core','Muzzle','Chip','Side rail','Grip','Foregrip','Stock','Barrel','Mag','Ammo'];
-  const issued=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard'];
+  const slots=['Sight','Core','Muzzle','Chip','Side rail','Grip','Foregrip','Stock','Barrel','Mag mod','Coil','Ammo'];
+  const issued=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard','Standard'];
   // The native rows start with a frame ID, all sockets and the current load.
   const ammo=data.partCount+1, fields=ammo+1;
   all('[data-count]').forEach(el=>el.textContent=items.length);
@@ -509,10 +509,10 @@
   dial.oninput=readTrace;
   function drawKit() {
     const frame=kit[0], parts=kit.slice(1,ammo);
-    const [charge,power,capacity,zoom,mass,range,trace]=kit.slice(ammo);
+    const [charge,power,capacity,zoom,mass,range,units,trace]=kit.slice(ammo);
     const base=items[frame].key, glass=items[parts[3]]?.key==='Glass',lance=items[parts[8]]?.key==='Lance';
     const keys=[base+(parts[0]<0?'':'.body')];
-    for(const socket of [7,8,2,5,6,9,1,0,3,4]){
+    for(const socket of [7,8,10,2,5,6,9,1,0,3,4]){
       const mod=items[parts[socket]]?.key;
       if(mod && mod!=='Glass')
         keys.push(base+'.'+mod+(socket===0&&glass?'.Glass':socket===2&&lance?'.Lance':''));
@@ -540,7 +540,7 @@
     $('#retained').setAttribute('d',data.traces[trace].filter((_,i)=>i%2===0)
       .map((sample,i)=>(i?'L':'M')+(32*i)+' '+(4+88*(1-sample/(10*power))).toFixed(2)).join(' '));
     readTrace();
-    $('#stats').replaceChildren(...[['Power',power],['Capacity',capacity],['Zoom',zoom?zoom+'×':'1×'],
+    $('#stats').replaceChildren(...[['Power',power],['Shots',units?capacity+' / '+units+' E':capacity],['Zoom',zoom?zoom+'×':'1×'],
       ['Loaded',mass.toFixed(2)+' kg'],['90% range',range+' m']].map(([label,value])=>{
       const field=node('div');
       field.append(node('span',label),String(value));
@@ -586,7 +586,7 @@
           const match=candidate(slot,id);
           if (!match) { $('#constraint').textContent=reason(slot,id); return; }
           kit=match;
-          refresh(id<0 ? label+' restored to the factory fitting.' : charge ? items[id].description : items[id].name+'  /  '+items[id].description);
+          refresh(id<0 ? label+' restored to the factory fitting.' : charge ? items[id].description : items[id].name+'  /  '+items[id].description+(items[id].bench?' · Workbench':' · Field fit'));
         });
         button.dataset.part=id;
         button.dataset.slot=slot;
@@ -620,7 +620,7 @@
     const weight=item.kg>0 && item.kg<0.01 ? item.kg*1000+' g' : item.kg+' kg';
     const info=item.key==='Credits'
       ? 'Search tills, cash boxes and fallen militia or raiders. Extract with your stacks to stash them. Traders spend CR directly from your stash.'
-      : item.description;
+      : item.description+(item.bench?' · Safehouse workbench':item.slot>=0?' · Field fit':'');
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
       node('p',info),node('div',item.width+' × '+item.height+'   /   '+weight+'   /   Stack '+item.stack,'micro'));
     for(const source of [item.shop,item.recipe])if(source){

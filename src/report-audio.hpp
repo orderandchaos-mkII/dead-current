@@ -70,7 +70,7 @@ struct ReportLibrary {
         for(int j=0;j<2;++j)for(int mode=0;mode<3;++mode) {
             auto &v=drive[j][mode];
             Kit kit{j?Shrike:Vesper};
-            kit.mode=uint8_t(mode);
+            kit.parts[coilSlot]=windings[mode].part;
             const float hold=kit.cooldown()+.017f;
             const float base=(j?267.f:149.f)*(mode==2?1.19f:mode==1?.79f:1.f);
             v.resize(rate*39/100);
@@ -120,9 +120,17 @@ struct ShotColour {
         outside=s*s*(3-2*s);
         dry=std::sqrt(1-.966f*outside);
         outside=std::sqrt(outside);
-        filter=(e.timbre&4 ? .22f : mode==1?.36f:.98f)*(e.timbre&64?.64f:1);
+        // The fitting shapes both perspectives, including the far recording.
+        // Leave the mechanism on its original clock and preserve the coil.
+        filter=(e.muzzle==Veil?.115f:e.timbre&4?.285f:mode==1?.47f:.98f)*(e.timbre&64?.64f:1);
         weight=(e.timbre&16?.31f:e.timbre&8?-.19f:0)+(e.timbre&32?.22f:0);
         stress=(mode==2?.17f:0)+(e.timbre&8?.13f:0)+(e.timbre&32?.09f:0);
+        if(e.muzzle==Surge){weight+=.37f;stress+=.074f;}
+        if(e.muzzle==Choke){weight-=.22f;stress+=.14f;}
+        if(e.timbre&4) {
+            weight+=e.muzzle==Veil?.06f:.18f;
+            if(mode==1)filter*=.76f;
+        }
     }
     float sample(float x,int i) {
         if(drive && i<int(drive->size())) {
@@ -130,11 +138,11 @@ struct ShotColour {
             float level=clamp(1.f+(cut-i)*(65.f/ReportLibrary::rate),0.f,1.f);
             x+=level*(*drive)[i];
         }
+        if(coil && i<int(coil->size()))x+=(*coil)[i];
+        x=x*dry+(i<int(field->size())?outside*(*field)[i]:0);
         damper+=filter*(x-damper);
         hot+=.041f*(damper-hot);
-        float a=damper+weight*hot+stress*(damper-hot);
-        if(coil && i<int(coil->size()))a+=(*coil)[i];
-        return a*dry+(i<int(field->size())?outside*(*field)[i]:0);
+        return damper+weight*hot+stress*(damper-hot);
     }
 };
 } // namespace dc

@@ -169,7 +169,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await expect(page.locator('#reading')).toContainText('156 cm drop');
   await page.locator('#sockets [data-part="18"]').click();
   await expect(page.locator('#stats')).toContainText('91 m');
-  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.39.53.14.0.18.20.0.0.0.0.0.0');
+  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.39.53.14.0.18.20.0.0.0.0.0.0.0');
   await expect(page.locator('#sockets [data-part="53"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#reading')).toContainText('120 cm drop');
   await page.locator('#gear').evaluate(async el=>{
@@ -181,7 +181,7 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(4);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(108);
+  await expect(page.locator('#items button')).toHaveCount(110);
   expect(await page.evaluate(()=>DCData.items.some(item=>
     ['price','value','tier','rarity','offer'].some(key=>key in item) ||
     /\brare\b/i.test(item.description)))).toBe(false);
@@ -237,12 +237,12 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
       })
     };
   });
-  expect(catalogue).toEqual({items:108,partCount:10,combinations:792,fits:792,charges:16,valid:true});
+  expect(catalogue).toEqual({items:110,partCount:11,combinations:2880,fits:2880,charges:16,valid:true});
   const select=page.locator('#frames button');
   await expect(select).toHaveCount(8);
   for(let i=0;i<8;i++) {
     await select.nth(i).click();
-    const buttons=page.locator('[data-slot="11"]');
+    const buttons=page.locator('[data-slot="12"]');
     await expect(buttons).toHaveCount(4);
     const first=await page.locator('#reading').textContent();
     await buttons.last().click();
@@ -254,13 +254,13 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
   for(const part of [82,90,93,102])await page.locator('#sockets [data-part="'+part+'"]').click();
   await expect(page.locator('#layers img').last()).toHaveAttribute('src','media/items/breaker--post.webp');
   await expect(page.locator('#layers img').nth(2)).toHaveAttribute('src','media/items/breaker--choke--lance.webp');
-  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.74.102.0.0.82.0.0.0.90.0.93.0');
+  await expect(page.locator('#build-3d')).toHaveAttribute('href','armoury/index.html#v1.74.102.0.0.82.0.0.0.90.0.93.0.0');
   for(const [i,frame,ammo,mag,capacity] of [[2,41,52,106,12],[3,71,50,104,12],[4,72,51,105,34],[4,72,51,103,22]]) {
     await select.nth(i).click();
     await page.locator('#sockets [data-part="'+mag+'"]').click();
-    await expect(page.locator('#stats')).toContainText('Capacity'+capacity);
+    await expect(page.locator('#stats')).toContainText('Shots'+capacity);
     await expect(page.locator('#build-3d')).toHaveAttribute('href',
-      'armoury/index.html#v1.'+frame+'.'+ammo+'.0.0.0.0.0.0.0.0.0.'+mag);
+      'armoury/index.html#v1.'+frame+'.'+ammo+'.0.0.0.0.0.0.0.0.0.'+mag+'.0');
     await expect(page.locator('#layers img')).toHaveCount(2);
     await page.locator('#layers img').last().evaluate(img=>img.decode());
   }

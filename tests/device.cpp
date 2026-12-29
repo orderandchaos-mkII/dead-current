@@ -1,4 +1,5 @@
 #include "weather-fixture.hpp"
+#include "muzzle-cover.hpp"
 #include "render.hpp"
 #include "field-lanes.hpp"
 #include "device-fit.hpp"
@@ -162,20 +163,30 @@ void magazines(Renderer &r) {
         Player p;
         auto &k=equip(p,f);
         for(int i=0;i<3;i++) {
-            k.mode=i;
+            k.parts[coilSlot]=windings[i].part;
             r.data.clear();
-            deviceModel(r,k,k.capacity(),true,false);
-            const int notch=i==0?0:i==1?-1:1;
-            int bars=0;
-            // Only the illuminated bars behind the selector face count.
-            // The bullpup carries the entire rear display farther back.
-            const float selector=-(91+fit::layout(f).tail)*.001f;
-            for(auto &v:r.data)if(v.material==1 && v.p.z<selector && v.p.y<0) {
-                check(v.p.z>selector-.001f,"selector detached from display");
-                check(std::abs(v.p.x-.019f*notch)<.008f,"wrong selector detent");
-                ++bars;
+            const auto ranges=fit::inspect(r,k,{});
+            const auto coil=ranges[coilSlot];
+            check(coil.first<coil.last && coil.last==ranges[fit::Feed].first,"missing coil");
+            float lo=1.f,hi=0;
+            int lit=0;
+            for(size_t j=coil.first;j<coil.last;j++) {
+                const auto &v=r.data[j];
+                lo=std::min(lo,v.p.z);hi=std::max(hi,v.p.z);
+                if(v.material<.5f)continue;
+                ++lit;
+                check(i==0?v.c.y>.9f && v.c.x<.15f:
+                      i==1?v.c.z>.9f && v.c.x<.15f:
+                           v.c.x>.9f && v.c.z<.15f,"wrong winding glass");
             }
-            check(bars==6*(notch+2),"unreadable power selector");
+            check(lit==(i==1?7:i==2?6:5)*8*6,"unreadable coil turns");
+            check(std::abs(lo-.001f*fit::coilStart(f))<.0001f &&
+                  std::abs(hi-lo-.001f*fit::coilLength)<.0001f,"unseated coil");
+            k.charge=1;k.spent=2;
+            DevicePose load{};
+            load.added=2;
+            check(load.display(k,k.shots())==(3*ticksPerUnit-2)/windings[i].draw,"reload readout");
+            k.charge=k.capacity();k.spent=0;
             sights(r,p);
         }
     }
@@ -227,7 +238,7 @@ void handling(Renderer &r) {
     p.changeLoad=1;
     k.charge=k.capacity()-1;
     p.reloadCount=1;
-    check(at(.91f).display(k.charge)==1,"ammo switch display");
+    check(at(.91f).display(k,k.shots())==1,"ammo switch display");
     at(1);
     for(int i=0;i<swings[int(p.grip())].finish;++i) {
         r.data.clear();
@@ -248,15 +259,15 @@ void carriedWeapons(Renderer &r) {
                      isShotgun(frame)?Choke:Veil,Gyro,Laser,Walnut,pistol?None:Post,
                      pistol?None:Cradle,pistol?None:Lance,
                      isShotgun(frame)?None:pistol?HeelMag:frameAccepts(frame,SpineMag)?SpineMag:WellMag};
-            k.mode=hasCoil(frame)?1:0;
+            if(hasCoil(frame))k.parts[coilSlot]=DuskCoil;
         }
         check(k.valid(),"observer fixture");
         Actor a{};
         a.hp=maxHealth;a.swing={pistol?Grip::Short:Grip::Long};
-        a.weapon={frame,k.parts,k.mode};a.laser=k.laser();
+        a.weapon={frame,k.parts};a.laser=k.laser();
         const WeaponCue stale{frame==Vesper?Lumen:Vesper,.034f,.5f,1,2};
         auto cue=stale.carriedBy(a);
-        check(cue.frame==frame && cue.gun.parts==k.parts && cue.gun.mode==k.mode &&
+        check(cue.frame==frame && cue.gun.parts==k.parts &&
               cue.age==2 && cue.remain==0,"stale remote gun");
         for(int stance=0;stance<3;++stance) {
             a.pose=stance;
@@ -461,6 +472,45 @@ void checkRail(Renderer &r,Game &g,const View &v,float distance,float focal,floa
     check(false,observer?"remote beam missed lens or axis":"local beam missed lens or axis");
 }
 
+void muzzleCover() {
+    static_assert(sizeof(Event)==28,"Muzzle ID must fit the original wire layout");
+    for(int area:mapSize::rotation) {
+        const auto &gates=world(WorldState{0,uint8_t(area)}).doors;
+        for(int i=0;i<int(gates.size());++i)for(float direction:{-1.f,1.f}) {
+            WorldState bits{0,uint8_t(area)};
+            const auto &gate=gates[i];
+            const Vec axis=gate.crosswise?Vec{1,0}:Vec{0,1};
+            const Vec side{-axis.z,axis.x};
+            const Vec p=gate+axis*(direction*1.6f);
+            const V3 eye{p.x,elevation(gate,bits)+1.4f,p.z};
+            auto covered=[&](float offset) {
+                MuzzleCover cover(bits,eye);
+                const Vec test=gate+side*offset-p;
+                for(int i=0;i<cover.count;i++) {
+                    auto box=cover.bounds.data()+6*i;
+                    if(box[0]<test.x && box[3]>test.x && box[1]<0 && box[4]>0 && box[2]<test.z && box[5]>test.z)
+                        return true;
+                }
+                return false;
+            };
+            check(covered(0),"closed gate admitted a flash");
+            bits.reverse(i);
+            bits.position(i,16);
+            check(!covered(0) && covered(-gate.width*.38f) && covered(gate.width*.38f),"sliding gate cover");
+            bits.position(i,0);
+            check(!covered(0) && !covered(gate.width*.38f),"open gate blocked a flash");
+        }
+    }
+    auto energy=[](Item muzzle,Item coil=None){
+        Kit k{Lumen};
+        k.parts[2]=muzzle;k.parts[coilSlot]=coil;
+        return PulseStyle{k.frame,k.reportTone(),muzzle};
+    };
+    auto stock=energy(None),hush=energy(Hush),veil=energy(Veil),surge=energy(Surge);
+    check(stock.flash()==1 && hush.flash()==.23f && veil.flash()==.075f && surge.flash()>1,"muzzle scale");
+    check(veil.energy()==stock.energy() && hush.energy()==stock.energy(),"can dimmed the flight mark");
+    check(energy(Hush,DuskCoil).flash()<hush.flash() && energy(Veil,RedlineCoil).flash()>veil.flash(),"coil + muzzle");
+}
 void muzzles(Renderer &r,Game &g) {
     g.a={};g.p={};g.bits={};
     g.events.clear();g.effects.clear();g.switchboard={};
@@ -497,6 +547,7 @@ void muzzles(Renderer &r,Game &g) {
             check(fx.count==1 && fx.source==0,"missing muzzle");
             auto &flash=fx.flashes[0];
             check(flash.local && flash.style.frame==gun,"wrong emitter");
+            check(flash.light==1.f,"zoom changed world light");
             check(flash.owner==0 && flash.fresh==(ads==0),"exhaust did not follow a single report");
             V3 d=flash.at-eye;
             V3 lens{(d.x*std::cos(roll)-d.y*std::sin(roll))*focal/View::deviceFocal,
@@ -571,6 +622,24 @@ void lasers(Renderer &r,Game &g) {
     check(wall.contact && std::abs(wall.end.z-shutter.z)<.2f,"missed shutter");
     auto clear=traceLaser(r,g,0,origin,origin-V3{0,0,1});
     check(!clear.contact && lengthSq(clear.end-origin)>.99f,"air received a dot");
+    {
+        // The barrel meets the closed shutter. The flash lights the firing
+        // side, without a spray of luminous quads through the metal.
+        equip(g.p[0],Lumen);
+        r.handling[0]={Lumen,0};
+        View aim;
+        aim.menu=false;
+        const V3 close{eye.x,eye.y,wall.end.z+.33f};
+        const auto seated=r.gunfire(g,0,aim,close,1.47f,0);
+        check(seated.count==1 && seated.source==0,"no light against closed shutter");
+        const auto &h=seated.flashes[0];
+        check(h.blocked && h.light>0 && !h.fresh && h.at.z>wall.end.z && h.at.z<close.z,
+              "barrel crossed shutter");
+        r.data.clear();
+        seated.glow(r,close,{1,0,0},{0,1,0},2);
+        check(r.data.empty(),"clipped barrel drew flash geometry");
+        r.handling={};
+    }
     auto &target=g.a[1];
     target=a;
     target.pos.z-=3;
@@ -724,6 +793,7 @@ int main() {
     carriedWeapons(*renderer);
     magazines(*renderer);
     brass();
+    muzzleCover();
     muzzles(*renderer,*game);
     subject=Laser;
     lasers(*renderer,*game);

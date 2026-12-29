@@ -44,7 +44,7 @@ struct IconAtlas {
         const auto &parts=mounted[frameIndex(k)];
         const Item sight=kit.parts[0];
         result.add(sight==None ? items[k] : parts[k]);
-        constexpr int order[]={7,8,2,5,6,9,1,0,3,4};
+        constexpr int order[]={7,8,coilSlot,2,5,6,9,1,0,3,4};
         static_assert(std::size(order)==partCount);
         for (int i : order) {
             Item m=kit.parts[i];

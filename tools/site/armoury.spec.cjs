@@ -1,6 +1,83 @@
 const {test,expect,base,serve,shot}=require('./serve-pages.cjs');
 serve();
 
+test('a fitted coil converts magazine energy in the sampler, 3D builder and shared link',async({page})=>{
+  await page.goto(base+'index.html#gear');
+  await page.locator('#frames button').first().click();
+  await page.locator('#sockets [data-part="108"]').click();
+  await expect(page.locator('#stats')).toContainText('Shots18 / 12 E');
+  await expect(page.locator('#constraint')).toContainText('Workbench');
+  await page.locator('#sockets [data-part="104"]').click();
+  await expect(page.locator('#stats')).toContainText('Shots27 / 18 E');
+  await page.locator('#sockets [data-part="109"]').click();
+  await expect(page.locator('#stats')).toContainText('Shots12 / 18 E');
+  await page.locator('#sockets [data-part="104"]').locator('..').locator('[data-part="-1"]').click();
+  await page.locator('#sockets [data-part="108"]').click();
+  await expect(page.locator('#build-3d')).toHaveAttribute('href',/\.108$/);
+  await page.click('#build-3d');
+  await expect(page.locator('#stage')).toHaveAttribute('data-source','mesh');
+  const rounds=page.locator('#rounds'),coil=page.locator('#sockets [data-slot="10"]');
+  await expect(coil).toContainText('Dusk');
+  await expect(rounds).toHaveText('18 / 18');
+  await coil.click();
+  await expect(page.locator('#slotName')).toHaveText('Coil · Bench');
+  await page.click('#parts [data-part="109"]');
+  await expect(rounds).toHaveText('08 / 08');
+  const report=page.waitForResponse(r=>r.url().endsWith('lumen-redlinecoil.mp3')&&r.ok());
+  await page.click('#fire');
+  await report;
+  await expect(rounds).toHaveText('07 / 08');
+  await page.click('#sockets [data-slot="9"]');
+  await page.click('#parts [data-part="104"]');
+  await expect(rounds).toHaveText('12 / 12');
+  await expect(page).toHaveURL(/\.104\.109$/);
+  await page.reload();
+  await expect(coil).toContainText('Redline');
+  await expect(rounds).toHaveText('12 / 12');
+  await coil.click();
+  await page.click('#parts [data-part="108"]');
+  await expect(rounds).toHaveText('27 / 27');
+  await shot(page,'armoury-coil');
+  await page.click('#sockets [data-slot="0"]');
+  await expect(page.locator('#slotName')).toHaveText('Sight · Field');
+  await page.click('#parts [data-part="13"]');
+  await page.click('#sockets [data-slot="3"]');
+  await page.click('#parts [data-part="20"]');
+  await page.click('#sockets [data-slot="0"]');
+  await expect(page.locator('#slotName')).toHaveText('Sight · Bench');
+});
+
+test('a legacy link still opens the same weapon and the flash film plays only on request',async({page})=>{
+  const filmRequests=[];
+  page.on('request',r=>{if(r.url().endsWith('lumen-fittings.mp4'))filmRequests.push(r.url());});
+  await page.goto(base+'armoury/index.html#v1.39.50.0.0.0.0.0.0.0.0.0.104');
+  await expect(page.locator('#stage')).toHaveAttribute('data-source','mesh');
+  await expect(page.locator('#rounds')).toHaveText('18 / 18');
+  await expect(page.locator('#stats')).toContainText('ADS time');
+  await expect(page.locator('#stats')).toContainText('Aim sway');
+  await expect(page.locator('#stats')).toContainText('Flash');
+  await page.locator('#distance').evaluate(el=>{el.value='10';el.dispatchEvent(new Event('input'));});
+  await expect(page.locator('#hip-pattern strong')).toHaveText('52 cm');
+  await page.click('#pin');
+  await page.click('#sockets [data-slot="4"]');
+  await page.click('#parts [data-part="86"]');
+  await expect(page.locator('#hip-pattern strong')).toHaveText('34.3 cm');
+  await expect(page.locator('#hip-pattern .reference')).toContainText('52 cm');
+  const url=page.url();
+  await page.setViewportSize({width:375,height:720});
+  expect(filmRequests).toEqual([]);
+  await page.getByRole('button',{name:/Compare muzzle flash/}).click();
+  const video=page.locator('#modal video');
+  await expect.poll(()=>video.evaluate(el=>el.currentTime),{timeout:15000}).toBeGreaterThan(.04);
+  const data=await video.evaluate(el=>[el.duration,el.textTracks[0].cues.length,el.getBoundingClientRect().right]);
+  expect(data.slice(0,2)).toEqual([15,6]);
+  expect(data[2]).toBeLessThanOrEqual(375);
+  await page.keyboard.press('Escape');
+  await expect(video).toHaveCount(0);
+  await expect(page).toHaveURL(url);
+  await expect(page.locator('#rounds')).toHaveText('18 / 18');
+});
+
 test('the sampler keeps the magazine through 3D inspection, saving, sharing and reload',async({page})=>{
   await page.goto(base+'index.html#gear');
   await page.locator('#frames button').nth(2).click();
@@ -31,7 +108,7 @@ test('the sampler keeps the magazine through 3D inspection, saving, sharing and 
 });
 
 test('the rear-feed Shrike separates the spool and returns the fitting pins to the fitted view',async({page})=>{
-  const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103';
+  const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103.0';
   await page.goto(url);
   await expect(page.locator('#stage')).toHaveAttribute('data-source','mesh');
   await expect(page.locator('#sockets [data-slot="6"]')).toContainText('Rake');
@@ -42,7 +119,7 @@ test('the rear-feed Shrike separates the spool and returns the fitting pins to t
     return Object.fromEntries([...ends].map((c,i)=>[buttons[i].dataset.slot,
       ['cx','cy'].map(k=>Math.round(Number(c.getAttribute(k))))]));
   });
-  await expect(page.locator('#stage .leads circle')).toHaveCount(10);
+  await expect(page.locator('#stage .leads circle')).toHaveCount(11);
   const fitted=await pins();
   expect(await page.locator('#sockets .lowered button').evaluateAll(els=>els.map(e=>Number(e.dataset.slot)))).toEqual([2,6,5,1,9]);
   await page.click('#sockets [data-slot="9"]');
@@ -57,7 +134,7 @@ test('the rear-feed Shrike separates the spool and returns the fitting pins to t
 });
 
 test('hands follow the foregrip, stay out of the exploded view and leave the build alone',async({page})=>{
-  const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103';
+  const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103.0';
   await page.goto(url);
   const stage=page.locator('#stage'),canvas=stage.locator('canvas');
   await expect(stage).toHaveAttribute('data-view','assembled');
@@ -92,7 +169,7 @@ test('hands follow the foregrip, stay out of the exploded view and leave the bui
 test('an interrupted separation completes on the next frame after a stall',async({page})=>{
   await page.clock.install();
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto(base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103');
+  await page.goto(base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103.0');
   const stage=page.locator('#stage');
   await expect(stage).toHaveAttribute('data-view','assembled');
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+500));
@@ -107,7 +184,7 @@ test('an interrupted separation completes on the next frame after a stall',async
 
 test('a missing 3D pack leaves usable fittings and no dead view controls',async({page})=>{
   await page.route('**/armoury/rig/**',r=>r.fulfill({contentType:'application/javascript',body:'// no rig registered'}));
-  await page.goto(base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103');
+  await page.goto(base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103.0');
   await expect(page.locator('#stage .still svg')).toBeVisible();
   await expect(page.locator('#hands')).toBeHidden();
   await expect(page.locator('#explode')).toBeHidden();
@@ -119,7 +196,7 @@ test('a missing 3D pack leaves usable fittings and no dead view controls',async(
 test.describe('Armoury on a phone',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:393,height:852},deviceScaleFactor:3});
   test('pinch and slide keep the same point between the fingers without editing the build',async({page})=>{
-    const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103';
+    const url=base+'armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103.0';
     await page.goto(url);
     const stage=page.locator('#stage'),canvas=stage.locator('canvas');
     await expect(stage).toHaveAttribute('data-source','mesh');
@@ -156,7 +233,7 @@ test.describe('Armoury on a phone',()=>{
     await expect(page).toHaveURL(url);
   });
   test('a cold-load tap opens the requested tab and preserves the linked weapon',async({page})=>{
-    const build='#v1.41.101.78.0.17.84.86.87.0.0.0';
+    const build='#v1.41.101.78.0.17.84.86.87.0.0.0.0.0';
     let release;
     const blocked=new Promise(resolve=>{release=resolve;});
     await page.route('**/bench.js*',async route=>{await blocked;await route.fallback();});

@@ -163,7 +163,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
             const auto &cue=handling[s.owner];
             StrikePaint ink;
             if(isFrame(cue.frame) && cue.age<.24f) {
-                ink.pulse={cue.frame,cue.timbre};
+                ink.pulse={cue.frame,cue.timbre,cue.muzzle};
                 // Beyond the weapon pose cutoff, retain the incoming world trace.
                 if(s.owner==id || dist(listener,s.from)<45)ink.owner=s.owner;
                 ink.pellet=isShotgun(cue.frame) && scatterTrace(g.effects,s);

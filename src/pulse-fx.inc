@@ -31,14 +31,17 @@ void Gunfire::glow(Renderer &r,V3 eye,V3 right,V3 vertical,int quality) const {
     Sparks pen{r.data,right,vertical};
     for(int i=0;i<count;++i) {
         const auto &h=flashes[i];
+        if(h.blocked)continue;
         const auto gun=h.style.frame;
         const auto print=h.style.print();
-        const float heat=h.light;
+        // Sight protection is a camera effect. Nearby walls receive the
+        // same flash regardless of the shooter's zoom.
+        const float heat=h.light*(1-.49f*h.aim);
         const float u=h.age/.078f;
         if(u>=2.3f)continue;
         const auto up=unit(cross(h.side,h.axis),vertical);
         const V3 side=unit(cross(h.axis,up),right);
-        const float intensity=h.style.energy();
+        const float intensity=h.style.flash();
         const float scale=h.scale*std::sqrt(intensity)*(1-.26f*h.aim);
         const float radius=scale*print.width*(h.local?1.43f:1.15f);
         const float len=print.length*(h.local?1.f:h.scale)*std::sqrt(intensity)*(1-.5f*h.aim);

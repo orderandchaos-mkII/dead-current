@@ -17,7 +17,7 @@ ITEMS = {r['key']: r for r in CATALOGUE}
 FRAMES = ('Lumen','Vesper','Kite','Keel','Shrike','Morrow','Breaker','Toll')
 SIDEARMS = ('Kite','Morrow')
 MODULES = ('Prism','Oracle','Reservoir','Flux','Hush','Surge','Echo','Glass','Torch',*tuple(ITEMS)[78:95],
-           'QuickMag','WellMag','SpineMag','HeelMag')
+           'QuickMag','WellMag','SpineMag','HeelMag','DuskCoil','RedlineCoil')
 AMMO = (*tuple(ITEMS)[50:56],*tuple(ITEMS)[76:78],*tuple(ITEMS)[95:103])
 SUPPLIES = tuple(ITEMS)[45:53]
 EXTRAS = tuple(ITEMS)[53:71]

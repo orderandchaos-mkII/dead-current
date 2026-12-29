@@ -31,13 +31,11 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
         if (kind==Sound::Mag) event.timbre=actor.pose;
         if (kind==Sound::Pulse) {
             const Loadout *gear=id<clients ? &p[id].gear : id>=firstScav ? &scavs[id-firstScav].gear : nullptr;
-            auto frame=gear ? gear->wear(gear->active) : None;
-            if (gear && isFrame(frame)) {
-                const auto &kit=gear->arms[gear->active];
-                Item load=kit.ammo();
-                event.timbre=uint8_t(kit.mode | (kit.has(Hush)||kit.has(Veil) ? 4:0) |
-                    (kit.has(Stub) ? 8:kit.has(Lance) ? 16:0) |
-                    (load>=Aurora && load<=Furnace ? 32 : load>=Dross && load<=SaltShot ? 64:0));
+            const auto &kit=gear?gear->arms[gear->active]:bots[id].issued;
+            const auto frame=kit.frame;
+            if (isFrame(frame)) {
+                event.timbre=kit.reportTone();
+                event.muzzle=kit.parts[2];
             }
             int index=frameIndex(frame);
             event.tone=actor.faction==1 ? 3 : index>=0 ? index+(index>=3) : id>=firstScav ? 2 : 0;
@@ -48,7 +46,7 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
     if (kind==Sound::PlateHit || kind==Sound::PlateBreak)
         event.take=uint8_t((time+id+round+1)%3);
     if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath ||
-        kind==Sound::Mag || kind==Sound::Handling || kind==Sound::Zip || kind==Sound::Selector)
+        kind==Sound::Mag || kind==Sound::Handling || kind==Sound::Zip)
         event.take=uint8_t((time/7+id+1)%4);
     if (kind==Sound::Step && !landing && id>=clients && id<actors && a[id].hp>0 && a[id].faction!=2) {
         const float reach=volume*(surface==Timber ? 14.2f : surface==Waterway ? 16.f : 12.f);

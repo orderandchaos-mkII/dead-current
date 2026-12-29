@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
         }
         if(portraits)size[3]=target;
 #ifdef DC_STILLS
-        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags" || std::string(argv[3])=="--credits"))){
+        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags" || std::string(argv[3])=="--workbench" || std::string(argv[3])=="--credits"))){
             size[1]=std::max(size[1],dc::stillWidth);
             size[3]=std::max(size[3],dc::stillHeight);
         }
@@ -113,6 +113,47 @@ int main(int argc, char **argv) {
         if(portraits) { dc::seven::rollcall(app,argv[2],target,std::string(argv[5])); return 0; }
         if(seven) { dc::seven::capture(app,argc,argv,target); return 0; }
         if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }
+        if(argc>3 && std::string(argv[3])=="--workbench") {
+            // A reproducible, local safehouse profile. Show real inventory,
+            // mounted hardware, handling and a saved recipe comparison.
+            using namespace dc;
+            app.v.time=2;
+            auto capture=[&](const char *name){screenStill(app,std::string(argv[2])+name);};
+            auto &u=app.user();
+            u.gear.active=Sling;
+            auto &gun=u.gear.arms[Sling];
+            gun={Lumen,{Prism,Reservoir,Hush,None,Laser,Walnut,Post,Cradle,None,WellMag,DuskCoil},26};
+            for(Item k:{Lumen,Keel,Shrike,RedlineCoil,Veil,Surge,Lance,Echo,Gyro,Oracle,Spur,Flywheel,Pinpoint,Strut,Rake,Stub}) {
+                if(!u.stash.add(k))throw std::runtime_error("No room in workbench sample");
+            }
+            u.builds[0]={Lumen,gun.parts,"NIGHT WATCH"};
+            u.builds[1]={Lumen,{Oracle,None,Surge,Gyro,None,Walnut,Post,Cradle,Lance,WellMag,RedlineCoil},"OVERLOOK"};
+            u.builds[2]={Lumen,{Pinpoint,Flywheel,Veil,None,Laser,Spur,Rake,Strut,Stub,None,DuskCoil},"CLOSE QUARTERS"};
+            if(!u.valid())throw std::runtime_error("Invalid workbench sample");
+            app.show(Pack);
+            app.inv.selected=Lumen;
+            app.inv.chosen={Place::Wear,Sling};
+            capture("bench-inventory");
+            app.show(Bench);
+            app.benchSlot=coilSlot;
+            capture("bench");
+            app.work.handling=true;
+            app.mx=935;app.my=188;
+            capture("bench-handling");
+            app.work.catalogue=true;
+            app.benchSlot=0;
+            app.mx=982;app.my=271;
+            capture("bench-catalogue");
+            app.work.catalogue=false;
+            app.work.presets=true;
+            app.work.selected=1;
+            app.benchSlot=-1;
+            app.mx=24;app.my=48;
+            capture("bench-builds");
+            app.work.rack=true;
+            capture("bench-weapons");
+            return 0;
+        }
         if(argc>3&&std::string(argv[3])=="--items"){
             dc::itemSheet(app.ui,argv[2]);
             return 0;

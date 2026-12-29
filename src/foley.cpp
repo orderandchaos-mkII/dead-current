@@ -58,7 +58,7 @@ array<Cue,programs> catalog() {
     }
     entries[zip]={"bag-zip",{"runner","teeth","canvas"},Sound::Zip,0};
     for(int i=0;i<3;++i)
-        entries[selector+i]={string("dial-")+coilNames[i],{"knurl","detent","coil"},Sound::Selector,i};
+        entries[coilFit+i]={string("fit-")+windings[i].label,{"knurl","detent","coil"},Sound::CoilFit,i};
     for(int i=0;i<surfaces;++i)
         entries[casing+i]={string("case-")+surfacesName[i],{"brass","floor","skip"},Sound::Casing,i,Floor(i)};
     entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
@@ -106,7 +106,7 @@ const Cue &describe(int patch) {
 int program(Sound kind,int tone,Floor surface) {
     if(kind==Sound::Mag)return magDraw+clamp(tone,0,frameCount-1);
     if(kind==Sound::Zip)return zip;
-    if(kind==Sound::Selector)return selector+clamp(tone,0,2);
+    if(kind==Sound::CoilFit)return coilFit+clamp(tone,0,2);
     if(kind==Sound::Casing)return casing+clamp(int(surface),0,surfaces-1);
     if(kind==Sound::Handling) {
         if(tone<0 || tone>=frameCount*int(Handle::Count))return -1;

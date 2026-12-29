@@ -33,19 +33,16 @@ struct Assembly : Prop {
     void keel() {
         // Long fluted barrel and a sprung ivory upper comb. Copper cooling
         // vanes run along the sides, leaving a dark gap under the spine.
-        shell(0,-8,-67,273,67,54,14,indigo,7);
+        shell(0,-8,-67,268,67,54,14,indigo,7);
         shell(0,43,-55,194,62,16,11,bone,5);
-        shell(0,-38,243,444,48,29,10,indigo,6);
-        band(0,0,249,699,34,27,brass,12);
-        for(int i=0;i<7;++i) {
-            float z=263+i*23;
-            band(0,0,z,z+6,43,43,nickel,12,3);
-            band(0,0,z+7,z+19,36,36,ice,12,0,1);
-        }
+        shell(0,-56,243,444,48,10,6,indigo,4);
+        band(0,0,249,269.6f,46,45,brass,12,2);
+        band(0,0,424.4f,439,45,37,brass,12,1);
+        band(0,0,439,699,34,27,brass,12);
         for(float x:{-1.f,1.f}) {
-            shell(x*45,0,196,436,14,36,9,indigo,4);
+            shell(x*45,53,188,436,14,7,5,indigo,3);
             for(int j=0;j<5;++j)
-                side(x*60,-23,257+j*31,17,45,brass,0,11);
+                side(x*60,48,257+j*31,12,10,brass,0,6);
             side(x*68,-19,-38,199,12,oil);
             for(int j=0;j<6;++j) {
                 side(x*69,-16,-31+29*j,20,7,ice,1);
@@ -67,21 +64,18 @@ struct Assembly : Prop {
         // Keep the spool tucked under the middle of the yellow shroud.
         // The padded tail carries on behind it, even without a stock.
         const float backEdge=-68-mount.tail;
-        shell(0,-4,backEdge,328,66,59,22,lead,8);
-        shell(0,37,backEdge+12,326,72,24,15,lime,7);
+        shell(0,-4,backEdge,281.6f,66,59,22,lead,8);
+        shell(0,37,backEdge+12,281.6f,72,24,15,lime,7);
         shell(0,-31,backEdge+10,89,70,36,17,lime,6);
         shell(0,-4,backEdge-3,backEdge+15,73,68,19,oil,4);
         shell(0,-4,backEdge+12,backEdge+18,72,66,18,brass);
-        shell(0,-31,292,448,59,37,16,oil,7);
-        band(0,0,300,470,44,41,brass,12,2);
+        shell(0,-57,256,454,59,10,7,oil,4);
+        shell(0,55,263,459,69,9,6,lime,4);
+        band(0,0,436.4f,470,45,41,brass,12,1);
         for(float s:{-1.f,1.f}) {
-            shell(s*46,12,308,459,23,44,14,lime,9);
+            side(s*69.5f,49,298,132,6,oil);
             side(s*73,29,backEdge+34,137,13,oil);
             for(int j=0;j<3;++j)side(s*71,-46,backEdge+32+15*j,7,30,oil,0,9);
-            for(int i=0;i<4;++i) {
-                side(s*70,-15,338+i*24,15,51,lead,0,-14);
-                side(s*71,-7,340+i*24,7,35,flame,1,-10);
-            }
             side(s*71,-46,-33,82,9,lead);
             side(s*71,-32,-33,64,4,brass);
             side(s*67,-41,114,150,12,oil);
@@ -318,7 +312,7 @@ struct Assembly : Prop {
             move(slide,[&]{
                 if(f==Morrow)morrow();else kite();
                 bolt();
-                meter(readout?pose.display(energy):-1);
+                meter(readout?pose.display(kit,energy):-1);
                 track(false);
             });
         } else {
@@ -336,7 +330,7 @@ struct Assembly : Prop {
                     move(pose.hinge,[&]{twin();});
                     break;
             }
-            meter(readout?pose.display(energy):-1);
+            meter(readout?pose.display(kit,energy):-1);
             track(false);
             move(f==Breaker?pumpTravel:pose.hinge,[&]{track(true);});
             if(!isShotgun(f)){
@@ -354,6 +348,8 @@ struct Assembly : Prop {
         else sockets();
         move(pose.hinge,[&]{sideTrack();});
         mark(fit::Body);
+        if(hasCoil(f))coilCartridge();
+        mark(coilSlot);
         if(isShotgun(f))move(pose.hinge,[&]{shells(energy,ammo);});
         else move(pose.pack,[&]{pack(pose.fresh || energy>0);});
         mark(Feed);

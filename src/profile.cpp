@@ -38,9 +38,13 @@ template<class T,class F> bool fields(T &profile,F bytes) {
     for(int k=0;k<=HeelMag;++k)if(!raidOnly(k) && !savedCount(stash[k],bytes))return false;
     for(int k=0;k<=HeelMag;++k)if(!raidOnly(k) && !bytes(stash.places[k]))return false;
     if(!bytes(stash.stacks))return false;
-    for (auto &arm:l.arms)
-        if (!bytes(arm.frame) || !bytes(arm.parts) || !bytes(arm.charge) ||
-            !bytes(arm.payload) || !bytes(arm.mode)) return false;
+    for (auto &arm:l.arms) {
+        if (!bytes(arm.frame)) return false;
+        for(int i=0;i<coilSlot;++i)if(!bytes(arm.parts[i]))return false;
+        uint8_t winding=arm.coilRecord();
+        if (!bytes(arm.charge) || !bytes(arm.payload) || !bytes(winding))return false;
+        if constexpr(!std::is_const_v<T>)if(!arm.restoreCoil(winding))return false;
+    }
     // Keep the original byte positions of jobs 0..7. Extra contracts use
     // an optional suffix so unextended DC17 runners round-trip unchanged.
     auto accepted=uint8_t(profile.accepted), secured=uint8_t(profile.secured);
@@ -65,6 +69,14 @@ template<class T,class F> bool tableFields(T &table,F bytes) {
     for (int k=0;k<=HeelMag;++k) if (!savedCount(table[k],bytes)) return false;
     for (int k=0;k<=HeelMag;++k) if (!bytes(table.places[k])) return false;
     return bytes(table.stacks);
+}
+// Only loose non-stackable coils need extra catalogue rows. Packed and
+// fitted parts already travel with their own grid or weapon record.
+template<class T,class F> bool looseCoils(T &profile,F bytes) {
+    for(auto *grid:{&profile.stash,&profile.table})
+        for(Item coil:{DuskCoil,RedlineCoil})
+            if(!savedCount((*grid)[coil],bytes) || !bytes(grid->places[coil]))return false;
+    return true;
 }
 uint32_t checksum(const std::string &bytes) {
     uint32_t h=2166136261u;
@@ -115,6 +127,18 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
         data.append(reinterpret_cast<const char *>(&w.owned),sizeof(w.owned));
         data.append(reinterpret_cast<const char *>(&w.latest),sizeof(w.latest));
         data.append(reinterpret_cast<const char *>(&w.look),sizeof(w.look));
+    }
+    if(profile.builds!=BuildBook{}) {
+        data.append("WB01",4);
+        data.append(reinterpret_cast<const char *>(profile.builds.data()),sizeof(profile.builds));
+    }
+    if(profile.stash[DuskCoil] || profile.stash[RedlineCoil] ||
+       profile.table[DuskCoil] || profile.table[RedlineCoil]) {
+        data.append("CL01",4);
+        looseCoils(profile,[&](const auto &field) {
+            data.append(reinterpret_cast<const char *>(&field),sizeof(field));
+            return true;
+        });
     }
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
@@ -224,6 +248,22 @@ bool readProfile(std::istream &in,Profile &profile) {
             if(data.size()-pos<sizeof(w.look))return false;
             std::memcpy(&w.look,bytes+pos,sizeof(w.look));pos+=sizeof(w.look);
         }
+    }
+    if(data.compare(pos,4,"WB01")==0) {
+        pos+=4;
+        if(data.size()-pos<sizeof(next.builds))return false;
+        std::memcpy(next.builds.data(),bytes+pos,sizeof(next.builds));
+        pos+=sizeof(next.builds);
+    }
+    if(data.compare(pos,4,"CL01")==0) {
+        pos+=4;
+        if(!looseCoils(next,[&](auto &field) {
+            if(sizeof(field)>data.size()-pos)return false;
+            std::memcpy(&field,bytes+pos,sizeof(field));
+            pos+=sizeof(field);
+            return true;
+        }))return false;
+        if((next.table[DuskCoil] || next.table[RedlineCoil]) && pos==data.size())return false;
     }
     if (pos!=data.size()) {
         if (data.compare(pos,4,"SORT")!=0) return false;

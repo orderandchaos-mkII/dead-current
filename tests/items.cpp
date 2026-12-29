@@ -76,13 +76,14 @@ void builds(const IconAtlas &atlas, const vector<uint8_t> &pixels) {
         };
         visit(visit,0);
     }
-    if (tested!=757512) throw std::runtime_error("Unexpected kit catalogue size "+std::to_string(tested));
+    if (tested!=2221344) throw std::runtime_error("Unexpected kit catalogue size "+std::to_string(tested));
     std::cout<<tested<<" valid stacks, "<<variants.size()<<" distinct builds tested in both orientations\n";
 }
 static_assert(LumenShard==50 && VesperRibbon==51 && KiteSpark==52 && KiteWisp==55 && NerveWhorl==60 &&
               RelaySlip==61 && FerrySlip==68 && RedReel==69 && DiverBell==70 && Keel==71 && Toll==75 &&
               Buck==76 && Slug==77 && Pinpoint==78 && Stub==94 && Dross==95 && Furnace==102 &&
-              QuickMag==103 && WellMag==104 && SpineMag==105 && HeelMag==106 && Credits==107 && Count==108);
+              QuickMag==103 && WellMag==104 && SpineMag==105 && HeelMag==106 && Credits==107 &&
+              DuskCoil==108 && RedlineCoil==109 && Count==110);
 void checkAtlas(const char *path) {
     vector<uint8_t> data(iconSide*iconHeight*4);
     string dir(path);
@@ -142,7 +143,7 @@ void checkAtlas(const char *path) {
         stackable+=isStackable(k);
         check(bag.add(k,maxStack(k)), "cannot add to stash");
     }
-    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 24, 33, 8, 7, 5, 8})
+    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 24, 35, 8, 7, 5, 8})
         throw std::runtime_error("Unexpected category counts");
     if (!bag.arrange(true) || !bag.validLayout()) throw std::runtime_error("Cannot arrange complete catalogue");
     array<int, Count> occupied{};

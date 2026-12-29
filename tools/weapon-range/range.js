@@ -2,7 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const canvas = $('canvas'), enter = $('#enter'), load = $('#load'), target = $('#target');
-  const night = $('#night'), hush = $('#hush'), volume = $('#volume'), reduced = $('#reduced');
+  const night = $('#night'), muzzle = $('#muzzle'), volume = $('#volume'), reduced = $('#reduced');
   const frames = [
     ['Lumen',   'Pulse rifle',      '#62f9aa', 0, 1],
     ['Vesper',  'Pulse carbine',    '#82f5d8', 1, 0],
@@ -14,16 +14,16 @@
     ['Toll',    'Twin shotgun',     '#ff796e', 3, 5]
   ];
   const ammo = [
-    ['Dross', 'Lumen shard', 'Lumen cinder', 'Aurora'],
-    ['Fray', 'Vesper ribbon', 'Vesper lace', 'Razor'],
-    ['Damp', 'Kite spark', 'Kite wisp', 'Needle'],
+    ['Dross pack', 'Shard pack', 'Cinder pack', 'Aurora pack'],
+    ['Fray pack', 'Ribbon pack', 'Lace pack', 'Razor pack'],
+    ['Damp pack', 'Spark pack', 'Wisp pack', 'Needle pack'],
     ['Salt shot', 'Buck', 'Slug', 'Furnace']
   ];
   const icons = @@icons@@;
-  const modes = ['Service', 'Dusk', 'Redline'];
+  const coil = $('#coil');
   const host = window.DeadCurrent;
   let api, audio, gain, nextSound = 0, savedVolume = 72;
-  let weapon = 1, mode = 0, playing = false, last = 0, manualLight = false, side = false;
+  let weapon = 1, playing = false, last = 0, manualLight = false, side = false;
   const station = () => +target.value < 0 ? frames[weapon][4] : +target.value;
   function error(e) {
     playing = false;
@@ -138,8 +138,8 @@
   function reset() {
     if (!playing) return;
     release();
-    if (!api.dcRange(weapon, station(), +load.value, +hush.checked, mode)) {
-      error(Error('Cannot start this lane. Check the Switchyard layout and selected loadout.'));
+    if (!api.dcRange(weapon, station(), +load.value, +muzzle.value, +coil.value)) {
+      error(Error('Cannot start this lane. Check the Highcross layout and selected loadout.'));
       return;
     }
     $('#again').hidden = true;
@@ -150,7 +150,7 @@
     const [name, category, tone, family, lane] = frames[i];
     const index = load.value || '1';
     weapon = i;
-    mode = 0;
+    coil.value = '0';
     document.body.style.setProperty('--tone', tone);
     $('#weapon').textContent = name;
     $('#category').textContent = category;
@@ -158,8 +158,11 @@
     if (!manualLight) night.checked = i === 3 || i === 4;
     load.replaceChildren(...ammo[family].map((item, n) => new Option(item, n)));
     load.value = index;
-    $('#coil').disabled = family > 1;
-    $('#coil strong').textContent = family > 1 ? 'Fixed' : modes[mode];
+    muzzle.options[4].disabled = family !== 3;
+    if (muzzle.selectedOptions[0].disabled) muzzle.value = '0';
+    coil.disabled = family > 1;
+    coil.options[0].textContent = family > 1 ? 'Fixed' : 'Standard';
+    $('label[for="load"]').textContent = family === 3 ? 'Shells' : 'Energy pack';
     buttons.forEach((b,k) => b.setAttribute('aria-pressed', String(k === i)));
     reset();
   }
@@ -172,17 +175,14 @@
     $('nav').appendChild(button);
     return button;
   });
-  function updateHud([count, capacity, coil, reload, ads, hit, plate, venin]) {
-    if (mode !== coil) {
-      mode = coil;
-      $('#coil strong').textContent = modes[mode];
-    }
+  function updateHud([count, capacity, units, reload, ads, hit, plate, venin]) {
     const meter = $('#meter');
     const changed = meter.childElementCount !== capacity;
     if (changed) {
       meter.innerHTML = '<i></i>'.repeat(capacity);
-      $('#capacity').textContent = '/ ' + capacity;
     }
+    const limit = '/ ' + capacity + (units ? ' · ' + units + ' E' : '');
+    if ($('#capacity').textContent !== limit) $('#capacity').textContent = limit;
     const label = String(count).padStart(2,'0');
     if (changed || $('#ammo').textContent !== label) {
       $('#ammo').textContent = label;
@@ -220,7 +220,8 @@
   $('#again').onclick = reset;
   $('#reset').onclick = () => {
     if (playing) return reset();
-    manualLight = hush.checked = false;
+    manualLight = false;
+    muzzle.value = '0';
     target.value = '-1';
     load.value = '1';
     choose(1);
@@ -231,21 +232,14 @@
     $('#camera span').textContent = side ? 'First person' : 'Side view';
     canvas.focus({preventScroll:true});
   };
-  load.onchange = target.onchange = hush.onchange = reset;
+  coil.onchange = load.onchange = target.onchange = muzzle.onchange = reset;
   night.onchange = () => { manualLight = true; };
-  for (const control of [volume,night,reduced,$('#coil'),$('#reload'),$('#mute')]) {
+  for (const control of [volume,night,reduced,coil,muzzle,$('#reload'),$('#mute')]) {
     control.addEventListener('change', () => { if (playing) canvas.focus({preventScroll:true}); });
     if (control.tagName === 'BUTTON') control.addEventListener('click', () => {
       if (playing) canvas.focus({preventScroll:true});
     });
   }
-  $('#coil').onclick = () => {
-    if (playing) tap(24);
-    else {
-      mode = (mode + 1) % modes.length;
-      $('#coil strong').textContent = modes[mode];
-    }
-  };
   $('#reload').onclick = () => { if (playing) tap(21); };
   $('#full').hidden = !document.fullscreenEnabled;
   $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -297,7 +291,12 @@
       return;
     }
     if (e.repeat) return;
-    const control = {KeyR:'reload', KeyX:'reset', KeyH:'hush', KeyN:'night', KeyU:'coil', KeyV:'camera'}[code];
+    if (code === 'KeyH') {
+      muzzle.selectedIndex = (muzzle.selectedIndex + 1) % (muzzle.options[4].disabled ? 4 : 5);
+      reset();
+      return;
+    }
+    const control = {KeyR:'reload', KeyX:'reset', KeyN:'night', KeyV:'camera'}[code];
     if (control) $('#'+control).click();
   });
   window.addEventListener('keyup', e => {

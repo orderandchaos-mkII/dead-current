@@ -1,5 +1,6 @@
 #include "receiver.hpp"
 #include "device-fit.hpp"
+#include "muzzle-cover.hpp"
 #include "human-pose.hpp"
 #include "coat-sleeve.hpp"
 
@@ -27,9 +28,9 @@ struct Prop : Sculpt {
     const Color enamel = kit.frame==Morrow ? burgundy : kit.frame==Keel ? indigo :
                          kit.frame==Shrike ? lime : kit.frame==Breaker ? steel :
                          kit.frame==Toll ? walnut : small ? lagoon : ember ? coral : bone;
-    const Color glow = kit.mode==1 ? dusk : kit.mode==2 ? redline :
+    const Color glow = kit.has(DuskCoil) ? dusk : kit.has(RedlineCoil) ? redline : hasCoil(kit.frame) ? ice :
                        kit.frame==Morrow ? neon : kit.frame==Breaker ? warning :
-                       kit.frame==Toll ? edge : (ember || small || kit.frame==Shrike) ? flame : ice;
+                       kit.frame==Toll ? edge : flame;
 
     void panel(float x, float y, float z, float w, float h, Color c, float lit = 0) {
         strip({x, y, z}, {x + w, y, z}, {x + w, y + h, z}, {x, y + h, z}, back, c, lit);
@@ -122,27 +123,20 @@ struct Prop : Sculpt {
             shell(0, 2, z + 2, z + 6, small ? 40 : 50, small ? 35 : 38, 11, trim, 0, small ? Closed : Seated);
             shell(0, 2, z, z + 3, small ? 37 : 47, small ? 32 : 35, 10, oil, 0, Seated);
         }
-        int count = clamp(energy, 0, kit.capacity());
+        int count = clamp(energy, 0, kit.fullShots());
         // Observers get a lit status strip without a fictitious round count.
         if(energy>=0)digits(z - .7f, count);
         else panel(-24,6,z-.7f,48,5,glow,1);
         for (int i = 0; i < 8; i++) {
-            bool on = count * 8 > i * kit.capacity();
+            bool on = count * 8 > i * kit.fullShots();
             panel(-30 + i * 7.75f, -10, z - .7f, 5.8f, 8, on ? glow : slate, on ? 1 : 0);
         }
         if(hasCoil(kit.frame)) {
-            // Thumb selector on the back of the coil. Left/centre/right
-            // detents use both colour and a countable set of light bars.
-            const int notch=kit.mode==1 ? -1 : kit.mode==2 ? 1 : 0;
-            const Color light=notch ? glow : edge;
-            shell(0,-23,z-5,z+1,33,8,4,brass,2);
-            panel(-30,-28,z-5.3f,60,10,lead);
-            for(int i=-1;i<=1;i++)panel(i*19-6,-25,z-5.6f,12,4,oil);
-            const float x=notch*19;
-            shell(x,-23,z-12,z-5,10,9,4,pewter,2);
-            panel(x-8,-30,z-12.3f,16,14,oil);
-            for(int j=0;j<2+notch;j++)
-                panel(x-1.7f+5*(j-.5f*(1+notch)),-28,z-12.6f,3.4f,10,light,1);
+            // Fixed draw indicator. The load also reads in silhouette.
+            const int bars=kit.has(DuskCoil)?1:kit.has(RedlineCoil)?3:2;
+            panel(-24,-28,z-.7f,48,11,lead);
+            for(int j=0;j<bars;j++)
+                panel(12*j-6*bars+2,-26,z-1,8,7,glow,1);
         } else {
             panel(-23, -18, z - .6f, 46, 2, nickel);
             panel(-23, -18, z - .9f, 8, 2, neon, 1);
@@ -155,6 +149,42 @@ struct Prop : Sculpt {
                 for (float y : {-28.f, 28.f})
                     band(d * (ember ? 42 : 54), y, z - 1, z + 9, 3, 4, nickel, 6, 1);
             }
+        }
+    }
+    // One removable cartridge, shared by all four long-frame receivers.
+    // The wound glass sits between two ferrules. Denser, narrower turns
+    // identify the cool coil even when the lighting washes out its tint.
+    void coilCartridge() {
+        const float z=fit::coilStart(kit.frame), end=z+fit::coilLength;
+        const auto part=kit.parts[coilSlot];
+        const bool cool=part==DuskCoil, hot=part==RedlineCoil;
+        const int turns=cool?7:hot?3:5;
+        const float pitch=(fit::coilLength-14)/turns;
+        const float radius=part==None?42:45;
+        const Color trim=cool?pewter:hot?brass:lagoon;
+        // Stepped contact discs at both ends, recessed under the brass rim.
+        constexpr int facets=8;
+        band(0,0,z,z+1,17,22,trim,facets,1);
+        band(0,0,z+1,z+2,22,41,lead,facets);
+        band(0,0,z+2,z+5,41,45,brass,facets);
+        band(0,0,z+5,z+7,45,38,oil,facets);
+        band(0,0,end-7,end-5,38,45,oil,facets);
+        band(0,0,end-5,end-2,45,41,brass,facets);
+        band(0,0,end-2,end-1,41,22,lead,facets);
+        band(0,0,end-1,end,22,17,trim,facets,2);
+        for(int i=0;i<turns;++i) {
+            const float start=z+7+i*pitch;
+            const float shoulder=cool?3:hot?7:4;
+            const float a=start+shoulder, b=start+pitch-shoulder;
+            band(0,0,start,a,38,radius,trim,facets);
+            if(hot) {
+                band(0,0,a,b-9,radius,radius,glow,facets,0,1);
+                band(0,0,b-9,b-5,radius,radius,oil,facets);
+                band(0,0,b-5,b,radius,radius,flame,facets,0,1);
+            } else {
+                band(0,0,a,b,radius,radius,glow,facets,0,1);
+            }
+            band(0,0,b,start+pitch,radius,38,oil,facets);
         }
     }
     void lumen() {
@@ -183,14 +213,8 @@ struct Prop : Sculpt {
         wear(78.75f, -22, 65, 103);
         band(0, 0, 184, 210, 72, 65, slate, 12, 1);
         band(0, 0, 197, 215, 72, 69, brass, 12);
-        // Window ribs leave broad islands of light between bands of shadow.
-        band(0, 0, 207, 404, 48, 48, lagoon, 8);
-        for (int i = 0; i < 5; i++) {
-            float p = 217 + i * 37;
-            band(0, 0, p, p + 6, 49, 56, lagoon, 8);
-            band(0, 0, p + 6, p + 24, 56, 56, ice, 8, 0, 1);
-            band(0, 0, p + 24, p + 30, 56, 49, blue, 8);
-        }
+        band(0,0,214,225.6f,64,45,lead,12,2);
+        band(0,0,380.4f,391,45,64,lead,12,1);
         for (float d : {-1.f, 1.f}) {
             shell(0, 60 * d, 180, 411, 50, 9, 6, lead);
             r.box(-45, 60 * d - 4, 296, 12, 9, 231, brass);
@@ -204,17 +228,12 @@ struct Prop : Sculpt {
         band(0, 0, 493, 502.8f, 25, 19, ice, 10, 2, 1);
     }
     void vesper() {
-        // A continuous copper arch around a shorter amber display, with
+        // A continuous copper arch around a shorter display, with
         // dark parallel seams and the round instrument on its crown.
         shell(0, -2, -56, 136, 69, 57, 25, coral, 7, Buried);
         shell(0, -2, 125, 166, 73, 64, 22, brass, 6);
-        band(0, 0, 152, 409, 47, 47, oil, 8);
-        for (int i = 0; i < 5; i++) {
-            float p = 173 + i * 42;
-            band(0, 0, p, p + 7, 47, 52, brass, 8);
-            band(0, 0, p + 7, p + 25, 52, 52, flame, 8, 0, 1);
-            band(0, 0, p + 25, p + 33, 52, 47, coral, 8);
-        }
+        band(0,0,158,193.6f,50,45,oil,12,2);
+        band(0,0,348.4f,386,45,50,oil,12,1);
         for (float d : {-1.f, 1.f}) {
             shell(0, 60 * d, 135, 413, 62, 14, 9, coral, 5);
             side(d * 69.4f, -22, -38, 86, 43, oil);
@@ -352,7 +371,8 @@ struct Prop : Sculpt {
             panel(s*18-3,88,30,6,5,ice,1);
         }
         const size_t post=r.data.size();
-        r.box(0,32,tip,13,60,16,lead);
+        const float base=kit.frame==Shrike ? 63.f : 32.f;
+        r.box(0,base,tip,13,92-base,16,lead);
         panel(-4,92,tip-9,8,8,flame,1);
         for(size_t i=post;i<r.data.size();++i) {
             auto &v=r.data[i];

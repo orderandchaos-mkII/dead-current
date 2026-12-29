@@ -101,7 +101,7 @@ def package():
     (OUT/'index.html').write_text(html)
     (OUT/'Post.txt').write_text(
         'DEAD CURRENT   /   OVERDRIVE\n\n'
-        'A stock Lumen holds twelve rounds. Ten fittings later, High Beam holds twenty-six. '
+        'A stock Lumen magazine holds 12 E. Ten fittings later, High Beam holds 26 E. '
         'Watch the build, then change it yourself.\n\n'
         f"Mod High Beam in the 3D Armoury\n{GUNS[0]['looks'][0]['url']}\n\n"
         f"Play a solo raid in your browser\n{CAT['play']}\n"

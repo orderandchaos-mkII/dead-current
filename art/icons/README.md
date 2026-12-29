@@ -1,6 +1,6 @@
 # Dead Current · Stash illustration studio
 
-[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 108 items](../../captures/stash-items.webp) · [Lighting comparison](../../captures/ui/stash-lighting.webp)
+[Editable Blender shelf](../models/Dead%20Current%20-%20Stash.blend) · [Batch tool](../../tools/render-icons.py) · [All 110 items](../../captures/stash-items.webp) · [Lighting comparison](../../captures/ui/stash-lighting.webp)
 
 [![Eight weapon frames with five modules each](../../captures/ui/modular-icons.webp)](../../captures/ui/fitted-stash.webp)
 
@@ -26,9 +26,9 @@ python3 tools/render-icons.py --check
 | `--group medical ammo` | Six medical items and all sixteen ammunition stacks. |
 | `--group paper` | Eight folded, illustrated scraps from the districts. |
 | `--group research` | Five specimens from the Throughborn. |
-| `--group weapons mods` | Eight frames, 30 weapon modules, NightGlass, Liner and all 196 fitted layers. |
+| `--group weapons mods` | Eight frames, 32 weapon modules, NightGlass, Liner and all 204 fitted layers. |
 | `--group packs --changed` | Only missing, changed or damaged pack icons. |
-| `--all` | All 304 images, even when the cache is current. |
+| `--all` | All 314 images, even when the cache is current. |
 
 Names are case insensitive. Catalogue keys, quoted display names, numeric IDs and comma-separated lists work. Multiple selectors form a union. With no filters the default is `--changed`. Explicit selections force those renders unless you add `--changed`. A normal batch then repacks all cached images into [the runtime atlas](../../assets/items.bin.gz). Unchanged PNGs retain their original bytes and timestamps.
 
@@ -115,7 +115,7 @@ python3 tools/render-icons.py --library captures/local/blender/new-shelf.blend -
 
 [The studio renderer](../../tools/stash/studio.py) casts orthographic rays against evaluated Blender triangles. Depth and normals drive banded shading, contact shadows, occlusion and ink contours. The [cache](plates/index.json) records the crop offset, mesh signature, recipe fingerprint and PNG digest for each image. The [packer](../../tools/stash/catalog.py) stages and validates the images before publishing a 1024 × 2048 RGBA sheet with four pixels of padding on each edge.
 
-[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime combines 108 standalone images and 196 fitted layers into 757,512 valid weapon assemblies. Each accepts four ammunition types. Selector settings share the same inventory silhouette. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
+[The game](../../src/catalogue.hpp) selects registered layers for each kit, fits the combined bounds once and rotates the group around a common centre. Category paper and UI labels stay upright. The runtime combines 110 standalone images and 204 fitted layers into 2,221,344 valid weapon assemblies. Each accepts four ammunition types. The eight coil layers replace the visible winding on the four long arms. The [earlier ink edition](../ink-items/ink-edition.bin.gz) is preserved separately.
 
 The web Armoury uses the same 28 resting glove poses as the game. Each frame has one trigger hand. Each supported foregrip and the bare handguard have their own support hand. The two sidearms use a two-handed brace. The exporter keeps these shapes separate from the icon plates. The fit tests compare both hands across all valid pairs, check the sleeve opening and sample the movement between fitted and exploded views.
 
@@ -134,7 +134,7 @@ node tools/stash/armoury.cjs build/press
 Append frame names such as `Keel Morrow` to the second command to print just
 those pages. `Modules` selects the index. To update the homepage workbench,
 build the native simulation and run the following commands. The sampler
-exports three sockets and four loads per frame. Its full-size preview layers
+exports a selection of sockets plus every compatible coil, magazine mod and ammunition type. Its full-size preview layers
 use three times the resolution of the in-game cutouts.
 
 ```sh

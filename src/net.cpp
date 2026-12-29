@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430067 : mapSize::full ? 0x44430068 : 0x44430069;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x4443006d : mapSize::full ? 0x4443006e : 0x4443006f;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -502,18 +502,19 @@ static bool getReport(Packet &m,Report &r,int result) {
 }
 // A stock gun costs one byte. Number the visible fittings in catalogue
 // order per socket so even a fully modified gun adds just three more.
+// The two winding bits identify a real part. Pack charge stays private.
 // Every snapshot stands alone, including for late joins and silent swaps.
 namespace {
 struct SocketTable {
     struct Slot {
         Item choices[Count+1]{};
         unsigned count=1; // 0 means empty
-    } slots[partCount]{};
+    } slots[coilSlot]{};
     uint64_t combinations=1;
     constexpr SocketTable() {
         for(int k=0;k<Count;++k) {
             const int i=items[k].slot;
-            if(i<0 || i>=partCount)continue;
+            if(i<0 || i>=coilSlot)continue;
             for(auto frame:frames)if(frameAccepts(frame,k)) {
                 auto &slot=slots[i];
                 slot.choices[slot.count++]=Item(k);
@@ -529,13 +530,13 @@ static_assert(fittings.combinations<=1u<<24 && frameCount<16);
 void writeWeapon(Packet &m,const HeldWeapon &gun) {
     if(!isFrame(gun.frame)){m.put(uint8_t(0));return;}
     uint32_t code=0;
-    for(int i=partCount-1;i>=0;--i) {
+    for(int i=coilSlot-1;i>=0;--i) {
         const auto &slot=fittings.slots[i];
         code*=slot.count;
         if(gun.parts[i]!=None)for(unsigned j=1;j<slot.count;++j)
             if(slot.choices[j]==gun.parts[i]){code+=j;break;}
     }
-    m.put(uint8_t((frameIndex(gun.frame)+1)|(gun.mode<<4)|(gun.raised?64:0)|(code?128:0)));
+    m.put(uint8_t((frameIndex(gun.frame)+1)|(windingIndex(gun.parts[coilSlot])<<4)|(gun.raised?64:0)|(code?128:0)));
     if(code) {
         m.put(uint16_t(code));
         m.put(uint8_t(code>>16));
@@ -549,7 +550,9 @@ bool readWeapon(Packet &m,Actor &a) {
     if(n<0 || n>=frameCount)return false;
     auto &gun=a.weapon;
     gun.frame=frames[n];
-    gun.mode=(tag>>4)&3;
+    const int winding=(tag>>4)&3;
+    if(winding>=int(std::size(windings)))return false;
+    gun.parts[coilSlot]=windings[winding].part;
     gun.raised=tag&64;
     if(isSidearm(gun.frame)!=(a.swing.grip==Grip::Short))return false;
     if(tag&128) {
@@ -558,7 +561,7 @@ bool readWeapon(Packet &m,Actor &a) {
         if(!m.read(low) || !m.read(high))return false;
         uint32_t code=low|(uint32_t(high)<<16);
         if(!code || code>=fittings.combinations)return false;
-        for(int i=0;i<partCount;++i) {
+        for(int i=0;i<coilSlot;++i) {
             const auto &slot=fittings.slots[i];
             const unsigned choice=code%slot.count;
             if(choice)gun.parts[i]=slot.choices[choice];
@@ -933,6 +936,8 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         (s.player.calling&(s.player.calling-1)) || (s.player.calling&s.player.exits) ||
         !(s.player.reload>=0 && s.player.reload<=8) || s.player.changeLoad>1 ||
         !(s.player.reloadSpan>=0 && s.player.reloadSpan<=8) || s.player.reloadCount>54 ||
+        !(s.player.shoulder>=0 && s.player.shoulder<=1) ||
+        !(s.player.bloom>=0 && s.player.bloom<=24 && s.player.unsettled>=0 && s.player.unsettled<=1) ||
         !(s.player.shotAge>=0 && s.player.shotAge<=2) || s.player.triggerHeld>1 || !s.player.kick.valid() ||
         (s.player.changeLoad && !s.player.reload) || s.player.holstered>1 ||
         !s.player.gear.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
@@ -1224,7 +1229,7 @@ static Packet marketPacket(const Game &g, int id) {
     m.put(u.stash);m.put(u.gear);m.put(u.xp);
     m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.look);
     m.put(u.stored);m.put(u.packed);
-    m.put(u.table);m.put(u.staged);
+    m.put(u.table);m.put(u.staged);m.put(u.builds);
     m.put(g.prices);
     m.put(uint8_t(g.orders.size()));
     for (const auto &o:g.orders) {
@@ -1245,7 +1250,7 @@ bool receiveMarket(Packet m,Game &g,int id) {
         !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.wardrobe.voice) || !m.read(u.stash) ||
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.wardrobe.owned) ||
         !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.look) || !m.read(u.stored) || !m.read(u.packed) ||
-        !m.read(u.table) || !m.read(u.staged) || !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
+        !m.read(u.table) || !m.read(u.staged) || !m.read(u.builds) || !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
     for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
     vector<Order> orders;
     orders.reserve(n);
@@ -1590,7 +1595,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::Fabricate)
+                    if (!m.read(c) || m.left() || c.op>Action::ForgetBuild)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);
@@ -1797,6 +1802,7 @@ void Client::poll(Game &g, Audio &audio) {
         case Type::Event: {
             Event e;
             if (m.read(e) && !m.left() && e.kind <= Sound::LastSound && e.floor <= Timber && (e.timbre&3)!=3 &&
+                (e.muzzle==None || e.muzzle==Hush || e.muzzle==Veil || e.muzzle==Surge || e.muzzle==Choke) &&
                 (e.kind!=Sound::Visitor || (e.take<unsigned(Call::Count) && e.tone<visitorCount)) &&
                 e.who>=-1 && e.who<actors && std::isfinite(e.pos.x) && std::isfinite(e.pos.z) &&
                 std::isfinite(e.volume) && e.volume>=0 &&

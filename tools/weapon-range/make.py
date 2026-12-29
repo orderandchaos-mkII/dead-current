@@ -40,7 +40,7 @@ def bundle(poster):
     icons = [encode(media / "items" / (gun + ".webp")) for gun in GUNS]
     page = page.replace("@@icons@@", json.dumps(icons))
     manifest = json.loads((web.DEST / "manifest.json").read_text())
-    # The range never leaves Switchyard. Keep a single district in memory.
+    # Package the same district and print tables the browser client links.
     files = {a["path"].replace("data/", "assets/"): encode(web.DEST / a["path"])
              for a in manifest}
     file = OUT / "index.html"
@@ -59,11 +59,14 @@ def main():
     if not args.html_only:
         for folder in (web.BUILD, web.DEST):
             folder.mkdir(parents=True, exist_ok=True)
-        web.run("cmake", "-S", ".", "-B", web.RAIDS, "-DCMAKE_BUILD_TYPE=Release")
-        web.run("cmake", "--build", web.RAIDS, "--parallel", str(args.jobs), "--target", "sound-bank")
+        web.run("cmake", "-S", ".", "-B", web.RAIDS, "-DCMAKE_BUILD_TYPE=Release",
+                "-DDC_HIGHCROSS=ON", "-DDC_BLACKPINE=ON")
+        web.run("cmake", "--build", web.RAIDS, "--parallel", str(args.jobs), "--target", "sound-bank",
+                "district-layout", "district-prints", "works-prints")
         web.FLAGS, web.LLD = web.configure()
+        web.FLAGS.extend(("-DDC_HIGHCROSS", "-DDC_BLACKPINE"))
         web.link(args.jobs, HERE / "range.cpp")
-        web.stage(("switchyard",))
+        web.stage()
     bundle(args.poster)
 
 

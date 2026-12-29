@@ -10,17 +10,17 @@ const [src,...selection]=process.argv.slice(2)
 if(!src)throw Error('Usage: node tools/stash/armoury.cjs PRESS_RENDER_DIR [Lumen ... Modules]')
 const files=path.resolve(src),out=path.join(root,'art/armoury')
 const frames={
-  Lumen:['Pulse rifle','Shards',12,'5.0','#13cdc3','The standard long arm carries twelve charges. Its strong, measured pulse gives each shard a little extra reach.',
-    ['Prism','Reservoir','Surge','Glass','Rake']],
-  Vesper:['Ribbon carbine','Ribbons',18,'4.0','#ff7141','A quick succession of bright pulses marks out the Vesper. It trades the Lumen’s striking power for a faster rhythm.',
-    ['Prism','Flux','Echo','Torch','QuickMag']],
-  Kite:['Pulse pistol','Sparks',8,'1.1','#f5ab29','This free-issue sidearm takes two stash cells. A full charge holds eight sparks, one more than the longer Morrow.',
+  Lumen:['Pulse rifle','Shards',12,'5.0','#13cdc3','A 12 E magazine gives the standard coil twelve shots. Fit Dusk for eighteen quieter shots or Redline for eight heavier hits.',
+    ['Prism','Reservoir','Surge','Glass','DuskCoil']],
+  Vesper:['Ribbon carbine','Ribbons',18,'4.0','#ff7141','The 18 E magazine feeds fast bursts. Redline gives twelve heavier shots. Fit a Spine magazine mod for another 10 E.',
+    ['Prism','Flux','Echo','SpineMag','RedlineCoil']],
+  Kite:['Pulse pistol','Sparks',8,'1.1','#f5ab29','This free-issue sidearm takes two stash cells. Its magazine takes 8 E from a Spark pack, one more than the longer Morrow.',
     ['Pinpoint','Hush','Gyro','Laser','Spur']],
-  Keel:['Precision rifle','Shards',6,'6.3','#53bfe6','The longest frame carries six charges. Each shard hits hard and travels in a flatter arc, with a long pause between pulses.',
+  Keel:['Precision rifle','Shards',6,'6.3','#53bfe6','A 6 E magazine feeds the precision coil. Fit Deep well for twice the energy, or try Dusk for nine shots on a standard magazine.',
     ['Horizon','WellMag','Gyro','Cradle','Lance']],
-  Shrike:['Compact SMG','Ribbons',24,'3.2','#afcf22','Twenty-four pulses in a compact frame. The Shrike spends a ribbon faster than any other weapon in the district.',
+  Shrike:['Compact SMG','Ribbons',24,'3.2','#afcf22','The compact frame takes Ribbon packs. Its 24 E magazine gives 36 shots with Dusk or 16 with Redline.',
     ['Pinpoint','SpineMag','Cascade','Post','Stub']],
-  Morrow:['Longslide pistol','Sparks',7,'1.7','#f36389','Each press releases a single spark. The longslide carries seven charges and gives even the common spark a heavier impact.',
+  Morrow:['Longslide pistol','Sparks',7,'1.7','#f36389','Each press fires one shot. The longslide carries 7 E and gives even the common Spark pack a heavier impact.',
     ['Pinpoint','Veil','HeelMag','Torch','Walnut']],
   Breaker:['Pump shotgun','Shells',5,'5.6','#23c4a4','A full load holds five shells. The Breaker cycles after each blast and takes fresh shells one at a time.',
     ['Prism','Choke','Torch','Rake','Cradle']],
@@ -34,16 +34,24 @@ const loads={
   Shells:[['SaltShot','Wide scatter'],['Buck','Eight fragments'],['Slug','Single heavy shot'],['Furnace','Hot slug']]
 }
 const captions={
-  Pinpoint:'1.25–2× reflex sight',Prism:'1.5–4× optic',Oracle:'2–6× optic',Horizon:'4–8× long optic',
-  Reservoir:'8 extra charges',Drum:'14 extra charges',Flux:'Faster pulses',Flywheel:'Quicker reloads',
-  Hush:'Quieter pulses',Veil:'Very low noise',Surge:'More pulse power',Choke:'Tighter scatter',
-  Glass:'+2× optic zoom',Echo:'Power boost with Flux',Gyro:'Flatter flight',Cascade:'Faster fire',
-  Torch:'Wide light beam',Laser:'Visible aim line',Spur:'Quicker reloads',Walnut:'Less recoil',
-  Rake:'Faster follow-up',Post:'Less recoil',Cradle:'Softer kick',Strut:'Quicker reloads',
-  Lance:'Longer reach',Stub:'Faster pulses',QuickMag:'22% faster reload',WellMag:'6 extra shards',
-  SpineMag:'10 extra ribbons',HeelMag:'4 extra sparks',NightGlass:'Helmet optics',Liner:'Extra vest cover'
+  Pinpoint:['1.25–2× optic','More sway'],Prism:['1.5–4× optic','+19 ms ADS'],
+  Oracle:['2–6× optic','+36 ms ADS'],Horizon:['4–8× optic','+58 ms ADS'],
+  Reservoir:['+8 E capacity','+0.65 s load'],Drum:['+14 E capacity','+0.94 s load'],
+  Flux:['Faster cycle','No suppressor'],Flywheel:['−30% reload','−2 E capacity'],
+  Hush:['−77% flash','−5 power'],Veil:['−92.5% flash','−8 power'],
+  Surge:['+10 power','+17% kick'],Choke:['−44% scatter','+11 ms ADS'],
+  Glass:['+2× zoom','+23 ms ADS'],Echo:['+5 with Flux','+16% kick'],
+  Gyro:['−40% drop','+20 ms ADS'],Cascade:['Faster cycle','−18% power'],
+  Torch:['Rail light','+10 ms ADS'],Laser:['−34% hip cone','Visible beam'],
+  Spur:['−22% reload','+9% kick'],Walnut:['−12% kick','+14 ms ADS'],
+  Rake:['−18 ms ADS','More sway'],Post:['−18% kick','+19 ms ADS'],
+  Cradle:['−24% kick','+32 ms ADS'],Strut:['−14 ms ADS','+11% kick'],
+  Lance:['+26% reach','More sway'],Stub:['−22 ms ADS','Less reach'],
+  QuickMag:['−22% reload','−2 E capacity'],WellMag:['+6 E capacity','+0.24 s load'],
+  SpineMag:['+10 E capacity','+0.29 s load'],HeelMag:['+4 E capacity','+0.16 s load'],
+  DuskCoil:['3 shots / 2 E','−24% power'],RedlineCoil:['2 shots / 3 E','+58% kick']
 }
-const slots=['Sight','Core','Wave','Chip','Rail','Grip','Front','Stock','Barrel','Mag']
+const slots=['Sight','Core','Muzzle','Circuit','Rail','Grip','Foregrip','Stock','Barrel','Mag mod','Coil']
 async function print({frames,loads,captions,slots,index,source,fonts}){
   const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
   canvas.width=2400;canvas.height=3000;c.scale(2,2)
@@ -52,7 +60,8 @@ async function print({frames,loads,captions,slots,index,source,fonts}){
     document.fonts.add(await face.load())
   }
   const ink='#161c2b',cream='#f7eed4',red='#f74c42',blue='#0b95b2',frameset=Object.keys(frames)
-  const modules=Object.keys(captions),pictures={}
+  const modules=Object.keys(captions).sort((a,b)=>Number(!!index[b].bench)-Number(!!index[a].bench)),pictures={}
+  if(modules.length!==32 || modules.filter(k=>index[k].bench).length!==20)throw Error('Check module groups before printing')
   await Promise.all([...frameset,...modules,...Object.values(loads).flat().map(v=>v[0])].map(async k=>{
     const img=new Image()
     img.src=source+'/'+k.toLowerCase()+'.png'
@@ -136,18 +145,18 @@ async function print({frames,loads,captions,slots,index,source,fonts}){
       label(title,46+dx,227+dy,127,side-66,col,'Display',5.8,'left',.116)
     if(appendix){
       label('REFERENCE INDEX',1152,157,29,334,ink,'Display',1,'right')
-      label('30 WEAPON MODULES',1152,192,20,300,ink,'Code',0,'right')
-      label('02 WEARABLE MODULES',1152,219,20,310,ink,'Code',0,'right')
+      label('20 WORKBENCH MODS',1152,192,20,300,ink,'Code',0,'right')
+      label('12 FIELD SWAPS',1152,219,20,310,ink,'Code',0,'right')
     } else {
       label(type.toUpperCase(),1152,153,30,343,ink,'Display',1.7,'right')
       line(side,167,1153,167,2)
-      label('BASE LOAD',side,195,17,131)
-      label(pad(charge)+' '+family.toUpperCase(),1153,195,19,194,ink,'Code',.3,'right')
+      label(family==='Shells'?'BASE LOAD':'MAGAZINE',side,195,17,131)
+      label(pad(charge)+(family==='Shells'?' SHELLS':' E'),1153,195,19,194,ink,'Code',.3,'right')
       label('MASS   '+mass+' KG',side,222,17,170)
       label('GRID   '+item.width+' × '+item.height,1153,222,17,167,ink,'Code',0,'right')
     }
     const number=k=>String(index[k].id).padStart(3,'0')
-    const slot=k=>k==='NightGlass'?'HELMET':k==='Liner'?'VEST':slots[index[k].slot].toUpperCase()
+    const slot=k=>slots[index[k].slot].toUpperCase()
     const strip=(y,a,b)=>{
       box(46,y,1108,39,ink);box(46,y,14,39,spot)
       label(a,79,y+27,19,480,cream,'Code',.3)
@@ -191,10 +200,11 @@ async function print({frames,loads,captions,slots,index,source,fonts}){
         if(i)line(x,912,x,1139)
         label(number(k)+'   '+slot(k),x+110.8,932,16,197,ink,'Code',0,'center')
         model(k,x+110.8,1007,159,121)
-        label(index[k].name.toUpperCase(),x+110.8,1100,22,197,ink,'Display',.85,'center')
-        label(captions[k],x+110.8,1127,17,200,ink,'Code',0,'center')
+        label(index[k].name.toUpperCase(),x+110.8,1091,22,197,ink,'Display',.85,'center')
+        label(captions[k][0],x+110.8,1114,17,200,ink,'Code',0,'center')
+        label(captions[k][1],x+110.8,1136,16,200,ink,'Code',0,'center')
       })
-      strip(1154,'02    AMMUNITION',family.toUpperCase()+'    /    FOUR LOADS')
+      strip(1154,family==='Shells'?'02    SHELLS':'02    ENERGY PACKS',family==='Shells'?'FOUR LOADS':family.slice(0,-1).toUpperCase()+' FAMILY    /    FOUR LOADS')
       loads[family].forEach(([k,caption],i)=>{
         const x=46+i*277
         if(i)line(x,1206,x,1356)
@@ -206,21 +216,19 @@ async function print({frames,loads,captions,slots,index,source,fonts}){
         label(rest.join(' '),x+133,1332,17,134)
       })
     }else{
-      strip(264,'MODULE    /    ITEM ID','SOCKET    /    GAME EFFECT')
+      strip(264,'01    WORKBENCH ONLY','FIT OR REMOVE AT THE SAFEHOUSE')
+      strip(948,'02    FIELD SWAPS','OPTICS WITH GLASS NEED A WORKBENCH')
       modules.forEach((k,i)=>{
-        const col=i%4,row=Math.floor(i/4),x=46+277*col,y=303+134*row
-        if(col)line(x,y,x,y+134)
-        if(!col&&row)line(46,y,1154,y,1.5)
+        const col=i%4,row=Math.floor(i/4),x=46+277*col,y=303+129*row+(row>=5?39:0)
+        if(col)line(x,y,x,y+129)
+        if(!col&&row&&row!==5)line(46,y,1154,y,1.5)
         model(k,x+61,y+67,94,96)
-        box(x+119,y+14,45,24,spot)
+        box(x+119,y+14,45,24,index[k].bench?spot:'#63d7c1')
         label(number(k),x+124,y+32,15,37,ink,'Code',.4)
         label(slot(k),x+171,y+32,15,99)
         label(index[k].name.toUpperCase(),x+119,y+67,22,149,ink,'Display',.9)
-        const words=captions[k].split(' ')
-        let top=words.shift()
-        while(words.length>1&&top.length+words[0].length<13)top+=' '+words.shift()
-        label(top,x+119,y+95,17,149)
-        label(words.join(' '),x+119,y+116,17,149)
+        label(captions[k][0],x+119,y+95,17,149)
+        label(captions[k][1],x+119,y+116,17,149)
       })
     }
     line(46,1377,1154,1377,3)

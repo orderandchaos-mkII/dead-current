@@ -15,7 +15,6 @@ struct Take {
     vector<int> shots;
     Kit::Sockets parts;
     int start=0;
-    uint8_t mode=0;
 };
 enum Study { Handling, Anchored, Walking, Firing };
 inline Take direction(Item weapon,Study study=Handling) {
@@ -24,7 +23,7 @@ inline Take direction(Item weapon,Study study=Handling) {
         // armour. Use the same trigger timings as the handling study.
         Take take=direction(weapon);
         take.district=0;
-        take.mode=0;
+        take.parts[coilSlot]=None;
         const auto &lane=range::stations[range::lanes[frameIndex(weapon)]];
         take.from=lane.from;
         take.to=lane.to;
@@ -35,17 +34,17 @@ inline Take direction(Item weapon,Study study=Handling) {
         // Both passes share one simulated walk past the television shop.
         // Only arm carriage changes. Camera motion and input stay identical.
         const auto kit=direction(weapon);
-        return {0,{-13.5f,301.91f},{12,301.91f},.042f,0,-1,232,{266},kit.parts,0,kit.mode};
+        return {0,{-13.5f,301.91f},{12,301.91f},.042f,0,-1,232,{266},kit.parts,0};
     }
     switch(weapon) {
         case Lumen: return {0,{6.18f,301.57f},{18.62f,289.86f},.023f,.157f,99,222,
             {29,51,73,265,293},{Prism,None,None,None,Laser,None,None,None,None,WellMag}};
         case Vesper: return {1,{133.26f,-87.6f},{142.979f,-102.133f},-.013f,-.197f,104,217,
-            {26,37,48,59,70,81,255,266,277,288},{None,None,None,Gyro,Torch,Spur},0,1};
+            {26,37,48,59,70,81,255,266,277,288},{None,None,None,Gyro,Torch,Spur,None,None,None,None,DuskCoil}};
         case Kite: return {0,{-62.09f,361.38f},{-56.64f,357.27f},-.063f,.19f,94,215,
             {26,53,232,264,296},{Pinpoint,None,None,None,Laser,None,None,None,None,QuickMag}};
         case Keel: return {0,{19.6252f,-35.7184f},{24.54f,-46.224f},.012f,-.131f,97,232,
-            {37,278},{Horizon,None,None,None,None,Walnut,None,Cradle,Lance},0,2};
+            {37,278},{Horizon,None,None,None,None,Walnut,None,Cradle,Lance,None,RedlineCoil}};
         case Shrike: return {0,{21.95f,293.6f},{22,283.1f},-.052f,-.185f,105,213,
             {27,35,43,51,59,67,75,83,242,250,258,266,274,282,290},
             {None,None,None,Cascade,Laser,None,Rake,None,None,SpineMag}};
@@ -71,7 +70,6 @@ template<class Frame> void play(Item frame,Frame output,Study study=Handling,con
     gear.active=isSidearm(frame)?Holster:Sling;
     auto &arm=gear.arms[gear.active];
     arm={frame,fit?*fit:take.parts};
-    arm.mode=take.mode;
     arm.charge=take.start?take.start:arm.capacity();
     gear.set(0,arm.ammo(),false,0,std::min(arm.capacity(),maxStack(arm.ammo())));
     if(!arm.valid() || !g.command(0,{Action::Deploy}))throw std::runtime_error("Invalid loadout");

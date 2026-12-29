@@ -20,6 +20,16 @@ Game lane() {
     g.effects.clear();
     return g;
 }
+// Compare exactly the same centre ray before and after the life change.
+void centre(Game &g,float pitch) {
+    auto &p=g.p[0];
+    p.shoulder=1;
+    p.kick={};
+    p.bloom=0;
+    const auto offset=shooterAngles(p,g.time);
+    g.a[0].yaw=-offset.x;
+    g.input[0].pitch=pitch-offset.z;
+}
 void curves() {
     for (Item frame:{Lumen,Vesper,Kite}) {
         Kit standard{frame}, rare{frame};
@@ -71,6 +81,7 @@ void hits() {
         auto s=g.sweep(0,r,p,g.bits);
         CHECK(s.target==1 && s.distance>99 && s.loss==0);
         zone[i]=s.zone;
+        centre(g,g.input[0].pitch);
         g.pulse(0);
         const auto &trail=g.effects.back();
         CHECK(trail.valid() && trail.kind==Fx::Contact && arm.charge==2);
@@ -133,11 +144,14 @@ void coverAndRewind() {
     past.pose=g.a;
     past.life[0]=g.user[0].runs;
     past.life[1]=g.user[1].runs;
+    const float initialPitch=g.input[0].pitch;
     g.a[1].pos.x+=7;
+    centre(g,initialPitch);
     g.pulse(0);
     CHECK(g.a[1].hp<maxHealth && g.effects.back().kind==Fx::Contact);
     past.life[1]++;
     g.p[0].cd=0;
+    centre(g,initialPitch);
     g.pulse(0);
     CHECK(g.effects.back().kind!=Fx::Contact);
     const auto &door=world(g.bits).doors[0];

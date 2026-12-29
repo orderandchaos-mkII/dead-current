@@ -66,8 +66,10 @@ FieldPose fieldPose(HumanPose &person,const WeaponCue &cue,bool laser) {
     Kit k{cue.frame};
     if(cue.gun.frame==cue.frame)k=cue.gun.model();
     else {
-        // An NPC report only carries the barrel class and suppression.
-        if(cue.timbre&4)k.parts[2]=Hush;
+        // Use the shot's winding when the fitted model has already changed.
+        if(hasCoil(k.frame) && (cue.timbre&3)<std::size(windings))
+            k.parts[coilSlot]=windings[cue.timbre&3].part;
+        k.parts[2]=cue.muzzle;
         if(cue.timbre&8)k.parts[8]=Stub;
         if(cue.timbre&16)k.parts[8]=Lance;
     }
@@ -167,7 +169,7 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     const auto start=data.size();
     Assembly weapon{{{*this},k},act};
     if(detail) {
-        weapon.assemble(k.charge,true,cue.railTorch,k.ammo(),false);
+        weapon.assemble(k.shots(),true,cue.railTorch,k.ammo(),false);
         if(person.near && !person.over && isFrame(cue.gun.frame)) {
             const auto [trigger,support]=gloves(weapon,HandTravel({},1));
             person.gloved=true;
@@ -247,10 +249,12 @@ void Renderer::weaponEffects(const Game &g,float dt,int id) {
         auto &last=handling[e.who];
         const bool same=last.frame==f;
         const uint8_t tone=loading ? (same?last.timbre:0) : e.timbre;
+        const Item muzzle=loading ? (same?last.muzzle:None) : e.muzzle;
         // A twin shotgun alternates barrels until its hinge opens.
         const int twin=f==Toll && same && !last.span && last.rounds==1 ? 2:1;
         last={f,loading?2.f:0.f,span,span,loading?int(e.hit):f==Toll?twin:0,tone,
                          unsigned(e.who+1)*19349663u ^ (e.take+1u)*2654435761u};
+        last.muzzle=muzzle==None && (tone&4)?Hush:muzzle;
         if(dist(g.a[id].pos,e.pos)>22)continue;
         for(int i=0;i<(loading?2:1);i++) {
             auto path=shellContact(e,g.bits,g.time,i);

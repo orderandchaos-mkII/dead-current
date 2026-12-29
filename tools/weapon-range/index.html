@@ -14,7 +14,7 @@
       <h1>Firing range</h1>
       <span class="location">
         <svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 1 1 14 0c0 4-7 11-7 11S5 14 5 10Z"/><circle cx="12" cy="10" r="2"/></svg>
-        Switchyard
+        Highcross
       </span>
       <label class="toggle"><input type="checkbox" id="reduced"><i></i>Reduce flashes</label>
       <div class="sound">
@@ -47,7 +47,7 @@
           </div>
           <div class="cover" style="background-image:linear-gradient(0deg,rgba(5,10,14,.91),transparent 57%),linear-gradient(90deg,rgba(5,12,16,.58),transparent 68%),url(@@poster@@)">
             <div class="intro">
-              <p class="mono">Switchyard &nbsp;/&nbsp; Offline</p>
+              <p class="mono">Highcross &nbsp;/&nbsp; Offline</p>
               <h2>Live fire</h2>
               <button class="go" id="enter" disabled>
                 <svg viewBox="0 0 24 24"><path d="M4 12h15m-7-7 7 7-7 7"/></svg>
@@ -80,7 +80,7 @@
             <option value="3">Timber</option>
             <option value="4">Armoured operator</option>
             <option value="5">Venin</option>
-            <option value="6">Freight yard</option>
+            <option value="6">Central Line</option>
             <option value="7">Alley</option>
           </select>
         </div>
@@ -89,8 +89,22 @@
           <select id="load"></select>
         </div>
         <div class="modes">
-          <button id="coil" title="Cycle coil mode"><kbd>U</kbd>Coil <strong>Service</strong></button>
-          <label class="toggle"><kbd>H</kbd>Hush suppressor<input type="checkbox" id="hush"><i></i></label>
+          <label class="winding" for="coil">Coil
+            <select id="coil" title="Fit a coil and restart this lane">
+              <option value="0">Standard</option>
+              <option value="108">Dusk</option>
+              <option value="109">Redline</option>
+            </select>
+          </label>
+          <label class="winding" for="muzzle">Muzzle
+            <select id="muzzle" title="Fit a muzzle and restart this lane (H)">
+              <option value="0">Bare</option>
+              <option value="1">Hush</option>
+              <option value="2">Veil</option>
+              <option value="3">Surge</option>
+              <option value="4">Choke</option>
+            </select>
+          </label>
           <label class="toggle"><kbd>N</kbd>Night<input type="checkbox" id="night"><i></i></label>
         </div>
       </aside>

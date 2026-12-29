@@ -115,6 +115,8 @@ void pulseCases() {
         v.pos=field::yard;v.yaw=0;
         auto &other=g.a[1];other.pos=field::yard+Vec{x,4};other.yaw=0;
         CHECK(clear(v.pos,other.pos,g.bits));
+        // Deliberately aim on opposite sides of the armour seam.
+        g.p[1].shoulder=1;
         g.input[1].pitch=std::atan2(elevation(v.pos,g.bits)+1.26f-other.eye(g.bits),4.f);
         g.pulse(1);
         auto &b=g.p[0];

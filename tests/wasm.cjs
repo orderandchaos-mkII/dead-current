@@ -89,7 +89,7 @@ async function boot() {
   return api;
 }
 // Run with --range after tools/weapon-range/make.py. These are the actual
-// Switchyard layouts, magazine counts and target health, read from the game.
+// Highcross lanes, magazine counts and target health, read from the game.
 async function checkRange() {
   const api=await runtime.create(data.get('dead-current.wasm'),data,null,gl);
   api.dcInit(1986,960,540,1);
@@ -114,6 +114,25 @@ async function checkRange() {
       assert.equal(api.dcPage(),1);
     }
   }
+  // A new lane simulates a new pre-raid fitting. U must never change
+  // the cost of a live shot or swap an installed part.
+  for(const [i,energy] of [[0,12],[1,18],[3,6],[4,24]]) {
+    for(const [coil,shots] of [[108,energy*3/2],[109,energy*2/3]]) {
+      assert.equal(api.dcRange(i,lanes[i],1,0,coil),1);
+      assert.deepEqual([...step().slice(0,3)],[shots,shots,energy]);
+      api.dcKey(24,1,0,0);
+      api.dcKey(24,0,0,0);
+      press();
+      const fired=step();
+      release();
+      assert.deepEqual([...fired.slice(0,3)],[shots-1,shots,energy]);
+    }
+  }
+  for(const muzzle of [2,3,4]){
+    assert.equal(api.dcRange(0,1,1,muzzle,0),muzzle===4?0:1);
+    assert.equal(api.dcRange(6,4,1,muzzle,0),1);
+  }
+  for(const i of [2,5,6,7])assert.equal(api.dcRange(i,lanes[i],1,0,108),0);
   assert.equal(api.dcRange(1,0,1,0,0),1);
   const start=step()[0];
   press();
@@ -283,6 +302,33 @@ async function run() {
   key(41);check(0);
   game.dcSave();
   assert.equal(saves.get(runtime.profileKey),original);
+  // The named recipe must survive the same browser save path as inventory.
+  click(260,533);check(4);
+  // A fresh profile can inspect both trader coils. Clicking a missing
+  // part, even in the price column, cannot buy or fit it.
+  click(404,582);check(4);
+  click(966,570);check(4);
+  const standardCost=cost();
+  click(1180,149);check(4);
+  const duskCost=cost();
+  assert.notEqual(duskCost,standardCost,'the preview should show the blue winding');
+  click(1180,191);check(4);
+  assert.notEqual(cost(),duskCost,'the red winding should have its own geometry');
+  game.dcSave();
+  assert.equal(saves.get(runtime.profileKey),original,'browsing missing parts must leave gear and cash intact');
+  click(966,570);check(4);
+  click(1148,570);check(4);
+  for(const scancode of [9,18,10,44,30,40])key(scancode); // FOG 1, Enter
+  check(4);
+  game.dcSave();
+  const packedBook=atob(saves.get(runtime.profileKey));
+  assert.ok(packedBook.includes('WB01')&&packedBook.includes('FOG 1'),'named build persisted');
+  click(1202,227);check(4);
+  click(1125,227);check(4);
+  game.dcSave();
+  assert.equal(saves.get(runtime.profileKey),original,'removing the recipe leaves inventory intact');
+  key(41);check(4);
+  key(41);check(0);
   key(21); check(17); // Voice row in the character editor
   key(79); key(31); check(17);
   key(40); check(0);

@@ -114,6 +114,9 @@
       glGetProgramInfoLog: (p,...args)=>info(gl.getProgramInfoLog(objects[p]),...args),
       glUseProgram: p=>gl.useProgram(objects[p]),
       glGetUniformLocation: (p,key)=>bind(gl.getUniformLocation(objects[p],m.string(key))) || -1,
+      glUniform3fv(i,count,ptr) {
+        gl.uniform3fv(location(i),m.f32().subarray(ptr>>>2,(ptr>>>2)+3*count));
+      },
       glUniform4fv(i,count,ptr) {
         gl.uniform4fv(location(i),m.f32().subarray(ptr>>>2,(ptr>>>2)+4*count));
       },

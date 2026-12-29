@@ -549,7 +549,7 @@ Layers knock(int type,int take) {
 }
 Layers texture(Sound kind,int tone,int take) {
     if(kind==Sound::Mag || kind==Sound::Handling)return loading(kind,tone,take);
-    if(kind==Sound::Selector)return detent(tone,take);
+    if(kind==Sound::CoilFit)return detent(tone,take);
     if(kind==Sound::Casing)return shellDrop(Floor(tone),take);
     if(kind==Sound::Zip)return zipOpen(take);
     if(kind==Sound::Swipe)return swish(tone,take);

@@ -325,7 +325,7 @@ LaserRay mountedLaser(Item frame,const DevicePose &pose,const WeaponJoint &joint
 fit::Sections fit::inspect(Renderer &renderer,const Kit &kit,const DevicePose &pose,const Gait &gait,bool hands) {
     Sections parts{};
     Assembly model{{{renderer},kit},pose,&parts};
-    model.assemble(kit.charge,true,true,kit.ammo());
+    model.assemble(kit.shots(),true,true,kit.ammo());
     if(hands)gloves(model,HandTravel(gait,1-.91f*pose.lift),&parts);
     return parts;
 }

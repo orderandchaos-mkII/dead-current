@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "muzzle-cover.hpp"
 #include "horror-contact.hpp"
 #include "map-sheet.hpp"
 #include "highcross-prints.hpp"
@@ -133,6 +134,8 @@ void Renderer::init(const string &dir) {
     muzzleLight=uniform("muzzleLight");
     muzzleAxis=uniform("muzzleAxis");
     muzzleDye=uniform("muzzleDye");
+    muzzleCount=uniform("muzzleCount");
+    muzzleBounds=uniform("muzzleBounds[0]");
     blackoutField = uniform("blackoutField");
     tubeLevels = uniform("tubeLevels[0]");
     cableArc = uniform("cableArc");
@@ -623,7 +626,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     float pulse=storm::flash(strike,g.time);
     v.flash=v.lightning?std::max(v.flash,pulse):0;
     if (!v.menu && !held) {
-        Vec aim=shooterAngles(g.p[id],g.time);
+        Vec aim=shooterAngles(g.p[id],g.time,player.pose);
         v.yaw+=aim.x;
         v.pitch+=aim.z;
     }
@@ -1009,7 +1012,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glUniform4f(muzzleLight,f.at.x,f.at.y,f.at.z,f.light);
         glUniform3f(muzzleAxis,f.axis.x,f.axis.y,f.axis.z);
         glUniform3f(muzzleDye,c.x,c.y,c.z);
-        glUniform1f(u.flare,f.local?f.light:0);
+        static_assert(MuzzleCover::limit==16 && MuzzleCover::radius==8,"scene.frag light bounds");
+        const MuzzleCover cover(g.bits,f.at);
+        glUniform1i(muzzleCount,cover.count);
+        if(cover.count)glUniform3fv(muzzleBounds,2*cover.count,cover.bounds.data());
+        glUniform1f(u.flare,f.local?f.light*(1-.49f*f.aim):0);
     } else {
         glUniform4f(muzzleLight,0,0,0,0);
         glUniform1f(u.flare,0);

@@ -62,17 +62,23 @@ int main(int argc,char **argv) {
         }
         cout<<"]";
     }
+    cout<<"],\"benchOnly\":[";
+    bool comma=false;
+    for(int k=0;k<Count;k++)if(requiresBench(k)) {
+        cout<<(comma?",":"")<<k;
+        comma=true;
+    }
     cout<<"],\"partCount\":"<<partCount<<",\"fits\":[";
     bool first=true;
-    // Keep the landing page small. Preview three representative sockets
-    // per frame and every load, and retain every socket ID for the armoury.
-    struct Preview { Item frame; std::array<Item,3> a,b,c; };
+    // Always pair compatible coils and magazine mods in the sampler.
+    // Keep a small selection of other sockets and their native IDs for the handoff.
+    struct Preview { Item frame; std::array<Item,3> a,b,c{None,None,None}; };
     constexpr Preview samples[]={
         {Lumen,  {None,Prism,Oracle},   {None,Hush,Surge},    {None,Glass,Gyro}},
         {Vesper, {None,Reservoir,Flux}, {None,Echo,Cascade},  {None,Torch,Laser}},
-        {Kite,   {None,Pinpoint,None},  {None,Hush,Veil},     {None,QuickMag,HeelMag}},
-        {Keel,   {None,Oracle,Horizon}, {None,Hush,Surge},    {None,QuickMag,WellMag}},
-        {Shrike, {None,Drum,Flywheel},  {None,Rake,Post},     {None,QuickMag,SpineMag}},
+        {Kite,   {None,Pinpoint,None},  {None,Hush,Veil}},
+        {Keel,   {None,Oracle,Horizon}, {None,Hush,Surge}},
+        {Shrike, {None,Drum,Flywheel},  {None,Rake,Post}},
         {Morrow, {None,Gyro,Cascade},   {None,Torch,Laser},   {None,Spur,Walnut}},
         {Breaker,{None,Choke,Veil},     {None,Rake,Post},     {None,Lance,Stub}},
         {Toll,   {None,Prism,Pinpoint}, {None,Choke,Surge},   {None,Strut,Cradle}}
@@ -80,9 +86,13 @@ int main(int argc,char **argv) {
     static_assert(std::size(samples)==frameCount);
     for(auto &[frame,one,second,third]:samples)
     for(int i=0;i<3 && (!i || one[i]!=None);++i)
-    for(auto b:second) for(auto c:third) for(int tier:{1,0,2,3}) {
+    for(auto b:second) for(int j=0;j<3 && (!j || third[j]!=None);++j)
+    for(Item mag:{None,QuickMag,WellMag,SpineMag,HeelMag})
+    for(auto coil:windings) for(int tier:{1,0,2,3}) {
+        if(coil.part!=None && !hasCoil(frame))continue;
+        if(mag!=None && !frameAccepts(frame,mag))continue;
         Kit k{frame};
-        for(auto m:{one[i],b,c})if(m!=None)k.parts.at(items[m].slot)=m;
+        for(auto m:{one[i],b,third[j],mag,coil.part})if(m!=None)k.parts.at(items[m].slot)=m;
         auto charge=ammoTypes(frame)[tier];
         k.choose(charge);
         k.charge=uint8_t(k.capacity());
@@ -92,8 +102,8 @@ int main(int argc,char **argv) {
         cout<<"["<<int(frame);
         for(auto part:k.parts) cout<<","<<(part==None ? -1 : int(part));
         const auto pulse=k.pulse();
-        cout<<","<<int(k.ammo())<<","<<pulse.power<<","<<k.capacity()<<","<<k.zoom()
-            <<","<<items[frame].kg+k.extraWeight()<<","<<std::lround(pulse.range)<<",[";
+        cout<<","<<int(k.ammo())<<","<<pulse.power<<","<<k.fullShots()<<","<<k.zoom()
+            <<","<<items[frame].kg+k.extraWeight()<<","<<std::lround(pulse.range)<<","<<(usesPack(k.frame)?k.capacity():0)<<",[";
         // Print the native curve in tenths of power and whole centimetres.
         // Readers never need to reimplement a gameplay rule in JavaScript.
         for(int m=0;m<=160;m+=10) {

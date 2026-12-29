@@ -256,7 +256,8 @@ void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge)
         const Item extended=isSidearm(frame)?HeelMag:ammoFor(frame)==VesperRibbon?SpineMag:WellMag;
         const Item module=isSidearm(frame) ? draw.choose({Torch,Laser,Pinpoint,Spur,Walnut,Hush,Gyro,QuickMag,extended}) :
             isShotgun(frame) ? draw.choose({Choke,Choke,Stub,Post,Cradle,Pinpoint,Hush,Torch,Laser}) :
-            draw.choose({Prism,Reservoir,Flux,Hush,Surge,Torch,Strut,Rake,Lance,Drum,Flywheel,QuickMag,extended});
+            draw.choose({Prism,Reservoir,Flux,Hush,Surge,Torch,Strut,Rake,Lance,Drum,Flywheel,QuickMag,extended,
+                         DuskCoil,risk ? RedlineCoil : DuskCoil});
         if (large || pod || draw.percent(43)) bag[module]++;
         const int odds[]={14,22,30}, transit[]={25,32,41}, heavy[]={32,41,56};
         if (draw.percent(large ? heavy[risk] : pod ? transit[risk] : odds[risk])) {

@@ -84,13 +84,19 @@ Review images are WebP, films are MP4 and audio previews are AAC in M4A files. N
 
 [Three melee animations](Melee.webp) · [Swing and surface comparison](audio/swings.m4a) · [The Choir](choir.webp)
 
+## Workbench
+
+[Loadout and fitted parts](bench-inventory.webp) · [All weapons](bench-weapons.webp) · [Main coil](bench.webp) · [Catalogue](bench-catalogue.webp) · [Redline preview](bench-preview.webp) · [Saved builds](bench-builds.webp)
+
+[Six Lumen shots with sound](../docs/armoury/lumen-fittings.mp4) · [Flash comparison](bench-flash.webp) · [Handling notes](../design/armoury/README.md)
+
 ## Inventory
 
 [![Modular inventory builds, from the bare frame to five fitted parts](ui/modular-icons.webp)](ui/fitted-stash.webp)
 
 [Main stash](ui/fitted-stash.webp) · [Field loot](ui/fitted-raid.webp) · [Backpack](ui/fitted-bag.webp) · [Exchange preview](ui/fitted-exchange.webp) · [Lighting comparison](ui/stash-lighting.webp) · [Blender and batch guide](../art/icons/README.md)
 
-[All 70 illustrated items](stash-items.webp) · [Energy stacks at four sizes](items/ammo-art.webp) · [Stash](ui/ammo-stash.webp) · [Independent copies](ui/ammo-copies.webp) · [Quick-use supplies](ui/ammo-bandages.webp)
+[All 110 illustrated items](stash-items.webp) · [Energy stacks at four sizes](items/ammo-art.webp) · [Stash](ui/ammo-stash.webp) · [Independent copies](ui/ammo-copies.webp) · [Quick-use supplies](ui/ammo-bandages.webp)
 
 | Action | Capture |
 |---|---|

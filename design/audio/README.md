@@ -19,7 +19,7 @@ These are listening directions and design judgments. The linked interviews, arti
 | [Unreal Tournament](fiction.md#unreal-tournament) | A very different attack on the same instrument. Can I identify it blind? | Give the shooter and bystanders separate perspectives. Keep a common accent through alternate states. |
 | [DOOM](fiction.md#doom) | Physical violence, short decisive punctuation and information about when I can act again. | Leave space for the pump returning, a last round and a charge ready. |
 | [Borderlands](fiction.md#borderlands) | Outrageous configurations still have family resemblance. | Preserve frame identity. Give audible parts responsibility for specific moments. |
-| [Halo and Destiny](fiction.md#halo-and-destiny) | Count individual rounds in a burst. Spot an empowered shot before looking at the HUD. | Shape the duration of the peak. Let coil modes alter a recognisable layer. |
+| [Halo and Destiny](fiction.md#halo-and-destiny) | Count individual rounds in a burst. Spot an empowered shot before looking at the HUD. | Shape the duration of the peak. Give each fitted coil a recognisable sound. |
 | [Deathloop](https://www.asoundeffect.com/deathloop-sound/) | Analog technology with personality. The designer describes switches, springs and a metal accent on the report. | Relay catches, Bakelite, motor spindown and cassette transport. Let the technology date the sound. |
 
 ## Military shooters
@@ -63,7 +63,7 @@ Suggested starting windows for a 48 kHz session below. These are mix experiments
 
 **Lumen and Keel** share an induction sound with different physical gestures. Let a slightly rough sine descend through the noise. Give Keel the long metal answer after the initial hit. **Vesper and Shrike** should have less time at full pressure. The cadence and the pitch of the dwindling ribbon tell them apart. **Kite and Morrow** use compact spark loads. Leave space for a small latch on the first and a much heavier return on the second. **Breaker and Toll** should require no explanation once heard. The first has weight, an unmistakable pump and another opportunity to run. The second has two abrupt reports and a long, exposed hinge.
 
-Service is the reference for the four selectable coils. Dusk removes the edge, reports more quietly and trades power and reach for reduced kick and faster recovery. Redline feels stressed and throws harder, with a longer wait for the next shot. Preserve the family in all three. Reuse the take across states for comparisons. Listen for the selector before the next round. A short barrel can take a little apparent weight off the sound, a suppressor can take the blast away while the bolt remains. Expend variation on cues the player can learn.
+The teal standard coil is the reference on Lumen, Vesper, Keel and Shrike. Dusk removes the edge, reports more quietly and trades power and reach for reduced kick and faster recovery. Redline feels stressed and throws harder, with a longer wait for the next shot. Preserve the family in all three. Use one take to compare all three windings. The fitting click plays at the safehouse bench. A short barrel can take a little apparent weight off the sound, a suppressor can take the blast away while the bolt remains. Expend variation on cues the player can learn.
 
 ### Bring it into a moving game
 

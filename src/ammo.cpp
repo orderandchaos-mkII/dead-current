@@ -60,7 +60,14 @@ int Loadout::addStack(Item k,int n,int index) {
 }
 bool Loadout::hasAmmo(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame)) return false;
-    return arms[slot].charge || count(reserveType(slot));
+    const auto &arm=arms[slot];
+    // A partial unit can only be topped up with its own pack. A different
+    // load must be able to fire on its own after a pack change.
+    for(Item k:ammoTypes(arm.frame)) {
+        const int loaded=k==arm.ammo()?arm.availableTicks():0;
+        if(loaded+count(k)*ticksPerUnit>=arm.winding().draw)return true;
+    }
+    return false;
 }
 Item Loadout::nextCharge(int slot) const {
     if(slot<0 || slot>=Head || !isFrame(arms[slot].frame))return None;
@@ -88,10 +95,9 @@ bool Loadout::changeCharge(int slot) {
     Loadout trial=*this;
     auto &arm=trial.arms[slot];
     const Item prior=arm.ammo();
-    const int remainder=arm.charge;
+    const int remainder=arm.unload();
     const Item next=nextCharge(slot);
     if(next==None)return false;
-    arm.charge=0;
     arm.choose(next);
     if(!trial.fill(slot) || (remainder && trial.addStack(prior,remainder)!=remainder) ||
        !trial.valid()) return false;
@@ -103,15 +109,15 @@ int Loadout::fill(int slot) {
     auto &kit=arms[slot];
     Item k=reserveType(slot);
     if(k==None) return 0;
-    int before=kit.charge;
-    for(int i=0;i<cellCount && kit.charge<kit.capacity();i++) {
+    int moved=0;
+    for(int i=0;i<cellCount && kit.reloadRoom()>0;i++) {
         if(cells[i]!=k) continue;
-        int n=std::min(kit.capacity()-kit.charge,units(i));
+        const int n=kit.topUp(units(i));
         reduce(*this,i,n);
-        kit.charge+=n;
+        moved+=n;
     }
-    if(kit.charge>before)kit.choose(k);
-    return kit.charge-before;
+    if(moved)kit.choose(k);
+    return moved;
 }
 // The caller already verified raid identity, opening, reach and drop limits.
 // Everything below is staged, including branch weights and the destination
@@ -173,7 +179,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     if(to.place==P::Equip && isAmmo(k)) {
         int slot=next.active;
         // Prefer topping up before changing the payload on another frame.
-        auto topUp=[&](const Kit &arm) { return arm.accepts(k) && arm.charge<arm.capacity(); };
+        auto topUp=[&](const Kit &arm) { return arm.accepts(k) && arm.reloadRoom()>0; };
         if (!topUp(next.arms[slot])) {
             for (int j=0;j<Head;j++) if(topUp(next.arms[j])) {slot=j;break;}
             if (!topUp(next.arms[slot]) && !compatibleCharge(next.arms[slot].frame,k))
@@ -226,13 +232,11 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
         if(!compatibleCharge(arm.frame,k)) return fail(Problem::Incompatible);
         if(!arm.accepts(k)) {
             refund=arm.ammo();
-            returned=arm.charge;
-            arm.charge=0;
+            returned=arm.unload();
         }
         arm.choose(k);
-        moved=std::min(arm.capacity()-arm.charge,request);
+        moved=arm.topUp(request);
         if(moved<=0) return fail(Problem::AlreadyFull);
-        arm.charge+=moved;
     } else return fail(Problem::WrongSlot);
     if(!moved || (c.quantity && moved!=request)) {
         if((to.place==P::Auto || to.place==P::Cell) && !next.capacity() && !usable(k) && !isAmmo(k))

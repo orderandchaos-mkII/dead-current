@@ -125,7 +125,7 @@ void gates() {
         CHECK(g.command(0,{A::Buy,k,o.vendor}));
         CHECK(u.stash[k]==stockLot(k) && u.stash[Credits]==before-price && u.valid());
     }
-    CHECK(shelf==70 && modules==32);
+    CHECK(shelf==72 && modules==34);
     CHECK(unlocked(Lumen,0) && !unlocked(Toll,storyMask) && unlocked(Toll,needs(Vale1,SpringRun)));
     for(Item k:frames)CHECK(unlocked(ammoFor(k),0));
 }

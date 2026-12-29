@@ -16,7 +16,7 @@ window.DCArchive = {
       'Take Cold chain and extract with the sample from upstairs at Outpatients.'],
     vale: ['Vale','Salvage mechanic  /  Cold bunker',
       'Vale stocks weapons, armour and packs. His first job is Both ends.',
-      'Recover the coil from Kerr’s Toolroom at Blackpine Works.'],
+      'Recover the relay coil from Kerr’s Toolroom at Blackpine Works.'],
     courier: ['Wire Runner','Playable raider  /  Kestrel',
       'You know the floodplain by the sound it makes under your boots. The names on the doors mean less to you than the height of the blue line on the wall.',
       'Recover supplies, equipment and lost technology from the flooded districts. Bring the haul back through an extraction point.'],

@@ -150,10 +150,15 @@
     void sideTrack() {
         const auto [x,y,z]=laserMount(kit.frame);
         // The light is outboard of the fore-end and above the sliding pump.
-        const float frame=small?-38:-32;
+        const bool window=hasCoil(kit.frame);
+        const float frame=window?-52:small?-38:-32;
         const float lip=x+36;
-        for(int i:{24,84})
+        for(int i:{24,84}) {
+            // The light rail hangs from the upper guard, leaving a clear
+            // path through the opposite side for the removable winding.
             r.box((frame+lip)*.5f,y-7,z+i,frame-lip,14,16,lead);
+            if(window)r.box(-49,y-7,z+i,6,47,16,lead);
+        }
         shell(lip,y,z+7,z+103,6,11,4,slate,2);
         for(int i=0;i<5;i++)r.box(lip-7,y-12,z+16+19*i,5,24,10,i==0?brass:lead);
     }

@@ -1,7 +1,7 @@
 // Dead Current · public, offline-capable equipment editor.
 (()=>{
 'use strict';
-const B=window.bench, {db,item,host,name,space,sockets,code}=B;
+const B=window.bench, {db,item,host,name,space,sockets,code,coilSlot,ammoSlot}=B;
 const $=id=>document.getElementById(id);
 const plural=n=>n.toLocaleString('en-GB');
 const total=db.frames.reduce((n,f)=>n+f.count,0);
@@ -52,9 +52,9 @@ const type={
 };
 const starters=[
   ['Afterimage','v1.39.53.14.15.18.20.86.88.90.91.93'],
-  ['Dead air','v1.40.54.13.81.83.84.86.87.89.92.94'],
+  ['Dead air','v1.40.54.13.81.83.84.86.87.89.92.94.0.108'],
   ['Exit wound','v1.41.101.78.0.17.84.86.87.0.0.0'],
-  ['Lightkeeper','v1.71.99.79.16.18.19.27.88.90.91.93'],
+  ['Lightkeeper','v1.71.99.79.16.18.19.27.88.90.91.93.104.109'],
   ['Feedback','v1.72.51.78.80.0.85.86.87.89.92.94'],
   ['Red shift','v1.73.55.78.0.18.84.27.88.0.0.0'],
   ['Sweeper','v1.74.76.13.0.82.20.27.88.90.91.93'],
@@ -129,21 +129,13 @@ document.addEventListener('keydown',e=>{
 });
 
 
-const stockLabel=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard'];
-const seat=(frame,parts,s)=>s===3&&parts[3]===20?'Optic lens':host(frame).seats[s];
-const description={
-  13:'Variable optic, 1.5–4×',14:'Long eye relief, 2–6×',15:'8 more rounds, slower reload',
-  16:'Faster cycle. No suppressors',17:'Quiet report, lower power',18:'10 more power, slower cycle',
-  19:'5 more power. Requires Flux',20:'Adds 2× to Prism or Oracle',27:'Switchable lamp for night raids',
-  78:'Reflex glass, 1.25–2×',79:'Long range, 4–8×',
-  80:'14 more rounds, long reload',81:'30% faster reload, 2 fewer rounds',82:'44% tighter scatter',
-  83:'Quietest report, reduced range',84:'40% less drop',85:'30% faster fire, 18% less power',
-  86:'Visible aiming beam',87:'22% faster reload',88:'12% less kick',89:'9% shorter cycle',90:'18% less kick',
-  91:'24% less kick',92:'11% faster reload',93:'26% more reach, slower cycle',94:'Shorter cycle, less reach'
-};
+const stockLabel=['Irons','Integral','Bare','None','Clear','Factory','Bare','None','Standard','Standard','Standard'];
+const seat=(frame,parts,s)=>s===ammoSlot?(B.supported(frame,9)?'Energy pack':'Shells'):s===3&&parts[3]===20?'Optic lens':host(frame).seats[s];
+// Use the native catalogue for costs and benefits. Keeping local shorthand
+// here used to hide disadvantages when handling or compatibility changed.
 const partName=(id,s)=>id?name(id):db.standard[s];
 const smallName=id=>name(id).replace(/^(Lumen|Vesper|Kite) /,'');
-function info(id){return esc(description[id]||item(id).description);}
+function info(id){return esc(item(id).description);}
 function listFrames(){
   updateList($('frames'),db.frames.map(f=>{
     const legal=space(f.id,state.locked).size;
@@ -156,7 +148,7 @@ $('frames').onclick=event=>{
   switchFrame(+el.dataset.frame);
 };
 function delta(a,b,exclude=-1){
-  return a.parts.flatMap((id,s)=>s===exclude||id===b.parts[s]?[]:[(s===10?'Load '+name(b.parts[s]):!b.parts[s]?'Remove '+name(id):id?name(id)+' → '+name(b.parts[s]):'Add '+name(b.parts[s]))]);
+  return a.parts.flatMap((id,s)=>s===exclude||id===b.parts[s]?[]:[(s===ammoSlot?'Load '+name(b.parts[s]):!b.parts[s]?'Remove '+name(id):id?name(id)+' → '+name(b.parts[s]):'Add '+name(b.parts[s]))]);
 }
 function switchFrame(frame){
   if(frame===state.build.frame)return;
@@ -166,14 +158,14 @@ function switchFrame(frame){
   change(next,edits.length?edits.join(' · '):'All fitted parts carried over.');
 }
 const locked=s=>state.locked[s]!==undefined;
-const upper=[8,4,0,3,7];
+const upper=[8,coilSlot,4,0,3,7];
 function mounts(){
   const {frame,parts}=state.build;
   const button=s=>!B.supported(frame,s)?'':`<button data-slot="${s}" title="${seat(frame,parts,s)} · ${partName(parts[s],s)}" class="${parts[s]?'has':''}" aria-pressed="${s===slot}"><small>${sockets[s]}</small><span>${parts[s]?name(parts[s]):stockLabel[s]}</span>${locked(s)?icon('lock'):''}</button>`;
   updateList($('sockets'),`<div class="upper">${upper.map(button).join('')}</div><div class="lowered">${host(frame).lower.map(button).join('')}</div>`);
-  updateList($('mobileMounts'),[0,1,2,3,4,5,6,7,8,9].map(button).join(''));
-  updateList($('loads'),host(frame).slots[10].map(k=>
-    `<button data-load="${k}" title="${esc(item(k).description)}" aria-pressed="${parts[10]===k}">${img(k)}<span><small>${k===parts[10]?(locked(10)?'Locked':'Loaded'):'Ammo'}</small>${smallName(k)}</span></button>`).join(''));
+  updateList($('mobileMounts'),db.standard.map((_,s)=>button(s)).join(''));
+  updateList($('loads'),host(frame).slots[ammoSlot].map(k=>
+    `<button data-load="${k}" title="${esc(item(k).description)}" aria-pressed="${parts[ammoSlot]===k}">${img(k)}<span><small>${k===parts[ammoSlot]?(locked(ammoSlot)?'Locked':'Loaded'):B.supported(frame,9)?'Energy pack':'Shell'}</small>${smallName(k)}</span></button>`).join(''));
 }
 function choose(s){
   if(!B.supported(state.build.frame,s))return;
@@ -186,7 +178,8 @@ for(const id of ['sockets','mobileMounts'])$(id).onclick=e=>{
 };
 function options(){
   const {frame,parts}=state.build;
-  $('slotName').textContent=sockets[slot];
+  const benchOnly=(slot===0&&item(parts[3])?.key==='Glass')||host(frame).slots[slot].some(id=>item(id)?.bench);
+  $('slotName').textContent=sockets[slot]+(slot===ammoSlot?'':benchOnly?' · Bench':' · Field');
   $('lock').innerHTML=locked(slot)?icon('lock')+' Locked':icon('unlock')+' Lock';
   $('lock').title=locked(slot)?'Allow edits':'Keep this choice during tuning and rolls';
   toggle($('lock'),locked(slot));
@@ -195,7 +188,7 @@ function options(){
     const active=parts[slot]===id;
     const draft=B.edit(state.build,slot,id,state.locked);
     const extras=draft?delta(state.build,draft,slot):[];
-    const label=!draft?'Blocked by a locked choice':extras.length?extras.join(' · '):id?info(id):'Frame as issued';
+    const label=!draft?'Blocked by a locked choice':extras.length?extras.join(' · '):id?info(id):slot===coilSlot?'Teal · 1 shot per 1 E':'Frame as issued';
     const mark=!draft?'lock':active?'check':extras.length?'layers':'plus';
     return `<button data-part="${id}" aria-pressed="${active}" ${!draft?'disabled':''}>
       ${id?img(id):'<span class="empty">'+icon('minus')+'</span>'}
@@ -213,7 +206,7 @@ function choosePart(id){
 $('parts').onclick=e=>{const el=e.target.closest('[data-part]');if(el)choosePart(+el.dataset.part);};
 $('loads').onclick=e=>{
   const el=e.target.closest('[data-load]');if(!el)return;
-  const id=+el.dataset.load;choose(10);choosePart(id);
+  const id=+el.dataset.load;choose(ammoSlot);choosePart(id);
 };
 function tryPart(e){
   const el=e.target.closest('[data-part]');
@@ -243,7 +236,7 @@ function preview(candidate=state.build){
   if(active&&state.title){
     const label=document.createElement('i');label.textContent='“'+state.title+'”';$('modelName').append(label);
   }
-  $('totals').innerHTML=[['Power',short(r.power),''],['Range',Math.round(r.range),'m'],['Capacity',r.capacity,''],['Loaded',r.kg.toFixed(2),'kg']].map(([tag,n,u])=>
+  $('totals').innerHTML=[['Power',short(r.power),''],['Range',Math.round(r.range),'m'],['Shots',r.capacity,B.supported(frame,9)?' / '+r.units+' E':''],['Loaded',r.kg.toFixed(2),'kg']].map(([tag,n,u])=>
     `<span class="metric"><label>${tag}</label><strong>${n}</strong><small>${u}</small></span>`).join('');
   const picked=parts[slot];
   $('slotNo').textContent=two(slot+1)+' / '+seat(frame,parts,slot);
@@ -273,7 +266,7 @@ $('roll').onclick=()=>{
   const f=host(state.build.frame),lens={...state.locked};
   // Bias towards visibly overbuilt silhouettes. Favour a populated mount
   // only when a legal completion is still possible under all current locks.
-  for(let s=0;s<10;s++){
+  for(let s=0;s<ammoSlot;s++){
     if(locked(s)||Math.random()<.12)continue;
     const choices=f.slots[s].filter(id=>id&&space(f.id,{...lens,[s]:id}).size>0);
     if(choices.length)lens[s]=choices[Math.floor(Math.random()*choices.length)];
@@ -289,26 +282,52 @@ $('roll').onclick=()=>{
 
 const metrics=[
   ['power','Power','',108,1],['range','90% range','m',320,1],['kick','Kick','°',13,-1],
-  ['rpm','Cycle rate','rpm',1100,1],['reload','Reload','s',4,-1],['capacity','Capacity','',46,1],
-  ['zoom','Max zoom','×',8,1],['sound','Report','%',100,-1],['kg','Loaded','kg',15,-1]
+  ['rpm','Cycle rate','rpm',1100,1],['reload','Reload','s',4,-1],['capacity','Shots','',72,1],
+  ['zoom','Max zoom','×',8,1],['sound','Report','%',125,-1],['kg','Loaded','kg',15,-1],
+  ['aim','ADS time','ms',480,-1],['sway','Aim sway','mrad',1.6,-1],['flash','Flash','%',180,-1],
+  ['hip','Hip radius at 10 m','cm',45,-1],['bloom','Bloom per shot','mrad',17,-1],['reset','First shot reset','ms',920,-1]
 ];
-function metric(x,key){return key==='sound'?100*x[key]:key==='zoom'?x[key]||1:x[key];}
+function metric(x,key){return (key==='sound'||key==='flash')?100*x[key]:key==='zoom'?x[key]||1:x[key];}
 function diff(current,ref,sign,d){
   if(ref===undefined)return '';
   const v=+(current-ref).toFixed(d);
   if(!v)return '';
   return `<em class="${v*sign<0?'minus':''}">${v>0?'+':''}${v}</em>`;
 }
+function hipPattern(r,other,distance){
+  // Orthographic target, in metres. The same scale applies to every
+  // weapon at this distance so a smaller cone really does look smaller.
+  const scale=120/Math.max(.68,.096*distance);
+  const radius=s=>s.hip*distance/1000;
+  const width=s=>radius(s)<.5?short(200*radius(s),1)+' cm':short(2*radius(s),2)+' m';
+  const circle=(rad,style)=>'<circle r="'+(rad*scale).toFixed(3)+'" '+style+'/>';
+  $('hip-pattern').innerHTML=`
+    <svg viewBox="-60 -60 120 120" aria-hidden="true" fill="none">
+      <path stroke="#24313a" d="M-60 -30h120M-60 0h120M-60 30h120M-30 -60v120M0 -60v120M30 -60v120"/>
+      ${circle(.225,'stroke="#f1eedf" fill="#f1eedf18"')}
+      ${circle(radius(r),'stroke="#78f8cc" stroke-width="1.7" fill="#78f8cc28"')}
+      ${other?circle(radius(other),'stroke="#ff729f" stroke-width="1.6" stroke-dasharray="4 3"'):''}
+      <path stroke="#f1eedf" d="M-2 0h4M0 -2v4"/>
+    </svg>
+    <div><div class="term">Hip fire · ${distance} m</div>
+      <strong>${width(r)}</strong> across
+      ${other?'<p class="reference">Reference · '+width(other)+'</p>':''}
+      <p>Standing first shot${r.radius?' before pellet scatter':''}.<br>White ring · 45 cm target.</p>
+    </div>`;
+}
 function performancePanel(candidate,compare){
   const r=B.read(candidate),other=compare&&B.read(compare);
   $('stats').innerHTML=metrics.map(([key,title,unit,max,sign])=>{
+    if(key==='capacity'&&!B.supported(candidate.frame,9))title='Shells';
     const n=metric(r,key),ref=other&&metric(other,key);
-    const d=key==='rpm'?0:2;
+    const d=['rpm','aim','reset','capacity'].includes(key)?0:2;
+    if(key==='capacity'&&B.supported(candidate.frame,9))unit='/ '+r.units+' E';
     return `<div class="stat"><label>${title}</label><div class="reading"><b>${short(n,d)}</b><small>${unit}</small>${diff(n,ref,sign,d)}</div>
       <div class="bar"><span style="width:${Math.min(100,n/max*100)}%"></span>${other?'<i style="left:'+Math.min(100,ref/max*100)+'%"></i>':''}</div></div>`;
   }).join('');
   const distance=+$('distance').value;
   $('meters').textContent=distance+' m';
+  hipPattern(r,other,distance);
   const row=B.at(r,distance),ref=other&&B.at(other,distance);
   const drain=Math.max(1,r.power,other?.power||0),fall=Math.max(1,B.at(r,200).drop);
   const line=(stat,k='power')=>Array.from({length:101},(_,i)=>{
@@ -317,9 +336,9 @@ function performancePanel(candidate,compare){
     return (i?'L':'M')+x*2+' '+short(y,2);
   }).join('');
   const readings=[['Power',row.power,ref?.power,'',1],['Drop',row.drop*100,ref&&ref.drop*100,'cm',-1]];
-  if(row.radius||ref?.radius)readings.push(['Spread Ø',row.radius*2,ref&&ref.radius*2,'m',-1]);
+  if(row.radius||ref?.radius)readings.push(['Pellets Ø',row.radius*2,ref&&ref.radius*2,'m',-1]);
   else readings.push(['Retained',row.factor*100,ref&&ref.factor*100,'%',1]);
-  $('loadKey').textContent=smallName(candidate.parts[10])+' / '+(r.radius?'8 traces':['Standard','Low impact','Piercing'][r.impact]||'Standard');
+  $('loadKey').textContent=smallName(candidate.parts[ammoSlot])+' / '+(r.radius?'8 traces':['Standard','Low impact','Piercing'][r.impact]||'Standard');
   $('flight').innerHTML=`<svg class="trace" aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none">
     <path class="drop" d="${line(r,'drop')}"/>
     ${other?'<path class="ghost" d="'+line(other)+'"/>':''}<path d="${line(r)}"/>
@@ -330,8 +349,9 @@ function performancePanel(candidate,compare){
   const previewing=code(state.build)!==code(candidate);
   $('pin').innerHTML=icon('pin')+(reference?'Unpin':'Pin to compare');
   toggle($('pin'),!!reference);
-  const tag=previewing?'Current build':reference?'Pinned '+esc(titleOf(reference)):'';
-  $('compare').innerHTML=other?`<div class="compare-bar"><div class="mini"></div><span>${tag} · ${name(compare.frame)}</span>
+  const tag=previewing?'Current build':reference?'Pinned':'';
+  const custom=reference&&!previewing&&reference.title&&reference.title!==name(reference.build.frame);
+  $('compare').innerHTML=other?`<div class="compare-bar"><div class="mini"></div><span>${tag} ${custom?esc(reference.title)+' · ':''}${name(compare.frame)}</span>
     ${!previewing?'<button id="swap">Swap</button>':''}</div>`:'';
   if(other)$('compare').querySelector('.mini').append(DCPlate(compare));
   if($('swap'))$('swap').onclick=()=>{
@@ -380,6 +400,23 @@ modal.addEventListener('click',e=>{
     if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)modal.close();
   }
 });
+$('flash-film').onclick=()=>{
+  hush();
+  popup('Highcross',`<p>One Lumen, six fittings. Watch the wall to the left of the window. The shot count uses a full 12 E magazine. Contains flashes and gunfire.</p>
+    <video controls playsinline aria-label="Muzzle and coil comparison" src="lumen-fittings.mp4"></video>`,'firing');
+  const film=modal.querySelector('video');
+  // Native cues also work in the offline file bundle.
+  if(window.VTTCue){
+    const track=film.addTextTrack('captions','English','en');
+    track.mode='hidden';
+    ['Standard · sharp electric crack','Hush · muted shot','Veil · soft mechanical click',
+      'Surge · heavy blast','Dusk · quiet blue pulse','Redline · heavy red pulse'].forEach((label,i)=>{
+      track.addCue(new VTTCue(2*i+.34,2*i+1.65,'['+label+']'));
+    });
+  }
+  modal.addEventListener('close',()=>{film.pause();film.remove();},{once:true});
+  film.play().catch(()=>{}); // Native controls remain available if autoplay is blocked.
+};
 const tuneGoals=[
   ['power','Highest single hit','Power before distance or protection'],
   ['reach','Longest reach','Furthest point with 90% of power left'],
@@ -465,7 +502,7 @@ function saveEntry(index){
 }
 function share(v){
   const url=address(v.build,v.title);
-  popup('Share build',`<div id="drawing" class="plot"></div><p>${esc(titleOf(v))} · The link contains the frame, ammunition and all ten mounts. Anyone can open and edit a copy.</p>
+  popup('Share build',`<div id="drawing" class="plot"></div><p>${esc(titleOf(v))} · The link contains the frame, ammunition and all eleven mounts. Anyone can open and edit a copy.</p>
     <label for="shareLink">Link to this design</label>
     <input id="shareLink" readonly value="${esc(url)}">
     <div id="copied" role="status"></div><div class="buttons">
@@ -540,7 +577,7 @@ function showShelf(){
     const r=B.read(v.build);
     return `<article data-index="${i}" class="buildcard" data-set="${demo?'presets':'local'}">
       <button aria-label="Load ${esc(titleOf(v))}" class="cover" data-cmd="open"></button>
-      <p class="term">${name(v.build.frame)} / ${smallName(v.build.parts[10])}</p>
+      <p class="term">${name(v.build.frame)} / ${smallName(v.build.parts[ammoSlot])}</p>
       <h3>${esc(titleOf(v))}</h3>
       <p>${short(r.power)} power · ${Math.round(r.range)} m · ${r.kg.toFixed(2)} kg</p>
       <div class="buttons">
@@ -603,7 +640,7 @@ function showPrints(){
   $('sheets').innerHTML=pageTitle('Field sheets')+`<p class="dek">District issue, private alterations and the complete rack of loose modules. Select a plate for a closer look.</p>
       <div class="prints">${plates.map((id,i)=>`<button data-sheet="${id}">
       <img width="1600" height="2000" loading="lazy" src="sheets/${id?item(id).key.toLowerCase():'modules'}.webp" alt="${id?name(id):'Modules'} illustrated sheet">
-      <span>${id?type[id][1]:'Frame modules, night optics and a vest liner.'}</span></button>`).join('')}</div>`;
+      <span>${id?type[id][1]:'Which parts need a workbench? Compare 20 bench mods and 12 field swaps.'}</span></button>`).join('')}</div>`;
   $('sheets').onclick=e=>{
     const el=e.target.closest('[data-sheet]');if(el)print(+el.dataset.sheet);
   };
@@ -613,7 +650,7 @@ $('art').onclick=()=>print(state.build.frame);
 
 // Layout by socket. Each cable ends on an actual button. Counts include
 // all valid dependencies, including the two optical chain requirements.
-const families=[39,40,41,74].map(frame=>host(frame).slots[10]);
+const families=[39,40,41,74].map(frame=>host(frame).slots[ammoSlot]);
 const modules=s=>Array.from(new Set(db.frames.flatMap(f=>f.slots[s].filter(Boolean))));
 let inspect=0,inspectFrame=0,traceLocks=true;
 const rules={
@@ -622,7 +659,7 @@ const rules={
   78:'Fixed glass. No chip extension.',79:'Cannot take the Glass chip.',82:'No pattern change with single slugs.',
   83:'Cannot share the frame with Flux.',85:'More pulses, less power in each.'
 };
-const inlet=id=>item(id).slot<0?10:item(id).slot;
+const inlet=id=>item(id).slot<0?ammoSlot:item(id).slot;
 function possible(frame,id){
   if(!id)return space(frame,traceLocks?state.locked:{}).size;
   const s=inlet(id);
@@ -644,10 +681,10 @@ function wire(){
     const fits=possible(sel,id);
     const current=follow?.parts[s]===id;
     return `<button class="node ${fits?'fits':'other'} ${current?'installed':''}" aria-pressed="${id===inspect}"
-      title="${name(id)} · ${fits?plural(fits)+' builds on '+name(sel):'See other frames'}" data-node="${id}">${img(id)} <span>${s===10?smallName(id):name(id)}</span></button>`;
+      title="${name(id)} · ${fits?plural(fits)+' builds on '+name(sel):'See other frames'}" data-node="${id}">${img(id)} <span>${s===ammoSlot?smallName(id):name(id)}</span></button>`;
   };
-  const branches=[...sockets.slice(0,10).map((s,i)=>[i,s,modules(i)]),
-    ...families.map((ids,i)=>[10,['Shards','Ribbons','Sparks','Shells'][i],ids])];
+  const branches=[...sockets.slice(0,ammoSlot).map((s,i)=>[i,s,modules(i)]),
+    ...families.map((ids,i)=>[ammoSlot,['Shard packs','Ribbon packs','Spark packs','Shells'][i],ids])];
   const html=pageTitle('Connections',`<button id="useLocks" aria-pressed="${traceLocks}" ${locks?'':'disabled'}>${icon('lock')} Respect locks · ${locks}</button>`)+
     `<p class="dek">${plural(total)} legal builds. Pick a part to trace its frames, or a frame to light up its options.</p>
     <div class="wiring-grid">
@@ -667,6 +704,7 @@ function wire(){
         <div class="cut">${img(inspect||sel)}</div>
         <h2>${head}</h2>
         <p>${inspect?info(inspect)+'. '+(rules[inspect]||''):type[sel][1]}</p>
+        ${inspect&&item(inspect).slot>=0?'<p class="term">'+(item(inspect).bench?'Safehouse workbench':'Field fit')+'</p>':''}
         <div class="bigstat"><strong>${plural(here)}</strong><small>builds on ${name(sel)}</small></div>
         <div class="bigstat"><strong>${plural(all)}</strong><small>across ${choices.filter(r=>r[1]).length} frames</small></div>
         ${here?`<div id="result"></div><p>${delta(state.build,use).join(' · ')||'Keep all fitted parts.'}</p>
@@ -770,8 +808,9 @@ function trigger(){
   const b=state.build,r=B.read(b);
   if(temporary)return notice('Confirm or cancel the preview first.');
   if(waiting||!charge||cycle)return;
-  charge--;status();model.fire(r.kick);
-  cue(name(b.frame).toLowerCase(),r.sound);
+  charge--;status();model.fire(r);
+  const key=[b.frame,b.parts[coilSlot],b.parts[2]].filter(Boolean).map(id=>item(id).key.toLowerCase()).join('-');
+  cue(key,1);
   cycle=setTimeout(()=>cycle=0,60000/r.rpm);
 }
 $('fire').onclick=trigger;

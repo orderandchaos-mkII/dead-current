@@ -25,6 +25,7 @@ struct WeaponCue {
     bool vented=false;
     bool railTorch=false;
     HeldWeapon gun{};
+    Item muzzle=None;
     WeaponCue forGrip(bool compact) const {
         return isFrame(frame) && compact==isSidearm(frame) ? *this : WeaponCue{compact?Kite:Lumen};
     }

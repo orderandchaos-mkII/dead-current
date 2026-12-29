@@ -186,7 +186,7 @@ int main(int argc,char **argv) try {
             peer.pitch=-.055f;
             peer.laser=false;
             const auto &kit=g.p[owner].kit();
-            peer.weapon={kit.frame,kit.parts,kit.mode,true};
+            peer.weapon={kit.frame,kit.parts,true};
             if(hidden){
                 // Choose a legal mark behind an opaque corner. Check the
                 // whole muzzle area, including the moving recoil joint.

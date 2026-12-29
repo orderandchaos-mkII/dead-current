@@ -9,10 +9,11 @@ function workbench(db){
   const item=id=>items.get(id);
   const host=id=>hosts.get(id);
   const name=id=>item(id)?.name||'Standard';
-  const sockets=['Sight','Core','Muzzle','Chip','Rail','Grip','Foregrip','Stock','Barrel','Magazine','Rounds'];
+  const sockets=['Sight','Core','Muzzle','Chip','Rail','Grip','Foregrip','Stock','Barrel','Mag mod','Coil','Ammo'];
+  const ammoSlot=sockets.length-1,coilSlot=ammoSlot-1;
   const supported=(frame,s)=>host(frame).slots[s].length>1;
   function stock(frame){
-    return {frame,parts:host(frame).slots.map((values,s)=>values[s===10?1:0])};
+    return {frame,parts:host(frame).slots.map((values,s)=>values[s===ammoSlot?1:0])};
   }
   function input(f,parts){
     if(!f||!Array.isArray(parts)||parts.length!==sockets.length)return;
@@ -37,8 +38,8 @@ function workbench(db){
     if(!a||!walk(f.root[0],a))return;
     const r={};
     for(let k=1;k<keys.length;k++)r[keys[k]]=(-1-walk(f.root[k],a))/10000;
-    r.kg=(item(f.id).grams+build.parts.reduce((g,x,s)=>g+(x?item(x).grams*(s===10?r.capacity:1):0),0))/1000;
-    r.rpm=3600/Math.ceil(r.cycle*60-.000001);
+    r.kg=(item(f.id).grams+build.parts.reduce((g,x,s)=>g+(x?item(x).grams*(s===ammoSlot?r.units:1):0),0))/1000;
+    r.rpm=3600/r.ticks;
     return r;
   }
   function at(r,d){
@@ -90,7 +91,7 @@ function workbench(db){
           choice={score:score(...state.slice(1).map(t=>(-1-t)/10000)),cost:0,parts:[]};
         }else{
           const row=nodes[state[0]],s=row[0];
-          const want=s===10&&!f.slots[s].includes(previous.parts[s])?base[s]:previous.parts[s];
+          const want=s===ammoSlot&&!f.slots[s].includes(previous.parts[s])?base[s]:previous.parts[s];
           for(let j=1;j<row.length;j++){
             if(!allows(s,j)||!count(row[j]))continue;
             const next=state.map(t=>t>0&&nodes[t][0]===s?nodes[t][j]:t);
@@ -112,8 +113,8 @@ function workbench(db){
   const goals={
     fit:[[],()=>0], power:[['power'],p=>p], quiet:[['sound','kick'],(v,k)=>-100*v-k],
     reach:[['range'],r=>r], control:[['kick'],k=>-k],
-    burst:[['power','cycle'],(p,c)=>p*60/Math.ceil(c*60-.000001)],
-    sustained:[['power','cycle','capacity','reload'],(p,c,m,r)=>p*m/((m-1)*Math.ceil(c*60-.000001)/60+r)]
+    burst:[['power','ticks'],(p,t)=>p*60/t],
+    sustained:[['power','ticks','capacity','reload'],(p,t,m,r)=>p*m/((m-1)*t/60+r)]
   };
   function edit(b,s,id,locked={}){
     if(locked[s]!==undefined&&locked[s]!==id)return;
@@ -121,8 +122,8 @@ function workbench(db){
   }
   function layers(b){
     const k=item(b.frame).key,parts=b.parts;
-    const keys=[{s:-1,k:parts[0]?k+'.body':k}];
-    for(const s of [7,8,2,5,6,9,1,0,3,4]){
+    const keys=[{s:-1,k:parts[0]?k+'.body':k,replaced:!!parts[coilSlot]}];
+    for(const s of [7,8,coilSlot,2,5,6,9,1,0,3,4]){
       if(!parts[s]||parts[s]===20)continue;
       keys.push({s,k:k+'.'+item(parts[s]).key+(s===0&&parts[3]===20?'.Glass':s===2&&parts[8]===93?'.Lance':'')});
     }
@@ -130,7 +131,7 @@ function workbench(db){
   }
   // Each piece has one straight path out of its seat. The web viewer and
   // the film renderer split the same faces, including both halves of a clamp.
-  function sections(mount,{s,k}){
+  function sections(mount,{s,k,replaced}){
     const path=mount.travel[s]||[0,0,0];
     const range=([first,n])=>i=>i>=first&&i<first+n;
     function part(section,include,travel=path,release=0,opening=0){
@@ -138,7 +139,10 @@ function workbench(db){
     }
     if(s===-1&&mount.feed){
       const feed=range(mount.feed);
-      return [part('body',i=>!feed(i)),{...part('feed',feed,mount.feed.slice(2)),s:9}];
+      const coil=mount.coil?range(mount.coil):()=>false;
+      const parts=[part('body',i=>!feed(i)&&!coil(i)),{...part('feed',feed,mount.feed.slice(2)),s:9}];
+      if(mount.coil&&!replaced)parts.push({...part('coil',coil,mount.travel[coilSlot]),s:coilSlot});
+      return parts;
     }
     if(s===0||s===6){
       const jaw=range(mount.jaw);
@@ -156,18 +160,18 @@ function workbench(db){
   }
   function code(b,title=''){
     const t=limitTitle(title);
-    return ['v1',b.frame,b.parts[10],...b.parts.slice(0,10)].join('.')+(t?'?name='+encodeURIComponent(t):'');
+    return ['v1',b.frame,b.parts[ammoSlot],...b.parts.slice(0,ammoSlot)].join('.')+(t?'?name='+encodeURIComponent(t):'');
   }
   function parse(str){
     if(typeof str!=='string'||str.length>1800)return;
     const [row,query,...more]=str.trim().split('#').pop().split('?');
-    if(more.length||!/^v1(?:\.(?:0|[1-9]\d{0,2})){11,12}$/.test(row))return;
+    if(more.length||!/^v1(?:\.(?:0|[1-9]\d{0,2})){11,13}$/.test(row))return;
     const [frame,ammo,...parts]=row.split('.').slice(1).map(Number);
-    if(parts.length===9)parts.push(0); // Early links predate removable magazines.
+    while(parts.length<ammoSlot)parts.push(0); // Factory magazine and coil for earlier links.
     const b={frame,parts:[...parts,ammo]};
     if(valid(b))return {build:b,title:limitTitle(new URLSearchParams(query).get('name'))};
   }
-  return {db,item,host,sockets,name,supported,stock,input,walk,valid,read,at,space,edit,layers,sections,code,parse,limitTitle};
+  return {db,item,host,sockets,ammoSlot,coilSlot,name,supported,stock,input,walk,valid,read,at,space,edit,layers,sections,code,parse,limitTitle};
 }
 if(typeof module!=='undefined')module.exports=workbench;
 else global.bench=workbench(global.DCArchive);

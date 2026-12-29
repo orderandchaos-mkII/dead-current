@@ -3,6 +3,7 @@
 // rules, or any of the model/part bonuses. Repeated subgraphs fold together.
 // An edge is 0 when forbidden, negative for a value, positive for a node.
 #include "game.hpp"
+#include "pulse-fx.hpp"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -13,7 +14,8 @@ namespace {
 using namespace dc;
 constexpr int inputs=partCount+1;
 constexpr const char *readings[]={"legal","power","range","arc","capacity","cycle","reload",
-                                   "kick","zoom","low","radius","sound","impact"};
+                                   "kick","zoom","low","radius","sound","impact","units","draw","aim","sway","ticks",
+                                   "hip","bloom","reset","flash","red","green","blue"};
 using Row=array<int,std::size(readings)>;
 using Slots=array<vector<int>,inputs>;
 std::map<vector<int>,int> index;
@@ -52,10 +54,16 @@ struct Compiler {
     Row leaf() {
         if(!k.valid())return {};
         auto p=k.pulse();
-        Row v{-1,value(p.power),value(p.range),value(p.arc),value(k.capacity()),value(k.cooldown()),
+        const auto handling=k.handling();
+        const auto cone=k.dispersion();
+        const PulseStyle style{k.frame,k.reportTone(),k.parts[2]};
+        const auto colour=style.print().dye;
+        Row v{-1,value(p.power),value(p.range),value(p.arc),value(k.fullShots()),value(k.cooldown()),
               value(k.reloadSeconds(k.capacity())),value(k.kickDegrees()),value(k.zoom()),
               value(k.zoom()?k.minZoom():1),value(k.scatterRadius(10)),value(k.reportGain()),
-              value(float(loadImpact(k.ammo())))};
+              value(float(loadImpact(k.ammo()))),value(k.capacity()),value(float(k.winding().draw)/ticksPerUnit),
+              value(handling.ms),value(handling.mrad),value(k.cycleTicks()),value(cone.hip),
+              value(cone.impulse),value(cone.resetTicks()*1000.f/60),value(style.flash()),value(colour.x),value(colour.y),value(colour.z)};
         for(int i:choices)hash(i);
         for(int i:v)hash(i);
         ++legal;
@@ -106,6 +114,7 @@ int main(int argc,char **argv) {
               [i](Item f){return frameAccepts(f,i);}))) continue;
         out<<(comma?",":"")<<"{\"id\":"<<i<<",\"name\":"<<std::quoted(it.name)
            <<",\"description\":"<<std::quoted(it.desc)<<",\"slot\":"<<it.slot
+           <<",\"bench\":"<<(requiresBench(i)?"true":"false")
            <<",\"grams\":"<<std::lround(it.kg*1000)<<",\"stack\":"<<maxStack(i)<<"}";
         comma=true;
     }

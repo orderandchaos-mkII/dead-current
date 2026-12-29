@@ -6,7 +6,7 @@ namespace dc::fit {
 // is measured in model units before conversion to the viewer's axes.
 inline const char *seat(Item frame,int slot) {
     constexpr const char *names[partCount]={"Upper rail","Core socket","Muzzle ring","Chip port",
-        "Side rail","Grip panels","Lower rail","Stock socket","Barrel sleeve","Front well"};
+        "Side rail","Grip panels","Lower rail","Stock socket","Barrel sleeve","Front well","Induction chamber"};
     if(slot==9) {
         if(isSidearm(frame))return "Grip well";
         if(frame==Shrike)return "Rear well";
@@ -15,7 +15,7 @@ inline const char *seat(Item frame,int slot) {
 }
 inline constexpr const char *standard[partCount]={
     "Iron sights","Integral core","Bare muzzle","No chip","Clear rail",
-    "Factory grip","Handguard","No stock","Standard barrel","Standard mag"
+    "Factory grip","Handguard","No stock","Standard barrel","Standard mag","Standard coil"
 };
 inline V3 pin(Item frame,int slot) {
     const auto &m=layout(frame);
@@ -30,6 +30,7 @@ inline V3 pin(Item frame,int slot) {
         case 7: return {-36,-40,-72-m.tail};
         case 8: return stubSeat(frame);
         case 9: return heel(Kit{frame}).origin;
+        case coilSlot: return {0,0,coilStart(frame)+coilLength*.5f};
         default:return {};
     }
 }
@@ -48,6 +49,7 @@ inline V3 travel(Item frame,int slot) {
         case 7: return {0,0,-165};
         case 8: return {0,0,100};
         case 9: return feedTravel(frame)+V3{0,-85,0};
+        case coilSlot: return {192,0,0}; // Straight out through the open side.
         case Feed: return feedTravel(frame);
         default: return {};
     }
@@ -58,7 +60,7 @@ template<class Vertices>
 void separate(Vertices &data,const Kit &kit,const Sections &parts,float amount) {
     if(amount<=0)return;
     for(int s=0;s<=Feed;s++) {
-        if(s==Body || (s==Feed ? isShotgun(kit.frame) : kit.parts[s]==None))continue;
+        if(s==Body || (s==Feed ? isShotgun(kit.frame) : kit.parts[s]==None && s!=coilSlot))continue;
         const auto range=parts[s];
         const bool paired=s==5 || (s==1 && (kit.has(Drum)||kit.has(Reservoir)));
         const bool rail=s==0 || s==6;

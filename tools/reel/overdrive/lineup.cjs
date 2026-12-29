@@ -11,7 +11,7 @@ fs.mkdirSync(root,{recursive:true});fs.mkdirSync(out,{recursive:true});
 const website='https://orderandchaos-mkii.github.io/dead-current/';
 const play=website+'play/';
 const table=[
- // Mount order is defined in docs/armoury/solver.js. The last value is ammunition.
+ // The filmed builds use ten fittings and standard coils. Ammo comes last.
  // Frame, build, ink, secondary, four loadouts. A is the named build.
  [39,'High Beam','ff265c','51fbd4',[
   [14,15,18,84,86,88,90,91,93,104,50],
@@ -100,11 +100,15 @@ for(const [index,[frame,title,ink,accent,configs]] of table.entries()){
    assert.deepEqual(D.parse(code).build,b);
    const layers=D.layers(b);
    for(const layer of layers)unpack(layer);
-   const mods=parts.slice(0,10).filter(Boolean).length;
+   const mods=parts.slice(0,D.ammoSlot).filter(Boolean).length;
    const list=parts.map((x,i)=>({socket:D.sockets[i],part:D.name(x),id:x})).filter(p=>p.id);
    return {id,frame,parts,mods,list,layers,stats,code,url:website+'armoury/#'+code};
  }
- const looks=configs.map((parts,n)=>equipment({frame,parts},n));
+ const looks=configs.map((row,n)=>{
+   const parts=row.slice();
+   parts.splice(D.coilSlot,0,0);
+   return equipment({frame,parts},n);
+ });
  const stock=equipment(D.stock(frame),-1);
  const mounting=[];
  if(index===0){
@@ -117,7 +121,7 @@ for(const [index,[frame,title,ink,accent,configs]] of table.entries()){
    }
    assert.deepEqual(mounting.at(-1).parts,looks[0].parts);
  }
- const count=D.space(frame).size;
+ const count=D.space(frame,{[D.coilSlot]:0}).size; // Match the standard-coil film.
  console.log(name,title,count,looks.map(v=>v.stats.capacity).join('/'),looks[0].url);
  builds.push({frame,name,title,ink,accent,count,kind:classes[index],looks,stock,mounting});
 }

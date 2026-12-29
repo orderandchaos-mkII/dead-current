@@ -13,7 +13,7 @@ Every card shows the actual 3D Armoury rig with the named A configuration, three
 
 [The Armoury solver](../../../docs/armoury/solver.js) splits the rig into the same moving sections for the viewer and the film. The sight and foregrip jaws open before the shoes lift. Reservoir and grip panels slide to opposite sides. The magazine and its detachable base separate on their own tracks. The Lumen takes Lance before Surge so its muzzle always meets the exposed barrel end. Refresh [the model packs](../../../art/icons/README.md#check-the-fit) before rebuilding this film.
 
-The 3,030,048 count is the sum of valid frame, mount and ammunition choices in the Service solver. The QR opens [High Beam](https://orderandchaos-mkii.github.io/dead-current/armoury/#v1.39.50.14.15.18.84.86.88.90.91.93.104?name=High%20Beam) in the mobile-capable Armoury. The printed URL opens the [keyboard-and-mouse solo preview](https://orderandchaos-mkii.github.io/dead-current/play/). Editing a build does not change a player's stash.
+The film counts 3,030,048 valid builds with factory coils. The current Armoury also offers Dusk and Redline for four frames, bringing the total to 8,885,376. The QR opens [High Beam](https://orderandchaos-mkii.github.io/dead-current/armoury/#v1.39.50.14.15.18.84.86.88.90.91.93.104.0?name=High%20Beam) in the mobile-capable Armoury. The printed URL opens the [keyboard-and-mouse solo preview](https://orderandchaos-mkii.github.io/dead-current/play/). Editing a build does not change a player's stash.
 
 ## Direction
 

@@ -246,10 +246,10 @@ Kit App::itemKit(Slot source) {
 }
 string kitLabel(const Kit &kit) {
     if (kit.frame==None) return "Stock";
-    string label=to_string(kit.charge)+"/"+to_string(kit.capacity());
-    if(hasCoil(kit.frame))label+="  /  "+string(coilNames[kit.mode]);
+    string label=to_string(kit.shots())+"/"+to_string(kit.fullShots())+" shots";
+    if(hasCoil(kit.frame))label+="  /  "+string(kit.winding().label)+" COIL";
     for (Item part:kit.parts)
-        if (part!=None) label+="  /  "+string(items[part].name);
+        if (part!=None && !isCoil(part)) label+="  /  "+string(items[part].name);
     if (!kit.fitted()) label+="  /  No mods";
     return label;
 }
@@ -688,6 +688,12 @@ bool App::inventoryEvent(const SDL_Event &e) {
     click = false;
     inv = {};
     auto mods = modifiers | SDL_GetModState();
+    if(alive && left && (equipment().lockedMount(source) ||
+       ((mods&SDL_KMOD_ALT) && equipment().needsBench(k,source,{P::Equip})))) {
+        showItem(source,k,ItemPanel::Details);
+        notify(explain(Problem::Workbench));
+        return true;
+    }
     // Ctrl+click transfers a stack, Ctrl+drag opens an amount prompt on
     // release. For a stack, mouse-down alone cannot distinguish them.
     bool defer=left && (mods & SDL_KMOD_CTRL) && isStackable(k) && slotUnits(source)>1;
@@ -695,6 +701,7 @@ bool App::inventoryEvent(const SDL_Event &e) {
         quickMove(k, source, false);
     else if (left && (mods & SDL_KMOD_ALT) && !defer)
         quickMove(k, source, true);
+    else if (doubleClick && isFrame(k) && !alive) modWeapon(source);
     else if (doubleClick && holdsItems(k)) openBag(source);
     else if (doubleClick && scrap(k)) {
         inv.reading=k;
@@ -744,11 +751,9 @@ string decimal(float v) {
     return buf;
 }
 string reserveName(Item k) {
-    return k==LumenShard ? "SHARDS" : k==VesperRibbon ? "RIBBONS" : k==KiteSpark ? "SPARKS" :
-           k==LumenCinder ? "CINDERS" : k==VesperLace ? "LACE" : k==KiteWisp ? "WISPS" :
-           k==Buck ? "BUCK" : k==Slug ? "SLUGS" : k==Dross ? "DROSS" : k==Fray ? "FRAY" :
-           k==Damp ? "DAMP" : k==SaltShot ? "SALT" : k==Aurora ? "AURORA" : k==Razor ? "RAZOR" :
-           k==Needle ? "NEEDLE" : k==Furnace ? "FURNACE" : "";
+    if(packAmmo(k))return string("E  ")+items[k].name;
+    return k==Buck ? "BUCK" : k==Slug ? "SLUGS" : k==SaltShot ? "SALT" :
+           k==Furnace ? "FURNACE" : "";
 }
 int occupiedCells(const Bag &bag) {
     int cells=0;
@@ -863,7 +868,7 @@ void App::inventory() {
         if (merging) moving=std::min(moving,maxStack(inv.held)-slotUnits(hovered));
         if (loading) {
             auto &arm=g.arms[hovered.index];
-            moving=std::min(moving,arm.capacity()-(arm.accepts(inv.held)?arm.charge:0));
+            moving=std::min(moving,arm.accepts(inv.held)?arm.reloadRoom():arm.capacity());
         }
     }
     auto chosen = [&](Slot location) {
@@ -963,7 +968,7 @@ void App::inventory() {
             if (k != None) {
                 Item fuel=g.reserveType(i);
                 int spare=g.count(fuel);
-                string load=to_string(g.arms[i].charge)+"/"+to_string(g.arms[i].capacity())+
+                string load=to_string(g.arms[i].shots())+"/"+to_string(g.arms[i].fullShots())+" shots"+
                             "  +  "+to_string(spare)+" "+reserveName(fuel);
                 caption(ui,tx,b.y+40,load,b.x+b.w-tx-8,12,spare ? mint : orange);
                 for (int j=0; j<partCount; j++)
@@ -1006,10 +1011,10 @@ void App::inventory() {
         ui.icon(k,b.x+1,b.y+1,b.w-2,b.h-(k==Credits?16:2),turn,origin ? .25f : 1.f,kit);
         if (kit.frame==k) {
             const int n=kit.fitted();
-            const string power=to_string(kit.charge)+"/"+to_string(kit.capacity());
+            const string power=to_string(kit.shots())+"/"+to_string(kit.fullShots());
             const float bw=std::min(b.w-4,ui.measure(power,12)+10);
             ui.rect(b.x+b.w-2-bw,b.y+b.h-19,bw,15,ink,.92f);
-            caption(ui,b.x+b.w-2-bw*.5f,b.y+b.h-18,power,bw-4,12,kit.charge ? white : orange,.5f);
+            caption(ui,b.x+b.w-2-bw*.5f,b.y+b.h-18,power,bw-4,12,kit.shots() ? white : orange,.5f);
             if (n) {
                 const string label=to_string(n)+(n==1 ? " MOD" : " MODS");
                 const float w=std::min(b.w-4,ui.measure(label,11)+10);
@@ -1112,18 +1117,22 @@ void App::inventory() {
     }
     auto active = g.wear(g.active);
     auto weapon=active==None?string("UNARMED"):uppercase(items[active].name);
-    if(hasCoil(active))weapon+="   /   "+string(coilNames[g.arms[g.active].mode]);
+    if(hasCoil(active))weapon+="   /   "+string(g.arms[g.active].winding().label)+" COIL";
     section(mid,mid+6*l.cell,486,"MODULES",weapon,orange);
     for (int n=0;n<partCount;n++) {
         int m = mount(g.active,n);
         Slot s{P::Mount,m};
         Bounds r=l.socket(m);
         Item k=g.at(s);
-        if (k!=None) tile(s,r,k,1,false);
-        else {
+        const bool locked=alive && g.lockedMount(s);
+        if (k!=None) {
+            tile(s,r,k,1,false);
+            if(locked)ui.rect(r.x+3,r.y+r.h-4,r.w-6,2,gold);
+        } else {
             bool available = frameSlot(active,n);
             cell(r,available);
-            ui.text(r.x+r.w/2,r.y+4,available ? "+" : "-",20,available ? gray : edge,.5f);
+            ui.text(r.x+r.w/2,r.y+4,available && !locked ? "+" : "-",20,available ? gray : edge,.5f);
+            if(locked && available)ui.rect(r.x+3,r.y+r.h-4,r.w-6,2,gold);
             caption(ui,r.x+r.w/2,r.y+32,socketNames[n],r.w-2,10,available ? gray : ash,.5f);
         }
     }
@@ -1219,7 +1228,7 @@ void App::inventory() {
             ui.text((right+end)/2,185,"NO FRAME EQUIPPED",16,gray,.5f);
         ui.text(right+16,272,active == None ? "Unarmed" : items[active].name,21);
         if (active!=None)
-            caption(ui,end-16,276,to_string(pack().energy())+" / "+to_string(pack().kit().capacity())+
+            caption(ui,end-16,276,to_string(pack().energy())+" / "+to_string(pack().kit().fullShots())+" shots"+
                     "   +   "+to_string(pack().reserve())+" "+reserveName(g.reserveType(g.active)),end-right-145,14,mint,1);
         ui.rect(right+16,308,end-right-32,1,edge);
         ui.text(right+16,322,pack().health.bleeding() ? (pack().health.worst()==Bleed::Heavy ? "HEAVY BLEED  /  X" : "LIGHT BLEED  /  X") : "NO BLEEDING",14,pack().health.bleeding()?orange:mint);
@@ -1274,7 +1283,9 @@ void App::inventory() {
             string unit=isAmmo(k) ? to_string(int(std::lround(def.kg*1000)))+" G EACH" : def.desc;
             caption(ui,tx,502,stack+"     "+unit,infoW-87,13,mint);
         } else caption(ui,tx,502,packed ? "Empty this bag before trading." : def.desc,infoW-87,13,gray);
-        if (inv.selected == k && inv.chosen==inspect && !inv.dragging) {
+        if(alive && g.lockedMount(inspect)) {
+            caption(ui,tx,533,"FITTED   /   SAFEHOUSE WORKBENCH",infoW-87,13,gold);
+        } else if (inv.selected == k && inv.chosen==inspect && !inv.dragging) {
             float bx=tx;
             auto act=[&](float w, const string &label) {
                 bool yes=button(bx,525,w,label,false,32);
@@ -1283,12 +1294,13 @@ void App::inventory() {
             };
             bool external = inspect.place==P::Store;
             bool loadable=!alive && isAmmo(k) && std::any_of(g.arms.begin(),g.arms.end(),
-                    [k](const Kit &arm) { return compatibleCharge(arm.frame,k) && (!arm.accepts(k) || arm.charge<arm.capacity()); });
-            bool equip = (isGear(k)||isModule(k)||loadable) &&
+                    [k](const Kit &arm) { return compatibleCharge(arm.frame,k) && (!arm.accepts(k) || arm.reloadRoom()>0); });
+            bool equip = (isGear(k)||isModule(k)||loadable) && (!alive || !g.needsBench(k,inspect,{P::Equip})) &&
                          (stockSlot(inspect.place)||inspect.place==P::Cell||insideBag(inspect.place));
             bool ready = usable(k) && inspect.place==P::Cell && alive;
             bool sell = external && !alive && def.value && !packed;
-            float each = std::floor((end-tx-12)/(1+int(equip)+int(ready)+int(sell)+int(holdsItems(k))))-4;
+            const bool canMod=!alive && isFrame(k);
+            float each = std::floor((end-tx-12)/(1+int(equip)+int(ready)+int(sell)+int(canMod)+int(holdsItems(k))))-4;
             if (act(std::min(each,111.f),external?"TAKE": !alive?"STASH":bag?"STORE":"DROP")) {
                 if (alive && !bag) moveItem(k,inspect,{P::Ground});
                 else quickMove(k,inspect,false);
@@ -1298,11 +1310,15 @@ void App::inventory() {
                 quickMove(k,inspect,true);
             if (ready && act(std::min(each,88.f),"USE"))
                 dispatch({Op::Use,k,0,inspect});
+            if (canMod && act(std::min(each,84.f),"MOD")) {
+                modWeapon(inspect);
+                return;
+            }
             if (sell && act(std::min(each,115.f),build.fitted() ? "SELL KIT" : "SELL"))
                 showItem(inspect,k,ItemPanel::Buyers);
         } else {
-            caption(ui,tx,533,groupName[itemGroup(k)],infoW-226,13,itemColour(k));
-            string action=inv.dragging ? "R   ROTATE" : "RMB   ACTIONS";
+            caption(ui,tx,533,requiresBench(k)?"WORKBENCH":groupName[itemGroup(k)],infoW-226,13,requiresBench(k)?gold:itemColour(k));
+            string action=inv.dragging ? "R   ROTATE" : !alive && isFrame(k) ? "2x LMB   MOD" : "RMB   ACTIONS";
             if (isStackable(k) && count>1) action=inv.quantity ? "WHEEL   ADJUST" : "CTRL + DRAG   SPLIT";
             else if (isStackable(k) && inv.dragging) action="MOVE STACK";
             caption(ui,end-12,533,action,134,12,gray,1);
@@ -1316,15 +1332,15 @@ void App::inventory() {
             caption(ui,right+15,535,"Double-click to open a bag. Right-click for actions.",infoW-30,13,gray);
         } else {
             caption(ui,right+15,511,"Right-click for actions. Drag to move or fit.",infoW-30,14);
-            caption(ui,right+15,535,bag ? "Double-click a bag to open. R rotates items." :
+            caption(ui,right+15,535,bag ? "Double-click a weapon to mod it, or a bag to open it." :
                     "Aim at a container or body and press F to search.",infoW-30,13,gray);
         }
     }
     section(x,end,584,"QUICK ACCESS","HOVER OVER A SUPPLY IN POCKETS OR RIG + PRESS 4-0     /     CLICK A SHORTCUT TO CLEAR");
     hotbar();
     ui.rect(x,677,width,1,edge);
-    string hint="CTRL + CLICK   Transfer     ALT + CLICK   Equip     CTRL + DRAG   Split     R   Rotate     DOUBLE-CLICK   Open bag or rig";
-    if (alive) hint+="       DEL   Drop";
+    string hint="CTRL + CLICK   Transfer     ALT + CLICK   Equip     CTRL + DRAG   Split     R   Rotate     DOUBLE-CLICK   ";
+    hint+=alive ? "Open bag or rig       DEL   Drop" : "Mod weapon or open bag";
     caption(ui,x,692,hint,width-205,13,gray);
     ui.text(end,691,alive?"TAB    RESUME":"TAB    SAFEHOUSE",14,mint,1);
     if (click && mx >= end-166 && mx < end && my >= 680 && my <= 716) show(alive ? Raid : Base);

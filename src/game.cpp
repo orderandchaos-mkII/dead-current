@@ -405,6 +405,7 @@ void Game::settle(int id, bool success,bool consumed) {
     b.reload=b.reloadSpan=0;
     b.shotAge=2;
     b.kick={};
+    b.shoulder=b.bloom=b.unsettled=0;
     knock[id]={};
     b.triggerHeld=b.reloadCount=b.changeLoad=0;
     b.vision = b.torch = 0;
@@ -445,13 +446,8 @@ bool Game::command(int id, Command c) {
     if (raid && actor.swing.frame && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak &&
         op!=Op::Pose && op!=Op::Light) return fail(Problem::Busy);
     Loadout &gear = raid ? b.gear : u.gear;
-    if (!raid && op==Op::CoilMode) {
-        if (unsigned(k)>=gear.arms.size() || !hasCoil(gear.arms[k].frame))
-            return fail(Problem::Incompatible);
-        auto &mode=gear.arms[k].mode;
-        mode=uint8_t((mode+1)%std::size(coilNames));
-        return true;
-    }
+    if(op==Op::Refit || op==Op::BenchLoad || op==Op::SaveBuild || op==Op::ForgetBuild)
+        return workshopCommand(id,c);
     if(op==Op::Dress) {
         if(raid || k<0 || k>=raiderCount || !u.wardrobe.permits(c.outfit))return false;
         u.wardrobe.voice=uint8_t(k);
@@ -502,6 +498,7 @@ bool Game::command(int id, Command c) {
         if (gear.active != k || (raid && b.holstered)) {
             b.holstered=0;
             b.shotAge=2;
+            b.shoulder=b.bloom=b.unsettled=0;
             gear.active = uint8_t(k);
             if (raid) {
                 b.cd = std::max(.2f, b.cd);
@@ -659,7 +656,7 @@ bool Game::command(int id, Command c) {
                     // not inflate the market for an unmodified frame.
                     int base=items[o.item].value*o.quantity;
                     for (Item part:o.kit.parts) if (part!=None) base+=items[part].value;
-                    if (o.kit.charge) base+=o.kit.charge*items[o.kit.ammo()].value;
+                    if (o.kit.charge) base+=o.kit.recoverable()*items[o.kit.ammo()].value;
                     prices[o.item]=clamp(prices[o.item]*.75f+.25f*o.price/base,.55f,2.f);
                 }
                 if (o.loss) u.stored.setLoss(Pockets::storeKey(o.item,u.stash[o.item]-1),o.loss);
@@ -778,20 +775,6 @@ bool Game::command(int id, Command c) {
         emit(Sound::Clink, id, pos, .28f);
         hear(pos,1.9f,id);
         return true;
-    case Op::CoilMode: {
-        if(b.holstered || !isFrame(b.kit().frame)) return fail(Problem::NoArm);
-        if(!hasCoil(b.kit().frame)) return fail(Problem::Incompatible);
-        if(b.reload || b.cd>0 || actor.swing.frame || switchboard.carried(id,time))
-            return fail(Problem::Busy);
-        auto &mode=gear.arms[gear.active].mode;
-        mode=uint8_t((mode+1)%std::size(coilNames));
-        appearance(id);
-        b.cd=.16f;
-        emit(Sound::Selector,id,pos);
-        events.back().tone=mode;
-        hear(pos,2.6f,id,false,Noise::Gear);
-        return true;
-    }
     case Op::Reload:
         if(b.holstered || !isFrame(b.kit().frame)) return fail(Problem::NoArm);
         if(b.reload) return fail(Problem::Busy);
@@ -801,7 +784,7 @@ bool Game::command(int id, Command c) {
             Loadout trial=b.gear;
             if(!trial.changeCharge(trial.active)) return fail(Problem::NoRoom);
         } else {
-            if(b.energy()>=b.kit().capacity()) return fail(Problem::AlreadyFull);
+            if(!b.kit().reloadRoom()) return fail(Problem::AlreadyFull);
             if(!b.reserve()) return fail(Problem::NoAmmo);
         }
         b.changeLoad=uint8_t(k==1);
@@ -1320,7 +1303,7 @@ void Game::step() {
             continue;
         auto &b = p[id];
         auto &i = input[id];
-        b.cd = std::max(0.f, b.cd - tick);
+        b.cd = b.cd<=tick+.000001f ? 0.f : b.cd-tick;
         b.shotAge=std::min(2.f,b.shotAge+tick);
         b.kick.settle();
         if (b.reload > 0) {
@@ -1346,6 +1329,7 @@ void Game::step() {
         const bool sprinted=!caught && movement(q, b, i, bits);
         q.weapon.raised=i.ads && !caught && !q.swing.frame && !q.vault.active() &&
                         !b.reload && isFrame(q.weapon.frame) && !switchboard.carried(id,time);
+        b.steady(q,q.weapon.raised);
         if (!caught && airborne && !q.jump) {
             landing(id,-b.vy);
             b.vy=0;

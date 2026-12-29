@@ -158,6 +158,19 @@ struct App {
     void inventory();
     void triage();
     Zone focusZone=Zone::Auto;
+    struct Workbench {
+        Slot target{};
+        Item frame=None;
+        bool rack=false, presets=false, naming=false, overwrite=false;
+        bool handling=false, catalogue=false;
+        int filter=-1, selected=-1, deleting=-1;
+        string name;
+    } work;
+    void modWeapon(Slot where);
+    void weaponRack();
+    void buildList(Slot source,const Kit &arm,Kit &display,const std::array<int,Count> &spares,string &hint,Color &hintColor);
+    void saveBuild();
+    bool benchKey(const SDL_Event &event);
     DeviceInspection inspection;
     int benchSpin=0, benchTilt=0, benchSlot=-1;
     bool benchDrag=false, benchLarge=false;

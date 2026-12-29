@@ -164,6 +164,18 @@ h3{font-size:29px}
 .results b{font-size:22px}
 .distance{gap:15px}
 .distance label{font-size:11px}
+#hip-pattern{display:grid;grid-template-columns:clamp(96px,11vw,136px) minmax(0,1fr);align-items:center;gap:clamp(12px,1.35vw,24px);border-top:1px solid var(--line);padding-top:15px;margin-top:16px}
+#hip-pattern svg{display:block;width:100%;background:#0a1015;border:1px solid var(--line)}
+#hip-pattern .term{color:var(--sub);font-size:11px}
+#hip-pattern p{margin:3px 0 0;font-size:13px;color:var(--sub);line-height:1.35}
+#hip-pattern strong{color:var(--green);font:400 27px/1.4 Anton,sans-serif;margin-right:5px}
+#hip-pattern .reference{color:#ff91ad}
+@media(max-width:480px){#hip-pattern p{font-size:12px}#hip-pattern strong{font-size:23px}}
+#flash-film{width:100%;margin-top:20px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;text-align:left}
+#flash-film small{font:700 12px var(--mono);color:var(--green)}
+dialog.firing{width:min(1000px,94vw)}
+dialog.firing video{display:block;width:100%;max-height:68svh;aspect-ratio:16/9;background:black}
+dialog.firing p{margin:12px 0}
 .distance output{margin-left:auto;text-align:right;white-space:nowrap;min-width:58px}
 input[type=range]{flex:1;accent-color:var(--green);cursor:ew-resize}
 details{padding:20px 0;color:var(--sub);border-bottom:1px solid var(--line);margin:0 0 32px}
@@ -396,6 +408,10 @@ button.node:hover:not(:disabled),.hosts button:hover:not(:disabled){background:#
  .stat label{font-size:10px}
  .reading b,.results b{font-size:22px}
  .reading em{font-size:10px}
+ .telemetry .stat{display:flex;flex-direction:column}
+ .telemetry .reading{margin-top:auto}
+ .telemetry:has(#swap) .reading em{width:100%;text-align:right;line-height:16px}
+ .telemetry:has(#swap) .reading:not(:has(em)){padding-bottom:20px}
  .reading small{font-size:9px}
  .rail h3{font-size:24px}
  .scope .rail .term{max-width:140px}

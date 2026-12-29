@@ -189,7 +189,7 @@ void compass(const Paint &p,float yaw) {
     p.arc({x+33,31},2.25f,0,360,1.6f,ice);
 }
 
-void reticle(const Paint &p,const View &v,Action interaction) {
+void reticle(const Paint &p,const View &v,Action interaction,const Player &player,int pose) {
     const float x=p.ui.w*.5f;
     if(v.hit>0) {
         for(float sign:{-1.f,1.f})for(float side:{-1.f,1.f}) {
@@ -197,15 +197,20 @@ void reticle(const Paint &p,const View &v,Action interaction) {
             p.stroke(a,b,4,dark);
             p.stroke(a,b,2,amber);
         }
-    } else if(v.ads<.7f) {
+    } else if(v.ads<.93f) {
         bool pickup=interaction==Action::Inspect || interaction==Action::Pickup;
+        const auto &kit=player.kit();
+        const float zoom=v.optic && kit.zoom()?v.zoom:1.32f;
+        const float focal=360*1.47f*(1+(zoom-1)*v.ads);
+        const float ring=player.grip()==Grip::Fists?0:kit.scatterRadius(1);
+        const float radius=clamp(focal*(player.spread(pose)+ring),5.f,98.f);
         for(float angle:{10,130,250}) {
-            p.arc({x,360},7,angle,74,3,dark);
-            p.arc({x,360},7,angle,74,1.5f,pickup?mint:cyan);
+            p.arc({x,360},radius,angle,74,3,dark);
+            p.arc({x,360},radius,angle,74,1.5f,pickup?mint:cyan);
         }
         if(pickup) {
-            p.ui.rect(x-14,359,6,2,mint);
-            p.ui.rect(x+8,359,6,2,mint);
+            p.ui.rect(x-radius-8,359,6,2,mint);
+            p.ui.rect(x+radius+2,359,6,2,mint);
         }
         p.ui.rect(x-2,358,4,4,dark);
         p.ui.rect(x-1.5f,358.5f,3,3,pickup?mint:ice);
@@ -229,7 +234,7 @@ void device(const Paint &p,const Player &b,const View &v) {
         return;
     }
     const int rounds=b.energy(),spares=b.reserve();
-    const float fraction=float(rounds)/std::max(1,kit.capacity());
+    const float fraction=float(rounds)/std::max(1,kit.fullShots());
     const auto colour=rounds==0?red:fraction<=.25f?amber:cyan;
     const bool loading=b.reload>0;
     const float progress=loading && b.reloadSpan>0 ? 1-b.reload/b.reloadSpan : fraction;
@@ -237,13 +242,13 @@ void device(const Paint &p,const Player &b,const View &v) {
     p.label(x,630,to_string(rounds),26,colour,.5f);
     p.ui.rect(x-13,659,26,3,dark);
     p.ui.rect(x-13,660,26,1.25f,colour);
-    p.label(x,665,to_string(spares),14,spares?ice:amber,.5f);
+    p.label(x,665,to_string(spares)+(packAmmo(ammo)?" E":""),14,spares?ice:amber,.5f);
     const float right=x-51;
     const bool coil=hasCoil(kit.frame);
     p.label(right,632,upper(items[kit.frame].name),18,ice,1);
-    string mode=coil?coilNames[kit.mode]:upper(items[ammo].name);
-    if(coil && kit.payload!=None)mode+="  /  "+upper(items[ammo].name);
-    p.label(right,654,mode,14,coil && kit.mode==2?red:cyan,1);
+    string load=upper(items[ammo].name);
+    if(coil)load=string(kit.winding().label)+"  /  "+load;
+    p.label(right,654,load,14,kit.has(RedlineCoil)?red:cyan,1);
     if(kit.zoom()>0) {
         char sight[24]="IRON";
         if(v.optic)std::snprintf(sight,sizeof(sight),"%.1fx",double(v.zoom));
@@ -261,7 +266,7 @@ void App::raidInstruments(Action interaction) {
     const Paint p{ui};
     vitals(p,pack());
     compass(p,v.yaw);
-    reticle(p,v,interaction);
+    reticle(p,v,interaction,pack(),me().pose);
     device(p,pack(),v);
     if(audio.mic)p.label(150,36,"LIVE MIC",15,mint);
     else if(audio.muteChat)p.label(150,36,"VOICE MUTED",14,gray);

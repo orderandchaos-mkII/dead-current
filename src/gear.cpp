@@ -14,10 +14,76 @@ const char *explain(Problem error) {
         "Disabled region / use a trauma kit first", "A bag cannot contain itself", "Empty this container before trading it",
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
-        "Offer changed / ask the trader again", "Seller has no room for the payment", "Complete the required contract first"
+        "Offer changed / ask the trader again", "Seller has no room for the payment", "Complete the required contract first",
+        "Requires the safehouse workbench"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
+}
+int Kit::cycleTicks() const {
+    return std::max(1,int(std::ceil(cooldown()*60.f-.0001f)));
+}
+AimHandling Kit::handling() const {
+    // Weight already affects movement. Here placement matters. A heavy
+    // rear brace settles the sight, a long lever at the muzzle tires it.
+    struct Cost {int ms, hundredths;};
+    constexpr Cost bases[]={{180,61},{160,74},{115,88},{255,36},{145,80},{135,75},{212,71},{160,96}};
+    static_assert(std::size(bases)==frameCount);
+    if(!isFrame(frame))return {180,0};
+    auto [ms,sway]=bases[frameIndex(frame)];
+    for(Item k:parts)switch(k) {
+    case Pinpoint: ms-=8; sway+=9; break;
+    case Prism: ms+=19;break;
+    case Oracle: ms+=36;break;
+    case Horizon: ms+=58;sway+=7;break;
+    case Glass: ms+=23;sway+=6;break;
+    case Reservoir: ms+=22;break;
+    case Drum: ms+=42;sway+=12;break;
+    case Flywheel: ms-=9;break;
+    case Flux: sway+=8;break;
+    case Hush: ms+=12;break;
+    case Veil: ms+=20;sway+=7;break;
+    case Choke: ms+=11;break;
+    case Gyro: ms+=20;sway-=6;break;
+    case Torch: ms+=10;break;
+    case Laser: sway+=6;break;
+    case Walnut: ms+=14;break;
+    case Rake: ms-=18;sway+=18;break;
+    case Post: ms+=19;break;
+    case Cradle: ms+=32;sway-=16;break;
+    case Strut: ms-=14;sway+=9;break;
+    case Lance: ms+=36;sway+=19;break;
+    case Stub: ms-=22;break;
+    case QuickMag: ms-=6;break;
+    case WellMag: ms+=24;break;
+    case SpineMag: ms+=32;break;
+    case HeelMag: ms+=14;break;
+    case RedlineCoil: sway+=9;break;
+    default:break;
+    }
+    return {std::max(80,ms),.01f*std::max(10,sway)};
+}
+Dispersion Kit::dispersion() const {
+    // Quick close-range frames start tight, then open up if fired flat out.
+    // Include different ammunition impulses without applying recoil twice.
+    constexpr Dispersion bases[]={{26,6,23},{22,4.8f,24},{20,5,26},{32,9,17},
+                                  {18,3.9f,25},{25,8,23},{24,10,20},{20,10,19}};
+    static_assert(std::size(bases)==frameCount);
+    if(!isFrame(frame))return {0,0,1};
+    auto d=bases[frameIndex(frame)];
+    d.hip*=(laser()?.66f:1.f)*(has(Stub)?.84f:has(Lance)?1.17f:1.f)*
+           (has(Rake)?.91f:has(Post)?1.05f:1.f)*(has(Drum)?1.1f:1.f);
+    d.impulse*=std::sqrt(kickDegrees()/Kit{frame}.kickDegrees())*
+               (has(Flux)?1.14f:1.f)*(has(Cascade)?1.12f:1.f);
+    d.decay*=(has(Post)?1.18f:1.f)*(has(Cradle)?1.14f:has(Strut)?.92f:1.f);
+    return d;
+}
+float Kit::raise(float previous,bool sighted,float seconds) const {
+    const float target=sighted?1.f:0.f;
+    if(previous==target)return target;
+    const float rate=sighted ? 2995.7323f/handling().ms : 19.f;
+    const float next=target+(previous-target)*std::exp(-rate*seconds);
+    return std::abs(target-next)<.0001f?target:next;
 }
 float Kit::kickDegrees() const {
     constexpr float rise[]{2.3f,1.38f,1.84f,4.12f,1.35f,3.72f,6.9f,8.7f};
@@ -74,14 +140,17 @@ PulseProfile Kit::pulse() const {
     if(has(Cascade))p.power*=.82f;
     if(has(Lance))p.range*=1.26f;
     if(has(Stub))p.range*=.82f;
-    if(mode==1){p.power*=.76f;p.range*=.81f;p.arc*=1.16f;}
-    if(mode==2){p.power*=1.28f;p.range*=1.15f;p.arc*=.86f;}
+    const auto &coil=winding();
+    p.power*=coil.power;
+    p.range*=coil.range;
+    p.arc*=coil.arc;
     // Even the weakest combination must carry a measurable pulse.
     p.power=std::max(3.f,p.power);
     return p;
 }
 bool Kit::valid() const {
-    if ((frame != None && !isFrame(frame)) || mode>(hasCoil(frame)?2:0) || charge>capacity() ||
+    if ((frame != None && !isFrame(frame)) || charge>capacity() ||
+        spent>=ticksPerUnit || (spent && (!charge || !hasCoil(frame))) ||
         (payload!=None && (payload==ammoFor(frame) || !compatibleCharge(frame,payload))))
         return false;
     for (int i = 0; i < partCount; i++) {
@@ -233,6 +302,7 @@ Profile::Profile() {
 }
 bool Profile::valid() const {
     if(!wardrobe.valid())return false;
+    for(const auto &build:builds)if(!build.valid())return false;
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
         for(auto &[key,pocket]:tree->nodes)if(pocket.partial || pocket.searchTag)return false;
@@ -336,8 +406,9 @@ void Game::appearance(int id) {
     a[id].swing.grip=player.grip();
     const auto &gun=player.kit();
     auto &held=a[id].weapon;
+    if(held.frame!=gun.frame || player.grip()==Grip::Fists)player.shoulder=0;
     const bool raised=held.raised && held.frame==gun.frame;
-    held=player.grip()==Grip::Fists?HeldWeapon{}:HeldWeapon{gun.frame,gun.parts,gun.mode,raised};
+    held=player.grip()==Grip::Fists?HeldWeapon{}:HeldWeapon{gun.frame,gun.parts,raised};
     a[id].laser=a[id].hp>0 && player.laserOn();
     if (!l.lamp() || (player.holstered && l.helmetMod!=Torch)) player.torch = 0;
     if (l.helmetMod != NightGlass) player.vision = 0;
@@ -397,6 +468,9 @@ bool Game::transfer(int id, Command c, bool preview) {
     if (fitting && (!isFrame(c.target) || !isModule(k) || items[k].slot<0 ||
                     items[k].slot>=partCount || (to.place!=P::Wear && to.place!=P::Store &&
                     to.place!=P::Cell && !insideBag(to.place)))) return fail(Problem::WrongSlot);
+    // Resolve search handles first. Validate before changing either end,
+    // including quick equip, swaps, ground drops and stowed assemblies.
+    if(raid && liveGear.needsBench(k,from,to,fitting))return fail(Problem::Workbench);
     if (raid && !fitting) {
         if (to.place==P::Cell && liveGear.pending(to.index))return fail(Problem::Searching);
         if (to.place==P::CarriedBag) {

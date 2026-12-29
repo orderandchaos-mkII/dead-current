@@ -23,8 +23,8 @@ constexpr int reports = gaits*surfaces, calls = reports+frameCount+1, warnings =
               chorus=landing+1, tide=chorus+1, breach=tide+1, lash=breach+1, bite=lash+1,
               expel=bite+1, sob=expel+1, pain=sob+1, fracture=pain+1,
               swipe=fracture+1, contact=swipe+3, magDraw=contact+int(ContactSound::Count),
-              mechanisms=magDraw+frameCount, zip=mechanisms+23, selector=zip+1,
-              casing=selector+3, programs=casing+surfaces;
+              mechanisms=magDraw+frameCount, zip=mechanisms+23, coilFit=zip+1,
+              casing=coilFit+3, programs=casing+surfaces;
 struct Cue {
     string name;
     array<const char *,3> stems;

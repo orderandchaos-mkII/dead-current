@@ -267,9 +267,14 @@ void storageAndEscrow() {
         parent=child;
     }
     u.stored.nodes.try_emplace(parent,Satchel).first->second.set(0,KiteSpark,false,0,0,28);
+    auto &build=u.builds.back();
+    build.frame=Lumen;
+    build.parts[coilSlot]=DuskCoil;
+    build.name={'B','L','U','E'};
     CHECK(u.valid() && tx.refreshMarket(g,1));
     CHECK(tx.market.size>4000 && receiveMarket(tx.market,replica,1));
     CHECK(same(u.stored,replica.user[1].stored));
+    CHECK(u.builds==replica.user[1].builds);
     CHECK(!tx.refreshMarket(g,1));
     auto pile=u.stash.stackPos(LumenShard);
     CHECK(g.command(1,{A::List,LumenShard,22,{P::Store,LumenShard,uint32_t(pile+1)},{},0,7}));

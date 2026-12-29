@@ -746,7 +746,8 @@ enum class Action : uint8_t {
     Buy,
     List,
     Cancel,
-    Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, CoilMode, Dress, Supply, Fabricate
+    Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, Dress, Supply, Fabricate,
+    Refit, BenchLoad, SaveBuild, ForgetBuild
 };
 struct Command {
     Action op;
@@ -757,6 +758,8 @@ struct Command {
     Item target = None; // Exact receiving frame for a direct fit, independent of the active slot.
     uint8_t buyer = 255; // A confirmed sale includes this trader and the accepted total in value.
     wear::Outfit outfit{};
+    Kit original{}; // Only refit the physical copy the player inspected.
+    WeaponBuild build{};
     static Command dress(int voice,const wear::Outfit &look) {
         Command c{Action::Dress,voice};
         c.outfit=look;
@@ -797,7 +800,7 @@ enum class Sound : uint8_t {
     Dialogue,
     Hurt,
     Swipe, Contact,
-    Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, Selector, Casing,
+    Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, CoilFit, Casing,
     PortalCharge, PortalOpen, PortalFade, PortalArc, PortalJump, LastSound = PortalJump
 };
 // The main magazine event carries the duration for a remote pose.
@@ -815,11 +818,12 @@ struct Event {
     uint8_t mass, hit;
     uint8_t tone = 0, take = 0;
     uint8_t swallowed=0; // 1 held, 2 terminal. Inside and outside have separate mixes.
-    // Pulse and selector cues retain their identity after a weapon swap.
+    // Pulse cues retain their identity after a weapon swap.
     uint8_t timbre=0; // bits 0-1 coil, 2 suppressor, 3 short, 4 long, 5 hot, 6 tired
     // Shot or breech yaw. Steps use the same wire byte for the height
     // above terrain at contact. Patrol dialogue uses a one-based line index.
     uint8_t bearing=0;
+    Item muzzle=None; // report-time fitting, including chokes and brakes
     float stepDeck() const {return bearing*.25f;}
     uint32_t recording = 0; // Zero selects pilot audio, or terminal breath without a mouth take.
 };
@@ -1073,7 +1077,7 @@ float absorb(Item helmet,Item body,bool lined,array<uint8_t,2> &loss,Zone zone,I
 // the unfinished return, including when the fire control is held down.
 struct Kick {
     Vec shift{}, spring{};
-    void fire(const Kit &gun, bool ads, int pose, uint32_t sequence);
+    void fire(const Kit &gun, float ads, int pose, uint32_t sequence);
     void settle() {
         if(!shift.x && !shift.z && !spring.x && !spring.z)return;
         shift=shift*.798f+spring*.566f;
@@ -1099,7 +1103,10 @@ struct Player {
     uint8_t impact=0;
     Zone lastZone=Zone::Auto;
     uint8_t changeLoad=0, holstered=0, triggerHeld=0, reloadCount=0;
-    float shotAge=2, reloadSpan=0;
+    float shotAge=2, reloadSpan=0, shoulder=0;
+    float bloom=0, unsettled=0;
+    void steady(const Actor &a,bool raised);
+    float spread(int pose) const; // tangent of the shot-centre cone half angle
     // Authority only. The whole opposing side shares a surprise window.
     int lastIncoming=-10000, openingRounds=0;
     bool grazed=false;
@@ -1138,7 +1145,7 @@ struct Player {
     uint16_t venom = 0, slick = 0;
     uint16_t poisonLoss = 0, depletionLoss = 0;
     const Kit &kit() const { return gear.arms[gear.active]; }
-    int energy() const { return kit().charge; }
+    int energy() const { return kit().shots(); }
     // The rail has its own power. An empty chamber or a removed magazine
     // does not cut the light during a reload or a butt strike.
     bool laserOn() const {return grip()!=Grip::Fists && kit().laser();}
@@ -1148,14 +1155,22 @@ struct Player {
 };
 // The same offsets are used by the authority and first-person camera.
 // They don't accumulate in mouse input, so recovery is independent of FPS.
-inline Vec shooterAngles(const Player &p,int time) {
+inline Vec shooterAngles(const Player &p,int time,int pose=0) {
     float t=float(time);
     float sway=p.health.instability();
     float age=float(time+1-int(p.hitTick));
     float jolt=p.hitTick && age>=0 && age<23 ? (1-age/23.f)*p.impact*.00034f : 0;
-    if (!sway && !jolt) return p.kick.shift;
+    Vec aim=p.kick.shift;
+    // Sight drift is deterministic and visible through the actual sight.
+    // A settled first shot follows this exactly, including sight drift.
+    if(p.shoulder>0 && isFrame(p.kit().frame)) {
+        const float spread=p.kit().handling().mrad*.001f*p.shoulder*(pose==2?.55f:pose?.76f:1.f);
+        aim=aim+Vec{spread*(.72f*std::sin(t*.039f)+.28f*std::sin(t*.091f)),
+                    spread*(.52f*std::sin(t*.028f)+.21f*std::cos(t*.069f))};
+    }
+    if (!sway && !jolt) return aim;
     float side=p.lastZone==Zone::LeftArm || p.lastZone==Zone::LeftLeg ? -1.f:1.f;
-    return p.kick.shift+Vec{sway*(.009f*std::sin(.104f*t)+.005f*std::sin(.341f*t))+side*jolt*std::cos(.51f*age),
+    return aim+Vec{sway*(.009f*std::sin(.104f*t)+.005f*std::sin(.341f*t))+side*jolt*std::cos(.51f*age),
             sway*(.008f*std::sin(.167f*t)+.005f*std::cos(.41f*t))+jolt*std::sin(.67f*age)};
 }
 inline void gaitPhase(Actor &a,float travel) {
@@ -2143,7 +2158,7 @@ struct Game {
         int credit=int(int64_t(price(k))*rate*(1000-9*loss)*quantity/100000);
         if (isFrame(k) && kit.frame==k) {
             for (Item part:kit.parts) if (part!=None) credit+=traderOffer(buyer,part);
-            if (kit.charge) credit+=traderOffer(buyer,kit.ammo(),0,kit.charge);
+            if (kit.charge) credit+=traderOffer(buyer,kit.ammo(),0,kit.recoverable());
         }
         return credit;
     }
@@ -2151,6 +2166,7 @@ struct Game {
               bool hit = false, bool landing = false);
     void settle(int id, bool success,bool consumed=false);
     bool command(int id, Command c);
+    bool workshopCommand(int id, const Command &c, bool preview=false);
     bool transfer(int id, Command c, bool preview = false);
     bool tableTransfer(int id, Command c, bool preview);
     bool transferStack(int id,Command c,bool preview,int pile);

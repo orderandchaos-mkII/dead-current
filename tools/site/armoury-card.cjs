@@ -9,7 +9,7 @@ const {chromium}=require('@playwright/test')
 const folder=path.resolve(__dirname,'../../docs/armoury')
 const defaults={
   out:path.join(folder,'counter.jpg'),
-  build:'v1.39.53.14.15.18.20.86.88.90.91.93',
+  build:'v1.39.53.14.15.18.20.86.88.90.91.93.0.0',
   turn:'4',roll:'24',zoom:'1.03',x:'813',y:'274'
 }
 const {values}=parseArgs({options:Object.fromEntries(

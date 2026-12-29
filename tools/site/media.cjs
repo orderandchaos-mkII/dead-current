@@ -73,9 +73,10 @@ if(cat.length!==data.catalogue.length)throw Error('Rebuild the icon catalogue fo
 data.items=cat.map((it,i)=>{
   const [name,kg,description,stack,shop,recipe]=data.catalogue[i];
   if(i!==it.id||it.name!==name) throw Error('Rebuild the icon catalogue for '+name);
-  return {...it,kg,description,stack,shop:shop||undefined,recipe};
+  return {...it,kg,description,stack,shop:shop||undefined,recipe,bench:data.benchOnly.includes(i)||undefined};
 });
 delete data.catalogue;
+delete data.benchOnly;
 data.sprites={};
 // Only export mounted plates the preview can display. All loose items are
 // available in the catalogue. The 3D page manages its own independent data.

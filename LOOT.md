@@ -1,6 +1,6 @@
 # Dead Current · Stash and field guide
 
-Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen holds 12 shards and the Kite holds eight sparks. Your Web rig holds 24 spare shards and 32 spare sparks. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
+Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. Your Lumen starts with 12 E loaded and your Kite with 8 E. The Web rig carries a 24 E Shard pack and a 32 E Spark pack. The Shell helmet and Weave armour are new. The Courier has twelve empty cells. Press **4** for a bandage, **5** for a patch, **6** for water and **7** for a ration.
 
 | Starting supplies | On you | In storage | Total |
 | --- | ---: | ---: | ---: |
@@ -10,15 +10,15 @@ Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. The Lumen 
 | Courier backpacks (12 cells) | 1 | 1 | 2 |
 | Satchel backpacks (6 cells) | 0 | 4 | 4 |
 | Web rigs (6 quick-access cells) | 1 | 5 | 6 |
-| Standard sparks, including loaded | 40 | 160 | 200 |
-| Standard shards, including loaded | 36 | 24 | 60 |
+| Spark energy, including loaded | 40 | 160 | 200 |
+| Shard energy, including loaded | 36 | 24 | 60 |
 | Bandages | 4 | 20 | 24 |
 | Patches | 2 | 10 | 12 |
 | Water | 2 | 10 | 12 |
 | Rations | 3 | 15 | 18 |
 | Credits | 0 | 200 | 200 |
 
-Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, equip a fresh weapon from storage first. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, choose a replacement from storage. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
 
 **First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Cold chain* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
@@ -47,8 +47,8 @@ The [stock tables](src/finds.cpp) leave the food and ammunition containers on th
 | **Ctrl + drag** | Release over the destination to choose a quantity. Type a number, use the slider, arrows or wheel, then press **Enter**. **Esc** or right-click cancels. |
 | **Shift + drag** | Start with half a stack. Adjust with the wheel before releasing. |
 | **Alt + click** | Equip gear or fit a compatible module. Drag to a specific slot to choose its destination. |
-| **Right-click** | Open the item menu. Choose Take, Store, Equip, Use or another action available on that item. |
-| **Double left-click** | Open a bag or rig, unfold a paper, or inspect another item. |
+| **Right-click** | Open the item menu. Choose **Mod weapon** at home, Take, Store, Equip, Use or another available action. |
+| **Double left-click** | At home, open a weapon on the bench. Open a bag or rig, unfold a paper, or inspect other items. |
 | **Middle click** | Inspect an item without moving it. |
 | **Shift + click** | With the sorting table open, move an item between the table and stash. |
 | **Double-tap Z** | Drop your worn backpack in the field. The rig stays on. |
@@ -77,17 +77,19 @@ Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries 
 
 **Quick access.** Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. Quick transfers top up matching stacks first. Supplies and ammo go to ready slots first. Other loot goes to cargo, then to free pockets. The Web rig adds six adjacent cells, enough for a two-cell trauma kit. Only supplies can be bound to shortcuts. The initial layout is **4** Bandage, **5** Patch, **6** Water, **7** Ration, **8** Cell, **9** Glow stick and **0** Flare.
 
-**Equipment.** **1 / 2 / 3** select holster, sling and back. The **Workbench** shows modules fitted to the selected weapon and loose modules in your stash. Hover over a module to compare it. In the field, drag modules onto gear. **B** switches sight mode and the wheel adjusts zoom while aiming. **L** toggles a fitted torch and **G** toggles helmet night vision. The helmet has one shared mount.
+**Equipment.** **1 / 2 / 3** select holster, sling and back. Use **Workbench → All weapons** to compare your guns. In the field, you can swap twelve types of accessory. The [assembly list](ARMOURY.md#which-mods-need-the-workbench) covers the twenty that require the bench. A sight paired with Glass also stays locked in a raid. **B** switches sight mode and the wheel adjusts zoom while aiming. **L** toggles a fitted torch and **G** toggles helmet night vision. The helmet has one shared mount.
 
 ## Storing a fitted frame
 
 **Ctrl + click** an equipped frame to send it to the [main stash](captures/ui/fitted-stash.webp) or the [open field container](captures/ui/fitted-raid.webp). With no container open in a raid, it goes into your backpack if there is space. Drag to choose the exact square. **Alt + click** equips a stored copy in a free compatible slot. Drag onto an occupied slot to swap.
 
-The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.webp) shows the fitted parts, the badge shows remaining charge and the inspector lists the parts and total weight. Each copy keeps its own build, including an empty charge, through rotation, sorting, [bag transfers](captures/ui/fitted-bag.webp), drops, recovery and extraction. To change a stored build, equip that copy first. A new frame equipped directly from the main stash can take its first charge from matching loose units there.
+The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.webp) shows the fitted parts, the badge shows remaining shots and the inspector lists the parts and total weight. Each copy keeps its own build, even when empty, through rotation, sorting, [bag transfers](captures/ui/fitted-bag.webp), drops, recovery and extraction. At home, double-click the copy you want to modify. You can refit and load it where it sits. **Save build** records its fittings for other copies of that frame. A fresh frame equipped directly from the main stash can draw matching ammunition there.
 
 ## Frame energy
 
-At the safehouse, drop a matching energy stack onto an equipped frame or select **Load**. Deploying fills the active frame first from loose units in pockets, rig and main cargo. **R** reloads from those same places in a raid. Move stacks out of nested bags first. A sealed **Cell** opens into 18 Lumen shards in its original square. Check the container beside a recovered frame for a matching energy stack.
+**Energy packs** replenish the magazine. **Magazine mods** change capacity or reload time. **Coils** change energy use. A 12 E Lumen gives 12 shots as issued, 18 with Dusk or 8 with Redline. The [coil table](ARMOURY.md#how-many-shots) covers every compatible frame. The contract item *Relay coil* belongs to a different system.
+
+At the safehouse, choose ammunition on the [workbench](captures/bench.webp) or drop a matching stack onto an equipped frame. Deploying fills the active frame first from loose units in pockets, rig and main cargo. **R** reloads from those same places in a raid. Move stacks out of nested bags first. A sealed **Cell** opens into 18 E of Shard ammunition in its original square. Check the container beside a recovered frame for a matching energy stack.
 
 Ion sells the first two loads in each row at level 1. Capacities are for unmodified frames. The last two columns give the stack limit for each field find. The [shell press and charge jig](design/progression/CONTRACTS.md#workbench--fabricate) also make the third load.
 
@@ -98,11 +100,11 @@ Ion sells the first two loads in each row at level 1. Capacities are for unmodif
 | Kite (8), Morrow (7) | Damp · 12 / 40 | Spark · 8 / 32 | Wisp · 24 | Needle · 14 |
 | Breaker (5), Toll (2) | Salt shot · 10 / 20 | Buck · 8 / 16 | Slug · 10 | Furnace · 6 |
 
-**Changing charge.** At home, click a charge in the [workbench](captures/bench-preview.webp) or drop its stack onto the equipped frame. In a raid use **Shift + R**. The old charge goes back into accessible storage. If the return stack cannot fit, the swap leaves both loads alone. **R** tops up the current type. An empty frame can draw another compatible load when there are no matching units left.
+**Changing packs.** Choose an energy pack or shell type on the bench. In a raid press **Shift + R**. The old load returns to accessible storage in whole units. Changing type discards a fraction already drawn from the final unit. If the returns cannot fit, the swap leaves both loads alone. **R** tops up the current type and preserves partial energy. An empty weapon can draw another compatible load if the matching reserve is exhausted.
 
 **Reading the meter.** Range marks the point where 90% of the starting power remains. The pulse can travel farther. The frame, charge and fitted modules change the readings. Compare the two charges on the same frame before buying a module. These figures come from the game’s unmodified, fictional pulse frames.
 
-| Charge | Power | 90% range | Power at 100 m | Drop at 50 m | Drop at 100 m |
+| Standard frame and load | Power | 90% range | Power at 100 m | Drop at 50 m | Drop at 100 m |
 |---|---:|---:|---:|---:|---:|
 | Lumen shard | 34 | 108 m | 30.9 | 6 cm | 24 cm |
 | Lumen cinder | 42 | 80 m | 36.8 | 15 cm | 61 cm |
@@ -153,7 +155,7 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Medical | Antiserum | 1 × 1 | 0.15 | 3 | Clears Hollow venom |
 | Lighting | Flare | 1 × 1 | 0.45 | 3 | Red light for 45 seconds |
 | Lighting | Glow stick | 1 × 1 | 0.10 | 6 | Green light for 120 seconds |
-| Lighting | Torch | 1 × 1 | 0.35 | 1 | Helmet or active frame, **L** |
+| Lighting | Torch | 1 × 1 | 0.35 | 1 | Field · L toggles / slower aim on a weapon |
 | Lighting | Night vision | 2 × 2 | 0.80 | 1 | Helmet mount, **G** |
 | Lighting | Flare bulb | 1 × 1 | 0.22 | 3 | Briefly dazzles nearby NPCs |
 | Packs | Satchel | 2 × 1 | 0.50 | 1 | 6 cargo cells |
@@ -166,18 +168,41 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Armour | Sentinel | 2 × 2 | 1.60 | 1 | Head, heavier protection |
 | Armour | Weave | 2 × 3 | 3.10 | 1 | Chest |
 | Armour | Carapace | 2 × 3 | 5.80 | 1 | Chest and abdomen |
-| Tech | Cell | 1 × 1 | 0.60 | 1 | Opens into 18 Lumen shards |
-| Tech | Prism | 1 × 1 | 0.60 | 1 | Optic |
-| Tech | Oracle | 2 × 1 | 0.80 | 1 | Lumen optic |
-| Tech | Reservoir | 2 × 1 | 2.00 | 1 | +8 capacity, slower refresh |
-| Tech | Flux | 1 × 1 | 1.00 | 1 | Speed core, incompatible with Hush |
-| Tech | Hush | 1 × 1 | 1.00 | 1 | Quiet wave module |
-| Tech | Surge | 1 × 1 | 1.40 | 1 | Power wave module |
-| Tech | Echo | 1 × 1 | 0.30 | 1 | Requires Flux |
-| Tech | Glass | 1 × 1 | 0.40 | 1 | Requires an optic |
+| Tech | Cell | 1 × 1 | 0.60 | 1 | Opens into 18 E of Shard ammunition |
 | Tech | Fog capsule | 1 × 1 | 0.34 | 2 | Ten seconds of dense fog |
 | Tech | Echo lure | 1 × 1 | 0.24 | 3 | Eight-second sound decoy |
 | Tech | Tangle pad | 1 × 1 | 0.56 | 2 | Holds the first NPC to cross it, expires after 45 seconds |
+| Tech | Prism | 1 × 1 | 0.60 | 1 | Field · 1.5-4x optic / slower aim |
+| Tech | Oracle | 2 × 1 | 0.80 | 1 | Field · 2-6x / slower aim |
+| Tech | Pinpoint | 1 × 1 | 0.24 | 1 | Field · 1.25-2x / faster aim, more sway |
+| Tech | Horizon | 2 × 1 | 1.13 | 1 | Field · 4-8x / slower aim and more sway |
+| Tech | Reservoir | 2 × 1 | 2.00 | 1 | Bench · +8 E capacity / slower reload |
+| Tech | Flux | 1 × 1 | 1.00 | 1 | Bench · Faster cycle / sway, no suppressors |
+| Tech | Drum | 2 × 1 | 2.70 | 1 | Bench · +14 E capacity / slower reload |
+| Tech | Flywheel | 1 × 1 | 0.56 | 1 | Bench · 30% faster reload / -2 E capacity |
+| Tech | Hush | 1 × 1 | 1.00 | 1 | Field · Quieter, dimmer / -5 power |
+| Tech | Surge | 1 × 1 | 1.40 | 1 | Field · +10 power / slower, brighter flash |
+| Tech | Choke | 1 × 1 | 0.37 | 1 | Field · Tighter scatter / slower aim |
+| Tech | Veil | 1 × 1 | 0.74 | 1 | Field · Quietest, least flash / -8 power |
+| Tech | Echo | 1 × 1 | 0.30 | 1 | Bench · +5 power, +16% kick / needs Flux |
+| Tech | Glass | 1 × 1 | 0.40 | 1 | Bench · +2× zoom / slower aim, requires Prism or Oracle |
+| Tech | Gyro | 1 × 1 | 0.23 | 1 | Bench · 40% less drop / slower aim |
+| Tech | Cascade | 1 × 1 | 0.27 | 1 | Bench · 30% faster fire / -18% power |
+| Tech | Laser | 1 × 1 | 0.18 | 1 | Field · Tighter hip fire / visible beam, sway |
+| Tech | Spur | 1 × 1 | 0.28 | 1 | Bench · Quick grip / faster reload, +9% kick |
+| Tech | Walnut | 1 × 1 | 0.41 | 1 | Bench · Heavy grip / -12% kick, slower aim |
+| Tech | Rake | 1 × 1 | 0.33 | 1 | Field · Faster aim and cycle / more sway |
+| Tech | Post | 1 × 1 | 0.45 | 1 | Field · Vertical grip / -18% kick, slower aim |
+| Tech | Cradle | 2 × 1 | 0.94 | 1 | Bench · Padded stock / -24% kick, slower aim |
+| Tech | Strut | 2 × 1 | 0.53 | 1 | Bench · Faster aim and reload / +11% kick |
+| Tech | Lance | 3 × 1 | 1.22 | 1 | Bench · Long barrel / +26% range, more sway |
+| Tech | Stub | 2 × 1 | 0.61 | 1 | Bench · Short barrel / faster aim, less reach |
+| Tech | Pull tab | 1 × 1 | 0.18 | 1 | Bench · Mag mod / -2 E, 22% faster reload |
+| Tech | Deep well | 2 × 1 | 0.55 | 1 | Bench · Shard mag mod / +6 E, slower reload |
+| Tech | Spine | 2 × 1 | 0.48 | 1 | Bench · Ribbon mag mod / +10 E, slower reload |
+| Tech | Heel | 1 × 1 | 0.23 | 1 | Bench · Spark mag mod / +4 E, slower reload |
+| Tech | Dusk coil | 2 × 1 | 0.42 | 1 | Bench · 3 shots / 2 E. Quieter, -24% power |
+| Tech | Redline coil | 2 × 1 | 0.68 | 1 | Bench · 2 shots / 3 E. More kick, +28% power |
 | Provisions | Water | 1 × 1 | 1.00 | 2 | +44 hydration |
 | Provisions | Ration | 1 × 1 | 0.70 | 3 | +42 food |
 | Salvage | Credits | 1 × 1 | 0.0002 | 500 | Traders spend stacks from the stash |
@@ -187,16 +212,31 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Salvage | Circuit | 1 × 1 | 0.80 | 2 | Switchboard salvage |
 | Salvage | Amber | 1 × 1 | 0.20 | 5 | Rare resin |
 | Salvage | Pearl | 1 × 1 | 0.10 | 5 | Rare anomaly |
-| Salvage | Cassette | 1 × 1 | 0.20 | 3 | Pirate radio master |
-| Weapons + ammo | Lumen | 4 × 2 | 5.00 | 1 | Sling or back |
-| Weapons + ammo | Vesper | 4 × 2 | 4.00 | 1 | Sling or back |
-| Weapons + ammo | Kite | 2 × 1 | 1.10 | 1 | Holster, free issue |
-| Weapons + ammo | Lumen shard | 1 × 1 | 0.024 | 24 | Energy for Lumen |
-| Weapons + ammo | Vesper ribbon | 1 × 1 | 0.018 | 54 | Energy for Vesper |
-| Weapons + ammo | Kite spark | 1 × 1 | 0.014 | 32 | Energy for Kite |
-| Weapons + ammo | Lumen cinder | 1 × 1 | 0.036 | 18 | Heavy pulse, steeper arc |
-| Weapons + ammo | Vesper lace | 1 × 1 | 0.016 | 36 | Less power, flatter arc |
-| Weapons + ammo | Kite wisp | 1 × 1 | 0.011 | 24 | Less power, longer reach |
+| Salvage | Cassette | 1 × 1 | 0.20 | 3 | Paper trail · Public Records · Highcross · Ion · 300 CR |
+| Weapons + ammo | Lumen | 4 × 2 | 5.00 | 1 | Long arm / Shard family |
+| Weapons + ammo | Vesper | 4 × 2 | 4.00 | 1 | Rapid long arm / Ribbon family |
+| Weapons + ammo | Kite | 2 × 1 | 1.10 | 1 | Pulse pistol / Spark family |
+| Weapons + ammo | Keel | 5 × 2 | 6.30 | 1 | Precision rifle / Shard family |
+| Weapons + ammo | Shrike | 3 × 2 | 3.20 | 1 | Compact SMG / Ribbon family |
+| Weapons + ammo | Morrow | 2 × 1 | 1.70 | 1 | Semi-auto longslide / Spark family |
+| Weapons + ammo | Breaker | 4 × 2 | 5.60 | 1 | Pump shotgun / buck or slugs |
+| Weapons + ammo | Toll | 3 × 2 | 3.40 | 1 | Twin shotgun / one barrel per press |
+| Weapons + ammo | Dross pack | 1 × 1 | 0.026 | 32 | Lumen and Keel / early drop |
+| Weapons + ammo | Shard pack | 1 × 1 | 0.024 | 24 | Lumen and Keel / 24 E per stack |
+| Weapons + ammo | Cinder pack | 1 × 1 | 0.036 | 18 | Lumen and Keel / heavy pulse, steeper arc |
+| Weapons + ammo | Aurora pack | 1 × 1 | 0.041 | 12 | Lumen and Keel / violent recoil |
+| Weapons + ammo | Fray pack | 1 × 1 | 0.015 | 54 | Vesper and Shrike / weak pulse |
+| Weapons + ammo | Ribbon pack | 1 × 1 | 0.018 | 54 | Vesper and Shrike / 54 E per stack |
+| Weapons + ammo | Lace pack | 1 × 1 | 0.016 | 36 | Vesper and Shrike / flatter arc |
+| Weapons + ammo | Razor pack | 1 × 1 | 0.022 | 24 | Vesper and Shrike / cuts through plates |
+| Weapons + ammo | Damp pack | 1 × 1 | 0.013 | 40 | Kite and Morrow / low yield |
+| Weapons + ammo | Spark pack | 1 × 1 | 0.014 | 32 | Kite and Morrow / 32 E per stack |
+| Weapons + ammo | Wisp pack | 1 × 1 | 0.011 | 24 | Kite and Morrow / long reach, lighter hit |
+| Weapons + ammo | Needle pack | 1 × 1 | 0.019 | 14 | Kite and Morrow / piercing, flat flight |
+| Weapons + ammo | Salt shot | 1 × 1 | 0.034 | 20 | Eight weathered shards / wide pattern |
+| Weapons + ammo | Buck | 1 × 1 | 0.053 | 16 | Breaker and Toll / eight shards |
+| Weapons + ammo | Slug | 1 × 1 | 0.069 | 10 | Breaker and Toll / single heavy shot |
+| Weapons + ammo | Furnace | 1 × 1 | 0.061 | 6 | Single hot slug / brutal kick |
 | Specimens | Split jaw | 1 × 2 | 0.64 | 1 | Rasp. Still snaps in a sealed jar. |
 | Specimens | Venin gall | 1 × 1 | 0.37 | 1 | Venin. A blue sac with a second pulse. |
 | Specimens | Halo eye | 1 × 1 | 0.17 | 3 | Halo. Follows a light in another room. |
@@ -215,9 +255,8 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Contracts | Recording | 1 × 1 | 1.00 | 1 | Eight seconds · Tenants’ Union · Highcross · Ion · 510 CR |
 | Contracts | Sample | 1 × 2 | 3.00 | 1 | Cold chain · Outpatients, upstairs · Highcross · Mara · 155 CR |
 | Contracts | Black box | 3 × 2 | 5.00 | 1 | Clock drift · Dispatch Scales, upstairs · Blackpine Works · Ion · 250 CR |
-| Contracts | Coil | 2 × 1 | 1.40 | 1 | Both ends · Kerr’s Toolroom · Blackpine Works · Vale · 170 CR |
-| Salvage | Salt idol | 1 × 2 | 0.60 | 1 | Carved before the flood |
-| Salvage | Cassette | 1 × 1 | 0.20 | 3 | Paper trail · Public Records · Highcross · Ion · 300 CR |
+| Contracts | Relay coil | 2 × 1 | 1.40 | 1 | Both ends · Kerr’s Toolroom · Blackpine Works · Vale · 170 CR · Contract item |
+| Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Carved before the flood |
 
 For *Paper trail*, take the cassette from the clerk’s travel case at Public Records. A spare cassette from home cannot satisfy the job. See [every pickup and reward](design/progression/CONTRACTS.md).
 

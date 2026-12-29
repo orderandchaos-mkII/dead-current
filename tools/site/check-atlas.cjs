@@ -47,7 +47,7 @@ function payload(file,target){
 }
 const {libraries,assets,blockSize}=payload('index.js','topologyIndex')
 const meshIds=new Set(assets.map(m=>m.id))
-assert.equal(assets.length,792)
+assert.equal(assets.length,794)
 assert.equal(meshIds.size,assets.length)
 assert.equal(libraries.length,8)
 assert.ok(assets.every(m=>libraries.includes(m.library)&&/^[a-z0-9-]+$/.test(m.id)))

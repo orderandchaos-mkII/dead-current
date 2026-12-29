@@ -8,6 +8,7 @@ namespace dc {
 struct PulseStyle {
     Item frame=Lumen;
     uint8_t timbre=0;
+    Item muzzle=None;
     struct Print {
         V3 dye;
         float length, width, persistence;
@@ -26,17 +27,25 @@ struct PulseStyle {
         };
         static_assert(std::size(table)==frameCount);
         auto p=table[isFrame(frame)?frameIndex(frame):0];
-        if((timbre&3)==1)p.dye=p.dye*.64f+V3{.034f,.058f,.354f};
-        if((timbre&3)==2)p.dye=p.dye*.66f+V3{.35f,.043f,.087f};
+        if((timbre&3)==1)p.dye=p.dye*.28f+V3{.07f,.19f,.79f};
+        if((timbre&3)==2)p.dye=p.dye*.23f+V3{.77f,.064f,.035f};
         if(timbre&32)p.dye=p.dye*.78f+V3{.19f,.22f,.21f};
         if(timbre&64)p.dye=p.dye*.57f+V3{.39f,.17f,.08f};
         if(timbre&8){p.length*=.74f;p.width*=1.19f;}
         if(timbre&16){p.length*=1.23f;p.width*=.83f;}
+        if(muzzle==Choke){p.length*=1.18f;p.width*=.61f;p.vents=2;}
+        if(muzzle==Surge){p.width*=1.24f;p.vents+=2;}
         return p;
     }
+    // Flight marks keep the charge signature even behind a suppressor.
     float energy() const {
-        return (timbre&4?.19f:1.f)*((timbre&3)==1?.62f:(timbre&3)==2?1.23f:1.f)*
+        return ((timbre&3)==1?.62f:(timbre&3)==2?1.23f:1.f)*
                (timbre&32?1.14f:timbre&64?.73f:1.f);
+    }
+    float flash() const {
+        const float vent=muzzle==Veil?.075f:muzzle==Hush || (timbre&4)?.23f:
+                         muzzle==Surge?1.28f:muzzle==Choke?.79f:1.f;
+        return vent*energy();
     }
 };
 struct Renderer;
@@ -48,7 +57,7 @@ struct MuzzleFlash {
     unsigned seed=0;
     // A flash can be drawn on several frames. Only the first visible
     // draw of a live report may seed any additional exhaust.
-    bool local=false, fresh=false;
+    bool local=false, fresh=false, blocked=false;
     uint16_t owner=0;
 };
 struct Gunfire {

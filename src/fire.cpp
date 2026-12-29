@@ -28,11 +28,44 @@ uint32_t shotSeed(int frame,int id,uint32_t raid) {
     v*=0x7feb352du;
     return v^(v>>15);
 }
+// Sample in the bore's tangent plane so that steep shots keep a circular
+// pattern. Domain-separate both draws from pellet rotation and recoil.
+Vec spreadAxis(float yaw,float pitch,float cone,int time,int id,uint32_t raid) {
+    if(cone<=0)return {yaw,pitch};
+    const float r=cone*std::sqrt(float(shotSeed(time,id,raid^0xd54683f5u)>>8)*0x1p-24f);
+    const float a=float(shotSeed(time,id,raid^0x17fd9b41u)>>8)*(2*pi*0x1p-24f);
+    const float x=r*std::cos(a),z=r*std::sin(a),c=std::cos(pitch),s=std::sin(pitch);
+    const Vec v=front(yaw)*(c-z*s)+right(yaw)*x;
+    return {std::atan2(v.x,-v.z),std::atan2(s+z*c,v.len())};
 }
-void Kick::fire(const Kit &kit,bool ads,int pose,uint32_t sequence) {
+}
+void Player::steady(const Actor &a,bool raised) {
+    shoulder=kit().raise(shoulder,raised,tick);
+    // Actual travel, including sprint braking. Landing and stopping leave
+    // a short tail. No benefit from tapping ADS or walking into a wall.
+    const float target=a.jump>0 || a.vault.active()?1.f:clamp(a.speed/6.f,0.f,1.f);
+    unsettled=std::max(target,unsettled-6.f*tick);
+    if(bloom>0 && shotAge>(Dispersion::hold+.5f)*tick) {
+        // A rounding remainder on the final tick must not reseed the shot.
+        bloom-=kit().dispersion().decay*tick;
+        if(bloom<.00005f)bloom=0;
+    }
+}
+float Player::spread(int pose) const {
+    if(grip()==Grip::Fists)return 0;
+    // Invert the presentation ease to recover elapsed raise time. A
+    // stationary first shot reaches the sight at the advertised ADS time.
+    const float t=shoulder>=.95f?1.f:-std::log(1.f-shoulder)/2.9957323f;
+    const float aligned=t*t*(3-2*t);
+    const float base=kit().dispersion().hip;
+    const float move=unsettled*(.55f+unsettled);
+    const float cone=base*((1-aligned)+move*(1-.78f*aligned))+bloom*(1-.55f*aligned);
+    return .001f*cone*(pose==2?.57f:pose?.78f:1.f);
+}
+void Kick::fire(const Kit &kit,float ads,int pose,uint32_t sequence) {
     // Gun travel lags the muzzle flash by two simulation steps. Residual
     // rise matters on repeat fire. Stance and aim only modify the new kick.
-    const float rise=kit.kickDegrees()*(pi/180)*(ads?.76f:1)*(pose==2?.56f:pose?.81f:1);
+    const float rise=kit.kickDegrees()*(pi/180)*(1-.24f*ads)*(pose==2?.56f:pose?.81f:1);
     const float side=(float(sequence&255)/127.5f-1)*.24f+.037f;
     Vec impulse={rise*side,rise};
     spring=spring+impulse;
@@ -144,7 +177,7 @@ void Game::reloadNPCs() {
         const auto &actor=a[i];
         if(!b.firedRounds || actor.hp<=0 || actor.faction==2 || held(i))continue;
         const auto &kit=i<firstScav ? b.issued : scavs[i-firstScav].gear.arms[scavs[i-firstScav].gear.active];
-        if (!isFrame(kit.frame) || b.firedRounds<kit.capacity())continue;
+        if (!isFrame(kit.frame) || b.firedRounds<kit.fullShots())continue;
         const float duration=kit.reloadSeconds(kit.capacity());
         if(b.magAt<0) {
             if(b.cd>0 || b.dazed>time)continue;
@@ -164,13 +197,14 @@ void Game::pulse(int id) {
     auto &b=p[id];
     auto &shooter=a[id];
     const auto &kit=b.kit();
-    if(switchboard.carried(id,time) || b.cd>0 || b.reload>0 || b.energy()<=0 || b.holstered ||
+    if(switchboard.carried(id,time) || b.cd>0 || b.reload>0 || b.holstered ||
        shooter.swing.frame || shooter.vault.active() || !isFrame(kit.frame))return;
-    --b.gear.arms[b.gear.active].charge;
-    b.cd=kit.cooldown();
+    if(!b.gear.arms[b.gear.active].drawShot())return;
+    b.cd=kit.cycleTicks()*tick;
     b.shotAge=0;
-    Vec angle=shooterAngles(b,time);
-    const float yaw=shooter.yaw+angle.x,pitch=input[id].pitch+angle.z;
+    const Vec angle=shooterAngles(b,time,shooter.pose);
+    const auto [yaw,pitch]=spreadAxis(shooter.yaw+angle.x,input[id].pitch+angle.z,
+                                      b.spread(shooter.pose),time,id,raidSeed);
     const Vec start=shooter.view();
     const float y=shooter.eye(bits);
     // An authoritative, bounded window. All fragments use the same frame.
@@ -193,7 +227,8 @@ void Game::pulse(int id) {
         }
         fireTrail(result.trail);
     }
-    b.kick.fire(kit,input[id].ads,shooter.pose,shotSeed(time,id,raidSeed));
+    b.bloom=std::min(24.f,b.bloom+kit.dispersion().impulse);
+    b.kick.fire(kit,b.shoulder,shooter.pose,shotSeed(time,id,raidSeed));
     emit(Sound::Pulse,id,shooter.pos,kit.reportGain(),shooter.pose,hit);
     reportShot(id,kit);
 }

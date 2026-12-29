@@ -11,9 +11,9 @@ Everyone starts at level 1. Handing in M2 raises Mara to level 2, V3 raises Vale
 | Level | Vale · weapons | Vale · gear and mods | Ion · mods and ammunition | Mara · supplies |
 |---|---|---|---|---|
 | 1 | Lumen | Courier, Web rig, Shell, Weave, Spur, Pull tab | Torch, Pinpoint, Shard, Ribbon, Spark, Buck, Dross, Fray, Damp, Salt shot | Water, Ration, Patch, Cell, Bandage, Glow stick |
-| 2 | Vesper, Morrow | Survey, Tangle pad, Heel | Prism, Reservoir, Liner, Echo lure, Choke | Trauma kit, Flare |
+| 2 | Vesper, Morrow | Survey, Tangle pad, Heel | Dusk coil, Prism, Reservoir, Liner, Echo lure, Choke | Trauma kit, Flare |
 | 3 | Shrike | Sentinel, Fog capsule, Rake, Strut | Flux, Surge, Glass, Deep well | Stimulant |
-| 4 | Breaker | Post, Stub, Spine | Oracle, Echo, Flywheel, Gyro | Antiserum |
+| 4 | Breaker | Post, Stub, Spine | Redline coil, Oracle, Echo, Flywheel, Gyro | Antiserum |
 | 5 | Keel | Walnut, Cradle, Lance | Drum, Veil, Cascade | Flare bulb |
 
 The **Kite** is issued as a fallback. **Return spring** unlocks the Toll at Vale level 1. **Keel** takes at least 13 hand-ins. Vale needs the test report and Ion’s recording. Getting both requires Mara and Ion at level 4.
@@ -27,7 +27,7 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 | ID | Job | Needs | Destination | Goal | CR |
 |---|---|---|---|---|---:|
 | M1 | [Cold chain](../../docs/atlas/index.html#map?district=H&pin=HL004) | Start | H · B01 Outpatients ↑ | Recover Sample | 155 |
-| V1 | [Both ends](../../docs/atlas/index.html#map?district=P&pin=PL005) | Start | P · C01 Kerr's Toolroom | Recover Coil | 170 |
+| V1 | [Both ends](../../docs/atlas/index.html#map?district=P&pin=PL005) | Start | P · C01 Kerr's Toolroom | Recover Relay coil | 170 |
 | I1 | [Time base](../../docs/atlas/index.html#map?district=H&pin=HL001) | Start | H · C01 Control Room | Recover Circuit | 145 |
 | M2 | [On reserve](../../docs/atlas/index.html#map?district=H&pin=HL364) | M1 + I1 | H · E20 Meter calibration shop | Finish search | 210 |
 | V2 | [Cold load](../../docs/atlas/index.html#map?district=P&pin=PL001) | M1 + V1 | P · B01 Furnace Control | Recover Circuit | 235 |
@@ -68,9 +68,9 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 |---|---|---|
 | Medical tray | 2 Bandage + 1 Patch | 1 Trauma kit |
 | Shell press | 4 Buck + 1 Tape | 2 Slug |
-| Charge jig | 12 Lumen shard + 1 Cell | 6 Lumen cinder |
-| Charge jig | 18 Vesper ribbon + 1 Cell | 9 Vesper lace |
-| Charge jig | 8 Kite spark + 1 Cell | 4 Kite wisp |
+| Charge jig | 12 E Shard pack + 1 Cell | 6 E Cinder pack |
+| Charge jig | 18 E Ribbon pack + 1 Cell | 9 E Lace pack |
+| Charge jig | 8 E Spark pack + 1 Cell | 4 E Wisp pack |
 
 Inputs come from the loose stash. A failed craft spends nothing. An old save keeps gear, CR, skills and wardrobe. Retired jobs close and secured hand-ins pay once. New trader tracks start at level 1.
 

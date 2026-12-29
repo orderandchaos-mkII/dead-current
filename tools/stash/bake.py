@@ -28,7 +28,8 @@ camera={
     'Flywheel':(.43,-1,.48),'Choke':(-1,-.76,.48),'Veil':(-.83,-1,.43),
     'Gyro':(.47,-1,.64),'Cascade':(.58,-1,.49),'Laser':(-1,-.81,.45),
     'Cradle':(.63,-1,.47),'Strut':(.54,-1,.44),'Lance':(-.83,-1,.41),'Stub':(-.89,-1,.49),
-    'QuickMag':(.61,-1,-.46),'WellMag':(-.66,-1,.36),'SpineMag':(.52,-1,.39),'HeelMag':(-.74,-1,-.37)
+    'QuickMag':(.61,-1,-.46),'WellMag':(-.66,-1,.36),'SpineMag':(.52,-1,.39),'HeelMag':(-.74,-1,-.37),
+    'DuskCoil':(.57,-1,.39),'RedlineCoil':(.57,-1,.39)
 }
 
 def part_layout(native):

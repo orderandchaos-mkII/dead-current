@@ -94,7 +94,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1],compress=True)
     print(f'Verified one edited source, {len(delta)} rerenders, {len(before)-len(delta)} untouched plates, restoration and isolated previews')
 
 def check(temp,args):
-    assert LIBRARY.is_file() and len(cat.ITEMS)==108 and len(cat.job_keys())==304
+    assert LIBRARY.is_file() and len(cat.ITEMS)==110 and len(cat.job_keys())==314
     catalogue(args.exporter,temp)
     assert 'Groups' in command('--list')
     assert plan('--all')==cat.job_keys()
@@ -106,14 +106,16 @@ def check(temp,args):
                                     'Toll.Prism.Glass','Vesper.Prism.Glass']
     assert plan('--items','Choke')==['Choke','Breaker.Choke','Breaker.Choke.Lance','Toll.Choke','Toll.Choke.Lance']
     assert len(plan('--items','Lance'))==27
-    assert len(plan('--items','Torch','Lumen'))==41
+    assert len(plan('--items','Torch','Lumen'))==43
+    for key in ('DuskCoil','RedlineCoil'):
+        assert plan('--items',key)==[key]+[frame+'.'+key for frame in ('Keel','Lumen','Shrike','Vesper')]
     assert plan('--items','Pull tab')==['QuickMag','Keel.QuickMag','Kite.QuickMag','Lumen.QuickMag',
                                        'Morrow.QuickMag','Shrike.QuickMag','Vesper.QuickMag']
     assert plan('--items','104')==['WellMag','Keel.WellMag','Lumen.WellMag']
     assert plan('--items','Spine')==['SpineMag','Shrike.SpineMag','Vesper.SpineMag']
     assert plan('--items','Heel')==['HeelMag','Kite.HeelMag','Morrow.HeelMag']
     assert len(plan('--group','medical','ammo'))==22
-    assert len(plan('--group','weapons,mods'))==236
+    assert len(plan('--group','weapons,mods'))==246
     assert plan('--group','paper')==list(cat.ITEMS)[61:69]
     assert plan('--group','packs')==['Satchel','Courier','Survey','Hauler','Webbing']
     assert 'Unknown inventory item' in command('--dry-run','--items','missing',ok=False)

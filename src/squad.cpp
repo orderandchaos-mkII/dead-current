@@ -303,7 +303,7 @@ bool Game::coverReload(int id,int ticks) {
         if (j==id || other.hp<=0 || other.faction!=1 || m.fleeing() || m.joining ||
             m.responding(time) || m.dazed>time || m.trapped>time || m.distracted>time ||
             m.magAt>=0 || m.underFire>time || m.usingCover() || held(j) ||
-            !isFrame(m.issued.frame) || m.firedRounds>=m.issued.capacity() ||
+            !isFrame(m.issued.frame) || m.firedRounds>=m.issued.fullShots() ||
             (m.target>=0 && m.target!=b.target) || !clear(other.pos,b.goal,bits) ||
             !hearsOrder(*this,id,j))continue;
         const float cost=dist(v.pos,other.pos)+(m.target<0?5.f:0.f)+(m.post==b.post?0.f:6.f);

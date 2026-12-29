@@ -247,6 +247,46 @@ void movingPortal(Mixer &m) {
     CHECK(!voices(0) && !voices(1));
 }
 
+void muzzleReports(Mixer &m) {
+    // Compare the very same recorded take at each perspective. Difference
+    // energy measures the bite of the high end even at equal mastered gain.
+    struct Read {double level,edge;};
+    auto measure=[&](float metres,Item muzzle,Item coil=None) {
+        Kit k{Vesper};
+        k.parts[2]=muzzle;
+        k.parts[coilSlot]=coil;
+        CHECK(k.valid());
+        Event shot{{},k.reportGain(),Sound::Pulse,0,Road,0,0,1};
+        shot.timbre=k.reportTone();
+        shot.muzzle=muzzle;
+        const auto &clip=m.sampleFor(shot);
+        ShotColour voice;
+        voice.set(shot,metres,true);
+        double power=0,difference=0,last=0;
+        for(int i=0;i<int(clip.size());i++) {
+            const double x=voice.sample(clip[i],i);
+            power+=x*x;
+            difference+=(x-last)*(x-last);
+            last=x;
+        }
+        CHECK(power>0 && std::isfinite(power));
+        return Read{std::sqrt(power/clip.size())*shot.volume,difference/power};
+    };
+    for(float metres:{5.f,35.f,90.f}) {
+        auto bare=measure(metres,None),hush=measure(metres,Hush),veil=measure(metres,Veil);
+        auto night=measure(metres,Hush,DuskCoil),boost=measure(metres,Surge,RedlineCoil);
+        CHECK(bare.level>hush.level && hush.level>veil.level && boost.level>bare.level);
+        CHECK(bare.edge>hush.edge && hush.edge>veil.edge);
+        // Dusk with Hush and standard with Veil have nearly the same
+        // nominal gain. They must still sound different.
+        CHECK(night.edge>veil.edge*1.05);
+    }
+    Event shot{{},1,Sound::Pulse,0,Road};
+    shot.timbre=4; shot.muzzle=Hush;
+    CHECK(relaySound(shot,{125,0}));
+    shot.muzzle=Veil;
+    CHECK(!relaySound(shot,{125,0}) && relaySound(shot,{90,0}));
+}
 void automaticFire(Mixer &m) {
     Actor ear{};
     ear.pos={0,73};
@@ -400,6 +440,6 @@ int main() try {
 #else
     reflections();feedback();
     Mixer mixer;
-    movingPortal(mixer);automaticFire(mixer);hits(mixer);stress(mixer);
+    movingPortal(mixer);muzzleReports(mixer);automaticFire(mixer);hits(mixer);stress(mixer);
 #endif
 } catch(const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

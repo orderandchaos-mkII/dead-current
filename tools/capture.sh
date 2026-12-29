@@ -27,6 +27,10 @@ fi
 lib="$(cd "$lib" && pwd)"
 cmake -S . -B build/capture -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DDC_ANGLE_DIR="$lib"
 cmake --build build/capture --parallel "${JOBS:-5}" --target dead-current-capture
+if [ "${1:-}" = --workbench ] || [ "${1:-}" = --items ]; then
+    if [ "$art" = "$root/assets" ]; then art="$root/build/capture/assets"; fi
+    output="$output/workbench"
+fi
 if [ "${1:-}" = --weapons ]; then
     if [ "$art" = "$root/assets" ]; then art="$root/build/capture/assets"; fi
     output="$output/weapons"

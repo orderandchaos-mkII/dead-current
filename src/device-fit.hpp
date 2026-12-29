@@ -20,6 +20,11 @@ inline constexpr FrameMount mounts[frameCount]={
     { 342,   431,  431, 313,  -16,     0,    0,   0,    0,  241,  56}  // Toll
 };
 constexpr const FrameMount &layout(Item frame) {return mounts[frameIndex(frame)];}
+// All four receivers take the same 154 mm cartridge between two fixed collars.
+constexpr float coilStart(Item frame) {
+    return frame==Lumen?226.f:frame==Vesper?194.f:frame==Keel?270.f:282.f;
+}
+constexpr float coilLength=154.f;
 constexpr float railTop=81, railBottom=-100, laserGlass=141, extension=156;
 constexpr V3 laserMount(Item frame) {
     const float z=layout(frame).rail;

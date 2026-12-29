@@ -15,7 +15,7 @@ void App::showItem(Slot source,Item k,ItemPanel panel) {
     chime();
 }
 namespace {
-enum class Choice { Take, Store, Transfer, Open, Details, Read, Equip, Load, Fit, Select,
+enum class Choice { Mod, Take, Store, Transfer, Open, Details, Read, Equip, Load, Fit, Select,
                     Use, Rotate, Drop, Sell, AskMara, AskVale, AskIon, AcceptOffer, Close };
 struct Option {
     Choice action;
@@ -69,7 +69,7 @@ bool sameOffer(App &app) {
     if (!saleable(app,v.chosen,k)) return false;
     const Kit kit=app.itemKit(v.chosen);
     const auto &was=v.quoteKit;
-    return kit.frame==was.frame && kit.charge==was.charge && kit.payload==was.payload && kit.mode==was.mode && kit.parts==was.parts &&
+    return kit.frame==was.frame && kit.charge==was.charge && kit.payload==was.payload && kit.spent==was.spent && kit.parts==was.parts &&
         v.quoteWear==armourLoss(app,v.chosen) &&
         v.quote==app.game.traderOffer(v.buyer,k,v.quoteWear,v.panelUnits,kit);
 }
@@ -106,22 +106,25 @@ Options choices(App &app) {
         return list;
     }
     list.details=v.panel==ItemPanel::Details;
+    const bool fixed=app.alive && g.lockedMount(s);
     bool direct=app.bagTrail.empty() || !app.prioritizeBag;
     if (ext) list.add(Choice::Take,"Take",direct && (app.alive || !nested) ? "CTRL" : "");
-    if ((!ext || tableSlot(s.place) || (nested && !app.alive)) && app.store())
+    if (!fixed && (!ext || tableSlot(s.place) || (nested && !app.alive)) && app.store())
         list.add(Choice::Store,app.alive ? "Store" : "Send to stash",direct ? "CTRL" : "");
+    if (isFrame(k) && !app.alive) list.add(Choice::Mod,"Mod weapon","2x LMB");
     if (holdsItems(k)) list.add(Choice::Open,"Open","2x LMB");
     if (scrap(k)) list.add(Choice::Read,"Unfold","2x LMB");
     if (!list.details) list.add(Choice::Details,"Inspect","MMB");
     if (isGear(k) && !worn) list.add(Choice::Equip,"Equip","ALT");
-    if (isModule(k) && s.place!=P::Mount) list.add(Choice::Fit,"Fit","ALT");
+    if (isModule(k) && s.place!=P::Mount && (!app.alive || !g.needsBench(k,s,{P::Equip})))
+        list.add(Choice::Fit,"Fit","ALT");
     if (isAmmo(k) && !app.alive && std::any_of(g.arms.begin(),g.arms.end(),
         [k](const Kit &arm){return compatibleCharge(arm.frame,k) &&
-                                  (!arm.accepts(k) || arm.charge<arm.capacity());}))
+                                  (!arm.accepts(k) || arm.reloadRoom()>0);}))
         list.add(Choice::Load,"Load","ALT");
     if (worn && s.index<Head && g.active!=s.index) list.add(Choice::Select,"Draw");
     if (app.alive && usable(k) && s.place==P::Cell) list.add(Choice::Use,"Use");
-    if (!direct && s!=app.bagTrail.back().host) {
+    if (!fixed && !direct && s!=app.bagTrail.back().host) {
         const auto target=app.bagTrail.back().grid;
         bool inside=target.place==P::Cell ?
             s.place==P::Cell && s.index>=target.index && s.index<target.index+cargoSize(app.bagTrail.back().type) :
@@ -130,7 +133,7 @@ Options choices(App &app) {
     }
     auto size=footprint(k);
     if (size.w!=size.h && !worn && s.place!=P::Mount) list.add(Choice::Rotate,"Rotate","R");
-    if (app.alive && !ext) list.add(Choice::Drop,"Discard","DEL");
+    if (app.alive && !ext && !fixed) list.add(Choice::Drop,"Discard","DEL");
     if (saleable(app,s,k)) list.add(Choice::Sell,"Sell to trader");
     if (list.details) list.add(Choice::Close,"Close","ESC");
     const float w=list.details ? 649.f : 222.f;
@@ -145,6 +148,7 @@ void actOnItem(App &app,Choice action) {
     const int quote=app.inv.quote, buyer=app.inv.buyer;
     app.inv={};
     switch(action) {
+    case Choice::Mod: app.modWeapon(s); break;
     case Choice::Take: app.moveItem(k,s,{P::Auto});break;
     case Choice::Store: app.moveItem(k,s,{P::Store});break;
     case Choice::Transfer: app.quickMove(k,s,false);break;
@@ -245,8 +249,8 @@ void drawPopup(App &app) {
         string stats,second;
         if (kit.frame!=None) {
             auto pulse=kit.pulse();
-            stats=to_string(kit.charge)+" / "+to_string(kit.capacity())+"   "+uppercase(items[kit.ammo()].name);
-            if(hasCoil(kit.frame)) stats+="   /   "+string(coilNames[kit.mode]);
+            stats=to_string(kit.shots())+" / "+to_string(kit.fullShots())+" SHOTS   "+uppercase(items[kit.ammo()].name);
+            if(hasCoil(kit.frame)) stats+="   /   "+string(kit.winding().label)+" COIL";
             second=to_string(int(pulse.range))+" M     /     "+decimal(pulse.arc)+" M DROP     /     "+to_string(kit.fitted())+" MODS";
         } else if (holdsItems(k)) {
             int occupied=0;
@@ -265,8 +269,12 @@ void drawPopup(App &app) {
             bool lined=s.place==P::Wear && app.equipment().armourMod==Liner;
             stats=to_string(100-wear)+"% CONDITION";
             second=to_string(protection(k,wear,lined,Impact::Militia))+"% PROTECTION AGAINST WATCH ROUNDS";
+        } else if (isModule(k)) {
+            const bool fixed=requiresBench(k) || (app.alive && app.equipment().lockedMount(s));
+            stats=fixed?"SAFEHOUSE WORKBENCH":"FIELD FIT";
+            second=fixed?"Fit or remove at the safehouse.":"Can be fitted and removed in a raid.";
         } else if (isStackable(k)) {
-            stats=to_string(v.panelUnits)+" / "+to_string(maxStack(k))+(k==Credits?" CR PER STACK":" PER STACK");
+            stats=to_string(v.panelUnits)+" / "+to_string(maxStack(k))+(k==Credits?" CR PER STACK":packAmmo(k)?" E PER PACK":" PER STACK");
             second="Ctrl-drag to split a stack.";
         }
         caption(ui,x,p.y+274,stats,379,16,mint);

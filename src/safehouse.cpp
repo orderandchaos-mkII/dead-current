@@ -251,7 +251,7 @@ void App::briefing() {
     bool light = g.lamp() || g.helmetMod==NightGlass || g.count(Glowstick) || g.count(Flare);
     string line= !g.capacity() ? "No backpack. Equip one to carry salvage." :
       g.wear(g.active)==None ? "Unarmed. Check gear before entering." :
-      !g.hasAmmo(g.active) ? string("No ")+items[g.reserveType(g.active)].name+" ammo. Check gear." :
+      !g.hasAmmo(g.active) ? string("Check ammo. Need more ")+items[g.reserveType(g.active)].name+"." :
       game.night && !light ? "No light packed. Expect near-total darkness." :
       string(dialogue::names[character()])+"    /    "+string(items[g.wear(g.active)].name);
     characterPreview(x+9,542,60,60);

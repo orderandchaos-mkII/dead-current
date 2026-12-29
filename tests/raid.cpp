@@ -306,6 +306,9 @@ static void geometry() {
     deploy(g, 2);
     g.a[0].pos = {-4, 60};
     g.a[1].pos = {-4, 54};
+    // Test the gate with settled sights.
+    g.p[0].shoulder=1;
+    g.input[0].ads=1;
     // Keep the target alive for the rest of the door and rewind checks.
     g.input[0].pitch=std::atan2(g.a[1].eye(g.bits)-.35f-g.a[0].eye(g.bits),6.f);
     g.input[0].fire = 1;
@@ -482,7 +485,9 @@ static void lagHistory() {
     deploy(g, 2);
     g.a[0].pos = {-4, 60};
     g.a[1].pos = {-4, 54};
-    // Keep the target alive for the rest of the door and rewind checks.
+    // Keep the shot repeatable and the target alive for the life check.
+    g.p[0].shoulder=1;
+    g.input[0].ads=1;
     g.input[0].pitch=std::atan2(g.a[1].eye(g.bits)-.35f-g.a[0].eye(g.bits),6.f);
     CHECK(g.command(0, {Op::Door, 1}));
     advance(g, 4);

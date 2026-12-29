@@ -156,8 +156,15 @@ void App::show(Page n) {
         mapView.reset(game.bits.district);
     }
     if(page==RaidMap)mapView.dragging=false;
-    if((n==Briefing || n==Closet) && alive)return;
-    if (page==Pack && n!=Pack && !alive && tableOpen && !closeTable()) return;
+    if((n==Briefing || n==Closet || n==Bench) && alive)return;
+    // The rack addresses sorting-table copies in place. Tidy only when
+    // leaving the inventory and bench together so their keys stay stable.
+    if ((page==Pack || page==Bench) && n!=Pack && n!=Bench && !alive && tableOpen && !closeTable()) {
+        // A staged gun can be edited in place. If there is nowhere to put
+        // it back, take the player directly to the table to free space.
+        if(page==Pack)return;
+        n=Pack;
+    }
     if(page!=n) {dropTap=watchTap=watchHold=0;showExits=false;waitingForBag=-1;}
     if(page==Closet && n!=Closet)audition(-1);
     if(page==Archive && n!=Archive)stopRecording();
@@ -182,6 +189,7 @@ void App::show(Page n) {
     benchSpin = benchTilt = 0;
     benchDrag = false;
     if (n == Bench) {
+        work={};
         benchSlot=-1;
         fabricating=false;
         benchLarge=false;
@@ -193,7 +201,7 @@ void App::show(Page n) {
     archiveDrag=false;
     if (n==Options) settings.open(*this);
     scroll = marketScroll = tableScroll = jobPage = 0;
-    tableOpen=n==Pack && !alive && user().table.slots();
+    tableOpen=(n==Pack || n==Bench) && !alive && user().table.slots();
     tableMiddle=prioritizeBag=false;
     click = false;
     inv = {};
@@ -229,6 +237,17 @@ bool App::dispatch(Command c) {
     }
     if (!alive) {
         user().placeLegacyCredits();
+        const bool coilChanged=c.op==Op::Refit && c.original.parts[coilSlot]!=c.build.parts[coilSlot];
+        if(audio.out && (coilChanged || (c.op==Op::Move && isCoil(c.k) &&
+           (c.from.place==Place::Mount || c.to.place==Place::Mount || c.to.place==Place::Equip || isFrame(c.target))))) {
+            Event fit{};
+            fit.kind=Sound::CoilFit;
+            fit.tone=coilChanged?windingIndex(c.build.parts[coilSlot]):c.to.place==Place::Store && c.target==None?0:windingIndex(c.k);
+            audio.lock();
+            auto &m=audio.mixer;
+            m.play(m.sampleFor(fit),{0,1,3500,0},.24f);
+            audio.unlock();
+        }
         if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate)
             chime(true);
         if (c.op==Op::Accept) {
@@ -247,7 +266,7 @@ bool App::dispatch(Command c) {
 #ifdef DC_FULL_DISTRICTS
         if (c.op==Op::Fabricate) notify(string(items[recipes[c.k].output].name)+" added to stash");
 #endif
-        if (c.op == Op::Buy) notify(string(items[c.k].name) + (isAmmo(c.k) ? " x"+to_string(stockLot(c.k)) : "") + " sent to stash");
+        if (c.op == Op::Buy) notify(string(items[c.k].name) + (isAmmo(c.k) ? " "+to_string(stockLot(c.k))+(packAmmo(c.k)?" E":" shells") : "") + " sent to stash");
         save();
     }
     return true;
@@ -352,7 +371,8 @@ void App::event(const SDL_Event &e) {
         mapEvent(e);
         return;
     }
-    if (page == Bench && !fabricating) {
+    if (page==Bench && !fabricating && benchKey(e))return;
+    if (page == Bench && !fabricating && !work.rack) {
         const auto area=benchViewport();
         if(e.type==SDL_EVENT_MOUSE_WHEEL && area.hit(mx,my)) {
             inspection.magnify(e.wheel.y,(mx-area.x)/area.w-.5f,(my-area.y)/area.h-.5f);
@@ -372,7 +392,7 @@ void App::event(const SDL_Event &e) {
             return;
         }
     }
-    if (page == Bench && !fabricating && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
+    if (page == Bench && !fabricating && !work.rack && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
         int turn = (e.key.scancode == SDL_SCANCODE_D || e.key.scancode == SDL_SCANCODE_RIGHT)
                   -(e.key.scancode == SDL_SCANCODE_A || e.key.scancode == SDL_SCANCODE_LEFT);
         int tilt = (e.key.scancode == SDL_SCANCODE_S || e.key.scancode == SDL_SCANCODE_DOWN)
@@ -639,10 +659,6 @@ void App::event(const SDL_Event &e) {
     case SDL_SCANCODE_0:
         command(Op::Quick, c - SDL_SCANCODE_4);
         break;
-    case SDL_SCANCODE_U:
-        if (hasCoil(pack().kit().frame)) command(Op::CoilMode);
-        else notify("No adjustable coil");
-        break;
     case SDL_SCANCODE_B:
         if (pack().kit().zoom())
             v.optic = !v.optic;
@@ -796,7 +812,8 @@ void App::update(float dt, int observer) {
             v.gait.update(net.prediction.actor,net.prediction.player,in,v.yaw,dt,game.held(id),
                           net.prediction.actor.floor(game.bits));
         else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id),me().floor(game.bits));
-        v.ads += (float(ads) - v.ads) * (1 - std::exp(-dt * 19));
+        v.ads=pack().kit().raise(v.ads,ads && !pack().reload && !pack().holstered && !me().swing.frame &&
+                                       !me().vault.active() && !game.held(id),dt);
         if (pack().hitTick && game.time+1>=pack().hitTick) {
             const float since=(game.time+1-pack().hitTick)*tick;
             const float flash=(.44f+.56f*std::min(1.f,pack().impact/25.f))*std::exp(-3.15f*since);
@@ -840,6 +857,7 @@ void App::update(float dt, int observer) {
         save();
     }
     if (alive && (lastArm != pack().gear.active || lastOptic != pack().kit().parts[0])) {
+        if(lastArm!=pack().gear.active)v.ads=0;
         lastArm = pack().gear.active;
         lastOptic = pack().kit().parts[0];
         v.optic = pack().kit().zoom() > 0;
@@ -940,9 +958,9 @@ void App::help() {
                              {"C   /   Z", "Crouch / prone. Repeat to stand."},
                              {"Q   /   E", "Lean left / right"},
                              {"LEFT   /   RIGHT CLICK", "Fire / aim down sights"},
-                             {"B   /   WHEEL   /   U", "Sights / zoom / coil mode"},
+                             {"B   /   WHEEL", "Sights / zoom"},
                              {"MIDDLE CLICK   /   Y", "Melee. Left click with fists."},
-                             {"R   /   SHIFT + R", "Reload / switch charge type"},
+                             {"R   /   SHIFT + R", "Reload / switch pack or shell"},
                              {"F   /   TAB   /   X", "Interact / pack / health"},
                              {"1   2   3   /   4 - 0", "Pistol, sling, back / quick use"},
                              {"L  /  G  /  M  /  H", "Torch / night vision / map / help"},
@@ -1007,7 +1025,7 @@ void App::market() {
         if (mx>=at && mx<at+width && my>=y-2 && my<y+35)
             hovered=kit;
         if (ui.measure(summary,11)>span)
-            summary=to_string(kit.charge)+"/"+to_string(kit.capacity())+"   /   "+to_string(kit.fitted())+" MODS";
+            summary=to_string(kit.shots())+"/"+to_string(kit.fullShots())+" SHOTS   /   "+to_string(kit.fitted())+" MODS";
         ui.text(tx,y+18,summary,std::min(11.f,span/std::max(.01f,ui.measure(summary,1))),mint);
     };
     if (game.orders.empty())
@@ -1076,7 +1094,7 @@ void App::market() {
         }
     }
     if (hovered.frame==None) {
-        ui.text(left,557,"Prices include all fitted mods and loaded charge.",14,mint);
+        ui.text(left,557,"Prices include all fitted mods and unused ammo.",14,mint);
         ui.text(left,582,"Scroll each list separately. Offers expire on disconnect.",13,gray);
     } else {
         ui.rect(left,549,width,62,ink,.82f);

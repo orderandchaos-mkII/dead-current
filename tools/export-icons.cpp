@@ -24,7 +24,7 @@ constexpr const char *keys[] = {
     "Keel","Shrike","Morrow","Breaker","Toll","Buck","Slug",
     "Pinpoint","Horizon","Drum","Flywheel","Choke","Veil","Gyro","Cascade","Laser","Spur","Walnut","Rake","Post",
     "Cradle","Strut","Lance","Stub","Dross","Fray","Damp","SaltShot","Aurora","Razor","Needle","Furnace",
-    "QuickMag","WellMag","SpineMag","HeelMag","Credits"
+    "QuickMag","WellMag","SpineMag","HeelMag","Credits","DuskCoil","RedlineCoil"
 };
 static_assert(std::size(keys)==Count);
 using Triangle=std::array<int,13>;
@@ -110,7 +110,8 @@ int main(int argc,char **argv) {
         auto size=footprint(item);
         manifest<<"  {\"id\":"<<k<<",\"key\":"<<std::quoted(keys[k])<<",\"name\":"<<std::quoted(items[k].name)
                 <<",\"group\":"<<std::quoted(groupName[itemGroup(item)])<<",\"width\":"<<size.w
-                <<",\"height\":"<<size.h<<",\"slot\":"<<items[k].slot<<"}"<<(k==Count-1?"\n":",\n");
+                <<",\"height\":"<<size.h<<",\"slot\":"<<items[k].slot
+                <<(requiresBench(k)?",\"bench\":true":"")<<"}"<<(k==Count-1?"\n":",\n");
     }
     manifest<<"]\n";
     manifest.close();
@@ -158,6 +159,12 @@ int main(int argc,char **argv) {
                                            ranges.jaws[1].last-ranges.jaws[1].first!=count)))
             throw std::logic_error("Unregistered rail shoe on "+key);
         mounts<<",\"jaw\":["<<skip/3<<','<<count/3<<']';
+        if(hasCoil(frame)) {
+            const auto coil=ranges[coilSlot];
+            if(coil.first>=coil.last || coil.last!=ranges[fit::Feed].first)
+                throw std::logic_error("Unregistered coil on "+key);
+            mounts<<",\"coil\":["<<coil.first/3<<','<<(coil.last-coil.first)/3<<']';
+        }
         if(!isShotgun(frame)) {
             const auto range=ranges[fit::Feed];
             const auto &body=pieces.at(key+".body");
@@ -184,7 +191,15 @@ int main(int argc,char **argv) {
             Item item=Item(i);
             if (item==Glass || !frameAccepts(frame,item)) continue;
             string part=key+"."+keys[item];
-            pieces[part]=difference(scene(renderer,frame,item),normal);
+            if(isCoil(item)) {
+                // The display and feed also react to the coil in-game.
+                // Only the cartridge itself belongs to the swappable mesh.
+                renderer.data.clear();
+                Kit fitted{frame};
+                fitted.parts[coilSlot]=item;
+                const auto pose=fit::inspect(renderer,fitted,{});
+                pieces[part]=triangles(renderer,pose[coilSlot]);
+            } else pieces[part]=difference(scene(renderer,frame,item),normal);
             if (item==Prism || item==Oracle)
                 pieces[part+".Glass"]=difference(scene(renderer,frame,item,Glass),normal);
             // An extended barrel moves the muzzle attachment. Keep that
